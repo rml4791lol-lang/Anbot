@@ -586,7 +586,7 @@ const ZH = {
   Configure: '配置',
   'Edited': '已改过',
   'One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.': '每行一个 NAME=value。写成 $DSH_SECRET_NAME 会读取你已保存的密钥。',
-  'One model id per line; leave blank to ask the CLI': '每行一个模型 id；留空则询问 CLI',
+  'One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.': '每行一个模型：id，后面可选显示名、上下文窗口、输入类型、思考档位，用 | 分隔。CLI 自己报不出这些。',
   'The ids this CLI takes on its command line, when it does not list them itself.': '这个 CLI 在命令行接受的模型 id，用于它自己不列出模型的情况。',
   'Each environment line is NAME=value': '每行环境变量都要写成 NAME=value',
   Agent: 'Agent',

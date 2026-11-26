@@ -5,6 +5,7 @@ import { createElement as h, useEffect, useState } from 'react'
 import { AgentLogo, shortVersion } from './agent-cards.js'
 import { PlusIcon, TrashIcon } from './icons.js'
 import { call } from './api.js'
+import { formatModelLine } from '../shared/model-lines.js'
 import { t } from './i18n.js'
 
 
@@ -36,7 +37,7 @@ function SettingsForm({ agent, submit, close }) {
   const [command, setCommand] = useState(override.command ?? '')
   const [args, setArgs] = useState((override.args ?? []).join(' '))
   const [env, setEnv] = useState(Object.entries(override.env ?? {}).map(([key, value]) => `${key}=${value}`).join('\n'))
-  const [models, setModels] = useState((override.models ?? []).map(model => model.id).join('\n'))
+  const [models, setModels] = useState((override.models ?? []).map(model => formatModelLine(model)).join('\n'))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const placeholder = (value, fallback) => (value === undefined || value === '' || (Array.isArray(value) && value.length === 0) ? fallback : value)
@@ -53,8 +54,7 @@ function SettingsForm({ agent, submit, close }) {
       command: command.trim(),
       args: args.split(/\s+/).filter(Boolean),
       env: pairs,
-      models: models.split('\n').map(text => text.trim()).filter(Boolean),
-    }).then(() => close()).catch(failure => setError(failure?.message ?? String(failure))).finally(() => setBusy(false))
+      models: models.split('\n').map(text => text.trim()).filter(Boolean),    }).then(() => close()).catch(failure => setError(failure?.message ?? String(failure))).finally(() => setBusy(false))
   }
   return h('div', { className: 'bt-set-form bt-la-form' },
     h('label', { className: 'bt-set-field' },
@@ -69,8 +69,8 @@ function SettingsForm({ agent, submit, close }) {
       h('span', { className: 'bt-set-hint' }, t('One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.'))),
     h('label', { className: 'bt-set-field' },
       h('span', null, t('Models')),
-      h('textarea', { className: 'bt-input bt-la-code-input bt-la-multiline', value: models, rows: 3, spellCheck: false, placeholder: t('One model id per line; leave blank to ask the CLI'), onChange: event => setModels(event.target.value) }),
-      h('span', { className: 'bt-set-hint' }, t('The ids this CLI takes on its command line, when it does not list them itself.'))),
+      h('textarea', { className: 'bt-input bt-la-code-input bt-la-multiline', value: models, rows: 4, spellCheck: false, placeholder: 'claude-opus-5-5 | Opus 5.5 | 400k | text,image | low,high,max', onChange: event => setModels(event.target.value) }),
+      h('span', { className: 'bt-set-hint' }, t('One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.'))),
     error ? h('div', { className: 'bt-error', role: 'alert' }, error) : null,
     h('div', { className: 'bt-set-actions bt-set-form-foot' },
       h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: close }, t('Cancel')),

@@ -733,7 +733,7 @@ export const JA = {
   "Configure": "設定",
   "Edited": "変更済み",
   "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "1行に1つ NAME=value を書きます。$DSH_SECRET_NAME と書くと保存済みのシークレットを読みます。",
-  "One model id per line; leave blank to ask the CLI": "1行に1つのモデル id。空欄なら CLI に問い合わせます",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "1行に1つのモデル。id のあとに表示名・コンテキスト長・入力種別・思考レベルを | で区切って書けます。CLI 自身はこれらを報告しません。",
   "The ids this CLI takes on its command line, when it does not list them itself.": "この CLI が自分で一覧を出さないときに、コマンドラインで受け付ける id。",
   "Each environment line is NAME=value": "環境変数は1行ずつ NAME=value で書きます",
   "Agent": "エージェント",

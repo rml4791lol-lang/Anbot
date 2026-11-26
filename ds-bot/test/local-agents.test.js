@@ -15,7 +15,7 @@ import { JsonRpcPeer, wireProcess } from '../src/host/local-agents/jsonrpc.js'
 import { ClaudeEngine } from '../src/host/local-agents/claude.js'
 import { LoopbackMcp } from '../src/host/local-agents/mcp.js'
 import { cleanEnv } from '../src/host/local-agents/discover.js'
-import { ENGINES, engineOf, validateCustom, validateOverride, isLocalAgentRoute, cliMode, acpMode } from '../src/host/local-agents/engines.js'
+import { ENGINES, engineOf, validateCustom, validateOverride, validateModels, parseModelLine, formatModelLine, isLocalAgentRoute, cliMode, acpMode } from '../src/host/local-agents/engines.js'
 import { AGENT_BADGES, agentAvatar, badgeOf, isLocalRoute } from '../src/client/agent-routes.js'
 import { INKS } from '../src/client/inks.js'
 import { install as partsInstall } from '../src/host/parts.js'
@@ -756,6 +756,26 @@ test('an agent override changes only the fields the user set', () => {
   // Arguments the user set replace the defaults, they do not add to them.
   const withArgs = engineOf('local-codex-cli', [], { 'local-codex-cli': { args: ['app-server', '--listen', 'stdio://', '--fast'] } })
   assert.deepEqual(withArgs.args, ['app-server', '--listen', 'stdio://', '--fast'])
+})
+
+// A model line carries what the CLI cannot report: the window it really runs
+// with, whether it takes pictures, the thinking levels it accepts. Without the
+// window a 1M model is compacted at the driver's 200k default.
+test('a model line carries its window, input kinds and thinking levels', () => {
+  assert.deepEqual(parseModelLine('gpt-7'), { id: 'gpt-7' })
+  assert.deepEqual(parseModelLine('claude-opus-5-5 | Opus 5.5 | 400k | text,image | low,high,max'),
+    { id: 'claude-opus-5-5', name: 'Opus 5.5', contextWindow: 409600, input: ['text', 'image'], reasoningEfforts: ['low', 'high', 'max'] })
+  assert.deepEqual(parseModelLine('x | | 1m'), { id: 'x', contextWindow: 1048576 })
+  assert.equal(parseModelLine(''), undefined)
+  assert.equal(parseModelLine('has space'), undefined)
+  assert.throws(() => parseModelLine('x | | a lot'), /not a context window/)
+  assert.throws(() => parseModelLine('x | | | audio'), /not an input kind/)
+  // The page shows the same line back, so a save round-trips unchanged.
+  const model = { id: 'x', name: 'X', contextWindow: 1048576, input: ['text'], reasoningEfforts: ['high'] }
+  assert.deepEqual(parseModelLine(formatModelLine(model)), model)
+  assert.equal(formatModelLine({ id: 'gpt-7' }), 'gpt-7')
+  // A typed list is kept in order and deduplicated; an unknown id is skipped.
+  assert.deepEqual(validateModels(['b | B', 'a', 'b | Bee', '']), [{ id: 'b', name: 'B' }, { id: 'a' }])
 })
 
 test('an override is validated before it is stored', () => {
