@@ -738,6 +738,7 @@ export const JA = {
   "Each environment line is NAME=value": "環境変数は1行ずつ NAME=value で書きます",
   "Keep this machine's own MCP servers and skills out of this agent": "このマシン自身の MCP サーバーとスキルをこのエージェントから外します",
   "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "オンなら CLI は Anbot のチームツールだけを見ます。オフなら CLI が持ち主のために読み込むものも一緒に入ります。",
+  "Background model": "バックグラウンドモデル",
   "Agent": "エージェント",
   "Sessions": "セッション",
   "Earlier sessions ({count})": "以前のセッション（{count}）",

@@ -591,6 +591,7 @@ const ZH = {
   'Each environment line is NAME=value': '每行环境变量都要写成 NAME=value',
   "Keep this machine's own MCP servers and skills out of this agent": '把这个机器自己的 MCP 服务器和技能挡在这个 Agent 之外',
   "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": '开启后 CLI 只看到 Anbot 的团队工具；关闭则它为自己的主人加载的东西都会带进来。',
+  'Background model': '后台任务模型',
   Agent: 'Agent',
   Sessions: '会话',
   'Earlier sessions ({count})': '更早的会话（{count}）',

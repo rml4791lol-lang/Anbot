@@ -744,6 +744,7 @@ export const KO = {
   'Each environment line is NAME=value': '환경 변수는 한 줄에 NAME=value 형식으로 적습니다',
   "Keep this machine's own MCP servers and skills out of this agent": '이 컴퓨터 자체의 MCP 서버와 스킬을 이 에이전트에서 제외합니다',
   "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": '켜면 CLI 는 Anbot 의 팀 도구만 봅니다. 끄면 CLI 가 주인을 위해 불러오는 것도 함께 들어옵니다.',
+  'Background model': '백그라운드 모델',
   Agent: 'Agent',
   Sessions: '세션',
   'Earlier sessions ({count})': '이전 세션({count})',

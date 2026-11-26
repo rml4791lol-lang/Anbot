@@ -662,13 +662,42 @@ export function install(rt) {
     roomRetry.clear()
     refused.clear()
   }, 'ds-bot: auxiliary llm retry')
-  const assembleLlm = options => assembleLlmStream(ctx, options, { signal: lifetime.signal, backoff: rt.config?.llmRetryBackoff })
+  // The model background work runs on, when the user named one: memory summaries,
+  // titles, the context steward, side chats. A local-agent route is not one: its
+  // answer arrives through a CLI session, not a request this can swap.
+  const auxRoute = () => {
+    const ref = state.prefs?.auxiliaryModel
+    if (typeof ref !== 'string' || ref === '') return undefined
+    if (isLocal(ref) || !isUsable(ref)) return undefined
+    return splitRef(ref)
+  }
+  // The swap below is the whole point: a call site asks for its own route and gets
+  // the user's background one. `aux: false` keeps a call on its own route, for the
+  // jobs whose route is the job: a picture that needs a vision model, and the
+  // fallback route that exists only to be a different one.
+  // A compaction summary carries the whole conversation, so it stays on the route
+  // the Bot runs on: that route was chosen for its window, and the background model
+  // may be a small one.
+  const withAux = async (options) => {
+    const aux = options.aux === false || options.purpose === 'compaction' ? undefined : auxRoute()
+    if (aux === undefined) return options
+    if (aux.provider === options.provider && aux.model === options.model) return options
+    // The level the caller picked belongs to its own model; the background one
+    // keeps its own default unless the user's route serves the same level.
+    const { reasoningEffort } = options
+    const serves = reasoningEffort === undefined ? false
+      : (await reasoningOf(`${aux.provider}/${aux.model}`))?.efforts?.some(effort => effort.id === reasoningEffort) === true
+    const rest = { ...options }
+    delete rest.reasoningEffort
+    return { ...rest, provider: aux.provider, model: aux.model, ...(serves ? { reasoningEffort } : {}) }
+  }
+  const assembleLlm = async options => assembleLlmStream(ctx, await withAux(options), { signal: lifetime.signal, backoff: rt.config?.llmRetryBackoff })
 
   Object.assign(rt, {
     // Work that starts while the host runs can ask whether the host is still there.
     hostClosing: () => llm() === undefined,
     catalog, cachedCatalog: () => answerable(catalogCache.value), cachedDefault: () => pickDefault(catalogCache.value),
     defaultRef, defaultModel, defaultBotModel, defaultEffort, isUsable, resolveModel, desiredModel, reasoningOf, resolveEffort, desiredEffort,
-    selectSessionModel, applyModel, selectRoomSession, syncRoomSessions, waitForModel, syncModels, routeRefused, dropCatalog, assembleLlm, forgetSessionModel,
+    selectSessionModel, applyModel, selectRoomSession, syncRoomSessions, waitForModel, syncModels, routeRefused, dropCatalog, assembleLlm, auxRoute, forgetSessionModel,
   })
 }

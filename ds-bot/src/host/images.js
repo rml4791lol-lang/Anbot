@@ -127,6 +127,8 @@ export function install(rt) {
       sessionId,
       messages: rt.tagUsage([{ role: 'user', content: [{ type: 'image', attachment }, { type: 'text', text: OCR_PROMPT }] }], { sessionId, kind: 'image' }),
       maxTokens: 8192,
+      // The route was chosen for its vision, so it is the job, not background work.
+      aux: false,
       signal: AbortSignal.timeout(OCR_TIMEOUT_MS),
     }
     const assembler = await (rt.assembleLlm ? rt.assembleLlm(callOptions) : assembleLlmStream(ctx, callOptions, { backoff: rt.config?.llmRetryBackoff }))

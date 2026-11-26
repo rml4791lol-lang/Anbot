@@ -359,6 +359,13 @@ function GeneralPage({ roster, actions, run, dsh, openAdvanced = 0 }) {
           onPick: ref => run(actions.setPrefs({ defaultBotModel: ref })),
         }),
         prefs.defaultBotModel ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => run(actions.setPrefs({ defaultBotModel: null })) }, t('Reset')) : null),
+      h(SetRow, { label: t('Background model'), className: 'bt-set-model' },
+        h(ModelMenu, {
+          bot: { id: 'aux-model', name: t('Background model'), model: prefs.auxiliaryModel || prefs.defaultBotModel || roster.defaultModel },
+          roster: { ...roster, models: (roster.models ?? []).filter(model => !isLocalRoute(model.ref)) }, actions, run, wide: true, withEfforts: false,
+          onPick: ref => run(actions.setPrefs({ auxiliaryModel: ref })),
+        }),
+        prefs.auxiliaryModel ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => run(actions.setPrefs({ auxiliaryModel: null })) }, t('Follow team default')) : null),
       h(SetRow, { label: t('Enter sends message') },
         h(Switch, { label: t('Enter sends message'), on: prefs.enterToSend !== false, onChange: enterToSend => run(actions.setPrefs({ enterToSend })) })),
       basicDsh.includes('composer-enter') ? dshItem(dsh, 'composer-enter') : null),

@@ -875,3 +875,39 @@ test('selectRoomSession checks resolveModelInfo when listModels omits inputModal
   await rt.syncModels()
   assert.ok(selected.includes('r1:local-claude-code/default'), selected.join(', '))
 })
+
+// Background work (memory summaries, the context steward, side chats) can be moved
+// onto a cheap model, while a job whose route IS the job stays where it is.
+test('background work runs on the model the user named, and only where that is allowed', async () => {
+  const { rt } = bench()
+  await rt.catalog()
+  assert.equal(rt.auxRoute(), undefined, 'nothing is named, so nothing moves')
+  rt.state.prefs = { auxiliaryModel: 'stepfun/step-5' }
+  assert.deepEqual(rt.auxRoute(), { provider: 'stepfun', model: 'step-5' })
+  // A route the catalog does not serve is not one background work can move to.
+  rt.state.prefs.auxiliaryModel = 'gone/old'
+  assert.equal(rt.auxRoute(), undefined)
+  // Neither is a local-agent route: its answer comes from a CLI session.
+  rt.state.prefs.auxiliaryModel = 'local-codex-cli/default'
+  assert.equal(rt.auxRoute(), undefined)
+})
+
+test('the background route replaces the caller\'s, except where the route is the job', async () => {
+  const { rt } = bench()
+  await rt.catalog()
+  rt.state.prefs = { auxiliaryModel: 'stepfun/step-5' }
+  const seen = []
+  // The swap happens before the request, so what the stream is handed is the answer.
+  rt.ctx.llm.stream = async function* (options) { seen.push(options) }
+  const ask = async (extra = {}) => {
+    try { await rt.assembleLlm({ provider: 'deepseek', model: 'v4-flash', messages: [], sessionId: 's1', ...extra }) } catch { /* the fake stream ends empty */ }
+    return seen.at(-1)
+  }
+  const moved = await ask()
+  assert.equal(`${moved.provider}/${moved.model}`, 'stepfun/step-5')
+  // A picture was routed for its vision, and a compaction summary for its window.
+  const picture = await ask({ aux: false })
+  assert.equal(`${picture.provider}/${picture.model}`, 'deepseek/v4-flash')
+  const compaction = await ask({ purpose: 'compaction' })
+  assert.equal(`${compaction.provider}/${compaction.model}`, 'deepseek/v4-flash')
+})

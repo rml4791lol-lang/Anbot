@@ -375,6 +375,16 @@ export function install(rt) {
       else if (Number.isInteger(body.flatWidth) && body.flatWidth >= 50 && body.flatWidth <= 100) state.prefs.flatWidth = body.flatWidth
       else throw invalid('Flat text width must be a whole percent from 50 to 100')
     }
+    if (body.auxiliaryModel !== undefined) {
+      // The model background work runs on. It resolves now, so the saved ref is one
+      // the catalog served at save time, and a local-agent route is refused: its
+      // answer comes from a CLI session, not from a request this can swap.
+      const ref = body.auxiliaryModel
+      if (rt.isLocalAgentRef?.(ref) === true) throw invalid('A local agent cannot do background work: choose a model API')
+      const model = ref === null || ref === '' ? undefined : await rt.resolveModel(ref)
+      if (model) state.prefs.auxiliaryModel = model
+      else delete state.prefs.auxiliaryModel
+    }
     if (body.defaultBotModel !== undefined) {
       // The model new Bots start on when a create names none. It resolves now, so the
       // saved ref is one the catalog served at save time; a create still re-checks it.

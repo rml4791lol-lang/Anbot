@@ -744,6 +744,7 @@ export const ES = {
   'Each environment line is NAME=value': 'Cada línea de entorno debe ser NAME=value',
   "Keep this machine's own MCP servers and skills out of this agent": 'Mantén los servidores MCP y las skills de esta máquina fuera de este agente',
   "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": 'Activado, el CLI solo ve las herramientas de equipo de Anbot. Desactivado, también llega lo que el CLI carga para su dueño.',
+  'Background model': 'Modelo en segundo plano',
   Agent: 'Agente',
   Sessions: 'Sesiones',
   'Earlier sessions ({count})': 'Sesiones anteriores ({count})',

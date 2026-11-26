@@ -865,6 +865,7 @@ var JA = {
   "Each environment line is NAME=value": "環境変数は1行ずつ NAME=value で書きます",
   "Keep this machine's own MCP servers and skills out of this agent": "このマシン自身の MCP サーバーとスキルをこのエージェントから外します",
   "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "オンなら CLI は Anbot のチームツールだけを見ます。オフなら CLI が持ち主のために読み込むものも一緒に入ります。",
+  "Background model": "バックグラウンドモデル",
   "Agent": "エージェント",
   "Sessions": "セッション",
   "Earlier sessions ({count})": "以前のセッション（{count}）",
@@ -4317,6 +4318,7 @@ var KO = {
   "Each environment line is NAME=value": "환경 변수는 한 줄에 NAME=value 형식으로 적습니다",
   "Keep this machine's own MCP servers and skills out of this agent": "이 컴퓨터 자체의 MCP 서버와 스킬을 이 에이전트에서 제외합니다",
   "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "켜면 CLI 는 Anbot 의 팀 도구만 봅니다. 끄면 CLI 가 주인을 위해 불러오는 것도 함께 들어옵니다.",
+  "Background model": "백그라운드 모델",
   Agent: "Agent",
   Sessions: "세션",
   "Earlier sessions ({count})": "이전 세션({count})",
@@ -7809,6 +7811,7 @@ var ES = {
   "Each environment line is NAME=value": "Cada línea de entorno debe ser NAME=value",
   "Keep this machine's own MCP servers and skills out of this agent": "Mantén los servidores MCP y las skills de esta máquina fuera de este agente",
   "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "Activado, el CLI solo ve las herramientas de equipo de Anbot. Desactivado, también llega lo que el CLI carga para su dueño.",
+  "Background model": "Modelo en segundo plano",
   Agent: "Agente",
   Sessions: "Sesiones",
   "Earlier sessions ({count})": "Sesiones anteriores ({count})",
@@ -11297,6 +11300,7 @@ var FR = {
   "Each environment line is NAME=value": "Chaque ligne d'environnement doit être NAME=value",
   "Keep this machine's own MCP servers and skills out of this agent": "Garder les serveurs MCP et les skills de cette machine hors de cet agent",
   "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "Activé, le CLI ne voit que les outils d'équipe d'Anbot. Désactivé, ce que le CLI charge pour son propriétaire vient aussi.",
+  "Background model": "Modèle d'arrière-plan",
   "Agent": "Agent",
   "Sessions": "Sessions",
   "Earlier sessions ({count})": "Sessions précédentes ({count})",
@@ -14750,6 +14754,7 @@ var DE = {
   "Each environment line is NAME=value": "Jede Umgebungszeile muss NAME=value sein",
   "Keep this machine's own MCP servers and skills out of this agent": "Die eigenen MCP-Server und Skills dieser Maschine aus diesem Agenten heraushalten",
   "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "An: Der CLI sieht nur Anbots Team-Werkzeuge. Aus: Was der CLI für seinen Besitzer lädt, kommt mit.",
+  "Background model": "Hintergrundmodell",
   Agent: "Agent",
   Sessions: "Sitzungen",
   "Earlier sessions ({count})": "Frühere Sitzungen ({count})",
@@ -18078,6 +18083,7 @@ var ZH = {
   "Each environment line is NAME=value": "每行环境变量都要写成 NAME=value",
   "Keep this machine's own MCP servers and skills out of this agent": "把这个机器自己的 MCP 服务器和技能挡在这个 Agent 之外",
   "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "开启后 CLI 只看到 Anbot 的团队工具；关闭则它为自己的主人加载的东西都会带进来。",
+  "Background model": "后台任务模型",
   Agent: "Agent",
   Sessions: "会话",
   "Earlier sessions ({count})": "更早的会话（{count}）",
@@ -54980,6 +54986,20 @@ function GeneralPage({ roster, actions, run: run2, dsh, openAdvanced = 0 }) {
       ),
       (0, import_react68.createElement)(
         SetRow,
+        { label: t("Background model"), className: "bt-set-model" },
+        (0, import_react68.createElement)(ModelMenu, {
+          bot: { id: "aux-model", name: t("Background model"), model: prefs.auxiliaryModel || prefs.defaultBotModel || roster.defaultModel },
+          roster: { ...roster, models: (roster.models ?? []).filter((model) => !isLocalRoute(model.ref)) },
+          actions,
+          run: run2,
+          wide: true,
+          withEfforts: false,
+          onPick: (ref) => run2(actions.setPrefs({ auxiliaryModel: ref }))
+        }),
+        prefs.auxiliaryModel ? (0, import_react68.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => run2(actions.setPrefs({ auxiliaryModel: null })) }, t("Follow team default")) : null
+      ),
+      (0, import_react68.createElement)(
+        SetRow,
         { label: t("Enter sends message") },
         (0, import_react68.createElement)(Switch, { label: t("Enter sends message"), on: prefs.enterToSend !== false, onChange: (enterToSend) => run2(actions.setPrefs({ enterToSend })) })
       ),
@@ -70742,7 +70762,7 @@ function apply(ctx) {
       if (typeof release === "function") release();
       if (snapshot.ready) {
         try {
-          localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: prefs.theme, accent: prefs.accent, motion: prefs.motion, layout: prefs.layout, effects: prefs.effects, width: prefs.width, flatWidth: prefs.flatWidth, thinking: prefs.thinking, defaultBotModel: prefs.defaultBotModel, enterToSend: prefs.enterToSend, workStatus: prefs.workStatus, workOrb: prefs.workOrb, workMetrics: prefs.workMetrics, orbSpeed: prefs.orbSpeed, loadingStyle: prefs.loadingStyle, subagentStyle: prefs.subagentStyle, glass: prefs.glass }));
+          localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: prefs.theme, accent: prefs.accent, motion: prefs.motion, layout: prefs.layout, effects: prefs.effects, width: prefs.width, flatWidth: prefs.flatWidth, thinking: prefs.thinking, defaultBotModel: prefs.defaultBotModel, auxiliaryModel: prefs.auxiliaryModel, enterToSend: prefs.enterToSend, workStatus: prefs.workStatus, workOrb: prefs.workOrb, workMetrics: prefs.workMetrics, orbSpeed: prefs.orbSpeed, loadingStyle: prefs.loadingStyle, subagentStyle: prefs.subagentStyle, glass: prefs.glass }));
         } catch {
         }
       }
