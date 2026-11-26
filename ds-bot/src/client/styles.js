@@ -1062,6 +1062,8 @@ input.bt-set-search{display:block;height:auto;cursor:text;margin:12px 16px 0;pad
 .bt-la-multiline{resize:vertical;min-height:64px;line-height:18px}
 .bt-la-form .bt-set-hint{font-weight:400}
 .bt-la-edited{color:var(--bt-accent)}
+.bt-la-check{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px;cursor:pointer}
+.bt-la-check>.bt-set-hint{flex-basis:100%;margin-left:22px}
 .bt-set-form-foot{justify-content:flex-end}
 @media(max-width:600px){.bt-set-form-row{grid-template-columns:1fr}}
 

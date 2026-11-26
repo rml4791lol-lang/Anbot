@@ -38,6 +38,7 @@ function SettingsForm({ agent, submit, close }) {
   const [args, setArgs] = useState((override.args ?? []).join(' '))
   const [env, setEnv] = useState(Object.entries(override.env ?? {}).map(([key, value]) => `${key}=${value}`).join('\n'))
   const [models, setModels] = useState((override.models ?? []).map(model => formatModelLine(model)).join('\n'))
+  const [isolateMcp, setIsolateMcp] = useState(override.isolateMcp === true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const placeholder = (value, fallback) => (value === undefined || value === '' || (Array.isArray(value) && value.length === 0) ? fallback : value)
@@ -54,7 +55,9 @@ function SettingsForm({ agent, submit, close }) {
       command: command.trim(),
       args: args.split(/\s+/).filter(Boolean),
       env: pairs,
-      models: models.split('\n').map(text => text.trim()).filter(Boolean),    }).then(() => close()).catch(failure => setError(failure?.message ?? String(failure))).finally(() => setBusy(false))
+      models: models.split('\n').map(text => text.trim()).filter(Boolean),
+      isolateMcp,
+    }).then(() => close()).catch(failure => setError(failure?.message ?? String(failure))).finally(() => setBusy(false))
   }
   return h('div', { className: 'bt-set-form bt-la-form' },
     h('label', { className: 'bt-set-field' },
@@ -71,6 +74,10 @@ function SettingsForm({ agent, submit, close }) {
       h('span', null, t('Models')),
       h('textarea', { className: 'bt-input bt-la-code-input bt-la-multiline', value: models, rows: 4, spellCheck: false, placeholder: 'claude-opus-5-5 | Opus 5.5 | 400k | text,image | low,high,max', onChange: event => setModels(event.target.value) }),
       h('span', { className: 'bt-set-hint' }, t('One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.'))),
+    h('label', { className: 'bt-set-field bt-la-check' },
+      h('input', { type: 'checkbox', checked: isolateMcp, onChange: event => setIsolateMcp(event.target.checked) }),
+      h('span', null, t("Keep this machine's own MCP servers and skills out of this agent")),
+      h('span', { className: 'bt-set-hint' }, t("On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along."))),
     error ? h('div', { className: 'bt-error', role: 'alert' }, error) : null,
     h('div', { className: 'bt-set-actions bt-set-form-foot' },
       h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: close }, t('Cancel')),

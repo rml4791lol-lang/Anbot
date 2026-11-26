@@ -271,9 +271,11 @@ export class LocalAgentAdapter extends LlmAdapter {
         // instead of reading its exit as the new turn's failure.
         live.events.length = 0
       }
-      // A CLI takes its model and permission mode when its session opens. Another
-      // model or preset reopens the same CLI session as soon as no turn runs in it.
-      if ((live.model === options.model && live.preset === preset) || live.state !== 'idle') return live
+      // A CLI takes its model, permission mode and (Claude) thinking level when its
+      // session opens. Another one of those reopens the same CLI session as soon as
+      // no turn runs in it.
+      const effortMoved = live.spec.kind === 'claude' && options.reasoningEffort !== undefined && options.reasoningEffort !== live.effort
+      if ((live.model === options.model && live.preset === preset && !effortMoved) || live.state !== 'idle') return live
       await this.closeLive(live, { idle: true })
     } else if (live !== undefined) await this.closeLive(live)
     const spec = this.specOf(route)
@@ -683,7 +685,9 @@ export class LocalAgentAdapter extends LlmAdapter {
         review: this.deps.reviewFor?.(sessionId) === true,
         model: options.model,
         defaultEffort: live.defaultEffort,
-        effort: live.effort,
+        // Claude takes the level when its process starts; without this the level
+        // the user picked would never reach the CLI.
+        effort: live.spec.kind === 'claude' ? options.reasoningEffort ?? live.effort : live.effort,
         // Codex carries the team instructions as developer config on a new
         // thread (including when thread/resume falls back to thread/start, where
         // the callback refreshes memory before thread/start sends startup config;

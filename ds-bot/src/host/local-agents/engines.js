@@ -181,6 +181,7 @@ export function applyOverride(spec, patch) {
     ...(patch.args ? { args: patch.args } : {}),
     ...(env ? { env } : {}),
     ...(patch.models ? { models: patch.models } : {}),
+    ...(patch.isolateMcp === true ? { isolateMcp: true } : {}),
     overridden: true,
   }
 }
@@ -236,7 +237,7 @@ const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/
 // The prefixes the host itself owns and strips from every agent's environment.
 const RESERVED_ENV = ['ANBOT_', 'DS_BOT_', 'DSH_']
 
-export function validateOverride({ command, args, env, models } = {}) {
+export function validateOverride({ command, args, env, models, isolateMcp } = {}) {
   const clean = {}
   if (command !== undefined) {
     const text = String(command).trim()
@@ -260,6 +261,7 @@ export function validateOverride({ command, args, env, models } = {}) {
     clean.env = map
   }
   if (models !== undefined) clean.models = validateModels(models)
+  if (isolateMcp !== undefined) clean.isolateMcp = isolateMcp === true
   return clean
 }
 

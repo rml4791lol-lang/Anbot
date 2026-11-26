@@ -432,10 +432,10 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
         if (specOf(route) === undefined) throw new Error('Unknown agent')
         const clean = validateOverride(body)
         const entry = overrides()[route] ?? {}
-        for (const key of ['command', 'args', 'env', 'models']) {
+        for (const key of ['command', 'args', 'env', 'models', 'isolateMcp']) {
           if (body[key] === undefined) continue
           const value = clean[key]
-          const empty = value === undefined || value === '' || (Array.isArray(value) && value.length === 0) || (key === 'env' && Object.keys(value).length === 0)
+          const empty = value === undefined || value === '' || value === false || (Array.isArray(value) && value.length === 0) || (key === 'env' && Object.keys(value).length === 0)
           if (empty) delete entry[key]
           else entry[key] = value
         }
