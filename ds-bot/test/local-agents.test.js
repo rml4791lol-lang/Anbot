@@ -192,7 +192,7 @@ const system = (id, text) => ({ id, role: 'system', content: [{ type: 'text', te
 const toolResult = (id, callId, text, isError = false) => ({ id, role: 'tool', content: [{ type: 'text', text }], toolCallId: callId, isError, source: { kind: 'tool', callId } })
 
 // An adapter wired to the fake CLIs: every engine route spawns `node fixture`.
-function makeAdapter({ records = {}, preset = 'workspace-write', review = false, acp = FIXTURES.acp, acpArgs = [], cancelAckTimeoutMs, codex = FIXTURES.codex, codexArgs = [], claude = FIXTURES.claude, claudeArgs = [], cwdFor, attachments, fs, rt, freshMemoryView } = {}) {
+function makeAdapter({ records = {}, preset = 'workspace-write', review = false, acp = FIXTURES.acp, acpArgs = [], cancelAckTimeoutMs, codex = FIXTURES.codex, codexArgs = [], claude = FIXTURES.claude, claudeArgs = [], cwdFor, attachments, fs, rt, freshMemoryView, overrides = () => ({}) } = {}) {
   const files = { acp, codex, claude }
   const spawned = []
   const adapter = new LocalAgentAdapter({
@@ -201,6 +201,7 @@ function makeAdapter({ records = {}, preset = 'workspace-write', review = false,
     fs,
     freshMemoryView,
     customAgents: () => [{ id: 'fake', name: 'Fake ACP', command: 'x', args: [] }, { id: 'fake2', name: 'Fake ACP 2', command: 'x', args: [] }],
+    overrides,
     findExecutable: path => path,
     spawnEngine: (kind, route, spec) => {
       const engine = kind === 'acp' ? new AcpEngine(route, { ...spec, command: process.execPath, args: [files.acp, ...acpArgs] }, { findExecutable: path => path, cancelAckTimeoutMs })
@@ -1160,6 +1161,51 @@ test('claude: another model restarts only that conversation\'s process, with its
   assert.match(args[args.indexOf('--mcp-config') + 1], new RegExp(adapter.live.get('s1').mcp.url))
   assert.equal(engine.sessions.get('s2').child, other)
   assert.equal(other.killed, false)
+})
+
+// A Bot must not quietly gain the machine owner's own Claude Code MCP servers
+// and skills. The isolate switch keeps only Anbot's loopback server configured.
+test('claude: isolation keeps the machine owner\'s MCP servers out of the turn', async (t) => {
+  const isolated = makeAdapter({ overrides: () => ({ 'local-claude-code': { isolateMcp: true } }) })
+  const plain = makeAdapter()
+  t.after(() => { void isolated.dispose(); void plain.dispose() })
+  const run = (adapter, id) => collect(adapter.stream(options(id, [user('m1', 'hi')], { provider: 'local-claude-code' })))
+  await run(isolated, 's1')
+  await run(plain, 's1')
+  const argsOf = adapter => adapter.engines.get('local-claude-code').sessions.get('s1').child.spawnargs
+  assert.equal(argsOf(isolated).includes('--strict-mcp-config'), true)
+  assert.equal(argsOf(plain).includes('--strict-mcp-config'), false)
+})
+
+// A thinking level a user typed reaches the Claude process as `--effort`, and a
+// level the CLI does not take is left out rather than refused at spawn.
+test('claude: a typed thinking level reaches the CLI as --effort', async (t) => {
+  const adapter = makeAdapter()
+  t.after(() => adapter.dispose())
+  const claude = (id, messages, extra = {}) => adapter.stream(options(id, messages, { provider: 'local-claude-code', ...extra }))
+  await collect(claude('s1', [user('m1', 'one')], { reasoningEffort: 'max' }))
+  const engine = adapter.engines.get('local-claude-code')
+  const args = engine.sessions.get('s1').child.spawnargs
+  assert.equal(args[args.indexOf('--effort') + 1], 'max')
+  // A level outside what `claude --effort` takes is not sent at all.
+  const other = await collect(claude('s2', [user('m1', 'two')], { reasoningEffort: 'turbo' }))
+  assert.match(other.text, /two/)
+  assert.equal(engine.sessions.get('s2').child.spawnargs.includes('--effort'), false)
+})
+
+// A level that changes while the session is open reopens the CLI, the way another
+// model does: print mode takes the level at start.
+test('claude: a changed thinking level restarts that conversation\'s process', async (t) => {
+  const adapter = makeAdapter()
+  t.after(() => adapter.dispose())
+  const claude = (id, messages, extra = {}) => adapter.stream(options(id, messages, { provider: 'local-claude-code', ...extra }))
+  await collect(claude('s1', [user('m1', 'one')], { reasoningEffort: 'low' }))
+  const engine = adapter.engines.get('local-claude-code')
+  const first = engine.sessions.get('s1').child
+  await collect(claude('s1', [user('m1', 'one'), user('m2', 'again')], { reasoningEffort: 'max' }))
+  const child = engine.sessions.get('s1').child
+  assert.notEqual(child, first)
+  assert.equal(child.spawnargs[child.spawnargs.indexOf('--effort') + 1], 'max')
 })
 
 // Claude Code 2.1.302 sends `system/init` only once the first message arrives,

@@ -71,6 +71,10 @@ export const permissionResponse = (requestId, optionId, input) => ({
   },
 })
 
+// The effort levels `claude --effort` takes. A level outside this set (an ACP
+// agent's own vocabulary, a level a future CLI adds) is not sent.
+const CLAUDE_EFFORTS = new Set(['low', 'medium', 'high', 'xhigh', 'max'])
+
 export class ClaudeEngine {
   constructor(route, engine, { findExecutable }) {
     this.route = route
@@ -80,14 +84,14 @@ export class ClaudeEngine {
   }
 
   // A live process holds its own event queue; the adapter drains it.
-  open(dshSessionId, { cwd, resumeId, system, mode, mcp, model }) {
+  open(dshSessionId, { cwd, resumeId, system, mode, mcp, model, effort }) {
     let session = this.sessions.get(dshSessionId)
     if (session !== undefined && session.dead) session = undefined
     if (session === undefined) {
       session = new ClaudeSession(this, dshSessionId)
       this.sessions.set(dshSessionId, session)
     }
-    return session.start({ cwd, resumeId, system, mode, mcp, model })
+    return session.start({ cwd, resumeId, system, mode, mcp, model, effort })
   }
 
   prompt(session, blocks, { signal } = {}) {
@@ -153,7 +157,7 @@ class ClaudeSession {
     try { this.child.stdin.write(`${JSON.stringify(message)}\n`); return true } catch { this.dead = true; return false }
   }
 
-  async start({ cwd, resumeId, system, mode, mcp, model }) {
+  async start({ cwd, resumeId, system, mode, mcp, model, effort }) {
     if (this.child !== undefined) return this
     const bin = findEngineExecutable(this.engine.engine, name => this.engine.findExecutable(name))
     if (bin === undefined) throw Object.assign(new Error(`${this.engine.engine.name} is not installed`), { code: 'NO_ADAPTER' })
@@ -165,6 +169,9 @@ class ClaudeSession {
     if (system !== undefined) args.push('--append-system-prompt', system)
     if (mode !== undefined) args.push('--permission-mode', mode)
     if (model !== undefined && model !== 'default') args.push('--model', model)
+    // A thinking level travels on the command line: print mode has no one to ask
+    // later, and a level the user set would otherwise never reach the CLI.
+    if (effort !== undefined && CLAUDE_EFFORTS.has(effort)) args.push('--effort', effort)
     // Print mode has no one to ask: without a prompt tool a call that needs
     // permission is refused outright. `stdio` sends it here as a
     // control_request, which becomes the Bot's approval card.
@@ -174,6 +181,9 @@ class ClaudeSession {
         mcpServers: { dsbot: { type: 'http', url: mcp.url, headers: { Authorization: `Bearer ${mcp.token}` } } },
       }))
     }
+    // Isolate keeps the user's own ~/.claude.json MCP servers and skills out of a
+    // Bot's turns: without it every Bot silently gains the machine owner's tools.
+    if (this.engine.engine.isolateMcp === true) args.push('--strict-mcp-config')
     // DS Bot's own team tools need no approval, as for a model-backed Bot:
     // toolsFor() already narrowed what this Bot may call. The read-only checkers
     // are admitted the same way, so a review never waits on a card.

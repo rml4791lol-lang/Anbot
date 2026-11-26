@@ -863,6 +863,8 @@ var JA = {
   "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "1行に1つのモデル。id のあとに表示名・コンテキスト長・入力種別・思考レベルを | で区切って書けます。CLI 自身はこれらを報告しません。",
   "The ids this CLI takes on its command line, when it does not list them itself.": "この CLI が自分で一覧を出さないときに、コマンドラインで受け付ける id。",
   "Each environment line is NAME=value": "環境変数は1行ずつ NAME=value で書きます",
+  "Keep this machine's own MCP servers and skills out of this agent": "このマシン自身の MCP サーバーとスキルをこのエージェントから外します",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "オンなら CLI は Anbot のチームツールだけを見ます。オフなら CLI が持ち主のために読み込むものも一緒に入ります。",
   "Agent": "エージェント",
   "Sessions": "セッション",
   "Earlier sessions ({count})": "以前のセッション（{count}）",
@@ -4313,6 +4315,8 @@ var KO = {
   "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "한 줄에 모델 하나. id 뒤에 표시 이름·컨텍스트 길이·입력 종류·사고 단계를 | 로 구분해 적습니다. CLI 는 이것들을 스스로 보고하지 않습니다.",
   "The ids this CLI takes on its command line, when it does not list them itself.": "이 CLI 가 스스로 목록을 내지 않을 때 명령줄에서 받는 id 입니다.",
   "Each environment line is NAME=value": "환경 변수는 한 줄에 NAME=value 형식으로 적습니다",
+  "Keep this machine's own MCP servers and skills out of this agent": "이 컴퓨터 자체의 MCP 서버와 스킬을 이 에이전트에서 제외합니다",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "켜면 CLI 는 Anbot 의 팀 도구만 봅니다. 끄면 CLI 가 주인을 위해 불러오는 것도 함께 들어옵니다.",
   Agent: "Agent",
   Sessions: "세션",
   "Earlier sessions ({count})": "이전 세션({count})",
@@ -7803,6 +7807,8 @@ var ES = {
   "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "Un modelo por línea: el id y, tras un |, el nombre, la ventana de contexto, los tipos de entrada y los niveles de pensamiento. El CLI no los reporta por sí mismo.",
   "The ids this CLI takes on its command line, when it does not list them itself.": "Los id que este CLI acepta en su línea de comandos, cuando no los lista por sí mismo.",
   "Each environment line is NAME=value": "Cada línea de entorno debe ser NAME=value",
+  "Keep this machine's own MCP servers and skills out of this agent": "Mantén los servidores MCP y las skills de esta máquina fuera de este agente",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "Activado, el CLI solo ve las herramientas de equipo de Anbot. Desactivado, también llega lo que el CLI carga para su dueño.",
   Agent: "Agente",
   Sessions: "Sesiones",
   "Earlier sessions ({count})": "Sesiones anteriores ({count})",
@@ -11289,6 +11295,8 @@ var FR = {
   "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "Un modèle par ligne : l'id, puis en option le nom, la fenêtre de contexte, les types d'entrée et les niveaux de réflexion, chacun après un |. Le CLI ne les rapporte pas lui-même.",
   "The ids this CLI takes on its command line, when it does not list them itself.": "Les id que ce CLI accepte sur sa ligne de commande, quand il ne les liste pas lui-même.",
   "Each environment line is NAME=value": "Chaque ligne d'environnement doit être NAME=value",
+  "Keep this machine's own MCP servers and skills out of this agent": "Garder les serveurs MCP et les skills de cette machine hors de cet agent",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "Activé, le CLI ne voit que les outils d'équipe d'Anbot. Désactivé, ce que le CLI charge pour son propriétaire vient aussi.",
   "Agent": "Agent",
   "Sessions": "Sessions",
   "Earlier sessions ({count})": "Sessions précédentes ({count})",
@@ -14740,6 +14748,8 @@ var DE = {
   "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "Ein Modell pro Zeile: die id und danach optional Name, Kontextfenster, Eingabearten und Denkstufen, jeweils nach einem |. Der CLI meldet diese nicht selbst.",
   "The ids this CLI takes on its command line, when it does not list them itself.": "Die ids, die dieser CLI auf seiner Kommandozeile annimmt, wenn er sie nicht selbst auflistet.",
   "Each environment line is NAME=value": "Jede Umgebungszeile muss NAME=value sein",
+  "Keep this machine's own MCP servers and skills out of this agent": "Die eigenen MCP-Server und Skills dieser Maschine aus diesem Agenten heraushalten",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "An: Der CLI sieht nur Anbots Team-Werkzeuge. Aus: Was der CLI für seinen Besitzer lädt, kommt mit.",
   Agent: "Agent",
   Sessions: "Sitzungen",
   "Earlier sessions ({count})": "Frühere Sitzungen ({count})",
@@ -18066,6 +18076,8 @@ var ZH = {
   "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "每行一个模型：id，后面可选显示名、上下文窗口、输入类型、思考档位，用 | 分隔。CLI 自己报不出这些。",
   "The ids this CLI takes on its command line, when it does not list them itself.": "这个 CLI 在命令行接受的模型 id，用于它自己不列出模型的情况。",
   "Each environment line is NAME=value": "每行环境变量都要写成 NAME=value",
+  "Keep this machine's own MCP servers and skills out of this agent": "把这个机器自己的 MCP 服务器和技能挡在这个 Agent 之外",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "开启后 CLI 只看到 Anbot 的团队工具；关闭则它为自己的主人加载的东西都会带进来。",
   Agent: "Agent",
   Sessions: "会话",
   "Earlier sessions ({count})": "更早的会话（{count}）",
@@ -23864,6 +23876,8 @@ input.bt-set-search{display:block;height:auto;cursor:text;margin:12px 16px 0;pad
 .bt-la-multiline{resize:vertical;min-height:64px;line-height:18px}
 .bt-la-form .bt-set-hint{font-weight:400}
 .bt-la-edited{color:var(--bt-accent)}
+.bt-la-check{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px;cursor:pointer}
+.bt-la-check>.bt-set-hint{flex-basis:100%;margin-left:22px}
 .bt-set-form-foot{justify-content:flex-end}
 @media(max-width:600px){.bt-set-form-row{grid-template-columns:1fr}}
 
@@ -52903,6 +52917,7 @@ function SettingsForm({ agent, submit, close }) {
   const [args, setArgs] = (0, import_react62.useState)((override.args ?? []).join(" "));
   const [env, setEnv] = (0, import_react62.useState)(Object.entries(override.env ?? {}).map(([key, value]) => `${key}=${value}`).join("\n"));
   const [models, setModels] = (0, import_react62.useState)((override.models ?? []).map((model) => formatModelLine(model)).join("\n"));
+  const [isolateMcp, setIsolateMcp] = (0, import_react62.useState)(override.isolateMcp === true);
   const [error, setError] = (0, import_react62.useState)("");
   const [busy, setBusy] = (0, import_react62.useState)(false);
   const placeholder = (value, fallback) => value === void 0 || value === "" || Array.isArray(value) && value.length === 0 ? fallback : value;
@@ -52923,7 +52938,8 @@ function SettingsForm({ agent, submit, close }) {
       command: command.trim(),
       args: args.split(/\s+/).filter(Boolean),
       env: pairs,
-      models: models.split("\n").map((text) => text.trim()).filter(Boolean)
+      models: models.split("\n").map((text) => text.trim()).filter(Boolean),
+      isolateMcp
     }).then(() => close()).catch((failure) => setError(failure?.message ?? String(failure))).finally(() => setBusy(false));
   };
   return (0, import_react62.createElement)(
@@ -52954,6 +52970,13 @@ function SettingsForm({ agent, submit, close }) {
       (0, import_react62.createElement)("span", null, t("Models")),
       (0, import_react62.createElement)("textarea", { className: "bt-input bt-la-code-input bt-la-multiline", value: models, rows: 4, spellCheck: false, placeholder: "claude-opus-5-5 | Opus 5.5 | 400k | text,image | low,high,max", onChange: (event) => setModels(event.target.value) }),
       (0, import_react62.createElement)("span", { className: "bt-set-hint" }, t("One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself."))
+    ),
+    (0, import_react62.createElement)(
+      "label",
+      { className: "bt-set-field bt-la-check" },
+      (0, import_react62.createElement)("input", { type: "checkbox", checked: isolateMcp, onChange: (event) => setIsolateMcp(event.target.checked) }),
+      (0, import_react62.createElement)("span", null, t("Keep this machine's own MCP servers and skills out of this agent")),
+      (0, import_react62.createElement)("span", { className: "bt-set-hint" }, t("On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along."))
     ),
     error ? (0, import_react62.createElement)("div", { className: "bt-error", role: "alert" }, error) : null,
     (0, import_react62.createElement)(

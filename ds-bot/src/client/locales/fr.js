@@ -737,6 +737,8 @@ export const FR = {
   "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "Un modèle par ligne : l'id, puis en option le nom, la fenêtre de contexte, les types d'entrée et les niveaux de réflexion, chacun après un |. Le CLI ne les rapporte pas lui-même.",
   "The ids this CLI takes on its command line, when it does not list them itself.": "Les id que ce CLI accepte sur sa ligne de commande, quand il ne les liste pas lui-même.",
   "Each environment line is NAME=value": "Chaque ligne d'environnement doit être NAME=value",
+  "Keep this machine's own MCP servers and skills out of this agent": "Garder les serveurs MCP et les skills de cette machine hors de cet agent",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "Activé, le CLI ne voit que les outils d'équipe d'Anbot. Désactivé, ce que le CLI charge pour son propriétaire vient aussi.",
   "Agent": "Agent",
   "Sessions": "Sessions",
   "Earlier sessions ({count})": "Sessions précédentes ({count})",
