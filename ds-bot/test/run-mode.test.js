@@ -547,6 +547,52 @@ test('a route a Bot runs on stays registered when its CLI is gone', async (t) =>
   assert.ok((await env.rt.catalog({ fresh: true })).some(entry => entry.ref === 'local-devin-cli/default'))
 })
 
+// -----------------------------------------------------------------------------
+// Configuring an agent: the command it starts, its environment, its models.
+
+test('configuring an agent stores what was set and clears only what was emptied', async (t) => {
+  const env = await start(t)
+  const saved = await env.call('local-agent-configure', {
+    route: 'local-codex-cli',
+    command: '/opt/mine/codex',
+    models: ['gpt-7-pro', 'gpt-7'],
+    env: { OPENAI_BASE_URL: 'https://example.test/v1' },
+  })
+  assert.equal(saved.ok, true, JSON.stringify(saved))
+  const stored = env.state().localAgents.overrides['local-codex-cli']
+  assert.equal(stored.command, '/opt/mine/codex')
+  assert.deepEqual(stored.models, [{ id: 'gpt-7-pro' }, { id: 'gpt-7' }])
+  assert.deepEqual(stored.env, { OPENAI_BASE_URL: 'https://example.test/v1' })
+  // Whatever the page shows carries the change, so it opens on what is in effect.
+  const shown = saved.value.detected.find(agent => agent.route === 'local-codex-cli')
+  assert.equal(shown.override.command, '/opt/mine/codex')
+  assert.equal(shown.defaults.command, 'codex')
+  // An empty field clears only that field.
+  await env.call('local-agent-configure', { route: 'local-codex-cli', env: {} })
+  assert.deepEqual(env.state().localAgents.overrides['local-codex-cli'], { command: '/opt/mine/codex', models: [{ id: 'gpt-7-pro' }, { id: 'gpt-7' }] })
+  // A reset drops all of it.
+  await env.call('local-agent-reset', { route: 'local-codex-cli' })
+  assert.equal(env.state().localAgents.overrides['local-codex-cli'], undefined)
+})
+
+test('the models a user typed for an agent are offered for its Bots', async (t) => {
+  const env = await start(t)
+  await env.call('local-agent-configure', { route: 'local-codex-cli', models: [{ id: 'gpt-7', name: 'GPT-7' }] })
+  const catalog = await env.rt.catalog({ fresh: true })
+  const entry = catalog.find(model => model.ref === 'local-codex-cli/gpt-7')
+  assert.ok(entry, 'the typed model is in the catalog')
+  assert.equal(entry.name, 'GPT-7')
+})
+
+test('the environment of an agent cannot set the host\'s own variables', async (t) => {
+  const env = await start(t)
+  for (const key of ['DSH_HOME', 'DS_BOT_STATE', 'ANBOT_HOME']) {
+    const refused = await env.call('local-agent-configure', { route: 'local-codex-cli', env: { [key]: '/tmp' } })
+    assert.equal(refused.ok, false, key)
+    assert.match(refused.error.message, /reserved by Anbot/)
+  }
+})
+
 test('the custom agent inventory distinguishes a saved command from an available executable', async (t) => {
   const saved = team()
   saved.localAgents.custom.push({ id: 'missing', name: 'Missing', command: join(tmpdir(), 'anbot-absent-agent', 'bin'), args: [] })

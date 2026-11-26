@@ -13,7 +13,7 @@ import { LocalAgentAdapter } from './adapter.js'
 import { AcpEngine } from './acp.js'
 import { CodexEngine } from './codex.js'
 import { ClaudeEngine } from './claude.js'
-import { ENGINES, confirmsPromptStop, customRoute, engineOf as engineOfRoute, isLocalAgentRoute, signInFor, signedInFor, validateCustom } from './engines.js'
+import { ENGINES, confirmsPromptStop, customRoute, engineOf as engineOfRoute, isLocalAgentRoute, signInFor, signedInFor, validateCustom, validateOverride } from './engines.js'
 import { findEngineExecutable, findExecutable, probeEnv, probeSignIn, probeVersion, refreshSearchDirs } from './discover.js'
 
 const SIGNED_IN_TTL_MS = 60_000
@@ -38,6 +38,23 @@ const spawnEngine = (kind, route, spec) => (kind === 'acp' ? new AcpEngine(route
   : kind === 'codex' ? new CodexEngine(route, spec, { findExecutable })
     : new ClaudeEngine(route, spec, { findExecutable }))
 
+// A secret named in an agent's environment is written as `$DSH_SECRET_<NAME>`, as a
+// Bot's own shell sees it; the host fills it in when it starts the agent, so the
+// value never sits in the team file or in anything the page shows.
+const SECRET_REF = /^\$(?:env:)?(?:DSH_SECRET_)?([A-Z][A-Z0-9_]{0,63})$/u
+const resolveEnv = (env, secretValue) => {
+  if (env === undefined) return undefined
+  return Object.fromEntries(Object.entries(env).map(([key, value]) => {
+    const named = SECRET_REF.exec(value)
+    return [key, named === null ? value : secretValue?.(named[1]) ?? value]
+  }))
+}
+
+export const spawnEngineWithSecrets = rt => (kind, route, spec) => spawnEngine(kind, route, {
+  ...spec,
+  env: resolveEnv(spec.env, rt.secretValue),
+})
+
 export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersion: checkVersion = probeVersion, now = Date.now } = {}) {
   const { ctx, state } = rt
   // state.localAgents is replaced by the state load after install; read it
@@ -46,12 +63,17 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     const live = state.localAgents ??= { custom: [], sessions: {} }
     live.custom ??= []
     live.sessions ??= {}
+    live.overrides ??= {}
     return live
   }
 
   const customAgents = () => store().custom
+  const overrides = () => store().overrides
   const customRouteId = () => store().custom.map(agent => customRoute(agent.id))
   const allRoutes = () => [...Object.keys(ENGINES), ...customRouteId()]
+  // The spec a route runs with, overrides included. A route the user pointed at a
+  // command of their own counts as found even when the built-in scan misses it.
+  const specOf = route => engineOfRoute(route, customAgents(), overrides())
 
   // Only CLIs found on this machine get a route; the scan result feeds the page.
   const found = new Map()
@@ -61,7 +83,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     await refreshSearchDirs()
     if (disposed) return []
     for (const route of Object.keys(ENGINES)) {
-      const spec = ENGINES[route]
+      const spec = specOf(route) ?? ENGINES[route]
       const path = findEngineExecutable(spec, findExecutable)
       if (path === undefined) found.delete(route)
       else if (found.get(route)?.path !== path) found.set(route, { route, name: spec.name, path, version: undefined, signIn: signInFor(spec, path) })
@@ -79,7 +101,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
         entry.versionAbort?.abort()
         const controller = new AbortController()
         entry.versionAbort = controller
-        const spec = ENGINES[entry.route]
+        const spec = specOf(entry.route) ?? ENGINES[entry.route]
         const probe = Promise.resolve()
           .then(() => checkVersion(entry.path, spec.version ?? ['--version'], probeEnv(spec.env ?? {}), { signal: controller.signal }))
           .catch(() => undefined)
@@ -109,7 +131,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   // Asked only when the list of CLIs is about to show, never at start or for a menu.
   async function probeSignIns({ force = false } = {}) {
     await Promise.all([...found.values()].map(async (entry) => {
-      const check = signedInFor(ENGINES[entry.route], entry.path)
+      const check = signedInFor(specOf(entry.route) ?? ENGINES[entry.route], entry.path)
       if (check === undefined) {
         entry.signedIn = null
         return
@@ -148,14 +170,15 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   // A signed-out CLI or a slow one never holds back the list for long: each check is bounded.
   async function freshList({ forceSignIn = false, forceVersion = forceSignIn } = {}) {
     await Promise.all([probeVersions({ force: forceVersion }), probeSignIns({ force: forceSignIn })])
-    return { available: supported(), detected: detected(), custom: customView() }
+    return { available: supported(), detected: [...detected(), ...configuredElsewhere()], custom: customView() }
   }
 
   const adapter = new LocalAgentAdapter({
     rt,
     customAgents,
+    overrides,
     findExecutable,
-    spawnEngine,
+    spawnEngine: spawnEngineWithSecrets(rt),
     usedModels: route => usedRefs().map(ref => splitRef(ref)).filter(used => used?.provider === route).map(used => used.model),
     record: sessionId => store().sessions[sessionId],
     saveRecord: (sessionId, record) => {
@@ -295,13 +318,45 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   // ---------------------------------------------------------------------------
   // The Settings page's endpoints.
 
-  const detected = () => [...found.values()].filter(entry => registeredRoutes.has(entry.route)).map(entry => ({ route: entry.route, name: entry.name, path: entry.path, version: entry.version ?? null, signIn: entry.signIn, signedIn: entry.signedIn ?? null, capabilities: ENGINES[entry.route].capabilities }))
+  const detected = () => [...found.values()].filter(entry => registeredRoutes.has(entry.route)).map(entry => ({
+    route: entry.route,
+    name: entry.name,
+    path: entry.path,
+    version: entry.version ?? null,
+    signIn: entry.signIn,
+    signedIn: entry.signedIn ?? null,
+    capabilities: (specOf(entry.route) ?? ENGINES[entry.route]).capabilities,
+    override: overrides()[entry.route],
+    defaults: { command: ENGINES[entry.route].command, args: ENGINES[entry.route].args ?? [] },
+  }))
   const customView = () => store().custom.map(agent => ({
     ...agent,
     route: customRoute(agent.id),
     available: registeredRoutes.has(customRoute(agent.id)),
     installed: findExecutable(agent.command) !== undefined,
+    override: overrides()[customRoute(agent.id)],
   }))
+
+  // An agent the user pointed at a command of their own shows even when the
+  // built-in scan did not find it: their command is the one that counts.
+  const configuredElsewhere = () => Object.keys(ENGINES)
+    .filter(route => !found.has(route) && overrides()[route] !== undefined)
+    .map((route) => {
+      const spec = specOf(route) ?? ENGINES[route]
+      const path = findEngineExecutable(spec, findExecutable)
+      return {
+        route,
+        name: spec.name,
+        path: path ?? spec.command,
+        version: null,
+        signIn: signInFor(spec, path),
+        signedIn: null,
+        capabilities: ENGINES[route].capabilities,
+        override: overrides()[route],
+        defaults: { command: ENGINES[route].command, args: ENGINES[route].args ?? [] },
+        missing: path === undefined,
+      }
+    })
 
   // One CLI's models: the first look starts that CLI, later ones read what it said.
   const localAgentModels = route => (registeredRoutes.has(route) ? adapter.probeModels(route) : Promise.resolve([]))
@@ -362,10 +417,46 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
       case 'local-agent-remove': {
         const at = store().custom.findIndex(agent => agent.id === body.id)
         if (at === -1) throw new Error('Unknown agent')
-        store().custom.splice(at, 1)
+        const [gone] = store().custom.splice(at, 1)
+        delete overrides()[customRoute(gone.id)]
+        void adapter.dropEngine(customRoute(gone.id)).catch(() => {})
         applyRoutes()
         await rt.save()
         return customView()
+      }
+      // What the user changed about one agent, built in or added: its command, its
+      // arguments, its environment and the models it serves. A field left out keeps
+      // what is stored; a field sent empty clears that one.
+      case 'local-agent-configure': {
+        const route = String(body.route ?? '')
+        if (specOf(route) === undefined) throw new Error('Unknown agent')
+        const clean = validateOverride(body)
+        const entry = overrides()[route] ?? {}
+        for (const key of ['command', 'args', 'env', 'models']) {
+          if (body[key] === undefined) continue
+          const value = clean[key]
+          const empty = value === undefined || value === '' || (Array.isArray(value) && value.length === 0) || (key === 'env' && Object.keys(value).length === 0)
+          if (empty) delete entry[key]
+          else entry[key] = value
+        }
+        if (Object.keys(entry).length === 0) delete overrides()[route]
+        else overrides()[route] = entry
+        // A changed command or environment reaches the next turn with a new process.
+        await adapter.dropEngine(route).catch(() => {})
+        await scan()
+        await rt.catalog?.({ fresh: true })
+        await rt.save()
+        return freshList()
+      }
+      case 'local-agent-reset': {
+        const route = String(body.route ?? '')
+        if (overrides()[route] === undefined) throw new Error('Nothing was changed about this agent')
+        delete overrides()[route]
+        await adapter.dropEngine(route).catch(() => {})
+        await scan()
+        await rt.catalog?.({ fresh: true })
+        await rt.save()
+        return freshList()
       }
       default:
         throw new Error(`Unknown endpoint ${endpoint}`)

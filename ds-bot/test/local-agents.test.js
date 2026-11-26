@@ -15,7 +15,7 @@ import { JsonRpcPeer, wireProcess } from '../src/host/local-agents/jsonrpc.js'
 import { ClaudeEngine } from '../src/host/local-agents/claude.js'
 import { LoopbackMcp } from '../src/host/local-agents/mcp.js'
 import { cleanEnv } from '../src/host/local-agents/discover.js'
-import { ENGINES, engineOf, validateCustom, isLocalAgentRoute, cliMode, acpMode } from '../src/host/local-agents/engines.js'
+import { ENGINES, engineOf, validateCustom, validateOverride, isLocalAgentRoute, cliMode, acpMode } from '../src/host/local-agents/engines.js'
 import { AGENT_BADGES, agentAvatar, badgeOf, isLocalRoute } from '../src/client/agent-routes.js'
 import { INKS } from '../src/client/inks.js'
 import { install as partsInstall } from '../src/host/parts.js'
@@ -740,6 +740,34 @@ test('custom agent validation', () => {
   assert.throws(() => validateCustom({ name: 'X', command: 'a b' }))
   assert.throws(() => validateCustom({ name: 'X', command: 'agent; rm -rf /' }))
   assert.throws(() => validateCustom({ name: '', command: 'a' }))
+})
+
+// What the user changed about an agent: their own command, arguments, environment
+// and models. Absent fields keep the built-in spec, so an override names only what
+// differs and a later release that changes a default still applies.
+test('an agent override changes only the fields the user set', () => {
+  const base = engineOf('local-codex-cli')
+  assert.equal(base.overridden, undefined)
+  const edited = engineOf('local-codex-cli', [], { 'local-codex-cli': { command: '/opt/my/codex', models: [{ id: 'gpt-7' }] } })
+  assert.equal(edited.command, '/opt/my/codex')
+  assert.deepEqual(edited.args, base.args, 'the default arguments stay')
+  assert.deepEqual(edited.models, [{ id: 'gpt-7' }])
+  assert.equal(edited.overridden, true)
+  // Arguments the user set replace the defaults, they do not add to them.
+  const withArgs = engineOf('local-codex-cli', [], { 'local-codex-cli': { args: ['app-server', '--listen', 'stdio://', '--fast'] } })
+  assert.deepEqual(withArgs.args, ['app-server', '--listen', 'stdio://', '--fast'])
+})
+
+test('an override is validated before it is stored', () => {
+  assert.deepEqual(validateOverride({ command: '~/bin/codex', env: { OPENAI_BASE_URL: 'https://x' }, models: ['gpt-7', 'gpt-7', ' gpt-8 '] }),
+    { command: '~/bin/codex', env: { OPENAI_BASE_URL: 'https://x' }, models: [{ id: 'gpt-7' }, { id: 'gpt-8' }] })
+  assert.throws(() => validateOverride({ command: 'a b' }), /Command must be/)
+  assert.throws(() => validateOverride({ env: { 'NOT A KEY': 'x' } }), /not an environment variable name/)
+  // The prefixes the host owns are the ones an override must not reach.
+  for (const key of ['DSH_HOME', 'DS_BOT_STATE', 'ANBOT_HOME']) {
+    assert.throws(() => validateOverride({ env: { [key]: '/tmp' } }), /reserved by Anbot/, key)
+  }
+  assert.throws(() => validateOverride({ args: ['a\nb'] }), /must not contain newlines/)
 })
 
 test('routes and modes', () => {
