@@ -860,7 +860,7 @@ var JA = {
   "Configure": "設定",
   "Edited": "変更済み",
   "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "1行に1つ NAME=value を書きます。$DSH_SECRET_NAME と書くと保存済みのシークレットを読みます。",
-  "One model id per line; leave blank to ask the CLI": "1行に1つのモデル id。空欄なら CLI に問い合わせます",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "1行に1つのモデル。id のあとに表示名・コンテキスト長・入力種別・思考レベルを | で区切って書けます。CLI 自身はこれらを報告しません。",
   "The ids this CLI takes on its command line, when it does not list them itself.": "この CLI が自分で一覧を出さないときに、コマンドラインで受け付ける id。",
   "Each environment line is NAME=value": "環境変数は1行ずつ NAME=value で書きます",
   "Agent": "エージェント",
@@ -4310,7 +4310,7 @@ var KO = {
   Configure: "설정",
   Edited: "수정됨",
   "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "한 줄에 NAME=value 하나씩 적습니다. $DSH_SECRET_NAME 으로 쓰면 이미 저장한 시크릿을 읽습니다.",
-  "One model id per line; leave blank to ask the CLI": "한 줄에 모델 id 하나씩. 비워 두면 CLI 에 묻습니다",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "한 줄에 모델 하나. id 뒤에 표시 이름·컨텍스트 길이·입력 종류·사고 단계를 | 로 구분해 적습니다. CLI 는 이것들을 스스로 보고하지 않습니다.",
   "The ids this CLI takes on its command line, when it does not list them itself.": "이 CLI 가 스스로 목록을 내지 않을 때 명령줄에서 받는 id 입니다.",
   "Each environment line is NAME=value": "환경 변수는 한 줄에 NAME=value 형식으로 적습니다",
   Agent: "Agent",
@@ -7800,7 +7800,7 @@ var ES = {
   Configure: "Configurar",
   Edited: "Editado",
   "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "Un NAME=value por línea. Un valor $DSH_SECRET_NAME lee un secreto que ya guardaste.",
-  "One model id per line; leave blank to ask the CLI": "Un id de modelo por línea; déjalo vacío para preguntar al CLI",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "Un modelo por línea: el id y, tras un |, el nombre, la ventana de contexto, los tipos de entrada y los niveles de pensamiento. El CLI no los reporta por sí mismo.",
   "The ids this CLI takes on its command line, when it does not list them itself.": "Los id que este CLI acepta en su línea de comandos, cuando no los lista por sí mismo.",
   "Each environment line is NAME=value": "Cada línea de entorno debe ser NAME=value",
   Agent: "Agente",
@@ -11286,7 +11286,7 @@ var FR = {
   "Configure": "Configurer",
   "Edited": "Modifié",
   "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "Un NAME=value par ligne. Une valeur $DSH_SECRET_NAME lit un secret déjà enregistré.",
-  "One model id per line; leave blank to ask the CLI": "Un id de modèle par ligne ; laissez vide pour demander au CLI",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "Un modèle par ligne : l'id, puis en option le nom, la fenêtre de contexte, les types d'entrée et les niveaux de réflexion, chacun après un |. Le CLI ne les rapporte pas lui-même.",
   "The ids this CLI takes on its command line, when it does not list them itself.": "Les id que ce CLI accepte sur sa ligne de commande, quand il ne les liste pas lui-même.",
   "Each environment line is NAME=value": "Chaque ligne d'environnement doit être NAME=value",
   "Agent": "Agent",
@@ -14737,7 +14737,7 @@ var DE = {
   Configure: "Konfigurieren",
   Edited: "Geändert",
   "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "Ein NAME=value pro Zeile. Ein Wert $DSH_SECRET_NAME liest ein bereits gespeichertes Secret.",
-  "One model id per line; leave blank to ask the CLI": "Eine Modell-id pro Zeile; leer lassen, um den CLI zu fragen",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "Ein Modell pro Zeile: die id und danach optional Name, Kontextfenster, Eingabearten und Denkstufen, jeweils nach einem |. Der CLI meldet diese nicht selbst.",
   "The ids this CLI takes on its command line, when it does not list them itself.": "Die ids, die dieser CLI auf seiner Kommandozeile annimmt, wenn er sie nicht selbst auflistet.",
   "Each environment line is NAME=value": "Jede Umgebungszeile muss NAME=value sein",
   Agent: "Agent",
@@ -18063,7 +18063,7 @@ var ZH = {
   Configure: "配置",
   "Edited": "已改过",
   "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "每行一个 NAME=value。写成 $DSH_SECRET_NAME 会读取你已保存的密钥。",
-  "One model id per line; leave blank to ask the CLI": "每行一个模型 id；留空则询问 CLI",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "每行一个模型：id，后面可选显示名、上下文窗口、输入类型、思考档位，用 | 分隔。CLI 自己报不出这些。",
   "The ids this CLI takes on its command line, when it does not list them itself.": "这个 CLI 在命令行接受的模型 id，用于它自己不列出模型的情况。",
   "Each environment line is NAME=value": "每行环境变量都要写成 NAME=value",
   Agent: "Agent",
@@ -52827,6 +52827,46 @@ var PROVIDERS_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-provider-add{animation:none}}
 `;
 
+// src/shared/model-lines.js
+var SIZE = /^(\d+(?:\.\d+)?)\s*([kKmM])?$/u;
+var INPUT_KINDS = /* @__PURE__ */ new Set(["text", "image"]);
+function parseSize(text) {
+  const match = SIZE.exec(String(text ?? "").trim());
+  if (match === null) return void 0;
+  const value = Number(match[1]) * (match[2] === void 0 ? 1 : /k/iu.test(match[2]) ? 1024 : 1024 * 1024);
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : void 0;
+}
+var splitList = (text) => String(text ?? "").split(/[,\s]+/u).map((item) => item.trim()).filter(Boolean);
+function parseModelLine(line) {
+  const [rawId, rawName, rawSize, rawInput, rawEfforts] = String(line ?? "").split("|").map((part) => part.trim());
+  const id = rawId ?? "";
+  if (id === "" || /\s/u.test(id)) return void 0;
+  const model = { id };
+  if (rawName !== void 0 && rawName !== "") model.name = rawName.slice(0, 80);
+  if (rawSize !== void 0 && rawSize !== "") {
+    const contextWindow = parseSize(rawSize);
+    if (contextWindow === void 0) throw new Error(`${rawSize} is not a context window such as 200k or 1000000`);
+    model.contextWindow = contextWindow;
+  }
+  if (rawInput !== void 0 && rawInput !== "") {
+    const input = splitList(rawInput).map((kind) => kind.toLowerCase()).filter((kind) => INPUT_KINDS.has(kind));
+    if (input.length === 0) throw new Error(`${rawInput} is not an input kind; use text and/or image`);
+    model.input = [...new Set(input)];
+  }
+  if (rawEfforts !== void 0 && rawEfforts !== "") {
+    const efforts = splitList(rawEfforts).map((effort) => effort.toLowerCase());
+    if (efforts.length > 0) model.reasoningEfforts = [...new Set(efforts)];
+  }
+  return model;
+}
+var formatModelLine = (model) => [
+  model?.id ?? "",
+  model?.name ?? "",
+  model?.contextWindow === void 0 ? "" : String(model.contextWindow),
+  (model?.input ?? []).join(","),
+  (model?.reasoningEfforts ?? []).join(",")
+].join(" | ").replace(/(\s*\|\s*)+$/u, "");
+
 // src/client/local-agents-page.js
 var import_react62 = require("react");
 function AgentForm({ initial, submit, close }) {
@@ -52862,7 +52902,7 @@ function SettingsForm({ agent, submit, close }) {
   const [command, setCommand] = (0, import_react62.useState)(override.command ?? "");
   const [args, setArgs] = (0, import_react62.useState)((override.args ?? []).join(" "));
   const [env, setEnv] = (0, import_react62.useState)(Object.entries(override.env ?? {}).map(([key, value]) => `${key}=${value}`).join("\n"));
-  const [models, setModels] = (0, import_react62.useState)((override.models ?? []).map((model) => model.id).join("\n"));
+  const [models, setModels] = (0, import_react62.useState)((override.models ?? []).map((model) => formatModelLine(model)).join("\n"));
   const [error, setError] = (0, import_react62.useState)("");
   const [busy, setBusy] = (0, import_react62.useState)(false);
   const placeholder = (value, fallback) => value === void 0 || value === "" || Array.isArray(value) && value.length === 0 ? fallback : value;
@@ -52912,8 +52952,8 @@ function SettingsForm({ agent, submit, close }) {
       "label",
       { className: "bt-set-field" },
       (0, import_react62.createElement)("span", null, t("Models")),
-      (0, import_react62.createElement)("textarea", { className: "bt-input bt-la-code-input bt-la-multiline", value: models, rows: 3, spellCheck: false, placeholder: t("One model id per line; leave blank to ask the CLI"), onChange: (event) => setModels(event.target.value) }),
-      (0, import_react62.createElement)("span", { className: "bt-set-hint" }, t("The ids this CLI takes on its command line, when it does not list them itself."))
+      (0, import_react62.createElement)("textarea", { className: "bt-input bt-la-code-input bt-la-multiline", value: models, rows: 4, spellCheck: false, placeholder: "claude-opus-5-5 | Opus 5.5 | 400k | text,image | low,high,max", onChange: (event) => setModels(event.target.value) }),
+      (0, import_react62.createElement)("span", { className: "bt-set-hint" }, t("One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself."))
     ),
     error ? (0, import_react62.createElement)("div", { className: "bt-error", role: "alert" }, error) : null,
     (0, import_react62.createElement)(

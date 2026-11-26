@@ -3,6 +3,7 @@
 // Client Protocol over stdio), 'codex' (the Codex app-server JSON-RPC), or
 // 'claude' (Claude Code's stream-json).
 import { win32 } from 'node:path'
+import { formatModelLine, parseModelLine } from '../../shared/model-lines.js'
 
 export const KINDS = ['acp', 'codex', 'claude']
 export const confirmsPromptStop = kind => KINDS.includes(kind)
@@ -210,18 +211,20 @@ export function validateCustom({ name, command, args }) {
   return clean
 }
 
-// A model the user typed for an agent: an id the CLI takes on its command line,
-// and an optional display name.
+// A model the user typed for an agent: one line per model, in the syntax
+// src/shared/model-lines.js owns, so the page and the host agree byte for byte.
+// A bare id is enough; the rest is what the CLI cannot tell us on its own.
+export { formatModelLine, parseModelLine, parseSize } from '../../shared/model-lines.js'
+
 export function validateModels(raw) {
-  const list = Array.isArray(raw) ? raw : []
+  const list = Array.isArray(raw) ? raw : String(raw ?? '').split('\n')
   const seen = new Set()
   const models = []
   for (const entry of list.slice(0, 200)) {
-    const id = String(typeof entry === 'string' ? entry : entry?.id ?? '').trim()
-    if (id === '' || seen.has(id)) continue
-    seen.add(id)
-    const name = String((typeof entry === 'object' && entry?.name) || '').trim().slice(0, 80)
-    models.push(name === '' || name === id ? { id } : { id, name })
+    const model = typeof entry === 'string' ? parseModelLine(entry) : parseModelLine(formatModelLine(entry ?? {}))
+    if (model === undefined || seen.has(model.id)) continue
+    seen.add(model.id)
+    models.push(model)
   }
   return models
 }

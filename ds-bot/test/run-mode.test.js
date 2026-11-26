@@ -577,11 +577,25 @@ test('configuring an agent stores what was set and clears only what was emptied'
 
 test('the models a user typed for an agent are offered for its Bots', async (t) => {
   const env = await start(t)
-  await env.call('local-agent-configure', { route: 'local-codex-cli', models: [{ id: 'gpt-7', name: 'GPT-7' }] })
+  await env.call('local-agent-configure', { route: 'local-codex-cli', models: ['gpt-7 | GPT-7 | 400k | text,image | low,high'] })
   const catalog = await env.rt.catalog({ fresh: true })
   const entry = catalog.find(model => model.ref === 'local-codex-cli/gpt-7')
   assert.ok(entry, 'the typed model is in the catalog')
   assert.equal(entry.name, 'GPT-7')
+})
+
+// A model with its own window is not compacted at the driver's 200k fallback, and
+// the thinking levels the user typed are the ones the Bot can pick.
+test('a typed window, input kinds and levels reach what the model reports', async (t) => {
+  const env = await start(t)
+  await env.call('local-agent-configure', { route: 'local-codex-cli', models: ['gpt-7 | GPT-7 | 1m | text | low,high,max'] })
+  const info = await env.llm.resolveModelInfo('local-codex-cli', 'gpt-7')
+  assert.equal(info.context.contextWindow, 1048576)
+  assert.deepEqual(info.inputModalities, ['text'])
+  assert.deepEqual(info.reasoning.efforts.map(effort => effort.id), ['low', 'high', 'max'])
+  // A model the user said nothing about keeps the driver's default.
+  const plain = await env.llm.resolveModelInfo('local-codex-cli', 'default')
+  assert.equal(plain.context.contextWindow, 200000)
 })
 
 test('the environment of an agent cannot set the host\'s own variables', async (t) => {

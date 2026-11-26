@@ -739,7 +739,7 @@ export const KO = {
   Configure: '설정',
   Edited: '수정됨',
   'One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.': '한 줄에 NAME=value 하나씩 적습니다. $DSH_SECRET_NAME 으로 쓰면 이미 저장한 시크릿을 읽습니다.',
-  'One model id per line; leave blank to ask the CLI': '한 줄에 모델 id 하나씩. 비워 두면 CLI 에 묻습니다',
+  'One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.': '한 줄에 모델 하나. id 뒤에 표시 이름·컨텍스트 길이·입력 종류·사고 단계를 | 로 구분해 적습니다. CLI 는 이것들을 스스로 보고하지 않습니다.',
   'The ids this CLI takes on its command line, when it does not list them itself.': '이 CLI 가 스스로 목록을 내지 않을 때 명령줄에서 받는 id 입니다.',
   'Each environment line is NAME=value': '환경 변수는 한 줄에 NAME=value 형식으로 적습니다',
   Agent: 'Agent',

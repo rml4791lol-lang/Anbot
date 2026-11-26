@@ -134,11 +134,19 @@ export class LocalAgentAdapter extends LlmAdapter {
     if (spec === undefined) return []
     const supportsImage = spec.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false
     const inputModalities = supportsImage ? ['text', 'image'] : ['text']
-    const typed = (spec.models ?? []).map(model => ({ provider: route, id: model.id, name: model.name ?? model.id }))
+    const typed = (spec.models ?? []).map(model => ({
+      provider: route,
+      id: model.id,
+      name: model.name ?? model.id,
+      inputModalities: model.input,
+      // A level list the user typed is the only one this model will get: the CLI
+      // does not report one for every engine, and the menu needs something to show.
+      ...(model.reasoningEfforts ? { reasoning: { efforts: model.reasoningEfforts.map(id => ({ id, name: id })) } } : {}),
+    }))
     const listed = [{ provider: route, id: 'default', name: 'CLI default' }, ...typed, ...(this.modelCache.get(route) ?? [])]
     const used = (this.deps.usedModels?.(route) ?? []).filter(id => !listed.some(model => model.id === id))
     return [...listed, ...used.map(id => ({ provider: route, id, name: id }))]
-      .map(entry => ({ ...entry, inputModalities }))
+      .map(entry => ({ ...entry, inputModalities: entry.inputModalities ?? inputModalities }))
   }
 
   modelEpochOf(route) {
@@ -228,13 +236,17 @@ export class LocalAgentAdapter extends LlmAdapter {
   async resolveModel(route, model) {
     const spec = this.specOf(route)
     const listed = (await this.listModels(route).catch(() => [])).find(entry => entry.id === model)
+    // What the user typed for this model outranks the driver's default window: a
+    // Claude Code model with 1M must not be compacted at the 200k fallback.
+    const typed = (spec?.models ?? []).find(entry => entry.id === model)
     const supportsImage = spec?.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false
+    const inputModalities = typed?.input ?? (supportsImage ? ['text', 'image'] : ['text'])
     return {
       provider: route,
       id: model,
       name: listed?.name ?? model,
-      inputModalities: supportsImage ? ['text', 'image'] : ['text'],
-      context: { contextWindow: spec?.contextWindow ?? this.windows.get(windowKey(route, model)) ?? DEFAULT_CONTEXT_WINDOW },
+      inputModalities,
+      context: { contextWindow: typed?.contextWindow ?? spec?.contextWindow ?? this.windows.get(windowKey(route, model)) ?? DEFAULT_CONTEXT_WINDOW },
       // The thinking levels the engine advertises for this model, if any.
       ...(listed?.reasoning ? { reasoning: listed.reasoning } : {}),
     }

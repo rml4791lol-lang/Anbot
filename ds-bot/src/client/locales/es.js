@@ -739,7 +739,7 @@ export const ES = {
   Configure: 'Configurar',
   Edited: 'Editado',
   'One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.': 'Un NAME=value por línea. Un valor $DSH_SECRET_NAME lee un secreto que ya guardaste.',
-  'One model id per line; leave blank to ask the CLI': 'Un id de modelo por línea; déjalo vacío para preguntar al CLI',
+  'One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.': 'Un modelo por línea: el id y, tras un |, el nombre, la ventana de contexto, los tipos de entrada y los niveles de pensamiento. El CLI no los reporta por sí mismo.',
   'The ids this CLI takes on its command line, when it does not list them itself.': 'Los id que este CLI acepta en su línea de comandos, cuando no los lista por sí mismo.',
   'Each environment line is NAME=value': 'Cada línea de entorno debe ser NAME=value',
   Agent: 'Agente',
