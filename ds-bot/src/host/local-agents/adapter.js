@@ -103,16 +103,22 @@ export class LocalAgentAdapter extends LlmAdapter {
   }
 
   providerInfo(route) {
-    const engine = engineOf(route, this.deps.customAgents())
+    const engine = this.specOf(route)
     return { id: route, name: engine?.name ?? route }
   }
   providerRetryPolicy() { return LOCAL_RETRY_POLICY }
   imageRequestPricing() { return undefined }
 
+  // The route's spec with whatever the user changed about it. Overrides are read
+  // per call, so an edit on the Local agents page reaches the next turn.
+  specOf(route) {
+    return engineOf(route, this.deps.customAgents?.() ?? [], this.deps.overrides?.() ?? {})
+  }
+
   engine(route) {
     let driver = this.engines.get(route)
     if (driver === undefined) {
-      const spec = engineOf(route, this.deps.customAgents())
+      const spec = this.specOf(route)
       if (spec === undefined) throw new LlmError(`Unknown local agent ${route}`, 'NO_ADAPTER')
       driver = this.deps.spawnEngine(spec.kind, route, spec)
       this.engines.set(route, driver)
@@ -120,14 +126,16 @@ export class LocalAgentAdapter extends LlmAdapter {
     return driver
   }
 
-  // What DS Bot knows of a route without starting its CLI: the CLI's default, what a
-  // probe found, and what a Bot runs on. DSH and the catalog ask this for every route.
+  // What DS Bot knows of a route without starting its CLI: the CLI's default, the
+  // models the user typed for it, what a probe found, and what a Bot runs on. DSH
+  // and the catalog ask this for every route.
   async listModels(route) {
-    const spec = engineOf(route, this.deps.customAgents())
+    const spec = this.specOf(route)
     if (spec === undefined) return []
     const supportsImage = spec.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false
     const inputModalities = supportsImage ? ['text', 'image'] : ['text']
-    const listed = [{ provider: route, id: 'default', name: 'CLI default' }, ...(this.modelCache.get(route) ?? [])]
+    const typed = (spec.models ?? []).map(model => ({ provider: route, id: model.id, name: model.name ?? model.id }))
+    const listed = [{ provider: route, id: 'default', name: 'CLI default' }, ...typed, ...(this.modelCache.get(route) ?? [])]
     const used = (this.deps.usedModels?.(route) ?? []).filter(id => !listed.some(model => model.id === id))
     return [...listed, ...used.map(id => ({ provider: route, id, name: id }))]
       .map(entry => ({ ...entry, inputModalities }))
@@ -159,7 +167,7 @@ export class LocalAgentAdapter extends LlmAdapter {
   // again. The process it took leaves unless a Session runs on it.
   async probeModels(route) {
     if (this.modelCache.has(route)) return this.listModels(route)
-    if (engineOf(route, this.deps.customAgents()) === undefined) return []
+    if (this.specOf(route) === undefined) return []
     const epoch = this.modelEpochOf(route)
     let entry = this.probes.get(route)
     if (entry === undefined || entry.epoch !== epoch) {
@@ -206,8 +214,19 @@ export class LocalAgentAdapter extends LlmAdapter {
     }
   }
 
+  // An edited agent starts from a new driver on its next turn: an open bridge holds
+  // the old process, its arguments and its environment, so it goes too.
+  async dropEngine(route) {
+    this.dropModelCache(route)
+    for (const live of Array.from(this.live.values())) {
+      if (live.route === route) await this.closeLive(live, { idle: true })
+    }
+    this.engines.get(route)?.close?.().catch?.(() => {})
+    this.engines.delete(route)
+  }
+
   async resolveModel(route, model) {
-    const spec = engineOf(route, this.deps.customAgents())
+    const spec = this.specOf(route)
     const listed = (await this.listModels(route).catch(() => [])).find(entry => entry.id === model)
     const supportsImage = spec?.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false
     return {
@@ -245,7 +264,7 @@ export class LocalAgentAdapter extends LlmAdapter {
       if ((live.model === options.model && live.preset === preset) || live.state !== 'idle') return live
       await this.closeLive(live, { idle: true })
     } else if (live !== undefined) await this.closeLive(live)
-    const spec = engineOf(route, this.deps.customAgents())
+    const spec = this.specOf(route)
     if (spec === undefined) throw new LlmError(`Unknown local agent ${route}`, 'LOCAL_AGENT_MISSING')
     // Codex warm-resumes a loaded thread with its old MCP address (#2110).
     // Let closing this bridge stop its app-server without stopping other Sessions.
@@ -1294,7 +1313,7 @@ export class LocalAgentAdapter extends LlmAdapter {
     if (this.disposed) throw new LlmError('the local agents adapter is disposed', 'NO_ADAPTER')
     const record = named !== undefined ? { route: named, model: namedModel } : this.live.get(sessionId) ?? this.deps.record(sessionId)
     const route = record?.route
-    const spec = route === undefined ? undefined : engineOf(route, this.deps.customAgents())
+    const spec = route === undefined ? undefined : this.specOf(route)
     if (spec === undefined) throw new LlmError('this conversation has no local agent', 'LOCAL_AGENT_MISSING')
     const isolated = spec.kind === 'codex'
     const engine = isolated ? this.deps.spawnEngine(spec.kind, route, spec) : this.engine(route)

@@ -857,6 +857,12 @@ var JA = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "サインインコマンドをコピーできませんでした。ターミナルで実行してください: {command}",
   "Found": "検出済み",
   "Arguments": "引数",
+  "Configure": "設定",
+  "Edited": "変更済み",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "1行に1つ NAME=value を書きます。$DSH_SECRET_NAME と書くと保存済みのシークレットを読みます。",
+  "One model id per line; leave blank to ask the CLI": "1行に1つのモデル id。空欄なら CLI に問い合わせます",
+  "The ids this CLI takes on its command line, when it does not list them itself.": "この CLI が自分で一覧を出さないときに、コマンドラインで受け付ける id。",
+  "Each environment line is NAME=value": "環境変数は1行ずつ NAME=value で書きます",
   "Agent": "エージェント",
   "Sessions": "セッション",
   "Earlier sessions ({count})": "以前のセッション（{count}）",
@@ -4301,6 +4307,12 @@ var KO = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "로그인 명령어를 복사하지 못했습니다. 터미널에서 직접 실행하세요: {command}",
   Found: "감지됨",
   Arguments: "인수",
+  Configure: "설정",
+  Edited: "수정됨",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "한 줄에 NAME=value 하나씩 적습니다. $DSH_SECRET_NAME 으로 쓰면 이미 저장한 시크릿을 읽습니다.",
+  "One model id per line; leave blank to ask the CLI": "한 줄에 모델 id 하나씩. 비워 두면 CLI 에 묻습니다",
+  "The ids this CLI takes on its command line, when it does not list them itself.": "이 CLI 가 스스로 목록을 내지 않을 때 명령줄에서 받는 id 입니다.",
+  "Each environment line is NAME=value": "환경 변수는 한 줄에 NAME=value 형식으로 적습니다",
   Agent: "Agent",
   Sessions: "세션",
   "Earlier sessions ({count})": "이전 세션({count})",
@@ -7785,6 +7797,12 @@ var ES = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "No se pudo copiar el comando de inicio de sesión. Ejecuta esto en una terminal: {command}",
   Found: "Encontrado",
   Arguments: "Argumentos",
+  Configure: "Configurar",
+  Edited: "Editado",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "Un NAME=value por línea. Un valor $DSH_SECRET_NAME lee un secreto que ya guardaste.",
+  "One model id per line; leave blank to ask the CLI": "Un id de modelo por línea; déjalo vacío para preguntar al CLI",
+  "The ids this CLI takes on its command line, when it does not list them itself.": "Los id que este CLI acepta en su línea de comandos, cuando no los lista por sí mismo.",
+  "Each environment line is NAME=value": "Cada línea de entorno debe ser NAME=value",
   Agent: "Agente",
   Sessions: "Sesiones",
   "Earlier sessions ({count})": "Sesiones anteriores ({count})",
@@ -11265,6 +11283,12 @@ var FR = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "Impossible de copier la commande de connexion. Exécutez-la dans un terminal : {command}",
   "Found": "Trouvé",
   "Arguments": "Arguments",
+  "Configure": "Configurer",
+  "Edited": "Modifié",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "Un NAME=value par ligne. Une valeur $DSH_SECRET_NAME lit un secret déjà enregistré.",
+  "One model id per line; leave blank to ask the CLI": "Un id de modèle par ligne ; laissez vide pour demander au CLI",
+  "The ids this CLI takes on its command line, when it does not list them itself.": "Les id que ce CLI accepte sur sa ligne de commande, quand il ne les liste pas lui-même.",
+  "Each environment line is NAME=value": "Chaque ligne d'environnement doit être NAME=value",
   "Agent": "Agent",
   "Sessions": "Sessions",
   "Earlier sessions ({count})": "Sessions précédentes ({count})",
@@ -14710,6 +14734,12 @@ var DE = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "Anmeldebefehl konnte nicht kopiert werden. Führe ihn im Terminal aus: {command}",
   Found: "Gefunden",
   Arguments: "Argumente",
+  Configure: "Konfigurieren",
+  Edited: "Geändert",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "Ein NAME=value pro Zeile. Ein Wert $DSH_SECRET_NAME liest ein bereits gespeichertes Secret.",
+  "One model id per line; leave blank to ask the CLI": "Eine Modell-id pro Zeile; leer lassen, um den CLI zu fragen",
+  "The ids this CLI takes on its command line, when it does not list them itself.": "Die ids, die dieser CLI auf seiner Kommandozeile annimmt, wenn er sie nicht selbst auflistet.",
+  "Each environment line is NAME=value": "Jede Umgebungszeile muss NAME=value sein",
   Agent: "Agent",
   Sessions: "Sitzungen",
   "Earlier sessions ({count})": "Frühere Sitzungen ({count})",
@@ -18030,6 +18060,12 @@ var ZH = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "没能复制登录命令。请在终端手动运行：{command}",
   Found: "已找到",
   Arguments: "参数",
+  Configure: "配置",
+  "Edited": "已改过",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "每行一个 NAME=value。写成 $DSH_SECRET_NAME 会读取你已保存的密钥。",
+  "One model id per line; leave blank to ask the CLI": "每行一个模型 id；留空则询问 CLI",
+  "The ids this CLI takes on its command line, when it does not list them itself.": "这个 CLI 在命令行接受的模型 id，用于它自己不列出模型的情况。",
+  "Each environment line is NAME=value": "每行环境变量都要写成 NAME=value",
   Agent: "Agent",
   Sessions: "会话",
   "Earlier sessions ({count})": "更早的会话（{count}）",
@@ -23821,6 +23857,9 @@ input.bt-set-search{display:block;height:auto;cursor:text;margin:12px 16px 0;pad
 .bt-set-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;line-height:16px;font-weight:500;color:var(--bt-ink-2)}
 .bt-set-field>.bt-input{background:var(--bt-main)}
 .bt-la-code-input{font-family:var(--bt-mono)}
+.bt-la-multiline{resize:vertical;min-height:64px;line-height:18px}
+.bt-la-form .bt-set-hint{font-weight:400}
+.bt-la-edited{color:var(--bt-accent)}
 .bt-set-form-foot{justify-content:flex-end}
 @media(max-width:600px){.bt-set-form-row{grid-template-columns:1fr}}
 
@@ -52814,7 +52853,74 @@ function AgentForm({ initial, submit, close }) {
     )
   );
 }
-function AgentSignInRow({ agent }) {
+function SettingsForm({ agent, submit, close }) {
+  const override = agent.override ?? {};
+  const [command, setCommand] = (0, import_react62.useState)(override.command ?? "");
+  const [args, setArgs] = (0, import_react62.useState)((override.args ?? []).join(" "));
+  const [env, setEnv] = (0, import_react62.useState)(Object.entries(override.env ?? {}).map(([key, value]) => `${key}=${value}`).join("\n"));
+  const [models, setModels] = (0, import_react62.useState)((override.models ?? []).map((model) => model.id).join("\n"));
+  const [error, setError] = (0, import_react62.useState)("");
+  const [busy, setBusy] = (0, import_react62.useState)(false);
+  const placeholder = (value, fallback) => value === void 0 || value === "" || Array.isArray(value) && value.length === 0 ? fallback : value;
+  const save = () => {
+    setBusy(true);
+    setError("");
+    const pairs = {};
+    for (const line of env.split("\n").map((text) => text.trim()).filter(Boolean)) {
+      const at = line.indexOf("=");
+      if (at <= 0) {
+        setBusy(false);
+        setError(t("Each environment line is NAME=value"));
+        return;
+      }
+      pairs[line.slice(0, at).trim()] = line.slice(at + 1).trim();
+    }
+    submit({
+      command: command.trim(),
+      args: args.split(/\s+/).filter(Boolean),
+      env: pairs,
+      models: models.split("\n").map((text) => text.trim()).filter(Boolean)
+    }).then(() => close()).catch((failure) => setError(failure?.message ?? String(failure))).finally(() => setBusy(false));
+  };
+  return (0, import_react62.createElement)(
+    "div",
+    { className: "bt-set-form bt-la-form" },
+    (0, import_react62.createElement)(
+      "label",
+      { className: "bt-set-field" },
+      (0, import_react62.createElement)("span", null, t("Command")),
+      (0, import_react62.createElement)("input", { className: "bt-input bt-la-code-input", value: command, spellCheck: false, placeholder: placeholder(override.command, agent.defaults?.command ?? agent.command ?? ""), onChange: (event) => setCommand(event.target.value) })
+    ),
+    (0, import_react62.createElement)(
+      "label",
+      { className: "bt-set-field" },
+      (0, import_react62.createElement)("span", null, t("Arguments")),
+      (0, import_react62.createElement)("input", { className: "bt-input bt-la-code-input", value: args, spellCheck: false, placeholder: (override.args ?? agent.defaults?.args ?? agent.args ?? []).join(" ") || "(none)", onChange: (event) => setArgs(event.target.value) })
+    ),
+    (0, import_react62.createElement)(
+      "label",
+      { className: "bt-set-field" },
+      (0, import_react62.createElement)("span", null, t("Environment")),
+      (0, import_react62.createElement)("textarea", { className: "bt-input bt-la-code-input bt-la-multiline", value: env, rows: 3, spellCheck: false, placeholder: "OPENAI_BASE_URL=https://…\nSOME_TOKEN=$DSH_SECRET_MY_TOKEN", onChange: (event) => setEnv(event.target.value) }),
+      (0, import_react62.createElement)("span", { className: "bt-set-hint" }, t("One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored."))
+    ),
+    (0, import_react62.createElement)(
+      "label",
+      { className: "bt-set-field" },
+      (0, import_react62.createElement)("span", null, t("Models")),
+      (0, import_react62.createElement)("textarea", { className: "bt-input bt-la-code-input bt-la-multiline", value: models, rows: 3, spellCheck: false, placeholder: t("One model id per line; leave blank to ask the CLI"), onChange: (event) => setModels(event.target.value) }),
+      (0, import_react62.createElement)("span", { className: "bt-set-hint" }, t("The ids this CLI takes on its command line, when it does not list them itself."))
+    ),
+    error ? (0, import_react62.createElement)("div", { className: "bt-error", role: "alert" }, error) : null,
+    (0, import_react62.createElement)(
+      "div",
+      { className: "bt-set-actions bt-set-form-foot" },
+      (0, import_react62.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: close }, t("Cancel")),
+      (0, import_react62.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: busy, onClick: save }, busy ? t("Saving…") : t("Save"))
+    )
+  );
+}
+function AgentSignInRow({ agent, onConfigure }) {
   const [note, setNote] = (0, import_react62.useState)(null);
   const copy2 = () => {
     const done = (copied) => setNote({ copied, command: agent.signIn });
@@ -52852,7 +52958,7 @@ function AgentSignInRow({ agent }) {
       agent.path ? (0, import_react62.createElement)("span", { className: "bt-la-path" }, agent.path) : null,
       message
     ),
-    status !== null || canSignIn ? (0, import_react62.createElement)(
+    status !== null || canSignIn || onConfigure ? (0, import_react62.createElement)(
       "div",
       { className: "bt-set-control bt-la-actions" },
       status !== null ? (0, import_react62.createElement)(
@@ -52861,13 +52967,15 @@ function AgentSignInRow({ agent }) {
         (0, import_react62.createElement)("i", { className: "bt-cli-dot", "aria-hidden": true }),
         status
       ) : null,
-      canSignIn ? (0, import_react62.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", title: t("Copies the sign-in command"), onClick: copy2 }, t("Sign in")) : null
+      canSignIn ? (0, import_react62.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", title: t("Copies the sign-in command"), onClick: copy2 }, t("Sign in")) : null,
+      onConfigure ? (0, import_react62.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onConfigure }, t("Configure")) : null
     ) : null
   );
 }
-function LocalAgentsPage({ run: run2, Row: Row5 }) {
+function LocalAgentsPage({ run: run2 }) {
   const [view, setView] = (0, import_react62.useState)(null);
   const [editing, setEditing] = (0, import_react62.useState)(null);
+  const [configuring, setConfiguring] = (0, import_react62.useState)(null);
   const [armedRemove, setArmedRemove] = (0, import_react62.useState)(null);
   const load = (endpoint) => run2(call(endpoint).then(setView));
   const refresh = () => load("local-agent-refresh");
@@ -52876,6 +52984,7 @@ function LocalAgentsPage({ run: run2, Row: Row5 }) {
   }, []);
   if (view === null) return null;
   if (view.available === false) return (0, import_react62.createElement)("p", { className: "bt-set-hint" }, t("This DSH cannot register local agent routes."));
+  const configure = (route) => configuring === route ? null : setConfiguring(route);
   return [
     (0, import_react62.createElement)(
       "section",
@@ -52890,61 +52999,84 @@ function LocalAgentsPage({ run: run2, Row: Row5 }) {
         "div",
         { className: "bt-set-card" },
         view.detected.length === 0 ? (0, import_react62.createElement)("div", { className: "bt-set-row" }, (0, import_react62.createElement)("span", { className: "bt-set-hint" }, t("No agent CLIs found"))) : null,
-        view.detected.map((agent) => (0, import_react62.createElement)(AgentSignInRow, { key: agent.route, agent, Row: Row5 }))
-      )
-    ),
-    (0, import_react62.createElement)(
-      "section",
-      { key: "custom", className: "bt-set-section" },
-      (0, import_react62.createElement)(
-        "div",
-        { className: "bt-la-sec-head" },
-        (0, import_react62.createElement)("h3", null, t("Custom agents")),
-        editing === "new" ? null : (0, import_react62.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "aria-label": t("Add agent"), "data-tour": "la-add", onClick: () => {
-          setArmedRemove(null);
-          setEditing("new");
-        } }, (0, import_react62.createElement)(PlusIcon), t("Add agent"))
+        view.detected.map((agent) => configuring === agent.route ? (0, import_react62.createElement)(SettingsForm, {
+          key: agent.route,
+          agent,
+          close: () => setConfiguring(null),
+          submit: (payload) => call("local-agent-configure", { route: agent.route, ...payload }).then(() => load("local-agents"))
+        }) : (0, import_react62.createElement)(AgentSignInRow, {
+          key: agent.route,
+          agent,
+          onConfigure: () => configure(agent.route)
+        }))
       ),
       (0, import_react62.createElement)(
-        "div",
-        { className: "bt-set-card" },
-        view.custom.length === 0 && editing !== "new" ? (0, import_react62.createElement)("div", { className: "bt-set-row" }, (0, import_react62.createElement)("span", { className: "bt-set-hint" }, t("ACP-compatible agents, added by command."))) : null,
-        view.custom.map((agent) => editing === agent.id ? (0, import_react62.createElement)(AgentForm, { key: agent.id, initial: agent, close: () => setEditing(null), submit: (payload) => call("local-agent-update", { id: agent.id, ...payload }).then(() => load("local-agents")) }) : (0, import_react62.createElement)(
+        "section",
+        { key: "custom", className: "bt-set-section" },
+        (0, import_react62.createElement)(
           "div",
-          { key: agent.id, className: "bt-set-row bt-la-row" },
-          (0, import_react62.createElement)(AgentLogo, { route: agent.route, name: agent.name, size: 32, className: "bt-cli-logo bt-la-logo" }),
-          (0, import_react62.createElement)(
+          { className: "bt-la-sec-head" },
+          (0, import_react62.createElement)("h3", null, t("Custom agents")),
+          editing === "new" ? null : (0, import_react62.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "aria-label": t("Add agent"), "data-tour": "la-add", onClick: () => {
+            setArmedRemove(null);
+            setEditing("new");
+          } }, (0, import_react62.createElement)(PlusIcon), t("Add agent"))
+        ),
+        (0, import_react62.createElement)(
+          "div",
+          { className: "bt-set-card" },
+          view.custom.length === 0 && editing !== "new" ? (0, import_react62.createElement)("div", { className: "bt-set-row" }, (0, import_react62.createElement)("span", { className: "bt-set-hint" }, t("ACP-compatible agents, added by command."))) : null,
+          view.custom.map((agent) => editing === agent.id ? (0, import_react62.createElement)(AgentForm, { key: agent.id, initial: agent, close: () => setEditing(null), submit: (payload) => call("local-agent-update", { id: agent.id, ...payload }).then(() => load("local-agents")) }) : configuring === agent.route ? (0, import_react62.createElement)(SettingsForm, {
+            key: agent.route,
+            agent,
+            close: () => setConfiguring(null),
+            submit: (payload) => call("local-agent-configure", { route: agent.route, ...payload }).then(() => load("local-agents"))
+          }) : (0, import_react62.createElement)(
             "div",
-            { className: "bt-set-copy bt-la-copy" },
-            (0, import_react62.createElement)("span", { className: "bt-la-head" }, (0, import_react62.createElement)("span", { className: "bt-la-name" }, agent.name)),
-            (0, import_react62.createElement)("span", { className: "bt-la-path" }, [agent.command, ...agent.args ?? []].join(" ")),
-            agent.installed === false ? (0, import_react62.createElement)("span", { className: "bt-note bt-danger" }, t("Command not found")) : null
-          ),
-          (0, import_react62.createElement)(
-            "div",
-            { className: "bt-set-control bt-la-actions" },
-            (0, import_react62.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => {
-              setArmedRemove(null);
-              setEditing(agent.id);
-            } }, t("Edit")),
-            (0, import_react62.createElement)("button", {
-              type: "button",
-              className: armedRemove === agent.id ? "bt-soft bt-soft-sm bt-danger bt-la-armed" : "bt-soft bt-soft-sm bt-danger",
-              "aria-label": armedRemove === agent.id ? t("Click again to remove") : t("Remove"),
-              onClick: () => {
-                if (armedRemove !== agent.id) {
-                  setArmedRemove(agent.id);
-                  return;
-                }
+            { key: agent.id, className: "bt-set-row bt-la-row" },
+            (0, import_react62.createElement)(AgentLogo, { route: agent.route, name: agent.name, size: 32, className: "bt-cli-logo bt-la-logo" }),
+            (0, import_react62.createElement)(
+              "div",
+              { className: "bt-set-copy bt-la-copy" },
+              (0, import_react62.createElement)(
+                "span",
+                { className: "bt-la-head" },
+                (0, import_react62.createElement)("span", { className: "bt-la-name" }, agent.name),
+                agent.override ? (0, import_react62.createElement)("span", { className: "bt-la-ver bt-la-edited" }, t("Edited")) : null
+              ),
+              (0, import_react62.createElement)("span", { className: "bt-la-path" }, [agent.command, ...agent.args ?? []].join(" ")),
+              agent.installed === false ? (0, import_react62.createElement)("span", { className: "bt-note bt-danger" }, t("Command not found")) : null
+            ),
+            (0, import_react62.createElement)(
+              "div",
+              { className: "bt-set-control bt-la-actions" },
+              (0, import_react62.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => {
                 setArmedRemove(null);
-                void run2(call("local-agent-remove", { id: agent.id })).then(() => load("local-agents"));
-              },
-              onBlur: () => {
-                if (armedRemove === agent.id) setArmedRemove(null);
-              }
-            }, armedRemove === agent.id ? t("Remove?") : (0, import_react62.createElement)(TrashIcon))
-          )
-        )),
+                setConfiguring(agent.route);
+              } }, t("Configure")),
+              (0, import_react62.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => {
+                setArmedRemove(null);
+                setEditing(agent.id);
+              } }, t("Edit")),
+              (0, import_react62.createElement)("button", {
+                type: "button",
+                className: armedRemove === agent.id ? "bt-soft bt-soft-sm bt-danger bt-la-armed" : "bt-soft bt-soft-sm bt-danger",
+                "aria-label": armedRemove === agent.id ? t("Click again to remove") : t("Remove"),
+                onClick: () => {
+                  if (armedRemove !== agent.id) {
+                    setArmedRemove(agent.id);
+                    return;
+                  }
+                  setArmedRemove(null);
+                  void run2(call("local-agent-remove", { id: agent.id })).then(() => load("local-agents"));
+                },
+                onBlur: () => {
+                  if (armedRemove === agent.id) setArmedRemove(null);
+                }
+              }, armedRemove === agent.id ? t("Remove?") : (0, import_react62.createElement)(TrashIcon))
+            )
+          ))
+        ),
         editing === "new" ? (0, import_react62.createElement)(AgentForm, { key: "new", close: () => setEditing(null), submit: (payload) => call("local-agent-add", payload).then(() => load("local-agents")) }) : null
       )
     )
@@ -55273,7 +55405,7 @@ function SettingsDialog({ page, id, roster, actions, useUpdate, leaving = false,
       case "models":
         return (0, import_react68.createElement)(ProvidersPage, { actions, run: run2, roster, Section: SetSection, advanced: hasSection(dsh, "models") ? () => actions.openSettings("models", "advanced") : null });
       case "local-agents":
-        return (0, import_react68.createElement)(LocalAgentsPage, { run: run2, Section: SetSection, Row: SetRow });
+        return (0, import_react68.createElement)(LocalAgentsPage, { run: run2, Section: SetSection });
       // A preset opens the page afresh each time search offers it.
       case "bot-models":
         return (0, import_react68.createElement)(BotModelsPage, { key: request("bot-models")?.key ?? "bot-models", roster, actions, run: run2, Section: SetSection, preset: request("bot-models")?.id ?? null });

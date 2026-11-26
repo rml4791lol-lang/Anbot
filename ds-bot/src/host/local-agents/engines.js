@@ -149,7 +149,7 @@ export const legacyRoute = (provider) => {
 // A custom ACP agent's route id from its list position (stable across edits).
 export const customRoute = (id) => `${CUSTOM_PREFIX}${id}`
 
-export function engineOf(route, custom = []) {
+function baseSpec(route, custom = []) {
   if (ENGINES[route] !== undefined) return ENGINES[route]
   if (route.startsWith(CUSTOM_PREFIX)) {
     const entry = custom.find(agent => agent.id === route.slice(CUSTOM_PREFIX.length))
@@ -167,6 +167,31 @@ export function engineOf(route, custom = []) {
   return undefined
 }
 
+// What the user changed about one agent: the command it starts, its arguments
+// (which replace the default ones, not add to them), extra environment, and the
+// models it serves without listing them itself. An absent key keeps the default,
+// so a later release that changes a default still applies to an edited agent.
+export function applyOverride(spec, patch) {
+  if (patch === undefined || spec === undefined) return spec
+  const env = Object.keys(patch.env ?? {}).length === 0 ? undefined : { ...(spec.env ?? {}), ...patch.env }
+  return {
+    ...spec,
+    ...(patch.command ? { command: patch.command } : {}),
+    ...(patch.args ? { args: patch.args } : {}),
+    ...(env ? { env } : {}),
+    ...(patch.models ? { models: patch.models } : {}),
+    overridden: true,
+  }
+}
+
+export function engineOf(route, custom = [], overrides = {}) {
+  const spec = baseSpec(route, custom)
+  return spec === undefined ? undefined : applyOverride(spec, overrides[route])
+}
+
+// The same route's own spec, before any override: what the page shows as the default.
+export const defaultsOf = (route, custom = []) => baseSpec(route, custom)
+
 export const isLocalAgentRoute = route => typeof route === 'string' && (ENGINES[route] !== undefined || route.startsWith(CUSTOM_PREFIX))
 
 // A custom agent the user typed: a bare command name, an absolute path or
@@ -182,6 +207,56 @@ export function validateCustom({ name, command, args }) {
     throw new Error('Command must be a program name, an absolute path, or a ~/path')
   }
   if (clean.args.some(arg => arg.includes('\0') || /[\r\n]/.test(arg))) throw new Error('Arguments must not contain newlines')
+  return clean
+}
+
+// A model the user typed for an agent: an id the CLI takes on its command line,
+// and an optional display name.
+export function validateModels(raw) {
+  const list = Array.isArray(raw) ? raw : []
+  const seen = new Set()
+  const models = []
+  for (const entry of list.slice(0, 200)) {
+    const id = String(typeof entry === 'string' ? entry : entry?.id ?? '').trim()
+    if (id === '' || seen.has(id)) continue
+    seen.add(id)
+    const name = String((typeof entry === 'object' && entry?.name) || '').trim().slice(0, 80)
+    models.push(name === '' || name === id ? { id } : { id, name })
+  }
+  return models
+}
+
+// What a user may change about any agent, built in or added. `env` values may name
+// a stored secret as `$DSH_SECRET_<NAME>`, which the host fills in when it starts
+// the agent, so a token never sits in the team file.
+const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/
+// The prefixes the host itself owns and strips from every agent's environment.
+const RESERVED_ENV = ['ANBOT_', 'DS_BOT_', 'DSH_']
+
+export function validateOverride({ command, args, env, models } = {}) {
+  const clean = {}
+  if (command !== undefined) {
+    const text = String(command).trim()
+    if (text !== '' && (/[\s]/.test(text) || !(text.startsWith('/') || text.startsWith('~/') || /^[A-Za-z]:[\\/]/.test(text) || /^[\w.-]+$/.test(text)))) {
+      throw new Error('Command must be a program name, an absolute path, or a ~/path')
+    }
+    clean.command = text
+  }
+  if (args !== undefined) {
+    const list = (Array.isArray(args) ? args : String(args).split(' ')).map(arg => String(arg).trim()).filter(Boolean)
+    if (list.some(arg => arg.includes('\0') || /[\r\n]/.test(arg))) throw new Error('Arguments must not contain newlines')
+    clean.args = list
+  }
+  if (env !== undefined) {
+    const map = {}
+    for (const [key, value] of Object.entries(env ?? {})) {
+      if (!ENV_KEY.test(key)) throw new Error(`${key} is not an environment variable name`)
+      if (RESERVED_ENV.some(prefix => key.startsWith(prefix))) throw new Error(`${key} is reserved by Anbot`)
+      map[key] = String(value ?? '')
+    }
+    clean.env = map
+  }
+  if (models !== undefined) clean.models = validateModels(models)
   return clean
 }
 
