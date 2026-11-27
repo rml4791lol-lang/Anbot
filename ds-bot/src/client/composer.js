@@ -17,7 +17,7 @@ import { mergeRescuedDraft, readRescuedForChat } from './question-draft.js'
 // empty (the send button is disabled then).
 
 export const speechApi = () => window.SpeechRecognition ?? window.webkitSpeechRecognition
-const keepComposerFocus = event => event.preventDefault()
+export const keepComposerFocus = event => event.preventDefault()
 
 export function useDictation(onText) {
   const [listening, setListening] = useState(false)

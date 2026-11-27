@@ -248,7 +248,7 @@ export function install(rt) {
   }
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
-  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'suggestions', 'team-activity', 'task-detail', 'bot-workflow', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime'])
   READS.add('chatgpt')
 
   const teamActivitySnapshot = (now = Date.now()) => {
@@ -1063,6 +1063,23 @@ export function install(rt) {
           if (typeof body.sessionId !== 'string' || body.sessionId === '') return fail('Nothing to open', 'bot/invalid')
           await rt.load()
           return ok(await rt.sideNew({ sessionId: body.sessionId }))
+        }
+        // Reply suggestions for a Session's latest turn. The client asks when a turn
+        // ends and only for the chat it shows, so a hidden one costs nothing.
+        case 'suggestions': {
+          if (typeof body.sessionId !== 'string' || body.sessionId === '') return fail('No chat to suggest for', 'bot/invalid')
+          await rt.load()
+          const sessionId = body.sessionId
+          const agent = await ctx.sessionController.resolveAgent(sessionId).catch(() => undefined)
+          const messages = agent?.agent?.session?.deriveMessages?.() ?? []
+          const turn = Number.isInteger(body.turn) ? body.turn : 0
+          return ok({ lines: await rt.suggestionsFor({ sessionId, turn, messages }) })
+        }
+        case 'polish': {
+          if (typeof body.sessionId !== 'string' || body.sessionId === '') return fail('Nothing to polish for', 'bot/invalid')
+          if (String(body.text ?? '').trim() === '') return fail('Write something to polish first.', 'bot/invalid')
+          await rt.load()
+          return ok({ text: await rt.polish({ sessionId: body.sessionId, text: String(body.text) }) })
         }
         case 'side-ask': {
           if (typeof body.sessionId !== 'string' || body.sessionId === '') return fail('Nothing to ask', 'bot/invalid')

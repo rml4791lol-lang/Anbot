@@ -47,6 +47,14 @@ export function RefreshIcon() {
     h('path', { d: 'M15.8 8.2A6.2 6.2 0 1 1 13.7 4.3' }), h('path', { d: 'M15.8 4.7v3.5h-3.5' }))
 }
 
+// A four-pointed sparkle: refine the text that is already there, rather than
+// invent one. Its own icon so the polish button's meaning survives a restyle.
+export function SparkleIcon() {
+  return h('svg', { width: 15, height: 15, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+    h('path', { d: 'M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z' }),
+    h('path', { d: 'M15.5 14.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z' }))
+}
+
 const lineIcon = paths => function LineIcon() {
   return h('svg', { width: 15, height: 15, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
     paths.map((d, index) => h('path', { key: index, d })))
