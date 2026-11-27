@@ -53,15 +53,16 @@ export function install(rt) {
       const version = cleanVersion(appBoot?.getDshRuntimeVersion?.())
       if (version) return version
     } catch { /* the export is not visible here: read the install instead */ }
+    // The nearest package.json above the entry, and only when it is the DSH
+    // itself: walking on past it would read whatever unrelated package happens to
+    // sit higher up, and report a DSH version this process never loaded.
     let dir = dirname(String(process.argv[1] ?? ''))
     for (let depth = 0; depth < 12; depth += 1) {
-      try {
-        const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-        if (manifest?.name?.startsWith?.('@deepseek-ai/')) {
-          const version = cleanVersion(manifest.version)
-          if (version) return version
-        }
-      } catch { /* not a package directory */ }
+      let manifest
+      try { manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) } catch { /* not a package directory */ }
+      if (manifest !== undefined) {
+        return manifest?.name?.startsWith?.('@deepseek-ai/') ? cleanVersion(manifest.version) : null
+      }
       const parent = dirname(dir)
       if (parent === dir) break
       dir = parent
