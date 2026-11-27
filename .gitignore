@@ -30,6 +30,11 @@ node_modules/
 # Browser-plugin bench output (the HTML report is written beside it and committed).
 /browser-plugins/bench/out/
 
+# Desktop audit runs and UI design runs: copies of a profile, which hold
+# credentials and session data. Never a source file.
+/.desktop-audit-*/
+/ui-design-runs/
+
 # Local Docker deployment data.
 /docker/data/
 /docker/workspace/
