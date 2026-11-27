@@ -159,6 +159,9 @@ function memoryLedger() {
       for (const row of calls.values()) addTo(groups, row)
       return [...groups.values()]
     },
+    callsFor(session) {
+      return [...calls.values()].filter(row => row.session === session).sort((a, b) => a.time - b.time)
+    },
     close() {},
   }
 }
@@ -232,6 +235,7 @@ export function sqliteLedger(DatabaseSync, path) {
     const allKinds = db.prepare('SELECT session, kind FROM kinds')
     const putKind = db.prepare('INSERT OR REPLACE INTO kinds (session, kind) VALUES (?, ?)')
     const grouped = db.prepare('SELECT session, provider, model, kind, slot, input, cache_read AS cacheRead, cache_write AS cacheWrite, output, calls FROM call_slots ORDER BY session, provider, model, kind, slot')
+    const bySession = db.prepare('SELECT session, time, provider, model, kind, input, cache_read AS cacheRead, cache_write AS cacheWrite, output, calls FROM calls WHERE session = ? ORDER BY time')
     const insert = (row, live) => put.run(row.key, row.session, row.time, row.provider, row.model, row.kind, live ? 1 : 0, row.input, row.cacheRead, row.cacheWrite, row.output, callCount(row.calls))
     return {
       mark(session) {
@@ -256,6 +260,7 @@ export function sqliteLedger(DatabaseSync, path) {
       kinds: () => new Map(allKinds.all().map(row => [row.session, row.kind])),
       setKind: (session, kind) => putKind.run(session, kind),
       groups: () => grouped.all().map(row => ({ ...row, slot: Number(row.slot) })),
+      callsFor: session => bySession.all(session).map(row => ({ ...row, time: Number(row.time), calls: Number(row.calls) })),
       close: () => db.close(),
     }
   } catch (error) {
@@ -739,5 +744,13 @@ export function install(rt) {
 
   // A request DS Bot makes of a local agent CLI outside the model stream.
   const recordUsage = entry => record(entry)
-  Object.assign(rt, { usageView, tagUsage, carryUsageTag, ownRequest, recordUsage })
+  // Every request a Session has left in the ledger, oldest first: its own turns from
+  // the scan and the tagged ones DS Bot made on its behalf. Both are real calls at real
+  // times, so a series drawn from them is history rather than an estimate.
+  const sessionCalls = async (sessionId) => {
+    if (typeof sessionId !== 'string' || sessionId === '') return []
+    const ledger = await openLedger()
+    return ledger.callsFor(sessionId)
+  }
+  Object.assign(rt, { usageView, sessionCalls, tagUsage, carryUsageTag, ownRequest, recordUsage })
 }

@@ -428,7 +428,7 @@ test('the run-stats endpoint reads DSH\'s figures for the current part of a Bot\
   t.after(stop)
   await call('state')
   assert.deepEqual((await call('run-stats', { botId: 'm1' })).value, views)
-  assert.deepEqual(read, [['m1c', ['sessionStats', 'tokenUsage', 'contextPressure']]])
+  assert.deepEqual(read, [['m1c', ['sessionStats', 'tokenUsage', 'contextPressure', 'contextBreakdown']]])
   assert.equal((await call('run-stats', { botId: 'nobody' })).error.code, 'bot/not-found')
 })
 

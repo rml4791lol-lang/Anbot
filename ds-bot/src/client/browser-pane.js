@@ -13,6 +13,8 @@ import { chatRoom } from './frame-watch.js'
 import { SPRING_LEAD, SPRING_SHAPE, SPRING_TRAIL, reducedMotion, stepMenuFocus, useLinger } from './motion.js'
 import { FLIGHT_ENDS, INTENT_MS, createFlight, flightEnd, flightStart, planFlight, uniqueIds } from './mark-flight.js'
 import { DetailsDrawer } from './details-drawer.js'
+import { XRAY_PANEL_CSS } from './bot-runtime.js'
+import { XRAY_READOUT_CSS } from './xray-readout.js'
 import { SideChatView } from './side-chat.js'
 import { TaskReaderView } from './bot-tasks.js'
 import { panelHasStrip, sideChatsOf, stripMenuKeys } from './side-model.js'
@@ -1280,6 +1282,9 @@ export function BotPanel({ pane, leaving, room, overlay, roster, actions, useSes
                 roster, actions: panelActions, useSessions, useSessionStatus, useActivity, useWork, useBrowserTabs, useBrowserPages, useComputer,
               })))
 }
+
+// The X-Ray tab's readouts: the panel and the tiles it draws its figures with.
+export const XRAY_CSS = `${XRAY_READOUT_CSS}${XRAY_PANEL_CSS}`
 
 export const BROWSER_CSS = `
 .bt-panel{--bt-panel-view-fade:${SPRING_SHAPE.duration}ms}

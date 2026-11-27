@@ -1,6 +1,7 @@
 import { createElement as h, useEffect, useState } from 'react'
 import { call } from './api.js'
 import { t } from './i18n.js'
+import { EvidenceRow } from './xray-readout.js'
 
 const IN_PROGRESS = new Set(['preparing', 'running', 'cancelling'])
 const LABELS = { preparing: 'Preparing', running: 'Running', cancelling: 'Cancelling', interrupted: 'Interrupted', completed: 'Completed', cancelled: 'Cancelled', error: 'Failed' }
@@ -50,8 +51,17 @@ export function BotXRay({ botId, sessionId, readOnly }) {
     h('p', { className: 'bt-note' }, t('Use DSH Workflow to inspect recent recorded tool results.')),
     h('div', { role: 'status', className: 'bt-kv' }, sameSession || active ? t(LABELS[view.status]) : null),
     error || (sameSession && view.reason) ? h('p', { className: 'bt-error', role: 'alert' }, error || view.reason) : null,
-    report ? h('dl', null, [['Commands', report.commands], ['Failed commands', report.failures], ['Diffs', report.diffs], ['Deliverables', report.deliverables]].map(([label, count]) =>
-      h('div', { key: label, className: 'bt-kv' }, h('dt', null, t(label)), h('dd', null, count)))) : null,
+    // A clean count is a fact, not a check: zero failures with zero commands is not
+    // evidence that anything ran, so the mark says which of the two it is.
+    report ? h('div', { className: 'bt-xr-block' },
+      h('div', { className: 'bt-xr-block-head' }, h('span', null, t('{count} commands', { count: report.commands }))),
+      h('div', { className: 'bt-xr-rows' }, [['Commands', report.commands], ['Failed commands', report.failures], ['Diffs', report.diffs], ['Deliverables', report.deliverables]].map(([label, count]) =>
+        h(EvidenceRow, {
+          key: label,
+          mark: count > 0 ? 'check' : 'dot',
+          label: t(label),
+          value: String(count),
+        })))) : null,
     active ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: readOnly || pending || !view.runId || view.status === 'cancelling',
       onClick: () => void run('bot-workflow-cancel', { runId: view.runId }) }, t('Cancel workflow'))
       : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: readOnly || pending || view === undefined,

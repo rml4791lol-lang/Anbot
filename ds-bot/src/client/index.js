@@ -35,7 +35,7 @@ import { fileMentionSource } from './mention-source.js'
 import { FailureCell, TURN_ERROR_CSS } from './turn-error.js'
 import { Overlays } from './overlays.js'
 import { createBotBrowsers, serveBrowserReads } from './bot-browsers.js'
-import { BROWSER_CSS } from './browser-pane.js'
+import { BROWSER_CSS, XRAY_CSS } from './browser-pane.js'
 import { TEAM_BOARD_CSS } from './team-board.js'
 import { TEAM_BOARD_HOST_CSS, TeamBoardHost } from './team-board-host.js'
 import { SECRET_CSS, SecretDock } from './secret-card.js'
@@ -1417,7 +1417,7 @@ export function apply(ctx) {
     [CHANGES_CSS, 'changes'],
     [HANDOFF_CSS, 'handoff'],
     [SIDE_CSS, 'side'],
-    [BROWSER_CSS, 'browser'],
+    [BROWSER_CSS + XRAY_CSS, 'browser'],
     [TEAM_OVERVIEW_CSS, 'team-overview'],
     [TEAM_BOARD_CSS, 'team-board'],
     [TEAM_BOARD_HOST_CSS, 'team-board-host'],

@@ -50,7 +50,13 @@ const LANGUAGES = {
   fr: 'French (Français)',
   de: 'German (Deutsch)',
 }
-const RUN_STATS = ['sessionStats', 'tokenUsage', 'contextPressure']
+// What the X-Ray panel shows about one part: whole-run figures, the newest context
+// pressure, and the heuristic composition of the next request (a labelled split, kept
+// apart from the pressure figure because the two are measured differently).
+const RUN_STATS = ['sessionStats', 'tokenUsage', 'contextPressure', 'contextBreakdown']
+// The per-request series reads the Session's log the first time and the ledger after,
+// so a panel that repaints does not rescan a long conversation.
+const HISTORY_MAX = 200
 
 const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
 // Programming and file system errors are DS Bot's own faults, logged with their stack;
@@ -248,7 +254,7 @@ export function install(rt) {
   }
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
-  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'suggestions', 'team-activity', 'task-detail', 'bot-workflow', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'suggestions', 'run-history', 'team-activity', 'task-detail', 'bot-workflow', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime'])
   READS.add('chatgpt')
 
   const teamActivitySnapshot = (now = Date.now()) => {
@@ -597,6 +603,27 @@ export function install(rt) {
         // Local CLI agents run many internal tool steps inside one DSH turn, so their
         // `assistant/message.usage` carries cumulative billed tokens; replace DSH's
         // cumulative `contextPressure` with the CLI's own per-step context occupancy.
+        // The requests one part has billed, oldest first, as the X-Ray panel's
+        // context-growth chart and its call list read them.
+        case 'run-history': {
+          await rt.load()
+          const bot = rt.botOf(String(body.botId ?? ''))
+          if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
+          const sessionId = rt.chatOf(bot.id)
+          if (body.sessionId !== undefined && body.sessionId !== sessionId) return fail('This Bot moved to another Session.', 'bot/stale')
+          const rows = await rt.sessionCalls(sessionId)
+          const shown = rows.slice(-HISTORY_MAX).map(row => ({
+            at: row.time,
+            provider: row.provider,
+            model: row.model,
+            input: row.input,
+            cacheRead: row.cacheRead,
+            cacheWrite: row.cacheWrite,
+            output: row.output,
+            calls: row.calls,
+          }))
+          return ok({ sessionId, total: rows.length, rows: shown })
+        }
         case 'run-stats': {
           await rt.load()
           const bot = rt.botOf(String(body.botId ?? ''))
