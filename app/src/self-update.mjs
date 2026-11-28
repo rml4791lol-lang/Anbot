@@ -163,7 +163,7 @@ const shellQuote = value => `'${String(value).replaceAll("'", `'\\''`)}'`
  * Write the plan and the swap script. The stage is created beside the app because a rename
  * cannot cross file systems, and the swap keeps the install path from being empty.
  * @param {{ dir: string, target: string, zip: string, sha256: string }} options
- * @returns {Promise<{ script: string, plan: string }>}
+ * @returns {Promise<{ script: string, plan: string, stage: string }>}
  */
 export async function prepareSwap({ dir, target, zip, sha256 }) {
   await mkdir(dir, { recursive: true })
@@ -179,13 +179,42 @@ export async function prepareSwap({ dir, target, zip, sha256 }) {
   const script = join(dir, 'swap.sh')
   await writeFile(script, SWAP_SCRIPT)
   await chmod(script, 0o755)
-  return { script, plan }
+  return { script, plan, stage }
 }
 
 /** Leftovers of an update that never finished: the download folder and a stage beside the app. */
 export async function clearSelfUpdate({ dir, stage }) {
   await rm(dir, { recursive: true, force: true })
   if (typeof stage === 'string' && stage !== '') await rm(stage, { recursive: true, force: true })
+}
+
+// The update a swap script is about to put in place: its version and its stage. The new build
+// reads it on its first start and, when it is that version, clears the zip and the stage.
+const INSTALLED = 'installed.json'
+
+/** Record the update before the app quits into the swap script. */
+export async function markInstalled({ dir, version, stage }) {
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, INSTALLED), JSON.stringify({ version, stage }))
+}
+
+/**
+ * Clear what the update that installed this build left: the zip, the plan and the stage. Only
+ * when this build is that version—a marker of another version stays for a look.
+ * @returns {Promise<boolean>} whether the leftovers were cleared
+ */
+export async function clearFinishedSelfUpdate({ dir, version }) {
+  const text = await readFile(join(dir, INSTALLED), 'utf8').catch(() => undefined)
+  if (text === undefined) return false
+  let marker
+  try {
+    marker = JSON.parse(text)
+  } catch {
+    return false
+  }
+  if (marker?.version !== version) return false
+  await clearSelfUpdate({ dir, stage: marker.stage })
+  return true
 }
 
 const CHECK_EVERY_MS = 4 * 60 * 60_000
@@ -228,7 +257,9 @@ export function watchSelfUpdate(options) {
     // A fallback result is the release page alone: no zip was checked, so nothing swaps.
     if (found === undefined || found.zip === undefined) return
     const { zip, sha256 } = found
-    const { script, plan } = await prepareSwap({ dir, target, zip, sha256 })
+    const { script, plan, stage } = await prepareSwap({ dir, target, zip, sha256 })
+    // The new build reads this on its first start and clears the zip and the stage.
+    await markInstalled({ dir, version: found.version, stage })
     await beforeInstall()
     const child = spawn('/bin/bash', [script, plan], { detached: true, stdio: 'ignore' })
     child.unref()

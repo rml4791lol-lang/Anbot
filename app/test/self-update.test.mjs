@@ -7,8 +7,8 @@ import { basename, dirname, join } from 'node:path'
 import { describe, test } from 'node:test'
 
 import {
-  clearSelfUpdate, downloadSelfUpdate, findSelfUpdate, prepareSwap, publicKeyFromBase64,
-  readPublicKey, readPublicKeySync, selfUpdateAsset, selfUpdateDir, watchSelfUpdate,
+  clearFinishedSelfUpdate, clearSelfUpdate, downloadSelfUpdate, findSelfUpdate, markInstalled, prepareSwap,
+  publicKeyFromBase64, readPublicKey, readPublicKeySync, selfUpdateAsset, selfUpdateDir, watchSelfUpdate,
 } from '../src/self-update.mjs'
 import { RELEASE_PAGE, RELEASES_URL } from '../src/updates.mjs'
 
@@ -272,6 +272,28 @@ describe('self-update', () => {
     assert.deepEqual(watcher.state(), { phase: 'available', version: '0.0.4', page, autoUpdate: true })
     await watcher.install()
     assert.equal(quit, 0, 'no swap without a zip')
+  })
+
+  test('the new version clears the zip and the stage it was installed from', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Applications')
+    const { mkdirSync } = await import('node:fs')
+    mkdirSync(appDir, { recursive: true })
+    const downloads = join(dir, 'downloads')
+    const zip = join(downloads, 'Anbot-0.0.4-mac-arm64.zip')
+    mkdirSync(downloads, { recursive: true })
+    const { stage } = await prepareSwap({ dir: downloads, target: join(appDir, 'Anbot.app'), zip, sha256: 'a'.repeat(64) })
+    await markInstalled({ dir: downloads, version: '0.0.4', stage })
+
+    // Another version is not this install's update: the leftovers stay for a look.
+    assert.equal(await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.3' }), false)
+    assert.equal(existsSync(stage), true)
+
+    assert.equal(await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.4' }), true)
+    assert.equal(existsSync(downloads), false, 'the download folder is gone')
+    assert.equal(existsSync(stage), false, 'the stage beside the app is gone')
+    // A start without a marker does nothing and does not throw.
+    assert.equal(await clearFinishedSelfUpdate({ dir: join(dir, 'none'), version: '0.0.4' }), false)
   })
 
   test('the sync key reader matches the async one', async (t) => {

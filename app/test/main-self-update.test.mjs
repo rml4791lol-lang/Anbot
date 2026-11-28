@@ -3,7 +3,7 @@
 // a bundle of the test's own, so that the updater has an Anbot.app to swap.
 import assert from 'node:assert/strict'
 import { generateKeyPairSync } from 'node:crypto'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -46,13 +46,23 @@ test('a packaged macOS start with the shipped key takes the self-updater', async
   // Automatic checks are off, so the start never downloads the zip this feed offers.
   mkdirSync(paths.userData, { recursive: true })
   writeFileSync(join(paths.userData, 'update-prefs.json'), JSON.stringify({ autoUpdate: false }))
+  // What the update that installed this build left: the zip folder and the stage beside the app.
+  const leftovers = join(paths.userData, 'self-update')
+  const stage = join(root, '.anbot-update-old')
+  mkdirSync(leftovers, { recursive: true })
+  mkdirSync(stage, { recursive: true })
+  writeFileSync(join(leftovers, 'Anbot-0.2.2-mac-arm64.zip'), 'zip')
+  writeFileSync(join(leftovers, 'installed.json'), JSON.stringify({ version: '0.2.2', stage }))
   await startApp()
   await waitFor(() => window() !== undefined, 'open the window')
   await waitFor(() => state.tray !== undefined, 'build the tray')
   const win = window()
   hostState.release()
-  // Reaching the hand-off means the start did not throw on the update key.
+  // Reaching the hand-off means the start did not throw on the update key; this build is the
+  // version the marker names, so the start cleared the leftovers too.
   await handOff()
+  await waitFor(() => !existsSync(leftovers), 'clear the update it was installed from')
+  assert.equal(existsSync(stage), false, 'the old stage is gone')
   const event = winEvent(win)
   assert.equal((await state.ipc.get('ds-bot:app-update-state')(event)).phase, 'idle', 'autoUpdate is off')
 

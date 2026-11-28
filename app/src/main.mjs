@@ -95,7 +95,7 @@ let BotBrowserGuests, partitionOf, BotViews, isBotId, probeSource, importFromBro
 let downloadSaver, chooseLocations, defaultPlaces, lang, pickerLabels, pickRoot, programFolder, saveLocations, teamIn, teamsAt, tx, HostProcess
 let copySessions, findTeam, importTeam, restoreSessions, teamInUse, teamSizes, userDshHome, copyData, copyReason, moveProblem, BUNDLES, CHECK_PROFILE, PROFILE, ImportFlow
 let watchReleases, watchUpdates, RELEASE_PAGE, updateFeedFromEnv, readAutoUpdate, writeAutoUpdate, getDshRuntimeVersion, electronUpdater
-let readPublicKeySync, selfUpdateDir, clearSelfUpdate, watchSelfUpdate
+let readPublicKeySync, selfUpdateDir, clearFinishedSelfUpdate, watchSelfUpdate
 
 let mainWindow
 // Settles once the hidden team window exists.
@@ -359,7 +359,7 @@ async function loadModules() {
   ;({ copyData, copyReason, moveProblem } = moves)
   ;({ BUNDLES, CHECK_PROFILE, PROFILE } = profile)
   ;({ watchReleases, watchUpdates, RELEASE_PAGE, updateFeedFromEnv } = updatesModule)
-  ;({ readPublicKeySync, selfUpdateDir, clearSelfUpdate, watchSelfUpdate } = selfUpdateModule)
+  ;({ readPublicKeySync, selfUpdateDir, clearFinishedSelfUpdate, watchSelfUpdate } = selfUpdateModule)
   ;({ readAutoUpdate, writeAutoUpdate } = updatePrefsModule)
   ;({ getDshRuntimeVersion } = boot)
   electronUpdater = updater.default
@@ -472,6 +472,10 @@ async function boot(mine) {
   const engine = await startEngine(mine)
   if (engine === undefined || mine !== attempt) return
   startWindow.done('engine')
+  // The start went through, and this build is the version the update installed: the zip and the
+  // stage it was swapped in from can go. A build of another version clears nothing.
+  void clearFinishedSelfUpdate({ dir: selfUpdateDir(app.getPath('userData')), version: app.getVersion() })
+    .catch((error) => { console.error(error) })
   await mainCreated
   if (mine !== attempt || mainWindow === undefined) return
   startWindow.teamLoading()
