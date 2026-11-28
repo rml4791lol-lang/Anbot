@@ -1141,7 +1141,8 @@ function handleIpc() {
   })
   ipcMain.handle(IPC.appUpdateDownload, (event) => {
     assertWindow(event)
-    updates?.download?.()
+    // A failed download shows in the state the row reads; it must not reach the page as an error.
+    void Promise.resolve(updates?.download?.()).catch(() => {})
   })
   ipcMain.handle(IPC.appUpdateAuto, (event, enabled) => {
     assertWindow(event)
