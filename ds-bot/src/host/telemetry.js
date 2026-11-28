@@ -60,7 +60,7 @@ export const bucketOf = (count) => (count <= 0 ? '0' : count <= 5 ? '1-5' : coun
 // Only the language part of the machine's locale: `zh-CN` becomes `zh`.
 export function machineLocale() {
   const tag = Intl.DateTimeFormat().resolvedOptions().locale || process.env.LC_ALL || process.env.LANG || ''
-  return LANGUAGE.exec(String(tag).toLowerCase())?.[0] ?? 'unknown'
+  return LANGUAGE.exec(String(tag).toLowerCase())?.[0] ?? 'und'
 }
 
 /** `<base>/v1/ping`, with `ANBOT_TELEMETRY_URL` replacing the base (tests, a local mock). */

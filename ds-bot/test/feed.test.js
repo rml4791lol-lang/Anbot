@@ -215,6 +215,10 @@ test('state and live feed keep question, view, roomReport and imReplyOrigin rout
 })
 
 test('the privacy switch saves the off choice and the state says the counts are off', async (t) => {
+  // The suite keeps reporting off; here the switch itself is what is measured.
+  const forced = process.env.ANBOT_TELEMETRY
+  delete process.env.ANBOT_TELEMETRY
+  t.after(() => { if (forced === undefined) delete process.env.ANBOT_TELEMETRY; else process.env.ANBOT_TELEMETRY = forced })
   const { call, stop } = start()
   t.after(stop)
   const on = await call('state')

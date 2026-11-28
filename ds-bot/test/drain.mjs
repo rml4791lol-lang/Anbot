@@ -14,6 +14,10 @@
 //
 // Only the per-file children exit that way, so only they are patched; the runner's own stdout is
 // left alone. The context name has a version suffix on some releases, hence the prefix check.
+// No test may reach the telemetry receiver: the suite keeps reporting off unless a test
+// turns it back on with its own local address (test/telemetry.test.js does).
+process.env.ANBOT_TELEMETRY ??= '0'
+
 const context = process.env.NODE_TEST_CONTEXT
 if (typeof context === 'string' && context.startsWith('child')) {
   const exit = process.exit
