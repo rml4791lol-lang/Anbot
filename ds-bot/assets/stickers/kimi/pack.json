@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "kimi",
+  "label": "Kimi",
+  "kind": "persona",
+  "version": "8.4",
+  "size": 512,
+  "count": 7,
+  "move": "月牙眨眼",
+  "stickers": [
+    {
+      "id": "open",
+      "file": "open.png",
+      "label": "平静",
+      "frame": "open"
+    },
+    {
+      "id": "closed",
+      "file": "closed.png",
+      "label": "眨眼",
+      "frame": "closed"
+    },
+    {
+      "id": "p0",
+      "file": "p0.png",
+      "label": "准备",
+      "frame": "p0"
+    },
+    {
+      "id": "p1",
+      "file": "p1.png",
+      "label": "起势",
+      "frame": "p1"
+    },
+    {
+      "id": "p2",
+      "file": "p2.png",
+      "label": "动作",
+      "frame": "p2"
+    },
+    {
+      "id": "p3",
+      "file": "p3.png",
+      "label": "收势",
+      "frame": "p3"
+    },
+    {
+      "id": "sig",
+      "file": "sig.png",
+      "label": "专属动作",
+      "frame": "sig"
+    }
+  ]
+}

@@ -11,6 +11,7 @@
 | 通用 Avatar 标记 | 用户可选的 15 个内置纸片标记 | `ds-bot/assets/marks/` | 已有；由 `dev/anbot-assets.mjs` 生成到客户端 |
 | 共用 UI 状态层 | Bot 列表 hover / selected / disabled、状态徽章、聊天头部、Agent 面板、空态 / 错误态 | 未建 | 待设计 |
 | 动效层 | Live Avatar 的 7 帧、专属动作、切换节奏 | `ds-bot/assets/personas/` | 六个人格已有；运行组件尚未接入 |
+| 表情包层 | 聊天表情、动作贴纸、评审总览 | `ds-bot/assets/stickers/` | 7 包 / 53 张，已生成；客户端选择器尚未接入 |
 | 营销层 | 社交封面、发布图、商店截图 | 未建 | 待设计 |
 | 源文件与授权 | 可编辑源、构建记录、授权说明 | `ds-bot/assets/personas/*/build-report.json`、`manifest.json` | 部分；原始 Prompt / 源 PNG 尚未入库 |
 
@@ -32,6 +33,20 @@
 
 每个动态人格另有 `ui/`：`open` / `closed` 两帧在 20、22、24、28、32、36、40、48、60、64、88、160 px 的透明方形版本，按 UI 标准里的头像尺寸生成。`ds-bot/assets/personas/ui-sizes.png` 是这 144 个头像的尺寸总览。
 
+## 表情包
+
+`ds-bot/assets/stickers/` 当前有 7 包、53 张：
+
+- `anbot`：11 张，使用 Anbot 的 11 个表情源帧。
+- `gpt` / `qwen` / `kimi` / `claude` / `gemini` / `glm`：各 7 张，使用六个人格的七帧动作。
+
+单张为 512×512 透明 PNG，角色放在 16 px 安全区内；每包有 `pack.json`、`sheet.png`，根目录有 `manifest.json` 和 `overview.png`。
+
+```sh
+python3 ds-bot/assets/stickers/build_stickers.py
+node scripts/assets/validate-stickers.mjs
+```
+
 ## 命名
 
 - 人格 id：小写、稳定、不要带版本号；`gpt` 不写成 `gpt-v8`。
@@ -49,8 +64,9 @@
 3. **P1：共用 UI 状态。** Bot 列表的 hover / selected / disabled、状态徽章、聊天头部、Agent 面板、空态、错误态都还没有资产规范。
 4. **P1：fallback。** 新 Bot、未知模型、加载失败时应落到 `anbot` 标记；目前只在现有 marks 里有 `anbot`，没有独立的 fallback 说明和测试。
 5. **P1：源文件。** v8.4 只有派生 WebP 和构建记录；原始 Prompt、源 PNG / PSD 不在仓库。复现同一版之前需要补齐，否则只能改派生图。
-6. **P2：营销层。** 没有发布封面、商店截图、社交图；这些应在视觉方向稳定后再做，避免和产品内形象分叉。
-7. **P2：品牌应用。** Dock、启动页、通知图标目前复用 `app/assets`；如果要做独立的品牌套件，应先定平台尺寸和深浅底规则。
+6. **P1：表情包接入。** 7 包 53 张 PNG 已生成，但聊天输入框、Bot 选择器和 IM 桥接还没有原生表情包选择器；导入格式和平台尺寸限制仍未定。
+7. **P2：营销层。** 没有发布封面、商店截图、社交图；这些应在视觉方向稳定后再做，避免和产品内形象分叉。
+8. **P2：品牌应用。** Dock、启动页、通知图标目前复用 `app/assets`；如果要做独立的品牌套件，应先定平台尺寸和深浅底规则。
 
 ## 更新流程
 
@@ -83,7 +99,9 @@
 
 ## 相关文档
 
+- [资产制作 Skill](../.agents/skills/anbot-assets/SKILL.md)
 - [资产设计说明](plans/2026-11-29-anbot-asset-system.md)
 - [模型人格清单与规则](../ds-bot/assets/personas/README.md)
+- [表情包清单与规则](../ds-bot/assets/stickers/README.md)
 - [UI 设计标准](design/ui-standard.md)
 - [启动窗口：领航鲸](plans/2026-10-26-start-window.md)

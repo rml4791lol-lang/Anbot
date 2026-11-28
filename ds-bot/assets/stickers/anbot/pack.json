@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "anbot",
+  "label": "Anbot",
+  "kind": "mascot",
+  "version": "8.4",
+  "size": 512,
+  "count": 11,
+  "move": "",
+  "stickers": [
+    {
+      "id": "open",
+      "file": "open.png",
+      "label": "平静",
+      "frame": "open"
+    },
+    {
+      "id": "half",
+      "file": "half.png",
+      "label": "半笑",
+      "frame": "half"
+    },
+    {
+      "id": "closed",
+      "file": "closed.png",
+      "label": "闭眼",
+      "frame": "closed"
+    },
+    {
+      "id": "left",
+      "file": "left.png",
+      "label": "看左",
+      "frame": "left"
+    },
+    {
+      "id": "right",
+      "file": "right.png",
+      "label": "看右",
+      "frame": "right"
+    },
+    {
+      "id": "up",
+      "file": "up.png",
+      "label": "抬头",
+      "frame": "up"
+    },
+    {
+      "id": "smile",
+      "file": "smile.png",
+      "label": "笑",
+      "frame": "smile"
+    },
+    {
+      "id": "wink",
+      "file": "wink.png",
+      "label": "眨眼",
+      "frame": "wink"
+    },
+    {
+      "id": "mouth",
+      "file": "mouth.png",
+      "label": "张嘴",
+      "frame": "mouth"
+    },
+    {
+      "id": "surprise",
+      "file": "surprise.png",
+      "label": "惊讶",
+      "frame": "surprise"
+    },
+    {
+      "id": "pout",
+      "file": "pout.png",
+      "label": "嘟嘴",
+      "frame": "pout"
+    }
+  ]
+}
