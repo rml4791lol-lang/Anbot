@@ -90,7 +90,24 @@ export function resolveToken({ tokenFile } = {}) {
   return ''
 }
 
-function parseFlags(argv) {
+// Flags per command; every command also takes the global ones. A value flag given
+// without a value, or any flag the command does not know, is a usage error.
+const GLOBAL_OPTIONS = ['json', 'endpoint', 'home', 'token-file']
+const COMMAND_OPTIONS = {
+  mcp: [],
+  health: [],
+  bots: [],
+  groups: [],
+  send: ['bot', 'group', 'text', 'title', 'mentions', 'wait', 'idempotency-key', 'on-human', 'task', 'stream'],
+  runs: ['status', 'target', 'limit'],
+  run: ['cancel', 'watch'],
+  respond: ['action-id', 'choice', 'answer', 'action', 'values'],
+  history: ['bot', 'group', 'limit', 'cursor'],
+  event: ['source', 'type', 'summary', 'payload', 'event-id', 'thread-key', 'title', 'bot', 'group', 'dry-run'],
+}
+const BOOLEAN_OPTIONS = new Set(['json', 'task', 'stream', 'cancel', 'watch', 'dry-run'])
+
+function parseFlags(argv, allowed) {
   const flags = {}
   const positional = []
   for (let i = 0; i < argv.length; i += 1) {
@@ -100,18 +117,22 @@ function parseFlags(argv) {
       continue
     }
     const eq = arg.indexOf('=')
-    if (eq > 2) {
-      flags[arg.slice(2, eq)] = arg.slice(eq + 1)
+    const name = eq > 2 ? arg.slice(2, eq) : arg.slice(2)
+    if (!allowed.has(name)) throw Object.assign(new Error(`Unknown option --${name}`), { code: 'cli/usage', exitCode: 2 })
+    if (BOOLEAN_OPTIONS.has(name)) {
+      flags[name] = eq > 2 ? arg.slice(eq + 1) !== 'false' : true
       continue
     }
-    const name = arg.slice(2)
+    if (eq > 2) {
+      flags[name] = arg.slice(eq + 1)
+      continue
+    }
     const next = argv[i + 1]
     if (next === undefined || next.startsWith('--')) {
-      flags[name] = true
-    } else {
-      flags[name] = next
-      i += 1
+      throw Object.assign(new Error(`--${name} needs a value`), { code: 'cli/usage', exitCode: 2 })
     }
+    flags[name] = next
+    i += 1
   }
   return { flags, positional }
 }
@@ -153,6 +174,7 @@ function usage() {
     '  3  the Run is waiting for human input (see respond)',
     '  4  the Run failed or was stopped',
     '  5  missing API token, or the server rejected it',
+    '  6  the Run has not finished yet (queued or running)',
   ].join('\n')
 }
 
@@ -182,16 +204,31 @@ async function apiRequest({ endpoint, token, method = 'GET', path, body, headers
 
 const TERMINAL_EXIT = { completed: 0, failed: 4, stopped: 4, waiting_human: 3 }
 
-// A Run's status decides the exit code: 0 completed, 3 needs a human, 4 failed/stopped.
+// A Run's status decides the exit code: 0 completed, 3 needs a human, 4 failed/stopped,
+// 6 still queued or running (`--wait` timed out, or `run` looked too early).
 export function exitCodeForRun(run) {
   const status = run?.status
   if (status in TERMINAL_EXIT) return TERMINAL_EXIT[status]
-  return status === 'queued' || status === 'running' ? 0 : 1
+  return status === 'queued' || status === 'running' ? 6 : 1
 }
 
+// Only authentication and permission failures mean "fix the token": other 403s
+// (an action only the user may answer, a stranger's Origin) are plain errors.
+const AUTH_CODES = new Set([
+  'api/unauthorized',
+  'api/token-in-query',
+  'api/token-paused',
+  'api/token-expired',
+  'api/scope-required',
+  'api/target-forbidden',
+  'api/forbidden',
+])
+
 function exitCodeForError(error) {
+  if (typeof error?.exitCode === 'number') return error.exitCode
   const status = error?.status
-  if (status === 401 || status === 403) return 5
+  if (status === 401) return 5
+  if (status === 403 && (AUTH_CODES.has(error?.code) || error?.code === undefined)) return 5
   return 1
 }
 
@@ -205,6 +242,10 @@ function reportError(command, error, asJson) {
     console.error(`ds-bot ${command}: ${message}`)
   }
   return exitCodeForError(error)
+}
+
+function usageError(command, message, asJson) {
+  return reportError(command, Object.assign(new Error(message), { code: 'cli/usage', exitCode: 2 }), asJson)
 }
 
 function pendingActionLines(pendingAction, runId) {
@@ -262,18 +303,22 @@ async function readSse(body, onEvent) {
   let buffer = ''
   // Returns false when the handler asked to stop reading.
   const feed = block => parseSseBlock(block, (event, payload, id) => onEvent(event, payload, id)) !== false
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    let match
-    while ((match = /\r?\n\r?\n/u.exec(buffer)) !== null) {
-      if (!feed(buffer.slice(0, match.index))) {
-        await reader.cancel().catch(() => {})
-        return false
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let match
+      while ((match = /\r?\n\r?\n/u.exec(buffer)) !== null) {
+        if (!feed(buffer.slice(0, match.index))) {
+          await reader.cancel().catch(() => {})
+          return false
+        }
+        buffer = buffer.slice(match.index + match[0].length)
       }
-      buffer = buffer.slice(match.index + match[0].length)
     }
+  } finally {
+    await reader.cancel().catch(() => {})
   }
   buffer += decoder.decode()
   if (buffer.trim() !== '') feed(buffer)
@@ -281,12 +326,20 @@ async function readSse(body, onEvent) {
 }
 
 const TERMINAL_EVENTS = new Set(['run.completed', 'run.failed', 'run.stopped'])
+const WATCH_ATTEMPTS = 20
+// A host restart is the expected reason for a gap: retry often enough to cover it
+// well within WATCH_ATTEMPTS without stalling a script for half a minute.
+const WATCH_DELAY_MAX_MS = 500
+const SHUTDOWN_EVENT = 'shutdown'
+// One history page is 60 events on the server (EARLIER_PAGE in src/host/parts.js).
+const HISTORY_PAGE = 60
 
-// Follows GET /v1/runs/{id}/events to the end. A dropped connection resumes from the
-// last event id the server sent, so no event is lost and none repeats.
+// Follows GET /v1/runs/{id}/events to the end. A dropped connection, a failed read or a
+// server `shutdown` resumes from the last event id the server sent, so no event is lost
+// and none repeats. Gives up after WATCH_ATTEMPTS reconnects in a row.
 async function watchRun({ endpoint, token, runId, onEvent }) {
   let lastEventId
-  let closed = false
+  const printed = new Set()
   for (let attempt = 0; ; attempt += 1) {
     let res
     try {
@@ -298,8 +351,8 @@ async function watchRun({ endpoint, token, runId, onEvent }) {
         },
       })
     } catch (error) {
-      if (attempt >= 20) throw error
-      await new Promise(resolve => setTimeout(resolve, Math.min(2_000, 100 * 2 ** attempt)))
+      if (attempt >= WATCH_ATTEMPTS) throw error
+      await new Promise(resolve => setTimeout(resolve, Math.min(WATCH_DELAY_MAX_MS, 100 * 2 ** attempt)))
       continue
     }
     if (!res.ok) {
@@ -311,20 +364,36 @@ async function watchRun({ endpoint, token, runId, onEvent }) {
       error.code = parsed?.error?.code
       throw error
     }
-    await readSse(res.body, (event, payload, id) => {
-      if (id !== undefined && id !== '') lastEventId = id
-      onEvent(event, payload)
-      // A settled Run's stream stays open for other readers; stop at its end event.
-      if (TERMINAL_EVENTS.has(event)) {
-        closed = true
-        return false
-      }
-      return true
-    })
+    let closed = false
+    let shutdown = false
+    try {
+      await readSse(res.body, (event, payload, id) => {
+        if (event === SHUTDOWN_EVENT) {
+          // The host is going away; the Run's own stream is still the way to its end.
+          shutdown = true
+          return false
+        }
+        if (id !== undefined && id !== '') {
+          if (printed.has(id)) return true
+          printed.add(id)
+          lastEventId = id
+        }
+        onEvent(event, payload)
+        // A settled Run's stream stays open for other readers; stop at its end event.
+        if (TERMINAL_EVENTS.has(event)) {
+          closed = true
+          return false
+        }
+        return true
+      })
+    } catch {
+      // The socket died mid-stream (TypeError: terminated and the like): reconnect.
+    }
     if (closed) return
-    // The server ends the stream on shutdown or a dropped connection; ask again,
-    // resuming from the last id, once it is back.
-    await new Promise(resolve => setTimeout(resolve, 250))
+    if (attempt >= WATCH_ATTEMPTS) {
+      throw Object.assign(new Error(`Lost the Run event stream after ${WATCH_ATTEMPTS} reconnects`), { code: 'cli/stream-ended' })
+    }
+    if (!shutdown) await new Promise(resolve => setTimeout(resolve, Math.min(WATCH_DELAY_MAX_MS, 100 * 2 ** attempt)))
   }
 }
 
@@ -423,7 +492,24 @@ export async function main(argv) {
     return result.status ?? 1
   }
 
-  const { flags, positional } = parseFlags(rest)
+  const options = COMMAND_OPTIONS[command]
+  // How the error path knows to print JSON before the flags are parsed.
+  const wantsJson = rest.some(arg => arg === '--json' || arg.startsWith('--json='))
+  if (options === undefined) {
+    if (wantsJson) reportError('ds-bot', Object.assign(new Error(`Unknown command "${command}"`), { code: 'cli/usage' }), true)
+    else console.error(`ds-bot: unknown command "${command}"\n\n${usage()}`)
+    return 2
+  }
+  const parsed = (() => {
+    try {
+      return parseFlags(rest, new Set([...GLOBAL_OPTIONS, ...options]))
+    } catch (error) {
+      reportError(command, error, wantsJson)
+      return null
+    }
+  })()
+  if (parsed === null) return 2
+  const { flags, positional } = parsed
   const asJson = flags.json === true
   const endpoint = (() => {
     try {
@@ -437,8 +523,8 @@ export async function main(argv) {
   })()
   if (endpoint instanceof Error) return reportError(command, endpoint, asJson)
   if (endpoint === null) {
-    console.error('ds-bot: local API endpoint not found. Enable Settings → API in DS Bot, or pass --endpoint <url>.')
-    return 1
+    const error = Object.assign(new Error('Local API endpoint not found. Enable Settings → API in DS Bot, or pass --endpoint <url>.'), { code: 'cli/no-endpoint' })
+    return reportError(command, error, asJson)
   }
   let token
   try {
@@ -481,8 +567,7 @@ export async function main(argv) {
       if (flags.limit !== undefined) {
         const limit = Number(flags.limit)
         if (!Number.isSafeInteger(limit) || limit < 1) {
-          console.error('ds-bot runs: --limit must be a positive integer')
-          return 2
+          return usageError('runs', '--limit must be a positive integer', asJson)
         }
         query.set('limit', String(limit))
       }
@@ -501,22 +586,24 @@ export async function main(argv) {
       const bot = typeof flags.bot === 'string' ? flags.bot : undefined
       const group = typeof flags.group === 'string' ? flags.group : undefined
       if ((!bot && !group) || (bot && group)) {
-        console.error('ds-bot history: specify exactly one of --bot <id|name> or --group <id|name>')
-        return 2
+        return usageError('history', 'specify exactly one of --bot <id|name> or --group <id|name>', asJson)
       }
       const query = new URLSearchParams()
+      // The server pages 60 events at a time and then keeps only the newest `limit`
+      // of them, so a smaller limit would drop the rest of the page the cursor has
+      // already moved past. Ask for at least one full page and print all of it.
       if (flags.limit !== undefined) {
         const limit = Number(flags.limit)
         if (!Number.isSafeInteger(limit) || limit < 1) {
-          console.error('ds-bot history: --limit must be a positive integer')
-          return 2
+          return usageError('history', '--limit must be a positive integer', asJson)
         }
-        query.set('limit', String(limit))
+        query.set('limit', String(Math.max(limit, HISTORY_PAGE)))
+      } else {
+        query.set('limit', String(HISTORY_PAGE))
       }
       if (typeof flags.cursor === 'string') {
         try { JSON.parse(flags.cursor) } catch {
-          console.error('ds-bot history: --cursor must be the cursor JSON a previous page printed')
-          return 2
+          return usageError('history', '--cursor must be the cursor JSON a previous page printed', asJson)
         }
         query.set('cursor', flags.cursor)
       }
@@ -525,18 +612,20 @@ export async function main(argv) {
         : `/v1/groups/${encodeURIComponent(group)}/messages`
       const data = await apiRequest({ endpoint, token, path: `${path}${query.size > 0 ? `?${query}` : ''}` })
       if (asJson) console.log(JSON.stringify(data, null, 2))
-      else for (const item of data.items ?? []) console.log(historyLine(item))
+      else {
+        for (const item of data.items ?? []) console.log(historyLine(item))
+        // The next page needs the cursor back verbatim; it is the only way to ask for it.
+        if (data.cursor !== null && data.cursor !== undefined) console.log(`next: --cursor '${JSON.stringify(data.cursor)}'`)
+      }
       return 0
     }
     if (command === 'run') {
       const runId = positional[0]
       if (!runId) {
-        console.error('ds-bot run: missing <runId>')
-        return 2
+        return usageError('run', 'missing <runId>', asJson)
       }
       if (flags.watch === true && flags.cancel === true) {
-        console.error('ds-bot run: --watch and --cancel cannot be used together')
-        return 2
+        return usageError('run', '--watch and --cancel cannot be used together', asJson)
       }
       if (flags.watch === true) {
         let last = null
@@ -549,7 +638,7 @@ export async function main(argv) {
             if (TERMINAL_EVENTS.has(event)) last = payload
           },
         })
-        if (asJson && last !== null) console.log(JSON.stringify(last, null, 2))
+        // NDJSON only: each event is already one line, so no trailing pretty-printed copy.
         return last === null ? 0 : exitCodeForRun(last)
       }
       const data = flags.cancel === true
@@ -562,26 +651,21 @@ export async function main(argv) {
     if (command === 'respond') {
       const runId = positional[0]
       if (!runId) {
-        console.error('ds-bot respond: missing <runId>')
-        return 2
+        return usageError('respond', 'missing <runId>', asJson)
       }
       if (typeof flags['action-id'] !== 'string' || flags['action-id'].trim() === '') {
-        console.error('ds-bot respond: --action-id <id> is required (see the pendingAction line of `ds-bot run <runId>`)')
-        return 2
+        return usageError('respond', '--action-id <id> is required (see the pendingAction line of `ds-bot run <runId>`)', asJson)
       }
       if (typeof flags.choice === 'string' && !['allow', 'reject'].includes(flags.choice)) {
-        console.error('ds-bot respond: --choice must be "allow" or "reject"')
-        return 2
+        return usageError('respond', '--choice must be "allow" or "reject"', asJson)
       }
       if ((typeof flags.action === 'string') !== (typeof flags.values === 'string')) {
-        console.error('ds-bot respond: --action and --values must be given together for an interactive view')
-        return 2
+        return usageError('respond', '--action and --values must be given together for an interactive view', asJson)
       }
       let values
       if (typeof flags.values === 'string') {
         try { values = JSON.parse(flags.values) } catch {
-          console.error('ds-bot respond: --values must be JSON')
-          return 2
+          return usageError('respond', '--values must be JSON', asJson)
         }
       }
       let answer
@@ -609,13 +693,11 @@ export async function main(argv) {
       const group = typeof flags.group === 'string' ? flags.group : undefined
       const text = typeof flags.text === 'string' ? flags.text : ''
       if ((!bot && !group) || (bot && group) || text.trim() === '') {
-        console.error('ds-bot send: specify --bot <id|name> or --group <id|name>, and --text "..."')
-        return 2
+        return usageError('send', 'specify --bot <id|name> or --group <id|name>, and --text "..."', asJson)
       }
       const onHuman = typeof flags['on-human'] === 'string' ? flags['on-human'] : 'exit'
       if (!['exit', 'keep'].includes(onHuman)) {
-        console.error('ds-bot send: --on-human must be "exit" or "keep"')
-        return 2
+        return usageError('send', '--on-human must be "exit" or "keep"', asJson)
       }
       const path = bot
         ? `/v1/bots/${encodeURIComponent(bot)}/messages`
@@ -650,6 +732,7 @@ export async function main(argv) {
         let terminal = null
         const handle = (event, payload) => {
           if (typeof payload?.runId === 'string') runId = payload.runId
+          if (event === SHUTDOWN_EVENT) return false
           if (asJson) console.log(JSON.stringify({ event, ...payload }))
           else if (event === 'delta' && payload.text) process.stdout.write(payload.text)
           else if (event === 'group.message' && payload.message) console.log(`${payload.message.name}: ${payload.message.text}`)
@@ -669,8 +752,25 @@ export async function main(argv) {
           }
           return true
         }
-        await readSse(res.body, handle)
+        try {
+          await readSse(res.body, handle)
+        } catch {
+          // A broken socket is not the end of the Run; the watch below picks it up.
+        }
         if (human !== null) return 3
+        if (terminal === null && runId !== null) {
+          // The stream ended without a Run terminal event (host shutdown, revoked token,
+          // dropped connection): follow the Run's own stream instead of reporting success.
+          // Its buffer replays from the start, so only the terminal event is printed.
+          await watchRun({ endpoint, token, runId, onEvent: (event, payload) => {
+            if (!TERMINAL_EVENTS.has(event)) return
+            terminal = event
+            if (asJson) console.log(JSON.stringify({ event, ...payload }))
+          } })
+        }
+        if (terminal === null) {
+          throw Object.assign(new Error('The Run event stream ended before the Run finished'), { code: 'cli/stream-ended' })
+        }
         return terminal === 'run.failed' || terminal === 'run.stopped' ? 4 : 0
       }
       const data = await apiRequest({ endpoint, token, method: 'POST', path, body, headers })

@@ -149,7 +149,7 @@ dsh plugin --profile web add ./ds-bot-*.tgz
 | `ds-bot event ...` | 投递外部事件 |
 | `ds-bot health` / `doctor` | 检查网关，或修复过期的 DSH 版本钉住 |
 
-退出码由 Run 的状态决定，脚本可据此分支：`0` 已完成（或不发起 Run 的命令成功），`3` 等待人工，`4` 失败或已停止，`5` 缺少令牌或被拒，`2` 参数错误，`1` 其他错误。`send --stream` 遇到人工卡片默认以 `3` 退出，加 `--on-human keep` 则继续跟随到结束；`--json` 时错误输出为 stdout 上的 `{"error":{"code","message"}}`。
+退出码由 Run 的状态决定，脚本可据此分支：`0` 已完成（或不发起 Run 的命令成功），`3` 等待人工，`4` 失败或已停止，`5` 缺少令牌或被拒，`6` 尚未结束（queued 或 running，例如 `--wait` 超时），`2` 参数错误，`1` 其他错误。`send --stream` 遇到人工卡片默认以 `3` 退出，加 `--on-human keep` 则继续跟随到结束；`--json` 时错误输出为 stdout 上的 `{"error":{"code","message"}}`。
 
 ### Bot
 

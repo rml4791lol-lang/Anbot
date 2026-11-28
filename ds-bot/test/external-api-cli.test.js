@@ -40,8 +40,18 @@ function cli(env, args) {
   })
 }
 
+// Waits for `text` to appear in a child's output without a fixed sleep.
+async function waitForText(get, text, timeoutMs = 20_000) {
+  const deadline = Date.now() + timeoutMs
+  while (!get().includes(text)) {
+    if (Date.now() > deadline) throw new Error(`timed out waiting for ${text} in: ${get()}`)
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+}
+
 // A runtime whose Bot b1 answers like a model would: text 'fail' fails the turn,
-// text 'question' opens an ask_user card, anything else echoes the message.
+// text 'question' opens an ask_user card, text 'slow' leaves the Run running,
+// anything else echoes the message.
 function startApiServer() {
   const home = mkdtempSync(join(tmpdir(), 'dsb-apicli-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
@@ -82,7 +92,12 @@ function startApiServer() {
   })
   ctx.sessionController = {
     resolveAgent: async sid => ({ agent: agentOf(sid) }),
-    page: async ({ address }) => ({ records: (eventsBySession.get(address.sessionId) ?? []).map(event => ({ event })), hasMore: false }),
+    page: async ({ address, beforeSeq, maxMessages }) => {
+      const all = eventsBySession.get(address.sessionId) ?? []
+      const older = all.filter(event => beforeSeq === undefined || event.seq < beforeSeq)
+      const records = (maxMessages ? older.slice(-maxMessages) : older).map(event => ({ event }))
+      return { records, hasMore: older.length > records.length }
+    },
     prompt: async ({ requestId, sessionId, content }) => {
       const text = (content ?? []).filter(b => b.type === 'text').map(b => b.text).join('\n')
       push(sessionId, { type: 'user/message', seq: ++seq, time: Date.now(), data: { content, source: { kind: 'user', rpcId: requestId } } })
@@ -98,6 +113,8 @@ function startApiServer() {
           push(sessionId, { type: 'turn/end', seq: ++seq, time: Date.now(), data: { turn: 1, reason: { kind: 'completed' } } })
           return
         }
+        // 'slow' keeps the turn open, so the Run stays running until the test cancels it.
+        if (text === 'slow') return
         push(sessionId, { type: 'assistant/message', seq: ++seq, time: Date.now(), data: { message: { content: [{ type: 'text', text: `CLI Reply: ${text}` }] } } })
         push(sessionId, { type: 'turn/end', seq: ++seq, time: Date.now(), data: { turn: 1, reason: { kind: 'completed' } } })
       }, 10)
@@ -237,6 +254,14 @@ test('CLI exit codes follow the Run status, and --json errors stay machine reada
   assert.equal((await h.cli(['respond', 'run_x'])).code, 2)
   assert.equal((await h.cli(['send', '--bot', 'Chief'])).code, 2)
 
+  // 6: a Run that has not finished yet, whether `--wait` timed out or `run` looked early
+  const unfinished = await h.cli(['send', '--bot', 'Chief', '--text', 'slow', '--wait', '0.3', '--json'])
+  assert.equal(unfinished.code, 6, unfinished.stderr)
+  const running = JSON.parse(unfinished.stdout)
+  assert.ok(['queued', 'running'].includes(running.status), running.status)
+  const stillRunning = await h.cli(['run', running.runId, '--json'])
+  assert.equal(stillRunning.code, 6)
+
   // 1: a Run that does not exist, as JSON on stdout with no stack
   const missing = await h.cli(['run', 'run_missing', '--json'])
   assert.equal(missing.code, 1)
@@ -250,11 +275,70 @@ test('CLI exit codes follow the Run status, and --json errors stay machine reada
   assert.equal(JSON.parse(denied.stdout).error.code, 'api/unauthorized')
   assert.doesNotMatch(denied.stdout, /\n\s+at /u)
 
+  // 5: a scope this token lacks
+  const noRead = await cli(h.env, ['bots', '--json'])
+  assert.equal(noRead.code, 0, noRead.stderr)
+  const { token: readOnly } = await h.rt.apiEndpoint('api-token-create', {
+    name: 'Read only', scopes: ['read'], targetScope: 'all_public',
+  })
+  const scopeDenied = await cli({ ...h.env, DS_BOT_API_TOKEN: readOnly }, ['send', '--bot', 'Chief', '--text', 'hi', '--json'])
+  assert.equal(scopeDenied.code, 5)
+  assert.equal(JSON.parse(scopeDenied.stdout).error.code, 'api/scope-required')
+
   // 1: an unusable endpoint is caught, not thrown as a stack
   const badEndpoint = await h.cli(['health', '--endpoint', 'http://evil.example', '--json'])
   assert.equal(badEndpoint.code, 1)
   assert.equal(badEndpoint.stderr, '')
   assert.equal(JSON.parse(badEndpoint.stdout).error.code, 'cli/invalid-endpoint')
+})
+
+test('--json reports usage errors and a missing endpoint as JSON on stdout', async (t) => {
+  const h = await startCliServer(t)
+
+  for (const args of [
+    ['send', '--bot', 'Chief', '--json'],                     // no --text
+    ['run', '--json'],                                        // no runId
+    ['runs', '--limit', '0', '--json'],
+    ['history', '--bot', 'Chief', '--cursor', '{bad}', '--json'],
+    ['send', '--bot', 'Chief', '--text', 'hi', '--nope', '--json'],   // unknown flag
+    ['send', '--bot', 'Chief', '--text', 'hi', '--wait', '--json'],   // value flag without a value
+    ['nonsense', '--json'],
+  ]) {
+    const out = await h.cli(args)
+    assert.equal(out.code, 2, `${args.join(' ')} → ${out.code}\n${out.stdout}${out.stderr}`)
+    assert.equal(out.stderr, '', args.join(' '))
+    assert.equal(JSON.parse(out.stdout).error.code, 'cli/usage', args.join(' '))
+  }
+
+  // No endpoint anywhere: a JSON error too, not plain text on stderr.
+  const home = mkdtempSync(join(tmpdir(), 'dsb-noendpoint-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const noEndpoint = await cli({ ...process.env, HOME: home, DS_BOT_HOME: home, DS_BOT_API_TOKEN: 'x' }, ['health', '--json'])
+  assert.equal(noEndpoint.code, 1)
+  assert.equal(noEndpoint.stderr, '')
+  const noEndpointError = JSON.parse(noEndpoint.stdout).error
+  assert.equal(noEndpointError.code, 'cli/no-endpoint')
+})
+
+test('run --watch --json prints only NDJSON, one event per line', async (t) => {
+  const server = createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    const write = (id, event, data) => res.write(`id: ${id}\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+    write('n1', 'run.started', { runId: 'n1' })
+    write('n2', 'delta', { runId: 'n1', text: 'hi' })
+    write('n3', 'run.completed', { runId: 'n1', status: 'completed', output: { text: 'hi' } })
+    res.end()
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => new Promise(resolve => server.close(resolve)))
+  const out = await cli({ ...process.env, DS_BOT_API_TOKEN: 'dsb_live_watch' }, [
+    'run', 'n1', '--watch', '--json', '--endpoint', `http://127.0.0.1:${server.address().port}`,
+  ])
+  assert.equal(out.code, 0, out.stderr)
+  const lines = out.stdout.trim().split('\n')
+  assert.equal(lines.length, 3)
+  for (const line of lines) assert.doesNotThrow(() => JSON.parse(line))
+  assert.equal(JSON.parse(lines.at(-1)).event, 'run.completed')
 })
 
 test('CLI respond answers a waiting Run and refuses stale or malformed answers', async (t) => {
@@ -267,9 +351,15 @@ test('CLI respond answers a waiting Run and refuses stale or malformed answers',
   assert.equal(run.pendingAction.actionId, 'q_1')
 
   const answered = await h.cli(['respond', run.runId, '--action-id', 'q_1', '--answer', 'Yes'])
-  assert.equal(answered.code, 0, answered.stderr)
-  await new Promise(resolve => setTimeout(resolve, 80))
-  const settled = await h.cli(['run', run.runId, '--json'])
+  // Answering resumes the Run, so it has not finished yet; the follow-up turn settles it.
+  assert.equal(answered.code, 6, answered.stderr)
+  // Poll the Run instead of sleeping: the follow-up turn settles when it settles.
+  let settled
+  for (let i = 0; i < 250; i += 1) {
+    settled = await h.cli(['run', run.runId, '--json'])
+    if (JSON.parse(settled.stdout).status !== 'running') break
+    await new Promise(resolve => setTimeout(resolve, 20))
+  }
   assert.equal(settled.code, 0)
   assert.equal(JSON.parse(settled.stdout).status, 'completed')
   assert.equal(JSON.parse(settled.stdout).output.text, 'Answered: {"kind":"answer_to_pending_question","tool":"ask_user","callId":"q_1","questions":[{"id":"q_1","question":"Proceed?","options":[{"label":"Yes"},{"label":"No"}],"multiSelect":false}],"answers":[{"id":"q_1","selected":["Yes"]}]}')
@@ -332,6 +422,49 @@ test('CLI runs and history print what the API holds', async (t) => {
   assert.equal((await h.cli(['history'])).code, 2)
 })
 
+test('history pages with its printed cursor without losing or repeating a message', async (t) => {
+  const h = await startCliServer(t)
+
+  // More than one server page (60 events), so paging crosses pages.
+  for (let i = 0; i < 35; i += 1) {
+    const sent = await h.cli(['send', '--bot', 'Chief', '--text', `m${i}`, '--wait', '5'])
+    assert.equal(sent.code, 0, sent.stderr)
+  }
+
+  const first = await h.cli(['history', '--bot', 'Chief', '--limit', '20'])
+  assert.equal(first.code, 0, first.stderr)
+  const firstLines = first.stdout.trim().split('\n')
+  const next = firstLines.find(line => line.startsWith('next: --cursor '))
+  assert.ok(next, `expected a next: line, got:\n${first.stdout}`)
+  const cursor = next.slice('next: --cursor '.length).trim().replace(/^'|'$/gu, '')
+  assert.doesNotThrow(() => JSON.parse(cursor))
+  const firstRows = firstLines.filter(line => !line.startsWith('next: '))
+  // The server pages whole events, so one page holds several messages; asking for
+  // fewer than a page must not shrink it, or the cursor would skip what was cut.
+  const firstTexts = firstRows.map(line => line.split('\t')[3]).filter(text => /^m\d+$/u.test(text))
+  assert.ok(firstTexts.length > 5, `expected a whole server page, got ${firstTexts.length} messages`)
+
+  // Follow the printed cursor to the end, collecting every message once.
+  const texts = [...firstTexts]
+  let pageCursor = cursor
+  for (let page = 0; pageCursor !== null && page < 10; page += 1) {
+    const nextPage = await h.cli(['history', '--bot', 'Chief', '--limit', '20', '--cursor', pageCursor])
+    assert.equal(nextPage.code, 0, nextPage.stderr)
+    const pageLines = nextPage.stdout.trim().split('\n').filter(line => line !== '')
+    texts.push(...pageLines.filter(line => !line.startsWith('next: ')).map(line => line.split('\t')[3]))
+    const nextLine = pageLines.find(line => line.startsWith('next: --cursor '))
+    pageCursor = nextLine === undefined ? null : nextLine.slice('next: --cursor '.length).trim().replace(/^'|'$/gu, '')
+  }
+  const users = texts.filter(text => /^m\d+$/u.test(text))
+  assert.equal(users.length, new Set(users).size, 'no message repeats across pages')
+  assert.equal(users.length, 35, 'every message appears exactly once')
+
+  // The oldest page has nothing left to ask for, so it prints no cursor.
+  const oldest = await h.cli(['history', '--bot', 'Chief', '--cursor', JSON.stringify({ part: 0, beforeSeq: 1 })])
+  assert.equal(oldest.code, 0, oldest.stderr)
+  assert.doesNotMatch(oldest.stdout, /^next: /mu)
+})
+
 test('send --stream leaves at a human card unless --on-human keep follows it', async (t) => {
   const h = await startCliServer(t)
 
@@ -353,7 +486,7 @@ test('send --stream leaves at a human card unless --on-human keep follows it', a
     child.on('close', code => resolve(code))
   })
   // Answer as soon as the CLI has printed the card.
-  for (let i = 0; i < 100 && !out.includes('"event":"human.required"'); i += 1) await new Promise(resolve => setTimeout(resolve, 20))
+  await waitForText(() => out, '"event":"human.required"')
   const card = out.trim().split('\n').map(line => JSON.parse(line)).find(event => event.event === 'human.required')
   assert.ok(card, `expected a human.required event, got: ${out}`)
   const answered = await fetch(`${h.view.baseUrl}/v1/runs/${card.runId}/respond`, {
@@ -405,4 +538,79 @@ test('run --watch resumes the SSE stream from the last event id', async (t) => {
 
   const failed = await cli(env, ['run', 'rfail', '--watch', '--endpoint', endpoint])
   assert.equal(failed.code, 4, failed.stderr)
+})
+
+test('run --watch resumes when the socket dies mid-stream, without repeating events', async (t) => {
+  const seen = []
+  const server = createServer((req, res) => {
+    seen.push(req.headers['last-event-id'])
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
+    const write = (id, event, data) => res.write(`id: ${id}\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+    if (seen.length === 1) {
+      write('d1', 'run.started', { runId: 'd1' })
+      // Kill the connection with no end of stream, after both events reached the client.
+      res.write(`id: d2\nevent: delta\ndata: ${JSON.stringify({ runId: 'd1', text: 'one ' })}\n\n`, () => res.socket.destroy())
+      return
+    }
+    // The resumed stream replays from the top, as the server would; the CLI must
+    // skip what it already printed and finish the Run.
+    write('d1', 'run.started', { runId: 'd1' })
+    write('d2', 'delta', { runId: 'd1', text: 'one ' })
+    write('d3', 'delta', { runId: 'd1', text: 'two ' })
+    write('d4', 'run.completed', { runId: 'd1', status: 'completed' })
+    res.end()
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => new Promise(resolve => server.close(resolve)))
+
+  const out = await cli({ ...process.env, DS_BOT_API_TOKEN: 'dsb_live_watch' }, [
+    'run', 'd1', '--watch', '--endpoint', `http://127.0.0.1:${server.address().port}`,
+  ])
+  assert.equal(out.code, 0, out.stderr)
+  assert.equal(out.stdout, 'one two ')
+  assert.deepEqual(seen, [undefined, 'd2'])
+})
+
+test('send --stream does not report success when the stream ends without a Run end', async (t) => {
+  let posts = 0
+  const server = createServer((req, res) => {
+    if (req.method === 'POST') {
+      posts += 1
+      res.writeHead(200, { 'content-type': 'text/event-stream' })
+      // The POST stream closes after run.started, as a host shutdown would.
+      res.write(`id: s1\nevent: run.started\ndata: ${JSON.stringify({ runId: 's1' })}\n\n`)
+      res.end()
+      return
+    }
+    // The Run's own stream replays the same start and then finishes.
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    res.write(`id: s1\nevent: run.started\ndata: ${JSON.stringify({ runId: 's1' })}\n\n`)
+    res.write(`id: s2\nevent: run.completed\ndata: ${JSON.stringify({ runId: 's1', status: 'completed', output: { text: 'done' } })}\n\n`)
+    res.end()
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => new Promise(resolve => server.close(resolve)))
+  const endpoint = `http://127.0.0.1:${server.address().port}`
+
+  const out = await cli({ ...process.env, DS_BOT_API_TOKEN: 'dsb_live_watch' }, [
+    'send', '--bot', 'Chief', '--text', 'hi', '--stream', '--endpoint', endpoint,
+  ])
+  assert.equal(out.code, 0, out.stderr)
+  assert.equal(posts, 1)
+
+  // A POST stream that never names the Run cannot be resumed: fail instead of exit 0.
+  posts = 0
+  const silent = createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    res.write(`event: run.started\ndata: ${JSON.stringify({ runId: null })}\n\n`)
+    res.end()
+  })
+  await new Promise(resolve => silent.listen(0, '127.0.0.1', resolve))
+  t.after(() => new Promise(resolve => silent.close(resolve)))
+  const silentOut = await cli({ ...process.env, DS_BOT_API_TOKEN: 'dsb_live_watch' }, [
+    'send', '--bot', 'Chief', '--text', 'hi', '--stream', '--json',
+    '--endpoint', `http://127.0.0.1:${silent.address().port}`,
+  ])
+  assert.equal(silentOut.code, 1, silentOut.stdout)
+  assert.equal(JSON.parse(silentOut.stdout.trim().split('\n').at(-1)).error.code, 'cli/stream-ended')
 })

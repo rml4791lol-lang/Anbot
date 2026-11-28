@@ -149,7 +149,7 @@ The CLI (`ds-bot`, with `--endpoint`, `--token-file` and `--json` on every comma
 | `ds-bot event ...` | Submit an external event |
 | `ds-bot health` / `doctor` | Check the gateway, or repair stale DSH pins |
 
-A Run's status decides the exit code, so a script can branch on it: `0` completed (or a command that starts no Run succeeded), `3` waiting for a human, `4` failed or stopped, `5` missing or rejected token, `2` usage error, `1` anything else. `send --stream` stops at a human card with exit `3` unless `--on-human keep` keeps following the stream, and `--json` prints errors as `{"error":{"code","message"}}` on stdout.
+A Run's status decides the exit code, so a script can branch on it: `0` completed (or a command that starts no Run succeeded), `3` waiting for a human, `4` failed or stopped, `5` missing or rejected token, `6` not finished yet (queued or running, for example when `--wait` timed out), `2` usage error, `1` anything else. `send --stream` stops at a human card with exit `3` unless `--on-human keep` keeps following the stream, and `--json` prints errors as `{"error":{"code","message"}}` on stdout.
 
 ### Bot
 
