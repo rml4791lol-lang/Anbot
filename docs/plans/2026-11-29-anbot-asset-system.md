@@ -15,11 +15,12 @@ Anbot 的形象资产此前散落在聊天项目的 `anbot-avatar-kit`、`anbot-
 - `manifest.json` 是唯一清单：人格 id、标签、状态、动作、运动参数、帧路径都在这里。
 - 六个人格保持 v8.4 的 7 帧规格：`open / closed / p0 / p1 / p2 / p3 / sig`，帧高 360 px，宽度按动作保留。
 - `deepseek` 目前是静态主图，不伪造动态帧；主图是 1024×1024 RGBA，另有 512/256/160/64/32 固定尺寸。
+- `deepseek/versions/` 归档 11 个历史主图（透明源图、两种托盘图标、无框特写、游戏图标、Hero 1–3、候选 A/B/C），`versions.json` 记录尺寸和 SHA-256。
 - 资产使用原目录结构，不把 7 帧塞进现有两帧的 `ANBOT_MARKS`；运行时接入另做组件。
 - 资产校验不依赖第三方包：`node scripts/assets/validate-personas.mjs` 检查清单、帧尺寸、签名、`sprites.json` 和构建记录。
 - 制作管线在 `ds-bot/assets/personas/pipeline/`：`build_frames.py` 从七张透明源帧生成标准帧包，`validate_frames.py` 做单包严格校验；构建不产出全局 `character.js`。
 - `build_ui_sizes.py` 从 `open`/`closed` 生成 20–160 px 的透明方形 UI 头像，共 144 个文件；尺寸写进 `manifest.defaults.uiSizes`。
-- 聊天表情包在 `ds-bot/assets/stickers/`：7 包、53 张 512×512 透明 PNG，包含 Anbot 11 个表情和六个人格各 7 个动作；每包有 `pack.json` 与 `sheet.png`。
+- 聊天表情包在 `ds-bot/assets/stickers/`：7 包、53 张 300×300 / 240×240 聊天表情 PNG，角色 + 中文短句气泡，包含 Anbot 11 个表情和六个人格各 7 个动作；每包有 `pack.json`、`sheet.png`，根目录有 `preview.png`、`chat-preview.png`。
 - 资产制作规则沉淀在 `.agents/skills/anbot-assets/SKILL.md`，并作为产品 Skill 在 `ds-bot/src/host/skills/anbot-assets/SKILL.md` 注册到 UI/product preset；覆盖七帧、UI 尺寸、表情包和校验命令。
 - GitHub Actions 在资产或校验脚本变化时运行同一校验，并编译检查 Python 管线。
 - 资产随仓库 Apache-2.0；模型名称仅用于人格标识，不代表厂商官方形象或背书。

@@ -11,7 +11,7 @@
 | 通用 Avatar 标记 | 用户可选的 15 个内置纸片标记 | `ds-bot/assets/marks/` | 已有；由 `dev/anbot-assets.mjs` 生成到客户端 |
 | 共用 UI 状态层 | Bot 列表 hover / selected / disabled、状态徽章、聊天头部、Agent 面板、空态 / 错误态 | 未建 | 待设计 |
 | 动效层 | Live Avatar 的 7 帧、专属动作、切换节奏 | `ds-bot/assets/personas/` | 六个人格已有；运行组件尚未接入 |
-| 表情包层 | 聊天表情、动作贴纸、评审总览 | `ds-bot/assets/stickers/` | 7 包 / 53 张，已生成；客户端选择器尚未接入 |
+| 表情包层 | QQ / 微信式聊天表情、短句气泡、评审总览 | `ds-bot/assets/stickers/` | 7 包 / 53 张，300/240 PNG；客户端选择器尚未接入 |
 | 营销层 | 社交封面、发布图、商店截图 | 未建 | 待设计 |
 | 源文件与授权 | 可编辑源、构建记录、授权说明 | `ds-bot/assets/personas/*/build-report.json`、`manifest.json` | 部分；原始 Prompt / 源 PNG 尚未入库 |
 
@@ -29,6 +29,12 @@
 | `gemini` | 紫猫 | 猫爪探路 | approved |
 | `glm` | 黑猫 | 提裙礼 | approved |
 
+### DeepSeek 大肥鱼版本集
+
+`ds-bot/assets/personas/deepseek/versions/` 归档了定稿过程中产生的 11 个主图：透明全身源图、v1 蓝底图标、v2 白卡图标、无框特写、游戏图标、Hero 金框 1–3、候选 A/B/C。`versions.json` 记录尺寸、透明状态和 SHA-256，`versions-overview.png` 是总览。
+
+运行时 master 仍是 `deepseek/master.png`，与 `noframe-closeup.png` 同一文件。带托盘 / 卡面的版本不能直接当透明贴纸；需要透明底时使用 `source-cutout.png`。这 11 个都是静态主图，不是 7 帧 live persona。
+
 每个动态人格有 7 帧：`open / closed / p0 / p1 / p2 / p3 / sig`。帧高统一 360 px，宽度按动作保留，不做方形裁切。`faceTrack` 是 `open → p0 → p1 → p2 → p3 → sig → p3 → p2 → p1 → p0 → open`。
 
 每个动态人格另有 `ui/`：`open` / `closed` 两帧在 20、22、24、28、32、36、40、48、60、64、88、160 px 的透明方形版本，按 UI 标准里的头像尺寸生成。`ds-bot/assets/personas/ui-sizes.png` 是这 144 个头像的尺寸总览。
@@ -40,7 +46,7 @@
 - `anbot`：11 张，使用 Anbot 的 11 个表情源帧。
 - `gpt` / `qwen` / `kimi` / `claude` / `gemini` / `glm`：各 7 张，使用六个人格的七帧动作。
 
-单张为 512×512 透明 PNG，角色放在 16 px 安全区内；每包有 `pack.json`、`sheet.png`，根目录有 `manifest.json` 和 `overview.png`。
+单张是 300×300 和 240×240 透明 PNG：角色在上方 250×205 安全区内，底部是带描边的中文对话气泡；每包有 `pack.json`、`sheet.png`，根目录有 `manifest.json`、`preview.png`、`chat-preview.png`。
 
 ```sh
 python3 ds-bot/assets/stickers/build_stickers.py
@@ -64,7 +70,7 @@ node scripts/assets/validate-stickers.mjs
 3. **P1：共用 UI 状态。** Bot 列表的 hover / selected / disabled、状态徽章、聊天头部、Agent 面板、空态、错误态都还没有资产规范。
 4. **P1：fallback。** 新 Bot、未知模型、加载失败时应落到 `anbot` 标记；目前只在现有 marks 里有 `anbot`，没有独立的 fallback 说明和测试。
 5. **P1：源文件。** v8.4 只有派生 WebP 和构建记录；原始 Prompt、源 PNG / PSD 不在仓库。复现同一版之前需要补齐，否则只能改派生图。
-6. **P1：表情包接入。** 7 包 53 张 PNG 已生成，但聊天输入框、Bot 选择器和 IM 桥接还没有原生表情包选择器；导入格式和平台尺寸限制仍未定。
+6. **P1：表情包接入。** 7 包 53 张 PNG 已生成（300/240），但聊天输入框、Bot 选择器和 IM 桥接还没有原生表情包选择器；QQ / 微信自定义表情入口和平台限制未验证。
 7. **P2：营销层。** 没有发布封面、商店截图、社交图；这些应在视觉方向稳定后再做，避免和产品内形象分叉。
 8. **P2：品牌应用。** Dock、启动页、通知图标目前复用 `app/assets`；如果要做独立的品牌套件，应先定平台尺寸和深浅底规则。
 
@@ -104,5 +110,6 @@ node scripts/assets/validate-stickers.mjs
 - [资产设计说明](plans/2026-11-29-anbot-asset-system.md)
 - [模型人格清单与规则](../ds-bot/assets/personas/README.md)
 - [表情包清单与规则](../ds-bot/assets/stickers/README.md)
+- [DeepSeek 大肥鱼版本清单](../ds-bot/assets/personas/deepseek/versions/README.md)
 - [UI 设计标准](design/ui-standard.md)
 - [启动窗口：领航鲸](plans/2026-10-26-start-window.md)

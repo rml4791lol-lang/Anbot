@@ -11,11 +11,12 @@ The approved source of truth is:
 
 - `ds-bot/assets/personas/manifest.json` for persona ids, moves, motion and file paths.
 - `ds-bot/assets/personas/<id>/` for the seven-frame live set.
+- `ds-bot/assets/personas/deepseek/versions/` for the archived FatFish masters.
 - `ds-bot/assets/personas/<id>/ui/` for square UI avatars.
 - `ds-bot/assets/stickers/` for chat sticker packs.
 - `docs/anbot-assets.md` for the layer map and known gaps.
 
-Do not invent a new character, redraw an approved face or "improve" a persona unless the user explicitly asks for a new visual direction. The six v8.4 personas are approved; DeepSeek currently has a master only.
+Do not invent a new character, redraw an approved face or "improve" a persona unless the user explicitly asks for a new visual direction. The six v8.4 personas are approved; DeepSeek has a master and an archived version set, but no live frames.
 
 ## Plan the batch
 
@@ -54,7 +55,7 @@ python3 ds-bot/assets/stickers/build_stickers.py
 node scripts/assets/validate-stickers.mjs
 ```
 
-The sticker builder reads the approved persona frames and the Anbot expression sources, produces 512×512 transparent PNGs, and writes `pack.json`, `sheet.png`, the root `manifest.json` and `overview.png`. Do not flatten a sticker onto a background or crop props at the safe area.
+The sticker builder reads the approved persona frames and the Anbot expression sources, produces 300×300 and 240×240 transparent PNGs with a Chinese speech-bubble caption, and writes `pack.json`, `sheet.png`, the root `manifest.json`, `preview.png` and `chat-preview.png`. Do not flatten a sticker onto a background or crop props at the safe area.
 
 ## Check the repository
 

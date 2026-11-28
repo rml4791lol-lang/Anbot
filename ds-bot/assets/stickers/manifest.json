@@ -1,409 +1,593 @@
 {
   "schemaVersion": 1,
-  "name": "Anbot Chat Stickers",
-  "version": "8.4",
+  "name": "Anbot chat stickers",
+  "format": "chat-sticker",
+  "sizes": [
+    300,
+    240
+  ],
   "license": "Apache-2.0",
   "count": 53,
   "packs": [
     {
       "schemaVersion": 1,
       "id": "anbot",
-      "label": "Anbot",
+      "label": "Anbot · 日常",
       "kind": "mascot",
-      "version": "8.4",
-      "size": 512,
+      "format": "chat-sticker",
+      "sizes": [
+        300,
+        240
+      ],
+      "accent": "#2E8C8A",
       "count": 11,
-      "move": "",
       "stickers": [
         {
           "id": "open",
-          "file": "open.png",
-          "label": "平静",
-          "frame": "open"
+          "caption": "在的",
+          "frame": "open",
+          "files": {
+            "300": "300/open.png",
+            "240": "240/open.png"
+          }
         },
         {
           "id": "half",
-          "file": "half.png",
-          "label": "半笑",
-          "frame": "half"
+          "caption": "收到",
+          "frame": "half",
+          "files": {
+            "300": "300/half.png",
+            "240": "240/half.png"
+          }
         },
         {
           "id": "closed",
-          "file": "closed.png",
-          "label": "闭眼",
-          "frame": "closed"
+          "caption": "睡了",
+          "frame": "closed",
+          "files": {
+            "300": "300/closed.png",
+            "240": "240/closed.png"
+          }
         },
         {
           "id": "left",
-          "file": "left.png",
-          "label": "看左",
-          "frame": "left"
+          "caption": "看这边",
+          "frame": "left",
+          "files": {
+            "300": "300/left.png",
+            "240": "240/left.png"
+          }
         },
         {
           "id": "right",
-          "file": "right.png",
-          "label": "看右",
-          "frame": "right"
+          "caption": "看那边",
+          "frame": "right",
+          "files": {
+            "300": "300/right.png",
+            "240": "240/right.png"
+          }
         },
         {
           "id": "up",
-          "file": "up.png",
-          "label": "抬头",
-          "frame": "up"
+          "caption": "想想",
+          "frame": "up",
+          "files": {
+            "300": "300/up.png",
+            "240": "240/up.png"
+          }
         },
         {
           "id": "smile",
-          "file": "smile.png",
-          "label": "笑",
-          "frame": "smile"
+          "caption": "好耶",
+          "frame": "smile",
+          "files": {
+            "300": "300/smile.png",
+            "240": "240/smile.png"
+          }
         },
         {
           "id": "wink",
-          "file": "wink.png",
-          "label": "眨眼",
-          "frame": "wink"
+          "caption": "懂的",
+          "frame": "wink",
+          "files": {
+            "300": "300/wink.png",
+            "240": "240/wink.png"
+          }
         },
         {
           "id": "mouth",
-          "file": "mouth.png",
-          "label": "张嘴",
-          "frame": "mouth"
+          "caption": "啊？",
+          "frame": "mouth",
+          "files": {
+            "300": "300/mouth.png",
+            "240": "240/mouth.png"
+          }
         },
         {
           "id": "surprise",
-          "file": "surprise.png",
-          "label": "惊讶",
-          "frame": "surprise"
+          "caption": "真的假的",
+          "frame": "surprise",
+          "files": {
+            "300": "300/surprise.png",
+            "240": "240/surprise.png"
+          }
         },
         {
           "id": "pout",
-          "file": "pout.png",
-          "label": "嘟嘴",
-          "frame": "pout"
+          "caption": "不理你",
+          "frame": "pout",
+          "files": {
+            "300": "300/pout.png",
+            "240": "240/pout.png"
+          }
         }
       ]
     },
     {
       "schemaVersion": 1,
       "id": "gpt",
-      "label": "GPT",
+      "label": "GPT · 白龙",
       "kind": "persona",
-      "version": "8.4",
-      "size": 512,
+      "format": "chat-sticker",
+      "sizes": [
+        300,
+        240
+      ],
+      "accent": "#D9C6A3",
       "count": 7,
-      "move": "展翼",
       "stickers": [
         {
           "id": "open",
-          "file": "open.png",
-          "label": "平静",
-          "frame": "open"
+          "caption": "在",
+          "frame": "open",
+          "files": {
+            "300": "300/open.png",
+            "240": "240/open.png"
+          }
         },
         {
           "id": "closed",
-          "file": "closed.png",
-          "label": "眨眼",
-          "frame": "closed"
+          "caption": "稍等",
+          "frame": "closed",
+          "files": {
+            "300": "300/closed.png",
+            "240": "240/closed.png"
+          }
         },
         {
           "id": "p0",
-          "file": "p0.png",
-          "label": "准备",
-          "frame": "p0"
+          "caption": "准备",
+          "frame": "p0",
+          "files": {
+            "300": "300/p0.png",
+            "240": "240/p0.png"
+          }
         },
         {
           "id": "p1",
-          "file": "p1.png",
-          "label": "起势",
-          "frame": "p1"
+          "caption": "起飞",
+          "frame": "p1",
+          "files": {
+            "300": "300/p1.png",
+            "240": "240/p1.png"
+          }
         },
         {
           "id": "p2",
-          "file": "p2.png",
-          "label": "动作",
-          "frame": "p2"
+          "caption": "展翼",
+          "frame": "p2",
+          "files": {
+            "300": "300/p2.png",
+            "240": "240/p2.png"
+          }
         },
         {
           "id": "p3",
-          "file": "p3.png",
-          "label": "收势",
-          "frame": "p3"
+          "caption": "收住",
+          "frame": "p3",
+          "files": {
+            "300": "300/p3.png",
+            "240": "240/p3.png"
+          }
         },
         {
           "id": "sig",
-          "file": "sig.png",
-          "label": "专属动作",
-          "frame": "sig"
+          "caption": "交给我",
+          "frame": "sig",
+          "files": {
+            "300": "300/sig.png",
+            "240": "240/sig.png"
+          }
         }
       ]
     },
     {
       "schemaVersion": 1,
       "id": "qwen",
-      "label": "Qwen",
+      "label": "Qwen · 蓝扇",
       "kind": "persona",
-      "version": "8.4",
-      "size": 512,
+      "format": "chat-sticker",
+      "sizes": [
+        300,
+        240
+      ],
+      "accent": "#7B8FE8",
       "count": 7,
-      "move": "掩扇轻笑",
       "stickers": [
         {
           "id": "open",
-          "file": "open.png",
-          "label": "平静",
-          "frame": "open"
+          "caption": "在的",
+          "frame": "open",
+          "files": {
+            "300": "300/open.png",
+            "240": "240/open.png"
+          }
         },
         {
           "id": "closed",
-          "file": "closed.png",
-          "label": "眨眼",
-          "frame": "closed"
+          "caption": "嗯哼",
+          "frame": "closed",
+          "files": {
+            "300": "300/closed.png",
+            "240": "240/closed.png"
+          }
         },
         {
           "id": "p0",
-          "file": "p0.png",
-          "label": "准备",
-          "frame": "p0"
+          "caption": "开扇",
+          "frame": "p0",
+          "files": {
+            "300": "300/p0.png",
+            "240": "240/p0.png"
+          }
         },
         {
           "id": "p1",
-          "file": "p1.png",
-          "label": "起势",
-          "frame": "p1"
+          "caption": "轻摇",
+          "frame": "p1",
+          "files": {
+            "300": "300/p1.png",
+            "240": "240/p1.png"
+          }
         },
         {
           "id": "p2",
-          "file": "p2.png",
-          "label": "动作",
-          "frame": "p2"
+          "caption": "掩扇",
+          "frame": "p2",
+          "files": {
+            "300": "300/p2.png",
+            "240": "240/p2.png"
+          }
         },
         {
           "id": "p3",
-          "file": "p3.png",
-          "label": "收势",
-          "frame": "p3"
+          "caption": "收扇",
+          "frame": "p3",
+          "files": {
+            "300": "300/p3.png",
+            "240": "240/p3.png"
+          }
         },
         {
           "id": "sig",
-          "file": "sig.png",
-          "label": "专属动作",
-          "frame": "sig"
+          "caption": "笑一个",
+          "frame": "sig",
+          "files": {
+            "300": "300/sig.png",
+            "240": "240/sig.png"
+          }
         }
       ]
     },
     {
       "schemaVersion": 1,
       "id": "kimi",
-      "label": "Kimi",
+      "label": "Kimi · 月牙",
       "kind": "persona",
-      "version": "8.4",
-      "size": 512,
+      "format": "chat-sticker",
+      "sizes": [
+        300,
+        240
+      ],
+      "accent": "#B6A4E8",
       "count": 7,
-      "move": "月牙眨眼",
       "stickers": [
         {
           "id": "open",
-          "file": "open.png",
-          "label": "平静",
-          "frame": "open"
+          "caption": "在",
+          "frame": "open",
+          "files": {
+            "300": "300/open.png",
+            "240": "240/open.png"
+          }
         },
         {
           "id": "closed",
-          "file": "closed.png",
-          "label": "眨眼",
-          "frame": "closed"
+          "caption": "眯了",
+          "frame": "closed",
+          "files": {
+            "300": "300/closed.png",
+            "240": "240/closed.png"
+          }
         },
         {
           "id": "p0",
-          "file": "p0.png",
-          "label": "准备",
-          "frame": "p0"
+          "caption": "看月",
+          "frame": "p0",
+          "files": {
+            "300": "300/p0.png",
+            "240": "240/p0.png"
+          }
         },
         {
           "id": "p1",
-          "file": "p1.png",
-          "label": "起势",
-          "frame": "p1"
+          "caption": "月光",
+          "frame": "p1",
+          "files": {
+            "300": "300/p1.png",
+            "240": "240/p1.png"
+          }
         },
         {
           "id": "p2",
-          "file": "p2.png",
-          "label": "动作",
-          "frame": "p2"
+          "caption": "眨眼",
+          "frame": "p2",
+          "files": {
+            "300": "300/p2.png",
+            "240": "240/p2.png"
+          }
         },
         {
           "id": "p3",
-          "file": "p3.png",
-          "label": "收势",
-          "frame": "p3"
+          "caption": "收",
+          "frame": "p3",
+          "files": {
+            "300": "300/p3.png",
+            "240": "240/p3.png"
+          }
         },
         {
           "id": "sig",
-          "file": "sig.png",
-          "label": "专属动作",
-          "frame": "sig"
+          "caption": "月亮下班",
+          "frame": "sig",
+          "files": {
+            "300": "300/sig.png",
+            "240": "240/sig.png"
+          }
         }
       ]
     },
     {
       "schemaVersion": 1,
       "id": "claude",
-      "label": "Claude",
+      "label": "Claude · 橙书",
       "kind": "persona",
-      "version": "8.4",
-      "size": 512,
+      "format": "chat-sticker",
+      "sizes": [
+        300,
+        240
+      ],
+      "accent": "#DE8452",
       "count": 7,
-      "move": "书中抬头",
       "stickers": [
         {
           "id": "open",
-          "file": "open.png",
-          "label": "平静",
-          "frame": "open"
+          "caption": "在的",
+          "frame": "open",
+          "files": {
+            "300": "300/open.png",
+            "240": "240/open.png"
+          }
         },
         {
           "id": "closed",
-          "file": "closed.png",
-          "label": "眨眼",
-          "frame": "closed"
+          "caption": "稍等",
+          "frame": "closed",
+          "files": {
+            "300": "300/closed.png",
+            "240": "240/closed.png"
+          }
         },
         {
           "id": "p0",
-          "file": "p0.png",
-          "label": "准备",
-          "frame": "p0"
+          "caption": "翻书",
+          "frame": "p0",
+          "files": {
+            "300": "300/p0.png",
+            "240": "240/p0.png"
+          }
         },
         {
           "id": "p1",
-          "file": "p1.png",
-          "label": "起势",
-          "frame": "p1"
+          "caption": "找找",
+          "frame": "p1",
+          "files": {
+            "300": "300/p1.png",
+            "240": "240/p1.png"
+          }
         },
         {
           "id": "p2",
-          "file": "p2.png",
-          "label": "动作",
-          "frame": "p2"
+          "caption": "抬头",
+          "frame": "p2",
+          "files": {
+            "300": "300/p2.png",
+            "240": "240/p2.png"
+          }
         },
         {
           "id": "p3",
-          "file": "p3.png",
-          "label": "收势",
-          "frame": "p3"
+          "caption": "合上",
+          "frame": "p3",
+          "files": {
+            "300": "300/p3.png",
+            "240": "240/p3.png"
+          }
         },
         {
           "id": "sig",
-          "file": "sig.png",
-          "label": "专属动作",
-          "frame": "sig"
+          "caption": "书里说",
+          "frame": "sig",
+          "files": {
+            "300": "300/sig.png",
+            "240": "240/sig.png"
+          }
         }
       ]
     },
     {
       "schemaVersion": 1,
       "id": "gemini",
-      "label": "Gemini",
+      "label": "Gemini · 紫猫",
       "kind": "persona",
-      "version": "8.4",
-      "size": 512,
+      "format": "chat-sticker",
+      "sizes": [
+        300,
+        240
+      ],
+      "accent": "#C07CE8",
       "count": 7,
-      "move": "猫爪探路",
       "stickers": [
         {
           "id": "open",
-          "file": "open.png",
-          "label": "平静",
-          "frame": "open"
+          "caption": "在",
+          "frame": "open",
+          "files": {
+            "300": "300/open.png",
+            "240": "240/open.png"
+          }
         },
         {
           "id": "closed",
-          "file": "closed.png",
-          "label": "眨眼",
-          "frame": "closed"
+          "caption": "困了",
+          "frame": "closed",
+          "files": {
+            "300": "300/closed.png",
+            "240": "240/closed.png"
+          }
         },
         {
           "id": "p0",
-          "file": "p0.png",
-          "label": "准备",
-          "frame": "p0"
+          "caption": "探路",
+          "frame": "p0",
+          "files": {
+            "300": "300/p0.png",
+            "240": "240/p0.png"
+          }
         },
         {
           "id": "p1",
-          "file": "p1.png",
-          "label": "起势",
-          "frame": "p1"
+          "caption": "猫步",
+          "frame": "p1",
+          "files": {
+            "300": "300/p1.png",
+            "240": "240/p1.png"
+          }
         },
         {
           "id": "p2",
-          "file": "p2.png",
-          "label": "动作",
-          "frame": "p2"
+          "caption": "扑",
+          "frame": "p2",
+          "files": {
+            "300": "300/p2.png",
+            "240": "240/p2.png"
+          }
         },
         {
           "id": "p3",
-          "file": "p3.png",
-          "label": "收势",
-          "frame": "p3"
+          "caption": "收爪",
+          "frame": "p3",
+          "files": {
+            "300": "300/p3.png",
+            "240": "240/p3.png"
+          }
         },
         {
           "id": "sig",
-          "file": "sig.png",
-          "label": "专属动作",
-          "frame": "sig"
+          "caption": "喵",
+          "frame": "sig",
+          "files": {
+            "300": "300/sig.png",
+            "240": "240/sig.png"
+          }
         }
       ]
     },
     {
       "schemaVersion": 1,
       "id": "glm",
-      "label": "GLM",
+      "label": "GLM · 黑猫",
       "kind": "persona",
-      "version": "8.4",
-      "size": 512,
+      "format": "chat-sticker",
+      "sizes": [
+        300,
+        240
+      ],
+      "accent": "#7FCCAE",
       "count": 7,
-      "move": "提裙礼",
       "stickers": [
         {
           "id": "open",
-          "file": "open.png",
-          "label": "平静",
-          "frame": "open"
+          "caption": "在",
+          "frame": "open",
+          "files": {
+            "300": "300/open.png",
+            "240": "240/open.png"
+          }
         },
         {
           "id": "closed",
-          "file": "closed.png",
-          "label": "眨眼",
-          "frame": "closed"
+          "caption": "稍候",
+          "frame": "closed",
+          "files": {
+            "300": "300/closed.png",
+            "240": "240/closed.png"
+          }
         },
         {
           "id": "p0",
-          "file": "p0.png",
-          "label": "准备",
-          "frame": "p0"
+          "caption": "提裙",
+          "frame": "p0",
+          "files": {
+            "300": "300/p0.png",
+            "240": "240/p0.png"
+          }
         },
         {
           "id": "p1",
-          "file": "p1.png",
-          "label": "起势",
-          "frame": "p1"
+          "caption": "行礼",
+          "frame": "p1",
+          "files": {
+            "300": "300/p1.png",
+            "240": "240/p1.png"
+          }
         },
         {
           "id": "p2",
-          "file": "p2.png",
-          "label": "动作",
-          "frame": "p2"
+          "caption": "转身",
+          "frame": "p2",
+          "files": {
+            "300": "300/p2.png",
+            "240": "240/p2.png"
+          }
         },
         {
           "id": "p3",
-          "file": "p3.png",
-          "label": "收势",
-          "frame": "p3"
+          "caption": "落座",
+          "frame": "p3",
+          "files": {
+            "300": "300/p3.png",
+            "240": "240/p3.png"
+          }
         },
         {
           "id": "sig",
-          "file": "sig.png",
-          "label": "专属动作",
-          "frame": "sig"
+          "caption": "贵安",
+          "frame": "sig",
+          "files": {
+            "300": "300/sig.png",
+            "240": "240/sig.png"
+          }
         }
       ]
     }
