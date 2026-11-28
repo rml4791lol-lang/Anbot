@@ -1,0 +1,48 @@
+{
+ "id": "gemini",
+ "targetHeight": 360,
+ "frames": {
+  "open": {
+   "source": "c-open.png",
+   "bbox": [
+    179,
+    35,
+    1336,
+    1488
+   ],
+   "w": 287,
+   "h": 360,
+   "coverage": 0.6782,
+   "bytes": 48022,
+   "sha1": "02d8c34d9ad5"
+  },
+  "closed": {
+   "source": "c-closed.png",
+   "bbox": [
+    177,
+    34,
+    1337,
+    1489
+   ],
+   "w": 287,
+   "h": 360,
+   "coverage": 0.6776,
+   "bytes": 49016,
+   "sha1": "45c273948ac8"
+  },
+  "sig": {
+   "source": "c-sig.png",
+   "bbox": [
+    135,
+    28,
+    1431,
+    1498
+   ],
+   "w": 317,
+   "h": 360,
+   "coverage": 0.5613,
+   "bytes": 45490,
+   "sha1": "4ad8325688e5"
+  }
+ }
+}

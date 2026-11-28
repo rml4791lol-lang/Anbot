@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "persona": "deepseek",
+  "label": "DeepSeek 大肥鱼版本集",
+  "count": 11,
+  "runtimeMaster": "master.png",
+  "source": "versions/source-cutout.png",
+  "versions": [
+    {
+      "id": "source-cutout",
+      "label": "透明全身源图",
+      "file": "versions/source-cutout.png",
+      "role": "source",
+      "width": 1536,
+      "height": 1536,
+      "transparent": true,
+      "sha256": "04b3ff8da1b96b1d71608d6071e97ac59b268b353b79656449dce8a2b743ad75",
+      "note": "已确认的原始剪影，最适合再构图"
+    },
+    {
+      "id": "v1-blue-icon",
+      "label": "v1 蓝底图标",
+      "file": "versions/v1-blue-icon.png",
+      "role": "icon",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "sha256": "3d01f46e3614564dfaf5a023d808c49a9e1dac46e4d9de7ae2031b7d890dd95b",
+      "note": "带深蓝圆角托盘的桌面图标"
+    },
+    {
+      "id": "v2-white-card",
+      "label": "v2 白卡图标",
+      "file": "versions/v2-white-card.png",
+      "role": "icon",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "sha256": "7b0fe42a4f727c73027910158e0adbfd74b7dab2d13b929089b32bf49e999445",
+      "note": "白色卡面、细蓝描边，边缘为半透明"
+    },
+    {
+      "id": "noframe-closeup",
+      "label": "无框特写",
+      "file": "versions/noframe-closeup.png",
+      "role": "icon",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false,
+      "sha256": "c446e13061dc61cdee2f1abe2e984fb90042bcfa73fc29c8889b423e1b7cbdf1",
+      "note": "当前运行时 master；不透明暖底"
+    },
+    {
+      "id": "game-icon",
+      "label": "游戏图标",
+      "file": "versions/game-icon.png",
+      "role": "icon",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false,
+      "sha256": "522f69380d62315557e0ee8277e6bc4fdd0df3a34d8818fcca3a0af9eaa3f69c",
+      "note": "暖底特写 + 金色圆角外框；不透明"
+    },
+    {
+      "id": "hero-1",
+      "label": "Hero 金框 1",
+      "file": "versions/hero-1.png",
+      "role": "hero",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "sha256": "0470f929840825aeadfa5d631d8f0e991af92eedfdb99d2466547347610a1c5d",
+      "note": "透明外沿的金框近景"
+    },
+    {
+      "id": "hero-2",
+      "label": "Hero 金框 2",
+      "file": "versions/hero-2.png",
+      "role": "hero",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "sha256": "8540a8eafd9d82d2089022ab1992c451109c70299db651a787bf07a6e3d6a7b8",
+      "note": "Hero 第二版"
+    },
+    {
+      "id": "hero-3",
+      "label": "Hero 金框 3",
+      "file": "versions/hero-3.png",
+      "role": "hero",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "sha256": "03f957efefdc2680cd21cc7d04839da1dab7217d348431e50607efb66527922e",
+      "note": "Hero 第三版"
+    },
+    {
+      "id": "candidate-a",
+      "label": "候选 A · 蓝托盘肖像",
+      "file": "versions/candidate-a.png",
+      "role": "candidate",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "sha256": "3d01f46e3614564dfaf5a023d808c49a9e1dac46e4d9de7ae2031b7d890dd95b",
+      "note": "最早的蓝底托盘中景"
+    },
+    {
+      "id": "candidate-b",
+      "label": "候选 B · 白卡全身",
+      "file": "versions/candidate-b.png",
+      "role": "candidate",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "sha256": "b4e42f63397216265161558adcd8a432b5ced7df1ee6b8c7d925b210b5aa107c",
+      "note": "白卡全身版"
+    },
+    {
+      "id": "candidate-c",
+      "label": "候选 C · 蓝托盘脸",
+      "file": "versions/candidate-c.png",
+      "role": "candidate",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "sha256": "b5f2634b73b42335895d7936637a6c3fca95746cb84740ef4f02554bc904fa63",
+      "note": "蓝底托盘脸部特写"
+    }
+  ]
+}

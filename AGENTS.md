@@ -81,6 +81,10 @@ The five canonical triage state labels keep their default names. See `docs/agent
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+### Visual assets
+
+Anbot persona frames, square UI avatars and chat sticker packs live in `ds-bot/assets/`. Follow [.agents/skills/anbot-assets/SKILL.md](.agents/skills/anbot-assets/SKILL.md) before changing them; the asset map is [docs/anbot-assets.md](docs/anbot-assets.md).
+
 ## Layout
 
 - `ds-bot/index.js` and `ds-bot/src/host/`: the server side (roster and store, tools, turns and delivery, groups, conversation parts and the search index, images, the browser bridge, the `api/bot` channel).
