@@ -20,12 +20,12 @@
 <meta property="og:title" content="Anbot · 一个几乎什么都能干的 AI 团队">
 <meta property="og:description" content="Anbot 是跑在你电脑上的 Agent 工作台。给个目标，Bot 团队自己组队、自己跑、自己交。">
 <meta property="og:url" content="https://rml4791lol-lang.github.io/Anbot/landing/">
-<meta property="og:image" content="https://rml4791lol-lang.github.io/Anbot/landing/assets/anbot/anbot-fatfish-512.webp">
-<meta property="og:image:alt" content="Anbot 纸雕大肥鱼，海军蓝与米白纸雕">
+<meta property="og:image" content="https://rml4791lol-lang.github.io/Anbot/landing/assets/anbot/anbot-mascot-512.webp">
+<meta property="og:image:alt" content="Anbot 纸雕拟人形象，白色纸帽与深蓝纸雕">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Anbot · 一个几乎什么都能干的 AI 团队">
 <meta name="twitter:description" content="给个目标，Bot 团队自己组队、自己跑、自己交。">
-<meta name="twitter:image" content="https://rml4791lol-lang.github.io/Anbot/landing/assets/anbot/anbot-fatfish-512.webp">
+<meta name="twitter:image" content="https://rml4791lol-lang.github.io/Anbot/landing/assets/anbot/anbot-mascot-512.webp">
 <link rel="icon" href="assets/anbot/anbot-160.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -613,7 +613,7 @@ img{display:block;max-width:100%}
 .bot-picker::-webkit-scrollbar{display:none}
 .bot-picker button{flex:none;width:clamp(72px,5.2vw,80px);background:none;border:0;padding:0;text-align:center;cursor:pointer;color:var(--ink-2);scroll-snap-align:start}
 .bot-picker img{width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#E8E1D3;border:1px solid rgba(10,10,12,.1);transition:transform .25s var(--ease),border-color .25s,outline-color .25s}
-.bot-picker button[data-key="anbot"] img{background:#E8E1D3}
+.bot-picker button[data-key="anbot"] img{background:#fff}
 .bot-picker span{display:block;font:500 12px/1 var(--mono);margin-top:7px;white-space:nowrap}
 .bot-picker button:hover img{transform:translateY(-3px);border-color:rgba(255,77,31,.45)}
 .bot-picker button.on img{outline:2px solid var(--blue);outline-offset:3px;border-color:transparent}
@@ -1279,7 +1279,7 @@ body{font-size:16px}
       },
       "primaryImageOfPage": {
         "@type": "ImageObject",
-        "url": "https://rml4791lol-lang.github.io/Anbot/landing/assets/anbot/anbot-fatfish-512.webp"
+        "url": "https://rml4791lol-lang.github.io/Anbot/landing/assets/anbot/anbot-mascot-512.webp"
       }
     },
     {
@@ -1380,7 +1380,7 @@ body{font-size:16px}
 <nav class="nav">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Anbot 首页">
-      <img decoding="sync" src="assets/anbot/anbot-160.webp" alt="Anbot 标志：纸雕大肥鱼">
+      <img decoding="sync" src="assets/anbot/anbot-160.webp" alt="Anbot 标志：纸雕拟人形象">
       <b>ANBOT</b><span>PREVIEW</span>
     </a>
     <div class="nav-links">
@@ -1659,11 +1659,11 @@ body{font-size:16px}
 
     <div class="bot-lab" id="botLab">
       <div class="bl-stage" id="blStage">
-        <div class="bl-stage-top"><span>WHOLE / 一体</span><b class="bl-form" id="blForm">FATFISH / NAVY</b></div>
+        <div class="bl-stage-top"><span>WHOLE / 一体</span><b class="bl-form" id="blForm">CHARACTER / PAPER</b></div>
         <div class="bl-figure" id="blFigure" data-state="idle">
           <span class="bl-orbit" aria-hidden="true"></span>
           <span class="bl-bubble" aria-hidden="true"><i></i><i></i><i></i></span>
-          <img decoding="sync" id="blFace" src="assets/anbot/anbot-fatfish-512.webp" alt="Anbot 大肥鱼纸雕角色">
+          <img decoding="sync" id="blFace" src="assets/anbot/anbot-mascot-512.webp" alt="Anbot 纸雕拟人形象">
           <span class="bl-scan" aria-hidden="true"></span>
           <span class="bl-spark" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="bl-zzz" aria-hidden="true">Z z z</span>
@@ -1686,7 +1686,7 @@ body{font-size:16px}
       <div class="picker-rail">
         <button class="picker-arrow" id="pickerPrev" type="button" aria-label="向前滚动角色" disabled>←</button>
         <div class="bot-picker" id="botPicker" aria-label="选择 Bot 角色预览">
-          <button class="on" type="button" data-key="anbot" data-kind="fish" data-name="Anbot" data-role="主 Bot · 团队编排" data-note="给一个目标，拆给对的 Bot，再把结果收回来。" data-chips="拆解|派活|收口" data-full="assets/anbot/anbot-fatfish-512.webp" data-closed="assets/anbot/anbot-fatfish-closed-512.webp" aria-pressed="true"><img decoding="sync" src="assets/anbot/anbot-fatfish-160.webp" alt="Anbot 大肥鱼"><span>Anbot</span></button>
+          <button class="on" type="button" data-key="anbot" data-kind="fish" data-name="Anbot" data-role="主 Bot · 团队编排" data-note="给一个目标，拆给对的 Bot，再把结果收回来。" data-chips="拆解|派活|收口" data-full="assets/anbot/anbot-mascot-512.webp" data-closed="assets/anbot/anbot-mascot-closed-512.webp" aria-pressed="true"><img decoding="sync" src="assets/anbot/anbot-160.webp" alt="Anbot 纸雕拟人形象"><span>Anbot</span></button>
           <button type="button" data-key="headphone" data-kind="bot" data-name="Coder" data-role="执行 Bot · 开发调试" data-note="读代码、改文件、跑测试，改完就交。" data-chips="读写工作区|执行命令" aria-pressed="false"><img decoding="sync" src="assets/anbot/headphone-160.webp" alt="Coder"><span>Coder</span></button>
           <button type="button" data-key="glasses" data-kind="bot" data-name="Reviewer" data-role="审查 Bot · 只读" data-note="只报可触发的缺陷，不写文件。" data-chips="只读代码|风险定位" aria-pressed="false"><img decoding="sync" src="assets/anbot/glasses-160.webp" alt="Reviewer"><span>Reviewer</span></button>
           <button type="button" data-key="scarf" data-kind="bot" data-name="Editor" data-role="文档 Bot · 编辑" data-note="润色、校对、把多份材料统一成一种口径。" data-chips="结构化|统一口径" aria-pressed="false"><img decoding="sync" src="assets/anbot/scarf-160.webp" alt="Editor"><span>Editor</span></button>
@@ -1701,12 +1701,12 @@ body{font-size:16px}
           <button type="button" data-key="barista" data-kind="bot" data-name="Host" data-role="接待 Bot · 会议" data-note="接会议、排日程、把待办递到该去的地方。" data-chips="会议|日程" aria-pressed="false"><img decoding="sync" src="assets/anbot/barista-160.webp" alt="Host"><span>Host</span></button>
           <button type="button" data-key="skater" data-kind="bot" data-name="Runner" data-role="执行 Bot · 批量" data-note="批量改、批量跑，一条指令推到底。" data-chips="批量|自动化" aria-pressed="false"><img decoding="sync" src="assets/anbot/skater-160.webp" alt="Runner"><span>Runner</span></button>
           <button type="button" data-key="raincoat" data-kind="bot" data-name="Guard" data-role="风控 Bot · 边界" data-note="守住权限、隐私和回滚，越界就停。" data-chips="权限|回滚" aria-pressed="false"><img decoding="sync" src="assets/anbot/raincoat-160.webp" alt="Guard"><span>Guard</span></button>
-          <button type="button" data-key="gpt" data-kind="model" data-name="GPT" data-role="模型人格 · 通用推理" data-note="开放式推理、工具调用，接上就能用。" data-chips="模型|推理" data-full="assets/anbot/fish/gpt-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/gpt-160.webp" alt="GPT 大肥鱼"><span>GPT</span></button>
-          <button type="button" data-key="qwen" data-kind="model" data-name="Qwen" data-role="模型人格 · 中文长文" data-note="中文长文、结构化输出，读得懂本地上下文。" data-chips="模型|中文" data-full="assets/anbot/fish/qwen-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/qwen-160.webp" alt="Qwen 大肥鱼"><span>Qwen</span></button>
-          <button type="button" data-key="kimi" data-kind="model" data-name="Kimi" data-role="模型人格 · 长上下文" data-note="长上下文、整份材料读完再答。" data-chips="模型|长文" data-full="assets/anbot/fish/kimi-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/kimi-160.webp" alt="Kimi 大肥鱼"><span>Kimi</span></button>
-          <button type="button" data-key="claude" data-kind="model" data-name="Claude" data-role="模型人格 · 写作审阅" data-note="写作、审阅、把长文档收成可读的版本。" data-chips="模型|写作" data-full="assets/anbot/fish/claude-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/claude-160.webp" alt="Claude 大肥鱼"><span>Claude</span></button>
-          <button type="button" data-key="gemini" data-kind="model" data-name="Gemini" data-role="模型人格 · 多模态" data-note="图、文、表一起读，跨模态接活。" data-chips="模型|多模态" data-full="assets/anbot/fish/gemini-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/gemini-160.webp" alt="Gemini 大肥鱼"><span>Gemini</span></button>
-          <button type="button" data-key="glm" data-kind="model" data-name="GLM" data-role="模型人格 · 本机中文" data-note="本机中文、工具调用，适合本地工作流。" data-chips="模型|本机" data-full="assets/anbot/fish/glm-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/glm-160.webp" alt="GLM 大肥鱼"><span>GLM</span></button>
+          <button type="button" data-key="gpt" data-kind="model" data-name="GPT" data-role="模型人格 · 通用推理" data-note="开放式推理、工具调用，接上就能用。" data-chips="模型|推理" data-full="assets/anbot/fish/gpt-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/gpt-160.webp" alt="GPT 模型人格"><span>GPT</span></button>
+          <button type="button" data-key="qwen" data-kind="model" data-name="Qwen" data-role="模型人格 · 中文长文" data-note="中文长文、结构化输出，读得懂本地上下文。" data-chips="模型|中文" data-full="assets/anbot/fish/qwen-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/qwen-160.webp" alt="Qwen 模型人格"><span>Qwen</span></button>
+          <button type="button" data-key="kimi" data-kind="model" data-name="Kimi" data-role="模型人格 · 长上下文" data-note="长上下文、整份材料读完再答。" data-chips="模型|长文" data-full="assets/anbot/fish/kimi-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/kimi-160.webp" alt="Kimi 模型人格"><span>Kimi</span></button>
+          <button type="button" data-key="claude" data-kind="model" data-name="Claude" data-role="模型人格 · 写作审阅" data-note="写作、审阅、把长文档收成可读的版本。" data-chips="模型|写作" data-full="assets/anbot/fish/claude-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/claude-160.webp" alt="Claude 模型人格"><span>Claude</span></button>
+          <button type="button" data-key="gemini" data-kind="model" data-name="Gemini" data-role="模型人格 · 多模态" data-note="图、文、表一起读，跨模态接活。" data-chips="模型|多模态" data-full="assets/anbot/fish/gemini-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/gemini-160.webp" alt="Gemini 模型人格"><span>Gemini</span></button>
+          <button type="button" data-key="glm" data-kind="model" data-name="GLM" data-role="模型人格 · 本机中文" data-note="本机中文、工具调用，适合本地工作流。" data-chips="模型|本机" data-full="assets/anbot/fish/glm-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/glm-160.webp" alt="GLM 模型人格"><span>GLM</span></button>
         </div>
         <button class="picker-arrow" id="pickerNext" type="button" aria-label="向后滚动角色">→</button>
         <div class="picker-progress"><i id="pickerProgress"></i></div>
@@ -2232,7 +2232,7 @@ body{font-size:16px}
     blFace.src=currentOpen;
     blFace.alt=btn.dataset.name+' 纸雕角色';
     if(currentClosed){var preload=new Image();preload.src=currentClosed}
-    if(blForm)blForm.textContent=isFish?(kind==='model'?'MODEL / WHITE':'FATFISH / NAVY'):'BOT / PORTRAIT';
+    if(blForm)blForm.textContent=kind==='model'?'MODEL / WHITE':(btn.dataset.key==='anbot'?'CHARACTER / PAPER':'BOT / PORTRAIT');
     blName.textContent=btn.dataset.name;
     blRole.textContent=btn.dataset.role;
     blNote.textContent=btn.dataset.note;
