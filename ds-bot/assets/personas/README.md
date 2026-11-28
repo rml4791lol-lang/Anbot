@@ -53,6 +53,18 @@ Every live frame is 360 px high. Width varies by pose; do not normalize it to a 
 
 4. Commit the frames and metadata together. CI runs the same validator when `ds-bot/assets/personas/**` or `scripts/assets/**` changes.
 
+## Production
+
+The frame builder and strict local checker live in [`pipeline/`](pipeline/README.md):
+
+```sh
+python3 -m pip install -r pipeline/requirements.txt
+python3 pipeline/build_frames.py --frames /path/to/source --out gpt --id gpt
+python3 pipeline/validate_frames.py gpt
+```
+
+The builder accepts `c-open.png` … `c-sig.png` (or the frame names without the `c-` prefix), crops the alpha bounding box, normalizes the height to 360 px, and writes the seven WebP frames, `face-sheet.png`, `sprites.json` and `build-report.json`. It deliberately does not write `character.js`.
+
 ## Runtime status
 
 The assets are in the repository now; the runtime still uses the existing `ds-bot/assets/marks` bitmap marks and the legacy vector characters. Wiring the live persona set into a new avatar component is a separate change, so this directory does not alter the current picker or `characters.js`.

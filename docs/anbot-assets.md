@@ -54,14 +54,22 @@
 
 1. 在 `ds-bot/assets/personas/<id>/` 替换或新增帧，同时更新 `sprites.json` 和 `build-report.json`。
 2. 更新 `manifest.json` 的版本、状态、动作或运动参数。
-3. 运行：
+3. 用仓库内的制作管线重建，而不是手工改 WebP：
+
+   ```sh
+   python3 -m pip install -r ds-bot/assets/personas/pipeline/requirements.txt
+   python3 ds-bot/assets/personas/pipeline/build_frames.py --frames /path/to/source --out ds-bot/assets/personas/<id> --id <id>
+   python3 ds-bot/assets/personas/pipeline/validate_frames.py ds-bot/assets/personas/<id>
+   ```
+
+4. 运行仓库校验：
 
    ```sh
    node scripts/assets/validate-personas.mjs
    ```
 
-4. 提交时把帧、清单、构建记录放在同一个 commit；CI 会重复校验。
-5. 需要发布预览时，用 `face-sheet.png` 做审阅图，不从运行时截图反推资产。
+5. 提交时把帧、清单、构建记录放在同一个 commit；CI 会重复校验。
+6. 需要发布预览时，用 `face-sheet.png` 做审阅图，不从运行时截图反推资产。
 
 ## GitHub 维护
 

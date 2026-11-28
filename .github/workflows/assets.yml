@@ -23,3 +23,5 @@ jobs:
           node-version: '22.19'
       - name: Check manifest and frames
         run: node scripts/assets/validate-personas.mjs
+      - name: Compile the frame pipeline
+        run: python3 -m py_compile ds-bot/assets/personas/pipeline/build_frames.py ds-bot/assets/personas/pipeline/validate_frames.py
