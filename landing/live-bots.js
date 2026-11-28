@@ -143,7 +143,11 @@
       }
     }
     if (PRESETS.indexOf(key) >= 0) {
-      return {
+      var big = kind === 'stage'
+      return big ? {
+        open: 'assets/anbot/presets-512/' + key + '-512.webp',
+        closed: 'assets/anbot/presets-512/' + key + '-closed-512.webp'
+      } : {
         open: 'assets/anbot/' + key + '-160.webp',
         closed: 'assets/anbot/' + key + '-closed-160.webp'
       }
@@ -153,11 +157,12 @@
 
   function make(canvas, key, kind, options) {
     var persona = MODELS[key]
+    var spriteKind = options && options.stage ? 'stage' : kind
     var next = {
       state: 'idle',
       crop: kind === 'bot' ? 'head' : 'full',
       zoom: kind === 'bot' ? 1.18 : 1,
-      sprites: spritesFor(key, kind) || undefined,
+      sprites: spritesFor(key, spriteKind) || undefined,
       interactive: false,
       label: (persona ? persona.name : key) + '，纸雕形象'
     }

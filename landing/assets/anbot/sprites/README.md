@@ -10,7 +10,8 @@
 
 15 个预设 Bot 没有独立七帧包，暂时复用：
 
-- `landing/assets/anbot/<id>-160.webp`
-- `landing/assets/anbot/<id>-closed-160.webp`
+- 列表：`landing/assets/anbot/<id>-160.webp`
+- 舞台：`landing/assets/anbot/presets-512/<id>-512.webp`
+- 闭眼：对应的 `-closed-160` / `-closed-512`
 
 它们走同一套 live engine，支持待机呼吸、眨眼、状态反应和通用「点头示意」；后续补七帧包时，按模型人格的目录结构放进 `sprites/<id>/`，再把 `spritesFor()` 的预设分支切到七帧即可。
