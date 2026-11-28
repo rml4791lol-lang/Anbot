@@ -60,6 +60,35 @@ test('a certificate that cannot be imported falls back to ad-hoc, without echoin
   if (process.platform === 'darwin') assert.equal(lines.join('\n').includes('super-secret-value'), false, 'the password must never reach the log')
 })
 
+test('no trust setting is written, in CI or on a developer machine', () => {
+  // `security add-trusted-cert` writes a record into the user's trust settings and asks for the
+  // password each time; the build does not need it, because codesign checks a bundle against its
+  // own designated requirement. The script must not run it under any environment, and neither
+  // does the workflow.
+  const setup = read('../scripts/setup-mac-signing.mjs')
+  const certificate = read('../scripts/make-signing-cert.mjs')
+  for (const source of [setup, certificate]) {
+    assert.doesNotMatch(source, /add-trusted-cert|trust-settings-import|authorizationdb/u)
+  }
+  // A local run and a CI run both go without it: the code path does not exist, so neither
+  // environment can reach one.
+  for (const env of [{}, { CI: 'true', GITHUB_ACTIONS: 'true' }]) {
+    const lines = []
+    const dir = mkdtempSync(join(tmpdir(), 'anbot-ci-'))
+    const original = console.error
+    console.error = line => lines.push(String(line))
+    try {
+      const result = prepare({ env: { ...env, MAC_SIGN_P12: 'bm90IGEgcDEy', MAC_SIGN_P12_PASSWORD: 'x' }, platform: 'darwin', keychainsDir: dir, pid: 2 })
+      // The unusable certificate falls back to ad-hoc either way, and never with a trust prompt.
+      assert.equal(result.identity, '-')
+    } finally {
+      console.error = original
+      rmSync(dir, { recursive: true, force: true })
+    }
+    assert.equal(lines.join('\n').includes('add-trusted-cert'), false)
+  }
+})
+
 test('the release workflow prepares the identity and signs with it', () => {
   const workflow = YAML.parse(read('../../.github/workflows/release.yml'))
   const job = workflow.jobs['app-macos']
