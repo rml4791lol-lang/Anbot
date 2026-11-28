@@ -133,7 +133,23 @@ dsh plugin --profile web add ./ds-bot-*.tgz
 
 本机的其他智能体（Claude Desktop、Cursor、Codex、Antigravity 或你自己的脚本与本地服务）可以通过统一的本地 API 网关调用你的 Bot 和群聊。打开 **设置 → 连接 → API** 开启服务（默认关闭，仅监听 `127.0.0.1:17830`），按能力域与目标范围创建可撤销的 Bearer 令牌；令牌只在创建时展示一次并仅存哈希，隐私 Bot 默认彻底隔离，仅在显式二次确认后才对指定令牌开放。
 
-同一本地网关同时提供版本化 `/v1/*` REST + SSE、MCP Streamable HTTP（`/mcp`）、可单独开关的 OpenAI 兼容层（`/compat/openai/v1/*`）以及薄层命令行（`ds-bot mcp` stdio 桥、`ds-bot send`、`ds-bot event`）。旧版 `mcp.json` 配置与 `npx -p ds-bot ds-bot-mcp` 命令自动平滑迁移与兼容。详见[设计](docs/plans/2026-11-21-external-api.md)。
+同一本地网关同时提供版本化 `/v1/*` REST + SSE、MCP Streamable HTTP（`/mcp`）、可单独开关的 OpenAI 兼容层（`/compat/openai/v1/*`）以及薄层命令行 `ds-bot`。旧版 `mcp.json` 配置与 `npx -p ds-bot ds-bot-mcp` 命令自动平滑迁移与兼容。详见[设计](docs/plans/2026-11-21-external-api.md)。
+
+命令行（`ds-bot`，每条命令都支持 `--endpoint`、`--token-file` 与 `--json`）：
+
+| 命令 | 作用 |
+|---|---|
+| `ds-bot mcp` | 把 stdio MCP 桥接到 `/mcp` |
+| `ds-bot send --bot\|--group <id> --text "..."` | 发起 Run；另有 `--wait <秒>`、`--stream`、`--task`、`--title`、`--mentions`、`--idempotency-key` |
+| `ds-bot run <runId>` | 查看 Run，`--cancel` 取消，`--watch` 跟随其 SSE 流（断线后自动续传） |
+| `ds-bot runs` | 列出近期 Run：`--status`、`--target`、`--limit` |
+| `ds-bot respond <runId> --action-id <id>` | 回答等待人工的 Run：`--choice allow\|reject`、`--answer`，或 `--action <id> --values <json>` |
+| `ds-bot history --bot\|--group <id>` | 读取近期消息：`--limit`、`--cursor` |
+| `ds-bot bots` / `groups` | 列出已授权的 Bot 或群聊 |
+| `ds-bot event ...` | 投递外部事件 |
+| `ds-bot health` / `doctor` | 检查网关，或修复过期的 DSH 版本钉住 |
+
+退出码由 Run 的状态决定，脚本可据此分支：`0` 已完成（或不发起 Run 的命令成功），`3` 等待人工，`4` 失败或已停止，`5` 缺少令牌或被拒，`2` 参数错误，`1` 其他错误。`send --stream` 遇到人工卡片默认以 `3` 退出，加 `--on-human keep` 则继续跟随到结束；`--json` 时错误输出为 stdout 上的 `{"error":{"code","message"}}`。
 
 ### Bot
 

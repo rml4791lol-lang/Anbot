@@ -4,7 +4,10 @@
 //   ds-bot mcp                      stdio <-> Streamable HTTP (/mcp) bridge for external coding agents
 //   ds-bot send --bot|--group ...   send a message or background task and optionally wait/stream
 //   ds-bot bots | groups            list authorized Bots or group chats
-//   ds-bot run <runId> [--cancel]   inspect or cancel a Run
+//   ds-bot runs                     list recent Runs
+//   ds-bot run <runId>              inspect, --cancel, or --watch a Run
+//   ds-bot respond <runId>          answer a Run waiting for human input
+//   ds-bot history --bot|--group    read a Bot's or group's recent messages
 //   ds-bot event ...                submit an external untrusted event to POST /v1/events
 //   ds-bot health                   check local API gateway connectivity
 import { spawnSync } from 'node:child_process'
@@ -37,10 +40,10 @@ function desktopDataDir() {
 export function discoverEndpoint({ endpoint, home } = {}) {
   const checked = value => {
     let url
-    try { url = new URL(value) } catch { throw new Error('Invalid API endpoint URL') }
+    try { url = new URL(value) } catch { throw Object.assign(new Error('Invalid API endpoint URL'), { code: 'cli/invalid-endpoint' }) }
     const authority = /^http:\/\/([^/\\?#]+)/i.exec(value)?.[1]
     if (url.protocol !== 'http:' || !authority || !isLoopbackHost(authority) || url.username || url.password) {
-      throw new Error('API endpoint must use HTTP on a loopback host')
+      throw Object.assign(new Error('API endpoint must use HTTP on a loopback host'), { code: 'cli/invalid-endpoint' })
     }
     return value.replace(/\/+$/, '')
   }
@@ -120,9 +123,19 @@ function usage() {
     'Commands:',
     '  mcp                     Bridge stdio MCP to the local DS Bot API (/mcp)',
     '  send                    Send a message or background task to a Bot or group',
+    '    --bot <id|name> | --group <id|name> --text "..."',
+    '    --task --title <t> --mentions <ids> --wait <sec> --idempotency-key <k>',
+    '    --stream [--on-human exit|keep]   exit 3 on a human card unless --on-human keep',
     '  bots                    List authorized Bots',
     '  groups                  List authorized group chats',
-    '  run <runId>             Inspect or --cancel a Run',
+    '  runs                    List recent Runs  [--status <s>] [--target <bot|group id>] [--limit <n>]',
+    '  run <runId>             Inspect a Run   [--cancel] [--watch]',
+    '    --watch               Follow /v1/runs/{id}/events until the Run ends (resumes after a drop)',
+    '  respond <runId>         Answer a waiting_human Run  --action-id <id>',
+    '    --choice allow|reject     tool approvals',
+    '    --answer <text|json>      question answers',
+    '    --action <componentId> --values <json>   interactive view cards',
+    '  history --bot|--group <id>   Read recent messages  [--limit <n>] [--cursor <json>]',
     '  event                   Submit an external event to /v1/events',
     '  health                  Check local API server health',
     '  doctor [--fix]          Diagnose or repair stale DSH package pins',
@@ -131,7 +144,15 @@ function usage() {
     '  --endpoint <url>        Override base URL (default: auto-discover api-endpoint.json)',
     '  --home <dir>            Specify DS Bot data directory for endpoint discovery',
     '  --token-file <path>     Read Bearer token from file (default: DS_BOT_API_TOKEN env)',
-    '  --json                  Output raw JSON',
+    '  --json                  Output raw JSON; errors print as {"error":{"code","message"}} on stdout',
+    '',
+    'Exit codes:',
+    '  0  the Run completed, or a command that starts no Run succeeded',
+    '  1  any other error (transport, server, unexpected)',
+    '  2  usage error',
+    '  3  the Run is waiting for human input (see respond)',
+    '  4  the Run failed or was stopped',
+    '  5  missing API token, or the server rejected it',
   ].join('\n')
 }
 
@@ -159,34 +180,165 @@ async function apiRequest({ endpoint, token, method = 'GET', path, body, headers
   return parsed
 }
 
+const TERMINAL_EXIT = { completed: 0, failed: 4, stopped: 4, waiting_human: 3 }
+
+// A Run's status decides the exit code: 0 completed, 3 needs a human, 4 failed/stopped.
+export function exitCodeForRun(run) {
+  const status = run?.status
+  if (status in TERMINAL_EXIT) return TERMINAL_EXIT[status]
+  return status === 'queued' || status === 'running' ? 0 : 1
+}
+
+function exitCodeForError(error) {
+  const status = error?.status
+  if (status === 401 || status === 403) return 5
+  return 1
+}
+
+// One error path for every command: `--json` keeps stdout machine readable, never a stack.
+function reportError(command, error, asJson) {
+  const message = error?.message ?? String(error)
+  if (asJson) {
+    const code = typeof error?.code === 'string' && error.code !== '' ? error.code : (error?.status ? `http/${error.status}` : 'cli/error')
+    process.stdout.write(`${JSON.stringify({ error: { code, message } })}\n`)
+  } else {
+    console.error(`ds-bot ${command}: ${message}`)
+  }
+  return exitCodeForError(error)
+}
+
+function pendingActionLines(pendingAction, runId) {
+  if (!pendingAction) return []
+  const lines = [`waiting_human (${pendingAction.kind}): ${pendingAction.summary ?? ''}`]
+  lines.push(`  actionId: ${pendingAction.actionId}`)
+  lines.push(`  kind: ${pendingAction.kind}`)
+  lines.push(`  canRespondViaApi: ${pendingAction.canRespondViaApi === true}`)
+  if (Array.isArray(pendingAction.options) && pendingAction.options.length > 0) {
+    lines.push(`  options: ${pendingAction.options.map(option => typeof option === 'string' ? option : option?.label ?? option?.value).filter(Boolean).join(', ')}`)
+  }
+  if (pendingAction.canRespondViaApi === true) {
+    const action = pendingAction.kind === 'approval'
+      ? `--choice allow`
+      : pendingAction.kind === 'question' ? '--answer "<text>"' : '--action <componentId> --values <json>'
+    lines.push(`  respond with: ds-bot respond ${runId} --action-id ${pendingAction.actionId} ${action}`)
+  }
+  return lines
+}
+
+function runLines(data) {
+  const lines = [`${data.runId} · ${data.status}`]
+  if (data.output?.text) lines.push(data.output.text)
+  lines.push(...pendingActionLines(data.pendingAction, data.runId))
+  if (data.status === 'failed' && data.error?.message) lines.push(`failed: ${data.error.message}`)
+  return lines
+}
+
+// `history` prints the same item shapes the chat shows, one line each.
+function historyLine(item) {
+  const time = Number.isFinite(item?.time) ? new Date(item.time).toISOString() : '-'
+  const role = item?.kind ?? '-'
+  const name = item?.name ?? item?.botId ?? '-'
+  const text = String(item?.text ?? '').replace(/\s+/gu, ' ').trim()
+  return `${time}\t${role}\t${name}\t${text.length > 200 ? `${text.slice(0, 200)}…` : text}`
+}
+
 function parseSseBlock(block, onEvent) {
   let event = 'message'
+  let id
   const dataLines = []
   for (const line of block.split(/\r?\n/u)) {
     if (line.startsWith('event:')) event = line.slice(6).trim()
+    else if (line.startsWith('id:')) id = line.slice(3).trim()
     else if (line.startsWith('data:')) dataLines.push(line.slice(5).replace(/^ /u, ''))
   }
   const payload = dataLines.join('\n').trim()
-  if (payload === '' || payload === '[DONE]') return
-  try { onEvent(event, JSON.parse(payload)) } catch {}
+  if (payload === '' || payload === '[DONE]') return true
+  try { return onEvent(event, JSON.parse(payload), id) } catch { return true }
 }
 
 async function readSse(body, onEvent) {
   const reader = body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
+  // Returns false when the handler asked to stop reading.
+  const feed = block => parseSseBlock(block, (event, payload, id) => onEvent(event, payload, id)) !== false
   while (true) {
     const { done, value } = await reader.read()
     if (done) break
     buffer += decoder.decode(value, { stream: true })
     let match
     while ((match = /\r?\n\r?\n/u.exec(buffer)) !== null) {
-      parseSseBlock(buffer.slice(0, match.index), onEvent)
+      if (!feed(buffer.slice(0, match.index))) {
+        await reader.cancel().catch(() => {})
+        return false
+      }
       buffer = buffer.slice(match.index + match[0].length)
     }
   }
   buffer += decoder.decode()
-  if (buffer.trim() !== '') parseSseBlock(buffer, onEvent)
+  if (buffer.trim() !== '') feed(buffer)
+  return true
+}
+
+const TERMINAL_EVENTS = new Set(['run.completed', 'run.failed', 'run.stopped'])
+
+// Follows GET /v1/runs/{id}/events to the end. A dropped connection resumes from the
+// last event id the server sent, so no event is lost and none repeats.
+async function watchRun({ endpoint, token, runId, onEvent }) {
+  let lastEventId
+  let closed = false
+  for (let attempt = 0; ; attempt += 1) {
+    let res
+    try {
+      res = await fetch(`${endpoint.baseUrl}/v1/runs/${encodeURIComponent(runId)}/events`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'text/event-stream',
+          ...(lastEventId === undefined ? {} : { 'Last-Event-ID': lastEventId }),
+        },
+      })
+    } catch (error) {
+      if (attempt >= 20) throw error
+      await new Promise(resolve => setTimeout(resolve, Math.min(2_000, 100 * 2 ** attempt)))
+      continue
+    }
+    if (!res.ok) {
+      const text = await res.text().catch(() => '')
+      let parsed
+      try { parsed = text ? JSON.parse(text) : null } catch {}
+      const error = new Error(parsed?.error?.message || text || `HTTP ${res.status}`)
+      error.status = res.status
+      error.code = parsed?.error?.code
+      throw error
+    }
+    await readSse(res.body, (event, payload, id) => {
+      if (id !== undefined && id !== '') lastEventId = id
+      onEvent(event, payload)
+      // A settled Run's stream stays open for other readers; stop at its end event.
+      if (TERMINAL_EVENTS.has(event)) {
+        closed = true
+        return false
+      }
+      return true
+    })
+    if (closed) return
+    // The server ends the stream on shutdown or a dropped connection; ask again,
+    // resuming from the last id, once it is back.
+    await new Promise(resolve => setTimeout(resolve, 250))
+  }
+}
+
+function watchEventPrint(event, payload, asJson) {
+  if (asJson) {
+    process.stdout.write(`${JSON.stringify({ event, ...payload })}\n`)
+    return
+  }
+  if (event === 'delta' && typeof payload?.text === 'string') process.stdout.write(payload.text)
+  else if (event === 'group.message' && payload?.message) console.log(`${payload.message.name}: ${payload.message.text}`)
+  else if (event === 'tool.call' && payload?.name) console.error(`[tool: ${payload.name}]`)
+  else if (event === 'human.required') {
+    for (const line of pendingActionLines(payload.pendingAction, payload.runId)) console.log(line)
+  } else if (event === 'run.resumed') console.log('[human input received]')
 }
 
 async function runMcpBridge({ endpoint, token }) {
@@ -272,10 +424,18 @@ export async function main(argv) {
   }
 
   const { flags, positional } = parseFlags(rest)
-  const endpoint = discoverEndpoint({
-    endpoint: typeof flags.endpoint === 'string' ? flags.endpoint : undefined,
-    home: typeof flags.home === 'string' ? flags.home : undefined,
-  })
+  const asJson = flags.json === true
+  const endpoint = (() => {
+    try {
+      return discoverEndpoint({
+        endpoint: typeof flags.endpoint === 'string' ? flags.endpoint : undefined,
+        home: typeof flags.home === 'string' ? flags.home : undefined,
+      })
+    } catch (error) {
+      return error
+    }
+  })()
+  if (endpoint instanceof Error) return reportError(command, endpoint, asJson)
   if (endpoint === null) {
     console.error('ds-bot: local API endpoint not found. Enable Settings → API in DS Bot, or pass --endpoint <url>.')
     return 1
@@ -284,15 +444,14 @@ export async function main(argv) {
   try {
     token = resolveToken({ tokenFile: typeof flags['token-file'] === 'string' ? flags['token-file'] : undefined })
   } catch (error) {
-    console.error(`ds-bot: ${error.message}`)
-    return 1
+    return reportError(command, error, asJson)
   }
   if (!token) {
-    console.error('ds-bot: missing API token. Set DS_BOT_API_TOKEN or pass --token-file <path>.')
-    return 1
+    const error = Object.assign(new Error('Missing API token. Set DS_BOT_API_TOKEN or pass --token-file <path>.'), { code: 'cli/missing-token' })
+    if (asJson) reportError(command, error, true)
+    else console.error('ds-bot: missing API token. Set DS_BOT_API_TOKEN or pass --token-file <path>.')
+    return 5
   }
-
-  const asJson = flags.json === true
 
   try {
     if (command === 'mcp') {
@@ -315,22 +474,135 @@ export async function main(argv) {
       else for (const g of data.groups ?? []) console.log(`${g.id}\t${g.name}\t${(g.members ?? []).length} members\t${g.busy ? 'busy' : 'idle'}`)
       return 0
     }
+    if (command === 'runs') {
+      const query = new URLSearchParams()
+      if (typeof flags.status === 'string') query.set('status', flags.status)
+      if (typeof flags.target === 'string') query.set('targetId', flags.target)
+      if (flags.limit !== undefined) {
+        const limit = Number(flags.limit)
+        if (!Number.isSafeInteger(limit) || limit < 1) {
+          console.error('ds-bot runs: --limit must be a positive integer')
+          return 2
+        }
+        query.set('limit', String(limit))
+      }
+      const suffix = query.size > 0 ? `?${query}` : ''
+      const data = await apiRequest({ endpoint, token, path: `/v1/runs${suffix}` })
+      if (asJson) console.log(JSON.stringify(data, null, 2))
+      else {
+        for (const run of data.runs ?? []) {
+          const target = `${run.target?.kind ?? '?'}/${run.target?.name ?? run.target?.id ?? '?'}`
+          console.log(`${run.createdAt}\t${run.runId}\t${run.status}\t${target}\t${run.mode ?? '-'}`)
+        }
+      }
+      return 0
+    }
+    if (command === 'history') {
+      const bot = typeof flags.bot === 'string' ? flags.bot : undefined
+      const group = typeof flags.group === 'string' ? flags.group : undefined
+      if ((!bot && !group) || (bot && group)) {
+        console.error('ds-bot history: specify exactly one of --bot <id|name> or --group <id|name>')
+        return 2
+      }
+      const query = new URLSearchParams()
+      if (flags.limit !== undefined) {
+        const limit = Number(flags.limit)
+        if (!Number.isSafeInteger(limit) || limit < 1) {
+          console.error('ds-bot history: --limit must be a positive integer')
+          return 2
+        }
+        query.set('limit', String(limit))
+      }
+      if (typeof flags.cursor === 'string') {
+        try { JSON.parse(flags.cursor) } catch {
+          console.error('ds-bot history: --cursor must be the cursor JSON a previous page printed')
+          return 2
+        }
+        query.set('cursor', flags.cursor)
+      }
+      const path = bot
+        ? `/v1/bots/${encodeURIComponent(bot)}/messages`
+        : `/v1/groups/${encodeURIComponent(group)}/messages`
+      const data = await apiRequest({ endpoint, token, path: `${path}${query.size > 0 ? `?${query}` : ''}` })
+      if (asJson) console.log(JSON.stringify(data, null, 2))
+      else for (const item of data.items ?? []) console.log(historyLine(item))
+      return 0
+    }
     if (command === 'run') {
       const runId = positional[0]
       if (!runId) {
         console.error('ds-bot run: missing <runId>')
         return 2
       }
+      if (flags.watch === true && flags.cancel === true) {
+        console.error('ds-bot run: --watch and --cancel cannot be used together')
+        return 2
+      }
+      if (flags.watch === true) {
+        let last = null
+        await watchRun({
+          endpoint,
+          token,
+          runId,
+          onEvent: (event, payload) => {
+            watchEventPrint(event, payload, asJson)
+            if (TERMINAL_EVENTS.has(event)) last = payload
+          },
+        })
+        if (asJson && last !== null) console.log(JSON.stringify(last, null, 2))
+        return last === null ? 0 : exitCodeForRun(last)
+      }
       const data = flags.cancel === true
         ? await apiRequest({ endpoint, token, method: 'POST', path: `/v1/runs/${encodeURIComponent(runId)}/cancel` })
         : await apiRequest({ endpoint, token, path: `/v1/runs/${encodeURIComponent(runId)}` })
       if (asJson) console.log(JSON.stringify(data, null, 2))
-      else {
-        console.log(`${data.runId} · ${data.status}`)
-        if (data.output?.text) console.log(data.output.text)
-        if (data.pendingAction) console.log(`waiting_human (${data.pendingAction.kind}): ${data.pendingAction.summary}`)
+      else console.log(runLines(data).join('\n'))
+      return exitCodeForRun(data)
+    }
+    if (command === 'respond') {
+      const runId = positional[0]
+      if (!runId) {
+        console.error('ds-bot respond: missing <runId>')
+        return 2
       }
-      return 0
+      if (typeof flags['action-id'] !== 'string' || flags['action-id'].trim() === '') {
+        console.error('ds-bot respond: --action-id <id> is required (see the pendingAction line of `ds-bot run <runId>`)')
+        return 2
+      }
+      if (typeof flags.choice === 'string' && !['allow', 'reject'].includes(flags.choice)) {
+        console.error('ds-bot respond: --choice must be "allow" or "reject"')
+        return 2
+      }
+      if ((typeof flags.action === 'string') !== (typeof flags.values === 'string')) {
+        console.error('ds-bot respond: --action and --values must be given together for an interactive view')
+        return 2
+      }
+      let values
+      if (typeof flags.values === 'string') {
+        try { values = JSON.parse(flags.values) } catch {
+          console.error('ds-bot respond: --values must be JSON')
+          return 2
+        }
+      }
+      let answer
+      if (typeof flags.answer === 'string') {
+        // A JSON answer keeps its shape ({selected:[...]}, {custom:"..."}) so a
+        // multi-select can be sent; any other text is passed through as written.
+        let parsed
+        try { parsed = JSON.parse(flags.answer) } catch {}
+        answer = parsed !== null && typeof parsed === 'object' ? parsed : flags.answer
+      }
+      const body = {
+        actionId: flags['action-id'],
+        ...(typeof flags.choice === 'string' ? { choice: flags.choice } : {}),
+        ...(answer !== undefined ? { answer } : {}),
+        ...(typeof flags.action === 'string' ? { action: flags.action } : {}),
+        ...(values !== undefined ? { values } : {}),
+      }
+      const data = await apiRequest({ endpoint, token, method: 'POST', path: `/v1/runs/${encodeURIComponent(runId)}/respond`, body })
+      if (asJson) console.log(JSON.stringify(data, null, 2))
+      else console.log(runLines(data).join('\n'))
+      return exitCodeForRun(data)
     }
     if (command === 'send') {
       const bot = typeof flags.bot === 'string' ? flags.bot : undefined
@@ -338,6 +610,11 @@ export async function main(argv) {
       const text = typeof flags.text === 'string' ? flags.text : ''
       if ((!bot && !group) || (bot && group) || text.trim() === '') {
         console.error('ds-bot send: specify --bot <id|name> or --group <id|name>, and --text "..."')
+        return 2
+      }
+      const onHuman = typeof flags['on-human'] === 'string' ? flags['on-human'] : 'exit'
+      if (!['exit', 'keep'].includes(onHuman)) {
+        console.error('ds-bot send: --on-human must be "exit" or "keep"')
         return 2
       }
       const path = bot
@@ -360,26 +637,46 @@ export async function main(argv) {
           body: JSON.stringify(body),
         })
         if (!res.ok) {
-          console.error(`ds-bot send: HTTP ${res.status} ${await res.text()}`)
-          return 1
+          const raw = await res.text()
+          let parsed
+          try { parsed = raw ? JSON.parse(raw) : null } catch {}
+          const error = new Error(parsed?.error?.message || raw || `HTTP ${res.status}`)
+          error.status = res.status
+          error.code = parsed?.error?.code
+          return reportError('send', error, asJson)
         }
-        await readSse(res.body, (event, payload) => {
+        let runId = null
+        let human = null
+        let terminal = null
+        const handle = (event, payload) => {
+          if (typeof payload?.runId === 'string') runId = payload.runId
           if (asJson) console.log(JSON.stringify({ event, ...payload }))
           else if (event === 'delta' && payload.text) process.stdout.write(payload.text)
           else if (event === 'group.message' && payload.message) console.log(`${payload.message.name}: ${payload.message.text}`)
-          else if (event === 'human.required') console.error(`\n[waiting_human: ${payload.pendingAction?.summary ?? ''}]`)
-          else if (event === 'run.completed') console.log('')
-        })
-        return 0
+          else if (event === 'human.required') {
+            if (!asJson) process.stdout.write('\n')
+            for (const line of pendingActionLines(payload.pendingAction, runId ?? payload.runId ?? '<runId>')) console.log(line)
+          } else if (event === 'run.completed') { if (!asJson) console.log('') }
+          if (TERMINAL_EVENTS.has(event)) {
+            terminal = event
+            return true
+          }
+          // `--on-human exit` (the default) stops at the card so a script can answer it;
+          // `keep` follows the stream through the answer to the Run's end.
+          if (onHuman === 'exit' && event === 'human.required') {
+            human = payload
+            return false
+          }
+          return true
+        }
+        await readSse(res.body, handle)
+        if (human !== null) return 3
+        return terminal === 'run.failed' || terminal === 'run.stopped' ? 4 : 0
       }
       const data = await apiRequest({ endpoint, token, method: 'POST', path, body, headers })
       if (asJson) console.log(JSON.stringify(data, null, 2))
-      else {
-        console.log(`${data.runId} · ${data.status}`)
-        if (data.output?.text) console.log(data.output.text)
-        if (data.pendingAction) console.log(`waiting_human (${data.pendingAction.kind}): ${data.pendingAction.summary}`)
-      }
-      return 0
+      else console.log(runLines(data).join('\n'))
+      return exitCodeForRun(data)
     }
     if (command === 'event') {
       const source = typeof flags.source === 'string' ? flags.source : 'cli'
@@ -407,8 +704,7 @@ export async function main(argv) {
     console.error(`ds-bot: unknown command "${command}"\n\n${usage()}`)
     return 2
   } catch (error) {
-    console.error(`ds-bot ${command}: ${error?.message ?? error}`)
-    return 1
+    return reportError(command, error, asJson)
   }
 }
 
