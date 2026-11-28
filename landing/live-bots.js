@@ -145,11 +145,11 @@
     if (PRESETS.indexOf(key) >= 0) {
       var big = kind === 'stage'
       return big ? {
-        open: 'assets/anbot/' + key + '-512.webp',
-        closed: 'assets/anbot/' + key + '-closed-512.webp'
+        open: 'assets/anbot/' + key + '-512.webp?v=4',
+        closed: 'assets/anbot/' + key + '-closed-512.webp?v=4'
       } : {
-        open: 'assets/anbot/' + key + '-160.webp',
-        closed: 'assets/anbot/' + key + '-closed-160.webp'
+        open: 'assets/anbot/' + key + '-160.webp?v=4',
+        closed: 'assets/anbot/' + key + '-closed-160.webp?v=4'
       }
     }
     return null
