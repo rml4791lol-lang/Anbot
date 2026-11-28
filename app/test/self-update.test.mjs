@@ -220,6 +220,60 @@ describe('self-update', () => {
     assert.equal(watcher.state().phase, 'downloading')
   })
 
+  test('latest() gives the failure page the version and the download, as watchUpdates does', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Anbot.app')
+    const { mkdirSync } = await import('node:fs')
+    mkdirSync(appDir, { recursive: true })
+    const { privateKey, base64 } = keys()
+    const body = Buffer.from('zip')
+    const signature = sign(null, Buffer.from(createHash('sha256').update(body).digest('hex')), privateKey).toString('base64')
+    const fetch = async (url) => {
+      if (String(url).includes('/releases')) return new Response(JSON.stringify([release('0.0.4', 'arm64')]), { status: 200 })
+      if (String(url).endsWith('.sig')) return new Response(signature, { status: 200 })
+      return new Response(body, { status: 200 })
+    }
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: 'https://example.test/releases', target: appDir,
+      publicKey: publicKeyFromBase64(base64), dir: join(dir, 'downloads'), fetch, log: quiet,
+      beforeInstall: async () => {}, quit: () => {},
+    })
+    t.after(() => watcher.stop())
+    const found = await watcher.latest()
+    assert.equal(found.version, '0.0.4')
+    // The banner races `downloaded` against a clock and reads a plain boolean from it.
+    assert.equal(await found.downloaded, true)
+    assert.equal(watcher.state().phase, 'downloaded')
+  })
+
+  test('a fallback to the release page tells the banner so, and installs nothing', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Anbot.app')
+    const { mkdirSync } = await import('node:fs')
+    mkdirSync(appDir, { recursive: true })
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.4'
+    const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.0.4/Anbot-0.0.4-mac-arm64.zip'
+    const fetch = async (url) => {
+      if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
+      if (url === asset) return { ok: true, status: 200 }
+      throw new Error(`unexpected ${url}`)
+    }
+    let quit = 0
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: RELEASES_URL, target: appDir,
+      publicKey: publicKeyFromBase64(keys().base64), dir: join(dir, 'downloads'), fetch, log: quiet,
+      beforeInstall: async () => {}, quit: () => { quit += 1 },
+    })
+    t.after(() => watcher.stop())
+    const found = await watcher.latest()
+    assert.equal(found.page, page, 'the banner opens the release page')
+    assert.equal(found.downloaded, undefined, 'nothing installs itself without a signed zip')
+    assert.deepEqual(watcher.state(), { phase: 'available', version: '0.0.4', page, autoUpdate: true })
+    await watcher.install()
+    assert.equal(quit, 0, 'no swap without a zip')
+  })
+
   test('the sync key reader matches the async one', async (t) => {
     const dir = tmp(t)
     const { writeFileSync } = await import('node:fs')

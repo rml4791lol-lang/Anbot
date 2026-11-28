@@ -225,7 +225,8 @@ export function watchSelfUpdate(options) {
   }
 
   const install = async () => {
-    if (found === undefined) return
+    // A fallback result is the release page alone: no zip was checked, so nothing swaps.
+    if (found === undefined || found.zip === undefined) return
     const { zip, sha256 } = found
     const { script, plan } = await prepareSwap({ dir, target, zip, sha256 })
     await beforeInstall()
@@ -266,14 +267,15 @@ export function watchSelfUpdate(options) {
     log.info(`Anbot: update ${next.version} available`)
     if (next.page !== undefined) {
       set({ phase: 'available', version: next.version, page: next.page })
-      return null
+      return { version: next.version, page: next.page }
     }
     set({ phase: 'available', version: next.version })
-    if (auto) await download().catch((error) => {
-      log.error(`Anbot: update ${next.version} not downloaded: ${error instanceof Error ? error.message : String(error)}`)
-      set({ phase: 'failed', version: next.version, error: error instanceof Error ? error.message : String(error) })
-    })
-    return next
+    if (!auto) return next
+    // The failure page's banner waits for `downloaded`, the shape watchUpdates gives it. The
+    // download still settles this check before `latest()` does, as it always has.
+    const downloaded = download().then(() => true, () => false)
+    await downloaded
+    return { version: next.version, downloaded }
   }
 
   const check = () => {
