@@ -122,3 +122,9 @@ Grok Bot 是付费云端的 Bot 团队；Anbot 开源、跑在你的真实工作
 - [怎么开始用 Anbot？五步跑通第一个 Bot](https://rml4791lol-lang.github.io/Anbot/guides/start/)：下载安装、配置模型、建 Main Bot，跑一个最小任务。
 - [Anbot 安全吗？本地优先与审批边界](https://rml4791lol-lang.github.io/Anbot/guides/safe/)：本地数据、审批、检查点、接管，但不是绝对安全保证。
 - [Anbot 能编辑 Office 文件吗？Word、PPT、Excel](https://rml4791lol-lang.github.io/Anbot/guides/office-files/)：docx/pptx/xlsx 的创建、编辑与渲染检查，桌面端能力最全。
+
+## 产品落地页
+
+- [Anbot 落地页](https://rml4791lol-lang.github.io/Anbot/landing/)：产品定位、Bot 团队、9 种自动化、本机运行与接管。
+- [自动化](https://rml4791lol-lang.github.io/Anbot/landing/#automations)：自动晨报、竞品雷达、收件箱值班、发布守门、会议收尾、报表对账、深度调研、设计出稿、定时巡检。
+- [自动化 FAQ](https://rml4791lol-lang.github.io/Anbot/landing/#faq)：触发、接入系统、本机运行、暂停接管、是否需要写代码。

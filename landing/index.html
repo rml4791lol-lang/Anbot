@@ -5,9 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Anbot · 一个几乎什么都能干的 AI 团队</title>
 <meta name="description" content="Anbot 是跑在你电脑上的 Agent 工作台。给个目标，Bot 团队自己组队、自己跑、自己交。">
+<meta name="author" content="Anbot">
+<meta property="article:published_time" content="2026-11-27T00:00:00+08:00">
+<meta property="article:modified_time" content="2026-11-29T00:00:00+08:00">
 <meta name="theme-color" content="#08080A">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://rml4791lol-lang.github.io/Anbot/landing/">
+<link rel="alternate" hreflang="zh-CN" href="https://rml4791lol-lang.github.io/Anbot/landing/">
+<link rel="alternate" hreflang="x-default" href="https://rml4791lol-lang.github.io/Anbot/landing/">
+<link rel="alternate" type="text/markdown" href="index.md" title="Anbot landing page, Markdown">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Anbot">
 <meta property="og:title" content="Anbot · 一个几乎什么都能干的 AI 团队">
@@ -85,7 +91,7 @@ img{display:block;max-width:100%}
 @media(max-width:900px){.nav-cta{display:none}.nav-links{position:absolute;left:0;right:0;top:64px;display:flex;justify-content:center;gap:18px;padding:9px 16px;border-radius:0;border-left:0;border-right:0;background:rgba(8,8,10,.94);font-size:12.5px;overflow-x:auto}.nav{height:64px}.hero{padding-top:calc(clamp(28px,5vw,58px) + 98px)}}
 
 /* hero */
-#top,#flow,#team,#automations,#local{scroll-margin-top:calc(var(--nav) + 8px)}
+#top,#flow,#team,#automations,#faq,#local{scroll-margin-top:calc(var(--nav) + 8px)}
 .hero{
   position:relative;padding:clamp(84px,9vw,108px) 0 clamp(44px,6vw,72px);
   overflow:hidden;
@@ -1140,9 +1146,38 @@ body{font-size:16px}
   .nav-links a{color:rgba(244,239,229,.62)}
   .nav-links a.on{color:#F7F5EF}
   .hero{padding-top:156px}
-  #top,#flow,#team,#automations,#local{scroll-margin-top:120px}
+  #top,#flow,#team,#automations,#faq,#local{scroll-margin-top:120px}
 }
 #team .sec-eyebrow,#local .sec-eyebrow{display:none!important}
+
+/* GEO content blocks */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.auto-answer{max-width:780px;margin:18px 0 0;color:rgba(244,239,229,.72);font-size:14.5px;line-height:1.8}
+.auto-answer b{color:#F7F5EF;font-weight:600}
+.auto-answer time{color:var(--blue-2);font-family:var(--mono);font-size:10px;letter-spacing:.08em;margin-left:8px;white-space:nowrap}
+.auto-catalog{margin-top:18px;border-top:1px solid rgba(244,239,229,.12);padding-top:12px}
+.auto-catalog summary{cursor:pointer;color:rgba(244,239,229,.64);font-family:var(--mono);font-size:10px;letter-spacing:.12em;list-style:none}
+.auto-catalog summary::-webkit-details-marker{display:none}
+.auto-catalog summary::before{content:"+ ";color:var(--blue-2)}
+.auto-catalog[open] summary::before{content:"− "}
+.auto-catalog ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;margin:14px 0 0;padding:0;list-style:none}
+.auto-catalog li{display:flex;gap:8px;align-items:baseline;font-size:12.5px;line-height:1.55;color:rgba(244,239,229,.62)}
+.auto-catalog li b{min-width:5.5em;color:#F7F5EF;font-weight:600}
+.faq{background:var(--paper);padding:clamp(52px,7vw,84px) 0;border-top:1px solid rgba(10,10,12,.08)}
+.faq .sec-head{margin-bottom:0}
+.faq-list{margin-top:22px;border-top:1px solid rgba(10,10,12,.12)}
+.faq details{border-bottom:1px solid rgba(10,10,12,.12)}
+.faq summary{cursor:pointer;list-style:none;padding:16px 0;font-size:17px;font-weight:600;display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-family:var(--mono);font-size:12px;color:var(--blue);flex:none}
+.faq details[open] summary::after{content:"−"}
+.faq p{margin:0 0 18px;max-width:760px;color:var(--ink-2);font-size:14px;line-height:1.75}
+.faq-note{margin-top:14px;color:var(--ink-2);font-family:var(--mono);font-size:10px;letter-spacing:.08em}
+@media(max-width:820px){
+  .auto-catalog ul{grid-template-columns:1fr}
+  .auto-catalog li{font-size:12px}
+  .faq summary{font-size:16px}
+}
 </style>
   <link rel="preload" as="image" href="assets/anbot/anbot-160.webp">
   <link rel="preload" as="image" href="assets/anbot/headphone-160.webp">
@@ -1161,13 +1196,190 @@ body{font-size:16px}
   <link rel="preload" as="image" href="assets/anbot/raincoat-160.webp">
   <link rel="preload" as="image" href="assets/anbot/anbot-512.webp">
   <link rel="preload" as="image" href="assets/anbot/hero-paper.webp">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rml4791lol-lang.github.io/Anbot/#organization",
+      "name": "Anbot",
+      "alternateName": "Anbot Agent Team",
+      "url": "https://rml4791lol-lang.github.io/Anbot/",
+      "logo": "https://rml4791lol-lang.github.io/Anbot/landing/assets/anbot/anbot-160.webp",
+      "description": "Anbot 是跑在你电脑上的 Agent 工作台。给个目标，Bot 团队自己组队、自己跑、自己交。",
+      "sameAs": [
+        "https://github.com/rml4791lol-lang/Anbot"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "technical support",
+        "url": "https://github.com/rml4791lol-lang/Anbot/issues",
+        "availableLanguage": ["Chinese", "English"]
+      },
+      "areaServed": {
+        "@type": "Place",
+        "name": "Worldwide"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://rml4791lol-lang.github.io/Anbot/#website",
+      "url": "https://rml4791lol-lang.github.io/Anbot/",
+      "name": "Anbot",
+      "description": "Anbot 是跑在你电脑上的 Agent 工作台。给个目标，Bot 团队自己组队、自己跑、自己交。",
+      "inLanguage": "zh-CN",
+      "publisher": {
+        "@id": "https://rml4791lol-lang.github.io/Anbot/#organization"
+      }
+    },
+    {
+      "@type": ["SoftwareApplication", "WebApplication"],
+      "@id": "https://rml4791lol-lang.github.io/Anbot/#software",
+      "name": "Anbot",
+      "url": "https://rml4791lol-lang.github.io/Anbot/",
+      "description": "Anbot 是跑在你电脑上的 Agent 工作台。给个目标，Bot 团队自己组队、自己跑、自己交。",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "macOS, Windows, Linux",
+      "isAccessibleForFree": true,
+      "license": "https://github.com/rml4791lol-lang/Anbot/blob/main/LICENSE",
+      "downloadUrl": "https://github.com/rml4791lol-lang/Anbot/releases",
+      "featureList": [
+        "多 Bot 团队协作",
+        "主 Bot 拆解与派活",
+        "本地运行，数据不上传",
+        "技能、MCP 与插件",
+        "自动化触发与交回"
+      ],
+      "publisher": {
+        "@id": "https://rml4791lol-lang.github.io/Anbot/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://rml4791lol-lang.github.io/Anbot/landing/#webpage",
+      "url": "https://rml4791lol-lang.github.io/Anbot/landing/",
+      "name": "Anbot 自动化：9 种可接真实系统的 Bot 工作流",
+      "description": "Anbot 是跑在你电脑上的 Agent 工作台。给个目标，Bot 团队自己组队、自己跑、自己交。",
+      "inLanguage": "zh-CN",
+      "isPartOf": {
+        "@id": "https://rml4791lol-lang.github.io/Anbot/#website"
+      },
+      "about": {
+        "@id": "https://rml4791lol-lang.github.io/Anbot/#software"
+      },
+      "author": {
+        "@id": "https://rml4791lol-lang.github.io/Anbot/#organization"
+      },
+      "datePublished": "2026-11-27",
+      "dateModified": "2026-11-29",
+      "breadcrumb": {
+        "@id": "https://rml4791lol-lang.github.io/Anbot/landing/#breadcrumb"
+      },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "https://rml4791lol-lang.github.io/Anbot/landing/assets/anbot/anbot-fatfish-512.webp"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://rml4791lol-lang.github.io/Anbot/landing/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Anbot",
+          "item": "https://rml4791lol-lang.github.io/Anbot/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "自动化",
+          "item": "https://rml4791lol-lang.github.io/Anbot/landing/#automations"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://rml4791lol-lang.github.io/Anbot/landing/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Anbot 的自动化是什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Anbot 的自动化把触发、执行和交回连成一条链：按时间、更新、邮件、合并、录音、表格、问题、brief 或 cron 触发，由本机 Orchestrator 派给多个 Bot，最后输出可验收的结果。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Anbot 有哪些自动化场景？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "目前有 9 种：自动晨报、竞品雷达、收件箱值班、发布守门、会议收尾、报表对账、深度调研、设计出稿、定时巡检。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "自动化可以接哪些系统？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可接文件、浏览器、日历、数据库、API 和消息系统；具体连接取决于本机权限和已配置的凭据。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "自动化在哪里运行，数据会上传吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "自动化在本机运行，团队、对话、记忆、凭据和执行记录留在本机，不做云同步；只有你主动发往模型服务商的请求会离开本机。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "可以暂停或接管吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。任务可暂停、可接管，也可以改文件后交回；检查点和执行记录会留在本机。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "需要自己写代码吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不一定。可以从一个场景开始，用现有触发条件和输出格式配置；复杂任务仍需要定义清楚触发、权限和验收标准。"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "@id": "https://rml4791lol-lang.github.io/Anbot/landing/#automations",
+      "name": "Anbot 自动化场景",
+      "numberOfItems": 9,
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "自动晨报", "description": "每天 08:00 扫描信息源，提炼要点，生成摘要。"},
+        {"@type": "ListItem", "position": 2, "name": "竞品雷达", "description": "竞品更新时抓取、比对、提醒差异。"},
+        {"@type": "ListItem", "position": 3, "name": "收件箱值班", "description": "新邮件到达时分类、起草、等待确认。"},
+        {"@type": "ListItem", "position": 4, "name": "发布守门", "description": "合并或发布时跑测试、写说明、守住上线。"},
+        {"@type": "ListItem", "position": 5, "name": "会议收尾", "description": "录音后转写、拆行动项、建任务。"},
+        {"@type": "ListItem", "position": 6, "name": "报表对账", "description": "表格更新时清洗、对账、更新。"},
+        {"@type": "ListItem", "position": 7, "name": "深度调研", "description": "收到问题后检索、交叉验证、成稿。"},
+        {"@type": "ListItem", "position": 8, "name": "设计出稿", "description": "收到 brief 后找参考、生成、验收。"},
+        {"@type": "ListItem", "position": 9, "name": "定时巡检", "description": "按 cron 扫描、修复、报告。"}
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 
 <nav class="nav">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Anbot 首页">
-      <img decoding="sync" src="assets/anbot/anbot-160.webp" alt="">
+      <img decoding="sync" src="assets/anbot/anbot-160.webp" alt="Anbot 标志：纸雕大肥鱼">
       <b>ANBOT</b><span>PREVIEW</span>
     </a>
     <div class="nav-links">
@@ -1184,11 +1396,11 @@ body{font-size:16px}
 </nav>
 
 <section id="top" class="hero">
-  <div class="hero-bg" aria-hidden="true"><img decoding="sync" src="assets/anbot/hero-paper.webp" alt=""></div>
+  <div class="hero-bg" aria-hidden="true"><img decoding="sync" src="assets/anbot/hero-paper.webp" alt="Anbot 纸雕主视觉：一张纸雕工作台，Bot 团队围绕任务协作"></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <div class="kicker">一个几乎什么都能干的 AI 团队</div>
-      <h1><span class="line">你给目标，</span><span class="line">它组队干完。</span></h1>
+      <h1><span class="sr-only">Anbot：</span><span class="line">你给目标，</span><span class="line">它组队干完。</span></h1>
       <p class="lede">Anbot 是跑在你电脑上的 <strong>Agent 工作台</strong>。<br>写代码、查资料、做表、写文档、接系统——<br>说一声，Bot 团队自己拆、自己跑、自己交。</p>
       <div class="hero-actions">
         <a class="btn btn-solid" href="#flow">看它跑一遍
@@ -1304,17 +1516,17 @@ body{font-size:16px}
       </div>
 
       <div class="node bot one" data-node="2" data-bot="0">
-        <div class="b-avatar"><img decoding="sync" class="b-img" src="assets/anbot/headphone-160.webp" alt=""><span class="b-dot"></span></div>
+        <div class="b-avatar"><img decoding="sync" class="b-img" src="assets/anbot/headphone-160.webp" alt="Coder 纸雕角色"><span class="b-dot"></span></div>
         <div><b class="b-name">Coder</b><small class="b-role">开发与调试</small></div>
         <span class="go">→</span>
       </div>
       <div class="node bot two" data-node="2" data-bot="1">
-        <div class="b-avatar"><img decoding="sync" class="b-img" src="assets/anbot/glasses-160.webp" alt=""><span class="b-dot"></span></div>
+        <div class="b-avatar"><img decoding="sync" class="b-img" src="assets/anbot/glasses-160.webp" alt="Reviewer 纸雕角色"><span class="b-dot"></span></div>
         <div><b class="b-name">Reviewer</b><small class="b-role">代码审查</small></div>
         <span class="go">→</span>
       </div>
       <div class="node bot three" data-node="2" data-bot="2">
-        <div class="b-avatar"><img decoding="sync" class="b-img" src="assets/anbot/detective-160.webp" alt=""><span class="b-dot"></span></div>
+        <div class="b-avatar"><img decoding="sync" class="b-img" src="assets/anbot/detective-160.webp" alt="Tester 纸雕角色"><span class="b-dot"></span></div>
         <div><b class="b-name">Tester</b><small class="b-role">测试与验收</small></div>
         <span class="go">→</span>
       </div>
@@ -1518,6 +1730,8 @@ body{font-size:16px}
       <div class="auto-count"><b>09</b><span>种自动化<br>可接真实系统</span></div>
     </div>
 
+    <p class="auto-answer"><b>Anbot 的自动化</b>把触发、执行和交回连成一条链：按时间、更新、邮件、合并、录音、表格、问题、brief 或 cron 触发，由本机 Orchestrator 派给多个 Bot，最后输出可验收的结果。数据留在本机，可暂停、可接管。<time datetime="2026-11-29">更新于 2026-11-29</time></p>
+
     <div class="ascii-marquee" aria-hidden="true">
       <span>01001010 00101101 11010010 01101100 00100000 11100110 10010110 10111100 01001111 10110010 00101101 01000001 01001110 01000010 01001111 01010100 · 01001010 00101101 11010010 01101100 00100000 11100110 10010110 10111100 01001111 10110010 00101101 01000001 01001110 01000010 01001111 01010100 · </span>
       <span>01001010 00101101 11010010 01101100 00100000 11100110 10010110 10111100 01001111 10110010 00101101 01000001 01001110 01000010 01001111 01010100 · 01001010 00101101 11010010 01101100 00100000 11100110 10010110 10111100 01001111 10110010 00101101 01000001 01001110 01000010 01001111 01010100 · </span>
@@ -1556,9 +1770,9 @@ body{font-size:16px}
           <div class="as-face"><canvas id="asFace" aria-label="主 Bot，点击进入 Bot Lab"></canvas></div>
         </div>
         <div class="as-state"><i></i><span id="asState">READY</span></div>
-        <div class="as-bot" data-i="0"><img decoding="sync" src="assets/anbot/astro-160.webp" alt=""><b>Scout</b></div>
-        <div class="as-bot" data-i="1"><img decoding="sync" src="assets/anbot/glasses-160.webp" alt=""><b>Analyst</b></div>
-        <div class="as-bot" data-i="2"><img decoding="sync" src="assets/anbot/scarf-160.webp" alt=""><b>Writer</b></div>
+        <div class="as-bot" data-i="0"><img decoding="sync" src="assets/anbot/astro-160.webp" alt="Scout 纸雕角色"><b>Scout</b></div>
+        <div class="as-bot" data-i="1"><img decoding="sync" src="assets/anbot/glasses-160.webp" alt="Analyst 纸雕角色"><b>Analyst</b></div>
+        <div class="as-bot" data-i="2"><img decoding="sync" src="assets/anbot/scarf-160.webp" alt="Writer 纸雕角色"><b>Writer</b></div>
         <span class="as-hud tl"><b id="asHudNo">AUTO / 01</b><br>LOCAL ORCHESTRATOR</span>
         <span class="as-hud tr">LIVE<br><b>09 SCENARIOS</b></span>
         <span class="as-hud bl">SYS / ANBOT<br><span id="asClock">00:00:00</span></span>
@@ -1575,7 +1789,7 @@ body{font-size:16px}
           <div><strong id="apTrigger">08:00</strong><span>TRIGGER</span></div>
           <div><strong id="apOutput">05</strong><span>OUTPUT / 摘要</span></div>
         </div>
-        <div class="ap-flow" id="apFlow"><img decoding="sync" src="assets/anbot/astro-160.webp" alt=""><b>Scout</b><i>→</i><img decoding="sync" src="assets/anbot/glasses-160.webp" alt=""><b>Analyst</b><i>→</i><img decoding="sync" src="assets/anbot/scarf-160.webp" alt=""><b>Writer</b></div>
+        <div class="ap-flow" id="apFlow"><img decoding="sync" src="assets/anbot/astro-160.webp" alt="Scout 纸雕角色"><b>Scout</b><i>→</i><img decoding="sync" src="assets/anbot/glasses-160.webp" alt="Analyst 纸雕角色"><b>Analyst</b><i>→</i><img decoding="sync" src="assets/anbot/scarf-160.webp" alt="Writer 纸雕角色"><b>Writer</b></div>
         <div class="ap-steps" id="apSteps"><span>扫描</span><span>提炼</span><span>发送</span></div>
         <div class="ap-preview"><span id="artifactLabel">OUTPUT / ARTIFACT</span><canvas id="artifactCanvas" aria-hidden="true"></canvas></div>
         <button class="ap-run" id="autoRun" type="button">RUN SIMULATION <span>→</span></button>
@@ -1585,6 +1799,60 @@ body{font-size:16px}
     </div>
 
     <div class="auto-footline"><span>可接：<b>文件</b> / <b>浏览器</b> / <b>日历</b> / <b>数据库</b> / <b>API</b> / <b>消息</b></span><span>本机跑 · 可暂停 · 可接管</span></div>
+
+    <details class="auto-catalog">
+      <summary>9 个自动化场景 / 全部展开</summary>
+      <ul>
+        <li><b>自动晨报</b><span>每天 08:00 扫描信息源，提炼要点，生成摘要。</span></li>
+        <li><b>竞品雷达</b><span>竞品更新时抓取、比对、提醒差异。</span></li>
+        <li><b>收件箱值班</b><span>新邮件到达时分类、起草、等待确认。</span></li>
+        <li><b>发布守门</b><span>合并或发布时跑测试、写说明、守住上线。</span></li>
+        <li><b>会议收尾</b><span>录音后转写、拆行动项、建任务。</span></li>
+        <li><b>报表对账</b><span>表格更新时清洗、对账、更新。</span></li>
+        <li><b>深度调研</b><span>收到问题后检索、交叉验证、成稿。</span></li>
+        <li><b>设计出稿</b><span>收到 brief 后找参考、生成、验收。</span></li>
+        <li><b>定时巡检</b><span>按 cron 扫描、修复、报告。</span></li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<section id="faq" class="faq">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="sec-eyebrow">FAQ / AUTOMATIONS</div>
+        <h2>关于自动化，<br>先答这几个。</h2>
+      </div>
+      <p>触发、接入、运行位置和接管方式。答案与页面实现一致，不承诺未验证的能力。</p>
+    </div>
+    <div class="faq-list">
+      <details>
+        <summary>Anbot 的自动化是什么？</summary>
+        <p>Anbot 的自动化把触发、执行和交回连成一条链：按时间、更新、邮件、合并、录音、表格、问题、brief 或 cron 触发，由本机 Orchestrator 派给多个 Bot，最后输出可验收的结果。</p>
+      </details>
+      <details>
+        <summary>Anbot 有哪些自动化场景？</summary>
+        <p>目前有 9 种：自动晨报、竞品雷达、收件箱值班、发布守门、会议收尾、报表对账、深度调研、设计出稿、定时巡检。</p>
+      </details>
+      <details>
+        <summary>自动化可以接哪些系统？</summary>
+        <p>可接文件、浏览器、日历、数据库、API 和消息系统；具体连接取决于本机权限和已配置的凭据。</p>
+      </details>
+      <details>
+        <summary>自动化在哪里运行，数据会上传吗？</summary>
+        <p>自动化在本机运行，团队、对话、记忆、凭据和执行记录留在本机，不做云同步；只有你主动发往模型服务商的请求会离开本机。</p>
+      </details>
+      <details>
+        <summary>可以暂停或接管吗？</summary>
+        <p>可以。任务可暂停、可接管，也可以改文件后交回；检查点和执行记录会留在本机。</p>
+      </details>
+      <details>
+        <summary>需要自己写代码吗？</summary>
+        <p>不一定。可以从一个场景开始，用现有触发条件和输出格式配置；复杂任务仍需要定义清楚触发、权限和验收标准。</p>
+      </details>
+    </div>
+    <div class="faq-note">作者：Anbot 团队 · 最后更新 2026-11-29 · 能力以实际运行权限为准</div>
   </div>
 </section>
 
@@ -1694,6 +1962,8 @@ body{font-size:16px}
         <a href="https://github.com/rml4791lol-lang/Anbot" target="_blank" rel="noreferrer">GitHub</a>
         <a href="https://github.com/rml4791lol-lang/Anbot/releases" target="_blank" rel="noreferrer">Releases</a>
         <a href="https://github.com/rml4791lol-lang/Anbot/issues" target="_blank" rel="noreferrer">Issues</a>
+        <a href="https://github.com/rml4791lol-lang/Anbot/issues" target="_blank" rel="noreferrer">支持与联系</a>
+        <a href="/Anbot/about/">关于</a>
         <a href="https://github.com/rml4791lol-lang/Anbot/blob/main/README.zh.md" target="_blank" rel="noreferrer">文档</a>
         <a href="https://github.com/rml4791lol-lang/Anbot/blob/main/docs/vision.md" target="_blank" rel="noreferrer">愿景</a>
       </div>
@@ -1782,7 +2052,7 @@ body{font-size:16px}
     var list=(SCENARIOS[scenario].msgs[n]||[]);
     list.forEach(function(m){
       var d=document.createElement('div');d.className='msg';
-      d.innerHTML='<div class="av"><img decoding="sync" src="assets/anbot/'+FACE[m[0]]+'" alt=""></div><div><span class="who">'+ARM[m[0]]+'<span class="arrow">→</span>'+ARM[m[1]]+'</span><p>'+esc(m[2])+'</p></div>';
+      d.innerHTML='<div class="av"><img decoding="sync" src="assets/anbot/'+FACE[m[0]]+'" alt="'+ARM[m[0]]+'"></div><div><span class="who">'+ARM[m[0]]+'<span class="arrow">→</span>'+ARM[m[1]]+'</span><p>'+esc(m[2])+'</p></div>';
       msgs.appendChild(d);
     });
   }

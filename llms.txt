@@ -5,6 +5,9 @@
 ## 关键页面
 
 - [首页](https://rml4791lol-lang.github.io/Anbot/)
+- [产品落地页](https://rml4791lol-lang.github.io/Anbot/landing/)
+- [自动化场景](https://rml4791lol-lang.github.io/Anbot/landing/#automations)
+- [自动化 FAQ](https://rml4791lol-lang.github.io/Anbot/landing/#faq)
 - [指南索引](https://rml4791lol-lang.github.io/Anbot/guides/)
 - [索引](https://rml4791lol-lang.github.io/Anbot/index.json)
 - [完整说明](https://rml4791lol-lang.github.io/Anbot/llms-full.txt)

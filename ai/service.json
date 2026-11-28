@@ -12,5 +12,12 @@
   "offers": {
     "price": "0",
     "priceCurrency": "USD"
-  }
+  },
+  "capabilities": [
+    "multi-bot team collaboration",
+    "local runtime",
+    "skills and MCP",
+    "automations",
+    "open source"
+  ]
 }
