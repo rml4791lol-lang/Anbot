@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { manualDirectory } from './manual-skills.js'
 import { skillShortlistSection } from './skill-shortlist.js'
 import { botSpecPrompt } from './bot-spec.js'
+import { contractPrompt } from './bot-contract.js'
 
 // Every rule belongs to one of eight sections, read in this order: identity,
 // work loop, evidence, stopping, delivery, collaboration, memory, failure. A
@@ -148,11 +149,15 @@ export function install(rt) {
       // A Bot that keeps no shortlist reads exactly as before: no empty heading.
       const shortlist = skillShortlistSection(bot.skillShortlist)
       const spec = rt.chatOf?.(self) === id ? botSpecPrompt(bot.taskSpec) : ''
+      // The job contract is the same in every conversation of the Bot, unlike the
+      // task spec, which belongs to one chat.
+      const contract = contractPrompt(bot.spec)
       const main = rt.isMainForTurn?.(id) ?? rt.isMain(self)
       return [
         '# Your identity',
         `You are ${bot.name}, a Bot on the user's team in DS Bot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
         bot.instructions ? `\n${bot.instructions}` : '',
+        ...(contract === '' ? [] : ['', contract]),
         ...(main ? [`\n${titleFor(true)}`, mainRulesFor()] : []),
         ...(shortlist === '' ? [] : ['', shortlist]),
         ...(spec === '' ? [] : ['', spec]),

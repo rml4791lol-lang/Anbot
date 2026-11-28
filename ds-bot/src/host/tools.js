@@ -77,6 +77,27 @@ const SKILLS_PARAM = {
   ],
 }
 const WORKING_DIRECTORY_TOOL = 'working_directory'
+const SPEC_FIELD = description => ({
+  description,
+  oneOf: [
+    { type: 'string' },
+    { type: 'array', items: { type: 'string' } },
+  ],
+})
+const SPEC_PARAM = {
+  description: 'The Bot\'s job contract, for a professional Bot whose job the user spelled out. Each field is text or a list of short lines; an empty string clears that field. Leave the whole object out to keep the contract as it is.',
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    domain: SPEC_FIELD('What this Bot is responsible for'),
+    notResponsible: SPEC_FIELD('What this Bot does not do, and who does it instead'),
+    inputs: SPEC_FIELD('What the Bot must receive before it starts'),
+    deliverables: SPEC_FIELD('What it hands back, and in what form'),
+    dod: SPEC_FIELD('The acceptance standard for this job'),
+    escalation: SPEC_FIELD('When it hands the work back to the user'),
+    stopRules: SPEC_FIELD('When it stops working'),
+  },
+}
 
 export function install(rt) {
   const { ctx, state } = rt
@@ -1135,6 +1156,7 @@ export function install(rt) {
       section: SECTION_PARAM,
       avatar: AVATAR_PARAM,
       skills: SKILLS_PARAM,
+      spec: SPEC_PARAM,
     },
     output,
     async execute(args, exec) {
@@ -1152,7 +1174,7 @@ export function install(rt) {
         const served = new Set((await rt.catalog()).filter(entry => entry.needsKey !== true && rt.isLocalAgentRef?.(entry.ref) !== true).map(entry => entry.ref))
         const fallback = [state.prefs.defaultBotModel, creator?.model].find(ref => ref && served.has(ref))
         const model = args.model || fallback
-        const bot = await rt.createBot({ ...args, avatar: avatar === undefined ? undefined : { image: avatar }, model, workDir, effort: args.effort, section: args.section, createdBy: creator?.id, skillShortlist: args.skills })
+        const bot = await rt.createBot({ ...args, avatar: avatar === undefined ? undefined : { image: avatar }, model, workDir, effort: args.effort, section: args.section, createdBy: creator?.id, skillShortlist: args.skills, spec: args.spec })
         return `Created ${bot.name}${workDir ? `, working in ${workDir}` : ''}. It is greeting the user now.`
       } catch (error) {
         return `Could not create the Bot: ${error.message}`
@@ -1176,6 +1198,7 @@ export function install(rt) {
       extra_dirs: EXTRA_DIRS_PARAM,
       section: { ...SECTION_PARAM, description: `${SECTION_PARAM.description}; an empty string removes the Bot from its section (Main Bot only)` },
       skills: SKILLS_PARAM,
+      spec: SPEC_PARAM,
     },
     output,
     async execute(args, exec) {
@@ -1202,7 +1225,7 @@ export function install(rt) {
         // does: setting one keeps a custom character, and clearing removes only the image.
         // They are read here, after the waits above, so a change made meanwhile stays.
         const avatar = image === undefined ? undefined : { ...rt.botOf(bot.id)?.avatar, image }
-        const next = await rt.updateBot(bot.id, { name: newName, role, instructions, color, ...(avatar !== undefined ? { avatar } : {}), ...(model ? { model } : {}), ...(effort === undefined ? {} : { effort }), ...(section === undefined ? {} : { section }), ...(moving ? { workDir: workDir ?? '' } : {}), ...(extraDirs === undefined ? {} : { extraDirs }), ...(args.skills === undefined ? {} : { skillShortlist: args.skills }) }, self, exec.agent?.id)
+        const next = await rt.updateBot(bot.id, { name: newName, role, instructions, color, ...(avatar !== undefined ? { avatar } : {}), ...(model ? { model } : {}), ...(effort === undefined ? {} : { effort }), ...(section === undefined ? {} : { section }), ...(moving ? { workDir: workDir ?? '' } : {}), ...(extraDirs === undefined ? {} : { extraDirs }), ...(args.skills === undefined ? {} : { skillShortlist: args.skills }), ...(args.spec === undefined ? {} : { spec: args.spec }) }, self, exec.agent?.id)
         const extras = extraDirs === undefined ? '' : extraDirs.length === 0 ? (bot.id === caller.id ? ' You have no extra folders now.' : ' It has no extra folders now.') : ` ${bot.id === caller.id ? 'You' : 'It'} also work${bot.id === caller.id ? '' : 's'} in ${extraDirs.join(', ')}.`
         if (!moving) return `Updated ${next.name}.${extras}`
         const folder = workDir ?? 'the team workspace'
