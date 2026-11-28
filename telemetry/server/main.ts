@@ -8,7 +8,7 @@ const number = (name: string): number | undefined => {
 }
 const adminToken = env.ADMIN_TOKEN?.trim() || undefined
 if (adminToken === undefined) {
-  console.warn('telemetry: ADMIN_TOKEN is not set, so /v1/telemetry/summary answers 503')
+  console.warn('telemetry: ADMIN_TOKEN is not set, so /v1/summary answers 503')
 }
 
 const server = await startTelemetryServer({

@@ -39,7 +39,7 @@ function body(over: Record<string, unknown> = {}) {
   }
 }
 
-const post = (base: string, payload: unknown) => fetch(`${base}/v1/telemetry/ping`, {
+const post = (base: string, payload: unknown) => fetch(`${base}/v1/ping`, {
   method: 'POST',
   headers: { 'content-type': 'application/json' },
   body: typeof payload === 'string' ? payload : JSON.stringify(payload),
@@ -54,7 +54,7 @@ test('a valid ping is stored once per id and day, and the summary counts it', as
   // A restart the same day replaces the row instead of adding a second one.
   const second = await post(server.url, body({ id: payload.id, usage: { bots: '6-20', groups: '1-5', turns: '20+' } }))
   assert.equal(second.status, 204)
-  const answer = await fetch(`${server.url}/v1/telemetry/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })
+  const answer = await fetch(`${server.url}/v1/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })
   assert.equal(answer.status, 200)
   const summary = await answer.json() as Summary
   assert.equal(summary.activeIds, 1)
@@ -80,7 +80,7 @@ test('a field outside the whitelist is refused with 400 and nothing is stored', 
     const refused = await post(server.url, { ...body(), ...over })
     assert.equal(refused.status, 400, JSON.stringify(over))
   }
-  const summary = await (await fetch(`${server.url}/v1/telemetry/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })).json() as Summary
+  const summary = await (await fetch(`${server.url}/v1/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })).json() as Summary
   assert.equal(summary.pings, 0)
 })
 
@@ -96,10 +96,10 @@ test('a dropped key is refused, and so is a body over the limit or not JSON', as
 
 test('summary needs the bearer token, and pings never carry an address', async () => {
   const server = await serve()
-  assert.equal((await fetch(`${server.url}/v1/telemetry/summary`)).status, 401)
-  assert.equal((await fetch(`${server.url}/v1/telemetry/summary`, { headers: { authorization: 'Bearer wrong' } })).status, 401)
+  assert.equal((await fetch(`${server.url}/v1/summary`)).status, 401)
+  assert.equal((await fetch(`${server.url}/v1/summary`, { headers: { authorization: 'Bearer wrong' } })).status, 401)
   await post(server.url, body())
-  const summary = await fetch(`${server.url}/v1/telemetry/summary`, { headers: { authorization: `Bearer ${TOKEN}`, 'CF-Connecting-IP': '203.0.113.9', 'x-forwarded-for': '203.0.113.9' } })
+  const summary = await fetch(`${server.url}/v1/summary`, { headers: { authorization: `Bearer ${TOKEN}`, 'CF-Connecting-IP': '203.0.113.9', 'x-forwarded-for': '203.0.113.9' } })
   const text = await summary.text()
   assert.equal(summary.status, 200)
   assert.equal(text.includes('203.0.113'), false)
@@ -109,7 +109,7 @@ test('the summary is closed when no admin token is configured', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'anbot-telemetry-'))
   const server = await startTelemetryServer({ dataDir: dir })
   try {
-    assert.equal((await fetch(`${server.url}/v1/telemetry/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })).status, 503)
+    assert.equal((await fetch(`${server.url}/v1/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })).status, 503)
   } finally {
     await server.close()
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
@@ -125,7 +125,7 @@ test('the retention sweep drops only rows past the window', async () => {
   await post(server.url, body({ day: recent }))
   await post(server.url, body({ day: today() }))
   assert.equal(server.prune(), 1)
-  const summary = await (await fetch(`${server.url}/v1/telemetry/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })).json() as Summary
+  const summary = await (await fetch(`${server.url}/v1/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })).json() as Summary
   assert.equal(summary.pings, 1)
 })
 

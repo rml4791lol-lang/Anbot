@@ -3,13 +3,18 @@
 // numbers, the platform, coarse counts and counts per error code from a closed set.
 // Never chat text, Bot names, instructions, paths, host names or error messages. A send
 // that fails is dropped: nothing here may throw into the start or retry in a storm.
+//
+// This module owns the one anonymous id every reporter shares (F1's counts, F1c's
+// traces and F3's feedback all go through `anonymousId()`), and the one base address.
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { botVersion, dshVersion } from './diagnostics.js'
 
-// The receiver in `telemetry/`, served by the Relay Server's host at this path.
-export const TELEMETRY_URL = 'https://relay.an520.fun/v1/telemetry/ping'
+// The receiver in `telemetry/`. Its own prefix on the Relay host: `/v1/*` there belongs
+// to new-api, so Caddy's `handle_path /anbot-tel/*` strips this prefix and the service
+// answers `/v1/ping`.
+export const TELEMETRY_BASE = 'https://relay.an520.fun/anbot-tel'
 // The first send waits for the start to settle; the day's count is read then.
 export const START_DELAY_MS = 10 * 60_000
 export const TICK_MS = 5 * 60_000
@@ -58,83 +63,143 @@ export function machineLocale() {
   return LANGUAGE.exec(String(tag).toLowerCase())?.[0] ?? 'unknown'
 }
 
-const endpoint = () => {
+/** `<base>/v1/ping`, with `ANBOT_TELEMETRY_URL` replacing the base (tests, a local mock). */
+export const telemetryUrl = () => {
   const override = process.env.ANBOT_TELEMETRY_URL?.trim()
-  return override && /^https?:\/\//i.test(override) ? override : TELEMETRY_URL
+  const base = override !== undefined && override !== '' && /^https?:\/\//i.test(override) ? override : TELEMETRY_BASE
+  return `${base.replace(/\/+$/, '')}/v1/ping`
 }
 
-export function install(rt) {
-  const { ctx, home } = rt
-  const file = join(home, 'telemetry.json')
-  const startedAt = Date.now()
-  // `{ id?, day, turns, sentDay? }`, kept in the Bot home so a restart neither sends
-  // again that day nor loses the day's turns.
-  let state = null
-  let loading = null
-  let writing = Promise.resolve()
-  let lastTurnWrite = 0
-  let failedAt = 0
-  let sending = null
-  let stopped = false
+// The one install record every reporter shares, per Bot home: `{ id?, day, turns,
+// sentDay? }`. `ANBOT_TELEMETRY=0` (tests and bench) and the `telemetry: false` config
+// force reporting off; the user's switch is prefs.telemetry === false.
+const records = new Map()
+let installed = null
+let enabledProbe = null
 
-  // ANBOT_TELEMETRY=0 (tests and bench) and the `telemetry: false` config force it off
-  // and hidden; the user's switch is prefs.telemetry === false.
-  const forcedOff = () => rt.config?.telemetry === false || process.env.ANBOT_TELEMETRY === '0'
-  const enabled = () => !forcedOff() && rt.state?.prefs?.telemetry !== false
+const fileFor = (record) => join(record.home, 'telemetry.json')
 
-  ctx.effect(() => () => {
-    stopped = true
-    return writing
-  }, 'ds-bot: usage counts')
+function recordFor(home) {
+  let current = records.get(home)
+  if (current === undefined) {
+    current = { home, state: null, loading: null, writing: Promise.resolve() }
+    records.set(home, current)
+  }
+  return current
+}
 
-  const load = () => (loading ??= readFile(file, 'utf8').then((text) => {
+function resetRecord(home) {
+  const current = recordFor(home)
+  current.state = { day: utcDay(), turns: 0 }
+  current.loading = Promise.resolve(current.state)
+  return current
+}
+
+const loadInto = (current) => {
+  if (current.state !== null) return Promise.resolve(current.state)
+  current.loading ??= readFile(fileFor(current), 'utf8').then((text) => {
     let saved = null
     try { saved = JSON.parse(text) } catch { /* an unreadable file starts over */ }
     const day = utcDay()
-    state = {
+    current.state = {
       ...(typeof saved?.id === 'string' && UUID.test(saved.id) ? { id: saved.id } : {}),
       day,
       turns: saved?.day === day && Number.isSafeInteger(saved.turns) && saved.turns > 0 ? saved.turns : 0,
       ...(typeof saved?.sentDay === 'string' ? { sentDay: saved.sentDay } : {}),
     }
-  }, () => { state = { day: utcDay(), turns: 0 } }))
+    return current.state
+  }, () => {
+    current.state = { day: utcDay(), turns: 0 }
+    return current.state
+  })
+  return current.loading
+}
 
-  const persist = () => {
-    if (stopped || state === null) return writing
-    const snapshot = JSON.stringify(state)
-    writing = writing.then(async () => {
-      await mkdir(dirname(file), { recursive: true })
-      await writeFile(file, snapshot, 'utf8')
-    }).catch(() => {})
-    return writing
-  }
+function persistRecord(current) {
+  if (current.state === null) return current.writing
+  const snapshot = JSON.stringify(current.state)
+  current.writing = current.writing.then(async () => {
+    await mkdir(dirname(fileFor(current)), { recursive: true })
+    await writeFile(fileFor(current), snapshot, 'utf8')
+  }).catch(() => {})
+  return current.writing
+}
+
+const forcedOff = () => process.env.ANBOT_TELEMETRY === '0' || installed?.configOff === true
+
+/** Whether anonymous reporting is on right now: the environment or config may force it
+ *  off, and the user's Settings → Privacy switch turns it off too. */
+export function telemetryEnabled() {
+  if (forcedOff()) return false
+  if (enabledProbe !== null) return enabledProbe()
+  return true
+}
+
+/**
+ * The one random install id, made on this computer the first time anything reports.
+ * It is not derived from the machine, an account or an email. Turning the switch off
+ * deletes it, so turning it back on starts a new one nothing earlier can be joined to.
+ */
+export async function anonymousId(home = installed?.home) {
+  if (typeof home !== 'string' || home === '') return undefined
+  const current = recordFor(home)
+  const state = await loadInto(current)
+  if (typeof state.id === 'string' && UUID.test(state.id)) return state.id
+  state.id = randomUUID()
+  await persistRecord(current)
+  return state.id
+}
+
+/** Drops the install id and the day's counts, as turning the switch off does. */
+export async function forgetAnonymousId(home = installed?.home) {
+  if (typeof home !== 'string' || home === '') return
+  const current = resetRecord(home)
+  await persistRecord(current)
+}
+
+export function install(rt) {
+  const { ctx, home } = rt
+  // A fresh host reads the record again, as a restart does; the exports above share it.
+  const current = recordFor(home)
+  current.state = null
+  current.loading = null
+  const startedAt = Date.now()
+  let lastTurnWrite = 0
+  let failedAt = 0
+  let sending = null
+  let stopped = false
+
+  installed = { home, configOff: rt.config?.telemetry === false }
+  enabledProbe = () => rt.state?.prefs?.telemetry !== false
+
+  ctx.effect(() => () => {
+    stopped = true
+    return current.writing
+  }, 'ds-bot: usage counts')
 
   const rollDay = () => {
     const day = utcDay()
-    if (state.day !== day) Object.assign(state, { day, turns: 0 })
+    if (current.state.day !== day) Object.assign(current.state, { day, turns: 0 })
   }
 
   ctx.on('session/event', (session, event) => {
     const id = session?.id
     if (event?.type !== 'turn/start' || id === undefined || rt.isBotSession?.(id) !== true) return
-    void load().then(() => {
-      if (stopped || !enabled()) return
+    void loadInto(current).then(() => {
+      if (stopped || !telemetryEnabled()) return
       rollDay()
-      state.turns += 1
+      current.state.turns += 1
       if (Date.now() - lastTurnWrite >= TURN_WRITE_MS) {
         lastTurnWrite = Date.now()
-        return persist()
+        return persistRecord(current)
       }
     }).catch(() => {})
   })
 
   async function payload() {
-    await load()
+    const state = await loadInto(current)
     rollDay()
-    if (state.id === undefined) {
-      state.id = randomUUID()
-      await persist()
-    }
+    const id = await anonymousId(home)
     const counts = {}
     const since = Date.parse(`${utcDay()}T00:00:00.000Z`)
     const entries = await Promise.resolve().then(() => rt.diagnostics?.entries?.()).catch(() => [])
@@ -144,7 +209,7 @@ export function install(rt) {
     }
     const phase = rt.updateView?.()?.phase
     return {
-      id: state.id,
+      id,
       app: versionOf(process.env.DS_BOT_APP_VERSION, 'none'),
       dsBot: versionOf(botVersion(), 'unknown'),
       dsh: versionOf(dshVersion(), 'unknown'),
@@ -163,14 +228,14 @@ export function install(rt) {
   }
 
   async function run() {
-    if (!enabled()) return { sent: false, reason: 'disabled' }
-    await load()
+    if (!telemetryEnabled()) return { sent: false, reason: 'disabled' }
+    const state = await loadInto(current)
     rollDay()
     const day = utcDay()
     if (state.sentDay === day) return { sent: false, reason: 'sent' }
     const body = await payload()
     try {
-      const response = await fetch(endpoint(), {
+      const response = await fetch(telemetryUrl(), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
@@ -182,7 +247,7 @@ export function install(rt) {
       return { sent: false, reason: 'failed' }
     }
     state.sentDay = day
-    await persist()
+    await persistRecord(current)
     return { sent: true, body }
   }
 
@@ -190,7 +255,7 @@ export function install(rt) {
   const send = () => (sending ??= run().finally(() => { sending = null }))
 
   const tick = () => {
-    if (!enabled() || stopped) return
+    if (!telemetryEnabled() || stopped) return
     if (Date.now() - startedAt < START_DELAY_MS) return
     if (failedAt !== 0 && Date.now() - failedAt < RETRY_AFTER_MS) return
     void send().catch(() => {})
@@ -203,16 +268,13 @@ export function install(rt) {
     return () => clearInterval(timer)
   }, 'ds-bot: usage counts timer')
 
-  // Turning the switch off drops the id with everything else, so turning it back on
-  // starts from a new one and nothing kept before can be joined to it.
   async function prefsChanged() {
-    await load()
-    if (enabled()) return
-    state = { day: utcDay(), turns: 0 }
-    await persist()
+    await loadInto(current)
+    if (telemetryEnabled()) return
+    await forgetAnonymousId(home)
   }
 
-  const view = () => ({ enabled: enabled(), available: !forcedOff() })
+  const view = () => ({ enabled: telemetryEnabled(), available: !forcedOff() })
 
-  rt.telemetry = { send, payload, view, prefsChanged, endpoint }
+  rt.telemetry = { send, payload, view, prefsChanged, endpoint: telemetryUrl, anonymousId: () => anonymousId(home) }
 }

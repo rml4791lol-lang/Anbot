@@ -3,13 +3,14 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, test } from 'node:test'
-import { ERROR_CODES, TELEMETRY_KEYS, USAGE_KEYS, install, utcDay } from '../src/host/telemetry.js'
+import { ERROR_CODES, TELEMETRY_BASE, TELEMETRY_KEYS, USAGE_KEYS, anonymousId, forgetAnonymousId, install, telemetryEnabled, telemetryUrl, utcDay } from '../src/host/telemetry.js'
 
 const realFetch = globalThis.fetch
 afterEach(() => {
   globalThis.fetch = realFetch
   delete process.env.ANBOT_TELEMETRY
   delete process.env.ANBOT_TELEMETRY_URL
+  delete process.env.ANBOT_TELEMETRY_BASE
 })
 
 // A host with a saved team and a diagnostics log that holds one known code, one code
@@ -100,7 +101,7 @@ test('a day sends at most once, and a second send is refused', async (t) => {
   const first = await rt.telemetry.send()
   assert.equal(first.sent, true)
   assert.equal(calls.length, 1)
-  assert.equal(calls[0].url, 'https://relay.an520.fun/v1/telemetry/ping')
+  assert.equal(calls[0].url, `${TELEMETRY_BASE}/v1/ping`)
   assert.deepEqual(Object.keys(calls[0].body).sort(), [...TELEMETRY_KEYS].sort())
   assert.deepEqual(await rt.telemetry.send(), { sent: false, reason: 'sent' })
   assert.equal(calls.length, 1)
@@ -122,20 +123,43 @@ test('a network failure is dropped silently and keeps the day unsent', async (t)
   assert.deepEqual(await slow.rt.telemetry.send(), { sent: false, reason: 'failed' })
 })
 
-test('ANBOT_TELEMETRY=0 turns it off, and ANBOT_TELEMETRY_URL replaces the endpoint', async (t) => {
+test('ANBOT_TELEMETRY=0 turns it off, and ANBOT_TELEMETRY_URL replaces the base address', async (t) => {
   const home = dir(t)
   const calls = capture()
   process.env.ANBOT_TELEMETRY = '0'
   const off = host({ home })
   assert.equal(off.rt.telemetry.view().available, false)
+  assert.equal(telemetryEnabled(), false)
   assert.deepEqual(await off.rt.telemetry.send(), { sent: false, reason: 'disabled' })
   assert.equal(calls.length, 0)
 
   delete process.env.ANBOT_TELEMETRY
-  process.env.ANBOT_TELEMETRY_URL = 'http://127.0.0.1:8788/v1/telemetry/ping'
+  assert.equal(telemetryUrl(), `${TELEMETRY_BASE}/v1/ping`)
+  process.env.ANBOT_TELEMETRY_URL = 'http://127.0.0.1:8788/'
   const on = host({ home })
   assert.equal((await on.rt.telemetry.send()).sent, true)
-  assert.equal(calls[0].url, 'http://127.0.0.1:8788/v1/telemetry/ping')
+  assert.equal(calls[0].url, 'http://127.0.0.1:8788/v1/ping')
+})
+
+test('anonymousId is the one install id: random, stable, and forgotten when the switch goes off', async (t) => {
+  const home = dir(t)
+  capture()
+  const { rt } = host({ home })
+  const first = await anonymousId(home)
+  assert.match(first, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  assert.equal(await anonymousId(home), first)
+  assert.equal(await rt.telemetry.anonymousId(), first)
+  assert.equal((await rt.telemetry.payload()).id, first)
+  // The switch off forgets it; the module export and the host agree.
+  rt.state.prefs.telemetry = false
+  await rt.telemetry.prefsChanged()
+  assert.equal(telemetryEnabled(), false)
+  assert.equal(JSON.parse(readFileSync(join(home, 'telemetry.json'), 'utf8')).id, undefined)
+  rt.state.prefs.telemetry = true
+  const second = await anonymousId(home)
+  assert.notEqual(second, first)
+  await forgetAnonymousId(home)
+  assert.notEqual(await anonymousId(home), second)
 })
 
 test('the day counts Bot turns from Session events and saves them in coarse buckets', async (t) => {

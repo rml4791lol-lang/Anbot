@@ -4,8 +4,9 @@ import type { AddressInfo } from 'node:net'
 import { InvalidPayload, PAYLOAD_MAX_BYTES, parsePing } from '../shared/payload.ts'
 import { RETENTION_DAYS, TelemetryStore } from './store.ts'
 
-export const PING_PATH = '/v1/telemetry/ping'
-export const SUMMARY_PATH = '/v1/telemetry/summary'
+// Caddy's `handle_path /anbot-tel/*` strips that prefix before the request arrives.
+export const PING_PATH = '/v1/ping'
+export const SUMMARY_PATH = '/v1/summary'
 // The Relay Server and Caddy sit in front; this deliberately reads no address at all,
 // not `CF-Connecting-IP`, `X-Forwarded-For` or the socket's peer.
 const PRUNE_EVERY_MS = 6 * 60 * 60_000

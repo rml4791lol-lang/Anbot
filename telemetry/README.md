@@ -2,12 +2,12 @@
 
 A small Node service that receives the anonymous daily ping from Anbot (Settings →
 Privacy) and keeps the counts in SQLite. It runs on the same server as the Relay Server,
-behind Caddy at `https://relay.an520.fun/v1/telemetry/`.
+behind Caddy at `https://relay.an520.fun/anbot-tel/`.
 
 | Route | Who may call it | What it does |
 |---|---|---|
-| `POST /v1/telemetry/ping` | Any Anbot | Reads one ping against the strict whitelist (body ≤ 4 KB, exact keys, known error codes, buckets), upserts one row per install id and UTC day, answers `204` with no body. A bad field is `400`, too large `413`, not JSON `415`. |
-| `GET /v1/telemetry/summary` | `Authorization: Bearer $ADMIN_TOKEN` | The last 30 days: active installs, version/OS/language/update distributions, usage buckets and error-code totals. `401` without the token, `503` when the server has none. |
+| `POST /v1/ping` | Any Anbot | Reads one ping against the strict whitelist (body ≤ 4 KB, exact keys, known error codes, buckets), upserts one row per install id and UTC day, answers `204` with no body. A bad field is `400`, too large `413`, not JSON `415`. |
+| `GET /v1/summary` | `Authorization: Bearer $ADMIN_TOKEN` | The last 30 days: active installs, version/OS/language/update distributions, usage buckets and error-code totals. `401` without the token, `503` when the server has none. |
 | `GET /healthz` | anyone | `ok`, for Caddy or systemd checks. |
 
 Nothing is stored that identifies the computer: no address is read (`CF-Connecting-IP`,
@@ -84,11 +84,13 @@ sudo systemctl daemon-reload && sudo systemctl enable --now anbot-telemetry
 ## Caddy
 
 The Relay Server already owns `relay.an520.fun`; the telemetry routes sit under
-`/v1/telemetry/*` and go to this service, everything else stays where it was:
+`/anbot-tel/*` and go to this service, everything else stays where it was.
+The prefix is stripped, so the service sees `/v1/ping` and `/v1/summary`; relay's own
+`/v1/*` (new-api) is never shadowed:
 
 ```caddy
 relay.an520.fun {
-	handle /v1/telemetry/* {
+	handle_path /anbot-tel/* {
 		reverse_proxy 127.0.0.1:8788
 	}
 	handle {
@@ -97,10 +99,10 @@ relay.an520.fun {
 }
 ```
 
-`handle` blocks are mutually exclusive and matched in order, so the telemetry prefix is
-taken first. Caddy adds the TLS certificate and forwards `X-Forwarded-*`; this service
-never reads them. If the Relay Server runs in front of Caddy on another path, put the
-same `handle` block in the site that answers `relay.an520.fun`.
+`handle_path` blocks are mutually exclusive and matched in order, so the telemetry
+prefix is taken first and the prefix itself is removed before the proxy. Caddy adds the
+the TLS certificate and forwards `X-Forwarded-*`; this service never reads them. If the
+Relay Server runs behind another proxy, add the same `handle_path` block there.
 
 ## Backup and restore
 
@@ -119,7 +121,7 @@ loses that day's counts.
 Check the totals by hand:
 
 ```sh
-curl -s -H "Authorization: Bearer $ADMIN_TOKEN" https://relay.an520.fun/v1/telemetry/summary | jq .
+curl -s -H "Authorization: Bearer $ADMIN_TOKEN" https://relay.an520.fun/anbot-tel/v1/summary | jq .
 ```
 
 ## What a ping holds
