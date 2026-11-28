@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { afterEach, test } from 'node:test'
+import { ERROR_CODES, TELEMETRY_KEYS, USAGE_KEYS, install, utcDay } from '../src/host/telemetry.js'
+
+const realFetch = globalThis.fetch
+afterEach(() => {
+  globalThis.fetch = realFetch
+  delete process.env.ANBOT_TELEMETRY
+  delete process.env.ANBOT_TELEMETRY_URL
+})
+
+// A host with a saved team and a diagnostics log that holds one known code, one code
+// outside the whitelist, and text that must never leave.
+function host({ home, prefs = {}, entries = defaultEntries, config = {} } = {}) {
+  const listeners = new Map()
+  const cleanups = []
+  const rt = {
+    ctx: {
+      effect: (execute) => { const stop = execute(); if (typeof stop === 'function') cleanups.push(stop) },
+      on: (type, fn) => { listeners.set(type, fn) },
+    },
+    home,
+    config,
+    state: { bots: { a: {}, b: {} }, rooms: { r: {} }, prefs },
+    isBotSession: () => true,
+    diagnostics: { entries: async () => entries() },
+    updateView: () => ({ phase: 'idle' }),
+  }
+  install(rt)
+  return { rt, emit: (session, event) => listeners.get('session/event')?.(session, event), stop: async () => { for (const fn of cleanups) await fn() } }
+}
+
+const defaultEntries = () => [
+  { time: Date.now(), level: 'error', source: 'turn', code: 'AUTH', text: 'the API key was rejected: sk-secret-value at /Users/me/private' },
+  { time: Date.now(), level: 'error', source: 'host', code: 'EACCES', text: 'EACCES: permission denied, open /Users/me/.env' },
+  { time: Date.now(), level: 'warn', source: 'turn', code: 'SESSION_QUERY_CORRUPT_SESSION', text: 'SessionFormatError near turn 9' },
+  { time: Date.now() - 40 * 86_400_000, level: 'error', source: 'turn', code: 'AUTH', text: 'from another day' },
+  { time: Date.now(), level: 'error', source: 'host', text: 'no code at all: /Users/me/passwords.txt' },
+]
+
+function dir(t) {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-telemetry-'))
+  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  return home
+}
+
+function capture() {
+  const calls = []
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url: String(url), options, body: JSON.parse(options.body) })
+    return { ok: true, status: 204, json: async () => ({}) }
+  }
+  return calls
+}
+
+test('a payload holds exactly the whitelisted fields and only whitelisted error codes', async (t) => {
+  const home = dir(t)
+  capture()
+  const { rt } = host({ home })
+  const payload = await rt.telemetry.payload()
+  assert.deepEqual(Object.keys(payload).sort(), [...TELEMETRY_KEYS].sort())
+  assert.deepEqual(Object.keys(payload.usage).sort(), [...USAGE_KEYS].sort())
+  assert.match(payload.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  assert.equal(payload.day, utcDay())
+  assert.deepEqual(payload.counts, { AUTH: 1, SESSION_QUERY_CORRUPT_SESSION: 1 })
+  assert.deepEqual(Object.keys(payload.counts).every(code => ERROR_CODES.includes(code)), true)
+  assert.deepEqual(payload.usage, { bots: '1-5', groups: '1-5', turns: '0' })
+  // Nothing but counts: no message text, no path, no key, no error name.
+  const text = JSON.stringify(payload)
+  for (const secret of ['sk-secret', '/Users/', 'permission denied', 'SessionFormatError', 'another day', 'EACCES', 'passwords.txt']) {
+    assert.equal(text.includes(secret), false, `${secret} must not leave this computer`)
+  }
+})
+
+test('turning the switch off sends nothing and deletes the id; turning it on makes a new one', async (t) => {
+  const home = dir(t)
+  const calls = capture()
+  const { rt } = host({ home })
+  const before = (await rt.telemetry.payload()).id
+  assert.deepEqual(JSON.parse(readFileSync(join(home, 'telemetry.json'), 'utf8')).id, before)
+
+  rt.state.prefs.telemetry = false
+  await rt.telemetry.prefsChanged()
+  assert.deepEqual(JSON.parse(readFileSync(join(home, 'telemetry.json'), 'utf8')).id, undefined)
+  assert.deepEqual(await rt.telemetry.send(), { sent: false, reason: 'disabled' })
+  assert.equal(calls.length, 0)
+
+  rt.state.prefs.telemetry = true
+  const after = (await rt.telemetry.payload()).id
+  assert.notEqual(after, before)
+})
+
+test('a day sends at most once, and a second send is refused', async (t) => {
+  const home = dir(t)
+  const calls = capture()
+  const { rt } = host({ home })
+  const first = await rt.telemetry.send()
+  assert.equal(first.sent, true)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].url, 'https://relay.an520.fun/v1/telemetry/ping')
+  assert.deepEqual(Object.keys(calls[0].body).sort(), [...TELEMETRY_KEYS].sort())
+  assert.deepEqual(await rt.telemetry.send(), { sent: false, reason: 'sent' })
+  assert.equal(calls.length, 1)
+})
+
+test('a network failure is dropped silently and keeps the day unsent', async (t) => {
+  const home = dir(t)
+  globalThis.fetch = async () => { throw new Error('ENOTFOUND relay.an520.fun') }
+  const { rt } = host({ home })
+  assert.deepEqual(await rt.telemetry.send(), { sent: false, reason: 'failed' })
+  // A refused answer is a failure too, not a sent day.
+  globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) })
+  assert.deepEqual(await rt.telemetry.send(), { sent: false, reason: 'failed' })
+  // A network that never answers must time out on its own, not hang the host.
+  globalThis.fetch = (url, options) => new Promise((resolve, reject) => {
+    options.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+  })
+  const slow = host({ home })
+  assert.deepEqual(await slow.rt.telemetry.send(), { sent: false, reason: 'failed' })
+})
+
+test('ANBOT_TELEMETRY=0 turns it off, and ANBOT_TELEMETRY_URL replaces the endpoint', async (t) => {
+  const home = dir(t)
+  const calls = capture()
+  process.env.ANBOT_TELEMETRY = '0'
+  const off = host({ home })
+  assert.equal(off.rt.telemetry.view().available, false)
+  assert.deepEqual(await off.rt.telemetry.send(), { sent: false, reason: 'disabled' })
+  assert.equal(calls.length, 0)
+
+  delete process.env.ANBOT_TELEMETRY
+  process.env.ANBOT_TELEMETRY_URL = 'http://127.0.0.1:8788/v1/telemetry/ping'
+  const on = host({ home })
+  assert.equal((await on.rt.telemetry.send()).sent, true)
+  assert.equal(calls[0].url, 'http://127.0.0.1:8788/v1/telemetry/ping')
+})
+
+test('the day counts Bot turns from Session events and saves them in coarse buckets', async (t) => {
+  const home = dir(t)
+  capture()
+  const { rt, emit } = host({ home })
+  for (let index = 0; index < 7; index += 1) {
+    emit({ id: 'session-a' }, { type: 'turn/start', time: Date.now() })
+  }
+  // Another team's Session does not count.
+  emit({ id: 'session-b' }, { type: 'turn/start', time: Date.now() })
+  await new Promise(resolve => setTimeout(resolve, 10))
+  const payload = await rt.telemetry.payload()
+  assert.equal(payload.usage.turns, '6-20')
+  // A restart the same day keeps the count: the file holds it.
+  const again = host({ home })
+  assert.equal((await again.rt.telemetry.payload()).usage.turns, '6-20')
+})
+
+// The receiver in `telemetry/` repeats these lists in TypeScript; a code added on one
+// side without the other would make every ping carrying it answer 400.
+test('the receiver keeps the same whitelist and error codes as this host', (t) => {
+  const file = join(dirname(new URL(import.meta.url).pathname), '..', '..', 'telemetry', 'shared', 'payload.ts')
+  if (!existsSync(file)) return t.skip('telemetry/ is not in this checkout')
+  const source = readFileSync(file, 'utf8')
+  const array = (name) => {
+    const block = new RegExp(`export const ${name} = \\[([\\s\\S]*?)\\] as const`).exec(source)
+    assert.ok(block, `${name} not found in telemetry/shared/payload.ts`)
+    return [...block[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort()
+  }
+  assert.deepEqual(array('ERROR_CODES'), [...ERROR_CODES].sort())
+  assert.deepEqual(array('TELEMETRY_KEYS'), [...TELEMETRY_KEYS].sort())
+  assert.deepEqual(array('USAGE_KEYS'), [...USAGE_KEYS].sort())
+})
