@@ -269,7 +269,15 @@ export function watchSelfUpdate(options) {
   const download = async () => {
     if (found === undefined) return false
     set({ phase: 'downloading', version: found.version })
-    const { zip, sha256 } = await downloadSelfUpdate({ found, dir, publicKey, fetch, log })
+    let zip, sha256
+    try {
+      ({ zip, sha256 } = await downloadSelfUpdate({ found, dir, publicKey, fetch, log }))
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      log.error(`Anbot: update ${found.version} not downloaded: ${message}`)
+      set({ phase: 'failed', version: found.version, error: message })
+      throw error
+    }
     found = { ...found, zip, sha256 }
     set({ phase: 'downloaded', version: found.version })
     if (ask === undefined || asked === found.version) return true
@@ -279,6 +287,8 @@ export function watchSelfUpdate(options) {
     return true
   }
 
+  // What the failure page's banner waits for: the version and whether its download finished,
+  // the same shape watchUpdates gives `latest()`.
   const run = async () => {
     set({ phase: 'checking' })
     let next
@@ -296,17 +306,16 @@ export function watchSelfUpdate(options) {
     }
     found = next
     log.info(`Anbot: update ${next.version} available`)
+    // Only the release page could be reached: the banner opens it, and nothing installs here.
     if (next.page !== undefined) {
       set({ phase: 'available', version: next.version, page: next.page })
-      return { version: next.version, page: next.page }
+      return { version: next.version, page: next.page, downloaded: Promise.resolve(false) }
     }
     set({ phase: 'available', version: next.version })
-    if (!auto) return next
-    // The failure page's banner waits for `downloaded`, the shape watchUpdates gives it. The
-    // download still settles this check before `latest()` does, as it always has.
-    const downloaded = download().then(() => true, () => false)
-    await downloaded
-    return { version: next.version, downloaded }
+    if (!auto) return { version: next.version, downloaded: Promise.resolve(false) }
+    // The download is handed out, not awaited: the banner reads the version at once and races
+    // `downloaded` against its own clock.
+    return { version: next.version, downloaded: download().then(() => true, () => false) }
   }
 
   const check = () => {

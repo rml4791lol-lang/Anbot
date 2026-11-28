@@ -186,7 +186,9 @@ describe('self-update', () => {
       ask: async (version) => { asked.push(version); return false },
     })
     t.after(() => watcher.stop())
-    await watcher.latest()
+    const found = await watcher.latest()
+    // latest() settles with the check; the download it hands out settles on its own.
+    assert.equal(await found.downloaded, true)
     assert.equal(watcher.state().phase, 'downloaded')
     assert.equal(watcher.state().version, '0.0.4')
     await new Promise(resolve => { setTimeout(resolve, 10) })
@@ -217,7 +219,7 @@ describe('self-update', () => {
     await watcher.latest()
     assert.equal(watcher.state().phase, 'available')
     await assert.rejects(watcher.download(), /signature does not verify/u)
-    assert.equal(watcher.state().phase, 'downloading')
+    assert.equal(watcher.state().phase, 'failed', 'a failed download is a failed update, not a check still on')
   })
 
   test('latest() gives the failure page the version and the download, as watchUpdates does', async (t) => {
@@ -268,7 +270,7 @@ describe('self-update', () => {
     t.after(() => watcher.stop())
     const found = await watcher.latest()
     assert.equal(found.page, page, 'the banner opens the release page')
-    assert.equal(found.downloaded, undefined, 'nothing installs itself without a signed zip')
+    assert.equal(await found.downloaded, false, 'nothing installs itself without a signed zip')
     assert.deepEqual(watcher.state(), { phase: 'available', version: '0.0.4', page, autoUpdate: true })
     await watcher.install()
     assert.equal(quit, 0, 'no swap without a zip')
