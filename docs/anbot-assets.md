@@ -1,0 +1,78 @@
+# Anbot 视觉资产地图
+
+本文记录 Anbot 当前视觉资产放在哪里、谁在用、还缺什么。仓库是资产的唯一来源；聊天目录里的设计稿只是工作副本，不作为发布依据。
+
+## 资产分层
+
+| 层 | 作用 | 当前位置 | 状态 |
+|---|---|---|---|
+| 品牌层 | 应用图标、托盘、启动页主视觉 | `app/assets/` | 已有；当前桌面应用使用 |
+| 模型人格层 | 七个模型人格的静态主图与动态头像 | `ds-bot/assets/personas/` | 六个人格为 v8.4 动态帧包；DeepSeek 为主图 |
+| 通用 Avatar 标记 | 用户可选的 15 个内置纸片标记 | `ds-bot/assets/marks/` | 已有；由 `dev/anbot-assets.mjs` 生成到客户端 |
+| 共用 UI 状态层 | Bot 列表 hover / selected / disabled、状态徽章、聊天头部、Agent 面板、空态 / 错误态 | 未建 | 待设计 |
+| 动效层 | Live Avatar 的 7 帧、专属动作、切换节奏 | `ds-bot/assets/personas/` | 六个人格已有；运行组件尚未接入 |
+| 营销层 | 社交封面、发布图、商店截图 | 未建 | 待设计 |
+| 源文件与授权 | 可编辑源、构建记录、授权说明 | `ds-bot/assets/personas/*/build-report.json`、`manifest.json` | 部分；原始 Prompt / 源 PNG 尚未入库 |
+
+## 模型人格
+
+`ds-bot/assets/personas/manifest.json` 是唯一清单，包含 id、标签、状态、专属动作、运动参数和文件路径。
+
+| id | 角色 | 动作 | 状态 |
+|---|---|---|---|
+| `deepseek` | 大肥鱼 | 静态主图 | master only |
+| `gpt` | 白龙 | 展翼 | approved |
+| `qwen` | 蓝扇 | 掩扇轻笑 | approved |
+| `kimi` | 月牙 | 月牙眨眼 | approved |
+| `claude` | 橙书 | 书中抬头 | approved |
+| `gemini` | 紫猫 | 猫爪探路 | approved |
+| `glm` | 黑猫 | 提裙礼 | approved |
+
+每个动态人格有 7 帧：`open / closed / p0 / p1 / p2 / p3 / sig`。帧高统一 360 px，宽度按动作保留，不做方形裁切。`faceTrack` 是 `open → p0 → p1 → p2 → p3 → sig → p3 → p2 → p1 → p0 → open`。
+
+## 命名
+
+- 人格 id：小写、稳定、不要带版本号；`gpt` 不写成 `gpt-v8`。
+- 帧：只使用上面的 7 个固定名字。
+- 版本：写在 `manifest.json` 的 `version`，不写进目录名。
+- 构建产物：`<persona>/<frame>.webp`、`face-sheet.png`、`sprites.json`、`build-report.json`。
+- 应用图标：沿用 `app/assets` 现有的平台命名，不复制到人格目录。
+
+## 还缺的资产
+
+按优先级：
+
+1. **P0：运行接入。** 动态人格还没有接到 `characters.js` / sidebar / Bot 列表；当前运行时仍使用 `ds-bot/assets/marks` 的 open/closed bitmap 和旧 vector 角色。接入需要一个独立的 Live Avatar 组件，不能把 7 帧硬塞进现有的两帧 `ANBOT_MARKS`。
+2. **P0：DeepSeek 动态帧。** 目前只有 1024 主图和 512/256/160/64/32 固定尺寸。要作为第七个动态人格，需要补齐 7 帧。
+3. **P1：共用 UI 状态。** Bot 列表的 hover / selected / disabled、状态徽章、聊天头部、Agent 面板、空态、错误态都还没有资产规范。
+4. **P1：fallback。** 新 Bot、未知模型、加载失败时应落到 `anbot` 标记；目前只在现有 marks 里有 `anbot`，没有独立的 fallback 说明和测试。
+5. **P1：源文件。** v8.4 只有派生 WebP 和构建记录；原始 Prompt、源 PNG / PSD 不在仓库。复现同一版之前需要补齐，否则只能改派生图。
+6. **P2：营销层。** 没有发布封面、商店截图、社交图；这些应在视觉方向稳定后再做，避免和产品内形象分叉。
+7. **P2：品牌应用。** Dock、启动页、通知图标目前复用 `app/assets`；如果要做独立的品牌套件，应先定平台尺寸和深浅底规则。
+
+## 更新流程
+
+1. 在 `ds-bot/assets/personas/<id>/` 替换或新增帧，同时更新 `sprites.json` 和 `build-report.json`。
+2. 更新 `manifest.json` 的版本、状态、动作或运动参数。
+3. 运行：
+
+   ```sh
+   node scripts/assets/validate-personas.mjs
+   ```
+
+4. 提交时把帧、清单、构建记录放在同一个 commit；CI 会重复校验。
+5. 需要发布预览时，用 `face-sheet.png` 做审阅图，不从运行时截图反推资产。
+
+## GitHub 维护
+
+- 资产直接进主仓库，不再单独维护一个 `anbot-assets` 仓库。
+- `.github/workflows/assets.yml` 在 `ds-bot/assets/personas/**`、`scripts/assets/**` 或工作流自身变化时运行校验。
+- 二进制文件目前直接入库；单个人格帧包约 1 MB 以内，暂不引入 Git LFS。如果以后加入 PSD、视频或大尺寸源文件，再按文件类型引入 LFS，不要整体迁移现有 WebP。
+- 资产是 Anbot 原创，随仓库 Apache-2.0；模型名称只用于人格标识，不代表厂商官方形象或背书。
+
+## 相关文档
+
+- [资产设计说明](plans/2026-11-29-anbot-asset-system.md)
+- [模型人格清单与规则](../ds-bot/assets/personas/README.md)
+- [UI 设计标准](design/ui-standard.md)
+- [启动窗口：领航鲸](plans/2026-10-26-start-window.md)
