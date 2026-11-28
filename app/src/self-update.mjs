@@ -311,7 +311,7 @@ export function watchSelfUpdate(options) {
       set({ phase: 'available', version: next.version, page: next.page })
       return { version: next.version, page: next.page, downloaded: Promise.resolve(false) }
     }
-    set({ phase: 'available', version: next.version })
+    set({ phase: 'available', version: next.version, canDownload: true })
     if (!auto) return { version: next.version, downloaded: Promise.resolve(false) }
     // The download is handed out, not awaited: the banner reads the version at once and races
     // `downloaded` against its own clock.
