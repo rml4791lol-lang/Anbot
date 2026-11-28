@@ -485,11 +485,12 @@ img{display:block;max-width:100%}
 @media(max-width:900px){.sec-head{display:block}.sec-head p{text-align:left;margin-top:16px;max-width:100%}}
 .team-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .role{
-  background:var(--paper);border:1px solid rgba(10,10,12,.14);
+  cursor:pointer;background:var(--paper);border:1px solid rgba(10,10,12,.14);
   padding:clamp(18px,2vw,26px);min-height:248px;display:flex;flex-direction:column;
   transition:transform .4s var(--ease),box-shadow .4s;
 }
 .role:hover{transform:translateY(-3px);box-shadow:0 20px 40px rgba(10,10,12,.08)}
+.role:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 .role .r-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:auto}
 .role .r-id{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--ink-2)}
 .role .r-dot{width:7px;height:7px;border-radius:50%;background:var(--blue)}
@@ -540,7 +541,7 @@ img{display:block;max-width:100%}
 .bl-stage-top b,.bl-stage-foot b{font-weight:600;color:#0c0c0e}
 .bl-form{color:#e8401c!important}
 .bl-figure{position:absolute;inset:48px 12px 44px;z-index:1;display:grid;place-items:center;transform-origin:50% 76%}
-.bl-figure img{position:relative;width:96%;height:96%;object-fit:contain;filter:drop-shadow(0 26px 20px rgba(12,12,14,.14));transition:opacity .12s}
+.bl-figure img{position:relative;width:96%;height:96%;object-fit:contain;filter:drop-shadow(0 26px 20px rgba(12,12,14,.14));transition:opacity .18s ease}
 .bl-figure.portrait img{width:74%;height:80%;object-fit:cover;border-radius:50%;border:1px solid rgba(12,12,14,.16);background:#ece5d8;filter:drop-shadow(0 20px 16px rgba(12,12,14,.14))}
 .bl-orbit{position:absolute;width:78%;aspect-ratio:1;border-radius:50%;border:1px dashed rgba(12,12,14,.18);transform:rotate(-12deg)}
 .bl-orbit::after{content:"";position:absolute;right:9%;top:14%;width:5px;height:5px;border-radius:50%;background:#ff4d1f}
@@ -554,6 +555,10 @@ img{display:block;max-width:100%}
 .bl-spark i:nth-child(1){left:20%;top:22%}.bl-spark i:nth-child(2){right:18%;top:30%;background:#0c0c0e}.bl-spark i:nth-child(3){left:28%;bottom:20%;background:#ffb08a}
 .bl-zzz{position:absolute;right:17%;top:18%;font:500 10px/1 var(--mono);letter-spacing:.12em;color:rgba(12,12,14,.55);opacity:0}
 .bl-stage:hover{box-shadow:0 34px 90px rgba(0,0,0,.42)}
+.bl-stage{cursor:pointer}
+.bl-stage:focus-visible{outline:2px solid var(--blue-2);outline-offset:4px}
+.bl-figure.switching img{opacity:0}
+@media(prefers-reduced-motion:reduce){.bl-figure img{animation:none!important}.bl-figure .bl-bubble,.bl-figure .bl-scan,.bl-figure .bl-spark,.bl-figure .bl-zzz{animation:none!important}}
 .bl-figure[data-state="idle"] img{animation:blIdle 4.4s ease-in-out infinite}
 .bl-figure[data-state="thinking"] img{animation:blThink 3.2s ease-in-out infinite}
 .bl-figure[data-state="thinking"] .bl-bubble{animation:blBubble 2.6s ease-in-out infinite}
@@ -609,10 +614,11 @@ img{display:block;max-width:100%}
 .faces-label{display:flex;justify-content:space-between;gap:20px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-2);margin-bottom:16px}
 .faces-label b{color:var(--blue);font-weight:600}
 .picker-rail{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;gap:8px;align-items:center}
-.bot-picker{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none;scroll-behavior:smooth;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+.bot-picker{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none;scroll-behavior:smooth;scroll-snap-type:x proximity;overscroll-behavior-x:contain;cursor:grab;user-select:none}
+.bot-picker.dragging{cursor:grabbing;scroll-behavior:auto}
 .bot-picker::-webkit-scrollbar{display:none}
 .bot-picker button{flex:none;width:clamp(72px,5.2vw,80px);background:none;border:0;padding:0;text-align:center;cursor:pointer;color:var(--ink-2);scroll-snap-align:start}
-.bot-picker img{width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#E8E1D3;border:1px solid rgba(10,10,12,.1);transition:transform .25s var(--ease),border-color .25s,outline-color .25s}
+.bot-picker img{width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#E8E1D3;border:1px solid rgba(10,10,12,.1);transition:transform .25s var(--ease),border-color .25s,outline-color .25s;pointer-events:none;-webkit-user-drag:none}
 .bot-picker button[data-key="anbot"] img{background:#fff}
 .bot-picker span{display:block;font:500 12px/1 var(--mono);margin-top:7px;white-space:nowrap}
 .bot-picker button:hover img{transform:translateY(-3px);border-color:rgba(255,77,31,.45)}
@@ -1195,7 +1201,7 @@ body{font-size:16px}
   <link rel="preload" as="image" href="assets/anbot/barista-160.webp">
   <link rel="preload" as="image" href="assets/anbot/skater-160.webp">
   <link rel="preload" as="image" href="assets/anbot/raincoat-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/anbot-512.webp">
+  <link rel="preload" as="image" href="assets/anbot/anbot-mascot-512.webp">
   <link rel="preload" as="image" href="assets/anbot/hero-paper.webp">
 <script type="application/ld+json">
 {
@@ -1631,7 +1637,7 @@ body{font-size:16px}
       <p>主 Bot 建队、派活。执行 Bot 干活。</p>
     </div>
     <div class="team-grid">
-      <div class="role">
+      <div class="role" data-bot="headphone" role="button" tabindex="0" aria-label="在 Bot Lab 查看 Coder">
         <div class="r-top"><span class="r-id">ROLE 01</span><span class="r-dot"></span></div>
         <div class="r-face"><img decoding="sync" src="assets/anbot/headphone-160.webp" alt="Coder 纸雕角色"></div>
         <h3>Coder</h3>
@@ -1639,7 +1645,7 @@ body{font-size:16px}
         <p>读代码、改文件、跑测试。</p>
         <div class="chips"><span>读写工作区</span><span>执行命令</span></div>
       </div>
-      <div class="role">
+      <div class="role" data-bot="glasses" role="button" tabindex="0" aria-label="在 Bot Lab 查看 Reviewer">
         <div class="r-top"><span class="r-id">ROLE 02</span><span class="r-dot"></span></div>
         <div class="r-face"><img decoding="sync" src="assets/anbot/glasses-160.webp" alt="Reviewer 纸雕角色"></div>
         <h3>Reviewer</h3>
@@ -1647,7 +1653,7 @@ body{font-size:16px}
         <p>只报可触发的缺陷。</p>
         <div class="chips"><span>只读代码</span><span>不写文件</span></div>
       </div>
-      <div class="role">
+      <div class="role" data-bot="detective" role="button" tabindex="0" aria-label="在 Bot Lab 查看 Tester">
         <div class="r-top"><span class="r-id">ROLE 03</span><span class="r-dot"></span></div>
         <div class="r-face"><img decoding="sync" src="assets/anbot/detective-160.webp" alt="Tester 纸雕角色"></div>
         <h3>Tester</h3>
@@ -1668,7 +1674,7 @@ body{font-size:16px}
           <span class="bl-spark" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="bl-zzz" aria-hidden="true">Z z z</span>
         </div>
-        <div class="bl-stage-foot"><span>PAPER / 纸雕</span><b>10 MOTION</b></div>
+        <div class="bl-stage-foot"><span>PAPER / 纸雕</span><b>CLICK / 10 MOTION</b></div>
       </div>
       <div class="bl-copy">
         <div class="bl-kicker">BOT LAB / 角色预览</div>
@@ -1678,40 +1684,34 @@ body{font-size:16px}
         <div class="bl-chips" id="blChips"><span>拆解</span><span>派活</span><span>收口</span></div>
         <div class="bl-live" id="blLive"><div class="bl-live-head"><span class="bl-live-label">MOTION / 所有可动状态</span><b class="bl-live-now" id="blStateNow">IDLE · 待机</b></div><div class="bl-live-states"><button type="button" data-state="idle" class="on" aria-pressed="true">IDLE</button><button type="button" data-state="thinking" aria-pressed="false">THINKING</button><button type="button" data-state="working" aria-pressed="false">WORKING</button><button type="button" data-state="done" aria-pressed="false">DONE</button><button type="button" data-state="happy" aria-pressed="false">HAPPY</button><button type="button" data-state="sleepy" aria-pressed="false">SLEEPY</button><button type="button" data-state="surprised" aria-pressed="false">SURPRISED</button><button type="button" data-state="look" aria-pressed="false">LOOK</button><button type="button" data-state="nod" aria-pressed="false">NOD</button><button type="button" data-state="error" aria-pressed="false">ERROR</button></div></div>
       </div>
-      <div class="bl-side"><span>21 个角色</span><b>滚下面的脸</b></div>
+      <div class="bl-side"><span>15 个角色</span><b>滚下面的脸</b></div>
     </div>
 
     <div class="bot-picker-wrap">
-      <div class="faces-label"><span><b id="faceCount">21</b> 张脸 / 滚动 · 点一张换角色</span><span>SHAPE &amp; COLOR</span></div>
+      <div class="faces-label"><span><b id="faceCount">15</b> 张脸 / 滚动 · 点一张换角色</span><span>SHAPE &amp; COLOR</span></div>
       <div class="picker-rail">
         <button class="picker-arrow" id="pickerPrev" type="button" aria-label="向前滚动角色" disabled>←</button>
         <div class="bot-picker" id="botPicker" aria-label="选择 Bot 角色预览">
-          <button class="on" type="button" data-key="anbot" data-kind="fish" data-name="Anbot" data-role="主 Bot · 团队编排" data-note="给一个目标，拆给对的 Bot，再把结果收回来。" data-chips="拆解|派活|收口" data-full="assets/anbot/anbot-mascot-512.webp" data-closed="assets/anbot/anbot-mascot-closed-512.webp" aria-pressed="true"><img decoding="sync" src="assets/anbot/anbot-160.webp" alt="Anbot 纸雕拟人形象"><span>Anbot</span></button>
-          <button type="button" data-key="headphone" data-kind="bot" data-name="Coder" data-role="执行 Bot · 开发调试" data-note="读代码、改文件、跑测试，改完就交。" data-chips="读写工作区|执行命令" aria-pressed="false"><img decoding="sync" src="assets/anbot/headphone-160.webp" alt="Coder"><span>Coder</span></button>
-          <button type="button" data-key="glasses" data-kind="bot" data-name="Reviewer" data-role="审查 Bot · 只读" data-note="只报可触发的缺陷，不写文件。" data-chips="只读代码|风险定位" aria-pressed="false"><img decoding="sync" src="assets/anbot/glasses-160.webp" alt="Reviewer"><span>Reviewer</span></button>
-          <button type="button" data-key="scarf" data-kind="bot" data-name="Editor" data-role="文档 Bot · 编辑" data-note="润色、校对、把多份材料统一成一种口径。" data-chips="结构化|统一口径" aria-pressed="false"><img decoding="sync" src="assets/anbot/scarf-160.webp" alt="Editor"><span>Editor</span></button>
-          <button type="button" data-key="nightcap" data-kind="bot" data-name="Archivist" data-role="记忆 Bot · 上下文" data-note="整理对话、决定什么值得记、什么该忘。" data-chips="摘要|归档" aria-pressed="false"><img decoding="sync" src="assets/anbot/nightcap-160.webp" alt="Archivist"><span>Archivist</span></button>
-          <button type="button" data-key="overalls" data-kind="bot" data-name="Operator" data-role="系统 Bot · 运维" data-note="接 API、跑脚本、把重复动作变成一条命令。" data-chips="接系统|跑脚本" aria-pressed="false"><img decoding="sync" src="assets/anbot/overalls-160.webp" alt="Operator"><span>Operator</span></button>
-          <button type="button" data-key="chef" data-kind="bot" data-name="Builder" data-role="构建 Bot · 产物" data-note="做表、打包、把半成品变成能交付的东西。" data-chips="表格|打包" aria-pressed="false"><img decoding="sync" src="assets/anbot/chef-160.webp" alt="Builder"><span>Builder</span></button>
-          <button type="button" data-key="wizard" data-kind="bot" data-name="Planner" data-role="规划 Bot · 调度" data-note="拆步骤、排优先级、盯住整条链路。" data-chips="拆解|排期" aria-pressed="false"><img decoding="sync" src="assets/anbot/wizard-160.webp" alt="Planner"><span>Planner</span></button>
-          <button type="button" data-key="astro" data-kind="bot" data-name="Scout" data-role="侦察 Bot · 资料" data-note="搜公开来源、交叉核对、带链接回来。" data-chips="搜索|溯源" aria-pressed="false"><img decoding="sync" src="assets/anbot/astro-160.webp" alt="Scout"><span>Scout</span></button>
-          <button type="button" data-key="detective" data-kind="bot" data-name="Tester" data-role="测试 Bot · 验收" data-note="复现、验证、出可复核的报告。" data-chips="复现|报告" aria-pressed="false"><img decoding="sync" src="assets/anbot/detective-160.webp" alt="Tester"><span>Tester</span></button>
-          <button type="button" data-key="painter" data-kind="bot" data-name="Designer" data-role="设计 Bot · UI" data-note="改界面、出稿、把感觉做成可评审的页面。" data-chips="UI|视觉" aria-pressed="false"><img decoding="sync" src="assets/anbot/painter-160.webp" alt="Designer"><span>Designer</span></button>
-          <button type="button" data-key="gardener" data-kind="bot" data-name="Curator" data-role="知识 Bot · 资料库" data-note="把散落的文档种成可检索的知识库。" data-chips="整理|索引" aria-pressed="false"><img decoding="sync" src="assets/anbot/gardener-160.webp" alt="Curator"><span>Curator</span></button>
-          <button type="button" data-key="barista" data-kind="bot" data-name="Host" data-role="接待 Bot · 会议" data-note="接会议、排日程、把待办递到该去的地方。" data-chips="会议|日程" aria-pressed="false"><img decoding="sync" src="assets/anbot/barista-160.webp" alt="Host"><span>Host</span></button>
-          <button type="button" data-key="skater" data-kind="bot" data-name="Runner" data-role="执行 Bot · 批量" data-note="批量改、批量跑，一条指令推到底。" data-chips="批量|自动化" aria-pressed="false"><img decoding="sync" src="assets/anbot/skater-160.webp" alt="Runner"><span>Runner</span></button>
-          <button type="button" data-key="raincoat" data-kind="bot" data-name="Guard" data-role="风控 Bot · 边界" data-note="守住权限、隐私和回滚，越界就停。" data-chips="权限|回滚" aria-pressed="false"><img decoding="sync" src="assets/anbot/raincoat-160.webp" alt="Guard"><span>Guard</span></button>
-          <button type="button" data-key="gpt" data-kind="model" data-name="GPT" data-role="模型人格 · 通用推理" data-note="开放式推理、工具调用，接上就能用。" data-chips="模型|推理" data-full="assets/anbot/fish/gpt-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/gpt-160.webp" alt="GPT 模型人格"><span>GPT</span></button>
-          <button type="button" data-key="qwen" data-kind="model" data-name="Qwen" data-role="模型人格 · 中文长文" data-note="中文长文、结构化输出，读得懂本地上下文。" data-chips="模型|中文" data-full="assets/anbot/fish/qwen-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/qwen-160.webp" alt="Qwen 模型人格"><span>Qwen</span></button>
-          <button type="button" data-key="kimi" data-kind="model" data-name="Kimi" data-role="模型人格 · 长上下文" data-note="长上下文、整份材料读完再答。" data-chips="模型|长文" data-full="assets/anbot/fish/kimi-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/kimi-160.webp" alt="Kimi 模型人格"><span>Kimi</span></button>
-          <button type="button" data-key="claude" data-kind="model" data-name="Claude" data-role="模型人格 · 写作审阅" data-note="写作、审阅、把长文档收成可读的版本。" data-chips="模型|写作" data-full="assets/anbot/fish/claude-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/claude-160.webp" alt="Claude 模型人格"><span>Claude</span></button>
-          <button type="button" data-key="gemini" data-kind="model" data-name="Gemini" data-role="模型人格 · 多模态" data-note="图、文、表一起读，跨模态接活。" data-chips="模型|多模态" data-full="assets/anbot/fish/gemini-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/gemini-160.webp" alt="Gemini 模型人格"><span>Gemini</span></button>
-          <button type="button" data-key="glm" data-kind="model" data-name="GLM" data-role="模型人格 · 本机中文" data-note="本机中文、工具调用，适合本地工作流。" data-chips="模型|本机" data-full="assets/anbot/fish/glm-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/fish/glm-160.webp" alt="GLM 模型人格"><span>GLM</span></button>
+          <button class="on" type="button" data-key="anbot" data-kind="character" data-name="Anbot" data-role="主 Bot · 团队编排" data-note="给一个目标，拆给对的 Bot，再把结果收回来。" data-chips="拆解|派活|收口" data-full="assets/anbot/anbot-mascot-512.webp" data-closed="assets/anbot/anbot-mascot-closed-512.webp" aria-pressed="true"><img decoding="sync" src="assets/anbot/anbot-160.webp" alt="Anbot 纸雕拟人形象"><span>Anbot</span></button>
+          <button type="button" data-key="headphone" data-kind="bot" data-name="Coder" data-role="执行 Bot · 开发调试" data-note="读代码、改文件、跑测试，改完就交。" data-chips="读写工作区|执行命令" data-full="assets/anbot/headphone-512.webp" data-closed="assets/anbot/headphone-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/headphone-160.webp" alt="Coder"><span>Coder</span></button>
+          <button type="button" data-key="glasses" data-kind="bot" data-name="Reviewer" data-role="审查 Bot · 只读" data-note="只报可触发的缺陷，不写文件。" data-chips="只读代码|风险定位" data-full="assets/anbot/glasses-512.webp" data-closed="assets/anbot/glasses-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/glasses-160.webp" alt="Reviewer"><span>Reviewer</span></button>
+          <button type="button" data-key="scarf" data-kind="bot" data-name="Editor" data-role="文档 Bot · 编辑" data-note="润色、校对、把多份材料统一成一种口径。" data-chips="结构化|统一口径" data-full="assets/anbot/scarf-512.webp" data-closed="assets/anbot/scarf-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/scarf-160.webp" alt="Editor"><span>Editor</span></button>
+          <button type="button" data-key="nightcap" data-kind="bot" data-name="Archivist" data-role="记忆 Bot · 上下文" data-note="整理对话、决定什么值得记、什么该忘。" data-chips="摘要|归档" data-full="assets/anbot/nightcap-512.webp" data-closed="assets/anbot/nightcap-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/nightcap-160.webp" alt="Archivist"><span>Archivist</span></button>
+          <button type="button" data-key="overalls" data-kind="bot" data-name="Operator" data-role="系统 Bot · 运维" data-note="接 API、跑脚本、把重复动作变成一条命令。" data-chips="接系统|跑脚本" data-full="assets/anbot/overalls-512.webp" data-closed="assets/anbot/overalls-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/overalls-160.webp" alt="Operator"><span>Operator</span></button>
+          <button type="button" data-key="chef" data-kind="bot" data-name="Builder" data-role="构建 Bot · 产物" data-note="做表、打包、把半成品变成能交付的东西。" data-chips="表格|打包" data-full="assets/anbot/chef-512.webp" data-closed="assets/anbot/chef-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/chef-160.webp" alt="Builder"><span>Builder</span></button>
+          <button type="button" data-key="wizard" data-kind="bot" data-name="Planner" data-role="规划 Bot · 调度" data-note="拆步骤、排优先级、盯住整条链路。" data-chips="拆解|排期" data-full="assets/anbot/wizard-512.webp" data-closed="assets/anbot/wizard-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/wizard-160.webp" alt="Planner"><span>Planner</span></button>
+          <button type="button" data-key="astro" data-kind="bot" data-name="Scout" data-role="侦察 Bot · 资料" data-note="搜公开来源、交叉核对、带链接回来。" data-chips="搜索|溯源" data-full="assets/anbot/astro-512.webp" data-closed="assets/anbot/astro-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/astro-160.webp" alt="Scout"><span>Scout</span></button>
+          <button type="button" data-key="detective" data-kind="bot" data-name="Tester" data-role="测试 Bot · 验收" data-note="复现、验证、出可复核的报告。" data-chips="复现|报告" data-full="assets/anbot/detective-512.webp" data-closed="assets/anbot/detective-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/detective-160.webp" alt="Tester"><span>Tester</span></button>
+          <button type="button" data-key="painter" data-kind="bot" data-name="Designer" data-role="设计 Bot · UI" data-note="改界面、出稿、把感觉做成可评审的页面。" data-chips="UI|视觉" data-full="assets/anbot/painter-512.webp" data-closed="assets/anbot/painter-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/painter-160.webp" alt="Designer"><span>Designer</span></button>
+          <button type="button" data-key="gardener" data-kind="bot" data-name="Curator" data-role="知识 Bot · 资料库" data-note="把散落的文档种成可检索的知识库。" data-chips="整理|索引" data-full="assets/anbot/gardener-512.webp" data-closed="assets/anbot/gardener-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/gardener-160.webp" alt="Curator"><span>Curator</span></button>
+          <button type="button" data-key="barista" data-kind="bot" data-name="Host" data-role="接待 Bot · 会议" data-note="接会议、排日程、把待办递到该去的地方。" data-chips="会议|日程" data-full="assets/anbot/barista-512.webp" data-closed="assets/anbot/barista-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/barista-160.webp" alt="Host"><span>Host</span></button>
+          <button type="button" data-key="skater" data-kind="bot" data-name="Runner" data-role="执行 Bot · 批量" data-note="批量改、批量跑，一条指令推到底。" data-chips="批量|自动化" data-full="assets/anbot/skater-512.webp" data-closed="assets/anbot/skater-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/skater-160.webp" alt="Runner"><span>Runner</span></button>
+          <button type="button" data-key="raincoat" data-kind="bot" data-name="Guard" data-role="风控 Bot · 边界" data-note="守住权限、隐私和回滚，越界就停。" data-chips="权限|回滚" data-full="assets/anbot/raincoat-512.webp" data-closed="assets/anbot/raincoat-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/raincoat-160.webp" alt="Guard"><span>Guard</span></button>
         </div>
         <button class="picker-arrow" id="pickerNext" type="button" aria-label="向后滚动角色">→</button>
         <div class="picker-progress"><i id="pickerProgress"></i></div>
       </div>
-      <div class="picker-foot"><span>WHEEL / ARROWS / TOUCH</span><span class="picker-count" id="pickerPos">VIEW 01 / 21</span><span>ALL ROLES →</span></div>
+      <div class="picker-foot"><span>WHEEL / ARROWS / TOUCH</span><span class="picker-count" id="pickerPos">VIEW 01 / 15</span><span>ALL ROLES →</span></div>
     </div>
 
     <div class="presets">
@@ -2174,7 +2174,12 @@ body{font-size:16px}
   var blinkTimer=null;
   var currentOpen='';
   var currentClosed='';
+  var currentBtn=null;
+  var switchTimer=null;
+  var suppressPickerClick=false;
   function pad2(n){return (n<10?'0':'')+n}
+  function clearSwitch(){if(switchTimer){clearTimeout(switchTimer);switchTimer=null}if(blFigure)blFigure.classList.remove('switching')}
+  if(blFace)blFace.addEventListener('load',clearSwitch);
   function syncFaceForState(state){
     if(!blFace)return;
     var src=(state==='sleepy'&&currentClosed)?currentClosed:(currentOpen||blFace.getAttribute('src'));
@@ -2223,16 +2228,17 @@ body{font-size:16px}
   }
   function selectBot(btn,fromUser){
     if(!btn||!blFace)return;
-    var kind=btn.dataset.kind||'bot';
-    var isFish=kind==='fish'||kind==='model';
-    if(blStage)blStage.classList.toggle('fish',isFish);
-    if(blFigure)blFigure.classList.toggle('portrait',!isFish);
+    var hasFull=!!btn.dataset.full;
+    currentBtn=btn;
+    if(blFigure){blFigure.classList.toggle('portrait',!hasFull);blFigure.classList.add('switching')}
     currentOpen=btn.dataset.full||btn.querySelector('img').getAttribute('src');
-    currentClosed=btn.dataset.closed||(kind==='bot'?'assets/anbot/'+btn.dataset.key+'-closed-160.webp':'');
+    currentClosed=btn.dataset.closed||(hasFull?'':'assets/anbot/'+btn.dataset.key+'-closed-160.webp');
     blFace.src=currentOpen;
+    clearTimeout(switchTimer);
+    switchTimer=setTimeout(clearSwitch,280);
     blFace.alt=btn.dataset.name+' 纸雕角色';
     if(currentClosed){var preload=new Image();preload.src=currentClosed}
-    if(blForm)blForm.textContent=kind==='model'?'MODEL / WHITE':(btn.dataset.key==='anbot'?'CHARACTER / PAPER':'BOT / PORTRAIT');
+    if(blForm)blForm.textContent=btn.dataset.key==='anbot'?'CHARACTER / PAPER':'BOT / PAPER';
     blName.textContent=btn.dataset.name;
     blRole.textContent=btn.dataset.role;
     blNote.textContent=btn.dataset.note;
@@ -2257,15 +2263,79 @@ body{font-size:16px}
     botLab.classList.add('pulse');
     setTimeout(function(){botLab.classList.remove('pulse')},1800);
   }
-  faceBtns.forEach(function(btn){btn.addEventListener('click',function(){selectBot(btn,true)})});
+  var STATE_ORDER=['idle','thinking','working','done','happy','surprised','look','nod','sleepy','error'];
+  function cycleState(){var i=STATE_ORDER.indexOf(currentState);setState(STATE_ORDER[(i+1)%STATE_ORDER.length])}
+  function stepBot(dir){
+    if(!faceBtns.length)return;
+    var i=faceBtns.indexOf(currentBtn);if(i<0)i=0;
+    selectBot(faceBtns[(i+dir+faceBtns.length)%faceBtns.length],true);
+  }
+  faceBtns.forEach(function(btn){btn.addEventListener('click',function(){
+    if(suppressPickerClick){suppressPickerClick=false;return}
+    selectBot(btn,true);
+  })});
   blStateBtns.forEach(function(btn){btn.addEventListener('click',function(){setState(btn.dataset.state)})});
+  if(blStage){
+    blStage.setAttribute('role','button');
+    blStage.setAttribute('tabindex','0');
+    blStage.setAttribute('aria-label','点击切换 Bot 动作；左右方向键切换角色');
+    blStage.addEventListener('click',function(e){
+      if(e.target.closest('a,button'))return;
+      cycleState();
+    });
+    blStage.addEventListener('keydown',function(e){
+      if(e.key===' '||e.key==='Enter'){e.preventDefault();cycleState()}
+      else if(e.key==='ArrowLeft'){e.preventDefault();stepBot(-1)}
+      else if(e.key==='ArrowRight'){e.preventDefault();stepBot(1)}
+    });
+  }
+  var pickDrag=null;
   if(picker){
     picker.addEventListener('scroll',updatePickerChrome,{passive:true});
     picker.addEventListener('wheel',function(e){
       if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();picker.scrollLeft+=e.deltaY}
     },{passive:false});
+    picker.addEventListener('keydown',function(e){
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();stepBot(e.key==='ArrowLeft'?-1:1)}
+    });
+    picker.addEventListener('pointerdown',function(e){
+      if(e.pointerType!=='mouse'||e.button!==0)return;
+      pickDrag={x:e.clientX,left:picker.scrollLeft,moved:false};
+      picker.classList.add('dragging');
+    });
+    picker.addEventListener('pointermove',function(e){
+      if(!pickDrag)return;
+      var dx=e.clientX-pickDrag.x;
+      if(Math.abs(dx)>4)pickDrag.moved=true;
+      if(pickDrag.moved){picker.scrollLeft=pickDrag.left-dx;e.preventDefault()}
+    });
+    function endPickDrag(){
+      if(!pickDrag)return;
+      suppressPickerClick=pickDrag.moved;
+      pickDrag=null;
+      picker.classList.remove('dragging');
+      setTimeout(function(){suppressPickerClick=false},0);
+    }
+    picker.addEventListener('pointerup',endPickDrag);
+    picker.addEventListener('pointercancel',endPickDrag);
     window.addEventListener('resize',updatePickerChrome,{passive:true});
   }
+  function warmFaces(){
+    faceBtns.forEach(function(b){
+      ['full','closed'].forEach(function(attr){
+        var src=b.dataset[attr];if(!src)return;
+        var im=new Image();im.src=src;
+      });
+    });
+  }
+  if('requestIdleCallback' in window){requestIdleCallback(warmFaces,{timeout:2600})}else{setTimeout(warmFaces,1800)}
+  document.querySelectorAll('.role[data-bot]').forEach(function(card){
+    function open(){openBotLab(card.dataset.bot)}
+    card.addEventListener('click',open);
+    card.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}
+    });
+  });
   if(pickerPrev)pickerPrev.addEventListener('click',function(){picker.scrollBy({left:-Math.max(280,picker.clientWidth*.72),behavior:reduceMotion?'auto':'smooth'})});
   if(pickerNext)pickerNext.addEventListener('click',function(){picker.scrollBy({left:Math.max(280,picker.clientWidth*.72),behavior:reduceMotion?'auto':'smooth'})});
   selectBot(faceBtns[0],false);
