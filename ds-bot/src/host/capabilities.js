@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto'
+import { bundledCapabilities, chosenOf, extras, extrasView as extrasList, forgetBundled, rememberBundled } from './extras.js'
+import { runInstall } from './install.js'
+import { findExecutable } from './local-agents/discover.js'
 import { encodeUrlComponent } from './secrets.js'
 import { own } from './store.js'
 import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from './skill-catalog.js'
@@ -92,11 +95,14 @@ export function install(rt) {
   let skillChangePending = false
   let catalogCache = []
 
-  const library = () => state.capabilities.items
+  // The team's saved items, with the chosen extras' own items under them: a saved
+  // copy wins, so an edited or hand-written one shadows the bundled one, and a
+  // plugin update that changes a bundled item reaches every team without a write.
+  const library = () => ({ ...bundledCapabilities(state), ...state.capabilities.items })
   const ensureLibrary = () => {
     state.capabilities ??= { items: {} }
     state.capabilities.items ??= {}
-    return library()
+    return state.capabilities.items
   }
   const writeCheck = () => {
     const readOnly = rt.readOnly()
@@ -388,7 +394,9 @@ export function install(rt) {
     const kind = body.kind
     if (!['mcp', 'skill', 'pack'].includes(kind)) throw new Error('Choose an MCP server, skill, or pack.')
     const items = ensureLibrary()
-    const previous = own(items, name)
+    // A bundled item is not in the saved library; its previous form comes from the
+    // merged view, so the ownership and kind checks see it.
+    const previous = own(library(), name)
     if (previous && !ui) editCheck(previous, botId, 'change')
     if (previous && previous.kind !== kind) throw new Error('A capability cannot change its kind. Delete it and save a new one.')
     const now = Date.now()
@@ -442,9 +450,16 @@ export function install(rt) {
     await rt.load()
     writeCheck()
     const items = ensureLibrary()
-    const item = own(items, String(name ?? ''))
+    // A bundled item lives in the merged view, not in the saved library: removing it
+    // means remembering the name, so the next read leaves it out.
+    const item = own(library(), String(name ?? ''))
     if (!item) throw new Error(`No capability named ${name}.`)
     if (!ui) editCheck(item, botId, 'delete')
+    if (forgetBundled(state, item.name)) {
+      for (const bot of Object.values(state.bots)) bot.capabilities = (bot.capabilities ?? []).filter(attached => attached !== item.name)
+      await rt.save()
+      return true
+    }
     delete items[item.name]
     for (const pack of Object.values(items)) if (pack.kind === 'pack') pack.items = (pack.items ?? []).filter(child => child !== item.name)
     for (const bot of Object.values(state.bots)) bot.capabilities = (bot.capabilities ?? []).filter(attached => attached !== item.name)
@@ -456,8 +471,10 @@ export function install(rt) {
   // uses goes: no one is left to ask for it, and approving it would start a server for no one.
   // Anything a pack lists stays.
   const dropOrphanCapabilities = (bot) => {
-    const items = library()
-    const packed = name => Object.values(items).some(item => item.kind === 'pack' && (item.items ?? []).includes(name))
+    // Only the saved items: a bundled one is not this Bot's to drop, and deleting
+    // from the merged view would change nothing on disk.
+    const items = ensureLibrary()
+    const packed = name => Object.values(library()).some(item => item.kind === 'pack' && (item.items ?? []).includes(name))
     for (const name of bot.capabilities ?? []) {
       const item = own(items, name)
       if (item === undefined || item.kind !== 'mcp' || item.transport !== 'stdio' || item.approved === true) continue
@@ -907,7 +924,81 @@ export function install(rt) {
       if (!own(library(), name)) throw new Error(`No capability named ${name}.`)
       return setAttached(bot, name, body.attached === true)
     }
+    // The optional extras (extras.js): the list a page or the first run shows, and
+    // the choice. Turning one off takes back exactly what turning it on wrote.
+    if (endpoint === 'extras-list') {
+      await rt.load()
+      return extrasView()
+    }
+    if (endpoint === 'extras-set') {
+      await rt.load()
+      writeCheck()
+      return setExtras(Array.isArray(body.chosen) ? body.chosen : [])
+    }
+    if (endpoint === 'extras-install') {
+      await rt.load()
+      writeCheck()
+      const extra = own(extras(), String(body.id ?? ''))
+      if (extra?.cli === undefined) throw new Error(`No installable extra named ${body.id}.`)
+      return installCli(extra)
+    }
     throw new Error('Unknown capability operation.')
+  }
+
+  const extraOfCapability = name => Object.values(extras()).find(extra => extra.capability?.name === name)
+
+  // One install per extra at a time; the answer says when it finished.
+  const installing = new Set()
+
+  // A CLI extra is available when its program is on this machine; an installer is
+  // offered only where npm is. Installing runs in the background, and the page
+  // reads the state again rather than waiting here.
+  const extrasView = () => extrasList(chosenOf(state), findExecutable, {
+    installing,
+    canInstall: findExecutable('npm') !== undefined,
+  })
+  async function installCli(extra) {
+    if (installing.has(extra.id)) throw new Error(`${extra.title} is already installing.`)
+    installing.add(extra.id)
+    try {
+      await runInstall(extra.cli.install)
+      void rt.scanLocalAgents?.()
+      return { installed: true }
+    } finally {
+      installing.delete(extra.id)
+    }
+  }
+
+  // Turning an extra on or off. The items it contributes live in the merged view,
+  // so only what has to be stored is: the choice, and the Bot attachments that make
+  // the extra reach a Bot (an auto-attached name on every Bot, as its own switch).
+  async function setExtras(chosen) {
+    const next = [...new Set(chosen.filter(id => own(extras(), id) !== undefined))]
+    const previous = chosenOf(state)
+    const before = new Set(Object.keys(bundledCapabilities(state)))
+    state.extras = { ...state.extras, chosen: next }
+    // Choosing it again takes back a removal.
+    for (const id of next) {
+      const capability = extras()[id].capability
+      if (capability !== undefined) rememberBundled(state, capability.name)
+    }
+    const after = new Set(Object.keys(bundledCapabilities(state)))
+    // Attach what was turned on, detach what was turned off: an extra that stands
+    // for a Bot's ability must actually reach the Bot.
+    for (const name of after) {
+      if (before.has(name) || extraOfCapability(name)?.attach !== true) continue
+      for (const bot of Object.values(state.bots)) {
+        bot.capabilities ??= []
+        if (!bot.capabilities.includes(name)) bot.capabilities.push(name)
+      }
+    }
+    for (const name of before) {
+      if (after.has(name) || extraOfCapability(name)?.attach !== true) continue
+      for (const bot of Object.values(state.bots)) bot.capabilities = (bot.capabilities ?? []).filter(entry => entry !== name)
+    }
+    await rt.save()
+    void rt.scheduleCapabilitiesReconcile?.()
+    return { chosen: next, previous, added: [...after].filter(name => !before.has(name)), removed: [...before].filter(name => !after.has(name)) }
   }
   const secretsChanged = rt.secretsChanged
   rt.secretsChanged = () => {

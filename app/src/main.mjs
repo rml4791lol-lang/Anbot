@@ -78,6 +78,10 @@ const frameFile = join(app.getPath('userData'), 'start-frame.json')
 // Loaded once the start window is up (loadModules).
 let BotBrowserGuests, partitionOf, BotViews, isBotId, importFromBrowser, listSources, applyCookies, CookieImports, parseCookieFile
 let downloadSaver, chooseLocations, defaultPlaces, lang, pickerLabels, pickRoot, programFolder, saveLocations, teamIn, teamsAt, tx, HostProcess
+// The first start's optional extras (extras-choice.mjs): what the card offers, what
+// is ticked now, and the file the answer goes to.
+let EXTRAS_OFFER, defaultChosen, normalizeChosen, saveExtras
+let extrasChosen
 let copySessions, findTeam, importTeam, restoreSessions, teamInUse, teamSizes, userDshHome, copyData, copyReason, moveProblem, BUNDLES, CHECK_PROFILE, PROFILE, ImportFlow
 let watchReleases, watchUpdates, RELEASE_PAGE, getDshRuntimeVersion, electronUpdater
 
@@ -222,6 +226,15 @@ if (canonical !== undefined) {
     },
     onUpdate: (name) => { updateAct(name) },
     onImport: (name, value) => { importFlow?.act(name, value) },
+    // The first start's extras card: a tick changes what the answer will say, and
+    // nothing is installed until 〔继续〕.
+    onExtras: (option, value) => {
+      if (!EXTRAS_OFFER.some(extra => extra.id === option)) return
+      const chosen = new Set(extrasChosen)
+      if (value) chosen.add(option)
+      else chosen.delete(option)
+      extrasChosen = normalizeChosen([...chosen])
+    },
   })
   // A second launch shows the window that is showing: the start window until the hand-off
   // (also after a failed start), then the team window, built anew when it is gone.
@@ -304,6 +317,7 @@ async function loadModules() {
   ;({ parseCookieFile } = cookieFiles)
   ;({ downloadSaver } = downloads)
   ;({ chooseLocations, defaultPlaces, lang, pickerLabels, pickRoot, programFolder, saveLocations, teamIn, teamsAt, tx } = firstRun)
+  ;({ EXTRAS_OFFER, defaultChosen, normalizeChosen, saveExtras } = await import('./extras-choice.mjs'))
   ;({ HostProcess } = hostProcess)
   ;({ copySessions, findTeam, importTeam, restoreSessions, teamInUse, teamSizes, userDshHome } = imports)
   ;({ ImportFlow } = flows)
@@ -412,6 +426,10 @@ async function boot(mine) {
     const where = chooseLocations()
     setPlaces({ dataDir: where.dataDir, workspace: where.workspace })
     importOffer = where.offer
+    // The first start offers the optional extras before the engine reads them: a
+    // team with no CLI on the machine starts either way, and an unticked item is
+    // neither installed nor configured.
+    if (first) await askExtras()
     if (first) startWindow.explain(explainOf({ offered: importOffer !== undefined, team: teamIn(where.dataDir) }))
     else tellLowSpace(where.freeAtStart)
   }
@@ -648,6 +666,26 @@ async function startEngine(mine) {
   // The copying card stays on 「启动团队」 until the engine of the copied team is up.
   if (mine === attempt) startWindow.card(undefined)
   return engine
+}
+
+// The optional extras, asked once on a first start before the engine reads them. The answer goes
+// to a file the plugin takes and removes on its next load (extras-choice.mjs → extras.js); a start
+// that gives way writes nothing, and the plugin then starts with its own defaults.
+async function askExtras() {
+  if (extrasChosen === undefined) extrasChosen = defaultChosen()
+  const signal = AbortSignal.any([copyAbort.signal, bootAbort.signal])
+  const answer = await askCard({
+    kind: 'extras',
+    extras: EXTRAS_OFFER.map(extra => ({ ...extra, on: extrasChosen.includes(extra.id) })),
+  }, { signal })
+  // No answer (a quit, a start over): the defaults are what the app would have offered anyway.
+  if (answer !== 'continue' || signal.aborted) return
+  try {
+    saveExtras(places.dataDir, extrasChosen)
+  } catch (error) {
+    // A failed write is not a failed start: the team goes on with the defaults.
+    console.error('DS Bot: the extras answer was not saved:', error)
+  }
 }
 
 // The import card while the engine warms up on the new data location (windows-onboarding §4,

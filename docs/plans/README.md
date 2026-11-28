@@ -71,3 +71,4 @@
 | [Office 文档](2026-10-27-office-documents.md) | Bot 离线处理 .docx/.pptx/.xlsx：应用带的 payload、`office.js` 命令行、office 路由换成带 `office-tools` 的版本 |
 | [连接器](2026-11-04-connectors.md) | 通用连接器引擎、OAuth、网关、邮箱 |
 | [官方 MCP loopback 与只读工具清单](2026-11-16-official-mcp-loopback.md) | 本地 Agent Bot 的官方 MCP 传输、取消、schema 保真、工具热更新和 `dsbot://tool-inventory` 只读漂移清单 |
+| [团队配置清单（BotSpec）](2026-11-27-team-config-manifest.md) | 一份声明式清单描述分组、Bot 和群聊；校验、差异、应用是同一个计划；设置页、`api/bot` 通道和 `GET/POST /api/bot/v1/spec` 共用一条写路径，运行态和密钥不进清单 |

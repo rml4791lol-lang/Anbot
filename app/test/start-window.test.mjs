@@ -83,9 +83,9 @@ test('only a missing file of the app\'s own says that the install is incomplete'
 })
 
 test('the main process takes only its own acts, each in its own views', () => {
-  assert.deepEqual([...START_ACTS].sort(), ['answer', 'copyDetails', 'handoffDone', 'handoffShow', 'importModel', 'importOption', 'installUpdate', 'manualDownload', 'painted', 'pick', 'reloadView', 'retry', 'saveLog', 'wait'])
-  // The import card's model and options, on a card only. The copy has no stop of its own.
-  for (const name of ['importModel', 'importOption']) {
+  assert.deepEqual([...START_ACTS].sort(), ['answer', 'copyDetails', 'extrasOption', 'handoffDone', 'handoffShow', 'importModel', 'importOption', 'installUpdate', 'manualDownload', 'painted', 'pick', 'reloadView', 'retry', 'saveLog', 'wait'])
+  // The import card's model and options, and the extras card's checkboxes, on a card only.
+  for (const name of ['importModel', 'importOption', 'extrasOption']) {
     assert.equal(acceptsAct(name, 'card'), true, name)
     for (const view of ['boot', 'failed', 'watchdog', 'handoff', 'moving']) assert.equal(acceptsAct(name, view), false, `${name} in ${view}`)
   }

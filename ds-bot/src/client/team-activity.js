@@ -102,6 +102,38 @@ const copyText = () => ({
   detailError: t('Task detail could not be read.'),
   detailModeMismatch: t('Task detail data mode does not match the team activity data.'),
   verification: t('Verification'),
+  botStatus: t('Bot status'),
+  botStatusHint: t('What each Bot is doing now'),
+  working: t('Working'),
+  idle: t('Idle'),
+  needsAttention: t('Needs attention'),
+  inProgress: t('In progress'),
+  notStarted: t('Not started'),
+  paused: t('Paused'),
+  blocked: t('Blocked'),
+  cancelled: t('Cancelled'),
+  unknown: t('Unknown status'),
+  noCurrentTask: t('No current task'),
+  oneTask: t('1 task'),
+  taskCount: t('{count} tasks'),
+  usingTool: t('Using {tool}'),
+  movingSession: t('Moving to a fresh Session'),
+  movingFolder: t('Moving this chat to its new folder'),
+  noCurrentFor: t('No current tasks for {name}.'),
+  taskFlow: t('Task flow'),
+  stepRequested: t('Requested'),
+  stepAssigned: t('Assigned'),
+  stepRunning: t('Running'),
+  stepResult: t('Result'),
+  stepVerifying: t('Verifying'),
+  attemptNumber: t('Attempt {number}'),
+  stepCompleted: t('Completed'),
+  stepDone: t('Done'),
+  stepNotReached: t('Not reached'),
+  unassigned: t('Unassigned'),
+  stageOf: t('Stage {index} of {count}'),
+  completion: t('Completion'),
+  completionHint: t('Only verified acceptance counts as completed.'),
 })
 
 const sourceLabel = (source, copy) => source === 'goal' ? copy.goalTask
@@ -109,6 +141,192 @@ const sourceLabel = (source, copy) => source === 'goal' ? copy.goalTask
     : source === 'board' ? copy.board
       : source === 'ledger' ? copy.ledger : source
 const permissionOf = (role, copy) => !role ? '' : role.main ? copy.mainBot : copy.member
+
+// Task statuses stay the owner's own values in the data; people see the same
+// state in plain words. An unrecognised status is shown as it is, not guessed.
+export const statusLabel = (status, copy) => status === 'working' || status === 'active' ? copy.inProgress
+  : status === 'waiting' ? copy.waiting
+    : status === 'pending' ? copy.notStarted
+      : status === 'paused' ? copy.paused
+        : status === 'done' ? copy.stepDone
+          : status === 'reported' ? copy.reported
+            : status === 'blocked' ? copy.blocked
+              : status === 'failed' ? copy.failed
+                : status === 'cancelled' ? copy.cancelled
+                  : status === 'unknown' ? copy.unknown : status
+
+const stateLabel = (state, copy) => state === 'alert' ? copy.needsAttention
+  : state === 'working' ? copy.working
+    : state === 'waiting' ? copy.waiting : copy.idle
+
+// One bucket per task, so the completion bar adds up to the task count. A
+// task is completed only when its owner says done and its acceptance is verified.
+export function flowBreakdown(tasks = []) {
+  const counts = { total: 0, completed: 0, reported: 0, attention: 0, waiting: 0, working: 0, idle: 0 }
+  for (const task of Array.isArray(tasks) ? tasks : []) {
+    if (!task) continue
+    counts.total += 1
+    const status = String(task.sourceStatus ?? '')
+    const risky = task.evidenceState === 'stale' || task.evidenceState === 'needs-review'
+    if (status === 'done' && task.evidenceState === 'verified') counts.completed += 1
+    else if (!risky && (status === 'done' || status === 'reported')) counts.reported += 1
+    else if (task.displayState === 'alert' || risky) counts.attention += 1
+    else if (task.displayState === 'waiting') counts.waiting += 1
+    else if (task.displayState === 'working') counts.working += 1
+    else counts.idle += 1
+  }
+  return counts
+}
+
+const doingFor = (work, botId) => {
+  if (!work) return undefined
+  const direct = work.bots?.[botId]
+  if (direct && typeof direct === 'object') return direct
+  for (const [roomId, members] of Object.entries(work.rooms ?? {})) {
+    const entry = (Array.isArray(members) ? members : []).find(member => member?.botId === botId)
+    if (entry) return { ...entry, roomId }
+  }
+  return undefined
+}
+
+const doingText = doing => {
+  if (!doing) return ''
+  if (doing.switching) return doing.folder ? t('Moving this chat to its new folder') : t('Moving to a fresh Session')
+  const said = String(doing.said || doing.note || '').trim()
+  if (said) return said
+  if (doing.tool) return [t('Using {tool}', { tool: doing.tool }), doing.target].filter(Boolean).join(' · ')
+  return doing.target ? String(doing.target) : t('Working')
+}
+
+// The roster plus its task-derived state. Live work, when the caller has it,
+// wins over a task's recorded status: it is what the Bot is doing now.
+export function botStatusModel(data, work = null) {
+  const roles = Array.isArray(data?.roles) ? data.roles : []
+  const tasks = Array.isArray(data?.tasks) ? data.tasks : []
+  const activity = Array.isArray(data?.activity) ? data.activity : []
+  const names = new Map(roles.map(role => [role.id, role.name]))
+  const stateWords = { needsAttention: t('Needs attention'), working: t('Working'), waiting: t('Waiting'), idle: t('Idle') }
+  const approvalsByBot = new Map()
+  for (const approval of (work?.approvals ?? [])) {
+    if (approval?.botId) approvalsByBot.set(approval.botId, [...(approvalsByBot.get(approval.botId) ?? []), approval])
+  }
+  return roles.map(role => {
+    const own = tasks.filter(task => task.ownerId === role.id)
+    const newest = [...own].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+    const alerts = own.filter(task => task.displayState === 'alert')
+    const waitingTasks = own.filter(task => task.displayState === 'waiting')
+    const workingTasks = own.filter(task => task.displayState === 'working')
+    const doing = doingFor(work, role.id)
+    const approvals = approvalsByBot.get(role.id) ?? []
+    const waitsOn = work?.waiting?.[role.id]
+    const waitNames = [...(waitsOn?.bots ?? []), ...(waitsOn?.rooms ?? [])].map(id => names.get(id) ?? id)
+    let state = 'idle'
+    if (approvals.length > 0 || alerts.length > 0) state = 'alert'
+    else if (doing) state = 'working'
+    else if (waitNames.length > 0 || waitingTasks.length > 0) state = 'waiting'
+    else if (workingTasks.length > 0) state = 'working'
+    // An idle Bot has no current task; its finished work stays in counts and filters.
+    const liveTask = newest.find(task => !['done', 'reported', 'cancelled', 'failed'].includes(task.sourceStatus)) ?? null
+    const current = state === 'alert' ? alerts[0] ?? liveTask
+      : state === 'waiting' ? waitingTasks[0] ?? liveTask
+        : state === 'working' ? workingTasks[0] ?? liveTask
+          : null
+    const lastAt = [
+      ...activity.filter(item => item.botId === role.id || item.botName === role.name).map(item => item.at),
+      ...own.map(task => task.updatedAt),
+    ].filter(Number.isFinite).sort((a, b) => b - a)[0]
+    return {
+      ...role,
+      state,
+      stateText: stateLabel(state, stateWords),
+      liveText: approvals.length > 0 ? t('Waiting for approval')
+        : doing ? doingText(doing)
+          : waitNames.length > 0 ? t('Waiting for {names}', { names: waitNames.join(', ') }) : '',
+      current: current ?? null,
+      counts: {
+        total: own.length,
+        done: own.filter(task => task.sourceStatus === 'done').length,
+        verified: own.filter(task => task.evidenceState === 'verified').length,
+        working: workingTasks.length,
+        waiting: waitingTasks.length,
+        attention: alerts.length,
+      },
+      lastAt: lastAt ?? null,
+    }
+  })
+}
+
+const latestEvidence = items => [...items].sort((a, b) => (b?.at ?? 0) - (a?.at ?? 0))[0]
+
+// A readable trajectory for one task, built only from records the detail
+// already carries. Reported is not completed: the last step stays open until
+// acceptance is verified and the owner has marked the task done.
+export function taskFlowModel(detail) {
+  if (!detail || typeof detail !== 'object' || !detail.task || detail.empty === true) return null
+  const task = detail.task
+  const evidence = Array.isArray(detail.evidence) ? detail.evidence : []
+  const verification = detail.verification && typeof detail.verification === 'object' ? detail.verification : null
+  const verified = verification?.status === 'verified'
+  const needsReview = verification?.status === 'stale' || verification?.status === 'needs-review'
+  const status = String(task.sourceStatus ?? '')
+  const reported = status === 'done' || status === 'reported'
+  const failed = status === 'failed'
+  const blocked = status === 'blocked'
+  const unknown = status === 'unknown'
+  const cancelled = status === 'cancelled'
+  const waiting = status === 'waiting' || status === 'paused'
+  const startedAt = Number.isFinite(detail.attempt?.startedAt) ? detail.attempt.startedAt
+    : Number.isFinite(detail.checkpoint?.at) ? detail.checkpoint.at : undefined
+  const latest = latestEvidence(evidence)
+  const running = failed ? 'failed'
+    : blocked ? 'blocked'
+      : unknown ? 'unknown'
+        : cancelled ? 'cancelled'
+          : waiting ? 'waiting'
+            : status === 'working' || status === 'active' ? 'current'
+              : detail.attempt || evidence.length > 0 || reported ? 'done' : 'pending'
+  const verifying = verified ? 'done'
+    : needsReview ? 'attention'
+      : reported && !failed && !blocked && !unknown && !cancelled ? 'current' : 'pending'
+  const completed = verified && status === 'done'
+  const step = (id, state, at, item) => ({ id, state, at: Number.isFinite(at) ? at : undefined, item })
+  return {
+    status,
+    verified,
+    completed,
+    steps: [
+      step('requested', 'done', undefined, {
+        source: task.source, stageTitle: task.stageTitle, roomName: task.roomName, subtitle: task.subtitle,
+      }),
+      step('assigned', task.ownerId != null || detail.handoff ? 'done' : 'pending', undefined, {
+        ownerName: task.ownerName, ownerRole: task.ownerRole, handoff: detail.handoff ?? null,
+      }),
+      step('running', running, startedAt, {
+        attemptNumber: detail.attempt?.number, sessionId: detail.attempt?.sessionId,
+        checkpoint: detail.checkpoint?.text ?? '',
+        blockers: (Array.isArray(detail.blockers) ? detail.blockers : []).map(item => item?.text).filter(Boolean),
+      }),
+      step('result', latest ? 'done' : 'pending', latest?.at, { evidence: latest ?? null }),
+      step('verifying', verifying, verification?.verifiedAt, { verification }),
+      step('completed', completed ? 'done' : verified ? 'current' : 'pending', verification?.verifiedAt, { completed }),
+    ],
+  }
+}
+
+const flowLabel = (id, copy) => id === 'requested' ? copy.stepRequested
+  : id === 'assigned' ? copy.stepAssigned
+    : id === 'running' ? copy.stepRunning
+      : id === 'result' ? copy.stepResult
+        : id === 'verifying' ? copy.stepVerifying : copy.stepCompleted
+
+const flowStateLabel = (state, copy) => state === 'done' ? copy.stepDone
+  : state === 'pending' ? copy.stepNotReached
+    : state === 'waiting' ? copy.waiting
+      : state === 'blocked' ? copy.blocked
+        : state === 'failed' ? copy.failed
+          : state === 'unknown' ? copy.unknown
+            : state === 'cancelled' ? copy.cancelled
+              : state === 'attention' ? copy.needsReview : copy.inProgress
 
 export function filterActivityModel(data, filters = {}) {
   const role = filters.role ?? 'all'
@@ -166,17 +384,69 @@ function Filter({ label, value, options, allLabel, onChange }) {
       options.map(option => h('option', { key: option.value, value: option.value }, option.label))))
 }
 
-function RoleStrip({ roles, copy }) {
-  if (roles.length === 0) return null
-  return h('div', { className: 'bt-activity-roster-wrap' },
-    h('div', { className: 'bt-activity-section-head' }, h('span', null, copy.roster)),
-    h('div', { className: 'bt-activity-roster', 'aria-label': copy.roster },
-      roles.map(role => h('div', { key: role.id, className: 'bt-activity-role', 'data-main': role.main || undefined },
-        h(BotAvatar, { bot: role, size: 28, main: role.main }),
-        h('span', { className: 'bt-activity-role-copy' },
-          h('b', null, role.name),
-          h('small', null, role.role || copy.member)),
-        h('em', null, permissionOf(role, copy))))))
+function BotStatusStrip({ bots, copy, filterRole, onRole }) {
+  if (bots.length === 0) return null
+  return h('section', { className: 'bt-activity-bots-wrap' },
+    h('div', { className: 'bt-activity-section-head' },
+      h('span', null, copy.roster),
+      h('small', null, copy.botStatusHint)),
+    h('div', { className: 'bt-activity-bots', role: 'group', 'aria-label': copy.botStatus },
+      bots.map(bot => {
+        const roleText = bot.role || copy.member
+        const permission = permissionOf(bot, copy)
+        const countText = bot.counts.total === 0 ? '' : bot.counts.total === 1 ? copy.oneTask : copy.taskCount.replace('{count}', String(bot.counts.total))
+        const currentTitle = bot.current?.title || copy.noCurrentTask
+        const doingLine = [bot.current?.title, bot.liveText].filter(Boolean).join(' · ') || copy.noCurrentTask
+        return h('button', {
+          key: bot.id,
+          type: 'button',
+          className: 'bt-activity-bot',
+          'data-state': bot.state,
+          'data-main': bot.main || undefined,
+          'data-selected': filterRole === bot.id || undefined,
+          'aria-pressed': filterRole === bot.id,
+          title: [bot.name, roleText, permission, bot.stateText, bot.liveText, currentTitle, countText].filter(Boolean).join(' · '),
+          onClick: () => onRole(filterRole === bot.id ? 'all' : bot.id),
+        },
+        h(BotAvatar, { bot, size: 32, state: bot.state, main: bot.main, live: false, badge: false }),
+        h('span', { className: 'bt-activity-bot-copy' },
+          h('b', null,
+            h('span', { className: 'bt-activity-bot-name' }, bot.name),
+            roleText ? h('span', { className: 'bt-activity-bot-role' }, `· ${roleText}`) : null),
+          h('small', { className: 'bt-activity-bot-state', 'data-state': bot.state },
+            h('i', { className: 'bt-activity-bot-dot', 'data-state': bot.state, 'aria-hidden': true }),
+            h('span', null, bot.stateText)),
+          h('small', { className: 'bt-activity-bot-task', title: doingLine }, doingLine)),
+        h('span', { className: 'bt-activity-bot-tail' },
+          permission ? h('em', null, permission) : null,
+          countText ? h('small', null, countText) : null,
+          bot.lastAt ? h('time', null, when(bot.lastAt)) : null,
+          bot.counts.verified > 0 ? h('small', { className: 'bt-activity-bot-verified' }, `${copy.verified} ${bot.counts.verified}`) : null))
+      })))
+}
+
+function CompletionBar({ counts, copy }) {
+  if (counts.total === 0) return null
+  const buckets = [
+    ['completed', counts.completed, copy.completed],
+    ['reported', counts.reported, copy.reported],
+    ['attention', counts.attention, copy.needsAttention],
+    ['waiting', counts.waiting, copy.waiting],
+    ['working', counts.working, copy.working],
+    ['idle', counts.idle, copy.idle],
+  ].filter(([, count]) => count > 0)
+  return h('section', { className: 'bt-activity-progress', 'aria-label': copy.completion },
+    h('div', { className: 'bt-activity-progress-head' },
+      h('span', null, copy.completion),
+      h('b', null, `${counts.completed}/${counts.total}`)),
+    h('div', { className: 'bt-activity-progress-rail', 'aria-hidden': true },
+      buckets.map(([kind, count]) => h('i', { key: kind, 'data-kind': kind, style: { flexGrow: count } }))),
+    h('div', { className: 'bt-activity-progress-legend' },
+      buckets.map(([kind, count, label]) => h('span', { key: kind, 'data-kind': kind },
+        h('i', { 'aria-hidden': true }),
+        h('b', null, String(count)),
+        label))),
+    h('p', null, copy.completionHint))
 }
 
 function TaskRow({ task, roster, role, selected, copy, onSelect }) {
@@ -186,7 +456,7 @@ function TaskRow({ task, roster, role, selected, copy, onSelect }) {
     h('span', { className: 'bt-activity-task-main' },
       h('span', { className: 'bt-activity-task-title' }, task.title || task.sourceId),
       h('span', { className: 'bt-activity-task-meta' }, `${sourceLabel(task.source, copy)} · ${task.ownerName || copy.noOwner}${roleLabel ? ` · ${roleLabel}` : ''}`),
-      h('span', { className: 'bt-activity-task-state', 'data-status': task.sourceStatus }, task.sourceStatus),
+      h('span', { className: 'bt-activity-task-state', 'data-status': task.sourceStatus, title: task.sourceStatus }, statusLabel(task.sourceStatus, copy)),
       h('span', { className: 'bt-activity-task-evidence', 'data-evidence-state': task.evidenceState ?? 'pending' }, evidenceStateLabel(task.evidenceState, copy))),
     h('time', { className: 'bt-activity-task-time' }, when(task.updatedAt)))
 }
@@ -292,6 +562,101 @@ function EvidenceList({ evidence, selectedId, copy, onSelect }) {
   h('em', null, trustLabel(item.trust, copy)))))
 }
 
+function verificationLabel(status, copy) {
+  return status === 'verified' ? copy.verified
+    : status === 'pending' ? copy.pending
+      : status === 'stale' ? copy.staleEvidence
+        : status === 'needs-review' ? copy.needsReview : status || copy.pending
+}
+
+function stageText(location, copy) {
+  if (!location || !Number.isInteger(location.stageCount) || location.stageCount < 2) return null
+  const index = Math.min(Math.max(0, Number(location.stageIndex) || 0), location.stageCount - 1)
+  return {
+    label: copy.stageOf.replace('{index}', String(index + 1)).replace('{count}', String(location.stageCount)),
+    stage: location.stageTitle || '',
+    goal: location.goalTitle || '',
+    index,
+    count: location.stageCount,
+  }
+}
+
+function StageRail({ location, copy }) {
+  const stage = stageText(location, copy)
+  if (stage === null) return null
+  return h('div', { className: 'bt-flow-stage' },
+    h('div', { className: 'bt-flow-stage-head' },
+      h('span', null, stage.label, stage.stage ? ` · ${stage.stage}` : ''),
+      stage.goal ? h('small', null, `${copy.goal}: ${stage.goal}`) : null),
+    h('div', { className: 'bt-flow-stage-rail', 'aria-hidden': true },
+      Array.from({ length: stage.count }, (_, step) => h('i', {
+        key: step,
+        'data-state': step < stage.index ? 'done' : step === stage.index ? 'current' : 'pending',
+      }))))
+}
+
+function stepText(step, copy) {
+  if (step.id === 'requested') {
+    const item = step.item
+    return [sourceLabel(item.source, copy), item.stageTitle, item.roomName].filter(Boolean).join(' · ')
+  }
+  if (step.id === 'assigned') {
+    const handoff = step.item.handoff
+    if (handoff) {
+      const route = [handoff.from?.name || handoff.from?.id, handoff.to?.name || handoff.to?.id].filter(Boolean).join(' → ')
+      return [route, handoff.name].filter(Boolean).join(' · ') || copy.unassigned
+    }
+    return step.item.ownerName
+      ? `${step.item.ownerName}${step.item.ownerRole ? ` · ${step.item.ownerRole}` : ''}`
+      : copy.unassigned
+  }
+  if (step.id === 'running') {
+    if (step.item.blockers?.length > 0) return step.item.blockers.join(' · ')
+    const attempt = Number.isFinite(step.item.attemptNumber) ? copy.attemptNumber.replace('{number}', String(step.item.attemptNumber)) : ''
+    return [attempt, step.item.checkpoint].filter(Boolean).join(' · ') || (step.state === 'current' ? copy.inProgress : copy.stepNotReached)
+  }
+  if (step.id === 'result') {
+    const item = step.item.evidence
+    if (!item) return copy.stepNotReached
+    const command = item.command
+      ? `${copy.command}: ${item.command.text}${Number.isInteger(item.command.exitCode) ? ` · ${copy.exitCode} ${item.command.exitCode}` : ''}`
+      : ''
+    return [traceTitle(item, copy), traceDetail(item, copy), command].filter(Boolean).join(' · ')
+  }
+  if (step.id === 'verifying') {
+    const verification = step.item.verification
+    if (!verification) return copy.stepNotReached
+    if (verification.status === 'pending') return verification.reason || copy.stepNotReached
+    return [verificationLabel(verification.status, copy), verification.reason].filter(Boolean).join(' · ')
+  }
+  return step.item.completed ? copy.verified : step.state === 'current' ? copy.pending : ''
+}
+
+function TaskFlow({ flow, location, copy }) {
+  if (!flow) return null
+  return h('section', { className: 'bt-flow', 'aria-label': copy.taskFlow },
+    h('div', { className: 'bt-flow-head' },
+      h('h4', null, copy.taskFlow),
+      h('span', { className: 'bt-flow-status', 'data-status': flow.status, title: flow.status }, statusLabel(flow.status, copy))),
+    h(StageRail, { location, copy }),
+    h('ol', { className: 'bt-flow-steps' },
+      flow.steps.map(step => {
+        const text = stepText(step, copy)
+        return h('li', {
+          key: step.id,
+          className: 'bt-flow-step',
+          'data-step': step.id,
+          'data-state': step.state,
+          'aria-current': step.state === 'current' ? 'step' : undefined,
+        },
+        h('span', { className: 'bt-flow-dot', 'aria-hidden': true }),
+        h('div', { className: 'bt-flow-step-copy' },
+          h('b', null, flowLabel(step.id, copy), h('em', { className: 'bt-flow-state' }, flowStateLabel(step.state, copy))),
+          text ? h('span', { title: text }, text) : null,
+          step.at ? h('time', null, when(step.at)) : null))
+      })))
+}
+
 function Detail({ task, detail, detailStatus, detailError, roster, rolesById, allTasks, copy }) {
   const [selectedEvidenceId, setSelectedEvidenceId] = useState(null)
   if (!task) return h('aside', { className: 'bt-activity-detail' }, h('p', { className: 'bt-activity-detail-empty' }, copy.noDetail))
@@ -319,6 +684,7 @@ function Detail({ task, detail, detailStatus, detailError, roster, rolesById, al
   const detailNotice = detailStatus === 'loading' && detail === null ? h('p', { className: 'bt-task-detail-state', role: 'status' }, copy.detailLoading)
     : detail?.empty === true ? h('p', { className: 'bt-task-detail-state', role: 'status' }, copy.detailUnavailable)
       : detailError ? h('p', { className: 'bt-task-detail-state', role: 'alert' }, detail ? copy.detailStale : (detailError || copy.detailError), detail ? h('span', null, detailError) : null) : null
+  const flow = detail && detail.empty !== true ? taskFlowModel(detail) : null
   return h('aside', { className: 'bt-activity-detail', 'aria-label': copy.detail },
     h('div', { className: 'bt-activity-detail-head' },
       h(OwnerMark, { task: shown, roster, role, copy, size: 38 }),
@@ -327,13 +693,14 @@ function Detail({ task, detail, detailStatus, detailError, roster, rolesById, al
         h('span', null, `${sourceLabel(shown.source, copy)} · ${shown.ownerName || copy.noOwner}`),
         h('small', { 'data-main': role?.main || undefined }, shown.ownerKind === 'group' ? copy.room : role ? `${shown.ownerRole || role.role || copy.member} · ${permissionOf(role, copy)}` : copy.noOwner))),
     detailNotice,
+    flow ? h(TaskFlow, { flow, location: detail.location, copy }) : null,
     h('dl', null,
-      h('div', null, h('dt', null, copy.status), h('dd', null, h('span', { className: 'bt-activity-status', 'data-status': shown.sourceStatus }, shown.sourceStatus))),
+      h('div', null, h('dt', null, copy.status), h('dd', null, h('span', { className: 'bt-activity-status', 'data-status': shown.sourceStatus, title: shown.sourceStatus }, statusLabel(shown.sourceStatus, copy)))),
       h('div', null, h('dt', null, copy.evidence), h('dd', null, h('span', { className: 'bt-activity-task-evidence', 'data-evidence-state': shown.evidenceState ?? 'pending' }, evidenceStateLabel(shown.evidenceState, copy)))),
       h('div', null, h('dt', null, copy.sourceId), h('dd', { className: 'bt-activity-id' }, shown.sourceId || shown.id)),
       ...(stageTitle ? [h('div', { key: 'stage' }, h('dt', null, copy.stage), h('dd', null, stageTitle))] : []),
-      ...(detail && attempt ? [h('div', { key: 'attempt' }, h('dt', null, copy.attempt), h('dd', null, h('span', { className: 'bt-activity-id' }, `${attempt.id || copy.none}${attempt.number ? ` · ${attempt.number}` : ''}${attempt.status ? ` · ${attempt.status}` : ''}`)))] : []),
-      ...(detail && handoff ? [h('div', { key: 'handoff' }, h('dt', null, copy.handoffRoute), h('dd', null, [handoff.from?.name || handoff.from?.id, handoff.to?.name || handoff.to?.id].filter(Boolean).join(' → ') || copy.none, handoff.status ? ` · ${handoff.status}` : '', handoff.name ? ` · ${handoff.name}` : ''))] : []),
+      ...(detail && attempt ? [h('div', { key: 'attempt' }, h('dt', null, copy.attempt), h('dd', null, h('span', { className: 'bt-activity-id' }, `${attempt.id || copy.none}${attempt.number ? ` · ${copy.attemptNumber.replace('{number}', String(attempt.number))}` : ''}${attempt.status ? ` · ${statusLabel(attempt.status, copy)}` : ''}`)))] : []),
+      ...(detail && handoff ? [h('div', { key: 'handoff' }, h('dt', null, copy.handoffRoute), h('dd', null, [handoff.from?.name || handoff.from?.id, handoff.to?.name || handoff.to?.id].filter(Boolean).join(' → ') || copy.none, handoff.status ? ` · ${statusLabel(handoff.status, copy)}` : '', handoff.name ? ` · ${handoff.name}` : ''))] : []),
       ...(detail ? [h('div', { key: 'checkpoint' }, h('dt', null, copy.latestCheckpoint), h('dd', null, detail.checkpoint?.text || copy.none))] : []),
       ...(detail && recovery ? [h('div', { key: 'recovery' }, h('dt', null, copy.recovery), h('dd', null, recovery.records?.length > 0 ? recovery.records.map(item => `${item.kind}: ${item.summary}`).join(' · ') : copy.none))] : []),
       ...(detail ? [h('div', { key: 'next' }, h('dt', null, copy.nextAction), h('dd', null, detail.nextAction?.text || copy.none))] : []),
@@ -347,7 +714,7 @@ function Detail({ task, detail, detailStatus, detailError, roster, rolesById, al
       ...(shown.acceptance ? [h('div', { key: 'acceptance' }, h('dt', null, copy.acceptance), h('dd', null, shown.acceptance))] : []),
       ...(shown.note ? [h('div', { key: 'note' }, h('dt', null, copy.note), h('dd', null, shown.note))] : []),
       ...(!detail && shown.evidence ? [h('div', { key: 'evidence' }, h('dt', null, copy.evidence), h('dd', null, shown.evidence))] : []),
-      ...(detail ? [h('div', { key: 'verification' }, h('dt', null, copy.verification), h('dd', null, `${detail.verification?.status || copy.pending}${detail.verification?.reason ? ` · ${detail.verification.reason}` : ''}`))] : []),
+      ...(detail ? [h('div', { key: 'verification' }, h('dt', null, copy.verification), h('dd', null, `${verificationLabel(detail.verification?.status, copy)}${detail.verification?.reason ? ` · ${detail.verification.reason}` : ''}`))] : []),
       ...(warnings.length > 0 ? [h('div', { key: 'warning', className: 'bt-activity-warning' }, h('dt', null, copy.warning), h('dd', null, warnings.join(' · ')))] : [])),
     detail ? h('section', { className: 'bt-task-section' },
       h('h4', null, copy.evidence),
@@ -360,7 +727,7 @@ function Detail({ task, detail, detailStatus, detailError, roster, rolesById, al
     detail && detail.empty !== true ? h(TraceExplorer, { trace: detail.trace, copy, onSelectEvidence: setSelectedEvidenceId }) : null)
 }
 
-export function TeamActivityView({ data, roster, status = 'ready', error = '', selectedId = null, filters = {}, detail = null, detailStatus = 'idle', detailError = '', onSelect = () => {}, onFilter = () => {}, onClose = () => {}, leaving = false }) {
+export function TeamActivityView({ data, roster, status = 'ready', error = '', selectedId = null, filters = {}, work = null, detail = null, detailStatus = 'idle', detailError = '', onSelect = () => {}, onFilter = () => {}, onClose = () => {}, leaving = false }) {
   const copy = copyText()
   const partialData = data
   const partialWarnings = Array.isArray(partialData?.warnings) ? partialData.warnings.map(item => item.message).filter(Boolean) : []
@@ -395,11 +762,18 @@ export function TeamActivityView({ data, roster, status = 'ready', error = '', s
   const empty = allTasks.length === 0 && activity.length === 0
   const noMatch = allTasks.length > 0 && tasks.length === 0
   const noCurrentTasks = allTasks.length === 0
-  const statuses = [...new Set(allTasks.map(task => task.sourceStatus).filter(Boolean))].map(status => ({ value: status, label: status }))
+  const roleFilter = filters.role ?? 'all'
+  const roleName = rolesById.get(roleFilter)?.name || roleFilter
+  const roleHasNoTasks = roleFilter !== 'all' && rolesById.has(roleFilter) && !allTasks.some(task => task.ownerId === roleFilter)
+  const statuses = [...new Set(allTasks.map(task => task.sourceStatus).filter(Boolean))].map(status => ({ value: status, label: statusLabel(status, copy) }))
   const sourceKeys = data?.filters?.sources ?? ['goal', 'handoff']
   const warningMessages = partialWarnings.length > 0 ? partialWarnings : allTasks.flatMap(task => task.warnings ?? [])
   const partial = data?.partial === true || warningMessages.length > 0
   const lockReason = typeof roster?.readOnly === 'string' ? roster.readOnly.trim() : ''
+  const breakdown = flowBreakdown(allTasks)
+  const doneCount = allTasks.filter(task => task.sourceStatus === 'done').length
+  const verifiedCount = Number.isFinite(data?.summary?.verified) ? data.summary.verified : allTasks.filter(task => task.evidenceState === 'verified').length
+  const botStatuses = botStatusModel(data, isLiveDataMode(dataMode) ? work : null)
   const heatmap = (data?.heatmap ?? []).map(cell => h('span', {
     key: cell.day,
     className: 'bt-activity-heat-cell',
@@ -426,7 +800,7 @@ export function TeamActivityView({ data, roster, status = 'ready', error = '', s
   h('b', null, item.botName || 'DS Bot'),
   h('span', null, `${sourceLabel(item.source, copy)}${item.kind ? ` · ${item.kind}` : ''} · ${item.text}`),
   h('time', null, when(item.at))))
-  const taskMessage = noMatch ? copy.noMatch : noCurrentTasks ? copy.noCurrentTasks : ''
+  const taskMessage = noMatch ? (roleHasNoTasks ? copy.noCurrentFor.replace('{name}', roleName) : copy.noMatch) : noCurrentTasks ? copy.noCurrentTasks : ''
   const body = empty
     ? h('div', { className: 'bt-empty bt-activity-empty', role: 'status' }, copy.empty)
     : h('div', { className: 'bt-activity-body' },
@@ -441,11 +815,15 @@ export function TeamActivityView({ data, roster, status = 'ready', error = '', s
     lockReason ? h('p', { className: 'bt-activity-host-read-only', role: 'status' }, copy.readOnlyHost, h('span', null, hostText(lockReason))) : null,
     partial ? h('p', { className: 'bt-activity-partial-note', role: 'status' }, `${copy.partial}: ${warningMessages.join(' · ')}`) : null,
     h('div', { className: 'bt-activity-summary' },
-      h('span', null, h('b', null, String(data?.summary?.active ?? 0)), copy.active),
+      h('span', null, h('b', null, String(data?.summary?.active ?? 0)), copy.inProgress),
       h('span', null, h('b', null, String(data?.summary?.waiting ?? 0)), copy.waiting),
-      h('span', null, h('b', null, String(data?.summary?.attention ?? 0)), copy.attention),
+      h('span', null, h('b', null, String(data?.summary?.attention ?? 0)), copy.needsAttention),
+      h('span', null, h('b', null, String(doneCount)), copy.stepDone),
+      h('span', null, h('b', null, String(verifiedCount)), copy.verified),
       h('span', null, h('b', null, String(data?.summary?.activity ?? 0)), copy.activity)),
-    h(RoleStrip, { roles, copy }),
+    h('div', { className: 'bt-activity-status-band' },
+      h(BotStatusStrip, { bots: botStatuses, copy, filterRole: roleFilter, onRole: id => onFilter({ role: id, source: 'all', status: 'all', attention: false }) }),
+      h(CompletionBar, { counts: breakdown, copy })),
     h('div', { className: 'bt-activity-heat-wrap' },
       h('div', { className: 'bt-activity-section-head' }, h('span', null, copy.sevenDay), h('small', null, copy.activityOnly)),
       h('div', { className: 'bt-activity-heatmap', 'aria-label': copy.sevenDay }, heatmap)),
@@ -500,7 +878,7 @@ export function trapDialogFocus(root) {
   }
 }
 
-export function TeamActivity({ roster, onClose = () => {}, callImpl = apiCall, leaving = false }) {
+function TeamActivityShell({ roster, work = null, onClose = () => {}, callImpl = apiCall, leaving = false }) {
   const [data, setData] = useState(null)
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
@@ -571,7 +949,18 @@ export function TeamActivity({ roster, onClose = () => {}, callImpl = apiCall, l
   }, [selectedTaskId, selectedTaskVersion, callImpl])
   return h('div', { ref: layerRef, className: 'bt-activity-layer', 'data-leaving': leaving || undefined },
     h('div', { className: 'bt-scrim', onMouseDown: onClose }),
-    h(TeamActivityView, { data, roster, status, error, selectedId, filters, detail, detailStatus, detailError, onSelect: setSelectedId, onFilter: setFilters, onClose }))
+    h(TeamActivityView, { data, roster, work, status, error, selectedId, filters, detail, detailStatus, detailError, onSelect: setSelectedId, onFilter: setFilters, onClose }))
+}
+
+// The live work subscription lives only while this dialog is open: the
+// overlay layer must not re-render every other panel on each work tick.
+function TeamActivityLive({ useWork, ...props }) {
+  const work = useWork(value => value)
+  return h(TeamActivityShell, { ...props, work })
+}
+
+export function TeamActivity(props) {
+  return props.useWork ? h(TeamActivityLive, props) : TeamActivityShell(props)
 }
 
 export const TEAM_ACTIVITY_CSS = `
@@ -591,16 +980,49 @@ export const TEAM_ACTIVITY_CSS = `
 .bt-activity-stale,.bt-activity-partial-note,.bt-activity-host-read-only{display:flex;gap:8px;align-items:baseline;margin:0;padding:8px 20px;border-bottom:.5px solid var(--bt-line);font-size:12px;line-height:16px}
 .bt-activity-stale{background:var(--bt-danger-soft);color:var(--bt-danger)}.bt-activity-stale span{color:var(--bt-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-activity-partial-note,.bt-activity-host-read-only{background:var(--bt-tag-bg);color:var(--bt-ink-2)}.bt-activity-host-read-only{color:var(--bt-danger)}
-.bt-activity-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;padding:10px 20px;border-bottom:.5px solid var(--bt-line);background:var(--bt-card)}
+.bt-activity-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:1px;padding:10px 20px;border-bottom:.5px solid var(--bt-line);background:var(--bt-card)}
 .bt-activity-summary span{display:flex;align-items:baseline;gap:5px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}.bt-activity-summary b{font-size:22px;line-height:28px;font-weight:600;color:var(--bt-ink);font-variant-numeric:tabular-nums}
-.bt-activity-roster-wrap,.bt-activity-heat-wrap{border-bottom:.5px solid var(--bt-line);padding:10px 20px}
+.bt-activity-progress{padding:9px 20px 10px;border-bottom:.5px solid var(--bt-line)}
+.bt-activity-status-band>.bt-activity-bots-wrap{border-bottom:0;min-width:0}
+.bt-activity-status-band>.bt-activity-progress{border-bottom:0;border-left:.5px solid var(--bt-line);min-width:0;justify-content:center}
+.bt-activity-progress-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
+.bt-activity-progress-head b{font-size:13px;line-height:18px;font-weight:600;color:var(--bt-ink);font-variant-numeric:tabular-nums}
+.bt-activity-progress-rail{display:flex;height:6px;margin-top:7px;border-radius:999px;background:var(--bt-line);overflow:hidden}
+.bt-activity-progress-rail i{flex-basis:0;min-width:3px}
+.bt-activity-progress-rail i[data-kind=completed]{background:var(--bt-green)}
+.bt-activity-progress-rail i[data-kind=reported]{background:var(--bt-accent)}
+.bt-activity-progress-rail i[data-kind=attention]{background:var(--bt-danger)}
+.bt-activity-progress-rail i[data-kind=waiting]{background:var(--bt-star)}
+.bt-activity-progress-rail i[data-kind=working]{background:color-mix(in srgb,var(--bt-green) 48%,var(--bt-line))}
+.bt-activity-progress-rail i[data-kind=idle]{background:var(--bt-ink-3)}
+.bt-activity-progress-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
+.bt-activity-progress-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.bt-activity-progress-legend i{width:7px;height:7px;border-radius:50%;background:var(--bt-ink-3);corner-shape:round}
+.bt-activity-progress-legend i[data-kind=completed]{background:var(--bt-green)}.bt-activity-progress-legend i[data-kind=reported]{background:var(--bt-accent)}.bt-activity-progress-legend i[data-kind=attention]{background:var(--bt-danger)}.bt-activity-progress-legend i[data-kind=waiting]{background:var(--bt-star)}.bt-activity-progress-legend i[data-kind=working]{background:color-mix(in srgb,var(--bt-green) 48%,var(--bt-line))}
+.bt-activity-progress-legend b{font-weight:600;color:var(--bt-ink);font-variant-numeric:tabular-nums}
+.bt-activity-progress p{margin:6px 0 0;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
+.bt-activity-status-band{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);border-bottom:.5px solid var(--bt-line)}
+.bt-activity-bots-wrap,.bt-activity-heat-wrap{border-bottom:.5px solid var(--bt-line);padding:10px 20px}
 .bt-activity-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
 .bt-activity-section-head small{font-size:10px;line-height:12px;color:var(--bt-ink-3)}
-.bt-activity-roster{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
-.bt-activity-role{display:flex;flex:none;align-items:center;gap:8px;min-width:0;padding:4px 8px 4px 4px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card)}
-.bt-activity-role[data-main]{border-color:color-mix(in srgb,var(--bt-accent) 38%,var(--bt-line-2))}
-.bt-activity-role-copy{display:flex;min-width:0;flex-direction:column;gap:2px}.bt-activity-role-copy b{font-size:12px;line-height:16px;white-space:nowrap}.bt-activity-role-copy small{font-size:11px;line-height:16px;color:var(--bt-ink-3);white-space:nowrap}
-.bt-activity-role em{flex:none;font-style:normal;font-size:11px;line-height:16px;color:var(--bt-ink-3);border:1px solid var(--bt-line);border-radius:999px;padding:0 6px}.bt-activity-role[data-main] em{color:var(--bt-accent);border-color:color-mix(in srgb,var(--bt-accent) 38%,var(--bt-line))}
+.bt-activity-bots{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;overscroll-behavior-x:contain}
+.bt-activity-bot{display:flex;flex:none;align-items:flex-start;gap:8px;width:clamp(240px,22vw,300px);min-height:78px;padding:8px;border:1px solid var(--bt-line);border-radius:12px;background:var(--bt-card);color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer;scroll-snap-align:start;transition:background-color .12s ease,border-color .12s ease}
+.bt-activity-bot:hover{background:var(--bt-hover)}
+.bt-activity-bot[data-main]{border-color:color-mix(in srgb,var(--bt-accent) 30%,var(--bt-line))}
+.bt-activity-bot[data-selected]{border-color:var(--bt-accent);background:var(--bt-accent-soft)}
+.bt-activity-bot:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
+.bt-activity-bot-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:2px}
+.bt-activity-bot-copy b{display:flex;min-width:0;align-items:baseline;gap:5px;font-size:12px;line-height:16px;font-weight:600}
+.bt-activity-bot-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-activity-bot-role{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px;font-weight:400;color:var(--bt-ink-3)}
+.bt-activity-bot-tail em{flex:none;font-style:normal;font-size:11px;line-height:16px;font-weight:500;color:var(--bt-accent);border:1px solid color-mix(in srgb,var(--bt-accent) 38%,var(--bt-line));border-radius:999px;padding:0 5px}
+.bt-activity-bot-state{display:flex;min-width:0;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
+.bt-activity-bot-state span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bt-activity-bot-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--bt-ink-3);corner-shape:round}
+.bt-activity-bot-dot[data-state=working]{background:var(--bt-green)}.bt-activity-bot-dot[data-state=waiting]{background:var(--bt-star)}.bt-activity-bot-dot[data-state=alert]{background:var(--bt-danger)}
+.bt-activity-bot-task{display:-webkit-box;overflow:hidden;font-size:11px;line-height:16px;color:var(--bt-ink-3);-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.bt-activity-bot-tail{display:flex;flex:none;flex-direction:column;align-items:flex-end;gap:2px;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
+.bt-activity-bot-verified{color:var(--bt-green)}
 .bt-activity-heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .bt-activity-heat-cell{display:flex;flex-direction:column;gap:2px;align-items:center;min-width:0;padding:6px 2px;border-radius:6px;background:color-mix(in srgb,var(--bt-accent) calc(var(--bt-heat,0) * 12%),var(--bt-card));font-size:10px;line-height:12px;color:var(--bt-ink-2)}
 .bt-activity-heat-cell b{font-size:13px;line-height:18px;color:var(--bt-ink);font-variant-numeric:tabular-nums}
@@ -610,20 +1032,52 @@ export const TEAM_ACTIVITY_CSS = `
 .bt-activity-attention[data-active]{background:var(--bt-accent-soft);color:var(--bt-accent)}
 .bt-activity-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr) minmax(190px,.65fr);min-height:0;flex:1;overflow:hidden;animation:bt-veil-in .22s ease-out}
 .bt-activity-list{padding:8px;border-right:.5px solid var(--bt-line);overflow:auto;min-width:0}
-.bt-activity-task{display:flex;width:100%;align-items:center;gap:8px;padding:8px;border:0;border-radius:8px;background:none;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
+.bt-activity-task{display:flex;width:100%;min-height:44px;align-items:center;gap:8px;padding:8px;border:0;border-radius:8px;background:none;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
 .bt-activity-task:hover,.bt-activity-task[data-selected]{background:var(--bt-hover)}
 .bt-activity-task:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
 .bt-activity-task-main{display:flex;min-width:0;flex:1;flex-direction:column;gap:2px}
 .bt-activity-task-title{font-size:12px;line-height:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-activity-task-meta,.bt-activity-task-time{font-size:11px;line-height:16px;color:var(--bt-ink-3)}.bt-activity-task-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-activity-task-state{width:max-content;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-2);background:var(--bt-tag-bg);border-radius:999px;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt-activity-task-evidence{width:max-content;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-2);border:1px solid var(--bt-line);border-radius:999px;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt-activity-task-evidence[data-evidence-state=verified]{color:var(--bt-green);border-color:color-mix(in srgb,var(--bt-green) 42%,var(--bt-line))}.bt-activity-task-evidence[data-evidence-state=executed]{color:var(--bt-accent);border-color:color-mix(in srgb,var(--bt-accent) 42%,var(--bt-line))}.bt-activity-task-evidence[data-evidence-state=stale],.bt-activity-task-evidence[data-evidence-state=needs-review]{color:var(--bt-danger)}
-.bt-activity-task-state[data-status=waiting],.bt-activity-status[data-status=waiting]{color:var(--bt-star)}.bt-activity-task-state[data-status=reported],.bt-activity-task-state[data-status=blocked],.bt-activity-task-state[data-status=failed],.bt-activity-task-state[data-status=unknown],.bt-activity-status[data-status=reported],.bt-activity-status[data-status=blocked],.bt-activity-status[data-status=failed],.bt-activity-status[data-status=unknown]{color:var(--bt-danger)}
+.bt-activity-task-state[data-status=waiting],.bt-activity-task-state[data-status=reported],.bt-activity-status[data-status=waiting],.bt-activity-status[data-status=reported]{color:var(--bt-star)}.bt-activity-task-state[data-status=blocked],.bt-activity-task-state[data-status=failed],.bt-activity-task-state[data-status=unknown],.bt-activity-status[data-status=blocked],.bt-activity-status[data-status=failed],.bt-activity-status[data-status=unknown]{color:var(--bt-danger)}
 .bt-activity-task-time{flex:none}
 .bt-activity-owner-mark{display:inline-flex;flex:none;align-items:center;justify-content:center;border-radius:999px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font-size:12px;font-weight:600}
 .bt-activity-detail{padding:16px;border-right:.5px solid var(--bt-line);overflow:auto;min-width:0}
 .bt-activity-detail-head{display:flex;gap:8px;align-items:center;margin-bottom:16px}.bt-activity-detail-head>div{display:flex;min-width:0;flex-direction:column;gap:2px}
 .bt-activity-detail-head b{font-size:13px;line-height:18px;overflow-wrap:anywhere}.bt-activity-detail-head span,.bt-activity-detail-head small{font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow-wrap:anywhere}.bt-activity-detail-head small[data-main]{color:var(--bt-accent)}
 .bt-activity-detail dl{display:flex;flex-direction:column;gap:10px;margin:0}.bt-activity-detail dl>div{display:flex;flex-direction:column;gap:2px}.bt-activity-detail dt{font-size:11px;line-height:16px;color:var(--bt-ink-3)}.bt-activity-detail dd{margin:0;font-size:12px;line-height:16px;color:var(--bt-ink-2);overflow-wrap:anywhere}
+.bt-flow{margin:0 0 16px;padding:10px 12px;border:1px solid var(--bt-line);border-radius:12px;background:var(--bt-card)}
+.bt-flow-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.bt-flow-head h4{margin:0;font-size:12px;line-height:16px;font-weight:600}
+.bt-flow-status{flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-2);background:var(--bt-tag-bg);border-radius:999px;padding:0 6px}
+.bt-flow-status[data-status=done]{color:var(--bt-green)}.bt-flow-status[data-status=waiting],.bt-flow-status[data-status=reported]{color:var(--bt-star)}.bt-flow-status[data-status=blocked],.bt-flow-status[data-status=failed],.bt-flow-status[data-status=unknown]{color:var(--bt-danger)}
+.bt-flow-stage{margin-top:10px;padding:8px;border-radius:8px;background:var(--bt-tag-bg)}
+.bt-flow-stage-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
+.bt-flow-stage-head span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-flow-stage-head small{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
+.bt-flow-stage-rail{display:flex;gap:4px;margin-top:6px}
+.bt-flow-stage-rail i{flex:1;height:4px;border-radius:4px;background:var(--bt-line)}
+.bt-flow-stage-rail i[data-state=done]{background:var(--bt-green)}.bt-flow-stage-rail i[data-state=current]{background:var(--bt-accent)}
+.bt-flow-steps{display:flex;flex-direction:column;margin:10px 0 0;padding:0;list-style:none}
+.bt-flow-step{position:relative;display:grid;grid-template-columns:12px minmax(0,1fr);gap:8px;padding-bottom:10px}
+.bt-flow-step:last-child{padding-bottom:0}
+.bt-flow-step:not(:last-child)::before{content:"";position:absolute;left:5px;top:12px;bottom:-2px;width:1px;background:var(--bt-line)}
+.bt-flow-dot{width:9px;height:9px;margin-top:3px;border-radius:50%;background:var(--bt-ink-3);corner-shape:round}
+.bt-flow-step[data-state=done] .bt-flow-dot{background:var(--bt-green)}
+.bt-flow-step[data-state=current] .bt-flow-dot{background:var(--bt-accent)}
+.bt-flow-step[data-state=waiting] .bt-flow-dot{background:var(--bt-star)}
+.bt-flow-step[data-state=attention] .bt-flow-dot{background:var(--bt-star)}
+.bt-flow-step[data-state=blocked] .bt-flow-dot,.bt-flow-step[data-state=failed] .bt-flow-dot{background:var(--bt-danger)}
+.bt-flow-step[data-state=pending] .bt-flow-dot{background:transparent;box-shadow:inset 0 0 0 1px var(--bt-line)}
+.bt-flow-step-copy{display:flex;min-width:0;flex-direction:column;gap:1px}
+.bt-flow-step-copy b{display:flex;align-items:baseline;gap:6px;font-size:12px;line-height:16px}
+.bt-flow-state{font-style:normal;font-size:11px;line-height:16px;font-weight:400;color:var(--bt-ink-3)}
+.bt-flow-step[data-state=done] .bt-flow-state{color:var(--bt-green)}
+.bt-flow-step[data-state=current] .bt-flow-state{color:var(--bt-accent)}
+.bt-flow-step[data-state=waiting] .bt-flow-state,.bt-flow-step[data-state=attention] .bt-flow-state{color:var(--bt-star)}
+.bt-flow-step[data-state=blocked] .bt-flow-state,.bt-flow-step[data-state=failed] .bt-flow-state{color:var(--bt-danger)}
+.bt-flow-step-copy span{display:-webkit-box;overflow:hidden;font-size:11px;line-height:16px;color:var(--bt-ink-2);overflow-wrap:anywhere;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.bt-flow-step-copy time{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 .bt-task-detail-state{margin:0 0 12px;padding:8px 10px;border-radius:8px;background:var(--bt-tag-bg);font-size:11px;line-height:16px;color:var(--bt-ink-2);overflow-wrap:anywhere}.bt-task-detail-state[role=alert]{background:var(--bt-danger-soft);color:var(--bt-danger)}.bt-task-detail-state span{display:block;margin-top:2px;color:var(--bt-ink-2)}
 .bt-task-blockers{display:flex;flex-direction:column;gap:4px;margin:0;padding-left:16px}.bt-task-blockers li[data-kind=owner],.bt-task-blockers li[data-kind=failed-result],.bt-task-blockers li[data-kind=recovery]{color:var(--bt-danger)}
 .bt-task-section{margin-top:16px;padding-top:12px;border-top:.5px solid var(--bt-line)}.bt-task-section h4,.bt-trace-head h4{margin:0;font-size:12px;line-height:16px;font-weight:600}
@@ -638,7 +1092,12 @@ export const TEAM_ACTIVITY_CSS = `
 .bt-activity-record{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:8px 0;border-top:.5px solid var(--bt-line);font-size:12px;line-height:16px}.bt-activity-record b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt-activity-record span{grid-column:1/-1;color:var(--bt-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt-activity-record[data-kind=blocked] span,.bt-activity-record[data-kind=failed] span{color:var(--bt-danger)}.bt-activity-record time{color:var(--bt-ink-3);font-size:11px;line-height:16px}
 .bt-activity-skeleton{display:flex;flex-direction:column;gap:8px;padding:20px;animation:bt-veil-in .22s ease-out}.bt-activity-skeleton span{display:block;height:48px;border-radius:8px;background:var(--bt-tag-bg)}
 .bt-activity-empty,.bt-activity-no-task{padding:24px 20px}.bt-activity-detail-empty{padding:16px 12px;color:var(--bt-ink-3);font-size:12px;line-height:16px}.bt-activity-error{margin:0;padding:24px 20px}
-@media(max-width:760px){.bt-activity-layer{padding:0}.bt-team-activity{border-width:0;border-radius:0}.bt-activity-body{grid-template-columns:1fr;overflow:auto}.bt-activity-detail,.bt-activity-list{border-right:0;border-bottom:.5px solid var(--bt-line);overflow:visible}.bt-activity-recent{overflow:visible}.bt-activity-head,.bt-activity-roster-wrap,.bt-activity-heat-wrap,.bt-activity-toolbar,.bt-activity-stale,.bt-activity-partial-note,.bt-activity-host-read-only{padding-inline:14px}.bt-activity-head-meta{justify-content:flex-start}.bt-activity-head{gap:10px;flex-wrap:wrap}}
-@media(max-width:520px){.bt-activity-summary{grid-template-columns:repeat(2,1fr);gap:6px 1px}.bt-activity-heatmap{gap:4px}.bt-activity-heat-cell{padding:6px 1px}.bt-activity-section-head small{display:none}.bt-activity-filter{flex:1 1 42%}.bt-activity-filter .bt-select{width:100%;min-width:0}}
+
+@media(max-width:1080px) and (min-width:921px){.bt-activity-bot{width:240px}.bt-activity-bot-tail time{display:none}}
+@media(max-width:920px){.bt-activity-status-band{grid-template-columns:minmax(0,1fr)}.bt-activity-status-band>.bt-activity-progress{border-left:0;border-top:.5px solid var(--bt-line)}}
+@media(max-width:760px){.bt-activity-layer{padding:0}.bt-team-activity{border-width:0;border-radius:0;overflow-y:auto}.bt-activity-body{display:flex;flex:none;flex-direction:column;overflow:visible}.bt-activity-detail,.bt-activity-list{border-right:0;border-bottom:.5px solid var(--bt-line);overflow:visible}.bt-activity-recent{max-height:none;overflow:visible}.bt-activity-head,.bt-activity-bots-wrap,.bt-activity-heat-wrap,.bt-activity-progress,.bt-activity-toolbar,.bt-activity-stale,.bt-activity-partial-note,.bt-activity-host-read-only{padding-inline:14px}.bt-activity-head{position:sticky;top:0;z-index:5;background:var(--bt-main)}.bt-activity-head-meta{justify-content:flex-start}.bt-activity-head{gap:10px;flex-wrap:wrap}.bt-activity-bot{width:min(76vw,300px);min-height:80px}.bt-activity-task{padding:9px 8px}.bt-activity-close{min-height:40px}}
+@media(max-width:520px){.bt-activity-summary{grid-template-columns:repeat(2,1fr);gap:6px 1px}.bt-activity-heatmap{gap:4px}.bt-activity-heat-cell{padding:6px 1px}.bt-activity-section-head small{display:none}.bt-activity-filter{flex:1 1 42%}.bt-activity-filter .bt-select{width:100%;min-width:0;height:40px}.bt-activity-bot{width:min(82vw,300px)}.bt-activity-bot-tail time{display:none}.bt-activity-task-time{display:none}.bt-flow{padding:9px 10px}.bt-activity-progress-legend{gap:4px 8px}}
+@media(min-width:360px) and (max-width:520px){.bt-activity-summary{grid-template-columns:repeat(3,1fr)}}
+@media(pointer:coarse){.bt-activity-close,.bt-activity-attention{min-height:44px}.bt-activity-task{min-height:56px;padding:10px 8px}.bt-activity-bot{min-height:88px}.bt-activity-filter .bt-select{height:44px}.bt-trace-tab,.bt-trace-record,.bt-task-evidence{min-height:44px}.bt-activity-bot-tail small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.bt-team-activity,.bt-activity-layer .bt-scrim,.bt-activity-body,.bt-activity-skeleton{animation:bt-fade .12s ease-out!important}.bt-activity-layer[data-leaving]>[role=dialog],.bt-activity-layer[data-leaving] .bt-scrim{animation:bt-fade .12s ease-out reverse!important;transition:none!important}}
 `

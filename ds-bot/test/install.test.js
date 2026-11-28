@@ -142,6 +142,8 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'effect ds-bot: live feed',
     'on session/event',
     'effect ds-bot: im',
+    'effect ds-bot: bot spec route',
+    'route GET,POST /api/bot/v1/spec',
     'effect ds-bot: phone link',
     'effect ds-bot: team board config',
     'route GET /api/bot/team-board.config.json',

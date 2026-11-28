@@ -137,6 +137,11 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     closeMenu: () => { ui.set(state => (state.menu ? { ...state, menu: null } : state)) },
     closeOverlay: () => { ui.set(state => ({ ...state, newChat: null, newChatSection: null, exchange: null, details: state.newChat || state.exchange ? state.details : null })) },
     createBot: payload => after(call('create-bot', payload)),
+    // The team as one declarative manifest (bot-spec.js): read it, or validate and
+    // apply it. Applying is the user's own change, so the team is read again after.
+    botSpec: () => call('bot-spec'),
+    botSpecValidate: spec => call('bot-spec-validate', { spec }),
+    botSpecApply: spec => after(call('bot-spec-apply', { spec })),
     // The avatar library: photos the user imported once, kept by the host.
     avatarLibrary: (options = {}) => call('avatar-library', options),
     importAvatars: items => call('avatar-import', { items }),

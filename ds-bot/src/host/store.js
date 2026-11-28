@@ -5,6 +5,7 @@ import { copyFileSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { LEGACY_THEMES, MAX_EXCHANGES, ROOM_MODES, SECTION_COLORS, SECTION_NAME_MAX, TEXT_KEPT } from './constants.js'
+import { DEFAULT_CHOICE, takeAppAnswer } from './extras.js'
 import { replaceFile } from './files.js'
 import { homeLock } from './home-lock.js'
 import { currentColor, headOf, normalize, unquote } from './text.js'
@@ -17,7 +18,7 @@ import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from './local-agents/engines.js'
 export const own = (table, key) => (table != null && Object.hasOwn(table, key) ? table[key] : undefined)
 
 export function install(rt) {
-  const { ctx, home, statePath } = rt
+  const { ctx, home, statePath, dshHome } = rt
 
   /** @type {{version:1, workspaceId?:string, mainBotIds:string[], bots:Record<string,any>, privateArchives:any[], rooms:Record<string,any>, agents:Record<string,any>, sections:any[], capabilities:{items:Record<string,any>}, exchanges:any[], exchangeTurns:Record<string,number[]>, revision:number}} */
   const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, exchanges: [], exchangeTurns: {}, works: {}, requests: {}, questions: {}, views: {}, closedCards: {}, prefs: {}, switching: {}, revision: 0 }
@@ -127,6 +128,16 @@ export function install(rt) {
       state.capabilities.items = {}
       migrated = true
     }
+    // The optional extras (extras.js). A team that never chose keeps the defaults
+    // without a write; the app's first-run answer, when it left one, is a choice and
+    // is saved. The items themselves are merged in when the library is read.
+    const answered = takeAppAnswer(dshHome)
+    let extras = state.extras
+    if (extras === null || typeof extras !== 'object' || Array.isArray(extras)) extras = {}
+    if (!Array.isArray(extras.chosen)) extras = { ...extras, chosen: answered ?? [...DEFAULT_CHOICE] }
+    if (!Array.isArray(extras.removed)) extras.removed = []
+    state.extras = extras
+    if (answered !== undefined) migrated = true
     for (const bot of Object.values(state.bots)) {
       if (!Array.isArray(bot.capabilities)) {
         bot.capabilities = []

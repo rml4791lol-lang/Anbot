@@ -360,6 +360,7 @@ function fillBlock(name) {
   if (name === 'missing') missing(el)
   if (name === 'recommend' || name === 'rejected') recommend(el)
   if (name === 'import') importCard(el)
+  if (name === 'extras') extrasCard(el)
   if (name === 'failed') failed(el)
   if (name === 'moveFailed') el.querySelector('[data-old]').dataset.look = s.card?.why === 'copy' ? 'soft' : 'primary'
 }
@@ -415,6 +416,25 @@ function importCard(el) {
 function toggleModels(button, open = button.getAttribute('aria-expanded') !== 'true') {
   button.setAttribute('aria-expanded', String(open))
   button.closest('.card').querySelector('.models').hidden = !open
+  resize()
+}
+
+// The first start's extras: one checkbox per item, built from the card's list so
+// the page holds no copy of what DS Bot ships. A tick sends its own act; an item
+// that is not ticked sends nothing, and nothing about it is installed or changed.
+let extrasSig = ''
+function extrasCard(el) {
+  const list = s.card?.extras ?? []
+  const sig = JSON.stringify(list.map(extra => [extra.id, extra.title, extra.about, extra.on]))
+  if (sig === extrasSig) return
+  extrasSig = sig
+  el.querySelector('[data-extras]').replaceChildren(...list.map((extra) => {
+    const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: Boolean(extra.on) })
+    Object.assign(box.dataset, { opt: extra.id, extras: '' })
+    const label = document.createElement('label')
+    label.append(box, Object.assign(document.createElement('span'), { textContent: extra.title, title: extra.about }))
+    return label
+  }))
   resize()
 }
 const bars = new WeakMap()
@@ -479,7 +499,9 @@ document.addEventListener('click', (event) => {
 })
 document.addEventListener('change', (event) => {
   const box = event.target.closest?.('input[data-opt]')
-  if (box) bridge?.act('importOption', { option: box.dataset.opt, value: box.checked })
+  if (!box) return
+  if (box.hasAttribute('data-extras')) { bridge?.act('extrasOption', { option: box.dataset.opt, value: box.checked }); return }
+  bridge?.act('importOption', { option: box.dataset.opt, value: box.checked })
 })
 document.addEventListener('visibilitychange', () => root.toggleAttribute('data-hidden', document.hidden))
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => director.refresh())

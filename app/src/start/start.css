@@ -215,6 +215,8 @@ html[data-sheet=none] .sheet{pointer-events:none}
 .opts{display:flex;gap:20px;font-size:13px;line-height:18px}
 .opts label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .opts input{margin:0;width:14px;height:14px;accent-color:var(--bt-accent)}
+.opts.extras{flex-direction:column;gap:8px;margin-top:12px}
+.opts.extras label span{color:var(--bt-ink)}
 .bar{height:4px;border-radius:2px;background:var(--bt-hover);overflow:hidden}
 .bar-fill{display:block;height:100%;background:var(--bt-accent);transform-origin:0 50%;scale:0 1}
 .banner{border-radius:12px;background:var(--bt-hover);padding:12px 14px}

@@ -403,3 +403,158 @@ test('task detail does not expose improvement proposal writes from the read-only
   assert.equal(all(view, 'bt-learning-approve').length, 0)
   assert.deepEqual(calls, [])
 })
+
+test('flowBreakdown gives each task one bucket and counts only verified done work as completed', () => {
+  const tasks = [
+    { id: 'a', sourceStatus: 'done', evidenceState: 'verified', displayState: 'idle' },
+    { id: 'b', sourceStatus: 'done', evidenceState: 'reported', displayState: 'idle' },
+    { id: 'c', sourceStatus: 'reported', evidenceState: 'reported', displayState: 'alert' },
+    { id: 'd', sourceStatus: 'working', evidenceState: 'executed', displayState: 'working' },
+    { id: 'e', sourceStatus: 'waiting', evidenceState: 'pending', displayState: 'waiting' },
+    { id: 'f', sourceStatus: 'blocked', evidenceState: 'pending', displayState: 'alert' },
+    { id: 'g', sourceStatus: 'pending', evidenceState: 'pending', displayState: 'idle' },
+  ]
+  assert.deepEqual({ ...mod.flowBreakdown(tasks) }, { total: 7, completed: 1, reported: 2, attention: 1, waiting: 1, working: 1, idle: 1 })
+  assert.deepEqual({ ...mod.flowBreakdown([]) }, { total: 0, completed: 0, reported: 0, attention: 0, waiting: 0, working: 0, idle: 0 })
+})
+
+test('botStatusModel combines live work and task records without inventing a Bot', () => {
+  const work = {
+    bots: { forge: { tool: 'shell', target: 'npm test' } },
+    rooms: { r1: [{ botId: 'chief', tool: 'read_file' }] },
+    approvals: [{ botId: 'chief' }],
+    waiting: {},
+  }
+  const model = mod.botStatusModel(data, work)
+  assert.equal(model.length, 2)
+  const chief = model.find(bot => bot.id === 'chief')
+  assert.equal(chief.state, 'alert')
+  assert.equal(chief.current.id, 'handoff:w2')
+  const forge = model.find(bot => bot.id === 'forge')
+  assert.equal(forge.state, 'working')
+  assert.equal(forge.current.id, 'goal:g1:s1:t1')
+  assert.equal(forge.counts.total, 2)
+  assert.equal(forge.counts.waiting, 1)
+  assert.match(forge.liveText, /npm test|shell|Using/)
+  const quiet = mod.botStatusModel({ ...data, roles: [...data.roles, { id: 'quiet', name: 'Quiet', role: 'Observer', main: false }] }, work).find(bot => bot.id === 'quiet')
+  assert.equal(quiet.state, 'idle')
+  assert.equal(quiet.current, null)
+  const ghost = mod.botStatusModel({ ...data, tasks: [...data.tasks, { ...data.tasks[0], id: 'goal:ghost', ownerId: 'ghost', ownerName: '', ownerKind: 'unknown' }] }, work)
+  assert.equal(ghost.length, 2)
+  assert.equal(ghost.some(bot => bot.id === 'ghost'), false)
+})
+
+test('TeamActivityView renders Bot status cards, completion, and filters by the selected Bot', () => {
+  let nextFilters = null
+  const work = {
+    bots: { forge: { tool: 'shell', target: 'npm test' } },
+    rooms: {},
+    approvals: [{ botId: 'chief' }],
+    waiting: {},
+  }
+  const view = mod.TeamActivityView({
+    data, work, roster, status: 'ready', selectedId: 'goal:g1:s1:t1',
+    filters: { role: 'forge', source: 'all', status: 'all', attention: false },
+    onSelect: () => {}, onFilter: value => { nextFilters = value }, onClose: () => {},
+  })
+  const cards = all(view, 'bt-activity-bot')
+  assert.equal(cards.length, 2)
+  assert.equal(cards[0].props['data-state'], 'alert')
+  assert.equal(cards[1].props['data-state'], 'working')
+  assert.equal(cards[1].props['aria-pressed'], true)
+  assert.match(text(view), /Needs attention/)
+  assert.match(text(view), /Completion/)
+  assert.match(text(view), /Only verified acceptance counts as completed/)
+  assert.match(text(view), /Ship MCP/)
+  assert.match(text(view), /Review bridge/)
+  cards[0].props.onClick()
+  assert.deepEqual({ ...nextFilters }, { role: 'chief', source: 'all', status: 'all', attention: false })
+})
+
+test('taskFlowModel derives a readable trajectory and does not promote a report to completion', () => {
+  const flow = mod.taskFlowModel(detailData)
+  assert.equal(flow.completed, false)
+  assert.deepEqual([...flow.steps].map(step => [step.id, step.state]), [
+    ['requested', 'done'],
+    ['assigned', 'done'],
+    ['running', 'current'],
+    ['result', 'done'],
+    ['verifying', 'done'],
+    ['completed', 'current'],
+  ])
+  const pending = mod.taskFlowModel({
+    ...detailData,
+    task: { ...detailData.task, sourceStatus: 'done' },
+    evidence: [detailData.evidence[0]],
+    verification: { status: 'pending', reason: 'Acceptance verification is not bound to fresh evidence.' },
+  })
+  assert.equal(pending.completed, false)
+  assert.deepEqual([...pending.steps].map(step => [step.id, step.state]).slice(-2), [['verifying', 'current'], ['completed', 'pending']])
+  const blocked = mod.taskFlowModel({
+    ...detailData,
+    task: { ...detailData.task, sourceStatus: 'blocked' },
+    evidence: [detailData.evidence[0]],
+    verification: { status: 'pending', reason: 'Acceptance verification is not bound to fresh evidence.' },
+  })
+  assert.equal(blocked.steps.find(step => step.id === 'running').state, 'blocked')
+  assert.equal(blocked.steps.find(step => step.id === 'verifying').state, 'pending')
+  const done = mod.taskFlowModel({
+    ...detailData,
+    task: { ...detailData.task, sourceStatus: 'done' },
+  })
+  assert.equal(done.completed, true)
+  assert.equal(done.steps.at(-1).state, 'done')
+  assert.equal(mod.taskFlowModel({ ...detailData, task: null, empty: true }), null)
+})
+
+test('TeamActivityView renders the task flow, stage progress, and plain status words', () => {
+  const view = mod.TeamActivityView({
+    data, detail: detailData, detailStatus: 'ready', roster, status: 'ready', selectedId: 'goal:g1:s1:t1',
+    filters: { role: 'all', source: 'all', status: 'all', attention: false },
+    onSelect: () => {}, onFilter: () => {}, onClose: () => {},
+  })
+  assert.match(text(view), /Task flow/)
+  assert.match(text(view), /Requested/)
+  assert.match(text(view), /Assigned/)
+  assert.match(text(view), /Running/)
+  assert.match(text(view), /Result/)
+  assert.match(text(view), /Verifying/)
+  assert.match(text(view), /Stage 1 of 2/)
+  const steps = all(view, 'bt-flow-step')
+  assert.equal(steps.length, 6)
+  assert.deepEqual(steps.map(step => step.props['data-step']), ['requested', 'assigned', 'running', 'result', 'verifying', 'completed'])
+  const status = all(view, 'bt-activity-status')[0]
+  assert.equal(status.props['data-status'], 'working')
+  assert.equal(text(status), 'In progress')
+  assert.doesNotMatch(mod.TEAM_ACTIVITY_CSS, /\.bt-activity-role\b/)
+})
+
+test('statusLabel maps source statuses to plain words and keeps unknown values', () => {
+  const copy = {
+    inProgress: 'In progress', waiting: 'Waiting', notStarted: 'Not started', paused: 'Paused',
+    stepDone: 'Done', completed: 'Completed', reported: 'Reported', blocked: 'Blocked', failed: 'Failed', unknown: 'Unknown status', cancelled: 'Cancelled',
+  }
+  assert.equal(mod.statusLabel('working', copy), 'In progress')
+  assert.equal(mod.statusLabel('active', copy), 'In progress')
+  assert.equal(mod.statusLabel('waiting', copy), 'Waiting')
+  assert.equal(mod.statusLabel('pending', copy), 'Not started')
+  assert.equal(mod.statusLabel('paused', copy), 'Paused')
+  assert.equal(mod.statusLabel('done', copy), 'Done')
+  assert.equal(mod.statusLabel('reported', copy), 'Reported')
+  assert.equal(mod.statusLabel('blocked', copy), 'Blocked')
+  assert.equal(mod.statusLabel('failed', copy), 'Failed')
+  assert.equal(mod.statusLabel('cancelled', copy), 'Cancelled')
+  assert.equal(mod.statusLabel('unknown', copy), 'Unknown status')
+  assert.equal(mod.statusLabel('custom-status', copy), 'custom-status')
+})
+
+test('bot status and task flow keep touch targets and adapt at three widths', () => {
+  assert.match(mod.TEAM_ACTIVITY_CSS, /\.bt-activity-task\{[^}]*min-height:44px/)
+  assert.match(mod.TEAM_ACTIVITY_CSS, /\.bt-activity-bot\{[^}]*min-height:78px/)
+  assert.match(mod.TEAM_ACTIVITY_CSS, /\.bt-activity-bots\{[^}]*overflow-x:auto/)
+  assert.match(mod.TEAM_ACTIVITY_CSS, /@media\(max-width:920px\)\{\.bt-activity-status-band\{grid-template-columns:minmax\(0,1fr\)\}/)
+  assert.match(mod.TEAM_ACTIVITY_CSS, /@media\(max-width:760px\)/)
+  assert.match(mod.TEAM_ACTIVITY_CSS, /@media\(max-width:520px\)/)
+  assert.match(mod.TEAM_ACTIVITY_CSS, /@media\(pointer:coarse\)\{[^}]*min-height:44px/)
+  assert.match(mod.TEAM_ACTIVITY_CSS, /@media\(max-width:760px\)\{[\s\S]*?\.bt-team-activity\{[^}]*overflow-y:auto/)
+})

@@ -64,6 +64,8 @@ const ACT_VIEWS = {
   // The import card's model and options, and the copying card's stop (windows-onboarding §4).
   importModel: ['card'],
   importOption: ['card'],
+  // The first start's extras card: one checkbox, ticked or not (extras-choice.mjs).
+  extrasOption: ['card'],
   // The failure page's update banner: 〔下载〕 or 〔重试〕 on it, and 「手动下载」.
   installUpdate: ['failed'],
   manualDownload: ['failed'],
@@ -321,6 +323,7 @@ export class StartWindow {
    *   saveAs?: (win: any, name: string) => Promise<string | undefined>,
    *   onUpdate?: (name: 'installUpdate' | 'manualDownload') => void,
    *   onImport?: (name: 'importModel' | 'importOption', value: unknown) => void,
+   *   onExtras?: (option: string, value: boolean) => void,
    * }} options `lang` is asked at each open; `program` names the folders of the app's own files;
    *   `onClose` runs when the user closes the start window before the hand-off; `onPick` when
    *   the page asks for the folder picker ('changePlace' from its place line, nothing from a
@@ -783,6 +786,10 @@ export class StartWindow {
     else if (name === 'installUpdate' || name === 'manualDownload') this.#o.onUpdate?.(name)
     else if (name === 'importOption') this.#o.onImport?.(name, optionOf(payload))
     else if (name === 'importModel') this.#o.onImport?.(name, valueOf(payload))
+    else if (name === 'extrasOption') {
+      const option = optionOf(payload)
+      if (option !== undefined) this.#o.onExtras?.(option.option, option.value)
+    }
     return true
   }
 

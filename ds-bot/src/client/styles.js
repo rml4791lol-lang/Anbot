@@ -661,6 +661,18 @@ button.bt-set-row:hover .bt-chevron{transform:translateX(2px);color:var(--bt-ink
 .bt-set-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;line-height:16px;font-weight:500;color:var(--bt-ink-2)}
 .bt-set-field>.bt-input{background:var(--bt-main)}
 .bt-la-code-input{font-family:var(--bt-mono)}
+/* Settings → Configuration: the team manifest. */
+.bt-spec-buttons{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.bt-spec-text{width:100%;min-height:280px;font-family:var(--bt-mono);font-size:12px;line-height:18px;resize:vertical;white-space:pre;overflow:auto;tab-size:2}
+.bt-set-card>.bt-spec-text{border:0;border-radius:0;padding:12px 16px;background:var(--bt-main)}
+.bt-spec-entry{display:flex;flex-direction:column;gap:4px;padding:10px 16px;border-top:.5px solid var(--bt-line)}
+.bt-set-card>.bt-spec-entry:first-child{border-top:0}
+.bt-spec-head{display:flex;align-items:center;gap:8px;min-width:0}
+.bt-spec-name{font-size:13px;line-height:18px;font-weight:500;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-spec-change{display:flex;align-items:baseline;gap:8px;min-width:0}
+.bt-spec-change>code{flex:none;font-family:var(--bt-mono);font-size:12px;color:var(--bt-ink-2)}
+.bt-spec-change>.bt-set-hint{overflow-wrap:anywhere;font-family:var(--bt-mono)}
+
 .bt-set-form-foot{justify-content:flex-end}
 @media(max-width:600px){.bt-set-form-row{grid-template-columns:1fr}}
 
