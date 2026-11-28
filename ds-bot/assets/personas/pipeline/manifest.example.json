@@ -1,0 +1,12 @@
+{
+  "height": 360,
+  "quality": 90,
+  "gap": 8,
+  "characters": [
+    {
+      "id": "gpt",
+      "frames": "source/gpt",
+      "out": "gpt"
+    }
+  ]
+}
