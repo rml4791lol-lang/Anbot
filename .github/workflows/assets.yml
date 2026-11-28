@@ -1,0 +1,32 @@
+name: Assets
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    paths:
+      - 'ds-bot/assets/personas/**'
+      - 'ds-bot/assets/stickers/**'
+      - 'scripts/assets/**'
+      - '.github/workflows/assets.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  personas:
+    name: Validate personas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19'
+      - name: Check persona manifest and frames
+        run: node scripts/assets/validate-personas.mjs
+      - name: Check sticker packs
+        run: node scripts/assets/validate-stickers.mjs
+      - name: Check DeepSeek versions
+        run: node scripts/assets/validate-deepseek-versions.mjs
+      - name: Compile the frame pipeline
+        run: python3 -m py_compile ds-bot/assets/personas/pipeline/build_frames.py ds-bot/assets/personas/pipeline/build_ui_sizes.py ds-bot/assets/personas/pipeline/validate_frames.py ds-bot/assets/stickers/build_stickers.py

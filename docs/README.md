@@ -27,6 +27,7 @@
 |---|---|
 | [愿景（中文）](vision.zh.md) · [Vision (English)](vision.md) | 产品定位、两种形态、十条核心要求与取舍原则 |
 | [安全模型](../SECURITY_MODEL.md) | 信任边界、资产分级、威胁模型（重点防 Prompt Injection）与现行防护 |
+| [视觉资产地图](anbot-assets.md) | 品牌、模型人格、Avatar marks、UI 状态、动效、营销与源文件的现状和缺口 |
 | [DSH 让步总账](plans/2026-10-13-dsh-concessions.md) | 因 DSH 自身限制所做的让步与当前边界（区分 Anbot 缺陷与上游限制） |
 | [UI 设计标准](design/ui-standard.md) | 主题变量、排版、圆角、动效弹簧、组件规格、文案与无障碍规范 |
 | [已定设计目录](plans/README.md) | 按领域分类的全部核心功能设计文档 |
