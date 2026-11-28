@@ -363,7 +363,7 @@ img{display:block;max-width:100%}
 }
 .node.bot.one{top:7%}.node.bot.two{top:36%}.node.bot.three{top:65%}
 .b-avatar{position:relative;width:44px;height:44px;flex:none;background:#E8E1D3;border-radius:50%;overflow:hidden}
-.b-avatar img{width:100%;height:100%;object-fit:cover}
+.b-avatar img,.b-avatar canvas{display:block;width:100%;height:100%;object-fit:cover}
 .b-dot{position:absolute;right:-1px;top:-1px;width:7px;height:7px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px var(--paper-2);z-index:2}
 .node.on .b-dot{animation:pulse 1.8s ease-in-out infinite}
 .node.bot b{display:block;font-size:15px;letter-spacing:-.01em}
@@ -485,17 +485,18 @@ img{display:block;max-width:100%}
 @media(max-width:900px){.sec-head{display:block}.sec-head p{text-align:left;margin-top:16px;max-width:100%}}
 .team-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .role{
-  cursor:pointer;background:var(--paper);border:1px solid rgba(10,10,12,.14);
+  background:var(--paper);border:1px solid rgba(10,10,12,.14);
   padding:clamp(18px,2vw,26px);min-height:248px;display:flex;flex-direction:column;
   transition:transform .4s var(--ease),box-shadow .4s;
 }
 .role:hover{transform:translateY(-3px);box-shadow:0 20px 40px rgba(10,10,12,.08)}
 .role:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.role .r-face canvas{pointer-events:none}
 .role .r-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:auto}
 .role .r-id{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--ink-2)}
 .role .r-dot{width:7px;height:7px;border-radius:50%;background:var(--blue)}
 .role .r-face{width:80px;height:80px;margin:10px 0 16px;border-radius:50%;overflow:hidden;background:#E8E1D3;border:1px solid rgba(10,10,12,.1)}
-.role .r-face img{width:100%;height:100%;object-fit:cover}
+.role .r-face img,.role .r-face canvas{display:block;width:100%;height:100%;object-fit:cover}
 .role h3{font-size:22px;margin:0;letter-spacing:-.02em}
 .role .r-sub{font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:#E84214;margin-top:6px}
 .role p{font-size:14.5px;color:var(--ink-2);line-height:1.65;margin:9px 0 0;max-width:250px}
@@ -541,8 +542,12 @@ img{display:block;max-width:100%}
 .bl-stage-top b,.bl-stage-foot b{font-weight:600;color:#0c0c0e}
 .bl-form{color:#e8401c!important}
 .bl-figure{position:absolute;inset:48px 12px 44px;z-index:1;display:grid;place-items:center;transform-origin:50% 76%}
-.bl-figure img{position:relative;width:96%;height:96%;object-fit:contain;filter:drop-shadow(0 26px 20px rgba(12,12,14,.14));transition:opacity .18s ease}
+.bl-figure img{position:relative;width:96%;height:96%;object-fit:contain;filter:drop-shadow(0 26px 20px rgba(12,12,14,.14));transition:opacity .12s}
+.bl-figure canvas{position:relative;display:none;width:96%;height:96%;filter:drop-shadow(0 26px 20px rgba(12,12,14,.14))}
+.bl-figure.live canvas{display:block}
+.bl-figure.live #blFace{display:none}
 .bl-figure.portrait img{width:74%;height:80%;object-fit:cover;border-radius:50%;border:1px solid rgba(12,12,14,.16);background:#ece5d8;filter:drop-shadow(0 20px 16px rgba(12,12,14,.14))}
+.bl-figure.portrait canvas{width:74%;height:80%;border-radius:50%;border:1px solid rgba(12,12,14,.16);background:#ece5d8;filter:drop-shadow(0 20px 16px rgba(12,12,14,.14))}
 .bl-orbit{position:absolute;width:78%;aspect-ratio:1;border-radius:50%;border:1px dashed rgba(12,12,14,.18);transform:rotate(-12deg)}
 .bl-orbit::after{content:"";position:absolute;right:9%;top:14%;width:5px;height:5px;border-radius:50%;background:#ff4d1f}
 .bl-bubble{position:absolute;right:17%;top:28%;display:flex;flex-direction:column;gap:4px;opacity:0}
@@ -555,10 +560,7 @@ img{display:block;max-width:100%}
 .bl-spark i:nth-child(1){left:20%;top:22%}.bl-spark i:nth-child(2){right:18%;top:30%;background:#0c0c0e}.bl-spark i:nth-child(3){left:28%;bottom:20%;background:#ffb08a}
 .bl-zzz{position:absolute;right:17%;top:18%;font:500 10px/1 var(--mono);letter-spacing:.12em;color:rgba(12,12,14,.55);opacity:0}
 .bl-stage:hover{box-shadow:0 34px 90px rgba(0,0,0,.42)}
-.bl-stage{cursor:pointer}
 .bl-stage:focus-visible{outline:2px solid var(--blue-2);outline-offset:4px}
-.bl-figure.switching img{opacity:0}
-@media(prefers-reduced-motion:reduce){.bl-figure img{animation:none!important}.bl-figure .bl-bubble,.bl-figure .bl-scan,.bl-figure .bl-spark,.bl-figure .bl-zzz{animation:none!important}}
 .bl-figure[data-state="idle"] img{animation:blIdle 4.4s ease-in-out infinite}
 .bl-figure[data-state="thinking"] img{animation:blThink 3.2s ease-in-out infinite}
 .bl-figure[data-state="thinking"] .bl-bubble{animation:blBubble 2.6s ease-in-out infinite}
@@ -595,6 +597,10 @@ img{display:block;max-width:100%}
 .bl-note{font-size:16px;line-height:1.7;color:rgba(244,239,229,.62);margin:14px 0 0;max-width:520px}
 .bl-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
 .bl-chips span{font:500 11.5px/1 var(--mono);letter-spacing:.04em;padding:5px 8px;border:1px solid rgba(244,239,229,.18);color:rgba(244,239,229,.7)}
+.bl-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.bl-sign{border:1px solid rgba(255,77,31,.42);background:rgba(255,77,31,.10);color:#ff8a68;padding:7px 10px;font:600 11px/1 var(--mono);letter-spacing:.08em;cursor:pointer}
+.bl-sign:hover{background:rgba(255,77,31,.18);border-color:rgba(255,77,31,.72);color:#ffb08a}
+.bl-hint{font:500 10.5px/1.4 var(--mono);letter-spacing:.06em;color:rgba(244,239,229,.39)}
 .bl-side{display:none}
 .bl-side b{display:block;color:var(--blue-2);font-weight:500}
 @media(max-width:1100px){.bot-lab{grid-template-columns:minmax(0,1fr) 340px;gap:26px}.bl-stage{width:340px;height:400px}.bl-copy{max-width:520px}.bl-name{font-size:clamp(46px,5.8vw,64px)}}
@@ -614,15 +620,14 @@ img{display:block;max-width:100%}
 .faces-label{display:flex;justify-content:space-between;gap:20px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-2);margin-bottom:16px}
 .faces-label b{color:var(--blue);font-weight:600}
 .picker-rail{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;gap:8px;align-items:center}
-.bot-picker{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none;scroll-behavior:smooth;scroll-snap-type:x proximity;overscroll-behavior-x:contain;cursor:grab;user-select:none}
-.bot-picker.dragging{cursor:grabbing;scroll-behavior:auto}
+.bot-picker{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none;scroll-behavior:smooth;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
 .bot-picker::-webkit-scrollbar{display:none}
 .bot-picker button{flex:none;width:clamp(72px,5.2vw,80px);background:none;border:0;padding:0;text-align:center;cursor:pointer;color:var(--ink-2);scroll-snap-align:start}
-.bot-picker img{width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#E8E1D3;border:1px solid rgba(10,10,12,.1);transition:transform .25s var(--ease),border-color .25s,outline-color .25s;pointer-events:none;-webkit-user-drag:none}
-.bot-picker button[data-key="anbot"] img{background:#fff}
+.bot-picker img,.bot-picker canvas{display:block;width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#E8E1D3;border:1px solid rgba(10,10,12,.1);transition:transform .25s var(--ease),border-color .25s,outline-color .25s;pointer-events:none;-webkit-user-drag:none}
+.bot-picker button[data-key="anbot"] img,.bot-picker button[data-key="anbot"] canvas{background:#fff}
 .bot-picker span{display:block;font:500 12px/1 var(--mono);margin-top:7px;white-space:nowrap}
-.bot-picker button:hover img{transform:translateY(-3px);border-color:rgba(255,77,31,.45)}
-.bot-picker button.on img{outline:2px solid var(--blue);outline-offset:3px;border-color:transparent}
+.bot-picker button:hover img,.bot-picker button:hover canvas{transform:translateY(-3px);border-color:rgba(255,77,31,.45)}
+.bot-picker button.on img,.bot-picker button.on canvas{outline:2px solid var(--blue);outline-offset:3px;border-color:transparent}
 .bot-picker button.on span{color:var(--blue)}
 .picker-arrow{width:38px;height:38px;border:1px solid rgba(10,10,12,.16);background:rgba(244,239,229,.45);color:var(--ink);font:500 15px/1 var(--mono);cursor:pointer;transition:background .2s,border-color .2s,opacity .2s}
 .picker-arrow:hover{background:#0c0c0e;border-color:#0c0c0e;color:var(--paper)}
@@ -687,10 +692,10 @@ img{display:block;max-width:100%}
 .as-state{position:absolute;z-index:5;left:50%;top:calc(50% + 116px);transform:translateX(-50%);display:flex;align-items:center;gap:7px;white-space:nowrap;font:400 11px/1 var(--mono);letter-spacing:.1em;color:rgba(244,239,229,.5)}
 .as-state i{width:5px;height:5px;border-radius:50%;background:var(--accent,var(--blue-2));box-shadow:0 0 0 4px color-mix(in srgb,var(--accent,var(--blue-2)) 10%,transparent)}
 .as-bot{position:absolute;z-index:4;display:flex;flex-direction:column;align-items:center;gap:7px;width:74px;transform:translate(-50%,-50%);transition:opacity .3s;color:rgba(244,239,229,.5);font:400 10.5px/1 var(--mono);letter-spacing:.04em;text-align:center;cursor:pointer}
-.as-bot img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#E8E1D3;border:1px solid rgba(244,239,229,.16);transition:transform .3s,border-color .3s,box-shadow .3s}
+.as-bot img,.as-bot canvas{display:block;width:46px;height:46px;border-radius:50%;object-fit:cover;background:#E8E1D3;border:1px solid rgba(244,239,229,.16);transition:transform .3s,border-color .3s,box-shadow .3s}
 .as-bot b{font-weight:500;color:rgba(244,239,229,.72);white-space:nowrap}
-.as-bot.on img{transform:scale(1.08);border-color:var(--accent,var(--blue-2));box-shadow:0 0 24px color-mix(in srgb,var(--accent,var(--blue-2)) 24%,transparent)}
-.as-bot:hover img{transform:translateY(-2px) scale(1.04);border-color:var(--accent,var(--blue-2))}
+.as-bot.on img,.as-bot.on canvas{transform:scale(1.08);border-color:var(--accent,var(--blue-2));box-shadow:0 0 24px color-mix(in srgb,var(--accent,var(--blue-2)) 24%,transparent)}
+.as-bot:hover img,.as-bot:hover canvas{transform:translateY(-2px) scale(1.04);border-color:var(--accent,var(--blue-2))}
 .as-bot:focus-visible{outline:1px solid var(--accent,var(--blue-2));outline-offset:5px}
 .as-bot.on b{color:#F7F5EF}
 .as-bot[data-i="0"]{left:13%;top:22%}
@@ -725,7 +730,7 @@ img{display:block;max-width:100%}
 .ap-nums strong{display:block;font:500 30px/1 var(--mono);letter-spacing:-.04em;color:var(--accent,var(--blue-2));white-space:nowrap}
 .ap-nums span{display:block;font:400 10.5px/1 var(--mono);letter-spacing:.1em;color:rgba(244,239,229,.34);margin-top:7px}
 .ap-flow{position:relative;z-index:1;display:flex;align-items:center;gap:4px;margin-top:16px;font:400 11px/1 var(--mono);color:rgba(244,239,229,.56);flex-wrap:nowrap;overflow:hidden}
-.ap-flow img{width:22px;height:22px;border-radius:50%;object-fit:cover;background:#E8E1D3;border:1px solid rgba(244,239,229,.12);flex:none}
+.ap-flow img,.ap-flow canvas{display:block;width:22px;height:22px;border-radius:50%;object-fit:cover;background:#E8E1D3;border:1px solid rgba(244,239,229,.12);flex:none}
 .ap-flow b{font-weight:500;color:rgba(244,239,229,.78);font-size:11px}
 .ap-flow i{font-style:normal;color:rgba(244,239,229,.25)}
 .ap-steps{position:relative;z-index:1;display:flex;gap:5px;margin-top:16px}
@@ -789,7 +794,7 @@ img{display:block;max-width:100%}
   .auto-panel{min-height:0}
   .as-word{font-size:clamp(42px,12vw,72px)}
   .as-core{width:146px;height:146px}.as-face{width:88px;height:88px}.as-state{top:calc(50% + 84px)}
-  .as-bot{width:58px}.as-bot img{width:38px;height:38px}.as-bot[data-i="0"]{left:16%;top:18%}.as-bot[data-i="1"]{left:84%;top:24%}.as-bot[data-i="2"]{left:78%;top:86%}
+  .as-bot{width:58px}.as-bot img,.as-bot canvas{width:38px;height:38px}.as-bot[data-i="0"]{left:16%;top:18%}.as-bot[data-i="1"]{left:84%;top:24%}.as-bot[data-i="2"]{left:78%;top:86%}
   .as-hud.tr,.as-hud.bl,.as-hud.br{display:none}
   .as-bin{display:none}
   .auto-panel .ap-run{margin-top:22px}
@@ -1110,7 +1115,7 @@ body{font-size:16px}
 .ai-hint{font-size:14px;line-height:1.8}
 .as-word small{font-size:13px}
 .as-bot{width:92px;font-size:13.5px;gap:8px}
-.as-bot img{width:56px;height:56px}
+.as-bot img,.as-bot canvas{width:56px;height:56px}
 .as-state{font-size:14px;top:calc(50% + 116px)}
 .as-hud{font-size:12px}
 .as-bin{font-size:10.5px}
@@ -1121,7 +1126,7 @@ body{font-size:16px}
 .ap-nums span{font-size:13px}
 .ap-flow{font-size:13.5px;gap:4px}
 .ap-flow b{font-size:13.5px}
-.ap-flow img{width:24px;height:24px}
+.ap-flow img,.ap-flow canvas{width:24px;height:24px}
 .ap-steps span{font-size:13px;padding:7px 9px}
 .ap-preview>span{font-size:12px}
 .ap-run{font-size:16px;padding:14px 15px}
@@ -1141,7 +1146,7 @@ body{font-size:16px}
   .ap-title{font-size:27px}
   .ap-nums strong{font-size:30px}
   .as-bot{width:68px;font-size:11px}
-  .as-bot img{width:44px;height:44px}
+  .as-bot img,.as-bot canvas{width:44px;height:44px}
   .as-state{top:calc(50% + 92px)}
   .term{font-size:12px}
 }
@@ -1186,22 +1191,6 @@ body{font-size:16px}
   .faq summary{font-size:16px}
 }
 </style>
-  <link rel="preload" as="image" href="assets/anbot/anbot-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/headphone-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/glasses-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/scarf-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/nightcap-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/overalls-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/chef-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/wizard-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/astro-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/detective-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/painter-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/gardener-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/barista-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/skater-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/raincoat-160.webp">
-  <link rel="preload" as="image" href="assets/anbot/anbot-mascot-512.webp">
   <link rel="preload" as="image" href="assets/anbot/hero-paper.webp">
 <script type="application/ld+json">
 {
@@ -1669,6 +1658,7 @@ body{font-size:16px}
         <div class="bl-figure" id="blFigure" data-state="idle">
           <span class="bl-orbit" aria-hidden="true"></span>
           <span class="bl-bubble" aria-hidden="true"><i></i><i></i><i></i></span>
+          <canvas class="bl-live-face" id="blLiveFace"></canvas>
           <img decoding="sync" id="blFace" src="assets/anbot/anbot-mascot-512.webp" alt="Anbot 纸雕拟人形象">
           <span class="bl-scan" aria-hidden="true"></span>
           <span class="bl-spark" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -1682,17 +1672,18 @@ body{font-size:16px}
         <div class="bl-role" id="blRole">主 Bot · 团队编排</div>
         <p class="bl-note" id="blNote">给一个目标，拆给对的 Bot，再把结果收回来。</p>
         <div class="bl-chips" id="blChips"><span>拆解</span><span>派活</span><span>收口</span></div>
+        <div class="bl-actions"><button class="bl-sign" id="blSign" type="button" hidden>播放专属动作 →</button><span class="bl-hint">点角色、切状态都有反应</span></div>
         <div class="bl-live" id="blLive"><div class="bl-live-head"><span class="bl-live-label">MOTION / 所有可动状态</span><b class="bl-live-now" id="blStateNow">IDLE · 待机</b></div><div class="bl-live-states"><button type="button" data-state="idle" class="on" aria-pressed="true">IDLE</button><button type="button" data-state="thinking" aria-pressed="false">THINKING</button><button type="button" data-state="working" aria-pressed="false">WORKING</button><button type="button" data-state="done" aria-pressed="false">DONE</button><button type="button" data-state="happy" aria-pressed="false">HAPPY</button><button type="button" data-state="sleepy" aria-pressed="false">SLEEPY</button><button type="button" data-state="surprised" aria-pressed="false">SURPRISED</button><button type="button" data-state="look" aria-pressed="false">LOOK</button><button type="button" data-state="nod" aria-pressed="false">NOD</button><button type="button" data-state="error" aria-pressed="false">ERROR</button></div></div>
       </div>
-      <div class="bl-side"><span>15 个角色</span><b>滚下面的脸</b></div>
+      <div class="bl-side"><span>21 个角色</span><b>滚下面的脸</b></div>
     </div>
 
     <div class="bot-picker-wrap">
-      <div class="faces-label"><span><b id="faceCount">15</b> 张脸 / 滚动 · 点一张换角色</span><span>SHAPE &amp; COLOR</span></div>
+      <div class="faces-label"><span><b id="faceCount">21</b> 个可动角色 / 滚动 · 点一个换角色</span><span>LIVE / PAPER</span></div>
       <div class="picker-rail">
         <button class="picker-arrow" id="pickerPrev" type="button" aria-label="向前滚动角色" disabled>←</button>
         <div class="bot-picker" id="botPicker" aria-label="选择 Bot 角色预览">
-          <button class="on" type="button" data-key="anbot" data-kind="character" data-name="Anbot" data-role="主 Bot · 团队编排" data-note="给一个目标，拆给对的 Bot，再把结果收回来。" data-chips="拆解|派活|收口" data-full="assets/anbot/anbot-mascot-512.webp" data-closed="assets/anbot/anbot-mascot-closed-512.webp" aria-pressed="true"><img decoding="sync" src="assets/anbot/anbot-160.webp" alt="Anbot 纸雕拟人形象"><span>Anbot</span></button>
+          <button class="on" type="button" data-key="anbot" data-kind="anbot" data-name="Anbot" data-role="主 Bot · 团队编排" data-note="给一个目标，拆给对的 Bot，再把结果收回来。" data-chips="拆解|派活|收口" data-full="assets/anbot/anbot-mascot-512.webp" data-closed="assets/anbot/anbot-mascot-closed-512.webp" aria-pressed="true"><img decoding="sync" src="assets/anbot/anbot-160.webp" alt="Anbot 纸雕拟人形象"><span>Anbot</span></button>
           <button type="button" data-key="headphone" data-kind="bot" data-name="Coder" data-role="执行 Bot · 开发调试" data-note="读代码、改文件、跑测试，改完就交。" data-chips="读写工作区|执行命令" data-full="assets/anbot/headphone-512.webp" data-closed="assets/anbot/headphone-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/headphone-160.webp" alt="Coder"><span>Coder</span></button>
           <button type="button" data-key="glasses" data-kind="bot" data-name="Reviewer" data-role="审查 Bot · 只读" data-note="只报可触发的缺陷，不写文件。" data-chips="只读代码|风险定位" data-full="assets/anbot/glasses-512.webp" data-closed="assets/anbot/glasses-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/glasses-160.webp" alt="Reviewer"><span>Reviewer</span></button>
           <button type="button" data-key="scarf" data-kind="bot" data-name="Editor" data-role="文档 Bot · 编辑" data-note="润色、校对、把多份材料统一成一种口径。" data-chips="结构化|统一口径" data-full="assets/anbot/scarf-512.webp" data-closed="assets/anbot/scarf-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/scarf-160.webp" alt="Editor"><span>Editor</span></button>
@@ -1707,11 +1698,17 @@ body{font-size:16px}
           <button type="button" data-key="barista" data-kind="bot" data-name="Host" data-role="接待 Bot · 会议" data-note="接会议、排日程、把待办递到该去的地方。" data-chips="会议|日程" data-full="assets/anbot/barista-512.webp" data-closed="assets/anbot/barista-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/barista-160.webp" alt="Host"><span>Host</span></button>
           <button type="button" data-key="skater" data-kind="bot" data-name="Runner" data-role="执行 Bot · 批量" data-note="批量改、批量跑，一条指令推到底。" data-chips="批量|自动化" data-full="assets/anbot/skater-512.webp" data-closed="assets/anbot/skater-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/skater-160.webp" alt="Runner"><span>Runner</span></button>
           <button type="button" data-key="raincoat" data-kind="bot" data-name="Guard" data-role="风控 Bot · 边界" data-note="守住权限、隐私和回滚，越界就停。" data-chips="权限|回滚" data-full="assets/anbot/raincoat-512.webp" data-closed="assets/anbot/raincoat-closed-512.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/raincoat-160.webp" alt="Guard"><span>Guard</span></button>
+          <button type="button" data-key="gpt" data-kind="model" data-name="GPT" data-role="模型人格 · 通用推理" data-note="开放式推理、工具调用，接上就能用。" data-chips="模型|推理" data-full="assets/anbot/sprites/gpt/open.webp" data-closed="assets/anbot/sprites/gpt/closed.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/sprites/gpt/open.webp" alt="GPT 模型人格"><span>GPT</span></button>
+          <button type="button" data-key="qwen" data-kind="model" data-name="Qwen" data-role="模型人格 · 中文长文" data-note="中文长文、结构化输出，读得懂本地上下文。" data-chips="模型|中文" data-full="assets/anbot/sprites/qwen/open.webp" data-closed="assets/anbot/sprites/qwen/closed.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/sprites/qwen/open.webp" alt="Qwen 模型人格"><span>Qwen</span></button>
+          <button type="button" data-key="kimi" data-kind="model" data-name="Kimi" data-role="模型人格 · 长上下文" data-note="长上下文、整份材料读完再答。" data-chips="模型|长文" data-full="assets/anbot/sprites/kimi/open.webp" data-closed="assets/anbot/sprites/kimi/closed.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/sprites/kimi/open.webp" alt="Kimi 模型人格"><span>Kimi</span></button>
+          <button type="button" data-key="claude" data-kind="model" data-name="Claude" data-role="模型人格 · 写作审阅" data-note="写作、审阅、把长文档收成可读的版本。" data-chips="模型|写作" data-full="assets/anbot/sprites/claude/open.webp" data-closed="assets/anbot/sprites/claude/closed.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/sprites/claude/open.webp" alt="Claude 模型人格"><span>Claude</span></button>
+          <button type="button" data-key="gemini" data-kind="model" data-name="Gemini" data-role="模型人格 · 多模态" data-note="图、文、表一起读，跨模态接活。" data-chips="模型|多模态" data-full="assets/anbot/sprites/gemini/open.webp" data-closed="assets/anbot/sprites/gemini/closed.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/sprites/gemini/open.webp" alt="Gemini 模型人格"><span>Gemini</span></button>
+          <button type="button" data-key="glm" data-kind="model" data-name="GLM" data-role="模型人格 · 本机中文" data-note="本机中文、工具调用，适合本地工作流。" data-chips="模型|本机" data-full="assets/anbot/sprites/glm/open.webp" data-closed="assets/anbot/sprites/glm/closed.webp" aria-pressed="false"><img decoding="sync" src="assets/anbot/sprites/glm/open.webp" alt="GLM 模型人格"><span>GLM</span></button>
         </div>
         <button class="picker-arrow" id="pickerNext" type="button" aria-label="向后滚动角色">→</button>
         <div class="picker-progress"><i id="pickerProgress"></i></div>
       </div>
-      <div class="picker-foot"><span>WHEEL / ARROWS / TOUCH</span><span class="picker-count" id="pickerPos">VIEW 01 / 15</span><span>ALL ROLES →</span></div>
+      <div class="picker-foot"><span>LIVE / 全部可动</span><span class="picker-count" id="pickerPos">VIEW 01 / 21</span><span>ALL ROLES →</span></div>
     </div>
 
     <div class="presets">
@@ -1975,9 +1972,10 @@ body{font-size:16px}
 </footer>
 
 <script src="anbot-avatar/anbot-avatar.js"></script>
+<script src="live-bots.js"></script>
 <script>
 (function(){
-  var heroAvatar=null,stageAvatar=null,flowAvatar=null;
+  var heroAvatar=null,stageAvatar=null,flowAvatar=null,labAvatar=null;
   var ARM={anbot:'主 Bot',you:'你',coder:'Coder',reviewer:'Reviewer',tester:'Tester',scout:'Scout',analyst:'Analyst',writer:'Writer',data:'Data',builder:'Builder',checker:'Checker',editor:'Editor',planner:'Planner',operator:'Operator',guard:'Guard'};
   var FACE={anbot:'anbot-160.webp',you:'anbot-160.webp',coder:'headphone-160.webp',reviewer:'glasses-160.webp',tester:'detective-160.webp',scout:'raincoat-160.webp',analyst:'astro-160.webp',writer:'painter-160.webp',data:'overalls-160.webp',builder:'chef-160.webp',checker:'glasses-160.webp',editor:'scarf-160.webp',planner:'wizard-160.webp',operator:'overalls-160.webp',guard:'detective-160.webp'};
   var SCENARIOS={
@@ -2064,6 +2062,7 @@ body{font-size:16px}
       var b=sc.bots[i];if(!b)return;
       var img=el.querySelector('.b-img');
       img.src='assets/anbot/'+b.face;img.alt=b.name;
+      refreshMini(img);
       el.querySelector('.b-name').textContent=b.name;
       el.querySelector('.b-role').textContent=b.role;
     });
@@ -2159,6 +2158,8 @@ body{font-size:16px}
   var blNote=document.getElementById('blNote');
   var blChips=document.getElementById('blChips');
   var blLive=document.getElementById('blLive');
+  var blLiveFace=document.getElementById('blLiveFace');
+  var blSign=document.getElementById('blSign');
   var blStateNow=document.getElementById('blStateNow');
   var blStateBtns=Array.prototype.slice.call(document.querySelectorAll('#blLive button'));
   var faceBtns=Array.prototype.slice.call(document.querySelectorAll('#botPicker button'));
@@ -2171,19 +2172,40 @@ body{font-size:16px}
   var heroFace=document.querySelector('.hero-face');
   var STATE_META={idle:'IDLE · 待机',thinking:'THINKING · 思考',working:'WORKING · 执行',done:'DONE · 完成',happy:'HAPPY · 开心',sleepy:'SLEEPY · 睡眠',surprised:'SURPRISED · 惊讶',look:'LOOK · 巡视',nod:'NOD · 点头',error:'ERROR · 异常'};
   var currentState='idle';
-  var blinkTimer=null;
-  var currentOpen='';
-  var currentClosed='';
   var currentBtn=null;
-  var switchTimer=null;
   var suppressPickerClick=false;
   function pad2(n){return (n<10?'0':'')+n}
-  function clearSwitch(){if(switchTimer){clearTimeout(switchTimer);switchTimer=null}if(blFigure)blFigure.classList.remove('switching')}
-  if(blFace)blFace.addEventListener('load',clearSwitch);
-  function syncFaceForState(state){
-    if(!blFace)return;
-    var src=(state==='sleepy'&&currentClosed)?currentClosed:(currentOpen||blFace.getAttribute('src'));
-    if(src&&blFace.getAttribute('src')!==src)blFace.src=src;
+  function buildLabAvatar(btn){
+    if(!window.AnbotAvatar||!window.AnbotLive||!blLiveFace||!blFigure)return;
+    var key=btn.dataset.key||'anbot';
+    var kind=btn.dataset.kind||'bot';
+    if(labAvatar){try{labAvatar.destroy()}catch(e){}labAvatar=null}
+    try{
+      var isPreset=AnbotLive.presets.indexOf(key)>=0;
+      var fullBody=isPreset||kind!=='bot';
+      labAvatar=AnbotLive.make(blLiveFace,key,kind,{
+        state:currentState,
+        crop:fullBody?'full':'head',
+        zoom:fullBody?1:1.18,
+        stage:true,
+        interactive:true,
+        label:(btn.dataset.name||key)+'，点击会有反应'
+      });
+      blFigure.classList.add('live');
+      if(blFace)blFace.style.display='none';
+      var sig=AnbotLive.signature(key);
+      if(blSign){blSign.hidden=!sig;blSign.textContent=sig?'播放「'+sig+'」→':''}
+    }catch(e){
+      labAvatar=null;
+      blFigure.classList.remove('live');
+      if(blFace)blFace.style.display='';
+      if(blSign)blSign.hidden=true;
+    }
+  }
+  if(blSign){
+    blSign.addEventListener('click',function(){
+      if(labAvatar&&labAvatar.play)labAvatar.play('sig');
+    });
   }
   function setState(state){
     if(!STATE_META[state])return;
@@ -2191,20 +2213,36 @@ body{font-size:16px}
     if(blFigure)blFigure.dataset.state=state;
     if(blStateNow)blStateNow.textContent=STATE_META[state];
     blStateBtns.forEach(function(b){var on=b.dataset.state===state;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
-    syncFaceForState(state);
+    if(labAvatar&&labAvatar.setState)labAvatar.setState(state);
   }
-  function stopBlink(){if(blinkTimer){clearTimeout(blinkTimer);blinkTimer=null}}
-  function startBlink(){
-    stopBlink();
-    if(!currentClosed||reduceMotion)return;
-    function tick(){
-      if(!document.hidden&&currentState!=='sleepy'&&currentState!=='working'&&blFace&&blFace.getAttribute('src')!==currentClosed){
-        blFace.src=currentClosed;
-        setTimeout(function(){if(currentState!=='sleepy')syncFaceForState(currentState)},150);
-      }
-      blinkTimer=setTimeout(tick,3600+Math.random()*2600);
-    }
-    blinkTimer=setTimeout(tick,3200+Math.random()*2000);
+  function liveImage(img,kind){
+    if(!window.AnbotAvatar||!window.AnbotLive||!img)return null;
+    if(img._live)return img._live;
+    var key=AnbotLive.keyOf(img.getAttribute('src'));
+    var cv=document.createElement('canvas');
+    cv.className='live-mini';
+    cv.setAttribute('aria-hidden','true');
+    img.parentNode.insertBefore(cv,img.nextSibling);
+    img.style.display='none';
+    var rec={img:img,canvas:cv,key:key,kind:kind||'bot',avatar:null};
+    rec.avatar=AnbotLive.make(cv,key,rec.kind,{state:'idle',crop:'head',zoom:1.12,interactive:false});
+    img._live=rec;
+    return rec;
+  }
+  function refreshMini(img){
+    if(!img||!img._live||!window.AnbotLive)return;
+    var rec=img._live;
+    var key=AnbotLive.keyOf(img.getAttribute('src'));
+    if(key===rec.key)return;
+    rec.key=key;
+    if(rec.avatar)rec.avatar.destroy();
+    rec.avatar=AnbotLive.make(rec.canvas,key,rec.kind,{state:'idle',crop:'head',zoom:1.12,interactive:false});
+  }
+  function mountMini(root){
+    if(!window.AnbotAvatar||!window.AnbotLive)return;
+    Array.prototype.forEach.call((root||document).querySelectorAll('.b-avatar img, .r-face img, .as-bot img, .ap-flow img'),function(img){
+      try{liveImage(img,'bot')}catch(e){}
+    });
   }
   function centerPicker(btn){
     if(!picker||!btn)return;
@@ -2226,19 +2264,36 @@ body{font-size:16px}
     }
     if(pickerPos)pickerPos.textContent='VIEW '+pad2(first)+' / '+pad2(faceBtns.length);
   }
+  function mountFaceAvatars(){
+    if(!window.AnbotAvatar||!window.AnbotLive)return;
+    faceBtns.forEach(function(btn){
+      var img=btn.querySelector('img');
+      if(!img||btn.querySelector('canvas'))return;
+      var key=btn.dataset.key||AnbotLive.keyOf(img.getAttribute('src'));
+      var kind=btn.dataset.kind||'bot';
+      var cv=document.createElement('canvas');
+      cv.className='face-live';
+      cv.setAttribute('aria-hidden','true');
+      img.parentNode.insertBefore(cv,img.nextSibling);
+      img.style.display='none';
+      try{
+        btn._liveAvatar=AnbotLive.make(cv,key,kind,{
+          state:'idle',crop:'head',zoom:1.12,interactive:false
+        });
+      }catch(e){btn._liveAvatar=null}
+    });
+  }
   function selectBot(btn,fromUser){
     if(!btn||!blFace)return;
+    var kind=btn.dataset.kind||'bot';
     var hasFull=!!btn.dataset.full;
     currentBtn=btn;
-    if(blFigure){blFigure.classList.toggle('portrait',!hasFull);blFigure.classList.add('switching')}
-    currentOpen=btn.dataset.full||btn.querySelector('img').getAttribute('src');
-    currentClosed=btn.dataset.closed||(hasFull?'':'assets/anbot/'+btn.dataset.key+'-closed-160.webp');
-    blFace.src=currentOpen;
-    clearTimeout(switchTimer);
-    switchTimer=setTimeout(clearSwitch,280);
+    if(blFigure)blFigure.classList.toggle('portrait',!hasFull);
+    var still=btn.querySelector('img');
+    var fallback=btn.dataset.full||(still&&still.getAttribute('src'))||'';
+    if(fallback)blFace.src=fallback;
     blFace.alt=btn.dataset.name+' 纸雕角色';
-    if(currentClosed){var preload=new Image();preload.src=currentClosed}
-    if(blForm)blForm.textContent=btn.dataset.key==='anbot'?'CHARACTER / PAPER':'BOT / PAPER';
+    if(blForm)blForm.textContent=kind==='model'?'MODEL / WHITE':(btn.dataset.key==='anbot'?'CHARACTER / PAPER':'BOT / PAPER');
     blName.textContent=btn.dataset.name;
     blRole.textContent=btn.dataset.role;
     blNote.textContent=btn.dataset.note;
@@ -2250,7 +2305,7 @@ body{font-size:16px}
       var on=b===btn;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
     });
     setState('idle');
-    startBlink();
+    buildLabAvatar(btn);
     if(faceCount)faceCount.textContent=pad2(faceBtns.length);
     if(fromUser)centerPicker(btn);
     updatePickerChrome();
@@ -2276,15 +2331,14 @@ body{font-size:16px}
   })});
   blStateBtns.forEach(function(btn){btn.addEventListener('click',function(){setState(btn.dataset.state)})});
   if(blStage){
-    blStage.setAttribute('role','button');
     blStage.setAttribute('tabindex','0');
-    blStage.setAttribute('aria-label','点击切换 Bot 动作；左右方向键切换角色');
+    blStage.setAttribute('aria-label','点击角色切换表情；左右方向键切换 Bot');
     blStage.addEventListener('click',function(e){
-      if(e.target.closest('a,button'))return;
-      cycleState();
+      if(e.target.closest('button'))return;
+      if(!labAvatar)cycleState();
     });
     blStage.addEventListener('keydown',function(e){
-      if(e.key===' '||e.key==='Enter'){e.preventDefault();cycleState()}
+      if(!labAvatar&&(e.key===' '||e.key==='Enter')){e.preventDefault();cycleState()}
       else if(e.key==='ArrowLeft'){e.preventDefault();stepBot(-1)}
       else if(e.key==='ArrowRight'){e.preventDefault();stepBot(1)}
     });
@@ -2320,15 +2374,6 @@ body{font-size:16px}
     picker.addEventListener('pointercancel',endPickDrag);
     window.addEventListener('resize',updatePickerChrome,{passive:true});
   }
-  function warmFaces(){
-    faceBtns.forEach(function(b){
-      ['full','closed'].forEach(function(attr){
-        var src=b.dataset[attr];if(!src)return;
-        var im=new Image();im.src=src;
-      });
-    });
-  }
-  if('requestIdleCallback' in window){requestIdleCallback(warmFaces,{timeout:2600})}else{setTimeout(warmFaces,1800)}
   document.querySelectorAll('.role[data-bot]').forEach(function(card){
     function open(){openBotLab(card.dataset.bot)}
     card.addEventListener('click',open);
@@ -2336,8 +2381,21 @@ body{font-size:16px}
       if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}
     });
   });
+  function warmStages(){
+    faceBtns.forEach(function(b){
+      var k=b.dataset.key;
+      if(k!=='anbot'&&AnbotLive.presets.indexOf(k)<0)return;
+      ['full','closed'].forEach(function(attr){
+        var src=b.dataset[attr];if(!src)return;
+        var im=new Image();im.src=src;
+      });
+    });
+  }
+  if('requestIdleCallback' in window){requestIdleCallback(warmStages,{timeout:2600})}else{setTimeout(warmStages,1800)}
   if(pickerPrev)pickerPrev.addEventListener('click',function(){picker.scrollBy({left:-Math.max(280,picker.clientWidth*.72),behavior:reduceMotion?'auto':'smooth'})});
   if(pickerNext)pickerNext.addEventListener('click',function(){picker.scrollBy({left:Math.max(280,picker.clientWidth*.72),behavior:reduceMotion?'auto':'smooth'})});
+  mountFaceAvatars();
+  mountMini(document);
   selectBot(faceBtns[0],false);
   if(heroFace){
     var heroOpen=document.getElementById('heroOpen');
@@ -2460,6 +2518,7 @@ body{font-size:16px}
         var img=document.createElement('img');img.src='assets/anbot/'+b.face;img.alt=b.name;apFlow.appendChild(img);
         var name=document.createElement('b');name.textContent=b.name;apFlow.appendChild(name);
       });
+      mountMini(apFlow);
     }
     if(apSteps){
       apSteps.innerHTML='';
