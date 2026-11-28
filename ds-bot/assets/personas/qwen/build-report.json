@@ -1,0 +1,48 @@
+{
+ "id": "qwen",
+ "targetHeight": 360,
+ "frames": {
+  "open": {
+   "source": "c-open.png",
+   "bbox": [
+    237,
+    50,
+    1303,
+    1486
+   ],
+   "w": 267,
+   "h": 360,
+   "coverage": 0.7421,
+   "bytes": 41394,
+   "sha1": "5397cbf12e22"
+  },
+  "closed": {
+   "source": "c-closed.png",
+   "bbox": [
+    237,
+    49,
+    1304,
+    1487
+   ],
+   "w": 267,
+   "h": 360,
+   "coverage": 0.7415,
+   "bytes": 41700,
+   "sha1": "d10e039fa81b"
+  },
+  "sig": {
+   "source": "c-sig.png",
+   "bbox": [
+    213,
+    54,
+    1282,
+    1484
+   ],
+   "w": 269,
+   "h": 360,
+   "coverage": 0.7377,
+   "bytes": 40392,
+   "sha1": "f820ce1a369d"
+  }
+ }
+}

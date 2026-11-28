@@ -1,0 +1,48 @@
+{
+ "id": "claude",
+ "targetHeight": 360,
+ "frames": {
+  "open": {
+   "source": "c-open.png",
+   "bbox": [
+    167,
+    62,
+    1322,
+    1485
+   ],
+   "w": 292,
+   "h": 360,
+   "coverage": 0.6783,
+   "bytes": 45322,
+   "sha1": "b79d39f41718"
+  },
+  "closed": {
+   "source": "c-closed.png",
+   "bbox": [
+    166,
+    61,
+    1322,
+    1486
+   ],
+   "w": 292,
+   "h": 360,
+   "coverage": 0.6781,
+   "bytes": 46182,
+   "sha1": "21f9d91f77ca"
+  },
+  "sig": {
+   "source": "c-sig.png",
+   "bbox": [
+    160,
+    68,
+    1343,
+    1490
+   ],
+   "w": 299,
+   "h": 360,
+   "coverage": 0.676,
+   "bytes": 46034,
+   "sha1": "abe61ac229db"
+  }
+ }
+}

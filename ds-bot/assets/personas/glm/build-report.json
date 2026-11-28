@@ -1,0 +1,48 @@
+{
+ "id": "glm",
+ "targetHeight": 360,
+ "frames": {
+  "open": {
+   "source": "c-open.png",
+   "bbox": [
+    187,
+    38,
+    1421,
+    1487
+   ],
+   "w": 307,
+   "h": 360,
+   "coverage": 0.6461,
+   "bytes": 40298,
+   "sha1": "6653bf3a600c"
+  },
+  "closed": {
+   "source": "c-closed.png",
+   "bbox": [
+    186,
+    38,
+    1422,
+    1487
+   ],
+   "w": 307,
+   "h": 360,
+   "coverage": 0.6479,
+   "bytes": 40252,
+   "sha1": "d5c6eb37b4ad"
+  },
+  "sig": {
+   "source": "c-sig.png",
+   "bbox": [
+    130,
+    26,
+    1428,
+    1493
+   ],
+   "w": 319,
+   "h": 360,
+   "coverage": 0.659,
+   "bytes": 39474,
+   "sha1": "3e7437f68d57"
+  }
+ }
+}
