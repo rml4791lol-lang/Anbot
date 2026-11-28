@@ -95,7 +95,7 @@ let BotBrowserGuests, partitionOf, BotViews, isBotId, probeSource, importFromBro
 let downloadSaver, chooseLocations, defaultPlaces, lang, pickerLabels, pickRoot, programFolder, saveLocations, teamIn, teamsAt, tx, HostProcess
 let copySessions, findTeam, importTeam, restoreSessions, teamInUse, teamSizes, userDshHome, copyData, copyReason, moveProblem, BUNDLES, CHECK_PROFILE, PROFILE, ImportFlow
 let watchReleases, watchUpdates, RELEASE_PAGE, updateFeedFromEnv, readAutoUpdate, writeAutoUpdate, getDshRuntimeVersion, electronUpdater
-let findSelfUpdate, downloadSelfUpdate, prepareSwap, readPublicKey, selfUpdateDir, clearSelfUpdate, watchSelfUpdate
+let readPublicKeySync, selfUpdateDir, clearSelfUpdate, watchSelfUpdate
 
 let mainWindow
 // Settles once the hidden team window exists.
@@ -359,7 +359,7 @@ async function loadModules() {
   ;({ copyData, copyReason, moveProblem } = moves)
   ;({ BUNDLES, CHECK_PROFILE, PROFILE } = profile)
   ;({ watchReleases, watchUpdates, RELEASE_PAGE, updateFeedFromEnv } = updatesModule)
-  ;({ findSelfUpdate, downloadSelfUpdate, prepareSwap, readPublicKey, selfUpdateDir, clearSelfUpdate, watchSelfUpdate } = selfUpdateModule)
+  ;({ readPublicKeySync, selfUpdateDir, clearSelfUpdate, watchSelfUpdate } = selfUpdateModule)
   ;({ readAutoUpdate, writeAutoUpdate } = updatePrefsModule)
   ;({ getDshRuntimeVersion } = boot)
   electronUpdater = updater.default
