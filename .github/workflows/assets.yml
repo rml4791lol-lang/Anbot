@@ -1,0 +1,25 @@
+name: Assets
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    paths:
+      - 'ds-bot/assets/personas/**'
+      - 'scripts/assets/**'
+      - '.github/workflows/assets.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  personas:
+    name: Validate personas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19'
+      - name: Check manifest and frames
+        run: node scripts/assets/validate-personas.mjs
