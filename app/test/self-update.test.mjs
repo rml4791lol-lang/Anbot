@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { describe, test } from 'node:test'
 
 import {
@@ -118,18 +118,22 @@ describe('self-update', () => {
     const target = join(appDir, "Anbot's.app")
     const { script, plan } = await prepareSwap({ dir, target, zip: join(dir, 'update.zip'), sha256: 'a'.repeat(64) })
     const text = readFileSync(plan, 'utf8')
-    assert.match(text, /^target='.*Anbot'\\''s\.app'$/mu)
+    const stage = /^stage='(.*)'$/mu.exec(text)[1]
+    assert.equal(/^target='(.*)'$/mu.exec(text)[1], target.replaceAll("'", `'\\''`))
     assert.match(text, /^sha256='[a-f]{64}'$/mu)
-    assert.match(text, /^stage='\/.*\.anbot-update-/mu)
+    // The stage is a folder beside the app, since a rename cannot cross file systems.
+    assert.equal(dirname(stage), appDir)
+    assert.ok(basename(stage).startsWith('.anbot-update-'), stage)
     assert.equal(statSync(script).mode & 0o777, 0o755)
     assert.match(readFileSync(script, 'utf8'), /codesign --verify --deep --strict/u)
-    await clearSelfUpdate({ dir, stage: /^stage='(.*)'$/mu.exec(text)[1] })
+    await clearSelfUpdate({ dir, stage })
     assert.equal(existsSync(dir), false)
-    assert.equal(existsSync(/^stage='(.*)'$/mu.exec(text)[1]), false)
+    assert.equal(existsSync(stage), false)
   })
 
   test('the download folder sits under userData', () => {
-    assert.equal(selfUpdateDir('/Users/x/Library/Application Support/Anbot'), '/Users/x/Library/Application Support/Anbot/self-update')
+    const userData = join(tmpdir(), 'Anbot')
+    assert.equal(selfUpdateDir(userData), join(userData, 'self-update'))
   })
 
   test('a check with autoUpdate on downloads at once and installs on a yes', async (t) => {
