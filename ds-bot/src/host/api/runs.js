@@ -326,6 +326,16 @@ export function createRunCoordinator(rt, auth) {
     scheduleSave()
   }
 
+  // Starts a chat Run only once the turn carrying its own user/message is known.
+  function startChatRun(tracker, sid, turnNum = tracker.activeTurn) {
+    if (tracker.run.status !== 'queued') return
+    tracker.run.status = 'running'
+    tracker.startedAtMs = Date.now()
+    if (Number.isFinite(turnNum)) tracker.activeTurn = turnNum
+    emitRunEvent(tracker, 'run.started', { sessionId: sid, partId: sid, ...(Number.isFinite(tracker.activeTurn) ? { turn: tracker.activeTurn } : {}) })
+    scheduleSave()
+  }
+
   function setWaitingHuman(tracker, action) {
     const { run } = tracker
     if (isTerminal(run.status)) return
@@ -341,6 +351,8 @@ export function createRunCoordinator(rt, auth) {
     if (run.status !== 'waiting_human') return
     run.status = 'running'
     run.pendingAction = null
+    // The Bot goes on in the turn it paused, or in the turn the answer opened.
+    tracker.adoptTurn = true
     emitRunEvent(tracker, 'run.resumed', { status: 'running' })
     scheduleSave()
   }
@@ -508,6 +520,7 @@ export function createRunCoordinator(rt, auth) {
   // idle/disabled gateway adds zero per-event overhead to normal chats.
   let offSessionEvent = null
   let offStreamEvent = null
+  let offInboxDiscarded = null
 
   function handleSessionEvent(session, event) {
     const sid = session?.id
@@ -528,6 +541,14 @@ export function createRunCoordinator(rt, auth) {
           tracker.run.partId = sid
           tracker.sessions.add(sid)
           indexSession(sid, tracker.run.runId)
+          if (tracker.run.target.kind === 'bot' && tracker.run.mode !== 'task') {
+            // A chat Run starts when its own message is taken up by a turn. DSH opens
+            // the turn before it claims the message, so the run may have missed that
+            // turn/start; the live turn tracker knows which turn now carries it.
+            const liveTurn = rt.live?.get(sid)?.turn ?? tracker.pendingTurn
+            if (tracker.activeTurn === undefined && Number.isFinite(liveTurn)) tracker.activeTurn = liveTurn
+            if (tracker.run.status === 'queued' && tracker.activeTurn !== undefined) startChatRun(tracker, sid)
+          }
           if (tracker.run.target.kind === 'group') {
             const room = rt.roomOf(tracker.run.target.id)
             tracker.lastRoomSeq = Math.max(tracker.lastRoomSeq, Number(room?.seq ?? 0))
@@ -586,17 +607,22 @@ export function createRunCoordinator(rt, auth) {
       if (event.type === 'turn/start') {
         const turnNum = event.data?.turn
         if (tracker.run.status === 'queued') {
-          tracker.run.status = 'running'
-          tracker.run.startedAtMs = Date.now()
-          tracker.activeTurn = turnNum
-          emitRunEvent(tracker, 'run.started', { sessionId: sid, partId: sid, turn: turnNum })
-          scheduleSave()
+          // DSH opens a turn before it claims the message; until this Run's own
+          // user/message is logged, the turn belongs to earlier work.
+          tracker.pendingTurn = turnNum
+          if (tracker.userSeq === undefined) continue
+          startChatRun(tracker, sid, turnNum)
         } else if (tracker.run.status === 'waiting_human') {
           tracker.activeTurn = turnNum
           clearWaitingHuman(tracker)
-        } else if (tracker.activeTurn === undefined) {
+        } else if (tracker.adoptTurn || tracker.activeTurn === undefined) {
           tracker.activeTurn = turnNum
+          tracker.adoptTurn = false
         }
+      } else if (tracker.run.mode !== 'task' && (tracker.userSeq === undefined
+        || (tracker.activeTurn !== undefined && Number.isFinite(event.data?.turn) && event.data.turn !== tracker.activeTurn))) {
+        // Work of another turn on this Session is not this Run's answer.
+        continue
       } else if (event.type === 'tool/call') {
         emitRunEvent(tracker, 'tool.call', {
           sessionId: sid,
@@ -647,8 +673,6 @@ export function createRunCoordinator(rt, auth) {
       } else if (event.type === 'turn/end') {
         // For task mode, bot-tasks.js owns final task settlement via onTaskEvent.
         if (tracker.run.mode === 'task') continue
-        // Ignore a turn/end from an earlier queued turn before our user/message ran.
-        if (tracker.run.status === 'queued') continue
         // If the Bot switched to a new part mid-run, follow the new part instead of settling.
         const currentChat = rt.chatOf(tracker.run.target.id)
         if (currentChat && currentChat !== sid && rt.live.get(sid)?.switched === true) {
@@ -656,8 +680,17 @@ export function createRunCoordinator(rt, auth) {
           indexSession(currentChat, tracker.run.runId)
           tracker.run.sessionId = currentChat
           tracker.run.partId = currentChat
+          // The new part opens its own turn; until it does, no turn of this Run is live.
+          tracker.activeTurn = undefined
+          tracker.adoptTurn = true
           continue
         }
+        // Only the turn that carried this Run's own user/message settles it. A turn the
+        // Bot was already running when the message was queued ends first, and must not
+        // finish this Run as an empty completion.
+        if (tracker.run.status === 'queued' || tracker.userSeq === undefined) continue
+        const endedTurn = event.data?.turn
+        if (tracker.activeTurn === undefined || !Number.isFinite(endedTurn) || endedTurn !== tracker.activeTurn) continue
         const reason = event.data?.reason
         if (reason?.kind === 'error') {
           const fail = turnFailure(reason.error)
@@ -689,18 +722,44 @@ export function createRunCoordinator(rt, auth) {
     for (const runId of bySession.get(sid)) {
       const tracker = active.get(runId)
       if (!tracker || isTerminal(tracker.run.status)) continue
+      // Text from a turn that does not carry this Run's message is not its answer.
+      if (tracker.run.target.kind !== 'group' && tracker.run.mode !== 'task' && tracker.userSeq === undefined) continue
       if (tracker.run.status === 'queued') {
-        tracker.run.status = 'running'
-        tracker.run.startedAtMs ??= Date.now()
-        emitRunEvent(tracker, 'run.started', { sessionId: sid, partId: sid })
+        if (tracker.run.target.kind !== 'group' && tracker.run.mode !== 'task' && tracker.activeTurn === undefined) continue
+        startChatRun(tracker, sid)
       }
       emitRunEvent(tracker, 'delta', { sessionId: sid, text })
     }
   }
 
+  // A chat Run whose message never reached a turn fails instead of completing empty: the
+  // user stopped the Bot while it waited, or DSH dropped the message. The check waits a
+  // microtask so a queued message that DS Bot moves or steers on in the same tick (a part
+  // switch, a foreground handoff, a manual steer) is not mistaken for a drop.
+  function handleInboxDiscarded({ agent, message } = {}) {
+    const rpcId = message?.source?.rpcId
+    if (typeof rpcId !== 'string' || !rpcId.startsWith('api:')) return
+    const runId = byRequestId.get(rpcId)
+    const tracker = runId === undefined ? undefined : active.get(runId)
+    if (tracker === undefined || isTerminal(tracker.run.status)) return
+    if (tracker.run.target.kind === 'group' || tracker.run.mode === 'task') return
+    queueMicrotask(() => {
+      if (isTerminal(tracker.run.status) || tracker.userSeq !== undefined) return
+      if (rt.isMovingInboxMessage?.(message?.id) === true) return
+      if (Array.isArray(state.pendingHandoffInputs)
+        && state.pendingHandoffInputs.some(entry => entry?.id === rpcId || entry?.source?.rpcId === rpcId)) return
+      const sid = agent?.id ?? agent?.session?.id
+      const inbox = ctx.get('agents')?.get(sid)?.inbox
+      const pending = [...(inbox?.nextStep ?? []), ...(inbox?.nextTurn ?? [])]
+      if (pending.some(queued => queued?.source?.rpcId === rpcId)) return
+      finishRun(tracker, 'failed', { error: { code: 'api/not-delivered', message: 'The message was discarded before the Bot could run it' } })
+    })
+  }
+
   function attachListeners() {
     if (offSessionEvent === null) offSessionEvent = ctx.on('session/event', handleSessionEvent)
     if (offStreamEvent === null) offStreamEvent = ctx.on('agent/assistant-stream', handleAssistantStream)
+    if (offInboxDiscarded === null) offInboxDiscarded = ctx.on('agent/inbox/discarded', handleInboxDiscarded)
   }
 
   function detachListeners() {
@@ -708,6 +767,8 @@ export function createRunCoordinator(rt, auth) {
     offSessionEvent = null
     offStreamEvent?.()
     offStreamEvent = null
+    offInboxDiscarded?.()
+    offInboxDiscarded = null
   }
 
   // Track approval open/settled transitions for active runs.
@@ -816,6 +877,7 @@ export function createRunCoordinator(rt, auth) {
       lastRoomSeq: 0,
       roomHeardActivity: false,
       activeTurn: undefined,
+      pendingTurn: undefined,
       userSeq: undefined,
       releaseSlot: slot.release,
     }
@@ -933,6 +995,7 @@ export function createRunCoordinator(rt, auth) {
       lastRoomSeq: Number(room.seq ?? 0),
       roomHeardActivity: false,
       activeTurn: undefined,
+      pendingTurn: undefined,
       userSeq: undefined,
       releaseSlot: slot.release,
     }
