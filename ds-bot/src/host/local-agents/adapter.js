@@ -11,7 +11,7 @@ import { LlmAdapter, LlmError, offloadedImageText, resolveImageAttachmentAccess,
 import { SOURCE_KIND } from '../constants.js'
 import { GROUP_MEMORY_SOURCE, MEMORY_UPDATE_SOURCE } from '../memory-copy.js'
 import { textOf } from '../text.js'
-import { cliMode, confirmsPromptStop, engineOf, signInFor } from './engines.js'
+import { cliMode, confirmsPromptStop, engineOf, hasSecretRefs, signInFor } from './engines.js'
 import { PROBE_FORCE_KILL_AFTER_MS } from './discover.js'
 import { LoopbackMcp } from './mcp.js'
 
@@ -115,15 +115,25 @@ export class LocalAgentAdapter extends LlmAdapter {
     return engineOf(route, this.deps.customAgents?.() ?? [], this.deps.overrides?.() ?? {})
   }
 
-  engine(route) {
-    let driver = this.engines.get(route)
+  // A driver holds one environment. An agent whose environment names stored
+  // secrets therefore runs one process per Session, which is resolved with the
+  // Bot that Session speaks for; others share one driver per route.
+  engine(route, sessionId) {
+    const secretive = hasSecretRefs(this.specOf(route))
+    const key = secretive ? `${route}\u0000${sessionId ?? ''}` : route
+    let driver = this.engines.get(key)
     if (driver === undefined) {
       const spec = this.specOf(route)
       if (spec === undefined) throw new LlmError(`Unknown local agent ${route}`, 'NO_ADAPTER')
-      driver = this.deps.spawnEngine(spec.kind, route, spec)
-      this.engines.set(route, driver)
+      driver = this.deps.spawnEngine(spec.kind, route, spec, { sessionId })
+      this.engines.set(key, driver)
     }
     return driver
+  }
+
+  // Drivers a route opened, whether it shares one or keeps one per Session.
+  driversOf(route) {
+    return [...this.engines].filter(([key]) => key === route || key.startsWith(`${route}\u0000`)).map(([, driver]) => driver)
   }
 
   // What DS Bot knows of a route without starting its CLI: the CLI's default, the
@@ -132,7 +142,7 @@ export class LocalAgentAdapter extends LlmAdapter {
   async listModels(route) {
     const spec = this.specOf(route)
     if (spec === undefined) return []
-    const supportsImage = spec.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false
+    const supportsImage = spec.kind !== 'acp' || this.driversOf(route).every(driver => driver.supportsImages?.() !== false)
     const inputModalities = supportsImage ? ['text', 'image'] : ['text']
     const typed = (spec.models ?? []).map(model => ({
       provider: route,
@@ -218,7 +228,7 @@ export class LocalAgentAdapter extends LlmAdapter {
       this.bumpModelEpoch(route)
       this.modelCache.delete(route)
       this.probes.delete(route)
-      this.engines.get(route)?.invalidateListed?.()
+      for (const driver of this.driversOf(route)) driver.invalidateListed?.()
     }
   }
 
@@ -229,8 +239,11 @@ export class LocalAgentAdapter extends LlmAdapter {
     for (const live of Array.from(this.live.values())) {
       if (live.route === route) await this.closeLive(live, { idle: true })
     }
-    this.engines.get(route)?.close?.().catch?.(() => {})
-    this.engines.delete(route)
+    for (const [key, driver] of Array.from(this.engines)) {
+      if (key !== route && !key.startsWith(`${route}\u0000`)) continue
+      driver.close?.().catch?.(() => {})
+      this.engines.delete(key)
+    }
   }
 
   async resolveModel(route, model) {
@@ -239,7 +252,7 @@ export class LocalAgentAdapter extends LlmAdapter {
     // What the user typed for this model outranks the driver's default window: a
     // Claude Code model with 1M must not be compacted at the 200k fallback.
     const typed = (spec?.models ?? []).find(entry => entry.id === model)
-    const supportsImage = spec?.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false
+    const supportsImage = spec?.kind !== 'acp' || this.driversOf(route).every(driver => driver.supportsImages?.() !== false)
     const inputModalities = typed?.input ?? (supportsImage ? ['text', 'image'] : ['text'])
     return {
       provider: route,
@@ -282,7 +295,7 @@ export class LocalAgentAdapter extends LlmAdapter {
     if (spec === undefined) throw new LlmError(`Unknown local agent ${route}`, 'LOCAL_AGENT_MISSING')
     // Codex warm-resumes a loaded thread with its old MCP address (#2110).
     // Let closing this bridge stop its app-server without stopping other Sessions.
-    const engine = spec.kind === 'codex' ? this.deps.spawnEngine(spec.kind, route, spec) : this.engine(route)
+    const engine = spec.kind === 'codex' ? this.deps.spawnEngine(spec.kind, route, spec, { sessionId }) : this.engine(route, sessionId)
     live = {
       sessionId, route, spec, engine, dead: false,
       record,
@@ -724,6 +737,9 @@ export class LocalAgentAdapter extends LlmAdapter {
         if (live.engineSession.defaultEffort !== undefined) live.defaultEffort = live.engineSession.defaultEffort
         live.effort = live.engineSession.effort
       }
+      // Claude takes the level at start and never reports one back: what was handed
+      // to it is the value the next turn compares against, or every turn reopens it.
+      if (live.spec.kind === 'claude') live.effort = openArgs.effort
       const discovered = live.engine.discoveredModels?.(live.engineSession)
       if (Array.isArray(discovered) && discovered.length > 0) this.recordDiscoveredModels(live.route, discovered)
       live.started = true
@@ -1332,7 +1348,7 @@ export class LocalAgentAdapter extends LlmAdapter {
     const spec = route === undefined ? undefined : this.specOf(route)
     if (spec === undefined) throw new LlmError('this conversation has no local agent', 'LOCAL_AGENT_MISSING')
     const isolated = spec.kind === 'codex'
-    const engine = isolated ? this.deps.spawnEngine(spec.kind, route, spec) : this.engine(route)
+    const engine = isolated ? this.deps.spawnEngine(spec.kind, route, spec, { sessionId }) : this.engine(route, sessionId)
     const request = { controller: new AbortController(), done: Promise.withResolvers(), engine, isolated }
     this.sideRequests.add(request)
     signal = AbortSignal.any([request.controller.signal, ...(signal === undefined ? [] : [signal])])

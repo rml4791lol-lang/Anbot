@@ -550,6 +550,40 @@ test('a route a Bot runs on stays registered when its CLI is gone', async (t) =>
 // -----------------------------------------------------------------------------
 // Configuring an agent: the command it starts, its environment, its models.
 
+// A secret named in an agent's environment reaches the CLI's own process, but only
+// a Bot the secret is granted to. A Bot it is not granted to fails the turn with a
+// message that does not say whether the secret exists.
+test('a secret named in an agent\'s environment reaches only the Bot it is granted to', async (t) => {
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsb-secret-env-')))
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  const seen = join(root, 'seen.log')
+  const custom = { id: 'echo', name: 'Echo', command: process.execPath, args: [FIXTURE('record-env.mjs'), seen, FIXTURE('fake-acp.mjs')] }
+  const base = team({ b: { ...team().bots.b, model: 'local-acp-echo/default', appliedModel: 'local-acp-echo/default' } })
+  base.localAgents.custom.push(custom)
+  base.localAgents.overrides = { 'local-acp-echo': { env: { S1_TOKEN: '$DSH_SECRET_PROBE_TOKEN', S1_PLAIN: 'plain' } } }
+  const env = await start(t, { saved: base })
+  await env.rt.secretEndpoint('secret-set', { name: 'PROBE_TOKEN', value: 'granted-value', scope: ['b'] })
+  const shown = await env.call('local-agents')
+  assert.equal(shown.value.custom.find(agent => agent.id === 'echo').override.env.S1_TOKEN, '$DSH_SECRET_PROBE_TOKEN', 'the stored value is the reference, not the secret')
+
+  // The Bot the secret is granted to gets it, in the CLI's own process.
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' })
+  const seenEnv = Object.fromEntries(JSON.parse(readFileSync(seen, 'utf8').trim().split('\n').at(-1)))
+  assert.equal(seenEnv.S1_TOKEN, 'granted-value')
+  assert.equal(seenEnv.S1_PLAIN, 'plain')
+
+  // Another Bot on the same route does not, and hears the same as for a secret
+  // that does not exist.
+  await assert.rejects(env.rt.localAgentAsk('a', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' }), /Missing secret "PROBE_TOKEN" referenced as \$DSH_SECRET_PROBE_TOKEN/)
+  const before = readFileSync(seen, 'utf8').trim().split('\n').length
+  await env.call('local-agent-configure', { route: 'local-acp-echo', env: { S1_TOKEN: '$DSH_SECRET_NOT_SAVED' } })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' }).then(
+    () => assert.fail('a secret that is not saved must fail the turn'),
+    error => assert.match(error.message, /Missing secret "NOT_SAVED" referenced as \$DSH_SECRET_NOT_SAVED/),
+  )
+  assert.equal(readFileSync(seen, 'utf8').trim().split('\n').length, before, 'a start that cannot resolve the secret does not reach a CLI')
+})
+
 test('configuring an agent stores what was set and clears only what was emptied', async (t) => {
   const env = await start(t)
   const saved = await env.call('local-agent-configure', {

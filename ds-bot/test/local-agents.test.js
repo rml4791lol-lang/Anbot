@@ -759,6 +759,26 @@ test('an agent override changes only the fields the user set', () => {
   assert.deepEqual(withArgs.args, ['app-server', '--listen', 'stdio://', '--fast'])
 })
 
+// Some engines list more than one command name to look for (kilo ships as kilo and
+// kilocode). A command the user set is the one that counts, not the list.
+test('a command the user set wins over an engine\'s list of command names', () => {
+  // The route is local-kilo; it resolves through its command list by default.
+  assert.deepEqual(ENGINES['local-kilo'].commands, ['kilo', 'kilocode'])
+  const edited = engineOf('local-kilo', [], { 'local-kilo': { command: '/opt/mine/kilo' } })
+  assert.equal(edited.command, '/opt/mine/kilo')
+  assert.deepEqual(edited.commands, ['/opt/mine/kilo'])
+})
+
+// The environment an agent is handed is filtered by the host: a variable the
+// host strips from every child must not come back through an override.
+test('an override cannot name a variable the host owns or strips', () => {
+  for (const key of ['DEEPSEEK_API_KEY', 'ANTHROPIC_BASE_URL', 'ANTIGRAVITY_TOKEN', 'AGY_HOME', 'PATH', 'Home', 'NODE_OPTIONS', 'ELECTRON_RUN_AS_NODE', 'ComSpec']) {
+    assert.throws(() => validateOverride({ env: { [key]: 'x' } }), /reserved by Anbot/, key)
+  }
+  // An ordinary variable is still accepted.
+  assert.deepEqual(validateOverride({ env: { OPENAI_BASE_URL: 'https://x' } }), { env: { OPENAI_BASE_URL: 'https://x' } })
+})
+
 // A model line carries what the CLI cannot report: the window it really runs
 // with, whether it takes pictures, the thinking levels it accepts. Without the
 // window a 1M model is compacted at the driver's 200k default.
@@ -1194,7 +1214,8 @@ test('claude: a typed thinking level reaches the CLI as --effort', async (t) => 
 })
 
 // A level that changes while the session is open reopens the CLI, the way another
-// model does: print mode takes the level at start.
+// model does: print mode takes the level at start. The same level twice does not:
+// the level the CLI was started with is what the next turn compares against.
 test('claude: a changed thinking level restarts that conversation\'s process', async (t) => {
   const adapter = makeAdapter()
   t.after(() => adapter.dispose())
@@ -1202,7 +1223,10 @@ test('claude: a changed thinking level restarts that conversation\'s process', a
   await collect(claude('s1', [user('m1', 'one')], { reasoningEffort: 'low' }))
   const engine = adapter.engines.get('local-claude-code')
   const first = engine.sessions.get('s1').child
-  await collect(claude('s1', [user('m1', 'one'), user('m2', 'again')], { reasoningEffort: 'max' }))
+  // The same level again keeps the process that already runs with it.
+  await collect(claude('s1', [user('m1', 'one'), user('m2', 'same')], { reasoningEffort: 'low' }))
+  assert.equal(engine.sessions.get('s1').child, first)
+  await collect(claude('s1', [user('m1', 'one'), user('m2', 'same'), user('m3', 'up')], { reasoningEffort: 'max' }))
   const child = engine.sessions.get('s1').child
   assert.notEqual(child, first)
   assert.equal(child.spawnargs[child.spawnargs.indexOf('--effort') + 1], 'max')

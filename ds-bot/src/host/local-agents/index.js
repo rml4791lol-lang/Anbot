@@ -13,7 +13,7 @@ import { LocalAgentAdapter } from './adapter.js'
 import { AcpEngine } from './acp.js'
 import { CodexEngine } from './codex.js'
 import { ClaudeEngine } from './claude.js'
-import { ENGINES, confirmsPromptStop, customRoute, engineOf as engineOfRoute, isLocalAgentRoute, signInFor, signedInFor, validateCustom, validateOverride } from './engines.js'
+import { ENGINES, confirmsPromptStop, customRoute, engineOf as engineOfRoute, isLocalAgentRoute, secretNameOf, signInFor, signedInFor, validateCustom, validateOverride } from './engines.js'
 import { findEngineExecutable, findExecutable, probeEnv, probeSignIn, probeVersion, refreshSearchDirs } from './discover.js'
 
 const SIGNED_IN_TTL_MS = 60_000
@@ -40,19 +40,29 @@ const spawnEngine = (kind, route, spec) => (kind === 'acp' ? new AcpEngine(route
 
 // A secret named in an agent's environment is written as `$DSH_SECRET_<NAME>`, as a
 // Bot's own shell sees it; the host fills it in when it starts the agent, so the
-// value never sits in the team file or in anything the page shows.
-const SECRET_REF = /^\$(?:env:)?(?:DSH_SECRET_)?([A-Z][A-Z0-9_]{0,63})$/u
-const resolveEnv = (env, secretValue) => {
+// value never sits in the team file or in anything the page shows. The Bot the
+// session speaks for must be allowed to use it: a secret granted to another Bot,
+// or one that does not exist, is reported the same way, so the reply never says
+// whether a secret by that name exists.
+export function resolveSecretEnv(env, rt, sessionId) {
   if (env === undefined) return undefined
+  // A probe serves no Bot: the variables that name secrets are left out of it
+  // rather than answered with one Bot's token.
+  if (sessionId === undefined) {
+    return Object.fromEntries(Object.entries(env).filter(([, value]) => secretNameOf(value) === undefined))
+  }
+  const botId = rt.selfOf?.(sessionId)
   return Object.fromEntries(Object.entries(env).map(([key, value]) => {
-    const named = SECRET_REF.exec(value)
-    return [key, named === null ? value : secretValue?.(named[1]) ?? value]
+    const name = secretNameOf(value)
+    if (name === undefined) return [key, value]
+    if (botId === undefined || rt.canUseSecret?.(name, botId) !== true) throw new Error(`Missing secret "${name}" referenced as $DSH_SECRET_${name}`)
+    return [key, rt.secretValue(name)]
   }))
 }
 
-export const spawnEngineWithSecrets = rt => (kind, route, spec) => spawnEngine(kind, route, {
+export const spawnEngineWithSecrets = rt => (kind, route, spec, options) => spawnEngine(kind, route, {
   ...spec,
-  env: resolveEnv(spec.env, rt.secretValue),
+  env: resolveSecretEnv(spec.env, rt, options?.sessionId),
 })
 
 export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersion: checkVersion = probeVersion, now = Date.now } = {}) {
@@ -63,12 +73,14 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     const live = state.localAgents ??= { custom: [], sessions: {} }
     live.custom ??= []
     live.sessions ??= {}
-    live.overrides ??= {}
     return live
   }
 
   const customAgents = () => store().custom
-  const overrides = () => store().overrides
+  // What the user changed about each agent, by route. Kept out of the state until
+  // something is set, so a team nobody configured keeps the shape it had.
+  const overrides = () => store().overrides ?? {}
+  const writableOverrides = () => (store().overrides ??= {})
   const customRouteId = () => store().custom.map(agent => customRoute(agent.id))
   const allRoutes = () => [...Object.keys(ENGINES), ...customRouteId()]
   // The spec a route runs with, overrides included. A route the user pointed at a
@@ -410,7 +422,9 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
         if (entry === undefined) throw new Error('Unknown agent')
         const clean = validateCustom({ name: body.name ?? entry.name, command: body.command ?? entry.command, args: body.args ?? entry.args })
         Object.assign(entry, clean)
-        adapter.dropModelCache(customRoute(entry.id))
+        // A new command or arguments reach the next turn with a new process, as a
+        // configure does: the open one holds the old ones.
+        await adapter.dropEngine(customRoute(entry.id)).catch(() => {})
         await rt.save()
         return { ...entry, route: customRoute(entry.id) }
       }
@@ -418,7 +432,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
         const at = store().custom.findIndex(agent => agent.id === body.id)
         if (at === -1) throw new Error('Unknown agent')
         const [gone] = store().custom.splice(at, 1)
-        delete overrides()[customRoute(gone.id)]
+        if (overrides()[customRoute(gone.id)] !== undefined) delete writableOverrides()[customRoute(gone.id)]
         void adapter.dropEngine(customRoute(gone.id)).catch(() => {})
         applyRoutes()
         await rt.save()
@@ -439,8 +453,8 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
           if (empty) delete entry[key]
           else entry[key] = value
         }
-        if (Object.keys(entry).length === 0) delete overrides()[route]
-        else overrides()[route] = entry
+        if (Object.keys(entry).length === 0) delete writableOverrides()[route]
+        else writableOverrides()[route] = entry
         // A changed command or environment reaches the next turn with a new process.
         await adapter.dropEngine(route).catch(() => {})
         await scan()
@@ -451,7 +465,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
       case 'local-agent-reset': {
         const route = String(body.route ?? '')
         if (overrides()[route] === undefined) throw new Error('Nothing was changed about this agent')
-        delete overrides()[route]
+        delete writableOverrides()[route]
         await adapter.dropEngine(route).catch(() => {})
         await scan()
         await rt.catalog?.({ fresh: true })
