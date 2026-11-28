@@ -9,7 +9,7 @@
 | 平台 | 签名方式 | 证书 / 密钥来源 | CI secret | secret 状态 | 对外信任状态 | 更新方式 |
 |---|---|---|---|---|---|---|
 | Windows（NSIS `.exe`，x64） | electron-builder 在打包时做 Authenticode 签名，SHA-256 摘要，加盖 RFC 3161 时间戳（`http://timestamp.digicert.com`） | 项目自签证书（CN=Anbot Release Signing），不是商业 CA 颁发的代码签名证书；PFX（含私钥）经 base64 注入 CI，secret `WINDOWS_CERTIFICATE_BASE64`、`WINDOWS_CERTIFICATE_PASSWORD` 已配置 | 不适用（secret 已配置） | 自签证书只在生成它的那台机器的受信根证书 / 受信发布者列表里；其他未导入该证书的机器上，SmartScreen 仍按「未知发布者」处理。签名不能消除这个提示 | 安装包经 electron-updater 自动下载安装（Windows 读 `latest.yml`） |
-| macOS（`target: zip`，arm64 / x64） | 沿用上游 DS Bot 做法：`target: zip` 出包，ad-hoc 签名（`identity: '-'`），只封牢 bundle；不做 Developer ID 签名，不做公证，不需要 Apple Developer 账号。每个 zip 另附 Ed25519 分离签名 `<zip>.sig`（私钥 `ANBOT_UPDATE_KEY`，公钥 `app/keys/update-key.pub` 打进 `resources/update-key.pub`），供应用自更新校验 | 无开发者证书；DSH 自带的 Computer Use helper 保留它自己的签名，其余由 ad-hoc 封口 | `ANBOT_UPDATE_KEY`（PKCS#8 DER 的 base64，发版前必须配置；缺失时发布流水线失败） | 不适用 | Gatekeeper 首次打开拦下，提示「无法验证开发者」，不是「已损坏」；到「系统设置 → 隐私与安全性」点「仍要打开」放行。不要关闭 Gatekeeper | 自更新：启动时和每 4 小时查 GitHub Releases，下载本机架构的 zip 与其 `.sig`，校验签名后提示重启；退出后由脚本换包，失败回滚。构建里没有公钥、或该发布没有 `.sig` 时，退回打开 Releases 下载页手动替换 |
+| macOS（`target: zip`，arm64 / x64） | `target: zip` 出包；有签名证书时用同一张项目自签证书（CN `Anbot macOS Code Signing`，带 codeSigning EKU）签名，没有时退回 ad-hoc（`identity: '-'`）。不做 Developer ID 签名，不做公证，不需要 Apple Developer 账号。每个 zip 另附 Ed25519 分离签名 `<zip>.sig`（私钥 `ANBOT_UPDATE_KEY`，公钥 `app/keys/update-key.pub` 打进 `resources/update-key.pub`），供应用自更新校验 | 项目自签证书，由 `cd app && MAC_SIGN_P12_PASSWORD='<口令>' node scripts/make-signing-cert.mjs` 生成（key + cert + p12 都在 `app/build/mac-sign/`，已被 gitignore）；DSH 自带的 Computer Use helper 保留它自己的签名 | `MAC_SIGN_P12`（p12 的 base64）、`MAC_SIGN_P12_PASSWORD`；缺任一个则该次构建退回 ad-hoc 并在日志里告警。另有 `ANBOT_UPDATE_KEY`（缺了发布流水线失败） | 按需配置 | Gatekeeper 首次打开拦下，提示「无法验证开发者」，不是「已损坏」；到「系统设置 → 隐私与安全性」点「仍要打开」放行。不要关闭 Gatekeeper | 自更新：启动时和每 4 小时查 GitHub Releases，下载本机架构的 zip 与其 `.sig`，校验签名后提示重启；退出后由脚本换包，失败回滚。构建里没有公钥、或该发布没有 `.sig` 时，退回打开 Releases 下载页手动替换 |
 | Linux（AppImage / deb，x64） | 未签名（源码仍可自行构建：`npm run dist` 会产出 AppImage 与 deb） | 无 | 无 | 不适用 | v0.0.1 不发布 Linux 安装包；包本身没有签名校验，AppImage 下载后需加可执行位再运行，deb 走 apt 安装 | 日后发布 AppImage 时可自更新（读 `latest-linux.yml`）；deb 不自更新，提示后跳 Releases 下载页 |
 | Android（release APK） | 上传密钥签名，v1（JAR）+ v2 + v3 三种签名方案全开 | 上传密钥 keystore（`upload.jks`，alias `upload`），由维护者生成并离线备份；secret `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS` 已配置 | 不适用（secret 已配置） | 同一把上传密钥签出的 APK 才能覆盖安装；换密钥后 Android 拒绝覆盖。Android 14+ 的通知权限 `POST_NOTIFICATIONS` 已在 App 配置中声明 | APK 内检查 Releases，按 `Anbot-<版本>-android.apk` 资产名匹配并校验 `SHA256SUMS.txt` 摘要后下载更新 |
 | iOS | 需要 Apple Developer Program 账号、Team ID 和 App Store Connect API key 才能签名出包 | 当前无 Apple 账号；CI 只构建无签名的模拟器包（`CODE_SIGNING_ALLOWED=NO`），不产出可安装的 `.ipa` | 本地脚本环境变量：`DS_BOT_APPLE_TEAM_ID`、`APPLE_API_KEY`、`APPLE_API_KEY_ID`、`APPLE_API_ISSUER` | 脚本检测到缺项直接退出（退出码 2） | 无对外包。账号、App ID、API key 的准备步骤见 [`docs/plans/2026-11-13-ios-release.md`](../plans/2026-11-13-ios-release.md) | 不适用 |
@@ -18,6 +18,7 @@
 
 - Windows 安装包由发版工作流在 Windows runner 上用注入的 PFX 做 Authenticode 签名；当前自签证书没有经过商业 CA 背书，**不要**在文档或 Release 说明里写成「公开受信」「已消除 SmartScreen 提示」。
 - macOS 发 zip 不发 dmg：macOS 26 会把下载来的未签名 dmg 判为损坏且打不开，ad-hoc 签名对 dmg 也没有帮助。
+- macOS 每个版本用同一张项目自签证书签名（有 `MAC_SIGN_P12` 时），指定要求因此跨版本不变，系统权限在升级后保留；只有从 ad-hoc 旧版第一次升级到证书版时需要重授权一次。构建与签名都不改系统信任设置。
 - 仓库是公开仓库，匿名即可访问 Releases API；macOS、deb 和 App 内的更新检查在请求失败（网络不可达、接口报错等）时记为「检查失败」，而不是「已是最新」。需要指向其他更新源做无人值守更新时，通过 `ANBOT_UPDATE_URL`（兼容旧名 `DS_BOT_UPDATE_URL`）指向可访问的更新源。
 - macOS 自更新的密钥对由 `cd app && node scripts/sign-update.mjs keygen` 生成：公钥写进 `app/keys/update-key.pub`（提交进仓库，随包进 `resources/update-key.pub`），私钥写进 `app/build/update-key`（被全局 gitignore 排除，绝不入库）。把私钥 PKCS#8 DER 的 base64 写入仓库 secret `ANBOT_UPDATE_KEY`；发版流水线用 `scripts/release-notes.mjs` 为每个 mac zip 生成 `Anbot-<版本>-mac-<arch>.zip.sig`。`ANBOT_REQUIRE_UPDATE_SIGNATURE=1` 时缺私钥或签名失败会让 downloads job 失败，已发布的 Release 会因此资产不全——发版前先用 `workflow_dispatch` 空跑一遍确认 secret 可用。私钥一旦用于发版就不能更换：更换后已安装的旧版无法校验新包的签名，只能手动替换一次。
 - v0.0.1 随附 Windows 安装包与 Android APK：Windows 用 CI 注入的项目自签 PFX 做 Authenticode 签名；Android 用上传 keystore（alias `upload`）签名。两者证书/密钥都不是商业 CA 背书：Windows 自签证书在其他机器上仍显示未知发布者。
@@ -91,6 +92,14 @@ Export-PfxCertificate -Cert (Get-ChildItem Cert:\CurrentUser\My | Where-Object T
 不要用 `spctl --master-disable` 之类的命令整体关闭 Gatekeeper。
 
 之后的新版本由应用自更新：启动后自动检查，发现新版会下载本机架构的 zip 并校验 `.sig`，确认后提示「重启安装」；应用退出后由换包脚本替换 `/Applications/Anbot.app`。换包前再校验一次 sha256 和 `codesign`，任一步失败会把旧包放回并重新打开。应用装在别处（不叫 `Anbot.app`、或没有写权限）时不会自更新，仍走下载页手动替换。
+
+**升级后系统权限的保留**：macOS 把辅助功能、屏幕录制、自动化、文件访问这些授权记在应用的**指定要求（designated requirement）**上。用同一张证书签名的版本，指定要求是「同一个 bundle id + 同一张证书」，从 0.0.5 起每个版本都一样，所以升级后这些授权继续有效，Anbot 内的设置和数据也都在 bundle 之外（`userData` 与数据目录），不受影响。
+
+从 **ad-hoc 签名的旧版本**（0.0.4 及更早）第一次升级到证书签名的版本时，指定要求会从「cdhash」变成「证书」，旧授权对不上，需要**重新允许一次**辅助功能、屏幕录制等；此后的每次更新都不再需要。
+
+**证书的生成与保管**：`cd app && MAC_SIGN_P12_PASSWORD='<口令>' node scripts/make-signing-cert.mjs` 生成 key、cert 和 p12 到 `app/build/mac-sign/`（`build/` 已被 gitignore，绝不入库），并把 base64 与口令分别写进仓库 secret `MAC_SIGN_P12`、`MAC_SIGN_P12_PASSWORD`。构建时 `scripts/setup-mac-signing.mjs` 只把证书导入**本次构建专用的临时钥匙串**，不写入登录钥匙串、系统钥匙串，也不改任何信任设置：签名与校验都只看指定要求，不需要系统信任这张证书。证书与私钥请离线备份——换一张证书等于让所有用户重授权一次。
+
+用 `codesign -d -r- <App>` 可以看到指定要求：证书签名是 `identifier "…" and certificate root = H"…"`（每个版本相同），ad-hoc 是 `cdhash H"…"`（每个构建都不同）。
 
 ### 2.3 Android
 
