@@ -10,6 +10,7 @@ import {
   clearSelfUpdate, downloadSelfUpdate, findSelfUpdate, prepareSwap, publicKeyFromBase64,
   readPublicKey, readPublicKeySync, selfUpdateAsset, selfUpdateDir, watchSelfUpdate,
 } from '../src/self-update.mjs'
+import { RELEASE_PAGE, RELEASES_URL } from '../src/updates.mjs'
 
 const quiet = { info() {}, error() {} }
 
@@ -56,12 +57,38 @@ describe('self-update', () => {
     assert.equal(await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch: older, feed: 'https://example.test/feed', log: quiet }), undefined)
   })
 
-  test('a failed check is reported and returns nothing', async () => {
-    const errors = []
-    const log = { info() {}, error: message => errors.push(message) }
-    assert.equal(await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch: async () => new Response('no', { status: 500 }), feed: 'f', log }), undefined)
-    assert.equal(await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch: async () => { throw new Error('offline') }, feed: 'f', log }), undefined)
-    assert.equal(errors.length, 2)
+  test('a failed check throws so the watcher never reports 「已是最新」', async () => {
+    await assert.rejects(findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch: async () => new Response('no', { status: 500 }), feed: 'f', log: quiet }), /HTTP 500/u)
+    await assert.rejects(findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch: async () => { throw new Error('offline') }, feed: 'f', log: quiet }), /offline/u)
+    await assert.rejects(findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch: async () => new Response('{', { status: 200 }), feed: 'f', log: quiet }), /not an array/u)
+  })
+
+  test('a rate-limited feed falls back to the release page instead of reading as up to date', async () => {
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.4'
+    const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.0.4/Anbot-0.0.4-mac-arm64.zip'
+    const calls = []
+    const fetch = async (url, options = {}) => {
+      calls.push([url, options.method ?? 'GET'])
+      if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
+      if (url === asset) return { ok: true, status: 200 }
+      throw new Error(`unexpected ${url}`)
+    }
+    // The page holds no signature, so what is found is the page alone, never an install.
+    assert.deepEqual(await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, feed: RELEASES_URL, log: quiet }), { version: '0.0.4', page })
+    assert.deepEqual(calls, [[RELEASES_URL, 'GET'], [RELEASE_PAGE, 'GET'], [asset, 'HEAD']])
+  })
+
+  test('a failed fallback is a failed check, not an up-to-date one', async () => {
+    const fetch = async url => (url === RELEASES_URL ? new Response('rate limited', { status: 429 }) : new Response('gone', { status: 500 }))
+    await assert.rejects(findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, feed: RELEASES_URL, log: quiet }), /release page returned HTTP 500/u)
+  })
+
+  test('a feed of the user’s own that fails does not fall back to GitHub', async () => {
+    const calls = []
+    const fetch = async (url) => { calls.push(url); return new Response('no', { status: 403 }) }
+    await assert.rejects(findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, feed: 'https://example.test/feed', log: quiet }), /HTTP 403/u)
+    assert.deepEqual(calls, ['https://example.test/feed'])
   })
 
   test('downloads only when the signature over the digest verifies', async (t) => {

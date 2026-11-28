@@ -11,7 +11,7 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises
 import { dirname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
-import { isNewer } from './updates.mjs'
+import { isNewer, releaseFromPage, RELEASES_URL } from './updates.mjs'
 
 /**
  * The release asset that carries a self-updating build for this architecture: the same zip the
@@ -21,27 +21,28 @@ export const selfUpdateAsset = arch => version => `Anbot-${version}-mac-${arch}.
 
 /**
  * Check a feed for a newer self-updating build.
+ *
+ * A failed check is told apart from one that finds nothing: GitHub's unauthenticated API allows
+ * 60 requests per hour per IP, and a rate-limited answer must not read as 「已是最新」. Like the
+ * release-page check, a 403 or a 429 falls back to the public release page; any other failure
+ * throws, and the watcher shows 「检查失败」.
  * @param {{ current: string, arch: string, fetch?: typeof fetch, feed: string, log?: Console }} options
- * @returns {Promise<{ version: string, asset: string, url: string, signatureUrl: string } | undefined>}
+ * @returns {Promise<{ version: string, asset: string, url: string, signatureUrl: string }
+ *   | { version: string, page: string } | undefined>} the signed zip, `page` alone when only the
+ *   release page could be reached, or undefined when the check found nothing newer.
  */
 export async function findSelfUpdate({ current, arch, fetch = globalThis.fetch, feed, log = console }) {
   const assetName = selfUpdateAsset(arch)
-  let response
-  try {
-    response = await fetch(feed, { headers: { 'user-agent': `Anbot/${current}` } })
-  } catch (error) {
-    log.error(`Anbot: update check failed: ${error instanceof Error ? error.message : String(error)}`)
-    return undefined
-  }
+  const response = await fetch(feed, { headers: { 'user-agent': `Anbot/${current}` } })
   if (!response.ok) {
-    log.error(`Anbot: update check failed: HTTP ${response.status}`)
-    return undefined
+    if (feed === RELEASES_URL && (response.status === 403 || response.status === 429)) {
+      log.info('Anbot: update check falls back to the release page')
+      return await releaseFromPage({ current, fetch, assetName, log })
+    }
+    throw new Error(`HTTP ${response.status}`)
   }
   const releases = await response.json().catch(() => undefined)
-  if (!Array.isArray(releases)) {
-    log.error('Anbot: update check failed: releases response is not an array')
-    return undefined
-  }
+  if (!Array.isArray(releases)) throw new Error('releases response is not an array')
   let found
   for (const release of releases) {
     if (release === null || typeof release !== 'object' || release.draft === true || release.prerelease === true) continue
@@ -248,13 +249,25 @@ export function watchSelfUpdate(options) {
 
   const run = async () => {
     set({ phase: 'checking' })
-    const next = await findSelfUpdate({ current, arch, fetch, feed, log })
+    let next
+    try {
+      next = await findSelfUpdate({ current, arch, fetch, feed, log })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      log.error(`Anbot: update check failed: ${message}`)
+      set({ phase: 'failed', error: message })
+      return null
+    }
     if (next === undefined) {
       set({ phase: 'current' })
       return null
     }
     found = next
     log.info(`Anbot: update ${next.version} available`)
+    if (next.page !== undefined) {
+      set({ phase: 'available', version: next.version, page: next.page })
+      return null
+    }
     set({ phase: 'available', version: next.version })
     if (auto) await download().catch((error) => {
       log.error(`Anbot: update ${next.version} not downloaded: ${error instanceof Error ? error.message : String(error)}`)
