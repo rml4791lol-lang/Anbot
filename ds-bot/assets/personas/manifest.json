@@ -10,8 +10,42 @@
   "defaults": {
     "fallbackPersona": "anbot",
     "frameHeight": 360,
-    "liveFrames": ["open", "closed", "p0", "p1", "p2", "p3", "sig"],
-    "faceTrack": ["open", "p0", "p1", "p2", "p3", "sig", "p3", "p2", "p1", "p0", "open"]
+    "liveFrames": [
+      "open",
+      "closed",
+      "p0",
+      "p1",
+      "p2",
+      "p3",
+      "sig"
+    ],
+    "faceTrack": [
+      "open",
+      "p0",
+      "p1",
+      "p2",
+      "p3",
+      "sig",
+      "p3",
+      "p2",
+      "p1",
+      "p0",
+      "open"
+    ],
+    "uiSizes": [
+      20,
+      22,
+      24,
+      28,
+      32,
+      36,
+      40,
+      48,
+      60,
+      64,
+      88,
+      160
+    ]
   },
   "personas": [
     {
@@ -20,7 +54,10 @@
       "kind": "static",
       "status": "master-only",
       "master": "deepseek/master.png",
-      "masterSize": [1024, 1024],
+      "masterSize": [
+        1024,
+        1024
+      ],
       "derivedSizes": [
         "deepseek/sizes/512.webp",
         "deepseek/sizes/256.webp",
@@ -43,7 +80,14 @@
         "nameEn": "Wing Spread",
         "quote": "风起时，先张开翅膀。"
       },
-      "motion": { "breath": 0.85, "sway": 0.78, "tempo": 0.8, "blinkMin": 3.2, "blinkMax": 5.4, "eventGap": 14 },
+      "motion": {
+        "breath": 0.85,
+        "sway": 0.78,
+        "tempo": 0.8,
+        "blinkMin": 3.2,
+        "blinkMax": 5.4,
+        "eventGap": 14
+      },
       "blend": 0.42,
       "frames": "gpt/"
     },
@@ -59,7 +103,14 @@
         "nameEn": "Fan Smile",
         "quote": "扇子遮住半张脸，眼睛在笑。"
       },
-      "motion": { "breath": 1, "sway": 1.12, "tempo": 0.9, "blinkMin": 2.6, "blinkMax": 4.4, "eventGap": 12 },
+      "motion": {
+        "breath": 1,
+        "sway": 1.12,
+        "tempo": 0.9,
+        "blinkMin": 2.6,
+        "blinkMax": 4.4,
+        "eventGap": 12
+      },
       "blend": 0.3,
       "frames": "qwen/"
     },
@@ -75,7 +126,14 @@
         "nameEn": "Crescent Wink",
         "quote": "月亮也会眨眼，你信吗？"
       },
-      "motion": { "breath": 0.95, "sway": 1.22, "tempo": 1.18, "blinkMin": 1.8, "blinkMax": 3.2, "eventGap": 9 },
+      "motion": {
+        "breath": 0.95,
+        "sway": 1.22,
+        "tempo": 1.18,
+        "blinkMin": 1.8,
+        "blinkMax": 3.2,
+        "eventGap": 9
+      },
       "blend": 0.36,
       "frames": "kimi/"
     },
@@ -91,7 +149,14 @@
         "nameEn": "Book Look-up",
         "quote": "从书里抬头，世界还在。"
       },
-      "motion": { "breath": 0.9, "sway": 0.86, "tempo": 0.95, "blinkMin": 2.8, "blinkMax": 4.8, "eventGap": 13 },
+      "motion": {
+        "breath": 0.9,
+        "sway": 0.86,
+        "tempo": 0.95,
+        "blinkMin": 2.8,
+        "blinkMax": 4.8,
+        "eventGap": 13
+      },
       "blend": 0.3,
       "frames": "claude/"
     },
@@ -107,7 +172,14 @@
         "nameEn": "Cat Paw",
         "quote": "伸爪试试，前面有什么？"
       },
-      "motion": { "breath": 1.24, "sway": 1.18, "tempo": 1.3, "blinkMin": 1.6, "blinkMax": 2.8, "eventGap": 8 },
+      "motion": {
+        "breath": 1.24,
+        "sway": 1.18,
+        "tempo": 1.3,
+        "blinkMin": 1.6,
+        "blinkMax": 2.8,
+        "eventGap": 8
+      },
       "blend": 0.28,
       "frames": "gemini/"
     },
@@ -123,7 +195,14 @@
         "nameEn": "Curtsey",
         "quote": "礼数周到，猫尾却藏不住。"
       },
-      "motion": { "breath": 0.8, "sway": 0.74, "tempo": 0.76, "blinkMin": 3.4, "blinkMax": 5.2, "eventGap": 15 },
+      "motion": {
+        "breath": 0.8,
+        "sway": 0.74,
+        "tempo": 0.76,
+        "blinkMin": 3.4,
+        "blinkMax": 5.2,
+        "eventGap": 15
+      },
       "blend": 0.4,
       "frames": "glm/"
     }

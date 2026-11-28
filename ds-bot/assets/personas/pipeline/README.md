@@ -42,6 +42,16 @@ The output goes directly into a persona directory:
 
 There is intentionally no `character.js`: this repository consumes the frame set through `manifest.json`, not through a global browser variable.
 
+## UI sizes
+
+After the seven frames exist, generate the square avatars used by the interface:
+
+```sh
+python3 build_ui_sizes.py --personas ds-bot/assets/personas
+```
+
+This writes `ui/open-<size>.webp` and `ui/closed-<size>.webp` for sizes 20, 22, 24, 28, 32, 36, 40, 48, 60, 64, 88 and 160. The source keeps its natural width; the UI asset is centered on a transparent square so the layout never depends on a pose's width.
+
 ## Validate
 
 ```sh

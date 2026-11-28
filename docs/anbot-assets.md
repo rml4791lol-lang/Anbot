@@ -30,6 +30,8 @@
 
 每个动态人格有 7 帧：`open / closed / p0 / p1 / p2 / p3 / sig`。帧高统一 360 px，宽度按动作保留，不做方形裁切。`faceTrack` 是 `open → p0 → p1 → p2 → p3 → sig → p3 → p2 → p1 → p0 → open`。
 
+每个动态人格另有 `ui/`：`open` / `closed` 两帧在 20、22、24、28、32、36、40、48、60、64、88、160 px 的透明方形版本，按 UI 标准里的头像尺寸生成。`ds-bot/assets/personas/ui-sizes.png` 是这 144 个头像的尺寸总览。
+
 ## 命名
 
 - 人格 id：小写、稳定、不要带版本号；`gpt` 不写成 `gpt-v8`。
@@ -59,6 +61,7 @@
    ```sh
    python3 -m pip install -r ds-bot/assets/personas/pipeline/requirements.txt
    python3 ds-bot/assets/personas/pipeline/build_frames.py --frames /path/to/source --out ds-bot/assets/personas/<id> --id <id>
+   python3 ds-bot/assets/personas/pipeline/build_ui_sizes.py --personas ds-bot/assets/personas
    python3 ds-bot/assets/personas/pipeline/validate_frames.py ds-bot/assets/personas/<id>
    ```
 

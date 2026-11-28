@@ -18,6 +18,7 @@ Anbot 的形象资产此前散落在聊天项目的 `anbot-avatar-kit`、`anbot-
 - 资产使用原目录结构，不把 7 帧塞进现有两帧的 `ANBOT_MARKS`；运行时接入另做组件。
 - 资产校验不依赖第三方包：`node scripts/assets/validate-personas.mjs` 检查清单、帧尺寸、签名、`sprites.json` 和构建记录。
 - 制作管线在 `ds-bot/assets/personas/pipeline/`：`build_frames.py` 从七张透明源帧生成标准帧包，`validate_frames.py` 做单包严格校验；构建不产出全局 `character.js`。
+- `build_ui_sizes.py` 从 `open`/`closed` 生成 20–160 px 的透明方形 UI 头像，共 144 个文件；尺寸写进 `manifest.defaults.uiSizes`。
 - GitHub Actions 在资产或校验脚本变化时运行同一校验，并编译检查 Python 管线。
 - 资产随仓库 Apache-2.0；模型名称仅用于人格标识，不代表厂商官方形象或背书。
 
@@ -40,3 +41,4 @@ Anbot 的形象资产此前散落在聊天项目的 `anbot-avatar-kit`、`anbot-
 
 - 2026-11-29：建立 `ds-bot/assets/personas/`、`manifest.json`、校验脚本、GitHub Actions 和资产地图；导入六角色 v8.4 与 DeepSeek 主图。
 - 2026-11-29：加入七帧制作管线 `pipeline/build_frames.py`、`pipeline/validate_frames.py`、示例 manifest 与 CI 编译检查。
+- 2026-11-29：加入 UI 头像生成器 `pipeline/build_ui_sizes.py`，为六个人格产出 144 个 20–160 px 方形头像。

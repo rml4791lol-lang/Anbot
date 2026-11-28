@@ -17,6 +17,7 @@ This directory is the source of truth for the seven model personas that Anbot ca
 ```
 personas/
   manifest.json          canonical ids, labels, motion, signature moves and file paths
+  ui-sizes.png           UI size overview for review
   deepseek/
     master.png           1024×1024 RGBA master
     sizes/               512 / 256 / 160 / 64 / 32 WebP
@@ -28,6 +29,7 @@ personas/
     face-sheet.png        one-row contact sheet for review
     sprites.json          frame dimensions, checked by the validator
     build-report.json     source crop, alpha coverage, bytes and SHA-1 from the build
+    ui/                   square open/closed avatars at UI sizes 20–160 px
 ```
 
 Every live frame is 360 px high. Width varies by pose; do not normalize it to a square. `manifest.json` is the only place that lists ids, labels, motion values and signature moves.
@@ -64,6 +66,14 @@ python3 pipeline/validate_frames.py gpt
 ```
 
 The builder accepts `c-open.png` … `c-sig.png` (or the frame names without the `c-` prefix), crops the alpha bounding box, normalizes the height to 360 px, and writes the seven WebP frames, `face-sheet.png`, `sprites.json` and `build-report.json`. It deliberately does not write `character.js`.
+
+Square UI avatars are generated separately from the same approved `open` and `closed` frames:
+
+```sh
+python3 pipeline/build_ui_sizes.py --personas ds-bot/assets/personas
+```
+
+That writes `ui/open-<size>.webp` and `ui/closed-<size>.webp` for sizes 20, 22, 24, 28, 32, 36, 40, 48, 60, 64, 88 and 160.
 
 ## Runtime status
 
