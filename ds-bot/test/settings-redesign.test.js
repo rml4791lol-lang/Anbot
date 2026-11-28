@@ -213,7 +213,7 @@ const withGlobals = async (fn) => {
   }
 }
 
-test('SettingsDialog opens on Overview, lists 10 nav groups, and scrolls domain parts under anchors for every legacy deep link', async () => {
+test('SettingsDialog opens on Overview, lists 11 nav groups, and scrolls domain parts under anchors for every legacy deep link', async () => {
   const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
@@ -247,7 +247,7 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and scrolls domain 
     assert.equal(textOf(findAll(home, n => n.type === 'h2')[0]), 'Overview')
     const nav = findAll(home, n => n.type === 'nav' && n.props?.className === 'bt-settings-nav')[0]
     const labels = findAll(nav, n => n.props?.className === 'bt-settings-label').map(textOf)
-    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'About Anbot'])
+    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'Privacy', 'About Anbot'])
     // Team shows its count; About shows an update when one is out.
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-count')[0]), '2')
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-chip')[0]), 'Update')
@@ -291,6 +291,14 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and scrolls domain 
       assert.ok(textOf(active).startsWith(expectedPart), `page "${page}" should mark anchor "${expectedPart}", got "${textOf(active)}"`)
       assert.equal(findAll(tree, n => n.type === 'section' && n.props?.['data-part'] === page).length, 1, `page "${page}" should render its part`)
     }
+
+    // Privacy is a domain of its own: one part, so no anchor row, and the part renders.
+    const privacy = renderPage('privacy')
+    const privacyNav = findAll(privacy, n => n.type === 'button' && n.props['aria-current'] === 'page')[0]
+    assert.equal(textOf(findAll(privacyNav, n => n.props?.className === 'bt-settings-label')[0]), 'Privacy')
+    assert.equal(anchorsOf(privacy), undefined)
+    assert.equal(findAll(privacy, n => n.props?.['data-page'] === 'privacy').length, 1)
+    assert.equal(findAll(privacy, n => n.props?.role === 'switch' && n.props['aria-checked'] === true).length, 1)
 
     // A drilled-down Bot hides the anchors and leads back to Bots.
     const botDetail = renderPage('bots', 'chief')

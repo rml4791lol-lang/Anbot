@@ -36,6 +36,7 @@ jobs:
       mobile: ${{ steps.filter.outputs.mobile }}
       mobile_ios: ${{ steps.filter.outputs.mobile_ios }}
       link: ${{ steps.filter.outputs.link }}
+      telemetry: ${{ steps.filter.outputs.telemetry }}
       docker: ${{ steps.filter.outputs.docker }}
     steps:
       - uses: actions/checkout@v4
@@ -91,6 +92,7 @@ jobs:
             mobile=true
             mobile_ios=true
             link=true
+            telemetry=true
             docker=true
           else
             ds_bot=false
@@ -102,6 +104,7 @@ jobs:
             mobile=false
             mobile_ios=false
             link=false
+            telemetry=false
             docker=false
             if has '^(ds-bot/|link/|start\.ps1$)'; then ds_bot=true; fi
             if has '^(app/|ds-bot/|link/|README\.md$|README\.zh\.md$)'; then app_unit=true; fi
@@ -111,6 +114,7 @@ jobs:
             if has '^(mobile/|link/|ds-bot/package\.json$|ds-bot/src/shared/|ds-bot/src/client/(i18n|themes|inks|characters)\.js$)'; then mobile=true; fi
             if has '^(mobile/|ds-bot/package\.json$)'; then mobile_ios=true; fi
             if has '^link/'; then link=true; fi
+            if has '^(telemetry/|ds-bot/src/host/telemetry\.js$)'; then telemetry=true; fi
             if has '^(docker/|docker-compose.*\.yml$|\.dockerignore$|ds-bot/package\.json$|ds-bot/package-lock\.json$|ds-bot/\.npmrc$|ds-bot/cordis\.patch\.yml$|ds-bot/plugin\.js$)'; then docker=true; fi
             # Rapid merges to dev can supersede intermediate queued pushes, so always run the
             # fast Linux/Windows baseline checks and publish :dev on push to dev without using macOS runners.
@@ -373,6 +377,26 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: link/package-lock.json
+      - run: npm ci --no-fund --no-audit
+      - run: npm run typecheck
+      - run: npm test
+
+  telemetry:
+    name: Telemetry receiver
+    needs: changes
+    if: needs.changes.outputs.telemetry == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: telemetry
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: telemetry/package-lock.json
       - run: npm ci --no-fund --no-audit
       - run: npm run typecheck
       - run: npm test

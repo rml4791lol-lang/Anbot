@@ -5,6 +5,7 @@
 // DS_BOT_RUNTIME_DIR alone broke the Office overlay tests.
 const APP_RUNTIME_ENVIRONMENT = [
   'DS_BOT_APP',
+  'DS_BOT_APP_VERSION',
   'DS_BOT_COMPUTER_HELPER_HOME',
   'DS_BOT_OFFICE_NODE',
   'DS_BOT_PORT',

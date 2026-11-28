@@ -17,6 +17,8 @@ node_modules/
 
 # Test bench, local DSH data and the screenshots of dev/check.sh.
 .dsh-test*/
+# The telemetry receiver's default data folder when run from its checkout.
+/telemetry/data/
 .dsh-home/
 /shots/
 .playwright-mcp/
