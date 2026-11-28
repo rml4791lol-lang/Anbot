@@ -60,6 +60,12 @@ function createHarness() {
       listener({ agent: agents.get(sid), message })
     }
   }
+  const claim = (sid, message, turn) => {
+    ensure(sid)
+    for (const listener of ctx.listeners.get('agent/inbox/claimed') ?? []) {
+      listener({ agent: agents.get(sid), message, turn })
+    }
+  }
 
   const control = {
     // 'deliver' completes a turn like DSH does; 'hold' leaves the prompt queued.
@@ -99,7 +105,7 @@ function createHarness() {
     await ctx.dispose()
     rmSync(home, { recursive: true, force: true, maxRetries: 5 })
   }
-  return { home, ctx, rt, emit, discard, control, prompted, agents, stop }
+  return { home, ctx, rt, emit, discard, claim, control, prompted, agents, stop }
 }
 
 async function setup(t) {
@@ -170,6 +176,40 @@ test('a Run queued behind a running turn is not completed by that turn', async (
   assert.equal(done.status, 'completed')
   assert.equal(done.output.text, 'API task done')
   assert.equal(done.usage.calls, 1)
+  assert.notEqual(done.startedAt, null, 'a started Run records startedAt')
+})
+
+test('a Run refused by a pre-step gate before its message is logged fails and the next Run completes', async (t) => {
+  const { h, send, getRun } = await setup(t)
+
+  h.control.mode = 'hold'
+  const response = await send({ text: 'Refused by a gate', wait: 0 })
+  assert.equal(response.status, 202)
+  const created = await response.json()
+  assert.equal(created.status, 'queued')
+
+  // DSH opens the turn and claims the message, then a pre-step gate rejects the step:
+  // no user/message is ever logged and the turn ends blocked.
+  const requestId = h.prompted.at(-1).requestId
+  h.emit('b1', 'turn/start', { turn: 1 })
+  h.claim('b1', { id: 'm_blocked', content: [{ type: 'text', text: 'Refused by a gate' }], source: { kind: 'user', rpcId: requestId } }, 1)
+  h.emit('b1', 'turn/end', { turn: 1, reason: { kind: 'blocked' } })
+
+  const failed = await waitFor(async () => {
+    const run = await getRun(created.runId)
+    return run.status !== 'queued' ? run : undefined
+  })
+  assert.equal(failed?.status, 'failed')
+  assert.equal(failed.error.code, 'api/not-delivered')
+  assert.equal(failed.output.text, '')
+
+  // The same Bot still answers the next Run.
+  h.control.mode = 'deliver'
+  const second = await send({ text: 'Second try', wait: 5 })
+  assert.equal(second.status, 200)
+  const done = await second.json()
+  assert.equal(done.status, 'completed')
+  assert.equal(done.output.text, 'Echo: Second try')
 })
 
 test('a Run fails with a clear code when the message is discarded before a turn runs it', async (t) => {

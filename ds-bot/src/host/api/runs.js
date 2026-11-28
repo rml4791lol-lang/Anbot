@@ -310,6 +310,7 @@ export function createRunCoordinator(rt, auth) {
     tracker.releaseSlot = null
 
     byRequestId.delete(tracker.requestId)
+    forgetClaims(run.runId)
     if (run.taskId) byTaskId.delete(run.taskId)
     for (const sid of tracker.sessions) unindexSession(sid, run.runId)
     if (run.target.kind === 'group') unindexRoom(run.target.id, run.runId)
@@ -330,7 +331,7 @@ export function createRunCoordinator(rt, auth) {
   function startChatRun(tracker, sid, turnNum = tracker.activeTurn) {
     if (tracker.run.status !== 'queued') return
     tracker.run.status = 'running'
-    tracker.startedAtMs = Date.now()
+    tracker.run.startedAtMs = Date.now()
     if (Number.isFinite(turnNum)) tracker.activeTurn = turnNum
     emitRunEvent(tracker, 'run.started', { sessionId: sid, partId: sid, ...(Number.isFinite(tracker.activeTurn) ? { turn: tracker.activeTurn } : {}) })
     scheduleSave()
@@ -521,6 +522,30 @@ export function createRunCoordinator(rt, auth) {
   let offSessionEvent = null
   let offStreamEvent = null
   let offInboxDiscarded = null
+  let offInboxClaimed = null
+
+  // Tracks which turn claimed a queued chat Run's message, keyed by rpcId. A gate that
+  // rejects the step after DSH claimed the message never logs a user/message and ends
+  // the turn blocked or failed, so the claim is the only sign the Run was taken up.
+  const claimedBy = new Map() // rpcId -> { runId, turn, sid, at }
+
+  function handleInboxClaimed({ agent, message, turn } = {}) {
+    const rpcId = message?.source?.rpcId
+    if (typeof rpcId !== 'string' || !rpcId.startsWith('api:')) return
+    const runId = byRequestId.get(rpcId)
+    const tracker = runId === undefined ? undefined : active.get(runId)
+    if (tracker === undefined || isTerminal(tracker.run.status)) return
+    if (tracker.run.target.kind === 'group' || tracker.run.mode === 'task') return
+    if (!Number.isFinite(turn)) return
+    claimedBy.set(rpcId, { runId, turn, sid: agent?.id ?? agent?.session?.id, at: Date.now() })
+    while (claimedBy.size > 500) claimedBy.delete(claimedBy.keys().next().value)
+  }
+
+  function forgetClaims(runId) {
+    for (const [rpcId, claim] of claimedBy) {
+      if (claim.runId === runId) claimedBy.delete(rpcId)
+    }
+  }
 
   function handleSessionEvent(session, event) {
     const sid = session?.id
@@ -619,7 +644,7 @@ export function createRunCoordinator(rt, auth) {
           tracker.activeTurn = turnNum
           tracker.adoptTurn = false
         }
-      } else if (tracker.run.mode !== 'task' && (tracker.userSeq === undefined
+      } else if (event.type !== 'turn/end' && tracker.run.mode !== 'task' && (tracker.userSeq === undefined
         || (tracker.activeTurn !== undefined && Number.isFinite(event.data?.turn) && event.data.turn !== tracker.activeTurn))) {
         // Work of another turn on this Session is not this Run's answer.
         continue
@@ -685,10 +710,20 @@ export function createRunCoordinator(rt, auth) {
           tracker.adoptTurn = true
           continue
         }
+        // A gate can refuse the step that claimed this Run's message: the turn ends
+        // blocked or failed and the message is never logged. Report the Run as not
+        // delivered rather than leaving it queued forever.
+        if (tracker.run.status === 'queued') {
+          const claim = tracker.requestId === undefined ? undefined : claimedBy.get(tracker.requestId)
+          if (claim !== undefined && claim.runId === tracker.run.runId && event.data?.turn === claim.turn) {
+            finishRun(tracker, 'failed', { error: { code: 'api/not-delivered', message: 'The Bot refused the message before it ran' } })
+          }
+          continue
+        }
         // Only the turn that carried this Run's own user/message settles it. A turn the
         // Bot was already running when the message was queued ends first, and must not
         // finish this Run as an empty completion.
-        if (tracker.run.status === 'queued' || tracker.userSeq === undefined) continue
+        if (tracker.userSeq === undefined) continue
         const endedTurn = event.data?.turn
         if (tracker.activeTurn === undefined || !Number.isFinite(endedTurn) || endedTurn !== tracker.activeTurn) continue
         const reason = event.data?.reason
@@ -760,6 +795,7 @@ export function createRunCoordinator(rt, auth) {
     if (offSessionEvent === null) offSessionEvent = ctx.on('session/event', handleSessionEvent)
     if (offStreamEvent === null) offStreamEvent = ctx.on('agent/assistant-stream', handleAssistantStream)
     if (offInboxDiscarded === null) offInboxDiscarded = ctx.on('agent/inbox/discarded', handleInboxDiscarded)
+    if (offInboxClaimed === null) offInboxClaimed = ctx.on('agent/inbox/claimed', handleInboxClaimed)
   }
 
   function detachListeners() {
@@ -769,6 +805,8 @@ export function createRunCoordinator(rt, auth) {
     offStreamEvent = null
     offInboxDiscarded?.()
     offInboxDiscarded = null
+    offInboxClaimed?.()
+    offInboxClaimed = null
   }
 
   // Track approval open/settled transitions for active runs.
