@@ -160,6 +160,44 @@ handling, so they do not mix in one model list.
 - A fallback never crosses modes. A model no longer served falls back within
   its mode. A local agent Bot whose CLI is gone stays on that CLI and says so.
 
+## Configuring one route (decided 2026-11-29)
+
+Settings → Local agents lets the user change one agent without adding a custom
+one. What is stored is an override per route: only the fields the user set, so a
+later release that changes a default still applies to an edited agent.
+
+- Fields: `command` (replaces the default, and an engine that looks its command
+  up by a list of names takes this one alone), `args` (replace the defaults, they
+  do not add to them), `env` (extra variables, merged over the agent's own), and
+  `models` (the ids the CLI takes when it does not list them itself).
+- A field sent empty clears that field; `local-agent-reset` clears every field of
+  the route. Saving drops the route's driver and its live bridges, so the next
+  turn starts a new process with the new command and environment.
+- The environment is filtered by the host. A variable `cleanEnv` strips from a
+  child (the API keys and the host's own prefixes, see `discover.js`) or sets
+  itself (`PATH`, `HOME`, `ComSpec`, `NODE_OPTIONS`) is refused, so an override
+  cannot bring a key back or move where the CLI is found.
+- A secret is named in a value as `$DSH_SECRET_<NAME>`, as a Bot's own shell
+  sees it. The host fills it in when it starts the agent, so the team file and
+  the page keep the reference, never the value. The Session's own Bot must be
+  allowed to use the secret (`canUseSecret`); a secret granted to another Bot,
+  and one that does not exist, fail the same way, with
+  `Missing secret "<NAME>" referenced as $DSH_SECRET_<NAME>` and no CLI started.
+  Because a driver holds one environment, an agent whose environment names a
+  secret runs one process per Session; the others share one per route.
+- A model line carries what the CLI cannot report:
+  `id | name | window | text,image | low,high,max`, in the syntax
+  `src/shared/model-lines.js` owns so the page and the host read the same string.
+  The typed window replaces the driver's 200k fallback for compaction, and the
+  typed levels are the ones the Bot can pick.
+- Claude Code takes a thinking level only when its process starts: it is passed
+  as `--effort`, and the level actually handed over is what the next turn
+  compares against, so a change reopens the conversation's process and the same
+  level keeps it. A level the CLI does not take is not sent.
+- `isolateMcp` adds `--strict-mcp-config` for Claude Code, so only Anbot's
+  loopback server is configured for the turn and the machine owner's own MCP
+  servers and skills stay out of the Bot.
+
 ## Existing local agent Bots (decided 2026-11-07)
 
 - No migration step and no new choice. The mode is derived from the ref, so an
@@ -204,4 +242,5 @@ handling, so they do not mix in one model list.
 
 ## Changes
 
+- 2026-11-29: Add per-route configuration: command, arguments, environment, typed model lines and Claude's `--effort`/`isolateMcp`.
 - 2026-11-22: Correct the engine badge description to product logos with fallback glyphs (#1009), corrected against the dev code.

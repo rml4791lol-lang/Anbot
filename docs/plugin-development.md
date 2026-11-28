@@ -259,7 +259,7 @@ ctx.inject?.({ skills: null }, (sub) => {
 Implemented in [`local-agents/index.js`](../ds-bot/src/host/local-agents/index.js), [`engines.js`](../ds-bot/src/host/local-agents/engines.js), [`discover.js`](../ds-bot/src/host/local-agents/discover.js), [`acp.js`](../ds-bot/src/host/local-agents/acp.js), [`mcp.js`](../ds-bot/src/host/local-agents/mcp.js), and [`mcp-stdio.js`](../ds-bot/src/host/local-agents/mcp-stdio.js):
 
 - **Routes & validation (`engines.js`):** Built-in CLIs (`KINDS = ['acp', 'codex', 'claude']`) use `ROUTE_PREFIX = 'local-'`; custom ACP CLIs use `CUSTOM_PREFIX = 'local-acp-'` so DSH providers such as `opencode` never collide. `validateCustom` enforces trimmed `name` <= `40` chars, `command` bare/absolute/`~/...` with no whitespace, and `args` without `\0`/`\r`/`\n`.
-- **Control endpoints (`POST /api/bot`):** `local-agents`, `local-agent-refresh`, `local-agent-models`, `local-agent-add`, `local-agent-update`, and `local-agent-remove` (adapter receives `presetFor`, `cwdFor`, `probeCwd`, and `toolsFor` scoped via `rt.localAgentTools`).
+- **Control endpoints (`POST /api/bot`):** `local-agents`, `local-agent-refresh`, `local-agent-models`, `local-agent-add`, `local-agent-update`, `local-agent-remove`, `local-agent-configure` (per-route command, args, env, models and `isolateMcp`; a `$DSH_SECRET_<NAME>` value is resolved for the Session's own Bot when the CLI starts), and `local-agent-reset` (drops every override of one route). The adapter receives `presetFor`, `cwdFor`, `probeCwd`, and `toolsFor` scoped via `rt.localAgentTools`.
 - **Permission preset mapping (`MODES` via `acpMode` / `cliMode`):**
 
 | Anbot Preset | ACP Session Modes (`acpMode`) | Claude (`cliMode`) | Codex (`cliMode`) |
