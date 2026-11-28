@@ -773,6 +773,9 @@ export function ChatRows({ items, sessionId, roster, actions, useUi, clock = fal
 function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, onBtwDelete }) {
   switch (row.kind) {
     case 'divider': return h(PartLine, { key, time: row.time })
+    // An earlier part whose saved log is damaged: its messages cannot be shown, and
+    // the chat goes on below it instead of failing to load.
+    case 'lost': return h('div', { key, className: 'bt-event bt-event-error', role: 'status' }, t('This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.'))
     case 'user': return h(EarlierUser, { key, row, actions })
     case 'answer': return h(AnsweredReply, { key, node: { data: row } })
     // A question or view card closed without an answer on it.

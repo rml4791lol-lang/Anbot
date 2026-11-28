@@ -11,6 +11,7 @@ import { mkdir, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ANCHOR_LINE_MAX, HISTORY_PAGE, HISTORY_PAGES_MAX, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, OWN_CHAT_BRIEF, OWN_CHAT_LINE_MAX, OWN_CHAT_READ, OWN_CHAT_SEARCH } from './constants.js'
 import { excerpt } from './text.js'
+import { corruptSession } from './threads.js'
 
 const INDEX_VERSION = 5
 const AROUND_LINES = 6
@@ -123,6 +124,12 @@ export function install(rt) {
         }, signal)
       } catch (error) {
         if (beforeSeq === undefined && (error?.code === 'session/not-found' || error?.code === 'SESSION_QUERY_SESSION_NOT_FOUND')) {
+          if (read !== undefined) read.complete = true
+          return
+        }
+        // A part whose stored log is damaged reads as having nothing to show, like a
+        // gone one: the search goes on with the parts that can be read.
+        if (corruptSession(error)) {
           if (read !== undefined) read.complete = true
           return
         }

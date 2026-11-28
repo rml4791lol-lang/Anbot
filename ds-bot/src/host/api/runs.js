@@ -863,7 +863,16 @@ export function createRunCoordinator(rt, auth) {
       return { run: toPublicView(record), replayed: false }
     } catch (error) {
       if (idemRecord.key !== undefined) idempotency.delete(idemRecord.key)
-      finishRun(tracker, 'failed', { error: { code: error?.code ?? 'api/send-failed', message: error?.message ?? String(error) } })
+      // The Bot's chat left a part whose stored log was damaged and went on in a fresh
+      // one: this run failed, and the message sent again next time finds that part.
+      finishRun(tracker, 'failed', {
+        error: {
+          code: error?.code ?? 'api/send-failed',
+          message: error?.code === 'SESSION_RESET'
+            ? 'The Bot\'s saved conversation was damaged and could not be opened. The next message starts a new conversation automatically.'
+            : error?.message ?? String(error),
+        },
+      })
       throw error
     }
   }

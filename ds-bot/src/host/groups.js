@@ -35,6 +35,7 @@ import { createRoomReports } from './room-reports.js'
 import { failureLine } from './turns.js'
 import { parseBook } from './ledger.js'
 import { IDLE_BODY, normalizeIdleText } from '../shared/idle-text.js'
+import { lostSession } from './threads.js'
 
 const ROOM_LOG_MAX = 60
 const ROOM_FIRST_LOOK = 12
@@ -204,9 +205,6 @@ const roomKickoff = language => `The user just created this group and has not wr
 
 const ROOM_READ_MAX = 30
 
-// DSH cannot open the Session at all: it is gone, or its stored log is corrupt. DSH
-// reports a corrupt log only in the message of a generic failure.
-const lostSession = error => error?.code === 'session/not-found' || /\bis corrupt\b|\bcorrupt session log\b/i.test(String(error?.message ?? ''))
 const fileLine = file => `[File "${file.name}" (${file.bytes} bytes) attached]`
 const POST_HEADER = /^\[Group post from (?:[^\r\n]*\]\r?\n|[^\]\r\n]*\])/
 const BACKFILL_WINDOW = 5

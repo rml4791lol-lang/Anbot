@@ -1908,6 +1908,7 @@ export const FR = {
   "The conversation could not be compacted for the model switch": "La conversation n’a pas pu être condensée pour changer de modèle",
   "Its group conversation could not open": "Sa discussion de groupe n’a pas pu s’ouvrir",
   "Its group conversation could not open, so it starts a new one next time": "Sa discussion de groupe n’a pas pu s’ouvrir ; une nouvelle sera créée la prochaine fois",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "Cette partie de la conversation n’a pas pu s’ouvrir car son journal enregistré est endommagé. La conversation continue dans une nouvelle partie ci-dessous.",
   "Pasted text · {count} characters": "Texte collé · {count} caractères",
   "Put back": "Remettre",
   "Put back into the box": "Remettre dans le champ",

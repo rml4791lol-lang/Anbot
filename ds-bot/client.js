@@ -2034,6 +2034,7 @@ var JA = {
   "The conversation could not be compacted for the model switch": "モデル切り替え時に会話を圧縮できませんでした",
   "Its group conversation could not open": "グループ会話を開けませんでした",
   "Its group conversation could not open, so it starts a new one next time": "グループ会話を開けなかったため、次回新しい会話を開始します",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "この会話部分は保存ログが壊れているため開けませんでした。会話は下の新しい部分で続いています。",
   "Pasted text · {count} characters": "貼り付けたテキスト · {count} 文字",
   "Put back": "戻す",
   "Put back into the box": "入力欄に戻す",
@@ -5512,6 +5513,7 @@ var KO = {
   "The conversation could not be compacted for the model switch": "모델 전환을 위해 대화를 압축하지 못했습니다",
   "Its group conversation could not open": "그룹 대화 세션을 열 수 없습니다",
   "Its group conversation could not open, so it starts a new one next time": "그룹 대화 세션을 열 수 없어 다음번에 새 세션을 시작합니다",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "이 대화 구간은 저장 로그가 손상되어 열 수 없습니다. 대화는 아래의 새 구간에서 계속됩니다.",
   // The composer's +
   "Pasted text · {count} characters": "붙여넣은 텍스트 · {count}자",
   "Put back": "되돌리기",
@@ -8996,6 +8998,7 @@ var ES = {
   "The conversation could not be compacted for the model switch": "No se pudo compactar la conversación para cambiar de modelo",
   "Its group conversation could not open": "No se pudo abrir su conversación grupal",
   "Its group conversation could not open, so it starts a new one next time": "No se pudo abrir su conversación grupal, por lo que iniciará una nueva la próxima vez",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "Esta parte de la conversación no se pudo abrir porque su registro guardado está dañado. La conversación continúa en una parte nueva más abajo.",
   // The composer's +
   "Pasted text · {count} characters": "Texto pegado · {count} caracteres",
   "Put back": "Devolver",
@@ -12442,6 +12445,7 @@ var FR = {
   "The conversation could not be compacted for the model switch": "La conversation n’a pas pu être condensée pour changer de modèle",
   "Its group conversation could not open": "Sa discussion de groupe n’a pas pu s’ouvrir",
   "Its group conversation could not open, so it starts a new one next time": "Sa discussion de groupe n’a pas pu s’ouvrir ; une nouvelle sera créée la prochaine fois",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "Cette partie de la conversation n’a pas pu s’ouvrir car son journal enregistré est endommagé. La conversation continue dans une nouvelle partie ci-dessous.",
   "Pasted text · {count} characters": "Texte collé · {count} caractères",
   "Put back": "Remettre",
   "Put back into the box": "Remettre dans le champ",
@@ -15921,6 +15925,7 @@ var DE = {
   "The conversation could not be compacted for the model switch": "Die Unterhaltung konnte für den Modellwechsel nicht komprimiert werden",
   "Its group conversation could not open": "Seine Gruppensitzung konnte nicht geöffnet werden",
   "Its group conversation could not open, so it starts a new one next time": "Seine Gruppensitzung konnte nicht geöffnet werden; beim nächsten Mal wird eine neue gestartet",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "Dieser Teil der Unterhaltung konnte nicht geöffnet werden, weil sein gespeichertes Protokoll beschädigt ist. Die Unterhaltung wird unten in einem neuen Teil fortgesetzt.",
   // The composer's +
   "Pasted text · {count} characters": "Eingefügter Text · {count} Zeichen",
   "Put back": "Zurückholen",
@@ -19486,6 +19491,7 @@ var ZH = {
   "The conversation could not be compacted for the model switch": "切换模型时无法压缩对话",
   "Its group conversation could not open": "它的群聊会话打不开",
   "Its group conversation could not open, so it starts a new one next time": "它的群聊会话打不开，下次会换一个新的",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "这段对话的日志已损坏，打不开了。对话已在下方的新一段里继续。",
   // A long paste, folded into a card
   "Pasted text · {count} characters": "粘贴的文本 · {count} 字",
   "Put back": "放回",
@@ -20586,7 +20592,7 @@ ${REST_NOTE}`);
 
 // src/client/api.js
 var ROUTE = "api/bot";
-var REFUSALS = /* @__PURE__ */ new Set(["bot/refused", "bot/invalid", "bot/read-only", "bot/not-found", "bot/browser-off"]);
+var REFUSALS = /* @__PURE__ */ new Set(["bot/refused", "bot/invalid", "bot/read-only", "bot/not-found", "bot/browser-off", "SESSION_RESET"]);
 var call = async (endpoint, payload, signal) => {
   let response;
   try {
@@ -37551,6 +37557,10 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, onBtwDel
   switch (row.kind) {
     case "divider":
       return (0, import_react37.createElement)(PartLine, { key, time: row.time });
+    // An earlier part whose saved log is damaged: its messages cannot be shown, and
+    // the chat goes on below it instead of failing to load.
+    case "lost":
+      return (0, import_react37.createElement)("div", { key, className: "bt-event bt-event-error", role: "status" }, t("This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below."));
     case "user":
       return (0, import_react37.createElement)(EarlierUser, { key, row, actions });
     case "answer":

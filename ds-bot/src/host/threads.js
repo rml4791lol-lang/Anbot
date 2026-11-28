@@ -7,6 +7,20 @@
 // (store.js chatOf falls back to it).
 export const currentSession = bot => bot?.sessionId ?? bot?.id
 
+// DSH cannot open the Session at all: it is gone, or its stored log is corrupt. DSH
+// reports a corrupt log only in the message of a generic failure.
+export const lostSession = error => error?.code === 'session/not-found' || /\bis corrupt\b|\bcorrupt session log\b/i.test(String(error?.message ?? ''))
+
+// Only a stored log DSH cannot read. A Session that is merely gone is not retired: the
+// id may be stale, and its delivery is retried as before.
+export const corruptSession = error => /\bis corrupt\b|\bcorrupt session log\b/i.test(String(error?.message ?? ''))
+
+// What the user is told when a Bot's own chat had to leave a part whose stored log
+// could not be opened, and what the caller of a failed send gets. The next message
+// finds the fresh part.
+export const LOST_CHAT_MESSAGE = 'This conversation could not be opened because its saved log is damaged. A new conversation has started: send the message again to continue.'
+export const lostChatError = cause => Object.assign(new Error(LOST_CHAT_MESSAGE), { code: 'SESSION_RESET', cause })
+
 export const ACTIVE_TASK_STATUSES = new Set(['running', 'waiting_work', 'waiting_approval'])
 
 export const isActiveTask = task => task !== undefined && ACTIVE_TASK_STATUSES.has(task.status)

@@ -2025,6 +2025,7 @@ const ZH = {
   "The conversation could not be compacted for the model switch": "切换模型时无法压缩对话",
   'Its group conversation could not open': '它的群聊会话打不开',
   'Its group conversation could not open, so it starts a new one next time': '它的群聊会话打不开，下次会换一个新的',
+  'This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.': '这段对话的日志已损坏，打不开了。对话已在下方的新一段里继续。',
   // A long paste, folded into a card
   'Pasted text · {count} characters': '粘贴的文本 · {count} 字',
   'Put back': '放回',

@@ -1930,6 +1930,7 @@ export const ES = {
   "The conversation could not be compacted for the model switch": "No se pudo compactar la conversación para cambiar de modelo",
   'Its group conversation could not open': 'No se pudo abrir su conversación grupal',
   'Its group conversation could not open, so it starts a new one next time': 'No se pudo abrir su conversación grupal, por lo que iniciará una nueva la próxima vez',
+  'This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.': 'Esta parte de la conversación no se pudo abrir porque su registro guardado está dañado. La conversación continúa en una parte nueva más abajo.',
   // The composer's +
   'Pasted text · {count} characters': 'Texto pegado · {count} caracteres',
   'Put back': 'Devolver',

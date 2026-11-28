@@ -1907,6 +1907,7 @@ export const JA = {
   "The conversation could not be compacted for the model switch": "モデル切り替え時に会話を圧縮できませんでした",
   "Its group conversation could not open": "グループ会話を開けませんでした",
   "Its group conversation could not open, so it starts a new one next time": "グループ会話を開けなかったため、次回新しい会話を開始します",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "この会話部分は保存ログが壊れているため開けませんでした。会話は下の新しい部分で続いています。",
   "Pasted text · {count} characters": "貼り付けたテキスト · {count} 文字",
   "Put back": "戻す",
   "Put back into the box": "入力欄に戻す",
