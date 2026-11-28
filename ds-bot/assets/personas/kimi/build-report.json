@@ -1,0 +1,48 @@
+{
+ "id": "kimi",
+ "targetHeight": 360,
+ "frames": {
+  "open": {
+   "source": "c-open.png",
+   "bbox": [
+    199,
+    73,
+    1377,
+    1487
+   ],
+   "w": 300,
+   "h": 360,
+   "coverage": 0.6661,
+   "bytes": 43652,
+   "sha1": "0bd6d4d9c7c1"
+  },
+  "closed": {
+   "source": "c-closed.png",
+   "bbox": [
+    197,
+    72,
+    1376,
+    1487
+   ],
+   "w": 300,
+   "h": 360,
+   "coverage": 0.6684,
+   "bytes": 42942,
+   "sha1": "7a12b31b5e6e"
+  },
+  "sig": {
+   "source": "c-sig.png",
+   "bbox": [
+    175,
+    67,
+    1399,
+    1486
+   ],
+   "w": 311,
+   "h": 360,
+   "coverage": 0.6591,
+   "bytes": 41600,
+   "sha1": "7708f02a73da"
+  }
+ }
+}
