@@ -52,7 +52,12 @@ export async function findSelfUpdate({ current, arch, fetch = globalThis.fetch, 
     const entry = Array.isArray(release.assets) ? release.assets.find(candidate => candidate?.name === asset) : undefined
     if (entry === undefined || typeof entry.browser_download_url !== 'string') continue
     if (found === undefined || isNewer(version, found.version)) {
-      found = { version, asset, url: entry.browser_download_url, signatureUrl: `${entry.browser_download_url}.sig` }
+      // Without its detached signature the zip can never pass the check; offering the release
+      // page keeps the app from downloading hundreds of megabytes only to throw them away.
+      const signed = Array.isArray(release.assets) && release.assets.some(candidate => candidate?.name === `${asset}.sig`)
+      found = signed
+        ? { version, asset, url: entry.browser_download_url, signatureUrl: `${entry.browser_download_url}.sig` }
+        : { version, page: release.html_url }
     }
   }
   return found

@@ -461,7 +461,9 @@ jobs:
       # Anbot checks before it swaps its bundle (app/src/self-update.mjs). The key is the secret;
       # the public half is committed in app/keys/update-key.pub. See app/README.md.
       ANBOT_UPDATE_KEY: ${{ secrets.ANBOT_UPDATE_KEY }}
-      ANBOT_REQUIRE_UPDATE_SIGNATURE: '1'
+      # Only a real release must fail without the key: a dry run uploads nothing, and a fork has
+      # no secrets.
+      ANBOT_REQUIRE_UPDATE_SIGNATURE: ${{ github.event_name == 'release' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

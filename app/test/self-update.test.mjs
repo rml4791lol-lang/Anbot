@@ -26,11 +26,14 @@ function keys() {
   return { publicKey, privateKey, base64: Buffer.from(raw, 'base64url').toString('base64') }
 }
 
-const release = (version, arch, url = `https://example.test/v${version}/Anbot-${version}-mac-${arch}.zip`) => ({
+const release = (version, arch, url = `https://example.test/v${version}/Anbot-${version}-mac-${arch}.zip`, { page = `https://github.com/rml4791lol-lang/Anbot/releases/tag/v${version}`, signed = true } = {}) => ({
   tag_name: `v${version}`,
+  html_url: page,
   draft: false,
   prerelease: false,
-  assets: [{ name: selfUpdateAsset(arch)(version), browser_download_url: url }],
+  assets: signed
+    ? [{ name: selfUpdateAsset(arch)(version), browser_download_url: url }, { name: `${selfUpdateAsset(arch)(version)}.sig`, browser_download_url: `${url}.sig` }]
+    : [{ name: selfUpdateAsset(arch)(version), browser_download_url: url }],
 })
 
 const feedOf = releases => async () => new Response(JSON.stringify(releases), { status: 200, headers: { 'content-type': 'application/json' } })
@@ -346,5 +349,28 @@ describe('the feed of a build without ANBOT_UPDATE_URL', () => {
     const fetch = async (url) => { calls.push(String(url)); return new Response(JSON.stringify([]), { status: 200 }) }
     assert.equal(await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, log: quiet }), undefined)
     assert.deepEqual(calls, [RELEASES_URL])
+  })
+})
+
+describe('a release without a detached signature', () => {
+  test('is offered as a page, not downloaded again and again', async () => {
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.5'
+    const zip = { name: 'Anbot-0.0.5-mac-arm64.zip', browser_download_url: 'https://example.test/Anbot-0.0.5-mac-arm64.zip' }
+    const published = { tag_name: 'v0.0.5', html_url: page, draft: false, prerelease: false, assets: [zip] }
+    const calls = []
+    const fetch = async (url) => { calls.push(String(url)); return new Response(JSON.stringify([published]), { status: 200 }) }
+    const found = await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, log: quiet })
+    // No .sig asset: the banner opens the release page, and nothing is downloaded.
+    assert.deepEqual(found, { version: '0.0.5', page })
+    assert.deepEqual(calls, [RELEASES_URL])
+  })
+
+  test('a release with the signature downloads, as before', async () => {
+    const zip = { name: 'Anbot-0.0.5-mac-arm64.zip', browser_download_url: 'https://example.test/Anbot-0.0.5-mac-arm64.zip' }
+    const sig = { name: 'Anbot-0.0.5-mac-arm64.zip.sig', browser_download_url: 'https://example.test/Anbot-0.0.5-mac-arm64.zip.sig' }
+    const fetch = async () => new Response(JSON.stringify([{ tag_name: 'v0.0.5', html_url: 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.5', draft: false, prerelease: false, assets: [zip, sig] }]), { status: 200 })
+    const found = await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, log: quiet })
+    assert.equal(found.url, zip.browser_download_url)
+    assert.equal(found.signatureUrl, sig.browser_download_url)
   })
 })
