@@ -94,6 +94,58 @@ test('turning the switch off sends nothing and deletes the id; turning it on mak
   assert.notEqual(after, before)
 })
 
+test('turning the switch off while a payload is being built sends nothing and keeps no id', async (t) => {
+  const home = dir(t)
+  const calls = capture()
+  let turnedOff = false
+  const { rt } = host({
+    home,
+    entries: () => {
+      // The user flips the switch while the payload reads the diagnostics.
+      if (!turnedOff) { turnedOff = true; rt.state.prefs.telemetry = false }
+      return defaultEntries()
+    },
+  })
+  assert.deepEqual(await rt.telemetry.send(), { sent: false, reason: 'disabled' })
+  assert.equal(calls.length, 0, 'nothing may be posted once the switch is off')
+  assert.equal(existsSync(join(home, 'telemetry.json')) ? JSON.parse(readFileSync(join(home, 'telemetry.json'), 'utf8')).id : undefined, undefined)
+})
+
+test('an off-then-on switch the same day still sends once that day', async (t) => {
+  const home = dir(t)
+  const calls = capture()
+  const { rt } = host({ home })
+  assert.equal((await rt.telemetry.send()).sent, true)
+  assert.equal(calls.length, 1)
+
+  rt.state.prefs.telemetry = false
+  await rt.telemetry.prefsChanged()
+  assert.deepEqual(JSON.parse(readFileSync(join(home, 'telemetry.json'), 'utf8')).sentDay, utcDay())
+  rt.state.prefs.telemetry = true
+  assert.deepEqual(await rt.telemetry.send(), { sent: false, reason: 'sent' })
+  assert.equal(calls.length, 1, 'a restart of the switch must not send again the same day')
+})
+
+test('a request in flight is aborted when the switch goes off', async (t) => {
+  const home = dir(t)
+  let aborted = false
+  let reached
+  const onWire = new Promise(resolve => { reached = resolve })
+  globalThis.fetch = (url, options) => new Promise((resolve, reject) => {
+    reached()
+    options.signal?.addEventListener('abort', () => { aborted = true; reject(Object.assign(new Error('aborted'), { name: 'AbortError' })) })
+  })
+  const { rt } = host({ home })
+  const pending = rt.telemetry.send()
+  await onWire
+  rt.state.prefs.telemetry = false
+  await rt.telemetry.prefsChanged()
+  const answer = await pending
+  assert.equal(answer.sent, false)
+  assert.equal(aborted, true)
+  assert.equal(JSON.parse(readFileSync(join(home, 'telemetry.json'), 'utf8')).id, undefined)
+})
+
 test('a day sends at most once, and a second send is refused', async (t) => {
   const home = dir(t)
   const calls = capture()

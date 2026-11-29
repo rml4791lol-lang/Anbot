@@ -88,13 +88,6 @@ function recordFor(home) {
   return current
 }
 
-function resetRecord(home) {
-  const current = recordFor(home)
-  current.state = { day: utcDay(), turns: 0 }
-  current.loading = Promise.resolve(current.state)
-  return current
-}
-
 const loadInto = (current) => {
   if (current.state !== null) return Promise.resolve(current.state)
   current.loading ??= readFile(fileFor(current), 'utf8').then((text) => {
@@ -141,19 +134,25 @@ export function telemetryEnabled() {
  * deletes it, so turning it back on starts a new one nothing earlier can be joined to.
  */
 export async function anonymousId(home = installed?.home) {
-  if (typeof home !== 'string' || home === '') return undefined
+  if (typeof home !== 'string' || home === '') return null
   const current = recordFor(home)
   const state = await loadInto(current)
   if (typeof state.id === 'string' && UUID.test(state.id)) return state.id
+  // With reporting off nothing may quietly start a new identity.
+  if (!telemetryEnabled()) return null
   state.id = randomUUID()
   await persistRecord(current)
   return state.id
 }
 
-/** Drops the install id and the day's counts, as turning the switch off does. */
+/** Drops the install id and the day's turn count, as turning the switch off does. The
+ *  day and its `sentDay` stay, so off-then-on the same day does not send twice. */
 export async function forgetAnonymousId(home = installed?.home) {
   if (typeof home !== 'string' || home === '') return
-  const current = resetRecord(home)
+  const current = recordFor(home)
+  const state = await loadInto(current)
+  delete state.id
+  state.turns = 0
   await persistRecord(current)
 }
 
@@ -167,6 +166,8 @@ export function install(rt) {
   let lastTurnWrite = 0
   let failedAt = 0
   let sending = null
+  let inFlight = null
+  let abortedForOff = false
   let stopped = false
 
   installed = { home, configOff: rt.config?.telemetry === false }
@@ -234,17 +235,30 @@ export function install(rt) {
     const day = utcDay()
     if (state.sentDay === day) return { sent: false, reason: 'sent' }
     const body = await payload()
+    // Building the body yields; the switch may have gone off meanwhile, and nothing
+    // that yielded past the switch may still leave — nor keep the id it made on the way.
+    if (!telemetryEnabled()) {
+      await forgetAnonymousId(home)
+      return { sent: false, reason: 'disabled' }
+    }
+    const controller = new AbortController()
+    inFlight = controller
+    const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS)
+    timer.unref?.()
     try {
       const response = await fetch(telemetryUrl(), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+        signal: controller.signal,
       })
       if (!response.ok) throw new Error(`usage counts answered ${response.status}`)
     } catch {
       failedAt = Date.now()
-      return { sent: false, reason: 'failed' }
+      return { sent: false, reason: controller.signal.aborted && abortedForOff ? 'disabled' : 'failed' }
+    } finally {
+      clearTimeout(timer)
+      if (inFlight === controller) inFlight = null
     }
     state.sentDay = day
     await persistRecord(current)
@@ -271,6 +285,13 @@ export function install(rt) {
   async function prefsChanged() {
     await loadInto(current)
     if (telemetryEnabled()) return
+    // A request already on the wire is cut first, and the id goes only once it is gone.
+    if (inFlight !== null) {
+      abortedForOff = true
+      inFlight.abort()
+    }
+    await sending?.catch(() => {})
+    abortedForOff = false
     await forgetAnonymousId(home)
   }
 
