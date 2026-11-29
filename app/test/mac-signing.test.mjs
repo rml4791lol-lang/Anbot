@@ -183,3 +183,28 @@ test('a certificate that cannot be imported leaves no keychain behind', () => {
   }
 })
 
+
+test('the repository itself ignores the signing keys, not just a machine-wide setting', () => {
+  // A machine's own global ignore is not a rule of this repository: the key paths must be in its
+  // .gitignore, checked with the global file switched off.
+  const ignored = (paths) => spawnSync('git', ['-c', 'core.excludesFile=/dev/null', 'check-ignore', '--no-index', ...paths], {
+    cwd: fileURLToPath(new URL('../../', import.meta.url)), encoding: 'utf8',
+  }).stdout.split('\n').filter(Boolean).sort()
+  assert.deepEqual(ignored([
+    'app/build/mac-sign/anbot-mac-sign.key',
+    'app/build/mac-sign/anbot-mac-sign.p12',
+    'app/build/update-key',
+    'app/build/update-key.bak',
+  ]), [
+    'app/build/mac-sign/anbot-mac-sign.key',
+    'app/build/mac-sign/anbot-mac-sign.p12',
+    'app/build/update-key',
+    'app/build/update-key.bak',
+  ])
+  // The public key is part of the package and stays tracked.
+  assert.equal(ignored(['app/keys/update-key.pub']).length, 0)
+  const tracked = spawnSync('git', ['ls-files', '--error-unmatch', 'app/keys/update-key.pub'], {
+    cwd: fileURLToPath(new URL('../../', import.meta.url)), encoding: 'utf8',
+  })
+  assert.equal(tracked.status, 0, 'the public half is committed')
+})
