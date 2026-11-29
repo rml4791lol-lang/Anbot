@@ -42,11 +42,11 @@ function host({ home, prefs = {}, entries = defaultEntries, config = {} } = {}) 
 }
 
 const defaultEntries = () => [
-  { time: Date.now(), level: 'error', source: 'turn', code: 'AUTH', text: 'the API key was rejected: sk-secret-value at /Users/me/private' },
-  { time: Date.now(), level: 'error', source: 'host', code: 'EACCES', text: 'EACCES: permission denied, open /Users/me/.env' },
+  { time: Date.now(), level: 'error', source: 'turn', code: 'AUTH', text: 'the API key was rejected: sk-secret-value at /Users/<user>/private' },
+  { time: Date.now(), level: 'error', source: 'host', code: 'EACCES', text: 'EACCES: permission denied, open /Users/<user>/.env' },
   { time: Date.now(), level: 'warn', source: 'turn', code: 'SESSION_QUERY_CORRUPT_SESSION', text: 'SessionFormatError near turn 9' },
   { time: Date.now() - 40 * 86_400_000, level: 'error', source: 'turn', code: 'AUTH', text: 'from another day' },
-  { time: Date.now(), level: 'error', source: 'host', text: 'no code at all: /Users/me/passwords.txt' },
+  { time: Date.now(), level: 'error', source: 'host', text: 'no code at all: /Users/<user>/passwords.txt' },
 ]
 
 function dir(t) {

@@ -89,7 +89,7 @@ test('a field outside the whitelist is refused with 400 and nothing is stored', 
   const server = await serve()
   for (const over of [
     { chat: 'hello there' },
-    { counts: { SESSION_QUERY_CORRUPT_SESSION: 1, 'EACCES on /home/me/secret': 1 } },
+    { counts: { SESSION_QUERY_CORRUPT_SESSION: 1, 'EACCES on /home/<user>/secret': 1 } },
     { counts: { SESSION_QUERY_CORRUPT_SESSION: 0 } },
     { usage: { bots: '7', groups: '0', turns: '0' } },
     { os: 'darwin /Users/someone' },
