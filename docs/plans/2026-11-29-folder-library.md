@@ -1,7 +1,7 @@
 # 文件夹库：Bot 安装和下载的东西有一个固定的家
 
 - 日期：2026-11-29
-- 相关：Issue #（草稿在 Orchestra/reports，尚未提交）；[额外工作文件夹](2026-11-10-extra-folders.md) · [桌面应用](2026-10-16-desktop-app.md) · [浏览器插件](2026-10-21-browser-plugins.md) · [Windows 首次启动](2026-10-26-windows-onboarding.md)
+- 相关：Issue #<编号待填>；[额外工作文件夹](2026-11-10-extra-folders.md) · [桌面应用](2026-10-16-desktop-app.md) · [浏览器插件](2026-10-21-browser-plugins.md) · [Windows 首次启动](2026-10-26-windows-onboarding.md)
 
 ## 为什么
 
@@ -61,7 +61,7 @@ Bot 干活时会 clone 开源项目、装工具（npm、pip、brew、二进制�
 
 ### 1. 文件夹库是一个单独的位置（Library）
 
-- **库根（library root）** 是设置页「通用 → 位置」里的第三个位置，和总工作区、数据位置并列。默认值遵守已有的「一个根」规则：根 R 下并排 `data/`、`workspace/`、`library/`（`app/src/place.mjs:143`–`app/src/place.mjs:170`），即默认 `~/Anbot/library`；旧安装沿用 `~/DS Bot/library`。
+- **库根（library root）** 是设置页「通用 → 位置」里的第三个位置，和总工作区、数据位置并列。默认值遵守已有的「一个根」规则：根 R 下并排 data、workspace、library 三个文件夹（`app/src/place.mjs:143`–`app/src/place.mjs:170`），即默认 `~/Anbot/library`；旧安装沿用 `~/DS Bot/library`。
 - 桌面应用把库根通过新环境变量 `DS_BOT_LIBRARY` 交给插件，和 `DS_BOT_WORKSPACE` 的做法相同（`app/src/main.mjs:628`）。没有该变量时（纯 DSH 插件版），库根默认 `<总工作区>/library`。库根不存在时按需创建。
 - 改库根和改总工作区一样立即生效、不重启：新的空目录建好，旧目录和里面的东西原地不动，索引里的路径都是相对路径，条目随库根走。改库根前在设置页提示「库里的文件不会搬」。
 - 库根和工作文件夹、额外工作文件夹、隐私 Bot 的文件夹一样受已有的目录校验约束（`ds-bot/src/host/folders.js:75`–`ds-bot/src/host/folders.js:83`）：不能落在 DSH 或团队数据里，不能和隐私 Bot 的文件夹互相包含。库根**不放进**数据位置，因为那份位置对 Bot 是只读的（`ds-bot/src/host/folders.js:69`）。
