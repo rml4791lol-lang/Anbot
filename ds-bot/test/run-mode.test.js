@@ -607,6 +607,35 @@ test('a secret taken away after the driver was made fails the next start', async
     error => assert.match(error.message, /Missing secret "PROBE_TOKEN" referenced as \$DSH_SECRET_PROBE_TOKEN/),
   )
   assert.equal(readFileSync(seen, 'utf8').trim().split('\n').length, starts, 'the revoked start reaches no CLI')
+  // Deleting the secret fails the same way, with the same words: the reply never
+  // says whether a secret by that name exists.
+  await env.rt.secretEndpoint('secret-update', { name: 'PROBE_TOKEN', scope: ['b'] })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' })
+  await env.rt.secretEndpoint('secret-delete', { name: 'PROBE_TOKEN' })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' }).then(
+    () => assert.fail('a deleted secret must fail the next start'),
+    error => assert.match(error.message, /Missing secret "PROBE_TOKEN" referenced as \$DSH_SECRET_PROBE_TOKEN/),
+  )
+})
+
+// A per-Session driver holds that Session's Bot's secret resolved. Deleting the
+// Bot must take every one of its drivers with it, not wait for the host to quit.
+test('deleting a Bot drops the drivers holding its secret', async (t) => {
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsb-secret-botdelete-')))
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  const seen = join(root, 'seen.log')
+  const custom = { id: 'echo', name: 'Echo', command: process.execPath, args: [FIXTURE('record-env.mjs'), seen, FIXTURE('fake-acp.mjs')] }
+  const base = team({ b: { ...team().bots.b, model: 'local-acp-echo/default', appliedModel: 'local-acp-echo/default' } })
+  base.localAgents.custom.push(custom)
+  base.localAgents.overrides = { 'local-acp-echo': { env: { S1_TOKEN: '$DSH_SECRET_PROBE_TOKEN' } } }
+  const env = await start(t, { saved: base })
+  await env.rt.secretEndpoint('secret-set', { name: 'PROBE_TOKEN', value: 'granted-value', scope: ['b'] })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' })
+  const adapter = env.llm.routes.get('local-acp-echo')
+  const held = () => [...adapter.engines.keys()].filter(key => key.endsWith('\u0000b'))
+  assert.equal(held().length, 1, 'the Session of the Bot has its own driver')
+  await env.rt.deleteBot('b')
+  assert.deepEqual(held(), [], 'no driver of the deleted Bot outlives it')
 })
 
 test('configuring an agent stores what was set and clears only what was emptied', async (t) => {
