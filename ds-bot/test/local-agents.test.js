@@ -770,9 +770,10 @@ test('a command the user set wins over an engine\'s list of command names', () =
 })
 
 // The environment an agent is handed is filtered by the host: a variable the
-// host strips from every child must not come back through an override.
+// host strips from every child must not come back through an override. The Git
+// config group is stripped as one, so the override may not rebuild it either.
 test('an override cannot name a variable the host owns or strips', () => {
-  for (const key of ['DEEPSEEK_API_KEY', 'ANTHROPIC_BASE_URL', 'ANTIGRAVITY_TOKEN', 'AGY_HOME', 'PATH', 'Home', 'NODE_OPTIONS', 'ELECTRON_RUN_AS_NODE', 'ComSpec']) {
+  for (const key of ['DEEPSEEK_API_KEY', 'ANTHROPIC_BASE_URL', 'ANTIGRAVITY_TOKEN', 'AGY_HOME', 'PATH', 'Home', 'NODE_OPTIONS', 'ELECTRON_RUN_AS_NODE', 'ComSpec', 'git_config_count', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_12', 'GIT_CONFIG_PARAMETERS']) {
     assert.throws(() => validateOverride({ env: { [key]: 'x' } }), /reserved by Anbot/, key)
   }
   // An ordinary variable is still accepted.
@@ -1230,6 +1231,31 @@ test('claude: a changed thinking level restarts that conversation\'s process', a
   const child = engine.sessions.get('s1').child
   assert.notEqual(child, first)
   assert.equal(child.spawnargs[child.spawnargs.indexOf('--effort') + 1], 'max')
+})
+
+// Default is a level of its own: picking it back after max means the process must
+// run without --effort, now and after a reopen. A level the Bot no longer has is
+// not written back to its record either.
+test('claude: going back to Default drops --effort and the saved level', async (t) => {
+  const records = {}
+  const adapter = makeAdapter({ records })
+  t.after(() => adapter.dispose())
+  const claude = (id, messages, extra = {}) => adapter.stream(options(id, messages, { provider: 'local-claude-code', ...extra }))
+  await collect(claude('s1', [user('m1', 'one')], { reasoningEffort: 'max' }))
+  const engine = adapter.engines.get('local-claude-code')
+  const maxed = engine.sessions.get('s1').child
+  assert.equal(maxed.spawnargs[maxed.spawnargs.indexOf('--effort') + 1], 'max')
+  assert.equal(records.s1.effort, 'max')
+  // Back to Default: the maxed process cannot take the level away, so it reopens.
+  await collect(claude('s1', [user('m1', 'one'), user('m2', 'two')]))
+  const plain = engine.sessions.get('s1').child
+  assert.notEqual(plain, maxed)
+  assert.equal(plain.spawnargs.includes('--effort'), false)
+  assert.equal(records.s1.effort, undefined, 'the record keeps no level the Bot no longer has')
+  // A closed conversation opens again without the level too.
+  await adapter.closeSession('s1')
+  await collect(claude('s1', [user('m1', 'one'), user('m2', 'two'), user('m3', 'three')]))
+  assert.equal(engine.sessions.get('s1').child.spawnargs.includes('--effort'), false)
 })
 
 // Claude Code 2.1.302 sends `system/init` only once the first message arrives,
