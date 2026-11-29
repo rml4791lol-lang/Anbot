@@ -2136,7 +2136,8 @@ var JA = {
   "Anonymous usage": "匿名の使用状況",
   "Send anonymous usage and error counts": "匿名の使用状況とエラー回数を送信",
   "These counts are off for this install.": "このインストールでは無効です。",
-  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most.": "ランダムなインストール ID、アプリ・Anbot・DSH のバージョン、OS、言語、Bot・グループ・ターン数の粗い区分、既知のエラーコードの回数を送信します。会話、Bot 名、指示、ファイルパス、エラーの原文は送信しません。1 日 1 回までです。",
+  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most. Used only to improve Anbot, and for nothing else.": "ランダムなインストール ID、アプリ・Anbot・DSH のバージョン、OS、言語、Bot・グループ・ターン数の粗い区分、既知のエラーコードの回数を送信します。会話、Bot 名、指示、ファイルパス、エラーの原文は送信しません。1 日 1 回までです。Anbot の改善のみに使用し、それ以外の用途には使用しません。",
+  "Help improve Anbot": "Anbot の改善に協力",
   "Private": "プライベート",
   "Other Bots cannot read its folder, memory or chats, and you approve what it shares with them.": "他の Bot はこの Bot のフォルダ、メモリ、チャットを読み取れません。他の Bot へ共有する内容はあなたの承認が必要です。",
   "A Main Bot cannot be private.": "メイン Bot はプライベートに設定できません。",
@@ -5631,7 +5632,8 @@ var KO = {
   "Anonymous usage": "익명 사용 현황",
   "Send anonymous usage and error counts": "익명 사용 현황 및 오류 횟수 보내기",
   "These counts are off for this install.": "이 설치에서는 이 집계가 꺼져 있습니다.",
-  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most.": "무작위 설치 ID, 앱·Anbot·DSH 버전, OS, 언어, Bot·그룹·턴 수의 대략적인 구간, 알려진 오류 코드의 횟수를 보냅니다. 대화, Bot 이름, 지시문, 파일 경로, 오류 원문은 보내지 않습니다. 하루에 최대 한 번입니다.",
+  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most. Used only to improve Anbot, and for nothing else.": "무작위 설치 ID, 앱·Anbot·DSH 버전, OS, 언어, Bot·그룹·턴 수의 대략적인 구간, 알려진 오류 코드의 횟수를 보냅니다. 대화, Bot 이름, 지시문, 파일 경로, 오류 원문은 보내지 않습니다. 하루에 최대 한 번입니다. Anbot 개선에만 사용하며 다른 용도로는 사용하지 않습니다.",
+  "Help improve Anbot": "Anbot 개선에 참여",
   Private: "비공개",
   "Other Bots cannot read its folder, memory or chats, and you approve what it shares with them.": "다른 Bot은 이 Bot의 폴더, 메모리, 대화를 읽을 수 없으며, 다른 Bot과 공유하는 내용은 사용자의 승인을 거칩니다.",
   "A Main Bot cannot be private.": "메인 Bot은 비공개 Bot으로 설정할 수 없습니다.",
@@ -9129,7 +9131,8 @@ var ES = {
   "Anonymous usage": "Uso anónimo",
   "Send anonymous usage and error counts": "Enviar uso anónimo y recuentos de errores",
   "These counts are off for this install.": "Estos recuentos están desactivados en esta instalación.",
-  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most.": "Envía un identificador de instalación aleatorio, las versiones de la app, Anbot y DSH, el sistema operativo, el idioma, recuentos aproximados de Bots, grupos y turnos, y recuentos de códigos de error conocidos. Nunca chats, nombres de Bots, instrucciones, rutas de archivos ni el texto de los errores. Como mucho una vez al día.",
+  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most. Used only to improve Anbot, and for nothing else.": "Envía un identificador de instalación aleatorio, las versiones de la app, Anbot y DSH, el sistema operativo, el idioma, recuentos aproximados de Bots, grupos y turnos, y recuentos de códigos de error conocidos. Nunca chats, nombres de Bots, instrucciones, rutas de archivos ni el texto de los errores. Como mucho una vez al día. Solo se usa para mejorar Anbot, y para nada más.",
+  "Help improve Anbot": "Ayuda a mejorar Anbot",
   Private: "Privado",
   "Other Bots cannot read its folder, memory or chats, and you approve what it shares with them.": "Otros Bots no pueden leer su carpeta, memoria ni chats, y tú apruebas lo que comparte con ellos.",
   "A Main Bot cannot be private.": "Un Bot principal no puede ser privado.",
@@ -12586,7 +12589,8 @@ var FR = {
   "Anonymous usage": "Usage anonyme",
   "Send anonymous usage and error counts": "Envoyer l’usage anonyme et les compteurs d’erreurs",
   "These counts are off for this install.": "Ces compteurs sont désactivés pour cette installation.",
-  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most.": "Envoie un identifiant d’installation aléatoire, les versions de l’app, d’Anbot et de DSH, le système, la langue, des compteurs approximatifs de Bots, de groupes et de tours, et le nombre de codes d’erreur connus. Jamais les conversations, les noms de Bots, les instructions, les chemins de fichiers ni le texte des erreurs. Au plus une fois par jour.",
+  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most. Used only to improve Anbot, and for nothing else.": "Envoie un identifiant d’installation aléatoire, les versions de l’app, d’Anbot et de DSH, le système, la langue, des compteurs approximatifs de Bots, de groupes et de tours, et le nombre de codes d’erreur connus. Jamais les conversations, les noms de Bots, les instructions, les chemins de fichiers ni le texte des erreurs. Au plus une fois par jour. Utilisé uniquement pour améliorer Anbot, et à aucune autre fin.",
+  "Help improve Anbot": "Aidez à améliorer Anbot",
   "Private": "Privé",
   "Other Bots cannot read its folder, memory or chats, and you approve what it shares with them.": "Les autres Bots ne peuvent pas lire son dossier, sa mémoire ni ses discussions, et vous approuvez ce qu’il partage avec eux.",
   "A Main Bot cannot be private.": "Un Bot principal ne peut pas être privé.",
@@ -16082,7 +16086,8 @@ var DE = {
   "Anonymous usage": "Anonyme Nutzung",
   "Send anonymous usage and error counts": "Anonyme Nutzungs- und Fehlerzahlen senden",
   "These counts are off for this install.": "Diese Zahlen sind für diese Installation aus.",
-  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most.": "Sendet eine zufällige Installations-ID, die Versionen von App, Anbot und DSH, Betriebssystem, Sprache, grobe Zahlen zu Bots, Gruppen und Turns sowie die Anzahl bekannter Fehlercodes. Nie Chats, Bot-Namen, Anweisungen, Dateipfade oder Fehlertexte. Höchstens einmal pro Tag.",
+  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most. Used only to improve Anbot, and for nothing else.": "Sendet eine zufällige Installations-ID, die Versionen von App, Anbot und DSH, Betriebssystem, Sprache, grobe Zahlen zu Bots, Gruppen und Turns sowie die Anzahl bekannter Fehlercodes. Nie Chats, Bot-Namen, Anweisungen, Dateipfade oder Fehlertexte. Höchstens einmal pro Tag. Wird nur zur Verbesserung von Anbot verwendet, zu nichts anderem.",
+  "Help improve Anbot": "Hilf, Anbot zu verbessern",
   Private: "Privat",
   "Other Bots cannot read its folder, memory or chats, and you approve what it shares with them.": "Andere Bots können seinen Ordner, sein Gedächtnis und seine Chats nicht lesen, und du gibst frei, was er mit ihnen teilt.",
   "A Main Bot cannot be private.": "Ein Haupt-Bot kann nicht privat sein.",
@@ -19665,7 +19670,8 @@ var ZH = {
   "Anonymous usage": "匿名使用统计",
   "Send anonymous usage and error counts": "发送匿名使用情况和错误计数",
   "These counts are off for this install.": "此安装已关闭该统计。",
-  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most.": "发送一个随机安装 ID，以及应用、Anbot、DSH 版本、操作系统、语言、Bot/群/当日轮次的粗略档位和已知错误码的计数。绝不发送对话、Bot 名称、指令、文件路径或错误原文。每天最多一次。",
+  "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most. Used only to improve Anbot, and for nothing else.": "发送一个随机安装 ID，以及应用、Anbot、DSH 版本、操作系统、语言、Bot/群/当日轮次的粗略档位和已知错误码的计数。绝不发送对话、Bot 名称、指令、文件路径或错误原文。每天最多一次。仅用于改进 Anbot，不会用于其他任何用途。",
+  "Help improve Anbot": "帮助改进 Anbot",
   Private: "隐私",
   "Other Bots cannot read its folder, memory or chats, and you approve what it shares with them.": "其他 Bot 不能读取它的文件夹、记忆或对话；它分享给其他 Bot 的内容需要你批准。",
   "A Main Bot cannot be private.": "主 Bot 不能设为隐私 Bot。",
@@ -51992,6 +51998,7 @@ var FEEDBACK_CSS = `
 
 // src/client/privacy-page.js
 var import_react59 = require("react");
+var HINT = "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most. Used only to improve Anbot, and for nothing else.";
 function PrivacyPage({ roster, actions, run: run2, Section: Section2 }) {
   const prefs = roster.prefs ?? {};
   const state = roster.telemetry ?? null;
@@ -52000,7 +52007,7 @@ function PrivacyPage({ roster, actions, run: run2, Section: Section2 }) {
   return [
     (0, import_react59.createElement)(
       Section2,
-      { key: "counts", title: t("Anonymous usage") },
+      { key: "counts", title: t("Help improve Anbot") },
       (0, import_react59.createElement)(
         "div",
         { className: "bt-set-row bt-bs-row bt-set-privacy-head" },
@@ -52008,7 +52015,7 @@ function PrivacyPage({ roster, actions, run: run2, Section: Section2 }) {
           "span",
           { className: "bt-set-copy" },
           (0, import_react59.createElement)("span", { className: "bt-bs-label bt-set-privacy-title" }, (0, import_react59.createElement)(ShieldIcon), t("Send anonymous usage and error counts")),
-          (0, import_react59.createElement)("span", { className: "bt-set-hint" }, fixedOff ? t("These counts are off for this install.") : t("Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most."))
+          (0, import_react59.createElement)("span", { className: "bt-set-hint" }, fixedOff ? t("These counts are off for this install.") : t(HINT))
         ),
         (0, import_react59.createElement)("div", { className: "bt-set-control" }, (0, import_react59.createElement)(Switch, {
           label: t("Send anonymous usage and error counts"),
@@ -52073,7 +52080,7 @@ function dshHint(dsh, shown) {
   return t("Version {version}", { version: dsh.current });
 }
 var linkProps = (href) => ({ className: "bt-soft bt-soft-sm bt-about-link", href, target: "_blank", rel: "noopener noreferrer" });
-function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row5, Switch: Switch2 = null, onStartTour = null }) {
+function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row5, Switch: Switch2 = null, roster = null, onStartTour = null }) {
   const update = useUpdate((value) => value) ?? {};
   const [checking, setChecking] = (0, import_react60.useState)(false);
   const [stars, setStars] = (0, import_react60.useState)(null);
@@ -52159,6 +52166,7 @@ function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row5
       ) : null,
       dsh?.current ? (0, import_react60.createElement)(Row5, { label: "DeepSeek Harness", hint: dshHint(dsh, dshShown) }, dshControl) : null
     ),
+    roster !== null ? (0, import_react60.createElement)(PrivacyPage, { key: "improve", roster, actions, run: run2, Section: Section2 }) : null,
     (0, import_react60.createElement)(
       Section2,
       { key: "links", title: t("Links") },
@@ -54054,7 +54062,7 @@ var SEARCH_ENTRIES = [
   { id: "secrets", label: "Secrets", group: "Tools", page: "secrets", icon: "secrets", keywords: "encrypt passphrase password keys 密钥 加密 口令" },
   { id: "plugins", label: "Plugins", group: "Plugins", page: "plugins", icon: "plugins", keywords: "plugin extension browser ego playwright mcp registry catalog 插件 扩展 浏览器 市场 仓库" },
   { id: "usage", label: "Usage", group: "Usage", page: "usage", icon: "usage", keywords: "tokens cost stats chart 用量 统计 消耗" },
-  { id: "privacy", label: "Privacy", group: "Privacy", page: "privacy", icon: "privacy", keywords: "anonymous telemetry usage counts error codes opt out switch 隐私 匿名 上报 使用统计 关闭" },
+  { id: "improve-anbot", label: "Help improve Anbot", group: "About Anbot", page: "about", icon: "about", keywords: "anonymous telemetry privacy usage counts error codes opt out switch 隐私 匿名 上报 使用统计 关闭 改进 关于 improve" },
   { id: "about", label: "About Anbot", group: "About Anbot", page: "about", icon: "about", keywords: "version update auto-update automatic release github guide walkthrough 关于 版本 更新 自动更新 引导" },
   { id: "feedback", label: "Feedback", group: "About Anbot", page: "feedback", icon: "feedback", keywords: "bug error log diagnostics issue 反馈 报错 日志 诊断" }
 ];
@@ -54534,7 +54542,6 @@ var NAV_GROUPS = [
   },
   { id: "plugins", label: "Plugins", icon: "plugins", pages: [["plugins", "Plugins"]], section: "main" },
   { id: "usage", label: "Usage", icon: "usage", pages: [["usage", "Usage"]], section: "main" },
-  { id: "privacy", label: "Privacy", icon: "privacy", pages: [["privacy", "Privacy"]], section: "last" },
   {
     id: "about",
     label: "About Anbot",
@@ -54555,7 +54562,7 @@ var dshItem = (dsh, id) => (0, import_react69.createElement)(
   { key: id, className: "bt-dsh-item", "data-item": id },
   dsh.preferences && PREFERENCE_ITEMS.has(id) ? (0, import_react69.createElement)(SettingsPreferences, { id, preferences: dsh.preferences }) : dsh.renderSlot("settings.general.item", {}, { only: id })
 );
-var PAGE_ICONS = { ...SETTINGS_ICONS, overview: OverviewIcon, appearance: PaletteIcon, models: SlidersIcon, "bot-models": LayersIcon, "local-agents": TerminalIcon, connectors: ConnectorIcon, im: SendIcon, phone: PhoneIcon, api: ApiIcon, capabilities: BlocksIcon, "deepseek-services": WaveIcon, browser: GlobeIcon, plugins: PuzzleIcon, computer: MonitorIcon, schedules: ClockIcon, secrets: KeyIcon, feedback: FeedbackIcon, about: InfoIcon, privacy: ShieldIcon };
+var PAGE_ICONS = { ...SETTINGS_ICONS, overview: OverviewIcon, appearance: PaletteIcon, models: SlidersIcon, "bot-models": LayersIcon, "local-agents": TerminalIcon, connectors: ConnectorIcon, im: SendIcon, phone: PhoneIcon, api: ApiIcon, capabilities: BlocksIcon, "deepseek-services": WaveIcon, browser: GlobeIcon, plugins: PuzzleIcon, computer: MonitorIcon, schedules: ClockIcon, secrets: KeyIcon, feedback: FeedbackIcon, about: InfoIcon };
 var MEMORY_SIZES = [
   { scope: "group", label: "Group memory size", size: 12e3 },
   { scope: "bot", label: "Bot memory size", size: 8e3 },
@@ -55430,10 +55437,8 @@ function SettingsDialog({ page, id, roster, actions, useUpdate, leaving = false,
         return (0, import_react69.createElement)(SecretsPage, { roster, actions, run: run2, Section: SetSection });
       case "feedback":
         return (0, import_react69.createElement)(FeedbackPage, { actions, run: run2, Section: SetSection, Row: SetRow });
-      case "privacy":
-        return (0, import_react69.createElement)(PrivacyPage, { roster, actions, run: run2, Section: SetSection, Row: SetRow });
       case "about":
-        return (0, import_react69.createElement)(AboutPage, { useUpdate, actions, run: run2, Section: SetSection, Row: SetRow, Switch, onStartTour: () => startTour("full") });
+        return (0, import_react69.createElement)(AboutPage, { useUpdate, actions, run: run2, Section: SetSection, Row: SetRow, Switch, roster, onStartTour: () => startTour("full") });
       default:
         return null;
     }

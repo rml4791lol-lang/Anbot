@@ -176,7 +176,7 @@ export function install(rt) {
     permissions: rt.permissionCatalog?.() ?? null,
     modelsKey: modelsKey(),
     prefs: state.prefs,
-    // Settings → Privacy: whether anonymous usage counts go out (on by default).
+    // Settings → About Anbot: whether anonymous usage counts go out (on by default).
     telemetry: rt.telemetry?.view?.() ?? null,
     approvalReviews: rt.approvalReviewsView?.() ?? [],
     // Whether a Desktop window should serve Bot browser reads (see browser.js).

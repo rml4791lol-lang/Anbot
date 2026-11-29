@@ -268,7 +268,7 @@ const navLabels = tree => walk(walk(tree, node => node.type === 'nav')[0], node 
 test('one Settings: Anbot\'s grouped pages, then DSH\'s, then About Anbot; no Harness settings', () => {
   const labels = navLabels(dialog().tree)
   assert.ok(!labels.includes('Harness settings'))
-  assert.deepEqual(labels.slice(-4), ['Account', 'Agent presets', 'Privacy', 'About Anbot'])
+  assert.deepEqual(labels.slice(-3), ['Account', 'Agent presets', 'About Anbot'])
   assert.equal(labels.filter(label => label === 'General').length, 1)
   assert.equal(labels.filter(label => label === 'Models').length, 1)
   assert.equal(labels.filter(label => label === 'Plugins').length, 1)

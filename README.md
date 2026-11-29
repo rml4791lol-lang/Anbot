@@ -237,9 +237,9 @@ All data stays on your computer: in the data folder chosen for the desktop app (
 
 ## Privacy
 
-Anbot sends one anonymous usage ping a day, on by default. It carries a random install id made on this computer (never derived from the machine, an account or an email), the app, Anbot and DSH versions, the OS, the language, coarse buckets for Bot, group and daily-turn counts, counts from a fixed set of known error codes, and the last update's phase. It never includes chats, Bot names or instructions, file paths, host or user names, keys, network addresses, or error messages; timestamps are reduced to a UTC day. The ping waits 10 minutes after start, goes out at most once a day, and a failure is dropped silently.
+Anbot sends one anonymous usage ping a day, on by default. It carries a random install id made on this computer (never derived from the machine, an account or an email), the app, Anbot and DSH versions, the OS, the language, coarse buckets for Bot, group and daily-turn counts, counts from a fixed set of known error codes, and the last update's phase. It never includes chats, Bot names or instructions, file paths, host or user names, keys, network addresses, or error messages; timestamps are reduced to a UTC day. The ping waits 10 minutes after start, goes out at most once a day, and a failure is dropped silently. Used only to improve Anbot, and for nothing else.
 
-Turn it off in **Settings → Privacy → Send anonymous usage and error counts**. Turning it off deletes the local id; turning it back on makes a new one. The receiver is a small Node service whose code is in [`telemetry/`](telemetry/) — see its README for the exact payload and the summary it offers.
+Turn it off in **Settings → About Anbot → Help improve Anbot → Send anonymous usage and error counts**. Turning it off deletes the local id; turning it back on makes a new one. The receiver is a small Node service whose code is in [`telemetry/`](telemetry/) — see its README for the exact payload and the summary it offers.
 
 ## Not done yet
 

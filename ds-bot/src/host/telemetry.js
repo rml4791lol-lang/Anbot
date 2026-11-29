@@ -1,5 +1,5 @@
 // Anonymous usage counts, sent at most once a day while the user has left them on
-// (Settings → Privacy; on by default). The payload is a fixed whitelist: three version
+// (Settings → About Anbot; on by default). The payload is a fixed whitelist: three version
 // numbers, the platform, coarse counts and counts per error code from a closed set.
 // Never chat text, Bot names, instructions, paths, host names or error messages. A send
 // that fails is dropped: nothing here may throw into the start or retry in a storm.
@@ -73,7 +73,7 @@ export const telemetryUrl = () => {
 
 // The one install record every reporter shares, per Bot home: `{ id?, day, turns,
 // sentDay? }`. `ANBOT_TELEMETRY=0` (tests and bench) and the `telemetry: false` config
-// force reporting off; the user's switch is prefs.telemetry === false.
+// force reporting off; the user's switch in About Anbot is prefs.telemetry === false.
 const records = new Map()
 let installed = null
 let enabledProbe = null
@@ -122,7 +122,7 @@ function persistRecord(current) {
 const forcedOff = () => process.env.ANBOT_TELEMETRY === '0' || installed?.configOff === true
 
 /** Whether anonymous reporting is on right now: the environment or config may force it
- *  off, and the user's Settings → Privacy switch turns it off too. */
+ *  off, and the user's switch in About Anbot turns it off too. */
 export function telemetryEnabled() {
   if (forcedOff()) return false
   if (enabledProbe !== null) return enabledProbe()

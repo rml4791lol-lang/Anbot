@@ -36,8 +36,9 @@ port). `ANBOT_TELEMETRY=0` and the `telemetry: false` config force reporting off
 
 ## The switch
 
-Settings → Privacy holds the one switch, **Send anonymous usage and error counts**, on by
-default. Turning it off:
+**Settings → About Anbot → Help improve Anbot** holds the one switch, **Send anonymous
+usage and error counts**, on by default; its note says the counts are used only to improve
+Anbot, and for nothing else. Turning it off:
 
 - aborts a request already on the wire and waits for it to end;
 - sends nothing afterwards, even a payload that was being built when the switch flipped;
@@ -72,3 +73,7 @@ install's id on this computer, not history already received.
 Tokens used, model names, costs, session counts, feature flags, crash dumps, screenshots,
 timings faster than a day, and any free text. Each would either identify the user or turn
 the count into a report.
+
+## Changes
+
+2026-11-29: the switch moved to Settings → About Anbot, on by default; the note now says it is used only to improve Anbot (user decision).
