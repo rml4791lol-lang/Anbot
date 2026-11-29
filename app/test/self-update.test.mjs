@@ -424,3 +424,58 @@ describe('the swap script', () => {
     assert.ok(waitAt > 0 && firstMove > waitAt, 'the wait comes before the first move')
   })
 })
+
+describe('installing at the next quit', () => {
+  test('a downloaded update is swapped in as the app quits, without the ask', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Anbot.app')
+    mkdirSync(appDir, { recursive: true })
+    const { privateKey, base64 } = keys()
+    const body = Buffer.from('zip')
+    const signature = sign(null, Buffer.from(createHash('sha256').update(body).digest('hex')), privateKey).toString('base64')
+    const fetch = async (url) => {
+      if (String(url).includes('/releases')) return new Response(JSON.stringify([release('0.0.4', 'arm64')]), { status: 200 })
+      if (String(url).endsWith('.sig')) return new Response(signature, { status: 200 })
+      return new Response(body, { status: 200 })
+    }
+    const launched = []
+    let quit = 0
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: 'https://example.test/releases', target: appDir,
+      publicKey: publicKeyFromBase64(base64), dir: join(dir, 'downloads'), fetch, log: quiet,
+      beforeInstall: async () => {}, quit: () => { quit += 1 },
+      ask: async () => false,
+      spawn: (command, args) => { launched.push([command, ...args]); return { unref() {} } },
+    })
+    t.after(() => watcher.stop())
+    const found = await watcher.latest()
+    assert.equal(await found.downloaded, true)
+    // The user said 「later」: nothing is swapped yet, and the app goes on.
+    assert.equal(quit, 0)
+    assert.deepEqual(launched, [])
+    // As the app quits, the swap starts; the marker is there for the new build.
+    assert.equal(await watcher.installAtQuit(), true)
+    assert.equal(launched.length, 1)
+    assert.equal(launched[0][0], '/bin/bash')
+    assert.equal(existsSync(join(dir, 'downloads', 'installed.json')), true)
+    assert.equal(quit, 0, 'installAtQuit does not quit: the caller is already on its way out')
+  })
+
+  test('no downloaded update means nothing runs at the quit', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Anbot.app')
+    mkdirSync(appDir, { recursive: true })
+    const launched = []
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: 'https://example.test/releases', target: appDir,
+      publicKey: publicKeyFromBase64(keys().base64), dir: join(dir, 'downloads'), log: quiet,
+      fetch: async () => new Response(JSON.stringify([]), { status: 200 }),
+      beforeInstall: async () => {}, quit: () => {}, autoUpdate: false,
+      spawn: (...args) => { launched.push(args); return { unref() {} } },
+    })
+    t.after(() => watcher.stop())
+    await watcher.latest()
+    assert.equal(await watcher.installAtQuit(), false)
+    assert.deepEqual(launched, [])
+  })
+})

@@ -262,7 +262,7 @@ const UPDATE_BUSY = new Set(['checking', 'downloading', 'downloaded'])
 export function watchSelfUpdate(options) {
   const {
     current, arch, feed = RELEASES_URL, target, publicKey, dir, beforeInstall, quit,
-    ask, fetch = globalThis.fetch, log = console,
+    ask, fetch = globalThis.fetch, log = console, spawn: spawnImpl = spawn,
   } = options
   let auto = options.autoUpdate !== false
   let timer = null
@@ -280,17 +280,40 @@ export function watchSelfUpdate(options) {
     }
   }
 
-  const install = async () => {
+  // The plan, the marker and the swap script, without ending the app: the quit flow starts the
+  // swap itself once the Host is down, so 「稍后重启」 really installs at the next quit.
+  const stageInstall = async () => {
     // A fallback result is the release page alone: no zip was checked, so nothing swaps.
-    if (found === undefined || found.zip === undefined) return
+    if (found === undefined || found.zip === undefined) return undefined
     const { zip, sha256 } = found
     const { script, plan, stage } = await prepareSwap({ dir, target, zip, sha256 })
     // The new build reads this on its first start and clears the zip and the stage.
     await markInstalled({ dir, version: found.version, stage })
-    await beforeInstall()
-    const child = spawn('/bin/bash', [script, plan], { detached: true, stdio: 'ignore' })
+    return { script, plan }
+  }
+  const launch = ({ script, plan }) => {
+    const child = spawnImpl('/bin/bash', [script, plan], { detached: true, stdio: 'ignore' })
     child.unref()
+  }
+  const install = async () => {
+    const staged = await stageInstall()
+    if (staged === undefined) return
+    await beforeInstall()
+    launch(staged)
     quit()
+  }
+  // Called as the app quits, after the Host is down: the swap then runs while the last window
+  // closes, and the new build opens when it is done.
+  const installAtQuit = async () => {
+    try {
+      const staged = await stageInstall()
+      if (staged === undefined) return false
+      launch(staged)
+      return true
+    } catch (error) {
+      log.error(`Anbot: update ${String(found?.version)} not installed: ${error instanceof Error ? error.message : String(error)}`)
+      return false
+    }
   }
 
   const download = async () => {
@@ -376,6 +399,6 @@ export function watchSelfUpdate(options) {
   return {
     stop: () => { if (timer !== null) { clearInterval(timer); timer = null } },
     latest: () => latest, state: () => state, subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },
-    check, download, install, setAutoUpdate,
+    check, download, install, installAtQuit, setAutoUpdate,
   }
 }

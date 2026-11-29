@@ -274,7 +274,11 @@ if (canonical !== undefined) {
       quittingAfterWorkCheck = false
       if (!confirmed) { shell.cancelQuit(); return }
       shell.beginQuit()
-      void stopHost().then(() => { app.quit() })
+      // A downloaded macOS update installs as the app quits: 「稍后重启」 was a promise, and the
+      // swap script waits for this process to go before it moves the bundle.
+      void stopHost()
+        .then(() => updates?.installAtQuit?.())
+        .then(() => { app.quit() })
     }, error => {
       quittingAfterWorkCheck = false
       shell.cancelQuit()
