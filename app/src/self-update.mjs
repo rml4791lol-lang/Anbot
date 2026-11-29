@@ -31,7 +31,7 @@ export const selfUpdateAsset = arch => version => `Anbot-${version}-mac-${arch}.
  *   | { version: string, page: string } | undefined>} the signed zip, `page` alone when only the
  *   release page could be reached, or undefined when the check found nothing newer.
  */
-export async function findSelfUpdate({ current, arch, fetch = globalThis.fetch, feed, log = console }) {
+export async function findSelfUpdate({ current, arch, fetch = globalThis.fetch, feed = RELEASES_URL, log = console }) {
   const assetName = selfUpdateAsset(arch)
   const response = await fetch(feed, { headers: { 'user-agent': `Anbot/${current}` } })
   if (!response.ok) {
@@ -234,7 +234,7 @@ const UPDATE_BUSY = new Set(['checking', 'downloading', 'downloaded'])
  */
 export function watchSelfUpdate(options) {
   const {
-    current, arch, feed, target, publicKey, dir, beforeInstall, quit,
+    current, arch, feed = RELEASES_URL, target, publicKey, dir, beforeInstall, quit,
     ask, fetch = globalThis.fetch, log = console,
   } = options
   let auto = options.autoUpdate !== false

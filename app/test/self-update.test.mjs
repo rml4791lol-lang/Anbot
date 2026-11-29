@@ -1,7 +1,7 @@
 // The macOS self-update: a feed check, a signed download, and the plan for the swap script.
 import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { describe, test } from 'node:test'
@@ -307,5 +307,44 @@ describe('self-update', () => {
     assert.equal(sync.asymmetricKeyType, 'ed25519')
     assert.equal(sync.export({ format: 'jwk' }).x, async.export({ format: 'jwk' }).x)
     assert.equal(readPublicKeySync(join(dir, 'missing')), undefined)
+  })
+})
+
+describe('the feed of a build without ANBOT_UPDATE_URL', () => {
+  test('a self-update without a feed checks the GitHub releases and never fails for it', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Anbot.app')
+    mkdirSync(appDir, { recursive: true })
+    const { base64 } = keys()
+    const calls = []
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.4'
+    const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.0.4/Anbot-0.0.4-mac-arm64.zip'
+    const fetch = async (url) => {
+      calls.push(String(url))
+      if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
+      if (url === asset) return { ok: true, status: 200 }
+      throw new Error(`unexpected ${url}`)
+    }
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', target: appDir,
+      publicKey: publicKeyFromBase64(base64), dir: join(dir, 'downloads'), fetch, log: quiet,
+      beforeInstall: async () => {}, quit: () => {},
+    })
+    t.after(() => watcher.stop())
+    const found = await watcher.latest()
+    // No feed given: the request goes to the releases API, and a rate-limited answer falls back
+    // to the release page instead of failing the check.
+    assert.deepEqual(calls, [RELEASES_URL, RELEASE_PAGE, asset])
+    assert.equal(found.version, '0.0.4')
+    assert.equal(found.page, page)
+    assert.equal(watcher.state().phase, 'available')
+  })
+
+  test('findSelfUpdate defaults to the releases API', async () => {
+    const calls = []
+    const fetch = async (url) => { calls.push(String(url)); return new Response(JSON.stringify([]), { status: 200 }) }
+    assert.equal(await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, log: quiet }), undefined)
+    assert.deepEqual(calls, [RELEASES_URL])
   })
 })
