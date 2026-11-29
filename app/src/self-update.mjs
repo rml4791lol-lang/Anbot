@@ -140,6 +140,10 @@ export const selfUpdateDir = userData => join(userData, 'self-update')
 const SWAP_SCRIPT = `#!/bin/bash
 set -euo pipefail
 . "$1"
+# Whatever way this ends, the staged copy goes: a wait that gave up, a zip without the app, a
+# changed digest. Before the old app is touched the stage only holds a copy, so nothing restores.
+/bin/rm -rf "$stage" 2>/dev/null || true
+trap '/bin/rm -rf "$stage" 2>/dev/null || true' EXIT
 # The old app may still be running its last steps: the swap waits for its pid to go, for at most
 # 30 seconds, and leaves everything as it was when it does not.
 for _ in $(/usr/bin/seq 1 60); do
@@ -153,7 +157,6 @@ fi
 old="$stage/previous.app"
 restore() {
   if [[ -e "$old" && ! -e "$target" ]]; then /bin/mv "$old" "$target"; fi
-  /bin/rm -rf "$stage"
 }
 trap restore ERR
 /bin/rm -rf "$stage"

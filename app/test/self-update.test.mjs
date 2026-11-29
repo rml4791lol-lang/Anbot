@@ -1,6 +1,7 @@
 // The macOS self-update: a feed check, a signed download, and the plan for the swap script.
 import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -477,5 +478,67 @@ describe('installing at the next quit', () => {
     await watcher.latest()
     assert.equal(await watcher.installAtQuit(), false)
     assert.deepEqual(launched, [])
+  })
+})
+
+describe('a swap that gives up', () => {
+  const runSwap = ({ plan, script }) => spawnSync('/bin/bash', [script, plan], { encoding: 'utf8', timeout: 60_000 })
+
+  // The pid the swap waits for is gone, so the wait passes and the test reaches what it is about.
+  const deadPid = () => {
+    const done = spawnSync(process.execPath, ['-e', ''], { stdio: 'ignore' })
+    return done.pid
+  }
+
+  test('a zip without Anbot.app leaves no stage behind', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Applications')
+    mkdirSync(appDir, { recursive: true })
+    const downloads = join(dir, 'downloads')
+    const zip = join(downloads, 'Anbot-0.0.4-mac-arm64.zip')
+    mkdirSync(join(downloads, 'other'), { recursive: true })
+    writeFileSync(join(downloads, 'other', 'readme.txt'), 'not an app')
+    execFileSync('/usr/bin/ditto', ['-c', '-k', join(downloads, 'other'), zip])
+    const { script, plan, stage } = await prepareSwap({ dir: downloads, target: join(appDir, 'Anbot.app'), zip, sha256: 'a'.repeat(64), pid: deadPid() })
+    const ran = runSwap({ plan, script })
+    assert.notEqual(ran.status, 0, 'a zip without the app fails the swap')
+    assert.equal(existsSync(stage), false, 'the stage is gone whatever way the swap ended')
+  })
+
+  test('a digest that changed leaves no stage behind', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Applications')
+    mkdirSync(appDir, { recursive: true })
+    const downloads = join(dir, 'downloads')
+    const zip = join(downloads, 'Anbot-0.0.4-mac-arm64.zip')
+    mkdirSync(join(downloads, 'pkgs', 'Anbot.app', 'Contents', 'MacOS'), { recursive: true })
+    writeFileSync(join(downloads, 'pkgs', 'Anbot.app', 'Contents', 'MacOS', 'Anbot'), '#!/bin/sh\n', { mode: 0o755 })
+    // ditto stores the folder's contents: archiving `pkgs` puts Anbot.app at the zip's top level.
+    execFileSync('/usr/bin/ditto', ['-c', '-k', join(downloads, 'pkgs'), zip])
+    const { script, plan, stage } = await prepareSwap({ dir: downloads, target: join(appDir, 'Anbot.app'), zip, sha256: 'b'.repeat(64), pid: deadPid() })
+    const ran = runSwap({ plan, script })
+    assert.equal(ran.status, 5)
+    assert.equal(existsSync(stage), false, 'the stage is gone after a changed digest')
+  })
+
+  test('a wait that gives up leaves no stage behind', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Applications')
+    mkdirSync(appDir, { recursive: true })
+    const downloads = join(dir, 'downloads')
+    const zip = join(downloads, 'Anbot-0.0.4-mac-arm64.zip')
+    mkdirSync(downloads, { recursive: true })
+    writeFileSync(zip, 'zip')
+    // A process that answers kill -0 but never ends: the app this swap waits for.
+    const alive = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 120000)'], { stdio: 'ignore' })
+    t.after(() => alive.kill())
+    const { script, plan, stage } = await prepareSwap({ dir: downloads, target: join(appDir, 'Anbot.app'), zip, sha256: 'a'.repeat(64), pid: alive.pid })
+    // The wait is 60 half-seconds; the same script with a shorter wait is what the test runs.
+    const slower = readFileSync(script, 'utf8').replace('seq 1 60', 'seq 1 4')
+    writeFileSync(script, slower)
+    const ran = runSwap({ plan, script })
+    assert.equal(ran.status, 6, 'a wait that gives up ends with 6')
+    assert.equal(existsSync(stage), false, 'the stage is gone after the wait gave up')
+    assert.equal(existsSync(join(appDir, 'Anbot.app')), false, 'nothing was moved before the wait gave up')
   })
 })
