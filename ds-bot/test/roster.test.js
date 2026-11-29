@@ -1658,3 +1658,123 @@ test('a window learns that the other dsh closed and takes the team over without 
   assert.notEqual(live.liveKey, first.liveKey, 'a changed read-only notice moves the live key')
   assert.equal((await call('create-bot', { name: 'Took over' })).ok, true)
 })
+
+// The job contract is the Bot's own field: the user writes it in the Bot's details, a
+// Bot may rewrite its own, and a Main Bot another Bot's. It survives a reload with the
+// rest of the team.
+test('a job contract is saved, changed field by field, and kept across a reload', async (t) => {
+  const { call, stop, home } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const team = (await call('state', {})).value
+  const chief = team.mainBotId
+  const writer = (await call('create-bot', { name: 'Writer', spec: { domain: 'Release notes', dod: ['The notes name every change'] } })).value
+  assert.deepEqual(writer.spec, { domain: 'Release notes', dod: ['The notes name every change'] })
+  // A changed field alone leaves the rest as they were.
+  await call('bot-contract-save', { id: writer.id, spec: { notResponsible: ['Code review'] } })
+  let saved = (await call('state', {})).value.bots.find(bot => bot.id === writer.id)
+  assert.deepEqual(saved.spec, { domain: 'Release notes', dod: ['The notes name every change'], notResponsible: ['Code review'] })
+  // An empty field leaves the contract; null clears it whole.
+  await call('bot-contract-save', { id: writer.id, spec: { notResponsible: '' } })
+  saved = (await call('state', {})).value.bots.find(bot => bot.id === writer.id)
+  assert.equal(saved.spec.notResponsible, undefined)
+  assert.equal(saved.spec.domain, 'Release notes')
+  // The copy starts with the same job.
+  const copy = (await call('duplicate-bot', { id: writer.id })).value
+  assert.deepEqual(copy.spec, saved.spec)
+  await call('bot-contract-save', { id: writer.id, spec: null })
+  saved = (await call('state', {})).value.bots.find(bot => bot.id === writer.id)
+  assert.equal(saved.spec, undefined)
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[writer.id]
+  assert.equal(onDisk.spec, undefined)
+  assert.equal(chief !== undefined, true)
+})
+
+test('only a Main Bot writes another Bot\'s job contract', async (t) => {
+  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const team = (await call('state', {})).value
+  const chief = team.mainBotId
+  const writer = (await call('create-bot', { name: 'Writer' })).value
+  // The writer, a plain Bot, changes its own contract.
+  await rt.updateBot(writer.id, { spec: { domain: 'Own notes' } }, writer.id, writer.id)
+  assert.equal((await call('state', {})).value.bots.find(bot => bot.id === writer.id).spec.domain, 'Own notes')
+  // The writer cannot change the Main Bot's, nor another plain Bot's.
+  await assert.rejects(rt.updateBot(chief, { spec: { domain: 'Taken over' } }, writer.id, writer.id), /Only a Main Bot/)
+  const other = (await call('create-bot', { name: 'Other' })).value
+  await assert.rejects(rt.updateBot(other.id, { spec: { domain: 'Taken over' } }, writer.id, writer.id), /Only a Main Bot/)
+  // The Main Bot may change the writer's.
+  await rt.updateBot(writer.id, { spec: { domain: 'Set by the Chief' } }, chief, chief)
+  assert.equal((await call('state', {})).value.bots.find(bot => bot.id === writer.id).spec.domain, 'Set by the Chief')
+})
+
+test('a malformed job contract is refused before the Bot is changed', async (t) => {
+  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const writer = (await call('create-bot', { name: 'Writer' })).value
+  const refused = await call('bot-contract-save', { id: writer.id, spec: { dod: { text: 'not a list' } } })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error.code, 'bot/invalid')
+  assert.equal((await call('state', {})).value.bots.find(bot => bot.id === writer.id).spec, undefined)
+})
+
+// The tools are how a Main Bot writes jobs it was told about: through create_bot and
+// update_bot, with the same rules as the Bot's own settings.
+test('the team tools write and clear a job contract, and refuse a plain Bot changing another Bot\'s', async (t) => {
+  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const tool = (name, args, sessionId) => rt.teamTools.find(d => d.name === name).execute(args, { agent: { id: sessionId } })
+  const specOf = async id => (await call('state', {})).value.bots.find(bot => bot.id === id)?.spec
+
+  await tool('create_bot', {
+    name: 'Backend', role: 'Backend', instructions: 'Ship the API.',
+    spec: { domain: 'Migrations', notResponsible: 'Frontend', dod: ['The focused tests pass'] },
+  }, chief)
+  const backend = (await call('state', {})).value.bots.find(bot => bot.name === 'Backend')
+  assert.deepEqual(await specOf(backend.id), { domain: 'Migrations', notResponsible: 'Frontend', dod: ['The focused tests pass'] })
+
+  // A change names one field and keeps the others; an empty value clears that field.
+  await tool('update_bot', { bot: 'Backend', spec: { dod: ['Migration runs up and down', 'Focused tests pass'] } }, chief)
+  assert.deepEqual((await specOf(backend.id)).dod, ['Migration runs up and down', 'Focused tests pass'])
+  assert.equal((await specOf(backend.id)).domain, 'Migrations')
+  await tool('update_bot', { bot: 'Backend', spec: { notResponsible: '' } }, chief)
+  assert.equal((await specOf(backend.id)).notResponsible, undefined)
+  // `null` clears the contract whole.
+  await tool('update_bot', { bot: 'Backend', spec: null }, chief)
+  assert.equal(await specOf(backend.id), undefined)
+
+  // A plain Bot changes its own contract through the tool, but not another Bot's.
+  await tool('update_bot', { spec: { dod: ['Own notes are short'] } }, backend.id)
+  assert.deepEqual((await specOf(backend.id)).dod, ['Own notes are short'])
+  const other = (await call('create-bot', { name: 'Other' })).value
+  const refused = await tool('update_bot', { bot: 'Other', spec: { dod: ['Taken over'] } }, backend.id)
+  assert.match(refused, /Only a Main Bot/)
+  assert.equal(await specOf(other.id), undefined)
+})
+
+test('list_bots shows a contract to a Main Bot, and only its own to a plain Bot', async (t) => {
+  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const tool = (name, args, sessionId) => rt.teamTools.find(d => d.name === name).execute(args, { agent: { id: sessionId } })
+  const writer = (await call('create-bot', { name: 'Writer', spec: { domain: 'Release notes', dod: ['Every change is named', 'No heading is longer than one line'] } })).value
+  const other = (await call('create-bot', { name: 'Other', spec: { domain: 'Secret plans' } })).value
+  // A long field is cut in the summary.
+  const long = 'x'.repeat(200)
+  await rt.updateBot(writer.id, { spec: { dod: [long] } }, chief, chief)
+
+  const asChief = await tool('list_bots', {}, chief)
+  assert.match(asChief, /Writer[\s\S]*contract: domain: Release notes/)
+  assert.match(asChief, new RegExp(`contract: domain: Secret plans`))
+  assert.equal(asChief.includes(long), false)
+  assert.match(asChief, new RegExp(`dod: ${'x'.repeat(80)}`))
+
+  const asWriter = await tool('list_bots', {}, writer.id)
+  assert.match(asWriter, /Writer[\s\S]*contract: domain: Release notes/)
+  // Another Bot's contract stays out of a plain Bot's list.
+  assert.doesNotMatch(asWriter, /Secret plans/)
+  assert.match(asWriter, /- Other \(/, 'the other Bot is still listed')
+  // A Bot's own contract is shown in a one-Bot list too.
+  const one = await tool('list_bots', { bot: 'Other' }, other.id)
+  assert.match(one, /contract: domain: Secret plans/)
+})
