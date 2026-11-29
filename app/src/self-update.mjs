@@ -140,6 +140,16 @@ export const selfUpdateDir = userData => join(userData, 'self-update')
 const SWAP_SCRIPT = `#!/bin/bash
 set -euo pipefail
 . "$1"
+# The old app may still be running its last steps: the swap waits for its pid to go, for at most
+# 30 seconds, and leaves everything as it was when it does not.
+for _ in $(/usr/bin/seq 1 60); do
+  /bin/kill -0 "$pid" 2>/dev/null || break
+  /bin/sleep 0.5
+done
+if /bin/kill -0 "$pid" 2>/dev/null; then
+  echo 'the old app is still running after 30 s; the update waits for the next start' >&2
+  exit 6
+fi
 old="$stage/previous.app"
 restore() {
   if [[ -e "$old" && ! -e "$target" ]]; then /bin/mv "$old" "$target"; fi
@@ -170,7 +180,7 @@ const shellQuote = value => `'${String(value).replaceAll("'", `'\\''`)}'`
  * @param {{ dir: string, target: string, zip: string, sha256: string }} options
  * @returns {Promise<{ script: string, plan: string, stage: string }>}
  */
-export async function prepareSwap({ dir, target, zip, sha256 }) {
+export async function prepareSwap({ dir, target, zip, sha256, pid = process.pid }) {
   await mkdir(dir, { recursive: true })
   const stage = await mkdtemp(join(dirname(target), '.anbot-update-'))
   const plan = join(dir, 'plan.sh')
@@ -179,6 +189,7 @@ export async function prepareSwap({ dir, target, zip, sha256 }) {
     `stage=${shellQuote(stage)}`,
     `zip=${shellQuote(zip)}`,
     `sha256=${shellQuote(sha256)}`,
+    `pid=${shellQuote(String(pid))}`,
     '',
   ].join('\n'))
   const script = join(dir, 'swap.sh')

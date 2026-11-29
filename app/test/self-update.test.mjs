@@ -408,3 +408,19 @@ describe('the update marker', () => {
     assert.equal(existsSync(stage), false)
   })
 })
+
+describe('the swap script', () => {
+  test('waits for the old app to quit before it moves anything', () => {
+    const source = readFileSync(new URL('../src/self-update.mjs', import.meta.url), 'utf8')
+    const swap = source.match(/const SWAP_SCRIPT = `([\s\S]*?)`\n/u)[1]
+    // A pid arrives from the plan; the script polls it, gives up after 30 s, and touches no
+    // bundle until the old app is gone.
+    assert.match(swap, /\. "\$1"/u)
+    assert.match(swap, /\bpid\b/u)
+    assert.match(swap, /^.*\/bin\/kill -0 "\$pid".*$/mu)
+    assert.match(swap, /(30|thirty)/iu)
+    const waitAt = swap.indexOf('kill -0')
+    const firstMove = swap.search(/^\s*\/bin\/mv "/mu)
+    assert.ok(waitAt > 0 && firstMove > waitAt, 'the wait comes before the first move')
+  })
+})
