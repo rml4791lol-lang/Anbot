@@ -188,3 +188,26 @@ test('signIgnore from the packager config keeps a nested bundle as it is', { ski
   assert.equal(after, before, 'the nested bundle keeps the signature it had')
   assert.match(after, /cdhash/u, 'it is still the ad-hoc signature from before')
 })
+
+test('the check refuses a build that carries the hardened runtime', { skip: process.platform !== 'darwin' }, async (t) => {
+  // The check is what stops a bad signing shape from being published, so it must see the flags.
+  // `codesign -dv` prints them on stderr; read the wrong stream and the check passes everything.
+  const work = mkdtempSync(join(tmpdir(), 'anbot-sign-reject-'))
+  const keychain = join(work, 'signing.keychain-db')
+  t.after(() => { removeKeychain(keychain); rmSync(work, { recursive: true, force: true }) })
+  const made = spawnSync(process.execPath, [certificateScript, '--dir', join(work, 'cert')], {
+    encoding: 'utf8', env: { ...process.env, MAC_SIGN_P12_PASSWORD: 'cert-password' },
+  })
+  assert.equal(made.status, 0, made.stderr)
+  const name = importCertificate({ p12Path: join(work, 'cert', 'anbot-mac-sign.p12'), password: 'cert-password', keychain, keychainPassword: 'anbot-test-keychain' })
+  const app = minimalApp(work, 'Anbot-runtime', 'runtime')
+
+  // The shape the hook used to make: osx-sign's defaults, hardened runtime on, no timestamp so
+  // the test needs no network.
+  const { signAsync } = await import('@electron/osx-sign')
+  await signAsync({
+    app, identity: name, identityValidation: false, keychain, platform: 'darwin', type: 'distribution',
+    optionsForFile: () => ({ hardenedRuntime: true, timestamp: 'none', entitlements: MAIN_ENTITLEMENTS }),
+  })
+  assert.throws(() => verifySignedApp(app, { certificate: true }), /hardened runtime/u)
+})

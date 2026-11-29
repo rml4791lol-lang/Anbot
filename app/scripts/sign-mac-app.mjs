@@ -11,7 +11,7 @@
 // hardenedRuntime or timestamp at all, and its defaults turn both on. A hardened runtime with a
 // certificate that has no Team ID makes dyld refuse every nested binary, and a timestamp makes
 // each build wait on Apple's server.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -73,12 +73,15 @@ export async function signMacApp({ app, identity, keychain, signIgnore, mainEnti
 export function verifySignedApp(app, { certificate }) {
   execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', app], { stdio: ['ignore', 'pipe', 'pipe'] })
   const shown = execFileSync('/usr/bin/codesign', ['-d', '-r-', app], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' })
+  // `codesign -dv` writes its details to stderr, not stdout: read stdout and every flag below
+  // goes unseen.
+  const detailed = spawnSync('/usr/bin/codesign', ['-dv', '--verbose=4', app], { encoding: 'utf8' })
+  const details = `${detailed.stdout}${detailed.stderr}`
   const requirement = shown.split('\n').find(line => line.includes('designated =>')) ?? ''
   if (requirement === '') throw new Error('the app carries no designated requirement')
   if (certificate && !requirement.includes('certificate root = H"')) {
     throw new Error(`the app is not signed with the certificate (${requirement.trim()})`)
   }
-  const details = execFileSync('/usr/bin/codesign', ['-dv', '--verbose=4', app], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' })
   if (/flags=[^\n]*runtime/u.test(details)) throw new Error('the app carries a hardened runtime, which a certificate without a Team ID cannot use')
   if (/Timestamp=/u.test(details)) throw new Error('the app carries a timestamp, which makes the build wait on Apple')
   return requirement.trim()
