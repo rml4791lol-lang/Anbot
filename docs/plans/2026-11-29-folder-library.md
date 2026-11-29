@@ -1,7 +1,7 @@
 # 文件夹库：Bot 安装和下载的东西有一个固定的家
 
 - 日期：2026-11-29
-- 相关：Issue #<编号待填>；[额外工作文件夹](2026-11-10-extra-folders.md) · [桌面应用](2026-10-16-desktop-app.md) · [浏览器插件](2026-10-21-browser-plugins.md) · [Windows 首次启动](2026-10-26-windows-onboarding.md)
+- 相关：Issue #29；[额外工作文件夹](2026-11-10-extra-folders.md) · [桌面应用](2026-10-16-desktop-app.md) · [浏览器插件](2026-10-21-browser-plugins.md) · [Windows 首次启动](2026-10-26-windows-onboarding.md)
 
 ## 为什么
 
