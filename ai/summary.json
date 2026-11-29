@@ -28,7 +28,7 @@
   "market": {
     "name": "Anbot 配置市场",
     "indexUrl": "https://rml4791lol-lang.github.io/Anbot/index.json",
-    "install": "anbot market add https://rml4791lol-lang.github.io/Anbot/index.json",
+    "install": "Create a Bot in Anbot and paste its configuration; skills under Settings → Tools → Capabilities; MCP under Settings → Connect; plugins under Settings → Plugins",
     "items": 27,
     "counts": {
       "preset": 15,

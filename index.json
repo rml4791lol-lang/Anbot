@@ -4,7 +4,7 @@
   "about": "预设、技能、MCP、插件。四类零件，一份索引，装进你自己的 Anbot——一支持久在线的开源 Bot 团队。",
   "updated": "2026-11-27T09:00:00+08:00",
   "indexUrl": "https://rml4791lol-lang.github.io/Anbot/index.json",
-  "install": "anbot market add https://rml4791lol-lang.github.io/Anbot/index.json",
+  "install": "Create a Bot in Anbot and paste its configuration; skills under Settings → Tools → Capabilities; MCP under Settings → Connect; plugins under Settings → Plugins",
   "kinds": [
     {
       "id": "preset",
@@ -72,7 +72,7 @@
       "role": "主控",
       "summary": "接住一句话目标，拆成能验收的清单，再派人。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "主 Bot",
@@ -92,8 +92,8 @@
         "不替你决定要不要做",
         "不把猜测写成结论"
       ],
-      "install": "anbot preset add anbot",
-      "source": "market/seeds/presets/anbot.json",
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/anbot.json",
       "pick": true
     },
     {
@@ -103,7 +103,7 @@
       "role": "核查",
       "summary": "先找证据，再下结论；对不上的地方单独列。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "核查",
@@ -122,8 +122,8 @@
       "doesNot": [
         "不为了让结论好看而补内容"
       ],
-      "install": "anbot preset add detective",
-      "source": "market/seeds/presets/detective.json",
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/detective.json",
       "pick": true
     },
     {
@@ -133,7 +133,7 @@
       "role": "审阅",
       "summary": "只读这次改动，只看可触发的问题。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "代码",
@@ -153,8 +153,8 @@
         "不改代码",
         "不提风格偏好"
       ],
-      "install": "anbot preset add glasses",
-      "source": "market/seeds/presets/glasses.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/glasses.json"
     },
     {
       "id": "headphone",
@@ -163,7 +163,7 @@
       "role": "纪要",
       "summary": "录音进，要点、待办、责任人出。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "会议",
@@ -182,8 +182,8 @@
       "doesNot": [
         "不写没人说过的话"
       ],
-      "install": "anbot preset add headphone",
-      "source": "market/seeds/presets/headphone.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/headphone.json"
     },
     {
       "id": "scarf",
@@ -192,7 +192,7 @@
       "role": "写作",
       "summary": "按你的口径改，不动结构，不擅自加分点。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "改写",
@@ -212,8 +212,8 @@
         "不擅自加分点",
         "不改体裁"
       ],
-      "install": "anbot preset add scarf",
-      "source": "market/seeds/presets/scarf.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/scarf.json"
     },
     {
       "id": "chef",
@@ -222,7 +222,7 @@
       "role": "流程",
       "summary": "把长任务切成能停、能续、能回滚的步骤。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "多步",
@@ -241,8 +241,8 @@
       "doesNot": [
         "不在没有检查点时连跑整条链"
       ],
-      "install": "anbot preset add chef",
-      "source": "market/seeds/presets/chef.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/chef.json"
     },
     {
       "id": "barista",
@@ -251,7 +251,7 @@
       "role": "简报",
       "summary": "早上把该看的收成一页，只留需要你决定的。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "日报",
@@ -270,8 +270,8 @@
       "doesNot": [
         "不写没有来源的总结"
       ],
-      "install": "anbot preset add barista",
-      "source": "market/seeds/presets/barista.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/barista.json"
     },
     {
       "id": "gardener",
@@ -280,7 +280,7 @@
       "role": "知识库",
       "summary": "整理、去重、补链，把过期的单独标出来。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "归档",
@@ -299,8 +299,8 @@
       "doesNot": [
         "不删你没确认的内容"
       ],
-      "install": "anbot preset add gardener",
-      "source": "market/seeds/presets/gardener.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/gardener.json"
     },
     {
       "id": "painter",
@@ -309,7 +309,7 @@
       "role": "视觉",
       "summary": "先给方向再出图，按渠道出比例，留可编辑源。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "海报",
@@ -328,8 +328,8 @@
       "doesNot": [
         "不用来源不明的素材"
       ],
-      "install": "anbot preset add painter",
-      "source": "market/seeds/presets/painter.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/painter.json"
     },
     {
       "id": "raincoat",
@@ -338,7 +338,7 @@
       "role": "守夜",
       "summary": "盯着日志、价格、接口，越线才叫你。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "监控",
@@ -357,8 +357,8 @@
       "doesNot": [
         "不擅自重启或改配置"
       ],
-      "install": "anbot preset add raincoat",
-      "source": "market/seeds/presets/raincoat.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/raincoat.json"
     },
     {
       "id": "wizard",
@@ -367,7 +367,7 @@
       "role": "实验",
       "summary": "两版提示词，同一批样本，跑完给结论。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "提示词",
@@ -386,8 +386,8 @@
       "doesNot": [
         "不拿单次结果当规律"
       ],
-      "install": "anbot preset add wizard",
-      "source": "market/seeds/presets/wizard.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/wizard.json"
     },
     {
       "id": "astro",
@@ -396,7 +396,7 @@
       "role": "长跑",
       "summary": "几小时的活自己盯，卡住自己换路。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "长任务",
@@ -415,8 +415,8 @@
       "doesNot": [
         "不静默失败"
       ],
-      "install": "anbot preset add astro",
-      "source": "market/seeds/presets/astro.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/astro.json"
     },
     {
       "id": "skater",
@@ -425,7 +425,7 @@
       "role": "原型",
       "summary": "先跑通，再谈完整；一天内能演示。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "原型",
@@ -444,8 +444,8 @@
       "doesNot": [
         "不为原型写完整测试"
       ],
-      "install": "anbot preset add skater",
-      "source": "market/seeds/presets/skater.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/skater.json"
     },
     {
       "id": "overalls",
@@ -454,7 +454,7 @@
       "role": "运维",
       "summary": "构建、发布、回滚，出事给回滚路径。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "构建",
@@ -473,8 +473,8 @@
       "doesNot": [
         "不在没有备份时动生产"
       ],
-      "install": "anbot preset add overalls",
-      "source": "market/seeds/presets/overalls.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/overalls.json"
     },
     {
       "id": "nightcap",
@@ -483,7 +483,7 @@
       "role": "批处理",
       "summary": "你睡了它干活，早上给清单。",
       "version": "1.0",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "夜间",
@@ -502,8 +502,8 @@
       "doesNot": [
         "不在无人值守时做不可逆操作"
       ],
-      "install": "anbot preset add nightcap",
-      "source": "market/seeds/presets/nightcap.json"
+      "install": "新建 Bot → 粘贴「角色」与「指令」",
+      "source": "site/market/seeds/presets/nightcap.json"
     },
     {
       "id": "issue-triage",
@@ -511,7 +511,7 @@
       "name": "Issue 分诊",
       "summary": "每个 Issue 一个类型、一个优先级；每个关闭都留证据。",
       "version": "0.1",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "GitHub",
@@ -530,7 +530,7 @@
         "不改代码，不合 PR"
       ],
       "entry": ".agents/skills/issue-triage/SKILL.md",
-      "install": "anbot skill add issue-triage",
+      "install": "设置 → 工具 → 能力 → 添加能力（技能）",
       "source": ".agents/skills/issue-triage"
     },
     {
@@ -539,7 +539,7 @@
       "name": "界面录制",
       "summary": "把浏览器操作录成优化过的 GIF，挂到 PR 当证据。",
       "version": "0.1",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "录屏",
@@ -558,7 +558,7 @@
         "不摆拍，不伪造界面状态"
       ],
       "entry": ".agents/skills/record-browser-gif/SKILL.md",
-      "install": "anbot skill add record-browser-gif",
+      "install": "设置 → 工具 → 能力 → 添加能力（技能）",
       "source": ".agents/skills/record-browser-gif"
     },
     {
@@ -567,7 +567,7 @@
       "name": "GitHub",
       "summary": "仓库、Issue、PR、Actions 日志，都在一句话里。",
       "version": "内置",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "仓库",
@@ -583,7 +583,7 @@
         "PR 写",
         "Actions 日志读"
       ],
-      "install": "anbot mcp add github",
+      "install": "设置 → 连接 → 连接器 → 连接 GitHub",
       "homepage": "https://github.com"
     },
     {
@@ -592,7 +592,7 @@
       "name": "Notion",
       "summary": "页面和数据库，读写都在行内完成。",
       "version": "内置",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "文档",
@@ -606,7 +606,7 @@
         "页面写",
         "数据库读写"
       ],
-      "install": "anbot mcp add notion",
+      "install": "设置 → 连接 → 连接器 → 连接 Notion",
       "homepage": "https://notion.so"
     },
     {
@@ -615,7 +615,7 @@
       "name": "Linear",
       "summary": "Issue、项目、周期，不用切窗口。",
       "version": "内置",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "Issue",
@@ -629,7 +629,7 @@
         "项目读",
         "评论写"
       ],
-      "install": "anbot mcp add linear",
+      "install": "设置 → 连接 → 连接器 → 连接 Linear",
       "homepage": "https://linear.app"
     },
     {
@@ -638,7 +638,7 @@
       "name": "Figma",
       "summary": "读文件、导出切图，设计稿直接进上下文。",
       "version": "内置",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "设计",
@@ -651,7 +651,7 @@
         "文件只读",
         "切图导出"
       ],
-      "install": "anbot mcp add figma",
+      "install": "设置 → 连接 → 连接器 → 连接 Figma",
       "homepage": "https://figma.com"
     },
     {
@@ -660,7 +660,7 @@
       "name": "邮箱",
       "summary": "QQ、163、Gmail、iCloud，IMAP 收发加规则。",
       "version": "内置",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "邮件",
@@ -674,8 +674,8 @@
         "发信",
         "规则读写"
       ],
-      "install": "anbot mcp add mail",
-      "homepage": "https://rml4791lol-lang.github.io/Anbot"
+      "install": "设置 → 连接 → 连接器 → 连接 邮箱",
+      "homepage": "https://github.com/rml4791lol-lang/Anbot"
     },
     {
       "id": "playwright",
@@ -683,7 +683,7 @@
       "name": "本机浏览器",
       "summary": "在你自己的浏览器里点、填、下载，账号状态照原样。",
       "version": "内置",
-      "requires": "Anbot ≥ 0.3.6",
+      "requires": "Anbot ≥ 0.0.4",
       "trust": "verified",
       "tags": [
         "浏览器",
@@ -698,7 +698,7 @@
         "下载目录写",
         "上传需逐次确认"
       ],
-      "install": "anbot mcp add playwright",
+      "install": "设置 → 插件 → 添加 → MCP 服务",
       "homepage": "https://playwright.dev"
     },
     {
@@ -706,7 +706,7 @@
       "kind": "plugin",
       "name": "DS Bot",
       "summary": "一队长期在线的 Bot：主 Bot、群聊、互相消息。",
-      "version": "0.3.6",
+      "version": "0.0.4",
       "requires": "DSH 0.2.x",
       "trust": "verified",
       "tags": [
@@ -721,9 +721,9 @@
         "浏览器控制",
         "子进程"
       ],
-      "install": "anbot plugin add ds-bot",
+      "install": "内置插件，Anbot 默认启用",
       "source": "ds-bot",
-      "homepage": "https://github.com/Fei2411/DS-Bot"
+      "homepage": "https://github.com/rml4791lol-lang/Anbot"
     },
     {
       "id": "openviking-memory",
@@ -744,7 +744,7 @@
         "本机文件",
         "网络请求"
       ],
-      "install": "anbot plugin add @openviking/dsh-memory-plugin",
+      "install": "设置 → 插件 → 添加 → DSH / Bot 插件包",
       "external": true,
       "homepage": "https://dshopen.org/zh/"
     },
@@ -766,7 +766,7 @@
         "配置读写",
         "本机文件"
       ],
-      "install": "anbot plugin add dsh-mcp-skill-manage",
+      "install": "设置 → 插件 → 添加 → DSH / Bot 插件包",
       "external": true,
       "homepage": "https://dshopen.org/zh/"
     },
@@ -787,7 +787,7 @@
       "permissions": [
         "会话读"
       ],
-      "install": "anbot plugin add dsh-workflow-map",
+      "install": "设置 → 插件 → 添加 → DSH / Bot 插件包",
       "external": true,
       "homepage": "https://dshopen.org/zh/"
     }
