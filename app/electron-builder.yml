@@ -101,10 +101,14 @@ mac:
   # scripts/sign-mac-app.mjs signs in the afterPack hook with the certificate the release job
   # put in its own keychain; without one the app is ad-hoc sealed, as before.
   identity: null
-  # The DSH helper keeps the signature it was notarized with; the rest is ours to seal.
+  # Nested bundles to leave as they are: the DSH helper keeps the Developer ID signature it was
+  # notarized with. With identity null electron-builder reads nothing else here; the afterPack
+  # hook reads this list itself (scripts/sign-mac-app.mjs, `ignores`).
   signIgnore:
     - 'DSH Computer Use\.app'
-  hardenedRuntime: false
+  # No hardenedRuntime here: with identity null nothing reads it. The hook signs every file with
+  # hardenedRuntime off and timestamp none (optionsForFile), and build/entitlements.mac*.plist
+  # are the entitlements it gives the app and its nested code.
   icon: assets/icon.png
   category: public.app-category.productivity
   # Without this key macOS registers no Local Network entry for the app and

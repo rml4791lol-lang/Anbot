@@ -4,14 +4,14 @@
 // the same for both — that is what makes an update keep Accessibility and Screen Recording.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { importCertificate, removeKeychain } from '../scripts/setup-mac-signing.mjs'
-import { signMacApp, verifySignedApp } from '../scripts/sign-mac-app.mjs'
+import { CHILD_ENTITLEMENTS, MAIN_ENTITLEMENTS, signMacApp, verifySignedApp } from '../scripts/sign-mac-app.mjs'
 
 const certificateScript = fileURLToPath(new URL('../scripts/make-signing-cert.mjs', import.meta.url))
 
@@ -83,4 +83,108 @@ test('the keychain of the test is gone afterwards', { skip: process.platform !==
   // Whatever the tests above did, nothing of theirs stays behind.
   const out = execFileSync('security', ['list-keychains', '-d', 'user'], { encoding: 'utf8' })
   assert.doesNotMatch(out, /anbot-sign-identity-/u)
+})
+
+test('the signed app carries no hardened runtime and no timestamp', { skip: process.platform !== 'darwin' }, async (t) => {
+  const work = mkdtempSync(join(tmpdir(), 'anbot-sign-flags-'))
+  const keychain = join(work, 'signing.keychain-db')
+  t.after(() => { removeKeychain(keychain); rmSync(work, { recursive: true, force: true }) })
+  const made = spawnSync(process.execPath, [certificateScript, '--dir', join(work, 'cert')], {
+    encoding: 'utf8', env: { ...process.env, MAC_SIGN_P12_PASSWORD: 'cert-password' },
+  })
+  assert.equal(made.status, 0, made.stderr)
+  const name = importCertificate({ p12Path: join(work, 'cert', 'anbot-mac-sign.p12'), password: 'cert-password', keychain, keychainPassword: 'anbot-test-keychain' })
+  const app = minimalApp(work, 'Anbot-flags', 'flags')
+  await signMacApp({ app, identity: name, keychain })
+  // codesign writes its details to stderr, whatever verbosity or stream it is asked for.
+  const shown = spawnSync('codesign', ['-dv', '--verbose=4', app], { encoding: 'utf8' }).stderr
+  // The project certificate has no Team ID: a hardened runtime would make dyld refuse the
+  // nested code, and a timestamp would make every build depend on Apple's server.
+  assert.doesNotMatch(shown, /flags=[^\n]*runtime/u)
+  assert.doesNotMatch(shown, /Timestamp=/u)
+  // The main executable allows its libraries, which is what a self-signed bundle needs. This Mac's
+  // codesign prints no entitlements for a signature it cannot chained to a certificate, so the
+  // entitlement file the signer used is what the check reads.
+  const used = execFileSync('codesign', ['-d', '-r-', app], { encoding: 'utf8' })
+  assert.match(used, /certificate root = H"/u)
+  const main = readFileSync(MAIN_ENTITLEMENTS, 'utf8')
+  assert.match(main, /disable-library-validation/u)
+  assert.match(main, /allow-jit/u)
+  assert.match(readFileSync(CHILD_ENTITLEMENTS, 'utf8'), /com\.apple\.security\.inherit/u)
+})
+
+test('a signed app loads a dylib it ships with', { skip: process.platform !== 'darwin' }, async (t) => {
+  // What the hardened runtime would break: a self-signed bundle has no Team ID, so dyld refuses
+  // the nested library when the runtime is on. This runs the real shape: a binary, a dylib it
+  // dlopens, signed by signMacApp.
+  const work = mkdtempSync(join(tmpdir(), 'anbot-sign-load-'))
+  const keychain = join(work, 'signing.keychain-db')
+  t.after(() => { removeKeychain(keychain); rmSync(work, { recursive: true, force: true }) })
+  const made = spawnSync(process.execPath, [certificateScript, '--dir', join(work, 'cert')], {
+    encoding: 'utf8', env: { ...process.env, MAC_SIGN_P12_PASSWORD: 'cert-password' },
+  })
+  assert.equal(made.status, 0, made.stderr)
+  const name = importCertificate({ p12Path: join(work, 'cert', 'anbot-mac-sign.p12'), password: 'cert-password', keychain, keychainPassword: 'anbot-test-keychain' })
+
+  const c = `
+#include <dlfcn.h>
+#include <stdio.h>
+int main(int argc, char **argv) {
+  void *lib = dlopen(argv[1], RTLD_NOW);
+  if (lib == NULL) { printf("dlopen failed: %s\\n", dlerror()); return 3; }
+  int (*answer)(void) = (int (*)(void))dlsym(lib, "answer");
+  if (answer == NULL) { printf("dlsym failed\\n"); return 4; }
+  printf("answer=%d\\n", answer());
+  return answer() == 42 ? 0 : 5;
+}`
+  const lib = `int answer(void) { return 42; }`
+  writeFileSync(join(work, 'main.c'), c)
+  writeFileSync(join(work, 'lib.c'), lib)
+  assert.equal(spawnSync('clang', ['-dynamiclib', '-o', join(work, 'libanswer.dylib'), join(work, 'lib.c')]).status, 0)
+  assert.equal(spawnSync('clang', ['-o', join(work, 'loader'), join(work, 'main.c')]).status, 0)
+
+  const app = join(work, 'Anbot-load.app')
+  mkdirSync(join(app, 'Contents', 'MacOS'), { recursive: true })
+  mkdirSync(join(app, 'Contents', 'Frameworks'), { recursive: true })
+  writeFileSync(join(app, 'Contents', 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>io.github.rml4791lol-lang.anbot</string>
+<key>CFBundleExecutable</key><string>Anbot</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+</dict></plist>`)
+  copyFileSync(join(work, 'loader'), join(app, 'Contents', 'MacOS', 'Anbot'))
+  copyFileSync(join(work, 'libanswer.dylib'), join(app, 'Contents', 'Frameworks', 'libanswer.dylib'))
+  await signMacApp({ app, identity: name, keychain })
+  const ran = spawnSync(join(app, 'Contents', 'MacOS', 'Anbot'), [join(app, 'Contents', 'Frameworks', 'libanswer.dylib')], { encoding: 'utf8' })
+  assert.equal(ran.status, 0, `${ran.stdout}${ran.stderr}`)
+  assert.match(ran.stdout, /answer=42/u)
+})
+
+test('signIgnore from the packager config keeps a nested bundle as it is', { skip: process.platform !== 'darwin' }, async (t) => {
+  // mac.signIgnore used to be read by electron-builder's signer; with that off, the hook has to
+  // read it. A nested bundle named there keeps its own signature, and one not named is signed.
+  const work = mkdtempSync(join(tmpdir(), 'anbot-sign-ignore-'))
+  const keychain = join(work, 'signing.keychain-db')
+  t.after(() => { removeKeychain(keychain); rmSync(work, { recursive: true, force: true }) })
+  const made = spawnSync(process.execPath, [certificateScript, '--dir', join(work, 'cert')], {
+    encoding: 'utf8', env: { ...process.env, MAC_SIGN_P12_PASSWORD: 'cert-password' },
+  })
+  assert.equal(made.status, 0, made.stderr)
+  const name = importCertificate({ p12Path: join(work, 'cert', 'anbot-mac-sign.p12'), password: 'cert-password', keychain, keychainPassword: 'anbot-test-keychain' })
+
+  const app = minimalApp(work, 'Anbot-ignore', 'ignore')
+  const kept = join(app, 'Contents', 'Frameworks', 'Kept Helper.app')
+  mkdirSync(join(kept, 'Contents', 'MacOS'), { recursive: true })
+  writeFileSync(join(kept, 'Contents', 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>test.kept.helper</string><key>CFBundleExecutable</key><string>Helper</string></dict></plist>`)
+  writeFileSync(join(kept, 'Contents', 'MacOS', 'Helper'), '#!/bin/sh\n', { mode: 0o755 })
+  execFileSync('codesign', ['--force', '--sign', '-', kept])
+  const before = spawnSync('codesign', ['-d', '-r-', kept], { encoding: 'utf8' }).stdout
+
+  await signMacApp({ app, identity: name, keychain, signIgnore: ['Kept Helper\\.app'] })
+  const after = spawnSync('codesign', ['-d', '-r-', kept], { encoding: 'utf8' }).stdout
+  assert.equal(after, before, 'the nested bundle keeps the signature it had')
+  assert.match(after, /cdhash/u, 'it is still the ad-hoc signature from before')
 })

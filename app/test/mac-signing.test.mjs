@@ -129,9 +129,13 @@ test('the certificate script needs a password and never writes a key into the re
 test('the build does not pin a certificate: electron-builder signs nothing, the hook does', () => {
   const config = YAML.parse(read('../electron-builder.yml'))
   assert.equal(config.mac.identity, null, 'electron-builder must not look for an identity it cannot accept')
-  assert.equal(config.mac.hardenedRuntime, false)
+  // No hardenedRuntime key at all: with identity null nothing reads it, and the hook signs every
+  // file with the runtime off (mac-signing-identity.test.mjs checks the real signature).
+  assert.equal('hardenedRuntime' in config.mac, false, 'a key nothing reads must not suggest it does')
   // The afterPack hook is the one place that signs.
   assert.equal(config.afterPack, './scripts/sign-mac-app.mjs')
+  // The helper's own signature is kept because the hook reads this list.
+  assert.deepEqual(config.mac.signIgnore, ['DSH Computer Use\\.app'])
 })
 
 test('a release build fails rather than shipping an ad-hoc signed app', () => {

@@ -6,16 +6,43 @@
 // certificate, and the designated requirement — what macOS keys the Accessibility and Screen
 // Recording permissions on — the same from one version to the next. Without a certificate the
 // app is ad-hoc sealed, as earlier builds were.
+//
+// The options are per file (`optionsForFile`): @electron/osx-sign reads no top-level
+// hardenedRuntime or timestamp at all, and its defaults turn both on. A hardened runtime with a
+// certificate that has no Team ID makes dyld refuse every nested binary, and a timestamp makes
+// each build wait on Apple's server.
 import { execFileSync } from 'node:child_process'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+// The plists electron-builder used to hand its own signer: the executable allows JIT and its own
+// libraries, nested code inherits them. Nothing more is granted.
+export const MAIN_ENTITLEMENTS = join(here, '..', 'build', 'entitlements.mac.plist')
+export const CHILD_ENTITLEMENTS = join(here, '..', 'build', 'entitlements.mac.inherit.plist')
+
+/** The same rule signIgnore follows: each entry is a regular expression over the file's path. */
+export function ignores(signIgnore) {
+  const patterns = signIgnore == null ? [] : Array.isArray(signIgnore) ? signIgnore : [signIgnore]
+  const compiled = patterns.map((pattern) => {
+    try {
+      return new RegExp(pattern)
+    } catch {
+      return undefined
+    }
+  }).filter(Boolean)
+  return file => compiled.some(pattern => pattern.test(file))
+}
 
 /**
  * Sign the app bundle, its helpers, frameworks and libraries included.
- * @param {{ app: string, identity: string, keychain?: string }} options `identity` is a
- *   certificate name, or '-' for ad-hoc
+ * @param {{ app: string, identity: string, keychain?: string, signIgnore?: unknown,
+ *   mainEntitlements?: string, childEntitlements?: string }} options `identity` is a certificate
+ *   name, or '-' for ad-hoc; `signIgnore` keeps a nested bundle's own signature
  */
-export async function signMacApp({ app, identity, keychain }) {
+export async function signMacApp({ app, identity, keychain, signIgnore, mainEntitlements = MAIN_ENTITLEMENTS, childEntitlements = CHILD_ENTITLEMENTS }) {
   const { signAsync } = await import('@electron/osx-sign')
+  const skip = ignores(signIgnore)
   await signAsync({
     app,
     identity,
@@ -24,16 +51,22 @@ export async function signMacApp({ app, identity, keychain }) {
     ...(keychain === undefined ? {} : { keychain }),
     platform: 'darwin',
     type: 'distribution',
-    hardenedRuntime: false,
-    timestamp: false,
     // The helper keeps the notarized signature it ships with; signing it again would fail.
-    ignore: /DSH Computer Use\.app/u,
+    ignore: skip,
+    // Every file takes the same options: no runtime, no timestamp, and the entitlements the app
+    // used to be packed with. Nested code inherits them from the main executable.
+    optionsForFile: filePath => ({
+      hardenedRuntime: false,
+      timestamp: 'none',
+      entitlements: filePath === app ? mainEntitlements : childEntitlements,
+    }),
   })
 }
 
 /**
- * Check what was just signed: the bundle verifies, and a certificate build's requirement names
- * the certificate rather than one build's cdhash.
+ * Check what was just signed: the bundle verifies, it carries no hardened runtime and no
+ * timestamp, and a certificate build's requirement names the certificate rather than one build's
+ * cdhash.
  * @param {string} app @param {{ certificate: boolean }} options
  * @returns {string} the designated requirement, as codesign prints it
  */
@@ -45,6 +78,9 @@ export function verifySignedApp(app, { certificate }) {
   if (certificate && !requirement.includes('certificate root = H"')) {
     throw new Error(`the app is not signed with the certificate (${requirement.trim()})`)
   }
+  const details = execFileSync('/usr/bin/codesign', ['-dv', '--verbose=4', app], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' })
+  if (/flags=[^\n]*runtime/u.test(details)) throw new Error('the app carries a hardened runtime, which a certificate without a Team ID cannot use')
+  if (/Timestamp=/u.test(details)) throw new Error('the app carries a timestamp, which makes the build wait on Apple')
   return requirement.trim()
 }
 
@@ -55,7 +91,9 @@ export default async function afterPack(context) {
   const configured = process.env.MAC_SIGN_IDENTITY
   const identity = configured === undefined || configured === '' ? '-' : configured
   const keychain = process.env.CSC_KEYCHAIN
-  await signMacApp({ app, identity, ...(keychain === undefined ? {} : { keychain }) })
+  // The entries the packager's mac section keeps for nested code (DSH Computer Use).
+  const signIgnore = context.packager.platformSpecificBuildOptions?.signIgnore
+  await signMacApp({ app, identity, ...(keychain === undefined ? {} : { keychain }), signIgnore })
   const requirement = verifySignedApp(app, { certificate: identity !== '-' })
   console.error(`sign-mac-app: ${requirement}`)
 }
