@@ -4,6 +4,9 @@ copyright: Copyright 2026 rml4791lol-lang and the Anbot contributors
 artifactName: Anbot-${version}-${os}-${arch}.${ext}
 directories:
   output: dist-pack
+# Signs the packed macOS app, with the certificate the release job prepared or ad-hoc without
+# one. Runs for every platform; the hook returns at once unless the platform is darwin.
+afterPack: ./scripts/sign-mac-app.mjs
 files:
   - package.json
   - src/**
@@ -93,8 +96,11 @@ nsis:
 mac:
   # A zip, not a dmg: macOS 26 calls a downloaded unsigned dmg damaged and will not open it (#351).
   target: zip
-  # Ad-hoc signing seals the bundle; no Developer ID or notarization.
-  identity: '-'
+  # electron-builder does not sign: it takes only an identity that validates against the
+  # machine's trust settings, and the project certificate is deliberately never trusted there.
+  # scripts/sign-mac-app.mjs signs in the afterPack hook with the certificate the release job
+  # put in its own keychain; without one the app is ad-hoc sealed, as before.
+  identity: null
   # The DSH helper keeps the signature it was notarized with; the rest is ours to seal.
   signIgnore:
     - 'DSH Computer Use\.app'

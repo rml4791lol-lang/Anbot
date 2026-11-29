@@ -3,16 +3,17 @@
 // keychain: they cover what the script decides, and that the release build is wired to it.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import YAML from 'yaml'
-import { prepare, signingSecrets } from '../scripts/setup-mac-signing.mjs'
+import { cleanup, keychainPointer, prepare, signingSecrets } from '../scripts/setup-mac-signing.mjs'
 
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8')
 const script = fileURLToPath(new URL('../scripts/make-signing-cert.mjs', import.meta.url))
+const certificateScript = script
 
 test('a run signs with a certificate only when both secrets are there', () => {
   assert.equal(signingSecrets({}), undefined)
@@ -102,7 +103,10 @@ test('the release workflow prepares the identity and signs with it', () => {
   assert.match(setup.env.MAC_SIGN_P12_PASSWORD, /^\$\{\{ secrets\.MAC_SIGN_P12_PASSWORD \}\}$/u)
   const build = steps.find(step => step.run.includes('npm run dist'))
   assert.ok(build, 'the build runs')
-  assert.match(build.run, /--config\.mac\.identity="\$MAC_SIGN_IDENTITY"/u)
+  // The certificate comes through the environment, which the afterPack hook reads: the config
+  // itself signs nothing.
+  assert.match(build.run, /^npm run dist/u)
+  assert.equal(build.env.MAC_SIGN_IDENTITY, undefined, 'the identity arrives through GITHUB_ENV')
   assert.equal(build.env.MAC_SIGN_P12, undefined, 'the secrets reach only the setup step')
   // The workflow never writes a trust setting: a build must not change what the runner trusts.
   const all = steps.map(step => step.run).join('\n')
@@ -122,8 +126,60 @@ test('the certificate script needs a password and never writes a key into the re
   assert.match(read('../../.gitignore'), /^\/app\/build\/runtime\//mu)
 })
 
-test('the build does not pin a certificate: an ad-hoc signature stays the default', () => {
+test('the build does not pin a certificate: electron-builder signs nothing, the hook does', () => {
   const config = YAML.parse(read('../electron-builder.yml'))
-  assert.equal(config.mac.identity, '-')
+  assert.equal(config.mac.identity, null, 'electron-builder must not look for an identity it cannot accept')
   assert.equal(config.mac.hardenedRuntime, false)
+  // The afterPack hook is the one place that signs.
+  assert.equal(config.afterPack, './scripts/sign-mac-app.mjs')
 })
+
+test('a release build fails rather than shipping an ad-hoc signed app', () => {
+  // A release event without a certificate stops the job; a dry run, or a fork without the
+  // secrets, publishes nothing and keeps building.
+  const workflow = YAML.parse(read('../../.github/workflows/release.yml'))
+  const steps = workflow.jobs['app-macos'].steps
+  const guard = steps.find(entry => entry.name === 'Require the certificate for a release')
+  assert.ok(guard, 'the release job checks for the certificate')
+  assert.match(String(guard.if), /github\.event_name == 'release' && env\.MAC_SIGN_IDENTITY == '-'/u)
+  assert.match(guard.run, /exit 1/u)
+  assert.match(guard.run, /::error::/u)
+  // The keychain is deleted whatever happened before.
+  const cleanupStep = steps.find(entry => entry.name === 'Delete the signing keychain')
+  assert.ok(cleanupStep, 'the keychain is deleted')
+  assert.equal(String(cleanupStep.if), 'always()')
+  assert.match(cleanupStep.run, /setup-mac-signing\.mjs --cleanup/u)
+})
+
+test('a prepared keychain holds the certificate and goes away on cleanup', { skip: process.platform !== 'darwin' }, async (t) => {
+  // A keychain of the test's own, in a temporary folder: nothing of the machine's is touched.
+  const work = mkdtempSync(join(tmpdir(), 'anbot-prepare-'))
+  const env = { RUNNER_TEMP: work }
+  t.after(() => rmSync(work, { recursive: true, force: true }))
+  const cert = spawnSync(process.execPath, [certificateScript, '--dir', join(work, 'cert')], {
+    encoding: 'utf8', env: { ...process.env, MAC_SIGN_P12_PASSWORD: 'test-password' },
+  })
+  assert.equal(cert.status, 0, cert.stderr)
+  const p12 = readFileSync(join(work, 'cert', 'anbot-mac-sign.p12')).toString('base64')
+  const { identity, keychain } = prepare({ env: { ...env, MAC_SIGN_P12: p12, MAC_SIGN_P12_PASSWORD: 'test-password' }, platform: 'darwin', workDir: work })
+  assert.equal(identity, 'Anbot macOS Code Signing')
+  assert.ok(keychain !== undefined && existsSync(keychain), 'the keychain is there for the build')
+  assert.equal(readFileSync(keychainPointer(env), 'utf8'), keychain)
+  assert.equal(cleanup(env), true)
+  assert.equal(existsSync(keychain), false, 'cleanup deletes the keychain')
+  assert.equal(existsSync(keychainPointer(env)), false, 'and its pointer')
+  assert.equal(cleanup(env), false, 'a second cleanup has nothing to do')
+})
+
+test('a certificate that cannot be imported leaves no keychain behind', () => {
+  const work = mkdtempSync(join(tmpdir(), 'anbot-prepare-fail-'))
+  try {
+    const dir = join(work, 'keychains')
+    const result = prepare({ env: { RUNNER_TEMP: work, MAC_SIGN_P12: 'bm90IGEgcDEy', MAC_SIGN_P12_PASSWORD: 'x' }, platform: 'darwin', workDir: dir, pid: 3 })
+    assert.equal(result.identity, '-')
+    assert.equal(existsSync(join(dir, 'anbot-signing-3.keychain-db')), false, 'the half-made keychain is gone')
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+})
+

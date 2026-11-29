@@ -306,15 +306,26 @@ jobs:
         env:
           MAC_SIGN_P12: ${{ secrets.MAC_SIGN_P12 }}
           MAC_SIGN_P12_PASSWORD: ${{ secrets.MAC_SIGN_P12_PASSWORD }}
+      - name: Require the certificate for a release
+        # A released build that falls back to ad-hoc signing would reset every user's macOS
+        # permissions, and no later update could repair it. A dry run, or a fork without the
+        # secrets, publishes nothing and keeps building.
+        if: ${{ github.event_name == 'release' && env.MAC_SIGN_IDENTITY == '-' }}
+        run: |
+          echo '::error::MAC_SIGN_P12 and MAC_SIGN_P12_PASSWORD are not set, so this release would be ad-hoc signed and would reset every user’s macOS permissions. Add both repository secrets first.'
+          exit 1
       - name: Cache the locked runtime archives
         uses: actions/cache@v4
         with:
           path: app/build/runtime-cache
           key: runtime-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/scripts/primary-runtime.lock.json') }}
-      - run: npm run dist -- --config.mac.identity="$MAC_SIGN_IDENTITY"
+      - run: npm run dist
         env:
           # Standard Deflate level 5 cuts macOS Intel zip time substantially with ~1% size difference.
           ELECTRON_BUILDER_COMPRESSION_LEVEL: '5'
+      - name: Delete the signing keychain
+        if: always()
+        run: node scripts/setup-mac-signing.mjs --cleanup
       - name: Save Electron and the build tools
         if: steps.downloads.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
