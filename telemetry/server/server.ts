@@ -145,6 +145,8 @@ export async function startTelemetryServer(options: TelemetryServerOptions = {})
       return
     }
     if (req.method === 'POST' && path === PING_PATH) {
+      // The budget is spent before anything is read, so a flood costs no body parse.
+      if (!bucket.take()) throw new Refused(429, 'too many requests')
       const type = String(req.headers['content-type'] ?? '')
       if (!type.toLowerCase().startsWith('application/json')) throw new Refused(415, 'application/json only')
       const text = await readBody(req, PAYLOAD_MAX_BYTES)
@@ -157,10 +159,9 @@ export async function startTelemetryServer(options: TelemetryServerOptions = {})
         if (error instanceof InvalidPayload) throw new Refused(400, error.message)
         throw error
       }
-      // A request past the minute's budget is refused whole: it never reaches the store.
-      if (!bucket.take()) throw new Refused(429, 'too many requests')
-      // A known id updates for free; only an id the day has not seen counts against the cap.
-      if (!store.hasId(ping.id) && !ids.admit(ping.day)) throw new Refused(429, 'too many new ids today')
+      // A known id updates for free; only an id the day has not seen counts against the
+      // cap, which follows the server's own day, never the day in the body.
+      if (!store.hasId(ping.id) && !ids.admit(utcDayOf(now()))) throw new Refused(429, 'too many new ids today')
       store.record(ping)
       // Nothing back: a sender learns only that the count arrived.
       res.writeHead(204).end()
