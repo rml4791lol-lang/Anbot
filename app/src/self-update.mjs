@@ -206,9 +206,14 @@ export async function markInstalled({ dir, version, stage }) {
 /**
  * Clear what the update that installed this build left: the zip, the plan and the stage. Only
  * when this build is that version—a marker of another version stays for a look.
+ *
+ * The marker's paths are not trusted blindly: the stage is deleted only when it sits beside
+ * `target` and its name begins `.anbot-update-`, which is what prepareSwap makes. Anything else
+ * is left alone, so a corrupted or edited marker cannot direct a recursive delete elsewhere.
+ * @param {{ dir: string, version: string, target?: string }} options
  * @returns {Promise<boolean>} whether the leftovers were cleared
  */
-export async function clearFinishedSelfUpdate({ dir, version }) {
+export async function clearFinishedSelfUpdate({ dir, version, target }) {
   const text = await readFile(join(dir, INSTALLED), 'utf8').catch(() => undefined)
   if (text === undefined) return false
   let marker
@@ -218,7 +223,13 @@ export async function clearFinishedSelfUpdate({ dir, version }) {
     return false
   }
   if (marker?.version !== version) return false
-  await clearSelfUpdate({ dir, stage: marker.stage })
+  const stage = typeof marker.stage === 'string' ? marker.stage : ''
+  const safe = stage === '' || (target !== undefined
+    && dirname(stage) === dirname(target)
+    && stage.slice(dirname(target).length + 1).startsWith('.anbot-update-'))
+  await rm(dir, { recursive: true, force: true })
+  if (safe && stage !== '') await rm(stage, { recursive: true, force: true })
+  if (!safe) console.error(`Anbot: the update marker names a stage outside the app's own beside ${String(target)}; left ${stage} alone`)
   return true
 }
 

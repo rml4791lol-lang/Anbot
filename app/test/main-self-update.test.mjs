@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { generateKeyPairSync } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { app, paths, state } from './helpers/fake-electron.mjs'
 import { state as hostState } from './helpers/fake-host-process.mjs'
@@ -48,7 +48,7 @@ test('a packaged macOS start with the shipped key takes the self-updater', async
   writeFileSync(join(paths.userData, 'update-prefs.json'), JSON.stringify({ autoUpdate: false }))
   // What the update that installed this build left: the zip folder and the stage beside the app.
   const leftovers = join(paths.userData, 'self-update')
-  const stage = join(root, '.anbot-update-old')
+  const stage = join(dirname(bundle), '.anbot-update-old')
   mkdirSync(leftovers, { recursive: true })
   mkdirSync(stage, { recursive: true })
   writeFileSync(join(leftovers, 'Anbot-0.2.2-mac-arm64.zip'), 'zip')

@@ -474,7 +474,7 @@ async function boot(mine) {
   startWindow.done('engine')
   // The start went through, and this build is the version the update installed: the zip and the
   // stage it was swapped in from can go. A build of another version clears nothing.
-  void clearFinishedSelfUpdate({ dir: selfUpdateDir(app.getPath('userData')), version: app.getVersion() })
+  void clearFinishedSelfUpdate({ dir: selfUpdateDir(app.getPath('userData')), version: app.getVersion(), target: selfUpdateTarget() })
     .catch((error) => { console.error(error) })
   await mainCreated
   if (mine !== attempt || mainWindow === undefined) return
@@ -1385,15 +1385,23 @@ async function runMove(to, workspace) {
 
 const updatePrefsFile = () => join(app.getPath('userData'), 'update-prefs.json')
 
+// The bundle this app runs from, as a swap script would name it; undefined when it does not run
+// from one. The marker cleanup takes it, so that a stage is only deleted beside the real app.
+function selfUpdateTarget() {
+  if (typeof process.execPath !== 'string') return undefined
+  const target = resolve(dirname(process.execPath), '..', '..')
+  return target.endsWith('.app') ? target : undefined
+}
+
 // The self-updater of a macOS install: the signed zip replaces the bundle at `target` after the
 // app quits. Undefined when this build ships no public key, so a build without one keeps the
 // release-page behaviour instead of failing every check.
 function startSelfUpdate({ feed, autoUpdate }) {
-  if (typeof process.resourcesPath !== 'string' || typeof process.execPath !== 'string') return undefined
+  if (typeof process.resourcesPath !== 'string') return undefined
   const key = readPublicKeySync(join(process.resourcesPath, 'update-key.pub'))
   if (key === undefined) return undefined
-  const target = resolve(dirname(process.execPath), '..', '..')
-  if (!target.endsWith('.app')) return undefined
+  const target = selfUpdateTarget()
+  if (target === undefined) return undefined
   return watchSelfUpdate({
     current: app.getVersion(), arch: process.arch, feed, target, publicKey: key,
     dir: selfUpdateDir(app.getPath('userData')), autoUpdate,

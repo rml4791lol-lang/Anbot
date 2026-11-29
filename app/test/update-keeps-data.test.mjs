@@ -55,9 +55,10 @@ test('a swapped-in build keeps every file of the user data directory as it was',
   mkdirSync(downloads, { recursive: true })
   const zip = join(downloads, 'Anbot-0.0.4-mac-arm64.zip')
   writeFileSync(zip, 'zip')
-  const { stage } = await prepareSwap({ dir: downloads, target: join(appDir, 'Anbot.app'), zip, sha256: 'a'.repeat(64) })
+  const target = join(appDir, 'Anbot.app')
+  const { stage } = await prepareSwap({ dir: downloads, target, zip, sha256: 'a'.repeat(64) })
   await markInstalled({ dir: downloads, version: '0.0.4', stage })
-  assert.equal(await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.4' }), true)
+  assert.equal(await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.4', target }), true)
   assert.equal(existsSync(downloads), false)
   assert.equal(existsSync(stage), false)
 

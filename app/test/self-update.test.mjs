@@ -1,7 +1,7 @@
 // The macOS self-update: a feed check, a signed download, and the plan for the swap script.
 import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { describe, test } from 'node:test'
@@ -291,14 +291,14 @@ describe('self-update', () => {
     await markInstalled({ dir: downloads, version: '0.0.4', stage })
 
     // Another version is not this install's update: the leftovers stay for a look.
-    assert.equal(await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.3' }), false)
+    assert.equal(await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.3', target: join(appDir, 'Anbot.app') }), false)
     assert.equal(existsSync(stage), true)
 
-    assert.equal(await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.4' }), true)
+    assert.equal(await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.4', target: join(appDir, 'Anbot.app') }), true)
     assert.equal(existsSync(downloads), false, 'the download folder is gone')
     assert.equal(existsSync(stage), false, 'the stage beside the app is gone')
     // A start without a marker does nothing and does not throw.
-    assert.equal(await clearFinishedSelfUpdate({ dir: join(dir, 'none'), version: '0.0.4' }), false)
+    assert.equal(await clearFinishedSelfUpdate({ dir: join(dir, 'none'), version: '0.0.4', target: join(appDir, 'Anbot.app') }), false)
   })
 
   test('the sync key reader matches the async one', async (t) => {
@@ -372,5 +372,39 @@ describe('a release without a detached signature', () => {
     const found = await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, log: quiet })
     assert.equal(found.url, zip.browser_download_url)
     assert.equal(found.signatureUrl, sig.browser_download_url)
+  })
+})
+
+describe('the update marker', () => {
+  test('cannot point the delete outside the app it belongs to', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Applications')
+    const precious = join(dir, 'Documents')
+    mkdirSync(appDir, { recursive: true })
+    mkdirSync(precious, { recursive: true })
+    writeFileSync(join(precious, 'thesis.txt'), 'do not delete')
+    const downloads = join(dir, 'downloads')
+    const zip = join(downloads, 'Anbot-0.0.4-mac-arm64.zip')
+    mkdirSync(downloads, { recursive: true })
+    writeFileSync(zip, 'zip')
+
+    // A marker whose stage is a folder somewhere else entirely.
+    await markInstalled({ dir: downloads, version: '0.0.4', stage: precious })
+    assert.equal(await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.4', target: join(appDir, 'Anbot.app') }), true)
+    assert.equal(existsSync(join(precious, 'thesis.txt')), true, 'a path outside the app is left alone')
+
+    // A marker naming a stage beside the app that is not one of ours.
+    const other = join(appDir, 'Anbot.app')
+    mkdirSync(other, { recursive: true })
+    writeFileSync(join(other, 'ours.txt'), 'still here')
+    await markInstalled({ dir: downloads, version: '0.0.4', stage: other })
+    assert.equal(await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.4', target: join(appDir, 'Anbot.app') }), true)
+    assert.equal(existsSync(join(other, 'ours.txt')), true, 'a folder not named .anbot-update- is left alone')
+
+    // The stage prepareSwap makes is deleted.
+    const { stage } = await prepareSwap({ dir: downloads, target: join(appDir, 'Anbot.app'), zip, sha256: 'a'.repeat(64) })
+    await markInstalled({ dir: downloads, version: '0.0.4', stage })
+    await clearFinishedSelfUpdate({ dir: downloads, version: '0.0.4', target: join(appDir, 'Anbot.app') })
+    assert.equal(existsSync(stage), false)
   })
 })
