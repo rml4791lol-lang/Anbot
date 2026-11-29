@@ -2034,7 +2034,7 @@ const ZH = {
   'Could not reach the model service': '连不上模型服务',
   "The conversation could not be compacted for the model switch": "切换模型时无法压缩对话",
   'Its group conversation could not open': '它的群聊会话打不开',
-  'Its group conversation could not open, so it starts a new one next time': '它的群聊会话打不开，下次会换一个新的',
+  'Its conversation could not open, so it starts a new one next time': '它的会话打不开，下次会换一个新的',
   'This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.': '这段对话的日志已损坏，打不开了。对话已在下方的新一段里继续。',
   // A long paste, folded into a card
   'Pasted text · {count} characters': '粘贴的文本 · {count} 字',
@@ -2528,6 +2528,7 @@ const HOST_ERRORS = [
   [/^A skill named (.+) exists now$/, '已经有叫 $1 的技能了'],
   [/^(.+) is required$/, '请填写 $1'],
   [/^(.+) must be text$/, '$1 必须是文本'],
+  [/^This conversation could not be opened because its saved log is damaged\. A new conversation has started: send the message again to continue\.$/, '这段对话的日志已损坏，打不开了。已经换了新的一段对话：请把消息再发一次，就能继续。'],
 ]
 const HOST_ZH = {
   'The Server address must start with ws:// or wss://': '服务器地址必须以 ws:// 或 wss:// 开头',

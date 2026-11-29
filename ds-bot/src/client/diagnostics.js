@@ -67,7 +67,7 @@ const FAILURES = {
   TRANSPORT: 'Could not reach the model service',
   MODEL_SWITCH_COMPACTION_FAILED: "The conversation could not be compacted for the model switch",
   SESSION: 'Its group conversation could not open',
-  SESSION_RESET: 'Its group conversation could not open, so it starts a new one next time',
+  SESSION_RESET: 'Its conversation could not open, so it starts a new one next time',
 }
 
 // The short words for a known code, or undefined.

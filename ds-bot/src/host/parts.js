@@ -3262,13 +3262,19 @@ export function install(rt) {
   // A Bot's own-chat Session whose stored log DSH cannot open is set aside whole, the
   // way a group Session is (groups.js retireGroupSession): it stays in the chat's
   // earlier parts and its log is untouched, and the chat goes on in a fresh part right
-  // away, so the next message finds one. The fresh part gets a silent note saying what
-  // is no longer known. A task's or a group's Session is left to its owner. Returns
-  // whether the Session was this Bot's own chat.
+  // away, so the next message finds one. Its scheduled tasks move to the fresh part
+  // first (as a part switch does), its pending cards and silent notes move along, and
+  // the fresh part gets a silent note saying what is no longer known. A task's or a
+  // group's Session is left to its owner. Returns whether the Session was this Bot's
+  // own chat, including one whose recovery is already under way.
   async function recoverLostChat(sessionId, error) {
     const botId = sessionId === undefined || sessionId === null ? undefined : rt.chatOwners.get(sessionId)
     const bot = botId === undefined ? undefined : rt.botOf(botId)
-    if (bot === undefined || rt.chatOf(bot.id) !== sessionId || recovering.has(sessionId)) return false
+    if (bot === undefined) return false
+    // Another caller is recovering this part, or it is already set aside: the caller
+    // still gets the same answer, never the raw failure.
+    if (recovering.has(sessionId)) return true
+    if (rt.chatOf(bot.id) !== sessionId) return (bot.segments ?? []).some(segment => segment?.sessionId === sessionId)
     recovering.add(sessionId)
     let freshId
     try {
@@ -3296,11 +3302,45 @@ export function install(rt) {
     bot.sessionId = freshId
     rt.chatOwners.delete(sessionId)
     rt.chatOwners.set(freshId, bot.id)
+    // A pending question or view card is the user's to answer; it waits in the part the
+    // Bot speaks from now, as it does across a part switch.
+    for (const cards of [state.questions, state.views]) {
+      const pending = cards?.[sessionId]
+      if (pending === undefined) continue
+      cards[freshId] = pending.callId && !pending.callSessionId ? { ...pending, callSessionId: sessionId } : pending
+      delete cards[sessionId]
+    }
     rt.cancelApprovals?.(sessionId)
     rt.forgetSessionParts?.(sessionId)
     rt.forgetSessionTurn?.(sessionId)
-    void ctx.workspaceRegistry.archiveSession(sessionId, { stopActivity: true })
-      .catch(archiveError => rt.warn('ds-bot: the lost chat part of %s was not archived: %s', bot.name, archiveError))
+    void rt.moveSilentNotes?.(sessionId, freshId)
+    // Its reminders move first: DSH deletes the tasks aimed at a Session when it stops
+    // that Session, so archiving before the move would lose them silently.
+    let finishMove
+    let moved = true
+    try {
+      finishMove = await rt.moveSchedules?.(sessionId, freshId, { stopActivity: true })
+    } catch (scheduleError) {
+      moved = false
+      // The damaged part stays listed and unarchived; store.js retires it once the
+      // service takes the move, with the same reminder-first order.
+      if (!(state.retiredParts ?? []).some(entry => entry?.sessionId === sessionId)) {
+        (state.retiredParts ??= []).push({ sessionId, botId: bot.id })
+      }
+      rt.warn('ds-bot: the reminders of %s\'s lost chat part could not be moved yet; the part is kept for a later retry: %s', bot.name, scheduleError?.message ?? scheduleError)
+      rt.noteFailure({
+        source: 'host',
+        text: `the scheduled tasks of ${bot.name}'s chat part ${sessionId} could not be moved to the fresh part ${freshId}; the part is kept until they are: ${scheduleError?.message ?? scheduleError}`,
+        code: 'SESSION_RESET',
+        where: bot.name,
+        sessionId,
+      })
+    }
+    if (moved) {
+      await ctx.workspaceRegistry.archiveSession(sessionId, { stopActivity: true })
+        .then(() => finishMove?.())
+        .catch(archiveError => rt.warn('ds-bot: the lost chat part of %s was not archived: %s', bot.name, archiveError))
+    }
     rt.noteFailure({
       source: 'host',
       text: `the stored log of ${bot.name}'s chat part ${sessionId} could not be opened; the chat goes on in the fresh part ${freshId}: ${error?.message ?? error}`,
