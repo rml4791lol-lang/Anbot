@@ -133,7 +133,23 @@ The Relay Server must serve the web build: run `npm ci && npm run export:web` in
 
 Other agents on this computer (Claude Desktop, Cursor, Codex, Antigravity, or your own scripts) can call your Bots and group chats through the unified local API gateway. Open **Settings → Connect → API**, turn it on (off by default, bound to `127.0.0.1:17830`), and create scoped, revocable Bearer tokens. Each token is shown once and stored as a salted hash; private Bots stay excluded unless explicitly confirmed per token.
 
-The same local gateway serves versioned `/v1/*` REST + SSE endpoints, Streamable HTTP MCP (`/mcp`), an optional OpenAI-compatible adapter (`/compat/openai/v1/*`), and the `ds-bot` CLI (`ds-bot mcp` stdio bridge, `ds-bot send`, `ds-bot event`). Existing `mcp.json` setups and `npx -p ds-bot ds-bot-mcp` commands migrate automatically. See the [design](docs/plans/2026-11-21-external-api.md).
+The same local gateway serves versioned `/v1/*` REST + SSE endpoints, Streamable HTTP MCP (`/mcp`), an optional OpenAI-compatible adapter (`/compat/openai/v1/*`), and the `ds-bot` CLI. Existing `mcp.json` setups and `npx -p ds-bot ds-bot-mcp` commands migrate automatically. See the [design](docs/plans/2026-11-21-external-api.md).
+
+The CLI (`ds-bot`, with `--endpoint`, `--token-file` and `--json` on every command):
+
+| Command | Does |
+|---|---|
+| `ds-bot mcp` | Bridge stdio MCP to `/mcp` |
+| `ds-bot send --bot\|--group <id> --text "..."` | Start a Run; `--wait <sec>`, `--stream`, `--task`, `--title`, `--mentions`, `--idempotency-key` |
+| `ds-bot run <runId>` | Inspect, `--cancel`, or `--watch` a Run (follows its SSE stream and resumes after a drop) |
+| `ds-bot runs` | List recent Runs: `--status`, `--target`, `--limit` |
+| `ds-bot respond <runId> --action-id <id>` | Answer a Run waiting for a human: `--choice allow\|reject`, `--answer`, or `--action <id> --values <json>` |
+| `ds-bot history --bot\|--group <id>` | Read recent messages: `--limit`, `--cursor` |
+| `ds-bot bots` / `groups` | List authorized Bots or group chats |
+| `ds-bot event ...` | Submit an external event |
+| `ds-bot health` / `doctor` | Check the gateway, or repair stale DSH pins |
+
+A Run's status decides the exit code, so a script can branch on it: `0` completed (or a command that starts no Run succeeded), `3` waiting for a human, `4` failed or stopped, `5` missing or rejected token, `6` not finished yet (queued or running, for example when `--wait` timed out), `2` usage error, `1` anything else. `send --stream` stops at a human card with exit `3` unless `--on-human keep` keeps following the stream, and `--json` prints errors as `{"error":{"code","message"}}` on stdout.
 
 ### Bot
 
