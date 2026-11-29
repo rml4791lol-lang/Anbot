@@ -1,0 +1,103 @@
+{
+  "schema": "anbot.geo-rubric/1",
+  "id": "geo-audit-v1",
+  "name": "Anbot GEO Audit v1",
+  "version": "1.0.0",
+  "about": "A practical, evidence-based checklist for pages and sites that AI answer engines may retrieve, quote or cite. It is not a ranking formula and not a guarantee.",
+  "scale": 100,
+  "categories": [
+    {
+      "id": "crawl-index",
+      "name": "抓取与索引",
+      "weight": 15,
+      "checks": [
+        {"id": "http-200", "question": "目标 URL 是否直接返回 200，而不是重定向链或软 404？", "evidence": "curl -I"},
+        {"id": "canonical", "question": "canonical 是否自指且与 sitemap 一致？", "evidence": "HTML link rel=canonical"},
+        {"id": "robots", "question": "robots.txt 是否允许目标 AI 爬虫访问，且没有误封全站？", "evidence": "GET /robots.txt"},
+        {"id": "sitemap", "question": "sitemap 是否包含该 URL，lastmod 是否真实？", "evidence": "GET /sitemap.xml"},
+        {"id": "indexability", "question": "是否有 noindex、登录墙或 JS-only 内容阻挡索引？", "evidence": "meta robots, rendered HTML"}
+      ]
+    },
+    {
+      "id": "discovery",
+      "name": "发现层",
+      "weight": 10,
+      "checks": [
+        {"id": "llms-txt", "question": "llms.txt 是否存在，链接是否可抓取，描述是否准确？", "evidence": "GET /llms.txt"},
+        {"id": "ai-txt", "question": ".well-known/ai.txt 或 ai/*.json 是否声明用途、联系人和更新方式？", "evidence": "GET /.well-known/ai.txt"},
+        {"id": "content-negotiation", "question": "同 URL 在 Accept: text/markdown 下是否返回 200 Markdown，且带 Vary: Accept？", "evidence": "curl -H 'Accept: text/markdown'"},
+        {"id": "sitemap-discovery", "question": "sitemap 是否在 robots.txt 中声明，且覆盖核心页面？", "evidence": "robots.txt + sitemap.xml"}
+      ]
+    },
+    {
+      "id": "structured-data",
+      "name": "结构化数据",
+      "weight": 15,
+      "checks": [
+        {"id": "jsonld-parse", "question": "JSON-LD 是否能被 JSON 解析，没有模板残留或重复 @id？", "evidence": "JSON.parse"},
+        {"id": "schema-type", "question": "是否使用与页面目的匹配的类型（Organization、WebSite、Article、FAQPage、Product、BreadcrumbList）？", "evidence": "JSON-LD @type"},
+        {"id": "same-as", "question": "sameAs 是否只指向真实存在、由用户控制的档案？", "evidence": "HTTP 200 + ownership"},
+        {"id": "dates", "question": "datePublished 与 dateModified 是否真实且一致？", "evidence": "JSON-LD + visible time"}
+      ]
+    },
+    {
+      "id": "entity-trust",
+      "name": "实体与信任",
+      "weight": 15,
+      "checks": [
+        {"id": "about", "question": "是否有可验证的 About、作者、组织与联系方式？", "evidence": "About page, author bio"},
+        {"id": "sources", "question": "关键结论是否给出一手来源、日期和可点击链接？", "evidence": "citations in page"},
+        {"id": "external-profiles", "question": "Wikipedia、Wikidata、LinkedIn、Crunchbase 等外部实体是否存在且可核对？", "evidence": "real profile URLs"},
+        {"id": "no-fabrication", "question": "是否存在无法验证的奖项、客户、数据或引用？", "evidence": "claim audit"}
+      ]
+    },
+    {
+      "id": "answerability",
+      "name": "可答性",
+      "weight": 20,
+      "checks": [
+        {"id": "answer-first", "question": "首段是否在 2–3 句内直接回答页面要解决的问题？", "evidence": "first 120 words"},
+        {"id": "question-headings", "question": "标题是否使用真实问题，而不是关键词堆叠？", "evidence": "H1/H2"},
+        {"id": "definitions", "question": "是否给出定义、边界、适用条件和不适用条件？", "evidence": "body sections"},
+        {"id": "comparisons", "question": "对比页是否有同一组维度、同一组证据和明确取舍？", "evidence": "comparison table"},
+        {"id": "unique-evidence", "question": "是否有第一手数据、截图、测试或案例，而不是改写别人的文章？", "evidence": "original artifacts"}
+      ]
+    },
+    {
+      "id": "architecture",
+      "name": "内容架构",
+      "weight": 10,
+      "checks": [
+        {"id": "hub-spoke", "question": "是否有主题 hub 与 spoke 页，内链方向清晰？", "evidence": "internal link graph"},
+        {"id": "orphans", "question": "是否存在没有入口的孤儿页？", "evidence": "crawl graph"},
+        {"id": "intent-split", "question": "不同搜索意图是否分页，而不是一页塞满所有问题？", "evidence": "URL map + headings"}
+      ]
+    },
+    {
+      "id": "freshness",
+      "name": "新鲜度与维护",
+      "weight": 5,
+      "checks": [
+        {"id": "modified", "question": "dateModified 是否随实质更新变化？", "evidence": "JSON-LD + visible time"},
+        {"id": "changelog", "question": "是否有变更记录或版本说明？", "evidence": "changelog page"},
+        {"id": "stale", "question": "过期页面是否更新、合并或下线？", "evidence": "content inventory"}
+      ]
+    },
+    {
+      "id": "measurement",
+      "name": "度量",
+      "weight": 10,
+      "checks": [
+        {"id": "crawler-hits", "question": "是否按 user agent 统计 AI 爬虫抓取量？", "evidence": "access log"},
+        {"id": "citations", "question": "是否记录 AI 回答中的引用或品牌提及？", "evidence": "citation log"},
+        {"id": "referrals", "question": "是否能看到 AI 来源的访问或转化？", "evidence": "analytics"},
+        {"id": "before-after", "question": "每次改动是否有 before/after 与日期？", "evidence": "report"}
+      ]
+    }
+  ],
+  "scoring": {
+    "method": "Each check is 0 (missing), 1 (partial), or 2 (complete). Category score = sum / (checks × 2) × weight. Total = sum of category scores.",
+    "pass": 90,
+    "blocker": "Any failed crawl-index check caps the total at 60 until fixed."
+  }
+}

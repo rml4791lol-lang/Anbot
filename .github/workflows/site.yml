@@ -1,0 +1,73 @@
+name: Site
+
+# Builds site/ and publishes site/dist/ into the gh-pages branch as a normal
+# commit, so every publish can be reverted. The version comes from
+# app/package.json, so a published release refreshes the download links.
+#
+# A release created by release.yml with GITHUB_TOKEN does not fire `release`
+# events for other workflows, so the Release workflow's completion is the
+# trigger that actually follows a release; `release: published` stays for a
+# release published by hand.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+  release:
+    types: [published]
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    # A failed Release run has nothing to publish.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: pages
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build
+        run: node site/build.mjs
+
+      - name: Sync into gh-pages
+        run: rsync -a --delete --exclude .git --exclude CNAME site/dist/ pages/
+
+      - name: Commit and push
+        working-directory: pages
+        run: |
+          set -eu
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'site output unchanged; gh-pages left as is'
+            exit 0
+          fi
+          git commit -q -m "site: build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push origin HEAD:gh-pages

@@ -1,0 +1,9 @@
+# ai.txt — Anbot 配置市场
+# __SITE_URL__
+User-agent: *
+Allow: /
+
+Sitemap: __SITE_URL__sitemap.xml
+# Summary: Anbot is an open-source, multi-agent workspace: a team of persistent Bots that works in your real folder.
+# Facts: __SITE_URL__facts.json
+# FAQ: __SITE_URL__ai/faq.json
