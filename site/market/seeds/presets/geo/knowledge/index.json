@@ -1,0 +1,103 @@
+{
+  "schema": "anbot.knowledge/1",
+  "id": "geo-library",
+  "name": "GEO Knowledge Library",
+  "version": "1.0.0",
+  "updated": "2026-11-27",
+  "owner": "geo",
+  "about": "Curated documents the GEO Bot may retrieve from. It holds no secrets, no session data and no unverified claims.",
+  "collections": [
+    {
+      "id": "brand",
+      "name": "品牌事实",
+      "path": "brand.md",
+      "authority": "canonical",
+      "refresh": "on-change",
+      "tags": ["brand", "entity", "about"]
+    },
+    {
+      "id": "glossary",
+      "name": "术语",
+      "path": "glossary.md",
+      "authority": "reference",
+      "refresh": "quarterly",
+      "tags": ["geo", "aeo", "schema", "crawler"]
+    },
+    {
+      "id": "queries",
+      "name": "问题簇",
+      "path": "queries.jsonl",
+      "authority": "working",
+      "refresh": "weekly",
+      "tags": ["questions", "intent", "cluster"]
+    },
+    {
+      "id": "sources",
+      "name": "来源登记",
+      "path": "sources.json",
+      "authority": "reference",
+      "refresh": "monthly",
+      "tags": ["sources", "evidence", "rules"]
+    },
+    {
+      "id": "competitors",
+      "name": "竞品证据",
+      "path": "competitors.md",
+      "authority": "working",
+      "refresh": "monthly",
+      "tags": ["comparison", "evidence", "competitor"]
+    },
+    {
+      "id": "templates",
+      "name": "模板",
+      "path": "templates/",
+      "authority": "reference",
+      "refresh": "on-change",
+      "tags": ["brief", "report", "checklist"]
+    },
+    {
+      "id": "standards",
+      "name": "标准与边界",
+      "path": "standards/",
+      "authority": "canonical",
+      "refresh": "on-change",
+      "tags": ["policy", "cloaking", "entity", "quality"]
+    },
+    {
+      "id": "operations",
+      "name": "运营节奏",
+      "path": "../operations.md",
+      "authority": "canonical",
+      "refresh": "on-change",
+      "tags": ["cadence", "roles", "service-level"]
+    }
+  ],
+  "retrieval": {
+    "mode": "hybrid",
+    "topK": 8,
+    "rerank": true,
+    "citationRequired": true,
+    "maxChunksPerSource": 2,
+    "prefer": ["canonical", "reference", "working"],
+    "denyIf": ["no source_url", "no dateModified", "contains a secret"]
+  },
+  "ingestion": {
+    "formats": ["md", "html", "pdf", "json", "csv"],
+    "chunkTokens": 900,
+    "overlapTokens": 120,
+    "dedupe": "content-hash",
+    "frontmatter": ["title", "source_url", "dateModified", "owner", "authority"],
+    "maxFileBytes": 5242880
+  },
+  "freshness": {
+    "staleAfterDays": 90,
+    "requireDateModified": true,
+    "reviewOn": ["quarterly", "on-change"]
+  },
+  "access": {
+    "read": "team",
+    "write": "geo",
+    "pii": "deny",
+    "secrets": "deny"
+  }
+}

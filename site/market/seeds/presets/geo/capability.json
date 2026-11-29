@@ -1,0 +1,23 @@
+{
+  "schema": "anbot.capability/1",
+  "id": "geo-optimizer",
+  "name": "GEO 优化器",
+  "version": "1.0.0",
+  "source": "market/seeds/presets/geo",
+  "license": "Apache-2.0",
+  "entry": "SKILL.md",
+  "summary": "审计 AI 可发现性、结构化数据、内容协商和引用表现，带文档库、运营节奏和可验收的修复。",
+  "tools": ["read", "write", "bash", "web_fetch", "web_search", "browser"],
+  "permissions": {
+    "filesystem": "workDir only",
+    "shell": "workDir only",
+    "network": "read-only public web",
+    "deploy": "requires approval"
+  },
+  "requires": {
+    "cli": ["geo-optimizer-skill >= 4.30.4"],
+    "optional": ["server access logs", "Search Console export", "Analytics export"]
+  },
+  "evalRefs": ["evals/geo-evals.jsonl"],
+  "references": ["SKILL.md", "rubric.json", "operations.md", "knowledge/index.json"]
+}
