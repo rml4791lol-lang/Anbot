@@ -1,6 +1,6 @@
 <!--
-Base branch: dev. Hotfixes and releases only: main.
-目标分支选 dev。只有热修和发版才选 main。
+Base branch: main.
+目标分支选 main。
 -->
 
 ## Issue

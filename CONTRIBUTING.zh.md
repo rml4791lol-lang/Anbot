@@ -6,7 +6,7 @@
 
 ## 谁可以提 Pull Request
 
-本仓库的协作者直接在这里推分支，向 `dev` 提 Pull Request（见[协作方式](#协作方式)）。目前只有协作者能提 Pull Request。如果你不是协作者，发现 bug 请开 Issue（见[报告问题](#报告问题)），提问或建议请到 [Issues](https://github.com/rml4791lol-lang/Anbot/issues)。
+本仓库的协作者直接在这里推分支，向 `main` 提 Pull Request（见[协作方式](#协作方式)）。目前只有协作者能提 Pull Request。如果你不是协作者，发现 bug 请开 Issue（见[报告问题](#报告问题)），提问或建议请到 [Issues](https://github.com/rml4791lol-lang/Anbot/issues)。
 
 ## 最重要的规则
 
@@ -24,13 +24,12 @@
 
 | 分支 | 用途 | 谁来合并 |
 |---|---|---|
-| `dev` | 集成分支。所有修复和功能先进这里 | 所有协作者，CI 通过即可 |
-| `main` | 只放已发版的代码。维护者发版时把 `dev` 合进来，或合入热修 | 维护者 |
-| `fix/<Issue 号>-<短名>`、`feat/<Issue 号>-<短名>`、`docs/<短名>`、`chore/<短名>` | 你的工作分支。从最新的 `dev` 切出 | — |
+| `main` | 唯一长期分支：集成和已发版的代码都在这里。修复和功能先进这里，每次发版也从它打 tag | 所有协作者，CI 通过即可；发版由维护者做 |
+| `fix/<Issue 号>-<短名>`、`feat/<Issue 号>-<短名>`、`docs/<短名>`、`chore/<短名>` | 你的工作分支。从最新的 `main` 切出 | — |
 
-- 分支名不要以 `dev/` 开头。有 `dev` 分支时，Git 建不了 `dev/<名字>`。
-- 同步分支用 `scripts/merge-dev.sh`：合入 `origin/dev`，生成文件 `ds-bot/client.js` 冲突时取 dev 的版本再重新生成（热修分支用 `git merge main`）。已推送的分支不要 rebase，也不要强推。
-- 默认分支是 `main`，所以 GitHub 新建 Pull Request 时默认的 base 是 `main`。请改成 `dev`。
+- 分支名不要以 `main/` 开头。`main` 已存在，Git 建不了 `main/<名字>`。
+- 同步分支用 `scripts/merge-main.sh`：合入 `origin/main`，生成文件 `ds-bot/client.js` 冲突时取 main 的版本再重新生成。已推送的分支不要 rebase，也不要强推。
+- 默认分支是 `main`，GitHub 新建 Pull Request 时的 base 就是 `main`，不用改。
 
 ### Issue
 
@@ -58,10 +57,10 @@
 
 ### Pull Request
 
-1. 向 `dev` 提 Pull Request，按模板填写。用 `Fixes #<号>` 关联 Issue；修 bug 的 PR 一定要写明修的是哪个 bug。从 fork 提 Pull Request 时，请保持勾选 **Allow edits from maintainers**，方便维护者在合并前解决冲突或做小调整。
+1. 向 `main` 提 Pull Request，按模板填写。用 `Fixes #<号>` 关联 Issue；修 bug 的 PR 一定要写明修的是哪个 bug。从 fork 提 Pull Request 时，请保持勾选 **Allow edits from maintainers**，方便维护者在合并前解决冲突或做小调整。
 2. 在模板的 **Changelog** 一栏写一句用户能看到的变化，没有就写「无」。不要改 `CHANGELOG.md`：维护者发版时根据这些句子统一写。
-3. CI 通过且独立审查通过（带有 `review/approved` 标签）后，用 **Create a merge commit** 合并到 `dev`，然后删除分支。
-4. 合进 `dev` 的修复不会关闭对应的 Issue：`Fixes #<号>` 只在合入默认分支时生效。Issue 会一直开着，直到发版，意思是「已在 `dev` 修复，尚未发版」。
+3. CI 通过且独立审查通过（带有 `review/approved` 标签）后，用 **Create a merge commit** 合并到 `main`，然后删除分支。
+4. 合进 `main` 的修复会通过 `Fixes #<号>` 直接关闭对应的 Issue（`main` 是默认分支）。用户会在下一版拿到这个修复。
 
 一个 Pull Request 只对应一个 Issue。大改动拆成多个 Pull Request。
 
@@ -72,10 +71,10 @@
 
 ### 发版（维护者）
 
-1. 向 `dev` 提一个 Pull Request：同步更新 `ds-bot/package.json`、`app/package.json` 和 `README.md` / `README.zh.md` 的版本号，根据已合并 Pull Request 的 Changelog 句子写 `CHANGELOG.md` 的这一版。
-2. 提一个从 `dev` 到 `main` 的 Pull Request，标题为 `release: vX.Y.Z`。在描述里列出这一版所有的 `Fixes #<号>`，合并时这些 Issue 会一起关闭。
+1. 从最新的 `main` 切 `chore/release-<版本>`。同步更新 `ds-bot/package.json`、`app/package.json` 和 `README.md` / `README.zh.md` 的版本号，根据已合并 Pull Request 的 Changelog 句子写 `CHANGELOG.md` 的这一版。
+2. 向 `main` 提一个 Pull Request，标题为 `release: vX.Y.Z`。在描述里列出这一版所有的 `Fixes #<号>`，合并时这些 Issue 会一起关闭。
 3. 合并前在 Windows 真机上做一遍[发版前真机检查](docs/dev/release-checklist.md)，改动涉及 macOS 时在 macOS 上也做一遍，结果贴在这个 PR 里。用 merge commit 合并，在 `main` 上发布 GitHub Release `vX.Y.Z`，发布时不勾「Set as the latest release」：安装包、`SHA256SUMS.txt` 和下载表都传完后，工作流会自己把它标为最新。Release 工作流会检查 tag 与版本号一致、且在 `main` 上，跑完检查后构建插件包并把 `ds-bot-<版本>.tgz` 附到 GitHub Release，不发布到 npm。不要手动 `npm publish`。
-4. 热修：从 `main` 切 `fix/hot-<短名>`，向 `main` 提 Pull Request，发一个补丁版本，再把 `main` 合回 `dev`。
+4. 热修：从 `main` 切 `fix/hot-<短名>`，向 `main` 提 Pull Request，发一个补丁版本。
 
 ## 搭建环境
 
@@ -137,7 +136,7 @@ node scripts/build-client.mjs --check  # client.js 与 src/client 一致
 npm run lint                           # oxlint
 ```
 
-对改动到 `ds-bot/`、`link/` 或 `start.ps1` 的 Pull Request（以及 `dev`/`main` 分支），CI 会在 Linux 和 Windows 上跑 `npm test`（含生成文件一致性校验），在 Linux 上跑 `npm run lint`。它还会扫描入库的文件，查找密钥、token、个人路径和邮箱，以及只应留在本地的材料。想自己扫描，在仓库根目录运行：
+对改动到 `ds-bot/`、`link/` 或 `start.ps1` 的 Pull Request（以及 `main` 分支），CI 会在 Linux 和 Windows 上跑 `npm test`（含生成文件一致性校验），在 Linux 上跑 `npm run lint`。它还会扫描入库的文件，查找密钥、token、个人路径和邮箱，以及只应留在本地的材料。想自己扫描，在仓库根目录运行：
 
 ```sh
 mkdir -p /tmp/ds-bot-tree && git archive HEAD | tar -x -C /tmp/ds-bot-tree && node scripts/scan.mjs /tmp/ds-bot-tree
