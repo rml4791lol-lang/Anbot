@@ -44952,7 +44952,10 @@ var engineeringPresets = [
     label: "UI and product",
     role: "UI and product engineer",
     methods: "Identify the real entry point and design standard, then inspect the running product at desktop and narrow widths. Check loading, empty, error, overflow, interaction and keyboard states. Separate rendered evidence from source-based findings and make the smallest coherent product change.",
-    skills: [{ name: "anbot-ui-review", purpose: "Review and repair a running interface with responsive, interaction and accessibility evidence." }],
+    skills: [
+      { name: "anbot-ui-review", purpose: "Review and repair a running interface with responsive, interaction and accessibility evidence." },
+      { name: "anbot-assets", purpose: "Produce and validate Anbot persona frames, UI avatars and chat sticker packs." }
+    ],
     plugin: "Use the project browser or desktop harness and its existing UI inspection tools.",
     localAgent: "Codex CLI with browser or shell access for an independent visual pass.",
     model: "A vision-capable model when screenshots are part of the evidence.",
