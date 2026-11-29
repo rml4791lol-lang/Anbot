@@ -8,6 +8,7 @@ export async function resolve(specifier, context, nextResolve) {
   if (specifier === 'electron') return fake('fake-electron.mjs')
   if (specifier === 'electron-updater') return fake('fake-updater.mjs')
   if (specifier === '@deepseek-ai/dsh-app-boot') return fake('fake-app-boot.mjs')
+  if (specifier === 'node:child_process' && String(context.parentURL ?? '').includes('/app/src/')) return fake('fake-child-process.mjs')
   const resolved = await nextResolve(specifier, context)
   // The Host of the app is replaced, so that no DSH is booted.
   if (resolved.url.endsWith('/app/src/host-process.mjs')) return fake('fake-host-process.mjs')

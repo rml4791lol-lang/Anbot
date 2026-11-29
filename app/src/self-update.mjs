@@ -285,18 +285,45 @@ export function watchSelfUpdate(options) {
 
   // The plan, the marker and the swap script, without ending the app: the quit flow starts the
   // swap itself once the Host is down, so 「稍后重启」 really installs at the next quit.
+  //
+  // One quit can reach this twice — install() quits, and the quit's before-quit calls
+  // installAtQuit again — and two swap scripts over one app fight over the same plan, the same
+  // stage and the same bundle, which leaves the old version or a broken seal. So a zip is staged
+  // once and launched once; a later zip stages anew and takes the stage of the one before with
+  // it.
+  let plan
+  const stageFor = (zip) => {
+    if (plan !== undefined && plan.zip === zip) return plan.promise
+    const previous = plan
+    const promise = (async () => {
+      if (previous !== undefined) {
+        const old = await previous.promise.catch(() => undefined)
+        if (old !== undefined) await rm(old.stage, { recursive: true, force: true }).catch(() => {})
+      }
+      const { zip: file, sha256 } = found
+      const made = await prepareSwap({ dir, target, zip: file, sha256 })
+      // The new build reads this on its first start and clears the zip and the stage.
+      await markInstalled({ dir, version: found.version, stage: made.stage })
+      return made
+    })()
+    plan = { zip, promise, launched: false }
+    return promise
+  }
   const stageInstall = async () => {
     // A fallback result is the release page alone: no zip was checked, so nothing swaps.
     if (found === undefined || found.zip === undefined) return undefined
-    const { zip, sha256 } = found
-    const { script, plan, stage } = await prepareSwap({ dir, target, zip, sha256 })
-    // The new build reads this on its first start and clears the zip and the stage.
-    await markInstalled({ dir, version: found.version, stage })
-    return { script, plan }
+    if (plan !== undefined && plan.zip === found.zip && plan.launched) return undefined
+    const made = await stageFor(found.zip)
+    return { ...made, zip: found.zip }
   }
-  const launch = ({ script, plan }) => {
-    const child = spawnImpl('/bin/bash', [script, plan], { detached: true, stdio: 'ignore' })
+  const launch = (staged) => {
+    // Two quits, or a quit and a 「restart」, all lead here: the bundle is swapped once.
+    const current = plan
+    if (current === undefined || current.zip !== staged.zip || current.launched) return false
+    current.launched = true
+    const child = spawnImpl('/bin/bash', [staged.script, staged.plan], { detached: true, stdio: 'ignore' })
     child.unref()
+    return true
   }
   const install = async () => {
     const staged = await stageInstall()
@@ -311,8 +338,7 @@ export function watchSelfUpdate(options) {
     try {
       const staged = await stageInstall()
       if (staged === undefined) return false
-      launch(staged)
-      return true
+      return launch(staged)
     } catch (error) {
       log.error(`Anbot: update ${String(found?.version)} not installed: ${error instanceof Error ? error.message : String(error)}`)
       return false

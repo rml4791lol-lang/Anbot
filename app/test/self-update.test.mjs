@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { describe, test } from 'node:test'
@@ -573,5 +573,75 @@ describe('the quit before the Host is up', () => {
     assert.ok(early.indexOf('installAtQuit') < early.indexOf('shell.beginQuit'), 'staged before the quit begins')
     assert.equal(await watcher.installAtQuit(), true)
     assert.equal(launched.length, 1)
+  })
+})
+
+describe('an update is swapped in once', () => {
+  // A downloaded zip, a watcher that records launches, and an app folder to look beside.
+  const setup = async (t, version = '0.0.4') => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Applications')
+    mkdirSync(appDir, { recursive: true })
+    const { privateKey, base64 } = keys()
+    const body = Buffer.from('zip')
+    const signature = sign(null, Buffer.from(createHash('sha256').update(body).digest('hex')), privateKey).toString('base64')
+    let current = version
+    const fetch = async (url) => {
+      if (String(url).includes('/releases')) return new Response(JSON.stringify([release(current, 'arm64')]), { status: 200 })
+      if (String(url).endsWith('.sig')) return new Response(signature, { status: 200 })
+      return new Response(body, { status: 200 })
+    }
+    const launched = []
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: 'https://example.test/releases', target: join(appDir, 'Anbot.app'),
+      publicKey: publicKeyFromBase64(base64), dir: join(dir, 'downloads'), fetch, log: quiet,
+      beforeInstall: async () => {}, quit: () => {}, ask: async () => false,
+      spawn: (command, args) => { launched.push([command, ...args]); return { unref() {} } },
+    })
+    t.after(() => watcher.stop())
+    await (await watcher.latest()).downloaded
+    const stages = () => (existsSync(appDir) ? readdirSync(appDir) : []).filter(name => name.startsWith('.anbot-update-'))
+    const bump = (next) => { current = next }
+    return { dir, appDir, launched, watcher, stages, bump }
+  }
+
+  test('install() followed by installAtQuit() swaps once', async (t) => {
+    const { launched, watcher, stages } = await setup(t)
+    await watcher.install()
+    // install() quits the app; the quit calls installAtQuit() again. One swap, not two.
+    assert.equal(await watcher.installAtQuit(), false, 'nothing left to install')
+    assert.equal(launched.length, 1)
+    assert.equal(stages().length, 1, 'only one stage beside the app')
+  })
+
+  test('installAtQuit() twice swaps once', async (t) => {
+    const { launched, watcher, stages } = await setup(t)
+    assert.equal(await watcher.installAtQuit(), true)
+    assert.equal(await watcher.installAtQuit(), false)
+    assert.equal(launched.length, 1)
+    assert.equal(stages().length, 1)
+  })
+
+  test('two installAtQuit() calls that do not wait for each other swap once', async (t) => {
+    const { launched, watcher, stages } = await setup(t)
+    const [a, b] = await Promise.all([watcher.installAtQuit(), watcher.installAtQuit()])
+    assert.deepEqual([a, b].sort(), [false, true], 'exactly one call staged the swap')
+    assert.equal(launched.length, 1)
+    assert.equal(stages().length, 1)
+  })
+
+  test('a newer download replaces the stage the last one made', async (t) => {
+    const { launched, watcher, stages, bump } = await setup(t)
+    await watcher.installAtQuit()
+    assert.equal(launched.length, 1)
+    // A newer version arrives (automatic updates toggled off and on so a check may run) and the
+    // user answers 「restart」 again: the old stage goes.
+    bump('0.0.5')
+    watcher.setAutoUpdate(false)
+    watcher.setAutoUpdate(true)
+    await (await watcher.latest()).downloaded
+    assert.equal(await watcher.installAtQuit(), true)
+    assert.equal(launched.length, 2)
+    assert.equal(stages().length, 1, 'only the newest stage is left beside the app')
   })
 })
