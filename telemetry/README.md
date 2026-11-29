@@ -6,11 +6,13 @@ behind Caddy at `https://relay.an520.fun/anbot-tel/`.
 
 | Route | Who may call it | What it does |
 |---|---|---|
-| `POST /v1/ping` | Any Anbot | Reads one ping against the strict whitelist (body ≤ 4 KB, exact keys, known error codes, buckets), upserts one row per install id and UTC day, answers `204` with no body. A bad field is `400`, too large `413`, not JSON `415`. |
-| `GET /v1/summary` | `Authorization: Bearer $ADMIN_TOKEN` | The last 30 days: active installs, version/OS/language/update distributions, usage buckets and error-code totals. `401` without the token, `503` when the server has none. |
+| `POST /v1/ping` | Any Anbot (rate limited) | Reads one ping against the strict whitelist (body ≤ 4 KB, exact keys, known error codes, buckets), upserts one row per install id and UTC day, answers `204` with no body. A bad field is `400`, too large `413`, not JSON `415`, over the minute's budget or past the day's new ids `429`. |
+| `GET /v1/summary` | `Authorization: Bearer $ADMIN_TOKEN` | The last 30 days: active installs, version/OS/language/update distributions, usage buckets and error-code totals, all aggregated in SQL. `401` without the token, `503` when the server has none. |
 | `GET /healthz` | anyone | `ok`, for Caddy or systemd checks. |
 
-Nothing is stored that identifies the computer: no address is read (`CF-Connecting-IP`,
+The endpoint carries no account, so it is limited without looking at who asks: a
+process-wide token bucket and a daily cap on distinct ids, both settable by environment
+variables. Nothing is stored that identifies the computer: no address is read (`CF-Connecting-IP`,
 `X-Forwarded-For` and the socket peer are all ignored), and there is no client field
 besides the random install id Anbot makes locally. Rows older than 180 days are deleted by
 an in-process sweep every 6 hours and at start.
@@ -33,6 +35,8 @@ TELEMETRY_DATA_DIR=/var/lib/anbot-telemetry ADMIN_TOKEN='<long random string>' P
 | `TELEMETRY_DATA_DIR` | `./data` | Where `telemetry.sqlite` (with `-wal` and `-shm`) lives. |
 | `ADMIN_TOKEN` | unset | The summary's bearer token. Unset means the summary answers `503`; nothing else changes. |
 | `TELEMETRY_SUMMARY_DAYS` | `30` | Days the summary aggregates, 1 to 180. |
+| `TELEMETRY_RATE_PER_MINUTE` | `600` | Requests the whole process accepts a minute, burst included; more answer `429`. |
+| `TELEMETRY_NEW_IDS_PER_DAY` | `50000` | Distinct pinging ids one UTC day takes; an id already counted still updates. |
 
 Make the token with `openssl rand -base64 32`. Keep it out of the repository and out of
 shell history where possible (a mode-0600 `EnvironmentFile` below does that).
@@ -73,6 +77,9 @@ PORT=8788
 HOST=127.0.0.1
 TELEMETRY_DATA_DIR=/var/lib/anbot-telemetry
 ADMIN_TOKEN=<openssl rand -base64 32>
+# Optional: the abuse limits, at their defaults here.
+TELEMETRY_RATE_PER_MINUTE=600
+TELEMETRY_NEW_IDS_PER_DAY=50000
 ```
 
 ```sh

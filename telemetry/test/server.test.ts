@@ -65,6 +65,74 @@ test('a valid ping is stored once per id and day, and the summary counts it', as
   assert.deepEqual(summary.errors, [{ code: 'SESSION_QUERY_CORRUPT_SESSION', count: 3 }])
 })
 
+test('the token bucket answers 429 once a minute of requests is spent, and refills', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-telemetry-'))
+  let clock = 0
+  const server = await startTelemetryServer({ dataDir: dir, adminToken: TOKEN, ratePerMinute: 3, now: () => clock })
+  try {
+    for (let index = 0; index < 3; index += 1) assert.equal((await post(server.url, body())).status, 204)
+    assert.equal((await post(server.url, body())).status, 429)
+    // A minute later the bucket holds three requests again.
+    clock += 60_000
+    for (let index = 0; index < 3; index += 1) assert.equal((await post(server.url, body())).status, 204)
+    assert.equal((await post(server.url, body())).status, 429)
+  } finally {
+    await server.close()
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+  }
+})
+
+test('a day takes at most the configured number of new ids, while a known id still updates', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-telemetry-'))
+  const server = await startTelemetryServer({ dataDir: dir, adminToken: TOKEN, newIdsPerDay: 2 })
+  try {
+    const first = body()
+    assert.equal((await post(server.url, first)).status, 204)
+    assert.equal((await post(server.url, body())).status, 204)
+    assert.equal((await post(server.url, body())).status, 429, 'a third new id is refused')
+    // The two already counted may still update the same day.
+    assert.equal((await post(server.url, body({ id: first.id, usage: { bots: '6-20', groups: '0', turns: '0' } }))).status, 204)
+    const summary = await (await fetch(`${server.url}/v1/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })).json() as Summary
+    assert.equal(summary.pings, 2)
+    assert.equal(summary.activeIds, 2)
+  } finally {
+    await server.close()
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+  }
+})
+
+test('the summary aggregates in SQL and matches a row-by-row count of the same rows', async () => {
+  const server = await serve()
+  const rows = [
+    body({ app: '0.0.4', os: 'darwin', arch: 'arm64', locale: 'zh', update: 'idle', counts: { AUTH: 2, QUOTA: 1 }, usage: { bots: '1-5', groups: '0', turns: '6-20' } }),
+    body({ app: '0.0.4', os: 'win32', arch: 'x64', locale: 'en', update: 'failed', counts: { AUTH: 3 }, usage: { bots: '6-20', groups: '1-5', turns: '20+' } }),
+    body({ app: '0.0.3', os: 'linux', arch: 'x64', locale: 'de', update: 'none', counts: {}, usage: { bots: '0', groups: '0', turns: '0' } }),
+    body({ app: '0.0.3', os: 'darwin', arch: 'arm64', locale: 'zh', update: 'idle', counts: { QUOTA: 4 }, usage: { bots: '20+', groups: '1-5', turns: '1-5' } }),
+  ]
+  for (const row of rows) assert.equal((await post(server.url, row)).status, 204)
+  const summary = await (await fetch(`${server.url}/v1/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })).json() as Summary
+
+  // The reference: the same tally the old in-memory summary did, over the same rows.
+  const count = (values: string[]) => {
+    const seen = new Map<string, number>()
+    for (const value of values) seen.set(value, (seen.get(value) ?? 0) + 1)
+    return [...seen].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([value, n]) => ({ value, count: n }))
+  }
+  assert.equal(summary.pings, 4)
+  assert.equal(summary.activeIds, 4)
+  assert.deepEqual(summary.app, count(rows.map(row => row.app)))
+  assert.deepEqual(summary.os, count(rows.map(row => row.os)))
+  assert.deepEqual(summary.arch, count(rows.map(row => row.arch)))
+  assert.deepEqual(summary.locale, count(rows.map(row => row.locale)))
+  assert.deepEqual(summary.update, count(rows.map(row => row.update)))
+  assert.deepEqual(summary.usage, {
+    bots: { '0': 1, '1-5': 1, '6-20': 1, '20+': 1 },
+    groups: { '0': 2, '1-5': 2 },
+    turns: { '0': 1, '1-5': 1, '6-20': 1, '20+': 1 },
+  })
+  assert.deepEqual(summary.errors, [{ code: 'AUTH', count: 5 }, { code: 'QUOTA', count: 5 }])
+})
+
 test('a Windows host is accepted: win32 carries a digit the platform check must allow', async () => {
   const server = await serve()
   const answer = await post(server.url, body({ os: 'win32', arch: 'x64' }))

@@ -38,22 +38,6 @@ ON CONFLICT (id, day) DO UPDATE SET
   bots = excluded.bots, groups = excluded.groups, turns = excluded.turns, counts = excluded.counts
 `
 
-interface Row {
-  id: string
-  day: string
-  app: string
-  ds_bot: string
-  dsh: string
-  os: string
-  arch: string
-  locale: string
-  update_phase: string
-  bots: string
-  groups: string
-  turns: string
-  counts: string
-}
-
 export interface Summary {
   days: number
   since: string
@@ -71,19 +55,7 @@ export interface Summary {
   errors: Array<{ code: string; count: number }>
 }
 
-const utcDay = (time: number): string => new Date(time).toISOString().slice(0, 10)
-
-const tally = (values: string[]): Array<{ value: string; count: number }> => {
-  const seen = new Map<string, number>()
-  for (const value of values) seen.set(value, (seen.get(value) ?? 0) + 1)
-  return [...seen].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([value, count]) => ({ value, count }))
-}
-
-const bucketTally = (values: string[]): Record<string, number> => {
-  const out: Record<string, number> = {}
-  for (const { value, count } of tally(values)) out[value] = count
-  return out
-}
+export const utcDay = (time: number): string => new Date(time).toISOString().slice(0, 10)
 
 export class TelemetryStore {
   private readonly db: DatabaseSync
@@ -98,6 +70,11 @@ export class TelemetryStore {
     this.upsert = this.db.prepare(UPSERT)
   }
 
+  /** Whether this id has ever reported; a known id may update past the day's id cap. */
+  hasId(id: string): boolean {
+    return this.db.prepare('SELECT 1 FROM pings WHERE id = ? LIMIT 1').get(id) !== undefined
+  }
+
   record(payload: PingPayload, receivedAt = Date.now()): void {
     this.upsert.run(
       payload.id, payload.day, receivedAt,
@@ -106,39 +83,40 @@ export class TelemetryStore {
     )
   }
 
-  /** Everything received in the last `days` UTC days, oldest first included. */
+  /** Everything received in the last `days` UTC days. Every figure is aggregated by
+   *  SQLite, so a busy month never arrives as rows to hold in memory. */
   summary(days = 30, now = Date.now()): Summary {
     const until = utcDay(now)
     const since = utcDay(now - (days - 1) * 86_400_000)
-    const rows = this.db.prepare('SELECT * FROM pings WHERE day >= ? ORDER BY day').all(since) as unknown as Row[]
-    const errors = new Map<string, number>()
-    for (const row of rows) {
-      let counts: Record<string, unknown> = {}
-      try { counts = JSON.parse(row.counts) as Record<string, unknown> } catch { /* a row already checked at intake */ }
-      for (const [code, count] of Object.entries(counts)) {
-        if (typeof count !== 'number') continue
-        errors.set(code, (errors.get(code) ?? 0) + count)
-      }
+    const one = <T>(sql: string): T => this.db.prepare(sql).get(since) as unknown as T
+    const tallyOf = (column: string) => this.db
+      .prepare(`SELECT ${column} AS value, COUNT(*) AS count FROM pings WHERE day >= ? GROUP BY ${column} ORDER BY count DESC, value ASC`)
+      .all(since) as unknown as Array<{ value: string; count: number }>
+    const bucketOf = (column: string): Record<string, number> => {
+      const out: Record<string, number> = {}
+      for (const row of tallyOf(column)) out[row.value] = row.count
+      return out
     }
+    const totals = one<{ pings: number; active: number }>('SELECT COUNT(*) AS pings, COUNT(DISTINCT id) AS active FROM pings WHERE day >= ?')
+    const errors = this.db
+      .prepare(`SELECT je.key AS code, SUM(je.value) AS count FROM pings p, json_each(p.counts) je
+                WHERE p.day >= ? AND json_valid(p.counts) GROUP BY je.key ORDER BY count DESC, code ASC`)
+      .all(since) as unknown as Array<{ code: string; count: number }>
     return {
       days,
       since,
       until,
-      pings: rows.length,
-      activeIds: new Set(rows.map(row => row.id)).size,
-      app: tally(rows.map(row => row.app)),
-      dsBot: tally(rows.map(row => row.ds_bot)),
-      dsh: tally(rows.map(row => row.dsh)),
-      os: tally(rows.map(row => row.os)),
-      arch: tally(rows.map(row => row.arch)),
-      locale: tally(rows.map(row => row.locale)),
-      update: tally(rows.map(row => row.update_phase)),
-      usage: {
-        bots: bucketTally(rows.map(row => row.bots)),
-        groups: bucketTally(rows.map(row => row.groups)),
-        turns: bucketTally(rows.map(row => row.turns)),
-      },
-      errors: [...errors].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([code, count]) => ({ code, count })),
+      pings: Number(totals.pings),
+      activeIds: Number(totals.active),
+      app: tallyOf('app'),
+      dsBot: tallyOf('ds_bot'),
+      dsh: tallyOf('dsh'),
+      os: tallyOf('os'),
+      arch: tallyOf('arch'),
+      locale: tallyOf('locale'),
+      update: tallyOf('update_phase'),
+      usage: { bots: bucketOf('bots'), groups: bucketOf('groups'), turns: bucketOf('turns') },
+      errors: errors.map(row => ({ code: row.code, count: Number(row.count) })),
     }
   }
 

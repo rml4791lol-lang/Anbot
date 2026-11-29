@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { InvalidPayload, PAYLOAD_MAX_BYTES, parsePing } from '../shared/payload.ts'
-import { RETENTION_DAYS, TelemetryStore } from './store.ts'
+import { RETENTION_DAYS, TelemetryStore, utcDay as utcDayOf } from './store.ts'
 
 // Caddy's `handle_path /anbot-tel/*` strips that prefix before the request arrives.
 export const PING_PATH = '/v1/ping'
@@ -10,6 +10,11 @@ export const SUMMARY_PATH = '/v1/summary'
 // The Relay Server and Caddy sit in front; this deliberately reads no address at all,
 // not `CF-Connecting-IP`, `X-Forwarded-For` or the socket's peer.
 const PRUNE_EVERY_MS = 6 * 60 * 60_000
+// A public endpoint with no account behind it: a process-wide token bucket stops a
+// flood without ever looking at who sent it, and a day's cap on distinct ids keeps a
+// flood of random ones from growing the database.
+export const DEFAULT_RATE_PER_MINUTE = 600
+export const DEFAULT_NEW_IDS_PER_DAY = 50_000
 
 export interface TelemetryServerOptions {
   port?: number
@@ -19,6 +24,61 @@ export interface TelemetryServerOptions {
   adminToken?: string
   /** How many days the summary aggregates; 30 by default, and at most the retention. */
   summaryDays?: number
+  /** Requests the whole process accepts a minute, burst included. */
+  ratePerMinute?: number
+  /** Distinct pinging ids a UTC day takes; a known id may still update past it. */
+  newIdsPerDay?: number
+  /** The clock, so a test can advance a minute or a day. */
+  now?: () => number
+}
+
+/** A bucket that holds `capacity` requests, refilled at `capacity` a minute. */
+class TokenBucket {
+  private tokens: number
+  private last: number
+  private readonly capacity: number
+  readonly now: () => number
+
+  constructor(capacity: number, now: () => number) {
+    this.capacity = capacity
+    this.tokens = capacity
+    this.last = now()
+    this.now = now
+  }
+
+  take(): boolean {
+    const at = this.now()
+    const elapsed = Math.max(0, at - this.last)
+    this.tokens = Math.min(this.capacity, this.tokens + (elapsed * this.capacity) / 60_000)
+    this.last = at
+    if (this.tokens < 1) return false
+    this.tokens -= 1
+    return true
+  }
+}
+
+/** Counts distinct ids seen for one UTC day, and says whether one more still fits. */
+class DailyIds {
+  private day: string
+  private count: number
+  private readonly cap: number
+
+  constructor(cap: number, day: string) {
+    this.cap = cap
+    this.day = day
+    this.count = 0
+  }
+
+  /** True when the day has room for another id; a new day starts empty. */
+  admit(day: string): boolean {
+    if (day !== this.day) {
+      this.day = day
+      this.count = 0
+    }
+    if (this.count >= this.cap) return false
+    this.count += 1
+    return true
+  }
 }
 
 export interface TelemetryServer {
@@ -74,6 +134,9 @@ export async function startTelemetryServer(options: TelemetryServerOptions = {})
   const store = new TelemetryStore(options.dataDir ?? './data')
   const adminToken = options.adminToken?.trim() || undefined
   const summaryDays = Math.min(Math.max(options.summaryDays ?? 30, 1), RETENTION_DAYS)
+  const now = options.now ?? Date.now
+  const bucket = new TokenBucket(Math.max(1, options.ratePerMinute ?? DEFAULT_RATE_PER_MINUTE), now)
+  const ids = new DailyIds(Math.max(1, options.newIdsPerDay ?? DEFAULT_NEW_IDS_PER_DAY), utcDayOf(now()))
 
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const path = new URL(req.url ?? '/', 'http://telemetry').pathname
@@ -87,12 +150,18 @@ export async function startTelemetryServer(options: TelemetryServerOptions = {})
       const text = await readBody(req, PAYLOAD_MAX_BYTES)
       let body: unknown
       try { body = JSON.parse(text) } catch { throw new Refused(400, 'not JSON') }
+      let ping
       try {
-        store.record(parsePing(body))
+        ping = parsePing(body)
       } catch (error) {
         if (error instanceof InvalidPayload) throw new Refused(400, error.message)
         throw error
       }
+      // A request past the minute's budget is refused whole: it never reaches the store.
+      if (!bucket.take()) throw new Refused(429, 'too many requests')
+      // A known id updates for free; only an id the day has not seen counts against the cap.
+      if (!store.hasId(ping.id) && !ids.admit(ping.day)) throw new Refused(429, 'too many new ids today')
+      store.record(ping)
       // Nothing back: a sender learns only that the count arrived.
       res.writeHead(204).end()
       return
