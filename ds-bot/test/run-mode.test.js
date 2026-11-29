@@ -584,6 +584,31 @@ test('a secret named in an agent\'s environment reaches only the Bot it is grant
   assert.equal(readFileSync(seen, 'utf8').trim().split('\n').length, before, 'a start that cannot resolve the secret does not reach a CLI')
 })
 
+// A grant can be taken away after the driver was made. The environment is resolved
+// at every start, so the next new process fails instead of inheriting the old value.
+test('a secret taken away after the driver was made fails the next start', async (t) => {
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsb-secret-revoke-')))
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  const seen = join(root, 'seen.log')
+  const custom = { id: 'echo', name: 'Echo', command: process.execPath, args: [FIXTURE('record-env.mjs'), seen, FIXTURE('fake-acp.mjs')] }
+  const base = team({ b: { ...team().bots.b, model: 'local-acp-echo/default', appliedModel: 'local-acp-echo/default' } })
+  base.localAgents.custom.push(custom)
+  base.localAgents.overrides = { 'local-acp-echo': { env: { S1_TOKEN: '$DSH_SECRET_PROBE_TOKEN' } } }
+  const env = await start(t, { saved: base })
+  await env.rt.secretEndpoint('secret-set', { name: 'PROBE_TOKEN', value: 'granted-value', scope: ['b'] })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' })
+  assert.equal(JSON.parse(readFileSync(seen, 'utf8').trim().split('\n').at(-1))[0][1], 'granted-value')
+  const starts = readFileSync(seen, 'utf8').trim().split('\n').length
+
+  // The grant narrows away from this Bot; the driver that served it is still here.
+  await env.rt.secretEndpoint('secret-update', { name: 'PROBE_TOKEN', scope: ['a'] })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' }).then(
+    () => assert.fail('a revoked secret must fail the next start'),
+    error => assert.match(error.message, /Missing secret "PROBE_TOKEN" referenced as \$DSH_SECRET_PROBE_TOKEN/),
+  )
+  assert.equal(readFileSync(seen, 'utf8').trim().split('\n').length, starts, 'the revoked start reaches no CLI')
+})
+
 test('configuring an agent stores what was set and clears only what was emptied', async (t) => {
   const env = await start(t)
   const saved = await env.call('local-agent-configure', {
@@ -690,11 +715,12 @@ test('state, models and a model menu start no CLI; a local Bot\'s menu starts it
 
 const message = (id, text, source = { kind: 'user' }) => ({ id, role: 'user', content: [{ type: 'text', text }], source })
 
-function adapterFor(t, records = {}) {
+function adapterFor(t, records = {}, { overrides = () => ({}) } = {}) {
   const engines = []
   const adapter = new LocalAgentAdapter({
     rt: { warn: () => {} },
     customAgents: () => [{ id: 'fake', name: 'Fake', command: 'x', args: [] }],
+    overrides,
     findExecutable: path => path,
     spawnEngine: (kind, route, spec) => {
       const engine = new AcpEngine(route, { ...spec, command: process.execPath, args: [FIXTURE('fake-acp.mjs')] }, { findExecutable: path => path })
@@ -788,6 +814,18 @@ test('the process stopped for a reopen does not take the new one down', async (t
   await new Promise(resolve => setTimeout(resolve, 200))
   const third = await send(adapter, 's1', [message('m1', 'hello'), message('m2', 'two'), message('m3', 'three')], { model: 'fake-large' })
   assert.match(third.text, /ok: three/)
+})
+
+// A driver per Session holds one environment; once its Session is spent nothing
+// will use it again, so three Sessions leave no driver behind.
+test('a per-Session driver goes with its Session', async (t) => {
+  const { adapter, engines } = adapterFor(t, {}, { overrides: () => ({ 'local-acp-fake': { env: { S1_TOKEN: '$DSH_SECRET_PROBE_TOKEN' } } }) })
+  for (const id of ['s1', 's2', 's3']) {
+    await send(adapter, id, [message(`m-${id}`, 'hello')])
+    await adapter.closeSession(id)
+  }
+  assert.equal(engines.length, 3, 'each Session got its own driver')
+  assert.deepEqual([...adapter.engines.keys()], [], 'no per-Session driver outlives its Session')
 })
 
 test('a model change waits for the turn that runs', async (t) => {

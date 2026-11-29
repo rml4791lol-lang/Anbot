@@ -5,7 +5,7 @@ import { readdirSync, realpathSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve, sep } from 'node:path'
-import { cleanEnv, findEngineExecutable, spawnAgent, terminateChild } from './discover.js'
+import { engineEnv, findEngineExecutable, spawnAgent, terminateChild } from './discover.js'
 import { lineSplitter } from './lines.js'
 
 // Claude Code tools that only read; the rest may change files or run something.
@@ -193,7 +193,7 @@ class ClaudeSession {
     // A resumed conversation may restore a shell directory we cannot observe.
     this.cwd = resumeId === undefined ? cwd : undefined
     const child = this.child = spawnAgent(bin, args, {
-      env: cleanEnv(this.engine.env ?? {}),
+      env: engineEnv(this.engine.engine),
       cwd,
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,

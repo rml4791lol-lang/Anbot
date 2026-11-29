@@ -117,14 +117,16 @@ export class LocalAgentAdapter extends LlmAdapter {
 
   // A driver holds one environment. An agent whose environment names stored
   // secrets therefore runs one process per Session, which is resolved with the
-  // Bot that Session speaks for; others share one driver per route.
+  // Bot that Session speaks for; others share one driver per route. A probe
+  // (no Session) serves no Bot: its driver is used once and not kept.
   engine(route, sessionId) {
-    const secretive = hasSecretRefs(this.specOf(route))
-    const key = secretive ? `${route}\u0000${sessionId ?? ''}` : route
+    const spec = this.specOf(route)
+    if (spec === undefined) throw new LlmError(`Unknown local agent ${route}`, 'NO_ADAPTER')
+    const secretive = hasSecretRefs(spec)
+    if (secretive && sessionId === undefined) return this.deps.spawnEngine(spec.kind, route, spec, { sessionId })
+    const key = secretive ? `${route}\u0000${sessionId}` : route
     let driver = this.engines.get(key)
     if (driver === undefined) {
-      const spec = this.specOf(route)
-      if (spec === undefined) throw new LlmError(`Unknown local agent ${route}`, 'NO_ADAPTER')
       driver = this.deps.spawnEngine(spec.kind, route, spec, { sessionId })
       this.engines.set(key, driver)
     }
@@ -207,10 +209,13 @@ export class LocalAgentAdapter extends LlmAdapter {
     const engine = this.engine(route)
     const token = { route, engine, epoch }
     const cwd = this.deps.probeCwd()
+    // A probe serves no Bot, so an agent that names stored secrets runs it without
+    // them; that answer may differ from what a granted Bot sees, and is not kept.
+    const secretive = hasSecretRefs(this.specOf(route))
     this.activeProbes.add(token)
     try {
       const models = await engine.listModels({ cwd, mcp: undefined })
-      this.recordDiscoveredModels(route, models, { epoch })
+      if (!secretive) this.recordDiscoveredModels(route, models, { epoch })
     } catch { /* the menu still has the CLI's default */ } finally {
       this.activeProbes.delete(token)
       if (!this.engineInUse(engine, token)) await engine.close?.({ forceKillAfterMs: PROBE_FORCE_KILL_AFTER_MS }).catch(() => {})
@@ -241,6 +246,17 @@ export class LocalAgentAdapter extends LlmAdapter {
     }
     for (const [key, driver] of Array.from(this.engines)) {
       if (key !== route && !key.startsWith(`${route}\u0000`)) continue
+      driver.close?.().catch?.(() => {})
+      this.engines.delete(key)
+    }
+  }
+
+  // A per-Session driver holds one environment, resolved for one Bot: it goes with
+  // the last bridge of its Session, so a spent or deleted Session leaves nothing.
+  async dropSessionEngine(sessionId) {
+    const suffix = `\u0000${sessionId}`
+    for (const [key, driver] of Array.from(this.engines)) {
+      if (!key.endsWith(suffix) || this.engineInUse(driver)) continue
       driver.close?.().catch?.(() => {})
       this.engines.delete(key)
     }
@@ -286,8 +302,9 @@ export class LocalAgentAdapter extends LlmAdapter {
       }
       // A CLI takes its model, permission mode and (Claude) thinking level when its
       // session opens. Another one of those reopens the same CLI session as soon as
-      // no turn runs in it.
-      const effortMoved = live.spec.kind === 'claude' && options.reasoningEffort !== undefined && options.reasoningEffort !== live.effort
+      // no turn runs in it. Default is a level like any other: undefined counts as
+      // one, or picking Default back would leave the process on its old --effort.
+      const effortMoved = live.spec.kind === 'claude' && (options.reasoningEffort ?? undefined) !== (live.appliedEffort ?? undefined)
       if ((live.model === options.model && live.preset === preset && !effortMoved) || live.state !== 'idle') return live
       await this.closeLive(live, { idle: true })
     } else if (live !== undefined) await this.closeLive(live)
@@ -303,7 +320,10 @@ export class LocalAgentAdapter extends LlmAdapter {
       handed: record?.handedId,
       promptHash: record?.promptHash,
       defaultEffort: record?.model === options.model ? record?.defaultEffort : undefined,
-      effort: record?.effort,
+      // Claude's level comes from the request and nowhere else: a level saved
+      // under an earlier choice must not put --effort back on a Default turn.
+      effort: spec.kind === 'claude' ? options.reasoningEffort : record?.effort,
+      appliedEffort: undefined,
       engineSession: undefined,
       mcp: undefined,
       events: [],
@@ -475,6 +495,13 @@ export class LocalAgentAdapter extends LlmAdapter {
     if (!stillUsed) await live.engine.close?.().catch(() => {})
   }
 
+  // The Session is spent (its part moved on, its Bot is deleted, or the host is
+  // tearing down): its per-Session driver goes with it, since it held a resolved
+  // environment nothing will use again.
+  async forgetSession(sessionId) {
+    await this.dropSessionEngine(String(sessionId))
+  }
+
   // Only driver permission callbacks populate this evidence; MCP/model arguments cannot.
   approvalEvidence(sessionId, callId) {
     const live = this.live.get(String(sessionId))
@@ -496,12 +523,14 @@ export class LocalAgentAdapter extends LlmAdapter {
   }
 
   // The Session left this CLI: its part moved on. Its process leaves; the CLI session
-  // and its record stay, so opening that part again resumes it.
+  // and its record stay, so opening that part again resumes it. A per-Session driver
+  // goes too: it held an environment resolved for this one Session.
   async closeSession(sessionId, reason = 'the conversation moved on') {
     const live = this.live.get(String(sessionId))
     if (live === undefined) return
     this.stopTurn(live, reason)
     await this.closeLive(live, { idle: true })
+    await this.dropSessionEngine(String(sessionId))
   }
 
   stopForTakeover(sessionId) {
@@ -699,8 +728,9 @@ export class LocalAgentAdapter extends LlmAdapter {
         model: options.model,
         defaultEffort: live.defaultEffort,
         // Claude takes the level when its process starts; without this the level
-        // the user picked would never reach the CLI.
-        effort: live.spec.kind === 'claude' ? options.reasoningEffort ?? live.effort : live.effort,
+        // the user picked would never reach the CLI. The request is the only
+        // source: a level the Bot no longer has must not come back from memory.
+        effort: live.spec.kind === 'claude' ? options.reasoningEffort : live.effort,
         // Codex carries the team instructions as developer config on a new
         // thread (including when thread/resume falls back to thread/start, where
         // the callback refreshes memory before thread/start sends startup config;
@@ -738,8 +768,12 @@ export class LocalAgentAdapter extends LlmAdapter {
         live.effort = live.engineSession.effort
       }
       // Claude takes the level at start and never reports one back: what was handed
-      // to it is the value the next turn compares against, or every turn reopens it.
-      if (live.spec.kind === 'claude') live.effort = openArgs.effort
+      // to it is the value the next turn compares against, and an undefined one is
+      // a value too (Default), so a later turn with no level keeps the process.
+      if (live.spec.kind === 'claude') {
+        live.effort = openArgs.effort
+        live.appliedEffort = openArgs.effort
+      }
       const discovered = live.engine.discoveredModels?.(live.engineSession)
       if (Array.isArray(discovered) && discovered.length > 0) this.recordDiscoveredModels(live.route, discovered)
       live.started = true
@@ -1239,6 +1273,8 @@ export class LocalAgentAdapter extends LlmAdapter {
       if (live.engineSession.defaultEffort !== undefined) live.defaultEffort = live.engineSession.defaultEffort
       live.effort = live.engineSession.effort
     }
+    // What this open handed to a Claude process; the next turn compares against it.
+    if (live.spec.kind === 'claude') live.appliedEffort = live.effort
     const session = live.engineSession
     const token = live.pumpToken = {}
     void (async () => {

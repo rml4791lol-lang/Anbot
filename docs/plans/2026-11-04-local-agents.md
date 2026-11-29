@@ -174,17 +174,25 @@ later release that changes a default still applies to an edited agent.
   the route. Saving drops the route's driver and its live bridges, so the next
   turn starts a new process with the new command and environment.
 - The environment is filtered by the host. A variable `cleanEnv` strips from a
-  child (the API keys and the host's own prefixes, see `discover.js`) or sets
-  itself (`PATH`, `HOME`, `ComSpec`, `NODE_OPTIONS`) is refused, so an override
-  cannot bring a key back or move where the CLI is found.
+  child is refused: the API keys, the host's own prefixes and the
+  `GIT_CONFIG_*` group (see `discover.js`). So are the ones the host sets itself:
+  `PATH`, `HOME`, `ComSpec`, `NODE_OPTIONS`. An override can therefore neither
+  bring a key back nor move where the CLI is found. Variables that load code
+  into the CLI (`LD_PRELOAD`, `DYLD_*`, `NODE_PATH`, `BASH_ENV`, `PYTHONPATH`)
+  are allowed: the user already sets the command and its arguments, which carry
+  at least as much, so refusing them would only break a wrapper.
 - A secret is named in a value as `$DSH_SECRET_<NAME>`, as a Bot's own shell
-  sees it. The host fills it in when it starts the agent, so the team file and
-  the page keep the reference, never the value. The Session's own Bot must be
-  allowed to use the secret (`canUseSecret`); a secret granted to another Bot,
-  and one that does not exist, fail the same way, with
-  `Missing secret "<NAME>" referenced as $DSH_SECRET_<NAME>` and no CLI started.
-  Because a driver holds one environment, an agent whose environment names a
-  secret runs one process per Session; the others share one per route.
+  sees it. The host fills it in each time it starts the agent, so the team file
+  and the page keep the reference, never the value. The Session's own Bot must
+  be allowed to use the secret (`canUseSecret`); a secret granted to another
+  Bot, one whose grant was taken away, and one that does not exist fail the same
+  way, with `Missing secret "<NAME>" referenced as $DSH_SECRET_<NAME>` and no
+  CLI started. Because a driver holds one environment, an agent whose
+  environment names a secret runs one process per Session; the driver is
+  dropped with the last bridge of that Session and on Bot deletion, so nothing
+  outlives it. A probe that names a model list runs without such variables and
+  its answer is not kept: it must not use one Bot's secret for a route others
+  also run on.
 - A model line carries what the CLI cannot report:
   `id | name | window | text,image | low,high,max`, in the syntax
   `src/shared/model-lines.js` owns so the page and the host read the same string.
@@ -193,7 +201,9 @@ later release that changes a default still applies to an edited agent.
 - Claude Code takes a thinking level only when its process starts: it is passed
   as `--effort`, and the level actually handed over is what the next turn
   compares against, so a change reopens the conversation's process and the same
-  level keeps it. A level the CLI does not take is not sent.
+  level keeps it. Default is a level of its own: picking it back reopens the
+  process without `--effort`, and no level is saved for the Bot. A level the CLI
+  does not take is not sent.
 - `isolateMcp` adds `--strict-mcp-config` for Claude Code, so only Anbot's
   loopback server is configured for the turn and the machine owner's own MCP
   servers and skills stay out of the Bot.

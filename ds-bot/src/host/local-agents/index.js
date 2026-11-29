@@ -13,7 +13,7 @@ import { LocalAgentAdapter } from './adapter.js'
 import { AcpEngine } from './acp.js'
 import { CodexEngine } from './codex.js'
 import { ClaudeEngine } from './claude.js'
-import { ENGINES, confirmsPromptStop, customRoute, engineOf as engineOfRoute, isLocalAgentRoute, secretNameOf, signInFor, signedInFor, validateCustom, validateOverride } from './engines.js'
+import { ENGINES, confirmsPromptStop, customRoute, engineOf as engineOfRoute, hasSecretRefs, isLocalAgentRoute, secretNameOf, signInFor, signedInFor, validateCustom, validateOverride } from './engines.js'
 import { findEngineExecutable, findExecutable, probeEnv, probeSignIn, probeVersion, refreshSearchDirs } from './discover.js'
 
 const SIGNED_IN_TTL_MS = 60_000
@@ -39,30 +39,36 @@ const spawnEngine = (kind, route, spec) => (kind === 'acp' ? new AcpEngine(route
     : new ClaudeEngine(route, spec, { findExecutable }))
 
 // A secret named in an agent's environment is written as `$DSH_SECRET_<NAME>`, as a
-// Bot's own shell sees it; the host fills it in when it starts the agent, so the
-// value never sits in the team file or in anything the page shows. The Bot the
-// session speaks for must be allowed to use it: a secret granted to another Bot,
-// or one that does not exist, is reported the same way, so the reply never says
-// whether a secret by that name exists.
-export function resolveSecretEnv(env, rt, sessionId) {
-  if (env === undefined) return undefined
-  // A probe serves no Bot: the variables that name secrets are left out of it
-  // rather than answered with one Bot's token.
-  if (sessionId === undefined) {
-    return Object.fromEntries(Object.entries(env).filter(([, value]) => secretNameOf(value) === undefined))
+// Bot's own shell sees it; the host fills it in, so the value never sits in the team
+// file or in anything the page shows. The Bot the session speaks for must be allowed
+// to use it: a secret granted to another Bot, or one that does not exist, is reported
+// the same way, so the reply never says whether a secret by that name exists.
+// `envOf` is read at every start, so a grant taken away since the driver was made
+// fails the next start instead of handing the old value to a new process.
+export function secretEnvOf(spec, rt, sessionId) {
+  if (spec === undefined || !hasSecretRefs(spec)) return { env: spec?.env ?? {}, envOf: undefined }
+  return {
+    env: spec.env,
+    envOf: () => {
+      if (sessionId === undefined) return withoutSecretRefs(spec.env)
+      const botId = rt.selfOf?.(sessionId)
+      return Object.fromEntries(Object.entries(spec.env ?? {}).map(([key, value]) => {
+        const name = secretNameOf(value)
+        if (name === undefined) return [key, value]
+        if (botId === undefined || rt.canUseSecret?.(name, botId) !== true) throw new Error(`Missing secret "${name}" referenced as $DSH_SECRET_${name}`)
+        return [key, rt.secretValue(name)]
+      }))
+    },
   }
-  const botId = rt.selfOf?.(sessionId)
-  return Object.fromEntries(Object.entries(env).map(([key, value]) => {
-    const name = secretNameOf(value)
-    if (name === undefined) return [key, value]
-    if (botId === undefined || rt.canUseSecret?.(name, botId) !== true) throw new Error(`Missing secret "${name}" referenced as $DSH_SECRET_${name}`)
-    return [key, rt.secretValue(name)]
-  }))
 }
+
+// A probe serves no Bot: the variables that name secrets are left out of it
+// rather than answered with one Bot's token.
+export const withoutSecretRefs = env => Object.fromEntries(Object.entries(env ?? {}).filter(([, value]) => secretNameOf(value) === undefined))
 
 export const spawnEngineWithSecrets = rt => (kind, route, spec, options) => spawnEngine(kind, route, {
   ...spec,
-  env: resolveSecretEnv(spec.env, rt, options?.sessionId),
+  ...secretEnvOf(spec, rt, options?.sessionId),
 })
 
 export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersion: checkVersion = probeVersion, now = Date.now } = {}) {
@@ -86,6 +92,14 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   // The spec a route runs with, overrides included. A route the user pointed at a
   // command of their own counts as found even when the built-in scan misses it.
   const specOf = route => engineOfRoute(route, customAgents(), overrides())
+
+  // Every Session a Bot speaks through, including its earlier parts and tasks.
+  const sessionIdsOf = (botId) => {
+    const bot = rt.botOf?.(botId)
+    if (bot === undefined) return []
+    return [bot.id, bot.sessionId, ...(bot.segments ?? []).map(segment => segment.sessionId), ...(bot.tasks ?? []).map(task => task.sessionId), ...(rt.groupSessionsOf?.(botId) ?? [])]
+      .filter(id => typeof id === 'string')
+  }
 
   // Only CLIs found on this machine get a route; the scan result feeds the page.
   const found = new Map()
@@ -268,6 +282,11 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     registration?.()
     await Promise.all([initialScan, adapter.dispose()])
   }, 'ds-bot: local agents')
+  // A deleted Bot leaves nothing of itself in the adapter: its per-Session drivers
+  // held its secrets resolved, and the Sessions are gone with it.
+  rt.onBotDelete?.((botId) => {
+    for (const sessionId of sessionIdsOf(botId)) void adapter.forgetSession(sessionId)
+  })
 
   // ---------------------------------------------------------------------------
   // Helpers the rest of the host asks.
@@ -484,6 +503,9 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     isLocalAgentAvailable: route => registeredRoutes.has(route),
     engineNameOf: ref => (isLocalAgentRef(ref) ? adapter.providerInfo(splitRef(ref).provider).name : `the model ${ref}`),
     closeLocalAgentSession: (sessionId, reason) => adapter.closeSession(sessionId, reason),
+    // A Session that is spent (archived, moved on, or its Bot deleted) leaves no
+    // per-Session driver behind: it held an environment resolved for that Bot.
+    forgetLocalAgentSession: sessionId => adapter.forgetSession(sessionId),
     localAgentLaunchPreset: sessionId => adapter.live.get(String(sessionId))?.preset,
     // The parts module's view of a CLI session's context, and the requests it makes of
     // the CLI when the conversation grows long: condense, write the handoff note, and
