@@ -9,6 +9,7 @@ import { SPRING_POP } from './motion.js'
 import { BotMark } from './mark.js'
 import { MAIN_LOOK } from './characters.js'
 import { showsDshRow } from './dsh-offer.js'
+import { PrivacyPage } from './privacy-page.js'
 
 // The length of the mark's `done` hop (bt-done in styles.js).
 const CHEER_MS = 1800
@@ -62,7 +63,7 @@ function dshHint(dsh, shown) {
 
 const linkProps = href => ({ className: 'bt-soft bt-soft-sm bt-about-link', href, target: '_blank', rel: 'noopener noreferrer' })
 
-export function AboutPage({ useUpdate, actions, run, Section, Row, Switch = null, onStartTour = null }) {
+export function AboutPage({ useUpdate, actions, run, Section, Row, Switch = null, roster = null, onStartTour = null }) {
   const update = useUpdate(value => value) ?? {}
   const [checking, setChecking] = useState(false)
   const [stars, setStars] = useState(null)
@@ -134,6 +135,7 @@ export function AboutPage({ useUpdate, actions, run, Section, Row, Switch = null
             h(Switch, { label: t('Automatic updates'), on: update.ownApp.autoUpdate, onChange: on => run(actions.setOwnAppAutoUpdate(on)) }))
         : null,
       dsh?.current ? h(Row, { label: 'DeepSeek Harness', hint: dshHint(dsh, dshShown) }, dshControl) : null),
+    roster !== null ? h(PrivacyPage, { key: 'improve', roster, actions, run, Section }) : null,
     h(Section, { key: 'links', title: t('Links') },
       onStartTour ? h(Row, { label: t('Settings guide') }, h('button', { type: 'button', className: 'bt-soft bt-soft-sm bt-with-icon', onClick: onStartTour }, h(CompassIcon), t('Start'))) : null,
       repo ? h(Row, { label: t('Source code'), hint: repo.replace(/^https:\/\//, '') }, h('a', linkProps(repo), h(GitHubMark), t('Open'))) : null,

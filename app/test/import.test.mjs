@@ -318,7 +318,7 @@ const TEAM_SESSIONS = [['--team--', 'session-a'], ['--team--', 'session-a2'], ['
 async function serialTeamSizes(from, team, { budget = 2000, now = Date.now } = {}) {
   const { lstat, readdir } = disk.promises
   const regenerable = new Set(['node_modules', '.venv', '__pycache__', '.pnpm-store', '.next'])
-  const leftBehind = new Set(['state.lock', 'inflight.json', 'workspace'])
+  const leftBehind = new Set(['state.lock', 'inflight.json', 'workspace', 'telemetry.json'])
   const over = Symbol('over budget')
   const clock = { until: now() + budget, now }
   const measure = async (path, tally, regen = false) => {
@@ -461,6 +461,7 @@ function oldHome(root) {
   write(join(from, 'bot', 'state.json'), JSON.stringify(TEAM))
   write(join(from, 'bot', 'state.lock'), '{}')
   write(join(from, 'bot', 'inflight.json'), '{}')
+  write(join(from, 'bot', 'telemetry.json'), JSON.stringify({ id: '11111111-1111-4111-8111-111111111111', day: '2026-11-29', turns: 4 }))
   write(join(from, 'bot', 'memory', 'session-a.md'), 'remember')
   write(join(from, 'bot', 'workspace', 'notes.txt'), 'old notes')
   write(join(from, 'bot', 'workspace', 'kept.txt'), 'old kept')
@@ -514,7 +515,9 @@ describe('importTeam', () => {
     assert.equal(team.workspaceId, undefined)
     assert.deepEqual(team.agents, {})
     assert.equal(readFileSync(join(to, 'bot', 'memory', 'session-a.md'), 'utf8'), 'remember')
-    for (const name of ['state.lock', 'inflight.json', 'workspace']) assert.equal(existsSync(join(to, 'bot', name)), false, name)
+    // telemetry.json holds this install's anonymous id, which is not the team: a new
+    // install makes its own.
+    for (const name of ['state.lock', 'inflight.json', 'workspace', 'telemetry.json']) assert.equal(existsSync(join(to, 'bot', name)), false, name)
   })
 
   test('copies every Session the team names into the same folder group, and only those', () => {

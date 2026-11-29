@@ -80,6 +80,9 @@ const child = spawn(ELECTRON, [
     DSH_DESKTOP_HOST_INSPECT_PORT: ports.host,
     DSH_DESKTOP_OPEN_DEVTOOLS: process.env.DSH_DESKTOP_OPEN_DEVTOOLS ?? '0',
     ELECTRON_ENABLE_LOGGING: '1',
+    // A desktop run on a test bench is not a usage sample, whoever starts it.
+    ANBOT_TELEMETRY: '0',
+    ANBOT_TELEMETRY_URL: 'http://127.0.0.1:9',
   },
 })
 child.once('exit', (code, signal) => {

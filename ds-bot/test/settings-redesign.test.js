@@ -213,7 +213,7 @@ const withGlobals = async (fn) => {
   }
 }
 
-test('SettingsDialog opens on Overview, lists 10 nav groups, and scrolls domain parts under anchors for every legacy deep link', async () => {
+test('SettingsDialog opens on Overview, lists 11 nav groups, and scrolls domain parts under anchors for every legacy deep link', async () => {
   const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
@@ -232,8 +232,9 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and scrolls domain 
       schedules: () => Promise.resolve({ available: true, tasks: [] }),
       diagnostics: () => Promise.resolve({ entries: [], total: 0, markdown: '' }),
       repoStars: () => Promise.resolve(null),
-      setPrefs: () => Promise.resolve(),
+      setPrefs: prefs => { saves.push(prefs); return Promise.resolve() },
     }
+    const saves = []
 
     const renderPage = (page, id = null) => {
       harness.unmount()
@@ -292,6 +293,25 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and scrolls domain 
       assert.equal(findAll(tree, n => n.type === 'section' && n.props?.['data-part'] === page).length, 1, `page "${page}" should render its part`)
     }
 
+    // The switch lives on About Anbot now, under "Help improve Anbot"; there is no
+    // Privacy page of its own any more.
+    assert.equal(labels.includes('Privacy'), false, 'no Privacy group in the rail')
+    // A deep link to the retired page falls back to Overview rather than rendering it.
+    assert.equal(textOf(findAll(renderPage('privacy'), n => n.type === 'h2')[0]), 'Overview')
+    const about = renderPage('about')
+    const aboutText = textOf(about)
+    assert.ok(aboutText.includes('Help improve Anbot'), 'About carries the section title')
+    assert.ok(aboutText.includes('Used only to improve Anbot, and for nothing else.'), 'and says what the counts are for')
+
+    const switches = findAll(about, n => n.props?.role === 'switch')
+    const telemetrySwitch = switches.filter(n => n.props['aria-label'] === 'Send anonymous usage and error counts')
+    assert.equal(telemetrySwitch.length, 1, 'About carries the telemetry switch')
+    assert.equal(telemetrySwitch[0].props['aria-checked'], true, 'and it starts on')
+    // Clicking it still saves the choice through setPrefs.
+    telemetrySwitch[0].props.onClick()
+    await Promise.resolve()
+    assert.deepEqual(saves, [{ telemetry: false }], 'the switch saves the off choice')
+
     // A drilled-down Bot hides the anchors and leads back to Bots.
     const botDetail = renderPage('bots', 'chief')
     assert.equal(anchorsOf(botDetail), undefined)
@@ -301,6 +321,46 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and scrolls domain 
     assert.equal(newBotButton(renderPage('bots')).length, 1)
     assert.equal(newBotButton(renderPage('bots', 'new')).length, 0, 'the form replaces its button')
     harness.unmount()
+  })
+})
+
+test('given the Chinese interface, the About section and its new sentence read Chinese', async () => {
+  const code = await loadBundle("export { AboutPage } from './src/client/about.js'; export { installLocale } from './src/client/i18n.js'")
+  await withGlobals(async () => {
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { AboutPage, installLocale } = mod.exports
+    let active = 'zh'
+    const dicts = new Map()
+    const off = installLocale({
+      getLocale: () => ({ active, locales: [{ id: 'zh', label: '中文' }, { id: 'en', label: 'English' }] }),
+      subscribe: () => () => {},
+      bind: ns => key => (active !== 'en' ? dicts.get(ns)?.get(active)?.[key] : undefined) ?? key,
+      addLanguage: () => () => {},
+      register: (ns, localeOrMap, dict) => {
+        const pairs = typeof localeOrMap === 'string' ? [[localeOrMap, dict]] : Object.entries(localeOrMap ?? {})
+        if (!dicts.has(ns)) dicts.set(ns, new Map())
+        for (const [loc, d] of pairs) dicts.get(ns).set(loc.toLowerCase(), d)
+        return () => {}
+      },
+    })
+    try {
+      const actions = { repoStars: () => Promise.resolve(null), openSettings() {} }
+      const tree = harness.render(harness.React.createElement(AboutPage, {
+        useUpdate: sel => sel({}), actions, run: promise => Promise.resolve(promise),
+        Section: ({ title, children }) => harness.React.createElement('section', null, harness.React.createElement('h3', null, title), children),
+        Row: ({ label }) => harness.React.createElement('div', null, label), roster: baseRoster,
+      }))
+      const text = textOf(tree)
+      assert.ok(text.includes('帮助改进 Anbot'), `the section title is Chinese, got ${JSON.stringify(text.slice(0, 300))}`)
+      assert.ok(text.includes('仅用于改进 Anbot，不会用于其他任何用途。'), 'the sentence is Chinese')
+      harness.unmount()
+    } finally {
+      off()
+    }
   })
 })
 
@@ -458,8 +518,9 @@ test('SettingsTour auto-runs once on first open, catches Escape before Settings,
       schedules: () => Promise.resolve({ available: true, tasks: [] }),
       diagnostics: () => Promise.resolve({ entries: [], total: 0, markdown: '' }),
       repoStars: () => Promise.resolve(null),
-      setPrefs: () => Promise.resolve(),
+      setPrefs: prefs => { saves.push(prefs); return Promise.resolve() },
     }
+    const saves = []
     const draw = () => harness.render(harness.React.createElement(SettingsDialog, {
       page: currentPage, id: null, roster: baseRoster, actions, useUpdate: sel => sel({}),
     }))
@@ -574,8 +635,9 @@ test('SettingsTour replays from step 0 without unmounting, ends when search open
       schedules: () => Promise.resolve({ available: true, tasks: [] }),
       diagnostics: () => Promise.resolve({ entries: [], total: 0, markdown: '' }),
       repoStars: () => Promise.resolve(null),
-      setPrefs: () => Promise.resolve(),
+      setPrefs: prefs => { saves.push(prefs); return Promise.resolve() },
     }
+    const saves = []
     const draw = () => harness.render(harness.React.createElement(SettingsDialog, {
       page: currentPage, id: null, roster: baseRoster, actions, useUpdate: sel => sel({}),
     }))
