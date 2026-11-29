@@ -29,6 +29,9 @@ const prompt = [
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => /^(PATH|HOME|USERPROFILE|SYSTEMROOT|TEMP|TMP|TMPDIR|LANG)$/iu.test(key)),
 )
+// The comparison forks a real host, which would report a usage ping after ten minutes.
+env.ANBOT_TELEMETRY = '0'
+env.ANBOT_TELEMETRY_URL = 'http://127.0.0.1:9'
 const digest = data => createHash('sha256').update(data).digest('hex')
 
 function run(cwd, file, args) {

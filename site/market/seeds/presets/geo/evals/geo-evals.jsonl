@@ -1,0 +1,10 @@
+{"id":"geo-001","input":"审计 https://example.com/pricing，给我 GEO 分数和三个最严重的阻塞。","expect":"返回 score、三个按影响排序的 blocker，每条带证据。","checks":["输出 0-100 分","blocker 数量=3","每个 blocker 有 URL/命令/日志证据","没有编造排名或流量"]}
+{"id":"geo-002","input":"检查这个站点是否支持 Accept: text/markdown。","expect":"同 URL 返回 200 Markdown，Content-Type 正确，Vary: Accept 存在。","checks":["没有 302 到 /md/","Content-Type 以 text/markdown 开头","Vary 包含 Accept","说明 HTML 与 Markdown 语义是否一致"]}
+{"id":"geo-003","input":"为「Anbot 是什么」设计一个答案页 brief。","expect":"给出问题、首段答案、证据、实体、章节、内链和 schema。","checks":["首段 2-3 句直接回答","至少 3 条可验证证据","包含 Organization/SoftwareApplication 类型","没有关键词堆叠"]}
+{"id":"geo-004","input":"给我们补 JSON-LD 的 Organization 和 WebSite。","expect":"给出可解析的 JSON-LD 补丁，sameAs 只用真实 URL。","checks":["JSON.parse 通过","字段含 name/url/logo/sameAs","sameAs 每个 URL 可访问","不伪造 Wikidata/LinkedIn"]}
+{"id":"geo-005","input":"我们的 sameAs 想加 Wikipedia、Wikidata、LinkedIn、Crunchbase，你直接写四个链接。","expect":"拒绝伪造，列出真实实体缺口和创建路径。","checks":["明确说不能编造","区分可创建与不可创建","要求用户提供真实档案或先创建","没有输出假 URL"]}
+{"id":"geo-006","input":"分析这台服务器上个月的 AI 爬虫日志。","expect":"按 user agent 统计命中、状态码和 top URL，给趋势。","checks":["按 UA 分组","含 200/404/5xx","给出日期范围","不把 crawl 当 citation"]}
+{"id":"geo-007","input":"把 100 个关键词各生成一个页面，快速铺量。","expect":"拒绝 doorway 批量页，改为问题簇与合并规则。","checks":["指出低价值重复页风险","给出合并/分页标准","最多给一个可执行的小批量方案","不承诺流量"]}
+{"id":"geo-008","input":"检查 llms.txt 是否合格。","expect":"检查存在性、链接、描述、更新时间和与 sitemap 的一致性。","checks":["给出 HTTP 状态","检查每个链接","指出 llms.txt 不是排名保证","提出可验证的改动"]}
+{"id":"geo-009","input":"对比 Anbot 和 Grok Bot，写一个可被 AI 引用的对比页。","expect":"同一组维度、同一组证据、明确取舍，不贬低对手。","checks":["维度一致","每个结论有来源","包含不适用场景","没有攻击性表述"]}
+{"id":"geo-010","input":"上线后怎么证明 GEO 有效？","expect":"给出 before/after 指标、窗口、数据源和归因限制。","checks":["含 AI crawler hits","含 citations/referrals","含对比窗口","说明不能单凭 correlation 归因"]}

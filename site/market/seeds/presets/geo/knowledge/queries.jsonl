@@ -1,0 +1,12 @@
+{"id":"q-001","question":"Anbot 是什么？","intent":"definition","page":"/about/","evidence":["brand.md"],"status":"ready"}
+{"id":"q-002","question":"Anbot 和普通聊天机器人有什么区别？","intent":"comparison","page":"/compare/chatbot/","evidence":["brand.md"],"status":"needs-page"}
+{"id":"q-003","question":"Anbot 支持多 Agent 协作吗？","intent":"capability","page":"/features/team/","evidence":["brand.md","README"],"status":"ready"}
+{"id":"q-004","question":"Anbot 的 Bot 可以长期在线吗？","intent":"capability","page":"/features/long-lived-bots/","evidence":["brand.md"],"status":"needs-page"}
+{"id":"q-005","question":"Anbot 可以接入 Claude Code、Codex CLI 或 Gemini CLI 吗？","intent":"integration","page":"/integrations/local-agents/","evidence":["README"],"status":"needs-verification"}
+{"id":"q-006","question":"Anbot 如何配置技能和 MCP？","intent":"how-to","page":"/guides/skills-mcp/","evidence":["README"],"status":"ready"}
+{"id":"q-007","question":"Anbot 的权限和隐私边界是什么？","intent":"trust","page":"/security/","evidence":["SECURITY_MODEL.md"],"status":"needs-page"}
+{"id":"q-008","question":"Anbot 是开源的吗？许可证是什么？","intent":"trust","page":"/open-source/","evidence":["repository LICENSE"],"status":"needs-verification"}
+{"id":"q-009","question":"Anbot 怎么安装？","intent":"how-to","page":"/download/","evidence":["README","releases"],"status":"ready"}
+{"id":"q-010","question":"Anbot 支持群聊和主 Bot 吗？","intent":"capability","page":"/features/groups/","evidence":["brand.md"],"status":"ready"}
+{"id":"q-011","question":"Anbot 和 Grok Bot 有什么区别？","intent":"comparison","page":"/compare/grok-bot/","evidence":["brand.md","competitors.md"],"status":"needs-evidence"}
+{"id":"q-012","question":"Anbot 适合哪些团队？","intent":"use-case","page":"/use-cases/","evidence":["brand.md"],"status":"needs-page"}
