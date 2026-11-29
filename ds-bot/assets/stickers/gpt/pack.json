@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "gpt",
+  "label": "GPT · 白龙",
+  "kind": "persona",
+  "format": "chat-sticker",
+  "sizes": [
+    300,
+    240
+  ],
+  "accent": "#D9C6A3",
+  "count": 7,
+  "stickers": [
+    {
+      "id": "open",
+      "caption": "在",
+      "frame": "open",
+      "files": {
+        "300": "300/open.png",
+        "240": "240/open.png"
+      }
+    },
+    {
+      "id": "closed",
+      "caption": "稍等",
+      "frame": "closed",
+      "files": {
+        "300": "300/closed.png",
+        "240": "240/closed.png"
+      }
+    },
+    {
+      "id": "p0",
+      "caption": "准备",
+      "frame": "p0",
+      "files": {
+        "300": "300/p0.png",
+        "240": "240/p0.png"
+      }
+    },
+    {
+      "id": "p1",
+      "caption": "起飞",
+      "frame": "p1",
+      "files": {
+        "300": "300/p1.png",
+        "240": "240/p1.png"
+      }
+    },
+    {
+      "id": "p2",
+      "caption": "展翼",
+      "frame": "p2",
+      "files": {
+        "300": "300/p2.png",
+        "240": "240/p2.png"
+      }
+    },
+    {
+      "id": "p3",
+      "caption": "收住",
+      "frame": "p3",
+      "files": {
+        "300": "300/p3.png",
+        "240": "240/p3.png"
+      }
+    },
+    {
+      "id": "sig",
+      "caption": "交给我",
+      "frame": "sig",
+      "files": {
+        "300": "300/sig.png",
+        "240": "240/sig.png"
+      }
+    }
+  ]
+}

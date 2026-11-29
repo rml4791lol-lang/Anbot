@@ -2,13 +2,13 @@
 
 English | [中文](README.zh.md) · [Docs](docs/README.md) · [Vision](docs/vision.md) · [Known issues](docs/known-issues.md) · [Contributing](CONTRIBUTING.md)
 
-![Status](https://img.shields.io/badge/release-v0.0.1-green) ![License](https://img.shields.io/badge/license-Apache_2.0-green) ![Bot team](https://img.shields.io/badge/team-multi--agent-2F6BFF)
+![Status](https://img.shields.io/badge/release-v0.0.4-green) ![License](https://img.shields.io/badge/license-Apache_2.0-green) ![Bot team](https://img.shields.io/badge/team-multi--agent-2F6BFF)
 
 **Anbot is an open-source, multi-agent workspace: a team of persistent Bots that works in your real folder.** A Main Bot splits the job; specialist Bots pick it up; the team shares memory, group chats and the same workspace. It shows what it understood, who is working, which files changed, and why it counts as done. You can pause, take over the folder yourself, and hand it back.
 
 It ships as a desktop app for Windows, macOS and Linux, a plugin, and a Docker service. Your team, chats, memory, credentials and execution records stay on your own computer.
 
-> The first public release, v0.0.1, is on the [Releases page](https://github.com/rml4791lol-lang/Anbot/releases/latest). This release ships `Anbot-0.0.1-win-x64.exe` (with its `.exe.blockmap`), `Anbot-0.0.1-mac-arm64.zip`, `Anbot-0.0.1-mac-x64.zip` and `Anbot-0.0.1-android.apk`, plus `latest.yml` and `SHA256SUMS.txt` (the checksums cover the APK and every desktop package). No Linux package is part of this release: Linux builds from source, see below. There is no installable iOS package in this release. You can also build Anbot from source or install it as a DSH plugin.
+> The current public release, v0.0.4, is on the [Releases page](https://github.com/rml4791lol-lang/Anbot/releases/latest). This release ships `Anbot-0.0.4-win-x64.exe` (with its `.exe.blockmap`), `Anbot-0.0.4-mac-arm64.zip`, `Anbot-0.0.4-mac-x64.zip` and `Anbot-0.0.4-android.apk`, plus `latest.yml` and `SHA256SUMS.txt` (the checksums cover the APK and every desktop package). No Linux package is part of this release: Linux builds from source, see below. There is no installable iOS package in this release. You can also build Anbot from source or install it as a DSH plugin.
 
 > **Practical reference:** [30 task guides](https://rml4791lol-lang.github.io/Anbot/guides/) cover tasks, integrations, comparisons and FAQ; [3,000 scenario pages](https://rml4791lol-lang.github.io/Anbot/playbooks/) cover 100 tasks × 30 team, platform, data, tool and delivery constraints. [About Anbot](https://rml4791lol-lang.github.io/Anbot/about/)
 
@@ -58,7 +58,7 @@ Behind a proxy or registry mirror, set `npm_config_proxy` / `npm_config_https_pr
 
 ### Desktop app (Windows, macOS, Linux)
 
-Prebuilt packages for v0.0.1 are on the [latest release](https://github.com/rml4791lol-lang/Anbot/releases/latest): a Windows installer, macOS zips (arm64 and x64), and the Android APK. This release has no Linux package; build it from source with the steps below. No iOS package is published. To build from source:
+Prebuilt packages for v0.0.4 are on the [latest release](https://github.com/rml4791lol-lang/Anbot/releases/latest): a Windows installer, macOS zips (arm64 and x64), and the Android APK. This release has no Linux package; build it from source with the steps below. No iOS package is published. To build from source:
 
 ```sh
 git clone https://github.com/rml4791lol-lang/Anbot.git
@@ -133,7 +133,23 @@ The Relay Server must serve the web build: run `npm ci && npm run export:web` in
 
 Other agents on this computer (Claude Desktop, Cursor, Codex, Antigravity, or your own scripts) can call your Bots and group chats through the unified local API gateway. Open **Settings → Connect → API**, turn it on (off by default, bound to `127.0.0.1:17830`), and create scoped, revocable Bearer tokens. Each token is shown once and stored as a salted hash; private Bots stay excluded unless explicitly confirmed per token.
 
-The same local gateway serves versioned `/v1/*` REST + SSE endpoints, Streamable HTTP MCP (`/mcp`), an optional OpenAI-compatible adapter (`/compat/openai/v1/*`), and the `ds-bot` CLI (`ds-bot mcp` stdio bridge, `ds-bot send`, `ds-bot event`). Existing `mcp.json` setups and `npx -p ds-bot ds-bot-mcp` commands migrate automatically. See the [design](docs/plans/2026-11-21-external-api.md).
+The same local gateway serves versioned `/v1/*` REST + SSE endpoints, Streamable HTTP MCP (`/mcp`), an optional OpenAI-compatible adapter (`/compat/openai/v1/*`), and the `ds-bot` CLI. Existing `mcp.json` setups and `npx -p ds-bot ds-bot-mcp` commands migrate automatically. See the [design](docs/plans/2026-11-21-external-api.md).
+
+The CLI (`ds-bot`, with `--endpoint`, `--token-file` and `--json` on every command):
+
+| Command | Does |
+|---|---|
+| `ds-bot mcp` | Bridge stdio MCP to `/mcp` |
+| `ds-bot send --bot\|--group <id> --text "..."` | Start a Run; `--wait <sec>`, `--stream`, `--task`, `--title`, `--mentions`, `--idempotency-key` |
+| `ds-bot run <runId>` | Inspect, `--cancel`, or `--watch` a Run (follows its SSE stream and resumes after a drop) |
+| `ds-bot runs` | List recent Runs: `--status`, `--target`, `--limit` |
+| `ds-bot respond <runId> --action-id <id>` | Answer a Run waiting for a human: `--choice allow\|reject`, `--answer`, or `--action <id> --values <json>` |
+| `ds-bot history --bot\|--group <id>` | Read recent messages: `--limit`, `--cursor` |
+| `ds-bot bots` / `groups` | List authorized Bots or group chats |
+| `ds-bot event ...` | Submit an external event |
+| `ds-bot health` / `doctor` | Check the gateway, or repair stale DSH pins |
+
+A Run's status decides the exit code, so a script can branch on it: `0` completed (or a command that starts no Run succeeded), `3` waiting for a human, `4` failed or stopped, `5` missing or rejected token, `6` not finished yet (queued or running, for example when `--wait` timed out), `2` usage error, `1` anything else. `send --stream` stops at a human card with exit `3` unless `--on-human keep` keeps following the stream, and `--json` prints errors as `{"error":{"code","message"}}` on stdout.
 
 ### Bot
 
@@ -224,7 +240,7 @@ All data stays on your computer: in the data folder chosen for the desktop app (
 - **Coordination layer**: tell the Main Bot a goal and it splits the work, picks bots, prepares workspaces, tracks dependencies and reports acceptance by itself. For now you arrange the delegation.
 - **Multi-bot workflow view**: one picture of every bot's dependencies, progress and approvals.
 - **Bot forge and self-builder**: assemble a new bot by conversation, and let Anbot change its own code.
-- **Code signing and distribution**: v0.0.1 attaches the Windows installer (`Anbot-0.0.1-win-x64.exe`), Authenticode-signed on CI with a project self-signed PFX (SHA-256 digest, RFC 3161 timestamp); the certificate is self-signed (CN=Anbot Release Signing), not issued by a commercial CA, so other machines still show an unknown publisher in SmartScreen. macOS zips are signed with the project's own certificate (the same one in every release) and not notarized. The Android APK is signed with the upload keystore (v1 JAR + v2 + v3). `latest.yml` and `SHA256SUMS.txt` are attached; the checksums cover the APK and every desktop package. No Linux package or `latest-linux.yml` is attached in this release, so the Linux targets build from source only. There is no installable iOS package in this release: there is no Apple Developer account yet, and no `.ipa` is built or uploaded. The Windows installer updates through electron-updater; the macOS app updates itself from the release's signed zip: it checks an Ed25519 signature over the zip with the public key shipped in the app, swaps the bundle after the app quits, and puts the old one back if anything fails. Without a shipped key, or for a release without a signed zip, macOS opens the Releases download page for a manual replace. Because every release carries the same signing certificate, macOS keeps the app's Accessibility, Screen Recording and other system permissions across updates; only the first upgrade from an ad-hoc signed build (0.0.4 and earlier) asks for them once more. Anbot's own settings and data live outside the app bundle and are untouched by an update. Per-platform trust states, first-install approval steps and the Android upload key are documented in [Signing and trust](docs/dev/release-signing.md).
+- **Code signing and distribution**: v0.0.4 attaches the Windows installer (`Anbot-0.0.4-win-x64.exe`), Authenticode-signed on CI with a project self-signed PFX (SHA-256 digest, RFC 3161 timestamp); the certificate is self-signed (CN=Anbot Release Signing), not issued by a commercial CA, so other machines still show an unknown publisher in SmartScreen. macOS zips are signed with the project's own certificate (the same one in every release) and not notarized. The Android APK is signed with the upload keystore (v1 JAR + v2 + v3). `latest.yml` and `SHA256SUMS.txt` are attached; the checksums cover the APK and every desktop package. No Linux package or `latest-linux.yml` is attached in this release, so the Linux targets build from source only. There is no installable iOS package in this release: there is no Apple Developer account yet, and no `.ipa` is built or uploaded. The Windows installer updates through electron-updater; the macOS app updates itself from the release's signed zip: it checks an Ed25519 signature over the zip with the public key shipped in the app, swaps the bundle after the app quits, and puts the old one back if anything fails. Without a shipped key, or for a release without a signed zip, macOS opens the Releases download page for a manual replace. Because every release carries the same signing certificate, macOS keeps the app's Accessibility, Screen Recording and other system permissions across updates; only the first upgrade from an ad-hoc signed build (0.0.4 and earlier) asks for them once more. Anbot's own settings and data live outside the app bundle and are untouched by an update. Per-platform trust states, first-install approval steps and the Android upload key are documented in [Signing and trust](docs/dev/release-signing.md).
 
 ## How Anbot compares
 
@@ -239,7 +255,7 @@ Grok Bot is the closest product: both are teams of persistent Bots with memory, 
 | Models | Any DSH provider, including local models | Grok | Vendor models |
 | Control | X-Ray, checkpoints, takeover and return | Approvals; the work stays on its cloud computer | Plans and approvals; varies by product |
 | Extensions | Open presets, skills, MCP and plugins | Vendor presets and routines | Vendor marketplace or SDK |
-| Availability (Nov 2026) | Public v0.0.1 | Paid beta | Paid plans |
+| Availability (Nov 2026) | Public v0.0.4 | Paid beta | Paid plans |
 
 Big-tech agents here means OpenAI's agent, Anthropic's Claude Code, Google's Gemini CLI and Microsoft's Copilot agents. They are strong at single-agent execution and deep product integration; the runtime, model and extension surface are vendor-owned. Anbot keeps the code, the model choice and the extension surface open.
 
@@ -263,7 +279,7 @@ No. Teams, chats, memory, credentials and execution records stay local. Model re
 The models configured in DSH, including local models through DSH providers. The desktop app can also sign in with a ChatGPT plan for OpenAI models without an API key.
 
 **What can I run it on?**
-The desktop app runs on Windows, macOS and Linux; the plugin runs in DSH Desktop and DSH Web; Docker runs on a NAS or Linux server. v0.0.1 also ships an Android APK; it has no Linux installer or iOS package.
+The desktop app runs on Windows, macOS and Linux; the plugin runs in DSH Desktop and DSH Web; Docker runs on a NAS or Linux server. v0.0.4 also ships an Android APK; it has no Linux installer or iOS package.
 
 **Is Anbot open source?**
 Yes, under Apache 2.0.

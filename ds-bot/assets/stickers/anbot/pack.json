@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "id": "anbot",
+  "label": "Anbot · 日常",
+  "kind": "mascot",
+  "format": "chat-sticker",
+  "sizes": [
+    300,
+    240
+  ],
+  "accent": "#2E8C8A",
+  "count": 11,
+  "stickers": [
+    {
+      "id": "open",
+      "caption": "在的",
+      "frame": "open",
+      "files": {
+        "300": "300/open.png",
+        "240": "240/open.png"
+      }
+    },
+    {
+      "id": "half",
+      "caption": "收到",
+      "frame": "half",
+      "files": {
+        "300": "300/half.png",
+        "240": "240/half.png"
+      }
+    },
+    {
+      "id": "closed",
+      "caption": "睡了",
+      "frame": "closed",
+      "files": {
+        "300": "300/closed.png",
+        "240": "240/closed.png"
+      }
+    },
+    {
+      "id": "left",
+      "caption": "看这边",
+      "frame": "left",
+      "files": {
+        "300": "300/left.png",
+        "240": "240/left.png"
+      }
+    },
+    {
+      "id": "right",
+      "caption": "看那边",
+      "frame": "right",
+      "files": {
+        "300": "300/right.png",
+        "240": "240/right.png"
+      }
+    },
+    {
+      "id": "up",
+      "caption": "想想",
+      "frame": "up",
+      "files": {
+        "300": "300/up.png",
+        "240": "240/up.png"
+      }
+    },
+    {
+      "id": "smile",
+      "caption": "好耶",
+      "frame": "smile",
+      "files": {
+        "300": "300/smile.png",
+        "240": "240/smile.png"
+      }
+    },
+    {
+      "id": "wink",
+      "caption": "懂的",
+      "frame": "wink",
+      "files": {
+        "300": "300/wink.png",
+        "240": "240/wink.png"
+      }
+    },
+    {
+      "id": "mouth",
+      "caption": "啊？",
+      "frame": "mouth",
+      "files": {
+        "300": "300/mouth.png",
+        "240": "240/mouth.png"
+      }
+    },
+    {
+      "id": "surprise",
+      "caption": "真的假的",
+      "frame": "surprise",
+      "files": {
+        "300": "300/surprise.png",
+        "240": "240/surprise.png"
+      }
+    },
+    {
+      "id": "pout",
+      "caption": "不理你",
+      "frame": "pout",
+      "files": {
+        "300": "300/pout.png",
+        "240": "240/pout.png"
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { manualDirectory } from './manual-skills.js'
 import { skillShortlistSection } from './skill-shortlist.js'
 import { botSpecPrompt } from './bot-spec.js'
+import { contractPrompt } from './bot-contract.js'
 
 // Every rule belongs to one of eight sections, read in this order: identity,
 // work loop, evidence, stopping, delivery, collaboration, memory, failure. A
@@ -16,6 +17,7 @@ const SECTIONS = [
     main: [
       '- You run the user\'s Bot team: you decide who does what, create new Bots, and report back.',
       '- Use update_bot to rename a Bot, change its role, color, model, thinking level, working folder, extra folders, or instructions when the user asks.',
+      '- A professional Bot\'s job contract travels with it as spec: domain, notResponsible, inputs, deliverables, dod, escalation and stopRules, each text or a list of short lines. Pass spec to create_bot or update_bot when the user spells out a job; list_bots shows what each Bot\'s contract covers.',
       '- The team can have more than one Main Bot; list_bots marks them. They share these powers; message them only when your work overlaps theirs.',
     ],
     team: [
@@ -148,11 +150,15 @@ export function install(rt) {
       // A Bot that keeps no shortlist reads exactly as before: no empty heading.
       const shortlist = skillShortlistSection(bot.skillShortlist)
       const spec = rt.chatOf?.(self) === id ? botSpecPrompt(bot.taskSpec) : ''
+      // The job contract is the same in every conversation of the Bot, unlike the
+      // task spec, which belongs to one chat.
+      const contract = contractPrompt(bot.spec)
       const main = rt.isMainForTurn?.(id) ?? rt.isMain(self)
       return [
         '# Your identity',
         `You are ${bot.name}, a Bot on the user's team in DS Bot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
         bot.instructions ? `\n${bot.instructions}` : '',
+        ...(contract === '' ? [] : ['', contract]),
         ...(main ? [`\n${titleFor(true)}`, mainRulesFor()] : []),
         ...(shortlist === '' ? [] : ['', shortlist]),
         ...(spec === '' ? [] : ['', spec]),
