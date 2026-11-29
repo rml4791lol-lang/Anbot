@@ -136,11 +136,11 @@ export function telemetryEnabled() {
  */
 export async function anonymousId(home = installed?.home) {
   if (typeof home !== 'string' || home === '') return null
+  // With reporting off nothing may be handed an identity, nor quietly start one.
+  if (!telemetryEnabled()) return null
   const current = recordFor(home)
   const state = await loadInto(current)
   if (typeof state.id === 'string' && UUID.test(state.id)) return state.id
-  // With reporting off nothing may quietly start a new identity.
-  if (!telemetryEnabled()) return null
   state.id = randomUUID()
   await persistRecord(current)
   return state.id

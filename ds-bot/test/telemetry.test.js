@@ -83,6 +83,20 @@ test('a payload holds exactly the whitelisted fields and only whitelisted error 
   }
 })
 
+test('anonymousId gives null while the switch is off, even when the file still holds one', async (t) => {
+  const home = dir(t)
+  capture()
+  const { rt } = host({ home })
+  const id = await anonymousId(home)
+  assert.match(id, /^[0-9a-f]{8}-/)
+  // The switch off before anything deletes the file: the id on disk must not be handed out.
+  rt.state.prefs.telemetry = false
+  assert.equal(await anonymousId(home), null)
+  assert.equal(await rt.telemetry.anonymousId(), null)
+  rt.state.prefs.telemetry = true
+  assert.equal(await anonymousId(home), id)
+})
+
 test('turning the switch off sends nothing and deletes the id; turning it on makes a new one', async (t) => {
   const home = dir(t)
   const calls = capture()
