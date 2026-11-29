@@ -5,7 +5,14 @@ from datetime import date
 ROOT = Path(__file__).resolve().parents[1] / 'dist'
 BASE = os.environ.get('SITE_URL', 'https://rml4791lol-lang.github.io/Anbot').rstrip('/')
 SITE = BASE + '/'
-VERSION = os.environ.get('APP_VERSION', '0.0.1')
+def _version():
+    # Standalone runs read the same file the build reads; APP_VERSION wins.
+    if os.environ.get('APP_VERSION'):
+        return os.environ['APP_VERSION']
+    app = Path(__file__).resolve().parents[2] / 'app' / 'package.json'
+    return json.loads(app.read_text())['version']
+
+VERSION = _version()
 DATE = os.environ.get('BUILD_DATE', '2026-11-27')
 spec = importlib.util.spec_from_file_location('g', str(Path(__file__).resolve().parent / 'guides-data.py'))
 g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
