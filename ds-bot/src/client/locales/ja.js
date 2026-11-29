@@ -120,7 +120,7 @@ export const JA = {
   'Definition of done': '完了の基準',
   Escalation: '人に戻すとき',
   'Stop rules': '止めるとき',
-  'What this Bot owns, hands back, and treats as done. One line per item.': 'この Bot が担うこと、返すもの、完了の基準。1 行に 1 項目。',
+  'What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.': 'この Bot が担うこと、返すもの、完了の基準。1 行に 1 項目、最大 {items} 行・{max} 文字。',
   'Not set': '未設定',
   '{count} of {total} fields': '{count}/{total} 項目',
   'Reload task spec': 'タスク仕様を再読み込み',

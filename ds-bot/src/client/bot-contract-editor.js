@@ -17,6 +17,8 @@ const FIELDS = [
 
 const linesOf = value => (Array.isArray(value) ? value : value === undefined ? [] : [value]).join('\n')
 const itemsOf = text => text.split('\n').map(line => line.trim()).filter(Boolean)
+const ITEMS_MAX = 12
+const FIELD_MAX = 600
 
 // The Bot's job contract in its details, folded to one line until opened. A field saves
 // on blur like the Bot's other details; the host keeps the fields the editor leaves out.
@@ -34,12 +36,12 @@ export function BotContractEditor({ bot, actions, run, readOnly }) {
     h('span', { className: 'bt-section-title' }, t('Job contract')),
     h('span', { className: 'bt-contract-count' }, set === 0 ? t('Not set') : t('{count} of {total} fields', { count: set, total: FIELDS.length }))),
     open ? h('div', { className: 'bt-contract-body' },
-      h('p', { className: 'bt-note' }, t('What this Bot owns, hands back, and treats as done. One line per item.')),
+      h('p', { className: 'bt-note' }, t('What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.', { items: ITEMS_MAX, max: FIELD_MAX })),
       FIELDS.map(([name, label]) => h('label', { key: name, className: 'bt-set-row bt-bs-row bt-bs-stack' },
         h('span', { className: 'bt-bs-label' }, t(label)),
         readOnly
           ? h('span', { className: 'bt-contract-text' }, linesOf(spec[name]) || '—')
-          : h(InlineText, { label: t(label), value: linesOf(spec[name]), multiline: true, className: 'bt-bs-input bt-bs-area', onSave: text => save(name, text) })))) : null)
+          : h(InlineText, { label: t(label), value: linesOf(spec[name]), multiline: true, maxLength: FIELD_MAX, className: 'bt-bs-input bt-bs-area', onSave: text => save(name, text) })))) : null)
 }
 
 export const BOT_CONTRACT_CSS = `

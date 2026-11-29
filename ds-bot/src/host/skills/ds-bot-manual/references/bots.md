@@ -8,7 +8,9 @@ Open **Settings → Bots** and select a Bot. **Profile** contains **Name** and *
 
 The same name and avatar controls apply to Chief, the initial Main Bot. Editing them does not change its Main Bot rights.
 
-Call `list_bots` to inspect the team. Call `update_bot` without bot to change yourself. Supported fields include name, role, instructions, color, avatar, model, effort and work_dir. Instructions replace the old text; preserve rules the user still wants. Use an absolute working folder, such as /opt/projects/site. An empty work_dir returns to the team workspace. A folder change can need user approval.
+Call `list_bots` to inspect the team. Call `update_bot` without bot to change yourself. Supported fields include name, role, instructions, color, avatar, model, effort, work_dir and spec. Instructions replace the old text; preserve rules the user still wants. Use an absolute working folder, such as /opt/projects/site. An empty work_dir returns to the team workspace. A folder change can need user approval.
+
+The spec field is the Bot's job contract, for a professional Bot whose job the user spelled out. Its fields are domain (what it owns), notResponsible (what it does not), inputs (what it must receive first), deliverables (what it hands back), dod (the acceptance standard), escalation (when it hands work to the user) and stopRules (when it stops). Each field is text or a list of short lines, at most 12 lines and 600 characters. Leave a field out to keep its saved text; an empty value clears it; null clears the contract. domain, notResponsible, deliverables, dod and stopRules enter the Bot's prompt; inputs and escalation are stored but not yet used.
 
 Only a Main Bot can call `create_bot` or change another Bot with `update_bot`. Check for duplicates first. Do not invent a model preference: pass model or effort when the user names one. Only the user deletes a Bot or changes Main Bot status. There can be several Main Bots.
 

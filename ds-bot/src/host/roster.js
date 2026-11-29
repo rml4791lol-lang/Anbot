@@ -8,7 +8,7 @@ import { cleanAvatarImage } from './avatar.js'
 import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO_MAX, ROOM_TODO_TEXT_MAX, SECTION_COLORS, SECTION_NAME_MAX } from './constants.js'
 import { currentColor, isColor, normalize, unquote } from './text.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
-import { normalizeSpec, normalizeSpecPatch } from './bot-contract.js'
+import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.js'
 import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
@@ -309,7 +309,7 @@ export function install(rt) {
         ...(agentPreset === undefined ? {} : { agentPreset }),
         ...(presetBinding === undefined ? {} : { presetBinding }),
         ...(skills === undefined ? {} : { skillShortlist: skills }),
-        ...(contract === undefined ? {} : { spec: contract }),
+        ...(contract === undefined ? {} : { spec: orderedSpec(contract) }),
         packs: [],
       }
       if (main) state.mainBotIds.push(id)
@@ -591,7 +591,8 @@ export function install(rt) {
     if (skillShortlist === null) delete bot.skillShortlist
     else if (skillShortlist !== undefined) bot.skillShortlist = skillShortlist
     // Only the fields the change names are written; a field it clears leaves the
-    // contract, and a contract left with no field is no contract.
+    // contract, and a contract left with no field is no contract. The saved order is
+    // fixed, so loading the team again never reads the contract as a migration.
     if (contractPatch !== undefined) {
       const next = { ...bot.spec }
       for (const [name, value] of Object.entries(contractPatch)) {
@@ -599,7 +600,7 @@ export function install(rt) {
         else next[name] = value
       }
       if (Object.keys(next).length === 0) delete bot.spec
-      else bot.spec = next
+      else bot.spec = orderedSpec(next)
     }
     if (browserGrants !== undefined) {
       if (browserGrants === null) delete bot.browserGrants

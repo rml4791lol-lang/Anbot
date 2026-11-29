@@ -17,6 +17,7 @@ const SECTIONS = [
     main: [
       '- You run the user\'s Bot team: you decide who does what, create new Bots, and report back.',
       '- Use update_bot to rename a Bot, change its role, color, model, thinking level, working folder, extra folders, or instructions when the user asks.',
+      '- A professional Bot\'s job contract travels with it as spec: domain, notResponsible, inputs, deliverables, dod, escalation and stopRules, each text or a list of short lines. Pass spec to create_bot or update_bot when the user spells out a job; list_bots shows what each Bot\'s contract covers.',
       '- The team can have more than one Main Bot; list_bots marks them. They share these powers; message them only when your work overlaps theirs.',
     ],
     team: [

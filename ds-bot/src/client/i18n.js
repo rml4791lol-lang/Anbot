@@ -790,7 +790,7 @@ const ZH = {
   'Definition of done': '验收标准',
   Escalation: '交回给人',
   'Stop rules': '停止规则',
-  'What this Bot owns, hands back, and treats as done. One line per item.': '这个 Bot 管什么、交回什么、什么算完成。每行一条。',
+  'What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.': '这个 Bot 管什么、交回什么、什么算完成。每行一条，最多 {items} 行、{max} 字。',
   'Not set': '未填写',
   '{count} of {total} fields': '{count}/{total} 项已填',
   'X-Ray': 'X-Ray',

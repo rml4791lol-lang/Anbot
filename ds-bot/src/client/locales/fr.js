@@ -120,7 +120,7 @@ export const FR = {
   'Definition of done': 'Critère de fin',
   Escalation: 'Quand repasser à la personne',
   'Stop rules': "Quand s'arrêter",
-  'What this Bot owns, hands back, and treats as done. One line per item.': 'Ce que ce Bot couvre, rend et considère comme terminé. Un élément par ligne.',
+  'What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.': 'Ce que ce Bot couvre, rend et considère comme terminé. Un élément par ligne, jusqu’à {items} lignes et {max} caractères.',
   'Not set': 'Non défini',
   '{count} of {total} fields': '{count} sur {total} champs',
   'Reload task spec': 'Recharger la spécification',

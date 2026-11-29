@@ -248,7 +248,7 @@ var JA = {
   "Definition of done": "完了の基準",
   Escalation: "人に戻すとき",
   "Stop rules": "止めるとき",
-  "What this Bot owns, hands back, and treats as done. One line per item.": "この Bot が担うこと、返すもの、完了の基準。1 行に 1 項目。",
+  "What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.": "この Bot が担うこと、返すもの、完了の基準。1 行に 1 項目、最大 {items} 行・{max} 文字。",
   "Not set": "未設定",
   "{count} of {total} fields": "{count}/{total} 項目",
   "Reload task spec": "タスク仕様を再読み込み",
@@ -3697,7 +3697,7 @@ var KO = {
   "Definition of done": "완료 기준",
   Escalation: "사람에게 넘길 때",
   "Stop rules": "멈추는 조건",
-  "What this Bot owns, hands back, and treats as done. One line per item.": "이 Bot이 맡는 일, 돌려주는 것, 완료 기준. 한 줄에 하나.",
+  "What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.": "이 Bot이 맡는 일, 돌려주는 것, 완료 기준. 한 줄에 하나, 최대 {items}줄·{max}자.",
   "Not set": "설정 안 됨",
   "{count} of {total} fields": "{count}/{total} 항목",
   "Reload task spec": "작업 명세 다시 불러오기",
@@ -7191,7 +7191,7 @@ var ES = {
   "Definition of done": "Criterio de terminado",
   Escalation: "Cuándo pasa a la persona",
   "Stop rules": "Cuándo se detiene",
-  "What this Bot owns, hands back, and treats as done. One line per item.": "Lo que este Bot cubre, entrega y considera terminado. Un elemento por línea.",
+  "What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.": "Lo que este Bot cubre, entrega y considera terminado. Un elemento por línea, hasta {items} líneas y {max} caracteres.",
   "Not set": "Sin definir",
   "{count} of {total} fields": "{count} de {total} campos",
   "Reload task spec": "Volver a cargar la especificación",
@@ -10685,7 +10685,7 @@ var FR = {
   "Definition of done": "Critère de fin",
   Escalation: "Quand repasser à la personne",
   "Stop rules": "Quand s'arrêter",
-  "What this Bot owns, hands back, and treats as done. One line per item.": "Ce que ce Bot couvre, rend et considère comme terminé. Un élément par ligne.",
+  "What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.": "Ce que ce Bot couvre, rend et considère comme terminé. Un élément par ligne, jusqu’à {items} lignes et {max} caractères.",
   "Not set": "Non défini",
   "{count} of {total} fields": "{count} sur {total} champs",
   "Reload task spec": "Recharger la spécification",
@@ -14134,7 +14134,7 @@ var DE = {
   "Definition of done": "Fertig heißt",
   Escalation: "Wann an die Person zurück",
   "Stop rules": "Wann stoppen",
-  "What this Bot owns, hands back, and treats as done. One line per item.": "Was dieser Bot übernimmt, zurückgibt und als fertig ansieht. Ein Eintrag pro Zeile.",
+  "What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.": "Was dieser Bot übernimmt, zurückgibt und als fertig ansieht. Ein Eintrag pro Zeile, bis zu {items} Zeilen und {max} Zeichen.",
   "Not set": "Nicht gesetzt",
   "{count} of {total} fields": "{count} von {total} Feldern",
   "Reload task spec": "Aufgabenspezifikation neu laden",
@@ -18284,7 +18284,7 @@ var ZH = {
   "Definition of done": "验收标准",
   Escalation: "交回给人",
   "Stop rules": "停止规则",
-  "What this Bot owns, hands back, and treats as done. One line per item.": "这个 Bot 管什么、交回什么、什么算完成。每行一条。",
+  "What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.": "这个 Bot 管什么、交回什么、什么算完成。每行一条，最多 {items} 行、{max} 字。",
   "Not set": "未填写",
   "{count} of {total} fields": "{count}/{total} 项已填",
   "X-Ray": "X-Ray",
@@ -61206,6 +61206,8 @@ var FIELDS = [
 ];
 var linesOf = (value) => (Array.isArray(value) ? value : value === void 0 ? [] : [value]).join("\n");
 var itemsOf = (text) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+var ITEMS_MAX = 12;
+var FIELD_MAX = 600;
 function BotContractEditor({ bot, actions, run: run2, readOnly }) {
   const [open, setOpen] = (0, import_react89.useState)(false);
   const spec = bot.spec ?? {};
@@ -61229,12 +61231,12 @@ function BotContractEditor({ bot, actions, run: run2, readOnly }) {
     open ? (0, import_react89.createElement)(
       "div",
       { className: "bt-contract-body" },
-      (0, import_react89.createElement)("p", { className: "bt-note" }, t("What this Bot owns, hands back, and treats as done. One line per item.")),
+      (0, import_react89.createElement)("p", { className: "bt-note" }, t("What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.", { items: ITEMS_MAX, max: FIELD_MAX })),
       FIELDS.map(([name, label]) => (0, import_react89.createElement)(
         "label",
         { key: name, className: "bt-set-row bt-bs-row bt-bs-stack" },
         (0, import_react89.createElement)("span", { className: "bt-bs-label" }, t(label)),
-        readOnly ? (0, import_react89.createElement)("span", { className: "bt-contract-text" }, linesOf(spec[name]) || "—") : (0, import_react89.createElement)(InlineText, { label: t(label), value: linesOf(spec[name]), multiline: true, className: "bt-bs-input bt-bs-area", onSave: (text) => save(name, text) })
+        readOnly ? (0, import_react89.createElement)("span", { className: "bt-contract-text" }, linesOf(spec[name]) || "—") : (0, import_react89.createElement)(InlineText, { label: t(label), value: linesOf(spec[name]), multiline: true, maxLength: FIELD_MAX, className: "bt-bs-input bt-bs-area", onSave: (text) => save(name, text) })
       ))
     ) : null
   );

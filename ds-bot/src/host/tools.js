@@ -10,7 +10,7 @@ import { within } from './folders.js'
 import { missingFileRefs } from './claims.js'
 import { absoluteLinks } from './links.js'
 import { NAME_MAX } from './requests.js'
-import { unquote } from './text.js'
+import { headOf, unquote } from './text.js'
 import { normalizeAcceptanceChecks } from './task-evidence.js'
 import { ownChatSessions, threadCurrentOfPart } from './threads.js'
 import { mentionSpans } from '../shared/mentions.js'
@@ -86,17 +86,22 @@ const SPEC_FIELD = description => ({
 })
 const SPEC_PARAM = {
   description: 'The Bot\'s job contract, for a professional Bot whose job the user spelled out. Each field is text or a list of short lines; an empty string clears that field. Leave the whole object out to keep the contract as it is.',
-  type: 'object',
-  additionalProperties: false,
-  properties: {
-    domain: SPEC_FIELD('What this Bot is responsible for'),
-    notResponsible: SPEC_FIELD('What this Bot does not do, and who does it instead'),
-    inputs: SPEC_FIELD('What the Bot must receive before it starts'),
-    deliverables: SPEC_FIELD('What it hands back, and in what form'),
-    dod: SPEC_FIELD('The acceptance standard for this job'),
-    escalation: SPEC_FIELD('When it hands the work back to the user'),
-    stopRules: SPEC_FIELD('When it stops working'),
-  },
+  oneOf: [
+    {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        domain: SPEC_FIELD('What this Bot is responsible for'),
+        notResponsible: SPEC_FIELD('What this Bot does not do, and who does it instead'),
+        inputs: SPEC_FIELD('What the Bot must receive before it starts'),
+        deliverables: SPEC_FIELD('What it hands back, and in what form'),
+        dod: SPEC_FIELD('The acceptance standard for this job'),
+        escalation: SPEC_FIELD('When it hands the work back to the user'),
+        stopRules: SPEC_FIELD('When it stops working'),
+      },
+    },
+    { type: 'null' },
+  ],
 }
 
 export function install(rt) {
@@ -156,6 +161,13 @@ export function install(rt) {
     return { error: `No group chat called "${unquote(ref)}" that you can see. Groups: ${groupNames(self)}.` }
   }
 
+  // The job contract as a Bot's line shows it: the fields it has, each short. A Main Bot
+  // reads every Bot's; another Bot reads only its own.
+  const contractLine = (bot, self) => {
+    if (bot.spec === undefined || (bot.id !== self && !rt.isMain(self))) return ''
+    const fields = Object.entries(bot.spec).map(([name, value]) => `${name}: ${headOf(Array.isArray(value) ? value.join('; ') : String(value), 80)}`)
+    return fields.length === 0 ? '' : `\n  contract: ${fields.join(' | ')}`
+  }
   const botLine = (bot, self) => {
     // A private Bot is only named to the others: not what it does, where, or what now.
     if (bot.private === true && bot.id !== self) return `- ${bot.name} (${[bot.role, 'private Bot, closed to other Bots'].filter(Boolean).join(', ')})`
@@ -164,7 +176,7 @@ export function install(rt) {
     const tags = [bot.role, section ? `section "${section}"` : '', model ? `model ${model}` : '', bot.workDir ? `works in ${bot.workDir}` : '', bot.extraDirs?.length ? `also works in ${bot.extraDirs.join(', ')}` : '', rt.isMain(bot.id) ? 'Main Bot' : '', bot.private === true ? 'private' : '', bot.id === self ? 'you' : ''].filter(Boolean).join(', ')
     const job = bot.instructions ? ` — ${bot.instructions.split('\n')[0].slice(0, 120)}` : ''
     const now = bot.id === self ? '' : `\n  now: ${rt.statusOf(bot.id)}`
-    return `- ${bot.name}${tags ? ` (${tags})` : ''}${job}${now}`
+    return `- ${bot.name}${tags ? ` (${tags})` : ''}${job}${contractLine(bot, self)}${now}`
   }
   // The Bots and group chats list_bots shows: the whole team, one Bot, one group's
   // members, or one Bot that must be in that group.
@@ -1144,7 +1156,7 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'create_bot',
-    description: 'Main Bot only. Create a new Bot on the user\'s team. It appears in the sidebar and greets the user.',
+    description: 'Main Bot only. Create a new Bot on the user\'s team. It appears in the sidebar and greets the user. Pass spec when the user spells out the job: domain, notResponsible, inputs, deliverables, dod, escalation and stopRules, each text or a list of short lines.',
     parameters: {
       name: { type: 'string', required: true, description: 'Short display name, e.g. "Researcher" or "Editor"' },
       role: { type: 'string', required: true, description: 'Two-to-four character role label shown under the name' },
@@ -1184,7 +1196,7 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'update_bot',
-    description: 'Change a Bot\'s name, role, color, profile picture, model, thinking level, working folder, extra folders, or instructions. Every Bot may change itself; only a Main Bot may change another Bot.',
+    description: 'Change a Bot\'s name, role, color, profile picture, model, thinking level, working folder, extra folders, instructions, or job contract (spec). Every Bot may change itself; only a Main Bot may change another Bot. A job contract says what a professional Bot owns, does not own, must receive, hands back, when it hands work to the user and when it stops; its fields are domain, notResponsible, inputs, deliverables, dod, escalation and stopRules.',
     parameters: {
       bot: { type: 'string', description: 'Current name of the Bot to change; leave out to change yourself' },
       name: { type: 'string', description: 'New name' },

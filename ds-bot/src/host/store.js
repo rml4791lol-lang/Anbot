@@ -11,7 +11,7 @@ import { homeLock } from './home-lock.js'
 import { currentColor, headOf, normalize, unquote } from './text.js'
 import { isActiveTask } from './threads.js'
 import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from './local-agents/engines.js'
-import { validateSpec } from './bot-contract.js'
+import { sameSpec, validateSpec } from './bot-contract.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
@@ -352,10 +352,11 @@ export function install(rt) {
         bot.capabilities = []
         migrated = true
       }
-      // A saved job contract keeps only its known fields, cut to their limits; a Bot
-      // without one, or with nothing left of it, keeps no field at all.
+      // A saved job contract keeps its known fields cleaned, and a field this version
+      // does not know is carried over as it is. The comparison ignores key order, so a
+      // contract written in any order is not read as a migration on every load.
       const spec = validateSpec(bot.spec)
-      if (JSON.stringify(spec) !== JSON.stringify(bot.spec)) {
+      if (!sameSpec(spec, bot.spec)) {
         if (spec === undefined) delete bot.spec
         else bot.spec = spec
         migrated = true

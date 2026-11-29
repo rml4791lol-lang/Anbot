@@ -120,7 +120,7 @@ export const DE = {
   'Definition of done': 'Fertig heißt',
   Escalation: 'Wann an die Person zurück',
   'Stop rules': 'Wann stoppen',
-  'What this Bot owns, hands back, and treats as done. One line per item.': 'Was dieser Bot übernimmt, zurückgibt und als fertig ansieht. Ein Eintrag pro Zeile.',
+  'What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.': 'Was dieser Bot übernimmt, zurückgibt und als fertig ansieht. Ein Eintrag pro Zeile, bis zu {items} Zeilen und {max} Zeichen.',
   'Not set': 'Nicht gesetzt',
   '{count} of {total} fields': '{count} von {total} Feldern',
   'Reload task spec': 'Aufgabenspezifikation neu laden',

@@ -120,7 +120,7 @@ export const KO = {
   'Definition of done': '완료 기준',
   Escalation: '사람에게 넘길 때',
   'Stop rules': '멈추는 조건',
-  'What this Bot owns, hands back, and treats as done. One line per item.': '이 Bot이 맡는 일, 돌려주는 것, 완료 기준. 한 줄에 하나.',
+  'What this Bot owns, hands back, and treats as done. One line per item, up to {items} lines and {max} characters.': '이 Bot이 맡는 일, 돌려주는 것, 완료 기준. 한 줄에 하나, 최대 {items}줄·{max}자.',
   'Not set': '설정 안 됨',
   '{count} of {total} fields': '{count}/{total} 항목',
   'Reload task spec': '작업 명세 다시 불러오기',
