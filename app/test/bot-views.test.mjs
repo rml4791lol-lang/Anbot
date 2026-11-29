@@ -11,6 +11,16 @@ import { BotViews, isBotId } from '../src/bot-views.mjs'
 // symbolic link to the folder.
 const folderLink = process.platform === 'win32' ? 'junction' : 'dir'
 
+// Async persistence runs on the event loop, so a fixed sleep races a loaded machine.
+async function waitFor(predicate, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs
+  while (!predicate()) {
+    if (Date.now() > deadline) return false
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+  return true
+}
+
 function fixture({ statePath, zoom = 1, ...extra } = {}) {
   const changes = []
   const handlers = new Map()
@@ -650,8 +660,7 @@ test('BotViews debounces async persistence, skips bounds-only place() writes, an
   manager.create('a', { tabId: 'T1', url: 'http://127.0.0.1:43118/one' })
   // Immediately after create(), state file is NOT yet synchronously written.
   assert.equal(existsSync(statePath), false, 'create() debounces persist instead of blocking with writeFileSync')
-  await new Promise(resolve => setTimeout(resolve, 90))
-  assert.equal(existsSync(statePath), true, 'debounced async persist writes state')
+  assert.equal(await waitFor(() => existsSync(statePath)), true, 'debounced async persist writes state')
   const before = JSON.parse(readFileSync(statePath, 'utf8'))
   assert.equal(before.bots.a.active, 'T1')
 
@@ -659,7 +668,10 @@ test('BotViews debounces async persistence, skips bounds-only place() writes, an
   writeFileSync(statePath, '{"sentinel":true}')
   manager.place('T1', { left: 10, top: 10, width: 300, height: 200 }, true)
   manager.place('T1', { left: 20, top: 20, width: 400, height: 300 }, true)
-  await new Promise(resolve => setTimeout(resolve, 90))
+  // Absence of a write cannot be polled for: wait out any debounce window a wrong
+  // implementation could have started, plus one macrotask for its async write.
+  await new Promise(resolve => setTimeout(resolve, 40 * 3))
+  await new Promise(resolve => setImmediate(resolve))
   assert.equal(readFileSync(statePath, 'utf8'), '{"sentinel":true}', 'pure bounds updates do not trigger disk writes')
 
   // Dispose flushes dirty state synchronously.
@@ -769,8 +781,7 @@ test('BotViews idle timer evicts idle hidden views, mutes hidden views, composes
   assert.equal(manager.sync('a').length, 3, 'popups are capped at maxTabsPerBot')
 
   // Idle timer evicts hidden idle tabs (T1 is shown, popups are hidden).
-  await new Promise(resolve => setTimeout(resolve, 120))
-  assert.equal(manager.sync('a').length, 1, 'hidden idle popups are evicted while shown T1 stays live')
+  assert.equal(await waitFor(() => manager.sync('a').length === 1), true, 'hidden idle popups are evicted while shown T1 stays live')
   assert.equal(manager.sync('a')[0].tabId, 'T1')
 
   // forget(botId) terminates connected WS clients.
