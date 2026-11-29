@@ -160,8 +160,9 @@ test('a native preset recommendation fills editable fields and preserves an exis
 
 test('recommendations stay visible and mark Skills that the live catalog does not serve', () => {
   const ui = { name: 'anbot-ui-review', description: 'Review a running interface' }
+  const assets = { name: 'anbot-assets', description: 'Produce Anbot visual assets' }
   const coordination = { name: 'anbot-coordination', description: 'Hand off work to team Bots' }
-  render({ models: MODELS, skillCatalog: [ui] })
+  render({ models: MODELS, skillCatalog: [ui, assets] })
   for (const item of engineeringPresets) assert.ok(buttonByLabel(item.label), item.id)
   assert.doesNotMatch(flatten(buttonByLabel('UI and product')).join(' '), /Unavailable/u)
   assert.match(flatten(buttonByLabel('Project coordination')).join(' '), /Unavailable anbot-coordination/u)

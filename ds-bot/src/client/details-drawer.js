@@ -22,6 +22,7 @@ import { BotConnectors } from './connectors.js'
 import { ComputerView } from './computer.js'
 import { BotXRay } from './bot-xray.js'
 import { BotSpecEditor } from './bot-spec-editor.js'
+import { BotContractEditor } from './bot-contract-editor.js'
 import { BotWorktree } from './bot-worktree.js'
 import { BotRuntime } from './bot-runtime.js'
 import { t } from './i18n.js'
@@ -397,6 +398,7 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ro
               onSave: instructions => run(actions.updateBot(bot.id, { instructions })),
             }),
         roster.memory === false ? null : h(MemoryRow, { key: 'memory', owner: { id: bot.id, name: bot.name }, actions }),
+        h(BotContractEditor, { key: `contract:${bot.id}`, bot, actions, run, readOnly: Boolean(roster.readOnly) }),
         usage ? h('div', { key: 'usage' }, h('div', { className: 'bt-section-title' }, t('Usage')),
           h('div', { className: 'bt-kv' }, h('span', null, bot.name), h('span', null, usage))) : null,
         h(ScheduleSummary, { key: 'routines', bot, actions }),

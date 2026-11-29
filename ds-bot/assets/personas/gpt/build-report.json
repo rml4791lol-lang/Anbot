@@ -1,0 +1,48 @@
+{
+ "id": "gpt",
+ "targetHeight": 360,
+ "frames": {
+  "open": {
+   "source": "c-open.png",
+   "bbox": [
+    80,
+    35,
+    1450,
+    1487
+   ],
+   "w": 340,
+   "h": 360,
+   "coverage": 0.5604,
+   "bytes": 47886,
+   "sha1": "11e611e6faa8"
+  },
+  "closed": {
+   "source": "c-closed.png",
+   "bbox": [
+    78,
+    33,
+    1452,
+    1488
+   ],
+   "w": 340,
+   "h": 360,
+   "coverage": 0.5615,
+   "bytes": 46156,
+   "sha1": "11b917ce9d9c"
+  },
+  "sig": {
+   "source": "c-sig.png",
+   "bbox": [
+    53,
+    33,
+    1482,
+    1489
+   ],
+   "w": 353,
+   "h": 360,
+   "coverage": 0.5497,
+   "bytes": 45922,
+   "sha1": "68f1f481ff28"
+  }
+ }
+}

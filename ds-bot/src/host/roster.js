@@ -8,6 +8,7 @@ import { cleanAvatarImage } from './avatar.js'
 import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO_MAX, ROOM_TODO_TEXT_MAX, SECTION_COLORS, SECTION_NAME_MAX } from './constants.js'
 import { currentColor, isColor, normalize, unquote } from './text.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
+import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.js'
 import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
@@ -236,9 +237,11 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true }) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec }) {
     // Read before the Session exists, so a malformed shortlist leaves no half-made Bot.
     let skills = skillShortlist === null ? undefined : readSkillShortlist(skillShortlist)
+    // A malformed contract is refused before any Session is made, like the shortlist.
+    const contract = normalizeSpec(spec)
     // The model is fixed at creation, so a later change of the DSH default leaves it alone.
     const modelRef = model ? await rt.resolveModel(model) : pickModel ? undefined : await rt.defaultBotModel()
     const cleanAvatarValue = cleanAvatar(avatar, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
@@ -306,6 +309,7 @@ export function install(rt) {
         ...(agentPreset === undefined ? {} : { agentPreset }),
         ...(presetBinding === undefined ? {} : { presetBinding }),
         ...(skills === undefined ? {} : { skillShortlist: skills }),
+        ...(contract === undefined ? {} : { spec: orderedSpec(contract) }),
         packs: [],
       }
       if (main) state.mainBotIds.push(id)
@@ -460,6 +464,7 @@ export function install(rt) {
       name: freshName(`${bot.name} copy`),
       role: bot.role,
       instructions: bot.instructions,
+      spec: bot.spec,
       color: bot.color,
       avatar,
       model,
@@ -490,10 +495,15 @@ export function install(rt) {
     if ((patch.section !== undefined || patch.sectionId !== undefined) && actorId !== undefined && !rt.isMain(actorId)) {
       throw new Error(`Only the user or a Main Bot can move ${bot.name} between sidebar sections`)
     }
+    if (patch.spec !== undefined && actorId !== undefined && actorId !== id && !rt.isMain(actorId)) {
+      throw new Error(`Only a Main Bot can change the job contract of ${bot.name}`)
+    }
     if (patch.section !== undefined || patch.sectionId !== undefined) {
       resolveSectionInput({ section: patch.section, sectionId: patch.sectionId }, { allowCreate: false })
     }
     const browserGrants = patch.browserGrants === undefined ? undefined : cleanBrowserGrants(patch.browserGrants)
+    // Read before anything is written, so a malformed contract leaves the Bot as it was.
+    const contractPatch = patch.spec === undefined ? undefined : normalizeSpecPatch(patch.spec)
     // Read before anything is written, so a malformed shortlist leaves the Bot as it was.
     // `null` explicitly returns to inherit-all, while an omitted field leaves
     // the current shortlist alone and an array replaces it.
@@ -580,6 +590,18 @@ export function install(rt) {
     if (patch.permission !== undefined) await rt.setPermission(bot, patch.permission)
     if (skillShortlist === null) delete bot.skillShortlist
     else if (skillShortlist !== undefined) bot.skillShortlist = skillShortlist
+    // Only the fields the change names are written; a field it clears leaves the
+    // contract, and a contract left with no field is no contract. The saved order is
+    // fixed, so loading the team again never reads the contract as a migration.
+    if (contractPatch !== undefined) {
+      const next = { ...bot.spec }
+      for (const [name, value] of Object.entries(contractPatch)) {
+        if (value === undefined) delete next[name]
+        else next[name] = value
+      }
+      if (Object.keys(next).length === 0) delete bot.spec
+      else bot.spec = orderedSpec(next)
+    }
     if (browserGrants !== undefined) {
       if (browserGrants === null) delete bot.browserGrants
       else bot.browserGrants = browserGrants
