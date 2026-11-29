@@ -264,7 +264,13 @@ if (canonical !== undefined) {
       void copying.finally(() => { copying = undefined; app.quit() })
       return
     }
-    if (stopped || host === undefined) { shell.beginQuit(); return }
+    if (stopped || host === undefined) {
+      // Nothing of the Host is left to stop: a downloaded update is staged now, without waiting
+      // for the swap, and the quit goes on.
+      void updates?.installAtQuit?.()
+      shell.beginQuit()
+      return
+    }
     event.preventDefault()
     if (quittingAfterWorkCheck) return
     // The Host is already stopping: the quit follows it.

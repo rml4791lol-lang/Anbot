@@ -542,3 +542,36 @@ describe('a swap that gives up', () => {
     assert.equal(existsSync(join(appDir, 'Anbot.app')), false, 'nothing was moved before the wait gave up')
   })
 })
+
+describe('the quit before the Host is up', () => {
+  test('stages the update at once and never waits for the swap', async (t) => {
+    // The early quit branch in main.mjs: installAtQuit is started, not awaited, before the quit.
+    const dir = tmp(t)
+    const appDir = join(dir, 'Anbot.app')
+    mkdirSync(appDir, { recursive: true })
+    const { privateKey, base64 } = keys()
+    const body = Buffer.from('zip')
+    const signature = sign(null, Buffer.from(createHash('sha256').update(body).digest('hex')), privateKey).toString('base64')
+    const fetch = async (url) => {
+      if (String(url).includes('/releases')) return new Response(JSON.stringify([release('0.0.4', 'arm64')]), { status: 200 })
+      if (String(url).endsWith('.sig')) return new Response(signature, { status: 200 })
+      return new Response(body, { status: 200 })
+    }
+    const launched = []
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: 'https://example.test/releases', target: appDir,
+      publicKey: publicKeyFromBase64(base64), dir: join(dir, 'downloads'), fetch, log: quiet,
+      beforeInstall: async () => {}, quit: () => {}, ask: async () => false,
+      spawn: (command, args) => { launched.push([command, ...args]); return { unref() {} } },
+    })
+    t.after(() => watcher.stop())
+    await (await watcher.latest()).downloaded
+    // The source orders the call before shell.beginQuit and does not await it.
+    const main = readFileSync(new URL('../src/main.mjs', import.meta.url), 'utf8')
+    const early = main.match(/if \(stopped \|\| host === undefined\) \{([^}]*)\}/u)[1]
+    assert.match(early, /updates\?\.installAtQuit\?\.\(\)/u)
+    assert.ok(early.indexOf('installAtQuit') < early.indexOf('shell.beginQuit'), 'staged before the quit begins')
+    assert.equal(await watcher.installAtQuit(), true)
+    assert.equal(launched.length, 1)
+  })
+})
