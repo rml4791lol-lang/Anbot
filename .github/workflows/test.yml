@@ -138,6 +138,7 @@ jobs:
             echo "mobile=$mobile"
             echo "mobile_ios=$mobile_ios"
             echo "link=$link"
+            echo "telemetry=$telemetry"
             echo "docker=$docker"
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -766,7 +767,7 @@ jobs:
   # and fails unless every job required for the changed paths passed.
   result:
     name: Test result
-    needs: [changes, test, test-node22, golden, scan, app, mobile, mobile-ios, link, app-package, app-package-macos, app-package-linux, docker]
+    needs: [changes, test, test-node22, golden, scan, app, mobile, mobile-ios, link, telemetry, app-package, app-package-macos, app-package-linux, docker]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -787,6 +788,8 @@ jobs:
           MOBILE_IOS_RESULT: ${{ needs.mobile-ios.result }}
           RUN_LINK: ${{ needs.changes.outputs.link }}
           LINK_RESULT: ${{ needs.link.result }}
+          RUN_TELEMETRY: ${{ needs.changes.outputs.telemetry }}
+          TELEMETRY_RESULT: ${{ needs.telemetry.result }}
           RUN_APP_PKG_FULL: ${{ needs.changes.outputs.app_package_full }}
           APP_WIN_RESULT: ${{ needs.app-package.result }}
           APP_MAC_RESULT: ${{ needs.app-package-macos.result }}
@@ -823,6 +826,7 @@ jobs:
           check "mobile" "$RUN_MOBILE" "$MOBILE_RESULT"
           check "mobile-ios" "$RUN_MOBILE_IOS" "$MOBILE_IOS_RESULT"
           check "link" "$RUN_LINK" "$LINK_RESULT"
+          check "telemetry" "$RUN_TELEMETRY" "$TELEMETRY_RESULT"
           check "app-package" "$RUN_APP_PKG_FULL" "$APP_WIN_RESULT"
           check "app-package-macos" "$RUN_APP_PKG_FULL" "$APP_MAC_RESULT"
           check "app-package-linux" "$RUN_APP_PKG_LINUX" "$APP_LINUX_RESULT"

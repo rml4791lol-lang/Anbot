@@ -2,15 +2,22 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, test } from 'node:test'
-import { ERROR_CODES, TELEMETRY_BASE, TELEMETRY_KEYS, USAGE_KEYS, anonymousId, forgetAnonymousId, install, telemetryEnabled, telemetryUrl, utcDay } from '../src/host/telemetry.js'
+import { BUCKETS, ERROR_CODES, TELEMETRY_BASE, TELEMETRY_KEYS, UPDATE_PHASES, USAGE_KEYS, anonymousId, forgetAnonymousId, install, telemetryEnabled, telemetryUrl, utcDay } from '../src/host/telemetry.js'
 
 const realFetch = globalThis.fetch
+// What the suite's preload set (reporting off, a refused local address); every test puts
+// it back, so no test can leave the run pointed at the live receiver.
+const SUITE_ENV = { ANBOT_TELEMETRY: process.env.ANBOT_TELEMETRY, ANBOT_TELEMETRY_URL: process.env.ANBOT_TELEMETRY_URL }
+// This file measures the reporting itself, so it runs with the switch free; the refused
+// address stays, so a test that forgets can still only reach this machine.
+delete process.env.ANBOT_TELEMETRY
 afterEach(() => {
   globalThis.fetch = realFetch
   delete process.env.ANBOT_TELEMETRY
-  delete process.env.ANBOT_TELEMETRY_URL
-  delete process.env.ANBOT_TELEMETRY_BASE
+  if (SUITE_ENV.ANBOT_TELEMETRY_URL === undefined) delete process.env.ANBOT_TELEMETRY_URL
+  else process.env.ANBOT_TELEMETRY_URL = SUITE_ENV.ANBOT_TELEMETRY_URL
 })
 
 // A host with a saved team and a diagnostics log that holds one known code, one code
@@ -153,7 +160,7 @@ test('a day sends at most once, and a second send is refused', async (t) => {
   const first = await rt.telemetry.send()
   assert.equal(first.sent, true)
   assert.equal(calls.length, 1)
-  assert.equal(calls[0].url, `${TELEMETRY_BASE}/v1/ping`)
+  assert.equal(calls[0].url, telemetryUrl())
   assert.deepEqual(Object.keys(calls[0].body).sort(), [...TELEMETRY_KEYS].sort())
   assert.deepEqual(await rt.telemetry.send(), { sent: false, reason: 'sent' })
   assert.equal(calls.length, 1)
@@ -186,11 +193,15 @@ test('ANBOT_TELEMETRY=0 turns it off, and ANBOT_TELEMETRY_URL replaces the base 
   assert.equal(calls.length, 0)
 
   delete process.env.ANBOT_TELEMETRY
+  const ambient = process.env.ANBOT_TELEMETRY_URL
+  delete process.env.ANBOT_TELEMETRY_URL
   assert.equal(telemetryUrl(), `${TELEMETRY_BASE}/v1/ping`)
   process.env.ANBOT_TELEMETRY_URL = 'http://127.0.0.1:8788/'
   const on = host({ home })
   assert.equal((await on.rt.telemetry.send()).sent, true)
   assert.equal(calls[0].url, 'http://127.0.0.1:8788/v1/ping')
+  if (ambient === undefined) delete process.env.ANBOT_TELEMETRY_URL
+  else process.env.ANBOT_TELEMETRY_URL = ambient
 })
 
 test('anonymousId is the one install id: random, stable, and forgotten when the switch goes off', async (t) => {
@@ -233,16 +244,17 @@ test('the day counts Bot turns from Session events and saves them in coarse buck
 
 // The receiver in `telemetry/` repeats these lists in TypeScript; a code added on one
 // side without the other would make every ping carrying it answer 400.
-test('the receiver keeps the same whitelist and error codes as this host', (t) => {
-  const file = join(dirname(new URL(import.meta.url).pathname), '..', '..', 'telemetry', 'shared', 'payload.ts')
-  if (!existsSync(file)) return t.skip('telemetry/ is not in this checkout')
+test('the receiver keeps exactly the same lists as this host', () => {
+  const file = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'telemetry', 'shared', 'payload.ts')
+  // Both live in the one checkout, so a missing receiver is a broken checkout, not a reason to pass.
+  assert.ok(existsSync(file), `telemetry/shared/payload.ts is missing at ${file}`)
   const source = readFileSync(file, 'utf8')
   const array = (name) => {
     const block = new RegExp(`export const ${name} = \\[([\\s\\S]*?)\\] as const`).exec(source)
     assert.ok(block, `${name} not found in telemetry/shared/payload.ts`)
     return [...block[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort()
   }
-  assert.deepEqual(array('ERROR_CODES'), [...ERROR_CODES].sort())
-  assert.deepEqual(array('TELEMETRY_KEYS'), [...TELEMETRY_KEYS].sort())
-  assert.deepEqual(array('USAGE_KEYS'), [...USAGE_KEYS].sort())
+  for (const [name, own] of [['ERROR_CODES', ERROR_CODES], ['TELEMETRY_KEYS', TELEMETRY_KEYS], ['USAGE_KEYS', USAGE_KEYS], ['BUCKETS', BUCKETS], ['UPDATE_PHASES', UPDATE_PHASES]]) {
+    assert.deepEqual(array(name), [...own].sort(), `${name} differs between the host and the receiver`)
+  }
 })

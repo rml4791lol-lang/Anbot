@@ -119,7 +119,8 @@ let app
 try {
   // A terminal inside an Electron-based editor may set ELECTRON_RUN_AS_NODE, which turns the app into plain Node.
   const { ELECTRON_RUN_AS_NODE: _runAsNode, ...env } = process.env
-  Object.assign(env, { ANBOT_HOME: join(work, 'home'), ANBOT_SHELL_DATA: join(work, 'shell'), ANBOT_UPDATE_URL: feed })
+  // The app under test must never report to the live receiver.
+  Object.assign(env, { ANBOT_HOME: join(work, 'home'), ANBOT_SHELL_DATA: join(work, 'shell'), ANBOT_UPDATE_URL: feed, ANBOT_TELEMETRY: '0' })
   const port = 9300 + Math.floor(Math.random() * 600)
   app = spawn(resolve(executable), [`--remote-debugging-port=${String(port)}`], { env, stdio: ['ignore', 'pipe', 'pipe'] })
   const exited = new Promise((done) => { app.once('exit', (code) => { done(code) }) })

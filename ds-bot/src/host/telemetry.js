@@ -26,7 +26,8 @@ export const RETRY_AFTER_MS = 3 * 60 * 60_000
 const TURN_WRITE_MS = 60_000
 
 export const BUCKETS = Object.freeze(['0', '1-5', '6-20', '20+'])
-export const UPDATE_PHASES = Object.freeze(['idle', 'installing', 'installed', 'updated', 'failed'])
+// `none` is what goes out when the phase is one this build does not know.
+export const UPDATE_PHASES = Object.freeze(['idle', 'installing', 'installed', 'updated', 'failed', 'none'])
 export const TELEMETRY_KEYS = Object.freeze(['app', 'arch', 'counts', 'day', 'dsh', 'dsBot', 'id', 'locale', 'os', 'update', 'usage'])
 export const USAGE_KEYS = Object.freeze(['bots', 'groups', 'turns'])
 

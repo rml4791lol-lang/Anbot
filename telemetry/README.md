@@ -17,7 +17,7 @@ an in-process sweep every 6 hours and at start.
 
 ## Run
 
-Needs Node 22.13 or newer (it uses the built-in `node:sqlite`; nothing else is required
+Needs Node 22.18 or newer (it uses the built-in `node:sqlite`; nothing else is required
 beyond the TypeScript dev dependency for `npm run typecheck`).
 
 ```sh
