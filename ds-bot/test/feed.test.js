@@ -214,6 +214,29 @@ test('state and live feed keep question, view, roomReport and imReplyOrigin rout
   assert.ok(!JSON.stringify(revision).includes('imOrigin'))
 })
 
+test('the privacy switch saves the off choice and the state says the counts are off', async (t) => {
+  // The suite keeps reporting off; here the switch itself is what is measured.
+  const forced = process.env.ANBOT_TELEMETRY
+  delete process.env.ANBOT_TELEMETRY
+  t.after(() => { if (forced === undefined) delete process.env.ANBOT_TELEMETRY; else process.env.ANBOT_TELEMETRY = forced })
+  const { call, stop } = start()
+  t.after(stop)
+  const on = await call('state')
+  assert.equal(on.value.telemetry.available, true)
+  assert.equal(on.value.prefs.telemetry, undefined)
+  const off = await call('set-prefs', { telemetry: false })
+  assert.equal(off.ok, true)
+  assert.equal(off.value.telemetry, false)
+  const after = await call('state')
+  assert.equal(after.value.prefs.telemetry, false)
+  assert.equal(after.value.telemetry.enabled, false)
+  // Turning it back on drops the off flag rather than storing the default.
+  const back = await call('set-prefs', { telemetry: true })
+  assert.equal(back.value.telemetry, undefined)
+  const answer = await call('set-prefs', { telemetry: 'yes' })
+  assert.equal(answer.ok, false)
+})
+
 test('the live feed tells a window about saves, new chat entries and the reply being written', async (t) => {
   const { ctx, call, stop, routes } = start()
   t.after(stop)

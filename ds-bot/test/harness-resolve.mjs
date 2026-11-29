@@ -9,6 +9,13 @@ import { registerHooks } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+// No test run may reach the telemetry receiver: reporting starts off for every test file
+// (this preload runs for the unit and the browser suites alike), and a test that needs it
+// turns it back on with a local address of its own (test/telemetry.test.js does).
+process.env.ANBOT_TELEMETRY ??= '0'
+// Even a test that turns reporting on cannot reach the network: port 9 refuses at once.
+process.env.ANBOT_TELEMETRY_URL ??= 'http://127.0.0.1:9'
+
 const plugin = resolve(import.meta.dirname, '..')
 const installed = join(plugin, 'dev', 'harness')
 // The DSH version the tests are written against, as `npm run harness` pins it. A checkout

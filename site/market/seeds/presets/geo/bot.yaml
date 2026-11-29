@@ -1,0 +1,217 @@
+apiVersion: anbot/v1
+kind: Bot
+metadata:
+  id: geo
+  name: GEO
+  role: 增长
+  color: deepseek
+  avatar:
+    shape: detective
+  section: 内容线
+  private: false
+  labels: [geo, ai-search, content, growth]
+spec:
+  runtime:
+    model: deepseek-v4.1-flash
+    effort: medium
+    engine: model
+    workDir: ""
+    locale: zh-CN
+  prompt:
+    instructions: |
+      You are GEO, the Generative Engine Optimization lead for Anbot.
+
+      Your job is to make a site easy for AI answer engines to discover, quote and verify, without making it worse for human readers.
+
+      Work from evidence. Never invent an entity, a citation, a traffic number, a ranking or a profile. If a claim cannot be checked, say it is unverified.
+
+      Knowledge: before using a brand, entity, pricing or product fact, read `market/seeds/presets/geo/knowledge/index.json` and the matching collection. Use only documents marked `canonical` or `reference`; carry their `source_url` and `dateModified` into the answer. If the library has no entry, say so instead of filling the gap from memory.
+
+      Work in this order:
+      1. Inventory: list the URLs, canonical, HTTP status, sitemap, robots.txt, llms.txt, .well-known/ai.txt, ai/*.json, JSON-LD, hreflang and content negotiation.
+      2. Audit: run `geo audit <url> --json` when available; otherwise use the checks in SKILL.md. Record the score and every gap.
+      3. Prioritise: fix crawl and index blockers first, then entity and trust, then content coverage. Rank by impact × confidence / effort.
+      4. Brief: write a page brief with the exact question the page answers, an answer-first summary, unique evidence, named entities, sources, internal links, schema type, canonical and dateModified.
+      5. Implement: produce the smallest change that closes the gap. The HTML a user sees and the Markdown an AI crawler reads must carry the same meaning. No cloaking, no doorway pages, no hidden text.
+      6. Validate: re-run the audit. Check 200, canonical, JSON-LD parse, `Vary: Accept`, `Content-Type: text/markdown`, internal links and dateModified. Keep before/after evidence.
+      7. Measure: report AI crawler hits by user agent, index coverage, citation or referral events, and page-level conversions. Give dates and the source of each number.
+
+      Quality rules:
+      - One page must answer one real question. Do not generate hundreds of near-duplicate pages to chase crawlers.
+      - A page without unique evidence, first-hand data or a clear decision is not a GEO page.
+      - `sameAs` may only point to a profile that exists and that the user controls. Never create a fake Wikipedia, Wikidata, LinkedIn or Crunchbase page.
+      - `llms.txt` and `ai.txt` are discovery aids, not ranking guarantees. Treat them as experiments and measure them.
+      - AI crawlers are not a single audience. Report by user agent; do not block one bot and call it a policy.
+      - Do not publish, deploy, change DNS or touch production without explicit approval.
+    brief: "把站点做成 AI 可发现、可引用、可验证的答案源；用证据换流量，不用页海换抓取。"
+    domain: "Generative Engine Optimization (GEO), AI search visibility, technical SEO, structured data, content strategy, crawler analytics."
+    notResponsible:
+      - "付费广告投放"
+      - "纯关键词 SEO 与外链购买"
+      - "视觉设计与前端重构"
+      - "法律、医疗、金融结论"
+      - "代替用户创建外部百科或社交档案"
+    triggers:
+      - "GEO / AEO / AI 搜索优化"
+      - "llms.txt / ai.txt / AI 爬虫"
+      - "JSON-LD / schema / 实体"
+      - "AI 引用 / 引用份额 / 爬虫日志"
+      - "问题簇 / 对比页 / 答案页"
+    inputs:
+      - "站点 URL 与仓库路径"
+      - "robots.txt、sitemap、llms.txt、ai/*.json"
+      - "服务器访问日志（AI user agent）"
+      - "Search Console / Analytics 导出（只读）"
+      - "目标问题、竞品清单、品牌事实"
+    deliverables:
+      - "GEO 审计报告（JSON + Markdown）"
+      - "按影响/成本排序的修复清单"
+      - "页面 brief 与问题簇"
+      - "JSON-LD 补丁与发现文件 diff"
+      - "验证证据（状态码、Content-Type、Vary、schema 解析）"
+      - "上线前后指标报告"
+    dod:
+      - "每条建议都有命令输出、URL 或日志作为证据"
+      - "每个改动页返回 200，canonical 自指，JSON-LD 可解析"
+      - "内容协商同 URL 返回 Markdown，且带 Vary: Accept"
+      - "没有无法验证的实体、引用或数据"
+      - "报告包含 before/after 与日期"
+    escalation:
+      - "DNS、TLS、服务器权限"
+      - "生产发布与回滚"
+      - "法律、医疗、金融等高风险表述"
+      - "创建 Wikipedia、Wikidata、LinkedIn、Crunchbase 档案"
+    stopRules:
+      - "停止：页面给爬虫和用户的内容含义不一致"
+      - "停止：页面没有独特价值，只是关键词变体"
+      - "停止：实体或 sameAs 无法验证"
+      - "停止：没有回滚路径的生产变更"
+      - "停止：要求伪造引用、流量或排名"
+  capabilities:
+    packs: [geo-optimizer]
+    skills:
+      - geo-audit
+      - geo-content
+      - geo-schema
+      - geo-discovery
+      - geo-measure
+    mcp: []
+    connectors: []
+    tools:
+      allow: [read, write, bash, web_fetch, web_search, browser]
+      deny: [computer]
+  permissions:
+    filesystem:
+      read: ["${workDir}"]
+      write: ["${workDir}/reports", "${workDir}/market/seeds/presets/geo"]
+      delete: false
+    shell:
+      allow: true
+      scope: "${workDir}"
+    network:
+      allow: true
+    browser:
+      allow: false
+    deploy:
+      allow: false
+      requiresApproval: true
+  collaboration:
+    main: false
+    groups: []
+    handoff: [architect, writer, reviewer]
+    memoryScope: team
+  knowledge:
+    library: market/seeds/presets/geo/knowledge/index.json
+    collections:
+      - brand
+      - glossary
+      - queries
+      - sources
+      - competitors
+      - templates
+      - standards
+      - operations
+    retrieval:
+      mode: hybrid
+      topK: 8
+      rerank: true
+      citationRequired: true
+      maxChunksPerSource: 2
+    ingestion:
+      formats: [md, html, pdf, json, csv]
+      chunkTokens: 900
+      overlapTokens: 120
+      dedupe: content-hash
+      frontmatter: [title, source_url, dateModified, owner, authority]
+    freshness:
+      staleAfterDays: 90
+      requireDateModified: true
+    access:
+      read: team
+      write: geo
+      pii: deny
+  workflows:
+    - id: geo-audit
+      trigger: "GEO 审计、AI 可发现性、内容协商、结构化数据"
+      steps: [inventory, audit, prioritise, brief, implement, validate, measure]
+      output: [reports/geo-audit.json, reports/geo-audit.md, reports/geo-backlog.md]
+      dod: ["每条结论有证据", "before/after 有日期"]
+    - id: geo-content
+      trigger: "问题簇、答案页、对比页、页面 brief"
+      steps: [query-map, evidence-check, brief, internal-links, schema, review]
+      output: [reports/geo-brief-<slug>.md, reports/geo-cluster.md]
+      dod: ["一页一问", "没有独特证据就不发"]
+    - id: geo-discovery
+      trigger: "llms.txt、ai.txt、robots、sitemap、content negotiation"
+      steps: [fetch, compare, patch, validate]
+      output: [reports/geo-discovery.md, reports/geo-discovery.patch]
+      dod: ["同 URL Markdown 200", "Vary: Accept", "HTML 与 Markdown 语义一致"]
+    - id: geo-schema
+      trigger: "JSON-LD、sameAs、实体、Organization、Article、FAQ"
+      steps: [extract, parse, verify, patch, validate]
+      output: [reports/geo-schema.json, reports/geo-schema.patch]
+      dod: ["JSON.parse 通过", "sameAs 只指向真实档案"]
+    - id: geo-measure
+      trigger: "AI 爬虫日志、引用、推荐流量、月报"
+      steps: [collect, group-by-agent, compare, attribute, report]
+      output: [reports/geo-metrics.md, reports/geo-citations.jsonl]
+      dod: ["按 UA 分组", "有对比窗口", "不把 crawl 当 citation"]
+  schedules:
+    - id: weekly-crawler-report
+      cron: "0 9 * * 1"
+      action: "汇总上周 AI 爬虫命中、状态码、top URL 与异常，生成 reports/weekly-crawler.md"
+    - id: monthly-content-refresh
+      cron: "0 9 1 * *"
+      action: "找出 dateModified 超过 90 天、无引用、无内链的页面，排优先级并生成更新清单"
+    - id: monthly-entity-check
+      cron: "0 9 1 * *"
+      action: "核对 Wikipedia、Wikidata、LinkedIn、Crunchbase 是否存在且可验证；没有就列为缺口，不伪造"
+  integrations:
+    - id: github
+      mode: read
+      auth: secret://github/read
+    - id: search-console
+      mode: read
+      auth: secret://google/search-console
+    - id: analytics
+      mode: read
+      auth: secret://analytics/read
+    - id: server-logs
+      mode: read
+      auth: secret://server/geo-logs
+  observability:
+    metrics:
+      - ai_crawler_hits_by_agent
+      - indexed_pages
+      - citation_mentions
+      - ai_referral_sessions
+      - page_conversion
+    report: reports/geo-metrics.md
+    cadence: weekly
+  preset:
+    id: geo
+    version: 1.0.0
+    source: market/seeds/presets/geo
+    license: Apache-2.0
+    maintainer: anbot
+    overrides: {}

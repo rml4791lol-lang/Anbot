@@ -1,0 +1,84 @@
+{
+  "schema": "anbot.sources/1",
+  "updated": "2026-11-27",
+  "rules": [
+    "A claim about Anbot needs an Anbot-owned source.",
+    "A claim about a standard needs the standard body or its official documentation.",
+    "A competitor claim needs the competitor's own page, dated and linked.",
+    "A number without a source is not a number; mark it unverified."
+  ],
+  "sources": [
+    {
+      "id": "anbot-repo",
+      "name": "Anbot repository",
+      "type": "official",
+      "url": "https://github.com/rml4791lol-lang/Anbot",
+      "authority": "canonical",
+      "use": ["product facts", "code", "issues"],
+      "lastChecked": "2026-11-27"
+    },
+    {
+      "id": "anbot-readme",
+      "name": "Anbot README",
+      "type": "official",
+      "url": "https://github.com/rml4791lol-lang/Anbot#readme",
+      "authority": "canonical",
+      "use": ["positioning", "features", "install"],
+      "lastChecked": "2026-11-27"
+    },
+    {
+      "id": "anbot-releases",
+      "name": "Anbot releases",
+      "type": "official",
+      "url": "https://github.com/rml4791lol-lang/Anbot/releases",
+      "authority": "canonical",
+      "use": ["version", "assets", "changelog"],
+      "lastChecked": "2026-11-27"
+    },
+    {
+      "id": "schema-org",
+      "name": "Schema.org",
+      "type": "standard",
+      "url": "https://schema.org/",
+      "authority": "reference",
+      "use": ["JSON-LD types and properties"],
+      "lastChecked": "2026-11-27"
+    },
+    {
+      "id": "rfc9309",
+      "name": "RFC 9309 Robots Exclusion Protocol",
+      "type": "standard",
+      "url": "https://www.rfc-editor.org/rfc/rfc9309",
+      "authority": "reference",
+      "use": ["robots.txt semantics"],
+      "lastChecked": "2026-11-27"
+    },
+    {
+      "id": "rfc8288",
+      "name": "RFC 8288 Web Linking",
+      "type": "standard",
+      "url": "https://www.rfc-editor.org/rfc/rfc8288",
+      "authority": "reference",
+      "use": ["Link header", "canonical"],
+      "lastChecked": "2026-11-27"
+    },
+    {
+      "id": "mdn-vary",
+      "name": "MDN Vary",
+      "type": "documentation",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Vary",
+      "authority": "reference",
+      "use": ["content negotiation"],
+      "lastChecked": "2026-11-27"
+    },
+    {
+      "id": "llms-txt",
+      "name": "llms.txt",
+      "type": "proposal",
+      "url": "https://llmstxt.org/",
+      "authority": "working",
+      "use": ["discovery experiment"],
+      "lastChecked": "2026-11-27"
+    }
+  ]
+}

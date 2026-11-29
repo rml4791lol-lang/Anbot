@@ -91,7 +91,7 @@ export function reportMarkdown({ facts, client = {}, entries = [], clientEntries
   return out.join('\n')
 }
 
-const ownVersion = () => {
+export const botVersion = () => {
   try {
     return JSON.parse(readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8')).version
   } catch {
@@ -203,7 +203,7 @@ export function install(rt) {
     const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
     const groups = Object.keys(rt.state.rooms).length
     return {
-      botVersion: ownVersion(),
+      botVersion: botVersion(),
       dshVersion: dshVersion(),
       os: `${platform()} ${release()} ${arch()}`,
       node: process.version,

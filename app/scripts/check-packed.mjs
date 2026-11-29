@@ -608,7 +608,7 @@ try {
   const { ELECTRON_RUN_AS_NODE: _runAsNode, ...env } = process.env
   Object.assign(env, {
     ANBOT_HOME: join(work, 'home'), ANBOT_SHELL_DATA: join(work, 'shell'),
-    DEEPSEEK_BASE_URL: modelUrl, DEEPSEEK_API_KEY: 'mock-key',
+    DEEPSEEK_BASE_URL: modelUrl, DEEPSEEK_API_KEY: 'mock-key', ANBOT_TELEMETRY: '0',
   })
   const app = spawn(packedApp, [`--remote-debugging-port=${String(port)}`, `--inspect=127.0.0.1:${String(mainPort)}`], { stdio: 'inherit', env })
   children.push(app)
