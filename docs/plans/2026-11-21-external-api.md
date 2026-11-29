@@ -44,7 +44,7 @@ DS Bot 的 Bot 团队具备长期记忆、独立工作区、独立浏览器、�
 - **多协议同核复用**：
   - REST + SSE：`/v1/health`、`/v1/capabilities`、`/v1/bots*`、`/v1/groups*`、`/v1/runs*`、`/v1/uploads`、`/v1/files/{fileRef}`、`/v1/*/memory*`、`/v1/events/stream`、`/v1/events`（外部不可信事件入月度账本，带 `trust: 'external_untrusted'`、`(source, eventId)` 去重与 `dryRun`）。
   - MCP Streamable HTTP（`/mcp`）：按 Token Scope 动态裁剪工具与只读资源。
-  - 薄层本地 CLI（`ds-bot`）：`ds-bot mcp`（stdio 桥）、`ds-bot send`、`ds-bot bots`、`ds-bot groups`、`ds-bot run`、`ds-bot event`、`ds-bot health`（保留 `ds-bot doctor`）。
+  - 薄层本地 CLI（`ds-bot`）：`ds-bot mcp`（stdio 桥）、`ds-bot send`（`--stream`；遇人工卡片默认 exit 3，`--on-human keep` 继续等待）、`ds-bot runs`、`ds-bot run <runId>`（`--cancel`；`--watch` 走 Run 的 SSE，断线带 `Last-Event-ID` 续传）、`ds-bot respond <runId> --action-id …`（`--choice`、`--answer`、`--action --values`）、`ds-bot history --bot|--group`（`--limit`、`--cursor`）、`ds-bot bots`、`ds-bot groups`、`ds-bot event`、`ds-bot health`（保留 `ds-bot doctor`）。退出码：0 已完成、3 等待人工、4 失败或停止、5 令牌或权限、6 尚未结束、2 用法错误、1 其他；`--json` 时错误输出 `{"error":{"code","message"}}` 到 stdout。
   - 可单独开关的 OpenAI 兼容层：`/compat/openai/v1/models`、`POST /compat/openai/v1/chat/completions`（流式与非流式，响应头带 `X-DSBot-Run-Id`、`X-DSBot-Status`）。
 
 ## 不做什么

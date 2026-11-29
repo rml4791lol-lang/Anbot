@@ -11,6 +11,7 @@ import { homeLock } from './home-lock.js'
 import { currentColor, headOf, normalize, unquote } from './text.js'
 import { isActiveTask } from './threads.js'
 import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from './local-agents/engines.js'
+import { sameSpec, validateSpec } from './bot-contract.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
@@ -349,6 +350,15 @@ export function install(rt) {
       if (sessionIdOf(bot.id) === undefined) bot.id = id
       if (!Array.isArray(bot.capabilities)) {
         bot.capabilities = []
+        migrated = true
+      }
+      // A saved job contract keeps its known fields cleaned, and a field this version
+      // does not know is carried over as it is. The comparison ignores key order, so a
+      // contract written in any order is not read as a migration on every load.
+      const spec = validateSpec(bot.spec)
+      if (!sameSpec(spec, bot.spec)) {
+        if (spec === undefined) delete bot.spec
+        else bot.spec = spec
         migrated = true
       }
       // A Bot saved before skill shortlists existed keeps no field at all: absent means
