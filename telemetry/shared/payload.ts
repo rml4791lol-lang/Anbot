@@ -25,8 +25,12 @@ export const MAX_COUNT = 1_000_000
 const VERSION = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,39}$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const DAY = /^\d{4}-\d{2}-\d{2}$/
+// A day is accepted one day either side of UTC today, never further: a clock a little
+// off still counts, but a forged far date could never be swept by the retention rule.
+const DAY_SLACK_MS = 86_400_000
 const LOCALE = /^[a-z]{2,3}$/
-const OS = /^[a-z]{3,16}$/
+// process.platform names: darwin, linux, win32 (a digit), freebsd, android, sunos.
+const OS = /^[a-z0-9_]{3,16}$/
 const ARCH = /^[a-z0-9_]{2,16}$/
 
 const CODES = new Set<string>(ERROR_CODES)
@@ -86,6 +90,9 @@ export function parsePing(input: unknown): PingPayload {
   const day = input.day
   if (typeof day !== 'string' || !DAY.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00.000Z`))) throw new InvalidPayload('day')
   if (new Date(`${day}T00:00:00.000Z`).toISOString().slice(0, 10) !== day) throw new InvalidPayload('day')
+  const at = Date.parse(`${day}T00:00:00.000Z`)
+  const todayUtc = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`)
+  if (at < todayUtc - DAY_SLACK_MS || at > todayUtc + DAY_SLACK_MS) throw new InvalidPayload('day')
   const os = input.os
   if (typeof os !== 'string' || !OS.test(os)) throw new InvalidPayload('os')
   const arch = input.arch

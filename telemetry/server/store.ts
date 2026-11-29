@@ -142,10 +142,12 @@ export class TelemetryStore {
     }
   }
 
-  /** Drops rows older than the retention window; returns how many went. */
+  /** Drops rows older than the retention window, and any future day a forged ping got
+   *  in before it was refused; returns how many went. */
   prune(now = Date.now()): number {
     const cutoff = utcDay(now - RETENTION_DAYS * 86_400_000)
-    const result = this.db.prepare('DELETE FROM pings WHERE day < ?').run(cutoff)
+    const ahead = utcDay(now + 86_400_000)
+    const result = this.db.prepare('DELETE FROM pings WHERE day < ? OR day > ?').run(cutoff, ahead)
     return Number(result.changes)
   }
 

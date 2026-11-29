@@ -65,6 +65,26 @@ test('a valid ping is stored once per id and day, and the summary counts it', as
   assert.deepEqual(summary.errors, [{ code: 'SESSION_QUERY_CORRUPT_SESSION', count: 3 }])
 })
 
+test('a Windows host is accepted: win32 carries a digit the platform check must allow', async () => {
+  const server = await serve()
+  const answer = await post(server.url, body({ os: 'win32', arch: 'x64' }))
+  assert.equal(answer.status, 204)
+  const summary = await (await fetch(`${server.url}/v1/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })).json() as Summary
+  assert.deepEqual(summary.os, [{ value: 'win32', count: 1 }])
+})
+
+test('a day far in the future is refused, and the sweep drops one already stored', async () => {
+  const server = await serve()
+  const far = new Date(Date.parse(`${today()}T00:00:00.000Z`) + 5 * 86_400_000).toISOString().slice(0, 10)
+  assert.equal((await post(server.url, body({ day: far }))).status, 400)
+  assert.equal((await post(server.url, body({ day: '2999-01-01' }))).status, 400)
+  // Yesterday and tomorrow are accepted: a clock a little off still counts.
+  const yesterday = new Date(Date.parse(`${today()}T00:00:00.000Z`) - 86_400_000).toISOString().slice(0, 10)
+  const tomorrow = new Date(Date.parse(`${today()}T00:00:00.000Z`) + 86_400_000).toISOString().slice(0, 10)
+  assert.equal((await post(server.url, body({ day: yesterday }))).status, 204)
+  assert.equal((await post(server.url, body({ day: tomorrow }))).status, 204)
+})
+
 test('a field outside the whitelist is refused with 400 and nothing is stored', async () => {
   const server = await serve()
   for (const over of [
@@ -116,17 +136,28 @@ test('the summary is closed when no admin token is configured', async () => {
   }
 })
 
+test('the retention sweep also drops a future day', async () => {
+  const server = await serve()
+  const now = Date.parse(`${today()}T12:00:00.000Z`)
+  const ahead = new Date(now + 10 * 86_400_000).toISOString().slice(0, 10)
+  // Stored straight through the store, as a row written before the check existed would be.
+  server.store.record({ ...parsePing(body()), day: ahead })
+  assert.equal(server.prune(), 1)
+})
+
 test('the retention sweep drops only rows past the window', async () => {
   const server = await serve()
   const now = Date.parse(`${today()}T12:00:00.000Z`)
   const old = new Date(now - (RETENTION_DAYS + 1) * 86_400_000).toISOString().slice(0, 10)
-  const recent = new Date(now - 30 * 86_400_000).toISOString().slice(0, 10)
-  await post(server.url, body({ day: old }))
-  await post(server.url, body({ day: recent }))
+  const recent = new Date(now - 10 * 86_400_000).toISOString().slice(0, 10)
+  // Older rows predate the intake's day bound, so both go straight to the store, as a
+  // row received by an earlier build would.
+  server.store.record({ ...parsePing(body()), day: old })
+  server.store.record({ ...parsePing(body()), day: recent })
   await post(server.url, body({ day: today() }))
   assert.equal(server.prune(), 1)
   const summary = await (await fetch(`${server.url}/v1/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })).json() as Summary
-  assert.equal(summary.pings, 1)
+  assert.equal(summary.pings, 2)
 })
 
 test('the payload parser keeps only whitelisted values and every code it accepts is known', () => {
