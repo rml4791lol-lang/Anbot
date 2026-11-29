@@ -19,6 +19,7 @@ const server = await startTelemetryServer({
   summaryDays: number('TELEMETRY_SUMMARY_DAYS'),
   ratePerMinute: number('TELEMETRY_RATE_PER_MINUTE'),
   newIdsPerDay: number('TELEMETRY_NEW_IDS_PER_DAY'),
+  newRowsPerDay: number('TELEMETRY_NEW_ROWS_PER_DAY'),
 })
 console.log(`Anbot telemetry: ${server.url} (data: ${env.TELEMETRY_DATA_DIR ?? './data'})`)
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

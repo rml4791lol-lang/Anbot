@@ -15,6 +15,9 @@ const PRUNE_EVERY_MS = 6 * 60 * 60_000
 // flood of random ones from growing the database.
 export const DEFAULT_RATE_PER_MINUTE = 600
 export const DEFAULT_NEW_IDS_PER_DAY = 50_000
+// An id may also write yesterday's and tomorrow's row; without a cap on those, every
+// known id could add a row a day forever. One new (id, day) pair counts; an update does not.
+export const DEFAULT_NEW_ROWS_PER_DAY = 50_000
 
 export interface TelemetryServerOptions {
   port?: number
@@ -28,6 +31,8 @@ export interface TelemetryServerOptions {
   ratePerMinute?: number
   /** Distinct pinging ids a UTC day takes; a known id may still update past it. */
   newIdsPerDay?: number
+  /** New (id, day) rows a UTC day takes; an existing row may still update past it. */
+  newRowsPerDay?: number
   /** The clock, so a test can advance a minute or a day. */
   now?: () => number
 }
@@ -137,9 +142,16 @@ export async function startTelemetryServer(options: TelemetryServerOptions = {})
   const now = options.now ?? Date.now
   const bucket = new TokenBucket(Math.max(1, options.ratePerMinute ?? DEFAULT_RATE_PER_MINUTE), now)
   const ids = new DailyIds(Math.max(1, options.newIdsPerDay ?? DEFAULT_NEW_IDS_PER_DAY), utcDayOf(now()))
+  const rows = new DailyIds(Math.max(1, options.newRowsPerDay ?? DEFAULT_NEW_ROWS_PER_DAY), utcDayOf(now()))
 
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    const path = new URL(req.url ?? '/', 'http://telemetry').pathname
+    let path: string
+    try {
+      path = new URL(req.url ?? '/', 'http://telemetry').pathname
+    } catch {
+      // A target Node could not parse is the sender's mistake, not this server's fault.
+      throw new Refused(400, 'bad request target')
+    }
     if (req.method === 'GET' && path === '/healthz') {
       res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }).end('ok\n')
       return
@@ -159,9 +171,11 @@ export async function startTelemetryServer(options: TelemetryServerOptions = {})
         if (error instanceof InvalidPayload) throw new Refused(400, error.message)
         throw error
       }
-      // A known id updates for free; only an id the day has not seen counts against the
-      // cap, which follows the server's own day, never the day in the body.
-      if (!store.hasId(ping.id) && !ids.admit(utcDayOf(now()))) throw new Refused(429, 'too many new ids today')
+      // Both caps follow the server's own day, never the day in the body. A known id
+      // updates for free; an existing (id, day) row is updated without counting again.
+      const today = utcDayOf(now())
+      if (!store.hasId(ping.id) && !ids.admit(today)) throw new Refused(429, 'too many new ids today')
+      if (!store.hasRow(ping.id, ping.day) && !rows.admit(today)) throw new Refused(429, 'too many new rows today')
       store.record(ping)
       // Nothing back: a sender learns only that the count arrived.
       res.writeHead(204).end()

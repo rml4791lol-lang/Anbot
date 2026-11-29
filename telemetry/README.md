@@ -6,7 +6,7 @@ behind Caddy at `https://relay.an520.fun/anbot-tel/`.
 
 | Route | Who may call it | What it does |
 |---|---|---|
-| `POST /v1/ping` | Any Anbot (rate limited) | Reads one ping against the strict whitelist (body ≤ 4 KB, exact keys, known error codes, buckets), upserts one row per install id and UTC day, answers `204` with no body. A bad field is `400`, too large `413`, not JSON `415`, over the minute's budget or past the day's new ids `429`. |
+| `POST /v1/ping` | Any Anbot (rate limited) | Reads one ping against the strict whitelist (body ≤ 4 KB, exact keys, known error codes, buckets), upserts one row per install id and UTC day, answers `204` with no body. A bad field is `400`, too large `413`, not JSON `415`, over the minute's budget, past the day's new ids or past the day's new rows `429`. |
 | `GET /v1/summary` | `Authorization: Bearer $ADMIN_TOKEN` | The last 30 days: active installs, version/OS/language/update distributions, usage buckets and error-code totals, all aggregated in SQL. `401` without the token, `503` when the server has none. |
 | `GET /healthz` | anyone | `ok`, for Caddy or systemd checks. |
 
@@ -37,6 +37,7 @@ TELEMETRY_DATA_DIR=/var/lib/anbot-telemetry ADMIN_TOKEN='<long random string>' P
 | `TELEMETRY_SUMMARY_DAYS` | `30` | Days the summary aggregates, 1 to 180. |
 | `TELEMETRY_RATE_PER_MINUTE` | `600` | Requests the whole process accepts a minute, burst included; more answer `429`. |
 | `TELEMETRY_NEW_IDS_PER_DAY` | `50000` | Distinct pinging ids one UTC day takes; an id already counted still updates. |
+| `TELEMETRY_NEW_ROWS_PER_DAY` | `50000` | New `(id, day)` rows one UTC day takes; an existing row still updates. |
 
 Make the token with `openssl rand -base64 32`. Keep it out of the repository and out of
 shell history where possible (a mode-0600 `EnvironmentFile` below does that).
@@ -80,6 +81,7 @@ ADMIN_TOKEN=<openssl rand -base64 32>
 # Optional: the abuse limits, at their defaults here.
 TELEMETRY_RATE_PER_MINUTE=600
 TELEMETRY_NEW_IDS_PER_DAY=50000
+TELEMETRY_NEW_ROWS_PER_DAY=50000
 ```
 
 ```sh

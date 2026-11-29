@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
+import { createConnection } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -98,6 +99,55 @@ test('a day takes at most the configured number of new ids, while a known id sti
   } finally {
     await server.close()
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+  }
+})
+
+test('a day takes at most the configured number of new rows, while a known row still updates', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-telemetry-'))
+  const server = await startTelemetryServer({ dataDir: dir, adminToken: TOKEN, newRowsPerDay: 2 })
+  try {
+    const at = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+    const id = randomUUID()
+    assert.equal((await post(server.url, body({ id, day: at(-1) }))).status, 204)
+    assert.equal((await post(server.url, body({ id, day: at(0) }))).status, 204)
+    // The third distinct (id, day) of the day is past the cap, even for a known id.
+    assert.equal((await post(server.url, body({ id, day: at(1) }))).status, 429)
+    // Updating a row that already exists costs nothing.
+    assert.equal((await post(server.url, body({ id, day: at(-1), usage: { bots: '6-20', groups: '0', turns: '0' } }))).status, 204)
+    const summary = await (await fetch(`${server.url}/v1/summary`, { headers: { authorization: `Bearer ${TOKEN}` } })).json() as Summary
+    assert.equal(summary.pings, 2)
+  } finally {
+    await server.close()
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+  }
+})
+
+test('a malformed request target is refused with 400 and never reaches the 500 path', async () => {
+  const server = await serve()
+  const logged: unknown[] = []
+  const realError = console.error
+  console.error = (...args: unknown[]) => { logged.push(args) }
+  try {
+    // A target Node's own client would refuse to send: an unparseable absolute form.
+    const raw = `POST http://[::1 HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}`
+    const status = await new Promise<number>((resolve, reject) => {
+      const url = new URL(server.url)
+      const socket = createConnection({ host: url.hostname, port: Number(url.port) })
+      let head = ''
+      socket.setEncoding('utf8')
+      socket.on('connect', () => socket.write(raw))
+      socket.on('data', (chunk: string) => { head += chunk })
+      socket.on('end', () => {
+        const match = /^HTTP\/1\.[01] (\d{3})/.exec(head)
+        if (match === null) reject(new Error(`no status line in ${JSON.stringify(head.slice(0, 80))}`))
+        else resolve(Number(match[1]))
+      })
+      socket.on('error', reject)
+    })
+    assert.equal(status, 400)
+    assert.deepEqual(logged, [])
+  } finally {
+    console.error = realError
   }
 })
 

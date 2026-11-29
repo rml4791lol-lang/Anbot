@@ -75,6 +75,12 @@ export class TelemetryStore {
     return this.db.prepare('SELECT 1 FROM pings WHERE id = ? LIMIT 1').get(id) !== undefined
   }
 
+  /** Whether this (id, day) row exists already; updating it costs nothing against the
+   *  day's new-row cap. */
+  hasRow(id: string, day: string): boolean {
+    return this.db.prepare('SELECT 1 FROM pings WHERE id = ? AND day = ? LIMIT 1').get(id, day) !== undefined
+  }
+
   record(payload: PingPayload, receivedAt = Date.now()): void {
     this.upsert.run(
       payload.id, payload.day, receivedAt,
