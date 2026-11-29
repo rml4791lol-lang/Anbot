@@ -188,12 +188,19 @@ test('a network failure is dropped silently and keeps the day unsent', async (t)
   // A refused answer is a failure too, not a sent day.
   globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) })
   assert.deepEqual(await rt.telemetry.send(), { sent: false, reason: 'failed' })
-  // A network that never answers must time out on its own, not hang the host.
+  // A network that never answers must time out on its own, not hang the host. The send's
+  // own timer is unref'd (a report must never keep the process alive), so the event loop
+  // could empty before it fires: this test holds one ref'd handle for as long as it waits.
   globalThis.fetch = (url, options) => new Promise((resolve, reject) => {
     options.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
   })
   const slow = host({ home })
-  assert.deepEqual(await slow.rt.telemetry.send(), { sent: false, reason: 'failed' })
+  const keep = setInterval(() => {}, 60_000)
+  try {
+    assert.deepEqual(await slow.rt.telemetry.send(), { sent: false, reason: 'failed' })
+  } finally {
+    clearInterval(keep)
+  }
 })
 
 test('ANBOT_TELEMETRY=0 turns it off, and ANBOT_TELEMETRY_URL replaces the base address', async (t) => {
