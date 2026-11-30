@@ -7,7 +7,7 @@ import { WAITING_MAX_MS, WAITING_QUIET_MS, mergeBacklog, plainRelay } from './ba
 import { readTeamBoardLines, writeTeamBoard } from './team-board-feed.js'
 import { stripWireTags } from '../shared/wire-tags.js'
 import { isNoWorkStatusText } from '../shared/idle-text.js'
-import { sameConversation, threadCurrentOfPart } from './threads.js'
+import { sameConversation, corruptSession, lostChatError, threadCurrentOfPart } from './threads.js'
 
 // A routine receipt a Bot sends a Main Bot: the marker is what the sender means, because
 // at this layer a receipt and a request have the same shape.
@@ -73,6 +73,9 @@ export function install(rt) {
     if (role === 'cancelled') return `[Work${tag} cancelled by ${fromName} · no reply needed]`
     if (role === 'note') return `[Note from ${fromName} · FYI only, no reply needed]`
     if (role === 'stopped') return `[Stopped by ${fromName} · no reply needed]`
+    // A part opened after its predecessor's saved log was lost: context only, and the
+    // chat says the same in its own words.
+    if (role === 'reset') return '[Notice · the saved log of the previous part was damaged · no reply needed]'
     // A wait the user gave up reads as its own thing: the other Bot never answered.
     if (abandoned && abandonedReason === 'restart') return `[Work${tag} · ${fromName} did not complete before restart${goesOn}]`
     if (abandoned) return `[Waiting given up · ${fromName} did not hand back this work; go on with the work it was for${goesOn}]`
@@ -307,7 +310,7 @@ export function install(rt) {
     const src = msg?.source
     if (src === undefined) return true
     if (src.form === 'snapshot' || NON_WAKING_PRE_STEP_KINDS.has(src.kind)) return false
-    if (src.kind === SOURCE_KIND && (src.silent === true || ['note', 'cancelled', 'stopped'].includes(src.role))) return false
+    if (src.kind === SOURCE_KIND && (src.silent === true || ['note', 'cancelled', 'stopped', 'reset'].includes(src.role))) return false
     return true
   }
 
@@ -708,6 +711,14 @@ export function install(rt) {
     } catch (error) {
       if (error !== null && typeof error === 'object' && error.delivered === undefined) {
         error.delivered = enqueued
+      }
+      // A Bot's own chat whose stored log DSH cannot open is set aside and goes on in a
+      // fresh part, so one damaged part does not lock the Bot out for good. The send
+      // still fails: nothing was put in the damaged part, and the user is told so.
+      if (targetSessionId !== undefined && corruptSession(error) && await rt.recoverLostChat?.(targetSessionId, error)) {
+        const reset = lostChatError(error)
+        reset.delivered = false
+        throw reset
       }
       throw error
     }

@@ -2043,7 +2043,8 @@ var JA = {
   "Could not reach the model service": "モデルサービスに接続できませんでした",
   "The conversation could not be compacted for the model switch": "モデル切り替え時に会話を圧縮できませんでした",
   "Its group conversation could not open": "グループ会話を開けませんでした",
-  "Its group conversation could not open, so it starts a new one next time": "グループ会話を開けなかったため、次回新しい会話を開始します",
+  "Its conversation could not open, so it starts a new one next time": "会話を開けなかったため、次回新しい会話を開始します",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "この会話部分は保存ログが壊れているため開けませんでした。会話は下の新しい部分で続いています。",
   "Pasted text · {count} characters": "貼り付けたテキスト · {count} 文字",
   "Put back": "戻す",
   "Put back into the box": "入力欄に戻す",
@@ -2937,7 +2938,8 @@ var HOST_ERRORS_JA = [
   [/^(.+) changed since this was proposed$/, "この提案の作成後に $1 が変更されました"],
   [/^A skill named (.+) exists now$/, "$1 という名前のスキルはすでに存在します"],
   [/^(.+) is required$/, "$1 は必須です"],
-  [/^(.+) must be text$/, "$1 はテキストである必要があります"]
+  [/^(.+) must be text$/, "$1 はテキストである必要があります"],
+  [/^This conversation could not be opened because its saved log is damaged\. A new conversation has started: send the message again to continue\.$/, "この会話は保存ログが壊れているため開けませんでした。新しい会話を始めました。もう一度メッセージを送ってください。"]
 ];
 var DSH_JA = {
   "common": {
@@ -5536,7 +5538,8 @@ var KO = {
   "Could not reach the model service": "모델 서비스에 연결할 수 없습니다",
   "The conversation could not be compacted for the model switch": "모델 전환을 위해 대화를 압축하지 못했습니다",
   "Its group conversation could not open": "그룹 대화 세션을 열 수 없습니다",
-  "Its group conversation could not open, so it starts a new one next time": "그룹 대화 세션을 열 수 없어 다음번에 새 세션을 시작합니다",
+  "Its conversation could not open, so it starts a new one next time": "대화를 열 수 없어 다음번에 새 대화를 시작합니다",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "이 대화 구간은 저장 로그가 손상되어 열 수 없습니다. 대화는 아래의 새 구간에서 계속됩니다.",
   // The composer's +
   "Pasted text · {count} characters": "붙여넣은 텍스트 · {count}자",
   "Put back": "되돌리기",
@@ -6436,7 +6439,8 @@ var HOST_ERRORS_KO = [
   [/^(.+) changed since this was proposed$/, "이 제안 이후 $1이(가) 변경되었습니다"],
   [/^A skill named (.+) exists now$/, "이름이 $1인 스킬이 이미 있습니다"],
   [/^(.+) is required$/, "$1 항목을 입력하세요"],
-  [/^(.+) must be text$/, "$1 항목은 텍스트여야 합니다"]
+  [/^(.+) must be text$/, "$1 항목은 텍스트여야 합니다"],
+  [/^This conversation could not be opened because its saved log is damaged\. A new conversation has started: send the message again to continue\.$/, "이 대화는 저장 로그가 손상되어 열 수 없습니다. 새 대화를 시작했습니다. 메시지를 다시 보내 주세요."]
 ];
 var DSH_KO = {
   common: {
@@ -9035,7 +9039,8 @@ var ES = {
   "Could not reach the model service": "No se pudo conectar con el servicio de modelos",
   "The conversation could not be compacted for the model switch": "No se pudo compactar la conversación para cambiar de modelo",
   "Its group conversation could not open": "No se pudo abrir su conversación grupal",
-  "Its group conversation could not open, so it starts a new one next time": "No se pudo abrir su conversación grupal, por lo que iniciará una nueva la próxima vez",
+  "Its conversation could not open, so it starts a new one next time": "No se pudo abrir su conversación, por lo que iniciará una nueva la próxima vez",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "Esta parte de la conversación no se pudo abrir porque su registro guardado está dañado. La conversación continúa en una parte nueva más abajo.",
   // The composer's +
   "Pasted text · {count} characters": "Texto pegado · {count} caracteres",
   "Put back": "Devolver",
@@ -9935,7 +9940,8 @@ var HOST_ERRORS_ES = [
   [/^(.+) changed since this was proposed$/, "$1 cambió desde que se propuso esto"],
   [/^A skill named (.+) exists now$/, "Ya existe una habilidad llamada $1"],
   [/^(.+) is required$/, "$1 es obligatorio"],
-  [/^(.+) must be text$/, "$1 debe ser texto"]
+  [/^(.+) must be text$/, "$1 debe ser texto"],
+  [/^This conversation could not be opened because its saved log is damaged\. A new conversation has started: send the message again to continue\.$/, "Esta conversación no se pudo abrir porque su registro guardado está dañado. Se ha iniciado una nueva conversación: envía el mensaje de nuevo para continuar."]
 ];
 var DSH_ES = {
   common: {
@@ -12496,7 +12502,8 @@ var FR = {
   "Could not reach the model service": "Impossible de joindre le service de modèles",
   "The conversation could not be compacted for the model switch": "La conversation n’a pas pu être condensée pour changer de modèle",
   "Its group conversation could not open": "Sa discussion de groupe n’a pas pu s’ouvrir",
-  "Its group conversation could not open, so it starts a new one next time": "Sa discussion de groupe n’a pas pu s’ouvrir ; une nouvelle sera créée la prochaine fois",
+  "Its conversation could not open, so it starts a new one next time": "Sa discussion n’a pas pu s’ouvrir ; une nouvelle sera créée la prochaine fois",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "Cette partie de la conversation n’a pas pu s’ouvrir car son journal enregistré est endommagé. La conversation continue dans une nouvelle partie ci-dessous.",
   "Pasted text · {count} characters": "Texte collé · {count} caractères",
   "Put back": "Remettre",
   "Put back into the box": "Remettre dans le champ",
@@ -13389,7 +13396,8 @@ var HOST_ERRORS_FR = [
   [/^(.+) changed since this was proposed$/, "$1 a changé depuis cette proposition"],
   [/^A skill named (.+) exists now$/, "Une compétence nommée $1 existe déjà"],
   [/^(.+) is required$/, "$1 est requis"],
-  [/^(.+) must be text$/, "$1 doit être du texte"]
+  [/^(.+) must be text$/, "$1 doit être du texte"],
+  [/^This conversation could not be opened because its saved log is damaged\. A new conversation has started: send the message again to continue\.$/, "Cette discussion n’a pas pu s’ouvrir car son journal enregistré est endommagé. Une nouvelle discussion a commencé : envoyez le message à nouveau pour continuer."]
 ];
 var DSH_FR = {
   "common": {
@@ -15990,7 +15998,8 @@ var DE = {
   "Could not reach the model service": "Modelldienst nicht erreichbar",
   "The conversation could not be compacted for the model switch": "Die Unterhaltung konnte für den Modellwechsel nicht komprimiert werden",
   "Its group conversation could not open": "Seine Gruppensitzung konnte nicht geöffnet werden",
-  "Its group conversation could not open, so it starts a new one next time": "Seine Gruppensitzung konnte nicht geöffnet werden; beim nächsten Mal wird eine neue gestartet",
+  "Its conversation could not open, so it starts a new one next time": "Seine Unterhaltung konnte nicht geöffnet werden; beim nächsten Mal wird eine neue gestartet",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "Dieser Teil der Unterhaltung konnte nicht geöffnet werden, weil sein gespeichertes Protokoll beschädigt ist. Die Unterhaltung wird unten in einem neuen Teil fortgesetzt.",
   // The composer's +
   "Pasted text · {count} characters": "Eingefügter Text · {count} Zeichen",
   "Put back": "Zurückholen",
@@ -16888,7 +16897,8 @@ var HOST_ERRORS_DE = [
   [/^(.+) changed since this was proposed$/, "$1 wurde seit diesem Vorschlag geändert"],
   [/^A skill named (.+) exists now$/, "Eine Fähigkeit namens $1 existiert bereits"],
   [/^(.+) is required$/, "$1 ist erforderlich"],
-  [/^(.+) must be text$/, "$1 muss Text sein"]
+  [/^(.+) must be text$/, "$1 muss Text sein"],
+  [/^This conversation could not be opened because its saved log is damaged\. A new conversation has started: send the message again to continue\.$/, "Diese Unterhaltung konnte nicht geöffnet werden, weil ihr gespeichertes Protokoll beschädigt ist. Eine neue Unterhaltung wurde begonnen: Senden Sie die Nachricht erneut, um fortzufahren."]
 ];
 var DSH_DE = {
   common: {
@@ -19570,7 +19580,8 @@ var ZH = {
   "Could not reach the model service": "连不上模型服务",
   "The conversation could not be compacted for the model switch": "切换模型时无法压缩对话",
   "Its group conversation could not open": "它的群聊会话打不开",
-  "Its group conversation could not open, so it starts a new one next time": "它的群聊会话打不开，下次会换一个新的",
+  "Its conversation could not open, so it starts a new one next time": "它的会话打不开，下次会换一个新的",
+  "This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.": "这段对话的日志已损坏，打不开了。对话已在下方的新一段里继续。",
   // A long paste, folded into a card
   "Pasted text · {count} characters": "粘贴的文本 · {count} 字",
   "Put back": "放回",
@@ -20063,7 +20074,8 @@ var HOST_ERRORS = [
   [/^(.+) changed since this was proposed$/, "$1 在提出建议后已经改过了"],
   [/^A skill named (.+) exists now$/, "已经有叫 $1 的技能了"],
   [/^(.+) is required$/, "请填写 $1"],
-  [/^(.+) must be text$/, "$1 必须是文本"]
+  [/^(.+) must be text$/, "$1 必须是文本"],
+  [/^This conversation could not be opened because its saved log is damaged\. A new conversation has started: send the message again to continue\.$/, "这段对话的日志已损坏，打不开了。已经换了新的一段对话：请把消息再发一次，就能继续。"]
 ];
 var HOST_ZH = {
   "The Server address must start with ws:// or wss://": "服务器地址必须以 ws:// 或 wss:// 开头",
@@ -20652,7 +20664,7 @@ var FAILURES = {
   TRANSPORT: "Could not reach the model service",
   MODEL_SWITCH_COMPACTION_FAILED: "The conversation could not be compacted for the model switch",
   SESSION: "Its group conversation could not open",
-  SESSION_RESET: "Its group conversation could not open, so it starts a new one next time"
+  SESSION_RESET: "Its conversation could not open, so it starts a new one next time"
 };
 var knownFailure = (code) => Object.hasOwn(FAILURES, code ?? "") ? t(FAILURES[code]) : void 0;
 function failureLabel(code, message) {
@@ -20676,7 +20688,7 @@ ${REST_NOTE}`);
 
 // src/client/api.js
 var ROUTE = "api/bot";
-var REFUSALS = /* @__PURE__ */ new Set(["bot/refused", "bot/invalid", "bot/read-only", "bot/not-found", "bot/browser-off"]);
+var REFUSALS = /* @__PURE__ */ new Set(["bot/refused", "bot/invalid", "bot/read-only", "bot/not-found", "bot/browser-off", "SESSION_RESET"]);
 var call = async (endpoint, payload, signal) => {
   let response;
   try {
@@ -37643,6 +37655,10 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, onBtwDel
   switch (row.kind) {
     case "divider":
       return (0, import_react37.createElement)(PartLine, { key, time: row.time });
+    // An earlier part whose saved log is damaged: its messages cannot be shown, and
+    // the chat goes on below it instead of failing to load.
+    case "lost":
+      return (0, import_react37.createElement)("div", { key, className: "bt-event bt-event-error", role: "status" }, t("This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below."));
     case "user":
       return (0, import_react37.createElement)(EarlierUser, { key, row, actions });
     case "answer":

@@ -1939,7 +1939,8 @@ export const KO = {
   'Could not reach the model service': '모델 서비스에 연결할 수 없습니다',
   "The conversation could not be compacted for the model switch": "모델 전환을 위해 대화를 압축하지 못했습니다",
   'Its group conversation could not open': '그룹 대화 세션을 열 수 없습니다',
-  'Its group conversation could not open, so it starts a new one next time': '그룹 대화 세션을 열 수 없어 다음번에 새 세션을 시작합니다',
+  'Its conversation could not open, so it starts a new one next time': '대화를 열 수 없어 다음번에 새 대화를 시작합니다',
+  'This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.': '이 대화 구간은 저장 로그가 손상되어 열 수 없습니다. 대화는 아래의 새 구간에서 계속됩니다.',
   // The composer's +
   'Pasted text · {count} characters': '붙여넣은 텍스트 · {count}자',
   'Put back': '되돌리기',
@@ -2843,6 +2844,7 @@ export const HOST_ERRORS_KO = [
   [/^A skill named (.+) exists now$/, '이름이 $1인 스킬이 이미 있습니다'],
   [/^(.+) is required$/, '$1 항목을 입력하세요'],
   [/^(.+) must be text$/, '$1 항목은 텍스트여야 합니다'],
+  [/^This conversation could not be opened because its saved log is damaged\. A new conversation has started: send the message again to continue\.$/, '이 대화는 저장 로그가 손상되어 열 수 없습니다. 새 대화를 시작했습니다. 메시지를 다시 보내 주세요.'],
 ]
 
 export const DSH_KO = {

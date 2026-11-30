@@ -1941,7 +1941,8 @@ export const DE = {
   'Could not reach the model service': 'Modelldienst nicht erreichbar',
   "The conversation could not be compacted for the model switch": "Die Unterhaltung konnte für den Modellwechsel nicht komprimiert werden",
   'Its group conversation could not open': 'Seine Gruppensitzung konnte nicht geöffnet werden',
-  'Its group conversation could not open, so it starts a new one next time': 'Seine Gruppensitzung konnte nicht geöffnet werden; beim nächsten Mal wird eine neue gestartet',
+  'Its conversation could not open, so it starts a new one next time': 'Seine Unterhaltung konnte nicht geöffnet werden; beim nächsten Mal wird eine neue gestartet',
+  'This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.': 'Dieser Teil der Unterhaltung konnte nicht geöffnet werden, weil sein gespeichertes Protokoll beschädigt ist. Die Unterhaltung wird unten in einem neuen Teil fortgesetzt.',
   // The composer's +
   'Pasted text · {count} characters': 'Eingefügter Text · {count} Zeichen',
   'Put back': 'Zurückholen',
@@ -2843,6 +2844,7 @@ export const HOST_ERRORS_DE = [
   [/^A skill named (.+) exists now$/, 'Eine Fähigkeit namens $1 existiert bereits'],
   [/^(.+) is required$/, '$1 ist erforderlich'],
   [/^(.+) must be text$/, '$1 muss Text sein'],
+  [/^This conversation could not be opened because its saved log is damaged\. A new conversation has started: send the message again to continue\.$/, 'Diese Unterhaltung konnte nicht geöffnet werden, weil ihr gespeichertes Protokoll beschädigt ist. Eine neue Unterhaltung wurde begonnen: Senden Sie die Nachricht erneut, um fortzufahren.'],
 ]
 
 export const DSH_DE = {

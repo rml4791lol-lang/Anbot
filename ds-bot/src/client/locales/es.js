@@ -1939,7 +1939,8 @@ export const ES = {
   'Could not reach the model service': 'No se pudo conectar con el servicio de modelos',
   "The conversation could not be compacted for the model switch": "No se pudo compactar la conversación para cambiar de modelo",
   'Its group conversation could not open': 'No se pudo abrir su conversación grupal',
-  'Its group conversation could not open, so it starts a new one next time': 'No se pudo abrir su conversación grupal, por lo que iniciará una nueva la próxima vez',
+  'Its conversation could not open, so it starts a new one next time': 'No se pudo abrir su conversación, por lo que iniciará una nueva la próxima vez',
+  'This part of the conversation could not be opened because its saved log is damaged. The conversation goes on in a new part below.': 'Esta parte de la conversación no se pudo abrir porque su registro guardado está dañado. La conversación continúa en una parte nueva más abajo.',
   // The composer's +
   'Pasted text · {count} characters': 'Texto pegado · {count} caracteres',
   'Put back': 'Devolver',
@@ -2843,6 +2844,7 @@ export const HOST_ERRORS_ES = [
   [/^A skill named (.+) exists now$/, 'Ya existe una habilidad llamada $1'],
   [/^(.+) is required$/, '$1 es obligatorio'],
   [/^(.+) must be text$/, '$1 debe ser texto'],
+  [/^This conversation could not be opened because its saved log is damaged\. A new conversation has started: send the message again to continue\.$/, 'Esta conversación no se pudo abrir porque su registro guardado está dañado. Se ha iniciado una nueva conversación: envía el mensaje de nuevo para continuar.'],
 ]
 
 export const DSH_ES = {

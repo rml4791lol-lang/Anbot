@@ -9,7 +9,7 @@ import { HANDOFF_ACK, isSilentTurnText, isWorkTool, LATE_ANSWER, MESSAGE_INLINE_
 import { cleanText } from './diagnostics.js'
 import { absoluteLinks } from './links.js'
 import { splitRef, stripControlMarkers, textOf } from './text.js'
-import { sameConversation, threadCurrentOfPart } from './threads.js'
+import { sameConversation, corruptSession, lostChatError, threadCurrentOfPart } from './threads.js'
 import { viaOf } from '../shared/im-platforms.js'
 import { isAcknowledgementOnlyText } from '../shared/idle-text.js'
 import { reminderText } from './schedules.js'
@@ -2172,6 +2172,10 @@ export function install(rt) {
       } catch (error) {
         const id = request?.sessionId
         if (id === undefined || (rt.roomOf(id) === undefined && !rt.isBotSession(id))) throw error
+        // A Bot's own chat whose stored log DSH cannot open leaves that part and goes on
+        // in a fresh one (parts.js recoverLostChat); the message itself still fails, and
+        // sending it again reaches the fresh part.
+        if (corruptSession(error) && await rt.recoverLostChat?.(id, error)) throw lostChatError(error)
         // The reason can name local paths or carry tokens, so the same cleaning the
         // diagnostics get applies before it reaches the client.
         const reason = typeof error?.details?.reason === 'string' && error.details.reason !== ''

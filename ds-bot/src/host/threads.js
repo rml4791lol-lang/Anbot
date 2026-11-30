@@ -7,6 +7,26 @@
 // (store.js chatOf falls back to it).
 export const currentSession = bot => bot?.sessionId ?? bot?.id
 
+// DSH cannot open the Session at all: it is gone, or its stored log is corrupt. DSH
+// reports a corrupt log only in the message of a generic failure.
+export const lostSession = error => error?.code === 'session/not-found' || corruptSession(error)
+
+// Only a stored log DSH cannot read. Recognized by identity, never by the word
+// "corrupt" alone: DSH raises `SessionPersistenceCorruptionError`
+// (session-persistence-jsonl) or `SESSION_QUERY_CORRUPT_SESSION` (session-query), and
+// when the failure is wrapped, by DSH's own sentence for it. A provider's
+// "the JSON body is corrupt" is not one of these.
+const DSH_CORRUPT_TEXT = /stored session "[^"]+" is corrupt|stored log is corrupt|corrupt session log/i
+export const corruptSession = error => error?.name === 'SessionPersistenceCorruptionError'
+  || error?.code === 'SESSION_QUERY_CORRUPT_SESSION'
+  || DSH_CORRUPT_TEXT.test(String(error?.message ?? ''))
+
+// What the user is told when a Bot's own chat had to leave a part whose stored log
+// could not be opened, and what the caller of a failed send gets. The next message
+// finds the fresh part.
+export const LOST_CHAT_MESSAGE = 'This conversation could not be opened because its saved log is damaged. A new conversation has started: send the message again to continue.'
+export const lostChatError = cause => Object.assign(new Error(LOST_CHAT_MESSAGE), { code: 'SESSION_RESET', cause })
+
 export const ACTIVE_TASK_STATUSES = new Set(['running', 'waiting_work', 'waiting_approval'])
 
 export const isActiveTask = task => task !== undefined && ACTIVE_TASK_STATUSES.has(task.status)
