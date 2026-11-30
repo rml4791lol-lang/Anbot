@@ -118,7 +118,9 @@ export async function downloadSelfUpdate({
   // The bytes land in a part file and take the zip's name only once the signature holds: a
   // download that breaks, runs past the cap or fails the check leaves no zip to install.
   const part = `${zip}.part`
-  const discard = async () => { await rm(part, { force: true }) }
+  // A part file that cannot go now (a file handle Windows has not released yet) is left for the
+  // next attempt to overwrite; it must not replace the error that stopped the download.
+  const discard = async () => { await rm(part, { force: true }).catch(() => {}) }
   const response = await fetch(found.url, { headers: { 'user-agent': 'Anbot/self-update' } })
   if (!response.ok) throw new Error(`${found.url} returned HTTP ${response.status}`)
   const declared = Number(response.headers.get('content-length'))
