@@ -456,6 +456,15 @@ test('full REST + SSE + Idempotency + Upload + Memory + Events + MCP + OpenAI co
   }).then(r => r.json())
   assert.ok(mcpRes.result.contents[0].text.includes('Chief'))
 
+  // A malformed escape in a resource id is the client's mistake, answered as one.
+  const mcpBadResource = await fetch(view.mcpUrl, {
+    method: 'POST',
+    headers: { ...authHeader, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 41, method: 'resources/read', params: { uri: 'dsbot://bots/%ZZ/memory' } }),
+  }).then(r => r.json())
+  assert.equal(mcpBadResource.error.code, -32002)
+  assert.equal(mcpBadResource.error.data.code, 'mcp/invalid-resource')
+
   // 8. OpenAI compatibility layer (/compat/openai/v1/*)
   const oaiModels = await fetch(`${view.baseUrl}/compat/openai/v1/models`, { headers: authHeader }).then(r => r.json())
   assert.ok(oaiModels.data.some(m => m.id === 'dsbot/bot/b1'))
@@ -807,4 +816,19 @@ test('run cancel, deliverables file download authorization, and global SSE strea
   const firstChunk = new TextDecoder().decode((await reader.read()).value)
   assert.ok(firstChunk.includes('event: hello'))
   controller.abort()
+
+  // Hanging up first does not keep a request out of the audit log: it is recorded as 499.
+  const auditedAbort = () => {
+    try {
+      return readFileSync(join(h.home, 'api-audit.jsonl'), 'utf8').split('\n').filter(Boolean)
+        .map(line => JSON.parse(line))
+        .some(entry => entry.path === '/v1/events/stream' && entry.status === 499)
+    } catch {
+      return false
+    }
+  }
+  for (let attempt = 0; attempt < 100 && !auditedAbort(); attempt += 1) {
+    await new Promise(resolve => { setTimeout(resolve, 20) })
+  }
+  assert.equal(auditedAbort(), true, 'an abandoned response is audited as 499')
 })

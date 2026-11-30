@@ -74,12 +74,18 @@ export function install(rt) {
       tokenName: null,
       status: 0,
     }
+    let audited = false
     const finishAudit = () => {
-      audit.status = res.statusCode || 500
+      // A response the client abandoned never emits 'finish'; 'close' still records it, as
+      // 499, so a request cannot stay out of the audit log by hanging up first.
+      if (audited) return
+      audited = true
+      audit.status = res.writableFinished ? (res.statusCode || 500) : 499
       audit.durationMs = Date.now() - started
       auth.recordAudit(audit)
     }
     res.once('finish', finishAudit)
+    res.once('close', finishAudit)
 
     try {
       let url
