@@ -481,7 +481,7 @@ describe('installing at the next quit', () => {
   })
 })
 
-describe('a swap that gives up', () => {
+describe('a swap that gives up', { skip: process.platform !== 'darwin' && 'the swap extracts with macOS ditto' }, () => {
   const runSwap = ({ plan, script }) => spawnSync('/bin/bash', [script, plan], { encoding: 'utf8', timeout: 60_000 })
 
   // The pid the swap waits for is gone, so the wait passes and the test reaches what it is about.
