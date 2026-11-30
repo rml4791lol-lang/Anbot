@@ -26,8 +26,8 @@ export const selfUpdateAsset = arch => version => `Anbot-${version}-mac-${arch}.
  * 60 requests per hour per IP, and a rate-limited answer must not read as 「已是最新」. Like the
  * release-page check, a 403 or a 429 falls back to the public release page; a newer version there
  * is downloaded when the page's zip and its detached signature are both reachable, and only when
- * the signature is missing is the page offered alone. Any other failure throws, and the watcher
- * shows 「检查失败」.
+ * the signature really is absent (a 404) is the page offered alone. Any other failure of the
+ * signature probe throws, and the watcher shows 「检查失败」.
  * @param {{ current: string, arch: string, fetch?: typeof fetch, feed: string, log?: Console }} options
  * @returns {Promise<{ version: string, asset: string, url: string, signatureUrl: string, page?: string }
  *   | { version: string, page: string } | undefined>} the signed zip (a page fallback also names
@@ -40,7 +40,7 @@ export async function findSelfUpdate({ current, arch, fetch = globalThis.fetch, 
   if (!response.ok) {
     if (feed === RELEASES_URL && (response.status === 403 || response.status === 429)) {
       log.info('Anbot: update check falls back to the release page')
-      return await releaseFromPage({ current, fetch, assetName, log })
+      return await releaseFromPage({ current, fetch, assetName, log, probeSignature: true })
     }
     throw new Error(`HTTP ${response.status}`)
   }

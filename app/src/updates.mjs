@@ -63,11 +63,13 @@ function isHttpsPage(page) {
 
 // GitHub's unauthenticated API allows 60 requests per hour per IP. A shared or office IP can
 // exhaust that, which makes the normal feed answer 403 even though the public release page is
-// reachable. The release page redirects to the newest tag without using the API; the asset HEAD
-// confirms the package for this machine is actually attached, and the signature HEAD confirms
-// the detached signature beside it, without which the macOS self-update cannot install the
-// package. When both are there the result names them, so a rate-limited check still downloads.
-export async function releaseFromPage({ current, fetch, assetName, log }) {
+// reachable. The release page redirects to the newest tag without using the API, and the asset
+// HEAD confirms the package for this machine is actually attached. A caller that installs the
+// package itself sets `probeSignature`: the signature HEAD then confirms the detached signature
+// beside it, without which the macOS self-update cannot install the package. When both are there
+// the result names them, so a rate-limited check still downloads. Platforms that only open the
+// release page leave the probe off, so their check makes the same requests as before.
+export async function releaseFromPage({ current, fetch, assetName, log, probeSignature = false }) {
   const response = await fetch(LATEST_RELEASE_PAGE, {
     redirect: 'follow',
     headers: { 'user-agent': `${PRODUCT_NAME}/${current}` },
@@ -90,15 +92,22 @@ export async function releaseFromPage({ current, fetch, assetName, log }) {
     log?.info?.(`${PRODUCT_NAME}: update ${version} has no ${asset}`)
     return undefined
   }
+  if (!probeSignature) return { version, page }
   const signatureUrl = `${assetUrl}.sig`
   const signatureResponse = await fetch(signatureUrl, {
     method: 'HEAD',
     redirect: 'follow',
     headers: { 'user-agent': `${PRODUCT_NAME}/${current}` },
   })
-  // A definite miss is the only reason to offer the page alone; a request that fails throws,
-  // so a broken connection never reads as an unsigned release.
-  if (!signatureResponse.ok) return { version, page }
+  // Only a 404 says the release really has no signature, and the page alone is then the offer.
+  // Any other failure (403, 429, a 5xx, a broken connection) throws instead, so it reaches the
+  // caller's failed path and is never read as an unsigned release.
+  if (signatureResponse.status === 404) return { version, page }
+  if (!signatureResponse.ok) {
+    const message = `${signatureUrl} returned HTTP ${signatureResponse.status}`
+    log?.error?.(`${PRODUCT_NAME}: update ${version} signature check failed: HTTP ${signatureResponse.status}`)
+    throw new Error(message)
+  }
   return { version, page, asset, url: assetUrl, signatureUrl }
 }
 
