@@ -3268,7 +3268,8 @@ export function install(rt) {
   // group's Session is left to its owner. Returns whether the Session was this Bot's
   // own chat, including one whose recovery is already under way.
   async function recoverLostChat(sessionId, error) {
-    const botId = sessionId === undefined || sessionId === null ? undefined : rt.chatOwners.get(sessionId)
+    const past = sessionId === undefined || sessionId === null ? undefined : rt.pastOwners?.get(sessionId)
+    const botId = sessionId === undefined || sessionId === null ? undefined : rt.chatOwners.get(sessionId) ?? past?.botId
     const bot = botId === undefined ? undefined : rt.botOf(botId)
     if (bot === undefined) return false
     // Another caller is recovering this part, or it is already set aside: the caller
@@ -3287,6 +3288,10 @@ export function install(rt) {
     } catch (freshError) {
       // Nothing was set aside: the next message tries again rather than leave the Bot
       // pointing at a part that cannot be opened, and this failure is reported as it is.
+      if (freshId !== undefined) {
+        await ctx.workspaceRegistry.archiveSession(freshId, { stopActivity: true })
+          .catch(archiveError => rt.warn('ds-bot: unused fresh part of %s not archived: %s', bot.name, archiveError))
+      }
       rt.warn('ds-bot: the fresh part of %s after its lost log could not be made: %s', bot.name, freshError)
       return false
     } finally {
@@ -3301,6 +3306,9 @@ export function install(rt) {
     ;(bot.segments ??= []).push(segment)
     bot.sessionId = freshId
     rt.chatOwners.delete(sessionId)
+    // The retired part stays recognized as this Bot's own chat, so a delivery aimed at
+    // it is answered as "set aside" rather than with the raw log failure.
+    rt.pastOwners?.set(sessionId, { botId: bot.id })
     rt.chatOwners.set(freshId, bot.id)
     // A pending question or view card is the user's to answer; it waits in the part the
     // Bot speaks from now, as it does across a part switch.
@@ -3311,8 +3319,12 @@ export function install(rt) {
       delete cards[sessionId]
     }
     rt.cancelApprovals?.(sessionId)
+    delete state.switching?.[sessionId]
     rt.forgetSessionParts?.(sessionId)
     rt.forgetSessionTurn?.(sessionId)
+    rt.forgetHeldSteps?.(sessionId)
+    rt.forgetSessionModel?.(sessionId)
+    void rt.renewMemory?.(sessionId)
     void rt.moveSilentNotes?.(sessionId, freshId)
     // Its reminders move first: DSH deletes the tasks aimed at a Session when it stops
     // that Session, so archiving before the move would lose them silently.
@@ -3350,6 +3362,9 @@ export function install(rt) {
     })
     rt.warn('ds-bot: the stored log of %s\'s chat part could not be opened; the chat goes on in a fresh part: %s', bot.name, error?.message ?? error)
     await rt.save().catch(saveError => rt.warn('ds-bot: the lost part of %s was not saved: %s', bot.name, saveError))
+    // The entry is on disk before the store tries again, so a crash between the two
+    // leaves the part listed for the next load rather than losing its reminders.
+    void rt.retireParts?.()
     const number = partsOf(bot.id).length
     try {
       await rt.deliver?.({
@@ -3372,7 +3387,7 @@ export function install(rt) {
     return [
       `The saved log of your conversation with the user in part ${number - 1} was damaged, and DS Bot could not open it. The user can still see that part in the chat and may have read what you said there, but neither of you can read it back from here.`,
       'Anything you knew only from those messages is gone from this conversation: ask the user about it rather than guess. Their next message is new; take every request from what comes after this note.',
-      `Your memory, instructions, working folder and the team stay yours. read_own_chat cannot search part ${number - 1}; look at what earlier parts it still finds before saying something is not there.`,
+      `Your memory, instructions, working folder and the team stay yours. read_own_chat may not find part ${number - 1}; look at what earlier parts it still finds before saying something is not there.`,
     ].join('\n')
   }
 

@@ -298,6 +298,32 @@ test('two sends into the same damaged chat both read as SESSION_RESET, without i
   }
 })
 
+test('a delivery aimed at the part that was already set aside reads as SESSION_RESET, not the raw failure', async (t) => {
+  const { rt, call } = await start(t, TEAM)
+  const sent = await call('send', { sessionId: 'eng', text: 'Hello' })
+  assert.equal(sent.ok, false)
+  assert.equal(sent.error.code, 'SESSION_RESET')
+  assert.notEqual(rt.chatOf('eng'), 'eng-1')
+
+  // A caller that still holds the old Session (a retried delivery, or a Bot message)
+  // must be told the part is set aside rather than get the raw corruption error.
+  const setAside = await rt.recoverLostChat('eng-1', corruptError('eng-1'))
+  assert.equal(setAside, true)
+})
+
+test('a failed reminder move asks the store to retire the part right away', async (t) => {
+  const schedule = scheduleService([{ id: 's1', title: 'Standup', prompt: 'Daily standup', status: 'active', target: { kind: 'session', sessionId: 'eng-1' } }])
+  schedule.state.refuseEdit = true
+  const { rt, call } = await start(t, TEAM, { schedule })
+  const retire = rt.retireParts
+  let calls = 0
+  rt.retireParts = (...args) => { calls += 1; return retire(...args) }
+
+  await call('send', { sessionId: 'eng', text: 'Hello' })
+  assert.ok(calls > 0, 'the part is retried without waiting for a restart or reload')
+  assert.ok((rt.state.retiredParts ?? []).some(entry => entry?.sessionId === 'eng-1'), 'the failed retry leaves the part listed')
+})
+
 test('a pending question card follows the chat into the fresh part and can still be answered', async (t) => {
   const seed = {
     ...TEAM,
