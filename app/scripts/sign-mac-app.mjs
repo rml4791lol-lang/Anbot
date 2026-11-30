@@ -40,7 +40,7 @@ const writeSearchList = list => {
   if (list.length > 0) execFileSync('security', ['list-keychains', '-d', 'user', '-s', ...list], { stdio: ['ignore', 'ignore', 'pipe'] })
 }
 let searchQueue = Promise.resolve()
-const withKeychainInSearchList = (keychain, sign) => {
+export const withKeychainInSearchList = (keychain, sign) => {
   if (keychain === undefined) return sign()
   const task = searchQueue.then(async () => {
     let before

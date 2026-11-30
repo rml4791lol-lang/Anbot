@@ -11,7 +11,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { importCertificate, removeKeychain } from '../scripts/setup-mac-signing.mjs'
-import { CHILD_ENTITLEMENTS, MAIN_ENTITLEMENTS, signMacApp, verifySignedApp } from '../scripts/sign-mac-app.mjs'
+import { CHILD_ENTITLEMENTS, MAIN_ENTITLEMENTS, signMacApp, verifySignedApp, withKeychainInSearchList } from '../scripts/sign-mac-app.mjs'
 
 const certificateScript = fileURLToPath(new URL('../scripts/make-signing-cert.mjs', import.meta.url))
 
@@ -205,9 +205,11 @@ test('the check refuses a build that carries the hardened runtime', { skip: proc
   // The shape the hook used to make: osx-sign's defaults, hardened runtime on, no timestamp so
   // the test needs no network.
   const { signAsync } = await import('@electron/osx-sign')
-  await signAsync({
+  // osx-sign passes the keychain to codesign too; the identity is only found when the keychain
+  // is in the user's search list, as signMacApp does for its own call.
+  await withKeychainInSearchList(keychain, () => signAsync({
     app, identity: name, identityValidation: false, keychain, platform: 'darwin', type: 'distribution',
     optionsForFile: () => ({ hardenedRuntime: true, timestamp: 'none', entitlements: MAIN_ENTITLEMENTS }),
-  })
+  }))
   assert.throws(() => verifySignedApp(app, { certificate: true }), /hardened runtime/u)
 })
