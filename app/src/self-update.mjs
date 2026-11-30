@@ -7,7 +7,7 @@
 import { createHash, createPublicKey, verify as verifySignature } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { createWriteStream, readFileSync } from 'node:fs'
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
@@ -98,35 +98,61 @@ export function readPublicKeySync(path) {
 }
 
 /**
+ * A build of this app is far smaller than this; a feed that streams more is broken or hostile,
+ * and the download stops rather than filling the disk with a file no signature will accept.
+ */
+export const MAX_SELF_UPDATE_BYTES = 512 * 1024 * 1024
+
+/**
  * Download a zip and its detached signature, and check both. The signature covers the zip's
  * sha256, so it is checked after the download streams to disk and never needs the whole file
  * in memory. A signature that does not verify is the same failure as a tampered zip: the file
- * is deleted and nothing is installed.
+ * is deleted and nothing is installed, and so is a download that breaks or runs past the cap.
  * @returns {Promise<{ zip: string, sha256: string }>}
  */
-export async function downloadSelfUpdate({ found, dir, publicKey, fetch = globalThis.fetch, log = console }) {
+export async function downloadSelfUpdate({
+  found, dir, publicKey, fetch = globalThis.fetch, log = console, maxBytes = MAX_SELF_UPDATE_BYTES,
+}) {
   await mkdir(dir, { recursive: true })
   const zip = join(dir, found.asset)
+  // The bytes land in a part file and take the zip's name only once the signature holds: a
+  // download that breaks, runs past the cap or fails the check leaves no zip to install.
+  const part = `${zip}.part`
+  const discard = async () => { await rm(part, { force: true }) }
   const response = await fetch(found.url, { headers: { 'user-agent': 'Anbot/self-update' } })
   if (!response.ok) throw new Error(`${found.url} returned HTTP ${response.status}`)
+  const declared = Number(response.headers.get('content-length'))
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    try { await response.body?.cancel?.() } catch { /* the body is not read */ }
+    throw new Error(`${found.url} is larger than ${maxBytes} bytes`)
+  }
   const hash = createHash('sha256')
-  await pipeline(response.body, async function* (source) {
-    for await (const chunk of source) {
-      hash.update(chunk)
-      yield chunk
-    }
-  }, createWriteStream(zip))
+  let written = 0
+  try {
+    await pipeline(response.body, async function* (source) {
+      for await (const chunk of source) {
+        written += chunk.length
+        if (written > maxBytes) throw new Error(`the update is larger than ${maxBytes} bytes`)
+        hash.update(chunk)
+        yield chunk
+      }
+    }, createWriteStream(part))
+  } catch (error) {
+    await discard()
+    throw error
+  }
   const sha256 = hash.digest('hex')
   const signature = await fetch(found.signatureUrl, { headers: { 'user-agent': 'Anbot/self-update' } })
   if (!signature.ok) {
-    await rm(zip, { force: true })
+    await discard()
     throw new Error(`${found.signatureUrl} returned HTTP ${signature.status}`)
   }
   const signed = Buffer.from(await signature.text(), 'base64')
   if (!verifySignature(null, Buffer.from(sha256), publicKey, signed)) {
-    await rm(zip, { force: true })
+    await discard()
     throw new Error(`${found.asset} signature does not verify`)
   }
+  await rename(part, zip)
   log.info(`Anbot: update ${found.version} downloaded, signature verified`)
   return { zip, sha256 }
 }
@@ -345,7 +371,15 @@ export function watchSelfUpdate(options) {
     }
   }
 
-  const download = async () => {
+  // One download at a time: a second ask joins the one in flight instead of writing a second
+  // stream over the same zip, which would leave a file no side's digest describes.
+  let downloading
+  const download = () => {
+    if (downloading !== undefined) return downloading
+    downloading = runDownload().finally(() => { downloading = undefined })
+    return downloading
+  }
+  const runDownload = async () => {
     if (found === undefined) return false
     set({ phase: 'downloading', version: found.version })
     let zip, sha256

@@ -126,6 +126,76 @@ describe('self-update', () => {
     assert.equal(existsSync(join(dir, found.asset)), false)
   })
 
+  test('a download over the cap, or one that breaks, leaves no zip to sign', async (t) => {
+    const dir = tmp(t)
+    const { base64 } = keys()
+    const found = { version: '0.0.4', asset: 'Anbot-0.0.4-mac-arm64.zip', url: 'https://example.test/x.zip', signatureUrl: 'https://example.test/x.zip.sig' }
+    const body = Buffer.alloc(64, 7)
+    const streamed = async (url) => (url.endsWith('.sig') ? new Response('', { status: 200 }) : new Response(body, { status: 200 }))
+    await assert.rejects(
+      downloadSelfUpdate({ found, dir, publicKey: publicKeyFromBase64(base64), fetch: streamed, log: quiet, maxBytes: 32 }),
+      /larger than 32 bytes/u,
+    )
+    assert.equal(existsSync(join(dir, found.asset)), false)
+    // A feed that declares the size is refused before its body is read.
+    const declared = async (url) => (url.endsWith('.sig')
+      ? new Response('', { status: 200 })
+      : new Response(body, { status: 200, headers: { 'content-length': '64' } }))
+    await assert.rejects(
+      downloadSelfUpdate({ found, dir, publicKey: publicKeyFromBase64(base64), fetch: declared, log: quiet, maxBytes: 32 }),
+      /larger than 32 bytes/u,
+    )
+    assert.equal(existsSync(join(dir, found.asset)), false)
+    // Half a zip must not stay behind for the next attempt to append to.
+    const broken = async (url) => {
+      if (url.endsWith('.sig')) return new Response('', { status: 200 })
+      return new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array([1, 2, 3]))
+          controller.error(new Error('connection reset'))
+        },
+      }), { status: 200 })
+    }
+    await assert.rejects(
+      downloadSelfUpdate({ found, dir, publicKey: publicKeyFromBase64(base64), fetch: broken, log: quiet }),
+      /connection reset/u,
+    )
+    assert.equal(existsSync(join(dir, found.asset)), false)
+  })
+
+  test('two asks share one download over the zip', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Anbot.app')
+    mkdirSync(appDir, { recursive: true })
+    const { privateKey, base64 } = keys()
+    const body = Buffer.from('zip')
+    const signature = sign(null, Buffer.from(createHash('sha256').update(body).digest('hex')), privateKey).toString('base64')
+    let zipHits = 0
+    let openGate
+    const gate = new Promise((resolve) => { openGate = resolve })
+    const fetch = async (url) => {
+      if (String(url).includes('/releases')) return new Response(JSON.stringify([release('0.0.4', 'arm64')]), { status: 200 })
+      if (String(url).endsWith('.sig')) return new Response(signature, { status: 200 })
+      zipHits += 1
+      await gate
+      return new Response(body, { status: 200 })
+    }
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: 'https://example.test/releases', target: appDir,
+      publicKey: publicKeyFromBase64(base64), dir: join(dir, 'downloads'), fetch, log: quiet,
+      beforeInstall: async () => {}, quit: () => {}, autoUpdate: false,
+    })
+    t.after(() => watcher.stop())
+    watcher.check()
+    await watcher.latest()
+    const first = watcher.download()
+    const second = watcher.download()
+    openGate()
+    assert.equal(await first, true)
+    assert.equal(await second, true)
+    assert.equal(zipHits, 1, 'a second ask joins the download in flight')
+  })
+
   test('a public key has to be 32 bytes', () => {
     assert.throws(() => publicKeyFromBase64(Buffer.from('short').toString('base64')), /32 bytes/u)
     assert.equal(publicKeyFromBase64(keys().base64).asymmetricKeyType, 'ed25519')

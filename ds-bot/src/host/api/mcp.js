@@ -6,6 +6,16 @@ import { httpError, readJsonBody, sendJson } from './routes.js'
 const PKG = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'))
 const MCP_PROTOCOL_VERSION = '2025-03-26'
 
+// An id in a resource URI is percent-encoded; a malformed escape is the client's mistake,
+// not an internal failure the server should report as one.
+function decodeResourceId(value) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    throw httpError(400, 'mcp/invalid-resource', 'Invalid resource URI')
+  }
+}
+
 const TOOL_SPECS = [
   {
     name: 'dsbot_list_bots',
@@ -240,14 +250,14 @@ export function createMcpHandler({ service }) {
     const botMatch = /^dsbot:\/\/bots\/([^/]+)\/memory$/.exec(raw)
     if (botMatch) {
       if (!principal.hasScope('memory:read')) throw httpError(403, 'api/scope-required', 'Memory access requires a newly authorized token')
-      const botId = decodeURIComponent(botMatch[1])
+      const botId = decodeResourceId(botMatch[1])
       const mem = await service.readMemory(principal, { kind: 'bot', targetId: botId })
       return { contents: [{ uri: raw, mimeType: 'application/json', text: JSON.stringify(mem, null, 2) }] }
     }
     const groupMatch = /^dsbot:\/\/groups\/([^/]+)\/memory$/.exec(raw)
     if (groupMatch) {
       if (!principal.hasScope('memory:read')) throw httpError(403, 'api/scope-required', 'Memory access requires a newly authorized token')
-      const groupId = decodeURIComponent(groupMatch[1])
+      const groupId = decodeResourceId(groupMatch[1])
       const mem = await service.readMemory(principal, { kind: 'group', targetId: groupId })
       return { contents: [{ uri: raw, mimeType: 'application/json', text: JSON.stringify(mem, null, 2) }] }
     }
