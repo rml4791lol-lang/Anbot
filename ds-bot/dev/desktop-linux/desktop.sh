@@ -126,7 +126,7 @@ EOF
   if ! alive desktop; then
     rm -f "$HOME_DIR/desktop.log"
     (cd "$HERE" && DSH_REPO="$DSH_HARNESS" DSH_HOME="$HOME_DIR" ELECTRON_BIN="$ELECTRON_BIN" DSB_DESKTOP_CACHE="$CACHE" \
-      DEEPSEEK_BASE_URL="http://127.0.0.1:$MOCK_PORT/v1" DEEPSEEK_API_KEY=mock-key \
+      DEEPSEEK_BASE_URL="http://127.0.0.1:$MOCK_PORT/v1" DEEPSEEK_API_KEY=mock-key ANBOT_TELEMETRY=0 \
       DSH_DESKTOP_RENDERER_DEBUG_PORT="$RENDERER_PORT" DSH_DESKTOP_MAIN_INSPECT_PORT="$MAIN_PORT" DSH_DESKTOP_HOST_INSPECT_PORT="$HOST_PORT" \
       setsid xvfb-run -n "$DISPLAY_NUM" -f "$HOME_DIR/.xauth" -s "-screen 0 1440x900x24" "$DSH_HARNESS/node_modules/.bin/tsx" launch.mts \
       </dev/null >"$HOME_DIR/desktop.log" 2>&1 & echo $! >"$HOME_DIR/desktop.pid")

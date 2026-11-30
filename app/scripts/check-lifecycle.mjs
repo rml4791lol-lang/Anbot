@@ -61,7 +61,7 @@ try {
   mkdirSync(work, { recursive: true })
   child = spawn(electron, [join(here, '..', 'test', 'electron', 'lifecycle-main.mjs')], {
     cwd: join(here, '..'),
-    env: { ...process.env, ANBOT_SHELL_DATA: work },
+    env: { ...process.env, ANBOT_SHELL_DATA: work, ANBOT_TELEMETRY: '0' },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   child.stdout.setEncoding('utf8')

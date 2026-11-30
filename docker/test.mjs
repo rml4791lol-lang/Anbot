@@ -141,7 +141,7 @@ JS
   containers.add(server)
   docker([
     'run', '--detach', '--rm', '--name', server, '--network', 'none', ...mounts(),
-    '-e', 'PUID=1234', '-e', 'PGID=1235', '-e', 'DSH_TELEMETRY_DISABLED=1', image,
+    '-e', 'PUID=1234', '-e', 'PGID=1235', '-e', 'DSH_TELEMETRY_DISABLED=1', '-e', 'ANBOT_TELEMETRY=0', image,
   ])
   const address = docker(['exec', server, 'sh', '-c', 'hostname -i 2>/dev/null || echo 127.0.0.1']).stdout.trim().split(/\s+/)[0]
   assert.ok(address, 'the container must have an address for the default DSH bind')

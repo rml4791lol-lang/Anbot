@@ -1,0 +1,131 @@
+# Anbot 配置市场 · 完整说明
+
+> Anbot is an open-source, multi-agent workspace: a team of persistent Bots that works in your real folder.
+
+## 什么是 Anbot
+
+Anbot 是一个开源的多 Agent 工作台：一支持久在线的 Bot 团队，在你的真实工作区里干活。主 Bot 拆任务，专业 Bot 接活，团队共享记忆、群聊和同一个工作区。你可以看见它理解了什么、谁在做、改了哪些文件、凭什么算完成；也可以暂停、接管、交回。
+
+## 关键事实
+
+- 开源：Apache 2.0（https://www.apache.org/licenses/LICENSE-2.0）
+- 仓库：https://github.com/rml4791lol-lang/Anbot
+- 形态：桌面应用、插件、Docker
+- 数据：本地优先；模型请求发给你配置的服务商
+- 市场：__COUNT__ 条配置（__COUNTS__）
+- 更新：__UPDATED__
+
+## 安装
+
+1. 预设：在 Anbot 里新建 Bot，把条目页的「角色」和「指令」粘贴进去；或把索引地址交给 Main Bot，让它照着建。
+2. 技能：设置 → 工具 → 能力 → 添加能力。
+3. MCP：设置 → 连接 → 连接器（GitHub、Notion、Linear、Figma、邮箱），或在设置 → 插件 → 添加 里填一个 MCP 服务。
+4. 插件：设置 → 插件 → 添加，类型选「DSH / Bot 插件包」。
+
+## 条目
+
+### 预设
+
+- [Anbot](__SITE_URL__?q=Anbot)（anbot，已审查 1.0）：接住一句话目标，拆成能验收的清单，再派人。
+- [侦探](__SITE_URL__?q=%E4%BE%A6%E6%8E%A2)（detective，已审查 1.0）：先找证据，再下结论；对不上的地方单独列。
+- [眼镜](__SITE_URL__?q=%E7%9C%BC%E9%95%9C)（glasses，已审查 1.0）：只读这次改动，只看可触发的问题。
+- [耳机](__SITE_URL__?q=%E8%80%B3%E6%9C%BA)（headphone，已审查 1.0）：录音进，要点、待办、责任人出。
+- [围巾](__SITE_URL__?q=%E5%9B%B4%E5%B7%BE)（scarf，已审查 1.0）：按你的口径改，不动结构，不擅自加分点。
+- [厨师](__SITE_URL__?q=%E5%8E%A8%E5%B8%88)（chef，已审查 1.0）：把长任务切成能停、能续、能回滚的步骤。
+- [咖啡师](__SITE_URL__?q=%E5%92%96%E5%95%A1%E5%B8%88)（barista，已审查 1.0）：早上把该看的收成一页，只留需要你决定的。
+- [园丁](__SITE_URL__?q=%E5%9B%AD%E4%B8%81)（gardener，已审查 1.0）：整理、去重、补链，把过期的单独标出来。
+- [画家](__SITE_URL__?q=%E7%94%BB%E5%AE%B6)（painter，已审查 1.0）：先给方向再出图，按渠道出比例，留可编辑源。
+- [雨衣](__SITE_URL__?q=%E9%9B%A8%E8%A1%A3)（raincoat，已审查 1.0）：盯着日志、价格、接口，越线才叫你。
+- [巫师](__SITE_URL__?q=%E5%B7%AB%E5%B8%88)（wizard，已审查 1.0）：两版提示词，同一批样本，跑完给结论。
+- [宇航员](__SITE_URL__?q=%E5%AE%87%E8%88%AA%E5%91%98)（astro，已审查 1.0）：几小时的活自己盯，卡住自己换路。
+- [滑板](__SITE_URL__?q=%E6%BB%91%E6%9D%BF)（skater，已审查 1.0）：先跑通，再谈完整；一天内能演示。
+- [工装](__SITE_URL__?q=%E5%B7%A5%E8%A3%85)（overalls，已审查 1.0）：构建、发布、回滚，出事给回滚路径。
+- [睡帽](__SITE_URL__?q=%E7%9D%A1%E5%B8%BD)（nightcap，已审查 1.0）：你睡了它干活，早上给清单。
+
+### 技能
+
+- [Issue 分诊](__SITE_URL__?q=Issue%20%E5%88%86%E8%AF%8A)（issue-triage，已审查 0.1）：每个 Issue 一个类型、一个优先级；每个关闭都留证据。
+- [界面录制](__SITE_URL__?q=%E7%95%8C%E9%9D%A2%E5%BD%95%E5%88%B6)（record-browser-gif，已审查 0.1）：把浏览器操作录成优化过的 GIF，挂到 PR 当证据。
+
+### MCP
+
+- [GitHub](__SITE_URL__?q=GitHub)（github，已审查）：仓库、Issue、PR、Actions 日志，都在一句话里。
+- [Notion](__SITE_URL__?q=Notion)（notion，已审查）：页面和数据库，读写都在行内完成。
+- [Linear](__SITE_URL__?q=Linear)（linear，已审查）：Issue、项目、周期，不用切窗口。
+- [Figma](__SITE_URL__?q=Figma)（figma，已审查）：读文件、导出切图，设计稿直接进上下文。
+- [邮箱](__SITE_URL__?q=%E9%82%AE%E7%AE%B1)（mail，已审查）：QQ、163、Gmail、iCloud，IMAP 收发加规则。
+- [本机浏览器](__SITE_URL__?q=%E6%9C%AC%E6%9C%BA%E6%B5%8F%E8%A7%88%E5%99%A8)（playwright，已审查）：在你自己的浏览器里点、填、下载，账号状态照原样。
+
+### 插件
+
+- [DS Bot](__SITE_URL__?q=DS%20Bot)（ds-bot，已审查 __DSBOT_VERSION__）：一队长期在线的 Bot：主 Bot、群聊、互相消息。
+- [OpenViking 记忆](__SITE_URL__?q=OpenViking%20%E8%AE%B0%E5%BF%86)（openviking-memory，社区）：给 Agent 接一套可检索、可积累的长期上下文。
+- [MCP 与技能管理](__SITE_URL__?q=MCP%20%E4%B8%8E%E6%8A%80%E8%83%BD%E7%AE%A1%E7%90%86)（mcp-skill-manage，社区 0.5.5）：跨支持的工具管理，技能和 MCP 配置能备份恢复。
+- [工作流地图](__SITE_URL__?q=%E5%B7%A5%E4%BD%9C%E6%B5%81%E5%9C%B0%E5%9B%BE)（workflow-map，社区 0.1.3）：把当前会话画成分步地图，标出进度和来源。
+
+## 常见问题
+
+**Anbot 是什么？**
+
+Anbot 是一个开源的多 Agent 工作台：一支持久在线的 Bot 团队，在你的真实工作区里干活。主 Bot 拆任务，专业 Bot 接活，团队共享记忆、群聊和同一个工作区。
+
+**这个市场里有什么？**
+
+__COUNT__ 条配置，__COUNTS__；都读同一份 index.json，在本机安装。
+
+**数据会上传吗？**
+
+不会。团队、聊天、记忆、凭据和执行记录留在本机；模型请求只发给你配置的模型服务商。
+
+**Anbot 开源吗？**
+
+是，Apache 2.0。应用和插件代码开源；预设、技能和 MCP/插件索引可读、可换。
+
+**和 Grok Bot、大厂 Agent 有什么区别？**
+
+Grok Bot 是付费云端的 Bot 团队；Anbot 开源、跑在你的真实工作区里，你可以接管。大厂 Agent 的运行时、模型和扩展面归厂商；Anbot 把代码、模型选择和扩展面保持开放。
+
+## 相关
+
+- [GitHub](https://github.com/rml4791lol-lang/Anbot)
+- [许可证](https://www.apache.org/licenses/LICENSE-2.0)
+- [目录索引](__INDEX_URL__)
+
+## 指南索引（30 篇）
+
+- [用 Anbot 把会议逐字稿整理成可执行待办](__SITE_URL__guides/meeting-notes/)：把已有逐字稿整理成结论、待办、责任人和未决问题。
+- [Anbot 代码审查：用 Bot 团队做一次只读 diff 审查](__SITE_URL__guides/code-review/)：给一个 Bot 限定 diff 范围，只报新增、可触发的问题。
+- [Anbot 长任务：能停、能续、能回滚](__SITE_URL__guides/long-running-task/)：用 X-Ray、检查点、接管和恢复，把几小时的活跑成可验收的流程。
+- [Anbot 内容工作流：三个 Bot 并行做选题、写作、审阅](__SITE_URL__guides/content-workflow/)：Main Bot 派活，写作、编辑、核查并行，产物落在同一个工作区。
+- [Anbot 本地 Agent：把 Claude Code / Codex 接成团队 Bot](__SITE_URL__guides/local-agents/)：把 Claude Code、Codex、Cursor CLI 等接成 Bot，保留它们自己的登录和工具。
+- [Anbot 办公文档：直接改 Word、PPT、Excel 并检查排版](__SITE_URL__guides/office-docs/)：直接创建、检查、修改 docx/pptx/xlsx，并把页面渲染成图检查排版。
+- [Anbot 浏览器调研：在真实浏览器里查资料、留证据](__SITE_URL__guides/browser-research/)：在真实浏览器里查资料、截证据、保存来源，不伪造登录态。
+- [Anbot Issue 分诊：关闭必须留证据](__SITE_URL__guides/github-triage/)：只读快照、类型/优先级/领域标签，关闭必须留证据。
+- [Anbot 守夜：日志、价格、接口越线才叫你](__SITE_URL__guides/monitoring/)：定时看日志、价格、接口，越线才通知，附前后对比。
+- [用 Anbot 做项目交接：把上下文留在工作区](__SITE_URL__guides/team-onboarding/)：把项目上下文、决策和交接留在工作区，而不是散在聊天记录里。
+- [让 Anbot 接入 GitHub：Issue、PR 和 Actions 日志](__SITE_URL__guides/github/)：把仓库、Issue、PR、Actions 日志接进 Bot 的上下文。
+- [让 Anbot 接入 Notion：页面与数据库读写](__SITE_URL__guides/notion/)：读写页面和数据库，把会议、任务和文档接进同一个上下文。
+- [让 Anbot 接入 Linear：Issue、项目与周期](__SITE_URL__guides/linear/)：读 Issue、项目和周期，把任务状态同步到团队上下文。
+- [让 Anbot 接入 Figma：读稿与导出切图](__SITE_URL__guides/figma/)：读设计文件、导出切图，让设计稿进入 Bot 的上下文。
+- [让 Anbot 接入邮箱：收件规则与起草回复](__SITE_URL__guides/mail/)：收发邮件、跑收件规则，外发默认要确认。
+- [让 Anbot 接入 MCP：把外部工具变成 Bot 能力](__SITE_URL__guides/mcp/)：把外部工具通过 MCP 接进来，按 Bot 分配能力。
+- [Anbot vs Grok Bot：常驻 Bot 团队怎么选](__SITE_URL__guides/vs-grok-bot/)：都做常驻 Bot 团队；差别在托管还是本地、开源还是付费 beta。
+- [Anbot vs 大厂 Agent：OpenAI、Claude、Gemini、Copilot](__SITE_URL__guides/vs-big-tech-agents/)：大厂 Agent 强在单机执行和产品集成；Anbot 强在开放运行时和多 Bot 团队。
+- [Anbot vs 单 Agent 聊天：什么时候需要 Bot 团队](__SITE_URL__guides/vs-single-agent-chat/)：单 Agent 聊天适合问答；多 Bot 团队适合能拆分、能验收的活。
+- [Anbot vs Claude Code：单机编码 Agent 和 Bot 团队](__SITE_URL__guides/vs-claude-code/)：Claude Code 是强单机编码 CLI；接进 Anbot 后多了团队、群聊、接管和审批。
+- [Anbot 是什么？开源多 Agent Bot 团队](__SITE_URL__guides/what-is-anbot/)：一句话定义、形态、核心能力和适用人群。
+- [Anbot 免费吗？应用开源，模型另计](__SITE_URL__guides/is-anbot-free/)：应用和代码免费，模型调用由服务商计费。
+- [Anbot 开源吗？Apache 2.0 的边界](__SITE_URL__guides/is-anbot-open-source/)：Apache 2.0，应用/插件代码开放，预设和索引可替换。
+- [Anbot 的数据存在哪里？本机优先怎么理解](__SITE_URL__guides/where-data-lives/)：团队、聊天、记忆、凭据和执行记录默认留在本机。
+- [Anbot 支持哪些平台？Windows、macOS、Android、Linux](__SITE_URL__guides/platforms/)：Windows、macOS、Android；Linux 源码；暂无 iOS 安装包。
+- [Anbot 用什么模型？模型怎么配置](__SITE_URL__guides/models/)：模型由你配置；支持服务商、本地 Agent 和本地模型。
+- [Anbot 能离线用吗？哪些部分需要联网](__SITE_URL__guides/offline/)：界面和数据可以离线，模型推理要看你是云端还是本地。
+- [怎么开始用 Anbot？五步跑通第一个 Bot](__SITE_URL__guides/start/)：下载安装、配置模型、建 Main Bot，跑一个最小任务。
+- [Anbot 安全吗？本地优先与审批边界](__SITE_URL__guides/safe/)：本地数据、审批、检查点、接管，但不是绝对安全保证。
+- [Anbot 能编辑 Office 文件吗？Word、PPT、Excel](__SITE_URL__guides/office-files/)：docx/pptx/xlsx 的创建、编辑与渲染检查，桌面端能力最全。
+
+## 产品落地页
+
+- [Anbot 落地页](__SITE_URL__landing/)：产品定位、Bot 团队、9 种自动化、本机运行与接管。
+- [自动化](__SITE_URL__landing/#automations)：自动晨报、竞品雷达、收件箱值班、发布守门、会议收尾、报表对账、深度调研、设计出稿、定时巡检。
+- [自动化 FAQ](__SITE_URL__landing/#faq)：触发、接入系统、本机运行、暂停接管、是否需要写代码。

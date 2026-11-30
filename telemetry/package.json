@@ -1,0 +1,20 @@
+{
+  "name": "anbot-telemetry",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Anbot's anonymous usage-count receiver: a small Node HTTP service over SQLite, deployed beside the Relay Server.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node server/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "~6.0.3"
+  }
+}

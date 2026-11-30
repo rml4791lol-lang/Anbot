@@ -139,6 +139,8 @@ export const CompassIcon = lineIcon(['M10 3.25a6.75 6.75 0 1 1 0 13.5 6.75 6.75 
 export const PaletteIcon = lineIcon(['M10 3.25a6.75 6.75 0 1 0 0 13.5h1.2a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9h1.2a2.2 2.2 0 0 0 2.1-2.5A6.75 6.75 0 0 0 10 3.25z', 'M7.1 8.6h.01M9.5 6.6h.01M12.7 7.6h.01'])
 // Puzzle piece: built-in plugins fallback (distinct from model sliders).
 export const PuzzleIcon = lineIcon(['M8 3.5a1.5 1.5 0 0 1 3 0v1.25h3.5a1 1 0 0 1 1 1v3.5h1.25a1.5 1.5 0 0 1 0 3H15.5v3.25a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1H8z'])
+// Shield with a check: what leaves this computer, and what does not.
+export const ShieldIcon = lineIcon(['M10 3.2l5.5 2v4.4c0 3.2-2.3 5.7-5.5 6.9-3.2-1.2-5.5-3.7-5.5-6.9V5.2z', 'M7.6 9.6l1.7 1.7 3.2-3.3'])
 export const SETTINGS_ICONS = { guide: CompassIcon, general: GearIcon, appearance: PaletteIcon, bots: PeopleIcon, groups: ChatsIcon, im: SendIcon, usage: GaugeIcon }
 export function OverviewIcon() {
   return h('svg', { width: 16, height: 16, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, 'aria-hidden': true },

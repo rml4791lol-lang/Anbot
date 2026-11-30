@@ -176,6 +176,8 @@ export function install(rt) {
     permissions: rt.permissionCatalog?.() ?? null,
     modelsKey: modelsKey(),
     prefs: state.prefs,
+    // Settings → About Anbot: whether anonymous usage counts go out (on by default).
+    telemetry: rt.telemetry?.view?.() ?? null,
     approvalReviews: rt.approvalReviewsView?.() ?? [],
     // Whether a Desktop window should serve Bot browser reads (see browser.js).
     browser: rt.browserEnabled,
@@ -418,7 +420,15 @@ export function install(rt) {
       if (approvalModel) state.prefs.approvalModel = approvalModel
       else delete state.prefs.approvalModel
     }
+    if (body.telemetry !== undefined) {
+      // On by default: only the off state is saved. Turning it off drops the local id
+      // before this returns; turning it on makes a new id at the next payload.
+      if (body.telemetry === false) state.prefs.telemetry = false
+      else if (body.telemetry === true || body.telemetry === null) delete state.prefs.telemetry
+      else throw invalid('Anonymous usage counts are on or off')
+    }
     await rt.save()
+    if (body.telemetry !== undefined) await rt.telemetry?.prefsChanged?.()
     if (body.defaultBotModel !== undefined) await rt.syncRoomSessions?.()
   }
 

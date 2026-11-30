@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://anbot.app/schema/bot.schema.json",
+  "title": "Anbot BotSpec",
+  "description": "A full, portable Bot configuration. Runtime state, sessions, memory and secret values are not part of this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": {"const": "anbot/v1"},
+    "kind": {"const": "Bot"},
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "role"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 40},
+        "role": {"type": "string", "minLength": 1, "maxLength": 24},
+        "color": {"type": "string"},
+        "avatar": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shape": {"type": "string"},
+            "image": {"type": "string"}
+          }
+        },
+        "section": {"type": "string"},
+        "private": {"type": "boolean"},
+        "labels": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runtime", "prompt", "capabilities", "permissions", "collaboration", "preset"],
+      "properties": {
+        "runtime": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["engine", "locale"],
+          "properties": {
+            "model": {"type": ["string", "null"]},
+            "effort": {"type": ["string", "null"]},
+            "engine": {"enum": ["model", "local-agent"]},
+            "workDir": {"type": "string"},
+            "locale": {"type": "string"}
+          }
+        },
+        "prompt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["instructions", "brief", "domain", "deliverables", "dod", "stopRules"],
+          "properties": {
+            "instructions": {"type": "string", "minLength": 1},
+            "brief": {"type": "string"},
+            "domain": {"type": "string"},
+            "notResponsible": {"type": "array", "items": {"type": "string"}},
+            "triggers": {"type": "array", "items": {"type": "string"}},
+            "inputs": {"type": "array", "items": {"type": "string"}},
+            "deliverables": {"type": "array", "items": {"type": "string"}},
+            "dod": {"type": "array", "items": {"type": "string"}},
+            "escalation": {"type": "array", "items": {"type": "string"}},
+            "stopRules": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "packs": {"type": "array", "items": {"type": "string"}},
+            "skills": {"type": "array", "items": {"type": "string"}},
+            "mcp": {"type": "array", "items": {"type": "string"}},
+            "connectors": {"type": "array", "items": {"type": "string"}},
+            "tools": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "allow": {"type": "array", "items": {"type": "string"}},
+                "deny": {"type": "array", "items": {"type": "string"}}
+              }
+            }
+          }
+        },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "filesystem": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "read": {"type": "array", "items": {"type": "string"}},
+                "write": {"type": "array", "items": {"type": "string"}},
+                "delete": {"type": "boolean"}
+              }
+            },
+            "shell": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "allow": {"type": "boolean"},
+                "scope": {"type": "string"}
+              }
+            },
+            "network": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {"allow": {"type": "boolean"}}
+            },
+            "browser": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {"allow": {"type": "boolean"}}
+            },
+            "deploy": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "allow": {"type": "boolean"},
+                "requiresApproval": {"type": "boolean"}
+              }
+            }
+          }
+        },
+        "collaboration": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "main": {"type": "boolean"},
+            "groups": {"type": "array", "items": {"type": "string"}},
+            "handoff": {"type": "array", "items": {"type": "string"}},
+            "memoryScope": {"enum": ["none", "private", "team"]}
+          }
+        },
+        "knowledge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["library", "collections"],
+          "properties": {
+            "library": {"type": "string"},
+            "collections": {"type": "array", "items": {"type": "string"}},
+            "retrieval": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": {"enum": ["hybrid", "keyword", "vector"]},
+                "topK": {"type": "integer", "minimum": 1, "maximum": 50},
+                "rerank": {"type": "boolean"},
+                "citationRequired": {"type": "boolean"},
+                "maxChunksPerSource": {"type": "integer", "minimum": 1}
+              }
+            },
+            "ingestion": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "formats": {"type": "array", "items": {"type": "string"}},
+                "chunkTokens": {"type": "integer", "minimum": 100},
+                "overlapTokens": {"type": "integer", "minimum": 0},
+                "dedupe": {"type": "string"},
+                "frontmatter": {"type": "array", "items": {"type": "string"}}
+              }
+            },
+            "freshness": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "staleAfterDays": {"type": "integer", "minimum": 1},
+                "requireDateModified": {"type": "boolean"}
+              }
+            },
+            "access": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "read": {"enum": ["none", "private", "team"]},
+                "write": {"type": "string"},
+                "pii": {"enum": ["allow", "deny"]}
+              }
+            }
+          }
+        },
+        "workflows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "trigger", "steps", "output", "dod"],
+            "properties": {
+              "id": {"type": "string"},
+              "trigger": {"type": "string"},
+              "steps": {"type": "array", "items": {"type": "string"}},
+              "output": {"type": "array", "items": {"type": "string"}},
+              "dod": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        },
+        "schedules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "cron", "action"],
+            "properties": {
+              "id": {"type": "string"},
+              "cron": {"type": "string"},
+              "action": {"type": "string"}
+            }
+          }
+        },
+        "integrations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "mode", "auth"],
+            "properties": {
+              "id": {"type": "string"},
+              "mode": {"enum": ["read", "write"]},
+              "auth": {"type": "string"}
+            }
+          }
+        },
+        "observability": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metrics": {"type": "array", "items": {"type": "string"}},
+            "report": {"type": "string"},
+            "cadence": {"enum": ["daily", "weekly", "monthly"]}
+          }
+        },
+        "preset": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "version", "source", "license"],
+          "properties": {
+            "id": {"type": "string"},
+            "version": {"type": "string"},
+            "source": {"type": "string"},
+            "license": {"type": "string"},
+            "maintainer": {"type": "string"},
+            "overrides": {"type": "object"}
+          }
+        }
+      }
+    }
+  }
+}
