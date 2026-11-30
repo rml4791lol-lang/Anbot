@@ -17,7 +17,7 @@ const read = file => readFileSync(new URL(file, import.meta.url), 'utf8')
 const updater = read('../src/self-update.mjs')
 
 test('the swap script writes only to the app bundle and the stage beside it', () => {
-  const swap = updater.match(/const SWAP_SCRIPT = `([\s\S]*?)`\n/u)[1]
+  const swap = updater.match(/const SWAP_SCRIPT = `([\s\S]*?)`\r?\n/u)[1]
   // Each writing command's paths are built from the plan's own variables.
   const writes = swap.split('\n').filter(line => /^\s*\/(bin\/(rm|mkdir|mv|chmod|chown)|usr\/bin\/(ditto|codesign|open))\b/u.test(line))
   assert.ok(writes.length >= 6, `expected the writes of the swap script, found ${writes.length}`)

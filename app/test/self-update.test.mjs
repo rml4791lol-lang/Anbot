@@ -155,7 +155,7 @@ describe('self-update', () => {
     // The stage is a folder beside the app, since a rename cannot cross file systems.
     assert.equal(dirname(stage), appDir)
     assert.ok(basename(stage).startsWith('.anbot-update-'), stage)
-    assert.equal(statSync(script).mode & 0o777, 0o755)
+    if (process.platform !== 'win32') assert.equal(statSync(script).mode & 0o777, 0o755)
     assert.match(readFileSync(script, 'utf8'), /codesign --verify --deep --strict/u)
     await clearSelfUpdate({ dir, stage })
     assert.equal(existsSync(dir), false)
@@ -413,7 +413,7 @@ describe('the update marker', () => {
 describe('the swap script', () => {
   test('waits for the old app to quit before it moves anything', () => {
     const source = readFileSync(new URL('../src/self-update.mjs', import.meta.url), 'utf8')
-    const swap = source.match(/const SWAP_SCRIPT = `([\s\S]*?)`\n/u)[1]
+    const swap = source.match(/const SWAP_SCRIPT = `([\s\S]*?)`\r?\n/u)[1]
     // A pid arrives from the plan; the script polls it, gives up after 30 s, and touches no
     // bundle until the old app is gone.
     assert.match(swap, /\. "\$1"/u)
