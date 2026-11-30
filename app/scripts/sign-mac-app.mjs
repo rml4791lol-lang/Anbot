@@ -12,6 +12,7 @@
 // certificate that has no Team ID makes dyld refuse every nested binary, and a timestamp makes
 // each build wait on Apple's server.
 import { execFileSync, spawnSync } from 'node:child_process'
+import { realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -20,6 +21,55 @@ const here = dirname(fileURLToPath(import.meta.url))
 // libraries, nested code inherits them. Nothing more is granted.
 export const MAIN_ENTITLEMENTS = join(here, '..', 'build', 'entitlements.mac.plist')
 export const CHILD_ENTITLEMENTS = join(here, '..', 'build', 'entitlements.mac.inherit.plist')
+
+// codesign resolves an identity by name through the keychain search list on some macOS
+// versions, even when `--keychain` names the keychain. Add the signing keychain for the
+// duration of the signing and put the list back afterwards; a runner without a user
+// search list signs as before.
+const searchList = () => execFileSync('security', ['list-keychains', '-d', 'user'], { encoding: 'utf8' })
+  .split('\n').map(line => line.trim().replace(/^"|"$/gu, '')).filter(Boolean)
+// `security` prints /private/var where mkdtemp hands out /var; compare the same path.
+const canonical = path => {
+  try {
+    return realpathSync(path)
+  } catch {
+    return path
+  }
+}
+const writeSearchList = list => {
+  if (list.length > 0) execFileSync('security', ['list-keychains', '-d', 'user', '-s', ...list], { stdio: ['ignore', 'ignore', 'pipe'] })
+}
+let searchQueue = Promise.resolve()
+const withKeychainInSearchList = (keychain, sign) => {
+  if (keychain === undefined) return sign()
+  const task = searchQueue.then(async () => {
+    let before
+    try {
+      before = searchList()
+    } catch {
+      return sign()
+    }
+    const wanted = canonical(keychain)
+    if (before.some(entry => canonical(entry) === wanted)) return sign()
+    try {
+      writeSearchList([...before, keychain])
+    } catch {
+      return sign()
+    }
+    try {
+      return await sign()
+    } finally {
+      try {
+        const now = searchList()
+        if (now.some(entry => canonical(entry) === wanted)) writeSearchList(now.filter(entry => canonical(entry) !== wanted))
+      } catch {
+        // The temporary keychain is deleted after this; a stale search entry goes with it.
+      }
+    }
+  })
+  searchQueue = task.catch(() => {})
+  return task
+}
 
 /** The same rule signIgnore follows: each entry is a regular expression over the file's path. */
 export function ignores(signIgnore) {
@@ -43,7 +93,7 @@ export function ignores(signIgnore) {
 export async function signMacApp({ app, identity, keychain, signIgnore, mainEntitlements = MAIN_ENTITLEMENTS, childEntitlements = CHILD_ENTITLEMENTS }) {
   const { signAsync } = await import('@electron/osx-sign')
   const skip = ignores(signIgnore)
-  await signAsync({
+  const sign = () => signAsync({
     app,
     identity,
     // A certificate name comes from the .p12 and is never looked up in the trust settings.
@@ -61,6 +111,7 @@ export async function signMacApp({ app, identity, keychain, signIgnore, mainEnti
       entitlements: filePath === app ? mainEntitlements : childEntitlements,
     }),
   })
+  await withKeychainInSearchList(keychain, sign)
 }
 
 /**

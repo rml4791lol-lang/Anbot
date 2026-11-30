@@ -17,7 +17,7 @@
 // $RUNNER_TEMP/anbot-signing-keychain (or <tmp>/anbot-signing-keychain), which --cleanup reads.
 // Nothing touches the login or system keychain, or any trust setting: signing needs neither.
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -81,6 +81,7 @@ export function importCertificate({ p12Path, password, keychain, keychainPasswor
 
 /** Delete the keychain at `keychain`, and the pointer to it. Absent already is fine. */
 export function removeKeychain(keychain) {
+  removeKeychainFromSearchList(keychain)
   if (!existsSync(keychain)) return false
   try {
     run('security', ['delete-keychain', keychain])
@@ -89,6 +90,27 @@ export function removeKeychain(keychain) {
   }
   rmSync(keychain, { force: true })
   return true
+}
+
+/** Take a signing keychain out of the user's search list, where sign-mac-app.mjs adds it. */
+export function removeKeychainFromSearchList(keychain) {
+  const canonical = path => {
+    try {
+      return realpathSync(path)
+    } catch {
+      return path
+    }
+  }
+  try {
+    const list = run('security', ['list-keychains', '-d', 'user'])
+      .split('\n').map(line => line.trim().replace(/^"|"$/gu, '')).filter(Boolean)
+    const wanted = canonical(keychain)
+    if (!list.some(entry => canonical(entry) === wanted)) return
+    const next = list.filter(entry => canonical(entry) !== wanted)
+    if (next.length > 0) run('security', ['list-keychains', '-d', 'user', '-s', ...next])
+  } catch {
+    // No user search list to change: deleting the keychain is enough.
+  }
 }
 
 /**
