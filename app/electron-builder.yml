@@ -4,6 +4,9 @@ copyright: Copyright 2026 rml4791lol-lang and the Anbot contributors
 artifactName: Anbot-${version}-${os}-${arch}.${ext}
 directories:
   output: dist-pack
+# Signs the packed macOS app, with the certificate the release job prepared or ad-hoc without
+# one. Runs for every platform; the hook returns at once unless the platform is darwin.
+afterPack: ./scripts/sign-mac-app.mjs
 files:
   - package.json
   - src/**
@@ -37,6 +40,10 @@ extraResources:
     to: primary-runtime
   - from: build/runtime/office-skills
     to: office-skills
+  # The public half of the key that signs macOS self-updates (scripts/sign-update.mjs). Without
+  # it a build keeps the release-page behaviour, since Squirrel.Mac rejects a newer ad-hoc bundle.
+  - from: keys/update-key.pub
+    to: update-key.pub
   # File previews start the LibreOffice engine, a program in the engine package that the kit
   # resolves. Electron cannot start a program by a path inside the asar, even an unpacked one
   # (#679). Out here the engine is plain files, and Node's lookup from the kit inside the asar
@@ -89,12 +96,19 @@ nsis:
 mac:
   # A zip, not a dmg: macOS 26 calls a downloaded unsigned dmg damaged and will not open it (#351).
   target: zip
-  # Ad-hoc signing seals the bundle; no Developer ID or notarization.
-  identity: '-'
-  # The DSH helper keeps the signature it was notarized with; the rest is ours to seal.
+  # electron-builder does not sign: it takes only an identity that validates against the
+  # machine's trust settings, and the project certificate is deliberately never trusted there.
+  # scripts/sign-mac-app.mjs signs in the afterPack hook with the certificate the release job
+  # put in its own keychain; without one the app is ad-hoc sealed, as before.
+  identity: null
+  # Nested bundles to leave as they are: the DSH helper keeps the Developer ID signature it was
+  # notarized with. With identity null electron-builder reads nothing else here; the afterPack
+  # hook reads this list itself (scripts/sign-mac-app.mjs, `ignores`).
   signIgnore:
     - 'DSH Computer Use\.app'
-  hardenedRuntime: false
+  # No hardenedRuntime here: with identity null nothing reads it. The hook signs every file with
+  # hardenedRuntime off and timestamp none (optionsForFile), and build/entitlements.mac*.plist
+  # are the entitlements it gives the app and its nested code.
   icon: assets/icon.png
   category: public.app-category.productivity
   # Without this key macOS registers no Local Network entry for the app and

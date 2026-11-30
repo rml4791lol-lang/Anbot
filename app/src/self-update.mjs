@@ -1,0 +1,433 @@
+// macOS updates without a Developer ID. The installed app is ad-hoc signed, so Squirrel.Mac
+// (electron-updater) cannot verify a newer build: an ad-hoc bundle has no Team ID and its
+// designated requirement collapses to a cdhash that changes with every build. This module
+// checks the feed, downloads the zip, and checks an Ed25519 signature over the zip's sha256 —
+// our own trust anchor, not Apple's. A detached shell script that outlives the app swaps the
+// bundle the way app/scripts/install-local.sh does, and puts the old one back on any failure.
+import { createHash, createPublicKey, verify as verifySignature } from 'node:crypto'
+import { spawn } from 'node:child_process'
+import { createWriteStream, readFileSync } from 'node:fs'
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { pipeline } from 'node:stream/promises'
+
+import { isNewer, releaseFromPage, RELEASES_URL } from './updates.mjs'
+
+/**
+ * The release asset that carries a self-updating build for this architecture: the same zip the
+ * release page offers, so a release holds one copy of it. Its detached signature is `<zip>.sig`.
+ */
+export const selfUpdateAsset = arch => version => `Anbot-${version}-mac-${arch}.zip`
+
+/**
+ * Check a feed for a newer self-updating build.
+ *
+ * A failed check is told apart from one that finds nothing: GitHub's unauthenticated API allows
+ * 60 requests per hour per IP, and a rate-limited answer must not read as 「已是最新」. Like the
+ * release-page check, a 403 or a 429 falls back to the public release page; any other failure
+ * throws, and the watcher shows 「检查失败」.
+ * @param {{ current: string, arch: string, fetch?: typeof fetch, feed: string, log?: Console }} options
+ * @returns {Promise<{ version: string, asset: string, url: string, signatureUrl: string }
+ *   | { version: string, page: string } | undefined>} the signed zip, `page` alone when only the
+ *   release page could be reached, or undefined when the check found nothing newer.
+ */
+export async function findSelfUpdate({ current, arch, fetch = globalThis.fetch, feed = RELEASES_URL, log = console }) {
+  const assetName = selfUpdateAsset(arch)
+  const response = await fetch(feed, { headers: { 'user-agent': `Anbot/${current}` } })
+  if (!response.ok) {
+    if (feed === RELEASES_URL && (response.status === 403 || response.status === 429)) {
+      log.info('Anbot: update check falls back to the release page')
+      return await releaseFromPage({ current, fetch, assetName, log })
+    }
+    throw new Error(`HTTP ${response.status}`)
+  }
+  const releases = await response.json().catch(() => undefined)
+  if (!Array.isArray(releases)) throw new Error('releases response is not an array')
+  let found
+  for (const release of releases) {
+    if (release === null || typeof release !== 'object' || release.draft === true || release.prerelease === true) continue
+    const version = typeof release.tag_name === 'string' ? release.tag_name.replace(/^v/u, '') : ''
+    if (!isNewer(version, current)) continue
+    const asset = assetName(version)
+    const entry = Array.isArray(release.assets) ? release.assets.find(candidate => candidate?.name === asset) : undefined
+    if (entry === undefined || typeof entry.browser_download_url !== 'string') continue
+    if (found === undefined || isNewer(version, found.version)) {
+      // Without its detached signature the zip can never pass the check; offering the release
+      // page keeps the app from downloading hundreds of megabytes only to throw them away.
+      const signed = Array.isArray(release.assets) && release.assets.some(candidate => candidate?.name === `${asset}.sig`)
+      found = signed
+        ? { version, asset, url: entry.browser_download_url, signatureUrl: `${entry.browser_download_url}.sig` }
+        : { version, page: release.html_url }
+    }
+  }
+  return found
+}
+
+/** The key as the release pipeline writes it: base64 of the raw 32 bytes. */
+export function publicKeyFromBase64(text) {
+  const raw = Buffer.from(String(text).trim(), 'base64')
+  if (raw.length !== 32) throw new Error('the update public key is not 32 bytes')
+  return createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: raw.toString('base64url') }, format: 'jwk' })
+}
+
+/** The public key the app ships in its resources; a missing one means no update installs. */
+export async function readPublicKey(path) {
+  const text = await readFile(path, 'utf8').catch(() => undefined)
+  if (text === undefined || text.trim() === '') return undefined
+  try {
+    return publicKeyFromBase64(text)
+  } catch {
+    return undefined
+  }
+}
+
+/** The same, for the startup path that decides whether this build can update itself at all. */
+export function readPublicKeySync(path) {
+  let text
+  try {
+    text = readFileSync(path, 'utf8')
+  } catch {
+    return undefined
+  }
+  if (text.trim() === '') return undefined
+  try {
+    return publicKeyFromBase64(text)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Download a zip and its detached signature, and check both. The signature covers the zip's
+ * sha256, so it is checked after the download streams to disk and never needs the whole file
+ * in memory. A signature that does not verify is the same failure as a tampered zip: the file
+ * is deleted and nothing is installed.
+ * @returns {Promise<{ zip: string, sha256: string }>}
+ */
+export async function downloadSelfUpdate({ found, dir, publicKey, fetch = globalThis.fetch, log = console }) {
+  await mkdir(dir, { recursive: true })
+  const zip = join(dir, found.asset)
+  const response = await fetch(found.url, { headers: { 'user-agent': 'Anbot/self-update' } })
+  if (!response.ok) throw new Error(`${found.url} returned HTTP ${response.status}`)
+  const hash = createHash('sha256')
+  await pipeline(response.body, async function* (source) {
+    for await (const chunk of source) {
+      hash.update(chunk)
+      yield chunk
+    }
+  }, createWriteStream(zip))
+  const sha256 = hash.digest('hex')
+  const signature = await fetch(found.signatureUrl, { headers: { 'user-agent': 'Anbot/self-update' } })
+  if (!signature.ok) {
+    await rm(zip, { force: true })
+    throw new Error(`${found.signatureUrl} returned HTTP ${signature.status}`)
+  }
+  const signed = Buffer.from(await signature.text(), 'base64')
+  if (!verifySignature(null, Buffer.from(sha256), publicKey, signed)) {
+    await rm(zip, { force: true })
+    throw new Error(`${found.asset} signature does not verify`)
+  }
+  log.info(`Anbot: update ${found.version} downloaded, signature verified`)
+  return { zip, sha256 }
+}
+
+/** Where the download and the plan live: beside the app's own data, not in a temp folder. */
+export const selfUpdateDir = userData => join(userData, 'self-update')
+
+// The swap script runs detached after the app quits, so it must not depend on anything the
+// bundle held. The plan is a shell file it sources: JSON would need an interpreter macOS does
+// not ship.
+const SWAP_SCRIPT = `#!/bin/bash
+set -euo pipefail
+. "$1"
+# Whatever way this ends, the staged copy goes: a wait that gave up, a zip without the app, a
+# changed digest. Before the old app is touched the stage only holds a copy, so nothing restores.
+/bin/rm -rf "$stage" 2>/dev/null || true
+trap '/bin/rm -rf "$stage" 2>/dev/null || true' EXIT
+# The old app may still be running its last steps: the swap waits for its pid to go, for at most
+# 30 seconds, and leaves everything as it was when it does not.
+for _ in $(/usr/bin/seq 1 60); do
+  /bin/kill -0 "$pid" 2>/dev/null || break
+  /bin/sleep 0.5
+done
+if /bin/kill -0 "$pid" 2>/dev/null; then
+  echo 'the old app is still running after 30 s; the update waits for the next start' >&2
+  exit 6
+fi
+old="$stage/previous.app"
+restore() {
+  if [[ -e "$old" && ! -e "$target" ]]; then /bin/mv "$old" "$target"; fi
+}
+trap restore ERR
+/bin/rm -rf "$stage"
+/bin/mkdir -p "$stage/extract"
+/usr/bin/ditto -x -k "$zip" "$stage/extract"
+new="$stage/extract/Anbot.app"
+[[ -d "$new" ]] || { echo 'the zip holds no Anbot.app' >&2; exit 4; }
+actual=$(/usr/bin/shasum -a 256 "$zip" | /usr/bin/awk '{print $1}')
+[[ "$actual" == "$sha256" ]] || { echo 'the zip changed after the check' >&2; exit 5; }
+/usr/bin/codesign --verify --deep --strict "$new"
+/bin/chmod 755 "$stage"
+if [[ -e "$target" ]]; then /bin/mv "$target" "$old"; fi
+/bin/mv "$new" "$target"
+trap - ERR
+/bin/rm -rf "$stage"
+/usr/bin/open "$target"
+`
+
+const shellQuote = value => `'${String(value).replaceAll("'", `'\\''`)}'`
+
+/**
+ * Write the plan and the swap script. The stage is created beside the app because a rename
+ * cannot cross file systems, and the swap keeps the install path from being empty.
+ * @param {{ dir: string, target: string, zip: string, sha256: string }} options
+ * @returns {Promise<{ script: string, plan: string, stage: string }>}
+ */
+export async function prepareSwap({ dir, target, zip, sha256, pid = process.pid }) {
+  await mkdir(dir, { recursive: true })
+  const stage = await mkdtemp(join(dirname(target), '.anbot-update-'))
+  const plan = join(dir, 'plan.sh')
+  await writeFile(plan, [
+    `target=${shellQuote(target)}`,
+    `stage=${shellQuote(stage)}`,
+    `zip=${shellQuote(zip)}`,
+    `sha256=${shellQuote(sha256)}`,
+    `pid=${shellQuote(String(pid))}`,
+    '',
+  ].join('\n'))
+  const script = join(dir, 'swap.sh')
+  await writeFile(script, SWAP_SCRIPT)
+  await chmod(script, 0o755)
+  return { script, plan, stage }
+}
+
+/** Leftovers of an update that never finished: the download folder and a stage beside the app. */
+export async function clearSelfUpdate({ dir, stage }) {
+  await rm(dir, { recursive: true, force: true })
+  if (typeof stage === 'string' && stage !== '') await rm(stage, { recursive: true, force: true })
+}
+
+// The update a swap script is about to put in place: its version and its stage. The new build
+// reads it on its first start and, when it is that version, clears the zip and the stage.
+const INSTALLED = 'installed.json'
+
+/** Record the update before the app quits into the swap script. */
+export async function markInstalled({ dir, version, stage }) {
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, INSTALLED), JSON.stringify({ version, stage }))
+}
+
+/**
+ * Clear what the update that installed this build left: the zip, the plan and the stage. Only
+ * when this build is that version—a marker of another version stays for a look.
+ *
+ * The marker's paths are not trusted blindly: the stage is deleted only when it sits beside
+ * `target` and its name begins `.anbot-update-`, which is what prepareSwap makes. Anything else
+ * is left alone, so a corrupted or edited marker cannot direct a recursive delete elsewhere.
+ * @param {{ dir: string, version: string, target?: string }} options
+ * @returns {Promise<boolean>} whether the leftovers were cleared
+ */
+export async function clearFinishedSelfUpdate({ dir, version, target }) {
+  const text = await readFile(join(dir, INSTALLED), 'utf8').catch(() => undefined)
+  if (text === undefined) return false
+  let marker
+  try {
+    marker = JSON.parse(text)
+  } catch {
+    return false
+  }
+  if (marker?.version !== version) return false
+  const stage = typeof marker.stage === 'string' ? marker.stage : ''
+  const safe = stage === '' || (target !== undefined
+    && dirname(stage) === dirname(target)
+    && stage.slice(dirname(target).length + 1).startsWith('.anbot-update-'))
+  await rm(dir, { recursive: true, force: true })
+  if (safe && stage !== '') await rm(stage, { recursive: true, force: true })
+  if (!safe) console.error(`Anbot: the update marker names a stage outside the app's own beside ${String(target)}; left ${stage} alone`)
+  return true
+}
+
+const CHECK_EVERY_MS = 4 * 60 * 60_000
+const UPDATE_BUSY = new Set(['checking', 'downloading', 'downloaded'])
+
+/**
+ * The macOS updater, with the surface main.mjs drives on every platform: a check on a timer or
+ * on demand, a download, and an install that quits the app into the swap script.
+ * @param {{
+ *   current: string, arch: string, feed: string, target: string, publicKey: import('node:crypto').KeyObject,
+ *   dir: string, beforeInstall: () => Promise<void>, quit: () => void,
+ *   ask?: (version: string) => Promise<boolean>, autoUpdate?: boolean,
+ *   fetch?: typeof fetch, log?: Console,
+ * }} options `ask` answers whether to restart now; without it the update installs at the next
+ *   quit through `install`. `beforeInstall` stops the Host, which runs from the files the swap
+ *   replaces, and `quit` ends the app.
+ */
+export function watchSelfUpdate(options) {
+  const {
+    current, arch, feed = RELEASES_URL, target, publicKey, dir, beforeInstall, quit,
+    ask, fetch = globalThis.fetch, log = console, spawn: spawnImpl = spawn,
+  } = options
+  let auto = options.autoUpdate !== false
+  let timer = null
+  let found
+  let asked
+  let latest = Promise.resolve(null)
+  let state = { phase: auto ? 'checking' : 'idle', autoUpdate: auto }
+  const listeners = new Set()
+  const set = (next) => {
+    state = { ...next, autoUpdate: auto }
+    // A listener may unsubscribe while it runs, so the loop goes over a snapshot of the set.
+    // oxlint-disable-next-line unicorn/no-useless-spread -- the snapshot is the point
+    for (const listener of [...listeners]) {
+      try { listener(state) } catch (error) { log.error(`Anbot: an update state listener failed: ${error instanceof Error ? error.message : String(error)}`) }
+    }
+  }
+
+  // The plan, the marker and the swap script, without ending the app: the quit flow starts the
+  // swap itself once the Host is down, so 「稍后重启」 really installs at the next quit.
+  //
+  // One quit can reach this twice — install() quits, and the quit's before-quit calls
+  // installAtQuit again — and two swap scripts over one app fight over the same plan, the same
+  // stage and the same bundle, which leaves the old version or a broken seal. So a zip is staged
+  // once and launched once; a later zip stages anew and takes the stage of the one before with
+  // it.
+  let plan
+  const stageFor = (zip) => {
+    if (plan !== undefined && plan.zip === zip) return plan.promise
+    const previous = plan
+    const promise = (async () => {
+      if (previous !== undefined) {
+        const old = await previous.promise.catch(() => undefined)
+        if (old !== undefined) await rm(old.stage, { recursive: true, force: true }).catch(() => {})
+      }
+      const { zip: file, sha256 } = found
+      const made = await prepareSwap({ dir, target, zip: file, sha256 })
+      // The new build reads this on its first start and clears the zip and the stage.
+      await markInstalled({ dir, version: found.version, stage: made.stage })
+      return made
+    })()
+    plan = { zip, promise, launched: false }
+    return promise
+  }
+  const stageInstall = async () => {
+    // A fallback result is the release page alone: no zip was checked, so nothing swaps.
+    if (found === undefined || found.zip === undefined) return undefined
+    if (plan !== undefined && plan.zip === found.zip && plan.launched) return undefined
+    const made = await stageFor(found.zip)
+    return { ...made, zip: found.zip }
+  }
+  const launch = (staged) => {
+    // Two quits, or a quit and a 「restart」, all lead here: the bundle is swapped once.
+    const current = plan
+    if (current === undefined || current.zip !== staged.zip || current.launched) return false
+    current.launched = true
+    const child = spawnImpl('/bin/bash', [staged.script, staged.plan], { detached: true, stdio: 'ignore' })
+    child.unref()
+    return true
+  }
+  const install = async () => {
+    const staged = await stageInstall()
+    if (staged === undefined) return
+    await beforeInstall()
+    launch(staged)
+    quit()
+  }
+  // Called as the app quits, after the Host is down: the swap then runs while the last window
+  // closes, and the new build opens when it is done.
+  const installAtQuit = async () => {
+    try {
+      const staged = await stageInstall()
+      if (staged === undefined) return false
+      return launch(staged)
+    } catch (error) {
+      log.error(`Anbot: update ${String(found?.version)} not installed: ${error instanceof Error ? error.message : String(error)}`)
+      return false
+    }
+  }
+
+  const download = async () => {
+    if (found === undefined) return false
+    set({ phase: 'downloading', version: found.version })
+    let zip, sha256
+    try {
+      ({ zip, sha256 } = await downloadSelfUpdate({ found, dir, publicKey, fetch, log }))
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      log.error(`Anbot: update ${found.version} not downloaded: ${message}`)
+      set({ phase: 'failed', version: found.version, error: message })
+      throw error
+    }
+    found = { ...found, zip, sha256 }
+    set({ phase: 'downloaded', version: found.version })
+    if (ask === undefined || asked === found.version) return true
+    asked = found.version
+    void ask(found.version).then(now => (now ? install() : undefined))
+      .catch((error) => { log.error(`Anbot: update ${found.version} not installed: ${error instanceof Error ? error.message : String(error)}`) })
+    return true
+  }
+
+  // What the failure page's banner waits for: the version and whether its download finished,
+  // the same shape watchUpdates gives `latest()`.
+  const run = async () => {
+    set({ phase: 'checking' })
+    let next
+    try {
+      next = await findSelfUpdate({ current, arch, fetch, feed, log })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      log.error(`Anbot: update check failed: ${message}`)
+      set({ phase: 'failed', error: message })
+      return null
+    }
+    if (next === undefined) {
+      set({ phase: 'current' })
+      return null
+    }
+    found = next
+    log.info(`Anbot: update ${next.version} available`)
+    // Only the release page could be reached: the banner opens it, and nothing installs here.
+    if (next.page !== undefined) {
+      set({ phase: 'available', version: next.version, page: next.page })
+      return { version: next.version, page: next.page, downloaded: Promise.resolve(false) }
+    }
+    set({ phase: 'available', version: next.version, canDownload: true })
+    if (!auto) return { version: next.version, downloaded: Promise.resolve(false) }
+    // The download is handed out, not awaited: the banner reads the version at once and races
+    // `downloaded` against its own clock.
+    return { version: next.version, downloaded: download().then(() => true, () => false) }
+  }
+
+  const check = () => {
+    if (UPDATE_BUSY.has(state.phase)) return
+    latest = Promise.resolve().then(run).catch(() => null)
+  }
+  const startTimer = () => {
+    if (timer !== null || !auto) return
+    timer = setInterval(() => { if (auto && !UPDATE_BUSY.has(state.phase)) check() }, CHECK_EVERY_MS)
+    timer.unref?.()
+  }
+  const setAutoUpdate = (enabled) => {
+    const wanted = Boolean(enabled)
+    if (wanted === auto) return state
+    auto = wanted
+    if (auto) {
+      startTimer()
+      if (state.phase === 'idle' || state.phase === 'failed') check()
+      else set({ ...state })
+    } else {
+      if (timer !== null) { clearInterval(timer); timer = null }
+      latest = Promise.resolve(null)
+      set({ phase: 'idle' })
+    }
+    return state
+  }
+  if (auto) {
+    latest = Promise.resolve().then(run).catch(() => null)
+    startTimer()
+  }
+  return {
+    stop: () => { if (timer !== null) { clearInterval(timer); timer = null } },
+    latest: () => latest, state: () => state, subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },
+    check, download, install, installAtQuit, setAutoUpdate,
+  }
+}

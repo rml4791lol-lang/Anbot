@@ -64,8 +64,9 @@ function isHttpsPage(page) {
 // GitHub's unauthenticated API allows 60 requests per hour per IP. A shared or office IP can
 // exhaust that, which makes the normal feed answer 403 even though the public release page is
 // reachable. The release page redirects to the newest tag without using the API; the asset HEAD
-// confirms the package for this machine is actually attached.
-async function releaseFromPage({ current, fetch, assetName, log }) {
+// confirms the package for this machine is actually attached. The macOS self-update check falls
+// back the same way (self-update.mjs), so a rate-limited feed never reads as 「已是最新」 there.
+export async function releaseFromPage({ current, fetch, assetName, log }) {
   const response = await fetch(LATEST_RELEASE_PAGE, {
     redirect: 'follow',
     headers: { 'user-agent': `${PRODUCT_NAME}/${current}` },

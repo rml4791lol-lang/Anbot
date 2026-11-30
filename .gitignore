@@ -42,5 +42,13 @@ node_modules/
 # Bytecode from the record-browser-gif encoder's local media tests.
 __pycache__/
 
+# The macOS signing key pair (scripts/make-signing-cert.mjs) and the update key's private half
+# (scripts/sign-update.mjs). Never tracked: a private key in the repository signs nothing safely.
+# The public half of the update key, app/keys/update-key.pub, is meant to be committed.
+/app/build/mac-sign/
+/app/build/update-key
+/app/build/update-key.*
+!/app/build/update-key.pub
+
 # Site build output (node site/build.mjs)
 /site/dist/

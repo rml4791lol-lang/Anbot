@@ -86,7 +86,7 @@ node scripts/build-client.mjs --check   # 已提交 bundle 过期时退出 1
 
 ### 签名与 Gatekeeper
 
-从源码构建不需要任何证书。本地编译出的 app 不带 macOS `quarantine` 属性，Gatekeeper 不会按「未识别开发者」拦截。预编译 macOS zip 采用 ad-hoc 签名（identity `-`），不公证，也不需要 Apple Developer 账号；见[签名与信任说明](docs/dev/release-signing.md)。本源码构建流程不会对 app 做签名。
+从源码构建不需要任何证书。本地编译出的 app 不带 macOS `quarantine` 属性，Gatekeeper 不会按「未识别开发者」拦截。预编译 macOS zip 用项目自己的证书签名（每个版本都是同一张），不公证，也不需要 Apple Developer 账号；见[签名与信任说明](docs/dev/release-signing.md)。本源码构建流程不会对 app 做签名。
 
 **作为 DSH 插件**
 
@@ -246,7 +246,7 @@ Anbot 每天发送一次匿名使用统计，默认开启。内容包括：一�
 - **协调层**：你对 Main Bot 说一个目标，它自己拆任务、选 Bot、准备工作区、跟踪依赖、汇总验收。派活目前仍要你自己安排。
 - **多 Bot 工作流视图**：一张图看到所有 Bot 的依赖、进度和审批。
 - **Bot 锻造器与自举工程器**：用对话组装新 Bot、让 Anbot 改自己的代码。
-- **代码签名与分发**：v0.0.4 附带 Windows 安装包（`Anbot-0.0.4-win-x64.exe`），在 CI 上用项目自签 PFX 做 Authenticode 签名（SHA-256 摘要 + RFC 3161 时间戳）；证书为项目自签（CN=Anbot Release Signing），非商业 CA 颁发，其他机器上 SmartScreen 仍显示未知发布者。macOS zip 为 ad-hoc 签名、未公证。Android APK 用上传密钥签名（v1 JAR + v2 + v3）。另附 `latest.yml` 与 `SHA256SUMS.txt`，校验和覆盖 APK 与各桌面包。本次发布不含 Linux 安装包，也不附 `latest-linux.yml`，Linux 目标只从源码构建。本次发布不含 iOS 可安装包：尚无 Apple Developer 账号，不构建也不上传 `.ipa`。Windows 安装包走 electron-updater 自动下载安装；macOS 不自动更新，发现新版后只打开 Releases 下载页手动替换。各平台信任状态、首次安装放行步骤与 Android 上传密钥见[签名与信任说明](docs/dev/release-signing.md)。
+- **代码签名与分发**：v0.0.4 附带 Windows 安装包（`Anbot-0.0.4-win-x64.exe`），在 CI 上用项目自签 PFX 做 Authenticode 签名（SHA-256 摘要 + RFC 3161 时间戳）；证书为项目自签（CN=Anbot Release Signing），非商业 CA 颁发，其他机器上 SmartScreen 仍显示未知发布者。macOS zip 用项目自己的证书签名（每个版本都是同一张）、未公证。Android APK 用上传密钥签名（v1 JAR + v2 + v3）。另附 `latest.yml` 与 `SHA256SUMS.txt`，校验和覆盖 APK 与各桌面包。本次发布不含 Linux 安装包，也不附 `latest-linux.yml`，Linux 目标只从源码构建。本次发布不含 iOS 可安装包：尚无 Apple Developer 账号，不构建也不上传 `.ipa`。Windows 安装包走 electron-updater 自动下载安装；macOS 用发布页的签名 zip 自更新：应用用内置公钥校验 zip 的 Ed25519 签名，退出后换掉 bundle，任一步失败都会把旧包放回。构建未内置公钥、或该发布没有签名 zip 时，macOS 改为打开 Releases 下载页手动替换。由于每个版本都用同一张签名证书，macOS 会保留应用的辅助功能、屏幕录制等系统权限，升级后无需重新允许；只有从 ad-hoc 签名的旧版（0.0.4 及更早）第一次升级时需重新允许一次。Anbot 自己的设置和数据都在应用 bundle 之外，更新不会触碰。各平台信任状态、首次安装放行步骤与 Android 上传密钥见[签名与信任说明](docs/dev/release-signing.md)。
 
 ## Anbot 和 Grok Bot、大厂 Agent 怎么比
 
