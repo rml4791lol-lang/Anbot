@@ -26,7 +26,7 @@ import { RESUME_DELAY_MS } from './resume.js'
 import { clip, createClock, escapeRegExp, estimateTokens, reminderPrompts, splitRef, textOf } from './text.js'
 import { pageThinkingMs } from './thinking.js'
 import { viaOf } from '../shared/im-platforms.js'
-import { ownChatSessions, pushThreadPart, successorOfMovedPart, threadCurrent, threadCurrentOfPart, threadOf, threadOfPart } from './threads.js'
+import { ownChatSessions, lostSession, pushThreadPart, successorOfMovedPart, threadCurrent, threadCurrentOfPart, threadOf, threadOfPart } from './threads.js'
 import { checkShownView, normalizeView, readViewReply, viewCardText, viewReply, viewReplyText } from 'deep-view/core'
 
 // An ask_user card as the user saw it. The user's reply is often just an option label,
@@ -1526,7 +1526,8 @@ export function install(rt) {
         : segment.fallback === 'failure' ? 'a request in the previous part kept failing'
           : segment.fallback === 'engine' ? 'what you run on changed'
             : segment.fallback === 'manual' ? 'a fresh conversation was started'
-            : 'the model did not write a usable note'
+              : segment.fallback === 'corrupt' ? 'the saved log of the previous part was damaged and could not be opened'
+                : 'the model did not write a usable note'
     const head = `(DS Bot put this note together without the model, because ${why}.`
     return note === undefined
       ? `${head} There was no earlier note to carry over. Go by the messages below, and look up anything else.)`
@@ -1696,7 +1697,7 @@ export function install(rt) {
 
   const WAKING_KINDS = new Set(['user', REPLY_KIND, 'schedule', 'tool-jobs', 'subagent-settled', 'agent-message'])
   const isSilentSource = source => source?.kind === SOURCE_KIND
-    && (source?.silent === true || ['note', 'cancelled', 'stopped'].includes(source?.role))
+    && (source?.silent === true || ['note', 'cancelled', 'stopped', 'reset'].includes(source?.role))
   const isWakingSource = source => source != null
     && (WAKING_KINDS.has(source.kind) || (source.kind === SOURCE_KIND && !isSilentSource(source)))
   const isSilentRelay = message => isSilentSource(message?.source)
@@ -2845,7 +2846,19 @@ export function install(rt) {
       ...(throughSeq !== undefined ? { throughSeq } : {}),
       ...(Number.isInteger(cursor?.beforeSeq) ? { beforeSeq: cursor.beforeSeq } : {}),
       maxMessages: EARLIER_PAGE,
-    }, signal)
+    }, signal).catch((error) => {
+      // A part whose stored log is damaged cannot be shown. It reads as one lost row,
+      // not as a page that fails to load, and the parts before it still page.
+      if (!lostSession(error)) throw error
+      return undefined
+    })
+    if (page === undefined) {
+      // A lost part keeps its own row and its divider, so the chat marks where the
+      // conversation went on rather than hiding that a part exists.
+      const items = [{ kind: 'lost' }]
+      if (index > 0) items.unshift({ kind: 'divider', time: part.startedAt })
+      return { items, cursor: index > 0 ? { part: index - 1 } : null }
+    }
     const rawEvents = page.records.map(record => record.event)
       .filter(event => boundThroughSeq === undefined || !Number.isInteger(event?.seq) || event.seq <= boundThroughSeq)
     const minSeq = Number.isInteger(options.minSeq) && options.minSeq > 0 ? options.minSeq : undefined
@@ -3240,5 +3253,143 @@ export function install(rt) {
     if (id !== undefined && !rt.isBotSession?.(id) && rt.roomOf?.(id) === undefined) forgetSessionParts(id)
   })
 
-  Object.assign(rt, { clock, partsOf, partsOfThread, historyEntry, partLines, noteText, earlierPage, chatPage, agentPage, taskPage, displayItems, applySteps, followFolder, followEngine, heldBack, openTaskPart, forkForegroundPart, forgetSessionParts, isSwitchingPart: id => switches.has(id), isMovingInboxMessage: id => id !== undefined && movingInboxMessages.has(id), contextBudgetOf, sessionTokens: session => tokensOf(session), switchJobs: () => switches.values() })
+  // The role the notice carries into a fresh part opened after its Session's log was
+  // lost. Only the model reads it; the chat marks the lost part itself.
+  const RESET_NOTICE_ROLE = 'reset'
+  // Parts whose recovery is under way, so one damaged part is set aside once.
+  const recovering = new Set()
+
+  // A Bot's own-chat Session whose stored log DSH cannot open is set aside whole, the
+  // way a group Session is (groups.js retireGroupSession): it stays in the chat's
+  // earlier parts and its log is untouched, and the chat goes on in a fresh part right
+  // away, so the next message finds one. Its scheduled tasks move to the fresh part
+  // first (as a part switch does), its pending cards and silent notes move along, and
+  // the fresh part gets a silent note saying what is no longer known. A task's or a
+  // group's Session is left to its owner. Returns whether the Session was this Bot's
+  // own chat, including one whose recovery is already under way.
+  async function recoverLostChat(sessionId, error) {
+    const past = sessionId === undefined || sessionId === null ? undefined : rt.pastOwners?.get(sessionId)
+    const botId = sessionId === undefined || sessionId === null ? undefined : rt.chatOwners.get(sessionId) ?? past?.botId
+    const bot = botId === undefined ? undefined : rt.botOf(botId)
+    if (bot === undefined) return false
+    // Another caller is recovering this part, or it is already set aside: the caller
+    // still gets the same answer, never the raw failure.
+    if (recovering.has(sessionId)) return true
+    if (rt.chatOf(bot.id) !== sessionId) return (bot.segments ?? []).some(segment => segment?.sessionId === sessionId)
+    recovering.add(sessionId)
+    let freshId
+    try {
+      const dir = rt.workDirOf({ botId: bot.id })
+      freshId = await rt.createSession(bot.name, { dir, agentPreset: bot.agentPreset, presetBinding: bot.presetBinding })
+      const picked = await freshRoute(bot, undefined)
+      if (picked !== undefined) await selectRoute({ name: bot.name }, freshId, picked)
+      await rt.applyPermission(bot, freshId)
+        .catch(permissionError => rt.warn('ds-bot: permission for the fresh part of %s not applied: %s', bot.name, permissionError))
+    } catch (freshError) {
+      // Nothing was set aside: the next message tries again rather than leave the Bot
+      // pointing at a part that cannot be opened, and this failure is reported as it is.
+      if (freshId !== undefined) {
+        await ctx.workspaceRegistry.archiveSession(freshId, { stopActivity: true })
+          .catch(archiveError => rt.warn('ds-bot: unused fresh part of %s not archived: %s', bot.name, archiveError))
+      }
+      rt.warn('ds-bot: the fresh part of %s after its lost log could not be made: %s', bot.name, freshError)
+      return false
+    } finally {
+      recovering.delete(sessionId)
+    }
+    if (rt.botOf(bot.id) !== bot) {
+      await ctx.workspaceRegistry.archiveSession(freshId, { stopActivity: true })
+        .catch(archiveError => rt.warn('ds-bot: unused fresh part of %s not archived: %s', bot.name, archiveError))
+      return true
+    }
+    const segment = { sessionId, endedAt: Date.now(), fallback: 'corrupt' }
+    ;(bot.segments ??= []).push(segment)
+    bot.sessionId = freshId
+    rt.chatOwners.delete(sessionId)
+    // The retired part stays recognized as this Bot's own chat, so a delivery aimed at
+    // it is answered as "set aside" rather than with the raw log failure.
+    rt.pastOwners?.set(sessionId, { botId: bot.id })
+    rt.chatOwners.set(freshId, bot.id)
+    // A pending question or view card is the user's to answer; it waits in the part the
+    // Bot speaks from now, as it does across a part switch.
+    for (const cards of [state.questions, state.views]) {
+      const pending = cards?.[sessionId]
+      if (pending === undefined) continue
+      cards[freshId] = pending.callId && !pending.callSessionId ? { ...pending, callSessionId: sessionId } : pending
+      delete cards[sessionId]
+    }
+    rt.cancelApprovals?.(sessionId)
+    delete state.switching?.[sessionId]
+    rt.forgetSessionParts?.(sessionId)
+    rt.forgetSessionTurn?.(sessionId)
+    rt.forgetHeldSteps?.(sessionId)
+    rt.forgetSessionModel?.(sessionId)
+    void rt.renewMemory?.(sessionId)
+    void rt.moveSilentNotes?.(sessionId, freshId)
+    // Its reminders move first: DSH deletes the tasks aimed at a Session when it stops
+    // that Session, so archiving before the move would lose them silently.
+    let finishMove
+    let moved = true
+    try {
+      finishMove = await rt.moveSchedules?.(sessionId, freshId, { stopActivity: true })
+    } catch (scheduleError) {
+      moved = false
+      // The damaged part stays listed and unarchived; store.js retires it once the
+      // service takes the move, with the same reminder-first order.
+      if (!(state.retiredParts ?? []).some(entry => entry?.sessionId === sessionId)) {
+        (state.retiredParts ??= []).push({ sessionId, botId: bot.id })
+      }
+      rt.warn('ds-bot: the reminders of %s\'s lost chat part could not be moved yet; the part is kept for a later retry: %s', bot.name, scheduleError?.message ?? scheduleError)
+      rt.noteFailure({
+        source: 'host',
+        text: `the scheduled tasks of ${bot.name}'s chat part ${sessionId} could not be moved to the fresh part ${freshId}; the part is kept until they are: ${scheduleError?.message ?? scheduleError}`,
+        code: 'SESSION_RESET',
+        where: bot.name,
+        sessionId,
+      })
+    }
+    if (moved) {
+      await ctx.workspaceRegistry.archiveSession(sessionId, { stopActivity: true })
+        .then(() => finishMove?.())
+        .catch(archiveError => rt.warn('ds-bot: the lost chat part of %s was not archived: %s', bot.name, archiveError))
+    }
+    rt.noteFailure({
+      source: 'host',
+      text: `the stored log of ${bot.name}'s chat part ${sessionId} could not be opened; the chat goes on in the fresh part ${freshId}: ${error?.message ?? error}`,
+      code: 'SESSION_RESET',
+      where: bot.name,
+      sessionId,
+    })
+    rt.warn('ds-bot: the stored log of %s\'s chat part could not be opened; the chat goes on in a fresh part: %s', bot.name, error?.message ?? error)
+    await rt.save().catch(saveError => rt.warn('ds-bot: the lost part of %s was not saved: %s', bot.name, saveError))
+    // The entry is on disk before the store tries again, so a crash between the two
+    // leaves the part listed for the next load rather than losing its reminders.
+    void rt.retireParts?.()
+    const number = partsOf(bot.id).length
+    try {
+      await rt.deliver?.({
+        fromId: undefined,
+        toId: bot.id,
+        role: RESET_NOTICE_ROLE,
+        wake: false,
+        recordExchange: false,
+        text: lostChatNotice(segment, number),
+      })
+    } catch (deliverError) {
+      rt.warn('ds-bot: the notice of the lost part of %s was not delivered: %s', bot.name, deliverError)
+    }
+    return true
+  }
+
+  // What the Bot is told about a part whose log was lost: what it can and cannot know
+  // now. It rides along with the next turn as a silent note, never opening one.
+  function lostChatNotice(segment, number) {
+    return [
+      `The saved log of your conversation with the user in part ${number - 1} was damaged, and DS Bot could not open it. The user can still see that part in the chat and may have read what you said there, but neither of you can read it back from here.`,
+      'Anything you knew only from those messages is gone from this conversation: ask the user about it rather than guess. Their next message is new; take every request from what comes after this note.',
+      `Your memory, instructions, working folder and the team stay yours. read_own_chat may not find part ${number - 1}; look at what earlier parts it still finds before saying something is not there.`,
+    ].join('\n')
+  }
+
+  Object.assign(rt, { clock, partsOf, partsOfThread, historyEntry, partLines, noteText, earlierPage, chatPage, agentPage, taskPage, displayItems, applySteps, followFolder, followEngine, heldBack, openTaskPart, forkForegroundPart, forgetSessionParts, recoverLostChat, isSwitchingPart: id => switches.has(id), isMovingInboxMessage: id => id !== undefined && movingInboxMessages.has(id), contextBudgetOf, sessionTokens: session => tokensOf(session), switchJobs: () => switches.values() })
 }

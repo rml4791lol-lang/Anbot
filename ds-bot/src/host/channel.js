@@ -7,7 +7,7 @@ import { PUBLISH_ISSUE } from './issue-report.js'
 import { install as installBtw } from './btw.js'
 import { install as installSide } from './side.js'
 import { handoffReply, questionReply, viewReply } from './parts.js'
-import { threadCurrentOfPart, threadOfPart } from './threads.js'
+import { threadCurrentOfPart, threadOfPart, corruptSession, lostChatError } from './threads.js'
 import { validateViewAnswer } from 'deep-view/core'
 import { readTeamBoardLines, teamBoardArchiveSignature, teamBoardDir, readTeamBoardArchive } from './team-board-feed.js'
 import { readTaskLedger } from './task-ledger.js'
@@ -60,9 +60,14 @@ const isInternal = error => error instanceof TypeError || error instanceof Refer
 const MEMORY_LIMIT_SCOPES = new Set(['group', 'bot', 'team'])
 const MEMORY_LIMIT_MIN = 1_000
 const MEMORY_LIMIT_MAX = 200_000
+// Codes that already name a fact about a conversation rather than a refusal.
+const USER_FACING_CODES = new Set(['SESSION_RESET'])
 
 export function errorCode(error) {
   if (typeof error?.code === 'string' && error.code.startsWith('bot/')) return error.code
+  // A code the client already words for the user travels as it is, like the group's
+  // own SESSION_RESET: it says what happened, not that DS Bot broke.
+  if (typeof error?.code === 'string' && USER_FACING_CODES.has(error.code)) return error.code
   return isInternal(error) ? 'bot/internal' : 'bot/refused'
 }
 
@@ -1325,6 +1330,9 @@ export function install(rt) {
         rt.noteSendPrompted?.(sessionId, requestId)
         return
       }
+      // The Bot's own chat whose stored log DSH cannot open goes on in a fresh part
+      // (parts.js recoverLostChat), so one damaged part does not lock the Bot out.
+      if (corruptSession(error) && await rt.recoverLostChat?.(sessionId, error)) throw lostChatError(error)
       throw error
     }
   }
