@@ -197,6 +197,7 @@ describe('watchReleases', () => {
       if (url === RELEASES_URL) return releaseResponse({}, 403)
       if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
       if (url === asset) return { ok: true, status: 200 }
+      if (url === `${asset}.sig`) return { ok: false, status: 404 }
       throw new Error(`unexpected ${url}`)
     }
     const log = quietLog()
@@ -204,8 +205,9 @@ describe('watchReleases', () => {
     t.after(updates.stop)
     assert.deepEqual(await updates.latest(), { version: '0.1.9', page })
     assert.deepEqual(log.lines, ['Anbot: update 0.1.9 available'])
-    assert.deepEqual(calls.map(call => call.url), [RELEASES_URL, RELEASE_PAGE, asset])
+    assert.deepEqual(calls.map(call => call.url), [RELEASES_URL, RELEASE_PAGE, asset, `${asset}.sig`])
     assert.equal(calls[2].options.method, 'HEAD')
+    assert.equal(calls[3].options.method, 'HEAD')
     assert.deepEqual(updates.state(), { phase: 'available', version: '0.1.9', page, autoUpdate: true })
   })
 
