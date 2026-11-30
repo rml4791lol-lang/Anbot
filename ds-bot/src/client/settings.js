@@ -808,7 +808,7 @@ export function SettingsDialog({ page, id, roster, actions, useUpdate, leaving =
   const partPage = (key) => {
     switch (key) {
       case 'models': return h(ProvidersPage, { actions, run, roster, Section: SetSection, advanced: hasSection(dsh, 'models') ? () => actions.openSettings('models', 'advanced') : null })
-      case 'local-agents': return h(LocalAgentsPage, { run, Section: SetSection, Row: SetRow })
+      case 'local-agents': return h(LocalAgentsPage, { run, Section: SetSection })
       // A preset opens the page afresh each time search offers it.
       case 'bot-models': return h(BotModelsPage, { key: request('bot-models')?.key ?? 'bot-models', roster, actions, run, Section: SetSection, preset: request('bot-models')?.id ?? null })
       // It reads the DeepSeek key once; a key saved under Providers changes the catalog's key.

@@ -11,7 +11,7 @@ import { LlmAdapter, LlmError, offloadedImageText, resolveImageAttachmentAccess,
 import { SOURCE_KIND } from '../constants.js'
 import { GROUP_MEMORY_SOURCE, MEMORY_UPDATE_SOURCE } from '../memory-copy.js'
 import { textOf } from '../text.js'
-import { cliMode, confirmsPromptStop, engineOf, signInFor } from './engines.js'
+import { cliMode, confirmsPromptStop, engineOf, hasSecretRefs, signInFor } from './engines.js'
 import { PROBE_FORCE_KILL_AFTER_MS } from './discover.js'
 import { LoopbackMcp } from './mcp.js'
 
@@ -103,34 +103,62 @@ export class LocalAgentAdapter extends LlmAdapter {
   }
 
   providerInfo(route) {
-    const engine = engineOf(route, this.deps.customAgents())
+    const engine = this.specOf(route)
     return { id: route, name: engine?.name ?? route }
   }
   providerRetryPolicy() { return LOCAL_RETRY_POLICY }
   imageRequestPricing() { return undefined }
 
-  engine(route) {
-    let driver = this.engines.get(route)
+  // The route's spec with whatever the user changed about it. Overrides are read
+  // per call, so an edit on the Local agents page reaches the next turn.
+  specOf(route) {
+    return engineOf(route, this.deps.customAgents?.() ?? [], this.deps.overrides?.() ?? {})
+  }
+
+  // A driver holds one environment. An agent whose environment names stored
+  // secrets therefore runs one process per Session, which is resolved with the
+  // Bot that Session speaks for; others share one driver per route. A probe
+  // (no Session) serves no Bot: its driver is used once and not kept.
+  engine(route, sessionId) {
+    const spec = this.specOf(route)
+    if (spec === undefined) throw new LlmError(`Unknown local agent ${route}`, 'NO_ADAPTER')
+    const secretive = hasSecretRefs(spec)
+    if (secretive && sessionId === undefined) return this.deps.spawnEngine(spec.kind, route, spec, { sessionId })
+    const key = secretive ? `${route}\u0000${sessionId}` : route
+    let driver = this.engines.get(key)
     if (driver === undefined) {
-      const spec = engineOf(route, this.deps.customAgents())
-      if (spec === undefined) throw new LlmError(`Unknown local agent ${route}`, 'NO_ADAPTER')
-      driver = this.deps.spawnEngine(spec.kind, route, spec)
-      this.engines.set(route, driver)
+      driver = this.deps.spawnEngine(spec.kind, route, spec, { sessionId })
+      this.engines.set(key, driver)
     }
     return driver
   }
 
-  // What DS Bot knows of a route without starting its CLI: the CLI's default, what a
-  // probe found, and what a Bot runs on. DSH and the catalog ask this for every route.
+  // Drivers a route opened, whether it shares one or keeps one per Session.
+  driversOf(route) {
+    return [...this.engines].filter(([key]) => key === route || key.startsWith(`${route}\u0000`)).map(([, driver]) => driver)
+  }
+
+  // What DS Bot knows of a route without starting its CLI: the CLI's default, the
+  // models the user typed for it, what a probe found, and what a Bot runs on. DSH
+  // and the catalog ask this for every route.
   async listModels(route) {
-    const spec = engineOf(route, this.deps.customAgents())
+    const spec = this.specOf(route)
     if (spec === undefined) return []
-    const supportsImage = spec.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false
+    const supportsImage = spec.kind !== 'acp' || this.driversOf(route).every(driver => driver.supportsImages?.() !== false)
     const inputModalities = supportsImage ? ['text', 'image'] : ['text']
-    const listed = [{ provider: route, id: 'default', name: 'CLI default' }, ...(this.modelCache.get(route) ?? [])]
+    const typed = (spec.models ?? []).map(model => ({
+      provider: route,
+      id: model.id,
+      name: model.name ?? model.id,
+      inputModalities: model.input,
+      // A level list the user typed is the only one this model will get: the CLI
+      // does not report one for every engine, and the menu needs something to show.
+      ...(model.reasoningEfforts ? { reasoning: { efforts: model.reasoningEfforts.map(id => ({ id, name: id })) } } : {}),
+    }))
+    const listed = [{ provider: route, id: 'default', name: 'CLI default' }, ...typed, ...(this.modelCache.get(route) ?? [])]
     const used = (this.deps.usedModels?.(route) ?? []).filter(id => !listed.some(model => model.id === id))
     return [...listed, ...used.map(id => ({ provider: route, id, name: id }))]
-      .map(entry => ({ ...entry, inputModalities }))
+      .map(entry => ({ ...entry, inputModalities: entry.inputModalities ?? inputModalities }))
   }
 
   modelEpochOf(route) {
@@ -159,7 +187,7 @@ export class LocalAgentAdapter extends LlmAdapter {
   // again. The process it took leaves unless a Session runs on it.
   async probeModels(route) {
     if (this.modelCache.has(route)) return this.listModels(route)
-    if (engineOf(route, this.deps.customAgents()) === undefined) return []
+    if (this.specOf(route) === undefined) return []
     const epoch = this.modelEpochOf(route)
     let entry = this.probes.get(route)
     if (entry === undefined || entry.epoch !== epoch) {
@@ -181,10 +209,13 @@ export class LocalAgentAdapter extends LlmAdapter {
     const engine = this.engine(route)
     const token = { route, engine, epoch }
     const cwd = this.deps.probeCwd()
+    // A probe serves no Bot, so an agent that names stored secrets runs it without
+    // them; that answer may differ from what a granted Bot sees, and is not kept.
+    const secretive = hasSecretRefs(this.specOf(route))
     this.activeProbes.add(token)
     try {
       const models = await engine.listModels({ cwd, mcp: undefined })
-      this.recordDiscoveredModels(route, models, { epoch })
+      if (!secretive) this.recordDiscoveredModels(route, models, { epoch })
     } catch { /* the menu still has the CLI's default */ } finally {
       this.activeProbes.delete(token)
       if (!this.engineInUse(engine, token)) await engine.close?.({ forceKillAfterMs: PROBE_FORCE_KILL_AFTER_MS }).catch(() => {})
@@ -202,20 +233,49 @@ export class LocalAgentAdapter extends LlmAdapter {
       this.bumpModelEpoch(route)
       this.modelCache.delete(route)
       this.probes.delete(route)
-      this.engines.get(route)?.invalidateListed?.()
+      for (const driver of this.driversOf(route)) driver.invalidateListed?.()
+    }
+  }
+
+  // An edited agent starts from a new driver on its next turn: an open bridge holds
+  // the old process, its arguments and its environment, so it goes too.
+  async dropEngine(route) {
+    this.dropModelCache(route)
+    for (const live of Array.from(this.live.values())) {
+      if (live.route === route) await this.closeLive(live, { idle: true })
+    }
+    for (const [key, driver] of Array.from(this.engines)) {
+      if (key !== route && !key.startsWith(`${route}\u0000`)) continue
+      driver.close?.().catch?.(() => {})
+      this.engines.delete(key)
+    }
+  }
+
+  // A per-Session driver holds one environment, resolved for one Bot: it goes with
+  // the last bridge of its Session, so a spent or deleted Session leaves nothing.
+  async dropSessionEngine(sessionId) {
+    const suffix = `\u0000${sessionId}`
+    for (const [key, driver] of Array.from(this.engines)) {
+      if (!key.endsWith(suffix) || this.engineInUse(driver)) continue
+      driver.close?.().catch?.(() => {})
+      this.engines.delete(key)
     }
   }
 
   async resolveModel(route, model) {
-    const spec = engineOf(route, this.deps.customAgents())
+    const spec = this.specOf(route)
     const listed = (await this.listModels(route).catch(() => [])).find(entry => entry.id === model)
-    const supportsImage = spec?.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false
+    // What the user typed for this model outranks the driver's default window: a
+    // Claude Code model with 1M must not be compacted at the 200k fallback.
+    const typed = (spec?.models ?? []).find(entry => entry.id === model)
+    const supportsImage = spec?.kind !== 'acp' || this.driversOf(route).every(driver => driver.supportsImages?.() !== false)
+    const inputModalities = typed?.input ?? (supportsImage ? ['text', 'image'] : ['text'])
     return {
       provider: route,
       id: model,
       name: listed?.name ?? model,
-      inputModalities: supportsImage ? ['text', 'image'] : ['text'],
-      context: { contextWindow: spec?.contextWindow ?? this.windows.get(windowKey(route, model)) ?? DEFAULT_CONTEXT_WINDOW },
+      inputModalities,
+      context: { contextWindow: typed?.contextWindow ?? spec?.contextWindow ?? this.windows.get(windowKey(route, model)) ?? DEFAULT_CONTEXT_WINDOW },
       // The thinking levels the engine advertises for this model, if any.
       ...(listed?.reasoning ? { reasoning: listed.reasoning } : {}),
     }
@@ -240,16 +300,19 @@ export class LocalAgentAdapter extends LlmAdapter {
         // instead of reading its exit as the new turn's failure.
         live.events.length = 0
       }
-      // A CLI takes its model and permission mode when its session opens. Another
-      // model or preset reopens the same CLI session as soon as no turn runs in it.
-      if ((live.model === options.model && live.preset === preset) || live.state !== 'idle') return live
+      // A CLI takes its model, permission mode and (Claude) thinking level when its
+      // session opens. Another one of those reopens the same CLI session as soon as
+      // no turn runs in it. Default is a level like any other: undefined counts as
+      // one, or picking Default back would leave the process on its old --effort.
+      const effortMoved = live.spec.kind === 'claude' && (options.reasoningEffort ?? undefined) !== (live.appliedEffort ?? undefined)
+      if ((live.model === options.model && live.preset === preset && !effortMoved) || live.state !== 'idle') return live
       await this.closeLive(live, { idle: true })
     } else if (live !== undefined) await this.closeLive(live)
-    const spec = engineOf(route, this.deps.customAgents())
+    const spec = this.specOf(route)
     if (spec === undefined) throw new LlmError(`Unknown local agent ${route}`, 'LOCAL_AGENT_MISSING')
     // Codex warm-resumes a loaded thread with its old MCP address (#2110).
     // Let closing this bridge stop its app-server without stopping other Sessions.
-    const engine = spec.kind === 'codex' ? this.deps.spawnEngine(spec.kind, route, spec) : this.engine(route)
+    const engine = spec.kind === 'codex' ? this.deps.spawnEngine(spec.kind, route, spec, { sessionId }) : this.engine(route, sessionId)
     live = {
       sessionId, route, spec, engine, dead: false,
       record,
@@ -257,7 +320,10 @@ export class LocalAgentAdapter extends LlmAdapter {
       handed: record?.handedId,
       promptHash: record?.promptHash,
       defaultEffort: record?.model === options.model ? record?.defaultEffort : undefined,
-      effort: record?.effort,
+      // Claude's level comes from the request and nowhere else: a level saved
+      // under an earlier choice must not put --effort back on a Default turn.
+      effort: spec.kind === 'claude' ? options.reasoningEffort : record?.effort,
+      appliedEffort: undefined,
       engineSession: undefined,
       mcp: undefined,
       events: [],
@@ -429,6 +495,13 @@ export class LocalAgentAdapter extends LlmAdapter {
     if (!stillUsed) await live.engine.close?.().catch(() => {})
   }
 
+  // The Session is spent (its part moved on, its Bot is deleted, or the host is
+  // tearing down): its per-Session driver goes with it, since it held a resolved
+  // environment nothing will use again.
+  async forgetSession(sessionId) {
+    await this.dropSessionEngine(String(sessionId))
+  }
+
   // Only driver permission callbacks populate this evidence; MCP/model arguments cannot.
   approvalEvidence(sessionId, callId) {
     const live = this.live.get(String(sessionId))
@@ -450,12 +523,14 @@ export class LocalAgentAdapter extends LlmAdapter {
   }
 
   // The Session left this CLI: its part moved on. Its process leaves; the CLI session
-  // and its record stay, so opening that part again resumes it.
+  // and its record stay, so opening that part again resumes it. A per-Session driver
+  // goes too: it held an environment resolved for this one Session.
   async closeSession(sessionId, reason = 'the conversation moved on') {
     const live = this.live.get(String(sessionId))
     if (live === undefined) return
     this.stopTurn(live, reason)
     await this.closeLive(live, { idle: true })
+    await this.dropSessionEngine(String(sessionId))
   }
 
   stopForTakeover(sessionId) {
@@ -652,7 +727,10 @@ export class LocalAgentAdapter extends LlmAdapter {
         review: this.deps.reviewFor?.(sessionId) === true,
         model: options.model,
         defaultEffort: live.defaultEffort,
-        effort: live.effort,
+        // Claude takes the level when its process starts; without this the level
+        // the user picked would never reach the CLI. The request is the only
+        // source: a level the Bot no longer has must not come back from memory.
+        effort: live.spec.kind === 'claude' ? options.reasoningEffort : live.effort,
         // Codex carries the team instructions as developer config on a new
         // thread (including when thread/resume falls back to thread/start, where
         // the callback refreshes memory before thread/start sends startup config;
@@ -688,6 +766,13 @@ export class LocalAgentAdapter extends LlmAdapter {
       if (live.spec.kind === 'acp') {
         if (live.engineSession.defaultEffort !== undefined) live.defaultEffort = live.engineSession.defaultEffort
         live.effort = live.engineSession.effort
+      }
+      // Claude takes the level at start and never reports one back: what was handed
+      // to it is the value the next turn compares against, and an undefined one is
+      // a value too (Default), so a later turn with no level keeps the process.
+      if (live.spec.kind === 'claude') {
+        live.effort = openArgs.effort
+        live.appliedEffort = openArgs.effort
       }
       const discovered = live.engine.discoveredModels?.(live.engineSession)
       if (Array.isArray(discovered) && discovered.length > 0) this.recordDiscoveredModels(live.route, discovered)
@@ -1188,6 +1273,8 @@ export class LocalAgentAdapter extends LlmAdapter {
       if (live.engineSession.defaultEffort !== undefined) live.defaultEffort = live.engineSession.defaultEffort
       live.effort = live.engineSession.effort
     }
+    // What this open handed to a Claude process; the next turn compares against it.
+    if (live.spec.kind === 'claude') live.appliedEffort = live.effort
     const session = live.engineSession
     const token = live.pumpToken = {}
     void (async () => {
@@ -1294,10 +1381,10 @@ export class LocalAgentAdapter extends LlmAdapter {
     if (this.disposed) throw new LlmError('the local agents adapter is disposed', 'NO_ADAPTER')
     const record = named !== undefined ? { route: named, model: namedModel } : this.live.get(sessionId) ?? this.deps.record(sessionId)
     const route = record?.route
-    const spec = route === undefined ? undefined : engineOf(route, this.deps.customAgents())
+    const spec = route === undefined ? undefined : this.specOf(route)
     if (spec === undefined) throw new LlmError('this conversation has no local agent', 'LOCAL_AGENT_MISSING')
     const isolated = spec.kind === 'codex'
-    const engine = isolated ? this.deps.spawnEngine(spec.kind, route, spec) : this.engine(route)
+    const engine = isolated ? this.deps.spawnEngine(spec.kind, route, spec, { sessionId }) : this.engine(route, sessionId)
     const request = { controller: new AbortController(), done: Promise.withResolvers(), engine, isolated }
     this.sideRequests.add(request)
     signal = AbortSignal.any([request.controller.signal, ...(signal === undefined ? [] : [signal])])

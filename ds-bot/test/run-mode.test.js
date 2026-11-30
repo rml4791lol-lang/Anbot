@@ -547,6 +547,154 @@ test('a route a Bot runs on stays registered when its CLI is gone', async (t) =>
   assert.ok((await env.rt.catalog({ fresh: true })).some(entry => entry.ref === 'local-devin-cli/default'))
 })
 
+// -----------------------------------------------------------------------------
+// Configuring an agent: the command it starts, its environment, its models.
+
+// A secret named in an agent's environment reaches the CLI's own process, but only
+// a Bot the secret is granted to. A Bot it is not granted to fails the turn with a
+// message that does not say whether the secret exists.
+test('a secret named in an agent\'s environment reaches only the Bot it is granted to', async (t) => {
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsb-secret-env-')))
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  const seen = join(root, 'seen.log')
+  const custom = { id: 'echo', name: 'Echo', command: process.execPath, args: [FIXTURE('record-env.mjs'), seen, FIXTURE('fake-acp.mjs')] }
+  const base = team({ b: { ...team().bots.b, model: 'local-acp-echo/default', appliedModel: 'local-acp-echo/default' } })
+  base.localAgents.custom.push(custom)
+  base.localAgents.overrides = { 'local-acp-echo': { env: { S1_TOKEN: '$DSH_SECRET_PROBE_TOKEN', S1_PLAIN: 'plain' } } }
+  const env = await start(t, { saved: base })
+  await env.rt.secretEndpoint('secret-set', { name: 'PROBE_TOKEN', value: 'granted-value', scope: ['b'] })
+  const shown = await env.call('local-agents')
+  assert.equal(shown.value.custom.find(agent => agent.id === 'echo').override.env.S1_TOKEN, '$DSH_SECRET_PROBE_TOKEN', 'the stored value is the reference, not the secret')
+
+  // The Bot the secret is granted to gets it, in the CLI's own process.
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' })
+  const seenEnv = Object.fromEntries(JSON.parse(readFileSync(seen, 'utf8').trim().split('\n').at(-1)))
+  assert.equal(seenEnv.S1_TOKEN, 'granted-value')
+  assert.equal(seenEnv.S1_PLAIN, 'plain')
+
+  // Another Bot on the same route does not, and hears the same as for a secret
+  // that does not exist.
+  await assert.rejects(env.rt.localAgentAsk('a', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' }), /Missing secret "PROBE_TOKEN" referenced as \$DSH_SECRET_PROBE_TOKEN/)
+  const before = readFileSync(seen, 'utf8').trim().split('\n').length
+  await env.call('local-agent-configure', { route: 'local-acp-echo', env: { S1_TOKEN: '$DSH_SECRET_NOT_SAVED' } })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' }).then(
+    () => assert.fail('a secret that is not saved must fail the turn'),
+    error => assert.match(error.message, /Missing secret "NOT_SAVED" referenced as \$DSH_SECRET_NOT_SAVED/),
+  )
+  assert.equal(readFileSync(seen, 'utf8').trim().split('\n').length, before, 'a start that cannot resolve the secret does not reach a CLI')
+})
+
+// A grant can be taken away after the driver was made. The environment is resolved
+// at every start, so the next new process fails instead of inheriting the old value.
+test('a secret taken away after the driver was made fails the next start', async (t) => {
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsb-secret-revoke-')))
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  const seen = join(root, 'seen.log')
+  const custom = { id: 'echo', name: 'Echo', command: process.execPath, args: [FIXTURE('record-env.mjs'), seen, FIXTURE('fake-acp.mjs')] }
+  const base = team({ b: { ...team().bots.b, model: 'local-acp-echo/default', appliedModel: 'local-acp-echo/default' } })
+  base.localAgents.custom.push(custom)
+  base.localAgents.overrides = { 'local-acp-echo': { env: { S1_TOKEN: '$DSH_SECRET_PROBE_TOKEN' } } }
+  const env = await start(t, { saved: base })
+  await env.rt.secretEndpoint('secret-set', { name: 'PROBE_TOKEN', value: 'granted-value', scope: ['b'] })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' })
+  assert.equal(JSON.parse(readFileSync(seen, 'utf8').trim().split('\n').at(-1))[0][1], 'granted-value')
+  const starts = readFileSync(seen, 'utf8').trim().split('\n').length
+
+  // The grant narrows away from this Bot; the driver that served it is still here.
+  await env.rt.secretEndpoint('secret-update', { name: 'PROBE_TOKEN', scope: ['a'] })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' }).then(
+    () => assert.fail('a revoked secret must fail the next start'),
+    error => assert.match(error.message, /Missing secret "PROBE_TOKEN" referenced as \$DSH_SECRET_PROBE_TOKEN/),
+  )
+  assert.equal(readFileSync(seen, 'utf8').trim().split('\n').length, starts, 'the revoked start reaches no CLI')
+  // Deleting the secret fails the same way, with the same words: the reply never
+  // says whether a secret by that name exists.
+  await env.rt.secretEndpoint('secret-update', { name: 'PROBE_TOKEN', scope: ['b'] })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' })
+  await env.rt.secretEndpoint('secret-delete', { name: 'PROBE_TOKEN' })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' }).then(
+    () => assert.fail('a deleted secret must fail the next start'),
+    error => assert.match(error.message, /Missing secret "PROBE_TOKEN" referenced as \$DSH_SECRET_PROBE_TOKEN/),
+  )
+})
+
+// A per-Session driver holds that Session's Bot's secret resolved. Deleting the
+// Bot must take every one of its drivers with it, not wait for the host to quit.
+test('deleting a Bot drops the drivers holding its secret', async (t) => {
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsb-secret-botdelete-')))
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  const seen = join(root, 'seen.log')
+  const custom = { id: 'echo', name: 'Echo', command: process.execPath, args: [FIXTURE('record-env.mjs'), seen, FIXTURE('fake-acp.mjs')] }
+  const base = team({ b: { ...team().bots.b, model: 'local-acp-echo/default', appliedModel: 'local-acp-echo/default' } })
+  base.localAgents.custom.push(custom)
+  base.localAgents.overrides = { 'local-acp-echo': { env: { S1_TOKEN: '$DSH_SECRET_PROBE_TOKEN' } } }
+  const env = await start(t, { saved: base })
+  await env.rt.secretEndpoint('secret-set', { name: 'PROBE_TOKEN', value: 'granted-value', scope: ['b'] })
+  await env.rt.localAgentAsk('b', { route: 'local-acp-echo', model: 'default', prompt: 'say hi', kind: 'memory' })
+  const adapter = env.llm.routes.get('local-acp-echo')
+  const held = () => [...adapter.engines.keys()].filter(key => key.endsWith('\u0000b'))
+  assert.equal(held().length, 1, 'the Session of the Bot has its own driver')
+  await env.rt.deleteBot('b')
+  assert.deepEqual(held(), [], 'no driver of the deleted Bot outlives it')
+})
+
+test('configuring an agent stores what was set and clears only what was emptied', async (t) => {
+  const env = await start(t)
+  const saved = await env.call('local-agent-configure', {
+    route: 'local-codex-cli',
+    command: '/opt/mine/codex',
+    models: ['gpt-7-pro', 'gpt-7'],
+    env: { OPENAI_BASE_URL: 'https://example.test/v1' },
+  })
+  assert.equal(saved.ok, true, JSON.stringify(saved))
+  const stored = env.state().localAgents.overrides['local-codex-cli']
+  assert.equal(stored.command, '/opt/mine/codex')
+  assert.deepEqual(stored.models, [{ id: 'gpt-7-pro' }, { id: 'gpt-7' }])
+  assert.deepEqual(stored.env, { OPENAI_BASE_URL: 'https://example.test/v1' })
+  // Whatever the page shows carries the change, so it opens on what is in effect.
+  const shown = saved.value.detected.find(agent => agent.route === 'local-codex-cli')
+  assert.equal(shown.override.command, '/opt/mine/codex')
+  assert.equal(shown.defaults.command, 'codex')
+  // An empty field clears only that field.
+  await env.call('local-agent-configure', { route: 'local-codex-cli', env: {} })
+  assert.deepEqual(env.state().localAgents.overrides['local-codex-cli'], { command: '/opt/mine/codex', models: [{ id: 'gpt-7-pro' }, { id: 'gpt-7' }] })
+  // A reset drops all of it.
+  await env.call('local-agent-reset', { route: 'local-codex-cli' })
+  assert.equal(env.state().localAgents.overrides['local-codex-cli'], undefined)
+})
+
+test('the models a user typed for an agent are offered for its Bots', async (t) => {
+  const env = await start(t)
+  await env.call('local-agent-configure', { route: 'local-acp-fake', models: ['gpt-7 | GPT-7 | 400k | text,image | low,high'] })
+  const catalog = await env.rt.catalog({ fresh: true })
+  const entry = catalog.find(model => model.ref === 'local-acp-fake/gpt-7')
+  assert.ok(entry, 'the typed model is in the catalog')
+  assert.equal(entry.name, 'GPT-7')
+})
+
+// A model with its own window is not compacted at the driver's 200k fallback, and
+// the thinking levels the user typed are the ones the Bot can pick.
+test('a typed window, input kinds and levels reach what the model reports', async (t) => {
+  const env = await start(t)
+  await env.call('local-agent-configure', { route: 'local-acp-fake', models: ['gpt-7 | GPT-7 | 1m | text | low,high,max'] })
+  const info = await env.llm.resolveModelInfo('local-acp-fake', 'gpt-7')
+  assert.equal(info.context.contextWindow, 1048576)
+  assert.deepEqual(info.inputModalities, ['text'])
+  assert.deepEqual(info.reasoning.efforts.map(effort => effort.id), ['low', 'high', 'max'])
+  // A model the user said nothing about keeps the driver's default.
+  const plain = await env.llm.resolveModelInfo('local-acp-fake', 'default')
+  assert.equal(plain.context.contextWindow, 200000)
+})
+
+test('the environment of an agent cannot set the host\'s own variables', async (t) => {
+  const env = await start(t)
+  for (const key of ['DSH_HOME', 'DS_BOT_STATE', 'ANBOT_HOME']) {
+    const refused = await env.call('local-agent-configure', { route: 'local-codex-cli', env: { [key]: '/tmp' } })
+    assert.equal(refused.ok, false, key)
+    assert.match(refused.error.message, /reserved by Anbot/)
+  }
+})
+
 test('the custom agent inventory distinguishes a saved command from an available executable', async (t) => {
   const saved = team()
   saved.localAgents.custom.push({ id: 'missing', name: 'Missing', command: join(tmpdir(), 'anbot-absent-agent', 'bin'), args: [] })
@@ -596,11 +744,12 @@ test('state, models and a model menu start no CLI; a local Bot\'s menu starts it
 
 const message = (id, text, source = { kind: 'user' }) => ({ id, role: 'user', content: [{ type: 'text', text }], source })
 
-function adapterFor(t, records = {}) {
+function adapterFor(t, records = {}, { overrides = () => ({}) } = {}) {
   const engines = []
   const adapter = new LocalAgentAdapter({
     rt: { warn: () => {} },
     customAgents: () => [{ id: 'fake', name: 'Fake', command: 'x', args: [] }],
+    overrides,
     findExecutable: path => path,
     spawnEngine: (kind, route, spec) => {
       const engine = new AcpEngine(route, { ...spec, command: process.execPath, args: [FIXTURE('fake-acp.mjs')] }, { findExecutable: path => path })
@@ -694,6 +843,18 @@ test('the process stopped for a reopen does not take the new one down', async (t
   await new Promise(resolve => setTimeout(resolve, 200))
   const third = await send(adapter, 's1', [message('m1', 'hello'), message('m2', 'two'), message('m3', 'three')], { model: 'fake-large' })
   assert.match(third.text, /ok: three/)
+})
+
+// A driver per Session holds one environment; once its Session is spent nothing
+// will use it again, so three Sessions leave no driver behind.
+test('a per-Session driver goes with its Session', async (t) => {
+  const { adapter, engines } = adapterFor(t, {}, { overrides: () => ({ 'local-acp-fake': { env: { S1_TOKEN: '$DSH_SECRET_PROBE_TOKEN' } } }) })
+  for (const id of ['s1', 's2', 's3']) {
+    await send(adapter, id, [message(`m-${id}`, 'hello')])
+    await adapter.closeSession(id)
+  }
+  assert.equal(engines.length, 3, 'each Session got its own driver')
+  assert.deepEqual([...adapter.engines.keys()], [], 'no per-Session driver outlives its Session')
 })
 
 test('a model change waits for the turn that runs', async (t) => {

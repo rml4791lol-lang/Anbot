@@ -1193,6 +1193,8 @@ export function install(rt) {
         case 'local-agent-add':
         case 'local-agent-update':
         case 'local-agent-remove':
+        case 'local-agent-configure':
+        case 'local-agent-reset':
           await rt.load()
           return ok(await rt.localAgentsEndpoint(endpoint, body))
         case 'bot-move-to-background': {

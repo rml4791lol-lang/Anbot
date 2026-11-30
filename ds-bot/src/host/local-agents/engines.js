@@ -3,6 +3,8 @@
 // Client Protocol over stdio), 'codex' (the Codex app-server JSON-RPC), or
 // 'claude' (Claude Code's stream-json).
 import { win32 } from 'node:path'
+import { formatModelLine, parseModelLine } from '../../shared/model-lines.js'
+import { isHostOwnedEnv } from './discover.js'
 
 export const KINDS = ['acp', 'codex', 'claude']
 export const confirmsPromptStop = kind => KINDS.includes(kind)
@@ -149,7 +151,7 @@ export const legacyRoute = (provider) => {
 // A custom ACP agent's route id from its list position (stable across edits).
 export const customRoute = (id) => `${CUSTOM_PREFIX}${id}`
 
-export function engineOf(route, custom = []) {
+function baseSpec(route, custom = []) {
   if (ENGINES[route] !== undefined) return ENGINES[route]
   if (route.startsWith(CUSTOM_PREFIX)) {
     const entry = custom.find(agent => agent.id === route.slice(CUSTOM_PREFIX.length))
@@ -167,6 +169,40 @@ export function engineOf(route, custom = []) {
   return undefined
 }
 
+// What the user changed about one agent: the command it starts, its arguments
+// (which replace the default ones, not add to them), extra environment, and the
+// models it serves without listing them itself. An absent key keeps the default,
+// so a later release that changes a default still applies to an edited agent.
+export function applyOverride(spec, patch) {
+  if (patch === undefined || spec === undefined) return spec
+  const env = Object.keys(patch.env ?? {}).length === 0 ? undefined : { ...spec.env, ...patch.env }
+  return {
+    ...spec,
+    // An engine that looks its command up by a list of names (kilo ships as kilo
+    // and kilocode) takes the user's command alone: they meant that one binary.
+    ...(patch.command ? { command: patch.command, ...(spec.commands === undefined ? {} : { commands: [patch.command] }) } : {}),
+    ...(patch.args ? { args: patch.args } : {}),
+    ...(env ? { env } : {}),
+    ...(patch.models ? { models: patch.models } : {}),
+    ...(patch.isolateMcp === true ? { isolateMcp: true } : {}),
+    overridden: true,
+  }
+}
+
+export function engineOf(route, custom = [], overrides = {}) {
+  const spec = baseSpec(route, custom)
+  return spec === undefined ? undefined : applyOverride(spec, overrides[route])
+}
+
+// A stored secret named in an agent's environment, as `$DSH_SECRET_<NAME>`. The
+// host fills it in when it starts the agent, so a token never sits in the team file.
+export const SECRET_REF = /^\$(?:env:)?(?:DSH_SECRET_)?([A-Z][A-Z0-9_]{0,63})$/u
+export const secretNameOf = value => SECRET_REF.exec(String(value ?? ''))?.[1]
+
+// Whether an agent's own environment names stored secrets: such an agent serves
+// one Bot at a time, since a process holds one environment.
+export const hasSecretRefs = spec => Object.values(spec?.env ?? {}).some(value => secretNameOf(value) !== undefined)
+
 export const isLocalAgentRoute = route => typeof route === 'string' && (ENGINES[route] !== undefined || route.startsWith(CUSTOM_PREFIX))
 
 // A custom agent the user typed: a bare command name, an absolute path or
@@ -182,6 +218,59 @@ export function validateCustom({ name, command, args }) {
     throw new Error('Command must be a program name, an absolute path, or a ~/path')
   }
   if (clean.args.some(arg => arg.includes('\0') || /[\r\n]/.test(arg))) throw new Error('Arguments must not contain newlines')
+  return clean
+}
+
+// A model the user typed for an agent: one line per model, in the syntax
+// src/shared/model-lines.js owns, so the page and the host agree byte for byte.
+// A bare id is enough; the rest is what the CLI cannot tell us on its own.
+export { formatModelLine, parseModelLine } from '../../shared/model-lines.js'
+
+export function validateModels(raw) {
+  const list = Array.isArray(raw) ? raw : String(raw ?? '').split('\n')
+  const seen = new Set()
+  const models = []
+  for (const entry of list.slice(0, 200)) {
+    const model = typeof entry === 'string' ? parseModelLine(entry) : parseModelLine(formatModelLine(entry ?? {}))
+    if (model === undefined || seen.has(model.id)) continue
+    seen.add(model.id)
+    models.push(model)
+  }
+  return models
+}
+
+// What a user may change about any agent, built in or added. `env` values may name
+// a stored secret as `$DSH_SECRET_<NAME>`, which the host fills in when it starts
+// the agent, so a token never sits in the team file.
+const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/
+
+export function validateOverride({ command, args, env, models, isolateMcp } = {}) {
+  const clean = {}
+  if (command !== undefined) {
+    const text = String(command).trim()
+    if (text !== '' && (/[\s]/.test(text) || !(text.startsWith('/') || text.startsWith('~/') || /^[A-Za-z]:[\\/]/.test(text) || /^[\w.-]+$/.test(text)))) {
+      throw new Error('Command must be a program name, an absolute path, or a ~/path')
+    }
+    clean.command = text
+  }
+  if (args !== undefined) {
+    const list = (Array.isArray(args) ? args : String(args).split(' ')).map(arg => String(arg).trim()).filter(Boolean)
+    if (list.some(arg => arg.includes('\0') || /[\r\n]/.test(arg))) throw new Error('Arguments must not contain newlines')
+    clean.args = list
+  }
+  if (env !== undefined) {
+    const map = {}
+    for (const [key, value] of Object.entries(env ?? {})) {
+      if (!ENV_KEY.test(key)) throw new Error(`${key} is not an environment variable name`)
+      // A variable the host strips or sets itself would either bring back a key the
+      // CLI must not see or move where the CLI is found.
+      if (isHostOwnedEnv(key)) throw new Error(`${key} is reserved by Anbot`)
+      map[key] = String(value ?? '')
+    }
+    clean.env = map
+  }
+  if (models !== undefined) clean.models = validateModels(models)
+  if (isolateMcp !== undefined) clean.isolateMcp = isolateMcp === true
   return clean
 }
 

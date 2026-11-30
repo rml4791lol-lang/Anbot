@@ -14,10 +14,23 @@ const DROP_EXACT = new Set([
   'CLAUDE_CODE_OAUTH_TOKEN', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'XAI_API_KEY', 'ELECTRON_RUN_AS_NODE',
 ])
 const DROP_PREFIX = ['ANBOT_', 'DS_BOT_', 'DSH_', 'ANTIGRAVITY_', 'AGY_', 'DEEPSEEK_']
+// Variables the host sets for a child itself: a value from anywhere else would
+// break how the child is found, started or signed in.
+const HOST_SET = new Set(['PATH', 'HOME', 'COMSPEC', 'NODE_OPTIONS'])
 export const PROBE_FORCE_KILL_AFTER_MS = 1_000
 const DEFAULT_FORCE_KILL_AFTER_MS = 5_000
 const MAX_PROBE_OUTPUT_BYTES = 1024 * 1024
 const POST_KILL_CLOSE_MS = 250
+
+// Git's injected config is one group: dropping only KEY leaves COUNT/VALUE malformed.
+const GIT_CONFIG = /^GIT_CONFIG_(?:COUNT|PARAMETERS|(?:KEY|VALUE)_\d+)$/
+
+// Whether the host owns a variable of a child's environment. `cleanEnv` strips
+// the dropped group and writes PATH itself; an agent override may name neither.
+export function isHostOwnedEnv(name) {
+  const upper = String(name ?? '').toUpperCase()
+  return DROP_EXACT.has(upper) || DROP_PREFIX.some(prefix => upper.startsWith(prefix)) || HOST_SET.has(upper) || GIT_CONFIG.test(upper)
+}
 
 function isFile(path) {
   try { return statSync(path).isFile() } catch { return false }
@@ -41,7 +54,7 @@ export function cleanEnv(extra = {}) {
   for (const [key, value] of Object.entries(process.env)) {
     const upper = key.toUpperCase()
     // Git's injected config is one group; dropping only KEY leaves COUNT/VALUE malformed.
-    if (/^GIT_CONFIG_(?:COUNT|PARAMETERS|(?:KEY|VALUE)_\d+)$/.test(upper) || DROP_EXACT.has(upper) || DROP_PREFIX.some(prefix => upper.startsWith(prefix))) continue
+    if (GIT_CONFIG.test(upper) || DROP_EXACT.has(upper) || DROP_PREFIX.some(prefix => upper.startsWith(prefix))) continue
     env[key] = value
   }
   // A CLI found outside our sparse PATH (a script with `#!/usr/bin/env node`)
@@ -67,6 +80,15 @@ export function withProbeEnv(env = cleanEnv()) {
 
 export function probeEnv(extra = {}) {
   return withProbeEnv(cleanEnv(extra))
+}
+
+// The environment one of a spec's children starts with. An agent whose
+// environment names stored secrets resolves them here, at every start, so a
+// secret taken away since the driver was made fails this start rather than
+// handing the old value to a new process.
+export function engineEnv(spec, probe = false) {
+  const extra = spec?.envOf === undefined ? spec?.env ?? {} : spec.envOf()
+  return (probe ? probeEnv : cleanEnv)(extra)
 }
 
 function probeEnvWithOverride(overrideEnv) {

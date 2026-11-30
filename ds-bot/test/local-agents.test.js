@@ -15,7 +15,7 @@ import { JsonRpcPeer, wireProcess } from '../src/host/local-agents/jsonrpc.js'
 import { ClaudeEngine } from '../src/host/local-agents/claude.js'
 import { LoopbackMcp } from '../src/host/local-agents/mcp.js'
 import { cleanEnv } from '../src/host/local-agents/discover.js'
-import { ENGINES, engineOf, validateCustom, isLocalAgentRoute, cliMode, acpMode } from '../src/host/local-agents/engines.js'
+import { ENGINES, engineOf, validateCustom, validateOverride, validateModels, parseModelLine, formatModelLine, isLocalAgentRoute, cliMode, acpMode } from '../src/host/local-agents/engines.js'
 import { AGENT_BADGES, agentAvatar, badgeOf, isLocalRoute } from '../src/client/agent-routes.js'
 import { INKS } from '../src/client/inks.js'
 import { install as partsInstall } from '../src/host/parts.js'
@@ -192,7 +192,7 @@ const system = (id, text) => ({ id, role: 'system', content: [{ type: 'text', te
 const toolResult = (id, callId, text, isError = false) => ({ id, role: 'tool', content: [{ type: 'text', text }], toolCallId: callId, isError, source: { kind: 'tool', callId } })
 
 // An adapter wired to the fake CLIs: every engine route spawns `node fixture`.
-function makeAdapter({ records = {}, preset = 'workspace-write', review = false, acp = FIXTURES.acp, acpArgs = [], cancelAckTimeoutMs, codex = FIXTURES.codex, codexArgs = [], claude = FIXTURES.claude, claudeArgs = [], cwdFor, attachments, fs, rt, freshMemoryView } = {}) {
+function makeAdapter({ records = {}, preset = 'workspace-write', review = false, acp = FIXTURES.acp, acpArgs = [], cancelAckTimeoutMs, codex = FIXTURES.codex, codexArgs = [], claude = FIXTURES.claude, claudeArgs = [], cwdFor, attachments, fs, rt, freshMemoryView, overrides = () => ({}) } = {}) {
   const files = { acp, codex, claude }
   const spawned = []
   const adapter = new LocalAgentAdapter({
@@ -201,6 +201,7 @@ function makeAdapter({ records = {}, preset = 'workspace-write', review = false,
     fs,
     freshMemoryView,
     customAgents: () => [{ id: 'fake', name: 'Fake ACP', command: 'x', args: [] }, { id: 'fake2', name: 'Fake ACP 2', command: 'x', args: [] }],
+    overrides,
     findExecutable: path => path,
     spawnEngine: (kind, route, spec) => {
       const engine = kind === 'acp' ? new AcpEngine(route, { ...spec, command: process.execPath, args: [files.acp, ...acpArgs] }, { findExecutable: path => path, cancelAckTimeoutMs })
@@ -742,6 +743,75 @@ test('custom agent validation', () => {
   assert.throws(() => validateCustom({ name: '', command: 'a' }))
 })
 
+// What the user changed about an agent: their own command, arguments, environment
+// and models. Absent fields keep the built-in spec, so an override names only what
+// differs and a later release that changes a default still applies.
+test('an agent override changes only the fields the user set', () => {
+  const base = engineOf('local-codex-cli')
+  assert.equal(base.overridden, undefined)
+  const edited = engineOf('local-codex-cli', [], { 'local-codex-cli': { command: '/opt/my/codex', models: [{ id: 'gpt-7' }] } })
+  assert.equal(edited.command, '/opt/my/codex')
+  assert.deepEqual(edited.args, base.args, 'the default arguments stay')
+  assert.deepEqual(edited.models, [{ id: 'gpt-7' }])
+  assert.equal(edited.overridden, true)
+  // Arguments the user set replace the defaults, they do not add to them.
+  const withArgs = engineOf('local-codex-cli', [], { 'local-codex-cli': { args: ['app-server', '--listen', 'stdio://', '--fast'] } })
+  assert.deepEqual(withArgs.args, ['app-server', '--listen', 'stdio://', '--fast'])
+})
+
+// Some engines list more than one command name to look for (kilo ships as kilo and
+// kilocode). A command the user set is the one that counts, not the list.
+test('a command the user set wins over an engine\'s list of command names', () => {
+  // The route is local-kilo; it resolves through its command list by default.
+  assert.deepEqual(ENGINES['local-kilo'].commands, ['kilo', 'kilocode'])
+  const edited = engineOf('local-kilo', [], { 'local-kilo': { command: '/opt/mine/kilo' } })
+  assert.equal(edited.command, '/opt/mine/kilo')
+  assert.deepEqual(edited.commands, ['/opt/mine/kilo'])
+})
+
+// The environment an agent is handed is filtered by the host: a variable the
+// host strips from every child must not come back through an override. The Git
+// config group is stripped as one, so the override may not rebuild it either.
+test('an override cannot name a variable the host owns or strips', () => {
+  for (const key of ['DEEPSEEK_API_KEY', 'ANTHROPIC_BASE_URL', 'ANTIGRAVITY_TOKEN', 'AGY_HOME', 'PATH', 'Home', 'NODE_OPTIONS', 'ELECTRON_RUN_AS_NODE', 'ComSpec', 'git_config_count', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_12', 'GIT_CONFIG_PARAMETERS']) {
+    assert.throws(() => validateOverride({ env: { [key]: 'x' } }), /reserved by Anbot/, key)
+  }
+  // An ordinary variable is still accepted.
+  assert.deepEqual(validateOverride({ env: { OPENAI_BASE_URL: 'https://x' } }), { env: { OPENAI_BASE_URL: 'https://x' } })
+})
+
+// A model line carries what the CLI cannot report: the window it really runs
+// with, whether it takes pictures, the thinking levels it accepts. Without the
+// window a 1M model is compacted at the driver's 200k default.
+test('a model line carries its window, input kinds and thinking levels', () => {
+  assert.deepEqual(parseModelLine('gpt-7'), { id: 'gpt-7' })
+  assert.deepEqual(parseModelLine('claude-opus-5-5 | Opus 5.5 | 400k | text,image | low,high,max'),
+    { id: 'claude-opus-5-5', name: 'Opus 5.5', contextWindow: 409600, input: ['text', 'image'], reasoningEfforts: ['low', 'high', 'max'] })
+  assert.deepEqual(parseModelLine('x | | 1m'), { id: 'x', contextWindow: 1048576 })
+  assert.equal(parseModelLine(''), undefined)
+  assert.equal(parseModelLine('has space'), undefined)
+  assert.throws(() => parseModelLine('x | | a lot'), /not a context window/)
+  assert.throws(() => parseModelLine('x | | | audio'), /not an input kind/)
+  // The page shows the same line back, so a save round-trips unchanged.
+  const model = { id: 'x', name: 'X', contextWindow: 1048576, input: ['text'], reasoningEfforts: ['high'] }
+  assert.deepEqual(parseModelLine(formatModelLine(model)), model)
+  assert.equal(formatModelLine({ id: 'gpt-7' }), 'gpt-7')
+  // A typed list is kept in order and deduplicated; an unknown id is skipped.
+  assert.deepEqual(validateModels(['b | B', 'a', 'b | Bee', '']), [{ id: 'b', name: 'B' }, { id: 'a' }])
+})
+
+test('an override is validated before it is stored', () => {
+  assert.deepEqual(validateOverride({ command: '~/bin/codex', env: { OPENAI_BASE_URL: 'https://x' }, models: ['gpt-7', 'gpt-7', ' gpt-8 '] }),
+    { command: '~/bin/codex', env: { OPENAI_BASE_URL: 'https://x' }, models: [{ id: 'gpt-7' }, { id: 'gpt-8' }] })
+  assert.throws(() => validateOverride({ command: 'a b' }), /Command must be/)
+  assert.throws(() => validateOverride({ env: { 'NOT A KEY': 'x' } }), /not an environment variable name/)
+  // The prefixes the host owns are the ones an override must not reach.
+  for (const key of ['DSH_HOME', 'DS_BOT_STATE', 'ANBOT_HOME']) {
+    assert.throws(() => validateOverride({ env: { [key]: '/tmp' } }), /reserved by Anbot/, key)
+  }
+  assert.throws(() => validateOverride({ args: ['a\nb'] }), /must not contain newlines/)
+})
+
 test('routes and modes', () => {
   assert.equal(isLocalAgentRoute('local-devin-cli'), true)
   assert.equal(isLocalAgentRoute('local-acp-custom'), true)
@@ -1112,6 +1182,80 @@ test('claude: another model restarts only that conversation\'s process, with its
   assert.match(args[args.indexOf('--mcp-config') + 1], new RegExp(adapter.live.get('s1').mcp.url))
   assert.equal(engine.sessions.get('s2').child, other)
   assert.equal(other.killed, false)
+})
+
+// A Bot must not quietly gain the machine owner's own Claude Code MCP servers
+// and skills. The isolate switch keeps only Anbot's loopback server configured.
+test('claude: isolation keeps the machine owner\'s MCP servers out of the turn', async (t) => {
+  const isolated = makeAdapter({ overrides: () => ({ 'local-claude-code': { isolateMcp: true } }) })
+  const plain = makeAdapter()
+  t.after(() => { void isolated.dispose(); void plain.dispose() })
+  const run = (adapter, id) => collect(adapter.stream(options(id, [user('m1', 'hi')], { provider: 'local-claude-code' })))
+  await run(isolated, 's1')
+  await run(plain, 's1')
+  const argsOf = adapter => adapter.engines.get('local-claude-code').sessions.get('s1').child.spawnargs
+  assert.equal(argsOf(isolated).includes('--strict-mcp-config'), true)
+  assert.equal(argsOf(plain).includes('--strict-mcp-config'), false)
+})
+
+// A thinking level a user typed reaches the Claude process as `--effort`, and a
+// level the CLI does not take is left out rather than refused at spawn.
+test('claude: a typed thinking level reaches the CLI as --effort', async (t) => {
+  const adapter = makeAdapter()
+  t.after(() => adapter.dispose())
+  const claude = (id, messages, extra = {}) => adapter.stream(options(id, messages, { provider: 'local-claude-code', ...extra }))
+  await collect(claude('s1', [user('m1', 'one')], { reasoningEffort: 'max' }))
+  const engine = adapter.engines.get('local-claude-code')
+  const args = engine.sessions.get('s1').child.spawnargs
+  assert.equal(args[args.indexOf('--effort') + 1], 'max')
+  // A level outside what `claude --effort` takes is not sent at all.
+  const other = await collect(claude('s2', [user('m1', 'two')], { reasoningEffort: 'turbo' }))
+  assert.match(other.text, /two/)
+  assert.equal(engine.sessions.get('s2').child.spawnargs.includes('--effort'), false)
+})
+
+// A level that changes while the session is open reopens the CLI, the way another
+// model does: print mode takes the level at start. The same level twice does not:
+// the level the CLI was started with is what the next turn compares against.
+test('claude: a changed thinking level restarts that conversation\'s process', async (t) => {
+  const adapter = makeAdapter()
+  t.after(() => adapter.dispose())
+  const claude = (id, messages, extra = {}) => adapter.stream(options(id, messages, { provider: 'local-claude-code', ...extra }))
+  await collect(claude('s1', [user('m1', 'one')], { reasoningEffort: 'low' }))
+  const engine = adapter.engines.get('local-claude-code')
+  const first = engine.sessions.get('s1').child
+  // The same level again keeps the process that already runs with it.
+  await collect(claude('s1', [user('m1', 'one'), user('m2', 'same')], { reasoningEffort: 'low' }))
+  assert.equal(engine.sessions.get('s1').child, first)
+  await collect(claude('s1', [user('m1', 'one'), user('m2', 'same'), user('m3', 'up')], { reasoningEffort: 'max' }))
+  const child = engine.sessions.get('s1').child
+  assert.notEqual(child, first)
+  assert.equal(child.spawnargs[child.spawnargs.indexOf('--effort') + 1], 'max')
+})
+
+// Default is a level of its own: picking it back after max means the process must
+// run without --effort, now and after a reopen. A level the Bot no longer has is
+// not written back to its record either.
+test('claude: going back to Default drops --effort and the saved level', async (t) => {
+  const records = {}
+  const adapter = makeAdapter({ records })
+  t.after(() => adapter.dispose())
+  const claude = (id, messages, extra = {}) => adapter.stream(options(id, messages, { provider: 'local-claude-code', ...extra }))
+  await collect(claude('s1', [user('m1', 'one')], { reasoningEffort: 'max' }))
+  const engine = adapter.engines.get('local-claude-code')
+  const maxed = engine.sessions.get('s1').child
+  assert.equal(maxed.spawnargs[maxed.spawnargs.indexOf('--effort') + 1], 'max')
+  assert.equal(records.s1.effort, 'max')
+  // Back to Default: the maxed process cannot take the level away, so it reopens.
+  await collect(claude('s1', [user('m1', 'one'), user('m2', 'two')]))
+  const plain = engine.sessions.get('s1').child
+  assert.notEqual(plain, maxed)
+  assert.equal(plain.spawnargs.includes('--effort'), false)
+  assert.equal(records.s1.effort, undefined, 'the record keeps no level the Bot no longer has')
+  // A closed conversation opens again without the level too.
+  await adapter.closeSession('s1')
+  await collect(claude('s1', [user('m1', 'one'), user('m2', 'two'), user('m3', 'three')]))
+  assert.equal(engine.sessions.get('s1').child.spawnargs.includes('--effort'), false)
 })
 
 // Claude Code 2.1.302 sends `system/init` only once the first message arrives,

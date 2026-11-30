@@ -867,6 +867,13 @@ var JA = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "サインインコマンドをコピーできませんでした。ターミナルで実行してください: {command}",
   "Found": "検出済み",
   "Arguments": "引数",
+  "Configure": "設定",
+  "Edited": "変更済み",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "1行に1つ NAME=value を書きます。$DSH_SECRET_NAME と書くと保存済みのシークレットを読みます。",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "1行に1つのモデル。id のあとに表示名・コンテキスト長・入力種別・思考レベルを | で区切って書けます。CLI 自身はこれらを報告しません。",
+  "Each environment line is NAME=value": "環境変数は1行ずつ NAME=value で書きます",
+  "Keep this machine's own MCP servers and skills out of this agent": "このマシン自身の MCP サーバーとスキルをこのエージェントから外します",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "オンなら CLI は Anbot のチームツールだけを見ます。オフなら CLI が持ち主のために読み込むものも一緒に入ります。",
   "Agent": "エージェント",
   "Sessions": "セッション",
   "Earlier sessions ({count})": "以前のセッション（{count}）",
@@ -4328,6 +4335,13 @@ var KO = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "로그인 명령어를 복사하지 못했습니다. 터미널에서 직접 실행하세요: {command}",
   Found: "감지됨",
   Arguments: "인수",
+  Configure: "설정",
+  Edited: "수정됨",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "한 줄에 NAME=value 하나씩 적습니다. $DSH_SECRET_NAME 으로 쓰면 이미 저장한 시크릿을 읽습니다.",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "한 줄에 모델 하나. id 뒤에 표시 이름·컨텍스트 길이·입력 종류·사고 단계를 | 로 구분해 적습니다. CLI 는 이것들을 스스로 보고하지 않습니다.",
+  "Each environment line is NAME=value": "환경 변수는 한 줄에 NAME=value 형식으로 적습니다",
+  "Keep this machine's own MCP servers and skills out of this agent": "이 컴퓨터 자체의 MCP 서버와 스킬을 이 에이전트에서 제외합니다",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "켜면 CLI 는 Anbot 의 팀 도구만 봅니다. 끄면 CLI 가 주인을 위해 불러오는 것도 함께 들어옵니다.",
   Agent: "Agent",
   Sessions: "세션",
   "Earlier sessions ({count})": "이전 세션({count})",
@@ -7829,6 +7843,13 @@ var ES = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "No se pudo copiar el comando de inicio de sesión. Ejecuta esto en una terminal: {command}",
   Found: "Encontrado",
   Arguments: "Argumentos",
+  Configure: "Configurar",
+  Edited: "Editado",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "Un NAME=value por línea. Un valor $DSH_SECRET_NAME lee un secreto que ya guardaste.",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "Un modelo por línea: el id y, tras un |, el nombre, la ventana de contexto, los tipos de entrada y los niveles de pensamiento. El CLI no los reporta por sí mismo.",
+  "Each environment line is NAME=value": "Cada línea de entorno debe ser NAME=value",
+  "Keep this machine's own MCP servers and skills out of this agent": "Mantén los servidores MCP y las skills de esta máquina fuera de este agente",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "Activado, el CLI solo ve las herramientas de equipo de Anbot. Desactivado, también llega lo que el CLI carga para su dueño.",
   Agent: "Agente",
   Sessions: "Sesiones",
   "Earlier sessions ({count})": "Sesiones anteriores ({count})",
@@ -11326,6 +11347,13 @@ var FR = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "Impossible de copier la commande de connexion. Exécutez-la dans un terminal : {command}",
   "Found": "Trouvé",
   "Arguments": "Arguments",
+  "Configure": "Configurer",
+  "Edited": "Modifié",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "Un NAME=value par ligne. Une valeur $DSH_SECRET_NAME lit un secret déjà enregistré.",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "Un modèle par ligne : l'id, puis en option le nom, la fenêtre de contexte, les types d'entrée et les niveaux de réflexion, chacun après un |. Le CLI ne les rapporte pas lui-même.",
+  "Each environment line is NAME=value": "Chaque ligne d'environnement doit être NAME=value",
+  "Keep this machine's own MCP servers and skills out of this agent": "Garder les serveurs MCP et les skills de cette machine hors de cet agent",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "Activé, le CLI ne voit que les outils d'équipe d'Anbot. Désactivé, ce que le CLI charge pour son propriétaire vient aussi.",
   "Agent": "Agent",
   "Sessions": "Sessions",
   "Earlier sessions ({count})": "Sessions précédentes ({count})",
@@ -14788,6 +14816,13 @@ var DE = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "Anmeldebefehl konnte nicht kopiert werden. Führe ihn im Terminal aus: {command}",
   Found: "Gefunden",
   Arguments: "Argumente",
+  Configure: "Konfigurieren",
+  Edited: "Geändert",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "Ein NAME=value pro Zeile. Ein Wert $DSH_SECRET_NAME liest ein bereits gespeichertes Secret.",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "Ein Modell pro Zeile: die id und danach optional Name, Kontextfenster, Eingabearten und Denkstufen, jeweils nach einem |. Der CLI meldet diese nicht selbst.",
+  "Each environment line is NAME=value": "Jede Umgebungszeile muss NAME=value sein",
+  "Keep this machine's own MCP servers and skills out of this agent": "Die eigenen MCP-Server und Skills dieser Maschine aus diesem Agenten heraushalten",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "An: Der CLI sieht nur Anbots Team-Werkzeuge. Aus: Was der CLI für seinen Besitzer lädt, kommt mit.",
   Agent: "Agent",
   Sessions: "Sitzungen",
   "Earlier sessions ({count})": "Frühere Sitzungen ({count})",
@@ -18115,6 +18150,13 @@ var ZH = {
   "Could not copy the sign-in command. Run this in a terminal: {command}": "没能复制登录命令。请在终端手动运行：{command}",
   Found: "已找到",
   Arguments: "参数",
+  Configure: "配置",
+  "Edited": "已改过",
+  "One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored.": "每行一个 NAME=value。写成 $DSH_SECRET_NAME 会读取你已保存的密钥。",
+  "One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself.": "每行一个模型：id，后面可选显示名、上下文窗口、输入类型、思考档位，用 | 分隔。CLI 自己报不出这些。",
+  "Each environment line is NAME=value": "每行环境变量都要写成 NAME=value",
+  "Keep this machine's own MCP servers and skills out of this agent": "把这个机器自己的 MCP 服务器和技能挡在这个 Agent 之外",
+  "On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along.": "开启后 CLI 只看到 Anbot 的团队工具；关闭则它为自己的主人加载的东西都会带进来。",
   Agent: "Agent",
   Sessions: "会话",
   "Earlier sessions ({count})": "更早的会话（{count}）",
@@ -23928,6 +23970,11 @@ input.bt-set-search{display:block;height:auto;cursor:text;margin:12px 16px 0;pad
 .bt-set-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;line-height:16px;font-weight:500;color:var(--bt-ink-2)}
 .bt-set-field>.bt-input{background:var(--bt-main)}
 .bt-la-code-input{font-family:var(--bt-mono)}
+.bt-la-multiline{resize:vertical;min-height:64px;line-height:18px}
+.bt-la-form .bt-set-hint{font-weight:400}
+.bt-la-edited{color:var(--bt-accent)}
+.bt-la-check{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px;cursor:pointer}
+.bt-la-check>.bt-set-hint{flex-basis:100%;margin-left:22px}
 .bt-set-form-foot{justify-content:flex-end}
 @media(max-width:600px){.bt-set-form-row{grid-template-columns:1fr}}
 
@@ -52932,6 +52979,46 @@ var PROVIDERS_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-provider-add{animation:none}}
 `;
 
+// src/shared/model-lines.js
+var SIZE = /^(\d+(?:\.\d+)?)\s*([kKmM])?$/u;
+var INPUT_KINDS = /* @__PURE__ */ new Set(["text", "image"]);
+function parseSize(text) {
+  const match = SIZE.exec(String(text ?? "").trim());
+  if (match === null) return void 0;
+  const value = Number(match[1]) * (match[2] === void 0 ? 1 : /k/iu.test(match[2]) ? 1024 : 1024 * 1024);
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : void 0;
+}
+var splitList = (text) => String(text ?? "").split(/[,\s]+/u).map((item) => item.trim()).filter(Boolean);
+function parseModelLine(line) {
+  const [rawId, rawName, rawSize, rawInput, rawEfforts] = String(line ?? "").split("|").map((part) => part.trim());
+  const id = rawId ?? "";
+  if (id === "" || /\s/u.test(id)) return void 0;
+  const model = { id };
+  if (rawName !== void 0 && rawName !== "") model.name = rawName.slice(0, 80);
+  if (rawSize !== void 0 && rawSize !== "") {
+    const contextWindow = parseSize(rawSize);
+    if (contextWindow === void 0) throw new Error(`${rawSize} is not a context window such as 200k or 1000000`);
+    model.contextWindow = contextWindow;
+  }
+  if (rawInput !== void 0 && rawInput !== "") {
+    const input = splitList(rawInput).map((kind) => kind.toLowerCase()).filter((kind) => INPUT_KINDS.has(kind));
+    if (input.length === 0) throw new Error(`${rawInput} is not an input kind; use text and/or image`);
+    model.input = [...new Set(input)];
+  }
+  if (rawEfforts !== void 0 && rawEfforts !== "") {
+    const efforts = splitList(rawEfforts).map((effort) => effort.toLowerCase());
+    if (efforts.length > 0) model.reasoningEfforts = [...new Set(efforts)];
+  }
+  return model;
+}
+var formatModelLine = (model) => [
+  model?.id ?? "",
+  model?.name ?? "",
+  model?.contextWindow === void 0 ? "" : String(model.contextWindow),
+  (model?.input ?? []).join(","),
+  (model?.reasoningEfforts ?? []).join(",")
+].join(" | ").replace(/(\s*\|\s*)+$/u, "");
+
 // src/client/local-agents-page.js
 var import_react63 = require("react");
 function AgentForm({ initial, submit, close }) {
@@ -52962,7 +53049,83 @@ function AgentForm({ initial, submit, close }) {
     )
   );
 }
-function AgentSignInRow({ agent }) {
+function SettingsForm({ agent, submit, close }) {
+  const override = agent.override ?? {};
+  const [command, setCommand] = (0, import_react63.useState)(override.command ?? "");
+  const [args, setArgs] = (0, import_react63.useState)((override.args ?? []).join(" "));
+  const [env, setEnv] = (0, import_react63.useState)(Object.entries(override.env ?? {}).map(([key, value]) => `${key}=${value}`).join("\n"));
+  const [models, setModels] = (0, import_react63.useState)((override.models ?? []).map((model) => formatModelLine(model)).join("\n"));
+  const [isolateMcp, setIsolateMcp] = (0, import_react63.useState)(override.isolateMcp === true);
+  const [error, setError] = (0, import_react63.useState)("");
+  const [busy, setBusy] = (0, import_react63.useState)(false);
+  const placeholder = (value, fallback) => value === void 0 || value === "" || Array.isArray(value) && value.length === 0 ? fallback : value;
+  const save = () => {
+    setBusy(true);
+    setError("");
+    const pairs = {};
+    for (const line of env.split("\n").map((text) => text.trim()).filter(Boolean)) {
+      const at = line.indexOf("=");
+      if (at <= 0) {
+        setBusy(false);
+        setError(t("Each environment line is NAME=value"));
+        return;
+      }
+      pairs[line.slice(0, at).trim()] = line.slice(at + 1).trim();
+    }
+    submit({
+      command: command.trim(),
+      args: args.split(/\s+/).filter(Boolean),
+      env: pairs,
+      models: models.split("\n").map((text) => text.trim()).filter(Boolean),
+      isolateMcp
+    }).then(() => close()).catch((failure) => setError(failure?.message ?? String(failure))).finally(() => setBusy(false));
+  };
+  return (0, import_react63.createElement)(
+    "div",
+    { className: "bt-set-form bt-la-form" },
+    (0, import_react63.createElement)(
+      "label",
+      { className: "bt-set-field" },
+      (0, import_react63.createElement)("span", null, t("Command")),
+      (0, import_react63.createElement)("input", { className: "bt-input bt-la-code-input", value: command, spellCheck: false, placeholder: placeholder(override.command, agent.defaults?.command ?? agent.command ?? ""), onChange: (event) => setCommand(event.target.value) })
+    ),
+    (0, import_react63.createElement)(
+      "label",
+      { className: "bt-set-field" },
+      (0, import_react63.createElement)("span", null, t("Arguments")),
+      (0, import_react63.createElement)("input", { className: "bt-input bt-la-code-input", value: args, spellCheck: false, placeholder: (override.args ?? agent.defaults?.args ?? agent.args ?? []).join(" ") || "(none)", onChange: (event) => setArgs(event.target.value) })
+    ),
+    (0, import_react63.createElement)(
+      "label",
+      { className: "bt-set-field" },
+      (0, import_react63.createElement)("span", null, t("Environment")),
+      (0, import_react63.createElement)("textarea", { className: "bt-input bt-la-code-input bt-la-multiline", value: env, rows: 3, spellCheck: false, placeholder: "OPENAI_BASE_URL=https://…\nSOME_TOKEN=$DSH_SECRET_MY_TOKEN", onChange: (event) => setEnv(event.target.value) }),
+      (0, import_react63.createElement)("span", { className: "bt-set-hint" }, t("One NAME=value per line. A value of $DSH_SECRET_NAME reads a secret you already stored."))
+    ),
+    (0, import_react63.createElement)(
+      "label",
+      { className: "bt-set-field" },
+      (0, import_react63.createElement)("span", null, t("Models")),
+      (0, import_react63.createElement)("textarea", { className: "bt-input bt-la-code-input bt-la-multiline", value: models, rows: 4, spellCheck: false, placeholder: "claude-opus-5-5 | Opus 5.5 | 400k | text,image | low,high,max", onChange: (event) => setModels(event.target.value) }),
+      (0, import_react63.createElement)("span", { className: "bt-set-hint" }, t("One model per line: id, then optional display name, context window, input kinds and thinking levels, each after a |. The CLI cannot report these itself."))
+    ),
+    (0, import_react63.createElement)(
+      "label",
+      { className: "bt-set-field bt-la-check" },
+      (0, import_react63.createElement)("input", { type: "checkbox", checked: isolateMcp, onChange: (event) => setIsolateMcp(event.target.checked) }),
+      (0, import_react63.createElement)("span", null, t("Keep this machine's own MCP servers and skills out of this agent")),
+      (0, import_react63.createElement)("span", { className: "bt-set-hint" }, t("On, the CLI sees only Anbot's team tools. Off, whatever the CLI loads for its owner comes along."))
+    ),
+    error ? (0, import_react63.createElement)("div", { className: "bt-error", role: "alert" }, error) : null,
+    (0, import_react63.createElement)(
+      "div",
+      { className: "bt-set-actions bt-set-form-foot" },
+      (0, import_react63.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: close }, t("Cancel")),
+      (0, import_react63.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: busy, onClick: save }, busy ? t("Saving…") : t("Save"))
+    )
+  );
+}
+function AgentSignInRow({ agent, onConfigure }) {
   const [note, setNote] = (0, import_react63.useState)(null);
   const copy2 = () => {
     const done = (copied) => setNote({ copied, command: agent.signIn });
@@ -53000,7 +53163,7 @@ function AgentSignInRow({ agent }) {
       agent.path ? (0, import_react63.createElement)("span", { className: "bt-la-path" }, agent.path) : null,
       message
     ),
-    status !== null || canSignIn ? (0, import_react63.createElement)(
+    status !== null || canSignIn || onConfigure ? (0, import_react63.createElement)(
       "div",
       { className: "bt-set-control bt-la-actions" },
       status !== null ? (0, import_react63.createElement)(
@@ -53009,13 +53172,15 @@ function AgentSignInRow({ agent }) {
         (0, import_react63.createElement)("i", { className: "bt-cli-dot", "aria-hidden": true }),
         status
       ) : null,
-      canSignIn ? (0, import_react63.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", title: t("Copies the sign-in command"), onClick: copy2 }, t("Sign in")) : null
+      canSignIn ? (0, import_react63.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", title: t("Copies the sign-in command"), onClick: copy2 }, t("Sign in")) : null,
+      onConfigure ? (0, import_react63.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onConfigure }, t("Configure")) : null
     ) : null
   );
 }
-function LocalAgentsPage({ run: run2, Row: Row5 }) {
+function LocalAgentsPage({ run: run2 }) {
   const [view, setView] = (0, import_react63.useState)(null);
   const [editing, setEditing] = (0, import_react63.useState)(null);
+  const [configuring, setConfiguring] = (0, import_react63.useState)(null);
   const [armedRemove, setArmedRemove] = (0, import_react63.useState)(null);
   const load = (endpoint) => run2(call(endpoint).then(setView));
   const refresh = () => load("local-agent-refresh");
@@ -53024,6 +53189,7 @@ function LocalAgentsPage({ run: run2, Row: Row5 }) {
   }, []);
   if (view === null) return null;
   if (view.available === false) return (0, import_react63.createElement)("p", { className: "bt-set-hint" }, t("This DSH cannot register local agent routes."));
+  const configure = (route) => configuring === route ? null : setConfiguring(route);
   return [
     (0, import_react63.createElement)(
       "section",
@@ -53038,61 +53204,84 @@ function LocalAgentsPage({ run: run2, Row: Row5 }) {
         "div",
         { className: "bt-set-card" },
         view.detected.length === 0 ? (0, import_react63.createElement)("div", { className: "bt-set-row" }, (0, import_react63.createElement)("span", { className: "bt-set-hint" }, t("No agent CLIs found"))) : null,
-        view.detected.map((agent) => (0, import_react63.createElement)(AgentSignInRow, { key: agent.route, agent, Row: Row5 }))
-      )
-    ),
-    (0, import_react63.createElement)(
-      "section",
-      { key: "custom", className: "bt-set-section" },
-      (0, import_react63.createElement)(
-        "div",
-        { className: "bt-la-sec-head" },
-        (0, import_react63.createElement)("h3", null, t("Custom agents")),
-        editing === "new" ? null : (0, import_react63.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "aria-label": t("Add agent"), "data-tour": "la-add", onClick: () => {
-          setArmedRemove(null);
-          setEditing("new");
-        } }, (0, import_react63.createElement)(PlusIcon), t("Add agent"))
+        view.detected.map((agent) => configuring === agent.route ? (0, import_react63.createElement)(SettingsForm, {
+          key: agent.route,
+          agent,
+          close: () => setConfiguring(null),
+          submit: (payload) => call("local-agent-configure", { route: agent.route, ...payload }).then(() => load("local-agents"))
+        }) : (0, import_react63.createElement)(AgentSignInRow, {
+          key: agent.route,
+          agent,
+          onConfigure: () => configure(agent.route)
+        }))
       ),
       (0, import_react63.createElement)(
-        "div",
-        { className: "bt-set-card" },
-        view.custom.length === 0 && editing !== "new" ? (0, import_react63.createElement)("div", { className: "bt-set-row" }, (0, import_react63.createElement)("span", { className: "bt-set-hint" }, t("ACP-compatible agents, added by command."))) : null,
-        view.custom.map((agent) => editing === agent.id ? (0, import_react63.createElement)(AgentForm, { key: agent.id, initial: agent, close: () => setEditing(null), submit: (payload) => call("local-agent-update", { id: agent.id, ...payload }).then(() => load("local-agents")) }) : (0, import_react63.createElement)(
+        "section",
+        { key: "custom", className: "bt-set-section" },
+        (0, import_react63.createElement)(
           "div",
-          { key: agent.id, className: "bt-set-row bt-la-row" },
-          (0, import_react63.createElement)(AgentLogo, { route: agent.route, name: agent.name, size: 32, className: "bt-cli-logo bt-la-logo" }),
-          (0, import_react63.createElement)(
+          { className: "bt-la-sec-head" },
+          (0, import_react63.createElement)("h3", null, t("Custom agents")),
+          editing === "new" ? null : (0, import_react63.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "aria-label": t("Add agent"), "data-tour": "la-add", onClick: () => {
+            setArmedRemove(null);
+            setEditing("new");
+          } }, (0, import_react63.createElement)(PlusIcon), t("Add agent"))
+        ),
+        (0, import_react63.createElement)(
+          "div",
+          { className: "bt-set-card" },
+          view.custom.length === 0 && editing !== "new" ? (0, import_react63.createElement)("div", { className: "bt-set-row" }, (0, import_react63.createElement)("span", { className: "bt-set-hint" }, t("ACP-compatible agents, added by command."))) : null,
+          view.custom.map((agent) => editing === agent.id ? (0, import_react63.createElement)(AgentForm, { key: agent.id, initial: agent, close: () => setEditing(null), submit: (payload) => call("local-agent-update", { id: agent.id, ...payload }).then(() => load("local-agents")) }) : configuring === agent.route ? (0, import_react63.createElement)(SettingsForm, {
+            key: agent.route,
+            agent,
+            close: () => setConfiguring(null),
+            submit: (payload) => call("local-agent-configure", { route: agent.route, ...payload }).then(() => load("local-agents"))
+          }) : (0, import_react63.createElement)(
             "div",
-            { className: "bt-set-copy bt-la-copy" },
-            (0, import_react63.createElement)("span", { className: "bt-la-head" }, (0, import_react63.createElement)("span", { className: "bt-la-name" }, agent.name)),
-            (0, import_react63.createElement)("span", { className: "bt-la-path" }, [agent.command, ...agent.args ?? []].join(" ")),
-            agent.installed === false ? (0, import_react63.createElement)("span", { className: "bt-note bt-danger" }, t("Command not found")) : null
-          ),
-          (0, import_react63.createElement)(
-            "div",
-            { className: "bt-set-control bt-la-actions" },
-            (0, import_react63.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => {
-              setArmedRemove(null);
-              setEditing(agent.id);
-            } }, t("Edit")),
-            (0, import_react63.createElement)("button", {
-              type: "button",
-              className: armedRemove === agent.id ? "bt-soft bt-soft-sm bt-danger bt-la-armed" : "bt-soft bt-soft-sm bt-danger",
-              "aria-label": armedRemove === agent.id ? t("Click again to remove") : t("Remove"),
-              onClick: () => {
-                if (armedRemove !== agent.id) {
-                  setArmedRemove(agent.id);
-                  return;
-                }
+            { key: agent.id, className: "bt-set-row bt-la-row" },
+            (0, import_react63.createElement)(AgentLogo, { route: agent.route, name: agent.name, size: 32, className: "bt-cli-logo bt-la-logo" }),
+            (0, import_react63.createElement)(
+              "div",
+              { className: "bt-set-copy bt-la-copy" },
+              (0, import_react63.createElement)(
+                "span",
+                { className: "bt-la-head" },
+                (0, import_react63.createElement)("span", { className: "bt-la-name" }, agent.name),
+                agent.override ? (0, import_react63.createElement)("span", { className: "bt-la-ver bt-la-edited" }, t("Edited")) : null
+              ),
+              (0, import_react63.createElement)("span", { className: "bt-la-path" }, [agent.command, ...agent.args ?? []].join(" ")),
+              agent.installed === false ? (0, import_react63.createElement)("span", { className: "bt-note bt-danger" }, t("Command not found")) : null
+            ),
+            (0, import_react63.createElement)(
+              "div",
+              { className: "bt-set-control bt-la-actions" },
+              (0, import_react63.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => {
                 setArmedRemove(null);
-                void run2(call("local-agent-remove", { id: agent.id })).then(() => load("local-agents"));
-              },
-              onBlur: () => {
-                if (armedRemove === agent.id) setArmedRemove(null);
-              }
-            }, armedRemove === agent.id ? t("Remove?") : (0, import_react63.createElement)(TrashIcon))
-          )
-        )),
+                setConfiguring(agent.route);
+              } }, t("Configure")),
+              (0, import_react63.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => {
+                setArmedRemove(null);
+                setEditing(agent.id);
+              } }, t("Edit")),
+              (0, import_react63.createElement)("button", {
+                type: "button",
+                className: armedRemove === agent.id ? "bt-soft bt-soft-sm bt-danger bt-la-armed" : "bt-soft bt-soft-sm bt-danger",
+                "aria-label": armedRemove === agent.id ? t("Click again to remove") : t("Remove"),
+                onClick: () => {
+                  if (armedRemove !== agent.id) {
+                    setArmedRemove(agent.id);
+                    return;
+                  }
+                  setArmedRemove(null);
+                  void run2(call("local-agent-remove", { id: agent.id })).then(() => load("local-agents"));
+                },
+                onBlur: () => {
+                  if (armedRemove === agent.id) setArmedRemove(null);
+                }
+              }, armedRemove === agent.id ? t("Remove?") : (0, import_react63.createElement)(TrashIcon))
+            )
+          ))
+        ),
         editing === "new" ? (0, import_react63.createElement)(AgentForm, { key: "new", close: () => setEditing(null), submit: (payload) => call("local-agent-add", payload).then(() => load("local-agents")) }) : null
       )
     )
@@ -55422,7 +55611,7 @@ function SettingsDialog({ page, id, roster, actions, useUpdate, leaving = false,
       case "models":
         return (0, import_react69.createElement)(ProvidersPage, { actions, run: run2, roster, Section: SetSection, advanced: hasSection(dsh, "models") ? () => actions.openSettings("models", "advanced") : null });
       case "local-agents":
-        return (0, import_react69.createElement)(LocalAgentsPage, { run: run2, Section: SetSection, Row: SetRow });
+        return (0, import_react69.createElement)(LocalAgentsPage, { run: run2, Section: SetSection });
       // A preset opens the page afresh each time search offers it.
       case "bot-models":
         return (0, import_react69.createElement)(BotModelsPage, { key: request("bot-models")?.key ?? "bot-models", roster, actions, run: run2, Section: SetSection, preset: request("bot-models")?.id ?? null });

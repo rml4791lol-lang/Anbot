@@ -160,6 +160,54 @@ handling, so they do not mix in one model list.
 - A fallback never crosses modes. A model no longer served falls back within
   its mode. A local agent Bot whose CLI is gone stays on that CLI and says so.
 
+## Configuring one route (decided 2026-11-29)
+
+Settings → Local agents lets the user change one agent without adding a custom
+one. What is stored is an override per route: only the fields the user set, so a
+later release that changes a default still applies to an edited agent.
+
+- Fields: `command` (replaces the default, and an engine that looks its command
+  up by a list of names takes this one alone), `args` (replace the defaults, they
+  do not add to them), `env` (extra variables, merged over the agent's own), and
+  `models` (the ids the CLI takes when it does not list them itself).
+- A field sent empty clears that field; `local-agent-reset` clears every field of
+  the route. Saving drops the route's driver and its live bridges, so the next
+  turn starts a new process with the new command and environment.
+- The environment is filtered by the host. A variable `cleanEnv` strips from a
+  child is refused: the API keys, the host's own prefixes and the
+  `GIT_CONFIG_*` group (see `discover.js`). So are the ones the host sets itself:
+  `PATH`, `HOME`, `ComSpec`, `NODE_OPTIONS`. An override can therefore neither
+  bring a key back nor move where the CLI is found. Variables that load code
+  into the CLI (`LD_PRELOAD`, `DYLD_*`, `NODE_PATH`, `BASH_ENV`, `PYTHONPATH`)
+  are allowed: the user already sets the command and its arguments, which carry
+  at least as much, so refusing them would only break a wrapper.
+- A secret is named in a value as `$DSH_SECRET_<NAME>`, as a Bot's own shell
+  sees it. The host fills it in each time it starts the agent, so the team file
+  and the page keep the reference, never the value. The Session's own Bot must
+  be allowed to use the secret (`canUseSecret`); a secret granted to another
+  Bot, one whose grant was taken away, and one that does not exist fail the same
+  way, with `Missing secret "<NAME>" referenced as $DSH_SECRET_<NAME>` and no
+  CLI started. Because a driver holds one environment, an agent whose
+  environment names a secret runs one process per Session; the driver is
+  dropped with the last bridge of that Session and on Bot deletion, so nothing
+  outlives it. A probe that names a model list runs without such variables and
+  its answer is not kept: it must not use one Bot's secret for a route others
+  also run on.
+- A model line carries what the CLI cannot report:
+  `id | name | window | text,image | low,high,max`, in the syntax
+  `src/shared/model-lines.js` owns so the page and the host read the same string.
+  The typed window replaces the driver's 200k fallback for compaction, and the
+  typed levels are the ones the Bot can pick.
+- Claude Code takes a thinking level only when its process starts: it is passed
+  as `--effort`, and the level actually handed over is what the next turn
+  compares against, so a change reopens the conversation's process and the same
+  level keeps it. Default is a level of its own: picking it back reopens the
+  process without `--effort`, and no level is saved for the Bot. A level the CLI
+  does not take is not sent.
+- `isolateMcp` adds `--strict-mcp-config` for Claude Code, so only Anbot's
+  loopback server is configured for the turn and the machine owner's own MCP
+  servers and skills stay out of the Bot.
+
 ## Existing local agent Bots (decided 2026-11-07)
 
 - No migration step and no new choice. The mode is derived from the ref, so an
@@ -204,4 +252,5 @@ handling, so they do not mix in one model list.
 
 ## Changes
 
+- 2026-11-29: Add per-route configuration: command, arguments, environment, typed model lines and Claude's `--effort`/`isolateMcp`.
 - 2026-11-22: Correct the engine badge description to product logos with fallback glyphs (#1009), corrected against the dev code.
