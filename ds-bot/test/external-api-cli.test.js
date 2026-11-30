@@ -51,8 +51,10 @@ async function waitForText(get, text, timeoutMs = 20_000) {
 
 // A runtime whose Bot b1 answers like a model would: text 'fail' fails the turn,
 // text 'question' opens an ask_user card, text 'slow' leaves the Run running,
-// anything else echoes the message.
-function startApiServer() {
+// anything else echoes the message. `followup` decides when the turn a card answer
+// opens settles: 'auto' after a short delay as a model would, 'manual' when the test
+// releases it, 'immediate' before the answer call returns.
+function startApiServer(followup = 'auto') {
   const home = mkdtempSync(join(tmpdir(), 'dsb-apicli-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
@@ -68,6 +70,7 @@ function startApiServer() {
   ctx.sessions = { flush: async () => {}, rename: async () => {} }
   let seq = 1
   const eventsBySession = new Map()
+  const heldFollowups = []
   const push = (sessionId, event) => {
     const events = eventsBySession.get(sessionId) ?? []
     events.push(event)
@@ -81,12 +84,21 @@ function startApiServer() {
     // Answering a card starts one more turn, which settles the waiting Run.
     followup(message) {
       const text = (message?.content ?? []).filter(b => b.type === 'text').map(b => b.text).join('\n')
-      push(sessionId, { type: 'user/message', seq: ++seq, time: Date.now(), data: { content: message.content, source: message.source } })
-      setTimeout(() => {
+      const startTurn = () => {
+        push(sessionId, { type: 'user/message', seq: ++seq, time: Date.now(), data: { content: message.content, source: message.source } })
+      }
+      const settle = () => {
         push(sessionId, { type: 'turn/start', seq: ++seq, time: Date.now(), data: { turn: 2 } })
         push(sessionId, { type: 'assistant/message', seq: ++seq, time: Date.now(), data: { message: { content: [{ type: 'text', text: `Answered: ${text}` }] } } })
         push(sessionId, { type: 'turn/end', seq: ++seq, time: Date.now(), data: { turn: 2, reason: { kind: 'completed' } } })
-      }, 5)
+      }
+      if (followup === 'manual') {
+        heldFollowups.push(() => { startTurn(); settle() })
+        return
+      }
+      startTurn()
+      if (followup === 'immediate') settle()
+      else setTimeout(settle, 5)
     },
     cancel() {},
   })
@@ -125,6 +137,9 @@ function startApiServer() {
     home,
     ctx,
     rt,
+    releaseFollowup: () => {
+      for (const release of heldFollowups.splice(0)) release()
+    },
     stop: async () => {
       await ctx.dispose()
       rmSync(home, { recursive: true, force: true, maxRetries: 5 })
@@ -132,8 +147,8 @@ function startApiServer() {
   }
 }
 
-async function startCliServer(t) {
-  const h = startApiServer()
+async function startCliServer(t, followup = 'auto') {
+  const h = startApiServer(followup)
   t.after(h.stop)
   await h.rt.load()
   const view = await h.rt.apiEndpoint('api-set', { enabled: true, port: 0 })
@@ -342,7 +357,8 @@ test('run --watch --json prints only NDJSON, one event per line', async (t) => {
 })
 
 test('CLI respond answers a waiting Run and refuses stale or malformed answers', async (t) => {
-  const h = await startCliServer(t)
+  // The follow-up turn is held, so the answer's result cannot race this assertion.
+  const h = await startCliServer(t, 'manual')
 
   // A question needs its action id; a plain label answer is accepted and the Run settles.
   const asked = await h.cli(['send', '--bot', 'Chief', '--text', 'question', '--wait', '5', '--json'])
@@ -350,9 +366,19 @@ test('CLI respond answers a waiting Run and refuses stale or malformed answers',
   const run = JSON.parse(asked.stdout)
   assert.equal(run.pendingAction.actionId, 'q_1')
 
+  // A slow save must not let the follow-up turn settle the Run before respond returns:
+  // otherwise the result depends on the write timing, which is what made this flaky.
+  const plainSave = h.rt.save
+  h.rt.save = async (...args) => {
+    await new Promise(resolve => setTimeout(resolve, 20))
+    return plainSave(...args)
+  }
+
   const answered = await h.cli(['respond', run.runId, '--action-id', 'q_1', '--answer', 'Yes'])
-  // Answering resumes the Run, so it has not finished yet; the follow-up turn settles it.
+  // Answering resumes the Run; the held follow-up turn has not run yet.
   assert.equal(answered.code, 6, answered.stderr)
+  assert.match(answered.stdout, new RegExp(`${run.runId} · running`))
+  h.releaseFollowup()
   // Poll the Run instead of sleeping: the follow-up turn settles when it settles.
   let settled
   for (let i = 0; i < 250; i += 1) {
@@ -375,6 +401,28 @@ test('CLI respond answers a waiting Run and refuses stale or malformed answers',
   assert.equal((await h.cli(['respond', stale.runId, '--action-id', 'q_1', '--choice', 'maybe'])).code, 2)
   assert.equal((await h.cli(['respond', stale.runId, '--action-id', 'q_1', '--action', 'lane'])).code, 2)
   assert.equal((await h.cli(['respond', stale.runId, '--action-id', 'q_1', '--action', 'lane', '--values', 'nope'])).code, 2)
+})
+
+test('CLI respond reports a Run that settled inside the request as completed', async (t) => {
+  // A Bot that answers a card at once: the follow-up turn ends before respond returns.
+  const h = await startCliServer(t, 'immediate')
+
+  const asked = await h.cli(['send', '--bot', 'Chief', '--text', 'question', '--wait', '5', '--json'])
+  assert.equal(asked.code, 3, asked.stderr)
+  const run = JSON.parse(asked.stdout)
+  assert.equal(run.pendingAction.actionId, 'q_1')
+
+  // Both results are valid for respond: running when the resumed Run is still going,
+  // completed when its follow-up turn already ended. Here it ended inside the request.
+  const answered = await h.cli(['respond', run.runId, '--action-id', 'q_1', '--answer', 'Yes'])
+  assert.equal(answered.code, 0, answered.stderr)
+  assert.match(answered.stdout, new RegExp(`${run.runId} · completed`))
+  assert.match(answered.stdout, /Answered: /)
+
+  // The answer is consumed, so the Run no longer waits for it.
+  const again = await h.cli(['respond', run.runId, '--action-id', 'q_1', '--answer', 'Yes', '--json'])
+  assert.equal(again.code, 1)
+  assert.equal(JSON.parse(again.stdout).error.code, 'run/not-waiting')
 })
 
 test('CLI runs and history print what the API holds', async (t) => {
