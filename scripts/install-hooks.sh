@@ -4,7 +4,7 @@
 #
 #   scripts/install-hooks.sh [--force]
 #
-# Nothing here is required for the gate to run: scripts/merge-dev.sh runs scripts/gate.sh itself.
+# Nothing here is required for the gate to run: scripts/merge-main.sh runs scripts/gate.sh itself.
 # The hooks add it to a manual `git merge` and to `git push`, which `--no-verify` can skip.
 set -eu
 

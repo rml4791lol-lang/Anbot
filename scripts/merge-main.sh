@@ -1,10 +1,10 @@
 #!/bin/sh
-# Bring the current branch up to date with origin/dev.
+# Bring the current branch up to date with origin/main.
 #
-#   scripts/merge-dev.sh
+#   scripts/merge-main.sh
 #
 # ds-bot/client.js is built from ds-bot/src/client, so a conflict in it is never
-# resolved by hand: it is taken from dev and rebuilt once the sources are merged.
+# resolved by hand: it is taken from main and rebuilt once the sources are merged.
 # Any other conflict stops the script with the merge still open, to be resolved
 # and committed as usual.
 #
@@ -16,7 +16,7 @@ root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-  echo "merge-dev: commit or stash your changes first" >&2
+  echo "merge-main: commit or stash your changes first" >&2
   exit 1
 fi
 
@@ -29,7 +29,7 @@ if [ -n "$hooks" ]; then
     *) hookdir="$root/$hooks" ;;
   esac
   if [ ! -d "$hookdir" ]; then
-    echo "merge-dev: core.hooksPath is $hooks, which is not a directory; the hooks will not run" >&2
+    echo "merge-main: core.hooksPath is $hooks, which is not a directory; the hooks will not run" >&2
   fi
 fi
 
@@ -38,7 +38,7 @@ fi
 before="$(git rev-parse HEAD)"
 
 git fetch origin dev
-if git merge --no-edit origin/dev; then
+if git merge --no-edit origin/main; then
   merged=1
 else
   merged=0
@@ -51,7 +51,7 @@ if [ "$merged" -eq 0 ]; then
   fi
   left="$(git diff --name-only --diff-filter=U)"
   if [ -n "$left" ]; then
-    echo "merge-dev: resolve these, then run 'npm run build' in ds-bot and commit:" >&2
+    echo "merge-main: resolve these, then run 'npm run build' in ds-bot and commit:" >&2
     echo "$left" >&2
     exit 1
   fi
@@ -67,13 +67,13 @@ fi
 git add ds-bot/client.js
 # The worktree was clean at the start, so resetting to it throws away only the merge.
 if ! sh scripts/gate.sh; then
-  echo "merge-dev: gate failed; the branch is back at $before" >&2
+  echo "merge-main: gate failed; the branch is back at $before" >&2
   git reset --hard "$before"
   exit 1
 fi
 if [ "$merged" -eq 0 ]; then
   git commit --no-edit
 elif ! git diff --cached --quiet; then
-  git commit -m "Rebuild client.js after merging dev"
+  git commit -m "Rebuild client.js after merging main"
 fi
-echo "merge-dev: up to date with origin/dev"
+echo "merge-main: up to date with origin/main"

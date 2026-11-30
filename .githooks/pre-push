@@ -1,6 +1,6 @@
 #!/bin/sh
 # Before a push sends commits, run the cheaper half of the gate: a message-only change or a test
-# file needs no rebuild, and the unit suite is the slow part of merge-dev.sh's gate.
+# file needs no rebuild, and the unit suite is the slow part of merge-main.sh's gate.
 #
 #   git config core.hooksPath .githooks    (scripts/install-hooks.sh)
 #

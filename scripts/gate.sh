@@ -1,5 +1,5 @@
 #!/bin/sh
-# The local gate every way of landing commits runs: scripts/merge-dev.sh, .githooks/pre-merge-commit
+# The local gate every way of landing commits runs: scripts/merge-main.sh, .githooks/pre-merge-commit
 # (a manual merge into main) and .githooks/pre-push. Unit, build and lint only: smoke, web and
 # desktop need Chrome, xvfb and about 1 GB of memory, which a merge cannot wait for.
 #
