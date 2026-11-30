@@ -138,7 +138,9 @@ async function main([version, from, to, notesFile]) {
       const zip = join(from, name)
       try {
         await signZip(zip)
-        copyFileSync(`${zip}.sig`, join(to, `${name}.sig`))
+        // signZip writes the signature beside the zip; keep it there, because the release
+        // uploads the packages folder. A second copy in the attach folder uploads the same
+        // asset name twice and GitHub refuses the second one.
         console.error(`release-notes: signed ${name}`)
       } catch (error) {
         console.error(`release-notes: ${name} is not signed: ${error instanceof Error ? error.message : String(error)}`)
