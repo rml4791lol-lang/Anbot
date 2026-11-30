@@ -4,6 +4,21 @@ All notable changes to DS Bot are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.0.5] - 2026-11-30
+
+### Added
+
+- **Per-route local agent settings**: every local agent route can set its own command, arguments, environment and typed model lines; Claude routes also take `--effort` and `isolateMcp`. ([#47](https://github.com/rml4791lol-lang/Anbot/issues/47), [#48](https://github.com/rml4791lol-lang/Anbot/pull/48))
+- **macOS self-update**: a build with the update key checks and installs a new release from its signed macOS zip: it verifies the Ed25519 signature, swaps the app bundle after quit, and puts the old bundle back if any step fails. Anbot's settings and data stay outside the bundle. ([#21](https://github.com/rml4791lol-lang/Anbot/pull/21))
+
+### Changed
+
+- **macOS signing**: release zips now use the project's own signing certificate, the same in every release, instead of an ad-hoc identity, so macOS keeps Accessibility, Screen Recording and other permissions across updates. The first update from an ad-hoc build (0.0.4 and earlier) asks once more. ([#21](https://github.com/rml4791lol-lang/Anbot/pull/21))
+
+### Fixed
+
+- **Damaged chat log recovery**: a Bot whose saved chat log DSH cannot open now sets the damaged part aside once and continues in a fresh part, keeping the old part visible and moving pending cards, notes and reminders. A delivery to the retired part reports `SESSION_RESET` instead of the raw corruption error. ([#25](https://github.com/rml4791lol-lang/Anbot/issues/25), [#46](https://github.com/rml4791lol-lang/Anbot/pull/46))
+
 ## [0.0.4] - 2026-11-28
 
 ### Fixed
