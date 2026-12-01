@@ -37,7 +37,7 @@ DSH 的基础引擎没有 journal，也不在运行级计量 token。断点续�
 ### 3. 运行记录
 
 - **真相源是 DSH 写进会话日志的四个事件**：`tool-workflow/run-start`、`agent-start`、`agent-end`、`run-end`。Anbot 不往 DSH 会话里写自己的事件。续跑关系和复用成员是 Anbot 自己的注解，规则在[工作流插件化](2026-12-02-workflow-plugins.md) §3，还没有做。
-- `state.workflow.runs` 只存索引，最多 200 条，旧的先出：运行 id、Bot、会话、调用 id、job id、名字与说明、声明的阶段标题、发起方（模型或用户）、开始与结束时间、终态与原因、token 合计、定义 id。
+- `state.workflow.runs` 只存索引，最多 200 条，旧的先出：运行 id、Bot、会话、调用 id、job id、名字与说明、声明的阶段标题、发起方（模型或用户）、开始与结束时间、终态与原因、token 合计、定义 id。续跑关系和复用成员的注解也存这里，见工作流插件化 §3，还没有做。
 - 脚本和参数不进 `state.json`：需要时从会话的 `tool/call` 事件或定义文件读。
 - 成员的起止时间、当前阶段、日志尾只留在内存里，因为引擎不把它们落盘。重启之后只剩持久事件里的事实。Anbot 自己的引擎带上执行日志之后这一条会变，见[工作流插件化](2026-12-02-workflow-plugins.md) §3，还没有做。
 - token 是各成员子会话 `tokenUsage` 投影之和。产物是成员子会话证据里的文件改动和交付物，与任务验收用同一个 `evidenceFromEvents`。
