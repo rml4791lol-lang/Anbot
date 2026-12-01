@@ -1,6 +1,6 @@
 # DS-Bot architecture decisions
 
-Snapshot: 2026-11-16. These are product-architecture decisions for the AI-OS refactor, not implementation plans. The detailed message/turn blueprint remains [`docs/design/architecture.md`](docs/design/architecture.md).
+Snapshot: 2026-12-02. These are product-architecture decisions for the AI-OS refactor, not implementation plans. The detailed message/turn blueprint remains [`docs/design/architecture.md`](docs/design/architecture.md).
 
 The system-level target and deployment configuration are in [`docs/design/personal-ai-os.md`](docs/design/personal-ai-os.md).
 
@@ -202,12 +202,13 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 ## ADR-017 — Workflow capabilities beyond DSH's engine ship as an Anbot plugin behind DSH's engine seam
 
-- **Status:** Accepted (2026-12-02, decided by the owner)
-- **Context:** DSH's workflow engine has no journal, so a run cannot be resumed; a subagent cannot ask its orchestrator mid-run; a script cannot read files or git or run a command. Anbot's Bots need these to match the workflow feature of ZCode. ADR-001 routes shared Session, Turn, Tool and UI contracts into DSH, and a DSH change costs a branch, a synchronized pin, cross-repo tests and a rollback path. DSH already defines the engine as a named service with one required method and observe-only events, says that a context holds one engine and that swapping engines means loading another engine plugin, and confines the script in its PTC runtime, which any plugin may inject.
-- **Decision:** When the product needs a workflow capability DSH's base engine lacks, Anbot ships it as its own engine plugin behind the same `workflowEngine` seam, with the capabilities as switchable modules of that plugin, instead of changing DSH. The plugin implements DSH's contract unchanged and reaches parity with the base engine before it adds anything. It keeps DSH's confinement: the script still runs in DSH's confined process. Subagents still start on DSH's subagent seam and runs remain DSH jobs, so there is no second Agent Runtime and no second orchestrator. Bot-team and product semantics (records, surfaces, definitions, schedules, the authoring guide) stay in `ds-bot`.
+- **Status:** Accepted
+- **Context:** DSH's workflow engine has no journal, so a run cannot be resumed; a subagent cannot ask its orchestrator mid-run; a script cannot read files or git or run a command. Anbot's Bots need these to work the way a professional assistant does. ADR-001 routes shared Session, Turn, Tool and UI contracts into DSH, and a DSH change costs a branch, a synchronized pin, cross-repo tests and a rollback path. On 2026-12-02 the owner chose the plugin route for these capabilities. DSH already defines the engine as a named service with one required method and observe-only events, says that a context holds one engine and that swapping engines means loading another engine plugin, and confines the script in its PTC runtime, which any plugin may inject.
+- **Decision:** When the product needs a workflow capability DSH's base engine lacks, Anbot ships it as its own engine plugin behind the same `workflowEngine` seam, with the capabilities as switchable modules of that plugin, instead of changing DSH. The plugin implements DSH's contract unchanged and reaches parity with the base engine before it adds anything. It keeps DSH's confinement: the script still runs in DSH's confined process. Subagents still start on DSH's subagent seam and runs remain DSH jobs, so there is no second Agent Runtime. Bot-team and product semantics (records, surfaces, definitions, schedules, the authoring guide) stay in the `ds-bot` plugin's main entry, its host and client modules; the engine is a second entry of the same package.
 - **Consequences:**
   - The `workflow` tool, its `tool-workflow/*` session events and Anbot's run records do not change when the engine does.
-  - The engine is swapped by one row of the preset overlay the app already maintains (`app/engine/preset-standard.patch.yml`); restoring DSH's row returns to the base engine.
-  - Parts of the engine are ported from `@deepseek-ai/dsh-workflow-ptc` (MIT, named in `NOTICE`), so a DSH upgrade includes re-porting them and a parity check against the base engine.
+  - The desktop app mounts the engine at launch: it already regenerates a preset overlay on every start, and the engine row replaces DSH's `workflow-ptc` row in that same overlay. DSH upgrades re-derive the overlay, so no copy of the preset is maintained by hand. A profile without the app, such as the user's own DSH with `ds-bot` installed, keeps the base engine.
+  - Parts of the engine are ported from `@deepseek-ai/dsh-workflow-ptc` (MIT), so the port follows ADR-013's adoption evidence and a DSH upgrade includes re-porting them and a parity check against the base engine.
+  - The execution journal is a bounded local journal, the kind ADR-005 allows before any durable executor is considered; it is not one.
   - A capability that DSH later ships in its base engine retires the matching module here.
 - **Reopen condition:** DSH's base engine ships the same capability, so the module only duplicates it; or the plugin route is shown to weaken confinement or break parity with the base engine, in which case ADR-001's DSH-change path applies to that capability.
