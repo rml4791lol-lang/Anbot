@@ -26,8 +26,9 @@ const BLOCKING_QUESTION_TOOL = 'ask_user_question'
 const GOAL_TOOLS = ['create_goal', 'update_goal', 'get_goal']
 // DSH's delegation tools start child agents the user cannot watch or stop, and they
 // end with the conversation part that started them; Bots hand work to other Bots.
-// Agent Teams' teammates are such children too (#973).
-const DELEGATION_TOOLS = ['subagent', 'subagent_fork', 'subagent_codex', 'subagent_claude_code', 'list_subagent_models', 'send_message', 'interrupt_agent', 'list_agents', 'workflow', 'ralph', 'spawn_teammate', 'wait_agent', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update']
+// Agent Teams' teammates are such children too (#973). A workflow is the exception: its
+// run is watched and stopped through workflow-runs.js, so it is left to that module's gate.
+const DELEGATION_TOOLS = ['subagent', 'subagent_fork', 'subagent_codex', 'subagent_claude_code', 'list_subagent_models', 'send_message', 'interrupt_agent', 'list_agents', 'ralph', 'spawn_teammate', 'wait_agent', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update']
 // restrict() refuses a whole list when one name is registered in the Agent's own
 // scope, so each group is masked on its own.
 const HIDDEN_TOOL_GROUPS = [[BLOCKING_QUESTION_TOOL, ...GOAL_TOOLS], DELEGATION_TOOLS]
@@ -45,7 +46,9 @@ const MAIN_ONLY_TOOLS = BUILTIN_PACKS['team-admin'].tools
 const RELAY_ONLY_TOOL = 'group_relay'
 const SCHEDULE_TARGET_REFUSAL = 'A Bot’s scheduled tasks run in its own chat. Use target "this_session".'
 const SCHEDULE_UPDATE_FIELDS = new Set(['id', 'action', 'title', 'prompt', 'rrule', 'target', 'active', 'expectedUpdatedAt'])
-const DELEGATION_REFUSAL = 'Bots do not start subagents, teammates or workflows. Do the work yourself, or delegate it to another Bot with delegate_work.'
+const DELEGATION_REFUSAL = 'Bots do not start subagents or teammates. Do the work yourself, or delegate it to another Bot with delegate_work.'
+// A workflow runs from a Bot's own chat or a background task, never from a group round.
+const WORKFLOW_IN_GROUP = 'Start workflows in your own chat, not in a group chat.'
 const MODE_PARAM = {
   type: 'string',
   enum: ROOM_MODES,
@@ -1827,6 +1830,9 @@ export function install(rt) {
     }
     return hidden
   }
+  // A workflow starts from a Bot's own chat or a background task outside a group
+  // (workflow-runs.js). A group round waits on its members, so there the tool goes too.
+  const workflowInGroup = (id) => rt.groupOwners.has(id) || scopeOf(id).hasTaskRoom
   const hiddenSessionTools = (id) => {
     const hidden = hiddenTeamToolsFor(id)
     if (!rt.isBotSession(id)) return hidden
@@ -1834,6 +1840,7 @@ export function install(rt) {
     if (scopeOf(id).isTask) {
       for (const name of TASK_HIDDEN_GLOBAL_TOOLS) hidden.add(name)
     }
+    if (workflowInGroup(id)) hidden.add('workflow')
     return hidden
   }
 
@@ -2284,9 +2291,12 @@ export function install(rt) {
     }
   }
 
-  // restrict() throws on a name this profile does not serve.
-  const maskHiddenTools = (agent, held, served) => {
+  // restrict() throws on a name this profile does not serve. `sessionHidden` names the
+  // inherited tools hidden in this Session alone, such as the workflow tool in a group.
+  const maskHiddenTools = (agent, held, served, sessionHidden = new Set()) => {
+    const own = [...sessionHidden].filter(name => !HIDDEN_TOOLS.includes(name) && served.has(name))
     const groups = HIDDEN_TOOL_GROUPS.map(group => group.filter(name => served.has(name))).filter(group => group.length > 0)
+    if (own.length > 0) groups.push(own)
     if (groups.length === 0) return
     // Marked after one attempt even when a group fails, so a profile that can
     // never mask it is not re-masked on every resolve.
@@ -2333,7 +2343,7 @@ export function install(rt) {
     held.agent = agent
     scoped.set(id, held)
     if (held.restricted !== true && typeof agent.ctx?.tools?.restrict === 'function') {
-      maskHiddenTools(agent, held, new Set(ctx.tools.schemas(agent).map(schema => schema.name)))
+      maskHiddenTools(agent, held, new Set(ctx.tools.schemas(agent).map(schema => schema.name)), workflowInGroup(id) ? new Set(['workflow']) : undefined)
     }
     maskTaskGlobalTools(agent, held)
     maskConnectorTools(agent, held)
@@ -2361,6 +2371,7 @@ export function install(rt) {
     }
     const target = exec.arguments?.target
     if (SCHEDULE_TARGET_TOOLS.includes(exec.name) && target !== undefined && target !== 'this_session') return SCHEDULE_TARGET_REFUSAL
+    if (exec.name === 'workflow' && hiddenSessionTools(exec.agent.id).has('workflow')) return WORKFLOW_IN_GROUP
     return DELEGATION_TOOLS.includes(exec.name) ? DELEGATION_REFUSAL : undefined
   })
   // Creation waits for this listener, so the Agent's first step already lacks the tool.

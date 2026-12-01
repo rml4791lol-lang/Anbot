@@ -9,8 +9,11 @@ import { fakeContext } from './fake-ctx.js'
 
 const QUESTION = 'ask_user_question'
 const AGENT_TEAMS = ['spawn_teammate', 'wait_agent', 'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update']
-const DELEGATION = ['subagent', 'subagent_fork', 'subagent_codex', 'subagent_claude_code', 'list_subagent_models', 'send_message', 'interrupt_agent', 'list_agents', 'workflow', 'ralph', ...AGENT_TEAMS]
-const DELEGATION_REFUSAL = 'Bots do not start subagents, teammates or workflows. Do the work yourself, or delegate it to another Bot with delegate_work.'
+// The workflow tool is the one delegation tool a Bot keeps: its run is watched and gated
+// by workflow-runs.js (workflow-runs.test.js).
+const DELEGATION = ['subagent', 'subagent_fork', 'subagent_codex', 'subagent_claude_code', 'list_subagent_models', 'send_message', 'interrupt_agent', 'list_agents', 'ralph', ...AGENT_TEAMS]
+const DELEGATION_REFUSAL = 'Bots do not start subagents or teammates. Do the work yourself, or delegate it to another Bot with delegate_work.'
+const WORKFLOW_IN_GROUP = 'Start workflows in your own chat, not in a group chat.'
 
 const team = () => ({
   version: 1,
@@ -230,13 +233,17 @@ test('without DSH\'s goal service a goal change is left alone', async (t) => {
 })
 
 // Fei2411/DS-Bot#798: a Bot could call dsh's delegation tools; the child agents they
-// start run out of the user's sight and die with the part that started them.
-test('a Bot\'s chat and its group Sessions lose the delegation tools; other Sessions keep them', async (t) => {
+// start run out of the user's sight and die with the part that started them. The workflow
+// tool stays in a Bot's own chat, where its runs are watched; a group round waits on its
+// members, so there it goes with the rest.
+test('a Bot\'s chat loses the delegation tools but keeps the workflow tool; its group Sessions lose both; other Sessions keep them', async (t) => {
   const servedDelegation = ['subagent', 'subagent_fork', 'list_subagent_models', 'send_message', 'interrupt_agent', 'list_agents', 'workflow']
+  const masked = servedDelegation.filter(name => name !== 'workflow')
   const { agentFor, hidden, stop } = await setup({ served: ['read', 'ask_user', QUESTION, ...servedDelegation] })
   t.after(stop)
   for (const id of ['chief', 'writer', 'room-writer', 'plain', 'elsewhere']) await agentFor(id)
-  for (const id of ['chief', 'writer', 'room-writer']) assert.deepEqual(hidden.filter(([sessionId]) => sessionId === id), [[id, [QUESTION]], [id, servedDelegation]])
+  for (const id of ['chief', 'writer']) assert.deepEqual(hidden.filter(([sessionId]) => sessionId === id), [[id, [QUESTION]], [id, masked]])
+  assert.deepEqual(hidden.filter(([sessionId]) => sessionId === 'room-writer'), [['room-writer', [QUESTION]], ['room-writer', masked], ['room-writer', ['workflow']]])
   assert.deepEqual(hidden.filter(([sessionId]) => sessionId === 'plain' || sessionId === 'elsewhere'), [])
 })
 
@@ -261,6 +268,10 @@ test('the guard refuses the delegation tools in Bot Sessions only', async (t) =>
   }
   assert.equal(guard('read', 'writer'), undefined)
   assert.equal(guard('message_bot', 'writer'), undefined)
+  // A workflow start is gated where it happens (workflow-runs.test.js), not by this guard.
+  assert.equal(guard('workflow', 'chief'), undefined)
+  assert.equal(guard('workflow', 'room-writer'), WORKFLOW_IN_GROUP)
+  assert.equal(guard('workflow', 'plain'), undefined)
 })
 
 // restrict() throws away the whole list when one name sits in the Agent's own scope,
@@ -287,7 +298,7 @@ test('Bot Sessions filter the hidden tools and their guidance out of the prompt 
   const { ctx, rt, agentFor, scopedListeners, stop } = await setup({ served: ['read'] })
   t.after(stop)
   const chief = await agentFor('chief')
-  await agentFor('room-writer')
+  const member = await agentFor('room-writer')
   const plain = await agentFor('plain')
   const filters = scopedListeners.filter(record => record.event === 'system-prompt/assemble')
   // Only the computer-use filter attaches per Bot Session; hidden-tool assembly
@@ -307,10 +318,21 @@ test('Bot Sessions filter the hidden tools and their guidance out of the prompt 
     tools: [{ name: 'read' }, { name: 'subagent' }, { name: 'workflow' }, { name: 'send_message' }, { name: 'message_bot' }, { name: 'ask_user_question' }],
     variables: { a: 1 },
   }))
-  assert.deepEqual(filtered.sections.map(section => section.name), ['bot-identity', 'tool:bash'])
-  assert.deepEqual(filtered.tools.map(tool => tool.name), ['read', 'message_bot'])
+  // A Bot's own chat keeps the workflow tool and DSH's guidance for it.
+  assert.deepEqual(filtered.sections.map(section => section.name), ['bot-identity', 'tool:workflow', 'tool:bash'])
+  assert.deepEqual(filtered.tools.map(tool => tool.name), ['read', 'workflow', 'message_bot'])
   assert.deepEqual(filtered.contexts, [{ name: 'x' }])
   assert.deepEqual(filtered.variables, { a: 1 })
+  // A group Session loses them with the rest.
+  const assembly = () => ({
+    sections: [{ name: 'bot-identity' }, { name: 'tool:workflow' }, { name: 'tool:bash' }],
+    contexts: [{ name: 'x' }],
+    tools: [{ name: 'read' }, { name: 'workflow' }, { name: 'message_bot' }],
+    variables: { a: 1 },
+  })
+  const group = await hostAssemble({}, { agent: member }, async () => assembly())
+  assert.deepEqual(group.sections.map(section => section.name), ['bot-identity', 'tool:bash'])
+  assert.deepEqual(group.tools.map(tool => tool.name), ['read', 'message_bot'])
   // Plain Sessions pass through the host assembly filter untouched.
   const plainAssembly = {
     sections: [{ name: 'tool:subagent' }, { name: 'team:policy' }],

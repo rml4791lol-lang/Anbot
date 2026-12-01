@@ -401,7 +401,8 @@ test('a plugin loaded again gives a live Bot Session its tools before its next r
   cleanup(t, home, second.ctx)
   await settle(() => registered.includes('delegate_work'))
   for (const name of ['bot_remember', 'bot_recall', 'request_secret']) assert.equal(registered.includes(name), true, name)
-  // The delegation tools a Bot Session must not use stay masked.
+  // The delegation tools a Bot Session must not use stay masked. So does the workflow
+  // tool here: gb is a group Session, where a run would hold the round.
   assert.equal(denied.includes('subagent'), true)
   assert.equal(denied.includes('workflow'), true)
 })

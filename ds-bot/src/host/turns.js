@@ -1032,10 +1032,11 @@ export function install(rt) {
   }
 
   // What a running tool call is about, for an approval card: its own description and
-  // the command, path or address it acts on.
+  // the command, path or address it acts on. A workflow keeps its description in its meta.
   const callDetail = (sessionId, callId) => {
     let args
     try { args = JSON.parse(live.get(sessionId)?.calls?.get(callId)?.args ?? '{}') } catch { args = {} }
+    if (args?.meta && typeof args.meta === 'object') args = args.meta
     const first = keys => keys.map(key => args?.[key]).find(value => typeof value === 'string' && value.trim() !== '')
     const text = first(['description', 'justification'])
     const code = first(['command', 'cmd', 'file_path', 'path', 'url', 'query'])

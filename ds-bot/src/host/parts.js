@@ -2507,7 +2507,11 @@ export function install(rt) {
       }
       if (!isAgentIdle(agent)) return
       const outcome = { overflow: false }
-      if (await decide(agent, { midTurn: false }) === 'compact') {
+      // A workflow still runs in this part as a job of this Session, and archiving the
+      // part would stop it. So the part makes room in place; only a checkpoint that
+      // cannot leaves it no choice.
+      const choice = rt.workflowRunsActive?.(agent.id) === true ? 'compact' : await decide(agent, { midTurn: false })
+      if (choice === 'compact') {
         const condensed = await condense(agent, lines, { inTurn: false, outcome })
         if (condensed !== false) return
       }
