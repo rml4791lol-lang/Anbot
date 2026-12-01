@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelsFor } from '../src/client/agent-routes.js'
+import { SURVEY } from './workflow-scripts.mjs'
 
 const [name, port, ...rest] = process.argv.slice(2)
 if (!name || !port) {
@@ -638,6 +639,151 @@ await step('group member runs a background task in a group chat and reports back
       && page?.sessionId === task.sessionId,
     `task=${JSON.stringify(task)} taskLine=${taskLine} groupReport=${groupReport} preview=${preview} page=${page?.sessionId}`,
   )
+})
+
+// Workflows (workflow-runs.js): the Bot starts DSH's own `workflow` tool from its chat. The
+// mock sends SURVEY for 跑工作流 and LONG for 跑长工作流, and answers each child agent like any
+// other turn, so a run of two readers settles in about a second.
+const SURVEY_SCRIPT = SURVEY.script
+const workflowOrder = (name, script, phases, extra = {}) => `调用 workflow ${JSON.stringify({ script, meta: { name, description: `Smoke workflow ${name}`, phases }, ...extra })}`
+const pendingWorkflow = async () => (await api('state')).work?.approvals?.find(entry => entry.tool === 'workflow')
+const chiefRuns = () => api('workflow-runs', { botId: chief().id })
+const chiefSession = () => chief().sessionId ?? chief().id
+const runViewOf = run => api('workflow-run', { runId: run.id, sessionId: chiefSession() })
+// A pending approval shows as activity, so these steps do not settle until it is answered.
+async function awaitApproval() {
+  const deadline = Date.now() + 20_000
+  let approval
+  while (Date.now() < deadline && !approval) {
+    approval = await pendingWorkflow()
+    if (!approval) await sleep(300)
+  }
+  return approval
+}
+async function runUntil(match, ms = 30_000) {
+  const deadline = Date.now() + ms
+  let found
+  while (Date.now() < deadline && !found) {
+    found = (await chiefRuns()).find(match)
+    if (!found) await sleep(300)
+  }
+  return found
+}
+const shapeOf = view => view?.phases.map(phase => [phase.title, phase.state, phase.started, phase.settled].join(',')).join(';')
+const saidLine = (calls, pattern) => calls.some(call => (call.out ?? []).some(block => block.type === 'text' && pattern.test(block.text)))
+
+let survey
+await step('a workflow the Bot starts waits for the user, then runs in the background once approved', async () => {
+  await send(chief().id, '跑工作流')
+  const approval = await awaitApproval()
+  const waiting = { approval, live: (await api('state')).workflow ?? [], rows: state().workflow?.runs ?? [] }
+  if (!approval) return { waiting }
+  await api('approval-answer', { id: approval.id, choice: 'allow' })
+  survey = await runUntil(run => run.name === 'smoke-survey' && run.status !== 'running')
+  return { waiting, survey, view: survey ? await runViewOf(survey) : null }
+}, ({ waiting, survey, view }, calls) => {
+  const row = state().workflow?.runs.find(entry => entry.id === survey?.id)
+  return expect(waiting.approval?.reason === 'Start the workflow "smoke-survey"', `no approval asking for the workflow: ${JSON.stringify(waiting.approval)}`)
+    ?? expect(waiting.live.length === 0 && waiting.rows.length === 0, 'a run was recorded before the user agreed')
+    ?? expect(survey?.status === 'completed', `the run did not complete: ${JSON.stringify(survey)}`)
+    ?? expect(shapeOf(view) === 'Read,done,2,2;Write,done,0,0', `phases ${shapeOf(view)}`)
+    ?? expect(view.phases[0].members.every(member => member.state === 'completed' && member.tokens > 0), 'the two readers did not settle with tokens')
+    ?? expect(view.tokens === view.phases[0].members.reduce((sum, member) => sum + member.tokens, 0), `the run's tokens are ${view.tokens}`)
+    ?? expect(view.log.map(line => line.text).join('|') === 'read 2 notes' && view.script === SURVEY_SCRIPT && JSON.stringify(view.args) === JSON.stringify(SURVEY.args), 'the script, its input or its log line was not kept')
+    ?? expect(row?.by === 'model' && row.jobId !== undefined && row.callId === waiting.approval.callId, `index row ${JSON.stringify(row)}`)
+    ?? expect(saidLine(calls, /工作流已经在后台跑了。/) && saidLine(calls, /^工作流跑完了：completed。$/), 'the Bot did not report the start and the finish')
+})
+
+await step('a workflow asked for in the foreground is refused with the way to retry, and nothing runs', () => send(chief().id, workflowOrder('smoke-fg', 'return 1', [{ title: 'Read' }])), async (_value, calls) => {
+  const approvals = (await api('state')).work.approvals.filter(entry => entry.tool === 'workflow')
+  return expect(saidLine(calls, /工作流没启动：[\s\S]*run_in_background: true/), 'the Bot was not told to start the workflow in the background')
+    ?? expect(approvals.length === 0 && !(await chiefRuns()).some(run => run.name === 'smoke-fg'), 'a refused start left an approval or a run')
+})
+
+await step('the user stops a running workflow: the chat stayed free and a stopped chat turn left it alone, and what finished stays', async () => {
+  await send(chief().id, '跑长工作流')
+  const approval = await awaitApproval()
+  if (!approval) return { approval }
+  await api('approval-answer', { id: approval.id, choice: 'allow' })
+  const running = await runUntil(run => run.name === 'smoke-long' && run.agents >= 3)
+  const callsBefore = mockLog().length
+  await send(chief().id, '想想')
+  const chatDeadline = Date.now() + 15_000
+  let replied = false
+  while (Date.now() < chatDeadline && !replied) {
+    replied = mockLog().slice(callsBefore).some(call => (call.out ?? []).some(block => block.type === 'text' && block.text.startsWith('想了一下')))
+    if (!replied) await sleep(200)
+  }
+  const during = running === undefined ? undefined : (await chiefRuns()).find(run => run.id === running.id)
+  // Stopping the chat's own turn leaves the run to its job: a turn that is going is cut,
+  // and the run goes on counting its steps.
+  await send(chief().id, '慢慢说')
+  const slowBefore = mockLog().length
+  const slowDeadline = Date.now() + 15_000
+  while (Date.now() < slowDeadline && mockLog().length === slowBefore) await sleep(100)
+  await sleep(300)
+  const turnStopped = await api('stop-chat', { botId: chief().id })
+  const kept = running === undefined || during === undefined ? undefined : await runUntil(run => run.id === running.id && run.agents >= during.agents + 2, 20_000)
+  // What settled since the chat's turn was cut has to have settled on its own: a subagent
+  // that was killed along with the turn shows as failed or cancelled.
+  const keptView = kept === undefined ? null : await runViewOf(kept)
+  const stopped = running === undefined ? null : await api('workflow-run-cancel', { runId: running.id }).catch(error => ({ error: error.message }))
+  const settled = running === undefined ? undefined : await runUntil(run => run.id === running.id && run.status !== 'running')
+  const again = settled === undefined ? '' : await api('workflow-run-cancel', { runId: settled.id }).then(() => '', error => error.message)
+  return { running, replied, during, turnStopped, kept, cut: (keptView?.phases ?? []).flatMap(phase => phase.members).filter(member => member.state === 'cancelled' || member.state === 'failed').length, stopped, settled, again, view: settled ? await runViewOf(settled) : null }
+}, ({ running, replied, during, turnStopped, kept, cut, stopped, settled, again, view }) => {
+  const members = view?.phases[0].members ?? []
+  return expect(running?.status === 'running', `the long run was not going: ${JSON.stringify(running)}`)
+    ?? expect(replied && during?.status === 'running' && during.agents > running.agents, 'the chat did not answer while the workflow was still going')
+    ?? expect(turnStopped === true, `stopping the chat's turn answered ${JSON.stringify(turnStopped)}`)
+    ?? expect(kept?.status === 'running' && kept.agents >= during.agents + 2, `the run did not go on after the chat's turn was stopped: ${JSON.stringify(kept)}`)
+    ?? expect(cut === 0, `stopping the chat's turn cut ${cut} subagents of the workflow`)
+    ?? expect(stopped?.id === running.id, `stopping answered ${JSON.stringify(stopped)}`)
+    ?? expect(settled?.status === 'cancelled', `the stopped run is ${JSON.stringify(settled)}`)
+    ?? expect(shapeOf(view).startsWith('Steps,interrupted,') && members.length >= 3 && members.every(member => member.state === 'completed' || member.state === 'cancelled') && members.some(member => member.state === 'completed'), `what finished did not stay: ${JSON.stringify(members.map(member => [member.label, member.state]))}`)
+    ?? expect(/already ended/.test(again), `stopping twice answered ${again}`)
+})
+
+await step('running a finished workflow again starts the same script without asking', async () => {
+  const started = await api('workflow-run-again', { runId: survey.id, sessionId: chiefSession() })
+  const asked = (await api('state')).work.approvals.filter(entry => entry.tool === 'workflow').length
+  const settled = await runUntil(run => run.id === started.id && run.status !== 'running')
+  return { started, asked, settled, view: settled ? await runViewOf(settled) : null }
+}, ({ started, asked, settled, view }) => {
+  const row = state().workflow.runs.find(entry => entry.id === started?.id)
+  return expect(started?.id !== undefined && started.id !== survey.id, `no new run: ${JSON.stringify(started)}`)
+    ?? expect(asked === 0, 'the rerun asked for approval')
+    ?? expect(settled?.status === 'completed' && shapeOf(view) === 'Read,done,2,2;Write,done,0,0', `the rerun did not complete: ${JSON.stringify(settled)}`)
+    ?? expect(view.script === SURVEY_SCRIPT && JSON.stringify(view.args) === JSON.stringify(SURVEY.args), 'the rerun did not reuse the script and its input')
+    ?? expect(row?.by === 'user', `index row ${JSON.stringify(row)}`)
+})
+
+const workflowFile = join(HOME, 'bot', 'workflows', 'smoke-survey.wf.js')
+await step('a run is saved as a workflow file that runs again and goes away when removed', async () => {
+  const saved = await api('workflow-run-save', { runId: survey.id, sessionId: chiefSession(), name: 'Smoke survey', description: 'Read two notes' })
+  const clash = await api('workflow-run-save', { runId: survey.id, sessionId: chiefSession(), name: 'Smoke survey' })
+  const listed = await api('workflow-definitions')
+  const started = await api('workflow-run-again', { definitionId: 'smoke-survey', botId: chief().id })
+  const settled = await runUntil(run => run.id === started.id && run.status !== 'running')
+  const file = existsSync(workflowFile) ? readFileSync(workflowFile, 'utf8') : null
+  const removed = await api('workflow-definition-remove', { id: 'smoke-survey' })
+  const gone = await api('workflow-definition-remove', { id: 'smoke-survey' }).then(() => 'removed', error => error.message)
+  return { saved, clash, listed, settled, file, removed, gone, exists: existsSync(workflowFile) }
+}, ({ saved, clash, listed, settled, file, removed, gone, exists }) => {
+  const row = state().workflow.runs.find(entry => entry.id === settled?.id)
+  return expect(saved?.saved === true && saved.definition?.id === 'smoke-survey', `save ${JSON.stringify(saved)}`)
+    ?? expect(file?.startsWith('/* anbot-workflow') && file.includes('"name": "Smoke survey"') && file.includes(SURVEY_SCRIPT), `the file ${JSON.stringify(file?.slice(0, 80))}`)
+    ?? expect(clash?.saved === false && clash?.exists === true, `a second save under the same name did not ask first: ${JSON.stringify(clash)}`)
+    ?? expect(listed.some(item => item.id === 'smoke-survey' && item.name === 'Smoke survey'), 'the saved workflow is not listed')
+    ?? expect(settled?.status === 'completed' && row?.definitionId === 'smoke-survey', `run from the file ${JSON.stringify(settled)}`)
+    ?? expect(removed?.removed === true && gone !== 'removed' && exists === false, `remove ${JSON.stringify(removed)}, then ${gone}, exists ${exists}`)
+})
+
+await step('a group chat is not offered the workflow tool', () => send(capabilityRoom.id, workflowOrder('smoke-group', 'return 1', [{ title: 'Read' }], { run_in_background: true }).replace('调用', '@Chief 调用')), async (_value, calls) => {
+  const called = calls.some(call => (call.out ?? []).some(block => block.type === 'tool_use' && block.name === 'workflow'))
+  return expect(saidLine(calls, /The tool workflow is not in my tool list\./), 'no member said the tool is missing')
+    ?? expect(!called, 'a member called workflow in a group')
+    ?? expect((await api('state')).work.approvals.every(entry => entry.tool !== 'workflow'), 'a group round left a workflow approval')
 })
 
 if (outFile) writeFileSync(outFile, `${JSON.stringify(transcript, null, 2)}\n`)

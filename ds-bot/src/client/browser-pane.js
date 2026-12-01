@@ -15,8 +15,9 @@ import { FLIGHT_ENDS, INTENT_MS, createFlight, flightEnd, flightStart, planFligh
 import { DetailsDrawer } from './details-drawer.js'
 import { SideChatView } from './side-chat.js'
 import { TaskReaderView } from './bot-tasks.js'
+import { RunPanelView } from './workflow-panel.js'
 import { panelHasStrip, sideChatsOf, stripMenuKeys } from './side-model.js'
-import { DotsIcon, FolderIcon, SideIcon, TerminalIcon } from './icons.js'
+import { DotsIcon, FolderIcon, SideIcon, TerminalIcon, WorkflowIcon } from './icons.js'
 import { t } from './i18n.js'
 import { rectsOverlap } from './browser-overlap.js'
 import { useEscape } from './overlay-hooks.js'
@@ -104,7 +105,7 @@ const savedWidth = () => {
 // `room` is what the panel and the conversation share: the viewport minus the
 // left column's footprint (frame-layout.js). The panel never takes the last
 // MIN_CHAT px of it; below that it covers the conversation instead.
-const widthRange = (view, room) => (view === 'browser'
+const widthRange = (view, room) => (view === 'browser' || view === 'run'
   ? [MIN_WIDTH, room - MIN_CHAT]
   : [DETAILS_WIDTH, Math.min(DETAILS_MAX, room - MIN_CHAT)])
 const fitWidth = (width, [low, high]) => Math.round(Math.max(low, Math.min(width, high)))
@@ -165,7 +166,7 @@ const sideTitle = chat => chat?.entries?.[0]?.question?.trim() || t('Side chat')
 // The strip across the panel's top: the Bot's own tab first (the details view,
 // collapsed), then one tab per browser page, one per side chat, then `···` and
 // close.
-export function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side, task, canBrowse, reading, onView, actions, useBrowserPages }) {
+export function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side, task, run, canBrowse, reading, onView, actions, useBrowserPages }) {
   const pages = useBrowserPages(map => map)
   const wrap = useRef(null)
   const ind = useRef(null)
@@ -178,6 +179,7 @@ export function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides
     ids.map(tabId => `${tabId}:${tabLabel(pages[tabId] ?? EMPTY_PAGE)}`).join('\0'),
     sides.map(chat => `${chat.id}:${sideTitle(chat)}`).join('\0'),
     task ? `${task.id}:${task.title}` : '',
+    run ? `${run.runId}` : '',
   ].join('\u0001')
   const syncObserved = () => {
     const observer = watcher.current
@@ -202,7 +204,9 @@ export function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides
         ? box.querySelector(`[data-side="${side}"]`)
         : view === 'task' && task
           ? box.querySelector(`[data-task="${task.id}"]`)
-          : box.querySelector(`[data-tab="${active}"]`)
+          : view === 'run' && run
+            ? box.querySelector(`[data-run="${run.runId}"]`)
+            : box.querySelector(`[data-tab="${active}"]`)
     under.current = node
     syncObserved()
     if (!node) { capsule.style.opacity = '0'; spot.current = null; return undefined }
@@ -310,6 +314,23 @@ export function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides
           h('button', {
             type: 'button', className: 'bt-ptab-x', 'aria-label': t('Close'), title: t('Close'),
             onClick: () => { actions.closeTask?.() },
+          }, '×'))
+        : null,
+      run
+        ? h('div', {
+            key: `run:${run.runId}`, role: 'presentation', 'data-run': run.runId, 'data-selected': view === 'run' || undefined, className: 'bt-ptab-wrap bt-ptab-side',
+          },
+          h('button', {
+            type: 'button', role: 'tab', 'aria-selected': view === 'run', className: 'bt-ptab bt-ptab-btn',
+            title: t('Workflow run'),
+            onClick: () => onView('run'),
+            onAuxClick: (event) => { if (event.button === 1) { event.preventDefault(); actions.closeRun?.() } },
+          },
+            h('span', { className: 'bt-ptab-globe', 'aria-hidden': true }, h(WorkflowIcon)),
+            h('span', { className: 'bt-ptab-title' }, t('Workflow run'))),
+          h('button', {
+            type: 'button', className: 'bt-ptab-x', 'aria-label': t('Close'), title: t('Close'),
+            onClick: () => { actions.closeRun?.() },
           }, '×'))
         : null,
       h('span', { ref: ind, className: 'bt-ptab-ind', 'aria-hidden': true })),
@@ -1043,10 +1064,12 @@ export function BotPanel({ pane, leaving, room, overlay, roster, actions, useSes
   const sideChat = sideChats.find(chat => chat?.id === pane.side)
   const taskBot = pane.task?.botId ? roster.byId?.[pane.task.botId] : undefined
   const taskEntry = taskBot && pane.task?.taskId ? (taskBot.tasks ?? []).find(item => item?.id === pane.task.taskId) : undefined
+  const runShown = pane.view === 'run' && pane.run ? pane.run : null
   const view = pane.view === 'browser' && canBrowse ? 'browser'
     : pane.view === 'side' && sideChat !== undefined ? 'side'
       : pane.view === 'task' && taskEntry !== undefined ? 'task'
-        : 'details'
+        : pane.view === 'run' && runShown ? 'run'
+          : 'details'
   const tabState = useBrowserTabs(map => (bot ? (map[bot.id] ?? EMPTY_TABS) : EMPTY_TABS))
   const active = tabState.active
   const page = useBrowserPages(pages => (active ? pages[active] : null) ?? EMPTY_PAGE)
@@ -1065,7 +1088,7 @@ export function BotPanel({ pane, leaving, room, overlay, roster, actions, useSes
   const instant = dragging || resizing
   const [reading, setReading] = useState(false)
 
-  const panelWidth = fitWidth(width ?? (view === 'browser' ? DEFAULT_WIDTH : DETAILS_WIDTH), widthRange(view, room))
+  const panelWidth = fitWidth(width ?? (view === 'browser' || view === 'run' ? DEFAULT_WIDTH : DETAILS_WIDTH), widthRange(view, room))
   // Once the browser has shown, the Bot page keeps its width (up to DETAILS_MAX).
   useLayoutEffect(() => { if (view === 'browser' && width === null) setWidth(DEFAULT_WIDTH) }, [view, width])
   useLayoutEffect(() => { chatRoom.hold(instant) }, [instant])
@@ -1123,6 +1146,9 @@ export function BotPanel({ pane, leaving, room, overlay, roster, actions, useSes
   useEffect(() => {
     if (pane.view === 'task' && taskEntry === undefined) actions.closeTask?.()
   }, [pane.view, taskEntry])
+  useEffect(() => {
+    if (pane.view === 'run' && runShown === null) actions.setPanelView?.('details')
+  }, [pane.view, runShown])
   // The guest leaves the screen while the details view is up, and on close.
   useEffect(() => {
     if (view !== 'browser' || leaving) void actions.browserShow?.(null)
@@ -1255,10 +1281,10 @@ export function BotPanel({ pane, leaving, room, overlay, roster, actions, useSes
     for (const name of ends) grip.addEventListener(name, onEnd)
   }
 
-  const hasStrip = panelHasStrip(canBrowse, tabState.ids.length, sideChats.length, taskEntry !== undefined)
+  const hasStrip = panelHasStrip(canBrowse, tabState.ids.length, sideChats.length, taskEntry !== undefined, runShown !== null)
   return h('aside', {
     ref: root, className: 'bt-panel', 'data-view': view,
-    'aria-label': view === 'browser' && bot ? t("{name}'s browser", { name: bot.name }) : view === 'side' ? t('Side chat') : view === 'task' && taskEntry ? taskEntry.title : t('Conversation details'),
+    'aria-label': view === 'browser' && bot ? t("{name}'s browser", { name: bot.name }) : view === 'side' ? t('Side chat') : view === 'task' && taskEntry ? taskEntry.title : view === 'run' && runShown ? t('Workflow run') : t('Conversation details'),
     'data-leaving': leaving || undefined, 'aria-hidden': leaving || undefined, 'data-settling': settling || undefined,
     'data-instant': instant || undefined, 'data-dragging': dragging || undefined, 'data-overlay': overlay || undefined, style: { '--bt-panel-w': `${panelWidth}px` },
     onAnimationEnd: (event) => { if (event.target === event.currentTarget) setLanded(true) },
@@ -1267,12 +1293,14 @@ export function BotPanel({ pane, leaving, room, overlay, roster, actions, useSes
     // Over the whole window while dragging: the cursor stays a resize cursor and the
     // pages underneath (the chat, the guest) see no pointer.
     dragging ? createPortal(h('div', { className: 'bt-drag-shield', 'aria-hidden': true }), document.body) : null,
-    hasStrip ? h(PanelStrip, { bot, roomSubject, subject: pane.id, view, ids: tabState.ids, active, sides: sideChats, side: pane.side, task: taskEntry, canBrowse, reading, onView: switchView, actions: panelActions, useBrowserPages }) : null,
+    hasStrip ? h(PanelStrip, { bot, roomSubject, subject: pane.id, view, ids: tabState.ids, active, sides: sideChats, side: pane.side, task: taskEntry, run: runShown, canBrowse, reading, onView: switchView, actions: panelActions, useBrowserPages }) : null,
     view === 'browser' && bot
       ? h(BrowserView, { key: `browser:${active}`, bot, tabId: active, leaving, landed: landed && !settling, actions, useBrowserPages, hold })
       : view === 'side' && sideChat
         ? h('div', { key: `side:${sideChat.id}`, className: 'bt-panel-view' }, h(SideChatView, { subject: pane.id, chat: sideChat, roster, actions: panelActions }))
-        : view === 'task' && taskEntry && taskBot
+        : view === 'run' && runShown
+          ? h('div', { key: `run:${runShown.runId}`, className: 'bt-panel-view' }, h(RunPanelView, { runId: runShown.runId, sessionId: runShown.sessionId ?? pane.id, bot: roster.byId?.[runShown.botId] ?? bot, actions: panelActions }))
+          : view === 'task' && taskEntry && taskBot
           ? h('div', { key: `task:${taskEntry.id}`, className: 'bt-panel-view' }, h(TaskReaderView, { bot: taskBot, task: taskEntry, actions: panelActions }))
           : h('div', { key: `details:${subjectId}:${pane.renaming ? 'rename' : ''}:${pane.tab ?? ''}`, className: 'bt-panel-view' },
               h(DetailsDrawer, {

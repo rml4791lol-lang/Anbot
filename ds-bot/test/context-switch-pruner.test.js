@@ -1501,3 +1501,41 @@ test('real DSH runtime: pruneToolResults returns busy quietly without steward ca
   await maintenancePromise
   await agent.whenIdle()
 })
+
+// -----------------------------------------------------------------------------
+// A workflow still runs in this part as a job of this very Session. Archiving the part
+// stops that job, so at the check line the part makes room in place, even where the
+// steward would move it on (docs/plans/2026-12-01-workflow-runs.md, section 6).
+// -----------------------------------------------------------------------------
+test('a part still running a workflow condenses in place at the check line instead of switching', async (t) => {
+  const big = 'Background specification block. '.repeat(2_600) // ~20k tokens
+  let stewardCalls = 0
+  const { rt, agent, calls, runTurn, archived } = await bootRealDshBot(t, {
+    contextWindow: 100_000,
+    defaultMaxTokens: 4_000,
+    checkRatio: 0.25, // usable=96k, check=24k (fresh part opens well below check)
+    withPruner: false,
+    onSteward: () => {
+      stewardCalls += 1
+      return { text: JSON.stringify({ action: 'switch', reason: 'topic finished' }) }
+    },
+    onTurn: async (step) => {
+      // The long answer is an earlier turn once the check line is crossed, so a
+      // checkpoint has something to shadow. The run is under way before the turn ends.
+      if (step === 1) {
+        rt.state.workflow = { runs: [{ id: 'r1', botId: 'm1', sessionId: 'm1', name: 'survey', status: 'running', jobId: 'job-1', at: Date.now() }] }
+        return { text: `TURN1_DONE\n${big}`, usage: { inputTokens: 6_000, outputTokens: 500 } }
+      }
+      return { text: 'TURN2_DONE', usage: { inputTokens: 27_000, outputTokens: 200 } }
+    },
+  })
+  await runTurn('Finish task 1')
+  await runTurn('Thanks')
+  assert.equal(rt.workflowRunsActive(agent.id), true, 'the run is known to be going in this part')
+  assert.equal(await waitFor(() => calls.some(c => c.kind === 'checkpoint')), true, 'the part condenses in place')
+  await new Promise(resolve => setTimeout(resolve, 100))
+  assert.equal(stewardCalls, 0, 'the steward is not asked')
+  assert.equal(calls.filter(c => c.kind === 'note').length, 0, 'no handoff note: the part stays')
+  assert.equal(rt.chatOf('m1'), 'm1')
+  assert.deepEqual(archived, [])
+})

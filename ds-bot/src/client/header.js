@@ -1,7 +1,7 @@
 import { createElement as h, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { currentPart, latestMemoryChange } from './text.js'
-import { ArrowUpIcon, CloseIcon, ArrowDownIcon, GoalIcon, MemoryIcon, SearchIcon } from './icons.js'
+import { ArrowUpIcon, CloseIcon, ArrowDownIcon, GoalIcon, MemoryIcon, SearchIcon, WorkflowIcon } from './icons.js'
 import { botState, BotAvatar, RoomAvatar } from './mark.js'
 import { AgentBadge } from './agent-badge.js'
 import { ActivityIndicator } from './activity-row.js'
@@ -10,6 +10,7 @@ import { GoalIsland, goalView } from './goal.js'
 import { ApprovalIslandPod, roomApprovals } from './member-status.js'
 import { TaskIslandPod, isActiveTask, tasksForChat } from './bot-tasks.js'
 import { viewBottom } from './motion.js'
+import { runLabel } from './workflow-run.js'
 import { t } from './i18n.js'
 
 // -------------------------------------------------------------------------
@@ -47,7 +48,7 @@ function MemoryNotice({ shown }) {
     h('span', { className: 'bt-pill-mem-in', ref: inner }, h('span', { className: 'bt-pill-mem-ico' }, h(MemoryIcon)), label))
 }
 
-export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSession, useActivity, useMemoryNews, useTurnClock, useUi, useLive, useWork, useComputer, useStore, useConversationViews, selectView, actions, PendingLearning }) {
+export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSession, useActivity, useMemoryNews, useTurnClock, useUi, useLive, useWork, useComputer, useStore, useConversationViews, useWorkflow, selectView, actions, PendingLearning }) {
   const roster = useRoster(value => value)
   const selectedView = useStore?.(state => state.view)
   const away = useConversationViews?.(views => views.some(view => view.id === selectedView && view.id !== 'chat')) === true
@@ -74,6 +75,9 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
   const owner = roster.byId[sessionId]?.id ?? sessionId
   const doing = useActivity(map => map[owner])
   const bot = roster.byId[sessionId]
+  // The run of this Bot's that is going or waits for a look: one more way into the run.
+  const liveRun = useWorkflow?.(list => (list ?? []).find(item => item.botId === bot?.id))
+  const run = away ? undefined : liveRun
   const room = roster.roomsById[sessionId]
   const goal = room?.goal
   // Goal panels are keyed by the group, never by its current Session: `composeGoal` and
@@ -196,8 +200,15 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
       h('span', { className: 'bt-island-chip-dot', 'aria-hidden': true }),
       h('span', null, activeTasks.length))
     : null
+  // The chip says how far the run is while it goes, and asks for a look once it ended badly.
+  const runChip = run === undefined ? null : h('button', {
+    type: 'button', className: 'bt-island-chip bt-run-chip', 'data-attention': run.status !== 'running' || undefined,
+    'aria-label': runLabel(run), title: runLabel(run),
+    onClick: () => actions.openRun?.(run.id, run.sessionId, run.botId),
+  }, h(WorkflowIcon), run.status !== 'running' ? '!' : run.number === undefined || run.count === 0 ? '' : `${run.number}/${run.count}`)
+  const head = showIsland ? h(GoalIsland, { room, goal, view, open: goalOpen, composing: goalCompose, approvalPod, approvalOpen, approvalsCount: standaloneApprovals.length, taskPod, taskOpen: taskDeckOpen, taskCount: activeTasks.length, taskHoverReveal, taskBadge, roomWork, roster, actions, pill }) : pill
   return h('div', { className: 'bt-head' },
-    showIsland ? h(GoalIsland, { room, goal, view, open: goalOpen, composing: goalCompose, approvalPod, approvalOpen, approvalsCount: standaloneApprovals.length, taskPod, taskOpen: taskDeckOpen, taskCount: activeTasks.length, taskHoverReveal, taskBadge, roomWork, roster, actions, pill }) : pill,
+    runChip ? h('div', { className: 'bt-head-runs' }, head, runChip) : head,
     !away && PendingLearning ? h(PendingLearning, { key: sessionId, sessionId, useRoster, actions }) : null,
     h('span', { className: 'bt-sr', role: 'status' }, memoryNotice ? t('Memory updated') : ''),
     room !== undefined && !away
