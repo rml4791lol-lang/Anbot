@@ -67,6 +67,7 @@ import { TASK_CSS } from './task-board.js'
 import { IM_CSS } from './im-page.js'
 import { GOAL_CSS } from './goal.js'
 import { TASKS_CSS } from './bot-tasks.js'
+import { RUN_CSS, WorkflowRunCell } from './workflow-run.js'
 import { BotMention, USER_MESSAGE_CSS, UserMessageCell, canDrawUserMessages, installUserBubble } from './user-message.js'
 import { BOT_MENTION_ID, installBotMentionRule } from './user-text-rule.js'
 import { QueueDock, QUEUE_CSS } from './queue-dock.js'
@@ -170,6 +171,9 @@ export function apply(ctx) {
   // Per Bot, the turn it runs and its tool; and the approvals waiting for the user.
   const work = createSource({ bots: {}, approvals: [] })
   let workKey = ''
+  // The workflow runs that are going or wait for a look (workflow-runs.js).
+  const workflow = createSource([])
+  let workflowKey = '[]'
   // The version of the live fields this window last got; while it still names the
   // host's answer, the poll leaves those fields out.
   let liveKey
@@ -229,6 +233,10 @@ export function apply(ctx) {
     if (value.work !== undefined) {
       const nextWork = JSON.stringify(value.work)
       if (nextWork !== workKey) { workKey = nextWork; work.set(value.work) }
+    }
+    if (value.workflow !== undefined) {
+      const nextWorkflow = JSON.stringify(value.workflow)
+      if (nextWorkflow !== workflowKey) { workflowKey = nextWorkflow; workflow.set(value.workflow) }
     }
     if (value.computerLive !== undefined) {
       const nextComputer = JSON.stringify(value.computerLive)
@@ -695,6 +703,10 @@ export function apply(ctx) {
     },
     learningAnswer: (id, approve) => after(call('learning-answer', { id, approve })),
     proposeImprovement: (taskId) => after(call('task-improvement-propose', { taskId })),
+    // A workflow run (workflow-runs.js) is stopped through its job, and one that ended
+    // badly is put aside. The run's own card reads the host again after either.
+    stopWorkflow: runId => call('workflow-run-cancel', { runId }),
+    dismissWorkflow: runId => call('workflow-run-dismiss', { runId }),
     // The full-pane overlays sit above the conversation, so opening one must dismiss them
     // or the click appears to do nothing.
     isAgentSession: id => isAgentSessionId(id),
@@ -1123,7 +1135,7 @@ export function apply(ctx) {
       return () => { if (typeof off === 'function') off() }
     }, 'ds-bot: computer actions')
   }
-  const face = () => ({ actions, hooks: { roster, ui, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, settingsShellHeld } })
+  const face = () => ({ actions, hooks: { roster, ui, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, settingsShellHeld, workflow } })
   // Since DSH 0.2.1-alpha.3 user text is drawn by rules and a content factory, not the
   // primitives' text projection; the user's bubble draws with either (user-message.js).
   const hostDrawsUserText = typeof ctx.uiConversation.userText?.register === 'function'
@@ -1409,6 +1421,7 @@ export function apply(ctx) {
     [OPENING_CSS, 'opening'],
     [IM_CSS, 'im'],
     [GOAL_CSS, 'goal'],
+    [RUN_CSS, 'workflow-run'],
     [TEAM_ACTIVITY_CSS, 'team-activity'],
     [TASKS_CSS, 'tasks'],
     [USER_MESSAGE_CSS, 'user-messages'],
@@ -1479,6 +1492,8 @@ export function apply(ctx) {
     () => shadow('conversation.chat.node', { key: 'assistant-step', priority: BOT_PRIORITY, locale: 'chat', inject: assistantFace }, AssistantCell),
     () => shadow('conversation.chat.node', { key: 'turn-trigger', priority: BOT_PRIORITY, locale: 'chat', inject: face }, TriggerCell),
     () => shadow('conversation.chat.node', { key: 'tool-call', priority: BOT_PRIORITY, locale: 'chat', inject: face }, ToolCell),
+    // A Bot's workflow run takes DSH's own run node: the same log events, drawn as lanes.
+    () => shadow('conversation.chat.node', { key: 'workflow-run', priority: BOT_PRIORITY, locale: 'chat', inject: face }, WorkflowRunCell),
     () => shadow('conversation.chat.node', { key: 'turn-process', priority: BOT_PRIORITY, locale: 'chat', inject: face }, TurnProcessCell),
     // A failed turn shows what the user can do about it instead of the provider's raw text.
     () => shadow('conversation.chat.node', { key: 'turn-error', priority: BOT_PRIORITY, locale: 'chat', inject: face }, FailureCell),
