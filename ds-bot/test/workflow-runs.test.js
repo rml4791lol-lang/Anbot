@@ -371,6 +371,22 @@ test('a run older than the index is read back from its Session', async () => {
   const read = await reader.rt.workflowRunView('old', { sessionId: 'chat' })
   assert.deepEqual([read.status, read.name, reader.saves.length], ['completed', 'old', 0])
   assert.deepEqual([(await reader.rt.workflowRunView('old', { sessionId: 'chat' })).status, reader.saves.length], ['completed', 0])
+  // Two surfaces asking at once for a run nobody has looked at yet both see the run, even
+  // when the second look's read of the log comes back only after the first look is done.
+  let arrivals = 0
+  let releaseSecond
+  const secondGate = new Promise(resolve => { releaseSecond = resolve })
+  const raced = fixture({ logs, services: { sessionQuery: { observeSession: async (sessionId, options) => {
+    if (arrivals++ === 1) await secondGate
+    return { events: logs[sessionId] ?? [], projections: options?.projectionMode === 'none' ? undefined : { values: { tokenUsage: undefined } }, [Symbol.dispose]() {} }
+  } } } })
+  const firstLook = raced.rt.workflowRunView('old', { sessionId: 'chat' })
+  const secondLook = raced.rt.workflowRunView('old', { sessionId: 'chat' })
+  assert.equal(arrivals, 2)
+  const pair = [await firstLook]
+  releaseSecond()
+  pair.push(await secondLook)
+  assert.deepEqual(pair.map(run => [run.status, run.name, run.phases[0].state]), [['completed', 'old', 'done'], ['completed', 'old', 'done']])
 })
 
 test('a read-only host keeps what it sees of the index in memory and writes nothing', async () => {

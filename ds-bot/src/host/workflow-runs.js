@@ -558,16 +558,20 @@ export function install(rt) {
       // Looking at it adds the run to nothing, so a read-only host can look too; the run is
       // kept in memory only, so a second look sees the same run and not a fresh guess.
       const events = await eventsOf(sessionId)
-      const start = events.find(event => event?.type === 'tool-workflow/run-start' && event.data?.runId === id)
-      if (start === undefined) return null
-      entry = { id, botId: ownerOf(sessionId), sessionId, status: 'running', by: 'model', at: atOf(start, Date.now()) }
-      describe(entry, metas.get(id))
-      lookedAt.set(id, entry)
-      while (lookedAt.size > KEPT_RUNS) {
-        const oldest = lookedAt.keys().next().value
-        if (oldest === id) break
-        lookedAt.delete(oldest)
-        records.delete(oldest)
+      // A look that waited on this same log may have kept the run meanwhile.
+      entry = entryOf(id)
+      if (entry === undefined) {
+        const start = events.find(event => event?.type === 'tool-workflow/run-start' && event.data?.runId === id)
+        if (start === undefined) return null
+        entry = { id, botId: ownerOf(sessionId), sessionId, status: 'running', by: 'model', at: atOf(start, Date.now()) }
+        describe(entry, metas.get(id))
+        lookedAt.set(id, entry)
+        while (lookedAt.size > KEPT_RUNS) {
+          const oldest = lookedAt.keys().next().value
+          if (oldest === id) break
+          lookedAt.delete(oldest)
+          records.delete(oldest)
+        }
       }
     }
     if (entry === undefined) return null
