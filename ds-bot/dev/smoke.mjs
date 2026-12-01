@@ -700,7 +700,7 @@ await step('a workflow asked for in the foreground is refused with the way to re
     ?? expect(approvals.length === 0 && !(await chiefRuns()).some(run => run.name === 'smoke-fg'), 'a refused start left an approval or a run')
 })
 
-await step('the user stops a running workflow: the chat stayed free while it ran, and what finished stays', async () => {
+await step('the user stops a running workflow: the chat stayed free and a stopped chat turn left it alone, and what finished stays', async () => {
   await send(chief().id, '跑长工作流')
   const approval = await awaitApproval()
   if (!approval) return { approval }
@@ -715,15 +715,29 @@ await step('the user stops a running workflow: the chat stayed free while it ran
     if (!replied) await sleep(200)
   }
   const during = running === undefined ? undefined : (await chiefRuns()).find(run => run.id === running.id)
+  // Stopping the chat's own turn leaves the run to its job: a turn that is going is cut,
+  // and the run goes on counting its steps.
+  await send(chief().id, '慢慢说')
+  const slowBefore = mockLog().length
+  const slowDeadline = Date.now() + 15_000
+  while (Date.now() < slowDeadline && mockLog().length === slowBefore) await sleep(100)
+  await sleep(300)
+  const turnStopped = await api('stop-chat', { botId: chief().id })
+  const kept = running === undefined || during === undefined ? undefined : await runUntil(run => run.id === running.id && run.agents >= during.agents + 2, 20_000)
+  // What settled since the chat's turn was cut has to have settled on its own: a subagent
+  // that was killed along with the turn shows as failed or cancelled.
+  const keptView = kept === undefined ? null : await runViewOf(kept)
   const stopped = running === undefined ? null : await api('workflow-run-cancel', { runId: running.id }).catch(error => ({ error: error.message }))
   const settled = running === undefined ? undefined : await runUntil(run => run.id === running.id && run.status !== 'running')
   const again = settled === undefined ? '' : await api('workflow-run-cancel', { runId: settled.id }).then(() => '', error => error.message)
-  return { running, replied, during, stopped, settled, again, view: settled ? await runViewOf(settled) : null }
-}, ({ running, replied, during, stopped, settled, again, view }) => {
+  return { running, replied, during, turnStopped, kept, cut: (keptView?.phases ?? []).flatMap(phase => phase.members).filter(member => member.state === 'cancelled' || member.state === 'failed').length, stopped, settled, again, view: settled ? await runViewOf(settled) : null }
+}, ({ running, replied, during, turnStopped, kept, cut, stopped, settled, again, view }) => {
   const members = view?.phases[0].members ?? []
   return expect(running?.status === 'running', `the long run was not going: ${JSON.stringify(running)}`)
     ?? expect(replied && during?.status === 'running' && during.agents > running.agents, 'the chat did not answer while the workflow was still going')
-    ?? expect(stopped?.id === running.id, `stopping answered ${JSON.stringify(stopped)}`)
+    ?? expect(turnStopped === true, `stopping the chat's turn answered ${JSON.stringify(turnStopped)}`)
+    ?? expect(kept?.status === 'running' && kept.agents >= during.agents + 2, `the run did not go on after the chat's turn was stopped: ${JSON.stringify(kept)}`)
+    ?? expect(cut === 0, `stopping the chat's turn cut ${cut} subagents of the workflow`)    ?? expect(stopped?.id === running.id, `stopping answered ${JSON.stringify(stopped)}`)
     ?? expect(settled?.status === 'cancelled', `the stopped run is ${JSON.stringify(settled)}`)
     ?? expect(shapeOf(view).startsWith('Steps,interrupted,') && members.length >= 3 && members.every(member => member.state === 'completed' || member.state === 'cancelled') && members.some(member => member.state === 'completed'), `what finished did not stay: ${JSON.stringify(members.map(member => [member.label, member.state]))}`)
     ?? expect(/already ended/.test(again), `stopping twice answered ${again}`)
