@@ -25,10 +25,11 @@ const copyText = async (text) => {
   try { await navigator.clipboard.writeText(text); return true } catch { return false }
 }
 const nextFrame = (task) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(task) : setTimeout(task, 0))
-// Every action that changes the run makes the surface read it again.
+// Every action that changes the run makes the surface read it again, once the action has
+// done its work rather than while it is on its way.
 const rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions)
   .map(([name, action]) => [name, typeof action === 'function' && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowSave|workflowRunDefinition)$/.test(name)
-    ? (...args) => { bump(); return action(...args) } : action]))
+    ? async (...args) => { try { return await action(...args) } finally { bump() } } : action]))
 const slugPreview = (name) => String(name ?? '').trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 64)
 // Saved workflows changed on disk, one saved or one removed: every list of them, and the
 // panel of the run it was saved from, read again.
@@ -185,14 +186,14 @@ function RunDefinition({ run, bot, actions }) {
 export function RunPanelView({ runId, sessionId, bot, actions = {} }) {
   const [tab, setTab] = useState('run')
   const [version, setVersion] = useState(0)
-  const run = useRun(runId, sessionId, { running: true, version })
+  const run = useRun(runId, sessionId, { version })
   // A workflow saved from this run changes what the Definition tab says of it.
   useEffect(() => {
     const reread = () => setVersion(current => current + 1)
     definitionReaders.add(reread)
     return () => definitionReaders.delete(reread)
   }, [])
-  const own = rereadAfter(actions, () => setVersion(version + 1))
+  const own = rereadAfter(actions, () => setVersion(current => current + 1))
   if (run === null) return h('div', { className: 'bt-rp bt-rp-empty' }, t('Loading'))
   const running = run.status === 'running'
   const files = run.artifacts?.length ?? 0
@@ -335,17 +336,20 @@ function RunDetail({ run, bot, actions }) {
 export function RunSurface({ surface, runs = [], roster, leaving = false, actions = {} }) {
   const ref = useRef(null)
   const [version, setVersion] = useState(0)
-  useEffect(() => trapDialogFocus(ref.current), [surface.surface, surface.runId])
-  const run = useRun(surface.runId, surface.sessionId, { running: true, version })
+  const run = useRun(surface.runId, surface.sessionId, { version })
+  const loaded = run !== null
+  // The focus is trapped once there is a dialog that can hold it, and again for another run.
+  useEffect(() => (loaded ? trapDialogFocus(ref.current) : undefined), [surface.surface, surface.runId, loaded])
   const close = () => actions.closeRunSurface?.()
   useEscape(close, !leaving)
-  const own = rereadAfter(actions, () => setVersion(version + 1))
-  const bot = roster.byId?.[surface.botId] ?? roster.byId?.[surface.sessionId]
+  const own = rereadAfter(actions, () => setVersion(current => current + 1))
+  const bot = roster.byId?.[surface.botId] ?? roster.byId?.[run?.botId] ?? roster.byId?.[surface.sessionId]
   const monitor = surface.surface === 'monitor'
   const dialog = run === null
-    ? h('div', { className: 'bt-run-dialog bt-rm bt-rp-empty' }, t('Loading'))
+    ? h('div', { className: 'bt-run-dialog bt-rm bt-rp-empty', role: 'dialog', 'aria-modal': true, 'aria-label': t('Loading'), tabIndex: -1 }, t('Loading'))
     : h('div', { className: `bt-run-dialog ${monitor ? 'bt-rm' : 'bt-rd'}`, role: 'dialog', 'aria-modal': true, 'aria-label': monitor ? t('Monitor view') : t('Run detail') },
-      monitor ? h(RunMonitor, { run, bot, runs, actions: own }) : h(RunDetail, { run, bot, actions: own }))
+      // Keyed by the run: another run starts with its own open phases.
+      monitor ? h(RunMonitor, { key: run.id, run, bot, runs, actions: own }) : h(RunDetail, { key: run.id, run, bot, actions: own }))
   return h('div', { ref, className: 'bt-run-layer', 'data-leaving': leaving || undefined },
     h('div', { className: 'bt-scrim', onMouseDown: close }), dialog)
 }
@@ -357,7 +361,7 @@ export function RunSaveDialog({ target, leaving = false, actions = {} }) {
   const ref = useRef(null)
   const seeded = useRef(null)
   useEffect(() => trapDialogFocus(ref.current), [target.runId])
-  const run = useRun(target.runId, target.sessionId, { running: false })
+  const run = useRun(target.runId, target.sessionId)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [overwrite, setOverwrite] = useState(false)

@@ -27,6 +27,8 @@ const REVIEW_FLOOR = 400
 const STOP_ARM_MS = 3000
 const RUN_MS = 1200
 const RETRY_MS = 2500
+// A run the host keeps not answering for is given up on until the window is shown again.
+const MAX_MISSES = 4
 const START_PLUMBING = 'In Anbot a workflow runs in the background'
 
 // 1.2k / 44.9M / 1.2B: a count short enough that the header stays on one line.
@@ -34,7 +36,8 @@ export const fmtCount = count => (count >= 1e9 ? `${(count / 1e9).toFixed(1)}B` 
   .replace(/\.0([kMB])$/, '$1')
 
 export function runLabel(run) {
-  const phase = run?.phase
+  // A run from the live list says how far it is as a number and a count.
+  const phase = run?.phase ? run.phase : run?.number !== undefined && run?.count > 0 ? { index: run.number - 1, total: run.count } : undefined
   if (run?.status === 'running') return phase && phase.total > 0 ? t('Workflow running {n}/{total}', { n: phase.index + 1, total: phase.total }) : t('Workflow running')
   if (run?.status === 'completed') return t('Workflow completed')
   if (run?.status === 'failed') return t('Workflow needs a look')
@@ -111,35 +114,45 @@ const views = new Map()
 const openness = new Map()
 
 // Reads a run from the host: at once, then again while it goes, and once more whenever
-// `version` moves (after a stop, for instance). A hidden window stops asking.
-export function useRun(runId, sessionId, { running = false, enabled = true, version = 0 } = {}) {
+// `version` moves (after a stop, for instance). A hidden window stops asking and starts
+// again when it is shown; a run the host does not answer for is asked for a few times only.
+export function useRun(runId, sessionId, { enabled = true, version = 0 } = {}) {
   const [run, setRun] = useState(() => views.get(runId) ?? null)
-  const going = useRef(running)
-  going.current = run === null ? running : run.status === 'running'
   useEffect(() => {
     if (!enabled || typeof runId !== 'string') return undefined
     const controller = new AbortController()
     let timer
     let misses = 0
     const load = async () => {
+      let next
+      let failed = false
       try {
-        const next = await call('workflow-run', { runId, sessionId }, controller.signal)
-        if (controller.signal.aborted) return
-        misses = next === null ? misses + 1 : 0
+        next = await call('workflow-run', { runId, sessionId }, controller.signal)
+      } catch {
+        failed = true
+      }
+      if (controller.signal.aborted) return
+      misses = next === undefined || next === null ? misses + 1 : 0
+      // A failed read leaves what was shown; a run the host does not have clears it.
+      if (next !== undefined) {
         if (next !== null) views.set(runId, next)
         setRun(next)
-      } catch {
-        if (controller.signal.aborted) return
-        misses += 1
       }
-      if (misses > 0 || going.current) timer = setTimeout(load, misses > 0 ? RETRY_MS : RUN_MS)
+      // Whether to ask again follows what the host just said, not what was shown before.
+      if (!failed && next?.status === 'running') timer = setTimeout(load, RUN_MS)
+      else if (misses > 0 && misses < MAX_MISSES) timer = setTimeout(load, RETRY_MS)
     }
-    const wake = () => { if (!document.hidden) void load() }
-    void load()
+    const wake = () => {
+      if (document.hidden) return
+      clearTimeout(timer)
+      void load()
+    }
+    if (!document.hidden) void load()
     document.addEventListener('visibilitychange', wake)
     return () => { controller.abort(); clearTimeout(timer); document.removeEventListener('visibilitychange', wake) }
   }, [runId, sessionId, enabled, version])
-  return run
+  // A view of another run, kept from before this surface moved on, is not shown.
+  return run !== null && run.id !== runId ? views.get(runId) ?? null : run
 }
 
 const Dot = ({ tone }) => h('i', { className: 'bt-run-dot', 'data-tone': tone || undefined, 'aria-hidden': true })
@@ -305,7 +318,7 @@ export function RunCard({ run, open: given, bot, actions = {}, narrow = false, o
       h('div', { className: 'bt-swim-acts' },
         actions.openRun === undefined ? null : h('button', { type: 'button', className: 'bt-icon-btn', onClick: (event) => { event.stopPropagation(); actions.openRun(run.id, run.sessionId) }, 'aria-label': t('Open run details'), title: t('Open run details') }, h(ExpandIcon)),
         onToggle === undefined ? null : h('button', { type: 'button', className: 'bt-icon-btn bt-swim-fold', onClick: (event) => { event.stopPropagation(); onToggle() }, 'aria-label': t('Collapse run'), title: t('Collapse run') }, h(ChevronUpIcon)))),
-    h('div', { className: 'bt-swim-body' }, narrow ? h(RunStepFlow, { run, bot }) : h('div', { className: 'bt-swim-grid', style: { gridTemplateColumns: `repeat(${phases.length},minmax(97px,1fr))` } }, phases.map((phase, index) => h(Lane, { key: `${index}:${phase.title}`, phase, run, bot, actions })))),
+    h('div', { className: 'bt-swim-body' }, narrow ? h(RunStepFlow, { run, bot }) : h('div', { className: 'bt-swim-grid', style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(97px,1fr))` } }, phases.map((phase, index) => h(Lane, { key: `${index}:${phase.title}`, phase, run, bot, actions })))),
     h('footer', { className: 'bt-swim-f' },
       h('div', { className: 'bt-swim-arts' }, h(Artifacts, { run }),
         running ? h('span', { className: 'bt-run-empty bt-run-live' }, t('{count} in progress', { count: live })) : why ? h('span', { className: 'bt-run-empty' }, why) : null),
@@ -336,9 +349,10 @@ export function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actio
   const summary = useWorkflow?.(list => (list ?? []).find(run => run.id === runId))
   const nodeRun = fromNode(node.data)
   const [version, setVersion] = useState(0)
-  const run = useRun(runId, sessionId, { running: nodeRun.status === 'running', version })
+  const run = useRun(runId, sessionId, { version })
   const [narrow, setNarrow] = useState(false)
-  const [open, setOpen] = useState(() => openness.get(runId) ?? nodeRun.phases.length <= MAX_LANES)
+  // Folded or open is the user's choice once they made it; until then it follows the phases.
+  const [toggled, setToggled] = useState(() => openness.get(runId))
   const slotRef = useRef(null)
   useEffect(() => {
     const box = slotRef.current
@@ -352,12 +366,16 @@ export function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actio
   }, [])
   // The view is the host's, with the live list's Bot when the card sits in an earlier part.
   const view = run ?? nodeRun
-  const bot = roster.byId?.[summary?.botId] ?? roster.byId?.[sessionId]
-  const after = action => (action === undefined ? undefined : (id) => { setVersion(version + 1); return action(id) })
+  const open = toggled ?? view.phases.length <= MAX_LANES
+  const bot = roster.byId?.[view.botId ?? summary?.botId] ?? roster.byId?.[sessionId]
+  // The card reads the run again once the action has changed it, not while it is on its way.
+  const after = action => (action === undefined ? undefined : async (id) => {
+    try { return await action(id) } finally { setVersion(current => current + 1) }
+  })
   return h('div', { className: 'bt-run-slot', ref: slotRef }, h(RunCard, {
     run: { ...view, id: runId, sessionId: view.sessionId ?? summary?.sessionId ?? sessionId },
     open, bot, narrow,
-    onToggle: () => { openness.set(runId, !open); setOpen(!open) },
+    onToggle: () => { openness.set(runId, !open); setToggled(!open) },
     actions: { ...actions, stopWorkflow: after(actions.stopWorkflow), dismissWorkflow: after(actions.dismissWorkflow) },
   }))
 }
@@ -402,7 +420,7 @@ export function WorkflowReviewCell({ call, sessionId, useWork, actions }) {
       phases.length > 5 ? h('span', { className: 'bt-run-step' }, h('i', { 'aria-hidden': true }, '+'), t('{count} more', { count: phases.length - 5 })) : null) : null,
     script && typeof body === 'string' ? h('pre', { className: 'bt-run-script' }, body) : null,
     h('div', { className: 'bt-run-foot' },
-      typeof body === 'string' ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => setScript(!script) }, script ? t('Hide script') : t('View script')) : null,
+      typeof body === 'string' ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', 'aria-expanded': script, onClick: () => setScript(!script) }, script ? t('Hide script') : t('View script')) : null,
       h('div', { className: 'bt-run-foot-acts' },
         reviewing ? h('span', { className: 'bt-run-empty' }, t('Anbot is reviewing this start')) : null,
         h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: reviewing, onClick: () => answer('reject') }, t('Cancel')),

@@ -32,6 +32,7 @@ globalThis.fetch = async (route, init) => {
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
+const { useRun } = await import('../src/client/workflow-run.js')
 const { RunPanelView, RunSaveDialog, RunSurface } = await import('../src/client/workflow-panel.js')
 
 async function mount(element) {
@@ -254,6 +255,72 @@ test('a workflow saved from the dialog shows in the Definition tab that is alrea
   await act(async () => { dialog.$('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
   // The list reads again without the tab being reopened.
   assert.equal(textOf(panel.$('.bt-rp-saved-name')), 'Notes survey')
+})
+
+const wait = ms => act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
+// The smallest surface: what `useRun` gives for one run.
+function Probe({ runId }) {
+  const run = useRun(runId, 's1')
+  return h('span', null, run === null ? 'none' : `${run.id}:${run.status}`)
+}
+const readsOf = runId => asked.filter(entry => entry.endpoint === 'workflow-run' && entry.payload.runId === runId).length
+
+test('a surface that moves to another run reads that run again while it goes', async (t) => {
+  answers.set('probe-a', { ...RUN, id: 'probe-a', status: 'completed', phase: null })
+  answers.set('probe-b', { ...RUN, id: 'probe-b' })
+  // The new run takes a moment to arrive, as it does over a real connection.
+  routes.set('workflow-run', payload => (payload.runId === 'probe-b'
+    ? new Promise(resolve => setTimeout(() => resolve({ ok: true, value: answers.get('probe-b') }), 30))
+    : { ok: true, value: answers.get(payload.runId) ?? null }))
+  t.after(() => routes.delete('workflow-run'))
+  const view = await mount(h(Probe, { runId: 'probe-a' }))
+  t.after(view.unmount)
+  assert.equal(textOf(view.container.firstChild), 'probe-a:completed')
+  await view.render(h(Probe, { runId: 'probe-b' }))
+  // The run shown before is not passed off as the new one while it is being read.
+  assert.equal(textOf(view.container.firstChild), 'none')
+  await wait(60)
+  assert.equal(textOf(view.container.firstChild), 'probe-b:running')
+  const first = readsOf('probe-b')
+  await wait(1500)
+  assert.ok(readsOf('probe-b') > first, `read ${readsOf('probe-b')} times after the switch, was ${first}`)
+})
+
+test('a hidden window stops asking, and asks again once it is shown', async (t) => {
+  answers.set('probe-c', { ...RUN, id: 'probe-c' })
+  Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+  const view = await mount(h(Probe, { runId: 'probe-c' }))
+  t.after(() => { delete document.hidden; return view.unmount() })
+  await wait(50)
+  assert.equal(readsOf('probe-c'), 0)
+  Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+  await act(async () => { document.dispatchEvent(new window.Event('visibilitychange')) })
+  await wait(50)
+  assert.equal(textOf(view.container.firstChild), 'probe-c:running')
+})
+
+test('a run the host keeps not answering for is given up on after a few tries', async (t) => {
+  const view = await mount(h(Probe, { runId: 'probe-nowhere' }))
+  t.after(view.unmount)
+  // Three more tries, one every RETRY_MS, and then no more.
+  await wait(8300)
+  const gaveUp = readsOf('probe-nowhere')
+  await wait(2700)
+  assert.ok(gaveUp > 0 && readsOf('probe-nowhere') === gaveUp, `read ${readsOf('probe-nowhere')} times, ${gaveUp} before waiting on`)
+})
+
+test('the panel reads the run again once an action has done its work, not while it is on its way', async (t) => {
+  let release
+  answers.set('run-slow', { ...RUN, id: 'run-slow' })
+  const view = await mount(h(RunPanelView, { runId: 'run-slow', sessionId: 's1', bot, actions: { stopWorkflow: () => new Promise(resolve => { release = resolve }) } }))
+  t.after(view.unmount)
+  await view.click(view.$('.bt-run-danger'))
+  await view.click(view.$('.bt-run-danger'))
+  const before = readsOf('run-slow')
+  await wait(60)
+  assert.equal(readsOf('run-slow'), before)
+  await act(async () => { release(); await new Promise(resolve => setTimeout(resolve, 30)) })
+  assert.equal(readsOf('run-slow'), before + 1)
 })
 
 test('the surfaces are wired into the panel, the overlays and the header', () => {

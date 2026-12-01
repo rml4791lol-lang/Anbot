@@ -36242,10 +36242,11 @@ var REVIEW_FLOOR = 400;
 var STOP_ARM_MS2 = 3e3;
 var RUN_MS = 1200;
 var RETRY_MS = 2500;
+var MAX_MISSES = 4;
 var START_PLUMBING = "In Anbot a workflow runs in the background";
 var fmtCount = (count) => (count >= 1e9 ? `${(count / 1e9).toFixed(1)}B` : count >= 1e6 ? `${(count / 1e6).toFixed(1)}M` : count >= 1e3 ? `${(count / 1e3).toFixed(1)}k` : String(count)).replace(/\.0([kMB])$/, "$1");
 function runLabel(run2) {
-  const phase = run2?.phase;
+  const phase = run2?.phase ? run2.phase : run2?.number !== void 0 && run2?.count > 0 ? { index: run2.number - 1, total: run2.count } : void 0;
   if (run2?.status === "running") return phase && phase.total > 0 ? t("Workflow running {n}/{total}", { n: phase.index + 1, total: phase.total }) : t("Workflow running");
   if (run2?.status === "completed") return t("Workflow completed");
   if (run2?.status === "failed") return t("Workflow needs a look");
@@ -36304,32 +36305,36 @@ function fromNode(data) {
 }
 var views = /* @__PURE__ */ new Map();
 var openness = /* @__PURE__ */ new Map();
-function useRun(runId, sessionId, { running = false, enabled = true, version = 0 } = {}) {
+function useRun(runId, sessionId, { enabled = true, version = 0 } = {}) {
   const [run2, setRun] = (0, import_react32.useState)(() => views.get(runId) ?? null);
-  const going = (0, import_react32.useRef)(running);
-  going.current = run2 === null ? running : run2.status === "running";
   (0, import_react32.useEffect)(() => {
     if (!enabled || typeof runId !== "string") return void 0;
     const controller = new AbortController();
     let timer;
     let misses = 0;
     const load = async () => {
+      let next;
+      let failed = false;
       try {
-        const next = await call("workflow-run", { runId, sessionId }, controller.signal);
-        if (controller.signal.aborted) return;
-        misses = next === null ? misses + 1 : 0;
+        next = await call("workflow-run", { runId, sessionId }, controller.signal);
+      } catch {
+        failed = true;
+      }
+      if (controller.signal.aborted) return;
+      misses = next === void 0 || next === null ? misses + 1 : 0;
+      if (next !== void 0) {
         if (next !== null) views.set(runId, next);
         setRun(next);
-      } catch {
-        if (controller.signal.aborted) return;
-        misses += 1;
       }
-      if (misses > 0 || going.current) timer = setTimeout(load, misses > 0 ? RETRY_MS : RUN_MS);
+      if (!failed && next?.status === "running") timer = setTimeout(load, RUN_MS);
+      else if (misses > 0 && misses < MAX_MISSES) timer = setTimeout(load, RETRY_MS);
     };
     const wake = () => {
-      if (!document.hidden) void load();
+      if (document.hidden) return;
+      clearTimeout(timer);
+      void load();
     };
-    void load();
+    if (!document.hidden) void load();
     document.addEventListener("visibilitychange", wake);
     return () => {
       controller.abort();
@@ -36337,7 +36342,7 @@ function useRun(runId, sessionId, { running = false, enabled = true, version = 0
       document.removeEventListener("visibilitychange", wake);
     };
   }, [runId, sessionId, enabled, version]);
-  return run2;
+  return run2 !== null && run2.id !== runId ? views.get(runId) ?? null : run2;
 }
 var Dot = ({ tone }) => (0, import_react32.createElement)("i", { className: "bt-run-dot", "data-tone": tone || void 0, "aria-hidden": true });
 function runNote(run2) {
@@ -36518,7 +36523,7 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
         }, "aria-label": t("Collapse run"), title: t("Collapse run") }, (0, import_react32.createElement)(ChevronUpIcon))
       )
     ),
-    (0, import_react32.createElement)("div", { className: "bt-swim-body" }, narrow ? (0, import_react32.createElement)(RunStepFlow, { run: run2, bot }) : (0, import_react32.createElement)("div", { className: "bt-swim-grid", style: { gridTemplateColumns: `repeat(${phases.length},minmax(97px,1fr))` } }, phases.map((phase, index) => (0, import_react32.createElement)(Lane, { key: `${index}:${phase.title}`, phase, run: run2, bot, actions })))),
+    (0, import_react32.createElement)("div", { className: "bt-swim-body" }, narrow ? (0, import_react32.createElement)(RunStepFlow, { run: run2, bot }) : (0, import_react32.createElement)("div", { className: "bt-swim-grid", style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(97px,1fr))` } }, phases.map((phase, index) => (0, import_react32.createElement)(Lane, { key: `${index}:${phase.title}`, phase, run: run2, bot, actions })))),
     (0, import_react32.createElement)(
       "footer",
       { className: "bt-swim-f" },
@@ -36563,9 +36568,9 @@ function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actions = {}
   const summary = useWorkflow?.((list) => (list ?? []).find((run3) => run3.id === runId));
   const nodeRun = fromNode(node.data);
   const [version, setVersion] = (0, import_react32.useState)(0);
-  const run2 = useRun(runId, sessionId, { running: nodeRun.status === "running", version });
+  const run2 = useRun(runId, sessionId, { version });
   const [narrow, setNarrow] = (0, import_react32.useState)(false);
-  const [open, setOpen] = (0, import_react32.useState)(() => openness.get(runId) ?? nodeRun.phases.length <= MAX_LANES);
+  const [toggled, setToggled] = (0, import_react32.useState)(() => openness.get(runId));
   const slotRef = (0, import_react32.useRef)(null);
   (0, import_react32.useEffect)(() => {
     const box = slotRef.current;
@@ -36577,10 +36582,14 @@ function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actions = {}
     return () => observer.disconnect();
   }, []);
   const view = run2 ?? nodeRun;
-  const bot = roster.byId?.[summary?.botId] ?? roster.byId?.[sessionId];
-  const after = (action) => action === void 0 ? void 0 : (id) => {
-    setVersion(version + 1);
-    return action(id);
+  const open = toggled ?? view.phases.length <= MAX_LANES;
+  const bot = roster.byId?.[view.botId ?? summary?.botId] ?? roster.byId?.[sessionId];
+  const after = (action) => action === void 0 ? void 0 : async (id) => {
+    try {
+      return await action(id);
+    } finally {
+      setVersion((current2) => current2 + 1);
+    }
   };
   return (0, import_react32.createElement)("div", { className: "bt-run-slot", ref: slotRef }, (0, import_react32.createElement)(RunCard, {
     run: { ...view, id: runId, sessionId: view.sessionId ?? summary?.sessionId ?? sessionId },
@@ -36589,7 +36598,7 @@ function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actions = {}
     narrow,
     onToggle: () => {
       openness.set(runId, !open);
-      setOpen(!open);
+      setToggled(!open);
     },
     actions: { ...actions, stopWorkflow: after(actions.stopWorkflow), dismissWorkflow: after(actions.dismissWorkflow) }
   }));
@@ -36643,7 +36652,7 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions }) {
     (0, import_react32.createElement)(
       "div",
       { className: "bt-run-foot" },
-      typeof body === "string" ? (0, import_react32.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => setScript(!script) }, script ? t("Hide script") : t("View script")) : null,
+      typeof body === "string" ? (0, import_react32.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", "aria-expanded": script, onClick: () => setScript(!script) }, script ? t("Hide script") : t("View script")) : null,
       (0, import_react32.createElement)(
         "div",
         { className: "bt-run-foot-acts" },
@@ -64127,9 +64136,12 @@ var copyText2 = async (text) => {
   }
 };
 var nextFrame = (task) => typeof requestAnimationFrame === "function" ? requestAnimationFrame(task) : setTimeout(task, 0);
-var rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, typeof action === "function" && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowSave|workflowRunDefinition)$/.test(name) ? (...args) => {
-  bump();
-  return action(...args);
+var rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, typeof action === "function" && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowSave|workflowRunDefinition)$/.test(name) ? async (...args) => {
+  try {
+    return await action(...args);
+  } finally {
+    bump();
+  }
 } : action]));
 var slugPreview = (name) => String(name ?? "").trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 64);
 var definitionReaders = /* @__PURE__ */ new Set();
@@ -64350,13 +64362,13 @@ function RunDefinition({ run: run2, bot, actions }) {
 function RunPanelView({ runId, sessionId, bot, actions = {} }) {
   const [tab, setTab] = (0, import_react96.useState)("run");
   const [version, setVersion] = (0, import_react96.useState)(0);
-  const run2 = useRun(runId, sessionId, { running: true, version });
+  const run2 = useRun(runId, sessionId, { version });
   (0, import_react96.useEffect)(() => {
     const reread = () => setVersion((current2) => current2 + 1);
     definitionReaders.add(reread);
     return () => definitionReaders.delete(reread);
   }, []);
-  const own = rereadAfter(actions, () => setVersion(version + 1));
+  const own = rereadAfter(actions, () => setVersion((current2) => current2 + 1));
   if (run2 === null) return (0, import_react96.createElement)("div", { className: "bt-rp bt-rp-empty" }, t("Loading"));
   const running = run2.status === "running";
   const files = run2.artifacts?.length ?? 0;
@@ -64600,17 +64612,19 @@ function RunDetail({ run: run2, bot, actions }) {
 function RunSurface({ surface, runs = [], roster, leaving = false, actions = {} }) {
   const ref = (0, import_react96.useRef)(null);
   const [version, setVersion] = (0, import_react96.useState)(0);
-  (0, import_react96.useEffect)(() => trapDialogFocus(ref.current), [surface.surface, surface.runId]);
-  const run2 = useRun(surface.runId, surface.sessionId, { running: true, version });
+  const run2 = useRun(surface.runId, surface.sessionId, { version });
+  const loaded = run2 !== null;
+  (0, import_react96.useEffect)(() => loaded ? trapDialogFocus(ref.current) : void 0, [surface.surface, surface.runId, loaded]);
   const close = () => actions.closeRunSurface?.();
   useEscape(close, !leaving);
-  const own = rereadAfter(actions, () => setVersion(version + 1));
-  const bot = roster.byId?.[surface.botId] ?? roster.byId?.[surface.sessionId];
+  const own = rereadAfter(actions, () => setVersion((current2) => current2 + 1));
+  const bot = roster.byId?.[surface.botId] ?? roster.byId?.[run2?.botId] ?? roster.byId?.[surface.sessionId];
   const monitor = surface.surface === "monitor";
-  const dialog = run2 === null ? (0, import_react96.createElement)("div", { className: "bt-run-dialog bt-rm bt-rp-empty" }, t("Loading")) : (0, import_react96.createElement)(
+  const dialog = run2 === null ? (0, import_react96.createElement)("div", { className: "bt-run-dialog bt-rm bt-rp-empty", role: "dialog", "aria-modal": true, "aria-label": t("Loading"), tabIndex: -1 }, t("Loading")) : (0, import_react96.createElement)(
     "div",
     { className: `bt-run-dialog ${monitor ? "bt-rm" : "bt-rd"}`, role: "dialog", "aria-modal": true, "aria-label": monitor ? t("Monitor view") : t("Run detail") },
-    monitor ? (0, import_react96.createElement)(RunMonitor, { run: run2, bot, runs, actions: own }) : (0, import_react96.createElement)(RunDetail, { run: run2, bot, actions: own })
+    // Keyed by the run: another run starts with its own open phases.
+    monitor ? (0, import_react96.createElement)(RunMonitor, { key: run2.id, run: run2, bot, runs, actions: own }) : (0, import_react96.createElement)(RunDetail, { key: run2.id, run: run2, bot, actions: own })
   );
   return (0, import_react96.createElement)(
     "div",
@@ -64623,7 +64637,7 @@ function RunSaveDialog({ target, leaving = false, actions = {} }) {
   const ref = (0, import_react96.useRef)(null);
   const seeded = (0, import_react96.useRef)(null);
   (0, import_react96.useEffect)(() => trapDialogFocus(ref.current), [target.runId]);
-  const run2 = useRun(target.runId, target.sessionId, { running: false });
+  const run2 = useRun(target.runId, target.sessionId);
   const [name, setName] = (0, import_react96.useState)("");
   const [description, setDescription] = (0, import_react96.useState)("");
   const [overwrite, setOverwrite] = (0, import_react96.useState)(false);
