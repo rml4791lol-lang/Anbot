@@ -231,6 +231,31 @@ test('the run detail indexes the phases and opens each card on demand', async (t
   assert.deepEqual(acted, ['close'])
 })
 
+test('a workflow saved from the dialog shows in the Definition tab that is already open', async (t) => {
+  let defs = []
+  routes.set('workflow-definitions', () => ({ ok: true, value: defs }))
+  routes.set('workflow-run-save', (payload) => {
+    defs = [{ id: 'notes-survey', name: payload.name, description: '', phases: [] }]
+    return { ok: true, value: { saved: true, definition: defs[0] } }
+  })
+  t.after(() => { routes.delete('workflow-definitions'); routes.delete('workflow-run-save') })
+  answers.set('run-live', { ...RUN, id: 'run-live', status: 'completed', phase: null, script: 'return 1' })
+  const panel = await mount(h(RunPanelView, { runId: 'run-live', sessionId: 's1', bot, actions: {} }))
+  t.after(panel.unmount)
+  await panel.click(panel.$$('.bt-rp-tab')[2])
+  assert.equal(panel.$('.bt-rp-saved'), null)
+  const dialog = await mount(h(RunSaveDialog, { target: { runId: 'run-live', sessionId: 's1' }, actions: {} }))
+  t.after(dialog.unmount)
+  const name = dialog.$('input.bt-rs-input')
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(name, 'Notes survey')
+    name.dispatchEvent(new window.Event('input', { bubbles: true }))
+  })
+  await act(async () => { dialog.$('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+  // The list reads again without the tab being reopened.
+  assert.equal(textOf(panel.$('.bt-rp-saved-name')), 'Notes survey')
+})
+
 test('the surfaces are wired into the panel, the overlays and the header', () => {
   const read = name => readFileSync(new URL(`../src/client/${name}`, import.meta.url), 'utf8')
   assert.match(read('index.js'), /\[RUN_PANEL_CSS, 'workflow-panel'\]/)

@@ -17,10 +17,13 @@ import { contentText, elapsedLabel, toolArgs } from './text.js'
 const MAX_LANES = 16
 // A lane shows this many subagents; the rest sit behind one door.
 const SHOWN_MEMBERS = 2
-// Below this card width the lanes become a vertical step flow (#55).
+// Below this much room in the chat the lanes become a vertical step flow (#55). It is about
+// the room the chat gives the card, not the card's own width: a one-phase card is 264 wide.
 const NARROW_WIDTH = 480
 // Steps shown at once in the narrow flow, around the one that is going.
 const STEP_WINDOW = 12
+// The review card holds two buttons on one line, so its floor is above the run card's.
+const REVIEW_FLOOR = 400
 const STOP_ARM_MS = 3000
 const RUN_MS = 1200
 const RETRY_MS = 2500
@@ -55,7 +58,8 @@ export function reasonLabel(run) {
 
 // What a subagent's row says after its name: how long it took, that it is going, or why it ended.
 export function memberNote(member) {
-  if (member.state === 'completed') return elapsedLabel(member.ms ?? 0)
+  // Under a second did take time; "0s" would read as no measurement.
+  if (member.state === 'completed') return member.ms > 0 && member.ms < 1000 ? t('<1s') : elapsedLabel(member.ms ?? 0)
   if (member.state === 'running') return t('Now')
   return t(member.state === 'failed' ? 'Failed' : member.state === 'cancelled' ? 'Cancelled' : 'Interrupted')
 }
@@ -226,8 +230,10 @@ const byUrgency = (a, b) => (URGENCY[a.state] ?? 3) - (URGENCY[b.state] ?? 3)
 function Lane({ phase, run, bot, actions }) {
   const shown = [...phase.members].sort(byUrgency).slice(0, SHOWN_MEMBERS)
   const rest = phase.members.length - shown.length
-  const count = phase.members.length === 0 ? phaseLabel(phase.state) : `${phase.settled}/${phase.started}`
-  const empty = phase.state === 'pending' || phase.state === 'active' ? t('No subagent yet') : t('Ran without a subagent')
+  // A phase nothing reached says so under its name; a count here would crowd the name out
+  // of a narrow lane.
+  const count = phase.state === 'pending' ? '' : phase.members.length === 0 ? phaseLabel(phase.state) : `${phase.settled}/${phase.started}`
+  const empty = phase.state === 'pending' || phase.state === 'active' ? t('No subagent yet') : t('Script only')
   return h('div', { className: 'bt-sw-col', 'data-s': phase.state },
     h('div', { className: 'bt-sw-ph' },
       h('i', { className: 'bt-sw-lamp', 'data-s': phase.state, 'aria-hidden': true }),
@@ -269,13 +275,15 @@ function RunStepFlow({ run, bot }) {
     hidden > 0 ? h('div', { className: 'bt-stp-more' }, t('{count} more steps', { count: hidden })) : null)
 }
 
-// The card is as wide as its phases need and no wider: 118px a lane, 28px of padding,
-// between 264 and 800. A narrower column lets the lanes slide sideways.
-export const cardWidth = (count) => (count > 0 ? `min(calc(${Math.min(count, MAX_LANES)} * 118px + 28px), 100%)` : undefined)
+// The card is as wide as its phases need and no wider: 118px a lane and 28px of padding,
+// never under its floor or over 800. Past that the lanes slide sideways inside the card.
+export const cardWidth = (count, floor = 264) => (count > 0
+  ? `min(max(${floor}px, calc(${Math.min(count, MAX_LANES)} * 118px + 28px)), min(800px, 100%))`
+  : `min(${floor}px, 100%)`)
 
 // The whole card. Open, it is a lane per phase; closed, three lines under one toggle. A
 // run with more phases than lanes can hold stays closed, and a narrow card is a step flow.
-export function RunCard({ run, open: given, bot, actions = {}, narrow = false, onToggle, rootRef }) {
+export function RunCard({ run, open: given, bot, actions = {}, narrow = false, onToggle }) {
   const phases = run.phases ?? []
   const open = given ?? phases.length <= MAX_LANES
   const running = run.status === 'running'
@@ -303,7 +311,7 @@ export function RunCard({ run, open: given, bot, actions = {}, narrow = false, o
         running ? h('span', { className: 'bt-run-empty bt-run-live' }, t('{count} in progress', { count: live })) : why ? h('span', { className: 'bt-run-empty' }, why) : null),
       h('div', { className: 'bt-swim-foot' }, running && canStop ? h(StopButton, { run, actions }) : h(RunActions, { run, actions }))))
   return h('div', {
-    ref: rootRef, className: 'bt-run', 'data-open': open, 'data-narrow': narrow || undefined, 'data-status': run.status,
+    className: 'bt-run', 'data-open': open, 'data-narrow': narrow || undefined, 'data-status': run.status,
     role: 'region', 'aria-label': t('Workflow'), style: width === undefined ? undefined : { width },
   },
     h('div', { className: 'bt-run-part', 'data-part': 'over' }, h('div', { className: 'bt-run-clip' }, overview)),
@@ -331,26 +339,27 @@ export function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actio
   const run = useRun(runId, sessionId, { running: nodeRun.status === 'running', version })
   const [narrow, setNarrow] = useState(false)
   const [open, setOpen] = useState(() => openness.get(runId) ?? nodeRun.phases.length <= MAX_LANES)
-  const rootRef = useRef(null)
+  const slotRef = useRef(null)
   useEffect(() => {
-    const box = rootRef.current
+    const box = slotRef.current
     if (box === null || typeof ResizeObserver !== 'function') return undefined
+    // The slot takes the room the chat gives; the card inside keeps its own width.
     const measure = () => setNarrow(box.clientWidth < NARROW_WIDTH)
     const observer = new ResizeObserver(measure)
     observer.observe(box)
     measure()
     return () => observer.disconnect()
-  }, [open])
+  }, [])
   // The view is the host's, with the live list's Bot when the card sits in an earlier part.
   const view = run ?? nodeRun
   const bot = roster.byId?.[summary?.botId] ?? roster.byId?.[sessionId]
   const after = action => (action === undefined ? undefined : (id) => { setVersion(version + 1); return action(id) })
-  return h(RunCard, {
+  return h('div', { className: 'bt-run-slot', ref: slotRef }, h(RunCard, {
     run: { ...view, id: runId, sessionId: view.sessionId ?? summary?.sessionId ?? sessionId },
-    open, bot, narrow, rootRef,
+    open, bot, narrow,
     onToggle: () => { openness.set(runId, !open); setOpen(!open) },
     actions: { ...actions, stopWorkflow: after(actions.stopWorkflow), dismissWorkflow: after(actions.dismissWorkflow) },
-  })
+  }))
 }
 
 // What the user answered to a start in this window, so the call's own result can be worded.
@@ -360,7 +369,7 @@ const decided = new Map()
 // names the workflow and its phases, shows the script on request, and starts or drops it.
 export function WorkflowReviewCell({ call, sessionId, useWork, actions }) {
   const done = call.kind === 'tool-result'
-  const { value } = toolArgs(call)
+  const { text, value } = toolArgs(call)
   const callId = call.callId
   const meta = value('meta')
   const name = typeof meta?.name === 'string' && meta.name.trim() !== '' ? meta.name : t('Workflow')
@@ -379,9 +388,10 @@ export function WorkflowReviewCell({ call, sessionId, useWork, actions }) {
   }
   if (approvalId === '') return null
   const phases = (Array.isArray(meta?.phases) ? meta.phases : []).map(phase => phase?.title).filter(title => typeof title === 'string' && title !== '')
-  const body = value('script')
+  // The shell's argument view serves objects through `value` and strings through `text`.
+  const body = text('script')
   const answer = (choice) => { decided.set(callId, choice); void actions.answerApproval?.(approvalId, choice) }
-  return h('div', { className: 'bt-run bt-run-review', 'data-status': 'review', role: 'region', 'aria-label': t('Workflow waiting for you') },
+  return h('div', { className: 'bt-run bt-run-review', 'data-status': 'review', role: 'region', 'aria-label': t('Workflow waiting for you'), style: { width: cardWidth(phases.length, REVIEW_FLOOR) } },
     h('div', { className: 'bt-run-head' },
       h('span', { className: 'bt-run-ico' }, h(WorkflowIcon)),
       h('span', { className: 'bt-run-title' }, name),
@@ -400,7 +410,8 @@ export function WorkflowReviewCell({ call, sessionId, useWork, actions }) {
 }
 
 export const RUN_CSS = `
-.bt-run{position:relative;max-width:100%;background:var(--bt-card);border:.5px solid var(--bt-line-2);border-radius:12px;box-shadow:var(--bt-card-shadow);color:var(--bt-ink);font-family:inherit;font-size:13px;line-height:18px;text-align:left}
+.bt-run-slot{display:block;width:100%;min-width:0}
+.bt-run{position:relative;max-width:100%;container:bt-run / inline-size;background:var(--bt-card);border:.5px solid var(--bt-line-2);border-radius:12px;box-shadow:var(--bt-card-shadow);color:var(--bt-ink);font-family:inherit;font-size:13px;line-height:18px;text-align:left}
 .bt-run[data-open=false]{transition:border-color .12s ease}
 .bt-run[data-open=false]:hover{border-color:color-mix(in srgb,var(--bt-ink) 24%,transparent)}
 .bt-run[data-open=true]{overflow:hidden}
@@ -474,6 +485,17 @@ button.bt-run-toggle{cursor:pointer}
 .bt-swim-f{flex:none;display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border-top:.5px solid var(--bt-line)}
 .bt-swim-arts{display:flex;align-items:center;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .bt-swim-foot{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
+/* A card of few phases is narrow: the run's name keeps a line of its own, the facts and the
+file names wait for the panel, and below 480 the footer keeps its room for the buttons. */
+@container bt-run (max-width:659px){
+.bt-swim-h{height:auto;min-height:46px;flex-wrap:wrap;padding:6px 14px}
+.bt-swim-name{order:5;flex:1 1 100%;margin-top:1px}
+.bt-swim-meta{display:none}
+.bt-swim-acts{margin-left:auto}
+.bt-sw-pn{font-size:10px;line-height:14px}
+.bt-swim-arts .bt-run-art>span:last-child{display:none}
+}
+@container bt-run (max-width:479px){.bt-swim-arts .bt-run-empty{display:none}}
 @keyframes bt-run-beat{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--bt-green) 18%,transparent)}50%{box-shadow:0 0 0 5.5px color-mix(in srgb,var(--bt-green) 5%,transparent)}}
 @keyframes bt-run-halo{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bt-green) 55%,transparent)}75%,100%{box-shadow:0 0 0 4px transparent}}
 /* A narrow card keeps its head to the state, and gives the footer two rows. */
@@ -509,7 +531,9 @@ button.bt-run-toggle{cursor:pointer}
 /* A start that waits for the user's word. */
 .bt-run-review{padding:11px 13px 12px}
 /* The header's chip: how far the run is while it goes, a mark once it needs a look. */
-.bt-head-runs{display:flex;align-items:center;gap:6px;align-self:flex-start;min-width:0}
+/* The header hands pointer events to the chat below; the island opts back in, and so must
+   the chip that sits beside it. */
+.bt-head-runs{display:flex;align-items:center;gap:6px;align-self:flex-start;min-width:0;pointer-events:auto}
 .bt-island-chip.bt-run-chip{gap:5px}
 .bt-run-chip svg{width:13px;height:13px}
 .bt-island-chip[data-attention]{background:color-mix(in srgb,var(--bt-star) 16%,transparent);color:var(--bt-warn)}
@@ -517,7 +541,7 @@ button.bt-run-toggle{cursor:pointer}
 .bt-run-plan{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .bt-run-step{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px 0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font-size:11px;line-height:16px}
 .bt-run-step i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--bt-hover);color:var(--bt-ink-3);font-style:normal;font-size:10px;line-height:14px;text-align:center}
-.bt-run-script{margin:10px 0 0;max-height:260px;overflow:auto;padding:9px 10px;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre}
+.bt-run-script{margin:10px 0 0;max-height:260px;overflow:auto;padding:9px 10px;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre-wrap;overflow-wrap:anywhere}
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-lamp,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-badge,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-stp-node::after{animation:none}

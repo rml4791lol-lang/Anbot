@@ -161,10 +161,11 @@ var JA = {
   "{count} more steps": "他 {count} ステップ",
   "Subagent": "サブエージェント",
   "No subagent yet": "サブエージェントはまだいません",
-  "Ran without a subagent": "サブエージェントなしで実行",
+  "Script only": "スクリプトのみ",
   "Not started": "未開始",
   "Unknown status": "不明な状態",
   "Now": "実行中",
+  "<1s": "<1秒",
   "Interrupted in “{title}”": "「{title}」で中断",
   "Failed in “{title}”": "「{title}」で失敗",
   "Anbot restarted while it ran": "実行中に Anbot が再起動しました",
@@ -3701,10 +3702,11 @@ var KO = {
   "{count} more steps": "{count}단계 더",
   "Subagent": "서브에이전트",
   "No subagent yet": "아직 서브에이전트가 없음",
-  "Ran without a subagent": "서브에이전트 없이 실행",
+  "Script only": "스크립트만",
   "Not started": "시작 전",
   "Unknown status": "알 수 없는 상태",
   "Now": "지금",
+  "<1s": "<1초",
   "Interrupted in “{title}”": "「{title}」에서 중단됨",
   "Failed in “{title}”": "「{title}」에서 실패",
   "Anbot restarted while it ran": "실행 중에 Anbot이 다시 시작됨",
@@ -7286,10 +7288,11 @@ var ES = {
   "{count} more steps": "{count} pasos más",
   "Subagent": "Subagente",
   "No subagent yet": "Aún sin subagente",
-  "Ran without a subagent": "Se ejecutó sin subagente",
+  "Script only": "Solo script",
   "Not started": "Sin empezar",
   "Unknown status": "Estado desconocido",
   "Now": "Ahora",
+  "<1s": "<1 s",
   "Interrupted in “{title}”": "Interrumpido en «{title}»",
   "Failed in “{title}”": "Falló en «{title}»",
   "Anbot restarted while it ran": "Anbot se reinició mientras se ejecutaba",
@@ -10871,10 +10874,11 @@ var FR = {
   "{count} more steps": "{count} étapes de plus",
   "Subagent": "Sous-agent",
   "No subagent yet": "Aucun sous-agent pour l’instant",
-  "Ran without a subagent": "Exécuté sans sous-agent",
+  "Script only": "Script seul",
   "Not started": "Non commencé",
   "Unknown status": "État inconnu",
   "Now": "Maintenant",
+  "<1s": "<1 s",
   "Interrupted in “{title}”": "Interrompu pendant « {title} »",
   "Failed in “{title}”": "Échec pendant « {title} »",
   "Anbot restarted while it ran": "Anbot a redémarré pendant l’exécution",
@@ -14411,10 +14415,11 @@ var DE = {
   "{count} more steps": "{count} weitere Schritte",
   "Subagent": "Subagent",
   "No subagent yet": "Noch kein Subagent",
-  "Ran without a subagent": "Ohne Subagenten ausgeführt",
+  "Script only": "Nur Skript",
   "Not started": "Nicht begonnen",
   "Unknown status": "Unbekannter Status",
   "Now": "Jetzt",
+  "<1s": "<1 s",
   "Interrupted in “{title}”": "Abgebrochen bei „{title}“",
   "Failed in “{title}”": "Fehlgeschlagen bei „{title}“",
   "Anbot restarted while it ran": "Anbot wurde während des Laufs neu gestartet",
@@ -17998,10 +18003,11 @@ var ZH = {
   "{count} more steps": "还有 {count} 步",
   "Subagent": "子代理",
   "No subagent yet": "还没有子代理",
-  "Ran without a subagent": "主代理直接执行",
+  "Script only": "仅脚本",
   "Not started": "未开始",
   "Unknown status": "未知状态",
   "Now": "现在",
+  "<1s": "<1秒",
   "Interrupted in “{title}”": "中断于「{title}」",
   "Failed in “{title}”": "失败于「{title}」",
   "Anbot restarted while it ran": "运行途中 Anbot 重启了",
@@ -36232,6 +36238,7 @@ var MAX_LANES = 16;
 var SHOWN_MEMBERS = 2;
 var NARROW_WIDTH = 480;
 var STEP_WINDOW = 12;
+var REVIEW_FLOOR = 400;
 var STOP_ARM_MS2 = 3e3;
 var RUN_MS = 1200;
 var RETRY_MS = 2500;
@@ -36256,7 +36263,7 @@ function reasonLabel(run2) {
   return "";
 }
 function memberNote(member) {
-  if (member.state === "completed") return elapsedLabel(member.ms ?? 0);
+  if (member.state === "completed") return member.ms > 0 && member.ms < 1e3 ? t("<1s") : elapsedLabel(member.ms ?? 0);
   if (member.state === "running") return t("Now");
   return t(member.state === "failed" ? "Failed" : member.state === "cancelled" ? "Cancelled" : "Interrupted");
 }
@@ -36412,8 +36419,8 @@ var byUrgency = (a, b) => (URGENCY[a.state] ?? 3) - (URGENCY[b.state] ?? 3);
 function Lane({ phase, run: run2, bot, actions }) {
   const shown = [...phase.members].sort(byUrgency).slice(0, SHOWN_MEMBERS);
   const rest = phase.members.length - shown.length;
-  const count = phase.members.length === 0 ? phaseLabel(phase.state) : `${phase.settled}/${phase.started}`;
-  const empty = phase.state === "pending" || phase.state === "active" ? t("No subagent yet") : t("Ran without a subagent");
+  const count = phase.state === "pending" ? "" : phase.members.length === 0 ? phaseLabel(phase.state) : `${phase.settled}/${phase.started}`;
+  const empty = phase.state === "pending" || phase.state === "active" ? t("No subagent yet") : t("Script only");
   return (0, import_react32.createElement)(
     "div",
     { className: "bt-sw-col", "data-s": phase.state },
@@ -36471,8 +36478,8 @@ function RunStepFlow({ run: run2, bot }) {
     hidden > 0 ? (0, import_react32.createElement)("div", { className: "bt-stp-more" }, t("{count} more steps", { count: hidden })) : null
   );
 }
-var cardWidth = (count) => count > 0 ? `min(calc(${Math.min(count, MAX_LANES)} * 118px + 28px), 100%)` : void 0;
-function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, onToggle, rootRef }) {
+var cardWidth = (count, floor = 264) => count > 0 ? `min(max(${floor}px, calc(${Math.min(count, MAX_LANES)} * 118px + 28px)), min(800px, 100%))` : `min(${floor}px, 100%)`;
+function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, onToggle }) {
   const phases = run2.phases ?? [];
   const open = given ?? phases.length <= MAX_LANES;
   const running = run2.status === "running";
@@ -36527,7 +36534,6 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
   return (0, import_react32.createElement)(
     "div",
     {
-      ref: rootRef,
       className: "bt-run",
       "data-open": open,
       "data-narrow": narrow || void 0,
@@ -36560,39 +36566,38 @@ function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actions = {}
   const run2 = useRun(runId, sessionId, { running: nodeRun.status === "running", version });
   const [narrow, setNarrow] = (0, import_react32.useState)(false);
   const [open, setOpen] = (0, import_react32.useState)(() => openness.get(runId) ?? nodeRun.phases.length <= MAX_LANES);
-  const rootRef = (0, import_react32.useRef)(null);
+  const slotRef = (0, import_react32.useRef)(null);
   (0, import_react32.useEffect)(() => {
-    const box = rootRef.current;
+    const box = slotRef.current;
     if (box === null || typeof ResizeObserver !== "function") return void 0;
     const measure = () => setNarrow(box.clientWidth < NARROW_WIDTH);
     const observer = new ResizeObserver(measure);
     observer.observe(box);
     measure();
     return () => observer.disconnect();
-  }, [open]);
+  }, []);
   const view = run2 ?? nodeRun;
   const bot = roster.byId?.[summary?.botId] ?? roster.byId?.[sessionId];
   const after = (action) => action === void 0 ? void 0 : (id) => {
     setVersion(version + 1);
     return action(id);
   };
-  return (0, import_react32.createElement)(RunCard, {
+  return (0, import_react32.createElement)("div", { className: "bt-run-slot", ref: slotRef }, (0, import_react32.createElement)(RunCard, {
     run: { ...view, id: runId, sessionId: view.sessionId ?? summary?.sessionId ?? sessionId },
     open,
     bot,
     narrow,
-    rootRef,
     onToggle: () => {
       openness.set(runId, !open);
       setOpen(!open);
     },
     actions: { ...actions, stopWorkflow: after(actions.stopWorkflow), dismissWorkflow: after(actions.dismissWorkflow) }
-  });
+  }));
 }
 var decided = /* @__PURE__ */ new Map();
 function WorkflowReviewCell({ call: call2, sessionId, useWork, actions }) {
   const done = call2.kind === "tool-result";
-  const { value } = toolArgs(call2);
+  const { text, value } = toolArgs(call2);
   const callId = call2.callId;
   const meta = value("meta");
   const name = typeof meta?.name === "string" && meta.name.trim() !== "" ? meta.name : t("Workflow");
@@ -36612,14 +36617,14 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions }) {
   }
   if (approvalId === "") return null;
   const phases = (Array.isArray(meta?.phases) ? meta.phases : []).map((phase) => phase?.title).filter((title) => typeof title === "string" && title !== "");
-  const body = value("script");
+  const body = text("script");
   const answer = (choice) => {
     decided.set(callId, choice);
     void actions.answerApproval?.(approvalId, choice);
   };
   return (0, import_react32.createElement)(
     "div",
-    { className: "bt-run bt-run-review", "data-status": "review", role: "region", "aria-label": t("Workflow waiting for you") },
+    { className: "bt-run bt-run-review", "data-status": "review", role: "region", "aria-label": t("Workflow waiting for you"), style: { width: cardWidth(phases.length, REVIEW_FLOOR) } },
     (0, import_react32.createElement)(
       "div",
       { className: "bt-run-head" },
@@ -36650,7 +36655,8 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions }) {
   );
 }
 var RUN_CSS = `
-.bt-run{position:relative;max-width:100%;background:var(--bt-card);border:.5px solid var(--bt-line-2);border-radius:12px;box-shadow:var(--bt-card-shadow);color:var(--bt-ink);font-family:inherit;font-size:13px;line-height:18px;text-align:left}
+.bt-run-slot{display:block;width:100%;min-width:0}
+.bt-run{position:relative;max-width:100%;container:bt-run / inline-size;background:var(--bt-card);border:.5px solid var(--bt-line-2);border-radius:12px;box-shadow:var(--bt-card-shadow);color:var(--bt-ink);font-family:inherit;font-size:13px;line-height:18px;text-align:left}
 .bt-run[data-open=false]{transition:border-color .12s ease}
 .bt-run[data-open=false]:hover{border-color:color-mix(in srgb,var(--bt-ink) 24%,transparent)}
 .bt-run[data-open=true]{overflow:hidden}
@@ -36724,6 +36730,17 @@ button.bt-run-toggle{cursor:pointer}
 .bt-swim-f{flex:none;display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border-top:.5px solid var(--bt-line)}
 .bt-swim-arts{display:flex;align-items:center;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .bt-swim-foot{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
+/* A card of few phases is narrow: the run's name keeps a line of its own, the facts and the
+file names wait for the panel, and below 480 the footer keeps its room for the buttons. */
+@container bt-run (max-width:659px){
+.bt-swim-h{height:auto;min-height:46px;flex-wrap:wrap;padding:6px 14px}
+.bt-swim-name{order:5;flex:1 1 100%;margin-top:1px}
+.bt-swim-meta{display:none}
+.bt-swim-acts{margin-left:auto}
+.bt-sw-pn{font-size:10px;line-height:14px}
+.bt-swim-arts .bt-run-art>span:last-child{display:none}
+}
+@container bt-run (max-width:479px){.bt-swim-arts .bt-run-empty{display:none}}
 @keyframes bt-run-beat{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--bt-green) 18%,transparent)}50%{box-shadow:0 0 0 5.5px color-mix(in srgb,var(--bt-green) 5%,transparent)}}
 @keyframes bt-run-halo{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bt-green) 55%,transparent)}75%,100%{box-shadow:0 0 0 4px transparent}}
 /* A narrow card keeps its head to the state, and gives the footer two rows. */
@@ -36759,7 +36776,9 @@ button.bt-run-toggle{cursor:pointer}
 /* A start that waits for the user's word. */
 .bt-run-review{padding:11px 13px 12px}
 /* The header's chip: how far the run is while it goes, a mark once it needs a look. */
-.bt-head-runs{display:flex;align-items:center;gap:6px;align-self:flex-start;min-width:0}
+/* The header hands pointer events to the chat below; the island opts back in, and so must
+   the chip that sits beside it. */
+.bt-head-runs{display:flex;align-items:center;gap:6px;align-self:flex-start;min-width:0;pointer-events:auto}
 .bt-island-chip.bt-run-chip{gap:5px}
 .bt-run-chip svg{width:13px;height:13px}
 .bt-island-chip[data-attention]{background:color-mix(in srgb,var(--bt-star) 16%,transparent);color:var(--bt-warn)}
@@ -36767,7 +36786,7 @@ button.bt-run-toggle{cursor:pointer}
 .bt-run-plan{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .bt-run-step{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px 0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font-size:11px;line-height:16px}
 .bt-run-step i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--bt-hover);color:var(--bt-ink-3);font-style:normal;font-size:10px;line-height:14px;text-align:center}
-.bt-run-script{margin:10px 0 0;max-height:260px;overflow:auto;padding:9px 10px;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre}
+.bt-run-script{margin:10px 0 0;max-height:260px;overflow:auto;padding:9px 10px;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre-wrap;overflow-wrap:anywhere}
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-lamp,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-badge,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-stp-node::after{animation:none}
@@ -64113,7 +64132,11 @@ var rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions).
   return action(...args);
 } : action]));
 var slugPreview = (name) => String(name ?? "").trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 64);
-var emptyPhase = (phase) => t(phase.state === "pending" || phase.state === "active" ? "No subagent yet" : "Ran without a subagent");
+var definitionReaders = /* @__PURE__ */ new Set();
+var definitionsChanged = () => {
+  for (const read of definitionReaders) read();
+};
+var emptyPhase = (phase) => t(phase.state === "pending" || phase.state === "active" ? "No subagent yet" : "Script only");
 var runFacts = (run2) => {
   const phases = run2.phases ?? [];
   return [
@@ -64230,19 +64253,22 @@ function RunFiles({ run: run2 }) {
     (0, import_react96.createElement)("span", { className: "bt-rp-file-main" }, (0, import_react96.createElement)("span", { className: "bt-rp-file-name" }, fileLabel(path2)), (0, import_react96.createElement)("span", { className: "bt-rp-file-path" }, path2))
   )));
 }
-function SavedWorkflows({ botId, version, actions }) {
+function SavedWorkflows({ botId, actions }) {
   const [list, setList] = (0, import_react96.useState)([]);
   const [armed, setArmed] = (0, import_react96.useState)(null);
   (0, import_react96.useEffect)(() => {
     let active = true;
-    void call("workflow-definitions").then((items) => {
+    const read = () => void call("workflow-definitions").then((items) => {
       if (active && Array.isArray(items)) setList(items);
     }).catch(() => {
     });
+    read();
+    definitionReaders.add(read);
     return () => {
       active = false;
+      definitionReaders.delete(read);
     };
-  }, [version]);
+  }, []);
   (0, import_react96.useEffect)(() => {
     if (armed === null) return void 0;
     const timer = setTimeout(() => setArmed(null), 3e3);
@@ -64252,7 +64278,7 @@ function SavedWorkflows({ botId, version, actions }) {
   const remove = async (id) => {
     try {
       await call("workflow-definition-remove", { id });
-      setList((current2) => current2.filter((item) => item.id !== id));
+      definitionsChanged();
       setArmed(null);
     } catch {
       setArmed(null);
@@ -64318,13 +64344,18 @@ function RunDefinition({ run: run2, bot, actions }) {
         )
       )
     ),
-    (0, import_react96.createElement)(SavedWorkflows, { botId: bot?.id ?? run2.botId, version: run2.definitionId ?? "", actions })
+    (0, import_react96.createElement)(SavedWorkflows, { botId: bot?.id ?? run2.botId, actions })
   );
 }
 function RunPanelView({ runId, sessionId, bot, actions = {} }) {
   const [tab, setTab] = (0, import_react96.useState)("run");
   const [version, setVersion] = (0, import_react96.useState)(0);
   const run2 = useRun(runId, sessionId, { running: true, version });
+  (0, import_react96.useEffect)(() => {
+    const reread = () => setVersion((current2) => current2 + 1);
+    definitionReaders.add(reread);
+    return () => definitionReaders.delete(reread);
+  }, []);
   const own = rereadAfter(actions, () => setVersion(version + 1));
   if (run2 === null) return (0, import_react96.createElement)("div", { className: "bt-rp bt-rp-empty" }, t("Loading"));
   const running = run2.status === "running";
@@ -64629,6 +64660,7 @@ function RunSaveDialog({ target, leaving = false, actions = {} }) {
         overwrite
       });
       if (result?.saved === true) {
+        definitionsChanged();
         actions.onWorkflowSaved?.(target.runId, result.definition);
         return;
       }
@@ -64778,7 +64810,7 @@ var RUN_PANEL_CSS = `
 .bt-rp-kv{display:flex;gap:10px;margin:0;font-size:12px;line-height:18px}
 .bt-rp-kv dt{flex:none;width:56px;color:var(--bt-ink-3)}
 .bt-rp-kv dd{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
-.bt-rp-code{margin:0;padding:9px 10px;max-height:360px;overflow:auto;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre}
+.bt-rp-code{margin:0;padding:9px 10px;max-height:360px;overflow:auto;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .bt-rp-def-foot{display:flex;gap:6px;margin-top:8px}
 .bt-rp-def-foot .bt-soft,.bt-rm-acts .bt-soft{gap:5px}
 .bt-rp-saved{display:flex;flex-direction:column;gap:6px}

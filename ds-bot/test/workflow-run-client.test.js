@@ -104,14 +104,18 @@ test('an open running card is a lane per phase with two subagents and a door for
   t.after(view.unmount)
   const card = view.$('.bt-run')
   assert.equal(card.dataset.open, 'true')
-  // 118px a lane and 28px of padding, never wider than 16 lanes.
-  assert.deepEqual([0, 1, 3, 7, 16, 17].map(cardWidth), [undefined, 'min(calc(1 * 118px + 28px), 100%)', 'min(calc(3 * 118px + 28px), 100%)', 'min(calc(7 * 118px + 28px), 100%)', 'min(calc(16 * 118px + 28px), 100%)', 'min(calc(16 * 118px + 28px), 100%)'])
+  // 118px a lane and 28px of padding, never under 264 or over 800: a one-phase run is a
+  // card, and past the lanes the card slides sideways instead of growing.
+  assert.deepEqual([0, 1, 3, 7, 16, 17].map(count => cardWidth(count)), ['min(264px, 100%)',
+    'min(max(264px, calc(1 * 118px + 28px)), min(800px, 100%))', 'min(max(264px, calc(3 * 118px + 28px)), min(800px, 100%))',
+    'min(max(264px, calc(7 * 118px + 28px)), min(800px, 100%))', 'min(max(264px, calc(16 * 118px + 28px)), min(800px, 100%))', 'min(max(264px, calc(16 * 118px + 28px)), min(800px, 100%))'])
   assert.deepEqual(view.$$('.bt-sw-col').map(col => [col.dataset.s, textOf(col.querySelector('.bt-sw-pn')), textOf(col.querySelector('.bt-sw-pc'))]),
-    [['done', 'Pick', '1/1'], ['active', 'Read', '2/6'], ['pending', 'Write', 'Not started']])
+    [['done', 'Pick', '1/1'], ['active', 'Read', '2/6'], ['pending', 'Write', '']])
   // What needs the eye comes first in a lane: of the six subagents in the going phase,
-  // the two still going are the two on show, and four sit behind its door.
+  // the two still going are the two on show, and four sit behind its door. A step that
+  // took under a second says so instead of "0s".
   assert.deepEqual(view.$$('.bt-sw-row').map(row => [row.dataset.s, textOf(row.querySelector('.bt-sw-rn')), row.title]),
-    [['done', 'Pick-1', 'Pick-1 · 0s'], ['live', 'Read-3', 'Read-3 · Now'], ['live', 'Read-5', 'Read-5 · Now']])
+    [['done', 'Pick-1', 'Pick-1 · <1s'], ['live', 'Read-3', 'Read-3 · Now'], ['live', 'Read-5', 'Read-5 · Now']])
   assert.equal(textOf(view.$('.bt-sw-more')), '4 more')
   // A phase nothing reached says so instead of drawing an empty column.
   assert.equal(textOf(view.$('.bt-sw-inline')), 'No subagent yet')
@@ -221,7 +225,7 @@ test('a narrow card is a step flow, and a run of many phases stays a summary', a
   assert.equal(flow.$$('.bt-sw-col').length, 0)
   assert.deepEqual(flow.$$('.bt-stp-g').map(textOf), ['Pick', 'Read', 'Write'])
   assert.deepEqual(flow.$$('.bt-stp-row').map(row => [row.dataset.s, textOf(row.querySelector('.bt-stp-name')), textOf(row.querySelector('.bt-stp-meta'))]),
-    [['done', 'Pick-1', '0s'], ['done', 'Read-2', '0s'], ['run', 'Read-3', 'Now'], ['done', 'Read-4', '0s'], ['run', 'Read-5', 'Now'], ['run', 'Read-6', 'Now'], ['run', 'Read-7', 'Now']])
+    [['done', 'Pick-1', '<1s'], ['done', 'Read-2', '<1s'], ['run', 'Read-3', 'Now'], ['done', 'Read-4', '<1s'], ['run', 'Read-5', 'Now'], ['run', 'Read-6', 'Now'], ['run', 'Read-7', 'Now']])
   // The line between steps starts after a phase's heading and never before the first step.
   assert.deepEqual(flow.$$('.bt-stp-row').map(row => row.dataset.first), ['true', 'true', undefined, undefined, undefined, undefined, undefined])
   const many = { ...run, phase: null, phases: Array.from({ length: 17 }, (_, index) => ({ ...run.phases[2], title: `Phase ${index + 1}` })) }
@@ -251,7 +255,10 @@ test('a long step flow keeps to the step that is going and counts the rest', asy
 })
 
 const startArgs = { script: "phase('Read')\nreturn 1", meta: { name: 'Survey', description: 'Read the issues of 22 repositories', phases: [{ title: 'Pick' }, { title: 'Read' }] }, args: { n: 22 }, run_in_background: true }
-const start = { kind: 'tool-call', callId: 'c9', name: 'workflow', argsRaw: JSON.stringify(startArgs) }
+// The shell hands a call's arguments as DSH's PartialArguments: `value` serves an object and
+// never a string, a string is read with `text`.
+const liveArgs = object => ({ text: key => (typeof object[key] === 'string' ? object[key] : undefined), value: key => (typeof object[key] === 'string' ? undefined : object[key]) })
+const start = { kind: 'tool-call', callId: 'c9', name: 'workflow', argsRaw: JSON.stringify(startArgs), args: liveArgs(startArgs) }
 const approving = { approvals: [{ id: 'ap1', tool: 'workflow', callId: 'c9', sessionId: 's1', answerable: true }] }
 const useWork = work => select => select(work)
 

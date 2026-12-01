@@ -30,7 +30,11 @@ const rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions
   .map(([name, action]) => [name, typeof action === 'function' && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowSave|workflowRunDefinition)$/.test(name)
     ? (...args) => { bump(); return action(...args) } : action]))
 const slugPreview = (name) => String(name ?? '').trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 64)
-const emptyPhase = phase => t(phase.state === 'pending' || phase.state === 'active' ? 'No subagent yet' : 'Ran without a subagent')
+// Saved workflows changed on disk, one saved or one removed: every list of them, and the
+// panel of the run it was saved from, read again.
+const definitionReaders = new Set()
+const definitionsChanged = () => { for (const read of definitionReaders) read() }
+const emptyPhase = phase => t(phase.state === 'pending' || phase.state === 'active' ? 'No subagent yet' : 'Script only')
 // What the run amounts to on the larger surfaces: phases as done over total, then the rest.
 const runFacts = (run) => {
   const phases = run.phases ?? []
@@ -117,16 +121,18 @@ function RunFiles({ run }) {
 }
 
 // Saved workflows on disk, runnable again for this Bot or removable with one confirm.
-function SavedWorkflows({ botId, version, actions }) {
+function SavedWorkflows({ botId, actions }) {
   const [list, setList] = useState([])
   const [armed, setArmed] = useState(null)
   useEffect(() => {
     let active = true
-    void call('workflow-definitions').then((items) => {
+    const read = () => void call('workflow-definitions').then((items) => {
       if (active && Array.isArray(items)) setList(items)
     }).catch(() => {})
-    return () => { active = false }
-  }, [version])
+    read()
+    definitionReaders.add(read)
+    return () => { active = false; definitionReaders.delete(read) }
+  }, [])
   useEffect(() => {
     if (armed === null) return undefined
     const timer = setTimeout(() => setArmed(null), 3000)
@@ -136,7 +142,7 @@ function SavedWorkflows({ botId, version, actions }) {
   const remove = async (id) => {
     try {
       await call('workflow-definition-remove', { id })
-      setList(current => current.filter(item => item.id !== id))
+      definitionsChanged()
       setArmed(null)
     } catch { setArmed(null) }
   }
@@ -172,7 +178,7 @@ function RunDefinition({ run, bot, actions }) {
           h('div', { className: 'bt-rp-def-foot' },
             h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void copy() }, h(CopyIcon), copied ? t('Copied') : t('Copy script')),
             actions.workflowSave === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowSave(run.id, run.sessionId) }, t('Save as workflow'))))),
-    h(SavedWorkflows, { botId: bot?.id ?? run.botId, version: run.definitionId ?? '', actions }))
+    h(SavedWorkflows, { botId: bot?.id ?? run.botId, actions }))
 }
 
 // The right panel: the run, its files and its definition.
@@ -180,6 +186,12 @@ export function RunPanelView({ runId, sessionId, bot, actions = {} }) {
   const [tab, setTab] = useState('run')
   const [version, setVersion] = useState(0)
   const run = useRun(runId, sessionId, { running: true, version })
+  // A workflow saved from this run changes what the Definition tab says of it.
+  useEffect(() => {
+    const reread = () => setVersion(current => current + 1)
+    definitionReaders.add(reread)
+    return () => definitionReaders.delete(reread)
+  }, [])
   const own = rereadAfter(actions, () => setVersion(version + 1))
   if (run === null) return h('div', { className: 'bt-rp bt-rp-empty' }, t('Loading'))
   const running = run.status === 'running'
@@ -377,6 +389,7 @@ export function RunSaveDialog({ target, leaving = false, actions = {} }) {
         name: name.trim(), description: description.trim(), overwrite,
       })
       if (result?.saved === true) {
+        definitionsChanged()
         actions.onWorkflowSaved?.(target.runId, result.definition)
         return
       }
@@ -496,7 +509,7 @@ export const RUN_PANEL_CSS = `
 .bt-rp-kv{display:flex;gap:10px;margin:0;font-size:12px;line-height:18px}
 .bt-rp-kv dt{flex:none;width:56px;color:var(--bt-ink-3)}
 .bt-rp-kv dd{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
-.bt-rp-code{margin:0;padding:9px 10px;max-height:360px;overflow:auto;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre}
+.bt-rp-code{margin:0;padding:9px 10px;max-height:360px;overflow:auto;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .bt-rp-def-foot{display:flex;gap:6px;margin-top:8px}
 .bt-rp-def-foot .bt-soft,.bt-rm-acts .bt-soft{gap:5px}
 .bt-rp-saved{display:flex;flex-direction:column;gap:6px}
