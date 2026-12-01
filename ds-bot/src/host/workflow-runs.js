@@ -17,7 +17,6 @@ const SCRIPT_MAX = 200_000
 const APPROVED_MS = 60_000
 const LIVE_JOBS = new Set(['running', 'stopping'])
 const OUTCOME = { completed: 'completed', cancelled: 'cancelled', error: 'failed' }
-const FULL_ACCESS = 'danger-full-access'
 const ATTENTION = new Set(['failed', 'interrupted'])
 const RECORD_EVENTS = new Set(['tool-workflow/run-start', 'tool-workflow/agent-start', 'tool-workflow/agent-end', 'tool-workflow/run-end'])
 const NOT_IN_BACKGROUND = 'In Anbot a workflow runs in the background so the chat stays free. Call workflow again with run_in_background: true.'
@@ -33,6 +32,13 @@ const detailsOf = meta => new Map((Array.isArray(meta?.phases) ? meta.phases : [
   .filter(phase => text(phase?.title) !== undefined && text(phase?.detail) !== undefined).map(phase => [phase.title, phase.detail]))
 const tokensOf = usage => ['uncachedInputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens']
   .reduce((sum, key) => sum + (Number.isFinite(usage?.[key]) ? usage[key] : 0), 0)
+// The meta a saved definition starts a run with.
+const metaOfDefinition = def => ({
+  name: def.name,
+  description: text(def.description) ?? def.name,
+  ...(text(def.whenToUse) === undefined ? {} : { whenToUse: text(def.whenToUse) }),
+  ...(def.phases.length > 0 ? { phases: def.phases } : {}),
+})
 
 // What one run looks like to the client, as plain data: a column per phase, in the order
 // the script declared them and then the order they were first seen, the members under
@@ -117,7 +123,7 @@ export function install(rt) {
   const recordOf = (entry) => {
     let record = records.get(entry.id)
     if (record === undefined) {
-      record = { members: new Map(), enteredAt: new Map(), details: new Map(), phase: undefined, lastEntered: undefined, log: [], whole: false, script: undefined, args: undefined, ended: undefined }
+      record = { members: new Map(), enteredAt: new Map(), details: new Map(), phase: undefined, lastEntered: undefined, log: [], whole: false, script: undefined, args: undefined, meta: undefined, ended: undefined }
       records.set(entry.id, record)
     }
     return record
@@ -201,7 +207,9 @@ export function install(rt) {
       setTimeout(() => expected.delete(key), APPROVED_MS).unref?.()
       return { kind: 'allow' }
     }
-    if (rt.botOf(ownerOf(sessionId))?.permission === FULL_ACCESS) return { kind: 'allow' }
+    // A start the model asks for waits for the user in every Bot, whatever its permission:
+    // the design has a run confirmed before it starts. A start the user asked for from the
+    // interface was approved above.
     return { kind: 'ask', reason: `Start the workflow "${text(exec.arguments?.meta?.name) ?? 'workflow'}"` }
   })
 
@@ -226,6 +234,7 @@ export function install(rt) {
     const record = recordOf(entry)
     record.script = typeof exec.arguments?.script === 'string' ? exec.arguments.script : undefined
     record.args = exec.arguments?.args
+    record.meta = exec.arguments?.meta
     metas.delete(runId)
     persist()
   })
@@ -396,6 +405,7 @@ export function install(rt) {
     if (call !== undefined) {
       record.script = call.script
       record.args = call.args
+      record.meta = call.meta
       describe(entry, call.meta)
     } else if (entry.definitionId !== undefined) {
       // A run started from the interface wrote no tool/call into the Session log; if it
@@ -404,7 +414,8 @@ export function install(rt) {
       if (def !== null) {
         record.script = def.script
         record.args = def.args
-        describe(entry, def)
+        record.meta = metaOfDefinition(def)
+        describe(entry, record.meta)
       }
     }
     record.whole = true
@@ -518,18 +529,26 @@ export function install(rt) {
     }
   }
 
+  // The meta the run was started with, when the call that started it is known: it is what
+  // a rerun and a saved definition reuse. The phases on screen are not the same thing, since
+  // they also hold phases the script never declared.
+  const startedMeta = (entry) => {
+    const meta = recordOf(entry).meta
+    return meta !== null && typeof meta === 'object' && text(meta.name) !== undefined && text(meta.description) !== undefined ? meta : undefined
+  }
+  const seenPhases = run => (run.phases ?? []).map(phase => ({ title: phase.title, ...(phase.detail === undefined ? {} : { detail: phase.detail }) }))
+  const keptPhases = (kept, run) => (kept === undefined ? seenPhases(run) : (Array.isArray(kept.phases) ? kept.phases : []))
+
   async function saveFromRun({ runId, sessionId, name, description, whenToUse, overwrite } = {}) {
     const run = await view(runId, { sessionId })
     if (run === null) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
-    const phases = (run.phases ?? []).map(phase => ({
-      title: phase.title,
-      ...(phase.detail === undefined ? {} : { detail: phase.detail }),
-    }))
+    const entry = byId(run.id)
+    const kept = entry === undefined ? undefined : startedMeta(entry)
     const result = saveDefinition(definitionsDir(), {
-      name: text(name) ?? run.name,
-      description: typeof description === 'string' ? description : run.description,
-      whenToUse: typeof whenToUse === 'string' ? whenToUse : run.whenToUse,
-      phases,
+      name: text(name) ?? kept?.name ?? run.name,
+      description: typeof description === 'string' ? description : kept?.description ?? run.description,
+      whenToUse: typeof whenToUse === 'string' ? whenToUse : kept?.whenToUse ?? run.whenToUse,
+      phases: keptPhases(kept, run),
       args: run.args,
       script: run.script,
     }, { overwrite: overwrite === true })
@@ -558,12 +577,7 @@ export function install(rt) {
       script = def.script
       defId = def.id
       runArgs = args !== undefined ? args : def.args
-      meta = {
-        name: def.name,
-        description: text(def.description) ?? def.name,
-        ...(def.whenToUse === undefined ? {} : { whenToUse: def.whenToUse }),
-        ...(def.phases.length > 0 ? { phases: def.phases } : {}),
-      }
+      meta = metaOfDefinition(def)
     } else {
       const run = await view(runId, { sessionId })
       if (run === null) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
@@ -574,14 +588,13 @@ export function install(rt) {
       script = run.script
       defId = run.definitionId
       runArgs = args !== undefined ? args : run.args
-      const phases = (run.phases ?? []).map(phase => ({
-        title: phase.title,
-        ...(phase.detail === undefined ? {} : { detail: phase.detail }),
-      }))
-      meta = {
+      const entry = byId(run.id)
+      const kept = entry === undefined ? undefined : startedMeta(entry)
+      const phases = keptPhases(kept, run)
+      meta = kept ?? {
         name: text(run.name) ?? 'workflow',
         description: text(run.description) ?? text(run.name) ?? 'workflow',
-        ...(run.whenToUse === undefined ? {} : { whenToUse: run.whenToUse }),
+        ...(text(run.whenToUse) === undefined ? {} : { whenToUse: text(run.whenToUse) }),
         ...(phases.length > 0 ? { phases } : {}),
       }
     }

@@ -8,7 +8,7 @@ import { resolve, sep } from 'node:path'
 export const WORKFLOW_EXT = '.wf.js'
 const HEADER = /^\/\*\s*anbot-workflow\r?\n([\s\S]*?)\r?\n\*\/\r?\n?/
 const ID_RE = /^[\p{L}\p{N}][\p{L}\p{N}_-]{0,63}$/u
-const WIN_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i
+const WIN_RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i
 const SCRIPT_MAX = 200_000
 
 const text = value => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined)

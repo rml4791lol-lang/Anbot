@@ -151,17 +151,18 @@ test('a group round never starts a workflow, nor does a subagent of a Bot', asyn
   assert.equal(await f.decide({ ...call, name: 'read', agent: f.agent('group') }), undefined)
 })
 
-test('a start the user asked for, or a Bot with full access, runs without asking', async () => {
+test('a start the user asked for runs without asking; a Bot with full access is asked like any other', async () => {
   const f = fixture()
   const call = { name: 'workflow', agent: f.agent('chat'), arguments: { script: 'x', meta: { name: 'survey' }, run_in_background: true } }
   f.rt.workflowApproveStart('chat', 'x')
   assert.deepEqual(await f.decide(call), { kind: 'allow' })
   // Good for one call in that Session with that script.
-  assert.equal((await f.decide(call)).kind, 'ask')
+  assert.deepEqual(await f.decide(call), { kind: 'ask', reason: 'Start the workflow "survey"' })
   assert.equal((await f.decide({ ...call, agent: f.agent('task') })).kind, 'ask')
+  // The design has a run confirmed before it starts: full access is no way around that,
+  // nor around the two rules that are not about asking.
   const open = fixture({ permission: 'danger-full-access' })
-  assert.deepEqual(await open.decide(call), { kind: 'allow' })
-  // Full access does not get around the two rules that are not about asking.
+  assert.equal((await open.decide(call)).kind, 'ask')
   assert.deepEqual(await open.decide({ ...call, arguments: { script: 'x' } }), { kind: 'deny', reason: NOT_IN_BACKGROUND })
   assert.deepEqual(await open.decide({ ...call, agent: open.agent('group') }), { kind: 'deny', reason: IN_GROUP })
 })
@@ -456,4 +457,36 @@ test('saving a run writes a .wf.js definition, and running again goes through to
   assert.equal(again.id, 'run-3')
   assert.equal(executed.length, 2)
   assert.deepEqual(executed[1].decision, { kind: 'allow' })
+})
+
+test('a rerun and a saved definition reuse the meta the run started with, not the phases on screen', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-meta-'))
+  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  // A script that declares no phase: the screen shows one column named after the run.
+  const script = "return await agent('look', { label: 'looker' })"
+  const started = { name: 'Loose look', description: 'One look around', whenToUse: 'When unsure' }
+  const logs = { chat: [
+    { type: 'tool/call', seq: 1, time: 1000, data: { callId: 'c1', name: 'workflow', arguments: JSON.stringify({ script, meta: started, run_in_background: true }) } },
+    startEvent('r1', 2, 1000),
+    memberStart('r1', 1, 'looker', undefined, 'c1', 1100),
+    memberEnd('r1', 1, 'completed', 1500),
+    runEnd('r1', 'completed', 1600),
+  ] }
+  const kept = { id: 'r1', botId: 'bot', sessionId: 'chat', name: 'Loose look', status: 'completed', at: 1000, endedAt: 1600 }
+  const executed = []
+  const tools = { execute: async (request) => { executed.push(JSON.parse(request.calls[0].arguments)); return { results: [{ result: { isError: false, value: { runId: 'r2' } } }] } } }
+  const f = fixture({ home, logs, runs: [kept], services: { tools } })
+  await tick()
+  assert.deepEqual((await f.rt.workflowRunView('r1')).phases.map(phase => phase.title), ['Loose look'])
+  await f.rt.workflowRunAgain({ runId: 'r1' })
+  assert.deepEqual(executed, [{ script, meta: started, run_in_background: true }])
+  const saved = await f.rt.workflowRunSave({ runId: 'r1' })
+  assert.equal(saved.saved, true)
+  assert.deepEqual([saved.definition.phases, saved.definition.whenToUse, saved.definition.name], [[], 'When unsure', 'Loose look'])
+  // After a restart the meta comes back with the rest of the call.
+  const fresh = fixture({ home, logs, runs: [kept] })
+  await tick()
+  await fresh.rt.workflowRunView('r1')
+  const afterRestart = await fresh.rt.workflowRunSave({ runId: 'r1', name: 'Loose look again' })
+  assert.deepEqual([afterRestart.definition.phases, afterRestart.definition.whenToUse], [[], 'When unsure'])
 })
