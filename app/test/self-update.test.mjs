@@ -11,7 +11,7 @@ import {
   clearFinishedSelfUpdate, clearSelfUpdate, downloadSelfUpdate, findSelfUpdate, markInstalled, prepareSwap,
   publicKeyFromBase64, readPublicKey, readPublicKeySync, selfUpdateAsset, selfUpdateDir, watchSelfUpdate,
 } from '../src/self-update.mjs'
-import { RELEASE_PAGE, RELEASES_URL } from '../src/updates.mjs'
+import { RELEASE_PAGE, RELEASES_URL, watchReleases } from '../src/updates.mjs'
 
 const quiet = { info() {}, error() {} }
 
@@ -67,7 +67,7 @@ describe('self-update', () => {
     await assert.rejects(findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch: async () => new Response('{', { status: 200 }), feed: 'f', log: quiet }), /not an array/u)
   })
 
-  test('a rate-limited feed falls back to the release page instead of reading as up to date', async () => {
+  test('a rate-limited feed falls back to the signed zip the release page points at', async () => {
     const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.4'
     const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.0.4/Anbot-0.0.4-mac-arm64.zip'
     const calls = []
@@ -76,16 +76,207 @@ describe('self-update', () => {
       if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
       if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
       if (url === asset) return { ok: true, status: 200 }
+      if (url === `${asset}.sig`) return { ok: true, status: 200 }
       throw new Error(`unexpected ${url}`)
     }
-    // The page holds no signature, so what is found is the page alone, never an install.
+    // The page and its asset pair are reachable without the API: the signed zip is offered.
+    assert.deepEqual(await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, feed: RELEASES_URL, log: quiet }), {
+      version: '0.0.4', page, asset: 'Anbot-0.0.4-mac-arm64.zip', url: asset, signatureUrl: `${asset}.sig`,
+    })
+    assert.deepEqual(calls, [[RELEASES_URL, 'GET'], [RELEASE_PAGE, 'GET'], [asset, 'HEAD'], [`${asset}.sig`, 'HEAD']])
+  })
+
+  test('a 429 falls back to the same signed zip', async () => {
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.4'
+    const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.0.4/Anbot-0.0.4-mac-arm64.zip'
+    const calls = []
+    const fetch = async (url, options = {}) => {
+      calls.push([url, options.method ?? 'GET'])
+      if (url === RELEASES_URL) return new Response('too many requests', { status: 429 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
+      if (url === asset || url === `${asset}.sig`) return { ok: true, status: 200 }
+      throw new Error(`unexpected ${url}`)
+    }
+    assert.deepEqual(await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, feed: RELEASES_URL, log: quiet }), {
+      version: '0.0.4', page, asset: 'Anbot-0.0.4-mac-arm64.zip', url: asset, signatureUrl: `${asset}.sig`,
+    })
+    assert.deepEqual(calls, [[RELEASES_URL, 'GET'], [RELEASE_PAGE, 'GET'], [asset, 'HEAD'], [`${asset}.sig`, 'HEAD']])
+  })
+
+  test('a release page whose zip has no .sig is only offered as a page', async () => {
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.4'
+    const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.0.4/Anbot-0.0.4-mac-arm64.zip'
+    const calls = []
+    const fetch = async (url, options = {}) => {
+      calls.push([url, options.method ?? 'GET'])
+      if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
+      if (url === asset) return { ok: true, status: 200 }
+      if (url === `${asset}.sig`) return { ok: false, status: 404 }
+      throw new Error(`unexpected ${url}`)
+    }
     assert.deepEqual(await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, feed: RELEASES_URL, log: quiet }), { version: '0.0.4', page })
-    assert.deepEqual(calls, [[RELEASES_URL, 'GET'], [RELEASE_PAGE, 'GET'], [asset, 'HEAD']])
+    // The page-only result rests on the signature really being absent: both assets were checked.
+    assert.deepEqual(calls, [[RELEASES_URL, 'GET'], [RELEASE_PAGE, 'GET'], [asset, 'HEAD'], [`${asset}.sig`, 'HEAD']])
+  })
+
+  test('a release page with no newer version finds nothing', async () => {
+    const calls = []
+    const fetch = async (url) => {
+      calls.push(String(url))
+      if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.3' }
+      throw new Error(`unexpected ${url}`)
+    }
+    assert.equal(await findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, feed: RELEASES_URL, log: quiet }), undefined)
+    assert.deepEqual(calls, [RELEASES_URL, RELEASE_PAGE])
+  })
+
+  test('a rate-limited check downloads the signed zip from the release page', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Anbot.app')
+    mkdirSync(appDir, { recursive: true })
+    const { privateKey, base64 } = keys()
+    const body = Buffer.from('zip')
+    const signature = sign(null, Buffer.from(createHash('sha256').update(body).digest('hex')), privateKey).toString('base64')
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.4'
+    const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.0.4/Anbot-0.0.4-mac-arm64.zip'
+    const calls = []
+    const fetch = async (url, options = {}) => {
+      const method = options.method ?? 'GET'
+      calls.push([url, method])
+      if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
+      if (method === 'HEAD') return { ok: true, status: 200 }
+      if (url === asset) return new Response(body, { status: 200 })
+      if (url === `${asset}.sig`) return new Response(signature, { status: 200 })
+      throw new Error(`unexpected ${url}`)
+    }
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: RELEASES_URL, target: appDir,
+      publicKey: publicKeyFromBase64(base64), dir: join(dir, 'downloads'), fetch, log: quiet,
+      beforeInstall: async () => {}, quit: () => {},
+    })
+    t.after(() => watcher.stop())
+    const found = await watcher.latest()
+    assert.equal(found.version, '0.0.4')
+    assert.equal(await found.downloaded, true, 'the zip was downloaded and its signature verified')
+    assert.equal(watcher.state().phase, 'downloaded')
+    assert.equal(readFileSync(join(dir, 'downloads', 'Anbot-0.0.4-mac-arm64.zip')).toString(), body.toString())
+    assert.deepEqual(calls, [
+      [RELEASES_URL, 'GET'], [RELEASE_PAGE, 'GET'], [asset, 'HEAD'], [`${asset}.sig`, 'HEAD'],
+      [asset, 'GET'], [`${asset}.sig`, 'GET'],
+    ])
+  })
+
+  test('a signature from the release page that does not verify leaves no zip and installs nothing', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Anbot.app')
+    mkdirSync(appDir, { recursive: true })
+    const { base64 } = keys()
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.4'
+    const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.0.4/Anbot-0.0.4-mac-arm64.zip'
+    const name = 'Anbot-0.0.4-mac-arm64.zip'
+    // A signature that is well-formed but over different bytes: the zip must not land.
+    const wrong = sign(null, Buffer.from('not the digest'), keys().privateKey).toString('base64')
+    const fetch = async (url, options = {}) => {
+      if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
+      if (options.method === 'HEAD') return { ok: true, status: 200 }
+      if (url === asset) return new Response('zip', { status: 200 })
+      if (url === `${asset}.sig`) return new Response(wrong, { status: 200 })
+      throw new Error(`unexpected ${url}`)
+    }
+    let quit = 0
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: RELEASES_URL, target: appDir,
+      publicKey: publicKeyFromBase64(base64), dir: join(dir, 'downloads'), fetch, log: quiet,
+      beforeInstall: async () => {}, quit: () => { quit += 1 }, autoUpdate: false,
+    })
+    t.after(() => watcher.stop())
+    await watcher.latest()
+    watcher.check()
+    await watcher.latest()
+    assert.equal(watcher.state().phase, 'available')
+    await assert.rejects(watcher.download(), /signature does not verify/u)
+    assert.equal(watcher.state().phase, 'failed')
+    assert.equal(existsSync(join(dir, 'downloads', name)), false, 'a failed check leaves no zip to install')
+    await watcher.install()
+    assert.equal(quit, 0, 'nothing installs without a verified signature')
   })
 
   test('a failed fallback is a failed check, not an up-to-date one', async () => {
     const fetch = async url => (url === RELEASES_URL ? new Response('rate limited', { status: 429 }) : new Response('gone', { status: 500 }))
     await assert.rejects(findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, feed: RELEASES_URL, log: quiet }), /release page returned HTTP 500/u)
+  })
+
+  test('a signature HEAD that answers 500 fails the check instead of offering the page', async () => {
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.4'
+    const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.0.4/Anbot-0.0.4-mac-arm64.zip'
+    const lines = []
+    const log = { info: line => lines.push(line), error: line => lines.push(line) }
+    const fetch = async (url) => {
+      if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
+      if (url === asset) return { ok: true, status: 200 }
+      if (url === `${asset}.sig`) return { ok: false, status: 500 }
+      throw new Error(`unexpected ${url}`)
+    }
+    // Only a 404 says the release has no signature; a server error must stay visible as a
+    // failed check, never read as an unsigned release.
+    await assert.rejects(
+      findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, feed: RELEASES_URL, log }),
+      /HTTP 500/u,
+    )
+    assert.deepEqual(lines, [
+      'Anbot: update check falls back to the release page',
+      'Anbot: update 0.0.4 signature check failed: HTTP 500',
+    ])
+  })
+
+  test('a signature HEAD that answers 500 shows a failed check, not the release page', async (t) => {
+    const dir = tmp(t)
+    const appDir = join(dir, 'Anbot.app')
+    mkdirSync(appDir, { recursive: true })
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.4'
+    const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.0.4/Anbot-0.0.4-mac-arm64.zip'
+    const lines = []
+    const log = { info: line => lines.push(line), error: line => lines.push(line) }
+    const fetch = async (url) => {
+      if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
+      if (url === asset) return { ok: true, status: 200 }
+      if (url === `${asset}.sig`) return { ok: false, status: 500 }
+      throw new Error(`unexpected ${url}`)
+    }
+    const watcher = watchSelfUpdate({
+      current: '0.0.3', arch: 'arm64', feed: RELEASES_URL, target: appDir,
+      publicKey: publicKeyFromBase64(keys().base64), dir: join(dir, 'downloads'), fetch, log,
+      beforeInstall: async () => {}, quit: () => {}, autoUpdate: false,
+    })
+    t.after(() => watcher.stop())
+    await watcher.latest()
+    watcher.check()
+    await watcher.latest()
+    assert.equal(watcher.state().phase, 'failed', 'a broken signature probe fails the check')
+    assert.match(watcher.state().error, /HTTP 500/u)
+    assert.ok(lines.some(line => line.includes('signature check failed: HTTP 500')), lines.join('\n'))
+  })
+
+  test('a signature HEAD that breaks fails the check instead of offering the page', async () => {
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.0.4'
+    const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.0.4/Anbot-0.0.4-mac-arm64.zip'
+    const fetch = async (url) => {
+      if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
+      if (url === asset) return { ok: true, status: 200 }
+      if (url === `${asset}.sig`) throw new Error('connection reset')
+      throw new Error(`unexpected ${url}`)
+    }
+    await assert.rejects(
+      findSelfUpdate({ current: '0.0.3', arch: 'arm64', fetch, feed: RELEASES_URL, log: quiet }),
+      /connection reset/u,
+    )
   })
 
   test('a feed of the user’s own that fails does not fall back to GitHub', async () => {
@@ -333,6 +524,7 @@ describe('self-update', () => {
       if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
       if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
       if (url === asset) return { ok: true, status: 200 }
+      if (url === `${asset}.sig`) return { ok: false, status: 404 }
       throw new Error(`unexpected ${url}`)
     }
     let quit = 0
@@ -384,6 +576,32 @@ describe('self-update', () => {
   })
 })
 
+describe('watchReleases where the release page is the whole update', () => {
+  test('a reachable zip without a detached signature still opens the page, as before', async (t) => {
+    const page = 'https://github.com/rml4791lol-lang/Anbot/releases/tag/v0.1.9'
+    const asset = 'https://github.com/rml4791lol-lang/Anbot/releases/download/v0.1.9/Anbot-0.1.9-mac-arm64.zip'
+    const calls = []
+    const lines = []
+    const log = { info: line => lines.push(line), error: line => lines.push(line) }
+    const fetch = async (url, options = {}) => {
+      calls.push({ url, options })
+      if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
+      if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
+      if (url === asset) return { ok: true, status: 200 }
+      throw new Error(`unexpected ${url}`)
+    }
+    const updates = watchReleases({ current: '0.1.7', arch: 'arm64', fetch, log })
+    t.after(updates.stop)
+    assert.deepEqual(await updates.latest(), { version: '0.1.9', page })
+    // Windows, a Linux deb and a macOS build without the update key install nothing: their
+    // check never asks for a signature and behaves exactly as before.
+    assert.deepEqual(calls.map(call => call.url), [RELEASES_URL, RELEASE_PAGE, asset])
+    assert.equal(calls[2].options.method, 'HEAD')
+    assert.deepEqual(lines, ['Anbot: update 0.1.9 available'])
+    assert.deepEqual(updates.state(), { phase: 'available', version: '0.1.9', page, autoUpdate: true })
+  })
+})
+
 describe('the feed of a build without ANBOT_UPDATE_URL', () => {
   test('a self-update without a feed checks the GitHub releases and never fails for it', async (t) => {
     const dir = tmp(t)
@@ -398,6 +616,7 @@ describe('the feed of a build without ANBOT_UPDATE_URL', () => {
       if (url === RELEASES_URL) return new Response('rate limited', { status: 403 })
       if (url === RELEASE_PAGE) return { ok: true, status: 200, url: page }
       if (url === asset) return { ok: true, status: 200 }
+      if (url === `${asset}.sig`) return { ok: false, status: 404 }
       throw new Error(`unexpected ${url}`)
     }
     const watcher = watchSelfUpdate({
@@ -408,8 +627,8 @@ describe('the feed of a build without ANBOT_UPDATE_URL', () => {
     t.after(() => watcher.stop())
     const found = await watcher.latest()
     // No feed given: the request goes to the releases API, and a rate-limited answer falls back
-    // to the release page instead of failing the check.
-    assert.deepEqual(calls, [RELEASES_URL, RELEASE_PAGE, asset])
+    // to the release page; a zip without its signature leaves only the page to offer.
+    assert.deepEqual(calls, [RELEASES_URL, RELEASE_PAGE, asset, `${asset}.sig`])
     assert.equal(found.version, '0.0.4')
     assert.equal(found.page, page)
     assert.equal(watcher.state().phase, 'available')

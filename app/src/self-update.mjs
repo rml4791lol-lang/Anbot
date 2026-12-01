@@ -24,12 +24,15 @@ export const selfUpdateAsset = arch => version => `Anbot-${version}-mac-${arch}.
  *
  * A failed check is told apart from one that finds nothing: GitHub's unauthenticated API allows
  * 60 requests per hour per IP, and a rate-limited answer must not read as 「已是最新」. Like the
- * release-page check, a 403 or a 429 falls back to the public release page; any other failure
- * throws, and the watcher shows 「检查失败」.
+ * release-page check, a 403 or a 429 falls back to the public release page; a newer version there
+ * is downloaded when the page's zip and its detached signature are both reachable, and only when
+ * the signature really is absent (a 404) is the page offered alone. Any other failure of the
+ * signature probe throws, and the watcher shows 「检查失败」.
  * @param {{ current: string, arch: string, fetch?: typeof fetch, feed: string, log?: Console }} options
- * @returns {Promise<{ version: string, asset: string, url: string, signatureUrl: string }
- *   | { version: string, page: string } | undefined>} the signed zip, `page` alone when only the
- *   release page could be reached, or undefined when the check found nothing newer.
+ * @returns {Promise<{ version: string, asset: string, url: string, signatureUrl: string, page?: string }
+ *   | { version: string, page: string } | undefined>} the signed zip (a page fallback also names
+ *   the page it came from), `page` alone when the zip has no signature, or undefined when the
+ *   check found nothing newer.
  */
 export async function findSelfUpdate({ current, arch, fetch = globalThis.fetch, feed = RELEASES_URL, log = console }) {
   const assetName = selfUpdateAsset(arch)
@@ -37,7 +40,7 @@ export async function findSelfUpdate({ current, arch, fetch = globalThis.fetch, 
   if (!response.ok) {
     if (feed === RELEASES_URL && (response.status === 403 || response.status === 429)) {
       log.info('Anbot: update check falls back to the release page')
-      return await releaseFromPage({ current, fetch, assetName, log })
+      return await releaseFromPage({ current, fetch, assetName, log, probeSignature: true })
     }
     throw new Error(`HTTP ${response.status}`)
   }
@@ -338,7 +341,7 @@ export function watchSelfUpdate(options) {
     return promise
   }
   const stageInstall = async () => {
-    // A fallback result is the release page alone: no zip was checked, so nothing swaps.
+    // A page-only fallback result has no zip: nothing was checked, so nothing swaps.
     if (found === undefined || found.zip === undefined) return undefined
     if (plan !== undefined && plan.zip === found.zip && plan.launched) return undefined
     const made = await stageFor(found.zip)
@@ -421,8 +424,9 @@ export function watchSelfUpdate(options) {
     }
     found = next
     log.info(`Anbot: update ${next.version} available`)
-    // Only the release page could be reached: the banner opens it, and nothing installs here.
-    if (next.page !== undefined) {
+    // No zip and signature pair to download: only the release page could be reached, and the
+    // banner opens it while nothing installs here.
+    if (next.url === undefined) {
       set({ phase: 'available', version: next.version, page: next.page })
       return { version: next.version, page: next.page, downloaded: Promise.resolve(false) }
     }
