@@ -195,9 +195,9 @@ export function StopButton({ run, actions }) {
 // The other actions come with their surfaces: a run can be kept as a workflow and run
 // again, and one that ended badly can be put aside.
 export function RunActions({ run, actions }) {
-  const again = actions.workflowAgain === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowAgain(run.id) }, t('Run again'))
+  const again = actions.workflowAgain === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowAgain(run.id, run.sessionId) }, t('Run again'))
   if (run.status === 'completed') {
-    return h(Fragment, null, actions.workflowSave === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowSave(run.id) }, t('Save as workflow')), again)
+    return h(Fragment, null, actions.workflowSave === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowSave(run.id, run.sessionId) }, t('Save as workflow')), again)
   }
   if (run.status === 'failed' || run.status === 'interrupted' || run.status === 'cancelled') {
     return h(Fragment, null, again, actions.dismissWorkflow === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.dismissWorkflow(run.id) }, t('Dismiss run')))

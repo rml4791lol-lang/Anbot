@@ -258,7 +258,7 @@ export function install(rt) {
   }
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
-  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime'])
   READS.add('chatgpt')
 
   const teamActivitySnapshot = (now = Date.now()) => {
@@ -612,6 +612,18 @@ export function install(rt) {
           return ok(rt.workflowRunStop(body.runId))
         case 'workflow-run-dismiss':
           return ok(rt.workflowRunDismiss(body.runId))
+        case 'workflow-run-save':
+          await rt.load()
+          return ok(readModelPayload(await rt.workflowRunSave(body)))
+        case 'workflow-run-again':
+          await rt.load()
+          return ok(await rt.workflowRunAgain(body))
+        case 'workflow-definitions':
+          return ok(readModelPayload(rt.workflowDefinitionsView()))
+        case 'workflow-definition':
+          return ok(readModelPayload(rt.workflowDefinitionView(body.id)))
+        case 'workflow-definition-remove':
+          return ok(rt.workflowDefinitionRemove(body.id))
         // DSH's own whole-log figures for the current part of a Bot's chat, the ones its
         // status bar shows; a window without that bar shows them in the Bot's details.
         // Local CLI agents run many internal tool steps inside one DSH turn, so their

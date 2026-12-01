@@ -131,6 +131,19 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     closeRunSurface: () => { ui.set(state => (state.runSurface ? { ...state, runSurface: null } : state)) },
     openRunMonitor: (runId, sessionId, botId) => showRunSurface('monitor', runId, sessionId, botId),
     openRunDetail: (runId, sessionId, botId) => showRunSurface('detail', runId, sessionId, botId),
+    openWorkflowSave: (runId, sessionId) => {
+      if (!runId) return
+      ui.set(state => ({ ...state, workflowSave: { runId, sessionId }, menu: null, palette: null }))
+    },
+    closeWorkflowSave: () => { ui.set(state => (state.workflowSave ? { ...state, workflowSave: null } : state)) },
+    followWorkflowRun: (started) => {
+      if (!started?.id) return
+      ui.set((state) => {
+        if (state.runSurface) return { ...state, runSurface: { ...state.runSurface, runId: started.id, sessionId: started.sessionId, botId: started.botId ?? state.runSurface.botId } }
+        if (state.details && state.view === 'run') return { ...state, run: { runId: started.id, botId: started.botId ?? state.run?.botId, sessionId: started.sessionId } }
+        return state
+      })
+    },
     openTaskDeck: (targetId, taskId = null) => {
       if (!targetId) return
       ui.set(state => ({ ...state, taskDeck: { targetId, taskId, token: Date.now() }, approvalOpen: null, goalOpen: null, goalCompose: null, menu: null, palette: null }))

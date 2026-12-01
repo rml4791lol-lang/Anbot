@@ -197,6 +197,16 @@ var JA = {
   "Collapse all": "すべて折りたたむ",
   "Expand all": "すべて展開",
   "Subagents per phase": "フェーズごとのサブエージェント数",
+  "Saved workflow": "保存済みワークフロー",
+  "Saved workflows": "保存済みワークフロー",
+  "Save workflow": "ワークフローを保存",
+  "Overwrite": "上書き保存",
+  "Confirm delete": "削除を確定",
+  "A workflow with this name already exists.": "この名前のワークフローはすでにあります。",
+  "Could not save the workflow": "ワークフローを保存できませんでした",
+  "Could not start the workflow": "ワークフローを開始できませんでした",
+  "Saved workflow “{name}”": "ワークフロー「{name}」を保存しました",
+  "Give the workflow a name": "ワークフローの名前を入力してください",
   "Git branch": "Gitブランチ",
   "Git baseline": "Gitの基準コミット",
   "Git revision": "Gitリビジョン",
@@ -3727,6 +3737,16 @@ var KO = {
   "Collapse all": "모두 접기",
   "Expand all": "모두 펼치기",
   "Subagents per phase": "단계별 서브에이전트 수",
+  "Saved workflow": "저장된 워크플로",
+  "Saved workflows": "저장된 워크플로",
+  "Save workflow": "워크플로 저장",
+  "Overwrite": "덮어쓰기",
+  "Confirm delete": "삭제 확인",
+  "A workflow with this name already exists.": "같은 이름의 워크플로가 이미 있습니다.",
+  "Could not save the workflow": "워크플로를 저장할 수 없습니다",
+  "Could not start the workflow": "워크플로를 시작할 수 없습니다",
+  "Saved workflow “{name}”": "워크플로 “{name}” 저장됨",
+  "Give the workflow a name": "워크플로 이름을 입력하세요",
   "Git branch": "Git 브랜치",
   "Git baseline": "Git 기준 커밋",
   "Git revision": "Git 리비전",
@@ -7302,6 +7322,16 @@ var ES = {
   "Collapse all": "Contraer todo",
   "Expand all": "Expandir todo",
   "Subagents per phase": "Subagentes por fase",
+  "Saved workflow": "Flujo guardado",
+  "Saved workflows": "Flujos guardados",
+  "Save workflow": "Guardar flujo",
+  "Overwrite": "Sobrescribir",
+  "Confirm delete": "Confirmar eliminación",
+  "A workflow with this name already exists.": "Ya existe un flujo con este nombre.",
+  "Could not save the workflow": "No se pudo guardar el flujo",
+  "Could not start the workflow": "No se pudo iniciar el flujo",
+  "Saved workflow “{name}”": "Flujo “{name}” guardado",
+  "Give the workflow a name": "Ponle nombre al flujo",
   "Git branch": "Rama de Git",
   "Git baseline": "Confirmación base de Git",
   "Git revision": "Revisión de Git",
@@ -10877,6 +10907,16 @@ var FR = {
   "Collapse all": "Tout replier",
   "Expand all": "Tout déplier",
   "Subagents per phase": "Sous-agents par phase",
+  "Saved workflow": "Workflow enregistré",
+  "Saved workflows": "Workflows enregistrés",
+  "Save workflow": "Enregistrer le workflow",
+  "Overwrite": "Remplacer",
+  "Confirm delete": "Confirmer la suppression",
+  "A workflow with this name already exists.": "Un workflow portant ce nom existe déjà.",
+  "Could not save the workflow": "Impossible d’enregistrer le workflow",
+  "Could not start the workflow": "Impossible de lancer le workflow",
+  "Saved workflow “{name}”": "Workflow « {name} » enregistré",
+  "Give the workflow a name": "Donnez un nom au workflow",
   "Git branch": "Branche Git",
   "Git baseline": "Commit de référence Git",
   "Git revision": "Révision Git",
@@ -14407,6 +14447,16 @@ var DE = {
   "Collapse all": "Alle einklappen",
   "Expand all": "Alle ausklappen",
   "Subagents per phase": "Subagenten pro Phase",
+  "Saved workflow": "Gespeicherter Workflow",
+  "Saved workflows": "Gespeicherte Workflows",
+  "Save workflow": "Workflow speichern",
+  "Overwrite": "Überschreiben",
+  "Confirm delete": "Löschen bestätigen",
+  "A workflow with this name already exists.": "Ein Workflow mit diesem Namen existiert bereits.",
+  "Could not save the workflow": "Workflow konnte nicht gespeichert werden",
+  "Could not start the workflow": "Workflow konnte nicht gestartet werden",
+  "Saved workflow “{name}”": "Workflow „{name}“ gespeichert",
+  "Give the workflow a name": "Gib dem Workflow einen Namen",
   "Git branch": "Git-Branch",
   "Git baseline": "Git-Basiscommit",
   "Git revision": "Git-Revision",
@@ -17985,6 +18035,16 @@ var ZH = {
   "Collapse all": "全部收起",
   "Expand all": "全部展开",
   "Subagents per phase": "每个阶段的子代理数",
+  "Saved workflow": "已保存工作流",
+  "Saved workflows": "已保存的工作流",
+  "Save workflow": "保存工作流",
+  "Overwrite": "覆盖保存",
+  "Confirm delete": "确认删除",
+  "A workflow with this name already exists.": "同名工作流已存在。",
+  "Could not save the workflow": "工作流没能保存",
+  "Could not start the workflow": "工作流没能启动",
+  "Saved workflow “{name}”": "已保存工作流「{name}」",
+  "Give the workflow a name": "请给工作流起个名字",
   "Git branch": "Git 分支",
   "Git baseline": "Git 基线",
   "Git revision": "Git 当前版本",
@@ -22385,6 +22445,21 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     },
     openRunMonitor: (runId, sessionId, botId) => showRunSurface("monitor", runId, sessionId, botId),
     openRunDetail: (runId, sessionId, botId) => showRunSurface("detail", runId, sessionId, botId),
+    openWorkflowSave: (runId, sessionId) => {
+      if (!runId) return;
+      ui.set((state) => ({ ...state, workflowSave: { runId, sessionId }, menu: null, palette: null }));
+    },
+    closeWorkflowSave: () => {
+      ui.set((state) => state.workflowSave ? { ...state, workflowSave: null } : state);
+    },
+    followWorkflowRun: (started) => {
+      if (!started?.id) return;
+      ui.set((state) => {
+        if (state.runSurface) return { ...state, runSurface: { ...state.runSurface, runId: started.id, sessionId: started.sessionId, botId: started.botId ?? state.runSurface.botId } };
+        if (state.details && state.view === "run") return { ...state, run: { runId: started.id, botId: started.botId ?? state.run?.botId, sessionId: started.sessionId } };
+        return state;
+      });
+    },
     openTaskDeck: (targetId, taskId = null) => {
       if (!targetId) return;
       ui.set((state) => ({ ...state, taskDeck: { targetId, taskId, token: Date.now() }, approvalOpen: null, goalOpen: null, goalCompose: null, menu: null, palette: null }));
@@ -36314,9 +36389,9 @@ function StopButton({ run: run2, actions }) {
   }, armed ? t("Confirm stop") : (0, import_react32.createElement)(import_react32.Fragment, null, (0, import_react32.createElement)(StopIcon), t("Stop")));
 }
 function RunActions({ run: run2, actions }) {
-  const again = actions.workflowAgain === void 0 ? null : (0, import_react32.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowAgain(run2.id) }, t("Run again"));
+  const again = actions.workflowAgain === void 0 ? null : (0, import_react32.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowAgain(run2.id, run2.sessionId) }, t("Run again"));
   if (run2.status === "completed") {
-    return (0, import_react32.createElement)(import_react32.Fragment, null, actions.workflowSave === void 0 ? null : (0, import_react32.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowSave(run2.id) }, t("Save as workflow")), again);
+    return (0, import_react32.createElement)(import_react32.Fragment, null, actions.workflowSave === void 0 ? null : (0, import_react32.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowSave(run2.id, run2.sessionId) }, t("Save as workflow")), again);
   }
   if (run2.status === "failed" || run2.status === "interrupted" || run2.status === "cancelled") {
     return (0, import_react32.createElement)(import_react32.Fragment, null, again, actions.dismissWorkflow === void 0 ? null : (0, import_react32.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.dismissWorkflow(run2.id) }, t("Dismiss run")));
@@ -64033,10 +64108,11 @@ var copyText2 = async (text) => {
   }
 };
 var nextFrame = (task) => typeof requestAnimationFrame === "function" ? requestAnimationFrame(task) : setTimeout(task, 0);
-var rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, typeof action === "function" && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowSave)$/.test(name) ? (id) => {
+var rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, typeof action === "function" && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowSave|workflowRunDefinition)$/.test(name) ? (...args) => {
   bump();
-  return action(id);
+  return action(...args);
 } : action]));
+var slugPreview = (name) => String(name ?? "").trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 64);
 var emptyPhase = (phase) => t(phase.state === "pending" || phase.state === "active" ? "No subagent yet" : "Ran without a subagent");
 var runFacts = (run2) => {
   const phases = run2.phases ?? [];
@@ -64154,10 +64230,72 @@ function RunFiles({ run: run2 }) {
     (0, import_react96.createElement)("span", { className: "bt-rp-file-main" }, (0, import_react96.createElement)("span", { className: "bt-rp-file-name" }, fileLabel(path2)), (0, import_react96.createElement)("span", { className: "bt-rp-file-path" }, path2))
   )));
 }
-function RunDefinition({ run: run2, actions }) {
+function SavedWorkflows({ botId, version, actions }) {
+  const [list, setList] = (0, import_react96.useState)([]);
+  const [armed, setArmed] = (0, import_react96.useState)(null);
+  (0, import_react96.useEffect)(() => {
+    let active = true;
+    void call("workflow-definitions").then((items) => {
+      if (active && Array.isArray(items)) setList(items);
+    }).catch(() => {
+    });
+    return () => {
+      active = false;
+    };
+  }, [version]);
+  (0, import_react96.useEffect)(() => {
+    if (armed === null) return void 0;
+    const timer = setTimeout(() => setArmed(null), 3e3);
+    return () => clearTimeout(timer);
+  }, [armed]);
+  if (list.length === 0) return null;
+  const remove = async (id) => {
+    try {
+      await call("workflow-definition-remove", { id });
+      setList((current2) => current2.filter((item) => item.id !== id));
+      setArmed(null);
+    } catch {
+      setArmed(null);
+    }
+  };
+  return sect(t("Saved workflows"), (0, import_react96.createElement)("div", { className: "bt-rp-saved" }, list.map((def) => (0, import_react96.createElement)(
+    "div",
+    { key: def.id, className: "bt-rp-saved-row" },
+    (0, import_react96.createElement)(
+      "div",
+      { className: "bt-rp-saved-main" },
+      (0, import_react96.createElement)("span", { className: "bt-rp-saved-name", title: `${def.id}.wf.js` }, def.name),
+      def.description ? (0, import_react96.createElement)("span", { className: "bt-rp-saved-desc" }, def.description) : null,
+      def.phases?.length > 0 ? (0, import_react96.createElement)("span", { className: "bt-rp-saved-meta" }, t("{count} phases", { count: def.phases.length })) : null
+    ),
+    (0, import_react96.createElement)(
+      "div",
+      { className: "bt-rp-saved-acts" },
+      actions.workflowRunDefinition === void 0 ? null : (0, import_react96.createElement)("button", {
+        type: "button",
+        className: "bt-soft bt-soft-sm",
+        onClick: () => void actions.workflowRunDefinition(def.id, botId)
+      }, t("Run")),
+      (0, import_react96.createElement)("button", {
+        type: "button",
+        className: "bt-soft bt-soft-sm bt-run-danger",
+        "data-armed": armed === def.id || void 0,
+        onClick: () => {
+          if (armed !== def.id) {
+            setArmed(def.id);
+            return;
+          }
+          void remove(def.id);
+        }
+      }, armed === def.id ? t("Confirm delete") : t("Delete"))
+    )
+  ))));
+}
+function RunDefinition({ run: run2, bot, actions }) {
   const [copied, setCopied] = (0, import_react96.useState)(false);
   const phases = (run2.phases ?? []).map((phase) => phase.title);
-  const facts = [[t("Name"), run2.name || t("Workflow")], [t("Phases"), phases.length > 0 ? phases.join(" → ") : t("No phases were declared")], [t("Source"), t("This run")]];
+  const source = run2.definitionId ? `${t("Saved workflow")} (${run2.definitionId}.wf.js)` : t("This run");
+  const facts = [[t("Name"), run2.name || t("Workflow")], [t("Phases"), phases.length > 0 ? phases.join(" → ") : t("No phases were declared")], [t("Source"), source]];
   const copy2 = async () => {
     setCopied(await copyText2(run2.script ?? ""));
     setTimeout(() => setCopied(false), 1500);
@@ -64176,10 +64314,11 @@ function RunDefinition({ run: run2, actions }) {
           "div",
           { className: "bt-rp-def-foot" },
           (0, import_react96.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void copy2() }, (0, import_react96.createElement)(CopyIcon), copied ? t("Copied") : t("Copy script")),
-          actions.workflowSave === void 0 ? null : (0, import_react96.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowSave(run2.id) }, t("Save as workflow"))
+          actions.workflowSave === void 0 ? null : (0, import_react96.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowSave(run2.id, run2.sessionId) }, t("Save as workflow"))
         )
       )
-    )
+    ),
+    (0, import_react96.createElement)(SavedWorkflows, { botId: bot?.id ?? run2.botId, version: run2.definitionId ?? "", actions })
   );
 }
 function RunPanelView({ runId, sessionId, bot, actions = {} }) {
@@ -64219,7 +64358,7 @@ function RunPanelView({ runId, sessionId, bot, actions = {} }) {
       (0, import_react96.createElement)(RunHead, { run: run2, controls: running ? (0, import_react96.createElement)(StopButton, { run: run2, actions: own }) : (0, import_react96.createElement)(RunActions, { run: run2, actions: own }) }),
       tab === "run" ? (0, import_react96.createElement)(import_react96.Fragment, null, sect(t("Phases"), (0, import_react96.createElement)(PhaseTimeline, { run: run2, bot })), (0, import_react96.createElement)(RunOutcome, { run: run2 })) : null,
       tab === "files" ? sect(t("Artifacts"), (0, import_react96.createElement)(RunFiles, { run: run2 })) : null,
-      tab === "definition" ? (0, import_react96.createElement)(RunDefinition, { run: run2, actions: own }) : null
+      tab === "definition" ? (0, import_react96.createElement)(RunDefinition, { run: run2, bot, actions: own }) : null
     )
   );
 }
@@ -64449,6 +64588,124 @@ function RunSurface({ surface, runs = [], roster, leaving = false, actions = {} 
     dialog
   );
 }
+function RunSaveDialog({ target, leaving = false, actions = {} }) {
+  const ref = (0, import_react96.useRef)(null);
+  const seeded = (0, import_react96.useRef)(null);
+  (0, import_react96.useEffect)(() => trapDialogFocus(ref.current), [target.runId]);
+  const run2 = useRun(target.runId, target.sessionId, { running: false });
+  const [name, setName] = (0, import_react96.useState)("");
+  const [description, setDescription] = (0, import_react96.useState)("");
+  const [overwrite, setOverwrite] = (0, import_react96.useState)(false);
+  const [saving, setSaving] = (0, import_react96.useState)(false);
+  const [error, setError] = (0, import_react96.useState)("");
+  (0, import_react96.useEffect)(() => {
+    if (run2 === null || seeded.current === run2.id) return;
+    seeded.current = run2.id;
+    setName(run2.name ?? "");
+    setDescription(run2.description ?? "");
+    setOverwrite(false);
+    setError("");
+  }, [run2]);
+  const close = () => {
+    if (!saving) actions.closeWorkflowSave?.();
+  };
+  useEscape(close, !leaving);
+  const slug = slugPreview(name);
+  const canSave = run2 !== null && run2.script !== void 0 && slug !== "" && !saving;
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!canSave) {
+      if (slug === "") setError(t("Give the workflow a name"));
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const result = await call("workflow-run-save", {
+        runId: target.runId,
+        sessionId: target.sessionId,
+        name: name.trim(),
+        description: description.trim(),
+        overwrite
+      });
+      if (result?.saved === true) {
+        actions.onWorkflowSaved?.(target.runId, result.definition);
+        return;
+      }
+      if (result?.exists === true) {
+        setOverwrite(true);
+        setError(t("A workflow with this name already exists."));
+      } else {
+        setError(t("Could not save the workflow"));
+      }
+    } catch (caught) {
+      setError(caught?.message || t("Could not save the workflow"));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const phases = (run2?.phases ?? []).map((phase) => phase.title);
+  return (0, import_react96.createElement)(
+    "div",
+    { ref, className: "bt-run-layer", "data-leaving": leaving || void 0 },
+    (0, import_react96.createElement)("div", { className: "bt-scrim", onMouseDown: close }),
+    (0, import_react96.createElement)(
+      "div",
+      { className: "bt-run-dialog bt-rs", role: "dialog", "aria-modal": true, "aria-label": t("Save workflow") },
+      (0, import_react96.createElement)(
+        "div",
+        { className: "bt-rs-head" },
+        (0, import_react96.createElement)("span", { className: "bt-rs-ico", "aria-hidden": true }, (0, import_react96.createElement)(WorkflowIcon)),
+        (0, import_react96.createElement)("h2", { className: "bt-rs-title" }, t("Save workflow")),
+        (0, import_react96.createElement)("button", { type: "button", className: "bt-icon-btn", "aria-label": t("Close"), title: t("Close"), onClick: close }, (0, import_react96.createElement)(CloseIcon))
+      ),
+      run2 === null ? (0, import_react96.createElement)("div", { className: "bt-rp-empty" }, t("Loading")) : (0, import_react96.createElement)(
+        "form",
+        { className: "bt-rs-body", onSubmit: (event) => void submit(event) },
+        (0, import_react96.createElement)(
+          "label",
+          { className: "bt-rs-field" },
+          (0, import_react96.createElement)("span", { className: "bt-rs-label" }, t("Name")),
+          (0, import_react96.createElement)("input", {
+            type: "text",
+            className: "bt-rs-input",
+            value: name,
+            autoFocus: true,
+            onChange: (event) => {
+              setName(event.target.value);
+              setOverwrite(false);
+              setError("");
+            }
+          }),
+          slug ? (0, import_react96.createElement)("span", { className: "bt-rs-hint" }, `workflows/${slug}.wf.js`) : null
+        ),
+        (0, import_react96.createElement)(
+          "label",
+          { className: "bt-rs-field" },
+          (0, import_react96.createElement)("span", { className: "bt-rs-label" }, t("Description")),
+          (0, import_react96.createElement)("textarea", {
+            className: "bt-rs-input bt-rs-area",
+            rows: 2,
+            value: description,
+            onChange: (event) => {
+              setDescription(event.target.value);
+              setError("");
+            }
+          })
+        ),
+        phases.length > 0 ? (0, import_react96.createElement)("div", { className: "bt-rs-phases" }, phases.join(" → ")) : null,
+        run2.script === void 0 ? (0, import_react96.createElement)("p", { className: "bt-rs-err" }, t("The script is no longer available")) : null,
+        error ? (0, import_react96.createElement)("p", { className: "bt-rs-err", role: "alert" }, error) : null,
+        (0, import_react96.createElement)(
+          "div",
+          { className: "bt-rs-foot" },
+          (0, import_react96.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: close, disabled: saving }, t("Cancel")),
+          (0, import_react96.createElement)("button", { type: "submit", className: "bt-soft bt-soft-sm bt-rs-primary", disabled: !canSave }, overwrite ? t("Overwrite") : t("Save"))
+        )
+      )
+    )
+  );
+}
 var RUN_PANEL_CSS = `
 .bt-rp{display:flex;flex-direction:column;flex:1;min-height:0;font-family:inherit;font-size:13px;line-height:18px;color:var(--bt-ink)}
 .bt-rp-empty{display:flex;align-items:center;justify-content:center;padding:32px;color:var(--bt-ink-3);font-size:12px;line-height:16px}
@@ -64524,6 +64781,31 @@ var RUN_PANEL_CSS = `
 .bt-rp-code{margin:0;padding:9px 10px;max-height:360px;overflow:auto;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre}
 .bt-rp-def-foot{display:flex;gap:6px;margin-top:8px}
 .bt-rp-def-foot .bt-soft,.bt-rm-acts .bt-soft{gap:5px}
+.bt-rp-saved{display:flex;flex-direction:column;gap:6px}
+.bt-rp-saved-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:.5px solid var(--bt-line);border-radius:10px;background:var(--bt-card)}
+.bt-rp-saved-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.bt-rp-saved-name{font-size:12px;line-height:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-rp-saved-desc{font-size:11px;line-height:16px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bt-rp-saved-meta{font-size:10px;line-height:14px;color:var(--bt-ink-3)}
+.bt-rp-saved-acts{display:flex;align-items:center;gap:4px;flex:none}
+/* Save workflow dialog. */
+.bt-rs{width:min(440px,100%)}
+.bt-rs-head{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 16px;border-bottom:.5px solid var(--bt-line)}
+.bt-rs-ico{display:inline-flex;color:var(--bt-ink-2)}
+.bt-rs-title{margin:0;font-size:14px;line-height:18px;font-weight:600;flex:1}
+.bt-rs-body{display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px}
+.bt-rs-field{display:flex;flex-direction:column;gap:5px}
+.bt-rs-label{font-size:11px;line-height:16px;color:var(--bt-ink-2);font-weight:500}
+.bt-rs-input{width:100%;box-sizing:border-box;padding:7px 10px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:12px;line-height:18px}
+.bt-rs-input:focus{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-rs-area{resize:vertical;min-height:54px}
+.bt-rs-hint{font-size:10px;line-height:14px;color:var(--bt-ink-3);font-family:var(--bt-mono)}
+.bt-rs-phases{font-size:11px;line-height:16px;color:var(--bt-ink-3);padding:6px 9px;border-radius:8px;background:var(--bt-tag-bg)}
+.bt-rs-err{margin:0;font-size:11px;line-height:16px;color:var(--bt-danger)}
+.bt-rs-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}
+.bt-rs-primary{background:var(--bt-accent);color:var(--bt-accent-ink);border-color:transparent}
+.bt-rs-primary:hover:not(:disabled){opacity:.92}
+.bt-rs-primary:disabled{opacity:.45;cursor:default}
 /* The layer the monitor view and the run detail sit in. */
 .bt-run-layer{position:fixed;inset:var(--dsh-frame-chrome-top,0px) 0 0;z-index:60;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;font-family:var(--bt-font)}
 .bt-run-layer[data-leaving]{pointer-events:none}
@@ -69028,6 +69310,7 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
   const [teamOverview, teamOverviewLeaving] = useLinger(ui.teamOverview, DIALOG_EXIT_MS2);
   const [teamActivity, teamActivityLeaving] = useLinger(ui.teamActivity ? true : null, DIALOG_EXIT_MS2);
   const [runSurface, runSurfaceLeaving] = useLinger(ui.runSurface ?? null, DIALOG_EXIT_MS2);
+  const [workflowSave, workflowSaveLeaving] = useLinger(ui.workflowSave ?? null, DIALOG_EXIT_MS2);
   const runs = useWorkflow?.((list) => list ?? EMPTY_RUNS) ?? EMPTY_RUNS;
   const opening = openingModel({ pending: ui.pendingOpen ?? null, current: current2, roster });
   const paletteToken = ui.palette?.token;
@@ -69132,7 +69415,15 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
       reset: `${runSurface.surface}:${runSurface.runId}`,
       onDismiss: () => actions.closeRunSurface?.(),
       actions
-    }, (0, import_react_dom13.createPortal)((0, import_react101.createElement)(RunSurface, { surface: runSurface, runs, roster, leaving: runSurfaceLeaving, actions }), document.body)) : null
+    }, (0, import_react_dom13.createPortal)((0, import_react101.createElement)(RunSurface, { surface: runSurface, runs, roster, leaving: runSurfaceLeaving, actions }), document.body)) : null,
+    workflowSave ? (0, import_react101.createElement)(OverlayBoundary, {
+      name: "workflow-save",
+      active: !workflowSaveLeaving,
+      notify: !workflowSaveLeaving,
+      reset: workflowSave.runId,
+      onDismiss: () => actions.closeWorkflowSave?.(),
+      actions
+    }, (0, import_react_dom13.createPortal)((0, import_react101.createElement)(RunSaveDialog, { target: workflowSave, leaving: workflowSaveLeaving, actions }), document.body)) : null
   );
 }
 
@@ -72195,7 +72486,7 @@ function apply(ctx) {
   const reactionStore = sharedMap(STORAGE.reactions);
   const seenStore = sharedMap(STORAGE.seen);
   let seenAt = seenStore.read();
-  const ui = createSource({ details: null, view: "details", readOnlyPart: null, renaming: false, tab: null, side: null, task: null, taskDeck: null, run: null, runSurface: null, newChat: null, exchange: null, menu: null, voice: null, palette: null, quote: null, paste: {}, pendingOpen: null, settings: null, memory: null, teamOverview: false, teamActivity: false, teamBoardOpen: false, toast: null, signIn: null, renameAgent: null, unread: unreadStore.read(), reactions: reactionStore.read(), visits: {}, panelYield: false, leftDrawer: false, bootFailed: false, goalCompose: null, goalOpen: null, approvalOpen: null });
+  const ui = createSource({ details: null, view: "details", readOnlyPart: null, renaming: false, tab: null, side: null, task: null, taskDeck: null, run: null, runSurface: null, workflowSave: null, newChat: null, exchange: null, menu: null, voice: null, palette: null, quote: null, paste: {}, pendingOpen: null, settings: null, memory: null, teamOverview: false, teamActivity: false, teamBoardOpen: false, toast: null, signIn: null, renameAgent: null, unread: unreadStore.read(), reactions: reactionStore.read(), visits: {}, panelYield: false, leftDrawer: false, bootFailed: false, goalCompose: null, goalOpen: null, approvalOpen: null });
   let sidebarSaved = readSidebar();
   const sidebarPref = createSource(sidebarSaved.pref);
   const frame2 = createSource({ viewport: typeof window === "undefined" ? 0 : window.innerWidth, sidebarWidth: sidebarSaved.width, collapsedWidth: 0, collapsed: false });
@@ -72779,9 +73070,37 @@ function apply(ctx) {
     learningAnswer: (id, approve) => after(call("learning-answer", { id, approve })),
     proposeImprovement: (taskId) => after(call("task-improvement-propose", { taskId })),
     // A workflow run (workflow-runs.js) is stopped through its job, and one that ended
-    // badly is put aside. The run's own card reads the host again after either.
+    // badly is put aside. Saving writes a `.wf.js` file; running again starts a fresh job.
     stopWorkflow: (runId) => call("workflow-run-cancel", { runId }),
     dismissWorkflow: (runId) => call("workflow-run-dismiss", { runId }),
+    workflowSave: (runId, sessionId) => actions.openWorkflowSave(runId, sessionId),
+    onWorkflowSaved: (_runId, definition) => {
+      actions.closeWorkflowSave();
+      if (definition?.name) actions.notice(t("Saved workflow “{name}”", { name: definition.name }));
+      void pull();
+    },
+    workflowAgain: async (runId, sessionId) => {
+      try {
+        const started = await call("workflow-run-again", { runId, sessionId });
+        await pull();
+        if (started?.id) actions.followWorkflowRun(started);
+        return started;
+      } catch (error) {
+        actions.notice(error?.message || t("Could not start the workflow"));
+        return null;
+      }
+    },
+    workflowRunDefinition: async (definitionId, botId) => {
+      try {
+        const started = await call("workflow-run-again", { definitionId, botId });
+        await pull();
+        if (started?.id) actions.followWorkflowRun(started);
+        return started;
+      } catch (error) {
+        actions.notice(error?.message || t("Could not start the workflow"));
+        return null;
+      }
+    },
     // The full-pane overlays sit above the conversation, so opening one must dismiss them
     // or the click appears to do nothing.
     isAgentSession: (id) => isAgentSessionId(id),
@@ -72797,7 +73116,7 @@ function apply(ctx) {
     // before the navigation so the Bot skin never flashes.
     openAgentSession: (sessionId) => {
       navSeq += 1;
-      ui.set((state) => ({ ...state, teamOverview: false, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, details: null, view: "details", renaming: false, tab: null, task: null, run: null, runSurface: null }));
+      ui.set((state) => ({ ...state, teamOverview: false, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, details: null, view: "details", renaming: false, tab: null, task: null, run: null, runSurface: null, workflowSave: null }));
       setPlain(true);
       show2(sessionId);
     },
@@ -72924,7 +73243,7 @@ function apply(ctx) {
         return;
       }
       if (mode === "agent") {
-        ui.set((state) => ({ ...state, teamOverview: false, details: null, view: "details", task: null, taskDeck: null, run: null, runSurface: null, settings: null, palette: null, groupSearch: null, newChat: null, menu: null, voice: null, exchange: null, memory: null, toast: null, goalOpen: null, goalCompose: null, approvalOpen: null }));
+        ui.set((state) => ({ ...state, teamOverview: false, details: null, view: "details", task: null, taskDeck: null, run: null, runSurface: null, workflowSave: null, settings: null, palette: null, groupSearch: null, newChat: null, menu: null, voice: null, exchange: null, memory: null, toast: null, goalOpen: null, goalCompose: null, approvalOpen: null }));
       }
       writeMode(mode);
       surface.set((state) => ({ ...state, mode }));

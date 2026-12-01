@@ -2,7 +2,10 @@
 // script as a background job and writes the run into the Session log (`tool-workflow/*`);
 // that log stays the record of what happened. This module decides whether a start may go
 // ahead, keeps the team's small index of runs, and reads one back for the client.
+import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
 import { evidenceFromEvents } from './task-evidence.js'
+import { listDefinitions, readDefinition, removeDefinition, saveDefinition } from './workflow-definitions.js'
 
 export const WORKFLOW_TOOL = 'workflow'
 const KEPT_RUNS = 200
@@ -100,9 +103,16 @@ export function install(rt) {
   const records = new Map()
   const metas = new Map()
   // Starts the user asked for from the interface. They wait for no second approval.
-  const approved = new Set()
-  const expected = new Set()
+  const approved = new Map()
+  const expected = new Map()
   let saving
+  const definitionsDir = () => (typeof rt.home === 'string' ? join(rt.home, 'workflows') : undefined)
+  const approveStart = (sessionId, script, definitionId) => {
+    const key = JSON.stringify([sessionId, script ?? ''])
+    approved.set(key, { definitionId })
+    setTimeout(() => approved.delete(key), APPROVED_MS).unref?.()
+    return key
+  }
 
   const recordOf = (entry) => {
     let record = records.get(entry.id)
@@ -184,8 +194,10 @@ export function install(rt) {
     if (!startable(sessionId)) return { kind: 'deny', reason: IN_GROUP }
     if (exec.arguments?.run_in_background !== true) return { kind: 'deny', reason: NOT_IN_BACKGROUND }
     const key = JSON.stringify([sessionId, exec.arguments.script ?? ''])
-    if (approved.delete(key)) {
-      expected.add(key)
+    if (approved.has(key)) {
+      const info = approved.get(key)
+      approved.delete(key)
+      expected.set(key, info)
       setTimeout(() => expected.delete(key), APPROVED_MS).unref?.()
       return { kind: 'allow' }
     }
@@ -205,7 +217,12 @@ export function install(rt) {
     const key = JSON.stringify([sessionId, exec.arguments?.script ?? ''])
     entry.jobId = text(result.value.jobId)
     entry.callId = typeof exec.callId === 'string' ? exec.callId : undefined
-    if (expected.delete(key)) entry.by = 'user'
+    if (expected.has(key)) {
+      const info = expected.get(key)
+      expected.delete(key)
+      entry.by = 'user'
+      if (info?.definitionId !== undefined) entry.definitionId = info.definitionId
+    }
     const record = recordOf(entry)
     record.script = typeof exec.arguments?.script === 'string' ? exec.arguments.script : undefined
     record.args = exec.arguments?.args
@@ -380,6 +397,15 @@ export function install(rt) {
       record.script = call.script
       record.args = call.args
       describe(entry, call.meta)
+    } else if (entry.definitionId !== undefined) {
+      // A run started from the interface wrote no tool/call into the Session log; if it
+      // came from a saved definition, read its script back from that file.
+      const def = readDefinition(definitionsDir(), entry.definitionId)
+      if (def !== null) {
+        record.script = def.script
+        record.args = def.args
+        describe(entry, def)
+      }
     }
     record.whole = true
     if (record.ended !== undefined) settle(entry, record.ended.status, record.ended.at)
@@ -482,12 +508,129 @@ export function install(rt) {
       ...summaryOf(entry),
       ...(entry.description === undefined ? {} : { description: entry.description }),
       ...(entry.whenToUse === undefined ? {} : { whenToUse: entry.whenToUse }),
+      ...(entry.definitionId === undefined ? {} : { definitionId: entry.definitionId }),
       ...(entry.dismissed === true ? { dismissed: true } : {}),
       ...(record.script === undefined ? {} : { script: record.script.length > SCRIPT_MAX ? `${record.script.slice(0, SCRIPT_MAX)}\n…` : record.script }),
       ...(record.args === undefined ? {} : { args: record.args }),
       phase: shape.phase, phases: shape.phases, agents: shape.agents, ms: shape.ms,
       log: record.log.slice(-KEPT_LOG),
       artifacts: [...new Set([...record.members.values()].flatMap(member => member.paths ?? []))].sort().slice(0, KEPT_PATHS),
+    }
+  }
+
+  async function saveFromRun({ runId, sessionId, name, description, whenToUse, overwrite } = {}) {
+    const run = await view(runId, { sessionId })
+    if (run === null) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
+    const phases = (run.phases ?? []).map(phase => ({
+      title: phase.title,
+      ...(phase.detail === undefined ? {} : { detail: phase.detail }),
+    }))
+    const result = saveDefinition(definitionsDir(), {
+      name: text(name) ?? run.name,
+      description: typeof description === 'string' ? description : run.description,
+      whenToUse: typeof whenToUse === 'string' ? whenToUse : run.whenToUse,
+      phases,
+      args: run.args,
+      script: run.script,
+    }, { overwrite: overwrite === true })
+    if (result.saved === true) {
+      const entry = byId(run.id)
+      if (entry !== undefined) {
+        entry.definitionId = result.definition.id
+        persist()
+      }
+    }
+    return result
+  }
+
+  async function runAgain({ runId, sessionId, definitionId, botId, args } = {}) {
+    let targetBotId
+    let script
+    let meta
+    let runArgs
+    let defId
+    const wantedDef = text(definitionId)
+    if (wantedDef !== undefined) {
+      const def = readDefinition(definitionsDir(), wantedDef)
+      if (def === null) throw Object.assign(new Error('Saved workflow not found'), { code: 'bot/not-found' })
+      const sourceEntry = text(runId) === undefined ? undefined : byId(text(runId))
+      targetBotId = text(botId) ?? sourceEntry?.botId ?? ownerOf(text(sessionId))
+      script = def.script
+      defId = def.id
+      runArgs = args !== undefined ? args : def.args
+      meta = {
+        name: def.name,
+        description: text(def.description) ?? def.name,
+        ...(def.whenToUse === undefined ? {} : { whenToUse: def.whenToUse }),
+        ...(def.phases.length > 0 ? { phases: def.phases } : {}),
+      }
+    } else {
+      const run = await view(runId, { sessionId })
+      if (run === null) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
+      if (typeof run.script !== 'string' || run.script.trim() === '') {
+        throw Object.assign(new Error('The script is no longer available'), { code: 'bot/invalid' })
+      }
+      targetBotId = text(botId) ?? run.botId
+      script = run.script
+      defId = run.definitionId
+      runArgs = args !== undefined ? args : run.args
+      const phases = (run.phases ?? []).map(phase => ({
+        title: phase.title,
+        ...(phase.detail === undefined ? {} : { detail: phase.detail }),
+      }))
+      meta = {
+        name: text(run.name) ?? 'workflow',
+        description: text(run.description) ?? text(run.name) ?? 'workflow',
+        ...(run.whenToUse === undefined ? {} : { whenToUse: run.whenToUse }),
+        ...(phases.length > 0 ? { phases } : {}),
+      }
+    }
+    if (targetBotId === undefined || rt.botOf(targetBotId) === undefined) {
+      throw Object.assign(new Error('Bot not found'), { code: 'bot/not-found' })
+    }
+    const targetSessionId = rt.chatOf?.(targetBotId)
+    const agent = targetSessionId === undefined ? undefined : await rt.resolveAgent?.(targetSessionId)
+    if (agent === undefined) {
+      throw Object.assign(new Error('This Bot cannot start a workflow right now'), { code: 'bot/unavailable' })
+    }
+    const tools = ctx.get?.('tools')
+    if (typeof tools?.execute !== 'function') {
+      throw Object.assign(new Error('Workflow execution is unavailable'), { code: 'bot/unavailable' })
+    }
+    const key = approveStart(targetSessionId, script, defId)
+    const payload = { script, meta, ...(runArgs !== undefined ? { args: runArgs } : {}), run_in_background: true }
+    const callId = ['wf-again', randomUUID()].join('-')
+    const request = {
+      calls: [{ type: 'tool-call', id: callId, name: WORKFLOW_TOOL, arguments: JSON.stringify(payload) }],
+      signal: new AbortController().signal,
+      agent,
+    }
+    const dispatch = tools.execute.bind(tools)
+    let batch
+    try {
+      batch = await dispatch(request)
+    } catch (error) {
+      approved.delete(key)
+      expected.delete(key)
+      throw error
+    }
+    const outcome = batch?.results?.[0]?.result
+    if (outcome === undefined || outcome.isError === true) {
+      approved.delete(key)
+      expected.delete(key)
+      throw Object.assign(new Error(outcome?.error?.message ?? 'Could not start the workflow'), { code: 'bot/invalid' })
+    }
+    const startedId = text(outcome.value?.runId)
+    const started = startedId === undefined ? undefined : byId(startedId)
+    if (started !== undefined) {
+      started.by = 'user'
+      if (defId !== undefined) started.definitionId = defId
+      persist()
+      return summaryOf(started)
+    }
+    return {
+      id: startedId ?? '', botId: targetBotId, sessionId: targetSessionId,
+      name: meta.name, status: 'running', at: Date.now(), count: meta.phases?.length ?? 0, agents: 0,
     }
   }
 
@@ -499,7 +642,12 @@ export function install(rt) {
     workflowRunView: view,
     workflowRunStop: stop,
     workflowRunDismiss: dismiss,
+    workflowRunSave: saveFromRun,
+    workflowRunAgain: runAgain,
+    workflowDefinitionsView: () => listDefinitions(definitionsDir()),
+    workflowDefinitionView: id => readDefinition(definitionsDir(), text(id)),
+    workflowDefinitionRemove: id => removeDefinition(definitionsDir(), text(id)),
     // A start asked for from the interface: the next identical call in that Session runs without asking.
-    workflowApproveStart: (sessionId, script) => approved.add(JSON.stringify([sessionId, script ?? ''])),
+    workflowApproveStart: (sessionId, script, definitionId) => { approveStart(sessionId, script, definitionId) },
   })
 }

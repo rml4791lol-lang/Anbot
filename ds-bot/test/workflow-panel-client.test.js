@@ -16,18 +16,23 @@ globalThis.document = dom.window.document
 Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true })
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-// What the host answers for `workflow-run`, by run id; each request is recorded.
+// What the host answers by endpoint; each request is recorded.
 const answers = new Map()
+const routes = new Map()
 const asked = []
 globalThis.fetch = async (route, init) => {
   const { endpoint, payload } = JSON.parse(init.body)
   asked.push({ endpoint, payload })
-  return { ok: true, json: async () => ({ ok: true, value: answers.get(payload.runId) ?? null }) }
+  if (routes.has(endpoint)) {
+    const out = await routes.get(endpoint)(payload)
+    return { ok: true, json: async () => out }
+  }
+  return { ok: true, json: async () => ({ ok: true, value: answers.get(payload?.runId) ?? null }) }
 }
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { RunPanelView, RunSurface } = await import('../src/client/workflow-panel.js')
+const { RunPanelView, RunSaveDialog, RunSurface } = await import('../src/client/workflow-panel.js')
 
 async function mount(element) {
   const container = document.createElement('div')
@@ -229,10 +234,62 @@ test('the run detail indexes the phases and opens each card on demand', async (t
 test('the surfaces are wired into the panel, the overlays and the header', () => {
   const read = name => readFileSync(new URL(`../src/client/${name}`, import.meta.url), 'utf8')
   assert.match(read('index.js'), /\[RUN_PANEL_CSS, 'workflow-panel'\]/)
+  assert.match(read('index.js'), /workflowAgain: async \(runId, sessionId\)/)
+  assert.match(read('index.js'), /workflowSave: \(runId, sessionId\)/)
   assert.match(read('overlays.js'), /h\(RunSurface, \{ surface: runSurface, runs, roster, leaving: runSurfaceLeaving, actions \}\)/)
+  assert.match(read('overlays.js'), /h\(RunSaveDialog, \{ target: workflowSave, leaving: workflowSaveLeaving, actions \}\)/)
   assert.match(read('overlays.js'), /task: ui\.task, run: ui\.run \} : null/)
   assert.match(read('browser-pane.js'), /view === 'run' && runShown\s+\? h\('div', \{ key: `run:\$\{runShown\.runId\}`/)
   assert.match(read('browser-pane.js'), /'aria-selected': view === 'run', className: 'bt-ptab bt-ptab-btn'/)
   assert.match(read('header.js'), /className: 'bt-island-chip bt-run-chip'/)
   assert.match(read('team-actions.js'), /view: 'run', run: \{ runId, botId: bot\?\.id, sessionId \}/)
+})
+
+test('the save dialog handles name collisions and saved workflows can be run or deleted', async (t) => {
+  answers.set('run-save', { ...RUN, id: 'run-save', definitionId: 'repo-survey', script: "phase('Pick')\nreturn 1" })
+  const saveCalls = []
+  routes.set('workflow-run-save', (payload) => {
+    saveCalls.push(payload)
+    if (payload.overwrite !== true) return { ok: true, value: { saved: false, exists: true, id: 'competitor-issue-survey' } }
+    return { ok: true, value: { saved: true, definition: { id: 'competitor-issue-survey', name: payload.name } } }
+  })
+  const savedEvents = []
+  const dialog = await mount(h(RunSaveDialog, {
+    target: { runId: 'run-save', sessionId: 's1' },
+    actions: { closeWorkflowSave: () => {}, onWorkflowSaved: (...args) => savedEvents.push(args) },
+  }))
+  t.after(async () => { routes.delete('workflow-run-save'); await dialog.unmount() })
+  assert.equal(dialog.$('input.bt-rs-input').value, 'Competitor issue survey')
+  assert.equal(textOf(dialog.$('.bt-rs-hint')), 'workflows/competitor-issue-survey.wf.js')
+  assert.equal(textOf(dialog.$('.bt-rs-primary')), 'Save')
+  // First submit hits a name collision and flips the button to Overwrite.
+  await act(async () => { dialog.$('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+  assert.equal(saveCalls[0].overwrite, false)
+  assert.equal(textOf(dialog.$('.bt-rs-err')), 'A workflow with this name already exists.')
+  assert.equal(textOf(dialog.$('.bt-rs-primary')), 'Overwrite')
+  // Second submit sends overwrite: true and fires onWorkflowSaved.
+  await act(async () => { dialog.$('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+  assert.equal(saveCalls[1].overwrite, true)
+  assert.deepEqual(savedEvents, [['run-save', { id: 'competitor-issue-survey', name: 'Competitor issue survey' }]])
+  // Definition tab lists saved workflows, runs one, and asks before deleting.
+  let defs = [{ id: 'repo-survey', name: 'Repo survey', description: 'Check repos', phases: [{ title: 'Pick' }] }]
+  const removed = []
+  const ran = []
+  routes.set('workflow-definitions', () => ({ ok: true, value: defs }))
+  routes.set('workflow-definition-remove', ({ id }) => { removed.push(id); defs = defs.filter(d => d.id !== id); return { ok: true, value: { removed: true, id } } })
+  t.after(() => { routes.delete('workflow-definitions'); routes.delete('workflow-definition-remove') })
+  const panel = await mount(h(RunPanelView, { runId: 'run-save', sessionId: 's1', bot, actions: { workflowRunDefinition: (...args) => ran.push(args) } }))
+  t.after(panel.unmount)
+  await panel.click(panel.$$('.bt-rp-tab')[2])
+  assert.match(panel.$$('.bt-rp-kv').map(textOf).join('|'), /Saved workflow \(repo-survey\.wf\.js\)/)
+  assert.deepEqual(texts(panel, '.bt-rp-saved-name'), ['Repo survey'])
+  await panel.click(panel.$('.bt-rp-saved-acts button'))
+  assert.deepEqual(ran, [['repo-survey', 'a']])
+  const delBtn = panel.$$('.bt-rp-saved-acts button')[1]
+  await panel.click(delBtn)
+  assert.equal(textOf(delBtn), 'Confirm delete')
+  assert.deepEqual(removed, [])
+  await panel.click(delBtn)
+  assert.deepEqual(removed, ['repo-survey'])
+  assert.equal(panel.$('.bt-rp-saved'), null)
 })

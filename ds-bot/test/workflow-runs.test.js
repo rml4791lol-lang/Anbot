@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import { apply } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { install, runView } from '../src/host/workflow-runs.js'
+import { formatDefinition, listDefinitions, parseDefinition, readDefinition, removeDefinition, saveDefinition, slugOf } from '../src/host/workflow-definitions.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 const NOT_IN_BACKGROUND = 'In Anbot a workflow runs in the background so the chat stays free. Call workflow again with run_in_background: true.'
@@ -18,7 +19,7 @@ const member = (seq, phase, outcome, at = 1000, endedAt = 1500) => ({ seq, label
 
 // One Bot with an own chat, a background task, a Session in a group and a task in that
 // group; `logs` and `usage` are what DSH holds for each Session, `jobs` its job registry.
-function fixture({ runs, permission, jobs = {}, logs = {}, usage = {}, services = {} } = {}) {
+function fixture({ runs, permission, home, jobs = {}, logs = {}, usage = {}, services = {} } = {}) {
   const killed = []
   const saves = []
   const ctx = fakeContext({ services: {
@@ -40,11 +41,13 @@ function fixture({ runs, permission, jobs = {}, logs = {}, usage = {}, services 
   } })
   const state = { bots: { bot: { id: 'bot', name: 'Bot', ...(permission ? { permission } : {}) } }, ...(runs ? { workflow: { runs: structuredClone(runs) } } : {}) }
   const rt = {
-    ctx, state,
+    ctx, state, ...(home === undefined ? {} : { home }),
     chatOwners: new Map([['chat', 'bot']]),
     groupOwners: new Map([['group', { botId: 'bot', roomId: 'room' }]]),
     taskOwners: new Map([['task', { taskId: 't1', botId: 'bot' }], ['group-task', { taskId: 't2', botId: 'bot', roomId: 'room' }]]),
     botOf: id => (id === 'bot' ? state.bots.bot : undefined),
+    chatOf: id => (id === 'bot' ? 'chat' : undefined),
+    resolveAgent: async id => ({ id, session: { id } }),
     selfOf: id => rt.chatOwners.get(id) ?? rt.groupOwners.get(id)?.botId,
     isBotSession: id => rt.chatOwners.has(id) || rt.groupOwners.has(id),
     load: async () => {},
@@ -359,4 +362,98 @@ test('the client channel reads runs, stops them and carries them with the live s
   assert.equal((await call('workflow-run-cancel', { runId: 'r-old' })).error.code, 'bot/invalid')
   assert.equal((await call('workflow-run-cancel', { runId: 'missing' })).error.code, 'bot/stale')
   assert.equal((await call('workflow-run-dismiss', { runId: 'r-live' })).error.code, 'bot/invalid')
+})
+
+test('saved workflow definitions round-trip as .wf.js files, guard names, and ask before overwriting', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-wf-defs-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }))
+  assert.equal(slugOf('Competitor issue survey'), 'competitor-issue-survey')
+  assert.equal(slugOf('竞品调研 2026'), '竞品调研-2026')
+  assert.equal(slugOf('con'), 'con-wf')
+  assert.equal(slugOf('...'), undefined)
+  // A description containing `*/` cannot break out of the header comment.
+  const raw = formatDefinition({
+    name: 'Check /* tricky */', description: 'handles */ safely', phases: [{ title: 'Pick', detail: 'sample' }],
+    args: { repos: ['a', 'b'] }, script: "phase('Pick')\nreturn args.repos.length",
+  })
+  const parsed = parseDefinition(raw, 'check-tricky')
+  assert.equal(parsed.name, 'Check /* tricky */')
+  assert.equal(parsed.description, 'handles */ safely')
+  assert.deepEqual(parsed.phases, [{ title: 'Pick', detail: 'sample' }])
+  assert.deepEqual(parsed.args, { repos: ['a', 'b'] })
+  assert.equal(parsed.script, "phase('Pick')\nreturn args.repos.length")
+  // Save, detect name collision, overwrite explicitly, list, read and remove.
+  const first = saveDefinition(dir, { name: 'Daily check', description: 'v1', phases: [{ title: 'Read' }], script: 'return 1' })
+  assert.equal(first.saved, true)
+  assert.equal(first.definition.id, 'daily-check')
+  const clash = saveDefinition(dir, { name: 'Daily check', description: 'v2', script: 'return 2' })
+  assert.deepEqual([clash.saved, clash.exists, clash.id], [false, true, 'daily-check'])
+  const replaced = saveDefinition(dir, { name: 'Daily check', description: 'v2', script: 'return 2' }, { overwrite: true })
+  assert.equal(replaced.saved, true)
+  assert.equal(readDefinition(dir, 'daily-check').script, 'return 2')
+  assert.deepEqual(listDefinitions(dir).map(item => [item.id, item.description]), [['daily-check', 'v2']])
+  assert.throws(() => removeDefinition(dir, '../escape'), { code: 'bot/invalid' })
+  assert.deepEqual(removeDefinition(dir, 'daily-check'), { removed: true, id: 'daily-check' })
+  assert.equal(readDefinition(dir, 'daily-check'), null)
+  assert.throws(() => removeDefinition(dir, 'daily-check'), { code: 'bot/not-found' })
+})
+
+test('saving a run writes a .wf.js definition, and running again goes through tools.execute without asking', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-again-'))
+  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  const executed = []
+  let f
+  const tools = {
+    execute: async (request) => {
+      const call = request.calls[0]
+      const args = JSON.parse(call.arguments)
+      const exec = { name: call.name, callId: call.id, agent: request.agent, arguments: args }
+      const decision = await f.decide(exec)
+      executed.push({ args, decision })
+      if (decision?.kind !== 'allow') {
+        return { results: [{ callId: call.id, result: { isError: true, error: { message: decision?.reason ?? 'denied' } } }] }
+      }
+      const nextId = `run-${executed.length + 1}`
+      f.event(request.agent.id, startEvent(nextId, executed.length, 5000))
+      const value = { kind: 'background', jobId: `job-${executed.length + 1}`, runId: nextId }
+      f.result(exec, { isError: false, value })
+      return { results: [{ callId: call.id, result: { isError: false, value } }] }
+    },
+  }
+  const script = "phase('Pick')\nreturn args.n"
+  const logs = {
+    chat: [
+      { type: 'tool/call', seq: 1, time: 1000, data: { callId: 'c1', name: 'workflow', arguments: JSON.stringify({ script, meta: { name: 'Survey', description: 'Check repos', phases: [{ title: 'Pick' }] }, args: { n: 3 }, run_in_background: true }) } },
+      startEvent('r1', 2, 1000),
+      runEnd('r1', 'completed', 2000),
+    ],
+  }
+  f = fixture({ home, logs, runs: [{ id: 'r1', botId: 'bot', sessionId: 'chat', name: 'Survey', status: 'completed', at: 1000, endedAt: 2000 }], services: { tools } })
+  await tick()
+  const saved = await f.rt.workflowRunSave({ runId: 'r1', name: 'Repo survey', description: 'Check repos' })
+  assert.equal(saved.saved, true)
+  assert.equal(saved.definition.id, 'repo-survey')
+  const clash = await f.rt.workflowRunSave({ runId: 'r1', name: 'Repo survey' })
+  assert.deepEqual([clash.saved, clash.exists], [false, true])
+  assert.equal((await f.rt.workflowRunView('r1')).definitionId, 'repo-survey')
+  // Run again from the saved definition: bypasses approval and records by='user' + definitionId.
+  const started = await f.rt.workflowRunAgain({ definitionId: 'repo-survey', botId: 'bot' })
+  assert.equal(started.id, 'run-2')
+  assert.equal(executed.length, 1)
+  assert.deepEqual(executed[0].decision, { kind: 'allow' })
+  assert.equal(executed[0].args.run_in_background, true)
+  assert.deepEqual(executed[0].args.args, { n: 3 })
+  assert.equal(f.state.workflow.runs.find(entry => entry.id === 'run-2').by, 'user')
+  assert.equal(f.state.workflow.runs.find(entry => entry.id === 'run-2').definitionId, 'repo-survey')
+  // After a restart, a rerun has no tool/call in the log, so its script comes back from its saved definition.
+  const fresh = fixture({ home, runs: [{ id: 'run-2', botId: 'bot', sessionId: 'chat', name: 'Repo survey', status: 'completed', definitionId: 'repo-survey', at: 5000, endedAt: 6000 }] })
+  await tick()
+  const restored = await fresh.rt.workflowRunView('run-2')
+  assert.equal(restored.script, script)
+  assert.deepEqual(restored.args, { n: 3 })
+  // Running again directly from a runId also works.
+  const again = await f.rt.workflowRunAgain({ runId: 'r1' })
+  assert.equal(again.id, 'run-3')
+  assert.equal(executed.length, 2)
+  assert.deepEqual(executed[1].decision, { kind: 'allow' })
 })

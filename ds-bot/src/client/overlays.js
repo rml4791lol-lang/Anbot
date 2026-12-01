@@ -15,7 +15,7 @@ import { reducedMotion, useLinger } from './motion.js'
 import { OpeningCover, openingModel } from './opening.js'
 import { TeamOverviewPanel, TeamOverviewTab } from './team-overview.js'
 import { TeamActivity } from './team-activity.js'
-import { RunSurface } from './workflow-panel.js'
+import { RunSaveDialog, RunSurface } from './workflow-panel.js'
 import { OverlayBoundary } from './overlay-boundary.js'
 
 // How long a closing dialog or menu stays for its exit (see their [data-leaving] CSS).
@@ -79,6 +79,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
   const [teamActivity, teamActivityLeaving] = useLinger(ui.teamActivity ? true : null, DIALOG_EXIT_MS)
   // A workflow run shown over the window: the monitor view or the run detail.
   const [runSurface, runSurfaceLeaving] = useLinger(ui.runSurface ?? null, DIALOG_EXIT_MS)
+  const [workflowSave, workflowSaveLeaving] = useLinger(ui.workflowSave ?? null, DIALOG_EXIT_MS)
   const runs = useWorkflow?.(list => list ?? EMPTY_RUNS) ?? EMPTY_RUNS
   // A Session the Host made a moment ago is not in the shell's list yet: the asked-for
   // Bot fills the conversation area instead of the chat that was there before.
@@ -148,6 +149,11 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
       name: 'workflow-run', active: !runSurfaceLeaving, notify: !runSurfaceLeaving,
       reset: `${runSurface.surface}:${runSurface.runId}`,
       onDismiss: () => actions.closeRunSurface?.(), actions,
-    }, createPortal(h(RunSurface, { surface: runSurface, runs, roster, leaving: runSurfaceLeaving, actions }), document.body)) : null)
+    }, createPortal(h(RunSurface, { surface: runSurface, runs, roster, leaving: runSurfaceLeaving, actions }), document.body)) : null,
+    workflowSave ? h(OverlayBoundary, {
+      name: 'workflow-save', active: !workflowSaveLeaving, notify: !workflowSaveLeaving,
+      reset: workflowSave.runId,
+      onDismiss: () => actions.closeWorkflowSave?.(), actions,
+    }, createPortal(h(RunSaveDialog, { target: workflowSave, leaving: workflowSaveLeaving, actions }), document.body)) : null)
 }
 

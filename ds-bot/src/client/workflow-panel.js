@@ -1,5 +1,6 @@
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
-import { CheckIcon, ChevronDownIcon, CloseIcon, CopyIcon, DiffIcon, ExpandIcon, MonitorIcon } from './icons.js'
+import { call } from './api.js'
+import { CheckIcon, ChevronDownIcon, CloseIcon, CopyIcon, DiffIcon, ExpandIcon, MonitorIcon, WorkflowIcon } from './icons.js'
 import { t } from './i18n.js'
 import { BotMark } from './mark.js'
 import { SPRING_LIST, SPRING_SHAPE, reducedMotion, spring } from './motion.js'
@@ -26,8 +27,9 @@ const copyText = async (text) => {
 const nextFrame = (task) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(task) : setTimeout(task, 0))
 // Every action that changes the run makes the surface read it again.
 const rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions)
-  .map(([name, action]) => [name, typeof action === 'function' && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowSave)$/.test(name)
-    ? (id) => { bump(); return action(id) } : action]))
+  .map(([name, action]) => [name, typeof action === 'function' && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowSave|workflowRunDefinition)$/.test(name)
+    ? (...args) => { bump(); return action(...args) } : action]))
+const slugPreview = (name) => String(name ?? '').trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 64)
 const emptyPhase = phase => t(phase.state === 'pending' || phase.state === 'active' ? 'No subagent yet' : 'Ran without a subagent')
 // What the run amounts to on the larger surfaces: phases as done over total, then the rest.
 const runFacts = (run) => {
@@ -114,11 +116,52 @@ function RunFiles({ run }) {
     h('span', { className: 'bt-rp-file-main' }, h('span', { className: 'bt-rp-file-name' }, fileLabel(path)), h('span', { className: 'bt-rp-file-path' }, path)))))
 }
 
+// Saved workflows on disk, runnable again for this Bot or removable with one confirm.
+function SavedWorkflows({ botId, version, actions }) {
+  const [list, setList] = useState([])
+  const [armed, setArmed] = useState(null)
+  useEffect(() => {
+    let active = true
+    void call('workflow-definitions').then((items) => {
+      if (active && Array.isArray(items)) setList(items)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [version])
+  useEffect(() => {
+    if (armed === null) return undefined
+    const timer = setTimeout(() => setArmed(null), 3000)
+    return () => clearTimeout(timer)
+  }, [armed])
+  if (list.length === 0) return null
+  const remove = async (id) => {
+    try {
+      await call('workflow-definition-remove', { id })
+      setList(current => current.filter(item => item.id !== id))
+      setArmed(null)
+    } catch { setArmed(null) }
+  }
+  return sect(t('Saved workflows'), h('div', { className: 'bt-rp-saved' }, list.map(def => h('div', { key: def.id, className: 'bt-rp-saved-row' },
+    h('div', { className: 'bt-rp-saved-main' },
+      h('span', { className: 'bt-rp-saved-name', title: `${def.id}.wf.js` }, def.name),
+      def.description ? h('span', { className: 'bt-rp-saved-desc' }, def.description) : null,
+      def.phases?.length > 0 ? h('span', { className: 'bt-rp-saved-meta' }, t('{count} phases', { count: def.phases.length })) : null),
+    h('div', { className: 'bt-rp-saved-acts' },
+      actions.workflowRunDefinition === undefined ? null : h('button', {
+        type: 'button', className: 'bt-soft bt-soft-sm',
+        onClick: () => void actions.workflowRunDefinition(def.id, botId),
+      }, t('Run')),
+      h('button', {
+        type: 'button', className: 'bt-soft bt-soft-sm bt-run-danger', 'data-armed': armed === def.id || undefined,
+        onClick: () => { if (armed !== def.id) { setArmed(def.id); return } void remove(def.id) },
+      }, armed === def.id ? t('Confirm delete') : t('Delete')))))))
+}
+
 // What the script declared about itself, and the script itself, read-only.
-function RunDefinition({ run, actions }) {
+function RunDefinition({ run, bot, actions }) {
   const [copied, setCopied] = useState(false)
   const phases = (run.phases ?? []).map(phase => phase.title)
-  const facts = [[t('Name'), run.name || t('Workflow')], [t('Phases'), phases.length > 0 ? phases.join(' → ') : t('No phases were declared')], [t('Source'), t('This run')]]
+  const source = run.definitionId ? `${t('Saved workflow')} (${run.definitionId}.wf.js)` : t('This run')
+  const facts = [[t('Name'), run.name || t('Workflow')], [t('Phases'), phases.length > 0 ? phases.join(' → ') : t('No phases were declared')], [t('Source'), source]]
   const copy = async () => { setCopied(await copyText(run.script ?? '')); setTimeout(() => setCopied(false), 1500) }
   return h('div', { className: 'bt-rp-def' },
     facts.map(([name, value]) => h('dl', { key: name, className: 'bt-rp-kv' }, h('dt', null, name), h('dd', { title: value }, value))),
@@ -128,7 +171,8 @@ function RunDefinition({ run, actions }) {
         : h(Fragment, null, h('pre', { className: 'bt-rp-code', tabIndex: 0 }, run.script),
           h('div', { className: 'bt-rp-def-foot' },
             h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void copy() }, h(CopyIcon), copied ? t('Copied') : t('Copy script')),
-            actions.workflowSave === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowSave(run.id) }, t('Save as workflow'))))))
+            actions.workflowSave === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowSave(run.id, run.sessionId) }, t('Save as workflow'))))),
+    h(SavedWorkflows, { botId: bot?.id ?? run.botId, version: run.definitionId ?? '', actions }))
 }
 
 // The right panel: the run, its files and its definition.
@@ -154,7 +198,7 @@ export function RunPanelView({ runId, sessionId, bot, actions = {} }) {
       h(RunHead, { run, controls: running ? h(StopButton, { run, actions: own }) : h(RunActions, { run, actions: own }) }),
       tab === 'run' ? h(Fragment, null, sect(t('Phases'), h(PhaseTimeline, { run, bot })), h(RunOutcome, { run })) : null,
       tab === 'files' ? sect(t('Artifacts'), h(RunFiles, { run })) : null,
-      tab === 'definition' ? h(RunDefinition, { run, actions: own }) : null))
+      tab === 'definition' ? h(RunDefinition, { run, bot, actions: own }) : null))
 }
 
 // The monitor view: every phase side by side, each subagent of the phase in its column.
@@ -294,6 +338,92 @@ export function RunSurface({ surface, runs = [], roster, leaving = false, action
     h('div', { className: 'bt-scrim', onMouseDown: close }), dialog)
 }
 
+// Save one run's script as a reusable workflow file (`workflows/<slug>.wf.js`).
+// On a name collision the host returns `{ saved: false, exists: true }` so the dialog
+// asks once before overwriting; any write failure leaves the user's draft intact.
+export function RunSaveDialog({ target, leaving = false, actions = {} }) {
+  const ref = useRef(null)
+  const seeded = useRef(null)
+  useEffect(() => trapDialogFocus(ref.current), [target.runId])
+  const run = useRun(target.runId, target.sessionId, { running: false })
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [overwrite, setOverwrite] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (run === null || seeded.current === run.id) return
+    seeded.current = run.id
+    setName(run.name ?? '')
+    setDescription(run.description ?? '')
+    setOverwrite(false)
+    setError('')
+  }, [run])
+  const close = () => { if (!saving) actions.closeWorkflowSave?.() }
+  useEscape(close, !leaving)
+  const slug = slugPreview(name)
+  const canSave = run !== null && run.script !== undefined && slug !== '' && !saving
+  const submit = async (event) => {
+    event.preventDefault()
+    if (!canSave) {
+      if (slug === '') setError(t('Give the workflow a name'))
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      const result = await call('workflow-run-save', {
+        runId: target.runId, sessionId: target.sessionId,
+        name: name.trim(), description: description.trim(), overwrite,
+      })
+      if (result?.saved === true) {
+        actions.onWorkflowSaved?.(target.runId, result.definition)
+        return
+      }
+      if (result?.exists === true) {
+        setOverwrite(true)
+        setError(t('A workflow with this name already exists.'))
+      } else {
+        setError(t('Could not save the workflow'))
+      }
+    } catch (caught) {
+      setError(caught?.message || t('Could not save the workflow'))
+    } finally {
+      setSaving(false)
+    }
+  }
+  const phases = (run?.phases ?? []).map(phase => phase.title)
+  return h('div', { ref, className: 'bt-run-layer', 'data-leaving': leaving || undefined },
+    h('div', { className: 'bt-scrim', onMouseDown: close }),
+    h('div', { className: 'bt-run-dialog bt-rs', role: 'dialog', 'aria-modal': true, 'aria-label': t('Save workflow') },
+      h('div', { className: 'bt-rs-head' },
+        h('span', { className: 'bt-rs-ico', 'aria-hidden': true }, h(WorkflowIcon)),
+        h('h2', { className: 'bt-rs-title' }, t('Save workflow')),
+        h('button', { type: 'button', className: 'bt-icon-btn', 'aria-label': t('Close'), title: t('Close'), onClick: close }, h(CloseIcon))),
+      run === null
+        ? h('div', { className: 'bt-rp-empty' }, t('Loading'))
+        : h('form', { className: 'bt-rs-body', onSubmit: (event) => void submit(event) },
+          h('label', { className: 'bt-rs-field' },
+            h('span', { className: 'bt-rs-label' }, t('Name')),
+            h('input', {
+              type: 'text', className: 'bt-rs-input', value: name, autoFocus: true,
+              onChange: (event) => { setName(event.target.value); setOverwrite(false); setError('') },
+            }),
+            slug ? h('span', { className: 'bt-rs-hint' }, `workflows/${slug}.wf.js`) : null),
+          h('label', { className: 'bt-rs-field' },
+            h('span', { className: 'bt-rs-label' }, t('Description')),
+            h('textarea', {
+              className: 'bt-rs-input bt-rs-area', rows: 2, value: description,
+              onChange: (event) => { setDescription(event.target.value); setError('') },
+            })),
+          phases.length > 0 ? h('div', { className: 'bt-rs-phases' }, phases.join(' → ')) : null,
+          run.script === undefined ? h('p', { className: 'bt-rs-err' }, t('The script is no longer available')) : null,
+          error ? h('p', { className: 'bt-rs-err', role: 'alert' }, error) : null,
+          h('div', { className: 'bt-rs-foot' },
+            h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: close, disabled: saving }, t('Cancel')),
+            h('button', { type: 'submit', className: 'bt-soft bt-soft-sm bt-rs-primary', disabled: !canSave }, overwrite ? t('Overwrite') : t('Save'))))))
+}
+
 export const RUN_PANEL_CSS = `
 .bt-rp{display:flex;flex-direction:column;flex:1;min-height:0;font-family:inherit;font-size:13px;line-height:18px;color:var(--bt-ink)}
 .bt-rp-empty{display:flex;align-items:center;justify-content:center;padding:32px;color:var(--bt-ink-3);font-size:12px;line-height:16px}
@@ -369,6 +499,31 @@ export const RUN_PANEL_CSS = `
 .bt-rp-code{margin:0;padding:9px 10px;max-height:360px;overflow:auto;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre}
 .bt-rp-def-foot{display:flex;gap:6px;margin-top:8px}
 .bt-rp-def-foot .bt-soft,.bt-rm-acts .bt-soft{gap:5px}
+.bt-rp-saved{display:flex;flex-direction:column;gap:6px}
+.bt-rp-saved-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:.5px solid var(--bt-line);border-radius:10px;background:var(--bt-card)}
+.bt-rp-saved-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.bt-rp-saved-name{font-size:12px;line-height:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-rp-saved-desc{font-size:11px;line-height:16px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bt-rp-saved-meta{font-size:10px;line-height:14px;color:var(--bt-ink-3)}
+.bt-rp-saved-acts{display:flex;align-items:center;gap:4px;flex:none}
+/* Save workflow dialog. */
+.bt-rs{width:min(440px,100%)}
+.bt-rs-head{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 16px;border-bottom:.5px solid var(--bt-line)}
+.bt-rs-ico{display:inline-flex;color:var(--bt-ink-2)}
+.bt-rs-title{margin:0;font-size:14px;line-height:18px;font-weight:600;flex:1}
+.bt-rs-body{display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px}
+.bt-rs-field{display:flex;flex-direction:column;gap:5px}
+.bt-rs-label{font-size:11px;line-height:16px;color:var(--bt-ink-2);font-weight:500}
+.bt-rs-input{width:100%;box-sizing:border-box;padding:7px 10px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:12px;line-height:18px}
+.bt-rs-input:focus{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-rs-area{resize:vertical;min-height:54px}
+.bt-rs-hint{font-size:10px;line-height:14px;color:var(--bt-ink-3);font-family:var(--bt-mono)}
+.bt-rs-phases{font-size:11px;line-height:16px;color:var(--bt-ink-3);padding:6px 9px;border-radius:8px;background:var(--bt-tag-bg)}
+.bt-rs-err{margin:0;font-size:11px;line-height:16px;color:var(--bt-danger)}
+.bt-rs-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}
+.bt-rs-primary{background:var(--bt-accent);color:var(--bt-accent-ink);border-color:transparent}
+.bt-rs-primary:hover:not(:disabled){opacity:.92}
+.bt-rs-primary:disabled{opacity:.45;cursor:default}
 /* The layer the monitor view and the run detail sit in. */
 .bt-run-layer{position:fixed;inset:var(--dsh-frame-chrome-top,0px) 0 0;z-index:60;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;font-family:var(--bt-font)}
 .bt-run-layer[data-leaving]{pointer-events:none}
