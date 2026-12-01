@@ -496,13 +496,16 @@ export function install(rt) {
     return { since: active.since, tool: 'subagent', ...(active.label ? { note: active.label.slice(0, 120) } : {}) }
   }
 
-  async function stopSubagents(sessionId) {
+  // `keepWorkflow` leaves the subagents of workflow runs alone (workflow-runs.js): they
+  // belong to the run's background job, which a stopped chat turn does not stop.
+  async function stopSubagents(sessionId, { keepWorkflow = false } = {}) {
+    const workflow = keepWorkflow ? rt.workflowChildIds?.() : undefined
     const map = subagentsByParent.get(sessionId)
-    const childIds = [...(map?.keys() ?? [])]
+    const childIds = [...(map?.keys() ?? [])].filter(childId => !workflow?.has(childId))
     for (const agent of ctx.get?.('agents')?.list?.() ?? []) {
       const header = agent?.session?.header
       // A fork names its parent too, but it is the user's own Session, not work to stop.
-      if (header?.parentSession === sessionId && header.origin === 'subagent' && typeof agent.id === 'string' && !childIds.includes(agent.id)) {
+      if (header?.parentSession === sessionId && header.origin === 'subagent' && typeof agent.id === 'string' && !childIds.includes(agent.id) && !workflow?.has(agent.id)) {
         childIds.push(agent.id)
       }
     }
@@ -583,7 +586,7 @@ export function install(rt) {
   // An exchange whose turn already ended stays in the set, so it is bounded.
   async function stopRoomTurn(sessionId, exchangeId) {
     rememberStopped(stoppedRoomTurns, exchangeId)
-    await stopSubagents(sessionId)
+    await stopSubagents(sessionId, { keepWorkflow: true })
     const groupOwner = rt.groupOwners.get(sessionId)
     if (groupOwner !== undefined) {
       await rt.stopMemberRoomTasks?.(groupOwner.roomId, groupOwner.botId, 'group round stopped')
@@ -630,7 +633,7 @@ export function install(rt) {
     const turnRunning = live.get(sessionId)?.turn !== undefined
     const subRunning = hasSubagents?.(sessionId) === true
     if (!turnRunning && !subRunning) return false
-    await stopSubagents(sessionId)
+    await stopSubagents(sessionId, { keepWorkflow: true })
     if (turnRunning) {
       const agent = await rt.resolveAgent(sessionId).catch(() => undefined)
       agent?.cancel?.({ kind: 'user' })

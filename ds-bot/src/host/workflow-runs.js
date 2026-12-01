@@ -108,16 +108,34 @@ export function install(rt) {
   // `whole` is set once the record holds the run from its start, watched or read back.
   const records = new Map()
   const metas = new Map()
-  // Starts the user asked for from the interface. They wait for no second approval.
+  // Starts the user asked for from the interface, kept by the call that will carry them: a
+  // call the model makes has another id, so it can never spend one. Each entry drops its own
+  // timer, and a timer only drops the entry it was set for.
   const approved = new Map()
   const expected = new Map()
   let saving
   const definitionsDir = () => (typeof rt.home === 'string' ? join(rt.home, 'workflows') : undefined)
-  const approveStart = (sessionId, script, definitionId) => {
-    const key = JSON.stringify([sessionId, script ?? ''])
-    approved.set(key, { definitionId })
-    setTimeout(() => approved.delete(key), APPROVED_MS).unref?.()
-    return key
+  const keyOf = (sessionId, callId) => JSON.stringify([sessionId, callId])
+  const keepFor = (map, key, value) => {
+    const previous = map.get(key)
+    if (previous !== undefined) clearTimeout(previous.timer)
+    map.set(key, value)
+    value.timer = setTimeout(() => { if (map.get(key) === value) map.delete(key) }, APPROVED_MS)
+    value.timer.unref?.()
+  }
+  const approveStart = (sessionId, callId, definitionId) => {
+    const value = { definitionId }
+    keepFor(approved, keyOf(sessionId, callId), value)
+    return value
+  }
+  const drop = (value) => {
+    for (const map of [approved, expected]) {
+      for (const [key, kept] of map) {
+        if (kept !== value) continue
+        clearTimeout(value.timer)
+        map.delete(key)
+      }
+    }
   }
 
   const recordOf = (entry) => {
@@ -132,7 +150,9 @@ export function install(rt) {
   const byId = runId => runs().find(entry => entry.id === runId)
   const warn = (error) => rt.warn('ds-bot: workflow runs were not saved: %s', error)
   // Runs change twice (start, end), and members land in between: one write covers a burst.
+  // A read-only host keeps what it sees in memory and writes nothing.
   const persist = () => {
+    if (rt.readOnly?.() !== undefined) return
     clearTimeout(saving)
     saving = setTimeout(() => {
       saving = undefined
@@ -158,19 +178,26 @@ export function install(rt) {
     persist()
     return entry
   }
-  // A run ends exactly once. What stopped it earlier on purpose (a restart, a part that
+  // A run ends exactly once. The engine ends a script that went to its end after a subagent
+  // failed just like any other, but that run needs a look: the design counts any failed
+  // member as "needs a look". What stopped it earlier on purpose (a restart, a part that
   // moved on, the user) is the truer reason than the cancellation the engine reports after.
+  const finalStatus = (record, stopReason) => (stopReason === 'completed' && [...record.members.values()].some(member => member.outcome === 'failed')
+    ? 'failed'
+    : OUTCOME[stopReason] ?? 'failed')
   const settle = (entry, status, at, reason) => {
     if (entry.status !== 'running') return
     entry.status = status
     entry.endedAt = at
     if (reason !== undefined) entry.reason = reason
     entry.agents = recordOf(entry).members.size
-    persist()
+    // A run only being looked at (older than the index) is settled in memory alone.
+    const keep = () => { if (runs().includes(entry)) persist() }
+    keep()
     void tokensOfRun(entry).then((tokens) => {
       if (tokens === null) return
       entry.tokens = tokens
-      persist()
+      keep()
     }, () => {})
   }
   const interrupt = (entry, reason) => {
@@ -181,35 +208,49 @@ export function install(rt) {
   }
 
   // Where a Session may start a workflow: a Bot's own chat, or a background task that is
-  // not in a group. A group round waits on its members, so a run there would hold it.
+  // not in a group. A group round waits on its members, so a run there would hold it. Every
+  // task Session is among its Bot's chat owners too (store.js), so the room tells them apart.
   const owned = sessionId => sessionId !== undefined && (rt.selfOf?.(sessionId) !== undefined || rt.chatOwners.has(sessionId) || rt.taskOwners?.has(sessionId) === true)
   const ownerOf = sessionId => rt.selfOf?.(sessionId) ?? rt.chatOwners.get(sessionId) ?? rt.taskOwners?.get(sessionId)?.botId
-  const startable = sessionId => rt.chatOwners.has(sessionId)
-    || (rt.taskOwners?.has(sessionId) === true && rt.taskOwners.get(sessionId)?.roomId === undefined)
+  const startable = sessionId => sessionId !== undefined
+    && (rt.chatOwners.has(sessionId) || rt.taskOwners?.has(sessionId) === true)
+    && rt.taskOwners?.get(sessionId)?.roomId === undefined
+  // A workflow's own children are subagents of a Bot, and so is anything they spawn: none
+  // of them starts a workflow, however deep the subagent settings let them nest.
+  const underBot = async (agent) => {
+    const seen = new Set()
+    let current = agent
+    while (current != null && seen.size < 16) {
+      const id = sessionOf(current)
+      const header = current.session?.header
+      if (id === undefined || seen.has(id)) break
+      seen.add(id)
+      if (header?.origin !== 'subagent') break
+      if (owned(header.parentSession)) return true
+      current = await Promise.resolve(rt.resolveAgent?.(header.parentSession)).catch(() => undefined)
+    }
+    return false
+  }
 
   ctx.on('tools/pre-execute', async (exec, next) => {
     if (exec.name !== WORKFLOW_TOOL) return next()
     const sessionId = sessionOf(exec.agent)
-    // A workflow's own children are subagents of a Bot; they never start one of their own.
-    if (exec.agent?.session?.header?.origin === 'subagent' && owned(exec.agent.session.header.parentSession)) {
-      return { kind: 'deny', reason: NESTED }
-    }
+    if (await underBot(exec.agent)) return { kind: 'deny', reason: NESTED }
     if (!owned(sessionId)) return next()
     const decision = await next()
     if (decision !== undefined && decision?.kind !== 'allow') return decision
     if (!startable(sessionId)) return { kind: 'deny', reason: IN_GROUP }
     if (exec.arguments?.run_in_background !== true) return { kind: 'deny', reason: NOT_IN_BACKGROUND }
-    const key = JSON.stringify([sessionId, exec.arguments.script ?? ''])
-    if (approved.has(key)) {
-      const info = approved.get(key)
+    const key = keyOf(sessionId, exec.callId)
+    const askedFor = approved.get(key)
+    if (askedFor !== undefined) {
       approved.delete(key)
-      expected.set(key, info)
-      setTimeout(() => expected.delete(key), APPROVED_MS).unref?.()
+      keepFor(expected, key, askedFor)
       return { kind: 'allow' }
     }
     // A start the model asks for waits for the user in every Bot, whatever its permission:
     // the design has a run confirmed before it starts. A start the user asked for from the
-    // interface was approved above.
+    // interface was approved above, by its own call.
     return { kind: 'ask', reason: `Start the workflow "${text(exec.arguments?.meta?.name) ?? 'workflow'}"` }
   })
 
@@ -222,14 +263,14 @@ export function install(rt) {
     // The run is in the log before the tool returns, so the row is usually already there.
     const entry = byId(runId) ?? open({ id: runId, botId, sessionId, at: Date.now() })
     describe(entry, exec.arguments?.meta)
-    const key = JSON.stringify([sessionId, exec.arguments?.script ?? ''])
+    const key = keyOf(sessionId, exec.callId)
+    const askedFor = expected.get(key)
     entry.jobId = text(result.value.jobId)
     entry.callId = typeof exec.callId === 'string' ? exec.callId : undefined
-    if (expected.has(key)) {
-      const info = expected.get(key)
-      expected.delete(key)
+    if (askedFor !== undefined) {
+      drop(askedFor)
       entry.by = 'user'
-      if (info?.definitionId !== undefined) entry.definitionId = info.definitionId
+      if (askedFor.definitionId !== undefined) entry.definitionId = askedFor.definitionId
     }
     const record = recordOf(entry)
     record.script = typeof exec.arguments?.script === 'string' ? exec.arguments.script : undefined
@@ -280,7 +321,7 @@ export function install(rt) {
       const member = memberEnd(record, data, at)
       if (member !== undefined) void memberFacts(entry, member)
     } else {
-      settle(entry, OUTCOME[data.stopReason] ?? 'failed', at)
+      settle(entry, finalStatus(record, data.stopReason), at)
     }
   })
 
@@ -289,7 +330,7 @@ export function install(rt) {
   ctx.on?.('workflow/start', (info) => {
     if (typeof info?.id !== 'string') return
     metas.set(info.id, info.meta)
-    setTimeout(() => metas.delete(info.id), APPROVED_MS).unref?.()
+    setTimeout(() => { if (metas.get(info.id) === info.meta) metas.delete(info.id) }, APPROVED_MS).unref?.()
   })
   ctx.on?.('workflow/phase', (info, title) => {
     const record = records.get(info?.id)
@@ -387,19 +428,21 @@ export function install(rt) {
     return undefined
   }
   // A run this process did not watch from the start: after a restart, a plugin loaded
-  // again in place, or one older than the index. Its own log says what became of it.
-  async function restore(entry) {
+  // again in place, or one older than the index. Its own log says what became of it. `force`
+  // reads a watched run back too, for the moment the job registry says it is over and the
+  // run's last event has not been heard yet.
+  async function restore(entry, force = false) {
     const record = recordOf(entry)
-    if (record.whole) return
+    if (record.whole && !force) return
     const events = await eventsOf(entry.sessionId)
-    if (record.whole) return
+    if (record.whole && !force) return
     const base = entry.at ?? Date.now()
     for (const event of events) {
       if (!RECORD_EVENTS.has(event?.type) || event.data?.runId !== entry.id) continue
       const at = atOf(event, base)
       if (event.type === 'tool-workflow/agent-start') memberStart(record, event.data, at)
       else if (event.type === 'tool-workflow/agent-end') memberEnd(record, event.data, at)
-      else if (event.type === 'tool-workflow/run-end') record.ended = { status: OUTCOME[event.data.stopReason] ?? 'failed', at }
+      else if (event.type === 'tool-workflow/run-end') record.ended = { status: finalStatus(record, event.data.stopReason), at }
     }
     const call = await callOf(entry, events)
     if (call !== undefined) {
@@ -457,10 +500,10 @@ export function install(rt) {
     timer.unref?.()
     return () => {
       clearTimeout(timer)
-      if (saving === undefined) return
+      if (saving === undefined) return undefined
       clearTimeout(saving)
       saving = undefined
-      void rt.save().catch(warn)
+      return rt.save().catch(warn)
     }
   }, 'ds-bot: workflow runs')
 
@@ -474,7 +517,7 @@ export function install(rt) {
     }
   }
 
-  function stop(runId) {
+  async function stop(runId) {
     const entry = byId(text(runId))
     if (entry === undefined) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
     if (entry.status !== 'running') throw Object.assign(new Error('This workflow run already ended'), { code: 'bot/invalid' })
@@ -483,7 +526,13 @@ export function install(rt) {
       throw Object.assign(new Error('This workflow run cannot be stopped here'), { code: 'bot/unavailable' })
     }
     // The job is fenced by the Session that owns it, so it is asked in that Session's name.
-    if (jobs.kill(entry.jobId, entry.sessionId, 'Stopped by the user') === 'already-finished') interrupt(entry, 'stopped')
+    let answer
+    try { answer = jobs.kill(entry.jobId, entry.sessionId, 'Stopped by the user') } catch { answer = 'unknown' }
+    if (answer === 'requested') return summaryOf(entry)
+    // The job was over already, or this process no longer knows it: the log says how it
+    // really ended, and a run it does not settle was stopped all the same.
+    await restore(entry, true).catch(error => rt.warn('ds-bot: workflow run %s could not be read back: %s', entry.id, error))
+    if (entry.status === 'running') settle(entry, 'cancelled', Date.now(), 'stopped')
     return summaryOf(entry)
   }
   function dismiss(runId) {
@@ -499,10 +548,12 @@ export function install(rt) {
     let entry = known
     if (entry === undefined && id !== undefined && ownerOf(sessionId) !== undefined) {
       // Older than the index, or started before it existed: its own Session says whose it is.
+      // Looking at it adds the run to nothing, so a read-only host can look too.
       const events = await eventsOf(sessionId)
       const start = events.find(event => event?.type === 'tool-workflow/run-start' && event.data?.runId === id)
       if (start === undefined) return null
-      entry = open({ id, botId: ownerOf(sessionId), sessionId, at: atOf(start, Date.now()) })
+      entry = { id, botId: ownerOf(sessionId), sessionId, status: 'running', by: 'model', at: atOf(start, Date.now()) }
+      describe(entry, metas.get(id))
     }
     if (entry === undefined) return null
     const watched = recordOf(entry).whole
@@ -544,7 +595,7 @@ export function install(rt) {
     if (run === null) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
     const entry = byId(run.id)
     const kept = entry === undefined ? undefined : startedMeta(entry)
-    const result = saveDefinition(definitionsDir(), {
+    const result = await saveDefinition(definitionsDir(), {
       name: text(name) ?? kept?.name ?? run.name,
       description: typeof description === 'string' ? description : kept?.description ?? run.description,
       whenToUse: typeof whenToUse === 'string' ? whenToUse : kept?.whenToUse ?? run.whenToUse,
@@ -579,12 +630,14 @@ export function install(rt) {
       runArgs = args !== undefined ? args : def.args
       meta = metaOfDefinition(def)
     } else {
+      // A run is rerun by the Bot that ran it: its script and input belong to that Bot's
+      // workspace, so a caller does not choose another Bot for them.
       const run = await view(runId, { sessionId })
       if (run === null) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
       if (typeof run.script !== 'string' || run.script.trim() === '') {
         throw Object.assign(new Error('The script is no longer available'), { code: 'bot/invalid' })
       }
-      targetBotId = text(botId) ?? run.botId
+      targetBotId = run.botId
       script = run.script
       defId = run.definitionId
       runArgs = args !== undefined ? args : run.args
@@ -598,10 +651,13 @@ export function install(rt) {
         ...(phases.length > 0 ? { phases } : {}),
       }
     }
-    if (targetBotId === undefined || rt.botOf(targetBotId) === undefined) {
-      throw Object.assign(new Error('Bot not found'), { code: 'bot/not-found' })
-    }
+    const bot = targetBotId === undefined ? undefined : rt.botOf(targetBotId)
+    if (bot === undefined) throw Object.assign(new Error('Bot not found'), { code: 'bot/not-found' })
     const targetSessionId = rt.chatOf?.(targetBotId)
+    // A Bot on a local agent runs the CLI's own tools; it has no workflow tool to call.
+    if (rt.isLocalAgentSession?.(targetSessionId) === true || rt.localAgentOf?.(bot) !== undefined) {
+      throw Object.assign(new Error('This Bot runs on a local agent, which has no workflow tool'), { code: 'bot/invalid' })
+    }
     const agent = targetSessionId === undefined ? undefined : await rt.resolveAgent?.(targetSessionId)
     if (agent === undefined) {
       throw Object.assign(new Error('This Bot cannot start a workflow right now'), { code: 'bot/unavailable' })
@@ -610,9 +666,9 @@ export function install(rt) {
     if (typeof tools?.execute !== 'function') {
       throw Object.assign(new Error('Workflow execution is unavailable'), { code: 'bot/unavailable' })
     }
-    const key = approveStart(targetSessionId, script, defId)
-    const payload = { script, meta, ...(runArgs !== undefined ? { args: runArgs } : {}), run_in_background: true }
     const callId = ['wf-again', randomUUID()].join('-')
+    const permit = approveStart(targetSessionId, callId, defId)
+    const payload = { script, meta, ...(runArgs !== undefined ? { args: runArgs } : {}), run_in_background: true }
     const request = {
       calls: [{ type: 'tool-call', id: callId, name: WORKFLOW_TOOL, arguments: JSON.stringify(payload) }],
       signal: new AbortController().signal,
@@ -623,14 +679,12 @@ export function install(rt) {
     try {
       batch = await dispatch(request)
     } catch (error) {
-      approved.delete(key)
-      expected.delete(key)
+      drop(permit)
       throw error
     }
     const outcome = batch?.results?.[0]?.result
     if (outcome === undefined || outcome.isError === true) {
-      approved.delete(key)
-      expected.delete(key)
+      drop(permit)
       throw Object.assign(new Error(outcome?.error?.message ?? 'Could not start the workflow'), { code: 'bot/invalid' })
     }
     const startedId = text(outcome.value?.runId)
@@ -660,7 +714,9 @@ export function install(rt) {
     workflowDefinitionsView: () => listDefinitions(definitionsDir()),
     workflowDefinitionView: id => readDefinition(definitionsDir(), text(id)),
     workflowDefinitionRemove: id => removeDefinition(definitionsDir(), text(id)),
-    // A start asked for from the interface: the next identical call in that Session runs without asking.
-    workflowApproveStart: (sessionId, script, definitionId) => { approveStart(sessionId, script, definitionId) },
+    // The subagents of the runs on record: a stopped chat turn leaves them to their job.
+    workflowChildIds: () => new Set([...records.values()].flatMap(record => [...record.members.values()].map(member => member.childId)).filter(childId => typeof childId === 'string')),
+    // A start asked for from the interface: the call with that id in that Session runs without asking.
+    workflowApproveStart: (sessionId, callId, definitionId) => { approveStart(sessionId, callId, definitionId) },
   })
 }

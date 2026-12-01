@@ -238,7 +238,7 @@ export function install(rt) {
     plugins: rt.pluginsSummary?.() ?? null,
     // Workflow runs that are going or wait for a look (workflow-runs.js), for the header
     // chip and the chat card. Each run's members and tokens are read on demand instead.
-    workflow: rt.workflowLiveView?.() ?? [],
+    workflow: readModelPayload(rt.workflowLiveView?.() ?? []),
   })
   // The live fields' sources are spread across the host with no single change
   // counter, so the serialized answer itself is the detector: a poll whose `live`
@@ -607,17 +607,19 @@ export function install(rt) {
           return ok(readModelPayload(await rt.workflowRunView(body.runId, { sessionId: typeof body.sessionId === 'string' ? body.sessionId : undefined })))
         case 'workflow-runs':
           await rt.load()
-          return ok(rt.workflowRunsView({ botId: typeof body.botId === 'string' ? body.botId : undefined }))
+          return ok(readModelPayload(rt.workflowRunsView({ botId: typeof body.botId === 'string' ? body.botId : undefined })))
         case 'workflow-run-cancel':
-          return ok(rt.workflowRunStop(body.runId))
+          await rt.load()
+          return ok(readModelPayload(await rt.workflowRunStop(body.runId)))
         case 'workflow-run-dismiss':
+          await rt.load()
           return ok(rt.workflowRunDismiss(body.runId))
         case 'workflow-run-save':
           await rt.load()
           return ok(readModelPayload(await rt.workflowRunSave(body)))
         case 'workflow-run-again':
           await rt.load()
-          return ok(await rt.workflowRunAgain(body))
+          return ok(readModelPayload(await rt.workflowRunAgain(body)))
         case 'workflow-definitions':
           return ok(readModelPayload(rt.workflowDefinitionsView()))
         case 'workflow-definition':

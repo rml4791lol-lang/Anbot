@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { apply } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { install, runView } from '../src/host/workflow-runs.js'
-import { formatDefinition, listDefinitions, parseDefinition, readDefinition, removeDefinition, saveDefinition, slugOf } from '../src/host/workflow-definitions.js'
+import { formatDefinition, listDefinitions, parseDefinition, readDefinition, removeDefinition, saveDefinition, slugOf, validDefinitionId } from '../src/host/workflow-definitions.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 const NOT_IN_BACKGROUND = 'In Anbot a workflow runs in the background so the chat stays free. Call workflow again with run_in_background: true.'
@@ -19,7 +19,8 @@ const member = (seq, phase, outcome, at = 1000, endedAt = 1500) => ({ seq, label
 
 // One Bot with an own chat, a background task, a Session in a group and a task in that
 // group; `logs` and `usage` are what DSH holds for each Session, `jobs` its job registry.
-function fixture({ runs, permission, home, jobs = {}, logs = {}, usage = {}, services = {} } = {}) {
+// `headers` are the Session headers DSH would resolve (a subagent names its parent).
+function fixture({ runs, permission, home, jobs = {}, logs = {}, usage = {}, services = {}, headers = {}, readOnly, local = [] } = {}) {
   const killed = []
   const saves = []
   const ctx = fakeContext({ services: {
@@ -42,17 +43,21 @@ function fixture({ runs, permission, home, jobs = {}, logs = {}, usage = {}, ser
   const state = { bots: { bot: { id: 'bot', name: 'Bot', ...(permission ? { permission } : {}) } }, ...(runs ? { workflow: { runs: structuredClone(runs) } } : {}) }
   const rt = {
     ctx, state, ...(home === undefined ? {} : { home }),
-    chatOwners: new Map([['chat', 'bot']]),
+    // Every task Session is among its Bot's chat owners too (store.js); the room tells a
+    // group task apart.
+    chatOwners: new Map([['chat', 'bot'], ['task', 'bot'], ['group-task', 'bot']]),
     groupOwners: new Map([['group', { botId: 'bot', roomId: 'room' }]]),
     taskOwners: new Map([['task', { taskId: 't1', botId: 'bot' }], ['group-task', { taskId: 't2', botId: 'bot', roomId: 'room' }]]),
     botOf: id => (id === 'bot' ? state.bots.bot : undefined),
     chatOf: id => (id === 'bot' ? 'chat' : undefined),
-    resolveAgent: async id => ({ id, session: { id } }),
+    resolveAgent: async id => ({ id, session: { id, ...(headers[id] ? { header: headers[id] } : {}) } }),
     selfOf: id => rt.chatOwners.get(id) ?? rt.groupOwners.get(id)?.botId,
     isBotSession: id => rt.chatOwners.has(id) || rt.groupOwners.has(id),
+    isLocalAgentSession: id => local.includes(id),
     load: async () => {},
     save: async () => { saves.push(structuredClone(state.workflow ?? null)) },
     warn() {},
+    ...(readOnly === undefined ? {} : { readOnly: () => readOnly }),
   }
   install(rt)
   const listeners = name => ctx.listeners.get(name) ?? []
@@ -136,13 +141,17 @@ test('a workflow starts in the background from a Bot\'s own chat or task, and as
   assert.deepEqual(await f.decide(call, async () => ({ kind: 'ask', reason: 'Earlier question' })), { kind: 'ask', reason: 'Earlier question' })
 })
 
-test('a group round never starts a workflow, nor does a subagent of a Bot', async () => {
-  const f = fixture()
+test('a group round never starts a workflow, nor does a subagent of a Bot, however deep', async () => {
+  const f = fixture({ headers: { child: { origin: 'subagent', parentSession: 'chat' }, deeper: { origin: 'subagent', parentSession: 'child' } } })
   const call = { name: 'workflow', agent: f.agent('group'), arguments: { script: 'x', run_in_background: true } }
   assert.deepEqual(await f.decide(call), { kind: 'deny', reason: IN_GROUP })
+  // A task Session is among the Bot's chat owners too; the room is what refuses it.
   assert.deepEqual(await f.decide({ ...call, agent: f.agent('group-task') }), { kind: 'deny', reason: IN_GROUP })
+  assert.equal((await f.decide({ ...call, agent: f.agent('task') })).kind, 'ask')
   const child = f.agent('child', { origin: 'subagent', parentSession: 'chat' })
   assert.deepEqual(await f.decide({ ...call, agent: child }), { kind: 'deny', reason: NESTED })
+  // What such a child spawns is under the same Bot, whether or not DSH lets it nest.
+  assert.deepEqual(await f.decide({ ...call, agent: f.agent('deeper', { origin: 'subagent', parentSession: 'child' }) }), { kind: 'deny', reason: NESTED })
   // A Session the team does not own is left to DSH.
   const plain = f.agent('plain')
   assert.equal(await f.decide({ ...call, agent: plain }), undefined)
@@ -151,14 +160,18 @@ test('a group round never starts a workflow, nor does a subagent of a Bot', asyn
   assert.equal(await f.decide({ ...call, name: 'read', agent: f.agent('group') }), undefined)
 })
 
-test('a start the user asked for runs without asking; a Bot with full access is asked like any other', async () => {
+test('a start the user asked for runs without asking, and only that call; a Bot with full access is asked like any other', async () => {
   const f = fixture()
-  const call = { name: 'workflow', agent: f.agent('chat'), arguments: { script: 'x', meta: { name: 'survey' }, run_in_background: true } }
-  f.rt.workflowApproveStart('chat', 'x')
+  const call = { name: 'workflow', callId: 'c9', agent: f.agent('chat'), arguments: { script: 'x', meta: { name: 'survey' }, run_in_background: true } }
+  f.rt.workflowApproveStart('chat', 'c9')
   assert.deepEqual(await f.decide(call), { kind: 'allow' })
-  // Good for one call in that Session with that script.
+  // Good for that one call: the same script in the same Session asks again.
   assert.deepEqual(await f.decide(call), { kind: 'ask', reason: 'Start the workflow "survey"' })
+  // A call the model makes meanwhile, with the same script, spends nothing of it.
+  assert.deepEqual(await f.decide({ ...call, callId: 'model-1' }), { kind: 'ask', reason: 'Start the workflow "survey"' })
   assert.equal((await f.decide({ ...call, agent: f.agent('task') })).kind, 'ask')
+  f.rt.workflowApproveStart('chat', 'c10')
+  assert.deepEqual(await f.decide({ ...call, callId: 'c10' }), { kind: 'allow' })
   // The design has a run confirmed before it starts: full access is no way around that,
   // nor around the two rules that are not about asking.
   const open = fixture({ permission: 'danger-full-access' })
@@ -216,6 +229,26 @@ test('the run DSH writes into the Session log becomes the Bot\'s record', async 
   assert.equal(f.rt.workflowRunsActive('chat'), false)
 })
 
+test('a run whose script went to its end after a subagent failed needs a look', async () => {
+  const f = fixture({ jobs: { 'job-1': 'running' } })
+  f.event('chat', startEvent('r1', 1, 1000))
+  f.event('chat', memberStart('r1', 1, 'reader', 'Read', 'c1', 1100))
+  f.event('chat', memberStart('r1', 2, 'reader', 'Read', 'c2', 1100))
+  f.event('chat', memberEnd('r1', 1, 'failed', 1500))
+  f.event('chat', memberEnd('r1', 2, 'completed', 1500))
+  f.event('chat', runEnd('r1', 'completed', 1600))
+  const view = await f.rt.workflowRunView('r1')
+  // The engine calls the script completed; a failed member still asks for the user.
+  assert.deepEqual([view.status, view.agents, view.phases[0].state], ['failed', { started: 2, settled: 2, failed: 1 }, 'failed'])
+  assert.deepEqual(f.rt.workflowLiveView().map(run => run.id), ['r1'])
+  f.rt.workflowRunDismiss('r1')
+  assert.deepEqual(f.rt.workflowLiveView(), [])
+  // A clean end stays completed.
+  f.event('chat', startEvent('r2', 2, 2000))
+  f.event('chat', runEnd('r2', 'completed', 2100))
+  assert.equal((await f.rt.workflowRunView('r2')).status, 'completed')
+})
+
 test('stopping asks for the job in the name of the Session that owns it', async () => {
   const runs = [
     { id: 'live', botId: 'bot', sessionId: 'chat', name: 'a', status: 'running', jobId: 'j-live', at: 1 },
@@ -226,19 +259,42 @@ test('stopping asks for the job in the name of the Session that owns it', async 
   const jobs = { 'j-live': 'running', 'j-gone': 'running', 'j-unjobbed': 'running' }
   const f = fixture({ runs, jobs })
   await tick()
-  assert.equal(f.rt.workflowRunStop('live').status, 'running')
+  assert.equal((await f.rt.workflowRunStop('live')).status, 'running')
   assert.deepEqual(f.killed, [['j-live', 'chat', 'Stopped by the user']])
   // The job settled in the meantime and no end will come: the run is closed as stopped.
   jobs['j-gone'] = 'completed'
-  assert.equal(f.rt.workflowRunStop('gone').reason, 'stopped')
-  assert.equal((await f.rt.workflowRunView('gone')).status, 'interrupted')
-  assert.throws(() => f.rt.workflowRunStop('done'), { code: 'bot/invalid' })
-  assert.throws(() => f.rt.workflowRunStop('nowhere'), { code: 'bot/stale' })
+  const stopped = await f.rt.workflowRunStop('gone')
+  assert.deepEqual([stopped.status, stopped.reason], ['cancelled', 'stopped'])
+  assert.equal((await f.rt.workflowRunView('gone')).status, 'cancelled')
+  await assert.rejects(f.rt.workflowRunStop('done'), { code: 'bot/invalid' })
+  await assert.rejects(f.rt.workflowRunStop('nowhere'), { code: 'bot/stale' })
   // A run whose job id is not in yet has nothing to stop.
   const bare = fixture({ services: { jobs: undefined } })
   await tick()
   bare.event('chat', startEvent('r9', 1, 1))
-  assert.throws(() => bare.rt.workflowRunStop('r9'), { code: 'bot/unavailable' })
+  await assert.rejects(bare.rt.workflowRunStop('r9'), { code: 'bot/unavailable' })
+})
+
+test('a job registry that no longer runs the job ends the run by its log, or as stopped', async () => {
+  // Both runs were watched from their start; the end of the first reached the log without
+  // reaching this process, and nothing will ever tell of the second.
+  const killed = []
+  const f = fixture({ logs: { chat: [runEnd('logged', 'completed', 5)] }, services: { jobs: {
+    get: id => ({ id, status: 'running' }),
+    kill: (id) => { killed.push(id); if (id === 'j-lost') throw new Error('unknown job'); return 'already-finished' },
+  } } })
+  for (const [runId, callId, jobId] of [['logged', 'c1', 'j-logged'], ['lost', 'c2', 'j-lost']]) {
+    f.event('chat', startEvent(runId, 1, 1, { name: runId }))
+    f.result(
+      { name: 'workflow', agent: f.agent('chat'), callId, arguments: { script: 'return 1', meta: { name: runId }, run_in_background: true } },
+      { isError: false, value: { runId, jobId } },
+    )
+  }
+  assert.deepEqual(f.rt.workflowRunsView({}).map(run => [run.id, run.status]), [['lost', 'running'], ['logged', 'running']])
+  assert.equal((await f.rt.workflowRunStop('logged')).status, 'completed')
+  const lost = await f.rt.workflowRunStop('lost')
+  assert.deepEqual([lost.status, lost.reason], ['cancelled', 'stopped'])
+  assert.deepEqual(killed, ['j-logged', 'j-lost'])
 })
 
 test('after a restart a run still marked running broke off, unless its job is still live', async () => {
@@ -301,6 +357,23 @@ test('a run older than the index is read back from its Session', async () => {
   // A run the log alone knows, with no end and no job, is not going any more.
   logs.task = [startEvent('lost', 2, 2, { name: 'lost' })]
   assert.equal((await f.rt.workflowRunView('lost', { sessionId: 'task' })).reason, 'restarted')
+  // Looking at runs outside the index adds nothing to it and saves nothing, so a read-only
+  // host can look too.
+  assert.equal(f.state.workflow, undefined)
+  await tick(120)
+  assert.equal(f.saves.length, 0)
+  const reader = fixture({ logs, readOnly: 'bot/read-only' })
+  const read = await reader.rt.workflowRunView('old', { sessionId: 'chat' })
+  assert.deepEqual([read.status, read.name, reader.saves.length], ['completed', 'old', 0])
+})
+
+test('a read-only host keeps what it sees of the index in memory and writes nothing', async () => {
+  const runs = [{ id: 'live', botId: 'bot', sessionId: 'chat', name: 'a', status: 'running', jobId: 'j', at: 1 }]
+  const f = fixture({ runs, jobs: { j: 'running' }, readOnly: 'bot/read-only' })
+  await tick()
+  f.event('chat', runEnd('live', 'completed', 5))
+  assert.equal((await f.rt.workflowRunView('live')).status, 'completed')
+  assert.equal(f.saves.length, 0)
 })
 
 test('a run that needs a look leaves the live list once dismissed', async () => {
@@ -365,13 +438,17 @@ test('the client channel reads runs, stops them and carries them with the live s
   assert.equal((await call('workflow-run-dismiss', { runId: 'r-live' })).error.code, 'bot/invalid')
 })
 
-test('saved workflow definitions round-trip as .wf.js files, guard names, and ask before overwriting', (t) => {
+test('saved workflow definitions round-trip as .wf.js files, guard names, and ask before overwriting', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-wf-defs-'))
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }))
   assert.equal(slugOf('Competitor issue survey'), 'competitor-issue-survey')
   assert.equal(slugOf('竞品调研 2026'), '竞品调研-2026')
   assert.equal(slugOf('con'), 'con-wf')
   assert.equal(slugOf('...'), undefined)
+  // A device name Windows reserves is no id either, whoever passes it in.
+  assert.equal(validDefinitionId('con'), false)
+  assert.equal(readDefinition(dir, 'con'), null)
+  await assert.rejects(saveDefinition(dir, { id: 'nul', name: 'Nope', script: 'return 1' }), { code: 'bot/invalid' })
   // A description containing `*/` cannot break out of the header comment.
   const raw = formatDefinition({
     name: 'Check /* tricky */', description: 'handles */ safely', phases: [{ title: 'Pick', detail: 'sample' }],
@@ -384,15 +461,20 @@ test('saved workflow definitions round-trip as .wf.js files, guard names, and as
   assert.deepEqual(parsed.args, { repos: ['a', 'b'] })
   assert.equal(parsed.script, "phase('Pick')\nreturn args.repos.length")
   // Save, detect name collision, overwrite explicitly, list, read and remove.
-  const first = saveDefinition(dir, { name: 'Daily check', description: 'v1', phases: [{ title: 'Read' }], script: 'return 1' })
+  const first = await saveDefinition(dir, { name: 'Daily check', description: 'v1', phases: [{ title: 'Read' }], script: 'return 1' })
   assert.equal(first.saved, true)
   assert.equal(first.definition.id, 'daily-check')
-  const clash = saveDefinition(dir, { name: 'Daily check', description: 'v2', script: 'return 2' })
+  const clash = await saveDefinition(dir, { name: 'Daily check', description: 'v2', script: 'return 2' })
   assert.deepEqual([clash.saved, clash.exists, clash.id], [false, true, 'daily-check'])
-  const replaced = saveDefinition(dir, { name: 'Daily check', description: 'v2', script: 'return 2' }, { overwrite: true })
-  assert.equal(replaced.saved, true)
-  assert.equal(readDefinition(dir, 'daily-check').script, 'return 2')
-  assert.deepEqual(listDefinitions(dir).map(item => [item.id, item.description]), [['daily-check', 'v2']])
+  // Two saves asked for at once both land, and the second wins.
+  const [one, two] = await Promise.all([
+    saveDefinition(dir, { name: 'Daily check', description: 'v3', script: 'return 3' }, { overwrite: true }),
+    saveDefinition(dir, { name: 'Daily check', description: 'v4', script: 'return 4' }, { overwrite: true }),
+  ])
+  assert.deepEqual([one.saved, two.saved], [true, true])
+  assert.equal(readDefinition(dir, 'daily-check').script, 'return 4')
+  assert.deepEqual(listDefinitions(dir).map(item => [item.id, item.description]), [['daily-check', 'v4']])
+  assert.deepEqual(readdirSync(dir), ['daily-check.wf.js'])
   assert.throws(() => removeDefinition(dir, '../escape'), { code: 'bot/invalid' })
   assert.deepEqual(removeDefinition(dir, 'daily-check'), { removed: true, id: 'daily-check' })
   assert.equal(readDefinition(dir, 'daily-check'), null)
@@ -452,11 +534,20 @@ test('saving a run writes a .wf.js definition, and running again goes through to
   const restored = await fresh.rt.workflowRunView('run-2')
   assert.equal(restored.script, script)
   assert.deepEqual(restored.args, { n: 3 })
-  // Running again directly from a runId also works.
-  const again = await f.rt.workflowRunAgain({ runId: 'r1' })
+  // Running again directly from a runId also works, for the Bot that ran it: a caller
+  // naming another Bot changes nothing, since the script belongs to the first one's workspace.
+  const again = await f.rt.workflowRunAgain({ runId: 'r1', botId: 'someone-else' })
   assert.equal(again.id, 'run-3')
+  assert.equal(again.botId, 'bot')
   assert.equal(executed.length, 2)
   assert.deepEqual(executed[1].decision, { kind: 'allow' })
+  // The permit was for that one call: the same script by the model's own call asks.
+  assert.equal((await f.decide({ name: 'workflow', callId: 'model-7', agent: f.agent('chat'), arguments: { script, meta: { name: 'Survey' }, args: { n: 3 }, run_in_background: true } })).kind, 'ask')
+  // A Bot on a local agent has no workflow tool to start.
+  const cli = fixture({ home, logs, runs: [{ id: 'r1', botId: 'bot', sessionId: 'chat', name: 'Survey', status: 'completed', at: 1000, endedAt: 2000 }], local: ['chat'], services: { tools } })
+  await tick()
+  await assert.rejects(cli.rt.workflowRunAgain({ runId: 'r1' }), { code: 'bot/invalid' })
+  assert.equal(executed.length, 2)
 })
 
 test('a rerun and a saved definition reuse the meta the run started with, not the phases on screen', async (t) => {

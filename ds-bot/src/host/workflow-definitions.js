@@ -2,8 +2,10 @@
 // Each file opens with a block comment holding plain JSON metadata (`name`, `description`,
 // optional `whenToUse`, `phases`, `args`), followed by the workflow script itself so both
 // users and Bots can open and edit it directly as JavaScript.
-import { mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
+import { replaceFile } from './files.js'
 
 export const WORKFLOW_EXT = '.wf.js'
 const HEADER = /^\/\*\s*anbot-workflow\r?\n([\s\S]*?)\r?\n\*\/\r?\n?/
@@ -14,7 +16,8 @@ const SCRIPT_MAX = 200_000
 const text = value => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined)
 const plainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 
-export const validDefinitionId = id => typeof id === 'string' && ID_RE.test(id)
+// A device name Windows reserves is no file name, extension or not.
+export const validDefinitionId = id => typeof id === 'string' && ID_RE.test(id) && !WIN_RESERVED.test(id)
 
 export function slugOf(name) {
   const raw = String(name ?? '').trim().toLowerCase()
@@ -142,14 +145,15 @@ export function listDefinitions(dir) {
   return out.sort((a, b) => b.updatedAt - a.updatedAt || a.name.localeCompare(b.name))
 }
 
-export function saveDefinition(dir, input, { overwrite = false } = {}) {
+export async function saveDefinition(dir, input, { overwrite = false } = {}) {
   if (typeof dir !== 'string') {
     throw Object.assign(new Error('Workflow storage is unavailable'), { code: 'bot/unavailable' })
   }
   const name = text(input?.name)
-  const id = validDefinitionId(input?.id) ? input.id : slugOf(name)
+  // A name becomes an id; an id handed in has to be a good one.
+  const id = input?.id === undefined ? slugOf(name) : validDefinitionId(input.id) ? input.id : undefined
   if (id === undefined) {
-    throw Object.assign(new Error('Give the workflow a name'), { code: 'bot/invalid' })
+    throw Object.assign(new Error(input?.id === undefined ? 'Give the workflow a name' : 'Invalid workflow name'), { code: 'bot/invalid' })
   }
   const script = typeof input?.script === 'string' && input.script.trim() !== '' ? input.script : undefined
   if (script === undefined) {
@@ -172,10 +176,12 @@ export function saveDefinition(dir, input, { overwrite = false } = {}) {
     args: input.args,
     script,
   })
-  const tmp = `${target}.${process.pid}.${Date.now()}.tmp`
+  // Two saves in one millisecond get two files, and replacing over an existing file is
+  // retried where Windows keeps a just-closed file busy for a moment (files.js).
+  const tmp = `${target}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`
   try {
     writeFileSync(tmp, content, 'utf8')
-    renameSync(tmp, target)
+    await replaceFile(tmp, target)
   } catch (error) {
     try { unlinkSync(tmp) } catch { /* ignore */ }
     throw error
