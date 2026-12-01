@@ -114,8 +114,9 @@ const views = new Map()
 const openness = new Map()
 
 // Reads a run from the host: at once, then again while it goes, and once more whenever
-// `version` moves (after a stop, for instance). A hidden window stops asking and starts
-// again when it is shown; a run the host does not answer for is asked for a few times only.
+// `version` moves (after a stop, for instance). One request at a time, and none while the
+// window is hidden: the chain ends there and the window being shown starts it again. A run
+// the host does not answer for is asked for a few times only.
 export function useRun(runId, sessionId, { enabled = true, version = 0 } = {}) {
   const [run, setRun] = useState(() => views.get(runId) ?? null)
   useEffect(() => {
@@ -123,13 +124,18 @@ export function useRun(runId, sessionId, { enabled = true, version = 0 } = {}) {
     const controller = new AbortController()
     let timer
     let misses = 0
+    let inFlight = false
     const load = async () => {
+      clearTimeout(timer)
+      if (document.hidden || inFlight || controller.signal.aborted) return
+      inFlight = true
       let next
-      let failed = false
       try {
         next = await call('workflow-run', { runId, sessionId }, controller.signal)
       } catch {
-        failed = true
+        next = undefined
+      } finally {
+        inFlight = false
       }
       if (controller.signal.aborted) return
       misses = next === undefined || next === null ? misses + 1 : 0
@@ -139,14 +145,11 @@ export function useRun(runId, sessionId, { enabled = true, version = 0 } = {}) {
         setRun(next)
       }
       // Whether to ask again follows what the host just said, not what was shown before.
-      if (!failed && next?.status === 'running') timer = setTimeout(load, RUN_MS)
+      if (document.hidden) return
+      if (next?.status === 'running') timer = setTimeout(load, RUN_MS)
       else if (misses > 0 && misses < MAX_MISSES) timer = setTimeout(load, RETRY_MS)
     }
-    const wake = () => {
-      if (document.hidden) return
-      clearTimeout(timer)
-      void load()
-    }
+    const wake = () => { if (!document.hidden) void load() }
     if (!document.hidden) void load()
     document.addEventListener('visibilitychange', wake)
     return () => { controller.abort(); clearTimeout(timer); document.removeEventListener('visibilitychange', wake) }

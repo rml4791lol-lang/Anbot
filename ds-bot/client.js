@@ -36312,13 +36312,18 @@ function useRun(runId, sessionId, { enabled = true, version = 0 } = {}) {
     const controller = new AbortController();
     let timer;
     let misses = 0;
+    let inFlight = false;
     const load = async () => {
+      clearTimeout(timer);
+      if (document.hidden || inFlight || controller.signal.aborted) return;
+      inFlight = true;
       let next;
-      let failed = false;
       try {
         next = await call("workflow-run", { runId, sessionId }, controller.signal);
       } catch {
-        failed = true;
+        next = void 0;
+      } finally {
+        inFlight = false;
       }
       if (controller.signal.aborted) return;
       misses = next === void 0 || next === null ? misses + 1 : 0;
@@ -36326,13 +36331,12 @@ function useRun(runId, sessionId, { enabled = true, version = 0 } = {}) {
         if (next !== null) views.set(runId, next);
         setRun(next);
       }
-      if (!failed && next?.status === "running") timer = setTimeout(load, RUN_MS);
+      if (document.hidden) return;
+      if (next?.status === "running") timer = setTimeout(load, RUN_MS);
       else if (misses > 0 && misses < MAX_MISSES) timer = setTimeout(load, RETRY_MS);
     };
     const wake = () => {
-      if (document.hidden) return;
-      clearTimeout(timer);
-      void load();
+      if (!document.hidden) void load();
     };
     if (!document.hidden) void load();
     document.addEventListener("visibilitychange", wake);

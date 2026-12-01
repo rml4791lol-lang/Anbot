@@ -299,6 +299,34 @@ test('a hidden window stops asking, and asks again once it is shown', async (t) 
   assert.equal(textOf(view.container.firstChild), 'probe-c:running')
 })
 
+test('a window that goes hidden while it is reading stops until it is shown again', async (t) => {
+  answers.set('probe-d', { ...RUN, id: 'probe-d' })
+  const view = await mount(h(Probe, { runId: 'probe-d' }))
+  t.after(() => { delete document.hidden; return view.unmount() })
+  await wait(50)
+  const visible = readsOf('probe-d')
+  assert.ok(visible >= 1)
+  Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+  await act(async () => { document.dispatchEvent(new window.Event('visibilitychange')) })
+  // Longer than one polling interval: nothing may be asked while the window is hidden.
+  await wait(1500)
+  assert.equal(readsOf('probe-d'), visible)
+  Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+  await act(async () => { document.dispatchEvent(new window.Event('visibilitychange')) })
+  await wait(50)
+  assert.equal(readsOf('probe-d'), visible + 1)
+  // Two wakes in a row while a read is still on its way start no second chain: after a
+  // full interval there is one more read, not two.
+  Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+  await act(async () => { document.dispatchEvent(new window.Event('visibilitychange')) })
+  Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+  await act(async () => { document.dispatchEvent(new window.Event('visibilitychange')) })
+  await wait(20)
+  const woken = readsOf('probe-d')
+  await wait(1350)
+  assert.ok(readsOf('probe-d') <= woken + 1, `${readsOf('probe-d') - woken} reads after a wake, at most one expected`)
+})
+
 test('a run the host keeps not answering for is given up on after a few tries', async (t) => {
   const view = await mount(h(Probe, { runId: 'probe-nowhere' }))
   t.after(view.unmount)
