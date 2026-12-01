@@ -68,6 +68,7 @@ import { IM_CSS } from './im-page.js'
 import { GOAL_CSS } from './goal.js'
 import { TASKS_CSS } from './bot-tasks.js'
 import { RUN_CSS, WorkflowRunCell } from './workflow-run.js'
+import { RUN_PANEL_CSS } from './workflow-panel.js'
 import { BotMention, USER_MESSAGE_CSS, UserMessageCell, canDrawUserMessages, installUserBubble } from './user-message.js'
 import { BOT_MENTION_ID, installBotMentionRule } from './user-text-rule.js'
 import { QueueDock, QUEUE_CSS } from './queue-dock.js'
@@ -106,8 +107,9 @@ export function apply(ctx) {
   const seenStore = sharedMap(STORAGE.seen)
   let seenAt = seenStore.read()
   // `details` is the panel's subject (a Session id); `view` picks details or the
-  // subject Bot's browser inside it.
-  const ui = createSource({ details: null, view: 'details', readOnlyPart: null, renaming: false, tab: null, side: null, task: null, taskDeck: null, newChat: null, exchange: null, menu: null, voice: null, palette: null, quote: null, paste: {}, pendingOpen: null, settings: null, memory: null, teamOverview: false, teamActivity: false, teamBoardOpen: false, toast: null, signIn: null, renameAgent: null, unread: unreadStore.read(), reactions: reactionStore.read(), visits: {}, panelYield: false, leftDrawer: false, bootFailed: false, goalCompose: null, goalOpen: null, approvalOpen: null })
+  // subject Bot's browser inside it. `run` is the workflow run the panel shows; `runSurface`
+  // a run shown over the whole window (workflow-run.js).
+  const ui = createSource({ details: null, view: 'details', readOnlyPart: null, renaming: false, tab: null, side: null, task: null, taskDeck: null, run: null, runSurface: null, newChat: null, exchange: null, menu: null, voice: null, palette: null, quote: null, paste: {}, pendingOpen: null, settings: null, memory: null, teamOverview: false, teamActivity: false, teamBoardOpen: false, toast: null, signIn: null, renameAgent: null, unread: unreadStore.read(), reactions: reactionStore.read(), visits: {}, panelYield: false, leftDrawer: false, bootFailed: false, goalCompose: null, goalOpen: null, approvalOpen: null })
   // The left column's kept preference, and the frame geometry the layout rules
   // in frame-layout.js read: the window and the shell's collapsed track come from
   // installFrameWatch, the open column's width is the user's own.
@@ -723,7 +725,7 @@ export function apply(ctx) {
     // before the navigation so the Bot skin never flashes.
     openAgentSession: (sessionId) => {
       navSeq += 1
-      ui.set(state => ({ ...state, teamOverview: false, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, details: null, view: 'details', renaming: false, tab: null, task: null, taskDeck: null }))
+      ui.set(state => ({ ...state, teamOverview: false, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, details: null, view: 'details', renaming: false, tab: null, task: null, run: null, runSurface: null }))
       setPlain(true)
       show(sessionId)
     },
@@ -852,7 +854,7 @@ export function apply(ctx) {
         return
       }
       if (mode === 'agent') {
-        ui.set(state => ({ ...state, teamOverview: false, details: null, view: 'details', task: null, taskDeck: null, settings: null, palette: null, groupSearch: null, newChat: null, menu: null, voice: null, exchange: null, memory: null, toast: null, goalOpen: null, goalCompose: null, approvalOpen: null }))
+        ui.set(state => ({ ...state, teamOverview: false, details: null, view: 'details', task: null, taskDeck: null, run: null, runSurface: null, settings: null, palette: null, groupSearch: null, newChat: null, menu: null, voice: null, exchange: null, memory: null, toast: null, goalOpen: null, goalCompose: null, approvalOpen: null }))
       }
       writeMode(mode)
       surface.set(state => ({ ...state, mode }))
@@ -1422,6 +1424,7 @@ export function apply(ctx) {
     [IM_CSS, 'im'],
     [GOAL_CSS, 'goal'],
     [RUN_CSS, 'workflow-run'],
+    [RUN_PANEL_CSS, 'workflow-panel'],
     [TEAM_ACTIVITY_CSS, 'team-activity'],
     [TASKS_CSS, 'tasks'],
     [USER_MESSAGE_CSS, 'user-messages'],

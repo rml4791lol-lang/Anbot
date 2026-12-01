@@ -37,6 +37,13 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     }
     return next
   }
+  // A workflow run shown over the window (workflow-run.js): the monitor view or its detail.
+  const showRunSurface = (surface, runId, sessionId, botId) => {
+    if ((surface !== 'monitor' && surface !== 'detail') || !runId) return
+    const snap = roster.getSnapshot()
+    const bot = snap.byId[botId ?? ''] ?? snap.byId[sessionId ?? '']
+    ui.set(state => ({ ...state, runSurface: { surface, runId, sessionId, botId: bot?.id } }))
+  }
   return {
     // The pane starts at the rail's edge, so a floating drawer would stick out from under it.
     openNewChat: (mode, sectionId = null) => { ui.set(state => ({ ...state, newChat: mode, newChatSection: sectionId ?? null, menu: null, palette: null, leftDrawer: false })) },
@@ -71,9 +78,9 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
         if (subjectOf(snap, state.details) === subjectOf(snap, id)) return { ...state, details: id }
         const view = state.view === 'browser' && snap.byId[id] === undefined ? 'details'
           : state.view === 'side' && !(snap.sideChats?.[snap.byId[id]?.id] ?? []).some(chat => chat?.id === state.side) ? 'details'
-            : state.view === 'task' ? 'details'
+            : state.view === 'task' || state.view === 'run' ? 'details'
               : state.view
-        return { ...state, details: id, view, task: null, renaming: false, tab: null, teamBoardOpen: false }
+        return { ...state, details: id, view, task: null, run: null, renaming: false, tab: null, teamBoardOpen: false }
       })
     },
     showDetails: (id, tab = null) => { ui.set(state => ({ ...state, details: id, view: 'details', renaming: false, tab, panelYield: yieldTo(state, 'details'), teamBoardOpen: false })) },
@@ -103,9 +110,27 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     hasPlugins: () => true,
     openPlugins: (focus = null) => openSettings('plugins', focus),
     setPanelView: (view) => {
-      if (view !== 'details' && view !== 'browser' && view !== 'side' && view !== 'task') return
+      if (view !== 'details' && view !== 'browser' && view !== 'side' && view !== 'task' && view !== 'run') return
       ui.set(state => (state.details && state.view !== view ? { ...state, view, ...(view === 'details' ? { tab: null } : {}), panelYield: yieldTo(state, view) } : state))
     },
+    // A workflow run (workflow-run.js) belongs to a Bot, but may sit in an earlier part
+    // of its chat or in a background task. It opens beside that Bot's current part.
+    openRun: (runId, sessionId, botId) => {
+      if (!runId) return
+      const snap = roster.getSnapshot()
+      const bot = snap.byId[botId ?? ''] ?? snap.byId[sessionId ?? ''] ?? Object.values(snap.byId).find(candidate => candidate.parts?.includes(sessionId))
+      const details = bot ? partFor(bot.id) : sessionId
+      if (!details) return
+      ui.set(state => ({ ...state, details, view: 'run', run: { runId, botId: bot?.id, sessionId }, renaming: false, tab: null, panelYield: yieldTo(state, 'run'), teamBoardOpen: false }))
+    },
+    closeRun: () => {
+      ui.set(state => (state.details && state.view === 'run' ? { ...state, view: 'details', run: null } : { ...state, run: null }))
+    },
+    // The monitor view and the run detail cover the window; the chat stays behind them.
+    openRunSurface: (surface, runId, sessionId, botId) => showRunSurface(surface, runId, sessionId, botId),
+    closeRunSurface: () => { ui.set(state => (state.runSurface ? { ...state, runSurface: null } : state)) },
+    openRunMonitor: (runId, sessionId, botId) => showRunSurface('monitor', runId, sessionId, botId),
+    openRunDetail: (runId, sessionId, botId) => showRunSurface('detail', runId, sessionId, botId),
     openTaskDeck: (targetId, taskId = null) => {
       if (!targetId) return
       ui.set(state => ({ ...state, taskDeck: { targetId, taskId, token: Date.now() }, approvalOpen: null, goalOpen: null, goalCompose: null, menu: null, palette: null }))
@@ -152,7 +177,7 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
       ui.set(state => (state.details && state.view === 'side' && state.side === chatId ? { ...state, view: 'details', side: null } : state))
       return after(call('side-close', { chatId }))
     },
-    closePanel: () => { ui.set(state => (state.details ? { ...state, details: null, view: 'details', renaming: false, tab: null, side: null, task: null } : state)) },
+    closePanel: () => { ui.set(state => (state.details ? { ...state, details: null, view: 'details', renaming: false, tab: null, side: null, task: null, run: null } : state)) },
     quote: (sessionId, text) => ui.set(state => ({ ...state, quote: { sessionId, text, token: Date.now() } })),
     // A long paste becomes a card; its text stays here until it goes back into the box.
     addPaste: (sessionId, text, name) => {

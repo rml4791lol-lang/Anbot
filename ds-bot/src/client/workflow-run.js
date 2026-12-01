@@ -159,7 +159,8 @@ export function runNote(run) {
     ...(run.tokens === undefined ? [] : [t('{count} tokens', { count: fmtCount(run.tokens) })])].join(' · ')
 }
 
-const runMeta = (run) => {
+// What the run amounts to, in the header of every surface that shows it.
+export const runMeta = (run) => {
   const phases = run.phases ?? []
   return [...(phases.length > 0 ? [t('{count} phases', { count: phases.length })] : []), t('{count} subagents', { count: run.agents?.started ?? 0 }),
     ...(run.tokens === undefined ? [] : [t('{count} tokens', { count: fmtCount(run.tokens) })])].join(' · ')
@@ -173,7 +174,7 @@ function Artifacts({ run }) {
 }
 
 // Stop cannot be taken back, so it asks once in place.
-function StopButton({ run, actions }) {
+export function StopButton({ run, actions }) {
   const [armed, setArmed] = useState(false)
   useEffect(() => {
     if (!armed) return undefined
@@ -193,7 +194,7 @@ function StopButton({ run, actions }) {
 
 // The other actions come with their surfaces: a run can be kept as a workflow and run
 // again, and one that ended badly can be put aside.
-function RunActions({ run, actions }) {
+export function RunActions({ run, actions }) {
   const again = actions.workflowAgain === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowAgain(run.id) }, t('Run again'))
   if (run.status === 'completed') {
     return h(Fragment, null, actions.workflowSave === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowSave(run.id) }, t('Save as workflow')), again)
@@ -507,6 +508,11 @@ button.bt-run-toggle{cursor:pointer}
 .bt-stp-more{display:flex;align-items:center;gap:4px;height:24px;padding-left:19px;font-size:10px;line-height:12px;color:var(--bt-ink-3)}
 /* A start that waits for the user's word. */
 .bt-run-review{padding:11px 13px 12px}
+/* The header's chip: how far the run is while it goes, a mark once it needs a look. */
+.bt-head-runs{display:flex;align-items:center;gap:6px;align-self:flex-start;min-width:0}
+.bt-island-chip.bt-run-chip{gap:5px}
+.bt-run-chip svg{width:13px;height:13px}
+.bt-island-chip[data-attention]{background:color-mix(in srgb,var(--bt-star) 16%,transparent);color:var(--bt-warn)}
 .bt-run-desc{margin:6px 0 0;font-size:12px;line-height:18px;color:var(--bt-ink-2);overflow-wrap:anywhere}
 .bt-run-plan{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .bt-run-step{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px 0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font-size:11px;line-height:16px}
