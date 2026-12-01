@@ -148,6 +148,9 @@ export function install(rt) {
   }
   const runs = () => (state.workflow?.runs ?? [])
   const byId = runId => runs().find(entry => entry.id === runId)
+  // Runs outside the index that were looked at, in memory only (view()).
+  const lookedAt = new Map()
+  const entryOf = runId => byId(runId) ?? lookedAt.get(runId)
   const warn = (error) => rt.warn('ds-bot: workflow runs were not saved: %s', error)
   // Runs change twice (start, end), and members land in between: one write covers a burst.
   // A read-only host keeps what it sees in memory and writes nothing.
@@ -282,7 +285,11 @@ export function install(rt) {
 
   const memberStart = (record, data, at) => {
     const phase = text(data.phase)
-    record.members.set(data.seq, { seq: data.seq, label: text(data.label) ?? '', childId: data.childId, ...(phase === undefined ? {} : { phase }), at })
+    // A member seen again (a forced read-back) keeps what was already read of its Session.
+    const previous = record.members.get(data.seq)
+    const facts = {}
+    for (const key of ['tokens', 'paths', 'read']) if (previous?.[key] !== undefined) facts[key] = previous[key]
+    record.members.set(data.seq, { seq: data.seq, label: text(data.label) ?? '', childId: data.childId, ...(phase === undefined ? {} : { phase }), at, ...facts })
     if (phase !== undefined) {
       if (!record.enteredAt.has(phase)) record.enteredAt.set(phase, at)
       record.lastEntered = phase
@@ -545,15 +552,23 @@ export function install(rt) {
   async function view(runId, { sessionId } = {}) {
     const id = text(runId)
     const known = id === undefined ? undefined : byId(id)
-    let entry = known
+    let entry = known ?? (id === undefined ? undefined : lookedAt.get(id))
     if (entry === undefined && id !== undefined && ownerOf(sessionId) !== undefined) {
       // Older than the index, or started before it existed: its own Session says whose it is.
-      // Looking at it adds the run to nothing, so a read-only host can look too.
+      // Looking at it adds the run to nothing, so a read-only host can look too; the run is
+      // kept in memory only, so a second look sees the same run and not a fresh guess.
       const events = await eventsOf(sessionId)
       const start = events.find(event => event?.type === 'tool-workflow/run-start' && event.data?.runId === id)
       if (start === undefined) return null
       entry = { id, botId: ownerOf(sessionId), sessionId, status: 'running', by: 'model', at: atOf(start, Date.now()) }
       describe(entry, metas.get(id))
+      lookedAt.set(id, entry)
+      while (lookedAt.size > KEPT_RUNS) {
+        const oldest = lookedAt.keys().next().value
+        if (oldest === id) break
+        lookedAt.delete(oldest)
+        records.delete(oldest)
+      }
     }
     if (entry === undefined) return null
     const watched = recordOf(entry).whole
@@ -593,7 +608,7 @@ export function install(rt) {
   async function saveFromRun({ runId, sessionId, name, description, whenToUse, overwrite } = {}) {
     const run = await view(runId, { sessionId })
     if (run === null) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
-    const entry = byId(run.id)
+    const entry = entryOf(run.id)
     const kept = entry === undefined ? undefined : startedMeta(entry)
     const result = await saveDefinition(definitionsDir(), {
       name: text(name) ?? kept?.name ?? run.name,
@@ -604,7 +619,7 @@ export function install(rt) {
       script: run.script,
     }, { overwrite: overwrite === true })
     if (result.saved === true) {
-      const entry = byId(run.id)
+      const entry = entryOf(run.id)
       if (entry !== undefined) {
         entry.definitionId = result.definition.id
         persist()
@@ -641,7 +656,7 @@ export function install(rt) {
       script = run.script
       defId = run.definitionId
       runArgs = args !== undefined ? args : run.args
-      const entry = byId(run.id)
+      const entry = entryOf(run.id)
       const kept = entry === undefined ? undefined : startedMeta(entry)
       const phases = keptPhases(kept, run)
       meta = kept ?? {

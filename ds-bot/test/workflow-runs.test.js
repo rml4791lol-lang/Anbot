@@ -362,9 +362,15 @@ test('a run older than the index is read back from its Session', async () => {
   assert.equal(f.state.workflow, undefined)
   await tick(120)
   assert.equal(f.saves.length, 0)
+  // A second look sees the same run: the first one is kept in memory, not guessed at again.
+  const twice = await f.rt.workflowRunView('old', { sessionId: 'chat' })
+  assert.deepEqual([twice.status, twice.name, twice.description, twice.script, twice.phases[0].state], ['completed', 'old', 'The old run', "return 'old'", 'done'])
+  assert.deepEqual([(await f.rt.workflowRunView('lost', { sessionId: 'task' })).status, (await f.rt.workflowRunView('lost', { sessionId: 'task' })).reason], ['interrupted', 'restarted'])
+  assert.equal(f.saves.length, 0)
   const reader = fixture({ logs, readOnly: 'bot/read-only' })
   const read = await reader.rt.workflowRunView('old', { sessionId: 'chat' })
   assert.deepEqual([read.status, read.name, reader.saves.length], ['completed', 'old', 0])
+  assert.deepEqual([(await reader.rt.workflowRunView('old', { sessionId: 'chat' })).status, reader.saves.length], ['completed', 0])
 })
 
 test('a read-only host keeps what it sees of the index in memory and writes nothing', async () => {
