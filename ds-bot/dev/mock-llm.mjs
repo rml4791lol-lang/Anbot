@@ -30,6 +30,9 @@
 //   视图选项 (options card, waits) · 视图表单 (form card, waits) · 视图展示 (display-only
 //   stack) · 大视图 (display-only, just under the byte limit)
 //   查能力 [词] (names the mcp__ tools and catalog skills that contain 词; also in a group)
+//   调用 workflow {…} (dsh-tool-workflow, verbatim like any 调用 <tool>; a refused start is
+//   answered 工作流没启动：<why>, the job's finish 工作流跑完了：<status>) · 跑工作流 (SURVEY) ·
+//   跑长工作流 (LONG) · 跑评审工作流 (REVIEW, five phases), all from workflow-scripts.mjs
 //   A message with a file (a long Bot message as a file, a file the user sent): the Bot
 //   reads the saved path, then says how many lines it read and how the file ends.
 // Memory panel: a summary restating the entries; asks 记住|remember X, 团队记住 X,
@@ -59,6 +62,7 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { LONG, REVIEW, SURVEY } from './workflow-scripts.mjs'
 
 const PORT = Number(process.env.MOCK_PORT ?? 8765)
 const LOG = process.env.MOCK_LOG ?? fileURLToPath(new URL('../../.dsh-test/mock.jsonl', import.meta.url))
@@ -292,6 +296,10 @@ function decide(body) {
         const body = (resultText.split(/^Text[^\n]*:\n/m)[1] ?? '').split('\n\nLinks and controls')[0].replace(/\s+/g, ' ').trim()
         return [text(title ? `我看了你开的页面「${title}」。开头写的是：${body.slice(0, 120)}` : `没读到页面：${resultText.slice(0, 160)}`)]
       }
+      // dsh-tool-workflow: a start the plugin refused comes back as an error that says how
+      // to retry; a start that went ahead returns the job at once.
+      case 'workflow':
+        return [text(result.is_error ? `工作流没启动：${resultText.slice(0, 300)}` : '工作流已经在后台跑了。')]
       default: return [text('好了。')]
     }
   }
@@ -429,6 +437,9 @@ function decide(body) {
   }
   // Secret cards: ask for a key, and use it once the card says it is saved or allowed.
   if (userText.startsWith('[Secret card]')) return secretNote(userText, tools)
+  // A workflow's background job reports back to the Bot as its next turn (dsh-tool-workflow).
+  const workflowDone = /^background job \S+ \(workflow: [^)]*\) finished \[status: (\w+)/.exec(userText)
+  if (workflowDone) return [text(`工作流跑完了：${workflowDone[1]}。`)]
   if (userText.startsWith('[Background task ·')) return [text(`后台任务已完成，共继承 ${messages.length} 条消息。`)]
   if (userText.startsWith('[Background task report ·')) return [text(`已收到后台任务汇报：${userText.split('\n').slice(1).join(' ').slice(0, 120)}`)]
   // Multiline: a runtime-context or policy notice can share the user's message.
@@ -455,6 +466,10 @@ function decide(body) {
   if ((order = /^留条\s*(\S+?)\s*[:：]\s*([\s\S]+)$/.exec(userText))) return [tool('note_bot', { to: order[1], note: order[2] })]
   if ((order = /^撤单\s*(\S+?)(?:\s*[:：]\s*(.+))?$/.exec(userText))) return [tool('cancel_work', { target: order[1], ...(order[2] ? { reason: order[2] } : {}) })]
   if ((order = /^叫停\s*(\S+?)\s*[:：]\s*(.+)$/.exec(userText))) return [tool('stop_bot', { bot: order[1], reason: order[2] })]
+  // Workflows (dsh-tool-workflow), only where the Bot is offered the tool.
+  if (/^跑工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', SURVEY)]
+  if (/^跑长工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', LONG)]
+  if (/^跑评审工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', REVIEW)]
   // 调用 <tool> <json>: emit the named tool call verbatim — the generic way to
   // drive a tool the mock has no dedicated trigger for (e.g. the cua methods).
   if ((order = /^调用\s*(\S+)(?:\s+([\s\S]+))?$/.exec(userText))) {
