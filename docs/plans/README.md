@@ -14,7 +14,7 @@
 
 | 文档 | 内容 |
 |---|---|
-| [Superagent 架构](2026-12-02-superagent-architecture.md) | 地图层：三层（Anbot → 行业主 Bot → 专业 Bot，专业 Bot 不与用户交互）、Ticket 与六态汇报、按 Bot 的治理、工作区与 `.anbot/`、统一数据源与规范层、市场与名称库、进化与技能的骨架、三种视图、账号与设备；六批路线和每块的设计说明清单 |
+| [Superagent 架构](2026-12-02-superagent-architecture.md) | 地图层：三层（Anbot → 行业主 Bot → 专业 Bot，专业 Bot 不与用户交互）、Ticket 与六态汇报、按 Bot 的治理、工作区与 `.anbot/`、统一数据源与规范层、市场与名称库、品级与进化养成、技能的骨架、三种视图、账号与设备；六批路线和每块的设计说明清单 |
 | [DSH 让步总账](2026-10-13-dsh-concessions.md) | 当前仍在生效的 DSH 上游限制、现行绕法与清理方向（以及已清理清单） |
 | [角色与权限](2026-10-07-roles-and-permissions.md) | 用户、Main Bot、群管理员、普通 Bot 的权责边界；Bot 权限预设与群统一权限 |
 | [隐私 Bot](2026-10-27-private-bots.md) | 独立工作文件夹、团队内隔离边界、外发审批与删除后保留保护 |
