@@ -11,11 +11,12 @@ description: 在 Anbot 仓库里把一个功能从 issue 做到合并：对账�
 
 ## 边界
 
-- **规格定了才开工。** bug 可以直接开 issue。功能的新想法先在 Discussions 里讨论，维护者认可后再开 `enhancement` issue，并在 issue 里写几句打算怎么做。开工前把 issue 指派给自己、写「我来做」。带 `maintainer` 的等维护者回复，别人认领的不碰。
+- **规格定了才开工。** 普通 bug 可以直接开 issue；安全问题不开公开 issue，走仓库 Security 页的 Report a vulnerability。功能的新想法先在 Discussions 里讨论，维护者认可后再开 `enhancement` issue，并在 issue 里写几句打算怎么做。开工前把 issue 指派给自己、写「我来做」。带 `maintainer` 的等维护者回复，别人认领的不碰。
 - **停下来问维护者的只有下面这些**，其余的在 issue 定下后一路做到合并：
-  - 产品方向；改已定的设计（`docs/plans/`、`ARCHITECTURE_DECISIONS.md`）；改协作规则（`AGENTS.md`、`CONTRIBUTING`）；发版和架构。
+  - 产品方向；改已定的设计（`docs/plans/`、`ARCHITECTURE_DECISIONS.md`）；改协作规则（`AGENTS.md`、`CONTRIBUTING.md`、`CONTRIBUTING.zh.md`）；发版和架构。
   - 界面改动的两道确认（维护者 2026-12-02 定的）：动手前的可点原型，PR 里的截图。
   - 打 tag 和发 Release、对外发布内容、删文件、改仓库以外的东西、换自己用的模型或供应商、运行会启动或替换已安装应用的脚本（如 `app/scripts/check-packed.mjs`、`app/scripts/install-local.sh`）。
+  - 装 hooks 时 `scripts/install-hooks.sh` 退出 1：别的工具已经设了 hooks 路径。停下，不用 `--force` 硬换。
 - **不碰用户自己的数据**：不把测试或脚本指向 `~/.dsh`、`~/.anbot`、`~/.ds-bot` 或桌面应用的数据目录。测试用 mock 模型 `ds-bot/dev/mock-llm.mjs`，数据放 `.dsh-test-<name>/`。
 
 ## 0. 分工（主代理驱动子代理时）
@@ -44,7 +45,7 @@ sh scripts/install-hooks.sh      # 让 pre-push 钩子生效；重复跑无害
 node -p "require('./ds-bot/dev/harness/node_modules/@deepseek-ai/dsh/package.json').version"
 ```
 
-最后一条打印的 DSH 版本要和 `ds-bot/dev/harness/package.json` 里钉的一致。分支名用 `fix/<issue>-<name>`、`feat/<issue>-<name>`、`docs/<name>` 或 `chore/<name>`。`install-hooks.sh` 发现 `core.hooksPath` 被别的工具设成别的路径时会退出 1，要 `--force` 才替换，换之前先问维护者。
+最后一条打印的 DSH 版本要和 `ds-bot/dev/harness/package.json` 里钉的一致。分支名用 `fix/<issue>-<name>`、`feat/<issue>-<name>`、`docs/<name>` 或 `chore/<name>`。`install-hooks.sh` 发现 `core.hooksPath` 已经是别的路径时会退出 1，见上面的边界。
 
 ## 3. 实现
 
