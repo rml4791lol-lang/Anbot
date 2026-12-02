@@ -60,10 +60,15 @@ const TEXT_RULES = [
   { id: 'old-project-name', level: MUST, re: /DSH Bot\b/g, legacyOk: true },
   { id: 'old-package-name', level: MUST, re: /\bdsh-bot\b/g, legacyOk: true },
   { id: 'legacy-name-in-migration', level: KEEP, re: /\bdsh-bot\b|DeepSeek Bot\b/gi, onlyLegacy: true, summary: true },
-  // Drafts and local-only material. "草稿" is a normal word in the site copy
-  // (an email or document draft), so it is only a marker outside site/.
+  // Drafts and local-only material. "草稿" is a normal word in prose (a draft of a
+  // document, an issue draft, a draft folder), so the Chinese marker only counts where a
+  // line declares itself a draft: as a heading or a label, in brackets, or in a sentence
+  // that says so. The word alone is not a finding.
   { id: 'draft-marker', level: MUST, re: /TBD\(|DRAFT for/g },
-  { id: 'draft-marker-cn', level: MUST, re: /草稿/g, notFiles: /^site\// },
+  {
+    id: 'draft-marker-cn', level: MUST,
+    re: /^\s{0,3}#{0,6}\s*草稿\s*(?:$|[:：，,。（(【])|(?:状态|进度)\s*[:：]\s*草稿|草稿版|草稿(?:待补|待定|未完成)|[（(【]草稿[）)】]|(?:本文|此文|本稿|本页)(?:仍|尚|还)?(?:是|为)草稿/g,
+  },
   { id: 'not-public-path-in-docs', level: MUST, re: new RegExp(NOT_PUBLIC.source, 'g'), files: /\.md$/ },
   { id: 'not-public-path-in-code', level: KEEP, re: new RegExp(NOT_PUBLIC.source, 'g'), notFiles: /\.md$/ },
   { id: 'public-ip', level: KEEP, re: /\b(?!(127|10|0)\.)(?!192\.168\.)(?!172\.(1[6-9]|2\d|3[01])\.)(?!192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|169\.254\.)(\d{1,3}\.){3}\d{1,3}\b/g, unless: /version|v\d|@\d/i },
