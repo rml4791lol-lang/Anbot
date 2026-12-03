@@ -5,7 +5,7 @@ import { readdirSync, realpathSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve, sep } from 'node:path'
-import { engineEnv, findEngineExecutable, spawnAgent, terminateChild } from './discover.js'
+import { engineEnv, findEngineExecutable, missingExecutableMessage, spawnAgent, terminateChild } from './discover.js'
 import { lineSplitter } from './lines.js'
 
 // Claude Code tools that only read; the rest may change files or run something.
@@ -160,7 +160,7 @@ class ClaudeSession {
   async start({ cwd, resumeId, system, mode, mcp, model, effort }) {
     if (this.child !== undefined) return this
     const bin = findEngineExecutable(this.engine.engine, name => this.engine.findExecutable(name))
-    if (bin === undefined) throw Object.assign(new Error(`${this.engine.engine.name} is not installed`), { code: 'NO_ADAPTER' })
+    if (bin === undefined) throw Object.assign(new Error(missingExecutableMessage(this.engine.engine.name, this.engine.engine)), { code: 'NO_ADAPTER' })
     // Fixture scripts in tests ride in spec.args ahead of the real CLI flags.
     // The stream-json formats only exist in print mode: without `--print` the
     // CLI starts an interactive session and never speaks this protocol.

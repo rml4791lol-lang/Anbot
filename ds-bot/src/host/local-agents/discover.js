@@ -392,6 +392,24 @@ export function findEngineExecutable(spec, find = findExecutable) {
   return undefined
 }
 
+// "Not installed" sends people to reinstall a CLI that is installed but outside
+// the host's PATH. Name the commands that were tried and the PATH that was
+// searched, and the extra folders only when they add something.
+const MESSAGE_PATH_LIMIT = 400
+export function missingExecutableMessage(name, spec, { platform = process.platform, env = process.env, dirs } = {}) {
+  const list = (spec.commands ?? [spec.command]).map(command => `"${command}"`).join(' or ')
+  const pathKey = Object.keys(env).find(key => key.toUpperCase() === 'PATH') ?? 'PATH'
+  const raw = (env[pathKey] ?? '').trim()
+  const shown = raw.length > MESSAGE_PATH_LIMIT ? `${raw.slice(0, MESSAGE_PATH_LIMIT)}…` : raw
+  const searched = dirs ?? (platform === process.platform ? searchDirs() : [])
+  const pathDirs = raw === '' ? [] : raw.split(platform === 'win32' ? ';' : ':')
+  const extra = searched.filter(dir => !pathDirs.includes(dir))
+  const examples = extra.slice(0, 3)
+  const more = extra.length - examples.length
+  const elsewhere = examples.length === 0 ? '' : `; also checked ${examples.join(', ')}${more > 0 ? ` and ${more} more` : ''}`
+  return `${name} is not installed: no ${list} in PATH (${shown === '' ? 'empty' : shown})${elsewhere}. If it is installed, add its folder to PATH and restart Anbot.`
+}
+
 // npm's shims name their runner in _prog: "%dp0%\node.exe" when one lies beside them, else "node".
 const SHIM_PROGRAM = /SET "_prog=(?:%dp0%\\)?([^"\\]+?)(?:\.exe)?"/iu
 const CMD_SAFE = /^[\w\-.:/\\=@+,~ ]*$/u

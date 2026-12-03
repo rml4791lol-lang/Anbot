@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { agentEnv, cleanEnv, findEngineExecutable, findExecutable, launchOf, refreshSearchDirs, spawnAgent } from '../src/host/local-agents/discover.js'
+import { agentEnv, cleanEnv, findEngineExecutable, findExecutable, launchOf, missingExecutableMessage, refreshSearchDirs, spawnAgent } from '../src/host/local-agents/discover.js'
 import { ENGINES, signInFor } from '../src/host/local-agents/engines.js'
+import { CodexEngine } from '../src/host/local-agents/codex.js'
 
 test('Windows pi-acp resolves standalone Pi through PATH and PATHEXT (#1795)', () => {
   const exe = 'F:\\Pi\\pi.exe'
@@ -84,6 +85,34 @@ test('a directory or a non-executable file does not count as an installed CLI', 
     writeFileSync(file, '#!/bin/sh\n', { mode: 0o600 })
     assert.equal(findExecutable(file), undefined)
   }
+})
+
+test('a missing CLI names the commands and PATH it searched (#14)', () => {
+  const message = missingExecutableMessage('Kilo CLI', { command: 'kilo', commands: ['kilo', 'kilocode'] }, {
+    platform: 'darwin',
+    env: { PATH: '/usr/bin:/bin' },
+    dirs: ['/usr/bin', '/bin', '/opt/homebrew/bin', '/usr/local/bin'],
+  })
+  assert.match(message, /^Kilo CLI is not installed: no "kilo" or "kilocode" in PATH \(\/usr\/bin:\/bin\)/)
+  assert.match(message, /also checked \/opt\/homebrew\/bin, \/usr\/local\/bin/)
+  assert.match(message, /add its folder to PATH and restart Anbot/)
+})
+
+test('a missing CLI keeps a very long PATH readable (#14)', () => {
+  const message = missingExecutableMessage('X', { command: 'x' }, {
+    platform: 'darwin', env: { PATH: `/a:${'x'.repeat(1000)}:z` }, dirs: [],
+  })
+  assert.ok(message.length < 700, `message was ${message.length} characters`)
+  assert.match(message, /…/)
+})
+
+test('a missing engine reports the diagnostic instead of a bare "not installed" (#14)', async () => {
+  const engine = new CodexEngine('local-codex-cli/default', ENGINES['local-codex-cli'], { findExecutable: () => undefined })
+  await assert.rejects(engine.ensure(), (error) => {
+    assert.equal(error.code, 'NO_ADAPTER')
+    assert.match(error.message, /^Codex CLI is not installed: no "codex" in PATH \(/)
+    return true
+  })
 })
 
 test('Anbot launch configuration is private to the desktop shell', (t) => {
