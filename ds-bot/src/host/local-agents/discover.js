@@ -402,7 +402,7 @@ export function missingExecutableMessage(name, spec, { platform = process.platfo
   const raw = (env[pathKey] ?? '').trim()
   const shown = raw.length > MESSAGE_PATH_LIMIT ? `${raw.slice(0, MESSAGE_PATH_LIMIT)}…` : raw
   const searched = dirs ?? (platform === process.platform ? searchDirs() : [])
-  const pathDirs = raw === '' ? [] : raw.split(platform === 'win32' ? ';' : delimiter)
+  const pathDirs = raw === '' ? [] : raw.split(platform === 'win32' ? ';' : ':')
   const extra = searched.filter(dir => !pathDirs.includes(dir))
   const examples = extra.slice(0, 3)
   const more = extra.length - examples.length
