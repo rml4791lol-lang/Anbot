@@ -5,7 +5,8 @@ import { relativeShort } from './text.js'
 import { CloseIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, PlusIcon, PeopleIcon, GaugeIcon, MemoryIcon, FolderIcon, GoalIcon, TerminalIcon, RefreshIcon, PencilIcon, InfoIcon, QueueIcon, GlobeIcon } from './icons.js'
 import { GitHubMark } from './connector-marks.js'
 import { agentBoardModel, overviewModel, projectModel, workDetail } from './team-overview-model.js'
-import { SiteSummary, SitesView, SITES_CSS } from './sites-page.js'
+import { SitesView, SITES_CSS } from './sites-page.js'
+import { DexBoard, DEX_CSS } from './dex-board.js'
 import { t } from './i18n.js'
 import { SPRING_SHAPE } from './motion.js'
 
@@ -49,42 +50,6 @@ function BootError() {
     h('span', null, t('The team could not be read. Close this view and try again after the host reconnects.')))
 }
 
-function Summary({ counts }) {
-  const items = [
-    [counts.running, t('Working'), 'working'],
-    [counts.approvals + counts.questions, t('Need you'), 'needs'],
-    [counts.waiting, t('Waiting for teammates'), 'teammates'],
-    [counts.unread, t('Unread'), 'unread'],
-  ]
-  const pulse = counts.pulse
-  const segments = [
-    ['working', pulse.working, 'var(--bt-green)'],
-    ['needs', pulse.needs, 'var(--bt-accent)'],
-    ['waiting', pulse.waiting, 'var(--bt-star)'],
-    ['unread', pulse.unread, 'color-mix(in srgb,var(--bt-accent) 58%,var(--bt-line-2))'],
-    ['idle', pulse.idle, 'var(--bt-line-2)'],
-  ].filter(([, value]) => value > 0)
-  const total = Math.max(1, pulse.total)
-  let at = 0
-  const stops = segments.map(([, value, color]) => {
-    const from = at / total * 100
-    at += value
-    return `${color} ${from}% ${at / total * 100}%`
-  })
-  const label = [
-    [t('Working'), pulse.working],
-    [t('Need you'), pulse.needs],
-    [t('Waiting for teammates'), pulse.waiting],
-    [t('Unread'), pulse.unread],
-    [t('Idle'), pulse.idle],
-  ].map(([name, value]) => `${name}: ${value}`).join(', ')
-  return h('div', { className: 'bt-teamov-summary' },
-    h('div', { className: 'bt-teamov-ring', role: 'img', 'aria-label': label, style: { '--bt-teamov-ring': stops.length > 0 ? `conic-gradient(${stops.join(',')})` : 'conic-gradient(var(--bt-line-2) 0 100%)' } },
-      h('span', null, h('b', null, pulse.total), h('small', null, t('Team')))),
-    h('div', { className: 'bt-teamov-stats' }, items.map(([value, label, kind]) =>
-      h('span', { key: label, className: 'bt-teamov-stat', 'data-kind': kind },
-        h('b', null, value), h('small', null, label)))))
-}
 
 function Attention({ model, openEntry }) {
   const rows = [
@@ -164,19 +129,6 @@ function Recent({ model, openEntry }) {
         h(ChevronRightIcon)))))
 }
 
-function Learning({ model, openEntry }) {
-  const rows = Object.entries(model.learning ?? {}).flatMap(([botId, proposals]) => (proposals ?? []).map(proposal => ({ botId, proposal }))).slice(0, 3)
-  if (rows.length === 0) return null
-  return h('section', { className: 'bt-teamov-section' },
-    h('div', { className: 'bt-teamov-head' }, h('div', null, h('span', { className: 'bt-teamov-kicker' }, t('Learning')), h('h3', null, t('Proposals waiting')))),
-    h('div', { className: 'bt-teamov-list' }, rows.map(({ botId, proposal }) => {
-      const bot = model.botRows.get(botId)?.bot
-      return h('button', { key: proposal.id, type: 'button', className: 'bt-teamov-row', onClick: () => openEntry(bot) },
-        h('span', { className: 'bt-teamov-attention-icon' }, h(MemoryIcon)),
-        h('span', { className: 'bt-teamov-row-text' }, h('b', null, proposal.name || t('Bot improvement')), h('small', null, proposal.description || proposal.kind || t('Awaiting approval'))),
-        h(ChevronRightIcon))
-    })))
-}
 
 
 const roomState = row => row.approvals.length > 0 ? 'alert' : row.running ? 'working' : row.unread ? 'unread' : 'idle'
@@ -190,38 +142,7 @@ const stateWord = state => state === 'alert' || state === 'needs' ? t('Need you'
     : state === 'waiting' ? t('Waiting for teammates')
       : state === 'unread' ? t('Unread') : t('Idle')
 
-function ProjectSummary({ counts }) {
-  const items = [
-    [counts.total, t('Projects'), 'projects'],
-    [counts.active, t('Active'), 'working'],
-    [counts.needs, t('Need you'), 'needs'],
-    [counts.work, t('Open work'), 'work'],
-    [counts.standards, t('With rules'), 'rules'],
-  ]
-  return h('div', { className: 'bt-teamov-portfolio' },
-    h('div', { className: 'bt-teamov-portfolio-mark' }, h(FolderIcon)),
-    h('div', { className: 'bt-teamov-portfolio-copy' },
-      h('b', null, t('Project portfolio')),
-      h('span', null, t('Live work, memory and captured standards'))),
-    h('div', { className: 'bt-teamov-portfolio-stats' }, items.map(([value, label, kind]) =>
-      h('span', { key: label, 'data-kind': kind }, h('b', null, value), h('small', null, label)))))
-}
 
-function AgentSummary({ counts }) {
-  const items = [
-    [counts.total, t('Agents'), 'agents'],
-    [counts.working, t('Working'), 'working'],
-    [counts.needs, t('Need you'), 'needs'],
-    [counts.improving, t('Learning queued'), 'learning'],
-  ]
-  return h('div', { className: 'bt-teamov-portfolio' },
-    h('div', { className: 'bt-teamov-portfolio-mark' }, h(GaugeIcon)),
-    h('div', { className: 'bt-teamov-portfolio-copy' },
-      h('b', null, t('Agent health')),
-      h('span', null, t('Runtime, learning and standards evidence'))),
-    h('div', { className: 'bt-teamov-portfolio-stats' }, items.map(([value, label, kind]) =>
-      h('span', { key: label, 'data-kind': kind }, h('b', null, value), h('small', null, label)))))
-}
 
 function DataTabs({ tab, setTab, model, projectCount, agentCount, siteCount, busy, refresh }) {
   const tabs = [
@@ -744,6 +665,7 @@ export function TeamOverviewPanel({ useRoster, useWork, useSessionStatus, useUi,
   const bootFailed = useUi(value => value.bootFailed === true)
   const model = useMemo(() => overviewModel(roster, work, sessionStatus), [roster, work, sessionStatus])
   const [tab, setTab] = useState('team')
+  const [face, setFace] = useState('now')
   const [insights, setInsights] = useState(null)
   const [insightBusy, setInsightBusy] = useState(false)
   const [insightFailed, setInsightFailed] = useState(false)
@@ -836,25 +758,25 @@ export function TeamOverviewPanel({ useRoster, useWork, useSessionStatus, useUi,
     restoreFocus.current = false
     actions.openMemoryFromOverview(id)
   }
-  const teamBody = model.counts.bots === 0 && model.counts.groups === 0
+  const nowBody = model.counts.bots === 0 && model.counts.groups === 0
     ? h(EmptyState)
     : h('div', { className: 'bt-teamov-body', id: 'bt-teamov-team', role: 'tabpanel' },
       h(Attention, { model, openEntry }),
       h(Activity, { model, openEntry }),
       h(TeamSections, { model, openEntry }),
-      h(Recent, { model, openEntry }),
-      h(Learning, { model, openEntry }))
+      h(Recent, { model, openEntry }))
+  const teamBody = h('div', { className: 'bt-teamov-team-wrap' },
+    h('div', { className: 'bt-dex-switch', role: 'group', 'aria-label': t('Team sections') },
+      h('button', { type: 'button', 'aria-pressed': face === 'now', onClick: () => setFace('now') }, t('Team now')),
+      h('button', { type: 'button', 'aria-pressed': face === 'dex', onClick: () => setFace('dex') }, t('Dex'))),
+    face === 'dex' ? h(DexBoard) : nowBody)
   return h('div', { className: 'bt-teamov-layer', 'data-leaving': leaving || undefined },
     h('div', { className: 'bt-teamov-scrim', onMouseDown: actions.closeTeamOverview }),
     h('section', { ref: panel, className: 'bt-teamov', role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'bt-teamov-title', 'data-leaving': leaving || undefined, onMouseDown: event => event.stopPropagation() },
       h('header', { className: 'bt-teamov-top' },
-        h('div', null, h('span', { className: 'bt-teamov-eyebrow' }, t('Team workspace')), h('h2', { id: 'bt-teamov-title' }, t('Team overview'))),
+        h('div', null, h('span', { className: 'bt-teamov-eyebrow' }, t('Team workspace')), h('h2', { id: 'bt-teamov-title' }, face === 'dex' ? t('Dex') : t('Team overview'))),
         h('button', { type: 'button', className: 'bt-round', autoFocus: true, 'aria-label': t('Close team overview'), title: t('Close'), onClick: actions.closeTeamOverview }, h(CloseIcon))),
       !roster.ready ? (bootFailed ? h(BootError) : h(Skeleton)) : h(Fragment, null,
-        tab === 'team' ? h(Summary, { counts: model.counts })
-          : tab === 'projects' ? h(ProjectSummary, { counts: projects.counts })
-            : tab === 'agents' ? h(AgentSummary, { counts: agents.counts })
-              : h(SiteSummary, { counts: (sites ?? EMPTY_SITE_DIRECTORY).counts }),
         h(DataTabs, {
           tab, setTab, model, projectCount: projects.counts.total, agentCount: agents.counts.total, siteCount: (sites ?? EMPTY_SITE_DIRECTORY).counts.total,
           busy: tab === 'sites' ? siteBusy : insightBusy,
@@ -873,13 +795,8 @@ export function TeamOverviewPanel({ useRoster, useWork, useSessionStatus, useUi,
   )
 }
 
-export function TeamOverviewTab({ useUi, useSurface, actions }) {
-  const open = useUi(value => value.teamOverview === true)
-  const mode = useSurface(value => value.mode)
-  const occupied = useUi(value => value.details !== null || value.settings !== null || value.newChat !== null || value.exchange !== null || value.memory !== null)
-  if (open || occupied || mode !== 'bot') return null
-  return h('button', { type: 'button', className: 'bt-teamov-tab', title: t('Open team overview'), 'aria-label': t('Open team overview'), onClick: actions.openTeamOverview },
-    h(PeopleIcon), h('span', null, t('Team overview')))
+export function TeamOverviewTab() {
+  return null
 }
 
 export const TEAM_OVERVIEW_CSS = `
@@ -902,27 +819,6 @@ body:has(.tbh-toggle) .bt-teamov-tab{right:0;top:calc(50% - 80px)}
 .bt-teamov-top{height:76px;flex:none;padding:16px 18px 12px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--bt-line)}
 .bt-teamov-eyebrow{display:block;color:var(--bt-ink-3);font-size:10px;line-height:15px;letter-spacing:.1em;text-transform:uppercase}
 .bt-teamov-top h2{margin:2px 0 0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.015em}
-.bt-teamov-summary{flex:none;min-height:82px;padding:11px 20px;display:grid;grid-template-columns:58px minmax(0,1fr);gap:15px;align-items:center;border-bottom:1px solid var(--bt-line)}
-.bt-teamov-ring{position:relative;width:58px;height:58px;padding:1px;display:grid;place-items:center;border-radius:50%;corner-shape:round;background:var(--bt-teamov-ring);animation:bt-teamov-ring-in .4s cubic-bezier(.22,1,.36,1) both}
-.bt-teamov-ring::before{content:"";position:absolute;inset:7px;border-radius:50%;corner-shape:round;background:var(--bt-main);box-shadow:inset 0 0 0 .5px var(--bt-line)}
-.bt-teamov-ring>span{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:0}
-.bt-teamov-ring b{font-size:15px;line-height:17px;font-weight:600;font-variant-numeric:tabular-nums}
-.bt-teamov-ring small{color:var(--bt-ink-3);font-size:8px;line-height:11px}
-.bt-teamov-stats{min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.bt-teamov-stat{min-width:0;padding:0 12px;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--bt-line)}
-.bt-teamov-stat:first-child{padding-left:0;border-left:0}
-.bt-teamov-stat b{font-size:20px;line-height:24px;font-weight:600;font-variant-numeric:tabular-nums}
-.bt-teamov-stat small{display:flex;align-items:center;gap:4px;color:var(--bt-ink-3);font-size:10px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bt-teamov-stat small::before{content:"";width:4px;height:4px;flex:none;border-radius:50%;background:var(--bt-line-2)}
-.bt-teamov-stat[data-kind=working] b{color:var(--bt-green)}
-.bt-teamov-stat[data-kind=working] small::before{background:var(--bt-green)}
-.bt-teamov-stat[data-kind=needs] b{color:var(--bt-accent)}
-.bt-teamov-stat[data-kind=needs] small::before{background:var(--bt-accent)}
-.bt-teamov-stat[data-kind=teammates] b{color:var(--bt-star)}
-.bt-teamov-stat[data-kind=teammates] small::before{background:var(--bt-star)}
-.bt-teamov-stat[data-kind=unread] b{color:var(--bt-accent)}
-.bt-teamov-stat[data-kind=unread] small::before{background:var(--bt-accent)}
-@keyframes bt-teamov-ring-in{from{opacity:0;transform:rotate(-18deg) scale(.82)}}
 .bt-teamov-body{flex:1;min-height:0;overflow:auto;padding:4px 20px 28px;scrollbar-width:thin}
 .bt-teamov-section{padding:17px 0 3px;border-bottom:1px solid var(--bt-line)}
 .bt-teamov-section:last-child{border-bottom:0}
@@ -944,11 +840,6 @@ body:has(.tbh-toggle) .bt-teamov-tab{right:0;top:calc(50% - 80px)}
 .bt-teamov-row>svg,.bt-teamov-attention>svg,.bt-teamov-record>svg{flex:none;color:var(--bt-ink-3)}
 .bt-teamov-context{color:var(--bt-ink-3);font-weight:400}
 .bt-teamov-age{flex:none;color:var(--bt-ink-3);font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.bt-teamov-state-dot{width:6px;height:6px;margin-left:6px;display:inline-block;border-radius:50%;corner-shape:round;background:var(--bt-ink-3);vertical-align:1px}
-.bt-teamov-state-dot[data-state=working],.bt-teamov-state-dot[data-state=thinking],.bt-teamov-state-dot[data-state=searching],.bt-teamov-state-dot[data-state=sending]{background:var(--bt-green);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-green) 20%,transparent)}
-.bt-teamov-state-dot[data-state=alert]{background:var(--bt-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-accent) 20%,transparent)}
-.bt-teamov-state-dot[data-state=waiting]{background:transparent;border:1px solid var(--bt-ink-3)}
-.bt-teamov-state-dot[data-state=unread]{background:var(--bt-accent)}
 .bt-teamov-attention{background:color-mix(in srgb,var(--bt-star) 4%,transparent)}
 .bt-teamov-attention:hover{background:color-mix(in srgb,var(--bt-star) 8%,var(--bt-hover))}
 .bt-teamov-attention-icon{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;background:var(--bt-hover);color:var(--bt-ink-2)}
@@ -997,7 +888,6 @@ body:has(.tbh-toggle) .bt-teamov-tab{right:0;top:calc(50% - 80px)}
 .bt-teamov-refresh svg{width:14px;height:14px}
 .bt-teamov-refresh:disabled svg{animation:bt-teamov-spin 1s linear infinite}
 @keyframes bt-teamov-spin{to{transform:rotate(360deg)}}
-.bt-teamov-portfolio{flex:none;min-height:76px;padding:12px 20px;display:grid;grid-template-columns:42px minmax(150px,.8fr) minmax(0,1.5fr);gap:12px;align-items:center;border-bottom:1px solid var(--bt-line)}
 .bt-teamov-portfolio-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:var(--bt-hover);color:var(--bt-ink-2)}
 .bt-teamov-portfolio-mark svg{width:20px;height:20px}
 .bt-teamov-portfolio-copy{min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -1289,4 +1179,5 @@ body:has(.tbh-toggle) .bt-teamov-tab{right:0;top:calc(50% - 80px)}
 @media (max-width:640px){.bt-teamov-work-toolbar{align-items:flex-start;flex-direction:column}.bt-teamov-work-row{grid-template-columns:39px minmax(0,1fr) 12px}.bt-teamov-work-row>time{display:none}.bt-teamov-work-signals{grid-column:2;justify-content:flex-start}.bt-teamov-work-row>svg{grid-column:3;grid-row:1/3}.bt-teamov-work-foot{align-items:center}.bt-teamov-work-empty{flex-wrap:wrap}.bt-teamov-work-empty .bt-soft{margin-left:28px}}
 @media (max-width:520px){body:has(.tbh) .bt-teamov-tab{top:calc(46vh + 12px);right:0}body:has(.tbh-toggle) .bt-teamov-tab{right:0}}
 ${SITES_CSS}
+${DEX_CSS}
 `

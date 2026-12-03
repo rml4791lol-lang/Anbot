@@ -15,22 +15,21 @@ const SORTS = new Set(['section', 'role'])
 const DENSITIES = new Set(['two', 'one', 'compact'])
 
 const COPY = {
-  running: '在跑',
-  waiting: '待办',
-  idle: '空闲',
-  updated: '最后更新',
   task: '任务',
-  who: '谁',
   worked: '已跑',
   waited: '等待',
   idleFor: '空闲',
-  standby: '待命',
+  standby: '',
+  noTask: '此刻没有在跑的任务。',
+  target: '在哪',
+  state: '状态',
+  runningWord: '进行中',
+  waitingWord: '等你处理',
   empty: '还没有收到名册，团队看板正在等数据',
   history: '最近做过',
   historyPending: '历史记录还没接上',
   close: '收起团队看板',
   ungrouped: '未分组',
-  now: '刚刚',
 }
 
 /** Reads the board config. Missing file, bad JSON or a dead fetch fall back to defaults. */
@@ -62,11 +61,6 @@ const doingOf = entry => ({
 })
 
 const pad2 = value => String(value).padStart(2, '0')
-
-const clockOf = ms => {
-  const at = new Date(ms)
-  return `${pad2(at.getHours())}:${pad2(at.getMinutes())}:${pad2(at.getSeconds())}`
-}
 
 const durationOf = ms => {
   const seconds = Math.max(0, Math.floor(ms / 1000))
@@ -127,27 +121,38 @@ function groupBots(bots, roster, sort) {
   return kept
 }
 
-function Row({ bot, doing, waiting, since, now, main }) {
+function Row({ bot, doing, waiting, since, now, main, open, onToggle }) {
   const running = doing !== undefined
   const state = botState(running, running ? 'working' : undefined, waiting)
   const line = running ? `${COPY.worked} ${durationOf(now - since)}` : waiting ? `${COPY.waited} ${durationOf(now - since)}` : COPY.idleFor
-  return h('article', { className: 'tb-row', 'data-running': running || undefined, 'data-waiting': (!running && waiting) || undefined, 'data-main': main || undefined },
-    h('div', { className: 'tb-avatar' }, h(BotAvatar, { bot, size: main ? 44 : 34, state, live: running, main })),
-    h('div', { className: 'tb-body' },
-      h('div', { className: 'tb-line' },
-        h('span', { className: 'tb-name' }, nameOf(bot)),
-        roleOf(bot) === '' ? null : h('span', { className: 'tb-role' }, roleOf(bot)),
-        running ? h('span', { className: 'tb-pulse', 'aria-hidden': true }) : null),
-      h('div', { className: 'tb-task' }, h('span', { className: 'tb-label' }, `${COPY.task}：`), h('span', { className: 'tb-phrase' }, running ? workPhrase(doing) : COPY.standby)),
-      h('div', { className: 'tb-who' }, `${COPY.who}：${nameOf(bot)} · ${line}`)))
+  const task = running ? workPhrase(doing) : waiting ? COPY.waitingWord : COPY.standby
+  const detailState = running ? `${COPY.runningWord} · ${line}` : waiting ? `${COPY.waitingWord} · ${line}` : COPY.noTask
+  return h('article', { className: 'tb-row', 'data-running': running || undefined, 'data-waiting': (!running && waiting) || undefined, 'data-main': main || undefined, 'data-open': open || undefined },
+    h('button', { type: 'button', className: 'tb-hit', 'aria-expanded': open, onClick: onToggle },
+      h('div', { className: 'tb-avatar' }, h(BotAvatar, { bot, size: main ? 44 : 34, state, live: running, main })),
+      h('div', { className: 'tb-body' },
+        h('div', { className: 'tb-line' },
+          h('span', { className: 'tb-name' }, nameOf(bot)),
+          roleOf(bot) === '' ? null : h('span', { className: 'tb-role' }, roleOf(bot)),
+          running ? h('span', { className: 'tb-pulse', 'aria-hidden': true }) : null),
+        running || waiting
+          ? h('div', { className: 'tb-task' }, h('span', { className: 'tb-label' }, `${COPY.task}：`), h('span', { className: 'tb-phrase' }, task))
+          : null,
+        h('div', { className: 'tb-who' }, line))),
+    open
+      ? h('div', { className: 'tb-detail' },
+        running || waiting ? h('div', { className: 'tb-detail-line' }, h('span', { className: 'tb-label' }, `${COPY.task}：`), h('span', { className: 'tb-detail-text' }, task)) : null,
+        running && doing?.target ? h('div', { className: 'tb-detail-line' }, h('span', { className: 'tb-label' }, `${COPY.target}：`), h('span', { className: 'tb-detail-text' }, String(doing.target))) : null,
+        h('div', { className: 'tb-detail-line' }, running || waiting ? h('span', { className: 'tb-label' }, `${COPY.state}：`) : null, h('span', { className: 'tb-detail-text' }, detailState)))
+      : null)
 }
 
 export function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now = Date.now }) {
   const [config, setConfig] = useState(DEFAULT_CONFIG)
-  const [stamp, setStamp] = useState(() => now())
   const [tick, setTick] = useState(0)
   const [history, setHistory] = useState({ status: 'loading', rows: [] })
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [openId, setOpenId] = useState(null)
   const sinceRef = useRef(new Map())
 
   useEffect(() => {
@@ -183,7 +188,6 @@ export function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now =
 
   const runningCount = doingById.size
   const waitingCount = waitingById.size
-  const idleCount = Math.max(0, bots.length - runningCount - waitingCount)
   const runningKey = [...doingById.keys()].sort().join(',')
 
   useEffect(() => {
@@ -195,8 +199,6 @@ export function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now =
     for (const id of doingById.keys()) if (!since.has(id)) since.set(id, at)
     for (const id of waitingById.keys()) if (!since.has(id)) since.set(id, at)
   }, [runningKey, waitingCount])
-
-  useEffect(() => setStamp(now()), [roster, work])
 
   useEffect(() => {
     if (reducedMotion()) return undefined
@@ -229,17 +231,19 @@ export function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now =
 
   const at = now()
   const groups = groupBots(bots, roster, config.sort)
+    .map(group => ({
+      ...group,
+      bots: [
+        ...group.bots.filter(bot => waitingById.has(bot.id) && !doingById.has(bot.id)),
+        ...group.bots.filter(bot => doingById.has(bot.id)),
+        ...group.bots.filter(bot => !waitingById.has(bot.id) && !doingById.has(bot.id)),
+      ],
+    }))
   const showHistory = config.showHistory !== false && history.status !== 'absent'
 
   return h('section', { className: 'tb-board', 'data-density': config.density, 'aria-label': '团队看板' },
     h('header', { className: 'tb-head' },
-      h('div', { className: 'tb-counts' },
-        h('span', { className: 'tb-count', 'data-kind': 'running' }, h('b', null, String(runningCount)), COPY.running),
-        h('span', { className: 'tb-sep', 'aria-hidden': true }, '/'),
-        h('span', { className: 'tb-count', 'data-kind': 'waiting' }, h('b', null, String(waitingCount)), COPY.waiting),
-        h('span', { className: 'tb-sep', 'aria-hidden': true }, '/'),
-        h('span', { className: 'tb-count', 'data-kind': 'idle' }, h('b', null, String(idleCount)), COPY.idle)),
-      h('div', { className: 'tb-stamp' }, `${COPY.updated} `, h('time', { dateTime: new Date(stamp).toISOString() }, clockOf(stamp))),
+      h('div', { className: 'tb-title' }, '团队看板'),
       typeof onClose === 'function'
         ? h('button', { type: 'button', className: 'tb-close', 'aria-label': COPY.close, title: COPY.close, onClick: onClose }, '×')
         : null),
@@ -257,6 +261,8 @@ export function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now =
               since: sinceRef.current.get(bot.id) ?? at,
               now: at,
               main: bot.id === (roster?.mainBotId ?? '') || bot.main === true,
+              open: openId === bot.id,
+              onToggle: () => setOpenId(current => current === bot.id ? null : bot.id),
             })))))),
     showHistory
       ? h('footer', { className: 'tb-history' },
@@ -278,13 +284,8 @@ export function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now =
 export const TEAM_BOARD_CSS = `
 .tb-board{display:flex;flex-direction:column;min-height:0;height:100%;color:var(--bt-ink);background:var(--bt-sidebar);font-size:12px;container-type:inline-size}
 .tb-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 12px 10px;border-bottom:.5px solid var(--bt-line);position:relative;z-index:2;-webkit-app-region:no-drag;app-region:no-drag}
-.tb-counts{display:flex;align-items:baseline;gap:6px;font-size:11.5px;color:var(--bt-ink-2)}
-.tb-count b{margin-right:3px;font-size:15px;font-weight:600;color:var(--bt-ink);font-variant-numeric:tabular-nums}
-.tb-count[data-kind=running] b{color:var(--bt-accent)}
-.tb-count[data-kind=waiting] b{color:var(--bt-danger)}
-.tb-sep{color:var(--bt-ink-3)}
-.tb-stamp{margin-left:auto;font-size:11px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
-.tb-close{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;border:0;border-radius:8px;background:none;color:var(--bt-ink-2);font-size:18px;line-height:1;cursor:pointer;pointer-events:auto;-webkit-app-region:no-drag;app-region:no-drag}
+.tb-title{font-size:12px;font-weight:600;color:var(--bt-ink)}
+.tb-close{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;border:0;border-radius:8px;background:none;color:var(--bt-ink-2);font-size:18px;line-height:1;cursor:pointer;pointer-events:auto;-webkit-app-region:no-drag;app-region:no-drag}
 .tb-close:hover{background:color-mix(in srgb,var(--bt-ink) 8%,transparent);color:var(--bt-ink)}
 .tb-groups{flex:1;min-height:0;overflow:auto;padding:8px 10px 12px}
 .tb-group+.tb-group{margin-top:10px}
@@ -293,7 +294,13 @@ export const TEAM_BOARD_CSS = `
 .tb-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .tb-board[data-density=two] .tb-rows{grid-template-columns:minmax(0,1fr)}
 @container (min-width:560px){.tb-board[data-density=two] .tb-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.tb-row{min-width:0;display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border:.5px solid color-mix(in srgb,var(--bt-ink) 10%,transparent);border-radius:10px;background:color-mix(in srgb,var(--bt-main) 60%,transparent);transition:background-color .18s ease,border-color .18s ease}
+.tb-row{min-width:0;display:flex;flex-direction:column;gap:0;padding:0;border:.5px solid color-mix(in srgb,var(--bt-ink) 10%,transparent);border-radius:10px;background:color-mix(in srgb,var(--bt-main) 60%,transparent);transition:background-color .18s ease,border-color .18s ease}
+.tb-hit{display:flex;gap:9px;align-items:flex-start;width:100%;padding:9px 10px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:9px}
+.tb-hit:hover{background:color-mix(in srgb,var(--bt-ink) 5%,transparent)}
+.tb-hit:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.tb-detail{display:flex;flex-direction:column;gap:4px;padding:0 10px 10px calc(10px + 34px + 9px);font-size:11.5px;color:var(--bt-ink-2)}
+.tb-detail-line{display:flex;gap:6px;min-width:0}
+.tb-detail-text{min-width:0;color:var(--bt-ink);overflow-wrap:anywhere}
 .tb-row[data-main]{border-color:color-mix(in srgb,var(--bt-accent) 26%,transparent);background:color-mix(in srgb,var(--bt-accent) 5%,transparent);padding:11px 12px}
 .tb-row[data-main] .tb-name{font-size:13.5px}
 .tb-row[data-running]{border-color:color-mix(in srgb,var(--bt-accent) 42%,transparent);background:color-mix(in srgb,var(--bt-accent) 8%,transparent)}
