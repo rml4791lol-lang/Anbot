@@ -57895,7 +57895,7 @@ function ModuleCard({ module: module2, onOpen, onToggle }) {
     (0, import_react76.createElement)("div", { key: "shot", className: "bt-wb-shot" }, Mini ? (0, import_react76.createElement)(Mini) : null),
     (0, import_react76.createElement)("h2", { key: "name" }, module2.name),
     (0, import_react76.createElement)("p", { key: "what", className: "bt-wb-what" }, module2.what),
-    (0, import_react76.createElement)("p", { key: "line", className: "bt-wb-line" }, (0, import_react76.createElement)("span", null, line))
+    line === null ? null : (0, import_react76.createElement)("p", { key: "line", className: "bt-wb-line" }, (0, import_react76.createElement)("span", null, line))
   ];
   return (0, import_react76.createElement)(
     "article",

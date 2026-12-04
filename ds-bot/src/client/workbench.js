@@ -96,7 +96,7 @@ function ModuleCard({ module, onOpen, onToggle }) {
     h('div', { key: 'shot', className: 'bt-wb-shot' }, Mini ? h(Mini) : null),
     h('h2', { key: 'name' }, module.name),
     h('p', { key: 'what', className: 'bt-wb-what' }, module.what),
-    h('p', { key: 'line', className: 'bt-wb-line' }, h('span', null, line)),
+    line === null ? null : h('p', { key: 'line', className: 'bt-wb-line' }, h('span', null, line)),
   ]
   return h('article', { className: 'bt-wb-card', 'data-on': module.on ? '' : undefined },
     module.on && module.plugin !== null
