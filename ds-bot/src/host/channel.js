@@ -11,6 +11,7 @@ import { threadCurrentOfPart, threadOfPart, corruptSession, lostChatError } from
 import { validateViewAnswer } from 'deep-view/core'
 import { readTeamBoardLines, teamBoardArchiveSignature, teamBoardDir, readTeamBoardArchive } from './team-board-feed.js'
 import { readTaskLedger } from './task-ledger.js'
+import { readSessionEvents } from './star-events.js'
 import { buildTeamActivity } from './team-activity.js'
 import { buildTaskDetail, redactCredentialText, taskSessionIds } from './task-detail.js'
 import { redactDeep } from './secrets.js'
@@ -451,6 +452,11 @@ export function install(rt) {
       const readOnly = rt.readOnly()
       if (readOnly !== undefined && !READS.has(endpoint)) return fail(readOnly, 'bot/read-only')
       switch (endpoint) {
+        case 'session-events': {
+          const sessionId = String(body.sessionId ?? '')
+          if (sessionId === '') return fail('A session is required', 'bot/invalid')
+          return ok(readModelPayload(await readSessionEvents(ctx, sessionId)))
+        }
         case 'state': {
           if (typeof body.locale === 'string' && /^[a-z]{2,3}(-[\w-]+)?$/i.test(body.locale)) uiLocale = body.locale
           if (readOnly === undefined) await rt.bootstrap()
