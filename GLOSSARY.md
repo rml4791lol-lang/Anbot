@@ -2,25 +2,29 @@
 
 一个概念只用一个名字；新概念先补词表再写代码。设计说明、数据契约和 ADR 里用同一个名字，旧说法写在定义后的「也写作（also seen as）」。
 
+本词表、数据契约和 ADR 里「负责人」只指第二层的主 Bot；人一律叫 owner（人）。`docs/agents/working-rules.md` 是负责人自己的规矩原文，那里仍用「负责人」指人，不改。
+
 本表是产品词表，不是代码符号表：`在哪里` 给代码标识符、数据位置或设计说明的节；字段的完整形状在 [docs/design/data-contract.md](docs/design/data-contract.md)。
 
 | English name | 中文名 | 一句定义 | 在哪里（代码标识符、数据位置、设计说明的节） |
 |---|---|---|---|
 | Anbot | Anbot | 人唯一的入口；名册里的第一个主 Bot | `state.mainBotIds[0]`（`ds-bot/src/host/store.js`）；`docs/plans/2026-12-03-evolution-and-grades.md` §10.1；原型 `docs/design/desktop-prototype/src/data.js` 的 `bot-anbot` |
-| lead | 负责人 | 除 Anbot 以外的主 Bot，管一条行业线；可以直接和人对话 | `state.mainBotIds[1..]`（`ds-bot/src/host/store.js`）；`isMainOf`（`ds-bot/src/client/sources.js`）；设计说明 §10.1。也写作（also seen as） Main Bot、主 Bot |
+| lead | 负责人 | 第二层的主 Bot，管一条行业线；Anbot 是 `mainBotIds[0]`，负责人是 `mainBotIds[1..]`。主 Bot（Main Bot）是 Anbot 和负责人的总称，不是 lead 的同义词 | `state.mainBotIds[1..]`（`ds-bot/src/host/store.js`）；设计说明 §10.1 |
+| Main Bot | 主 Bot | Anbot 和负责人的总称；`isMainOf` 对两者都为真 | `state.mainBotIds`（`ds-bot/src/host/store.js`）；`isMainOf`（`ds-bot/src/client/sources.js`）；设计说明 §10.1 |
 | professional Bot | 专业 Bot | 不在主 Bot 列表里的 Bot；干活，不直接和用户对话 | `state.bots` 去掉 `mainBotIds`（`ds-bot/src/host/roster.js`）；设计说明 §1、§10.1 |
 | Anbot direct | Anbot 直属 | `managers` 里只有 Anbot 的专业 Bot；只收调研和思维型，最多 3 个 | 设计说明 §10.1、§10.2；`managers` 这次做（#94）。也写作（also seen as） 直属 |
 | unassigned | 待分配 | 旧数据里还没有 `managers` 的专业 Bot；先列在 Anbot 直属下，用户点一次才写归属 | 设计说明 §10.1；这次做（#94） |
 | managers | 管理者 | 专业 Bot 记录上的主 Bot id 列表；第一个是所属负责人，其余是可以一起管它的负责人 | 设计说明 §10.1；字段 `managers` 这次做（#94） |
-| route | 路径 | 一条 Goal；路线星图上的一行 | `room.goal`（`ds-bot/src/host/goals.js`）；`routesOf()`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3。也写作（also seen as） 路线 |
+| route | 路径 | 一条 Goal；路线星图上的一行 | `room.goal`（`ds-bot/src/host/goals.js`）；`routesOf(goals, leadId, offers)`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3。也写作（also seen as） 路线 |
 | stage | 阶段 | 路径上的一段；路线星图的一颗星；负责人页表格的一行 | `goal.stages[]`（`goals.js` 的 `buildStage`）；设计说明 §10.3 |
+| task | 任务 | 路径上一个阶段里派给一个 Bot 的一步；一张工单可以拆成几个任务 | `goal.stages[].tasks[]`（`ds-bot/src/host/goals.js`）；设计说明 §10.3；已有 |
 | step | 步骤 | 会话星图里模型的一步；从 `step/start` 到 `step/end` | DSH 会话事件；会话星图原型 `trace.js` 的 `step`；#110。注意：负责人页的界面文字把一行阶段也叫「步骤」，词表里那一行仍是 stage |
 | evidence | 证据 | 宿主写下的可核对条目，用于验收、品级和界面下钻 | 任务证据：`task-evidence.js` 的 `evidenceFromEvents`、`task.evidence[]`；成长证据：设计说明 §2、`ledger/evidence-<日期>.jsonl`，这次做（#87、#93）。也写作（also seen as） 任务证据、成长证据 |
 | grade | 品级 | F 到 A 的字母等级，由真实证据算，不能手改 | 设计说明 §3、§6 的 `Grade`；这次做（#87、#93）。也写作（also seen as） 进化值（地图层的旧说法） |
 | form | 形态 | 一次进化后的样子；`base`、`enhanced`、`variant`、`shiny` 之一 | 设计说明 §4 的 `FormRecord`；还没接 |
 | evolution | 进化 | 用户从 2–3 个分支里选一个，或者不进化；不能回头；分强化和变种 | 设计说明 §4；还没接（邀请和记录都还没有宿主） |
 | quote | 名言 | 每个 Bot 按场合说的一句；有内置库、用户写的和 Bot 待确认的 | 设计说明 §5 的 `Quote`；还没接 |
-| spark | 闪光 | 一种形态，不是第三种进化；规则在代码里，界面只给意象 | 设计说明 §4；还没接 |
+| spark | 闪光 | 一种形态，不是第三种进化；规则写在设计说明里，还没实现，界面只给意象 | 设计说明 §4；还没接 |
 | dex | 图鉴 | 看进化程度、整体改善点和经验积累的整页；本身是读模型 | 设计说明 §6；#93；这次做（#93） |
 | workbench | 工作台 | 左栏的一个固定入口；模块卡片墙和模块页的壳 | 设计说明 §11.2；#97；原型 `docs/design/desktop-prototype/src/workbench.js`；这次做（#97） |
 | module | 模块 | 工作台里一张卡背后的完整可视化工具；不向左栏加入口 | 设计说明 §11.1；原型 `docs/design/desktop-prototype/src/data.js` 的 `MODULES`；这次做（#97） |
@@ -35,7 +39,7 @@
 | advisor | 顾问 | 另一个模型或 Bot 看主模型做的事并给固定格式意见；是一层配置，不是新的 Bot 类型 | #111；这次做（#111） |
 | intent reader | 解读 | 派活前单独分析用户原话的智能体；输出六项固定结果 | #113；这次做（#113）。也写作（also seen as） intent reading（指它的输出） |
 | plan | 套餐 | 产品的套餐档位和额度；价格和档位暂时没有真实来源 | 设计说明「已定的行为·套餐」；#103；这次做记录和页面（#103），价格还没接 |
-| ticket | 工单 | 上层交给专业 Bot 的工作单元：目标、验收、证据、范围、预算、工具和文件夹 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；#81；这次做（#81） |
+| ticket | 工单 | 上层交给专业 Bot 的完整工作单元：目标、验收、证据、范围、预算、工具和文件夹；和任务不同，一张工单可以拆成几个任务 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；#81；这次做（#81） |
 | mandate | 授权 | 工单带的权限范围，和工单一起下去 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；这次做（#81） |
 | norms layer | 规范层 | 每类交付物什么叫完成、要什么证据、怎么评的规范库 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
 | unified data source | 统一数据源 | 记忆、术语、知识、文档共用的本地库；按 Anbot 自己的和每个项目的分层 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
