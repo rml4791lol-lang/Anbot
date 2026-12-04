@@ -2,7 +2,7 @@
 
 一个概念只用一个名字；新概念先补词表再写代码。设计说明、数据契约和 ADR 里用同一个名字，旧说法写在定义后的「也写作（also seen as）」。
 
-本词表、数据契约和 ADR 里「负责人」只指第二层的主 Bot；人一律叫 owner（人）。`docs/agents/working-rules.md` 是负责人自己的规矩原文，那里仍用「负责人」指人，不改。
+「负责人」在产品界面、数据契约和词表里只指第二层的主 Bot，人叫 owner；设计说明和 `docs/agents/working-rules.md` 这类过程文字里，「负责人」也用来指 owner 本人，按上下文读，新的产品文字不这样用。
 
 本表是产品词表，不是代码符号表：`在哪里` 给代码标识符、数据位置或设计说明的节；字段的完整形状在 [docs/design/data-contract.md](docs/design/data-contract.md)。
 
