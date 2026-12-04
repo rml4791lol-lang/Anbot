@@ -136,7 +136,7 @@ test('only a visible completion sets the Bot row unread dot', () => {
   assert.equal(rowState([hidden], { completionUnread: false }, { unread: { [bot.id]: true } }).dot, true)
 })
 
-test('a hidden exchange preserves a preceding unread reply in the Bot row and collapsed section until viewed', (t) => {
+test('a hidden exchange preserves a preceding unread reply in the Bot row until viewed', (t) => {
   const id = 'writer'
   const bot = { id, name: 'Writer', createdAt: 1 }
   const exchangeTurns = { [id]: [2, 3] }
@@ -162,48 +162,43 @@ test('a hidden exchange preserves a preceding unread reply in the Bot row and co
       botCompletions: unread.getSnapshot(),
     }
     const row = renderSidebar(props)
-    const section = renderSidebar({
-      ...props,
-      bots: [{ ...bot, sectionId: 'section' }],
-      sections: [{ id: 'section', name: 'Section', collapsed: true }],
-    })
-    return [
-      walk(row, node => node.props?.className === 'bt-unread').length,
-      walk(section, node => node.props?.['data-kind'] === 'unread').length,
-    ]
+    return walk(row, node => node.props?.className === 'bt-unread').length
   }
 
   setStatus(true, false)
   show([visible])
   setStatus(false, true)
-  assert.deepEqual(dots(), [1, 1])
+  assert.equal(dots(), 1)
   setStatus(true, false)
   show([visible, { ...hidden, response: '' }])
   show([visible, hidden])
   setStatus(false, true)
-  assert.deepEqual(dots(), [1, 1])
+  assert.equal(dots(), 1)
 
   show([visible, hidden], true)
   setStatus(false, false)
   show([visible, hidden])
-  assert.deepEqual(dots(), [0, 0])
+  assert.equal(dots(), 0)
   setStatus(true, false)
   show([visible, hidden, { ...laterHidden, response: '' }])
   setStatus(false, true)
   show([visible, hidden, laterHidden])
-  assert.deepEqual(dots(), [0, 0])
+  assert.equal(dots(), 0)
 })
 
-test('a collapsed section does not show a completion dot for a hidden exchange', () => {
+test('a professional Bot under a folded lead does not show a completion dot for a hidden exchange', () => {
   const id = 'writer'
+  const chef = { id: 'chef', name: 'Chef', createdAt: 2 }
   const props = {
-    bots: [{ id, name: 'Writer', createdAt: 1, sectionId: 'section' }],
-    sections: [{ id: 'section', name: 'Section', collapsed: true }],
-    rosterExtra: { exchangeTurns: { [id]: [1] } },
+    bots: [chef, { id, name: 'Writer', createdAt: 1, managers: ['chef'] }],
+    rosterExtra: {
+      mainBotId: 'anbot', mainBotIds: ['anbot', 'chef'],
+      exchangeTurns: { [id]: [1] },
+    },
     projectionsBySession: { [id]: { values: { turnOutline: [{ turn: 1, response: 'Private reply' }] } } },
     statusMap: new Map([[id, { completionUnread: true }]]),
   }
-  const unreadDots = extra => walk(renderSidebar({ ...props, ...extra }), node => node.props?.['data-kind'] === 'unread').length
+  const unreadDots = extra => walk(renderSidebar({ ...props, ...extra }), node => node.props?.['className']?.includes?.('bt-unread')).length
   assert.equal(unreadDots({}), 0)
   for (const extra of [
     { statusMap: new Map([[id, { completionUnread: true, pendingInteraction: {} }]]) },
@@ -309,8 +304,7 @@ test('a running Bot paused on a tool approval shows "Waiting for your approval",
   assert.equal(walk(quietRow, node => classes(node).includes('bt-row-preview-wait')).length, 0)
   assert.equal(walk(quietRoom, node => classes(node).includes('bt-row-preview-wait')).length, 0)
   assert.equal(walk(quietRoom, node => classes(node).includes('bt-unread-wait')).length, 0)
-  const [secStatus] = walk(unanswerable, node => classes(node).includes('bt-sec-status'))
-  assert.equal(secStatus?.props?.['data-kind'], 'working')
+  // The section status line is gone with the sections: the rows themselves stay quiet.
 })
 
 test('a group approval does not leak alert badge onto a running DM Bot that also has a non-blocking learning proposal', () => {
@@ -384,37 +378,30 @@ test('a group approval shows "Waiting for your approval" on the group row withou
   assert.equal(walk(roomRow, node => classes(node).includes('bt-unread-wait')).length, 1)
 })
 
-test('a collapsed sidebar section surfaces alert status for pending learning and request cards inside it', () => {
-  const bot = { id: 'reviewer', name: 'Reviewer', sectionId: 'sec-1', createdAt: 1 }
-  const sections = [{ id: 'sec-1', name: 'Review', collapsed: true }]
-  const wideTree = renderSidebar({
-    bots: [bot],
-    sections,
-    rosterExtra: { learning: { reviewer: [{ id: 'p1', kind: 'skill', name: 'stateful-regression-review' }] } },
-  })
-  const [status] = walk(wideTree, node => classes(node).includes('bt-sec-status'))
-  assert.ok(status !== undefined)
-  assert.equal(status.props['data-kind'], 'alert')
+test('a lead\'s folded professional Bot still carries its own alert status', () => {
+  const chef = { id: 'chef', name: 'Chef', createdAt: 2 }
+  const bot = { id: 'reviewer', name: 'Reviewer', createdAt: 1, managers: ['chef'] }
+  const rosterExtra = { mainBotId: 'anbot', mainBotIds: ['anbot', 'chef'], learning: { reviewer: [{ id: 'p1', kind: 'skill', name: 'stateful-regression-review' }] } }
+  const tree = renderSidebar({ bots: [chef, bot], rosterExtra })
+  const [lead] = walk(tree, node => node.props?.lead?.id === 'chef')
+  assert.equal(walk(lead, node => classes(node).includes('bt-badge-alert')).length, 0)
+  const [child] = walk(tree, node => node.props?.['data-bot-id'] === 'reviewer')
+  assert.ok(child)
+  assert.equal(walk(child, node => classes(node).includes('bt-badge-alert')).length, 1)
+  assert.equal(textOf(walk(child, node => classes(node).includes('bt-row-preview-wait'))[0]), 'Waiting for your approval')
 
-  const railTree = renderSidebar({
-    bots: [bot],
-    sections,
-    rosterExtra: { secretRequests: { reviewer: [{ id: 's1', status: 'pending' }] } },
-    wide: false,
-  })
-  const [railDot] = walk(railTree, node => classes(node).includes('bt-dot-wait'))
-  assert.ok(railDot !== undefined)
+  // The rail lists leads, Anbot-direct Bots, rooms and agents: a lead's folded Bots
+  // are not on it, so their wait dot is not either.
+  const railTree = renderSidebar({ bots: [chef, bot], rosterExtra: { ...rosterExtra, secretRequests: { reviewer: [{ id: 's1', status: 'pending' }] } }, wide: false })
+  assert.equal(walk(railTree, node => node.props?.['data-bot-id'] === 'reviewer').length, 0)
+  assert.equal(walk(railTree, node => classes(node).includes('bt-dot-wait')).length, 0)
 
-  // An inactive hidden Bot with a pending card does not trigger an alert on its collapsed section.
+  // A hidden Bot is not drawn at all.
   const hiddenOnly = renderSidebar({
-    bots: [
-      { id: 'hidden-bot', name: 'Hidden', sectionId: 'sec-1', hidden: true, createdAt: 1 },
-      { id: 'visible-bot', name: 'Visible', sectionId: 'sec-1', createdAt: 2 },
-    ],
-    sections,
-    rosterExtra: { learning: { 'hidden-bot': [{ id: 'p1', kind: 'skill', name: 's1' }] } },
+    bots: [chef, { id: 'hidden-bot', name: 'Hidden', hidden: true, createdAt: 1 }, { id: 'visible-bot', name: 'Visible', createdAt: 2 }],
+    rosterExtra: { ...rosterExtra, learning: { 'hidden-bot': [{ id: 'p1', kind: 'skill', name: 's1' }] } },
   })
-  assert.equal(walk(hiddenOnly, node => classes(node).includes('bt-sec-status')).length, 0)
+  assert.equal(walk(hiddenOnly, node => node.props?.['data-bot-id'] === 'hidden-bot').length, 0)
 })
 
 test('a background task approval does not mask a foreground question, and still shows approval when idle', () => {

@@ -291,41 +291,47 @@ test('section-add menu offers both creating a new Bot/group in the section and a
   buttons[3].props.onClick()
   assert.deepEqual(JSON.parse(JSON.stringify(flagged)), [['writer', { sectionId: null }], ['editor', { sectionId: 'sec-1' }]])
 
-  // Collapsed section in TeamSidebar keeps the active conversation peeking out
-  // once, and marks the folded body inert + aria-hidden.
+  // The column no longer groups by section: the data stays for other surfaces, and a
+  // Bot with a sectionId appears in its pyramid tier with the section collapsed.
+  const anbot = { id: 'anbot', name: 'Anbot', createdAt: 1 }
+  const chef = { id: 'chef', name: 'Chef', createdAt: 2, grade: 'A' }
+  const foldedWriter = { id: 'writer', name: 'Writer', createdAt: 3, sectionId: 'sec-1', managers: ['chef'] }
+  const directEditor = { id: 'editor', name: 'Editor', createdAt: 4, sectionId: 'sec-1' }
+  const sectionRoom = { id: 'r1', name: 'Video Room', members: ['writer'], sectionId: 'sec-1', createdAt: 5 }
+  const sectionRoster = {
+    mainBotId: 'anbot', mainBotIds: ['anbot', 'chef'],
+    bots: [anbot, chef, foldedWriter, directEditor], rooms: [sectionRoom], agents: [],
+    sections: [{ id: 'sec-1', name: '短视频矩阵', collapsed: true, color: 'orange' }],
+    byId: { anbot, chef, writer: foldedWriter, editor: directEditor }, roomsById: { r1: sectionRoom }, ready: true,
+  }
   const sidebarTree = TeamSidebar({
-    wide: true,
     actions: { ...actions, openSession: id => id, openAgent: id => id, openAgentSession: id => id, newAgentSession: id => id },
-    useRoster: pick => pick(roster),
+    useSidebarPref: pick => pick('open'),
+    usePanelInfo: pick => pick({ activePanelId: null }),
+    useRoster: pick => pick(sectionRoster),
     useUi: pick => pick({ unread: {} }),
     useRegistry: pick => pick({}),
-    useSessions: pick => pick({ ids: ['writer'], byId: { writer: { id: 'writer', retainedBy: { mainView: 1 } } } }),
+    useSessions: pick => pick({ ids: [], byId: {} }),
     useSessionStatus: pick => pick(new Map()),
-    useSessionRetainInfo: (id, pick) => pick(id === 'writer' ? { retainedBy: { mainView: 1 } } : {}),
+    useSessionRetainInfo: () => null,
     useActivity: pick => pick({}),
-    useWork: pick => pick({}),
+    useWork: pick => pick({ waiting: {}, rooms: {}, approvals: [] }),
+    useComputer: pick => pick({ asks: {} }),
     useUpdate: () => ({}),
   })
-  let peekFound = false
-  let bodyInert = false
-  let writerRows = 0
-  let writerInBody = false
-  const walkSidebar = (node, inBody = false) => {
-    if (Array.isArray(node)) { node.forEach(child => walkSidebar(child, inBody)); return }
+  const all = []
+  const walkSidebar = (node) => {
+    if (Array.isArray(node)) { node.forEach(walkSidebar); return }
     if (!node || typeof node !== 'object') return
-    if (typeof node.type === 'function' && node.type !== react.Fragment) {
-      walkSidebar(node.type(node.props ?? {}), inBody)
-      return
-    }
-    if (node.props?.className === 'bt-sec-peek') peekFound = true
-    if (node.props?.className === 'bt-sec-body' && node.props?.inert === true && node.props?.['aria-hidden'] === true) bodyInert = true
-    const here = inBody || node.props?.className === 'bt-sec-body'
-    if (node.props?.['data-bot-id'] === 'writer') { writerRows += 1; writerInBody = here }
-    walkSidebar(node.props?.children, here)
+    all.push(node)
+    walkSidebar(node.props?.children)
   }
   walkSidebar(sidebarTree)
-  assert.equal(peekFound, false)
-  assert.equal(bodyInert, true)
-  assert.equal(writerRows, 1)
-  assert.equal(writerInBody, true)
+  assert.equal(all.some(node => node.props?.className === 'bt-sec' || node.props?.['data-sec-id'] !== undefined), false)
+  const chefBlock = all.find(node => node.type?.name === 'LeadBlock' && node.props.lead.id === 'chef')
+  assert.ok(chefBlock)
+  assert.deepEqual(JSON.parse(JSON.stringify(chefBlock.props.pros.map(bot => bot.id))), ['writer'])
+  const compactDirect = all.find(node => node.type?.name === 'BotRow' && node.props.bot.id === 'editor')
+  assert.equal(compactDirect.props.compact, true)
+  assert.equal(sectionRoster.sections[0].collapsed, true)
 })

@@ -9,6 +9,8 @@ import { MENTION_ORIGIN, currentPart } from './text.js'
 import { SHELL_CSS, CONVERSATION_CSS, botOwnCss, installStyles, installCompiledStyles, RETURN_TOKENS } from './styles.js'
 import { lookOf } from './mark.js'
 import { TeamSidebar, YouAvatar, AccountLauncher, FooterAccount, BrandMark, BrandName, BotReturn, SIDEBAR_CSS, RETURN_CSS, holdShellShortcuts } from './sidebar.js'
+import { ACCOUNT_MENU_CSS } from './account-menu.js'
+import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
 import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
 import { installFrameWatch } from './frame-watch.js'
@@ -686,6 +688,9 @@ export function apply(ctx) {
       })
     }
   }
+  // A page of the main area (the phone, schedules, plugins) stays until the shell is
+  // told to clear it; opening a conversation must clear it first or the click looks dead.
+  const leavePanel = () => { if (ctx.layout?.panelInfo?.getSnapshot().activePanelId != null) ctx.layout.selectPanel(null) }
   const actions = {
     ...teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts }),
     // The files a group row names open DSH's own review tab for that turn. The tab reads
@@ -743,6 +748,7 @@ export function apply(ctx) {
     openSession: (id) => {
       // A DSH Agent Session id lands on the plain surface, not the Bot skin.
       if (isAgentSessionId(id)) return actions.openAgentSession(id)
+      leavePanel()
       navSeq += 1
       ui.set(state => (state.teamOverview || state.newChat || state.exchange || state.menu || state.palette || state.groupSearch ? { ...state, teamOverview: false, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null } : state))
       setPlain(false)
@@ -752,6 +758,7 @@ export function apply(ctx) {
     // The conversation replacements withdraw for a plain Session; set the surface
     // before the navigation so the Bot skin never flashes.
     openAgentSession: (sessionId) => {
+      leavePanel()
       navSeq += 1
       ui.set(state => ({ ...state, teamOverview: false, newChat: null, exchange: null, menu: null, palette: null, groupSearch: null, details: null, view: 'details', renaming: false, tab: null, task: null, run: null, runSurface: null, workflowSave: null }))
       setPlain(true)
@@ -986,6 +993,20 @@ export function apply(ctx) {
   actions.signIn = () => ui.set(state => ({ ...state, signIn: (state.signIn ?? 0) + 1 }))
   actions.closeSignIn = () => ui.set(state => ({ ...state, signIn: null }))
   actions.accountT = () => ctx.get('locale').bind('settings.account')
+  // The account menu reads the shell's own theme preference and language catalog.
+  const themeMode = createSource({ mode: 'light' })
+  ctx.effect(() => {
+    const read = () => {
+      const snapshot = ctx.get('theme')?.getTheme?.()
+      const mode = snapshot?.active?.colorScheme === 'light' ? 'light' : 'dark'
+      themeMode.set(value => (value.mode === mode ? value : { mode }))
+    }
+    read()
+    return ctx.on('theme/change', read)
+  }, 'ds-bot: account menu theme')
+  actions.accountTheme = { getSnapshot: themeMode.getSnapshot, subscribe: themeMode.subscribe, setMode: mode => ctx.get('theme')?.setTheme?.(mode) }
+  actions.accountLocale = () => ctx.get('locale')
+  actions.botRoutes = leadId => call('bot-routes', { leadId })
   // DS Bot's own Plugins panel works consistently in both the desktop app and plugin mode.
   actions.hasPlugins = () => true
   actions.openPlugins = (focus = null) => actions.openSettings('plugins', focus)
@@ -1165,7 +1186,7 @@ export function apply(ctx) {
       return () => { if (typeof off === 'function') off() }
     }, 'ds-bot: computer actions')
   }
-  const face = () => ({ actions, hooks: { roster, ui, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, settingsShellHeld, workflow } })
+  const face = () => ({ actions, hooks: { roster, ui, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, settingsShellHeld, workflow, panelInfo: ctx.layout?.panelInfo } })
   // Since DSH 0.2.1-alpha.3 user text is drawn by rules and a content factory, not the
   // primitives' text projection; the user's bubble draws with either (user-message.js).
   const hostDrawsUserText = typeof ctx.uiConversation.userText?.register === 'function'
@@ -1438,6 +1459,8 @@ export function apply(ctx) {
   const SHELL_SHEETS = [
     [SHELL_CSS, 'shell'],
     [SIDEBAR_CSS, 'sidebar'],
+    [ACCOUNT_MENU_CSS, 'account-menu'],
+    [PHONE_PANEL_CSS, 'phone-panel'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
     [LEARNING_CSS, 'learning'],
     [MODEL_CSS + FOLDER_CSS + BOT_SETTINGS_CSS + BOT_CONTRACT_CSS + BOT_MODELS_CSS + AGENT_CARDS_CSS + GROUP_SETTINGS_CSS + AVATAR_LIBRARY_CSS, 'models'],
@@ -1501,6 +1524,8 @@ export function apply(ctx) {
     () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
     () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
     () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
+    // The phone is a page of the main area, as the column's foot opens it.
+    () => shadow('main', { key: 'phone', inject: face }, PhonePanel),
     () => shadow('settings.trigger', { priority: BOT_PRIORITY }, YouAvatar),
     // The whale wins the seat over a shell account plugin's own launcher (the
     // Desktop's "··· More"), which comes back in Agent mode.
