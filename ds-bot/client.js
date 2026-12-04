@@ -679,8 +679,7 @@ var JA = {
   "Light theme": "ライトテーマ",
   "Copy the team folder": "チームフォルダーをコピー",
   "Copied: {path}": "コピーしました: {path}",
-  "{routes} routes": "{routes} ルート",
-  "{count} working": "{count} 件進行中",
+  "{routes} paths": "{routes} ルート",
   "{count} blocked": "{count} 件停止",
   "{done}/{steps} done": "{done}/{steps} 完了",
   "Setting up your Main Bot…": "メイン Bot を準備しています…",
@@ -4242,8 +4241,7 @@ var KO = {
   "Light theme": "밝은 테마",
   "Copy the team folder": "팀 폴더 복사",
   "Copied: {path}": "복사됨: {path}",
-  "{routes} routes": "{routes} 경로",
-  "{count} working": "{count}개 진행 중",
+  "{routes} paths": "{routes} 경로",
   "{count} blocked": "{count}개 막힘",
   "{done}/{steps} done": "{done}/{steps} 완료",
   "Setting up your Main Bot…": "메인 Bot을 설정하는 중…",
@@ -7847,8 +7845,7 @@ var ES = {
   "Light theme": "Tema claro",
   "Copy the team folder": "Copiar la carpeta del equipo",
   "Copied: {path}": "Copiado: {path}",
-  "{routes} routes": "{routes} rutas",
-  "{count} working": "{count} en curso",
+  "{routes} paths": "{routes} rutas",
   "{count} blocked": "{count} bloqueados",
   "{done}/{steps} done": "{done}/{steps} hechos",
   "Setting up your Main Bot…": "Configurando tu Bot principal…",
@@ -11452,8 +11449,7 @@ var FR = {
   "Light theme": "Thème clair",
   "Copy the team folder": "Copier le dossier d'équipe",
   "Copied: {path}": "Copié : {path}",
-  "{routes} routes": "{routes} parcours",
-  "{count} working": "{count} en cours",
+  "{routes} paths": "{routes} parcours",
   "{count} blocked": "{count} bloqués",
   "{done}/{steps} done": "{done}/{steps} terminés",
   "Setting up your Main Bot…": "Configuration de votre Bot principal…",
@@ -15015,8 +15011,7 @@ var DE = {
   "Light theme": "Helles Design",
   "Copy the team folder": "Teamordner kopieren",
   "Copied: {path}": "Kopiert: {path}",
-  "{routes} routes": "{routes} Pfade",
-  "{count} working": "{count} in Arbeit",
+  "{routes} paths": "{routes} Pfade",
   "{count} blocked": "{count} blockiert",
   "{done}/{steps} done": "{done}/{steps} erledigt",
   "Setting up your Main Bot…": "Dein Haupt-Bot wird eingerichtet…",
@@ -18098,7 +18093,7 @@ var ZH = {
   "{done}/{total} phases": "{done}/{total} 阶段",
   "Phase {n} of {total}": "第 {n}/{total} 阶段",
   "{count} subagents": "{count} 个子代理",
-  "{count} in progress": "{count} 个进行中",
+  "{count} in progress": "{count} 步在做",
   "{count} more": "还有 {count} 个",
   "{count} more steps": "还有 {count} 步",
   "Subagent": "子代理",
@@ -18425,8 +18420,7 @@ var ZH = {
   "Light theme": "浅色",
   "Copy the team folder": "复制团队文件夹的位置",
   "Copied: {path}": "已复制：{path}",
-  "{routes} routes": "{routes} 条路径",
-  "{count} working": "{count} 步在做",
+  "{routes} paths": "{routes} 条路径",
   "{count} blocked": "{count} 处卡住",
   "{done}/{steps} done": "完成 {done}/{steps}",
   "Setting up your Main Bot…": "正在设置你的主 Bot…",
@@ -24703,11 +24697,11 @@ input.bt-set-search{display:block;height:auto;cursor:text;margin:12px 16px 0;pad
 /* Shell chrome reshaped for the team view. Selectors use stable data attributes where the
    shell offers them and CSS-module name suffixes elsewhere. */
 [class*="_newSession"],nav[class*="_panelList"],[class*="_logoRow"]>[class*="_brand"],[class*="_logoRow"]:not(:has([class*="_toggle"])){display:none!important}
-/* An open sidebar uses the team's own top row; under a Windows title bar the shell's
-   logo row stays, flattened to nothing. */
+/* An open sidebar uses the team's own top row, switch included; under a Windows title bar
+   the shell's logo row stays, flattened to nothing. The floating switch only returns the
+   column when it is hidden. */
 html:not([data-windows-titlebar]) :not([class*="_collapsed"])>[class*="_logoRow"]{display:none!important}
 html[data-windows-titlebar] :not([class*="_collapsed"])>[class*="_logoRow"]{height:0!important;margin:0!important}
-html[data-windows-titlebar] .bt-side-collapse{display:none}
 /* The sidebar switch is always the team view's own, so the shell's is hidden wherever it
    sits: in the logo row, or in the top strip of a macOS desktop window. The strip stays,
    as the window's drag area. Left showing, the shell's toggle expands the shell sidebar
@@ -44267,6 +44261,7 @@ function installFrameWatch(frame2) {
 
 // src/shared/left-column.js
 var DIRECT_CAP = 3;
+var BOT_CATEGORIES = Object.freeze(["research", "thinking", "industry"]);
 var DIRECT_CATEGORIES = Object.freeze(["research", "thinking"]);
 var listOf = (bots) => Array.isArray(bots) ? bots : Object.values(bots ?? {});
 var mainIdsOf = (roster) => Array.isArray(roster?.mainBotIds) ? roster.mainBotIds.filter((id) => typeof id === "string") : [];
@@ -44351,7 +44346,7 @@ function directCheck(roster, botId, { category } = {}) {
       ok: false,
       reason: "category",
       code: "bot/direct-category",
-      message: category === void 0 ? `Anbot only leads research and thinking Bots directly; ${name}'s preset has no fixed category, so it cannot be Anbot direct. Give it to a lead instead.` : `Anbot only leads research and thinking Bots directly; ${name} is a ${category} Bot, so it cannot be Anbot direct. Give it to a lead instead.`
+      message: category === void 0 ? `Anbot only leads research and thinking Bots directly; ${name}'s preset has no fixed category, so it cannot be Anbot direct. Give it to a lead instead.` : `Anbot only leads research and thinking Bots directly; ${name}'s fixed category is ${category}. Give it to a lead instead.`
     };
   }
   return { ok: true };
@@ -44752,8 +44747,8 @@ function leadLineOf(result) {
   if ((summary.routes ?? 0) === 0) return "";
   const stages = routes.flatMap((route) => Array.isArray(route?.stages) ? route.stages : []);
   const done = stages.filter((stage) => stage?.state === "done").length;
-  const state = (summary.stuck ?? 0) > 0 ? t("{count} blocked", { count: summary.stuck }) : (summary.working ?? 0) > 0 ? t("{count} working", { count: summary.working }) : t("{done}/{steps} done", { done, steps: stages.length });
-  return `${t("{routes} routes", { routes: summary.routes })} · ${state}`;
+  const state = (summary.stuck ?? 0) > 0 ? t("{count} blocked", { count: summary.stuck }) : (summary.working ?? 0) > 0 ? t("{count} in progress", { count: summary.working }) : t("{done}/{steps} done", { done, steps: stages.length });
+  return `${t("{routes} paths", { routes: summary.routes })} · ${state}`;
 }
 function useLeadRoutes(leadId, actions) {
   const [routes, setRoutes] = (0, import_react48.useState)(null);
@@ -44777,22 +44772,22 @@ function useLeadRoutes(leadId, actions) {
 function useLeadNotes(leads, actions) {
   const ids = (leads ?? []).map((lead) => lead?.id ?? lead).filter((id) => typeof id === "string");
   const key = ids.join("|");
-  const [notes, setNotes] = (0, import_react48.useState)({});
+  const [results, setResults] = (0, import_react48.useState)({});
   (0, import_react48.useEffect)(() => {
     if (key === "" || typeof actions?.botRoutes !== "function") return void 0;
     let live = true;
     const list = key.split("|");
     void Promise.all(list.map((id) => Promise.resolve(actions.botRoutes(id)).then(
-      (result) => [id, leadLineOf(result)],
-      () => [id, ""]
+      (result) => [id, result],
+      () => [id, null]
     ))).then((pairs) => {
-      if (live) setNotes(Object.fromEntries(pairs));
+      if (live) setResults(Object.fromEntries(pairs));
     });
     return () => {
       live = false;
     };
   }, [key, actions]);
-  return notes;
+  return Object.fromEntries(Object.entries(results).map(([id, result]) => [id, leadLineOf(result)]));
 }
 
 // src/client/sidebar.js
@@ -45168,18 +45163,18 @@ function LeftColumn({ mode, width, onGrip, leaving, entering, children }) {
     (0, import_react49.createElement)("div", { className: "bt-leftcol-grip", role: "separator", "aria-orientation": "vertical", "aria-label": t("Resize sidebar"), title: t("Resize sidebar"), onPointerDown: onGrip })
   ), document.body);
 }
-function TitleToggle({ hidden, onToggle }) {
-  if (typeof document === "undefined") return null;
-  const titlebar = document.documentElement.hasAttribute("data-windows-titlebar");
-  if (!titlebar && !hidden) return null;
-  const label = t(hidden ? "Expand sidebar" : "Collapse sidebar");
+function TitleToggle({ hidden, onToggle, doc = typeof document === "undefined" ? null : document }) {
+  if (!doc) return null;
+  if (!hidden) return null;
+  const titlebar = doc.documentElement.hasAttribute("data-windows-titlebar");
+  const label = t("Expand sidebar");
   return (0, import_react_dom7.createPortal)((0, import_react49.createElement)("button", {
     type: "button",
     className: titlebar ? "bt-title-toggle" : "bt-round bt-title-toggle",
     "aria-label": label,
     title: label,
     onClick: onToggle
-  }, (0, import_react49.createElement)(SidebarIcon)), document.body);
+  }, (0, import_react49.createElement)(SidebarIcon)), doc.body);
 }
 var bootHint = () => {
   const last = clientErrors().at(-1)?.text;
