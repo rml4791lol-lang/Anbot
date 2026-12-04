@@ -14,6 +14,7 @@ import { headOf, unquote } from './text.js'
 import { normalizeAcceptanceChecks } from './task-evidence.js'
 import { ownChatSessions, threadCurrentOfPart } from './threads.js'
 import { mentionSpans } from '../shared/mentions.js'
+import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { plainToolSchema } from './tool-schema.js'
 import { viewCardText } from './parts.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
@@ -57,6 +58,7 @@ const MODE_PARAM = {
 const WORK_DIR_PARAM = { type: 'string', description: 'Full path of the folder to work in, where commands and file tools start. Only when the user asks for it' }
 const EXTRA_DIRS_PARAM = { type: 'array', items: { type: 'string' }, description: 'Full paths of more folders to work in besides the working folder, such as other projects; the file tools change files there without asking again. Replaces the list; an empty list removes them. Only when the user asks for it' }
 const SECTION_PARAM = { type: 'string', description: 'Sidebar section name to group Bots and group chats that work on the same project together; creates the section if it does not exist' }
+const CATEGORY_PARAM = { type: 'string', enum: [...BOT_CATEGORIES], description: 'The professional Bot\'s fixed category: research, thinking or industry. A record without one counts as industry, so it cannot be Anbot direct. After creation only the user or Anbot changes it.' }
 const AVATAR_PARAM = {
   type: 'string',
   description: 'Profile picture: a local image path (a relative path starts in your working folder) or a data URL. PNG, JPEG, WebP, or GIF; square, 256x256 recommended, up to 120 KB. Images are not resized.',
@@ -179,7 +181,7 @@ export function install(rt) {
     const managers = !rt.isMain(bot.id) && Array.isArray(bot.managers)
       ? bot.managers.map(id => rt.botOf(id)?.name).filter(Boolean)
       : []
-    const tags = [bot.role, section ? `section "${section}"` : '', model ? `model ${model}` : '', bot.workDir ? `works in ${bot.workDir}` : '', bot.extraDirs?.length ? `also works in ${bot.extraDirs.join(', ')}` : '', rt.isMain(bot.id) ? 'Main Bot' : '', managers.length > 0 ? `managers ${managers.join(', ')}` : '', bot.private === true ? 'private' : '', bot.id === self ? 'you' : ''].filter(Boolean).join(', ')
+    const tags = [bot.role, section ? `section "${section}"` : '', model ? `model ${model}` : '', bot.workDir ? `works in ${bot.workDir}` : '', bot.extraDirs?.length ? `also works in ${bot.extraDirs.join(', ')}` : '', rt.isMain(bot.id) ? 'Main Bot' : '', bot.category ? `category ${bot.category}` : '', managers.length > 0 ? `managers ${managers.join(', ')}` : '', bot.private === true ? 'private' : '', bot.id === self ? 'you' : ''].filter(Boolean).join(', ')
     const job = bot.instructions ? ` — ${bot.instructions.split('\n')[0].slice(0, 120)}` : ''
     const now = bot.id === self ? '' : `\n  now: ${rt.statusOf(bot.id)}`
     return `- ${bot.name}${tags ? ` (${tags})` : ''}${job}${contractLine(bot, self)}${now}`
@@ -1175,6 +1177,7 @@ export function install(rt) {
       avatar: AVATAR_PARAM,
       skills: SKILLS_PARAM,
       spec: SPEC_PARAM,
+      category: CATEGORY_PARAM,
     },
     output,
     async execute(args, exec) {
@@ -1218,6 +1221,7 @@ export function install(rt) {
       skills: SKILLS_PARAM,
       spec: SPEC_PARAM,
       managers: { type: 'array', items: { type: 'string' }, description: 'Who manages this professional Bot: Main Bot ids, the first owning it. Leave out to keep it; an empty list leaves it unassigned. Only the user or Anbot set the whole list; a lead may only add or remove itself.' },
+      category: CATEGORY_PARAM,
     },
     output,
     async execute(args, exec) {
@@ -1244,7 +1248,7 @@ export function install(rt) {
         // does: setting one keeps a custom character, and clearing removes only the image.
         // They are read here, after the waits above, so a change made meanwhile stays.
         const avatar = image === undefined ? undefined : { ...rt.botOf(bot.id)?.avatar, image }
-        const next = await rt.updateBot(bot.id, { name: newName, role, instructions, color, ...(avatar !== undefined ? { avatar } : {}), ...(model ? { model } : {}), ...(effort === undefined ? {} : { effort }), ...(section === undefined ? {} : { section }), ...(moving ? { workDir: workDir ?? '' } : {}), ...(extraDirs === undefined ? {} : { extraDirs }), ...(args.skills === undefined ? {} : { skillShortlist: args.skills }), ...(args.spec === undefined ? {} : { spec: args.spec }), ...(args.managers === undefined ? {} : { managers: args.managers }) }, self, exec.agent?.id)
+        const next = await rt.updateBot(bot.id, { name: newName, role, instructions, color, ...(avatar !== undefined ? { avatar } : {}), ...(model ? { model } : {}), ...(effort === undefined ? {} : { effort }), ...(section === undefined ? {} : { section }), ...(moving ? { workDir: workDir ?? '' } : {}), ...(extraDirs === undefined ? {} : { extraDirs }), ...(args.skills === undefined ? {} : { skillShortlist: args.skills }), ...(args.spec === undefined ? {} : { spec: args.spec }), ...(args.managers === undefined ? {} : { managers: args.managers }), ...(args.category === undefined ? {} : { category: args.category }) }, self, exec.agent?.id)
         const extras = extraDirs === undefined ? '' : extraDirs.length === 0 ? (bot.id === caller.id ? ' You have no extra folders now.' : ' It has no extra folders now.') : ` ${bot.id === caller.id ? 'You' : 'It'} also work${bot.id === caller.id ? '' : 's'} in ${extraDirs.join(', ')}.`
         if (!moving) return `Updated ${next.name}.${extras}`
         const folder = workDir ?? 'the team workspace'
