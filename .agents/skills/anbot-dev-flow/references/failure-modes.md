@@ -8,12 +8,12 @@
 - **任务可能 0 步就 CANCELLED，有两种原因。** 一是 macOS、iOS 的 runner 没排上，不是代码问题。二是新 push 取消了旧的 run：`test.yml` 和 `setup.yml` 对 PR 都是 `cancel-in-progress`。先确认这个 run 对应当前 head 的最新提交。旧 run 不要重跑；当前 run 的等整轮跑完再 `gh run rerun <id> --failed`。
 - **别对还绿着的运行点「重跑失败任务」。** PR #61 上一次重试把在跑的 macOS 任务取消了，读成了失败。先等，`Test result` 真的红了再整轮重跑。
 - **当前 head 的 Windows 打包任务可能在「安装后检查」偶发失败。** 日志是 `Sidebar Session opening failed: Error: Session reference "<uuid>" is released` 和 `The installed app failed its check`，纯文档提交也会出现。用 `gh run view <run> --json jobs` 找失败步骤、`gh run view --job <job> --log` 看具体行；等整轮跑完，再 `gh run rerun <run> --failed`，重跑一次就过。
-- **「PR Triage Labels」在 pull-request 事件上启动就失败（`startup_failure`），issue_comment 的事件正常。** 所以推送不会自动同步评审标签：发完 `Review:` 评论后，手工加 `review/<结论>` 和 `reviewed-by/<名字>`，合并前再读一遍标签确认。它的注解不在 REST API 的 check run 里，只能看那次运行的网页。
+- **「PR Triage Labels」在 `pull_request_target` 事件上启动就失败（`startup_failure`）。** 这个 workflow 还处理 `issue_comment` 和 `pull_request_review`；当时只看到 `issue_comment` 正常。所以推送不会自动同步评审标签：发完 `Review:` 评论后，手工加 `review/<结论>` 和 `reviewed-by/<名字>`，合并前再读一遍标签确认。它的注解不在 REST API 的 check run 里，只能看那次运行的网页。
 
 ## 合并
 
 - **`--match-head-commit` 不收短 sha。** 传短 sha 时 GraphQL 报 `Could not coerce value ... to GitObjectID`。用 `headRefOid` 的完整值。
-- **`scripts/merge-main.sh` 合并的是 `origin/main`，开头还会 `git fetch origin dev`。** 远端的名字以 `git remote -v` 为准：在有些仓库里 `origin` 不是 Anbot，而是另一层上游，`anbot` 才是 Anbot 自己的仓库。在那里跑这个脚本，合进来的是别的仓库的 main，或者在 fetch `dev` 那一步就停（脚本开了 `set -e`）。做法：先看 `git remote -v`；`origin` 不是 Anbot 仓库时，文档分支直接 `git merge anbot/main --no-edit`，代码分支合并后自己跑构建和门禁。2026-12-04 实测。
+- **`scripts/merge-main.sh` 合并的是 `origin/main`，开头还会 `git fetch origin dev`。** 远端的名字以 `git remote -v` 为准：先找到哪个远端的 URL 是 Anbot 仓库。`origin` 不是它时，这个脚本合进来的是别的仓库的 main，或者在 fetch `dev` 那一步就停（脚本开了 `set -e`）。做法：用 `git remote -v` 找到 Anbot 仓库的远端，文档分支直接 `git merge <那个远端>/main --no-edit`，代码分支合并后自己跑构建和门禁。2026-12-04 实测。
 
 ## 门禁
 

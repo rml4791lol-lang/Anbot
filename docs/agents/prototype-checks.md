@@ -7,12 +7,16 @@
 - 用一个独立的 Node 脚本，直接加载仓库里已经装好的 `playwright-core`：`ds-bot/package.json` 声明了它，装插件的依赖时一起装上（桌面应用的 `app/node_modules` 里也有一份）。无头启动 Chromium（第一次先按 `AGENTS.md` 跑 `npx playwright-core install --only-shell chromium`，或用系统 Chrome 的 `channel: 'chrome'`）。不要依赖编辑器或代理自带的浏览器工具：一次完整扫描的步骤多，工具调用会先超时。
 
   ```js
+  // 这个文件存成 .mjs；顶层的 await 只在 ESM 里可用。
+  import { createRequire } from 'node:module'
+
   const { chromium } = createRequire('<仓库>/ds-bot/package.json')('playwright-core')
   const browser = await chromium.launch({ headless: true })
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: 'zh-CN' })
   ```
 
 - 按地址打开每一页。原型把每一页放进地址（例如 `#page=...`、`#settings=...`），脚本遍历地址，不要靠点击走遍所有页面；点击只用于交互步骤。每一步记录 `pageerror` 和 console error，并按状态名存一张截图。
+- 键盘也要走一遍：用 Tab 走每个控件，用 Enter / Space 打开，Escape 回到原处；确认折叠的分支是 `inert`，小目标的点击热区至少约 28px。
 - 换语言或主题要新开浏览器上下文。只改 hash 的 `goto` 不会重新加载，页面还停在旧的语言和主题；英文、浅色都要各开一个 `newContext()`（`locale` 一起给）。
 - 设置引导每个 profile 第一次打开才会走，会盖住概览、通用这些页面的截图。在上下文里先种上已看过的标记：
 
@@ -29,6 +33,7 @@
 
 - **折叠线以下的内容截图看不到。** 展开一个分支或新增一行后，要滚动列表容器（不是整页），让新内容进入视野。有一次在列表底部展开，展开的内容落在可视区外，只有箭头动了，截图看起来却“通过”。
 - **`figure` 自带浏览器默认的 `margin: 1em 40px`。** 不重置就会把缩放后的窗口挤偏 40px，在窄宽度下造成横向溢出。每个宽度都要检查 `overflowX`。
+- **设计模式的元素拾取框不是页面画的。** 一些应用内浏览器有设计模式，带元素拾取器；打开时，光标所在的元素会出现白橙色圆角框。不要在页面 CSS 里追它，也不要为了去掉它而删 `role` 或 `tabindex`；请负责人把元素拾取器关掉（或退出设计模式）。负责人曾两次要求“去掉边框”。
 - **设置引导会盖住页面。** 见上面的种子；不种的话，概览和通用的每张截图都是引导层。
 - **缺动作替身不会报错。** 页面把缺失的动作当“不可用”，只会少一个按钮或点不动；用 Proxy 的缺失名单来判断。
 - **文字表同名会串页。** 原型表后注册，同名 key 会改写插件自己的页面；必须脚本对比。
