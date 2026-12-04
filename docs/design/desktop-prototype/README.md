@@ -1,6 +1,6 @@
 # 桌面端界面原型（2026-12-04）
 
-Anbot 桌面端界面的可点原型，负责人 2026-12-04 看过并确认；当天下午他又改了两处：左栏把 Anbot 的卡片提到顶上，账号菜单里的「你的规矩」换成「升级套餐」（记在 [#104](https://github.com/rml4791lol-lang/Anbot/issues/104)）。双击 `desktop-prototype.html` 就能打开（一个文件，不需要服务器）。界面和背后的功能从这份原型往下做：设计在 [#87](https://github.com/rml4791lol-lang/Anbot/issues/87) 的设计说明里，分片在 [#99](https://github.com/rml4791lol-lang/Anbot/issues/99)。
+Anbot 桌面端界面的可点原型，负责人 2026-12-04 看过并确认；当天下午又改了两处：左栏把 Anbot 的卡片提到顶上，账号菜单里的「你的规矩」换成「升级套餐」（记在 [#104](https://github.com/rml4791lol-lang/Anbot/issues/104)）。双击 `desktop-prototype.html` 就能打开（一个文件，不需要服务器）。界面和背后的功能从这份原型往下做：设计在 [#87](https://github.com/rml4791lol-lang/Anbot/issues/87) 的设计说明里，分片在 [#99](https://github.com/rml4791lol-lang/Anbot/issues/99)。
 
 ## 真实代码，加演示数据
 
@@ -56,6 +56,6 @@ ANBOT_PLUGIN=<带着图鉴第一版的插件检出>/ds-bot node build.mjs
 
 要用插件检出里的 `esbuild` 和 `react`，所以先在那个检出里装好依赖；不设 `ANBOT_PLUGIN` 时用的是本仓库的 `ds-bot/`。
 
-**在只有 `main` 的检出上构建不了。** 这份原型是从带着图鉴第一版的插件代码打出来的：那一版新增了 `dex-view.js`、`dex-model.js`、`dex-demo.js` 和 `marks/personas.js`，还改了左栏的 `sidebar.js`（多出「图鉴」一行）、`index.js`、`i18n.js`、`icons.js`、`styles.js` 和 `locales/` 里的五种语言表。那一版是 `main` 的 `0ab802f9d` 加上没提交的改动，只在负责人的机器上，还没有哪个分支或提交带着它。构建脚本一开始就检查 `dex-view.js` 在不在，不在就停下来写明这个原因。所以在它进 `main` 之前，仓库里只有 `desktop-prototype.html` 是完整的：它是 2026-12-04 从那份插件代码打出来的，源码留着给之后的界面照着做。
+**在只有 `main` 的检出上构建不了。** 这份原型是从带着图鉴第一版的插件代码打出来的：那一版新增了 `dex-view.js`、`dex-model.js`、`dex-demo.js` 和 `marks/personas.js`，还改了左栏的 `sidebar.js`（多出「图鉴」一行）、`index.js`、`i18n.js`、`icons.js`、`styles.js` 和 `locales/` 里的五种语言表。图鉴第一版随 [#108](https://github.com/rml4791lol-lang/Anbot/pull/108) 进 `main`：合并之前，用那个分支（`feat/93-dex-first-version`）的检出做 `ANBOT_PLUGIN`；合并以后，不设 `ANBOT_PLUGIN`、直接用本仓库的 `ds-bot/` 就行。构建脚本一开始就检查 `dex-view.js` 在不在，不在就停下来写明这个原因。仓库里的 `desktop-prototype.html` 是完整的：它是 2026-12-04 从那份插件代码打出来的，源码留着给之后的界面照着做。
 
 生成的中间文件在 `.build/` 里，不进仓库。`desktop-prototype.html` 是生成出来的，改了 `src/`、`parts/` 或 `desk-parts/` 就重新构建，不手改它。
