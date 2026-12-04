@@ -4,6 +4,7 @@
 
 - 状态只有三个。**已有**：`main` 上已有代码，给文件和标识符。**这次做**：本程序按最简单的真实逻辑建，给 issue。**还没接**：没有真实来源，界面留空或写明「还没接」。
 - 字段名和 [GLOSSARY.md](../../GLOSSARY.md) 一致；一个概念一个名字。
+- 设计说明给了类型的字段照设计说明；没给的照代码的惯例（时间是 Unix 毫秒的 `number`）。
 - 名册通过 `useRoster` 读（`ds-bot/src/client/index.js` 的 `face().hooks.roster`，索引在 `ds-bot/src/client/sources.js` 的 `indexRoster`）；工作流、定义和定时任务走 `POST /api/bot`（`ds-bot/src/host/channel.js`）。
 - 原型里的演示数据只用于看界面，不是来源。图鉴第一版在 PR #108 的演示数据源上，不按它合；见 ADR-024。
 
@@ -146,7 +147,7 @@
 |---|---|---|---|
 | `id` | `string` | 设计说明 §2；`来源:单元编号` | 这次做（#87、#93） |
 | `botId` | `string` | 设计说明 §2 | 这次做（#87、#93） |
-| `at` | `number` | 设计说明 §6 的接口类型写 `string`；本契约按 #87 要建的用 Unix 毫秒 `number`，该字段的 `string` 作废 | 这次做（#87、#93） |
+| `at` | `string` | 设计说明 §6 的 `Evidence` 类型（ISO 8601 时间） | 这次做（#87、#93） |
 | `source` | `'handoff' \| 'goal' \| 'run' \| 'blind' \| 'eval'` | 设计说明 §6 的 `Evidence` 类型；§2 的来源表还列了用户评价，§6 的类型没有 `user`，用户评价另存，不混进这个字段 | 这次做（#87、#93） |
 | `ref` | `{ type: string, id: string }` | 设计说明 §2 的 `ref` | 这次做（#87、#93） |
 | `outcome` | `'done' \| 'failed' \| 'dropped' \| 'unjudged'` | 设计说明 §2 | 这次做（#87、#93） |
