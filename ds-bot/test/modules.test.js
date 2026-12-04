@@ -40,7 +40,8 @@ test('modules lists the prototype declarations and starts every module off', asy
   assert.equal(answer.ok, true, JSON.stringify(answer))
   const list = answer.value
   assert.deepEqual(list.map(module => module.id), ['desk', 'files', 'notes', 'sites', 'video', 'board', 'circle', 'home'])
-  assert.deepEqual(list.map(module => [module.name, module.what]), MODULES.map(module => [module.name, module.what]))
+  // The host serves the declaration and record, not the display text.
+  assert.equal(list.some(module => 'name' in module || 'what' in module), false)
   assert.deepEqual(list.map(module => module.plugin), [null, null, null, 'builtin:sites', null, null, null, null])
   // The client registers exactly one module page; the provider list is the same set.
   assert.deepEqual(MODULES.filter(module => module.plugin !== null).map(module => module.id), ['sites'])
@@ -104,7 +105,7 @@ test('the sites line comes from the site directory the host already keeps', asyn
     { id: 's3', name: 'Three', url: 'https://three.example', health: { status: 'offline' } },
   ])
   const sites = (await call('modules', {})).value.find(module => module.id === 'sites')
-  assert.equal(sites.line, '2 个站在线')
+  assert.deepEqual(sites.line, { kind: 'sites', online: 2 })
   // A module without a provider has nothing to say.
   assert.equal((await call('modules', {})).value.find(module => module.id === 'desk').line, null)
 })

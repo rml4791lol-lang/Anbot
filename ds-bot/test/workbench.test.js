@@ -9,7 +9,7 @@ const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { WorkbenchView, ModulePage, MODULE_PAGE_IDS } from './src/client/workbench.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/client/side-entries.js'",
+    contents: "export { WorkbenchView, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT } from './src/client/workbench.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/client/side-entries.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -30,7 +30,7 @@ runInNewContext(outputFiles[0].text, {
   module, exports: module.exports, window, document,
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
-const { WorkbenchView, ModulePage, MODULE_PAGE_IDS, SIDE_ENTRIES, sideEntries, panelForEntry } = module.exports
+const { WorkbenchView, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT, SIDE_ENTRIES, sideEntries, panelForEntry, DICTIONARY } = module.exports
 
 const walk = (node, match, out = []) => {
   if (Array.isArray(node)) { node.forEach(child => walk(child, match, out)); return out }
@@ -48,9 +48,9 @@ const textOf = (node) => {
 }
 
 const modules = [
-  { id: 'sites', name: '网站', what: '你发布的站，谁在看', plugin: 'builtin:sites', on: true, bots: [], line: '2 个站在线' },
-  { id: 'video', name: '视频台', what: '时间线、粗剪和配音', plugin: 'dsh:video-desk', on: false, bots: [], line: null },
-  { id: 'home', name: '家里', what: '空调、灯、扫地机', plugin: null, on: false, bots: [], line: null },
+  { id: 'sites', plugin: 'builtin:sites', on: true, bots: [], line: { kind: 'sites', online: 2 } },
+  { id: 'video', plugin: 'dsh:video-desk', on: false, bots: [], line: null },
+  { id: 'home', plugin: null, on: false, bots: [], line: null },
 ]
 const calls = []
 const open = module => calls.push(['open', module.id])
@@ -70,10 +70,11 @@ test('an open module card says what it is doing now and opens', () => {
   const wall = WorkbenchView({ modules, onOpen: open, onToggle: toggle })
   const site = cards(wall)[0]
   assert.equal(site.props['data-on'], '')
-  assert.equal(textOf(walk(site, node => classes(node).includes('bt-wb-line'))[0]), '2 个站在线')
+  assert.equal(textOf(walk(site, node => classes(node).includes('bt-wb-line'))[0]), '2 sites online')
+  assert.equal(textOf(walk(site, node => node.type === 'h2')[0]), 'Sites')
   const opener = walk(site, node => classes(node).includes('bt-wb-open'))[0]
   assert.equal(opener.type, 'button')
-  assert.equal(opener.props['aria-label'], 'Open 网站')
+  assert.equal(opener.props['aria-label'], 'Open Sites')
   opener.props.onClick()
   assert.deepEqual(calls.at(-1), ['open', 'sites'])
   const go = walk(site, node => classes(node).includes('bt-wb-go'))[0]
@@ -122,8 +123,8 @@ test('a module page is the crumb, its header, the tool and the two empty records
   assert.ok(crumb)
   crumb.props.onClick()
   assert.deepEqual(back, [true])
-  assert.equal(textOf(walk(page, node => node.type === 'h1')[0]), '网站')
-  assert.equal(textOf(walk(page, node => classes(node).includes('bt-mod-what'))[0]), '你发布的站，谁在看')
+  assert.equal(textOf(walk(page, node => node.type === 'h1')[0]), 'Sites')
+  assert.equal(textOf(walk(page, node => classes(node).includes('bt-mod-what'))[0]), 'The sites you publish, and who reads them')
   assert.ok(walk(page, node => classes(node).includes('bt-mod-tool') && classes(node).includes('has-tool'))[0])
   assert.deepEqual(JSON.parse(JSON.stringify(walk(page, node => classes(node).includes('bt-mod-note')).map(textOf))), ['Nothing yet.', 'Nothing yet.'])
   const more = walk(page, node => classes(node).includes('bt-mod-more'))[0]
@@ -137,6 +138,25 @@ test('a module page without Bots has no Set one, and without a tool says it is b
   assert.equal(walk(page, node => classes(node).includes('bt-mod-more')).length, 0)
   assert.equal(textOf(walk(page, node => textOf(node) === 'The tool')[0]), 'The tool')
   assert.equal(textOf(walk(page, node => classes(node).includes('bt-mod-lead'))[0]), 'The tool is still being built.')
+  assert.equal(textOf(walk(page, node => classes(node).includes('bt-mod-whats'))[0]), 'It will have:')
+  assert.deepEqual(JSON.parse(JSON.stringify(walk(page, node => node.type === 'li').map(textOf))), JSON.parse(JSON.stringify(MODULE_TEXT.home.parts)))
+})
+
+test('an on module with no fact writes no line', () => {
+  const wall = WorkbenchView({ modules: [{ id: 'sites', plugin: 'builtin:sites', on: true, bots: [], line: null }], onOpen: open, onToggle: toggle })
+  const site = cards(wall)[0]
+  assert.equal(walk(site, node => classes(node).includes('bt-wb-line')).length, 0)
+})
+
+test('every module name, description and tool list is in every string table', () => {
+  const keys = new Set(Object.values(MODULE_TEXT).flatMap(text => [text.name, text.what, ...(text.parts ?? [])]))
+  keys.add('{n} sites online')
+  keys.add('It will have:')
+  const missing = []
+  for (const locale of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
+    for (const key of keys) if (!Object.hasOwn(DICTIONARY[locale] ?? {}, key)) missing.push(`${locale}: ${key}`)
+  }
+  assert.deepEqual(missing, [])
 })
 
 test('workbench is the first fixed entry, and a module page counts as workbench', () => {

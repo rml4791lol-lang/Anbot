@@ -13,6 +13,79 @@ import { SitesView } from './sites-page.js'
 // set as its providers; a module without one has no page to register.
 export const MODULE_PAGE_IDS = ['sites']
 
+// The display text of each module, keyed by the host's id. The host serves only the
+// declaration (id, plugin) and the saved record; the words are the client's, English
+// source with the other languages in the string tables.
+export const MODULE_TEXT = {
+  desk: {
+    name: 'Publishing desk',
+    what: 'Scheduling, accounts and data across platforms',
+  },
+  files: {
+    name: 'Files',
+    what: 'One fixed place for every file',
+  },
+  notes: {
+    name: 'Knowledge base',
+    what: 'References, experience and your rules',
+  },
+  sites: {
+    name: 'Sites',
+    what: 'The sites you publish, and who reads them',
+    parts: [
+      'One card per site: online, visits and certificate',
+      'Who is reading, and from where',
+      'Publish a new site, or take one down',
+    ],
+  },
+  video: {
+    name: 'Video desk',
+    what: 'Timeline, rough cut and voice-over',
+    parts: [
+      'Timeline: clips, subtitles and voice-over',
+      'Rough cut beside the final cut',
+      'A record of every version',
+    ],
+  },
+  board: {
+    name: 'Board',
+    what: 'Storyboards and sketches',
+    parts: [
+      'One canvas with storyboards and sketches',
+      'Where the artist changed something, with a record',
+      'Drag it straight into the video desk',
+    ],
+  },
+  circle: {
+    name: 'Circle',
+    what: 'What the Bots post, and their lives',
+    parts: [
+      'What the Bots post, and their lives',
+      'Who is busy, who is resting',
+      'You can like a post',
+    ],
+  },
+  home: {
+    name: 'Home',
+    what: 'Air conditioning, lights and the robot vacuum',
+    parts: [
+      'Devices at home: air conditioning, lights and robot vacuum',
+      'One rule, set in one sentence',
+      'A record of what it did',
+    ],
+  },
+}
+
+const textOf = id => MODULE_TEXT[id] ?? { name: id, what: '' }
+
+// A module's line: its provider's fact, in the current language, or nothing to say.
+const lineOf = (module) => {
+  if (module.plugin === null) return t('No tool yet')
+  if (!module.on) return t('Not on yet')
+  if (module.line?.kind === 'sites' && Number.isFinite(module.line.online)) return t('{n} sites online', { n: module.line.online })
+  return null
+}
+
 // A week of posts, by column: green went out, amber waits for the person, muted is queued.
 const WEEK = [
   ['', '', 'pub', '', 'pub', 'rev', ''],
@@ -91,16 +164,17 @@ const MINI = { desk: MiniDesk, files: MiniFiles, notes: MiniNotes, sites: MiniSi
 // A card is one action: an openable module opens; one with no tool has no action at all.
 function ModuleCard({ module, onOpen, onToggle }) {
   const Mini = MINI[module.id]
-  const line = module.plugin === null ? t('No tool yet') : module.on ? module.line : t('Not on yet')
+  const text = textOf(module.id)
+  const line = lineOf(module)
   const body = [
     h('div', { key: 'shot', className: 'bt-wb-shot' }, Mini ? h(Mini) : null),
-    h('h2', { key: 'name' }, module.name),
-    h('p', { key: 'what', className: 'bt-wb-what' }, module.what),
+    h('h2', { key: 'name' }, t(text.name)),
+    h('p', { key: 'what', className: 'bt-wb-what' }, t(text.what)),
     line === null ? null : h('p', { key: 'line', className: 'bt-wb-line' }, h('span', null, line)),
   ]
   return h('article', { className: 'bt-wb-card', 'data-on': module.on ? '' : undefined },
     module.on && module.plugin !== null
-      ? h('button', { type: 'button', className: 'bt-wb-open', onClick: () => onOpen(module), 'aria-label': t('Open {name}', { name: module.name }) }, body)
+      ? h('button', { type: 'button', className: 'bt-wb-open', onClick: () => onOpen(module), 'aria-label': t('Open {name}', { name: t(text.name) }) }, body)
       : h('div', { className: 'bt-wb-open' }, body),
     h('div', { className: 'bt-wb-foot' },
       h('div', { className: 'bt-wb-crew' }, module.bots.length === 0
@@ -130,16 +204,21 @@ export function WorkbenchView({ modules, onOpen, onToggle }) {
 // the one settings record the person and the Bots share. Neither of the last two has a
 // real source yet, so both say so; "Set one" opens the first Bot's chat.
 export function ModulePage({ module, tool = null, onBack, onTell }) {
+  const text = textOf(module.id)
+  const parts = text.parts ?? []
   return h('div', { className: 'bt-mod' },
     h('nav', { className: 'bt-crumb', 'aria-label': t('Where this page is') },
-      h('button', { type: 'button', onClick: onBack }, t('Workbench')), h('span', { 'aria-hidden': true }, '›'), h('span', { 'aria-current': 'page' }, module.name)),
+      h('button', { type: 'button', onClick: onBack }, t('Workbench')), h('span', { 'aria-hidden': true }, '›'), h('span', { 'aria-current': 'page' }, t(text.name))),
     h('header', { className: 'bt-mod-head' },
-      h('h1', null, module.name), h('p', { className: 'bt-mod-what' }, module.what),
+      h('h1', null, t(text.name)), h('p', { className: 'bt-mod-what' }, t(text.what)),
       h('div', { className: 'bt-mod-crew' }, module.bots.map(bot => h('span', { key: bot.id, className: 'bt-mod-who' }, h(BotAvatar, { bot, size: 20, badge: false, live: module.on }), bot.name)))),
     h('div', { className: 'bt-mod-body' },
       h('section', { className: `bt-mod-tool${tool ? ' has-tool' : ''}` }, tool ?? h(Fragment, null,
         h('h2', null, t('The tool')),
-        h('p', { className: 'bt-mod-lead' }, t('The tool is still being built.')))),
+        h('p', { className: 'bt-mod-lead' }, t('The tool is still being built.')),
+        parts.length === 0 ? null : h(Fragment, null,
+          h('p', { className: 'bt-mod-whats' }, t('It will have:')),
+          h('ul', { className: 'bt-mod-parts' }, parts.map(part => h('li', { key: part }, t(part))))))),
       h('aside', { className: 'bt-mod-side' },
         h('section', null, h('h2', null, t('What the Bots did')),
           h('p', { className: 'bt-mod-note' }, t('Nothing yet.'))),
@@ -326,6 +405,9 @@ export const WORKBENCH_CSS = `
 .bt-mod-tool h2,.bt-mod-side h2{display:flex;align-items:center;gap:8px;margin:0 0 6px;color:var(--bt-ink-2);font-size:12px;line-height:16px;font-weight:500}
 .bt-mod-tool h2 .bt-send{margin-left:auto}
 .bt-mod-lead{margin:0;color:var(--bt-ink);font-size:14px;line-height:22px}
+.bt-mod-whats{margin:14px 0 0;color:var(--bt-ink-2);font-size:12px;line-height:16px}
+.bt-mod-parts{margin:4px 0 0;padding:0;list-style:none;color:var(--bt-ink);font-size:13px;line-height:22px}
+.bt-mod-parts li::before{content:"·";margin-right:8px;color:var(--bt-ink-3)}
 .bt-mod-note{margin:0;color:var(--bt-ink-2);font-size:13px;line-height:19px}
 .bt-mod-side{min-width:0;padding-top:4px}
 .bt-mod-side section{padding-bottom:14px;margin-bottom:12px;border-bottom:1px solid var(--bt-line)}

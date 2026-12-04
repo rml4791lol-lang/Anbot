@@ -2993,7 +2993,39 @@ var JA = {
   "No such module": "そのモジュールはありません",
   "This module has no tool yet": "このモジュールにはまだツールがありません",
   "A module is on or off": "モジュールはオンかオフです",
-  "The Bots of a module are a list": "モジュールの Bot はリストです"
+  "The Bots of a module are a list": "モジュールの Bot はリストです",
+  // The modules of the workbench (workbench.js)
+  "Publishing desk": "パブリッシングデスク",
+  "Scheduling, accounts and data across platforms": "複数プラットフォームの予定・アカウント・データ",
+  "One fixed place for every file": "すべてのファイルに決まった置き場所を",
+  "Knowledge base": "ナレッジベース",
+  "References, experience and your rules": "資料、経験、あなたのルール",
+  "Sites": "サイト",
+  "The sites you publish, and who reads them": "公開しているサイトと、読んでいる人",
+  "Video desk": "ビデオデスク",
+  "Timeline, rough cut and voice-over": "タイムライン、ラフカット、ボイスオーバー",
+  "Board": "ボード",
+  "Storyboards and sketches": "絵コンテとスケッチ",
+  "Circle": "サークル",
+  "What the Bots post, and their lives": "Bot の投稿とそれぞれの暮らし",
+  "Home": "ホーム",
+  "Air conditioning, lights and the robot vacuum": "エアコン、照明、ロボット掃除機",
+  "{n} sites online": "{n} 件のサイトがオンライン",
+  "It will have:": "できること：",
+  "One card per site: online, visits and certificate": "サイトごとに 1 枚のカード：オンライン、アクセス、証明書",
+  "Who is reading, and from where": "誰がどこから見ているか",
+  "Publish a new site, or take one down": "新しいサイトの公開、または停止",
+  "Timeline: clips, subtitles and voice-over": "タイムライン：クリップ、字幕、ボイスの 3 トラック",
+  "Rough cut beside the final cut": "ラフカットと完成版を並べて確認",
+  "A record of every version": "すべてのバージョンの記録",
+  "One canvas with storyboards and sketches": "絵コンテとスケッチを 1 つのキャンバスに",
+  "Where the artist changed something, with a record": "絵師がどこを変えたか、記録つき",
+  "Drag it straight into the video desk": "そのままビデオデスクへドラッグ",
+  "Who is busy, who is resting": "誰が忙しく、誰が休んでいるか",
+  "You can like a post": "投稿にいいねできる",
+  "Devices at home: air conditioning, lights and robot vacuum": "家の機器：エアコン、照明、ロボット掃除機",
+  "One rule, set in one sentence": "ルールはひとこと決めるだけ",
+  "A record of what it did": "やったことはすべて記録"
 };
 var HOST_ERRORS_JA = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "メールサーバー $1 に接続できませんでした。サーバーアドレスを確認してください。"],
@@ -5615,7 +5647,7 @@ var KO = {
   "Side chat": "사이드 채팅",
   "New browser tab": "새 브라우저 탭",
   Terminal: "터미널",
-  Files: "파일 트리",
+  Files: "파일",
   "Close side chat": "사이드 채팅 닫기",
   "Delete side chat": "사이드 채팅 삭제",
   "Ask without interrupting": "현재 작업을 방해하지 않고 질문하기",
@@ -6617,7 +6649,39 @@ var KO = {
   "No such module": "그런 모듈이 없습니다",
   "This module has no tool yet": "이 모듈에는 아직 도구가 없습니다",
   "A module is on or off": "모듈은 켜짐 또는 꺼짐입니다",
-  "The Bots of a module are a list": "모듈의 Bot은 목록입니다"
+  "The Bots of a module are a list": "모듈의 Bot은 목록입니다",
+  // The modules of the workbench (workbench.js)
+  "Publishing desk": "퍼블리싱 데스크",
+  "Scheduling, accounts and data across platforms": "여러 플랫폼의 일정, 계정, 데이터",
+  "One fixed place for every file": "모든 파일에 하나의 고정 위치",
+  "Knowledge base": "지식 베이스",
+  "References, experience and your rules": "자료, 경험, 그리고 당신의 규칙",
+  "Sites": "사이트",
+  "The sites you publish, and who reads them": "공개한 사이트와 읽는 사람",
+  "Video desk": "비디오 데스크",
+  "Timeline, rough cut and voice-over": "타임라인, 러프 컷, 보이스오버",
+  "Board": "보드",
+  "Storyboards and sketches": "스토리보드와 스케치",
+  "Circle": "서클",
+  "What the Bots post, and their lives": "Bot이 올리는 글과 각자의 생활",
+  "Home": "홈",
+  "Air conditioning, lights and the robot vacuum": "에어컨, 조명, 로봇청소기",
+  "{n} sites online": "{n}개 사이트 온라인",
+  "It will have:": "할 수 있는 일:",
+  "One card per site: online, visits and certificate": "사이트마다 카드 하나: 온라인, 방문, 인증서",
+  "Who is reading, and from where": "누가 어디서 보는지",
+  "Publish a new site, or take one down": "새 사이트를 공개하거나 내리기",
+  "Timeline: clips, subtitles and voice-over": "타임라인: 클립, 자막, 보이스 세 트랙",
+  "Rough cut beside the final cut": "러프 컷과 완성본 나란히 보기",
+  "A record of every version": "모든 버전의 기록",
+  "One canvas with storyboards and sketches": "스토리보드와 스케치를 한 캔버스에",
+  "Where the artist changed something, with a record": "작가가 어디를 바꿨는지 기록",
+  "Drag it straight into the video desk": "비디오 데스크로 바로 끌어오기",
+  "Who is busy, who is resting": "누가 바쁘고 누가 쉬는지",
+  "You can like a post": "게시물에 좋아요를 누를 수 있음",
+  "Devices at home: air conditioning, lights and robot vacuum": "집 안의 기기: 에어컨, 조명, 로봇청소기",
+  "One rule, set in one sentence": "규칙은 한 문장으로 정하기",
+  "A record of what it did": "한 일은 모두 기록"
 };
 var HOST_ERRORS_KO = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "메일 서버 $1에 연결할 수 없습니다. 서버 주소를 확인하세요."],
@@ -10242,7 +10306,39 @@ var ES = {
   "No such module": "No existe ese módulo",
   "This module has no tool yet": "Este módulo aún no tiene herramienta",
   "A module is on or off": "Un módulo está activado o desactivado",
-  "The Bots of a module are a list": "Los Bots de un módulo son una lista"
+  "The Bots of a module are a list": "Los Bots de un módulo son una lista",
+  // The modules of the workbench (workbench.js)
+  "Publishing desk": "Mesa de publicación",
+  "Scheduling, accounts and data across platforms": "Programación, cuentas y datos en varias plataformas",
+  "One fixed place for every file": "Un lugar fijo para cada archivo",
+  "Knowledge base": "Base de conocimiento",
+  "References, experience and your rules": "Referencias, experiencia y tus reglas",
+  "Sites": "Sitios",
+  "The sites you publish, and who reads them": "Los sitios que publicas y quién los lee",
+  "Video desk": "Mesa de vídeo",
+  "Timeline, rough cut and voice-over": "Línea de tiempo, corte preliminar y voz en off",
+  "Board": "Tablero",
+  "Storyboards and sketches": "Storyboards y bocetos",
+  "Circle": "Círculo",
+  "What the Bots post, and their lives": "Lo que publican los Bots y sus vidas",
+  "Home": "Hogar",
+  "Air conditioning, lights and the robot vacuum": "Aire acondicionado, luces y robot aspirador",
+  "{n} sites online": "{n} sitios en línea",
+  "It will have:": "Tendrá:",
+  "One card per site: online, visits and certificate": "Una tarjeta por sitio: en línea, visitas y certificado",
+  "Who is reading, and from where": "Quién mira y desde dónde",
+  "Publish a new site, or take one down": "Publicar un sitio nuevo o retirar uno",
+  "Timeline: clips, subtitles and voice-over": "Línea de tiempo: clips, subtítulos y voz en tres pistas",
+  "Rough cut beside the final cut": "Corte preliminar junto al corte final",
+  "A record of every version": "Un registro de cada versión",
+  "One canvas with storyboards and sketches": "Un lienzo con storyboards y bocetos",
+  "Where the artist changed something, with a record": "Dónde cambió algo el artista, con registro",
+  "Drag it straight into the video desk": "Arrástralo directo a la mesa de vídeo",
+  "Who is busy, who is resting": "Quién está ocupado y quién descansa",
+  "You can like a post": "Puedes dar me gusta a una publicación",
+  "Devices at home: air conditioning, lights and robot vacuum": "Dispositivos en casa: aire acondicionado, luces y robot aspirador",
+  "One rule, set in one sentence": "Una regla, fijada en una frase",
+  "A record of what it did": "Un registro de lo que hizo"
 };
 var HOST_ERRORS_ES = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "No se pudo conectar con el servidor de correo en $1. Comprueba la dirección del servidor."],
@@ -13823,7 +13919,39 @@ var FR = {
   "No such module": "Module introuvable",
   "This module has no tool yet": "Ce module n’a pas encore d’outil",
   "A module is on or off": "Un module est activé ou désactivé",
-  "The Bots of a module are a list": "Les Bots d’un module sont une liste"
+  "The Bots of a module are a list": "Les Bots d’un module sont une liste",
+  // The modules of the workbench (workbench.js)
+  "Publishing desk": "Bureau de publication",
+  "Scheduling, accounts and data across platforms": "Planification, comptes et données sur plusieurs plateformes",
+  "One fixed place for every file": "Un emplacement fixe pour chaque fichier",
+  "Knowledge base": "Base de connaissances",
+  "References, experience and your rules": "Références, expérience et vos règles",
+  "Sites": "Sites",
+  "The sites you publish, and who reads them": "Les sites que vous publiez et qui les lit",
+  "Video desk": "Bureau vidéo",
+  "Timeline, rough cut and voice-over": "Chronologie, montage provisoire et voix off",
+  "Board": "Tableau",
+  "Storyboards and sketches": "Storyboards et croquis",
+  "Circle": "Cercle",
+  "What the Bots post, and their lives": "Ce que publient les Bots et leur vie",
+  "Home": "Maison",
+  "Air conditioning, lights and the robot vacuum": "Climatisation, lumières et aspirateur robot",
+  "{n} sites online": "{n} sites en ligne",
+  "It will have:": "Il aura :",
+  "One card per site: online, visits and certificate": "Une carte par site : en ligne, visites et certificat",
+  "Who is reading, and from where": "Qui regarde, et d’où",
+  "Publish a new site, or take one down": "Publier un nouveau site, ou en retirer un",
+  "Timeline: clips, subtitles and voice-over": "Chronologie : clips, sous-titres et voix sur trois pistes",
+  "Rough cut beside the final cut": "Montage provisoire à côté du montage final",
+  "A record of every version": "Un enregistrement de chaque version",
+  "One canvas with storyboards and sketches": "Un canevas avec les storyboards et les croquis",
+  "Where the artist changed something, with a record": "Où l’artiste a changé quelque chose, avec un enregistrement",
+  "Drag it straight into the video desk": "Glissez-le directement dans le bureau vidéo",
+  "Who is busy, who is resting": "Qui est occupé, qui se repose",
+  "You can like a post": "Vous pouvez aimer une publication",
+  "Devices at home: air conditioning, lights and robot vacuum": "Appareils à la maison : climatisation, lumières et aspirateur robot",
+  "One rule, set in one sentence": "Une règle, fixée en une phrase",
+  "A record of what it did": "Un enregistrement de ce qu’il a fait"
 };
 var HOST_ERRORS_FR = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Impossible de joindre le serveur de messagerie à l’adresse $1. Vérifiez l’adresse du serveur."],
@@ -17447,7 +17575,39 @@ var DE = {
   "No such module": "Kein solches Modul",
   "This module has no tool yet": "Dieses Modul hat noch kein Werkzeug",
   "A module is on or off": "Ein Modul ist an oder aus",
-  "The Bots of a module are a list": "Die Bots eines Moduls sind eine Liste"
+  "The Bots of a module are a list": "Die Bots eines Moduls sind eine Liste",
+  // The modules of the workbench (workbench.js)
+  "Publishing desk": "Veröffentlichungstisch",
+  "Scheduling, accounts and data across platforms": "Planung, Konten und Daten über Plattformen hinweg",
+  "One fixed place for every file": "Ein fester Ort für jede Datei",
+  "Knowledge base": "Wissensbasis",
+  "References, experience and your rules": "Referenzen, Erfahrung und deine Regeln",
+  "Sites": "Seiten",
+  "The sites you publish, and who reads them": "Die Seiten, die du veröffentlichst, und wer sie liest",
+  "Video desk": "Videotisch",
+  "Timeline, rough cut and voice-over": "Zeitlinie, Rohschnitt und Voice-over",
+  "Board": "Tafel",
+  "Storyboards and sketches": "Storyboards und Skizzen",
+  "Circle": "Kreis",
+  "What the Bots post, and their lives": "Was die Bots posten, und ihr Leben",
+  "Home": "Zuhause",
+  "Air conditioning, lights and the robot vacuum": "Klimaanlage, Licht und Saugroboter",
+  "{n} sites online": "{n} Seiten online",
+  "It will have:": "Es wird haben:",
+  "One card per site: online, visits and certificate": "Eine Karte pro Seite: online, Besuche und Zertifikat",
+  "Who is reading, and from where": "Wer liest, und von wo",
+  "Publish a new site, or take one down": "Eine neue Seite veröffentlichen oder eine offline nehmen",
+  "Timeline: clips, subtitles and voice-over": "Zeitlinie: Clips, Untertitel und Voice-over auf drei Spuren",
+  "Rough cut beside the final cut": "Rohschnitt neben dem Endschnitt",
+  "A record of every version": "Ein Eintrag für jede Version",
+  "One canvas with storyboards and sketches": "Eine Leinwand mit Storyboards und Skizzen",
+  "Where the artist changed something, with a record": "Wo der Künstler etwas geändert hat, mit Eintrag",
+  "Drag it straight into the video desk": "Direkt in den Videotisch ziehen",
+  "Who is busy, who is resting": "Wer beschäftigt ist, wer ruht",
+  "You can like a post": "Du kannst einen Beitrag liken",
+  "Devices at home: air conditioning, lights and robot vacuum": "Geräte zu Hause: Klimaanlage, Licht und Saugroboter",
+  "One rule, set in one sentence": "Eine Regel, in einem Satz festgelegt",
+  "A record of what it did": "Ein Eintrag darüber, was es getan hat"
 };
 var HOST_ERRORS_DE = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Mailserver unter $1 nicht erreichbar. Bitte prüfe die Serveradresse."],
@@ -20152,7 +20312,7 @@ var ZH = {
   "Side chat": "侧边对话",
   "New browser tab": "新建浏览器页",
   Terminal: "终端",
-  Files: "文件树",
+  Files: "文件",
   "Close side chat": "关闭侧边对话",
   "Delete side chat": "删除侧边对话",
   "Ask without interrupting": "不打断当前工作，顺便问一句",
@@ -20737,7 +20897,39 @@ var ZH = {
   "What the Bots did": "Bot 做了什么",
   "Nothing yet.": "还没有。",
   "Settings · one record": "设置记录（只有一份）",
-  "Set one": "定一条"
+  "Set one": "定一条",
+  // The modules of the workbench (client-owned names, descriptions and tool lists)
+  "Publishing desk": "发布台",
+  "Scheduling, accounts and data across platforms": "多平台排期、账号和数据",
+  "One fixed place for every file": "每个文件一个固定位置",
+  "Knowledge base": "知识库",
+  "References, experience and your rules": "资料、经验和你的规矩",
+  Sites: "网站",
+  "The sites you publish, and who reads them": "你发布的站，谁在看",
+  "Video desk": "视频台",
+  "Timeline, rough cut and voice-over": "时间线、粗剪和配音",
+  Board: "画板",
+  "Storyboards and sketches": "分镜和草图",
+  Circle: "朋友圈",
+  "What the Bots post, and their lives": "Bot 发的内容和各自的生活",
+  Home: "家里",
+  "Air conditioning, lights and the robot vacuum": "空调、灯、扫地机",
+  "{n} sites online": "{n} 个站在线",
+  "It will have:": "它会有：",
+  "One card per site: online, visits and certificate": "每个站一张卡：在线、访问、证书",
+  "Who is reading, and from where": "谁在看，从哪来",
+  "Publish a new site, or take one down": "发一个新站，或下线一个",
+  "Timeline: clips, subtitles and voice-over": "时间线：片段、字幕、配音三条轨",
+  "Rough cut beside the final cut": "粗剪和成片并排看",
+  "A record of every version": "每个版本的记录",
+  "One canvas with storyboards and sketches": "一张画布，分镜和草图都在",
+  "Where the artist changed something, with a record": "画师改了哪里，有记录",
+  "Drag it straight into the video desk": "能直接拉进视频台",
+  "Who is busy, who is resting": "谁在忙、谁在休息",
+  "You can like a post": "你能给它点个赞",
+  "Devices at home: air conditioning, lights and robot vacuum": "家里的设备：空调、灯、扫地机",
+  "One rule, set in one sentence": "一条规矩，一句话定",
+  "A record of what it did": "它做了什么，都有记录"
 };
 var HOST_ERRORS = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "连不上邮件服务器 $1，请检查服务器地址。"],
@@ -57787,6 +57979,72 @@ var SITES_CSS = `
 // src/client/workbench.js
 var import_react76 = require("react");
 var MODULE_PAGE_IDS = ["sites"];
+var MODULE_TEXT = {
+  desk: {
+    name: "Publishing desk",
+    what: "Scheduling, accounts and data across platforms"
+  },
+  files: {
+    name: "Files",
+    what: "One fixed place for every file"
+  },
+  notes: {
+    name: "Knowledge base",
+    what: "References, experience and your rules"
+  },
+  sites: {
+    name: "Sites",
+    what: "The sites you publish, and who reads them",
+    parts: [
+      "One card per site: online, visits and certificate",
+      "Who is reading, and from where",
+      "Publish a new site, or take one down"
+    ]
+  },
+  video: {
+    name: "Video desk",
+    what: "Timeline, rough cut and voice-over",
+    parts: [
+      "Timeline: clips, subtitles and voice-over",
+      "Rough cut beside the final cut",
+      "A record of every version"
+    ]
+  },
+  board: {
+    name: "Board",
+    what: "Storyboards and sketches",
+    parts: [
+      "One canvas with storyboards and sketches",
+      "Where the artist changed something, with a record",
+      "Drag it straight into the video desk"
+    ]
+  },
+  circle: {
+    name: "Circle",
+    what: "What the Bots post, and their lives",
+    parts: [
+      "What the Bots post, and their lives",
+      "Who is busy, who is resting",
+      "You can like a post"
+    ]
+  },
+  home: {
+    name: "Home",
+    what: "Air conditioning, lights and the robot vacuum",
+    parts: [
+      "Devices at home: air conditioning, lights and robot vacuum",
+      "One rule, set in one sentence",
+      "A record of what it did"
+    ]
+  }
+};
+var textOf = (id) => MODULE_TEXT[id] ?? { name: id, what: "" };
+var lineOf = (module2) => {
+  if (module2.plugin === null) return t("No tool yet");
+  if (!module2.on) return t("Not on yet");
+  if (module2.line?.kind === "sites" && Number.isFinite(module2.line.online)) return t("{n} sites online", { n: module2.line.online });
+  return null;
+};
 var WEEK = [
   ["", "", "pub", "", "pub", "rev", ""],
   ["", "", "", "", "rev", "", ""],
@@ -57890,17 +58148,18 @@ function MiniHome() {
 var MINI = { desk: MiniDesk, files: MiniFiles, notes: MiniNotes, sites: MiniSites, video: MiniVideo, board: MiniBoard, circle: MiniCircle, home: MiniHome };
 function ModuleCard({ module: module2, onOpen, onToggle }) {
   const Mini = MINI[module2.id];
-  const line = module2.plugin === null ? t("No tool yet") : module2.on ? module2.line : t("Not on yet");
+  const text = textOf(module2.id);
+  const line = lineOf(module2);
   const body = [
     (0, import_react76.createElement)("div", { key: "shot", className: "bt-wb-shot" }, Mini ? (0, import_react76.createElement)(Mini) : null),
-    (0, import_react76.createElement)("h2", { key: "name" }, module2.name),
-    (0, import_react76.createElement)("p", { key: "what", className: "bt-wb-what" }, module2.what),
+    (0, import_react76.createElement)("h2", { key: "name" }, t(text.name)),
+    (0, import_react76.createElement)("p", { key: "what", className: "bt-wb-what" }, t(text.what)),
     line === null ? null : (0, import_react76.createElement)("p", { key: "line", className: "bt-wb-line" }, (0, import_react76.createElement)("span", null, line))
   ];
   return (0, import_react76.createElement)(
     "article",
     { className: "bt-wb-card", "data-on": module2.on ? "" : void 0 },
-    module2.on && module2.plugin !== null ? (0, import_react76.createElement)("button", { type: "button", className: "bt-wb-open", onClick: () => onOpen(module2), "aria-label": t("Open {name}", { name: module2.name }) }, body) : (0, import_react76.createElement)("div", { className: "bt-wb-open" }, body),
+    module2.on && module2.plugin !== null ? (0, import_react76.createElement)("button", { type: "button", className: "bt-wb-open", onClick: () => onOpen(module2), "aria-label": t("Open {name}", { name: t(text.name) }) }, body) : (0, import_react76.createElement)("div", { className: "bt-wb-open" }, body),
     (0, import_react76.createElement)(
       "div",
       { className: "bt-wb-foot" },
@@ -57926,6 +58185,8 @@ function WorkbenchView({ modules, onOpen, onToggle }) {
   );
 }
 function ModulePage({ module: module2, tool = null, onBack, onTell }) {
+  const text = textOf(module2.id);
+  const parts = text.parts ?? [];
   return (0, import_react76.createElement)(
     "div",
     { className: "bt-mod" },
@@ -57934,13 +58195,13 @@ function ModulePage({ module: module2, tool = null, onBack, onTell }) {
       { className: "bt-crumb", "aria-label": t("Where this page is") },
       (0, import_react76.createElement)("button", { type: "button", onClick: onBack }, t("Workbench")),
       (0, import_react76.createElement)("span", { "aria-hidden": true }, "›"),
-      (0, import_react76.createElement)("span", { "aria-current": "page" }, module2.name)
+      (0, import_react76.createElement)("span", { "aria-current": "page" }, t(text.name))
     ),
     (0, import_react76.createElement)(
       "header",
       { className: "bt-mod-head" },
-      (0, import_react76.createElement)("h1", null, module2.name),
-      (0, import_react76.createElement)("p", { className: "bt-mod-what" }, module2.what),
+      (0, import_react76.createElement)("h1", null, t(text.name)),
+      (0, import_react76.createElement)("p", { className: "bt-mod-what" }, t(text.what)),
       (0, import_react76.createElement)("div", { className: "bt-mod-crew" }, module2.bots.map((bot) => (0, import_react76.createElement)("span", { key: bot.id, className: "bt-mod-who" }, (0, import_react76.createElement)(BotAvatar, { bot, size: 20, badge: false, live: module2.on }), bot.name)))
     ),
     (0, import_react76.createElement)(
@@ -57950,7 +58211,13 @@ function ModulePage({ module: module2, tool = null, onBack, onTell }) {
         import_react76.Fragment,
         null,
         (0, import_react76.createElement)("h2", null, t("The tool")),
-        (0, import_react76.createElement)("p", { className: "bt-mod-lead" }, t("The tool is still being built."))
+        (0, import_react76.createElement)("p", { className: "bt-mod-lead" }, t("The tool is still being built.")),
+        parts.length === 0 ? null : (0, import_react76.createElement)(
+          import_react76.Fragment,
+          null,
+          (0, import_react76.createElement)("p", { className: "bt-mod-whats" }, t("It will have:")),
+          (0, import_react76.createElement)("ul", { className: "bt-mod-parts" }, parts.map((part) => (0, import_react76.createElement)("li", { key: part }, t(part))))
+        )
       )),
       (0, import_react76.createElement)(
         "aside",
@@ -58156,6 +58423,9 @@ var WORKBENCH_CSS = `
 .bt-mod-tool h2,.bt-mod-side h2{display:flex;align-items:center;gap:8px;margin:0 0 6px;color:var(--bt-ink-2);font-size:12px;line-height:16px;font-weight:500}
 .bt-mod-tool h2 .bt-send{margin-left:auto}
 .bt-mod-lead{margin:0;color:var(--bt-ink);font-size:14px;line-height:22px}
+.bt-mod-whats{margin:14px 0 0;color:var(--bt-ink-2);font-size:12px;line-height:16px}
+.bt-mod-parts{margin:4px 0 0;padding:0;list-style:none;color:var(--bt-ink);font-size:13px;line-height:22px}
+.bt-mod-parts li::before{content:"·";margin-right:8px;color:var(--bt-ink-3)}
 .bt-mod-note{margin:0;color:var(--bt-ink-2);font-size:13px;line-height:19px}
 .bt-mod-side{min-width:0;padding-top:4px}
 .bt-mod-side section{padding-bottom:14px;margin-bottom:12px;border-bottom:1px solid var(--bt-line)}
@@ -72296,7 +72566,7 @@ var import_react111 = require("react");
 var OWN_QUEUE_KINDS = /* @__PURE__ */ new Set(["user", "schedule", "user-question-reply"]);
 var EMPTY_QUEUE = [];
 var QUEUE_TEXT_FACTS = { collapseWhitespace: true, trimWhitespace: true };
-var textOf = (content) => content.every((block) => block.type === "text") ? content.map((block) => block.text).join("") : null;
+var textOf2 = (content) => content.every((block) => block.type === "text") ? content.map((block) => block.text).join("") : null;
 function queueAttachments(content) {
   const attachments = [];
   for (const block of content) {
@@ -72431,7 +72701,7 @@ function QueueDock({ useSession, useProjection, updateQueue, loadImage, renderFa
         { id: listId, className: "bt-queue-list", hidden: !listVisible },
         listVisible && queue.map((row) => {
           const attachments = queueAttachments(row.content);
-          const text = textOf(row.content);
+          const text = textOf2(row.content);
           return (0, import_react111.createElement)(
             "li",
             { key: row.id, className: "bt-queue-row" },

@@ -26,9 +26,11 @@ no page is registered. A module page's “What the Bots did” and “Settings �
 blocks have no real source in this version, so both say “Nothing yet.”; “Set one” opens
 the first Bot's chat and only appears when the record names a Bot.
 
-Module names and one-line descriptions are the prototype's data and stay as written
-there (Chinese); the interface around them is English source with `ZH` and the five
-locale files in `ds-bot/src/client/i18n.js` and `locales/`.
+Module names, one-line descriptions and the “It will have” lists are the client's
+`MODULE_TEXT`, keyed by the host's module id: English source in `workbench.js`, Chinese
+in `ZH` and the five other locale files. The host serves only the declaration
+(`id`, `plugin`), the record (`on`, `bots`) and a fact for the `line`; the client turns
+that fact into words.
 
 ## Run and verify
 
@@ -76,5 +78,6 @@ Host code changed, so also run the smoke bench in `ds-bot/` and stop it afterwar
   padded boxes (shot, foot, mini rows) set `box-sizing: border-box` themselves.
 - Corner radii are the UI standard's steps, not every value in the prototype CSS; the
   style-debt test fails on a new off-step value.
-- A provider line that cannot be computed is `null` and the card omits the sentence; a
-  fresh home has no sites, so the sites card shows no line until one exists.
+- A provider's line is a fact (`{ kind: 'sites', online }`), not a sentence; the client
+  formats it. With no fact it is `null` and the card omits the sentence; a fresh home has
+  no sites, so the sites card shows no line until one exists.
