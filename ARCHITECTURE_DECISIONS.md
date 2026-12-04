@@ -229,7 +229,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 ## ADR-019 — Interface work lands from the confirmed prototype; the lead accepts it before merge
 
-- **Status:** 2026-12-05 由总指挥按负责人的授权定的默认做法，负责人之后可以调整
+- **Status:** Accepted — a default the lead chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** The 2026-12-04 clickable prototype was confirmed by the owner; `docs/agents/working-rules.md` makes UI first and says the prototype is the archive; #115 orders the desktop interface packages. A subagent can copy a confirmed page into the plugin without making product decisions, but the result still has to be accepted against the prototype, not against a written description.
 - **Decision:** A subagent may implement a page 1:1 from the confirmed clickable prototype in `docs/design/desktop-prototype/`, without invention or redesign. The lead accepts the result against the prototype itself and its screenshots before merge. UI changes that need a different shape go back to the prototype first.
 - **Consequences:**
@@ -240,7 +240,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 ## ADR-020 — Missing backend features get the simplest real logic; no fake data
 
-- **Status:** 2026-12-05 由总指挥按负责人的授权定的默认做法，负责人之后可以调整
+- **Status:** Accepted — a default the lead chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** #115 asks to build every decided feature and interface into the desktop app; the backend for some of them does not exist yet. The evolution design says a page must not show a number the host cannot produce, and #103 explicitly has no real price or tier source.
 - **Decision:** When a feature behind a page has no implementation, build the simplest real logic that implements the same data contract, not a demo. If a real service is missing, the interface leaves the field empty or writes "还没接"; it never fills it with invented data. Demo data stays in the prototype.
 - **Consequences:**
@@ -251,7 +251,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 ## ADR-021 — One data contract and one glossary; one concept, one name
 
-- **Status:** 2026-12-05 由总指挥按负责人的授权定的默认做法，负责人之后可以调整
+- **Status:** Accepted — a default the lead chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** `docs/agents/domain.md` expects one `GLOSSARY.md` at the repository root; the evolution design defines the dex interface types in §6 but the terms around them are scattered. #113 asks for the name and interface place of the intent reader to be recorded in an ADR and the glossary.
 - **Decision:** Keep one data contract at `docs/design/data-contract.md` and one glossary at `GLOSSARY.md`; one concept has one name. A feature PR updates both when it adds a field or a term. The intent reader is named `intent reader` (解读); its result appears as a card in the conversation that starts the assignment, before the assignment, and is also handed to the lead that takes the work.
 - **Consequences:**
@@ -262,7 +262,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 ## ADR-022 — One session star map component in two places; the lead page keeps three forms
 
-- **Status:** 2026-12-05 由总指挥按负责人的授权定的默认做法，负责人之后可以调整
+- **Status:** Accepted — a default the lead chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** #110 defines the session star map as one component in two places: each session's own page and the lead page's "what it is doing". #115 item 9 says the lead page keeps the route star map in flat and 3D, with the session star map as a third form. The working rules say visualization forms are kept rather than replaced.
 - **Decision:** Build the session star map once and mount it in two places: from a session header as its own page, and on the lead page's "what it is doing". Do not add a left-column entry for it. The lead page keeps all three forms: route star map flat, route star map 3D, and session star map.
 - **Consequences:**
@@ -273,7 +273,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 ## ADR-023 — The left column is a table of registered main-area pages
 
-- **Status:** 2026-12-05 由总指挥按负责人的授权定的默认做法，负责人之后可以调整
+- **Status:** Accepted — a default the lead chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** #115 item 2 replaces a growing list of column entries with a rule: whoever registers a main-area page appears in the column. The working rules and the evolution design both say modules must not add entries; the owner's reason is that the column would otherwise grow without end.
 - **Decision:** The fixed entries of the left column are a table. A page registers a main-area route; its entry appears. An entry with no page behind it does not appear. #94 adds automation and plugins; #97 (workbench) and #93 (dex) add their own entries in their packages. Modules stay on the workbench page and add no column entry.
 - **Consequences:**
@@ -284,7 +284,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 ## ADR-024 — PR #108 merges only on a real data source, not on demo data
 
-- **Status:** 2026-12-05 由总指挥按负责人的授权定的默认做法，负责人之后可以调整
+- **Status:** Accepted — a default the lead chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** PR #108 carries the first dex page but reads a demo data source; the evolution design records that the host side is not implemented and #115 says #108 must not merge on demo data. #93 is the package that builds the dex page on the real source.
 - **Decision:** PR #108 is not merged with its demo data source. #93 rebuilds the dex page on the real contract; fields the host cannot yet produce stay empty or say they are not connected. Demo data remains only in the prototype.
 - **Consequences:**
@@ -295,7 +295,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 ## ADR-025 — Interface zoom is deferred (#114)
 
-- **Status:** 2026-12-05 由总指挥按负责人的授权定的默认做法，负责人之后可以调整
+- **Status:** Accepted — a default the lead chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** #114 records why the fourth account-menu item is out of this program. The prototype implemented interface zoom as CSS `zoom`; in the real plugin every menu, context menu, command palette, update card and shell menu measures an element and positions itself in unscaled coordinates, so zoom would misplace every fixed overlay. `docs/agents/prototype-checks.md` records the same trap. A zoom that works in only the account menu is not a working zoom.
 - **Decision:** Interface zoom is out of this program and stays in #114. The account menu ships language, theme and mode only; no zoom item. A later change first decides whether the DSH shell or the plugin owns zoom, and if the plugin owns it, sends every fixed overlay through one coordinate conversion.
 - **Consequences:**
@@ -306,7 +306,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 ## ADR-026 — Bot creation follows design §12.4; AGENTS.md is unchanged
 
-- **Status:** 2026-12-05 由总指挥按负责人的授权定的默认做法，负责人之后可以调整
+- **Status:** Accepted — a default the lead chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** The evolution design §12.4 says users do not create Bots themselves, leads do not create directly, and every Bot goes through Anbot's draft card. `AGENTS.md` still says a Main Bot can create and change other Bots. #115 item 7 records the conflict and chooses the product flow; the conflict itself stays recorded in #104.
 - **Decision:** The product flow follows design §12.4: a user states a need, Anbot prepares one draft card, the user agrees, revises or rejects, and only then is the Bot created under a lead. A lead requests a Bot from Anbot; it does not create one directly. `AGENTS.md` is not changed in this program.
 - **Consequences:**
@@ -317,7 +317,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 ## ADR-027 — The account menu keeps the product's real entries
 
-- **Status:** 2026-12-05 由总指挥按负责人的授权定的默认做法，负责人之后可以调整
+- **Status:** Accepted — a default the lead chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** The confirmed prototype's account menu has interface language, theme and mode, then usage, update and plan. The product already has team activity, classic Agent mode and DeepSeek sign-in/sign-out in the same menu (`sidebar.js` `AccountLauncher`). #115 item 4 says a function that exists must not disappear just because the prototype did not draw it.
 - **Decision:** The account menu keeps these real functions in a final group: team activity, classic Agent mode, DeepSeek sign-in/sign-out. The update cloud stays in the footer. The prototype's items stay in their confirmed order. The owner may remove any of these after seeing them.
 - **Consequences:**
@@ -328,7 +328,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 ## ADR-028 — The DSH Agent row stays, after the group chats
 
-- **Status:** 2026-12-05 由总指挥按负责人的授权定的默认做法，负责人之后可以调整
+- **Status:** Accepted — a default the lead chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** The confirmed prototype's column does not draw the DSH Agent row, but the product has one (`sidebar.js` `AgentRow`) and its Sessions are the entry to the plain Agent mode. #115 item 5 says the row stays so existing session entries do not vanish.
 - **Decision:** Keep the DSH Agent row in the new column. It sits after the group chats. The prototype is the reference for the rest of the column; this row is an explicit addition from the existing product.
 - **Consequences:**
