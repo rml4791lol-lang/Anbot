@@ -24,8 +24,8 @@
 | `instructions` | `string` | `buildBot` 的 `instructions` | 已有（`roster.js`） |
 | `createdAt` | `number` | `buildBot` 的 `createdAt` | 已有（`roster.js`） |
 | `createdBy` | `string \| null` | `buildBot` 的 `createdBy` | 已有（`roster.js`） |
-| `capabilities` | `object[]` | `buildBot` 的 `capabilities` | 已有（`roster.js`） |
-| `packs` | `object[]` | `buildBot` 的 `packs` | 已有（`roster.js`） |
+| `capabilities` | `string[]` | `buildBot` 的 `capabilities`；`capabilities.js` 按名字增删 | 已有（`roster.js`） |
+| `packs` | `string[]` | `buildBot` 的 `packs`；`store.js` 把名字去重 | 已有（`roster.js`） |
 | `agentPreset` | `string?` | `buildBot` 的 `agentPreset` | 已有（`roster.js`） |
 | `presetBinding` | `object?` | `buildBot` 的 `presetBinding` | 已有（`roster.js`） |
 | `skillShortlist` | `string[]?` | `buildBot` 的 `skillShortlist`；`readSkillShortlist`（`ds-bot/src/host/skill-shortlist.js`） | 已有（`roster.js`） |
@@ -34,7 +34,7 @@
 | `parts` | `string[]` | `view` 的 `parts`（`segments`） | 已有（`channel.js`） |
 | `tasks` | `object[]?` | `view` 的 `taskViewOf`；`ds-bot/src/host/bot-tasks.js` | 已有（`channel.js`） |
 | `waiting` | `boolean?` | `view` 的 `kickoff` | 已有（`channel.js`） |
-| `engine` | `object?` | `view` 的 `localAgentBadge` | 已有（`channel.js`） |
+| `engine` | `string?` | `view` 的 `localAgentBadge`；`local-agents/index.js` 返回 provider id，`agent-cards.js` 按字符串比 | 已有（`channel.js`） |
 | `lastAt` | `number?` | `view` 的 `chatTail` | 已有（`channel.js`） |
 | `preview` | `string?` | `view` 的 `chatTail` | 已有（`channel.js`） |
 | `main` | `boolean` | `isMainOf(roster, id)`（`ds-bot/src/client/sources.js`） | 已有（`sources.js`） |
@@ -52,7 +52,7 @@
 | `mainBotIds` | `string[]` | `state.mainBotIds`（`ds-bot/src/host/store.js`） | 已有（`store.js`） |
 | `mainBotId` | `string \| null` | `view` 的 `mainBotIds[0] ?? null`（`ds-bot/src/host/channel.js`） | 已有（`channel.js`） |
 | `isMain` | `boolean` | `isMainOf`（`ds-bot/src/client/sources.js`） | 已有（`sources.js`） |
-| `routes` | `Route[]` | `routesOf(leadId)`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3 | 这次做（#95） |
+| `routes` | `Route[]` | `routesOf(goals, leadId, offers)`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3 | 这次做（#95） |
 
 `state.mainBotIds[0]` 是 Anbot，其余是负责人。群 Goal 存在 `room.goal`，页面用 `room.admin` 找到它；负责人自己的 Goal 存在负责人自己的名册条目上，和 `bot.tasks[]` 同一层（这次做 #95）。
 
@@ -104,7 +104,7 @@
 | `passedAt` | `number?` | `passGoal` 的 `passedAt` | 已有（`goals.js`） |
 | `state` | `'done' \| 'working' \| 'review' \| 'blocked' \| 'evolve' \| 'next'` | `stageState`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3 | 这次做（#95） |
 
-负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。这些节点的字段是页面形状，这次做（#95）。
+负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，这次做（#95）。
 
 ## Task（任务）
 
@@ -116,7 +116,7 @@
 | `status` | `'pending' \| 'working' \| 'reported' \| 'done' \| 'needs-review'` | `TASK_LABEL`（`goals.js`）；`taskGoal` | 已有（`goals.js`） |
 | `checks` | `object[]?` | `cleanStages` 的任务级 `checks` | 已有（`goals.js`） |
 | `verification` | `object` | `buildStage` 的 `verification`；`verifyStage` | 已有（`goals.js`） |
-| `evidence` | `Evidence[]` | `task-evidence.js` `evidenceFromEvents`；`taskGoal` 绑定证据 | 已有（`task-evidence.js`） |
+| `evidence` | `Evidence[]` | `evidenceFromEvents`（`task-evidence.js`）；`addEvidence` / `reconcileEvidence` 把它追加到 `task.evidence[]`（`goals.js`） | 已有（`goals.js`） |
 | `note` | `string?` | `taskGoal` 的 `note` | 已有（`goals.js`） |
 
 `verification` 的字段：`state`、`status`、`manual`、`checkEvidence`、`evidenceIds`、`checks`、`missing`、`reason`、`verifiedAt`、`artifactDigests`、`diffDigests`（`verifyAcceptance`，`task-evidence.js`）。`checks[]` 的 `kind` 只有 `command`、`artifact`、`diff` 三种，`required` 默认真（`normalizeAcceptanceChecks`）。
@@ -133,7 +133,7 @@
 | `kind` | `'reported' \| 'executed' \| 'verified'` | 同上 | 已有（`task-evidence.js`） |
 | `source` | `'assistant' \| 'tool-result' \| 'deliverable'` | `evidenceFromEvents` | 已有（`task-evidence.js`） |
 | `at` | `number \| null` | `event.time` | 已有（`task-evidence.js`） |
-| `actor` | `string` | 调用方传入的 `actor`（Bot id） | 已有（`task-evidence.js`） |
+| `actor` | `{ botId?: string, sessionId: string }?` | 调用方传入的 `actor`；`goals.js` 的 `addEvidence` 传 `{ sessionId }`，`reconcileEvidence` 传 `{ botId, sessionId }`，`workflow-runs.js` 不传 | 已有（`task-evidence.js`） |
 | `summary` | `string` | `contentText` / `file.path` | 已有（`task-evidence.js`） |
 | `record` | `object` | `{ sessionId, seq, callId?, tool?, path? }` | 已有（`task-evidence.js`） |
 | `command` | `object?` | `{ text, exitCode?, outputDigest? }`（`toolResultFacts`） | 已有（`task-evidence.js`） |
@@ -146,7 +146,7 @@
 |---|---|---|---|
 | `id` | `string` | 设计说明 §2；`来源:单元编号` | 这次做（#87、#93） |
 | `botId` | `string` | 设计说明 §2 | 这次做（#87、#93） |
-| `at` | `number` | 设计说明 §2 | 这次做（#87、#93） |
+| `at` | `number` | 设计说明 §6 的接口类型写 `string`；本契约按 #87 要建的用 Unix 毫秒 `number`，该字段的 `string` 作废 | 这次做（#87、#93） |
 | `source` | `'handoff' \| 'goal' \| 'run' \| 'blind' \| 'eval'` | 设计说明 §6 的 `Evidence` 类型；§2 的来源表还列了用户评价，§6 的类型没有 `user`，用户评价另存，不混进这个字段 | 这次做（#87、#93） |
 | `ref` | `{ type: string, id: string }` | 设计说明 §2 的 `ref` | 这次做（#87、#93） |
 | `outcome` | `'done' \| 'failed' \| 'dropped' \| 'unjudged'` | 设计说明 §2 | 这次做（#87、#93） |
@@ -296,9 +296,9 @@
 
 定义现在只从 `<Anbot 数据目录>/workflows/<id>.wf.js` 读（`definitionsDir`，`workflow-runs.js`）；随产品的、项目里的两处作用域还没接（#71）。
 
-## Session trace（会话星图）
+## Session star map（会话星图）
 
-会话星图的原型 `trace.js` 和 `model.js` 不在本仓库；#110 把它们的形状搬进插件。下面的字段是这次要实现的形状，状态全部是这次做（#110）。
+会话星图读的会话记录是每轮的请求、步骤和工具调用；原型 `trace.js` 和 `model.js` 不在本仓库，#110 把它们的形状搬进插件。下面的字段是这次要实现的形状，状态全部是这次做（#110）。
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
@@ -335,7 +335,7 @@
 | `why` | `{ text, said }` | `whyOf`：模型自己的话；没有就空 | 这次做（#110） |
 | `outcome` | `{ tone, text }` | `outcomeOf`：这一步的结果 | 这次做（#110） |
 
-`digest`（星图摘要）是一个 `string`：每轮一行请求，每步写「为了什么、做了什么、结果」，每轮的汇报也写进去（#110）。它由上面的 trace 生成，不另调模型；没有想法的那一步写「没说原因」（#110）。这次做（#110）。
+`digest`（星图摘要）是一个 `string`：每轮一行请求，每步写「为了什么、做了什么、结果」，每轮的汇报也写进去（#110）。它由上面的会话记录生成，不另调模型；没有想法的那一步写「没说原因」（#110）。这次做（#110）。
 
 真正的读取路径是当前会话的 DSH 事件：`sessionQuery.observeSession`（`ds-bot/src/host/workflow-runs.js` 的 `eventsOf`）；#110 把它搬进插件，直接读当前会话，不再要转发服务。
 
