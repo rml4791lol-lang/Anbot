@@ -11,7 +11,8 @@ cd ds-bot
 npm run build                       # src/client -> client.js
 npm test                            # unit tests; fails if client.js is stale
 npm run lint
-DSH_HARNESS="$PWD/dev/harness" sh ../scripts/gate.sh   # from the worktree root
+# from the worktree root:
+DSH_HARNESS="$PWD/ds-bot/dev/harness" sh scripts/gate.sh
 ```
 
 After a change in `src/host/` or `index.js`, run the smoke test as `AGENTS.md` describes. The page
