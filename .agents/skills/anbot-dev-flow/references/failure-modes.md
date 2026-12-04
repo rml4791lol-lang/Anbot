@@ -1,21 +1,37 @@
 # 踩过的坑
 
-都是 2026-11-30 到 12-02 在这个仓库里实测到的。
+都是 2026-11-30 到 12-04 在这个仓库里实测到的。
 
 ## CI
 
 - **`gh pr checks --required` 在汇总检查出现前就是空的。** 必需检查是 `Test result`，快跑完才有。在那之前它打印 `no required checks reported`，退出码却是 1；按失败处理就会在 CI 还健康时放弃（PR #61 被这样晾过）。轮询 `gh pr view --json statusCheckRollup`，读 `Test result`。
 - **任务可能 0 步就 CANCELLED，有两种原因。** 一是 macOS、iOS 的 runner 没排上，不是代码问题。二是新 push 取消了旧的 run：`test.yml` 和 `setup.yml` 对 PR 都是 `cancel-in-progress`。先确认这个 run 对应当前 head 的最新提交。旧 run 不要重跑；当前 run 的等整轮跑完再 `gh run rerun <id> --failed`。
 - **别对还绿着的运行点「重跑失败任务」。** PR #61 上一次重试把在跑的 macOS 任务取消了，读成了失败。先等，`Test result` 真的红了再整轮重跑。
+- **当前 head 的 Windows 打包任务可能在「安装后检查」偶发失败。** 日志是 `Sidebar Session opening failed: Error: Session reference "<uuid>" is released` 和 `The installed app failed its check`，纯文档提交也会出现。用 `gh run view <run> --json jobs` 找失败步骤、`gh run view --job <job> --log` 看具体行；等整轮跑完，再 `gh run rerun <run> --failed`，重跑一次就过。
+- **「PR Triage Labels」在 `pull_request_target` 事件上启动就失败（`startup_failure`）。** 这个 workflow 还处理 `issue_comment` 和 `pull_request_review`；当时只看到 `issue_comment` 正常。所以推送不会自动同步评审标签：发完 `Review:` 评论后，手工加 `review/<结论>` 和 `reviewed-by/<名字>`，合并前再读一遍标签确认。它的注解不在 REST API 的 check run 里，只能看那次运行的网页。
 
 ## 合并
 
 - **`--match-head-commit` 不收短 sha。** 传短 sha 时 GraphQL 报 `Could not coerce value ... to GitObjectID`。用 `headRefOid` 的完整值。
+- **`scripts/merge-main.sh` 合并的是 `origin/main`，开头还会 `git fetch origin dev`。** 远端的名字以 `git remote -v` 为准：先找到哪个远端的 URL 是 Anbot 仓库。`origin` 不是它时，这个脚本合进来的是别的仓库的 main，或者在 fetch `dev` 那一步就停（脚本开了 `set -e`）。做法：用 `git remote -v` 找到 Anbot 仓库的远端，文档分支直接 `git merge <那个远端>/main --no-edit`，代码分支合并后自己跑构建和门禁。2026-12-04 实测。
 
 ## 门禁
 
 - **门禁的锁是整个仓库一把。** 同一仓库（含所有 worktree）同时只能跑一个门禁，第二个报 `another gate is running in this repository` 退出 1。装了 hooks 时推送也会触发门禁（`scripts/install-hooks.sh`），所以推送可能因为这个失败。等 2–5 分钟重推，不要让实现者去改代码。
 - **harness 版本要对上。** `DSH_HARNESS` 指向另一个 DSH 版本的安装（比如一个旧版本的源码 checkout）时，`draft-keep.test.js` 和 `test-files-layout.test.js` 会因为包布局不同而失败；去「修」这两个测试就改坏了无关的东西。用本 worktree 里 `npm run harness` 装的那份。
+
+## 扫描
+
+- **文档里的保留目录名会绊倒 `not-public-path-in-docs`。** 在 `.md` 文件里，`spec`、`research`、`backup`、`shots`、`attachments`、`workspace` 这些名字如果出现在空白、反引号、引号、括号、行首或 `../` 之后，并且后面紧跟 `/`，就是 must-fix。`docs/research/...` 因为前面还有一层目录，反而不算；从设计说明链接研究笔记时写完整仓库路径，或把文件放到别处。
+- **本地扫描要按 CI 的方式跑。** 用 `git archive HEAD` 导出干净的树到临时目录，再把改动按原路径覆盖进去，`node scripts/scan.mjs <目录> --all`；或者把改动文件带路径复制进一个空目录。只扫改动文件会报缺 `LICENSE`、根目录文件这类结构性 must-fix；扫整个工作区根目录会走进 `node_modules`，几分钟都跑不完。
+
+## 测试
+
+- **整轮 `npm test` 可能卡住而不是失败。** 一个测试文件的子进程跑完用例后仍挂在一个打开的监听上（2026-12-04 是 `test/connectors-slack-flow.test.js`），CPU 0.6 秒、等了 17 分钟，按用例的超时不会触发。认出来是 `node --test` 的进程树只剩一个子进程、0% CPU；单独跑那个文件确认（3/3，3.5 秒），停掉整棵卡住的进程树，重跑整轮。
+
+## 提交
+
+- **有些开发机的全局 ignore 会静默丢掉整个目录。** 全局 ignore 可能忽略任意层级的 `parts/`、`lib/`、`build/`、`dist/`、`var/`、`logs/` 等目录名；`git add <父目录>` 会跳过它，`git status` 也不显示。2026-12-04 一个原型的 `parts/` 就这样没进第一次提交，干净检出构建不了，独立评审才发现。提交新目录前先 `git ls-files <目录>` 和磁盘对一遍，或 `git check-ignore -v <路径>`；被忽略的用 `git add -f`，再用 `git archive HEAD` 的干净导出验证。名字可以自由选时，换一个名字。
 
 ## 子代理（主代理驱动时）
 

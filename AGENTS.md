@@ -82,6 +82,14 @@ The five canonical triage state labels keep their default names. See `docs/agent
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+### Working rules
+
+The owner's rules for work on Anbot are in `docs/agents/working-rules.md`; how a clickable prototype is checked before it is shown or committed is in `docs/agents/prototype-checks.md`.
+
+### Client shell traps
+
+Traps met while building on the DSH client shell are in `docs/agents/client-shell-traps.md`.
+
 ### Visual assets
 
 Anbot persona frames, square UI avatars and chat sticker packs live in `ds-bot/assets/`. Follow [.agents/skills/anbot-assets/SKILL.md](.agents/skills/anbot-assets/SKILL.md) before changing them; the asset map is [docs/anbot-assets.md](docs/anbot-assets.md).
