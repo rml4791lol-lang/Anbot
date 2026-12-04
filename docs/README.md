@@ -39,6 +39,7 @@
 | [参与开发（中文）](../CONTRIBUTING.zh.md) · [Contributing](../CONTRIBUTING.md) | 开发环境、测试命令、分支与 PR 协作规则、发版步骤 |
 | [发版前真机检查](dev/release-checklist.md) | Windows / macOS / 插件版 / Android 发版前的真机验收清单 |
 | [签名与信任说明](dev/release-signing.md) | 各平台签名状态、首次安装放行步骤、Android 上传密钥生成与签名验证 |
+| [左栏](dev/left-column.md) | 三层金字塔、固定入口、底栏与账号菜单、手机端页面的实现与验证 |
 | [更新日志](../CHANGELOG.md) | 各已发布版本的用户可见变更历史 |
 
 ## 架构速览
