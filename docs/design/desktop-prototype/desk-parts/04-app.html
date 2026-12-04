@@ -43,10 +43,10 @@
   ]
   // Each account keeps its own browser profile, so sign-ins never mix.
   const ACCOUNTS = [
-    { id: 'dy', platform: 'douyin', name: '安安的课堂', login: 'ok', cap: 1, sent: 1, time: '09:00', profile: 'dy-01', checked: '今天 08:00' },
-    { id: 'xhs', platform: 'xhs', name: '安安的课堂', login: 'expiring', cap: 1, sent: 0, time: '12:30', profile: 'xhs-01', checked: '12-02 09:10' },
-    { id: 'sph', platform: 'sph', name: '安安的课堂', login: 'ok', cap: 1, sent: 1, time: '18:00', profile: 'sph-01', checked: '今天 08:05' },
-    { id: 'bili', platform: 'bili', name: '安安的课堂', login: 'ok', cap: 2, sent: 0, time: '20:00', profile: 'bili-01', checked: '12-01 20:00' },
+    { id: 'dy', platform: 'douyin', name: '林间课堂', login: 'ok', cap: 1, sent: 1, time: '09:00', profile: 'dy-01', checked: '今天 08:00' },
+    { id: 'xhs', platform: 'xhs', name: '林间课堂', login: 'expiring', cap: 1, sent: 0, time: '12:30', profile: 'xhs-01', checked: '12-02 09:10' },
+    { id: 'sph', platform: 'sph', name: '林间课堂', login: 'ok', cap: 1, sent: 1, time: '18:00', profile: 'sph-01', checked: '今天 08:05' },
+    { id: 'bili', platform: 'bili', name: '林间课堂', login: 'ok', cap: 2, sent: 0, time: '20:00', profile: 'bili-01', checked: '12-01 20:00' },
     { id: 'dy2', platform: 'douyin', name: '星河漫剧', owner: '客户', login: 'ok', cap: 2, sent: 0, time: '12:00', profile: 'dy-02', checked: '昨天 19:30' },
   ]
   const BOT = { anbot: ['Anbot', 'anbot'], chef: ['厨师', 'chef'], painter: ['画师', 'painter'], editor: ['编辑', 'scarf'], publisher: ['发布员', 'skater'] }
@@ -58,7 +58,7 @@
         { a: 'sph', date: '2026-12-06', time: '18:00', state: 'scheduled', title: '三分钟看懂：让 AI 替你做 PPT' },
       ],
       files: { stray: [], tree: [['源', [['成片.mp4', '48 MB'], ['封面.psd', '12 MB'], ['文案.md', '3 KB']]], ['抖音', [['成片-9x16.mp4', '46 MB'], ['封面-9x16.png', '1.2 MB'], ['文案.txt', '1 KB']]], ['小红书', [['封面-3x4.png', '0.9 MB'], ['文案.txt', '1 KB']]], ['视频号', [['成片-9x16.mp4', '46 MB'], ['封面-9x16.png', '1.2 MB'], ['文案.txt', '1 KB']]]] },
-      log: [['08:52', 'chef', '验过三个平台的版本', 1], ['09:00', 'publisher', '发到抖音 · 安安的课堂，用时 1 分 42 秒', 1], ['09:03', 'publisher', '抖音的回链存进了记录', 1]] },
+      log: [['08:52', 'chef', '验过三个平台的版本', 1], ['09:00', 'publisher', '发到抖音 · 林间课堂，用时 1 分 42 秒', 1], ['09:03', 'publisher', '抖音的回链存进了记录', 1]] },
     { id: 'ep2', title: '课程复刻 EP02：黑块的三种解法', kind: 'video', len: '8:40', folder: '课程复刻-EP02-黑块的三种解法',
       v: [
         { a: 'dy', date: '2026-12-05', time: '09:00', state: 'review', title: '视频课里的黑块到底怎么去？三种解法都给你试了一遍' },
@@ -421,7 +421,7 @@
       <section class="pub-sec"><h3>账号</h3>
         <div class="pub-form">
           <label for="pub-add-plat">平台</label><span class="pub-pick"><select id="pub-add-plat">${on.map(p => `<option value="${p.id}"${p.id === current ? ' selected' : ''}>${PLATFORM[p.id][0]}</option>`).join('')}</select></span>
-          <label for="pub-add-name">叫什么</label><input id="pub-add-name" maxlength="20" placeholder="例如：安安的课堂" value="${esc(form.name ?? '')}">
+          <label for="pub-add-name">叫什么</label><input id="pub-add-name" maxlength="20" placeholder="例如：林间课堂" value="${esc(form.name ?? '')}">
           <label for="pub-add-owner">谁的</label><span class="pub-pick"><select id="pub-add-owner">${['自己的', '客户的'].map(o => `<option${o === owner ? ' selected' : ''}>${o}</option>`).join('')}</select></span>
         </div>
         ${state.scan === 'new' ? `<div class="pub-qr"><div>${demoQr()}<p>用${PLATFORM[current][0]} App 扫码。</p><button type="button" class="bt-soft primary" data-act="addDone">扫完了</button></div></div>` : '<div class="pub-act"><button type="button" class="bt-soft primary" data-act="addScan">下一步：扫码</button></div>'}

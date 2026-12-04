@@ -134,7 +134,14 @@ const addBot = record => {
   // The lead's fold opens, so the new Bot is seen where it was put.
   ui.set(value => ({ ...value, revealLead: record.managers?.[0] ?? null }))
 }
-const setArchived = (id, on) => { revision += 1; const bot = BOTS.find(one => one.id === id); if (bot) bot.archived = on; refresh() }
+const setArchived = (id, on) => {
+  revision += 1
+  const bot = BOTS.find(one => one.id === id)
+  if (bot) bot.archived = on
+  refresh()
+  // A Bot put back is seen where it sits again: its lead's fold opens.
+  if (!on && bot) ui.set(value => ({ ...value, revealLead: bot.managers?.[0] ?? null }))
+}
 const setModule = (id, on) => modules.set(list => list.map(module => {
   if (module.id !== id) return module
   const plugin = module.plugin ? PLUGINS.plugins.find(one => one.id === module.plugin) : null
@@ -214,7 +221,7 @@ const actions = {
   // From a step of the lead page or a Bot's card: its lead's conversation, about that step or Bot.
   tellAbout: (leadId, proId) => openView(leadId, proId ? `关于${roster.getSnapshot().byId[proId]?.name ?? ''}：` : '关于这一步：'),
   openAccount: () => panelInfo.set({ activePanelId: 'account' }),
-  accountName: () => 'an',
+  accountName: () => '小林',
   openPalette: () => ui.set(value => ({ ...value, palette: true })),
   closePalette: () => ui.set(value => ({ ...value, palette: false })),
   openSettings: (page = 'overview', id) => ui.set(value => ({ ...value, settings: { page, id } })),
@@ -279,7 +286,8 @@ const actions = {
   openMemory: noop,
   // Scheduled tasks
   schedules: async () => schedulesView(),
-  schedulePause: async (_sessionId, id, paused) => { const task = SCHEDULES.tasks.find(one => one.id === id); if (task) task.status = paused ? 'paused' : 'active'; return schedulesView() },
+  // The page asks for the state it wants (`active`), as the real action does.
+  schedulePause: async (_sessionId, id, active) => { const task = SCHEDULES.tasks.find(one => one.id === id); if (task) task.status = active ? 'active' : 'paused'; return schedulesView() },
   scheduleDelete: async (_sessionId, id) => { SCHEDULES.tasks = SCHEDULES.tasks.filter(one => one.id !== id); return schedulesView() },
   scheduleCreate: async () => schedulesView(),
   // Plugins
@@ -338,7 +346,11 @@ function Thread() {
       isLead ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.openLeadPage(id) }, t('What it is doing')) : null),
     h('div', { className: 'proto-thread' }, turns.map((turn, index) => turn.proposal
       ? h(Proposal, { key: turn.proposal.key, proposal: turn.proposal, roster: snapshot,
-        onAgree: proposal => { if (BOTS.some(bot => bot.name === proposal.name)) return; const record = botFromProposal(proposal); addBot(record); replaceProposal(id, proposal.key, { ...proposal, state: 'created', botId: record.id }) },
+        onAgree: proposal => {
+          // A name the team already has is not used twice; the person is told, and the card stays.
+          if (BOTS.some(bot => bot.name === proposal.name)) return sayNotice(t('{name} is already on the team', { name: proposal.name }))
+          const record = botFromProposal(proposal); addBot(record); replaceProposal(id, proposal.key, { ...proposal, state: 'created', botId: record.id })
+        },
         onRevise: (proposal, text) => replaceProposal(id, proposal.key, reviseProposal(proposal, text, snapshot)),
         onDrop: proposal => replaceProposal(id, proposal.key, { ...proposal, state: 'dropped' }),
         onOpenBot: botId => actions.openBotCard(botId) })
@@ -378,7 +390,7 @@ function Main({ panel, snapshot, mods }) {
   if (kind === 'bot') return h(BotCard, { botId: id, saying: threads.get(id)?.at(-1)?.text ?? '', roster: snapshot, goals: GOALS, actions: given, run: promise => Promise.resolve(promise).then(() => true, () => false),
     onTell: actions.tellAbout, onDex: () => actions.selectPanel('dex'), onArchive: setArchived })
   if (kind === 'schedules' || kind === 'plugins' || kind === 'phone') return h(RealPage, { id: kind, roster: snapshot, actions: given })
-  if (kind === 'account') return h(MePage, { name: 'an', onSettings: () => actions.openSettings('overview') })
+  if (kind === 'account') return h(MePage, { name: '小林', onSettings: () => actions.openSettings('overview') })
   return h(Thread)
 }
 
@@ -472,6 +484,7 @@ export const PROTO_TEXT = {
     // The account menu
     'Interface language': '界面语言', 'Interface theme': '界面主题', 'Interface mode': '界面模式', 'Interface size': '界面缩放',
     'Dark theme': '深色', 'Light theme': '浅色', 'Copy the team folder': '复制团队文件夹的位置', 'Copied: {path}': '已复制：{path}',
+    '{name} is already on the team': '{name} 已经在团队里了',
   },
 }
 

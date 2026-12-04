@@ -31,4 +31,6 @@ export const DESK_VIEW_CSS = `${DESK_CSS}
 .bt-desk .pub-crumb{height:22px;margin-bottom:4px}
 .bt-desk .pub-top{height:26px}
 .bt-desk .pub-top .pub-gate{height:26px}
+.bt-desk .pub-crumb,.bt-desk .pub-crumb *,.bt-desk .pub-tabs,.bt-desk .pub-tabs *{white-space:nowrap}
+@media (max-width:1100px){.bt-desk .pub-top{height:auto;flex-wrap:wrap;row-gap:6px}}
 `

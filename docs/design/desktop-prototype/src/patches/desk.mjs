@@ -59,7 +59,7 @@ export function portDesk({ css, body, app, shell }) {
   let markup = inside(body, '<main class="main">', '</main>', 'its main area')
   markup = swap(markup, '<main class="main">', '<main class="main bt-desk-main">', 'the main element')
   markup = swap(markup, '<button type="button" data-act="toast" data-id="工作台页还没做：所有模块的活卡片都在那一页">工作台</button>', '<button type="button" data-act="workbench">工作台</button>', 'the crumb')
-  markup += '\n<div id="toast" role="status" aria-live="polite"></div>'
+  markup = swap(markup, '</main>', '<div id="toast" role="status" aria-live="polite"></div></main>', 'the end of the main area')
 
   // The styles: the desk's sheet, with its rules that look at the main area pointed at it.
   const styles = baseRules(shell) + '\n' + css.replaceAll('.main:has(', '.bt-desk-main:has(')

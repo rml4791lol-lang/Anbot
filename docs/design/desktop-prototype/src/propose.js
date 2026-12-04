@@ -68,7 +68,18 @@ export function reviseProposal(proposal, text, roster) {
     next.ask = { ...proposal.ask, value: proposal.ask.value.slice(0, proposal.ask.value.lastIndexOf('/') + 1) + name }
   }
   const lead = roster.bots.find(bot => bot.id !== roster.mainBotId && roster.mainBotIds.includes(bot.id) && flat.indexOf('归' + bot.name + '管') !== -1)
-  if (lead) { changed('Lead', roster.byId[proposal.leadId].name, lead.name); next.leadId = lead.id }
+  if (lead) {
+    changed('Lead', roster.byId[proposal.leadId].name, lead.name)
+    next.leadId = lead.id
+    // What follows from the lead: the reason, the model it runs on and the folder it works in.
+    const line = Object.values(LINES).find(one => one.lead === lead.id)
+    if (line) {
+      next.why = line.why(lead)
+      changed('Its model', proposal.model, line.model)
+      next.model = line.model
+      next.ask = { ...proposal.ask, value: ['~', 'Anbot', '团队', line.folder, next.name].join('/') }
+    }
+  }
   for (const match of text.matchAll(DROP)) {
     const skill = next.skills.find(one => match[1].includes(one))
     if (skill) { next.skills = next.skills.filter(one => one !== skill); changed('Skills', proposal.skills.join('、'), next.skills.join('、') || '—') }
@@ -129,7 +140,7 @@ export function Proposal({ proposal, roster, onAgree, onRevise, onDrop, onOpenBo
     h('div', { className: 'bt-prop-act' },
       h('button', { type: 'button', className: 'bt-send bt-soft-sm', onClick: () => onAgree(proposal) }, t('Agree')),
       h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => setEditing(value => !value) }, t('Change something')),
-      h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => onDrop(proposal) }, t('Not this time'))))
+      h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => onDrop(proposal) }, t('Forget it'))))
 }
 
 export const PROPOSE_CSS = `

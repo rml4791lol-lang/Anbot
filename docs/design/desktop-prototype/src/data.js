@@ -38,7 +38,7 @@ export const MODELS = [
 
 export const PHONE = {
   server: '', on: true, status: 'online', error: null, pairing: null,
-  phones: [{ id: 'phone-1', name: 'an 的手机', kind: 'app', connected: true, pairedAt: '2026-11-30T10:12:00+08:00' }],
+  phones: [{ id: 'phone-1', name: '小林的手机', kind: 'app', connected: true, pairedAt: '2026-11-30T10:12:00+08:00' }],
 }
 
 export const ROSTER = {

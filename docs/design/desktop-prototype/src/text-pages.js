@@ -6,6 +6,7 @@ export const TEXT = {
     Stuck: '卡住',
     'Evidence log': '证据',
     'Not this time': '先不',
+    'Forget it': '算了',
     'Rank {grade}': '品级 {grade}',
     'Its model': '用什么',
     Revised: '改了',

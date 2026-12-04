@@ -74,7 +74,7 @@ function AccountSeat({ actions }) {
   const [box, setBox] = useState(null)
   const button = useRef(null)
   const tick = useViewport(open)
-  const name = actions.accountName?.() ?? 'an'
+  const name = actions.accountName?.() ?? '小林'
   const anchor = () => {
     const rect = button.current?.getBoundingClientRect()
     if (rect) setBox({ left: rect.left, top: rect.top })

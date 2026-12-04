@@ -129,7 +129,7 @@ const PARTS = {
 }
 // What happened on a module that has no tool of its own yet, and the one record its settings keep.
 const RECORDS = {
-  sites: { work: [['12-04 06:30', 'bot-dalaran', '两个站都在线，证书还有 60 天', true], ['12-03 09:10', 'bot-dalaran', 'ppt.an520.xin 首页慢了 0.4 秒，在查', false]], settings: [['12-01', 'you', '证书到期前 30 天提醒', true], ['11-28', 'bot-dalaran', '提出：首页图换成 WebP，等你点头', null]] },
+  sites: { work: [['12-04 06:30', 'bot-dalaran', '两个站都在线，证书还有 60 天', true], ['12-03 09:10', 'bot-dalaran', '课程站的首页慢了 0.4 秒，在查', false]], settings: [['12-01', 'you', '证书到期前 30 天提醒', true], ['11-28', 'bot-dalaran', '提出：首页图换成 WebP，等你点头', null]] },
   video: { work: [], settings: [] }, board: { work: [], settings: [] }, circle: { work: [], settings: [] }, home: { work: [], settings: [] },
 }
 

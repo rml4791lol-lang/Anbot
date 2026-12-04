@@ -6,7 +6,7 @@
 //   ANBOT_OUT=<file name>          write another HTML (each one generates into .build/<file name>/,
 //                                  so several builds can run at once)
 import { createRequire } from 'node:module'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { patchSidebar } from './src/patches/sidebar.mjs'
@@ -19,6 +19,9 @@ const here = dirname(fileURLToPath(import.meta.url))
 // are not on main yet: point ANBOT_PLUGIN at a checkout that has them to rebuild.
 const plugin = process.env.ANBOT_PLUGIN ?? join(here, '..', '..', '..', 'ds-bot')
 const client = join(plugin, 'src', 'client')
+if (!existsSync(join(client, 'dex-view.js'))) {
+  throw new Error('desktop prototype: this build needs the plugin with the first version of the dex page (dex-view.js), which is not on main yet; see README.md')
+}
 const { build } = createRequire(join(plugin, 'package.json'))('esbuild')
 
 // Everything generated is written to .build and bundled from there, so the prototype always
