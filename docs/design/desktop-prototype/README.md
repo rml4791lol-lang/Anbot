@@ -1,14 +1,14 @@
 # 桌面端界面原型（2026-12-04）
 
-Anbot 桌面端界面的可点原型，负责人 2026-12-04 看过并确认。双击 `desktop-prototype.html` 就能打开（一个文件，不需要服务器）。界面和背后的功能从这份原型往下做：设计在 [#87](https://github.com/rml4791lol-lang/Anbot/issues/87) 的设计说明里，分片在 [#99](https://github.com/rml4791lol-lang/Anbot/issues/99)。
+Anbot 桌面端界面的可点原型，负责人 2026-12-04 看过并确认；当天下午他又改了两处：左栏把 Anbot 的卡片提到顶上，账号菜单里的「你的规矩」换成「升级套餐」（记在 [#104](https://github.com/rml4791lol-lang/Anbot/issues/104)）。双击 `desktop-prototype.html` 就能打开（一个文件，不需要服务器）。界面和背后的功能从这份原型往下做：设计在 [#87](https://github.com/rml4791lol-lang/Anbot/issues/87) 的设计说明里，分片在 [#99](https://github.com/rml4791lol-lang/Anbot/issues/99)。
 
 ## 真实代码，加演示数据
 
 | 哪些是插件自己的前端代码 | 哪些是原型自己的页面 |
 |---|---|
-| 左栏（在它的基础上打了金字塔的补丁）、图鉴、设置的整个对话框、插件、自动化、手机端、Bot 的设置表单 | 和 Anbot 的对话、工作台、发布台、文件、知识库、网站、负责人页（星图）、专业 Bot 的卡片、建 Bot 的草案卡、账号菜单、你的页面 |
+| 左栏（在它的基础上打了金字塔的补丁）、图鉴、设置的整个对话框、插件、自动化、手机端、Bot 的设置表单 | 和 Anbot 的对话、工作台、发布台、文件、知识库、网站、负责人页（星图）、专业 Bot 的卡片、建 Bot 的草案卡、账号菜单、套餐页 |
 
-两边的区别只在数据：页面里看到的名字、路径、证据、任务都是编的。演示数据分在几处：`src/data.js` 和 `src/goals-demo.js`（Bot、群聊、模块、路径和证据），`src/host.js`（定时任务、插件、用量这些真实页面读到的），`src/tools.js`（文件页的目录和文件），`src/workbench.js`（还没启用的模块页上的内容和记录），`src/propose.js`（建 Bot 时各条线的名字、文件夹和说法），`src/pages.js`（「你的」页面上的规矩），`desk-parts/04-app.html`（发布台自己的），还有插件里图鉴第一版自带的 `dex-demo.js`。
+两边的区别只在数据：页面里看到的名字、路径、证据、任务都是编的。演示数据分在几处：`src/data.js` 和 `src/goals-demo.js`（Bot、群聊、模块、路径和证据），`src/host.js`（定时任务、插件、用量这些真实页面读到的），`src/tools.js`（文件页的目录和文件），`src/workbench.js`（还没启用的模块页上的内容和记录），`src/propose.js`（建 Bot 时各条线的名字、文件夹和说法），`src/pages.js`（套餐页的套餐名、价格和额度，都是编的占位；套餐系统本身在 [#103](https://github.com/rml4791lol-lang/Anbot/issues/103) 里做），`desk-parts/04-app.html`（发布台自己的），还有插件里图鉴第一版自带的 `dex-demo.js`。
 
 ## 怎么看
 
@@ -23,11 +23,14 @@ Anbot 桌面端界面的可点原型，负责人 2026-12-04 看过并确认。�
 | `#page=module:video`、`board`、`circle`、`home` | 还没启用的模块页 |
 | `#page=lead:bot-chef`、`bot-astro` | 负责人页：星图、步骤表、点一颗星的卡片 |
 | `#page=bot:bot-painter`、`bot-steno` | 专业 Bot 的卡片：在做的、已归档的 |
-| `#page=schedules`、`plugins`、`phone`、`dex`、`account` | 自动化、插件、手机端、图鉴、你的页面 |
+| `#page=schedules`、`plugins`、`phone`、`dex` | 自动化、插件、手机端、图鉴 |
+| `#page=plan` | 套餐页 |
 | `#settings=overview`（或 `general`、`appearance`、`plugins`、`bot-models`、`bots`、`schedules`、`connectors`、`phone`、`about`、`usage`） | 设置的各页 |
 | 任何地址后面再加 `&en` 或 `&light` | 英文、浅色 |
 
-左下角的账号点开是账号菜单（界面语言、主题、模式、缩放都能真的切换）。设置第一次打开会走一遍引导，那是插件自己的行为。
+左栏从上到下：顶栏 → Anbot 的卡片 → 工作台 / 自动化 / 图鉴 / 插件 → 负责人（下面挂着他管的专业 Bot）→ Anbot 直属 → 群聊 → 归档。
+
+左下角的账号点开是账号菜单：上面是头像、名字和团队文件夹；下面四项是界面语言、界面主题、界面模式、界面缩放，点开每项在同一个菜单里选第二层；再往下是用量、更新、升级套餐。语言、主题、模式、缩放都能真的切换。设置第一次打开会走一遍引导，那是插件自己的行为。
 
 `screenshots/` 里是三张总览：工作台与模块、人与图鉴、设置，一共 29 页。上表里的网站、画板、朋友圈、家里四个模块页没有截图。
 
