@@ -15,7 +15,7 @@ export function leadLineOf(result) {
     : (summary.working ?? 0) > 0
       ? t('{count} in progress', { count: summary.working })
       : t('{done}/{steps} done', { done, steps: stages.length })
-  return `${t('{routes} paths', { routes: summary.routes })} · ${state}`
+  return `${t(summary.routes === 1 ? '{routes} path' : '{routes} paths', { routes: summary.routes })} · ${state}`
 }
 
 // One lead's paths, read through the host's `bot-routes`. Absent on hosts without it.

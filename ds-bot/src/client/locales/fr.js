@@ -552,6 +552,7 @@ export const FR = {
   'Light theme': 'Thème clair',
   'Copy the team folder': "Copier le dossier d'équipe",
   'Copied: {path}': 'Copié : {path}',
+  '{routes} path': '{routes} parcours',
   '{routes} paths': '{routes} parcours',
   '{count} blocked': '{count} bloqués',
   '{done}/{steps} done': '{done}/{steps} terminés',

@@ -555,6 +555,7 @@ export const DE = {
   'Light theme': 'Helles Design',
   'Copy the team folder': 'Teamordner kopieren',
   'Copied: {path}': 'Kopiert: {path}',
+  '{routes} path': '{routes} Pfad',
   '{routes} paths': '{routes} Pfade',
   '{count} blocked': '{count} blockiert',
   '{done}/{steps} done': '{done}/{steps} erledigt',

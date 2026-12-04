@@ -552,6 +552,7 @@ export const JA = {
   'Light theme': 'ライトテーマ',
   'Copy the team folder': 'チームフォルダーをコピー',
   'Copied: {path}': 'コピーしました: {path}',
+  '{routes} path': '{routes} ルート',
   '{routes} paths': '{routes} ルート',
   '{count} blocked': '{count} 件停止',
   '{done}/{steps} done': '{done}/{steps} 完了',

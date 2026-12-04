@@ -369,6 +369,7 @@ const ZH = {
   'Copy the team folder': '复制团队文件夹的位置',
   'Copied: {path}': '已复制：{path}',
   '{routes} paths': '{routes} 条路径',
+  '{routes} path': '{routes} 条路径',
   '{count} blocked': '{count} 处卡住',
   '{done}/{steps} done': '完成 {done}/{steps}',
   'Setting up your Main Bot…': '正在设置你的主 Bot…',

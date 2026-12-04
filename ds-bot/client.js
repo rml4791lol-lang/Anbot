@@ -679,6 +679,7 @@ var JA = {
   "Light theme": "ライトテーマ",
   "Copy the team folder": "チームフォルダーをコピー",
   "Copied: {path}": "コピーしました: {path}",
+  "{routes} path": "{routes} ルート",
   "{routes} paths": "{routes} ルート",
   "{count} blocked": "{count} 件停止",
   "{done}/{steps} done": "{done}/{steps} 完了",
@@ -4241,6 +4242,7 @@ var KO = {
   "Light theme": "밝은 테마",
   "Copy the team folder": "팀 폴더 복사",
   "Copied: {path}": "복사됨: {path}",
+  "{routes} path": "{routes} 경로",
   "{routes} paths": "{routes} 경로",
   "{count} blocked": "{count}개 막힘",
   "{done}/{steps} done": "{done}/{steps} 완료",
@@ -7845,6 +7847,7 @@ var ES = {
   "Light theme": "Tema claro",
   "Copy the team folder": "Copiar la carpeta del equipo",
   "Copied: {path}": "Copiado: {path}",
+  "{routes} path": "{routes} ruta",
   "{routes} paths": "{routes} rutas",
   "{count} blocked": "{count} bloqueados",
   "{done}/{steps} done": "{done}/{steps} hechos",
@@ -11449,6 +11452,7 @@ var FR = {
   "Light theme": "Thème clair",
   "Copy the team folder": "Copier le dossier d'équipe",
   "Copied: {path}": "Copié : {path}",
+  "{routes} path": "{routes} parcours",
   "{routes} paths": "{routes} parcours",
   "{count} blocked": "{count} bloqués",
   "{done}/{steps} done": "{done}/{steps} terminés",
@@ -15011,6 +15015,7 @@ var DE = {
   "Light theme": "Helles Design",
   "Copy the team folder": "Teamordner kopieren",
   "Copied: {path}": "Kopiert: {path}",
+  "{routes} path": "{routes} Pfad",
   "{routes} paths": "{routes} Pfade",
   "{count} blocked": "{count} blockiert",
   "{done}/{steps} done": "{done}/{steps} erledigt",
@@ -18421,6 +18426,7 @@ var ZH = {
   "Copy the team folder": "复制团队文件夹的位置",
   "Copied: {path}": "已复制：{path}",
   "{routes} paths": "{routes} 条路径",
+  "{routes} path": "{routes} 条路径",
   "{count} blocked": "{count} 处卡住",
   "{done}/{steps} done": "完成 {done}/{steps}",
   "Setting up your Main Bot…": "正在设置你的主 Bot…",
@@ -44748,7 +44754,7 @@ function leadLineOf(result) {
   const stages = routes.flatMap((route) => Array.isArray(route?.stages) ? route.stages : []);
   const done = stages.filter((stage) => stage?.state === "done").length;
   const state = (summary.stuck ?? 0) > 0 ? t("{count} blocked", { count: summary.stuck }) : (summary.working ?? 0) > 0 ? t("{count} in progress", { count: summary.working }) : t("{done}/{steps} done", { done, steps: stages.length });
-  return `${t("{routes} paths", { routes: summary.routes })} · ${state}`;
+  return `${t(summary.routes === 1 ? "{routes} path" : "{routes} paths", { routes: summary.routes })} · ${state}`;
 }
 function useLeadRoutes(leadId, actions) {
   const [routes, setRoutes] = (0, import_react48.useState)(null);

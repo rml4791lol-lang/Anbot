@@ -555,6 +555,7 @@ export const KO = {
   'Light theme': '밝은 테마',
   'Copy the team folder': '팀 폴더 복사',
   'Copied: {path}': '복사됨: {path}',
+  '{routes} path': '{routes} 경로',
   '{routes} paths': '{routes} 경로',
   '{count} blocked': '{count}개 막힘',
   '{done}/{steps} done': '{done}/{steps} 완료',

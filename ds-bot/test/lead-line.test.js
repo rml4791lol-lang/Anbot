@@ -14,5 +14,5 @@ test('a lead line names the paths and what waits in them', () => {
 
 test('a response without a summary counts its own stages', () => {
   assert.equal(leadLineOf([route('done'), route('pending')]), '2 paths · 1/2 done')
-  assert.equal(leadLineOf([route('stuck')]), '1 paths · 1 blocked')
+  assert.equal(leadLineOf([route('stuck')]), '1 path · 1 blocked')
 })
