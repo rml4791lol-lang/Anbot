@@ -4,10 +4,10 @@
 
 ## 怎么跑
 
-- 用一个独立的 Node 脚本，直接加载仓库 `app/` 里已经装好的 `playwright-core`，无头启动 Chromium（第一次先按 `AGENTS.md` 跑 `npx playwright-core install --only-shell chromium`，或用系统 Chrome 的 `channel: 'chrome'`）。不要依赖编辑器或代理自带的浏览器工具：一次完整扫描的步骤多，工具调用会先超时。
+- 用一个独立的 Node 脚本，直接加载仓库里已经装好的 `playwright-core`：`ds-bot/package.json` 声明了它，装插件的依赖时一起装上（桌面应用的 `app/node_modules` 里也有一份）。无头启动 Chromium（第一次先按 `AGENTS.md` 跑 `npx playwright-core install --only-shell chromium`，或用系统 Chrome 的 `channel: 'chrome'`）。不要依赖编辑器或代理自带的浏览器工具：一次完整扫描的步骤多，工具调用会先超时。
 
   ```js
-  const { chromium } = createRequire('<仓库>/app/node_modules/package.json')('playwright-core')
+  const { chromium } = createRequire('<仓库>/ds-bot/package.json')('playwright-core')
   const browser = await chromium.launch({ headless: true })
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: 'zh-CN' })
   ```
