@@ -28,7 +28,7 @@
 | `packs` | `object[]` | `buildBot` 的 `packs` | 已有（`roster.js`） |
 | `agentPreset` | `string?` | `buildBot` 的 `agentPreset` | 已有（`roster.js`） |
 | `presetBinding` | `object?` | `buildBot` 的 `presetBinding` | 已有（`roster.js`） |
-| `skillShortlist` | `string[]?` | `buildBot` 的 `skillShortlist`；`readSkillShortlist` | 已有（`roster.js`） |
+| `skillShortlist` | `string[]?` | `buildBot` 的 `skillShortlist`；`readSkillShortlist`（`ds-bot/src/host/skill-shortlist.js`） | 已有（`roster.js`） |
 | `spec` | `object?` | `buildBot` 的 `spec`；`SPEC_FIELDS`（`ds-bot/src/host/bot-contract.js`） | 已有（`bot-contract.js`） |
 | `sessionId` | `string` | `view` 的 `sessionId: rt.chatOf(bot.id)` | 已有（`channel.js`） |
 | `parts` | `string[]` | `view` 的 `parts`（`segments`） | 已有（`channel.js`） |
@@ -183,7 +183,7 @@
 | `tier` | `'anbot' \| 'main' \| 'pro'` | 从 `state.mainBotIds` 推（设计说明 §10.1） | 这次做（#93） |
 | `origin` | `'builtin' \| 'native' \| 'market' \| 'custom'` | 设计说明 §6 | 还没接 |
 | `role` | `string` | `buildBot` 的 `role` | 已有（`roster.js`） |
-| `status` | `'working' \| 'idle'` | 从 `useActivity` / `botState` 推（`ds-bot/src/client/mark.js`）；设计说明 §6 | 这次做（#93） |
+| `status` | `'working' \| 'idle'` | 从 `botState`（`ds-bot/src/client/mark.js`）和 `activity`（`ds-bot/src/client/index.js` 的 source）推；设计说明 §6 | 这次做（#93） |
 | `tags` | `{ kind: 'fixed' \| 'earned' \| 'remark', text: string }[]` | 设计说明 §6；名册现在只有 `sectionId` | 还没接 |
 | `avatar.shape` | `string?` | `avatar.shape`（`roster.js`） | 已有（`roster.js`） |
 | `avatar.image` | `string?` | `avatar.image`（`roster.js`） | 已有（`roster.js`） |
@@ -410,7 +410,7 @@
 | `sessionId` | `string` | `sessionOf(entry)` | 已有（`schedules.js`） |
 | `title` | `string` | `entry.title` | 已有（`schedules.js`） |
 | `prompt` | `string` | `entry.prompt` | 已有（`schedules.js`） |
-| `kind` | `'at' \| 'after' \| 'every' \| 'daily' \| 'weekly' \| 'cron'` | `timingOf` / `reminderOf` | 已有（`schedules.js`） |
+| `kind` | `'at' \| 'after' \| 'every' \| 'daily' \| 'weekly' \| 'cron'` | `timingOf`（建的时候）；`requestOf` 认得 `after` 和 `at`（`ds-bot/src/host/schedules.js`） | 已有（`schedules.js`） |
 | `status` | `string` | `entry.status`（DSH 服务） | 已有（`schedules.js`） |
 | `scheduledAt` | `string` | `entry.scheduledAt` | 已有（`schedules.js`） |
 | `time` | `string?` | `entry.time` | 已有（`schedules.js`） |
