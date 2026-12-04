@@ -144,12 +144,20 @@ test('a work ticket or a waiting approval marks the stage stuck', () => {
   const active = goalWith([stage('s1', 'Now', 'active', [task('t1', 'working')])])
   const taskId = 'goal:g1:s1:t1'
   assert.equal(stageStateOf(active, 0, { works: [work(taskId, 'needs-review')] }), 'stuck')
-  assert.equal(stageStateOf(active, 0, { works: [work(taskId, 'need_input')] }), 'stuck')
+  assert.equal(stageStateOf(active, 0, { works: { w: work(taskId, 'need_input') } }), 'stuck')
   assert.equal(stageStateOf(active, 0, { works: [work(taskId, 'open')] }), 'working')
   assert.equal(stageStateOf(active, 0, { works: [work('goal:g1:s2:t9', 'needs-review')] }), 'working')
   assert.equal(stageStateOf(active, 0, { approvals: [{ botId: 'b-t1', roomId: 'r1' }], roomId: 'r1' }), 'stuck')
   assert.equal(stageStateOf(active, 0, { approvals: [{ botId: 'b-t1', roomId: 'r2' }], roomId: 'r1' }), 'working')
   assert.equal(stageStateOf(active, 0, { approvals: [{ botId: 'b-other', roomId: 'r1' }], roomId: 'r1' }), 'working')
+})
+
+test('a roster may carry its Bots as the client list, not only the host map', () => {
+  const bots = [bot('anbot'), bot('lead'), bot('p', { managers: ['lead'] })]
+  const roster = { mainBotIds: ['anbot', 'lead'], bots }
+  assert.equal(tierOf(roster, 'p'), 'professional')
+  assert.equal(ownerOf(roster, 'p'), 'lead')
+  assert.deepEqual(pyramidOf(roster).leads[0].bots.map(b => b.id), ['p'])
 })
 
 test('a route carries the Goal and its stages, with the last stage marked as the end', () => {

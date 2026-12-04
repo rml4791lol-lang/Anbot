@@ -139,10 +139,12 @@ export function stageStateOf(goal, index, facts = {}) {
   if (stage.status !== 'active') return 'pending'
   const tasks = Array.isArray(stage.tasks) ? stage.tasks : []
   const bound = new Set(tasks.map(task => `goal:${goal.id}:${stage.id}:${task.id}`))
-  const blockedWork = (facts.works ?? []).some(work => (work?.state === 'needs-review' || work?.state === 'need_input')
+  const works = Array.isArray(facts.works) ? facts.works : Object.values(facts.works ?? {})
+  const approvals = Array.isArray(facts.approvals) ? facts.approvals : Object.values(facts.approvals ?? {})
+  const blockedWork = works.some(work => (work?.state === 'needs-review' || work?.state === 'need_input')
     && typeof work.goalTask?.taskId === 'string' && bound.has(work.goalTask.taskId))
   const blockedTask = tasks.some(task => task.status === 'needs-review')
-  const waiting = (facts.approvals ?? []).some((approval) => {
+  const waiting = approvals.some((approval) => {
     if (typeof approval?.botId !== 'string' || !tasks.some(task => task.botId === approval.botId)) return false
     return facts.roomId === undefined ? approval.roomId === undefined : approval.roomId === facts.roomId
   })
