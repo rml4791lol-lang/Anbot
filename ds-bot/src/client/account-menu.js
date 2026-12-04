@@ -218,7 +218,7 @@ export function AccountSeat({ actions, roster }) {
 }
 
 export const ACCOUNT_MENU_CSS = `
-.bt-am{width:268px;padding:4px 6px 6px}
+.bt-am{width:268px;padding:4px 6px 6px;background:var(--bt-card);border-color:var(--bt-line-2);-webkit-backdrop-filter:none;backdrop-filter:none}
 .bt-am-head{display:flex;align-items:center;gap:12px;min-width:0;padding:10px 10px 12px}
 .bt-am-face{width:40px;height:40px;background:var(--bt-hover);color:var(--bt-ink-2)}
 .bt-am-who{flex:1;min-width:0}
