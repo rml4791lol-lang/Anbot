@@ -5,7 +5,7 @@
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from '@client/i18n.js'
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloudDownloadIcon, CopyIcon, ExpandIcon, GaugeIcon, GlobeIcon, PaletteIcon, PersonIcon, ShieldIcon, StackIcon } from '@client/icons.js'
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloudDownloadIcon, CopyIcon, ExpandIcon, GaugeIcon, GlobeIcon, PaletteIcon, PersonIcon, StackIcon, StarLineIcon } from '@client/icons.js'
 import { stepMenuFocus, useViewport } from '@client/motion.js'
 import { above, setLook, useLook } from './look.js'
 
@@ -24,7 +24,7 @@ const CHOICES = {
   zoom: { title: 'Interface size', icon: ExpandIcon, options: [[0.9, '90%'], [1, '100%'], [1.15, '115%'], [1.3, '130%']], current: look => look.zoom, pick: zoom => setLook({ zoom }) },
 }
 // The rows without an arrow: each opens a page.
-const PAGES = [['usage', 'Usage', GaugeIcon, actions => actions.openSettings('usage')], ['updates', 'Updates', CloudDownloadIcon, actions => actions.openSettings('about')], ['me', 'Your rules', ShieldIcon, actions => actions.openAccount()]]
+const PAGES = [['usage', 'Usage', GaugeIcon, actions => actions.openSettings('usage')], ['updates', 'Updates', CloudDownloadIcon, actions => actions.openSettings('about')], ['plan', 'Upgrade plan', StarLineIcon, actions => actions.openPlan()]]
 
 const copyText = async text => {
   try { await navigator.clipboard.writeText(text) } catch {

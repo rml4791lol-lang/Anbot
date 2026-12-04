@@ -17,7 +17,7 @@ import { WorkbenchView, ModulePage } from './workbench.js'
 import { FilesTool, NotesTool } from './tools.js'
 import { BotCard } from './bot-card.js'
 import { DeskView } from './desk-view.js'
-import { MePage, Palette, RealPage } from './pages.js'
+import { Palette, PlanPage, RealPage } from './pages.js'
 import { Proposal, botFromProposal, draftProposal, isBotRequest, reviseProposal } from './propose.js'
 import { DEMO_OFFERS, GOALS } from './goals-demo.js'
 import { routesOf } from './routes.js'
@@ -220,7 +220,7 @@ const actions = {
   openModule: id => panelInfo.set({ activePanelId: `module:${id}` }),
   // From a step of the lead page or a Bot's card: its lead's conversation, about that step or Bot.
   tellAbout: (leadId, proId) => openView(leadId, proId ? `关于${roster.getSnapshot().byId[proId]?.name ?? ''}：` : '关于这一步：'),
-  openAccount: () => panelInfo.set({ activePanelId: 'account' }),
+  openPlan: () => panelInfo.set({ activePanelId: 'plan' }),
   accountName: () => '小林',
   openPalette: () => ui.set(value => ({ ...value, palette: true })),
   closePalette: () => ui.set(value => ({ ...value, palette: false })),
@@ -390,7 +390,7 @@ function Main({ panel, snapshot, mods }) {
   if (kind === 'bot') return h(BotCard, { botId: id, saying: threads.get(id)?.at(-1)?.text ?? '', roster: snapshot, goals: GOALS, actions: given, run: promise => Promise.resolve(promise).then(() => true, () => false),
     onTell: actions.tellAbout, onDex: () => actions.selectPanel('dex'), onArchive: setArchived })
   if (kind === 'schedules' || kind === 'plugins' || kind === 'phone') return h(RealPage, { id: kind, roster: snapshot, actions: given })
-  if (kind === 'account') return h(MePage, { name: '小林', onSettings: () => actions.openSettings('overview') })
+  if (kind === 'plan') return h(PlanPage, { actions: given })
   return h(Thread)
 }
 
@@ -470,14 +470,8 @@ export const PROTO_TEXT = {
     '{what}: {value}': '{what}：{value}', 'What should change? For example: call it 顺风耳, put it under 厨师': '哪里要改？比如：叫顺风耳，归厨师管', 'What should change': '哪里要改',
     Send: '发送', Agree: '同意', 'Change something': '改一下', 'All right, not for now.': '好，先不建。', 'See it': '去看看',
     '{name} is on the team now, under {lead}.': '{name} 进团队了，归{lead}管。', 'Just turned on · {names} takes its first task': '刚启用 · {names} 在接第一单活',
-    // Search, the person's page, the real pages
+    // Search and the real pages
     Search: '搜索', Page: '页面', Module: '模块', Bot: 'Bot', 'Search Bots, modules and pages': '搜 Bot、模块和页面', 'Nothing matches.': '没有找到。',
-    'This is you. Anbot reads these rules before it acts.': '这是你。Anbot 做事之前先读这些。', 'Only you can': '只能你做的', 'The rest': '其它',
-    'Show me a few of what is scheduled before it goes out': '新排的内容先给我看几条', 'New pieces wait for a look until you let them go.': '排好的先等你过目，你放了才发。',
-    'Ask before spending money': '花钱的事先问我', 'Anything that costs, or signs up somewhere, waits for you.': '要花钱、要注册的，都等你点头。',
-    'A new Bot is proposed, never made on the spot': '建 Bot 先给方案，不当场建', 'Anbot sorts it out and you agree.': 'Anbot 整理好，你同意了才建。',
-    'Signing in by a code only you can scan': '扫码登录', 'The windows only a person can click on a platform': '平台上只有人能点的弹窗', 'A new working folder, a new lead, an outside account': '新的工作文件夹、新的负责人、外面的账号',
-    'Language, look, models, connections and updates.': '语言、外观、模型、连接和更新。',
     'Anbot and the leads keep these, and they run on time. You can pause one, drop it, or ask its lead.': '这些是 Anbot 和负责人定的活，到点自己跑。你可以暂停、删掉，或让负责人改。',
     Phone: '手机', 'Writing…': '在写…',
     'Add a Bot': '加一个 Bot', 'I want to post on Douyin': '我要发抖音', 'What is everyone doing': '大家都在做什么', 'Open the publishing desk': '打开发布台', Anbot: 'Anbot',

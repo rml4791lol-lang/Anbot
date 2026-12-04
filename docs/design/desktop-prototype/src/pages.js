@@ -1,13 +1,11 @@
 // What the column's fixed entries open in the main area when the page is the plugin's own
 // (自动化, 插件, 手机): the real page, in the real settings page's layout. And what the prototype
-// adds around the real pages: the search palette and the person's own page.
+// adds around the real pages: the search palette and the plans page.
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { PluginsPage } from '@client/plugins-page.js'
 import { SchedulesPage } from '@client/schedules.js'
 import { PhonePage } from '@client/phone-page.js'
-import { Switch } from '@client/bot-settings.js'
-import { ChevronRightIcon } from '@client/icons.js'
 import { BotAvatar, RoomAvatar } from '@client/mark.js'
 import { t } from '@client/i18n.js'
 
@@ -74,30 +72,34 @@ export function Palette({ roster, modules, onPick, onClose }) {
             h('span', { className: 'bt-pal-kind' }, KIND[item.kind]))))))), document.body)
 }
 
-// The person's own page: how Anbot addresses them, the rules they set, and what only they can do.
-const RULES = [
-  ['Show me a few of what is scheduled before it goes out', 'New pieces wait for a look until you let them go.'],
-  ['Ask before spending money', 'Anything that costs, or signs up somewhere, waits for you.'],
-  ['A new Bot is proposed, never made on the spot', 'Anbot sorts it out and you agree.'],
+// The plans page: the draft the owner will change. Names, prices and limits are made up.
+// A line reads as written; a count in it becomes {count}, so the Chinese row can place it.
+const PLANS = [
+  { id: 'free', name: 'Free', price: '¥0', per: '', includes: ['Up to 3 professional Bots', 'Up to 5 scheduled tasks', 'Up to 1 working folder'] },
+  { id: 'basic', name: 'Basic', price: '¥29', per: 'a month', includes: ['Up to 20 professional Bots', 'Up to 50 scheduled tasks', 'Up to 5 working folders'] },
+  { id: 'pro', name: 'Pro', price: '¥99', per: 'a month', includes: ['Unlimited professional Bots', 'Unlimited scheduled tasks', 'Unlimited working folders'] },
 ]
-const YOURS = ['Signing in by a code only you can scan', 'The windows only a person can click on a platform', 'A new working folder, a new lead, an outside account']
+const CURRENT_PLAN = 'free'
 
-export function MePage({ name, onSettings }) {
-  const [rules, setRules] = useState(RULES.map(() => true))
-  return h('div', { className: 'bt-me' },
-    h('header', { className: 'bt-page-head' }, h('h1', null, name), h('span', { className: 'bt-page-sum' }, t('This is you. Anbot reads these rules before it acts.'))),
-    h('div', { className: 'bt-me-body' },
-      h('section', { className: 'bt-me-card' },
-        h('h2', null, t('Your rules')),
-        h('ul', null, RULES.map(([title, why], index) => h('li', { key: title },
-          h('div', { className: 'bt-set-copy' }, h('span', null, t(title)), h('span', { className: 'bt-set-hint' }, t(why))),
-          h(Switch, { on: rules[index], label: t(title), onChange: on => setRules(current => current.map((value, i) => (i === index ? on : value))) }))))),
-      h('section', { className: 'bt-me-card' },
-        h('h2', null, t('Only you can')),
-        h('ul', { className: 'bt-me-yours' }, YOURS.map(text => h('li', { key: text }, t(text))))),
-      h('section', { className: 'bt-me-card' },
-        h('h2', null, t('The rest')),
-        h('button', { type: 'button', className: 'bt-set-row bt-me-more', onClick: onSettings }, h('span', { className: 'bt-set-copy' }, h('span', null, t('Settings')), h('span', { className: 'bt-set-hint' }, t('Language, look, models, connections and updates.'))), h(ChevronRightIcon)))))
+const includeLine = line => {
+  const upTo = /^Up to (\d+) (.+)$/u.exec(line)
+  return upTo ? t(`Up to {count} ${upTo[2]}`, { count: upTo[1] }) : t(line)
+}
+
+export function PlanPage({ actions }) {
+  const current = PLANS.find(plan => plan.id === CURRENT_PLAN) ?? PLANS[0]
+  const cards = PLANS.map(plan => h('section', { key: plan.id, className: 'bt-plan-card' },
+    h('h2', null, t(plan.name)),
+    h('div', { className: 'bt-plan-price' }, h('strong', null, plan.price), plan.per ? h('span', null, t(plan.per)) : null),
+    h('ul', null, plan.includes.map(line => h('li', { key: line }, includeLine(line)))),
+    plan.id === current.id
+      ? h('span', { className: 'bt-plan-now' }, t('Your plan now'))
+      : h('button', { type: 'button', className: 'bt-soft bt-plan-upgrade', onClick: () => actions.notice(t('Plans are not connected in this prototype.')) }, t('Upgrade'))))
+  return h('div', { className: 'bt-plan' },
+    h('header', { className: 'bt-page-head' },
+      h('h1', null, t('Plans')),
+      h('span', { className: 'bt-page-sum' }, t('Your plan now: {name}', { name: t(current.name) }))),
+    h('div', { className: 'bt-plan-body' }, cards))
 }
 
 export const PAGES_CSS = `
@@ -117,18 +119,17 @@ export const PAGES_CSS = `
 .bt-pal-hint{min-width:0;color:var(--bt-ink-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-pal-kind{margin-left:auto;flex:none;color:var(--bt-ink-3);font-size:12px}
 .bt-pal-none{padding:14px 12px;color:var(--bt-ink-2);font-size:13px}
-.bt-me{flex:1;min-height:0;overflow-y:auto;padding:22px 46px 28px 28px;scrollbar-width:thin}
-.bt-me-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start;gap:14px;margin-top:14px}
-.bt-me-card{min-width:0;padding:14px 16px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line-2)}
-.bt-me-card h2{margin:0 0 6px;color:var(--bt-ink-2);font-size:12px;line-height:16px;font-weight:500}
-.bt-me-card ul{margin:0;padding:0;list-style:none}
-.bt-me-card li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--bt-line)}
-.bt-me-card li:first-child{border-top:0}
-.bt-me-card li .bt-set-copy{flex:1;min-width:0}
-.bt-me-yours li{color:var(--bt-ink);font-size:13px;line-height:19px}
-.bt-me-more{display:flex;align-items:center;gap:10px;width:100%;padding:8px 0;border:0;border-radius:0;background:transparent;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
-.bt-me-more:hover{color:var(--bt-ink-2)}
-.bt-me-more .bt-set-copy{flex:1;min-width:0}
-.bt-me-more svg{flex:none;color:var(--bt-ink-3)}
+.bt-plan{flex:1;min-height:0;overflow-y:auto;padding:22px 46px 28px 28px;scrollbar-width:thin}
+.bt-plan-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));align-items:start;gap:14px;margin-top:14px}
+.bt-plan-card{display:flex;flex-direction:column;min-width:0;min-height:238px;padding:16px 18px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line-2)}
+.bt-plan-card h2{margin:0;color:var(--bt-ink);font-size:15px;line-height:20px;font-weight:600}
+.bt-plan-price{display:flex;align-items:baseline;gap:6px;margin:8px 0 6px}
+.bt-plan-price strong{font-size:30px;line-height:34px;font-weight:600;letter-spacing:-.01em}
+.bt-plan-price span{color:var(--bt-ink-3);font-size:12px;line-height:16px}
+.bt-plan-card ul{flex:1;margin:4px 0 12px;padding:0;list-style:none}
+.bt-plan-card li{padding:8px 0;border-top:1px solid var(--bt-line);color:var(--bt-ink-2);font-size:13px;line-height:19px}
+.bt-plan-card li:first-child{border-top:0}
+.bt-plan-now{display:block;margin-top:auto;padding:7px 0;color:var(--bt-ink-3);font-size:12px;line-height:18px}
+.bt-plan-upgrade{width:100%;margin-top:auto}
 @media (prefers-reduced-motion:reduce){.bt-pal{animation:none}}
 `
