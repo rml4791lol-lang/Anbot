@@ -3,7 +3,7 @@
 // The rules are in docs/plans/2026-12-03-evolution-and-grades.md. The view reads one shape only
 // (the dex contract); dex-demo.js provides it with labelled demo data until the growth read
 // model lands and takes its place.
-import { createElement as h, Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
 import { BotMark } from './mark.js'
 import { ANBOT_MARKS } from './marks/anbot-assets.js'
 import { PERSONA_AVATARS } from './marks/personas.js'
@@ -121,14 +121,15 @@ function EvidenceList({ rows }) {
 
 // One Bot up close: the character on its pedestal, its grade and what the grade rests on, its
 // tags, its forms, and the evolution invitation when the Host has offered one.
-function Specimen({ entry, onInvite }) {
+function Specimen({ entry, onInvite, inviteRef }) {
   const [openDim, setOpenDim] = useState(null)
   const [editing, setEditing] = useState(false)
-  const [remark, setRemark] = useState(entry.remark)
-  useEffect(() => { setOpenDim(null); setEditing(false); setRemark(entry.remark) }, [entry.id])
+  const [remark, setRemark] = useState('')
+  useEffect(() => { setOpenDim(null); setEditing(false); setRemark('') }, [entry.id])
   const working = entry.status === 'working'
   const tags = entry.tags.filter(tag => tag.kind !== 'remark')
   const remarkTag = entry.tags.find(tag => tag.kind === 'remark')
+  const shownRemark = remark || remarkTag?.text || t('Add a remark')
   const last = entry.lineage.length - 1
   const rowsFor = dim => (entry.evidenceRows ?? []).filter(row => dim.key === 'completion' || row.fit.ok !== null)
   const count = entry.evidence === 0 ? t('No samples') : t('{count} evidence', { count: entry.evidence })
@@ -163,11 +164,11 @@ function Specimen({ entry, onInvite }) {
         h('div', { className: 'bt-dex-kv' }, h('span', null, t('Remark')),
           editing
             ? h('input', {
-              className: 'bt-dex-input', defaultValue: remark, maxLength: 40, 'aria-label': t('Remark'), autoFocus: true,
-              onKeyDown: event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { event.currentTarget.value = remark; event.currentTarget.blur() } },
+              className: 'bt-dex-input', defaultValue: shownRemark, maxLength: 40, 'aria-label': t('Remark'), autoFocus: true,
+              onKeyDown: event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { event.currentTarget.value = shownRemark; event.currentTarget.blur() } },
               onBlur: event => { setRemark(event.currentTarget.value.trim()); setEditing(false) },
             })
-            : h('button', { type: 'button', className: 'bt-dex-tag remark as-button', onClick: () => setEditing(true) }, h(PencilIcon), remarkTag?.text || t('Add a remark')))),
+            : h('button', { type: 'button', className: 'bt-dex-tag remark as-button', onClick: () => setEditing(true) }, h(PencilIcon), shownRemark))),
       h('section', { className: 'bt-dex-sec' }, h('h4', null, t('Form')),
         h('div', { className: 'bt-dex-family' }, entry.lineage.map((form, index) => h(Fragment, { key: form.id },
           index > 0 ? h(ChevronRightIcon, { className: 'bt-dex-arrow' }) : null,
@@ -179,15 +180,16 @@ function Specimen({ entry, onInvite }) {
         h('div', { className: 'bt-dex-lore' }, entry.entry.map((line, index) => h('p', { key: String(index) }, line)))) : null,
       entry.offers.length > 0 ? h('div', { className: 'bt-dex-invite' }, h(StarLineIcon),
         h('p', null, h('b', null, t('Ready to evolve')), h('br'), t('{count} branches to choose from', { count: entry.offers[0].branches.length })),
-        h('button', { type: 'button', className: 'bt-dex-btn', onClick: onInvite }, t('See the branches'))) : null))
+        h('button', { ref: inviteRef, type: 'button', className: 'bt-dex-btn', onClick: onInvite }, t('See the branches'))) : null))
 }
 
 // The evolution invitation: pick a branch, confirm (it cannot be undone), see the result.
-function InviteDialog({ entry, onEvolve, onClose }) {
+export function InviteDialog({ entry, onEvolve, onClose }) {
   const [step, setStep] = useState('pick')
   const [picked, setPicked] = useState(null)
+  const [notice, setNotice] = useState('')
   const ref = useRef(null)
-  useEffect(() => { ref.current?.focus() }, [])
+  useEffect(() => { ref.current?.focus() }, [step])
   useEffect(() => {
     const onKey = event => {
       if (event.key === 'Escape') { onClose(); return }
@@ -204,7 +206,15 @@ function InviteDialog({ entry, onEvolve, onClose }) {
   }, [onClose])
   const branches = entry.offers[0]?.branches ?? []
   const shaped = branch => (branch.shape === undefined ? entry : { ...entry, avatar: { shape: branch.shape }, shiny: false })
-  const confirm = () => { onEvolve(entry.offers[0].id, picked.id); setStep('done') }
+  const confirm = () => {
+    try {
+      onEvolve(entry.offers[0].id, picked.id)
+      setNotice('')
+      setStep('done')
+    } catch {
+      setNotice(t('The evolution is no longer available.'))
+    }
+  }
   const body = step === 'pick'
     ? [h('h2', { key: 'title', id: 'bt-dex-dlg-title' }, t('{name} can evolve', { name: entry.name })),
       h('p', { key: 'lead', className: 'bt-dex-lead' }, t('Pick a direction, or stay as you are. Each branch says what changes.')),
@@ -213,7 +223,7 @@ function InviteDialog({ entry, onEvolve, onClose }) {
         h('div', { className: 'bt-dex-branchhead' }, h(Face, { entry: shaped(branch), size: 56 }),
           h('span', { className: 'bt-dex-branchid' }, h('b', null, branch.title), h('span', { className: `bt-dex-tag${branch.kind === 'variant' ? ' earned' : ''}` }, word(KIND, branch.kind)))),
         h('ul', null, branch.changes.map((change, index) => h('li', { key: String(index) }, change))),
-        h('button', { type: 'button', className: 'bt-dex-btn', onClick: () => { setPicked(branch); setStep('confirm') } }, t('Choose this'))))),
+        h('button', { type: 'button', className: 'bt-dex-btn', onClick: () => { setPicked(branch); setNotice(''); setStep('confirm') } }, t('Choose this'))))),
       h('div', { key: 'foot', className: 'bt-dex-dialogfoot' }, h('button', { type: 'button', className: 'bt-dex-btn soft', onClick: onClose }, t('Cancel')))]
     : step === 'confirm'
       ? [h('h2', { key: 'title', id: 'bt-dex-dlg-title' }, t('Evolve into "{name}"?', { name: picked.title })),
@@ -221,8 +231,9 @@ function InviteDialog({ entry, onEvolve, onClose }) {
           ? t('The name, the look and the abilities change. The name comes from the name library: you cannot change it, only add a remark.')
           : t('The name and the look stay. The capability pack, the skills and the evaluation are upgraded.')),
         h('span', { key: 'warn', className: 'bt-dex-warn' }, t('This step cannot be undone')),
+        notice ? h('p', { key: 'notice', className: 'bt-dex-notice', role: 'alert' }, notice) : null,
         h('div', { key: 'foot', className: 'bt-dex-dialogfoot' },
-          h('button', { type: 'button', className: 'bt-dex-btn soft', onClick: () => setStep('pick') }, t('Let me think')),
+          h('button', { type: 'button', className: 'bt-dex-btn soft', onClick: () => { setNotice(''); setStep('pick') } }, t('Let me think')),
           h('button', { type: 'button', className: 'bt-dex-btn primary', onClick: confirm }, t('Evolve')))]
       : h('div', { className: 'bt-dex-done' },
         h(Face, { entry: shaped(picked), size: 88 }),
@@ -246,13 +257,20 @@ export function DexView() {
   const [sort, setSort] = useState({ grade: 'desc', evidence: 'desc' })
   const [selected, setSelected] = useState(() => dexList()[0]?.id ?? null)
   const [inviting, setInviting] = useState(false)
-  const query = useMemo(() => ({ grade, shiny, evolvable, q }), [grade, shiny, evolvable, q])
-  const rows = useMemo(() => dexList(query), [query])
-  const all = useMemo(() => dexList(), [])
-  const counts = useMemo(() => DEX_GRADES.map(letter => all.filter(entry => entry.grade.letter === letter).length), [all])
+  const inviteRef = useRef(null)
+  const wasInviting = useRef(false)
+  // A language switch re-renders the page; nothing here may keep a translated string.
+  const query = { grade, shiny, evolvable, q }
+  const rows = dexList(query)
+  const all = dexList()
+  const counts = DEX_GRADES.map(letter => all.filter(entry => entry.grade.letter === letter).length)
   // A filter that hides the chosen Bot shows the first one it leaves, without moving the choice.
   const currentId = rows.some(entry => entry.id === selected) ? selected : (rows[0]?.id ?? null)
-  const detail = useMemo(() => (currentId === null ? undefined : dexDetail(currentId)), [currentId])
+  const detail = currentId === null ? undefined : dexDetail(currentId)
+  useEffect(() => {
+    if (wasInviting.current && !inviting) inviteRef.current?.focus()
+    wasInviting.current = inviting
+  }, [inviting])
   const dialog = inviting && detail !== undefined && detail.offers.length > 0 ? detail : undefined
   const toggleSort = field => setSort(state => ({ ...state, [field]: state[field] === 'desc' ? 'asc' : 'desc' }))
   const clear = () => { setGrade('all'); setShiny(false); setEvolvable(false); setQ('') }
@@ -281,7 +299,7 @@ export function DexView() {
         : layout === 'cards'
           ? h(Wall, { rows, selected: currentId, onOpen: setSelected })
           : h(Roster, { rows, selected: currentId, onOpen: setSelected, sort, onSort: toggleSort })),
-      detail === undefined ? null : h(Specimen, { entry: detail, onInvite: () => setInviting(true) })),
+      detail === undefined ? null : h(Specimen, { entry: detail, onInvite: () => setInviting(true), inviteRef })),
     dialog === undefined ? null : h(InviteDialog, {
       entry: dialog, onClose: () => setInviting(false),
       onEvolve: (offerId, branchId) => { dexAccept(dialog.id, offerId, branchId) },
@@ -289,7 +307,7 @@ export function DexView() {
 }
 
 export const DEX_CSS = `
-.bt-dex{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;container-type:inline-size;container-name:bt-dex;padding:16px 46px 0 22px;color:var(--bt-ink)}
+.bt-dex{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;container-type:inline-size;container-name:bt-dex;padding:calc(16px + var(--dsh-frame-top-clearance,0px)) 46px 0 calc(22px + var(--dsh-frame-leading-clearance,0px));color:var(--bt-ink)}
 .bt-dex-head{flex:none;display:flex;align-items:center;gap:10px;min-height:34px}
 .bt-dex-head h2{margin:0;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.01em}
 .bt-dex-count{color:var(--bt-ink-3);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
@@ -454,6 +472,7 @@ export const DEX_CSS = `
 .bt-dex-dialog h2{margin:0;font-size:16px;line-height:22px;font-weight:600;letter-spacing:-.01em}
 .bt-dex-lead{margin:6px 0 8px;color:var(--bt-ink-2);font-size:12px;line-height:17px}
 .bt-dex-warn{display:inline-flex;align-items:center;gap:5px;color:var(--bt-ink-3);font-size:10px;line-height:14px}
+.bt-dex-notice{margin:8px 0 0;color:var(--bt-danger);font-size:11px;line-height:15px}
 .bt-dex-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0 14px}
 .bt-dex-branch{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
 .bt-dex-branchhead{display:flex;align-items:center;gap:10px}

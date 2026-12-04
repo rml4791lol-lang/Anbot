@@ -2,7 +2,7 @@
 
 export const ES = {
   // Dex (dex-view.js, sidebar.js)
-  Dex: 'Dex',
+  Dex: 'Colección',
   Flagship: 'Insignia',
   'Industry lead': 'Líder del sector',
   'Pro Bot': 'Bot profesional',
@@ -59,6 +59,7 @@ export const ES = {
   'The look is in place, and "{name}" is now a preset in the roster: new Bots can be made from it.': 'La apariencia ya está, y "{name}" ahora es un preajuste de la plantilla: se pueden crear nuevos Bots a partir de él.',
   '{name} is still {name}; the capability pack and the evaluation are upgraded.': '{name} sigue siendo {name}; el paquete de capacidades y la evaluación se han mejorado.',
   'The new evaluation evidence queues up; the grade is recomputed when it is in.': 'La nueva evidencia de evaluación se pone en cola; el grado se recalcula cuando llega.',
+  'The evolution is no longer available.': 'Esta evolución ya no está disponible.',
   'See it': 'Verlo',
   Filters: 'Filtros',
   'All grades': 'Todos los grados',

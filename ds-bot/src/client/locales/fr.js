@@ -59,6 +59,7 @@ export const FR = {
   'The look is in place, and "{name}" is now a preset in the roster: new Bots can be made from it.': 'L’apparence est en place, et « {name} » est désormais un préréglage dans la liste : de nouveaux Bots peuvent en être créés.',
   '{name} is still {name}; the capability pack and the evaluation are upgraded.': '{name} reste {name} ; le pack de capacités et l’évaluation sont améliorés.',
   'The new evaluation evidence queues up; the grade is recomputed when it is in.': 'Les nouvelles preuves d’évaluation sont en attente ; le niveau est recalculé à leur arrivée.',
+  'The evolution is no longer available.': 'Cette évolution n’est plus disponible.',
   'See it': 'Aller voir',
   'Filters': 'Filtres',
   'All grades': 'Tous les niveaux',

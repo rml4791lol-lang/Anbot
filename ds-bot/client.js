@@ -187,6 +187,7 @@ var JA = {
   'The look is in place, and "{name}" is now a preset in the roster: new Bots can be made from it.': "見た目は反映され、「{name}」は名簿のプリセットになりました。これを使って新しい Bot を作れます。",
   "{name} is still {name}; the capability pack and the evaluation are upgraded.": "{name} は {name} のまま。能力パックと評価がアップグレードされました。",
   "The new evaluation evidence queues up; the grade is recomputed when it is in.": "新しい評価の根拠はキューに追加され、揃うとグレードが再計算されます。",
+  "The evolution is no longer available.": "この進化は利用できなくなりました。",
   "See it": "見てみる",
   "Filters": "絞り込み",
   "All grades": "全グレード",
@@ -3880,6 +3881,7 @@ var KO = {
   'The look is in place, and "{name}" is now a preset in the roster: new Bots can be made from it.': "외형이 적용되었고, “{name}”은(는) 이제 명단의 프리셋입니다. 이 프리셋으로 새 Bot을 만들 수 있습니다.",
   "{name} is still {name}; the capability pack and the evaluation are upgraded.": "{name}은(는) 여전히 {name}입니다. 기능 팩과 평가가 업그레이드되었습니다.",
   "The new evaluation evidence queues up; the grade is recomputed when it is in.": "새 평가 근거가 대기열에 들어갔습니다. 모두 도착하면 등급을 다시 계산합니다.",
+  "The evolution is no longer available.": "이 진화는 더 이상 사용할 수 없습니다.",
   "See it": "가서 보기",
   Filters: "필터",
   "All grades": "모든 등급",
@@ -7561,7 +7563,7 @@ var DSH_KO = {
 // src/client/locales/es.js
 var ES = {
   // Dex (dex-view.js, sidebar.js)
-  Dex: "Dex",
+  Dex: "Colección",
   Flagship: "Insignia",
   "Industry lead": "Líder del sector",
   "Pro Bot": "Bot profesional",
@@ -7618,6 +7620,7 @@ var ES = {
   'The look is in place, and "{name}" is now a preset in the roster: new Bots can be made from it.': 'La apariencia ya está, y "{name}" ahora es un preajuste de la plantilla: se pueden crear nuevos Bots a partir de él.',
   "{name} is still {name}; the capability pack and the evaluation are upgraded.": "{name} sigue siendo {name}; el paquete de capacidades y la evaluación se han mejorado.",
   "The new evaluation evidence queues up; the grade is recomputed when it is in.": "La nueva evidencia de evaluación se pone en cola; el grado se recalcula cuando llega.",
+  "The evolution is no longer available.": "Esta evolución ya no está disponible.",
   "See it": "Verlo",
   Filters: "Filtros",
   "All grades": "Todos los grados",
@@ -11356,6 +11359,7 @@ var FR = {
   'The look is in place, and "{name}" is now a preset in the roster: new Bots can be made from it.': "L’apparence est en place, et « {name} » est désormais un préréglage dans la liste : de nouveaux Bots peuvent en être créés.",
   "{name} is still {name}; the capability pack and the evaluation are upgraded.": "{name} reste {name} ; le pack de capacités et l’évaluation sont améliorés.",
   "The new evaluation evidence queues up; the grade is recomputed when it is in.": "Les nouvelles preuves d’évaluation sont en attente ; le niveau est recalculé à leur arrivée.",
+  "The evolution is no longer available.": "Cette évolution n’est plus disponible.",
   "See it": "Aller voir",
   "Filters": "Filtres",
   "All grades": "Tous les niveaux",
@@ -15049,6 +15053,7 @@ var DE = {
   'The look is in place, and "{name}" is now a preset in the roster: new Bots can be made from it.': "Das Aussehen steht, und „{name}“ ist jetzt eine Voreinstellung in der Bot-Liste: Neue Bots lassen sich daraus erstellen.",
   "{name} is still {name}; the capability pack and the evaluation are upgraded.": "{name} bleibt {name}; das Fähigkeitspaket und die Bewertung sind aufgewertet.",
   "The new evaluation evidence queues up; the grade is recomputed when it is in.": "Die neuen Bewertungsnachweise stehen in der Warteschlange; sobald sie vorliegen, wird die Güteklasse neu berechnet.",
+  "The evolution is no longer available.": "Diese Entwicklung ist nicht mehr verfügbar.",
   "See it": "Ansehen",
   "Filters": "Filter",
   "All grades": "Alle Güteklassen",
@@ -18789,6 +18794,7 @@ var ZH = {
   'The look is in place, and "{name}" is now a preset in the roster: new Bots can be made from it.': "形象已就位，“{name}”现在是名册里的一个预设：可以用它新建 Bot。",
   "{name} is still {name}; the capability pack and the evaluation are upgraded.": "{name} 还是 {name}；能力包和评测升级了。",
   "The new evaluation evidence queues up; the grade is recomputed when it is in.": "新的评测证据已排队，到齐后重算品级。",
+  "The evolution is no longer available.": "这次进化已不可用。",
   "See it": "去看看",
   "Filters": "筛选",
   "All grades": "全部品级",
@@ -73018,6 +73024,7 @@ var ROSTER = [
   { no: 15, id: "claude", name: "Claude Code", title: "Coding agent", tier: PRO, origin: "native", role: "Engineering", persona: "claude", start: "B", completion: [70, 73], fit: [45, 73], status: "idle", fixed: ["Native"], earned: [] },
   { no: 16, id: "codex", name: "Codex", title: "Coding agent", tier: PRO, origin: "native", role: "Engineering", persona: "gpt", start: "B", completion: [26, 31], fit: [18, 31], status: "idle", fixed: ["Native"], earned: [] }
 ];
+var accepted = /* @__PURE__ */ new Map();
 var OFFERS = {
   engineer: {
     id: "offer-engineer-1",
@@ -73048,7 +73055,7 @@ var offerCopy = (offer) => ({
 });
 function toEntry(source) {
   const grade = gradeOf(source.completion[0], source.completion[1], source.fit[0], source.fit[1]);
-  const offer = OFFERS[source.id];
+  const offer = accepted.has(source.id) ? void 0 : OFFERS[source.id];
   const name = t(source.name);
   const tags = [
     ...source.fixed.map((text) => ({ kind: "fixed", text: t(text) })),
@@ -73107,7 +73114,7 @@ function dexEvidence(id) {
   }).map((row, index) => ({ ...row, task: t(tasks[index % tasks.length]) }));
 }
 function dexOffer(id) {
-  const offer = OFFERS[id];
+  const offer = accepted.has(id) ? void 0 : OFFERS[id];
   return offer === void 0 ? void 0 : offerCopy(offer);
 }
 function dexDetail(id) {
@@ -73127,12 +73134,11 @@ function dexDetail(id) {
     evidenceRows: dexEvidence(id)
   };
 }
-var accepted = /* @__PURE__ */ new Map();
 function dexAccept(id, offerId, branchId) {
   const offer = OFFERS[id];
   if (offer === void 0 || offer.id !== offerId || !offer.branches.some((branch) => branch.id === branchId)) throw new Error("dex: unknown offer or branch");
+  if (accepted.has(id)) throw new Error("dex: this offer is no longer open");
   accepted.set(id, { offerId, branchId });
-  delete OFFERS[id];
   return dexDetail(id);
 }
 var DEX_IS_DEMO = true;
@@ -73285,18 +73291,19 @@ function EvidenceList2({ rows: rows2 }) {
     (0, import_react107.createElement)("time", null, row.at)
   )));
 }
-function Specimen({ entry, onInvite }) {
+function Specimen({ entry, onInvite, inviteRef }) {
   const [openDim, setOpenDim] = (0, import_react107.useState)(null);
   const [editing, setEditing] = (0, import_react107.useState)(false);
-  const [remark, setRemark] = (0, import_react107.useState)(entry.remark);
+  const [remark, setRemark] = (0, import_react107.useState)("");
   (0, import_react107.useEffect)(() => {
     setOpenDim(null);
     setEditing(false);
-    setRemark(entry.remark);
+    setRemark("");
   }, [entry.id]);
   const working = entry.status === "working";
   const tags = entry.tags.filter((tag) => tag.kind !== "remark");
   const remarkTag = entry.tags.find((tag) => tag.kind === "remark");
+  const shownRemark = remark || remarkTag?.text || t("Add a remark");
   const last = entry.lineage.length - 1;
   const rowsFor = (dim2) => (entry.evidenceRows ?? []).filter((row) => dim2.key === "completion" || row.fit.ok !== null);
   const count = entry.evidence === 0 ? t("No samples") : t("{count} evidence", { count: entry.evidence });
@@ -73369,14 +73376,14 @@ function Specimen({ entry, onInvite }) {
           (0, import_react107.createElement)("span", null, t("Remark")),
           editing ? (0, import_react107.createElement)("input", {
             className: "bt-dex-input",
-            defaultValue: remark,
+            defaultValue: shownRemark,
             maxLength: 40,
             "aria-label": t("Remark"),
             autoFocus: true,
             onKeyDown: (event) => {
               if (event.key === "Enter") event.currentTarget.blur();
               if (event.key === "Escape") {
-                event.currentTarget.value = remark;
+                event.currentTarget.value = shownRemark;
                 event.currentTarget.blur();
               }
             },
@@ -73384,7 +73391,7 @@ function Specimen({ entry, onInvite }) {
               setRemark(event.currentTarget.value.trim());
               setEditing(false);
             }
-          }) : (0, import_react107.createElement)("button", { type: "button", className: "bt-dex-tag remark as-button", onClick: () => setEditing(true) }, (0, import_react107.createElement)(PencilIcon), remarkTag?.text || t("Add a remark"))
+          }) : (0, import_react107.createElement)("button", { type: "button", className: "bt-dex-tag remark as-button", onClick: () => setEditing(true) }, (0, import_react107.createElement)(PencilIcon), shownRemark)
         )
       ),
       (0, import_react107.createElement)(
@@ -73414,7 +73421,7 @@ function Specimen({ entry, onInvite }) {
         { className: "bt-dex-invite" },
         (0, import_react107.createElement)(StarLineIcon),
         (0, import_react107.createElement)("p", null, (0, import_react107.createElement)("b", null, t("Ready to evolve")), (0, import_react107.createElement)("br"), t("{count} branches to choose from", { count: entry.offers[0].branches.length })),
-        (0, import_react107.createElement)("button", { type: "button", className: "bt-dex-btn", onClick: onInvite }, t("See the branches"))
+        (0, import_react107.createElement)("button", { ref: inviteRef, type: "button", className: "bt-dex-btn", onClick: onInvite }, t("See the branches"))
       ) : null
     )
   );
@@ -73422,10 +73429,11 @@ function Specimen({ entry, onInvite }) {
 function InviteDialog({ entry, onEvolve, onClose }) {
   const [step, setStep] = (0, import_react107.useState)("pick");
   const [picked, setPicked] = (0, import_react107.useState)(null);
+  const [notice, setNotice] = (0, import_react107.useState)("");
   const ref = (0, import_react107.useRef)(null);
   (0, import_react107.useEffect)(() => {
     ref.current?.focus();
-  }, []);
+  }, [step]);
   (0, import_react107.useEffect)(() => {
     const onKey = (event) => {
       if (event.key === "Escape") {
@@ -73451,8 +73459,13 @@ function InviteDialog({ entry, onEvolve, onClose }) {
   const branches = entry.offers[0]?.branches ?? [];
   const shaped = (branch) => branch.shape === void 0 ? entry : { ...entry, avatar: { shape: branch.shape }, shiny: false };
   const confirm = () => {
-    onEvolve(entry.offers[0].id, picked.id);
-    setStep("done");
+    try {
+      onEvolve(entry.offers[0].id, picked.id);
+      setNotice("");
+      setStep("done");
+    } catch {
+      setNotice(t("The evolution is no longer available."));
+    }
   };
   const body = step === "pick" ? [
     (0, import_react107.createElement)("h2", { key: "title", id: "bt-dex-dlg-title" }, t("{name} can evolve", { name: entry.name })),
@@ -73470,6 +73483,7 @@ function InviteDialog({ entry, onEvolve, onClose }) {
       (0, import_react107.createElement)("ul", null, branch.changes.map((change, index) => (0, import_react107.createElement)("li", { key: String(index) }, change))),
       (0, import_react107.createElement)("button", { type: "button", className: "bt-dex-btn", onClick: () => {
         setPicked(branch);
+        setNotice("");
         setStep("confirm");
       } }, t("Choose this"))
     ))),
@@ -73478,10 +73492,14 @@ function InviteDialog({ entry, onEvolve, onClose }) {
     (0, import_react107.createElement)("h2", { key: "title", id: "bt-dex-dlg-title" }, t('Evolve into "{name}"?', { name: picked.title })),
     (0, import_react107.createElement)("p", { key: "text" }, picked.kind === "variant" ? t("The name, the look and the abilities change. The name comes from the name library: you cannot change it, only add a remark.") : t("The name and the look stay. The capability pack, the skills and the evaluation are upgraded.")),
     (0, import_react107.createElement)("span", { key: "warn", className: "bt-dex-warn" }, t("This step cannot be undone")),
+    notice ? (0, import_react107.createElement)("p", { key: "notice", className: "bt-dex-notice", role: "alert" }, notice) : null,
     (0, import_react107.createElement)(
       "div",
       { key: "foot", className: "bt-dex-dialogfoot" },
-      (0, import_react107.createElement)("button", { type: "button", className: "bt-dex-btn soft", onClick: () => setStep("pick") }, t("Let me think")),
+      (0, import_react107.createElement)("button", { type: "button", className: "bt-dex-btn soft", onClick: () => {
+        setNotice("");
+        setStep("pick");
+      } }, t("Let me think")),
       (0, import_react107.createElement)("button", { type: "button", className: "bt-dex-btn primary", onClick: confirm }, t("Evolve"))
     )
   ] : (0, import_react107.createElement)(
@@ -73516,12 +73534,18 @@ function DexView() {
   const [sort, setSort] = (0, import_react107.useState)({ grade: "desc", evidence: "desc" });
   const [selected, setSelected] = (0, import_react107.useState)(() => dexList()[0]?.id ?? null);
   const [inviting, setInviting] = (0, import_react107.useState)(false);
-  const query = (0, import_react107.useMemo)(() => ({ grade, shiny, evolvable, q }), [grade, shiny, evolvable, q]);
-  const rows2 = (0, import_react107.useMemo)(() => dexList(query), [query]);
-  const all = (0, import_react107.useMemo)(() => dexList(), []);
-  const counts2 = (0, import_react107.useMemo)(() => DEX_GRADES.map((letter) => all.filter((entry) => entry.grade.letter === letter).length), [all]);
+  const inviteRef = (0, import_react107.useRef)(null);
+  const wasInviting = (0, import_react107.useRef)(false);
+  const query = { grade, shiny, evolvable, q };
+  const rows2 = dexList(query);
+  const all = dexList();
+  const counts2 = DEX_GRADES.map((letter) => all.filter((entry) => entry.grade.letter === letter).length);
   const currentId = rows2.some((entry) => entry.id === selected) ? selected : rows2[0]?.id ?? null;
-  const detail = (0, import_react107.useMemo)(() => currentId === null ? void 0 : dexDetail(currentId), [currentId]);
+  const detail = currentId === null ? void 0 : dexDetail(currentId);
+  (0, import_react107.useEffect)(() => {
+    if (wasInviting.current && !inviting) inviteRef.current?.focus();
+    wasInviting.current = inviting;
+  }, [inviting]);
   const dialog = inviting && detail !== void 0 && detail.offers.length > 0 ? detail : void 0;
   const toggleSort = (field) => setSort((state) => ({ ...state, [field]: state[field] === "desc" ? "asc" : "desc" }));
   const clear = () => {
@@ -73579,7 +73603,7 @@ function DexView() {
         (0, import_react107.createElement)("p", null, t("Change a filter, or clear them all.")),
         (0, import_react107.createElement)("button", { type: "button", className: "bt-dex-btn soft", onClick: clear }, t("Clear filters"))
       ) : layout === "cards" ? (0, import_react107.createElement)(Wall, { rows: rows2, selected: currentId, onOpen: setSelected }) : (0, import_react107.createElement)(Roster, { rows: rows2, selected: currentId, onOpen: setSelected, sort, onSort: toggleSort })),
-      detail === void 0 ? null : (0, import_react107.createElement)(Specimen, { entry: detail, onInvite: () => setInviting(true) })
+      detail === void 0 ? null : (0, import_react107.createElement)(Specimen, { entry: detail, onInvite: () => setInviting(true), inviteRef })
     ),
     dialog === void 0 ? null : (0, import_react107.createElement)(InviteDialog, {
       entry: dialog,
@@ -73591,7 +73615,7 @@ function DexView() {
   );
 }
 var DEX_CSS = `
-.bt-dex{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;container-type:inline-size;container-name:bt-dex;padding:16px 46px 0 22px;color:var(--bt-ink)}
+.bt-dex{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;container-type:inline-size;container-name:bt-dex;padding:calc(16px + var(--dsh-frame-top-clearance,0px)) 46px 0 calc(22px + var(--dsh-frame-leading-clearance,0px));color:var(--bt-ink)}
 .bt-dex-head{flex:none;display:flex;align-items:center;gap:10px;min-height:34px}
 .bt-dex-head h2{margin:0;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.01em}
 .bt-dex-count{color:var(--bt-ink-3);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
@@ -73756,6 +73780,7 @@ var DEX_CSS = `
 .bt-dex-dialog h2{margin:0;font-size:16px;line-height:22px;font-weight:600;letter-spacing:-.01em}
 .bt-dex-lead{margin:6px 0 8px;color:var(--bt-ink-2);font-size:12px;line-height:17px}
 .bt-dex-warn{display:inline-flex;align-items:center;gap:5px;color:var(--bt-ink-3);font-size:10px;line-height:14px}
+.bt-dex-notice{margin:8px 0 0;color:var(--bt-danger);font-size:11px;line-height:15px}
 .bt-dex-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0 14px}
 .bt-dex-branch{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
 .bt-dex-branchhead{display:flex;align-items:center;gap:10px}

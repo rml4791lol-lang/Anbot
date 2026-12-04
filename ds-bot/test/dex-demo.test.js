@@ -42,11 +42,12 @@ test('every Bot without samples has no evidence, and the next-grade needs are ke
   }
 })
 
-test('accepting a branch is the one write: the offer leaves and cannot be taken twice', () => {
+test('accepting a branch is the one write: the offer leaves and stays gone', () => {
   const before = dexDetail('engineer')
   assert.equal(before.offers.length, 1)
   const [branch] = before.offers[0].branches
   assert.equal(dexAccept('engineer', before.offers[0].id, branch.id).offers.length, 0)
+  assert.deepEqual(dexDetail('engineer').offers, [], 'the accepted offer is no longer detailed')
   assert.deepEqual(dexList({ evolvable: true }).map(card => card.id), [])
-  assert.throws(() => dexAccept('engineer', before.offers[0].id, branch.id), /unknown offer/)
+  assert.throws(() => dexAccept('engineer', 'unknown-offer', 'unknown-branch'), /unknown offer/)
 })

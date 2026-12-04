@@ -70,6 +70,7 @@ const ZH = {
   'The look is in place, and "{name}" is now a preset in the roster: new Bots can be made from it.': '形象已就位，“{name}”现在是名册里的一个预设：可以用它新建 Bot。',
   '{name} is still {name}; the capability pack and the evaluation are upgraded.': '{name} 还是 {name}；能力包和评测升级了。',
   'The new evaluation evidence queues up; the grade is recomputed when it is in.': '新的评测证据已排队，到齐后重算品级。',
+  'The evolution is no longer available.': '这次进化已不可用。',
   'See it': '去看看',
   'Filters': '筛选',
   'All grades': '全部品级',

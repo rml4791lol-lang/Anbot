@@ -59,6 +59,7 @@ export const KO = {
   'The look is in place, and "{name}" is now a preset in the roster: new Bots can be made from it.': '외형이 적용되었고, “{name}”은(는) 이제 명단의 프리셋입니다. 이 프리셋으로 새 Bot을 만들 수 있습니다.',
   '{name} is still {name}; the capability pack and the evaluation are upgraded.': '{name}은(는) 여전히 {name}입니다. 기능 팩과 평가가 업그레이드되었습니다.',
   'The new evaluation evidence queues up; the grade is recomputed when it is in.': '새 평가 근거가 대기열에 들어갔습니다. 모두 도착하면 등급을 다시 계산합니다.',
+  'The evolution is no longer available.': '이 진화는 더 이상 사용할 수 없습니다.',
   'See it': '가서 보기',
   Filters: '필터',
   'All grades': '모든 등급',

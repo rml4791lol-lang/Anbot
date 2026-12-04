@@ -24,6 +24,7 @@ const ROSTER = [
   { no: 15, id: 'claude', name: 'Claude Code', title: 'Coding agent', tier: PRO, origin: 'native', role: 'Engineering', persona: 'claude', start: 'B', completion: [70, 73], fit: [45, 73], status: 'idle', fixed: ['Native'], earned: [] },
   { no: 16, id: 'codex', name: 'Codex', title: 'Coding agent', tier: PRO, origin: 'native', role: 'Engineering', persona: 'gpt', start: 'B', completion: [26, 31], fit: [18, 31], status: 'idle', fixed: ['Native'], earned: [] },
 ]
+const accepted = new Map()
 const OFFERS = {
   engineer: {
     id: 'offer-engineer-1', kind: 'mixed', at: '2026-12-02',
@@ -59,7 +60,7 @@ const offerCopy = offer => ({
 
 function toEntry(source) {
   const grade = gradeOf(source.completion[0], source.completion[1], source.fit[0], source.fit[1])
-  const offer = OFFERS[source.id]
+  const offer = accepted.has(source.id) ? undefined : OFFERS[source.id]
   const name = t(source.name)
   const tags = [
     ...source.fixed.map(text => ({ kind: 'fixed', text: t(text) })),
@@ -115,7 +116,7 @@ export function dexEvidence(id) {
 }
 
 export function dexOffer(id) {
-  const offer = OFFERS[id]
+  const offer = accepted.has(id) ? undefined : OFFERS[id]
   return offer === undefined ? undefined : offerCopy(offer)
 }
 
@@ -138,12 +139,11 @@ export function dexDetail(id) {
 
 // Accepting a branch is the one write. In the demo it records the choice on the roster entry and
 // returns the updated detail; the real call appends a form record and installs the pack.
-const accepted = new Map()
 export function dexAccept(id, offerId, branchId) {
   const offer = OFFERS[id]
   if (offer === undefined || offer.id !== offerId || !offer.branches.some(branch => branch.id === branchId)) throw new Error('dex: unknown offer or branch')
+  if (accepted.has(id)) throw new Error('dex: this offer is no longer open')
   accepted.set(id, { offerId, branchId })
-  delete OFFERS[id]
   return dexDetail(id)
 }
 

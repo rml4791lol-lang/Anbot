@@ -59,6 +59,7 @@ export const JA = {
   'The look is in place, and "{name}" is now a preset in the roster: new Bots can be made from it.': '見た目は反映され、「{name}」は名簿のプリセットになりました。これを使って新しい Bot を作れます。',
   '{name} is still {name}; the capability pack and the evaluation are upgraded.': '{name} は {name} のまま。能力パックと評価がアップグレードされました。',
   'The new evaluation evidence queues up; the grade is recomputed when it is in.': '新しい評価の根拠はキューに追加され、揃うとグレードが再計算されます。',
+  'The evolution is no longer available.': 'この進化は利用できなくなりました。',
   'See it': '見てみる',
   'Filters': '絞り込み',
   'All grades': '全グレード',
