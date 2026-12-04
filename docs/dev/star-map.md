@@ -18,7 +18,6 @@ DSH_HARNESS="$PWD/ds-bot/dev/harness" sh scripts/gate.sh
 After a change in `src/host/` or `index.js`, run the smoke test as `AGENTS.md` describes. The page
 itself was checked in the desktop app on throwaway folders (`ANBOT_HOME`, `ANBOT_SHELL_DATA`), the
 mock model from `ds-bot/dev/mock-llm.mjs`, and remote-debugging screenshots.
-
 ## How it is built
 
 The session's own events are the only input: `{ type, seq, time, data }` lines, the same shape the
