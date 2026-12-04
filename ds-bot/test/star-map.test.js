@@ -86,6 +86,27 @@ test('the star map renders from a session events, grows as they arrive, and keep
   await view.unmount()
 })
 
+test('a session longer than the read bound opens in order and stays live', async () => {
+  const long = []
+  let seq = 0
+  for (let n = 1; n <= 1050; n += 1) {
+    long.push({ type: 'turn/start', seq: seq++, time: n, data: { turn: n } })
+    long.push({ type: 'step/start', seq: seq++, time: n, data: { turn: n, step: 1 } })
+  }
+  const handlers = []
+  const subscribe = handler => { handlers.push(handler); return () => {} }
+  const view = await mount(h(StarMap, { events: long, title: 'Long session', live: false, subscribe }))
+  assert.match(textOf(view.$('.bt-sm-sum')), /1050 turns/)
+  assert.match(textOf(view.$('.bt-sm-where')), /Turn 1050 · Step 1/)
+  await act(async () => {
+    handlers.at(-1)({ type: 'turn/start', seq: seq++, time: 10_000, data: { turn: 1051 } })
+    handlers.at(-1)({ type: 'step/start', seq: seq++, time: 10_000, data: { turn: 1051, step: 1 } })
+  })
+  assert.match(textOf(view.$('.bt-sm-sum')), /1051 turns/)
+  assert.match(textOf(view.$('.bt-sm-where')), /Turn 1051 · Step 1/)
+  await view.unmount()
+})
+
 test('the space bar pauses a replay and escape closes the card', async () => {
   const view = await mount(h(StarMap, { events, title: '修复文本工具测试并补文档', live: false }))
   await view.click(view.$('.bt-sm-play'))

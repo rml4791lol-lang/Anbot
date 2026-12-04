@@ -5,44 +5,82 @@ import { createElement as h, useCallback, useEffect, useMemo, useRef, useState }
 import { ChevronLeftIcon, CopyIcon, DownloadIcon } from './icons.js'
 import { t } from './i18n.js'
 import { digestOf } from './star-model.js'
-import { durableEventOf } from './star-trace.js'
+import { durableEventOf, mergeEvents } from './star-trace.js'
 import { StarMap } from './star-map.js'
 import { frameLayout } from './frame-layout.js'
 
 const nameOf = title => (String(title ?? '').trim().replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'session')
 
-export function StarPage({ actions, useStarMap, useSidebarPref, useFrame, useUi }) {
+export function StarPage({ actions, useStarMap, useRoster, useRegistry, useSidebarPref, useFrame, useUi }) {
   const subject = useStarMap?.(value => value) ?? { sessionId: null, title: '' }
   const sessionId = subject.sessionId
   const title = subject.title
+  const themeName = useRoster?.(state => state.prefs?.theme ?? '') ?? ''
+  const accent = useRoster?.(state => state.prefs?.accent ?? '') ?? ''
+  const registry = useRegistry?.(value => value) ?? 0
+  const themeKey = `${themeName}|${accent}|${registry}`
   const [events, setEvents] = useState([])
   const [trace, setTrace] = useState(null)
   const [copied, setCopied] = useState(false)
   const [failed, setFailed] = useState(false)
   const timer = useRef(0)
 
-  useEffect(() => {
-    if (!sessionId) { setEvents([]); return undefined }
-    let live = true
-    setEvents([])
-    actions.starSessionEvents?.(sessionId)
-      .then(value => { if (live) setEvents(value?.events ?? []) })
-      .catch(() => { if (live) setEvents([]) })
-    return () => { live = false }
-  }, [sessionId, actions])
+  useEffect(() => { setEvents([]); setTrace(null) }, [sessionId])
 
-  // The component asks once and receives the session's own durable events from now on; its
-  // merge drops any event the host read already handed over.
+  // The host read is paged; live events wait in a queue until it finishes, then follow the
+  // source's delta. The component merges both by sequence, so a tail page and a full read
+  // can arrive in any order.
   const subscribe = useCallback(handler => {
     if (!sessionId) return () => {}
     const source = actions.starSessionSource?.(sessionId)
-    if (!source?.subscribe || typeof source.getSnapshot !== 'function') return () => {}
-    const push = () => {
-      for (const entry of source.getSnapshot()?.entries ?? []) { const event = durableEventOf(entry); if (event) handler(event) }
+    let closed = false
+    let ready = false
+    let frame = 0
+    let pending = []
+    const flush = () => {
+      frame = 0
+      if (closed || !ready || pending.length === 0) return
+      const batch = pending
+      pending = []
+      for (const event of batch) handler(event)
     }
-    const off = source.subscribe(push)
-    push()
-    return off
+    const take = entries => {
+      for (const entry of entries ?? []) {
+        const event = durableEventOf(entry)
+        if (event) pending.push(event)
+      }
+      if (!ready || frame !== 0 || pending.length === 0) return
+      frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(flush) : setTimeout(flush, 0)
+    }
+    const off = source?.subscribe?.(() => {
+      const change = source.getSnapshot()?.change
+      if (change?.kind === 'settle-assistant') take(change.entry ? [change.entry] : [])
+      else take(change?.entries)
+    })
+    take(source?.getSnapshot?.()?.entries)
+    const read = async () => {
+      let cursor = 0
+      let all = []
+      while (!closed) {
+        const page = await actions.starSessionEvents?.(sessionId, cursor)
+        all = mergeEvents(all, page?.events ?? [])
+        if (closed) return
+        setEvents(all)
+        if (!page?.hasMore || page?.cursor === undefined || page?.cursor === null) break
+        cursor = page.cursor
+      }
+      ready = true
+      flush()
+    }
+    read().catch(() => { if (!closed) { ready = true; flush() } })
+    return () => {
+      closed = true
+      off?.()
+      if (frame !== 0) {
+        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
+        else clearTimeout(frame)
+      }
+    }
   }, [sessionId, actions])
 
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -94,7 +132,7 @@ export function StarPage({ actions, useStarMap, useSidebarPref, useFrame, useUi 
         h(CopyIcon), h('span', null, copied ? t('Digest copied') : failed ? t('Could not copy the digest') : t('Copy digest'))),
       h('button', { type: 'button', className: 'bt-sm-soft', 'data-digest': 'save', disabled: !digest, onClick: save },
         h(DownloadIcon), h('span', null, t('Save digest'))))),
-  h(StarMap, { events, subscribe, title: title || '', live: true, onTrace: setTrace })
+  h(StarMap, { events, subscribe, title: title || '', live: true, onTrace: setTrace, themeKey })
   )
 }
 
@@ -132,7 +170,7 @@ export const STAR_CSS = `
 .bt-sm-canvas{display:block;outline:none}
 .bt-sm-canvas:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px;border-radius:12px}
 .bt-sm-empty{position:absolute;top:44%;left:24px;right:24px;margin:0;color:var(--bt-ink-2);font-size:13px;line-height:20px;text-align:center;pointer-events:none}
-.bt-sm-side{position:absolute;top:8px;right:24px;bottom:8px;z-index:2;width:320px;padding:4px 14px 12px 18px;overflow:auto;background:var(--bt-card);border:1px solid var(--bt-line-2);border-radius:16px;box-shadow:0 12px 28px rgba(0,0,0,.18);scrollbar-width:thin;animation:bt-sm-in .4s cubic-bezier(.2,0,0,1)}
+.bt-sm-side{position:absolute;top:8px;right:24px;bottom:8px;z-index:2;width:320px;padding:4px 14px 12px 18px;overflow:auto;background:var(--bt-card);border:1px solid var(--bt-line-2);border-radius:16px;box-shadow:var(--bt-pop-shadow);scrollbar-width:thin;animation:bt-sm-in .4s cubic-bezier(.2,0,0,1)}
 .bt-sm-side[hidden]{display:none}
 .bt-sm-side-in{display:block}
 .bt-sm-side-head{display:flex;align-items:center;justify-content:space-between;height:36px;color:var(--bt-ink-2);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
@@ -181,7 +219,7 @@ export const STAR_CSS = `
 .bt-sm-side-act .bt-sm-soft{height:32px}
 .bt-sm-side-act .bt-sm-soft:only-child{grid-column:1/-1}
 .bt-sm-side-act .bt-sm-soft:first-child:not(:only-child){min-width:150px}
-.bt-sm-list{position:absolute;left:24px;right:24px;bottom:8px;z-index:3;display:flex;flex-direction:column;height:min(48%,420px);overflow:hidden;border:1px solid var(--bt-line-2);border-bottom:0;border-radius:16px 16px 0 0;background:var(--bt-card);box-shadow:0 -12px 28px rgba(0,0,0,.18);animation:bt-sm-up .4s cubic-bezier(.2,0,0,1)}
+.bt-sm-list{position:absolute;left:24px;right:24px;bottom:8px;z-index:3;display:flex;flex-direction:column;height:min(48%,420px);overflow:hidden;border:1px solid var(--bt-line-2);border-bottom:0;border-radius:16px 16px 0 0;background:var(--bt-card);box-shadow:var(--bt-pop-shadow);animation:bt-sm-up .4s cubic-bezier(.2,0,0,1)}
 .bt-sm-list[hidden]{display:none}
 .bt-sm-body[data-side=open] .bt-sm-list{right:352px}
 @keyframes bt-sm-up{from{transform:translateY(12px);opacity:0}}
@@ -223,7 +261,7 @@ export const STAR_CSS = `
 .bt-sm-cell b{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--bt-ink);font-size:13px;font-weight:400;line-height:18px}
 .bt-sm-cell b.none{color:var(--bt-ink-2)}
 .bt-sm-cell b.bad{font-weight:500}
-.bt-sm-how{position:absolute;top:8px;right:24px;z-index:4;width:440px;max-width:calc(100% - 48px);max-height:calc(100% - 16px);padding:10px 18px 12px;overflow:auto;border:1px solid var(--bt-line-2);border-radius:16px;background:var(--bt-card);box-shadow:0 12px 28px rgba(0,0,0,.18);scrollbar-width:thin;animation:bt-sm-in .4s cubic-bezier(.2,0,0,1)}
+.bt-sm-how{position:absolute;top:8px;right:24px;z-index:4;width:440px;max-width:calc(100% - 48px);max-height:calc(100% - 16px);padding:10px 18px 12px;overflow:auto;border:1px solid var(--bt-line-2);border-radius:16px;background:var(--bt-card);box-shadow:var(--bt-pop-shadow);scrollbar-width:thin;animation:bt-sm-in .4s cubic-bezier(.2,0,0,1)}
 .bt-sm-how[hidden]{display:none}
 .bt-sm-how table{width:100%;border-collapse:collapse;font-size:12px;line-height:18px}
 .bt-sm-how th{padding:4px 14px 4px 0;color:var(--bt-ink-2);font-weight:500;text-align:left;white-space:nowrap;vertical-align:top}

@@ -6,16 +6,16 @@ import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { language, t } from './i18n.js'
 import { ChevronDownIcon, ChevronRightIcon, CloseIcon, PauseIcon, ResumeIcon } from './icons.js'
 import { KINDS, argsOf, clock, mapOf, ms, outcomeOf, outcomeOfStep, verbOf, whatOfStep, whyLabel, whyOf } from './star-model.js'
-import { traceOf } from './star-trace.js'
+import { mergeEvents, traceOf } from './star-trace.js'
 import { mountStarTree } from './star-view.js'
 
 const HOW = [
-  ['Left to right', 'is time. Read along the line in the middle: one dot is one step. The blue line is now, at the latest step; when the map is wider than the window it keeps now in sight and scrolls back.'],
-  ['White dot and its words', 'A request of yours, written above and under the trunk by turns. Click it for the turn card.'],
+  ['Left to right', 'is time. Read along the line in the middle: one dot is one step. The accent line is now, at the latest step; when the map is wider than the window it keeps now in sight and scrolls back.'],
+  ['The request dot and its words', 'A request of yours, written above and under the trunk by turns. Click it for the turn card.'],
   ['Small bubble', 'Its own report at the end of a turn, written at that turn\'s end.'],
-  ['Branches and stars', 'Where the step went. The colour is the kind: white file, green command, blue page, lavender find. The name is what it did, such as Read text.js, Change text.js, Run npm test. Stars that matter are brighter; hovering a star, or the step that went there, brightens its name too.'],
+  ['Branches and stars', 'Where the step went. The colour is the kind: file, command, page, find. The name is what it did, such as Read text.js, Edit text.js, Run npm test. Stars that matter are brighter; hovering a star, or the step that went there, brightens its name too.'],
   ['Layers above and below', 'Above the trunk is what it looked up and arranged: Web, Find, Plan (a plan, a sub-agent, a question to you). Below is what it did: File, Command. The name at the left of each layer is its colour.'],
-  ['Star shapes', 'Hollow: only read, not changed. Cross: failed. Red dot: some good, some bad. Blue ring: working.'],
+  ['Star shapes', 'Hollow: only read, not changed. Cross: failed. Red dot: some good, some bad. Accent ring: working.'],
   ['×2 and small dots beside a star', 'How many times it went; the dots are later returns.'],
   ['The line at the bottom', 'How much context each step carried, as a share of the window; the dashed line is the top of the scale.'],
   ['The bottom row', 'The step you are looking at, left to right: why, what, outcome. Hover any step to preview it here; click it for the step card; open Steps to walk them all.'],
@@ -28,23 +28,8 @@ const hueVar = kind => `--bt-k-${kind === 'user' ? 'agent' : kind}`
 
 const plural = (count, one, many) => t(count === 1 ? one : many, { count })
 const head = (text, max) => { const value = String(text ?? '').trim(); return value.length > max ? `${value.slice(0, max - 1)}…` : value }
-const fmtMs = value => (value === null ? t('Working') : value < 1000 ? t('{count} ms', { count: value }) : value < 60000 ? t('{count} s', { count: (value / 1000).toFixed(value < 10000 ? 1 : 0) }) : t('{minutes} min {seconds} s', { minutes: Math.floor(value / 60000), seconds: Math.round((value % 60000) / 1000) }))
+const fmtMs = value => (value === null ? '—' : value < 1000 ? t('{count} ms', { count: value }) : value < 60000 ? t('{count} s', { count: (value / 1000).toFixed(value < 10000 ? 1 : 0) }) : t('{minutes} min {seconds} s', { minutes: Math.floor(value / 60000), seconds: Math.round((value % 60000) / 1000) }))
 const fmtTokens = count => Number(count ?? 0).toLocaleString()
-const eventKey = event => (event?.seq === undefined ? null : event.seq)
-const mergeEvents = (base, extra) => {
-  const seen = new Set(base.map(eventKey).filter(key => key !== null))
-  const added = []
-  for (const event of extra ?? []) {
-    const key = eventKey(event)
-    if (key !== null) {
-      if (seen.has(key)) continue
-      seen.add(key)
-    }
-    added.push(event)
-  }
-  return added.length ? [...base, ...added] : base
-}
-
 function Chip({ star, onStar }) {
   return h('button', {
     type: 'button', className: 'bt-sm-chip', 'data-star': star.id, title: t('Open this place'),
@@ -72,7 +57,7 @@ function StarCard({ star, onClose, onStep, onFrom }) {
         h('span', { className: 'bt-sm-visit-where' }, t('Turn {turn} · Step {step}', { turn: visit.step.turn.n, step: visit.step.n })),
         h('span', { className: 'bt-sm-visit-did' }, verbOf(visit.did, t)),
         h('span', { className: `bt-sm-visit-out ${out.tone}`, title: out.text }, out.text),
-        h('span', { className: 'bt-sm-visit-ms' }, fmtMs(ms(visit.call.start, visit.call.end))),
+        h('span', { className: 'bt-sm-visit-ms' }, visit.call.done ? fmtMs(ms(visit.call.start, visit.call.end)) : t('Working')),
         h('i', { className: `bt-sm-flag ${out.tone}`, role: 'img', 'aria-label': t(FLAG[out.tone]) }),
         h('span', { className: why ? 'bt-sm-visit-why' : 'bt-sm-visit-why none', title: why || t('No reason given') }, why || t('No reason given'))))
   })
@@ -117,7 +102,7 @@ function StepCard({ step, last, onClose, onStar, onFrom, onNav }) {
       h('div', { className: 'bt-sm-call-head' },
         h('span', { className: 'bt-sm-mono' }, call.name),
         h('span', { className: `bt-sm-call-out ${out.tone}`, title: out.text }, out.text),
-        h('span', { className: 'bt-sm-call-ms' }, `${fmtMs(ms(call.start, call.end))}${call.status ? ` · HTTP ${call.status}` : ''}`)),
+        h('span', { className: 'bt-sm-call-ms' }, `${call.done ? fmtMs(ms(call.start, call.end)) : t('Working')}${call.status ? ` · HTTP ${call.status}` : ''}`)),
       argsOf(call) ? h('pre', { className: 'bt-sm-args' }, argsOf(call)) : null,
       h('pre', { className: `bt-sm-result${call.isError ? ' bad' : ''}` }, head(call.result || t('No text result'), 900)))
   })
@@ -128,11 +113,11 @@ function StepCard({ step, last, onClose, onStar, onFrom, onNav }) {
       h('button', { type: 'button', className: 'bt-sm-round', 'data-close': true, 'aria-label': t('Close'), title: t('Close'), onClick: onClose }, h(CloseIcon))),
     h('h2', { className: mono ? 'bt-sm-side-title bt-sm-mono' : 'bt-sm-side-title' }, whatOfStep(step, t)),
     h('p', { className: 'bt-sm-side-meta' },
-      step.end === null ? t('This step is still working') : t('This step took {duration}', { duration: fmtMs(ms(step.start, step.end)) }),
+      !step.done ? t('This step is still working') : t('This step took {duration}', { duration: fmtMs(ms(step.start, step.end)) }),
       carried ? ` · ${t('About {tokens} tokens of context', { tokens: fmtTokens(carried) })}` : ''),
     h('section', null,
       h('h4', null, t('Why it took this step')),
-      why ? h('p', { className: 'bt-sm-think' }, head(why, 800)) : h('p', { className: 'bt-sm-none' }, step.end === null ? t('It is still thinking, and has not written why.') : t('This step did not say why.'))),
+      why ? h('p', { className: 'bt-sm-think' }, head(why, 800)) : h('p', { className: 'bt-sm-none' }, !step.done ? t('It is still thinking, and has not written why.') : t('This step did not say why.'))),
     step.calls.length ? h('section', null, h('h4', null, t('What it did, what it got')), calls) : null,
     places.size ? h('section', null, h('h4', null, t('Places this step went')), h('div', { className: 'bt-sm-chips' }, chips)) : null,
     h('div', { className: 'bt-sm-side-act' },
@@ -159,7 +144,7 @@ function TurnCard({ turn, onClose, onStar, onFrom }) {
       t('{steps} steps · {places} places', { steps: turn.steps.length, places: stars.length }),
       written ? ` · ${plural(written, '{count} file changed', '{count} files changed')}` : '',
       failed ? ` · ${plural(failed, '{count} failure', '{count} failures')}` : '',
-      turn.end === null ? ` · ${t('Still working')}` : ` · ${t('Took {duration}', { duration: fmtMs(ms(turn.start, turn.end)) })}`),
+      !turn.done ? ` · ${t('Still working')}` : ` · ${t('Took {duration}', { duration: fmtMs(ms(turn.start, turn.end)) })}`),
     h('section', null,
       h('h4', null, t('Its report')),
       turn.state === 'open' ? h('p', { className: 'bt-sm-none' }, t('Still working, no report yet')) : turn.report ? h('p', { className: 'bt-sm-think' }, head(turn.report, 800)) : h('p', { className: 'bt-sm-none' }, t('No report left'))),
@@ -169,7 +154,7 @@ function TurnCard({ turn, onClose, onStar, onFrom }) {
   )
 }
 
-export function StarMap({ events = [], subscribe, title = '', live = false, onTrace }) {
+export function StarMap({ events = [], subscribe, title = '', live = false, onTrace, themeKey = '' }) {
   const [all, setAll] = useState(() => events)
   const [filter, setFilter] = useState('all')
   const [listOpen, setListOpen] = useState(false)
@@ -247,6 +232,8 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
     mounted.setInset(listOpen ? () => (listRef.current?.offsetHeight ?? 0) + 8 : null)
   }, [listOpen, model])
   useEffect(() => { treeRef.current?.setFilter(filter) }, [filter])
+  // The plugin repaints its theme by replacing the style sheet, which no attribute shows.
+  useEffect(() => { treeRef.current?.refresh() }, [themeKey])
   useEffect(() => { treeRef.current?.setSpeed(speed) }, [speed])
 
   // The bar over the list names the turn whose steps are at the top of the scrolled list.
@@ -325,7 +312,14 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
     bump(value => value + 1)
   }
 
-  useEffect(() => { if (listOpen) requestAnimationFrame(syncHead) }, [listOpen, model])
+  useEffect(() => {
+    if (!listOpen) return undefined
+    const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(syncHead) : setTimeout(syncHead, 0)
+    return () => {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
+      else clearTimeout(frame)
+    }
+  }, [listOpen, model])
 
   const summary = steps.length
     ? [
