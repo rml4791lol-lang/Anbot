@@ -138,7 +138,7 @@ export function mapOf(trace, t = plainText) {
       star.visits.push(visit)
       if (place.page && !star.pages.includes(place.page)) star.pages.push(place.page)
       star.lastGi = step.gi
-      if (call.end === null) star.pending += 1
+      if (!call.done) star.pending += 1
       else if (call.isError) star.failed += 1
       else star.ok += 1
       if (place.action === 'write') star.written = true
@@ -161,7 +161,7 @@ export function mapOf(trace, t = plainText) {
     // How the turn ended, in the agent's own last words.
     const said = [...turn.steps].reverse().find(step => step.text)?.text ?? ''
     turn.report = clip(said.replace(/`/g, ''), 110)
-    turn.state = turn.end === null ? 'open' : turn.endReason === 'completed' ? 'done' : 'stopped'
+    turn.state = !turn.done ? 'open' : turn.endReason === 'completed' ? 'done' : 'stopped'
   }
 
   let filled = 0
@@ -208,12 +208,12 @@ export function whyOf(step) {
 }
 
 // The line the bar and the step card put over the reason.
-export const whyLabel = (step, t = plainText) => whyOf(step).text || (step.end === null ? t('Still thinking…') : t('No reason given'))
+export const whyLabel = (step, t = plainText) => whyOf(step).text || (!step.done ? t('Still thinking…') : t('No reason given'))
 
 // What a step did, in one line.
 export function whatOfStep(step, t = plainText) {
   if (!step.calls.length) {
-    if (step.end === null) return t('Thinking')
+    if (!step.done) return t('Thinking')
     return step.text ? t('Said one sentence to you') : step.thinking ? t('Only thought, did nothing') : t('Left nothing behind')
   }
   const text = captionOf(step, t)
@@ -240,7 +240,7 @@ function firstLine(text, t = plainText) {
 // One line on how a call went, taken from its own result: a count where the result carries one,
 // its first line where it does not.
 export function outcomeOf(call, t = plainText) {
-  if (call.end === null) return { tone: 'wait', text: t('Working') }
+  if (!call.done) return { tone: 'wait', text: t('Working') }
   const text = String(call.result ?? '')
   const cut = TRUNCATED(text)
   const place = placeFor(call, t)
@@ -290,10 +290,10 @@ export function outcomeOf(call, t = plainText) {
 
 // How a step went: one call says for itself, several are summed, and a step that only spoke says so.
 export function outcomeOfStep(step, t = plainText) {
-  if (!step.calls.length) return { tone: 'none', text: step.end === null ? '—' : step.text ? t('A report') : '—' }
+  if (!step.calls.length) return { tone: 'none', text: !step.done ? '—' : step.text ? t('A report') : '—' }
   if (step.calls.length === 1) return outcomeOf(step.calls[0], t)
   const bad = step.calls.filter(call => call.isError).length
-  if (step.calls.some(call => call.end === null)) return { tone: 'wait', text: t('{count} things, working', { count: step.calls.length }) }
+  if (step.calls.some(call => !call.done)) return { tone: 'wait', text: t('{count} things, working', { count: step.calls.length }) }
   return { tone: bad ? 'bad' : 'ok', text: bad
     ? t('{count} things, {failed} failed', { count: step.calls.length, failed: bad })
     : t('{count} things all done', { count: step.calls.length }) }
@@ -313,11 +313,25 @@ export const clock = time => { if (time === null) return ''; const date = new Da
 
 // -------------------------------------------------------------------------
 // The text digest: what an advisor reads. Its format is fixed and Chinese, whatever
-// the interface language is; every phrase it prints is sourced from DICTIONARY.zh.
+// the interface language is. Fixed labels are DIGEST_ZH; step phrases come from DICTIONARY.zh.
+export const DIGEST_ZH = {
+  turn: '第 {n} 轮',
+  request: '请求',
+  why: '为了',
+  what: '做了',
+  outcome: '结果',
+  report: '汇报',
+  noRequest: '（没有记下这一轮的请求）',
+  thinking: '还在想，还没写原因',
+  noReason: '没说原因',
+  openReport: '还在做，没有汇报。',
+  noReport: '没有留下汇报。',
+}
 const zh = (key, params) => {
   const text = DICTIONARY.zh[key] ?? key
   return params ? String(text).replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : text
 }
+const label = (text, params) => (params ? String(text).replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : text)
 const digestReport = turn => [...turn.steps].reverse().find(step => step.text)?.text.trim() ?? ''
 
 export function digestOf(trace) {
@@ -325,15 +339,15 @@ export function digestOf(trace) {
   const model = mapOf(copy, zh)
   const blocks = []
   for (const turn of model.trace.turns) {
-    const lines = [`第 ${turn.n} 轮 · 请求：${turn.prompt?.text ?? '（没有记下这一轮的请求）'}`]
+    const lines = [`${label(DIGEST_ZH.turn, { n: turn.n })} · ${DIGEST_ZH.request}：${turn.prompt?.text ?? DIGEST_ZH.noRequest}`]
     for (const step of turn.steps) {
-      const why = whyOf(step).text || (step.end === null ? '还在想，还没写原因' : '没说原因')
+      const why = whyOf(step).text || (!step.done ? DIGEST_ZH.thinking : DIGEST_ZH.noReason)
       const what = whatOfStep(step, zh)
       const out = outcomeOfStep(step, zh).text
-      lines.push(`${turn.n}.${step.n} 为了：${why} · 做了：${what} · 结果：${out}`)
+      lines.push(`${turn.n}.${step.n} ${DIGEST_ZH.why}：${why} · ${DIGEST_ZH.what}：${what} · ${DIGEST_ZH.outcome}：${out}`)
     }
     const report = digestReport(turn)
-    lines.push(`汇报：${report || (turn.state === 'open' ? '还在做，没有汇报。' : '没有留下汇报。')}`)
+    lines.push(`${DIGEST_ZH.report}：${report || (turn.state === 'open' ? DIGEST_ZH.openReport : DIGEST_ZH.noReport)}`)
     blocks.push(lines.join('\n'))
   }
   return `${blocks.join('\n\n')}${blocks.length ? '\n' : ''}`

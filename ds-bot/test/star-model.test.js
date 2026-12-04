@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { DICTIONARY } from '../src/client/i18n.js'
-import { digestOf, mapOf, outcomeOf, whatOfStep, whyLabel, whyOf } from '../src/client/star-model.js'
-import { durableEventOf, traceOf } from '../src/client/star-trace.js'
+import { DIGEST_ZH, digestOf, mapOf, outcomeOf, whatOfStep, whyLabel, whyOf } from '../src/client/star-model.js'
+import { durableEventOf, mergeEvents, traceOf } from '../src/client/star-trace.js'
 
 // One real DSH v4 session: four turns, 62 steps, 59 tool calls. The paths and the
 // provider names were replaced with neutral ones; every shape is the log's own.
@@ -105,14 +105,57 @@ test('the digest is one block a turn: request, one line a step, report', () => {
 
 test('a step without a reason says so, and one still going says it is thinking', () => {
   const trace = traceOf(events)
-  const silent = { thinking: '', text: '', calls: [], end: 2000 }
+  const silent = { thinking: '', text: '', calls: [], end: 2000, done: true }
   assert.equal(whyOf(silent).text, '')
   assert.equal(whyLabel(silent), 'No reason given')
-  assert.equal(whyLabel({ thinking: '', text: '', calls: [], end: null }), 'Still thinking…')
+  assert.equal(whyLabel({ thinking: '', text: '', calls: [], end: null, done: false }), 'Still thinking…')
   const acting = trace.turns[0].steps[0]
   assert.equal(whatOfStep(acting), 'Run npm test · Run the Node test suite')
   const last = trace.turns[0].steps.at(-1)
   assert.equal(whatOfStep(last), 'Said one sentence to you')
+})
+
+test('a tail window, then the full read, then a live event stay in session order', () => {
+  const full = events
+  const tail = events.slice(-60)
+  const live = { type: 'step/start', seq: 900, time: 1796393739304, data: { turn: 4, step: 9 } }
+  const merged = mergeEvents(mergeEvents(mergeEvents([], tail), full), [live])
+  const trace = traceOf(merged)
+  assert.deepEqual(trace.turns.map(turn => turn.n), [1, 2, 3, 4])
+  assert.equal(trace.turns.length, 4)
+  assert.equal(trace.turns.reduce((count, turn) => count + turn.steps.length, 0), 63)
+  // The header carries no seq and still comes first.
+  assert.equal(mergeEvents([], full)[0].type, 'session')
+})
+
+test('end events without a time still finish the call, the step and the turn', () => {
+  const ended = [
+    { type: 'turn/start', seq: 0, time: 1, data: { turn: 1 } },
+    { type: 'step/start', seq: 1, time: 1, data: { turn: 1, step: 1 } },
+    { type: 'tool/call', seq: 2, time: 1, data: { callId: 'c1', name: 'bash', arguments: JSON.stringify({ command: 'echo hi', description: 'Say hi' }) } },
+    { type: 'tool/result', seq: 3, data: { message: { toolCallId: 'c1', content: [{ type: 'text', text: 'hi' }] } } },
+    { type: 'step/end', seq: 4, data: { turn: 1, step: 1 } },
+    { type: 'turn/end', seq: 5, data: { turn: 1, reason: { kind: 'completed' } } },
+  ]
+  const trace = traceOf(ended)
+  const turn = trace.turns[0]
+  const step = turn.steps[0]
+  const call = step.calls[0]
+  assert.equal(turn.end, null)
+  assert.equal(turn.done, true)
+  assert.equal(step.end, null)
+  assert.equal(step.done, true)
+  assert.equal(call.end, null)
+  assert.equal(call.done, true)
+  assert.equal(trace.unfinished, 0)
+  assert.equal(mapOf(trace).trace.turns[0].state, 'done')
+  assert.equal(whyLabel(step), 'No reason given')
+  assert.equal(outcomeOf(call).tone, 'ok')
+  const model = mapOf(trace)
+  assert.equal(model.stars[0].pending, 0)
+  const digest = digestOf(trace)
+  assert.match(digest, /结果：输出：hi/)
+  assert.doesNotMatch(digest, /进行中|还在想|还在做/)
 })
 
 test('every star-map string the digest and cards use has all seven locales', () => {
@@ -135,4 +178,9 @@ test('every star-map string the digest and cards use has all seven locales', () 
     }
   }
   assert.deepEqual(missing, [])
+  assert.equal(DIGEST_ZH.request, '请求')
+  assert.equal(DIGEST_ZH.why, '为了')
+  assert.equal(DIGEST_ZH.outcome, '结果')
+  assert.equal(DICTIONARY.zh['Copy digest'], '复制星图摘要')
+  assert.equal(DICTIONARY.zh['Save digest'], '保存星图摘要')
 })
