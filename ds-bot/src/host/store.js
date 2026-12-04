@@ -481,6 +481,25 @@ export function install(rt) {
       migrated = true
     }
     state.mainBotIds = state.mainBotIds.filter(id => state.bots[id])
+    // `managers` names current Main Bots; the store keeps only those and dedupes.
+    // A professional Bot without it stays unassigned (§10.1): no owner is assigned here.
+    for (const bot of Object.values(state.bots)) {
+      if (bot === null || typeof bot !== 'object' || !Object.hasOwn(bot, 'managers')) continue
+      const saved = bot.managers
+      if (!Array.isArray(saved) || state.mainBotIds.includes(bot.id)) {
+        delete bot.managers
+        migrated = true
+        continue
+      }
+      const managers = []
+      for (const id of saved) {
+        if (typeof id !== 'string' || !state.bots[id] || !state.mainBotIds.includes(id) || managers.includes(id)) continue
+        managers.push(id)
+      }
+      if (managers.length === 0) delete bot.managers
+      else bot.managers = managers
+      if (managers.length !== saved.length || managers.some((id, index) => id !== saved[index])) migrated = true
+    }
     if (!Array.isArray(state.privateArchives)) state.privateArchives = []
     if (!Array.isArray(state.sections)) state.sections = []
     else {

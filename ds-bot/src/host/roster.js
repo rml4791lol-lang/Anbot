@@ -12,6 +12,7 @@ import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.j
 import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
+import { directCheck } from '../shared/left-column.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -167,6 +168,30 @@ export function install(rt) {
   const deleting = new Set()
   const botDeleteHooks = []
   const liveBot = id => (deleting.has(id) ? undefined : rt.botOf(id))
+  // A Bot's configuration is its own, a Main Bot's, or one of its managers' to change
+  // (§10.1). The user (no actor) always may.
+  const canConfigureBot = (botId, actorId) => {
+    if (actorId === undefined) return true
+    const bot = rt.botOf(botId)
+    if (bot === undefined) return false
+    if (actorId === botId) return true
+    if (rt.isMain(actorId)) return true
+    return Array.isArray(bot.managers) && bot.managers.includes(actorId)
+  }
+  const sameManagers = (a, b) => a.length === b.length && a.every((id, index) => id === b[index])
+  const cleanManagers = (input) => {
+    if (!Array.isArray(input)) throw new Error('managers must be an array of Main Bot ids')
+    const ids = []
+    for (const entry of input) {
+      if (typeof entry !== 'string' || entry.trim() === '') throw new Error('managers must be an array of Main Bot ids')
+      const id = entry.trim()
+      const manager = rt.botOf(id)
+      if (manager === undefined) throw new Error(`Unknown Bot: ${id}`)
+      if (!rt.isMain(id)) throw new Error(`${manager.name} is not a Main Bot, so it cannot manage a Bot`)
+      if (!ids.includes(id)) ids.push(id)
+    }
+    return ids
+  }
   const isHeld = (kind, name) => held[kind].has(normalize(name))
   async function holdName(kind, name, work) {
     const key = normalize(name)
@@ -483,6 +508,9 @@ export function install(rt) {
   async function updateBot(id, patch, actorId, fromSessionId) {
     const bot = liveBot(id)
     if (bot === undefined) throw new Error('Unknown Bot')
+    if (actorId !== undefined && actorId !== API_ACTOR && !canConfigureBot(id, actorId)) {
+      throw new Error('Only a Main Bot can change another Bot; the Bot itself and one of its managers may change it too.')
+    }
     if (patch.workDir !== undefined || patch.model !== undefined) rt.workspaceHold?.assertUnheld(rt.chatOf(id))
     if (patch.permission !== undefined && actorId !== undefined) throw new Error('Only the user can change approval and sandbox settings')
     if (patch.autoApprove !== undefined) throw new Error('Choose the review permission mode instead of autoApprove')
@@ -495,8 +523,28 @@ export function install(rt) {
     if ((patch.section !== undefined || patch.sectionId !== undefined) && actorId !== undefined && !rt.isMain(actorId)) {
       throw new Error(`Only the user or a Main Bot can move ${bot.name} between sidebar sections`)
     }
-    if (patch.spec !== undefined && actorId !== undefined && actorId !== id && !rt.isMain(actorId)) {
-      throw new Error(`Only a Main Bot can change the job contract of ${bot.name}`)
+    // Who manages a professional Bot: the user and Anbot set the whole list; another
+    // lead may only add or remove itself; a professional Bot may not change it.
+    let managers
+    if (patch.managers !== undefined) {
+      if (rt.isMain(bot.id)) throw new Error(`Only a professional Bot has managers; ${bot.name} is a Main Bot`)
+      managers = cleanManagers(patch.managers)
+      const before = Array.isArray(bot.managers) ? bot.managers.filter(manager => rt.isMain(manager)) : []
+      if (actorId !== undefined && actorId !== API_ACTOR && actorId !== state.mainBotIds[0]) {
+        if (!rt.isMain(actorId)) throw new Error(`Only the user or a Main Bot can change who manages ${bot.name}`)
+        const addsSelf = !before.includes(actorId) && sameManagers(managers, [...before, actorId])
+        const removesSelf = before.includes(actorId) && sameManagers(managers, before.filter(manager => manager !== actorId))
+        if (!addsSelf && !removesSelf && !sameManagers(managers, before)) {
+          throw new Error(`A lead can only add or remove itself in the managers of ${bot.name}; it cannot change the other managers`)
+        }
+      }
+      const anbotId = state.mainBotIds[0]
+      const wasDirect = before.length === 1 && before[0] === anbotId
+      const becomesDirect = managers.length === 1 && managers[0] === anbotId
+      if (becomesDirect && !wasDirect) {
+        const check = directCheck(state, bot.id, { category: rt.botCategoryOf?.(bot) })
+        if (!check.ok) throw Object.assign(new Error(check.message), { code: check.code, details: { reason: check.reason } })
+      }
     }
     if (patch.section !== undefined || patch.sectionId !== undefined) {
       resolveSectionInput({ section: patch.section, sectionId: patch.sectionId }, { allowCreate: false })
@@ -547,6 +595,10 @@ export function install(rt) {
       }
     }
     if (!liveBot(id)) throw new Error('Unknown Bot')
+    if (managers !== undefined) {
+      if (managers.length === 0) delete bot.managers
+      else bot.managers = managers
+    }
     if (patch.name !== undefined) {
       const next = String(patch.name).trim().slice(0, 40)
       const clash = rt.findBot(next)
@@ -1271,6 +1323,7 @@ export function install(rt) {
     // Reverse install order (side before BTW) matches the old delete wrappers.
     onBotDelete: hook => { botDeleteHooks.unshift(hook) },
     ensureWorkspace, keepTeamFolder, createSession, createBot, duplicateBot, updateBot, setFlags, agentPresetChoices,
+    canConfigureBot,
     saveSection, reorderSections, deleteSection,
     roomBusy, autoRoomName, retitleRoom, createRoom, updateRoom, deleteRoom,
     addRoomTodo, setRoomTodoDone, removeRoomTodo, clearDoneRoomTodos,
