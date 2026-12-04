@@ -14,7 +14,12 @@ const host = (t, { readOnly, home: given } = {}) => {
   const rt = { home, readOnly: () => readOnly, warn: (...args) => warnings.push(args) }
   installLedger(rt)
   install(rt)
-  if (given === undefined) t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  if (given === undefined) t.after(async () => {
+    // A note the mailbox refused is still on its way to the ledger. Let that write land
+    // before the directory goes; otherwise it recreates the ledger under the removal.
+    await rt.ledger.flush()
+    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  })
   return {
     rt,
     home,
