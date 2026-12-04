@@ -99,8 +99,10 @@ test('a session longer than the read bound opens in order and stays live', async
   assert.match(textOf(view.$('.bt-sm-sum')), /1050 turns/)
   assert.match(textOf(view.$('.bt-sm-where')), /Turn 1050 · Step 1/)
   await act(async () => {
-    handlers.at(-1)({ type: 'turn/start', seq: seq++, time: 10_000, data: { turn: 1051 } })
-    handlers.at(-1)({ type: 'step/start', seq: seq++, time: 10_000, data: { turn: 1051, step: 1 } })
+    handlers.at(-1)([
+      { type: 'turn/start', seq: seq++, time: 10_000, data: { turn: 1051 } },
+      { type: 'step/start', seq: seq++, time: 10_000, data: { turn: 1051, step: 1 } },
+    ])
   })
   assert.match(textOf(view.$('.bt-sm-sum')), /1051 turns/)
   assert.match(textOf(view.$('.bt-sm-where')), /Turn 1051 · Step 1/)

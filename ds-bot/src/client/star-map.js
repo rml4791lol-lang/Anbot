@@ -174,9 +174,9 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
   useEffect(() => { setAll(previous => mergeEvents(previous, events)) }, [events])
   useEffect(() => {
     if (typeof subscribe !== 'function') return undefined
-    const off = subscribe(event => {
-      if (!event || event.type === 'assistant/live-chunk') return
-      setAll(previous => mergeEvents(previous, [event]))
+    const off = subscribe(push => {
+      const batch = (Array.isArray(push) ? push : [push]).filter(event => event && event.type !== 'assistant/live-chunk')
+      if (batch.length) setAll(previous => mergeEvents(previous, batch))
     })
     return typeof off === 'function' ? off : undefined
   }, [subscribe])

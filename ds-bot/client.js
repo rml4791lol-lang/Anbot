@@ -61165,9 +61165,9 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
   }, [events]);
   (0, import_react76.useEffect)(() => {
     if (typeof subscribe !== "function") return void 0;
-    const off = subscribe((event) => {
-      if (!event || event.type === "assistant/live-chunk") return;
-      setAll((previous) => mergeEvents(previous, [event]));
+    const off = subscribe((push) => {
+      const batch = (Array.isArray(push) ? push : [push]).filter((event) => event && event.type !== "assistant/live-chunk");
+      if (batch.length) setAll((previous) => mergeEvents(previous, batch));
     });
     return typeof off === "function" ? off : void 0;
   }, [subscribe]);
@@ -61481,7 +61481,7 @@ function StarPage({ actions, useStarMap, useRoster, useRegistry, useSidebarPref,
       if (closed || !ready || pending.length === 0) return;
       const batch = pending;
       pending = [];
-      for (const event of batch) handler(event);
+      if (batch.length) handler(batch);
     };
     const take = (entries2) => {
       for (const entry of entries2 ?? []) {
@@ -61596,7 +61596,7 @@ function StarPage({ actions, useStarMap, useRoster, useRegistry, useSidebarPref,
         )
       )
     ),
-    (0, import_react77.createElement)(StarMap, { events, subscribe, title: title || "", live: true, onTrace: setTrace, themeKey })
+    (0, import_react77.createElement)(StarMap, { key: sessionId || "", events, subscribe, title: title || "", live: true, onTrace: setTrace, themeKey })
   );
 }
 var STAR_CSS = `

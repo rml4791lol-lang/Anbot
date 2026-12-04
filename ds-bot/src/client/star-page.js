@@ -42,7 +42,7 @@ export function StarPage({ actions, useStarMap, useRoster, useRegistry, useSideb
       if (closed || !ready || pending.length === 0) return
       const batch = pending
       pending = []
-      for (const event of batch) handler(event)
+      if (batch.length) handler(batch)
     }
     const take = entries => {
       for (const entry of entries ?? []) {
@@ -132,7 +132,7 @@ export function StarPage({ actions, useStarMap, useRoster, useRegistry, useSideb
         h(CopyIcon), h('span', null, copied ? t('Digest copied') : failed ? t('Could not copy the digest') : t('Copy digest'))),
       h('button', { type: 'button', className: 'bt-sm-soft', 'data-digest': 'save', disabled: !digest, onClick: save },
         h(DownloadIcon), h('span', null, t('Save digest'))))),
-  h(StarMap, { events, subscribe, title: title || '', live: true, onTrace: setTrace, themeKey })
+  h(StarMap, { key: sessionId || '', events, subscribe, title: title || '', live: true, onTrace: setTrace, themeKey })
   )
 }
 
