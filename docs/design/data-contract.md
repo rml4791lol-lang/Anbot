@@ -34,7 +34,7 @@
 | `parts` | `string[]` | `view` 的 `parts`（`segments`） | 已有（`channel.js`） |
 | `tasks` | `object[]?` | `view` 的 `taskViewOf`；`ds-bot/src/host/bot-tasks.js` | 已有（`channel.js`） |
 | `waiting` | `boolean?` | `view` 的 `kickoff` | 已有（`channel.js`） |
-| `engine` | `string?` | `view` 的 `localAgentBadge`；`local-agents/index.js` 返回 provider id，`agent-cards.js` 按字符串比 | 已有（`channel.js`） |
+| `engine` | `string?` | `view` 的 `localAgentBadge`；`ds-bot/src/host/local-agents/index.js` 返回 provider id，`agent-cards.js` 按字符串比 | 已有（`channel.js`） |
 | `lastAt` | `number?` | `view` 的 `chatTail` | 已有（`channel.js`） |
 | `preview` | `string?` | `view` 的 `chatTail` | 已有（`channel.js`） |
 | `main` | `boolean` | `isMainOf(roster, id)`（`ds-bot/src/client/sources.js`） | 已有（`sources.js`） |
@@ -244,13 +244,13 @@
 |---|---|---|---|
 | `id` | `string` | `open` 的 `id`；`ds-bot/src/host/workflow-runs.js` | 已有（`workflow-runs.js`） |
 | `status` | `'running' \| 'completed' \| 'cancelled' \| 'failed' \| 'interrupted'` | `open`、`settle`、`OUTCOME`（`workflow-runs.js`） | 已有（`workflow-runs.js`） |
-| `by` | `'model' \| 'user'` | `open` 的 `by`；`tools/result` 改 `user` | 已有（`workflow-runs.js`） |
-| `botId` | `string` | `open` / `tools/result` 的 `ownerOf` | 已有（`workflow-runs.js`） |
-| `sessionId` | `string` | `open` / `tools/result` | 已有（`workflow-runs.js`） |
+| `by` | `'model' \| 'user'` | `open` 的 `by`；工具结果事件把用户发起的改成 `user` | 已有（`workflow-runs.js`） |
+| `botId` | `string` | `open` / 工具结果事件的 `ownerOf` | 已有（`workflow-runs.js`） |
+| `sessionId` | `string` | `open` / 工具结果事件 | 已有（`workflow-runs.js`） |
 | `at` | `number` | `open` 的 `at` | 已有（`workflow-runs.js`） |
-| `jobId` | `string?` | `tools/result` 的 `result.value.jobId` | 已有（`workflow-runs.js`） |
-| `callId` | `string?` | `tools/result` / `callOf` | 已有（`workflow-runs.js`） |
-| `definitionId` | `string?` | `tools/result` 的 `askedFor.definitionId`；`saveFromRun` | 已有（`workflow-runs.js`） |
+| `jobId` | `string?` | 工具结果事件的 `result.value.jobId` | 已有（`workflow-runs.js`） |
+| `callId` | `string?` | 工具结果事件 / `callOf` | 已有（`workflow-runs.js`） |
+| `definitionId` | `string?` | 工具结果事件的 `askedFor.definitionId`；`saveFromRun` | 已有（`workflow-runs.js`） |
 | `name` | `string?` | `describe` 的 `meta.name` | 已有（`workflow-runs.js`） |
 | `description` | `string?` | `describe` 的 `meta.description` | 已有（`workflow-runs.js`） |
 | `whenToUse` | `string?` | `describe` 的 `meta.whenToUse` | 已有（`workflow-runs.js`） |
@@ -272,7 +272,7 @@
 | `phases` | `object[]` | `runView` 的 `phases` | 已有（`workflow-runs.js`） |
 | `agents` | `{ started, settled, failed }` | `runView` 的 `agents` | 已有（`workflow-runs.js`） |
 | `ms` | `number` | `runView` 的 `ms` | 已有（`workflow-runs.js`） |
-| `log` | `{ at, text }[]` | `record.log`；`workflow/log` | 已有（`workflow-runs.js`） |
+| `log` | `{ at, text }[]` | `record.log`；DSH 的 workflow/log 事件 | 已有（`workflow-runs.js`） |
 | `artifacts` | `string[]` | `record.members` 的 `paths` | 已有（`workflow-runs.js`） |
 | `resumedFrom` | `string?` | 设计说明 `2026-12-02-workflow-plugins.md` §3 | 还没接（#68） |
 | `budget` | `object?` | 设计说明 `2026-12-02-workflow-plugins.md` §9 | 还没接（#74） |
@@ -303,13 +303,13 @@
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
 | `id` | `string \| null` | `traceOf` 的 `session` 事件；#110 | 这次做（#110） |
-| `title` | `string` | `session/title` 事件 | 这次做（#110） |
+| `title` | `string` | DSH 的 session/title 事件 | 这次做（#110） |
 | `createdAt` | `number \| null` | `session` 事件 | 这次做（#110） |
-| `model` | `string` | `model/selection`、`request/context` | 这次做（#110） |
-| `turns` | `Turn[]` | `turn/start` 到 `turn/end` | 这次做（#110） |
-| `calls` | `number` | `tool/call` 计数 | 这次做（#110） |
-| `failed` | `number` | `tool/result` 的 `isError` 计数 | 这次做（#110） |
-| `unfinished` | `number` | `turn/end` 时还没有 `tool/result` 的调用 | 这次做（#110） |
+| `model` | `string` | DSH 的 model/selection、request/context 事件 | 这次做（#110） |
+| `turns` | `Turn[]` | DSH 的 turn/start 到 turn/end 事件 | 这次做（#110） |
+| `calls` | `number` | DSH 的 tool/call 计数 | 这次做（#110） |
+| `failed` | `number` | DSH 的 tool/result 的 `isError` 计数 | 这次做（#110） |
+| `unfinished` | `number` | DSH 的 turn/end 时还没有 tool/result 的调用 | 这次做（#110） |
 | `replaced` | `number` | `surfaceOp !== 'append'` 的压缩替换 | 这次做（#110） |
 
 `Turn`：`n`、`start`、`end`、`endReason`、`prompt`、`notes`、`steps`、`report`、`state`（`'open' \| 'done' \| 'stopped'`）。`prompt` / `notes` 是 `{ text, time }`。`report` 是这一轮模型最后一段话的截断（`model.js` 的 `mapOf`），`state` 由 `turn.end` 和 `endReason` 推。`Step`：`n`、`start`、`end`、`thinking`、`text`、`usage`、`contextWindow`、`calls`；`usage` 是 `{ input, output, cacheRead }`。`Call`：`callId`、`name`、`args`、`start`、`end`、`isError`、`result`、`status?`。这些都来自 DSH 会话日志和原型 `trace.js` 的 `traceOf`，这次做（#110）。

@@ -80,7 +80,7 @@
 | 标签 | 一行里的短标签；小号用芯片 | `.bt-tag`、`.bt-chip` | `styles.js` |
 | 分区标题 | 一组内容上面的小标题 | `.bt-section-title`；设置页的 `h3` + `.bt-set-card` + `.bt-set-row`；左栏的 `.bt-sec-head` | `styles.js`；`settings.js`；`sidebar.js` |
 | 左栏（列） | 固定左栏：顶栏、列表、底栏；可拖宽、吸附窄栏 | `.bt-leftcol`、`.bt-side`、`.bt-side-top`、`.bt-list`、`.bt-leftcol-foot`、`.bt-leftcol-grip` | `styles.js`；`sidebar.js` |
-| 左栏的固定入口 | 原型硬编码四个固定入口（工作台、自动化、图鉴、插件，`docs/design/desktop-prototype/src/patches/sidebar.mjs`）；#94 把它们做成一张注册表：谁注册了主区页面谁出现 | `.bt-leftcol` 内的行 | #94；设计说明 §10.1、§11.2；原型 `patches/sidebar.mjs` |
+| 左栏的固定入口 | 原型硬编码四个固定入口（工作台、自动化、图鉴、插件，`docs/design/desktop-prototype/src/patches/sidebar.mjs`）；#94 把它们做成一张注册表：谁注册了主区页面谁出现 | `.bt-leftcol` 内的行 | #94；设计说明 §10.1、§11.2 |
 | 顶部胶囊 | 会话头部的灵动岛；高 40，载当前会话、记忆更新、后台任务和待审批 | `.bt-pill`、`.bt-pill-name`、`.bt-pill-role` | `styles.js` |
 | 长回复阅读胶囊 | 长回复的阅读入口；高 28 | `.bt-reading` | `styles.js` |
 | 提示与空状态 | 行内错误、全局 Toast、空状态、说明文字 | `.bt-error`、`.bt-toast`、`.bt-empty`、`.bt-note` | `styles.js`；`feedback.js` |

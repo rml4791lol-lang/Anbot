@@ -18,7 +18,7 @@
 | route | 路径 | 一条 Goal；路线星图上的一行 | `room.goal`（`ds-bot/src/host/goals.js`）；`routesOf(goals, leadId, offers)`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3。也写作（also seen as） 路线 |
 | stage | 阶段 | 路径上的一段；路线星图的一颗星；负责人页表格的一行 | `goal.stages[]`（`goals.js` 的 `buildStage`）；设计说明 §10.3 |
 | task | 任务 | 路径上一个阶段里派给一个 Bot 的一步；一张工单可以拆成几个任务 | `goal.stages[].tasks[]`（`ds-bot/src/host/goals.js`）；设计说明 §10.3；已有 |
-| step | 步骤 | 会话星图里模型的一步；从 `step/start` 到 `step/end` | DSH 会话事件；会话星图原型 `trace.js` 的 `step`；#110。注意：负责人页的界面文字把一行阶段也叫「步骤」，词表里那一行仍是 stage |
+| step | 步骤 | 会话星图里模型的一步；从 DSH 的 step/start 到 step/end 事件 | DSH 会话事件；会话星图原型 `trace.js` 的 `step`；#110。注意：负责人页的界面文字把一行阶段也叫「步骤」，词表里那一行仍是 stage |
 | evidence | 证据 | 宿主写下的可核对条目，用于验收、品级和界面下钻 | 任务证据：`task-evidence.js` 的 `evidenceFromEvents`、`task.evidence[]`；成长证据：设计说明 §2、`ledger/evidence-<日期>.jsonl`，这次做（#87、#93）。也写作（also seen as） 任务证据、成长证据 |
 | grade | 品级 | F 到 A 的字母等级，由真实证据算，不能手改 | 设计说明 §3、§6 的 `Grade`；这次做（#87、#93）。也写作（also seen as） 进化值（地图层的旧说法） |
 | form | 形态 | 一次进化后的样子；`base`、`enhanced`、`variant`、`shiny` 之一 | 设计说明 §4 的 `FormRecord`；还没接 |
