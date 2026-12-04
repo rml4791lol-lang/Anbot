@@ -78,3 +78,8 @@ and the electron binary with `--remote-debugging-port`.
   full-width colon; the seeded group needed a message before it had one.
 - **Fold width.** The open column folds below `sidebarWidth + 420` (about 700px at 280),
   the same rule as the prototype; the switch hides the whole column.
+- **A tool description is part of every Bot's prompt.** `create_bot` and `update_bot` sit
+  in the tool list of every request, so added parameter text grows every prompt; the
+  smoke bench's condense step (`Writer keeps working`, `长文 19`) is calibrated to that
+  size. A change that adds description text must re-run the smoke and recalibrate the
+  message size before it lands.
