@@ -42,6 +42,8 @@ test('modules lists the prototype declarations and starts every module off', asy
   assert.deepEqual(list.map(module => module.id), ['desk', 'files', 'notes', 'sites', 'video', 'board', 'circle', 'home'])
   assert.deepEqual(list.map(module => [module.name, module.what]), MODULES.map(module => [module.name, module.what]))
   assert.deepEqual(list.map(module => module.plugin), [null, null, null, 'builtin:sites', null, null, null, null])
+  // The client registers exactly one module page; the provider list is the same set.
+  assert.deepEqual(MODULES.filter(module => module.plugin !== null).map(module => module.id), ['sites'])
   assert.deepEqual(list.map(module => [module.on, module.bots, module.line]), MODULES.map(() => [false, [], null]))
 })
 
