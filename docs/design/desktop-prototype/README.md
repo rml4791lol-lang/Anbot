@@ -8,7 +8,7 @@ Anbot 桌面端界面的可点原型，负责人 2026-12-04 看过并确认。�
 |---|---|
 | 左栏（在它的基础上打了金字塔的补丁）、图鉴、设置的整个对话框、插件、自动化、手机端、Bot 的设置表单 | 和 Anbot 的对话、工作台、发布台、文件、知识库、网站、负责人页（星图）、专业 Bot 的卡片、建 Bot 的草案卡、账号菜单、你的页面 |
 
-两边的区别只在数据：页面里看到的名字、路径、证据、任务都是编的。演示数据分在几处：`src/data.js` 和 `src/goals-demo.js`（Bot、群聊、模块、路径和证据），`src/host.js`（定时任务、插件、用量这些真实页面读到的），`desk-parts/04-app.html`（发布台自己的），还有插件里图鉴第一版自带的 `dex-demo.js`。
+两边的区别只在数据：页面里看到的名字、路径、证据、任务都是编的。演示数据分在几处：`src/data.js` 和 `src/goals-demo.js`（Bot、群聊、模块、路径和证据），`src/host.js`（定时任务、插件、用量这些真实页面读到的），`src/tools.js`（文件页的目录和文件），`src/workbench.js`（还没启用的模块页上的内容和记录），`src/propose.js`（建 Bot 时各条线的名字、文件夹和说法），`src/pages.js`（「你的」页面上的规矩），`desk-parts/04-app.html`（发布台自己的），还有插件里图鉴第一版自带的 `dex-demo.js`。
 
 ## 怎么看
 
@@ -53,6 +53,6 @@ ANBOT_PLUGIN=<带着图鉴第一版的插件检出>/ds-bot node build.mjs
 
 要用插件检出里的 `esbuild` 和 `react`，所以先在那个检出里装好依赖；不设 `ANBOT_PLUGIN` 时用的是本仓库的 `ds-bot/`。
 
-**在只有 `main` 的检出上构建不了。** 这份原型是从带着图鉴第一版（`dex-view.js`、`dex-model.js`、`dex-demo.js`、`marks/personas.js`，和左栏的「图鉴」一行）的插件代码打出来的，那一版只在负责人的机器上，还没有哪个分支或提交带着它。构建脚本一开始就检查 `dex-view.js` 在不在，不在就停下来写明这个原因。所以在它进 `main` 之前，仓库里只有 `desktop-prototype.html` 是完整的：它是 2026-12-04 从那份插件代码打出来的，源码留着给之后的界面照着做。
+**在只有 `main` 的检出上构建不了。** 这份原型是从带着图鉴第一版的插件代码打出来的：那一版新增了 `dex-view.js`、`dex-model.js`、`dex-demo.js` 和 `marks/personas.js`，还改了左栏的 `sidebar.js`（多出「图鉴」一行）、`index.js`、`i18n.js`、`icons.js`、`styles.js` 和 `locales/` 里的五种语言表。那一版是 `main` 的 `0ab802f9d` 加上没提交的改动，只在负责人的机器上，还没有哪个分支或提交带着它。构建脚本一开始就检查 `dex-view.js` 在不在，不在就停下来写明这个原因。所以在它进 `main` 之前，仓库里只有 `desktop-prototype.html` 是完整的：它是 2026-12-04 从那份插件代码打出来的，源码留着给之后的界面照着做。
 
 生成的中间文件在 `.build/` 里，不进仓库。`desktop-prototype.html` 是生成出来的，改了 `src/`、`parts/` 或 `desk-parts/` 就重新构建，不手改它。
