@@ -20,7 +20,7 @@ const BAND_OF = new Map(BANDS.flatMap(band => band.kinds.map(kind => [kind, band
 // The colour a kind of place wears; a web search is a search, so it wears the search colour.
 const HUE_OF = { web: 'k-web', search: 'k-find', find: 'k-find', file: 'k-file', command: 'k-command', agent: 'k-agent', user: 'k-agent', plan: 'k-plan', tool: 'k-plan' }
 // The tokens the canvas reads: the page's inks and lines, and one colour a kind of place.
-const TOKENS = ['ink', 'ink-2', 'ink-3', 'main', 'line', 'accent', 'star', 'danger', 'k-file', 'k-command', 'k-web', 'k-find', 'k-agent', 'k-plan']
+const TOKENS = ['ink', 'ink-2', 'ink-3', 'main', 'line', 'accent', 'star', 'k-red', 'k-file', 'k-command', 'k-web', 'k-find', 'k-agent', 'k-plan']
 const LEFT = 84
 const RIGHT = 40
 const TOP = 12
@@ -496,7 +496,7 @@ export function mountStarTree(host, initial, { onSelect, onHover, onState, onSte
       const scale = easeOutBack(popOf(star, time))
       if (scale <= 0.02) continue
       const hot = state.hover?.type === 'star' && state.hover.id === star.id || state.selected?.type === 'star' && state.selected.id === star.id
-      const hue = star.state === 'failed' ? c.danger : c[HUE_OF[star.kind] ?? 'k-plan']
+      const hue = star.state === 'failed' ? c['k-red'] : c[HUE_OF[star.kind] ?? 'k-plan']
       const seen = visitsSoFar(star)
       const r = Math.min((5.8 + Math.min(seen, 6) * 0.45 + (star.major ? 1.4 : 0)) * scale, (L.rowH - 20) / 2)
       // A star that matters, one under the pointer, or one the step under the pointer went to is
@@ -533,9 +533,9 @@ export function mountStarTree(host, initial, { onSelect, onHover, onState, onSte
       if (star.shape === 'outline') { ctx.fillStyle = alpha(hue, 0.16); ctx.fill(); ctx.strokeStyle = hue.css; ctx.lineWidth = 1.7; ctx.stroke() }
       else { ctx.fillStyle = hue.css; ctx.fill() }
       // A failure is marked by shape as well as colour: a cross above, or a dot for some good some bad.
-      if (star.state === 'mixed') { ctx.fillStyle = c.danger.css; ctx.beginPath(); ctx.arc(star.x + r * 0.95, star.y - r * 0.95, 2.4, 0, 6.283); ctx.fill() }
+      if (star.state === 'mixed') { ctx.fillStyle = c['k-red'].css; ctx.beginPath(); ctx.arc(star.x + r * 0.95, star.y - r * 0.95, 2.4, 0, 6.283); ctx.fill() }
       if (star.state === 'failed') {
-        ctx.strokeStyle = c.danger.css
+        ctx.strokeStyle = c['k-red'].css
         ctx.lineWidth = 1.6
         const top = star.y - r - 8
         ctx.beginPath(); ctx.moveTo(star.x - 3, top - 3); ctx.lineTo(star.x + 3, top + 3); ctx.moveTo(star.x + 3, top - 3); ctx.lineTo(star.x - 3, top + 3); ctx.stroke()

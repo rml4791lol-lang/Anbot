@@ -23861,7 +23861,8 @@ function themeVars(mode, dark, accent = mode.accent) {
     "--bt-k-web": dark ? "#7aa5ff" : "#3565f0",
     "--bt-k-find": dark ? "#bda5ff" : "#7250e6",
     "--bt-k-agent": dark ? "#ffa94d" : "#c2560a",
-    "--bt-k-plan": dark ? "#9aa7bd" : "#5b6472"
+    "--bt-k-plan": dark ? "#9aa7bd" : "#5b6472",
+    "--bt-k-red": dark ? "#ff7a86" : "#d21f34"
   };
 }
 var declarations = (vars) => Object.entries(vars).map(([name, value]) => `${name}:${value}`).join(";");
@@ -59996,7 +59997,7 @@ var BANDS = [
 ];
 var BAND_OF = new Map(BANDS.flatMap((band) => band.kinds.map((kind) => [kind, band])));
 var HUE_OF = { web: "k-web", search: "k-find", find: "k-find", file: "k-file", command: "k-command", agent: "k-agent", user: "k-agent", plan: "k-plan", tool: "k-plan" };
-var TOKENS = ["ink", "ink-2", "ink-3", "main", "line", "accent", "star", "danger", "k-file", "k-command", "k-web", "k-find", "k-agent", "k-plan"];
+var TOKENS = ["ink", "ink-2", "ink-3", "main", "line", "accent", "star", "k-red", "k-file", "k-command", "k-web", "k-find", "k-agent", "k-plan"];
 var LEFT = 84;
 var RIGHT = 40;
 var TOP = 12;
@@ -60503,7 +60504,7 @@ function mountStarTree(host, initial, { onSelect, onHover, onState, onStep, onSe
       const scale = easeOutBack(popOf(star, time));
       if (scale <= 0.02) continue;
       const hot = state.hover?.type === "star" && state.hover.id === star.id || state.selected?.type === "star" && state.selected.id === star.id;
-      const hue = star.state === "failed" ? c.danger : c[HUE_OF[star.kind] ?? "k-plan"];
+      const hue = star.state === "failed" ? c["k-red"] : c[HUE_OF[star.kind] ?? "k-plan"];
       const seen = visitsSoFar(star);
       const r = Math.min((5.8 + Math.min(seen, 6) * 0.45 + (star.major ? 1.4 : 0)) * scale, (L.rowH - 20) / 2);
       const strong = star.major || hot || related.has(star.id);
@@ -60552,13 +60553,13 @@ function mountStarTree(host, initial, { onSelect, onHover, onState, onStep, onSe
         ctx.fill();
       }
       if (star.state === "mixed") {
-        ctx.fillStyle = c.danger.css;
+        ctx.fillStyle = c["k-red"].css;
         ctx.beginPath();
         ctx.arc(star.x + r * 0.95, star.y - r * 0.95, 2.4, 0, 6.283);
         ctx.fill();
       }
       if (star.state === "failed") {
-        ctx.strokeStyle = c.danger.css;
+        ctx.strokeStyle = c["k-red"].css;
         ctx.lineWidth = 1.6;
         const top = star.y - r - 8;
         ctx.beginPath();

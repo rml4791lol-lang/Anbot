@@ -54,6 +54,7 @@ export function themeVars(mode, dark, accent = mode.accent) {
     '--bt-k-find': dark ? '#bda5ff' : '#7250e6',
     '--bt-k-agent': dark ? '#ffa94d' : '#c2560a',
     '--bt-k-plan': dark ? '#9aa7bd' : '#5b6472',
+    '--bt-k-red': dark ? '#ff7a86' : '#d21f34',
   }
 }
 const declarations = vars => Object.entries(vars).map(([name, value]) => `${name}:${value}`).join(';')
