@@ -2878,6 +2878,26 @@ export const ES = {
   "models": "modelos",
   "{provider} needs an API key": "{provider} necesita una clave de API",
   "Click here to search any setting, Bot, or model.": "Haz clic aquí para buscar cualquier ajuste, Bot o modelo.",
+  // The workbench (workbench.js)
+  Workbench: 'Banco de trabajo',
+  '{on} on · {off} can be turned on': '{on} en uso · {off} se pueden activar',
+  '{on} on · {off} can be turned on · {rest} not available yet': '{on} en uso · {off} se pueden activar · {rest} aún no disponibles',
+  'Not on yet': 'Aún no activado',
+  'No tool yet': 'Aún no hay herramienta',
+  'No Bot yet': 'Aún no hay Bot',
+  'Turn on': 'Activar',
+  'Where this page is': 'Dónde está esta página',
+  'The tool': 'La herramienta',
+  'The tool is still being built.': 'La herramienta aún se está construyendo.',
+  'What the Bots did': 'Lo que hicieron los Bots',
+  'Nothing yet.': 'Aún nada.',
+  'Settings · one record': 'Ajustes · un solo registro',
+  'Set one': 'Definir uno',
+  'No such module': 'No existe ese módulo',
+  'This module has no tool yet': 'Este módulo aún no tiene herramienta',
+  'A module is on or off': 'Un módulo está activado o desactivado',
+  'The Bots of a module are a list': 'Los Bots de un módulo son una lista',
+
 }
 
 export const HOST_ERRORS_ES = [
@@ -3591,5 +3611,4 @@ export const DSH_ES = {
     subagentModelSelectionRequired: 'Selecciona al menos un modelo antes de guardar.',
     subagentModelSelectionConflict: 'Los ajustes cambiaron en otro lugar. Descarta tu borrador e inténtalo de nuevo.',
     subagentModelSelectionOff: 'Los subagentes usan los valores predeterminados configurados o heredan el modelo del agente padre. Las selecciones de modelos guardadas se conservan.',
-  },
-}
+  },}

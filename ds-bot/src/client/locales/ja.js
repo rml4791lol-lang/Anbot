@@ -2849,6 +2849,26 @@ export const JA = {
   "models": "個のモデル",
   "{provider} needs an API key": "{provider} には API キーが必要です",
   "Click here to search any setting, Bot, or model.": "ここをクリックして設定・Bot・モデルを検索します。",
+  // The workbench (workbench.js)
+  Workbench: 'ワークベンチ',
+  '{on} on · {off} can be turned on': '{on} 個が使用中 · {off} 個が有効にできます',
+  '{on} on · {off} can be turned on · {rest} not available yet': '{on} 個が使用中 · {off} 個が有効にできます · {rest} 個はまだ利用できません',
+  'Not on yet': 'まだ有効ではありません',
+  'No tool yet': 'まだツールがありません',
+  'No Bot yet': 'まだ Bot がいません',
+  'Turn on': '有効にする',
+  'Where this page is': 'このページの場所',
+  'The tool': 'ツール',
+  'The tool is still being built.': 'このツールはまだ作成中です。',
+  'What the Bots did': 'Bot がやったこと',
+  'Nothing yet.': 'まだありません。',
+  'Settings · one record': '設定の記録（1 つだけ）',
+  'Set one': '1 つ決める',
+  'No such module': 'そのモジュールはありません',
+  'This module has no tool yet': 'このモジュールにはまだツールがありません',
+  'A module is on or off': 'モジュールはオンかオフです',
+  'The Bots of a module are a list': 'モジュールの Bot はリストです',
+
 }
 
 export const HOST_ERRORS_JA = [
@@ -3561,5 +3581,4 @@ export const DSH_JA = {
     "subagentModelSelectionRequired": "保存する前に少なくとも 1 つのモデルを選択してください。",
     "subagentModelSelectionConflict": "別の場所で設定が変更されました。変更を破棄して再試行してください。",
     "subagentModelSelectionOff": "サブエージェントは設定されたデフォルトモデルを使用するか、親エージェントのモデルを引き継ぎます。保存済みのモデル選択は保持されます。",
-  },
-}
+  },}

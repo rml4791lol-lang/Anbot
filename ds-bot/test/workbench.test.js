@@ -1,0 +1,152 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
+import { build } from 'esbuild'
+
+const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
+
+const { outputFiles } = await build({
+  stdin: {
+    contents: "export { WorkbenchView, ModulePage, MODULE_PAGE_IDS } from './src/client/workbench.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/client/side-entries.js'",
+    resolveDir: PLUGIN,
+  },
+  bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
+  external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
+})
+const module = { exports: {} }
+const react = {
+  createContext: (initial) => { const ctx = { value: initial }; ctx.Provider = ({ value, children }) => { ctx.value = value; return children }; return ctx },
+  useContext: ctx => ctx.value,
+  useCallback: fn => fn,
+  useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
+  createElement: (type, props, ...children) => ({ type, props: { ...props, children } }), Fragment: Symbol('Fragment'),
+  useEffect() {}, useLayoutEffect() {}, useState(initial) { return [typeof initial === 'function' ? initial() : initial, () => {}] }, useMemo: make => make(), useRef: value => ({ current: value }),
+}
+const window = { innerWidth: 1280, innerHeight: 800, addEventListener() {}, removeEventListener() {} }
+const document = { body: {}, documentElement: { hasAttribute: () => false }, addEventListener() {}, removeEventListener() {}, querySelector: () => null }
+runInNewContext(outputFiles[0].text, {
+  module, exports: module.exports, window, document,
+  require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
+})
+const { WorkbenchView, ModulePage, MODULE_PAGE_IDS, SIDE_ENTRIES, sideEntries, panelForEntry } = module.exports
+
+const walk = (node, match, out = []) => {
+  if (Array.isArray(node)) { node.forEach(child => walk(child, match, out)); return out }
+  if (!node || typeof node !== 'object') return out
+  if (match(node)) out.push(node)
+  walk(node.props?.children, match, out)
+  return out
+}
+const classes = node => String(node?.props?.className ?? '').split(/\s+/).filter(Boolean)
+const textOf = (node) => {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textOf).join('')
+  return textOf(node.props?.children)
+}
+
+const modules = [
+  { id: 'sites', name: '网站', what: '你发布的站，谁在看', plugin: 'builtin:sites', on: true, bots: [], line: '2 个站在线' },
+  { id: 'video', name: '视频台', what: '时间线、粗剪和配音', plugin: 'dsh:video-desk', on: false, bots: [], line: null },
+  { id: 'home', name: '家里', what: '空调、灯、扫地机', plugin: null, on: false, bots: [], line: null },
+]
+const calls = []
+const open = module => calls.push(['open', module.id])
+const toggle = (module, on) => calls.push(['toggle', module.id, on])
+// The wall holds card elements; render each card to reach its nodes, as the slot does.
+const cards = wall => walk(wall, node => node.type?.name === 'ModuleCard').map(node => node.type(node.props))
+
+test('the card wall counts on, off and unavailable modules and says so', () => {
+  const tree = WorkbenchView({ modules, onOpen: open, onToggle: toggle })
+  assert.equal(textOf(walk(tree, node => node.type === 'h1')[0]), 'Workbench')
+  assert.equal(textOf(walk(tree, node => classes(node).includes('bt-page-sum'))[0]), '1 on · 1 can be turned on · 1 not available yet')
+  const withoutRest = WorkbenchView({ modules: modules.slice(0, 2), onOpen: open, onToggle: toggle })
+  assert.equal(textOf(walk(withoutRest, node => classes(node).includes('bt-page-sum'))[0]), '1 on · 1 can be turned on')
+})
+
+test('an open module card says what it is doing now and opens', () => {
+  const wall = WorkbenchView({ modules, onOpen: open, onToggle: toggle })
+  const site = cards(wall)[0]
+  assert.equal(site.props['data-on'], '')
+  assert.equal(textOf(walk(site, node => classes(node).includes('bt-wb-line'))[0]), '2 个站在线')
+  const opener = walk(site, node => classes(node).includes('bt-wb-open'))[0]
+  assert.equal(opener.type, 'button')
+  assert.equal(opener.props['aria-label'], 'Open 网站')
+  opener.props.onClick()
+  assert.deepEqual(calls.at(-1), ['open', 'sites'])
+  const go = walk(site, node => classes(node).includes('bt-wb-go'))[0]
+  assert.equal(textOf(go).trim(), 'Open')
+  go.props.onClick()
+  assert.deepEqual(calls.at(-1), ['open', 'sites'])
+})
+
+test('a module with a provider but off offers only turning it on', () => {
+  const wall = WorkbenchView({ modules, onOpen: open, onToggle: toggle })
+  const video = cards(wall)[1]
+  assert.equal(video.props['data-on'], undefined)
+  assert.equal(textOf(walk(video, node => classes(node).includes('bt-wb-line'))[0]), 'Not on yet')
+  assert.equal(walk(video, node => classes(node).includes('bt-wb-open'))[0].type, 'div')
+  assert.equal(walk(video, node => classes(node).includes('bt-wb-go')).length, 0)
+  const turn = walk(video, node => classes(node).includes('bt-send'))[0]
+  assert.equal(textOf(turn), 'Turn on')
+  turn.props.onClick()
+  assert.deepEqual(calls.at(-1), ['toggle', 'video', true])
+})
+
+test('a module with no tool has no action and no page', () => {
+  const wall = WorkbenchView({ modules, onOpen: open, onToggle: toggle })
+  const home = cards(wall)[2]
+  assert.equal(textOf(walk(home, node => classes(node).includes('bt-wb-line'))[0]), 'No tool yet')
+  assert.equal(walk(home, node => classes(node).includes('bt-wb-open'))[0].type, 'div')
+  assert.equal(walk(home, node => classes(node).includes('bt-wb-go')).length, 0)
+  assert.equal(walk(home, node => classes(node).includes('bt-send')).length, 0)
+  assert.equal(textOf(walk(home, node => classes(node).includes('bt-wb-none'))[0]), 'No Bot yet')
+  const unavailable = ['desk', 'files', 'notes', 'video', 'board', 'circle', 'home']
+  assert.deepEqual(JSON.parse(JSON.stringify(MODULE_PAGE_IDS)), ['sites'])
+  for (const id of MODULE_PAGE_IDS) assert.equal(unavailable.includes(id), false)
+})
+
+test('a module page is the crumb, its header, the tool and the two empty records', () => {
+  const back = []
+  const told = []
+  const page = ModulePage({
+    module: { ...modules[0], bots: [{ id: 'w1', name: 'Writer' }] },
+    tool: { type: 'div', props: { className: 'bt-sites-body', children: [] } },
+    onBack: () => back.push(true),
+    onTell: id => told.push(id),
+  })
+  assert.equal(walk(page, node => classes(node).includes('bt-crumb'))[0].props['aria-label'], 'Where this page is')
+  const crumb = walk(page, node => node.type === 'button' && textOf(node) === 'Workbench')[0]
+  assert.ok(crumb)
+  crumb.props.onClick()
+  assert.deepEqual(back, [true])
+  assert.equal(textOf(walk(page, node => node.type === 'h1')[0]), '网站')
+  assert.equal(textOf(walk(page, node => classes(node).includes('bt-mod-what'))[0]), '你发布的站，谁在看')
+  assert.ok(walk(page, node => classes(node).includes('bt-mod-tool') && classes(node).includes('has-tool'))[0])
+  assert.deepEqual(JSON.parse(JSON.stringify(walk(page, node => classes(node).includes('bt-mod-note')).map(textOf))), ['Nothing yet.', 'Nothing yet.'])
+  const more = walk(page, node => classes(node).includes('bt-mod-more'))[0]
+  assert.equal(textOf(more), 'Set one')
+  more.props.onClick()
+  assert.deepEqual(told, ['w1'])
+})
+
+test('a module page without Bots has no Set one, and without a tool says it is being built', () => {
+  const page = ModulePage({ module: { ...modules[2], on: true, bots: [] }, onBack() {}, onTell() {} })
+  assert.equal(walk(page, node => classes(node).includes('bt-mod-more')).length, 0)
+  assert.equal(textOf(walk(page, node => textOf(node) === 'The tool')[0]), 'The tool')
+  assert.equal(textOf(walk(page, node => classes(node).includes('bt-mod-lead'))[0]), 'The tool is still being built.')
+})
+
+test('workbench is the first fixed entry, and a module page counts as workbench', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(SIDE_ENTRIES.map(entry => entry.id))), ['workbench', 'schedules', 'plugins'])
+  assert.equal(textOf(SIDE_ENTRIES[0].label), 'Workbench')
+  assert.equal(panelForEntry('module:sites'), 'workbench')
+  const here = sideEntries('workbench', {})
+  assert.deepEqual(JSON.parse(JSON.stringify(here.map(entry => entry.active))), [true, false, false])
+  const inModule = sideEntries('module:sites', {})
+  assert.deepEqual(JSON.parse(JSON.stringify(inModule.map(entry => entry.active))), [true, false, false])
+  const inSchedules = sideEntries('schedules', {})
+  assert.deepEqual(JSON.parse(JSON.stringify(inSchedules.map(entry => entry.active))), [false, true, false])
+})

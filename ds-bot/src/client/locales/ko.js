@@ -2878,6 +2878,26 @@ export const KO = {
   "models": "개 모델",
   "{provider} needs an API key": "{provider}에 API 키가 필요합니다",
   "Click here to search any setting, Bot, or model.": "여기를 눌러 설정, Bot, 모델을 검색하세요.",
+  // The workbench (workbench.js)
+  Workbench: '워크벤치',
+  '{on} on · {off} can be turned on': '{on}개 사용 중 · {off}개 사용 가능',
+  '{on} on · {off} can be turned on · {rest} not available yet': '{on}개 사용 중 · {off}개 사용 가능 · {rest}개는 아직 없음',
+  'Not on yet': '아직 켜지 않음',
+  'No tool yet': '아직 도구가 없습니다',
+  'No Bot yet': '아직 Bot이 없습니다',
+  'Turn on': '켜기',
+  'Where this page is': '이 페이지의 위치',
+  'The tool': '도구',
+  'The tool is still being built.': '이 도구는 아직 만들고 있습니다.',
+  'What the Bots did': 'Bot이 한 일',
+  'Nothing yet.': '아직 없습니다.',
+  'Settings · one record': '설정 기록(하나만)',
+  'Set one': '하나 정하기',
+  'No such module': '그런 모듈이 없습니다',
+  'This module has no tool yet': '이 모듈에는 아직 도구가 없습니다',
+  'A module is on or off': '모듈은 켜짐 또는 꺼짐입니다',
+  'The Bots of a module are a list': '모듈의 Bot은 목록입니다',
+
 }
 
 export const HOST_ERRORS_KO = [
@@ -3591,5 +3611,4 @@ export const DSH_KO = {
     subagentModelSelectionRequired: '저장하기 전에 최소 하나의 모델을 선택하세요.',
     subagentModelSelectionConflict: '다른 곳에서 설정이 변경되었습니다. 변경사항을 취소하고 다시 시도하세요.',
     subagentModelSelectionOff: '비활성화하면 서브에이전트는 설정된 기본값을 사용하거나 상위 에이전트의 모델을 상속합니다. 저장된 모델 선택 항목은 유지됩니다.',
-  },
-}
+  },}

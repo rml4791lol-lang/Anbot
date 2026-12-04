@@ -2558,6 +2558,21 @@ const ZH = {
   "models": "个模型",
   "{provider} needs an API key": "{provider} 需要 API key",
   "Click here to search any setting, Bot, or model.": "点这里搜索设置项、Bot 或模型。",
+  // The workbench (workbench.js, docs/design/desktop-prototype/src/text-workbench.js)
+  Workbench: '工作台',
+  '{on} on · {off} can be turned on': '{on} 个在用 · {off} 个可以启用',
+  '{on} on · {off} can be turned on · {rest} not available yet': '{on} 个在用 · {off} 个可以启用 · {rest} 个还没有',
+  'Not on yet': '还没启用',
+  'No tool yet': '还没有这个工具',
+  'No Bot yet': '还没有 Bot',
+  'Turn on': '启用',
+  'Where this page is': '这一页在哪',
+  'The tool': '工具',
+  'The tool is still being built.': '这个工具还在做。',
+  'What the Bots did': 'Bot 做了什么',
+  'Nothing yet.': '还没有。',
+  'Settings · one record': '设置记录（只有一份）',
+  'Set one': '定一条',
 }
 
 // Host errors stay English, since Bots read them too; they are translated where the
@@ -2676,6 +2691,10 @@ const HOST_ZH = {
   'This request was already answered': '这个请求已经处理过了',
   'A name uses capitals, digits, and underscores, and starts with a letter': '名字只能用大写字母、数字和下划线，并以字母开头',
   'No such key': '没有这个密钥',
+  'No such module': '没有这个模块',
+  'This module has no tool yet': '这个模块还没有工具',
+  'A module is on or off': '模块只能打开或关闭',
+  'The Bots of a module are a list': '模块的 Bot 必须是一个列表',
   'Type a question or a change first': '请先输入问题或要改的内容',
   'No model is available. Add one in Settings > Models.': '没有可用的模型，请先在 设置 → 模型 里添加。',
   'Memory is turned off on this host': '这台主机关闭了记忆功能',
