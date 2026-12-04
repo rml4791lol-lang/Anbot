@@ -238,7 +238,7 @@ export const WORKBENCH_CSS = `
 .bt-wb-card[data-on]:hover{opacity:1}
 .bt-wb-open{flex:1;display:flex;flex-direction:column;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .bt-wb-open:not(button){cursor:default}
-.bt-wb-shot{height:96px;margin:-2px -2px 10px;padding:10px 12px;border-radius:10px;background:var(--bt-main);overflow:hidden}
+.bt-wb-shot{box-sizing:border-box;height:96px;margin:-2px -2px 10px;padding:10px 12px;border-radius:10px;background:var(--bt-main);overflow:hidden}
 .bt-wb-mini{height:100%;min-width:0}
 .bt-wb-mini-desk{display:flex;justify-content:center;gap:4px}
 .bt-wb-mini-desk .col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:3px 2px;border-radius:6px}
@@ -255,12 +255,12 @@ export const WORKBENCH_CSS = `
 .bt-wb-mini-files .folder::before{content:"";position:absolute;left:0;top:-2px;width:5px;height:3px;border-radius:4px 4px 0 0;background:inherit}
 .bt-wb-mini-files .bar{height:6px;border-radius:4px;background:var(--bt-active)}
 .bt-wb-mini-files .w1{width:42%}.bt-wb-mini-files .w2{width:30%}.bt-wb-mini-files .w3{width:36%}.bt-wb-mini-files .w4{width:24%}
-.bt-wb-mini-files .stray{display:flex;align-items:center;gap:6px;height:16px;margin-top:4px;padding:0 7px;border-radius:6px;background:var(--bt-hover)}
+.bt-wb-mini-files .stray{display:flex;align-items:center;gap:6px;box-sizing:border-box;height:16px;margin-top:4px;padding:0 7px;border-radius:6px;background:var(--bt-hover)}
 .bt-wb-mini-files .stray .dot{flex:none;width:5px;height:5px;border-radius:50%;background:var(--bt-warn)}
 .bt-wb-mini-files .stray .bar{width:34%}
 .bt-wb-mini-files .stray .count{flex:none;width:14px;height:6px;margin-left:auto;border-radius:999px;background:var(--bt-warn)}
 .bt-wb-mini-notes{display:flex;flex-direction:column;justify-content:center;gap:4px}
-.bt-wb-mini-notes .row{display:flex;align-items:center;gap:6px;height:10px;padding:0 5px;border-radius:4px}
+.bt-wb-mini-notes .row{display:flex;align-items:center;gap:6px;box-sizing:border-box;height:10px;padding:0 5px;border-radius:4px}
 .bt-wb-mini-notes .row.new{background:var(--bt-active)}
 .bt-wb-mini-notes .kind{flex:none;width:6px;height:6px;border-radius:50%}
 .bt-wb-mini-notes .rules{background:var(--bt-accent)}
@@ -269,7 +269,7 @@ export const WORKBENCH_CSS = `
 .bt-wb-mini-notes .bar{height:6px;border-radius:4px;background:var(--bt-ink-3)}
 .bt-wb-mini-notes .w1{width:32%}.bt-wb-mini-notes .w2{width:48%}.bt-wb-mini-notes .w3{width:58%}.bt-wb-mini-notes .w4{width:38%}
 .bt-wb-mini-sites{display:flex;flex-direction:column;justify-content:center;gap:8px}
-.bt-wb-mini-sites .frame{flex:none;height:34px;display:flex;flex-direction:column;gap:5px;padding:5px 7px;border-radius:6px;background:var(--bt-hover)}
+.bt-wb-mini-sites .frame{flex:none;box-sizing:border-box;height:34px;display:flex;flex-direction:column;gap:5px;padding:5px 7px;border-radius:6px;background:var(--bt-hover)}
 .bt-wb-mini-sites .top{display:flex;align-items:center;gap:4px}
 .bt-wb-mini-sites .live{flex:none;width:5px;height:5px;border-radius:50%;background:var(--bt-green)}
 .bt-wb-mini-sites .url{width:36%;height:4px;border-radius:4px;background:var(--bt-ink-3)}
@@ -285,7 +285,7 @@ export const WORKBENCH_CSS = `
 .bt-wb-mini-board .frame::after{content:"";position:absolute;right:7px;top:7px;width:5px;height:5px;border-radius:50%;background:var(--bt-ink-3)}
 .bt-wb-mini-board .horizon{position:absolute;left:7px;bottom:7px;width:56%;height:3px;border-radius:4px;background:var(--bt-ink-3)}
 .bt-wb-mini-circle{display:flex;flex-direction:column;justify-content:center;gap:8px}
-.bt-wb-mini-circle .post{flex:none;height:32px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:6px;background:var(--bt-hover)}
+.bt-wb-mini-circle .post{flex:none;box-sizing:border-box;height:32px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:6px;background:var(--bt-hover)}
 .bt-wb-mini-circle .avatar{flex:none;width:20px;height:20px;border-radius:50%;background:var(--bt-ink-3)}
 .bt-wb-mini-circle .a0{background:var(--bt-accent)}
 .bt-wb-mini-circle .lines{flex:1;display:flex;flex-direction:column;gap:4px}
@@ -303,7 +303,7 @@ export const WORKBENCH_CSS = `
 .bt-wb-what{margin:1px 0 0;color:var(--bt-ink-2);font-size:12px;line-height:16px}
 .bt-wb-line{display:flex;align-items:center;gap:6px;margin:4px 0 0;color:var(--bt-ink);font-size:12px;line-height:16px}
 .bt-wb-line span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bt-wb-foot{display:flex;align-items:center;gap:8px;min-height:32px;margin-top:8px;padding-top:8px;border-top:1px solid var(--bt-line)}
+.bt-wb-foot{display:flex;align-items:center;gap:8px;box-sizing:border-box;min-height:32px;margin-top:8px;padding-top:8px;border-top:1px solid var(--bt-line)}
 .bt-wb-crew{flex:1;min-width:0;display:flex;align-items:center;gap:4px;color:var(--bt-ink-2);font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-wb-none{color:var(--bt-ink-3)}
 .bt-wb-go{flex:none;display:inline-flex;align-items:center;gap:2px;padding:0;border:0;background:transparent;color:var(--bt-ink);font:inherit;font-size:13px;line-height:18px;font-weight:500;cursor:pointer}
