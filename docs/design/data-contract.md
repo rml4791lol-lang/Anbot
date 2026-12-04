@@ -4,7 +4,7 @@
 
 - 状态只有三个。**已有**：`main` 上已有代码，给文件和标识符。**这次做**：本程序按最简单的真实逻辑建，给 issue。**还没接**：没有真实来源，界面留空或写明「还没接」。
 - 字段名和 [GLOSSARY.md](../../GLOSSARY.md) 一致；一个概念一个名字。
-- 设计说明给了类型的字段照设计说明；没给的照代码的惯例（时间是 Unix 毫秒的 `number`）。
+- 设计说明给了类型的字段照设计说明；没给的照代码的惯例：记录自己的时间戳（`createdAt`、`endedAt`、`at` 这一类）是 Unix 毫秒的 `number`；按 DSH 的定时任务服务原样透传的字段（`scheduledAt`、`time`）是 `string`。
 - 名册通过 `useRoster` 读（`ds-bot/src/client/index.js` 的 `face().hooks.roster`，索引在 `ds-bot/src/client/sources.js` 的 `indexRoster`）；工作流、定义和定时任务走 `POST /api/bot`（`ds-bot/src/host/channel.js`）。
 - 原型里的演示数据只用于看界面，不是来源。图鉴第一版在 PR #108 的演示数据源上，不按它合；见 ADR-024。
 

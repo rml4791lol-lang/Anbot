@@ -1,6 +1,6 @@
 # Anbot 词表
 
-一个概念只用一个名字；新概念先补词表再写代码。设计说明、数据契约和 ADR 里用同一个名字，旧说法写在定义后的「也写作（also seen as）」。
+一个概念只用一个名字；新概念先补词表再写代码。数据契约、ADR 和产品文字里用同一个名字；设计说明里叫法不同的旧说法，写在定义后的「也写作（also seen as）」。
 
 「负责人」在产品界面、数据契约和词表里只指第二层的主 Bot，人叫 owner；设计说明和 `docs/agents/working-rules.md` 这类过程文字里，「负责人」也用来指 owner 本人，按上下文读，新的产品文字不这样用。
 
@@ -39,7 +39,7 @@
 | advisor | 顾问 | 另一个模型或 Bot 看主模型做的事并给固定格式意见；是一层配置，不是新的 Bot 类型 | #111；这次做（#111） |
 | intent reader | 解读 | 派活前单独分析用户原话的智能体；输出六项固定结果 | #113；这次做（#113）。也写作（also seen as） intent reading（指它的输出） |
 | plan | 套餐 | 产品的套餐档位和额度；价格和档位暂时没有真实来源 | 设计说明「已定的行为·套餐」；#103；这次做记录和页面（#103），价格还没接 |
-| ticket | 工单 | 上层交给专业 Bot 的完整工作单元：目标、验收、证据、范围、预算、工具和文件夹；一张工单挂在路径的一个任务上（`openWork` 的 `goalTask`，`ds-bot/src/host/handoffs.js`，已有）；任务是路径上的一步，工单是交给专业 Bot 去做这一步的完整单元 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；`ds-bot/src/host/handoffs.js`；#81；这次做（#81） |
+| ticket | 工单 | 上层交给专业 Bot 的完整工作单元：目标、验收、证据、范围、预算、工具和文件夹；一张工单可以挂到路径的一个任务上（`openWork` 的 `goalTask`，`ds-bot/src/host/handoffs.js`，已有）；任务是路径上的一步，工单是交给专业 Bot 去做这一步的完整单元 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；`ds-bot/src/host/handoffs.js`；#81；这次做（#81） |
 | mandate | 授权 | 工单带的权限范围，和工单一起下去 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；这次做（#81） |
 | norms layer | 规范层 | 每类交付物什么叫完成、要什么证据、怎么评的规范库 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
 | unified data source | 统一数据源 | 记忆、术语、知识、文档共用的本地库；按 Anbot 自己的和每个项目的分层 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
