@@ -13,9 +13,9 @@ export function leadLineOf(result) {
   const state = (summary.stuck ?? 0) > 0
     ? t('{count} blocked', { count: summary.stuck })
     : (summary.working ?? 0) > 0
-      ? t('{count} working', { count: summary.working })
+      ? t('{count} in progress', { count: summary.working })
       : t('{done}/{steps} done', { done, steps: stages.length })
-  return `${t('{routes} routes', { routes: summary.routes })} · ${state}`
+  return `${t(summary.routes === 1 ? '{routes} path' : '{routes} paths', { routes: summary.routes })} · ${state}`
 }
 
 // One lead's paths, read through the host's `bot-routes`. Absent on hosts without it.
@@ -34,19 +34,20 @@ export function useLeadRoutes(leadId, actions) {
 }
 
 // The lines for every lead, read once as a group so the column does not refetch per render.
+// The result is kept raw and turned into text at render, so a language change relabels it.
 export function useLeadNotes(leads, actions) {
   const ids = (leads ?? []).map(lead => lead?.id ?? lead).filter(id => typeof id === 'string')
   const key = ids.join('|')
-  const [notes, setNotes] = useState({})
+  const [results, setResults] = useState({})
   useEffect(() => {
     if (key === '' || typeof actions?.botRoutes !== 'function') return undefined
     let live = true
     const list = key.split('|')
     void Promise.all(list.map(id => Promise.resolve(actions.botRoutes(id)).then(
-      result => [id, leadLineOf(result)],
-      () => [id, ''],
-    ))).then((pairs) => { if (live) setNotes(Object.fromEntries(pairs)) })
+      result => [id, result],
+      () => [id, null],
+    ))).then((pairs) => { if (live) setResults(Object.fromEntries(pairs)) })
     return () => { live = false }
   }, [key, actions])
-  return notes
+  return Object.fromEntries(Object.entries(results).map(([id, result]) => [id, leadLineOf(result)]))
 }

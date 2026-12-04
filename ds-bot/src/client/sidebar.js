@@ -413,14 +413,15 @@ function LeftColumn({ mode, width, onGrip, leaving, entering, children }) {
 // Windows title bar it takes the shell's own place in the title band; elsewhere
 // it shows only while the column is hidden, since the column's own top row
 // carries it otherwise.
-function TitleToggle({ hidden, onToggle }) {
-  if (typeof document === 'undefined') return null
-  const titlebar = document.documentElement.hasAttribute('data-windows-titlebar')
-  if (!titlebar && !hidden) return null
-  const label = t(hidden ? 'Expand sidebar' : 'Collapse sidebar')
+export function TitleToggle({ hidden, onToggle, doc = typeof document === 'undefined' ? null : document }) {
+  if (!doc) return null
+  // The open column's own top row carries the switch; this one only brings it back.
+  if (!hidden) return null
+  const titlebar = doc.documentElement.hasAttribute('data-windows-titlebar')
+  const label = t('Expand sidebar')
   return createPortal(h('button', {
     type: 'button', className: titlebar ? 'bt-title-toggle' : 'bt-round bt-title-toggle', 'aria-label': label, title: label, onClick: onToggle,
-  }, h(SidebarIcon)), document.body)
+  }, h(SidebarIcon)), doc.body)
 }
 
 // The Bot-API-down hint cannot send the user to Settings → Feedback: its
@@ -1270,6 +1271,7 @@ export const SIDEBAR_CSS = `
 .bt-side-lead{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .bt-side-lead-chev{display:inline-flex;align-items:center;gap:2px;height:28px;margin-right:2px;padding:0 4px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink-2);font:inherit;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bt-side-lead-chev:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-side-lead-chev:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
 .bt-side-lead-chev svg{width:12px;height:12px;transform:rotate(90deg);transition:transform .4s cubic-bezier(.2,0,0,1)}
 .bt-side-lead-chev[aria-expanded=true] svg{transform:rotate(-90deg)}
 .bt-side-kids{grid-column:1/-1;display:grid;grid-template-rows:1fr;transition:grid-template-rows .4s cubic-bezier(.2,0,0,1)}
