@@ -34,6 +34,7 @@ function start(team = TEAM) {
   if (!existsSync(join(home, 'state.json'))) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   const ctx = fakeContext()
   const sent = []
+  let created = 0
   Object.assign(ctx, {
     llm: {
       listProviders: () => [{ id: 'deepseek', name: 'DeepSeek' }],
@@ -41,6 +42,7 @@ function start(team = TEAM) {
       resolveModelInfo: async () => ({}),
     },
     sessionController: {
+      create: async () => ({ sessionId: `new-${++created}` }),
       resolveAgent: async sessionId => ({
         agent: {
           session: { id: sessionId, seq: 1 },
@@ -53,7 +55,12 @@ function start(team = TEAM) {
     },
     sessionTitle: { rename: async () => {} },
     sessions: { flush: async () => {} },
-    workspaceRegistry: { archiveSession: async () => {} },
+    workspaceRegistry: {
+      get: () => undefined,
+      resolveByPath: async () => undefined,
+      create: async path => ({ id: 'w1', path }),
+      archiveSession: async () => {},
+    },
   })
   let route
   const register = ctx.connection.fetch.register
@@ -139,37 +146,92 @@ test('a manager may change the Bot it manages, like itself and a Main Bot; an ou
   assert.equal(state().bots.p1.role, '主笔')
 })
 
-test('Anbot direct refuses at the cap and without an eligible fixed category', async (t) => {
-  const { tool, call, state, rt, stop } = start()
+test('a category is set when a Bot is created, with or without one', async (t) => {
+  const { tool, call, state, stop } = start()
   t.after(stop)
-  // No fixed-category source exists yet, so Anbot cannot take a Bot directly.
-  const noCategory = await call('update-bot', { id: 'p1', managers: ['anbot'] })
-  assert.equal(noCategory.ok, false)
-  assert.equal(noCategory.error.code, 'bot/direct-category')
-  assert.match(noCategory.error.message, /Anbot only leads research and thinking Bots directly/)
-  assert.deepEqual(state().bots.p1.managers, ['leadA'])
+  const created = await call('create-bot', { name: 'Researcher', role: '研究', instructions: 'Look things up', category: 'research' })
+  assert.equal(created.ok, true)
+  assert.equal(created.value.category, 'research')
+  assert.equal(state().bots[created.value.id].category, 'research')
+  const plain = await call('create-bot', { name: 'Generalist', role: '杂项', instructions: 'Help anywhere' })
+  assert.equal(plain.ok, true)
+  assert.equal(plain.value.category, undefined)
+  assert.equal('category' in state().bots[plain.value.id], false)
+  const bad = await call('create-bot', { name: 'Wrong', role: '错误', instructions: 'x', category: 'operations' })
+  assert.equal(bad.ok, false)
+  assert.match(bad.error.message, /Category must be research, thinking or industry/)
+  assert.equal(Object.values(state().bots).some(entry => entry.name === 'Wrong'), false)
+  // A Main Bot creating a professional Bot may set it too.
+  assert.match(await tool('create_bot', { name: 'Thinker', role: '思考', instructions: 'Think it through', category: 'thinking' }, 'anbot'), /^Created Thinker/)
+  const thinker = Object.values(state().bots).find(entry => entry.name === 'Thinker')
+  assert.equal(thinker.category, 'thinking')
+  // The model reads the category where it reads the rest of the Bot.
+  assert.match(await tool('list_bots', {}, 'anbot'), /Researcher .*category research/)
+})
 
-  // The facts a future preset category source will supply are read through this hook.
-  rt.botCategoryOf = () => 'research'
-  // Two unassigned Bots and one Anbot-direct Bot are already at the cap.
-  rt.botOf('p2').managers = undefined
-  rt.botOf('p3').managers = undefined
-  rt.botOf('p4').managers = ['anbot']
-  await rt.save()
-  assert.equal(await tool('update_bot', { bot: 'Writer', managers: ['anbot'] }, 'anbot'), 'Could not update the Bot: Anbot can lead at most 3 professional Bots directly; this one would be one more. Give it to a lead instead.')
-  assert.deepEqual(state().bots.p1.managers, ['leadA'])
+test('only the user and Anbot change a category; another lead and the Bot itself are refused', async (t) => {
+  const { tool, call, state, stop } = start()
+  t.after(stop)
+  const user = await call('update-bot', { id: 'p1', category: 'thinking' })
+  assert.equal(user.ok, true)
+  assert.equal(state().bots.p1.category, 'thinking')
+  assert.equal(await tool('update_bot', { bot: 'Writer', category: 'research' }, 'anbot'), 'Updated Writer.')
+  assert.equal(state().bots.p1.category, 'research')
+  // The lead that manages it, and another lead, may not change it.
+  assert.match(await tool('update_bot', { bot: 'Writer', category: 'thinking' }, 'leadA'), /^Could not update the Bot: Only the user or Anbot can change the category/)
+  assert.match(await tool('update_bot', { bot: 'Writer', category: 'thinking' }, 'leadB'), /^Could not update the Bot: Only the user or Anbot can change the category/)
+  // The professional Bot itself may not.
+  assert.match(await tool('update_bot', { category: 'industry' }, 'p1'), /^Could not update the Bot: Only the user or Anbot can change the category/)
+  assert.equal(state().bots.p1.category, 'research')
+  // Only the three values are accepted.
+  const bad = await call('update-bot', { id: 'p1', category: 'operations' })
+  assert.equal(bad.ok, false)
+  assert.match(bad.error.message, /Category must be research, thinking or industry/)
+  // A Main Bot has no category.
+  const main = await call('update-bot', { id: 'leadA', category: 'research' })
+  assert.equal(main.ok, false)
+  assert.match(main.error.message, /Only a professional Bot has a category/)
+  // The client reads it on the Bot record it already loads.
+  assert.equal((await call('state')).value.bots.find(entry => entry.id === 'p1').category, 'research')
+})
 
-  // Below the cap, a research Bot may be made Anbot direct, and it is saved.
-  rt.botOf('p4').managers = ['leadB']
-  rt.botOf('p3').managers = ['leadB']
-  await rt.save()
-  assert.equal(await tool('update_bot', { bot: 'Writer', managers: ['anbot'] }, 'anbot'), 'Updated Writer.')
+test('Anbot direct needs a research or thinking category and room under the cap', async (t) => {
+  const { call, state, stop } = start()
+  t.after(stop)
+  // A record without a category counts as industry, so it cannot be made direct.
+  const missing = await call('update-bot', { id: 'p2', managers: ['anbot'] })
+  assert.equal(missing.ok, false)
+  assert.equal(missing.error.code, 'bot/direct-category')
+  assert.match(missing.error.message, /Anbot only leads research and thinking Bots directly/)
+  assert.match(missing.error.message, /fixed category is industry/)
+  assert.deepEqual(state().bots.p2.managers, ['leadB'])
+
+  // Clear the unassigned Bots, then research and thinking succeed below the cap.
+  await call('update-bot', { id: 'p3', managers: ['leadA'] })
+  await call('update-bot', { id: 'p4', managers: ['leadB'] })
+  await call('update-bot', { id: 'p1', category: 'research' })
+  assert.equal((await call('update-bot', { id: 'p1', managers: ['anbot'] })).ok, true)
   assert.deepEqual(state().bots.p1.managers, ['anbot'])
+  await call('update-bot', { id: 'p2', category: 'thinking' })
+  assert.equal((await call('update-bot', { id: 'p2', managers: ['anbot'] })).ok, true)
+  assert.deepEqual(state().bots.p2.managers, ['anbot'])
 
-  // A category that is not research or thinking is refused as well.
-  rt.botCategoryOf = () => 'industry'
-  assert.match(await tool('update_bot', { bot: 'Coder', managers: ['anbot'] }, 'anbot'), /^Could not update the Bot: Anbot only leads research and thinking Bots directly/)
-  assert.equal('managers' in state().bots.p2, false)
+  // industry is refused with the category reason.
+  await call('update-bot', { id: 'p3', category: 'industry' })
+  const industry = await call('update-bot', { id: 'p3', managers: ['anbot'] })
+  assert.equal(industry.ok, false)
+  assert.equal(industry.error.code, 'bot/direct-category')
+  assert.match(industry.error.message, /fixed category is industry/)
+  assert.deepEqual(state().bots.p3.managers, ['leadA'])
+
+  // Three counted Bots fill the cap; a research Bot would be the fourth.
+  await call('update-bot', { id: 'p3', managers: [] })
+  await call('update-bot', { id: 'p4', category: 'research' })
+  const cap = await call('update-bot', { id: 'p4', managers: ['anbot'] })
+  assert.equal(cap.ok, false)
+  assert.equal(cap.error.code, 'bot/direct-cap')
+  assert.match(cap.error.message, /Anbot can lead at most 3 professional Bots directly/)
+  assert.deepEqual(state().bots.p4.managers, ['leadB'])
 })
 
 test('old data without managers stays unassigned and is not migrated', async (t) => {
@@ -191,13 +253,14 @@ test('old data without managers stays unassigned and is not migrated', async (t)
   assert.equal('managers' in state().bots.p2, false)
 })
 
-test('the store keeps only current Main Bot ids in managers', async (t) => {
+test('the store keeps only current Main Bot ids in managers and drops unknown categories', async (t) => {
   const team = {
     ...TEAM,
     bots: {
       ...TEAM.bots,
-      p1: bot('p1', 'Writer', { createdAt: 4, createdBy: 'leadA', managers: ['leadA', 'leadB', 'leadA', 'bogus', 'p1'] }),
-      leadA: bot('leadA', 'Lead A', { createdAt: 2, managers: ['anbot'] }),
+      p1: bot('p1', 'Writer', { createdAt: 4, createdBy: 'leadA', managers: ['leadA', 'leadB', 'leadA', 'bogus', 'p1'], category: 'research' }),
+      p2: bot('p2', 'Coder', { createdAt: 5, createdBy: 'leadB', category: 'operations' }),
+      leadA: bot('leadA', 'Lead A', { createdAt: 2, managers: ['anbot'], category: 'research' }),
     },
   }
   const { state, rt, stop } = start(team)
@@ -205,5 +268,11 @@ test('the store keeps only current Main Bot ids in managers', async (t) => {
   await rt.load()
   assert.deepEqual(rt.botOf('p1').managers, ['leadA', 'leadB'])
   assert.equal('managers' in rt.botOf('leadA'), false)
+  assert.equal(rt.botOf('p1').category, 'research')
+  assert.equal('category' in rt.botOf('p2'), false)
+  assert.equal('category' in rt.botOf('leadA'), false)
   assert.deepEqual(state().bots.p1.managers, ['leadA', 'leadB'])
+  assert.equal(state().bots.p1.category, 'research')
+  assert.equal('category' in state().bots.p2, false)
+  assert.equal('category' in state().bots.leadA, false)
 })

@@ -12,7 +12,7 @@ import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.j
 import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
-import { directCheck } from '../shared/left-column.js'
+import { BOT_CATEGORIES, directCheck } from '../shared/left-column.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -192,6 +192,13 @@ export function install(rt) {
     }
     return ids
   }
+  const cleanCategory = (value) => {
+    if (!BOT_CATEGORIES.includes(value)) throw new Error('Category must be research, thinking or industry')
+    return value
+  }
+  // The one seam for a Bot's fixed category (design §10.2): the record's field today,
+  // the preset later. Without one it counts as industry, so nothing becomes direct by accident.
+  const botCategoryOf = bot => (BOT_CATEGORIES.includes(bot?.category) ? bot.category : 'industry')
   const isHeld = (kind, name) => held[kind].has(normalize(name))
   async function holdName(kind, name, work) {
     const key = normalize(name)
@@ -262,11 +269,13 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec }) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec, category }) {
     // Read before the Session exists, so a malformed shortlist leaves no half-made Bot.
     let skills = skillShortlist === null ? undefined : readSkillShortlist(skillShortlist)
     // A malformed contract is refused before any Session is made, like the shortlist.
     const contract = normalizeSpec(spec)
+    const categoryValue = category === undefined ? undefined : cleanCategory(category)
+    if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
     // The model is fixed at creation, so a later change of the DSH default leaves it alone.
     const modelRef = model ? await rt.resolveModel(model) : pickModel ? undefined : await rt.defaultBotModel()
     const cleanAvatarValue = cleanAvatar(avatar, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
@@ -327,6 +336,7 @@ export function install(rt) {
         ...(claimedProject ? { projectWorkspace: claimedProject } : {}),
         ...(extras.length > 0 ? { extraDirs: extras } : {}),
         ...(resolvedSecId ? { sectionId: resolvedSecId } : {}),
+        ...(categoryValue ? { category: categoryValue } : {}),
         instructions: String(instructions).trim(),
         createdAt: Date.now(),
         createdBy: createdBy ?? null,
@@ -546,6 +556,16 @@ export function install(rt) {
         if (!check.ok) throw Object.assign(new Error(check.message), { code: check.code, details: { reason: check.reason } })
       }
     }
+    // A professional Bot's fixed category: the user and Anbot set it, like the whole
+    // managers list. Another lead and the Bot itself may not.
+    let category
+    if (patch.category !== undefined) {
+      if (rt.isMain(bot.id)) throw new Error(`Only a professional Bot has a category; ${bot.name} is a Main Bot`)
+      if (actorId !== undefined && actorId !== state.mainBotIds[0]) {
+        throw new Error(`Only the user or Anbot can change the category of ${bot.name}`)
+      }
+      category = cleanCategory(patch.category)
+    }
     if (patch.section !== undefined || patch.sectionId !== undefined) {
       resolveSectionInput({ section: patch.section, sectionId: patch.sectionId }, { allowCreate: false })
     }
@@ -599,6 +619,7 @@ export function install(rt) {
       if (managers.length === 0) delete bot.managers
       else bot.managers = managers
     }
+    if (category !== undefined) bot.category = category
     if (patch.name !== undefined) {
       const next = String(patch.name).trim().slice(0, 40)
       const clash = rt.findBot(next)
@@ -1323,7 +1344,7 @@ export function install(rt) {
     // Reverse install order (side before BTW) matches the old delete wrappers.
     onBotDelete: hook => { botDeleteHooks.unshift(hook) },
     ensureWorkspace, keepTeamFolder, createSession, createBot, duplicateBot, updateBot, setFlags, agentPresetChoices,
-    canConfigureBot,
+    canConfigureBot, botCategoryOf,
     saveSection, reorderSections, deleteSection,
     roomBusy, autoRoomName, retitleRoom, createRoom, updateRoom, deleteRoom,
     addRoomTodo, setRoomTodoDone, removeRoomTodo, clearDoneRoomTodos,

@@ -5,8 +5,11 @@
 // A roster is { mainBotIds, bots } where `bots` is an object or a list of Bot records.
 
 export const DIRECT_CAP = 3
-// The fixed categories Anbot may lead directly (§10.2). A Bot's category comes from
-// its preset; this module only judges the value it is given.
+// The fixed categories of §10.2: research, thinking and industry. A record without
+// one counts as industry, so nothing becomes Anbot-direct by accident.
+export const BOT_CATEGORIES = Object.freeze(['research', 'thinking', 'industry'])
+// The categories Anbot may lead directly (§10.2). A Bot's category comes from its
+// preset; this module only judges the value it is given.
 export const DIRECT_CATEGORIES = Object.freeze(['research', 'thinking'])
 
 const listOf = bots => (Array.isArray(bots) ? bots : Object.values(bots ?? {}))
@@ -114,7 +117,7 @@ export function directCheck(roster, botId, { category } = {}) {
       code: 'bot/direct-category',
       message: category === undefined
         ? `Anbot only leads research and thinking Bots directly; ${name}'s preset has no fixed category, so it cannot be Anbot direct. Give it to a lead instead.`
-        : `Anbot only leads research and thinking Bots directly; ${name} is a ${category} Bot, so it cannot be Anbot direct. Give it to a lead instead.`,
+        : `Anbot only leads research and thinking Bots directly; ${name}'s fixed category is ${category}. Give it to a lead instead.`,
     }
   }
   return { ok: true }
