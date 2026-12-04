@@ -8,7 +8,7 @@
 
 1. **规则**：[AGENTS.md](../AGENTS.md) → [在 Anbot 做事的规矩](agents/working-rules.md) → [检查一个可点原型](agents/prototype-checks.md) → [参与开发（中文）](../CONTRIBUTING.zh.md)。界面改动先看 [UI 设计标准](design/ui-standard.md)。
 2. **流程**：[Anbot 开发流程](../.agents/skills/anbot-dev-flow/SKILL.md)：issue → worktree → 门禁 → PR → 独立评审 → CI → 合并。分诊看 [issue-triage](../.agents/skills/issue-triage/SKILL.md)。
-3. **设计说明**：[已定设计目录](plans/README.md)；这轮夜里的五份是 [Superagent 架构](plans/2026-12-02-superagent-architecture.md)、[工作流插件化](plans/2026-12-02-workflow-plugins.md)、[工作流运行](plans/2026-12-01-workflow-runs.md)、[进化与品级](plans/2026-12-03-evolution-and-grades.md)、[群聊 Goal](plans/2026-11-01-group-goal.md)。产品方向看 [愿景（中文）](vision.zh.md)。
+3. **设计说明**：[已定设计目录](plans/README.md)；这轮夜里的五份是 [Superagent 架构](plans/2026-12-02-superagent-architecture.md)、[工作流插件化](plans/2026-12-02-workflow-plugins.md)、[工作流运行](plans/2026-12-01-workflow-runs.md)、[进化与养成](plans/2026-12-03-evolution-and-grades.md)、[群聊 Goal](plans/2026-11-01-group-goal.md)。产品方向看 [愿景（中文）](vision.zh.md)。
 4. **契约和词表**：[GLOSSARY.md](../GLOSSARY.md) 定名字；[桌面端数据契约](design/data-contract.md) 定页面读写的字段和状态。
 5. **组件**：[共用组件与变量](design/components.md)；[UI 设计标准](design/ui-standard.md) 是准绳。
 6. **开发说明**：[docs/dev/](dev/) 下每个功能一块怎么跑、怎么验、踩过什么坑。
