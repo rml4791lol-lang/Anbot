@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { DEX_GRADES, DEX_IS_DEMO, dexAccept, dexDetail, dexEvidence, dexList } from '../src/client/dex-demo.js'
+import { beforeEach, test } from 'node:test'
+import { DEX_GRADES, DEX_IS_DEMO, dexAccept, dexDetail, dexEvidence, dexList, resetDexDemo } from '../src/client/dex-demo.js'
+beforeEach(() => { resetDexDemo() })
 
 const CARD_KEYS = ['no', 'id', 'name', 'title', 'tier', 'origin', 'role', 'status', 'tags', 'avatar', 'grade', 'dims', 'evidence', 'windowDays', 'form', 'shiny', 'offers']
 
@@ -49,5 +50,6 @@ test('accepting a branch is the one write: the offer leaves and stays gone', () 
   assert.equal(dexAccept('engineer', before.offers[0].id, branch.id).offers.length, 0)
   assert.deepEqual(dexDetail('engineer').offers, [], 'the accepted offer is no longer detailed')
   assert.deepEqual(dexList({ evolvable: true }).map(card => card.id), [])
+  assert.deepEqual(dexAccept('engineer', before.offers[0].id, branch.id), dexDetail('engineer'), 'a second accept changes nothing')
   assert.throws(() => dexAccept('engineer', 'unknown-offer', 'unknown-branch'), /unknown offer/)
 })

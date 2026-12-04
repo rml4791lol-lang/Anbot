@@ -25,6 +25,8 @@ const ROSTER = [
   { no: 16, id: 'codex', name: 'Codex', title: 'Coding agent', tier: PRO, origin: 'native', role: 'Engineering', persona: 'gpt', start: 'B', completion: [26, 31], fit: [18, 31], status: 'idle', fixed: ['Native'], earned: [] },
 ]
 const accepted = new Map()
+// Tests and the dev harness start the demo from a clean slate.
+export function resetDexDemo() { accepted.clear() }
 const OFFERS = {
   engineer: {
     id: 'offer-engineer-1', kind: 'mixed', at: '2026-12-02',
@@ -142,7 +144,7 @@ export function dexDetail(id) {
 export function dexAccept(id, offerId, branchId) {
   const offer = OFFERS[id]
   if (offer === undefined || offer.id !== offerId || !offer.branches.some(branch => branch.id === branchId)) throw new Error('dex: unknown offer or branch')
-  if (accepted.has(id)) throw new Error('dex: this offer is no longer open')
+  if (accepted.has(id)) return dexDetail(id)
   accepted.set(id, { offerId, branchId })
   return dexDetail(id)
 }

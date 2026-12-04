@@ -73025,6 +73025,9 @@ var ROSTER = [
   { no: 16, id: "codex", name: "Codex", title: "Coding agent", tier: PRO, origin: "native", role: "Engineering", persona: "gpt", start: "B", completion: [26, 31], fit: [18, 31], status: "idle", fixed: ["Native"], earned: [] }
 ];
 var accepted = /* @__PURE__ */ new Map();
+function resetDexDemo() {
+  accepted.clear();
+}
 var OFFERS = {
   engineer: {
     id: "offer-engineer-1",
@@ -73137,7 +73140,7 @@ function dexDetail(id) {
 function dexAccept(id, offerId, branchId) {
   const offer = OFFERS[id];
   if (offer === void 0 || offer.id !== offerId || !offer.branches.some((branch) => branch.id === branchId)) throw new Error("dex: unknown offer or branch");
-  if (accepted.has(id)) throw new Error("dex: this offer is no longer open");
+  if (accepted.has(id)) return dexDetail(id);
   accepted.set(id, { offerId, branchId });
   return dexDetail(id);
 }
@@ -73291,19 +73294,20 @@ function EvidenceList2({ rows: rows2 }) {
     (0, import_react107.createElement)("time", null, row.at)
   )));
 }
-function Specimen({ entry, onInvite, inviteRef }) {
+function Specimen({ entry, onInvite, inviteRef, headingRef }) {
   const [openDim, setOpenDim] = (0, import_react107.useState)(null);
   const [editing, setEditing] = (0, import_react107.useState)(false);
-  const [remark, setRemark] = (0, import_react107.useState)("");
+  const [remark, setRemark] = (0, import_react107.useState)(null);
   (0, import_react107.useEffect)(() => {
     setOpenDim(null);
     setEditing(false);
-    setRemark("");
+    setRemark(null);
   }, [entry.id]);
   const working = entry.status === "working";
   const tags = entry.tags.filter((tag) => tag.kind !== "remark");
   const remarkTag = entry.tags.find((tag) => tag.kind === "remark");
-  const shownRemark = remark || remarkTag?.text || t("Add a remark");
+  const savedRemark = remark === null ? remarkTag?.text : remark;
+  const shownRemark = savedRemark || t("Add a remark");
   const last = entry.lineage.length - 1;
   const rowsFor = (dim2) => (entry.evidenceRows ?? []).filter((row) => dim2.key === "completion" || row.fit.ok !== null);
   const count = entry.evidence === 0 ? t("No samples") : t("{count} evidence", { count: entry.evidence });
@@ -73325,7 +73329,7 @@ function Specimen({ entry, onInvite, inviteRef }) {
         (0, import_react107.createElement)(
           "div",
           { className: "bt-dex-id" },
-          (0, import_react107.createElement)("h3", null, entry.name),
+          (0, import_react107.createElement)("h3", { ref: headingRef, tabIndex: -1 }, entry.name),
           (0, import_react107.createElement)("p", { className: "bt-dex-line" }, `${entry.title} · ${word(TIER, entry.tier)}`),
           (0, import_react107.createElement)("p", { className: "bt-dex-line dim" }, `${word(ORIGIN, entry.origin)} · ${statusWord(working)}`),
           (0, import_react107.createElement)(
@@ -73376,14 +73380,14 @@ function Specimen({ entry, onInvite, inviteRef }) {
           (0, import_react107.createElement)("span", null, t("Remark")),
           editing ? (0, import_react107.createElement)("input", {
             className: "bt-dex-input",
-            defaultValue: shownRemark,
+            defaultValue: savedRemark ?? "",
             maxLength: 40,
             "aria-label": t("Remark"),
             autoFocus: true,
             onKeyDown: (event) => {
               if (event.key === "Enter") event.currentTarget.blur();
               if (event.key === "Escape") {
-                event.currentTarget.value = shownRemark;
+                event.currentTarget.value = savedRemark ?? "";
                 event.currentTarget.blur();
               }
             },
@@ -73441,11 +73445,13 @@ function InviteDialog({ entry, onEvolve, onClose }) {
         return;
       }
       if (event.key !== "Tab") return;
-      const items = [...ref.current?.querySelectorAll("button:not([disabled]), input:not([disabled])") ?? []];
+      const dialog = ref.current;
+      const items = [...dialog?.querySelectorAll("button:not([disabled]), input:not([disabled])") ?? []];
       if (items.length === 0) return;
       const first = items[0];
       const last = items.at(-1);
-      if (event.shiftKey && document.activeElement === first) {
+      const atStart = document.activeElement === first || document.activeElement === dialog;
+      if (event.shiftKey && atStart) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -73525,7 +73531,14 @@ function InviteDialog({ entry, onEvolve, onClose }) {
     }, body)
   );
 }
-function DexView() {
+var useDefaultPref = () => "open";
+var useDefaultFrame2 = () => ({ viewport: typeof window === "undefined" ? 0 : window.innerWidth, sidebarWidth: FALLBACK_SIDEBAR_WIDTH });
+var useDefaultDrawer = () => false;
+function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefaultFrame2, useUi = useDefaultDrawer }) {
+  const pref = useSidebarPref((value) => value);
+  const frame2 = useFrame((value) => value);
+  const drawer = useUi((value) => value.leftDrawer === true);
+  const column = frameLayout({ viewport: frame2.viewport, sidebarWidth: frame2.sidebarWidth, pref, drawer, panel: null }).left;
   const [grade, setGrade] = (0, import_react107.useState)("all");
   const [shiny, setShiny] = (0, import_react107.useState)(false);
   const [evolvable, setEvolvable] = (0, import_react107.useState)(false);
@@ -73533,8 +73546,9 @@ function DexView() {
   const [layout, setLayout] = (0, import_react107.useState)("cards");
   const [sort, setSort] = (0, import_react107.useState)({ grade: "desc", evidence: "desc" });
   const [selected, setSelected] = (0, import_react107.useState)(() => dexList()[0]?.id ?? null);
-  const [inviting, setInviting] = (0, import_react107.useState)(false);
+  const [invite, setInvite] = (0, import_react107.useState)(null);
   const inviteRef = (0, import_react107.useRef)(null);
+  const headingRef = (0, import_react107.useRef)(null);
   const wasInviting = (0, import_react107.useRef)(false);
   const query = { grade, shiny, evolvable, q };
   const rows2 = dexList(query);
@@ -73543,10 +73557,10 @@ function DexView() {
   const currentId = rows2.some((entry) => entry.id === selected) ? selected : rows2[0]?.id ?? null;
   const detail = currentId === null ? void 0 : dexDetail(currentId);
   (0, import_react107.useEffect)(() => {
-    if (wasInviting.current && !inviting) inviteRef.current?.focus();
-    wasInviting.current = inviting;
-  }, [inviting]);
-  const dialog = inviting && detail !== void 0 && detail.offers.length > 0 ? detail : void 0;
+    if (wasInviting.current && invite === null) (inviteRef.current ?? headingRef.current)?.focus();
+    wasInviting.current = invite !== null;
+  }, [invite]);
+  const dialog = invite ?? void 0;
   const toggleSort = (field) => setSort((state) => ({ ...state, [field]: state[field] === "desc" ? "asc" : "desc" }));
   const clear = () => {
     setGrade("all");
@@ -73556,7 +73570,12 @@ function DexView() {
   };
   return (0, import_react107.createElement)(
     "div",
-    { className: "bt-dex", role: "region", "aria-label": t("Dex") },
+    {
+      className: "bt-dex",
+      role: "region",
+      "aria-label": t("Dex"),
+      "data-leading-clearance": column === "open" ? void 0 : ""
+    },
     (0, import_react107.createElement)(
       "header",
       { className: "bt-dex-head" },
@@ -73603,11 +73622,11 @@ function DexView() {
         (0, import_react107.createElement)("p", null, t("Change a filter, or clear them all.")),
         (0, import_react107.createElement)("button", { type: "button", className: "bt-dex-btn soft", onClick: clear }, t("Clear filters"))
       ) : layout === "cards" ? (0, import_react107.createElement)(Wall, { rows: rows2, selected: currentId, onOpen: setSelected }) : (0, import_react107.createElement)(Roster, { rows: rows2, selected: currentId, onOpen: setSelected, sort, onSort: toggleSort })),
-      detail === void 0 ? null : (0, import_react107.createElement)(Specimen, { entry: detail, onInvite: () => setInviting(true), inviteRef })
+      detail === void 0 ? null : (0, import_react107.createElement)(Specimen, { entry: detail, onInvite: () => setInvite(detail), inviteRef, headingRef })
     ),
     dialog === void 0 ? null : (0, import_react107.createElement)(InviteDialog, {
       entry: dialog,
-      onClose: () => setInviting(false),
+      onClose: () => setInvite(null),
       onEvolve: (offerId, branchId) => {
         dexAccept(dialog.id, offerId, branchId);
       }
@@ -73615,7 +73634,9 @@ function DexView() {
   );
 }
 var DEX_CSS = `
-.bt-dex{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;container-type:inline-size;container-name:bt-dex;padding:calc(16px + var(--dsh-frame-top-clearance,0px)) 46px 0 calc(22px + var(--dsh-frame-leading-clearance,0px));color:var(--bt-ink)}
+.bt-dex{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;container-type:inline-size;container-name:bt-dex;padding:calc(16px + var(--dsh-frame-top-clearance,0px)) 46px 0 22px;color:var(--bt-ink)}
+/* The shell's leading seat only covers the page when our column is the rail or hidden. */
+.bt-dex[data-leading-clearance]{padding-left:calc(22px + var(--dsh-frame-leading-clearance,0px))}
 .bt-dex-head{flex:none;display:flex;align-items:center;gap:10px;min-height:34px}
 .bt-dex-head h2{margin:0;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.01em}
 .bt-dex-count{color:var(--bt-ink-3);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}

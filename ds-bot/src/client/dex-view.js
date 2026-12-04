@@ -9,6 +9,7 @@ import { ANBOT_MARKS } from './marks/anbot-assets.js'
 import { PERSONA_AVATARS } from './marks/personas.js'
 import { SearchIcon, StarLineIcon, CheckIcon, ChevronRightIcon, PencilIcon } from './icons.js'
 import { t } from './i18n.js'
+import { FALLBACK_SIDEBAR_WIDTH, frameLayout } from './frame-layout.js'
 import { DEX_GRADES, DEX_IS_DEMO, dexAccept, dexDetail, dexList } from './dex-demo.js'
 
 const word = (table, key) => (table[key] ? table[key]() : '')
@@ -121,15 +122,17 @@ function EvidenceList({ rows }) {
 
 // One Bot up close: the character on its pedestal, its grade and what the grade rests on, its
 // tags, its forms, and the evolution invitation when the Host has offered one.
-function Specimen({ entry, onInvite, inviteRef }) {
+function Specimen({ entry, onInvite, inviteRef, headingRef }) {
   const [openDim, setOpenDim] = useState(null)
   const [editing, setEditing] = useState(false)
-  const [remark, setRemark] = useState('')
-  useEffect(() => { setOpenDim(null); setEditing(false); setRemark('') }, [entry.id])
+  const [remark, setRemark] = useState(null)
+  useEffect(() => { setOpenDim(null); setEditing(false); setRemark(null) }, [entry.id])
   const working = entry.status === 'working'
   const tags = entry.tags.filter(tag => tag.kind !== 'remark')
   const remarkTag = entry.tags.find(tag => tag.kind === 'remark')
-  const shownRemark = remark || remarkTag?.text || t('Add a remark')
+  // null is "untouched": an edit to "" is a cleared remark, not the old tag again.
+  const savedRemark = remark === null ? remarkTag?.text : remark
+  const shownRemark = savedRemark || t('Add a remark')
   const last = entry.lineage.length - 1
   const rowsFor = dim => (entry.evidenceRows ?? []).filter(row => dim.key === 'completion' || row.fit.ok !== null)
   const count = entry.evidence === 0 ? t('No samples') : t('{count} evidence', { count: entry.evidence })
@@ -140,7 +143,7 @@ function Specimen({ entry, onInvite, inviteRef }) {
           h(Face, { entry, size: 150, state: working ? 'working' : 'idle' }),
           working ? h('span', { className: 'bt-dex-live lg', 'data-state': 'working', title: statusWord(true) }) : null),
         h('div', { className: 'bt-dex-id' },
-          h('h3', null, entry.name),
+          h('h3', { ref: headingRef, tabIndex: -1 }, entry.name),
           h('p', { className: 'bt-dex-line' }, `${entry.title} · ${word(TIER, entry.tier)}`),
           h('p', { className: 'bt-dex-line dim' }, `${word(ORIGIN, entry.origin)} · ${statusWord(working)}`),
           h('div', { className: 'bt-dex-gradeblock' }, h(GradeMark, { entry, large: true }),
@@ -164,8 +167,8 @@ function Specimen({ entry, onInvite, inviteRef }) {
         h('div', { className: 'bt-dex-kv' }, h('span', null, t('Remark')),
           editing
             ? h('input', {
-              className: 'bt-dex-input', defaultValue: shownRemark, maxLength: 40, 'aria-label': t('Remark'), autoFocus: true,
-              onKeyDown: event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { event.currentTarget.value = shownRemark; event.currentTarget.blur() } },
+              className: 'bt-dex-input', defaultValue: savedRemark ?? '', maxLength: 40, 'aria-label': t('Remark'), autoFocus: true,
+              onKeyDown: event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { event.currentTarget.value = savedRemark ?? ''; event.currentTarget.blur() } },
               onBlur: event => { setRemark(event.currentTarget.value.trim()); setEditing(false) },
             })
             : h('button', { type: 'button', className: 'bt-dex-tag remark as-button', onClick: () => setEditing(true) }, h(PencilIcon), shownRemark))),
@@ -194,11 +197,13 @@ export function InviteDialog({ entry, onEvolve, onClose }) {
     const onKey = event => {
       if (event.key === 'Escape') { onClose(); return }
       if (event.key !== 'Tab') return
-      const items = [...(ref.current?.querySelectorAll('button:not([disabled]), input:not([disabled])') ?? [])]
+      const dialog = ref.current
+      const items = [...(dialog?.querySelectorAll('button:not([disabled]), input:not([disabled])') ?? [])]
       if (items.length === 0) return
       const first = items[0]
       const last = items.at(-1)
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      const atStart = document.activeElement === first || document.activeElement === dialog
+      if (event.shiftKey && atStart) { event.preventDefault(); last.focus() }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
     }
     window.addEventListener('keydown', onKey)
@@ -248,7 +253,18 @@ export function InviteDialog({ entry, onEvolve, onClose }) {
       onMouseDown: event => event.stopPropagation() }, body))
 }
 
-export function DexView() {
+// The page is also mounted outside the plugin's slot in tests, where the hooks
+// the host injects are absent; an absent hook is still a hook, so each one has
+// a quiet stand-in.
+const useDefaultPref = () => 'open'
+const useDefaultFrame = () => ({ viewport: typeof window === 'undefined' ? 0 : window.innerWidth, sidebarWidth: FALLBACK_SIDEBAR_WIDTH })
+const useDefaultDrawer = () => false
+
+export function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefaultFrame, useUi = useDefaultDrawer }) {
+  const pref = useSidebarPref(value => value)
+  const frame = useFrame(value => value)
+  const drawer = useUi(value => value.leftDrawer === true)
+  const column = frameLayout({ viewport: frame.viewport, sidebarWidth: frame.sidebarWidth, pref, drawer, panel: null }).left
   const [grade, setGrade] = useState('all')
   const [shiny, setShiny] = useState(false)
   const [evolvable, setEvolvable] = useState(false)
@@ -256,8 +272,11 @@ export function DexView() {
   const [layout, setLayout] = useState('cards')
   const [sort, setSort] = useState({ grade: 'desc', evidence: 'desc' })
   const [selected, setSelected] = useState(() => dexList()[0]?.id ?? null)
-  const [inviting, setInviting] = useState(false)
+  // The open dialog holds its own entry, so accepting (which removes the offer
+  // from the live detail) does not unmount the result screen.
+  const [invite, setInvite] = useState(null)
   const inviteRef = useRef(null)
+  const headingRef = useRef(null)
   const wasInviting = useRef(false)
   // A language switch re-renders the page; nothing here may keep a translated string.
   const query = { grade, shiny, evolvable, q }
@@ -268,13 +287,16 @@ export function DexView() {
   const currentId = rows.some(entry => entry.id === selected) ? selected : (rows[0]?.id ?? null)
   const detail = currentId === null ? undefined : dexDetail(currentId)
   useEffect(() => {
-    if (wasInviting.current && !inviting) inviteRef.current?.focus()
-    wasInviting.current = inviting
-  }, [inviting])
-  const dialog = inviting && detail !== undefined && detail.offers.length > 0 ? detail : undefined
+    if (wasInviting.current && invite === null) (inviteRef.current ?? headingRef.current)?.focus()
+    wasInviting.current = invite !== null
+  }, [invite])
+  const dialog = invite ?? undefined
   const toggleSort = field => setSort(state => ({ ...state, [field]: state[field] === 'desc' ? 'asc' : 'desc' }))
   const clear = () => { setGrade('all'); setShiny(false); setEvolvable(false); setQ('') }
-  return h('div', { className: 'bt-dex', role: 'region', 'aria-label': t('Dex') },
+  return h('div', {
+    className: 'bt-dex', role: 'region', 'aria-label': t('Dex'),
+    'data-leading-clearance': column === 'open' ? undefined : '',
+  },
     h('header', { className: 'bt-dex-head' },
       h('h2', null, t('Dex')), h('span', { className: 'bt-dex-count' }, t('{count} Bots', { count: all.length })),
       h('label', { className: 'bt-dex-search' }, h(SearchIcon),
@@ -299,15 +321,17 @@ export function DexView() {
         : layout === 'cards'
           ? h(Wall, { rows, selected: currentId, onOpen: setSelected })
           : h(Roster, { rows, selected: currentId, onOpen: setSelected, sort, onSort: toggleSort })),
-      detail === undefined ? null : h(Specimen, { entry: detail, onInvite: () => setInviting(true), inviteRef })),
+      detail === undefined ? null : h(Specimen, { entry: detail, onInvite: () => setInvite(detail), inviteRef, headingRef })),
     dialog === undefined ? null : h(InviteDialog, {
-      entry: dialog, onClose: () => setInviting(false),
+      entry: dialog, onClose: () => setInvite(null),
       onEvolve: (offerId, branchId) => { dexAccept(dialog.id, offerId, branchId) },
     }))
 }
 
 export const DEX_CSS = `
-.bt-dex{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;container-type:inline-size;container-name:bt-dex;padding:calc(16px + var(--dsh-frame-top-clearance,0px)) 46px 0 calc(22px + var(--dsh-frame-leading-clearance,0px));color:var(--bt-ink)}
+.bt-dex{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;container-type:inline-size;container-name:bt-dex;padding:calc(16px + var(--dsh-frame-top-clearance,0px)) 46px 0 22px;color:var(--bt-ink)}
+/* The shell's leading seat only covers the page when our column is the rail or hidden. */
+.bt-dex[data-leading-clearance]{padding-left:calc(22px + var(--dsh-frame-leading-clearance,0px))}
 .bt-dex-head{flex:none;display:flex;align-items:center;gap:10px;min-height:34px}
 .bt-dex-head h2{margin:0;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.01em}
 .bt-dex-count{color:var(--bt-ink-3);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
