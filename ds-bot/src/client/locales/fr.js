@@ -3076,6 +3076,8 @@ export const FR = {
   "Fast": "Rapide",
   "Could not read this session. Try again.": "Impossible de lire cette session. Réessayez.",
   "Try again": "Réessayer",
+  'File library': 'Bibliothèque de fichiers',
+  '1 site online': '1 site en ligne',
 }
 
 export const HOST_ERRORS_FR = [
@@ -3788,4 +3790,5 @@ export const DSH_FR = {
     "subagentModelSelectionRequired": "Sélectionnez au moins un modèle avant d’enregistrer.",
     "subagentModelSelectionConflict": "Les paramètres ont été modifiés ailleurs. Abandonnez vos modifications et réessayez.",
     "subagentModelSelectionOff": "Les sous-agents utilisent les valeurs par défaut configurées ou héritent du modèle de l’agent parent. Les choix de modèles enregistrés sont conservés."
-  },}
+  },
+}

@@ -1892,7 +1892,7 @@ export const KO = {
   'Side chat': '사이드 채팅',
   'New browser tab': '새 브라우저 탭',
   Terminal: '터미널',
-  Files: '파일',
+  Files: '파일 트리',
   'Close side chat': '사이드 채팅 닫기',
   'Delete side chat': '사이드 채팅 삭제',
   'Ask without interrupting': '현재 작업을 방해하지 않고 질문하기',
@@ -3105,6 +3105,8 @@ export const KO = {
   "{count} visit": "{count}\ud68c",
   "Fast": "빠르게",
   "Could not read this session. Try again.": "이 세션을 읽을 수 없습니다. 다시 시도하세요.",
+  'File library': '파일 라이브러리',
+  '1 site online': '1개 사이트 온라인',
 }
 
 export const HOST_ERRORS_KO = [
@@ -3818,4 +3820,5 @@ export const DSH_KO = {
     subagentModelSelectionRequired: '저장하기 전에 최소 하나의 모델을 선택하세요.',
     subagentModelSelectionConflict: '다른 곳에서 설정이 변경되었습니다. 변경사항을 취소하고 다시 시도하세요.',
     subagentModelSelectionOff: '비활성화하면 서브에이전트는 설정된 기본값을 사용하거나 상위 에이전트의 모델을 상속합니다. 저장된 모델 선택 항목은 유지됩니다.',
-  },}
+  },
+}

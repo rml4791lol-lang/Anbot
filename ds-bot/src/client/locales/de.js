@@ -3105,6 +3105,8 @@ export const DE = {
   "{count} visit": "{count} Besuch",
   "Fast": "Schnell",
   "Could not read this session. Try again.": "Diese Sitzung konnte nicht gelesen werden. Versuchen Sie es erneut.",
+  'File library': 'Dateibibliothek',
+  '1 site online': '1 Seite online',
 }
 
 export const HOST_ERRORS_DE = [
@@ -3818,4 +3820,5 @@ export const DSH_DE = {
     subagentModelSelectionRequired: 'Wähle vor dem Speichern mindestens ein Modell aus.',
     subagentModelSelectionConflict: 'Die Einstellungen wurden an anderer Stelle geändert. Verwirf deinen Entwurf und versuche es erneut.',
     subagentModelSelectionOff: 'Subagenten nutzen die konfigurierten Standardwerte oder übernehmen das Modell des übergeordneten Agenten. Gespeicherte Modellauswahlen bleiben erhalten.',
-  },}
+  },
+}

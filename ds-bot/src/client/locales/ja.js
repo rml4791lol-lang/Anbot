@@ -3076,6 +3076,8 @@ export const JA = {
   "Now": "今",
   "Could not read this session. Try again.": "このセッションを読み取れませんでした。もう一度お試しください。",
   "Try again": "再試行",
+  'File library': 'ファイルライブラリ',
+  '1 site online': '1 件のサイトがオンライン',
 }
 
 export const HOST_ERRORS_JA = [
@@ -3788,4 +3790,5 @@ export const DSH_JA = {
     "subagentModelSelectionRequired": "保存する前に少なくとも 1 つのモデルを選択してください。",
     "subagentModelSelectionConflict": "別の場所で設定が変更されました。変更を破棄して再試行してください。",
     "subagentModelSelectionOff": "サブエージェントは設定されたデフォルトモデルを使用するか、親エージェントのモデルを引き継ぎます。保存済みのモデル選択は保持されます。",
-  },}
+  },
+}

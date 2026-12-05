@@ -3105,6 +3105,8 @@ export const ES = {
   "{count} visit": "{count} visita",
   "Fast": "Rápido",
   "Could not read this session. Try again.": "No se pudo leer esta sesión. Inténtalo de nuevo.",
+  'File library': 'Biblioteca de archivos',
+  '1 site online': '1 sitio en línea',
 }
 
 export const HOST_ERRORS_ES = [
@@ -3818,4 +3820,5 @@ export const DSH_ES = {
     subagentModelSelectionRequired: 'Selecciona al menos un modelo antes de guardar.',
     subagentModelSelectionConflict: 'Los ajustes cambiaron en otro lugar. Descarta tu borrador e inténtalo de nuevo.',
     subagentModelSelectionOff: 'Los subagentes usan los valores predeterminados configurados o heredan el modelo del agente padre. Las selecciones de modelos guardadas se conservan.',
-  },}
+  },
+}

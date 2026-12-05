@@ -3200,7 +3200,9 @@ var JA = {
   "Fast": "速い",
   "Now": "今",
   "Could not read this session. Try again.": "このセッションを読み取れませんでした。もう一度お試しください。",
-  "Try again": "再試行"
+  "Try again": "再試行",
+  "File library": "ファイルライブラリ",
+  "1 site online": "1 件のサイトがオンライン"
 };
 var HOST_ERRORS_JA = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "メールサーバー $1 に接続できませんでした。サーバーアドレスを確認してください。"],
@@ -5822,7 +5824,7 @@ var KO = {
   "Side chat": "사이드 채팅",
   "New browser tab": "새 브라우저 탭",
   Terminal: "터미널",
-  Files: "파일",
+  Files: "파일 트리",
   "Close side chat": "사이드 채팅 닫기",
   "Delete side chat": "사이드 채팅 삭제",
   "Ask without interrupting": "현재 작업을 방해하지 않고 질문하기",
@@ -7031,7 +7033,9 @@ var KO = {
   "{count} failure": "실패 {count}회",
   "{count} visit": "{count}회",
   "Fast": "빠르게",
-  "Could not read this session. Try again.": "이 세션을 읽을 수 없습니다. 다시 시도하세요."
+  "Could not read this session. Try again.": "이 세션을 읽을 수 없습니다. 다시 시도하세요.",
+  "File library": "파일 라이브러리",
+  "1 site online": "1개 사이트 온라인"
 };
 var HOST_ERRORS_KO = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "메일 서버 $1에 연결할 수 없습니다. 서버 주소를 확인하세요."],
@@ -10863,7 +10867,9 @@ var ES = {
   "{count} failure": "{count} fallo",
   "{count} visit": "{count} visita",
   "Fast": "Rápido",
-  "Could not read this session. Try again.": "No se pudo leer esta sesión. Inténtalo de nuevo."
+  "Could not read this session. Try again.": "No se pudo leer esta sesión. Inténtalo de nuevo.",
+  "File library": "Biblioteca de archivos",
+  "1 site online": "1 sitio en línea"
 };
 var HOST_ERRORS_ES = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "No se pudo conectar con el servidor de correo en $1. Comprueba la dirección del servidor."],
@@ -14651,7 +14657,9 @@ var FR = {
   "{count} visit": "{count} visite",
   "Fast": "Rapide",
   "Could not read this session. Try again.": "Impossible de lire cette session. Réessayez.",
-  "Try again": "Réessayer"
+  "Try again": "Réessayer",
+  "File library": "Bibliothèque de fichiers",
+  "1 site online": "1 site en ligne"
 };
 var HOST_ERRORS_FR = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Impossible de joindre le serveur de messagerie à l’adresse $1. Vérifiez l’adresse du serveur."],
@@ -18482,7 +18490,9 @@ var DE = {
   "{count} failure": "{count} Fehler",
   "{count} visit": "{count} Besuch",
   "Fast": "Schnell",
-  "Could not read this session. Try again.": "Diese Sitzung konnte nicht gelesen werden. Versuchen Sie es erneut."
+  "Could not read this session. Try again.": "Diese Sitzung konnte nicht gelesen werden. Versuchen Sie es erneut.",
+  "File library": "Dateibibliothek",
+  "1 site online": "1 Seite online"
 };
 var HOST_ERRORS_DE = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Mailserver unter $1 nicht erreichbar. Bitte prüfe die Serveradresse."],
@@ -21187,7 +21197,7 @@ var ZH = {
   "Side chat": "侧边对话",
   "New browser tab": "新建浏览器页",
   Terminal: "终端",
-  Files: "文件",
+  Files: "文件树",
   "Close side chat": "关闭侧边对话",
   "Delete side chat": "删除侧边对话",
   "Ask without interrupting": "不打断当前工作，顺便问一句",
@@ -21790,6 +21800,7 @@ var ZH = {
   // The modules of the workbench (client-owned names, descriptions and tool lists)
   "Publishing desk": "发布台",
   "Scheduling, accounts and data across platforms": "多平台排期、账号和数据",
+  "File library": "文件",
   "One fixed place for every file": "每个文件一个固定位置",
   "Knowledge base": "知识库",
   "References, experience and your rules": "资料、经验和你的规矩",
@@ -21804,6 +21815,7 @@ var ZH = {
   Home: "家里",
   "Air conditioning, lights and the robot vacuum": "空调、灯、扫地机",
   "{n} sites online": "{n} 个站在线",
+  "1 site online": "1 个站在线",
   "It will have:": "它会有：",
   "One card per site: online, visits and certificate": "每个站一张卡：在线、访问、证书",
   "Who is reading, and from where": "谁在看，从哪来",
@@ -46197,8 +46209,8 @@ var waitingFor = (roster, waits) => {
   const names = [...(waits?.bots ?? []).map((id) => roster.byId[id]?.name), ...(waits?.rooms ?? []).map((id) => roster.roomsById[id]?.name)].filter(Boolean);
   return names.length === 0 ? "" : t("Waiting for {names}", { names: names.join(t(" and ")) });
 };
-var sameBotRow = (a, b) => a.bot === b.bot && a.wide === b.wide && a.marked === b.marked && a.actions === b.actions && a.useSessions === b.useSessions && a.useBotCompletions === b.useBotCompletions && a.useSessionStatus === b.useSessionStatus && a.useSessionRetainInfo === b.useSessionRetainInfo && a.useActivity === b.useActivity && a.useWork === b.useWork && a.useComputer === b.useComputer && a.roster.mainBotId === b.roster.mainBotId && a.roster.mainBotIds === b.roster.mainBotIds && a.roster.byId === b.roster.byId && a.roster.roomsById === b.roster.roomsById && a.roster.exchangeTurns === b.roster.exchangeTurns && a.roster.learning === b.roster.learning && a.roster.secretRequests === b.roster.secretRequests && a.roster.connectorRequests === b.roster.connectorRequests && a.roster.mailRequests === b.roster.mailRequests && a.roster.questions === b.roster.questions && a.roster.views === b.roster.views && a.compact === b.compact && a.grade === b.grade && a.note === b.note;
-var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked: marked2, compact: compact2 = false, grade, note }) {
+var sameBotRow = (a, b) => a.bot === b.bot && a.wide === b.wide && a.marked === b.marked && a.actions === b.actions && a.useSessions === b.useSessions && a.useBotCompletions === b.useBotCompletions && a.useSessionStatus === b.useSessionStatus && a.useSessionRetainInfo === b.useSessionRetainInfo && a.useActivity === b.useActivity && a.useWork === b.useWork && a.useComputer === b.useComputer && a.roster.mainBotId === b.roster.mainBotId && a.roster.mainBotIds === b.roster.mainBotIds && a.roster.byId === b.roster.byId && a.roster.roomsById === b.roster.roomsById && a.roster.exchangeTurns === b.roster.exchangeTurns && a.roster.learning === b.roster.learning && a.roster.secretRequests === b.roster.secretRequests && a.roster.connectorRequests === b.roster.connectorRequests && a.roster.mailRequests === b.roster.mailRequests && a.roster.questions === b.roster.questions && a.roster.views === b.roster.views && a.compact === b.compact && a.grade === b.grade && a.note === b.note && a.onPage === b.onPage;
+var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked: marked2, compact: compact2 = false, grade, note, onPage = false }) {
   const id = bot.id;
   const part = currentPart(bot);
   const preview = useSessions((list) => previewOf(list, part, roster.exchangeTurns[part]));
@@ -46256,7 +46268,7 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
         type: "button",
         className: "bt-tile",
         "aria-label": label2,
-        "aria-current": active ? "page" : void 0,
+        "aria-current": active && !onPage ? "page" : void 0,
         "data-bot-id": id,
         title: waitLine || deferredWaitLine || preview || bot.name,
         onClick: () => actions.openSession(id),
@@ -46274,7 +46286,7 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
       type: "button",
       className: compact2 ? "bt-row bt-row-compact" : "bt-row",
       "aria-label": label2,
-      "aria-current": active ? "page" : void 0,
+      "aria-current": active && !onPage ? "page" : void 0,
       "data-bot-id": id,
       title: wide ? void 0 : bot.name,
       onMouseEnter: wide ? nameIfCut : void 0,
@@ -46298,8 +46310,8 @@ var LinkIcon2 = () => (0, import_react49.createElement)(
   { width: 12, height: 12, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", "aria-hidden": true },
   (0, import_react49.createElement)("path", { d: "M8.5 11.5l3-3M9.3 6.6l1-1a2.8 2.8 0 0 1 4 4l-1 1M10.7 13.4l-1 1a2.8 2.8 0 0 1-4-4l1-1" })
 );
-var sameRoomRow = (a, b) => a.room === b.room && a.wide === b.wide && a.marked === b.marked && a.actions === b.actions && a.useSessions === b.useSessions && a.useSessionStatus === b.useSessionStatus && a.useSessionRetainInfo === b.useSessionRetainInfo && a.useWork === b.useWork && a.useComputer === b.useComputer && a.roster.byId === b.roster.byId;
-var RoomRow = memo(function RoomRow2({ room: room2, roster, actions, useSessions, useSessionStatus, useSessionRetainInfo, useWork, useComputer, wide, marked: marked2 }) {
+var sameRoomRow = (a, b) => a.room === b.room && a.wide === b.wide && a.marked === b.marked && a.actions === b.actions && a.useSessions === b.useSessions && a.useSessionStatus === b.useSessionStatus && a.useSessionRetainInfo === b.useSessionRetainInfo && a.useWork === b.useWork && a.useComputer === b.useComputer && a.roster.byId === b.roster.byId && a.onPage === b.onPage;
+var RoomRow = memo(function RoomRow2({ room: room2, roster, actions, useSessions, useSessionStatus, useSessionRetainInfo, useWork, useComputer, wide, marked: marked2, onPage = false }) {
   const id = room2.id;
   const sessionId = room2.sessionId ?? id;
   const fallback = useSessions((list) => previewOf(list, sessionId));
@@ -46325,7 +46337,7 @@ var RoomRow = memo(function RoomRow2({ room: room2, roster, actions, useSessions
       type: "button",
       className: "bt-row",
       "aria-label": label2,
-      "aria-current": active ? "page" : void 0,
+      "aria-current": active && !onPage ? "page" : void 0,
       "data-room-id": id,
       title: wide ? void 0 : room2.name,
       onMouseEnter: wide ? nameIfCut : void 0,
@@ -46347,7 +46359,7 @@ var RoomRow = memo(function RoomRow2({ room: room2, roster, actions, useSessions
   );
 }, sameRoomRow, "RoomRow");
 var agentSessionTitle = (session) => session.title === "" ? t("New session") : session.title;
-function AgentSessionRow({ session, agent, actions, renaming, index }) {
+function AgentSessionRow({ session, agent, actions, renaming, index, onPage = false }) {
   const input = (0, import_react49.useRef)(null);
   (0, import_react49.useLayoutEffect)(() => {
     if (!renaming) return;
@@ -46391,7 +46403,7 @@ function AgentSessionRow({ session, agent, actions, renaming, index }) {
     {
       type: "button",
       className: "bt-agent-sub-row",
-      "aria-current": session.active ? "page" : void 0,
+      "aria-current": session.active && !onPage ? "page" : void 0,
       style: { "--i": index },
       onClick: () => actions.openAgentSession(session.id),
       onContextMenu: (event) => {
@@ -46404,7 +46416,7 @@ function AgentSessionRow({ session, agent, actions, renaming, index }) {
     (0, import_react49.createElement)("span", { className: "bt-agent-sub-time" }, session.at > 0 ? relativeShort(session.at) : "")
   );
 }
-function AgentRow({ agent, actions, useSessions, useSessionStatus, useUi, wide, marked: marked2 }) {
+function AgentRow({ agent, actions, useSessions, useSessionStatus, useUi, wide, marked: marked2, onPage = false }) {
   const info = useSessions((list) => JSON.stringify(agent.sessions.map((id) => {
     const row = list.byId[id];
     return {
@@ -46446,7 +46458,7 @@ function AgentRow({ agent, actions, useSessions, useSessionStatus, useUi, wide, 
         type: "button",
         className: "bt-row",
         "aria-label": label2,
-        "aria-current": active ? "page" : void 0,
+        "aria-current": active && !onPage ? "page" : void 0,
         "data-agent-id": agent.id,
         title: wide ? void 0 : "DSH Agent",
         onClick: () => actions.openAgent(agent.id),
@@ -46486,6 +46498,7 @@ function AgentRow({ agent, actions, useSessions, useSessionStatus, useUi, wide, 
           agent,
           actions,
           index: index + 1,
+          onPage,
           renaming: renaming === session.id
         }))
       )
@@ -46821,7 +46834,7 @@ function TeamSidebar(props) {
       newAgentSession: (id) => navigate(actions.newAgentSession, id)
     };
   }, [actions]);
-  const rowProps = { roster, actions: rowActions, useSessions, useUi, useBotCompletions: props.useBotCompletions ?? useFalse, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, useComputer: props.useComputer, wide: wideContent };
+  const rowProps = { roster, actions: rowActions, useSessions, useUi, useBotCompletions: props.useBotCompletions ?? useFalse, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, useComputer: props.useComputer, wide: wideContent, onPage: activePanel !== null };
   const typeToSearch = (event) => {
     if (event.defaultPrevented || event.key.length !== 1 || event.key === " " || event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return;
     if (event.target instanceof Element && event.target.closest("input,textarea,[contenteditable]")) return;
@@ -59024,7 +59037,7 @@ var MODULE_TEXT = {
     what: "Scheduling, accounts and data across platforms"
   },
   files: {
-    name: "Files",
+    name: "File library",
     what: "One fixed place for every file"
   },
   notes: {
@@ -59081,7 +59094,9 @@ var textOf = (id) => MODULE_TEXT[id] ?? { name: id, what: "" };
 var lineOf = (module2) => {
   if (module2.plugin === null) return t("No tool yet");
   if (!module2.on) return t("Not on yet");
-  if (module2.line?.kind === "sites" && Number.isFinite(module2.line.online)) return t("{n} sites online", { n: module2.line.online });
+  if (module2.line?.kind === "sites" && Number.isFinite(module2.line.online)) {
+    return module2.line.online === 1 ? t("1 site online") : t("{n} sites online", { n: module2.line.online });
+  }
   return null;
 };
 var WEEK = [
@@ -59189,6 +59204,7 @@ function ModuleCard({ module: module2, onOpen, onToggle }) {
   const Mini = MINI[module2.id];
   const text = textOf(module2.id);
   const line = lineOf(module2);
+  const openable = MODULE_PAGE_IDS.includes(module2.id);
   const body = [
     (0, import_react76.createElement)("div", { key: "shot", className: "bt-wb-shot" }, Mini ? (0, import_react76.createElement)(Mini) : null),
     (0, import_react76.createElement)("h2", { key: "name" }, t(text.name)),
@@ -59198,12 +59214,12 @@ function ModuleCard({ module: module2, onOpen, onToggle }) {
   return (0, import_react76.createElement)(
     "article",
     { className: "bt-wb-card", "data-on": module2.on ? "" : void 0 },
-    module2.on && module2.plugin !== null ? (0, import_react76.createElement)("button", { type: "button", className: "bt-wb-open", onClick: () => onOpen(module2), "aria-label": t("Open {name}", { name: t(text.name) }) }, body) : (0, import_react76.createElement)("div", { className: "bt-wb-open" }, body),
+    module2.on && openable ? (0, import_react76.createElement)("button", { type: "button", className: "bt-wb-open", onClick: () => onOpen(module2), "aria-label": t("Open {name}", { name: t(text.name) }) }, body) : (0, import_react76.createElement)("div", { className: "bt-wb-open" }, body),
     (0, import_react76.createElement)(
       "div",
       { className: "bt-wb-foot" },
       (0, import_react76.createElement)("div", { className: "bt-wb-crew" }, module2.bots.length === 0 ? (0, import_react76.createElement)("span", { className: "bt-wb-none" }, t("No Bot yet")) : [module2.bots.slice(0, 3).map((bot) => (0, import_react76.createElement)(BotAvatar, { key: bot.id, bot, size: 20, badge: false, live: false })), (0, import_react76.createElement)("span", { key: "names" }, module2.bots.map((bot) => bot.name).join("、"))]),
-      module2.on ? (0, import_react76.createElement)("button", { type: "button", className: "bt-wb-go", onClick: () => onOpen(module2) }, t("Open"), (0, import_react76.createElement)(ChevronRightIcon)) : module2.plugin === null ? null : (0, import_react76.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", onClick: () => onToggle(module2, true) }, t("Turn on"))
+      module2.on ? openable ? (0, import_react76.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-wb-go", onClick: () => onOpen(module2) }, t("Open"), (0, import_react76.createElement)(ChevronRightIcon)) : null : module2.plugin === null ? null : (0, import_react76.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", onClick: () => onToggle(module2, true) }, t("Turn on"))
     )
   );
 }
@@ -59232,7 +59248,7 @@ function ModulePage({ module: module2, tool = null, onBack, onTell }) {
     (0, import_react76.createElement)(
       "nav",
       { className: "bt-crumb", "aria-label": t("Where this page is") },
-      (0, import_react76.createElement)("button", { type: "button", onClick: onBack }, t("Workbench")),
+      (0, import_react76.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onBack }, t("Workbench")),
       (0, import_react76.createElement)("span", { "aria-hidden": true }, "›"),
       (0, import_react76.createElement)("span", { "aria-current": "page" }, t(text.name))
     ),
@@ -59313,7 +59329,7 @@ function WorkbenchPanel({ useRoster, actions }) {
   return (0, import_react76.createElement)(WorkbenchView, {
     modules,
     onOpen: (module2) => {
-      if (module2.plugin !== null) actions.selectPanel(`module:${module2.id}`);
+      if (MODULE_PAGE_IDS.includes(module2.id)) actions.selectPanel(`module:${module2.id}`);
     },
     onToggle
   });

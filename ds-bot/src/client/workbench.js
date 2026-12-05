@@ -22,7 +22,7 @@ export const MODULE_TEXT = {
     what: 'Scheduling, accounts and data across platforms',
   },
   files: {
-    name: 'Files',
+    name: 'File library',
     what: 'One fixed place for every file',
   },
   notes: {
@@ -82,7 +82,9 @@ const textOf = id => MODULE_TEXT[id] ?? { name: id, what: '' }
 const lineOf = (module) => {
   if (module.plugin === null) return t('No tool yet')
   if (!module.on) return t('Not on yet')
-  if (module.line?.kind === 'sites' && Number.isFinite(module.line.online)) return t('{n} sites online', { n: module.line.online })
+  if (module.line?.kind === 'sites' && Number.isFinite(module.line.online)) {
+    return module.line.online === 1 ? t('1 site online') : t('{n} sites online', { n: module.line.online })
+  }
   return null
 }
 
@@ -166,6 +168,7 @@ function ModuleCard({ module, onOpen, onToggle }) {
   const Mini = MINI[module.id]
   const text = textOf(module.id)
   const line = lineOf(module)
+  const openable = MODULE_PAGE_IDS.includes(module.id)
   const body = [
     h('div', { key: 'shot', className: 'bt-wb-shot' }, Mini ? h(Mini) : null),
     h('h2', { key: 'name' }, t(text.name)),
@@ -173,7 +176,7 @@ function ModuleCard({ module, onOpen, onToggle }) {
     line === null ? null : h('p', { key: 'line', className: 'bt-wb-line' }, h('span', null, line)),
   ]
   return h('article', { className: 'bt-wb-card', 'data-on': module.on ? '' : undefined },
-    module.on && module.plugin !== null
+    module.on && openable
       ? h('button', { type: 'button', className: 'bt-wb-open', onClick: () => onOpen(module), 'aria-label': t('Open {name}', { name: t(text.name) }) }, body)
       : h('div', { className: 'bt-wb-open' }, body),
     h('div', { className: 'bt-wb-foot' },
@@ -181,7 +184,7 @@ function ModuleCard({ module, onOpen, onToggle }) {
         ? h('span', { className: 'bt-wb-none' }, t('No Bot yet'))
         : [module.bots.slice(0, 3).map(bot => h(BotAvatar, { key: bot.id, bot, size: 20, badge: false, live: false })), h('span', { key: 'names' }, module.bots.map(bot => bot.name).join('、'))]),
       module.on
-        ? h('button', { type: 'button', className: 'bt-wb-go', onClick: () => onOpen(module) }, t('Open'), h(ChevronRightIcon))
+        ? openable ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm bt-wb-go', onClick: () => onOpen(module) }, t('Open'), h(ChevronRightIcon)) : null
         : module.plugin === null
           ? null
           : h('button', { type: 'button', className: 'bt-send bt-soft-sm', onClick: () => onToggle(module, true) }, t('Turn on'))))
@@ -208,7 +211,7 @@ export function ModulePage({ module, tool = null, onBack, onTell }) {
   const parts = text.parts ?? []
   return h('div', { className: 'bt-mod' },
     h('nav', { className: 'bt-crumb', 'aria-label': t('Where this page is') },
-      h('button', { type: 'button', onClick: onBack }, t('Workbench')), h('span', { 'aria-hidden': true }, '›'), h('span', { 'aria-current': 'page' }, t(text.name))),
+      h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: onBack }, t('Workbench')), h('span', { 'aria-hidden': true }, '›'), h('span', { 'aria-current': 'page' }, t(text.name))),
     h('header', { className: 'bt-mod-head' },
       h('h1', null, t(text.name)), h('p', { className: 'bt-mod-what' }, t(text.what)),
       h('div', { className: 'bt-mod-crew' }, module.bots.map(bot => h('span', { key: bot.id, className: 'bt-mod-who' }, h(BotAvatar, { bot, size: 20, badge: false, live: module.on }), bot.name)))),
@@ -262,7 +265,7 @@ export function WorkbenchPanel({ useRoster, actions }) {
   if (modules === null) return null
   return h(WorkbenchView, {
     modules,
-    onOpen: module => { if (module.plugin !== null) actions.selectPanel(`module:${module.id}`) },
+    onOpen: module => { if (MODULE_PAGE_IDS.includes(module.id)) actions.selectPanel(`module:${module.id}`) },
     onToggle,
   })
 }
