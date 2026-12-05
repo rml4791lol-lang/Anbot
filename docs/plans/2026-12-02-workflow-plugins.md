@@ -146,6 +146,7 @@
 - 团队规则的八段不加段。`bot-workflow` 是独立的一段，和 `feature-packs` 一样；挂上的定义列在 §6 的 `bot-workflows` 里。
 - 专业预设的技能清单里加上 `anbot-workflow-authoring`。
 - 配方：每个专业预设随产品带若干条已保存的工作流，放在 `ds-bot/workflows/<专业预设>/*.wf.js`，带头部和参数声明，随包发布。从这个专业预设建 Bot 时以「清单」挂上，Bot 能列出它们，用户可以改成「常驻」。每个专业预设首批带哪几条由负责人定（#66）。挂载要知道 Bot 来自哪个专业预设，这依赖[专业 Bot 预设](2026-11-29-pro-bot-presets.md)里「Bot 记下它来自哪个预设」那一项；它上线之前配方先挂不上。
+- **实现落定（#73）**：`bot-workflow` 是独立的一段，order 10315，只给有 `workflow` 工具的模型 Bot、不在群聊里；`bot-workflows`（#71）继续只列挂载。完整打法在 `ds-bot/src/host/skills/anbot-workflow-authoring/SKILL.md`，由 `anbot-engineering` provider 以 `bundled` 来源发布，`skill` 工具只读加载。十个专业预设的技能清单都加上它。Bot 记录新增 `preset`（专业预设 id），建 Bot 时 `workflowPresetMounts` 把该预设目录下的定义以 `catalog` 挂上；用户用现有的 `workflow-mount` / `workflow-unmount` 改成常驻或摘掉。第一批三条样例在 `ds-bot/workflows/review/`、`docs-knowledge/`、`development-debug/`。动作清单在 `docs/dev/workflow-authoring-checklist.md`，句子比对脚本在 `ds-bot/dev/skill-overlap.mjs`。
 
 ### 8. 模块管理
 
