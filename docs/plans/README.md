@@ -15,6 +15,7 @@
 | 文档 | 内容 |
 |---|---|
 | [Superagent 架构](2026-12-02-superagent-architecture.md) | 地图层：三层（Anbot → 行业主 Bot → 专业 Bot，专业 Bot 不与用户交互）、Ticket 与六态汇报、按 Bot 的治理、工作区与 `.anbot/`、统一数据源与规范层、市场与名称库、品级与进化养成、技能的骨架、三种视图、账号与设备；六批路线和每块的设计说明清单 |
+| [Superagent 骨架](2026-12-05-superagent-base.md) | 第 0 批（#81）：三层在名册的落点、专业 Bot 的运行时交互隔离、Ticket + Mandate 的字段、六态 Report、按 Bot 的治理与审计、工作区插件第一片 |
 | [进化与养成](2026-12-03-evolution-and-grades.md) | 证据、品级（Wilson 下界、升与降、起点）、形态与进化（强化 / 变种 / 闪光）、名言、图鉴读模型与数据契约、形象流水线（设计说明 #87） |
 | [DSH 让步总账](2026-10-13-dsh-concessions.md) | 当前仍在生效的 DSH 上游限制、现行绕法与清理方向（以及已清理清单） |
 | [角色与权限](2026-10-07-roles-and-permissions.md) | 用户、Main Bot、群管理员、普通 Bot 的权责边界；Bot 权限预设与群统一权限 |
@@ -59,6 +60,9 @@
 | [记忆撤销与更改记录](2026-11-01-memory-restore.md) | 基于 `journal.jsonl` 的单条记忆逆操作撤销 |
 | [AGENTS.md 维护](2026-10-27-agents-md-upkeep.md) | 从项目工作中提炼持久规则，经用户批准后原子写入 |
 | [自动缺陷报告](self-report-issue.md) | 内置 `report-ds-bot-issue` 技能脱敏起草并在确认卡授权后提交 GitHub Issue（英文） |
+| [统一数据源](2026-12-05-unified-data-source.md) | 第 1 批（#82）：一个 Markdown 本地库、记录格式与稳定 ID、作用域、可重建索引、多设备合并四条规则 |
+| [规范层](2026-12-05-norms-layer.md) | 第 1 批（#82）：每类交付物的完成、证据与评法；从 pstack 采纳什么、开工前调研作为项目第一阶段、评测必须真实 |
+| [技能系统](2026-12-05-skills-system.md) | 第 3 批（#88）：命名与名称库、图标规格、配装格式、MCP 与开源来源登记、漏触发三态台账与熟练度 |
 
 ### 5. 工具、浏览器、服务与安全
 
@@ -86,6 +90,8 @@
 | [启动页文案](2026-10-29-start-copy.md) | 启动页与壳内卡片的文案分层、`text.mjs` 单表与扫描校验 |
 | [Linux 桌面包](2026-10-21-linux-app-package.md) | 同轮产出 AppImage（自更新）与 deb（沙箱兜底） |
 | [手机 App](2026-10-24-mobile-app.md) | Android 原生远程端（APK 随版提供；iOS 源码目标保留，当前无可安装包）：Noise IK 加密中转、高权限生物解锁与同步规则 |
+| [账号与中转站](2026-12-05-accounts-and-relay.md) | 第 4 批（#85）：账号只做额度与互通、不登录也能用、一键接入的位置与密钥存放、额度显示 |
+| [安卓独立运行与 SSH](2026-12-05-android-and-ssh.md) | 第 5 批（#86）：安卓本机内核 spike 的范围、成功标准与硬限制；电脑间 SSH 的桌面端入口与远端设计 |
 | [移动端客户端 API](2026-10-24-mobile-api.md) | 握手版本、头像引用、群聊分页、提醒补发、分块下载与 Gateway Remote 方法 |
 | [浏览器远程客户端](2026-11-17-web-remote.md) | Expo 网页版与 Relay 同源部署；浏览器链接配对、独立设备身份、localStorage 与 CSP 安全边界 |
 | [iOS 出包与 TestFlight](2026-11-13-ios-release.md) | 未来准备：Apple 账号准备、签名归档与 TestFlight 上传指引；v0.0.1 不含 iOS 可安装包 |
@@ -99,6 +105,7 @@
 |---|---|
 | [设置总控台](2026-11-22-settings-console.md) | Overview 概览、⌘K 搜索面板、分组一页滚动锚点、外观实时预览与 `OverlayBoundary` 隔离 |
 | [团队总览](2026-11-16-team-overview.md) | 全窗口工作区：团队实时状态、项目组合、记忆库、规范证据和 Agent 健康/自我完善；沿用现有 roster/work/审批/问题/会话状态、section、记忆与角色动效 |
+| [可视化](2026-12-05-visualization.md) | 第 2 批（#83）：路线、项目、团队三种视图的读者、数据来源、与图鉴/负责人页/会话星图的对上、控制动作与原型门槛 |
 | [Bot 视图](2026-10-20-widget-views.md) | `show_view` 结构化蓝图组件（图表/表格/表单/公式）与沙箱 HTML 视图 |
 | [侧边栏分组](2026-11-04-sidebar-sections.md) | 折叠分组、微缩角色簇与待处理状态透出、右键/拖拽归组与 88px 窄栏 |
 | [消息布局和宽度](2026-10-22-message-layout.md) | 气泡 / 平铺两种消息布局与百分比宽度滑块 |
