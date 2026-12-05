@@ -258,7 +258,7 @@ export function install(rt) {
   }
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
-  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'bot-routes'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'bot-routes', 'dex-list', 'dex-detail', 'dex-evidence'])
   READS.add('chatgpt')
 
   const teamActivitySnapshot = (now = Date.now()) => {
@@ -582,6 +582,19 @@ export function install(rt) {
           if (rt.botOf(leadId) === undefined) return fail('Unknown Bot', 'bot/not-found')
           return ok(rt.routesOf(leadId))
         }
+        // The dex (#93): a read model over the roster and the growth evidence.
+        case 'dex-list':
+          await rt.load()
+          return ok(readModelPayload(rt.growthDex.list(body)))
+        case 'dex-detail':
+          await rt.load()
+          return ok(readModelPayload(rt.growthDex.detail(body.id)))
+        case 'dex-evidence':
+          await rt.load()
+          return ok(readModelPayload(rt.growthDex.evidencePage(body.id, body.page, body.pageSize)))
+        case 'dex-remark':
+          await rt.load()
+          return ok(await rt.growthDex.setRemark(body.id, body.text))
         case 'bot-worktree-takeover':
           await workspaceHold.change(body.botId, true)
           return ok(workspaceHold.view(body.botId))

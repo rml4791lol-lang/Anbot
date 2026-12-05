@@ -212,6 +212,17 @@ export function install(rt) {
   }
   const botNameTaken = name => rt.findBot(name) !== undefined || isHeld('bot', name)
 
+  // The dex number: one more than the highest ever given out. The counter only
+  // grows, so a deleted Bot's number is never reused (design §6).
+  const nextDexNo = () => {
+    let highest = Number.isInteger(state.dexSeq) && state.dexSeq >= 0 ? state.dexSeq : 0
+    for (const bot of Object.values(state.bots ?? {})) {
+      if (Number.isInteger(bot?.dexNo) && bot.dexNo > highest) highest = bot.dexNo
+    }
+    state.dexSeq = highest + 1
+    return state.dexSeq
+  }
+
   const freshName = (base) => {
     const stem = base.slice(0, 34)
     if (!botNameTaken(stem)) return stem
@@ -349,6 +360,7 @@ export function install(rt) {
       state.bots[id] = {
         id,
         name: cleanName,
+        dexNo: nextDexNo(),
         role: String(role).trim().slice(0, 24),
         // A color is only stored when the user picks one; otherwise the id picks it.
         ...(isColor(currentColor(color)) ? { color: currentColor(color) } : {}),
@@ -701,7 +713,12 @@ export function install(rt) {
     }
     if (patch.model !== undefined) {
       // A failure that blocked the Bot was its old model's (turns.js).
-      if ((modelRef ?? undefined) !== bot.model) delete bot.blocked
+      if ((modelRef ?? undefined) !== bot.model) {
+        delete bot.blocked
+        // A grade is about this configuration: evidence from before a model change
+        // stays in the ledger but does not count (design §3).
+        bot.modelChangedAt = Date.now()
+      }
       if (modelRef === null) delete bot.model
       else bot.model = modelRef
       modelChanged = true
