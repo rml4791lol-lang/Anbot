@@ -18,7 +18,7 @@
 | route | 路径 | 一条 Goal；路线星图上的一行 | `room.goal`（`ds-bot/src/host/goals.js`）；`routesOf(goals, leadId, offers)`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3。也写作（also seen as） 路线 |
 | stage | 阶段 | 路径上的一段；路线星图的一颗星；负责人页表格的一行 | `goal.stages[]`（`goals.js` 的 `buildStage`）；设计说明 §10.3 |
 | task | 任务 | 路径上一个阶段里派给一个 Bot 的一步；一张工单可以拆成几个任务 | `goal.stages[].tasks[]`（`ds-bot/src/host/goals.js`）；设计说明 §10.3；已有 |
-| step | 步骤 | 会话星图里模型的一步；从 DSH 的 step/start 到 step/end 事件 | DSH 会话事件；会话星图原型 `trace.js` 的 `step`；#110。注意：负责人页的界面文字把一行阶段也叫「步骤」，词表里那一行仍是 stage |
+| step | 步骤 | 会话星图里模型的一步；从 DSH 的 step/start 到 step/end 事件 | DSH 会话事件；`traceOf`（`ds-bot/src/client/star-trace.js`）；#110。注意：负责人页的界面文字把一行阶段也叫「步骤」，词表里那一行仍是 stage |
 | evidence | 证据 | 宿主写下的可核对条目，用于验收、品级和界面下钻 | 任务证据：`task-evidence.js` 的 `evidenceFromEvents`、`task.evidence[]`；成长证据：设计说明 §2、`ledger/evidence-<日期>.jsonl`，这次做（#87、#93）。也写作（also seen as） 任务证据、成长证据 |
 | grade | 品级 | F 到 A 的字母等级，由真实证据算，不能手改 | 设计说明 §3、§6 的 `Grade`；这次做（#87、#93）。也写作（also seen as） 进化值（地图层的旧说法） |
 | form | 形态 | 一次进化后的样子；`base`、`enhanced`、`variant`、`shiny` 之一 | 设计说明 §4 的 `FormRecord`；还没接 |
@@ -34,8 +34,8 @@
 | journal | 执行日志 | 引擎的只追加执行日志，用于续跑和复用成员 | `docs/plans/2026-12-02-workflow-plugins.md` §3；`<Anbot 数据目录>/workflow-journal/<运行 id>.jsonl`；还没接 |
 | budget | 预算 | 一次运行或一张工单的用量上限 | 工作流 §9；工单见 `docs/plans/2026-12-02-superagent-architecture.md` §2；还没接（#74、#81） |
 | scheduled task | 定时任务 | DSH 的 `schedule` 服务按时间把一条提示送进会话的任务 | `ds-bot/src/host/schedules.js`；`docs/plans/2026-12-01-workflow-runs.md` 的定时绑定另见工作流 §6 |
-| session star map | 会话星图 | 一场会话的星图：主干是请求和步骤，星是去过的地方；显示「现在」 | #110；会话星图原型（不在本仓库，`trace.js`、`model.js`，由 #110 照搬）；这次做（#110） |
-| digest | 星图摘要 | 会话星图的文字版：每轮一行请求、每步为了什么 / 做了什么 / 结果、每轮的汇报；顾问读它 | #110；这次做（#110）。也写作（also seen as） 摘要、文字摘要 |
+| session star map | 会话星图 | 一场会话的星图：主干是请求和步骤，星是去过的地方；显示「现在」 | #110；`ds-bot/src/client/star-map.js`、`star-model.js`、`star-trace.js`、`star-page.js`、`star-view.js`；`ds-bot/src/host/star-events.js` |
+| digest | 星图摘要 | 会话星图的文字版：每轮一行请求、每步为了什么 / 做了什么 / 结果、每轮的汇报；顾问读它 | #110；`digestOf`（`ds-bot/src/client/star-model.js`）。也写作（also seen as） 摘要、文字摘要 |
 | advisor | 顾问 | 另一个模型或 Bot 看主模型做的事并给固定格式意见；是一层配置，不是新的 Bot 类型 | #111；这次做（#111） |
 | intent reader | 解读 | 派活前单独分析用户原话的智能体；输出六项固定结果 | #113；这次做（#113）。也写作（also seen as） intent reading（指它的输出） |
 | plan | 套餐 | 一个团队当前在哪一档、什么时候开始；档位表在代码里，价格、额度和升级还没接 | `state.plan`（`ds-bot/src/host/store.js`、`plan.js`）；`plan` 只读接口（`ds-bot/src/host/channel.js`）；设计说明「已定的行为·套餐」；#103；这次做记录和页面（#103），价格和升级还没接 |
