@@ -103,38 +103,6 @@ export function canAddDirect(roster) {
   return directCountOf(roster) < DIRECT_CAP
 }
 
-export function directCategoryEligible(category) {
-  return DIRECT_CATEGORIES.includes(category)
-}
-
-// Whether a professional Bot may be made Anbot-direct: the cap, then the fixed
-// category. The returned reason is meant to be acted on (give the Bot to a lead).
-export function directCheck(roster, botId, { category } = {}) {
-  const mainIds = mainIdsOf(roster)
-  const bot = botsByIdOf(roster).get(botId)
-  const before = bot === undefined ? undefined : directStateOfBot(bot, mainIds)
-  const count = Math.max(0, directCountOf(roster) - (before?.counted ? 1 : 0))
-  const name = bot?.name ?? 'This Bot'
-  const effective = category === undefined ? 'industry' : category
-  if (mainIds.length === 0 || count >= DIRECT_CAP) {
-    return {
-      ok: false,
-      reason: 'cap',
-      code: 'bot/direct-cap',
-      message: `Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`,
-    }
-  }
-  if (!directCategoryEligible(effective)) {
-    return {
-      ok: false,
-      reason: 'category',
-      code: 'bot/direct-category',
-      message: `Anbot only leads research and thinking Bots directly; ${name}'s fixed category is ${effective}. Give it to a lead instead.`,
-    }
-  }
-  return { ok: true }
-}
-
 // A stage is a star on the lead page. Its state comes only from the Goal's own facts
 // (§10.3): the stage's status, its tasks' statuses, the work tickets bound to them
 // and the members waiting for an approval. `facts` is

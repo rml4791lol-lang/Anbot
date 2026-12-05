@@ -266,18 +266,30 @@ export function install(rt) {
     const problem = nameProblem(cleanName)
     if (problem !== undefined) throw new Error(problem)
     if (botNameTaken(cleanName)) throw new Error(`A Bot named ${cleanName} already exists`)
-    return holdName('bot', cleanName, () => buildBot(cleanName, options))
+    return holdName('bot', cleanName, () => buildBot(cleanName, options, actorId))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec, category, managers }) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec, category, managers }, actorId) {
     // Read before the Session exists, so a malformed shortlist leaves no half-made Bot.
     let skills = skillShortlist === null ? undefined : readSkillShortlist(skillShortlist)
     // A malformed contract is refused before any Session is made, like the shortlist.
     const contract = normalizeSpec(spec)
     const categoryValue = category === undefined ? undefined : cleanCategory(category)
-    const managersValue = managers === undefined ? undefined : cleanManagers(managers)
+    let managersValue = managers === undefined ? undefined : cleanManagers(managers)
     if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
     if (main && managersValue !== undefined) throw new Error('Only a professional Bot has managers')
+    // The user and Anbot name a new Bot's whole managers list; another Main Bot may only
+    // name itself. If a lead names no list, the new Bot becomes the lead's own.
+    if (!main && actorId !== undefined && actorId !== API_ACTOR && actorId !== state.mainBotIds[0]) {
+      if (rt.isMain(actorId)) {
+        if (managersValue === undefined) managersValue = [actorId]
+        else if (managersValue.length !== 1 || managersValue[0] !== actorId) {
+          throw new Error('Only the user or Anbot set the whole managers list; a lead may only name itself.')
+        }
+      } else if (managersValue !== undefined) {
+        throw new Error('Only the user or Anbot set the whole managers list; a lead may only name itself.')
+      }
+    }
     // Creating a professional Bot is a write of the Anbot-direct rule: without managers it
     // is counted as direct, and a named list is judged on its new values.
     if (!main) {
@@ -293,7 +305,7 @@ export function install(rt) {
               ? Object.assign(new Error(`Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`), { code: 'bot/direct-cap', details: { reason: 'cap' } })
               : new Error(`Anbot already leads ${DIRECT_CAP} professional Bots directly. Give ${cleanName} a lead with managers, or free a slot.`)
           }
-          if (copyOf === undefined && !after.valid) {
+          if (!after.valid) {
             throw Object.assign(new Error(`Anbot only leads research and thinking Bots directly; ${cleanName}'s fixed category is ${after.category}. Give it to a lead instead.`), { code: 'bot/direct-category', details: { reason: 'category' } })
           }
         }

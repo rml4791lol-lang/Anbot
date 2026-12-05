@@ -45306,34 +45306,6 @@ function directCountOf(roster) {
 function canAddDirect(roster) {
   return directCountOf(roster) < DIRECT_CAP;
 }
-function directCategoryEligible(category) {
-  return DIRECT_CATEGORIES.includes(category);
-}
-function directCheck(roster, botId, { category } = {}) {
-  const mainIds = mainIdsOf(roster);
-  const bot = botsByIdOf(roster).get(botId);
-  const before = bot === void 0 ? void 0 : directStateOfBot(bot, mainIds);
-  const count = Math.max(0, directCountOf(roster) - (before?.counted ? 1 : 0));
-  const name = bot?.name ?? "This Bot";
-  const effective = category === void 0 ? "industry" : category;
-  if (mainIds.length === 0 || count >= DIRECT_CAP) {
-    return {
-      ok: false,
-      reason: "cap",
-      code: "bot/direct-cap",
-      message: `Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`
-    };
-  }
-  if (!directCategoryEligible(effective)) {
-    return {
-      ok: false,
-      reason: "category",
-      code: "bot/direct-category",
-      message: `Anbot only leads research and thinking Bots directly; ${name}'s fixed category is ${effective}. Give it to a lead instead.`
-    };
-  }
-  return { ok: true };
-}
 function stageStateOf(goal, index, facts = {}) {
   const stage = goal?.stages?.[index];
   if (stage === void 0) return void 0;
@@ -46169,21 +46141,22 @@ function TierLabel({ children, count }) {
   return (0, import_react49.createElement)("div", { className: "bt-tier-label" }, (0, import_react49.createElement)("span", null, children), count === void 0 ? null : (0, import_react49.createElement)("span", { className: "bt-tier-count" }, count));
 }
 function LeadBlock({ lead, pros, open, onToggle, rowProps, markedUnread, note }) {
+  const kids = pinnedFirst(pros);
   return (0, import_react49.createElement)(
     "div",
     { className: "bt-side-lead", "data-open": open ? "true" : "false" },
     (0, import_react49.createElement)(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true }),
-    pros.length > 0 ? (0, import_react49.createElement)("button", {
+    kids.length > 0 ? (0, import_react49.createElement)("button", {
       type: "button",
       className: "bt-side-lead-chev",
       "aria-expanded": open,
       onClick: onToggle,
       "aria-label": t(open ? "Collapse {name}" : "Expand {name}", { name: lead.name })
-    }, (0, import_react49.createElement)("span", { className: "bt-side-count" }, pros.length), (0, import_react49.createElement)(ChevronRightIcon)) : null,
+    }, (0, import_react49.createElement)("span", { className: "bt-side-count" }, kids.length), (0, import_react49.createElement)(ChevronRightIcon)) : null,
     (0, import_react49.createElement)(
       "div",
       { className: "bt-side-kids", inert: open ? void 0 : true, "aria-hidden": open ? void 0 : true },
-      (0, import_react49.createElement)("div", { className: "bt-side-kids-in" }, pros.map((bot) => (0, import_react49.createElement)(BotRow, {
+      (0, import_react49.createElement)("div", { className: "bt-side-kids-in" }, kids.map((bot) => (0, import_react49.createElement)(BotRow, {
         key: bot.id,
         ...rowProps,
         bot,
@@ -47036,17 +47009,11 @@ var SIDEBAR_CSS = `
 .bt-side-entry.rail .bt-side-entry-ic svg{width:18px;height:18px}
 @media (prefers-reduced-motion:reduce){.bt-side-kids,.bt-side-lead-chev svg{transition:none}}
 
-/* Menu bits the context menu still uses (its section-add list keeps its name). */
+/* Menu bits other menus still use. */
 .bt-menu-sub-head{padding:4px 8px 2px;font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);user-select:none}
 .bt-menu-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}
 .bt-menu-hint{margin-left:auto;font-size:11px;line-height:16px;color:var(--bt-ink-3);flex:none}
 .bt-menu-check{margin-left:auto;color:var(--bt-accent);display:inline-flex;flex:none}
-.bt-menu-colors{display:flex;align-items:center;gap:6px;padding:4px 8px 6px}
-.bt-menu-color-dot{width:16px;height:16px;border-radius:50%;corner-shape:round;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px var(--bt-line-2)}
-.bt-menu-color-dot[aria-pressed=true]{outline:2px solid var(--bt-ink);outline-offset:1.5px}
-.bt-menu-color-dot:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
-.bt-sec-add-menu{max-width:260px}
-.bt-sec-add-list{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto}
 @media (prefers-reduced-motion:reduce){.bt-agent-ava.bt-run{animation:none}}
 `;
 
