@@ -439,6 +439,7 @@ dex.subscribe(cb: (change: { kind: 'entry' | 'offer' | 'evolved' | 'quote'; id: 
   - 谁能改：照「谁能把 Bot 移到别的分区」的现有规则（用户和主 Bot）。一个负责人只能把自己加进去或移出来，不能改别人那一栏。配置的权限（改模型、指令这些，现在是「自己或主 Bot」）放宽到「自己、主 Bot，或 `managers` 里的一员」。
   - 旧数据：没有 `managers` 的专业 Bot 先算「待分配」，列在 Anbot 直属下并计入上限；Anbot 在对话里提议交给谁，用户点一次才写进去，不自动分配。
 - 分区（`state.sections` 和 `sectionId`）：数据留着，左栏不再按分区排，留作列表的筛选。
+- 实现落定（#112）：层级只看 `state.mainBotIds`，没有别的晋升路径；负责人的六步能力是一份内置技能 `anbot-leading`，只出现在负责人的技能短名单里；负责人自己的 Goal 用 `lead_goal` 写在名册条目的 `goal` 上，一个负责人同时一条；「过没过验收」由 `leadAcceptanceOf` 从六项事实推（`takeGoal`、`split`、`assign`、`watch`、`review`、`report`），不另存开关。
 
 **10.2 Anbot 直属的上限**
 

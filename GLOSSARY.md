@@ -10,6 +10,7 @@
 |---|---|---|---|
 | Anbot | Anbot | 人唯一的入口；名册里的第一个主 Bot | `state.mainBotIds[0]`（`ds-bot/src/host/store.js`）；`docs/plans/2026-12-03-evolution-and-grades.md` §10.1；原型 `docs/design/desktop-prototype/src/data.js` 的 `bot-anbot` |
 | lead | 负责人 | 第二层的主 Bot，管一条行业线；Anbot 是 `mainBotIds[0]`，负责人是 `mainBotIds[1..]`。主 Bot（Main Bot）是 Anbot 和负责人的总称，不是 lead 的同义词 | `state.mainBotIds[1..]`（`ds-bot/src/host/store.js`）；设计说明 §10.1 |
+| lead acceptance | 负责人验收 | 负责人六步各留下的一条凭据，以及六项齐了才成立的总结论；没有单独的开关，全部从记录推 | `leadAcceptanceOf(botId)`（`ds-bot/src/host/lead-acceptance.js`）；`lead-acceptance` 接口；名册字段 `leadAccepted`；设计说明 §10.1；#112 |
 | Main Bot | 主 Bot | Anbot 和负责人的总称；`isMainOf` 对两者都为真 | `state.mainBotIds`（`ds-bot/src/host/store.js`）；`isMainOf`（`ds-bot/src/client/sources.js`）；设计说明 §10.1 |
 | professional Bot | 专业 Bot | 不在主 Bot 列表里的 Bot；干活，不直接和用户对话 | `state.bots` 去掉 `mainBotIds`（`ds-bot/src/host/roster.js`）；设计说明 §1、§10.1 |
 | Anbot direct | Anbot 直属 | `managers` 里只有 Anbot 的专业 Bot；只收调研和思维型，最多 3 个 | 设计说明 §10.1、§10.2；`managers` 这次做（#94）。也写作（also seen as） 直属 |

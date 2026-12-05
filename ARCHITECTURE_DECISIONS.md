@@ -365,3 +365,20 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The three counts read the roster, DSH's schedule list and the folders saved on Bot records; they are counts, not allowances.
   - A later upgrade flow adds a write path and a real price source without changing the page's shape.
 - **Reopen condition:** The owner decides a tier, a price, a billing period, a limit, or the upgrade flow.
+
+## ADR-035 — A lead is what the roster says, leads by a bundled skill, and acceptance comes from facts
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #112 makes the second tier real: a lead takes a goal, splits it, assigns it to professional Bots, watches, reviews with evidence and reports. The design (§10.1, §10.3) puts the tier in the roster and the lead's own Goal on its roster entry; the group Goal design defines the write rules. Nothing may invent a second promotion path, a static "passed" flag, or a long hard-coded prompt.
+- **Decision:**
+  1. Who is a lead is read in one place: `state.mainBotIds[1..]` (`rt.isLead`). Only the user's `setMain` writes that list; no result, grade or behavior adds a professional Bot to it.
+  2. The six steps are one bundled skill, `anbot-leading`, in `ds-bot/src/host/skills/anbot-leading/SKILL.md`. Its provider answers only for a lead's Agent scope, a lead's stored `skillShortlist` names it (migration and role changes keep it there), and a professional Bot's catalog never shows it.
+  3. A lead's own Goal is one record on its roster entry (`bot.goal`), written in its own chat by `lead_goal` with the same rules as `group_goal` (align, start, pass with evidence, rework, complete, stop); a terminal Goal moves to `bot.pastGoals` before the next draft or start. The tool is not served in group sessions, background tasks or professional Bots.
+  4. "Accepted" is derived, never stored: `leadAcceptanceOf(botId)` returns six items (`takeGoal`, `split`, `assign`, `watch`, `review`, `report`), each with the record or event that carries it; `accepted` is true only when all six have evidence. The `lead-acceptance` read endpoint returns it, and the roster carries `leadAccepted`.
+- **Consequences:**
+  - A professional Bot cannot promote itself, and a lead cannot promote one; the only path is the user's roster action.
+  - The skill's text is the capability's instructions; changing behavior in the six steps is editing the skill, not shipping demo data or a model prompt.
+  - A stale or partial lead shows its missing items; the interface reads `leadAccepted` and the items, never a guess.
+  - Delegating from a lead's own chat attaches the work order to its own Goal task (`goal:<goal>:<stage>:<task>`), so one task and one ticket stay the same record; group Goals keep the existing group path.
+  - Completion still needs every stage passed and typed checks verified (the group Goal rule); a goal with no typed checks can pass stages but not complete.
+- **Reopen condition:** The owner decides a professional Bot may be promoted automatically, a lead may keep several own Goals, or acceptance may be reversed by a manual decision.
