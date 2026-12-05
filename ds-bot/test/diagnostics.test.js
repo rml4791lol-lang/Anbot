@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
 import { syncBuiltinESMExports } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
@@ -56,7 +57,7 @@ function host(home, extra = {}) {
 
 test('warnings are kept, cleaned, written to the log, and read back after a restart', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-diag-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const error = Object.assign(new Error(`cannot open ${homedir()}/x with sk-abcdefghij`), { code: 'EACCES' })
   const quiet = t.mock.method(console, 'error', () => {})
   const rt = host(home)
@@ -94,7 +95,7 @@ test('warnings are kept, cleaned, written to the log, and read back after a rest
 
 test('warnings send only cleaned text to the logger and stderr', (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-diag-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const values = ['synthetic-api-key-123456', 'synthetic-bearer-token-12345', 'synthetic-query-token-12345']
   const error = new Error(`api_key=${values[0]} Bearer ${values[1]} https://example.invalid/?token=${values[2]}`)
   error.stack = `${error.name}: ${error.message}\n    at fake (https://example.invalid/?token=${values[2]}:1:1)`
@@ -118,7 +119,7 @@ test('warnings send only cleaned text to the logger and stderr', (t) => {
 
 test('diagnostics append fallback redacts an error message', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-diag-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const value = 'synthetic-api-key-append-123456'
   const stderr = []
   const quiet = t.mock.method(console, 'error', (...args) => stderr.push(args.join(' ')))
@@ -145,7 +146,7 @@ test('diagnostics append fallback redacts an error message', async (t) => {
 // written there, and the removal failed with ENOTEMPTY.
 test('a stop waits for the log writes queued before it, and nothing is written after it', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-diag-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   t.mock.method(console, 'error', () => {})
   const log = join(home, 'logs', 'diagnostics.jsonl')
   const originalAppend = fsp.appendFile

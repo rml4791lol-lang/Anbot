@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -192,7 +193,7 @@ async function bootRealDshBot(t, {
   })
   t.after(async () => {
     await root.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   const runTurn = async (text, targetAgent = agent) => {
@@ -285,7 +286,7 @@ test('P0-1: slow idle steward deciding switch while a new multi-step turn runs d
 // -----------------------------------------------------------------------------
 test('P0-1: takeOverStep sets entry.switched=true on past/job takeovers so phantom turns never settle, and mid-turn joinSwitch promotes resume', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-takeover-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
 
   const ctx = fakeContext()
   ctx.sessions = { flush: async () => {} }
@@ -451,7 +452,7 @@ test('P1-1: writeCheckpoint spreads extra route config fields (temperature, stop
   let ctx
   t.after(async () => {
     await ctx?.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
@@ -638,7 +639,7 @@ test('P1-4: mid-turn condense prunes oversized tool result in retained tail befo
   let ctx
   t.after(async () => {
     await ctx?.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
@@ -754,7 +755,7 @@ test('P1-4: mid-turn condense prunes oversized tool result in retained tail befo
 // -----------------------------------------------------------------------------
 test('G-05: group own Session preserves configured room.workDir and only falls back to teamFolder when deleted', async (t) => {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsb-g05-')))
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(root))
   const team = join(root, 'team')
   const project = join(root, 'group-project')
   mkdirSync(team, { recursive: true })
@@ -819,7 +820,7 @@ test('G-05: group own Session preserves configured room.workDir and only falls b
   assert.deepEqual(notices, [])
 
   // 2) Configured room.workDir deleted on disk: emits notice and falls back to teamFolder.
-  rmSync(project, { recursive: true, force: true })
+  removeHome(project)
   await assemble({ contexts: [] }, { agent: roomAgent, signal: AbortSignal.timeout(5_000) }, async () => {})
   assert.deepEqual(notices, [['r1', project]])
   assert.deepEqual(sets, [['r1', team]])
@@ -831,7 +832,7 @@ test('G-05: group own Session preserves configured room.workDir and only falls b
 // -----------------------------------------------------------------------------
 test('F7: bare HANDOFF_ACK never swallows REPLY_KIND, schedule, tool-jobs, subagent-settled, or agent-message, handles null source, and forward() wakes them', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-f7-sources-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
 
   const ctx = fakeContext()
   ctx.sessions = { flush: async () => {} }
@@ -930,7 +931,7 @@ test('F7: part switch keeps state.switching and defers archiving while schedules
   let ctx
   t.after(async () => {
     await ctx?.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   const teamDir = join(home, 'workspace')
   const nextDir = join(home, 'next-folder')
@@ -1022,7 +1023,7 @@ test('F7: when schedule service never attaches (automation disabled), grace time
   t.after(async () => {
     t.mock.timers.reset()
     await ctx?.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   const teamDir = join(home, 'workspace')
   const nextDir = join(home, 'next-folder')
@@ -1120,7 +1121,7 @@ test('handOnHeld skips active switches (no duplicate forwards or premature archi
   let ctx
   t.after(async () => {
     await ctx?.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   const teamDir = join(home, 'workspace')
   const nextDir = join(home, 'next-folder')
@@ -1235,7 +1236,7 @@ test('joinSwitch-promoted mid-turn job restores PAUSE_NOTE and routing metadata 
   let ctx
   t.after(async () => {
     await ctx?.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   const teamDir = join(home, 'workspace')
   const nextDir = join(home, 'next-folder')
@@ -1327,7 +1328,7 @@ test('startSwitch .finally kicks heldBack when schedule attaches right after sch
   let ctx
   t.after(async () => {
     await ctx?.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   const teamDir = join(home, 'workspace')
   const nextDir = join(home, 'next-folder')

@@ -2,6 +2,7 @@
 // causal delta watermarks, group review coordination, topic/entry invariants,
 // learning durability, and operational hygiene.
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -96,7 +97,7 @@ function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-mem-dur-')), replies 
   const read = (...path) => readFileSync(join(home, 'memory', ...path), 'utf8')
   const stop = async ({ keep = false } = {}) => {
     await ctx.dispose()
-    if (!keep) rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (!keep) removeHome(home)
   }
   return { ctx, home, rt, call, tool, section, read, requests, warnings, stop }
 }

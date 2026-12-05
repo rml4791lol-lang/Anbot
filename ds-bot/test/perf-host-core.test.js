@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { createServer } from 'node:net'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -39,7 +40,7 @@ import { fakeContext } from './fake-ctx.js'
 const tempDirs = []
 after(() => {
   for (const dir of tempDirs.splice(0)) {
-    try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }) } catch {}
+    try { removeHome(dir) } catch {}
   }
 })
 const tempDir = (_t, prefix) => {
@@ -697,7 +698,7 @@ test('privacy.js catches newly created/redirected symlinks without bumping state
 
   // 3. Replace privDir itself with a symlink pointing to realSecretTarget WITHOUT bumping state.revision!
   // Reading realSecretTarget directly MUST be blocked because regionsOf resolves live realpath!
-  rmSync(privDir, { recursive: true, force: true })
+  removeHome(privDir)
   symlinkSync(realSecretTarget, privDir)
   const blockedTarget = await callRead(join(realSecretTarget, 'vault.txt'))
   assert.match(String(blockedTarget), /private/, 'redirected private workDir symlink target must be blocked without revision bump')

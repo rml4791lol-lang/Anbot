@@ -238,13 +238,17 @@ export function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefault
   const evidenceSeq = useRef(0)
   const detailCache = useRef(new Map())
 
-  // dex-list takes the filter the host supports: grade, evolvable and the search text
-  // (which also reads remarks). The page narrows grade, shiny and evolvable again
-  // locally, so a host that ignores one of them still shows an honest list.
+  // dex-list takes the host's filter: grade, evolvable and the search text (names and
+  // remarks). The page narrows grade, shiny and evolvable again locally, so a host that
+  // ignores one of them still shows an honest list.
   useEffect(() => {
     const seq = ++listSeq.current
     setListStatus('loading')
-    call('dex-list', { grade: filter.grade, shiny: filter.shiny, evolvable: filter.evolvable, q: filter.q.trim() })
+    call('dex-list', {
+      ...(filter.grade === 'all' ? {} : { grade: filter.grade }),
+      evolvable: filter.evolvable,
+      search: filter.q.trim(),
+    })
       .then(value => {
         if (seq !== listSeq.current) return
         const entries = entriesOf(value)
@@ -308,7 +312,7 @@ export function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefault
       if (seq !== evidenceSeq.current) return
       const next = evidenceRowsOf(value)
       setEvidence(state => ({
-        rows: page === 1 ? next : [...state.rows, ...next],
+        rows: page === 0 ? next : [...state.rows, ...next],
         page, status: 'ready', done: next.length === 0,
       }))
     } catch (error) {
@@ -321,7 +325,7 @@ export function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefault
   const toggleDim = key => {
     const opening = openDim !== key
     setOpenDim(opening ? key : null)
-    if (opening && evidence.page === 0 && evidence.status !== 'loading') loadEvidence(1)
+    if (opening && evidence.status === 'idle') loadEvidence(0)
   }
 
   const updateDetail = next => {
@@ -390,7 +394,7 @@ export function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefault
           : h(Specimen, {
             entry: detail, evidence, openDim, onDim: toggleDim, expanded: expandedEvidence,
             onEvidenceToggle: setExpandedEvidence, onEvidenceMore: () => loadEvidence(evidence.page + 1),
-            onEvidenceRetry: () => loadEvidence(evidence.page === 0 ? 1 : evidence.page),
+            onEvidenceRetry: () => loadEvidence(evidence.page),
             onRemark: saveRemark, remarkFailed,
           })))
 }

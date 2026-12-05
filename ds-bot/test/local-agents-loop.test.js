@@ -1,8 +1,9 @@
 // A real DSH agent turn through the local-agent adapter: the loop, its tool
 // dispatch and its steering deliver to the fake ACP CLI, not stubs.
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { test } from 'node:test'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -170,7 +171,7 @@ test('a permission prompt reaches the approval service and fails closed', async 
 
 test('user image saved in LocalAttachmentStore reaches the local agent through the real loop', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-att-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const { ctx, agent, adapter } = await boot({ attachmentsHome: home })
   t.after(async () => { await adapter.dispose(); await ctx.fiber.dispose() })
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -33,7 +34,7 @@ function stateWithModel() {
 async function startHost(t, { listDelayMs }) {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-host-dispose-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(stateWithModel()))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const root = new Context()
   t.after(() => root.fiber.dispose())
   const fake = fakeContext()

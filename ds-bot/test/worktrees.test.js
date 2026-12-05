@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { accessSync, constants, mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { accessSync, constants, mkdirSync, mkdtempSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -169,7 +170,7 @@ function makeRepo(t) {
   writeFileSync(join(repo, 'a.txt'), 'a\n')
   git('add', 'a.txt')
   git('commit', '-m', 'init')
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   return { root, repo, git }
 }
 

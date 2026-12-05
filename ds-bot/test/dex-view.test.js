@@ -99,16 +99,16 @@ globalThis.fetch = async (route, init) => {
   asked.push({ endpoint, payload })
   let value
   if (endpoint === 'dex-list') {
-    const q = String(payload?.q ?? '').toLowerCase()
-    value = ENTRIES.filter(entry => (payload?.grade === 'all' || entry.grade.letter === payload?.grade)
+    const search = String(payload?.search ?? '').toLowerCase()
+    value = ENTRIES.filter(entry => (payload?.grade === undefined || entry.grade.letter === payload?.grade)
       && (!payload?.evolvable || entry.offers.length > 0)
-      && (!q || entry.name.toLowerCase().includes(q) || REMARKS[entry.id].toLowerCase().includes(q)))
+      && (!search || entry.name.toLowerCase().includes(search) || REMARKS[entry.id].toLowerCase().includes(search)))
   } else if (endpoint === 'dex-detail') {
     value = detailOf(payload?.id)
   } else if (endpoint === 'dex-evidence') {
     const all = EVIDENCE[payload?.id] ?? []
-    const page = Number(payload?.page ?? 1)
-    value = all.slice((page - 1) * PAGE, page * PAGE)
+    const page = Number(payload?.page ?? 0)
+    value = all.slice(page * PAGE, (page + 1) * PAGE)
   } else if (endpoint === 'dex-remark') {
     if (payload?.text === failRemark) return { ok: true, json: async () => ({ ok: false, error: { code: 'bot/error', message: 'no' } }) }
     REMARKS[payload.id] = payload.text
@@ -197,7 +197,7 @@ test('a grade chip and the search box ask the list endpoint with that filter', a
   assert.equal(view.$('.bt-dex-name').textContent, 'Engineer')
   await view.click(chip(view, 'E'))
   await settle()
-  assert.equal(asked.filter(item => item.endpoint === 'dex-list').at(-1).payload.grade, 'all')
+  assert.equal('grade' in asked.filter(item => item.endpoint === 'dex-list').at(-1).payload, false)
   assert.equal(view.$$('.bt-dex-card').length, 4)
   const input = view.$('.bt-dex-search input')
   await React.act(async () => {
@@ -206,7 +206,7 @@ test('a grade chip and the search box ask the list endpoint with that filter', a
     input.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
   })
   await settle()
-  assert.equal(asked.filter(item => item.endpoint === 'dex-list').at(-1).payload.q, 'own')
+  assert.equal(asked.filter(item => item.endpoint === 'dex-list').at(-1).payload.search, 'own')
   assert.equal(view.$('.bt-dex-name').textContent, 'Engineer', 'the search also reads remarks')
   await view.unmount()
 })
@@ -245,7 +245,7 @@ test('a number opens evidence from the evidence endpoint, each record opens its 
   await settle()
   await view.click(view.$$('.bt-dex-dimbutton')[0])
   await settle()
-  assert.deepEqual(asked.filter(item => item.endpoint === 'dex-evidence').map(item => item.payload), [{ id: 'engineer', page: 1 }])
+  assert.deepEqual(asked.filter(item => item.endpoint === 'dex-evidence').map(item => item.payload), [{ id: 'engineer', page: 0 }])
   assert.equal(view.$$('.bt-dex-evidence li').length, 2)
   await view.click(view.$('.bt-dex-evrow'))
   await settle()
@@ -256,7 +256,7 @@ test('a number opens evidence from the evidence endpoint, each record opens its 
   assert.match(textOf(view.$('.bt-dex-facts')), /First pass/)
   await view.click(button(view, 'Show more evidence'))
   await settle()
-  assert.deepEqual(asked.filter(item => item.endpoint === 'dex-evidence').map(item => item.payload), [{ id: 'engineer', page: 1 }, { id: 'engineer', page: 2 }])
+  assert.deepEqual(asked.filter(item => item.endpoint === 'dex-evidence').map(item => item.payload), [{ id: 'engineer', page: 0 }, { id: 'engineer', page: 1 }])
   assert.equal(view.$$('.bt-dex-evidence li').length, 3)
   assert.equal(textOf(view.$$('.bt-dex-evidence li')[2].querySelector('.bt-dex-evtext')), 'Workflow run')
   await view.unmount()

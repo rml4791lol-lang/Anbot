@@ -4,6 +4,7 @@
 // parent — while paused, need_input, non-leaf, child/room, active-task, live,
 // switching, card-waiting, and queued works remain untouched.
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -118,7 +119,7 @@ function startHost(t, { home: existingHome, team, inflight, agentSetup, logs = n
   t.after(async () => {
     t.mock.timers.reset()
     await ctx.dispose()
-    if (ownsHome) rmSync(home, { recursive: true, force: true })
+    if (ownsHome) removeHome(home)
   })
   return { home, ctx, rt, agents, agentOf, emit }
 }
@@ -149,7 +150,7 @@ test('empty inflight: orphan leaf work settles visibly, wakes parent without kil
 
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const host = startHost(t, { home, team })
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   await host.rt.load()
 
   // Before RESUME_DELAY_MS, orphan reconciliation has not fired yet.
@@ -225,7 +226,7 @@ test('empty inflight: orphan leaf work with existing pair-ledger reply recovers 
 
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const host2 = startHost(t, { home, team: staleTeam })
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   await host2.rt.load()
   t.mock.timers.tick(3000)
   for (let i = 0; i < 40; i += 1) {
@@ -490,7 +491,7 @@ test('multi-child ledger recovery delivers EVERY child reply for the same parent
 
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const host2 = startHost(t, { home, team: staleTeam })
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   await host2.rt.load()
   // Simulate dm-b currently running a turn that already holds w-3-live's reply.
   host2.rt.live.set('dm-b', {
@@ -564,7 +565,7 @@ test('top-level orphan work with pair-ledger reply wakes waiting_work background
 
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const host2 = startHost(t, { home, team: staleTeam })
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   await host2.rt.load()
   t.mock.timers.tick(0)
   await flushMicrotasks()

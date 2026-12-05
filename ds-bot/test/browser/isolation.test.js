@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { removeHome } from '../tmp-home.mjs'
+import { existsSync, mkdtempSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -70,7 +71,7 @@ test('one Bot keeps its cookies and another Bot does not see them', async () => 
   } finally {
     await Promise.all(sessions.map(session => session.close()))
     await fixture.close()
-    rmSync(profileRoot, { recursive: true, force: true })
+    removeHome(profileRoot)
   }
 })
 
@@ -100,7 +101,7 @@ test('a target=_blank click activates the new tab and snapshots both tabs', asyn
   } finally {
     await session?.close()
     await fixture.close()
-    rmSync(profileRoot, { recursive: true, force: true })
+    removeHome(profileRoot)
   }
 })
 
@@ -123,7 +124,7 @@ test('a stale ARIA ref reports that a new snapshot is required', async () => {
   } finally {
     await session?.close()
     await fixture.close()
-    rmSync(profileRoot, { recursive: true, force: true })
+    removeHome(profileRoot)
   }
 })
 
@@ -165,6 +166,6 @@ test('mounts distinct Bot profiles and reuses one browser across a Bot’s sessi
   } finally {
     await dispose?.()
     await fixture.close()
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   }
 })

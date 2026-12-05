@@ -12,7 +12,7 @@ import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.j
 import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
-import { BOT_CATEGORIES, directCheck } from '../shared/left-column.js'
+import { BOT_CATEGORIES, DIRECT_CAP, directCountOf, directStateOfBot } from '../shared/left-column.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -212,6 +212,17 @@ export function install(rt) {
   }
   const botNameTaken = name => rt.findBot(name) !== undefined || isHeld('bot', name)
 
+  // The dex number: one more than the highest ever given out. The counter only
+  // grows, so a deleted Bot's number is never reused (design §6).
+  const nextDexNo = () => {
+    let highest = Number.isInteger(state.dexSeq) && state.dexSeq >= 0 ? state.dexSeq : 0
+    for (const bot of Object.values(state.bots ?? {})) {
+      if (Number.isInteger(bot?.dexNo) && bot.dexNo > highest) highest = bot.dexNo
+    }
+    state.dexSeq = highest + 1
+    return state.dexSeq
+  }
+
   const freshName = (base) => {
     const stem = base.slice(0, 34)
     if (!botNameTaken(stem)) return stem
@@ -269,13 +280,36 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec, category }) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec, category, managers }) {
     // Read before the Session exists, so a malformed shortlist leaves no half-made Bot.
     let skills = skillShortlist === null ? undefined : readSkillShortlist(skillShortlist)
     // A malformed contract is refused before any Session is made, like the shortlist.
     const contract = normalizeSpec(spec)
     const categoryValue = category === undefined ? undefined : cleanCategory(category)
+    const managersValue = managers === undefined ? undefined : cleanManagers(managers)
     if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
+    if (main && managersValue !== undefined) throw new Error('Only a professional Bot has managers')
+    // Creating a professional Bot is a write of the Anbot-direct rule: without managers it
+    // is counted as direct, and a named list is judged on its new values.
+    if (!main) {
+      if (managersValue === undefined) {
+        if (directCountOf(state) >= DIRECT_CAP) {
+          throw new Error(`Anbot already leads ${DIRECT_CAP} professional Bots directly. Give ${cleanName} a lead with managers, or free a slot.`)
+        }
+      } else {
+        const after = directStateOfBot({ id: 'new', name: cleanName, managers: managersValue, category: categoryValue }, state.mainBotIds)
+        if (after.counted) {
+          if (directCountOf(state) + 1 > DIRECT_CAP) {
+            throw copyOf === undefined
+              ? Object.assign(new Error(`Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`), { code: 'bot/direct-cap', details: { reason: 'cap' } })
+              : new Error(`Anbot already leads ${DIRECT_CAP} professional Bots directly. Give ${cleanName} a lead with managers, or free a slot.`)
+          }
+          if (copyOf === undefined && !after.valid) {
+            throw Object.assign(new Error(`Anbot only leads research and thinking Bots directly; ${cleanName}'s fixed category is ${after.category}. Give it to a lead instead.`), { code: 'bot/direct-category', details: { reason: 'category' } })
+          }
+        }
+      }
+    }
     // The model is fixed at creation, so a later change of the DSH default leaves it alone.
     const modelRef = model ? await rt.resolveModel(model) : pickModel ? undefined : await rt.defaultBotModel()
     const cleanAvatarValue = cleanAvatar(avatar, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
@@ -326,6 +360,7 @@ export function install(rt) {
       state.bots[id] = {
         id,
         name: cleanName,
+        dexNo: nextDexNo(),
         role: String(role).trim().slice(0, 24),
         // A color is only stored when the user picks one; otherwise the id picks it.
         ...(isColor(currentColor(color)) ? { color: currentColor(color) } : {}),
@@ -337,6 +372,7 @@ export function install(rt) {
         ...(extras.length > 0 ? { extraDirs: extras } : {}),
         ...(resolvedSecId ? { sectionId: resolvedSecId } : {}),
         ...(categoryValue ? { category: categoryValue } : {}),
+        ...(managersValue !== undefined && managersValue.length > 0 ? { managers: managersValue } : {}),
         instructions: String(instructions).trim(),
         createdAt: Date.now(),
         createdBy: createdBy ?? null,
@@ -495,6 +531,12 @@ export function install(rt) {
       avatar = { shape: bot.avatar?.shape }
     }
     // No await from here to createBot's check, so two copies at once get different names.
+    // A copy keeps its original's managers and category, so a direct original's copy is
+    // judged by the same Anbot-direct cap.
+    const copiedManagers = Array.isArray(bot.managers) && bot.managers.length > 0
+      ? bot.managers.filter(manager => rt.isMain(manager))
+      : undefined
+    const copiedCategory = BOT_CATEGORIES.includes(bot.category) ? bot.category : undefined
     return createBot({
       name: freshName(`${bot.name} copy`),
       role: bot.role,
@@ -511,6 +553,8 @@ export function install(rt) {
       agentPreset: bot.agentPreset,
       extraDirs,
       sectionId: bot.sectionId,
+      ...(copiedCategory === undefined ? {} : { category: copiedCategory }),
+      ...(copiedManagers === undefined ? {} : { managers: copiedManagers }),
       copyOf: bot.id,
     })
   }
@@ -548,13 +592,6 @@ export function install(rt) {
           throw new Error(`A lead can only add or remove itself in the managers of ${bot.name}; it cannot change the other managers`)
         }
       }
-      const anbotId = state.mainBotIds[0]
-      const wasDirect = before.length === 1 && before[0] === anbotId
-      const becomesDirect = managers.length === 1 && managers[0] === anbotId
-      if (becomesDirect && !wasDirect) {
-        const check = directCheck(state, bot.id, { category: rt.botCategoryOf?.(bot) })
-        if (!check.ok) throw Object.assign(new Error(check.message), { code: check.code, details: { reason: check.reason } })
-      }
     }
     // A professional Bot's fixed category: the user and Anbot set it, like the whole
     // managers list. Another lead and the Bot itself may not.
@@ -565,6 +602,34 @@ export function install(rt) {
         throw new Error(`Only the user or Anbot can change the category of ${bot.name}`)
       }
       category = cleanCategory(patch.category)
+    }
+    // The Anbot-direct rule reads both fields together and judges the result: a counted
+    // list (empty or Anbot only) may not pass three, and a counted Bot must be research
+    // or thinking. A combined patch is judged on its new values.
+    if (patch.managers !== undefined || patch.category !== undefined) {
+      const beforeCounted = directStateOfBot(bot, state.mainBotIds).counted
+      const next = {
+        ...bot,
+        ...(managers === undefined ? {} : { managers }),
+        ...(category === undefined ? {} : { category }),
+      }
+      const after = directStateOfBot(next, state.mainBotIds)
+      const beforeCount = directCountOf(state)
+      const afterCount = beforeCount
+        + (after.counted && !beforeCounted ? 1 : 0)
+        - (!after.counted && beforeCounted ? 1 : 0)
+      if (afterCount > DIRECT_CAP && afterCount > beforeCount) {
+        throw Object.assign(
+          new Error(`Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`),
+          { code: 'bot/direct-cap', details: { reason: 'cap' } },
+        )
+      }
+      if (after.counted && !after.valid) {
+        throw Object.assign(
+          new Error(`Anbot only leads research and thinking Bots directly; ${bot.name}'s fixed category is ${after.category}. Give it to a lead instead.`),
+          { code: 'bot/direct-category', details: { reason: 'category' } },
+        )
+      }
     }
     if (patch.section !== undefined || patch.sectionId !== undefined) {
       resolveSectionInput({ section: patch.section, sectionId: patch.sectionId }, { allowCreate: false })
@@ -648,7 +713,12 @@ export function install(rt) {
     }
     if (patch.model !== undefined) {
       // A failure that blocked the Bot was its old model's (turns.js).
-      if ((modelRef ?? undefined) !== bot.model) delete bot.blocked
+      if ((modelRef ?? undefined) !== bot.model) {
+        delete bot.blocked
+        // A grade is about this configuration: evidence from before a model change
+        // stays in the ledger but does not count (design §3).
+        bot.modelChangedAt = Date.now()
+      }
       if (modelRef === null) delete bot.model
       else bot.model = modelRef
       modelChanged = true

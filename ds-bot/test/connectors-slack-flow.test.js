@@ -4,9 +4,10 @@
 // The steps a user retries -- reopen the form, sign in again -- must keep one
 // callback address, or Slack refuses the redirect the app has configured.
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { once } from 'node:events'
 import net from 'node:net'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -102,7 +103,7 @@ const setup = async (t) => {
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const saved = () => JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).connectors?.slack ?? {}
   return { rt, internals: rt.connectorsInternals, tokens: server.tokens, saved }

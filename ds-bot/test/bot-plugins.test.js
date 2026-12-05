@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -46,7 +47,7 @@ function startRuntime({ state, config = {}, services = {} } = {}) {
   }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, rt, call, stop, home }
 }
@@ -197,7 +198,7 @@ test('parsePluginRegistry validates schemaVersion 1 and merges remote + offline 
     assert.ok(snap.entries.some(e => e.id === 'dsh:dsh-ego-browser'))
     assert.ok(snap.entries.some(e => e.id === 'mcp:playwright-mcp'))
   } finally {
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   }
 })
 
@@ -546,7 +547,7 @@ test('real DSH ToolsService + SystemPromptService + Cordis provide contract', as
     },
     rooms: {},
   }))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
 
   const fakePm = {
     async listBundles() {
@@ -698,7 +699,7 @@ test('catalog blocks chunked responses > 1MB and prevents third-party sources fr
     const bigSnap = await bigMgr.load({ force: true })
     assert.ok(bigSnap.errors.some(e => /1 MB/.test(e.message)))
   } finally {
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   }
 })
 
@@ -820,7 +821,7 @@ test('inactive Ego Lite does not block active built-in browser tool execution', 
     bots: { 'bot-1': { id: 'bot-1', name: 'Chief', role: 'Lead', capabilities: [], packs: [] } },
     rooms: {},
   }))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
 
   const fakePm = {
     async listBundles() {
@@ -900,7 +901,7 @@ test('inactive Ego Lite does not block active built-in browser tool execution', 
 
 test('persisted non-bundled catalog MCP plugin activates on restart without buildPluginsView', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-mcp-restart-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
 
   const registryDoc = {
     schemaVersion: 1,
@@ -1062,7 +1063,7 @@ test('catalog rejects third-party registry resolving to private IP via dnsLookup
     })
     assert.ok(snap.errors.some(e => /private IP/i.test(e.message)))
   } finally {
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   }
 })
 

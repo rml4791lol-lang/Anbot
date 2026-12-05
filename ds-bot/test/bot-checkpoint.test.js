@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -22,7 +23,7 @@ const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], {
 
 function repository(t, { linked = false } = {}) {
   const temporary = mkdtempSync(join(tmpdir(), 'anbot-checkpoint-test-'))
-  t.after(() => rmSync(temporary, { recursive: true, force: true }))
+  t.after(() => removeHome(temporary))
   const fixture = realpathSync.native(temporary)
   const source = join(fixture, 'repo')
   mkdirSync(source)

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import { hostname, tmpdir } from 'node:os'
@@ -184,7 +185,7 @@ function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-')), replies =
   const journal = () => read('journal.jsonl').trim().split('\n').map(line => JSON.parse(line))
   const stop = async ({ keep = false } = {}) => {
     await ctx.dispose()
-    if (!keep) rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (!keep) removeHome(home)
   }
   return { ctx, home, rt, call, tool, section, read, journal, requests, warnings, stop }
 }
@@ -2392,7 +2393,7 @@ test('group search after an upgrade reads the saved full text of a legacy line',
   assert.doesNotMatch(line.text, /deliverable appendix/)
   writeFileSync(join(first.home, 'state.json'), JSON.stringify({ ...TEAM, rooms: { r1: { ...TEAM.rooms.r1, seq: 4, log: [...TEAM.rooms.r1.log, line] } } }))
   await first.stop({ keep: true })
-  rmSync(join(first.home, 'ledger'), { recursive: true, force: true })
+  removeHome(join(first.home, 'ledger'))
   mkdirSync(join(first.home, 'group-lines', 'r1'), { recursive: true })
   writeFileSync(join(first.home, 'group-lines', 'r1', '4.txt'), text)
   const second = start({ home: first.home })

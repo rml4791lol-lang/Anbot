@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -22,7 +23,7 @@ function runtime(t) {
     clock: time => String(time),
     warn: (...args) => assert.fail(args.join(' ')),
   }
-  t.after(() => { for (const close of dispose) close(); rmSync(home, { recursive: true, force: true }) })
+  t.after(() => { for (const close of dispose) close(); removeHome(home) })
   install(rt)
   return { rt, events, path: join(home, 'chat-index.sqlite') }
 }
@@ -65,7 +66,7 @@ test('v4 index rebuilds to v5 so previously indexed scheduled reminders become s
     clock: time => String(time),
     warn: (...args) => assert.fail(args.join(' ')),
   }
-  t.after(() => { for (const close of dispose) close(); rmSync(home, { recursive: true, force: true }) })
+  t.after(() => { for (const close of dispose) close(); removeHome(home) })
   install(rt)
   const path = join(home, 'chat-index.sqlite')
   const old = new DatabaseSync(path)
