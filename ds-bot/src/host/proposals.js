@@ -337,7 +337,7 @@ export function install(rt) {
     record.updatedAt = Date.now()
     await rt.save()
     // The first two work orders go to the new Bot from Anbot, on the existing hand-off path.
-    for (const task of record.firstTasks) {
+    for (const task of Array.isArray(record.firstTasks) ? record.firstTasks : []) {
       const text = `${task.task}\n\nDone when: ${task.done}\nEvidence: ${task.evidence}`
       try {
         const exchangeId = randomUUID()
