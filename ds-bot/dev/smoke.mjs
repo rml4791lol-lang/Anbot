@@ -846,6 +846,72 @@ await step('a group chat is not offered the workflow tool', () => send(capabilit
     ?? expect((await api('state')).work.approvals.every(entry => entry.tool !== 'workflow'), 'a group round left a workflow approval')
 })
 
+// Scheduled workflows (#72): a task bound in Settings starts its workflow when DSH
+// delivers the reminder, without a model turn or a confirmation card. A reminder DSH's
+// own schedule tool makes has no binding, so its turn is an ordinary reminder where the
+// model may not start a workflow.
+const scheduledMeta = {
+  name: 'smoke-scheduled',
+  description: 'Read two notes on a schedule',
+  phases: SURVEY.meta.phases,
+  params: { topics: { type: 'array', default: ['alpha'] } },
+}
+const scheduledFile = join(HOME, 'bot', 'workflows', 'smoke-scheduled.wf.js')
+mkdirSync(join(HOME, 'bot', 'workflows'), { recursive: true })
+writeFileSync(scheduledFile, `/* anbot-workflow\n${JSON.stringify(scheduledMeta, null, 2)}\n*/\n${SURVEY_SCRIPT}\n`)
+
+let scheduledTaskId
+await step('a scheduled task bound to a workflow starts it by itself', async () => {
+  const at = new Date(Date.now() + 5000).toISOString()
+  const made = await api('schedule-create', {
+    target: chief().id, title: 'Scheduled survey', prompt: 'Start the scheduled survey',
+    when: { kind: 'at', at },
+    workflow: { name: 'smoke-scheduled', args: { topics: ['alpha', 'beta'] } },
+  })
+  const listed = made.tasks.find(task => task.title === 'Scheduled survey')
+  scheduledTaskId = listed?.id
+  const mark = mockLog().length
+  const run = await runUntil(entry => entry.name === 'smoke-scheduled' && entry.status !== 'running', 90_000)
+  const row = run === undefined ? undefined : state().workflow?.runs.find(entry => entry.id === run.id)
+  // A one-time task ends with its delivery; its binding follows on the change DSH
+  // publishes for that delivery.
+  for (const deadline = Date.now() + 15_000; Date.now() < deadline && scheduledTaskId !== undefined && state().scheduleWorkflows?.[scheduledTaskId] !== undefined;) await sleep(300)
+  const view = await api('schedules')
+  return { listed, run, row, calls: mockLog().slice(mark), view, binding: scheduledTaskId === undefined ? undefined : state().scheduleWorkflows?.[scheduledTaskId] }
+}, ({ listed, run, row, calls, view, binding }) => {
+  const early = calls.filter(call => call.session === chiefSession() && Date.parse(call.t) < (row?.at ?? 0))
+  const shown = view.tasks.find(task => task.id === scheduledTaskId)
+  return expect(listed?.workflow?.name === 'smoke-scheduled' && JSON.stringify(listed.workflow.args) === JSON.stringify({ topics: ['alpha', 'beta'] }), `the list lost the workflow: ${JSON.stringify(listed)}`)
+    ?? expect(run?.status === 'completed', `the scheduled run did not complete: ${JSON.stringify(run)}`)
+    ?? expect(row?.by === 'user' && row?.definitionId === 'smoke-scheduled' && row?.definitionSource === 'global' && row?.definitionHash?.length === 64, `the run record ${JSON.stringify(row)}`)
+    ?? expect(early.length === 0, `the Bot ran ${early.length} model turn(s) before the run started`)
+    ?? expect(!(state().work?.approvals ?? []).some(entry => entry.tool === 'workflow' || entry.tool === 'workflow_run'), 'a start waited for a confirmation card')
+    ?? expect(binding === undefined && shown?.workflow === undefined, 'the ended task still carries its binding')
+    ?? expect(saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the finished run')
+})
+
+await step('a scheduled reminder’s turn cannot start a workflow from the model', async () => {
+  const at = new Date(Date.now() + 5000).toISOString()
+  const made = await api('schedule-create', {
+    target: chief().id, title: 'Scheduled refusal', prompt: workflowOrder('smoke-scheduled-denied', 'return 1', [{ title: 'Read' }], { run_in_background: true }),
+    when: { kind: 'at', at },
+  })
+  const mark = mockLog().length
+  const deadline = Date.now() + 90_000
+  let refused = false
+  while (Date.now() < deadline && !refused) {
+    refused = mockLog().slice(mark).some(call => (call.out ?? []).some(block => block.type === 'text' && /工作流没启动/.test(block.text)))
+    if (!refused) await sleep(300)
+  }
+  return { made, refused }
+}, ({ refused }, calls) => {
+  const runs = state().workflow?.runs ?? []
+  return expect(refused, 'the scheduled reminder did not reach the Bot')
+    ?? expect(!runs.some(entry => entry.name === 'smoke-scheduled-denied'), 'a refused start left a run')
+    ?? expect((state().work?.approvals ?? []).every(entry => entry.tool !== 'workflow'), 'a refused start left an approval')
+    ?? expect(saidLine(calls, /工作流没启动：[\s\S]*scheduled reminder/i), 'the Bot did not report the refusal')
+})
+
 if (outFile) writeFileSync(outFile, `${JSON.stringify(transcript, null, 2)}\n`)
 console.log(failures.length === 0 ? `\nsmoke: all ${transcript.length} steps passed` : `\nsmoke: ${failures.length} failed\n${failures.join('\n')}`)
 process.exit(failures.length === 0 ? 0 : 1)
