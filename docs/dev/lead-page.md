@@ -71,7 +71,8 @@ evidence. `宇航员` is a second lead with no goal, for the empty state.
 - **The style gate reads the source, not the canvas.** The prototype's `rgba(...)` helper for the
   3D glow is a hard-coded colour; the canvas uses `'transparent'` as the second gradient stop.
 - **Tokens on the canvas are resolved at every draw.** A theme change reaches the 3D map through
-  the page's `themeKey` effect; the canvas never keeps a colour table.
+  the page's `themeKey` effect and a watcher on the theme attributes (a reduced-motion canvas draws
+  no frames); the canvas never keeps a colour table.
 - **jsdom has no canvas, `ResizeObserver` or global `requestAnimationFrame`.** The 3D mount guards
   all three and still draws nothing; the table and cards remain testable.
 - **`client.js` is generated.** Edit `src/client/`, build, and commit both.
