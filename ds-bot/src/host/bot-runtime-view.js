@@ -66,7 +66,8 @@ export async function observeBotRuntime(rt, botId, sessionId) {
   const cli = localRoute ? await rt.observeLocalAgent?.(localRoute) ?? null : null
   if (!current()) throw Object.assign(new Error('This Bot moved to another Session.'), { code: 'bot/stale' })
   return { sessionId, status: 'observed', route, lastRoute, local, cli, sandbox, capabilities, extensions: effectiveExtensions(capabilities), context, recovery: rt.interruptedTurnState?.(sessionId) ?? null,
-    preset: preset ? { id: preset.id, modules: [...new Set(preset.modules.map(module => module.moduleName))] } : null }
+    preset: preset ? { id: preset.id, modules: [...new Set(preset.modules.map(module => module.moduleName))] } : null,
+    presetNotice: bot.presetBinding === undefined ? null : rt.botPresetNotice?.(bot.presetBinding.id) ?? null }
 }
 
 export { effectiveExtensions }
