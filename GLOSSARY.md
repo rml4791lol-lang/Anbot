@@ -41,7 +41,8 @@
 | plan | 套餐 | 一个团队当前在哪一档、什么时候开始；档位表在代码里，价格、额度和升级还没接 | `state.plan`（`ds-bot/src/host/store.js`、`plan.js`）；`plan` 只读接口（`ds-bot/src/host/channel.js`）；设计说明「已定的行为·套餐」；#103；这次做记录和页面（#103），价格和升级还没接 |
 | ticket | 工单 | 上层交给专业 Bot 的完整工作单元：目标、验收、证据、范围、预算、工具和文件夹；一张工单可以挂到路径的一个任务上（`openWork` 的 `goalTask`，`ds-bot/src/host/handoffs.js`，已有）；任务是路径上的一步，工单是交给专业 Bot 去做这一步的完整单元 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；`ds-bot/src/host/handoffs.js`；#81；这次做（#81） |
 | proposal | 草案 | Anbot 从用户一句话整理出、还没建的那份建 Bot 计划；存在 `state.proposals[id]`，只有用户同意才建 | `ds-bot/src/host/proposals.js`；设计说明 §12.3；#98；这次做（#98） |
-| proposal card | 草案卡 | 对话里跟着 `propose_bot` 调用出现的那张卡；内容从草案记录读，状态 `proposed` / `created` / `dropped`，三个动作是同意、改一下、算了 | `propose_bot`（`ds-bot/src/host/proposals.js`）；通道 `state` 的 `proposals`；#98；宿主这次做（#98），界面另一半另派 |
+| proposal card | 草案卡 | 对话里跟着 `propose_bot` 调用出现的那张卡；内容从草案记录读，状态 `proposed` / `created` / `dropped`，三个动作是同意、改一下、算了 | `propose_bot`（`ds-bot/src/host/proposals.js`）；`ds-bot/src/client/proposal-card.js`；通道 `state` 的 `proposals`；#98；宿主和界面这次都做（#98） |
+| new tag | 新建标签 | 名册里 `isNew` 为真的 Bot 行上的文字标签；有了第一个 Goal 任务后消失 | 通道 `state` 的 `isNew`；`ds-bot/src/client/sidebar.js`；#98；界面这次做（#98） |
 | mandate | 授权 | 工单带的权限范围，和工单一起下去 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；这次做（#81） |
 | norms layer | 规范层 | 每类交付物什么叫完成、要什么证据、怎么评的规范库 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
 | unified data source | 统一数据源 | 记忆、术语、知识、文档共用的本地库；按 Anbot 自己的和每个项目的分层 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |

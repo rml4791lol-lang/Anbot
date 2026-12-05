@@ -55,6 +55,21 @@ Revise the Bot proposal (id: <proposal id>): <the user's sentence>
 
 The model reads it and calls `revise_bot_proposal` with only the fields the sentence changes. The mock model parses `叫X` / `归Y管` after this marker.
 
+## The interface
+
+- `ds-bot/src/client/proposal-card.js`: `cells.js` lists `propose_bot` in `DRAWN`; the card finds its record in `state.proposals` by `callId`, else the newest for that session. It re-reads the record every render; `state.revision` is the only change signal.
+- Rows: Name, Does, Does not, Lead, Its model, Skills, What counts as done, Runs on, First two tasks (full width). Why and Yours to decide follow, then the changes line, the edit form and Agree / Change something / Forget it. `revisionMessage(id, text)` is the fixed user message; Agree and Forget it use `proposal-agree` / `proposal-drop`.
+- `sidebar.js` draws the text tag from `bot.isNew`; it disappears when a Goal task arrives.
+- Both fill-in-the-form entries are gone (settings Team page and the New chat pane), and so are the palette "Create Bot" command and the Overview tile. `create-bot.js` and its UI test are deleted; the `create-bot` user-channel endpoint stays.
+- Tests: `proposal-card.test.js`, the `propose_bot` case in `tool-cells.test.js`, `sidebar-pyramid.test.js`, and the settings assertions in `settings-redesign.test.js`.
+- To see it, run the desktop app on throwaway `ANBOT_HOME` / `ANBOT_SHELL_DATA` with the mock on 8862. A fresh profile bootstraps Chief; the bench renamed it Anbot and created Mentor through the user channel (`create-bot`, then `set-main`) because the form entry is gone, then drove every card action in the UI. Pictures: `docs/design/screenshots/build-bot/`.
+
+### Interface pitfalls
+
+- `client.js` is generated: rebuild in `ds-bot/` and sync `app/node_modules/ds-bot` before every look at the app.
+- The mock's proposal trigger is `新建/创建/建 … bot`; `做一个 … Bot` falls through to a plain reply. Its proposal carries no model or Skills, so those rows show the dash (the unit tests cover them with a full record).
+- The account menu opens from `.bt-account-seat`, not `.bt-account`; its theme choices read `深色/浅色` in Chinese and `Dark theme/Light theme` in English. The mock's proposal text stays Chinese in the English interface.
+
 ## Pitfalls
 
 - `firstTasks` are hand-off work orders, not Goal tasks. `isNew` stays true after Agree until a Goal assigns the Bot a task; the smoke checks exactly that.
