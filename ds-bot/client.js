@@ -2227,6 +2227,8 @@ var JA = {
   "days": "日",
   "Morning briefing": "朝のブリーフィング",
   "What to do": "実行する内容",
+  "Invalid JSON": "JSON の形式が正しくありません",
+  "A workflow runs in a Bot’s own chat, not in a group chat.": "ワークフローは Bot 自身のチャットでのみ実行され、グループチャットでは実行できません。",
   "Sum up what changed since yesterday and what needs me today.": "昨日からの変更点と、今日対応が必要なことをまとめてください。",
   "When": "実行タイミング",
   "Date and time": "日時",
@@ -6023,6 +6025,8 @@ var KO = {
   days: "일",
   "Morning briefing": "아침 브리핑",
   "What to do": "할 일",
+  "Invalid JSON": "JSON 형식이 올바르지 않습니다",
+  "A workflow runs in a Bot’s own chat, not in a group chat.": "워크플로는 Bot의 자체 채팅에서만 실행되며 단체 채팅에서는 실행할 수 없습니다.",
   "Sum up what changed since yesterday and what needs me today.": "어제 이후 변경된 사항과 오늘 내가 처리해야 할 일을 요약해 줘.",
   When: "실행 시점",
   "Date and time": "날짜 및 시간",
@@ -9820,6 +9824,8 @@ var ES = {
   days: "días",
   "Morning briefing": "Resumen matutino",
   "What to do": "Qué hacer",
+  "Invalid JSON": "JSON no válido",
+  "A workflow runs in a Bot’s own chat, not in a group chat.": "Un workflow se ejecuta en el chat propio de un Bot, no en un chat de grupo.",
   "Sum up what changed since yesterday and what needs me today.": "Resume qué ha cambiado desde ayer y qué requiere mi atención hoy.",
   When: "Cuándo",
   "Date and time": "Fecha y hora",
@@ -13575,6 +13581,8 @@ var FR = {
   "days": "jours",
   "Morning briefing": "Briefing du matin",
   "What to do": "Que faire",
+  "Invalid JSON": "JSON non valide",
+  "A workflow runs in a Bot’s own chat, not in a group chat.": "Un workflow s’exécute dans le chat d’un Bot, pas dans une discussion de groupe.",
   "Sum up what changed since yesterday and what needs me today.": "Résume ce qui a changé depuis hier et ce qui demande mon attention aujourd’hui.",
   "When": "Quand",
   "Date and time": "Date et heure",
@@ -17371,6 +17379,8 @@ var DE = {
   days: "Tage",
   "Morning briefing": "Morgen-Briefing",
   "What to do": "Aufgabe",
+  "Invalid JSON": "Ungültiges JSON",
+  "A workflow runs in a Bot’s own chat, not in a group chat.": "Ein Workflow läuft im eigenen Chat eines Bots, nicht in einem Gruppenchat.",
   "Sum up what changed since yesterday and what needs me today.": "Fasse zusammen, was sich seit gestern geändert hat und was heute für mich ansteht.",
   When: "Wann",
   "Date and time": "Datum und Uhrzeit",
@@ -21256,6 +21266,8 @@ var ZH = {
   days: "天",
   "Morning briefing": "早间简报",
   "What to do": "要做什么",
+  "Invalid JSON": "JSON 格式不对",
+  "A workflow runs in a Bot’s own chat, not in a group chat.": "工作流只在 Bot 自己的对话里运行，不能在群聊里运行。",
   "Sum up what changed since yesterday and what needs me today.": "总结一下昨天以来的变化，以及今天需要我处理的事。",
   When: "什么时候",
   "Date and time": "日期和时间",
@@ -34367,715 +34379,8 @@ var FOLDER_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-folder-view{animation:none}}
 `;
 
-// src/client/schedules.js
-var import_react23 = require("react");
-var POLL_MS = 3e4;
-var shared = null;
-var listeners = /* @__PURE__ */ new Set();
-function publish(view) {
-  shared = view;
-  for (const listener of listeners) listener(view);
-}
-function useSchedules(actions) {
-  const [view, setView] = (0, import_react23.useState)(shared);
-  (0, import_react23.useEffect)(() => {
-    listeners.add(setView);
-    let stopped = false;
-    let inFlight = false;
-    let timer;
-    const schedule = () => {
-      clearTimeout(timer);
-      if (stopped || typeof document !== "undefined" && document.hidden) return;
-      timer = setTimeout(load, POLL_MS);
-    };
-    const load = () => {
-      if (stopped || inFlight) return;
-      if (typeof document !== "undefined" && document.hidden) return;
-      inFlight = true;
-      Promise.resolve(actions.schedules?.()).then((next) => {
-        if (!stopped && next !== void 0) publish(next);
-      }).catch(() => {
-      }).finally(() => {
-        inFlight = false;
-        schedule();
-      });
-    };
-    const onVisibility2 = () => {
-      if (document.hidden) clearTimeout(timer);
-      else if (!stopped) load();
-    };
-    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility2);
-    load();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility2);
-      listeners.delete(setView);
-    };
-  }, []);
-  return view;
-}
-var localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-var clock2 = (time) => {
-  const text = String(time ?? "");
-  const [, minutes, seconds] = /^(\d\d:\d\d)(?::(\d\d))?/.exec(text) ?? [];
-  if (minutes === void 0) return text.slice(0, 5);
-  return seconds === void 0 || seconds === "00" ? minutes : `${minutes}:${seconds}`;
-};
-var when2 = (ms2, options) => new Intl.DateTimeFormat(dateLocale(), options).format(ms2);
-function dayAndTime(ms2) {
-  const sameYear = new Date(ms2).getFullYear() === (/* @__PURE__ */ new Date()).getFullYear();
-  return when2(ms2, { ...sameYear ? {} : { year: "numeric" }, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-}
-function weekdayNames(days) {
-  const names = days.map((day) => when2(Date.UTC(2024, 0, day), { weekday: "short", timeZone: "UTC" }));
-  return names.join(dateLocale().startsWith("zh") || dateLocale().startsWith("ja") ? "、" : ", ");
-}
-function everyText(seconds) {
-  if (seconds % 86400 === 0) return seconds === 86400 ? t("Every day") : t("Every {count} days", { count: seconds / 86400 });
-  if (seconds % 3600 === 0) return seconds === 3600 ? t("Every hour") : t("Every {count} hours", { count: seconds / 3600 });
-  return t("Every {count} minutes", { count: Math.round(seconds / 60) });
-}
-function timingText(task) {
-  const zone = task.timeZone && task.timeZone !== localZone() ? ` (${task.timeZone})` : "";
-  switch (task.kind) {
-    case "after":
-    case "at":
-      return t("Once, {time}", { time: dayAndTime(Date.parse(task.scheduledAt)) });
-    case "every":
-      return everyText(task.everySeconds);
-    case "daily":
-      return `${t("Every day at {time}", { time: clock2(task.time) })}${zone}`;
-    case "weekly": {
-      const days = (task.weekdays ?? []).join();
-      const text = days === "1,2,3,4,5" ? t("Every weekday at {time}", { time: clock2(task.time) }) : days === "6,7" ? t("Every weekend at {time}", { time: clock2(task.time) }) : days === "1,2,3,4,5,6,7" ? t("Every day at {time}", { time: clock2(task.time) }) : t("Every {days} at {time}", { days: weekdayNames(task.weekdays ?? []), time: clock2(task.time) });
-      return `${text}${zone}`;
-    }
-    case "cron":
-      return `${t("On the schedule {expression}", { expression: task.expression })}${zone}`;
-    case "rrule":
-      return t("Custom schedule");
-    default:
-      return "";
-  }
-}
-var nextText = (task) => {
-  if (task.state === "overdue" || task.state === void 0 && task.status === "active" && Date.parse(task.scheduledAt) <= Date.now()) return t("Overdue: {time}", { time: dayAndTime(Date.parse(task.scheduledAt)) });
-  if (task.status === "paused") return t("Paused");
-  return task.status === "active" ? t("Next: {time}", { time: dayAndTime(Date.parse(task.scheduledAt)) }) : t("Finished");
-};
-var lateOnce = (task) => (task.kind === "at" || task.kind === "after") && Date.parse(task.scheduledAt) <= Date.now();
-var canPauseTask = (task) => (task.status === "active" || task.status === "paused") && !lateOnce(task);
-function TaskRow2({ task, actions, onView, showBot, roster, canPause }) {
-  const [confirming, setConfirming] = (0, import_react23.useState)(false);
-  const [expanded, setExpanded] = (0, import_react23.useState)(false);
-  const [busy, setBusy] = (0, import_react23.useState)(false);
-  (0, import_react23.useEffect)(() => {
-    if (!confirming) return void 0;
-    const timer = setTimeout(() => setConfirming(false), 3e3);
-    return () => clearTimeout(timer);
-  }, [confirming]);
-  const remove = () => {
-    if (!confirming) {
-      setConfirming(true);
-      return;
-    }
-    setBusy(true);
-    void actions.scheduleDelete(task.sessionId, task.id).then(onView, () => setBusy(false));
-  };
-  const [failed, setFailed] = (0, import_react23.useState)("");
-  const toggle = () => {
-    setBusy(true);
-    setFailed("");
-    void actions.schedulePause(task.sessionId, task.id, task.status !== "active").then((next) => {
-      setBusy(false);
-      onView(next);
-    }, (failure) => {
-      setBusy(false);
-      setFailed(hostText(failure?.message ?? String(failure)));
-      void actions.schedules?.().then(onView, () => {
-      });
-    });
-  };
-  const pausable = canPause && canPauseTask(task);
-  const room2 = task.roomId ? roster.roomsById[task.roomId] : void 0;
-  return (0, import_react23.createElement)(
-    import_react23.Fragment,
-    null,
-    (0, import_react23.createElement)(
-      "div",
-      { className: "bt-set-row bt-task", "data-done": task.status === "active" ? void 0 : "", "data-busy": busy || void 0 },
-      showBot ? (0, import_react23.createElement)(BotAvatar, { bot: roster.byId[task.botId], size: 28, badge: false, live: false }) : null,
-      (0, import_react23.createElement)(
-        "button",
-        { type: "button", className: "bt-set-copy bt-task-copy", "aria-expanded": expanded || void 0, onClick: () => setExpanded((open) => !open) },
-        (0, import_react23.createElement)("span", { className: "bt-task-title" }, task.title),
-        (0, import_react23.createElement)("span", { className: "bt-set-hint" }, [timingText(task), room2 ? t("in {name}", { name: room2.name }) : ""].filter(Boolean).join(" · ")),
-        task.prompt && task.prompt !== task.title ? (0, import_react23.createElement)("span", { className: "bt-task-prompt", "data-open": expanded || void 0 }, task.prompt) : null
-      ),
-      (0, import_react23.createElement)("span", { className: "bt-task-next", "data-state": task.state === "overdue" ? "overdue" : void 0 }, nextText(task)),
-      pausable ? (0, import_react23.createElement)("button", {
-        type: "button",
-        className: "bt-mini bt-task-remove bt-task-pause",
-        disabled: busy,
-        "aria-label": task.status === "active" ? t("Pause task") : t("Resume task"),
-        title: task.status === "active" ? t("Pause task") : t("Resume task"),
-        onClick: toggle
-      }, task.status === "active" ? (0, import_react23.createElement)(PauseIcon) : (0, import_react23.createElement)(ResumeIcon)) : null,
-      (0, import_react23.createElement)("button", {
-        type: "button",
-        className: "bt-mini bt-task-remove",
-        "data-confirm": confirming || void 0,
-        disabled: busy,
-        "aria-label": confirming ? t("Click again to delete") : t("Delete task"),
-        title: confirming ? void 0 : t("Delete task"),
-        onClick: remove
-      }, confirming ? t("Delete") : (0, import_react23.createElement)(TrashIcon))
-    ),
-    failed ? (0, import_react23.createElement)("div", { className: "bt-set-row bt-task-failed", role: "alert" }, (0, import_react23.createElement)("span", { className: "bt-danger bt-set-hint" }, failed)) : null
-  );
-}
-var pad = (number) => String(number).padStart(2, "0");
-function inAnHour() {
-  const date = new Date(Date.now() + 36e5);
-  date.setMinutes(0, 0, 0);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:00`;
-}
-var KINDS = [["at", "Once"], ["daily", "Every day"], ["weekly", "Every week"], ["every", "Repeat"]];
-var UNITS = [["minutes", 1, "minutes"], ["hours", 60, "hours"], ["days", 1440, "days"]];
-function TaskForm({ roster, actions, start: start2, onDone, onCancel }) {
-  const [target, setTarget] = (0, import_react23.useState)(start2 ?? roster.bots[0]?.id ?? "");
-  const [title, setTitle] = (0, import_react23.useState)("");
-  const [prompt, setPrompt] = (0, import_react23.useState)("");
-  const [kind, setKind] = (0, import_react23.useState)("daily");
-  const [at, setAt] = (0, import_react23.useState)(inAnHour);
-  const [time, setTime] = (0, import_react23.useState)("09:00");
-  const [weekdays, setWeekdays] = (0, import_react23.useState)([1, 2, 3, 4, 5]);
-  const [count, setCount] = (0, import_react23.useState)(1);
-  const [unit, setUnit] = (0, import_react23.useState)("hours");
-  const [busy, setBusy] = (0, import_react23.useState)(false);
-  const [error, setError] = (0, import_react23.useState)("");
-  const validAt = kind !== "at" || at !== "" && Number.isFinite(Date.parse(at));
-  const validDays = kind !== "weekly" || weekdays.length > 0;
-  const validEvery = kind !== "every" || Number.isFinite(Number(count)) && Number(count) >= 1;
-  const timing = () => {
-    if (kind === "at") {
-      const parsed = new Date(at);
-      if (!Number.isFinite(parsed.getTime())) throw new Error("invalid date");
-      return { kind, at: parsed.toISOString() };
-    }
-    if (kind === "every") {
-      const minutes = Math.round(Number(count) * UNITS.find(([id]) => id === unit)[1]);
-      if (!Number.isFinite(minutes) || minutes < 1) throw new Error("invalid interval");
-      return { kind, minutes };
-    }
-    if (kind === "weekly" && weekdays.length === 0) throw new Error("pick a day");
-    return { kind, time, timeZone: localZone(), ...kind === "weekly" ? { weekdays } : {} };
-  };
-  const submit = (event) => {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    let when4;
-    try {
-      when4 = timing();
-    } catch {
-      setError(kind === "weekly" ? t("Pick at least one day") : t("Pick a date and time"));
-      setBusy(false);
-      return;
-    }
-    void actions.scheduleCreate({ target, title, prompt, when: when4 }).then(onDone, (failure) => {
-      setError(hostText(failure?.message ?? String(failure)));
-      setBusy(false);
-    });
-  };
-  const toggleDay = (day) => setWeekdays((days) => days.includes(day) ? days.filter((item) => item !== day) : [...days, day].sort());
-  return (0, import_react23.createElement)(
-    "form",
-    { className: "bt-set-card bt-task-form", onSubmit: submit },
-    (0, import_react23.createElement)(
-      "label",
-      { className: "bt-set-row bt-bs-row" },
-      (0, import_react23.createElement)("span", { className: "bt-set-copy" }, (0, import_react23.createElement)("span", { className: "bt-bs-label" }, t("Send to"))),
-      (0, import_react23.createElement)(
-        "select",
-        { className: "bt-select bt-task-bot", value: target, onChange: (event) => setTarget(event.target.value) },
-        (0, import_react23.createElement)("optgroup", { label: t("Bots") }, roster.bots.map((bot) => (0, import_react23.createElement)("option", { key: bot.id, value: bot.id }, bot.name))),
-        roster.rooms.length > 0 ? (0, import_react23.createElement)("optgroup", { label: t("Group chats") }, roster.rooms.map((room2) => (0, import_react23.createElement)("option", { key: room2.id, value: room2.id }, room2.name))) : null
-      )
-    ),
-    (0, import_react23.createElement)(
-      "label",
-      { className: "bt-set-row bt-bs-row" },
-      (0, import_react23.createElement)("span", { className: "bt-set-copy" }, (0, import_react23.createElement)("span", { className: "bt-bs-label" }, t("Name"))),
-      (0, import_react23.createElement)("input", { className: "bt-bs-input", value: title, maxLength: 120, placeholder: t("Morning briefing"), autoFocus: true, onChange: (event) => setTitle(event.target.value) })
-    ),
-    (0, import_react23.createElement)(
-      "label",
-      { className: "bt-set-row bt-bs-row bt-bs-stack" },
-      (0, import_react23.createElement)("span", { className: "bt-set-copy" }, (0, import_react23.createElement)("span", { className: "bt-bs-label" }, t("What to do"))),
-      (0, import_react23.createElement)("textarea", { className: "bt-bs-input bt-bs-area", value: prompt, rows: 3, placeholder: t("Sum up what changed since yesterday and what needs me today."), onChange: (event) => setPrompt(event.target.value) })
-    ),
-    (0, import_react23.createElement)(
-      "div",
-      { className: "bt-set-row bt-bs-row bt-bs-stack" },
-      (0, import_react23.createElement)("span", { className: "bt-set-copy" }, (0, import_react23.createElement)("span", { className: "bt-bs-label" }, t("When"))),
-      (0, import_react23.createElement)(Segmented, { label: t("When"), value: kind }, KINDS.map(([id, label2]) => (0, import_react23.createElement)("button", { key: id, type: "button", "aria-pressed": kind === id, onClick: () => setKind(id) }, t(label2)))),
-      (0, import_react23.createElement)(
-        "div",
-        { key: kind, className: "bt-task-when bt-veil" },
-        kind === "at" ? (0, import_react23.createElement)("input", { className: "bt-input", type: "datetime-local", value: at, "aria-label": t("Date and time"), onChange: (event) => setAt(event.target.value) }) : null,
-        kind === "weekly" ? (0, import_react23.createElement)("div", { className: "bt-task-days", role: "group", "aria-label": t("Days") }, [1, 2, 3, 4, 5, 6, 7].map((day) => (0, import_react23.createElement)("button", {
-          key: day,
-          type: "button",
-          className: "bt-task-day",
-          "aria-pressed": weekdays.includes(day),
-          onClick: () => toggleDay(day)
-        }, when2(Date.UTC(2024, 0, day), { weekday: "narrow", timeZone: "UTC" })))) : null,
-        kind === "daily" || kind === "weekly" ? (0, import_react23.createElement)("input", { className: "bt-input bt-task-time", type: "time", value: time, "aria-label": t("Time"), onChange: (event) => setTime(event.target.value) }) : null,
-        kind === "every" ? (0, import_react23.createElement)(
-          import_react23.Fragment,
-          null,
-          (0, import_react23.createElement)("span", { className: "bt-task-every" }, t("Every")),
-          (0, import_react23.createElement)("input", { className: "bt-input bt-task-count", type: "number", min: 1, value: count, "aria-label": t("How many"), onChange: (event) => setCount(event.target.value) }),
-          (0, import_react23.createElement)(
-            "select",
-            { className: "bt-select bt-task-unit", value: unit, "aria-label": t("Unit"), onChange: (event) => setUnit(event.target.value) },
-            UNITS.map(([id, , label2]) => (0, import_react23.createElement)("option", { key: id, value: id }, t(label2)))
-          )
-        ) : null
-      )
-    ),
-    error ? (0, import_react23.createElement)("div", { className: "bt-set-row" }, (0, import_react23.createElement)("span", { className: "bt-danger bt-set-hint" }, error)) : null,
-    (0, import_react23.createElement)(
-      "div",
-      { className: "bt-set-row bt-task-foot" },
-      (0, import_react23.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onCancel }, t("Cancel")),
-      (0, import_react23.createElement)("button", { type: "submit", className: "bt-send bt-soft-sm", disabled: busy || !target || title.trim() === "" || prompt.trim() === "" || !validAt || !validDays || !validEvery }, busy ? t("Creating…") : t("Create task"))
-    )
-  );
-}
-function AutomationOff({ actions }) {
-  return (0, import_react23.createElement)(
-    "div",
-    { className: "bt-set-card bt-task-off" },
-    (0, import_react23.createElement)("span", { className: "bt-task-off-mark" }, (0, import_react23.createElement)(ClockIcon)),
-    (0, import_react23.createElement)("span", { className: "bt-task-off-title" }, t("Turn on Automation tasks in DSH")),
-    (0, import_react23.createElement)("span", { className: "bt-set-hint" }, t("Switch on Automation tasks on the Plugins page in Settings.")),
-    (0, import_react23.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", "data-tour": "open-plugins", onClick: () => actions.openSettings("dsh", "plugins") }, t("Open Plugins"))
-  );
-}
-function SchedulesPage({ roster, actions, start: start2 }) {
-  const view = useSchedules(actions);
-  const [owner, setOwner] = (0, import_react23.useState)(() => start2?.startsWith("bot:") ? start2.slice(4) : start2?.startsWith("room:") ? start2.slice(5) : null);
-  const filter = start2?.startsWith("bot:") || start2?.startsWith("room:");
-  const [adding, setAdding] = (0, import_react23.useState)(Boolean(start2) && !filter);
-  if (view === null) return (0, import_react23.createElement)("div", { className: "bt-set-hint" }, t("Loading…"));
-  if (!view.available) return (0, import_react23.createElement)(AutomationOff, { actions });
-  const shown = (next) => {
-    publish(next);
-    setAdding(false);
-  };
-  const byChat = [
-    ...roster.bots.map((bot) => [bot.id, (0, import_react23.createElement)(BotAvatar, { bot, size: 18, badge: false, live: false }), bot.name, view.tasks.filter((task) => task.botId === bot.id)]),
-    ...roster.rooms.map((room2) => [room2.id, (0, import_react23.createElement)(RoomAvatar, { room: room2, roster, size: 18 }), room2.name, view.tasks.filter((task) => task.botId === void 0 && task.roomId === room2.id)])
-  ].filter(([id, , , tasks]) => tasks.length > 0 && (owner === null || id === owner));
-  const addBar = adding ? null : (0, import_react23.createElement)(
-    "div",
-    { className: "bt-actions" },
-    (0, import_react23.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "data-tour": "new-task", onClick: () => setAdding(true) }, (0, import_react23.createElement)(PlusIcon), t("New task")),
-    owner !== null ? (0, import_react23.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => setOwner(null) }, t("Show all")) : null
-  );
-  return [
-    adding ? (0, import_react23.createElement)(TaskForm, { key: "form", roster, actions, start: owner ?? (filter ? void 0 : start2), onDone: shown, onCancel: () => setAdding(false) }) : null,
-    byChat.length === 0 ? !adding ? (0, import_react23.createElement)(
-      "section",
-      { key: "none", className: "bt-set-section" },
-      (0, import_react23.createElement)("div", { className: "bt-la-sec-head" }, (0, import_react23.createElement)("h3", null, t("Scheduled tasks")), addBar),
-      (0, import_react23.createElement)("div", { className: "bt-set-card" }, (0, import_react23.createElement)("div", { className: "bt-set-row" }, (0, import_react23.createElement)("span", { className: "bt-set-hint" }, t("No scheduled tasks yet."))))
-    ) : null : byChat.map(([id, avatar, name, tasks], index) => (0, import_react23.createElement)(
-      "section",
-      { key: id, className: "bt-set-section" },
-      index === 0 ? (0, import_react23.createElement)("div", { className: "bt-la-sec-head" }, (0, import_react23.createElement)("h3", { className: "bt-task-head" }, avatar, name), addBar) : (0, import_react23.createElement)("h3", { className: "bt-task-head" }, avatar, name),
-      (0, import_react23.createElement)("div", { className: "bt-set-card" }, tasks.map((task) => (0, import_react23.createElement)(TaskRow2, { key: task.id, task, actions, roster, canPause: view.canPause === true, onView: publish })))
-    ))
-  ];
-}
-function BotSchedules({ bot, roster, actions }) {
-  const view = useSchedules(actions);
-  if (view === null) return null;
-  const tasks = view.available ? view.tasks.filter((task) => task.botId === bot.id) : [];
-  return (0, import_react23.createElement)(
-    "section",
-    { className: "bt-set-section" },
-    (0, import_react23.createElement)("h3", null, t("Scheduled tasks")),
-    (0, import_react23.createElement)(
-      "div",
-      { className: "bt-set-card" },
-      !view.available ? (0, import_react23.createElement)(
-        "div",
-        { className: "bt-set-row bt-bs-row" },
-        (0, import_react23.createElement)("span", { className: "bt-set-copy" }, (0, import_react23.createElement)("span", { className: "bt-set-hint" }, t("Switch on Automation tasks on the Plugins page in Settings."))),
-        (0, import_react23.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("dsh", "plugins") }, t("Open Plugins"))
-      ) : [
-        ...tasks.map((task) => (0, import_react23.createElement)(TaskRow2, { key: task.id, task, actions, roster, canPause: view.canPause === true, onView: publish })),
-        (0, import_react23.createElement)("button", { key: "new", type: "button", className: "bt-set-row bt-bs-row bt-gs-add", onClick: () => actions.openSettings("schedules", bot.id) }, (0, import_react23.createElement)(PlusIcon), t("New task"))
-      ]
-    )
-  );
-}
-function ScheduleSummary({ bot, actions }) {
-  const view = useSchedules(actions);
-  const tasks = view?.available ? view.tasks.filter((task) => task.botId === bot.id && task.status === "active") : [];
-  return (0, import_react23.createElement)(
-    "div",
-    null,
-    (0, import_react23.createElement)("div", { className: "bt-section-title" }, tasks.length === 0 ? t("Scheduled tasks") : t("Scheduled tasks · {count}", { count: tasks.length })),
-    tasks.length === 0 ? (0, import_react23.createElement)("button", { type: "button", className: "bt-more", onClick: () => actions.openSettings("schedules", bot.id) }, view?.available === false ? t("Switch on Automation tasks on the Plugins page in Settings.") : t("No scheduled tasks yet. Add one")) : (0, import_react23.createElement)("div", { className: "bt-task-list" }, tasks.slice(0, 3).map((task) => (0, import_react23.createElement)(
-      "button",
-      { key: task.id, type: "button", className: "bt-task-line", onClick: () => actions.openSettings("schedules", `bot:${bot.id}`) },
-      (0, import_react23.createElement)(ClockIcon),
-      (0, import_react23.createElement)("span", { className: "bt-task-line-title" }, task.title),
-      (0, import_react23.createElement)("span", { className: "bt-task-line-when" }, timingText(task))
-    )))
-  );
-}
-var SCHEDULE_CSS = `
-.bt-task{gap:10px}
-.bt-task[data-done]{opacity:.6}
-.bt-task[data-busy]{opacity:.4}
-.bt-task-title{font-size:13px;line-height:18px;font-weight:500;overflow-wrap:anywhere}
-.bt-task-prompt{font-size:12px;line-height:16px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.bt-task-prompt[data-open]{display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere;white-space:pre-wrap}
-.bt-task-copy{padding:0;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
-.bt-task-next{flex:none;font-size:12px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bt-task-next[data-state=overdue]{color:var(--bt-danger)}
-.bt-task-remove{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;color:var(--bt-ink-3)}
-.bt-task-remove svg{width:14px;height:14px}
-.bt-task-remove[data-confirm]{background:color-mix(in srgb,var(--bt-danger) 10%,transparent);color:var(--bt-danger)}
-.bt-task-head{display:flex;align-items:center;gap:6px}
-.bt-task-form{animation:bt-q-in .4s cubic-bezier(.22,1,.36,1),bt-veil-in .2s ease-out}
-.bt-task-form .bt-bs-input:not(.bt-bs-area){flex:0 1 320px}
-.bt-task-bot{width:auto;min-width:160px;max-width:58%}
-.bt-task-when{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding-top:4px}
-.bt-task-when .bt-input{width:auto;height:34px}
-.bt-task-time{min-width:116px}
-.bt-task-count{width:76px!important}
-.bt-task-unit{width:auto;height:34px}
-.bt-task-every{font-size:13px;color:var(--bt-ink-2)}
-.bt-task-days{display:flex;gap:6px}
-.bt-task-day{width:32px;height:32px;border-radius:50%;border:.5px solid var(--bt-line-2);background:var(--bt-hover);color:var(--bt-ink-2);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background-color .14s ease,color .14s ease,border-color .14s ease}
-.bt-task-day:hover{background:var(--bt-active);color:var(--bt-ink)}
-.bt-task-day[aria-pressed=true]{background:var(--bt-user);border-color:var(--bt-user);color:var(--bt-user-ink)}
-.bt-task-foot{justify-content:flex-end;gap:8px}
-.bt-task-foot .bt-send{height:28px;font-size:12px}
-.bt-task-off{align-items:center;gap:8px;padding:28px 20px;text-align:center}
-.bt-task-off>*+*{border-top:0}
-.bt-task-off-mark{width:44px;height:44px;border-radius:50%;background:var(--bt-hover);display:flex;align-items:center;justify-content:center;color:var(--bt-ink-2)}
-.bt-task-off-mark svg{width:20px;height:20px}
-.bt-task-off-title{font-size:14px;line-height:20px;font-weight:600}
-.bt-task-off .bt-set-hint{max-width:380px}
-.bt-task-list{display:flex;flex-direction:column;gap:2px}
-.bt-task-line{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--bt-ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;transition:background-color .12s ease}
-.bt-task-line:hover{background:var(--bt-hover)}
-.bt-task-line svg{flex:none;color:var(--bt-ink-3)}
-.bt-task-line-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-task-line-when{flex:none;font-size:12px;color:var(--bt-ink-3)}
-@media (prefers-reduced-motion:reduce){.bt-task-form{animation:none}}
-/* Phone-width viewports: the form's fixed minimums would overflow; let the
-   fields wrap and share the row. */
-@media (max-width:640px){
-  .bt-task-bot{min-width:0;width:100%}
-  .bt-task-time{min-width:0;flex:1 1 110px}
-  .bt-task-count{width:auto!important;flex:1 1 72px}
-}
-`;
-
-// src/client/capability-settings.js
-var import_react24 = require("react");
-var blank = () => ({ name: "", kind: "mcp", description: "", transport: "stdio", command: "", argsText: "", envText: "{}", url: "", headersText: "{}", content: "", items: [] });
-var parseMap = (text, label2) => {
-  let value;
-  try {
-    value = JSON.parse(text || "{}");
-  } catch {
-    throw new Error(t("{label} must be valid JSON.", { label: label2 }));
-  }
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(t("{label} must be a JSON object.", { label: label2 }));
-  return value;
-};
-var statusText = (status) => !status ? void 0 : status.state === "ready" ? t("Ready") : status.state === "partial" ? t("Partially ready") : status.state === "needs-approval" ? t("Needs approval") : status.state === "error" ? t("Could not connect: {error}", { error: status.error ?? "" }) : t("Connecting…");
-function Field({ label: label2, value, onChange, multiline = false, disabled = false, placeholder }) {
-  return (0, import_react24.createElement)(
-    "label",
-    { className: "bt-set-row bt-bs-row bt-bs-stack" },
-    (0, import_react24.createElement)("span", { className: "bt-set-copy" }, (0, import_react24.createElement)("span", { className: "bt-bs-label" }, t(label2))),
-    (0, import_react24.createElement)(multiline ? "textarea" : "input", {
-      className: multiline ? "bt-input bt-input-area" : "bt-input",
-      value,
-      disabled,
-      maxLength: label2 === "Name" ? 32 : void 0,
-      placeholder,
-      spellCheck: false,
-      onChange: (event) => onChange(event.target.value)
-    })
-  );
-}
-function CapabilityForm({ draft, setDraft, items, actions, onClose }) {
-  const [error, setError] = (0, import_react24.useState)("");
-  const set = (key, value) => setDraft((previous) => ({ ...previous, [key]: value }));
-  const submit = async (event) => {
-    event.preventDefault();
-    setError("");
-    let payload;
-    try {
-      payload = { name: draft.name.trim(), kind: draft.kind, description: draft.description };
-      if (draft.kind === "mcp" && draft.transport === "stdio") {
-        payload.transport = "stdio";
-        payload.command = draft.command;
-        payload.args = draft.argsText.split("\n").filter((line) => line !== "");
-        payload.env = parseMap(draft.envText, t("Environment"));
-      } else if (draft.kind === "mcp") {
-        payload.transport = "streamable-http";
-        payload.url = draft.url;
-        payload.headers = parseMap(draft.headersText, t("Headers"));
-      } else if (draft.kind === "skill") payload.content = draft.content;
-      else payload.items = draft.items;
-    } catch (failure) {
-      setError(failure?.message ?? String(failure));
-      return;
-    }
-    try {
-      await actions.saveCapability(payload);
-      onClose();
-    } catch (failure) {
-      setError(failure?.message ?? String(failure));
-    }
-  };
-  const available = items.filter((item) => item.name !== draft.name && ["mcp", "skill"].includes(item.kind));
-  return (0, import_react24.createElement)(
-    "form",
-    { className: "bt-set-card bt-task-form", onSubmit: submit },
-    (0, import_react24.createElement)(Field, { label: "Name", value: draft.name, disabled: draft.originalName !== void 0, onChange: (value) => set("name", value), placeholder: "my-tool" }),
-    (0, import_react24.createElement)(
-      "label",
-      { className: "bt-set-row bt-bs-row" },
-      (0, import_react24.createElement)("span", { className: "bt-set-copy" }, (0, import_react24.createElement)("span", { className: "bt-bs-label" }, t("Type"))),
-      (0, import_react24.createElement)(
-        "select",
-        { className: "bt-select bt-task-bot", value: draft.kind, disabled: draft.originalName !== void 0, onChange: (event) => set("kind", event.target.value) },
-        ["mcp", "skill", "pack"].map((kind) => (0, import_react24.createElement)("option", { key: kind, value: kind }, t(kind === "mcp" ? "MCP server" : kind === "skill" ? "Skill" : "Pack")))
-      )
-    ),
-    (0, import_react24.createElement)(Field, { label: "Description", value: draft.description, onChange: (value) => set("description", value) }),
-    draft.kind === "mcp" ? (0, import_react24.createElement)(
-      "label",
-      { className: "bt-set-row bt-bs-row" },
-      (0, import_react24.createElement)("span", { className: "bt-set-copy" }, (0, import_react24.createElement)("span", { className: "bt-bs-label" }, t("Connection"))),
-      (0, import_react24.createElement)(
-        "select",
-        { className: "bt-select bt-task-bot", value: draft.transport, onChange: (event) => set("transport", event.target.value) },
-        (0, import_react24.createElement)("option", { value: "stdio" }, t("Local command")),
-        (0, import_react24.createElement)("option", { value: "streamable-http" }, t("HTTP server"))
-      )
-    ) : null,
-    draft.kind === "mcp" && draft.transport === "stdio" ? (0, import_react24.createElement)(
-      import_react24.Fragment,
-      null,
-      (0, import_react24.createElement)(Field, { label: "Command", value: draft.command, onChange: (value) => set("command", value) }),
-      (0, import_react24.createElement)(Field, { label: "Arguments (one per line)", value: draft.argsText, onChange: (value) => set("argsText", value), multiline: true }),
-      (0, import_react24.createElement)(Field, { label: "Environment (JSON)", value: draft.envText, onChange: (value) => set("envText", value), multiline: true, placeholder: t('{"API_KEY": "$DSH_SECRET_MY_KEY"}') })
-    ) : null,
-    draft.kind === "mcp" && draft.transport === "streamable-http" ? (0, import_react24.createElement)(
-      import_react24.Fragment,
-      null,
-      (0, import_react24.createElement)(Field, { label: "URL", value: draft.url, onChange: (value) => set("url", value) }),
-      (0, import_react24.createElement)(Field, { label: "Headers (JSON)", value: draft.headersText, onChange: (value) => set("headersText", value), multiline: true, placeholder: t('{"API_KEY": "$DSH_SECRET_MY_KEY"}') })
-    ) : null,
-    draft.kind === "skill" ? (0, import_react24.createElement)(Field, { label: "Skill instructions", value: draft.content, onChange: (value) => set("content", value), multiline: true }) : null,
-    draft.kind === "pack" ? (0, import_react24.createElement)(
-      import_react24.Fragment,
-      null,
-      available.length === 0 ? (0, import_react24.createElement)("div", { className: "bt-set-row" }, (0, import_react24.createElement)("span", { className: "bt-set-hint" }, t("Save an MCP server or skill first."))) : available.map((item) => (0, import_react24.createElement)(
-        "label",
-        { key: item.name, className: "bt-set-row bt-bs-row" },
-        (0, import_react24.createElement)("span", { className: "bt-set-copy" }, (0, import_react24.createElement)("span", { className: "bt-bs-label" }, item.name)),
-        (0, import_react24.createElement)("input", { type: "checkbox", checked: draft.items.includes(item.name), onChange: (event) => set("items", event.target.checked ? [...draft.items, item.name] : draft.items.filter((name) => name !== item.name)) })
-      ))
-    ) : null,
-    error ? (0, import_react24.createElement)("div", { className: "bt-set-row" }, (0, import_react24.createElement)("span", { className: "bt-danger bt-set-hint", role: "alert" }, error)) : null,
-    (0, import_react24.createElement)(
-      "div",
-      { className: "bt-set-row bt-task-foot" },
-      (0, import_react24.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onClose }, t("Cancel")),
-      (0, import_react24.createElement)("button", { type: "submit", className: "bt-send bt-soft-sm" }, draft.originalName ? t("Save changes") : t("Add capability"))
-    )
-  );
-}
-function CapabilityRow({ item, onEdit, onDelete, onApprove, confirming }) {
-  const detail = item.kind === "pack" ? `${t("Pack")}: ${(item.items ?? []).join(", ") || t("No items")}` : item.kind === "mcp" ? item.transport === "stdio" ? t("Local command") : t("HTTP server") : t("Skill");
-  const badge = item.kind === "mcp" ? "MCP" : item.kind === "skill" ? t("Skill") : t("Pack");
-  const secondary = item.kind === "pack" ? [item.description, (item.items ?? []).join(", ") || t("No items")].filter(Boolean).join(" · ") : item.description || detail;
-  return (0, import_react24.createElement)(
-    "div",
-    { className: "bt-connector" },
-    (0, import_react24.createElement)(
-      "div",
-      { className: "bt-connector-head" },
-      (0, import_react24.createElement)(
-        "span",
-        { className: "bt-connector-text" },
-        (0, import_react24.createElement)(
-          "span",
-          { className: "bt-connector-title" },
-          (0, import_react24.createElement)("span", { className: "bt-connector-name" }, item.name),
-          (0, import_react24.createElement)("span", { className: "bt-tag" }, badge)
-        ),
-        (0, import_react24.createElement)("span", { className: "bt-connector-status" }, secondary)
-      ),
-      (0, import_react24.createElement)(
-        "span",
-        { className: "bt-connector-actions" },
-        item.kind === "mcp" && item.transport === "stdio" && !item.approved ? (0, import_react24.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onApprove }, t("Allow")) : null,
-        (0, import_react24.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onEdit }, t("Edit")),
-        (0, import_react24.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onDelete }, confirming ? t("Click again to delete.") : t("Delete"))
-      )
-    )
-  );
-}
-function CapabilitiesPage({ roster, actions, run: run2 }) {
-  const items = [...roster.capabilities ?? []].sort((a, b) => a.name.localeCompare(b.name));
-  const [draft, setDraft] = (0, import_react24.useState)(null);
-  const [confirming, setConfirming] = (0, import_react24.useState)("");
-  (0, import_react24.useEffect)(() => {
-    if (!confirming) return void 0;
-    const timer = setTimeout(() => setConfirming(""), 4e3);
-    return () => clearTimeout(timer);
-  }, [confirming]);
-  const startNew = () => setDraft(blank());
-  const edit = (item) => setDraft({
-    ...blank(),
-    ...item,
-    originalName: item.name,
-    argsText: (item.args ?? []).join("\n"),
-    envText: JSON.stringify(item.env ?? {}, null, 2),
-    headersText: JSON.stringify(item.headers ?? {}, null, 2),
-    items: [...item.items ?? []]
-  });
-  const remove = (item) => {
-    if (confirming !== item.name) {
-      setConfirming(item.name);
-      return;
-    }
-    setConfirming("");
-    void run2(actions.deleteCapability(item.name));
-  };
-  return (0, import_react24.createElement)(
-    "section",
-    { className: "bt-set-section" },
-    (0, import_react24.createElement)(
-      "div",
-      { className: "bt-la-sec-head" },
-      (0, import_react24.createElement)("h3", null, t("Shared capabilities")),
-      draft ? null : (0, import_react24.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "data-tour": "cap-add", onClick: startNew }, (0, import_react24.createElement)(PlusIcon), t("Add capability"))
-    ),
-    draft ? (0, import_react24.createElement)(CapabilityForm, { draft, setDraft, items, actions, onClose: () => setDraft(null) }) : null,
-    (0, import_react24.createElement)(
-      "div",
-      { className: "bt-set-card bt-connectors-card" },
-      items.length === 0 ? (0, import_react24.createElement)("div", { className: "bt-set-row" }, (0, import_react24.createElement)("span", { className: "bt-set-hint" }, t("No capabilities saved"))) : items.map((item) => (0, import_react24.createElement)(CapabilityRow, {
-        key: item.name,
-        item,
-        confirming: confirming === item.name,
-        onEdit: () => edit(item),
-        onDelete: () => remove(item),
-        onApprove: () => void run2(actions.approveCapability(item.name))
-      }))
-    )
-  );
-}
-function BotCapabilitiesCard({ bot, roster, actions, run: run2, Card: Card3 }) {
-  const pending = (0, import_react24.useRef)(/* @__PURE__ */ new Map());
-  const [, redraw] = (0, import_react24.useState)(0);
-  const refresh = () => redraw((value) => value + 1);
-  const choose = (name, mode, value) => {
-    let entry = pending.current.get(name);
-    if ((entry?.desired ?? mode) === value) return;
-    if (entry) {
-      entry.desired = value;
-      refresh();
-      return;
-    }
-    entry = { desired: value, saved: mode };
-    pending.current.set(name, entry);
-    refresh();
-    const save = async () => {
-      try {
-        while (entry.desired !== entry.saved) {
-          const next = entry.desired;
-          await actions.setBotCapability(bot.id, name, next !== "off", next === "catalog" ? "catalog" : "always");
-          entry.saved = next;
-        }
-      } finally {
-        pending.current.delete(name);
-        refresh();
-      }
-    };
-    void run2(save());
-  };
-  const items = [...roster.capabilities ?? []].sort((a, b) => Number(b.kind === "pack") - Number(a.kind === "pack") || a.name.localeCompare(b.name));
-  const attached = new Set(bot.capabilities ?? []);
-  const shortlisted = new Set((bot.skillShortlist ?? []).map((skill) => skill.name));
-  for (const item of items) {
-    if (item.kind !== "skill") continue;
-    if (Array.isArray(bot.skillShortlist) && !shortlisted.has(item.name)) attached.delete(item.name);
-    else if (shortlisted.has(item.name)) attached.add(item.name);
-  }
-  const catalog = new Set(bot.packs ?? []);
-  const savedMode = (name) => attached.has(name) ? "always" : catalog.has(name) ? "catalog" : "off";
-  const modeOf = (name) => pending.current.get(name)?.desired ?? savedMode(name);
-  const statuses = roster.capabilityStatuses?.[bot.id] ?? {};
-  if (items.length === 0) return null;
-  return (0, import_react24.createElement)(
-    Card3,
-    { title: t("Capabilities") },
-    (0, import_react24.createElement)("div", { className: "bt-set-row" }, (0, import_react24.createElement)("span", { className: "bt-set-hint bt-capability-hint" }, t("In catalog: the Bot loads this only when it needs it."))),
-    items.map((item) => {
-      const saved = savedMode(item.name);
-      const mode = modeOf(item.name);
-      const sources = mode !== "always" ? items.filter((pack) => pack.kind === "pack" && pack.items?.includes(item.name) && (modeOf(pack.name) === "always" || mode === "off" && modeOf(pack.name) === "catalog")) : [];
-      const needsApproval = (mode !== "off" || sources.length > 0) && item.kind === "mcp" && item.transport === "stdio" && !item.approved;
-      const hint = mode === "always" && !needsApproval ? statusText(statuses[item.name]) : void 0;
-      return (0, import_react24.createElement)(
-        "div",
-        { key: item.name, className: "bt-set-row bt-bs-row bt-bs-stack" },
-        (0, import_react24.createElement)(
-          "span",
-          { className: "bt-set-copy" },
-          (0, import_react24.createElement)("span", { className: "bt-bs-label" }, item.name),
-          sources.map((pack) => (0, import_react24.createElement)(
-            "span",
-            { key: pack.name, className: "bt-set-hint bt-capability-hint" },
-            mode === "off" ? `${t("Off")} · ` : null,
-            modeOf(pack.name) === "always" ? t("Always on via {name}", { name: pack.name }) : t("In catalog via {name}", { name: pack.name })
-          )),
-          needsApproval ? (0, import_react24.createElement)("span", { className: "bt-set-hint bt-capability-hint" }, t("Needs approval"), " · ", t("Allow it in Shared capabilities.")) : null,
-          hint ? (0, import_react24.createElement)("span", { className: "bt-set-hint" }, hint) : null
-        ),
-        (0, import_react24.createElement)(Segmented, { label: item.name, value: mode }, [["always", "Always on"], ["catalog", "In catalog"], ["off", "Off"]].map(([value, label2]) => (0, import_react24.createElement)("button", {
-          key: value,
-          type: "button",
-          "aria-pressed": mode === value,
-          onClick: () => choose(item.name, saved, value)
-        }, t(label2))))
-      );
-    })
-  );
-}
-
 // src/client/workflow-run.js
-var import_react25 = require("react");
+var import_react23 = require("react");
 var MAX_LANES = 16;
 var SHOWN_MEMBERS = 2;
 var NARROW_WIDTH = 480;
@@ -35156,8 +34461,8 @@ function fromNode(data) {
 var views = /* @__PURE__ */ new Map();
 var openness = /* @__PURE__ */ new Map();
 function useRun(runId, sessionId, { enabled = true, version = 0 } = {}) {
-  const [run2, setRun] = (0, import_react25.useState)(() => views.get(runId) ?? null);
-  (0, import_react25.useEffect)(() => {
+  const [run2, setRun] = (0, import_react23.useState)(() => views.get(runId) ?? null);
+  (0, import_react23.useEffect)(() => {
     if (!enabled || typeof runId !== "string") return void 0;
     const controller = new AbortController();
     let timer;
@@ -35198,7 +34503,7 @@ function useRun(runId, sessionId, { enabled = true, version = 0 } = {}) {
   }, [runId, sessionId, enabled, version]);
   return run2 !== null && run2.id !== runId ? views.get(runId) ?? null : run2;
 }
-var Dot = ({ tone }) => (0, import_react25.createElement)("i", { className: "bt-run-dot", "data-tone": tone || void 0, "aria-hidden": true });
+var Dot = ({ tone }) => (0, import_react23.createElement)("i", { className: "bt-run-dot", "data-tone": tone || void 0, "aria-hidden": true });
 function runNote(run2) {
   const phases = run2.phases ?? [];
   if (run2.status === "running") {
@@ -35229,17 +34534,17 @@ var runMeta = (run2) => {
 };
 function Artifacts({ run: run2 }) {
   const files = run2.artifacts ?? [];
-  if (files.length === 0) return (0, import_react25.createElement)("span", { className: "bt-run-empty" }, run2.status === "running" ? t("Files show once the run ends") : t("No files were produced"));
-  return files.map((path3) => (0, import_react25.createElement)("span", { key: path3, className: "bt-run-art", title: path3 }, (0, import_react25.createElement)(DiffIcon), (0, import_react25.createElement)("span", null, path3.split(/[\\/]/).pop() || path3)));
+  if (files.length === 0) return (0, import_react23.createElement)("span", { className: "bt-run-empty" }, run2.status === "running" ? t("Files show once the run ends") : t("No files were produced"));
+  return files.map((path3) => (0, import_react23.createElement)("span", { key: path3, className: "bt-run-art", title: path3 }, (0, import_react23.createElement)(DiffIcon), (0, import_react23.createElement)("span", null, path3.split(/[\\/]/).pop() || path3)));
 }
 function StopButton({ run: run2, actions }) {
-  const [armed, setArmed] = (0, import_react25.useState)(false);
-  (0, import_react25.useEffect)(() => {
+  const [armed, setArmed] = (0, import_react23.useState)(false);
+  (0, import_react23.useEffect)(() => {
     if (!armed) return void 0;
     const timer = setTimeout(() => setArmed(false), STOP_ARM_MS2);
     return () => clearTimeout(timer);
   }, [armed]);
-  return (0, import_react25.createElement)("button", {
+  return (0, import_react23.createElement)("button", {
     type: "button",
     className: "bt-soft bt-soft-sm bt-run-danger",
     "data-armed": armed || void 0,
@@ -35252,26 +34557,26 @@ function StopButton({ run: run2, actions }) {
       setArmed(false);
       void actions.stopWorkflow(run2.id);
     }
-  }, armed ? t("Confirm stop") : (0, import_react25.createElement)(import_react25.Fragment, null, (0, import_react25.createElement)(StopIcon), t("Stop")));
+  }, armed ? t("Confirm stop") : (0, import_react23.createElement)(import_react23.Fragment, null, (0, import_react23.createElement)(StopIcon), t("Stop")));
 }
 function RunActions({ run: run2, actions }) {
-  const again = actions.workflowAgain === void 0 ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowAgain(run2.id, run2.sessionId) }, t("Run again"));
+  const again = actions.workflowAgain === void 0 ? null : (0, import_react23.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowAgain(run2.id, run2.sessionId) }, t("Run again"));
   if (run2.status === "completed") {
-    return (0, import_react25.createElement)(import_react25.Fragment, null, actions.workflowSave === void 0 ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowSave(run2.id, run2.sessionId) }, t("Save as workflow")), again);
+    return (0, import_react23.createElement)(import_react23.Fragment, null, actions.workflowSave === void 0 ? null : (0, import_react23.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowSave(run2.id, run2.sessionId) }, t("Save as workflow")), again);
   }
   if (run2.status === "failed" || run2.status === "interrupted" || run2.status === "cancelled") {
-    return (0, import_react25.createElement)(import_react25.Fragment, null, again, actions.dismissWorkflow === void 0 ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.dismissWorkflow(run2.id) }, t("Dismiss run")));
+    return (0, import_react23.createElement)(import_react23.Fragment, null, again, actions.dismissWorkflow === void 0 ? null : (0, import_react23.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.dismissWorkflow(run2.id) }, t("Dismiss run")));
   }
   return null;
 }
 var badgeOf2 = (state) => {
-  if (state === "completed") return (0, import_react25.createElement)("span", { className: "bt-sw-badge", "aria-hidden": true }, (0, import_react25.createElement)(CheckIcon));
-  if (state === "running") return (0, import_react25.createElement)("span", { className: "bt-sw-badge", "data-s": "live", role: "img", "aria-label": t("Running") });
-  if (state === "failed") return (0, import_react25.createElement)("span", { className: "bt-sw-badge", "data-s": "failed", role: "img", "aria-label": t("Failed") });
+  if (state === "completed") return (0, import_react23.createElement)("span", { className: "bt-sw-badge", "aria-hidden": true }, (0, import_react23.createElement)(CheckIcon));
+  if (state === "running") return (0, import_react23.createElement)("span", { className: "bt-sw-badge", "data-s": "live", role: "img", "aria-label": t("Running") });
+  if (state === "failed") return (0, import_react23.createElement)("span", { className: "bt-sw-badge", "data-s": "failed", role: "img", "aria-label": t("Failed") });
   return null;
 };
 function MemberMark({ member, bot, size }) {
-  return (0, import_react25.createElement)("span", { className: "bt-sw-av" }, (0, import_react25.createElement)(BotMark, { look: memberLook(member.label, bot), size }), badgeOf2(member.state));
+  return (0, import_react23.createElement)("span", { className: "bt-sw-av" }, (0, import_react23.createElement)(BotMark, { look: memberLook(member.label, bot), size }), badgeOf2(member.state));
 }
 var URGENCY = { failed: 0, running: 1, interrupted: 2 };
 var byUrgency = (a, b) => (URGENCY[a.state] ?? 3) - (URGENCY[b.state] ?? 3);
@@ -35280,27 +34585,27 @@ function Lane({ phase, run: run2, bot, actions }) {
   const rest = phase.members.length - shown.length;
   const count = phase.state === "pending" ? "" : phase.members.length === 0 ? phaseLabel(phase.state) : `${phase.settled}/${phase.started}`;
   const empty = phase.state === "pending" || phase.state === "active" ? t("No subagent yet") : t("Script only");
-  return (0, import_react25.createElement)(
+  return (0, import_react23.createElement)(
     "div",
     { className: "bt-sw-col", "data-s": phase.state },
-    (0, import_react25.createElement)(
+    (0, import_react23.createElement)(
       "div",
       { className: "bt-sw-ph" },
-      (0, import_react25.createElement)("i", { className: "bt-sw-lamp", "data-s": phase.state, "aria-hidden": true }),
-      (0, import_react25.createElement)("span", { className: "bt-sw-pn", title: phase.title }, phase.title),
-      (0, import_react25.createElement)("span", { className: "bt-sw-pc" }, count)
+      (0, import_react23.createElement)("i", { className: "bt-sw-lamp", "data-s": phase.state, "aria-hidden": true }),
+      (0, import_react23.createElement)("span", { className: "bt-sw-pn", title: phase.title }, phase.title),
+      (0, import_react23.createElement)("span", { className: "bt-sw-pc" }, count)
     ),
-    (0, import_react25.createElement)(
+    (0, import_react23.createElement)(
       "div",
       { className: "bt-sw-list" },
-      shown.map((member) => (0, import_react25.createElement)(
+      shown.map((member) => (0, import_react23.createElement)(
         "div",
         { key: member.seq, className: "bt-sw-row", "data-s": member.state === "completed" ? "done" : member.state === "running" ? "live" : member.state, title: `${member.label} · ${memberNote(member)}` },
-        (0, import_react25.createElement)(MemberMark, { member, bot, size: 24 }),
-        (0, import_react25.createElement)("span", { className: "bt-sw-rn" }, member.label || t("Subagent"))
+        (0, import_react23.createElement)(MemberMark, { member, bot, size: 24 }),
+        (0, import_react23.createElement)("span", { className: "bt-sw-rn" }, member.label || t("Subagent"))
       )),
-      phase.members.length === 0 ? (0, import_react25.createElement)("div", { className: "bt-sw-inline" }, empty) : null,
-      rest > 0 ? (0, import_react25.createElement)("button", { type: "button", className: "bt-sw-more", onClick: (event) => {
+      phase.members.length === 0 ? (0, import_react23.createElement)("div", { className: "bt-sw-inline" }, empty) : null,
+      rest > 0 ? (0, import_react23.createElement)("button", { type: "button", className: "bt-sw-more", onClick: (event) => {
         event.stopPropagation();
         actions.openRun?.(run2.id, run2.sessionId);
       } }, t("{count} more", { count: rest })) : null
@@ -35319,22 +34624,22 @@ function RunStepFlow({ run: run2, bot }) {
   if (start2 > 0 && shown[0]?.member !== void 0) shown = [{ phase: shown[0].phase }, ...shown];
   const steps = rows2.filter((row) => row.member !== void 0).length;
   const hidden = steps - shown.filter((row) => row.member !== void 0).length;
-  return (0, import_react25.createElement)(
+  return (0, import_react23.createElement)(
     "div",
     { className: "bt-stp" },
     shown.map((row, index) => {
-      if (row.member === void 0) return (0, import_react25.createElement)("div", { key: `p${start2 + index}`, className: "bt-stp-g" }, row.phase.title || t("Workflow"));
+      if (row.member === void 0) return (0, import_react23.createElement)("div", { key: `p${start2 + index}`, className: "bt-stp-g" }, row.phase.title || t("Workflow"));
       const state = row.member.state === "completed" || row.member.state === "cancelled" ? "done" : row.member.state === "running" ? "run" : row.member.state === "failed" ? "bad" : "todo";
-      return (0, import_react25.createElement)(
+      return (0, import_react23.createElement)(
         "div",
         { key: `m${row.member.seq}`, className: "bt-stp-row", "data-s": state, "data-first": shown[index - 1]?.member === void 0 ? true : void 0, title: `${row.member.label} · ${row.phase.title}` },
-        (0, import_react25.createElement)("span", { className: "bt-stp-node" }, (0, import_react25.createElement)(CheckIcon)),
-        (0, import_react25.createElement)("span", { className: "bt-stp-av" }, (0, import_react25.createElement)(BotMark, { look: memberLook(row.member.label, bot), size: 18 })),
-        (0, import_react25.createElement)("span", { className: "bt-stp-name" }, row.member.label || t("Subagent")),
-        state === "run" || state === "done" ? (0, import_react25.createElement)("span", { className: "bt-stp-meta" }, memberNote(row.member)) : null
+        (0, import_react23.createElement)("span", { className: "bt-stp-node" }, (0, import_react23.createElement)(CheckIcon)),
+        (0, import_react23.createElement)("span", { className: "bt-stp-av" }, (0, import_react23.createElement)(BotMark, { look: memberLook(row.member.label, bot), size: 18 })),
+        (0, import_react23.createElement)("span", { className: "bt-stp-name" }, row.member.label || t("Subagent")),
+        state === "run" || state === "done" ? (0, import_react23.createElement)("span", { className: "bt-stp-meta" }, memberNote(row.member)) : null
       );
     }),
-    hidden > 0 ? (0, import_react25.createElement)("div", { className: "bt-stp-more" }, t("{count} more steps", { count: hidden })) : null
+    hidden > 0 ? (0, import_react23.createElement)("div", { className: "bt-stp-more" }, t("{count} more steps", { count: hidden })) : null
   );
 }
 var cardWidth = (count, floor = 264) => count > 0 ? `min(max(${floor}px, calc(${Math.min(count, MAX_LANES)} * 118px + 28px)), min(800px, 100%))` : `min(${floor}px, 100%)`;
@@ -35345,52 +34650,52 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
   const canStop = running && actions.stopWorkflow !== void 0;
   const width = open ? cardWidth(phases.length) : void 0;
   const why = running ? "" : reasonLabel(run2);
-  const overview = (0, import_react25.createElement)(
+  const overview = (0, import_react23.createElement)(
     "div",
     { className: "bt-run-over" },
-    onToggle === void 0 ? (0, import_react25.createElement)("div", { className: "bt-run-head bt-run-toggle" }, head(run2)) : (0, import_react25.createElement)("button", { type: "button", className: "bt-run-head bt-run-toggle", "aria-expanded": false, onClick: onToggle }, head(run2)),
-    phases.length > 0 ? (0, import_react25.createElement)("div", { className: "bt-run-segs", "aria-hidden": true }, phases.map((phase, index) => (0, import_react25.createElement)("i", { key: index, "data-s": phase.state }))) : null,
-    (0, import_react25.createElement)("div", { className: "bt-run-meta" }, (0, import_react25.createElement)("span", { className: "bt-run-now", title: runNote(run2) }, runNote(run2)), run2.ms > 0 ? (0, import_react25.createElement)("span", { className: "bt-run-count" }, elapsedLabel(run2.ms)) : null),
-    canStop ? (0, import_react25.createElement)("div", { className: "bt-run-foot" }, (0, import_react25.createElement)("span", { className: "bt-run-empty" }, t("Workflow running in the background")), (0, import_react25.createElement)("div", { className: "bt-run-foot-acts" }, (0, import_react25.createElement)(StopButton, { run: run2, actions }))) : null
+    onToggle === void 0 ? (0, import_react23.createElement)("div", { className: "bt-run-head bt-run-toggle" }, head(run2)) : (0, import_react23.createElement)("button", { type: "button", className: "bt-run-head bt-run-toggle", "aria-expanded": false, onClick: onToggle }, head(run2)),
+    phases.length > 0 ? (0, import_react23.createElement)("div", { className: "bt-run-segs", "aria-hidden": true }, phases.map((phase, index) => (0, import_react23.createElement)("i", { key: index, "data-s": phase.state }))) : null,
+    (0, import_react23.createElement)("div", { className: "bt-run-meta" }, (0, import_react23.createElement)("span", { className: "bt-run-now", title: runNote(run2) }, runNote(run2)), run2.ms > 0 ? (0, import_react23.createElement)("span", { className: "bt-run-count" }, elapsedLabel(run2.ms)) : null),
+    canStop ? (0, import_react23.createElement)("div", { className: "bt-run-foot" }, (0, import_react23.createElement)("span", { className: "bt-run-empty" }, t("Workflow running in the background")), (0, import_react23.createElement)("div", { className: "bt-run-foot-acts" }, (0, import_react23.createElement)(StopButton, { run: run2, actions }))) : null
   );
   const live = phases.reduce((sum, phase) => sum + phase.members.filter((member) => member.state === "running").length, 0);
-  const swim = (0, import_react25.createElement)(
+  const swim = (0, import_react23.createElement)(
     "div",
     { className: "bt-swim" },
-    (0, import_react25.createElement)(
+    (0, import_react23.createElement)(
       "div",
       { className: "bt-swim-h" },
-      (0, import_react25.createElement)("span", { className: "bt-run-ico" }, (0, import_react25.createElement)(WorkflowIcon)),
-      (0, import_react25.createElement)("span", { className: "bt-swim-state" }, (0, import_react25.createElement)(Dot, { tone: runTone(run2.status) }), runLabel(run2)),
-      (0, import_react25.createElement)("span", { className: "bt-swim-name", title: run2.name }, run2.name || t("Workflow")),
-      (0, import_react25.createElement)("span", { className: "bt-swim-meta" }, runMeta(run2)),
-      (0, import_react25.createElement)(
+      (0, import_react23.createElement)("span", { className: "bt-run-ico" }, (0, import_react23.createElement)(WorkflowIcon)),
+      (0, import_react23.createElement)("span", { className: "bt-swim-state" }, (0, import_react23.createElement)(Dot, { tone: runTone(run2.status) }), runLabel(run2)),
+      (0, import_react23.createElement)("span", { className: "bt-swim-name", title: run2.name }, run2.name || t("Workflow")),
+      (0, import_react23.createElement)("span", { className: "bt-swim-meta" }, runMeta(run2)),
+      (0, import_react23.createElement)(
         "div",
         { className: "bt-swim-acts" },
-        actions.openRun === void 0 ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-icon-btn", onClick: (event) => {
+        actions.openRun === void 0 ? null : (0, import_react23.createElement)("button", { type: "button", className: "bt-icon-btn", onClick: (event) => {
           event.stopPropagation();
           actions.openRun(run2.id, run2.sessionId);
-        }, "aria-label": t("Open run details"), title: t("Open run details") }, (0, import_react25.createElement)(ExpandIcon)),
-        onToggle === void 0 ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-icon-btn bt-swim-fold", onClick: (event) => {
+        }, "aria-label": t("Open run details"), title: t("Open run details") }, (0, import_react23.createElement)(ExpandIcon)),
+        onToggle === void 0 ? null : (0, import_react23.createElement)("button", { type: "button", className: "bt-icon-btn bt-swim-fold", onClick: (event) => {
           event.stopPropagation();
           onToggle();
-        }, "aria-label": t("Collapse run"), title: t("Collapse run") }, (0, import_react25.createElement)(ChevronUpIcon))
+        }, "aria-label": t("Collapse run"), title: t("Collapse run") }, (0, import_react23.createElement)(ChevronUpIcon))
       )
     ),
-    (0, import_react25.createElement)("div", { className: "bt-swim-body" }, narrow ? (0, import_react25.createElement)(RunStepFlow, { run: run2, bot }) : (0, import_react25.createElement)("div", { className: "bt-swim-grid", style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(97px,1fr))` } }, phases.map((phase, index) => (0, import_react25.createElement)(Lane, { key: `${index}:${phase.title}`, phase, run: run2, bot, actions })))),
-    (0, import_react25.createElement)(
+    (0, import_react23.createElement)("div", { className: "bt-swim-body" }, narrow ? (0, import_react23.createElement)(RunStepFlow, { run: run2, bot }) : (0, import_react23.createElement)("div", { className: "bt-swim-grid", style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(97px,1fr))` } }, phases.map((phase, index) => (0, import_react23.createElement)(Lane, { key: `${index}:${phase.title}`, phase, run: run2, bot, actions })))),
+    (0, import_react23.createElement)(
       "footer",
       { className: "bt-swim-f" },
-      (0, import_react25.createElement)(
+      (0, import_react23.createElement)(
         "div",
         { className: "bt-swim-arts" },
-        (0, import_react25.createElement)(Artifacts, { run: run2 }),
-        running ? (0, import_react25.createElement)("span", { className: "bt-run-empty bt-run-live" }, t("{count} in progress", { count: live })) : why ? (0, import_react25.createElement)("span", { className: "bt-run-empty" }, why) : null
+        (0, import_react23.createElement)(Artifacts, { run: run2 }),
+        running ? (0, import_react23.createElement)("span", { className: "bt-run-empty bt-run-live" }, t("{count} in progress", { count: live })) : why ? (0, import_react23.createElement)("span", { className: "bt-run-empty" }, why) : null
       ),
-      (0, import_react25.createElement)("div", { className: "bt-swim-foot" }, running && canStop ? (0, import_react25.createElement)(StopButton, { run: run2, actions }) : (0, import_react25.createElement)(RunActions, { run: run2, actions }))
+      (0, import_react23.createElement)("div", { className: "bt-swim-foot" }, running && canStop ? (0, import_react23.createElement)(StopButton, { run: run2, actions }) : (0, import_react23.createElement)(RunActions, { run: run2, actions }))
     )
   );
-  return (0, import_react25.createElement)(
+  return (0, import_react23.createElement)(
     "div",
     {
       className: "bt-run",
@@ -35401,18 +34706,18 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
       "aria-label": t("Workflow"),
       style: width === void 0 ? void 0 : { width }
     },
-    (0, import_react25.createElement)("div", { className: "bt-run-part", "data-part": "over" }, (0, import_react25.createElement)("div", { className: "bt-run-clip" }, overview)),
-    (0, import_react25.createElement)("div", { className: "bt-run-part", "data-part": "swim" }, (0, import_react25.createElement)("div", { className: "bt-run-clip" }, open ? swim : null))
+    (0, import_react23.createElement)("div", { className: "bt-run-part", "data-part": "over" }, (0, import_react23.createElement)("div", { className: "bt-run-clip" }, overview)),
+    (0, import_react23.createElement)("div", { className: "bt-run-part", "data-part": "swim" }, (0, import_react23.createElement)("div", { className: "bt-run-clip" }, open ? swim : null))
   );
 }
 function head(run2) {
-  return (0, import_react25.createElement)(
-    import_react25.Fragment,
+  return (0, import_react23.createElement)(
+    import_react23.Fragment,
     null,
-    (0, import_react25.createElement)("span", { className: "bt-run-ico" }, (0, import_react25.createElement)(WorkflowIcon)),
-    (0, import_react25.createElement)("span", { className: "bt-run-title", title: run2.name }, run2.name || t("Workflow")),
-    (0, import_react25.createElement)("span", { className: "bt-run-state" }, (0, import_react25.createElement)(Dot, { tone: runTone(run2.status) }), runLabel(run2)),
-    (0, import_react25.createElement)("span", { className: "bt-run-chev", "aria-hidden": true }, (0, import_react25.createElement)(ChevronDownIcon))
+    (0, import_react23.createElement)("span", { className: "bt-run-ico" }, (0, import_react23.createElement)(WorkflowIcon)),
+    (0, import_react23.createElement)("span", { className: "bt-run-title", title: run2.name }, run2.name || t("Workflow")),
+    (0, import_react23.createElement)("span", { className: "bt-run-state" }, (0, import_react23.createElement)(Dot, { tone: runTone(run2.status) }), runLabel(run2)),
+    (0, import_react23.createElement)("span", { className: "bt-run-chev", "aria-hidden": true }, (0, import_react23.createElement)(ChevronDownIcon))
   );
 }
 var RUN_ROSTER_FIELDS = ["bots", "byId"];
@@ -35421,12 +34726,12 @@ function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actions = {}
   const roster = useRosterPick(useRoster, RUN_ROSTER_FIELDS);
   const summary = useWorkflow?.((list) => (list ?? []).find((run3) => run3.id === runId));
   const nodeRun = fromNode(node.data);
-  const [version, setVersion] = (0, import_react25.useState)(0);
+  const [version, setVersion] = (0, import_react23.useState)(0);
   const run2 = useRun(runId, sessionId, { version });
-  const [narrow, setNarrow] = (0, import_react25.useState)(false);
-  const [toggled, setToggled] = (0, import_react25.useState)(() => openness.get(runId));
-  const slotRef = (0, import_react25.useRef)(null);
-  (0, import_react25.useEffect)(() => {
+  const [narrow, setNarrow] = (0, import_react23.useState)(false);
+  const [toggled, setToggled] = (0, import_react23.useState)(() => openness.get(runId));
+  const slotRef = (0, import_react23.useRef)(null);
+  (0, import_react23.useEffect)(() => {
     const box = slotRef.current;
     if (box === null || typeof ResizeObserver !== "function") return void 0;
     const measure = () => setNarrow(box.clientWidth < NARROW_WIDTH);
@@ -35445,7 +34750,7 @@ function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actions = {}
       setVersion((current2) => current2 + 1);
     }
   };
-  return (0, import_react25.createElement)("div", { className: "bt-run-slot", ref: slotRef }, (0, import_react25.createElement)(RunCard, {
+  return (0, import_react23.createElement)("div", { className: "bt-run-slot", ref: slotRef }, (0, import_react23.createElement)(RunCard, {
     run: { ...view, id: runId, sessionId: view.sessionId ?? summary?.sessionId ?? sessionId },
     open,
     bot,
@@ -35464,7 +34769,7 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions }) {
   const callId = call2.callId;
   const meta = value("meta");
   const name = typeof meta?.name === "string" && meta.name.trim() !== "" ? meta.name : t("Workflow");
-  const [script, setScript] = (0, import_react25.useState)(false);
+  const [script, setScript] = (0, import_react23.useState)(false);
   const own = (work) => {
     for (const entry of work?.approvals ?? []) if (entry.tool === "workflow" && entry.callId === callId && entry.sessionId === sessionId) return entry;
   };
@@ -35473,10 +34778,10 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions }) {
   if (done) {
     if (call2.isError !== true) return null;
     const reason = contentText(call2.content).trim();
-    if (decided.get(callId) === "reject") return (0, import_react25.createElement)("div", { className: "bt-event" }, t("Workflow not started: {name}", { name }));
+    if (decided.get(callId) === "reject") return (0, import_react23.createElement)("div", { className: "bt-event" }, t("Workflow not started: {name}", { name }));
     if (reason.startsWith(START_PLUMBING)) return null;
     const line = reason.split("\n")[0].slice(0, 160);
-    return (0, import_react25.createElement)("div", { className: "bt-event", title: reason || void 0 }, t("Could not start the workflow: {reason}", { reason: line || t("Cancelled") }));
+    return (0, import_react23.createElement)("div", { className: "bt-event", title: reason || void 0 }, t("Could not start the workflow: {reason}", { reason: line || t("Cancelled") }));
   }
   if (approvalId === "") return null;
   const phases = (Array.isArray(meta?.phases) ? meta.phases : []).map((phase) => phase?.title).filter((title) => typeof title === "string" && title !== "");
@@ -35485,34 +34790,34 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions }) {
     decided.set(callId, choice);
     void actions.answerApproval?.(approvalId, choice);
   };
-  return (0, import_react25.createElement)(
+  return (0, import_react23.createElement)(
     "div",
     { className: "bt-run bt-run-review", "data-status": "review", role: "region", "aria-label": t("Workflow waiting for you"), style: { width: cardWidth(phases.length, REVIEW_FLOOR) } },
-    (0, import_react25.createElement)(
+    (0, import_react23.createElement)(
       "div",
       { className: "bt-run-head" },
-      (0, import_react25.createElement)("span", { className: "bt-run-ico" }, (0, import_react25.createElement)(WorkflowIcon)),
-      (0, import_react25.createElement)("span", { className: "bt-run-title" }, name),
-      (0, import_react25.createElement)("span", { className: "bt-run-state" }, (0, import_react25.createElement)(Dot), t("Workflow waiting for you"))
+      (0, import_react23.createElement)("span", { className: "bt-run-ico" }, (0, import_react23.createElement)(WorkflowIcon)),
+      (0, import_react23.createElement)("span", { className: "bt-run-title" }, name),
+      (0, import_react23.createElement)("span", { className: "bt-run-state" }, (0, import_react23.createElement)(Dot), t("Workflow waiting for you"))
     ),
-    typeof meta?.description === "string" && meta.description.trim() !== "" ? (0, import_react25.createElement)("p", { className: "bt-run-desc" }, meta.description) : null,
-    phases.length > 0 ? (0, import_react25.createElement)(
+    typeof meta?.description === "string" && meta.description.trim() !== "" ? (0, import_react23.createElement)("p", { className: "bt-run-desc" }, meta.description) : null,
+    phases.length > 0 ? (0, import_react23.createElement)(
       "div",
       { className: "bt-run-plan" },
-      phases.slice(0, 5).map((title, index) => (0, import_react25.createElement)("span", { key: index, className: "bt-run-step" }, (0, import_react25.createElement)("i", { "aria-hidden": true }, index + 1), title)),
-      phases.length > 5 ? (0, import_react25.createElement)("span", { className: "bt-run-step" }, (0, import_react25.createElement)("i", { "aria-hidden": true }, "+"), t("{count} more", { count: phases.length - 5 })) : null
+      phases.slice(0, 5).map((title, index) => (0, import_react23.createElement)("span", { key: index, className: "bt-run-step" }, (0, import_react23.createElement)("i", { "aria-hidden": true }, index + 1), title)),
+      phases.length > 5 ? (0, import_react23.createElement)("span", { className: "bt-run-step" }, (0, import_react23.createElement)("i", { "aria-hidden": true }, "+"), t("{count} more", { count: phases.length - 5 })) : null
     ) : null,
-    script && typeof body === "string" ? (0, import_react25.createElement)("pre", { className: "bt-run-script" }, body) : null,
-    (0, import_react25.createElement)(
+    script && typeof body === "string" ? (0, import_react23.createElement)("pre", { className: "bt-run-script" }, body) : null,
+    (0, import_react23.createElement)(
       "div",
       { className: "bt-run-foot" },
-      typeof body === "string" ? (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", "aria-expanded": script, onClick: () => setScript(!script) }, script ? t("Hide script") : t("View script")) : null,
-      (0, import_react25.createElement)(
+      typeof body === "string" ? (0, import_react23.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", "aria-expanded": script, onClick: () => setScript(!script) }, script ? t("Hide script") : t("View script")) : null,
+      (0, import_react23.createElement)(
         "div",
         { className: "bt-run-foot-acts" },
-        reviewing ? (0, import_react25.createElement)("span", { className: "bt-run-empty" }, t("Anbot is reviewing this start")) : null,
-        (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: reviewing, onClick: () => answer("reject") }, t("Cancel")),
-        (0, import_react25.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: reviewing, onClick: () => answer("allow") }, t("Start the workflow"))
+        reviewing ? (0, import_react23.createElement)("span", { className: "bt-run-empty" }, t("Anbot is reviewing this start")) : null,
+        (0, import_react23.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: reviewing, onClick: () => answer("reject") }, t("Cancel")),
+        (0, import_react23.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: reviewing, onClick: () => answer("allow") }, t("Start the workflow"))
       )
     )
   );
@@ -35531,10 +34836,10 @@ function WorkflowRunReviewCell({ call: call2, sessionId, useWork, actions }) {
   if (done) {
     if (call2.isError !== true) return null;
     const reason = contentText(call2.content).trim();
-    if (decided.get(callId) === "reject") return (0, import_react25.createElement)("div", { className: "bt-event" }, t("Workflow not started: {name}", { name }));
+    if (decided.get(callId) === "reject") return (0, import_react23.createElement)("div", { className: "bt-event" }, t("Workflow not started: {name}", { name }));
     if (reason === "") return null;
     const line = reason.split("\n")[0].slice(0, 160);
-    return (0, import_react25.createElement)("div", { className: "bt-event", title: reason }, t("Could not start the workflow: {reason}", { reason: line }));
+    return (0, import_react23.createElement)("div", { className: "bt-event", title: reason }, t("Could not start the workflow: {reason}", { reason: line }));
   }
   if (approval === void 0) return null;
   const title = typeof flow?.name === "string" && flow.name.trim() !== "" ? flow.name : name;
@@ -35544,42 +34849,42 @@ function WorkflowRunReviewCell({ call: call2, sessionId, useWork, actions }) {
     decided.set(callId, choice);
     void actions.answerApproval?.(approval.id, choice);
   };
-  return (0, import_react25.createElement)(
+  return (0, import_react23.createElement)(
     "div",
     { className: "bt-run bt-run-review", "data-status": "review", role: "region", "aria-label": t("Workflow waiting for you"), style: { width: cardWidth(0, REVIEW_FLOOR) } },
-    (0, import_react25.createElement)(
+    (0, import_react23.createElement)(
       "div",
       { className: "bt-run-head" },
-      (0, import_react25.createElement)("span", { className: "bt-run-ico" }, (0, import_react25.createElement)(WorkflowIcon)),
-      (0, import_react25.createElement)("span", { className: "bt-run-title" }, title),
-      (0, import_react25.createElement)("span", { className: "bt-run-state" }, (0, import_react25.createElement)(Dot), t("Workflow waiting for you"))
+      (0, import_react23.createElement)("span", { className: "bt-run-ico" }, (0, import_react23.createElement)(WorkflowIcon)),
+      (0, import_react23.createElement)("span", { className: "bt-run-title" }, title),
+      (0, import_react23.createElement)("span", { className: "bt-run-state" }, (0, import_react23.createElement)(Dot), t("Workflow waiting for you"))
     ),
-    typeof flow?.description === "string" && flow.description.trim() !== "" ? (0, import_react25.createElement)("p", { className: "bt-run-desc" }, flow.description) : null,
-    entries2.length === 0 ? null : (0, import_react25.createElement)(
+    typeof flow?.description === "string" && flow.description.trim() !== "" ? (0, import_react23.createElement)("p", { className: "bt-run-desc" }, flow.description) : null,
+    entries2.length === 0 ? null : (0, import_react23.createElement)(
       "div",
       { className: "bt-run-args" },
-      entries2.map(([key, item]) => (0, import_react25.createElement)(
+      entries2.map(([key, item]) => (0, import_react23.createElement)(
         "div",
         { key, className: "bt-run-arg" },
-        (0, import_react25.createElement)("span", { className: "bt-run-arg-k" }, key),
-        (0, import_react25.createElement)("span", { className: "bt-run-arg-v", title: argText(item) }, argText(item))
+        (0, import_react23.createElement)("span", { className: "bt-run-arg-k" }, key),
+        (0, import_react23.createElement)("span", { className: "bt-run-arg-v", title: argText(item) }, argText(item))
       ))
     ),
-    typeof flow?.source === "string" || typeof flow?.hash === "string" ? (0, import_react25.createElement)(
+    typeof flow?.source === "string" || typeof flow?.hash === "string" ? (0, import_react23.createElement)(
       "div",
       { className: "bt-run-facts" },
-      flow.source === void 0 ? null : (0, import_react25.createElement)("span", null, t("Source"), ": ", sourceLabel(flow.source)),
-      flow.hash === void 0 ? null : (0, import_react25.createElement)("span", null, t("Content hash"), ": ", (0, import_react25.createElement)("span", { className: "bt-run-hash" }, hashPrefix(flow.hash)))
+      flow.source === void 0 ? null : (0, import_react23.createElement)("span", null, t("Source"), ": ", sourceLabel(flow.source)),
+      flow.hash === void 0 ? null : (0, import_react23.createElement)("span", null, t("Content hash"), ": ", (0, import_react23.createElement)("span", { className: "bt-run-hash" }, hashPrefix(flow.hash)))
     ) : null,
-    (0, import_react25.createElement)(
+    (0, import_react23.createElement)(
       "div",
       { className: "bt-run-foot" },
-      (0, import_react25.createElement)(
+      (0, import_react23.createElement)(
         "div",
         { className: "bt-run-foot-acts" },
-        reviewing ? (0, import_react25.createElement)("span", { className: "bt-run-empty" }, t("Anbot is reviewing this start")) : null,
-        (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: reviewing, onClick: () => answer("reject") }, t("Cancel")),
-        (0, import_react25.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: reviewing, onClick: () => answer("allow") }, t("Start the workflow"))
+        reviewing ? (0, import_react23.createElement)("span", { className: "bt-run-empty" }, t("Anbot is reviewing this start")) : null,
+        (0, import_react23.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: reviewing, onClick: () => answer("reject") }, t("Cancel")),
+        (0, import_react23.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: reviewing, onClick: () => answer("allow") }, t("Start the workflow"))
       )
     )
   );
@@ -35728,6 +35033,818 @@ body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-badge,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-stp-node::after{animation:none}
 @media (prefers-reduced-motion:reduce){.bt-run-part{transition:none!important}.bt-sw-lamp,.bt-sw-badge,.bt-stp-node::after{animation:none!important}}
 `;
+
+// src/client/schedules.js
+var import_react24 = require("react");
+var POLL_MS = 3e4;
+var shared = null;
+var listeners = /* @__PURE__ */ new Set();
+function publish(view) {
+  shared = view;
+  for (const listener of listeners) listener(view);
+}
+function useSchedules(actions) {
+  const [view, setView] = (0, import_react24.useState)(shared);
+  (0, import_react24.useEffect)(() => {
+    listeners.add(setView);
+    let stopped = false;
+    let inFlight = false;
+    let timer;
+    const schedule = () => {
+      clearTimeout(timer);
+      if (stopped || typeof document !== "undefined" && document.hidden) return;
+      timer = setTimeout(load, POLL_MS);
+    };
+    const load = () => {
+      if (stopped || inFlight) return;
+      if (typeof document !== "undefined" && document.hidden) return;
+      inFlight = true;
+      Promise.resolve(actions.schedules?.()).then((next) => {
+        if (!stopped && next !== void 0) publish(next);
+      }).catch(() => {
+      }).finally(() => {
+        inFlight = false;
+        schedule();
+      });
+    };
+    const onVisibility2 = () => {
+      if (document.hidden) clearTimeout(timer);
+      else if (!stopped) load();
+    };
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility2);
+    load();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility2);
+      listeners.delete(setView);
+    };
+  }, []);
+  return view;
+}
+var localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+var clock2 = (time) => {
+  const text = String(time ?? "");
+  const [, minutes, seconds] = /^(\d\d:\d\d)(?::(\d\d))?/.exec(text) ?? [];
+  if (minutes === void 0) return text.slice(0, 5);
+  return seconds === void 0 || seconds === "00" ? minutes : `${minutes}:${seconds}`;
+};
+var when2 = (ms2, options) => new Intl.DateTimeFormat(dateLocale(), options).format(ms2);
+function dayAndTime(ms2) {
+  const sameYear = new Date(ms2).getFullYear() === (/* @__PURE__ */ new Date()).getFullYear();
+  return when2(ms2, { ...sameYear ? {} : { year: "numeric" }, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+function weekdayNames(days) {
+  const names = days.map((day) => when2(Date.UTC(2024, 0, day), { weekday: "short", timeZone: "UTC" }));
+  return names.join(dateLocale().startsWith("zh") || dateLocale().startsWith("ja") ? "、" : ", ");
+}
+function everyText(seconds) {
+  if (seconds % 86400 === 0) return seconds === 86400 ? t("Every day") : t("Every {count} days", { count: seconds / 86400 });
+  if (seconds % 3600 === 0) return seconds === 3600 ? t("Every hour") : t("Every {count} hours", { count: seconds / 3600 });
+  return t("Every {count} minutes", { count: Math.round(seconds / 60) });
+}
+function timingText(task) {
+  const zone = task.timeZone && task.timeZone !== localZone() ? ` (${task.timeZone})` : "";
+  switch (task.kind) {
+    case "after":
+    case "at":
+      return t("Once, {time}", { time: dayAndTime(Date.parse(task.scheduledAt)) });
+    case "every":
+      return everyText(task.everySeconds);
+    case "daily":
+      return `${t("Every day at {time}", { time: clock2(task.time) })}${zone}`;
+    case "weekly": {
+      const days = (task.weekdays ?? []).join();
+      const text = days === "1,2,3,4,5" ? t("Every weekday at {time}", { time: clock2(task.time) }) : days === "6,7" ? t("Every weekend at {time}", { time: clock2(task.time) }) : days === "1,2,3,4,5,6,7" ? t("Every day at {time}", { time: clock2(task.time) }) : t("Every {days} at {time}", { days: weekdayNames(task.weekdays ?? []), time: clock2(task.time) });
+      return `${text}${zone}`;
+    }
+    case "cron":
+      return `${t("On the schedule {expression}", { expression: task.expression })}${zone}`;
+    case "rrule":
+      return t("Custom schedule");
+    default:
+      return "";
+  }
+}
+var nextText = (task) => {
+  if (task.state === "overdue" || task.state === void 0 && task.status === "active" && Date.parse(task.scheduledAt) <= Date.now()) return t("Overdue: {time}", { time: dayAndTime(Date.parse(task.scheduledAt)) });
+  if (task.status === "paused") return t("Paused");
+  return task.status === "active" ? t("Next: {time}", { time: dayAndTime(Date.parse(task.scheduledAt)) }) : t("Finished");
+};
+var lateOnce = (task) => (task.kind === "at" || task.kind === "after") && Date.parse(task.scheduledAt) <= Date.now();
+var canPauseTask = (task) => (task.status === "active" || task.status === "paused") && !lateOnce(task);
+function workflowLine(workflow) {
+  const args = Object.entries(workflow?.args ?? {}).map(([name, value]) => `${name}=${argText(value)}`).join(", ");
+  return [`${t("Workflow")}: ${workflow?.name ?? ""}`, args === "" ? "" : `${t("Parameters")}: ${args}`].filter(Boolean).join(" · ");
+}
+var definitionKey = (def) => `${def.source}:${def.preset ?? ""}:${def.id}`;
+var paramsOf = (def) => Object.entries(def?.params ?? {});
+var startValueOf = (spec) => {
+  if (!Object.hasOwn(spec ?? {}, "default")) return "";
+  return typeof spec.default === "object" ? JSON.stringify(spec.default) : String(spec.default);
+};
+function TaskRow2({ task, actions, onView, showBot, roster, canPause }) {
+  const [confirming, setConfirming] = (0, import_react24.useState)(false);
+  const [expanded, setExpanded] = (0, import_react24.useState)(false);
+  const [busy, setBusy] = (0, import_react24.useState)(false);
+  (0, import_react24.useEffect)(() => {
+    if (!confirming) return void 0;
+    const timer = setTimeout(() => setConfirming(false), 3e3);
+    return () => clearTimeout(timer);
+  }, [confirming]);
+  const remove = () => {
+    if (!confirming) {
+      setConfirming(true);
+      return;
+    }
+    setBusy(true);
+    void actions.scheduleDelete(task.sessionId, task.id).then(onView, () => setBusy(false));
+  };
+  const [failed, setFailed] = (0, import_react24.useState)("");
+  const toggle = () => {
+    setBusy(true);
+    setFailed("");
+    void actions.schedulePause(task.sessionId, task.id, task.status !== "active").then((next) => {
+      setBusy(false);
+      onView(next);
+    }, (failure) => {
+      setBusy(false);
+      setFailed(hostText(failure?.message ?? String(failure)));
+      void actions.schedules?.().then(onView, () => {
+      });
+    });
+  };
+  const pausable = canPause && canPauseTask(task);
+  const room2 = task.roomId ? roster.roomsById[task.roomId] : void 0;
+  return (0, import_react24.createElement)(
+    import_react24.Fragment,
+    null,
+    (0, import_react24.createElement)(
+      "div",
+      { className: "bt-set-row bt-task", "data-done": task.status === "active" ? void 0 : "", "data-busy": busy || void 0 },
+      showBot ? (0, import_react24.createElement)(BotAvatar, { bot: roster.byId[task.botId], size: 28, badge: false, live: false }) : null,
+      (0, import_react24.createElement)(
+        "button",
+        { type: "button", className: "bt-set-copy bt-task-copy", "aria-expanded": expanded || void 0, onClick: () => setExpanded((open) => !open) },
+        (0, import_react24.createElement)("span", { className: "bt-task-title" }, task.title),
+        (0, import_react24.createElement)("span", { className: "bt-set-hint" }, [timingText(task), room2 ? t("in {name}", { name: room2.name }) : ""].filter(Boolean).join(" · ")),
+        task.workflow ? (0, import_react24.createElement)("span", { className: "bt-set-hint" }, workflowLine(task.workflow)) : null,
+        task.prompt && task.prompt !== task.title ? (0, import_react24.createElement)("span", { className: "bt-task-prompt", "data-open": expanded || void 0 }, task.prompt) : null
+      ),
+      (0, import_react24.createElement)("span", { className: "bt-task-next", "data-state": task.state === "overdue" ? "overdue" : void 0 }, nextText(task)),
+      pausable ? (0, import_react24.createElement)("button", {
+        type: "button",
+        className: "bt-mini bt-task-remove bt-task-pause",
+        disabled: busy,
+        "aria-label": task.status === "active" ? t("Pause task") : t("Resume task"),
+        title: task.status === "active" ? t("Pause task") : t("Resume task"),
+        onClick: toggle
+      }, task.status === "active" ? (0, import_react24.createElement)(PauseIcon) : (0, import_react24.createElement)(ResumeIcon)) : null,
+      (0, import_react24.createElement)("button", {
+        type: "button",
+        className: "bt-mini bt-task-remove",
+        "data-confirm": confirming || void 0,
+        disabled: busy,
+        "aria-label": confirming ? t("Click again to delete") : t("Delete task"),
+        title: confirming ? void 0 : t("Delete task"),
+        onClick: remove
+      }, confirming ? t("Delete") : (0, import_react24.createElement)(TrashIcon))
+    ),
+    failed ? (0, import_react24.createElement)("div", { className: "bt-set-row bt-task-failed", role: "alert" }, (0, import_react24.createElement)("span", { className: "bt-danger bt-set-hint" }, failed)) : null
+  );
+}
+var pad = (number) => String(number).padStart(2, "0");
+function inAnHour() {
+  const date = new Date(Date.now() + 36e5);
+  date.setMinutes(0, 0, 0);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:00`;
+}
+var KINDS = [["at", "Once"], ["daily", "Every day"], ["weekly", "Every week"], ["every", "Repeat"]];
+var UNITS = [["minutes", 1, "minutes"], ["hours", 60, "hours"], ["days", 1440, "days"]];
+function TaskForm({ roster, actions, start: start2, onDone, onCancel }) {
+  const [target, setTarget] = (0, import_react24.useState)(start2 ?? roster.bots[0]?.id ?? "");
+  const [title, setTitle] = (0, import_react24.useState)("");
+  const [prompt, setPrompt] = (0, import_react24.useState)("");
+  const [kind, setKind] = (0, import_react24.useState)("daily");
+  const [at, setAt] = (0, import_react24.useState)(inAnHour);
+  const [time, setTime] = (0, import_react24.useState)("09:00");
+  const [weekdays, setWeekdays] = (0, import_react24.useState)([1, 2, 3, 4, 5]);
+  const [count, setCount] = (0, import_react24.useState)(1);
+  const [unit, setUnit] = (0, import_react24.useState)("hours");
+  const [busy, setBusy] = (0, import_react24.useState)(false);
+  const [error, setError] = (0, import_react24.useState)("");
+  const [definitions, setDefinitions] = (0, import_react24.useState)(null);
+  const [workflowKey, setWorkflowKey] = (0, import_react24.useState)("");
+  const [paramValues, setParamValues] = (0, import_react24.useState)({});
+  const targetBot = roster.bots.find((bot) => bot.id === target);
+  (0, import_react24.useEffect)(() => {
+    let active = true;
+    setDefinitions(null);
+    setWorkflowKey("");
+    setParamValues({});
+    if (targetBot === void 0) return () => {
+      active = false;
+    };
+    Promise.resolve(call("workflow-definitions", { botId: targetBot.id })).then((list) => {
+      if (active) setDefinitions(Array.isArray(list) ? list : []);
+    }, () => {
+      if (active) setDefinitions([]);
+    });
+    return () => {
+      active = false;
+    };
+  }, [target]);
+  const available = definitions ?? [];
+  const chosen = available.find((def) => definitionKey(def) === workflowKey);
+  const setParam = (name, value) => setParamValues((values) => ({ ...values, [name]: value }));
+  const chooseWorkflow = (event) => {
+    const key = event.target.value;
+    setWorkflowKey(key);
+    const def = available.find((item) => definitionKey(item) === key);
+    const initial = {};
+    for (const [name, spec] of paramsOf(def)) initial[name] = startValueOf(spec);
+    setParamValues(initial);
+  };
+  const workflowArgs = (def) => {
+    const args = {};
+    for (const [name, spec] of paramsOf(def)) {
+      const raw = paramValues[name];
+      if (raw === void 0 || raw === "") continue;
+      if (spec.type === "number") args[name] = Number(raw);
+      else if (spec.type === "boolean") args[name] = raw === "true";
+      else if (spec.type === "array" || spec.type === "object") {
+        try {
+          args[name] = JSON.parse(raw);
+        } catch {
+          throw new Error(t("Invalid JSON"));
+        }
+      } else args[name] = raw;
+    }
+    return Object.keys(args).length > 0 ? args : void 0;
+  };
+  const validAt = kind !== "at" || at !== "" && Number.isFinite(Date.parse(at));
+  const validDays = kind !== "weekly" || weekdays.length > 0;
+  const validEvery = kind !== "every" || Number.isFinite(Number(count)) && Number(count) >= 1;
+  const timing = () => {
+    if (kind === "at") {
+      const parsed = new Date(at);
+      if (!Number.isFinite(parsed.getTime())) throw new Error("invalid date");
+      return { kind, at: parsed.toISOString() };
+    }
+    if (kind === "every") {
+      const minutes = Math.round(Number(count) * UNITS.find(([id]) => id === unit)[1]);
+      if (!Number.isFinite(minutes) || minutes < 1) throw new Error("invalid interval");
+      return { kind, minutes };
+    }
+    if (kind === "weekly" && weekdays.length === 0) throw new Error("pick a day");
+    return { kind, time, timeZone: localZone(), ...kind === "weekly" ? { weekdays } : {} };
+  };
+  const submit = (event) => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    let when4;
+    try {
+      when4 = timing();
+    } catch {
+      setError(kind === "weekly" ? t("Pick at least one day") : t("Pick a date and time"));
+      setBusy(false);
+      return;
+    }
+    let workflow;
+    if (chosen !== void 0) {
+      let args;
+      try {
+        args = workflowArgs(chosen);
+      } catch (failure) {
+        setError(hostText(failure?.message ?? String(failure)));
+        setBusy(false);
+        return;
+      }
+      workflow = {
+        name: chosen.name,
+        id: chosen.id,
+        source: chosen.source,
+        ...chosen.preset === void 0 ? {} : { preset: chosen.preset },
+        ...args === void 0 ? {} : { args }
+      };
+    }
+    void actions.scheduleCreate({ target, title, prompt, when: when4, ...workflow === void 0 ? {} : { workflow } }).then(onDone, (failure) => {
+      setError(hostText(failure?.message ?? String(failure)));
+      setBusy(false);
+    });
+  };
+  const toggleDay = (day) => setWeekdays((days) => days.includes(day) ? days.filter((item) => item !== day) : [...days, day].sort());
+  return (0, import_react24.createElement)(
+    "form",
+    { className: "bt-set-card bt-task-form", onSubmit: submit },
+    (0, import_react24.createElement)(
+      "label",
+      { className: "bt-set-row bt-bs-row" },
+      (0, import_react24.createElement)("span", { className: "bt-set-copy" }, (0, import_react24.createElement)("span", { className: "bt-bs-label" }, t("Send to"))),
+      (0, import_react24.createElement)(
+        "select",
+        { className: "bt-select bt-task-bot", value: target, onChange: (event) => setTarget(event.target.value) },
+        (0, import_react24.createElement)("optgroup", { label: t("Bots") }, roster.bots.map((bot) => (0, import_react24.createElement)("option", { key: bot.id, value: bot.id }, bot.name))),
+        roster.rooms.length > 0 ? (0, import_react24.createElement)("optgroup", { label: t("Group chats") }, roster.rooms.map((room2) => (0, import_react24.createElement)("option", { key: room2.id, value: room2.id }, room2.name))) : null
+      )
+    ),
+    (0, import_react24.createElement)(
+      "label",
+      { className: "bt-set-row bt-bs-row" },
+      (0, import_react24.createElement)("span", { className: "bt-set-copy" }, (0, import_react24.createElement)("span", { className: "bt-bs-label" }, t("Name"))),
+      (0, import_react24.createElement)("input", { className: "bt-bs-input", value: title, maxLength: 120, placeholder: t("Morning briefing"), autoFocus: true, onChange: (event) => setTitle(event.target.value) })
+    ),
+    (0, import_react24.createElement)(
+      "label",
+      { className: "bt-set-row bt-bs-row bt-bs-stack" },
+      (0, import_react24.createElement)("span", { className: "bt-set-copy" }, (0, import_react24.createElement)("span", { className: "bt-bs-label" }, t("What to do"))),
+      (0, import_react24.createElement)("textarea", { className: "bt-bs-input bt-bs-area", value: prompt, rows: 3, placeholder: t("Sum up what changed since yesterday and what needs me today."), onChange: (event) => setPrompt(event.target.value) })
+    ),
+    targetBot === void 0 ? null : (0, import_react24.createElement)(
+      "div",
+      { className: "bt-set-row bt-bs-row" },
+      (0, import_react24.createElement)(
+        "span",
+        { className: "bt-set-copy" },
+        (0, import_react24.createElement)("span", { className: "bt-bs-label" }, t("Workflow")),
+        chosen?.description ? (0, import_react24.createElement)("span", { className: "bt-set-hint" }, chosen.description) : null
+      ),
+      (0, import_react24.createElement)(
+        "select",
+        { className: "bt-select bt-task-bot", value: workflowKey, "aria-label": t("Workflow"), onChange: chooseWorkflow },
+        (0, import_react24.createElement)("option", { value: "" }, t("None")),
+        available.map((def) => (0, import_react24.createElement)("option", { key: definitionKey(def), value: definitionKey(def) }, `${def.name} · ${sourceLabel(def.source)}`))
+      )
+    ),
+    chosen === void 0 ? null : paramsOf(chosen).map(([name, spec]) => (0, import_react24.createElement)(
+      "label",
+      { key: name, className: "bt-set-row bt-bs-row" },
+      (0, import_react24.createElement)(
+        "span",
+        { className: "bt-set-copy" },
+        (0, import_react24.createElement)("span", { className: "bt-bs-label" }, name),
+        spec.description ? (0, import_react24.createElement)("span", { className: "bt-set-hint" }, spec.description) : null
+      ),
+      spec.type === "boolean" ? (0, import_react24.createElement)("input", { type: "checkbox", checked: paramValues[name] === "true", "aria-label": name, onChange: (event) => setParam(name, event.target.checked ? "true" : "false") }) : spec.type === "array" || spec.type === "object" ? (0, import_react24.createElement)("textarea", { className: "bt-bs-input bt-bs-area", rows: 2, value: paramValues[name] ?? "", "aria-label": name, placeholder: spec.type === "array" ? "[ ]" : "{ }", onChange: (event) => setParam(name, event.target.value) }) : (0, import_react24.createElement)("input", { className: "bt-bs-input", type: spec.type === "number" ? "number" : "text", value: paramValues[name] ?? "", "aria-label": name, onChange: (event) => setParam(name, event.target.value) })
+    )),
+    (0, import_react24.createElement)(
+      "div",
+      { className: "bt-set-row bt-bs-row bt-bs-stack" },
+      (0, import_react24.createElement)("span", { className: "bt-set-copy" }, (0, import_react24.createElement)("span", { className: "bt-bs-label" }, t("When"))),
+      (0, import_react24.createElement)(Segmented, { label: t("When"), value: kind }, KINDS.map(([id, label2]) => (0, import_react24.createElement)("button", { key: id, type: "button", "aria-pressed": kind === id, onClick: () => setKind(id) }, t(label2)))),
+      (0, import_react24.createElement)(
+        "div",
+        { key: kind, className: "bt-task-when bt-veil" },
+        kind === "at" ? (0, import_react24.createElement)("input", { className: "bt-input", type: "datetime-local", value: at, "aria-label": t("Date and time"), onChange: (event) => setAt(event.target.value) }) : null,
+        kind === "weekly" ? (0, import_react24.createElement)("div", { className: "bt-task-days", role: "group", "aria-label": t("Days") }, [1, 2, 3, 4, 5, 6, 7].map((day) => (0, import_react24.createElement)("button", {
+          key: day,
+          type: "button",
+          className: "bt-task-day",
+          "aria-pressed": weekdays.includes(day),
+          onClick: () => toggleDay(day)
+        }, when2(Date.UTC(2024, 0, day), { weekday: "narrow", timeZone: "UTC" })))) : null,
+        kind === "daily" || kind === "weekly" ? (0, import_react24.createElement)("input", { className: "bt-input bt-task-time", type: "time", value: time, "aria-label": t("Time"), onChange: (event) => setTime(event.target.value) }) : null,
+        kind === "every" ? (0, import_react24.createElement)(
+          import_react24.Fragment,
+          null,
+          (0, import_react24.createElement)("span", { className: "bt-task-every" }, t("Every")),
+          (0, import_react24.createElement)("input", { className: "bt-input bt-task-count", type: "number", min: 1, value: count, "aria-label": t("How many"), onChange: (event) => setCount(event.target.value) }),
+          (0, import_react24.createElement)(
+            "select",
+            { className: "bt-select bt-task-unit", value: unit, "aria-label": t("Unit"), onChange: (event) => setUnit(event.target.value) },
+            UNITS.map(([id, , label2]) => (0, import_react24.createElement)("option", { key: id, value: id }, t(label2)))
+          )
+        ) : null
+      )
+    ),
+    error ? (0, import_react24.createElement)("div", { className: "bt-set-row" }, (0, import_react24.createElement)("span", { className: "bt-danger bt-set-hint" }, error)) : null,
+    (0, import_react24.createElement)(
+      "div",
+      { className: "bt-set-row bt-task-foot" },
+      (0, import_react24.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onCancel }, t("Cancel")),
+      (0, import_react24.createElement)("button", { type: "submit", className: "bt-send bt-soft-sm", disabled: busy || !target || title.trim() === "" || prompt.trim() === "" || !validAt || !validDays || !validEvery }, busy ? t("Creating…") : t("Create task"))
+    )
+  );
+}
+function AutomationOff({ actions }) {
+  return (0, import_react24.createElement)(
+    "div",
+    { className: "bt-set-card bt-task-off" },
+    (0, import_react24.createElement)("span", { className: "bt-task-off-mark" }, (0, import_react24.createElement)(ClockIcon)),
+    (0, import_react24.createElement)("span", { className: "bt-task-off-title" }, t("Turn on Automation tasks in DSH")),
+    (0, import_react24.createElement)("span", { className: "bt-set-hint" }, t("Switch on Automation tasks on the Plugins page in Settings.")),
+    (0, import_react24.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", "data-tour": "open-plugins", onClick: () => actions.openSettings("dsh", "plugins") }, t("Open Plugins"))
+  );
+}
+function SchedulesPage({ roster, actions, start: start2 }) {
+  const view = useSchedules(actions);
+  const [owner, setOwner] = (0, import_react24.useState)(() => start2?.startsWith("bot:") ? start2.slice(4) : start2?.startsWith("room:") ? start2.slice(5) : null);
+  const filter = start2?.startsWith("bot:") || start2?.startsWith("room:");
+  const [adding, setAdding] = (0, import_react24.useState)(Boolean(start2) && !filter);
+  if (view === null) return (0, import_react24.createElement)("div", { className: "bt-set-hint" }, t("Loading…"));
+  if (!view.available) return (0, import_react24.createElement)(AutomationOff, { actions });
+  const shown = (next) => {
+    publish(next);
+    setAdding(false);
+  };
+  const byChat = [
+    ...roster.bots.map((bot) => [bot.id, (0, import_react24.createElement)(BotAvatar, { bot, size: 18, badge: false, live: false }), bot.name, view.tasks.filter((task) => task.botId === bot.id)]),
+    ...roster.rooms.map((room2) => [room2.id, (0, import_react24.createElement)(RoomAvatar, { room: room2, roster, size: 18 }), room2.name, view.tasks.filter((task) => task.botId === void 0 && task.roomId === room2.id)])
+  ].filter(([id, , , tasks]) => tasks.length > 0 && (owner === null || id === owner));
+  const addBar = adding ? null : (0, import_react24.createElement)(
+    "div",
+    { className: "bt-actions" },
+    (0, import_react24.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "data-tour": "new-task", onClick: () => setAdding(true) }, (0, import_react24.createElement)(PlusIcon), t("New task")),
+    owner !== null ? (0, import_react24.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => setOwner(null) }, t("Show all")) : null
+  );
+  return [
+    adding ? (0, import_react24.createElement)(TaskForm, { key: "form", roster, actions, start: owner ?? (filter ? void 0 : start2), onDone: shown, onCancel: () => setAdding(false) }) : null,
+    byChat.length === 0 ? !adding ? (0, import_react24.createElement)(
+      "section",
+      { key: "none", className: "bt-set-section" },
+      (0, import_react24.createElement)("div", { className: "bt-la-sec-head" }, (0, import_react24.createElement)("h3", null, t("Scheduled tasks")), addBar),
+      (0, import_react24.createElement)("div", { className: "bt-set-card" }, (0, import_react24.createElement)("div", { className: "bt-set-row" }, (0, import_react24.createElement)("span", { className: "bt-set-hint" }, t("No scheduled tasks yet."))))
+    ) : null : byChat.map(([id, avatar, name, tasks], index) => (0, import_react24.createElement)(
+      "section",
+      { key: id, className: "bt-set-section" },
+      index === 0 ? (0, import_react24.createElement)("div", { className: "bt-la-sec-head" }, (0, import_react24.createElement)("h3", { className: "bt-task-head" }, avatar, name), addBar) : (0, import_react24.createElement)("h3", { className: "bt-task-head" }, avatar, name),
+      (0, import_react24.createElement)("div", { className: "bt-set-card" }, tasks.map((task) => (0, import_react24.createElement)(TaskRow2, { key: task.id, task, actions, roster, canPause: view.canPause === true, onView: publish })))
+    ))
+  ];
+}
+function BotSchedules({ bot, roster, actions }) {
+  const view = useSchedules(actions);
+  if (view === null) return null;
+  const tasks = view.available ? view.tasks.filter((task) => task.botId === bot.id) : [];
+  return (0, import_react24.createElement)(
+    "section",
+    { className: "bt-set-section" },
+    (0, import_react24.createElement)("h3", null, t("Scheduled tasks")),
+    (0, import_react24.createElement)(
+      "div",
+      { className: "bt-set-card" },
+      !view.available ? (0, import_react24.createElement)(
+        "div",
+        { className: "bt-set-row bt-bs-row" },
+        (0, import_react24.createElement)("span", { className: "bt-set-copy" }, (0, import_react24.createElement)("span", { className: "bt-set-hint" }, t("Switch on Automation tasks on the Plugins page in Settings."))),
+        (0, import_react24.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("dsh", "plugins") }, t("Open Plugins"))
+      ) : [
+        ...tasks.map((task) => (0, import_react24.createElement)(TaskRow2, { key: task.id, task, actions, roster, canPause: view.canPause === true, onView: publish })),
+        (0, import_react24.createElement)("button", { key: "new", type: "button", className: "bt-set-row bt-bs-row bt-gs-add", onClick: () => actions.openSettings("schedules", bot.id) }, (0, import_react24.createElement)(PlusIcon), t("New task"))
+      ]
+    )
+  );
+}
+function ScheduleSummary({ bot, actions }) {
+  const view = useSchedules(actions);
+  const tasks = view?.available ? view.tasks.filter((task) => task.botId === bot.id && task.status === "active") : [];
+  return (0, import_react24.createElement)(
+    "div",
+    null,
+    (0, import_react24.createElement)("div", { className: "bt-section-title" }, tasks.length === 0 ? t("Scheduled tasks") : t("Scheduled tasks · {count}", { count: tasks.length })),
+    tasks.length === 0 ? (0, import_react24.createElement)("button", { type: "button", className: "bt-more", onClick: () => actions.openSettings("schedules", bot.id) }, view?.available === false ? t("Switch on Automation tasks on the Plugins page in Settings.") : t("No scheduled tasks yet. Add one")) : (0, import_react24.createElement)("div", { className: "bt-task-list" }, tasks.slice(0, 3).map((task) => (0, import_react24.createElement)(
+      "button",
+      { key: task.id, type: "button", className: "bt-task-line", onClick: () => actions.openSettings("schedules", `bot:${bot.id}`) },
+      (0, import_react24.createElement)(ClockIcon),
+      (0, import_react24.createElement)("span", { className: "bt-task-line-title" }, task.title),
+      (0, import_react24.createElement)("span", { className: "bt-task-line-when" }, timingText(task))
+    )))
+  );
+}
+var SCHEDULE_CSS = `
+.bt-task{gap:10px}
+.bt-task[data-done]{opacity:.6}
+.bt-task[data-busy]{opacity:.4}
+.bt-task-title{font-size:13px;line-height:18px;font-weight:500;overflow-wrap:anywhere}
+.bt-task-prompt{font-size:12px;line-height:16px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bt-task-prompt[data-open]{display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere;white-space:pre-wrap}
+.bt-task-copy{padding:0;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.bt-task-next{flex:none;font-size:12px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-task-next[data-state=overdue]{color:var(--bt-danger)}
+.bt-task-remove{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;color:var(--bt-ink-3)}
+.bt-task-remove svg{width:14px;height:14px}
+.bt-task-remove[data-confirm]{background:color-mix(in srgb,var(--bt-danger) 10%,transparent);color:var(--bt-danger)}
+.bt-task-head{display:flex;align-items:center;gap:6px}
+.bt-task-form{animation:bt-q-in .4s cubic-bezier(.22,1,.36,1),bt-veil-in .2s ease-out}
+.bt-task-form .bt-bs-input:not(.bt-bs-area){flex:0 1 320px}
+.bt-task-bot{width:auto;min-width:160px;max-width:58%}
+.bt-task-when{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding-top:4px}
+.bt-task-when .bt-input{width:auto;height:34px}
+.bt-task-time{min-width:116px}
+.bt-task-count{width:76px!important}
+.bt-task-unit{width:auto;height:34px}
+.bt-task-every{font-size:13px;color:var(--bt-ink-2)}
+.bt-task-days{display:flex;gap:6px}
+.bt-task-day{width:32px;height:32px;border-radius:50%;border:.5px solid var(--bt-line-2);background:var(--bt-hover);color:var(--bt-ink-2);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background-color .14s ease,color .14s ease,border-color .14s ease}
+.bt-task-day:hover{background:var(--bt-active);color:var(--bt-ink)}
+.bt-task-day[aria-pressed=true]{background:var(--bt-user);border-color:var(--bt-user);color:var(--bt-user-ink)}
+.bt-task-foot{justify-content:flex-end;gap:8px}
+.bt-task-foot .bt-send{height:28px;font-size:12px}
+.bt-task-off{align-items:center;gap:8px;padding:28px 20px;text-align:center}
+.bt-task-off>*+*{border-top:0}
+.bt-task-off-mark{width:44px;height:44px;border-radius:50%;background:var(--bt-hover);display:flex;align-items:center;justify-content:center;color:var(--bt-ink-2)}
+.bt-task-off-mark svg{width:20px;height:20px}
+.bt-task-off-title{font-size:14px;line-height:20px;font-weight:600}
+.bt-task-off .bt-set-hint{max-width:380px}
+.bt-task-list{display:flex;flex-direction:column;gap:2px}
+.bt-task-line{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--bt-ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;transition:background-color .12s ease}
+.bt-task-line:hover{background:var(--bt-hover)}
+.bt-task-line svg{flex:none;color:var(--bt-ink-3)}
+.bt-task-line-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-task-line-when{flex:none;font-size:12px;color:var(--bt-ink-3)}
+@media (prefers-reduced-motion:reduce){.bt-task-form{animation:none}}
+/* Phone-width viewports: the form's fixed minimums would overflow; let the
+   fields wrap and share the row. */
+@media (max-width:640px){
+  .bt-task-bot{min-width:0;width:100%}
+  .bt-task-time{min-width:0;flex:1 1 110px}
+  .bt-task-count{width:auto!important;flex:1 1 72px}
+}
+`;
+
+// src/client/capability-settings.js
+var import_react25 = require("react");
+var blank = () => ({ name: "", kind: "mcp", description: "", transport: "stdio", command: "", argsText: "", envText: "{}", url: "", headersText: "{}", content: "", items: [] });
+var parseMap = (text, label2) => {
+  let value;
+  try {
+    value = JSON.parse(text || "{}");
+  } catch {
+    throw new Error(t("{label} must be valid JSON.", { label: label2 }));
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(t("{label} must be a JSON object.", { label: label2 }));
+  return value;
+};
+var statusText = (status) => !status ? void 0 : status.state === "ready" ? t("Ready") : status.state === "partial" ? t("Partially ready") : status.state === "needs-approval" ? t("Needs approval") : status.state === "error" ? t("Could not connect: {error}", { error: status.error ?? "" }) : t("Connecting…");
+function Field({ label: label2, value, onChange, multiline = false, disabled = false, placeholder }) {
+  return (0, import_react25.createElement)(
+    "label",
+    { className: "bt-set-row bt-bs-row bt-bs-stack" },
+    (0, import_react25.createElement)("span", { className: "bt-set-copy" }, (0, import_react25.createElement)("span", { className: "bt-bs-label" }, t(label2))),
+    (0, import_react25.createElement)(multiline ? "textarea" : "input", {
+      className: multiline ? "bt-input bt-input-area" : "bt-input",
+      value,
+      disabled,
+      maxLength: label2 === "Name" ? 32 : void 0,
+      placeholder,
+      spellCheck: false,
+      onChange: (event) => onChange(event.target.value)
+    })
+  );
+}
+function CapabilityForm({ draft, setDraft, items, actions, onClose }) {
+  const [error, setError] = (0, import_react25.useState)("");
+  const set = (key, value) => setDraft((previous) => ({ ...previous, [key]: value }));
+  const submit = async (event) => {
+    event.preventDefault();
+    setError("");
+    let payload;
+    try {
+      payload = { name: draft.name.trim(), kind: draft.kind, description: draft.description };
+      if (draft.kind === "mcp" && draft.transport === "stdio") {
+        payload.transport = "stdio";
+        payload.command = draft.command;
+        payload.args = draft.argsText.split("\n").filter((line) => line !== "");
+        payload.env = parseMap(draft.envText, t("Environment"));
+      } else if (draft.kind === "mcp") {
+        payload.transport = "streamable-http";
+        payload.url = draft.url;
+        payload.headers = parseMap(draft.headersText, t("Headers"));
+      } else if (draft.kind === "skill") payload.content = draft.content;
+      else payload.items = draft.items;
+    } catch (failure) {
+      setError(failure?.message ?? String(failure));
+      return;
+    }
+    try {
+      await actions.saveCapability(payload);
+      onClose();
+    } catch (failure) {
+      setError(failure?.message ?? String(failure));
+    }
+  };
+  const available = items.filter((item) => item.name !== draft.name && ["mcp", "skill"].includes(item.kind));
+  return (0, import_react25.createElement)(
+    "form",
+    { className: "bt-set-card bt-task-form", onSubmit: submit },
+    (0, import_react25.createElement)(Field, { label: "Name", value: draft.name, disabled: draft.originalName !== void 0, onChange: (value) => set("name", value), placeholder: "my-tool" }),
+    (0, import_react25.createElement)(
+      "label",
+      { className: "bt-set-row bt-bs-row" },
+      (0, import_react25.createElement)("span", { className: "bt-set-copy" }, (0, import_react25.createElement)("span", { className: "bt-bs-label" }, t("Type"))),
+      (0, import_react25.createElement)(
+        "select",
+        { className: "bt-select bt-task-bot", value: draft.kind, disabled: draft.originalName !== void 0, onChange: (event) => set("kind", event.target.value) },
+        ["mcp", "skill", "pack"].map((kind) => (0, import_react25.createElement)("option", { key: kind, value: kind }, t(kind === "mcp" ? "MCP server" : kind === "skill" ? "Skill" : "Pack")))
+      )
+    ),
+    (0, import_react25.createElement)(Field, { label: "Description", value: draft.description, onChange: (value) => set("description", value) }),
+    draft.kind === "mcp" ? (0, import_react25.createElement)(
+      "label",
+      { className: "bt-set-row bt-bs-row" },
+      (0, import_react25.createElement)("span", { className: "bt-set-copy" }, (0, import_react25.createElement)("span", { className: "bt-bs-label" }, t("Connection"))),
+      (0, import_react25.createElement)(
+        "select",
+        { className: "bt-select bt-task-bot", value: draft.transport, onChange: (event) => set("transport", event.target.value) },
+        (0, import_react25.createElement)("option", { value: "stdio" }, t("Local command")),
+        (0, import_react25.createElement)("option", { value: "streamable-http" }, t("HTTP server"))
+      )
+    ) : null,
+    draft.kind === "mcp" && draft.transport === "stdio" ? (0, import_react25.createElement)(
+      import_react25.Fragment,
+      null,
+      (0, import_react25.createElement)(Field, { label: "Command", value: draft.command, onChange: (value) => set("command", value) }),
+      (0, import_react25.createElement)(Field, { label: "Arguments (one per line)", value: draft.argsText, onChange: (value) => set("argsText", value), multiline: true }),
+      (0, import_react25.createElement)(Field, { label: "Environment (JSON)", value: draft.envText, onChange: (value) => set("envText", value), multiline: true, placeholder: t('{"API_KEY": "$DSH_SECRET_MY_KEY"}') })
+    ) : null,
+    draft.kind === "mcp" && draft.transport === "streamable-http" ? (0, import_react25.createElement)(
+      import_react25.Fragment,
+      null,
+      (0, import_react25.createElement)(Field, { label: "URL", value: draft.url, onChange: (value) => set("url", value) }),
+      (0, import_react25.createElement)(Field, { label: "Headers (JSON)", value: draft.headersText, onChange: (value) => set("headersText", value), multiline: true, placeholder: t('{"API_KEY": "$DSH_SECRET_MY_KEY"}') })
+    ) : null,
+    draft.kind === "skill" ? (0, import_react25.createElement)(Field, { label: "Skill instructions", value: draft.content, onChange: (value) => set("content", value), multiline: true }) : null,
+    draft.kind === "pack" ? (0, import_react25.createElement)(
+      import_react25.Fragment,
+      null,
+      available.length === 0 ? (0, import_react25.createElement)("div", { className: "bt-set-row" }, (0, import_react25.createElement)("span", { className: "bt-set-hint" }, t("Save an MCP server or skill first."))) : available.map((item) => (0, import_react25.createElement)(
+        "label",
+        { key: item.name, className: "bt-set-row bt-bs-row" },
+        (0, import_react25.createElement)("span", { className: "bt-set-copy" }, (0, import_react25.createElement)("span", { className: "bt-bs-label" }, item.name)),
+        (0, import_react25.createElement)("input", { type: "checkbox", checked: draft.items.includes(item.name), onChange: (event) => set("items", event.target.checked ? [...draft.items, item.name] : draft.items.filter((name) => name !== item.name)) })
+      ))
+    ) : null,
+    error ? (0, import_react25.createElement)("div", { className: "bt-set-row" }, (0, import_react25.createElement)("span", { className: "bt-danger bt-set-hint", role: "alert" }, error)) : null,
+    (0, import_react25.createElement)(
+      "div",
+      { className: "bt-set-row bt-task-foot" },
+      (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onClose }, t("Cancel")),
+      (0, import_react25.createElement)("button", { type: "submit", className: "bt-send bt-soft-sm" }, draft.originalName ? t("Save changes") : t("Add capability"))
+    )
+  );
+}
+function CapabilityRow({ item, onEdit, onDelete, onApprove, confirming }) {
+  const detail = item.kind === "pack" ? `${t("Pack")}: ${(item.items ?? []).join(", ") || t("No items")}` : item.kind === "mcp" ? item.transport === "stdio" ? t("Local command") : t("HTTP server") : t("Skill");
+  const badge = item.kind === "mcp" ? "MCP" : item.kind === "skill" ? t("Skill") : t("Pack");
+  const secondary = item.kind === "pack" ? [item.description, (item.items ?? []).join(", ") || t("No items")].filter(Boolean).join(" · ") : item.description || detail;
+  return (0, import_react25.createElement)(
+    "div",
+    { className: "bt-connector" },
+    (0, import_react25.createElement)(
+      "div",
+      { className: "bt-connector-head" },
+      (0, import_react25.createElement)(
+        "span",
+        { className: "bt-connector-text" },
+        (0, import_react25.createElement)(
+          "span",
+          { className: "bt-connector-title" },
+          (0, import_react25.createElement)("span", { className: "bt-connector-name" }, item.name),
+          (0, import_react25.createElement)("span", { className: "bt-tag" }, badge)
+        ),
+        (0, import_react25.createElement)("span", { className: "bt-connector-status" }, secondary)
+      ),
+      (0, import_react25.createElement)(
+        "span",
+        { className: "bt-connector-actions" },
+        item.kind === "mcp" && item.transport === "stdio" && !item.approved ? (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onApprove }, t("Allow")) : null,
+        (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onEdit }, t("Edit")),
+        (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onDelete }, confirming ? t("Click again to delete.") : t("Delete"))
+      )
+    )
+  );
+}
+function CapabilitiesPage({ roster, actions, run: run2 }) {
+  const items = [...roster.capabilities ?? []].sort((a, b) => a.name.localeCompare(b.name));
+  const [draft, setDraft] = (0, import_react25.useState)(null);
+  const [confirming, setConfirming] = (0, import_react25.useState)("");
+  (0, import_react25.useEffect)(() => {
+    if (!confirming) return void 0;
+    const timer = setTimeout(() => setConfirming(""), 4e3);
+    return () => clearTimeout(timer);
+  }, [confirming]);
+  const startNew = () => setDraft(blank());
+  const edit = (item) => setDraft({
+    ...blank(),
+    ...item,
+    originalName: item.name,
+    argsText: (item.args ?? []).join("\n"),
+    envText: JSON.stringify(item.env ?? {}, null, 2),
+    headersText: JSON.stringify(item.headers ?? {}, null, 2),
+    items: [...item.items ?? []]
+  });
+  const remove = (item) => {
+    if (confirming !== item.name) {
+      setConfirming(item.name);
+      return;
+    }
+    setConfirming("");
+    void run2(actions.deleteCapability(item.name));
+  };
+  return (0, import_react25.createElement)(
+    "section",
+    { className: "bt-set-section" },
+    (0, import_react25.createElement)(
+      "div",
+      { className: "bt-la-sec-head" },
+      (0, import_react25.createElement)("h3", null, t("Shared capabilities")),
+      draft ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "data-tour": "cap-add", onClick: startNew }, (0, import_react25.createElement)(PlusIcon), t("Add capability"))
+    ),
+    draft ? (0, import_react25.createElement)(CapabilityForm, { draft, setDraft, items, actions, onClose: () => setDraft(null) }) : null,
+    (0, import_react25.createElement)(
+      "div",
+      { className: "bt-set-card bt-connectors-card" },
+      items.length === 0 ? (0, import_react25.createElement)("div", { className: "bt-set-row" }, (0, import_react25.createElement)("span", { className: "bt-set-hint" }, t("No capabilities saved"))) : items.map((item) => (0, import_react25.createElement)(CapabilityRow, {
+        key: item.name,
+        item,
+        confirming: confirming === item.name,
+        onEdit: () => edit(item),
+        onDelete: () => remove(item),
+        onApprove: () => void run2(actions.approveCapability(item.name))
+      }))
+    )
+  );
+}
+function BotCapabilitiesCard({ bot, roster, actions, run: run2, Card: Card3 }) {
+  const pending = (0, import_react25.useRef)(/* @__PURE__ */ new Map());
+  const [, redraw] = (0, import_react25.useState)(0);
+  const refresh = () => redraw((value) => value + 1);
+  const choose = (name, mode, value) => {
+    let entry = pending.current.get(name);
+    if ((entry?.desired ?? mode) === value) return;
+    if (entry) {
+      entry.desired = value;
+      refresh();
+      return;
+    }
+    entry = { desired: value, saved: mode };
+    pending.current.set(name, entry);
+    refresh();
+    const save = async () => {
+      try {
+        while (entry.desired !== entry.saved) {
+          const next = entry.desired;
+          await actions.setBotCapability(bot.id, name, next !== "off", next === "catalog" ? "catalog" : "always");
+          entry.saved = next;
+        }
+      } finally {
+        pending.current.delete(name);
+        refresh();
+      }
+    };
+    void run2(save());
+  };
+  const items = [...roster.capabilities ?? []].sort((a, b) => Number(b.kind === "pack") - Number(a.kind === "pack") || a.name.localeCompare(b.name));
+  const attached = new Set(bot.capabilities ?? []);
+  const shortlisted = new Set((bot.skillShortlist ?? []).map((skill) => skill.name));
+  for (const item of items) {
+    if (item.kind !== "skill") continue;
+    if (Array.isArray(bot.skillShortlist) && !shortlisted.has(item.name)) attached.delete(item.name);
+    else if (shortlisted.has(item.name)) attached.add(item.name);
+  }
+  const catalog = new Set(bot.packs ?? []);
+  const savedMode = (name) => attached.has(name) ? "always" : catalog.has(name) ? "catalog" : "off";
+  const modeOf = (name) => pending.current.get(name)?.desired ?? savedMode(name);
+  const statuses = roster.capabilityStatuses?.[bot.id] ?? {};
+  if (items.length === 0) return null;
+  return (0, import_react25.createElement)(
+    Card3,
+    { title: t("Capabilities") },
+    (0, import_react25.createElement)("div", { className: "bt-set-row" }, (0, import_react25.createElement)("span", { className: "bt-set-hint bt-capability-hint" }, t("In catalog: the Bot loads this only when it needs it."))),
+    items.map((item) => {
+      const saved = savedMode(item.name);
+      const mode = modeOf(item.name);
+      const sources = mode !== "always" ? items.filter((pack) => pack.kind === "pack" && pack.items?.includes(item.name) && (modeOf(pack.name) === "always" || mode === "off" && modeOf(pack.name) === "catalog")) : [];
+      const needsApproval = (mode !== "off" || sources.length > 0) && item.kind === "mcp" && item.transport === "stdio" && !item.approved;
+      const hint = mode === "always" && !needsApproval ? statusText(statuses[item.name]) : void 0;
+      return (0, import_react25.createElement)(
+        "div",
+        { key: item.name, className: "bt-set-row bt-bs-row bt-bs-stack" },
+        (0, import_react25.createElement)(
+          "span",
+          { className: "bt-set-copy" },
+          (0, import_react25.createElement)("span", { className: "bt-bs-label" }, item.name),
+          sources.map((pack) => (0, import_react25.createElement)(
+            "span",
+            { key: pack.name, className: "bt-set-hint bt-capability-hint" },
+            mode === "off" ? `${t("Off")} · ` : null,
+            modeOf(pack.name) === "always" ? t("Always on via {name}", { name: pack.name }) : t("In catalog via {name}", { name: pack.name })
+          )),
+          needsApproval ? (0, import_react25.createElement)("span", { className: "bt-set-hint bt-capability-hint" }, t("Needs approval"), " · ", t("Allow it in Shared capabilities.")) : null,
+          hint ? (0, import_react25.createElement)("span", { className: "bt-set-hint" }, hint) : null
+        ),
+        (0, import_react25.createElement)(Segmented, { label: item.name, value: mode }, [["always", "Always on"], ["catalog", "In catalog"], ["off", "Off"]].map(([value, label2]) => (0, import_react25.createElement)("button", {
+          key: value,
+          type: "button",
+          "aria-pressed": mode === value,
+          onClick: () => choose(item.name, saved, value)
+        }, t(label2))))
+      );
+    })
+  );
+}
 
 // src/client/workflow-settings.js
 var import_react26 = require("react");

@@ -2100,6 +2100,8 @@ export const JA = {
   "days": "日",
   "Morning briefing": "朝のブリーフィング",
   "What to do": "実行する内容",
+  "Invalid JSON": "JSON の形式が正しくありません",
+  "A workflow runs in a Bot’s own chat, not in a group chat.": "ワークフローは Bot 自身のチャットでのみ実行され、グループチャットでは実行できません。",
   "Sum up what changed since yesterday and what needs me today.": "昨日からの変更点と、今日対応が必要なことをまとめてください。",
   "When": "実行タイミング",
   "Date and time": "日時",

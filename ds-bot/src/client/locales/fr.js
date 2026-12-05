@@ -2102,6 +2102,8 @@ export const FR = {
   "days": "jours",
   "Morning briefing": "Briefing du matin",
   "What to do": "Que faire",
+  "Invalid JSON": "JSON non valide",
+  "A workflow runs in a Bot’s own chat, not in a group chat.": "Un workflow s’exécute dans le chat d’un Bot, pas dans une discussion de groupe.",
   "Sum up what changed since yesterday and what needs me today.": "Résume ce qui a changé depuis hier et ce qui demande mon attention aujourd’hui.",
   "When": "Quand",
   "Date and time": "Date et heure",

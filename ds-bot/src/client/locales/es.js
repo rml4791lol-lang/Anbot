@@ -2128,6 +2128,8 @@ export const ES = {
   days: 'días',
   'Morning briefing': 'Resumen matutino',
   'What to do': 'Qué hacer',
+  'Invalid JSON': 'JSON no válido',
+  'A workflow runs in a Bot’s own chat, not in a group chat.': 'Un workflow se ejecuta en el chat propio de un Bot, no en un chat de grupo.',
   'Sum up what changed since yesterday and what needs me today.': 'Resume qué ha cambiado desde ayer y qué requiere mi atención hoy.',
   When: 'Cuándo',
   'Date and time': 'Fecha y hora',

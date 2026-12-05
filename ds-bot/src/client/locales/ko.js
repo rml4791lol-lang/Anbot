@@ -2128,6 +2128,8 @@ export const KO = {
   days: '일',
   'Morning briefing': '아침 브리핑',
   'What to do': '할 일',
+  'Invalid JSON': 'JSON 형식이 올바르지 않습니다',
+  'A workflow runs in a Bot’s own chat, not in a group chat.': '워크플로는 Bot의 자체 채팅에서만 실행되며 단체 채팅에서는 실행할 수 없습니다.',
   'Sum up what changed since yesterday and what needs me today.': '어제 이후 변경된 사항과 오늘 내가 처리해야 할 일을 요약해 줘.',
   When: '실행 시점',
   'Date and time': '날짜 및 시간',
