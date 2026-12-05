@@ -225,6 +225,20 @@
 
 品级只算 180 天窗口内、且 `model` 等于这个 Bot 当前模型的成长证据；`bot.modelChangedAt` 之前的旧模型证据留在账本、`dex-evidence` 还能看到，但不进 `dims` 和 `grade`。适配器声明了起点就用（Claude Code、Codex 是 B），没声明是 F。
 
+## Bot card（专业 Bot 的卡片，这次做 #96）
+
+只读接口 `bot-card {id}`（`POST /api/bot`）：一个专业 Bot 的近况。名字、角色、`managers`、`archived` 界面从名册读，不在这里重复。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `tasks` | `{ key, route, stage, task, state }[]` | `botCardOf`（`ds-bot/src/host/routes.js`）：每个管理者当管理员的群 `goal`，加上管理者自己的 `bot.goal`；按 `createdAt`、阶段、任务排。`route` 是 Goal 标题，`stage` 是阶段标题，`task` 是任务文字，`state` 是 `task.status`（`goals.js`） | 这次做（#96） |
+| `evidence` | `{ id, at, summary, state }[]` | `botCardOf`：这些任务上的 `task.evidence[]`，按 `at` 倒序。`state` 有 `passed` / `returned` / `waiting`：任务已完成是通过（对勾），在它阶段最近一次 `rework` 之前留下的被退回（叉），其余等验收（不画图标）；`at` 缺失时排最后且算等验收 | 这次做（#96） |
+| `skills` | `string[]` | `bot.skillShortlist` 的 `name`，按原顺序（`skill-shortlist.js`） | 这次做（#96） |
+| `said` | `string \| null` | `rt.chatTail(rt.chatOf(id))?.preview`（`ds-bot/src/host/parts.js`）；尾部还没读出来时为 `null`，界面不出这一块 | 这次做（#96） |
+| `grade` | `Grade \| null` | 图鉴读模型（#93）的 `growthDex.detail(id).grade`；读模型不在时是 `null`，界面不画圈 | 这次做（#93、#96） |
+
+归档和恢复走 `set-flags { id, archived }`（`ds-bot/src/host/roster.js` 的 `setFlags`）；只有专业 Bot 能归档，主 Bot 会被拒绝。卡片不带图鉴入口；「告诉{负责人}」在客户端 `tellAbout`（`ds-bot/src/client/index.js`）里打开第一个管理者的对话，并把 `About {name}:` 放进草稿。
+
 ## Dex（图鉴）
 
 ### DexEntry（卡片）

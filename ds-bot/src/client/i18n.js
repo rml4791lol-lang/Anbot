@@ -2909,6 +2909,21 @@ const ZH = {
   'Drag to rotate · scroll to zoom · click a star': '拖动旋转 · 滚轮缩放 · 点一颗星',
   'Reset view': '复位视角',
   'No routes yet.': '还没有路径。',
+  // The professional Bot's card (bot-card.js)
+  Recent: '近况',
+  'What is shown': '看哪一块',
+  'What it is doing': '在做的事',
+  'Nothing assigned.': '没有派给它的活。',
+  'No task yet. Its lead gives it a first small one.': '还没有任务。负责人会先派一单小的。',
+  'No evidence yet. Until there is some, its grade stays {grade}.': '还没有证据。有证据以前，品级停在 {grade}。',
+  'Its own words': '它说的话',
+  'Archived: it takes no new work, and everything it did stays.': '已归档：不接新活，做过的都留着。',
+  'Managed by several leads: {names}': '由几个负责人一起管：{names}',
+  'managed by {names}': '{names} 管',
+  'Archive it?': '归档它？',
+  'Not this time': '这次不了',
+  'Tell {name}': '告诉{name}',
+  'About {name}:': '关于{name}：',
 }
 
 // Host errors stay English, since Bots read them too; they are translated where the

@@ -811,11 +811,20 @@ export function install(rt) {
     return bot
   }
 
-  async function setFlags(id, { pinned, hidden, sectionId }) {
+  async function setFlags(id, { pinned, hidden, sectionId, archived }) {
     const entry = rt.botOf(id) ?? rt.roomOf(id) ?? rt.own(state.agents, id)
     if (entry === undefined) throw new Error('Unknown conversation')
     if (typeof pinned === 'boolean') entry.pinned = pinned
     if (typeof hidden === 'boolean') entry.hidden = hidden
+    // A professional Bot can be archived and restored; a Main Bot and a conversation
+    // that is not a Bot cannot (#96).
+    if (typeof archived === 'boolean') {
+      const bot = rt.botOf(id)
+      if (bot === undefined) throw new Error('Only a Bot is archived')
+      if (rt.isMain(id)) throw new Error(`A Main Bot is not archived; ${bot.name} stays on the team`)
+      if (archived) bot.archived = true
+      else delete bot.archived
+    }
     if (sectionId !== undefined) {
       if (sectionId === null || sectionId === '' || id === state.mainBotIds[0]) delete entry.sectionId
       else if (typeof sectionId === 'string' && (state.sections ?? []).some(sec => sec.id === sectionId)) entry.sectionId = sectionId

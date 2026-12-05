@@ -133,10 +133,9 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.note === b.note
   && a.onPage === b.onPage
 
-export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked, compact = false, grade, note, onOpen, onPage = false }) {
+export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked, compact = false, grade, note, onPage = false, onOpen }) {
   const id = bot.id
   const part = currentPart(bot)
-  const open = onOpen ?? (() => actions.openSession(id))
   const preview = useSessions(list => previewOf(list, part, roster.exchangeTurns[part]))
   const completionUnread = useBotCompletions(unread => unread[part] === true)
   const running = useSessionStatus(map => map.get(part)?.running === true)
@@ -146,6 +145,8 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   useMarkedUnread(id, active, marked, actions)
   const main = isMainOf(roster, id)
   const tile = roster.mainBotId === id
+  // A professional Bot opens its card; a Main Bot still opens its own conversation.
+  const open = onOpen ?? (main || typeof actions.openBot !== 'function' ? () => actions.openSession(id) : () => actions.openBot(id))
   const fgApproval = useApproval(
     useWork,
     useComputer,
