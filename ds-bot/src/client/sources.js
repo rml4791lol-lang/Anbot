@@ -47,6 +47,22 @@ export function indexRoster(value) {
   return { ...value, agents: value.agents ?? [], sections: value.sections ?? [], byId, roomsById, agentsById, agentOf, ready: true }
 }
 
+// Put the live grade letters from an unchanged poll onto the roster's Bot rows, both
+// `bots` and the `byId` aliases the column reads. A letter that is gone removes the
+// `grade` key, so the ring disappears. Other Bot fields and other roster slices stay
+// as they were; a roster whose letters did not move returns null and nothing is set.
+export function withGrades(roster, grades = {}) {
+  if (!roster?.ready || !Array.isArray(roster.bots)) return null
+  const changed = roster.bots.some(bot => (bot.grade ?? undefined) !== (grades[bot.id] ?? undefined))
+  if (!changed) return null
+  const bots = roster.bots.map(bot => {
+    const { grade: _grade, ...rest } = bot
+    return grades[bot.id] === undefined ? rest : { ...rest, grade: grades[bot.id] }
+  })
+  const next = indexRoster({ ...roster, bots })
+  return { bots: next.bots, byId: next.byId }
+}
+
 // Whether a main-view Session id belongs to the team's DSH Agent: the conversation
 // group then stays withdrawn while the shell keeps the sidebar. Before the roster
 // arrives, the ids cached from the last pull answer.

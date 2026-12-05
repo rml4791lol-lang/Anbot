@@ -167,10 +167,11 @@ test('the wide column runs Anbot, the fixed entries, then the tiers with counts'
   const entryNodes = entriesOf(tree)
   assert.equal(entryNodes.length, SIDE_ENTRIES.length)
   assert.deepEqual(JSON.parse(JSON.stringify(entryNodes.map(node => node.props.label).map(textOf))), JSON.parse(JSON.stringify(sideEntries('schedules', actions).map(entry => entry.label))))
-  assert.deepEqual(JSON.parse(JSON.stringify(entryNodes.map(node => node.props.active))), [false, true, false])
+  assert.deepEqual(JSON.parse(JSON.stringify(entryNodes.map(node => node.props.active))), [false, true, false, false])
   assert.equal(textOf(entryNodes[0].props.label), 'Workbench')
   assert.equal(textOf(entryNodes[1].props.label), 'Automation')
-  assert.equal(textOf(entryNodes[2].props.label), 'Plugins')
+  assert.equal(textOf(entryNodes[2].props.label), 'Dex')
+  assert.equal(textOf(entryNodes[3].props.label), 'Plugins')
   const tiers = walk(tree, node => node.type?.name === 'TierLabel')
   assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => textOf(node.props.children)))), ['Leads', 'Anbot direct', 'Group chats', 'DSH Agents', 'Archived'])
   assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => node.props.count))), [2, 2, 1, 1, 1])
@@ -200,6 +201,15 @@ test('a main panel leaves exactly one current entry in the column', () => {
   const chat = currentOf(render({ panel: null, active: 'anbot' }).tree)
   assert.equal(chat.length, 1)
   assert.equal(chat[0].props['data-bot-id'], 'anbot')
+})
+
+test('the dex entry sits between Automation and Plugins, opens the dex panel and marks it current', () => {
+  const { tree } = render({ panel: 'dex' })
+  const entries = entriesOf(tree)
+  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => textOf(node.props.label)))), ['Workbench', 'Automation', 'Dex', 'Plugins'])
+  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => node.props.active))), [false, false, true, false])
+  entries[2].props.onClick()
+  assert.deepEqual(calls.filter(call => call[0] === 'panel').at(-1), ['panel', 'dex'])
 })
 
 test('leads fold their professional Bots closed, and the chevron opens them', () => {
@@ -339,7 +349,7 @@ test('the rail keeps the collapse switch, the card, icon entries and the rows', 
   assert.equal(walk(railTop, node => node.type?.name === 'BotRow').length, 1)
   const entries = entriesOf(railTop)
   assert.equal(entries.length, SIDE_ENTRIES.length)
-  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => node.props.rail))), [true, true, true])
+  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => node.props.rail))), JSON.parse(JSON.stringify(SIDE_ENTRIES.map(() => true))))
   assert.ok(walk(railTop, node => classes(node).includes('bt-rail-sep'))[0])
   assert.equal(walk(tree, node => classes(node).includes('bt-tier-label')).length, 0)
   assert.equal(walk(tree, node => node.type?.name === 'LeadBlock').length, 0)

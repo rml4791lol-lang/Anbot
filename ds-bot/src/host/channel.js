@@ -117,7 +117,7 @@ export function install(rt) {
   // changes the view without a new revision.
   const modelsKey = () => `${rt.cachedCatalog().map(entry => `${entry.ref}${entry.needsKey ? '!' : ''}${entry.reasoning ? `:${JSON.stringify(entry.reasoning)}` : ''}`).join(',')}|${rt.cachedDefault() ?? ''}`
   const publicCards = cards => Object.fromEntries(Object.entries(cards ?? {}).map(([sessionId, { imOrigin, ...card }]) => [sessionId, card]))
-  const view = () => ({
+  const view = (grades = rt.growthDex?.gradesFor?.() ?? {}) => ({
     revision: state.revision,
     workspaceId: state.workspaceId ?? null,
     // `mainBotId` is the first Main Bot, which the sidebar shows as its tile.
@@ -129,8 +129,10 @@ export function install(rt) {
     bots: Object.values(state.bots).map(({ segments, kickoff, openParts, tasks: _rawTasks, taskSpec: _taskSpec, checkpoints: _checkpoints, checkpointPreviews: _checkpointPreviews, checkpointRestore: _checkpointRestore, workflowEvidence: _workflowEvidence, ...bot }) => {
       const tail = rt.chatTail(rt.chatOf(bot.id))
       const botTasks = rt.taskViewOf?.(state.bots[bot.id]) ?? []
+      // The column's ring and the dex card read the same host-computed grade.
       return {
         ...bot, sessionId: rt.chatOf(bot.id), parts: (segments ?? []).map(segment => segment.sessionId),
+        ...(grades[bot.id] === undefined ? {} : { grade: grades[bot.id] }),
         ...(botTasks.length > 0 ? { tasks: botTasks } : {}),
         ...(kickoff ? { waiting: true } : {}),
         // `engine` is the Bot's local-agent route, present only on abots.
@@ -203,7 +205,7 @@ export function install(rt) {
   // running; `work`: per Bot, the turn it runs and its tool; per group, the members whose
   // turn there runs; the approvals waiting; per Bot, who it waits for to hand back work;
   // and per Session, when its running turn began.
-  const live = () => ({
+  const live = (grades) => ({
     secretStore: rt.secretStoreStatus(),
     secrets: rt.secretsView(),
     activity: rt.activityView(),
@@ -227,6 +229,10 @@ export function install(rt) {
     // other dsh can quit while this window stays open and this host takes the lock
     // over — so a window learns that it may write again without a reload.
     readOnly: rt.readOnly() ?? null,
+    // A grade can change without a save when the 180-day window leaves a day behind;
+    // the state revision does not move, so the same letters ride on live() for the
+    // unchanged poll. Computed once per answer with the same read model as the page.
+    grades: grades ?? rt.growthDex?.gradesFor?.() ?? {},
     // Computer use live state: per-Bot control, leases, pending app cards and holds.
     // Named apart from the state view's `computer`: the live answer merges into the
     // same object and would wipe its `enabled` and `provider` fields.
@@ -251,15 +257,15 @@ export function install(rt) {
   let liveCache = null
   let activityArchiveCache = { key: null, lines: [], warnings: [] }
   const activityLedgerCache = new Map()
-  const liveAnswer = () => {
-    const value = live()
+  const liveAnswer = (grades) => {
+    const value = live(grades)
     const json = JSON.stringify(value)
     if (liveCache?.json === json) return liveCache
     return liveCache = { key: `${liveRun}:${++liveSeq}`, value, json }
   }
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
-  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'plan'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'dex-list', 'dex-detail', 'dex-evidence', 'plan'])
   READS.add('chatgpt')
 
   const teamActivitySnapshot = (now = Date.now()) => {
@@ -463,7 +469,10 @@ export function install(rt) {
           if (readOnly === undefined) await rt.bootstrap()
           await rt.catalog()
           await rt.loadSecrets()
-          const answer = liveAnswer()
+          // One evidence pass for the answer, whether it is a full view or the live
+          // fields of an unchanged poll.
+          const grades = rt.growthDex?.gradesFor?.() ?? {}
+          const answer = liveAnswer(grades)
           const { api: _, ...remoteLive } = answer.value
           const liveValue = remote ? remoteLive : answer.value
           if (body.since === state.revision && (body.models === undefined || body.models === modelsKey())) {
@@ -471,7 +480,7 @@ export function install(rt) {
             return ok({ revision: state.revision, unchanged: true, liveKey: answer.key, ...liveValue })
           }
           // A phone asks for photos by reference and fetches each once (`avatar`).
-          const out = { ...view(), liveKey: answer.key, ...liveValue }
+          const out = { ...view(grades), liveKey: answer.key, ...liveValue }
           return ok(body.avatars === 'ref' ? rt.slimAvatars(out) : out)
         }
         case 'team-overview-insights':
@@ -582,6 +591,14 @@ export function install(rt) {
         }
         case 'bot-runtime':
           return ok(readModelPayload(await observeBotRuntime(rt, body.botId, body.sessionId)))
+        // Adopt the installed preset a Bot's saved copy was made from, after it changed.
+        case 'preset-update': {
+          await rt.load()
+          const bot = rt.botOf(String(body.botId ?? ''))
+          if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
+          if (bot.presetBinding !== undefined) await rt.refreshBotPreset(bot.presetBinding)
+          return ok(true)
+        }
         // A lead's paths for the lead page (#94): group Goals first, then its own.
         case 'bot-routes': {
           await rt.load()
@@ -589,6 +606,19 @@ export function install(rt) {
           if (rt.botOf(leadId) === undefined) return fail('Unknown Bot', 'bot/not-found')
           return ok(rt.routesOf(leadId))
         }
+        // The dex (#93): a read model over the roster and the growth evidence.
+        case 'dex-list':
+          await rt.load()
+          return ok(readModelPayload(rt.growthDex.list(body)))
+        case 'dex-detail':
+          await rt.load()
+          return ok(readModelPayload(rt.growthDex.detail(body.id)))
+        case 'dex-evidence':
+          await rt.load()
+          return ok(readModelPayload(rt.growthDex.evidencePage(body.id, body.page, body.pageSize)))
+        case 'dex-remark':
+          await rt.load()
+          return ok(await rt.growthDex.setRemark(body.id, body.text))
         case 'bot-worktree-takeover':
           await workspaceHold.change(body.botId, true)
           return ok(workspaceHold.view(body.botId))

@@ -650,6 +650,9 @@ export function install(rt) {
         },
       } : {}),
     })
+    // Growth evidence is the host's; a failure while writing it stays with the
+    // evidence ledger and never holds up the work's reply.
+    rt.noteGrowthHandoff?.({ id, work, verification, abandoned: extra.abandoned === true })
     rememberClosed(id, { id, ref: work.ref, from: work.from, to: work.to, status: 'closed', at: Date.now() })
     // What it still waits for comes back to it alone.
     for (const child of Object.values(works())) if (child.parent === id) delete child.parent
