@@ -221,7 +221,7 @@
 | `dex-list` | `{ grade?: Grade, evolvable?: boolean, search?: string }` | `DexEntry[]`，按 `no` 升序 |
 | `dex-detail` | `{ id: string }` | `BotDetail` |
 | `dex-evidence` | `{ id: string, page?: number, pageSize?: number }` | `Evidence[]`，最新在前；`page` 从 0 起，默认每页 20、最多 100 |
-| `dex-remark` | `{ id: string, text: string }` | `null`（`text` 为空即清除备注） |
+| `dex-remark` | `{ id: string, text: string }` | `null`（`text` 为空即清除备注；最多 200 字） |
 
 `dex-list`、`dex-detail`、`dex-evidence` 是读接口，在只读窗口里照常工作；`dex-remark` 是写接口，只读窗口拒绝。不是本团队的 `id` 得到 `bot/not-found`。`dex-evidence` 不返回证据记录里的宿主字段 `model`。
 

@@ -46,7 +46,15 @@ export function gradeAt(bound, samples) {
   return grade
 }
 
-const combined = (completionBound, fitBound, samples) => {
+// A dimension with no applicable samples does not cap the other: the grade comes from
+// the dimension that has samples (the build commander's decision, 2026-12-05).
+const combined = (completionBound, completionSamples, fitBound, fitSamples, gateSamples = true) => {
+  const hasCompletion = completionSamples > 0
+  const hasFit = fitSamples > 0
+  if (!hasCompletion && !hasFit) return { letter: 'F', cappedBy: null }
+  const samples = gateSamples ? Math.min(...[completionSamples, fitSamples].filter(count => count > 0)) : undefined
+  if (!hasFit) return { letter: gradeAt(completionBound, samples), cappedBy: null }
+  if (!hasCompletion) return { letter: gradeAt(fitBound, samples), cappedBy: null }
   const weakBound = Math.min(completionBound, fitBound)
   const weakest = gradeAt(weakBound, samples)
   const weighted = gradeAt(WEIGHTS.completion * completionBound + WEIGHTS.fit * fitBound, samples)
@@ -59,19 +67,20 @@ const combined = (completionBound, fitBound, samples) => {
 }
 
 // What an upgrade may reach: the lower bound of real evidence only.
-export function lowerTarget(completion, fit, samples) {
+export function lowerTarget(completion, fit) {
   const c = wilson(completion.passed, completion.samples)
   const f = wilson(fit.passed, fit.samples)
-  return combined(c.lower, f.lower, samples)
+  return combined(c.lower, completion.samples, f.lower, fit.samples)
 }
 
 // What a downgrade may fall to: the upper bound over real evidence plus the start's
-// pseudo-counts, the start grade's minimum samples counted as all-successful in both
-// dimensions. The upper bound ignores minimum samples.
+// pseudo-counts, the start grade's minimum samples counted as all-successful in the
+// dimensions that have evidence. A dimension with no samples stays out of the grade,
+// so it does not receive pseudo-counts either.
 export function upperTarget(completion, fit, pseudo) {
-  const c = wilson(completion.passed + pseudo, completion.samples + pseudo)
-  const f = wilson(fit.passed + pseudo, fit.samples + pseudo)
-  return combined(c.upper, f.upper, undefined)
+  const c = wilson(completion.passed + (completion.samples > 0 ? pseudo : 0), completion.samples + (completion.samples > 0 ? pseudo : 0))
+  const f = wilson(fit.passed + (fit.samples > 0 ? pseudo : 0), fit.samples + (fit.samples > 0 ? pseudo : 0))
+  return combined(c.upper, completion.samples, f.upper, fit.samples, false)
 }
 
 // The two dimensions as the view shows them: lower, upper, samples, passed.
@@ -84,12 +93,16 @@ export function dimsOf(completion, fit) {
   ]
 }
 
-// What is missing before the next grade, in the design's three Need shapes.
+// What is missing before the next grade, in the design's three Need shapes. A
+// dimension nothing applied to is left out while the other has samples; with no
+// samples at all both are named, so the zero-sample first road stays complete.
 export function needsFor(letter, dims) {
   const next = nextGrade(letter)
   if (letter === 'A' || INDEX[next] <= INDEX[letter]) return { letter: 'A', need: [{ kind: 'closed' }] }
+  const applicable = dims.filter(dim => dim.samples > 0)
+  const judged = applicable.length > 0 ? applicable : dims
   const need = []
-  for (const dim of dims) {
+  for (const dim of judged) {
     if (dim.samples < MIN_SAMPLES[next]) need.push({ kind: 'samples', dim: dim.key, left: MIN_SAMPLES[next] - dim.samples })
     else if (dim.lower < LINES[next]) need.push({ kind: 'bound', dim: dim.key, lower: dim.lower, line: LINES[next] })
   }
@@ -135,20 +148,23 @@ export function replayGrade({ start = 'F', points = [], now = Date.now() } = {})
   let cappedBy = null
   const changes = []
   const counts = counters()
-  const evaluate = (at) => {
+  const evaluate = (at, { upgrade = true } = {}) => {
     const completion = counts.completion
     const fit = counts.fit
-    const samples = Math.min(completion.samples, fit.samples)
-    const lower = lowerTarget(completion, fit, samples)
-    if (INDEX[lower.letter] > INDEX[letter]) {
-      const before = letter
-      letter = lower.letter
-      cappedBy = lower.cappedBy
-      changes.push({ at, from: before, to: letter })
-      return
+    const applicable = [completion.samples, fit.samples].filter(samples => samples > 0)
+    const samples = applicable.length > 0 ? Math.min(...applicable) : 0
+    if (upgrade) {
+      const lower = lowerTarget(completion, fit)
+      if (INDEX[lower.letter] > INDEX[letter]) {
+        const before = letter
+        letter = lower.letter
+        cappedBy = lower.cappedBy
+        changes.push({ at, from: before, to: letter })
+        return
+      }
     }
     const below = letter === 'F' ? undefined : GRADES[INDEX[letter] - 1]
-    if (below === undefined || completion.samples < MIN_SAMPLES[below]) return
+    if (below === undefined || samples < MIN_SAMPLES[below]) return
     const upper = upperTarget(completion, fit, pseudo)
     if (INDEX[upper.letter] < INDEX[letter]) {
       const before = letter
@@ -173,9 +189,11 @@ export function replayGrade({ start = 'F', points = [], now = Date.now() } = {})
       removePoint(counts, ordered[front])
       front += 1
     }
-    evaluate(now)
+    // The window leaving may only take grades down; a promotion needs new evidence.
+    evaluate(now, { upgrade: false })
   }
   const dims = dimsOf(counts.completion, counts.fit)
+  const applicable = dims.map(dim => dim.samples).filter(samples => samples > 0)
   return {
     letter,
     start: startGrade,
@@ -183,7 +201,7 @@ export function replayGrade({ start = 'F', points = [], now = Date.now() } = {})
     dims,
     next: needsFor(letter, dims),
     changes,
-    samples: Math.min(counts.completion.samples, counts.fit.samples),
+    samples: applicable.length > 0 ? Math.min(...applicable) : 0,
   }
 }
 

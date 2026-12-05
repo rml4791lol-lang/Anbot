@@ -2992,8 +2992,6 @@ var JA = {
   "Flagship": "旗艦",
   "Industry lead": "業界主力",
   "Pro Bot": "プロ Bot",
-  "Native agent": "ネイティブエージェント",
-  "From the market": "マーケットから",
   "Completion": "完成度",
   "Fit": "適合",
   "Base": "基本形態",
@@ -3036,6 +3034,7 @@ var JA = {
   "{success}% success, {info}% known": "成功率 {success}%、既知 {info}%",
   "Could not load the evidence.": "根拠を読み込めませんでした。",
   "No evidence in this dimension yet": "この評価軸の根拠はまだありません",
+  "Nothing applied": "適用できる根拠がありません",
   "Show more evidence": "さらに根拠を表示",
   "Add a remark": "備考を追加",
   "No samples": "サンプルなし",
@@ -6847,8 +6846,6 @@ var KO = {
   "Flagship": "플래그십",
   "Industry lead": "업계 주력",
   "Pro Bot": "프로 Bot",
-  "Native agent": "네이티브 Agent",
-  "From the market": "마켓에서",
   "Completion": "완성도",
   "Fit": "적합도",
   "Base": "기본 형태",
@@ -6891,6 +6888,7 @@ var KO = {
   "{success}% success, {info}% known": "성공률 {success}%, 파악도 {info}%",
   "Could not load the evidence.": "근거를 불러오지 못했습니다.",
   "No evidence in this dimension yet": "이 차원에는 아직 근거가 없음",
+  "Nothing applied": "적용되는 근거가 없습니다",
   "Show more evidence": "근거 더 보기",
   "Add a remark": "메모 추가",
   "No samples": "샘플 없음",
@@ -10701,8 +10699,6 @@ var ES = {
   "Flagship": "Insignia",
   "Industry lead": "Líder del sector",
   "Pro Bot": "Bot profesional",
-  "Native agent": "Agente nativo",
-  "From the market": "Del mercado",
   "Completion": "Finalización",
   "Fit": "Ajuste",
   "Base": "Base",
@@ -10745,6 +10741,7 @@ var ES = {
   "{success}% success, {info}% known": "{success}% de éxito, {info}% conocido",
   "Could not load the evidence.": "No se pudo cargar la evidencia.",
   "No evidence in this dimension yet": "Aún no hay evidencia en esta dimensión",
+  "Nothing applied": "No hubo evidencia aplicable",
   "Show more evidence": "Mostrar más evidencia",
   "Add a remark": "Añadir una nota",
   "No samples": "Sin muestras",
@@ -14510,8 +14507,6 @@ var FR = {
   "Flagship": "Fleuron",
   "Industry lead": "Leader du secteur",
   "Pro Bot": "Bot pro",
-  "Native agent": "Agent natif",
-  "From the market": "Du marché",
   "Completion": "Achèvement",
   "Fit": "Adéquation",
   "Base": "Base",
@@ -14554,6 +14549,7 @@ var FR = {
   "{success}% success, {info}% known": "{success} % de réussite, {info} % connu",
   "Could not load the evidence.": "Impossible de charger les preuves.",
   "No evidence in this dimension yet": "Pas encore de preuve dans cette dimension",
+  "Nothing applied": "Aucune preuve applicable",
   "Show more evidence": "Afficher plus de preuves",
   "Add a remark": "Ajouter une note",
   "No samples": "Aucun échantillon",
@@ -18364,8 +18360,6 @@ var DE = {
   "Flagship": "Flaggschiff",
   "Industry lead": "Branchenführer",
   "Pro Bot": "Profi-Bot",
-  "Native agent": "Nativer Agent",
-  "From the market": "Aus dem Markt",
   "Completion": "Abschluss",
   "Fit": "Passung",
   "Base": "Grundform",
@@ -18408,6 +18402,7 @@ var DE = {
   "{success}% success, {info}% known": "{success} % Erfolg, {info} % bekannt",
   "Could not load the evidence.": "Nachweise konnten nicht geladen werden.",
   "No evidence in this dimension yet": "Noch kein Nachweis in dieser Dimension",
+  "Nothing applied": "Keine passenden Nachweise",
   "Show more evidence": "Mehr Nachweise anzeigen",
   "Add a remark": "Notiz hinzufügen",
   "No samples": "Keine Stichproben",
@@ -21887,8 +21882,6 @@ var ZH = {
   "Flagship": "旗舰",
   "Industry lead": "行业主力",
   "Pro Bot": "专业 Bot",
-  "Native agent": "原生 agent",
-  "From the market": "来自市场",
   "Completion": "完成度",
   "Fit": "适配",
   "Base": "基础形态",
@@ -21931,6 +21924,7 @@ var ZH = {
   "{success}% success, {info}% known": "预判成功率 {success}%，信息完整度 {info}%",
   "Could not load the evidence.": "证据加载失败。",
   "No evidence in this dimension yet": "这个维度还没有证据",
+  "Nothing applied": "没有适用的样本",
   "Show more evidence": "显示更多证据",
   "Add a remark": "加备注",
   "No samples": "没有样本",
@@ -58801,7 +58795,7 @@ function detailOf(raw) {
     lineage: list(entry.lineage).map(formOf).filter(Boolean),
     loadout: list(entry.loadout).filter((item) => typeof item === "string"),
     quotes: list(entry.quotes).filter((quote) => quote !== null && typeof quote === "object"),
-    entry: list(entry.entry).filter((line) => typeof line === "string"),
+    entry: text(entry.entry),
     next: {
       letter: text(next.letter),
       need: list(next.need).map(needOf).filter(Boolean)
@@ -59084,7 +59078,7 @@ function Specimen({ entry, evidence, openDim, onDim, expanded, onEvidenceToggle,
               "div",
               null,
               (0, import_react75.createElement)("b", null, count2),
-              (0, import_react75.createElement)("p", null, entry.evidence === 0 ? t("Zero samples is F. Three verified tasks take it to E.") : t("Last {days} days. Every number opens its evidence.", { days: entry.windowDays })),
+              (0, import_react75.createElement)("p", null, entry.evidence === 0 && entry.grade.letter === "F" ? t("Zero samples is F. Three verified tasks take it to E.") : t("Last {days} days. Every number opens its evidence.", { days: entry.windowDays })),
               entry.next.need.length > 0 ? (0, import_react75.createElement)("p", { className: "bt-dex-next" }, nextLine(entry.next)) : null
             )
           )
@@ -59106,6 +59100,7 @@ function Specimen({ entry, evidence, openDim, onDim, expanded, onEvidenceToggle,
           (0, import_react75.createElement)("span", { className: "bt-dex-bar", "aria-hidden": true }, (0, import_react75.createElement)("i", { style: { "--v": `${dim.lower * 100}%` } })),
           (0, import_react75.createElement)("em", null, dim.samples === 0 ? "—" : String(Math.round(dim.lower * 100)))
         ),
+        dim.samples === 0 ? (0, import_react75.createElement)("p", { className: "bt-dex-none" }, t("Nothing applied")) : null,
         openDim === dim.key ? (0, import_react75.createElement)(EvidenceList, { state: evidence, expanded, onToggle: onEvidenceToggle, onMore: onEvidenceMore, onRetry: onEvidenceRetry }) : null
       ))),
       (0, import_react75.createElement)(
@@ -59124,7 +59119,7 @@ function Specimen({ entry, evidence, openDim, onDim, expanded, onEvidenceToggle,
           editing ? (0, import_react75.createElement)("input", {
             className: "bt-dex-input",
             defaultValue: remark,
-            maxLength: 40,
+            maxLength: 200,
             "aria-label": t("Remark"),
             autoFocus: true,
             onKeyDown: (event) => {
@@ -59151,6 +59146,7 @@ var useDefaultPref = () => "open";
 var useDefaultFrame = () => ({ viewport: typeof window === "undefined" ? 0 : window.innerWidth, sidebarWidth: FALLBACK_SIDEBAR_WIDTH });
 var useDefaultDrawer = () => false;
 var EMPTY_FILTER = { grade: "all", shiny: false, evolvable: false, q: "" };
+var EVIDENCE_PAGE_SIZE = 20;
 var isEverything = (filter) => filter.grade === "all" && !filter.shiny && !filter.evolvable && filter.q.trim() === "";
 function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefaultFrame, useUi = useDefaultDrawer, actions = {} }) {
   const pref = useSidebarPref((value) => value);
@@ -59235,14 +59231,14 @@ function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefaultFrame, 
     const id = currentId;
     setEvidence((state) => ({ ...state, status: "loading", page }));
     try {
-      const value = await call("dex-evidence", { id, page });
+      const value = await call("dex-evidence", { id, page, pageSize: EVIDENCE_PAGE_SIZE });
       if (seq !== evidenceSeq.current) return;
       const next = evidenceRowsOf(value);
       setEvidence((state) => ({
         rows: page === 0 ? next : [...state.rows, ...next],
         page,
         status: "ready",
-        done: next.length === 0
+        done: next.length < EVIDENCE_PAGE_SIZE
       }));
     } catch (error) {
       if (seq !== evidenceSeq.current) return;
@@ -59387,7 +59383,7 @@ var DEX_CSS = `
 .bt-dex-list{min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;padding:2px 4px 24px 2px}
 .bt-dex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:12px}
 .bt-dex-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:6px 10px 12px;border:0;border-radius:16px;background:var(--bt-card);color:var(--bt-ink);text-align:center;cursor:pointer;box-shadow:inset 0 0 0 .5px var(--bt-line);transition:box-shadow .14s ease,transform .2s cubic-bezier(.2,0,0,1),background-color .14s ease}
-.bt-dex-card:hover{background:color-mix(in srgb,var(--bt-hover) 55%,var(--bt-card));box-shadow:inset 0 0 0 .5px var(--bt-line-2),0 12px 24px -18px rgba(0,0,0,.5);transform:translateY(-2px)}
+.bt-dex-card:hover{background:color-mix(in srgb,var(--bt-hover) 55%,var(--bt-card));box-shadow:inset 0 0 0 .5px var(--bt-line),0 12px 24px -18px rgba(0,0,0,.5);transform:translateY(-2px)}
 .bt-dex-fig{position:relative;display:grid;place-items:center;width:100%;height:128px;margin-bottom:6px}
 .bt-dex-fig::before{content:"";position:absolute;left:50%;bottom:14px;width:116px;height:96px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--bt-ink) 9%,transparent),transparent);transition:opacity .2s ease}
 .bt-dex-card:hover .bt-dex-fig::before{opacity:.55}

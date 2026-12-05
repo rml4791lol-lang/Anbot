@@ -175,6 +175,36 @@ test('the next need names a bound below the line once the samples are there', ()
   ] })
 })
 
+test('the window leaving can only take a grade down, never promote without new evidence', () => {
+  // Three failures on days 0-2 and three passes on days 179-181: at day 185 the old
+  // failures are out of the window, but the final expiry evaluation must not turn the
+  // F they held into an E on its own.
+  const points = [
+    ...pointsOf(Array.from({ length: 3 }, () => BAD)),
+    ...pointsOf(Array.from({ length: 3 }, () => OK), 179),
+  ]
+  const result = replayGrade({ start: 'F', points, now: 185 * DAY_MS })
+  assert.equal(result.letter, 'F')
+  assert.deepEqual(result.changes, [])
+  assert.deepEqual(result.dims.map(dim => dim.samples), [3, 3])
+  assert.deepEqual(result.next, { letter: 'E', need: [] })
+})
+
+test('a dimension with no applicable samples does not cap the other dimension', () => {
+  // A workflow run has completion but no fit item; three clean runs are E, not F.
+  const runs = Array.from({ length: 3 }, (_, index) => ({ at: (index + 1) * DAY_MS, completion: true, fit: null }))
+  const three = replayGrade({ start: 'F', points: runs, now: 4 * DAY_MS })
+  assert.equal(three.letter, 'E')
+  assert.equal(three.cappedBy, null)
+  assert.deepEqual(three.dims.map(dim => [dim.key, dim.samples, dim.passed]), [['completion', 3, 3], ['fit', 0, 0]])
+  assert.deepEqual(three.next, { letter: 'D', need: [{ kind: 'samples', dim: 'completion', left: 2 }] })
+  // Thirty clean runs reach A on the dimension that has samples.
+  const many = Array.from({ length: 30 }, (_, index) => ({ at: (index + 1) * DAY_MS, completion: true, fit: null }))
+  const thirty = replayGrade({ start: 'F', points: many, now: 31 * DAY_MS })
+  assert.equal(thirty.letter, 'A')
+  assert.equal(thirty.cappedBy, null)
+})
+
 test('wilson is the one-sided 95% interval of the design note', () => {
   assert.deepEqual(wilson(0, 0), { lower: 0, upper: 1 })
   const interval = wilson(3, 3)

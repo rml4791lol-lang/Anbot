@@ -60,8 +60,8 @@ function Tag({ tag }) {
   return h('span', { className: `bt-dex-tag${kind}` }, tag.kind === 'remark' ? h(PencilIcon) : null, tag.text)
 }
 
-// The wall: one card per Bot. Selection shows in the detail column only: no ring and no
-// frame here, on hover or on the chosen card.
+// The wall: one card per Bot. Selection shows in the detail column only; hover lifts
+// the card with its background and shadow, adding no ring or frame.
 function Wall({ rows, selected, onOpen }) {
   return h('div', { className: 'bt-dex-grid' }, rows.map(entry => {
     const working = entry.status === 'working'
@@ -176,7 +176,7 @@ function Specimen({ entry, evidence, openDim, onDim, expanded, onEvidenceToggle,
           h('div', { className: 'bt-dex-gradeblock' }, h(GradeMark, { entry, large: true }),
             h('div', null,
               h('b', null, count),
-              h('p', null, entry.evidence === 0 ? t('Zero samples is F. Three verified tasks take it to E.') : t('Last {days} days. Every number opens its evidence.', { days: entry.windowDays })),
+              h('p', null, entry.evidence === 0 && entry.grade.letter === 'F' ? t('Zero samples is F. Three verified tasks take it to E.') : t('Last {days} days. Every number opens its evidence.', { days: entry.windowDays })),
               entry.next.need.length > 0 ? h('p', { className: 'bt-dex-next' }, nextLine(entry.next)) : null)))),
       h('div', { className: 'bt-dex-dimlist' }, entry.dims.map(dim => h('div', { key: dim.key, className: 'bt-dex-dimrow' },
         h('button', {
@@ -186,6 +186,7 @@ function Specimen({ entry, evidence, openDim, onDim, expanded, onEvidenceToggle,
           h('span', null, DIM[dim.key]()),
           h('span', { className: 'bt-dex-bar', 'aria-hidden': true }, h('i', { style: { '--v': `${dim.lower * 100}%` } })),
           h('em', null, dim.samples === 0 ? '—' : String(Math.round(dim.lower * 100)))),
+        dim.samples === 0 ? h('p', { className: 'bt-dex-none' }, t('Nothing applied')) : null,
         openDim === dim.key ? h(EvidenceList, { state: evidence, expanded, onToggle: onEvidenceToggle, onMore: onEvidenceMore, onRetry: onEvidenceRetry }) : null))),
       h('section', { className: 'bt-dex-sec' },
         h('div', { className: 'bt-dex-kv' }, h('span', null, t('Tags')),
@@ -193,7 +194,7 @@ function Specimen({ entry, evidence, openDim, onDim, expanded, onEvidenceToggle,
         h('div', { className: 'bt-dex-kv' }, h('span', null, t('Remark')),
           editing
             ? h('input', {
-              className: 'bt-dex-input', defaultValue: remark, maxLength: 40, 'aria-label': t('Remark'), autoFocus: true,
+              className: 'bt-dex-input', defaultValue: remark, maxLength: 200, 'aria-label': t('Remark'), autoFocus: true,
               onKeyDown: event => {
                 if (event.key === 'Enter') event.currentTarget.blur()
                 if (event.key === 'Escape') { event.currentTarget.value = remark; event.currentTarget.blur() }
@@ -212,6 +213,8 @@ const useDefaultFrame = () => ({ viewport: typeof window === 'undefined' ? 0 : w
 const useDefaultDrawer = () => false
 
 const EMPTY_FILTER = { grade: 'all', shiny: false, evolvable: false, q: '' }
+// The host's default page; a shorter answer is the last page.
+const EVIDENCE_PAGE_SIZE = 20
 const isEverything = filter => filter.grade === 'all' && !filter.shiny && !filter.evolvable && filter.q.trim() === ''
 
 export function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefaultFrame, useUi = useDefaultDrawer, actions = {} }) {
@@ -308,12 +311,12 @@ export function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefault
     const id = currentId
     setEvidence(state => ({ ...state, status: 'loading', page }))
     try {
-      const value = await call('dex-evidence', { id, page })
+      const value = await call('dex-evidence', { id, page, pageSize: EVIDENCE_PAGE_SIZE })
       if (seq !== evidenceSeq.current) return
       const next = evidenceRowsOf(value)
       setEvidence(state => ({
         rows: page === 0 ? next : [...state.rows, ...next],
-        page, status: 'ready', done: next.length === 0,
+        page, status: 'ready', done: next.length < EVIDENCE_PAGE_SIZE,
       }))
     } catch (error) {
       if (seq !== evidenceSeq.current) return
@@ -424,7 +427,7 @@ export const DEX_CSS = `
 .bt-dex-list{min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;padding:2px 4px 24px 2px}
 .bt-dex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:12px}
 .bt-dex-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:6px 10px 12px;border:0;border-radius:16px;background:var(--bt-card);color:var(--bt-ink);text-align:center;cursor:pointer;box-shadow:inset 0 0 0 .5px var(--bt-line);transition:box-shadow .14s ease,transform .2s cubic-bezier(.2,0,0,1),background-color .14s ease}
-.bt-dex-card:hover{background:color-mix(in srgb,var(--bt-hover) 55%,var(--bt-card));box-shadow:inset 0 0 0 .5px var(--bt-line-2),0 12px 24px -18px rgba(0,0,0,.5);transform:translateY(-2px)}
+.bt-dex-card:hover{background:color-mix(in srgb,var(--bt-hover) 55%,var(--bt-card));box-shadow:inset 0 0 0 .5px var(--bt-line),0 12px 24px -18px rgba(0,0,0,.5);transform:translateY(-2px)}
 .bt-dex-fig{position:relative;display:grid;place-items:center;width:100%;height:128px;margin-bottom:6px}
 .bt-dex-fig::before{content:"";position:absolute;left:50%;bottom:14px;width:116px;height:96px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--bt-ink) 9%,transparent),transparent);transition:opacity .2s ease}
 .bt-dex-card:hover .bt-dex-fig::before{opacity:.55}

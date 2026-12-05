@@ -54,9 +54,10 @@ A change to `index.js` or `src/host/` also runs the smoke bench from AGENTS.md.
   A filter that hides the chosen Bot falls back to the first visible one until it returns.
   The host filters `grade`, `evolvable` and `search`; the page narrows grade, shiny and
   evolvable again locally, so the wall stays honest if one of them moves server-side.
-- Down-drill: a dimension button opens `dex-evidence` page 0; `Show more evidence` asks the
-  next page and appends. Each record opens to its facts (source, outcome, completion, fit items,
-  counts, difficulty, blind, prediction, reference).
+- Down-drill: a dimension button opens `dex-evidence` page 0 with the host's page size; `Show more
+  evidence` asks the next page and appends, and a page shorter than 20 ends the paging. Each
+  record opens to its facts (source, outcome, completion, fit items, counts, difficulty, blind,
+  prediction, reference). A dimension with no applicable samples says `Nothing applied`.
 - Remark: posts `dex-remark` on blur or Enter, shows the new text at once, and rolls back with
   a note when the call fails (including `bot/read-only`).
 - No source, no picture: title, origin, form, shiny, evolve marker, quote, lineage and entry
@@ -78,7 +79,7 @@ All go through `POST /api/bot`, answered by `channel.js`; the three reads are in
 | `dex-list` | `{grade?, evolvable?, search?}` | `DexEntry[]`, ascending `no` |
 | `dex-detail` | `{id}` | `BotDetail` |
 | `dex-evidence` | `{id, page?, pageSize?}` | `Evidence[]`, newest first, page 0-based, 20 per page (max 100) |
-| `dex-remark` | `{id, text}` | `null`; empty text clears; at most 2000 characters |
+| `dex-remark` | `{id, text}` | `null`; empty text clears; at most 200 characters |
 
 Unsourced fields are `title: ''`, `origin: null`, `figure: null`, `form: null`, `shiny: false`,
 `offers: []`, `lineage: []`, `quotes: []`, `entry: ''`, no `quote`. `dex-evidence` returns the
@@ -132,10 +133,14 @@ were created from Chief's own chat. The group `发布组` (Chief admin, `工程�
 group Goal, `发布前检查`, to completion: three stages, one task each assigned to `工程师`, each
 stage one typed command check (`echo seeded-1/2/3`). `工程师` executed each check, Chief passed
 each stage with its evidence and completed the goal. `工程师` ended at grade E: 3 evidence rows,
-lower bound 0.526 on both dimensions. The walk then changed the remark to `发布检查跑得稳` and
-clicked Chief in the column to return to the conversation.
-Pictures in `docs/design/screenshots/dex/`: `app-dex-dark.png` (cards, Engineer detail, dark),
-`app-dex-light.png` (the same in light), `app-dex-en.png` (English labels, dark),
-`app-dex-evidence.png` (the evidence list with one record expanded), `app-dex-roster.png`
-(the roster layout), `proto-dex.png` (the confirmed prototype rendered from
+lower bound 0.526 on both dimensions. Later `宇航员` ran the mock `smoke-survey` workflow from its
+own chat and approved the one workflow tool request; that run is evidence with no fit item, so its
+fit dimension has no samples and the page says `没有适用的样本`. The walk then changed the remark
+to `发布检查跑得稳` and clicked Chief in the column to return to the conversation. The column's
+rings come from the same host grade: `工程师` shows E; Chief has no evidence, so it shows none.
+Pictures in `docs/design/screenshots/dex/`: `app-dex-dark.png` (cards, Engineer detail, the E ring
+in the column, dark), `app-dex-light.png` (the same in light), `app-dex-en.png` (English labels,
+dark), `app-dex-evidence.png` (the evidence list with one record expanded), `app-dex-roster.png`
+(the roster layout), `app-dex-empty-dim.png` (宇航员 with completion samples and `没有适用的样本`
+on fit), `proto-dex.png` (the confirmed prototype rendered from
 `docs/design/desktop-prototype/desktop-prototype.html#page=dex`).

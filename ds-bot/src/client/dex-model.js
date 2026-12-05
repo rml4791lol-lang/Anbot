@@ -91,7 +91,7 @@ export function detailOf(raw) {
     lineage: list(entry.lineage).map(formOf).filter(Boolean),
     loadout: list(entry.loadout).filter(item => typeof item === 'string'),
     quotes: list(entry.quotes).filter(quote => quote !== null && typeof quote === 'object'),
-    entry: list(entry.entry).filter(line => typeof line === 'string'),
+    entry: text(entry.entry),
     next: {
       letter: text(next.letter),
       need: list(next.need).map(needOf).filter(Boolean),

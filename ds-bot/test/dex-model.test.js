@@ -43,12 +43,13 @@ test('the detail keeps remark, next grade and the no-source fields empty rather 
     lineage: [{ id: 'engineer-base', kind: 'base', name: 'Engineer' }],
     loadout: ['Regression pack', 42],
     quotes: [{ id: 'q1', event: 'complete', text: 'Done.' }],
-    entry: ['Works alone at night.'],
+    entry: 'Works alone at night.',
     next: { letter: 'D', need: [{ kind: 'samples', dim: 'fit', left: 3 }, { kind: 'bound', dim: 'completion', lower: 0.52, line: 0.6 }, { kind: 'closed' }, { kind: 'noise' }] },
   })
   assert.equal(detail.remark, 'Owns the build')
   assert.deepEqual(detail.lineage, [{ id: 'engineer-base', kind: 'base', name: 'Engineer' }])
   assert.deepEqual(detail.loadout, ['Regression pack'])
+  assert.equal(detail.entry, 'Works alone at night.')
   assert.deepEqual(detail.next, { letter: 'D', need: [{ kind: 'samples', dim: 'fit', left: 3 }, { kind: 'bound', dim: 'completion', lower: 0.52, line: 0.6 }, { kind: 'closed' }] })
 })
 

@@ -80,18 +80,25 @@ const EVIDENCE = {
       fitItems: [{ key: 'inBudget', ok: true }], blind: true, difficulty: 3,
       predict: { info: 0.2, success: 0.9, by: 'assessor', at: '2026-12-01T00:00:00.000Z' },
     },
+    ...Array.from({ length: 20 }, (_, index) => ({
+      id: `goal:page:${index}`, at: '2026-11-30T08:00:00.000Z', source: 'goal', ref: { type: 'stage', id: `p${index}` },
+      outcome: 'done', completion: true,
+      fit: { rework: 0, corrections: 0, violations: 0, overBudget: null, overTime: null, ok: true },
+      fitItems: [{ key: 'firstPass', ok: true }], blind: false, difficulty: 1,
+    })),
   ],
   anbot: [],
   chef: [],
   painter: [],
 }
-const PAGE = 2
+// A test can replace the list the fake host serves.
+let ACTIVE = null
 const asked = []
 let failRemark = ''
 
 const detailOf = id => {
-  const entry = ENTRIES.find(item => item.id === id)
-  return { ...entry, remark: REMARKS[id], lineage: [], loadout: [], quotes: [], entry: [], next: NEXT[entry.grade.letter] }
+  const entry = ACTIVE.find(item => item.id === id)
+  return { ...entry, remark: REMARKS[id] ?? '', lineage: [], loadout: [], quotes: [], entry: '', next: NEXT[entry.grade.letter] }
 }
 
 globalThis.fetch = async (route, init) => {
@@ -100,15 +107,16 @@ globalThis.fetch = async (route, init) => {
   let value
   if (endpoint === 'dex-list') {
     const search = String(payload?.search ?? '').toLowerCase()
-    value = ENTRIES.filter(entry => (payload?.grade === undefined || entry.grade.letter === payload?.grade)
+    value = ACTIVE.filter(entry => (payload?.grade === undefined || entry.grade.letter === payload?.grade)
       && (!payload?.evolvable || entry.offers.length > 0)
-      && (!search || entry.name.toLowerCase().includes(search) || REMARKS[entry.id].toLowerCase().includes(search)))
+      && (!search || entry.name.toLowerCase().includes(search) || (REMARKS[entry.id] ?? '').toLowerCase().includes(search)))
   } else if (endpoint === 'dex-detail') {
     value = detailOf(payload?.id)
   } else if (endpoint === 'dex-evidence') {
     const all = EVIDENCE[payload?.id] ?? []
     const page = Number(payload?.page ?? 0)
-    value = all.slice(page * PAGE, (page + 1) * PAGE)
+    const size = Number(payload?.pageSize ?? 20)
+    value = all.slice(page * size, (page + 1) * size)
   } else if (endpoint === 'dex-remark') {
     if (payload?.text === failRemark) return { ok: true, json: async () => ({ ok: false, error: { code: 'bot/error', message: 'no' } }) }
     REMARKS[payload.id] = payload.text
@@ -125,6 +133,7 @@ const { DexView, DEX_CSS } = await import('../src/client/dex-view.js')
 
 beforeEach(() => {
   asked.length = 0
+  ACTIVE = ENTRIES
   REMARKS.engineer = 'Owns the build'
   failRemark = ''
 })
@@ -239,14 +248,46 @@ test('a zero-sample F says it has no samples and names the first stretch', async
   await view.unmount()
 })
 
+test('a B with zero evidence is not told it is an F', async () => {
+  ACTIVE = [card({
+    no: 5, id: 'newcomer', name: 'Newcomer', role: 'Test', tags: [],
+    grade: { letter: 'B', start: 'B', cappedBy: null }, dims: dims(0, 0, 0), evidence: 0,
+  })]
+  const view = await mount()
+  await view.click(cardOf(view, 'Newcomer'))
+  await settle()
+  assert.equal(view.$('.bt-dex-grade.lg b').textContent, 'B')
+  assert.doesNotMatch(textOf(view.$('.bt-dex-gradeblock p')), /Zero samples is F/)
+  assert.match(textOf(view.$('.bt-dex-gradeblock p')), /Last 180 days/)
+  await view.unmount()
+})
+
+test('a dimension with no applicable samples says nothing applied', async () => {
+  ACTIVE = [card({
+    no: 6, id: 'runner', name: 'Runner', role: 'Test', tags: [],
+    grade: { letter: 'B', start: 'F', cappedBy: null }, evidence: 5,
+    dims: [
+      { key: 'completion', lower: 0.82, upper: 0.96, samples: 5, passed: 5 },
+      { key: 'fit', lower: 0, upper: 1, samples: 0, passed: 0 },
+    ],
+  })]
+  const view = await mount()
+  await view.click(cardOf(view, 'Runner'))
+  await settle()
+  assert.equal(view.$('.bt-dex-grade.lg b').textContent, 'B')
+  assert.equal(view.$$('.bt-dex-dimrow .bt-dex-none').map(textOf).includes('Nothing applied'), true)
+  assert.equal(view.$('.bt-dex-dimrow:nth-child(2) .bt-dex-none').textContent, 'Nothing applied')
+  await view.unmount()
+})
+
 test('a number opens evidence from the evidence endpoint, each record opens its facts, and pages add up', async () => {
   const view = await mount()
   await view.click(cardOf(view, 'Engineer'))
   await settle()
   await view.click(view.$$('.bt-dex-dimbutton')[0])
   await settle()
-  assert.deepEqual(asked.filter(item => item.endpoint === 'dex-evidence').map(item => item.payload), [{ id: 'engineer', page: 0 }])
-  assert.equal(view.$$('.bt-dex-evidence li').length, 2)
+  assert.deepEqual(asked.filter(item => item.endpoint === 'dex-evidence').map(item => item.payload), [{ id: 'engineer', page: 0, pageSize: 20 }])
+  assert.equal(view.$$('.bt-dex-evidence li').length, 20)
   await view.click(view.$('.bt-dex-evrow'))
   await settle()
   assert.match(textOf(view.$('.bt-dex-facts')), /Outcome/)
@@ -256,9 +297,10 @@ test('a number opens evidence from the evidence endpoint, each record opens its 
   assert.match(textOf(view.$('.bt-dex-facts')), /First pass/)
   await view.click(button(view, 'Show more evidence'))
   await settle()
-  assert.deepEqual(asked.filter(item => item.endpoint === 'dex-evidence').map(item => item.payload), [{ id: 'engineer', page: 0 }, { id: 'engineer', page: 1 }])
-  assert.equal(view.$$('.bt-dex-evidence li').length, 3)
+  assert.deepEqual(asked.filter(item => item.endpoint === 'dex-evidence').map(item => item.payload), [{ id: 'engineer', page: 0, pageSize: 20 }, { id: 'engineer', page: 1, pageSize: 20 }])
+  assert.equal(view.$$('.bt-dex-evidence li').length, 23)
   assert.equal(textOf(view.$$('.bt-dex-evidence li')[2].querySelector('.bt-dex-evtext')), 'Workflow run')
+  assert.equal(button(view, 'Show more evidence'), undefined, 'a short page ends the paging')
   await view.unmount()
 })
 

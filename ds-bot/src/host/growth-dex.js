@@ -7,7 +7,7 @@ import { categoryOf } from '../shared/left-column.js'
 
 const DEFAULT_PAGE = 20
 const PAGE_MAX = 100
-const REMARK_MAX = 2000
+const REMARK_MAX = 200
 const WORKING = new Set(['thinking', 'searching', 'working', 'sending', 'orbit', 'alert'])
 
 const notFound = () => Object.assign(new Error('Unknown Bot'), { code: 'bot/not-found' })
@@ -127,7 +127,8 @@ export function install(rt) {
       if (wanted !== undefined && entry.grade.letter !== wanted) continue
       if (evolvable && entry.offers.length === 0) continue
       if (search !== '') {
-        const haystack = `${entry.name} ${remarkOf(bot)}`.toLowerCase()
+        // Name, title, every tag (the fixed category and the remark) and the remark.
+        const haystack = `${entry.name} ${entry.title} ${entry.tags.map(tag => tag.text).join(' ')}`.toLowerCase()
         if (!haystack.includes(search)) continue
       }
       entries.push(entry)
@@ -171,5 +172,16 @@ export function install(rt) {
     return null
   }
 
-  rt.growthDex = Object.freeze({ list, detail, evidencePage, setRemark })
+  // The current grade for the state payload and the column's rings: the same read
+  // model the page uses, computed here and never stored on the Bot. A Bot whose
+  // dimensions have no applicable samples has no grade to show.
+  const gradeOfBot = (id) => {
+    const bot = botOf(String(id ?? ''))
+    if (bot === undefined) return undefined
+    const now = Date.now()
+    const grade = gradeOf(bot, rowsOf(bot, now), now)
+    return grade.dims.some(dim => dim.samples > 0) ? grade : undefined
+  }
+
+  rt.growthDex = Object.freeze({ list, detail, evidencePage, setRemark, gradeOfBot })
 }

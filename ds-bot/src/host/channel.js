@@ -129,8 +129,11 @@ export function install(rt) {
     bots: Object.values(state.bots).map(({ segments, kickoff, openParts, tasks: _rawTasks, taskSpec: _taskSpec, checkpoints: _checkpoints, checkpointPreviews: _checkpointPreviews, checkpointRestore: _checkpointRestore, workflowEvidence: _workflowEvidence, ...bot }) => {
       const tail = rt.chatTail(rt.chatOf(bot.id))
       const botTasks = rt.taskViewOf?.(state.bots[bot.id]) ?? []
+      // The column's ring and the dex card read the same host-computed grade.
+      const growth = rt.growthDex?.gradeOfBot?.(bot.id)
       return {
         ...bot, sessionId: rt.chatOf(bot.id), parts: (segments ?? []).map(segment => segment.sessionId),
+        ...(growth === undefined ? {} : { grade: growth.letter }),
         ...(botTasks.length > 0 ? { tasks: botTasks } : {}),
         ...(kickoff ? { waiting: true } : {}),
         // `engine` is the Bot's local-agent route, present only on abots.
