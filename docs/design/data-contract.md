@@ -53,9 +53,9 @@
 | `mainBotIds` | `string[]` | `state.mainBotIds`（`ds-bot/src/host/store.js`） | 已有（`store.js`） |
 | `mainBotId` | `string \| null` | `view` 的 `mainBotIds[0] ?? null`（`ds-bot/src/host/channel.js`） | 已有（`channel.js`） |
 | `isMain` | `boolean` | `isMainOf`（`ds-bot/src/client/sources.js`） | 已有（`sources.js`） |
-| `routes` | `Route[]` | `routesOf(goals, leadId, offers)`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3 | 这次做（#95） |
+| `routes` | `Route[]` | `rt.routesOf(leadId)`（`ds-bot/src/host/routes.js`）；`routeOf`（`ds-bot/src/shared/left-column.js`）；设计说明 §10.3 | 这次做（#95） |
 
-`state.mainBotIds[0]` 是 Anbot，其余是负责人。群 Goal 存在 `room.goal`，页面用 `room.admin` 找到它；负责人自己的 Goal 存在负责人自己的名册条目上，和 `bot.tasks[]` 同一层（这次做 #95）。
+`state.mainBotIds[0]` 是 Anbot，其余是负责人。群 Goal 存在 `room.goal`，页面用 `room.admin` 找到它；负责人自己的 Goal 存在负责人自己的名册条目上，字段名 `goal`，和 `bot.tasks[]` 同一层，形状和群 Goal 一样（这次做 #95；这一版只读，不写）。
 
 ## Route（路径 / Goal）
 
@@ -86,7 +86,7 @@
 | `idle` | `boolean?` | 自动推进没有进展时写的 `idle`（`goals.js`） | 已有（`goals.js`） |
 | `events` | `object[]` | `touchGoal` 的 `events` | 已有（`goals.js`） |
 | `counter` | `object` | `newGoal` 的 `counter`（`stage`、`task`） | 已有（`goals.js`） |
-| `leadId` | `string` | 设计说明 §10.3；群 Goal 取 `room.admin`，负责人自己的 Goal 取条目 id | 这次做（#95） |
+| `leadId` | `string` | 设计说明 §10.3；群 Goal 取 `room.admin`，负责人自己的 Goal 取条目 id；`routesOf`（`ds-bot/src/host/routes.js`） | 这次做（#95） |
 
 ## Stage（阶段）
 
@@ -103,9 +103,9 @@
 | `verification` | `object` | `buildStage` 的 `verification`；`verifyStage` | 已有（`goals.js`） |
 | `evidence` | `string?` | `passGoal` 的 `stage.evidence` | 已有（`goals.js`） |
 | `passedAt` | `number?` | `passGoal` 的 `passedAt` | 已有（`goals.js`） |
-| `state` | `'done' \| 'working' \| 'review' \| 'blocked' \| 'evolve' \| 'next'` | `stageState`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3 | 这次做（#95） |
+| `state` | `'done' \| 'working' \| 'review' \| 'blocked' \| 'next'` | `stageStateOf`（`ds-bot/src/shared/left-column.js`）；原型 `stageState`；设计说明 §10.3；`evolve` 等进化邀请（#87） | 这次做（#95） |
 
-负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，这次做（#95）。
+负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，由 `ds-bot/src/shared/left-column.js` 的 `nodeOf` 产出、`ds-bot/src/host/routes.js` 的 `routesOf` 返回，这次做（#95）。
 
 ## Task（任务）
 
@@ -170,6 +170,20 @@
 | `cappedBy` | `'completion' \| 'fit' \| null` | 设计说明 §6；短板定级时是弱的那个维度 | 这次做（#87、#93） |
 
 `Grade` 只有这三项；`dims`、`evidence`、`windowDays` 在 DexEntry 上，和 `grade` 同层（设计说明 §6）。品级是证据推出来的状态，不是存起来给人改的字段（设计说明 §1、§3）。`next` 在 BotDetail 上。
+
+## Bot card（专业 Bot 的卡片，这次做 #96）
+
+只读接口 `bot-card {id}`（`POST /api/bot`）：一个专业 Bot 的近况。名字、角色、`managers`、`archived` 界面从名册读，不在这里重复。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `tasks` | `{ key, route, stage, task, state }[]` | `botCardOf`（`ds-bot/src/host/routes.js`）：每个管理者当管理员的群 `goal`，加上管理者自己的 `bot.goal`；按 `createdAt`、阶段、任务排。`route` 是 Goal 标题，`stage` 是阶段标题，`task` 是任务文字，`state` 是 `task.status`（`goals.js`） | 这次做（#96） |
+| `evidence` | `{ id, at, summary, state }[]` | `botCardOf`：这些任务上的 `task.evidence[]`，按 `at` 倒序。`state` 有 `passed` / `returned` / `waiting`：任务已完成是通过（对勾），在它阶段最近一次 `rework` 之前留下的被退回（叉），其余等验收（不画图标）；`at` 缺失时排最后且算等验收 | 这次做（#96） |
+| `skills` | `string[]` | `bot.skillShortlist` 的 `name`，按原顺序（`skill-shortlist.js`） | 这次做（#96） |
+| `said` | `string \| null` | `rt.chatTail(rt.chatOf(id))?.preview`（`ds-bot/src/host/parts.js`）；尾部还没读出来时为 `null`，界面不出这一块 | 这次做（#96） |
+| `grade` | `Grade \| null` | 图鉴读模型（#93）的 `growthDex.detail(id).grade`；读模型不在时是 `null`，界面不画圈 | 这次做（#93、#96） |
+
+归档和恢复走 `set-flags { id, archived }`（`ds-bot/src/host/roster.js` 的 `setFlags`）；只有专业 Bot 能归档，主 Bot 会被拒绝。卡片不带图鉴入口；「告诉{负责人}」在客户端 `tellAbout`（`ds-bot/src/client/index.js`）里打开第一个管理者的对话，并把 `About {name}:` 放进草稿。
 
 ## Dex（图鉴）
 

@@ -58,20 +58,20 @@ const stages = (...list) => list.map(state => ({ state }))
 const route = (...list) => ({ stages: stages(...list) })
 
 test('a lead line names the paths and what waits in them', () => {
-  assert.equal(leadLineOf({ routes: [], summary: { routes: 0, working: 0, stuck: 0 } }), '')
-  assert.equal(leadLineOf({ routes: [route('working'), route('done')], summary: { routes: 2, working: 1, stuck: 0 } }), '2 paths · 1 in progress')
-  assert.equal(leadLineOf({ routes: [route('stuck'), route('working')], summary: { routes: 2, working: 1, stuck: 1 } }), '2 paths · 1 blocked')
-  assert.equal(leadLineOf({ routes: [route('done'), route('pending', 'pending')], summary: { routes: 2, working: 0, stuck: 0 } }), '2 paths · 1/3 done')
+  assert.equal(leadLineOf({ routes: [], summary: { routes: 0, working: 0, blocked: 0 } }), '')
+  assert.equal(leadLineOf({ routes: [route('working'), route('done')], summary: { routes: 2, working: 1, blocked: 0 } }), '2 paths · 1 in progress')
+  assert.equal(leadLineOf({ routes: [route('blocked'), route('working')], summary: { routes: 2, working: 1, blocked: 1 } }), '2 paths · 1 blocked')
+  assert.equal(leadLineOf({ routes: [route('done'), route('pending', 'pending')], summary: { routes: 2, working: 0, blocked: 0 } }), '2 paths · 1/3 done')
 })
 
 test('a response without a summary counts its own stages', () => {
   assert.equal(leadLineOf([route('done'), route('pending')]), '2 paths · 1/2 done')
-  assert.equal(leadLineOf([route('stuck')]), '1 path · 1 blocked')
+  assert.equal(leadLineOf([route('blocked')]), '1 path · 1 blocked')
 })
 
 test('a route that arrives after mount updates the line when the roster revision moves', async () => {
   const calls = []
-  let answer = { routes: [], summary: { routes: 0, working: 0, stuck: 0 } }
+  let answer = { routes: [], summary: { routes: 0, working: 0, blocked: 0 } }
   const actions = { botRoutes: async (id) => { calls.push(id); return answer } }
   assert.equal(mount(['chef'], actions, 0).chef ?? '', '')
   await tick()
@@ -81,7 +81,7 @@ test('a route that arrives after mount updates the line when the roster revision
   assert.equal(mount(['chef'], actions, 0).chef ?? '', '')
   assert.deepEqual(calls, ['chef'])
   // A Goal or task changes the roster revision; the line arrives without an id change.
-  answer = { routes: [route('working')], summary: { routes: 1, working: 1, stuck: 0 } }
+  answer = { routes: [route('working')], summary: { routes: 1, working: 1, blocked: 0 } }
   mount(['chef'], actions, 1)
   await tick()
   assert.deepEqual(calls, ['chef', 'chef'])

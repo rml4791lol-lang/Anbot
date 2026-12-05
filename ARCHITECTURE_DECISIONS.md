@@ -337,6 +337,16 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The column order is Anbot card, fixed entries, leads and their professional Bots, Anbot direct, group chats, DSH Agent, archived.
 - **Reopen condition:** The owner decides to remove the DSH Agent row or move it.
 
+## ADR-029 — A lead's own Goal is one `goal` field on its roster entry, read only
+
+- **Status:** Accepted — the owner's brief for #95 fixes this version's shape; the owner may extend it
+- **Context:** Design §10.3 says a lead may open Goals of its own, stored on its roster entry at the same level as `bot.tasks[]`; it also says a lead may have several at once. #95 only reads them: no tool writes a lead's Goal until the lead-capability package (#112) lands. The brief for #95 names the field `goal` (one object, the same shape as a group Goal) and sorts a lead's routes by `createdAt`.
+- **Decision:** `rt.routesOf(leadId)` reads one Goal from `bot.goal`, not a list, and adds it after the Goals of groups the lead administers; all routes are sorted by `createdAt`. There is no new Bot tool and no write path in this version. A lead without a Goal gets an empty list and the page shows its empty state.
+- **Consequences:**
+  - Existing data needs no migration: nothing writes `bot.goal` yet.
+  - When #112 adds more than one own Goal, the field becomes a list and `routesOf` learns it; the page's node shape does not change.
+  - `bot-routes` returns the page's node shape (`label`, `state`, `how`, `by`, `reworks`, `passed`, `evidence`) beside the column's stage shape; states are `done`, `working`, `review`, `blocked` and `next`, with `evolve` reserved for #87.
+- **Reopen condition:** The owner or #112 decides a lead keeps several own Goals, or a writer needs a different field.
 ## ADR-030 — Plans: three tiers, a free record, and no limits
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it

@@ -18,6 +18,8 @@ import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from 
 import { installFrameWatch } from './frame-watch.js'
 import { HeaderPill } from './header.js'
 import { STAR_CSS, StarPage, sessionEventsPayload } from './star-page.js'
+import { LEAD_CSS, LeadPage } from './lead-page.js'
+import { BOT_CARD_CSS, BotCard } from './bot-card.js'
 import { watchAgentTerminals } from './agent-terminals.js'
 import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from './composer.js'
 import { CHATS_SOURCE, atSources } from './at-menu.js'
@@ -867,6 +869,32 @@ export function apply(ctx) {
       ctx.layout.selectPanel('star-map')
     },
     starMapBack: () => ctx.layout.selectPanel(null),
+    // A lead's page is a page of the main area; the column's lead row opens it.
+    openLead: (leadId) => { if (typeof leadId === 'string' && leadId !== '') ctx.layout.selectPanel(`lead:${leadId}`) },
+    // A professional Bot's card is a page of the main area; the column's row opens it.
+    openBot: (botId) => { if (typeof botId === 'string' && botId !== '') ctx.layout.selectPanel(`bot:${botId}`) },
+    // From a Bot's card: its first manager's conversation, with a sentence about the
+    // Bot in the composer. The draft is prepared on a borrowed reference before the
+    // navigation, as DSH's input service expects.
+    tellAbout: (leadId, botId) => {
+      const snapshot = roster.getSnapshot()
+      const lead = snapshot.byId?.[leadId]
+      const bot = snapshot.byId?.[botId]
+      if (lead === undefined || bot === undefined) return
+      const input = ctx.get('conversation')?.input
+      let reference
+      try { reference = ctx.sessions.retain(lead.sessionId ?? leadId, { source: 'botCard' }) } catch { reference = undefined }
+      if (reference !== undefined && typeof input?.requestDraftInitialization === 'function') {
+        try {
+          input.requestDraftInitialization(reference.binding, {
+            prompt: `${t('About {name}:', { name: bot.name })} `,
+            whenDraftExists: 'append',
+          })
+        } catch { /* a draft is a convenience; the conversation still opens */ }
+      }
+      actions.openSession(lead.id)
+      if (reference !== undefined) setTimeout(() => reference.release(), 0)
+    },
     starSessionSource: (sessionId) => ctx.sessions.binding(sessionId)?.eventSource,
     starSessionEvents: (sessionId, cursor) => call('session-events', sessionEventsPayload(sessionId, cursor)),
     toggleSidebar: () => { ctx.layout.toggleSidebar() },
@@ -1019,6 +1047,7 @@ export function apply(ctx) {
   actions.accountTheme = { getSnapshot: themeMode.getSnapshot, subscribe: themeMode.subscribe, setMode: mode => ctx.get('theme')?.setTheme?.(mode) }
   actions.accountLocale = () => ctx.get('locale')
   actions.botRoutes = leadId => call('bot-routes', { leadId })
+  actions.botCard = (botId, signal) => call('bot-card', { id: botId }, signal)
   // DS Bot's own Plugins panel works consistently in both the desktop app and plugin mode.
   actions.hasPlugins = () => true
   actions.openPlugins = (focus = null) => actions.openSettings('plugins', focus)
@@ -1502,6 +1531,8 @@ export function apply(ctx) {
     [TEAM_BOARD_CSS, 'team-board'],
     [TEAM_BOARD_HOST_CSS, 'team-board-host'],
     [STAR_CSS, 'star-map'],
+    [LEAD_CSS, 'lead-page'],
+    [BOT_CARD_CSS, 'bot-card'],
   ]
   // Settings outside Bot mode (Agent mode) brings Anbot's own rules and colors while it
   // shows; the shell overrides and DSH's tokens stay as Agent mode has them.
@@ -1529,6 +1560,47 @@ export function apply(ctx) {
       for (const off of offs) off()
     }
   }
+  // A lead's page gets one main-panel key per lead, `lead:<id>`, so the column's
+  // lead row opens it the way the phone's foot opens `phone`. The roster decides
+  // which keys are live; a lead that leaves the roster takes its key with it.
+  const installLeadPanels = () => {
+    const held = new Map()
+    const sync = () => {
+      const ids = (Array.isArray(roster.getSnapshot()?.mainBotIds) ? roster.getSnapshot().mainBotIds.slice(1) : [])
+        .filter(id => typeof id === 'string' && id !== '')
+      for (const [id, dispose] of held) if (!ids.includes(id)) { dispose(); held.delete(id) }
+      for (const id of ids) if (!held.has(id)) {
+        held.set(id, ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main', key: `lead:${id}`, inject: () => ({ ...face(), leadId: id }),
+        }, LeadPage)))
+      }
+    }
+    const off = roster.subscribe(sync)
+    sync()
+    return () => { off(); for (const dispose of held.values()) dispose(); held.clear() }
+  }
+  // A professional Bot's card gets one main-panel key per Bot, `bot:<id>`, the same
+  // way a lead's page gets `lead:<id>`. The roster decides which keys are live; a Bot
+  // that leaves the roster takes its key with it.
+  const installBotPanels = () => {
+    const held = new Map()
+    const sync = () => {
+      const snapshot = roster.getSnapshot()
+      const mains = Array.isArray(snapshot?.mainBotIds) ? snapshot.mainBotIds : []
+      const ids = (Array.isArray(snapshot?.bots) ? snapshot.bots : [])
+        .map(bot => bot?.id)
+        .filter(id => typeof id === 'string' && id !== '' && !mains.includes(id))
+      for (const [id, dispose] of held) if (!ids.includes(id)) { dispose(); held.delete(id) }
+      for (const id of ids) if (!held.has(id)) {
+        held.set(id, ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main', key: `bot:${id}`, inject: () => ({ ...face(), botId: id }),
+        }, BotCard)))
+      }
+    }
+    const off = roster.subscribe(sync)
+    sync()
+    return () => { off(); for (const dispose of held.values()) dispose(); held.clear() }
+  }
   const installShell = () => [
     () => { shellSheets += 1; return () => { shellSheets -= 1 } },
     ...SHELL_SHEETS.map(([text, tag]) => () => installCompiledStyles(text, tag)),
@@ -1537,6 +1609,8 @@ export function apply(ctx) {
     () => installTheme(),
     () => shadow('sidebar.workspaces', { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar),
     () => shadow('main', { key: 'star-map', inject: face }, StarPage),
+    () => installLeadPanels(),
+    () => installBotPanels(),
     () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
     () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
     () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
