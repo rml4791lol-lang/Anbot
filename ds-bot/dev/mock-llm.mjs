@@ -146,6 +146,15 @@ function decide(body) {
   // "笔记模式 <mode>" in the conversation makes later handoff notes misbehave:
   // 截断一次 / 缺节一次 fail the first attempt only, 总截断 / 总缺节 every attempt,
   // 失败 makes the call an error, 正常 goes back to good notes.
+  // The advisor: one fixed-format answer per review, with two items so the parser and
+  // the opinion card have something to show. It never calls a tool.
+  if (system.includes('You are the Anbot advisor')) {
+    const trigger = /^Trigger: (\w+)/m.exec(textOf(last?.content))?.[1] ?? 'turnEnd'
+    return [text(JSON.stringify({ items: [
+      { level: 'suggest', reason: `The digest for this ${trigger} turn leaves the parser change untested.`, where: 'turn 1' },
+      { level: 'optional', reason: 'Keep the closing report to one paragraph.' },
+    ] }))]
+  }
   // The context steward: "compact" while the latest user message says 阶段未完,
   // otherwise "switch".
   if (system.includes('You are the context steward')) {

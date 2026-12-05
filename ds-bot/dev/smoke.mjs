@@ -790,6 +790,53 @@ await step('a group chat is not offered the workflow tool', () => send(capabilit
     ?? expect((await api('state')).work.approvals.every(entry => entry.tool !== 'workflow'), 'a group round left a workflow approval')
 })
 
+// Advisor (#111): off by default, one review at a turn end, an opinion part the star map
+// can read, and a daily limit that stops the next ask.
+await step('the advisor is off by default', () => api('advisor-config', { botId: chief().id }), (config) => {
+  return expect(config.config.on === false && config.target === null && config.effective === false, `advisor was ${JSON.stringify(config)}`)
+})
+
+await step('the user turns on the advisor and picks a model', () => api('advisor-set', {
+  botId: chief().id, on: true, target: { kind: 'model', id: models.at(-1).ref },
+  triggers: { plan: false, stage: false, turnEnd: true, failure: false, manual: true },
+  scope: 'digest', delivery: 'show', limits: { perTurn: 1, tokensPerDay: 100_000 },
+}), (config) => {
+  return expect(config.effective === true && config.config.on === true && config.target?.id === models.at(-1).ref, `advisor was ${JSON.stringify(config)}`)
+    ?? expect(state().bots[chief().id]?.advisor?.on === true, 'the advisor record was not saved on the Bot')
+})
+
+await step('a turn end asks the advisor once and records the opinion', async () => {
+  const before = mockLog().length
+  await send(chief().id, '顾问看一眼')
+  await settle()
+  const usage = await api('advisor-usage', { botId: chief().id })
+  const sessionId = chief().sessionId ?? chief().id
+  const events = (await api('session-events', { sessionId })).events
+  const opinion = events.find(event => event.type === 'plugin:ds-bot/advisor-opinion' && event.data?.kind === 'advisor-opinion')
+  const advisorCalls = mockLog().slice(before).filter(call => String(call.last ?? '').includes('Trigger: turnEnd')).length
+  return { usage, opinion, advisorCalls }
+}, ({ usage, opinion, advisorCalls }) => {
+  return expect(advisorCalls === 1, `the advisor was asked ${advisorCalls} times`)
+    ?? expect(usage.reviews === 1 && usage.tokens > 0, `usage was ${JSON.stringify(usage)}`)
+    ?? expect(opinion?.data?.items?.length === 2, `opinion ${JSON.stringify(opinion?.data)}`)
+    ?? expect(opinion.data.items[0]?.level === 'suggest' && opinion.data.version === 1, 'the opinion format is wrong')
+})
+
+await step('the daily limit stops the next review', async () => {
+  const before = await api('advisor-usage', { botId: chief().id })
+  await api('advisor-set', { botId: chief().id, limits: { tokensPerDay: before.tokens } })
+  await send(chief().id, '再问一次顾问')
+  await settle()
+  const after = await api('advisor-usage', { botId: chief().id })
+  const sessionId = chief().sessionId ?? chief().id
+  const opinions = (await api('session-events', { sessionId })).events.filter(event => event.type === 'plugin:ds-bot/advisor-opinion').length
+  return { before, after, opinions, manual: await api('advisor-review', { botId: chief().id }) }
+}, ({ before, after, opinions, manual }) => {
+  return expect(after.exhausted === true && after.tokens === before.tokens && after.reviews === before.reviews, `usage moved to ${JSON.stringify(after)}`)
+    ?? expect(opinions === 1, `there are ${opinions} opinions`)
+    ?? expect(manual.reviewed === false && manual.reason === 'quota', `manual review answered ${JSON.stringify(manual)}`)
+})
+
 if (outFile) writeFileSync(outFile, `${JSON.stringify(transcript, null, 2)}\n`)
 console.log(failures.length === 0 ? `\nsmoke: all ${transcript.length} steps passed` : `\nsmoke: ${failures.length} failed\n${failures.join('\n')}`)
 process.exit(failures.length === 0 ? 0 : 1)
