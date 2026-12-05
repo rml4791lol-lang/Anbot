@@ -3,9 +3,10 @@
 // upstream, the proxy and the client are the test; the gateway runs in a child process when the
 // process-wide proxy policy matters.
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { createServer as createHttp } from 'node:http'
 import { createSecureServer as createHttp2 } from 'node:http2'
 import { createServer as createHttps } from 'node:https'
@@ -216,7 +217,7 @@ async function startChild(t, { upstream, proxy, ca, undiciTimeoutMs, headers, co
 async function tunnel(t, handler, { http2 = false } = {}) {
   const { cert, key } = selfSigned('upstream.example')
   const dir = mkdtempSync(join(tmpdir(), 'dsb-gateway-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const ca = join(dir, 'ca.pem')
   writeFileSync(ca, cert)
   const upstream = http2 ? createHttp2({ cert, key, allowHTTP1: true }, handler) : createHttps({ cert, key }, handler)

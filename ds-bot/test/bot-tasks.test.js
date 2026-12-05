@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import fs from 'node:fs'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -184,7 +185,7 @@ async function startEnv({ team: seededTeam = makeTeam(), existingHome, forkImpl,
   }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { home, workDir, ctx, rt, agentMap, deliveries, createdSessions, forkedCalls, archivedSessions, killedJobs, approvalRequests, presetApplies, tool, callApi, emit, stop }
 }
@@ -963,7 +964,7 @@ test('task_start workdir validates existence, data folder, private clashes, and 
   const privDir = join(extBase, 'secret-vault')
   mkdirSync(extDir, { recursive: true })
   mkdirSync(privDir, { recursive: true })
-  t.after(() => rmSync(extBase, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(extBase))
 
   let outcome = 'allowed-once'
   const team = makeTeam({

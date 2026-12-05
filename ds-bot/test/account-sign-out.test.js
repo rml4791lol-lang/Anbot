@@ -159,6 +159,42 @@ test('cancel closes the confirm without signing out', async () => {
   assert.deepEqual(side.calls, ['hasRunningAccountTasks'])
 })
 
+test('Sign in to DeepSeek shows only while the account plugin says signed out', () => {
+  const signIns = []
+  const actions = { signIn: () => signIns.push('signIn') }
+  const out = launcher({ status: 'signed-out', actions })
+  const item = out.item(out.render(), 'Sign in to DeepSeek')
+  assert.ok(item !== undefined)
+  item.props.onClick()
+  assert.deepEqual(signIns, ['signIn'])
+  const inside = launcher({ actions })
+  assert.equal(inside.item(inside.render(), 'Sign in to DeepSeek'), undefined)
+  // An account snapshot that has not answered yet is no sign-in.
+  const loading = launcher({ status: undefined, actions })
+  assert.equal(loading.item(loading.render(), 'Sign in to DeepSeek'), undefined)
+  const entryless = launcher({ status: 'signed-out', withEntry: false, actions })
+  assert.equal(entryless.item(entryless.render(), 'Sign in to DeepSeek'), undefined)
+})
+
+test('the account menu switches to classic Agent mode, and only where the surface can switch', () => {
+  const modes = []
+  const side = launcher({ actions: { setSurface: mode => modes.push(mode) } })
+  side.item(side.render(), 'Classic Agent mode').props.onClick()
+  assert.deepEqual(modes, ['agent'])
+  const plain = launcher()
+  assert.equal(plain.item(plain.render(), 'Classic Agent mode'), undefined)
+})
+
+test('the account menu opens team activity only when the host provides it', () => {
+  const activity = []
+  const side = launcher({ actions: { openTeamActivity: () => activity.push('activity') } })
+  assert.ok(side.item(side.render(), 'Team activity') !== undefined)
+  side.item(side.render(), 'Team activity').props.onClick()
+  assert.deepEqual(activity, ['activity'])
+  const none = launcher()
+  assert.equal(none.item(none.render(), 'Team activity'), undefined)
+})
+
 test('the menu opens the usage and update pages and the real functions', () => {
   const opened = []
   const side = launcher({ actions: { openSettings: page => opened.push(page), openTeamActivity: () => opened.push('activity'), setSurface: mode => opened.push(mode) } })

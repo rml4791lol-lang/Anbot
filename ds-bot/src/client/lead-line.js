@@ -33,9 +33,10 @@ export function useLeadRoutes(leadId, actions) {
   return routes
 }
 
-// The lines for every lead, read once as a group so the column does not refetch per render.
-// The result is kept raw and turned into text at render, so a language change relabels it.
-export function useLeadNotes(leads, actions) {
+// The lines for every lead, read once per roster revision so a new Goal or task
+// updates the line without one read per render. The raw result is kept and turned
+// into text at render, so a language change relabels it.
+export function useLeadNotes(leads, actions, revision) {
   const ids = (leads ?? []).map(lead => lead?.id ?? lead).filter(id => typeof id === 'string')
   const key = ids.join('|')
   const [results, setResults] = useState({})
@@ -48,6 +49,6 @@ export function useLeadNotes(leads, actions) {
       () => [id, null],
     ))).then((pairs) => { if (live) setResults(Object.fromEntries(pairs)) })
     return () => { live = false }
-  }, [key, actions])
+  }, [key, revision, actions])
   return Object.fromEntries(Object.entries(results).map(([id, result]) => [id, leadLineOf(result)]))
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -113,7 +114,7 @@ async function boot(home, seed) {
 // what a repeated request adds is everything else.
 const freshSends = agent => agent.calls.filter(([, message]) => !message?.content?.[0]?.text?.includes('restarted before it could reach you'))
 const tempHome = () => mkdtempSync(join(tmpdir(), 'ds-bot-request-'))
-const cleanup = home => rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+const cleanup = home => removeHome(home)
 
 test('a request with an id is delivered once, and a repeat gives the first receipt back', async (t) => {
   const home = tempHome()

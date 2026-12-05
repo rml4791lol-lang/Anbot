@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -31,7 +32,7 @@ function store(t, saved) {
   const ctx = { logger: { warn() {} }, effect() {} }
   const rt = { ctx, home, statePath: join(home, 'state.json'), autoRoomName: () => 'Room', retitleRoom: async () => {}, warn() {} }
   installStore(rt)
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   return { rt, home }
 }
 

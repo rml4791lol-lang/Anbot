@@ -22987,8 +22987,6 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     saveSection: (payload) => after(call2("section-save", payload)),
     reorderSections: (ids) => after(call2("section-order", { ids })),
     deleteSection: (id) => after(call2("section-delete", { id })),
-    beginSectionRename: (id) => ui.set((state) => ({ ...state, renameSection: id })),
-    endSectionRename: () => ui.set((state) => state.renameSection ? { ...state, renameSection: null } : state),
     deleteRoom: (id) => after(call2("delete-room", { id })),
     openMenu: (menu) => {
       ui.set((state) => ({ ...state, menu, palette: null }));
@@ -44606,14 +44604,19 @@ function tierOf(roster, botId) {
   if (mainIds.includes(botId)) return "lead";
   return "professional";
 }
-function ownerOf(roster, botId) {
-  if (tierOf(roster, botId) !== "professional") return void 0;
-  const mainIds = mainIdsOf(roster);
+var categoryOf = (bot) => BOT_CATEGORIES.includes(bot?.category) ? bot.category : "industry";
+function directStateOfBot(bot, mainIds) {
+  const mainList = Array.isArray(mainIds) ? mainIds : [];
+  const managers = managersOf(bot, mainList);
+  const anbotId = mainList[0] ?? null;
+  const category = categoryOf(bot);
+  const counted = managers.length === 0 || managers.length === 1 && managers[0] === anbotId;
+  return { counted, valid: counted && DIRECT_CATEGORIES.includes(category), managers, category, anbotId };
+}
+function directStateOf(roster, botId) {
   const bot = botsByIdOf(roster).get(botId);
-  const managers = managersOf(bot, mainIds);
-  if (managers.length > 0) return managers[0];
-  if (typeof bot.createdBy === "string" && mainIds.includes(bot.createdBy)) return bot.createdBy;
-  return mainIds[0];
+  if (bot === void 0 || tierOf(roster, botId) !== "professional") return void 0;
+  return directStateOfBot(bot, mainIdsOf(roster));
 }
 function pyramidOf(roster) {
   const mainIds = mainIdsOf(roster);
@@ -44623,26 +44626,27 @@ function pyramidOf(roster) {
   const unassigned = [];
   for (const bot of listOf(roster?.bots)) {
     if (bot === null || typeof bot !== "object" || tierOf(roster, bot.id) !== "professional") continue;
-    const managers = managersOf(bot, mainIds);
-    if (managers.length === 0) {
+    const state = directStateOfBot(bot, mainIds);
+    if (state.counted) {
       direct.push(bot);
-      unassigned.push(bot);
+      if (!state.valid) unassigned.push(bot);
       continue;
     }
-    const lead = leads.find((entry) => entry.id === managers[0]);
-    if (lead !== void 0) lead.bots.push(bot);
-    else direct.push(bot);
+    if (state.managers[0] === anbotId) direct.push(bot);
+    else {
+      const lead = leads.find((entry) => entry.id === state.managers[0]);
+      if (lead !== void 0) lead.bots.push(bot);
+      else direct.push(bot);
+    }
   }
   return { anbotId, leads, direct, unassigned };
 }
 function directCountOf(roster) {
   const mainIds = mainIdsOf(roster);
-  const anbotId = mainIds[0];
   let count = 0;
   for (const bot of listOf(roster?.bots)) {
     if (tierOf(roster, bot?.id) !== "professional") continue;
-    const managers = managersOf(bot, mainIds);
-    if (managers.length === 0 || managers.length === 1 && managers[0] === anbotId) count += 1;
+    if (directStateOfBot(bot, mainIds).counted) count += 1;
   }
   return count;
 }
@@ -44654,8 +44658,11 @@ function directCategoryEligible(category) {
 }
 function directCheck(roster, botId, { category } = {}) {
   const mainIds = mainIdsOf(roster);
-  const count = Math.max(0, directCountOf(roster) - (countedAsDirect(roster, botId) ? 1 : 0));
-  const name = botsByIdOf(roster).get(botId)?.name ?? "This Bot";
+  const bot = botsByIdOf(roster).get(botId);
+  const before = bot === void 0 ? void 0 : directStateOfBot(bot, mainIds);
+  const count = Math.max(0, directCountOf(roster) - (before?.counted ? 1 : 0));
+  const name = bot?.name ?? "This Bot";
+  const effective = category === void 0 ? "industry" : category;
   if (mainIds.length === 0 || count >= DIRECT_CAP) {
     return {
       ok: false,
@@ -44664,23 +44671,16 @@ function directCheck(roster, botId, { category } = {}) {
       message: `Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`
     };
   }
-  if (!directCategoryEligible(category)) {
+  if (!directCategoryEligible(effective)) {
     return {
       ok: false,
       reason: "category",
       code: "bot/direct-category",
-      message: category === void 0 ? `Anbot only leads research and thinking Bots directly; ${name}'s preset has no fixed category, so it cannot be Anbot direct. Give it to a lead instead.` : `Anbot only leads research and thinking Bots directly; ${name}'s fixed category is ${category}. Give it to a lead instead.`
+      message: `Anbot only leads research and thinking Bots directly; ${name}'s fixed category is ${effective}. Give it to a lead instead.`
     };
   }
   return { ok: true };
 }
-var countedAsDirect = (roster, botId) => {
-  const mainIds = mainIdsOf(roster);
-  const bot = botsByIdOf(roster).get(botId);
-  if (bot === void 0 || tierOf(roster, botId) !== "professional") return false;
-  const managers = managersOf(bot, mainIds);
-  return managers.length === 0 || managers.length === 1 && managers[0] === mainIds[0];
-};
 function stageStateOf(goal, index, facts = {}) {
   const stage = goal?.stages?.[index];
   if (stage === void 0) return void 0;
@@ -45054,7 +45054,7 @@ var ACCOUNT_MENU_CSS = `
 .bt-am-who b{display:block;font-size:15px;line-height:20px;font-weight:600}
 .bt-am-path{display:flex;align-items:center;gap:4px;min-width:0;margin-top:1px;color:var(--bt-ink-2);font-size:12px;line-height:18px}
 .bt-am-path>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-am .bt-am-copy{display:grid;place-items:center;flex:none;width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-2);cursor:pointer}
+.bt-am .bt-am-copy{display:grid;place-items:center;flex:none;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-2);cursor:pointer}
 .bt-am .bt-am-copy:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-am .bt-menu-sep{margin:3px 6px}
 .bt-am>button{min-height:32px;padding:6px 10px;border-radius:8px}
@@ -45093,7 +45093,7 @@ function useLeadRoutes(leadId, actions) {
   }, [leadId, actions]);
   return routes;
 }
-function useLeadNotes(leads, actions) {
+function useLeadNotes(leads, actions, revision) {
   const ids = (leads ?? []).map((lead) => lead?.id ?? lead).filter((id) => typeof id === "string");
   const key = ids.join("|");
   const [results, setResults] = (0, import_react48.useState)({});
@@ -45110,7 +45110,7 @@ function useLeadNotes(leads, actions) {
     return () => {
       live = false;
     };
-  }, [key, actions]);
+  }, [key, revision, actions]);
   return Object.fromEntries(Object.entries(results).map(([id, result]) => [id, leadLineOf(result)]));
 }
 
@@ -45133,6 +45133,7 @@ var nameIfCut = (event) => {
 var useFalse = () => false;
 var useEmptyArrayJson = () => "[]";
 var useNullJson = () => "null";
+var pinnedFirst = (items, itemOf = (item) => item) => items.map((item, index) => ({ item, index })).sort((a, b) => Number(Boolean(itemOf(b.item).pinned)) - Number(Boolean(itemOf(a.item).pinned)) || a.index - b.index).map(({ item }) => item);
 var useApproval = (useWork, useComputer, matchApproval, matchAsk) => {
   const useReadWork = useWork ?? useFalse;
   const useReadComputer = useComputer ?? useFalse;
@@ -45573,18 +45574,26 @@ function TeamSidebar(props) {
   }, [shown]);
   const wideContent = shown !== "rail";
   const main = roster.byId[roster.mainBotId];
+  const activeSession = useSessions((list) => {
+    let found = "";
+    for (const row of Object.values(list.byId ?? {})) if ((row?.retainedBy?.mainView ?? 0) > 0) found = row.id;
+    return found;
+  });
+  const visibleBot = (bot) => bot.hidden !== true || currentPart(bot) === activeSession;
   const pyramid = (0, import_react49.useMemo)(() => {
     const layers = pyramidOf(roster);
     return {
-      leads: layers.leads.map((layer) => ({ lead: roster.byId[layer.id], pros: layer.bots.filter((bot) => bot.archived !== true) })).filter((layer) => layer.lead !== void 0 && layer.lead.archived !== true),
-      direct: layers.direct.filter((bot) => bot.archived !== true)
+      leads: layers.leads.map((layer) => ({ lead: roster.byId[layer.id], pros: layer.bots.filter((bot) => bot.archived !== true && visibleBot(bot)) })).filter((layer) => layer.lead !== void 0 && layer.lead.archived !== true),
+      direct: layers.direct.filter((bot) => bot.archived !== true && visibleBot(bot))
     };
-  }, [roster]);
+  }, [roster, activeSession]);
   const [openLeads, setOpenLeads] = (0, import_react49.useState)({});
-  const leadNotes = useLeadNotes(pyramid.leads.map((layer) => layer.lead.id), actions);
-  const rooms = roster.rooms.filter((room2) => !room2.hidden);
-  const agents = roster.agents ?? [];
-  const archived = roster.bots.filter((bot) => bot.archived === true && bot.id !== roster.mainBotId);
+  const leadNotes = useLeadNotes(pyramid.leads.map((layer) => layer.lead.id), actions, roster.revision);
+  const leads = pinnedFirst(pyramid.leads, (layer) => layer.lead);
+  const direct = pinnedFirst(pyramid.direct);
+  const rooms = pinnedFirst(roster.rooms.filter((room2) => !room2.hidden));
+  const agents = pinnedFirst(roster.agents ?? []);
+  const archived = pinnedFirst(roster.bots.filter((bot) => bot.archived === true && bot.id !== roster.mainBotId && visibleBot(bot)));
   useListGlide(listRef, wideContent, Object.keys(openLeads).filter((id) => openLeads[id] === true).join("|"));
   useLandOnMainBot(roster, useSessions, actions);
   useReportReady(roster.ready, roster);
@@ -45844,7 +45853,7 @@ function TeamSidebar(props) {
     settingsButton,
     (0, import_react49.createElement)(UpdateButton, { useUpdate: props.useUpdate, actions, up: true })
   );
-  const leadRows = pyramid.leads.map(({ lead, pros }) => (0, import_react49.createElement)(LeadBlock, {
+  const leadRows = leads.map(({ lead, pros }) => (0, import_react49.createElement)(LeadBlock, {
     key: lead.id,
     lead,
     pros,
@@ -45854,8 +45863,8 @@ function TeamSidebar(props) {
     markedUnread,
     onToggle: () => setOpenLeads((value) => ({ ...value, [lead.id]: value[lead.id] !== true }))
   }));
-  const directRows = pyramid.direct.map((bot) => (0, import_react49.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }));
-  const railLeadRows = pyramid.leads.map(({ lead }) => (0, import_react49.createElement)(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }));
+  const directRows = direct.map((bot) => (0, import_react49.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }));
+  const railLeadRows = leads.map(({ lead }) => (0, import_react49.createElement)(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }));
   const roomRows = rooms.map((room2) => renderSidebarEntry({ kind: "room", item: room2 }, rowProps, markedUnread));
   const agentRows = agents.map((agent) => renderSidebarEntry({ kind: "agent", item: agent }, rowProps, markedUnread));
   const archivedRows = archived.map((bot) => (0, import_react49.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, marked: false }));
@@ -45872,9 +45881,9 @@ function TeamSidebar(props) {
       wideContent ? (0, import_react49.createElement)(
         import_react49.Fragment,
         null,
-        (0, import_react49.createElement)(TierLabel, { count: pyramid.leads.length }, t("Leads")),
+        (0, import_react49.createElement)(TierLabel, { count: leads.length }, t("Leads")),
         leadRows,
-        pyramid.direct.length > 0 ? (0, import_react49.createElement)(TierLabel, { count: pyramid.direct.length }, t("Anbot direct")) : null,
+        direct.length > 0 ? (0, import_react49.createElement)(TierLabel, { count: direct.length }, t("Anbot direct")) : null,
         directRows,
         rooms.length > 0 ? (0, import_react49.createElement)(TierLabel, { count: rooms.length }, t("Group chats")) : null,
         roomRows,
@@ -63378,24 +63387,6 @@ function VoiceMode({ sessionId, paneLeft, roster, actions, useSessions, useSessi
 
 // src/client/context-menu.js
 var import_react93 = require("react");
-var SECTION_COLORS = ["blue", "orange", "green", "violet", "rose"];
-function sectionMoveItems(entry, roster, actions) {
-  const sections = roster.sections ?? [];
-  return [
-    ...sections.map((sec) => [
-      sec.name,
-      FolderIcon,
-      () => actions.setFlags(entry.id, { sectionId: entry.sectionId === sec.id ? null : sec.id }),
-      false,
-      entry.sectionId === sec.id
-    ]),
-    entry.sectionId ? [t("Remove from section"), FolderIcon, () => actions.setFlags(entry.id, { sectionId: null })] : null,
-    [t("Move to new section…"), PlusIcon, async () => {
-      const sec = await actions.saveSection({ items: [entry.id] });
-      if (sec?.id) actions.beginSectionRename(sec.id);
-    }]
-  ].filter(Boolean);
-}
 var useNullWork2 = () => "null";
 function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
   useEscape(() => actions.closeMenu(), !leaving);
@@ -63423,14 +63414,13 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
     if (!box) return;
     setPlace({ left: Math.max(8, Math.min(menu.x, window.innerWidth - box.width - 8)), top: Math.max(8, Math.min(menu.y, viewBottom() - box.height - 8)) });
   }, [menu.x, menu.y, tick]);
-  const isSpecial = menu.kind === "agent" || menu.kind === "agent-session" || menu.kind === "section" || menu.kind === "section-add";
+  const isSpecial = menu.kind === "agent" || menu.kind === "agent-session";
   const bot = isSpecial ? void 0 : roster.byId[menu.id];
   const room2 = isSpecial ? void 0 : roster.roomsById[menu.id];
   const useReadWork = useWork ?? useNullWork2;
   const waitsRaw = useReadWork((work) => JSON.stringify(bot ? work.waiting?.[bot.id] ?? null : null));
   const waits = (0, import_react93.useMemo)(() => JSON.parse(waitsRaw), [waitsRaw]);
   if (menu.kind === "agent" || menu.kind === "agent-session") return (0, import_react93.createElement)(AgentMenu, { menu, roster, actions, leaving });
-  if (menu.kind === "section" || menu.kind === "section-add") return (0, import_react93.createElement)(SectionMenu, { menu, roster, actions, leaving });
   const entry = bot ?? room2;
   if (entry === void 0) return null;
   const isMainBot = isMainOf(roster, menu.id);
@@ -63443,7 +63433,6 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
       [t("Mark as Unread"), UnreadIcon, () => actions.markUnread(menu.id)],
       [isMuted(entry.id) ? t("Unmute notifications") : t("Mute notifications"), UnreadIcon, () => toggleMuted(entry.id)]
     ],
-    isTile ? [] : sectionMoveItems(entry, roster, actions),
     [
       bot ? [t("Rename Bot"), PencilIcon, () => actions.renameBot(bot.id)] : null,
       bot ? [t("Edit Bot"), GearIcon, () => actions.openSettings("bots", bot.id)] : null,
@@ -63460,17 +63449,15 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
     bot ? (waits?.waits ?? []).map((item) => [t("Give up waiting for {name}", { name: item.name ?? t("a Bot") }), SignOutIcon, () => actions.abandonWork(item.id)]) : [],
     [
       isMainBot ? null : [t("Hide from sidebar"), HideIcon, () => actions.setFlags(menu.id, { hidden: true })],
-      isMainBot ? null : [deleteLabel, TrashIcon, () => bot ? actions.deleteBot(bot.id) : actions.deleteRoom(menu.id), true, false, true]
+      isMainBot ? null : [deleteLabel, TrashIcon, () => bot ? actions.deleteBot(bot.id) : actions.deleteRoom(menu.id), true, true]
     ]
   ].map((group) => group.filter(Boolean)).filter((group) => group.length > 0);
-  return (0, import_react93.createElement)(
-    "div",
-    { ref, className: "bt-menu", role: "menu", "aria-label": t("{name} actions", { name: bot?.name ?? room2.name }), style: place, "data-leaving": leaving || void 0 },
-    groups.map((group, index) => (0, import_react93.createElement)(
-      import_react93.Fragment,
-      { key: index },
-      index > 0 ? (0, import_react93.createElement)("div", { className: "bt-menu-sep", role: "separator" }) : null,
-      group.map(([label, Icon, run2, danger, checked, confirm]) => (0, import_react93.createElement)("button", {
+  const rows2 = groups.map((group, index) => (0, import_react93.createElement)(
+    import_react93.Fragment,
+    { key: index },
+    index > 0 ? (0, import_react93.createElement)("div", { className: "bt-menu-sep", role: "separator" }) : null,
+    group.map(
+      ([label, Icon, run2, danger, confirm]) => (0, import_react93.createElement)("button", {
         key: confirm ? "delete" : label,
         type: "button",
         role: "menuitem",
@@ -63484,163 +63471,10 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
           actions.closeMenu();
           void Promise.resolve(run2()).catch((error) => actions.reportError(error, "menu"));
         }
-      }, (0, import_react93.createElement)(Icon), (0, import_react93.createElement)("span", { className: "bt-menu-label" }, label), checked ? (0, import_react93.createElement)("span", { className: "bt-menu-check" }, (0, import_react93.createElement)(CheckIcon)) : null))
-    ))
-  );
-}
-function SectionMenu({ menu, roster, actions, leaving }) {
-  const ref = (0, import_react93.useRef)(null);
-  const trigger = (0, import_react93.useRef)(typeof document === "undefined" ? null : document.activeElement);
-  (0, import_react93.useEffect)(() => {
-    const onKey = (event) => {
-      stepMenuFocus(ref.current, event, trigger.current);
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
-  const [place, setPlace] = (0, import_react93.useState)({ left: menu.x, top: menu.y });
-  const tick = useViewport();
-  (0, import_react93.useLayoutEffect)(() => {
-    const box = ref.current?.getBoundingClientRect();
-    if (!box) return;
-    setPlace({ left: Math.max(8, Math.min(menu.x, window.innerWidth - box.width - 8)), top: Math.max(8, Math.min(menu.y, viewBottom() - box.height - 8)) });
-  }, [menu.x, menu.y, tick]);
-  const sections = roster.sections ?? [];
-  const index = sections.findIndex((sec2) => sec2.id === menu.id);
-  const sec = sections[index];
-  if (sec === void 0) return null;
-  if (menu.kind === "section-add") {
-    const candidates = [
-      ...roster.bots.filter((bot) => bot.id !== roster.mainBotId && !bot.hidden).map((bot) => ({ kind: "bot", item: bot })),
-      ...roster.rooms.filter((room2) => !room2.hidden).map((room2) => ({ kind: "room", item: room2 }))
-    ];
-    return (0, import_react93.createElement)(
-      "div",
-      { ref, className: "bt-menu bt-sec-add-menu", role: "menu", "aria-label": t("Add to {name}", { name: sec.name }), style: place, "data-leaving": leaving || void 0 },
-      (0, import_react93.createElement)("button", {
-        type: "button",
-        role: "menuitem",
-        onClick: () => {
-          actions.closeMenu();
-          actions.openNewChat("create", sec.id);
-        }
-      }, (0, import_react93.createElement)(PlusIcon), (0, import_react93.createElement)("span", { className: "bt-menu-label" }, t("Create new Bot"))),
-      (0, import_react93.createElement)("button", {
-        type: "button",
-        role: "menuitem",
-        onClick: () => {
-          actions.closeMenu();
-          actions.openNewChat("group", sec.id);
-        }
-      }, (0, import_react93.createElement)(PeopleIcon), (0, import_react93.createElement)("span", { className: "bt-menu-label" }, t("Create group chat"))),
-      candidates.length > 0 ? (0, import_react93.createElement)(
-        import_react93.Fragment,
-        null,
-        (0, import_react93.createElement)("div", { className: "bt-menu-sep", role: "separator" }),
-        (0, import_react93.createElement)("div", { className: "bt-menu-sub-head" }, t("Add existing")),
-        (0, import_react93.createElement)(
-          "div",
-          { className: "bt-sec-add-list" },
-          candidates.map(({ kind, item }) => {
-            const inside = item.sectionId === sec.id;
-            const otherSec = item.sectionId && !inside ? sections.find((s) => s.id === item.sectionId)?.name : void 0;
-            return (0, import_react93.createElement)(
-              "button",
-              {
-                key: item.id,
-                type: "button",
-                role: "menuitem",
-                onClick: () => {
-                  actions.closeMenu();
-                  void Promise.resolve(actions.setFlags(item.id, { sectionId: inside ? null : sec.id })).catch((error) => actions.reportError(error, "menu"));
-                }
-              },
-              kind === "room" ? (0, import_react93.createElement)(RoomAvatar, { room: item, roster, size: 18 }) : (0, import_react93.createElement)(BotMark, { bot: item, size: 18 }),
-              (0, import_react93.createElement)("span", { className: "bt-menu-label" }, item.name),
-              inside ? (0, import_react93.createElement)("span", { className: "bt-menu-check" }, (0, import_react93.createElement)(CheckIcon)) : otherSec ? (0, import_react93.createElement)("span", { className: "bt-menu-hint" }, otherSec) : null
-            );
-          })
-        )
-      ) : null
-    );
-  }
-  const move = (delta) => {
-    const next = sections.map((entry) => entry.id);
-    const target = index + delta;
-    if (target < 0 || target >= next.length) return;
-    const [picked] = next.splice(index, 1);
-    next.splice(target, 0, picked);
-    void Promise.resolve(actions.reorderSections(next)).catch((error) => actions.reportError(error, "menu"));
-  };
-  return (0, import_react93.createElement)(
-    "div",
-    { ref, className: "bt-menu", role: "menu", "aria-label": t("{name} actions", { name: sec.name }), style: place, "data-leaving": leaving || void 0 },
-    (0, import_react93.createElement)("button", {
-      type: "button",
-      role: "menuitem",
-      onClick: () => {
-        actions.closeMenu();
-        actions.beginSectionRename(sec.id);
-      }
-    }, (0, import_react93.createElement)(PencilIcon), (0, import_react93.createElement)("span", { className: "bt-menu-label" }, t("Rename section"))),
-    (0, import_react93.createElement)("button", {
-      type: "button",
-      role: "menuitem",
-      onClick: () => {
-        actions.closeMenu();
-        actions.openNewChat("create", sec.id);
-      }
-    }, (0, import_react93.createElement)(PlusIcon), (0, import_react93.createElement)("span", { className: "bt-menu-label" }, t("Create new Bot"))),
-    (0, import_react93.createElement)("div", { className: "bt-menu-sep", role: "separator" }),
-    (0, import_react93.createElement)("div", { className: "bt-menu-sub-head" }, t("Section color")),
-    (0, import_react93.createElement)(
-      "div",
-      { className: "bt-menu-colors" },
-      (0, import_react93.createElement)("button", {
-        type: "button",
-        className: "bt-menu-color-dot",
-        "aria-label": t("None"),
-        title: t("None"),
-        "aria-pressed": !sec.color,
-        style: { background: "var(--bt-hover)" },
-        onClick: () => {
-          actions.closeMenu();
-          void Promise.resolve(actions.saveSection({ id: sec.id, color: null })).catch((error) => actions.reportError(error, "menu"));
-        }
-      }),
-      SECTION_COLORS.map((color) => (0, import_react93.createElement)("button", {
-        key: color,
-        type: "button",
-        className: "bt-menu-color-dot",
-        "aria-label": t(color[0].toUpperCase() + color.slice(1)),
-        title: t(color[0].toUpperCase() + color.slice(1)),
-        "aria-pressed": sec.color === color,
-        style: { background: inkFill(color) },
-        onClick: () => {
-          actions.closeMenu();
-          void Promise.resolve(actions.saveSection({ id: sec.id, color })).catch((error) => actions.reportError(error, "menu"));
-        }
-      }))
-    ),
-    index > 0 ? (0, import_react93.createElement)("button", { type: "button", role: "menuitem", onClick: () => {
-      actions.closeMenu();
-      move(-1);
-    } }, (0, import_react93.createElement)(FolderIcon), (0, import_react93.createElement)("span", { className: "bt-menu-label" }, t("Move section up"))) : null,
-    index < sections.length - 1 ? (0, import_react93.createElement)("button", { type: "button", role: "menuitem", onClick: () => {
-      actions.closeMenu();
-      move(1);
-    } }, (0, import_react93.createElement)(FolderIcon), (0, import_react93.createElement)("span", { className: "bt-menu-label" }, t("Move section down"))) : null,
-    (0, import_react93.createElement)("div", { className: "bt-menu-sep", role: "separator" }),
-    (0, import_react93.createElement)("button", {
-      type: "button",
-      role: "menuitem",
-      className: "bt-danger",
-      onClick: () => {
-        actions.closeMenu();
-        void Promise.resolve(actions.deleteSection(sec.id)).catch((error) => actions.reportError(error, "menu"));
-      }
-    }, (0, import_react93.createElement)(TrashIcon), (0, import_react93.createElement)("span", { className: "bt-menu-label" }, t("Ungroup section")))
-  );
+      }, (0, import_react93.createElement)(Icon), (0, import_react93.createElement)("span", { className: "bt-menu-label" }, label))
+    )
+  ));
+  return (0, import_react93.createElement)("div", { ref, className: "bt-menu", role: "menu", "aria-label": t("{name} actions", { name: bot?.name ?? room2.name }), style: place, "data-leaving": leaving || void 0 }, rows2);
 }
 function AgentMenu({ menu, roster, actions, leaving }) {
   const ref = (0, import_react93.useRef)(null);
@@ -63665,7 +63499,6 @@ function AgentMenu({ menu, roster, actions, leaving }) {
     [
       [agent.pinned ? t("Unpin") : t("Pin"), PinIcon, () => actions.setFlags(agent.id, { pinned: !agent.pinned })]
     ],
-    sectionMoveItems(agent, roster, actions),
     [
       [t("Remove DSH Agent"), TrashIcon, () => actions.removeAgent(agent.id), true]
     ]
@@ -63677,14 +63510,12 @@ function AgentMenu({ menu, roster, actions, leaving }) {
       [t("Archive"), TrashIcon, () => actions.archiveAgentSession(agent.id, menu.id), true]
     ]
   ];
-  return (0, import_react93.createElement)(
-    "div",
-    { ref, className: "bt-menu", role: "menu", "aria-label": menu.kind === "agent" ? "DSH Agent" : t("Session actions"), style: place, "data-leaving": leaving || void 0 },
-    groups.map((group, index) => (0, import_react93.createElement)(
-      import_react93.Fragment,
-      { key: index },
-      index > 0 ? (0, import_react93.createElement)("div", { className: "bt-menu-sep", role: "separator" }) : null,
-      group.map(([label, Icon, run2, danger, checked]) => (0, import_react93.createElement)("button", {
+  const rows2 = groups.map((group, index) => (0, import_react93.createElement)(
+    import_react93.Fragment,
+    { key: index },
+    index > 0 ? (0, import_react93.createElement)("div", { className: "bt-menu-sep", role: "separator" }) : null,
+    group.map(
+      ([label, Icon, run2, danger]) => (0, import_react93.createElement)("button", {
         key: label,
         type: "button",
         role: "menuitem",
@@ -63693,9 +63524,10 @@ function AgentMenu({ menu, roster, actions, leaving }) {
           actions.closeMenu();
           void Promise.resolve(run2()).catch((error) => console.warn("[ds-bot]", error));
         }
-      }, (0, import_react93.createElement)(Icon), (0, import_react93.createElement)("span", { className: "bt-menu-label" }, label), checked ? (0, import_react93.createElement)("span", { className: "bt-menu-check" }, (0, import_react93.createElement)(CheckIcon)) : null))
-    ))
-  );
+      }, (0, import_react93.createElement)(Icon), (0, import_react93.createElement)("span", { className: "bt-menu-label" }, label))
+    )
+  ));
+  return (0, import_react93.createElement)("div", { ref, className: "bt-menu", role: "menu", "aria-label": menu.kind === "agent" ? "DSH Agent" : t("Session actions"), style: place, "data-leaving": leaving || void 0 }, rows2);
 }
 
 // src/client/mark-flight.js
@@ -69123,7 +68955,7 @@ var projectName = (project2) => project2.name || t("Ungrouped");
 var shortPath2 = (path2) => String(path2 ?? "").split(/[\\/]/).filter(Boolean).at(-1) ?? path2;
 var EMPTY_SITE_DIRECTORY2 = { version: 1, groups: [], sites: [], counts: { total: 0, online: 0, local: 0, attention: 0, groups: 0, archived: 0 } };
 var timestampOf2 = (value) => Number.isFinite(value) ? value : Date.parse(String(value ?? "")) || 0;
-var ownerOf2 = (model, id) => model.botRows.get(id)?.bot ?? model.roomRows.get(id)?.room;
+var ownerOf = (model, id) => model.botRows.get(id)?.bot ?? model.roomRows.get(id)?.room;
 var stateWord = (state) => state === "alert" || state === "needs" ? t("Need you") : state === "working" || state === "thinking" || state === "searching" || state === "sending" ? t("Working") : state === "waiting" ? t("Waiting for teammates") : state === "unread" ? t("Unread") : t("Idle");
 function ProjectSummary({ counts: counts2 }) {
   const items = [
@@ -69726,7 +69558,7 @@ function MemoryLibrary({ insights, model, openMemory }) {
     ),
     (0, import_react105.createElement)("div", { className: "bt-teamov-memory-topics" }, topics.length === 0 ? (0, import_react105.createElement)("span", { className: "bt-teamov-quiet" }, t("No topics yet")) : topics.map((topic) => (0, import_react105.createElement)("span", { key: topic }, topic))),
     (0, import_react105.createElement)("div", { className: "bt-teamov-list" }, recent.map((entry, index) => {
-      const owner = ownerOf2(model, entry.id);
+      const owner = ownerOf(model, entry.id);
       return (0, import_react105.createElement)(
         "button",
         { key: `${entry.id}:${index}`, type: "button", className: "bt-teamov-memory-row", onClick: () => owner ? openMemory(entry.id) : null },
@@ -72439,6 +72271,11 @@ var LEARNING_CSS = `
 .bt-learning-review{margin:8px 0 0;font-size:12px;line-height:17px;color:var(--bt-danger)}
 `;
 
+// src/client/main-panel.js
+function leaveMainPanel(ctx) {
+  if (ctx?.layout?.panelInfo?.getSnapshot().activePanelId != null) ctx.layout.selectPanel(null);
+}
+
 // src/client/command-actions.js
 var SCHEDULED_TASK = "scheduled-task";
 function commandEntries({ roster, actions }) {
@@ -73312,7 +73149,7 @@ var mutateJournal = (storage, update) => {
     return void 0;
   }
 };
-function installAgentForks({ sessions, ownerOf: ownerOf3, hasAgent, pending, adopt, refresh, report, storage, ready, onPendingChange }) {
+function installAgentForks({ sessions, ownerOf: ownerOf2, hasAgent, pending, adopt, refresh, report, storage, ready, onPendingChange }) {
   const localJournal = readJournal(storage);
   let storagePending = localJournal.size > 0;
   const inFlight = /* @__PURE__ */ new Map();
@@ -73363,7 +73200,7 @@ function installAgentForks({ sessions, ownerOf: ownerOf3, hasAgent, pending, ado
   const wrapped = function(options) {
     if (stopped) return Reflect.apply(original, this, [options]);
     const receiver = this;
-    const captured = ownerOf3(options.sessionId) ?? pending.get(options.sessionId);
+    const captured = ownerOf2(options.sessionId) ?? pending.get(options.sessionId);
     const task = (async () => {
       if (captured === void 0) {
         try {
@@ -73371,7 +73208,7 @@ function installAgentForks({ sessions, ownerOf: ownerOf3, hasAgent, pending, ado
         } catch {
         }
       }
-      const agentId = captured ?? ownerOf3(options.sessionId) ?? pending.get(options.sessionId);
+      const agentId = captured ?? ownerOf2(options.sessionId) ?? pending.get(options.sessionId);
       if (agentId === void 0) return Reflect.apply(original, receiver, [options]);
       let created;
       let adoption;
@@ -73414,7 +73251,7 @@ function installAgentForks({ sessions, ownerOf: ownerOf3, hasAgent, pending, ado
     for (const entry of entries2.values()) {
       if (stopped) return;
       if (!hasAgent(entry.agentId)) continue;
-      if (ownerOf3(entry.sessionId) === entry.agentId) {
+      if (ownerOf2(entry.sessionId) === entry.agentId) {
         forget(entry.sessionId);
         continue;
       }
@@ -74205,9 +74042,7 @@ function apply(ctx) {
       });
     }
   };
-  const leavePanel = () => {
-    if (ctx.layout?.panelInfo?.getSnapshot().activePanelId != null) ctx.layout.selectPanel(null);
-  };
+  const leavePanel = () => leaveMainPanel(ctx);
   const actions = {
     ...teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts }),
     // The files a group row names open DSH's own review tab for that turn. The tab reads

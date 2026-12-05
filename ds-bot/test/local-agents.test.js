@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -413,7 +414,7 @@ test('acp: a stalled prompt fails instead of ending normally or being replayed',
   const record = join(dir, 'requests.jsonl')
   const adapter = makeAdapter({ acpArgs: ['--record', record] })
   t.after(() => adapter.dispose())
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   await collect(adapter.stream(options('s1', [user('m0', 'hello')])))
   const engine = adapter.engine('local-acp-fake')
   const exited = once(engine.child, 'exit')
@@ -1424,7 +1425,7 @@ test('claude: an explicit retry includes the message from a pre-init stall', asy
   const records = {}
   const adapter = makeAdapter({ records, claude: FIXTURE('fake-claude-flaky.mjs'), claudeArgs: [runs, '', '', '--stall-first'] })
   t.after(() => adapter.dispose())
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const asked = user('m1', 'fix the login')
   const request = messages => options('s1', messages, { provider: 'local-claude-code' })
@@ -2107,7 +2108,7 @@ test('ClaudeEngine can_use_tool deny sends required message string (#1539)', asy
 
 test('stdioBridgePath extracts .asar bridges into a private directory and leaves unpacked files alone', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-asar-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const asarDir = join(dir, 'app.asar')
   const unpackedDir = join(dir, 'app.asar.unpacked')
   mkdirSync(asarDir, { recursive: true })
@@ -2118,7 +2119,7 @@ test('stdioBridgePath extracts .asar bridges into a private directory and leaves
   writeFileSync(unpackedSource, '// unpacked\n')
 
   const extracted = stdioBridgePath(asarSource)
-  t.after(() => rmSync(dirname(extracted), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(extracted)))
   assert.notEqual(extracted, asarSource)
   assert.equal(stdioBridgePath(asarSource), extracted)
   assert.equal(readFileSync(extracted, 'utf8'), '// bridge\n')
@@ -2153,7 +2154,7 @@ test('ACP session/load falls back to stdio or plain sessions without dropping cl
 
 test('clearing reasoningEffort restores ACP thought_level after session/load and Host restart', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-effort-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
 
   for (const [tag, extra] of [['bare', []], ['with-options', ['--load-thought-level']]]) {
     const records = {}
@@ -2210,7 +2211,7 @@ test('legacy ACP agents switch models via session/set_model and fail on unknown 
 
 test('switching ACP models resets effort tracking cleanly and ignores unapplied efforts', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-model-effort-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const records = {}
   const stateFile = join(dir, 'state.json')
   const adapter = makeAdapter({ records, acpArgs: ['--thought-levels', '--load-thought-level', '--model-resets-thought', `--state-file=${stateFile}`] })
@@ -2238,7 +2239,7 @@ test('switching ACP models resets effort tracking cleanly and ignores unapplied 
 
 test('ACP compaction clears persisted effort so Host restart reapplies reasoningEffort cleanly', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-compact-effort-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const records = {}
   const stateFile = join(dir, 'state.json')
   const args = ['--thought-levels', `--state-file=${stateFile}`]
@@ -2265,7 +2266,7 @@ test('ACP compaction clears persisted effort so Host restart reapplies reasoning
 
 test('resuming an ACP session keeps its saved defaultEffort over another workspace default for the same model', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-ws-effort-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const lowWs = join(dir, 'low-ws')
   const normalWs = join(dir, 'normal-ws')
   mkdirSync(lowWs, { recursive: true })
@@ -2586,7 +2587,7 @@ test('AcpEngine cwdPerProcess does not close a worker while another open is in-f
   t.after(async () => {
     await engine.close()
     await Promise.all([...children].map(child => waitExited(child).catch(() => {})))
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+    removeHome(dir)
   })
 
   // Case 1: first ephemeral session closes while a second ephemeral open on the same worker is still pending.
@@ -2724,7 +2725,7 @@ test('AcpEngine cwdPerProcess retires workers when concurrent opens fail after f
   t.after(async () => {
     await engine.close()
     await Promise.all([...children].map(child => waitExited(child).catch(() => {})))
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+    removeHome(dir)
   })
 
   // Case A: persistent s1 is forgotten while s2's newSession is in-flight; when s2 then fails,
@@ -2954,7 +2955,7 @@ test('codex app-server ignores non-tool items and unwraps shell -lc wrappers', (
 
 test('acp: when session/load fails and falls back to session/new, adapter replays history and instructions and resets stale context', async (t) => {
   const record = join(mkdtempSync(join(tmpdir(), 'dsb-acp-resume-drop-')), 'prompts.jsonl')
-  t.after(() => rmSync(dirname(record), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(record)))
   const records = {}
   const messages = [
     system('sys', 'You are Kai. Team memory: user prefers pnpm.'),
@@ -2995,7 +2996,7 @@ test('acp: when session/load fails and falls back to session/new, adapter replay
 
 test('codex: when thread/resume fails and falls back to thread/start, adapter sends developerInstructions and replays history', async (t) => {
   const record = join(mkdtempSync(join(tmpdir(), 'dsb-codex-resume-drop-')), 'params.jsonl')
-  t.after(() => rmSync(dirname(record), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(record)))
   const records = {}
   const messages = [
     system('sys', 'You are Kai. Team memory: always run lint.'),
@@ -3033,7 +3034,7 @@ test('codex: when thread/resume fails and falls back to thread/start, adapter se
 
 test('replay keeps full group memory snapshot and assistant tool-call markers, and digest keeps newest messages', async (t) => {
   const record = join(mkdtempSync(join(tmpdir(), 'dsb-acp-replay-')), 'prompts.jsonl')
-  t.after(() => rmSync(dirname(record), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(record)))
   const adapter = makeAdapter({ acpArgs: ['--record', record] })
   t.after(() => adapter.dispose())
   const longGroupMem = `## Group memory\n${'Remember project milestone detail. '.repeat(120)}TAIL_MARKER`
@@ -3063,7 +3064,7 @@ test('replay keeps full group memory snapshot and assistant tool-call markers, a
 
 test('failed CLI resume preserves a >2000-char request followed by a clock message, bounds memory updates, and rejects dropped resume during maintenance', async (t) => {
   const record = join(mkdtempSync(join(tmpdir(), 'dsb-acp-clock-replay-')), 'prompts.jsonl')
-  t.after(() => rmSync(dirname(record), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(record)))
   const records = {}
   const first = makeAdapter({ records })
   try {
@@ -3099,7 +3100,7 @@ test('failed CLI resume preserves a >2000-char request followed by a clock messa
   // Maintenance (`note()`) on a dropped resume must fail without creating an orphan blank CLI session,
   // and must clean up both the live entry and the spawned engine session/process without leaking.
   const maintAcpRecord = join(mkdtempSync(join(tmpdir(), 'dsb-acp-maint-fail-')), 'rpc.jsonl')
-  t.after(() => rmSync(dirname(maintAcpRecord), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(maintAcpRecord)))
   const third = makeAdapter({ records, acpArgs: ['--fail-load', '--record', maintAcpRecord] })
   t.after(() => third.dispose())
   await assert.rejects(
@@ -3116,7 +3117,7 @@ test('failed CLI resume preserves a >2000-char request followed by a clock messa
   // authorized memory snapshot instead of replaying a bounded suffix of deltas over a
   // stale frozen snapshot, so older deleted entries never resurrect.
   const freshRecord = join(mkdtempSync(join(tmpdir(), 'dsb-acp-fresh-mem-')), 'prompts.jsonl')
-  t.after(() => rmSync(dirname(freshRecord), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(freshRecord)))
   const staleSnap = '# Your memory\n\n## Your memory (MEMORY.md)\n- Deploy to staging\n- Keep logs short'
   const currentSnap = '# Your memory\n\n## Your memory (MEMORY.md)\n- Keep logs short\n- Always run lint\n- Keep literal $& and $$100 intact'
   const freshAdapter = makeAdapter({
@@ -3146,7 +3147,7 @@ test('failed CLI resume preserves a >2000-char request followed by a clock messa
   // On Codex fallback thread/start (after thread/resume fails), startup developerInstructions
   // itself must already carry the refreshed memory (excluding deleted entries and preserving $&/$$).
   const codexRecord = join(mkdtempSync(join(tmpdir(), 'dsb-codex-fresh-mem-')), 'params.jsonl')
-  t.after(() => rmSync(dirname(codexRecord), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(codexRecord)))
   const codexRecords = {}
   const codexFirst = makeAdapter({ records: codexRecords, codexArgs: ['--record', codexRecord] })
   try {
@@ -3174,7 +3175,7 @@ test('failed CLI resume preserves a >2000-char request followed by a clock messa
   // Codex maintenance (`note()`) on a failed resume must reject without calling thread/start
   // (no orphan blank thread created) and clean up live + engine thread entries.
   const maintCodexRecord = join(mkdtempSync(join(tmpdir(), 'dsb-codex-maint-fail-')), 'rpc.jsonl')
-  t.after(() => rmSync(dirname(maintCodexRecord), { recursive: true, force: true }))
+  t.after(() => removeHome(dirname(maintCodexRecord)))
   const codexMaint = makeAdapter({ records: codexRecords, codexArgs: ['--fail-resume', '--record', maintCodexRecord] })
   t.after(() => codexMaint.dispose())
   await assert.rejects(

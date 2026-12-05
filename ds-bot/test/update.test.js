@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, test } from 'node:test'
@@ -216,7 +217,7 @@ test('without a source from the plugin manager, the profile\'s own dependency en
   assert.equal(view.available, true)
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { [PKG.name]: 'link:/work/ds-bot' } }))
   assert.equal((await rt.updateCheck({ fresh: true })).source, 'path')
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(dir)
 })
 
 test('a check that finds nothing clears the version a check before it found', async () => {
@@ -241,7 +242,7 @@ test('a check that finds nothing clears the version a check before it found', as
   const gone = await rt.updateCheck({ fresh: true })
   assert.equal(gone.available, false)
   assert.equal(gone.latest, null)
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(dir)
 })
 
 test('a failed install reports why and can be tried again', async () => {
@@ -291,7 +292,7 @@ test('a plain refusal or success needs no removal and writes no note', async () 
   assert.equal(installs.length, 1)
   assert.deepEqual(removes, [])
   assert.equal(existsSync(join(home, 'update.json')), false)
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('an already-installed refusal removes the bundle, reinstalls and leaves a note', async () => {
@@ -322,7 +323,7 @@ test('an already-installed refusal removes the bundle, reinstalls and leaves a n
   assert.equal(typeof note.startedAt, 'string')
   assert.equal(note.error, undefined)
   assert.equal((await rt.updateCheck()).phase, 'installed')
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('a failed removal fails the update without a second install', async () => {
@@ -345,7 +346,7 @@ test('a failed removal fails the update without a second install', async () => {
   assert.equal(view.error, 'bundle-in-use')
   assert.deepEqual(enables, [])
   assert.equal(existsSync(join(home, 'update.json')), false)
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('a removal that fails after it took the bundle out of the profile selects it again', async () => {
@@ -368,7 +369,7 @@ test('a removal that fails after it took the bundle out of the profile selects i
   assert.equal(view.phase, 'failed')
   assert.equal(view.error, 'pnpm: remove failed')
   assert.equal(noteIn(home).error, `pnpm: remove failed; ${PKG.name} was enabled again`)
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('when selecting the bundle again fails too, the old version is installed again', async () => {
@@ -390,7 +391,7 @@ test('when selecting the bundle again fails too, the old version is installed ag
   assert.equal(installs[1][0], `${PKG.name}@${PKG.version}`)
   assert.equal(noteIn(home).error, `bundle-in-use; ${PKG.name}@${PKG.version} was reinstalled`)
   assert.equal((await rt.updateCheck()).phase, 'failed')
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('a removal that throws ran nothing, so nothing is undone', async () => {
@@ -412,7 +413,7 @@ test('a removal that throws ran nothing, so nothing is undone', async () => {
   assert.equal(view.phase, 'failed')
   assert.equal(view.error, 'lock timeout')
   assert.equal(existsSync(join(home, 'update.json')), false)
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('a failed reinstall writes its reason into the note', async () => {
@@ -431,7 +432,7 @@ test('a failed reinstall writes its reason into the note', async () => {
   const note = noteIn(home)
   assert.equal(note.to, '9.0.0')
   assert.equal(note.error, 'pnpm: tarball 500')
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('a reinstall refused by an application state also puts the old version back', async () => {
@@ -451,7 +452,7 @@ test('a reinstall refused by an application state also puts the old version back
   const note = noteIn(home)
   assert.equal(note.error, `install failed; ${PKG.name}@${PKG.version} was reinstalled`)
   assert.equal((await rt.updateCheck()).phase, 'failed')
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('a newer release is offered in the run that reported the last update', async () => {
@@ -467,7 +468,7 @@ test('a newer release is offered in the run that reported the last update', asyn
   const view = await rt.updateCheck({ fresh: true })
   assert.equal(view.available, true)
   assert.equal(view.phase, 'idle')
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('the note for the version now running shows the update once and is consumed', async () => {
@@ -480,7 +481,7 @@ test('the note for the version now running shows the update once and is consumed
   assert.equal(view.available, false)
   assert.equal(existsSync(join(home, 'update.json')), false)
   assert.deepEqual(warnings, [])
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('a note for another version warns and is consumed', async () => {
@@ -491,7 +492,7 @@ test('a note for another version warns and is consumed', async () => {
   assert.equal(warnings.length, 1)
   assert.match(String(warnings[0][1] ?? warnings[0][0]), /9\.0\.0|pnpm/)
   assert.equal(existsSync(join(home, 'update.json')), false)
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('a clean note on the version that wrote it waits for a start that runs the target', async () => {
@@ -501,7 +502,7 @@ test('a clean note on the version that wrote it waits for a start that runs the 
   assert.equal(rt.updateView().phase, 'idle')
   assert.deepEqual(warnings, [])
   assert.equal(existsSync(join(home, 'update.json')), true)
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })
 
 test('a note that cannot be read is warned about and deleted', async () => {
@@ -511,5 +512,5 @@ test('a note that cannot be read is warned about and deleted', async () => {
   assert.equal(rt.updateView().phase, 'idle')
   assert.equal(warnings.length, 1)
   assert.equal(existsSync(join(home, 'update.json')), false)
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  removeHome(home)
 })

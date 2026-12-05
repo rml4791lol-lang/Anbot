@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -98,7 +99,7 @@ test('taskRow carries the configured local day and its event', () => {
 
 test('the report filters rows after selecting candidate day files', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-tasks-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const first = Date.UTC(2026, 10, 15, 12)
   const second = Date.UTC(2026, 10, 16, 12)
   writeFileSync(join(dir, 'tasks-2026-11-15.jsonl'), [
@@ -123,7 +124,7 @@ test('the report filters rows after selecting candidate day files', (t) => {
 test('the host writes the event under the configured local day', (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 15, 23, 30) })
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-task-log-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const warn = []
   installTaskLog({ home, config: { timeZone: 'Asia/Shanghai' }, warn: message => warn.push(message) })({ kind: 'open', id: 'a' })
   const file = join(home, 'ledger', 'tasks-2026-11-16.jsonl')
@@ -133,7 +134,7 @@ test('the host writes the event under the configured local day', (t) => {
 
 test('a read-only host writes no task row, and a failed write only warns', (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-task-log-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const readOnly = installTaskLog({ home, config: {}, readOnly: () => 'another host', warn() {} })
   readOnly({ kind: 'open', id: 'a' })
   assert.deepEqual(readdirSync(home), [])
@@ -148,7 +149,7 @@ test('a read-only host writes no task row, and a failed write only warns', (t) =
 
 test('a warm ledger cache sees an appended row without losing its file entry', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-tasks-cache-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const file = join(dir, 'tasks-2026-11-15.jsonl')
   const time = Date.parse('2026-11-15T00:00:00Z')
   writeFileSync(file, JSON.stringify({ kind: 'open', id: 'a', day: '2026-11-15', time }) + '\n')
@@ -161,7 +162,7 @@ test('a warm ledger cache sees an appended row without losing its file entry', (
 
 test('the report skips ledger files outside the time window before reading them', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-tasks-window-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   writeFileSync(join(dir, 'tasks-2026-10-01.jsonl'), '{torn\n')
   writeFileSync(join(dir, 'tasks-2026-11-16.jsonl'), JSON.stringify({
     kind: 'open', id: 'current', day: '2026-11-16', time: Date.UTC(2026, 10, 15, 16, 30),

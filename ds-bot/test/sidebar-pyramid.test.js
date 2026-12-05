@@ -109,8 +109,11 @@ function team() {
   }
 }
 
-function render({ pref = 'open', panel = null, update = {} } = {}) {
-  const { roster } = team()
+function render({ pref = 'open', panel = null, update = {}, roster: given, active = '' } = {}) {
+  const { roster } = given ? { roster: given } : team()
+  const sessions = active === ''
+    ? { ids: [], byId: {} }
+    : { ids: [active], byId: { [active]: { id: active, retainedBy: { mainView: 1 } } } }
   const renderTree = () => {
     cursor = 0
     return TeamSidebar({
@@ -118,7 +121,7 @@ function render({ pref = 'open', panel = null, update = {} } = {}) {
       useSidebarPref: pick => pick(pref),
       usePanelInfo: pick => pick({ activePanelId: panel }),
       useRoster: pick => pick(roster), useUi: pick => pick({ unread: {} }), useRegistry: pick => pick({}),
-      useSessions: pick => pick({ ids: [], byId: {} }),
+      useSessions: pick => pick(sessions),
       useSessionStatus: pick => pick(new Map()),
       useSessionRetainInfo: () => null,
       useActivity: pick => pick({}),
@@ -233,6 +236,75 @@ test('compact rows carry a 26px avatar, a grade, a chain mark, and a note', () =
   assert.equal(textOf(walk(painted, node => classes(node).includes('bt-row-preview'))[0]), '2 routes · 1 working')
   const plain = BotRow({ ...props, bot: ids.writer })
   assert.equal(walk(plain, node => classes(node).includes('bt-grade')).length, 0)
+})
+
+test('hidden professional Bots are not drawn, counted, or archived unless they are open', () => {
+  const anbot = { id: 'anbot', name: 'Anbot', createdAt: 1 }
+  const chef = { id: 'chef', name: 'Chef', createdAt: 2 }
+  const painter = { id: 'painter', name: 'Painter', sessionId: 'painter', createdAt: 3, managers: ['chef'] }
+  const ghost = { id: 'ghost', name: 'Ghost', sessionId: 'ghost', createdAt: 4, hidden: true, managers: ['chef'] }
+  const writer = { id: 'writer', name: 'Writer', sessionId: 'writer', createdAt: 5 }
+  const whisper = { id: 'whisper', name: 'Whisper', sessionId: 'whisper', createdAt: 6, hidden: true }
+  const gone = { id: 'gone', name: 'Gone', sessionId: 'gone', createdAt: 7, archived: true }
+  const vault = { id: 'vault', name: 'Vault', sessionId: 'vault', createdAt: 8, archived: true, hidden: true }
+  const bots = [anbot, chef, painter, ghost, writer, whisper, gone, vault]
+  const roster = {
+    mainBotId: 'anbot', mainBotIds: ['anbot', 'chef'], bots, rooms: [], agents: [],
+    byId: Object.fromEntries(bots.map(bot => [bot.id, bot])), roomsById: {}, agentsById: {},
+    exchangeTurns: {}, ready: true, revision: 4,
+  }
+  const closed = render({ roster }).tree
+  const chefBlock = walk(closed, node => node.type?.name === 'LeadBlock')[0]
+  assert.deepEqual(JSON.parse(JSON.stringify(chefBlock.props.pros.map(bot => bot.id))), ['painter'])
+  assert.equal(chefBlock.props.pros.length, 1)
+  const tiers = walk(closed, node => node.type?.name === 'TierLabel')
+  assert.equal(tiers.find(node => node.props.children[0] === 'Anbot direct' || textOf(node.props.children) === 'Anbot direct').props.count, 1)
+  assert.equal(tiers.find(node => textOf(node.props.children) === 'Archived').props.count, 1)
+  assert.equal(walk(closed, node => node.props?.bot?.id === 'ghost' && node.type?.name === 'BotRow').length, 0)
+  assert.equal(walk(closed, node => node.props?.bot?.id === 'whisper' && node.type?.name === 'BotRow').length, 0)
+  assert.equal(walk(closed, node => node.props?.bot?.id === 'vault' && node.type?.name === 'BotRow').length, 0)
+  // The open hidden Bot is the exception; it appears in its own tier.
+  const open = render({ roster, active: 'ghost' }).tree
+  const openChef = walk(open, node => node.type?.name === 'LeadBlock')[0]
+  assert.deepEqual(JSON.parse(JSON.stringify(openChef.props.pros.map(bot => bot.id))), ['painter', 'ghost'])
+  assert.equal(openChef.props.pros.length, 2)
+  const openVault = render({ roster, active: 'vault' }).tree
+  assert.equal(walk(openVault, node => node.props?.bot?.id === 'vault' && node.type?.name === 'BotRow').length, 1)
+  const openTiers = walk(openVault, node => node.type?.name === 'TierLabel')
+  assert.equal(openTiers.find(node => textOf(node.props.children) === 'Archived').props.count, 2)
+})
+
+test('pinned rows come first inside each tier and keep the structural order otherwise', () => {
+  const anbot = { id: 'anbot', name: 'Anbot', createdAt: 1 }
+  const chef = { id: 'chef', name: 'Chef', createdAt: 2 }
+  const astro = { id: 'astro', name: 'Astro', createdAt: 3, pinned: true }
+  const writer = { id: 'writer', name: 'Writer', createdAt: 4 }
+  const old = { id: 'old', name: 'Old', createdAt: 5, pinned: true }
+  const gone = { id: 'gone', name: 'Gone', createdAt: 6, archived: true }
+  const kept = { id: 'kept', name: 'Kept', createdAt: 7, archived: true, pinned: true }
+  const room = { id: 'room', name: 'Room', createdAt: 8 }
+  const roomPinned = { id: 'room-pinned', name: 'Pinned room', createdAt: 9, pinned: true }
+  const agent = { id: 'agent', name: 'Agent', sessions: [], createdAt: 10 }
+  const agentPinned = { id: 'agent-pinned', name: 'Pinned agent', sessions: [], createdAt: 11, pinned: true }
+  const bots = [anbot, chef, astro, writer, old, gone, kept]
+  const roster = {
+    mainBotId: 'anbot', mainBotIds: ['anbot', 'chef', 'astro'], bots,
+    rooms: [room, roomPinned], agents: [agent, agentPinned],
+    byId: Object.fromEntries(bots.map(bot => [bot.id, bot]), { ghost: { id: 'ghost' } }),
+    roomsById: { room, 'room-pinned': roomPinned }, agentsById: { agent, 'agent-pinned': agentPinned },
+    exchangeTurns: {}, ready: true, revision: 3,
+  }
+  const { tree } = render({ roster })
+  const leads = walk(tree, node => node.type?.name === 'LeadBlock').map(node => node.props.lead.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(leads)), ['astro', 'chef'])
+  const direct = walk(tree, node => node.type?.name === 'BotRow' && node.props.compact === true && !node.props.bot.archived).map(node => node.props.bot.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(direct)), ['old', 'writer'])
+  const archived = walk(tree, node => node.type?.name === 'BotRow' && node.props.bot.archived === true).map(node => node.props.bot.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(archived)), ['kept', 'gone'])
+  const rooms = walk(tree, node => node.type?.name === 'RoomRow').map(node => node.props.room.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(rooms)), ['room-pinned', 'room'])
+  const agents = walk(tree, node => node.type?.name === 'AgentRow').map(node => node.props.agent.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(agents)), ['agent-pinned', 'agent'])
 })
 
 test('the rail keeps the collapse switch, the card, icon entries and the rows', () => {

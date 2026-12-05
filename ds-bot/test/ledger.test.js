@@ -5,12 +5,16 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { install, bookFile, parseBook } from '../src/host/ledger.js'
 import { relayRange } from '../src/shared/group-replies.js'
+import { removeHome } from './tmp-home.mjs'
 
 const host = (t, { home = mkdtempSync(join(tmpdir(), 'ds-bot-ledger-')), readOnly } = {}) => {
   const warnings = []
   const rt = { home, readOnly: () => readOnly?.(), warn: (...args) => warnings.push(args) }
   install(rt)
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(async () => {
+    await rt.ledger.flush()
+    removeHome(home)
+  })
   return { rt, home, warnings, file: book => join(home, 'ledger', bookFile(book)) }
 }
 

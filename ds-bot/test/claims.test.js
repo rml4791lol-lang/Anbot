@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -28,7 +29,7 @@ test('slash commands, URL paths and deleted-file diagnostics are never misreport
 
 test('a linked file is missing only when not on disk, with no 3-file truncation and line suffixes respected', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'ds-bot-claims-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   mkdirSync(join(root, 'out'))
   writeFileSync(join(root, 'out', 'done.js'), 'x')
   const text = [
@@ -48,7 +49,7 @@ test('a linked file is missing only when not on disk, with no 3-file truncation 
 
 test('encoded links in folders with spaces (such as ~/DS Bot) resolve cleanly after absoluteLinks', (t) => {
   const base = mkdtempSync(join(tmpdir(), 'ds-bot-space-'))
-  t.after(() => rmSync(base, { recursive: true, force: true }))
+  t.after(() => removeHome(base))
   const workspace = join(base, 'DS Bot')
   mkdirSync(join(workspace, 'out'), { recursive: true })
   writeFileSync(join(workspace, 'out', 'Quarter 1 (final).md'), '# Report')
@@ -78,7 +79,7 @@ test('a reply announcing work in progress is recognised per sentence, and code o
 
 test('the marker combines missing linked files with work that is not running, unless a peer was called', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'ds-bot-claims-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const text = '正在导出报告到 [report](./out/report.pptx)，稍后汇报。'
   assert.deepEqual(claimsFor({ text, base: root }), { missingFiles: ['./out/report.pptx'], inProgress: true })
   assert.deepEqual(claimsFor({ text, base: root, worked: true }), { missingFiles: ['./out/report.pptx'] })

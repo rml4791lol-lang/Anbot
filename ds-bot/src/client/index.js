@@ -59,6 +59,7 @@ import { STORAGE, migrateStorage } from './storage.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from './shared-map.js'
 import { freePriority, groupsFor, readMode, surfaceGroups, writeMode } from './surface.js'
 import { installLocale, language, t } from './i18n.js'
+import { leaveMainPanel } from './main-panel.js'
 import { noteClientError, quietly } from './diagnostics.js'
 import { steerQueued } from './enter-steer.js'
 import { installCommandActions } from './command-actions.js'
@@ -689,9 +690,7 @@ export function apply(ctx) {
       })
     }
   }
-  // A page of the main area (the phone, schedules, plugins) stays until the shell is
-  // told to clear it; opening a conversation must clear it first or the click looks dead.
-  const leavePanel = () => { if (ctx.layout?.panelInfo?.getSnapshot().activePanelId != null) ctx.layout.selectPanel(null) }
+  const leavePanel = () => leaveMainPanel(ctx)
   const actions = {
     ...teamActions({ call, after, partFor, roster, ui, live, cards, heldCards, turnClock, panelFolded, questionDrafts }),
     // The files a group row names open DSH's own review tab for that turn. The tab reads

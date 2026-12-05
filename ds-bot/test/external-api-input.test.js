@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
@@ -24,7 +25,7 @@ function harness(t) {
     assertBotAccess: () => ({ ok: true }), assertRoomAccess: () => ({ ok: true }),
   }
   const routes = createApiRoutes(rt, { auth: {}, runs: {}, sseClients: new Set() })
-  t.after(() => { routes.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(() => { routes.dispose(); removeHome(home) })
   const request = async (path, body, type = 'application/json') => {
     const req = Readable.from(body === undefined ? [] : [Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body))])
     req.method = body === undefined ? 'GET' : 'POST'

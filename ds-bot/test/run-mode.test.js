@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -175,7 +176,7 @@ async function start(t, { saved = team() } = {}) {
     await ctx.dispose()
     if (previousHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previousHome
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(root)
   })
   const call = async (endpoint, payload) => (await route.fetch(new Request('http://localhost/api/bot', {
     method: 'POST', body: JSON.stringify({ endpoint, payload }),
@@ -555,7 +556,7 @@ test('a route a Bot runs on stays registered when its CLI is gone', async (t) =>
 // message that does not say whether the secret exists.
 test('a secret named in an agent\'s environment reaches only the Bot it is granted to', async (t) => {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsb-secret-env-')))
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(root))
   const seen = join(root, 'seen.log')
   const custom = { id: 'echo', name: 'Echo', command: process.execPath, args: [FIXTURE('record-env.mjs'), seen, FIXTURE('fake-acp.mjs')] }
   const base = team({ b: { ...team().bots.b, model: 'local-acp-echo/default', appliedModel: 'local-acp-echo/default' } })
@@ -588,7 +589,7 @@ test('a secret named in an agent\'s environment reaches only the Bot it is grant
 // at every start, so the next new process fails instead of inheriting the old value.
 test('a secret taken away after the driver was made fails the next start', async (t) => {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsb-secret-revoke-')))
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(root))
   const seen = join(root, 'seen.log')
   const custom = { id: 'echo', name: 'Echo', command: process.execPath, args: [FIXTURE('record-env.mjs'), seen, FIXTURE('fake-acp.mjs')] }
   const base = team({ b: { ...team().bots.b, model: 'local-acp-echo/default', appliedModel: 'local-acp-echo/default' } })
@@ -622,7 +623,7 @@ test('a secret taken away after the driver was made fails the next start', async
 // Bot must take every one of its drivers with it, not wait for the host to quit.
 test('deleting a Bot drops the drivers holding its secret', async (t) => {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsb-secret-botdelete-')))
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(root))
   const seen = join(root, 'seen.log')
   const custom = { id: 'echo', name: 'Echo', command: process.execPath, args: [FIXTURE('record-env.mjs'), seen, FIXTURE('fake-acp.mjs')] }
   const base = team({ b: { ...team().bots.b, model: 'local-acp-echo/default', appliedModel: 'local-acp-echo/default' } })
@@ -925,7 +926,7 @@ test('a fresh CLI session gets a long handoff word for word', async (t) => {
 
 test('the sign-in check gives only yes, no or unknown', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-signin-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const script = (name, line) => {
     const path = join(dir, name)
     writeFileSync(path, `#!/bin/sh\necho '${line}'\n`)

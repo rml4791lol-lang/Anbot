@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -105,7 +106,7 @@ function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-rounds-')) } = {}) {
   }
   const stop = async ({ keep = false } = {}) => {
     await ctx.dispose()
-    if (!keep) rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (!keep) removeHome(home)
   }
   return { call, emit, userMessage, compose, relay, inboxOf, answer, stop, sent, ctx, home, rt }
 }
@@ -440,7 +441,7 @@ test('a relative file link a member writes reaches the group, and another Bot, a
   const { call, emit, userMessage, relay, answer, stop, sent, rt } = start()
   t.after(stop)
   const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-links-')))
-  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  t.after(() => removeHome(folder))
   const room = await team(call, sent)
   assert.equal((await call('update-room', { id: room.id, workDir: folder })).ok, true)
   const full = path => join(folder, path).replace(/\\/g, '/').replace(/ /g, '%20')
@@ -547,7 +548,7 @@ test('a member deleted while its group Session is made is left out, and the Sess
 // there; the group's book has it whole. Members still read it whole.
 test('a long group line keeps its start in state.json, and members and read_group_chat read it whole', async (t) => {
   const { call, emit, userMessage, relay, answer, stop, sent, home, rt } = start()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const room = await team(call, sent)
   const long = `${'长'.repeat(9000)}结尾`
   await emit(room.id, userMessage('Write it all out'))
@@ -1354,7 +1355,7 @@ test('the idle pause survives a restart and the user lifts it', async (t) => {
 // whole, also after a restart.
 test("a long round's result stays small, and its rows read back whole after a restart", async (t) => {
   const { call, emit, userMessage, inboxOf, answer, stop, sent, home, rt } = start()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const room = await team(call, sent)
   const long = `${'回'.repeat(60_000)}完`
   await emit(room.id, userMessage('Write a long report'))
@@ -1514,7 +1515,7 @@ test('the rows of a round leave out its opening message and show once what came 
 // saved after keeps its number: the next line takes the one after it.
 test('a group whose state was not saved after its last line goes on numbering after the book', async (t) => {
   const { call, emit, userMessage, relay, answer, stop, sent, home, rt } = start()
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const room = await team(call, sent)
   await emit(room.id, userMessage('One'))
   const running = relay(room.id, 'one')
