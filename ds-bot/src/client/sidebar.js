@@ -502,24 +502,32 @@ export function TeamSidebar(props) {
   useLayoutEffect(() => { if (shown === 'hidden') firstColumn.current = false }, [shown])
   const wideContent = shown !== 'rail'
   const main = roster.byId[roster.mainBotId]
+  // The row of the conversation that is open now; a hidden Bot still shows while it
+  // is the one being read.
+  const activeSession = useSessions(list => {
+    let found = ''
+    for (const row of Object.values(list.byId ?? {})) if ((row?.retainedBy?.mainView ?? 0) > 0) found = row.id
+    return found
+  })
+  const visibleBot = bot => bot.hidden !== true || currentPart(bot) === activeSession
   // The pyramid comes from the host's shared rules; archived Bots leave their tier and
-  // are listed once at the end.
+  // are listed once at the end. Hidden Bots are not drawn, so they are not counted either.
   const pyramid = useMemo(() => {
     const layers = pyramidOf(roster)
     return {
       leads: layers.leads
-        .map(layer => ({ lead: roster.byId[layer.id], pros: layer.bots.filter(bot => bot.archived !== true) }))
+        .map(layer => ({ lead: roster.byId[layer.id], pros: layer.bots.filter(bot => bot.archived !== true && visibleBot(bot)) }))
         .filter(layer => layer.lead !== undefined && layer.lead.archived !== true),
-      direct: layers.direct.filter(bot => bot.archived !== true),
+      direct: layers.direct.filter(bot => bot.archived !== true && visibleBot(bot)),
     }
-  }, [roster])
+  }, [roster, activeSession])
   const [openLeads, setOpenLeads] = useState({})
   const leadNotes = useLeadNotes(pyramid.leads.map(layer => layer.lead.id), actions, roster.revision)
   const leads = pinnedFirst(pyramid.leads, layer => layer.lead)
   const direct = pinnedFirst(pyramid.direct)
   const rooms = pinnedFirst(roster.rooms.filter(room => !room.hidden))
   const agents = pinnedFirst(roster.agents ?? [])
-  const archived = pinnedFirst(roster.bots.filter(bot => bot.archived === true && bot.id !== roster.mainBotId))
+  const archived = pinnedFirst(roster.bots.filter(bot => bot.archived === true && bot.id !== roster.mainBotId && visibleBot(bot)))
   useListGlide(listRef, wideContent, Object.keys(openLeads).filter(id => openLeads[id] === true).join('|'))
   useLandOnMainBot(roster, useSessions, actions)
   useReportReady(roster.ready, roster)
