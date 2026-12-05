@@ -186,13 +186,60 @@ await step('user picks a model; Chief greets and asks in its reply', () => api('
     ?? expect(saidText(calls, /先让团队帮你做哪块/), 'expected Chief to ask in its reply')
 })
 
-await step('Chief creates Writer, who replies', () => send(chief().id, '创建一个叫Writer的bot'), async () => {
+// #98: the user makes a lead first; the sentence then makes a proposal, and only the
+// user's agree creates the Bot.
+const mentorId = await step('user makes Mentor a lead', async () => {
+  const mentor = await api('create-bot', { name: 'Mentor', role: 'Lead', instructions: 'Lead the research line.' })
+  await api('set-main', { id: mentor.id, main: true })
+  return mentor.id
+}, id => expect(state().mainBotIds.length === 2 && state().mainBotIds[1] === id, 'Mentor is not the second Main Bot'))
+
+await step('one sentence makes a proposal card and creates nothing', () => send(chief().id, '创建一个叫Writer的bot，归Mentor管'), (_value, calls) => {
+  const proposal = Object.values(state().proposals ?? {}).find(entry => entry.name === 'Writer')
+  return expect(proposal?.state === 'proposed', 'no proposed Writer')
+    ?? expect(botNamed('Writer') === undefined, 'Writer exists before the user agreed')
+    ?? expect(calls.some(call => (call.out ?? []).some(block => block.type === 'tool_use' && block.name === 'propose_bot')), 'Anbot did not call propose_bot')
+})
+
+await step('agree creates Writer under Mentor, new, with its first two work orders', async () => {
+  const proposal = Object.values(state().proposals ?? {}).find(entry => entry.name === 'Writer')
+  if (!proposal) throw new Error('no Writer proposal')
+  await api('proposal-agree', { id: proposal.id })
+}, async () => {
   const writer = botNamed('Writer')
-  if (!writer) return 'no Writer'
-  const entries = await api('exchange', { a: chief().id, b: writer.id })
-  const kinds = entries.map(entry => entry.role)
-  return expect(writer.createdBy === chief().id, 'Writer should be created by Chief')
-    ?? expect(kinds.includes('request') && kinds.includes('reply'), `expected a request and a reply, got ${kinds}`)
+  if (!writer) return 'no Writer after agree'
+  const view = await api('state')
+  const seen = view.bots.find(entry => entry.id === writer.id)
+  const works = [...Object.values(state().works ?? {}), ...Object.values(state().closedWorks ?? {})].filter(work => work?.to === writer.id)
+  return expect(writer.createdBy === chief().id, 'Writer was not created by Anbot')
+    ?? expect(writer.createdVia === 'proposal', 'Writer does not record that it came from a proposal')
+    ?? expect(writer.managers?.length === 1 && writer.managers[0] === mentorId, 'Writer is not under Mentor')
+    ?? expect(seen?.isNew === true, 'Writer is not shown as new')
+    ?? expect(works.length === 2 && works.every(work => work.from === chief().id), `Writer has ${works.length} first work orders, not two from Anbot`)
+})
+
+await step('a second sentence makes another proposal card', () => send(chief().id, '创建一个叫Scout的bot，归Mentor管'), () => {
+  const proposal = Object.values(state().proposals ?? {}).find(entry => entry.name === 'Scout')
+  return expect(proposal?.state === 'proposed', 'no proposed Scout')
+    ?? expect(botNamed('Scout') === undefined, 'Scout exists before the user agreed')
+})
+
+const scoutId = await step('a revise message changes that card and records what changed', async () => {
+  const proposal = Object.values(state().proposals ?? {}).find(entry => entry.name === 'Scout')
+  if (!proposal) throw new Error('no Scout proposal')
+  await send(chief().id, `Revise the Bot proposal (id: ${proposal.id}): 叫Eagle，归Mentor管`)
+  return proposal.id
+}, (id, calls) => {
+  const record = state().proposals?.[id]
+  return expect(record?.name === 'Eagle', `Scout was not renamed (${record?.name})`)
+    ?? expect(record?.changes?.some(change => change.field === 'Name' && change.to === 'Eagle'), 'the card does not record the name change')
+    ?? expect(calls.some(call => (call.out ?? []).some(block => block.type === 'tool_use' && block.name === 'revise_bot_proposal')), 'Anbot did not call revise_bot_proposal')
+})
+
+await step('drop ends the proposal and creates nothing', () => api('proposal-drop', { id: scoutId }), () => {
+  const record = state().proposals?.[scoutId]
+  return expect(record?.state === 'dropped', `Scout's proposal is ${record?.state}`)
+    ?? expect(botNamed('Eagle') === undefined, 'Eagle exists after drop')
 })
 
 // The mock calls dsh's ask_user_question for 阻塞提问 whenever the request offers it.
@@ -354,11 +401,12 @@ const workMark = mockLog().length
 // The size has a window set by the prompt: the first round must carry the part past the
 // check line, while the turn condensing keeps whole, with the prompt, tools and workspace
 // instructions, stays under it. With CONTEXT_WINDOW=100000 and CHECK_RATIO=0.45 the check
-// line is 41,400 tokens. At 19k the first round ends 3,044 above it and the first condense
-// lands 3,790 below. The passing run's mock log then shows round 2 at 42,181 mock tokens
-// starting a second condense that also stays in place, and round 3 at 43,550 with no
-// further check before this step. #94's tool descriptions added 964 characters (~241
-// tokens) to every prompt, so a change in tool text must move this size.
+// line is 41,400 tokens. At 19k the passing run's mock log showed round 1 at 35,107
+// tokens, the first checkpoint at 42,426, round 2 at 39,239, round 3 at 45,614 and the
+// second checkpoint at 52,933; both condenses stayed in place. #94's tool descriptions
+// added 964 characters (~241 tokens) to every prompt, so a change in tool text must move
+// this size. #98's Main-only tools do not enter this Bot's prompt; the two first work
+// orders do add chat context, so a change in their text must move it too.
 for (const round of [1, 2, 3]) {
   await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 19 阶段未完 第${round}节`))
 }
@@ -428,10 +476,10 @@ await step('pin Coder', () => api('set-flags', { id: botNamed('Coder').id, pinne
 
 await step('make Coder a Main Bot and back', async () => {
   await api('set-main', { id: botNamed('Coder').id, main: true })
-  const both = state().mainBotIds.length
+  const all = state().mainBotIds.length
   await api('set-main', { id: botNamed('Coder').id, main: false })
-  return both
-}, both => expect(both === 2 && state().mainBotIds.length === 1, `main counts ${both}, ${state().mainBotIds.length}`))
+  return all
+}, all => expect(all === 3 && state().mainBotIds.length === 2, `main counts ${all}, ${state().mainBotIds.length}`))
 
 await step('duplicate Coder', () => api('duplicate-bot', { id: botNamed('Coder').id }), copy => expect(copy && state().bots[copy.id] && copy.id !== botNamed('Coder').id, 'no copy'))
 
@@ -527,9 +575,13 @@ await step('Chief runs a background task forked from its own chat and receives t
   const taskLine = outputs.find(line => line.includes('后台任务已完成，共继承'))
   const inherited = Number(/共继承 (\d+) 条消息/.exec(taskLine ?? '')?.[1] ?? 0)
   const fgReport = outputs.find(line => line.includes('已收到后台任务汇报'))
+  // A part that just switched hands the fork its handoff note plus the brief: three
+  // messages. The larger Main Bot prompt moves the part boundary, so the floor is that
+  // handoff, not the five messages a longer part has. The part page and the blocked
+  // swap still prove the fork.
   return expect(
     task?.status === 'completed'
-      && inherited > 5
+      && inherited >= 3
       && fgReport !== undefined
       && page?.sessionId === task.sessionId
       && swapBlocked === true,
@@ -579,7 +631,6 @@ await step('explicit move-to-background moves busy foreground into a task and re
 })
 
 await step('peer Bot messaging a busy Bot spawns a bot-handoff task without switching foreground', async () => {
-  const fgBefore = chief().sessionId ?? chief().id
   const beforeCount = (chief().tasks ?? []).length
   const callsBefore = mockLog().length
   await send(chief().id, '慢活 6')
@@ -589,6 +640,9 @@ await step('peer Bot messaging a busy Bot spawns a bot-handoff task without swit
     await sleep(100)
   }
   await sleep(300)
+  // The foreground may have moved on to a fresh part when the long turn crossed the
+  // context line. Read it after that turn started, so only the peer message is tested.
+  const fgBefore = chief().sessionId ?? chief().id
   await send(botNamed('Coder').id, '转告 Chief：并行核对接口')
   const deadline = Date.now() + 25_000
   let peerTask
@@ -601,16 +655,21 @@ await step('peer Bot messaging a busy Bot spawns a bot-handoff task without swit
   }
   await settle()
   const fgAfter = chief().sessionId ?? chief().id
-  return { fgBefore, fgAfter, peerTask }
-}, ({ fgBefore, fgAfter, peerTask }, calls) => {
+  const earlierParts = (chief().segments ?? []).map(segment => segment.sessionId)
+  return { fgBefore, fgAfter, earlierParts, peerTask }
+}, ({ fgBefore, fgAfter, earlierParts, peerTask }, calls) => {
   const outputs = calls.flatMap(call => call.out ?? []).filter(block => block.type === 'text').map(block => block.text)
   const peerReplied = outputs.some(line => line.includes('给 Coder 的回复'))
+  // A full context may move the chat to a fresh part; that is not the peer handoff.
+  // What must not happen is the peer work taking the foreground itself.
+  const contextSwitch = fgAfter !== fgBefore && earlierParts.includes(fgBefore)
   return expect(
-    fgBefore === fgAfter
+    (fgBefore === fgAfter || contextSwitch)
       && peerTask?.origin === 'bot-handoff'
+      && peerTask?.sessionId !== fgAfter
       && peerTask?.status === 'completed'
       && peerReplied,
-    `fgBefore=${fgBefore} fgAfter=${fgAfter} peerTask=${JSON.stringify(peerTask)} peerReplied=${peerReplied}`,
+    `fgBefore=${fgBefore} fgAfter=${fgAfter} earlier=${earlierParts.includes(fgBefore)} peerTask=${JSON.stringify(peerTask)} peerReplied=${peerReplied}`,
   )
 })
 

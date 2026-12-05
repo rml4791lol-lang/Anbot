@@ -1,5 +1,5 @@
 // Scripted Anthropic-Messages-compatible mock that drives the Bot team flows
-// (Main Bot setup, create_bot, message_bot round trips, group chat relay, questions)
+// (Main Bot setup, propose_bot, message_bot round trips, group chat relay, questions)
 // without a real model. Usage: node dev/mock-llm.mjs, then point DEEPSEEK_BASE_URL at it.
 //
 // Group turns read only the "This round so far" section of the prompt, so counting goes
@@ -248,6 +248,10 @@ function decide(body) {
         const name = used.input.name
         return [text(`${name} 已就位。`), tool('delegate_work', { to: name, goal: `用户刚让我建了你。请用三条要点回我：你打算先做什么、需要用户提供什么、第一周节奏。没有的写“尚未聊过”。` })]
       }
+      case 'propose_bot':
+        return [text(resultText.startsWith('Proposed') ? '草案卡已经发出来了，你同意之后再建。' : `没提成：${resultText.slice(0, 200)}`)]
+      case 'revise_bot_proposal':
+        return [text(/^Revised/.test(resultText) ? resultText.slice(0, 300) : `没改成：${resultText.slice(0, 200)}`)]
       case 'message_bot':
       case 'delegate_work': return [text((used.input.deliver_to ?? used.input.reply_to) === 'user' ? `去 ${used.input.to} 的对话框看它说吧。` : '我已经把需求转过去了，有结果我马上告诉你。')]
       case 'note_bot': return [text(`已给 ${used.input.to} 留了静默备注。`)]
@@ -521,9 +525,31 @@ function decide(body) {
   if ((match = /^\[(?:Reply from|Work(?:\s+#W\d+)? completed by) ([^\]·]+?)(?: · [^\n]*)?\]/.exec(userText))) {
     return [text(`${match[1]} 回话了：目标和截止时间都还没和你聊过，它没法凭空开工。`), tool('ask_user', { question: '下一步怎么走？', detail: '没有目标之前它只能空转。', options: ['现在告诉我目标', '先去跟它聊', '先搁着'] })]
   }
-  if ((match = /(?:创建|创|建|新建|create)\s*(?:一个|个)?\s*(?:叫|名为)?\s*[「“"]?([^」”"\s，,。]+?)[」”"]?\s*(?:的)?\s*bot/i.exec(userText)) && isMain && tools.has('create_bot')) {
+  // The card's revise message (#98): "Revise the Bot proposal (id: <id>): <sentence>".
+  // Only the fields the sentence actually names change.
+  const revise = /^Revise the Bot proposal \(id: ([^\s)]+)\):\s*([\s\S]+)$/.exec(userText)
+  if (revise && isMain && tools.has('revise_bot_proposal')) {
+    const said = revise[2]
+    const name = /叫\s*([^，,。\s]+)/.exec(said)?.[1]
+    const lead = /归\s*([^，,。\s]+?)\s*管/.exec(said)?.[1]
+    return [tool('revise_bot_proposal', { id: revise[1], ...(name ? { name } : {}), ...(lead ? { lead_id: lead } : {}) })]
+  }
+  // A Bot request from the user becomes a proposal card, never a direct create (#98).
+  if ((match = /(?:创建|创|建|新建|create)\s*(?:一个|个)?\s*(?:叫|名为)?\s*[「“"]?([^」”"\s，,。]+?)[」”"]?\s*(?:的)?\s*bot/i.exec(userText)) && isMain && tools.has('propose_bot')) {
     const name = match[1].replace(/^(一个|个)/, '')
-    return [text(`先建 ${name}，建好再让它报一下打算。`), tool('create_bot', { name, role: name.slice(-2), instructions: `负责${name}相关的一切工作：规划、执行、复盘。`, brief: userText })]
+    const lead = /归\s*([^，,。\s]+?)\s*管/.exec(userText)?.[1] ?? 'Mentor'
+    return [text(`我先整理一份草案，你看过再建。`), tool('propose_bot', {
+      name,
+      lead_id: lead,
+      does: `负责${name}相关的日常工作：按用户的要求规划、执行、复盘。`,
+      not: `不接不属于${name}的活，也不替别的 Bot 改它们的东西。`,
+      done: '每一单都有验收记录，用户说过可以才算完成。',
+      why: '这个岗位每天固定跑，单独一个更稳，也不占别的 Bot 的档期。',
+      first_tasks: [
+        { task: `把${name}手头现有的材料理一遍`, done: '列出现有材料、缺口和下一步', evidence: '清单文件在工作文件夹里' },
+        { task: `先做${name}的第一件小事`, done: '用户看过并说可以', evidence: '交付文件和工作记录' },
+      ],
+    })]
   }
   if ((match = /让\s*([^\s，,。]+?)\s*在(?:它|他|她)?自己的(?:对话框|窗口)/.exec(userText)) && tools.has('delegate_work')) {
     return [text(`好，我让 ${match[1]} 在它自己的对话框里跟你说。`), tool('delegate_work', { to: match[1], goal: '用户想直接听你说说打算。', deliver_to: 'user' })]
