@@ -354,11 +354,11 @@ const workMark = mockLog().length
 // The size has a window set by the prompt: the first round must carry the part past the
 // check line, while the turn condensing keeps whole, with the prompt, tools and workspace
 // instructions, stays under it. With CONTEXT_WINDOW=100000 and CHECK_RATIO=0.45 the check
-// line is 41,400 tokens. 19 thousand characters leaves about 3,044 tokens over it on the
-// first round and about 3,790 under it after the first condense, and it does not grow far
-// enough to start a second check (at 23k the third condense ended 184 tokens over the
-// line, so the part switched). #94's tool descriptions added 964 characters (~241
-// characters (~241 tokens) to every prompt, so a change in tool text must move this size.
+// line is 41,400 tokens. At 19k the first round ends 3,044 above it and the first condense
+// lands 3,790 below. The passing run's mock log then shows round 2 at 42,181 mock tokens
+// starting a second condense that also stays in place, and round 3 at 43,550 with no
+// further check before this step. #94's tool descriptions added 964 characters (~241
+// tokens) to every prompt, so a change in tool text must move this size.
 for (const round of [1, 2, 3]) {
   await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 19 阶段未完 第${round}节`))
 }

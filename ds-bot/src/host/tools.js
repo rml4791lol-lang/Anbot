@@ -59,6 +59,7 @@ const WORK_DIR_PARAM = { type: 'string', description: 'Full path of the folder t
 const EXTRA_DIRS_PARAM = { type: 'array', items: { type: 'string' }, description: 'Full paths of more folders to work in besides the working folder, such as other projects; the file tools change files there without asking again. Replaces the list; an empty list removes them. Only when the user asks for it' }
 const SECTION_PARAM = { type: 'string', description: 'Sidebar section name to group Bots and group chats that work on the same project together; creates the section if it does not exist' }
 const CATEGORY_PARAM = { type: 'string', enum: [...BOT_CATEGORIES], description: 'The professional Bot\'s fixed category: research, thinking or industry. A record without one counts as industry, so it cannot be Anbot direct. After creation only the user or Anbot changes it.' }
+const MANAGERS_PARAM = { type: 'array', items: { type: 'string' }, description: 'Main Bot ids that manage this professional Bot, the first owning it. An empty list makes it Anbot-direct; only the user or Anbot set the whole list, and a lead may only add or remove itself.' }
 const AVATAR_PARAM = {
   type: 'string',
   description: 'Profile picture: a local image path (a relative path starts in your working folder) or a data URL. PNG, JPEG, WebP, or GIF; square, 256x256 recommended, up to 120 KB. Images are not resized.',
@@ -1178,6 +1179,7 @@ export function install(rt) {
       skills: SKILLS_PARAM,
       spec: SPEC_PARAM,
       category: CATEGORY_PARAM,
+      managers: MANAGERS_PARAM,
     },
     output,
     async execute(args, exec) {
@@ -1220,7 +1222,7 @@ export function install(rt) {
       section: { ...SECTION_PARAM, description: `${SECTION_PARAM.description}; an empty string removes the Bot from its section (Main Bot only)` },
       skills: SKILLS_PARAM,
       spec: SPEC_PARAM,
-      managers: { type: 'array', items: { type: 'string' }, description: 'Who manages this professional Bot: Main Bot ids, the first owning it. Leave out to keep it; an empty list leaves it unassigned. Only the user or Anbot set the whole list; a lead may only add or remove itself.' },
+      managers: MANAGERS_PARAM,
       category: CATEGORY_PARAM,
     },
     output,

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
+import { canAddDirect, directCountOf, directStateOf, pyramidOf } from '../src/shared/left-column.js'
 
 const bot = (id, name, extra = {}) => ({ id, name, role: name, sessionId: id, instructions: '', createdAt: 1, ...extra })
 
@@ -26,6 +27,40 @@ const TEAM = {
   exchanges: [],
   exchangeTurns: {},
   questions: {},
+}
+
+// Three counted direct Bots (p1..p3, all valid) and one lead-owned Bot (p4).
+const DIRECT_AT_CAP = {
+  ...TEAM,
+  bots: {
+    ...TEAM.bots,
+    p1: bot('p1', 'Writer', { managers: ['anbot'], category: 'research' }),
+    p2: bot('p2', 'Coder', { managers: ['anbot'], category: 'research' }),
+    p3: bot('p3', 'Scout', { managers: ['anbot'], category: 'research' }),
+    p4: bot('p4', 'Tester', { managers: ['leadA'], category: 'research' }),
+  },
+}
+
+// Two counted direct Bots (p1, p2) and two lead-owned Bots (p3, p4).
+const DIRECT_BELOW = {
+  ...TEAM,
+  bots: {
+    ...TEAM.bots,
+    p1: bot('p1', 'Writer', { managers: ['anbot'], category: 'research' }),
+    p2: bot('p2', 'Coder', { managers: ['anbot'], category: 'research' }),
+    p3: bot('p3', 'Scout', { managers: ['leadA'], category: 'research' }),
+    p4: bot('p4', 'Tester', { managers: ['leadA'], category: 'research' }),
+  },
+}
+
+// No professional Bot is counted as direct.
+const NO_DIRECT = {
+  ...TEAM,
+  bots: {
+    ...TEAM.bots,
+    p3: bot('p3', 'Scout', { managers: ['leadA'], category: 'research' }),
+    p4: bot('p4', 'Tester', { managers: ['leadB'], category: 'research' }),
+  },
 }
 
 let rt
@@ -73,7 +108,7 @@ function start(team = TEAM) {
     await ctx.dispose()
     rmSync(home, { recursive: true, force: true, maxRetries: 5 })
   }
-  return { ctx, tool, call, state, sent, rt, stop }
+  return { ctx, tool, call, state, sent, rt, created: () => created, stop }
 }
 
 test('the user sets the whole managers list, in order, and the Bot record carries it to the client', async (t) => {
@@ -85,7 +120,8 @@ test('the user sets the whole managers list, in order, and the Bot record carrie
   // The Bot record the sidebar already reads carries the list.
   const team = (await call('state')).value
   assert.deepEqual(team.bots.find(bot => bot.id === 'p1').managers, ['leadB', 'anbot'])
-  // An empty list means unassigned, and the field is not kept as an empty array.
+  // An empty list means unassigned; it counts as direct, so it needs an eligible category.
+  assert.equal((await call('update-bot', { id: 'p1', category: 'research' })).ok, true)
   assert.equal((await call('update-bot', { id: 'p1', managers: [] })).ok, true)
   assert.equal('managers' in state().bots.p1, false)
 })
@@ -147,7 +183,7 @@ test('a manager may change the Bot it manages, like itself and a Main Bot; an ou
 })
 
 test('a category is set when a Bot is created, with or without one', async (t) => {
-  const { tool, call, state, stop } = start()
+  const { tool, call, state, stop } = start(NO_DIRECT)
   t.after(stop)
   const created = await call('create-bot', { name: 'Researcher', role: '研究', instructions: 'Look things up', category: 'research' })
   assert.equal(created.ok, true)
@@ -195,6 +231,55 @@ test('only the user and Anbot change a category; another lead and the Bot itself
   assert.equal((await call('state')).value.bots.find(entry => entry.id === 'p1').category, 'research')
 })
 
+test('a counted direct Bot may not keep a category other than research or thinking', async (t) => {
+  const { call, state, stop } = start(DIRECT_BELOW)
+  t.after(stop)
+  const refused = await call('update-bot', { id: 'p1', category: 'industry' })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error.code, 'bot/direct-category')
+  assert.match(refused.error.message, /Anbot only leads research and thinking Bots directly; Writer's fixed category is industry/)
+  assert.equal(state().bots.p1.category, 'research')
+  // A Bot that is not counted may take an industry category.
+  assert.equal((await call('update-bot', { id: 'p3', category: 'industry' })).ok, true)
+  assert.equal(state().bots.p3.category, 'industry')
+})
+
+test('an empty managers list counts as direct: it needs room under the cap and an eligible category', async (t) => {
+  const { call, state, stop } = start(DIRECT_BELOW)
+  t.after(stop)
+  // A lead-owned Bot that is counted by the empty list needs a research or thinking category.
+  await call('update-bot', { id: 'p4', category: 'industry' })
+  const category = await call('update-bot', { id: 'p4', managers: [] })
+  assert.equal(category.ok, false)
+  assert.equal(category.error.code, 'bot/direct-category')
+  assert.deepEqual(state().bots.p4.managers, ['leadA'])
+  // With an eligible category, the third counted Bot is allowed.
+  await call('update-bot', { id: 'p4', category: 'research' })
+  assert.equal((await call('update-bot', { id: 'p4', managers: [] })).ok, true)
+  assert.equal('managers' in state().bots.p4, false)
+  // At three, another empty list would be a fourth.
+  const cap = await call('update-bot', { id: 'p3', managers: [] })
+  assert.equal(cap.ok, false)
+  assert.equal(cap.error.code, 'bot/direct-cap')
+  assert.match(cap.error.message, /Anbot can lead at most 3 professional Bots directly/)
+  assert.deepEqual(state().bots.p3.managers, ['leadA'])
+})
+
+test('a patch that changes managers and category together is judged on the new values', async (t) => {
+  const { call, state, stop } = start(DIRECT_BELOW)
+  t.after(stop)
+  const refused = await call('update-bot', { id: 'p4', managers: ['anbot'], category: 'industry' })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error.code, 'bot/direct-category')
+  assert.equal(state().bots.p4.category, 'research')
+  assert.deepEqual(state().bots.p4.managers, ['leadA'])
+  // The same combined shape with an eligible category is allowed below the cap.
+  const allowed = await call('update-bot', { id: 'p4', managers: [], category: 'thinking' })
+  assert.equal(allowed.ok, true)
+  assert.equal('managers' in state().bots.p4, false)
+  assert.equal(state().bots.p4.category, 'thinking')
+})
+
 test('Anbot direct needs a research or thinking category and room under the cap', async (t) => {
   const { call, state, stop } = start()
   t.after(stop)
@@ -225,6 +310,7 @@ test('Anbot direct needs a research or thinking category and room under the cap'
   assert.deepEqual(state().bots.p3.managers, ['leadA'])
 
   // Three counted Bots fill the cap; a research Bot would be the fourth.
+  await call('update-bot', { id: 'p3', category: 'research' })
   await call('update-bot', { id: 'p3', managers: [] })
   await call('update-bot', { id: 'p4', category: 'research' })
   const cap = await call('update-bot', { id: 'p4', managers: ['anbot'] })
@@ -232,6 +318,132 @@ test('Anbot direct needs a research or thinking category and room under the cap'
   assert.equal(cap.error.code, 'bot/direct-cap')
   assert.match(cap.error.message, /Anbot can lead at most 3 professional Bots directly/)
   assert.deepEqual(state().bots.p4.managers, ['leadB'])
+})
+
+test('a counted Bot with an invalid or industry category loads as unassigned, never valid direct', async (t) => {
+  const team = {
+    ...TEAM,
+    bots: {
+      ...TEAM.bots,
+      p1: bot('p1', 'Writer', { managers: ['anbot'], category: 'industry' }),
+      p2: bot('p2', 'Coder', { managers: ['anbot'], category: 'operations' }),
+      p3: bot('p3', 'Scout', { managers: [], category: 'research' }),
+      p4: bot('p4', 'Tester', { managers: ['leadA'], category: 'research' }),
+    },
+  }
+  const { rt, stop } = start(team)
+  t.after(stop)
+  await rt.load()
+  assert.equal(rt.botOf('p1').category, 'industry')
+  assert.equal('category' in rt.botOf('p2'), false)
+  assert.deepEqual(rt.botOf('p2').managers, ['anbot'])
+  assert.equal('managers' in rt.botOf('p3'), false)
+  assert.equal(rt.botOf('p3').category, 'research')
+  const roster = rt.state
+  assert.equal(directStateOf(roster, 'p1').counted, true)
+  assert.equal(directStateOf(roster, 'p1').valid, false)
+  assert.equal(directStateOf(roster, 'p2').valid, false)
+  assert.equal(directStateOf(roster, 'p3').valid, true)
+  const pyramid = pyramidOf(roster)
+  assert.deepEqual(pyramid.unassigned.map(b => b.id).sort(), ['p1', 'p2'])
+  assert.equal(pyramid.direct.length, 3)
+})
+
+test('old data above the direct cap loads and stays listed instead of being deleted', async (t) => {
+  const team = {
+    ...TEAM,
+    bots: {
+      ...TEAM.bots,
+      p1: bot('p1', 'Writer', { managers: ['anbot'], category: 'research' }),
+      p2: bot('p2', 'Coder', { managers: ['anbot'], category: 'research' }),
+      p3: bot('p3', 'Scout', { managers: ['anbot'], category: 'research' }),
+      p4: bot('p4', 'Tester', { managers: ['anbot'], category: 'industry' }),
+    },
+  }
+  const { rt, state, stop } = start(team)
+  t.after(stop)
+  await rt.load()
+  for (const id of ['p1', 'p2', 'p3', 'p4']) assert.equal(state().bots[id].id, id)
+  assert.equal(directCountOf(rt.state), 4)
+  assert.equal(canAddDirect(rt.state), false)
+  assert.equal(pyramidOf(rt.state).direct.length, 4)
+  assert.deepEqual(pyramidOf(rt.state).unassigned.map(b => b.id), ['p4'])
+})
+
+test('creating a professional Bot without a lead is refused at the cap, naming both ways out', async (t) => {
+  const { tool, call, created, state, stop } = start(DIRECT_AT_CAP)
+  t.after(stop)
+  const before = created()
+  const refused = await call('create-bot', { name: 'New', role: 'New', instructions: 'Work.' })
+  assert.equal(refused.ok, false)
+  assert.match(refused.error.message, /^Anbot already leads 3 professional Bots directly\. Give New a lead with managers, or free a slot\.$/)
+  assert.equal(Object.values(state().bots).some(entry => entry.name === 'New'), false)
+  assert.equal(created(), before)
+  // The tool path uses the same rule, and a named Anbot-only list follows the Anbot-direct rule.
+  assert.match(await tool('create_bot', { name: 'Tool New', role: 'New', instructions: 'Work.' }, 'anbot'), /^Could not create the Bot: Anbot already leads 3 professional Bots directly/)
+  const explicit = await call('create-bot', { name: 'Explicit', role: 'New', instructions: 'Work.', managers: ['anbot'], category: 'research' })
+  assert.equal(explicit.ok, false)
+  assert.match(explicit.error.message, /^Anbot can lead at most 3 professional Bots directly/)
+  // An empty list is counted too.
+  const empty = await call('create-bot', { name: 'Empty', role: 'New', instructions: 'Work.', managers: [], category: 'research' })
+  assert.equal(empty.ok, false)
+  assert.match(empty.error.message, /^Anbot can lead at most 3 professional Bots directly/)
+  // A lead list is not counted and is allowed even at the cap.
+  const led = await call('create-bot', { name: 'Led', role: 'New', instructions: 'Work.', managers: ['leadA'], category: 'industry' })
+  assert.equal(led.ok, true)
+  assert.deepEqual(led.value.managers, ['leadA'])
+  assert.equal(led.value.category, 'industry')
+})
+
+test('a create_bot that names managers follows the Anbot-direct rule, and a plain create is capped', async (t) => {
+  const { call, stop } = start(DIRECT_BELOW)
+  t.after(stop)
+  // A named Anbot-only list without an eligible category is refused.
+  const noCategory = await call('create-bot', { name: 'No Category', role: 'New', instructions: 'Work.', managers: ['anbot'] })
+  assert.equal(noCategory.ok, false)
+  assert.equal(noCategory.error.code, 'bot/direct-category')
+  assert.match(noCategory.error.message, /fixed category is industry/)
+  // A named industry category is refused even when the count has room.
+  const industry = await call('create-bot', { name: 'Industry', role: 'New', instructions: 'Work.', managers: ['anbot'], category: 'industry' })
+  assert.equal(industry.ok, false)
+  assert.equal(industry.error.code, 'bot/direct-category')
+  // A research or thinking Bot fits under the cap.
+  const thinking = await call('create-bot', { name: 'Thinker', role: 'New', instructions: 'Work.', managers: ['anbot'], category: 'thinking' })
+  assert.equal(thinking.ok, true)
+  assert.deepEqual(thinking.value.managers, ['anbot'])
+  // The third counted Bot fills the cap; a plain create without a lead is then refused.
+  const plain = await call('create-bot', { name: 'Plain', role: 'New', instructions: 'Work.' })
+  assert.equal(plain.ok, false)
+  assert.match(plain.error.message, /^Anbot already leads 3 professional Bots directly\. Give Plain a lead with managers, or free a slot\./)
+})
+
+test('a duplicate copies its managers and category, and a direct duplicate is capped', async (t) => {
+  const { call, stop } = start(DIRECT_BELOW)
+  t.after(stop)
+  const copy = await call('duplicate-bot', { id: 'p1' })
+  assert.equal(copy.ok, true)
+  assert.deepEqual(copy.value.managers, ['anbot'])
+  assert.equal(copy.value.category, 'research')
+  // p1, p2 and the copy fill the cap.
+  const refused = await call('duplicate-bot', { id: 'p2' })
+  assert.equal(refused.ok, false)
+  assert.match(refused.error.message, /^Anbot already leads 3 professional Bots directly\. Give /)
+  // A lead-owned original is not counted, so its copy is allowed.
+  const led = await call('duplicate-bot', { id: 'p3' })
+  assert.equal(led.ok, true)
+  assert.deepEqual(led.value.managers, ['leadA'])
+  assert.equal(led.value.category, 'research')
+})
+
+test('duplicating an unassigned Bot counts it as direct', async (t) => {
+  const { call, state, stop } = start(TEAM)
+  t.after(stop)
+  const first = await call('duplicate-bot', { id: 'p3' })
+  assert.equal(first.ok, true)
+  assert.equal('managers' in state().bots[first.value.id], false)
+  const second = await call('duplicate-bot', { id: 'p3' })
+  assert.equal(second.ok, false)
+  assert.match(second.error.message, /^Anbot already leads 3 professional Bots directly/)
 })
 
 test('old data without managers stays unassigned and is not migrated', async (t) => {

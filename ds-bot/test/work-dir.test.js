@@ -213,8 +213,10 @@ test('a new Bot with a folder starts its Session there; others start in the team
   assert.equal(made.workDir, project)
   assert.deepEqual(created.at(-1), { cwd: project })
   assert.equal(state().bots[made.id].workDir, project)
-  await call('create-bot', { name: 'Plain' })
+  const plain = (await call('create-bot', { name: 'Plain' })).value
   assert.deepEqual(created.at(-1), { workspaceId: 'w1' })
+  // The Anbot-direct cap counts professional Bots without a lead, so free Plain's slot.
+  await call('delete-bot', { id: plain.id })
   // A copy works in the same folder.
   await call('duplicate-bot', { id: made.id })
   assert.deepEqual(created.at(-1), { cwd: project })
