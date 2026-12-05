@@ -40,7 +40,7 @@
 |---|---|---|---|
 | `list_bots` | 需要知道谁存在、谁在做什么、谁是 Main、模型是什么 | 不要凭记忆列队友 | 返回真实运行状态 |
 | `create_bot` | 用户要一个长期专职的 Bot | 一次性活不要建 Bot；负责人不要直接建 | 先 `list_bots` 查重；只有 Anbot 和用户通道能建，负责人向 Anbot 提需求 |
-| `propose_bot` | 用户一句话要一个长期专职的 Bot，或负责人向 Anbot 提需求 | 现成 Bot 能做就派活，不要建 | 只有 Anbot；只提交草案，卡上同意才建；Anbot 直属要 research/thinking 且不超 3 个；新的工作文件夹或本地 agent 放进 `ask`；新负责人单独提 |
+| `propose_bot` | 用户一句话要一个长期专职的 Bot，或负责人向 Anbot 提需求 | 现成 Bot 能做就派活，不要建 | 只有 Anbot；只提交草案，卡上同意才建；Anbot 直属要 research 或 thinking 且不超 3 个；新的工作文件夹或本地 agent 放进 `ask`；新负责人单独提 |
 | `revise_bot_proposal` | 用户在草案卡上说改什么 | 不要用它建 Bot 或改别人的草案 | 只有 Anbot；只对 `proposed`、且自己提的草案生效；只传要改的字段，宿主记进 `changes` |
 | `update_bot` | 改自己或（Main）别人的名字、角色、模型、档位、目录、instructions | 不要用它代替 `create_bot` | 普通 Bot 只能改自己 |
 | `list_bot_models` | 要 provider/model 引用、某模型支持的思考档位 | 不要猜模型名 | 档位只有在模型支持时才生效 |
