@@ -35,6 +35,18 @@ const START_PLUMBING = 'In Anbot a workflow runs in the background'
 export const fmtCount = count => (count >= 1e9 ? `${(count / 1e9).toFixed(1)}B` : count >= 1e6 ? `${(count / 1e6).toFixed(1)}M` : count >= 1e3 ? `${(count / 1e3).toFixed(1)}k` : String(count))
   .replace(/\.0([kMB])$/, '$1')
 
+// A definition's scope, in the one set of words the interface uses for it.
+const SOURCE_LABEL = { product: 'Product', project: 'Project', global: 'Global' }
+export const sourceLabel = source => t(SOURCE_LABEL[source] ?? String(source ?? ''))
+// Record stores the whole sha256; the interface shows its first twelve characters.
+export const hashPrefix = hash => (typeof hash === 'string' ? hash.slice(0, 12) : '')
+// A parameter value as the card and the run detail write it; strings stay plain.
+export const argText = (value) => {
+  if (typeof value === 'string') return value
+  if (value === undefined) return ''
+  return JSON.stringify(value)
+}
+
 export function runLabel(run) {
   // A run from the live list says how far it is as a number and a count.
   const phase = run?.phase ? run.phase : run?.number !== undefined && run?.count > 0 ? { index: run.number - 1, total: run.count } : undefined
@@ -430,6 +442,51 @@ export function WorkflowReviewCell({ call, sessionId, useWork, actions }) {
         h('button', { type: 'button', className: 'bt-send bt-soft-sm', disabled: reviewing, onClick: () => answer('allow') }, t('Start the workflow')))))
 }
 
+// A start by name waits for the same word. Its approval carries the resolved definition
+// (`detail.workflow`), so the card shows the name, description, input, source and hash the
+// run will start with, not the bare arguments of the call.
+export function WorkflowRunReviewCell({ call, sessionId, useWork, actions }) {
+  const done = call.kind === 'tool-result'
+  const { text, value } = toolArgs(call)
+  const callId = call.callId
+  const name = text('name') || t('Workflow')
+  const own = (work) => { for (const entry of work?.approvals ?? []) if (entry.tool === 'workflow_run' && entry.callId === callId && entry.sessionId === sessionId) return entry }
+  const approval = useWork?.(work => own(work)) ?? undefined
+  const flow = approval?.detail?.workflow
+  const reviewing = approval?.review?.status === 'reviewing'
+  if (done) {
+    if (call.isError !== true) return null
+    const reason = contentText(call.content).trim()
+    if (decided.get(callId) === 'reject') return h('div', { className: 'bt-event' }, t('Workflow not started: {name}', { name }))
+    if (reason === '') return null
+    const line = reason.split('\n')[0].slice(0, 160)
+    return h('div', { className: 'bt-event', title: reason }, t('Could not start the workflow: {reason}', { reason: line }))
+  }
+  if (approval === undefined) return null
+  const title = typeof flow?.name === 'string' && flow.name.trim() !== '' ? flow.name : name
+  const args = flow?.args !== null && typeof flow?.args === 'object' && !Array.isArray(flow.args) ? flow.args : value('args')
+  const entries = args !== null && typeof args === 'object' && !Array.isArray(args) ? Object.entries(args) : []
+  const answer = (choice) => { decided.set(callId, choice); void actions.answerApproval?.(approval.id, choice) }
+  return h('div', { className: 'bt-run bt-run-review', 'data-status': 'review', role: 'region', 'aria-label': t('Workflow waiting for you'), style: { width: cardWidth(0, REVIEW_FLOOR) } },
+    h('div', { className: 'bt-run-head' },
+      h('span', { className: 'bt-run-ico' }, h(WorkflowIcon)),
+      h('span', { className: 'bt-run-title' }, title),
+      h('span', { className: 'bt-run-state' }, h(Dot), t('Workflow waiting for you'))),
+    typeof flow?.description === 'string' && flow.description.trim() !== '' ? h('p', { className: 'bt-run-desc' }, flow.description) : null,
+    entries.length === 0 ? null : h('div', { className: 'bt-run-args' },
+      entries.map(([key, item]) => h('div', { key, className: 'bt-run-arg' },
+        h('span', { className: 'bt-run-arg-k' }, key),
+        h('span', { className: 'bt-run-arg-v', title: argText(item) }, argText(item))))),
+    typeof flow?.source === 'string' || typeof flow?.hash === 'string' ? h('div', { className: 'bt-run-facts' },
+      flow.source === undefined ? null : h('span', null, t('Source'), ': ', sourceLabel(flow.source)),
+      flow.hash === undefined ? null : h('span', null, t('Content hash'), ': ', h('span', { className: 'bt-run-hash' }, hashPrefix(flow.hash)))) : null,
+    h('div', { className: 'bt-run-foot' },
+      h('div', { className: 'bt-run-foot-acts' },
+        reviewing ? h('span', { className: 'bt-run-empty' }, t('Anbot is reviewing this start')) : null,
+        h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: reviewing, onClick: () => answer('reject') }, t('Cancel')),
+        h('button', { type: 'button', className: 'bt-send bt-soft-sm', disabled: reviewing, onClick: () => answer('allow') }, t('Start the workflow')))))
+}
+
 export const RUN_CSS = `
 .bt-run-slot{display:block;width:100%;min-width:0}
 .bt-run{position:relative;max-width:100%;container:bt-run / inline-size;background:var(--bt-card);border:.5px solid var(--bt-line-2);border-radius:12px;box-shadow:var(--bt-card-shadow);color:var(--bt-ink);font-family:inherit;font-size:13px;line-height:18px;text-align:left}
@@ -559,6 +616,12 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 .bt-run-chip svg{width:13px;height:13px}
 .bt-island-chip[data-attention]{background:color-mix(in srgb,var(--bt-star) 16%,transparent);color:var(--bt-warn)}
 .bt-run-desc{margin:6px 0 0;font-size:12px;line-height:18px;color:var(--bt-ink-2);overflow-wrap:anywhere}
+.bt-run-args{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.bt-run-arg{display:flex;gap:10px;font-size:12px;line-height:18px;color:var(--bt-ink-2);min-width:0}
+.bt-run-arg-k{flex:none;max-width:40%;color:var(--bt-ink-3);font-family:var(--bt-mono);overflow:hidden;text-overflow:ellipsis}
+.bt-run-arg-v{min-width:0;overflow-wrap:anywhere}
+.bt-run-facts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
+.bt-run-hash{font-family:var(--bt-mono)}
 .bt-run-plan{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .bt-run-step{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px 0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font-size:11px;line-height:16px}
 .bt-run-step i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--bt-hover);color:var(--bt-ink-3);font-style:normal;font-size:10px;line-height:14px;text-align:center}

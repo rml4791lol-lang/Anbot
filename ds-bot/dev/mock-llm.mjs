@@ -300,6 +300,10 @@ function decide(body) {
       // to retry; a start that went ahead returns the job at once.
       case 'workflow':
         return [text(result.is_error ? `工作流没启动：${resultText.slice(0, 300)}` : '工作流已经在后台跑了。')]
+      // A mounted workflow started by name: the same start result, and the list of mounts.
+      case 'workflow_run':
+        return [text(result.is_error ? `工作流没启动：${resultText.slice(0, 300)}` : '工作流已经在后台跑了。')]
+      case 'workflow_list': return [text(result.is_error ? `名单读不到：${resultText.slice(0, 200)}` : `工作流名单：\n${resultText}`)]
       default: return [text('好了。')]
     }
   }

@@ -27,6 +27,8 @@
 | `createdBy` | `string \| null` | `buildBot` 的 `createdBy` | 已有（`roster.js`） |
 | `capabilities` | `string[]` | `buildBot` 的 `capabilities`；`capabilities.js` 按名字增删 | 已有（`roster.js`） |
 | `packs` | `string[]` | `buildBot` 的 `packs`；`store.js` 把名字去重 | 已有（`roster.js`） |
+| `workflowMounts` | `object[]?` | `bot.workflowMounts`；`mountWorkflow` / `unmountWorkflow`（`ds-bot/src/host/workflow-runs.js`），字段见 Workflow mount | 这次做（#71） |
+| `preset` | `string?` | `buildBot` 的 `preset`（专业预设 id）；`workflowPresetMounts` 按它挂上随产品的配方 | 这次做（#73） |
 | `agentPreset` | `string?` | `buildBot` 的 `agentPreset` | 已有（`roster.js`） |
 | `presetBinding` | `object?` | `buildBot` 的 `presetBinding` | 已有（`roster.js`） |
 | `skillShortlist` | `string[]?` | `buildBot` 的 `skillShortlist`；`readSkillShortlist`（`ds-bot/src/host/skill-shortlist.js`） | 已有（`roster.js`） |
@@ -250,6 +252,10 @@
 | `jobId` | `string?` | 工具结果事件的 `result.value.jobId` | 已有（`workflow-runs.js`） |
 | `callId` | `string?` | 工具结果事件 / `callOf` | 已有（`workflow-runs.js`） |
 | `definitionId` | `string?` | 工具结果事件的 `askedFor.definitionId`；`saveFromRun` | 已有（`workflow-runs.js`） |
+| `definitionSource` | `'product' \| 'project' \| 'global'`? | 按名字运行时的挂载来源；`startRun` 写入 | 这次做（#71） |
+| `definitionPreset` | `string?` | 随产品定义的预设；`startRun` 写入 | 这次做（#71） |
+| `definitionHash` | `string?` | 启动时定义文件的 sha256 | 这次做（#71） |
+| `args` | `object?` | 按名字运行时的实际输入（含默认值）；`startRun` 写入 | 这次做（#71） |
 | `name` | `string?` | `describe` 的 `meta.name` | 已有（`workflow-runs.js`） |
 | `description` | `string?` | `describe` 的 `meta.description` | 已有（`workflow-runs.js`） |
 | `whenToUse` | `string?` | `describe` 的 `meta.whenToUse` | 已有（`workflow-runs.js`） |
@@ -265,8 +271,9 @@
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
 | `description`、`whenToUse`、`definitionId`、`dismissed` | 同上 | `view`（`workflow-runs.js`） | 已有（`workflow-runs.js`） |
+| `definitionSource`、`definitionPreset`、`definitionHash` | 同上 | `summaryOf` / `startRun`（`workflow-runs.js`） | 这次做（#71） |
 | `script` | `string?` | `record.script`；`callOf` / `restore` | 已有（`workflow-runs.js`） |
-| `args` | `object?` | `record.args` | 已有（`workflow-runs.js`） |
+| `args` | `object?` | `entry.args ?? record.args`；按名字运行是启动时的实际参数 | 已有（`workflow-runs.js`），按名字的输入这次做（#71） |
 | `phase` | `{ index: number, total: number } \| null` | `runView` 的 `phase` | 已有（`workflow-runs.js`） |
 | `phases` | `object[]` | `runView` 的 `phases` | 已有（`workflow-runs.js`） |
 | `agents` | `{ started, settled, failed }` | `runView` 的 `agents` | 已有（`workflow-runs.js`） |
@@ -287,13 +294,34 @@
 | `description` | `string` | `parseDefinition` 的 `meta.description` | 已有（`workflow-definitions.js`） |
 | `whenToUse` | `string?` | `parseDefinition` 的 `meta.whenToUse` | 已有（`workflow-definitions.js`） |
 | `phases` | `{ title, detail?, provider?, model? }[]` | `cleanPhases` | 已有（`workflow-definitions.js`） |
-| `args` | `object?` | `parseDefinition` 的 `meta.args` | 已有（`workflow-definitions.js`） |
+| `args` | `object?` | `parseDefinition` 的 `meta.args`；只出现在老文件里，作为默认值读 | 已有（`workflow-definitions.js`） |
+| `params` | `object?` | `parseDefinition` / `cleanParams` 的 `meta.params`；新保存的定义只写它，每个参数有 `type`、`default?`、`required?`、`description?` | 这次做（#71） |
+| `hash` | `string` | `readDefinition` 的 sha256（定义文件字节，64 位十六进制）；列表、挂载与运行记录用它，界面显示前 12 位 | 这次做（#71） |
+| `source` | `'product' \| 'project' \| 'global'` | `listScopedDefinitions` / `resolveDefinition`（`workflow-definitions.js`） | 这次做（#71） |
+| `preset` | `string?` | 随产品的定义所在的专业预设目录名；其余来源没有 | 这次做（#71） |
 | `script` | `string` | `parseDefinition` 的 `script` | 已有（`workflow-definitions.js`） |
 | `updatedAt` | `number` | `readDefinition` 的 `updatedAt` | 已有（`workflow-definitions.js`） |
-| `hasArgs` | `boolean` | `summaryOf` 的 `hasArgs` | 已有（`workflow-definitions.js`） |
-| `params` | `object?` | 设计说明 `2026-12-02-workflow-plugins.md` §6 | 还没接（#71） |
+| `hasArgs` | `boolean` | `summaryOf` 的 `hasArgs`；有参数声明或老 `args` 时为真 | 已有（`workflow-definitions.js`） |
 
-定义现在只从 `<Anbot 数据目录>/workflows/<id>.wf.js` 读（`definitionsDir`，`workflow-runs.js`）；随产品的、项目里的两处作用域还没接（#71）。
+定义从三处读：`ds-bot/workflows/<专业预设>/`（`product`，只读）、`<Bot 工作文件夹>/.anbot/workflows/`（`project`，没有工作文件夹时是团队工作区）、`<Anbot 数据目录>/workflows/`（`global`）。同名按 随产品 → 项目 → 全局 解析，随产品的配方不能被同名文件遮蔽。
+
+## Workflow mount（工作流挂载）
+
+挂在 Bot 记录上的 `bot.workflowMounts[]`。一条记录是挂载时的绑定；`hash` 是那一刻的，`currentHash` 是文件现在的。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `name` | `string` | 挂载时的定义名；`workflow_run` 按它取 | 这次做（#71） |
+| `definitionId` | `string` | 定义的文件 id | 这次做（#71） |
+| `source` | `'product' \| 'project' \| 'global'` | 挂载时定下的作用域 | 这次做（#71） |
+| `preset` | `string?` | 随产品的定义所属的专业预设 | 这次做（#71） |
+| `mode` | `'always' \| 'catalog'` | 常驻或清单，和功能包的 `always` / `catalog` 同义 | 这次做（#71） |
+| `hash` | `string` | 挂载时定义文件的 sha256，64 位十六进制 | 这次做（#71） |
+| `mountedAt` | `number` | 挂载时间，Unix 毫秒 | 这次做（#71） |
+| `currentHash` | `string?` | 视图字段：文件现在的 sha256 | 这次做（#71） |
+| `valid` | `boolean` | 视图字段：项目里和全局的按 `hash` 比对，随产品的只要文件在就有效 | 这次做（#71） |
+| `invalidReason` | `'changed' \| 'missing'` | 视图字段：失效原因 | 这次做（#71） |
+| `description`、`whenToUse`、`params` | 同定义 | 视图字段：有效时给出当前定义的内容，供列表和提示段使用 | 这次做（#71） |
 
 ## Session star map（会话星图）
 
@@ -435,4 +463,4 @@
 
 ## 页面写入
 
-界面写这些：Bot 的 `managers`、`dexNo`、`remark`、`archived`（这次做）；Goal 的进度由 Bot 的 `group_goal` 工具写，界面只发暂停、继续、终止、清除；工作流运行由 `workflow-run-cancel`、`workflow-run-dismiss`、`workflow-run-save`、`workflow-run-again`、`workflow-definition-remove` 写（`ds-bot/src/host/channel.js`）；定时任务由 `schedules` 系列写（`schedules.js`）。界面不写证据、不写品级、不写形态（设计说明 §1、§3、§4）。
+界面写这些：Bot 的 `managers`、`dexNo`、`remark`、`archived`（这次做）；Goal 的进度由 Bot 的 `group_goal` 工具写，界面只发暂停、继续、终止、清除；工作流运行由 `workflow-run-cancel`、`workflow-run-dismiss`、`workflow-run-save`、`workflow-run-again`、`workflow-definition-remove` 写（`ds-bot/src/host/channel.js`）；工作流挂载由 `workflow-mount`、`workflow-unmount` 写；定时任务由 `schedules` 系列写（`schedules.js`）。界面不写证据、不写品级、不写形态（设计说明 §1、§3、§4）。

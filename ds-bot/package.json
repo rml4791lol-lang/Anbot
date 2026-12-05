@@ -41,6 +41,7 @@
     "src/client/inks.js",
     "src/shared/",
     "src/office/",
+    "workflows/",
     "client.js",
     "link.js",
     "office.js",

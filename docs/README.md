@@ -98,6 +98,8 @@
 | [签名与信任说明](dev/release-signing.md) | 各平台签名状态、首次安装放行、Android 上传密钥与签名验证 |
 | [源码分发检查](dev/source-distribution-checklist.md) | 源码分发包的检查清单 |
 | [左栏](dev/left-column.md) | 三层金字塔、固定入口、底栏与账号菜单、手机端页面的实现与验证 |
+| [按名字运行工作流](dev/workflow-by-name.md) | 参数声明、三处作用域、Bot 上的挂载、两个新工具与提示段（#71） |
+| [工作流打法与预设配方](dev/workflow-authoring.md) | 调用规则提示段、内置打法技能、专业预设的样例配方与建 Bot 时的挂载（#73）；动作清单见 [workflow-authoring-checklist](dev/workflow-authoring-checklist.md) |
 | [套餐](dev/plans.md) | 套餐记录、只读 `plan` 接口、套餐页与账号菜单入口的实现与验证 |
 | [更新日志](../CHANGELOG.md) | 各已发布版本的用户可见变更历史 |
 

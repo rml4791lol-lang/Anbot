@@ -30,7 +30,9 @@
 | module | 模块 | 工作台里一张卡背后的完整可视化工具；不向左栏加入口 | 设计说明 §11.1；原型 `docs/design/desktop-prototype/src/data.js` 的 `MODULES`；这次做（#97） |
 | publishing desk | 发布台 | 第一个模块样板：多平台排期、账号和数据 | 设计说明 §11.3–§11.4；原型 `MODULES` 里 id 为 `desk` 的项；这次做卡片和壳（#97），工具还没接 |
 | workflow run | 工作流运行 | 一次 `workflow` 调用起的后台运行；记录在 `state.workflow.runs` | `ds-bot/src/host/workflow-runs.js`；`docs/plans/2026-12-01-workflow-runs.md` §3–§4 |
-| workflow definition | 工作流定义 | 存下来的 `.wf.js`：头部是元数据，正文是脚本 | `ds-bot/src/host/workflow-definitions.js`；`<Anbot 数据目录>/workflows/<id>.wf.js`；设计说明 §8 |
+| workflow definition | 工作流定义 | 存下来的 `.wf.js`：头部是元数据（含 `params`），正文是脚本；三处作用域随产品、项目、全局 | `ds-bot/src/host/workflow-definitions.js`；`ds-bot/workflows/<专业预设>/<id>.wf.js`（随产品）、`<Bot 工作文件夹>/.anbot/workflows/<id>.wf.js`（项目）、`<Anbot 数据目录>/workflows/<id>.wf.js`（全局）；设计说明 §6、§8 |
+| workflow mount | 工作流挂载 | Bot 记录上的一条：哪个定义、来源、名称、常驻或清单、挂载时的内容哈希；项目里或全局的文件变了就失效，随产品的按包版本绑定 | Bot 的 `workflowMounts`（`ds-bot/src/host/workflow-runs.js`）；`docs/design/data-contract.md` 的 Workflow mount；设计说明 §6 |
+| workflow source | 工作流来源 | 定义所在的作用域之一：`product`（随产品的配方，只读）、`project`（Bot 工作文件夹或团队工作区）、`global`（Anbot 数据目录）；同名按 随产品 → 项目 → 全局 取；界面写作 Product / Project / Global（随产品 / 项目里 / 全局的） | `ds-bot/src/host/workflow-definitions.js` 的 `definitionScopes`；设计说明 §6 |
 | journal | 执行日志 | 引擎的只追加执行日志，用于续跑和复用成员 | `docs/plans/2026-12-02-workflow-plugins.md` §3；`<Anbot 数据目录>/workflow-journal/<运行 id>.jsonl`；还没接 |
 | budget | 预算 | 一次运行或一张工单的用量上限 | 工作流 §9；工单见 `docs/plans/2026-12-02-superagent-architecture.md` §2；还没接（#74、#81） |
 | scheduled task | 定时任务 | DSH 的 `schedule` 服务按时间把一条提示送进会话的任务 | `ds-bot/src/host/schedules.js`；`docs/plans/2026-12-01-workflow-runs.md` 的定时绑定另见工作流 §6 |

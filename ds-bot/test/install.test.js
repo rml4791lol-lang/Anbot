@@ -94,6 +94,7 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'effect ds-bot: identity section',
     'prompt bot-team-rules 640',
     'prompt bot-identity 10300',
+    'prompt bot-workflows 10320',
     'on agent/pre-step (prepend)',
     'on session/event',
     'on agent/created',
@@ -200,8 +201,11 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on session/event',
     'effect ds-bot: usage counts timer',
     'effect ds-bot: dsh update install',
-    // workflow-runs.js: the start gate, the index of runs, and the restart read-back.
+    // workflow-runs.js: the calling rules, the start gate, the index of runs, and the restart read-back.
+    'prompt bot-workflow 10315',
     'on tools/pre-execute',
+    'on tools/pre-execute',
+    'on tools/result',
     'on tools/result',
     'on session/event',
     'on workflow/start',

@@ -13,6 +13,7 @@ import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
 import { BOT_CATEGORIES, DIRECT_CAP, directCountOf, directStateOfBot } from '../shared/left-column.js'
+import { engineeringPresets } from '../shared/engineering-presets.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -196,6 +197,12 @@ export function install(rt) {
     if (!BOT_CATEGORIES.includes(value)) throw new Error('Category must be research, thinking or industry')
     return value
   }
+  const PROFESSIONAL_PRESET_IDS = engineeringPresets.map(preset => preset.id)
+  const cleanPreset = (value) => {
+    if (value === undefined || value === null || value === '') return undefined
+    if (typeof value !== 'string' || !PROFESSIONAL_PRESET_IDS.includes(value)) throw new Error('Unknown professional preset')
+    return value
+  }
   // The one seam for a Bot's fixed category (design §10.2): the record's field today,
   // the preset later. Without one it counts as industry, so nothing becomes direct by accident.
   const botCategoryOf = bot => (BOT_CATEGORIES.includes(bot?.category) ? bot.category : 'industry')
@@ -269,12 +276,13 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options, actorId))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec, category, managers }, actorId) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, preset, autoWorkspace = true, spec, category, managers }, actorId) {
     // Read before the Session exists, so a malformed shortlist leaves no half-made Bot.
     let skills = skillShortlist === null ? undefined : readSkillShortlist(skillShortlist)
     // A malformed contract is refused before any Session is made, like the shortlist.
     const contract = normalizeSpec(spec)
     const categoryValue = category === undefined ? undefined : cleanCategory(category)
+    const presetValue = cleanPreset(preset)
     let managersValue = managers === undefined ? undefined : cleanManagers(managers)
     if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
     if (main && managersValue !== undefined) throw new Error('Only a professional Bot has managers')
@@ -372,6 +380,7 @@ export function install(rt) {
         ...(extras.length > 0 ? { extraDirs: extras } : {}),
         ...(resolvedSecId ? { sectionId: resolvedSecId } : {}),
         ...(categoryValue ? { category: categoryValue } : {}),
+        ...(presetValue === undefined ? {} : { preset: presetValue }),
         ...(managersValue !== undefined && managersValue.length > 0 ? { managers: managersValue } : {}),
         instructions: String(instructions).trim(),
         createdAt: Date.now(),
@@ -383,6 +392,11 @@ export function install(rt) {
         ...(contract === undefined ? {} : { spec: orderedSpec(contract) }),
         packs: [],
       }
+      // A Bot made from a professional preset starts with that preset's recipes in its
+      // catalog. workflow-runs is installed after this module, so its mount helper is
+      // read here, at creation time, never during install.
+      const presetMounts = presetValue === undefined ? [] : rt.workflowPresetMounts?.(presetValue) ?? []
+      if (presetMounts.length > 0) state.bots[id].workflowMounts = presetMounts
       if (main) state.mainBotIds.push(id)
       const creator = createdBy === 'api:external' ? { name: 'The external API' } : rt.botOf(createdBy)
       const language = rt.uiLanguage?.()
