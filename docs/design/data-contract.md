@@ -105,7 +105,7 @@
 | `passedAt` | `number?` | `passGoal` 的 `passedAt` | 已有（`goals.js`） |
 | `state` | `'done' \| 'working' \| 'review' \| 'blocked' \| 'next'` | `stageStateOf`（`ds-bot/src/shared/left-column.js`）；原型 `stageState`；设计说明 §10.3；`evolve` 等进化邀请（#87） | 这次做（#95） |
 
-负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，由 `ds-bot/src/shared/left-column.js` 的 `nodeOf` 产出、`ds-bot/src/host/routes.js` 的 `routesOf` 返回，这次做（#95）。
+负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，由 `ds-bot/src/shared/left-column.js` 的 `nodeOf` 产出、`ds-bot/src/host/routes.js` 的 `routesOf` 返回，这次做（#95）。节点也透传 `verification`，`evidence[]` 的每行带 `role`：`passed`（命中已验证的验收项）、`failed`（绑在待复核或返工的单元）、`said`（Bot 自己的发言）、`none`（其余工具记录）；页面只用 `passed` 画 ✓、`failed` 画 ✕，`said` 标「说了」且不计数。
 
 ## Task（任务）
 

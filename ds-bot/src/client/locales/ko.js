@@ -3054,9 +3054,7 @@ export const KO = {
   "Could not read this session. Try again.": "이 세션을 읽을 수 없습니다. 다시 시도하세요.",
   "What {name} is doing": "{name}이 하고 있는 일",
   "Status": "상태",
-  "{routes} routes · {steps} steps · {done} done": "{routes}개 경로 · {steps} 단계 · {done} 완료",
   "The star map of {name}: {count} routes": "{name}의 성도: 경로 {count}개",
-  "{count} evidence": "근거 {count}개",
   "assigned to {name}": "{name}에게 배정",
   "Waiting for review": "검토 대기",
   "To do": "할 일",
@@ -3081,6 +3079,13 @@ export const KO = {
   "Drag to rotate · scroll to zoom · click a star": "드래그하여 회전 · 스크롤하여 확대 · 별 클릭",
   "Reset view": "보기 초기화",
   "No routes yet.": "아직 경로가 없습니다.",
+  "The star map of {name}": "{name}의 성도",
+  "{count} step done": "{count} 단계 완료",
+  "{count} steps done": "{count} 단계 완료",
+  "{count} evidence record": "근거 {count}개",
+  "{count} evidence records": "근거 {count}개",
+  "Said": "발언",
+  "Could not read these routes. Try again.": "이 경로를 읽을 수 없습니다. 다시 시도하세요.",
 }
 
 export const HOST_ERRORS_KO = [

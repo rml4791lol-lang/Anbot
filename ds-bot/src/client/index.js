@@ -868,7 +868,12 @@ export function apply(ctx) {
     },
     starMapBack: () => ctx.layout.selectPanel(null),
     // A lead's page is a page of the main area; the column's lead row opens it.
-    openLead: (leadId) => { if (typeof leadId === 'string' && leadId !== '') ctx.layout.selectPanel(`lead:${leadId}`) },
+    openLead: (leadId) => {
+      if (typeof leadId !== 'string' || leadId === '') return
+      const key = `lead:${leadId}`
+      if (!ctx.slots.entries('main').some(entry => entry.options.key === key)) { ctx.layout.selectPanel(null); return }
+      ctx.layout.selectPanel(key)
+    },
     starSessionSource: (sessionId) => ctx.sessions.binding(sessionId)?.eventSource,
     starSessionEvents: (sessionId, cursor) => call('session-events', sessionEventsPayload(sessionId, cursor)),
     toggleSidebar: () => { ctx.layout.toggleSidebar() },

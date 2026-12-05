@@ -40,7 +40,7 @@ const TEAM = {
         stage('s1', 'passed', [
           task('t1', 'p1', 'done', { evidence: [{ id: 'e1', at: 1, state: 'executed', summary: 'first' }, { id: 'e2', at: 3, state: 'reported', summary: 'third' }] }),
           task('t1b', 'p1', 'done', { evidence: [{ id: 'e3', at: 2, state: 'executed', summary: 'second' }] }),
-        ], { evidence: 'Stage one passed.', reworks: 2, note: 'not on the node' }),
+        ], { evidence: 'Stage one passed.', reworks: 2, note: 'not on the node', verification: { state: 'verified', status: 'verified', evidenceIds: ['e2'], checks: [], missing: [] } }),
         stage('s2', 'active', [task('t2', 'p1', 'reported')]),
         stage('s3', 'active', [task('t3', 'p1', 'reported'), task('t3b', 'p1', 'done')]),
         stage('s4', 'pending', [task('t4', 'p1', 'pending')]),
@@ -135,11 +135,36 @@ test('a node carries the stage facts the page draws and nothing else', async (t)
   assert.deepEqual(node.by, ['p1'])
   assert.equal(node.reworks, 2)
   assert.equal(node.passed, 'Stage one passed.')
-  // Evidence from both tasks, newest first, and the count the table prints.
+  // Evidence from both tasks, newest first; the page computes its count.
   assert.deepEqual(node.evidence.map(row => row.id), ['e2', 'e3', 'e1'])
-  assert.equal(node.evidenceCount, 3)
-  assert.equal(node.tasks.length, 2)
+  assert.equal(node.evidence.length, 3)
+  assert.equal('id' in node, false)
+  assert.equal('tasks' in node, false)
+  assert.equal('evidenceCount' in node, false)
   assert.equal('note' in node, false)
+})
+
+test('evidence roles follow acceptance, not who said it', async (t) => {
+  const team = JSON.parse(JSON.stringify(TEAM))
+  const goal = team.bots.leadA.goal
+  goal.stages = [
+    stage('vs1', 'passed', [task('vt1', 'leadA', 'done', { evidence: [
+      { id: 'said', at: 1, state: 'reported', summary: 'done, took 3 s' },
+      { id: 'bad', at: 2, state: 'executed', summary: 'no files found', command: { text: 'ls', exitCode: 1 } },
+      { id: 'good', at: 3, state: 'executed', summary: 'ok', command: { text: 'echo ok', exitCode: 0 } },
+    ] })], { evidence: 'Passed.', verification: { state: 'verified', status: 'verified', evidenceIds: ['good'], checks: [], missing: [] } }),
+    stage('vs2', 'active', [task('vt2', 'leadA', 'needs-review', { evidence: [
+      { id: 'rework', at: 4, state: 'executed', summary: 'check failed', command: { text: 'npm test', exitCode: 1 } },
+    ] })], { feedback: 'Fix it.', reworks: 1 }),
+  ]
+  goal.current = 1
+  const { rt, stop } = start(team)
+  t.after(stop)
+  const nodes = rt.routesOf('leadA').routes.find(route => route.id === 'own').nodes
+  assert.deepEqual(nodes[0].verification.evidenceIds, ['good'])
+  assert.deepEqual(nodes[0].evidence.map(row => [row.id, row.role]), [['good', 'passed'], ['bad', 'none'], ['said', 'said']])
+  assert.deepEqual(nodes[1].evidence.map(row => [row.id, row.role]), [['rework', 'failed']])
+  assert.deepEqual(nodes.map(node => node.state), ['done', 'blocked'])
 })
 
 test('a stage state follows its own facts', async (t) => {
@@ -150,12 +175,12 @@ test('a stage state follows its own facts', async (t) => {
   assert.deepEqual(nodes.map(node => node.state), ['done', 'blocked', 'review', 'next'])
 })
 
-test('an idle Goal blocks its active stage', async (t) => {
+test('an idle Goal does not block its active stage', async (t) => {
   const team = JSON.parse(JSON.stringify(TEAM))
   team.bots.leadA.goal.idle = true
   const { rt, stop } = start(team)
   t.after(stop)
-  assert.deepEqual(rt.routesOf('leadA').routes.find(route => route.id === 'own').nodes.map(node => node.state), ['blocked', 'next'])
+  assert.deepEqual(rt.routesOf('leadA').routes.find(route => route.id === 'own').nodes.map(node => node.state), ['working', 'next'])
 })
 
 test('a lead without Goals gets an empty list, never invented stages', async (t) => {

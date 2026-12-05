@@ -25,7 +25,9 @@ The dev app loads `app/node_modules/ds-bot`; after every build refresh it with
   `blocked` or `next` from the goal's own facts (passed stage, task statuses, `goal.idle`, a work
   ticket on `needs-review`/`need_input`, a member waiting for approval). `routeOf` returns both
   the column's `stages` and the page's `nodes` (`label`, `state`, `how`, `by`, `reworks`,
-  `passed`, `evidence` newest first; `note` has no source and is absent).
+  `passed`, `verification`, `evidence` newest first; `note` has no source and is absent). Evidence
+  roles follow acceptance, not the speaker: a verified record is `passed`, a rejected unit is
+  `failed`, a Bot's own words are `said` and do not count, everything else has no mark.
 - **Panel registration.** `index.js` registers one `main` panel per lead as `lead:<id>`; the
   roster decides which keys are live (`installLeadPanels`). The sidebar's lead row opens it; its
   chevron still folds the professional Bots.
@@ -39,9 +41,9 @@ The dev app loads `app/node_modules/ds-bot`; after every build refresh it with
   the team's theme key, so both the section page and the lead page draw the same way.
 
 ## Verify
-- `test/routes.test.js` — routes in `createdAt` order, group before own on a tie, stopped goals
-  out, every node state, an idle goal, `by` dedupe, evidence newest first and its count, unknown
-  Bot, and an empty lead.
+- `test/routes.test.js` — routes in `createdAt` order, stopped goals out, every node state, an
+  idle goal (not blocked), `by` dedupe, evidence newest first and its roles/count, unknown Bot,
+  and an empty lead.
 - `test/left-column.test.js` — state derivation from facts, route nodes, the one-line summary.
 - `test/lead-page.test.js` — the header counts, the legend, the three forms, empty state, star
   and row cards, click-away, the talk button, and that leaving the 3D form cancels its frame and
@@ -52,11 +54,10 @@ The dev app loads `app/node_modules/ds-bot`; after every build refresh it with
   and `proto-lead-3d.png` rendered from the prototype.
 
 The pictures came from a throwaway home (`ANBOT_HOME`/`ANBOT_SHELL_DATA` under `/tmp`) with the
-mock model. The lead `厨师` was made through `create-bot` and `set-main`; `工程师` was created from
-its chat with `调用 create_bot`; the group `发布组` (`厨师` admin) was created through the product's
-`create-room`; its goal `发布前检查` (three stages, `工程师` on each) was started from the group chat
-with `调用 group_goal`. `工程师`'s replies put evidence on the tasks; two stages were passed with
-evidence. `宇航员` is a second lead with no goal, for the empty state.
+mock model. `厨师` was made through `create-bot` and `set-main`; `工程师` came from its chat with
+`调用 create_bot`; `发布组` (`厨师` admin) came from `create-room`; its goal `发布前检查` (three stages,
+`工程师` on each) started from the group chat with `调用 group_goal`; two stages passed with evidence.
+`宇航员` is a second lead with no goal, for the empty state.
 
 ## Pitfalls met
 - **The panel key must exist before `selectPanel`.** A keyed `main` panel needs an exact key; a
@@ -72,7 +73,8 @@ evidence. `宇航员` is a second lead with no goal, for the empty state.
   3D glow is a hard-coded colour; the canvas uses `'transparent'` as the second gradient stop.
 - **Tokens on the canvas are resolved at every draw.** A theme change reaches the 3D map through
   the page's `themeKey` effect and a watcher on the theme attributes (a reduced-motion canvas draws
-  no frames); the canvas never keeps a colour table.
+  no frames); the canvas never keeps a colour table. The 3D mount depends on the lead's id and the
+  routes, not the roster object, so a roster update does not reset the camera.
 - **jsdom has no canvas, `ResizeObserver` or global `requestAnimationFrame`.** The 3D mount guards
   all three and still draws nothing; the table and cards remain testable.
 - **`client.js` is generated.** Edit `src/client/`, build, and commit both.

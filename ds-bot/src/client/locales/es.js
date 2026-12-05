@@ -3054,9 +3054,7 @@ export const ES = {
   "Could not read this session. Try again.": "No se pudo leer esta sesión. Inténtalo de nuevo.",
   "What {name} is doing": "Lo que {name} está haciendo",
   "Status": "Estado",
-  "{routes} routes · {steps} steps · {done} done": "{routes} rutas · {steps} pasos · {done} hechos",
   "The star map of {name}: {count} routes": "El mapa estelar de {name}: {count} rutas",
-  "{count} evidence": "{count} evidencias",
   "assigned to {name}": "asignado a {name}",
   "Waiting for review": "Esperando revisión",
   "To do": "Por hacer",
@@ -3081,6 +3079,13 @@ export const ES = {
   "Drag to rotate · scroll to zoom · click a star": "Arrastra para girar · desplaza para acercar · haz clic en una estrella",
   "Reset view": "Restablecer vista",
   "No routes yet.": "Aún no hay rutas.",
+  "The star map of {name}": "El mapa estelar de {name}",
+  "{count} step done": "{count} paso hecho",
+  "{count} steps done": "{count} pasos hechos",
+  "{count} evidence record": "{count} evidencia",
+  "{count} evidence records": "{count} evidencias",
+  "Said": "Dicho",
+  "Could not read these routes. Try again.": "No se pudieron leer estas rutas. Inténtalo de nuevo.",
 }
 
 export const HOST_ERRORS_ES = [

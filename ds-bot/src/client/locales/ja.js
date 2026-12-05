@@ -3025,9 +3025,7 @@ export const JA = {
   "Could not read this session. Try again.": "このセッションを読み取れませんでした。もう一度お試しください。",
   "Try again": "再試行",
   "What {name} is doing": "{name}がしていること",
-  "{routes} routes · {steps} steps · {done} done": "{routes} 本の経路 · {steps} ステップ · {done} 完了",
   "The star map of {name}: {count} routes": "{name}の星図：{count} 本の経路",
-  "{count} evidence": "証拠 {count} 件",
   "assigned to {name}": "{name}が担当",
   "Waiting for review": "レビュー待ち",
   "To do": "未着手",
@@ -3052,6 +3050,13 @@ export const JA = {
   "Drag to rotate · scroll to zoom · click a star": "ドラッグで回転 · スクロールで拡大 · 星をクリック",
   "Reset view": "視点をリセット",
   "No routes yet.": "まだ経路はありません。",
+  "The star map of {name}": "{name}の星図",
+  "{count} step done": "{count} ステップ完了",
+  "{count} steps done": "{count} ステップ完了",
+  "{count} evidence record": "証拠 {count} 件",
+  "{count} evidence records": "証拠 {count} 件",
+  "Said": "発言",
+  "Could not read these routes. Try again.": "この経路を読み取れませんでした。もう一度お試しください。",
 }
 
 export const HOST_ERRORS_JA = [
