@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { evidenceFromEvents } from './task-evidence.js'
 import {
+  cleanBudget,
   defaultProductWorkflowsDir,
   defaultsOf,
   definitionParams,
@@ -114,6 +115,8 @@ export function runView(entry, record, now = Date.now()) {
     phase: current === null ? null : { index: columns.indexOf(current), total: columns.length },
     agents: { started: members.length, settled: members.filter(member => member.outcome !== undefined).length, failed: members.filter(member => member.outcome === 'failed').length },
     ms: Math.max(0, (running ? now : (entry.endedAt ?? now)) - started),
+    ...(typeof entry.budget === 'number' ? { budget: entry.budget } : {}),
+    ...(typeof entry.used === 'number' ? { used: entry.used } : {}),
   }
 }
 
@@ -133,6 +136,9 @@ export function install(rt) {
   const runDetails = new Map()
   let saving
   const definitionsDir = () => (typeof rt.home === 'string' ? join(rt.home, 'workflows') : undefined)
+  // A temporary script has no definition to carry a budget, so it uses the Bot's own
+  // default. No default is no limit.
+  const botBudgetOf = botId => cleanBudget(rt.botOf?.(botId)?.workflowBudget)
   const keyOf = (sessionId, callId) => JSON.stringify([sessionId, callId])
   const keepFor = (map, key, value) => {
     const previous = map.get(key)
@@ -333,7 +339,7 @@ export function install(rt) {
     if (!record.details.size) record.details = detailsOf(meta)
   }
   const open = (fields, meta) => {
-    const entry = { status: 'running', by: 'model', ...fields }
+    const entry = { status: 'running', by: 'model', used: 0, ...fields }
     describe(entry, meta)
     const list = (state.workflow ??= { runs: [] }).runs
     list.unshift(entry)
@@ -360,6 +366,8 @@ export function install(rt) {
     void tokensOfRun(entry).then((tokens) => {
       if (tokens === null) return
       entry.tokens = tokens
+      // The screen's used count and the run's final total are the same measurement.
+      entry.used = tokens
       keep()
     }, () => {})
   }
@@ -450,6 +458,7 @@ export function install(rt) {
             source: ready.def.source,
             ...(ready.def.preset === undefined ? {} : { preset: ready.def.preset }),
             hash: ready.def.hash,
+            ...(cleanBudget(ready.def.budget) === undefined ? {} : { budget: ready.def.budget }),
             ...(params === undefined ? {} : { params }),
           },
         },
@@ -482,6 +491,14 @@ export function install(rt) {
       // may change before it is run again.
       if (askedFor.args !== undefined) entry.args = askedFor.args
     }
+    // A budget belongs to a definition; a temporary script only has the Bot's default.
+    // Neither being set leaves the run without a limit.
+    const definitionBacked = askedFor?.definitionId !== undefined || entry.definitionId !== undefined
+    const budget = askedFor?.budget !== undefined
+      ? cleanBudget(askedFor.budget)
+      : definitionBacked ? undefined : botBudgetOf(botId)
+    if (budget !== undefined) entry.budget = budget
+    entry.used ??= 0
     const record = recordOf(entry)
     record.script = typeof exec.arguments?.script === 'string' ? exec.arguments.script : undefined
     record.args = exec.arguments?.args
@@ -598,6 +615,22 @@ export function install(rt) {
     const session = ctx.get?.('sessions')?.get?.(sessionId)
     return session === undefined ? undefined : ctx.get?.('sessionProjections')?.snapshot?.(session, new Set(['tokenUsage']))?.values?.tokenUsage
   }
+  // The run's own "used" is the sum of the settled members' measurements. It is recomputed
+  // from the members rather than added to a counter, so a member read more than once is
+  // still counted once and the number always equals the total the run ends with.
+  function syncUsed(entry) {
+    let total = 0
+    let measured = false
+    for (const member of recordOf(entry).members.values()) {
+      if (member.outcome === undefined || member.tokens === undefined) continue
+      total += member.tokens
+      measured = true
+    }
+    const used = measured ? total : 0
+    if (entry.used === used) return
+    entry.used = used
+    if (runs().includes(entry)) persist()
+  }
   // What one member cost and left behind, read from its own Session. The engine has no
   // run-level metering, so a run's tokens are the sum over its members. A member still
   // going is read again on each look; a settled one is read once.
@@ -608,6 +641,7 @@ export function install(rt) {
     try {
       const usage = await usageOf(member.childId)
       if (usage !== undefined) member.tokens = tokensOf(usage)
+      if (settled) syncUsed(entry)
       if (!settled) return
       const events = await eventsOf(member.childId)
       const paths = new Set()
@@ -688,6 +722,12 @@ export function install(rt) {
         record.args = entry.args ?? defaultsOf(def) ?? def.args
         record.meta = metaOfDefinition(def)
         describe(entry, record.meta)
+        // The budget lives on the definition, so a run read back after a restart takes
+        // the file's current value; a run that already recorded one keeps it.
+        if (entry.budget === undefined && cleanBudget(def.budget) !== undefined) {
+          entry.budget = cleanBudget(def.budget)
+          if (runs().includes(entry)) persist()
+        }
       }
     }
     record.whole = true
@@ -746,6 +786,8 @@ export function install(rt) {
       ...(entry.definitionSource === undefined ? {} : { definitionSource: entry.definitionSource }),
       ...(entry.definitionHash === undefined ? {} : { definitionHash: entry.definitionHash }),
       ...(entry.tokens === undefined ? {} : { tokens: entry.tokens }),
+      ...(typeof entry.budget === 'number' ? { budget: entry.budget } : {}),
+      ...(typeof entry.used === 'number' ? { used: entry.used } : {}),
     }
   }
 
@@ -788,7 +830,7 @@ export function install(rt) {
       if (entry === undefined) {
         const start = events.find(event => event?.type === 'tool-workflow/run-start' && event.data?.runId === id)
         if (start === undefined) return null
-        entry = { id, botId: ownerOf(sessionId), sessionId, status: 'running', by: 'model', at: atOf(start, Date.now()) }
+        entry = { id, botId: ownerOf(sessionId), sessionId, status: 'running', by: 'model', used: 0, at: atOf(start, Date.now()) }
         describe(entry, metas.get(id))
         lookedAt.set(id, entry)
         while (lookedAt.size > KEPT_RUNS) {
@@ -809,6 +851,7 @@ export function install(rt) {
     // a member still going is read again on each look.
     const tokens = await tokensOfRun(entry).catch(() => null)
     if (tokens !== null) entry.tokens = tokens
+    syncUsed(entry)
     const shape = runView(entry, record)
     return {
       ...summaryOf(entry),
@@ -837,7 +880,7 @@ export function install(rt) {
   const seenPhases = run => (run.phases ?? []).map(phase => ({ title: phase.title, ...(phase.detail === undefined ? {} : { detail: phase.detail }) }))
   const keptPhases = (kept, run) => (kept === undefined ? seenPhases(run) : (Array.isArray(kept.phases) ? kept.phases : []))
 
-  async function saveFromRun({ runId, sessionId, name, description, whenToUse, overwrite } = {}) {
+  async function saveFromRun({ runId, sessionId, name, description, whenToUse, budget, overwrite } = {}) {
     const run = await view(runId, { sessionId })
     if (run === null) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
     const entry = entryOf(run.id)
@@ -850,6 +893,8 @@ export function install(rt) {
       // A saved definition declares its input as parameters with these values as defaults;
       // the header never carries the old run's `args` again.
       args: run.args,
+      // The definition keeps the limit this run had, unless the caller names another.
+      budget: budget === undefined ? run.budget : budget,
       script: run.script,
     }, { overwrite: overwrite === true })
     if (result.saved === true) {
@@ -910,24 +955,27 @@ export function install(rt) {
       if (intent?.definitionPreset !== undefined) started.definitionPreset = intent.definitionPreset
       if (intent?.definitionHash !== undefined) started.definitionHash = intent.definitionHash
       if (intent?.args !== undefined) started.args = intent.args
+      if (cleanBudget(intent?.budget) !== undefined) started.budget = cleanBudget(intent.budget)
       persist()
       return summaryOf(started)
     }
     return {
       id: startedId ?? '', botId, sessionId,
-      name: meta.name, status: 'running', at: Date.now(), count: meta.phases?.length ?? 0, agents: 0,
+      name: meta.name, status: 'running', at: Date.now(), count: meta.phases?.length ?? 0, agents: 0, used: 0,
       ...(intent?.definitionId === undefined ? {} : { definitionId: intent.definitionId }),
       ...(intent?.definitionSource === undefined ? {} : { definitionSource: intent.definitionSource }),
       ...(intent?.definitionHash === undefined ? {} : { definitionHash: intent.definitionHash }),
+      ...(cleanBudget(intent?.budget) === undefined ? {} : { budget: cleanBudget(intent.budget) }),
     }
   }
 
-  async function runAgain({ runId, sessionId, definitionId, botId, args, source, preset } = {}) {
+  async function runAgain({ runId, sessionId, definitionId, botId, args, source, preset, budget } = {}) {
     let targetBotId = text(botId) ?? ownerOf(text(sessionId))
     let script
     let meta
     let runArgs
     let intent
+    const wantedBudget = cleanBudget(budget)
     const wantedDef = text(definitionId)
     if (wantedDef !== undefined) {
       const sourceEntry = text(runId) === undefined ? undefined : byId(text(runId))
@@ -944,12 +992,16 @@ export function install(rt) {
       script = def.script
       runArgs = prepared.args
       meta = metaOfDefinition(def)
+      // The definition's budget is read at run time, so an edit before a run takes effect
+      // on this one; a caller may also name a budget for this run instead.
+      const runBudget = wantedBudget ?? cleanBudget(def.budget)
       intent = {
         definitionId: def.id,
         definitionSource: def.source,
         ...(def.preset === undefined ? {} : { definitionPreset: def.preset }),
         definitionHash: def.hash,
         ...(runArgs === undefined ? {} : { args: runArgs }),
+        ...(runBudget === undefined ? {} : { budget: runBudget }),
         by: 'user',
       }
     } else {
@@ -964,6 +1016,18 @@ export function install(rt) {
       script = run.script
       // Rerun with the input that run used, never the definition's current defaults.
       runArgs = args !== undefined ? args : run.args
+      // A by-name run takes its definition's current budget; a temporary script takes the
+      // Bot's current default. A caller may still name a budget for this run.
+      let runBudget = wantedBudget
+      if (runBudget === undefined && run.definitionId !== undefined) {
+        const def = resolveDefinition(scopesFor(targetBotId), {
+          id: run.definitionId,
+          ...(run.definitionSource === undefined ? {} : { source: run.definitionSource }),
+          ...(run.definitionPreset === undefined ? {} : { preset: run.definitionPreset }),
+        })
+        if (def !== null) runBudget = cleanBudget(def.budget)
+      }
+      if (runBudget === undefined && run.definitionId === undefined) runBudget = botBudgetOf(targetBotId)
       const entry = entryOf(run.id)
       const kept = entry === undefined ? undefined : startedMeta(entry)
       const phases = keptPhases(kept, run)
@@ -979,6 +1043,7 @@ export function install(rt) {
         ...(run.definitionPreset === undefined ? {} : { definitionPreset: run.definitionPreset }),
         ...(run.definitionHash === undefined ? {} : { definitionHash: run.definitionHash }),
         ...(runArgs === undefined ? {} : { args: runArgs }),
+        ...(runBudget === undefined ? {} : { budget: runBudget }),
         by: 'user',
       }
     }
@@ -1057,6 +1122,7 @@ export function install(rt) {
         ...(ready.def.preset === undefined ? {} : { definitionPreset: ready.def.preset }),
         definitionHash: ready.def.hash,
         ...(ready.args === undefined ? {} : { args: ready.args }),
+        ...(cleanBudget(ready.def.budget) === undefined ? {} : { budget: ready.def.budget }),
         by: 'model',
       },
     })

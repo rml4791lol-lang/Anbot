@@ -19,6 +19,12 @@ const SCRIPT_MAX = 200_000
 const PARAM_TYPES = ['string', 'number', 'boolean', 'array', 'object']
 
 const text = value => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined)
+
+// A budget is a token count: a whole positive number. A definition or Bot record without
+// one has no limit at all; anything else is not a count and is read as no limit too.
+export function cleanBudget(value) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined
+}
 const plainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const clone = value => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)))
 const typeOf = value => (Array.isArray(value) ? 'array' : value === null ? undefined : typeof value)
@@ -134,7 +140,7 @@ function cleanPhases(phases) {
   return out
 }
 
-export function formatDefinition({ name, description, whenToUse, phases, params, args, script }) {
+export function formatDefinition({ name, description, whenToUse, phases, params, args, budget, script }) {
   const declared = cleanParams(params) ?? paramsFromArgs(args)
   const meta = {
     name: text(name) ?? 'workflow',
@@ -142,6 +148,7 @@ export function formatDefinition({ name, description, whenToUse, phases, params,
     ...(text(whenToUse) === undefined ? {} : { whenToUse: text(whenToUse) }),
     ...(cleanPhases(phases).length > 0 ? { phases: cleanPhases(phases) } : {}),
     ...(declared === undefined ? {} : { params: declared }),
+    ...(cleanBudget(budget) === undefined ? {} : { budget: cleanBudget(budget) }),
   }
   // Escape any `*/` inside JSON strings so the header block comment can never break early.
   const json = JSON.stringify(meta, null, 2).replaceAll('*/', '*\\/')
@@ -171,6 +178,7 @@ export function parseDefinition(raw, fallbackId) {
     phases: cleanPhases(meta.phases),
     ...(cleanParams(meta.params) === undefined ? {} : { params: cleanParams(meta.params) }),
     ...(plainObject(meta.args) ? { args: meta.args } : {}),
+    ...(cleanBudget(meta.budget) === undefined ? {} : { budget: cleanBudget(meta.budget) }),
     script: script.trimEnd(),
   }
 }
@@ -182,6 +190,7 @@ const summaryOf = (def, updatedAt, hash) => ({
   ...(def.whenToUse === undefined ? {} : { whenToUse: def.whenToUse }),
   phases: def.phases,
   ...(definitionParams(def) === undefined ? {} : { params: definitionParams(def) }),
+  ...(cleanBudget(def.budget) === undefined ? {} : { budget: cleanBudget(def.budget) }),
   hasArgs: definitionParams(def) !== undefined,
   updatedAt,
   ...(hash === undefined ? {} : { hash }),
@@ -270,6 +279,7 @@ export async function saveDefinition(dir, input, { overwrite = false } = {}) {
       phases: input.phases,
       params: input.params,
       args: input.args,
+      budget: input.budget,
       script,
     })
     // Replacing over an existing file is retried where Windows keeps a just-closed file

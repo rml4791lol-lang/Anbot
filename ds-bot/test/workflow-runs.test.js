@@ -21,7 +21,7 @@ const member = (seq, phase, outcome, at = 1000, endedAt = 1500) => ({ seq, label
 // One Bot with an own chat, a background task, a Session in a group and a task in that
 // group; `logs` and `usage` are what DSH holds for each Session, `jobs` its job registry.
 // `headers` are the Session headers DSH would resolve (a subagent names its parent).
-function fixture({ runs, permission, home, jobs = {}, logs = {}, usage = {}, services = {}, headers = {}, readOnly, local = [] } = {}) {
+function fixture({ runs, permission, home, jobs = {}, logs = {}, usage = {}, services = {}, headers = {}, readOnly, local = [], budget } = {}) {
   const killed = []
   const saves = []
   const ctx = fakeContext({ services: {
@@ -41,7 +41,7 @@ function fixture({ runs, permission, home, jobs = {}, logs = {}, usage = {}, ser
     },
     ...services,
   } })
-  const state = { bots: { bot: { id: 'bot', name: 'Bot', ...(permission ? { permission } : {}) } }, ...(runs ? { workflow: { runs: structuredClone(runs) } } : {}) }
+  const state = { bots: { bot: { id: 'bot', name: 'Bot', ...(permission ? { permission } : {}), ...(budget === undefined ? {} : { workflowBudget: budget }) } }, ...(runs ? { workflow: { runs: structuredClone(runs) } } : {}) }
   const rt = {
     ctx, state, ...(home === undefined ? {} : { home }),
     // Every task Session is among its Bot's chat owners too (store.js); the room tells a
@@ -228,6 +228,94 @@ test('the run DSH writes into the Session log becomes the Bot\'s record', async 
   assert.deepEqual(ended.phases.map(phase => phase.state), ['done', 'failed'])
   assert.equal(ended.phase, null)
   assert.equal(f.rt.workflowRunsActive('chat'), false)
+})
+
+test('a run measures used tokens from each settled member, and its end total is the same', async () => {
+  const usage = {
+    c1: { uncachedInputTokens: 20, outputTokens: 5, cacheReadTokens: 2 },
+    c2: { uncachedInputTokens: 30, outputTokens: 3, cacheReadTokens: 2 },
+  }
+  const f = fixture({ jobs: { 'job-1': 'running' }, usage, budget: 1000 })
+  f.event('chat', startEvent('r1', 1, 1000))
+  f.result(
+    { name: 'workflow', agent: f.agent('chat'), callId: 'call-1', arguments: { script: 'return 1', meta: { name: 'survey' }, run_in_background: true } },
+    { isError: false, value: { kind: 'background', jobId: 'job-1', runId: 'r1' } },
+  )
+  f.event('chat', memberStart('r1', 1, 'reader', 'Read', 'c1', 1100))
+  f.event('chat', memberEnd('r1', 1, 'completed', 1500))
+  f.event('chat', memberStart('r1', 2, 'reader', 'Read', 'c2', 1600))
+  // A temporary script has no definition, so the Bot's default is its budget. One member
+  // has settled and the other is still going: used counts only the measurement there is.
+  const during = await f.rt.workflowRunView('r1')
+  assert.equal(during.budget, 1000)
+  assert.equal(during.used, 27)
+  assert.equal(during.tokens, 62)
+  f.event('chat', memberEnd('r1', 2, 'completed', 2000))
+  f.event('chat', runEnd('r1', 'completed', 2100))
+  const ended = await f.rt.workflowRunView('r1')
+  assert.equal(ended.used, ended.tokens)
+  assert.equal(ended.tokens, 62)
+  await tick(120)
+  const kept = f.saves.at(-1).runs.find(entry => entry.id === 'r1')
+  assert.deepEqual([kept.budget, kept.used, kept.tokens], [1000, 62, 62])
+  assert.equal(f.rt.workflowLiveView().find(run => run.id === 'r1'), undefined)
+  // A run with no budget still measures what it used, but it has no limit to show.
+  const plain = fixture({ usage })
+  plain.event('chat', startEvent('r2', 1, 1000))
+  plain.event('chat', memberStart('r2', 1, 'reader', 'Read', 'c1', 1100))
+  plain.event('chat', memberEnd('r2', 1, 'completed', 1500))
+  plain.event('chat', runEnd('r2', 'completed', 1600))
+  const bare = await plain.rt.workflowRunView('r2')
+  assert.equal(bare.budget, undefined)
+  assert.equal(bare.used, 27)
+  assert.equal(bare.tokens, 27)
+})
+
+test('a definition is the budget owner: a changed budget takes effect on the next run', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-'))
+  t.after(() => removeHome(home))
+  const executed = []
+  let f
+  const tools = {
+    execute: async (request) => {
+      const call = request.calls[0]
+      const exec = { name: call.name, callId: call.id, agent: request.agent, arguments: JSON.parse(call.arguments) }
+      const decision = await f.decide(exec)
+      executed.push(decision)
+      if (decision?.kind !== 'allow') {
+        return { results: [{ callId: call.id, result: { isError: true, error: { message: decision?.reason ?? 'denied' } } }] }
+      }
+      const runId = `run-${executed.length}`
+      f.event(request.agent.id, startEvent(runId, executed.length, 5000))
+      const value = { kind: 'background', jobId: `job-${runId}`, runId }
+      f.result(exec, { isError: false, value })
+      return { results: [{ callId: call.id, result: { isError: false, value } }] }
+    },
+  }
+  // The Bot's own default must not stand in for a saved definition that has no budget.
+  f = fixture({ home, budget: 999, services: { tools }, usage: { c1: { uncachedInputTokens: 5, outputTokens: 5 } } })
+  await tick()
+  await saveDefinition(join(home, 'workflows'), { name: 'Budgeted', script: 'return 1', budget: 100 })
+  const first = await f.rt.workflowRunAgain({ definitionId: 'budgeted', botId: 'bot' })
+  const firstRow = f.state.workflow.runs.find(entry => entry.id === first.id)
+  assert.deepEqual([firstRow.budget, firstRow.used], [100, 0])
+  // An edit before the next run is what that run uses.
+  await saveDefinition(join(home, 'workflows'), { name: 'Budgeted', script: 'return 1', budget: 200 }, { overwrite: true })
+  const second = await f.rt.workflowRunAgain({ definitionId: 'budgeted', botId: 'bot' })
+  const secondRow = f.state.workflow.runs.find(entry => entry.id === second.id)
+  assert.equal(secondRow.budget, 200)
+  f.event('chat', memberStart(second.id, 1, 'solo', 'Read', 'c1', 6000))
+  f.event('chat', memberEnd(second.id, 1, 'completed', 6001))
+  f.event('chat', runEnd(second.id, 'completed', 6002))
+  const view = await f.rt.workflowRunView(second.id)
+  assert.equal(view.budget, 200)
+  assert.equal(view.used, 10)
+  assert.equal(view.tokens, 10)
+  // A definition without a budget has no limit, even when the Bot has a default.
+  await saveDefinition(join(home, 'workflows'), { name: 'Free', script: 'return 2' }, { overwrite: true })
+  const free = await f.rt.workflowRunAgain({ definitionId: 'free', botId: 'bot' })
+  const freeRow = f.state.workflow.runs.find(entry => entry.id === free.id)
+  assert.equal(freeRow.budget, undefined)
 })
 
 test('a run whose script went to its end after a subagent failed needs a look', async () => {
@@ -475,12 +563,15 @@ test('saved workflow definitions round-trip as .wf.js files, guard names, and as
   // A description containing `*/` cannot break out of the header comment.
   const raw = formatDefinition({
     name: 'Check /* tricky */', description: 'handles */ safely', phases: [{ title: 'Pick', detail: 'sample' }],
-    args: { repos: ['a', 'b'] }, script: "phase('Pick')\nreturn args.repos.length",
+    args: { repos: ['a', 'b'] }, budget: 500, script: "phase('Pick')\nreturn args.repos.length",
   })
   const parsed = parseDefinition(raw, 'check-tricky')
   assert.equal(parsed.name, 'Check /* tricky */')
   assert.equal(parsed.description, 'handles */ safely')
   assert.deepEqual(parsed.phases, [{ title: 'Pick', detail: 'sample' }])
+  assert.equal(parsed.budget, 500)
+  // A budget must be a whole token count; anything else is read as no limit.
+  assert.equal(parseDefinition(formatDefinition({ name: 'Bad budget', budget: -5, script: 'return 1' }), 'bad').budget, undefined)
   // A new definition declares its input as params with defaults; it writes no `args`.
   assert.equal(raw.includes('"args"'), false)
   assert.deepEqual(parsed.params, {

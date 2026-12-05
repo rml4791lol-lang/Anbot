@@ -182,6 +182,7 @@ test('a mounted workflow is confirmed before it starts, and the run keeps its de
     name: 'Survey',
     description: 'Read two notes',
     whenToUse: 'When two notes need reading',
+    budget: 3000,
     params: { topics: { type: 'array', required: true }, count: { type: 'number', default: 2 } },
   }, 'return args.topics.length')
   place([file])
@@ -199,7 +200,7 @@ test('a mounted workflow is confirmed before it starts, and the run keeps its de
   assert.equal(detail.text, 'Read two notes')
   assert.deepEqual(detail.workflow, {
     name: 'Survey', description: 'Read two notes', args: { topics: ['alpha'], count: 2 },
-    source: 'project', hash: file.hash, params: { topics: { type: 'array', required: true }, count: { type: 'number', default: 2 } },
+    source: 'project', hash: file.hash, budget: 3000, params: { topics: { type: 'array', required: true }, count: { type: 'number', default: 2 } },
   })
   // The card's own call is not executed until the user allows it; a refusal leaves no run.
   assert.deepEqual(f.state.workflow?.runs ?? [], [])
@@ -212,11 +213,13 @@ test('a mounted workflow is confirmed before it starts, and the run keeps its de
   await tick(120)
   const row = f.state.workflow.runs.find(entry => entry.name === 'Survey')
   assert.deepEqual([row.definitionId, row.definitionSource, row.definitionHash, row.by], ['survey', 'project', file.hash, 'model'])
+  assert.deepEqual([row.budget, row.used], [3000, 0])
   assert.deepEqual(row.args, { topics: ['alpha'], count: 2 })
   const view = await f.rt.workflowRunView(row.id)
   assert.deepEqual(view.args, { topics: ['alpha'], count: 2 })
   assert.equal(view.definitionSource, 'project')
   assert.equal(view.definitionHash, file.hash)
+  assert.equal(view.budget, 3000)
   // Unmounting forbids the name afterwards, and the list no longer shows it.
   await f.rt.workflowUnmount({ botId: 'bot', name: 'Survey' })
   assert.match((await f.decideRun({ ...call, callId: 'c5' })).reason, /is not mounted on this Bot/)

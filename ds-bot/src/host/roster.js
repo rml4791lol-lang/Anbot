@@ -9,6 +9,7 @@ import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO
 import { currentColor, isColor, normalize, unquote } from './text.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
 import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.js'
+import { cleanBudget } from './workflow-definitions.js'
 import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
@@ -646,6 +647,15 @@ export function install(rt) {
     const moving = patch.workDir !== undefined
     const workDir = moving ? await rt.cleanWorkDir(patch.workDir ?? '') : undefined
     const extraDirs = patch.extraDirs === undefined ? undefined : await rt.cleanExtraDirs(patch.extraDirs ?? [])
+    // The Bot's default workflow budget: a whole token count, or null to remove the
+    // default; leaving the field out of the patch leaves the saved value alone.
+    let workflowBudget
+    if (patch.workflowBudget !== undefined) {
+      if (patch.workflowBudget !== null && cleanBudget(patch.workflowBudget) === undefined) {
+        throw Object.assign(new Error('A workflow budget is a whole token count'), { code: 'bot/invalid' })
+      }
+      workflowBudget = patch.workflowBudget === null ? null : cleanBudget(patch.workflowBudget)
+    }
     const flag = patch.private === undefined ? undefined : patch.private === true
     await rt.checkPrivacyChange(bot, { flag, moving, workDir, extraDirs })
     if (skillShortlist !== undefined && skillShortlist !== null) {
@@ -744,6 +754,8 @@ export function install(rt) {
       if (browserGrants === null) delete bot.browserGrants
       else bot.browserGrants = browserGrants
     }
+    if (workflowBudget === null) delete bot.workflowBudget
+    else if (workflowBudget !== undefined) bot.workflowBudget = workflowBudget
     if (flag === true) bot.private = true
     else if (flag === false) delete bot.private
     if (patch.section !== undefined || patch.sectionId !== undefined) {
