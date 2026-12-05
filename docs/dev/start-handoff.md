@@ -61,6 +61,11 @@ Times are from the moment the team page parks the figure.
 - An Electron `dist` copied from another checkout can carry absolute framework symlinks (helpers
   then fail with `icudtl.dat not found in bundle`) and, once repaired, may still hang. Run a
   binary that is known to start; name it for the app with `ELECTRON_BIN` in your own driver.
+- A copied `app/build/runtime` fails a package the same way: its `python` and `python3` links
+  pointed into the checkout it came from, and the signature check stopped the build
+  (`invalid destination for symbolic link in bundle`). Seed the archive cache instead
+  (`app/build/runtime-cache`, or `DS_BOT_RUNTIME_CACHE`) and let `beforePack` stage the payload.
+  Before a package is trusted, every link `find Anbot.app -type l` lists must resolve inside it.
 - Over the debugging port, `Browser.close` never answers, and a call sent after its window is
   gone never settles: check the socket's state and give every call a timeout.
 - The theme in `start-frame.json` does not switch the page (DSH's source is the system's); to see

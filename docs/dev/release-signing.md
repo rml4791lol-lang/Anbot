@@ -19,6 +19,7 @@
 - Windows 安装包由发版工作流在 Windows runner 上用注入的 PFX 做 Authenticode 签名；当前自签证书没有经过商业 CA 背书，**不要**在文档或 Release 说明里写成「公开受信」「已消除 SmartScreen 提示」。
 - macOS 发 zip 不发 dmg：macOS 26 会把下载来的未签名 dmg 判为损坏且打不开，ad-hoc 签名对 dmg 也没有帮助。
 - macOS 每个版本用同一张项目自签证书签名（有 `MAC_SIGN_P12` 时），指定要求因此跨版本不变，系统权限在升级后保留；只有从 ad-hoc 旧版第一次升级到证书版时需要重授权一次。构建与签名都不改系统信任设置。
+- 没有证书的机器上 `npm run dist` 出的是 ad-hoc 包（`sign-mac-app.mjs` 退回 `-`），指定要求是那一次构建的 cdhash（`codesign -d -r-` 能看到）。把这样的包盖在证书签名的正式版之上，指定要求就从「证书」变回「cdhash」：按指定要求记录的辅助功能、屏幕录制等授权要重新允许一次，之后换回证书版还要再来一次。本机试用可以这样装；交给别人的包应来自带证书的构建。
 - 仓库是公开仓库，匿名即可访问 Releases API；macOS、deb 和 App 内的更新检查在请求失败（网络不可达、接口报错等）时记为「检查失败」，而不是「已是最新」。需要指向其他更新源做无人值守更新时，通过 `ANBOT_UPDATE_URL`（兼容旧名 `DS_BOT_UPDATE_URL`）指向可访问的更新源。
 - macOS 自更新的密钥对由 `cd app && node scripts/sign-update.mjs keygen` 生成：公钥写进 `app/keys/update-key.pub`（提交进仓库，随包进 `resources/update-key.pub`），私钥写进 `app/build/update-key`（被全局 gitignore 排除，绝不入库）。把私钥 PKCS#8 DER 的 base64 写入仓库 secret `ANBOT_UPDATE_KEY`；发版流水线用 `scripts/release-notes.mjs` 为每个 mac zip 生成 `Anbot-<版本>-mac-<arch>.zip.sig`。`ANBOT_REQUIRE_UPDATE_SIGNATURE=1` 时缺私钥或签名失败会让 downloads job 失败，已发布的 Release 会因此资产不全——发版前先用 `workflow_dispatch` 空跑一遍确认 secret 可用。私钥一旦用于发版就不能更换：更换后已安装的旧版无法校验新包的签名，只能手动替换一次。
 - v0.0.1 随附 Windows 安装包与 Android APK：Windows 用 CI 注入的项目自签 PFX 做 Authenticode 签名；Android 用上传 keystore（alias `upload`）签名。两者证书/密钥都不是商业 CA 背书：Windows 自签证书在其他机器上仍显示未知发布者。
