@@ -125,10 +125,17 @@ reads and refuses `dex-remark` with `bot/read-only`.
   `selectPanel(null)`.
 
 ## Seed and screenshots
-The pictures are taken on a throwaway home (`ANBOT_HOME` and `ANBOT_SHELL_DATA` under `/tmp`)
-with the mock model. The roster is seeded through the product's path: one group Goal run to
-completion with at least three tasks passing, so a Bot has evidence and reaches grade E or
-higher. Walk: column 图鉴 → card wall → a card → detail → the evidence number → the evidence
-list (expand one record) → change a remark → click a Bot in the column to return to chat.
-Pictures in `docs/design/screenshots/dex/`: `app-dex-dark.png`, `app-dex-light.png`,
-`app-dex-en.png`, `app-dex-evidence.png`, `app-dex-roster.png`, `proto-dex.png`.
+The pictures were taken on a throwaway home (`ANBOT_HOME` and `ANBOT_SHELL_DATA` under `/tmp`)
+with the mock model and the app started from `app/`, using the synced `app/node_modules/ds-bot`.
+The roster was created through the product: first-run made Chief; `工程师`, `画师` and `宇航员`
+were created from Chief's own chat. The group `发布组` (Chief admin, `工程师` member) ran one
+group Goal, `发布前检查`, to completion: three stages, one task each assigned to `工程师`, each
+stage one typed command check (`echo seeded-1/2/3`). `工程师` executed each check, Chief passed
+each stage with its evidence and completed the goal. `工程师` ended at grade E: 3 evidence rows,
+lower bound 0.526 on both dimensions. The walk then changed the remark to `发布检查跑得稳` and
+clicked Chief in the column to return to the conversation.
+Pictures in `docs/design/screenshots/dex/`: `app-dex-dark.png` (cards, Engineer detail, dark),
+`app-dex-light.png` (the same in light), `app-dex-en.png` (English labels, dark),
+`app-dex-evidence.png` (the evidence list with one record expanded), `app-dex-roster.png`
+(the roster layout), `proto-dex.png` (the confirmed prototype rendered from
+`docs/design/desktop-prototype/desktop-prototype.html#page=dex`).
