@@ -355,3 +355,19 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The three counts read the roster, DSH's schedule list and the folders saved on Bot records; they are counts, not allowances.
   - A later upgrade flow adds a write path and a real price source without changing the page's shape.
 - **Reopen condition:** The owner decides a tier, a price, a billing period, a limit, or the upgrade flow.
+
+## ADR-032 — The Workflow engine port ships at parity first, and its capability switches start off
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** ADR-017 puts Anbot's Workflow capabilities behind DSH's `workflowEngine` seam as a second entry of the `ds-bot` package. The engine replaces `@deepseek-ai/dsh-workflow-ptc` without changing what Bots, runs or the client see, and the later slices (journal and resume, escalate and holes, world and report, budget, the module page) each need a stable place to attach.
+- **Decision:**
+  - `ds-bot/workflow-engine` (source `ds-bot/src/workflow-engine/`) is a port of DSH 0.2.2-rc.5's `workflow-ptc` host and script-execution halves (MIT; ADR-013 evidence in `docs/reuse/code-reuse-registry.json` and `NOTICE`). It imports no `dsh-workflow-ptc` internal module; the confined-process guest travels as an embedded source from `guest.mjs`.
+  - Parity is the gate: `start()` validates meta, body and limits synchronously; the six `workflow/*` events keep their names, payloads and timing; the script globals stay exactly `agent`, `parallel`, `pipeline`, `phase`, `log`, `args`; children start on DSH's subagent seam with the same five options and the same caps; cancellation and disposal match.
+  - The seven capability switches (`journal`, `resume`, `escalate`, `holes`, `world`, `report`, `budget`) are booleans in the engine row and default to `false`. This slice gives them only a position and a registration, no behavior; a capability opens with the slice that ships it.
+  - The engine registers `{ name, version, capabilities }` through ds-bot's `dsBotWorkflowEngine` service at startup; ds-bot exposes the read-only `workflow-engine` endpoint for the module page. A profile without ds-bot runs the engine at parity and registers nothing.
+  - The desktop app mounts the row from its launch overlay (`reconcileGoal(profile, true)`, explicitly on at the call site); the bench has its own `ENGINE=anbot|ptc` switch and a bench-only overlay generator until both halves of #67 merge.
+- **Consequences:**
+  - A DSH upgrade includes re-porting the two halves and re-running the parity test; the parity test only finds differences, it cannot merge them.
+  - The engine's behavior and events are testable against DSH's base engine in one process with fake seams; the bench proves the real confined process and the preset mount.
+  - The module page can show a truthful engine and switch state before any capability has behavior; until #68–#74 open them, all seven read `false`.
+- **Reopen condition:** DSH's base engine ships one of the capabilities, so the matching module only duplicates it; or the port is shown to weaken confinement or break parity, in which case ADR-001's DSH-change path applies to that capability.

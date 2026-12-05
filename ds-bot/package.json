@@ -29,13 +29,16 @@
     "./plugin-sdk": "./src/host/plugins/sdk.js",
     "./browser-provider": "./src/host/plugins/sdk.js",
     "./web-search": "./web-search.js",
+    "./workflow-engine": "./workflow-engine.js",
     "./package.json": "./package.json"
   },
   "files": [
     "bin/",
     "plugin.js",
     "index.js",
+    "workflow-engine.js",
     "src/host/",
+    "src/workflow-engine/",
     "src/client/agent-logos.js",
     "src/client/agent-routes.js",
     "src/client/inks.js",
@@ -50,7 +53,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node scripts/build-client.mjs && node scripts/build-link.mjs",
+    "build": "node scripts/build-client.mjs && node scripts/build-link.mjs && node scripts/build-workflow-guest.mjs",
     "test": "node --import ./test/harness-resolve.mjs --import ./test/drain.mjs --test --test-timeout=120000 \"test/*.test.js\"",
     "test:browser": "node --import ./test/harness-resolve.mjs --test --test-concurrency=1 --test-timeout=120000 --test-force-exit \"test/browser/*.test.js\"",
     "lint": "node scripts/lint.mjs",
@@ -65,12 +68,18 @@
     "@deepseek-ai/dsh-agent": "*",
     "@deepseek-ai/dsh-fs-patch": "*",
     "@deepseek-ai/dsh-llm": "*",
+    "@deepseek-ai/dsh-ptc-runtime": "*",
+    "@deepseek-ai/dsh-sandbox": "*",
     "@deepseek-ai/dsh-sandbox-policy": "*",
     "@deepseek-ai/dsh-scope": "*",
     "@deepseek-ai/dsh-session": "*",
+    "@deepseek-ai/dsh-subagent": "*",
     "@deepseek-ai/dsh-tools": "*",
     "@deepseek-ai/dsh-typert-protocol": "*",
-    "@deepseek-ai/dsh-web": "*"
+    "@deepseek-ai/dsh-util-values": "*",
+    "@deepseek-ai/dsh-web": "*",
+    "@deepseek-ai/dsh-workflow": "*",
+    "@deepseek-ai/dsh-working-directory": "*"
   },
   "dsh": {
     "client": {
