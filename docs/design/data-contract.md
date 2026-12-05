@@ -53,9 +53,9 @@
 | `mainBotIds` | `string[]` | `state.mainBotIds`（`ds-bot/src/host/store.js`） | 已有（`store.js`） |
 | `mainBotId` | `string \| null` | `view` 的 `mainBotIds[0] ?? null`（`ds-bot/src/host/channel.js`） | 已有（`channel.js`） |
 | `isMain` | `boolean` | `isMainOf`（`ds-bot/src/client/sources.js`） | 已有（`sources.js`） |
-| `routes` | `Route[]` | `routesOf(goals, leadId, offers)`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3 | 这次做（#95） |
+| `routes` | `Route[]` | `rt.routesOf(leadId)`（`ds-bot/src/host/routes.js`）；`routeOf`（`ds-bot/src/shared/left-column.js`）；设计说明 §10.3 | 这次做（#95） |
 
-`state.mainBotIds[0]` 是 Anbot，其余是负责人。群 Goal 存在 `room.goal`，页面用 `room.admin` 找到它；负责人自己的 Goal 存在负责人自己的名册条目上，和 `bot.tasks[]` 同一层（这次做 #95）。
+`state.mainBotIds[0]` 是 Anbot，其余是负责人。群 Goal 存在 `room.goal`，页面用 `room.admin` 找到它；负责人自己的 Goal 存在负责人自己的名册条目上，字段名 `goal`，和 `bot.tasks[]` 同一层，形状和群 Goal 一样（这次做 #95；这一版只读，不写）。
 
 ## Route（路径 / Goal）
 
@@ -86,7 +86,7 @@
 | `idle` | `boolean?` | 自动推进没有进展时写的 `idle`（`goals.js`） | 已有（`goals.js`） |
 | `events` | `object[]` | `touchGoal` 的 `events` | 已有（`goals.js`） |
 | `counter` | `object` | `newGoal` 的 `counter`（`stage`、`task`） | 已有（`goals.js`） |
-| `leadId` | `string` | 设计说明 §10.3；群 Goal 取 `room.admin`，负责人自己的 Goal 取条目 id | 这次做（#95） |
+| `leadId` | `string` | 设计说明 §10.3；群 Goal 取 `room.admin`，负责人自己的 Goal 取条目 id；`routesOf`（`ds-bot/src/host/routes.js`） | 这次做（#95） |
 
 ## Stage（阶段）
 
@@ -103,9 +103,9 @@
 | `verification` | `object` | `buildStage` 的 `verification`；`verifyStage` | 已有（`goals.js`） |
 | `evidence` | `string?` | `passGoal` 的 `stage.evidence` | 已有（`goals.js`） |
 | `passedAt` | `number?` | `passGoal` 的 `passedAt` | 已有（`goals.js`） |
-| `state` | `'done' \| 'working' \| 'review' \| 'blocked' \| 'evolve' \| 'next'` | `stageState`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3 | 这次做（#95） |
+| `state` | `'done' \| 'working' \| 'review' \| 'blocked' \| 'next'` | `stageStateOf`（`ds-bot/src/shared/left-column.js`）；原型 `stageState`；设计说明 §10.3；`evolve` 等进化邀请（#87） | 这次做（#95） |
 
-负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，这次做（#95）。
+负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，由 `ds-bot/src/shared/left-column.js` 的 `nodeOf` 产出、`ds-bot/src/host/routes.js` 的 `routesOf` 返回，这次做（#95）。
 
 ## Task（任务）
 

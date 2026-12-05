@@ -101,29 +101,29 @@ test('a stage state follows only the facts of its stage', () => {
   const passed = goalWith([stage('s1', 'Done', 'passed', [task('t1', 'done', { evidence: [{ at: 1, summary: 'ok' }] })], { evidence: 'All checks passed.' })])
   assert.equal(stageStateOf(passed, 0), 'done')
 
-  assert.equal(stageStateOf(goalWith([stage('s1', 'Later', 'pending', [task('t1', 'pending')])]), 0), 'pending')
+  assert.equal(stageStateOf(goalWith([stage('s1', 'Later', 'pending', [task('t1', 'pending')])]), 0), 'next')
 
   const working = goalWith([stage('s1', 'Now', 'active', [task('t1', 'working'), task('t2', 'pending')])])
   assert.equal(stageStateOf(working, 0), 'working')
 
   const reported = goalWith([stage('s1', 'Now', 'active', [task('t1', 'reported'), task('t2', 'reported')])])
-  assert.equal(stageStateOf(reported, 0), 'acceptance')
+  assert.equal(stageStateOf(reported, 0), 'review')
 
   const reworked = goalWith([stage('s1', 'Now', 'active', [task('t1', 'reported'), task('t2', 'needs-review')])])
-  assert.equal(stageStateOf(reworked, 0), 'stuck')
+  assert.equal(stageStateOf(reworked, 0), 'blocked')
 
   const unstarted = goalWith([stage('s1', 'Now', 'active', [task('t1', 'pending'), task('t2', 'pending')])])
-  assert.equal(stageStateOf(unstarted, 0), 'pending')
+  assert.equal(stageStateOf(unstarted, 0), 'next')
 })
 
 test('a work ticket or a waiting approval marks the stage stuck', () => {
   const active = goalWith([stage('s1', 'Now', 'active', [task('t1', 'working')])])
   const taskId = 'goal:g1:s1:t1'
-  assert.equal(stageStateOf(active, 0, { works: [work(taskId, 'needs-review')] }), 'stuck')
-  assert.equal(stageStateOf(active, 0, { works: { w: work(taskId, 'need_input') } }), 'stuck')
+  assert.equal(stageStateOf(active, 0, { works: [work(taskId, 'needs-review')] }), 'blocked')
+  assert.equal(stageStateOf(active, 0, { works: { w: work(taskId, 'need_input') } }), 'blocked')
   assert.equal(stageStateOf(active, 0, { works: [work(taskId, 'open')] }), 'working')
   assert.equal(stageStateOf(active, 0, { works: [work('goal:g1:s2:t9', 'needs-review')] }), 'working')
-  assert.equal(stageStateOf(active, 0, { approvals: [{ botId: 'b-t1', roomId: 'r1' }], roomId: 'r1' }), 'stuck')
+  assert.equal(stageStateOf(active, 0, { approvals: [{ botId: 'b-t1', roomId: 'r1' }], roomId: 'r1' }), 'blocked')
   assert.equal(stageStateOf(active, 0, { approvals: [{ botId: 'b-t1', roomId: 'r2' }], roomId: 'r1' }), 'working')
   assert.equal(stageStateOf(active, 0, { approvals: [{ botId: 'b-other', roomId: 'r1' }], roomId: 'r1' }), 'working')
 })
@@ -146,7 +146,7 @@ test('a route carries the Goal and its stages, with the last stage marked as the
   assert.equal(route.title, 'Route')
   assert.equal(route.status, 'active')
   assert.equal(route.goal, goal)
-  assert.deepEqual(route.stages.map(s => s.state), ['done', 'working', 'pending'])
+  assert.deepEqual(route.stages.map(s => s.state), ['done', 'working', 'next'])
   assert.deepEqual(route.stages.map(s => s.end), [false, false, true])
   assert.deepEqual(route.stages.map(s => s.evidenceCount), [2, 0, 0])
   assert.equal(route.stages[0].evidence, 'passed')
@@ -158,8 +158,8 @@ test('the one-line summary counts paths, working stages and stuck stages', () =>
     routeOf(goalWith([stage('s1', 'A', 'passed', [task('t1', 'done')]), stage('s2', 'B', 'active', [task('t2', 'working')])])),
     routeOf(goalWith([stage('s3', 'C', 'active', [task('t3', 'reported')]), stage('s4', 'D', 'pending', [task('t4', 'pending')])])),
   ]
-  assert.deepEqual(routeSummaryOf(routes), { routes: 2, working: 1, stuck: 0 })
+  assert.deepEqual(routeSummaryOf(routes), { routes: 2, working: 1, blocked: 0 })
   const stuck = routes.concat(routeOf(goalWith([stage('s5', 'E', 'active', [task('t5', 'needs-review')])])))
-  assert.deepEqual(routeSummaryOf(stuck), { routes: 3, working: 1, stuck: 1 })
-  assert.deepEqual(routeSummaryOf([]), { routes: 0, working: 0, stuck: 0 })
+  assert.deepEqual(routeSummaryOf(stuck), { routes: 3, working: 1, blocked: 1 })
+  assert.deepEqual(routeSummaryOf([]), { routes: 0, working: 0, blocked: 0 })
 })

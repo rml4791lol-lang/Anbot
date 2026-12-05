@@ -111,7 +111,7 @@ export function stageStateOf(goal, index, facts = {}) {
   const stage = goal?.stages?.[index]
   if (stage === undefined) return undefined
   if (stage.status === 'passed') return 'done'
-  if (stage.status !== 'active') return 'pending'
+  if (stage.status !== 'active') return 'next'
   const tasks = Array.isArray(stage.tasks) ? stage.tasks : []
   const bound = new Set(tasks.map(task => `goal:${goal.id}:${stage.id}:${task.id}`))
   const works = Array.isArray(facts.works) ? facts.works : Object.values(facts.works ?? {})
@@ -123,10 +123,39 @@ export function stageStateOf(goal, index, facts = {}) {
     if (typeof approval?.botId !== 'string' || !tasks.some(task => task.botId === approval.botId)) return false
     return facts.roomId === undefined ? approval.roomId === undefined : approval.roomId === facts.roomId
   })
-  if (blockedWork || blockedTask || waiting) return 'stuck'
-  if (tasks.length > 0 && tasks.every(task => task.status === 'reported' || task.status === 'done')) return 'acceptance'
+  if (goal.idle === true || blockedWork || blockedTask || waiting) return 'blocked'
+  if (tasks.length > 0 && tasks.every(task => task.status === 'reported' || task.status === 'done')) return 'review'
   if (tasks.some(task => task.status === 'working')) return 'working'
-  return 'pending'
+  return 'next'
+}
+
+// One step on the lead page: what the stage is, how it is judged, who carries it,
+// how often it came back, what passing left and every task evidence record, newest
+// first. `note` has no host source yet, so it is not part of the node.
+function nodeOf(goal, stage, index, facts) {
+  const tasks = (Array.isArray(stage.tasks) ? stage.tasks : []).map(task => ({
+    id: task.id,
+    botId: task.botId,
+    task: task.task,
+    status: task.status,
+    ...(task.evidence !== undefined ? { evidence: task.evidence } : {}),
+  }))
+  const evidence = tasks
+    .flatMap(task => (Array.isArray(task.evidence) ? task.evidence : []))
+    .slice()
+    .sort((a, b) => (b?.at ?? 0) - (a?.at ?? 0))
+  return {
+    id: stage.id,
+    label: stage.title,
+    state: stageStateOf(goal, index, facts),
+    how: stage.acceptance,
+    by: [...new Set(tasks.map(task => task.botId).filter(id => typeof id === 'string'))],
+    reworks: stage.reworks ?? 0,
+    passed: typeof stage.evidence === 'string' ? stage.evidence : '',
+    evidence,
+    tasks,
+    evidenceCount: evidence.length,
+  }
 }
 
 // One path: the Goal itself and each stage as a star, with `state` and `end` (the
@@ -134,6 +163,7 @@ export function stageStateOf(goal, index, facts = {}) {
 export function routeOf(goal, facts = {}) {
   if (goal === null || typeof goal !== 'object') return undefined
   const list = Array.isArray(goal.stages) ? goal.stages : []
+  const nodes = list.map((stage, index) => nodeOf(goal, stage, index, facts))
   const stages = list.map((stage, index) => {
     const tasks = (Array.isArray(stage.tasks) ? stage.tasks : []).map(task => ({
       id: task.id,
@@ -158,15 +188,23 @@ export function routeOf(goal, facts = {}) {
       ...(stage.verification !== undefined ? { verification: stage.verification } : {}),
     }
   })
-  return { id: goal.id, title: goal.title, status: goal.status, goal, stages }
+  return {
+    id: goal.id,
+    title: goal.title,
+    status: goal.status,
+    createdAt: goal.createdAt,
+    goal,
+    nodes,
+    stages,
+  }
 }
 
-// One line under a lead's name: how many paths, stages working, stages stuck.
+// One line under a lead's name: how many paths, stages working, stages blocked.
 export function routeSummaryOf(routes) {
-  const stages = (routes ?? []).flatMap(route => route?.stages ?? [])
+  const nodes = (routes ?? []).flatMap(route => route?.nodes ?? route?.stages ?? [])
   return {
     routes: (routes ?? []).length,
-    working: stages.filter(stage => stage.state === 'working').length,
-    stuck: stages.filter(stage => stage.state === 'stuck').length,
+    working: nodes.filter(node => node.state === 'working').length,
+    blocked: nodes.filter(node => node.state === 'blocked').length,
   }
 }
