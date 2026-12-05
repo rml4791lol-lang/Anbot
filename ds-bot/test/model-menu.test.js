@@ -48,13 +48,20 @@ function nodes(tree, match) {
   return [...(match(tree) ? [tree] : []), ...(tree.children ?? []).flatMap(child => nodes(child, match))]
 }
 
+// The slot injects the harness's own account hook, which takes a selector, as useRoster does. The
+// dock reads the plugin's account through actions.accountStore and must leave this one alone.
+const harnessAccount = selector => {
+  if (typeof selector !== 'function') throw new TypeError('selector is not a function')
+  return selector({ user: null })
+}
+
 // `harness`: the window has Settings and DSH's onboarding editors to send the user to.
 function dock(models, { model, ready = true, harness = true } = {}) {
   const picked = []
   const bot = { id: 'chief', name: 'Chief', model }
   const roster = { ready, byId: { chief: bot }, models, defaultModel: models[0]?.ref }
   const tree = ModelChoiceDock({
-    sessionId: bot.id, useRoster: select => select(roster),
+    sessionId: bot.id, useRoster: select => select(roster), useAccount: harnessAccount,
     actions: {
       updateBot: (id, patch) => { picked.push([id, patch.model]); return Promise.resolve() },
       ...(harness ? { openSettings: () => {}, openHarnessOnboarding: () => {} } : {}),
@@ -675,7 +682,7 @@ test('where the account is set up, the first Main Bot without a model opens on t
     const view = mount(ModelChoiceDock, {
       sessionId: bot.id,
       useRoster: select => select({ ready: true, byId: { [bot.id]: bot }, models, defaultModel: models[0].ref, mainBotId: 'chief' }),
-      useAccount: () => store.getSnapshot(),
+      useAccount: harnessAccount,
       actions,
     })
     views.push(view)
@@ -736,7 +743,8 @@ test('the figure leaves on a low arc, and the stars gather from under where she 
 })
 
 // A small page for the entrance: the column, the name row and the chat with the box the docks live in.
-function page() {
+// Without `column` the team column is hidden, as its switch leaves it.
+function page({ column = true } = {}) {
   const made = []
   const node = (className, children = [], extra = {}) => {
     const it = {
@@ -779,7 +787,7 @@ function page() {
   const composer = node('composer-box')
   const panel = node('dsh_mainPanel', [chat, node('docks', [dock, composer])])
   const pill = node('bt-pill')
-  const root = node('root', [side, node('bt-top', [pill, node('bt-title')]), panel], { ownerDocument: { body: { dataset: {} } } })
+  const root = node('root', [...(column ? [side] : []), node('bt-top', [pill, node('bt-title')]), panel], { ownerDocument: { body: { dataset: {} } } })
   root.querySelector = selector => find(root, selector, false)
   root.querySelectorAll = selector => find(root, selector, true)
   return { root, tile, entry, foot, pill, chat, dock, composer, made }
@@ -818,6 +826,13 @@ test('the parts come in one after the other: on a first start the tile comes fir
   // A dock that is closed lifts nothing.
   p.dock.hidden = true
   assert.ok(!plan(p.root, true).some(([kind]) => kind === 'lift'))
+  // Without the team column (hidden), the chat's own parts still come in, in their order.
+  assert.deepEqual(plan(page({ column: false }).root, true), [
+    ['fade', 540, 'bt-pill'], ['fade', 540, 'bt-title'],
+    ['fade', 540, 'chat'],
+    ['lift', 880, 'bt-greet-line'],
+    ['rise', 1020, 'composer-box'],
+  ])
 })
 
 test('the parts are held invisible until their turn, and only fade where motion is off', () => {
@@ -901,7 +916,7 @@ test('the parked figure flies into the avatar at half her size, the stars follow
   assert.equal(parkFigure({ ...from, image: 'https://example.com/a.png' }, doc), undefined)
   assert.equal(doc.body.appended.length, 1)
 
-  const mark = node({ getBoundingClientRect: () => ({ left: 100, top: 50, width: 40, height: 40 }) })
+  const mark = node({ getBoundingClientRect: () => ({ left: 100, top: 50, width: 60, height: 60 }) })
   const landed = flyFigure(parked, mark, doc)
   assert.equal(mark.style.opacity, '0')
   const [flight, giveWay] = parked.figure.animations
@@ -910,7 +925,7 @@ test('the parked figure flies into the avatar at half her size, the stars follow
   assert.equal(flight.frames[0].transform, 'translate(660px,377px) scale(1,1)')
   // She crouches where she stands before she leaves, and lands on the avatar's lower right at half her size.
   assert.match(flight.frames[4].transform, /^translate\(660px,377px\) scale\(1\.0\d+,0\.9\d+\)$/u)
-  assert.equal(flight.frames.at(-1).transform, `translate(72px,${String(50 + 40 * 0.84 - 64)}px) scale(0.5,0.5)`)
+  assert.equal(flight.frames.at(-1).transform, `translate(${String(100 + 60 * 0.9 - 64)}px,${String(50 + 60 * 0.84 - 64)}px) scale(0.5,0.5)`)
   assert.ok([...flight.frames].every(frame => frame.opacity === 1))
   assert.deepEqual({ delay: giveWay.options.delay, duration: giveWay.options.duration }, { delay: FLIGHT.ms, duration: FLIGHT.settle })
   const [figure, ...stars] = parked.layer.appended
@@ -942,4 +957,12 @@ test('the parked figure flies into the avatar at half her size, the stars follow
   assert.equal(timeouts.size, 1)
   for (const run of timeouts) run()
   assert.equal(quiet.layer.removed, true)
+
+  // The rail's avatar is too small for her at half her size: there she lands at its own size.
+  const rail = node({ getBoundingClientRect: () => ({ left: 18, top: 98, width: 44, height: 44 }) })
+  const small = parkFigure(from, doc)
+  flyFigure(small, rail, doc)
+  const share = 44 / 128
+  assert.equal(small.figure.animations[0].frames.at(-1).transform, `translate(${String(18 + 44 * 0.9 - 64)}px,${String(98 + 44 * 0.84 - 64)}px) scale(${String(share)},${String(share)})`)
+  for (const run of timeouts) run()
 })

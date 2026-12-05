@@ -6,7 +6,7 @@ import { BotMark } from './mark.js'
 import { KeyIcon, MaskedInput } from './secret-card.js'
 import { SPRING_POP, SPRING_SHAPE, SPRING_TAP, spring, stepMenuFocus, useLinger, useViewport, viewBottom } from './motion.js'
 import { hostText, t } from './i18n.js'
-import { Greeting, needsGreeting } from './greeting.js'
+import { Greeting, needsGreeting, useAccount } from './greeting.js'
 import { isLocalRoute, modelsFor, routeOf } from './agent-routes.js'
 import { registerPopupOwner } from './popup-ownership.js'
 import { lruGet, lruSet } from './memo.js'
@@ -598,10 +598,12 @@ function InlineModelMenu({ bot, roster, actions, run, wide = false, onPick, onPi
 // longer served. The first Main Bot greets the user only after a pick; where the app
 // carries an account service and nobody has signed in, it opens on the greeting instead
 // (greeting.js), and "Use my own model" brings this card back.
-export function ModelChoiceDock({ sessionId, useRoster, useAccount, actions }) {
+export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const roster = useRoster(value => value)
   const bot = roster.byId[sessionId]
-  const account = useAccount?.()
+  // The plugin's own account (actions.accountStore, greeting.js), not the harness's account
+  // that the slot injects as a `useAccount` hook: that one takes a selector.
+  const account = useAccount(actions.accountStore)
   const [own, setOwn] = useState(false)
   const [greeting, setGreeting] = useState(false)
   const [busy, setBusy] = useState('')

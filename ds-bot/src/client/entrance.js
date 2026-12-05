@@ -6,6 +6,7 @@
 // never come (DSH Desktop, DSH Web) nothing here runs.
 import { createElement as h } from 'react'
 import { reducedMotion } from './motion.js'
+import { quietly } from './diagnostics.js'
 
 export const STAR = 'M12 1.5C13.2 7.3 16.7 10.8 22.5 12 16.7 13.2 13.2 16.7 12 22.5 10.8 16.7 7.3 13.2 1.5 12 7.3 10.8 10.8 7.3 12 1.5Z'
 // Where the twelve most recent stars of a cluster sit, in a 40 by 30 box.
@@ -23,7 +24,7 @@ export function StarCluster({ count = 3, running = false }) {
     }, h('path', { d: STAR }))))
 }
 
-const tierOf = doc => doc.body?.dataset.btMotion
+const tierOf = doc => doc?.body?.dataset?.btMotion
 // The quiet tier, or the system's own reduced-motion setting: things fade, nothing moves.
 export const calmMotion = (doc = document) => tierOf(doc) === 'quiet' || reducedMotion()
 export const livelyMotion = (doc = document) => tierOf(doc) === 'lively'
@@ -42,23 +43,23 @@ const panelOf = root => root.querySelector('[class*="_mainPanel"]')
 // a later one a little over half of that. The tile comes in first on a first start, to catch
 // the figure that flies into it.
 export function entrancePlan(root, first) {
+  // With the team column switched off its parts are simply not there; the chat's still come in.
   const side = root.querySelector('.bt-side')
-  if (!side) return []
   const panel = panelOf(root)
   const dock = root.querySelector('.bt-model-dock')
   const tile = root.querySelector('.bt-tile-wrap')
-  const entries = [...root.querySelectorAll('.bt-side-entry:not(.rail)')]
-  const rows = [...(side.querySelector('.bt-list')?.children ?? [])]
+  const entries = side ? [...root.querySelectorAll('.bt-side-entry:not(.rail)')] : []
+  const rows = side ? [...(side.querySelector('.bt-list')?.children ?? [])] : []
   const pill = root.querySelector('.bt-pill')
   const nameRow = [...(pill?.parentElement?.children ?? [pill])]
   const composer = composerOf(root, dock)
   const chat = panel?.firstElementChild
   return [
-    ...boxes(side.firstElementChild).map(node => ({ node, kind: 'fade', at: 0 })),
+    ...(side ? boxes(side.firstElementChild).map(node => ({ node, kind: 'fade', at: 0 })) : []),
     ...(tile ? [{ node: tile, kind: 'pop', at: first ? 340 : 40 }] : []),
     ...entries.map((node, index) => ({ node, kind: 'rise', at: (first ? 540 : 110) + index * 30 })),
     ...rows.map((node, index) => ({ node, kind: 'rise', at: (first ? 650 : 180) + index * 24 })),
-    ...boxes(side.lastElementChild).map(node => ({ node, kind: 'fade', at: first ? 840 : 300 })),
+    ...(side ? boxes(side.lastElementChild).map(node => ({ node, kind: 'fade', at: first ? 840 : 300 })) : []),
     ...nameRow.flatMap(node => boxes(node).map(box => ({ node: box, kind: 'fade', at: first ? 540 : 110 }))),
     ...(chat ? [{ node: chat, kind: 'fade', at: first ? 540 : 110 }] : []),
     ...(dock && !dock.hidden ? [...dock.children].flatMap(boxes).map((node, index) => ({ node, kind: 'lift', at: (first ? 880 : 340) + index * 110 })) : []),
@@ -83,7 +84,7 @@ const ENTER_EASE = { default: 'cubic-bezier(.23,1,.32,1)', pop: 'cubic-bezier(.3
 // The parts come in as the plan says. Each part is held invisible by its own animation
 // until its turn, so nothing flashes between the hold and the first frame.
 export function playEntrance(root, { first = false } = {}) {
-  const calm = calmMotion(root.ownerDocument)
+  const calm = calmMotion(root.ownerDocument ?? root)
   for (const { node, kind, at } of entrancePlan(root, first)) {
     const step = calm ? ENTER.fade : ENTER[kind]
     node.animate(step.frames, {
@@ -166,11 +167,12 @@ const place = (path, start, t) => {
   if (t < RISE) return path.from
   return along(path, ease((t - RISE) / (1 - RISE)))
 }
-// `whole` keeps a flyer opaque; a star thins out from 0.86 of its way.
-const framesOf = (path, start, whole, draw) => Array.from({ length: FLIGHT.frames + 1 }, (_, index) => {
+// `whole` keeps a flyer opaque; a star thins out from 0.86 of its way. `shrink` is how much of
+// her size the figure gives up on the way.
+const framesOf = (path, start, whole, draw, shrink = 0.5) => Array.from({ length: FLIGHT.frames + 1 }, (_, index) => {
   const t = index / FLIGHT.frames
   const at = place(path, start, t)
-  const jump = start ? 1.3 - 0.3 * t : 1 - 0.5 * ease(Math.max(0, (t - RISE) / (1 - RISE)))
+  const jump = start ? 1.3 - 0.3 * t : 1 - shrink * ease(Math.max(0, (t - RISE) / (1 - RISE)))
   const squat = start || t >= RISE ? 0 : Math.sin(Math.PI * t / RISE)
   const opacity = whole ? 1 : t < 0.86 ? 1 : Math.max(0, 1 - (t - 0.86) / 0.14)
   return { transform: draw(at, jump, squat), opacity, offset: t }
@@ -183,9 +185,11 @@ export function flyFigure(parked, mark, doc = document) {
   const { hand, layer, figure } = parked
   const half = hand.size / 2
   const path = flightPath({ x: hand.x + half, y: hand.y + half }, { x: box.left + box.width * 0.9, y: box.top + box.height * 0.84 })
+  // She lands at half her size; the rail's avatar, too small for that, takes her at its own size.
+  const landed = box.height >= 56 ? 0.5 : Math.max(0.25, Math.min(0.5, box.height / hand.size))
   const timing = { duration: FLIGHT.ms, easing: 'linear', fill: 'both' }
   mark.style.opacity = '0'
-  figure.animate(framesOf(path, null, true, (at, scale, squat) => `translate(${String(at.x - half)}px,${String(at.y - half)}px) scale(${String(scale * (1 + 0.06 * squat))},${String(scale * (1 - 0.1 * squat))})`), timing)
+  figure.animate(framesOf(path, null, true, (at, scale, squat) => `translate(${String(at.x - half)}px,${String(at.y - half)}px) scale(${String(scale * (1 + 0.06 * squat))},${String(scale * (1 - 0.1 * squat))})`, 1 - landed), timing)
   // She stays whole until she is on her avatar, then gives way to it.
   figure.animate([{ opacity: 1 }, { opacity: 0 }], { delay: FLIGHT.ms, duration: FLIGHT.settle, easing: 'ease-out', fill: 'forwards' })
   for (const [index, start] of starStarts(path.from, hand.size / 128).entries()) {
@@ -216,6 +220,38 @@ export function fadeFigure(parked) {
   setTimeout(() => parked.layer.remove(), 260)
 }
 
+// A start window that never lets go must not leave the page held.
+export const HELD_MAX_MS = 5000
+
+// With the app's start window (dsBotApp, app/src/preload.cjs): the parts wait for it, the figure
+// that stands in it is parked where it is, and on its go they come in and she flies onto the
+// avatar, which `markOf` finds then. Where the bridge has no hand-off, nothing is held.
+export function startEntrance(app, markOf) {
+  if (typeof app?.onHandoff !== 'function') return false
+  let parked
+  let timer
+  const go = (first = false) => {
+    clearTimeout(timer)
+    if (!entranceHeld()) return
+    delete document.documentElement.dataset.btEnter
+    try {
+      const flying = first && parked !== undefined
+      playEntrance(document, { first: flying })
+      if (!flying) fadeFigure(parked)
+      else {
+        void (calmMotion() ? Promise.resolve(false) : flyFigure(parked, markOf())).then((flew) => { if (!flew) fadeFigure(parked) })
+      }
+    } catch (error) { quietly('entrance')(error) }
+  }
+  holdForEntrance()
+  timer = setTimeout(() => go(false), HELD_MAX_MS)
+  app.onHandoff((from) => {
+    try { parked = parkFigure(from) } catch (error) { quietly('handoff')(error) }
+  })
+  app.onHandoffGo?.((signal) => go(signal?.first === true))
+  return true
+}
+
 export const ENTRANCE_CSS = `
 .bt-star-cluster{position:relative;flex:none;width:40px;height:30px;color:var(--bt-accent)}
 .bt-star-cluster svg{position:absolute;left:var(--bt-star-x);top:var(--bt-star-y);width:7px;height:7px;fill:currentColor;opacity:.9}
@@ -225,7 +261,7 @@ export const ENTRANCE_CSS = `
 [data-bt-enter=pre] .bt-leftcol,[data-bt-enter=pre] [class*=_mainPanel]{opacity:0!important}
 /* The figure the start window hands over, and the stars that follow it. */
 .bt-enter-flight{position:fixed;inset:0;z-index:2147483647;pointer-events:none}
-.bt-enter-figure{position:absolute;left:0;top:0;transform-origin:50% 50%;filter:drop-shadow(0 8px 10px rgb(0 0 0 / .4))}
+.bt-enter-figure{position:absolute;left:0;top:0;transform-origin:50% 50%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4))}
 .bt-enter-star{position:absolute;left:0;top:0;width:14px;height:14px;transform-origin:50% 50%;fill:var(--bt-accent);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--bt-accent) 75%,transparent))}
 @media (prefers-reduced-motion:reduce){.bt-star-cluster svg.bt-star-run{animation:none}}
 `

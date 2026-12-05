@@ -253,7 +253,7 @@ export const GREETING_CSS = `
 .bt-greet-login .bt-q-x{width:28px;height:28px;border:0;background:transparent;color:var(--bt-ink-2);box-shadow:none;border-radius:8px}
 .bt-greet-login .bt-q-x:hover{background:var(--bt-hover)}
 .bt-greet-login .bt-q-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
-.bt-greet-line{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 0 27px;padding:6px 12px 6px 8px;border-radius:14px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-greet-line{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 0 27px;padding:6px 12px 6px 8px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
 .bt-greet-line[data-settled]{min-height:24px;padding:0;background:transparent;box-shadow:none}
 .bt-greet-now{min-width:0;font-size:13px;line-height:18px;color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-greet-line[data-busy] .bt-greet-now{color:var(--bt-ink)}

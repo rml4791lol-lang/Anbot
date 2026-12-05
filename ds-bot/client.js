@@ -34419,7 +34419,7 @@ function StarCluster({ count: count2 = 3, running = false }) {
     }, (0, import_react20.createElement)("path", { d: STAR })))
   );
 }
-var tierOf = (doc) => doc.body?.dataset.btMotion;
+var tierOf = (doc) => doc?.body?.dataset?.btMotion;
 var calmMotion = (doc = document) => tierOf(doc) === "quiet" || reducedMotion();
 var livelyMotion = (doc = document) => tierOf(doc) === "lively";
 function holdForEntrance(doc = document) {
@@ -34432,22 +34432,21 @@ var boxes = (node) => !node ? [] : getComputedStyle(node).display === "contents"
 var panelOf = (root) => root.querySelector('[class*="_mainPanel"]');
 function entrancePlan(root, first) {
   const side = root.querySelector(".bt-side");
-  if (!side) return [];
   const panel = panelOf(root);
   const dock = root.querySelector(".bt-model-dock");
   const tile = root.querySelector(".bt-tile-wrap");
-  const entries2 = [...root.querySelectorAll(".bt-side-entry:not(.rail)")];
-  const rows2 = [...side.querySelector(".bt-list")?.children ?? []];
+  const entries2 = side ? [...root.querySelectorAll(".bt-side-entry:not(.rail)")] : [];
+  const rows2 = side ? [...side.querySelector(".bt-list")?.children ?? []] : [];
   const pill = root.querySelector(".bt-pill");
   const nameRow = [...pill?.parentElement?.children ?? [pill]];
   const composer = composerOf(root, dock);
   const chat = panel?.firstElementChild;
   return [
-    ...boxes(side.firstElementChild).map((node) => ({ node, kind: "fade", at: 0 })),
+    ...side ? boxes(side.firstElementChild).map((node) => ({ node, kind: "fade", at: 0 })) : [],
     ...tile ? [{ node: tile, kind: "pop", at: first ? 340 : 40 }] : [],
     ...entries2.map((node, index) => ({ node, kind: "rise", at: (first ? 540 : 110) + index * 30 })),
     ...rows2.map((node, index) => ({ node, kind: "rise", at: (first ? 650 : 180) + index * 24 })),
-    ...boxes(side.lastElementChild).map((node) => ({ node, kind: "fade", at: first ? 840 : 300 })),
+    ...side ? boxes(side.lastElementChild).map((node) => ({ node, kind: "fade", at: first ? 840 : 300 })) : [],
     ...nameRow.flatMap((node) => boxes(node).map((box) => ({ node: box, kind: "fade", at: first ? 540 : 110 }))),
     ...chat ? [{ node: chat, kind: "fade", at: first ? 540 : 110 }] : [],
     ...dock && !dock.hidden ? [...dock.children].flatMap(boxes).map((node, index) => ({ node, kind: "lift", at: (first ? 880 : 340) + index * 110 })) : [],
@@ -34466,7 +34465,7 @@ var ENTER = {
 };
 var ENTER_EASE = { default: "cubic-bezier(.23,1,.32,1)", pop: "cubic-bezier(.3,1.5,.5,1)" };
 function playEntrance(root, { first = false } = {}) {
-  const calm = calmMotion(root.ownerDocument);
+  const calm = calmMotion(root.ownerDocument ?? root);
   for (const { node, kind, at } of entrancePlan(root, first)) {
     const step = calm ? ENTER.fade : ENTER[kind];
     node.animate(step.frames, {
@@ -34530,10 +34529,10 @@ var place = (path3, start2, t2) => {
   if (t2 < RISE) return path3.from;
   return along(path3, ease((t2 - RISE) / (1 - RISE)));
 };
-var framesOf = (path3, start2, whole, draw) => Array.from({ length: FLIGHT.frames + 1 }, (_, index) => {
+var framesOf = (path3, start2, whole, draw, shrink = 0.5) => Array.from({ length: FLIGHT.frames + 1 }, (_, index) => {
   const t2 = index / FLIGHT.frames;
   const at = place(path3, start2, t2);
-  const jump = start2 ? 1.3 - 0.3 * t2 : 1 - 0.5 * ease(Math.max(0, (t2 - RISE) / (1 - RISE)));
+  const jump = start2 ? 1.3 - 0.3 * t2 : 1 - shrink * ease(Math.max(0, (t2 - RISE) / (1 - RISE)));
   const squat = start2 || t2 >= RISE ? 0 : Math.sin(Math.PI * t2 / RISE);
   const opacity = whole ? 1 : t2 < 0.86 ? 1 : Math.max(0, 1 - (t2 - 0.86) / 0.14);
   return { transform: draw(at, jump, squat), opacity, offset: t2 };
@@ -34545,9 +34544,10 @@ function flyFigure(parked, mark2, doc = document) {
   const { hand, layer, figure } = parked;
   const half = hand.size / 2;
   const path3 = flightPath({ x: hand.x + half, y: hand.y + half }, { x: box.left + box.width * 0.9, y: box.top + box.height * 0.84 });
+  const landed = box.height >= 56 ? 0.5 : Math.max(0.25, Math.min(0.5, box.height / hand.size));
   const timing = { duration: FLIGHT.ms, easing: "linear", fill: "both" };
   mark2.style.opacity = "0";
-  figure.animate(framesOf(path3, null, true, (at, scale, squat) => `translate(${String(at.x - half)}px,${String(at.y - half)}px) scale(${String(scale * (1 + 0.06 * squat))},${String(scale * (1 - 0.1 * squat))})`), timing);
+  figure.animate(framesOf(path3, null, true, (at, scale, squat) => `translate(${String(at.x - half)}px,${String(at.y - half)}px) scale(${String(scale * (1 + 0.06 * squat))},${String(scale * (1 - 0.1 * squat))})`, 1 - landed), timing);
   figure.animate([{ opacity: 1 }, { opacity: 0 }], { delay: FLIGHT.ms, duration: FLIGHT.settle, easing: "ease-out", fill: "forwards" });
   for (const [index, start2] of starStarts(path3.from, hand.size / 128).entries()) {
     const star = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -34579,6 +34579,40 @@ function fadeFigure(parked) {
   parked.figure.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease-in", fill: "forwards" });
   setTimeout(() => parked.layer.remove(), 260);
 }
+var HELD_MAX_MS = 5e3;
+function startEntrance(app, markOf3) {
+  if (typeof app?.onHandoff !== "function") return false;
+  let parked;
+  let timer;
+  const go = (first = false) => {
+    clearTimeout(timer);
+    if (!entranceHeld()) return;
+    delete document.documentElement.dataset.btEnter;
+    try {
+      const flying = first && parked !== void 0;
+      playEntrance(document, { first: flying });
+      if (!flying) fadeFigure(parked);
+      else {
+        void (calmMotion() ? Promise.resolve(false) : flyFigure(parked, markOf3())).then((flew) => {
+          if (!flew) fadeFigure(parked);
+        });
+      }
+    } catch (error) {
+      quietly("entrance")(error);
+    }
+  };
+  holdForEntrance();
+  timer = setTimeout(() => go(false), HELD_MAX_MS);
+  app.onHandoff((from) => {
+    try {
+      parked = parkFigure(from);
+    } catch (error) {
+      quietly("handoff")(error);
+    }
+  });
+  app.onHandoffGo?.((signal) => go(signal?.first === true));
+  return true;
+}
 var ENTRANCE_CSS = `
 .bt-star-cluster{position:relative;flex:none;width:40px;height:30px;color:var(--bt-accent)}
 .bt-star-cluster svg{position:absolute;left:var(--bt-star-x);top:var(--bt-star-y);width:7px;height:7px;fill:currentColor;opacity:.9}
@@ -34588,7 +34622,7 @@ var ENTRANCE_CSS = `
 [data-bt-enter=pre] .bt-leftcol,[data-bt-enter=pre] [class*=_mainPanel]{opacity:0!important}
 /* The figure the start window hands over, and the stars that follow it. */
 .bt-enter-flight{position:fixed;inset:0;z-index:2147483647;pointer-events:none}
-.bt-enter-figure{position:absolute;left:0;top:0;transform-origin:50% 50%;filter:drop-shadow(0 8px 10px rgb(0 0 0 / .4))}
+.bt-enter-figure{position:absolute;left:0;top:0;transform-origin:50% 50%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4))}
 .bt-enter-star{position:absolute;left:0;top:0;width:14px;height:14px;transform-origin:50% 50%;fill:var(--bt-accent);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--bt-accent) 75%,transparent))}
 @media (prefers-reduced-motion:reduce){.bt-star-cluster svg.bt-star-run{animation:none}}
 `;
@@ -34884,7 +34918,7 @@ var GREETING_CSS = `
 .bt-greet-login .bt-q-x{width:28px;height:28px;border:0;background:transparent;color:var(--bt-ink-2);box-shadow:none;border-radius:8px}
 .bt-greet-login .bt-q-x:hover{background:var(--bt-hover)}
 .bt-greet-login .bt-q-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
-.bt-greet-line{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 0 27px;padding:6px 12px 6px 8px;border-radius:14px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-greet-line{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 0 27px;padding:6px 12px 6px 8px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
 .bt-greet-line[data-settled]{min-height:24px;padding:0;background:transparent;box-shadow:none}
 .bt-greet-now{min-width:0;font-size:13px;line-height:18px;color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-greet-line[data-busy] .bt-greet-now{color:var(--bt-ink)}
@@ -35542,10 +35576,10 @@ function InlineModelMenu({ bot, roster, actions, run: run2, wide = false, onPick
     )
   );
 }
-function ModelChoiceDock({ sessionId, useRoster, useAccount: useAccount2, actions }) {
+function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const roster = useRoster((value) => value);
   const bot = roster.byId[sessionId];
-  const account = useAccount2?.();
+  const account = useAccount(actions.accountStore);
   const [own, setOwn] = (0, import_react22.useState)(false);
   const [greeting, setGreeting] = (0, import_react22.useState)(false);
   const [busy, setBusy] = (0, import_react22.useState)("");
@@ -49257,81 +49291,15 @@ function useReportReady(drawn, roster) {
     void Promise.resolve().then(() => {
       const app = globalThis.dsBotApp;
       if (typeof app?.ready !== "function") return void 0;
-      let place2;
-      try {
-        place2 = mainAvatarPlace(roster);
-      } catch {
-        place2 = void 0;
-      }
-      if (place2 === void 0) return app.ready();
-      const mainId = roster.mainBotId;
-      app.onHandoff?.((from) => {
-        try {
-          glideOnto(mainMarkOf(mainId), from);
-        } catch (error) {
-          quietly("handoff")(error);
-        }
-      });
-      return app.ready(place2);
+      startEntrance(app, () => mainMarkOf(roster?.mainBotId));
+      return app.ready();
     }).catch(quietly("app ready"));
   }, [drawn]);
 }
 function mainMarkOf(id) {
-  if (typeof document === "undefined") return null;
+  if (typeof id !== "string" || typeof document === "undefined") return null;
   const key = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(id) : id;
   return document.querySelector(`.bt-side [data-bot-id="${key}"] .bt-mark`);
-}
-function mainAvatarPlace(roster) {
-  const main = roster?.byId?.[roster.mainBotId];
-  if (main === void 0 || main.avatar?.image || typeof document === "undefined") return void 0;
-  const look = lookOf(main);
-  if (look.shape !== MAIN_LOOK.shape || look.color !== MAIN_LOOK.color) return void 0;
-  const mark2 = mainMarkOf(main.id);
-  if (!mark2 || mark2.checkVisibility?.({ visibilityProperty: true }) === false) return void 0;
-  const box = restingBox2(mark2);
-  const view = document.documentElement;
-  return { x: box.left, y: box.top, width: box.width, height: box.height, viewportWidth: globalThis.innerWidth ?? view.clientWidth, viewportHeight: globalThis.innerHeight ?? view.clientHeight };
-}
-function restingBox2(mark2) {
-  const box = mark2.getBoundingClientRect();
-  const column = mark2.closest?.(".bt-leftcol");
-  if (!column) return box;
-  const now = column.getBoundingClientRect();
-  const dx = column.offsetLeft - now.left;
-  const dy = column.offsetTop - now.top;
-  return { left: box.left + dx, top: box.top + dy, width: box.width, height: box.height };
-}
-var GLIDE_MS = 460;
-function glideOnto(mark2, from) {
-  if (!mark2 || reducedMotion()) return;
-  const box = restingBox2(mark2);
-  if (!box.width) return;
-  const outer = document.createElement("div");
-  const inner = document.createElement("div");
-  const copy2 = mark2.cloneNode(true);
-  copy2.removeAttribute("data-live");
-  Object.assign(outer.style, { position: "fixed", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, zIndex: "2147483647", pointerEvents: "none" });
-  Object.assign(inner.style, { width: "100%", height: "100%", transformOrigin: "0 0" });
-  Object.assign(copy2.style, { width: "100%", height: "100%" });
-  copy2.style.setProperty("--bt-ink-deepseek", getComputedStyle(mark2).getPropertyValue("--bt-ink-deepseek"));
-  inner.append(copy2);
-  outer.append(inner);
-  outer.setAttribute("aria-hidden", "true");
-  document.body.append(outer);
-  mark2.style.opacity = "0";
-  const timing = { delay: Math.max(0, Number(from.hold) || 0), duration: GLIDE_MS, fill: "both" };
-  outer.animate([{ transform: `translateX(${from.x - box.left}px)` }, { transform: "none" }], { ...timing, easing: "cubic-bezier(.45,0,.25,1)" });
-  const glide2 = inner.animate([{ transform: `translateY(${from.y - box.top}px) scale(${from.size / box.width})` }, { transform: "none" }], { ...timing, easing: "cubic-bezier(.2,.65,.3,1)" });
-  let landed = false;
-  const land = () => {
-    if (landed) return;
-    landed = true;
-    outer.remove();
-    mark2.style.opacity = "";
-    mark2.animate([{ transform: "scale(1.08, .92)" }, { transform: "none" }], { duration: SPRING_POP.duration, easing: SPRING_POP.easing });
-  };
-  glide2.finished.then(land, land);
-  setTimeout(land, timing.delay + GLIDE_MS + 500);
 }
 function landingPlan({ mainView, roster, isAgentSession: isAgentSession2, last }) {
   if (!roster.ready || !roster.mainBotId) return { kind: "wait", key: "wait", nextLast: last };
