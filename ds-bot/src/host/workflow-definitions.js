@@ -226,6 +226,19 @@ export function listDefinitions(dir) {
   return out.sort((a, b) => b.updatedAt - a.updatedAt || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
 }
 
+// Saves to one file take turns: a caller's later save lands after an earlier one, since
+// two replacements racing can otherwise land in either order (Windows CI saw the first
+// win, #122). The map holds the tail of each file's chain and forgets it when it settles.
+const saveQueues = new Map()
+const inOrder = (target, task) => {
+  const previous = saveQueues.get(target) ?? Promise.resolve()
+  const next = previous.catch(() => {}).then(task)
+  saveQueues.set(target, next)
+  const clear = () => { if (saveQueues.get(target) === next) saveQueues.delete(target) }
+  next.then(clear, clear)
+  return next
+}
+
 export async function saveDefinition(dir, input, { overwrite = false } = {}) {
   if (typeof dir !== 'string') {
     throw Object.assign(new Error('Workflow storage is unavailable'), { code: 'bot/unavailable' })
@@ -244,32 +257,34 @@ export async function saveDefinition(dir, input, { overwrite = false } = {}) {
     throw Object.assign(new Error('The workflow script is too large to save'), { code: 'bot/invalid' })
   }
   const target = definitionPath(dir, id)
-  const existing = readDefinition(dir, id)
-  if (existing !== null && overwrite !== true) {
-    return { saved: false, exists: true, id, existing: summaryOf(existing, existing.updatedAt, existing.hash) }
-  }
-  mkdirSync(dir, { recursive: true })
-  const content = formatDefinition({
-    name: name ?? id,
-    description: input.description,
-    whenToUse: input.whenToUse,
-    phases: input.phases,
-    params: input.params,
-    args: input.args,
-    script,
+  return inOrder(target, async () => {
+    const existing = readDefinition(dir, id)
+    if (existing !== null && overwrite !== true) {
+      return { saved: false, exists: true, id, existing: summaryOf(existing, existing.updatedAt, existing.hash) }
+    }
+    mkdirSync(dir, { recursive: true })
+    const content = formatDefinition({
+      name: name ?? id,
+      description: input.description,
+      whenToUse: input.whenToUse,
+      phases: input.phases,
+      params: input.params,
+      args: input.args,
+      script,
+    })
+    // Replacing over an existing file is retried where Windows keeps a just-closed file
+    // busy for a moment (files.js).
+    const tmp = `${target}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`
+    try {
+      writeFileSync(tmp, content, 'utf8')
+      await replaceFile(tmp, target)
+    } catch (error) {
+      try { unlinkSync(tmp) } catch { /* ignore */ }
+      throw error
+    }
+    const saved = readDefinition(dir, id)
+    return { saved: true, definition: summaryOf(saved, saved.updatedAt, saved.hash) }
   })
-  // Replacing over an existing file is retried where Windows keeps a just-closed file
-  // busy for a moment (files.js).
-  const tmp = `${target}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`
-  try {
-    writeFileSync(tmp, content, 'utf8')
-    await replaceFile(tmp, target)
-  } catch (error) {
-    try { unlinkSync(tmp) } catch { /* ignore */ }
-    throw error
-  }
-  const saved = readDefinition(dir, id)
-  return { saved: true, definition: summaryOf(saved, saved.updatedAt, saved.hash) }
 }
 
 export function removeDefinition(dir, id) {
