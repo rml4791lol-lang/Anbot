@@ -340,6 +340,17 @@ test('a start card measures the slot it only gets once its approval arrives', as
   assert.equal(view.$('.bt-run').dataset.narrow, 'true')
   assert.deepEqual(view.$$('.bt-stp-row').map(row => textOf(row.querySelector('.bt-stp-name'))), ['Pick', 'Read'])
 })
+test('a long phase name wraps in the heading instead of being cut', async (t) => {
+  const base = running()
+  const title = 'Survey every competitor issue and group the same themes together'
+  const flow = await mount(h(RunCard, { run: { ...base, phases: [{ ...base.phases[0], title }] }, bot, actions: {}, narrow: true }))
+  t.after(flow.unmount)
+  assert.equal(textOf(flow.$('.bt-stp-gt')), `${title} · 1 step`)
+  // The heading keeps its own line and wraps; only member names take the ellipsis.
+  assert.match(RUN_CSS, /\.bt-stp-gt{min-width:0;overflow-wrap:anywhere}/)
+  assert.doesNotMatch(RUN_CSS, /\.bt-stp-gt[^}]*text-overflow/)
+})
+
 const startArgs = { script: "phase('Read')\nreturn 1", meta: { name: 'Survey', description: 'Read the issues of 22 repositories', phases: [{ title: 'Pick' }, { title: 'Read' }] }, args: { n: 22 }, run_in_background: true }
 // The shell hands a call's arguments as DSH's PartialArguments: `value` serves an object and
 // never a string, a string is read with `text`.
