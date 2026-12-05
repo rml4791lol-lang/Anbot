@@ -44336,34 +44336,6 @@ function directCountOf(roster) {
 function canAddDirect(roster) {
   return directCountOf(roster) < DIRECT_CAP;
 }
-function directCategoryEligible(category) {
-  return DIRECT_CATEGORIES.includes(category);
-}
-function directCheck(roster, botId, { category } = {}) {
-  const mainIds = mainIdsOf(roster);
-  const bot = botsByIdOf(roster).get(botId);
-  const before = bot === void 0 ? void 0 : directStateOfBot(bot, mainIds);
-  const count = Math.max(0, directCountOf(roster) - (before?.counted ? 1 : 0));
-  const name = bot?.name ?? "This Bot";
-  const effective = category === void 0 ? "industry" : category;
-  if (mainIds.length === 0 || count >= DIRECT_CAP) {
-    return {
-      ok: false,
-      reason: "cap",
-      code: "bot/direct-cap",
-      message: `Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`
-    };
-  }
-  if (!directCategoryEligible(effective)) {
-    return {
-      ok: false,
-      reason: "category",
-      code: "bot/direct-category",
-      message: `Anbot only leads research and thinking Bots directly; ${name}'s fixed category is ${effective}. Give it to a lead instead.`
-    };
-  }
-  return { ok: true };
-}
 function stageStateOf(goal, index, facts = {}) {
   const stage = goal?.stages?.[index];
   if (stage === void 0) return void 0;
