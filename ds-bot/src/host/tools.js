@@ -64,6 +64,17 @@ const AVATAR_PARAM = {
   type: 'string',
   description: 'Profile picture: a local image path (a relative path starts in your working folder) or a data URL. PNG, JPEG, WebP, or GIF; square, 256x256 recommended, up to 120 KB. Images are not resized.',
 }
+// The skills a delegation expects: only the skill ledger compares them with what was loaded.
+const EXPECT_SKILLS_PARAM = { type: 'array', items: { type: 'string' }, description: 'Skills this work should use; misses are recorded.' }
+const skillNamesOf = (value) => {
+  if (!Array.isArray(value)) return []
+  const names = []
+  for (const item of value) {
+    const name = typeof item === 'string' ? item.trim() : ''
+    if (name !== '' && !names.includes(name)) names.push(name)
+  }
+  return names
+}
 // The shortlist names the skills a Bot should reach for, with one line each saying when.
 const SKILLS_PARAM = {
   description: 'At most 5 skills this Bot should reach for, each as { name, purpose }. A longer list is trimmed, not refused: DS-Bot skill capabilities keep their slots, then the most recently added. The prompt shows the names and those lines only; an empty list hides all skills, and null returns to inheriting the profile catalog.',
@@ -355,7 +366,7 @@ export function install(rt) {
   // long-file attachments, busy-foreground background handoff, and live delivery.
   // Used by both `delegate_work` and `resumePausedWork` so paused delegations run
   // through the exact same path when the user clicks Continue.
-  async function dispatchDelegation({ sender, target, text, files = [], length, fromPart, parentWork, imOrigin, toUser = false, when = 'now', request, existingWork, callerWorked = false, checks = [], acceptance = '', goalTask }) {
+  async function dispatchDelegation({ sender, target, text, files = [], length, fromPart, parentWork, imOrigin, toUser = false, when = 'now', request, existingWork, callerWorked = false, checks = [], acceptance = '', goalTask, expectSkills = [] }) {
     const chat = rt.chatOf(target.id)
     const agent = await rt.resolveAgent(chat)
     const status = rt.statusOf(target.id)
@@ -398,6 +409,7 @@ export function install(rt) {
           files: long.files,
           length: long.length,
           exchangeId,
+          expectSkills,
           ...(existingWork !== undefined ? { reuseWork: true } : {}),
         })
       } catch (error) {
@@ -435,7 +447,7 @@ export function install(rt) {
       delete existingWork.work.paused
       void rt.save().catch(() => {})
     } else if (!toUser) {
-      const opened = await rt.openWork(exchangeId, { from: sender.id, to: target.id, parent: parentWork, goalTask, checks, acceptance, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), goal: text })
+      const opened = await rt.openWork(exchangeId, { from: sender.id, to: target.id, parent: parentWork, goalTask, checks, acceptance, expectSkills, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), goal: text })
       workRef = opened?.ref
     }
     const binding = toUser ? undefined : rt.workBinding?.(exchangeId)
@@ -728,6 +740,7 @@ export function install(rt) {
         },
         description: 'Typed acceptance checks. Each required check must bind to fresh executed tool or deliverable evidence; failed checks trigger bounded rework.',
       },
+      expect_skills: EXPECT_SKILLS_PARAM,
     },
     output,
     async execute(args, exec) {
@@ -751,6 +764,7 @@ export function install(rt) {
       const when = args.when === 'queue' ? 'queue' : 'now'
       const acceptance = typeof args.acceptance === 'string' ? args.acceptance.trim() : ''
       if (acceptance.length > 2000) return 'The acceptance description is too long: at most 2000 characters.'
+      const expectSkills = skillNamesOf(args.expect_skills)
       const checked = normalizeAcceptanceChecks(args.checks, { field: 'acceptance checks' })
       if (checked.error !== undefined) return checked.error
       if (checked.checks.length > 0 && !checked.checks.some(check => check.required !== false)) {
@@ -773,6 +787,7 @@ export function install(rt) {
           when,
           ...(acceptance === '' ? {} : { acceptance }),
           ...(checked.checks.length === 0 ? {} : { checks: checked.checks }),
+          ...(expectSkills.length === 0 ? {} : { expect_skills: expectSkills }),
         },
       })
       const answer = (outcome) => {
@@ -825,6 +840,7 @@ export function install(rt) {
             ...(fromPart ? { fromPart } : {}),
             ...(imOrigin ? { imOrigin } : {}),
             goal: text,
+            expectSkills,
             state: 'paused',
             paused: {
               reason: loop.pause,
@@ -844,7 +860,7 @@ export function install(rt) {
           }
           return `Paused work${ref} before waking ${target.name}: you and ${target.name} have completed ${loop.bounces} consecutive delegations since the user last wrote. The user can click Continue on the pause card to keep going.`
         }
-        return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, goalTask })
+        return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, goalTask, expectSkills })
       }
       return request === undefined ? await send() : answer(await rt.admitRequest(request, send))
     },
