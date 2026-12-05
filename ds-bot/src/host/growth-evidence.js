@@ -103,7 +103,9 @@ export function handoffEvidence({ id, work, verification, abandoned = false, at 
   if (state === 'verified') completion = true
   else if (state === 'needs-review') completion = false
   else if (!abandoned) return undefined
-  const fitItems = checks.length === 0 ? [] : [{ key: 'firstPass', ok: reworks === 0, ref: `work:${id}` }]
+  // The rework record exists only on a work that declared checks; without it the
+  // first-pass item is not applicable.
+  const fitItems = Number.isInteger(work.reworkCount) ? [{ key: 'firstPass', ok: reworks === 0, ref: `work:${id}` }] : []
   return cleanEvidence({
     id: `handoff:${id}`,
     botId: work.to,
@@ -148,7 +150,7 @@ export function goalEvidence({ goal, botOf, at = Date.now(), modelOf: modelFor }
     if (!passed && !needsReview) return
     const completion = passed
     const corrections = correctionsOf(goal, stage, index, at)
-    const fitItems = [{ key: 'firstPass', ok: reworks === 0, ref: `goal:${goal.id}:${stage.id}` }]
+    const fitItems = Number.isInteger(stage.reworks) ? [{ key: 'firstPass', ok: reworks === 0, ref: `goal:${goal.id}:${stage.id}` }] : []
     if (corrections !== undefined) fitItems.push({ key: 'noCorrection', ok: corrections.length === 0, ref: `goal:${goal.id}:events` })
     for (const task of Array.isArray(stage.tasks) ? stage.tasks : []) {
       const botId = String(task?.botId ?? '')
