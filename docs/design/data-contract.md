@@ -40,8 +40,8 @@
 | `preview` | `string?` | `view` 的 `chatTail` | 已有（`channel.js`） |
 | `main` | `boolean` | `isMainOf(roster, id)`（`ds-bot/src/client/sources.js`） | 已有（`sources.js`） |
 | `managers` | `string[]?` | 设计说明 §10.1；第一个是所属负责人 | 这次做（#94） |
-| `dexNo` | `number?` | 设计说明 §6；创建顺序，不回收 | 这次做（#93） |
-| `remark` | `string?` | 设计说明 §6；用户唯一能改的字段 | 这次做（#93） |
+| `dexNo` | `number?` | 设计说明 §6；创建顺序，不回收 | 已有（`roster.js` 建 Bot 时写；`store.js` 给旧名册补号）（#93） |
+| `remark` | `string?` | 设计说明 §6；用户唯一能改的字段 | 已有（`growth-dex.js` 的 `dex-remark`；`store.js` 丢弃非字符串）（#93） |
 | `archived` | `boolean?` | 设计说明「左栏的顺序」；原型 `docs/design/desktop-prototype/src/data.js` 的 `archived` | 这次做（#96） |
 
 品级不在 Bot 上：原型里的 `bot.grade` 是演示值，页面读下面的 Grade 记录。负责人没有单独的记录，就是 `mainBotIds` 里的一个 Bot 条目。
@@ -145,31 +145,33 @@
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | 设计说明 §2；`来源:单元编号` | 这次做（#87、#93） |
-| `botId` | `string` | 设计说明 §2 | 这次做（#87、#93） |
-| `at` | `string` | 设计说明 §6 的 `Evidence` 类型（ISO 8601 时间） | 这次做（#87、#93） |
-| `source` | `'handoff' \| 'goal' \| 'run' \| 'blind' \| 'eval'` | 设计说明 §6 的 `Evidence` 类型；§2 的来源表还列了用户评价，§6 的类型没有 `user`，用户评价另存，不混进这个字段 | 这次做（#87、#93） |
-| `ref` | `{ type: string, id: string }` | 设计说明 §2 的 `ref` | 这次做（#87、#93） |
-| `outcome` | `'done' \| 'failed' \| 'dropped' \| 'unjudged'` | 设计说明 §2 | 这次做（#87、#93） |
-| `completion` | `boolean \| null` | 设计说明 §2 | 这次做（#87、#93） |
-| `fit` | `object` | `{ rework, corrections, violations, overBudget, overTime, ok }`；设计说明 §2 | 这次做（#87、#93） |
-| `fitItems` | `object[]` | `{ key: 'firstPass' \| 'noCorrection' \| 'inScope' \| 'inBudget', ok, ref? }`；设计说明 §2 | 这次做（#87、#93） |
-| `blind` | `boolean` | 设计说明 §2 | 这次做（#87、#93） |
-| `difficulty` | `1 \| 2 \| 3` | 设计说明 §2；v1 只记录，不进公式 | 这次做（#87、#93） |
-| `predict` | `object?` | `{ info, success, by, at }`；设计说明 §2 | 这次做（#87、#93） |
-| `model` | `string` | 设计说明 §2 | 这次做（#87、#93） |
+| `id` | `string` | 设计说明 §2；`来源:单元编号` | 已有（`growth-evidence.js`）（#93） |
+| `botId` | `string` | 设计说明 §2 | 已有（`growth-evidence.js`）（#93） |
+| `at` | `string` | 设计说明 §6 的 `Evidence` 类型（ISO 8601 时间） | 已有（`growth-evidence.js`）（#93） |
+| `source` | `'handoff' \| 'goal' \| 'run' \| 'blind' \| 'eval'` | 设计说明 §6 的 `Evidence` 类型；§2 的来源表还列了用户评价，§6 的类型没有 `user`，用户评价另存，不混进这个字段 | 已有：派活、群 Goal、工作流运行（`growth-evidence.js`）；盲测和出厂评测等产生者（#93） |
+| `ref` | `{ type: string, id: string }` | 设计说明 §2 的 `ref` | 已有（`growth-evidence.js`）（#93） |
+| `outcome` | `'done' \| 'failed' \| 'dropped' \| 'unjudged'` | 设计说明 §2 | 已有（`growth-evidence.js`）（#93） |
+| `completion` | `boolean \| null` | 设计说明 §2 | 已有（`growth-evidence.js`）（#93） |
+| `fit` | `object` | `{ rework, corrections, violations, overBudget, overTime, ok }`；设计说明 §2 | 已有（`growth-evidence.js`）（#93） |
+| `fitItems` | `object[]` | `{ key: 'firstPass' \| 'noCorrection' \| 'inScope' \| 'inBudget', ok, ref? }`；设计说明 §2 | 已有 `firstPass` 与 `noCorrection`；`inScope`、`inBudget` 待 #81、#74（`growth-evidence.js`）（#93） |
+| `blind` | `boolean` | 设计说明 §2 | 已有（`growth-evidence.js`；v1 恒为 `false`）（#93） |
+| `difficulty` | `1 \| 2 \| 3` | 设计说明 §2；v1 只记录，不进公式 | 已有（`growth-evidence.js`；记录没有难度时写 1）（#93） |
+| `predict` | `object?` | `{ info, success, by, at }`；设计说明 §2 | 已有形状（`growth-evidence.js` 只在单元记录带预判时写；派活还没有这个字段）（#93） |
+| `model` | `string` | 设计说明 §2 | 已有（`growth-evidence.js`；宿主字段，`dex-evidence` 不返回） |
 
-成长证据按天只追加，放 `ledger/evidence-<日期>.jsonl`（设计说明 §8）；这个文件还没有。任务证据在 `task.evidence[]` 里，属于工作记录，不是成长证据的替身。
+成长证据按天只追加，放 `ledger/evidence-<日期>.jsonl`（设计说明 §8）：`growth-evidence.js` 写与读，同一个 `来源:单元编号` 只写一次。任务证据在 `task.evidence[]` 里，属于工作记录，不是成长证据的替身。
 
 ## Grade（品级）
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `letter` | `'F' \| 'E' \| 'D' \| 'C' \| 'B' \| 'A'` | 设计说明 §3、§6 的 `Grade` | 这次做（#87、#93） |
-| `start` | `Grade` | 设计说明 §3、§6；起点 | 这次做（#87、#93） |
-| `cappedBy` | `'completion' \| 'fit' \| null` | 设计说明 §6；短板定级时是弱的那个维度 | 这次做（#87、#93） |
+| `letter` | `'F' \| 'E' \| 'D' \| 'C' \| 'B' \| 'A'` | 设计说明 §3、§6 的 `Grade` | 已有（`growth-grade.js`、`growth-dex.js`）（#93） |
+| `start` | `Grade` | 设计说明 §3、§6；起点 | 已有（`growth-grade.js`；适配器声明在 `local-agents/engines.js`，没有声明是 F）（#93） |
+| `cappedBy` | `'completion' \| 'fit' \| null` | 设计说明 §6；短板定级时是弱的那个维度 | 已有（`growth-grade.js`）（#93） |
 
 `Grade` 只有这三项；`dims`、`evidence`、`windowDays` 在 DexEntry 上，和 `grade` 同层（设计说明 §6）。品级是证据推出来的状态，不是存起来给人改的字段（设计说明 §1、§3）。`next` 在 BotDetail 上。
+
+品级只算 180 天窗口内、且 `model` 等于这个 Bot 当前模型的成长证据；`bot.modelChangedAt` 之前的旧模型证据留在账本、`dex-evidence` 还能看到，但不进 `dims` 和 `grade`。适配器声明了起点就用（Claude Code、Codex 是 B），没声明是 F。
 
 ## Dex（图鉴）
 
@@ -177,40 +179,51 @@
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `no` | `number` | 设计说明 §6；`bot.dexNo` | 这次做（#93） |
+| `no` | `number` | 设计说明 §6；`bot.dexNo` | 已有（`growth-dex.js`；`roster.js` 写、`store.js` 迁移）（#93） |
 | `id` | `string` | `state.bots[id]`（`roster.js`） | 已有（`roster.js`） |
 | `name` | `string` | `buildBot` 的 `name` | 已有（`roster.js`） |
-| `title` | `string` | 设计说明 §6；称号来自名称库 | 还没接 |
-| `tier` | `'anbot' \| 'main' \| 'pro'` | 从 `state.mainBotIds` 推（设计说明 §10.1） | 这次做（#93） |
-| `origin` | `'builtin' \| 'native' \| 'market' \| 'custom'` | 设计说明 §6 | 还没接 |
+| `title` | `string` | 设计说明 §6；称号来自名称库 | 还没接；读模型返回 `''` |
+| `tier` | `'anbot' \| 'main' \| 'pro'` | 从 `state.mainBotIds` 推（设计说明 §10.1） | 已有（`growth-dex.js`）（#93） |
+| `origin` | `'builtin' \| 'native' \| 'market' \| 'custom'` | 设计说明 §6 | 还没接；读模型返回 `null` |
 | `role` | `string` | `buildBot` 的 `role` | 已有（`roster.js`） |
-| `status` | `'working' \| 'idle'` | 从 `botState`（`ds-bot/src/client/mark.js`）和 `activity`（`ds-bot/src/client/index.js` 的 source）推；设计说明 §6 | 这次做（#93） |
-| `tags` | `{ kind: 'fixed' \| 'earned' \| 'remark', text: string }[]` | 设计说明 §6；名册现在只有 `sectionId` | 还没接 |
+| `status` | `'working' \| 'idle'` | 从 `botState`（`ds-bot/src/client/mark.js`）和 `activity`（`ds-bot/src/client/index.js` 的 source）推；设计说明 §6 | 已有（`growth-dex.js` 读 `activityView` / `workView`）（#93） |
+| `tags` | `{ kind: 'fixed' \| 'earned' \| 'remark', text: string }[]` | 设计说明 §6；名册现在只有 `sectionId` | 已有固定分类（`category`）和备注；挣来的还没接（`growth-dex.js`）（#93） |
 | `avatar.shape` | `string?` | `avatar.shape`（`roster.js`） | 已有（`roster.js`） |
 | `avatar.image` | `string?` | `avatar.image`（`roster.js`） | 已有（`roster.js`） |
-| `avatar.persona` | `string?` | 设计说明 §7；`avatar.persona` 还没接进运行时 | 还没接 |
-| `figure` | `object?` | 设计说明 §6、§7；`{ frames, sizes, layers, model, paletteSeed }` | 还没接 |
-| `grade` | `Grade` | 本文件的 Grade | 这次做（#87、#93） |
-| `dims` | `object[]` | `{ key: 'completion' \| 'fit', lower, upper, samples, passed }[]`；设计说明 §6 | 这次做（#87、#93） |
-| `evidence` | `number` | 证据条数；设计说明 §6 | 这次做（#87、#93） |
-| `windowDays` | `number` | 默认 180 天窗口；设计说明 §3、§6 | 这次做（#87、#93） |
-| `form` | `{ id, kind, name }` | 设计说明 §4、§6 的 `FormRecord` | 还没接 |
-| `shiny` | `boolean` | 设计说明 §4、§6 | 还没接 |
-| `offers` | `Offer[]` | 设计说明 §6；非空就是可进化 | 还没接 |
-| `quote` | `string?` | 设计说明 §5 | 还没接 |
+| `avatar.persona` | `string?` | 设计说明 §7；`avatar.persona` 还没接进运行时 | 还没接；读模型不返回 |
+| `figure` | `object?` | 设计说明 §6、§7；`{ frames, sizes, layers, model, paletteSeed }` | 还没接；读模型返回 `null` |
+| `grade` | `Grade` | 本文件的 Grade | 已有（`growth-dex.js`）（#93） |
+| `dims` | `object[]` | `{ key: 'completion' \| 'fit', lower, upper, samples, passed }[]`；设计说明 §6 | 已有（`growth-dex.js`）（#93） |
+| `evidence` | `number` | 证据条数；设计说明 §6 | 已有（`growth-dex.js`；180 天窗口内的条数）（#93） |
+| `windowDays` | `number` | 默认 180 天窗口；设计说明 §3、§6 | 已有（`growth-dex.js`） |
+| `form` | `{ id, kind, name }` | 设计说明 §4、§6 的 `FormRecord` | 还没接；读模型返回 `null` |
+| `shiny` | `boolean` | 设计说明 §4、§6 | 还没接；读模型返回 `false` |
+| `offers` | `Offer[]` | 设计说明 §6；非空就是可进化 | 还没接；读模型返回 `[]` |
+| `quote` | `string?` | 设计说明 §5 | 还没接；读模型不返回 |
 
 ### BotDetail（详情）
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `remark` | `string` | 设计说明 §6；`bot.remark` | 这次做（#93） |
-| `lineage` | `FormRecord[]` | 设计说明 §4、§6 | 还没接 |
-| `loadout` | `string[]` | 设计说明 §6；从 `skillShortlist`、`packs`、`capabilities` 读 | 这次做（#93） |
-| `quotes` | `Quote[]` | 设计说明 §5 | 还没接 |
-| `entry` | `string` | 设计说明 §6；图鉴词条 | 还没接 |
-| `next` | `{ letter: Grade, need: Need[] }` | 设计说明 §6；离下一档还差什么 | 这次做（#87、#93） |
+| `remark` | `string` | 设计说明 §6；`bot.remark` | 已有（`growth-dex.js`；为空时是 `''`）（#93） |
+| `lineage` | `FormRecord[]` | 设计说明 §4、§6 | 还没接；读模型返回 `[]` |
+| `loadout` | `string[]` | 设计说明 §6；从 `skillShortlist`、`packs`、`capabilities` 读 | 已有（`growth-dex.js`）（#93） |
+| `quotes` | `Quote[]` | 设计说明 §5 | 还没接；读模型返回 `[]` |
+| `entry` | `string` | 设计说明 §6；图鉴词条 | 还没接；读模型返回 `''` |
+| `next` | `{ letter: Grade, need: Need[] }` | 设计说明 §6；离下一档还差什么 | 已有（`growth-grade.js`、`growth-dex.js`）（#93） |
 
-`Need` 有三种：`{ kind: 'samples', dim, left }`、`{ kind: 'bound', dim, lower, line }`、`{ kind: 'closed' }`（设计说明 §6）。
+`Need` 有三种：`{ kind: 'samples', dim, left }`、`{ kind: 'bound', dim, lower, line }`、`{ kind: 'closed' }`（设计说明 §6）。A 档的下一档未开放，`next` 是 `{ letter: 'A', need: [{ kind: 'closed' }] }`。
+
+图鉴接口走 `POST /api/bot`（`channel.js` 分派，`growth-dex.js` 算）：
+
+| 接口 | payload | 返回 |
+|---|---|---|
+| `dex-list` | `{ grade?: Grade, evolvable?: boolean, search?: string }` | `DexEntry[]`，按 `no` 升序 |
+| `dex-detail` | `{ id: string }` | `BotDetail` |
+| `dex-evidence` | `{ id: string, page?: number, pageSize?: number }` | `Evidence[]`，最新在前；`page` 从 0 起，默认每页 20、最多 100 |
+| `dex-remark` | `{ id: string, text: string }` | `null`（`text` 为空即清除备注） |
+
+`dex-list`、`dex-detail`、`dex-evidence` 是读接口，在只读窗口里照常工作；`dex-remark` 是写接口，只读窗口拒绝。不是本团队的 `id` 得到 `bot/not-found`。`dex-evidence` 不返回证据记录里的宿主字段 `model`。
 
 ## Offer（进化邀请）
 
