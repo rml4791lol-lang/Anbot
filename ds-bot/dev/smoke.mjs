@@ -354,11 +354,12 @@ const workMark = mockLog().length
 // The size has a window set by the prompt: the first round must carry the part past the
 // check line, while the turn condensing keeps whole, with the prompt, tools and workspace
 // instructions, stays under it. With CONTEXT_WINDOW=100000 and CHECK_RATIO=0.45 the check
-// line is 41,400 tokens. At 19k the first round ends 3,044 above it and the first condense
-// lands 3,790 below. The passing run's mock log then shows round 2 at 42,181 mock tokens
-// starting a second condense that also stays in place, and round 3 at 43,550 with no
+// line is 41,400 tokens. At 19k the first round ends 3,081 above it and the first condense
+// lands 3,753 below. The passing run's mock log then shows round 2 at 42,218 mock tokens
+// starting a second condense that also stays in place, and round 3 at 43,587 with no
 // further check before this step. #94's tool descriptions added 964 characters (~241
-// tokens) to every prompt, so a change in tool text must move this size.
+// tokens) and #84's expect_skills parameter added 37 mock tokens to every prompt, so a
+// change in tool text must move this size.
 for (const round of [1, 2, 3]) {
   await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 19 阶段未完 第${round}节`))
 }
@@ -507,6 +508,23 @@ await step('uninstalling the failed MCP clears its runtime status', () => send(c
     ?? expect(!(await extensionsOf(chief())).some(item => item.id === brokenName), 'the uninstalled MCP still appears in the runtime view')
 })
 
+// The skill ledger: the ticket declares an expected skill, the receiver does not load
+// it, and its row carries both the miss and the shortlist snapshot taken at dispatch.
+await step('a work declaring expected skills records the miss', async () => {
+  const coder = botNamed('Coder')
+  await api('update-bot', { id: coder.id, skills: [{ name: skillName, purpose: 'check the smoke skill' }] })
+  await send(chief().id, `派技能 ${coder.name}: 写一句话总结今天的进度 | ${skillName}`)
+  return { coderId: coder.id }
+}, async ({ coderId } = {}) => {
+  const rows = await api('skill-ledger', { botId: coderId })
+  const row = rows.find(item => item.expectSkills.includes(skillName))
+  return expect(row !== undefined, `no ledger row among ${rows.length}`)
+    ?? expect(row.given.includes(skillName), `the snapshot lost the shortlist (${JSON.stringify(row.given)})`)
+    ?? expect(row.loaded.length === 0, `the receiver loaded ${JSON.stringify(row.loaded)}`)
+    ?? expect(row.missed.includes(skillName), `the miss was not judged (${JSON.stringify(row.missed)})`)
+    ?? expect(row.outcome !== 'open', `the work did not settle (${row.outcome})`)
+})
+
 await step('Chief runs a background task forked from its own chat and receives the report', async () => {
   await send(chief().id, '调用 task_start {"title":"后台冒烟","brief":"检查上下文并回报"}')
   const deadline = Date.now() + 25_000
@@ -592,15 +610,21 @@ await step('peer Bot messaging a busy Bot spawns a bot-handoff task without swit
   await send(botNamed('Coder').id, '转告 Chief：并行核对接口')
   const deadline = Date.now() + 25_000
   let peerTask
+  // Read the foreground when the peer task settles, not after the slow turn ends:
+  // that turn's own context check may switch the part afterwards, which says nothing
+  // about whether the peer's message did.
+  let fgAfter = fgBefore
   while (Date.now() < deadline) {
     const view = await api('state')
     const chiefView = view.bots?.find(item => item.id === chief().id)
     peerTask = (chiefView?.tasks ?? []).slice(beforeCount).find(item => item.origin === 'bot-handoff')
-    if (peerTask?.status === 'completed') break
+    if (peerTask?.status === 'completed') {
+      fgAfter = chiefView?.sessionId ?? chief().id
+      break
+    }
     await sleep(300)
   }
   await settle()
-  const fgAfter = chief().sessionId ?? chief().id
   return { fgBefore, fgAfter, peerTask }
 }, ({ fgBefore, fgAfter, peerTask }, calls) => {
   const outputs = calls.flatMap(call => call.out ?? []).filter(block => block.type === 'text').map(block => block.text)
