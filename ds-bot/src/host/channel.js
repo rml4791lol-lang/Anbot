@@ -582,7 +582,7 @@ export function install(rt) {
         }
         case 'bot-runtime':
           return ok(readModelPayload(await observeBotRuntime(rt, body.botId, body.sessionId)))
-        // A lead's paths for the lead page (#94): group Goals first, then its own.
+        // A lead's paths for the lead page (#95): group Goals and its own `goal`, by createdAt.
         case 'bot-routes': {
           await rt.load()
           const leadId = String(body.leadId ?? '')
