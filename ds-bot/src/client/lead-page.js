@@ -85,11 +85,12 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
   const probe = document.createElement('span')
   probe.style.display = 'none'
   box.append(probe)
-  let W = 0, H = 0, dpr = 1, proj = [], raf = 0, dragging = false, hover = null, observer = null
+  let W = 0, H = 0, dpr = 1, proj = [], raf = 0, dragging = false, hover = null, observer = null, mutations = null
   const stop = () => {
     if (raf !== 0 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf)
     raf = 0
     observer?.disconnect()
+    mutations?.disconnect()
     canvas.remove()
     probe.remove()
   }
@@ -230,6 +231,10 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
     canvas.width = Math.max(1, Math.round(W * dpr)); canvas.height = Math.max(1, Math.round(H * dpr)); draw()
   }
   if (typeof ResizeObserver === 'function') { observer = new ResizeObserver(size); observer.observe(box) }
+  // Tokens are read at every draw; a theme change is caught here too, so a reduced-motion
+  // canvas that draws no frames still follows it.
+  mutations = typeof MutationObserver === 'function' ? new MutationObserver(() => draw()) : null
+  mutations?.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['data-theme', 'data-ds-dark-theme', 'class'] })
   size()
   sync()
   if (!reducedMotion() && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(tick)

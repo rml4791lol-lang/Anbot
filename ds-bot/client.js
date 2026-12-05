@@ -62573,11 +62573,12 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
   const probe = document.createElement("span");
   probe.style.display = "none";
   box.append(probe);
-  let W = 0, H = 0, dpr = 1, proj = [], raf2 = 0, dragging = false, hover = null, observer = null;
+  let W = 0, H = 0, dpr = 1, proj = [], raf2 = 0, dragging = false, hover = null, observer = null, mutations = null;
   const stop = () => {
     if (raf2 !== 0 && typeof cancelAnimationFrame === "function") cancelAnimationFrame(raf2);
     raf2 = 0;
     observer?.disconnect();
+    mutations?.disconnect();
     canvas.remove();
     probe.remove();
   };
@@ -62822,6 +62823,8 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
     observer = new ResizeObserver(size);
     observer.observe(box);
   }
+  mutations = typeof MutationObserver === "function" ? new MutationObserver(() => draw()) : null;
+  mutations?.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["data-theme", "data-ds-dark-theme", "class"] });
   size();
   sync();
   if (!reducedMotion() && typeof requestAnimationFrame === "function") raf2 = requestAnimationFrame(tick);
