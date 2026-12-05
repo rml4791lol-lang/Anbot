@@ -391,7 +391,9 @@ export function install(rt) {
     }
     // The dex number is the roster's creation order and is never reused. A team
     // saved before #93 gets its numbers here, in createdAt order; a number that is
-    // not a positive integer, or repeats one, is replaced by the next one.
+    // not a positive integer, or repeats one, is replaced by the next one. This is
+    // assigned in memory only: a load must not rewrite a team file just for numbers
+    // nobody has read yet. The next real save writes them.
     let dexSeq = Number.isInteger(state.dexSeq) && state.dexSeq >= 0 ? state.dexSeq : 0
     const numbered = new Set()
     const unnumbered = []
@@ -409,12 +411,8 @@ export function install(rt) {
       dexSeq += 1
       bot.dexNo = dexSeq
       numbered.add(dexSeq)
-      migrated = true
     }
-    if (state.dexSeq !== dexSeq) {
-      state.dexSeq = dexSeq
-      migrated = true
-    }
+    if (state.dexSeq !== dexSeq) state.dexSeq = dexSeq
     // The remark is the user's own note; anything but a string is dropped.
     for (const bot of orderedBots) {
       if (bot.remark !== undefined && typeof bot.remark !== 'string') {
