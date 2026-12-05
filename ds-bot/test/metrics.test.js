@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -55,7 +56,7 @@ const writeChat = (home, rows) => {
 
 const fixture = t => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-bot-metrics-'))
-  t.after(() => fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   fs.mkdirSync(path.join(home, 'bot', 'ledger'), { recursive: true })
   return home
 }
@@ -216,7 +217,7 @@ test('a skill call with no name counts nowhere', t => {
 // The name lives only in the `skill` call arguments, so the ledger has to read them there.
 test('the ledger records a skill call by name, and the metrics count it per name', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-bot-skill-ledger-'))
-  t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(root))
   const home = path.join(root, '.dsh')
   fs.mkdirSync(path.join(home, 'bot'), { recursive: true })
   fs.writeFileSync(path.join(home, 'bot', 'state.json'), JSON.stringify({

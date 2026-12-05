@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -104,7 +105,7 @@ test('P0-2: local-agent /side runs in an isolated read-only dsbot-side-* session
   })
   t.after(async () => {
     await adapter.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   // 1) Run main turn 1 on live session s1 so adapter.live.get('s1').handed is populated.
@@ -274,7 +275,7 @@ test('P0-2: HTTP callAside tags purpose: aside and LocalAgentAdapter.stream reje
 
 test('P0-2: side.js plugin unload between persist() and complete() returns entry and preserves saved side chat on disk', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-p02-unload-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
 
   let botExists = true
   let llmCalls = 0
@@ -348,7 +349,7 @@ test('P1-2: real DSH SystemPrompt places shared bot-team-rules (640) and DSH sta
   await ctx.plugin(SystemPrompt)
   t.after(async () => {
     await ctx.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   // Register representative DSH static tool/harness sections at documented DSH SECTION_ORDERS.
@@ -454,7 +455,7 @@ test('P1-2: capabilities feature-packs catalog stays byte-identical across MCP m
   await ctx.plugin(SystemPrompt)
   t.after(async () => {
     await ctx.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   const state = {
@@ -560,7 +561,7 @@ test('P1-3: eventsBackwards reads archived multi-page sessions cold via sessionC
   }
   t.after(() => {
     for (const close of dispose) close()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   installChatIndex(rt)
 
@@ -649,7 +650,7 @@ test('P1-3 + P2-2: short (<3-char) termQuery uses messages_session_time index (n
   t.after(() => {
     db?.close()
     for (const close of dispose) close()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   const rt = {
     home,

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -652,7 +653,7 @@ test('status and config endpoints load saved prefs before answering', async () =
 
 test('a private Bot spills a long OCR result under its own folder with the literal session id', async (t) => {
   const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-ocr-private-'))
-  t.after(() => rmSync(workDir, { recursive: true, force: true }))
+  t.after(() => removeHome(workDir))
   const spills = []
   const fs = {
     resolve: async (path, { cwd }) => ({ targetKey: `${cwd}/${path}`, displayPath: `${cwd}/${path}` }),
@@ -689,7 +690,7 @@ test('a private Bot spills a long OCR result under its own folder with the liter
 
 test('a private Bot keeps distinct spills when two long readings share a basename', async (t) => {
   const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-ocr-private-dup-'))
-  t.after(() => rmSync(workDir, { recursive: true, force: true }))
+  t.after(() => removeHome(workDir))
   const fs = {
     resolve: async (path, { cwd }) => ({ targetKey: `${cwd}/${path}`, displayPath: `${cwd}/${path}` }),
     stat: async () => ({ type: 'file', size: 3, version: 'v' }),
@@ -730,7 +731,7 @@ test('a private Bot keeps distinct spills when two long readings share a basenam
 
 test('a private Bot deleted while OCR is in flight still never uses the shared spill store', async (t) => {
   const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-ocr-private-toctou-'))
-  t.after(() => rmSync(workDir, { recursive: true, force: true }))
+  t.after(() => removeHome(workDir))
   const spills = []
   const fs = {
     resolve: async (path, { cwd }) => ({ targetKey: `${cwd}/${path}`, displayPath: `${cwd}/${path}` }),

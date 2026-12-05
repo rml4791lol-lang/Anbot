@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -10,7 +11,7 @@ import { createWorktreeHold } from '../src/host/worktree-hold.js'
 
 test('Git and DSH independently prove worktree creation, attachment, and only the active turn start', async (t) => {
   const fixture = mkdtempSync(join(tmpdir(), 'anbot-worktree-probe-'))
-  t.after(() => rmSync(fixture, { recursive: true, force: true }))
+  t.after(() => removeHome(fixture))
   const source = join(fixture, 'repo')
   const worker = join(fixture, 'worker')
   const sibling = join(fixture, 'sibling')
@@ -75,7 +76,7 @@ test('Git and DSH independently prove worktree creation, attachment, and only th
 
 test('the live Git worktree status reports its branch and working changes without altering the index', async t => {
   const fixture = mkdtempSync(join(tmpdir(), 'anbot-worktree-status-'))
-  t.after(() => rmSync(fixture, { recursive: true, force: true }))
+  t.after(() => removeHome(fixture))
   const source = join(fixture, 'source')
   const worker = join(fixture, 'worker')
   mkdirSync(source)
@@ -93,7 +94,7 @@ test('the live Git worktree status reports its branch and working changes withou
 
 test('a Git checkpoint captures working contents without moving HEAD or changing the staged index', async t => {
   const root = mkdtempSync(join(tmpdir(), 'anbot-worktree-checkpoint-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
   git('init', '--quiet')
   git('config', 'core.autocrlf', 'false')
@@ -122,7 +123,7 @@ test('local takeover keeps the worktree stopping until the original executor con
   // The ownership check compares the Session folder with the worktree root by real path,
   // so the fixture root must already be the path the system reports.
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-local-worktree-hold-')))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const folder = join(root, 'checkout')
   const worker = join(root, 'worker')
   mkdirSync(folder)
@@ -217,7 +218,7 @@ test('local takeover keeps the worktree stopping until the original executor con
 
 test('a hold whose process exits after startup can be taken over without a restart', async t => {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-hold-late-')))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const folder = join(root, 'checkout')
   const worker = join(root, 'worker')
   mkdirSync(folder)
@@ -263,7 +264,7 @@ test('a hold whose process exits after startup can be taken over without a resta
 
 test('a stopping local worktree hold left by a previous host is reconciled at startup', async t => {
   const root = mkdtempSync(join(tmpdir(), 'anbot-hold-reconcile-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const holds = {
     b1: { sessionId: 's1', root: join(root, 'w1'), gitDir: join(root, 'g1'), status: 'stopping', at: 1, local: true, hostRun: 'previous-host' },
     b2: { sessionId: 's2', root: join(root, 'w2'), gitDir: join(root, 'g2'), status: 'stopping', at: 2, local: true, hostRun: 'previous-host' },
@@ -304,7 +305,7 @@ test('a stopping local worktree hold left by a previous host is reconciled at st
 
 test('restart cleans only the reserved unpublished restore and retains a dirty checkout for operator recovery', async t => {
   const fixture = mkdtempSync(join(tmpdir(), 'anbot-restore-reconcile-'))
-  t.after(() => rmSync(fixture, { recursive: true, force: true }))
+  t.after(() => removeHome(fixture))
   const root = realpathSync.native(fixture)
   const source = join(root, 'project')
   mkdirSync(source)

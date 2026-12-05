@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -53,7 +54,7 @@ async function openBook(t) {
   const path = join(home, 'usage.sqlite')
   const ledger = sqliteLedger(DatabaseSync, path)
   const db = new DatabaseSync(path)
-  t.after(() => { db.close(); ledger.close(); rmSync(home, { recursive: true, force: true }) })
+  t.after(() => { db.close(); ledger.close(); removeHome(home) })
   return { ledger, db, path, DatabaseSync }
 }
 
@@ -207,7 +208,7 @@ function start(home, { listedExtra, logsExtra, subagentsExtra, background = fals
   const meter = ctx.listeners.get('llm/stream').at(-1)
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { call, ctx, home, meter, pages, stop, warnings }
 }
@@ -270,7 +271,7 @@ test('the usage view counts every Session under its owner, by hour in the asked 
 test('a call made in a group chat stays group use after the room is gone', async (t) => {
   const first = start()
   const { home } = first
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const before = (await first.call('usage', { timeZone: 'Asia/Shanghai' })).value
   assert.equal(totals(before)['Chief/group'], 330)
   await first.ctx.dispose()
@@ -288,7 +289,7 @@ test('a call made in a group chat stays group use after the room is gone', async
 test('a plain chat journals its owner before the first scan, so a deleted Bot keeps its name', async (t) => {
   const first = start()
   const { home } = first
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   // Writer talks once, Usage is never opened: the meter lets the request
   // through, but the Session's owner lands in the ledger on its own.
   const passed = (async function* () { yield { type: 'text', text: 'hi' } })()
@@ -431,7 +432,7 @@ test('a cold Session seals at its checkpoint watermark and is read again once it
 test('a ledger from the previous version keeps its metered calls and gains the seal watermark', async (t) => {
   const first = start()
   const { home } = first
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const chunk = { type: 'usage', usage: usage(1000, 100) }
   await drain(first.meter({ sessionId: 's-b1', purpose: 'compaction', provider: 'deepseek', model: 'v4-flash', messages: [] }, async function* () { yield chunk }))
   await first.call('usage', { timeZone: 'Asia/Shanghai' })

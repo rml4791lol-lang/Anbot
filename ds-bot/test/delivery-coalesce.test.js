@@ -3,7 +3,8 @@
 // silent note are never folded; a folded batch that a restart finds in the inbox is not
 // sent again.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -116,7 +117,7 @@ const reply = (rt, at, text) => rt.deliver({ fromId: 'a', toId: 'b', role: 'repl
 
 test('replies that arrive while the Bot works are read as one message', async (t) => {
   const { rt, agentOf, emit, status, home, stop } = await start(team())
-  t.after(async () => { await stop(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await stop(); removeHome(home) })
 
   emit('b', 'turn/start', { turn: 1 })
   for (const [at, text] of ['one', 'two', 'three'].entries()) await reply(rt, at, text)
@@ -147,7 +148,7 @@ test('replies that arrive while the Bot works are read as one message', async (t
 
 test('a note that lands while the window counts down joins the batch', async (t) => {
   const { rt, agentOf, emit, status, home, stop } = await start(team())
-  t.after(async () => { await stop(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await stop(); removeHome(home) })
 
   emit('b', 'turn/start', { turn: 1 })
   await reply(rt, 0, 'one')
@@ -168,7 +169,7 @@ test('a note that lands while the window counts down joins the batch', async (t)
 
 test('a flood is read five at a time and the rest come next round', async (t) => {
   const { rt, agentOf, emit, status, home, stop } = await start(team())
-  t.after(async () => { await stop(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await stop(); removeHome(home) })
 
   emit('b', 'turn/start', { turn: 1 })
   for (let at = 0; at < 7; at += 1) await reply(rt, at, `task ${at}`)
@@ -194,7 +195,7 @@ test('a flood is read five at a time and the rest come next round', async (t) =>
 
 test('a message from the user is never folded', async (t) => {
   const { rt, agentOf, emit, home, stop } = await start(team())
-  t.after(async () => { await stop(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await stop(); removeHome(home) })
 
   emit('b', 'turn/start', { turn: 1 })
   await rt.deliver({ toId: 'b', text: 'from the user', role: 'user' })
@@ -205,7 +206,7 @@ test('a message from the user is never folded', async (t) => {
 
 test('a silent note does not wake the Bot and is not folded', async (t) => {
   const { rt, agentOf, emit, status, home, stop } = await start(team())
-  t.after(async () => { await stop(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await stop(); removeHome(home) })
 
   emit('b', 'turn/start', { turn: 1 })
   await rt.deliver({ fromId: 'a', toId: 'b', role: 'reply', replyTo: 'r0', exchangeId: 'e0', text: 'done already', silent: true })
@@ -219,7 +220,7 @@ test('a silent note does not wake the Bot and is not folded', async (t) => {
 
 test('every reply of a folded batch is marked delivered', async (t) => {
   const { rt, agentOf, emit, status, exchanges, home, stop } = await start(team())
-  t.after(async () => { await stop(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await stop(); removeHome(home) })
 
   emit('b', 'turn/start', { turn: 1 })
   for (let at = 0; at < 3; at += 1) await reply(rt, at, `answer ${at}`)
@@ -235,7 +236,7 @@ test('every reply of a folded batch is marked delivered', async (t) => {
 
 test('a folded batch found in the inbox after a restart is not sent again', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-coalesce-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const first = await start(team(), home)
   first.emit('b', 'turn/start', { turn: 1 })
   for (let at = 0; at < 3; at += 1) await reply(first.rt, at, `answer ${at}`)

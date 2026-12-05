@@ -2,7 +2,8 @@
 // connectors-engine.test.js; this file is only about the flag a user sets when
 // adding a server, and about the rows that have no flag.
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -37,7 +38,7 @@ test('an added server signs in with OAuth, and the ones added before do not chan
   const home = teamHome({ connectors: { legacy: { custom: { name: 'Legacy', url: 'https://legacy.test/mcp', headers: { 'X-Team': 'one' } } } } })
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const rowOf = async (id) => (await rt.connectorsView()).connectors.find(entry => entry.id === id)
 
@@ -87,7 +88,7 @@ test('the sign-in token wins over a header the user typed', async (t) => {
   const home = teamHome()
   const ctx = fakeContext()
   const rt = createRuntime(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.loadSecrets()
   const view = await rt.connectorEndpoint('connector-add', {
@@ -113,7 +114,7 @@ for (const typed of ['Authorization', 'authorization', 'AUTHORIZATION', 'AuThOrI
     const home = teamHome()
     const ctx = fakeContext()
     const rt = createRuntime(ctx, { home, github: false })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
     await rt.load()
     await rt.loadSecrets()
     const name = `Cased ${typed}`

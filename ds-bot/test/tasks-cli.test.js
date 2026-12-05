@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -23,7 +24,7 @@ test('the task report filters by row time and keeps board rows separate', (t) =>
   const archive = join(state, 'board', 'archive')
   mkdirSync(ledger, { recursive: true })
   mkdirSync(archive, { recursive: true })
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
 
   const now = Date.parse('2026-11-16T12:00:00Z')
   const hour = 3_600_000

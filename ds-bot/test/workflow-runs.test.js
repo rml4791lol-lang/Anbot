@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -441,7 +442,7 @@ test('the client channel reads runs, stops them and carries them with the live s
   const register = ctx.connection.fetch.register
   ctx.connection.fetch.register = (options) => { routes[options.path] = options; return register(options) }
   apply(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const call = async (endpoint, payload) => (await routes['/api/bot'].fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
   await tick()
   const run = await call('workflow-run', { runId: 'r-live', sessionId: 'm1c' })
@@ -462,7 +463,7 @@ test('the client channel reads runs, stops them and carries them with the live s
 
 test('saved workflow definitions round-trip as .wf.js files, guard names, and ask before overwriting', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-wf-defs-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(dir))
   assert.equal(slugOf('Competitor issue survey'), 'competitor-issue-survey')
   assert.equal(slugOf('竞品调研 2026'), '竞品调研-2026')
   assert.equal(slugOf('con'), 'con-wf')
@@ -505,7 +506,7 @@ test('saved workflow definitions round-trip as .wf.js files, guard names, and as
 
 test('saving a run writes a .wf.js definition, and running again goes through tools.execute without asking', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-again-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const executed = []
   let f
   const tools = {
@@ -574,7 +575,7 @@ test('saving a run writes a .wf.js definition, and running again goes through to
 
 test('a rerun and a saved definition reuse the meta the run started with, not the phases on screen', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-meta-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   // A script that declares no phase: the screen shows one column named after the run.
   const script = "return await agent('look', { label: 'looker' })"
   const started = { name: 'Loose look', description: 'One look around', whenToUse: 'When unsure' }

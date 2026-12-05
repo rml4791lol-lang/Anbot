@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -134,7 +135,7 @@ const start = async ({ services = {}, def = shellDef() } = {}) => {
     }
     await new Promise(r => setTimeout(r, 0))
   }
-  const stop = async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) }
+  const stop = async () => { await ctx.dispose(); removeHome(home) }
   const shadowOf = (target = agentById) => {
     const handler = (target.agentListeners?.get('tools/execute') ?? []).at(-1)
     if (handler === undefined) return undefined
@@ -1529,7 +1530,7 @@ test('real dsh-tool-bash contract: malformed non-object arguments pass through u
 
 test('createRuntime with pre-existing live agent: steerShellExecute defers until after secrets.js so shell results are still redacted on reload', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-steer-reload-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     ...TEAM,
     prefs: { backgroundAfterSec: 0.05 },

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -40,7 +41,7 @@ async function startMock(t) {
   const mock = spawn(process.execPath, [MOCK], {
     env: { ...process.env, MOCK_PORT: '0', MOCK_LOG: join(home, 'mock.jsonl'), MOCK_DELAY_MS: '5', MOCK_JITTER_MS: '0' },
   })
-  t.after(() => { mock.kill(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(() => { mock.kill(); removeHome(home) })
   // MOCK_PORT=0 lets the kernel pick a free port; the mock prints the real one.
   return new Promise((resolve, reject) => {
     mock.stdout.on('data', chunk => {

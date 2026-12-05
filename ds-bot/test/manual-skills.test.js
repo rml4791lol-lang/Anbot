@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { test } from 'node:test'
@@ -55,7 +56,7 @@ test('manual references form a complete index and all claimed tools are register
     assert.match(readFileSync(new URL('../src/host/prompt.js', import.meta.url), 'utf8'), /Load the ds-bot-manual skill/)
   } finally {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   }
 })
 
