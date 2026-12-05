@@ -407,14 +407,25 @@
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | 设计说明「已定的行为·套餐」；#103 | 这次做（#103） |
-| `name` | `string` | 同上 | 这次做（#103） |
-| `price` | `string` | 原型 `docs/design/desktop-prototype/src/pages.js` 的 `PLANS[].price` 是占位 | 还没接 |
-| `per` | `string` | 同上的 `per` | 还没接 |
-| `includes` | `string[]` | 同上的 `includes`；额度文字没有真实来源 | 还没接 |
-| `current` | `boolean` | 同上的 `CURRENT_PLAN`；当前套餐 | 这次做（#103） |
+| `id` | `'free' \| 'basic' \| 'pro'` | `state.plan.id`；`PLAN_TIERS`、`normalizePlan`（`ds-bot/src/host/plan.js`）；不认识的 id 退回 `free` | 这次做（#103） |
+| `since` | `number` | `state.plan.since`（Unix 毫秒）；`normalizePlan`（`plan.js`）；老数据没有这条时在加载时写入 | 这次做（#103） |
+| `name` | `string` | `PLAN_TIERS[].name`（`plan.js`）；英文源，界面用 `t()`；三档是 Free、Basic、Pro | 这次做（#103） |
 
-价格和档位没有真实来源，不编；页面如实写「还没接」（#115、#103）。
+只读接口 `plan`（`POST /api/bot`）的形状：
+
+```json
+{
+  "current": { "id": "free", "since": 1796449355415 },
+  "plans": [{ "id": "free", "name": "Free" }, { "id": "basic", "name": "Basic" }, { "id": "pro", "name": "Pro" }],
+  "counts": { "professionalBots": 2, "scheduledTasks": 1, "workFolders": 2 }
+}
+```
+
+- `counts.professionalBots`：`state.bots` 去掉 `mainBotIds` 后的条数（`planCounts`，`plan.js`）。
+- `counts.scheduledTasks`：`schedulesView().tasks.length`（`ds-bot/src/host/schedules.js`）；服务不在时是 0。
+- `counts.workFolders`：Bot 记录上的 `workDir` 与 `extraDirs` 去重后的条数（`planCounts`，`plan.js`）。
+
+价格、计费周期和额度没有真实来源：页面在价格处写 Not connected yet（还没接），其它档的数值写 Not decided yet（还没定）；这一版没有写入路径，套餐不限制任何东西。原型 `docs/design/desktop-prototype/src/pages.js` 的 `PLANS[].price`、`per`、`includes` 是占位，不是契约（#115、#103）。
 
 ## Scheduled task（定时任务）
 
