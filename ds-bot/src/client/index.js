@@ -15,6 +15,7 @@ import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
 import { installFrameWatch } from './frame-watch.js'
 import { HeaderPill } from './header.js'
+import { STAR_CSS, StarPage, sessionEventsPayload } from './star-page.js'
 import { watchAgentTerminals } from './agent-terminals.js'
 import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from './composer.js'
 import { CHATS_SOURCE, atSources } from './at-menu.js'
@@ -112,6 +113,7 @@ export function apply(ctx) {
   // `details` is the panel's subject (a Session id); `view` picks details or the
   // subject Bot's browser inside it. `run` is the workflow run the panel shows; `runSurface`
   // a run shown over the whole window (workflow-run.js).
+  const starMap = createSource({ sessionId: null, title: '' })
   const ui = createSource({ details: null, view: 'details', readOnlyPart: null, renaming: false, tab: null, side: null, task: null, taskDeck: null, run: null, runSurface: null, workflowSave: null, newChat: null, exchange: null, menu: null, voice: null, palette: null, quote: null, paste: {}, pendingOpen: null, settings: null, memory: null, teamOverview: false, teamActivity: false, teamBoardOpen: false, toast: null, signIn: null, renameAgent: null, unread: unreadStore.read(), reactions: reactionStore.read(), visits: {}, panelYield: false, leftDrawer: false, bootFailed: false, goalCompose: null, goalOpen: null, approvalOpen: null })
   // The left column's kept preference, and the frame geometry the layout rules
   // in frame-layout.js read: the window and the shell's collapsed track come from
@@ -856,6 +858,15 @@ export function apply(ctx) {
       show(target)
     },
     selectPanel: (id) => { ctx.layout.selectPanel(id) },
+    // The session star map is a page of the main area, opened from the session header.
+    openStarMap: (sessionId) => {
+      const entry = ctx.sessions.list.getSnapshot()?.byId?.[sessionId]
+      starMap.set({ sessionId, title: String(entry?.displayTitle ?? entry?.title ?? '') })
+      ctx.layout.selectPanel('star-map')
+    },
+    starMapBack: () => ctx.layout.selectPanel(null),
+    starSessionSource: (sessionId) => ctx.sessions.binding(sessionId)?.eventSource,
+    starSessionEvents: (sessionId, cursor) => call('session-events', sessionEventsPayload(sessionId, cursor)),
     toggleSidebar: () => { ctx.layout.toggleSidebar() },
     // The left column's own preference: 'open', 'rail' or 'hidden'. The switch
     // remembers the shown one it hid; a drag sets the open column's width.
@@ -1185,7 +1196,7 @@ export function apply(ctx) {
       return () => { if (typeof off === 'function') off() }
     }, 'ds-bot: computer actions')
   }
-  const face = () => ({ actions, hooks: { roster, ui, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, settingsShellHeld, workflow, panelInfo: ctx.layout?.panelInfo } })
+  const face = () => ({ actions, hooks: { roster, ui, starMap, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, settingsShellHeld, workflow, panelInfo: ctx.layout?.panelInfo } })
   // Since DSH 0.2.1-alpha.3 user text is drawn by rules and a content factory, not the
   // primitives' text projection; the user's bubble draws with either (user-message.js).
   const hostDrawsUserText = typeof ctx.uiConversation.userText?.register === 'function'
@@ -1486,6 +1497,7 @@ export function apply(ctx) {
     [TEAM_OVERVIEW_CSS, 'team-overview'],
     [TEAM_BOARD_CSS, 'team-board'],
     [TEAM_BOARD_HOST_CSS, 'team-board-host'],
+    [STAR_CSS, 'star-map'],
   ]
   // Settings outside Bot mode (Agent mode) brings Anbot's own rules and colors while it
   // shows; the shell overrides and DSH's tokens stay as Agent mode has them.
@@ -1520,6 +1532,7 @@ export function apply(ctx) {
     () => installFrameSync(),
     () => installTheme(),
     () => shadow('sidebar.workspaces', { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar),
+    () => shadow('main', { key: 'star-map', inject: face }, StarPage),
     () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
     () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
     () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
