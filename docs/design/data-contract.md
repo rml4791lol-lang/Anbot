@@ -122,6 +122,20 @@
 
 `verification` 的字段：`state`、`status`、`manual`、`checkEvidence`、`evidenceIds`、`checks`、`missing`、`reason`、`verifiedAt`、`artifactDigests`、`diffDigests`（`verifyAcceptance`，`task-evidence.js`）。`checks[]` 的 `kind` 只有 `command`、`artifact`、`diff` 三种，`required` 默认真（`normalizeAcceptanceChecks`）。
 
+## Skill ledger（技能台账）
+
+`state.skillLedger` 按工单存行；`skill-ledger { botId }` 按时间倒序读这个 Bot 的行，最多 200 行。一行只记事实：`expectSkills` 为空时 `missed` 一定为空。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `ticketId` | `string` | 工单 id，即 `state.works` 的键；Goal 任务挂了工单的用 `task:<id>` | 已有（#84） |
+| `at` | `number` | `openWork` 的 `at`，工单打开那一刻 | 已有（#84） |
+| `given` | `string[]` | 打开时 `bot.skillShortlist` 的名字快照；没有短名单就是空 | 已有（#84） |
+| `loaded` | `string[]` | 这张工单的会话里 `skill` 工具成功加载过的名字；`loadedSkillsFromEvents` 从会话事件取，配对照任务证据 | 已有（#84） |
+| `expectSkills` | `string[]` | `delegate_work` 的 `expect_skills` → `openWork` 的 `expectSkills`；没给就是空 | 已有（#84） |
+| `missed` | `string[]` | `missedSkills(row)`：`expectSkills` 里有、`loaded` 里没有的名字 | 已有（#84） |
+| `outcome` | `'open' \| 'paused' \| 'need_input' \| 'answered' \| 'abandoned' \| 'dropped'` | 工单还开着时取 `state.works[ticketId].state`，关掉或丢掉后取落库的结束状态 | 已有（#84） |
+
 ## Evidence（证据）
 
 ### 任务证据（已有）

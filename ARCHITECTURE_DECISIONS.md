@@ -355,3 +355,22 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The three counts read the roster, DSH's schedule list and the folders saved on Bot records; they are counts, not allowances.
   - A later upgrade flow adds a write path and a real price source without changing the page's shape.
 - **Reopen condition:** The owner decides a tier, a price, a billing period, a limit, or the upgrade flow.
+
+## ADR-037 — Skill ledger: facts only, misses judged only against an expectation
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #84 is the first step of the skill system in #88: skills are offered, loaded and judged for misses. The map layer records why (docs/research/2026-12-02-skill-trigger-reliability.md): a use rate cannot tell "did not need it" from "did not trigger", so the record needs the task-level expectation and what the doing Session actually loaded. Proficiency is a separate measure and must not punish a missed trigger.
+- **Decision:**
+  1. One row per work ticket given to a Bot, in `state.skillLedger`, keyed by the work id. A Goal task that carries a work (`task:<id>`) is a ticket too. A group wait and a subagent run are not tickets: neither hands work to one Bot.
+  2. `given` is the receiver's `skillShortlist` names at the moment the ticket opens, as a snapshot; later shortlist edits do not rewrite it. A Bot without a shortlist records an empty list, not the whole catalog.
+  3. `loaded` is read from Session events with the same call/result pairing the task evidence uses: only a `skill` call whose result came back without an error counts. No load records an empty list.
+  4. `expectSkills` comes only from the delegator (`delegate_work`'s `expect_skills` to `openWork`'s `expectSkills`). Without it the row judges nothing and `missed` is empty.
+  5. `missed` is the pure comparison `expectSkills` minus `loaded`; a repeated name counts once.
+  6. `outcome` follows the ticket: its live state while open, its close result (`answered`, `abandoned`) or `dropped` after it goes. The ledger invents no outcome.
+  7. The read interface `skill-ledger { botId }` is in `READS`, newest first, at most 200 rows per Bot; the stored rows are capped at the same number per Bot.
+  8. Proficiency is not computed here; the ledger is the source a later proficiency measure conditions on loaded work.
+- **Consequences:**
+  - A later missed-skills view or experiment can read the ledger; no interface ships in this change.
+  - `delegate_work` gains one optional parameter, which lengthens every Bot prompt that carries the team tools; the smoke's in-place condense calibration moves with it.
+  - An old team gets `state.skillLedger` on its first ticket; nothing else is migrated.
+- **Reopen condition:** The owner or the skill-system design (#88) changes what a ticket is, how an expectation is written, or whether proficiency may read the ledger.
