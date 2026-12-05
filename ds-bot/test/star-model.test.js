@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { DICTIONARY } from '../src/client/i18n.js'
-import { DIGEST_ZH, digestOf, mapOf, outcomeOf, whatOfStep, whyLabel, whyOf } from '../src/client/star-model.js'
-import { durableEventOf, mergeEvents, traceOf } from '../src/client/star-trace.js'
+import { DIGEST_ZH, digestOf, mapOf, outcomeOf, whatOfStep, whyLabel, whyOf } from '../src/shared/star-model.js'
+import { durableEventOf, mergeEvents, traceOf } from '../src/shared/star-trace.js'
+import { STAR_ZH } from '../src/shared/star-zh.js'
 
 // One real DSH v4 session: four turns, 62 steps, 59 tool calls. The paths and the
 // provider names were replaced with neutral ones; every shape is the log's own.
@@ -101,6 +102,11 @@ test('the digest is one block a turn: request, one line a step, report', () => {
   assert.match(digest, /汇报：测试已通过。原因是 `slugify` 少了小写转换/)
   const blocks = digest.split('\n\n').filter(Boolean)
   assert.equal(blocks.length, 4)
+})
+
+// The digest moved to src/shared so the host advisor reads the same words as the page.
+test('the digest words are the client dictionary\'s own words', () => {
+  for (const [key, value] of Object.entries(STAR_ZH)) assert.equal(DICTIONARY.zh[key], value, key)
 })
 
 test('a step without a reason says so, and one still going says it is thinking', () => {
