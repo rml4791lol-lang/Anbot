@@ -676,7 +676,7 @@ const SURVEY_SCRIPT = SURVEY.script
 const workflowOrder = (name, script, phases, extra = {}) => `调用 workflow ${JSON.stringify({ script, meta: { name, description: `Smoke workflow ${name}`, phases }, ...extra })}`
 const chiefRuns = () => api('workflow-runs', { botId: chief().id })
 const chiefSession = () => chief().sessionId ?? chief().id
-const runViewOf = run => api('workflow-run', { runId: run.id, sessionId: chiefSession() })
+const runViewOf = (run, sessionId = chiefSession()) => api('workflow-run', { runId: run.id, sessionId })
 // A pending approval shows as activity, so these steps do not settle until it is answered.
 async function awaitApproval(tool = 'workflow') {
   const deadline = Date.now() + 20_000
@@ -687,11 +687,12 @@ async function awaitApproval(tool = 'workflow') {
   }
   return approval
 }
-async function runUntil(match, ms = 30_000) {
+// The runs of one Bot (the Chief's by default) until one of them matches.
+async function runUntil(match, ms = 30_000, botId = chief().id) {
   const deadline = Date.now() + ms
   let found
   while (Date.now() < deadline && !found) {
-    found = (await chiefRuns()).find(match)
+    found = (await api('workflow-runs', { botId })).find(match)
     if (!found) await sleep(300)
   }
   return found
@@ -862,9 +863,11 @@ await step('Chief runs the mounted workflow by name after the user confirms', as
     ?? expect(saidLine(calls, /工作流已经在后台跑了。/) && saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the start and the finish')
 })
 
-// The authoring skill and a product recipe: the Bot loads the guide, then runs one of the
-// recipes that ships with its professional preset by name. The recipe uses only the base
-// engine hooks, so the mock's plain-text children drive it to completion.
+// The authoring skill and a product recipe: the Bot loads the guide, then a product recipe runs
+// by name. A product recipe follows its Bot's professional preset (the roster mounts a preset's
+// recipes when it makes the Bot), and the bench's Chief was made without one, so the recipe is
+// a Bot of its own, made from that preset. It uses only the base engine hooks, so the mock's
+// plain-text children drive it to completion.
 const authoringSkill = join(ROOT, 'ds-bot', 'src', 'host', 'skills', 'anbot-workflow-authoring', 'SKILL.md')
 const authoringBytes = readFileSync(authoringSkill, 'utf8').length
 await step('Chief loads the workflow authoring skill', async () => {
@@ -885,22 +888,30 @@ await step('Chief loads the workflow authoring skill', async () => {
 
 const recipeName = 'collect-merge-verify-sources'
 const recipeArgs = { question: 'What changed in the docs?', sources: ['docs/a.md', 'docs/b.md'] }
+const recipeBot = await api('create-bot', { name: 'Archivist', role: 'Librarian', instructions: 'Keep the documentation.', preset: 'docs-knowledge' })
 let recipeMount
+await step('a Bot made from a professional preset starts with that preset\'s product recipe in its catalog', async () => ({
+  preset: recipeBot?.preset, mounts: await api('workflow-mounts', { botId: recipeBot.id }),
+}), ({ preset, mounts }) => {
+  return expect(preset === 'docs-knowledge', `the Bot's preset ${JSON.stringify(preset)}`)
+    ?? expect(mounts.some(item => item.name === recipeName && item.preset === 'docs-knowledge' && item.valid === true), `the recipe is not among the Bot's mounts: ${JSON.stringify(mounts)}`)
+})
+
 await step('a product recipe from a professional preset is mounted in the catalog', async () => {
-  recipeMount = await api('workflow-mount', { botId: chief().id, name: recipeName, mode: 'catalog', source: 'product', preset: 'docs-knowledge' })
-  return { mount: recipeMount, mounts: await api('workflow-mounts', { botId: chief().id }) }
+  recipeMount = await api('workflow-mount', { botId: recipeBot.id, name: recipeName, mode: 'catalog', source: 'product', preset: 'docs-knowledge' })
+  return { mount: recipeMount, mounts: await api('workflow-mounts', { botId: recipeBot.id }) }
 }, ({ mount, mounts }) => {
   return expect(mount?.source === 'product' && mount?.preset === 'docs-knowledge' && mount?.valid === true && mount?.mode === 'catalog', `recipe mount ${JSON.stringify(mount)}`)
     ?? expect(mounts.some(item => item.name === recipeName && item.preset === 'docs-knowledge'), 'the recipe is not in the Bot mounts')
 })
 
-await step('Chief runs the product recipe by name and it completes', async () => {
-  await send(chief().id, `调用 workflow_run ${JSON.stringify({ name: recipeName, args: recipeArgs })}`)
+await step('a Bot runs the product recipe of its preset by name and it completes', async () => {
+  await send(recipeBot.id, `调用 workflow_run ${JSON.stringify({ name: recipeName, args: recipeArgs })}`)
   const approval = await awaitApproval('workflow_run')
   if (!approval) return { approval }
   await api('approval-answer', { id: approval.id, choice: 'allow' })
-  const run = await runUntil(entry => entry.name === recipeName && entry.status !== 'running', 60_000)
-  return { approval, run, view: run ? await runViewOf(run) : null }
+  const run = await runUntil(entry => entry.name === recipeName && entry.status !== 'running', 60_000, recipeBot.id)
+  return { approval, run, view: run ? await runViewOf(run, recipeBot.sessionId ?? recipeBot.id) : null }
 }, ({ approval, run, view }, calls) => {
   const row = state().workflow?.runs.find(entry => entry.id === run?.id)
   const card = approval?.detail?.workflow
@@ -913,6 +924,7 @@ await step('Chief runs the product recipe by name and it completes', async () =>
     ?? expect(row?.definitionId === recipeName && row?.definitionSource === 'product' && row?.definitionPreset === 'docs-knowledge' && row?.definitionHash === recipeMount?.hash, `index row ${JSON.stringify(row)}`)
     ?? expect(saidLine(calls, /工作流已经在后台跑了。/) && saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the recipe start and finish')
 })
+await api('delete-bot', { id: recipeBot.id })
 
 await step('a group chat is not offered workflow_run', () => send(capabilityRoom.id, `@Chief 调用 workflow_run ${JSON.stringify({ name: 'smoke-named' })}`), async (_value, calls) => {
   const called = calls.some(call => (call.out ?? []).some(block => block.type === 'tool_use' && block.name === 'workflow_run'))
