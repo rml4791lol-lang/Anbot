@@ -34,7 +34,7 @@
 | workflow mount | 工作流挂载 | Bot 记录上的一条：哪个定义、来源、名称、常驻或清单、挂载时的内容哈希；项目里或全局的文件变了就失效，随产品的按包版本绑定 | Bot 的 `workflowMounts`（`ds-bot/src/host/workflow-runs.js`）；`docs/design/data-contract.md` 的 Workflow mount；设计说明 §6 |
 | workflow source | 工作流来源 | 定义所在的作用域之一：`product`（随产品的配方，只读）、`project`（Bot 工作文件夹或团队工作区）、`global`（Anbot 数据目录）；同名按 随产品 → 项目 → 全局 取；界面写作 Product / Project / Global（随产品 / 项目里 / 全局的） | `ds-bot/src/host/workflow-definitions.js` 的 `definitionScopes`；设计说明 §6 |
 | journal | 执行日志 | 引擎的只追加执行日志，用于续跑和复用成员 | `docs/plans/2026-12-02-workflow-plugins.md` §3；`<Anbot 数据目录>/workflow-journal/<运行 id>.jsonl`；还没接 |
-| budget | 预算 | 一次运行或一张工单的用量上限 | 工作流 §9；工单见 `docs/plans/2026-12-02-superagent-architecture.md` §2；还没接（#74、#81） |
+| budget | 预算 | 一次运行或一张工单的 token 用量上限；不设就没有上限，也不显示 | 工作流定义头的 `budget`、Bot 的 `workflowBudget`、运行的 `budget` / `used`（`ds-bot/src/host/workflow-definitions.js`、`workflow-runs.js`，这次做 #74）；工作流 §9；工单见 `docs/plans/2026-12-02-superagent-architecture.md` §2，还没接（#81） |
 | scheduled task | 定时任务 | DSH 的 `schedule` 服务按时间把一条提示送进会话的任务 | `ds-bot/src/host/schedules.js`；`docs/plans/2026-12-01-workflow-runs.md` 的定时绑定另见工作流 §6 |
 | session star map | 会话星图 | 一场会话的星图：主干是请求和步骤，星是去过的地方；显示「现在」 | #110；`ds-bot/src/client/star-map.js`、`star-model.js`、`star-trace.js`、`star-page.js`、`star-view.js`；`ds-bot/src/host/star-events.js` |
 | digest | 星图摘要 | 会话星图的文字版：每轮一行请求、每步为了什么 / 做了什么 / 结果、每轮的汇报；顾问读它 | #110；`digestOf`（`ds-bot/src/client/star-model.js`）。也写作（also seen as） 摘要、文字摘要 |

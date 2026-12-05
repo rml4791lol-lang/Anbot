@@ -98,6 +98,7 @@
 | [源码分发检查](dev/source-distribution-checklist.md) | 源码分发包的检查清单 |
 | [左栏](dev/left-column.md) | 三层金字塔、固定入口、底栏与账号菜单、手机端页面的实现与验证 |
 | [按名字运行工作流](dev/workflow-by-name.md) | 参数声明、三处作用域、Bot 上的挂载、两个新工具与提示段（#71） |
+| [工作流预算](dev/workflow-budget.md) | 定义头的 `budget`、Bot 默认值、运行中的已用计量与两张卡上的预算条（#74） |
 | [套餐](dev/plans.md) | 套餐记录、只读 `plan` 接口、套餐页与账号菜单入口的实现与验证 |
 | [更新日志](../CHANGELOG.md) | 各已发布版本的用户可见变更历史 |
 

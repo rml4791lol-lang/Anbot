@@ -790,6 +790,7 @@ const namedMeta = {
   name: 'smoke-named',
   description: 'Read two notes by name',
   whenToUse: 'When two notes need reading',
+  budget: 50_000,
   phases: SURVEY.meta.phases,
   params: { topics: { type: 'array', required: true } },
 }
@@ -823,6 +824,9 @@ await step('Chief runs the mounted workflow by name after the user confirms', as
   return expect(approval?.tool === 'workflow_run' && approval?.reason.includes('smoke-named'), `approval ${JSON.stringify(approval)}`)
     ?? expect(card?.name === 'smoke-named' && card?.description === namedMeta.description && card?.source === 'global' && card?.hash === namedMount?.hash, `card ${JSON.stringify(card)}`)
     ?? expect(JSON.stringify(card?.args) === JSON.stringify({ topics: ['alpha', 'beta'] }) && card?.params?.topics?.required === true, `card parameters ${JSON.stringify(card?.args)}`)
+    // The budget is on the definition, so the confirmation card and the run carry it.
+    ?? expect(card?.budget === namedMeta.budget && row?.budget === namedMeta.budget && view?.budget === namedMeta.budget, `budget ${card?.budget} / ${row?.budget} / ${view?.budget}`)
+    ?? expect(view?.used > 0 && view?.used === view?.tokens, `used ${view?.used} of ${view?.budget}, tokens ${view?.tokens}`)
     ?? expect(!rowsBefore.some(entry => entry.name === 'smoke-named'), 'a run was recorded before the user agreed')
     ?? expect(run?.status === 'completed', `the run did not complete: ${JSON.stringify(run)}`)
     ?? expect(shapeOf(view) === 'Read,done,2,2;Write,done,0,0', `phases ${shapeOf(view)}`)
