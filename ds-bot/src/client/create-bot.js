@@ -79,7 +79,8 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
       const bot = await actions.createBot(createPayload({
         name: finalName, look, image, model: chosen, effort: local ? undefined : effort, brief,
         role, methods: instructions, acceptance, output, workDir,
-        skills: local ? undefined : skills, agentPreset: preset, ownLook, sectionId: start?.sectionId,
+        skills: local ? undefined : skills, agentPreset: preset, preset: recommendationId || undefined,
+        ownLook, sectionId: start?.sectionId,
       }))
       onCreated(bot)
     } catch (failure) {

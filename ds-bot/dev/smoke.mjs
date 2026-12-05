@@ -356,10 +356,10 @@ const workMark = mockLog().length
 // instructions, stays under it. With CONTEXT_WINDOW=100000 and CHECK_RATIO=0.45 the check
 // line is 41,400 tokens. At 19k the first round ends about 3,278 tokens above it and the
 // first condense lands about 3,556 below (#71's two workflow tools added 234 mock tokens
-// to every prompt, and #84's expect_skills parameter and #113's reading add more: the
-// measured rounds move with every change in tool or prompt text). The passing run's mock
-// log then shows round 2 at 42,415 mock tokens starting a second condense that also stays
-// in place, and round 3 at 43,784 with no further check inside this step.
+// to every prompt, and #73's `bot-workflow` segment, #84's expect_skills parameter and
+// #113's reading add more: the measured rounds move with every change in tool or prompt
+// text). The passing run's mock log then shows round 2 starting a second condense that
+// also stays in place, and round 3 with no further check inside this step.
 for (const round of [1, 2, 3]) {
   await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 19 阶段未完 第${round}节`))
 }
@@ -860,6 +860,58 @@ await step('Chief runs the mounted workflow by name after the user confirms', as
     ?? expect(JSON.stringify(row?.args) === JSON.stringify({ topics: ['alpha', 'beta'] }) && JSON.stringify(view?.args) === JSON.stringify(row?.args), `run input ${JSON.stringify(row?.args)}`)
     ?? expect(view?.definitionId === 'smoke-named' && view?.definitionHash === namedMount?.hash, 'the run view lost the definition')
     ?? expect(saidLine(calls, /工作流已经在后台跑了。/) && saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the start and the finish')
+})
+
+// The authoring skill and a product recipe: the Bot loads the guide, then runs one of the
+// recipes that ships with its professional preset by name. The recipe uses only the base
+// engine hooks, so the mock's plain-text children drive it to completion.
+const authoringSkill = join(ROOT, 'ds-bot', 'src', 'host', 'skills', 'anbot-workflow-authoring', 'SKILL.md')
+const authoringBytes = readFileSync(authoringSkill, 'utf8').length
+await step('Chief loads the workflow authoring skill', async () => {
+  const before = mockLog().length
+  let entries = []
+  await send(chief().id, '调用 skill {"name":"anbot-workflow-authoring"}')
+  for (let deadline = Date.now() + 20_000; Date.now() < deadline; await sleep(300)) {
+    entries = mockLog().slice(before)
+    if (entries.length >= 2 && entries.some(entry => (entry.out ?? []).some(block => block.type === 'tool_use' && block.name === 'skill'))) break
+  }
+  const asked = entries.flatMap(entry => entry.out ?? []).some(block => block.type === 'tool_use' && block.name === 'skill' && block.input?.name === 'anbot-workflow-authoring')
+  const grew = (entries.at(-1)?.tokens ?? 0) - (entries[0]?.tokens ?? 0)
+  return { asked, grew, authoringBytes, entries }
+}, ({ asked, grew, authoringBytes }) => {
+  return expect(asked, 'the Bot did not ask for the authoring skill')
+    ?? expect(grew >= Math.floor(authoringBytes / 6), `the skill body did not reach the model (grew ${grew} tokens for ${authoringBytes} bytes)`)
+})
+
+const recipeName = 'collect-merge-verify-sources'
+const recipeArgs = { question: 'What changed in the docs?', sources: ['docs/a.md', 'docs/b.md'] }
+let recipeMount
+await step('a product recipe from a professional preset is mounted in the catalog', async () => {
+  recipeMount = await api('workflow-mount', { botId: chief().id, name: recipeName, mode: 'catalog', source: 'product', preset: 'docs-knowledge' })
+  return { mount: recipeMount, mounts: await api('workflow-mounts', { botId: chief().id }) }
+}, ({ mount, mounts }) => {
+  return expect(mount?.source === 'product' && mount?.preset === 'docs-knowledge' && mount?.valid === true && mount?.mode === 'catalog', `recipe mount ${JSON.stringify(mount)}`)
+    ?? expect(mounts.some(item => item.name === recipeName && item.preset === 'docs-knowledge'), 'the recipe is not in the Bot mounts')
+})
+
+await step('Chief runs the product recipe by name and it completes', async () => {
+  await send(chief().id, `调用 workflow_run ${JSON.stringify({ name: recipeName, args: recipeArgs })}`)
+  const approval = await awaitApproval('workflow_run')
+  if (!approval) return { approval }
+  await api('approval-answer', { id: approval.id, choice: 'allow' })
+  const run = await runUntil(entry => entry.name === recipeName && entry.status !== 'running', 60_000)
+  return { approval, run, view: run ? await runViewOf(run) : null }
+}, ({ approval, run, view }, calls) => {
+  const row = state().workflow?.runs.find(entry => entry.id === run?.id)
+  const card = approval?.detail?.workflow
+  const phases = 'Collect from each source,done,2,2;Merge the notes,done,1,1;Check each source,done,2,2;Report,done,0,0'
+  return expect(approval?.tool === 'workflow_run' && approval?.reason.includes(recipeName), `approval ${JSON.stringify(approval)}`)
+    ?? expect(card?.source === 'product' && card?.preset === 'docs-knowledge' && card?.hash === recipeMount?.hash, `card ${JSON.stringify(card)}`)
+    ?? expect(card?.params?.question?.required === true && JSON.stringify(card?.args) === JSON.stringify(recipeArgs), `card parameters ${JSON.stringify(card)}`)
+    ?? expect(run?.status === 'completed', `the recipe did not complete: ${JSON.stringify(run)}`)
+    ?? expect(shapeOf(view) === phases, `phases ${shapeOf(view)}`)
+    ?? expect(row?.definitionId === recipeName && row?.definitionSource === 'product' && row?.definitionPreset === 'docs-knowledge' && row?.definitionHash === recipeMount?.hash, `index row ${JSON.stringify(row)}`)
+    ?? expect(saidLine(calls, /工作流已经在后台跑了。/) && saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the recipe start and finish')
 })
 
 await step('a group chat is not offered workflow_run', () => send(capabilityRoom.id, `@Chief 调用 workflow_run ${JSON.stringify({ name: 'smoke-named' })}`), async (_value, calls) => {
