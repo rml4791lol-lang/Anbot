@@ -188,7 +188,17 @@ export function install(rt) {
       interpolate: false,
       text: context => identityFor(context?.agent?.id),
     })
+    // The mounted workflows, apart from the eight team-rule sections and like
+    // `feature-packs`: only a Bot with the workflow tool and no group sees it. Its order
+    // is its own, after `bot-memory` (10320), so the two never depend on install order.
+    const offWorkflows = ctx.systemPrompt.section({
+      name: 'bot-workflows',
+      order: 10330,
+      interpolate: false,
+      text: context => rt.workflowSectionText?.(context?.agent?.id) ?? '',
+    })
     return () => {
+      offWorkflows?.()
       offIdentity?.()
       offRules?.()
     }
