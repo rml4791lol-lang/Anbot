@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { removeHome } from './tmp-home.mjs'
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -461,6 +461,73 @@ test('the client channel reads runs, stops them and carries them with the live s
   assert.equal((await call('workflow-run-dismiss', { runId: 'r-live' })).error.code, 'bot/invalid')
 })
 
+test('the channel mounts, lists and unmounts workflows, reports a missing file, and refuses writes on a read-only host', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-workflow-mounts-'))
+  mkdirSync(join(home, 'workflows'), { recursive: true })
+  writeFileSync(join(home, 'workflows', 'survey.wf.js'), formatDefinition({
+    name: 'Survey', description: 'Read notes', params: { topic: { type: 'string', required: true } }, script: 'return 1',
+  }), 'utf8')
+  writeFileSync(join(home, 'state.json'), JSON.stringify({
+    version: 1, mainBotIds: ['m1'], revision: 3,
+    bots: { m1: { id: 'm1', sessionId: 'm1c', name: 'Chief', instructions: '', createdAt: 1 } },
+    rooms: {}, exchanges: [], exchangeTurns: {}, questions: {},
+  }))
+  const ctx = fakeContext({ services: { jobs: { get: () => ({ id: 'j1', status: 'running' }), kill: () => 'requested' } } })
+  ctx.sessionController = { resolveAgent: async sessionId => ({ agent: { session: { id: sessionId } } }), page: async () => ({ records: [], hasMore: false }) }
+  const routes = {}
+  const register = ctx.connection.fetch.register
+  ctx.connection.fetch.register = (options) => { routes[options.path] = options; return register(options) }
+  apply(ctx, { home })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
+  const call = async (endpoint, payload) => (await routes['/api/bot'].fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
+  await tick()
+  assert.deepEqual(await call('workflow-mounts', { botId: 'm1' }), { ok: true, value: [] })
+  // The write body reaches the Bot's record: name, definition id, source and mode.
+  const mounted = await call('workflow-mount', { botId: 'm1', id: 'survey', name: 'Survey', source: 'global', mode: 'catalog' })
+  assert.equal(mounted.ok, true)
+  assert.deepEqual([mounted.value.name, mounted.value.definitionId, mounted.value.source, mounted.value.mode, mounted.value.valid],
+    ['Survey', 'survey', 'global', 'catalog', true])
+  const saved = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
+  assert.deepEqual(saved.bots.m1.workflowMounts.map(item => [item.name, item.definitionId, item.source, item.mode]),
+    [['Survey', 'survey', 'global', 'catalog']])
+  const listed = await call('workflow-mounts', { botId: 'm1' })
+  assert.deepEqual(listed.value.map(item => [item.name, item.mode, item.valid]), [['Survey', 'catalog', true]])
+  // The file goes away: the mount is invalid for that reason, and the channel says so.
+  removeDefinition(join(home, 'workflows'), 'survey')
+  const missing = await call('workflow-mounts', { botId: 'm1' })
+  assert.deepEqual([missing.value[0].valid, missing.value[0].invalidReason], [false, 'missing'])
+  // Unmounting goes by name, and the body reaches it too.
+  const removed = await call('workflow-unmount', { botId: 'm1', name: 'Survey' })
+  assert.equal(removed.ok, true)
+  assert.deepEqual((await call('workflow-mounts', { botId: 'm1' })).value, [])
+
+  // A host that only reads the team: the list answers, both writes are refused before
+  // they reach the Bot record. A fresh lock from another host is enough to be read-only.
+  const lockedHome = mkdtempSync(join(tmpdir(), 'ds-bot-workflow-mounts-locked-'))
+  writeFileSync(join(lockedHome, 'state.json'), JSON.stringify({
+    version: 1, mainBotIds: ['m1'], revision: 3,
+    bots: { m1: { id: 'm1', sessionId: 'm1c', name: 'Chief', instructions: '', createdAt: 1 } },
+    rooms: {}, exchanges: [], exchangeTurns: {}, questions: {},
+  }))
+  writeFileSync(join(lockedHome, 'state.lock'), JSON.stringify({ pid: 1, host: 'another-host', token: 'held', since: Date.now() }))
+  const lockedCtx = fakeContext({ services: { jobs: { get: () => ({ id: 'j1', status: 'running' }), kill: () => 'requested' } } })
+  lockedCtx.sessionController = ctx.sessionController
+  const lockedRoutes = {}
+  const lockedRegister = lockedCtx.connection.fetch.register
+  lockedCtx.connection.fetch.register = (options) => { lockedRoutes[options.path] = options; return lockedRegister(options) }
+  apply(lockedCtx, { home: lockedHome })
+  t.after(async () => { await lockedCtx.dispose(); removeHome(lockedHome) })
+  const lockedCall = async (endpoint, payload) => (await lockedRoutes['/api/bot'].fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
+  await tick()
+  assert.equal((await lockedCall('workflow-mounts', { botId: 'm1' })).ok, true)
+  const refusedMount = await lockedCall('workflow-mount', { botId: 'm1', name: 'Survey', mode: 'always' })
+  assert.equal(refusedMount.ok, false)
+  assert.equal(refusedMount.error.code, 'bot/read-only')
+  const refusedUnmount = await lockedCall('workflow-unmount', { botId: 'm1', name: 'Survey' })
+  assert.equal(refusedUnmount.ok, false)
+  assert.equal(refusedUnmount.error.code, 'bot/read-only')
+})
+
 test('saved workflow definitions round-trip as .wf.js files, guard names, and ask before overwriting', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-wf-defs-'))
   t.after(() => removeHome(dir))
@@ -481,7 +548,11 @@ test('saved workflow definitions round-trip as .wf.js files, guard names, and as
   assert.equal(parsed.name, 'Check /* tricky */')
   assert.equal(parsed.description, 'handles */ safely')
   assert.deepEqual(parsed.phases, [{ title: 'Pick', detail: 'sample' }])
-  assert.deepEqual(parsed.args, { repos: ['a', 'b'] })
+  // A new definition declares its input as params with defaults; it writes no `args`.
+  assert.equal(raw.includes('"args"'), false)
+  assert.deepEqual(parsed.params, {
+    repos: { type: 'array', default: ['a', 'b'] },
+  })
   assert.equal(parsed.script, "phase('Pick')\nreturn args.repos.length")
   // Save, detect name collision, overwrite explicitly, list, read and remove.
   const first = await saveDefinition(dir, { name: 'Daily check', description: 'v1', phases: [{ title: 'Read' }], script: 'return 1' })
