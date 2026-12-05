@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { test } from 'node:test'
 import { createRequire } from 'node:module'
@@ -263,7 +264,7 @@ test('CodeBuddy Code is signed in while its session file holds a login and it ha
   const { signedIn, signIn } = ENGINES['local-codebuddy']
   assert.equal(signIn, 'codebuddy', 'codebuddy has no login subcommand; it signs in on first start')
   const root = mkdtempSync(join(tmpdir(), 'dsb-codebuddy-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const cli = '/bench/bin/codebuddy'
   const dataDirs = { darwin: ['Library', 'Application Support'], win32: ['AppData', 'Local'], linux: ['.local', 'share'] }
   for (const [platform, dataDir] of Object.entries(dataDirs)) {
@@ -293,7 +294,7 @@ test('Local Agents detects Qoder CN sign-in without using its credential for glo
     await ctx.dispose()
     await owner.fiber.dispose()
     ENGINES[route] = qoder
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   })
 
   const selectCli = (name) => {
@@ -345,7 +346,7 @@ test('AgentBadge adapts dark monochrome SVG logos to theme ink and preserves bra
 
 test('probeSignIn parses JSON status, auth error phrases, and credential file fallback (#1439)', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-signin-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const makeScript = (name, body) => {
     const file = join(root, name)
     writeFileSync(file, `#!/usr/bin/env node\n${body}\n`)
@@ -378,7 +379,7 @@ test('probeSignIn parses JSON status, auth error phrases, and credential file fa
 test('Devin CLI falls back to credentials.toml on status timeout, while explicit logout still wins', async (t) => {
   const { signedIn } = ENGINES['local-devin-cli']
   const root = mkdtempSync(join(tmpdir(), 'dsb-devin-signin-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const makeScript = (name, body) => {
     const file = join(root, name)
     writeFileSync(file, `#!/usr/bin/env node\n${body}\n`)
@@ -455,7 +456,7 @@ test('Devin CLI falls back to credentials.toml on status timeout, while explicit
 test('Cursor CLI falls back to macOS Keychain then auth.json on timeout, while explicit logout wins', async (t) => {
   const { signedIn } = ENGINES['local-cursor-cli']
   const root = mkdtempSync(join(tmpdir(), 'dsb-cursor-signin-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const makeScript = (name, body) => {
     const file = join(root, name)
     writeFileSync(file, `#!/usr/bin/env node\n${body}\n`)

@@ -1,4 +1,5 @@
 import { fileChunks } from '../src/shared/file-chunks.js'
+import { removeHome } from './tmp-home.mjs'
 import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -83,7 +84,7 @@ function start(config = {}) {
   }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, rt, call, emit, relay, answer, sent, history, routes, stop }
 }
@@ -678,7 +679,7 @@ test('file-download sends a presented file back to the phone, and disambiguates 
   const part1 = (await call('state', {})).value.bots.find(bot => bot.id === chief).sessionId
   const part2 = 's-file-part-2'
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-file-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const path1 = join(dir, 'report-v1.pdf')
   const path2 = join(dir, 'report-v2.pdf')
   writeFileSync(path1, Buffer.from('%PDF-1.4 part1'))
@@ -760,7 +761,7 @@ test('file-download resolves presented files in active and archived group member
   const pastMember = 's-room-member-1'
   const activeMember = 's-room-member-2'
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-group-file-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const pastPath = join(dir, 'past.txt')
   const activePath = join(dir, 'active.txt')
   writeFileSync(pastPath, Buffer.from('from archived member segment'))
@@ -818,7 +819,7 @@ test('markdown-image serves workspace images and blocks traversal, unowned sessi
   t.after(stop)
   const { chief } = await team(call)
   const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-md-img-'))
-  t.after(() => rmSync(workDir, { recursive: true, force: true }))
+  t.after(() => removeHome(workDir))
   const outsideFile = join(tmpdir(), `ds-bot-outside-${Date.now()}.png`)
   writeFileSync(outsideFile, Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
   t.after(() => rmSync(outsideFile, { force: true }))
@@ -864,7 +865,7 @@ test('markdown-image resolves archived part workspaces, returns rev, allows grou
   t.after(stop)
   const { chief, room } = await team(call)
   const root = mkdtempSync(join(tmpdir(), 'ds-bot-md-parts-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const oldDir = join(root, 'old')
   const newDir = join(root, 'new')
   const roomDir = join(root, 'room')
@@ -954,7 +955,7 @@ test('files larger than the secure message limit download through bounded chunks
   const { chief } = await team(call)
   const sessionId = (await call('state', {})).value.bots.find(bot => bot.id === chief).sessionId
   const dir = mkdtempSync(join(tmpdir(), 'dsb-file-chunks-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const bytes = randomBytes(17 * 1024 * 1024 + 13)
   const path = join(dir, 'large.bin')
   writeFileSync(path, bytes)
@@ -1004,7 +1005,7 @@ test('file attachment chunks round-trip through the same client iterator', async
 
 test('file attachment ranges read each byte once and locate history once', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-attachment-ranges-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const { call, ctx, history, rt, stop } = start({ attachmentDirectory: dir })
   t.after(stop)
   const { chief } = await team(call)
@@ -1047,7 +1048,7 @@ test('file attachment ranges read each byte once and locate history once', async
 
 test('empty disk attachments return an empty final chunk', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-empty-attachment-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   const { call, ctx, history, stop } = start({ attachmentDirectory: dir })
   t.after(stop)
   const { chief } = await team(call)

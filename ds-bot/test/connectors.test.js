@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { randomBytes } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -77,7 +78,7 @@ async function call(ctx, endpoint, payload) {
 
 test('approved DS Bot bug reports honor GitHub access and post only to the fixed repository', async (t) => {
   const { ctx, home, rt } = setup({ github: {} })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const token = fresh()
   let status = 201
   const writes = []
@@ -125,7 +126,7 @@ test('bug reports never send GitHub connector credentials with an endpoint overr
     { url: 'https://gh.test/mcp' },
   ]) {
     const { ctx, home, rt } = setup({ github })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
     const connection = await call(ctx, 'connector-connect', { id: 'github', token: fresh() })
     assert.equal(connection.ok, true)
     const callsBeforePublish = fetch.mock.callCount()
@@ -139,7 +140,7 @@ test('connecting saves the token, kept out of every Bot shell, and mounts GitHub
   t.after(() => { globalThis.fetch = realFetch })
   globalThis.fetch = async () => answer(200, { login: 'octo' })
   const { ctx, home, mounts } = setup()
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const token = fresh()
 
   const before = await call(ctx, 'state', {})
@@ -172,7 +173,7 @@ test('a token GitHub refuses is not saved', async (t) => {
   t.after(() => { globalThis.fetch = realFetch })
   globalThis.fetch = async () => answer(401, {})
   const { ctx, home, mounts } = setup()
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const result = await call(ctx, 'connector-connect', { id: 'github', token: fresh() })
   assert.equal(result.ok, false)
   assert.match(result.error.message, /did not accept/)
@@ -185,7 +186,7 @@ test('a failed MCP connection shows the error without the token, and Try again m
   t.after(() => { globalThis.fetch = realFetch })
   globalThis.fetch = async () => answer(200, { login: 'octo' })
   const { ctx, home, mounts } = setup({ fail: true })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const token = fresh()
   const result = await call(ctx, 'connector-connect', { id: 'github', token })
   const github = result.value.connectors.find(r => r.id === 'github')
@@ -202,7 +203,7 @@ test('deleting GITHUB_TOKEN on the Secrets page unmounts GitHub', async (t) => {
   t.after(() => { globalThis.fetch = realFetch })
   globalThis.fetch = async () => answer(200, { login: 'octo' })
   const { ctx, home, mounts } = setup()
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await call(ctx, 'connector-connect', { id: 'github', token: fresh() })
   await call(ctx, 'secret-delete', { name: 'GITHUB_TOKEN' })
   const state = await call(ctx, 'state', {})
@@ -215,7 +216,7 @@ test('github: false hides only the GitHub connector', async (t) => {
   const ctx = fakeContext()
   capture(ctx)
   apply(ctx, { home, github: false })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const rows = (await call(ctx, 'state', {})).value.connectors.connectors
   assert.equal(rows.find(row => row.id === 'github'), undefined)
   assert.ok(rows.length > 0)
@@ -227,7 +228,7 @@ test('a GitHub address without https refuses to send the token', async (t) => {
   let asked = false
   globalThis.fetch = async () => { asked = true; return answer(200, { login: 'octo' }) }
   const { ctx, home, mounts } = setup({ github: { url: 'http://mcp.test/', api: 'https://gh.test' } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const refused = await call(ctx, 'connector-connect', { id: 'github', token: fresh() })
   assert.equal(refused.ok, false)
   assert.match(refused.error.message, /https/)

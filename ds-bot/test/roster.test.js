@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
@@ -105,7 +106,7 @@ function start(team, { models = [], reasoning = {}, archiveError, keys, selectio
   }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { call, stop, home, sent, selected, ctx, archived, warnings, records }
 }
@@ -1274,7 +1275,7 @@ test('API Bot and group avatars use the roster raster validator and exact badge 
 })
 const tempAvatarDir = (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-avatar-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   return dir
 }
 

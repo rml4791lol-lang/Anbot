@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,7 +13,7 @@ import { discoverEndpoint } from '../bin/ds-bot-cli.mjs'
 
 test('endpoint discovery refuses non-loopback URLs before credentials are sent', t => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-discovery-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   for (const baseUrl of ['http://127.attacker.example', 'http://127.0.0.1.evil.com', 'http://localhost.evil', 'https://localhost', 'http://127.1', 'http://user@localhost', 'invalid']) {
     writeFileSync(join(home, 'api-endpoint.json'), JSON.stringify({ baseUrl }))
     assert.throws(() => discoverEndpoint({ home }), /endpoint/i)
@@ -142,7 +143,7 @@ function startApiServer(followup = 'auto') {
     },
     stop: async () => {
       await ctx.dispose()
-      rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+      removeHome(home)
     },
   }
 }
@@ -327,7 +328,7 @@ test('--json reports usage errors and a missing endpoint as JSON on stdout', asy
 
   // No endpoint anywhere: a JSON error too, not plain text on stderr.
   const home = mkdtempSync(join(tmpdir(), 'dsb-noendpoint-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const noEndpoint = await cli({ ...process.env, HOME: home, DS_BOT_HOME: home, DS_BOT_API_TOKEN: 'x' }, ['health', '--json'])
   assert.equal(noEndpoint.code, 1)
   assert.equal(noEndpoint.stderr, '')

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -17,7 +18,7 @@ import { install as installRoster } from '../src/host/roster.js'
 
 function repository(t, relativeFolder = '') {
   const fixture = mkdtempSync(join(tmpdir(), 'anbot-project-workspace-'))
-  t.after(() => rmSync(fixture, { recursive: true, force: true }))
+  t.after(() => removeHome(fixture))
   const root = realpathSync.native(fixture)
   const source = join(root, 'repository', relativeFolder)
   mkdirSync(source, { recursive: true })
@@ -174,7 +175,7 @@ test('retry restores a reserved checkout that disappeared after an interrupted s
   const { source, git } = repository(t)
   const rt = { state: {}, save: async () => {} }
   const reserved = await prepareBotProjectWorkspace(rt, { name: 'Retry Bot', source })
-  rmSync(reserved.root, { recursive: true, force: true })
+  removeHome(reserved.root)
   assert.equal(existsSync(reserved.root), false)
   const reused = await prepareBotProjectWorkspace(rt, { name: 'Retry Bot', source })
   assert.equal(reused.reservationId, reserved.reservationId)
@@ -203,7 +204,7 @@ test('automatic provisioning skips a team folder that the commit does not contai
 
 test('automatic provisioning is bounded to repositories with a readable commit', async t => {
   const fixture = mkdtempSync(join(tmpdir(), 'anbot-project-workspace-plain-'))
-  t.after(() => rmSync(fixture, { recursive: true, force: true }))
+  t.after(() => removeHome(fixture))
   const state = {}
   const result = await prepareBotProjectWorkspace({ state, save: async () => { throw new Error('must not save') } }, {
     name: 'Plain Bot', source: fixture,

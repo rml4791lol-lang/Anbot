@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -37,7 +38,7 @@ test('agent subprocesses retain environment sign-in and unrelated names containi
 
 test('inherited Git command-line config is removed as one group while normal user config remains usable', t => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-git-env-'))
-  t.after(() => { assert.equal(dirname(root), resolve(tmpdir())); rmSync(root, { recursive: true, force: true }) })
+  t.after(() => { assert.equal(dirname(root), resolve(tmpdir())); removeHome(root) })
   const globalConfig = join(root, 'user.gitconfig')
   writeFileSync(globalConfig, '[user]\n\tname = Local Agent\n')
   const injected = /^GIT_CONFIG_(?:COUNT|PARAMETERS|(?:KEY|VALUE)_\d+)$/i

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import { syncBuiltinESMExports } from 'node:module'
@@ -56,7 +57,7 @@ function runtime(t, saved) {
   }
   t.after(async () => {
     await dispose()
-    fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   return { rt, home, statePath, warnings, dispose }
 }

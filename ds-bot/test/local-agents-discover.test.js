@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
@@ -77,7 +78,7 @@ const SYSTEM = 'Line one.\nSay "hi" & 100% done | <ok>'
 
 test('a directory or a non-executable file does not count as an installed CLI', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-availability-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   assert.equal(findExecutable(root), undefined)
   assert.ok(findExecutable(process.execPath))
   if (process.platform !== 'win32') {
@@ -161,7 +162,7 @@ test('elsewhere, and for an .exe, the executable starts as found', () => {
 // argument that cmd.exe would have cut or expanded.
 test('an agent CLI installed by npm starts on Windows', { skip: process.platform !== 'win32' }, async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-shim-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   mkdirSync(join(root, 'node_modules', 'opencode-ai', 'bin'), { recursive: true })
   copyFileSync(fileURLToPath(new URL('./fixtures/echo-argv-env.mjs', import.meta.url)), join(root, 'node_modules', 'opencode-ai', 'bin', 'opencode'))
   writeFileSync(join(root, 'opencode.cmd'), shim('npm-node.cmd'))
@@ -186,7 +187,7 @@ test('finding a CLI never waits on npm, and npm\'s global folder joins in the ba
   t.after(() => {
     // Let a held npm exit even when an assertion above failed before releasing it.
     writeFileSync(release, '')
-    rmSync(root, { recursive: true, force: true })
+    removeHome(root)
   })
   mkdirSync(fakeBin)
   mkdirSync(join(prefix, 'bin'), { recursive: true })
@@ -217,7 +218,7 @@ test('findExecutable skips a directory matching the binary name (#1407) and find
   const root = mkdtempSync(join(tmpdir(), 'dsb-dir-'))
   const dirA = join(root, 'a')
   const dirB = join(root, 'b')
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   mkdirSync(join(dirA, 'kilocode'), { recursive: true })
   mkdirSync(dirB, { recursive: true })
   writeFileSync(join(dirB, 'kilocode'), '#!/bin/sh\n')
