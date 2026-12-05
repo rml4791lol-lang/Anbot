@@ -352,6 +352,17 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - A version number is chosen only when the owner sets one, so the pin and the changelog never claim a release that has no scope.
   - A Bot created before the preset record shows no product recipes and says why; the filter turns on when that record lands.
 - **Reopen condition:** The owner sets a version, changes the order, or accepts the engine line before the product side; then this section is superseded by that decision in #66.
+
+## ADR-029 — A lead's own Goal is one `goal` field on its roster entry, read only
+
+- **Status:** Accepted — the owner's brief for #95 fixes this version's shape; the owner may extend it
+- **Context:** Design §10.3 says a lead may open Goals of its own, stored on its roster entry at the same level as `bot.tasks[]`; it also says a lead may have several at once. #95 only reads them: no tool writes a lead's Goal until the lead-capability package (#112) lands. The brief for #95 names the field `goal` (one object, the same shape as a group Goal) and sorts a lead's routes by `createdAt`.
+- **Decision:** `rt.routesOf(leadId)` reads one Goal from `bot.goal`, not a list, and adds it after the Goals of groups the lead administers; all routes are sorted by `createdAt`. There is no new Bot tool and no write path in this version. A lead without a Goal gets an empty list and the page shows its empty state.
+- **Consequences:**
+  - Existing data needs no migration: nothing writes `bot.goal` yet.
+  - When #112 adds more than one own Goal, the field becomes a list and `routesOf` learns it; the page's node shape does not change.
+  - `bot-routes` returns the page's node shape (`label`, `state`, `how`, `by`, `reworks`, `passed`, `evidence`) beside the column's stage shape; states are `done`, `working`, `review`, `blocked` and `next`, with `evolve` reserved for #87.
+- **Reopen condition:** The owner or #112 decides a lead keeps several own Goals, or a writer needs a different field.
 ## ADR-030 — Plans: three tiers, a free record, and no limits
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
@@ -424,3 +435,20 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The engine's behavior and events are testable against DSH's base engine in one process with fake seams; the bench proves the real confined process and the preset mount.
   - The module page can show a truthful engine and switch state before any capability has behavior; until #68–#74 open them, all seven read `false`.
 - **Reopen condition:** DSH's base engine ships one of the capabilities, so the matching module only duplicates it; or the port is shown to weaken confinement or break parity, in which case ADR-001's DSH-change path applies to that capability.
+
+## ADR-035 — A lead is what the roster says, leads by a bundled skill, and acceptance comes from facts
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #112 makes the second tier real: a lead takes a goal, splits it, assigns it to professional Bots, watches, reviews with evidence and reports. The design (§10.1, §10.3) puts the tier in the roster and the lead's own Goal on its roster entry; the group Goal design defines the write rules. Nothing may invent a second promotion path, a static "passed" flag, or a long hard-coded prompt.
+- **Decision:**
+  1. Who is a lead is read in one place: `state.mainBotIds[1..]` (`rt.isLead`). Only the user's `setMain` writes that list; no result, grade or behavior adds a professional Bot to it.
+  2. The six steps are one bundled skill, `anbot-leading`, in `ds-bot/src/host/skills/anbot-leading/SKILL.md`. Its provider answers only for a lead's Agent scope, a lead's stored `skillShortlist` names it (migration and role changes keep it there), and a professional Bot's catalog never shows it.
+  3. A lead's own Goal is one record on its roster entry (`bot.goal`), written in its own chat by `lead_goal` with the same rules as `group_goal` (align, start, pass with evidence, rework, complete, stop); a terminal Goal moves to `bot.pastGoals` before the next draft or start. The tool is not served in group sessions, background tasks or professional Bots.
+  4. "Accepted" is derived, never stored: `leadAcceptanceOf(botId)` returns six items (`takeGoal`, `split`, `assign`, `watch`, `review`, `report`), each with the record or event that carries it; `accepted` is true only when all six have evidence. The `lead-acceptance` read endpoint returns it, and the roster carries `leadAccepted`.
+- **Consequences:**
+  - A professional Bot cannot promote itself, and a lead cannot promote one; the only path is the user's roster action.
+  - The skill's text is the capability's instructions; changing behavior in the six steps is editing the skill, not shipping demo data or a model prompt.
+  - A stale or partial lead shows its missing items; the interface reads `leadAccepted` and the items, never a guess.
+  - Delegating from a lead's own chat attaches the work order to its own Goal task (`goal:<goal>:<stage>:<task>`), so one task and one ticket stay the same record; group Goals keep the existing group path.
+  - Completion still needs every stage passed and typed checks verified (the group Goal rule); a goal with no typed checks can pass stages but not complete.
+- **Reopen condition:** The owner decides a professional Bot may be promoted automatically, a lead may keep several own Goals, or acceptance may be reversed by a manual decision.

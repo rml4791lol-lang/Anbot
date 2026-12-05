@@ -819,7 +819,7 @@ export function install(rt) {
       const send = async () => {
         const toUser = deliverTo === 'user'
         const work = toUser ? undefined : works[0]
-        const goalTask = toUser ? undefined : rt.goalTaskBinding?.(room?.id, sender.id) ?? rt.goalTaskBinding?.(room?.id, target.id)
+        const goalTask = toUser ? undefined : rt.goalTaskBinding?.(room?.id, sender.id, sender.id) ?? rt.goalTaskBinding?.(room?.id, target.id, sender.id)
         const imOrigin = !toUser && work === undefined ? callerImOrigin(exec) : undefined
         const fromPart = callerPart(exec).fromPart
         const callerWorked = (rt.live.get(exec.agent?.id)?.workToolCount ?? 0) > 0
@@ -1859,6 +1859,9 @@ export function install(rt) {
       for (const name of TASK_HIDDEN_TEAM_TOOLS) hidden.add(name)
       if (s.hasTaskRoom) hidden.add('delegate_work')
     }
+    // A lead's own Goal is written in the lead's own chat only: not by a
+    // professional Bot, not in a group or a background task.
+    if (!rt.isLead?.(rt.selfOf(id)) || rt.groupOwners?.has(id) || rt.taskOwners?.has(id)) hidden.add('lead_goal')
     if (!s.hasPacks) {
       for (const name of CATALOG_PACK_TOOLS) hidden.add(name)
     }

@@ -10,8 +10,8 @@ export function leadLineOf(result) {
   if ((summary.routes ?? 0) === 0) return ''
   const stages = routes.flatMap(route => (Array.isArray(route?.stages) ? route.stages : []))
   const done = stages.filter(stage => stage?.state === 'done').length
-  const state = (summary.stuck ?? 0) > 0
-    ? t('{count} blocked', { count: summary.stuck })
+  const state = (summary.blocked ?? 0) > 0
+    ? t('{count} blocked', { count: summary.blocked })
     : (summary.working ?? 0) > 0
       ? t('{count} in progress', { count: summary.working })
       : t('{done}/{steps} done', { done, steps: stages.length })

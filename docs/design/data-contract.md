@@ -72,9 +72,28 @@
 | `mainBotIds` | `string[]` | `state.mainBotIds`（`ds-bot/src/host/store.js`） | 已有（`store.js`） |
 | `mainBotId` | `string \| null` | `view` 的 `mainBotIds[0] ?? null`（`ds-bot/src/host/channel.js`） | 已有（`channel.js`） |
 | `isMain` | `boolean` | `isMainOf`（`ds-bot/src/client/sources.js`） | 已有（`sources.js`） |
-| `routes` | `Route[]` | `routesOf(goals, leadId, offers)`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3 | 这次做（#95） |
+| `routes` | `Route[]` | `rt.routesOf(leadId)`（`ds-bot/src/host/routes.js`）；`routeOf`（`ds-bot/src/shared/left-column.js`）；设计说明 §10.3 | 这次做（#95） |
+| `goal` | `Route?` | 负责人自己的 Goal：`bot.goal`，形状和群 Goal 一样；写入口 `lead_goal`（`ds-bot/src/host/lead-goal.js`） | 这次做（#112） |
+| `leadAccepted` | `boolean` | `rt.leadAcceptanceOf(id).accepted`（`ds-bot/src/host/lead-acceptance.js`）；随 `state` 的 `bots[]` 下发 | 这次做（#112） |
 
-`state.mainBotIds[0]` 是 Anbot，其余是负责人。群 Goal 存在 `room.goal`，页面用 `room.admin` 找到它；负责人自己的 Goal 存在负责人自己的名册条目上，和 `bot.tasks[]` 同一层（这次做 #95）。
+`state.mainBotIds[0]` 是 Anbot，其余是负责人。群 Goal 存在 `room.goal`，页面用 `room.admin` 找到它；负责人自己的 Goal 存在负责人自己的名册条目上，字段名 `goal`，和 `bot.tasks[]` 同一层，形状和群 Goal 一样。这个字段的写入口是 `lead_goal`，一个负责人同时一条；终态的条目进 `bot.pastGoals`（#112）。
+
+## Lead acceptance（负责人验收）
+
+`lead-acceptance { botId }` 的返回值；全部从记录推，没有单独的通过标记。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `botId` | `string` | 请求里的 Bot id | 这次做（#112） |
+| `lead` | `boolean` | `rt.isLead(botId)`（`ds-bot/src/host/store.js`） | 这次做（#112） |
+| `accepted` | `boolean` | `items` 六项都有凭据 | 这次做（#112） |
+| `missing` | `string[]` | 六项里没有凭据的名字 | 这次做（#112） |
+| `items.takeGoal` | `{ met, evidence }` | 负责人自己的 Goal 存在，或它当管理员的群 Goal 启动了；`evidence` 带 `goal.id` | 这次做（#112） |
+| `items.split` | `{ met, evidence }` | Goal 至少两个阶段、每阶段至少一个任务；`evidence` 带阶段数和任务数 | 这次做（#112） |
+| `items.assign` | `{ met, evidence }` | 任务的 `botId` 是专业 Bot，或负责人给专业 Bot 开过工单；`evidence` 带 `task.id` 或工单 id | 这次做（#112） |
+| `items.watch` | `{ met, evidence }` | 派出之后读过现状：Goal 事件 `watch` / `task` / `pass` / `rework` 的时间不早于派出 | 这次做（#112） |
+| `items.review` | `{ met, evidence }` | 带证据过了一个阶段，或一张工单的验证结果是 `verified` | 这次做（#112） |
+| `items.report` | `{ met, evidence }` | 验收之后有给第一个主 Bot（Anbot）的工单 | 这次做（#112） |
 
 ## Route（路径 / Goal）
 
@@ -105,7 +124,7 @@
 | `idle` | `boolean?` | 自动推进没有进展时写的 `idle`（`goals.js`） | 已有（`goals.js`） |
 | `events` | `object[]` | `touchGoal` 的 `events` | 已有（`goals.js`） |
 | `counter` | `object` | `newGoal` 的 `counter`（`stage`、`task`） | 已有（`goals.js`） |
-| `leadId` | `string` | 设计说明 §10.3；群 Goal 取 `room.admin`，负责人自己的 Goal 取条目 id | 这次做（#95） |
+| `leadId` | `string` | 设计说明 §10.3；群 Goal 取 `room.admin`，负责人自己的 Goal 取条目 id；`routesOf`（`ds-bot/src/host/routes.js`） | 这次做（#95） |
 
 ## Stage（阶段）
 
@@ -122,9 +141,9 @@
 | `verification` | `object` | `buildStage` 的 `verification`；`verifyStage` | 已有（`goals.js`） |
 | `evidence` | `string?` | `passGoal` 的 `stage.evidence` | 已有（`goals.js`） |
 | `passedAt` | `number?` | `passGoal` 的 `passedAt` | 已有（`goals.js`） |
-| `state` | `'done' \| 'working' \| 'review' \| 'blocked' \| 'evolve' \| 'next'` | `stageState`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3 | 这次做（#95） |
+| `state` | `'done' \| 'working' \| 'review' \| 'blocked' \| 'next'` | `stageStateOf`（`ds-bot/src/shared/left-column.js`）；原型 `stageState`；设计说明 §10.3；`evolve` 等进化邀请（#87） | 这次做（#95） |
 
-负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，这次做（#95）。
+负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，由 `ds-bot/src/shared/left-column.js` 的 `nodeOf` 产出、`ds-bot/src/host/routes.js` 的 `routesOf` 返回，这次做（#95）。
 
 ## Task（任务）
 
