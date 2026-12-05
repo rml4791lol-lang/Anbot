@@ -18,6 +18,7 @@ const team = (extra = {}) => ({
   mainBotIds: ['b1'],
   whaleStored: true,
   revision: 3,
+  plan: { id: 'free', since: 1600000000000 },
   bots: {
     b1: {
       id: 'b1', sessionId: 's-now', name: 'Chief', capabilities: [], color: 'deepseek', createdAt: 1,

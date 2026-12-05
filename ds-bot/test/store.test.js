@@ -62,6 +62,37 @@ function runtime(t, saved) {
   return { rt, home, statePath, warnings, dispose }
 }
 
+test('a fresh team starts on the free plan and saves the record', async t => {
+  const { rt, statePath } = runtime(t)
+  const before = Date.now()
+  await rt.load()
+  const after = Date.now()
+  assert.equal(rt.state.plan.id, 'free')
+  assert.ok(rt.state.plan.since >= before && rt.state.plan.since <= after)
+  assert.deepEqual(JSON.parse(fs.readFileSync(statePath, 'utf8')).plan, rt.state.plan)
+})
+
+test('an unknown tier falls back to free and keeps the start time', async t => {
+  const { rt, statePath } = runtime(t, { version: 1, bots: {}, rooms: {}, plan: { id: 'team', since: 1700000000000 } })
+  await rt.load()
+  assert.deepEqual(rt.state.plan, { id: 'free', since: 1700000000000 })
+  assert.deepEqual(JSON.parse(fs.readFileSync(statePath, 'utf8')).plan, { id: 'free', since: 1700000000000 })
+})
+
+test('a valid saved tier is kept', async t => {
+  const { rt } = runtime(t, { version: 1, bots: {}, rooms: {}, plan: { id: 'basic', since: 1600000000000 } })
+  await rt.load()
+  assert.deepEqual(rt.state.plan, { id: 'basic', since: 1600000000000 })
+})
+
+test('a saved team without the plan entry is filled in at load', async t => {
+  const { rt } = runtime(t, { version: 1, bots: {}, rooms: {} })
+  const before = Date.now()
+  await rt.load()
+  assert.equal(rt.state.plan.id, 'free')
+  assert.ok(rt.state.plan.since >= before && rt.state.plan.since <= Date.now())
+})
+
 test('legacy review switches migrate into the permission mode and keep the team model', async t => {
   const { rt, statePath } = runtime(t, { version: 1,
     bots: { b: { id: 'b', autoApprove: true, permission: 'danger-full-access' }, c: { id: 'c', autoApprove: false, permission: 'read-only' } },

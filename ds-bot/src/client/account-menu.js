@@ -5,7 +5,7 @@
 import { createElement as h, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from './i18n.js'
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloudDownloadIcon, CopyIcon, GaugeIcon, GlobeIcon, PaletteIcon, PersonIcon, SignInIcon, SignOutIcon, StackIcon, SwitchIcon } from './icons.js'
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloudDownloadIcon, CopyIcon, GaugeIcon, GlobeIcon, PaletteIcon, PersonIcon, SignInIcon, SignOutIcon, StackIcon, StarLineIcon, SwitchIcon } from './icons.js'
 import { stepMenuFocus, useViewport, viewBottom } from './motion.js'
 
 const NO_SUBSCRIBE = () => () => {}
@@ -179,6 +179,7 @@ export function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
       ? [
           h('button', { key: 'usage', type: 'button', role: 'menuitem', onClick: () => run(() => actions.openSettings('usage')) }, h(GaugeIcon), h('span', { className: 'bt-menu-label' }, t('Usage'))),
           h('button', { key: 'updates', type: 'button', role: 'menuitem', onClick: () => run(() => actions.openSettings('about')) }, h(CloudDownloadIcon), h('span', { className: 'bt-menu-label' }, t('Updates'))),
+          typeof actions.selectPanel === 'function' ? h('button', { key: 'plan', type: 'button', role: 'menuitem', onClick: () => run(() => actions.selectPanel('plan')) }, h(StarLineIcon), h('span', { className: 'bt-menu-label' }, t('Upgrade plan'))) : null,
         ]
       : []),
     h('div', { key: 'sep-real', className: 'bt-menu-sep', role: 'separator' }),
