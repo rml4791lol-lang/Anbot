@@ -54,6 +54,13 @@ const useFalse = () => false
 const useEmptyArrayJson = () => '[]'
 const useNullJson = () => 'null'
 
+// Pinned rows stay above the others inside their own tier; the tier keeps its
+// structural order otherwise (main-Bot order, roster order).
+export const pinnedFirst = (items, itemOf = item => item) => items
+  .map((item, index) => ({ item, index }))
+  .sort((a, b) => Number(Boolean(itemOf(b.item).pinned)) - Number(Boolean(itemOf(a.item).pinned)) || a.index - b.index)
+  .map(({ item }) => item)
+
 // Whether an approval waits for the user: for a Bot, in its own chat; for a group,
 // from any of its members in that group (both DSH tool approvals and computer-use asks).
 const useApproval = (useWork, useComputer, matchApproval, matchAsk) => {
@@ -508,9 +515,11 @@ export function TeamSidebar(props) {
   }, [roster])
   const [openLeads, setOpenLeads] = useState({})
   const leadNotes = useLeadNotes(pyramid.leads.map(layer => layer.lead.id), actions, roster.revision)
-  const rooms = roster.rooms.filter(room => !room.hidden)
-  const agents = roster.agents ?? []
-  const archived = roster.bots.filter(bot => bot.archived === true && bot.id !== roster.mainBotId)
+  const leads = pinnedFirst(pyramid.leads, layer => layer.lead)
+  const direct = pinnedFirst(pyramid.direct)
+  const rooms = pinnedFirst(roster.rooms.filter(room => !room.hidden))
+  const agents = pinnedFirst(roster.agents ?? [])
+  const archived = pinnedFirst(roster.bots.filter(bot => bot.archived === true && bot.id !== roster.mainBotId))
   useListGlide(listRef, wideContent, Object.keys(openLeads).filter(id => openLeads[id] === true).join('|'))
   useLandOnMainBot(roster, useSessions, actions)
   useReportReady(roster.ready, roster)
@@ -780,13 +789,13 @@ export function TeamSidebar(props) {
         phoneButton,
         settingsButton,
         h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
-  const leadRows = pyramid.leads.map(({ lead, pros }) => h(LeadBlock, {
+  const leadRows = leads.map(({ lead, pros }) => h(LeadBlock, {
     key: lead.id, lead, pros, open: openLeads[lead.id] === true, note: leadNotes[lead.id] ?? '',
     rowProps, markedUnread,
     onToggle: () => setOpenLeads(value => ({ ...value, [lead.id]: value[lead.id] !== true })),
   }))
-  const directRows = pyramid.direct.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
-  const railLeadRows = pyramid.leads.map(({ lead }) => h(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }))
+  const directRows = direct.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
+  const railLeadRows = leads.map(({ lead }) => h(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }))
   const roomRows = rooms.map(room => renderSidebarEntry({ kind: 'room', item: room }, rowProps, markedUnread))
   const agentRows = agents.map(agent => renderSidebarEntry({ kind: 'agent', item: agent }, rowProps, markedUnread))
   const archivedRows = archived.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, marked: false }))
@@ -798,9 +807,9 @@ export function TeamSidebar(props) {
     h('div', { ref: listRef, className: 'bt-list', role: 'region', 'aria-label': t('Bot list') },
       wideContent
         ? h(Fragment, null,
-          h(TierLabel, { count: pyramid.leads.length }, t('Leads')),
+          h(TierLabel, { count: leads.length }, t('Leads')),
           leadRows,
-          pyramid.direct.length > 0 ? h(TierLabel, { count: pyramid.direct.length }, t('Anbot direct')) : null,
+          direct.length > 0 ? h(TierLabel, { count: direct.length }, t('Anbot direct')) : null,
           directRows,
           rooms.length > 0 ? h(TierLabel, { count: rooms.length }, t('Group chats')) : null,
           roomRows,

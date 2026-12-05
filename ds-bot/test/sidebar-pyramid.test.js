@@ -11,7 +11,7 @@ const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 // other sidebar tests do; state slots persist between renders so a fold can be opened.
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { TeamSidebar, LeadBlock, BotRow } from './src/client/sidebar.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/client/side-entries.js'",
+    contents: "export { TeamSidebar, LeadBlock, BotRow, pinnedFirst } from './src/client/sidebar.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/client/side-entries.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -51,7 +51,7 @@ runInNewContext(outputFiles[0].text, {
   module, exports: module.exports, window, document, Element,
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
-const { TeamSidebar, LeadBlock, BotRow, SIDE_ENTRIES, sideEntries, panelForEntry } = module.exports
+const { TeamSidebar, LeadBlock, BotRow, pinnedFirst, SIDE_ENTRIES, sideEntries, panelForEntry } = module.exports
 
 const walk = (node, match, out = []) => {
   if (Array.isArray(node)) { node.forEach(child => walk(child, match, out)); return out }
@@ -109,8 +109,8 @@ function team() {
   }
 }
 
-function render({ pref = 'open', panel = null, update = {} } = {}) {
-  const { roster } = team()
+function render({ pref = 'open', panel = null, update = {}, roster: given } = {}) {
+  const { roster } = given ? { roster: given } : team()
   const renderTree = () => {
     cursor = 0
     return TeamSidebar({
@@ -232,6 +232,39 @@ test('compact rows carry a 26px avatar, a grade, a chain mark, and a note', () =
   assert.equal(textOf(walk(painted, node => classes(node).includes('bt-row-preview'))[0]), '2 routes · 1 working')
   const plain = BotRow({ ...props, bot: ids.writer })
   assert.equal(walk(plain, node => classes(node).includes('bt-grade')).length, 0)
+})
+
+test('pinned rows come first inside each tier and keep the structural order otherwise', () => {
+  const anbot = { id: 'anbot', name: 'Anbot', createdAt: 1 }
+  const chef = { id: 'chef', name: 'Chef', createdAt: 2 }
+  const astro = { id: 'astro', name: 'Astro', createdAt: 3, pinned: true }
+  const writer = { id: 'writer', name: 'Writer', createdAt: 4 }
+  const old = { id: 'old', name: 'Old', createdAt: 5, pinned: true }
+  const gone = { id: 'gone', name: 'Gone', createdAt: 6, archived: true }
+  const kept = { id: 'kept', name: 'Kept', createdAt: 7, archived: true, pinned: true }
+  const room = { id: 'room', name: 'Room', createdAt: 8 }
+  const roomPinned = { id: 'room-pinned', name: 'Pinned room', createdAt: 9, pinned: true }
+  const agent = { id: 'agent', name: 'Agent', sessions: [], createdAt: 10 }
+  const agentPinned = { id: 'agent-pinned', name: 'Pinned agent', sessions: [], createdAt: 11, pinned: true }
+  const bots = [anbot, chef, astro, writer, old, gone, kept]
+  const roster = {
+    mainBotId: 'anbot', mainBotIds: ['anbot', 'chef', 'astro'], bots,
+    rooms: [room, roomPinned], agents: [agent, agentPinned],
+    byId: Object.fromEntries(bots.map(bot => [bot.id, bot]), { ghost: { id: 'ghost' } }),
+    roomsById: { room, 'room-pinned': roomPinned }, agentsById: { agent, 'agent-pinned': agentPinned },
+    exchangeTurns: {}, ready: true, revision: 3,
+  }
+  const { tree } = render({ roster })
+  const leads = walk(tree, node => node.type?.name === 'LeadBlock').map(node => node.props.lead.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(leads)), ['astro', 'chef'])
+  const direct = walk(tree, node => node.type?.name === 'BotRow' && node.props.compact === true && !node.props.bot.archived).map(node => node.props.bot.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(direct)), ['old', 'writer'])
+  const archived = walk(tree, node => node.type?.name === 'BotRow' && node.props.bot.archived === true).map(node => node.props.bot.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(archived)), ['kept', 'gone'])
+  const rooms = walk(tree, node => node.type?.name === 'RoomRow').map(node => node.props.room.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(rooms)), ['room-pinned', 'room'])
+  const agents = walk(tree, node => node.type?.name === 'AgentRow').map(node => node.props.agent.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(agents)), ['agent-pinned', 'agent'])
 })
 
 test('the rail keeps the collapse switch, the card, icon entries and the rows', () => {

@@ -44815,6 +44815,7 @@ var nameIfCut = (event) => {
 var useFalse = () => false;
 var useEmptyArrayJson = () => "[]";
 var useNullJson = () => "null";
+var pinnedFirst = (items, itemOf = (item) => item) => items.map((item, index) => ({ item, index })).sort((a, b) => Number(Boolean(itemOf(b.item).pinned)) - Number(Boolean(itemOf(a.item).pinned)) || a.index - b.index).map(({ item }) => item);
 var useApproval = (useWork, useComputer, matchApproval, matchAsk) => {
   const useReadWork = useWork ?? useFalse;
   const useReadComputer = useComputer ?? useFalse;
@@ -45264,9 +45265,11 @@ function TeamSidebar(props) {
   }, [roster]);
   const [openLeads, setOpenLeads] = (0, import_react49.useState)({});
   const leadNotes = useLeadNotes(pyramid.leads.map((layer) => layer.lead.id), actions, roster.revision);
-  const rooms = roster.rooms.filter((room2) => !room2.hidden);
-  const agents = roster.agents ?? [];
-  const archived = roster.bots.filter((bot) => bot.archived === true && bot.id !== roster.mainBotId);
+  const leads = pinnedFirst(pyramid.leads, (layer) => layer.lead);
+  const direct = pinnedFirst(pyramid.direct);
+  const rooms = pinnedFirst(roster.rooms.filter((room2) => !room2.hidden));
+  const agents = pinnedFirst(roster.agents ?? []);
+  const archived = pinnedFirst(roster.bots.filter((bot) => bot.archived === true && bot.id !== roster.mainBotId));
   useListGlide(listRef, wideContent, Object.keys(openLeads).filter((id) => openLeads[id] === true).join("|"));
   useLandOnMainBot(roster, useSessions, actions);
   useReportReady(roster.ready, roster);
@@ -45526,7 +45529,7 @@ function TeamSidebar(props) {
     settingsButton,
     (0, import_react49.createElement)(UpdateButton, { useUpdate: props.useUpdate, actions, up: true })
   );
-  const leadRows = pyramid.leads.map(({ lead, pros }) => (0, import_react49.createElement)(LeadBlock, {
+  const leadRows = leads.map(({ lead, pros }) => (0, import_react49.createElement)(LeadBlock, {
     key: lead.id,
     lead,
     pros,
@@ -45536,8 +45539,8 @@ function TeamSidebar(props) {
     markedUnread,
     onToggle: () => setOpenLeads((value) => ({ ...value, [lead.id]: value[lead.id] !== true }))
   }));
-  const directRows = pyramid.direct.map((bot) => (0, import_react49.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }));
-  const railLeadRows = pyramid.leads.map(({ lead }) => (0, import_react49.createElement)(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }));
+  const directRows = direct.map((bot) => (0, import_react49.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }));
+  const railLeadRows = leads.map(({ lead }) => (0, import_react49.createElement)(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }));
   const roomRows = rooms.map((room2) => renderSidebarEntry({ kind: "room", item: room2 }, rowProps, markedUnread));
   const agentRows = agents.map((agent) => renderSidebarEntry({ kind: "agent", item: agent }, rowProps, markedUnread));
   const archivedRows = archived.map((bot) => (0, import_react49.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, marked: false }));
@@ -45554,9 +45557,9 @@ function TeamSidebar(props) {
       wideContent ? (0, import_react49.createElement)(
         import_react49.Fragment,
         null,
-        (0, import_react49.createElement)(TierLabel, { count: pyramid.leads.length }, t("Leads")),
+        (0, import_react49.createElement)(TierLabel, { count: leads.length }, t("Leads")),
         leadRows,
-        pyramid.direct.length > 0 ? (0, import_react49.createElement)(TierLabel, { count: pyramid.direct.length }, t("Anbot direct")) : null,
+        direct.length > 0 ? (0, import_react49.createElement)(TierLabel, { count: direct.length }, t("Anbot direct")) : null,
         directRows,
         rooms.length > 0 ? (0, import_react49.createElement)(TierLabel, { count: rooms.length }, t("Group chats")) : null,
         roomRows,
