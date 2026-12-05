@@ -847,8 +847,16 @@ await step('intent reader: a correction wins on the card and on the work', async
   const text = '不是本周，是下周；做成一页表格'
   const answer = await api('intent-correct', { intentId: id, text })
   const work = workWithIntent(id)
-  const chat = await api('chat', { botId: chief().id })
-  const card = chat.items.findLast(item => item.kind === 'intent' && item.id === id)
+  // The chat comes in pages, newest first: once enough messages follow the card it sits on an
+  // earlier page, so the pages are turned until it is found.
+  let card
+  let cursor
+  for (let pages = 0; card === undefined && pages < 20; pages++) {
+    const page = await api('chat', { botId: chief().id, cursor })
+    card = page.items.findLast(item => item.kind === 'intent' && item.id === id)
+    cursor = page.cursor
+    if (cursor === null || cursor === undefined) break
+  }
   return { answer, work, card, text }
 }, ({ answer, work, card, text }) => expect(answer.intent.corrected === true && answer.intent.corrections.includes(text), 'the correction was not kept on the intent')
   ?? expect(work?.intent?.corrected === true && work.intent.corrections.includes(text), 'the work did not take the correction')
