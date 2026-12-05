@@ -2,7 +2,8 @@
 
 The host half of "a professional Bot runs a saved workflow by name": parameter declarations,
 three definition scopes, mounts on a Bot, the `workflow_run` and `workflow_list` tools, and the
-`bot-workflows` prompt segment. The client half (panels, cards) is a separate change.
+`bot-workflows` prompt segment. The client half (panels, cards) is in the Interface section
+below.
 
 ## Run it
 
@@ -75,3 +76,43 @@ The bench prints a login URL with a token; never paste it into a report or a com
   path, so the later call lands later (#122).
 - A test fixture without workspace services can throw in `teamFolder`; the project scope falls
   back to the Bot's own `workDir`.
+
+
+## Interface
+
+The client half shows the three scopes, the mounts and the start that waits.
+
+- **Saved workflows** (`workflow-panel.js`, `SavedWorkflows`): one row per definition from
+  `workflow-definitions { botId }`, with its source (Product / Project / Global) and the first
+  twelve hash characters. Product recipes have no Delete (the host refuses). Delete and Run send
+  `{ id, botId, source, preset }`, because two scopes can share an id.
+- **Mounting card** (`workflow-settings.js`, `BotWorkflowsCard`), after the capabilities card:
+  reads `workflow-mounts` and `workflow-definitions` for the Bot. A valid row's three tiers call
+  `workflow-mount` (Always on / In catalog) or `workflow-unmount` (Off); a changed file row offers
+  Mount again, a missing one offers only Unmount. Mount a workflow lists the definitions not
+  mounted by name and mounts one as always.
+- **Confirmation card** (`workflow-run.js`, `WorkflowRunReviewCell`, wired for `workflow_run` in
+  `cells.js`): reads `detail.workflow` off the approval, so it shows name, description, actual
+  arguments (one row each), source and hash. Answers go through `approval-answer`.
+- **Run detail** (`RunDefinition`): a by-name run's Source line reads `Product · <hash>` and a
+  Parameters line carries the input it started with.
+
+### Run and verify
+
+`npm run build`, `npm test` and `npm run lint` as above. `test/workflow-by-name-client.test.js`
+covers the list, the mount card, the confirmation card and the run-detail facts. The screenshots
+under `docs/design/screenshots/workflow-by-name/` were taken in the dev app on throwaway
+`ANBOT_HOME`/`ANBOT_SHELL_DATA` with the mock model: one definition in each scope, the product one
+mounted always, the project one catalog, the global file changed after mounting; a `workflow_run`
+missing `topic` gives the Bot's answer, the same call with `topic` gives the card, and the run it
+starts supplies the Definition tab.
+
+### Pitfalls
+
+- jsdom needs `requestAnimationFrame` and `cancelAnimationFrame` copied from `dom.window`;
+  `Segmented` uses them, and without them the mount-card test dies in `cancelAnimationFrame`.
+- The app theme is a user setting (account menu -> Interface theme); the emulated media query
+  alone leaves the app light.
+- The Bot settings open from the Bot tile's context menu (`Edit Bot`), not the gear (that opens
+  the Settings overview). In the app, `update-bot` needs `changeEngine: true`, and pick a served
+  model such as `deepseek-official/deepseek-flash` for the mock.
