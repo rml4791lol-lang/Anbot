@@ -207,6 +207,12 @@ test('lead_goal: a lead writes one own Goal with the group Goal rules', async (t
   // A professional Bot and a group session cannot use it even if they call it.
   assert.match(await tool('lead_goal', { action: 'start' }, rt.chatOf('scout')), /Only a lead/)
   assert.match(await tool('lead_goal', { action: 'start' }, 'gl'), /your own chat/)
+  // Align first: a draft keeps the user's words and starts no stage.
+  const drafted = await tool('lead_goal', { action: 'draft', title: 'Release check', brief: 'Finish the release checks: check the list, then fix what is missing.' }, leadSession)
+  assert.match(drafted, /drafting/)
+  const draft = state().bots.lead.goal
+  assert.equal(draft.status, 'drafting')
+  assert.match(draft.brief, /release checks/)
   // Start: two stages, one task each, both for the managed professional Bot.
   const started = await tool('lead_goal', {
     action: 'start', title: 'Release check', objective: 'Finish the release checks', acceptance: 'Every check passes',
