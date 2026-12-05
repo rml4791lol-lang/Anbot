@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { entryListSchema } from '@deepseek-ai/cordis-plugin-include'
@@ -12,6 +12,12 @@ const ENGINE_ROW_NAMES = new Set(['ds-bot/workflow-engine', '@deepseek-ai/dsh-wo
 const ENGINE_ROW_FILE = 'engine-row.yml'
 
 const hash = content => createHash('sha256').update(content).digest('hex')
+
+// A registration whose composed tree DSH reports as broken is the one failure the
+// remembered copy falls back from. Anything else (a missing definition, a failed
+// list) is left to the caller and the copy on disk stays as it is.
+const brokenPreset = message => Object.assign(new Error(message), { code: 'ds-bot/preset-broken' })
+const isBrokenPreset = error => error?.code === 'ds-bot/preset-broken'
 
 // The overlay replaces the engine row in the standard preset, so a copy keeps every
 // row around it and borrows the row from the baseline each time it opens.
@@ -36,7 +42,7 @@ function withoutEngineRow(plugins) {
 
 function withEngineRow(plugins, engine, fallbackIndex) {
   const group = delegationGroup(plugins)
-  if (group === undefined) throw new Error('The remembered Agent preset has no delegation group for the Workflow engine row')
+  if (group === undefined) throw brokenPreset('The remembered Agent preset has no delegation group for the Workflow engine row')
   const children = [...group.config]
   children.splice(Math.min(engine.index ?? fallbackIndex, children.length), 0, engine.row)
   return plugins.map(row => (row === group ? { ...row, config: children } : row))
@@ -71,6 +77,7 @@ export function install(rt) {
   }
 
   function readCopy(binding) {
+    if (!ownedPresetId(binding.id)) return undefined
     let document
     try {
       document = load(readFileSync(copyPath(binding.id), 'utf8'), { schema: entryListSchema })
@@ -83,10 +90,18 @@ export function install(rt) {
     return document
   }
 
+  // A crash between write and rename leaves the old file in place, never a truncated copy.
   function writeCopy(binding, revision, plugins) {
     const dir = join(rt.home, 'preset-copies')
     mkdirSync(dir, { recursive: true })
-    writeFileSync(copyPath(binding.id), dump({ base: binding.base, revision, plugins }, { schema: entryListSchema, noRefs: true, lineWidth: -1 }), 'utf8')
+    const path = copyPath(binding.id)
+    const temp = `${path}.${randomUUID()}.tmp`
+    try {
+      writeFileSync(temp, dump({ base: binding.base, revision, plugins }, { schema: entryListSchema, noRefs: true, lineWidth: -1 }), 'utf8')
+      renameSync(temp, path)
+    } finally {
+      rmSync(temp, { force: true })
+    }
   }
 
   function removeCopy(binding) {
@@ -120,12 +135,27 @@ export function install(rt) {
     const dispose = await service.register({ id: binding.id, name: `Anbot · ${binding.base}`, plugins })
     try {
       const registered = (await service.list()).find(preset => preset.id === binding.id)
-      if (!registered || registered.broken !== undefined) throw new Error('DSH could not load the Bot preset')
+      // A definition that disappears between register and list is not the copy's
+      // fault; only a composed tree DSH calls broken is.
+      if (registered === undefined) throw new Error('DSH did not register the Bot preset')
+      if (registered.broken !== undefined) throw brokenPreset('DSH could not load the Bot preset')
       return dispose
     } catch (error) {
       await dispose()
       throw error
     }
+  }
+
+  // The current baseline is what a copy falls back to, and what a new-style binding
+  // without a readable file is rebuilt from. The copy is written only after DSH
+  // accepts the rows, so a broken baseline leaves the remembered copy alone.
+  async function mountCurrent(service, binding, current) {
+    const rows = binding.base === STANDARD ? withoutEngineRow(current.plugins) : current.plugins
+    const slot = binding.base === STANDARD ? engineSlot(current.plugins) : undefined
+    const dispose = await registerPlugins(service, binding, slot === undefined ? rows : withEngineRow(rows, slot, slot.index))
+    writeCopy(binding, current.revision, rows)
+    notices.set(binding.id, { state: 'updated', base: binding.base })
+    return dispose
   }
 
   async function mountCopy(service, binding, current) {
@@ -138,22 +168,24 @@ export function install(rt) {
         notices.delete(binding.id)
         return registerPlugins(service, binding, slot === undefined ? copy.plugins : withEngineRow(copy.plugins, slot, slot.index))
       }
-      const plugins = slot === undefined ? copy.plugins : withEngineRow(copy.plugins, slot, slot.index)
       try {
+        const plugins = slot === undefined ? copy.plugins : withEngineRow(copy.plugins, slot, slot.index)
         const dispose = await registerPlugins(service, binding, plugins)
         notices.set(binding.id, { state: 'changed', base: binding.base })
         return dispose
-      } catch {
+      } catch (error) {
         // The saved rows no longer fit this DSH; the Bot moves to the baseline it runs on.
-        const dispose = await registerPlugins(service, binding, current.plugins)
-        writeCopy(binding, current.revision, currentRows)
-        notices.set(binding.id, { state: 'updated', base: binding.base })
-        return dispose
+        if (!isBrokenPreset(error)) throw error
+        return mountCurrent(service, binding, current)
       }
     }
 
     // A copy from before this rule kept only the baseline hash.
-    if (binding.revision === undefined) throw new Error('The Agent preset copy is missing')
+    if (binding.revision === undefined) {
+      // New-style bindings name the copy file; without a readable one there is
+      // nothing to migrate, so the Bot moves to the current baseline.
+      return mountCurrent(service, binding, current)
+    }
     if (current.revision === binding.revision) {
       const plugins = binding.base === STANDARD ? withoutEngineRow(current.plugins) : current.plugins
       writeCopy(binding, current.revision, plugins)
@@ -208,7 +240,13 @@ export function install(rt) {
     const binding = { id: `anbot-preset-${randomUUID()}`, base }
     const remembered = copy === undefined ? { revision: current.revision, plugins: rows } : { revision: copy.revision, plugins: copy.plugins }
     writeCopy(binding, remembered.revision, remembered.plugins)
-    await ensureBotPreset(binding, current)
+    try {
+      await ensureBotPreset(binding, current)
+    } catch (error) {
+      // The Bot is not created without its preset; do not leave the copy behind.
+      removeCopy(binding)
+      throw error
+    }
     return binding
   }
 
@@ -228,6 +266,7 @@ export function install(rt) {
 
   async function refreshBotPreset(binding) {
     if (binding === undefined) return
+    if (!ownedPresetId(binding.id)) throw new Error('Invalid Bot preset ID')
     const service = registry()
     if (typeof service?.readDocument !== 'function') throw new Error('This DSH cannot read Bot presets')
     const current = await loadBase(service, binding.base)
@@ -238,14 +277,23 @@ export function install(rt) {
   }
 
   async function restoreBotPresets() {
+    let migrated = false
     for (const bot of Object.values(state.bots)) {
-      if (bot.presetBinding === undefined) continue
+      const binding = bot.presetBinding
+      if (binding === undefined) continue
       try {
-        await ensureBotPreset(bot.presetBinding)
+        await ensureBotPreset(binding)
+        // A legacy copy becomes a file at its first successful open; its hash is
+        // no longer the index, so the binding no longer carries it.
+        if (binding.revision !== undefined && ownedPresetId(binding.id) && existsSync(copyPath(binding.id))) {
+          delete binding.revision
+          migrated = true
+        }
       } catch (error) {
         rt.warn('ds-bot: preset for %s is unavailable: %s', bot.name, error.message)
       }
     }
+    if (migrated) await rt.save().catch(error => rt.warn('ds-bot: the migrated preset bindings were not saved: %s', error.message))
   }
 
   Object.assign(rt, {

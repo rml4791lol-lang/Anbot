@@ -814,7 +814,7 @@ export const KO = {
   'Sign-in unknown': '로그인 상태 알 수 없음',
   'Command not found': '명령을 찾을 수 없음',
   'Agent preset': '에이전트 프리셋',
-  'The Agent preset {base} changed. This Bot keeps the copy it was made with; it can be updated.': '에이전트 프리셋 {base}이(가) 변경되었습니다. 이 Bot은 만들어질 때의 복사본을 계속 사용하며, 업데이트할 수 있습니다.',
+  'The Agent preset {base} changed. This Bot keeps the copy it was made with; Update preset applies the new one the next time this Bot opens a Session.': '에이전트 프리셋 {base}이(가) 변경되었습니다. 이 Bot은 만들어질 때의 복사본을 계속 사용하며, 업데이트는 이 Bot이 다음에 세션을 열 때 적용됩니다.',
   'The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.': '에이전트 프리셋 {base}이(가) 변경되었고 저장된 복사본을 불러올 수 없습니다. 이 Bot은 이제 새 프리셋을 사용합니다.',
   'Update preset': '프리셋 업데이트',
   'Looking for agent CLIs…': 'Agent CLI 찾는 중…',

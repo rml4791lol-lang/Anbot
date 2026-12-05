@@ -814,7 +814,7 @@ export const ES = {
   'Sign-in unknown': 'Estado de sesión desconocido',
   'Command not found': 'Comando no encontrado',
   'Agent preset': 'Preajuste del agente',
-  'The Agent preset {base} changed. This Bot keeps the copy it was made with; it can be updated.': 'El preajuste de agente {base} cambió. Este Bot conserva la copia con la que se creó; se puede actualizar.',
+  'The Agent preset {base} changed. This Bot keeps the copy it was made with; Update preset applies the new one the next time this Bot opens a Session.': 'El preajuste de agente {base} cambió. Este Bot conserva la copia con la que se creó; la actualización se aplica la próxima vez que este Bot abra una sesión.',
   'The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.': 'El preajuste de agente {base} cambió y su copia guardada no se pudo cargar. Este Bot ahora usa el preajuste nuevo.',
   'Update preset': 'Actualizar preajuste',
   'Looking for agent CLIs…': 'Buscando CLIs de agentes…',

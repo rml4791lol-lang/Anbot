@@ -810,7 +810,7 @@ export const FR = {
   "Sign-in unknown": "État de connexion inconnu",
   "Command not found": "Commande introuvable",
   'Agent preset': 'Préréglage de l’agent',
-  'The Agent preset {base} changed. This Bot keeps the copy it was made with; it can be updated.': 'Le préréglage de l’agent {base} a changé. Ce Bot garde la copie avec laquelle il a été créé ; elle peut être mise à jour.',
+  'The Agent preset {base} changed. This Bot keeps the copy it was made with; Update preset applies the new one the next time this Bot opens a Session.': 'Le préréglage de l’agent {base} a changé. Ce Bot garde la copie avec laquelle il a été créé ; la mise à jour prend effet la prochaine fois que ce Bot ouvre une session.',
   'The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.': 'Le préréglage de l’agent {base} a changé et sa copie enregistrée n’a pas pu être chargée. Ce Bot utilise désormais le nouveau préréglage.',
   'Update preset': 'Mettre à jour le préréglage',
   "Looking for agent CLIs…": "Recherche de CLI d’agent…",

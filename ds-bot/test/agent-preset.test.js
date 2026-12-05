@@ -50,10 +50,10 @@ test('the ten professional recommendations are editable and use only bundled Ski
   }
 })
 
-function start({ presets, registry, saved = TEAM, failSession = false, home: givenHome } = {}) {
+function start({ presets, registry, saved = TEAM, failSession = false, home: givenHome, restoreDshHome = process.env.DSH_HOME } = {}) {
   const home = givenHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-agent-preset-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(saved))
-  const previousDshHome = process.env.DSH_HOME
+  const previousDshHome = restoreDshHome
   process.env.DSH_HOME = home
   const services = registry !== undefined ? { agentPresets: registry }
     : presets === undefined ? {} : { agentPresets: { list: async () => presets } }
@@ -183,8 +183,10 @@ test('an owned preset is recreated on restart without persisting its plugin conf
   }
   const first = registry()
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-agent-preset-'))
+  // Every runtime restores the same value, whatever order the after hooks run in.
+  const originalDshHome = process.env.DSH_HOME
   t.after(() => removeHome(home))
-  const one = start({ registry: first, home })
+  const one = start({ registry: first, home, restoreDshHome: originalDshHome })
   t.after(one.stop)
   await one.rt.load()
   const bot = await one.rt.createBot({ name: 'Reviewer', agentPreset: 'ptc', pickModel: true })
@@ -195,12 +197,12 @@ test('an owned preset is recreated on restart without persisting its plugin conf
   assert.doesNotMatch(raw, /fixture-only/u)
   const saved = JSON.parse(raw)
   const second = registry()
-  const two = start({ registry: second, saved, home })
+  const two = start({ registry: second, saved, home, restoreDshHome: originalDshHome })
   t.after(two.stop)
   await two.rt.load()
   assert.equal(second.active.get(bot.presetBinding.id)?.plugins[0].name, 'fixture-plugin')
   const third = registry('- name: changed-plugin')
-  const three = start({ registry: third, saved, home })
+  const three = start({ registry: third, saved, home, restoreDshHome: originalDshHome })
   t.after(three.stop)
   await three.rt.load()
   // The copy opens with what it remembers, not the changed baseline.

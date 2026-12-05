@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -42,16 +42,20 @@ function otherRows(extra = []) {
 
 const documentsOf = rows => ({ standard: dumpPlugins(rows.standard), ptc: dumpPlugins(rows.ptc ?? otherRows()) })
 
-function makeRegistry(documents, { failOn } = {}) {
+function makeRegistry(documents, { failOn, throwOn } = {}) {
   const active = new Map()
+  const listed = item => ({ id: item.id, ...(item.broken === undefined ? {} : { broken: item.broken }) })
   return {
     active,
     documents,
-    list: async () => [{ id: 'standard' }, { id: 'ptc' }, { id: 'cordis' }, ...active.values()].map(item => ({ id: item.id })),
+    list: async () => [{ id: 'standard' }, { id: 'ptc' }, { id: 'cordis' }, ...[...active.values()].map(listed)],
     readDocument: async base => ({ content: documents[base] }),
     register: async definition => {
-      if (failOn !== undefined && definition.plugins.some(row => failOn(row))) throw new Error('DSH could not load the Bot preset')
-      active.set(definition.id, { id: definition.id, plugins: definition.plugins })
+      if (throwOn !== undefined && definition.plugins.some(row => throwOn(row))) throw new Error('DSH registration failed')
+      // The real registry resolves register() even when the composed tree cannot
+      // mount; the definition then lists with its broken diagnostic.
+      const broken = failOn !== undefined && definition.plugins.some(row => failOn(row)) ? 'DSH could not load the Bot preset' : undefined
+      active.set(definition.id, { id: definition.id, plugins: definition.plugins, ...(broken === undefined ? {} : { broken }) })
       return () => active.delete(definition.id)
     },
   }
@@ -213,6 +217,100 @@ test('a remembered copy that no longer mounts falls back to the new baseline', a
     assert.equal(copy.revision, hashOf(standardRows({ engine: false })))
     assert.equal(copy.plugins.some(row => row.name === gone.name), false)
     await second.close()
+  } finally { removeHome(home) }
+})
+
+test('a registration error that is not broken keeps the remembered copy', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  try {
+    const first = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
+    const binding = await first.rt.createBotPreset('standard')
+    await first.close()
+    // A change outside the engine row, so the copy does not auto-update.
+    const second = open(home, documentsOf({
+      standard: standardRows({ engine: false, extra: [{ id: 'tool-ask-user', name: '@deepseek-ai/dsh-tool-ask-user' }] }),
+    }), { throwOn: row => row.name === '@deepseek-ai/dsh-persona' })
+    const remembered = readCopyFile(home, binding)
+    await assert.rejects(second.rt.ensureBotPreset(binding), /DSH registration failed/u)
+    // A transient failure must not cost the copy what it remembers.
+    assert.deepEqual(readCopyFile(home, binding), remembered)
+    await second.close()
+    // A transient failure must not cost the copy what it remembers.
+    assert.deepEqual(readCopyFile(home, binding), remembered)
+    await second.close()
+  } finally { removeHome(home) }
+})
+
+test('a new-style binding without its copy file rebuilds from the current baseline', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  try {
+    const run = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
+    const binding = { id: 'anbot-preset-lost', base: 'standard' }
+    await run.rt.ensureBotPreset(binding)
+    const plugins = run.registry.active.get(binding.id).plugins
+    assert.deepEqual(engineNames(plugins), [BASE_ENGINE])
+    assert.deepEqual(run.rt.botPresetNotice(binding.id), { state: 'updated', base: 'standard' })
+    const copy = readCopyFile(home, binding)
+    assert.equal(copy.revision, hashOf(standardRows({ engine: false })))
+    assert.equal(copy.plugins.some(row => row.name === BASE_ENGINE), false)
+    await run.close()
+  } finally { removeHome(home) }
+})
+
+test('a new-style binding whose copy file is corrupt rebuilds from the current baseline', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  try {
+    const binding = { id: 'anbot-preset-broken-file', base: 'standard' }
+    mkdirSync(join(home, 'preset-copies'), { recursive: true })
+    writeFileSync(copyFile(home, binding), '- id: [unclosed\n', 'utf8')
+    const run = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
+    await run.rt.ensureBotPreset(binding)
+    const plugins = run.registry.active.get(binding.id).plugins
+    assert.deepEqual(engineNames(plugins), [BASE_ENGINE])
+    assert.deepEqual(run.rt.botPresetNotice(binding.id), { state: 'updated', base: 'standard' })
+    assert.equal(readCopyFile(home, binding).revision, hashOf(standardRows({ engine: false })))
+    await run.close()
+  } finally { removeHome(home) }
+})
+
+test('the update action refuses a copy id outside the generated shape', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  try {
+    const running = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
+    await assert.rejects(running.rt.refreshBotPreset({ id: 'anbot-preset-../../outside', base: 'standard' }), /Invalid Bot preset ID/u)
+    assert.equal(existsSync(join(home, 'outside.yml')), false)
+    await running.close()
+  } finally { removeHome(home) }
+})
+
+test('a Bot preset that DSH cannot load leaves no copy file behind', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  try {
+    const broken = open(home, documentsOf({ standard: standardRows({ engine: false }) }), { failOn: row => row.name === '@deepseek-ai/dsh-persona' })
+    await assert.rejects(broken.rt.createBotPreset('standard'), /could not load the Bot preset|broken/u)
+    assert.equal(existsSync(join(home, 'preset-copies')) ? readdirSync(join(home, 'preset-copies')).length : 0, 0)
+    await broken.close()
+  } finally { removeHome(home) }
+})
+
+test('a legacy binding that migrates drops its revision from state.json', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  try {
+    const standard = standardRows({ engine: false })
+    const binding = { id: 'anbot-preset-legacy', base: 'standard', revision: hashOf(standard) }
+    writeFileSync(join(home, 'state.json'), JSON.stringify({
+      version: 1, mainBotIds: ['b'],
+      bots: { b: { id: 'b', sessionId: 's', name: 'B', role: '', instructions: '', createdAt: 1, presetBinding: binding } },
+      rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, exchanges: [], exchangeTurns: {}, revision: 1,
+    }))
+    const run = open(home, documentsOf({ standard }))
+    await run.rt.load()
+    // load restores the bindings of the saved team.
+    const saved = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
+    assert.equal(saved.bots.b.presetBinding.revision, undefined)
+    assert.equal(existsSync(copyFile(home, binding)), true)
+    assert.deepEqual(engineNames(run.registry.active.get(binding.id).plugins), [BASE_ENGINE])
+    await run.close()
   } finally { removeHome(home) }
 })
 

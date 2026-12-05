@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +14,16 @@ const PRESETS = fileURLToPath(new URL('presets/', import.meta.resolve('@deepseek
 const GOAL_NAMES = new Set(['@deepseek-ai/dsh-command-goal', '@deepseek-ai/dsh-tool-goal'])
 const ENGINE = 'ds-bot/workflow-engine'
 const BASE_ENGINE = '@deepseek-ai/dsh-workflow-ptc'
+// The app's own installation resolves the plugin rows its preset mounts.
+const requireFromApp = createRequire(fileURLToPath(new URL('../package.json', import.meta.url)))
+const resolvesHere = (name) => {
+  if (name.startsWith('cordis:')) return true
+  try { requireFromApp.resolve(name); return true } catch { return false }
+}
+const pluginNames = (rows) => rows.flatMap(row => [
+  ...(row?.name === undefined || row.name.startsWith('cordis:') ? [] : [row.name]),
+  ...(row?.group === true && Array.isArray(row.config) ? pluginNames(row.config) : []),
+])
 
 // The dsh-web-app bundle's preset patches, as the app's own launch reads them.
 const realLayers = readdirSync(PRESETS).filter(name => name.endsWith('.patch.yml'))
@@ -141,6 +152,23 @@ describe('goalPatch', () => {
   test('does nothing when no preset carries goal rows', () => {
     const preset = { insert: [{ id: 'preset-free', name: '@deepseek-ai/dsh-agent-preset', config: { plugins: [{ id: 'tool-fs', name: '@deepseek-ai/dsh-tool-fs' }] } }] }
     assert.equal(goalPatch(track({ layers: [{ packageName: 'x', packageDir: '', patchPaths: [], patches: [preset] }] }), false), undefined)
+  })
+
+  test('the default overlay mounts only plugin specifiers this installation resolves', () => {
+    const rows = goalPatch(track())
+    const standard = rows.find(row => row.id === 'preset-standard')
+    assert.ok(standard)
+    for (const name of pluginNames(standard.config.plugins)) {
+      // The launch failure this guards: a default mount of ds-bot/workflow-engine
+      // before its plugin exists leaves the standard preset broken.
+      assert.equal(resolvesHere(name), true, `${name} does not resolve from this installation`)
+    }
+  })
+
+  test('the default overlay leaves the engine row unmounted', () => {
+    const standard = goalPatch(track()).find(row => row.id === 'preset-standard')
+    assert.equal(countEngineRows(standard.config.plugins, ENGINE), 0)
+    assert.equal(countEngineRows(standard.config.plugins, BASE_ENGINE), 1)
   })
 
   test('a profile-patch edit to a preset survives, minus the goal rows', () => {

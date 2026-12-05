@@ -808,7 +808,7 @@ export const JA = {
   "Sign-in unknown": "サインイン状態不明",
   "Command not found": "コマンドが見つかりません",
   'Agent preset': 'エージェントプリセット',
-  'The Agent preset {base} changed. This Bot keeps the copy it was made with; it can be updated.': 'エージェントプリセット {base} が変更されました。この Bot は作成時のコピーを使い続けます。更新できます。',
+  'The Agent preset {base} changed. This Bot keeps the copy it was made with; Update preset applies the new one the next time this Bot opens a Session.': 'エージェントプリセット {base} が変更されました。この Bot は作成時のコピーを使い続けます。更新は、この Bot が次にセッションを開いたときに反映されます。',
   'The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.': 'エージェントプリセット {base} が変更され、保存されたコピーを読み込めませんでした。この Bot は新しいプリセットを使います。',
   'Update preset': 'プリセットを更新',
   "Looking for agent CLIs…": "エージェント CLI を検索中…",
