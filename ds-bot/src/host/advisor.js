@@ -358,7 +358,7 @@ export function install(rt) {
     return { opinion, usage }
   }
 
-  async function reviewRequest({ botId, sessionId, trigger = 'manual', detail, agent, turn }) {
+  async function reviewRequest({ botId, sessionId, trigger = 'manual', detail, agent }) {
     const bot = rt.botOf(botId)
     const reason = skipReason(bot, trigger)
     if (reason !== undefined) return { reviewed: false, reason, usage: bot === undefined ? undefined : usageView(rt, bot) }

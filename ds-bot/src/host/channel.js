@@ -1039,7 +1039,7 @@ export function install(rt) {
           await rt.load()
           const bot = rt.botOf(String(body.botId ?? ''))
           if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
-          return ok(await rt.advisorReview({ botId: bot.id, sessionId: body.sessionId === undefined ? undefined : String(body.sessionId), trigger: 'manual' }))
+          return ok(await rt.advisorReview({ botId: bot.id, sessionId: typeof body.sessionId === 'string' && body.sessionId !== '' ? body.sessionId : undefined, trigger: 'manual' }))
         }
         case 'memory-view':
         case 'memory-ask':
