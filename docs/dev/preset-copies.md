@@ -8,7 +8,7 @@ This piece is the #67 half that changes what a Bot's Agent preset copy stores, a
 sh scripts/setup.sh --plugin-only
 node -p "require('./ds-bot/dev/harness/node_modules/@deepseek-ai/dsh/package.json').version"   # 0.2.2-rc.5
 cd ds-bot && DSH_HARNESS="$PWD/dev/harness" node --import ./test/harness-resolve.mjs --import ./test/drain.mjs --test test/bot-preset-copies.test.js
-cd ../app && npm test -- --test-name-pattern goal
+cd ../app && node --import ./test/reset-env.mjs --test test/goal-patch.test.mjs
 ```
 
 The full gate from the worktree root:
