@@ -59816,8 +59816,10 @@ var DEX_CSS = `
 .bt-dex-grade[data-g=A] circle.ring,.bt-dex-grade[data-g=A] b{color:var(--bt-ink);stroke:var(--bt-ink)}
 .bt-dex-start{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;color:var(--bt-ink-3);font-size:8px;line-height:10px;font-style:normal;letter-spacing:.02em}
 .bt-dex-next{color:var(--bt-ink-2)!important}
-.bt-dex-dimlist{display:flex;flex-direction:column;gap:2px;margin:14px -6px 0}
-.bt-dex-dimbutton{width:100%;display:grid;grid-template-columns:56px minmax(0,1fr) 24px;gap:8px;align-items:center;padding:6px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer;transition:background-color .12s ease}
+/* The dimension rows stay inside the sheet: the specimen scrolls, so a row that bleeds past
+   its edge is cut on the left and makes the column scroll on the right. */
+.bt-dex-dimlist{display:flex;flex-direction:column;gap:2px;margin:14px 0 0}
+.bt-dex-dimbutton{width:100%;display:grid;grid-template-columns:56px minmax(0,1fr) 24px;gap:8px;align-items:center;padding:6px 0;border:0;border-radius:8px;background:transparent;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer;transition:background-color .12s ease}
 .bt-dex-dimbutton:hover{background:var(--bt-hover)}
 .bt-dex-dimbutton span:first-child{font-size:11px;line-height:14px}
 .bt-dex-dimbutton[data-zero] span:first-child,.bt-dex-dimbutton[data-zero] em{color:var(--bt-ink-3)}
