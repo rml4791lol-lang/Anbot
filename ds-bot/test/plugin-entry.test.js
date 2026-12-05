@@ -32,6 +32,21 @@ test('plugin.js declares the host\'s name and services', async () => {
   assert.deepEqual(entry.inject, host.inject)
 })
 
+// The second entry, like web-search.js: its own package export, its files shipped, and a
+// plugin declaration DSH can load from a preset row (`ds-bot/workflow-engine`).
+test('the workflow-engine entry is a package subpath with a loadable plugin shape', async () => {
+  const pkg = JSON.parse(read('package.json'))
+  assert.equal(pkg.exports['./workflow-engine'], './workflow-engine.js')
+  assert.ok(pkg.files.includes('workflow-engine.js'))
+  assert.ok(pkg.files.includes('src/workflow-engine/'))
+  const entry = await import('../workflow-engine.js')
+  assert.equal(entry.name, 'workflow-engine')
+  assert.deepEqual(entry.inject, ['subagents', 'ptcRuntime', 'sandboxPolicy', 'workingDirectory'])
+  assert.equal(typeof entry.apply, 'function')
+  assert.equal(entry.ENGINE_NAME, 'ds-bot/workflow-engine')
+  assert.equal(entry.ENGINE_SWITCHES.length, 7)
+})
+
 // A real child process whose loader makes index.js throw on load, as a dependency
 // resolved to another version did in #1237: plugin.js still imports, and the
 // failure arrives through `apply`, where DSH records a failed activation.
