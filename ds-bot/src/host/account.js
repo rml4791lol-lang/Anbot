@@ -417,7 +417,7 @@ export function install(rt) {
     const listed = declared.includes(config.defaultModel)
     const ready = signedIn && keyed && listed && session.modelReason === undefined
     const reason = !signedIn ? 'Sign in to your account'
-      : !keyed ? 'The model route has no key'
+      : !keyed ? 'The models are not connected yet'
         : session.modelReason ?? (listed ? undefined : 'The default model is not on this account')
     return {
       configured: true,

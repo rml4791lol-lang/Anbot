@@ -6,19 +6,28 @@ import { build } from 'esbuild'
 
 const bundle = await build({
   stdin: {
-    contents: "export * from './src/client/model-menu.js'\nexport { stepMenuFocus } from './src/client/motion.js'",
+    contents: "export * from './src/client/model-menu.js'\nexport { stepMenuFocus } from './src/client/motion.js'\nexport { createAccountStore, needsGreeting, quotaText, Greeting } from './src/client/greeting.js'\nexport * from './src/client/entrance.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'node', write: false,
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
 const module = { exports: {} }
+// The timers the bundle asks for are kept here: a test runs one, and sees that it was cleared.
+const intervals = new Set()
+const timeouts = new Set()
+let react
 const sandbox = {
   document: { activeElement: null },
   module, exports: module.exports,
+  getComputedStyle: node => ({ display: node.contents ? 'contents' : 'block' }),
+  setInterval: (run) => { intervals.add(run); return run },
+  clearInterval: (run) => intervals.delete(run),
+  setTimeout: (run) => { timeouts.add(run); return run },
+  clearTimeout: (run) => timeouts.delete(run),
   require: name => {
     const platform = {
-      react: { Fragment: 'fragment', createContext: (initial) => { const ctx = { value: initial }; ctx.Provider = ({ value, children }) => { ctx.value = value; return children }; return ctx }, useContext: ctx => ctx.value, useMemo: make => make(), useCallback: fn => fn, useId: () => 'dv-id', useSyncExternalStore: (subscribe, getSnapshot) => getSnapshot(), 
+      react: react ??= { Fragment: 'fragment', createContext: (initial) => { const ctx = { value: initial }; ctx.Provider = ({ value, children }) => { ctx.value = value; return children }; return ctx }, useContext: ctx => ctx.value, useMemo: make => make(), useCallback: fn => fn, useId: () => 'dv-id', useSyncExternalStore: (subscribe, getSnapshot) => getSnapshot(), 
         createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat(Infinity) }),
         useState: initial => [initial, () => {}],
         useEffect: () => {},
@@ -357,4 +366,580 @@ test('the Default mark, the tick and the pick stay on the open group\'s rows', (
   assert.equal(nodes(rows[1], node => node.props?.className === 'bt-model-tick')[0].children[0], null)
   rows[1].props.onClick()
   assert.deepEqual(picked, ['official/pro'])
+})
+
+// ---- The greeting (the first screen of the first Main Bot) and the entrance ----
+const {
+  createAccountStore, needsGreeting, quotaText, Greeting, StarCluster, SPOTS, calmMotion, livelyMotion,
+  holdForEntrance, entranceHeld, entrancePlan, composerOf, playEntrance, restingBox, handoffOf, parkFigure,
+  FLIGHT, flightPath, starStarts, flyFigure, fadeFigure, ENTRANCE_CSS,
+} = module.exports
+
+// The greeting keeps state and runs effects, so for its tests the React stand-in gets slots;
+// a render also runs the effects whose inputs changed, as a commit does.
+const stateless = { ...react }
+function mount(component, props) {
+  const slots = []
+  const effects = []
+  let cursor = 0
+  Object.assign(react, {
+    useState(initial) {
+      const i = cursor++
+      if (!(i in slots)) slots[i] = { value: typeof initial === 'function' ? initial() : initial }
+      return [slots[i].value, (next) => { slots[i].value = typeof next === 'function' ? next(slots[i].value) : next }]
+    },
+    useRef(initial) {
+      const i = cursor++
+      if (!(i in slots)) slots[i] = { value: { current: initial } }
+      return slots[i].value
+    },
+    useEffect(effect, deps) {
+      const i = cursor++
+      const last = slots[i]
+      if (last?.deps && deps.every((value, index) => Object.is(value, last.deps[index]))) return
+      effects.push(() => {
+        last?.cleanup?.()
+        const cleanup = effect()
+        slots[i] = { deps, cleanup: typeof cleanup === 'function' ? cleanup : undefined }
+      })
+    },
+  })
+  const view = { props }
+  return {
+    view,
+    render: () => {
+      cursor = 0
+      const tree = component(view.props)
+      for (const effect of effects.splice(0)) effect()
+      return tree
+    },
+    unmount: () => {
+      for (const slot of slots) slot?.cleanup?.()
+      Object.assign(react, stateless)
+    },
+  }
+}
+const settle = () => new Promise(resolve => setImmediate(resolve))
+const words = node => (node === null || node === undefined || typeof node === 'boolean' ? ''
+  : Array.isArray(node) ? node.map(words).join('')
+    : typeof node === 'object' ? words(node.children) : String(node))
+const buttonsOf = tree => nodes(tree, node => node.type === 'button')
+const buttonOf = (tree, label) => buttonsOf(tree).find(node => words(node) === label)
+const ofClass = (tree, className) => nodes(tree, node => String(node.props.className ?? '').split(' ').includes(className))
+const inputsOf = tree => nodes(tree, node => node.type === 'input')
+
+const chief = { id: 'chief', name: 'Chief' }
+const quota = { remaining: 750000, unit: 'USD', perUnit: 500000 }
+const statusOf = extra => ({ configured: true, name: 'Anbot', signedIn: false, email: '', quota: null, model: undefined, modelCount: 0, keyConfigured: false, ready: false, step: 'code', ...extra })
+const served = [{ ref: 'anbot-account/account-model-1', name: 'Account Model 1' }]
+function greeting({ status = statusOf(), actions = {}, onOwn = () => {} } = {}) {
+  // As on the host, asking for the status answers what was last set.
+  const store = createAccountStore({ accountStatus: async () => store.getSnapshot(), ...actions })
+  store.set(status)
+  const view = mount(Greeting, { bot: chief, sessionId: chief.id, roster: { models: served }, account: store, actions, onOwn })
+  return { ...view, store, tree: view.render() }
+}
+// To the code field: open the card, type an email, ask for the code.
+async function toCode(view) {
+  buttonOf(view.render(), 'Sign in to your account').props.onClick()
+  inputsOf(view.render())[0].props.onChange({ target: { value: 'me@example.com' } })
+  buttonOf(view.render(), 'Send code').props.onClick()
+  await settle()
+  return view.render()
+}
+const typeCode = (tree, value) => inputsOf(tree)[0].props.onChange({ target: { value } })
+
+test('the first Main Bot opens on the greeting only where the account is set up and nobody is signed in', () => {
+  const status = statusOf()
+  assert.equal(needsGreeting(status, chief, 'chief'), true)
+  assert.equal(needsGreeting(status, { ...chief, model: 'anbot-account/account-model-1' }, 'chief'), true)
+  assert.equal(needsGreeting(status, { ...chief, model: 'official/flash' }, 'chief'), false)
+  assert.equal(needsGreeting(status, { id: 'writer', name: 'Writer' }, 'chief'), false)
+  assert.equal(needsGreeting(statusOf({ signedIn: true }), chief, 'chief'), false)
+  assert.equal(needsGreeting({ configured: false, pending: true }, chief, 'chief'), false)
+  assert.equal(needsGreeting({ configured: false, pending: false }, chief, 'chief'), false)
+  assert.equal(needsGreeting(undefined, chief, 'chief'), false)
+  assert.equal(needsGreeting(status, undefined, 'chief'), false)
+})
+
+test('the quota reads the way the service counts it, and nothing is estimated', () => {
+  assert.equal(quotaText({ remaining: 750000, unit: 'USD', perUnit: 500000 }), '$1.50')
+  assert.equal(quotaText({ remaining: 1300000, unit: 'tokens' }), '1.3M tokens')
+  assert.equal(quotaText({ remaining: 1250000, unit: 'tokens' }, 'zh-CN'), '125万 tokens')
+  // Money without its unit price is counted in tokens.
+  assert.equal(quotaText({ remaining: 12, unit: 'USD' }), '12 tokens')
+  assert.equal(quotaText(undefined), '')
+  assert.equal(quotaText({}), '')
+  assert.equal(quotaText({ remaining: Number.NaN }), '')
+})
+
+test('the account store asks once at a time, tells its readers, and keeps what it knows when a later ask fails', async () => {
+  let asks = 0
+  const store = createAccountStore({ accountStatus: async () => { asks++; return statusOf() } })
+  assert.deepEqual({ ...store.getSnapshot() }, { configured: false, pending: true })
+  const seen = []
+  const stop = store.subscribe(() => seen.push(store.getSnapshot().signedIn))
+  await Promise.all([store.read(), store.read({ fresh: true })])
+  assert.equal(asks, 1)
+  assert.deepEqual(seen, [false])
+  stop()
+  store.set(statusOf({ signedIn: true, ready: true }))
+  assert.deepEqual(seen, [false])
+  assert.deepEqual({ ...store.getSnapshot() }, { ...statusOf({ signedIn: true, ready: true }), pending: false })
+  const failing = createAccountStore({ accountStatus: async () => { throw new Error('down') } })
+  await failing.read()
+  assert.deepEqual({ ...failing.getSnapshot() }, { configured: false, pending: false })
+  failing.set(statusOf())
+  await failing.read()
+  assert.deepEqual({ ...failing.getSnapshot() }, { ...statusOf(), pending: false })
+  const none = createAccountStore({})
+  await none.read()
+  assert.deepEqual({ ...none.getSnapshot() }, { configured: false, pending: false })
+})
+
+test('the greeting says who the Bot is and offers the sign-in, with the model card as the other way', () => {
+  let own = 0
+  const view = greeting({ onOwn: () => { own++ } })
+  assert.equal(ofClass(view.tree, 'bt-greet-bubble').length, 1)
+  assert.deepEqual(nodes(view.tree, node => node.type === 'p').map(words), [
+    "Hi, I'm Chief. Tell me what you want to get done.",
+    'I have a team of Bots that do the work for you.',
+    'One step before we start: sign in to your account, and your models and quota are set up for you.',
+  ])
+  assert.deepEqual(buttonsOf(view.tree).map(words), ['Sign in to your account', 'Use my own model'])
+  assert.equal(buttonOf(view.tree, 'Sign in to your account').props.className, 'bt-q-submit')
+  // No key, no token and no registration: the account is an email and a code.
+  assert.doesNotMatch(words(view.tree), /key|token|register|password/iu)
+  buttonOf(view.tree, 'Use my own model').props.onClick()
+  assert.equal(own, 1)
+  view.unmount()
+})
+
+test('the sign-in is an email and a code: the sixth digit signs in, and the Bot is set up', async () => {
+  const sent = []
+  const signed = []
+  const drafted = []
+  const opened = []
+  const actions = {
+    accountSendCode: async (email) => { sent.push(email) },
+    accountSignIn: async (body) => {
+      signed.push({ ...body })
+      return statusOf({ signedIn: true, email: body.email, ready: true, quota, model: { id: 'account-model-1', ref: 'anbot-account/account-model-1' }, modelCount: 2 })
+    },
+    refreshModels: async () => {},
+    draftPrompt: (session, text) => drafted.push([session, text]),
+    selectPanel: panel => opened.push(panel),
+  }
+  const view = greeting({ actions })
+  buttonOf(view.tree, 'Sign in to your account').props.onClick()
+  let tree = view.render()
+  assert.equal(ofClass(tree, 'bt-greet-login').length, 1)
+  assert.deepEqual(buttonsOf(tree).map(words), ['', 'Send code'])
+  assert.deepEqual(inputsOf(tree).map(input => [input.props.type, input.props.autoComplete]), [['email', 'email']])
+  // Nothing is sent for an email that was not typed.
+  assert.equal(buttonsOf(tree)[1].props.disabled, true)
+  inputsOf(tree)[0].props.onChange({ target: { value: ' me@example.com ' } })
+  tree = view.render()
+  assert.equal(buttonsOf(tree)[1].props.disabled, false)
+  assert.deepEqual(sent, [])
+  buttonOf(tree, 'Send code').props.onClick()
+  assert.deepEqual(buttonsOf(view.render()).map(words), ['', 'Sending…'])
+  await settle()
+  tree = view.render()
+  assert.deepEqual(sent, [' me@example.com '])
+  assert.equal(words(ofClass(tree, 'bt-greet-mail')[0]), 'me@example.com')
+  assert.deepEqual(inputsOf(tree).map(input => [input.props.type, input.props.autoComplete, input.props.maxLength]), [['text', 'one-time-code', 6]])
+  assert.equal(words(ofClass(tree, 'bt-greet-note')[0]), 'We sent a six-digit code to me@example.com. It signs you in as soon as it is complete.')
+  assert.deepEqual(buttonsOf(tree).map(words), ['', 'Another email', 'Send again'])
+  // Fewer digits wait, and letters are dropped.
+  inputsOf(tree)[0].props.onChange({ target: { value: '24a68' } })
+  assert.deepEqual(signed, [])
+  assert.equal(inputsOf(view.render())[0].props.value, '2468')
+  inputsOf(view.render())[0].props.onChange({ target: { value: '246810' } })
+  assert.deepEqual(signed, [{ email: ' me@example.com ', code: '246810' }])
+  await settle()
+  tree = view.render()
+  assert.equal(words(ofClass(tree, 'bt-greet-line')[0]), 'Your models and quota are set up')
+  assert.ok(words(tree).includes('All set. You are on Account Model 1, with $1.50 left. Tell me the first thing you want to do.'))
+  assert.deepEqual(nodes(tree, node => node.type === 'strong').map(words), ['Account Model 1', '$1.50'])
+  assert.ok(!words(tree).includes('could not be read'))
+  assert.deepEqual(buttonsOf(tree).map(words), ['Look something up for me', 'Create a Bot that writes my copy', 'Open the workbench'])
+  buttonsOf(tree)[0].props.onClick()
+  buttonsOf(tree)[2].props.onClick()
+  assert.deepEqual(drafted, [['chief', 'Look something up for me']])
+  assert.deepEqual(opened, ['workbench'])
+  view.unmount()
+})
+
+test('while the host signs in, the line names the step that is on', async () => {
+  let status = statusOf()
+  let finish = () => {}
+  const view = greeting({
+    status,
+    actions: {
+      accountStatus: async () => status,
+      accountSendCode: async () => {},
+      accountSignIn: () => new Promise((resolve) => { finish = resolve }),
+    },
+  })
+  typeCode(await toCode(view), '246810')
+  let tree = view.render()
+  const now = tree => words(ofClass(tree, 'bt-greet-now')[0])
+  const cluster = tree => nodes(tree, node => node.type === StarCluster)[0]
+  assert.equal(now(tree), 'Checking the code')
+  assert.equal(cluster(tree).props.count, 1)
+  assert.equal(cluster(tree).props.running, true)
+  for (const [step, word, count] of [['models', 'Preparing your models', 2], ['quota', 'Reading your quota', 3]]) {
+    status = statusOf({ signedIn: true, step })
+    view.store.set(status)
+    tree = view.render()
+    assert.equal(now(tree), word)
+    assert.equal(cluster(tree).props.count, count)
+  }
+  assert.ok(intervals.size > 0)
+  finish(statusOf({ signedIn: true, ready: true, step: 'quota' }))
+  await settle()
+  tree = view.render()
+  assert.equal(words(ofClass(tree, 'bt-greet-line')[0]), 'Your models and quota are set up')
+  assert.equal(intervals.size, 0)
+  view.unmount()
+})
+
+test('a wrong code keeps the card and says so; "Another email" and Close start over', async () => {
+  const actions = { accountSendCode: async () => {}, accountSignIn: async () => { throw new Error('The code is wrong') } }
+  const view = greeting({ actions })
+  typeCode(await toCode(view), '000000')
+  await settle()
+  let tree = view.render()
+  assert.deepEqual(ofClass(tree, 'bt-secret-error').map(words), ['The code is wrong'])
+  assert.equal(nodes(tree, node => node.props.role === 'alert').length, 1)
+  assert.equal(ofClass(tree, 'bt-greet-line').length, 0)
+  assert.deepEqual(buttonsOf(tree).map(words), ['', 'Another email', 'Send again'])
+  buttonOf(tree, 'Another email').props.onClick()
+  tree = view.render()
+  assert.equal(ofClass(tree, 'bt-greet-mail').length, 0)
+  assert.deepEqual(inputsOf(tree).map(input => input.props.autoComplete), ['email'])
+  assert.equal(ofClass(tree, 'bt-secret-error').length, 0)
+  buttonsOf(tree)[0].props.onClick()
+  assert.deepEqual(buttonsOf(view.render()).map(words), ['Sign in to your account', 'Use my own model'])
+  view.unmount()
+})
+
+test('a sign-in that left the models unset says why and offers to try again; signing out brings the greeting back', async () => {
+  let tries = 0
+  const actions = {
+    accountSendCode: async () => {},
+    accountSignIn: async () => statusOf({ signedIn: true, ready: false, reason: 'The model list could not be read' }),
+    accountPrepare: async () => { tries++; return statusOf({ signedIn: true, ready: true }) },
+  }
+  const view = greeting({ actions })
+  typeCode(await toCode(view), '246810')
+  await settle()
+  let tree = view.render()
+  assert.equal(words(ofClass(tree, 'bt-greet-now')[0]), 'The models could not be set up')
+  assert.equal(words(ofClass(tree, 'bt-greet-reason')[0]), 'The model list could not be read')
+  assert.deepEqual(buttonsOf(tree).map(words), ['Try again', 'Use my own model'])
+  buttonsOf(tree)[0].props.onClick()
+  await settle()
+  tree = view.render()
+  assert.equal(tries, 1)
+  assert.equal(words(ofClass(tree, 'bt-greet-line')[0]), 'Your models and quota are set up')
+  view.store.set(statusOf())
+  view.render()
+  assert.deepEqual(buttonsOf(view.render()).map(words), ['Sign in to your account', 'Use my own model'])
+  view.unmount()
+})
+
+test('a quota that could not be read is said, not guessed', async () => {
+  const actions = {
+    accountSendCode: async () => {},
+    accountSignIn: async () => statusOf({ signedIn: true, ready: true, model: { id: 'account-model-1' } }),
+  }
+  const view = greeting({ actions })
+  typeCode(await toCode(view), '246810')
+  await settle()
+  const text = words(view.render())
+  assert.ok(text.includes('All set. You are on account-model-1. Tell me the first thing you want to do.'))
+  assert.ok(text.includes('The quota could not be read just now.'))
+  assert.ok(!text.includes('$'))
+  view.unmount()
+})
+
+test('where the account is set up, the first Main Bot without a model opens on the greeting', () => {
+  const status = statusOf()
+  const views = []
+  const opened = (bot, { pending = false } = {}) => {
+    const store = createAccountStore({ accountStatus: async () => status })
+    if (!pending) store.set(status)
+    const actions = { accountStore: store, refreshModels: async () => {}, updateBot: async () => {} }
+    const view = mount(ModelChoiceDock, {
+      sessionId: bot.id,
+      useRoster: select => select({ ready: true, byId: { [bot.id]: bot }, models, defaultModel: models[0].ref, mainBotId: 'chief' }),
+      useAccount: () => store.getSnapshot(),
+      actions,
+    })
+    views.push(view)
+    view.render()
+    return { view, tree: view.render(), store, actions }
+  }
+  const greetingOf = tree => nodes(tree, node => node.type === Greeting)[0]
+  const first = opened(chief)
+  assert.ok(greetingOf(first.tree))
+  assert.equal(greetingOf(first.tree).props.bot, chief)
+  assert.equal(greetingOf(first.tree).props.account, first.store)
+  assert.equal(greetingOf(first.tree).props.actions, first.actions)
+  // "Use my own model" brings the model card back, for this chat.
+  greetingOf(first.tree).props.onOwn()
+  const own = first.view.render()
+  assert.equal(greetingOf(own), undefined)
+  assert.ok(buttonOf(own, 'DeepSeek Flash'))
+  // While the status is still being read, the chat waits instead of showing the model card.
+  assert.equal(opened(chief, { pending: true }).tree, null)
+  // A model of its own, a lost model and another Bot's chat keep what they had.
+  assert.equal(greetingOf(opened({ ...chief, model: 'official/flash' }).tree), undefined)
+  const lost = opened({ ...chief, model: 'gone/flash' })
+  assert.equal(greetingOf(lost.tree), undefined)
+  assert.ok(words(lost.tree).includes('flash is not available anymore.'))
+  assert.equal(greetingOf(opened({ id: 'writer', name: 'Writer' }).tree), undefined)
+  for (const view of views) view.unmount()
+})
+
+test('a star cluster holds up to twelve stars and twinkles the newest while work is on', () => {
+  const stars = props => [...StarCluster(props).children]
+  assert.equal(SPOTS.length, 12)
+  assert.equal(stars({ count: 0 }).length, 0)
+  assert.equal(stars({ count: 3 }).length, 3)
+  assert.equal(stars({ count: 99 }).length, 12)
+  assert.deepEqual(stars({ count: 3, running: true }).map(star => star.props.className), [undefined, undefined, 'bt-star-run'])
+  assert.deepEqual(stars({ count: 2 }).map(star => star.props.style['--bt-star-x']), ['3px', '11.5px'])
+  assert.equal(stars({ count: 1 })[0].props.style['--bt-star-y'], '3px')
+})
+
+test('the hand-off is taken only with a place, a size and a picture', () => {
+  const from = { x: 660, y: 377, size: 128, image: 'data:image/png;base64,AAAA', first: true }
+  assert.deepEqual({ ...handoffOf(from) }, from)
+  assert.equal(handoffOf({ ...from, first: 'yes' }).first, false)
+  for (const broken of [{ ...from, x: 'n/a' }, { ...from, size: 8 }, { ...from, image: 'https://example.com/a.png' }, { ...from, image: undefined }, null, 'x']) {
+    assert.equal(handoffOf(broken), undefined)
+  }
+})
+
+test('the figure leaves on a low arc, and the stars gather from under where she stood', () => {
+  const path = flightPath({ x: 660, y: 445 }, { x: 140, y: 182 })
+  assert.equal(path.bend.x, 660 + (140 - 660) * 0.365)
+  assert.equal(path.bend.y, 150)
+  assert.ok(flightPath({ x: 0, y: 100 }, { x: 400, y: 600 }).bend.y < 100)
+  assert.ok(flightPath({ x: 0, y: 600 }, { x: 400, y: 100 }).bend.y < 100)
+  const points = (centre, scale) => [...starStarts(centre, scale)].map(point => [point.x, point.y])
+  assert.deepEqual(points({ x: 660, y: 445 }, 1), [[660, 513.75], [588, 513.75], [732, 513.75]])
+  assert.deepEqual(points({ x: 660, y: 445 }, 0.5), [[660, 479.375], [624, 479.375], [696, 479.375]])
+})
+
+// A small page for the entrance: the column, the name row and the chat with the box the docks live in.
+function page() {
+  const made = []
+  const node = (className, children = [], extra = {}) => {
+    const it = {
+      className, children, style: {}, animations: [], hidden: false, parentElement: null, ...extra,
+      animate(frames, options) { it.animations.push({ frames, options }); return it.animations.at(-1) },
+      remove() { it.removed = true },
+    }
+    made.push(it)
+    for (const [index, child] of children.entries()) {
+      child.parentElement = it
+      child.nextElementSibling = children[index + 1] ?? null
+    }
+    it.firstElementChild = children[0] ?? null
+    it.lastElementChild = children.at(-1) ?? null
+    it.querySelector = selector => find(it, selector, false)
+    return it
+  }
+  const matches = (it, selector) => selector.split(',').some((part) => {
+    const [, target, not] = part.trim().match(/^(.*?)(?::not\((\.[\w-]+)\))?$/u)
+    const names = it.className.split(' ')
+    const cls = target.match(/^\.([\w-]+)$/u)?.[1]
+    const has = target.match(/^\[class\*="([^"]+)"\]$/u)?.[1]
+    const hit = cls ? names.includes(cls) : Boolean(has) && it.className.includes(has)
+    return hit && (!not || !names.includes(not.slice(1)))
+  })
+  const find = (it, selector, all) => {
+    const out = []
+    const walk = (current) => { for (const child of current.children) { if (matches(child, selector)) out.push(child); walk(child) } }
+    walk(it)
+    return all ? out : out[0] ?? null
+  }
+  const sideTop = node('bt-side-top', [node('bt-logo'), node('bt-account')], { contents: true })
+  const tile = node('bt-tile-wrap', [node('bt-tile')])
+  const entry = node('bt-side-entry')
+  const list = node('bt-list', [node('bt-row'), node('bt-row'), node('bt-row')])
+  const foot = node('bt-leftcol-foot')
+  const side = node('bt-side', [sideTop, tile, entry, node('bt-side-entry rail'), list, foot])
+  const chat = node('chat')
+  const dock = node('bt-model-dock', [node('bt-greet-line')])
+  const composer = node('composer-box')
+  const panel = node('dsh_mainPanel', [chat, node('docks', [dock, composer])])
+  const pill = node('bt-pill')
+  const root = node('root', [side, node('bt-top', [pill, node('bt-title')]), panel], { ownerDocument: { body: { dataset: {} } } })
+  root.querySelector = selector => find(root, selector, false)
+  root.querySelectorAll = selector => find(root, selector, true)
+  return { root, tile, entry, foot, pill, chat, dock, composer, made }
+}
+const plan = (root, first) => [...entrancePlan(root, first)].map(({ node, kind, at }) => [kind, at, node.className])
+
+test('the parts come in one after the other: on a first start the tile comes first, to catch the figure', () => {
+  const p = page()
+  // A box that draws nothing is skipped for the boxes inside it; the rail's entry is left out.
+  assert.deepEqual(plan(p.root, true), [
+    ['fade', 0, 'bt-logo'], ['fade', 0, 'bt-account'],
+    ['pop', 340, 'bt-tile-wrap'],
+    ['rise', 540, 'bt-side-entry'],
+    ['rise', 650, 'bt-row'], ['rise', 674, 'bt-row'], ['rise', 698, 'bt-row'],
+    ['fade', 840, 'bt-leftcol-foot'],
+    ['fade', 540, 'bt-pill'], ['fade', 540, 'bt-title'],
+    ['fade', 540, 'chat'],
+    ['lift', 880, 'bt-greet-line'],
+    ['rise', 1020, 'composer-box'],
+  ])
+  assert.deepEqual(plan(p.root, false), [
+    ['fade', 0, 'bt-logo'], ['fade', 0, 'bt-account'],
+    ['pop', 40, 'bt-tile-wrap'],
+    ['rise', 110, 'bt-side-entry'],
+    ['rise', 180, 'bt-row'], ['rise', 204, 'bt-row'], ['rise', 228, 'bt-row'],
+    ['fade', 300, 'bt-leftcol-foot'],
+    ['fade', 110, 'bt-pill'], ['fade', 110, 'bt-title'],
+    ['fade', 110, 'chat'],
+    ['lift', 340, 'bt-greet-line'],
+    ['rise', 460, 'composer-box'],
+  ])
+  // The composer is the box after the one the docks live in; without a dock it is found by its name.
+  assert.equal(composerOf(p.root, p.dock), p.composer)
+  assert.equal(composerOf({ querySelector: () => p.composer }, undefined), p.composer)
+  assert.deepEqual([...entrancePlan({ querySelector: () => null, querySelectorAll: () => [] }, true)], [])
+  // A dock that is closed lifts nothing.
+  p.dock.hidden = true
+  assert.ok(!plan(p.root, true).some(([kind]) => kind === 'lift'))
+})
+
+test('the parts are held invisible until their turn, and only fade where motion is off', () => {
+  const p = page()
+  playEntrance(p.root, { first: true })
+  const shown = [...entrancePlan(p.root, true)].map(({ node }) => [node.className, node.animations[0].options.delay, node.animations[0].options.duration, node.animations[0].options.fill])
+  assert.deepEqual(shown, [
+    ['bt-logo', 0, 150, 'backwards'], ['bt-account', 0, 150, 'backwards'],
+    ['bt-tile-wrap', 340, 430, 'backwards'],
+    ['bt-side-entry', 540, 200, 'backwards'],
+    ['bt-row', 650, 200, 'backwards'], ['bt-row', 674, 200, 'backwards'], ['bt-row', 698, 200, 'backwards'],
+    ['bt-leftcol-foot', 840, 150, 'backwards'],
+    ['bt-pill', 540, 150, 'backwards'], ['bt-title', 540, 150, 'backwards'],
+    ['chat', 540, 150, 'backwards'],
+    ['bt-greet-line', 880, 300, 'backwards'],
+    ['composer-box', 1020, 200, 'backwards'],
+  ])
+  assert.deepEqual([...p.tile.animations[0].frames].map(frame => frame.opacity), [0, 1, 1])
+  assert.equal(p.entry.animations[0].frames[0].transform, 'translateY(6px)')
+  assert.equal(p.entry.animations[0].frames[0].opacity, 0)
+  // Quiet motion: a short fade, nothing moves.
+  p.root.ownerDocument.body.dataset.btMotion = 'quiet'
+  assert.equal(calmMotion(p.root.ownerDocument), true)
+  for (const it of p.made) it.animations.length = 0
+  playEntrance(p.root, { first: true })
+  const fades = p.made.filter(it => it.animations.length > 0)
+  assert.equal(fades.length, shown.length)
+  for (const it of fades) {
+    assert.equal(it.animations[0].options.duration, 120)
+    assert.deepEqual([...it.animations[0].frames].map(frame => frame.opacity), [0, 1])
+  }
+  assert.equal(p.tile.animations[0].options.delay, 170)
+  delete p.root.ownerDocument.body.dataset.btMotion
+  assert.equal(calmMotion(p.root.ownerDocument), false)
+  p.root.ownerDocument.body.dataset.btMotion = 'lively'
+  assert.equal(livelyMotion(p.root.ownerDocument), true)
+  // The system's own setting counts the same way.
+  sandbox.document.body = { dataset: { btEffects: 'off' } }
+  assert.equal(calmMotion({ body: { dataset: {} } }), true)
+  delete sandbox.document.body
+})
+
+test('the entrance is held until the start window lets go', () => {
+  const doc = { documentElement: { dataset: {} } }
+  assert.equal(entranceHeld(doc), false)
+  holdForEntrance(doc)
+  assert.equal(doc.documentElement.dataset.btEnter, 'pre')
+  assert.equal(entranceHeld(doc), true)
+  assert.ok(ENTRANCE_CSS.includes('[data-bt-enter=pre] .bt-leftcol'))
+})
+
+test('the avatar is measured where the column comes to rest, not mid-slide', () => {
+  const column = { getBoundingClientRect: () => ({ left: -260, top: -8 }), offsetLeft: 60, offsetTop: 8 }
+  const mark = { getBoundingClientRect: () => ({ left: -200, top: 10, width: 40, height: 40 }), closest: () => column }
+  assert.deepEqual({ ...restingBox(mark) }, { left: 120, top: 26, width: 40, height: 40 })
+  const loose = { getBoundingClientRect: () => ({ left: 5, top: 6, width: 20, height: 22 }) }
+  assert.deepEqual({ ...restingBox(loose) }, { left: 5, top: 6, width: 20, height: 22 })
+})
+
+test('the parked figure flies into the avatar at half her size, the stars follow her in, and the avatar pops', async () => {
+  const node = (extra = {}) => {
+    const it = {
+      style: {}, animations: [], appended: [], attrs: {}, removed: false, ...extra,
+      setAttribute: (name, value) => { it.attrs[name] = value },
+      append: (child) => { it.appended.push(child) },
+      animate(frames, options) { it.animations.push({ frames, options, finished: Promise.resolve() }); return it.animations.at(-1) },
+      getAnimations: () => it.animations,
+      remove() { it.removed = true },
+    }
+    return it
+  }
+  const doc = { createElement: () => node(), createElementNS: () => node(), body: node() }
+  const from = { x: 660, y: 377, size: 128, image: 'data:image/png;base64,AAAA', first: true }
+  const parked = parkFigure(from, doc)
+  assert.equal(parked.layer.className, 'bt-enter-flight')
+  assert.equal(parked.layer.attrs['aria-hidden'], 'true')
+  assert.equal(parked.figure.src, from.image)
+  assert.deepEqual([parked.figure.style.width, parked.figure.style.height, parked.figure.style.transform], ['128px', '128px', 'translate(660px, 377px)'])
+  assert.deepEqual(doc.body.appended, [parked.layer])
+  // A hand-off without a picture parks nothing.
+  assert.equal(parkFigure({ ...from, image: 'https://example.com/a.png' }, doc), undefined)
+  assert.equal(doc.body.appended.length, 1)
+
+  const mark = node({ getBoundingClientRect: () => ({ left: 100, top: 50, width: 40, height: 40 }) })
+  const landed = flyFigure(parked, mark, doc)
+  assert.equal(mark.style.opacity, '0')
+  const [flight, giveWay] = parked.figure.animations
+  assert.equal(flight.frames.length, FLIGHT.frames + 1)
+  assert.equal(flight.options.duration, FLIGHT.ms)
+  assert.equal(flight.frames[0].transform, 'translate(660px,377px) scale(1,1)')
+  // She crouches where she stands before she leaves, and lands on the avatar's lower right at half her size.
+  assert.match(flight.frames[4].transform, /^translate\(660px,377px\) scale\(1\.0\d+,0\.9\d+\)$/u)
+  assert.equal(flight.frames.at(-1).transform, `translate(72px,${String(50 + 40 * 0.84 - 64)}px) scale(0.5,0.5)`)
+  assert.ok([...flight.frames].every(frame => frame.opacity === 1))
+  assert.deepEqual({ delay: giveWay.options.delay, duration: giveWay.options.duration }, { delay: FLIGHT.ms, duration: FLIGHT.settle })
+  const [figure, ...stars] = parked.layer.appended
+  assert.equal(figure, parked.figure)
+  assert.deepEqual(stars.map(star => [star.attrs.class, star.animations[0].options.delay, star.animations[0].options.duration]), [
+    ['bt-enter-star', 0, FLIGHT.ms + FLIGHT.starLag],
+    ['bt-enter-star', FLIGHT.starStep, FLIGHT.ms + FLIGHT.starLag],
+    ['bt-enter-star', FLIGHT.starStep * 2, FLIGHT.ms + FLIGHT.starLag],
+  ])
+  // The middle star gathers first, from under where she stood; a star thins out as it arrives.
+  assert.deepEqual(stars.map(star => star.animations[0].frames[0].transform), ['translate(717px,502.75px)', 'translate(645px,502.75px)', 'translate(789px,502.75px)'])
+  assert.equal(stars[0].animations[0].frames[0].opacity, 1)
+  assert.equal(stars[0].animations[0].frames.at(-1).opacity, 0)
+
+  await settle()
+  assert.equal(timeouts.size, 1)
+  for (const run of timeouts) run()
+  timeouts.clear()
+  assert.equal(parked.layer.removed, true)
+  assert.equal(mark.style.opacity, '')
+  assert.equal(mark.animations[0].frames[0].transform, 'scale(1.08, .92)')
+  assert.equal(await landed, true)
+
+  // Where nothing flies, the parked figure only fades.
+  const quiet = parkFigure(from, doc)
+  fadeFigure(quiet)
+  assert.deepEqual([...quiet.figure.animations[0].frames].map(frame => frame.opacity), [1, 0])
+  assert.equal(quiet.figure.animations[0].options.duration, 160)
+  assert.equal(timeouts.size, 1)
+  for (const run of timeouts) run()
+  assert.equal(quiet.layer.removed, true)
 })

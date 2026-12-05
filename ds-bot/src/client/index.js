@@ -50,6 +50,8 @@ import { CONNECTORS_PAGE_CSS } from './connectors-page.js'
 import { PROVIDERS_CSS } from './providers-page.js'
 import { LearningDock, LearningTurnTail, PendingLearning, LEARNING_CSS } from './learning-card.js'
 import { MODEL_CSS, ModelChoiceDock, DeepSeekSignIn } from './model-menu.js'
+import { createAccountStore, GREETING_CSS } from './greeting.js'
+import { ENTRANCE_CSS } from './entrance.js'
 import { BOT_SETTINGS_CSS } from './bot-settings.js'
 import { BOT_CONTRACT_CSS } from './bot-contract-editor.js'
 import { BOT_MODELS_CSS } from './bot-models-page.js'
@@ -911,6 +913,18 @@ export function apply(ctx) {
       actions.openSession(lead.id)
       if (reference !== undefined) setTimeout(() => reference.release(), 0)
     },
+    // A sentence into the composer of the chat that is open, as the greeting's starter
+    // buttons do: prepared on a borrowed reference, as above, and not sent.
+    draftPrompt: (sessionId, prompt) => {
+      if (typeof sessionId !== 'string' || sessionId === '' || typeof prompt !== 'string' || prompt === '') return
+      const input = ctx.get('conversation')?.input
+      let reference
+      try { reference = ctx.sessions.retain(sessionId, { source: 'greeting' }) } catch { reference = undefined }
+      if (reference !== undefined && typeof input?.requestDraftInitialization === 'function') {
+        try { input.requestDraftInitialization(reference.binding, { prompt, whenDraftExists: 'keep' }) } catch { /* a draft is a convenience */ }
+      }
+      if (reference !== undefined) setTimeout(() => reference.release(), 0)
+    },
     starSessionSource: (sessionId) => ctx.sessions.binding(sessionId)?.eventSource,
     starSessionEvents: (sessionId, cursor) => call('session-events', sessionEventsPayload(sessionId, cursor)),
     toggleSidebar: () => { ctx.layout.toggleSidebar() },
@@ -1243,7 +1257,10 @@ export function apply(ctx) {
       return () => { if (typeof off === 'function') off() }
     }, 'ds-bot: computer actions')
   }
-  const face = () => ({ actions, hooks: { roster, ui, starMap, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, settingsShellHeld, workflow, panelInfo: ctx.layout?.panelInfo } })
+  // The account's status as the interface keeps it: the first screen and the account menu read it.
+  const account = createAccountStore(actions)
+  actions.accountStore = account
+  const face = () => ({ actions, hooks: { roster, ui, account, starMap, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, settingsShellHeld, workflow, panelInfo: ctx.layout?.panelInfo } })
   // Since DSH 0.2.1-alpha.3 user text is drawn by rules and a content factory, not the
   // primitives' text projection; the user's bubble draws with either (user-message.js).
   const hostDrawsUserText = typeof ctx.uiConversation.userText?.register === 'function'
@@ -1550,6 +1567,7 @@ export function apply(ctx) {
     [STAR_CSS, 'star-map'],
     [LEAD_CSS, 'lead-page'],
     [BOT_CARD_CSS, 'bot-card'],
+    [GREETING_CSS + ENTRANCE_CSS, 'greeting'],
   ]
   // Settings outside Bot mode (Agent mode) brings Anbot's own rules and colors while it
   // shows; the shell overrides and DSH's tokens stay as Agent mode has them.

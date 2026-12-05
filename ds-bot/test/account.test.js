@@ -29,7 +29,6 @@ const TEAM = {
 function makeServices() {
   const store = new Map()
   const writes = []
-  const listeners = new Map()
   let revision = 0
   let pi = { user: {}, base: {} }
   const piValue = () => ({ providers: { ...pi.base.providers, ...pi.user.providers } })

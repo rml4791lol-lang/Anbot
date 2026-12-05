@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { t } from './i18n.js'
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloudDownloadIcon, CopyIcon, GaugeIcon, GlobeIcon, PaletteIcon, PersonIcon, SignInIcon, SignOutIcon, StackIcon, StarLineIcon, SwitchIcon } from './icons.js'
 import { stepMenuFocus, useViewport, viewBottom } from './motion.js'
+import { quotaText, useAccount } from './greeting.js'
 
 const NO_SUBSCRIBE = () => () => {}
 const NO_SNAPSHOT = () => null
@@ -78,6 +79,11 @@ function choicesOf({ actions, roster, locale, themeSource, localeSnapshot, theme
 
 export function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
   const session = useAccountSession(actions)
+  // Anbot's own account (greeting.js): who is signed in, how much quota is left, and the way out.
+  const account = useAccount(actions.accountStore)
+  useEffect(() => { void actions.accountStore?.read({ fresh: true }) }, [actions])
+  const anbot = account.configured === true ? account : null
+  const quota = anbot?.signedIn ? quotaText(anbot.quota) : ''
   const locale = actions.accountLocale ? actions.accountLocale() : null
   const localeSnapshot = useSnapshot(locale, NO_LOCALE)
   const themeSource = actions.accountTheme ?? null
@@ -121,6 +127,10 @@ export function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
   }, [level, onClose, anchorRef])
   useLayoutEffect(() => { if (level) menu.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true }) }, [level])
   const run = task => { onClose(); void Promise.resolve(task()).catch(error => actions.reportError?.(error, 'account menu')) }
+  const signOutAccount = async () => {
+    actions.accountStore?.set(await actions.accountSignOut())
+    await actions.refreshModels?.()
+  }
   const askSignOut = async () => {
     setSignOutError('')
     let state = 'none'
@@ -149,7 +159,8 @@ export function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
   const head = confirm !== null || level ? null : h('div', { className: 'bt-am-head' },
     h('span', { className: 'bt-account-face bt-am-face', 'aria-hidden': true }, h(PersonIcon)),
     h('div', { className: 'bt-am-who' },
-      session.name ? h('b', null, session.name) : null,
+      session.name ? h('b', null, session.name) : anbot?.signedIn ? h('b', { className: 'bt-am-mail' }, anbot.email ?? '') : null,
+      anbot?.signedIn ? h('span', { className: 'bt-am-path' }, quota === '' ? t('The quota could not be read just now.') : t('{quota} left', { quota })) : null,
       path ? h('span', { className: 'bt-am-path' },
         h('span', null, path),
         h('button', {
@@ -184,6 +195,8 @@ export function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
       : []),
     h('div', { key: 'sep-real', className: 'bt-menu-sep', role: 'separator' }),
     ...[
+      anbot?.signedIn ? h('button', { key: 'account-out', type: 'button', role: 'menuitem', onClick: () => run(signOutAccount) }, h(SignOutIcon), h('span', { className: 'bt-menu-label' }, t('Sign out of your account'))) : null,
+      anbot && !anbot.signedIn ? h('button', { key: 'account-in', type: 'button', role: 'menuitem', onClick: () => run(() => actions.openSession(roster?.mainBotId)) }, h(SignInIcon), h('span', { className: 'bt-menu-label' }, t('Sign in to your account'))) : null,
       typeof actions.openTeamActivity === 'function' ? h('button', { key: 'activity', type: 'button', role: 'menuitem', onClick: () => run(() => actions.openTeamActivity()) }, h(GaugeIcon), h('span', { className: 'bt-menu-label' }, t('Team activity'))) : null,
       typeof actions.setSurface === 'function' ? h('button', { key: 'agent', type: 'button', role: 'menuitem', onClick: () => run(() => actions.setSurface('agent')) }, h(SwitchIcon), h('span', { className: 'bt-menu-label' }, t('Classic Agent mode'))) : null,
       session.signedIn ? h('button', { key: 'signout', type: 'button', role: 'menuitem', onClick: () => { void askSignOut() } }, h(SignOutIcon), h('span', { className: 'bt-menu-label' }, session.accountT('signOut'))) : null,
@@ -224,6 +237,7 @@ export const ACCOUNT_MENU_CSS = `
 .bt-am-face{width:40px;height:40px;background:var(--bt-hover);color:var(--bt-ink-2)}
 .bt-am-who{flex:1;min-width:0}
 .bt-am-who b{display:block;font-size:15px;line-height:20px;font-weight:600}
+.bt-am .bt-am-mail{overflow-wrap:anywhere}
 .bt-am-path{display:flex;align-items:center;gap:4px;min-width:0;margin-top:1px;color:var(--bt-ink-2);font-size:12px;line-height:18px}
 .bt-am-path>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-am .bt-am-copy{display:grid;place-items:center;flex:none;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-2);cursor:pointer}
