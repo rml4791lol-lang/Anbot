@@ -229,6 +229,35 @@ test('a run-only Bot and a hand-off without a check count are graded on completi
   }
 })
 
+test('an unchanged poll still refreshes a grade the window changed, without a save', async (t) => {
+  const realNow = Date.now
+  const base = Math.floor(realNow() / 1000) * 1000
+  // 30 clean units then 14 failures: C at day 44, D once the old successes leave the
+  // 180-day window at day 209.
+  const units = [
+    ...Array.from({ length: 30 }, (_, index) => evidenceRow(`w:${index}`, 'anbot', base - (44 - (index + 1)) * DAY_MS, model)),
+    ...Array.from({ length: 14 }, (_, index) => evidenceRow(`f:${index}`, 'anbot', base - (44 - (31 + index)) * DAY_MS, model, { completion: false, fit: false })),
+  ]
+  const { call, home } = await start(t, TEAM, units)
+  let clock = base
+  Date.now = () => clock
+  t.after(() => { Date.now = realNow })
+  // The first read settles the runtime's own migrations/saves; the next one is the
+  // stable revision the window poll is compared with.
+  await call('state', {})
+  await new Promise(resolve => setTimeout(resolve, 30))
+  const first = await call('state', {})
+  assert.equal(first.value.grades.anbot, 'C')
+  const savedBefore = readFileSync(join(home, 'state.json'), 'utf8')
+  clock = base + 165 * DAY_MS
+  const second = await call('state', { since: first.value.revision, live: first.value.liveKey })
+  assert.equal(second.value.unchanged, true)
+  assert.notEqual(second.value.liveKey, first.value.liveKey)
+  assert.equal(second.value.grades.anbot, 'D')
+  assert.equal(second.value.bots, undefined, 'the full view is not sent again')
+  assert.equal(readFileSync(join(home, 'state.json'), 'utf8'), savedBefore, 'the refresh saved nothing')
+})
+
 test('dex-evidence pages the window newest first and hides the host field', async (t) => {
   const { call } = await start(t, TEAM, rows)
   const first = await call('dex-evidence', { id: 'anbot', page: 0, pageSize: 2 })

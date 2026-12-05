@@ -77417,6 +77417,19 @@ function apply(ctx) {
     if (value.memoryNews !== void 0) noteMemoryNews(value.memoryNews);
     const current2 = roster.getSnapshot();
     const live2 = {};
+    if (value.grades !== void 0 && current2.ready) {
+      const grades = value.grades ?? {};
+      const changed = current2.bots.some((bot) => (bot.grade ?? void 0) !== (grades[bot.id] ?? void 0));
+      if (changed) {
+        const bots = current2.bots.map((bot) => {
+          const { grade: _grade, ...rest } = bot;
+          return grades[bot.id] === void 0 ? rest : { ...rest, grade: grades[bot.id] };
+        });
+        const next = indexRoster({ ...current2, bots });
+        live2.bots = next.bots;
+        live2.byId = next.byId;
+      }
+    }
     if (value.secretStore !== void 0 && JSON.stringify(value.secretStore) !== JSON.stringify(current2.secretStore ?? {})) live2.secretStore = value.secretStore;
     if (value.secrets !== void 0 && JSON.stringify(value.secrets) !== JSON.stringify(current2.secrets ?? [])) live2.secrets = value.secrets;
     if (value.connectors !== void 0 && JSON.stringify(value.connectors) !== JSON.stringify(current2.connectors ?? [])) live2.connectors = value.connectors;

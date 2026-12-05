@@ -51,20 +51,38 @@ export function install(rt) {
 
   const gradeOf = (bot, rows, now) => {
     const current = modelOf(bot)
-    const since = Math.max(now - WINDOW_MS, Number.isFinite(bot?.modelChangedAt) ? bot.modelChangedAt : 0)
+    // Replay the whole history up to now (the model reset is a lower bound), not just
+    // the window: the expiry inside replayGrade is what takes a grade down when old
+    // evidence leaves; feeding only window rows would restart the replay from F.
+    const since = Number.isFinite(bot?.modelChangedAt) ? bot.modelChangedAt : 0
     const points = rows
-      .filter(row => row.model === current && row.atMs >= since)
+      .filter(row => row.model === current && row.atMs >= since && row.atMs <= now)
       .filter(row => row.completion !== null || (row.fit?.ok ?? null) !== null)
       .map(row => ({ at: row.atMs, completion: row.completion, fit: row.fit?.ok ?? null }))
     return evaluateGrade({ start: startOf(bot), points, now })
   }
 
   const windowOf = now => ({ since: now - WINDOW_MS, until: now })
+  // One ledger pass per view, grouped by Bot: the old per-Bot rowsForBot listed and
+  // stat'ed every evidence file once for each Bot.
+  const rowsThrough = now => (rt.growthEvidence?.listAll({ since: 0, until: now }) ?? [])
+  const byBot = rows => {
+    const map = new Map()
+    for (const row of rows) {
+      const list = map.get(row.botId)
+      if (list === undefined) map.set(row.botId, [row])
+      else list.push(row)
+    }
+    return map
+  }
   const rowsOf = (bot, now) => (rt.growthEvidence?.rowsForBot(bot.id, windowOf(now)) ?? [])
+  const rowsAllOf = (bot, now) => (rt.growthEvidence?.rowsForBot(bot.id, { since: 0, until: now }) ?? [])
 
-  const entryOf = (bot, now, activity, work) => {
-    const rows = rowsOf(bot, now)
-    const grade = gradeOf(bot, rows, now)
+  const entryOf = (bot, now, activity, work, evidence) => {
+    const rows = evidence?.rows ?? rowsOf(bot, now)
+    const grade = evidence?.grade ?? gradeOf(bot, rows, now)
+    // The card counts the window; the grade replay above reads all history.
+    const evidenceCount = rows.filter(row => row.atMs >= now - WINDOW_MS).length
     const tier = tierOf(bot.id)
     return {
       no: Number.isInteger(bot.dexNo) && bot.dexNo > 0 ? bot.dexNo : 0,
@@ -80,7 +98,7 @@ export function install(rt) {
       figure: null,
       grade: { letter: grade.letter, start: grade.start, cappedBy: grade.cappedBy },
       dims: grade.dims,
-      evidence: rows.length,
+      evidence: evidenceCount,
       windowDays: WINDOW_DAYS,
       form: null,
       shiny: false,
@@ -90,9 +108,9 @@ export function install(rt) {
   }
 
   const detailOf = (bot, now, activity, work) => {
-    const entry = entryOf(bot, now, activity, work)
-    const rows = rowsOf(bot, now)
+    const rows = rowsAllOf(bot, now)
     const grade = gradeOf(bot, rows, now)
+    const entry = entryOf(bot, now, activity, work, { rows, grade })
     const loadout = [...new Set([
       ...(Array.isArray(bot.skillShortlist) ? bot.skillShortlist.map(skill => skill?.name).filter(name => typeof name === 'string' && name !== '') : []),
       ...(Array.isArray(bot.packs) ? bot.packs.filter(name => typeof name === 'string') : []),
@@ -120,10 +138,11 @@ export function install(rt) {
     const wanted = typeof body.grade === 'string' && isGrade(body.grade.toUpperCase()) ? body.grade.toUpperCase() : undefined
     const evolvable = body.evolvable === true
     const search = typeof body.search === 'string' ? body.search.trim().toLowerCase() : ''
+    const grouped = byBot(rowsThrough(now))
     const entries = []
     for (const bot of Object.values(rt.state?.bots ?? {})) {
       if (bot === null || typeof bot !== 'object' || typeof bot.id !== 'string') continue
-      const entry = entryOf(bot, now, activity, work)
+      const entry = entryOf(bot, now, activity, work, { rows: grouped.get(bot.id) ?? [] })
       if (wanted !== undefined && entry.grade.letter !== wanted) continue
       if (evolvable && entry.offers.length === 0) continue
       if (search !== '') {
@@ -172,16 +191,20 @@ export function install(rt) {
     return null
   }
 
-  // The current grade for the state payload and the column's rings: the same read
-  // model the page uses, computed here and never stored on the Bot. A Bot whose
-  // dimensions have no applicable samples has no grade to show.
-  const gradeOfBot = (id) => {
-    const bot = botOf(String(id ?? ''))
-    if (bot === undefined) return undefined
-    const now = Date.now()
-    const grade = gradeOf(bot, rowsOf(bot, now), now)
-    return grade.dims.some(dim => dim.samples > 0) ? grade : undefined
+  // The current grade letters for the state payload, the column's rings and the live
+  // poll: one ledger pass grouped by Bot, the same read model the page uses, computed
+  // here and never stored. A Bot whose dimensions have no applicable samples has no
+  // grade to show.
+  const gradesFor = (at = Date.now()) => {
+    const grouped = byBot(rowsThrough(at))
+    const grades = {}
+    for (const bot of Object.values(rt.state?.bots ?? {})) {
+      if (bot === null || typeof bot !== 'object' || typeof bot.id !== 'string') continue
+      const grade = gradeOf(bot, grouped.get(bot.id) ?? [], at)
+      if (grade.dims.some(dim => dim.samples > 0)) grades[bot.id] = grade.letter
+    }
+    return grades
   }
 
-  rt.growthDex = Object.freeze({ list, detail, evidencePage, setRemark, gradeOfBot })
+  rt.growthDex = Object.freeze({ list, detail, evidencePage, setRemark, gradesFor })
 }

@@ -23,9 +23,11 @@ and the electron binary with `--remote-debugging-port`.
   is unassigned and lists under Anbot direct; a Bot with managers folds under
   `managers[0]`. Archived Bots leave their tier and list once under Archived. Folds are
   closed by default, and `inert` + `aria-hidden` while closed.
-- **Rows.** `BotRow` takes `compact` (26px avatar), `grade` (letter only when the host
-  gives one; none is seeded, so no circle appears) and `note` (a lead's line, else the
-  existing preview). More than one manager adds the chain mark.
+- **Rows.** `BotRow` takes `compact` (26px avatar), `grade` (the host's current grade
+  letter, from `growth-dex.js`; a Bot with no applicable evidence gets none and draws no
+  ring) and `note` (a lead's line, else the existing preview). The state view and the
+  live answer of an unchanged poll both carry `grades`, so a window that leaves the
+  180-day window refreshes the ring without a save. More than one manager adds the chain mark.
 - **Lead line.** `src/client/lead-line.js` reads `bot-routes` per lead and builds
   `{routes} paths · {count} in progress|blocked` or `{done}/{steps} done`; a lead without
   routes keeps its preview. The raw response is kept and retranslated on render.

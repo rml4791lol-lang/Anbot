@@ -32,7 +32,10 @@ A change to `index.js` or `src/host/` also runs the smoke bench from AGENTS.md.
 - `src/host/growth-dex.js` — the read model. Every call derives the card, detail and drill-down
   from `state.bots` and the evidence ledger; nothing is stored. `dexNo` is written at creation
   (`roster.js`) and migrated in `store.js` in createdAt order; a deleted number is never reused.
-  `remark` is the only user-written field.
+  `remark` is the only user-written field. `gradeOf` replays the model's whole history up to now
+  and lets `growth-grade.js` expire the 180-day window; feeding only window rows would restart the
+  replay at F. `gradesFor` reads the ledger once per view and groups by Bot, and `live()` carries
+  its letters, so an unchanged poll refreshes the column's ring when a day leaves the window.
 - Hooks: `handoffs.closeWork` calls `rt.noteGrowthHandoff`, the `group_goal` tool and
   `goalControl` stop call `rt.noteGrowthGoal`, and `workflow-runs.settle` calls
   `rt.noteGrowthRun`. A unit is written only when it has a verdict: typed hand-off checks, a
@@ -87,13 +90,17 @@ contract's fields only; the host's `model` is stripped. A read-only window serve
 reads and refuses `dex-remark` with `bot/read-only`.
 
 ## How it is verified
-- `test/growth-grade.test.js` — 25 tests; every row of the design note's simulation table and the
-  extra `grade-sim.py` scenarios, exact transition lists, `cappedBy`, `next`.
-- `test/growth-evidence.test.js` — 15 tests; the three sources, no-verdict not written, fit item
+- `test/growth-grade.test.js` — every row of the design note's simulation table and the
+  extra `grade-sim.py` scenarios, exact transition lists, `cappedBy`, `next`, the
+  downgrade-only expiry and the dimension with no samples.
+- `test/growth-evidence.test.js` — the three sources, no-verdict not written, fit item
   refs, idempotence in one process and after a restart, read-only, torn lines, and the
   hand-off/goal/run hooks end to end.
-- `test/growth-dex.test.js` — 9 tests; card fields and unsourced nulls, detail, page order, model
-  reset, remark save/clear, not-found, a read-only window, working status, dexNo on create/delete.
+- `test/growth-dex.test.js` — card fields and unsourced nulls, detail, page order, model
+  reset and `modelChangedAt`, remark save/clear and the 200-character limit, not-found,
+  a read-only window, working status, dexNo on create/delete, hidden and archived listing,
+  category search, run-only and no-check hand-offs, the state grade payload and the
+  unchanged-poll grade refresh without a save.
 - `test/dex-model.test.js` — contract shaping, defaults, filters, counts, sorting, evidence facts,
   empty answers.
 - `test/dex-view.test.js` — a fixed host through a stubbed `fetch`; cards, filters, search

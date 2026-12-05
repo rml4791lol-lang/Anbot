@@ -117,7 +117,7 @@ export function install(rt) {
   // changes the view without a new revision.
   const modelsKey = () => `${rt.cachedCatalog().map(entry => `${entry.ref}${entry.needsKey ? '!' : ''}${entry.reasoning ? `:${JSON.stringify(entry.reasoning)}` : ''}`).join(',')}|${rt.cachedDefault() ?? ''}`
   const publicCards = cards => Object.fromEntries(Object.entries(cards ?? {}).map(([sessionId, { imOrigin, ...card }]) => [sessionId, card]))
-  const view = () => ({
+  const view = (grades = rt.growthDex?.gradesFor?.() ?? {}) => ({
     revision: state.revision,
     workspaceId: state.workspaceId ?? null,
     // `mainBotId` is the first Main Bot, which the sidebar shows as its tile.
@@ -130,10 +130,9 @@ export function install(rt) {
       const tail = rt.chatTail(rt.chatOf(bot.id))
       const botTasks = rt.taskViewOf?.(state.bots[bot.id]) ?? []
       // The column's ring and the dex card read the same host-computed grade.
-      const growth = rt.growthDex?.gradeOfBot?.(bot.id)
       return {
         ...bot, sessionId: rt.chatOf(bot.id), parts: (segments ?? []).map(segment => segment.sessionId),
-        ...(growth === undefined ? {} : { grade: growth.letter }),
+        ...(grades[bot.id] === undefined ? {} : { grade: grades[bot.id] }),
         ...(botTasks.length > 0 ? { tasks: botTasks } : {}),
         ...(kickoff ? { waiting: true } : {}),
         // `engine` is the Bot's local-agent route, present only on abots.
@@ -206,7 +205,7 @@ export function install(rt) {
   // running; `work`: per Bot, the turn it runs and its tool; per group, the members whose
   // turn there runs; the approvals waiting; per Bot, who it waits for to hand back work;
   // and per Session, when its running turn began.
-  const live = () => ({
+  const live = (grades) => ({
     secretStore: rt.secretStoreStatus(),
     secrets: rt.secretsView(),
     activity: rt.activityView(),
@@ -230,6 +229,10 @@ export function install(rt) {
     // other dsh can quit while this window stays open and this host takes the lock
     // over — so a window learns that it may write again without a reload.
     readOnly: rt.readOnly() ?? null,
+    // A grade can change without a save when the 180-day window leaves a day behind;
+    // the state revision does not move, so the same letters ride on live() for the
+    // unchanged poll. Computed once per answer with the same read model as the page.
+    grades: grades ?? rt.growthDex?.gradesFor?.() ?? {},
     // Computer use live state: per-Bot control, leases, pending app cards and holds.
     // Named apart from the state view's `computer`: the live answer merges into the
     // same object and would wipe its `enabled` and `provider` fields.
@@ -254,8 +257,8 @@ export function install(rt) {
   let liveCache = null
   let activityArchiveCache = { key: null, lines: [], warnings: [] }
   const activityLedgerCache = new Map()
-  const liveAnswer = () => {
-    const value = live()
+  const liveAnswer = (grades) => {
+    const value = live(grades)
     const json = JSON.stringify(value)
     if (liveCache?.json === json) return liveCache
     return liveCache = { key: `${liveRun}:${++liveSeq}`, value, json }
@@ -466,7 +469,10 @@ export function install(rt) {
           if (readOnly === undefined) await rt.bootstrap()
           await rt.catalog()
           await rt.loadSecrets()
-          const answer = liveAnswer()
+          // One evidence pass for the answer, whether it is a full view or the live
+          // fields of an unchanged poll.
+          const grades = rt.growthDex?.gradesFor?.() ?? {}
+          const answer = liveAnswer(grades)
           const { api: _, ...remoteLive } = answer.value
           const liveValue = remote ? remoteLive : answer.value
           if (body.since === state.revision && (body.models === undefined || body.models === modelsKey())) {
@@ -474,7 +480,7 @@ export function install(rt) {
             return ok({ revision: state.revision, unchanged: true, liveKey: answer.key, ...liveValue })
           }
           // A phone asks for photos by reference and fetches each once (`avatar`).
-          const out = { ...view(), liveKey: answer.key, ...liveValue }
+          const out = { ...view(grades), liveKey: answer.key, ...liveValue }
           return ok(body.avatars === 'ref' ? rt.slimAvatars(out) : out)
         }
         case 'team-overview-insights':
