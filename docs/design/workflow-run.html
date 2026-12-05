@@ -625,28 +625,30 @@ td code,p code,li code{font:400 11.5px/1.5 var(--mono);padding:1px 4px;border-ra
 .run-card[data-more=true] .swim-fade{opacity:1}
 /* 窄卡（≤480）换用的步骤流：一步一行，空心点跑完点亮，连线两端渐隐 */
 .stp{display:flex;flex-direction:column;padding:8px 14px 10px}
-.stp-g{display:flex;align-items:center;gap:6px;height:24px;font-size:10px;line-height:12px;color:var(--bt-ink-3)}
+.stp-g{display:flex;align-items:center;gap:6px;min-height:24px;font-size:10px;line-height:12px;color:var(--bt-ink-3)}
+.stp-gt{min-width:0;overflow-wrap:anywhere}
 .stp-g::after{content:'';flex:1;height:.5px;background:var(--bt-line)}
 .stp-row{position:relative;display:flex;align-items:center;gap:8px;height:26px;padding-left:0}
 .stp-row::before{content:'';position:absolute;left:5px;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent 0,var(--bt-line-2) 7px,var(--bt-line-2) calc(100% - 7px),transparent 100%);opacity:.55}
-.stp-row:first-child::before{display:none}
-.stp-node{position:relative;z-index:1;flex:none;width:11px;height:11px;border-radius:999px;border:1.4px solid color-mix(in srgb,var(--bt-ink-3) 42%,transparent);background:var(--bt-card);display:flex;align-items:center;justify-content:center}
+.stp-row[data-first=true]::before{display:none}
+.stp-node{position:relative;z-index:1;flex:none;width:11px;height:11px;border-radius:999px;corner-shape:round;border:1.4px solid color-mix(in srgb,var(--bt-ink-3) 42%,transparent);background:var(--bt-card);display:flex;align-items:center;justify-content:center}
 .stp-node svg{width:7px;height:7px;color:#fff;display:none}
 .stp-row[data-s=done] .stp-node{background:var(--bt-green);border-color:var(--bt-green)}
 .stp-row[data-s=done] .stp-node svg{display:block}
 .stp-row[data-s=run] .stp-node{border-color:var(--bt-accent)}
-.stp-row[data-s=run] .stp-node::after{content:'';width:5px;height:5px;border-radius:999px;background:var(--bt-accent);animation:halo 1.6s var(--ease-s) infinite}
+.stp-row[data-s=run] .stp-node::after{content:'';width:5px;height:5px;border-radius:999px;corner-shape:round;background:var(--bt-accent);animation:halo 1.6s var(--ease-s) infinite}
 .stp-row[data-s=bad] .stp-node{border-color:var(--bt-danger)}
-.stp-row[data-s=bad] .stp-node::after{content:'';width:5px;height:5px;border-radius:999px;background:var(--bt-danger)}
+.stp-row[data-s=bad] .stp-node::after{content:'';width:5px;height:5px;border-radius:999px;corner-shape:round;background:var(--bt-danger)}
 .stp-av{flex:none;width:18px;height:18px;border-radius:999px;overflow:hidden;background:var(--bt-bubble)}
 .stp-av svg,.stp-av img{width:18px;height:18px;display:block}
 .stp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--bt-ink-3)}
+.stp-row[data-wait=true] .stp-name{padding-left:26px}
 .stp-row[data-s=done] .stp-name{color:var(--bt-ink-2)}
 .stp-row[data-s=run] .stp-name{color:var(--bt-ink);font-weight:600}
 .stp-row[data-s=bad] .stp-name{color:var(--bt-danger);font-weight:600}
 .stp-meta{flex:none;font-size:10px;line-height:12px;color:var(--bt-ink-3)}
 .stp-row[data-s=run] .stp-meta{color:var(--bt-accent)}
-.stp-more{display:flex;align-items:center;gap:4px;height:24px;font-size:10px;color:var(--bt-ink-3);padding-left:19px}
+.stp-more{display:flex;align-items:center;align-self:flex-start;height:24px;padding:0 0 0 19px;border:0;background:none;color:var(--bt-ink-3);font-family:inherit;font-size:10px;line-height:12px;text-align:left;cursor:pointer}
 
 
 .swim-grid{display:grid;grid-template-columns:repeat(var(--cols,7),minmax(var(--mc,97px),1fr));column-gap:10px;align-items:stretch;width:100%;box-sizing:border-box;padding:0 12px}
@@ -723,7 +725,9 @@ td code,p code,li code{font:400 11.5px/1.5 var(--mono);padding:1px 4px;border-ra
 .def-note{margin:8px 0 10px;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
 .def-acts{display:flex;gap:6px;justify-content:flex-end}
 .swim-f .soft.is-done{opacity:.55;pointer-events:none}
+.run-card[data-narrow=true] .swim-name,
 .run-card[data-narrow=true] .swim-meta{display:none}
+.run-card[data-narrow=true] .swim-state{font-size:13px;line-height:18px}
 .run-card[data-narrow=true] .swim-arts .art-chip{height:22px;font-size:10px;max-width:112px;padding:0 7px}
 .run-card[data-narrow=true] .swim-h .sw-chip{max-width:78px;overflow:hidden;text-overflow:ellipsis}
 
@@ -1221,6 +1225,8 @@ td code,p code,li code{font:400 11.5px/1.5 var(--mono);padding:1px 4px;border-ra
             <tr><td>步骤流的点</td><td>先空心（1.4px 线框）· 跑完填绿加白勾 · 正在跑的点里一个 5px 呼吸点 · 失败点红</td><td>点就是这一步的进度，不靠文字说「第几步」</td></tr>
             <tr><td>步骤流的连线</td><td>1px，上下各留 7px 渐隐，不碰节点</td><td>接满就成表格框；留空才像浮着的一条轨迹</td></tr>
             <tr><td>步骤流的成员</td><td>不画胶囊，一行里放 18px 头像 + 「谁 · 在做什么」</td><td>胶囊会把一步撑成三行；头像留着，才知道是谁在跑</td></tr>
+            <tr><td>步骤流的步数</td><td>一屏 6 步，跟随当前步（前面留 2 步）；底部「还有 N 步 · 全部展开」，点一下展开全部，再点收起</td><td>长运行先读当前这一段；要全貌时一次点开，不用一路滚</td></tr>
+            <tr><td>步骤流的待确认</td><td>空心点 + 待跑行，不显示时长，页脚写「待跑 N 个」</td><td>还没开始就没有耗时；数字说的是还要跑多少，不是已经跑了多久</td></tr>
             <tr><td>停止</td><td>页脚就地二次确认（确认停止 / 取消），已跑阶段与产物保留</td><td>停止不可逆，误触一次就是 24 分钟</td></tr>
             <tr><td>失败三类</td><td>工具被拒 → 去授权；超时 → 重试；上下文超限 → 换小批次</td><td>三种失败要的动作不同，不能都写「重试」</td></tr>
             <tr><td>保存重名 / 失败</td><td>重名先问覆盖；写入失败保留已填内容并给路径</td><td>定义是资产，不能悄悄丢掉</td></tr>
@@ -2038,9 +2044,14 @@ function stepCardHTML() {
     ['run', '归类员 · 归并重复主题', '现在', 'overalls'],
     ['todo', '审题员 · 标出功能请求', '', 'detective'],
     ['todo', '编辑主审 · 复核证据链', '', 'anbot'],
-  ].map(([s, name, meta, who]) => s === 'g'
-    ? `<div class="stp-g">${name}</div>`
-    : `<div class="stp-row" data-s="${s}"><span class="stp-node">${ICON.check}</span><span class="stp-av">${av(who, 18, false)}</span><span class="stp-name" title="${name}">${name}</span>${meta ? `<span class="stp-meta">${meta}</span>` : ''}</div>`).join('');
+  ]
+  let afterGroup = false
+  const body = rows.map(([s, name, meta, who]) => {
+    if (s === 'g') { afterGroup = true; return `<div class="stp-g"><span class="stp-gt">${name}</span></div>` }
+    const first = afterGroup
+    afterGroup = false
+    return `<div class="stp-row" data-s="${s}"${first ? ' data-first="true"' : ''}><span class="stp-node">${ICON.check}</span><span class="stp-av">${av(who, 18, false)}</span><span class="stp-name" title="${name}">${name}</span>${meta ? `<span class="stp-meta">${meta}</span>` : ''}</div>`
+  }).join('');
   return `<div class="run-card" data-expanded="true" data-xs="false" data-narrow="true" style="width:375px;max-width:375px">
     <div class="swim">
       <div class="swim-h">
@@ -2049,7 +2060,7 @@ function stepCardHTML() {
         <span class="swim-name">竞品 issue 调研与入库</span>
         <span class="swim-acts"><button class="iconbtn" aria-label="打开运行详情"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5h9v9M16.5 3.5L9 11M12 16.5h-8.5V8"/></svg></button></span>
       </div>
-      <div class="stp">${rows}<div class="stp-more">还有 70 步 · 全部展开</div></div>
+      <div class="stp">${body}<button class="stp-more">还有 70 步 · 全部展开</button></div>
       <footer class="swim-f"><div class="swim-arts"><span class="amore" style="margin:0">产物在本轮结束后出现</span></div><div class="swim-foot-acts"><button class="soft">暂停</button><button class="soft">停止运行</button></div></footer>
     </div>
   </div>`;

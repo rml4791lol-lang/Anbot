@@ -1,7 +1,7 @@
 import { call } from './api.js'
 import { isHex, inkText, paintCss } from './inks.js'
 import { DEFAULT_MASK, SHAPES, markupCache, maskOf, builtImage } from './characters.js'
-import { createSource, EMPTY_ROSTER, indexRoster, isAgentSession } from './sources.js'
+import { createSource, EMPTY_ROSTER, indexRoster, isAgentSession, withGrades } from './sources.js'
 import { teamActions } from './team-actions.js'
 import { themeCss, shellTokens, registry, registerShape, registerTheme, allThemes, layoutOf, effectsOf, widthOf, flatWidthOf } from './themes.js'
 import { readSkinSurfaceVars, writeSkinSurfaceVars } from './skin.js'
@@ -11,6 +11,8 @@ import { lookOf } from './mark.js'
 import { TeamSidebar, YouAvatar, AccountLauncher, FooterAccount, BrandMark, BrandName, BotReturn, SIDEBAR_CSS, RETURN_CSS, holdShellShortcuts } from './sidebar.js'
 import { ACCOUNT_MENU_CSS } from './account-menu.js'
 import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
+import { DEX_CSS, DexView } from './dex-view.js'
+import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
 import { PlanPanel, PLAN_PANEL_CSS } from './plan-panel.js'
 import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
@@ -255,6 +257,15 @@ export function apply(ctx) {
     const current = roster.getSnapshot()
     // Connector, capability, phone and MCP states change without a new revision.
     const live = {}
+    // A grade can move when the 180-day window leaves a day behind, without a save.
+    // The live poll carries the letters; put them on the Bot rows the column reads.
+    if (value.grades !== undefined) {
+      const graded = withGrades(current, value.grades ?? {})
+      if (graded !== null) {
+        live.bots = graded.bots
+        live.byId = graded.byId
+      }
+    }
     if (value.secretStore !== undefined && JSON.stringify(value.secretStore) !== JSON.stringify(current.secretStore ?? {})) live.secretStore = value.secretStore
     if (value.secrets !== undefined && JSON.stringify(value.secrets) !== JSON.stringify(current.secrets ?? [])) live.secrets = value.secrets
     if (value.connectors !== undefined && JSON.stringify(value.connectors) !== JSON.stringify(current.connectors ?? [])) live.connectors = value.connectors
@@ -1480,6 +1491,8 @@ export function apply(ctx) {
     [SIDEBAR_CSS, 'sidebar'],
     [ACCOUNT_MENU_CSS, 'account-menu'],
     [PHONE_PANEL_CSS, 'phone-panel'],
+    [DEX_CSS, 'dex'],
+    [WORKBENCH_CSS, 'workbench'],
     [PLAN_PANEL_CSS, 'plan-panel'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
     [LEARNING_CSS, 'learning'],
@@ -1570,6 +1583,12 @@ export function apply(ctx) {
     // The phone and the plans are pages of the main area, as the column's foot and
     // the account menu open them.
     () => shadow('main', { key: 'phone', inject: face }, PhonePanel),
+    // The workbench and each module's page: fixed entries in the column, never new rows.
+    () => shadow('main', { key: 'workbench', inject: face }, WorkbenchPanel),
+    ...MODULE_PAGE_IDS.map(id => () => shadow('main', { key: `module:${id}`, inject: face }, modulePage(id))),
+    // The dex is a page of the main area too; the column's fixed entry opens it.
+    () => shadow('main', { key: 'dex', inject: face }, DexView),
+    // The plans are a page of the main area, opened from the account menu.
     () => shadow('main', { key: 'plan', inject: face }, PlanPanel),
     () => shadow('settings.trigger', { priority: BOT_PRIORITY }, YouAvatar),
     // The whale wins the seat over a shell account plugin's own launcher (the

@@ -26,6 +26,7 @@ export function BotRuntime({ botId, sessionId, running, readOnly }) {
   const [error, setError] = useState(null)
   const [refresh, setRefresh] = useState(0)
   const [resuming, setResuming] = useState(false)
+  const [updating, setUpdating] = useState(false)
   useEffect(() => {
     const request = new AbortController()
     call('bot-runtime', { botId, sessionId }, request.signal).then(value => {
@@ -53,9 +54,24 @@ export function BotRuntime({ botId, sessionId, running, readOnly }) {
     } catch (failure) { setError(failure.message) }
     finally { setResuming(false) }
   }
+  const updatePreset = async () => {
+    setUpdating(true)
+    setError(null)
+    try {
+      await call('preset-update', { botId })
+      setRefresh(value => value + 1)
+    } catch (failure) { setError(failure.message) }
+    finally { setUpdating(false) }
+  }
+  const notice = view?.presetNotice
   return h('section', { 'aria-label': t('Session capabilities') },
     h('div', { className: 'bt-section-title' }, t('Session capabilities')),
     error ? h('p', { className: 'bt-error', role: 'alert' }, error) : null,
+    notice ? h('div', { className: 'bt-note', style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+      h('span', null, notice.state === 'updated'
+        ? t('The saved copy of the Agent preset {base} could not be read. This Bot now uses the current preset.', { base: notice.base })
+        : t('The Agent preset {base} changed. This Bot keeps the copy it was made with; Update preset applies the new one the next time this Bot opens a Session.', { base: notice.base })),
+      notice.state === 'changed' ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: readOnly || updating || running, onClick: () => void updatePreset() }, t('Update preset')) : null) : null,
     view?.recovery ? h('div', null,
       h('p', { className: 'bt-note', role: 'status' }, view.recovery === 'worktree-held'
         ? t('Recovery paused while the worktree was held.') : t('Automatic recovery reached its limit.')),

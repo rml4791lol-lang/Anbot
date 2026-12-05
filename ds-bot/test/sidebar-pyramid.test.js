@@ -123,7 +123,10 @@ function render({ pref = 'open', panel = null, update = {}, roster: given, activ
       useRoster: pick => pick(roster), useUi: pick => pick({ unread: {} }), useRegistry: pick => pick({}),
       useSessions: pick => pick(sessions),
       useSessionStatus: pick => pick(new Map()),
-      useSessionRetainInfo: () => null,
+      useSessionRetainInfo: (id, pick) => {
+        const info = id === active ? { retainedBy: { mainView: 1 } } : null
+        return pick ? pick(info) : info
+      },
       useActivity: pick => pick({}),
       useWork: pick => pick({ waiting: {}, rooms: {}, approvals: [] }),
       useComputer: pick => pick({ asks: {} }),
@@ -164,9 +167,11 @@ test('the wide column runs Anbot, the fixed entries, then the tiers with counts'
   const entryNodes = entriesOf(tree)
   assert.equal(entryNodes.length, SIDE_ENTRIES.length)
   assert.deepEqual(JSON.parse(JSON.stringify(entryNodes.map(node => node.props.label).map(textOf))), JSON.parse(JSON.stringify(sideEntries('schedules', actions).map(entry => entry.label))))
-  assert.deepEqual(JSON.parse(JSON.stringify(entryNodes.map(node => node.props.active))), [true, false])
-  assert.equal(textOf(entryNodes[0].props.label), 'Automation')
-  assert.equal(textOf(entryNodes[1].props.label), 'Plugins')
+  assert.deepEqual(JSON.parse(JSON.stringify(entryNodes.map(node => node.props.active))), [false, true, false, false])
+  assert.equal(textOf(entryNodes[0].props.label), 'Workbench')
+  assert.equal(textOf(entryNodes[1].props.label), 'Automation')
+  assert.equal(textOf(entryNodes[2].props.label), 'Dex')
+  assert.equal(textOf(entryNodes[3].props.label), 'Plugins')
   const tiers = walk(tree, node => node.type?.name === 'TierLabel')
   assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => textOf(node.props.children)))), ['Leads', 'Anbot direct', 'Group chats', 'DSH Agents', 'Archived'])
   assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => node.props.count))), [2, 2, 1, 1, 1])
@@ -179,7 +184,32 @@ test('the entries table is the only source of fixed entries', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(rendered)), JSON.parse(JSON.stringify(SIDE_ENTRIES.map(entry => entry.label))))
   assert.equal(panelForEntry('module:desk'), 'workbench')
   const moduleSide = sideEntries('module:desk', actions)
-  assert.deepEqual(JSON.parse(JSON.stringify(moduleSide.map(entry => entry.active))), JSON.parse(JSON.stringify(moduleSide.map(() => false))))
+  assert.deepEqual(JSON.parse(JSON.stringify(moduleSide.map(entry => entry.active))), JSON.parse(JSON.stringify(moduleSide.map(entry => entry.id === 'workbench'))))
+})
+
+test('a main panel leaves exactly one current entry in the column', () => {
+  const currentOf = (tree) => {
+    const entries = entriesOf(tree).map(node => node.type(node.props))
+    const rows = walk(tree, node => node.type?.name === 'BotRow' || node.type?.name === 'RoomRow').map(node => node.type(node.props))
+    return [...rows, ...entries].flatMap(node => (node.props?.['aria-current'] === 'page'
+      ? [node]
+      : walk(node, child => child.props?.['aria-current'] === 'page')))
+  }
+  const panel = currentOf(render({ panel: 'workbench', active: 'anbot' }).tree)
+  assert.equal(panel.length, 1)
+  assert.equal(textOf(panel[0]), 'Workbench')
+  const chat = currentOf(render({ panel: null, active: 'anbot' }).tree)
+  assert.equal(chat.length, 1)
+  assert.equal(chat[0].props['data-bot-id'], 'anbot')
+})
+
+test('the dex entry sits between Automation and Plugins, opens the dex panel and marks it current', () => {
+  const { tree } = render({ panel: 'dex' })
+  const entries = entriesOf(tree)
+  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => textOf(node.props.label)))), ['Workbench', 'Automation', 'Dex', 'Plugins'])
+  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => node.props.active))), [false, false, true, false])
+  entries[2].props.onClick()
+  assert.deepEqual(calls.filter(call => call[0] === 'panel').at(-1), ['panel', 'dex'])
 })
 
 test('leads fold their professional Bots closed, and the chevron opens them', () => {
@@ -319,7 +349,7 @@ test('the rail keeps the collapse switch, the card, icon entries and the rows', 
   assert.equal(walk(railTop, node => node.type?.name === 'BotRow').length, 1)
   const entries = entriesOf(railTop)
   assert.equal(entries.length, SIDE_ENTRIES.length)
-  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => node.props.rail))), [true, true])
+  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => node.props.rail))), JSON.parse(JSON.stringify(SIDE_ENTRIES.map(() => true))))
   assert.ok(walk(railTop, node => classes(node).includes('bt-rail-sep'))[0])
   assert.equal(walk(tree, node => classes(node).includes('bt-tier-label')).length, 0)
   assert.equal(walk(tree, node => node.type?.name === 'LeadBlock').length, 0)
