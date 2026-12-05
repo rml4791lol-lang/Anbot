@@ -94,7 +94,7 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'effect ds-bot: identity section',
     'prompt bot-team-rules 640',
     'prompt bot-identity 10300',
-    'prompt bot-workflows 10320',
+    'prompt bot-workflows 10330',
     'on agent/pre-step (prepend)',
     'on session/event',
     'on agent/created',
