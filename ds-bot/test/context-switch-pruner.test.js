@@ -177,6 +177,8 @@ async function bootRealDshBot(t, {
     workspaceId: 'ws-1',
     mainBotIds: ['m1'],
     revision: 1,
+    // The reader would spend a model call before each user turn; this test checks compaction.
+    intent: { on: false },
     bots: { m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief', instructions: '', createdAt: 1, model: 'mock/m' } },
     rooms: {},
     exchanges: [],

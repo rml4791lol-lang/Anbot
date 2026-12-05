@@ -167,6 +167,32 @@ export function historyEntry(event, group) {
   return { answer: false, who: ours ? 'bot' : 'user', text: skipped ? '' : text, keepAnswers: !skipped || (ours && source.resume === true) }
 }
 
+// A task card as the chat shows it. A chat read and an unreadable answer stay one line
+// in the session log; they have no card. The corrections live on the current intent
+// record, so a card read again shows the latest words.
+export function intentItemOf(event, intents) {
+  const data = event?.data ?? {}
+  if (event?.type !== 'intent' || data.kind !== 'task') return undefined
+  const stored = intents !== null && typeof intents === 'object' ? intents[data.id] : undefined
+  const corrections = Array.isArray(stored?.corrections) ? stored.corrections.filter(text => typeof text === 'string') : []
+  return {
+    kind: 'intent',
+    id: data.id,
+    sessionId: data.sessionId,
+    at: data.at ?? event.time,
+    wants: data.wants,
+    object: data.object,
+    constraints: Array.isArray(data.constraints) ? data.constraints : [],
+    missing: Array.isArray(data.missing) ? data.missing : [],
+    lead: data.lead ?? { botId: null, reason: '' },
+    risks: Array.isArray(data.risks) ? data.risks : [],
+    tokens: data.tokens ?? 0,
+    corrected: corrections.length > 0,
+    corrections,
+    time: event.time,
+  }
+}
+
 // A note with every heading in order but some translated (e.g. "## 目标" for "## Goals")
 // gets the headings as written, so the note is not thrown away over its headings alone.
 // A known heading in another place (repeated or out of order) keeps the note as it is.
@@ -2759,6 +2785,11 @@ export function install(rt) {
           else if (reply.kind === undefined) items.push({ kind: 'post', botId: reply.botId ?? null, name: reply.name ?? null, texts, ...(claims === undefined ? {} : { claims }), ...(changes === undefined ? {} : { changes }), ...item, ...(duration === undefined ? {} : { duration }) })
           else items.push({ kind: 'relay', reply, ...item })
         }
+        continue
+      }
+      if (event.type === 'intent') {
+        const item = intentItemOf(event, state.intents)
+        if (item !== undefined) stamp(event, item)
         continue
       }
       if (event.type !== 'user/message') continue

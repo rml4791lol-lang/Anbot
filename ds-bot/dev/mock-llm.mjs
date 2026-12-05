@@ -100,6 +100,8 @@ const HANDED_WORK = '群里派的活'
 const STEPPED_WORK = '群里分步的活'
 const STEP_LINES = ['目录看完了，一共 12 个文件，开始整理。', '整理好一半了，剩下的是索引。']
 const WRITTEN_CALL = '我先看一下目录。\n<tool_call>\n<function=pwsh>\n<parameter=command>\nGet-ChildItem\n</parameter>\n</function>\n</tool_call>'
+// The intent reader's task wording: anything the mock's command set treats as work.
+const INTENT_TASK = /(?:转告|插话|排队|派活|分步|群发|建群|改群|删群|跑工作流|跑长工作流|跑评审工作流|调用|记住|忘掉|回忆|看群|查记录|查锚点|查第|查能力|上下文里有|长文|卡片|视图|要密钥|搜索|进目录|看网页|慢慢做|慢慢说|想想|思考|独立检查|帮我|请把|整理|汇报|研究|安排|交给|制作|生成|翻译|修复|优化|设计|创建|新建|做|写|查|找|建|改|发)|(?:delegate|write|build|make|research|send|fix|translate|create|report|organize|assign|plan)/i
 // Deterministic filler that grows a conversation by about `chars` characters.
 const filler = (chars, tag) => Array.from({ length: Math.ceil(chars / 20) }, (_, index) => `${tag}第${index + 1}段：这是一段用来撑长上下文的测试文字。`).join('').slice(0, chars)
 const isResults = message => Array.isArray(message?.content) && message.content.some(block => block.type === 'tool_result')
@@ -140,6 +142,12 @@ function decide(body) {
   const me = /You are (.+?), a Bot on the user's team/.exec(system)?.[1] ?? 'Bot'
   const isMain = system.includes('You are the Main Bot')
   const isRelay = system.includes('# Group chat relay')
+
+  // The intent reader (#113): ordinary chat is {kind:chat}; any work wording gets the
+  // fixed task shape with the first Main Bot from the prompt's roster as its lead.
+  if (system.includes('You are the intent reader of a Bot team')) {
+    return [text(intentAnswer(textOf(last?.content)))]
+  }
 
   // Summary requests: the Bot's handoff prompt, or the backend's own one when the
   // plugin did not rewrite it. The note names which, and quotes the latest user lines.
@@ -644,6 +652,30 @@ function decide(body) {
     return [think('用户想让我认真想一下。先拆成三件事：目标、约束、下一步。'), text('想了一下，建议分三步走：先定目标，再看约束，最后定下一步。')]
   }
   return [text(`收到：${userText.slice(0, 60)}`), text('还有别的要我盯的吗？')]
+}
+
+// The intent reader's answer: chat for anything without work wording, else the fixed
+// task object. The message follows the prompt's last marker, so a command's own text
+// decides. The first Main Bot line of the roster is the lead.
+function intentAnswer(prompt) {
+  const marker = 'User message:\n'
+  const at = prompt.lastIndexOf(marker)
+  const asked = (at === -1 ? prompt : prompt.slice(at + marker.length)).trim()
+  if (!INTENT_TASK.test(asked)) return JSON.stringify({ version: 1, kind: 'chat' })
+  const roster = prompt.split('\n').map(line => /^- (\S+) · (.+?) · (.+)$/.exec(line)).filter(Boolean)
+  const leadLine = roster.find(line => line[3].includes('Main Bot'))
+  return JSON.stringify({
+    version: 1,
+    kind: 'task',
+    wants: asked.split('\n')[0].slice(0, 120),
+    object: 'the request in the message',
+    constraints: [],
+    missing: [],
+    lead: leadLine === undefined
+      ? { botId: null, reason: 'No Main Bot on the roster.' }
+      : { botId: leadLine[1], reason: 'Best fit on the roster.' },
+    risks: [],
+  })
 }
 
 // The memory panel's summary: headed paragraphs that restate the listed entries.

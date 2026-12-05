@@ -797,6 +797,85 @@ await step('a group chat is not offered the workflow tool', () => send(capabilit
     ?? expect((await api('state')).work.approvals.every(entry => entry.tool !== 'workflow'), 'a group round left a workflow approval')
 })
 
+// Intent reader (#113): ordinary chat is recorded as one line and makes no card; a task
+// makes a card with the six fields, and the work delegated from that turn carries it.
+// A correction wins over the card's first words, and the daily cap stops the call.
+let intentCard
+const recentIntent = (before) => Object.values(state().intents ?? {})
+  .filter(intent => !before.has(intent.id))
+  .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))[0]
+const workWithIntent = intentId => [...Object.values(state().works ?? {}), ...Object.values(state().closedWorks ?? {})]
+  .find(work => work?.intent?.id === intentId)
+await step('intent reader: ordinary chat records one line, not a card', async () => {
+  // The earlier smoke steps have left their own reads; give this block room before
+  // it tests the cap on purpose.
+  await api('intent-set', { on: true, tokensPerDay: 100_000 })
+  const before = new Set(Object.keys(state().intents ?? {}))
+  await send(chief().id, '你好呀，今天心情不错')
+  let fresh
+  for (const deadline = Date.now() + STEP_TIMEOUT_MS; Date.now() < deadline && fresh === undefined; await sleep(200)) {
+    fresh = recentIntent(before)
+  }
+  const chat = await api('chat', { botId: chief().id })
+  return { fresh, cards: chat.items.filter(item => item.kind === 'intent' && !before.has(item.id)) }
+}, ({ fresh, cards }) => expect(fresh?.kind === 'chat', `the record is ${fresh?.kind ?? 'missing'}`)
+  ?? expect(cards.length === 0, `a card appeared for chat (${cards.length})`))
+
+await step('intent reader: a task makes a card with six fields and its work carries it', async () => {
+  const before = new Set(Object.keys(state().intents ?? {}))
+  await send(chief().id, '转告 Writer：慢慢做 3，把这周进度整理成一页')
+  let found
+  for (const deadline = Date.now() + STEP_TIMEOUT_MS; Date.now() < deadline && found === undefined; await sleep(200)) {
+    const intent = recentIntent(before)
+    if (intent?.kind !== 'task') continue
+    const chat = await api('chat', { botId: chief().id })
+    const card = chat.items.findLast(item => item.kind === 'intent' && item.id === intent.id)
+    const work = workWithIntent(intent.id)
+    if (card !== undefined && work !== undefined) found = { intent, card, work }
+  }
+  intentCard = found?.intent
+  return found ?? {}
+}, ({ intent, card, work }) => expect(intent?.kind === 'task' && card !== undefined, 'no task card')
+  ?? expect(typeof intent.wants === 'string' && intent.wants !== '' && typeof intent.object === 'string', 'the card has no wants or object')
+  ?? expect(Array.isArray(intent.constraints) && Array.isArray(intent.missing) && Array.isArray(intent.risks) && Array.isArray(card.constraints) && Array.isArray(card.missing) && Array.isArray(card.risks), 'the card lists are missing')
+  ?? expect(intent.lead !== null && state().mainBotIds.includes(intent.lead.botId), `the lead is not a Main Bot: ${JSON.stringify(intent.lead)}`)
+  ?? expect(intent.tokens > 0, `the card counted ${intent.tokens} tokens`)
+  ?? expect(work?.intent?.id === intent.id && work.intent.wants === intent.wants && work.intent.lead.botId === intent.lead.botId, 'the work does not carry the card'))
+
+await step('intent reader: a correction wins on the card and on the work', async () => {
+  const id = intentCard.id
+  const text = '不是本周，是下周；做成一页表格'
+  const answer = await api('intent-correct', { intentId: id, text })
+  const work = workWithIntent(id)
+  const chat = await api('chat', { botId: chief().id })
+  const card = chat.items.findLast(item => item.kind === 'intent' && item.id === id)
+  return { answer, work, card, text }
+}, ({ answer, work, card, text }) => expect(answer.intent.corrected === true && answer.intent.corrections.includes(text), 'the correction was not kept on the intent')
+  ?? expect(work?.intent?.corrected === true && work.intent.corrections.includes(text), 'the work did not take the correction')
+  ?? expect(card?.corrected === true && card.corrections.includes(text), 'the card does not show the correction'))
+
+await step('intent reader: the daily cap stops the call', async () => {
+  await api('intent-set', { on: true, tokensPerDay: 1 })
+  const before = new Set(Object.keys(state().intents ?? {}))
+  const mark = mockLog().length
+  await send(chief().id, '转告 Writer：把这周的进度整理成一页')
+  const deadline = Date.now() + STEP_TIMEOUT_MS
+  while (Date.now() < deadline && mockLog().length === mark) await sleep(200)
+  return { fresh: recentIntent(before), capped: state().intent.tokensPerDay }
+}, ({ fresh, capped }) => expect(capped === 1, `the limit is ${capped}`)
+  ?? expect(fresh === undefined, 'the reader ran after its limit'))
+
+await step('intent reader: turned off, it does not run', async () => {
+  await api('intent-set', { on: false })
+  const before = new Set(Object.keys(state().intents ?? {}))
+  const mark = mockLog().length
+  await send(chief().id, '你好呀，今天心情不错')
+  const deadline = Date.now() + STEP_TIMEOUT_MS
+  while (Date.now() < deadline && mockLog().length === mark) await sleep(200)
+  return { fresh: recentIntent(before), on: state().intent.on }
+}, ({ fresh, on }) => expect(on === false, 'the switch is not off')
+  ?? expect(fresh === undefined, 'the reader ran while off'))
+
 if (outFile) writeFileSync(outFile, `${JSON.stringify(transcript, null, 2)}\n`)
 console.log(failures.length === 0 ? `\nsmoke: all ${transcript.length} steps passed` : `\nsmoke: ${failures.length} failed\n${failures.join('\n')}`)
 process.exit(failures.length === 0 ? 0 : 1)
