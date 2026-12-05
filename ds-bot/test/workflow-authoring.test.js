@@ -132,7 +132,8 @@ test('a professional preset brings its product recipes as catalog mounts; an unk
 
 test('a preset mount stays valid and can be turned always-on or removed', async () => {
   const { rt } = fixture()
-  const bot = { id: 'bot', name: 'Bot', workflowMounts: rt.workflowPresetMounts('review') }
+  // A product recipe belongs to a Bot that records its professional preset (ADR-029).
+  const bot = { id: 'bot', name: 'Bot', preset: 'review', workflowMounts: rt.workflowPresetMounts('review') }
   rt.state.bots.bot = bot
   const views = rt.workflowMountsView('bot')
   assert.equal(views.length, 1)

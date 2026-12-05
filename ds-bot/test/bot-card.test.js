@@ -161,7 +161,8 @@ test('a card with no tasks, no evidence, no shortlist and no tail gives empty fi
   assert.deepEqual(answer.value.evidence, [])
   assert.deepEqual(answer.value.skills, [])
   assert.equal(answer.value.said, null)
-  assert.equal(answer.value.grade, null)
+  // The dex read model is installed here: a Bot without evidence reads as its grade F.
+  assert.deepEqual(answer.value.grade, { letter: 'F', start: 'F', cappedBy: null })
 })
 
 test('skills are the names in the shortlist, in its order', async (t) => {
@@ -184,10 +185,11 @@ test("said is the read tail of the Bot's own chat and null without one", async (
   rt.chatTail = tail
 })
 
-test('grade comes from the dex read model when installed and stays null without it', async (t) => {
+test('grade comes from the dex read model and stays null without it', async (t) => {
   const { call, rt, stop } = start()
   t.after(stop)
-  assert.equal((await call('bot-card', { id: 'p1' })).value.grade, null)
+  // The installed dex read model grades the Bot itself; the card only passes it on.
+  assert.deepEqual((await call('bot-card', { id: 'p1' })).value.grade, rt.growthDex.detail('p1').grade)
   rt.growthDex = { detail: () => ({ grade: { letter: 'B', start: 'F', cappedBy: null } }) }
   const answer = await call('bot-card', { id: 'p1' })
   assert.deepEqual(answer.value.grade, { letter: 'B', start: 'F', cappedBy: null })

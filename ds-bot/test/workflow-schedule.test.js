@@ -85,10 +85,11 @@ function fixture({ home, productDir, teamDir, state } = {}) {
       observeSession: async () => ({ events: [], projections: { values: { tokenUsage: undefined } }, [Symbol.dispose]() {} }),
     },
   } })
+  // The Bot records the professional preset its product recipe belongs to (ADR-029).
   const baseState = state ?? {
     version: 1,
     mainBotIds: ['bot'],
-    bots: { bot: { id: 'bot', sessionId: 'chat', name: 'Bot', role: 'Tester', instructions: '', createdAt: 1 } },
+    bots: { bot: { id: 'bot', sessionId: 'chat', name: 'Bot', role: 'Tester', preset: 'research', instructions: '', createdAt: 1 } },
     rooms,
     exchanges: [],
     exchangeTurns: {},

@@ -184,8 +184,14 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'effect ds-bot: learning',
     'on agent/disposed',
     'on agent/pre-step',
+    // schedules.js: a reminder bound to a workflow starts it without a model call, and the
+    // binding follows DSH's schedule list.
+    'on session/event',
+    'on tools/pre-execute',
+    'on agent/pre-step',
     'on tools/pre-execute',
     'on tools/execute',
+    'on schedule/changed',
     'on tools/pre-execute',
     'on agent/created',
     'on agent/disposed',

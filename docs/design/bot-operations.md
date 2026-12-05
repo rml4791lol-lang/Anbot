@@ -71,6 +71,7 @@
 |---|---|---|---|
 | `group_goal` | 群要跑一个带阶段与验收的目标 | 单个任务不要开 goal | 状态：drafting/active/paused/needs-review/complete/stopped；阶段或目标可带 typed `checks`（command/artifact/diff），pass 与 complete 要新鲜的匹配证据，证据失效会把已完成的 goal 打回 needs-review；空闲提醒上限 2 次；改变 Goal 时带 `request_id` 可安全重放 |
 | `group_task` | 群成员要登记、推进群里的活 | 不要拿它替代群聊或 `group_goal` 的阶段 | open/update/complete/cancel/show；只在群会话里可用，outside a group it refuses |
+| `lead_goal` | 负责人在自己的对话里管自己的 Goal：接目标、拆阶段、派活、盯进度、验收 | 专业 Bot、群会话和后台任务里不要找它 | draft/start/revise/task/pass/rework/complete/pause/resume/stop/show；规则同 `group_goal`；只在负责人自己的对话里可用 |
 
 ### 记忆
 
