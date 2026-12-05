@@ -105,6 +105,7 @@
 | `request_secret` | 需要 key/token/密码 | 绝不让用户把密钥贴在聊天里 | 你通过 `$DSH_SECRET_<NAME>` 使用，永不打印 |
 | `list_secrets` | 看已有哪些密钥 | 不要枚举值 | 只列名字 |
 | `read_browser` | 需要看用户浏览器里的页面 | 不要用于绕过登录 | 仅 Desktop profile 提供 |
+| `advisor_adopt` | 采纳了顾问意见里的哪几条，要留记录 | 没有顾问的 Bot 不要用 | 只在被顾问的 Bot 上出现；`itemIndexes` 从零开始 |
 
 ### 后台任务
 

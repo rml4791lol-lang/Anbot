@@ -258,6 +258,10 @@ Projects that gave us ideas (no code copied)
 We thank these projects for the designs they published. Anbot learned from
 their ideas; it does not contain their code.
 
+  - dsh-advisor (https://github.com/omdsh-dev/dsh-advisor), MIT:
+    one independent reviewer model per session reading the main model's
+    transcript, severity-ranked advice delivered into the session, and a
+    bounded review call. Only the design was borrowed; no code was copied.
   - AgentMemoryRepo (https://github.com/AgentMemoryRepo/agentmemoryrepo), MIT:
     the Markdown format of Bot memory (one entry per line with [key: value]
     metadata, a MEMORY.md index that links topic files).

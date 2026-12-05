@@ -37,6 +37,8 @@
 | session star map | 会话星图 | 一场会话的星图：主干是请求和步骤，星是去过的地方；显示「现在」 | #110；`ds-bot/src/client/star-map.js`、`star-model.js`、`star-trace.js`、`star-page.js`、`star-view.js`；`ds-bot/src/host/star-events.js` |
 | digest | 星图摘要 | 会话星图的文字版：每轮一行请求、每步为了什么 / 做了什么 / 结果、每轮的汇报；顾问读它 | #110；`digestOf`（`ds-bot/src/client/star-model.js`）。也写作（also seen as） 摘要、文字摘要 |
 | advisor | 顾问 | 另一个模型或 Bot 看主模型做的事并给固定格式意见；是一层配置，不是新的 Bot 类型 | #111；这次做（#111） |
+| opinion | 意见 | 顾问的一次固定格式回答：必须改 / 建议 / 可改可不改，各带理由；是会话里的一个部件 | #111；`plugin:ds-bot/advisor-opinion`；`items[]`；这次做（#111） |
+| trigger | 触发 | 请顾问来看的五种真实事件之一：定完计划、过了一个阶段、一轮结束前、失败或卡住、用户手动 | #111；`state.bots[id].advisor.triggers`；`advisorNotice`（`ds-bot/src/host/advisor.js`）；这次做（#111） |
 | intent reader | 解读 | 派活前单独分析用户原话的智能体；输出六项固定结果 | #113；这次做（#113）。也写作（also seen as） intent reading（指它的输出） |
 | plan | 套餐 | 一个团队当前在哪一档、什么时候开始；档位表在代码里，价格、额度和升级还没接 | `state.plan`（`ds-bot/src/host/store.js`、`plan.js`）；`plan` 只读接口（`ds-bot/src/host/channel.js`）；设计说明「已定的行为·套餐」；#103；这次做记录和页面（#103），价格和升级还没接 |
 | ticket | 工单 | 上层交给专业 Bot 的完整工作单元：目标、验收、证据、范围、预算、工具和文件夹；一张工单可以挂到路径的一个任务上（`openWork` 的 `goalTask`，`ds-bot/src/host/handoffs.js`，已有）；任务是路径上的一步，工单是交给专业 Bot 去做这一步的完整单元 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；`ds-bot/src/host/handoffs.js`；#81；这次做（#81） |

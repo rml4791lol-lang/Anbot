@@ -1512,6 +1512,15 @@ export function install(rt) {
         const fromOwnChat = !rt.groupOwners.has(exec.agent?.id) && !rt.taskOwners?.has(exec.agent?.id)
         if (result.reply !== undefined) announce(room, result.reply)
         await rt.save()
+        // The two plan events the host already has: a Goal starting, and a stage the group
+        // admin took its group Goal through. Both are real state changes, not a timer.
+        if (action === 'start' && rt.botOf(self) !== undefined) {
+          void rt.advisorNotice?.('plan', { botId: self, sessionId: exec.agent?.id, detail: `Goal "${result.goal.title}" started with ${result.goal.stages.length} stage${result.goal.stages.length === 1 ? '' : 's'}.` })
+        }
+        if (action === 'pass' && rt.botOf(room.admin) !== undefined) {
+          const passed = result.goal.stages[Math.max(0, result.goal.current - 1)]
+          void rt.advisorNotice?.('stage', { botId: room.admin, sessionId: room.sessions?.[room.admin], detail: `Stage "${passed?.title ?? 'a stage'}" of "${room.name}" passed.` })
+        }
         if (post !== undefined) await post()
         if (action === 'complete' || action === 'stop') {
           notifyMainGoalOutcome(room, result.goal, { by: self, fromOwnChat, skip: mainWaiting })

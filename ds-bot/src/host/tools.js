@@ -846,7 +846,20 @@ export function install(rt) {
         }
         return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, goalTask })
       }
-      return request === undefined ? await send() : answer(await rt.admitRequest(request, send))
+      const sendAndNote = async () => {
+        const result = await send()
+        // A delegated work that carries acceptance checks or a done-when is a plan the
+        // host already records; the sender's advisor sees it once the work is away.
+        if (checked.checks.length > 0 || acceptance !== '') {
+          void rt.advisorNotice?.('plan', {
+            botId: sender.id,
+            sessionId: exec.agent?.id,
+            detail: `Delegated work to ${target.name} with ${checked.checks.length > 0 ? `${checked.checks.length} acceptance check${checked.checks.length === 1 ? '' : 's'}` : `acceptance "${acceptance}"`}.`,
+          })
+        }
+        return result
+      }
+      return request === undefined ? await sendAndNote() : answer(await rt.admitRequest(request, sendAndNote))
     },
   }))
 
@@ -1839,6 +1852,8 @@ export function install(rt) {
     if (!s.hasPacks) {
       for (const name of CATALOG_PACK_TOOLS) hidden.add(name)
     }
+    // The adoption tool belongs to the Bot that has an advisor, and only to it.
+    if (!rt.advisorAdvised?.(rt.selfOf(id))) hidden.add('advisor_adopt')
     return hidden
   }
   // A workflow starts from a Bot's own chat or a background task outside a group
@@ -2368,6 +2383,7 @@ export function install(rt) {
   ctx.tools.guard((exec) => {
     if (!rt.isBotSession(exec.agent?.id)) return undefined
     if (exec.name === BLOCKING_QUESTION_TOOL) return `Bots cannot use ${BLOCKING_QUESTION_TOOL}. Ask with ask_user in your own chat, or ask in your reply.`
+    if (exec.name === 'advisor_adopt' && !rt.advisorAdvised?.(rt.selfOf(exec.agent?.id))) return 'No advisor is set for this Bot, so there is no opinion to adopt.'
     const botId = rt.selfOf(exec.agent?.id)
     if (botId && rt.isPluginToolBlockedForBot?.(botId, exec.name)) {
       return `Tool "${exec.name}" is disabled for this Bot by the current plugin configuration.`

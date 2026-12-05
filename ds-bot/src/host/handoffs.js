@@ -949,6 +949,7 @@ export function install(rt) {
       at: now, attemptId: work.attempt?.id, kind: 'needs-review', summary: reason,
       nextAction: 'Report the acceptance failure; start a new hand-off if the work should be tried again.',
     }
+    noteAdvisorFailure(work, reason)
     return { kind: 'needs-review', verification: work.verification, reworks, text: reason }
   }
 
@@ -991,6 +992,7 @@ export function install(rt) {
       at: now, attemptId: work.attempt?.id, kind: 'needs-review', summary: reason,
       nextAction: 'Report the failure; start a new hand-off if the work should be tried again.',
     }
+    noteAdvisorFailure(work, reason)
     return { kind: 'needs-review', verification: work.verification, text: reason }
   }
 
@@ -998,6 +1000,15 @@ export function install(rt) {
     const id = workOf(info)
     const work = id === undefined ? undefined : works()[id]
     return work === undefined ? undefined : { id, work }
+  }
+
+  // A work that reached needs-review is stuck: its Bot's advisor gets the same evidence
+  // the user sees, without a verdict from the host about whether the work is good.
+  function noteAdvisorFailure(work, reason) {
+    const bot = work?.to === undefined ? undefined : rt.botOf(work.to)
+    if (bot === undefined) return
+    const label = work.ref ? `#${work.ref}` : work.name ?? 'a work'
+    void rt.advisorNotice?.('failure', { botId: bot.id, sessionId: work.toSession ?? rt.chatOf?.(bot.id), detail: `Work ${label} needs review: ${reason}` })
   }
 
   function noteEvidence(sessionId, event, info, now = Date.now()) {
@@ -1080,6 +1091,7 @@ export function install(rt) {
       target.work.attempt.status = 'stalled'
       target.work.attempt.updatedAt = now
       save()
+      noteAdvisorFailure(target.work, 'Two completed turns produced no new evidence.')
       return true
     }
     target.work.attempt.updatedAt = now

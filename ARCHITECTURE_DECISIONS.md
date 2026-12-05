@@ -355,3 +355,16 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The three counts read the roster, DSH's schedule list and the folders saved on Bot records; they are counts, not allowances.
   - A later upgrade flow adds a write path and a real price source without changing the page's shape.
 - **Reopen condition:** The owner decides a tier, a price, a billing period, a limit, or the upgrade flow.
+
+## ADR-033 — Advisor: one consultation layer, five real triggers, bounded and off by default
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #111 asks for a stronger model or Bot to look at what a Bot did and give advice. DSH to 0.2.3-alpha.3 has no advisor of its own; `dsh-advisor` (MIT) shows a separate reviewer model per session and severity-ranked notes. The owner's brief fixes the product semantics: a configuration layer, not a new Bot type; default off; five real events; a bounded amount of context; a fixed machine-readable format.
+- **Decision:** The advisor is one record on a Bot (`bot.advisor`) and a DS Bot host module, not a new Bot type or a second runtime. It reads the same `digestOf` text the session star map shows, produced from the session log without a model call. Five real host events trigger it: a Goal start or a work opened with acceptance checks (`plan`), a stage of a group Goal the Bot administers passing (`stage`), `agent/turn-stopping` (`turnEnd`), an `agent/error`, a work entering needs-review, or an approval waiting too long (`failure`), and the user's `advisor-review` endpoint (`manual`). A model target is one documented `ctx.llm.stream()` call outside the agent loop (`purpose: 'advisor'`, 60 s, 1500 output tokens); a Bot target is the existing Bot-to-Bot delivery path with a timeout. Every opinion is a plugin record in the reviewed session (`plugin:ds-bot/advisor-opinion`, `data.kind: 'advisor-opinion'`), which the star map recognizes as a star. `show` records only, `send` also injects the opinion into the subject's model, `block` cancels the turn through `agent.cancel(cause, { keepInbox: true })` when an item is `must`. Adoption is the small `advisor_adopt` tool, offered only to an advised Bot.
+- **Consequences:**
+  - Default off; with no target, a professional Bot inherits its first manager, while Anbot and Main Bots must choose a model or the advisor does not run.
+  - Only a digest, a file-path change list and a cut test output reach the advisor; never the session text.
+  - `limits.perTurn` bounds turn-end reviews and every trigger shares `limits.tokensPerDay`, recorded from the real usage under `state.advisorUsage` and reset per UTC day.
+  - A professional Bot as advisor answers through its own Bot chat and returns the opinion to the model it advises, never to the user.
+  - A model or Bot that cannot answer becomes one `optional` opinion with an unreadable-answer reason; no opinion is silently dropped.
+- **Reopen condition:** The owner changes the trigger set, the default target, a limit, or the delivery semantics; or DSH ships its own advisor that the plugin should use instead.

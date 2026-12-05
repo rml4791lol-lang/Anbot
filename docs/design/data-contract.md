@@ -342,35 +342,54 @@
 
 ## Advisor（顾问）
 
-### 配置
+顾问是 Bot 记录上的一层配置，不是新的 Bot 类型。缺省即默认关；打开而未选目标时，专业 Bot 取 `managers[0]`（上一级），Anbot 和主 Bot 没有上一级，必须由用户选一个模型，未选则不生效。字段在 `src/host/advisor-config.js`（`normalizeAdvisor`、`advisorConfig`、`advisorTarget`）。
+
+### 配置（`state.bots[id].advisor`）
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `enabled` | `boolean` | issue #111；默认关 | 这次做（#111） |
-| `advisor` | `{ kind: 'model' \| 'bot', ref: string }` | issue #111；默认指向上级，Anbot 之上关着 | 这次做（#111） |
-| `triggers` | `('plan' \| 'stage' \| 'turn' \| 'stuck' \| 'manual')[]` | issue #111；定完计划后、每阶段后、一轮结束前、失败或卡住、手动 | 这次做（#111） |
-| `maxPerTurn` | `number` | issue #111；每轮最多几次 | 这次做（#111） |
-| `dailyTokens` | `number` | issue #111；每天最多花多少 token | 这次做（#111） |
-| `include` | `{ diff: boolean, tests: boolean }` | issue #111；默认只看摘要，可加改动和测试输出 | 这次做（#111） |
-| `delivery` | `'owner' \| 'subject' \| 'stop'` | issue #111；只给我看 / 同时发给主模型 / 严重问题先停 | 这次做（#111） |
+| `on` | `boolean` | issue #111；默认 `false` | 这次做（#111） |
+| `target` | `{ kind: 'model' \| 'bot', id: string } \| null` | issue #111；`model` 的 `id` 是完整 `provider/model`；`bot` 的 `id` 是 Bot id | 这次做（#111） |
+| `triggers` | `{ plan, stage, turnEnd, failure, manual: boolean }` | issue #111；五项各自开关，默认全开 | 这次做（#111） |
+| `scope` | `'digest' \| 'digest-and-changes' \| 'digest-changes-tests'` | issue #111；默认 `digest`；后两档只加改动清单、再截断加测试输出 | 这次做（#111） |
+| `delivery` | `'show' \| 'send' \| 'block'` | issue #111；只给用户看 / 同时交给被顾问的模型 / 有 `must` 时停下这一轮 | 这次做（#111） |
+| `limits.perTurn` | `number` | issue #111；`turnEnd` 每轮最多几次，默认 1 | 这次做（#111） |
+| `limits.tokensPerDay` | `number` | issue #111；所有触发合计每天最多花多少 token，默认 50000 | 这次做（#111） |
 
-### 意见
+### 用量（`state.advisorUsage`）
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | issue #111；每次意见一条 | 这次做（#111） |
-| `at` | `number` | issue #111；记进会话 | 这次做（#111） |
-| `botId` | `string` | issue #111；被看的主模型 | 这次做（#111） |
-| `sessionId` | `string` | issue #111；记进它看的会话 | 这次做（#111） |
-| `advisor` | `{ kind, ref }` | 同配置的 `advisor` | 这次做（#111） |
-| `trigger` | `'plan' \| 'stage' \| 'turn' \| 'stuck' \| 'manual'` | 同配置的 `triggers` | 这次做（#111） |
-| `digest` | `string` | 本文件的 `digest`；顾问默认只看它 | 这次做（#111） |
-| `verdict` | `'must' \| 'should' \| 'may'` | issue #111；必须改、建议、可改可不改 | 这次做（#111） |
-| `reason` | `string` | issue #111；每条带理由 | 这次做（#111） |
-| `delivery` | `'owner' \| 'subject' \| 'stop'` | 同配置的 `delivery` | 这次做（#111） |
-| `adopted` | `boolean \| null` | issue #111；采没采纳也记 | 这次做（#111） |
+| `[botId].day` | `string` | `dayKey`；UTC 日期，换一天从零记 | 这次做（#111） |
+| `[botId].tokens` | `number` | 顾问那次调用的真实用量；模型目标取 `usage` 的 input/output/cacheRead 之和，Bot 目标取它回复那一轮的用量 | 这次做（#111） |
+| `[botId].reviews` | `number` | 当天问了几次 | 这次做（#111） |
 
-顾问是花钱的地方：默认关、有上限、默认只看星图摘要（issue #111）。专业 Bot 当顾问时，意见只发给它顾问的那个模型，不直接跟人说话。
+### 意见（会话里的一个部件）
+
+事件类型 `plugin:ds-bot/advisor-opinion`，`data.kind === 'advisor-opinion'`；星图认这个标记画一颗星。`data` 的字段：
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `id` | `string` | `adv:<uuid>`，采纳时用它 | 这次做（#111） |
+| `version` | `1` | 固定格式版本 | 这次做（#111） |
+| `at` | `number` | Unix 毫秒 | 这次做（#111） |
+| `botId` | `string` | 被看的 Bot | 这次做（#111） |
+| `sessionId` | `string` | 被看的会话 | 这次做（#111） |
+| `trigger` | `'plan' \| 'stage' \| 'turnEnd' \| 'failure' \| 'manual'` | 五种真实事件之一 | 这次做（#111） |
+| `advisor` | `{ kind: 'model' \| 'bot', id: string }` | 同配置的 `target` | 这次做（#111） |
+| `scope` | 同配置的 `scope` | 这次给顾问看了多少 | 这次做（#111） |
+| `items` | `{ level: 'must' \| 'suggest' \| 'optional', reason: string, where?: string }[]` | 必须改 / 建议 / 可改可不改，各带理由 | 这次做（#111） |
+| `tokens` | `number` | 这一次调用的真实用量 | 这次做（#111） |
+| `delivery` | 同配置的 `delivery` | 这次怎么交付 | 这次做（#111） |
+| `detail` | `string?` | 这次触发的具体事实，如 Goal 名称、阶段名、失败原因 | 这次做（#111） |
+| `digest` | `string` | 本文件的 `digest`；顾问看到的那一份 | 这次做（#111） |
+| `stopped` | `boolean?` | `block` 且有 `must` 时这一轮真的停下了 | 这次做（#111） |
+
+采纳：被顾问的 Bot 调用工具 `advisor_adopt { opinionId, itemIndexes: number[] }`（零基下标），记录写在 `state.advisorAdoptions[opinionId] = { botId, sessionId, opinionId, itemIndexes, at }`，会话里追加 `plugin:ds-bot/advisor-adopted`（`data.kind === 'advisor-adopted'`）。没有调用就是没采纳。
+
+### 通道与专业顾问
+
+`advisor-config { botId }` 和 `advisor-usage { botId }` 是读接口，写进 `READS`；`advisor-set { botId, … }` 只从用户通道写，没有对应的 Bot 工具；`advisor-review { botId, sessionId }` 是手动触发。专业 Bot 当顾问时走现有的 Bot 间消息路径，意见只回到它顾问的那个模型，不直接跟人说话。
 
 ## Intent reader（解读）
 

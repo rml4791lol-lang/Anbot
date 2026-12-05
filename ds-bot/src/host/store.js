@@ -14,6 +14,7 @@ import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from './local-agents/engines.js'
 import { sameSpec, validateSpec } from './bot-contract.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { normalizePlan } from './plan.js'
+import { normalizeAdvisor } from './advisor-config.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
@@ -516,6 +517,51 @@ export function install(rt) {
       if (state.mainBotIds.includes(bot.id) || !BOT_CATEGORIES.includes(bot.category)) {
         delete bot.category
         migrated = true
+      }
+    }
+    // The advisor is one cleaned record on a Bot; absent means off. A saved Bot target
+    // that no longer exists, or the Bot itself, is dropped instead of blocking a review.
+    for (const bot of Object.values(state.bots)) {
+      if (bot === null || typeof bot !== 'object' || !Object.hasOwn(bot, 'advisor')) continue
+      const advisor = normalizeAdvisor(bot.advisor)
+      if (advisor === undefined || (advisor.target?.kind === 'bot' && (advisor.target.id === bot.id || state.bots[advisor.target.id] === undefined))) {
+        if (advisor !== undefined) advisor.target = null
+        if (advisor === undefined) delete bot.advisor
+        else bot.advisor = advisor
+        migrated = true
+      } else if (JSON.stringify(advisor) !== JSON.stringify(bot.advisor)) {
+        bot.advisor = advisor
+        migrated = true
+      }
+    }
+    // Advisor spend and the index of opinions/adoptions are small maps; an entry for a
+    // Bot that is gone is dropped, and the opinion index keeps its bounded tail.
+    if (state.advisorUsage !== undefined) {
+      if (state.advisorUsage === null || typeof state.advisorUsage !== 'object' || Array.isArray(state.advisorUsage)) state.advisorUsage = {}
+      for (const [botId, entry] of Object.entries(state.advisorUsage)) {
+        if (state.bots[botId] === undefined || entry === null || typeof entry !== 'object'
+          || typeof entry.day !== 'string' || !Number.isInteger(entry.tokens) || entry.tokens < 0 || !Number.isInteger(entry.reviews) || entry.reviews < 0) {
+          delete state.advisorUsage[botId]
+          migrated = true
+        }
+      }
+    }
+    if (state.advisorOpinions !== undefined) {
+      if (state.advisorOpinions === null || typeof state.advisorOpinions !== 'object' || Array.isArray(state.advisorOpinions)) state.advisorOpinions = {}
+      for (const [id, entry] of Object.entries(state.advisorOpinions)) {
+        if (state.bots[entry?.botId] === undefined || typeof entry?.sessionId !== 'string' || !Number.isInteger(entry?.itemCount)) {
+          delete state.advisorOpinions[id]
+          migrated = true
+        }
+      }
+    }
+    if (state.advisorAdoptions !== undefined) {
+      if (state.advisorAdoptions === null || typeof state.advisorAdoptions !== 'object' || Array.isArray(state.advisorAdoptions)) state.advisorAdoptions = {}
+      for (const [id, entry] of Object.entries(state.advisorAdoptions)) {
+        if (state.bots[entry?.botId] === undefined || !Array.isArray(entry?.itemIndexes)) {
+          delete state.advisorAdoptions[id]
+          migrated = true
+        }
       }
     }
     if (!Array.isArray(state.privateArchives)) state.privateArchives = []
