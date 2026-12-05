@@ -347,3 +347,21 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - When #112 adds more than one own Goal, the field becomes a list and `routesOf` learns it; the page's node shape does not change.
   - `bot-routes` returns the page's node shape (`label`, `state`, `how`, `by`, `reworks`, `passed`, `evidence`) beside the column's stage shape; states are `done`, `working`, `review`, `blocked` and `next`, with `evolve` reserved for #87.
 - **Reopen condition:** The owner or #112 decides a lead keeps several own Goals, or a writer needs a different field.
+## ADR-030 — Plans: three tiers, a free record, and no limits
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #103 leaves seven points open: tiers, prices and billing period, limits, what a plan governs, going over a limit, the data, and upgrade/downgrade/expiry. The confirmed prototype shows the page shape but carries made-up names, prices and limits; the product may not ship invented numbers. The owner's brief for #103 says the build commander decides these seven points by best practice and writes them down.
+- **Decision:**
+  1. Tiers: three, with ids `free`, `basic` and `pro` and the prototype's names Free, Basic and Pro; changing a tier means changing the one table (`PLAN_TIERS` in `ds-bot/src/host/plan.js`).
+  2. Prices and billing periods: there is no real source, so this version writes no number; the free tier shows `¥0` and the other tiers say Not connected yet.
+  3. Limits: this version's plan limits nothing — professional Bots, scheduled tasks and working folders have no cap; the plan card shows the real counts, not limits.
+  4. What the plan governs: nothing in this version; it is one record and one page.
+  5. Going over a limit: there is no limit, so this case does not exist.
+  6. Data: `state.plan` holds one record `{ id, since }`, the tier table lives in code, the `plan` endpoint is read-only, and an id outside the table falls back to the free tier.
+  7. Upgrade, downgrade and expiry: none is connected; the Upgrade button shows a one-line notice that upgrades are not connected yet.
+- **Consequences:**
+  - No invented price, billing period or limit reaches the product; the page says Not connected yet and Not decided yet where the prototype had numbers.
+  - The record starts as `{ id: 'free', since: <now> }` on a fresh team and on old data at load; there is no write path, so nothing can change it yet.
+  - The three counts read the roster, DSH's schedule list and the folders saved on Bot records; they are counts, not allowances.
+  - A later upgrade flow adds a write path and a real price source without changing the page's shape.
+- **Reopen condition:** The owner decides a tier, a price, a billing period, a limit, or the upgrade flow.
