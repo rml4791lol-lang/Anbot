@@ -236,8 +236,6 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     saveSection: payload => after(call('section-save', payload)),
     reorderSections: ids => after(call('section-order', { ids })),
     deleteSection: id => after(call('section-delete', { id })),
-    beginSectionRename: id => ui.set(state => ({ ...state, renameSection: id })),
-    endSectionRename: () => ui.set(state => (state.renameSection ? { ...state, renameSection: null } : state)),
     deleteRoom: id => after(call('delete-room', { id })),
     openMenu: (menu) => { ui.set(state => ({ ...state, menu, palette: null })) },
     closeMenu: () => { ui.set(state => (state.menu ? { ...state, menu: null } : state)) },

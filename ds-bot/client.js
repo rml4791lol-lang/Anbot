@@ -22678,8 +22678,6 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     saveSection: (payload) => after(call2("section-save", payload)),
     reorderSections: (ids) => after(call2("section-order", { ids })),
     deleteSection: (id) => after(call2("section-delete", { id })),
-    beginSectionRename: (id) => ui.set((state) => ({ ...state, renameSection: id })),
-    endSectionRename: () => ui.set((state) => state.renameSection ? { ...state, renameSection: null } : state),
     deleteRoom: (id) => after(call2("delete-room", { id })),
     openMenu: (menu) => {
       ui.set((state) => ({ ...state, menu, palette: null }));
@@ -62194,24 +62192,6 @@ function VoiceMode({ sessionId, paneLeft, roster, actions, useSessions, useSessi
 
 // src/client/context-menu.js
 var import_react91 = require("react");
-var SECTION_COLORS = ["blue", "orange", "green", "violet", "rose"];
-function sectionMoveItems(entry, roster, actions) {
-  const sections = roster.sections ?? [];
-  return [
-    ...sections.map((sec) => [
-      sec.name,
-      FolderIcon,
-      () => actions.setFlags(entry.id, { sectionId: entry.sectionId === sec.id ? null : sec.id }),
-      false,
-      entry.sectionId === sec.id
-    ]),
-    entry.sectionId ? [t("Remove from section"), FolderIcon, () => actions.setFlags(entry.id, { sectionId: null })] : null,
-    [t("Move to new section…"), PlusIcon, async () => {
-      const sec = await actions.saveSection({ items: [entry.id] });
-      if (sec?.id) actions.beginSectionRename(sec.id);
-    }]
-  ].filter(Boolean);
-}
 var useNullWork2 = () => "null";
 function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
   useEscape(() => actions.closeMenu(), !leaving);
@@ -62239,14 +62219,13 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
     if (!box) return;
     setPlace({ left: Math.max(8, Math.min(menu.x, window.innerWidth - box.width - 8)), top: Math.max(8, Math.min(menu.y, viewBottom() - box.height - 8)) });
   }, [menu.x, menu.y, tick]);
-  const isSpecial = menu.kind === "agent" || menu.kind === "agent-session" || menu.kind === "section" || menu.kind === "section-add";
+  const isSpecial = menu.kind === "agent" || menu.kind === "agent-session";
   const bot = isSpecial ? void 0 : roster.byId[menu.id];
   const room2 = isSpecial ? void 0 : roster.roomsById[menu.id];
   const useReadWork = useWork ?? useNullWork2;
   const waitsRaw = useReadWork((work) => JSON.stringify(bot ? work.waiting?.[bot.id] ?? null : null));
   const waits = (0, import_react91.useMemo)(() => JSON.parse(waitsRaw), [waitsRaw]);
   if (menu.kind === "agent" || menu.kind === "agent-session") return (0, import_react91.createElement)(AgentMenu, { menu, roster, actions, leaving });
-  if (menu.kind === "section" || menu.kind === "section-add") return (0, import_react91.createElement)(SectionMenu, { menu, roster, actions, leaving });
   const entry = bot ?? room2;
   if (entry === void 0) return null;
   const isMainBot = isMainOf(roster, menu.id);
@@ -62259,7 +62238,6 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
       [t("Mark as Unread"), UnreadIcon, () => actions.markUnread(menu.id)],
       [isMuted(entry.id) ? t("Unmute notifications") : t("Mute notifications"), UnreadIcon, () => toggleMuted(entry.id)]
     ],
-    isTile ? [] : sectionMoveItems(entry, roster, actions),
     [
       bot ? [t("Rename Bot"), PencilIcon, () => actions.renameBot(bot.id)] : null,
       bot ? [t("Edit Bot"), GearIcon, () => actions.openSettings("bots", bot.id)] : null,
@@ -62279,14 +62257,12 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
       isMainBot ? null : [deleteLabel, TrashIcon, () => bot ? actions.deleteBot(bot.id) : actions.deleteRoom(menu.id), true, false, true]
     ]
   ].map((group) => group.filter(Boolean)).filter((group) => group.length > 0);
-  return (0, import_react91.createElement)(
-    "div",
-    { ref, className: "bt-menu", role: "menu", "aria-label": t("{name} actions", { name: bot?.name ?? room2.name }), style: place, "data-leaving": leaving || void 0 },
-    groups.map((group, index) => (0, import_react91.createElement)(
-      import_react91.Fragment,
-      { key: index },
-      index > 0 ? (0, import_react91.createElement)("div", { className: "bt-menu-sep", role: "separator" }) : null,
-      group.map(([label, Icon, run2, danger, checked, confirm]) => (0, import_react91.createElement)("button", {
+  const rows2 = groups.map((group, index) => (0, import_react91.createElement)(
+    import_react91.Fragment,
+    { key: index },
+    index > 0 ? (0, import_react91.createElement)("div", { className: "bt-menu-sep", role: "separator" }) : null,
+    group.map(
+      ([label, Icon, run2, danger, confirm]) => (0, import_react91.createElement)("button", {
         key: confirm ? "delete" : label,
         type: "button",
         role: "menuitem",
@@ -62300,163 +62276,10 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
           actions.closeMenu();
           void Promise.resolve(run2()).catch((error) => actions.reportError(error, "menu"));
         }
-      }, (0, import_react91.createElement)(Icon), (0, import_react91.createElement)("span", { className: "bt-menu-label" }, label), checked ? (0, import_react91.createElement)("span", { className: "bt-menu-check" }, (0, import_react91.createElement)(CheckIcon)) : null))
-    ))
-  );
-}
-function SectionMenu({ menu, roster, actions, leaving }) {
-  const ref = (0, import_react91.useRef)(null);
-  const trigger = (0, import_react91.useRef)(typeof document === "undefined" ? null : document.activeElement);
-  (0, import_react91.useEffect)(() => {
-    const onKey = (event) => {
-      stepMenuFocus(ref.current, event, trigger.current);
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
-  const [place, setPlace] = (0, import_react91.useState)({ left: menu.x, top: menu.y });
-  const tick = useViewport();
-  (0, import_react91.useLayoutEffect)(() => {
-    const box = ref.current?.getBoundingClientRect();
-    if (!box) return;
-    setPlace({ left: Math.max(8, Math.min(menu.x, window.innerWidth - box.width - 8)), top: Math.max(8, Math.min(menu.y, viewBottom() - box.height - 8)) });
-  }, [menu.x, menu.y, tick]);
-  const sections = roster.sections ?? [];
-  const index = sections.findIndex((sec2) => sec2.id === menu.id);
-  const sec = sections[index];
-  if (sec === void 0) return null;
-  if (menu.kind === "section-add") {
-    const candidates = [
-      ...roster.bots.filter((bot) => bot.id !== roster.mainBotId && !bot.hidden).map((bot) => ({ kind: "bot", item: bot })),
-      ...roster.rooms.filter((room2) => !room2.hidden).map((room2) => ({ kind: "room", item: room2 }))
-    ];
-    return (0, import_react91.createElement)(
-      "div",
-      { ref, className: "bt-menu bt-sec-add-menu", role: "menu", "aria-label": t("Add to {name}", { name: sec.name }), style: place, "data-leaving": leaving || void 0 },
-      (0, import_react91.createElement)("button", {
-        type: "button",
-        role: "menuitem",
-        onClick: () => {
-          actions.closeMenu();
-          actions.openNewChat("create", sec.id);
-        }
-      }, (0, import_react91.createElement)(PlusIcon), (0, import_react91.createElement)("span", { className: "bt-menu-label" }, t("Create new Bot"))),
-      (0, import_react91.createElement)("button", {
-        type: "button",
-        role: "menuitem",
-        onClick: () => {
-          actions.closeMenu();
-          actions.openNewChat("group", sec.id);
-        }
-      }, (0, import_react91.createElement)(PeopleIcon), (0, import_react91.createElement)("span", { className: "bt-menu-label" }, t("Create group chat"))),
-      candidates.length > 0 ? (0, import_react91.createElement)(
-        import_react91.Fragment,
-        null,
-        (0, import_react91.createElement)("div", { className: "bt-menu-sep", role: "separator" }),
-        (0, import_react91.createElement)("div", { className: "bt-menu-sub-head" }, t("Add existing")),
-        (0, import_react91.createElement)(
-          "div",
-          { className: "bt-sec-add-list" },
-          candidates.map(({ kind, item }) => {
-            const inside = item.sectionId === sec.id;
-            const otherSec = item.sectionId && !inside ? sections.find((s) => s.id === item.sectionId)?.name : void 0;
-            return (0, import_react91.createElement)(
-              "button",
-              {
-                key: item.id,
-                type: "button",
-                role: "menuitem",
-                onClick: () => {
-                  actions.closeMenu();
-                  void Promise.resolve(actions.setFlags(item.id, { sectionId: inside ? null : sec.id })).catch((error) => actions.reportError(error, "menu"));
-                }
-              },
-              kind === "room" ? (0, import_react91.createElement)(RoomAvatar, { room: item, roster, size: 18 }) : (0, import_react91.createElement)(BotMark, { bot: item, size: 18 }),
-              (0, import_react91.createElement)("span", { className: "bt-menu-label" }, item.name),
-              inside ? (0, import_react91.createElement)("span", { className: "bt-menu-check" }, (0, import_react91.createElement)(CheckIcon)) : otherSec ? (0, import_react91.createElement)("span", { className: "bt-menu-hint" }, otherSec) : null
-            );
-          })
-        )
-      ) : null
-    );
-  }
-  const move = (delta) => {
-    const next = sections.map((entry) => entry.id);
-    const target = index + delta;
-    if (target < 0 || target >= next.length) return;
-    const [picked] = next.splice(index, 1);
-    next.splice(target, 0, picked);
-    void Promise.resolve(actions.reorderSections(next)).catch((error) => actions.reportError(error, "menu"));
-  };
-  return (0, import_react91.createElement)(
-    "div",
-    { ref, className: "bt-menu", role: "menu", "aria-label": t("{name} actions", { name: sec.name }), style: place, "data-leaving": leaving || void 0 },
-    (0, import_react91.createElement)("button", {
-      type: "button",
-      role: "menuitem",
-      onClick: () => {
-        actions.closeMenu();
-        actions.beginSectionRename(sec.id);
-      }
-    }, (0, import_react91.createElement)(PencilIcon), (0, import_react91.createElement)("span", { className: "bt-menu-label" }, t("Rename section"))),
-    (0, import_react91.createElement)("button", {
-      type: "button",
-      role: "menuitem",
-      onClick: () => {
-        actions.closeMenu();
-        actions.openNewChat("create", sec.id);
-      }
-    }, (0, import_react91.createElement)(PlusIcon), (0, import_react91.createElement)("span", { className: "bt-menu-label" }, t("Create new Bot"))),
-    (0, import_react91.createElement)("div", { className: "bt-menu-sep", role: "separator" }),
-    (0, import_react91.createElement)("div", { className: "bt-menu-sub-head" }, t("Section color")),
-    (0, import_react91.createElement)(
-      "div",
-      { className: "bt-menu-colors" },
-      (0, import_react91.createElement)("button", {
-        type: "button",
-        className: "bt-menu-color-dot",
-        "aria-label": t("None"),
-        title: t("None"),
-        "aria-pressed": !sec.color,
-        style: { background: "var(--bt-hover)" },
-        onClick: () => {
-          actions.closeMenu();
-          void Promise.resolve(actions.saveSection({ id: sec.id, color: null })).catch((error) => actions.reportError(error, "menu"));
-        }
-      }),
-      SECTION_COLORS.map((color) => (0, import_react91.createElement)("button", {
-        key: color,
-        type: "button",
-        className: "bt-menu-color-dot",
-        "aria-label": t(color[0].toUpperCase() + color.slice(1)),
-        title: t(color[0].toUpperCase() + color.slice(1)),
-        "aria-pressed": sec.color === color,
-        style: { background: inkFill(color) },
-        onClick: () => {
-          actions.closeMenu();
-          void Promise.resolve(actions.saveSection({ id: sec.id, color })).catch((error) => actions.reportError(error, "menu"));
-        }
-      }))
-    ),
-    index > 0 ? (0, import_react91.createElement)("button", { type: "button", role: "menuitem", onClick: () => {
-      actions.closeMenu();
-      move(-1);
-    } }, (0, import_react91.createElement)(FolderIcon), (0, import_react91.createElement)("span", { className: "bt-menu-label" }, t("Move section up"))) : null,
-    index < sections.length - 1 ? (0, import_react91.createElement)("button", { type: "button", role: "menuitem", onClick: () => {
-      actions.closeMenu();
-      move(1);
-    } }, (0, import_react91.createElement)(FolderIcon), (0, import_react91.createElement)("span", { className: "bt-menu-label" }, t("Move section down"))) : null,
-    (0, import_react91.createElement)("div", { className: "bt-menu-sep", role: "separator" }),
-    (0, import_react91.createElement)("button", {
-      type: "button",
-      role: "menuitem",
-      className: "bt-danger",
-      onClick: () => {
-        actions.closeMenu();
-        void Promise.resolve(actions.deleteSection(sec.id)).catch((error) => actions.reportError(error, "menu"));
-      }
-    }, (0, import_react91.createElement)(TrashIcon), (0, import_react91.createElement)("span", { className: "bt-menu-label" }, t("Ungroup section")))
-  );
+      }, (0, import_react91.createElement)(Icon), (0, import_react91.createElement)("span", { className: "bt-menu-label" }, label))
+    )
+  ));
+  return (0, import_react91.createElement)("div", { ref, className: "bt-menu", role: "menu", "aria-label": t("{name} actions", { name: bot?.name ?? room2.name }), style: place, "data-leaving": leaving || void 0 }, rows2);
 }
 function AgentMenu({ menu, roster, actions, leaving }) {
   const ref = (0, import_react91.useRef)(null);
@@ -62481,7 +62304,6 @@ function AgentMenu({ menu, roster, actions, leaving }) {
     [
       [agent.pinned ? t("Unpin") : t("Pin"), PinIcon, () => actions.setFlags(agent.id, { pinned: !agent.pinned })]
     ],
-    sectionMoveItems(agent, roster, actions),
     [
       [t("Remove DSH Agent"), TrashIcon, () => actions.removeAgent(agent.id), true]
     ]
@@ -62493,14 +62315,12 @@ function AgentMenu({ menu, roster, actions, leaving }) {
       [t("Archive"), TrashIcon, () => actions.archiveAgentSession(agent.id, menu.id), true]
     ]
   ];
-  return (0, import_react91.createElement)(
-    "div",
-    { ref, className: "bt-menu", role: "menu", "aria-label": menu.kind === "agent" ? "DSH Agent" : t("Session actions"), style: place, "data-leaving": leaving || void 0 },
-    groups.map((group, index) => (0, import_react91.createElement)(
-      import_react91.Fragment,
-      { key: index },
-      index > 0 ? (0, import_react91.createElement)("div", { className: "bt-menu-sep", role: "separator" }) : null,
-      group.map(([label, Icon, run2, danger, checked]) => (0, import_react91.createElement)("button", {
+  const rows2 = groups.map((group, index) => (0, import_react91.createElement)(
+    import_react91.Fragment,
+    { key: index },
+    index > 0 ? (0, import_react91.createElement)("div", { className: "bt-menu-sep", role: "separator" }) : null,
+    group.map(
+      ([label, Icon, run2, danger]) => (0, import_react91.createElement)("button", {
         key: label,
         type: "button",
         role: "menuitem",
@@ -62509,9 +62329,10 @@ function AgentMenu({ menu, roster, actions, leaving }) {
           actions.closeMenu();
           void Promise.resolve(run2()).catch((error) => console.warn("[ds-bot]", error));
         }
-      }, (0, import_react91.createElement)(Icon), (0, import_react91.createElement)("span", { className: "bt-menu-label" }, label), checked ? (0, import_react91.createElement)("span", { className: "bt-menu-check" }, (0, import_react91.createElement)(CheckIcon)) : null))
-    ))
-  );
+      }, (0, import_react91.createElement)(Icon), (0, import_react91.createElement)("span", { className: "bt-menu-label" }, label))
+    )
+  ));
+  return (0, import_react91.createElement)("div", { ref, className: "bt-menu", role: "menu", "aria-label": menu.kind === "agent" ? "DSH Agent" : t("Session actions"), style: place, "data-leaving": leaving || void 0 }, rows2);
 }
 
 // src/client/mark-flight.js
