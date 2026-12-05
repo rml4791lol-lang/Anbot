@@ -44289,14 +44289,19 @@ function tierOf(roster, botId) {
   if (mainIds.includes(botId)) return "lead";
   return "professional";
 }
-function ownerOf(roster, botId) {
-  if (tierOf(roster, botId) !== "professional") return void 0;
-  const mainIds = mainIdsOf(roster);
+var categoryOf = (bot) => BOT_CATEGORIES.includes(bot?.category) ? bot.category : "industry";
+function directStateOfBot(bot, mainIds) {
+  const mainList = Array.isArray(mainIds) ? mainIds : [];
+  const managers = managersOf(bot, mainList);
+  const anbotId = mainList[0] ?? null;
+  const category = categoryOf(bot);
+  const counted = managers.length === 0 || managers.length === 1 && managers[0] === anbotId;
+  return { counted, valid: counted && DIRECT_CATEGORIES.includes(category), managers, category, anbotId };
+}
+function directStateOf(roster, botId) {
   const bot = botsByIdOf(roster).get(botId);
-  const managers = managersOf(bot, mainIds);
-  if (managers.length > 0) return managers[0];
-  if (typeof bot.createdBy === "string" && mainIds.includes(bot.createdBy)) return bot.createdBy;
-  return mainIds[0];
+  if (bot === void 0 || tierOf(roster, botId) !== "professional") return void 0;
+  return directStateOfBot(bot, mainIdsOf(roster));
 }
 function pyramidOf(roster) {
   const mainIds = mainIdsOf(roster);
@@ -44306,26 +44311,27 @@ function pyramidOf(roster) {
   const unassigned = [];
   for (const bot of listOf(roster?.bots)) {
     if (bot === null || typeof bot !== "object" || tierOf(roster, bot.id) !== "professional") continue;
-    const managers = managersOf(bot, mainIds);
-    if (managers.length === 0) {
+    const state = directStateOfBot(bot, mainIds);
+    if (state.counted) {
       direct.push(bot);
-      unassigned.push(bot);
+      if (!state.valid) unassigned.push(bot);
       continue;
     }
-    const lead = leads.find((entry) => entry.id === managers[0]);
-    if (lead !== void 0) lead.bots.push(bot);
-    else direct.push(bot);
+    if (state.managers[0] === anbotId) direct.push(bot);
+    else {
+      const lead = leads.find((entry) => entry.id === state.managers[0]);
+      if (lead !== void 0) lead.bots.push(bot);
+      else direct.push(bot);
+    }
   }
   return { anbotId, leads, direct, unassigned };
 }
 function directCountOf(roster) {
   const mainIds = mainIdsOf(roster);
-  const anbotId = mainIds[0];
   let count = 0;
   for (const bot of listOf(roster?.bots)) {
     if (tierOf(roster, bot?.id) !== "professional") continue;
-    const managers = managersOf(bot, mainIds);
-    if (managers.length === 0 || managers.length === 1 && managers[0] === anbotId) count += 1;
+    if (directStateOfBot(bot, mainIds).counted) count += 1;
   }
   return count;
 }
@@ -44337,8 +44343,11 @@ function directCategoryEligible(category) {
 }
 function directCheck(roster, botId, { category } = {}) {
   const mainIds = mainIdsOf(roster);
-  const count = Math.max(0, directCountOf(roster) - (countedAsDirect(roster, botId) ? 1 : 0));
-  const name = botsByIdOf(roster).get(botId)?.name ?? "This Bot";
+  const bot = botsByIdOf(roster).get(botId);
+  const before = bot === void 0 ? void 0 : directStateOfBot(bot, mainIds);
+  const count = Math.max(0, directCountOf(roster) - (before?.counted ? 1 : 0));
+  const name = bot?.name ?? "This Bot";
+  const effective = category === void 0 ? "industry" : category;
   if (mainIds.length === 0 || count >= DIRECT_CAP) {
     return {
       ok: false,
@@ -44347,23 +44356,16 @@ function directCheck(roster, botId, { category } = {}) {
       message: `Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`
     };
   }
-  if (!directCategoryEligible(category)) {
+  if (!directCategoryEligible(effective)) {
     return {
       ok: false,
       reason: "category",
       code: "bot/direct-category",
-      message: category === void 0 ? `Anbot only leads research and thinking Bots directly; ${name}'s preset has no fixed category, so it cannot be Anbot direct. Give it to a lead instead.` : `Anbot only leads research and thinking Bots directly; ${name}'s fixed category is ${category}. Give it to a lead instead.`
+      message: `Anbot only leads research and thinking Bots directly; ${name}'s fixed category is ${effective}. Give it to a lead instead.`
     };
   }
   return { ok: true };
 }
-var countedAsDirect = (roster, botId) => {
-  const mainIds = mainIdsOf(roster);
-  const bot = botsByIdOf(roster).get(botId);
-  if (bot === void 0 || tierOf(roster, botId) !== "professional") return false;
-  const managers = managersOf(bot, mainIds);
-  return managers.length === 0 || managers.length === 1 && managers[0] === mainIds[0];
-};
 function stageStateOf(goal, index, facts = {}) {
   const stage = goal?.stages?.[index];
   if (stage === void 0) return void 0;
@@ -68347,7 +68349,7 @@ var projectName = (project2) => project2.name || t("Ungrouped");
 var shortPath2 = (path2) => String(path2 ?? "").split(/[\\/]/).filter(Boolean).at(-1) ?? path2;
 var EMPTY_SITE_DIRECTORY = { version: 1, groups: [], sites: [], counts: { total: 0, online: 0, local: 0, attention: 0, groups: 0, archived: 0 } };
 var timestampOf2 = (value) => Number.isFinite(value) ? value : Date.parse(String(value ?? "")) || 0;
-var ownerOf2 = (model, id) => model.botRows.get(id)?.bot ?? model.roomRows.get(id)?.room;
+var ownerOf = (model, id) => model.botRows.get(id)?.bot ?? model.roomRows.get(id)?.room;
 var stateWord = (state) => state === "alert" || state === "needs" ? t("Need you") : state === "working" || state === "thinking" || state === "searching" || state === "sending" ? t("Working") : state === "waiting" ? t("Waiting for teammates") : state === "unread" ? t("Unread") : t("Idle");
 function ProjectSummary({ counts: counts2 }) {
   const items = [
@@ -68950,7 +68952,7 @@ function MemoryLibrary({ insights, model, openMemory }) {
     ),
     (0, import_react104.createElement)("div", { className: "bt-teamov-memory-topics" }, topics.length === 0 ? (0, import_react104.createElement)("span", { className: "bt-teamov-quiet" }, t("No topics yet")) : topics.map((topic) => (0, import_react104.createElement)("span", { key: topic }, topic))),
     (0, import_react104.createElement)("div", { className: "bt-teamov-list" }, recent.map((entry, index) => {
-      const owner = ownerOf2(model, entry.id);
+      const owner = ownerOf(model, entry.id);
       return (0, import_react104.createElement)(
         "button",
         { key: `${entry.id}:${index}`, type: "button", className: "bt-teamov-memory-row", onClick: () => owner ? openMemory(entry.id) : null },
@@ -72536,7 +72538,7 @@ var mutateJournal = (storage, update) => {
     return void 0;
   }
 };
-function installAgentForks({ sessions, ownerOf: ownerOf3, hasAgent, pending, adopt, refresh, report, storage, ready, onPendingChange }) {
+function installAgentForks({ sessions, ownerOf: ownerOf2, hasAgent, pending, adopt, refresh, report, storage, ready, onPendingChange }) {
   const localJournal = readJournal(storage);
   let storagePending = localJournal.size > 0;
   const inFlight = /* @__PURE__ */ new Map();
@@ -72587,7 +72589,7 @@ function installAgentForks({ sessions, ownerOf: ownerOf3, hasAgent, pending, ado
   const wrapped = function(options) {
     if (stopped) return Reflect.apply(original, this, [options]);
     const receiver = this;
-    const captured = ownerOf3(options.sessionId) ?? pending.get(options.sessionId);
+    const captured = ownerOf2(options.sessionId) ?? pending.get(options.sessionId);
     const task = (async () => {
       if (captured === void 0) {
         try {
@@ -72595,7 +72597,7 @@ function installAgentForks({ sessions, ownerOf: ownerOf3, hasAgent, pending, ado
         } catch {
         }
       }
-      const agentId = captured ?? ownerOf3(options.sessionId) ?? pending.get(options.sessionId);
+      const agentId = captured ?? ownerOf2(options.sessionId) ?? pending.get(options.sessionId);
       if (agentId === void 0) return Reflect.apply(original, receiver, [options]);
       let created;
       let adoption;
@@ -72638,7 +72640,7 @@ function installAgentForks({ sessions, ownerOf: ownerOf3, hasAgent, pending, ado
     for (const entry of entries2.values()) {
       if (stopped) return;
       if (!hasAgent(entry.agentId)) continue;
-      if (ownerOf3(entry.sessionId) === entry.agentId) {
+      if (ownerOf2(entry.sessionId) === entry.agentId) {
         forget(entry.sessionId);
         continue;
       }

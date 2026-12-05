@@ -36,21 +36,31 @@ export function tierOf(roster, botId) {
   return 'professional'
 }
 
-// A professional Bot's owner: its first manager, else its creator when that is a
-// Main Bot, else Anbot. Main Bots own themselves, so they have no owner here.
-export function ownerOf(roster, botId) {
-  if (tierOf(roster, botId) !== 'professional') return undefined
-  const mainIds = mainIdsOf(roster)
+// A professional Bot's fixed category. A record without one counts as industry, so
+// nothing becomes Anbot-direct by accident (§10.2).
+export const categoryOf = bot => (BOT_CATEGORIES.includes(bot?.category) ? bot.category : 'industry')
+
+// A professional Bot is counted as direct when its managers list is empty or holds only
+// Anbot; it is a valid direct Bot when it is counted and its category is research or
+// thinking (§10.2). A missing category is industry, so never valid.
+export function directStateOfBot(bot, mainIds) {
+  const mainList = Array.isArray(mainIds) ? mainIds : []
+  const managers = managersOf(bot, mainList)
+  const anbotId = mainList[0] ?? null
+  const category = categoryOf(bot)
+  const counted = managers.length === 0 || (managers.length === 1 && managers[0] === anbotId)
+  return { counted, valid: counted && DIRECT_CATEGORIES.includes(category), managers, category, anbotId }
+}
+
+export function directStateOf(roster, botId) {
   const bot = botsByIdOf(roster).get(botId)
-  const managers = managersOf(bot, mainIds)
-  if (managers.length > 0) return managers[0]
-  if (typeof bot.createdBy === 'string' && mainIds.includes(bot.createdBy)) return bot.createdBy
-  return mainIds[0]
+  if (bot === undefined || tierOf(roster, botId) !== 'professional') return undefined
+  return directStateOfBot(bot, mainIdsOf(roster))
 }
 
 // The left column: each lead with the professional Bots folded under its first
-// manager, then Anbot-direct. An unassigned professional Bot is listed under Anbot
-// direct (§10.1) and stays unassigned; nothing here assigns it.
+// manager, then Anbot-direct. A counted Bot without a research or thinking category is
+// listed there as unassigned; nothing here assigns it or deletes it.
 export function pyramidOf(roster) {
   const mainIds = mainIdsOf(roster)
   const anbotId = mainIds[0] ?? null
@@ -59,29 +69,30 @@ export function pyramidOf(roster) {
   const unassigned = []
   for (const bot of listOf(roster?.bots)) {
     if (bot === null || typeof bot !== 'object' || tierOf(roster, bot.id) !== 'professional') continue
-    const managers = managersOf(bot, mainIds)
-    if (managers.length === 0) {
+    const state = directStateOfBot(bot, mainIds)
+    if (state.counted) {
       direct.push(bot)
-      unassigned.push(bot)
+      if (!state.valid) unassigned.push(bot)
       continue
     }
-    const lead = leads.find(entry => entry.id === managers[0])
-    if (lead !== undefined) lead.bots.push(bot)
-    else direct.push(bot)
+    if (state.managers[0] === anbotId) direct.push(bot)
+    else {
+      const lead = leads.find(entry => entry.id === state.managers[0])
+      if (lead !== undefined) lead.bots.push(bot)
+      else direct.push(bot)
+    }
   }
   return { anbotId, leads, direct, unassigned }
 }
 
 // The number the cap counts: professional Bots whose managers hold only Anbot, plus
-// the unassigned ones. A list that also names another Main Bot is not Anbot-direct.
+// the ones without managers. A list that also names another Main Bot is not counted.
 export function directCountOf(roster) {
   const mainIds = mainIdsOf(roster)
-  const anbotId = mainIds[0]
   let count = 0
   for (const bot of listOf(roster?.bots)) {
     if (tierOf(roster, bot?.id) !== 'professional') continue
-    const managers = managersOf(bot, mainIds)
-    if (managers.length === 0 || (managers.length === 1 && managers[0] === anbotId)) count += 1
+    if (directStateOfBot(bot, mainIds).counted) count += 1
   }
   return count
 }
@@ -100,8 +111,11 @@ export function directCategoryEligible(category) {
 // category. The returned reason is meant to be acted on (give the Bot to a lead).
 export function directCheck(roster, botId, { category } = {}) {
   const mainIds = mainIdsOf(roster)
-  const count = Math.max(0, directCountOf(roster) - (countedAsDirect(roster, botId) ? 1 : 0))
-  const name = botsByIdOf(roster).get(botId)?.name ?? 'This Bot'
+  const bot = botsByIdOf(roster).get(botId)
+  const before = bot === undefined ? undefined : directStateOfBot(bot, mainIds)
+  const count = Math.max(0, directCountOf(roster) - (before?.counted ? 1 : 0))
+  const name = bot?.name ?? 'This Bot'
+  const effective = category === undefined ? 'industry' : category
   if (mainIds.length === 0 || count >= DIRECT_CAP) {
     return {
       ok: false,
@@ -110,25 +124,15 @@ export function directCheck(roster, botId, { category } = {}) {
       message: `Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`,
     }
   }
-  if (!directCategoryEligible(category)) {
+  if (!directCategoryEligible(effective)) {
     return {
       ok: false,
       reason: 'category',
       code: 'bot/direct-category',
-      message: category === undefined
-        ? `Anbot only leads research and thinking Bots directly; ${name}'s preset has no fixed category, so it cannot be Anbot direct. Give it to a lead instead.`
-        : `Anbot only leads research and thinking Bots directly; ${name}'s fixed category is ${category}. Give it to a lead instead.`,
+      message: `Anbot only leads research and thinking Bots directly; ${name}'s fixed category is ${effective}. Give it to a lead instead.`,
     }
   }
   return { ok: true }
-}
-
-const countedAsDirect = (roster, botId) => {
-  const mainIds = mainIdsOf(roster)
-  const bot = botsByIdOf(roster).get(botId)
-  if (bot === undefined || tierOf(roster, botId) !== 'professional') return false
-  const managers = managersOf(bot, mainIds)
-  return managers.length === 0 || (managers.length === 1 && managers[0] === mainIds[0])
 }
 
 // A stage is a star on the lead page. Its state comes only from the Goal's own facts

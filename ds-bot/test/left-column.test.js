@@ -6,7 +6,7 @@ import {
   directCategoryEligible,
   directCheck,
   directCountOf,
-  ownerOf,
+  directStateOf,
   pyramidOf,
   routeOf,
   routeSummaryOf,
@@ -26,8 +26,8 @@ function team(extra = {}) {
       leadB: bot('leadB'),
       pA: bot('pA', { createdBy: 'leadA', managers: ['leadA'] }),
       pB: bot('pB', { createdBy: 'leadB', managers: ['leadB', 'leadA'] }),
-      pDirect: bot('pDirect', { createdBy: 'anbot', managers: ['anbot'] }),
-      pChain: bot('pChain', { createdBy: 'anbot', managers: ['anbot', 'leadA'] }),
+      pDirect: bot('pDirect', { createdBy: 'anbot', managers: ['anbot'], category: 'research' }),
+      pChain: bot('pChain', { createdBy: 'anbot', managers: ['anbot', 'leadA'], category: 'research' }),
       pUnassigned: bot('pUnassigned', { createdBy: 'leadA' }),
       pNoCreator: bot('pNoCreator', { createdBy: null }),
       ...extra,
@@ -43,26 +43,39 @@ test('the three tiers come from mainBotIds', () => {
   assert.equal(tierOf(roster, 'unknown'), undefined)
 })
 
-test('a professional Bot belongs to its first manager, else its creator, else Anbot', () => {
-  const roster = team()
-  assert.equal(ownerOf(roster, 'pA'), 'leadA')
-  assert.equal(ownerOf(roster, 'pB'), 'leadB')
-  assert.equal(ownerOf(roster, 'pUnassigned'), 'leadA')
-  assert.equal(ownerOf(roster, 'pNoCreator'), 'anbot')
-  assert.equal(ownerOf(roster, 'pDirect'), 'anbot')
-  assert.equal(ownerOf(roster, 'leadA'), undefined)
+test('a counted direct Bot is valid only with a research or thinking category', () => {
+  const roster = team({
+    pResearch: bot('pResearch', { createdBy: null, category: 'research' }),
+    pIndustry: bot('pIndustry', { createdBy: null, category: 'industry' }),
+  })
+  const state = id => directStateOf(roster, id)
+  assert.equal(state('pDirect').counted, true)
+  assert.equal(state('pDirect').valid, true)
+  assert.equal(state('pResearch').counted, true)
+  assert.equal(state('pResearch').valid, true)
+  assert.equal(state('pIndustry').counted, true)
+  assert.equal(state('pIndustry').valid, false)
+  assert.equal(state('pUnassigned').counted, true)
+  assert.equal(state('pUnassigned').valid, false)
+  assert.equal(state('pChain').counted, false)
+  assert.equal(state('pA').counted, false)
+  assert.equal(state('leadA'), undefined)
 })
 
 test('the pyramid folds the professional Bots under their first manager', () => {
-  const roster = team()
+  const roster = team({
+    pResearch: bot('pResearch', { createdBy: null, category: 'research' }),
+    pIndustry: bot('pIndustry', { createdBy: null, category: 'industry' }),
+  })
   const pyramid = pyramidOf(roster)
   assert.equal(pyramid.anbotId, 'anbot')
   assert.deepEqual(pyramid.leads.map(lead => lead.id), ['leadA', 'leadB'])
   assert.deepEqual(pyramid.leads[0].bots.map(b => b.id), ['pA'])
   assert.deepEqual(pyramid.leads[1].bots.map(b => b.id), ['pB'])
-  // Anbot-direct: managers hold only Anbot; unassigned old data is listed there too.
-  assert.deepEqual(pyramid.direct.map(b => b.id), ['pDirect', 'pChain', 'pUnassigned', 'pNoCreator'])
-  assert.deepEqual(pyramid.unassigned.map(b => b.id), ['pUnassigned', 'pNoCreator'])
+  // Anbot-direct: a counted list (empty or Anbot only), or a list that starts with
+  // Anbot; only a counted Bot without a research or thinking category is unassigned.
+  assert.deepEqual(pyramid.direct.map(b => b.id), ['pDirect', 'pChain', 'pUnassigned', 'pNoCreator', 'pResearch', 'pIndustry'])
+  assert.deepEqual(pyramid.unassigned.map(b => b.id), ['pUnassigned', 'pNoCreator', 'pIndustry'])
   // A lead and Anbot are never professional records.
   assert.equal(pyramid.leads.some(lead => lead.bots.some(b => b.id === 'anbot' || b.id === 'leadA' || b.id === 'leadB')), false)
 })
@@ -156,7 +169,6 @@ test('a roster may carry its Bots as the client list, not only the host map', ()
   const bots = [bot('anbot'), bot('lead'), bot('p', { managers: ['lead'] })]
   const roster = { mainBotIds: ['anbot', 'lead'], bots }
   assert.equal(tierOf(roster, 'p'), 'professional')
-  assert.equal(ownerOf(roster, 'p'), 'lead')
   assert.deepEqual(pyramidOf(roster).leads[0].bots.map(b => b.id), ['p'])
 })
 
