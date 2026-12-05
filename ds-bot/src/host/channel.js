@@ -591,6 +591,14 @@ export function install(rt) {
         }
         case 'bot-runtime':
           return ok(readModelPayload(await observeBotRuntime(rt, body.botId, body.sessionId)))
+        // Adopt the installed preset a Bot's saved copy was made from, after it changed.
+        case 'preset-update': {
+          await rt.load()
+          const bot = rt.botOf(String(body.botId ?? ''))
+          if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
+          if (bot.presetBinding !== undefined) await rt.refreshBotPreset(bot.presetBinding)
+          return ok(true)
+        }
         // A lead's paths for the lead page (#94): group Goals first, then its own.
         case 'bot-routes': {
           await rt.load()

@@ -46,6 +46,24 @@
 
 品级不在 Bot 上：原型里的 `bot.grade` 是演示值，页面读下面的 Grade 记录。负责人没有单独的记录，就是 `mainBotIds` 里的一个 Bot 条目。
 
+## Agent preset copy（Agent 预设副本）
+
+用户给 Bot 明确选了 Agent 预设时，这个 Bot 有一份自己的副本。副本的内容不进 `state.json`，存在数据目录里的单独文件；`presetBinding` 是它的索引。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `presetBinding` | `object?` | `buildBot` 的 `presetBinding`（`ds-bot/src/host/roster.js`） | 已有（`roster.js`） |
+| `presetBinding.id` | `string` | `anbot-preset-<uuid>`；DSH 注册的副本 id | 已有（`bot-presets.js`） |
+| `presetBinding.base` | `string` | 选中的 DSH Agent 预设 id（`standard`、`ptc`、`cordis`） | 已有（`bot-presets.js`） |
+| `presetBinding.revision` | `string?` | 只在升级前的老副本上：基线文档的 SHA-256；新副本没有 | 已有（`bot-presets.js`） |
+| `preset-copies/<id>.yml` | `object` | `<Anbot 数据目录>/preset-copies/<presetBinding.id>.yml` | 已有（`bot-presets.js`） |
+| `base` | `string` | 副本文件的键；与 `presetBinding.base` 相同 | 已有（`bot-presets.js`） |
+| `revision` | `string` | 上次同步的基线文档 SHA-256 | 已有（`bot-presets.js`） |
+| `plugins` | `object[]` | 记住的行表；`standard` 不含引擎行，`ptc`、`cordis` 是整份基线 | 已有（`bot-presets.js`） |
+| `presetNotice` | `object?` | `bot-runtime` 视图的 `presetNotice`；`state` 是 `changed` 或 `updated`，`base` 是预设 id | 已有（`bot-runtime-view.js`） |
+
+副本随 Bot 一起删：`dropBotPreset` 删掉文件并卸载。老副本在只换了引擎行时按 `<DSH_HOME>/profiles/engine-row.yml`（`base`、`group`、`index`、`row`）还原换之前的基线去对 `revision`，对得上就迁移成上面的文件。
+
 ## Lead（负责人）
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
