@@ -6,14 +6,112 @@
 // the group like a message from the user (see reminderText). DSH 0.2.0 mounts the service only with its Automation tasks bundle on, so
 // the service is optional and every endpoint reports whether it is there.
 
+import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { threadCurrentOfPart, threadOfPart } from './threads.js'
 
 const MAX_TITLE = 120
 // A time input reports HH:mm, or HH:mm:ss when the browser's picker shows seconds.
 const TIME = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/
 const withSeconds = time => (time.length === 5 ? `${time}:00` : time)
+// A workflow started by a scheduled reminder runs without the model, so these three
+// tools are refused when the model does get a scheduled reminder turn.
+const SCHEDULED_WORKFLOW_TOOLS = ['workflow', 'workflow_run', 'workflow_resume']
+const SCHEDULED_WORKFLOW_REFUSAL = 'A scheduled reminder cannot start a workflow. A scheduled task starts its workflow itself; tell the user what happened instead.'
+// A task bound in Settings belongs to the user: a Bot's own schedule tools may read it
+// but not change or remove it.
+const BOUND_TASK_REFUSAL = 'This scheduled task is tied to a workflow set in Settings. Only the user can change or delete it.'
+const WORKFLOW_IN_ROOM = 'A workflow runs in a Bot’s own chat, not in a group chat.'
+const SCHEDULE_REMINDER_HEAD = 'This is a scheduled message from the user'
 
 const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
+
+const scheduleMessageOf = message => message?.source?.kind === 'schedule'
+const messageText = (message) => {
+  const content = Array.isArray(message?.content) ? message.content : []
+  return content.filter(block => block?.type === 'text').map(block => block.text).join('\n')
+}
+const scheduleIdOf = (text) => {
+  const raw = /(?:^|\n)schedule_id_json: (.*)$/m.exec(text)?.[1]
+  try {
+    const id = raw === undefined ? undefined : JSON.parse(raw)
+    return typeof id === 'string' ? id : undefined
+  } catch {
+    return undefined
+  }
+}
+
+// The tasks a due reminder names: DSH frames one reminder or a batch of recurring ones,
+// and every dynamic field is a single line of JSON.
+function remindersOf(message) {
+  if (!scheduleMessageOf(message)) return null
+  const text = messageText(message)
+  const entries = []
+  try {
+    const one = /^reminder_prompt_json: (.*)$/m.exec(text)
+    const batch = /^reminders_json: (.*)$/m.exec(text)
+    if (one !== null) {
+      const prompt = JSON.parse(one[1])
+      const id = scheduleIdOf(text)
+      const occurrenceAt = /^occurrence_at: (.+)$/m.exec(text)?.[1]
+      if (id === undefined || typeof prompt !== 'string') return null
+      entries.push({ id, prompt, occurrenceAt })
+    }
+    if (batch !== null) {
+      const list = JSON.parse(batch[1])
+      if (!Array.isArray(list)) return null
+      for (const item of list) {
+        if (typeof item?.schedule_id !== 'string' || typeof item?.reminder_prompt !== 'string') return null
+        entries.push({ id: item.schedule_id, prompt: item.reminder_prompt, occurrenceAt: item.occurrence_at })
+      }
+    }
+  } catch {
+    return null
+  }
+  return entries.length > 0 ? entries : null
+}
+
+function reminderTextOf(entries) {
+  if (entries.length === 1) {
+    const [entry] = entries
+    return [
+      '[SCHEDULE REMINDER]',
+      SCHEDULE_REMINDER_HEAD,
+      `schedule_id_json: ${JSON.stringify(entry.id)}`,
+      ...(entry.occurrenceAt === undefined ? [] : [`occurrence_at: ${entry.occurrenceAt}`]),
+      `reminder_prompt_json: ${JSON.stringify(entry.prompt)}`,
+    ].join('\n')
+  }
+  return [
+    '[SCHEDULE REMINDER BATCH]',
+    SCHEDULE_REMINDER_HEAD,
+    `reminders_json: ${JSON.stringify(entries.map(entry => ({
+      schedule_id: entry.id,
+      ...(entry.occurrenceAt === undefined ? {} : { occurrence_at: entry.occurrenceAt }),
+      reminder_prompt: entry.prompt,
+    })))}`,
+  ].join('\n')
+}
+
+// DSH's own change notice (`change: created|updated|deleted`). A task the user manages
+// with a workflow binding needs no model turn when that task changes.
+function changeNoticeId(message) {
+  if (!scheduleMessageOf(message)) return undefined
+  const text = messageText(message)
+  if (!/^\[SCHEDULE CHANGE\]$/m.test(text) || !/(?:^|\n)change: (?:created|updated|deleted)$/m.test(text)) return undefined
+  return scheduleIdOf(text)
+}
+
+// A reminder whose bound workflow did not start: the model reads why and tells the user.
+function workflowFailureText({ entry, workflow, problem }) {
+  return [
+    '[SCHEDULE REMINDER]',
+    SCHEDULE_REMINDER_HEAD,
+    `schedule_id_json: ${JSON.stringify(entry.id)}`,
+    ...(entry.occurrenceAt === undefined ? [] : [`occurrence_at: ${entry.occurrenceAt}`]),
+    `workflow_notice_json: ${JSON.stringify({ name: workflow, problem })}`,
+    'The scheduled workflow did not start. Tell the user why in one short message; do not start it yourself.',
+  ].join('\n')
+}
 
 // What a group sees of a due reminder: DSH frames it for one Session's model
 // ("[SCHEDULE REMINDER]" with JSON fields); the group gets each prompt as one line.
@@ -134,6 +232,9 @@ export function install(rt) {
     void rt.retireParts?.()
     void rt.retireTasks?.()
     void rt.heldBack?.()?.catch?.(error => rt.warn('ds-bot: handing on input kept in earlier parts failed: %s', error))
+    // The deny and prune helpers are defined later in this closure; a service that is
+    // already present would otherwise call them before they initialize.
+    queueMicrotask(() => requestPrune())
   }
   if (typeof ctx.inject === 'function') {
     ctx.effect(() => () => {
@@ -171,6 +272,157 @@ export function install(rt) {
   }
   const known = owner => owner !== undefined && (owner.botId === undefined ? rt.roomOf(owner.roomId) !== undefined : rt.botOf(owner.botId) !== undefined)
 
+  // A workflow binding on one scheduled task, keyed by the DSH task id. Only the
+  // settings form writes one; a task a Bot makes with DSH's own tools has none.
+  const bindings = () => {
+    if (state.scheduleWorkflows === null || typeof state.scheduleWorkflows !== 'object' || Array.isArray(state.scheduleWorkflows)) {
+      state.scheduleWorkflows = {}
+    }
+    return state.scheduleWorkflows
+  }
+  const bindingOf = (id) => {
+    if (typeof id !== 'string' || !Object.hasOwn(bindings(), id)) return undefined
+    const record = state.scheduleWorkflows[id]
+    if (record === null || typeof record !== 'object' || typeof record.botId !== 'string' || typeof record.workflow?.name !== 'string') return undefined
+    return record
+  }
+  const bindingView = (binding) => ({
+    name: binding.workflow.name,
+    ...(binding.workflow.args === undefined ? {} : { args: binding.workflow.args }),
+  })
+  const dropBinding = (id) => {
+    if (typeof id !== 'string' || !Object.hasOwn(bindings(), id)) return false
+    delete state.scheduleWorkflows[id]
+    return true
+  }
+
+  // A task the DSH service no longer keeps, or one that has ended, takes its binding
+  // with it. A delivery that ends a one-time task commits first, so the binding is
+  // removed on the same change the delivery publishes.
+  let pruning = Promise.resolve()
+  async function pruneBindings() {
+    if (service === null || disposed) return
+    const live = new Set()
+    for (const entry of await service.catalog()) {
+      if (entry.status !== 'ended') live.add(entry.id)
+    }
+    let changed = false
+    for (const id of Object.keys(state.scheduleWorkflows ?? {})) {
+      if (live.has(id)) continue
+      delete state.scheduleWorkflows[id]
+      changed = true
+    }
+    if (changed) await rt.save()
+  }
+  const requestPrune = () => {
+    pruning = pruning.then(pruneBindings, pruneBindings)
+      .catch(error => rt.warn('ds-bot: scheduled workflow bindings were not pruned: %s', error))
+  }
+
+  // The turn a reminder opened, and each Session's current turn, so the tool guard can
+  // tell whether a model call belongs to the reminder's turn.
+  const scheduledTurns = new Map()
+  const currentTurns = new Map()
+  ctx.on('session/event', (session, event) => {
+    const sessionId = session?.id
+    if (sessionId === undefined || event === null || typeof event !== 'object') return
+    if (event.type === 'turn/start') {
+      currentTurns.set(sessionId, event.data?.turn)
+      return
+    }
+    if (event.type !== 'turn/end') return
+    const turn = event.data?.turn
+    if (currentTurns.get(sessionId) === turn) currentTurns.delete(sessionId)
+    if (scheduledTurns.get(sessionId) === turn) scheduledTurns.delete(sessionId)
+  })
+
+  // The model may not start a workflow from a turn a scheduled reminder opened. The
+  // host's own start puts its approved call id in first, so it still goes through.
+  ctx.on('tools/pre-execute', async (exec, next) => {
+    if (!SCHEDULED_WORKFLOW_TOOLS.includes(exec.name)) return next()
+    const sessionId = exec.agent?.id ?? exec.agent?.session?.id
+    if (sessionId === undefined || scheduledTurns.get(sessionId) !== currentTurns.get(sessionId)) return next()
+    if (rt.workflowStartIsApproved?.(sessionId, exec.callId) === true) return next()
+    return { kind: 'deny', reason: SCHEDULED_WORKFLOW_REFUSAL }
+  })
+
+  // A due reminder is DSH's user-role message with source `schedule`, claimed for the
+  // turn before this waterfall. A bound reminder starts its workflow here, without a
+  // model step; the turn is rejected when it held nothing else. An unbound reminder, one
+  // whose workflow cannot start, and a batch's remaining entries stay for the model.
+  const noteChanged = (agent, name) => {
+    try {
+      agent.session?.append?.('user/message', createUserMessage({
+        content: [{ type: 'text', text: `[Scheduled workflow note] The workflow "${name}" changed since this scheduled task was saved; this run uses its new content.` }],
+        source: { kind: 'schedule' },
+      }), { surfaceOp: 'append' })
+    } catch (error) {
+      rt.warn('ds-bot: the scheduled workflow change note was not recorded: %s', error)
+    }
+  }
+  ctx.on('agent/pre-step', async ({ agent, messages, turn, signal }, next) => {
+    const decision = await next()
+    if (decision?.kind !== 'enter' || signal?.aborted || !Array.isArray(decision?.messages)) return decision
+    const claimed = Array.isArray(messages) ? messages : []
+    if (!claimed.some(scheduleMessageOf)) return decision
+    scheduledTurns.set(agent.id, turn)
+    await rt.load().catch(() => {})
+    let leftovers = false
+    const kept = []
+    for (const message of decision.messages) {
+      if (!scheduleMessageOf(message)) {
+        kept.push(message)
+        continue
+      }
+      // A notice about a task the user bound is Settings bookkeeping, not a turn.
+      const changedId = changeNoticeId(message)
+      if (changedId !== undefined && bindingOf(changedId) !== undefined) continue
+      const entries = remindersOf(message)
+      if (entries === null) {
+        leftovers = true
+        kept.push(message)
+        continue
+      }
+      const remaining = []
+      const failures = []
+      for (const entry of entries) {
+        const binding = bindingOf(entry.id)
+        if (binding === undefined) {
+          remaining.push(entry)
+          continue
+        }
+        if (typeof rt.workflowScheduleStart !== 'function') {
+          failures.push({ entry, workflow: binding.workflow.name, problem: 'Workflows are unavailable here.' })
+          continue
+        }
+        const outcome = await rt.workflowScheduleStart({
+          botId: binding.botId, sessionId: agent.id, agent, binding,
+          beforeStart: name => noteChanged(agent, name),
+        })
+        if (outcome?.started === undefined) {
+          failures.push({ entry, workflow: binding.workflow.name, problem: outcome?.problem ?? 'The workflow could not start.' })
+        }
+      }
+      if (remaining.length === 0 && failures.length === 0) continue
+      leftovers = true
+      kept.push({
+        ...message,
+        content: [{
+          type: 'text',
+          text: [
+            remaining.length > 0 ? reminderTextOf(remaining) : '',
+            failures.length > 0 ? failures.map(workflowFailureText).join('\n\n') : '',
+          ].filter(Boolean).join('\n\n'),
+        }],
+      })
+    }
+    if (leftovers) return { ...decision, messages: kept }
+    // Every claimed message was a bound reminder that started: the turn held no model
+    // step, so it closes before asking the model anything.
+    if (claimed.every(scheduleMessageOf)) return { kind: 'reject' }
+    return { ...decision, messages: kept }
+  })
+
   // A Host-wide task delivering to this team Session, or nothing.
   const teamTask = async (id, sessionId) => {
     if (ownerOf(sessionId) === undefined) return undefined
@@ -191,7 +443,11 @@ export function install(rt) {
       // the status but not this state, so it is derived the same way here.
       const state = entry.status === 'active' ? (now >= Date.parse(entry.scheduledAt) ? 'overdue' : 'scheduled')
         : entry.status === 'paused' ? 'paused' : 'finished'
-      tasks.push({ ...entry, sessionId, ...owner, state })
+      const binding = bindingOf(entry.id)
+      tasks.push({
+        ...entry, sessionId, ...owner, state,
+        ...(binding === undefined ? {} : { workflow: bindingView(binding) }),
+      })
     }
     // DSH 0.2.1 keeps tasks by Session and has no pause.
     return { available: true, canPause: hostWide(service), tasks }
@@ -211,8 +467,34 @@ export function install(rt) {
       if (prompt === '') throw invalid('Say what the Bot should do')
       const sessionId = bot ? rt.chatOf(bot.id) : rt.sessionOfRoom(room)
       const selector = selectorOf(body.when)
-      if (hostWide(service)) await service.create({ title, prompt, timing: timingOf(selector), target: { kind: 'session', sessionId } })
-      else await service.create(sessionId, { title, prompt, ...selector })
+      // A workflow can only be bound here, by the settings form, and only for a Bot's
+      // own chat; the task's prompt is what the Bot reads if the workflow cannot start.
+      let binding
+      if (body.workflow !== undefined && body.workflow !== null) {
+        if (room !== undefined) throw invalid(WORKFLOW_IN_ROOM)
+        if (typeof rt.workflowScheduleBinding !== 'function') throw invalid('Workflows are unavailable here')
+        binding = rt.workflowScheduleBinding(bot.id, body.workflow)
+      }
+      const created = hostWide(service)
+        ? await service.create({ title, prompt, timing: timingOf(selector), target: { kind: 'session', sessionId } })
+        : await service.create(sessionId, { title, prompt, ...selector })
+      const taskId = typeof created?.id === 'string' ? created.id : undefined
+      if (binding !== undefined) {
+        if (taskId === undefined) throw invalid('The scheduled task could not be read back')
+        bindings()[taskId] = { ...binding, botId: bot.id, savedAt: Date.now() }
+        try {
+          await rt.save()
+        } catch (error) {
+          delete state.scheduleWorkflows[taskId]
+          try {
+            if (hostWide(service)) await service.edit({ id: taskId, action: 'delete' })
+            else await service.delete({ sessionId, id: taskId })
+          } catch {
+            // The task is left without a binding; the next prune removes nothing.
+          }
+          throw error
+        }
+      }
       return schedulesView()
     },
     async 'schedule-delete'(body) {
@@ -225,6 +507,7 @@ export function install(rt) {
       } else {
         await service.delete({ sessionId: body.sessionId, id: body.id })
       }
+      if (dropBinding(body.id)) await rt.save().catch(error => rt.warn('ds-bot: the workflow binding of task %s was not removed: %s', body.id, error))
       return schedulesView()
     },
     // Pause keeps the task and its timing; resume picks the next time it comes round.
@@ -339,6 +622,7 @@ export function install(rt) {
     const entry = (await service.catalog()).find(task => task.id === exec.arguments?.id)
     // An unknown id gets DSH's own not-found result.
     if (entry === undefined) return decision
+    if (exec.name === 'schedule_edit' && bindingOf(entry.id) !== undefined) return { kind: 'deny', reason: BOUND_TASK_REFUSAL }
     const target = sessionOf(entry)
     if (target !== undefined && sameOwner(ownerOf(caller), ownerOf(target))) return decision
     return { kind: 'deny', reason: OTHER_TASK_REFUSAL }
@@ -383,6 +667,10 @@ export function install(rt) {
     const items = result.value.items.filter(mine).slice(0, limit)
     return { ...result, value: { ...result.value, items, shown: items.length, total: positions.length, limit, offset } }
   })
+
+  // The service publishes every durable task change (a delivery that ended a one-time
+  // task, an edit, a delete); the binding follows it.
+  ctx.on('schedule/changed', () => requestPrune())
 
   Object.assign(rt, { scheduleEndpoint: (endpoint, body) => endpoints[endpoint](body ?? {}), moveSchedules, schedulesPending })
 }

@@ -129,8 +129,9 @@
 - **定时任务可以带 `workflow: { name, args }`**。绑定存在 Anbot 的 `state.json` 的定时任务记录里，按 DSH 定时任务的 id 对应；DSH 那边的任务删了或结束了，绑定跟着删。计时由 DSH 的 `schedule` 服务负责，Anbot 不另设计时器。
   - 只有设置里的表单能设绑定，Bot 用 DSH 的定时工具建的任务带不上。带绑定的任务，Bot 不能改也不能删。
   - 保存时解析定义并记下它的哈希。到点时参数不再合法，或者定义没了，就不启动，并在 Bot 的对话里说明原因。定义的内容变了分两种：随产品的按包版本走，照常启动，启动前在对话里写明内容变了；项目里的和全局的就不启动。
-  - 到点的提醒是 DSH 投进 Bot 会话的一条用户角色消息，来源标着 `schedule`。到点怎么启动要等 S6 核实了才定，两种结果：宿主能在模型回合开始之前接住它，就由宿主直接启动，走和界面上重跑相同的路径，不再确认，这是目标；接不住，就只能由模型回合发起那一次调用，那是改设计，要负责人定（#66），真到那一步，那一轮里只放行对绑定的定义的那一次 `workflow_run`。
+  - **核实（2026-12-05，#72）**：DSH 0.2.2-rc.5 的 `schedule` 服务到点时用 `agent.followup` 投一条 `source.kind: 'schedule'` 的用户角色消息；模型步骤开始前，它在 `agent/pre-step` 的 `messages` 里被认领。宿主能在这一层接住它：把提醒从这一步拿走，走和界面上重跑相同的路径直接启动；只剩这条提醒时让回合 `reject`，不进入模型步骤。因此采用目标做法——到点由宿主直接启动，不经过模型回合，不再确认；完成通知仍由 DSH 的作业通知回到 Bot 的对话。
   - 定时提醒唤起的那一轮里，模型发起的 `workflow`、`workflow_run`、`workflow_resume` 一律拒绝。否则 Bot 可以建一条提醒，让到点的自己替它启动一个没挂的定义。
+  - **实现落定（#72）**：绑定存在 `state.scheduleWorkflows[<DSH 任务 id>]`，字段 `botId`、`workflow: { name, args }`、`definitionId`、`source`、`preset?`、`hash`、`savedAt`；列表视图给每条任务加 `workflow: { name, args }`。只有设置表单的 `schedule-create` 写绑定；群聊的定时任务带不上。DSH 的 `[SCHEDULE CHANGE]` 通知在绑定任务上也由宿主吃掉，免得它单独唤起模型回合。带绑定的任务，Bot 的 `schedule_edit` 一律拒绝，`schedule_view` / `schedule_list` 仍可读。
 - 群聊会话和子代理里，这些工具都不可用，和现有规则一样。
 
 | 工具 | 给谁用 | 什么时候有 |

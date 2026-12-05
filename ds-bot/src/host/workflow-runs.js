@@ -1061,6 +1061,90 @@ export function install(rt) {
     return startRun({ botId: targetBotId, sessionId: targetSessionId, script, meta, args: runArgs, intent })
   }
 
+  // The binding a scheduled task saves: the definition it names is resolved now and its
+  // input is checked against the declaration, so a task never stores a definition it
+  // could not have started at that moment.
+  const scheduleBinding = (botId, input = {}) => {
+    const bot = botId === undefined ? undefined : rt.botOf?.(botId)
+    if (bot === undefined) throw Object.assign(new Error('Bot not found'), { code: 'bot/not-found' })
+    const name = text(input?.name)
+    const id = text(input?.id)
+    if (name === undefined && id === undefined) throw Object.assign(new Error('Name the workflow to schedule'), { code: 'bot/invalid' })
+    const source = input?.source === undefined ? undefined : String(input.source)
+    if (source !== undefined && !WORKFLOW_SOURCES.includes(source)) throw Object.assign(new Error('Unknown workflow source'), { code: 'bot/invalid' })
+    const preset = text(input?.preset)
+    const def = resolveDefinition(scopesFor(botId), { name, id, source, preset })
+    if (def === null) throw Object.assign(new Error('No such workflow was found'), { code: 'bot/not-found' })
+    const prepared = prepareArgs(def, input?.args)
+    if (prepared.problem !== undefined) {
+      throw Object.assign(new Error(`The workflow "${def.name}" cannot run with these parameters: ${prepared.problem}.`), { code: 'bot/invalid' })
+    }
+    return {
+      workflow: {
+        name: def.name,
+        ...(prepared.args === undefined ? {} : { args: prepared.args }),
+      },
+      definitionId: def.id,
+      source: def.source,
+      ...(def.preset === undefined ? {} : { preset: def.preset }),
+      hash: def.hash,
+    }
+  }
+
+  // A due scheduled task that is bound to a workflow starts here, with the same path the
+  // interface's run-again uses, so the run stays a DSH job and its events stay
+  // `tool-workflow/*`. A start the model asks for never reaches this path. `problem` is
+  // what the Bot is told in the chat instead of a start.
+  async function startScheduled({ botId, sessionId, agent, binding, beforeStart } = {}) {
+    const bot = botId === undefined ? undefined : rt.botOf?.(botId)
+    if (bot === undefined) return { problem: 'The Bot of this scheduled task no longer exists.' }
+    const saved = binding?.workflow
+    const def = resolveDefinition(scopesFor(botId), {
+      id: text(binding?.definitionId),
+      source: text(binding?.source),
+      preset: text(binding?.preset),
+    })
+    if (def === null) {
+      return { problem: `The definition file of "${text(saved?.name) ?? 'the workflow'}" is gone.` }
+    }
+    const changed = typeof binding?.hash === 'string' && def.hash !== binding.hash
+    // A product recipe moves with the package; a project or global file that changed no
+    // longer matches what the task was saved against.
+    if (changed && def.source !== 'product') {
+      return { problem: `The definition file of "${def.name}" changed after this scheduled task was saved.` }
+    }
+    const prepared = prepareArgs(def, saved?.args)
+    if (prepared.problem !== undefined) {
+      return { problem: `The workflow "${def.name}" did not start: ${prepared.problem}.` }
+    }
+    const target = agent ?? (sessionId === undefined ? undefined : await rt.resolveAgent?.(sessionId))
+    if (target === undefined) return { problem: 'This Bot cannot start a workflow right now.' }
+    // The conversation says what changed before the run exists.
+    if (changed && def.source === 'product' && typeof beforeStart === 'function') beforeStart(def.name)
+    try {
+      const started = await startRun({
+        botId, sessionId, agent: target,
+        script: def.script, meta: metaOfDefinition(def), args: prepared.args,
+        intent: {
+          definitionId: def.id,
+          definitionSource: def.source,
+          ...(def.preset === undefined ? {} : { definitionPreset: def.preset }),
+          definitionHash: def.hash,
+          ...(prepared.args === undefined ? {} : { args: prepared.args }),
+          by: 'user',
+        },
+      })
+      return {
+        started,
+        name: def.name,
+        hash: def.hash,
+        changed: changed && def.source === 'product',
+      }
+    } catch (error) {
+      return { problem: error?.message ?? 'The workflow could not start.' }
+    }
+  }
+
   const clip = (value, max = 160) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
   const paramsLine = params => Object.entries(params ?? {}).map(([name, spec]) => {
     const bits = [spec.type ?? 'value']
@@ -1187,6 +1271,12 @@ export function install(rt) {
     workflowMountsView: botId => mountViews(text(botId)),
     workflowMount: mountWorkflow,
     workflowUnmount: unmountWorkflow,
+    workflowScheduleBinding: scheduleBinding,
+    workflowScheduleStart: startScheduled,
+    // A host start puts its own call id in the approved map before dispatching; a model
+    // call never does. The scheduled-reminder guard reads this to let the host's start
+    // through while refusing every model start in the same turn.
+    workflowStartIsApproved: (sessionId, callId) => typeof callId === 'string' && approved.has(keyOf(sessionId, callId)),
     workflowListTool,
     workflowRunTool,
     workflowSectionText,

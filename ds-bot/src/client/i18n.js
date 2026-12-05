@@ -2241,6 +2241,8 @@ const ZH = {
   days: '天',
   'Morning briefing': '早间简报',
   'What to do': '要做什么',
+  'Invalid JSON': 'JSON 格式不对',
+  'A workflow runs in a Bot’s own chat, not in a group chat.': '工作流只在 Bot 自己的对话里运行，不能在群聊里运行。',
   'Sum up what changed since yesterday and what needs me today.': '总结一下昨天以来的变化，以及今天需要我处理的事。',
   When: '什么时候',
   'Date and time': '日期和时间',

@@ -113,8 +113,8 @@
 | [源码分发检查](dev/source-distribution-checklist.md) | 源码分发包的检查清单 |
 | [左栏](dev/left-column.md) | 三层金字塔、固定入口、底栏与账号菜单、手机端页面的实现与验证 |
 | [按名字运行工作流](dev/workflow-by-name.md) | 参数声明、三处作用域、Bot 上的挂载、两个新工具与提示段（#71） |
-| [专业 Bot 的卡片](dev/bot-card.md) | 任务、证据、技能与最后一句的读取，`bot:<id>` 页面、归档与告诉负责人，验证步骤与坑 |
 | [工作流打法与预设配方](dev/workflow-authoring.md) | 调用规则提示段、内置打法技能、专业预设的样例配方与建 Bot 时的挂载（#73）；动作清单见 [workflow-authoring-checklist](dev/workflow-authoring-checklist.md) |
+| [定时任务触发工作流](dev/workflow-schedule.md) | 设置表单里的绑定、到点由宿主直接启动、定义的消失与变化、提醒那一轮的工具禁令（#72） |
 | [套餐](dev/plans.md) | 套餐记录、只读 `plan` 接口、套餐页与账号菜单入口的实现与验证 |
 | [工作流运行卡](dev/workflow-run.md) | 对话卡与窄卡步骤流、待确认计划行、桌面端截图步骤与踩坑 |
 | [解读](dev/intent-reader.md) | 解读的触发、固定格式、每日上限、纠正与工单携带的实现与验证 |

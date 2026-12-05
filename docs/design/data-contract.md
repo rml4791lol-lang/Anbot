@@ -565,7 +565,10 @@
 | `botId` | `string?` | `ownerOf` 的 `botId` | 已有（`schedules.js`） |
 | `roomId` | `string?` | `ownerOf` 的 `roomId` | 已有（`schedules.js`） |
 | `state` | `'scheduled' \| 'overdue' \| 'paused' \| 'finished'` | `schedulesView` 推 | 已有（`schedules.js`） |
+| `workflow` | `{ name: string, args?: object }?` | `state.scheduleWorkflows[task.id].workflow`；`schedulesView` 附上 | 这次做（#72） |
 | `by` | `string` | 原型 `docs/design/desktop-prototype/src/data.js` 的 `SCHEDULES[].by` 是原型自己的字段 | 还没接 |
+
+`workflow` 只在设置表单建的绑定任务上有；绑定记录另存 `botId`、`definitionId`、`source`、`preset?`、`hash`、`savedAt`。DSH 任务删了或结束，记录跟着删；带绑定的任务 Bot 不能改也不能删。
 
 ## 页面写入
 
