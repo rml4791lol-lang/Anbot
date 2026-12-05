@@ -101,6 +101,15 @@ test('a ticket records its given snapshot, its loaded skills, and the outcome it
   await rt.openWork('w2', { from: 'a', to: 'b', goal: 'give up' })
   rt.closeWork('w2', 'Helper', 'gone', { abandoned: true })
   assert.equal(rowOf(rt.skillLedgerView('b'), 'w2').outcome, 'abandoned')
+
+  await rt.openWork('w3', { from: 'a', to: 'b', goal: 'wait', state: 'paused' })
+  assert.equal(rowOf(rt.skillLedgerView('b'), 'w3').outcome, 'paused')
+  rt.closeWork('w3', 'Helper', 'done')
+  assert.equal(rowOf(rt.skillLedgerView('b'), 'w3').outcome, 'answered')
+
+  await rt.openWork('w4', { from: 'a', to: 'b', goal: 'drop' })
+  await rt.dropWork('w4')
+  assert.equal(rowOf(rt.skillLedgerView('b'), 'w4').outcome, 'dropped')
 })
 
 test('a work a Bot opens for its own task is that Bot’s ticket and records its loads', async (t) => {
