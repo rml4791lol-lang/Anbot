@@ -100,6 +100,7 @@ function setup({ entry } = {}) {
     accountTheme: { getSnapshot: () => ({ mode: 'dark' }), subscribe: () => () => {}, setMode: mode => calls.push(['theme', mode]) },
     setPrefs: prefs => calls.push(['prefs', prefs]),
     openSettings: page => calls.push(['settings', page]),
+    selectPanel: id => calls.push(['panel', id]),
     openTeamActivity: () => calls.push(['activity']),
     setSurface: mode => calls.push(['surface', mode]),
     signIn: () => calls.push(['signIn']),
@@ -193,7 +194,7 @@ test('the page rows and the real functions stay in the menu', () => {
   const side = setup({ entry: signedOutEntry() })
   let tree = side.render()
   const rows = side.items(tree).map(node => textOf(node))
-  for (const label of ['Usage', 'Updates', 'Team activity', 'Classic Agent mode', 'Sign in to DeepSeek']) {
+  for (const label of ['Usage', 'Updates', 'Upgrade plan', 'Team activity', 'Classic Agent mode', 'Sign in to DeepSeek']) {
     assert.ok(rows.includes(label), `${label} is missing`)
   }
   assert.equal(rows.includes('acc:signOut'), false)
@@ -203,6 +204,11 @@ test('the page rows and the real functions stay in the menu', () => {
   tree = side.render()
   side.item(tree, 'Updates').props.onClick()
   assert.deepEqual(side.calls.at(-1), ['settings', 'about'])
+  tree = side.render()
+  const closedBefore = side.isClosed()
+  side.item(tree, 'Upgrade plan').props.onClick()
+  assert.deepEqual(side.calls.at(-1), ['panel', 'plan'])
+  assert.equal(side.isClosed(), closedBefore + 1)
 })
 
 test('the seat shows a name only when the account has one', () => {
