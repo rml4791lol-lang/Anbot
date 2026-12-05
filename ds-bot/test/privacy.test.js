@@ -644,10 +644,13 @@ test('the archived memory of a Bot whose protection is lifted opens; another arc
   ctx.sessionController.create = async () => ({ sessionId: `0000000${++created}-1111-4222-8333-444444444444` })
   const ledgerDir = join(root, 'ledger')
   mkdirSync(ledgerDir)
+  await rt.load()
+  // Writer becomes a lead, so the reader and the archives stay out of the Anbot-direct cap.
+  await rt.setMain('b', true)
   const ledger = await rt.createBot({ name: 'Ledger', workDir: ledgerDir })
   await rt.updateBot(ledger.id, { private: true })
   const scratch = await rt.createBot({ name: 'Scratch', workDir: project })
-  const reader = (await rt.createBot({ name: 'Reader' })).id
+  const reader = (await rt.createBot({ name: 'Reader', managers: ['b'] })).id
   for (const id of [P, ledger.id, scratch.id]) {
     mkdirSync(join(home, 'memory', 'bots', id), { recursive: true })
     writeFileSync(join(home, 'memory', 'bots', id, 'MEMORY.md'), `memory of ${id}`)
@@ -688,9 +691,12 @@ test('an archive whose log row could not be written is still kept closed to a wa
   ctx.sessionController.create = async () => ({ sessionId: `0000000${++created}-1111-4222-8333-444444444444` })
   const ledgerDir = join(root, 'ledger')
   mkdirSync(ledgerDir)
+  await rt.load()
+  // Writer becomes a lead, so the reader and the archive stay out of the Anbot-direct cap.
+  await rt.setMain('b', true)
   const ledger = await rt.createBot({ name: 'Ledger', workDir: ledgerDir })
   await rt.updateBot(ledger.id, { private: true })
-  const reader = (await rt.createBot({ name: 'Reader' })).id
+  const reader = (await rt.createBot({ name: 'Reader', managers: ['b'] })).id
   mkdirSync(join(home, 'memory', 'bots', ledger.id), { recursive: true })
   writeFileSync(join(home, 'memory', 'bots', ledger.id, 'MEMORY.md'), 'books')
   // A change log that cannot be read stops the archive's row, after the memory has moved.
