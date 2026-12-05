@@ -351,12 +351,16 @@ await step('the big view survives the switch to an earlier part', async () => {
 const writerParts = () => (botNamed('Writer').segments ?? []).length
 const partsBeforeWork = writerParts()
 const workMark = mockLog().length
-// The size has a narrow window: the first round must carry the part past the check
-// line, while the turn that condensing keeps whole, with the prompt, tools and workspace
-// instructions, must stay under it. With CONTEXT_WINDOW=100000 and CHECK_RATIO=0.45 that
-// is about 20 to 26 thousand characters; a larger prompt moves the window down.
+// The size has a window set by the prompt: the first round must carry the part past the
+// check line, while the turn condensing keeps whole, with the prompt, tools and workspace
+// instructions, stays under it. With CONTEXT_WINDOW=100000 and CHECK_RATIO=0.45 the check
+// line is 41,400 tokens. At 19k the first round ends 3,044 above it and the first condense
+// lands 3,790 below. The passing run's mock log then shows round 2 at 42,181 mock tokens
+// starting a second condense that also stays in place, and round 3 at 43,550 with no
+// further check before this step. #94's tool descriptions added 964 characters (~241
+// tokens) to every prompt, so a change in tool text must move this size.
 for (const round of [1, 2, 3]) {
-  await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 23 阶段未完 第${round}节`))
+  await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 19 阶段未完 第${round}节`))
 }
 await step('Writer condensed in place, not switched', () => api('state'), () => {
   const calls = mockLog().slice(workMark)

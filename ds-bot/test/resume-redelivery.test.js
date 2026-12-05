@@ -4,7 +4,8 @@
 // exchange a Session took up while DS Bot was not running is not in the inbox any more
 // and no event here saw it: the Session's durable log is what says so.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -86,7 +87,7 @@ const freshHome = (t) => {
   t.after(async () => {
     await Promise.all((started.get(home) ?? []).map(host => host.stop()))
     started.delete(home)
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   return home
 }

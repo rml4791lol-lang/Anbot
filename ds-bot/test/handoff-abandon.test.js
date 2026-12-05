@@ -1,7 +1,8 @@
 // Waits a Bot gave up: one hand-off that will not come back is closed with an explicit
 // result, so the work above it goes on instead of waiting forever.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -120,7 +121,7 @@ function bench(t) {
   const hosts = []
   t.after(async () => {
     for (const host of hosts.reverse()) await host.stop()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   return { home, start: async (team, options) => { const host = await startHost(home, team, options); hosts.push(host); return host } }
 }

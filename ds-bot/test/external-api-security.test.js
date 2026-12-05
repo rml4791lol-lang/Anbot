@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -44,7 +45,7 @@ test('loopback hosts require literal addresses and malformed Host headers return
     bots: { b1: { id: 'b1', name: 'Chief', createdAt: 1 } },
     rooms: {}, exchanges: [], exchangeTurns: {}, revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.apiEndpoint('api-set', { enabled: true, port: 0 })
   assert.equal(view.lanExposed, false)
@@ -71,7 +72,7 @@ test('loopback hosts require literal addresses and malformed Host headers return
 test('failed HTTP authentication returns Retry-After after ten attempts', async t => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-api-auth-limit-'))
   const { ctx, rt } = startHost(home)
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.apiEndpoint('api-set', { enabled: true, port: 0 })
   const { token } = await rt.apiEndpoint('api-token-create', { name: 'Auth limit', scopes: ['read'], targetScope: 'all_public' })
@@ -113,7 +114,7 @@ test('default off, auth rejections, query token rejection, DNS rebinding, and ra
     exchangeTurns: {},
     revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
 
   // Default OFF: no endpoint file, status off
@@ -196,7 +197,7 @@ test('private Bot hard isolation, dynamic privacy flip revocation, and privacy.j
     exchangeTurns: {},
     revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.apiEndpoint('api-set', { enabled: true, port: 0 })
 
@@ -290,7 +291,7 @@ test('read-only host does not bind port and starts automatically upon taking ove
   t.after(async () => {
     otherLock.release()
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   await rt.load()
   await rt.apiReconcile()
@@ -319,7 +320,7 @@ test('API turns do not leak to IM outbound and tag apiVia instead of imVia', asy
     exchangeTurns: {},
     revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.apiEndpoint('api-set', { enabled: true, port: 0 })
   const { token } = await rt.apiEndpoint('api-token-create', {
@@ -346,7 +347,7 @@ test('API group runs queue behind existing IM work without clearing its origin',
     rooms: { r1: { id: 'r1', name: 'Group', members: ['b1'], sessionId: 'r1' } },
     exchanges: [], exchangeTurns: {}, revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   let busy = true
   let cleared = 0
@@ -410,7 +411,7 @@ test('persisted in-flight Runs settle cleanly as stopped on host restart', async
     exchangeTurns: {},
     revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   const view = await rt.apiEndpoint('api-set', { enabled: true, port: 0 })
   const { token } = await rt.apiEndpoint('api-token-create', { name: 'Check', scopes: ['read'], targetScope: 'all_public' })
@@ -462,7 +463,7 @@ test('legacy v0.3.9 mcp.json migrates seamlessly into api-config/api-tokens and 
     exchangeTurns: {},
     revision: 1,
   })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   await rt.apiReconcile()
 

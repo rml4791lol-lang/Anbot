@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
+import { removeHome } from './tmp-home.mjs'
 
 // The same window another host leaves read-only: reads stay, writes refuse.
 function start(home) {
@@ -45,7 +46,7 @@ function start(home) {
 test('a read-only window still serves session-events', async t => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-star-ro-'))
   const { call, rt, ctx } = start(home)
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   rt.readOnly = () => 'another dsh holds the team'
   // The ownership check is a separate test; this one is only about the route class.
   rt.selfOf = () => 'b1'

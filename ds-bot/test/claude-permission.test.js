@@ -2,7 +2,8 @@
 // A deny without a message is not one: the CLI reports "invalid permission
 // result" and the turn hangs, which is what a review Bot hit on `md5`.
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -41,8 +42,8 @@ test("the team's gate scripts run with their arguments, and nothing else", (t) =
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-gate-'))
   const elsewhere = mkdtempSync(join(tmpdir(), 'ds-bot-elsewhere-'))
   t.after(() => {
-    rmSync(dir, { recursive: true, force: true })
-    rmSync(elsewhere, { recursive: true, force: true })
+    removeHome(dir)
+    removeHome(elsewhere)
   })
   writeFileSync(join(dir, 'research-gate.sh'), '#!/bin/sh\nexit 0\n')
   writeFileSync(join(dir, 'notes.txt'), '')

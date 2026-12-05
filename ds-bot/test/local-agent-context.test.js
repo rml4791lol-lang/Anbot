@@ -3,7 +3,8 @@
 // check line or after the CLI condensed on its own, the CLI condenses on request and
 // writes the handoff note, and the part moves on.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { format } from 'node:util'
@@ -1179,7 +1180,7 @@ test('channel run-stats replaces distorted cumulative DSH contextPressure with C
   const rt = createRuntime(ctx, { home })
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   })
   await rt.load()
 

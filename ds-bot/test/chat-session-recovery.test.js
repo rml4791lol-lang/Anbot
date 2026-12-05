@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -113,7 +114,7 @@ async function start(t, seed = TEAM, { schedule, onArchive, prompt: promptImpl }
   await rt.load()
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   const call = async (endpoint, payload = {}) => (await route.fetch(new Request('http://localhost/api/bot', {
     method: 'POST',

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -54,7 +55,7 @@ test('a phone pairs with the QR code and calls the same endpoints as the window'
   const home = mkdtempSync(join(tmpdir(), 'dsb-phone-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   let desk = open(home)
-  t.after(async () => { await desk.ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await desk.ctx.dispose(); removeHome(home) })
 
   const first = await desk.call('state', {})
   assert.deepEqual(first.value.phone, { server: DEFAULT_SERVER, on: false, status: 'off', phones: [], pairing: null })
@@ -106,7 +107,7 @@ test('a browser pairs with its own code and is listed by authenticated kind', as
   const home = mkdtempSync(join(tmpdir(), 'dsb-browser-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const desk = open(home)
-  t.after(async () => { await desk.ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await desk.ctx.dispose(); removeHome(home) })
   await desk.call('phone-set', { server: server.url, on: true })
   await until(() => desk.call('state', {}), state => state.value.phone.status === 'online')
   const paired = await desk.call('phone-pair', {})
@@ -126,7 +127,7 @@ test('remote state and live polls never disclose pairing offers, including attac
   const view = { type: 'text', let: { pairing: 'ready', phone: { pairing: 'application data' } }, value: '$pairing' }
   writeFileSync(join(home, 'state.json'), JSON.stringify({ ...TEAM, views: { m1: { id: 'view-1', callId: 'call-1', callSessionId: 'm1', title: 'Status', view, askedAt: 1 } } }))
   const desk = open(home)
-  t.after(async () => { await desk.ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await desk.ctx.dispose(); removeHome(home) })
   await desk.call('phone-set', { server: server.url, on: true })
   await until(() => desk.call('state', {}), state => state.value.phone.status === 'online')
   for (const kind of ['browser', 'phone']) {
@@ -209,7 +210,7 @@ test('the host enforces a default-deny browser allowlist across every channel ro
   installPhone(rt)
   const served = []
   rt.phoneServe(async endpoint => { served.push(endpoint); return { ok: true, value: endpoint } })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.phoneEndpoint('phone-set', { server: server.url, on: true })
   await until(async () => rt.phoneView(), view => view.status === 'online')
 
@@ -255,7 +256,7 @@ test('the link strips pairing offers from feed events without changing the deskt
   installPhone(rt)
   const application = { pairing: 'user value', phone: { pairing: 'not a phone view' }, view: { let: { pairing: 'ready' } } }
   rt.phoneServe(async () => ({ ok: true, value: application }))
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.phoneEndpoint('phone-set', { server: server.url, on: true })
   await until(async () => rt.phoneView(), view => view.status === 'online')
   for (const kind of ['browser', 'phone']) {
@@ -289,7 +290,7 @@ test('a phone write that moved the team carries the new state in its reply', asy
   const home = mkdtempSync(join(tmpdir(), 'dsb-phone-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const desk = open(home)
-  t.after(async () => { await desk.ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await desk.ctx.dispose(); removeHome(home) })
 
   await desk.call('phone-set', { server: server.url, on: true })
   await until(() => desk.call('state', {}), state => state.value.phone.status === 'online')
@@ -323,7 +324,7 @@ test('a bare Server host means the link path; a dead Server shows why', async (t
   const home = mkdtempSync(join(tmpdir(), 'dsb-phone-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const desk = open(home)
-  t.after(async () => { await desk.ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await desk.ctx.dispose(); removeHome(home) })
 
   // Bare host: the link path is implied.
   const bare = server.url.replace(/\/v1\/link$/, '')

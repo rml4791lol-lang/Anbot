@@ -12,6 +12,7 @@ import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.j
 import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
+import { BOT_CATEGORIES, DIRECT_CAP, directCountOf, directStateOfBot } from '../shared/left-column.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -167,6 +168,37 @@ export function install(rt) {
   const deleting = new Set()
   const botDeleteHooks = []
   const liveBot = id => (deleting.has(id) ? undefined : rt.botOf(id))
+  // A Bot's configuration is its own, a Main Bot's, or one of its managers' to change
+  // (§10.1). The user (no actor) always may.
+  const canConfigureBot = (botId, actorId) => {
+    if (actorId === undefined) return true
+    const bot = rt.botOf(botId)
+    if (bot === undefined) return false
+    if (actorId === botId) return true
+    if (rt.isMain(actorId)) return true
+    return Array.isArray(bot.managers) && bot.managers.includes(actorId)
+  }
+  const sameManagers = (a, b) => a.length === b.length && a.every((id, index) => id === b[index])
+  const cleanManagers = (input) => {
+    if (!Array.isArray(input)) throw new Error('managers must be an array of Main Bot ids')
+    const ids = []
+    for (const entry of input) {
+      if (typeof entry !== 'string' || entry.trim() === '') throw new Error('managers must be an array of Main Bot ids')
+      const id = entry.trim()
+      const manager = rt.botOf(id)
+      if (manager === undefined) throw new Error(`Unknown Bot: ${id}`)
+      if (!rt.isMain(id)) throw new Error(`${manager.name} is not a Main Bot, so it cannot manage a Bot`)
+      if (!ids.includes(id)) ids.push(id)
+    }
+    return ids
+  }
+  const cleanCategory = (value) => {
+    if (!BOT_CATEGORIES.includes(value)) throw new Error('Category must be research, thinking or industry')
+    return value
+  }
+  // The one seam for a Bot's fixed category (design §10.2): the record's field today,
+  // the preset later. Without one it counts as industry, so nothing becomes direct by accident.
+  const botCategoryOf = bot => (BOT_CATEGORIES.includes(bot?.category) ? bot.category : 'industry')
   const isHeld = (kind, name) => held[kind].has(normalize(name))
   async function holdName(kind, name, work) {
     const key = normalize(name)
@@ -237,11 +269,36 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec }) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec, category, managers }) {
     // Read before the Session exists, so a malformed shortlist leaves no half-made Bot.
     let skills = skillShortlist === null ? undefined : readSkillShortlist(skillShortlist)
     // A malformed contract is refused before any Session is made, like the shortlist.
     const contract = normalizeSpec(spec)
+    const categoryValue = category === undefined ? undefined : cleanCategory(category)
+    const managersValue = managers === undefined ? undefined : cleanManagers(managers)
+    if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
+    if (main && managersValue !== undefined) throw new Error('Only a professional Bot has managers')
+    // Creating a professional Bot is a write of the Anbot-direct rule: without managers it
+    // is counted as direct, and a named list is judged on its new values.
+    if (!main) {
+      if (managersValue === undefined) {
+        if (directCountOf(state) >= DIRECT_CAP) {
+          throw new Error(`Anbot already leads ${DIRECT_CAP} professional Bots directly. Give ${cleanName} a lead with managers, or free a slot.`)
+        }
+      } else {
+        const after = directStateOfBot({ id: 'new', name: cleanName, managers: managersValue, category: categoryValue }, state.mainBotIds)
+        if (after.counted) {
+          if (directCountOf(state) + 1 > DIRECT_CAP) {
+            throw copyOf === undefined
+              ? Object.assign(new Error(`Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`), { code: 'bot/direct-cap', details: { reason: 'cap' } })
+              : new Error(`Anbot already leads ${DIRECT_CAP} professional Bots directly. Give ${cleanName} a lead with managers, or free a slot.`)
+          }
+          if (copyOf === undefined && !after.valid) {
+            throw Object.assign(new Error(`Anbot only leads research and thinking Bots directly; ${cleanName}'s fixed category is ${after.category}. Give it to a lead instead.`), { code: 'bot/direct-category', details: { reason: 'category' } })
+          }
+        }
+      }
+    }
     // The model is fixed at creation, so a later change of the DSH default leaves it alone.
     const modelRef = model ? await rt.resolveModel(model) : pickModel ? undefined : await rt.defaultBotModel()
     const cleanAvatarValue = cleanAvatar(avatar, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
@@ -302,6 +359,8 @@ export function install(rt) {
         ...(claimedProject ? { projectWorkspace: claimedProject } : {}),
         ...(extras.length > 0 ? { extraDirs: extras } : {}),
         ...(resolvedSecId ? { sectionId: resolvedSecId } : {}),
+        ...(categoryValue ? { category: categoryValue } : {}),
+        ...(managersValue !== undefined && managersValue.length > 0 ? { managers: managersValue } : {}),
         instructions: String(instructions).trim(),
         createdAt: Date.now(),
         createdBy: createdBy ?? null,
@@ -460,6 +519,12 @@ export function install(rt) {
       avatar = { shape: bot.avatar?.shape }
     }
     // No await from here to createBot's check, so two copies at once get different names.
+    // A copy keeps its original's managers and category, so a direct original's copy is
+    // judged by the same Anbot-direct cap.
+    const copiedManagers = Array.isArray(bot.managers) && bot.managers.length > 0
+      ? bot.managers.filter(manager => rt.isMain(manager))
+      : undefined
+    const copiedCategory = BOT_CATEGORIES.includes(bot.category) ? bot.category : undefined
     return createBot({
       name: freshName(`${bot.name} copy`),
       role: bot.role,
@@ -476,6 +541,8 @@ export function install(rt) {
       agentPreset: bot.agentPreset,
       extraDirs,
       sectionId: bot.sectionId,
+      ...(copiedCategory === undefined ? {} : { category: copiedCategory }),
+      ...(copiedManagers === undefined ? {} : { managers: copiedManagers }),
       copyOf: bot.id,
     })
   }
@@ -483,6 +550,9 @@ export function install(rt) {
   async function updateBot(id, patch, actorId, fromSessionId) {
     const bot = liveBot(id)
     if (bot === undefined) throw new Error('Unknown Bot')
+    if (actorId !== undefined && actorId !== API_ACTOR && !canConfigureBot(id, actorId)) {
+      throw new Error('Only a Main Bot can change another Bot; the Bot itself and one of its managers may change it too.')
+    }
     if (patch.workDir !== undefined || patch.model !== undefined) rt.workspaceHold?.assertUnheld(rt.chatOf(id))
     if (patch.permission !== undefined && actorId !== undefined) throw new Error('Only the user can change approval and sandbox settings')
     if (patch.autoApprove !== undefined) throw new Error('Choose the review permission mode instead of autoApprove')
@@ -495,8 +565,59 @@ export function install(rt) {
     if ((patch.section !== undefined || patch.sectionId !== undefined) && actorId !== undefined && !rt.isMain(actorId)) {
       throw new Error(`Only the user or a Main Bot can move ${bot.name} between sidebar sections`)
     }
-    if (patch.spec !== undefined && actorId !== undefined && actorId !== id && !rt.isMain(actorId)) {
-      throw new Error(`Only a Main Bot can change the job contract of ${bot.name}`)
+    // Who manages a professional Bot: the user and Anbot set the whole list; another
+    // lead may only add or remove itself; a professional Bot may not change it.
+    let managers
+    if (patch.managers !== undefined) {
+      if (rt.isMain(bot.id)) throw new Error(`Only a professional Bot has managers; ${bot.name} is a Main Bot`)
+      managers = cleanManagers(patch.managers)
+      const before = Array.isArray(bot.managers) ? bot.managers.filter(manager => rt.isMain(manager)) : []
+      if (actorId !== undefined && actorId !== API_ACTOR && actorId !== state.mainBotIds[0]) {
+        if (!rt.isMain(actorId)) throw new Error(`Only the user or a Main Bot can change who manages ${bot.name}`)
+        const addsSelf = !before.includes(actorId) && sameManagers(managers, [...before, actorId])
+        const removesSelf = before.includes(actorId) && sameManagers(managers, before.filter(manager => manager !== actorId))
+        if (!addsSelf && !removesSelf && !sameManagers(managers, before)) {
+          throw new Error(`A lead can only add or remove itself in the managers of ${bot.name}; it cannot change the other managers`)
+        }
+      }
+    }
+    // A professional Bot's fixed category: the user and Anbot set it, like the whole
+    // managers list. Another lead and the Bot itself may not.
+    let category
+    if (patch.category !== undefined) {
+      if (rt.isMain(bot.id)) throw new Error(`Only a professional Bot has a category; ${bot.name} is a Main Bot`)
+      if (actorId !== undefined && actorId !== state.mainBotIds[0]) {
+        throw new Error(`Only the user or Anbot can change the category of ${bot.name}`)
+      }
+      category = cleanCategory(patch.category)
+    }
+    // The Anbot-direct rule reads both fields together and judges the result: a counted
+    // list (empty or Anbot only) may not pass three, and a counted Bot must be research
+    // or thinking. A combined patch is judged on its new values.
+    if (patch.managers !== undefined || patch.category !== undefined) {
+      const beforeCounted = directStateOfBot(bot, state.mainBotIds).counted
+      const next = {
+        ...bot,
+        ...(managers === undefined ? {} : { managers }),
+        ...(category === undefined ? {} : { category }),
+      }
+      const after = directStateOfBot(next, state.mainBotIds)
+      const beforeCount = directCountOf(state)
+      const afterCount = beforeCount
+        + (after.counted && !beforeCounted ? 1 : 0)
+        - (!after.counted && beforeCounted ? 1 : 0)
+      if (afterCount > DIRECT_CAP && afterCount > beforeCount) {
+        throw Object.assign(
+          new Error(`Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`),
+          { code: 'bot/direct-cap', details: { reason: 'cap' } },
+        )
+      }
+      if (after.counted && !after.valid) {
+        throw Object.assign(
+          new Error(`Anbot only leads research and thinking Bots directly; ${bot.name}'s fixed category is ${after.category}. Give it to a lead instead.`),
+          { code: 'bot/direct-category', details: { reason: 'category' } },
+        )
+      }
     }
     if (patch.section !== undefined || patch.sectionId !== undefined) {
       resolveSectionInput({ section: patch.section, sectionId: patch.sectionId }, { allowCreate: false })
@@ -547,6 +668,11 @@ export function install(rt) {
       }
     }
     if (!liveBot(id)) throw new Error('Unknown Bot')
+    if (managers !== undefined) {
+      if (managers.length === 0) delete bot.managers
+      else bot.managers = managers
+    }
+    if (category !== undefined) bot.category = category
     if (patch.name !== undefined) {
       const next = String(patch.name).trim().slice(0, 40)
       const clash = rt.findBot(next)
@@ -1271,6 +1397,7 @@ export function install(rt) {
     // Reverse install order (side before BTW) matches the old delete wrappers.
     onBotDelete: hook => { botDeleteHooks.unshift(hook) },
     ensureWorkspace, keepTeamFolder, createSession, createBot, duplicateBot, updateBot, setFlags, agentPresetChoices,
+    canConfigureBot, botCategoryOf,
     saveSection, reorderSections, deleteSection,
     roomBusy, autoRoomName, retitleRoom, createRoom, updateRoom, deleteRoom,
     addRoomTodo, setRoomTodoDone, removeRoomTodo, clearDoneRoomTodos,

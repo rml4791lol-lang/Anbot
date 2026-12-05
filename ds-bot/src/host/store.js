@@ -12,6 +12,7 @@ import { currentColor, headOf, normalize, unquote } from './text.js'
 import { isActiveTask } from './threads.js'
 import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from './local-agents/engines.js'
 import { sameSpec, validateSpec } from './bot-contract.js'
+import { BOT_CATEGORIES } from '../shared/left-column.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
@@ -481,6 +482,34 @@ export function install(rt) {
       migrated = true
     }
     state.mainBotIds = state.mainBotIds.filter(id => state.bots[id])
+    // `managers` names current Main Bots; the store keeps only those and dedupes.
+    // A professional Bot without it stays unassigned (§10.1): no owner is assigned here.
+    for (const bot of Object.values(state.bots)) {
+      if (bot === null || typeof bot !== 'object' || !Object.hasOwn(bot, 'managers')) continue
+      const saved = bot.managers
+      if (!Array.isArray(saved) || state.mainBotIds.includes(bot.id)) {
+        delete bot.managers
+        migrated = true
+        continue
+      }
+      const managers = []
+      for (const id of saved) {
+        if (typeof id !== 'string' || !state.bots[id] || !state.mainBotIds.includes(id) || managers.includes(id)) continue
+        managers.push(id)
+      }
+      if (managers.length === 0) delete bot.managers
+      else bot.managers = managers
+      if (managers.length !== saved.length || managers.some((id, index) => id !== saved[index])) migrated = true
+    }
+    // A professional Bot's fixed category is one of the three known values; a wrong
+    // value is dropped, never guessed. A Main Bot has no category.
+    for (const bot of Object.values(state.bots)) {
+      if (bot === null || typeof bot !== 'object' || !Object.hasOwn(bot, 'category')) continue
+      if (state.mainBotIds.includes(bot.id) || !BOT_CATEGORIES.includes(bot.category)) {
+        delete bot.category
+        migrated = true
+      }
+    }
     if (!Array.isArray(state.privateArchives)) state.privateArchives = []
     if (!Array.isArray(state.sections)) state.sections = []
     else {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -74,7 +75,7 @@ async function start(t, room, services, extraRooms, bots, llm, top, files = {}) 
   rt = createRuntime(ctx, { home })
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   let seq = 0
   const turns = new Map()
@@ -2797,7 +2798,7 @@ test('a reply announcing work with nothing running is marked, with its missing l
 // A member that started real work or handed work to a peer is not marked, and an existing file in a spaced folder passes.
 test('work that did run, a peer handoff and an existing file in a spaced folder carry no marker (#977)', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'ds-bot-977-file-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const spaced = join(root, 'DS Bot')
   mkdirSync(spaced, { recursive: true })
   const done = join(spaced, 'report.pptx')
@@ -2829,7 +2830,7 @@ test('a relative file link is checked in the group folder (#977)', async (t) => 
   mkdirSync(join(group, 'out'), { recursive: true })
   mkdirSync(member, { recursive: true })
   writeFileSync(join(group, 'out', 'report.pptx'), 'x')
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const host = await start(t, { workDir: group }, {}, {}, { b: { workDir: member } })
   const first = host.round('c1', host.say('@Writer 导出报告'))
   await settle(() => host.agentOf('gb').calls.length === 1)
@@ -2845,7 +2846,7 @@ test('a relative file link is checked in the member\'s own folder (#977)', async
   const member = join(root, 'member')
   mkdirSync(join(member, 'out'), { recursive: true })
   writeFileSync(join(member, 'out', 'report.pptx'), 'x')
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const host = await start(t, {}, {}, {}, { b: { workDir: member } })
   const first = host.round('c1', host.say('@Writer 导出报告'))
   await settle(() => host.agentOf('gb').calls.length === 1)
@@ -2858,7 +2859,7 @@ test('a relative file link is checked in the member\'s own folder (#977)', async
 
 test('a late reply and post_to_group keep missing-file claims when opening a group round', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'ds-bot-977-post-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const host = await start(t, {}, {}, {}, { a: { workDir: root } })
   const missing = join(host.home, 'missing-report.md')
   await rt.lateRoomReply('gb', {}, `Report is at [missing-report.md](<${missing}>).`)
@@ -3964,7 +3965,7 @@ test('pause notices reflect cycle vs zero-work causes, alreadyPaused re-announce
 
 test('mid-turn group member part switch resolves live activeSid, turnChanges by turn, and real Session header for claimsOf', async (t) => {
   const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-claims-'))
-  t.after(() => rmSync(workDir, { recursive: true, force: true }))
+  t.after(() => removeHome(workDir))
   writeFileSync(join(workDir, 'report.md'), '# ok\n')
   const changeSummary = {
     turn: 1, cwd: workDir, total: 1, added: 4, deleted: 0,
@@ -4011,8 +4012,8 @@ test('group member part switch in parts.js migrates pending state.questions and 
   const dir1 = mkdtempSync(join(tmpdir(), 'ds-bot-dir1-'))
   const dir2 = mkdtempSync(join(tmpdir(), 'ds-bot-dir2-'))
   t.after(() => {
-    rmSync(dir1, { recursive: true, force: true })
-    rmSync(dir2, { recursive: true, force: true })
+    removeHome(dir1)
+    removeHome(dir2)
   })
   const host = await start(t, { workDir: dir2 })
   const gbAgent = host.agentOf('gb')

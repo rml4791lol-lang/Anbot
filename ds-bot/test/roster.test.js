@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
@@ -105,7 +106,7 @@ function start(team, { models = [], reasoning = {}, archiveError, keys, selectio
   }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { call, stop, home, sent, selected, ctx, archived, warnings, records }
 }
@@ -334,6 +335,8 @@ test('a new Bot inherits the profile default thinking level', async (t) => {
   // An explicit level still wins, and a level the model does not serve is dropped.
   const coder = (await call('create-bot', { name: 'Coder', effort: 'low' })).value
   assert.equal(coder.effort, 'low')
+  // The Anbot-direct cap counts professional Bots without a lead, so free Coder's slot.
+  await call('delete-bot', { id: coder.id })
 
   // An explicit Default pick (null) stays on the model's own level, and so does a
   // copy of a Bot that has no level of its own.
@@ -1272,7 +1275,7 @@ test('API Bot and group avatars use the roster raster validator and exact badge 
 })
 const tempAvatarDir = (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-avatar-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   return dir
 }
 
@@ -1494,10 +1497,13 @@ test('a model-less create-bot starts the Bot on the saved team default model', a
   // The HTTP create names no model: the team's saved pick applies, not the DSH default.
   const defaulted = (await call('create-bot', { name: 'Defaulted' })).value
   assert.equal(defaulted.model, 'deepseek/deepseek-v4-pro')
+  // The Anbot-direct cap counts professional Bots without a lead.
+  await call('delete-bot', { id: defaulted.id })
 
   // An explicit model still wins over the team default.
   const named = (await call('create-bot', { name: 'Named', model: 'deepseek/deepseek-v4-flash' })).value
   assert.equal(named.model, 'deepseek/deepseek-v4-flash')
+  await call('delete-bot', { id: named.id })
 
   // A saved pick the catalog no longer serves falls back to the DSH default…
   rt.state.prefs.defaultBotModel = 'gone/model'
@@ -1521,6 +1527,8 @@ test('a Bot keeps a skill shortlist of at most five, and a sixth is trimmed', as
   assert.match(await create({ name: 'Writer', role: 'Writer', instructions: 'Write.', skills: five }), /^Created Writer/)
   const writer = (await call('state', {})).value.bots.find(bot => bot.name === 'Writer')
   assert.deepEqual(writer.skillShortlist, five)
+  // The Anbot-direct cap counts professional Bots without a lead, so free Writer's slot.
+  await call('delete-bot', { id: writer.id })
 
   // A name from the real profile catalog must pass the same host validation
   // the live app uses (this is the regression that rejected every DSH skill).

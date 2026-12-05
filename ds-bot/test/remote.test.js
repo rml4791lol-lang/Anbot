@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -73,7 +74,7 @@ function startHost(extraCtx = {}) {
   }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, rt, call, routes, stop }
 }
@@ -455,7 +456,7 @@ test('full ds-bot runtime serves real hello, state and live feed through TypertG
   await startGatewayHost(root)
   t.after(async () => {
     await root.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   const fake = fakeContext()
@@ -615,7 +616,7 @@ test('plugin entry tracks late TypertGatewayService mount and disposal in hello'
   const root = new Context()
   t.after(async () => {
     await root.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   const fake = fakeContext()

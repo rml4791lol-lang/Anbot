@@ -2,7 +2,8 @@
 // bounded panel/tidy prompts, O(1) tidy undo, non-starving tidy scheduling,
 // and reverse-chunked journal history reads.
 import assert from 'node:assert/strict'
-import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -86,7 +87,7 @@ function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-mem-opt-')), replies 
   const read = (...path) => readFileSync(join(home, 'memory', ...path), 'utf8')
   const stop = async ({ keep = false } = {}) => {
     await ctx.dispose()
-    if (!keep) rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (!keep) removeHome(home)
   }
   return { ctx, home, rt, call, tool, section, read, requests, warnings, stop }
 }

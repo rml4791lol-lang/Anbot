@@ -14,6 +14,7 @@ import { headOf, unquote } from './text.js'
 import { normalizeAcceptanceChecks } from './task-evidence.js'
 import { ownChatSessions, threadCurrentOfPart } from './threads.js'
 import { mentionSpans } from '../shared/mentions.js'
+import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { plainToolSchema } from './tool-schema.js'
 import { viewCardText } from './parts.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
@@ -57,6 +58,8 @@ const MODE_PARAM = {
 const WORK_DIR_PARAM = { type: 'string', description: 'Full path of the folder to work in, where commands and file tools start. Only when the user asks for it' }
 const EXTRA_DIRS_PARAM = { type: 'array', items: { type: 'string' }, description: 'Full paths of more folders to work in besides the working folder, such as other projects; the file tools change files there without asking again. Replaces the list; an empty list removes them. Only when the user asks for it' }
 const SECTION_PARAM = { type: 'string', description: 'Sidebar section name to group Bots and group chats that work on the same project together; creates the section if it does not exist' }
+const CATEGORY_PARAM = { type: 'string', enum: [...BOT_CATEGORIES], description: 'The professional Bot\'s fixed category: research, thinking or industry. A record without one counts as industry, so it cannot be Anbot direct. After creation only the user or Anbot changes it.' }
+const MANAGERS_PARAM = { type: 'array', items: { type: 'string' }, description: 'Main Bot ids that manage this professional Bot, the first owning it. An empty list makes it Anbot-direct; only the user or Anbot set the whole list, and a lead may only add or remove itself.' }
 const AVATAR_PARAM = {
   type: 'string',
   description: 'Profile picture: a local image path (a relative path starts in your working folder) or a data URL. PNG, JPEG, WebP, or GIF; square, 256x256 recommended, up to 120 KB. Images are not resized.',
@@ -176,7 +179,10 @@ export function install(rt) {
     if (bot.private === true && bot.id !== self) return `- ${bot.name} (${[bot.role, 'private Bot, closed to other Bots'].filter(Boolean).join(', ')})`
     const model = bot.appliedModel ?? bot.model
     const section = sectionNameOf(bot.sectionId)
-    const tags = [bot.role, section ? `section "${section}"` : '', model ? `model ${model}` : '', bot.workDir ? `works in ${bot.workDir}` : '', bot.extraDirs?.length ? `also works in ${bot.extraDirs.join(', ')}` : '', rt.isMain(bot.id) ? 'Main Bot' : '', bot.private === true ? 'private' : '', bot.id === self ? 'you' : ''].filter(Boolean).join(', ')
+    const managers = !rt.isMain(bot.id) && Array.isArray(bot.managers)
+      ? bot.managers.map(id => rt.botOf(id)?.name).filter(Boolean)
+      : []
+    const tags = [bot.role, section ? `section "${section}"` : '', model ? `model ${model}` : '', bot.workDir ? `works in ${bot.workDir}` : '', bot.extraDirs?.length ? `also works in ${bot.extraDirs.join(', ')}` : '', rt.isMain(bot.id) ? 'Main Bot' : '', bot.category ? `category ${bot.category}` : '', managers.length > 0 ? `managers ${managers.join(', ')}` : '', bot.private === true ? 'private' : '', bot.id === self ? 'you' : ''].filter(Boolean).join(', ')
     const job = bot.instructions ? ` — ${bot.instructions.split('\n')[0].slice(0, 120)}` : ''
     const now = bot.id === self ? '' : `\n  now: ${rt.statusOf(bot.id)}`
     return `- ${bot.name}${tags ? ` (${tags})` : ''}${job}${contractLine(bot, self)}${now}`
@@ -1172,6 +1178,8 @@ export function install(rt) {
       avatar: AVATAR_PARAM,
       skills: SKILLS_PARAM,
       spec: SPEC_PARAM,
+      category: CATEGORY_PARAM,
+      managers: MANAGERS_PARAM,
     },
     output,
     async execute(args, exec) {
@@ -1199,7 +1207,7 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'update_bot',
-    description: 'Change a Bot\'s name, role, color, profile picture, model, thinking level, working folder, extra folders, instructions, or job contract (spec). Every Bot may change itself; only a Main Bot may change another Bot. A job contract says what a professional Bot owns, does not own, must receive, hands back, when it hands work to the user and when it stops; its fields are domain, notResponsible, inputs, deliverables, dod, escalation and stopRules.',
+    description: 'Change a Bot\'s name, role, color, profile picture, model, thinking level, working folder, extra folders, instructions, job contract (spec), or managers. Every Bot may change itself; a Main Bot or one of the Bot\'s managers may change another Bot. A job contract says what a professional Bot owns, does not own, must receive, hands back, when it hands work to the user and when it stops; its fields are domain, notResponsible, inputs, deliverables, dod, escalation and stopRules. Managers are the Main Bots that own and may configure a professional Bot; the first owns it.',
     parameters: {
       bot: { type: 'string', description: 'Current name of the Bot to change; leave out to change yourself' },
       name: { type: 'string', description: 'New name' },
@@ -1214,6 +1222,8 @@ export function install(rt) {
       section: { ...SECTION_PARAM, description: `${SECTION_PARAM.description}; an empty string removes the Bot from its section (Main Bot only)` },
       skills: SKILLS_PARAM,
       spec: SPEC_PARAM,
+      managers: MANAGERS_PARAM,
+      category: CATEGORY_PARAM,
     },
     output,
     async execute(args, exec) {
@@ -1223,7 +1233,7 @@ export function install(rt) {
       if (caller === undefined) return 'Only Bots on the team can use update_bot.'
       const bot = args.bot ? rt.findBot(args.bot) : caller
       if (bot === undefined) return `No Bot named ${args.bot}.`
-      if (bot.id !== caller.id && !rt.isMain(self)) return 'Only a Main Bot can change another Bot. Leave out bot to change yourself, or ask a Main Bot with delegate_work.'
+      if (bot.id !== caller.id && !rt.canConfigureBot(bot.id, self)) return 'Only a Main Bot can change another Bot; the Bot itself and one of its managers may change it too. Leave out bot to change yourself, or ask a Main Bot with delegate_work.'
       try {
         const { name: newName, role, instructions, color, model, effort, section } = args
         let image
@@ -1240,7 +1250,7 @@ export function install(rt) {
         // does: setting one keeps a custom character, and clearing removes only the image.
         // They are read here, after the waits above, so a change made meanwhile stays.
         const avatar = image === undefined ? undefined : { ...rt.botOf(bot.id)?.avatar, image }
-        const next = await rt.updateBot(bot.id, { name: newName, role, instructions, color, ...(avatar !== undefined ? { avatar } : {}), ...(model ? { model } : {}), ...(effort === undefined ? {} : { effort }), ...(section === undefined ? {} : { section }), ...(moving ? { workDir: workDir ?? '' } : {}), ...(extraDirs === undefined ? {} : { extraDirs }), ...(args.skills === undefined ? {} : { skillShortlist: args.skills }), ...(args.spec === undefined ? {} : { spec: args.spec }) }, self, exec.agent?.id)
+        const next = await rt.updateBot(bot.id, { name: newName, role, instructions, color, ...(avatar !== undefined ? { avatar } : {}), ...(model ? { model } : {}), ...(effort === undefined ? {} : { effort }), ...(section === undefined ? {} : { section }), ...(moving ? { workDir: workDir ?? '' } : {}), ...(extraDirs === undefined ? {} : { extraDirs }), ...(args.skills === undefined ? {} : { skillShortlist: args.skills }), ...(args.spec === undefined ? {} : { spec: args.spec }), ...(args.managers === undefined ? {} : { managers: args.managers }), ...(args.category === undefined ? {} : { category: args.category }) }, self, exec.agent?.id)
         const extras = extraDirs === undefined ? '' : extraDirs.length === 0 ? (bot.id === caller.id ? ' You have no extra folders now.' : ' It has no extra folders now.') : ` ${bot.id === caller.id ? 'You' : 'It'} also work${bot.id === caller.id ? '' : 's'} in ${extraDirs.join(', ')}.`
         if (!moving) return `Updated ${next.name}.${extras}`
         const folder = workDir ?? 'the team workspace'

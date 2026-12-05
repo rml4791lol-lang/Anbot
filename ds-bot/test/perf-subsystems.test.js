@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import { chmodSync, existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
@@ -218,7 +219,7 @@ test('runIsolatedScript aborts promptly on signal and clearTimeout cancels callb
 
 test('ClaudeSession.kill captures child before clearing so SIGKILL escalation fires on SIGTERM-ignoring process', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsb-claude-kill-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(dir))
   const holdScript = 'if (process.platform !== "win32") process.on("SIGTERM", () => {}); setInterval(() => {}, 1000)'
 
   const engine = new ClaudeEngine(
@@ -494,7 +495,7 @@ test('LocalAgentAdapter cleans up dsb-probe temp dir, preserves suspended sessio
 
 test('local-agents install deduplicates concurrent probeVersions and aborts superseded force probeSignIns', async (t) => {
   const binDir = mkdtempSync(join(tmpdir(), 'dsb-fake-cli-'))
-  t.after(() => rmSync(binDir, { recursive: true, force: true }))
+  t.after(() => removeHome(binDir))
   if (process.platform === 'win32') {
     writeFileSync(join(binDir, 'claude.cmd'), '@echo off\r\necho 1.0.0\r\n')
   } else {
@@ -1207,7 +1208,7 @@ test('wecom stops on permanent auth errcode and retries with backoff on transien
 test('im/index.js sends typing for IM-originated DM and group turns while suppressing Desktop turns', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] })
   const home = mkdtempSync(join(tmpdir(), 'dsb-im-typing-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const typed = []
   const disposers = []
   const sessionEventListeners = []
@@ -1321,7 +1322,7 @@ test('im/index.js sends typing for IM-originated DM and group turns while suppre
 
 test('im/index.js failedSends evicts oldest images when buffered image bytes exceed 20 MB cap', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-im-failed-img-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const disposers = []
   const sessionEventListeners = []
   let adapterHandlers
@@ -1493,7 +1494,7 @@ test('computer/index.js cursor-wait aborts cleanly, onBotDelete cleans maps, and
   const rt = createRuntime(ctx, { home, pluginFetch: async () => { throw new Error('offline') } })
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   await rt.load()
 
@@ -1629,13 +1630,13 @@ test('plugins catalog hasExecutable handles POSIX X_OK, Windows PATHEXT, and sep
     assert.equal(r3, r1, 'force: false must reuse in-flight force: true load')
     assert.ok(r3.entries.some(e => e.id === 'fresh-live-plugin-2'))
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    removeHome(dir)
   }
 })
 
 test('plugins setSlot disables a browser DSH bundle we enabled when switching away', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-plug-slot-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const bundle = {
     name: 'dsh-ego-browser',
     official: false,
