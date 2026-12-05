@@ -16,6 +16,7 @@ import { buildTeamActivity } from './team-activity.js'
 import { buildTaskDetail, redactCredentialText, taskSessionIds } from './task-detail.js'
 import { redactDeep } from './secrets.js'
 import { createBotSpecAccess } from './bot-spec.js'
+import { ACCOUNT_UNSET } from './account.js'
 import { observeGitWorktreeStatus, probeBotWorktree } from './bot-worktree.js'
 import { observeBotRuntime } from './bot-runtime-view.js'
 import { createWorktreeHold } from './worktree-hold.js'
@@ -267,8 +268,11 @@ export function install(rt) {
   }
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
-  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'workflow-mounts', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'bot-card', 'dex-list', 'dex-detail', 'dex-evidence', 'lead-acceptance', 'plan', 'intent-config', 'intent-usage', 'workflow-engine'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'account-status', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'workflow-mounts', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'bot-card', 'dex-list', 'dex-detail', 'dex-evidence', 'lead-acceptance', 'plan', 'intent-config', 'intent-usage', 'workflow-engine'])
   READS.add('chatgpt')
+  // The account is set up on the user's own computer only; a paired phone or a browser
+  // device may not reach these.
+  const ACCOUNT_WRITES = new Set(['account-send-code', 'account-sign-in', 'account-prepare', 'account-sign-out'])
 
   const teamActivitySnapshot = (now = Date.now()) => {
     const since = now - 7 * 24 * 60 * 60 * 1000
@@ -459,6 +463,7 @@ export function install(rt) {
       await rt.refresh()
       const readOnly = rt.readOnly()
       if (readOnly !== undefined && !READS.has(endpoint)) return fail(readOnly, 'bot/read-only')
+      if (remote && ACCOUNT_WRITES.has(endpoint)) return fail('The account is set up on the computer', 'bot/refused')
       switch (endpoint) {
         case 'session-events': {
           const sessionId = String(body.sessionId ?? '')
@@ -544,6 +549,23 @@ export function install(rt) {
           return ok(await rt.saveProviderModels(body))
         case 'provider-remove':
           return ok(await rt.removeProvider(String(body.provider ?? '')))
+        // The account service the app was packaged with (account.js). A build without one
+        // answers a status the first screen and the account menu can read, and refuses the
+        // writes that need it.
+        case 'account-status':
+          return ok(typeof rt.accountStatus === 'function' ? await rt.accountStatus(body) : ACCOUNT_UNSET)
+        case 'account-send-code':
+          if (typeof rt.accountSendCode !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountSendCode(body))
+        case 'account-sign-in':
+          if (typeof rt.accountSignIn !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountSignIn(body))
+        case 'account-prepare':
+          if (typeof rt.accountPrepare !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountPrepare())
+        case 'account-sign-out':
+          if (typeof rt.accountSignOut !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountSignOut())
         case 'duplicate-bot':
           await rt.load()
           return ok(await rt.duplicateBot(body.id))
