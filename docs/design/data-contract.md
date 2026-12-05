@@ -43,8 +43,41 @@
 | `dexNo` | `number?` | 设计说明 §6；创建顺序，不回收 | 这次做（#93） |
 | `remark` | `string?` | 设计说明 §6；用户唯一能改的字段 | 这次做（#93） |
 | `archived` | `boolean?` | 设计说明「左栏的顺序」；原型 `docs/design/desktop-prototype/src/data.js` 的 `archived` | 这次做（#96） |
+| `createdVia` | `'proposal'?` | 从草案建出的 Bot 记录上的来源（`buildBot`；`proposals.js` 的 `agree`） | 这次做（#98） |
+| `isNew` | `boolean?` | `view` 从事实推：`createdVia === 'proposal'` 且任何 Goal 里都没有分给它的任务（`isNewBot`，`proposals.js`） | 这次做（#98） |
 
 品级不在 Bot 上：原型里的 `bot.grade` 是演示值，页面读下面的 Grade 记录。负责人没有单独的记录，就是 `mainBotIds` 里的一个 Bot 条目。
+
+## Proposal（草案）与 Proposal card（草案卡）
+
+草案是 Anbot 从用户一句话整理出的建 Bot 计划；用户同意之前名册里没有这个 Bot。记录存在 `state.proposals[id]`，通道 `state` 的 `proposals` 原样给出（索引最多 200 条，按 `createdAt` 留最新）。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `id` | `string` | `proposeBot` 的 `proposal-<uuid>`；`ds-bot/src/host/proposals.js` | 这次做（#98） |
+| `state` | `'proposed' \| 'created' \| 'dropped'` | `PROPOSAL_STATES`；`proposeBot` / `agreeProposal` / `dropProposal` | 这次做（#98） |
+| `name` | `string` | `propose_bot` 的 `name` | 这次做（#98） |
+| `does` | `string` | `propose_bot` 的 `does`；写进新 Bot 的 `spec.domain` 和 `instructions` | 这次做（#98） |
+| `not` | `string` | `propose_bot` 的 `not`；写进 `spec.notResponsible` | 这次做（#98） |
+| `leadId` | `string` | `propose_bot` 的 `lead_id`（主 Bot id）；同意后是新 Bot 的 `managers[0]` | 这次做（#98） |
+| `model` | `string?` | `propose_bot` 的 `model`，已按模型目录解析 | 这次做（#98） |
+| `skills` | `{ name, purpose }[]` | `propose_bot` 的 `skills`，最多 5 个 | 这次做（#98） |
+| `done` | `string` | `propose_bot` 的 `done`；写进 `spec.dod` | 这次做（#98） |
+| `why` | `string` | `propose_bot` 的 `why` | 这次做（#98） |
+| `firstTasks` | `{ task, done, evidence }[]` | `propose_bot` 的 `first_tasks`，恰好 2 条；同意后作为工单派给新 Bot | 这次做（#98） |
+| `ask` | `{ what, value }?` | `propose_bot` 的 `ask`，最多一个；同意即用户批准 | 这次做（#98） |
+| `engine` | `'model' \| 'local'` | `propose_bot` 的 `engine`，缺省 `model` | 这次做（#98） |
+| `category` | `'research' \| 'thinking' \| 'industry'?` | 仅 Anbot 直属的草案；同意时写进新 Bot | 这次做（#98） |
+| `changes` | `{ field, from, to }[]` | `reviseProposal` 比较前后；`field` 是卡上的英文标签（`Name`、`Lead` 等） | 这次做（#98） |
+| `conflict` | `'name'?` | 同意前名字被占；记录仍 `proposed`，卡上写「已经在团队里了」 | 这次做（#98） |
+| `from` | `string` | 提议时会话里用户的原话 | 这次做（#98） |
+| `by` | `string` | 提交这份草案的 Anbot id；`revise_bot_proposal` 只改它自己提的 | 这次做（#98） |
+| `sessionId` | `string` | 草案卡所在的会话（Anbot 自己的 chat） | 这次做（#98） |
+| `callId` | `string?` | `propose_bot` 调用的 `callId`，卡用它挂到那次调用 | 这次做（#98） |
+| `createdAt` / `updatedAt` | `number` | Unix 毫秒 | 这次做（#98） |
+| `botId` | `string?` | `created` 后的 Bot id；卡上的「去看看」用它 | 这次做（#98） |
+
+草案卡不是另一个存储：它跟着 `propose_bot` 调用出现在会话里，内容从 `state.proposals` 读，所以随记录变。状态是 `proposed` 时出三个动作：同意（`proposal-agree { id }`）、改一下、算了（`proposal-drop { id }`）；两个通道调用只有用户能点，返回改后的草案记录。改一下是客户端发一条用户消息 `Revise the Bot proposal (id: <id>): <用户的话>`，模型据此调 `revise_bot_proposal`。「新建」由 `isNew` 推出，不另存。
 
 ## Lead（负责人）
 

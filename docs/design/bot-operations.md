@@ -28,18 +28,20 @@
 
 **预算。** 每个 Bot 每小时自动开轮上限默认关闭（T6'，按 Bot 开启）；用户消息不受限。
 
-**权限。** Main Bot 可以创建、修改、删除其他 Bot 与群；普通 Bot 只能改自己。能力（MCP/技能包）按 Bot 挂载，改别人的能力需 Main Bot。
+**权限。** Anbot（第一个主 Bot）可以创建、修改、删除其他 Bot 与群；负责人不直接建 Bot，向 Anbot 提需求；普通 Bot 只能改自己。能力（MCP/技能包）按 Bot 挂载，改别人的能力需 Main Bot。
 
 **团队看板 feed。** 写侧一人一文件：每个 Bot 用 `update_team_board` 整份覆盖 `<DSH_ATLAS_STATE_DIR 或 ~/Desktop/Atlas/任务标准规范规则/状态>/board/<bot名>.json`，只动自己那份，别人那份不碰。文件内容是数组（一人多行），单对象也接受（读侧 `Array.isArray ? flatten : [obj]`）；每条 8 键 `bot / kind / what / number / evidence / needs / default / deadline / at`，缺字段存 null，`kind` 只认 `delivery` / `decision` / `blocked`。读侧由宿主提供 `GET /api/bot/team-board.feed.json`（`ROUTE='/api/bot'`，`cache-control: no-store`）：扫目录、按 `at` 倒序、每个 Bot 最多 3 条；坏 JSON 与未知 `kind` 跳过并 `warn`，空目录返回空 feed。外壳成功 `{ ok: true, value: { lines: [...] } }`，失败 `{ ok: false, error }`。浏览器侧尚未消费这条 feed（`client.js` 里 0 处引用），接 UI 属于另一次待批的改动。
 
-## 2. 工具目录（47 个）
+## 2. 工具目录（49 个）
 
 ### 团队
 
 | 工具 | 何时用 | 何时别用 | 边界 |
 |---|---|---|---|
 | `list_bots` | 需要知道谁存在、谁在做什么、谁是 Main、模型是什么 | 不要凭记忆列队友 | 返回真实运行状态 |
-| `create_bot` | 用户要一个长期专职的 Bot | 一次性活不要建 Bot | 先 `list_bots` 查重；带 name、role、instructions |
+| `create_bot` | 用户要一个长期专职的 Bot | 一次性活不要建 Bot；负责人不要直接建 | 先 `list_bots` 查重；只有 Anbot 和用户通道能建，负责人向 Anbot 提需求 |
+| `propose_bot` | 用户一句话要一个长期专职的 Bot，或负责人向 Anbot 提需求 | 现成 Bot 能做就派活，不要建 | 只有 Anbot；只提交草案，卡上同意才建；Anbot 直属要 research/thinking 且不超 3 个；新的工作文件夹或本地 agent 放进 `ask`；新负责人单独提 |
+| `revise_bot_proposal` | 用户在草案卡上说改什么 | 不要用它建 Bot 或改别人的草案 | 只有 Anbot；只对 `proposed`、且自己提的草案生效；只传要改的字段，宿主记进 `changes` |
 | `update_bot` | 改自己或（Main）别人的名字、角色、模型、档位、目录、instructions | 不要用它代替 `create_bot` | 普通 Bot 只能改自己 |
 | `list_bot_models` | 要 provider/model 引用、某模型支持的思考档位 | 不要猜模型名 | 档位只有在模型支持时才生效 |
 | `delegate_work` | 对方必须做一件具体的事，或回答一个具体问题 | 不道谢、不回执、不转发状态（那些用 `note_bot`） | 开一件可追踪的 work（#W…），对方最终回复自动回来并关闭它；对方忙时按 `when` 下一 step 读到或排队；`deliver_to: "user"` 让对方直接回答用户；不要轮询 |
