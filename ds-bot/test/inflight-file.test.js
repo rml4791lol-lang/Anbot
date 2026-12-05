@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,7 +14,7 @@ const notes = { turns: { b: { botId: 'b', since: 1 } }, queued: {} }
 
 const scratch = (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-inflight-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeHome(dir))
   return dir
 }
 

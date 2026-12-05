@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -51,7 +52,7 @@ async function start(cards) {
   const list = (args, sessionId) => rt.teamTools.find(d => d.name === 'list_bots').execute(args, { agent: { id: sessionId } })
   // Loading once fills the Session-owner indexes the tools look callers up in.
   await list({}, 'a')
-  return { list, rt, stop: async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) } }
+  return { list, rt, stop: async () => { await ctx.dispose(); removeHome(home) } }
 }
 
 test('a waiting card says how long it has waited', async (t) => {

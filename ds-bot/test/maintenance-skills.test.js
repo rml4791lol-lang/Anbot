@@ -1,4 +1,5 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, sep } from 'node:path'
@@ -121,7 +122,7 @@ test('skillResourcePath rewrites app.asar to app.asar.unpacked with forward slas
 
 test('maintenanceProvider rewrites app.asar to app.asar.unpacked for locator and get().path', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-maint-asar-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => removeHome(root))
   const suffix = join('node_modules', 'ds-bot', 'src', 'host', 'skills')
   const packedSkills = join(root, 'resources', 'app.asar', suffix)
   const unpackedSkills = join(root, 'resources', 'app.asar.unpacked', suffix)

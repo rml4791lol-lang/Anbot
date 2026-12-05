@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -56,7 +57,7 @@ function start(saved, existingHome) {
   const exec = id => ({ agent: { id, session: { id } } })
   const stop = async ({ keep = false } = {}) => {
     await ctx.dispose()
-    if (!keep) rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (!keep) removeHome(home)
   }
   return { call, tool, exec, stop, home, rt }
 }

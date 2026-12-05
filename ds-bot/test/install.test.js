@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -26,7 +27,7 @@ function start(state, { config = {}, services, context } = {}) {
   }
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, call, stop, rt, routes }
 }
@@ -494,7 +495,7 @@ test('the team board feed merges the one file each Bot owns', async (t) => {
   t.after(() => {
     if (before === undefined) delete process.env.DSH_ATLAS_STATE_DIR
     else process.env.DSH_ATLAS_STATE_DIR = before
-    rmSync(state, { recursive: true, force: true })
+    removeHome(state)
   })
   const board = join(state, 'board')
   const read = async () => {
@@ -524,7 +525,7 @@ test('team activity returns real records and redacts credential-shaped text recu
   t.after(() => {
     if (before === undefined) delete process.env.DSH_ATLAS_STATE_DIR
     else process.env.DSH_ATLAS_STATE_DIR = before
-    rmSync(atlasState, { recursive: true, force: true })
+    removeHome(atlasState)
   })
   const archive = join(atlasState, 'board', 'archive')
   mkdirSync(archive, { recursive: true })

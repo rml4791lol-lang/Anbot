@@ -1,9 +1,10 @@
 import { Context } from '@deepseek-ai/cordis'
+import { removeHome } from './tmp-home.mjs'
 import { LlmAdapter, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -167,7 +168,7 @@ const start = (team = TEAM, services = {}, globals = [], shared = {}) => {
   const unload = () => ctx.dispose()
   const stop = async () => {
     await unload()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, call, tool, emit, agentCreated, agentOf, scoped, restricted, home, unload, stop }
 }
@@ -579,7 +580,7 @@ test('a fresh part Session has the scoped tools before its first step', async (t
   })
   t.after(async () => {
     await host.stop()
-    rmSync(project, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(project)
   })
   await host.call('state', {})
   host.agentOf('b').status = 'running'

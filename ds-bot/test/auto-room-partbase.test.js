@@ -1,6 +1,7 @@
 // Real DSH loop + TokenMeter + BasicCompactionEngine contract tests for Issue #1409.
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -172,7 +173,7 @@ async function bootBot(t, { provider, model, contextWindow, defaultMaxTokens, on
 
   t.after(async () => {
     await root.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   const runTurn = async (text, waitIdleOn = () => agents.get(rt.chatOf('m1'))) => {

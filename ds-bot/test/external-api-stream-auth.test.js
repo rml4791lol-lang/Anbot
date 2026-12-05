@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { EventEmitter } from 'node:events'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
@@ -39,7 +40,7 @@ for (const transport of ['events', 'run', 'openai']) {
       req.headers = {}
       let output = ''
       const res = { writableEnded: false, writeHead() {}, write(value) { output += value }, end() { this.writableEnded = true } }
-      t.after(() => { req.emit('close'); routes.dispose(); rmSync(home, { recursive: true, force: true }) })
+      t.after(() => { req.emit('close'); routes.dispose(); removeHome(home) })
       if (transport === 'openai') {
         const handler = createOpenAiHandler({ auth, runs, sseClients: clients, service: { sendToBot: async () => ({ run }) } })
         await handler.handleOpenAi(req, res, new URL('http://localhost/compat/openai/v1/chat/completions'), principal, {})

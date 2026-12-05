@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -174,7 +175,7 @@ test('mid-turn condense uses compactRegion with retained tail instead of wiping 
       workspaceRegistry: { archiveSession: async () => {} },
     })
     const rt = createRuntime(ctx, { home })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
 
     let renewed = 0
     const origRenew = rt.renewMemory
@@ -304,7 +305,7 @@ test('idle writeCheckpoint preserves reasoning effort on attempt 1, retries with
     workspaceRegistry: { archiveSession: async () => {} },
   })
   const rt = createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   rt.redactSecrets = text => String(text).replaceAll('SUPER_SECRET_999', '[REDACTED]')
 
   const agent = {
@@ -397,7 +398,7 @@ test('model-switch compaction retries target route with trimmed transcript when 
     workspaceRegistry: { archiveSession: async () => {} },
   })
   const rt = createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   rt.desiredModel = async () => 'small/mini'
 
   const agent = {
@@ -478,7 +479,7 @@ test('partLines flushes replies past page cap, askSteward scans past 2 pages on 
     workspaceRegistry: { archiveSession: async () => {} },
   })
   createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
 
   const agent = {
     id: 'b2',
@@ -820,7 +821,7 @@ async function bootRealDshBot(t, { contextWindow = 100_000, defaultMaxTokens = 4
   })
   t.after(async () => {
     await root.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
 
   const runTurn = async (text) => {
@@ -924,7 +925,7 @@ test('freshMemoryView rebuilds current authorized memory snapshot and advances s
     workspaceRegistry: { archiveSession: async () => {} },
   })
   const rt = createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
 
   const memSection = ctx.sections.get('bot-memory')
@@ -1003,7 +1004,7 @@ test('summaryThrough retries shorter on max-tokens, keeps substantial truncated 
       workspaceRegistry: { archiveSession: async () => {} },
     })
     createRuntime(ctx, { home })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
 
     const agent = {
       id: 'b2',
@@ -1209,7 +1210,7 @@ test('noteAttempts keeps substantial truncated partial note when retries hit max
     workspaceRegistry: { archiveSession: async () => {} },
   })
   const rt = createRuntime(ctx, { home, checkRatio: 0.5 })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const origWarn = rt.warn
   rt.warn = (fmt, ...a) => { warnLogs.push([fmt, ...a].join(' ')); origWarn?.(fmt, ...a) }
 
@@ -1286,7 +1287,7 @@ test('max-tokens and overflow retries shrink input to leave output headroom unde
     workspaceRegistry: { archiveSession: async () => {} },
   })
   createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
 
   const agent = {
     id: 'b2', status: 'idle',
@@ -1432,7 +1433,7 @@ test('retries strip frozen reasoning blocks, cap huge defaultMaxTokens, avoid du
       workspaceRegistry: { archiveSession: async () => {} },
     })
     createRuntime(ctx, { home })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
 
     const agent = {
       id: 'b2', status: 'idle',
@@ -1509,7 +1510,7 @@ test('retries strip frozen reasoning blocks, cap huge defaultMaxTokens, avoid du
       workspaceRegistry: { archiveSession: async () => {} },
     })
     createRuntime(ctx, { home })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
 
     const agent = {
       id: 'b2', status: 'idle',
@@ -1562,7 +1563,7 @@ test('retries strip frozen reasoning blocks, cap huge defaultMaxTokens, avoid du
       workspaceRegistry: { archiveSession: async () => {} },
     })
     const rt = createRuntime(ctx, { home })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
     rt.desiredModel = async () => 'small/mini'
 
     const agent = {

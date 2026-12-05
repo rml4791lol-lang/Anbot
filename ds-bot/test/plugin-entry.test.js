@@ -1,7 +1,8 @@
 import { test } from 'node:test'
+import { removeHome } from './tmp-home.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -50,6 +51,6 @@ await entry.apply({}, {}).then(() => console.log('applied'), error => console.lo
     assert.equal(run.status, 0, run.stderr)
     assert.deepEqual(run.stdout.trim().split('\n'), ['imported ds-bot', 'apply failed: host failed to load'])
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    removeHome(dir)
   }
 })
