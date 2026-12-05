@@ -56,7 +56,6 @@ Revise the Bot proposal (id: <proposal id>): <the user's sentence>
 The model reads it and calls `revise_bot_proposal` with only the fields the sentence changes. The mock model parses `叫X` / `归Y管` after this marker.
 
 ## The interface
-
 - `ds-bot/src/client/proposal-card.js`: `cells.js` lists `propose_bot` in `DRAWN`; the card finds its record in `state.proposals` by `callId`, else the newest for that session. It re-reads the record every render; `state.revision` is the only change signal.
 - Rows: Name, Does, Does not, Lead, Its model, Skills, What counts as done, Runs on, First two tasks (full width). Why and Yours to decide follow, then the changes line, the edit form and Agree / Change something / Forget it. `revisionMessage(id, text)` is the fixed user message; Agree and Forget it use `proposal-agree` / `proposal-drop`.
 - `sidebar.js` draws the text tag from `bot.isNew`; it disappears when a Goal task arrives.
