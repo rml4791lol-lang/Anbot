@@ -1186,6 +1186,7 @@ export function install(rt) {
       await rt.load()
       const self = rt.selfOf(exec.agent?.id)
       if (!rt.isMain(self)) return 'Only the Main Bot can create Bots. Ask the Main Bot instead.'
+      if (self !== state.mainBotIds[0]) return 'Leads do not create Bots directly. Send the need to Anbot with message_bot; Anbot proposes the Bot and the user agrees on the card. Ask Anbot.'
       try {
         const avatar = args.avatar ? await readAvatar(String(args.avatar), { baseDir: rt.sessionFolder?.(exec.agent?.session ?? exec.agent), isData: rt.inData }) : undefined
         const workDir = args.work_dir ? await rt.cleanWorkDir(args.work_dir) : undefined

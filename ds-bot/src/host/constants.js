@@ -73,7 +73,7 @@ export const AGENT_SESSION_TITLE_MAX = 80
 // profile, and `read_document` only while DeepSeek OCR is on, so the list
 // served to one session can be shorter.
 export const TEAM_TOOLS = [
-  'list_bots', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'update_bot', 'list_bot_models',
+  'list_bots', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'revise_bot_proposal', 'update_bot', 'list_bot_models',
   'create_group', 'update_group', 'delete_group', 'group_todo', 'post_to_group', 'ask_user', 'show_view', 'prepare_ds_bot_issue',
   'request_secret', 'list_secrets', 'group_relay', 'read_own_chat',
   'read_group_chat', 'read_inbox', 'update_team_board', 'bot_remember', 'bot_forget', 'bot_recall', 'record_project_change', 'read_browser', 'read_document',

@@ -13,6 +13,7 @@ import { isActiveTask } from './threads.js'
 import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from './local-agents/engines.js'
 import { sameSpec, validateSpec } from './bot-contract.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
+import { PROPOSALS_MAX, PROPOSAL_STATES } from './proposals.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
@@ -38,7 +39,7 @@ export function install(rt) {
   const { ctx, home, statePath } = rt
 
   /** @type {{version:1, workspaceId?:string, mainBotIds:string[], bots:Record<string,any>, privateArchives:any[], rooms:Record<string,any>, agents:Record<string,any>, sections:any[], capabilities:{items:Record<string,any>}, exchanges:any[], exchangeTurns:Record<string,number[]>, revision:number}} */
-  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, exchanges: [], exchangeTurns: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, prefs: {}, switching: {}, revision: 0 }
+  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, exchanges: [], exchangeTurns: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, proposals: {}, prefs: {}, switching: {}, revision: 0 }
   let loaded = null
   let storeReady = false
   let writing = Promise.resolve()
@@ -570,6 +571,26 @@ export function install(rt) {
     }
     if (state.views === null || typeof state.views !== 'object' || Array.isArray(state.views)) state.views = {}
     if (state.closedCards === null || typeof state.closedCards !== 'object' || Array.isArray(state.closedCards)) state.closedCards = {}
+    // Bot proposals (#98): only records the card can draw are kept, newest
+    // PROPOSALS_MAX by creation time; an older or torn record is dropped whole.
+    if (state.proposals === null || typeof state.proposals !== 'object' || Array.isArray(state.proposals)) {
+      state.proposals = {}
+      migrated = true
+    } else {
+      const kept = []
+      for (const [id, record] of Object.entries(state.proposals)) {
+        const valid = record !== null && typeof record === 'object' && !Array.isArray(record)
+          && record.id === id && PROPOSAL_STATES.includes(record.state)
+          && typeof record.name === 'string' && record.name.trim() !== ''
+          && Number.isFinite(record.createdAt)
+        if (valid) kept.push([id, record])
+        else migrated = true
+      }
+      const ordered = kept.sort((a, b) => a[1].createdAt - b[1].createdAt)
+      const over = ordered.length > PROPOSALS_MAX ? ordered.length - PROPOSALS_MAX : 0
+      if (over > 0) migrated = true
+      state.proposals = Object.fromEntries(ordered.slice(over))
+    }
     // LEGACY: v0.3.2 kept closed dock views here, pinning them above the composer.
     if ('closedViews' in state) {
       delete state.closedViews
