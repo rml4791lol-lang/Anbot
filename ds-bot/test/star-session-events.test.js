@@ -54,6 +54,29 @@ test('a DSH without sessionQuery falls back to the live session log', async () =
   assert.deepEqual(value, { session: null, events, hasMore: false, cursor: null })
 })
 
+test('one snapshot serves every page of a read', async () => {
+  const events = []
+  for (let n = 1; n <= 1100; n += 1) {
+    events.push({ type: 'turn/start', seq: events.length, time: n, data: { turn: n } })
+    events.push({ type: 'step/start', seq: events.length, time: n, data: { turn: n, step: 1 } })
+  }
+  let reads = 0
+  const rt = {
+    ctx: { get: name => (name === 'sessionQuery' ? { readSession: async () => { reads += 1; return { session: null, events } } } : undefined) },
+    selfOf: () => 'b1',
+    botOf: id => (id === 'b1' ? { id } : undefined),
+    roomOf: () => undefined,
+    agentOf: () => undefined,
+    pastOwners: new Map(),
+  }
+  const first = await readSessionEvents(rt, 's-cache', 0)
+  assert.equal(first.hasMore, true)
+  const second = await readSessionEvents(rt, 's-cache', first.cursor)
+  assert.equal(second.events.length, events.length - STAR_EVENTS_PAGE)
+  assert.equal(second.hasMore, false)
+  assert.equal(reads, 1)
+})
+
 test('a log longer than the bound is paged and stays in order', async () => {
   const events = []
   for (let n = 1; n <= 1100; n += 1) {

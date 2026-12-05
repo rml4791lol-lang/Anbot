@@ -2,6 +2,15 @@
 // from its own log, and the live window it already subscribes to only covers the tail.
 // One read carries at most STAR_EVENTS_PAGE raw events; the next cursor asks for the rest.
 export const STAR_EVENTS_PAGE = 2000
+// One read page by page uses one snapshot: the first request reads it, later cursors reuse it,
+// and the last page drops it. A new read (cursor 0) always reads fresh.
+const SNAPSHOT_TTL_MS = 30_000
+const snapshots = new WeakMap()
+const cacheOf = rt => {
+  let map = snapshots.get(rt)
+  if (map === undefined) { map = new Map(); snapshots.set(rt, map) }
+  return map
+}
 
 const notFound = () => Object.assign(new Error('This session is not available'), { code: 'bot/not-found' })
 
@@ -18,21 +27,31 @@ function ownsSession(rt, sessionId) {
 export async function readSessionEvents(rt, sessionId, cursor = 0) {
   if (typeof sessionId !== 'string' || sessionId === '' || !ownsSession(rt, sessionId)) throw notFound()
   const ctx = rt.ctx
-  const query = ctx.get?.('sessionQuery')
+  const cache = cacheOf(rt)
+  const cached = Number.isInteger(cursor) && cursor > 0 ? cache.get(sessionId) : undefined
   let header = null
   let events
-  if (typeof query?.readSession === 'function') {
-    const snapshot = await query.readSession(sessionId)
-    header = snapshot.session ?? null
-    events = [...(snapshot.events ?? [])]
+  if (cached !== undefined && Date.now() - cached.at < SNAPSHOT_TTL_MS) {
+    header = cached.header
+    events = cached.events
   } else {
-    const session = ctx.get?.('sessions')?.get?.(sessionId)
-    if (typeof session?.snapshotEvents !== 'function') throw notFound()
-    events = session.snapshotEvents() ?? []
+    const query = ctx.get?.('sessionQuery')
+    if (typeof query?.readSession === 'function') {
+      const snapshot = await query.readSession(sessionId)
+      header = snapshot.session ?? null
+      events = [...(snapshot.events ?? [])]
+    } else {
+      const session = ctx.get?.('sessions')?.get?.(sessionId)
+      if (typeof session?.snapshotEvents !== 'function') throw notFound()
+      events = session.snapshotEvents() ?? []
+    }
+    cache.set(sessionId, { header, events, at: Date.now() })
+    if (cache.size > 2) cache.delete(cache.keys().next().value)
   }
   const start = Number.isInteger(cursor) && cursor > 0 ? cursor : 0
   const page = events.slice(start, start + STAR_EVENTS_PAGE)
   const next = start + page.length
   const hasMore = next < events.length
+  if (!hasMore) cache.delete(sessionId)
   return { session: header, events: page, hasMore, cursor: hasMore ? next : null }
 }
