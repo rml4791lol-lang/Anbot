@@ -336,3 +336,17 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - Agent mode and Bot mode keep their existing switch.
   - The column order is Anbot card, fixed entries, leads and their professional Bots, Anbot direct, group chats, DSH Agent, archived.
 - **Reopen condition:** The owner decides to remove the DSH Agent row or move it.
+
+## ADR-029 — Workflow work order: product side first, engine line second
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #66 left the version split, the budget defaults and the professional-preset recipes open. The owner confirmed on 2026-12-02 that workflow capabilities beyond DSH's engine ship as an Anbot plugin (ADR-017), and #71 starts the product side without waiting for the engine line.
+- **Decision:**
+  - The product side goes first (run by name, schedules, budget display and storage, the authoring guide), the engine line second (engine parity, journal and resume, escalate and holes, reading the world, module page switches); each slice merges its smallest working step first, and no version number is assigned now.
+  - A definition without a budget shows no budget bar and no estimate, and a temporary script's Bot-level default is also no budget; pressing "Continue" at the budget releases the amount equal to the budget in force at that moment, while whether a run hard-stops waits until the owner has run one real usage measurement.
+  - The first batch of professional-preset recipes carries only the few the authoring-guide acceptance needs; the rest wait until the owner names them.
+- **Consequences:**
+  - Work on #71 and its sibling product slices proceeds without a DSH change or an engine switch.
+  - The engine slices stay reusable; they are not designed around one product surface.
+  - A version number is chosen only when the owner sets one, so the pin and the changelog never claim a release that has no scope.
+- **Reopen condition:** The owner sets a version, changes the order, or accepts the engine line before the product side; then this section is superseded by that decision in #66.
