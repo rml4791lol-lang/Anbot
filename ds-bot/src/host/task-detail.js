@@ -269,6 +269,29 @@ function handoffFor(raw, state) {
   }
 }
 
+function intentFor(work, redactText) {
+  const intent = work?.intent
+  if (!intent || typeof intent !== 'object') return null
+  const list = value => (Array.isArray(value) ? value.map(redactText) : [])
+  return {
+    id: text(intent.id),
+    at: timeOf(intent.at),
+    sessionId: text(intent.sessionId) || null,
+    wants: redactText(intent.wants),
+    object: redactText(intent.object),
+    constraints: list(intent.constraints),
+    missing: list(intent.missing),
+    lead: {
+      botId: text(intent.lead?.botId) || null,
+      reason: redactText(intent.lead?.reason),
+    },
+    risks: list(intent.risks),
+    tokens: Number.isSafeInteger(intent.tokens) ? intent.tokens : null,
+    corrected: intent.corrected === true,
+    corrections: list(intent.corrections),
+  }
+}
+
 function recoveryFor(raw) {
   const declared = raw?.task?.recovery ?? raw?.work?.recovery
   const records = (Array.isArray(declared) ? declared : []).filter(item => item && typeof item === 'object').map(item => ({
@@ -322,7 +345,7 @@ export function buildTaskDetail({ state, activity, taskId, records = [], sourceW
   if (activityTask === undefined) {
     return {
       schema: 1, dataMode, generatedAt: at, taskId, task: null, empty: true,
-      evidence: [], artifacts: [], handoffs: [], blockers: [], controls: [],
+      evidence: [], artifacts: [], handoffs: [], blockers: [], controls: [], intent: null,
       verification: { status: 'unavailable', reason: 'The selected task is no longer present.' },
       trace: { status: 'empty', sourceTaskId: taskId, sourceId: taskId, sessionIds: [], relationships: [], timeline: [], records: [], truncated: false },
       partial: false, warnings: [],
@@ -385,6 +408,7 @@ export function buildTaskDetail({ state, activity, taskId, records = [], sourceW
     },
     location: locationFor(activityTask, raw),
     attempt: attemptFor(raw),
+    intent: intentFor(raw?.work, redactText),
     rework: reworkFor(raw),
     handoff: handoffFor(raw, state),
     recovery,

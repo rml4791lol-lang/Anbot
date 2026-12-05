@@ -30,6 +30,8 @@ const TEAM = {
   version: 1,
   mainBotIds: ['m1'],
   revision: 1,
+  // The reader would spend a model call before each user turn; these tests check amnesia.
+  intent: { on: false },
   bots: {
     m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief of Staff', instructions: '', createdAt: 1 },
     b2: { id: 'b2', sessionId: 'b2', name: 'Writer', role: 'Writing', instructions: '', createdAt: 2 },
@@ -805,6 +807,7 @@ async function bootRealDshBot(t, { contextWindow = 100_000, defaultMaxTokens = 4
     version: 1,
     mainBotIds: ['m1'],
     revision: 1,
+    intent: { on: false },
     bots: { m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief', instructions: '', createdAt: 1, model: 'mock/m' } },
     rooms: {},
     exchanges: [],

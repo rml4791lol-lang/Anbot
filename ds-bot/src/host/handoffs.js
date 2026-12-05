@@ -211,10 +211,11 @@ export function install(rt) {
   // `fromPart`: the part of the sender's own chat it wrote from, which its answer goes
   // back to when that is a background part. `imOrigin`: the IM chat that asked the
   // sender for this work, kept out of public views and Session logs.
-  function openWork(id, { from, to, parent, fromRoom, room, name, child, goalTask, fromPart, toSession, toTaskId, imOrigin, goal, state: initialState = 'open', paused, checks = [], acceptance = '' }) {
+  function openWork(id, { from, to, parent, fromRoom, room, name, child, goalTask, fromPart, toSession, toTaskId, imOrigin, goal, intentId, state: initialState = 'open', paused, checks = [], acceptance = '' }) {
     if (!safeKey(id)) return undefined
     const above = parent === undefined ? undefined : own(works(), parent)
     const cleanOrigin = normalizeImOrigin(imOrigin)
+    const intent = typeof intentId === 'string' && intentId !== '' ? rt.intentWorkOf?.(intentId) : undefined
     // Only assign visible #W… refs to Bot-to-Bot delegations, not internal subagents,
     // background tasks, or group posts, so user-facing work numbers stay contiguous.
     const ref = from !== undefined && to !== undefined && room === undefined && child === undefined ? nextWorkRef() : undefined
@@ -239,6 +240,7 @@ export function install(rt) {
       ...(name ? { name } : {}), ...(child ? { child } : {}),
       ...(cleanOrigin ? { imOrigin: cleanOrigin } : {}),
       ...(typeof goal === 'string' && goal.trim() !== '' ? { goal: headOf(goal.trim().replace(/\s+/g, ' '), 80) } : {}),
+      ...(intent === undefined ? {} : { intent }),
       ...(paused !== undefined ? { paused } : {}),
       ...(goalTaskId ? { goalTask: { taskId: goalTaskId, ...(goalTaskAttemptId ? { attemptId: goalTaskAttemptId } : {}) } } : {}),
       ...(acceptance ? { acceptance } : {}),
@@ -424,6 +426,7 @@ export function install(rt) {
       status: 'cancelled',
       ...(by ? { by } : {}),
       ...(reason ? { reason: headOf(reason, 200) } : {}),
+      ...(work.intent === undefined ? {} : { intent: work.intent }),
       at: Date.now(),
     })
     for (const child of Object.values(works())) if (child.parent === id) delete child.parent
@@ -648,7 +651,7 @@ export function install(rt) {
         },
       } : {}),
     })
-    rememberClosed(id, { id, ref: work.ref, from: work.from, to: work.to, status: 'closed', at: Date.now() })
+    rememberClosed(id, { id, ref: work.ref, from: work.from, to: work.to, status: 'closed', at: Date.now(), ...(work.intent === undefined ? {} : { intent: work.intent }) })
     // What it still waits for comes back to it alone.
     for (const child of Object.values(works())) if (child.parent === id) delete child.parent
     const above = own(works(), work.parent)
