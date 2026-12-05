@@ -56,7 +56,7 @@ describe('goalPatch', () => {
   after(() => { for (const dir of made) rmSync(dir, { recursive: true, force: true }) })
 
   test('restates every real preset that carries goal rows, minus exactly those rows', () => {
-    const rows = goalPatch(track())
+    const rows = goalPatch(track(), true)
     assert.ok(rows !== undefined)
     const restated = new Map(rows.map(row => [row.id, row]))
     // At least the standard, ptc and cordis presets carry goal rows.
@@ -84,6 +84,10 @@ describe('goalPatch', () => {
     }
   })
 
+  test('the default keeps the base engine row, exactly as engine false does', () => {
+    assert.deepEqual(goalPatch(track()), goalPatch(track(), false))
+  })
+
   test('engine false restates the presets with their goal rows gone and the base engine row', () => {
     const rows = goalPatch(track(), false)
     for (const preset of presetsOf(realLayers)) {
@@ -96,8 +100,8 @@ describe('goalPatch', () => {
     }
   })
 
-  test('a standard preset without a goal row still gets the engine row', () => {
-    const rows = goalPatch(track({ layers: [{ packageName: 'x', packageDir: '', patchPaths: [], patches: [standardWithoutGoals()] }] }))
+  test('with the engine on, a standard preset without a goal row still gets the engine row', () => {
+    const rows = goalPatch(track({ layers: [{ packageName: 'x', packageDir: '', patchPaths: [], patches: [standardWithoutGoals()] }] }), true)
     const standard = rows.find(row => row.id === 'preset-standard')
     assert.ok(standard)
     assert.equal(countGoalRows(standard.config.plugins), 0)
@@ -107,7 +111,7 @@ describe('goalPatch', () => {
 
   test('composed over the real bundles, the standard preset has one engine row and no goal row', () => {
     const p = track()
-    const [file] = reconcileGoal(p)
+    const [file] = reconcileGoal(p, true)
     const overlay = load(readFileSync(file, 'utf8'), { schema: entryListSchema })
     const layers = [...p.layers.map(layer => layer.patches), p.patches, overlay]
     const composed = composeEntries(layers)
@@ -142,7 +146,7 @@ describe('goalPatch', () => {
   test('a profile-patch edit to a preset survives, minus the goal rows', () => {
     const standard = presetsOf(realLayers).find(row => row.id === 'preset-standard')
     const edited = standard.config.plugins.map(row => (row.id === 'tool-bash' ? { ...row, disabled: false } : row))
-    const rows = goalPatch(track({ patches: [{ id: 'preset-standard', config: { ...standard.config, plugins: edited } }] }))
+    const rows = goalPatch(track({ patches: [{ id: 'preset-standard', config: { ...standard.config, plugins: edited } }] }), true)
     const row = rows.find(r => r.id === 'preset-standard')
     assert.equal(row.config.plugins.find(r => r.id === 'tool-bash').disabled, false)
     assert.equal(countGoalRows(row.config.plugins), 0)
@@ -159,6 +163,8 @@ describe('reconcileGoal', () => {
       assert.equal(file, join(dirname(p.dir), GOAL_PATCH_NAME))
       assert.notEqual(file, p.patchPath)
       assert.equal(readFileSync(file, 'utf8').includes('command-goal') === false, true)
+      // The default does not swap the engine row, so no record is left for the copies.
+      assert.equal(existsSync(join(dirname(p.dir), ENGINE_ROW_NAME)), false)
       // A later launch with nothing to change drops the stale overlay.
       assert.deepEqual(reconcileGoal({ ...p, layers: [], patches: [] }), [])
       assert.equal(existsSync(file), false)
@@ -168,7 +174,7 @@ describe('reconcileGoal', () => {
   test('records the row it swapped out and its position for the Bot preset copies', () => {
     const p = profile()
     try {
-      reconcileGoal(p)
+      reconcileGoal(p, true)
       const record = load(readFileSync(join(dirname(p.dir), ENGINE_ROW_NAME), 'utf8'))
       assert.equal(record.base, 'standard')
       assert.equal(record.group, 'delegation')
@@ -182,7 +188,7 @@ describe('reconcileGoal', () => {
   test('engine false drops a record left by an earlier launch', () => {
     const p = profile()
     try {
-      reconcileGoal(p)
+      reconcileGoal(p, true)
       const engineFile = join(dirname(p.dir), ENGINE_ROW_NAME)
       assert.equal(existsSync(engineFile), true)
       reconcileGoal(p, false)

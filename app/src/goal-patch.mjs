@@ -12,13 +12,19 @@
 // entry-list dialect the include parses. This reconciliation runs on the
 // next launch.
 //
-// The same overlay mounts Anbot's Workflow engine: the standard preset's
+// The same overlay can mount Anbot's Workflow engine: the standard preset's
 // `delegation` group gets `ds-bot/workflow-engine` in place of DSH's
 // `workflow-ptc` row. It has to be the same restatement — a second patch
 // over the same preset would replace the first patch's whole `config`. The
 // row it replaced, with its position, is left in
 // `<DSH_HOME>/profiles/engine-row.yml` for the Bot preset copies whose
 // hash was taken before the swap.
+//
+// The engine plugin is a separate change that is not in this package yet,
+// so the switch defaults off: mounting a row for a plugin the installation
+// does not have leaves the standard preset broken and the app cannot reach
+// the team window. When the engine half lands in this package, that change
+// turns the default on here and in its callers, in one step.
 import { dirname, join } from 'node:path'
 import { rmSync, writeFileSync } from 'node:fs'
 import { composeEntries } from '@deepseek-ai/dsh-app-boot'
@@ -72,10 +78,10 @@ function mountEngine(rows) {
  * Composed over the bundles and the profile's own patch, so user edits to a
  * preset survive — minus the rows.
  * @param {import('@deepseek-ai/dsh-app-boot').Profile} profile
- * @param {boolean} [engine] mount Anbot's engine in place of `workflow-ptc`
+ * @param {boolean} [engine] mount Anbot's engine in place of `workflow-ptc`; off until the engine plugin is in this package
  * @returns {import('@deepseek-ai/cordis-plugin-include').PatchOptions[] | undefined}
  */
-export function goalPatch(profile, engine = true) {
+export function goalPatch(profile, engine = false) {
   const entries = composeEntries([...profile.layers.map(layer => layer.patches), profile.patches])
   const rows = entries
     .filter(entry => entry.name === PRESET && Array.isArray(entry.config?.plugins))
@@ -102,10 +108,10 @@ export function goalPatch(profile, engine = true) {
  * the overlay swapped out is left beside it for the next launch's Bot preset
  * copies, or dropped when this launch swaps nothing.
  * @param {import('@deepseek-ai/dsh-app-boot').Profile} profile
- * @param {boolean} [engine] mount Anbot's engine in place of `workflow-ptc`
+ * @param {boolean} [engine] mount Anbot's engine in place of `workflow-ptc`; off until the engine plugin is in this package
  * @returns {string[]} the `patchFiles` argument for this launch
  */
-export function reconcileGoal(profile, engine = true) {
+export function reconcileGoal(profile, engine = false) {
   const rows = goalPatch(profile, engine)
   const file = join(dirname(profile.dir), GOAL_PATCH_NAME)
   const engineFile = join(dirname(profile.dir), ENGINE_ROW_NAME)

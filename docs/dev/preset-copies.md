@@ -33,10 +33,10 @@ DSH_HARNESS="$PWD/ds-bot/dev/harness" sh scripts/gate.sh
 
 ### Desktop overlay (`app/src/goal-patch.mjs`)
 
-- `goalPatch(profile, engine = true)` and `reconcileGoal(profile, engine = true)`.
+- `goalPatch(profile, engine = false)` and `reconcileGoal(profile, engine = false)`. The switch defaults off: the `ds-bot/workflow-engine` plugin is the other half and is not in this package yet, so mounting its row would break the standard preset and the app would not reach the team window. The change that lands the engine plugin turns the default on.
 - With `engine: true`, every restatement of `preset-standard` replaces the `workflow-ptc` row in the `delegation` group with `{ id: 'workflow-engine', name: 'ds-bot/workflow-engine', config: { journal, resume, escalate, holes, world, report, budget } }`, all `false`. The standard preset is restated even when it has no goal row.
 - `ptc` and `cordis` are restated only to drop their goal rows; other presets keep the old rule.
-- `reconcileGoal` also writes `<DSH_HOME>/profiles/engine-row.yml` with the swapped-out row and its index, or removes the file when this launch swaps nothing.
+- `reconcileGoal` also writes `<DSH_HOME>/profiles/engine-row.yml` with the swapped-out row and its index when `engine` is on, or removes the file when this launch swaps nothing.
 
 ## Verify
 

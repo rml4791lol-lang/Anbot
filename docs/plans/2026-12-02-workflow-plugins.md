@@ -42,7 +42,7 @@
 - 一个引擎插件，若干可以开关的能力，而不是三个互相依赖的插件：这些能力都要进脚本的执行环境，拆成三个插件就得在它们之间再造一套私有接口。
 - 能力全部关闭时，脚本接口与 DSH 基础引擎逐项一致。能力开启只增加全局函数和工具，不改已有的。
 - Anbot 的引擎和 `workflow-ptc` 不能同时启用：同一个隔离范围里第二个同名的服务会让挂载失败，整个预设随之挂不上。
-- **挂载**：桌面端的 Host 每次启动时读已安装的预设，生成覆盖层，在 `standard` 预设的 `delegation` 组里用 Anbot 的引擎行替换 `workflow-ptc`。它必须和去掉 goal 行写在同一份覆盖层里：对同一行，后一份补丁的 `config` 会整个替换前一份。今天的 goal 覆盖层复述的是所有带 goal 行的预设，`standard`、`ptc`、`cordis`；引擎行只换 `standard` 里的那一行。生成函数要改成无论 `standard` 有没有 goal 行都为它出一行，另外两个预设照旧只去掉 goal 行。关掉引擎开关后，覆盖层里只剩去掉 goal 行。Bot 默认用 `standard` 预设，所以默认都用上 Anbot 的引擎；用户给 Bot 选了别的 Agent 预设的，仍是基础引擎。
+- **挂载**：桌面端的 Host 每次启动时读已安装的预设，生成覆盖层，在 `standard` 预设的 `delegation` 组里用 Anbot 的引擎行替换 `workflow-ptc`。它必须和去掉 goal 行写在同一份覆盖层里：对同一行，后一份补丁的 `config` 会整个替换前一份。今天的 goal 覆盖层复述的是所有带 goal 行的预设，`standard`、`ptc`、`cordis`；引擎行只换 `standard` 里的那一行。生成函数要改成无论 `standard` 有没有 goal 行都为它出一行，另外两个预设照旧只去掉 goal 行。关掉引擎开关后，覆盖层里只剩去掉 goal 行。Bot 默认用 `standard` 预设，所以默认都用上 Anbot 的引擎；用户给 Bot 选了别的 Agent 预设的，仍是基础引擎。（本分支上引擎插件还没进这个包：桌面端默认不挂，挂上去会让 `standard` 预设挂不上；引擎那一半合进这个包时，默认打开。）
   - 引擎行的插件名是 `ds-bot/workflow-engine`，行 id 是 `workflow-engine`，配置是七个布尔开关 `journal`、`resume`、`escalate`、`holes`、`world`、`report`、`budget`，当前全为 `false`。它占 `workflow-ptc` 在 `delegation` 组里的位置。
   - 被换下的那一行连位置记在 `<DSH_HOME>/profiles/engine-row.yml`，键是 `base`、`group`、`index`、`row`。老副本迁移时据此还原换之前的基线；这一次没有换行、或 `standard` 里没有这一行时，删掉这个文件。
 
