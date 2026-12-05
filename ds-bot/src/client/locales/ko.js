@@ -3017,6 +3017,7 @@ export const KO = {
   "{count} failure": "\uc2e4\ud328 {count}\ud68c",
   "{count} visit": "{count}\ud68c",
   "Fast": "빠르게",
+  "Could not read this session. Try again.": "이 세션을 읽을 수 없습니다. 다시 시도하세요.",
 }
 
 export const HOST_ERRORS_KO = [

@@ -3017,6 +3017,7 @@ export const ES = {
   "{count} failure": "{count} fallo",
   "{count} visit": "{count} visita",
   "Fast": "Rápido",
+  "Could not read this session. Try again.": "No se pudo leer esta sesión. Inténtalo de nuevo.",
 }
 
 export const HOST_ERRORS_ES = [

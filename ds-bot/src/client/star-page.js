@@ -9,6 +9,8 @@ import { durableEventOf, mergeEvents } from './star-trace.js'
 import { StarMap } from './star-map.js'
 import { frameLayout } from './frame-layout.js'
 
+export const sessionEventsPayload = (sessionId, cursor) => (cursor === undefined || cursor === null ? { sessionId } : { sessionId, cursor })
+
 const nameOf = title => (String(title ?? '').trim().replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'session')
 
 export function StarPage({ actions, useStarMap, useRoster, useRegistry, useSidebarPref, useFrame, useUi }) {
@@ -23,9 +25,11 @@ export function StarPage({ actions, useStarMap, useRoster, useRegistry, useSideb
   const [trace, setTrace] = useState(null)
   const [copied, setCopied] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [readError, setReadError] = useState(false)
+  const retryRead = useRef(null)
   const timer = useRef(0)
 
-  useEffect(() => { setEvents([]); setTrace(null) }, [sessionId])
+  useEffect(() => { setEvents([]); setTrace(null); setReadError(false) }, [sessionId])
 
   // The host read is paged; live events wait in a queue until it finishes, then follow the
   // source's delta. The component merges both by sequence, so a tail page and a full read
@@ -58,23 +62,44 @@ export function StarPage({ actions, useStarMap, useRoster, useRegistry, useSideb
       else take(change?.entries)
     })
     take(source?.getSnapshot?.()?.entries)
-    const read = async () => {
-      let cursor = 0
-      let all = []
-      while (!closed) {
-        const page = await actions.starSessionEvents?.(sessionId, cursor)
-        all = mergeEvents(all, page?.events ?? [])
-        if (closed) return
-        setEvents(all)
-        if (!page?.hasMore || page?.cursor === undefined || page?.cursor === null) break
-        cursor = page.cursor
+    let reading = false
+    let all = []
+    const start = () => {
+      if (reading || closed) return
+      reading = true
+      ready = false
+      pending = []
+      all = []
+      setReadError(false)
+      setEvents([])
+      const read = async () => {
+        let cursor = 0
+        while (!closed) {
+          const page = await actions.starSessionEvents?.(sessionId, cursor)
+          all = mergeEvents(all, page?.events ?? [])
+          if (closed) return
+          setEvents(all)
+          if (!page?.hasMore || page?.cursor === undefined || page?.cursor === null) break
+          cursor = page.cursor
+        }
+        ready = true
+        reading = false
+        setReadError(false)
+        flush()
       }
-      ready = true
-      flush()
+      read().catch(() => {
+        if (closed) return
+        reading = false
+        ready = true
+        setReadError(true)
+        flush()
+      })
     }
-    read().catch(() => { if (!closed) { ready = true; flush() } })
+    retryRead.current = start
+    start()
     return () => {
       closed = true
+      retryRead.current = null
       off?.()
       if (frame !== 0) {
         if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
@@ -132,6 +157,11 @@ export function StarPage({ actions, useStarMap, useRoster, useRegistry, useSideb
         h(CopyIcon), h('span', null, copied ? t('Digest copied') : failed ? t('Could not copy the digest') : t('Copy digest'))),
       h('button', { type: 'button', className: 'bt-sm-soft', 'data-digest': 'save', disabled: !digest, onClick: save },
         h(DownloadIcon), h('span', null, t('Save digest'))))),
+  readError
+    ? h('div', { className: 'bt-star-error', role: 'alert' },
+      h('span', null, t('Could not read this session. Try again.')),
+      h('button', { type: 'button', className: 'bt-sm-soft', 'data-retry': true, onClick: () => retryRead.current?.() }, t('Try again')))
+    : null,
   h(StarMap, { key: sessionId || '', events, subscribe, title: title || '', live: true, onTrace: setTrace, themeKey })
   )
 }
@@ -145,6 +175,8 @@ export const STAR_CSS = `
 .bt-star-page-text span{flex:none;color:var(--bt-ink-2);font-size:12px;line-height:16px}
 .bt-star-page-act{display:flex;align-items:center;gap:8px;margin-left:auto}
 .bt-star-page-act .bt-sm-soft:disabled{opacity:.45;cursor:default}
+.bt-star-error{display:flex;align-items:center;gap:10px;margin:0 24px 6px;padding:8px 12px;border:1px solid var(--bt-line-2);border-radius:10px;background:var(--bt-hover);color:var(--bt-ink);font-size:13px;line-height:18px}
+.bt-star-error span{flex:1;min-width:0}
 .bt-star-page .bt-sm{flex:1}
 .bt-sm{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;color:var(--bt-ink);font-family:var(--bt-font);font-size:13px;line-height:18px}
 .bt-sm-head{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:6px 24px 8px}
@@ -277,6 +309,7 @@ export const STAR_CSS = `
 }
 @media (max-width:600px){
   .bt-sm-head,.bt-star-page-head{padding-left:16px;padding-right:16px}
+  .bt-star-error{margin-left:16px;margin-right:16px}
   .bt-sm-head-text{flex-wrap:wrap;gap:0 10px}
   .bt-sm-sum{white-space:normal}
   .bt-sm-ctl{width:100%;margin-left:0;flex-wrap:wrap}

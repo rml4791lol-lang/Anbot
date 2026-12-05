@@ -1798,7 +1798,6 @@ export const JA = {
   "Address": "アドレス",
   "Search or enter address": "検索またはアドレスを入力",
   "This page didn’t load": "このページを読み込めませんでした",
-  "Try again": "再試行",
   "Open a page here and {name} can read it with you. Logins and cookies stay with {name}; other Bots never see them.": "ここでページを開くと、{name} と一緒に閲覧できます。ログイン状態や Cookie は {name} 専用で、他の Bot からは見えません。",
   "Only http and https addresses open here.": "ここでは http と https のアドレスのみ開けます。",
   "The page crashed.": "ページがクラッシュしました。",
@@ -2988,6 +2987,8 @@ export const JA = {
   "{count} visit": "{count} \u56de",
   "Fast": "速い",
   "Now": "今",
+  "Could not read this session. Try again.": "このセッションを読み取れませんでした。もう一度お試しください。",
+  "Try again": "再試行",
 }
 
 export const HOST_ERRORS_JA = [

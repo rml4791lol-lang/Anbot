@@ -2697,6 +2697,7 @@ const ZH = {
   "{count} failure": "{count} 次失败",
   "{count} visit": "去过 {count} 次",
   "Fast": "快",
+  "Could not read this session. Try again.": "读不到这个会话。再试一次。",
 }
 
 // Host errors stay English, since Bots read them too; they are translated where the

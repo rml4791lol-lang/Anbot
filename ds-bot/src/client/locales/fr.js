@@ -1800,7 +1800,6 @@ export const FR = {
   "Address": "Adresse",
   "Search or enter address": "Rechercher ou saisir une adresse",
   "This page didn’t load": "Cette page ne s’est pas chargée",
-  "Try again": "Réessayer",
   "Open a page here and {name} can read it with you. Logins and cookies stay with {name}; other Bots never see them.": "Ouvrez une page ici pour que {name} puisse la lire avec vous. Les identifiants et les cookies restent propres à {name} ; les autres Bots n’y ont jamais accès.",
   "Only http and https addresses open here.": "Seules les adresses http et https s’ouvrent ici.",
   "The page crashed.": "La page a planté.",
@@ -2988,6 +2987,8 @@ export const FR = {
   "{count} failure": "{count} \u00e9chec",
   "{count} visit": "{count} visite",
   "Fast": "Rapide",
+  "Could not read this session. Try again.": "Impossible de lire cette session. Réessayez.",
+  "Try again": "Réessayer",
 }
 
 export const HOST_ERRORS_FR = [

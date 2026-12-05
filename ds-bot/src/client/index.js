@@ -13,7 +13,7 @@ import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
 import { installFrameWatch } from './frame-watch.js'
 import { HeaderPill } from './header.js'
-import { STAR_CSS, StarPage } from './star-page.js'
+import { STAR_CSS, StarPage, sessionEventsPayload } from './star-page.js'
 import { watchAgentTerminals } from './agent-terminals.js'
 import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from './composer.js'
 import { CHATS_SOURCE, atSources } from './at-menu.js'
@@ -862,7 +862,7 @@ export function apply(ctx) {
     },
     starMapBack: () => ctx.layout.selectPanel(null),
     starSessionSource: (sessionId) => ctx.sessions.binding(sessionId)?.eventSource,
-    starSessionEvents: (sessionId) => call('session-events', { sessionId }),
+    starSessionEvents: (sessionId, cursor) => call('session-events', sessionEventsPayload(sessionId, cursor)),
     toggleSidebar: () => { ctx.layout.toggleSidebar() },
     // The left column's own preference: 'open', 'rail' or 'hidden'. The switch
     // remembers the shown one it hid; a drag sets the open column's width.
