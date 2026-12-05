@@ -435,6 +435,30 @@
 | `state` | `'scheduled' \| 'overdue' \| 'paused' \| 'finished'` | `schedulesView` 推 | 已有（`schedules.js`） |
 | `by` | `string` | 原型 `docs/design/desktop-prototype/src/data.js` 的 `SCHEDULES[].by` 是原型自己的字段 | 还没接 |
 
+## Knowledge record（统一数据源，这次做 #82）
+
+一条记录一个 Markdown 文件：`<Anbot 数据目录>/knowledge/records/<id>.md`。文件头带 `id`、`kind`、`scope`、`createdAt`、`updatedAt` 和每个字段的版本信息；正文是 Markdown。页面通过 `POST /api/bot` 的五个 `knowledge-*` 接口读写，不直接读文件。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `id` | `string` | `newRecordId`（`ds-bot/src/host/knowledge/record.js`）；`kn_` 加 32 位十六进制，创建时定，合并时不变 | 这次做（#82） |
+| `kind` | `'memory' \| 'glossary' \| 'knowledge' \| 'document'` | `KINDS`（`record.js`） | 这次做（#82） |
+| `scope` | `string` | `scopeOf`（`record.js`）；`anbot` 或 `project:<工作文件夹的绝对路径>` | 这次做（#82） |
+| `title` | `string` | 写入时给；列表显示这一列 | 这次做（#82） |
+| `body` | `string` | 写入时给；Markdown 正文，列表不返回，`knowledge-read` 和 `knowledge-write` 返回 | 这次做（#82） |
+| `createdAt` | `number` | 第一次写入的时间（Unix 毫秒） | 这次做（#82） |
+| `updatedAt` | `number` | 各字段里最新的时间（Unix 毫秒） | 这次做（#82） |
+
+| 接口 | 入参 | 返回 | 状态 |
+|---|---|---|---|
+| `knowledge-list` | `{ scope, kind? }` | `{ records: KnowledgeRecord[] }`，每项没有 `body`，按 `updatedAt` 从新到旧 | 这次做（#82） |
+| `knowledge-read` | `{ id }` | `{ record }`，带 `body`；没有这条记录时 `bot/not-found` | 这次做（#82） |
+| `knowledge-write` | `{ id?, scope?, kind?, title?, body? }`；新建要 `scope`、`kind`、`title`，更新要有 `id` | `{ record }` | 这次做（#82） |
+| `knowledge-remove` | `{ id }` | `{ removed: boolean }`；记录删掉，写 `tombstones/<id>` | 这次做（#82） |
+| `knowledge-merge` | `{ otherShelfPath }`；路径必须在 Anbot 数据目录下 | `{ added, updated, removed, conflicts, records, tombstones }`；`conflicts[]` 是 `{ id, kind, scope, title, fields, file }`，文件是 `conflicts/<id>.md` | 这次做（#82） |
+
+合并按 `id` 幂等；同一字段两边都改了才留冲突文件，两边完整记录都在里面；删除写墓碑，合并后不复活。只读宿主能回答 `knowledge-list`、`knowledge-read`，拒绝三个写接口；远程通道也只能读。项目作用域的信任检查是钩子 `knowledgeProjectTrust`，第 0 批的信任记录合进来之前一律接受绝对路径。
+
 ## 页面写入
 
 界面写这些：Bot 的 `managers`、`dexNo`、`remark`、`archived`（这次做）；Goal 的进度由 Bot 的 `group_goal` 工具写，界面只发暂停、继续、终止、清除；工作流运行由 `workflow-run-cancel`、`workflow-run-dismiss`、`workflow-run-save`、`workflow-run-again`、`workflow-definition-remove` 写（`ds-bot/src/host/channel.js`）；定时任务由 `schedules` 系列写（`schedules.js`）。界面不写证据、不写品级、不写形态（设计说明 §1、§3、§4）。

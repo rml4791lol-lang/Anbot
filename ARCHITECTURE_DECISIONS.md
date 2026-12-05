@@ -355,3 +355,20 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The three counts read the roster, DSH's schedule list and the folders saved on Bot records; they are counts, not allowances.
   - A later upgrade flow adds a write path and a real price source without changing the page's shape.
 - **Reopen condition:** The owner decides a tier, a price, a billing period, a limit, or the upgrade flow.
+
+## ADR-036 — The unified data source starts as a file-first Markdown shelf
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #82 is the first host step of the unified data source: memory, glossary, knowledge and documents in one local shelf, layered by Anbot's own scope and each project's. The map layer's design choices already propose a file-first Markdown library with stable ids, a merge by id and field, conflict files and tombstones, and say the architecture is not final; the unified-data-source design note is not on `main` yet (recorded in the #82 report). The workbench's knowledge page is a separate package and needs this interface now.
+- **Decision:**
+  1. The first version is a file-first Markdown shelf under `<Anbot data directory>/knowledge`: one record per `records/<id>.md` with a stable `id`, `kind`, `scope`, `createdAt`, `updatedAt` and per-field version metadata in the header; four kinds `memory`, `glossary`, `knowledge`, `document`; two scopes, `anbot` and `project:<folder path>`, where a project is keyed by its trusted folder's path.
+  2. Storage sits behind `list / read / write / remove` (plus the snapshot and replace the merge needs). The first version is files; this storage architecture is not a final decision.
+  3. Merge rules: by id idempotent (a record appears once); a field changed on one copy takes that copy's value, and a field changed on both keeps both records in `conflicts/<id>.md`; a delete writes `tombstones/<id>`, and a tombstone always wins, so a merge never revives a removed record. No CRDT.
+  4. The index is the directory scan at start and can be rebuilt from the directory; no index file is saved.
+  5. `knowledge-list` and `knowledge-read` are reads; `knowledge-write`, `knowledge-remove` and `knowledge-merge` go only through the user's local channel (a reading host and a remote caller are refused). `otherShelfPath` must be inside the Anbot data directory.
+- **Consequences:**
+  - The data is portable and readable without the host; a damaged index costs one scan, not the data.
+  - Bots use the shelf through DSH's own skill and file reading; this package adds no tool and no prompt text.
+  - The project trust check is a hook (`knowledgeProjectTrust`) until the trusted-folder record of package 0 lands; until then every absolute folder path is accepted.
+  - A later storage (database, object store) replaces the file implementation behind the same interface, and a migration reuses the same record ids and tombstones.
+- **Reopen condition:** The owner decides the storage architecture, a record schema beyond these fields, or a merge rule different from the four above; or package 0 defines the trusted-folder record that the hook must read.

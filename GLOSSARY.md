@@ -42,7 +42,10 @@
 | ticket | 工单 | 上层交给专业 Bot 的完整工作单元：目标、验收、证据、范围、预算、工具和文件夹；一张工单可以挂到路径的一个任务上（`openWork` 的 `goalTask`，`ds-bot/src/host/handoffs.js`，已有）；任务是路径上的一步，工单是交给专业 Bot 去做这一步的完整单元 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；`ds-bot/src/host/handoffs.js`；#81；这次做（#81） |
 | mandate | 授权 | 工单带的权限范围，和工单一起下去 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；这次做（#81） |
 | norms layer | 规范层 | 每类交付物什么叫完成、要什么证据、怎么评的规范库 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
-| unified data source | 统一数据源 | 记忆、术语、知识、文档共用的本地库；按 Anbot 自己的和每个项目的分层 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
+| unified data source | 统一数据源 | 记忆、术语、知识、文档共用的本地库；按 Anbot 自己的和每个项目的分层 | `ds-bot/src/host/knowledge/`；`docs/plans/2026-12-02-superagent-architecture.md` §5；ADR-036；#82；这次做（#82） |
+| record | 记录 | 统一数据源里的一条；一条一个 Markdown 文件，文件头带稳定 `id`、`kind`、`scope` 和更新时间 | `ds-bot/src/host/knowledge/record.js`；`<Anbot 数据目录>/knowledge/records/<id>.md`；ADR-036；这次做（#82） |
+| scope | 作用域 | 记录的归属层：Anbot 自己的（`anbot`），或一个项目（`project:<文件夹路径>`，项目按被信任工作文件夹的路径做键） | `scopeOf`（`ds-bot/src/host/knowledge/record.js`）；ADR-036；这次做（#82） |
+| tombstone | 墓碑 | 删除留下的标记 `tombstones/<id>`；合并时墓碑总是胜出，删掉的记录不会复活 | `ds-bot/src/host/knowledge/store.js`；ADR-036；这次做（#82） |
 | offer | 进化邀请 | 宿主算出的 2–3 个分支，用户选一个或者不进化 | 设计说明 §4、§6 的 `Offer`、`Branch`；还没接 |
 | route star map | 路线星图 | 负责人页上的路径图：平面或 3D；一条路径一行，阶段是星 | 设计说明 §10.3；#95；原型 `docs/design/desktop-prototype/src/lead-view.js`；这次做（#95） |
 | lead page | 负责人页 | 点开负责人后的主区整页：星图、步骤表、这一步的卡片 | 设计说明 §10.3；#95；这次做（#95） |
