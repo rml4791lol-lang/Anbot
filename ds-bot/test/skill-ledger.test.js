@@ -144,6 +144,15 @@ test('an expectation judges misses only when one was given', async (t) => {
   await rt.openWork('w2', { from: 'a', to: 'b' })
   assert.deepEqual(rowOf(rt.skillLedgerView('b'), 'w2').missed, [])
 
+  // An expectation the work met judges nothing.
+  await rt.openWork('w3', { from: 'a', to: 'b', expectSkills: ['beta'] })
+  const met = { kind: SOURCE_KIND, role: 'request', exchangeId: 'w3' }
+  rt.noteWorkEvidence('dm-b', callEvent('c3', 'skill', { name: 'beta' }), met)
+  rt.noteWorkEvidence('dm-b', resultEvent('c3', true, '<skill_content name="beta">beta body</skill_content>'), met)
+  const metRow = rowOf(rt.skillLedgerView('b'), 'w3')
+  assert.deepEqual(metRow.expectSkills, ['beta'])
+  assert.deepEqual(metRow.missed, [])
+
   assert.deepEqual(missedSkills({ expectSkills: [], loaded: ['alpha'] }), [])
   assert.deepEqual(missedSkills({ expectSkills: ['alpha', 'beta'], loaded: ['beta', 'gamma'] }), ['alpha'])
   assert.deepEqual(missedSkills({ expectSkills: ['alpha', 'alpha'], loaded: [] }), ['alpha'])
