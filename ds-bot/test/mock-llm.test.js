@@ -94,15 +94,20 @@ test('a Bot message hands work on with 转告 and takes its time with 慢慢做'
   assert.deepEqual([back.text, back.tools], ['Coder 交回了，我把结果交给 Chief。', []])
 })
 
-// The think reply answers a user message that opens with 想想, and nothing else. A long
-// prompt that embeds the repository instructions also says "thinking"; workflow children
-// must not answer as if the user had asked, or the smoke cannot tell their calls from the
-// chat's (dev/smoke.mjs).
+// The think reply answers a user message that opens with 想想, 思考 or think, and
+// nothing else. A long prompt that embeds the repository instructions also says
+// "thinking"; workflow children must not answer as if the user had asked, or the smoke
+// cannot tell their calls from the chat's (dev/smoke.mjs).
 test('the think reply only answers a message that opens with it', async (t) => {
   const url = await startMock(t)
-  const asked = await call(url, [{ role: 'user', content: '想想' }])
-  assert.match(asked.text, /^想了一下/)
+  for (const opening of ['想想', '思考一下这个方案', 'think about it', 'Think it through']) {
+    const asked = await call(url, [{ role: 'user', content: opening }])
+    assert.match(asked.text, /^想了一下/, opening)
+  }
   const embedded = await call(url, [{ role: 'user', content: 'Step 1: look around and report\n<system-reminder>\nThe following workspace instructions may be relevant: a Bot has a thinking level.' }])
   assert.match(embedded.text, /^收到：Step 1: look around and report/)
   assert.deepEqual(embedded.tools, [])
+  const mid = await call(url, [{ role: 'user', content: '请帮我 think 一下' }])
+  assert.match(mid.text, /^收到：请帮我 think 一下/)
+  assert.deepEqual(mid.tools, [])
 })
