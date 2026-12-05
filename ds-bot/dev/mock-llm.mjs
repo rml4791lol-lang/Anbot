@@ -300,6 +300,10 @@ function decide(body) {
       // to retry; a start that went ahead returns the job at once.
       case 'workflow':
         return [text(result.is_error ? `工作流没启动：${resultText.slice(0, 300)}` : '工作流已经在后台跑了。')]
+      // A mounted workflow started by name: the same start result, and the list of mounts.
+      case 'workflow_run':
+        return [text(result.is_error ? `工作流没启动：${resultText.slice(0, 300)}` : '工作流已经在后台跑了。')]
+      case 'workflow_list': return [text(result.is_error ? `名单读不到：${resultText.slice(0, 200)}` : `工作流名单：\n${resultText}`)]
       default: return [text('好了。')]
     }
   }
@@ -308,7 +312,31 @@ function decide(body) {
   // in the same message: the command is the text after it.
   const lastBlocks = textBlocks(last?.content)
   const spoken = lastBlocks.findIndex(block => block.trim() !== '' && !QUIET_NOTE.test(block.trimStart()))
-  const userText = (spoken > 0 ? lastBlocks.slice(spoken).join('\n') : textOf(last?.content)).trim()
+  let userText = (spoken > 0 ? lastBlocks.slice(spoken).join('\n') : textOf(last?.content)).trim()
+  // A due reminder is framed by DSH; the mock answers the prompt it carries, and a
+  // reminder whose bound workflow did not start says why. This lets a smoke script
+  // drive the same tools a real scheduled turn would.
+  const notice = /(?:^|\n)workflow_notice_json: (.*)$/m.exec(userText)
+  if (notice !== null) {
+    try {
+      const info = JSON.parse(notice[1])
+      return [text(`定时工作流没启动：${info.name}。${info.problem}`)]
+    } catch { /* fall through to the unframed text */ }
+  }
+  // A change notice for the same task can share this turn with the reminder, so the
+  // framing is found wherever it starts, not only at the beginning.
+  const framedAt = userText.indexOf('[SCHEDULE REMINDER')
+  if (framedAt !== -1) {
+    const framed = userText.slice(framedAt)
+    const one = /^reminder_prompt_json: (.*)$/m.exec(framed)
+    const batch = /^reminders_json: (.*)$/m.exec(framed)
+    try {
+      const prompts = one !== null ? [JSON.parse(one[1])]
+        : batch !== null ? JSON.parse(batch[1]).map(entry => entry.reminder_prompt) : []
+      const joined = prompts.filter(prompt => typeof prompt === 'string').join('\n')
+      if (joined !== '') userText = joined
+    } catch { /* a framing this mock cannot read stays as it came */ }
+  }
   // "撑爆": the provider rejects the request as past its window.
   if (userText.startsWith('撑爆')) return 'overflow'
   // A file in the message (a long Bot message, a file the user sent): DSH gives its saved

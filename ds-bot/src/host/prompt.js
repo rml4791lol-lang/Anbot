@@ -188,7 +188,16 @@ export function install(rt) {
       interpolate: false,
       text: context => identityFor(context?.agent?.id),
     })
+    // The mounted workflows, apart from the eight team-rule sections and like
+    // `feature-packs`: only a Bot with the workflow tool and no group sees it.
+    const offWorkflows = ctx.systemPrompt.section({
+      name: 'bot-workflows',
+      order: 10320,
+      interpolate: false,
+      text: context => rt.workflowSectionText?.(context?.agent?.id) ?? '',
+    })
     return () => {
+      offWorkflows?.()
       offIdentity?.()
       offRules?.()
     }

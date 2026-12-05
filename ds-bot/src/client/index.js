@@ -75,6 +75,7 @@ import { GOAL_CSS } from './goal.js'
 import { TASKS_CSS } from './bot-tasks.js'
 import { RUN_CSS, WorkflowRunCell } from './workflow-run.js'
 import { RUN_PANEL_CSS } from './workflow-panel.js'
+import { WORKFLOW_SETTINGS_CSS } from './workflow-settings.js'
 import { BotMention, USER_MESSAGE_CSS, UserMessageCell, canDrawUserMessages, installUserBubble } from './user-message.js'
 import { BOT_MENTION_ID, installBotMentionRule } from './user-text-rule.js'
 import { QueueDock, QUEUE_CSS } from './queue-dock.js'
@@ -734,9 +735,9 @@ export function apply(ctx) {
         return null
       }
     },
-    workflowRunDefinition: async (definitionId, botId) => {
+    workflowRunDefinition: async (definitionId, botId, source, preset) => {
       try {
-        const started = await call('workflow-run-again', { definitionId, botId })
+        const started = await call('workflow-run-again', { definitionId, botId, ...(source === undefined ? {} : { source }), ...(preset === undefined ? {} : { preset }) })
         await pull()
         if (started?.id) actions.followWorkflowRun(started)
         return started
@@ -1477,7 +1478,7 @@ export function apply(ctx) {
     [PLAN_PANEL_CSS, 'plan-panel'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
     [LEARNING_CSS, 'learning'],
-    [MODEL_CSS + FOLDER_CSS + BOT_SETTINGS_CSS + BOT_CONTRACT_CSS + BOT_MODELS_CSS + AGENT_CARDS_CSS + GROUP_SETTINGS_CSS + AVATAR_LIBRARY_CSS, 'models'],
+    [MODEL_CSS + FOLDER_CSS + BOT_SETTINGS_CSS + WORKFLOW_SETTINGS_CSS + BOT_CONTRACT_CSS + BOT_MODELS_CSS + AGENT_CARDS_CSS + GROUP_SETTINGS_CSS + AVATAR_LIBRARY_CSS, 'models'],
     [USAGE_CSS, 'usage'],
     [SCHEDULE_CSS, 'schedules'],
     [FEEDBACK_CSS, 'feedback'],

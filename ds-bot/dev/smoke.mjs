@@ -8,7 +8,7 @@
 //
 // `--out <file>` writes a normalized transcript (names instead of ids, sorted where the
 // order depends on timing), so two runs, before and after a refactor, can be diffed.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -354,11 +354,12 @@ const workMark = mockLog().length
 // The size has a window set by the prompt: the first round must carry the part past the
 // check line, while the turn condensing keeps whole, with the prompt, tools and workspace
 // instructions, stays under it. With CONTEXT_WINDOW=100000 and CHECK_RATIO=0.45 the check
-// line is 41,400 tokens. At 19k the first round ends 3,044 above it and the first condense
-// lands 3,790 below. The passing run's mock log then shows round 2 at 42,181 mock tokens
-// starting a second condense that also stays in place, and round 3 at 43,550 with no
-// further check before this step. #94's tool descriptions added 964 characters (~241
-// tokens) to every prompt, so a change in tool text must move this size.
+// line is 41,400 tokens. At 19k the first round ends about 3,278 tokens above it and the
+// first condense lands about 3,556 below (#71's two workflow tools added 234 mock tokens
+// to every prompt: the measured rounds moved from 42,181 and 43,550 to 42,415 and 43,784,
+// so a change in tool or prompt text must move this size). The passing run's mock log then
+// shows round 2 at 42,415 mock tokens starting a second condense that also stays in place,
+// and round 3 at 43,784 with no further check inside this step.
 for (const round of [1, 2, 3]) {
   await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 19 阶段未完 第${round}节`))
 }
@@ -650,16 +651,15 @@ await step('group member runs a background task in a group chat and reports back
 // other turn, so a run of two readers settles in about a second.
 const SURVEY_SCRIPT = SURVEY.script
 const workflowOrder = (name, script, phases, extra = {}) => `调用 workflow ${JSON.stringify({ script, meta: { name, description: `Smoke workflow ${name}`, phases }, ...extra })}`
-const pendingWorkflow = async () => (await api('state')).work?.approvals?.find(entry => entry.tool === 'workflow')
 const chiefRuns = () => api('workflow-runs', { botId: chief().id })
 const chiefSession = () => chief().sessionId ?? chief().id
 const runViewOf = run => api('workflow-run', { runId: run.id, sessionId: chiefSession() })
 // A pending approval shows as activity, so these steps do not settle until it is answered.
-async function awaitApproval() {
+async function awaitApproval(tool = 'workflow') {
   const deadline = Date.now() + 20_000
   let approval
   while (Date.now() < deadline && !approval) {
-    approval = await pendingWorkflow()
+    approval = (await api('state')).work?.approvals?.find(entry => entry.tool === tool)
     if (!approval) await sleep(300)
   }
   return approval
@@ -783,11 +783,133 @@ await step('a run is saved as a workflow file that runs again and goes away when
     ?? expect(removed?.removed === true && gone !== 'removed' && exists === false, `remove ${JSON.stringify(removed)}, then ${gone}, exists ${exists}`)
 })
 
+// A mounted workflow run by name: the definition lives in the global folder, `workflow_run`
+// resolves it from the mount, and the confirmation card carries the name, description,
+// parameters, source and content hash.
+const namedMeta = {
+  name: 'smoke-named',
+  description: 'Read two notes by name',
+  whenToUse: 'When two notes need reading',
+  phases: SURVEY.meta.phases,
+  params: { topics: { type: 'array', required: true } },
+}
+const namedFile = join(HOME, 'bot', 'workflows', 'smoke-named.wf.js')
+let namedMount
+await step('a saved workflow is mounted on Chief by name', async () => {
+  mkdirSync(join(HOME, 'bot', 'workflows'), { recursive: true })
+  writeFileSync(namedFile, `/* anbot-workflow\n${JSON.stringify(namedMeta, null, 2)}\n*/\n${SURVEY_SCRIPT}\n`)
+  const definitions = await api('workflow-definitions', { botId: chief().id })
+  const entry = definitions.find(item => item.name === 'smoke-named')
+  namedMount = await api('workflow-mount', { botId: chief().id, name: 'smoke-named', mode: 'catalog' })
+  return { definitions, entry, mount: namedMount, mounts: await api('workflow-mounts', { botId: chief().id }) }
+}, ({ definitions, entry, mount, mounts }) => {
+  return expect(entry?.source === 'global' && entry?.hash?.length === 64, `definition ${JSON.stringify(entry)}`)
+    ?? expect(definitions.filter(item => item.name === 'smoke-named').length === 1, 'the name is listed once')
+    ?? expect(mount?.source === 'global' && mount?.mode === 'catalog' && mount?.valid === true && mount?.hash === entry?.hash, `mount ${JSON.stringify(mount)}`)
+    ?? expect(mounts.length === 1 && mounts[0].name === 'smoke-named' && mounts[0].hash === entry?.hash, `mounts ${JSON.stringify(mounts)}`)
+})
+
+await step('Chief runs the mounted workflow by name after the user confirms', async () => {
+  await send(chief().id, `调用 workflow_run ${JSON.stringify({ name: 'smoke-named', args: { topics: ['alpha', 'beta'] } })}`)
+  const approval = await awaitApproval('workflow_run')
+  const rowsBefore = state().workflow?.runs ?? []
+  if (!approval) return { approval }
+  await api('approval-answer', { id: approval.id, choice: 'allow' })
+  const run = await runUntil(entry => entry.name === 'smoke-named' && entry.status !== 'running')
+  return { approval, rowsBefore, run, view: run ? await runViewOf(run) : null }
+}, ({ approval, rowsBefore, run, view }, calls) => {
+  const card = approval?.detail?.workflow
+  const row = state().workflow?.runs.find(entry => entry.id === run?.id)
+  return expect(approval?.tool === 'workflow_run' && approval?.reason.includes('smoke-named'), `approval ${JSON.stringify(approval)}`)
+    ?? expect(card?.name === 'smoke-named' && card?.description === namedMeta.description && card?.source === 'global' && card?.hash === namedMount?.hash, `card ${JSON.stringify(card)}`)
+    ?? expect(JSON.stringify(card?.args) === JSON.stringify({ topics: ['alpha', 'beta'] }) && card?.params?.topics?.required === true, `card parameters ${JSON.stringify(card?.args)}`)
+    ?? expect(!rowsBefore.some(entry => entry.name === 'smoke-named'), 'a run was recorded before the user agreed')
+    ?? expect(run?.status === 'completed', `the run did not complete: ${JSON.stringify(run)}`)
+    ?? expect(shapeOf(view) === 'Read,done,2,2;Write,done,0,0', `phases ${shapeOf(view)}`)
+    ?? expect(row?.definitionId === 'smoke-named' && row?.definitionSource === 'global' && row?.definitionHash === namedMount?.hash, `index row ${JSON.stringify(row)}`)
+    ?? expect(JSON.stringify(row?.args) === JSON.stringify({ topics: ['alpha', 'beta'] }) && JSON.stringify(view?.args) === JSON.stringify(row?.args), `run input ${JSON.stringify(row?.args)}`)
+    ?? expect(view?.definitionId === 'smoke-named' && view?.definitionHash === namedMount?.hash, 'the run view lost the definition')
+    ?? expect(saidLine(calls, /工作流已经在后台跑了。/) && saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the start and the finish')
+})
+
+await step('a group chat is not offered workflow_run', () => send(capabilityRoom.id, `@Chief 调用 workflow_run ${JSON.stringify({ name: 'smoke-named' })}`), async (_value, calls) => {
+  const called = calls.some(call => (call.out ?? []).some(block => block.type === 'tool_use' && block.name === 'workflow_run'))
+  return expect(saidLine(calls, /The tool workflow_run is not in my tool list\./), 'no member said the tool is missing')
+    ?? expect(!called, 'a member called workflow_run in a group')
+    ?? expect((await api('state')).work.approvals.every(entry => entry.tool !== 'workflow_run'), 'a group round left a workflow_run approval')
+})
+
 await step('a group chat is not offered the workflow tool', () => send(capabilityRoom.id, workflowOrder('smoke-group', 'return 1', [{ title: 'Read' }], { run_in_background: true }).replace('调用', '@Chief 调用')), async (_value, calls) => {
   const called = calls.some(call => (call.out ?? []).some(block => block.type === 'tool_use' && block.name === 'workflow'))
   return expect(saidLine(calls, /The tool workflow is not in my tool list\./), 'no member said the tool is missing')
     ?? expect(!called, 'a member called workflow in a group')
     ?? expect((await api('state')).work.approvals.every(entry => entry.tool !== 'workflow'), 'a group round left a workflow approval')
+})
+
+// Scheduled workflows (#72): a task bound in Settings starts its workflow when DSH
+// delivers the reminder, without a model turn or a confirmation card. A reminder DSH's
+// own schedule tool makes has no binding, so its turn is an ordinary reminder where the
+// model may not start a workflow.
+const scheduledMeta = {
+  name: 'smoke-scheduled',
+  description: 'Read two notes on a schedule',
+  phases: SURVEY.meta.phases,
+  params: { topics: { type: 'array', default: ['alpha'] } },
+}
+const scheduledFile = join(HOME, 'bot', 'workflows', 'smoke-scheduled.wf.js')
+mkdirSync(join(HOME, 'bot', 'workflows'), { recursive: true })
+writeFileSync(scheduledFile, `/* anbot-workflow\n${JSON.stringify(scheduledMeta, null, 2)}\n*/\n${SURVEY_SCRIPT}\n`)
+
+let scheduledTaskId
+await step('a scheduled task bound to a workflow starts it by itself', async () => {
+  const at = new Date(Date.now() + 5000).toISOString()
+  const made = await api('schedule-create', {
+    target: chief().id, title: 'Scheduled survey', prompt: 'Start the scheduled survey',
+    when: { kind: 'at', at },
+    workflow: { name: 'smoke-scheduled', args: { topics: ['alpha', 'beta'] } },
+  })
+  const listed = made.tasks.find(task => task.title === 'Scheduled survey')
+  scheduledTaskId = listed?.id
+  const mark = mockLog().length
+  const run = await runUntil(entry => entry.name === 'smoke-scheduled' && entry.status !== 'running', 90_000)
+  const row = run === undefined ? undefined : state().workflow?.runs.find(entry => entry.id === run.id)
+  // A one-time task ends with its delivery; its binding follows on the change DSH
+  // publishes for that delivery.
+  for (const deadline = Date.now() + 15_000; Date.now() < deadline && scheduledTaskId !== undefined && state().scheduleWorkflows?.[scheduledTaskId] !== undefined;) await sleep(300)
+  const view = await api('schedules')
+  return { listed, run, row, calls: mockLog().slice(mark), view, binding: scheduledTaskId === undefined ? undefined : state().scheduleWorkflows?.[scheduledTaskId] }
+}, ({ listed, run, row, calls, view, binding }) => {
+  const early = calls.filter(call => call.session === chiefSession() && Date.parse(call.t) < (row?.at ?? 0))
+  const shown = view.tasks.find(task => task.id === scheduledTaskId)
+  return expect(listed?.workflow?.name === 'smoke-scheduled' && JSON.stringify(listed.workflow.args) === JSON.stringify({ topics: ['alpha', 'beta'] }), `the list lost the workflow: ${JSON.stringify(listed)}`)
+    ?? expect(run?.status === 'completed', `the scheduled run did not complete: ${JSON.stringify(run)}`)
+    ?? expect(row?.by === 'user' && row?.definitionId === 'smoke-scheduled' && row?.definitionSource === 'global' && row?.definitionHash?.length === 64, `the run record ${JSON.stringify(row)}`)
+    ?? expect(early.length === 0, `the Bot ran ${early.length} model turn(s) before the run started`)
+    ?? expect(!(state().work?.approvals ?? []).some(entry => entry.tool === 'workflow' || entry.tool === 'workflow_run'), 'a start waited for a confirmation card')
+    ?? expect(binding === undefined && shown?.workflow === undefined, 'the ended task still carries its binding')
+    ?? expect(saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the finished run')
+})
+
+await step('a scheduled reminder’s turn cannot start a workflow from the model', async () => {
+  const at = new Date(Date.now() + 5000).toISOString()
+  const made = await api('schedule-create', {
+    target: chief().id, title: 'Scheduled refusal', prompt: workflowOrder('smoke-scheduled-denied', 'return 1', [{ title: 'Read' }], { run_in_background: true }),
+    when: { kind: 'at', at },
+  })
+  const mark = mockLog().length
+  const deadline = Date.now() + 90_000
+  let refused = false
+  while (Date.now() < deadline && !refused) {
+    refused = mockLog().slice(mark).some(call => (call.out ?? []).some(block => block.type === 'text' && /工作流没启动/.test(block.text)))
+    if (!refused) await sleep(300)
+  }
+  return { made, refused }
+}, ({ refused }, calls) => {
+  const runs = state().workflow?.runs ?? []
+  return expect(refused, 'the scheduled reminder did not reach the Bot')
+    ?? expect(!runs.some(entry => entry.name === 'smoke-scheduled-denied'), 'a refused start left a run')
+    ?? expect((state().work?.approvals ?? []).every(entry => entry.tool !== 'workflow'), 'a refused start left an approval')
+    ?? expect(saidLine(calls, /工作流没启动：[\s\S]*scheduled reminder/i), 'the Bot did not report the refusal')
 })
 
 if (outFile) writeFileSync(outFile, `${JSON.stringify(transcript, null, 2)}\n`)
