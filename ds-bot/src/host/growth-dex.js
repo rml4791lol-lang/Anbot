@@ -194,15 +194,33 @@ export function install(rt) {
   // The current grade letters for the state payload, the column's rings and the live
   // poll: one ledger pass grouped by Bot, the same read model the page uses, computed
   // here and never stored. A Bot whose dimensions have no applicable samples has no
-  // grade to show.
+  // grade to show. The answer is cached by the evidence files' signature and the next
+  // expiry in the window; a roster change that touches a model or its start is part of
+  // the key too. While both stand, an unchanged poll reads no evidence at all.
+  let gradeCache = null
   const gradesFor = (at = Date.now()) => {
+    const signature = rt.growthEvidence?.signature?.() ?? ''
+    const rosterKey = Object.values(rt.state?.bots ?? {})
+      .filter(bot => bot !== null && typeof bot === 'object' && typeof bot.id === 'string')
+      .map(bot => `${bot.id}:${modelOf(bot)}:${startOf(bot)}:${Number.isFinite(bot.modelChangedAt) ? bot.modelChangedAt : ''}`)
+      .join('|')
+    if (gradeCache !== null && gradeCache.signature === signature && gradeCache.rosterKey === rosterKey
+      && (gradeCache.expiresAt === null || at < gradeCache.expiresAt)) return gradeCache.grades
     const grouped = byBot(rowsThrough(at))
+    let expiresAt = null
+    for (const rows of grouped.values()) {
+      for (const row of rows) {
+        const expiry = row.atMs + WINDOW_MS
+        if (expiry > at && (expiresAt === null || expiry < expiresAt)) expiresAt = expiry
+      }
+    }
     const grades = {}
     for (const bot of Object.values(rt.state?.bots ?? {})) {
       if (bot === null || typeof bot !== 'object' || typeof bot.id !== 'string') continue
       const grade = gradeOf(bot, grouped.get(bot.id) ?? [], at)
       if (grade.dims.some(dim => dim.samples > 0)) grades[bot.id] = grade.letter
     }
+    gradeCache = { signature, rosterKey, expiresAt, grades }
     return grades
   }
 

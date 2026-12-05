@@ -23451,6 +23451,17 @@ function indexRoster(value) {
   }
   return { ...value, agents: value.agents ?? [], sections: value.sections ?? [], byId, roomsById, agentsById, agentOf, ready: true };
 }
+function withGrades(roster, grades = {}) {
+  if (!roster?.ready || !Array.isArray(roster.bots)) return null;
+  const changed = roster.bots.some((bot) => (bot.grade ?? void 0) !== (grades[bot.id] ?? void 0));
+  if (!changed) return null;
+  const bots = roster.bots.map((bot) => {
+    const { grade: _grade, ...rest } = bot;
+    return grades[bot.id] === void 0 ? rest : { ...rest, grade: grades[bot.id] };
+  });
+  const next = indexRoster({ ...roster, bots });
+  return { bots: next.bots, byId: next.byId };
+}
 function isAgentSession(roster, cache2, sessionId) {
   if (sessionId === void 0 || sessionId === null || sessionId === "") return false;
   if (roster.ready) return roster.agentOf[sessionId] !== void 0;
@@ -78209,17 +78220,11 @@ function apply(ctx) {
     if (value.memoryNews !== void 0) noteMemoryNews(value.memoryNews);
     const current2 = roster.getSnapshot();
     const live2 = {};
-    if (value.grades !== void 0 && current2.ready) {
-      const grades = value.grades ?? {};
-      const changed = current2.bots.some((bot) => (bot.grade ?? void 0) !== (grades[bot.id] ?? void 0));
-      if (changed) {
-        const bots = current2.bots.map((bot) => {
-          const { grade: _grade, ...rest } = bot;
-          return grades[bot.id] === void 0 ? rest : { ...rest, grade: grades[bot.id] };
-        });
-        const next = indexRoster({ ...current2, bots });
-        live2.bots = next.bots;
-        live2.byId = next.byId;
+    if (value.grades !== void 0) {
+      const graded = withGrades(current2, value.grades ?? {});
+      if (graded !== null) {
+        live2.bots = graded.bots;
+        live2.byId = graded.byId;
       }
     }
     if (value.secretStore !== void 0 && JSON.stringify(value.secretStore) !== JSON.stringify(current2.secretStore ?? {})) live2.secretStore = value.secretStore;

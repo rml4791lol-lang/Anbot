@@ -288,9 +288,32 @@ export function install(rt) {
     .filter(row => row.botId === botId && row.atMs >= since && row.atMs <= until)
     .sort((a, b) => a.atMs - b.atMs)
 
+  // The files' size and mtime without reading them: a grade cache can reuse its
+  // answer while the signature and the next expiry stand.
+  const signature = () => {
+    let names
+    try {
+      names = readdirSync(dir).filter(name => FILE_RE.test(name)).sort()
+    } catch (error) {
+      if (error?.code !== 'ENOENT') rt.warn?.('ds-bot: the evidence ledger could not be read: %s', error?.message ?? error)
+      return ''
+    }
+    const parts = []
+    for (const name of names) {
+      try {
+        const stat = statSync(join(dir, name))
+        parts.push(`${name}:${stat.size}:${stat.mtimeMs}`)
+      } catch (error) {
+        if (error?.code !== 'ENOENT') rt.warn?.('ds-bot: evidence file %s could not be read: %s', name, error?.message ?? error)
+      }
+    }
+    return parts.join('|')
+  }
+
   const growthEvidence = {
     record,
     rowsForBot,
+    signature,
     listAll: ({ since = 0, until = Date.now() } = {}) => readAll()
       .filter(row => row.atMs >= since && row.atMs <= until)
       .sort((a, b) => a.atMs - b.atMs),

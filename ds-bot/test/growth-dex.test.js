@@ -258,6 +258,19 @@ test('an unchanged poll still refreshes a grade the window changed, without a sa
   assert.equal(readFileSync(join(home, 'state.json'), 'utf8'), savedBefore, 'the refresh saved nothing')
 })
 
+test('an unchanged poll with no change reuses the grade cache without reading evidence', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  await call('state', {})
+  const first = await call('state', {})
+  const reads = []
+  const original = rt.growthEvidence.listAll
+  rt.growthEvidence.listAll = (...args) => { reads.push(args); return original(...args) }
+  const second = await call('state', { since: first.value.revision, live: first.value.liveKey })
+  assert.equal(second.value.unchanged, true)
+  assert.equal(reads.length, 0, 'the grade cache answered without reading the ledger')
+  rt.growthEvidence.listAll = original
+})
+
 test('dex-evidence pages the window newest first and hides the host field', async (t) => {
   const { call } = await start(t, TEAM, rows)
   const first = await call('dex-evidence', { id: 'anbot', page: 0, pageSize: 2 })

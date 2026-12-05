@@ -1,7 +1,7 @@
 import { call } from './api.js'
 import { isHex, inkText, paintCss } from './inks.js'
 import { DEFAULT_MASK, SHAPES, markupCache, maskOf, builtImage } from './characters.js'
-import { createSource, EMPTY_ROSTER, indexRoster, isAgentSession } from './sources.js'
+import { createSource, EMPTY_ROSTER, indexRoster, isAgentSession, withGrades } from './sources.js'
 import { teamActions } from './team-actions.js'
 import { themeCss, shellTokens, registry, registerShape, registerTheme, allThemes, layoutOf, effectsOf, widthOf, flatWidthOf } from './themes.js'
 import { readSkinSurfaceVars, writeSkinSurfaceVars } from './skin.js'
@@ -258,17 +258,11 @@ export function apply(ctx) {
     const live = {}
     // A grade can move when the 180-day window leaves a day behind, without a save.
     // The live poll carries the letters; put them on the Bot rows the column reads.
-    if (value.grades !== undefined && current.ready) {
-      const grades = value.grades ?? {}
-      const changed = current.bots.some(bot => (bot.grade ?? undefined) !== (grades[bot.id] ?? undefined))
-      if (changed) {
-        const bots = current.bots.map(bot => {
-          const { grade: _grade, ...rest } = bot
-          return grades[bot.id] === undefined ? rest : { ...rest, grade: grades[bot.id] }
-        })
-        const next = indexRoster({ ...current, bots })
-        live.bots = next.bots
-        live.byId = next.byId
+    if (value.grades !== undefined) {
+      const graded = withGrades(current, value.grades ?? {})
+      if (graded !== null) {
+        live.bots = graded.bots
+        live.byId = graded.byId
       }
     }
     if (value.secretStore !== undefined && JSON.stringify(value.secretStore) !== JSON.stringify(current.secretStore ?? {})) live.secretStore = value.secretStore

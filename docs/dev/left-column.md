@@ -15,8 +15,8 @@ window needs `ANBOT_HOME`, `ANBOT_SHELL_DATA`, the mock model on `DEEPSEEK_BASE_
 and the electron binary with `--remote-debugging-port`.
 ## How it is built
 - **Entries.** `src/client/side-entries.js` is the ordered table of fixed entries:
-  `{ id, label, icon, open }`. The column renders only what the table holds; 工作台 joins
-  it in its own pull request and 图鉴 is there (see [dex](dex.md)). A panel id starting with `module:` counts as
+  `{ id, label, icon, open }`. The column renders only what the table holds; 工作台
+  ([workbench](workbench.md)) and 图鉴 ([dex](dex.md)) are there. A panel id starting with `module:` counts as
   `workbench` for the active state.
 - **Pyramid.** `pyramidOf(roster)` and the tier/owner rules come from
   `src/shared/left-column.js` (the host half). A professional Bot without `managers`
