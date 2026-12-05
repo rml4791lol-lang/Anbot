@@ -15,17 +15,19 @@ window needs `ANBOT_HOME`, `ANBOT_SHELL_DATA`, the mock model on `DEEPSEEK_BASE_
 and the electron binary with `--remote-debugging-port`.
 ## How it is built
 - **Entries.** `src/client/side-entries.js` is the ordered table of fixed entries:
-  `{ id, label, icon, open }`. The column renders only what the table holds; 工作台 and
-  图鉴 join it in their own pull requests. A panel id starting with `module:` counts as
+  `{ id, label, icon, open }`. The column renders only what the table holds; 工作台
+  ([workbench](workbench.md)) and 图鉴 ([dex](dex.md)) are there. A panel id starting with `module:` counts as
   `workbench` for the active state.
 - **Pyramid.** `pyramidOf(roster)` and the tier/owner rules come from
   `src/shared/left-column.js` (the host half). A professional Bot without `managers`
   is unassigned and lists under Anbot direct; a Bot with managers folds under
   `managers[0]`. Archived Bots leave their tier and list once under Archived. Folds are
   closed by default, and `inert` + `aria-hidden` while closed.
-- **Rows.** `BotRow` takes `compact` (26px avatar), `grade` (letter only when the host
-  gives one; none is seeded, so no circle appears) and `note` (a lead's line, else the
-  existing preview). More than one manager adds the chain mark.
+- **Rows.** `BotRow` takes `compact` (26px avatar), `grade` (the host's current grade
+  letter, from `growth-dex.js`; a Bot with no applicable evidence gets none and draws no
+  ring) and `note` (a lead's line, else the existing preview). The state view and the
+  live answer of an unchanged poll both carry `grades`, so a window that leaves the
+  180-day window refreshes the ring without a save. More than one manager adds the chain mark.
 - **Lead line.** `src/client/lead-line.js` reads `bot-routes` per lead and builds
   `{routes} paths · {count} in progress|blocked` or `{done}/{steps} done`; a lead without
   routes keeps its preview. The raw response is kept and retranslated on render.

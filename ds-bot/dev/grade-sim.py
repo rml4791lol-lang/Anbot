@@ -14,6 +14,9 @@ scenarios as its unit tests. Rules (all constants live at the top):
     and need the next grade's minimum of real samples.
   - The start pseudo-counts are the start grade's minimum samples, counted as
     all-successful in both dimensions.
+  - This script covers evidence that has both dimensions. A dimension with no
+    applicable samples (a workflow run, a hand-off without a check count) does not
+    cap the other in the host; growth-grade.js and its unit tests cover that rule.
 
 Usage: python3 ds-bot/dev/grade-sim.py
 """

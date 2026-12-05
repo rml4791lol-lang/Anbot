@@ -1,0 +1,345 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { hostname, tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { createRuntime } from '../index.js'
+import { fakeContext } from './fake-ctx.js'
+import { removeHome } from './tmp-home.mjs'
+import { ROUTE } from '../src/host/constants.js'
+
+const NOW = Date.now()
+const DAY_MS = 86_400_000
+const model = 'deepseek/chat'
+const nativeModel = 'local-claude-code/sonnet'
+
+const TEAM = {
+  version: 1,
+  mainBotIds: ['anbot', 'lead'],
+  bots: {
+    anbot: { id: 'anbot', name: 'Anbot', role: 'Main', sessionId: 'sa', createdAt: 1, model },
+    lead: { id: 'lead', name: 'Lead', role: 'Lead', sessionId: 'sl', createdAt: 2, model },
+    pro: {
+      id: 'pro', name: 'Painter', role: 'Paint', sessionId: 'sp', createdAt: 3,
+      category: 'research', managers: ['lead'], model: nativeModel,
+      skillShortlist: [{ name: 'painting', purpose: 'paint' }], packs: ['pack-a'], capabilities: ['cap-x'],
+      avatar: { shape: 'painter' },
+    },
+    reset: { id: 'reset', name: 'Reset', role: 'Test', sessionId: 'sr', createdAt: 4, model: 'deepseek/new', modelChangedAt: NOW - DAY_MS },
+  },
+}
+
+const evidenceRow = (id, botId, at, rowModel, { completion = true, fit = true } = {}) => ({
+  id,
+  botId,
+  at: new Date(at).toISOString(),
+  source: 'goal',
+  ref: { type: 'goal', id: `goal-${id}` },
+  outcome: completion === true ? 'done' : completion === false ? 'failed' : 'unjudged',
+  completion,
+  fit: { rework: 0, corrections: 0, violations: 0, overBudget: null, overTime: null, ok: fit },
+  fitItems: fit === null ? [] : [{ key: 'firstPass', ok: fit }],
+  blind: false,
+  difficulty: 1,
+  model: rowModel,
+})
+
+const writeEvidence = (home, rows) => {
+  const dir = join(home, 'ledger')
+  mkdirSync(dir, { recursive: true })
+  const byDay = new Map()
+  for (const row of rows) {
+    const day = row.at.slice(0, 10)
+    byDay.set(day, [...(byDay.get(day) ?? []), JSON.stringify(row)])
+  }
+  for (const [day, lines] of byDay) writeFileSync(join(dir, `evidence-${day}.jsonl`), `${lines.join('\n')}\n`)
+}
+
+async function start(t, team = TEAM, rows = [], { lock } = {}) {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dex-'))
+  writeFileSync(join(home, 'state.json'), JSON.stringify(team))
+  if (lock !== undefined) writeFileSync(join(home, 'state.lock'), JSON.stringify(lock))
+  writeEvidence(home, rows)
+  const ctx = fakeContext({ services: {} })
+  Object.assign(ctx, {
+    llm: { listProviders: () => [], listModels: async () => [], resolveModelInfo: async () => ({}) },
+    workspaceRegistry: { get: () => undefined, resolveByPath: async () => undefined, create: async path => ({ id: 'w1', path }), archiveSession: async () => {} },
+    sessionController: { create: async () => ({ sessionId: 's1' }), resolveAgent: async sessionId => ({ agent: { session: { id: sessionId }, followup: () => {} } }), selectModel: async () => {} },
+    sessionTitle: { rename: async () => {} },
+    sessions: { flush: async () => {} },
+  })
+  let route
+  const register = ctx.connection.fetch.register
+  ctx.connection.fetch.register = (options) => {
+    if (options.path === ROUTE) route = options
+    return register(options)
+  }
+  const rt = createRuntime(ctx, { home, github: false, diagnosticsFile: false })
+  t.after(async () => {
+    await ctx.dispose()
+    removeHome(home)
+  })
+  const call = async (endpoint, payload) => (await route.fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
+  return { home, ctx, rt, call }
+}
+
+const rows = [
+  evidenceRow('goal:a', 'anbot', NOW - DAY_MS, model),
+  evidenceRow('goal:b', 'anbot', NOW - 2 * DAY_MS, model),
+  evidenceRow('goal:c', 'anbot', NOW - 3 * DAY_MS, model),
+  evidenceRow('goal:old', 'reset', NOW - 2 * DAY_MS, 'deepseek/old'),
+  evidenceRow('goal:new', 'reset', NOW - 12 * 3600_000, 'deepseek/new'),
+]
+
+test('dex-list is the roster in dexNo order with the contract fields and no invented ones', async (t) => {
+  const { call } = await start(t, TEAM, rows)
+  const answer = await call('dex-list', {})
+  assert.equal(answer.ok, true)
+  const entries = answer.value
+  assert.deepEqual(entries.map(entry => entry.no), [1, 2, 3, 4])
+  const anbot = entries[0]
+  assert.equal(anbot.id, 'anbot')
+  assert.equal(anbot.name, 'Anbot')
+  assert.equal(anbot.title, '')
+  assert.equal(anbot.tier, 'anbot')
+  assert.equal(anbot.origin, null)
+  assert.equal(anbot.status, 'idle')
+  assert.deepEqual(anbot.tags, [])
+  // The existing first-Main-Bot migration gives Anbot the anbot mark.
+  assert.deepEqual(anbot.avatar, { shape: 'anbot' })
+  assert.equal(anbot.figure, null)
+  assert.deepEqual(anbot.grade, { letter: 'E', start: 'F', cappedBy: null })
+  assert.deepEqual(anbot.dims.map(dim => [dim.key, dim.samples, dim.passed]), [['completion', 3, 3], ['fit', 3, 3]])
+  assert.equal(anbot.evidence, 3)
+  assert.equal(anbot.windowDays, 180)
+  assert.equal(anbot.form, null)
+  assert.equal(anbot.shiny, false)
+  assert.deepEqual(anbot.offers, [])
+  assert.equal(anbot.quote, null)
+  // A native adapter declares B as its start; a model route without a
+  // declaration starts at F.
+  const pro = entries[2]
+  assert.equal(pro.tier, 'pro')
+  assert.equal(pro.grade.start, 'B')
+  assert.equal(pro.grade.letter, 'B')
+  assert.deepEqual(pro.tags, [{ kind: 'fixed', text: 'research' }])
+  assert.deepEqual(pro.avatar, { shape: 'painter' })
+  assert.equal(entries[1].tier, 'main')
+  assert.equal(entries[1].grade.start, 'F')
+})
+
+test('a hidden Bot and an archived Bot are both listed', async (t) => {
+  const team = {
+    ...TEAM,
+    bots: {
+      ...TEAM.bots,
+      hidden: { id: 'hidden', name: 'Hidden', role: 'Test', sessionId: 'sh', createdAt: 5, model, hidden: true },
+      kept: { id: 'kept', name: 'Kept', role: 'Test', sessionId: 'sk', createdAt: 6, model, archived: true },
+    },
+  }
+  const { call } = await start(t, team)
+  const ids = (await call('dex-list', {})).value.map(entry => entry.id)
+  assert.deepEqual(ids, ['anbot', 'lead', 'pro', 'reset', 'hidden', 'kept'])
+})
+
+test('dex-list search reads the fixed category as well as the name and remark', async (t) => {
+  const { call } = await start(t, TEAM, rows)
+  assert.deepEqual((await call('dex-list', { search: 'research' })).value.map(entry => entry.id), ['pro'])
+  assert.deepEqual((await call('dex-list', { search: 'PAINT' })).value.map(entry => entry.id), ['pro'])
+  assert.deepEqual((await call('dex-list', { search: 'calm' })).value, [])
+})
+
+test('dex-detail adds the remark, loadout, next needs and empty unsourced fields', async (t) => {
+  const { call } = await start(t, TEAM, rows)
+  const answer = await call('dex-detail', { id: 'pro' })
+  const detail = answer.value
+  assert.equal(detail.remark, '')
+  assert.deepEqual(detail.lineage, [])
+  assert.deepEqual(detail.loadout, ['painting', 'pack-a', 'cap-x'])
+  assert.deepEqual(detail.quotes, [])
+  assert.equal(detail.entry, '')
+  assert.deepEqual(detail.next, { letter: 'A', need: [
+    { kind: 'samples', dim: 'completion', left: 30 },
+    { kind: 'samples', dim: 'fit', left: 30 },
+  ] })
+  const anbot = (await call('dex-detail', { id: 'anbot' })).value
+  assert.deepEqual(anbot.next, { letter: 'D', need: [
+    { kind: 'samples', dim: 'completion', left: 2 },
+    { kind: 'samples', dim: 'fit', left: 2 },
+  ] })
+})
+
+test('evidence from before a model change stays in the ledger but not in the grade', async (t) => {
+  const { call } = await start(t, TEAM, rows)
+  const reset = (await call('dex-detail', { id: 'reset' })).value
+  assert.equal(reset.evidence, 2)
+  assert.equal(reset.grade.letter, 'F')
+  assert.deepEqual(reset.dims.map(dim => [dim.key, dim.samples, dim.passed]), [['completion', 1, 1], ['fit', 1, 1]])
+})
+
+test('update-bot writes modelChangedAt and the grade starts again at zero', async (t) => {
+  const { call, ctx, home } = await start(t, TEAM, rows)
+  ctx.llm.listProviders = () => [{ id: 'deepseek', name: 'DeepSeek' }]
+  ctx.llm.listModels = async () => [{ id: 'chat' }, { id: 'two' }]
+  const before = Date.now()
+  const updated = await call('update-bot', { id: 'anbot', model: 'deepseek/two' })
+  assert.equal(updated.ok, true, updated.error?.message)
+  const saved = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
+  assert.ok(Number.isFinite(saved.bots.anbot.modelChangedAt))
+  assert.ok(saved.bots.anbot.modelChangedAt >= before)
+  assert.equal(saved.bots.anbot.model, 'deepseek/two')
+  const detail = (await call('dex-detail', { id: 'anbot' })).value
+  assert.equal(detail.grade.letter, 'F')
+  assert.deepEqual(detail.dims.map(dim => dim.samples), [0, 0])
+  // The old evidence stays readable in the ledger.
+  assert.equal(detail.evidence, 3)
+})
+
+test('the state payload carries the grade the dex entry has, and no grade without evidence', async (t) => {
+  const { call } = await start(t, TEAM, rows)
+  const state = await call('state', {})
+  const bots = state.value.bots
+  const entry = (await call('dex-list', {})).value.find(item => item.id === 'anbot')
+  assert.equal(bots.find(bot => bot.id === 'anbot').grade, entry.grade.letter)
+  assert.equal('grade' in bots.find(bot => bot.id === 'lead'), false)
+})
+
+test('a run-only Bot and a hand-off without a check count are graded on completion alone', async (t) => {
+  const team = {
+    ...TEAM,
+    bots: {
+      ...TEAM.bots,
+      runner: { id: 'runner', name: 'Runner', role: 'Test', sessionId: 'srun', createdAt: 7, model },
+      handed: { id: 'handed', name: 'Handed', role: 'Test', sessionId: 'shand', createdAt: 8, model },
+    },
+  }
+  const noFit = (id, botId, at, source) => ({
+    ...evidenceRow(id, botId, at, model, { completion: true, fit: null }),
+    source,
+    ref: { type: source, id: `${source}-${id}` },
+  })
+  const runRows = [1, 2, 3].map(index => noFit(`run:${index}`, 'runner', NOW - index * DAY_MS, 'run'))
+  const handRows = [1, 2, 3].map(index => noFit(`handoff:${index}`, 'handed', NOW - index * DAY_MS, 'handoff'))
+  const { call } = await start(t, team, [...rows, ...runRows, ...handRows])
+  for (const id of ['runner', 'handed']) {
+    const detail = (await call('dex-detail', { id })).value
+    assert.equal(detail.grade.letter, 'E')
+    assert.equal(detail.grade.cappedBy, null)
+    assert.deepEqual(detail.dims.map(dim => [dim.key, dim.samples]), [['completion', 3], ['fit', 0]])
+  }
+})
+
+test('an unchanged poll still refreshes a grade the window changed, without a save', async (t) => {
+  const realNow = Date.now
+  const base = Math.floor(realNow() / 1000) * 1000
+  // 30 clean units then 14 failures: C at day 44, D once the old successes leave the
+  // 180-day window at day 209.
+  const units = [
+    ...Array.from({ length: 30 }, (_, index) => evidenceRow(`w:${index}`, 'anbot', base - (44 - (index + 1)) * DAY_MS, model)),
+    ...Array.from({ length: 14 }, (_, index) => evidenceRow(`f:${index}`, 'anbot', base - (44 - (31 + index)) * DAY_MS, model, { completion: false, fit: false })),
+  ]
+  const { call, home } = await start(t, TEAM, units)
+  let clock = base
+  Date.now = () => clock
+  t.after(() => { Date.now = realNow })
+  // The first read settles the runtime's own migrations/saves; the next one is the
+  // stable revision the window poll is compared with.
+  await call('state', {})
+  await new Promise(resolve => setTimeout(resolve, 30))
+  const first = await call('state', {})
+  assert.equal(first.value.grades.anbot, 'C')
+  const savedBefore = readFileSync(join(home, 'state.json'), 'utf8')
+  clock = base + 165 * DAY_MS
+  const second = await call('state', { since: first.value.revision, live: first.value.liveKey })
+  assert.equal(second.value.unchanged, true)
+  assert.notEqual(second.value.liveKey, first.value.liveKey)
+  assert.equal(second.value.grades.anbot, 'D')
+  assert.equal(second.value.bots, undefined, 'the full view is not sent again')
+  assert.equal(readFileSync(join(home, 'state.json'), 'utf8'), savedBefore, 'the refresh saved nothing')
+})
+
+test('an unchanged poll with no change reuses the grade cache without reading evidence', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  await call('state', {})
+  const first = await call('state', {})
+  const reads = []
+  const original = rt.growthEvidence.listAll
+  rt.growthEvidence.listAll = (...args) => { reads.push(args); return original(...args) }
+  const second = await call('state', { since: first.value.revision, live: first.value.liveKey })
+  assert.equal(second.value.unchanged, true)
+  assert.equal(reads.length, 0, 'the grade cache answered without reading the ledger')
+  rt.growthEvidence.listAll = original
+})
+
+test('dex-evidence pages the window newest first and hides the host field', async (t) => {
+  const { call } = await start(t, TEAM, rows)
+  const first = await call('dex-evidence', { id: 'anbot', page: 0, pageSize: 2 })
+  assert.deepEqual(first.value.map(row => row.id), ['goal:a', 'goal:b'])
+  assert.deepEqual(Object.keys(first.value[0]).sort(), ['at', 'blind', 'botId', 'completion', 'difficulty', 'fit', 'fitItems', 'id', 'outcome', 'ref', 'source'].sort())
+  const second = await call('dex-evidence', { id: 'anbot', page: 1, pageSize: 2 })
+  assert.deepEqual(second.value.map(row => row.id), ['goal:c'])
+  const beyond = await call('dex-evidence', { id: 'anbot', page: 9, pageSize: 2 })
+  assert.deepEqual(beyond.value, [])
+})
+
+test('dex-remark is the one user-written field and is saved', async (t) => {
+  const { call, home } = await start(t, TEAM, rows)
+  const longest = 'x'.repeat(200)
+  assert.equal((await call('dex-remark', { id: 'anbot', text: longest })).ok, true)
+  const over = await call('dex-remark', { id: 'anbot', text: `${longest}x` })
+  assert.equal(over.ok, false)
+  assert.equal(over.error.code, 'bot/invalid')
+  const set = await call('dex-remark', { id: 'anbot', text: '  keeps the team calm  ' })
+  assert.equal(set.ok, true)
+  assert.equal((await call('dex-detail', { id: 'anbot' })).value.remark, 'keeps the team calm')
+  assert.deepEqual((await call('dex-list', { search: 'calm' })).value.map(entry => entry.id), ['anbot'])
+  assert.deepEqual((await call('dex-list', { grade: 'E' })).value.map(entry => entry.id), ['anbot'])
+  assert.deepEqual((await call('dex-list', { evolvable: true })).value, [])
+  const saved = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
+  assert.equal(saved.bots.anbot.remark, 'keeps the team calm')
+  await call('dex-remark', { id: 'anbot', text: '' })
+  assert.equal((await call('dex-detail', { id: 'anbot' })).value.remark, '')
+})
+
+test('an id that is not on the team answers not-found', async (t) => {
+  const { call } = await start(t, TEAM, rows)
+  for (const endpoint of ['dex-detail', 'dex-evidence', 'dex-remark']) {
+    const answer = await call(endpoint, { id: 'ghost', text: 'x' })
+    assert.equal(answer.ok, false)
+    assert.equal(answer.error.code, 'bot/not-found')
+    assert.equal(answer.error.message, 'Unknown Bot')
+  }
+})
+
+test('a read-only window answers the reads and refuses the remark', async (t) => {
+  const { call } = await start(t, TEAM, rows, { lock: { pid: process.ppid, host: hostname(), token: 'other' } })
+  const list = await call('dex-list', {})
+  assert.equal(list.ok, true)
+  assert.equal(list.value.length, 4)
+  const detail = await call('dex-detail', { id: 'pro' })
+  assert.equal(detail.ok, true)
+  assert.equal((await call('dex-evidence', { id: 'anbot', page: 0 })).ok, true)
+  const remark = await call('dex-remark', { id: 'anbot', text: 'x' })
+  assert.equal(remark.ok, false)
+  assert.equal(remark.error.code, 'bot/read-only')
+})
+
+test('status is working while the Bot runs its own turn', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  rt.live.set(rt.chatOf('anbot'), { turn: 1 })
+  assert.equal((await call('dex-detail', { id: 'anbot' })).value.status, 'working')
+  rt.live.delete(rt.chatOf('anbot'))
+  assert.equal((await call('dex-detail', { id: 'anbot' })).value.status, 'idle')
+})
+
+test('a new Bot takes the next dex number, and a deleted one is not reused', async (t) => {
+  const { call } = await start(t, TEAM, rows)
+  const first = await call('create-bot', { name: 'Newcomer' })
+  assert.equal(first.ok, true, first.error?.message)
+  assert.equal(first.value.dexNo, 5)
+  const deleted = await call('delete-bot', { id: first.value.id })
+  assert.equal(deleted.ok, true, deleted.error?.message)
+  const second = await call('create-bot', { name: 'Later' })
+  assert.equal(second.ok, true, second.error?.message)
+  assert.equal(second.value.dexNo, 6)
+})
