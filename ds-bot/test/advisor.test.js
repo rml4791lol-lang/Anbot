@@ -6,8 +6,7 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
-import { parseAdvisorOpinion } from '../src/host/advisor.js'
-import { ADVISOR_SOURCE } from '../src/host/advisor.js'
+import { ADVISOR_SOURCE, parseAdvisorOpinion } from '../src/host/advisor.js'
 
 const modelAdvisor = {
   on: true,

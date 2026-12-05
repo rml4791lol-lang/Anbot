@@ -498,7 +498,7 @@ export function install(rt) {
     if (caller === undefined) throw invalid('Only Bots on the team can record an advisor opinion')
     if (!advised(caller.id)) return 'No advisor is set for this Bot, so there is no opinion to adopt.'
     const opinionId = String(args?.opinionId ?? '').trim()
-    if (opinionId === '') return 'Name the opinion id from the advisor note.'
+    if (!/^adv:[0-9a-f-]{36}$/.test(opinionId)) return 'Name the opinion id from the advisor note.'
     const indexes = Array.isArray(args?.itemIndexes) ? args.itemIndexes : []
     if (indexes.some(index => !Number.isInteger(index) || index < 0)) return 'Item numbers are zero-based integers from the advisor note.'
     const known = state.advisorOpinions?.[opinionId]
