@@ -507,7 +507,7 @@ export function TeamSidebar(props) {
     }
   }, [roster])
   const [openLeads, setOpenLeads] = useState({})
-  const leadNotes = useLeadNotes(pyramid.leads.map(layer => layer.lead.id), actions)
+  const leadNotes = useLeadNotes(pyramid.leads.map(layer => layer.lead.id), actions, roster.revision)
   const rooms = roster.rooms.filter(room => !room.hidden)
   const agents = roster.agents ?? []
   const archived = roster.bots.filter(bot => bot.archived === true && bot.id !== roster.mainBotId)

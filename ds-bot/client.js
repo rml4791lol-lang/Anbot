@@ -44775,7 +44775,7 @@ function useLeadRoutes(leadId, actions) {
   }, [leadId, actions]);
   return routes;
 }
-function useLeadNotes(leads, actions) {
+function useLeadNotes(leads, actions, revision) {
   const ids = (leads ?? []).map((lead) => lead?.id ?? lead).filter((id) => typeof id === "string");
   const key = ids.join("|");
   const [results, setResults] = (0, import_react48.useState)({});
@@ -44792,7 +44792,7 @@ function useLeadNotes(leads, actions) {
     return () => {
       live = false;
     };
-  }, [key, actions]);
+  }, [key, revision, actions]);
   return Object.fromEntries(Object.entries(results).map(([id, result]) => [id, leadLineOf(result)]));
 }
 
@@ -45263,7 +45263,7 @@ function TeamSidebar(props) {
     };
   }, [roster]);
   const [openLeads, setOpenLeads] = (0, import_react49.useState)({});
-  const leadNotes = useLeadNotes(pyramid.leads.map((layer) => layer.lead.id), actions);
+  const leadNotes = useLeadNotes(pyramid.leads.map((layer) => layer.lead.id), actions, roster.revision);
   const rooms = roster.rooms.filter((room2) => !room2.hidden);
   const agents = roster.agents ?? [];
   const archived = roster.bots.filter((bot) => bot.archived === true && bot.id !== roster.mainBotId);
