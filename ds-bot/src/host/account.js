@@ -11,11 +11,12 @@ export const ACCOUNT_PROVIDER = 'anbot-account'
 const TOKEN_NAME = 'Anbot'
 // What is kept in DSH's credential store, never in the team's state: the session, the
 // email, and a record of the credential Anbot made (so signing out can remove it).
+const REF = 'ANBOT_ACCOUNT'
 export const ACCOUNT_REFS = Object.freeze({
-  access: 'ANBOT_ACCOUNT_ACCESS',
-  refresh: 'ANBOT_ACCOUNT_REFRESH',
-  email: 'ANBOT_ACCOUNT_EMAIL',
-  token: 'ANBOT_ACCOUNT_TOKEN',
+  access: `${REF}_ACCESS`,
+  refresh: `${REF}_REFRESH`,
+  email: `${REF}_EMAIL`,
+  token: `${REF}_TOKEN`,
 })
 const REQUEST_TIMEOUT_MS = 15_000
 const ACCOUNT_CACHE_MS = 30_000
