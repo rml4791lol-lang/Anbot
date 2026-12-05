@@ -40,6 +40,7 @@ DSH_HARNESS="$PWD/ds-bot/dev/harness" sh scripts/gate.sh
 
 ## Verify
 
+- `docs/design/screenshots/preset-copies/`: the desktop app on a throwaway data folder with the mock model. One Bot was created on the `standard` preset through the Create Bot form; a throwaway profile patch then changed one field of the standard baseline (the persona prefix) outside the engine row. `app-notice-dark.png` and `app-notice-light.png` show the changed notice and `Update preset` in the Bot's Session capabilities; `app-notice-updated-dark.png` shows the same section after the action, with the notice gone.
 - `app/test/goal-patch.test.mjs`: real `dsh-web-app` presets composed with the generated overlay; standard has one engine row and no goal row, ptc/cordis only lose their goal rows; `engine: false`; no-goal standard; `engine-row.yml` present/removed.
 - `ds-bot/test/bot-preset-copies.test.js`: off-copy opened on, on-copy opened off, legacy migration with only the engine swap, legacy rejection when DSH also changed, changed baseline outside the engine row, unmountable remembered rows, ptc full copy, drop.
 - `ds-bot/test/agent-preset.test.js` keeps the creation/restart behavior; its restart case now reuses one data directory because the copy lives beside `state.json`.
