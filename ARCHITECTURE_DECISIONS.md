@@ -319,9 +319,9 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** The confirmed prototype's account menu has interface language, theme and mode, then usage, update and plan. The product already has team activity, classic Agent mode and DeepSeek sign-in/sign-out in the same menu (`sidebar.js` `AccountLauncher`). #115 item 4 says a function that exists must not disappear just because the prototype did not draw it.
-- **Decision:** The account menu keeps these real functions in a final group: team activity, classic Agent mode, DeepSeek sign-in/sign-out. The update cloud stays in the footer. The prototype's items stay in their confirmed order. The owner may remove any of these after seeing them.
+- **Decision:** The account menu keeps these real functions in a final group: team activity, classic Agent mode, DeepSeek sign-in/sign-out. The update cloud stays in the footer. The prototype's items stay in their confirmed order. The old launcher's other entries move, they do not vanish: Models and API keys is the composer's **Manage models** chip (`model-menu.js` `ModelChoiceDock` → Settings › Models), Connectors is Settings › Connectors (`settings.js` `ConnectorsPage`), Automation tasks is the column's 自动化 fixed entry (the schedules panel), and Settings is the foot's gear (Settings › Overview). The owner may remove any of these after seeing them.
 - **Consequences:**
-  - No existing entry disappears in the new column.
+  - No function disappears. Models and API keys and Connectors left this menu but are reached from the composer and from Settings; 自动化 is a fixed entry and Settings is the foot gear.
   - Sign-out keeps its confirmation and error path (`sidebar.js`).
   - The menu has a prototype part and a product part, separated by a divider.
 - **Reopen condition:** The owner removes an entry or asks for a different grouping.
