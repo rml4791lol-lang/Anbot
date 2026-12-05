@@ -283,13 +283,6 @@ function Lane({ phase, run, bot, actions }) {
       rest > 0 ? h('button', { type: 'button', className: 'bt-sw-more', onClick: (event) => { event.stopPropagation(); actions.openRun?.(run.id, run.sessionId) } }, t('{count} more', { count: rest })) : null))
 }
 
-// The shell's own order is "role · subagent": the row reads better as who, then the work.
-export function stepLabel(label) {
-  const parts = String(label ?? '').split('·').map(part => part.trim()).filter(Boolean)
-  if (parts.length < 2) return parts[0] ?? ''
-  return [parts[parts.length - 1], ...parts.slice(0, -1)].join(' · ')
-}
-
 const stepState = (state) => (state === 'completed' || state === 'cancelled' ? 'done' : state === 'running' ? 'run' : state === 'failed' ? 'bad' : 'todo')
 const stepCount = (phase) => (phase.members?.length ?? phase.started ?? 0)
 const stepsText = (count) => (count === 1 ? t('1 step') : t('{count} steps', { count }))
@@ -333,7 +326,7 @@ function RunStepFlow({ run, bot, all, onAll }) {
       return h('div', { key: `m${row.member.seq}`, className: 'bt-stp-row', 'data-s': state, 'data-first': shown[index - 1]?.member === undefined ? true : undefined, title: `${row.member.label} · ${row.phase.title}` },
         h('span', { className: 'bt-stp-node' }, h(CheckIcon)),
         h('span', { className: 'bt-stp-av' }, h(BotMark, { look: memberLook(row.member.label, bot), size: 18 })),
-        h('span', { className: 'bt-stp-name' }, stepLabel(row.member.label) || t('Subagent')),
+        h('span', { className: 'bt-stp-name' }, row.member.label || t('Subagent')),
         state === 'todo' ? null : h('span', { className: 'bt-stp-meta' }, memberNote(row.member)))
     }),
     hidden > 0 ? h('button', { type: 'button', className: 'bt-stp-more', onClick: (event) => { event.stopPropagation(); onAll() } },

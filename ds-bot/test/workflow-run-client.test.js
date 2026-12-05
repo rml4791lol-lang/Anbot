@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { RunCard, WorkflowReviewCell, RUN_CSS, cardWidth, fromNode, fmtCount, memberLook, memberNote, reasonLabel, runLabel, runNote, runTone, phaseLabel, stepLabel } = await import('../src/client/workflow-run.js')
+const { RunCard, WorkflowReviewCell, RUN_CSS, cardWidth, fromNode, fmtCount, memberLook, memberNote, reasonLabel, runLabel, runNote, runTone, phaseLabel } = await import('../src/client/workflow-run.js')
 
 // Mounts one element; `click` is a user's click on a node found inside it.
 async function mount(element) {
@@ -289,17 +289,14 @@ test('a long step flow keeps to the step that is going and counts the rest', asy
   assert.equal(textOf(flow.$('.bt-stp-more')), '16 more steps · Show all steps')
 })
 
-test('step rows read who first and what second, and a failed step is a red point', async (t) => {
-  assert.equal(stepLabel('调研员·openhands'), 'openhands · 调研员')
-  assert.equal(stepLabel('a·b·c'), 'c · a · b')
-  assert.equal(stepLabel('  openhands  '), 'openhands')
-  assert.equal(stepLabel(''), '')
+test('a step row keeps the label the shell gives, and a failed step is a red point', async (t) => {
   const base = running()
   const failed = { ...base, status: 'failed', phase: null, phases: [{ ...base.phases[0], members: [{ ...member(1, 'failed', 'Pick'), label: '调研员·openhands' }] }] }
   const flow = await mount(h(RunCard, { run: failed, bot, actions: {}, narrow: true }))
   t.after(flow.unmount)
   const row = flow.$('.bt-stp-row[data-s=bad]')
-  assert.equal(textOf(row.querySelector('.bt-stp-name')), 'openhands · 调研员')
+  // The same order as the wide card: the role, then the agent.
+  assert.equal(textOf(row.querySelector('.bt-stp-name')), '调研员·openhands')
   assert.equal(textOf(row.querySelector('.bt-stp-meta')), 'Failed')
   // The three point styles and the floating line are named in the sheet the chat loads.
   assert.match(RUN_CSS, /\.bt-stp-row\[data-s=done\] \.bt-stp-node{background:var\(--bt-green\);border-color:var\(--bt-green\)}/)

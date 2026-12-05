@@ -34,8 +34,8 @@ waiting rows of a pending phase, and the review card's waiting plan.
   the last running member stay in view and the rest wait behind one button. Expanded, it shows all
   rows and the button folds it back. The state lives in `RunCard`, so measuring the card again
   does not lose it.
-- A member label is `role · agent`; `stepLabel` reads it as `agent · role` so the row answers who
-  before the work. A row shows the member's duration, `Now`, or the state word.
+- A member label is `role · agent` in both forms: a step row shows it as the shell gives it, the
+  same order as the wide card. A row shows the member's duration, `Now`, or the state word.
 - `WorkflowReviewCell` renders nothing until its approval exists, so the width hook takes
   `shown` and starts observing when the slot first appears. Its narrow plan is one hollow-dot row
   per declared phase, no durations, and the footer keeps `{count} waiting`.
