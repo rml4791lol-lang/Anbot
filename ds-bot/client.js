@@ -38029,11 +38029,6 @@ function Lane({ phase, run: run2, bot, actions }) {
     )
   );
 }
-function stepLabel(label2) {
-  const parts = String(label2 ?? "").split("·").map((part) => part.trim()).filter(Boolean);
-  if (parts.length < 2) return parts[0] ?? "";
-  return [parts[parts.length - 1], ...parts.slice(0, -1)].join(" · ");
-}
 var stepState = (state) => state === "completed" || state === "cancelled" ? "done" : state === "running" ? "run" : state === "failed" ? "bad" : "todo";
 var stepCount = (phase) => phase.members?.length ?? phase.started ?? 0;
 var stepsText = (count) => count === 1 ? t("1 step") : t("{count} steps", { count });
@@ -38083,7 +38078,7 @@ function RunStepFlow({ run: run2, bot, all, onAll }) {
         { key: `m${row.member.seq}`, className: "bt-stp-row", "data-s": state, "data-first": shown[index - 1]?.member === void 0 ? true : void 0, title: `${row.member.label} · ${row.phase.title}` },
         (0, import_react32.createElement)("span", { className: "bt-stp-node" }, (0, import_react32.createElement)(CheckIcon)),
         (0, import_react32.createElement)("span", { className: "bt-stp-av" }, (0, import_react32.createElement)(BotMark, { look: memberLook(row.member.label, bot), size: 18 })),
-        (0, import_react32.createElement)("span", { className: "bt-stp-name" }, stepLabel(row.member.label) || t("Subagent")),
+        (0, import_react32.createElement)("span", { className: "bt-stp-name" }, row.member.label || t("Subagent")),
         state === "todo" ? null : (0, import_react32.createElement)("span", { className: "bt-stp-meta" }, memberNote(row.member))
       );
     }),
