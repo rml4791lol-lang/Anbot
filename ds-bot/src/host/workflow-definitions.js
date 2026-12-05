@@ -74,7 +74,9 @@ const typeMatches = (type, value) => typeOf(value) === type
 // every missing required or wrongly typed item. Undeclared values pass through, so a
 // script reads what a caller added beyond its declaration.
 export function prepareArgs(def, given) {
-  const declared = cleanParams(def?.params) ?? {}
+  // The same declaration the list shows: an old definition's inferred `args` types are
+  // checked too, so a wrong value is refused before the script sees it.
+  const declared = definitionParams(def) ?? {}
   const supplied = plainObject(given) ? given : {}
   const out = { ...defaultsOf(def) }
   for (const [name, value] of Object.entries(supplied)) out[name] = clone(value)

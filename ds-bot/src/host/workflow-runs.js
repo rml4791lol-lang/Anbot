@@ -156,11 +156,15 @@ export function install(rt) {
     }
   }
 
-  // The three definition scopes for one Bot: the recipes in the package, the Bot's project
-  // folder (or the team workspace), and the global definitions. Product first, so a
-  // project or global file can never shadow a recipe.
+  const presetOf = botId => text(rt.botOf?.(botId)?.preset)
+  // The three definition scopes for one Bot: the recipes in the package that belong to its
+  // own professional preset, the Bot's project folder (or the team workspace), and the
+  // global definitions. Product first, so a project or global file can never shadow a
+  // recipe. The roster does not record a professional preset yet, so until it does no
+  // product recipe takes part in a list or a mount.
   const scopesFor = (botId) => {
     const productDir = typeof rt.productWorkflowsDir === 'string' ? rt.productWorkflowsDir : defaultProductWorkflowsDir()
+    const preset = presetOf(botId)
     let projectDir
     if (botId !== undefined) {
       const bot = rt.botOf?.(botId)
@@ -176,7 +180,14 @@ export function install(rt) {
       if (typeof folder === 'string' && folder !== '') projectDir = join(folder, '.anbot', 'workflows')
     }
     return definitionScopes({ productDir, projectDir, globalDir: definitionsDir() })
+      .filter(scope => scope.source !== 'product' || (preset !== undefined && scope.preset === preset))
   }
+  // Why a product mount cannot be read here: the Bot records no professional preset, or
+  // the mount belongs to another one. Both are limits of the mount, not a missing file.
+  const productProblemOf = (mount, preset) => (mount.source !== 'product' ? undefined
+    : preset === undefined ? 'no preset'
+      : mount.preset !== preset ? 'preset'
+        : undefined)
   const mountsOf = bot => (Array.isArray(bot?.workflowMounts) ? bot.workflowMounts : [])
   const botIdOfSession = sessionId => rt.selfOf?.(sessionId) ?? rt.taskOwners?.get(sessionId)?.botId
   const sourceOfMount = mount => ({
@@ -188,19 +199,22 @@ export function install(rt) {
   const definitionOfMount = (mount, scopes) => resolveDefinition(scopes, sourceOfMount(mount))
   // A mount is valid while the file it pinned still has the bytes it had at mount time.
   // Product recipes move with the package, so a changed file stays valid there and the
-  // card shows the new hash.
-  const mountView = (mount, scopes) => {
+  // card and the list show the current hash, marked changed.
+  const mountView = (mount, scopes, preset) => {
     const def = definitionOfMount(mount, scopes)
+    const product = mount.source === 'product'
     const changed = def !== null && def.hash !== mount.hash
-    const valid = def !== null && (mount.source === 'product' || !changed)
+    const productProblem = productProblemOf(mount, preset)
+    const valid = def !== null && (product ? productProblem === undefined : !changed)
     const params = def === null ? undefined : definitionParams(def)
     return {
       ...sourceOfMount(mount),
       mode: mount.mode,
       hash: mount.hash,
       ...(def === null ? {} : { currentHash: def.hash }),
+      ...(product && changed ? { changed: true } : {}),
       valid,
-      ...(valid ? {} : { invalidReason: def === null ? 'missing' : 'changed' }),
+      ...(valid ? {} : { invalidReason: productProblem ?? (def === null ? 'missing' : 'changed') }),
       mountedAt: mount.mountedAt,
       ...(valid ? {
         description: def.description,
@@ -213,7 +227,8 @@ export function install(rt) {
     const bot = rt.botOf?.(botId)
     if (bot === undefined) return []
     const scopes = scopesFor(botId)
-    return mountsOf(bot).map(mount => mountView(mount, scopes))
+    const preset = text(bot.preset)
+    return mountsOf(bot).map(mount => mountView(mount, scopes, preset))
   }
   const writeCheck = () => {
     const readOnly = rt.readOnly?.()
@@ -226,6 +241,12 @@ export function install(rt) {
     const mount = mountsOf(bot).find(item => item.name === name)
     if (mount === undefined) {
       return { problem: `The workflow "${name}" is not mounted on this Bot. Ask the user to mount it, or run it from the definitions panel.` }
+    }
+    const productProblem = productProblemOf(mount, text(bot.preset))
+    if (productProblem !== undefined) {
+      return { problem: productProblem === 'no preset'
+        ? `The workflow "${name}" is a product recipe, and this Bot does not record its professional preset, so it cannot run it.`
+        : `The workflow "${name}" is a product recipe of another professional preset, so this Bot cannot run it.` }
     }
     const scopes = scopesFor(botId)
     const def = definitionOfMount(mount, scopes)
@@ -278,7 +299,7 @@ export function install(rt) {
     else list[previous] = record
     bot.workflowMounts = list
     await rt.save()
-    return mountView(record, scopes)
+    return mountView(record, scopes, text(bot.preset))
   }
 
   async function unmountWorkflow(body = {}) {
@@ -1001,11 +1022,17 @@ export function install(rt) {
     let line = `- ${view.name}${view.description === undefined || view.description === '' ? '' : ` — ${clip(view.description)}`}`
     if (view.whenToUse !== undefined) line += `. When: ${clip(view.whenToUse)}`
     if (view.params !== undefined) line += `. Parameters: ${clip(paramsLine(view.params))}`
-    if (withOrigin) line += `. Source: ${view.source}${view.preset === undefined ? '' : ` (${view.preset})`}. Hash: ${view.hash}`
+    const shownHash = view.changed === true && view.currentHash !== undefined ? view.currentHash : view.hash
+    if (withOrigin) line += `. Source: ${view.source}${view.preset === undefined ? '' : ` (${view.preset})`}. Hash: ${shownHash}`
+    if (view.changed === true) line += '. File changed'
     if (view.valid !== true) {
       line += view.invalidReason === 'missing'
         ? '. File missing: mount it again'
-        : `. File changed${view.currentHash === undefined ? '' : ` (now ${view.currentHash})`}: mount it again`
+        : view.invalidReason === 'no preset'
+          ? '. Product recipe: this Bot does not record its professional preset'
+          : view.invalidReason === 'preset'
+            ? '. Product recipe: another professional preset'
+            : `. File changed${view.currentHash === undefined ? '' : ` (now ${view.currentHash})`}: mount it again`
     }
     return `${line}.`
   }

@@ -17,7 +17,7 @@ const legacy = (meta, script) => `/* anbot-workflow\n${JSON.stringify(meta, null
 
 // One Bot with its own chat, a background task and a group Session; `logs` and `usage`
 // are what DSH holds, `jobs` its job registry, and `tools` its tool pipeline.
-function fixture({ home, productDir, teamDir, logs = {}, runs } = {}) {
+function fixture({ home, productDir, teamDir, logs = {}, runs, bot = {} } = {}) {
   let f
   const saves = []
   const tools = {
@@ -47,7 +47,7 @@ function fixture({ home, productDir, teamDir, logs = {}, runs } = {}) {
       }),
     },
   } })
-  const state = { bots: { bot: { id: 'bot', name: 'Bot' } }, ...(runs ? { workflow: { runs: structuredClone(runs) } } : {}) }
+  const state = { bots: { bot: { id: 'bot', name: 'Bot', ...bot } }, ...(runs ? { workflow: { runs: structuredClone(runs) } } : {}) }
   const rt = {
     ctx, state, teamTools: [],
     ...(home === undefined ? {} : { home }),
@@ -114,6 +114,9 @@ test('parameters fill from defaults and name the missing or wrongly typed item',
     n: { type: 'number', default: 2 },
   })
   assert.deepEqual(prepareArgs(old, { repos: ['c'] }).args, { repos: ['c'], n: 2 })
+  // The inferred types are checked too, so a wrong value never reaches the script.
+  assert.match(prepareArgs(old, { n: 'x' }).problem, /parameter "n" must be a number/)
+  assert.match(prepareArgs(old, { repos: 3 }).problem, /parameter "repos" must be an array/)
 })
 
 test('a saved run writes params, never args, and the old args stay defaults', async (t) => {
@@ -145,7 +148,7 @@ test('the three scopes list with source and hash, and product wins a name', asyn
   const project = writeWorkflow(join(teamDir, '.anbot', 'workflows'), 'shared', { name: 'Shared', description: 'From the project' }, 'return 2')
   const global = writeWorkflow(join(home, 'workflows'), 'shared', { name: 'Shared', description: 'From the global folder' }, 'return 3')
   place([product, project, global])
-  const f = fixture({ home, productDir, teamDir })
+  const f = fixture({ home, productDir, teamDir, bot: { preset: 'development-debug' } })
   await tick()
   const listed = f.rt.workflowDefinitionsView({ botId: 'bot' })
   assert.deepEqual(listed.map(item => [item.source, item.preset, item.name, item.hash.length]).sort(), [
@@ -257,20 +260,56 @@ test('a product recipe stays mounted after it changes, and the card shows its ne
   t.after(() => removeHome(home))
   const file = writeWorkflow(join(productDir, 'review'), 'recipe', { name: 'Recipe', description: 'Old text' }, 'return 1')
   place([file])
-  const f = fixture({ home, productDir })
+  const f = fixture({ home, productDir, bot: { preset: 'review' } })
   await tick()
   const mounted = await f.rt.workflowMount({ botId: 'bot', name: 'Recipe', mode: 'always' })
   assert.equal(mounted.hash, file.hash)
   // The package upgrades: same recipe, new bytes.
   writeFileSync(file.path, header({ name: 'Recipe', description: 'New text', params: { n: { type: 'number', default: 2 } } }, 'return 2'), 'utf8')
   const after = f.rt.workflowMountsView('bot')[0]
-  assert.deepEqual([after.valid, after.hash], [true, mounted.hash])
+  assert.deepEqual([after.valid, after.hash, after.changed], [true, mounted.hash, true])
   assert.notEqual(after.currentHash, mounted.hash)
   assert.equal(after.description, 'New text')
+  const listed = await f.rt.workflowListTool({ agent: f.agent('chat') })
+  assert.match(listed, new RegExp(`Hash: ${after.currentHash}`))
+  assert.match(listed, /File changed/)
   const asked = await f.decideRun({ name: 'workflow_run', callId: 'c1', agent: f.agent('chat'), arguments: { name: 'Recipe' } })
   assert.equal(asked.kind, 'ask')
   assert.match(asked.reason, new RegExp(`content hash: ${after.currentHash}`))
   assert.deepEqual(f.rt.workflowRunCallDetail('chat', 'c1').workflow.args, { n: 2 })
+})
+
+test('product recipes follow the Bot\'s professional preset, and without one they do not list or mount', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-presets-'))
+  const productDir = join(home, 'package-workflows')
+  t.after(() => removeHome(home))
+  const debug = writeWorkflow(join(productDir, 'development-debug'), 'shared', { name: 'Shared', description: 'Debug recipe' }, 'return 1')
+  const review = writeWorkflow(join(productDir, 'review'), 'shared', { name: 'Shared', description: 'Review recipe' }, 'return 2')
+  place([debug, review])
+  const f = fixture({ home, productDir, bot: { preset: 'development-debug' } })
+  await tick()
+  // Only the Bot's own preset is listed, and its same-name recipe is what a mount finds.
+  assert.deepEqual(f.rt.workflowDefinitionsView({ botId: 'bot' }).map(item => [item.source, item.preset, item.description]),
+    [['product', 'development-debug', 'Debug recipe']])
+  const mounted = await f.rt.workflowMount({ botId: 'bot', name: 'Shared', mode: 'always' })
+  assert.deepEqual([mounted.preset, mounted.description], ['development-debug', 'Debug recipe'])
+  await f.rt.workflowUnmount({ botId: 'bot', name: 'Shared' })
+  // Another preset's recipe of the same name never resolves on this Bot.
+  await assert.rejects(f.rt.workflowMount({ botId: 'bot', name: 'Shared', source: 'product', preset: 'review' }), { code: 'bot/not-found' })
+  f.state.bots.bot.preset = 'review'
+  assert.deepEqual(f.rt.workflowDefinitionsView({ botId: 'bot' }).map(item => [item.preset, item.description]), [['review', 'Review recipe']])
+  // A Bot that records no professional preset gets no product recipe at all; a product
+  // mount left from before says so instead of looking like a missing file.
+  delete f.state.bots.bot.preset
+  f.state.bots.bot.workflowMounts = [{ name: 'Shared', definitionId: 'shared', source: 'product', preset: 'review', mode: 'catalog', hash: review.hash, mountedAt: 1 }]
+  assert.deepEqual(f.rt.workflowDefinitionsView({ botId: 'bot' }), [])
+  const view = f.rt.workflowMountsView('bot')[0]
+  assert.deepEqual([view.valid, view.invalidReason], [false, 'no preset'])
+  assert.match(await f.rt.workflowListTool({ agent: f.agent('chat') }), /does not record its professional preset/)
+  await assert.rejects(f.rt.workflowMount({ botId: 'bot', name: 'Shared' }), { code: 'bot/not-found' })
+  const asked = await f.decideRun({ name: 'workflow_run', callId: 'c1', agent: f.agent('chat'), arguments: { name: 'Shared' } })
+  assert.equal(asked.kind, 'deny')
+  assert.match(asked.reason, /does not record its professional preset/)
 })
 
 test('the bot-workflows segment names always mounts, counts catalog ones, and stays out of groups', async (t) => {

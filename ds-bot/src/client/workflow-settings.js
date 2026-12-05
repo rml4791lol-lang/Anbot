@@ -11,15 +11,25 @@ import { hashPrefix, sourceLabel } from './workflow-run.js'
 
 const MODES = [['always', 'Always on'], ['catalog', 'In catalog'], ['off', 'Off']]
 const keyOf = item => `${item.source}:${item.preset ?? ''}:${item.name}`
+// A product recipe moves with the package: the card names the hash the package has now,
+// and the changed flag says it moved since the mount.
+const shownHash = item => (item.source === 'product' && item.currentHash !== undefined ? item.currentHash : item.hash)
 const facts = item => h('span', { className: 'bt-set-hint bt-wf-facts' },
   h('span', null, sourceLabel(item.source)),
   ' · ',
-  h('span', { className: 'bt-wf-hash', title: item.hash ?? '' }, hashPrefix(item.hash)))
+  h('span', { className: 'bt-wf-hash', title: shownHash(item) ?? '' }, hashPrefix(shownHash(item))))
+
+const INVALID = {
+  changed: 'File changed',
+  missing: 'Definition missing',
+  'no preset': 'No professional preset recorded',
+  preset: 'Another professional preset',
+}
 
 function InvalidLine({ reason }) {
   return h('span', { className: 'bt-set-hint bt-wf-facts' },
     h('span', { className: 'bt-wf-warn', 'aria-hidden': true }, h(InfoIcon)),
-    h('span', null, reason === 'changed' ? t('File changed') : t('Definition missing')))
+    h('span', null, t(INVALID[reason] ?? 'Definition missing')))
 }
 
 export function BotWorkflowsCard({ bot, run = value => value, Card }) {
@@ -82,7 +92,9 @@ export function BotWorkflowsCard({ bot, run = value => value, Card }) {
             h('span', { className: 'bt-bs-label' }, item.name),
             valid && item.description ? h('span', { className: 'bt-set-hint' }, item.description) : null,
             facts(item),
-            valid ? null : h(InvalidLine, { reason: item.invalidReason })),
+            valid && item.changed === true
+              ? h(InvalidLine, { reason: 'changed' })
+              : valid ? null : h(InvalidLine, { reason: item.invalidReason })),
           h('span', { className: 'bt-wf-actions' },
             valid
               ? h(Segmented, { label: item.name, value: item.mode }, MODES.map(([value, label]) => h('button', {
@@ -90,7 +102,7 @@ export function BotWorkflowsCard({ bot, run = value => value, Card }) {
                 onClick: () => chooseMode(item, value),
               }, t(label))))
               : [item.invalidReason === 'changed'
-                ? h('button', { key: 'again', type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => mount(item) }, t('Mount again'))
+                ? h('button', { key: 'again', type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => mount(item, item.mode ?? 'always') }, t('Mount again'))
                 : null,
                 h('button', { key: 'off', type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => unmount(item) }, t('Unmount'))])
         )

@@ -345,10 +345,12 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The product side goes first (run by name, schedules, budget display and storage, the authoring guide), the engine line second (engine parity, journal and resume, escalate and holes, reading the world, module page switches); each slice merges its smallest working step first, and no version number is assigned now.
   - A definition without a budget shows no budget bar and no estimate, and a temporary script's Bot-level default is also no budget; pressing "Continue" at the budget releases the amount equal to the budget in force at that moment, while whether a run hard-stops waits until the owner has run one real usage measurement.
   - The first batch of professional-preset recipes carries only the few the authoring-guide acceptance needs; the rest wait until the owner names them.
+  - The product workflow scope follows the Bot's professional preset: only the recipes in its own preset's folder are listed and mountable. Until the roster records a professional preset (#127), a Bot without one gets no product recipe in its list or mounts, and a product mount left from earlier reports the reason `no preset`.
 - **Consequences:**
   - Work on #71 and its sibling product slices proceeds without a DSH change or an engine switch.
   - The engine slices stay reusable; they are not designed around one product surface.
   - A version number is chosen only when the owner sets one, so the pin and the changelog never claim a release that has no scope.
+  - A Bot created before the preset record shows no product recipes and says why; the filter turns on when that record lands.
 - **Reopen condition:** The owner sets a version, changes the order, or accepts the engine line before the product side; then this section is superseded by that decision in #66.
 ## ADR-030 — Plans: three tiers, a free record, and no limits
 

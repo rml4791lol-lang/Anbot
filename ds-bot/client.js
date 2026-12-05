@@ -151,6 +151,9 @@ var JA = {
   "No workflows are mounted on this Bot.": "この Bot にはマウントされたワークフローがありません。",
   "File changed": "ファイルが変更されました",
   "Definition missing": "定義が見つかりません",
+  "No professional preset recorded": "専門プリセットが記録されていません",
+  "Another professional preset": "別の専門プリセット",
+  "Needs arguments; ask the Bot to run it.": "引数が必要です。Bot に実行させてください。",
   "Mount again": "再マウント",
   "Unmount": "マウント解除",
   "Workflows not mounted on this Bot": "この Bot にマウントされていないワークフロー",
@@ -3903,6 +3906,9 @@ var KO = {
   "No workflows are mounted on this Bot.": "이 Bot에 마운트된 워크플로가 없습니다.",
   "File changed": "파일이 변경됨",
   "Definition missing": "정의가 없음",
+  "No professional preset recorded": "전문 프리셋이 기록되지 않음",
+  "Another professional preset": "다른 전문 프리셋",
+  "Needs arguments; ask the Bot to run it.": "인수가 필요합니다. Bot이 실행하도록 하세요.",
   "Mount again": "다시 마운트",
   "Unmount": "마운트 해제",
   "Workflows not mounted on this Bot": "이 Bot에 마운트되지 않은 워크플로",
@@ -7700,6 +7706,9 @@ var ES = {
   "No workflows are mounted on this Bot.": "Este Bot no tiene flujos de trabajo montados.",
   "File changed": "Archivo modificado",
   "Definition missing": "Falta la definición",
+  "No professional preset recorded": "No hay preajuste profesional registrado",
+  "Another professional preset": "Otro preajuste profesional",
+  "Needs arguments; ask the Bot to run it.": "Necesita argumentos; pide al Bot que lo ejecute.",
   "Mount again": "Volver a montar",
   "Unmount": "Desmontar",
   "Workflows not mounted on this Bot": "Flujos de trabajo no montados en este Bot",
@@ -11497,6 +11506,9 @@ var FR = {
   "No workflows are mounted on this Bot.": "Ce Bot n’a aucun flux de travail monté.",
   "File changed": "Fichier modifié",
   "Definition missing": "Définition introuvable",
+  "No professional preset recorded": "Aucun préréglage professionnel enregistré",
+  "Another professional preset": "Un autre préréglage professionnel",
+  "Needs arguments; ask the Bot to run it.": "Nécessite des arguments ; demandez au Bot de l’exécuter.",
   "Mount again": "Remonter",
   "Unmount": "Démonter",
   "Workflows not mounted on this Bot": "Flux de travail non montés sur ce Bot",
@@ -15249,6 +15261,9 @@ var DE = {
   "No workflows are mounted on this Bot.": "Auf diesem Bot ist kein Workflow montiert.",
   "File changed": "Datei geändert",
   "Definition missing": "Definition fehlt",
+  "No professional preset recorded": "Kein professionelles Preset erfasst",
+  "Another professional preset": "Ein anderes professionelles Preset",
+  "Needs arguments; ask the Bot to run it.": "Braucht Argumente; bitte den Bot bitten, ihn auszuführen.",
   "Mount again": "Erneut montieren",
   "Unmount": "Aushängen",
   "Workflows not mounted on this Bot": "Nicht auf diesem Bot montierte Workflows",
@@ -19049,6 +19064,9 @@ var ZH = {
   "No workflows are mounted on this Bot.": "这个 Bot 没有挂载工作流。",
   "File changed": "文件变了",
   "Definition missing": "定义没了",
+  "No professional preset recorded": "没记录专业预设",
+  "Another professional preset": "属于别的专业预设",
+  "Needs arguments; ask the Bot to run it.": "要带参数，让 Bot 来运行",
   "Mount again": "重新挂上",
   "Unmount": "不挂",
   "Workflows not mounted on this Bot": "还没挂在这个 Bot 上的工作流",
@@ -35733,19 +35751,26 @@ body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-stp-node::after{ani
 var import_react26 = require("react");
 var MODES = [["always", "Always on"], ["catalog", "In catalog"], ["off", "Off"]];
 var keyOf = (item) => `${item.source}:${item.preset ?? ""}:${item.name}`;
+var shownHash = (item) => item.source === "product" && item.currentHash !== void 0 ? item.currentHash : item.hash;
 var facts = (item) => (0, import_react26.createElement)(
   "span",
   { className: "bt-set-hint bt-wf-facts" },
   (0, import_react26.createElement)("span", null, sourceLabel(item.source)),
   " · ",
-  (0, import_react26.createElement)("span", { className: "bt-wf-hash", title: item.hash ?? "" }, hashPrefix(item.hash))
+  (0, import_react26.createElement)("span", { className: "bt-wf-hash", title: shownHash(item) ?? "" }, hashPrefix(shownHash(item)))
 );
+var INVALID = {
+  changed: "File changed",
+  missing: "Definition missing",
+  "no preset": "No professional preset recorded",
+  preset: "Another professional preset"
+};
 function InvalidLine({ reason }) {
   return (0, import_react26.createElement)(
     "span",
     { className: "bt-set-hint bt-wf-facts" },
     (0, import_react26.createElement)("span", { className: "bt-wf-warn", "aria-hidden": true }, (0, import_react26.createElement)(InfoIcon)),
-    (0, import_react26.createElement)("span", null, reason === "changed" ? t("File changed") : t("Definition missing"))
+    (0, import_react26.createElement)("span", null, t(INVALID[reason] ?? "Definition missing"))
   );
 }
 function BotWorkflowsCard({ bot, run: run2 = (value) => value, Card: Card3 }) {
@@ -35828,7 +35853,7 @@ function BotWorkflowsCard({ bot, run: run2 = (value) => value, Card: Card3 }) {
           (0, import_react26.createElement)("span", { className: "bt-bs-label" }, item.name),
           valid && item.description ? (0, import_react26.createElement)("span", { className: "bt-set-hint" }, item.description) : null,
           facts(item),
-          valid ? null : (0, import_react26.createElement)(InvalidLine, { reason: item.invalidReason })
+          valid && item.changed === true ? (0, import_react26.createElement)(InvalidLine, { reason: "changed" }) : valid ? null : (0, import_react26.createElement)(InvalidLine, { reason: item.invalidReason })
         ),
         (0, import_react26.createElement)(
           "span",
@@ -35839,7 +35864,7 @@ function BotWorkflowsCard({ bot, run: run2 = (value) => value, Card: Card3 }) {
             "aria-pressed": item.mode === value,
             onClick: () => chooseMode(item, value)
           }, t(label2)))) : [
-            item.invalidReason === "changed" ? (0, import_react26.createElement)("button", { key: "again", type: "button", className: "bt-soft bt-soft-sm", onClick: () => mount(item) }, t("Mount again")) : null,
+            item.invalidReason === "changed" ? (0, import_react26.createElement)("button", { key: "again", type: "button", className: "bt-soft bt-soft-sm", onClick: () => mount(item, item.mode ?? "always") }, t("Mount again")) : null,
             (0, import_react26.createElement)("button", { key: "off", type: "button", className: "bt-soft bt-soft-sm", onClick: () => unmount(item) }, t("Unmount"))
           ]
         )
@@ -68131,6 +68156,7 @@ function RunFiles({ run: run2 }) {
     (0, import_react104.createElement)("span", { className: "bt-rp-file-main" }, (0, import_react104.createElement)("span", { className: "bt-rp-file-name" }, fileLabel(path3)), (0, import_react104.createElement)("span", { className: "bt-rp-file-path" }, path3))
   )));
 }
+var takesArguments = (def) => Object.entries(def?.params ?? {}).some(([, spec]) => spec?.required === true && !Object.hasOwn(spec ?? {}, "default"));
 function SavedWorkflows({ botId, actions }) {
   const [list, setList] = (0, import_react104.useState)([]);
   const [armed, setArmed] = (0, import_react104.useState)(null);
@@ -68179,7 +68205,7 @@ function SavedWorkflows({ botId, actions }) {
       (0, import_react104.createElement)(
         "div",
         { className: "bt-rp-saved-acts" },
-        actions.workflowRunDefinition === void 0 ? null : (0, import_react104.createElement)("button", {
+        actions.workflowRunDefinition === void 0 ? null : takesArguments(def) ? (0, import_react104.createElement)("span", { className: "bt-rp-saved-hint" }, t("Needs arguments; ask the Bot to run it.")) : (0, import_react104.createElement)("button", {
           type: "button",
           className: "bt-soft bt-soft-sm",
           onClick: () => void actions.workflowRunDefinition(def.id, botId, def.source, def.preset)
@@ -68713,6 +68739,7 @@ var RUN_PANEL_CSS = `
 .bt-rp-saved-meta{font-size:10px;line-height:14px;color:var(--bt-ink-3)}
 .bt-rp-saved-hash{font-family:var(--bt-mono)}
 .bt-rp-saved-acts{display:flex;align-items:center;gap:4px;flex:none}
+.bt-rp-saved-hint{font-size:10px;line-height:14px;color:var(--bt-ink-3);white-space:nowrap}
 /* Save workflow dialog. */
 .bt-rs{width:min(440px,100%)}
 .bt-rs-head{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 16px;border-bottom:.5px solid var(--bt-line)}

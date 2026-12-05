@@ -60,7 +60,8 @@ test('the saved list shows all three scopes with their source and hash, and only
   const defs = [
     { id: 'survey', name: 'Survey', description: 'Read repositories', source: 'product', preset: 'research', hash: hash('aaa') },
     { id: 'survey', name: 'Survey', description: 'A project copy', source: 'project', hash: hash('bbb') },
-    { id: 'notes', name: 'Notes', description: '', source: 'global', hash: hash('ccc') },
+    { id: 'notes', name: 'Notes', description: '', source: 'global', hash: hash('ccc'), params: { scope: { type: 'string', required: true, default: 'all' } } },
+    { id: 'topics', name: 'Topics', description: '', source: 'global', hash: hash('ddd'), params: { topic: { type: 'string', required: true } } },
   ]
   const removed = []
   const ran = []
@@ -77,12 +78,18 @@ test('the saved list shows all three scopes with their source and hash, and only
   await settle()
   // The project scope is this Bot's folder, so the list is read with its id.
   assert.deepEqual(asked.filter(item => item.endpoint === 'workflow-definitions').map(item => item.payload), [{ botId: 'a' }])
-  assert.deepEqual(texts(view, '.bt-rp-saved-name'), ['Survey', 'Survey', 'Notes'])
+  assert.deepEqual(texts(view, '.bt-rp-saved-name'), ['Survey', 'Survey', 'Notes', 'Topics'])
   // Every row names its source and the first twelve characters of the hash.
-  assert.deepEqual(texts(view, '.bt-rp-saved-meta'), ['Product · aaa012345678', 'Project · bbb012345678', 'Global · ccc012345678'])
-  // The product recipe has no Delete; the other two do.
+  assert.deepEqual(texts(view, '.bt-rp-saved-meta'), ['Product · aaa012345678', 'Project · bbb012345678', 'Global · ccc012345678', 'Global · ddd012345678'])
+  // The product recipe has no Delete; the other three do.
   assert.equal(view.$$('.bt-rp-saved-row')[0].querySelectorAll('.bt-rp-saved-acts button').length, 1)
-  assert.deepEqual(texts(view, '.bt-rp-saved-row').map(row => row.split('Delete').length - 1), [0, 1, 1])
+  assert.deepEqual(texts(view, '.bt-rp-saved-row').map(row => row.split('Delete').length - 1), [0, 1, 1, 1])
+  // A definition whose required parameter has a default still runs from here; one that
+  // needs a value it cannot fill has no Run button and points to the Bot.
+  assert.equal(textOf(view.$$('.bt-rp-saved-row')[2].querySelector('.bt-rp-saved-acts button')), 'Run')
+  assert.equal(view.$$('.bt-rp-saved-row')[2].querySelector('.bt-rp-saved-hint'), null)
+  assert.equal(view.$$('.bt-rp-saved-row')[3].querySelector('.bt-rp-saved-acts button').textContent, 'Delete')
+  assert.equal(textOf(view.$$('.bt-rp-saved-row')[3].querySelector('.bt-rp-saved-hint')), 'Needs arguments; ask the Bot to run it.')
   await view.click(view.$$('.bt-rp-saved-row')[0].querySelector('.bt-rp-saved-acts button'))
   assert.deepEqual(ran, [['survey', 'a', 'product', 'research']])
   const remove = view.$$('.bt-rp-saved-row')[1].querySelectorAll('.bt-rp-saved-acts button')[1]
@@ -98,7 +105,7 @@ const mountFixtures = () => ({
   mounts: [
     { name: 'Survey', definitionId: 'survey', source: 'global', mode: 'always', hash: hash('111'), valid: true, description: 'Read repositories' },
     { name: 'Report', definitionId: 'report', source: 'project', mode: 'catalog', hash: hash('222'), valid: true },
-    { name: 'Changed', definitionId: 'changed', source: 'project', mode: 'always', hash: hash('333'), currentHash: hash('444'), valid: false, invalidReason: 'changed' },
+    { name: 'Changed', definitionId: 'changed', source: 'project', mode: 'catalog', hash: hash('333'), currentHash: hash('444'), valid: false, invalidReason: 'changed' },
     { name: 'Gone', definitionId: 'gone', source: 'global', mode: 'catalog', hash: hash('555'), valid: false, invalidReason: 'missing' },
   ],
 })
@@ -152,11 +159,12 @@ test('the mounting card changes a mode, mounts again after a change, unmounts a 
   await view.click([...after.querySelectorAll('.bt-seg button')].find(button => textOf(button) === 'Off'))
   await settle()
   assert.deepEqual(writes[1], { botId: 'a', name: 'Survey' })
-  // Mounting again rebinds the same definition at its current hash.
+  // Mounting again rebinds the same definition at its current hash and keeps the mode it
+  // was mounted with.
   const changed = rows().find(row => row.querySelector('.bt-wf-warn'))
   await view.click([...changed.querySelectorAll('.bt-wf-actions button')].find(button => textOf(button) === 'Mount again'))
   await settle()
-  assert.deepEqual(writes[2], { botId: 'a', name: 'Changed', id: 'changed', source: 'project', mode: 'always' })
+  assert.deepEqual(writes[2], { botId: 'a', name: 'Changed', id: 'changed', source: 'project', mode: 'catalog' })
   // The entry at the top lists what is not mounted and mounts one as always.
   await view.click([...view.$$('.bt-set-row button')].find(button => textOf(button) === 'Mount a workflow'))
   assert.deepEqual(texts(view, '.bt-wf-list .bt-bs-label'), ['Survey', 'Extra', 'Notes'])
@@ -166,6 +174,28 @@ test('the mounting card changes a mode, mounts again after a change, unmounts a 
   await settle()
   assert.deepEqual(writes[3], { botId: 'a', name: 'Extra', id: 'extra', source: 'project', mode: 'always' })
   assert.equal(view.$('.bt-wf-list').textContent.includes('No workflows to mount'), false)
+})
+
+test('a product mount shows the package\'s current hash marked changed, and a missing preset says so', async (t) => {
+  const mounts = [
+    { name: 'Recipe', definitionId: 'recipe', source: 'product', preset: 'research', mode: 'always', hash: hash('888'), currentHash: hash('999'), changed: true, valid: true, description: 'The recipe' },
+    { name: 'Old', definitionId: 'old', source: 'product', preset: 'research', mode: 'always', hash: hash('aaa'), valid: false, invalidReason: 'no preset' },
+  ]
+  routes.set('workflow-mounts', () => ({ ok: true, value: mounts }))
+  routes.set('workflow-definitions', () => ({ ok: true, value: [] }))
+  t.after(() => { routes.delete('workflow-mounts'); routes.delete('workflow-definitions') })
+  const view = await mount(h(BotWorkflowsCard, { bot: platform, actions: {}, Card }))
+  t.after(view.unmount)
+  const rows = () => view.$$('.bt-set-row').filter(row => row.querySelector('.bt-wf-facts'))
+  // The card names the hash the package has now, not the one the mount pinned.
+  assert.match(textOf(rows()[0]), new RegExp(`Product · ${hash('999').slice(0, 12)}`))
+  assert.match(textOf(rows()[0]), /File changed/)
+  // It stays valid: the three tiers are still there, and there is no "Mount again".
+  assert.equal(rows()[0].querySelectorAll('.bt-seg button').length, 3)
+  assert.equal([...rows()[0].querySelectorAll('.bt-wf-actions button')].some(button => textOf(button) === 'Mount again'), false)
+  // Without the Bot's professional preset a product mount cannot be read.
+  assert.match(textOf(rows()[1]), /No professional preset recorded/)
+  assert.deepEqual([...rows()[1].querySelectorAll('.bt-wf-actions button')].map(textOf), ['Unmount'])
 })
 
 test('a start by name waits with its definition facts and answers the approval', async (t) => {

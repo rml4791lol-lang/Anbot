@@ -767,11 +767,11 @@ await step('a run is saved as a workflow file that runs again and goes away when
   const saved = await api('workflow-run-save', { runId: survey.id, sessionId: chiefSession(), name: 'Smoke survey', description: 'Read two notes' })
   const clash = await api('workflow-run-save', { runId: survey.id, sessionId: chiefSession(), name: 'Smoke survey' })
   const listed = await api('workflow-definitions')
-  const started = await api('workflow-run-again', { definitionId: 'smoke-survey', botId: chief().id })
+  const started = await api('workflow-run-again', { definitionId: 'smoke-survey', botId: chief().id, source: 'global' })
   const settled = await runUntil(run => run.id === started.id && run.status !== 'running')
   const file = existsSync(workflowFile) ? readFileSync(workflowFile, 'utf8') : null
-  const removed = await api('workflow-definition-remove', { id: 'smoke-survey' })
-  const gone = await api('workflow-definition-remove', { id: 'smoke-survey' }).then(() => 'removed', error => error.message)
+  const removed = await api('workflow-definition-remove', { id: 'smoke-survey', source: 'global' })
+  const gone = await api('workflow-definition-remove', { id: 'smoke-survey', source: 'global' }).then(() => 'removed', error => error.message)
   return { saved, clash, listed, settled, file, removed, gone, exists: existsSync(workflowFile) }
 }, ({ saved, clash, listed, settled, file, removed, gone, exists }) => {
   const row = state().workflow.runs.find(entry => entry.id === settled?.id)

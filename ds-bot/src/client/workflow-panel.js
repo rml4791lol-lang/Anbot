@@ -121,6 +121,11 @@ function RunFiles({ run }) {
     h('span', { className: 'bt-rp-file-main' }, h('span', { className: 'bt-rp-file-name' }, fileLabel(path)), h('span', { className: 'bt-rp-file-path' }, path)))))
 }
 
+// A definition with a required parameter that has no default cannot start without input,
+// and this panel has no fields: its row leaves the start to the Bot.
+const takesArguments = def => Object.entries(def?.params ?? {})
+  .some(([, spec]) => spec?.required === true && !Object.hasOwn(spec ?? {}, 'default'))
+
 // Saved workflows on disk, runnable again for this Bot or removable with one confirm.
 function SavedWorkflows({ botId, actions }) {
   const [list, setList] = useState([])
@@ -159,10 +164,12 @@ function SavedWorkflows({ botId, actions }) {
         h('span', { className: 'bt-rp-saved-meta' }, sourceLabel(def.source), ' · ', h('span', { className: 'bt-rp-saved-hash' }, hashPrefix(def.hash))),
         def.phases?.length > 0 ? h('span', { className: 'bt-rp-saved-meta' }, t('{count} phases', { count: def.phases.length })) : null),
       h('div', { className: 'bt-rp-saved-acts' },
-        actions.workflowRunDefinition === undefined ? null : h('button', {
-          type: 'button', className: 'bt-soft bt-soft-sm',
-          onClick: () => void actions.workflowRunDefinition(def.id, botId, def.source, def.preset),
-        }, t('Run')),
+        actions.workflowRunDefinition === undefined ? null : takesArguments(def)
+          ? h('span', { className: 'bt-rp-saved-hint' }, t('Needs arguments; ask the Bot to run it.'))
+          : h('button', {
+            type: 'button', className: 'bt-soft bt-soft-sm',
+            onClick: () => void actions.workflowRunDefinition(def.id, botId, def.source, def.preset),
+          }, t('Run')),
         // A product recipe is read-only: the host refuses to remove it, so no button.
         def.source === 'product' ? null : h('button', {
           type: 'button', className: 'bt-soft bt-soft-sm bt-run-danger', 'data-armed': armed === key || undefined,
@@ -540,6 +547,7 @@ export const RUN_PANEL_CSS = `
 .bt-rp-saved-meta{font-size:10px;line-height:14px;color:var(--bt-ink-3)}
 .bt-rp-saved-hash{font-family:var(--bt-mono)}
 .bt-rp-saved-acts{display:flex;align-items:center;gap:4px;flex:none}
+.bt-rp-saved-hint{font-size:10px;line-height:14px;color:var(--bt-ink-3);white-space:nowrap}
 /* Save workflow dialog. */
 .bt-rs{width:min(440px,100%)}
 .bt-rs-head{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 16px;border-bottom:.5px solid var(--bt-line)}
