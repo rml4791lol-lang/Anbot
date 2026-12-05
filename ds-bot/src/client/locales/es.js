@@ -3081,6 +3081,21 @@ export const ES = {
   "Drag to rotate · scroll to zoom · click a star": "Arrastra para girar · desplaza para acercar · haz clic en una estrella",
   "Reset view": "Restablecer vista",
   "No routes yet.": "Aún no hay rutas.",
+  // The professional Bot's card
+  Recent: 'Reciente',
+  'What is shown': 'Qué se muestra',
+  'What it is doing': 'Qué está haciendo',
+  'Nothing assigned.': 'No tiene trabajo asignado.',
+  'No task yet. Its lead gives it a first small one.': 'Aún no tiene tareas. Su líder le dará una pequeña primero.',
+  'No evidence yet. Until there is some, its grade stays {grade}.': 'Aún no hay evidencia. Hasta que la haya, su rango se queda en {grade}.',
+  'Its own words': 'Sus propias palabras',
+  'Archived: it takes no new work, and everything it did stays.': 'Archivado: no acepta trabajo nuevo y todo lo que hizo se conserva.',
+  'Managed by several leads: {names}': 'Varios líderes lo gestionan: {names}',
+  'managed by {names}': 'gestionado por {names}',
+  'Archive it?': '¿Archivarlo?',
+  'Not this time': 'Ahora no',
+  'Tell {name}': 'Avisar a {name}',
+  'About {name}:': 'Sobre {name}:',
 }
 
 export const HOST_ERRORS_ES = [

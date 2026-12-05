@@ -3081,6 +3081,21 @@ export const KO = {
   "Drag to rotate · scroll to zoom · click a star": "드래그하여 회전 · 스크롤하여 확대 · 별 클릭",
   "Reset view": "보기 초기화",
   "No routes yet.": "아직 경로가 없습니다.",
+  // The professional Bot's card
+  Recent: '최근 상황',
+  'What is shown': '표시 항목',
+  'What it is doing': '하는 일',
+  'Nothing assigned.': '배정된 일이 없습니다.',
+  'No task yet. Its lead gives it a first small one.': '아직 작업이 없습니다. 리드가 먼저 작은 일을 하나 맡깁니다.',
+  'No evidence yet. Until there is some, its grade stays {grade}.': '아직 증거가 없습니다. 증거가 생기기 전까지 등급은 {grade}입니다.',
+  'Its own words': '본인의 말',
+  'Archived: it takes no new work, and everything it did stays.': '보관됨: 새 일을 받지 않으며, 해 온 일은 모두 남습니다.',
+  'Managed by several leads: {names}': '여러 리드가 함께 관리합니다: {names}',
+  'managed by {names}': '{names} 관리',
+  'Archive it?': '보관할까요?',
+  'Not this time': '이번에는 안 함',
+  'Tell {name}': '{name}에게 알리기',
+  'About {name}:': '{name}에 대해:',
 }
 
 export const HOST_ERRORS_KO = [

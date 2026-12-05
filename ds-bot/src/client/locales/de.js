@@ -3081,6 +3081,21 @@ export const DE = {
   "Drag to rotate · scroll to zoom · click a star": "Ziehen zum Drehen · Scrollen zum Zoomen · Stern anklicken",
   "Reset view": "Ansicht zurücksetzen",
   "No routes yet.": "Noch keine Wege.",
+  // The professional Bot's card
+  Recent: 'Zuletzt',
+  'What is shown': 'Angezeigt wird',
+  'What it is doing': 'Was es gerade tut',
+  'Nothing assigned.': 'Nichts zugewiesen.',
+  'No task yet. Its lead gives it a first small one.': 'Noch keine Aufgabe. Sein Lead gibt ihm zuerst eine kleine.',
+  'No evidence yet. Until there is some, its grade stays {grade}.': 'Noch keine Belege. Bis welche vorliegen, bleibt seine Note bei {grade}.',
+  'Its own words': 'Seine eigenen Worte',
+  'Archived: it takes no new work, and everything it did stays.': 'Archiviert: Es nimmt keine neue Arbeit an, und alles, was es getan hat, bleibt.',
+  'Managed by several leads: {names}': 'Von mehreren Leads verwaltet: {names}',
+  'managed by {names}': 'verwaltet von {names}',
+  'Archive it?': 'Archivieren?',
+  'Not this time': 'Diesmal nicht',
+  'Tell {name}': '{name} Bescheid geben',
+  'About {name}:': 'Über {name}:',
 }
 
 export const HOST_ERRORS_DE = [
