@@ -19,7 +19,7 @@ A change to `index.js` or `src/host/` also runs the smoke bench from AGENTS.md.
 - `src/host/growth-grade.js` — pure functions and constants, no storage. `replayGrade` replays
   a Bot's evidence once per unit, then once at now for the window that left, and returns
   `{letter, start, cappedBy, dims, next, changes, samples}`. The 12 scenarios of
-  `dev/grade-sim.py` and three extra ones are tests with the design note's table values.
+  `dev/grade-sim.py` and its extra scenarios are tests; the table rows use its values.
 - `src/host/growth-evidence.js` — `ledger/evidence-<day>.jsonl`, one JSON record per line,
   appended synchronously in the team's time zone like `tasks-<day>.jsonl`. The id is
   `source:unit` (`handoff:<work>`, `goal:<goal>:<stage>:<task>`, `run:<run>`); a set built from
