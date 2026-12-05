@@ -295,7 +295,9 @@ test('pinned rows come first inside each tier and keep the structural order othe
   const roomPinned = { id: 'room-pinned', name: 'Pinned room', createdAt: 9, pinned: true }
   const agent = { id: 'agent', name: 'Agent', sessions: [], createdAt: 10 }
   const agentPinned = { id: 'agent-pinned', name: 'Pinned agent', sessions: [], createdAt: 11, pinned: true }
-  const bots = [anbot, chef, astro, writer, old, gone, kept]
+  const painter = { id: 'painter', name: 'Painter', createdAt: 12, managers: ['chef'] }
+  const steno = { id: 'steno', name: 'Steno', createdAt: 13, managers: ['chef'], pinned: true }
+  const bots = [anbot, chef, astro, writer, old, gone, kept, painter, steno]
   const roster = {
     mainBotId: 'anbot', mainBotIds: ['anbot', 'chef', 'astro'], bots,
     rooms: [room, roomPinned], agents: [agent, agentPinned],
@@ -314,6 +316,10 @@ test('pinned rows come first inside each tier and keep the structural order othe
   assert.deepEqual(JSON.parse(JSON.stringify(rooms)), ['room-pinned', 'room'])
   const agents = walk(tree, node => node.type?.name === 'AgentRow').map(node => node.props.agent.id)
   assert.deepEqual(JSON.parse(JSON.stringify(agents)), ['agent-pinned', 'agent'])
+  // The lead's own professional Bots follow the same pin order inside the fold.
+  const chefBlock = walk(tree, node => node.type?.name === 'LeadBlock' && node.props.lead.id === 'chef')[0]
+  const fold = walk(LeadBlock(chefBlock.props), node => node.type?.name === 'BotRow' && node.props.compact === true)
+  assert.deepEqual(JSON.parse(JSON.stringify(fold.map(node => node.props.bot.id))), ['steno', 'painter'])
 })
 
 test('the rail keeps the collapse switch, the card, icon entries and the rows', () => {

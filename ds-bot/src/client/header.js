@@ -1,7 +1,7 @@
 import { createElement as h, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { currentPart, latestMemoryChange } from './text.js'
-import { ArrowUpIcon, CloseIcon, ArrowDownIcon, GoalIcon, MemoryIcon, SearchIcon, WorkflowIcon } from './icons.js'
+import { ArrowUpIcon, CloseIcon, ArrowDownIcon, GoalIcon, MemoryIcon, SearchIcon, StarLineIcon, WorkflowIcon } from './icons.js'
 import { botState, BotAvatar, RoomAvatar } from './mark.js'
 import { AgentBadge } from './agent-badge.js'
 import { ActivityIndicator } from './activity-row.js'
@@ -216,6 +216,12 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
         type: 'button', className: 'bt-icon-btn bt-head-search', 'aria-label': t('Search this group'), title: t('Search this group'),
         onClick: () => actions.openGroupSearch(room.id),
       }, h(SearchIcon))
+      : null,
+    !away && actions.openStarMap
+      ? h('button', {
+        type: 'button', className: 'bt-icon-btn bt-head-star', 'aria-label': t('Open the star map'), title: t('Open the star map'),
+        onClick: () => actions.openStarMap(sessionId),
+      }, h(StarLineIcon))
       : null,
     h(NewMessagePills, { key: sessionId, sessionId, useSessions, useUi, useTurnClock }),
     h(ActivityIndicator, { key: `activity:${sessionId}`, sessionId, useRoster, useSessionStatus, useSession, useLive, useWork, actions }))
