@@ -1925,7 +1925,6 @@ var JA = {
   "Address": "アドレス",
   "Search or enter address": "検索またはアドレスを入力",
   "This page didn’t load": "このページを読み込めませんでした",
-  "Try again": "再試行",
   "Open a page here and {name} can read it with you. Logins and cookies stay with {name}; other Bots never see them.": "ここでページを開くと、{name} と一緒に閲覧できます。ログイン状態や Cookie は {name} 専用で、他の Bot からは見えません。",
   "Only http and https addresses open here.": "ここでは http と https のアドレスのみ開けます。",
   "The page crashed.": "ページがクラッシュしました。",
@@ -3113,7 +3112,9 @@ var JA = {
   "{count} failure": "{count} 件の失敗",
   "{count} visit": "{count} 回",
   "Fast": "速い",
-  "Now": "今"
+  "Now": "今",
+  "Could not read this session. Try again.": "このセッションを読み取れませんでした。もう一度お試しください。",
+  "Try again": "再試行"
 };
 var HOST_ERRORS_JA = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "メールサーバー $1 に接続できませんでした。サーバーアドレスを確認してください。"],
@@ -6857,7 +6858,8 @@ var KO = {
   "{count} place": "{count}곳",
   "{count} failure": "실패 {count}회",
   "{count} visit": "{count}회",
-  "Fast": "빠르게"
+  "Fast": "빠르게",
+  "Could not read this session. Try again.": "이 세션을 읽을 수 없습니다. 다시 시도하세요."
 };
 var HOST_ERRORS_KO = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "메일 서버 $1에 연결할 수 없습니다. 서버 주소를 확인하세요."],
@@ -10602,7 +10604,8 @@ var ES = {
   "{count} place": "{count} lugar",
   "{count} failure": "{count} fallo",
   "{count} visit": "{count} visita",
-  "Fast": "Rápido"
+  "Fast": "Rápido",
+  "Could not read this session. Try again.": "No se pudo leer esta sesión. Inténtalo de nuevo."
 };
 var HOST_ERRORS_ES = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "No se pudo conectar con el servidor de correo en $1. Comprueba la dirección del servidor."],
@@ -13117,7 +13120,6 @@ var FR = {
   "Address": "Adresse",
   "Search or enter address": "Rechercher ou saisir une adresse",
   "This page didn’t load": "Cette page ne s’est pas chargée",
-  "Try again": "Réessayer",
   "Open a page here and {name} can read it with you. Logins and cookies stay with {name}; other Bots never see them.": "Ouvrez une page ici pour que {name} puisse la lire avec vous. Les identifiants et les cookies restent propres à {name} ; les autres Bots n’y ont jamais accès.",
   "Only http and https addresses open here.": "Seules les adresses http et https s’ouvrent ici.",
   "The page crashed.": "La page a planté.",
@@ -14303,7 +14305,9 @@ var FR = {
   "{count} place": "{count} lieu",
   "{count} failure": "{count} échec",
   "{count} visit": "{count} visite",
-  "Fast": "Rapide"
+  "Fast": "Rapide",
+  "Could not read this session. Try again.": "Impossible de lire cette session. Réessayez.",
+  "Try again": "Réessayer"
 };
 var HOST_ERRORS_FR = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Impossible de joindre le serveur de messagerie à l’adresse $1. Vérifiez l’adresse du serveur."],
@@ -18047,7 +18051,8 @@ var DE = {
   "{count} place": "{count} Ort",
   "{count} failure": "{count} Fehler",
   "{count} visit": "{count} Besuch",
-  "Fast": "Schnell"
+  "Fast": "Schnell",
+  "Could not read this session. Try again.": "Diese Sitzung konnte nicht gelesen werden. Versuchen Sie es erneut."
 };
 var HOST_ERRORS_DE = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Mailserver unter $1 nicht erreichbar. Bitte prüfe die Serveradresse."],
@@ -21461,7 +21466,8 @@ var ZH = {
   "{count} place": "{count} 处",
   "{count} failure": "{count} 次失败",
   "{count} visit": "去过 {count} 次",
-  "Fast": "快"
+  "Fast": "快",
+  "Could not read this session. Try again.": "读不到这个会话。再试一次。"
 };
 var HOST_ERRORS = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "连不上邮件服务器 $1，请检查服务器地址。"],
@@ -61450,6 +61456,7 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
 
 // src/client/star-page.js
 var import_react77 = require("react");
+var sessionEventsPayload = (sessionId, cursor) => cursor === void 0 || cursor === null ? { sessionId } : { sessionId, cursor };
 var nameOf2 = (title) => String(title ?? "").trim().replace(/[\\/:*?"<>|]+/g, " ").trim() || "session";
 function StarPage({ actions, useStarMap, useRoster, useRegistry, useSidebarPref, useFrame, useUi }) {
   const subject = useStarMap?.((value) => value) ?? { sessionId: null, title: "" };
@@ -61463,10 +61470,13 @@ function StarPage({ actions, useStarMap, useRoster, useRegistry, useSidebarPref,
   const [trace, setTrace] = (0, import_react77.useState)(null);
   const [copied, setCopied] = (0, import_react77.useState)(false);
   const [failed, setFailed] = (0, import_react77.useState)(false);
+  const [readError, setReadError] = (0, import_react77.useState)(false);
+  const retryRead = (0, import_react77.useRef)(null);
   const timer = (0, import_react77.useRef)(0);
   (0, import_react77.useEffect)(() => {
     setEvents([]);
     setTrace(null);
+    setReadError(false);
   }, [sessionId]);
   const subscribe = (0, import_react77.useCallback)((handler) => {
     if (!sessionId) return () => {
@@ -61497,28 +61507,44 @@ function StarPage({ actions, useStarMap, useRoster, useRegistry, useSidebarPref,
       else take(change?.entries);
     });
     take(source?.getSnapshot?.()?.entries);
-    const read = async () => {
-      let cursor = 0;
-      let all = [];
-      while (!closed) {
-        const page = await actions.starSessionEvents?.(sessionId, cursor);
-        all = mergeEvents(all, page?.events ?? []);
-        if (closed) return;
-        setEvents(all);
-        if (!page?.hasMore || page?.cursor === void 0 || page?.cursor === null) break;
-        cursor = page.cursor;
-      }
-      ready = true;
-      flush();
-    };
-    read().catch(() => {
-      if (!closed) {
+    let reading = false;
+    let all = [];
+    const start2 = () => {
+      if (reading || closed) return;
+      reading = true;
+      ready = false;
+      pending = [];
+      all = [];
+      setReadError(false);
+      setEvents([]);
+      const read = async () => {
+        let cursor = 0;
+        while (!closed) {
+          const page = await actions.starSessionEvents?.(sessionId, cursor);
+          all = mergeEvents(all, page?.events ?? []);
+          if (closed) return;
+          setEvents(all);
+          if (!page?.hasMore || page?.cursor === void 0 || page?.cursor === null) break;
+          cursor = page.cursor;
+        }
         ready = true;
+        reading = false;
+        setReadError(false);
         flush();
-      }
-    });
+      };
+      read().catch(() => {
+        if (closed) return;
+        reading = false;
+        ready = true;
+        setReadError(true);
+        flush();
+      });
+    };
+    retryRead.current = start2;
+    start2();
     return () => {
       closed = true;
+      retryRead.current = null;
       off?.();
       if (frame3 !== 0) {
         if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame3);
@@ -61596,6 +61622,12 @@ function StarPage({ actions, useStarMap, useRoster, useRegistry, useSidebarPref,
         )
       )
     ),
+    readError ? (0, import_react77.createElement)(
+      "div",
+      { className: "bt-star-error", role: "alert" },
+      (0, import_react77.createElement)("span", null, t("Could not read this session. Try again.")),
+      (0, import_react77.createElement)("button", { type: "button", className: "bt-sm-soft", "data-retry": true, onClick: () => retryRead.current?.() }, t("Try again"))
+    ) : null,
     (0, import_react77.createElement)(StarMap, { key: sessionId || "", events, subscribe, title: title || "", live: true, onTrace: setTrace, themeKey })
   );
 }
@@ -61608,6 +61640,8 @@ var STAR_CSS = `
 .bt-star-page-text span{flex:none;color:var(--bt-ink-2);font-size:12px;line-height:16px}
 .bt-star-page-act{display:flex;align-items:center;gap:8px;margin-left:auto}
 .bt-star-page-act .bt-sm-soft:disabled{opacity:.45;cursor:default}
+.bt-star-error{display:flex;align-items:center;gap:10px;margin:0 24px 6px;padding:8px 12px;border:1px solid var(--bt-line-2);border-radius:10px;background:var(--bt-hover);color:var(--bt-ink);font-size:13px;line-height:18px}
+.bt-star-error span{flex:1;min-width:0}
 .bt-star-page .bt-sm{flex:1}
 .bt-sm{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;color:var(--bt-ink);font-family:var(--bt-font);font-size:13px;line-height:18px}
 .bt-sm-head{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:6px 24px 8px}
@@ -61740,6 +61774,7 @@ var STAR_CSS = `
 }
 @media (max-width:600px){
   .bt-sm-head,.bt-star-page-head{padding-left:16px;padding-right:16px}
+  .bt-star-error{margin-left:16px;margin-right:16px}
   .bt-sm-head-text{flex-wrap:wrap;gap:0 10px}
   .bt-sm-sum{white-space:normal}
   .bt-sm-ctl{width:100%;margin-left:0;flex-wrap:wrap}
@@ -76470,7 +76505,7 @@ function apply(ctx) {
     },
     starMapBack: () => ctx.layout.selectPanel(null),
     starSessionSource: (sessionId) => ctx.sessions.binding(sessionId)?.eventSource,
-    starSessionEvents: (sessionId) => call("session-events", { sessionId }),
+    starSessionEvents: (sessionId, cursor) => call("session-events", sessionEventsPayload(sessionId, cursor)),
     toggleSidebar: () => {
       ctx.layout.toggleSidebar();
     },
