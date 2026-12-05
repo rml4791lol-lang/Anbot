@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
+import { removeHome } from './tmp-home.mjs'
 import { reminderText } from '../src/host/schedules.js'
 import { ScheduleInputError } from '@deepseek-ai/dsh-schedule'
 
@@ -128,7 +129,7 @@ function setup(services = {}, team = TEAM, existingHome) {
 
 test('without the schedule service the page says so and creating is refused', async (t) => {
   const { ctx, home, call } = setup()
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   assert.deepEqual((await call('schedules', {})).value, { available: false, tasks: [] })
   const refused = await call('schedule-create', { target: 'm1', title: 'Briefing', prompt: 'Sum up', when: { kind: 'daily', time: '09:00', timeZone: 'Asia/Shanghai' } })
   assert.equal(refused.ok, false)
@@ -138,7 +139,7 @@ test('without the schedule service the page says so and creating is refused', as
 test('a time with seconds, as a browser\'s time picker can report it, is accepted', async (t) => {
   const schedule = scheduleService()
   const { ctx, home, call } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   for (const [when, timing] of [
     [{ kind: 'weekly', time: '18:25:00', timeZone: 'UTC', weekdays: [1] }, { time: '18:25:00', time_zone: 'UTC', weekdays: [1] }],
     [{ kind: 'daily', time: '07:05:30', timeZone: 'UTC' }, { time: '07:05:30', time_zone: 'UTC' }],
@@ -152,7 +153,7 @@ test('a time with seconds, as a browser\'s time picker can report it, is accepte
 test('tasks are created on the Bot’s current part, listed by Bot, and deleted', async (t) => {
   const schedule = scheduleService()
   const { ctx, home, call } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const daily = await call('schedule-create', { target: 'w1', title: ' Briefing ', prompt: 'Sum up the day', when: { kind: 'daily', time: '09:00', timeZone: 'Asia/Shanghai' } })
   assert.equal(daily.ok, true, JSON.stringify(daily))
   const [created] = [...schedule.tasks.values()]
@@ -197,7 +198,7 @@ test('tasks are created on the Bot’s current part, listed by Bot, and deleted'
 test('a group chat task lives on the group Session and lists under the group', async (t) => {
   const schedule = scheduleService()
   const { ctx, home, call } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const made = await call('schedule-create', { target: 'g1', title: 'Standup', prompt: 'Where are we?', when: { kind: 'daily', time: '10:00', timeZone: 'UTC' } })
   assert.equal(made.ok, true, JSON.stringify(made))
   assert.equal([...schedule.tasks.values()][0].sessionId, 'g1')
@@ -217,7 +218,7 @@ test('a due reminder reaches a group as its prompts', () => {
 test('on DSH 0.2.2 tasks target the Bot’s current part, list by target, delete by id and move in place', async (t) => {
   const schedule = hostSchedule()
   const { ctx, home, call, rt } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const made = await call('schedule-create', { target: 'w1', title: 'Briefing', prompt: 'Sum up the day', when: { kind: 'daily', time: '09:00', timeZone: 'Asia/Shanghai' } })
   assert.equal(made.ok, true, JSON.stringify(made))
   const [created] = [...schedule.tasks.values()]
@@ -251,7 +252,7 @@ test('on DSH 0.2.2 tasks target the Bot’s current part, list by target, delete
 test('on DSH 0.2.2 a Bot reads and changes only the tasks of its own chat', async (t) => {
   const schedule = hostSchedule()
   const { ctx, home, rt } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await rt.load()
   schedule.tasks.set('own', { record: { id: 'own', kind: 'at', title: 'Mine', prompt: 'x', scheduledAt: '2030-01-01T00:00:00.000Z' }, target: { kind: 'session', sessionId: 'w1' }, status: 'active' })
   schedule.tasks.set('chief', { record: { id: 'chief', kind: 'at', title: 'Chief', prompt: 'x', scheduledAt: '2030-01-01T00:00:00.000Z' }, target: { kind: 'session', sessionId: 'm1' }, status: 'active' })
@@ -306,7 +307,7 @@ test('on DSH 0.2.2 a Bot reads and changes only the tasks of its own chat', asyn
 test('a failed task move can resume without losing identical remaining tasks', async (t) => {
   const schedule = scheduleService()
   const { ctx, home, rt } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await schedule.create('w2', { title: 'Ping', prompt: 'Check', every_seconds: 3600 })
   await schedule.create('w2', { title: 'Ping', prompt: 'Check', every_seconds: 3600 })
 
@@ -331,7 +332,6 @@ test('a legacy reminder move interrupted during deletion resumes after restart w
   const schedule = scheduleService()
   const request = { title: 'Ping', prompt: 'Check', every_seconds: 3600 }
   const first = setup({ schedule })
-  t.after(() => rmSync(first.home, { recursive: true, force: true, maxRetries: 5 }))
   await first.rt.load()
   await schedule.create('s9', request)
   const original = await schedule.create('w2', request)
@@ -347,7 +347,10 @@ test('a legacy reminder move interrupted during deletion resumes after restart w
 
   schedule.delete = remove
   const second = setup({ schedule }, undefined, first.home)
-  t.after(() => second.ctx.dispose())
+  t.after(async () => {
+    await second.ctx.dispose()
+    removeHome(first.home)
+  })
   await second.rt.load()
   await second.rt.moveSchedules('w2', 's10')
   assert.deepEqual(await schedule.list({ sessionId: 's9' }), copies)
@@ -364,7 +367,7 @@ for (const [name, target] of [
     const schedule = scheduleService()
     const request = { title: 'Ping', prompt: 'Check', every_seconds: 3600 }
     const { ctx, home, rt } = setup({ schedule })
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
     await rt.load()
     await schedule.create('w2', request)
     const create = schedule.create
@@ -385,7 +388,7 @@ for (const [name, target] of [
 test('on DSH 0.2.2 a task pauses and resumes from Settings, and only a team task does', async (t) => {
   const schedule = hostSchedule()
   const { ctx, home, call } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await call('schedule-create', { target: 'w1', title: 'Briefing', prompt: 'Sum up the day', when: { kind: 'daily', time: '09:00', timeZone: 'UTC' } })
   assert.equal((await call('schedules', {})).value.canPause, true)
 
@@ -422,7 +425,7 @@ test('on DSH 0.2.2 a task pauses and resumes from Settings, and only a team task
 test('on DSH 0.2.1 there is no pause', async (t) => {
   const schedule = scheduleService()
   const { ctx, home, call } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await call('schedule-create', { target: 'w1', title: 'Briefing', prompt: 'Sum up the day', when: { kind: 'daily', time: '09:00', timeZone: 'UTC' } })
   assert.equal((await call('schedules', {})).value.canPause, false)
   assert.match((await call('schedule-pause', { sessionId: 'w2', id: 'schedule-1', active: false })).error.message, /No such task/)
@@ -431,7 +434,7 @@ test('on DSH 0.2.1 there is no pause', async (t) => {
 test('on DSH 0.2.2 a pause names the version it read, and a change in between is read again', async (t) => {
   const schedule = hostSchedule()
   const { ctx, home, call } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   await call('schedule-create', { target: 'w1', title: 'Briefing', prompt: 'Sum up the day', when: { kind: 'daily', time: '09:00', timeZone: 'UTC' } })
 
   // A Bot's own change lands between the read and the edit: the edit is refused, the
@@ -466,7 +469,7 @@ test('on DSH 0.2.2 a pause names the version it read, and a change in between is
 test('on DSH 0.2.2 a task left on an earlier part resumes on the chat’s current part', async (t) => {
   const schedule = hostSchedule()
   const { ctx, home, call } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   // Writer's chat moved from w1 to w2; a move that failed left this task on w1.
   schedule.archived.add('w1')
   schedule.tasks.set('schedule-old', { record: { id: 'schedule-old', kind: 'daily', title: 'Left behind', prompt: 'x', scheduledAt: '2020-01-01T09:00:00.000Z' }, target: { kind: 'session', sessionId: 'w1' }, status: 'paused' })
@@ -485,7 +488,7 @@ test('on DSH 0.2.2 a task left on an earlier part resumes on the chat’s curren
 test('on DSH 0.2.2 a one-time task set "after" a delay is also past resuming once its time has gone', async (t) => {
   const schedule = hostSchedule()
   const { ctx, home, call } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   schedule.tasks.set('schedule-after', { record: { id: 'schedule-after', kind: 'after', title: 'Later', prompt: 'x', scheduledAt: '2020-01-01T00:00:00.000Z' }, target: { kind: 'session', sessionId: 'w2' }, status: 'paused' })
   assert.match((await call('schedule-pause', { sessionId: 'w2', id: 'schedule-after', active: true })).error.message, /Pick a time in the future/)
   assert.equal(schedule.tasks.get('schedule-after').status, 'paused')
@@ -498,7 +501,7 @@ test('on DSH 0.2.2 a task on a withdrawn parallel chat resumes on the foreground
   team.bots.w1.openParts = [{ sessionId: 'w-open', openedAt: 5 }]
   const schedule = hostSchedule()
   const { ctx, home, call } = setup({ schedule }, team)
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   schedule.tasks.set('schedule-open', { record: { id: 'schedule-open', kind: 'daily', title: 'Open chat', prompt: 'x', scheduledAt: '2030-01-01T09:00:00.000Z' }, target: { kind: 'session', sessionId: 'w-open' }, status: 'paused' })
   const resumed = await call('schedule-pause', { sessionId: 'w-open', id: 'schedule-open', active: true })
   assert.equal(resumed.ok, true, JSON.stringify(resumed))
@@ -514,7 +517,7 @@ for (const status of ['running', 'done']) {
     team.bots.w1.tasks = [{ id: 'task-1', sessionId: 'w-task', status, title: 'Long job', from: 'w2', createdAt: 6, ...(status === 'done' ? { endedAt: 7 } : {}) }]
     const schedule = hostSchedule()
     const { ctx, home, call } = setup({ schedule }, team)
-    t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+    t.after(async () => { await ctx.dispose(); removeHome(home) })
     schedule.tasks.set('schedule-task', { record: { id: 'schedule-task', kind: 'daily', title: 'Task chat', prompt: 'x', scheduledAt: '2030-01-01T09:00:00.000Z' }, target: { kind: 'session', sessionId: 'w-task' }, status: 'paused' })
     const resumed = await call('schedule-pause', { sessionId: 'w-task', id: 'schedule-task', active: true })
     assert.equal(resumed.ok, true, JSON.stringify(resumed))
@@ -525,7 +528,7 @@ for (const status of ['running', 'done']) {
 test('on DSH 0.2.2 a one-time task whose time has come cannot be paused', async (t) => {
   const schedule = hostSchedule()
   const { ctx, home, call } = setup({ schedule })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   for (const kind of ['at', 'after']) {
     const id = `schedule-due-${kind}`
     schedule.tasks.set(id, { record: { id, kind, title: 'Due', prompt: 'x', scheduledAt: new Date(Date.now() - 1000).toISOString() }, target: { kind: 'session', sessionId: 'w2' }, status: 'active' })
