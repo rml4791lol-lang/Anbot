@@ -97,6 +97,7 @@
 | [签名与信任说明](dev/release-signing.md) | 各平台签名状态、首次安装放行、Android 上传密钥与签名验证 |
 | [源码分发检查](dev/source-distribution-checklist.md) | 源码分发包的检查清单 |
 | [左栏](dev/left-column.md) | 三层金字塔、固定入口、底栏与账号菜单、手机端页面的实现与验证 |
+| [负责人页](dev/lead-page.md) | 路径的读取与排序、平面 / 3D / 会话三种星图、步骤表与步骤卡片、验证步骤与坑 |
 | [更新日志](../CHANGELOG.md) | 各已发布版本的用户可见变更历史 |
 
 ## 架构速览
