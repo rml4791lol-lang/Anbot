@@ -648,7 +648,11 @@ export function install(rt) {
         },
       } : {}),
     })
-    rememberClosed(id, { id, ref: work.ref, from: work.from, to: work.to, status: 'closed', at: Date.now() })
+    rememberClosed(id, {
+      id, ref: work.ref, from: work.from, to: work.to, status: 'closed', at: Date.now(),
+      ...(work.goalTask === undefined ? {} : { goalTask: work.goalTask }),
+      ...(verification?.state === 'verified' ? { verified: true } : {}),
+    })
     // What it still waits for comes back to it alone.
     for (const child of Object.values(works())) if (child.parent === id) delete child.parent
     const above = own(works(), work.parent)

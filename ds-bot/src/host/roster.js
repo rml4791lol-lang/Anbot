@@ -384,6 +384,7 @@ export function install(rt) {
         packs: [],
       }
       if (main) state.mainBotIds.push(id)
+      if (main) rt.ensureLeadSkill?.(state.bots[id])
       const creator = createdBy === 'api:external' ? { name: 'The external API' } : rt.botOf(createdBy)
       const language = rt.uiLanguage?.()
       // The kickoff arrives as a user message, so it outranks the Bot's instructions
@@ -728,6 +729,8 @@ export function install(rt) {
     if (patch.permission !== undefined) await rt.setPermission(bot, patch.permission)
     if (skillShortlist === null) delete bot.skillShortlist
     else if (skillShortlist !== undefined) bot.skillShortlist = skillShortlist
+    // A lead keeps the leading skill; a professional Bot never gains it by an edit.
+    rt.ensureLeadSkill?.(bot)
     // Only the fields the change names are written; a field it clears leaves the
     // contract, and a contract left with no field is no contract. The saved order is
     // fixed, so loading the team again never reads the contract as a migration.
@@ -1282,6 +1285,7 @@ export function install(rt) {
       if (rt.botOf(other)?.kickoff?.main) delete rt.botOf(other).kickoff
     }
     state.mainBotIds = next
+    for (const other of Object.values(state.bots)) rt.ensureLeadSkill?.(other)
     if (next[0] && state.bots[next[0]]) delete state.bots[next[0]].sectionId
     await rt.save()
   }

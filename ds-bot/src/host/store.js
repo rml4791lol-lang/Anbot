@@ -14,6 +14,7 @@ import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from './local-agents/engines.js'
 import { sameSpec, validateSpec } from './bot-contract.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { normalizePlan } from './plan.js'
+import { ensureLeadSkill } from './lead-skills.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
@@ -509,6 +510,11 @@ export function install(rt) {
       else bot.managers = managers
       if (managers.length !== saved.length || managers.some((id, index) => id !== saved[index])) migrated = true
     }
+    // A lead's shortlist carries the bundled leading skill; nobody else does.
+    for (const bot of Object.values(state.bots)) {
+      if (bot === null || typeof bot !== 'object') continue
+      if (ensureLeadSkill(bot, state.mainBotIds.indexOf(bot.id) > 0)) migrated = true
+    }
     // A professional Bot's fixed category is one of the three known values; a wrong
     // value is dropped, never guessed. A Main Bot has no category.
     for (const bot of Object.values(state.bots)) {
@@ -984,6 +990,9 @@ export function install(rt) {
   // one identity while its Session moves. `roomOwners` maps the current Session.
   const roomOf = id => (id === undefined ? undefined : own(state.rooms, id) ?? own(state.rooms, roomOwners.get(id)))
   const isMain = id => id !== undefined && state.mainBotIds.includes(id)
+  // Anbot is mainBotIds[0]; a lead is any other Main Bot (#112). Nothing but the
+  // roster's setMain makes an id land here.
+  const isLead = id => id !== undefined && state.mainBotIds.indexOf(id) > 0
 
   // Group Sessions. A member speaks in each group from a hidden Session of its own,
   // `room.sessions[botId]`, that renders the same system prompt and tools as its own
@@ -1180,7 +1189,7 @@ export function install(rt) {
     readSegmentNote, writeSegmentNote, deleteSegmentNotes,
     teamWriteAccess,
     indexSessionsAfterRollback: indexSessions,
-    botOf, roomOf, isMain, chatOf, sessionOfRoom, selfOf, isBotSession,
+    botOf, roomOf, isMain, isLead, chatOf, sessionOfRoom, selfOf, isBotSession,
     chatOwners, taskOwners, groupOwners, roomOwners, pastOwners,
     groupSessionsOf, roomsOf, dropGroupSession, retireGroupSession, findBot, findRooms, isAdminOf,
   })
