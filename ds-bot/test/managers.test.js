@@ -391,6 +391,32 @@ test('only the user or Anbot name a new Bot\'s whole managers list; a lead names
   assert.deepEqual(user.value.managers, ['leadA', 'leadB'])
 })
 
+test('a lead\'s omitted managers list makes the Bot its own; the user and Anbot stay unassigned', async (t) => {
+  const { tool, call, state, rt, stop } = start(NO_DIRECT)
+  t.after(stop)
+  assert.match(await tool('create_bot', { name: 'Lead Own', role: 'New', instructions: 'Work.' }, 'leadA'), /^Created Lead Own\./)
+  const leadOwn = Object.values(state().bots).find(entry => entry.name === 'Lead Own')
+  assert.deepEqual(leadOwn.managers, ['leadA'])
+  assert.equal(directCountOf(rt.state), 0)
+  const user = await call('create-bot', { name: 'User Plain', role: 'New', instructions: 'Work.' })
+  assert.equal(user.value.managers, undefined)
+  assert.equal(directCountOf(rt.state), 1)
+  assert.match(await tool('create_bot', { name: 'Anbot Plain', role: 'New', instructions: 'Work.' }, 'anbot'), /^Created Anbot Plain\./)
+  const anbotPlain = Object.values(state().bots).find(entry => entry.name === 'Anbot Plain')
+  assert.equal('managers' in anbotPlain, false)
+  assert.equal(directCountOf(rt.state), 2)
+})
+
+test('a lead\'s omitted list is the lead\'s Bot, so the Anbot-direct cap does not apply', async (t) => {
+  const { tool, state, rt, stop } = start(DIRECT_AT_CAP)
+  t.after(stop)
+  assert.equal(directCountOf(rt.state), 3)
+  assert.match(await tool('create_bot', { name: 'Lead Own At Cap', role: 'New', instructions: 'Work.' }, 'leadA'), /^Created Lead Own At Cap\./)
+  const own = Object.values(state().bots).find(entry => entry.name === 'Lead Own At Cap')
+  assert.deepEqual(own.managers, ['leadA'])
+  assert.equal(directCountOf(rt.state), 3)
+})
+
 test('a duplicate of a counted Bot without an eligible category is refused; a lead\'s copy is allowed', async (t) => {
   const team = {
     ...TEAM,
