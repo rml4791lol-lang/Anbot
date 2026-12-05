@@ -12,6 +12,7 @@ import { TeamSidebar, YouAvatar, AccountLauncher, FooterAccount, BrandMark, Bran
 import { ACCOUNT_MENU_CSS } from './account-menu.js'
 import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
 import { DEX_CSS, DexView } from './dex-view.js'
+import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
 import { PlanPanel, PLAN_PANEL_CSS } from './plan-panel.js'
 import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
@@ -1489,6 +1490,7 @@ export function apply(ctx) {
     [ACCOUNT_MENU_CSS, 'account-menu'],
     [PHONE_PANEL_CSS, 'phone-panel'],
     [DEX_CSS, 'dex'],
+    [WORKBENCH_CSS, 'workbench'],
     [PLAN_PANEL_CSS, 'plan-panel'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
     [LEARNING_CSS, 'learning'],
@@ -1558,6 +1560,9 @@ export function apply(ctx) {
     // The phone and the plans are pages of the main area, as the column's foot and
     // the account menu open them.
     () => shadow('main', { key: 'phone', inject: face }, PhonePanel),
+    // The workbench and each module's page: fixed entries in the column, never new rows.
+    () => shadow('main', { key: 'workbench', inject: face }, WorkbenchPanel),
+    ...MODULE_PAGE_IDS.map(id => () => shadow('main', { key: `module:${id}`, inject: face }, modulePage(id))),
     // The dex is a page of the main area too; the column's fixed entry opens it.
     () => shadow('main', { key: 'dex', inject: face }, DexView),
     // The plans are a page of the main area, opened from the account menu.
