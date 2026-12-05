@@ -109,6 +109,7 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.wide === b.wide
   && a.marked === b.marked
   && a.actions === b.actions
+  && a.onOpen === b.onOpen
   && a.useSessions === b.useSessions
   && a.useBotCompletions === b.useBotCompletions
   && a.useSessionStatus === b.useSessionStatus
@@ -132,9 +133,10 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.note === b.note
   && a.onPage === b.onPage
 
-export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked, compact = false, grade, note, onPage = false }) {
+export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked, compact = false, grade, note, onOpen, onPage = false }) {
   const id = bot.id
   const part = currentPart(bot)
+  const open = onOpen ?? (() => actions.openSession(id))
   const preview = useSessions(list => previewOf(list, part, roster.exchangeTurns[part]))
   const completionUnread = useBotCompletions(unread => unread[part] === true)
   const running = useSessionStatus(map => map.get(part)?.running === true)
@@ -190,7 +192,7 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   if (tile && wide) {
     return h('div', { className: 'bt-tile-wrap' }, h('button', {
       type: 'button', className: 'bt-tile', 'aria-label': label, 'aria-current': active && !onPage ? 'page' : undefined,
-      'data-bot-id': id, title: waitLine || deferredWaitLine || preview || bot.name, onClick: () => actions.openSession(id), onContextMenu,
+      'data-bot-id': id, title: waitLine || deferredWaitLine || preview || bot.name, onClick: open, onContextMenu,
     },
     h(BotAvatar, { bot, size: 60, state, main: true }),
     h('span', { className: 'bt-tile-name' }, bot.name),
@@ -200,7 +202,7 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   return h('button', {
     type: 'button', className: compact ? 'bt-row bt-row-compact' : 'bt-row', 'aria-label': label, 'aria-current': active && !onPage ? 'page' : undefined,
     'data-bot-id': id, title: wide ? undefined : bot.name,
-    onMouseEnter: wide ? nameIfCut : undefined, onClick: () => actions.openSession(id), onContextMenu,
+    onMouseEnter: wide ? nameIfCut : undefined, onClick: open, onContextMenu,
   },
   h(BotAvatar, { bot, size: wide ? (compact ? 26 : 36) : 44, state, main }),
   pinned && !wide ? h(PinMark) : null,
@@ -459,10 +461,10 @@ function TierLabel({ children, count }) {
 
 // A lead and the professional Bots it owns: the row, its fold, and the children on a
 // guide line. The fold is closed until the person opens it.
-export function LeadBlock({ lead, pros, open, onToggle, rowProps, markedUnread, note }) {
+export function LeadBlock({ lead, pros, open, onToggle, rowProps, markedUnread, note, onOpen }) {
   const kids = pinnedFirst(pros)
   return h('div', { className: 'bt-side-lead', 'data-open': open ? 'true' : 'false' },
-    h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true }),
+    h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true, onOpen }),
     kids.length > 0
       ? h('button', {
         type: 'button', className: 'bt-side-lead-chev', 'aria-expanded': open, onClick: onToggle,
@@ -802,11 +804,11 @@ export function TeamSidebar(props) {
         h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
   const leadRows = leads.map(({ lead, pros }) => h(LeadBlock, {
     key: lead.id, lead, pros, open: openLeads[lead.id] === true, note: leadNotes[lead.id] ?? '',
-    rowProps, markedUnread,
+    rowProps, markedUnread, onOpen: () => rowActions.openLead?.(lead.id),
     onToggle: () => setOpenLeads(value => ({ ...value, [lead.id]: value[lead.id] !== true })),
   }))
   const directRows = direct.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
-  const railLeadRows = leads.map(({ lead }) => h(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }))
+  const railLeadRows = leads.map(({ lead }) => h(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true, onOpen: () => rowActions.openLead?.(lead.id) }))
   const roomRows = rooms.map(room => renderSidebarEntry({ kind: 'room', item: room }, rowProps, markedUnread))
   const agentRows = agents.map(agent => renderSidebarEntry({ kind: 'agent', item: agent }, rowProps, markedUnread))
   const archivedRows = archived.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, marked: false }))

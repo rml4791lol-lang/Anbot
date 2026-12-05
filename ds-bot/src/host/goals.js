@@ -1545,7 +1545,23 @@ export function install(rt) {
     goalTaskWorking: (roomId, botId, sessionId) => mark(roomId, botId, 'pending', 'working', undefined, sessionId),
     goalTaskReported: (roomId, botId) => mark(roomId, botId, 'working', 'reported'),
     goalTaskReset: (roomId, botId, note) => mark(roomId, botId, 'working', 'pending', note),
-    goalTaskBinding: (roomId, botId) => {
+    goalTaskBinding: (roomId, botId, fromId = botId) => {
+      // A lead delegating from its own chat attaches the work to its own Goal's
+      // current-stage task for that Bot, exactly as a group admin's call does.
+      if (roomId === undefined) {
+        const goal = rt.botOf(fromId)?.goal
+        if (goal?.status === 'active') {
+          const stage = goal.stages[goal.current]
+          const tasks = (stage?.tasks ?? []).filter(task => task.botId === botId && task.status !== 'done')
+          if (tasks.length === 1) {
+            const task = tasks[0]
+            return {
+              taskId: `goal:${goal.id}:${stage.id}:${task.id}`,
+              ...(task.attempt?.id === undefined ? {} : { attemptId: task.attempt.id }),
+            }
+          }
+        }
+      }
       const targets = roomId === undefined
         ? Object.keys(state.rooms ?? {}).map(id => taskTarget(id, botId)).filter(Boolean)
         : [taskTarget(roomId, botId)].filter(Boolean)

@@ -790,6 +790,80 @@ await step('a group chat is not offered the workflow tool', () => send(capabilit
     ?? expect((await api('state')).work.approvals.every(entry => entry.tool !== 'workflow'), 'a group round left a workflow approval')
 })
 
+// #112: a lead goes through its six steps on the real bench. The mock scripts one
+// tool call per message; the Goal, the work order, the watch fact and the report are
+// the host's own records, so the acceptance is derived from them, not asserted from
+// a flag. The professional Bot Scout is given to Lead at creation.
+let leadId
+let scoutId
+await step('the user makes Lead a lead and gives it Scout', async () => {
+  const lead = await api('create-bot', { name: 'Lead', role: '负责人', instructions: 'Lead the release line.' })
+  leadId = lead.id
+  await api('set-main', { id: lead.id, main: true })
+  const scout = await api('create-bot', { name: 'Scout', role: '检查', instructions: 'Check release lists.', managers: [lead.id] })
+  scoutId = scout.id
+  return { lead: lead.id, scout: scout.id }
+}, async ({ lead, scout }) => {
+  const current = state()
+  const view = await api('state')
+  const acceptance = await api('lead-acceptance', { botId: lead })
+  const leadRow = view.bots.find(item => item.id === lead)
+  return expect(current.mainBotIds.length === 2 && current.mainBotIds[1] === lead, `Main Bots ${current.mainBotIds.length}`)
+    ?? expect(current.bots[scout]?.managers?.[0] === lead, 'Scout is not managed by Lead')
+    ?? expect(current.bots[lead].skillShortlist?.some(skill => skill.name === 'anbot-leading') === true, 'Lead has no anbot-leading skill')
+    ?? expect(current.bots[scout].skillShortlist === undefined, 'Scout has a lead skill')
+    ?? expect(leadRow?.leadAccepted === false, 'an empty lead already reads as accepted')
+    ?? expect(acceptance.accepted === false && acceptance.missing.length === 6, `acceptance ${JSON.stringify(acceptance).slice(0, 120)}`)
+})
+
+const leadChat = () => botNamed('Lead').sessionId ?? botNamed('Lead').id
+await step('lead step 1: takes the goal and drafts it', () => send(leadChat(), '负责人六步 1'), (_value, calls) => {
+  const own = state().bots[leadId].goal
+  return expect(own?.status === 'drafting' && own.title === '发布检查', `goal ${JSON.stringify(own).slice(0, 100)}`)
+    ?? expect(calls.some(call => call.out?.some(block => block.type === 'tool_use' && block.name === 'lead_goal')), 'the lead did not call lead_goal')
+})
+await step('lead step 2: writes a two-stage own Goal', () => send(leadChat(), '负责人六步 2'), () => {
+  const own = state().bots[leadId].goal
+  return expect(own?.status === 'active', `goal ${own?.status}`)
+    ?? expect(own.stages.length === 2, `stages ${own.stages?.length}`)
+    ?? expect(own.stages.every(stage => stage.tasks.length > 0 && stage.tasks.every(task => task.botId === scoutId)), 'a stage has no task for Scout')
+})
+await step('lead step 3: assigns the task with a work order', () => send(leadChat(), '负责人六步 3'), () => {
+  const current = state()
+  const tickets = [...Object.values(current.works ?? {}), ...Object.values(current.closedWorks ?? {})].filter(work => work.from === leadId && work.to === scoutId)
+  const ticket = tickets[0]
+  return expect(ticket !== undefined, 'no work order to Scout')
+    ?? expect(ticket.goalTask?.taskId?.startsWith('goal:') === true, `work has no goal task: ${JSON.stringify(ticket.goalTask)}`)
+})
+await step('lead step 4: reads the Goal ledger', () => send(leadChat(), '负责人六步 4'), () => {
+  const own = state().bots[leadId].goal
+  return expect(own?.events?.some(event => event.kind === 'watch' && event.by === leadId), 'no watch fact on the goal')
+})
+await step('lead step 5: passes a stage with evidence', () => send(leadChat(), '负责人六步 5'), () => {
+  const own = state().bots[leadId].goal
+  const stage = own?.stages?.[0]
+  return expect(stage?.status === 'passed', `stage ${stage?.status}`)
+    ?? expect(typeof stage.evidence === 'string' && stage.evidence.length > 0, 'the stage passed without evidence')
+})
+await step('lead step 6: reports to Anbot', () => send(leadChat(), '负责人六步 6'), () => {
+  const current = state()
+  const works = Object.values(current.works ?? {})
+  const closed = Object.values(current.closedWorks ?? {})
+  const chiefId = current.mainBotIds[0]
+  return expect([...works, ...closed].some(work => work.from === leadId && work.to === chiefId), 'no report work order to Chief')
+})
+await step('lead acceptance: six facts, accepted, and no new Main Bot', async () => {
+  const acceptance = await api('lead-acceptance', { botId: leadId })
+  const view = await api('state')
+  return { acceptance, current: state(), leadRow: view.bots.find(item => item.id === leadId) }
+}, ({ acceptance, current, leadRow }) => {
+  const items = acceptance.items ?? {}
+  return expect(acceptance.accepted === true, `not accepted: ${acceptance.missing?.join(', ')}`)
+    ?? expect(['takeGoal', 'split', 'assign', 'watch', 'review', 'report'].every(name => items[name]?.met === true && items[name].evidence.length > 0), `items ${JSON.stringify(items).slice(0, 200)}`)
+    ?? expect(leadRow?.leadAccepted === true, 'the roster does not carry leadAccepted')
+    ?? expect(current.mainBotIds.length === 2 && current.mainBotIds.includes(leadId) && !current.mainBotIds.includes(scoutId), `Main Bots ${current.mainBotIds.join(', ')}`)
+})
+
 if (outFile) writeFileSync(outFile, `${JSON.stringify(transcript, null, 2)}\n`)
 console.log(failures.length === 0 ? `\nsmoke: all ${transcript.length} steps passed` : `\nsmoke: ${failures.length} failed\n${failures.join('\n')}`)
 process.exit(failures.length === 0 ? 0 : 1)

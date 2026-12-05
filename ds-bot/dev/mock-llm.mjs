@@ -447,6 +447,10 @@ function decide(body) {
   if (secretAsk && tools.has('request_secret')) {
     return [text('这件事要用一个密钥，我先看看有没有。'), tool('request_secret', { name: secretAsk[1] ?? 'DEMO_TOKEN', purpose: '测试' })]
   }
+  // A lead's six steps (#112). The smoke drives them one message at a time; the
+  // named professional Bot is Scout and the first Main Bot is Chief, as in smoke.mjs.
+  const leadStep = /^负责人六步\s*(\d+)/.exec(userText)
+  if (leadStep && tools.has('lead_goal')) return leadStepReply(Number(leadStep[1]), tools)
   // Group management in a Bot's own chat, in a fixed command form the tests use.
   let order
   if ((order = /^建群\s*(\S+?)\s*[:：]\s*(.+)$/.exec(userText))) {
@@ -702,8 +706,48 @@ function capabilityReport(me, tools, messages, filter) {
   return `${me} 能力：工具 ${mcp.join(', ') || '无'}；技能 ${skills.join(', ') || '无'}`
 }
 
-function secretNote(note, tools) {
-  const ready = /The user (?:saved|let you use) ([A-Z][A-Z0-9_]*)/.exec(note)
+// The scripted six-step lead flow, one step per user message. The tool calls are
+// real: lead_goal writes the Goal on the lead's roster entry, delegate_work opens
+// the work order that attaches to the Goal's task, and the report goes to Chief.
+function leadStepReply(step) {
+  switch (step) {
+    case 1:
+      return [
+        text('收到目标。先把它写成我的 Goal。'),
+        tool('lead_goal', { action: 'draft', title: '发布检查', brief: '把发布检查做完：先核对清单，再补齐缺项。' }),
+      ]
+    case 2:
+      return [tool('lead_goal', {
+        action: 'start',
+        title: '发布检查',
+        objective: '发布前的清单全部核对过，缺项补齐并复核。',
+        acceptance: '清单每一项都有结论，缺项已补齐；交接记录里能看到结果和证据。',
+        stages: [
+          { title: '核对清单', acceptance: '清单核对完，缺项列出来', tasks: [{ bot: 'Scout', task: '核对发布清单并列出缺项' }] },
+          { title: '补齐缺项', acceptance: '缺项都补齐并复核', tasks: [{ bot: 'Scout', task: '补齐缺项并复核' }] },
+        ],
+      })]
+    case 3:
+      return [tool('delegate_work', {
+        to: 'Scout',
+        goal: '核对发布清单，把缺项列出来回报给我。',
+        acceptance: '清单每一项有结论，缺项有清单。',
+      })]
+    case 4:
+      return [tool('lead_goal', { action: 'show' })]
+    case 5:
+      return [tool('lead_goal', { action: 'pass', evidence: 'Scout 交回了清单核对结果：缺项已列出，清单每一项都有结论。' })]
+    case 6:
+      return [tool('delegate_work', {
+        to: 'Chief',
+        goal: '汇报：负责人已带证据通过「发布检查」的第一阶段，缺项清单在交接记录里。',
+      })]
+    default:
+      return [text('这一步没有编排。')]
+  }
+}
+
+function secretNote(note, tools) {  const ready = /The user (?:saved|let you use) ([A-Z][A-Z0-9_]*)/.exec(note)
   return ready ? [text(`收到 ${ready[1]}，我来试一下。`), echoSecret(ready[1], tools)] : [text('好，不用这个密钥了。')]
 }
 // Prints a secret's variable in whichever shell the profile offers.
