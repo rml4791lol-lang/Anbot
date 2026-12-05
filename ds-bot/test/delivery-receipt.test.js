@@ -3,7 +3,8 @@
 // reply, and anything a room or an attachment makes a message keep the normal route.
 // The board keeps the newest receipt of each Bot; the archive keeps every one.
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -104,8 +105,8 @@ async function setup(t) {
   const started = await start(team())
   t.after(async () => {
     await started.stop()
-    rmSync(started.home, { recursive: true, force: true, maxRetries: 5 })
-    rmSync(state, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(started.home)
+    removeHome(state)
     if (saved === undefined) delete process.env.DSH_ATLAS_STATE_DIR
     else process.env.DSH_ATLAS_STATE_DIR = saved
   })

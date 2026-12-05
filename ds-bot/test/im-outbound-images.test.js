@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { createDecipheriv } from 'node:crypto'
 import { createServer } from 'node:http'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -401,7 +402,7 @@ test('IM outbound delivers private and group workspace images, blocks traversal/
   t.after(async () => {
     adapters.feishu = realFeishu
     await ctx.dispose()
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(root)
   })
 
   await rt.load()
@@ -806,7 +807,7 @@ test('an image-only reply over the QQ upload cap leaves an unavailable notice in
   t.after(async () => {
     adapters.qq = realQq
     await ctx.dispose()
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(root)
   })
 
   await rt.load()

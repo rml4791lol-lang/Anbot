@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -194,7 +195,7 @@ async function startHost(t, { team = makeTeam(), forkImpl, pageEvents = {} } = {
   const rt = createRuntime(ctx, { home })
   t.after(async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   await rt.load()
 
@@ -338,7 +339,7 @@ async function createRealAgentRig(t, { bots, prefs = {}, streamHandler, preStepH
   t.after(async () => {
     await ctx.dispose()
     await root.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   await rigRt.load()
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -114,7 +115,7 @@ async function setup({ state = team(), secret, beforeLoad } = {}) {
       ctx.dispose()
       await rt.scheduleCapabilitiesReconcile()
       await new Promise(resolve => setImmediate(resolve))
-      rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+      removeHome(home)
     },
   }
 }

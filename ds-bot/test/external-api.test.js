@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -167,7 +168,7 @@ function createHarness(initialState, { onPrompt } = {}) {
   const rt = createRuntime(ctx, { home })
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
 
   return { home, ctx, rt, prompted, emitSessionEvent, emitStream, triggerApproval, agents, ensureSession, stop }

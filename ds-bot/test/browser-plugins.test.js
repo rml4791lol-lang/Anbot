@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { EventEmitter } from 'node:events'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -51,7 +52,7 @@ function start(config, { services = {}, team = TEAM } = {}) {
       return response.json()
     },
     stop: () => {
-      rmSync(home, { recursive: true, force: true })
+      removeHome(home)
     },
   }
 }
@@ -334,7 +335,7 @@ test('browserDownloadGraceMs from the config reaches the browser session', async
     await ctx.dispose()
     stop()
     delete globalThis[key]
-    rmSync(stub, { recursive: true, force: true })
+    removeHome(stub)
   })
   const tool = runtime.teamTools.find(entry => entry.name === 'browser_probe')
   let finished = false
@@ -659,7 +660,7 @@ test('an unknown browser plugin is refused', () => {
   try {
     assert.throws(() => createRuntime(fakeContext(), { home, browserPlugin: 'devtools' }), /Choose refs, script, task/)
   } finally {
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   }
 })
 
@@ -693,7 +694,7 @@ test('browserExecutablePath must be a string when configured', () => {
       /browserExecutablePath must be a string/,
     )
   } finally {
-    rmSync(home, { recursive: true, force: true })
+    removeHome(home)
   }
 })
 

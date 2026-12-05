@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,6 +15,7 @@ import { SOURCE_KIND } from '../src/host/constants.js'
 import { install as installLedger, bookFile, parseBook } from '../src/host/ledger.js'
 import weixin from '../src/host/im/platforms/weixin.js'
 import { fakeContext } from './fake-ctx.js'
+import { removeHome } from './tmp-home.mjs'
 
 const textOf = content => (Array.isArray(content) ? content.map(block => block?.text ?? '').join('\n') : String(content ?? ''))
 const textBlock = text => [{ type: 'text', text }]
@@ -47,8 +48,7 @@ function makeTeam(over = {}) {
   }
 }
 
-async function startHost(t, { home: existingHome, team, logs = new Map(), flushImpl, archiveCalls = [] } = {}) {
-  const ownsHome = existingHome === undefined
+async function startHost(t, { home: existingHome, team, logs = new Map(), flushImpl, archiveCalls = [], remove = existingHome === undefined } = {}) {
   const home = existingHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-durability-'))
   const workDir = join(home, 'workspace')
   mkdirSync(workDir, { recursive: true })
@@ -168,7 +168,7 @@ async function startHost(t, { home: existingHome, team, logs = new Map(), flushI
   const rt = createRuntime(ctx, { home })
   const stop = async () => {
     await ctx.dispose()
-    if (ownsHome) rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (remove) removeHome(home)
   }
   t.after(stop)
 
@@ -288,7 +288,7 @@ async function createRealAgentRig(t, { streamHandler, team = makeTeam(), hasDshC
   t.after(async () => {
     await ctx.dispose()
     await root.fiber.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+    removeHome(home)
   })
   await rt.load()
 
@@ -357,7 +357,7 @@ test('F4 (turns.js): deferred later/joined preserve attachments and defer takenW
 test('F4 (resume.js): unified recoverTurnDeferred recovers steered reply/ask_back/answer on user & cut turns, resendQueued guards stale states, atomic inflight write', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-f4-resume-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
 
   const img = { attachmentId: 'att-img-2', mediaType: 'image/png', name: 'snap.png' }
   const team = makeTeam({
@@ -459,7 +459,6 @@ test('F4 (resume.js): unified recoverTurnDeferred recovers steered reply/ask_bac
 test('G-08 & G-09: unseen completed/failed group turns reconcile once, double-interrupt resets tasks, aborted turn keeps non-stopped joined room call', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-g08-g09-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
 
   const team = makeTeam({
     rooms: {
@@ -502,7 +501,7 @@ test('G-08 & G-09: unseen completed/failed group turns reconcile once, double-in
     ['gc', []],
   ])
 
-  const host = await startHost(t, { home, team, logs })
+  const host = await startHost(t, { home, team, logs, remove: true })
   t.mock.timers.tick(3000)
   await settle(() => (host.agents.get('r1')?.calls.length ?? 0) >= 3, 2000, 'all three group turns must post to r1')
 
@@ -538,7 +537,6 @@ test('G-08 & G-09: unseen completed/failed group turns reconcile once, double-in
   // P1-4 & P2-2: reconcileEndedGroupTurn dedups against real groups.js:noteFailure ledger rows
   // (`{ kind: 'notice', reason: 'failed', about: member.id }`) AND own-name-prefixed replies (`Writer: ...`)!
   const homeDedup = mkdtempSync(join(tmpdir(), 'ds-bot-g08-dedup-'))
-  t.after(() => rmSync(homeDedup, { recursive: true, force: true, maxRetries: 5 }))
   mkdirSync(join(homeDedup, 'ledger'), { recursive: true })
   writeFileSync(join(homeDedup, 'ledger', bookFile('group-r1')), [
     JSON.stringify({ seq: 1, who: 'DS Bot', kind: 'notice', reason: 'failed', names: ['Chief'], about: 'a', code: 'RATE_LIMIT', message: '429', time: 20 }),
@@ -576,7 +574,7 @@ test('G-08 & G-09: unseen completed/failed group turns reconcile once, double-in
       { type: 'turn/end', seq: 4, data: { turn: 1, reason: { kind: 'completed' } } },
     ]],
   ])
-  const hostDedup = await startHost(t, { home: homeDedup, team: dedupTeam, logs: dedupLogs })
+  const hostDedup = await startHost(t, { home: homeDedup, team: dedupTeam, logs: dedupLogs, remove: true })
   t.mock.timers.tick(3000)
   await realDelay(40)
   assert.equal(hostDedup.agents.get('r1')?.calls.length ?? 0, 0, 'real noteFailure ledger row and own-name-prefixed reply must dedup cleanly without double posting')
@@ -740,7 +738,6 @@ test('F6 (real ReactLoopAgent + durability): pre-step orders silent notes before
   // 2) >50 silent notes buffered while busy (no silent 50-item cap!), persisted in inflight.json.silent,
   //    survive flush failure (restored back to buffer), and flush on restart WITHOUT waking!
   const home2 = mkdtempSync(join(tmpdir(), 'ds-bot-f6-persist-'))
-  t.after(() => rmSync(home2, { recursive: true, force: true, maxRetries: 5 }))
   let failFlush = false
   const host1 = await startHost(t, {
     home: home2,
@@ -766,7 +763,7 @@ test('F6 (real ReactLoopAgent + durability): pre-step orders silent notes before
 
   // Restart: inflight.json.silent flushes all 55 notes via agent.inject WITHOUT waking!
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const host2 = await startHost(t, { home: home2 })
+  const host2 = await startHost(t, { home: home2, remove: true })
   t.mock.timers.tick(3000)
   await settle(() => (host2.agents.get('dm-b')?.calls.filter(([k]) => k === 'inject').length ?? 0) === 55, 2000, 'restart must flush all 55 silent notes without waking')
   assert.equal(host2.agents.get('dm-b').calls.every(([kind]) => kind === 'inject'), true, 'restored silent notes must only inject, never wake')
@@ -868,9 +865,12 @@ test('F9 (ledger.js, delivery.js, handoffs.js): torn newline & prepend race fixe
   // 1) ledger.js: failed append sets entry.torn = true -> next queued append prepends `\n`,
   //    prepend queued behind a failed append does NOT resurrect the rolled-back record, and drop() clears lastWrite!
   const ledgerHome = mkdtempSync(join(tmpdir(), 'ds-bot-f9-ledger-'))
-  t.after(() => rmSync(ledgerHome, { recursive: true, force: true, maxRetries: 5 }))
   const lrt = { home: ledgerHome, readOnly: () => undefined, warn() {} }
   installLedger(lrt)
+  t.after(async () => {
+    await lrt.ledger.flush()
+    removeHome(ledgerHome)
+  })
   const bookPath = join(ledgerHome, 'ledger', bookFile('pair-a-b'))
   mkdirSync(join(ledgerHome, 'ledger'), { recursive: true })
   writeFileSync(bookPath, '{"id":"ok1","seq":2,"text":"good"}\n', 'utf8')
@@ -925,12 +925,12 @@ test('F9 (ledger.js, delivery.js, handoffs.js): torn newline & prepend race fixe
 
   // 3) handoffs.js startup orphan handoff-results/*.txt sweep keeps referenced files and removes orphans.
   const orphanHome = mkdtempSync(join(tmpdir(), 'ds-bot-f9-orphans-'))
-  t.after(() => rmSync(orphanHome, { recursive: true, force: true, maxRetries: 5 }))
   mkdirSync(join(orphanHome, 'handoff-results'), { recursive: true })
   writeFileSync(join(orphanHome, 'handoff-results', 'kept-1.txt'), 'x'.repeat(2500), 'utf8')
   writeFileSync(join(orphanHome, 'handoff-results', 'orphan-old.txt'), 'stale orphan', 'utf8')
   await startHost(t, {
     home: orphanHome,
+    remove: true,
     team: makeTeam({
       works: {
         w1: { from: 'a', to: 'b', open: [], results: [{ id: 'kept-1', name: 'Reviewer', text: 'x'.repeat(2000), length: 2500, file: 'kept-1.txt' }], at: 1 },
@@ -1155,7 +1155,6 @@ test('P1 merge regression (turns.js): aborted turn settles live roomWaiter witho
 test('P1 merge regression (resume.js): recoverTurnDeferred preserves deferred child replies and reports targeting task:<id> work nodes', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-task-work-recover-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
 
   const attachment = { attachmentId: 'att-task-sub-1', mediaType: 'text/plain', name: 'build.log' }
   const team = makeTeam({
@@ -1213,7 +1212,7 @@ test('P1 merge regression (resume.js): recoverTurnDeferred preserves deferred ch
     ]],
   ])
 
-  const host = await startHost(t, { home, team, logs })
+  const host = await startHost(t, { home, team, logs, remove: true })
   t.mock.timers.tick(3000)
 
   await settle(() => (host.agents.get('task-b-1')?.calls.length ?? 0) >= 2, 2000, 'deferred reply and report for task:k_1 must recover on restart')

@@ -1,4 +1,5 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
+import { removeHome } from '../tmp-home.mjs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -464,6 +465,6 @@ export async function runRealityGate() {
         await Promise.race([new Promise(resolve => run.child.once('exit', resolve)), sleep(2000)])
       }
     }
-    rmSync(runRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+    removeHome(runRoot)
   }
 }

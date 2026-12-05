@@ -4,6 +4,7 @@
 // where a file belongs) fails the write that would have carried the change, and the
 // record of the change says what still has to happen.
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -37,7 +38,7 @@ function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-')) } = {}) {
   const journal = () => read('journal.jsonl').trim().split('\n').map(line => JSON.parse(line))
   const stop = async ({ keep = false } = {}) => {
     await ctx.dispose()
-    if (!keep) rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    if (!keep) removeHome(home)
   }
   return { ctx, home, tool, read, journal, stop }
 }
@@ -79,7 +80,7 @@ test('a change that cannot be published stays pending, and is finished before th
   assert.match(prompt(), /memory.*unavailable/i)
   assert.doesNotMatch(prompt(), /\[\[travel\]\]/)
   // The change log is there again: the next read finishes the change.
-  rmSync(join(home, 'memory', 'journal.jsonl'), { recursive: true, force: true })
+  removeHome(join(home, 'memory', 'journal.jsonl'))
   assert.match(await tool('bot_recall', { query: 'Kyoto' }, 'b2'), /Trip to Kyoto/)
   assert.ok(!existsSync(pendingFile(home)), 'the change is finished')
   assert.deepEqual(journal().map(row => [row.op, row.scope, row.file]), [['add', 'bot:b2', 'travel.md']])
@@ -103,7 +104,7 @@ test('a change that cannot be accepted leaves the memory as it was', async (t) =
   assert.equal(read('bots', 'b2', 'MEMORY.md'), before)
   assert.doesNotMatch(read('journal.jsonl'), /Second fact/)
   // With the record writable again, the change goes through.
-  rmSync(pendingFile(home), { recursive: true, force: true })
+  removeHome(pendingFile(home))
   assert.match(await tool('bot_remember', { text: 'Second fact' }, 'b2'), /^Saved to your memory/)
   assert.match(read('bots', 'b2', 'MEMORY.md'), /Second fact/)
 })

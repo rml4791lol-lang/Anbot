@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { chmodSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -135,7 +136,7 @@ function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-')) } = {}) {
     return result.value
   }
   const env = (agentId, command = '') => contributors.filter(entry => entry.live).at(-1)?.resolve({ agent: { id: agentId, session: { header: { id: agentId } } }, arguments: { command } }) ?? {}
-  const stop = async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) }
+  const stop = async () => { await ctx.dispose(); removeHome(home) }
   return { ctx, home, call, tool, view, env, listeners, delivered, streamed, contributors, stop }
 }
 
@@ -627,7 +628,7 @@ test('real Cordis ShellEnvRegistry resolves secrets after restart and reload acr
   t.after(async () => {
     await active?.dispose?.()
     await ctx.stop?.()
-    rmSync(dshHome, { recursive: true, force: true })
+    removeHome(dshHome)
   })
 
   const collect = agent => ctx.shellEnv.collect({ agent, arguments: { command: 'env' } })
@@ -690,7 +691,7 @@ test('read-only host with secrets loaded before store.load does not touch files 
     await fiber.dispose()
     await ctx.stop?.()
     await new Promise(resolve => setTimeout(resolve, 20))
-    rmSync(dshHome, { recursive: true, force: true })
+    removeHome(dshHome)
   })
 
   // Before rt.load(), secrets must not chmod a locked team's secrets.json.

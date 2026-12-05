@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -61,7 +62,7 @@ test('team management accepts only safe fields and always supplies a non-user ac
 
 test('group membership edits authorize every supplied Bot against the token targets', async t => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-api-members-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
+  t.after(() => removeHome(home))
   const bots = {
     b1: { id: 'b1', name: 'Allowed' }, b2: { id: 'b2', name: 'Hidden public' },
     bp: { id: 'bp', name: 'Private', private: true },

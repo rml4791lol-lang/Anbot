@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -214,7 +215,7 @@ function start({ replies = [], config = {}, history = {}, seed = TEAM, learningS
   const teamState = () => JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, home, call, requests, history, learningPath, learningState, teamState, rt, stop }
 }
@@ -286,7 +287,7 @@ function projectFolder(t, { git = true, agents = '# Project\n- Existing rule\n' 
   const folder = mkdtempSync(join(tmpdir(), 'ds-bot-project-'))
   if (git) mkdirSync(join(folder, '.git'))
   if (agents !== null) writeFileSync(join(folder, 'AGENTS.md'), agents)
-  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(folder))
   return folder
 }
 

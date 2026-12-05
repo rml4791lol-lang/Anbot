@@ -3,7 +3,8 @@
 // catalog and make a direct `skill` call fail, while a symbolic-link skill
 // remains selectable.
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -59,7 +60,7 @@ async function mountMaskRuntime(t, skills) {
   t.after(async () => {
     fake.dispose()
     await runtime.scheduleCapabilitiesReconcile()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   return runtime
 }
@@ -75,7 +76,7 @@ test('the real DSH catalog and skill tool obey an Agent-scoped shortlist mask', 
   const ctx = new Context()
   t.after(async () => {
     await ctx.fiber.dispose()
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(root)
   })
   await mountAgentLoopTestDependencies(ctx, { workingDirectory: {} })
   await ctx.plugin(SkillRegistry)
@@ -127,7 +128,7 @@ test('a strict-mask failure rejects a real DSH /name invocation but leaves ordin
   const ctx = new Context()
   t.after(async () => {
     await ctx.fiber.dispose()
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(root)
   })
   await mountAgentLoopTestDependencies(ctx, { workingDirectory: {} })
   await ctx.plugin(SkillRegistry)

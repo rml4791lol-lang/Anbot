@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { fork } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setImmediate as nextTurn, setTimeout as delay } from 'node:timers/promises'
@@ -142,7 +143,7 @@ async function start({ platform = 'telegram', adapter, seed, home, services = {}
   }
   const stop = async () => {
     await close()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   const flush = async () => { await delay(10) }
   // The host echoes an IM prompt as a user/message whose source carries the request it
@@ -544,7 +545,7 @@ test('removing a chat drops the messages kept for quoting it', async (t) => {
 
 test('a runtime file written before sent existed still loads and behaves unchanged', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-im-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const seed = TEAM()
   seed.im = { connections: {
     im_legacy: { id: 'im_legacy', platform: 'telegram', botId: 'a', account: { id: 'bot1', name: '@fakebot' }, settings: { token: 'tok' }, secrets: {}, enabled: false, paired: [], requests: [], chats: { 'dm-u1': { kind: 'direct', title: 'u1', at: 1 } }, createdAt: 1 },
@@ -1743,7 +1744,7 @@ test('token reservations recover interrupted sends without replaying completed d
     t.after(async () => {
       child.kill('SIGKILL')
       if (s !== undefined) await s.stop()
-      else rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+      else removeHome(home)
     })
     const delivery = await new Promise((resolve, reject) => {
       child.once('message', resolve)
@@ -3441,7 +3442,7 @@ async function startSwitchHarness(t, { tokens = new Map([['a', 1_000]]), cwd = (
   t.after(async () => {
     adapters.telegram = real
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   })
   let seq = 0
   const emitEvent = (sessionId, type, data) => {

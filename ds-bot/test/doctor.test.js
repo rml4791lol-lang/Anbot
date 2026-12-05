@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -99,8 +100,8 @@ test('the command reports a stale pin, --fix reconciles it, and a failed install
   const failed = spawnSync(process.execPath, [DOCTOR, 'doctor', '--home', again, '--dsh-version', RUNNING, '--fix'], { encoding: 'utf8', env: { ...process.env, DSH_PNPM: '/nonexistent/pnpm' } })
   assert.equal(failed.status, 1)
   assert.match(failed.stderr, /pnpm install/)
-  rmSync(home, { recursive: true, force: true })
-  rmSync(again, { recursive: true, force: true })
+  removeHome(home)
+  removeHome(again)
 })
 
 test('a clean report says how to find an older copy another plugin hoisted in', () => {
@@ -113,7 +114,7 @@ test('a clean report says how to find an older copy another plugin hoisted in', 
   assert.match(check.stdout, /no profile pins an official DSH package/)
   assert.match(check.stdout, /pnpm why @deepseek-ai\/<package>/)
   assert.doesNotMatch(check.stdout, /removed /)
-  rmSync(home, { recursive: true, force: true })
+  removeHome(home)
 })
 
 
@@ -125,7 +126,7 @@ test('an invalid explicit DSH version cannot remove pins during repair', () => {
     const result = spawnSync(process.execPath, [DOCTOR, '--home', home, '--dsh-version', 'typo', '--fix'], { encoding: 'utf8' })
     assert.notEqual(result.status, 0)
     assert.equal(readFileSync(file, 'utf8'), before)
-  } finally { rmSync(home, { recursive: true, force: true }) }
+  } finally { removeHome(home) }
 })
 
 test('the command runs when npm links the bin with a symlink', { skip: process.platform === 'win32' }, () => {
@@ -145,7 +146,7 @@ test('the command runs when npm links the bin with a symlink', { skip: process.p
     assert.equal(usage.status, 2)
     assert.match(usage.stderr, /usage: npx ds-bot doctor/)
   } finally {
-    rmSync(dir, { recursive: true, force: true })
-    rmSync(home, { recursive: true, force: true })
+    removeHome(dir)
+    removeHome(home)
   }
 })

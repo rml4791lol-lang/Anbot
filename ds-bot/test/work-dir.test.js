@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
 import { homedir, hostname, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -135,7 +136,7 @@ async function start({ services = {}, workspaces = [], llm, team: saved = TEAM, 
     await fsHost.fiber.dispose()
     if (previousHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previousHome
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(root)
   }
   // Loading once fills the Session-owner indexes.
   await tool('list_bots', {}, 'a')
@@ -572,7 +573,7 @@ test('a Bot whose folder is gone changes to the team folder before DSH checks it
   assert.equal((await call('update-bot', { id: 'b', workDir: project })).ok, true)
   await until(() => state().bots.b.sessionId === 's1')
   await until(() => handoffOf(agentOf('s1')) !== undefined)
-  rmSync(project, { recursive: true, force: true })
+  removeHome(project)
 
   assert.equal(await assemble(ctx, agentOf('s1')), true)
   assert.deepEqual(sets, [['s1', team]])
@@ -601,7 +602,7 @@ test('a team copied from another DSH_HOME moves on to a fresh part in the folder
     await stop()
     if (previous === undefined) delete process.env.DS_BOT_WORKSPACE
     else process.env.DS_BOT_WORKSPACE = previous
-    rmSync(root, { recursive: true, force: true })
+    removeHome(root)
   })
   const input = { id: 'm1', role: 'user', content: [{ type: 'text', text: 'Hello again' }], source: { kind: 'user' } }
   assert.deepEqual(await preStep('b', [input]), { kind: 'enter', messages: [] })
@@ -680,7 +681,7 @@ test("a group chat's own Session follows the team workspace it was made in", asy
   t.after(stop)
   const moved = join(root, 'moved')
   assert.deepEqual((await call('team-workspace', { path: moved })).value, { team: moved })
-  rmSync(team, { recursive: true, force: true })
+  removeHome(team)
   assert.equal(await assemble(ctx, agentOf('r1')), true)
   assert.deepEqual(sets, [['r1', moved]])
   // Already in the current team workspace: nothing changes.
@@ -694,7 +695,7 @@ test("a group chat's own Session makes a deleted team workspace again", async (t
   const { sets, service } = folderService()
   const { ctx, agentOf, team, stop } = await start({ services: { workingDirectory: service } })
   t.after(stop)
-  rmSync(team, { recursive: true, force: true })
+  removeHome(team)
   assert.equal(await assemble(ctx, agentOf('r1')), true)
   assert.equal(existsSync(team), true)
   assert.deepEqual(sets, [])
@@ -708,7 +709,7 @@ test('a group whose folder is gone works on in the team workspace and is told on
   t.after(stop)
   assert.equal((await call('update-room', { id: 'r1', workDir: project })).ok, true)
   agentOf('gb').session.header.cwd = project
-  rmSync(project, { recursive: true, force: true })
+  removeHome(project)
   assert.equal(await assemble(ctx, agentOf('gb')), true)
   assert.deepEqual(sets, [['gb', team]])
   const notice = () => (state().rooms.r1.log ?? []).filter(line => line.kind === 'notice' && line.reason === 'folder')
@@ -728,7 +729,7 @@ test("a member that never reached the group's folder still brings the one-time n
   const { ctx, call, agentOf, project, state, stop } = await start({ services: { workingDirectory: service } })
   t.after(stop)
   assert.equal((await call('update-room', { id: 'r1', workDir: project })).ok, true)
-  rmSync(project, { recursive: true, force: true })
+  removeHome(project)
   // 'gb' was made in the team workspace and never moved to the group's folder.
   assert.equal(await assemble(ctx, agentOf('gb')), true)
   assert.deepEqual(sets, [])
@@ -827,10 +828,10 @@ test('the team workspace holds no DeepSeek Harness data, apart from the plugin\'
   assert.equal(state().workspaceId, 'w1')
   // The default replaced by a link into the data, to all of it or a part, is refused.
   await call('team-workspace', { path: join(root, 'moved') })
-  rmSync(team, { recursive: true, force: true })
+  removeHome(team)
   symlinkSync(home, team, process.platform === 'win32' ? 'junction' : 'dir')
   assert.match(await error(team), /holds DeepSeek Harness data/)
-  rmSync(team, { recursive: true, force: true })
+  removeHome(team)
   mkdirSync(join(dsh, 'profiles'))
   symlinkSync(join(dsh, 'profiles'), team, process.platform === 'win32' ? 'junction' : 'dir')
   assert.match(await error(team), /holds DeepSeek Harness data/)
@@ -928,7 +929,7 @@ test('a team folder that was deleted is made again before DSH checks it', async 
   const { sets, service } = folderService()
   const { ctx, agentOf, team, stop } = await start({ services: { workingDirectory: service } })
   t.after(stop)
-  rmSync(team, { recursive: true, force: true })
+  removeHome(team)
   assert.equal(await assemble(ctx, agentOf('a')), true)
   assert.equal(existsSync(team), true)
   assert.deepEqual(sets, [])

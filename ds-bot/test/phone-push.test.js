@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { removeHome } from './tmp-home.mjs'
 import { createServer } from 'node:http'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -93,7 +94,7 @@ test('offline phone receives host-authenticated E2E sealed UnifiedPush notices a
   const home = mkdtempSync(join(tmpdir(), 'dsb-push-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const desk = openHost(home, { allowLoopbackHttp: true })
-  t.after(async () => { await desk.ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await desk.ctx.dispose(); removeHome(home) })
 
   await desk.call('phone-set', { server: server.url, on: true })
   await until(() => desk.call('state', {}), state => state.value.phone.status === 'online')
@@ -195,7 +196,7 @@ test('push-unregister clears subscription and FCM gone cleans up registered toke
   const home = mkdtempSync(join(tmpdir(), 'dsb-push-fcm-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const desk = openHost(home)
-  t.after(async () => { await desk.ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await desk.ctx.dispose(); removeHome(home) })
 
   await desk.call('phone-set', { server: fcmRelay.url, on: true })
   await until(() => desk.call('state', {}), state => state.value.phone.status === 'online')
@@ -234,7 +235,7 @@ test('browser client cannot register push subscriptions', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-push-browser-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const desk = openHost(home)
-  t.after(async () => { await desk.ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await desk.ctx.dispose(); removeHome(home) })
 
   await desk.call('phone-set', { server: server.url, on: true })
   await until(() => desk.call('state', {}), state => state.value.phone.status === 'online')

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { removeHome } from './tmp-home.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -71,7 +72,7 @@ async function team(t, archived) {
   const register = ctx.connection.fetch.register
   ctx.connection.fetch.register = (route) => { ctx.route = route; return register(route) }
   const rt = createRuntime(ctx, { home })
-  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
   const call = async (endpoint, payload = {}) => (await ctx.route.fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
   return { home, registry, call, rt }
 }
@@ -82,7 +83,7 @@ const settled = async (check) => {
 
 test('a pruned task Session stays archived when the DSH Workspace registry reopens', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-retired-'))
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  t.after(() => removeHome(home))
   const team = structuredClone(TEAM)
   team.bots.w1.tasks = Array.from({ length: 51 }, (_, n) => ({
     id: `old-task-${n}`, sessionId: `task-session-${n}`, origin: 'user', status: 'completed',
