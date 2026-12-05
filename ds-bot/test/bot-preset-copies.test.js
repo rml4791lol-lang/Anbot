@@ -112,6 +112,8 @@ test('a copy made with the engine off opens with exactly the engine row after th
     assert.deepEqual(engineNames(plugins), [ENGINE])
     assert.deepEqual(delegationRows(plugins).find(row => row.name === ENGINE).config, engineRow().config)
     assert.equal(on.rt.botPresetNotice(binding.id), undefined)
+    // The engine-only change rewrote the copy's revision to the new baseline.
+    assert.equal(readCopyFile(home, binding).revision, hashOf(standardRows({ engine: true })))
     await on.close()
   } finally { removeHome(home) }
 })
