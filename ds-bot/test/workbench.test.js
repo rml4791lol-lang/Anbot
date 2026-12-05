@@ -188,7 +188,7 @@ test('workbench is the first fixed entry, and a module page counts as workbench'
   assert.deepEqual(JSON.parse(JSON.stringify(inSchedules.map(entry => entry.active))), [false, true, false])
 })
 
-test('the workbench and module panels fetch, refresh on toggle, and clean up on leave', async () => {
+test('the workbench and module panels fetch, refresh on toggle, and unmount without an error', async () => {
   const React = createRequire(import.meta.url)('react')
   const ReactDOM = createRequire(import.meta.url)('react-dom')
   const { createRoot } = createRequire(import.meta.url)('react-dom/client')
@@ -245,7 +245,8 @@ test('the workbench and module panels fetch, refresh on toggle, and clean up on 
     await React.act(async () => root.unmount())
     assert.equal(container.children.length, 0)
 
-    // ModulePanel: it asks for the tool's data, shows the page, and leaves cleanly.
+    // ModulePanel: it asks for the tool's data, shows the page, and unmounts without
+    // an error; a data answer arriving after unmount must stay harmless.
     let resolveSites
     let siteCalls = 0
     const sites = new Promise(resolve => { resolveSites = resolve })

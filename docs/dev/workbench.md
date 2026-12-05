@@ -45,7 +45,8 @@ npm run lint
 
 The host tests use `createRuntime` and `fakeContext` on a temporary home. The client
 tests bundle `workbench.js` with esbuild and render the views over a small React stand-in,
-as `test/sidebar-pyramid.test.js` does.
+as `test/sidebar-pyramid.test.js` does; the panel fetch/toggle/unmount test renders
+`WorkbenchPanel` and `ModulePanel` with real React 19 on jsdom.
 
 For the real app: after `npm run build`, refresh the copy the app loads:
 
