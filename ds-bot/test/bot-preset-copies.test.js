@@ -241,3 +241,15 @@ test('dropping a copy removes the file it remembers with', async () => {
     await running.close()
   } finally { removeHome(home) }
 })
+
+test('a copy id outside the generated shape never reaches the filesystem', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  try {
+    const running = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
+    await assert.rejects(running.rt.ensureBotPreset({ id: 'anbot-preset-../../outside', base: 'standard', revision: 'x' }), /Invalid Bot preset ID/u)
+    assert.equal(existsSync(join(home, 'outside.yml')), false)
+    await running.rt.dropBotPreset({ id: 'anbot-preset-../../outside' })
+    assert.equal(existsSync(join(home, 'outside.yml')), false)
+    await running.close()
+  } finally { removeHome(home) }
+})

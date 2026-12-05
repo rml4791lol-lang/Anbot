@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { entryListSchema } from '@deepseek-ai/cordis-plugin-include'
 import { dump, load } from 'js-yaml'
 
-export const ownedPresetId = value => typeof value === 'string' && value.startsWith('anbot-preset-')
+export const ownedPresetId = value => typeof value === 'string' && /^anbot-preset-[A-Za-z0-9-]+$/u.test(value)
 
 const STANDARD = 'standard'
 const ENGINE_ROW_NAMES = new Set(['ds-bot/workflow-engine', '@deepseek-ai/dsh-workflow-ptc'])
@@ -90,6 +90,7 @@ export function install(rt) {
   }
 
   function removeCopy(binding) {
+    if (!ownedPresetId(binding.id)) return
     rmSync(copyPath(binding.id), { force: true })
     notices.delete(binding.id)
   }
