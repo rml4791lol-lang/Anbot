@@ -326,7 +326,7 @@
 
 ## Session star map（会话星图）
 
-会话星图读的会话记录是每轮的请求、步骤和工具调用；原型 `trace.js` 和 `model.js` 不在本仓库，#110 把它们的形状搬进插件。下面的字段是这次要实现的形状，状态全部是这次做（#110）。
+会话星图读的会话记录是每轮的请求、步骤和工具调用；`traceOf` 在 `ds-bot/src/client/star-trace.js`，`mapOf` 在 `star-model.js`。下面的字段是插件里的形状，状态全部是这次做（#110）。
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
@@ -340,7 +340,7 @@
 | `unfinished` | `number` | DSH 的 turn/end 时还没有 tool/result 的调用 | 这次做（#110） |
 | `replaced` | `number` | `surfaceOp !== 'append'` 的压缩替换 | 这次做（#110） |
 
-`Turn`：`n`、`start`、`end`、`endReason`、`prompt`、`notes`、`steps`、`report`、`state`（`'open' \| 'done' \| 'stopped'`）。`prompt` / `notes` 是 `{ text, time }`。`report` 是这一轮模型最后一段话的截断（`model.js` 的 `mapOf`），`state` 由 `turn.end` 和 `endReason` 推。`Step`：`n`、`start`、`end`、`thinking`、`text`、`usage`、`contextWindow`、`calls`；`usage` 是 `{ input, output, cacheRead }`。`Call`：`callId`、`name`、`args`、`start`、`end`、`isError`、`result`、`status?`。这些都来自 DSH 会话日志和原型 `trace.js` 的 `traceOf`，这次做（#110）。
+`Turn`：`n`、`start`、`end`、`done`、`endReason`、`prompt`、`notes`、`steps`、`report`、`state`（`'open' \| 'done' \| 'stopped'`）。`prompt` / `notes` 是 `{ text, time }`。`report` 是这一轮模型最后一段话的截断（`model.js` 的 `mapOf`），`state` 由 `turn.done` 和 `endReason` 推。`Step`：`n`、`start`、`end`、`done`、`thinking`、`text`、`usage`、`contextWindow`、`calls`；`usage` 是 `{ input, output, cacheRead }`。`Call`：`callId`、`name`、`args`、`start`、`end`、`done`、`isError`、`result`、`status?`。`done` 是结束事件到达的标记：结束事件没有 `time` 时 `end` 仍是 `null`，但 `done` 为真，界面不把它当成进行中。这些都来自 DSH 会话日志和 `traceOf`，这次做（#110）。
 
 星图和摘要另外读这些推导字段（原型 `model.js` 的 `mapOf`、`whyOf`、`outcomeOf`）：
 
@@ -363,9 +363,9 @@
 | `why` | `{ text, said }` | `whyOf`：模型自己的话；没有就空 | 这次做（#110） |
 | `outcome` | `{ tone, text }` | `outcomeOf`：这一步的结果 | 这次做（#110） |
 
-`digest`（星图摘要）是一个 `string`：每轮一行请求，每步写「为了什么、做了什么、结果」，每轮的汇报也写进去（#110）。它由上面的会话记录生成，不另调模型；没有想法的那一步写「没说原因」（#110）。这次做（#110）。
+`digest`（星图摘要）是一个 `string`：每轮一行请求，每步写「为了什么、做了什么、结果」，每轮的汇报也写进去（#110）。它由上面的会话记录生成，不另调模型；没有想法的那一步写「没说原因」（#110）。固定标签在 `DIGEST_ZH`，其余句子取自中文词表；界面语言不是中文时摘要仍是中文。这次做（#110）。
 
-真正的读取路径是当前会话的 DSH 事件：`sessionQuery.observeSession`（`ds-bot/src/host/workflow-runs.js` 的 `eventsOf`）；#110 把它搬进插件，直接读当前会话，不再要转发服务。
+真正的读取路径是当前会话的 DSH 事件：`sessionQuery.readSession`（`ds-bot/src/host/star-events.js` 的 `readSessionEvents`）。每次最多 `STAR_EVENTS_PAGE`（2000）条原始事件，返回 `hasMore` 和下一次的 `cursor`；页面按序合并各页，不再要转发服务。只允许本团队的 Bot 会话、群会话和已收纳的 DSH Agent 会话。
 
 ## Advisor（顾问）
 
@@ -421,14 +421,25 @@
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | 设计说明「已定的行为·套餐」；#103 | 这次做（#103） |
-| `name` | `string` | 同上 | 这次做（#103） |
-| `price` | `string` | 原型 `docs/design/desktop-prototype/src/pages.js` 的 `PLANS[].price` 是占位 | 还没接 |
-| `per` | `string` | 同上的 `per` | 还没接 |
-| `includes` | `string[]` | 同上的 `includes`；额度文字没有真实来源 | 还没接 |
-| `current` | `boolean` | 同上的 `CURRENT_PLAN`；当前套餐 | 这次做（#103） |
+| `id` | `'free' \| 'basic' \| 'pro'` | `state.plan.id`；`PLAN_TIERS`、`normalizePlan`（`ds-bot/src/host/plan.js`）；不认识的 id 退回 `free` | 这次做（#103） |
+| `since` | `number` | `state.plan.since`（Unix 毫秒）；`normalizePlan`（`plan.js`）；老数据没有这条时在加载时写入 | 这次做（#103） |
+| `name` | `string` | `PLAN_TIERS[].name`（`plan.js`）；英文源，界面用 `t()`；三档是 Free、Basic、Pro | 这次做（#103） |
 
-价格和档位没有真实来源，不编；页面如实写「还没接」（#115、#103）。
+只读接口 `plan`（`POST /api/bot`）的形状：
+
+```json
+{
+  "current": { "id": "free", "since": 1796449355415 },
+  "plans": [{ "id": "free", "name": "Free" }, { "id": "basic", "name": "Basic" }, { "id": "pro", "name": "Pro" }],
+  "counts": { "professionalBots": 2, "scheduledTasks": 1, "workFolders": 2 }
+}
+```
+
+- `counts.professionalBots`：`state.bots` 去掉 `mainBotIds` 后的条数（`planCounts`，`plan.js`）。
+- `counts.scheduledTasks`：`schedulesView().tasks.length`（`ds-bot/src/host/schedules.js`）；服务不在时是 0。
+- `counts.workFolders`：Bot 记录上的 `workDir` 与 `extraDirs` 去重后的条数（`planCounts`，`plan.js`）。
+
+价格、计费周期和额度没有真实来源：页面在价格处写 Not connected yet（还没接），其它档的数值写 Not decided yet（还没定）；这一版没有写入路径，套餐不限制任何东西。原型 `docs/design/desktop-prototype/src/pages.js` 的 `PLANS[].price`、`per`、`includes` 是占位，不是契约（#115、#103）。
 
 ## Scheduled task（定时任务）
 

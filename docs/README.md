@@ -92,11 +92,13 @@
 | 文档 | 这块讲什么 |
 |---|---|
 | [文档地基（2026-12-05）](dev/2026-12-05-docs-foundation.md) | 这一包文档怎么跑、怎么验、踩过的坑 |
+| [会话星图开发说明](dev/star-map.md) | 事件 → 轨迹 → 星、组件接口、星图摘要与验证步骤 |
 | [发版前真机检查](dev/release-checklist.md) | Windows / macOS / 插件版 / Android 发版前的真机验收清单 |
 | [签名与信任说明](dev/release-signing.md) | 各平台签名状态、首次安装放行、Android 上传密钥与签名验证 |
 | [源码分发检查](dev/source-distribution-checklist.md) | 源码分发包的检查清单 |
 | [左栏](dev/left-column.md) | 三层金字塔、固定入口、底栏与账号菜单、手机端页面的实现与验证 |
 | [按名字运行工作流](dev/workflow-by-name.md) | 参数声明、三处作用域、Bot 上的挂载、两个新工具与提示段（#71） |
+| [套餐](dev/plans.md) | 套餐记录、只读 `plan` 接口、套餐页与账号菜单入口的实现与验证 |
 | [更新日志](../CHANGELOG.md) | 各已发布版本的用户可见变更历史 |
 
 ## 架构速览
