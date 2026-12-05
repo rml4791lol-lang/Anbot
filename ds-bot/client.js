@@ -935,6 +935,9 @@ var JA = {
   "Sign-in unknown": "サインイン状態不明",
   "Command not found": "コマンドが見つかりません",
   "Agent preset": "エージェントプリセット",
+  "The Agent preset {base} changed. This Bot keeps the copy it was made with; it can be updated.": "エージェントプリセット {base} が変更されました。この Bot は作成時のコピーを使い続けます。更新できます。",
+  "The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.": "エージェントプリセット {base} が変更され、保存されたコピーを読み込めませんでした。この Bot は新しいプリセットを使います。",
+  "Update preset": "プリセットを更新",
   "Looking for agent CLIs…": "エージェント CLI を検索中…",
   "Reading models…": "モデルを読み込み中…",
   "Answers with a model served by Anbot, with Anbot's tools.": "Anbot のモデルとツールを使って応答します。",
@@ -4661,6 +4664,9 @@ var KO = {
   "Sign-in unknown": "로그인 상태 알 수 없음",
   "Command not found": "명령을 찾을 수 없음",
   "Agent preset": "에이전트 프리셋",
+  "The Agent preset {base} changed. This Bot keeps the copy it was made with; it can be updated.": "에이전트 프리셋 {base}이(가) 변경되었습니다. 이 Bot은 만들어질 때의 복사본을 계속 사용하며, 업데이트할 수 있습니다.",
+  "The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.": "에이전트 프리셋 {base}이(가) 변경되었고 저장된 복사본을 불러올 수 없습니다. 이 Bot은 이제 새 프리셋을 사용합니다.",
+  "Update preset": "프리셋 업데이트",
   "Looking for agent CLIs…": "Agent CLI 찾는 중…",
   "Reading models…": "모델 읽는 중…",
   "Answers with a model served by Anbot, with Anbot's tools.": "Anbot에서 제공하는 모델과 Anbot의 도구로 응답합니다.",
@@ -8427,6 +8433,9 @@ var ES = {
   "Sign-in unknown": "Estado de sesión desconocido",
   "Command not found": "Comando no encontrado",
   "Agent preset": "Preajuste del agente",
+  "The Agent preset {base} changed. This Bot keeps the copy it was made with; it can be updated.": "El preajuste de agente {base} cambió. Este Bot conserva la copia con la que se creó; se puede actualizar.",
+  "The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.": "El preajuste de agente {base} cambió y su copia guardada no se pudo cargar. Este Bot ahora usa el preajuste nuevo.",
+  "Update preset": "Actualizar preajuste",
   "Looking for agent CLIs…": "Buscando CLIs de agentes…",
   "Reading models…": "Leyendo modelos…",
   "Answers with a model served by Anbot, with Anbot's tools.": "Responde con un modelo servido por Anbot, usando las herramientas de Anbot.",
@@ -12190,6 +12199,9 @@ var FR = {
   "Sign-in unknown": "État de connexion inconnu",
   "Command not found": "Commande introuvable",
   "Agent preset": "Préréglage de l’agent",
+  "The Agent preset {base} changed. This Bot keeps the copy it was made with; it can be updated.": "Le préréglage de l’agent {base} a changé. Ce Bot garde la copie avec laquelle il a été créé ; elle peut être mise à jour.",
+  "The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.": "Le préréglage de l’agent {base} a changé et sa copie enregistrée n’a pas pu être chargée. Ce Bot utilise désormais le nouveau préréglage.",
+  "Update preset": "Mettre à jour le préréglage",
   "Looking for agent CLIs…": "Recherche de CLI d’agent…",
   "Reading models…": "Lecture des modèles…",
   "Answers with a model served by Anbot, with Anbot's tools.": "Répond avec un modèle fourni par Anbot et les outils de Anbot.",
@@ -15916,6 +15928,9 @@ var DE = {
   "Sign-in unknown": "Anmeldestatus unbekannt",
   "Command not found": "Befehl nicht gefunden",
   "Agent preset": "Agent-Voreinstellung",
+  "The Agent preset {base} changed. This Bot keeps the copy it was made with; it can be updated.": "Die Agent-Voreinstellung {base} hat sich geändert. Dieser Bot behält die Kopie, mit der er erstellt wurde; sie kann aktualisiert werden.",
+  "The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.": "Die Agent-Voreinstellung {base} hat sich geändert und die gespeicherte Kopie konnte nicht geladen werden. Dieser Bot verwendet jetzt die neue Voreinstellung.",
+  "Update preset": "Voreinstellung aktualisieren",
   "Looking for agent CLIs…": "Suche nach Agent-CLIs…",
   "Reading models…": "Modelle werden geladen…",
   "Answers with a model served by Anbot, with Anbot's tools.": "Antwortet mit einem Modell über Anbot und nutzt die Werkzeuge von Anbot.",
@@ -19510,6 +19525,9 @@ var ZH = {
   "Sign-in unknown": "登录状态未知",
   "Command not found": "找不到可执行命令",
   "Agent preset": "Agent 预设",
+  "The Agent preset {base} changed. This Bot keeps the copy it was made with; it can be updated.": "Agent 预设 {base} 变了。这个 Bot 保留建它时的副本，可以更新。",
+  "The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.": "Agent 预设 {base} 变了，这个 Bot 保存的副本挂不上。这个 Bot 现在使用新预设。",
+  "Update preset": "更新预设",
   "Looking for agent CLIs…": "正在查找 Agent CLI…",
   "Reading models…": "正在读取模型…",
   "Answers with a model served by Anbot, with Anbot's tools.": "用 Anbot 里的模型回答，用 Anbot 的工具。",
@@ -66185,6 +66203,7 @@ function BotRuntime({ botId, sessionId, running, readOnly }) {
   const [error, setError] = (0, import_react99.useState)(null);
   const [refresh, setRefresh] = (0, import_react99.useState)(0);
   const [resuming, setResuming] = (0, import_react99.useState)(false);
+  const [updating, setUpdating] = (0, import_react99.useState)(false);
   (0, import_react99.useEffect)(() => {
     const request = new AbortController();
     call("bot-runtime", { botId, sessionId }, request.signal).then((value) => {
@@ -66214,11 +66233,30 @@ function BotRuntime({ botId, sessionId, running, readOnly }) {
       setResuming(false);
     }
   };
+  const updatePreset = async () => {
+    setUpdating(true);
+    setError(null);
+    try {
+      await call("preset-update", { botId });
+      setRefresh((value) => value + 1);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setUpdating(false);
+    }
+  };
+  const notice = view?.presetNotice;
   return (0, import_react99.createElement)(
     "section",
     { "aria-label": t("Session capabilities") },
     (0, import_react99.createElement)("div", { className: "bt-section-title" }, t("Session capabilities")),
     error ? (0, import_react99.createElement)("p", { className: "bt-error", role: "alert" }, error) : null,
+    notice ? (0, import_react99.createElement)(
+      "div",
+      { className: "bt-note", style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" } },
+      (0, import_react99.createElement)("span", null, notice.state === "updated" ? t("The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.", { base: notice.base }) : t("The Agent preset {base} changed. This Bot keeps the copy it was made with; it can be updated.", { base: notice.base })),
+      notice.state === "changed" ? (0, import_react99.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: readOnly || updating || running, onClick: () => void updatePreset() }, t("Update preset")) : null
+    ) : null,
     view?.recovery ? (0, import_react99.createElement)(
       "div",
       null,

@@ -1,33 +1,121 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { entryListSchema } from '@deepseek-ai/cordis-plugin-include'
-import { load } from 'js-yaml'
+import { dump, load } from 'js-yaml'
 
 export const ownedPresetId = value => typeof value === 'string' && value.startsWith('anbot-preset-')
+
+const STANDARD = 'standard'
+const ENGINE_ROW_NAMES = new Set(['ds-bot/workflow-engine', '@deepseek-ai/dsh-workflow-ptc'])
+const ENGINE_ROW_FILE = 'engine-row.yml'
+
+const hash = content => createHash('sha256').update(content).digest('hex')
+
+// The overlay replaces the engine row in the standard preset, so a copy keeps every
+// row around it and borrows the row from the baseline each time it opens.
+function delegationGroup(plugins) {
+  return plugins.find(row => row?.group === true && row?.id === 'delegation' && Array.isArray(row.config))
+}
+
+function engineSlot(plugins) {
+  const group = delegationGroup(plugins)
+  if (group === undefined) return undefined
+  const index = group.config.findIndex(row => ENGINE_ROW_NAMES.has(row?.name))
+  return index === -1 ? undefined : { index, row: group.config[index] }
+}
+
+function withoutEngineRow(plugins) {
+  const group = delegationGroup(plugins)
+  if (group === undefined) return plugins
+  const index = group.config.findIndex(row => ENGINE_ROW_NAMES.has(row?.name))
+  if (index === -1) return plugins
+  return plugins.map(row => (row === group ? { ...row, config: group.config.filter((_, at) => at !== index) } : row))
+}
+
+function withEngineRow(plugins, engine, fallbackIndex) {
+  const group = delegationGroup(plugins)
+  if (group === undefined) throw new Error('The remembered Agent preset has no delegation group for the Workflow engine row')
+  const children = [...group.config]
+  children.splice(Math.min(engine.index ?? fallbackIndex, children.length), 0, engine.row)
+  return plugins.map(row => (row === group ? { ...row, config: children } : row))
+}
+
+function parsePlugins(content) {
+  let plugins
+  try {
+    plugins = load(content, { schema: entryListSchema })
+  } catch {
+    throw new Error('The DSH Agent preset definition could not be parsed')
+  }
+  if (!Array.isArray(plugins)) throw new Error('The DSH Agent preset must declare a plugin list')
+  return plugins
+}
+
+const dumpPlugins = plugins => dump(plugins, { schema: entryListSchema, noRefs: true, lineWidth: -1 })
+
+const changedError = base => new Error(`The DSH Agent preset ${base} changed. Restore its previous definition to reopen this Bot preset.`)
 
 export function install(rt) {
   const { ctx, state } = rt
   const mounts = new Map()
+  const notices = new Map()
   const registry = () => ctx.get?.('agentPresets')
+  const copyPath = id => join(rt.home, 'preset-copies', `${id}.yml`)
+  const engineRowPath = () => join(rt.dshHome, 'profiles', ENGINE_ROW_FILE)
 
   async function loadBase(service, base) {
     const { content } = await service.readDocument(base)
-    return { content, revision: createHash('sha256').update(content).digest('hex') }
+    return { content, revision: hash(content), plugins: parsePlugins(content) }
   }
 
-  async function mount(binding, source) {
-    const service = registry()
-    if (typeof service?.register !== 'function' || typeof service.readDocument !== 'function') {
-      throw new Error('This DSH cannot register Bot presets')
-    }
-    const { content, revision } = source ?? await loadBase(service, binding.base)
-    if (revision !== binding.revision) throw new Error(`The DSH Agent preset ${binding.base} changed. Restore its previous definition to reopen this Bot preset.`)
-    let plugins
+  function readCopy(binding) {
+    let document
     try {
-      plugins = load(content, { schema: entryListSchema })
+      document = load(readFileSync(copyPath(binding.id), 'utf8'), { schema: entryListSchema })
     } catch {
-      throw new Error('The DSH Agent preset definition could not be parsed')
+      return undefined
     }
-    if (!Array.isArray(plugins)) throw new Error('The DSH Agent preset must declare a plugin list')
+    if (document?.base !== binding.base || typeof document.revision !== 'string' || !Array.isArray(document.plugins)) {
+      return undefined
+    }
+    return document
+  }
+
+  function writeCopy(binding, revision, plugins) {
+    const dir = join(rt.home, 'preset-copies')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(copyPath(binding.id), dump({ base: binding.base, revision, plugins }, { schema: entryListSchema, noRefs: true, lineWidth: -1 }), 'utf8')
+  }
+
+  function removeCopy(binding) {
+    rmSync(copyPath(binding.id), { force: true })
+    notices.delete(binding.id)
+  }
+
+  // The Host records the row it replaced for the launch after that swap, so a copy
+  // made before the swap can still recognize the baseline it was made from.
+  function swappedEngineRow() {
+    let document
+    try {
+      document = load(readFileSync(engineRowPath(), 'utf8'), { schema: entryListSchema })
+    } catch {
+      return undefined
+    }
+    if (typeof document?.index !== 'number' || document.row === undefined) return undefined
+    return document
+  }
+
+  function beforeSwap(plugins, record) {
+    const group = delegationGroup(plugins)
+    if (group === undefined) return undefined
+    const children = [...group.config]
+    children[record.index] = record.row
+    return plugins.map(row => (row === group ? { ...row, config: children } : row))
+  }
+
+  async function registerPlugins(service, binding, plugins) {
     const dispose = await service.register({ id: binding.id, name: `Anbot · ${binding.base}`, plugins })
     try {
       const registered = (await service.list()).find(preset => preset.id === binding.id)
@@ -37,6 +125,62 @@ export function install(rt) {
       await dispose()
       throw error
     }
+  }
+
+  async function mountCopy(service, binding, current) {
+    const copy = readCopy(binding)
+    if (copy !== undefined) {
+      const currentRows = binding.base === STANDARD ? withoutEngineRow(current.plugins) : current.plugins
+      const slot = binding.base === STANDARD ? engineSlot(current.plugins) : undefined
+      if (isDeepStrictEqual(copy.plugins, currentRows)) {
+        if (copy.revision !== current.revision) writeCopy(binding, current.revision, currentRows)
+        notices.delete(binding.id)
+        return registerPlugins(service, binding, slot === undefined ? copy.plugins : withEngineRow(copy.plugins, slot, slot.index))
+      }
+      const plugins = slot === undefined ? copy.plugins : withEngineRow(copy.plugins, slot, slot.index)
+      try {
+        const dispose = await registerPlugins(service, binding, plugins)
+        notices.set(binding.id, { state: 'changed', base: binding.base })
+        return dispose
+      } catch {
+        // The saved rows no longer fit this DSH; the Bot moves to the baseline it runs on.
+        const dispose = await registerPlugins(service, binding, current.plugins)
+        writeCopy(binding, current.revision, currentRows)
+        notices.set(binding.id, { state: 'updated', base: binding.base })
+        return dispose
+      }
+    }
+
+    // A copy from before this rule kept only the baseline hash.
+    if (binding.revision === undefined) throw new Error('The Agent preset copy is missing')
+    if (current.revision === binding.revision) {
+      const plugins = binding.base === STANDARD ? withoutEngineRow(current.plugins) : current.plugins
+      writeCopy(binding, current.revision, plugins)
+      const slot = binding.base === STANDARD ? engineSlot(current.plugins) : undefined
+      return registerPlugins(service, binding, slot === undefined ? plugins : withEngineRow(plugins, slot, slot.index))
+    }
+    if (binding.base === STANDARD) {
+      const record = swappedEngineRow()
+      if (record !== undefined) {
+        const before = beforeSwap(current.plugins, record)
+        if (before !== undefined && hash(dumpPlugins(before)) === binding.revision) {
+          const plugins = withoutEngineRow(current.plugins)
+          writeCopy(binding, current.revision, plugins)
+          const slot = engineSlot(current.plugins)
+          return registerPlugins(service, binding, slot === undefined ? plugins : withEngineRow(plugins, slot, slot.index))
+        }
+      }
+    }
+    throw changedError(binding.base)
+  }
+
+  async function mount(binding, source) {
+    const service = registry()
+    if (typeof service?.register !== 'function' || typeof service.readDocument !== 'function') {
+      throw new Error('This DSH cannot register Bot presets')
+    }
+    const current = source ?? await loadBase(service, binding.base)
+    return mountCopy(service, binding, current)
   }
 
   async function ensureBotPreset(binding, source) {
@@ -57,19 +201,39 @@ export function install(rt) {
   async function createBotPreset(base, previous) {
     const service = registry()
     if (typeof service?.register !== 'function' || typeof service.readDocument !== 'function') return undefined
-    const source = await loadBase(service, base)
-    const binding = { id: `anbot-preset-${randomUUID()}`, base, revision: previous?.revision ?? source.revision }
-    await ensureBotPreset(binding, source)
+    const current = await loadBase(service, base)
+    const copy = previous?.base === base ? readCopy(previous) : undefined
+    const rows = base === STANDARD ? withoutEngineRow(current.plugins) : current.plugins
+    const binding = { id: `anbot-preset-${randomUUID()}`, base }
+    const remembered = copy === undefined ? { revision: current.revision, plugins: rows } : { revision: copy.revision, plugins: copy.plugins }
+    writeCopy(binding, remembered.revision, remembered.plugins)
+    await ensureBotPreset(binding, current)
     return binding
   }
 
-  async function dropBotPreset(binding) {
-    if (binding === undefined) return
+  async function unmount(binding) {
     const pending = mounts.get(binding.id)
     if (pending === undefined) return
     mounts.delete(binding.id)
     const dispose = await pending.catch(() => undefined)
     await dispose?.()
+  }
+
+  async function dropBotPreset(binding) {
+    if (binding === undefined) return
+    removeCopy(binding)
+    await unmount(binding)
+  }
+
+  async function refreshBotPreset(binding) {
+    if (binding === undefined) return
+    const service = registry()
+    if (typeof service?.readDocument !== 'function') throw new Error('This DSH cannot read Bot presets')
+    const current = await loadBase(service, binding.base)
+    const rows = binding.base === STANDARD ? withoutEngineRow(current.plugins) : current.plugins
+    writeCopy(binding, current.revision, rows)
+    notices.delete(binding.id)
+    await unmount(binding)
   }
 
   async function restoreBotPresets() {
@@ -83,6 +247,13 @@ export function install(rt) {
     }
   }
 
-  Object.assign(rt, { createBotPreset, dropBotPreset, ensureBotPreset, restoreBotPresets })
-  ctx.effect(() => () => Promise.allSettled([...mounts.keys()].map(id => dropBotPreset({ id }))), 'ds-bot: owned Agent presets')
+  Object.assign(rt, {
+    createBotPreset,
+    dropBotPreset,
+    ensureBotPreset,
+    refreshBotPreset,
+    restoreBotPresets,
+    botPresetNotice: id => notices.get(id),
+  })
+  ctx.effect(() => () => Promise.allSettled([...mounts.keys()].map(id => unmount({ id }))), 'ds-bot: owned Agent presets')
 }
