@@ -31,6 +31,7 @@
 - 会话星图（#110）：`ds-bot/src/client/star-map.js`、`star-model.js`、`star-trace.js`、`star-page.js`、`star-view.js`，宿主读会话事件的入口是 `ds-bot/src/host/star-events.js`（`sessionQuery.readSession`，每页最多 `STAR_EVENTS_PAGE` 条）。ADR-022 定它是一套组件、两个位置：会话自己的页和负责人页的「在做什么」。
 - 路线星图：已确认的可点原型里有负责人页的平面与 3D 形式（`docs/design/desktop-prototype/src/lead-view.js`、`routes.js`）；负责人页的插件实现在 #95 的分支上，主线还没有。
 - 图鉴：页面在 #93 的分支上（PR #108 的第一版是演示数据源，不按它合，ADR-024）；宿主的证据与品级还没有代码，数据契约里的 `growth-*` 一类模块不存在，`docs/design/data-contract.md` 的 Grade / DexEntry 仍是「这次做」。
+- 工作台（#97）：`ds-bot/src/client/workbench.js` 与 `ds-bot/src/host/modules.js` 已在 `main` 上；模块有 `desk`、`files`、`notes`、`sites`、`video`、`board`、`circle`、`home`，没有项目模块。
 - 团队活动：`ds-bot/src/host/team-activity.js` 与 `ds-bot/src/client/team-activity.js` 是只读投影；团队总览页 `team-overview.js` 仍在，但负责人的决定是不要单独的团队视图页。
 - 控制动作：审批有 `ds-bot/src/host/approvals.js`、`approval-review.js`；Goal 的暂停 / 继续 / 停止 / 清除有 `goalControl`（`ds-bot/src/host/goals.js`，客户端 `team-actions.js` 的 `goalControl`）；工单暂停有 `holdWork` 与 `work-pause-card.js`；工作流取消有 `channel.js` 的 `workflow-run-cancel`；停 Bot 有 `stop_bot`；改派有 `group_goal` 的 `revise`（`goals.js`）。
 - 回滚没有面向用户的操作：`ds-bot/src/host/bot-checkpoint.js` 的 `snapshotWorktree`、`materializeCheckpoint` 只用于中断任务的恢复（`worktree-hold.js`），不是用户可点的回滚。
@@ -44,7 +45,7 @@
 | 视图 | 谁看 | 入口 | 回答什么问题 | 不是什么 |
 |---|---|---|---|---|
 | 路线 | 用户、Anbot、负责人 | 负责人页；会话页头；工单 / 工作流卡 | 这项工作的计划、走到哪、证据、能不能停 | 不是日志浏览器 |
-| 项目 | 负责人、项目的 Bot、用户下钻 | 工作台的「项目」卡片（不向左栏加入口） | 这个项目的知识、文档、路线、检查结果 | 不是第二个任务系统 |
+| 项目 | 负责人、项目的 Bot、用户下钻 | 工作台新增一个「项目」卡片（提案；现在 `MODULES` 没有这一项，不向左栏加入口） | 这个项目的知识、文档、路线、检查结果 | 不是第二个任务系统 |
 | 团队 | 用户、Anbot | 左栏 + 图鉴 + 团队活动；没有单独的团队页 | 团队里谁在做什么、进化到哪、哪里等我 | 不是新的导航层 |
 
 - 三种是「视图模式」，不是三个新页面；团队视图由左栏、图鉴、团队活动拼成（负责人的「不要单独的团队视图页」）。
@@ -98,7 +99,7 @@
 
 - 负责人页（#95）和图鉴（#93）的实现在分支上，主线没有；本说明只能对已确认的原型和数据契约，不能对未落地的代码。
 - DSH 的会话投影能提供多少步骤 / 用量字段还没在台架上核对；现有会话星图读的是原始事件，两者字段要对齐。
-- 项目视图依赖统一数据源（#82）和项目名册（#81）；没有它们时项目视图只能读现有 `.ds-bot/` 记录。
+- 项目视图依赖统一数据源（#82）和项目名册（#81）；没有它们时项目视图只能读现有 `.ds-bot/` 记录。工作台现在没有项目模块，新增它是提案，要先定卡片形状和页面原型。
 - 回滚依赖 Git 快照；未跟踪和忽略的文件不在快照里，回滚会漏。
 - 改派没有完整的审计和工单记录，先把现有 `revise` 接进路线节点再补。
 
