@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
+import { removeHome } from './tmp-home.mjs'
 
 const bot = (id, name, extra = {}) => ({ id, name, role: name, sessionId: id, instructions: '', createdAt: 1, ...extra })
 const task = (id, botId, status, extra = {}) => ({ id, botId, task: `Task ${id}`, status, verification: { state: 'pending', status: 'pending', manual: true, evidenceIds: [], checks: [], missing: [] }, ...extra })
@@ -88,7 +89,7 @@ function start(team = TEAM) {
   const state = () => JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
   const stop = async () => {
     await ctx.dispose()
-    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+    removeHome(home)
   }
   return { ctx, call, state, rt, stop }
 }

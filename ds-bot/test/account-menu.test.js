@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 // levels, focus and the window key handler behave as they do in the real shell.
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { AccountMenu, AccountSeat } from './src/client/account-menu.js'",
+    contents: "export { AccountMenu, AccountSeat, ACCOUNT_MENU_CSS } from './src/client/account-menu.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -52,7 +52,7 @@ runInNewContext(outputFiles[0].text, {
   module, exports: module.exports, window, document, Element, navigator, console,
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
-const { AccountMenu, AccountSeat } = module.exports
+const { AccountMenu, AccountSeat, ACCOUNT_MENU_CSS } = module.exports
 
 const walk = (node, match, out = []) => {
   if (Array.isArray(node)) { node.forEach(child => walk(child, match, out)); return out }
@@ -212,4 +212,8 @@ test('the seat shows a name only when the account has one', () => {
   assert.equal(textOf(name), 'Lin')
   const without = AccountSeat({ actions: { ...side.actions, signInEntry: () => null }, roster: { prefs: { layout: 'bubble' } } })
   assert.equal(walk(without, node => classes(node).includes('bt-account-name')).length, 0)
+})
+
+test('the team-folder copy button keeps a 28px target', () => {
+  assert.match(ACCOUNT_MENU_CSS, /\.bt-am \.bt-am-copy\{[^}]*width:28px[^}]*height:28px/)
 })

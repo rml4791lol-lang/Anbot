@@ -11,7 +11,7 @@ const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 // other sidebar tests do; state slots persist between renders so a fold can be opened.
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { TeamSidebar, LeadBlock, BotRow, pinnedFirst } from './src/client/sidebar.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/client/side-entries.js'",
+    contents: "export { TeamSidebar, LeadBlock, BotRow } from './src/client/sidebar.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/client/side-entries.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

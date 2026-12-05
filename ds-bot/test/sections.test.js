@@ -239,59 +239,51 @@ test('loading state.json drops orphan sectionIds that point to missing sections'
   assert.equal(state.bots.find(b => b.id === 'chief').sectionId, undefined)
 })
 
-test('section-add menu offers both creating a new Bot/group in the section and adding existing ones', async () => {
-  const opened = []
-  const flagged = []
+test('row menus no longer offer section moves, but keep their real entries', () => {
   const chief = { id: 'chief', name: 'Chief', createdAt: 1 }
   const writer = { id: 'writer', name: 'Writer', sectionId: 'sec-1', createdAt: 2 }
   const editor = { id: 'editor', name: 'Editor', createdAt: 3 }
   const room = { id: 'r1', name: 'Video Room', members: ['writer', 'editor'], createdAt: 4 }
+  const agent = { id: 'agent', sessions: [], createdAt: 5 }
   const roster = {
-    mainBotId: 'chief',
-    mainBotIds: ['chief'],
-    bots: [chief, writer, editor],
-    rooms: [room],
+    mainBotId: 'chief', mainBotIds: ['chief'], bots: [chief, writer, editor], rooms: [room],
     sections: [{ id: 'sec-1', name: '短视频矩阵', collapsed: true, color: 'orange' }],
-    byId: { chief, writer, editor },
-    roomsById: { r1: room },
-    agentsById: {},
-    exchangeTurns: {},
-    ready: true,
+    byId: { chief, writer, editor }, roomsById: { r1: room }, agentsById: { agent },
+    exchangeTurns: {}, ready: true,
   }
-  const actions = {
-    closeMenu() {},
-    openNewChat: (mode, secId) => opened.push([mode, secId]),
-    setFlags: (id, patch) => flagged.push([id, patch]),
-    reportError() {},
+  const actions = { closeMenu() {}, setFlags() {}, reportError() {}, openSettings() {}, openSession() {}, deleteBot() {}, deleteRoom() {}, deleteSection() {}, beginAgentRename() {}, archiveAgentSession() {}, removeAgent() {} }
+  const textOf = (node) => {
+    if (node === null || node === undefined || typeof node === 'boolean') return ''
+    if (typeof node === 'string' || typeof node === 'number') return String(node)
+    if (Array.isArray(node)) return node.map(textOf).join('')
+    return textOf(node.props?.children)
   }
-  const tree = ContextMenu({
-    menu: { kind: 'section-add', id: 'sec-1', x: 100, y: 100 },
-    roster,
-    actions,
-  })
-  const buttons = []
-  const walk = (node) => {
-    if (Array.isArray(node)) { node.forEach(walk); return }
-    if (!node || typeof node !== 'object') return
-    if (typeof node.type === 'function' && node.type !== react.Fragment) {
-      walk(node.type(node.props ?? {}))
-      return
+  const labelsOf = (menu) => {
+    const tree = ContextMenu({ menu, roster, actions })
+    const labels = []
+    const walk = (node) => {
+      if (Array.isArray(node)) { node.forEach(walk); return }
+      if (!node || typeof node !== 'object') return
+      if (typeof node.type === 'function' && node.type !== react.Fragment) { walk(node.type(node.props ?? {})); return }
+      if (node.type === 'button' && node.props?.role === 'menuitem') {
+        const label = node.props.children?.find?.(child => child?.props?.className === 'bt-menu-label')
+        if (label) labels.push(textOf(label))
+      }
+      walk(node.props?.children)
     }
-    if (node.type === 'button' && node.props?.role === 'menuitem') buttons.push(node)
-    walk(node.props?.children)
+    walk(tree)
+    return labels
   }
-  walk(tree)
-  // 2 create buttons (Create new Bot, Create group chat) + 3 existing candidates (Writer, Editor, Video Room)
-  assert.equal(buttons.length, 5)
-  buttons[0].props.onClick()
-  buttons[1].props.onClick()
-  assert.deepEqual(opened, [['create', 'sec-1'], ['group', 'sec-1']])
+  for (const menu of [{ kind: 'bot', id: 'writer', x: 10, y: 10 }, { kind: 'room', id: 'r1', x: 10, y: 10 }, { kind: 'agent', id: 'agent', x: 10, y: 10 }]) {
+    const labels = JSON.parse(JSON.stringify(labelsOf(menu)))
+    assert.equal(labels.some(label => label === 'Move to new section…' || label === 'Remove from section' || label === '短视频矩阵'), false)
+  }
+  const botMenu = JSON.parse(JSON.stringify(labelsOf({ kind: 'bot', id: 'writer', x: 10, y: 10 })))
+  assert.ok(botMenu.includes('Pin'))
+  assert.ok(botMenu.includes('Rename Bot'))
+})
 
-  // Writer is already in sec-1, so clicking toggles it out (null); Editor is not, so clicking moves it into sec-1
-  buttons[2].props.onClick()
-  buttons[3].props.onClick()
-  assert.deepEqual(JSON.parse(JSON.stringify(flagged)), [['writer', { sectionId: null }], ['editor', { sectionId: 'sec-1' }]])
-
+test('sections no longer order or fold the column; their data stays for other surfaces', () => {
   // The column no longer groups by section: the data stays for other surfaces, and a
   // Bot with a sectionId appears in its pyramid tier with the section collapsed.
   const anbot = { id: 'anbot', name: 'Anbot', createdAt: 1 }
@@ -306,7 +298,7 @@ test('section-add menu offers both creating a new Bot/group in the section and a
     byId: { anbot, chef, writer: foldedWriter, editor: directEditor }, roomsById: { r1: sectionRoom }, ready: true,
   }
   const sidebarTree = TeamSidebar({
-    actions: { ...actions, openSession: id => id, openAgent: id => id, openAgentSession: id => id, newAgentSession: id => id },
+    actions: { openSession: id => id, openAgent: id => id, openAgentSession: id => id, newAgentSession: id => id, openMenu() {}, clearUnread() {}, toggleSidebar() {} },
     useSidebarPref: pick => pick('open'),
     usePanelInfo: pick => pick({ activePanelId: null }),
     useRoster: pick => pick(sectionRoster),

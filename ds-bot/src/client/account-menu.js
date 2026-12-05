@@ -225,7 +225,7 @@ export const ACCOUNT_MENU_CSS = `
 .bt-am-who b{display:block;font-size:15px;line-height:20px;font-weight:600}
 .bt-am-path{display:flex;align-items:center;gap:4px;min-width:0;margin-top:1px;color:var(--bt-ink-2);font-size:12px;line-height:18px}
 .bt-am-path>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-am .bt-am-copy{display:grid;place-items:center;flex:none;width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-2);cursor:pointer}
+.bt-am .bt-am-copy{display:grid;place-items:center;flex:none;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-2);cursor:pointer}
 .bt-am .bt-am-copy:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-am .bt-menu-sep{margin:3px 6px}
 .bt-am>button{min-height:32px;padding:6px 10px;border-radius:8px}
