@@ -7,7 +7,7 @@ import { SPRING_LIST, SPRING_SHAPE, reducedMotion, spring } from './motion.js'
 import { useEscape } from './overlay-hooks.js'
 import { elapsedLabel } from './text.js'
 import { trapDialogFocus } from './team-activity.js'
-import { RunActions, StopButton, argText, fmtCount, hashPrefix, memberLook, memberNote, phaseLabel, reasonLabel, runLabel, runTone, sourceLabel, useRun } from './workflow-run.js'
+import { RunActions, StopButton, argText, BudgetBar, fmtCount, hashPrefix, memberLook, memberNote, phaseLabel, reasonLabel, runLabel, runTone, sourceLabel, useRun } from './workflow-run.js'
 
 // The larger surfaces of a workflow run, all reading the same run: the right panel
 // (L2), the monitor view (L3) and the run detail (L3b). The chat card says what is
@@ -54,6 +54,7 @@ function RunHead({ run, controls, tools }) {
     h('h2', { className: 'bt-rp-title', title: run.name }, run.name || t('Workflow')),
     run.description ? h('p', { className: 'bt-rp-desc' }, run.description) : null,
     h('p', { className: 'bt-rp-meta' }, [runFacts(run), files > 0 ? t('{count} files', { count: files }) : ''].filter(Boolean).join(' · ')),
+    h(BudgetBar, { run }),
     controls || tools ? h('div', { className: 'bt-rp-actions' }, controls, tools ? h('span', { className: 'bt-rp-tools' }, tools) : null) : null)
 }
 
@@ -157,7 +158,8 @@ function SavedWorkflows({ botId, actions }) {
         h('span', { className: 'bt-rp-saved-name', title: `${def.id}.wf.js` }, def.name),
         def.description ? h('span', { className: 'bt-rp-saved-desc' }, def.description) : null,
         h('span', { className: 'bt-rp-saved-meta' }, sourceLabel(def.source), ' · ', h('span', { className: 'bt-rp-saved-hash' }, hashPrefix(def.hash))),
-        def.phases?.length > 0 ? h('span', { className: 'bt-rp-saved-meta' }, t('{count} phases', { count: def.phases.length })) : null),
+        def.phases?.length > 0 ? h('span', { className: 'bt-rp-saved-meta' }, t('{count} phases', { count: def.phases.length })) : null,
+        typeof def.budget === 'number' ? h('span', { className: 'bt-rp-saved-meta' }, t('Budget {count}', { count: fmtCount(def.budget) })) : null),
       h('div', { className: 'bt-rp-saved-acts' },
         actions.workflowRunDefinition === undefined ? null : h('button', {
           type: 'button', className: 'bt-soft bt-soft-sm',
@@ -183,7 +185,10 @@ function RunDefinition({ run, bot, actions }) {
   const args = run.args !== null && typeof run.args === 'object' && !Array.isArray(run.args)
     ? Object.entries(run.args).map(([name, value]) => `${name}: ${argText(value)}`).join(', ')
     : undefined
-  const facts = [[t('Name'), run.name || t('Workflow')], [t('Phases'), phases.length > 0 ? phases.join(' → ') : t('No phases were declared')], [t('Source'), source],
+  const budget = typeof run.budget === 'number' ? t('{count} tokens', { count: fmtCount(run.budget) }) : undefined
+  const facts = [[t('Name'), run.name || t('Workflow')], [t('Phases'), phases.length > 0 ? phases.join(' → ') : t('No phases were declared')],
+    ...(budget === undefined ? [] : [[t('Budget'), budget]]),
+    [t('Source'), source],
     ...(args === undefined ? [] : [[t('Parameters'), args]])]
   const copy = async () => { setCopied(await copyText(run.script ?? '')); setTimeout(() => setCopied(false), 1500) }
   return h('div', { className: 'bt-rp-def' },
@@ -266,7 +271,8 @@ function RunMonitor({ run, bot, runs, actions }) {
           h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run.status) }), runLabel(run)),
           run.ms > 0 ? h('span', { className: 'bt-rp-time' }, elapsedLabel(run.ms)) : null),
         h('h2', { className: 'bt-rp-title' }, run.name || t('Workflow')),
-        h('p', { className: 'bt-rp-meta' }, [runFacts(run), files > 0 ? t('{count} files', { count: files }) : ''].filter(Boolean).join(' · '))),
+        h('p', { className: 'bt-rp-meta' }, [runFacts(run), files > 0 ? t('{count} files', { count: files }) : ''].filter(Boolean).join(' · ')),
+        h(BudgetBar, { run })),
       h('div', { className: 'bt-rm-acts' },
         run.status === 'running' && actions.stopWorkflow !== undefined ? h(StopButton, { run, actions }) : null,
         actions.openRunDetail === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.openRunDetail(run.id, run.sessionId) }, h(ExpandIcon), t('Run detail')),
@@ -319,6 +325,7 @@ function RunDetail({ run, bot, actions }) {
           h('div', { className: 'bt-rd-stats' }, stats.map(([value, label]) => h('div', { key: label, className: 'bt-rd-stat' }, h('b', null, value), h('span', null, label)))),
           h('div', { className: 'bt-rd-hist', role: 'img', 'aria-label': t('Subagents per phase') },
             phases.map((phase, index) => h('i', { key: index, 'data-s': phase.state, style: { height: `${4 + Math.round(phase.members.length / largest * 28)}px` }, title: `${phase.title} · ${phase.members.length}` })))),
+          h('div', { className: 'bt-rd-budget' }, h(BudgetBar, { run })),
         h('div', { className: 'bt-rd-cards' }, phases.length === 0 ? h('div', { className: 'bt-rd-none' }, t('No phase yet')) : null,
           phases.map((phase, index) => {
             const isOpen = open.has(index)
@@ -618,6 +625,8 @@ export const RUN_PANEL_CSS = `
 .bt-rd-hist i[data-s=done]{background:var(--bt-green)}
 .bt-rd-hist i[data-s=active]{background:var(--bt-accent)}
 .bt-rd-hist i[data-s=failed]{background:var(--bt-danger)}
+.bt-rd-budget{width:176px;flex:none}
+.bt-rd-budget .bt-run-budget{margin-top:0}
 .bt-rd-cards{margin-top:12px}
 .bt-rd-card{border:.5px solid var(--bt-line-2);border-radius:12px;background:var(--bt-card);margin-bottom:8px}
 .bt-rd-card-h{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px;border:0;background:none;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}

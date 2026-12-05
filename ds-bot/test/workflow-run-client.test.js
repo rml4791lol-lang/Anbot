@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { RunCard, WorkflowReviewCell, cardWidth, fromNode, fmtCount, memberLook, memberNote, reasonLabel, runLabel, runNote, runTone, phaseLabel } = await import('../src/client/workflow-run.js')
+const { RunCard, WorkflowReviewCell, budgetOf, cardWidth, fromNode, fmtCount, memberLook, memberNote, reasonLabel, runLabel, runNote, runTone, phaseLabel } = await import('../src/client/workflow-run.js')
 
 // Mounts one element; `click` is a user's click on a node found inside it.
 async function mount(element) {
@@ -66,6 +66,35 @@ test('counts, states and reasons are worded from what is known', () => {
   assert.equal(reasonLabel({ status: 'cancelled' }), 'Stopped by the user')
   assert.equal(reasonLabel({ status: 'failed' }), '')
   assert.deepEqual([{ state: 'completed', ms: 65_000 }, { state: 'running' }, { state: 'failed' }, { state: 'interrupted' }].map(memberNote), ['1m 5s', 'Now', 'Failed', 'Interrupted'])
+})
+
+test('a budget shows one bar and two measured numbers; without a budget nothing shows', async (t) => {
+  assert.deepEqual([{ budget: 60_000_000, used: 45_000_000 }, { budget: 100, used: 80 }, { budget: 100, used: 90 }]
+    .map(run => { const view = budgetOf(run); return view === null ? null : [view.pct, view.tone] }), [[75, undefined], [80, 'warn'], [90, 'over']])
+  assert.equal(budgetOf({ budget: undefined, used: 1000 }), null)
+  assert.equal(budgetOf({ budget: 100, used: undefined }), null)
+  assert.equal(budgetOf({ budget: 0, used: 0 }), null)
+  const run = { ...running(), budget: 60_000_000, used: 45_000_000 }
+  const open = await mount(h(RunCard, { run, bot, actions: {} }))
+  t.after(open.unmount)
+  assert.deepEqual(open.$$('.bt-run-budget-line span').map(textOf).slice(0, 2), ['Used 45M', 'Budget 60M'])
+  assert.equal(open.$('.bt-run-budget-bar i').style.width, '75%')
+  // The closed card's three-line summary carries the same bar.
+  const closed = await mount(h(RunCard, { run, bot, actions: {}, open: false }))
+  t.after(closed.unmount)
+  assert.deepEqual(closed.$$('.bt-run-budget-line span').map(textOf).slice(0, 2), ['Used 45M', 'Budget 60M'])
+  // A run with no budget has no bar or estimate at all, even though its tokens were measured.
+  const plain = await mount(h(RunCard, { run: { ...run, budget: undefined }, bot, actions: {} }))
+  t.after(plain.unmount)
+  assert.equal(plain.$('.bt-run-budget'), null)
+  // A temporary script's pending card reads the Bot's own default.
+  const roster = { byId: { s1: { ...bot, workflowBudget: 120_000 } } }
+  const pending = await mount(h(WorkflowReviewCell, { call: start, sessionId: 's1', useWork: useWork(approving), actions: {}, roster }))
+  t.after(pending.unmount)
+  assert.deepEqual(pending.$$('.bt-run-budget-line span').map(textOf), ['Used 0', 'Budget 120k'])
+  const unbudgeted = await mount(h(WorkflowReviewCell, { call: start, sessionId: 's1', useWork: useWork(approving), actions: {}, roster: { byId: { s1: bot } } }))
+  t.after(unbudgeted.unmount)
+  assert.equal(unbudgeted.$('.bt-run-budget'), null)
 })
 
 test("a subagent's mark comes from its label and is never the Bot's own character", () => {
@@ -323,7 +352,7 @@ test('the chat draws a workflow start through the review card and names the work
   assert.match(cells, /import \{ WorkflowReviewCell, WorkflowRunReviewCell \} from '\.\/workflow-run\.js'/)
   assert.match(cells, /case 'workflow':\s+case 'workflow_run': return \{ label: t\('Running a workflow'\), state: 'working' \}/)
   assert.match(cells, /'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow', 'workflow_run'\]\)/)
-  assert.match(cells, /case 'workflow':\s+return h\(WorkflowReviewCell, \{ call, sessionId, useWork, actions \}\)\s+case 'workflow_run':\s+return h\(WorkflowRunReviewCell, \{ call, sessionId, useWork, actions \}\)/)
+  assert.match(cells, /case 'workflow':\s+return h\(WorkflowReviewCell, \{ call, sessionId, useWork, actions, roster \}\)\s+case 'workflow_run':\s+return h\(WorkflowRunReviewCell, \{ call, sessionId, useWork, actions \}\)/)
   const index = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
   assert.match(index, /shadow\('conversation\.chat\.node', \{ key: 'workflow-run', priority: BOT_PRIORITY, locale: 'chat', inject: face \}, WorkflowRunCell\)/)
   assert.match(index, /stopWorkflow: runId => call\('workflow-run-cancel', \{ runId \}\)/)

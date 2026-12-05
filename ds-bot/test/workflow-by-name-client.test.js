@@ -172,7 +172,7 @@ test('a start by name waits with its definition facts and answers the approval',
   const args = { name: 'Survey', args: { n: 2, scope: 'all' } }
   const liveArgs = object => ({ text: key => (typeof object[key] === 'string' ? object[key] : undefined), value: key => (typeof object[key] === 'string' ? undefined : object[key]) })
   const call = { kind: 'tool-call', callId: 'c1', name: 'workflow_run', argsRaw: JSON.stringify(args), args: liveArgs(args) }
-  const flow = { name: 'Survey', description: 'Read the issues of 22 repositories.', args: { n: 2, scope: 'all' }, source: 'project', hash: hash('abc'), params: { n: { type: 'number', required: true }, scope: { type: 'string', default: 'all' } } }
+  const flow = { name: 'Survey', description: 'Read the issues of 22 repositories.', args: { n: 2, scope: 'all' }, source: 'project', hash: hash('abc'), budget: 5000, params: { n: { type: 'number', required: true }, scope: { type: 'string', default: 'all' } } }
   const approval = { id: 'ap1', tool: 'workflow_run', callId: 'c1', sessionId: 's1', answerable: true, detail: { text: flow.description, workflow: flow } }
   const useWork = work => select => select(work)
   const answered = []
@@ -183,6 +183,8 @@ test('a start by name waits with its definition facts and answers the approval',
   assert.equal(textOf(view.$('.bt-run-desc')), 'Read the issues of 22 repositories.')
   assert.deepEqual(view.$$('.bt-run-arg').map(row => [textOf(row.querySelector('.bt-run-arg-k')), textOf(row.querySelector('.bt-run-arg-v'))]), [['n', '2'], ['scope', 'all']])
   assert.equal(textOf(view.$('.bt-run-facts')), `Source: ProjectContent hash: ${hash('abc').slice(0, 12)}`)
+  // The confirmation shows the definition's budget and nothing measured yet.
+  assert.deepEqual(view.$$('.bt-run-budget-line span').map(textOf), ['Used 0', 'Budget 5k'])
   assert.deepEqual(view.$$('.bt-run-foot-acts button').map(textOf), ['Cancel', 'Start the workflow'])
   await view.click(view.$$('.bt-run-foot-acts button')[1])
   assert.deepEqual(answered, [['ap1', 'allow']])
@@ -201,15 +203,26 @@ test('a start by name waits with its definition facts and answers the approval',
   assert.equal(textOf(view.$('.bt-event')), 'Could not start the workflow: The workflow "Survey" is not mounted on this Bot. Ask the user to mount it.')
   await view.render(h(WorkflowRunReviewCell, { call: { ...call, callId: 'c4', kind: 'tool-result', isError: false, content: [] }, sessionId: 's1', useWork: useWork({ approvals: [] }), actions }))
   assert.equal(view.container.childElementCount, 0)
+  // A definition without a budget shows no bar at all.
+  const plainFlow = { ...flow }
+  delete plainFlow.budget
+  const plain = await mount(h(WorkflowRunReviewCell, {
+    call: { ...call, callId: 'c9' }, sessionId: 's1',
+    useWork: useWork({ approvals: [{ ...approval, id: 'ap9', callId: 'c9', detail: { text: plainFlow.description, workflow: plainFlow } }] }), actions,
+  }))
+  t.after(plain.unmount)
+  assert.equal(plain.$('.bt-run-budget'), null)
 })
 
 test('the run detail names the definition source and hash, and the input the run started with', async (t) => {
-  routes.set('workflow-run', () => ({ ok: true, value: runAt({ name: 'Survey', definitionId: 'survey', definitionSource: 'product', definitionPreset: 'research', definitionHash: hash('abc'), args: { n: 2, scope: 'all' }, script: 'return 1' }) }))
+  routes.set('workflow-run', () => ({ ok: true, value: runAt({ name: 'Survey', definitionId: 'survey', definitionSource: 'product', definitionPreset: 'research', definitionHash: hash('abc'), args: { n: 2, scope: 'all' }, script: 'return 1', budget: 5000, used: 2000 }) }))
   t.after(() => routes.delete('workflow-run'))
   const view = await mount(h(RunPanelView, { runId: 'run-by-name', sessionId: 's1', bot: platform, actions: {} }))
   t.after(view.unmount)
   await view.click(view.$$('.bt-rp-tab')[2])
-  assert.deepEqual(view.$$('.bt-rp-kv').map(textOf), ['NameSurvey', 'PhasesNo phases were declared', `SourceProduct · ${hash('abc').slice(0, 12)}`, 'Parametersn: 2, scope: all'])
+  assert.deepEqual(view.$$('.bt-rp-kv').map(textOf), ['NameSurvey', 'PhasesNo phases were declared', 'Budget5k tokens', `SourceProduct · ${hash('abc').slice(0, 12)}`, 'Parametersn: 2, scope: all'])
+  // The panel's head carries the same bar; a run without a budget carries none.
+  assert.deepEqual(view.$$('.bt-run-budget-line span').map(textOf), ['Used 2k', 'Budget 5k'])
   assert.equal(view.$('.bt-rp-code').textContent, 'return 1')
 })
 

@@ -35,6 +35,27 @@ const START_PLUMBING = 'In Anbot a workflow runs in the background'
 export const fmtCount = count => (count >= 1e9 ? `${(count / 1e9).toFixed(1)}B` : count >= 1e6 ? `${(count / 1e6).toFixed(1)}M` : count >= 1e3 ? `${(count / 1e3).toFixed(1)}k` : String(count))
   .replace(/\.0([kMB])$/, '$1')
 
+// A budget is a limit in tokens; `used` is what the run has measured so far. Without a
+// budget there is no bar and no number at all, and nothing is estimated.
+export const budgetOf = (run) => {
+  const budget = run?.budget
+  const used = run?.used
+  if (typeof budget !== 'number' || !(budget > 0) || typeof used !== 'number' || used < 0) return null
+  const pct = Math.min(100, Math.round(used / budget * 100))
+  return { budget, used, pct, tone: pct >= 90 ? 'over' : pct >= 80 ? 'warn' : undefined }
+}
+
+// One bar and two numbers: used, and the budget it is measured against.
+export function BudgetBar({ run, className }) {
+  const budget = budgetOf(run)
+  if (budget === null) return null
+  return h('div', { className: `bt-run-budget${className === undefined ? '' : ` ${className}`}`, 'data-tone': budget.tone },
+    h('div', { className: 'bt-run-budget-bar', 'aria-hidden': true }, h('i', { style: { width: `${budget.pct}%` } })),
+    h('div', { className: 'bt-run-budget-line' },
+      h('span', null, t('Used {count}', { count: fmtCount(budget.used) })),
+      h('span', null, t('Budget {count}', { count: fmtCount(budget.budget) }))))
+}
+
 // A definition's scope, in the one set of words the interface uses for it.
 const SOURCE_LABEL = { product: 'Product', project: 'Project', global: 'Global' }
 export const sourceLabel = source => t(SOURCE_LABEL[source] ?? String(source ?? ''))
@@ -322,6 +343,7 @@ export function RunCard({ run, open: given, bot, actions = {}, narrow = false, o
     onToggle === undefined ? h('div', { className: 'bt-run-head bt-run-toggle' }, head(run)) : h('button', { type: 'button', className: 'bt-run-head bt-run-toggle', 'aria-expanded': false, onClick: onToggle }, head(run)),
     phases.length > 0 ? h('div', { className: 'bt-run-segs', 'aria-hidden': true }, phases.map((phase, index) => h('i', { key: index, 'data-s': phase.state }))) : null,
     h('div', { className: 'bt-run-meta' }, h('span', { className: 'bt-run-now', title: runNote(run) }, runNote(run)), run.ms > 0 ? h('span', { className: 'bt-run-count' }, elapsedLabel(run.ms)) : null),
+    h(BudgetBar, { run }),
     canStop ? h('div', { className: 'bt-run-foot' }, h('span', { className: 'bt-run-empty' }, t('Workflow running in the background')), h('div', { className: 'bt-run-foot-acts' }, h(StopButton, { run, actions }))) : null)
   const live = phases.reduce((sum, phase) => sum + phase.members.filter(member => member.state === 'running').length, 0)
   const swim = h('div', { className: 'bt-swim' },
@@ -333,6 +355,7 @@ export function RunCard({ run, open: given, bot, actions = {}, narrow = false, o
       h('div', { className: 'bt-swim-acts' },
         actions.openRun === undefined ? null : h('button', { type: 'button', className: 'bt-icon-btn', onClick: (event) => { event.stopPropagation(); actions.openRun(run.id, run.sessionId) }, 'aria-label': t('Open run details'), title: t('Open run details') }, h(ExpandIcon)),
         onToggle === undefined ? null : h('button', { type: 'button', className: 'bt-icon-btn bt-swim-fold', onClick: (event) => { event.stopPropagation(); onToggle() }, 'aria-label': t('Collapse run'), title: t('Collapse run') }, h(ChevronUpIcon)))),
+    budgetOf(run) === null ? null : h('div', { className: 'bt-swim-budget' }, h(BudgetBar, { run })),
     h('div', { className: 'bt-swim-body' }, narrow ? h(RunStepFlow, { run, bot }) : h('div', { className: 'bt-swim-grid', style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(97px,1fr))` } }, phases.map((phase, index) => h(Lane, { key: `${index}:${phase.title}`, phase, run, bot, actions })))),
     h('footer', { className: 'bt-swim-f' },
       h('div', { className: 'bt-swim-arts' }, h(Artifacts, { run }),
@@ -400,12 +423,14 @@ const decided = new Map()
 
 // A workflow start waits for the user's word before there is a run to show. The card
 // names the workflow and its phases, shows the script on request, and starts or drops it.
-export function WorkflowReviewCell({ call, sessionId, useWork, actions }) {
+export function WorkflowReviewCell({ call, sessionId, useWork, actions, roster }) {
   const done = call.kind === 'tool-result'
   const { text, value } = toolArgs(call)
   const callId = call.callId
   const meta = value('meta')
   const name = typeof meta?.name === 'string' && meta.name.trim() !== '' ? meta.name : t('Workflow')
+  // A temporary script has no definition, so its budget is the Bot's own default.
+  const bot = roster?.byId?.[sessionId]
   const [script, setScript] = useState(false)
   const own = (work) => { for (const entry of work?.approvals ?? []) if (entry.tool === 'workflow' && entry.callId === callId && entry.sessionId === sessionId) return entry }
   const approvalId = useWork?.(work => own(work)?.id ?? '') ?? ''
@@ -433,6 +458,7 @@ export function WorkflowReviewCell({ call, sessionId, useWork, actions }) {
     phases.length > 0 ? h('div', { className: 'bt-run-plan' },
       phases.slice(0, 5).map((title, index) => h('span', { key: index, className: 'bt-run-step' }, h('i', { 'aria-hidden': true }, index + 1), title)),
       phases.length > 5 ? h('span', { className: 'bt-run-step' }, h('i', { 'aria-hidden': true }, '+'), t('{count} more', { count: phases.length - 5 })) : null) : null,
+    h(BudgetBar, { run: { budget: bot?.workflowBudget, used: 0 } }),
     script && typeof body === 'string' ? h('pre', { className: 'bt-run-script' }, body) : null,
     h('div', { className: 'bt-run-foot' },
       typeof body === 'string' ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', 'aria-expanded': script, onClick: () => setScript(!script) }, script ? t('Hide script') : t('View script')) : null,
@@ -480,6 +506,7 @@ export function WorkflowRunReviewCell({ call, sessionId, useWork, actions }) {
     typeof flow?.source === 'string' || typeof flow?.hash === 'string' ? h('div', { className: 'bt-run-facts' },
       flow.source === undefined ? null : h('span', null, t('Source'), ': ', sourceLabel(flow.source)),
       flow.hash === undefined ? null : h('span', null, t('Content hash'), ': ', h('span', { className: 'bt-run-hash' }, hashPrefix(flow.hash)))) : null,
+    h(BudgetBar, { run: { budget: flow?.budget, used: 0 } }),
     h('div', { className: 'bt-run-foot' },
       h('div', { className: 'bt-run-foot-acts' },
         reviewing ? h('span', { className: 'bt-run-empty' }, t('Anbot is reviewing this start')) : null,
@@ -520,6 +547,12 @@ button.bt-run-toggle{cursor:pointer}
 .bt-run-meta{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:11px;line-height:16px;color:var(--bt-ink-2);min-width:0}
 .bt-run-now{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-run-count{flex:none;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
+.bt-run-budget{display:flex;flex-direction:column;gap:5px;margin-top:8px;min-width:0}
+.bt-run-budget-bar{height:3px;border-radius:999px;background:var(--bt-tag-bg);overflow:hidden}
+.bt-run-budget-bar i{display:block;height:100%;border-radius:999px;background:var(--bt-green);transition:${spring(SPRING_SHAPE, 'width')}}
+.bt-run-budget[data-tone=warn] .bt-run-budget-bar i{background:var(--bt-star)}
+.bt-run-budget[data-tone=over] .bt-run-budget-bar i{background:var(--bt-danger)}
+.bt-run-budget-line{display:flex;justify-content:space-between;gap:8px;font-size:10px;line-height:12px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 .bt-run-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
 .bt-run-foot-acts{display:flex;align-items:center;gap:6px;margin-left:auto}
 .bt-run-empty{font-size:11px;line-height:16px;color:var(--bt-ink-3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -535,6 +568,7 @@ button.bt-run-toggle{cursor:pointer}
 .bt-swim-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--bt-ink-2)}
 .bt-swim-meta{flex:none;margin-left:auto;font-size:11px;line-height:16px;color:var(--bt-ink-3);white-space:nowrap}
 .bt-swim-acts{display:flex;gap:2px;flex:none;margin-left:6px}
+.bt-swim-budget{padding:8px 14px 0}
 .bt-swim-body{flex:none;overflow-x:auto;overflow-y:hidden;padding:9px 0 11px;scrollbar-width:none}
 .bt-swim-body::-webkit-scrollbar{display:none}
 .bt-swim-grid{display:grid;column-gap:10px;padding:0 12px}
@@ -629,5 +663,5 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-lamp,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-badge,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-stp-node::after{animation:none}
-@media (prefers-reduced-motion:reduce){.bt-run-part{transition:none!important}.bt-sw-lamp,.bt-sw-badge,.bt-stp-node::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.bt-run-part{transition:none!important}.bt-run-budget-bar i{transition:none!important}.bt-sw-lamp,.bt-sw-badge,.bt-stp-node::after{animation:none!important}}
 `

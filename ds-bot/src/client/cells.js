@@ -1526,7 +1526,7 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
     case 'computer_handoff':
       return h(ComputerHandoffCall, { sessionId, callId: call.callId, roster, actions, heldCards, hooks })
     case 'workflow':
-      return h(WorkflowReviewCell, { call, sessionId, useWork, actions })
+      return h(WorkflowReviewCell, { call, sessionId, useWork, actions, roster })
     case 'workflow_run':
       return h(WorkflowRunReviewCell, { call, sessionId, useWork, actions })
     case 'ask_user_question': {
