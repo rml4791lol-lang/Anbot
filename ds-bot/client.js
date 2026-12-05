@@ -38482,7 +38482,7 @@ function Lane({ phase, run: run2, bot, actions }) {
 }
 var stepState = (state) => state === "completed" || state === "cancelled" ? "done" : state === "running" ? "run" : state === "failed" ? "bad" : "todo";
 var stepCount = (phase) => phase.members?.length ?? phase.started ?? 0;
-var stepsText = (count) => count === 1 ? t("1 step") : t("{count} steps", { count });
+var stepsText = (count2) => count2 === 1 ? t("1 step") : t("{count} steps", { count: count2 });
 function RunStepFlow({ run: run2, bot, all, onAll }) {
   const rows2 = [];
   for (const [phaseIndex, phase] of (run2.phases ?? []).entries()) {
@@ -38508,11 +38508,11 @@ function RunStepFlow({ run: run2, bot, all, onAll }) {
     { className: "bt-stp" },
     shown.map((row, index) => {
       if (row.member === void 0 && row.wait !== true) {
-        const count = stepCount(row.phase);
+        const count2 = stepCount(row.phase);
         return (0, import_react32.createElement)(
           "div",
           { key: `p${row.phaseIndex}`, className: "bt-stp-g" },
-          (0, import_react32.createElement)("span", { className: "bt-stp-gt" }, count > 0 ? `${row.phase.title || t("Workflow")} · ${stepsText(count)}` : row.phase.title || t("Workflow"))
+          (0, import_react32.createElement)("span", { className: "bt-stp-gt" }, count2 > 0 ? `${row.phase.title || t("Workflow")} · ${stepsText(count2)}` : row.phase.title || t("Workflow"))
         );
       }
       if (row.wait === true) {
