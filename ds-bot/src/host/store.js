@@ -38,8 +38,8 @@ export function segmentNoteFile(sessionId) {
 export function install(rt) {
   const { ctx, home, statePath } = rt
 
-  /** @type {{version:1, workspaceId?:string, mainBotIds:string[], bots:Record<string,any>, privateArchives:any[], rooms:Record<string,any>, agents:Record<string,any>, sections:any[], capabilities:{items:Record<string,any>}, modules:Record<string,{on:boolean,bots:string[]}>, plan?:{id:string,since:number}, exchanges:any[], exchangeTurns:Record<string,number[]>, revision:number}} */
-  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, modules: {}, exchanges: [], exchangeTurns: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, prefs: {}, switching: {}, revision: 0 }
+  /** @type {{version:1, workspaceId?:string, mainBotIds:string[], bots:Record<string,any>, privateArchives:any[], rooms:Record<string,any>, agents:Record<string,any>, sections:any[], capabilities:{items:Record<string,any>}, modules:Record<string,{on:boolean,bots:string[]}>, plan?:{id:string,since:number}, exchanges:any[], exchangeTurns:Record<string,number[]>, dexSeq?:number, revision:number}} */
+  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, modules: {}, exchanges: [], exchangeTurns: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, prefs: {}, switching: {}, dexSeq: 0, revision: 0 }
   let loaded = null
   let storeReady = false
   let writing = Promise.resolve()
@@ -389,6 +389,37 @@ export function install(rt) {
       if ('lab' in bot) {
         if (!bot.model && bot.appliedModel) bot.model = bot.appliedModel
         delete bot.lab
+        migrated = true
+      }
+    }
+    // The dex number is the roster's creation order and is never reused. A team
+    // saved before #93 gets its numbers here, in createdAt order; a number that is
+    // not a positive integer, or repeats one, is replaced by the next one. This is
+    // assigned in memory only: a load must not rewrite a team file just for numbers
+    // nobody has read yet. The next real save writes them.
+    let dexSeq = Number.isInteger(state.dexSeq) && state.dexSeq >= 0 ? state.dexSeq : 0
+    const numbered = new Set()
+    const unnumbered = []
+    const orderedBots = Object.values(state.bots)
+      .filter(bot => bot !== null && typeof bot === 'object' && !Array.isArray(bot))
+      .sort((a, b) => ((Number.isFinite(a.createdAt) ? a.createdAt : 0) - (Number.isFinite(b.createdAt) ? b.createdAt : 0))
+        || String(a.id ?? '').localeCompare(String(b.id ?? '')))
+    for (const bot of orderedBots) {
+      if (Number.isInteger(bot.dexNo) && bot.dexNo > 0 && !numbered.has(bot.dexNo)) {
+        numbered.add(bot.dexNo)
+        dexSeq = Math.max(dexSeq, bot.dexNo)
+      } else unnumbered.push(bot)
+    }
+    for (const bot of unnumbered) {
+      dexSeq += 1
+      bot.dexNo = dexSeq
+      numbered.add(dexSeq)
+    }
+    if (state.dexSeq !== dexSeq) state.dexSeq = dexSeq
+    // The remark is the user's own note; anything but a string is dropped.
+    for (const bot of orderedBots) {
+      if (bot.remark !== undefined && typeof bot.remark !== 'string') {
+        delete bot.remark
         migrated = true
       }
     }

@@ -375,6 +375,8 @@ export function install(rt) {
     entry.endedAt = at
     if (reason !== undefined) entry.reason = reason
     entry.agents = recordOf(entry).members.size
+    // Growth evidence follows the run's end, in memory or indexed; it never waits.
+    rt.noteGrowthRun?.(entry, at)
     // A run only being looked at (older than the index) is settled in memory alone.
     const keep = () => { if (runs().includes(entry)) persist() }
     keep()

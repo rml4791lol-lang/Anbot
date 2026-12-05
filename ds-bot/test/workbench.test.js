@@ -177,15 +177,15 @@ test('every module name, description and tool list is in every string table', ()
 })
 
 test('workbench is the first fixed entry, and a module page counts as workbench', () => {
-  assert.deepEqual(JSON.parse(JSON.stringify(SIDE_ENTRIES.map(entry => entry.id))), ['workbench', 'schedules', 'plugins'])
+  assert.deepEqual(JSON.parse(JSON.stringify(SIDE_ENTRIES.map(entry => entry.id))), ['workbench', 'schedules', 'dex', 'plugins'])
   assert.equal(textOf(SIDE_ENTRIES[0].label), 'Workbench')
   assert.equal(panelForEntry('module:sites'), 'workbench')
   const here = sideEntries('workbench', {})
-  assert.deepEqual(JSON.parse(JSON.stringify(here.map(entry => entry.active))), [true, false, false])
+  assert.deepEqual(JSON.parse(JSON.stringify(here.map(entry => entry.active))), [true, false, false, false])
   const inModule = sideEntries('module:sites', {})
-  assert.deepEqual(JSON.parse(JSON.stringify(inModule.map(entry => entry.active))), [true, false, false])
+  assert.deepEqual(JSON.parse(JSON.stringify(inModule.map(entry => entry.active))), [true, false, false, false])
   const inSchedules = sideEntries('schedules', {})
-  assert.deepEqual(JSON.parse(JSON.stringify(inSchedules.map(entry => entry.active))), [false, true, false])
+  assert.deepEqual(JSON.parse(JSON.stringify(inSchedules.map(entry => entry.active))), [false, true, false, false])
 })
 
 test('the workbench and module panels fetch, refresh on toggle, and unmount without an error', async () => {
