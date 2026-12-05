@@ -458,16 +458,17 @@ function TierLabel({ children, count }) {
 // A lead and the professional Bots it owns: the row, its fold, and the children on a
 // guide line. The fold is closed until the person opens it.
 export function LeadBlock({ lead, pros, open, onToggle, rowProps, markedUnread, note }) {
+  const kids = pinnedFirst(pros)
   return h('div', { className: 'bt-side-lead', 'data-open': open ? 'true' : 'false' },
     h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true }),
-    pros.length > 0
+    kids.length > 0
       ? h('button', {
         type: 'button', className: 'bt-side-lead-chev', 'aria-expanded': open, onClick: onToggle,
         'aria-label': t(open ? 'Collapse {name}' : 'Expand {name}', { name: lead.name }),
-      }, h('span', { className: 'bt-side-count' }, pros.length), h(ChevronRightIcon))
+      }, h('span', { className: 'bt-side-count' }, kids.length), h(ChevronRightIcon))
       : null,
     h('div', { className: 'bt-side-kids', inert: open ? undefined : true, 'aria-hidden': open ? undefined : true },
-      h('div', { className: 'bt-side-kids-in' }, pros.map(bot => h(BotRow, {
+      h('div', { className: 'bt-side-kids-in' }, kids.map(bot => h(BotRow, {
         key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true,
       })))))
 }
@@ -1325,16 +1326,10 @@ export const SIDEBAR_CSS = `
 .bt-side-entry.rail .bt-side-entry-ic svg{width:18px;height:18px}
 @media (prefers-reduced-motion:reduce){.bt-side-kids,.bt-side-lead-chev svg{transition:none}}
 
-/* Menu bits the context menu still uses (its section-add list keeps its name). */
+/* Menu bits other menus still use. */
 .bt-menu-sub-head{padding:4px 8px 2px;font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);user-select:none}
 .bt-menu-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}
 .bt-menu-hint{margin-left:auto;font-size:11px;line-height:16px;color:var(--bt-ink-3);flex:none}
 .bt-menu-check{margin-left:auto;color:var(--bt-accent);display:inline-flex;flex:none}
-.bt-menu-colors{display:flex;align-items:center;gap:6px;padding:4px 8px 6px}
-.bt-menu-color-dot{width:16px;height:16px;border-radius:50%;corner-shape:round;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px var(--bt-line-2)}
-.bt-menu-color-dot[aria-pressed=true]{outline:2px solid var(--bt-ink);outline-offset:1.5px}
-.bt-menu-color-dot:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
-.bt-sec-add-menu{max-width:260px}
-.bt-sec-add-list{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto}
 @media (prefers-reduced-motion:reduce){.bt-agent-ava.bt-run{animation:none}}
 `

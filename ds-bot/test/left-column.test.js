@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  DIRECT_CAP,
   canAddDirect,
-  directCategoryEligible,
-  directCheck,
   directCountOf,
   directStateOf,
   pyramidOf,
@@ -92,40 +89,6 @@ test('the cap counts Anbot-direct and unassigned professional Bots, not a shared
   })
   assert.equal(directCountOf(below), 2)
   assert.equal(canAddDirect(below), true)
-})
-
-test('directCheck refuses at the cap or without a research or thinking category', () => {
-  const atCap = team({
-    pA: bot('pA', { managers: ['leadA'] }),
-    pUnassigned: bot('pUnassigned', { createdBy: null }),
-    pNoCreator: bot('pNoCreator', { createdBy: null }),
-    pDirect: bot('pDirect', { createdBy: null }),
-    // pB and pChain do not count toward the cap.
-  })
-  const belowCap = team({
-    pA: bot('pA', { managers: ['leadA'] }),
-    pUnassigned: bot('pUnassigned', { managers: ['leadA'] }),
-    pNoCreator: bot('pNoCreator', { managers: ['leadB'] }),
-    pDirect: bot('pDirect', { createdBy: null }),
-  })
-  assert.deepEqual(directCheck(belowCap, 'pA', { category: 'research' }), { ok: true })
-  assert.deepEqual(directCheck(belowCap, 'pA', { category: 'thinking' }), { ok: true })
-  const cap = directCheck(atCap, 'pA', { category: 'research' })
-  assert.equal(cap.ok, false)
-  assert.equal(cap.reason, 'cap')
-  assert.equal(cap.code, 'bot/direct-cap')
-  assert.equal(cap.message, `Anbot can lead at most ${DIRECT_CAP} professional Bots directly; this one would be one more. Give it to a lead instead.`)
-  for (const category of [undefined, 'industry', 'product']) {
-    const refused = directCheck(belowCap, 'pA', { category })
-    assert.equal(refused.ok, false)
-    assert.equal(refused.reason, 'category')
-    assert.equal(refused.code, 'bot/direct-category')
-  }
-  assert.equal(DIRECT_CAP, 3)
-  assert.equal(directCategoryEligible('research'), true)
-  assert.equal(directCategoryEligible('thinking'), true)
-  assert.equal(directCategoryEligible('industry'), false)
-  assert.equal(directCategoryEligible(undefined), false)
 })
 
 // One stage per row of the table in docs/plans/2026-12-03-evolution-and-grades.md §10.3.

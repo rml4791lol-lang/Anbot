@@ -371,6 +371,78 @@ test('old data above the direct cap loads and stays listed instead of being dele
   assert.deepEqual(pyramidOf(rt.state).unassigned.map(b => b.id), ['p4'])
 })
 
+test('only the user or Anbot name a new Bot\'s whole managers list; a lead names itself', async (t) => {
+  const { tool, call, state, created, stop } = start(DIRECT_BELOW)
+  t.after(stop)
+  const before = created()
+  // A lead cannot hand a new Bot to another lead.
+  assert.match(
+    await tool('create_bot', { name: 'Other Lead', role: 'New', instructions: 'Work.', managers: ['leadB'], category: 'research' }, 'leadA'),
+    /^Could not create the Bot: Only the user or Anbot set the whole managers list; a lead may only name itself\.$/,
+  )
+  assert.equal(Object.values(state().bots).some(entry => entry.name === 'Other Lead'), false)
+  assert.equal(created(), before)
+  // A lead may name itself as the only manager.
+  assert.match(await tool('create_bot', { name: 'Own Lead', role: 'New', instructions: 'Work.', managers: ['leadA'], category: 'research' }, 'leadA'), /^Created Own Lead\./)
+  // Anbot and the user channel accept any valid list.
+  assert.match(await tool('create_bot', { name: 'Anbot Picks', role: 'New', instructions: 'Work.', managers: ['leadA', 'leadB'], category: 'research' }, 'anbot'), /^Created Anbot Picks\./)
+  const user = await call('create-bot', { name: 'User Picks', role: 'New', instructions: 'Work.', managers: ['leadA', 'leadB'], category: 'research' })
+  assert.equal(user.ok, true)
+  assert.deepEqual(user.value.managers, ['leadA', 'leadB'])
+})
+
+test('a lead\'s omitted managers list makes the Bot its own; the user and Anbot stay unassigned', async (t) => {
+  const { tool, call, state, rt, stop } = start(NO_DIRECT)
+  t.after(stop)
+  assert.match(await tool('create_bot', { name: 'Lead Own', role: 'New', instructions: 'Work.' }, 'leadA'), /^Created Lead Own\./)
+  const leadOwn = Object.values(state().bots).find(entry => entry.name === 'Lead Own')
+  assert.deepEqual(leadOwn.managers, ['leadA'])
+  assert.equal(directCountOf(rt.state), 0)
+  const user = await call('create-bot', { name: 'User Plain', role: 'New', instructions: 'Work.' })
+  assert.equal(user.value.managers, undefined)
+  assert.equal(directCountOf(rt.state), 1)
+  assert.match(await tool('create_bot', { name: 'Anbot Plain', role: 'New', instructions: 'Work.' }, 'anbot'), /^Created Anbot Plain\./)
+  const anbotPlain = Object.values(state().bots).find(entry => entry.name === 'Anbot Plain')
+  assert.equal('managers' in anbotPlain, false)
+  assert.equal(directCountOf(rt.state), 2)
+})
+
+test('a lead\'s omitted list is the lead\'s Bot, so the Anbot-direct cap does not apply', async (t) => {
+  const { tool, state, rt, stop } = start(DIRECT_AT_CAP)
+  t.after(stop)
+  assert.equal(directCountOf(rt.state), 3)
+  assert.match(await tool('create_bot', { name: 'Lead Own At Cap', role: 'New', instructions: 'Work.' }, 'leadA'), /^Created Lead Own At Cap\./)
+  const own = Object.values(state().bots).find(entry => entry.name === 'Lead Own At Cap')
+  assert.deepEqual(own.managers, ['leadA'])
+  assert.equal(directCountOf(rt.state), 3)
+})
+
+test('a duplicate of a counted Bot without an eligible category is refused; a lead\'s copy is allowed', async (t) => {
+  const team = {
+    ...TEAM,
+    bots: {
+      ...TEAM.bots,
+      p1: bot('p1', 'Writer', { managers: ['anbot'], category: 'industry' }),
+      p2: bot('p2', 'Coder', { managers: ['leadA'], category: 'industry' }),
+      p3: bot('p3', 'Scout', { managers: ['leadA'], category: 'research' }),
+      p4: bot('p4', 'Tester', { managers: ['leadB'], category: 'research' }),
+    },
+  }
+  const { call, created, stop } = start(team)
+  t.after(stop)
+  const before = created()
+  const refused = await call('duplicate-bot', { id: 'p1' })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error.code, 'bot/direct-category')
+  assert.match(refused.error.message, /Anbot only leads research and thinking Bots directly; Writer copy's fixed category is industry/)
+  assert.equal(created(), before)
+  // A lead's industry Bot is not counted, so its copy is allowed.
+  const led = await call('duplicate-bot', { id: 'p2' })
+  assert.equal(led.ok, true)
+  assert.deepEqual(led.value.managers, ['leadA'])
+  assert.equal(led.value.category, 'industry')
+})
+
 test('creating a professional Bot without a lead is refused at the cap, naming both ways out', async (t) => {
   const { tool, call, created, state, stop } = start(DIRECT_AT_CAP)
   t.after(stop)
