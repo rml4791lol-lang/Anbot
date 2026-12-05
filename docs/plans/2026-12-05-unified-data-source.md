@@ -7,16 +7,14 @@
 
 ## 为什么
 
-今天同一个团队的长期知识散在几处：`ds-bot/src/host/memory.js` 的 Markdown 记忆、Bot 的 `spec` 岗位契约、项目里的 `.ds-bot/standards.json` 与 `changes.jsonl`，术语只在仓库的 `GLOSSARY.md` 里，文档没有统一的读写口。记忆有单一写入者（ADR-006）和四种读法，但没有项目作用域，也没有跨设备合并。第 1 批要做的不是第四个库，而是一个入口、一套记录格式和一条可验证的合并路径。
+今天同一个团队的长期知识散在几处：`ds-bot/src/host/memory.js` 的 Markdown 记忆、Bot 的 `spec` 岗位契约、项目里的 `.ds-bot/standards.json`、数据目录里的 `project-records/changes.jsonl`，术语只在仓库的 `GLOSSARY.md` 里，文档没有统一的读写口。记忆有单一写入者（ADR-006）和四种读法，但没有项目作用域，也没有跨设备合并。第 1 批要做的不是第四个库，而是一个入口、一套记录格式和一条可验证的合并路径。
 
 ## 已定的行为
 
 出处标在每条后面。
 
 - 记忆、术语、知识、文档在同一个本地库；作用域分层（Anbot 自己的、每个项目的）；可迁移、能互看、定期合并同步。（地图层 §5）
-- 统一数据源做成插件、模块化，存储藏在接口后面，架构以后能换；第一版按「文件优先的 Markdown 库」：一条一个文件、带稳定 ID；索引可重建。（#82 范围；地图层「设计选择（草案）」）
-- 多设备合并：按 ID 幂等、字段级取新、冲突留成文件给人看、删除写墓碑；CRDT 不当真源。（#82 范围；地图层「设计选择（草案）」）
-- Bot 通过 DSH 原生的 skill 和文件读取来用它，不往提示词里塞；术语表独立成原子条目，每个领域一份摘要，由 skill 强制先读。（地图层「设计选择（草案）」）
+- 统一数据源做成插件、模块化，存储藏在接口后面，架构以后能换。（#82 范围；地图层 §5）
 - 记忆只有一个写入权威；Canonical 格式是 Markdown 加追加日志；不引入向量数据库。（ADR-006）
 - 外部代码采纳要版本、来源路径、许可、依赖、集成方式、测试证据、迁移与回滚、`NOTICE` 和登记（ADR-013）。术语、字段名以 `GLOSSARY.md` 与数据契约为准（ADR-021）。
 
@@ -26,7 +24,7 @@
 - 召回：`memory-search.js` 的 `rankEntries` 在内存里按 BM25 排序；`chat-index.js` 用 SQLite FTS5 索引聊天正文，是现成的可重建索引先例。
 - 没有项目作用域的记忆：`memory.js` 的 scope 只有 `team`、`group`、`bot`；`<Anbot 数据目录>/memory/` 下没有 `projects/`。
 - 没有术语库：仓库根 `GLOSSARY.md` 是产品词表；运行时没有 `glossary/` 目录，也没有「先读术语」的 skill。
-- 项目记录：`ds-bot/src/host/project-records.js` 把 `changes.jsonl` 写在 `<Anbot 数据目录>/project-records/<项目>/`，不写项目目录；`overview-insights.js` 只读项目里的 `.ds-bot/quality.json` 与 `.ds-bot/standards.json`。
+- 项目记录：`ds-bot/src/host/project-records.js` 把单账本写在 `<Anbot 数据目录>/project-records/changes.jsonl`，项目状态快照写在 `project-records/state/<hash>.json`；代码注释明确账本不写项目目录。`overview-insights.js` 只读项目里的 `.ds-bot/quality.json` 与 `.ds-bot/standards.json`。
 - 没有合并器：仓库里没有多设备同步代码；`state.json` 是单机状态。
 
 ## 设计选择（草案）
@@ -36,7 +34,9 @@
 ### 1. 插件边界与接口
 
 - 一个插件、若干模块：`memory`、`knowledge`、`glossary`、`docs`、`index`、`sync`。第一版存储用文件系统；调用方只认接口。
-- 接口是宿主上的一个服务（提案名 `dataSource`），方法只有五个：`get(scope, id)`、`put(scope, record)`、`list(scope, filter)`、`search(scope, query, limit)`、`merge(scope, records)`。返回值带 `id`、`contentHash`、`updatedAt`；写失败要能回滚，不半写。
+- 接口是宿主上的一个服务（提案名 `dataSource`），方法只有五个：`get(scope, id)`、`put(scope, record)`、`list(scope, filter)`、`search(scope, query, limit)`、`merge(scope, records)`。删除不设第六个方法：墓碑就是 `put` 一条 `deleted: true` 的记录，由 `merge` 处理。返回值带 `id`、`contentHash`、`updatedAt`；写失败要能回滚，不半写。
+- 第一版按「文件优先的 Markdown 库」：新条目一条一个文件、带稳定 ID、索引可重建；这是 #79 留给本说明的默认，不是定案（见待定第 8 条）。
+- 多设备合并按四条规则：按 ID 幂等、字段级取新、冲突留文件、删除写墓碑；CRDT 不当真源（地图层草案）。
 - `memory.js` 继续是记忆的唯一写入者（ADR-006）；`dataSource` 的记忆模块只做适配，不另存一份。迁移前，接口把现有 `memory/` 目录当作记忆模块的存储；迁移后，文件位置可换而接口不变。
 - 知识、文档、术语由 `dataSource` 直接写；文档原文只追加，不就地改；知识条目可变，走标准记录。
 
@@ -46,11 +46,12 @@
 <Anbot 数据目录>/library/
   INDEX.md                     # 人读的总索引，生成物，不手改
   scopes/anbot/                # Anbot 自己的
-    MEMORY.md                  # 常驻摘要（索引）
+    INDEX.md  MEMORY.md        # 总索引 / 常驻摘要
     knowledge/  docs/  glossary/
   scopes/projects/<projectId>/ # 每个项目
-    MEMORY.md  knowledge/  docs/  glossary/  library/
+    INDEX.md  MEMORY.md  knowledge/  docs/  glossary/
   scopes/shared/               # 跨项目共用：术语、参考文档
+    INDEX.md
   conflicts/                   # 合并冲突，留给人看
   .index/                      # 可重建的检索索引
 ```
@@ -77,15 +78,16 @@ deleted: false
 正文；一条记录只讲一件事。链接用 [[id]] 或相对路径。
 ```
 
-- `id` 是稳定 ID，永不复用；新记录用 UUIDv7，迁移保留现有记忆的短 id 作为 `id` 的别名，直到该记录被重写。`type` 决定访问策略，`scope` 决定可见范围。
+- `id` 是稳定 ID，永不复用；新记录用 UUIDv7，迁移保留现有记忆的短 id 作为 `id` 的别名，直到该记录被重写。导入前要查重：短 id 与已有 UUID 冲突就拒绝并报告，不静默合并。`type` 决定访问策略，`scope` 决定可见范围。
 - 一条记录只讲一件事；文档（`type: doc`）存原文与摘要，不把原文拆成知识条目。术语是 `type: term` 的原子条目，字段固定：`term`、`aliases`、`definition`、`domain`。
-- `INDEX.md` 每目录一份，由记录生成；索引过期时以文件为准重建。
+- `INDEX.md` 在根和每个 scope 各一份，由记录生成；索引过期时以文件为准重建。
 
 ### 3. 作用域与读取顺序
 
 - 知识、文档、术语有三个作用域：`anbot`（全局，Anbot 自己）、`project:<id>`（一个项目）、`shared`（跨项目共用）。群聊和单个 Bot 的私有记忆继续由 `memory.js` 的 `group`、`bot` scope 管，不提升为库的顶层。
 - 读取从最具体到最宽：`project` → `shared` → `anbot`；同 id 只取最具体的一份。写入必须显式给 scope，不能「就近猜」。
-- 术语先读：领域 skill 在开工前加载 `glossary` 摘要；没有摘要时读该领域的 `GLOSSARY.md`。摘要由记录生成，不手写第二份。
+- 术语先读：领域 skill 在开工前加载 `glossary` 摘要；没有摘要时读该领域的 `GLOSSARY.md`。摘要由记录生成，不手写第二份。术语条目是独立原子记录，这是草案的默认形状。
+- 项目术语的真源是项目里的 `.anbot/glossary/*.md`；`scopes/projects/<id>/glossary/` 是导入后的只读视图。项目未信任时不导入。
 - 某项知识从项目提升到 `shared` 或 `anbot` 是显式动作，带来源和批准记录；不自动提升。
 
 ### 4. 索引可重建
@@ -96,7 +98,7 @@ deleted: false
 
 ### 5. 多设备合并（四条规则，各一个最小例子）
 
-设备用 `device-a`、`device-b` 代表；合并器只认记录，不认机器名。
+设备用 `device-a`、`device-b` 代表；同步器 = 传输 + 合并器，合并器只做下面的四条规则，不认机器名。
 
 - **按 ID 幂等**：同一 id、同一 `contentHash` 的记录再次到达是空操作。例：`device-a` 把记录 `R1` 推两次，第二次不改文件、不改索引。
 - **字段级取新**：逐字段比较 `updated.<field>.at`，每个字段取较新的一份。例：`device-a` 在 09:00 改 `title`，`device-b` 在 10:00 改 `body`；合并后 `title` 取 a、`body` 取 b，两边都不丢。
@@ -116,7 +118,7 @@ deleted: false
 
 - 字段级时间戳依赖每台设备的时钟；时钟错乱时只能落到冲突文件，不能自动判新旧。
 - 一条一个文件在大量小条目时目录会很大；本轮先接受，索引和分目录缓解。
-- SQLite FTS5 对中文短词弱，仍需 `memory-search.js` 的 BM25 兜底。
+- SQLite FTS5 对中文短词弱，仍需 `memory-search.js` 的 BM25 兜底；FTS5 在中文语料上的 trigram 行为要在实现时验证，不行就整段改用 BM25。
 - 记忆迁移前，接口看到的是现有 `memory/` 的挂载视图；迁移本身未做，路径变更会影响外部脚本。
 - 多设备合并没有真实实现，四条规则只是设计；第一次落地要拿两台设备各改一次做验收（#82）。
 - 文档二进制（PDF、图片）不在 Markdown 正文里，只存路径和 sidecar；可迁移性弱于纯文本。
@@ -125,13 +127,14 @@ deleted: false
 
 要负责人拍板的，每条给一个建议默认：
 
-1. 记忆迁移：本轮先挂载现有 `memory/`（推荐），还是同批搬到 `library/scopes/`。默认：先挂载。
+1. 项目记忆放文件夹还是数据目录：推荐留数据目录，按 project id / 仓库哈希关联；随文件夹走的只有 `.anbot/` 的术语、规范、工作流。记忆迁移：本轮先挂载现有 `memory/`，还是同批搬到 `library/scopes/`。默认：数据目录 + 先挂载。
 2. 接口的形态：宿主服务 `dataSource`（推荐），还是直接给 Bot 一个 skill 加文件读取。默认：服务 + skill。
 3. 检索索引：SQLite FTS5（推荐，已有先例），还是继续纯内存 BM25。默认：FTS5 + BM25 兜底。
 4. 作用域读取顺序：project → shared → anbot（推荐），还是 anbot 优先。默认：最具体优先。
 5. 冲突判新旧：时间戳（推荐），还是内容哈希加人工确认。默认：时间戳。
 6. 设备身份：安装时生成的匿名 device id（推荐），还是用户命名。默认：匿名 id。
 7. `docs/` 原文是否允许就地改：只追加（推荐），还是允许覆盖。默认：只追加。
+8. 第一版存储：文件优先 Markdown 库（推荐默认，不当定案），还是先做另一种后端。默认：文件优先。
 
 ## 变更
 
