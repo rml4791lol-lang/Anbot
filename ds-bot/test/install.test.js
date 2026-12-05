@@ -201,7 +201,8 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on session/event',
     'effect ds-bot: usage counts timer',
     'effect ds-bot: dsh update install',
-    // workflow-runs.js: the start gate, the index of runs, and the restart read-back.
+    // workflow-runs.js: the calling rules, the start gate, the index of runs, and the restart read-back.
+    'prompt bot-workflow 10315',
     'on tools/pre-execute',
     'on tools/pre-execute',
     'on tools/result',

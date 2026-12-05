@@ -38,6 +38,22 @@ const NOT_IN_BACKGROUND = 'In Anbot a workflow runs in the background so the cha
 const IN_GROUP = 'Start workflows in your own chat, not in a group chat.'
 const NESTED = 'A subagent cannot start a workflow.'
 const LOCAL_AGENT = 'This Bot runs on a local agent, which has no workflow tool.'
+// The short calling rules every Bot that has the workflow tool gets. The long form is the
+// `anbot-workflow-authoring` skill; this segment only says when to call and how to start.
+const WORKFLOW_RULES = `# Working with workflows
+
+Call \`workflow\` only when the user asks for a workflow, or when a workflow mounted on you matches the task. For one or two delegations, use plain subagent calls.
+
+A mounted definition is a saved script with declared parameters: \`workflow_list\` shows what the user mounted on you, and \`workflow_run\` starts one by name with its arguments. The user confirms every start.
+
+Run scripts in the background (\`run_in_background: true\`). Keep the body small and name each phase:
+
+phase("Collect")
+const notes = await parallel(args.items.map((item) => () => agent(\`Read \${item}\`, { label: item })))
+phase("Report")
+return { notes }
+
+Write phases, labels and the returned report in the user's language. Load the \`anbot-workflow-authoring\` skill before writing or changing a workflow.`
 
 const sessionOf = agent => agent?.session?.id ?? agent?.id
 const text = value => typeof value === 'string' && value.trim() !== '' ? value : undefined
@@ -133,6 +149,14 @@ export function install(rt) {
   const runDetails = new Map()
   let saving
   const definitionsDir = () => (typeof rt.home === 'string' ? join(rt.home, 'workflows') : undefined)
+  // Its own segment, like `feature-packs`: what the Bot needs to call a workflow, short
+  // enough that every prompt does not pay for the full authoring guide.
+  ctx.systemPrompt?.section?.({
+    name: 'bot-workflow',
+    order: 10315,
+    interpolate: false,
+    text: context => workflowRulesText(context?.agent?.id, context?.agent),
+  })
   const keyOf = (sessionId, callId) => JSON.stringify([sessionId, callId])
   const keepFor = (map, key, value) => {
     const previous = map.get(key)
@@ -178,7 +202,32 @@ export function install(rt) {
     return definitionScopes({ productDir, projectDir, globalDir: definitionsDir() })
   }
   const mountsOf = bot => (Array.isArray(bot?.workflowMounts) ? bot.workflowMounts : [])
+  // A Bot made from a professional preset starts with that preset's recipes in its
+  // catalog; the user may turn any of them always-on or remove them. The product folder
+  // name is the preset id, and the record binds the file bytes like any product mount.
+  const presetMounts = (preset) => {
+    if (typeof preset !== 'string' || preset === '') return []
+    const productDir = typeof rt.productWorkflowsDir === 'string' ? rt.productWorkflowsDir : defaultProductWorkflowsDir()
+    const scope = definitionScopes({ productDir }).find(item => item.source === 'product' && item.preset === preset)
+    if (scope === undefined) return []
+    const mountedAt = Date.now()
+    return listScopedDefinitions([scope]).map(def => ({
+      name: def.name,
+      definitionId: def.id,
+      source: 'product',
+      preset,
+      mode: 'catalog',
+      hash: def.hash,
+      mountedAt,
+    }))
+  }
   const botIdOfSession = sessionId => rt.selfOf?.(sessionId) ?? rt.taskOwners?.get(sessionId)?.botId
+  // Whether this Agent can see DSH's workflow tool at all: a preset without the tool
+  // gets no segment, and a group Session does not see the tool either.
+  const workflowToolVisible = (agent) => {
+    if (agent === undefined) return false
+    try { return ctx.tools?.get?.(WORKFLOW_TOOL, agent) !== undefined } catch { return false }
+  }
   const sourceOfMount = mount => ({
     name: mount.name,
     definitionId: mount.definitionId,
@@ -1009,6 +1058,17 @@ export function install(rt) {
     }
     return `${line}.`
   }
+  // The `bot-workflow` prompt segment: the calling rules and the smallest script template,
+  // only for a model Bot whose Session has the workflow tool. The eight team-rule sections
+  // stay as they are, and a group Session gets neither this nor `bot-workflows`.
+  function workflowRulesText(sessionId, agent) {
+    const botId = botIdOfSession(sessionId)
+    if (botId === undefined || rt.botOf?.(botId) === undefined) return ''
+    if (rt.groupOwners?.has(sessionId) || rt.taskOwners?.get(sessionId)?.roomId !== undefined) return ''
+    if (rt.isLocalAgentSession?.(sessionId) === true || rt.localAgentOf?.(rt.botOf(botId)) !== undefined) return ''
+    return workflowToolVisible(agent) ? WORKFLOW_RULES : ''
+  }
+
   // The `bot-workflows` prompt segment: only a Bot that has the workflow tool and is not in
   // a group sees it, and only while something is mounted. Always-mounted workflows take one
   // line each; catalog ones are only a count, and the Bot lists them with `workflow_list`.
@@ -1101,6 +1161,8 @@ export function install(rt) {
     workflowListTool,
     workflowRunTool,
     workflowSectionText,
+    workflowRulesText,
+    workflowPresetMounts: presetMounts,
     workflowRunCallDetail: (sessionId, callId) => runDetails.get(keyOf(sessionId, callId))?.detail,
     // The subagents of the runs on record: a stopped chat turn leaves them to their job.
     workflowChildIds: () => new Set([...records.values()].flatMap(record => [...record.members.values()].map(member => member.childId)).filter(childId => typeof childId === 'string')),
