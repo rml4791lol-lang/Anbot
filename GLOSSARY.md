@@ -44,6 +44,8 @@
 | plan | 套餐 | 一个团队当前在哪一档、什么时候开始；档位表在代码里，价格、额度和升级还没接 | `state.plan`（`ds-bot/src/host/store.js`、`plan.js`）；`plan` 只读接口（`ds-bot/src/host/channel.js`）；设计说明「已定的行为·套餐」；#103；这次做记录和页面（#103），价格和升级还没接 |
 | ticket | 工单 | 上层交给专业 Bot 的完整工作单元：目标、验收、证据、范围、预算、工具和文件夹；一张工单可以挂到路径的一个任务上（`openWork` 的 `goalTask`，`ds-bot/src/host/handoffs.js`，已有）；任务是路径上的一步，工单是交给专业 Bot 去做这一步的完整单元 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；`ds-bot/src/host/handoffs.js`；#81；这次做（#81） |
 | mandate | 授权 | 工单带的权限范围，和工单一起下去 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；这次做（#81） |
+| skill ledger | 技能台账 | 每张交给一个 Bot 的工单一行：派活时的技能短名单快照、这张工单真正加载过的技能、派活人写的本该用的技能、漏了的技能和工单最后的状态；只记事实，不算法熟练度 | `state.skillLedger`；`skill-ledger { botId }` 只读接口（`ds-bot/src/host/channel.js`）；`missedSkills`（`ds-bot/src/host/skill-ledger.js`）；#84；这次做（#84） |
+| expected skills | 本该用的技能 | 派活人认为这张工单该用的技能名（`delegate_work` 的 `expect_skills`，宿主里的 `openWork` 参数 `expectSkills`）；没给就空，不判漏 | `ds-bot/src/host/tools.js`、`ds-bot/src/host/handoffs.js`；#84；这次做（#84） |
 | norms layer | 规范层 | 每类交付物什么叫完成、要什么证据、怎么评的规范库 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
 | unified data source | 统一数据源 | 记忆、术语、知识、文档共用的本地库；按 Anbot 自己的和每个项目的分层 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
 | offer | 进化邀请 | 宿主算出的 2–3 个分支，用户选一个或者不进化 | 设计说明 §4、§6 的 `Offer`、`Branch`；还没接 |
