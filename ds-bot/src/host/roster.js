@@ -275,14 +275,18 @@ export function install(rt) {
     // A malformed contract is refused before any Session is made, like the shortlist.
     const contract = normalizeSpec(spec)
     const categoryValue = category === undefined ? undefined : cleanCategory(category)
-    const managersValue = managers === undefined ? undefined : cleanManagers(managers)
+    let managersValue = managers === undefined ? undefined : cleanManagers(managers)
     if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
     if (main && managersValue !== undefined) throw new Error('Only a professional Bot has managers')
     // The user and Anbot name a new Bot's whole managers list; another Main Bot may only
-    // name itself (the same rule updateBot applies to an existing list).
-    if (!main && managersValue !== undefined && actorId !== undefined && actorId !== API_ACTOR && actorId !== state.mainBotIds[0]) {
-      const lead = rt.isMain(actorId) ? actorId : undefined
-      if (lead === undefined || managersValue.length !== 1 || managersValue[0] !== lead) {
+    // name itself. If a lead names no list, the new Bot becomes the lead's own.
+    if (!main && actorId !== undefined && actorId !== API_ACTOR && actorId !== state.mainBotIds[0]) {
+      if (rt.isMain(actorId)) {
+        if (managersValue === undefined) managersValue = [actorId]
+        else if (managersValue.length !== 1 || managersValue[0] !== actorId) {
+          throw new Error('Only the user or Anbot set the whole managers list; a lead may only name itself.')
+        }
+      } else if (managersValue !== undefined) {
         throw new Error('Only the user or Anbot set the whole managers list; a lead may only name itself.')
       }
     }
