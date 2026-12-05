@@ -6,6 +6,7 @@ import { readAvatar } from './avatar.js'
 import { INBOX_READ_MAX } from './inbox.js'
 import { writeTeamBoard } from './team-board-feed.js'
 import { CATALOG_PACK_TOOLS, COLORS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
+import { WORKFLOW_LIST_TOOL, WORKFLOW_RUN_TOOL } from './workflow-runs.js'
 import { within } from './folders.js'
 import { missingFileRefs } from './claims.js'
 import { absoluteLinks } from './links.js'
@@ -1839,6 +1840,12 @@ export function install(rt) {
     if (!s.hasPacks) {
       for (const name of CATALOG_PACK_TOOLS) hidden.add(name)
     }
+    // Running a workflow by name follows the workflow tool: own chat or a background task
+    // outside a group, never a group round.
+    if (workflowInGroup(id)) {
+      hidden.add('workflow_run')
+      hidden.add('workflow_list')
+    }
     return hidden
   }
   // A workflow starts from a Bot's own chat or a background task outside a group
@@ -2383,6 +2390,7 @@ export function install(rt) {
     const target = exec.arguments?.target
     if (SCHEDULE_TARGET_TOOLS.includes(exec.name) && target !== undefined && target !== 'this_session') return SCHEDULE_TARGET_REFUSAL
     if (exec.name === 'workflow' && hiddenSessionTools(exec.agent.id).has('workflow')) return WORKFLOW_IN_GROUP
+    if ((exec.name === 'workflow_run' || exec.name === 'workflow_list') && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
     return DELEGATION_TOOLS.includes(exec.name) ? DELEGATION_REFUSAL : undefined
   })
   // Creation waits for this listener, so the Agent's first step already lacks the tool.
@@ -2763,6 +2771,32 @@ export function install(rt) {
       },
     }))
   }
+
+  // Running a saved workflow by name. The gates and the mount rules are in workflow-runs.js;
+  // both tools exist in a Bot's own chat and a background task, never in a group.
+  rt.teamTools.push(defineTool({
+    name: WORKFLOW_LIST_TOOL,
+    description: 'List the saved workflows mounted on you, with their description, when to use, parameters, source and content hash. Only mounted workflows can be run by name.',
+    parameters: {},
+    output,
+    async execute(_args, exec) {
+      if (typeof rt.workflowListTool !== 'function') return 'Workflows are unavailable here.'
+      return rt.workflowListTool(exec)
+    },
+  }))
+  rt.teamTools.push(defineTool({
+    name: WORKFLOW_RUN_TOOL,
+    description: 'Run a saved workflow mounted on you, by name, in the background. Only mounted workflows start, and the user confirms every start. Pass its parameters in args; declared defaults fill the rest.',
+    parameters: {
+      name: { type: 'string', required: true, description: 'Workflow name from workflow_list' },
+      args: { type: 'object', additionalProperties: true, description: 'Parameter values, by name' },
+    },
+    output,
+    async execute(args, exec) {
+      if (typeof rt.workflowRunTool !== 'function') throw new Error('Workflows are unavailable here.')
+      return rt.workflowRunTool(args, exec)
+    },
+  }))
 
   Object.assign(rt, { pickRoom, hideBotUnusedTools, syncScopedTools, syncScopedSession, hiddenTeamToolsFor, hiddenSessionTools, addTeamTool, removeTeamTool, reapplyToolMasks, resumePausedWork, cancelWorkByUser, abortWorkExecution })
 }

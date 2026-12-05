@@ -1,20 +1,95 @@
-// Saved workflow definitions on disk: `<Anbot home>/workflows/<id>.wf.js`.
-// Each file opens with a block comment holding plain JSON metadata (`name`, `description`,
-// optional `whenToUse`, `phases`, `args`), followed by the workflow script itself so both
-// users and Bots can open and edit it directly as JavaScript.
-import { randomUUID } from 'node:crypto'
+// Saved workflow definitions on disk. Three scopes hold them: `ds-bot/workflows/<preset>/`
+// ships with the package (read-only), `<Bot work folder>/.anbot/workflows/` belongs to a
+// project, and `<Anbot home>/workflows/` is global. Each file opens with a block comment
+// holding plain JSON metadata (`name`, `description`, optional `whenToUse`, `phases`,
+// `params`), followed by the workflow script itself so both users and Bots can open and
+// edit it directly as JavaScript. The header's sha256 is what a mount remembers.
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
-import { resolve, sep } from 'node:path'
+import { join, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { replaceFile } from './files.js'
 
 export const WORKFLOW_EXT = '.wf.js'
+export const WORKFLOW_SOURCES = ['product', 'project', 'global']
 const HEADER = /^\/\*\s*anbot-workflow\r?\n([\s\S]*?)\r?\n\*\/\r?\n?/
 const ID_RE = /^[\p{L}\p{N}][\p{L}\p{N}_-]{0,63}$/u
 const WIN_RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i
 const SCRIPT_MAX = 200_000
+const PARAM_TYPES = ['string', 'number', 'boolean', 'array', 'object']
 
 const text = value => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined)
 const plainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
+const clone = value => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)))
+const typeOf = value => (Array.isArray(value) ? 'array' : value === null ? undefined : typeof value)
+
+// `params` declares each input: its JSON type, an optional default, whether it is
+// required, and a short description. A hand-edited file with an unknown type keeps the
+// parameter and checks only that it is present.
+export function cleanParams(raw) {
+  if (!plainObject(raw)) return undefined
+  const out = {}
+  for (const [name, spec] of Object.entries(raw)) {
+    if (name === '' || !plainObject(spec)) continue
+    out[name] = {
+      ...(PARAM_TYPES.includes(spec.type) ? { type: spec.type } : {}),
+      ...(Object.hasOwn(spec, 'default') ? { default: clone(spec.default) } : {}),
+      ...(spec.required === true ? { required: true } : {}),
+      ...(text(spec.description) === undefined ? {} : { description: text(spec.description) }),
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+// A definition saved before `params` declared its input as one `args` object. Each of its
+// keys becomes a default, with the type its value has.
+export function paramsFromArgs(args) {
+  if (!plainObject(args)) return undefined
+  const out = {}
+  for (const [name, value] of Object.entries(args)) {
+    if (name === '') continue
+    out[name] = { ...(typeOf(value) === undefined ? {} : { type: typeOf(value) }), default: clone(value) }
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+// The parameters a definition declares, or the defaults its old `args` stood for.
+export function definitionParams(def) {
+  return cleanParams(def?.params) ?? paramsFromArgs(def?.args)
+}
+
+// The values a run starts with when the caller names none.
+export function defaultsOf(def) {
+  const out = {}
+  for (const [name, spec] of Object.entries(definitionParams(def) ?? {})) {
+    if (Object.hasOwn(spec, 'default')) out[name] = clone(spec.default)
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+const article = type => (/^[aeiou]/.test(type) ? `an ${type}` : `a ${type}`)
+const typeMatches = (type, value) => typeOf(value) === type
+
+// Fills a run's input from the declaration and the values the caller gave, and names
+// every missing required or wrongly typed item. Undeclared values pass through, so a
+// script reads what a caller added beyond its declaration.
+export function prepareArgs(def, given) {
+  const declared = cleanParams(def?.params) ?? {}
+  const supplied = plainObject(given) ? given : {}
+  const out = { ...defaultsOf(def) }
+  for (const [name, value] of Object.entries(supplied)) out[name] = clone(value)
+  const problems = []
+  for (const [name, spec] of Object.entries(declared)) {
+    if (!Object.hasOwn(out, name)) {
+      if (spec.required === true) problems.push(`parameter "${name}" is required`)
+      continue
+    }
+    if (spec.type !== undefined && !typeMatches(spec.type, out[name])) {
+      problems.push(`parameter "${name}" must be ${article(spec.type)}`)
+    }
+  }
+  return { args: Object.keys(out).length > 0 ? out : undefined, problem: problems.length > 0 ? problems.join('; ') : undefined }
+}
 
 // A device name Windows reserves is no file name, extension or not.
 export const validDefinitionId = id => typeof id === 'string' && ID_RE.test(id) && !WIN_RESERVED.test(id)
@@ -59,13 +134,14 @@ function cleanPhases(phases) {
   return out
 }
 
-export function formatDefinition({ name, description, whenToUse, phases, args, script }) {
+export function formatDefinition({ name, description, whenToUse, phases, params, args, script }) {
+  const declared = cleanParams(params) ?? paramsFromArgs(args)
   const meta = {
     name: text(name) ?? 'workflow',
     ...(text(description) === undefined ? {} : { description: text(description) }),
     ...(text(whenToUse) === undefined ? {} : { whenToUse: text(whenToUse) }),
     ...(cleanPhases(phases).length > 0 ? { phases: cleanPhases(phases) } : {}),
-    ...(plainObject(args) ? { args } : {}),
+    ...(declared === undefined ? {} : { params: declared }),
   }
   // Escape any `*/` inside JSON strings so the header block comment can never break early.
   const json = JSON.stringify(meta, null, 2).replaceAll('*/', '*\\/')
@@ -93,19 +169,22 @@ export function parseDefinition(raw, fallbackId) {
     description: text(meta.description) ?? '',
     ...(text(meta.whenToUse) === undefined ? {} : { whenToUse: text(meta.whenToUse) }),
     phases: cleanPhases(meta.phases),
+    ...(cleanParams(meta.params) === undefined ? {} : { params: cleanParams(meta.params) }),
     ...(plainObject(meta.args) ? { args: meta.args } : {}),
     script: script.trimEnd(),
   }
 }
 
-const summaryOf = (def, updatedAt) => ({
+const summaryOf = (def, updatedAt, hash) => ({
   id: def.id,
   name: def.name,
   description: def.description,
   ...(def.whenToUse === undefined ? {} : { whenToUse: def.whenToUse }),
   phases: def.phases,
-  hasArgs: def.args !== undefined,
+  ...(definitionParams(def) === undefined ? {} : { params: definitionParams(def) }),
+  hasArgs: definitionParams(def) !== undefined,
   updatedAt,
+  ...(hash === undefined ? {} : { hash }),
 })
 
 export function readDefinition(dir, id) {
@@ -114,13 +193,15 @@ export function readDefinition(dir, id) {
   let raw
   let updatedAt = 0
   try {
-    raw = readFileSync(file, 'utf8')
+    raw = readFileSync(file)
     updatedAt = Math.round(statSync(file).mtimeMs)
   } catch (error) {
     if (error?.code === 'ENOENT') return null
     throw error
   }
-  return { ...parseDefinition(raw, id), updatedAt }
+  const source = raw.toString('utf8')
+  const hash = createHash('sha256').update(raw).digest('hex')
+  return { ...parseDefinition(source, id), updatedAt, hash }
 }
 
 export function listDefinitions(dir) {
@@ -139,10 +220,10 @@ export function listDefinitions(dir) {
     if (!validDefinitionId(id)) continue
     try {
       const def = readDefinition(dir, id)
-      if (def !== null) out.push(summaryOf(def, def.updatedAt))
+      if (def !== null) out.push(summaryOf(def, def.updatedAt, def.hash))
     } catch { /* skip unreadable file rather than failing the whole list */ }
   }
-  return out.sort((a, b) => b.updatedAt - a.updatedAt || a.name.localeCompare(b.name))
+  return out.sort((a, b) => b.updatedAt - a.updatedAt || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
 }
 
 export async function saveDefinition(dir, input, { overwrite = false } = {}) {
@@ -165,7 +246,7 @@ export async function saveDefinition(dir, input, { overwrite = false } = {}) {
   const target = definitionPath(dir, id)
   const existing = readDefinition(dir, id)
   if (existing !== null && overwrite !== true) {
-    return { saved: false, exists: true, id, existing: summaryOf(existing, existing.updatedAt) }
+    return { saved: false, exists: true, id, existing: summaryOf(existing, existing.updatedAt, existing.hash) }
   }
   mkdirSync(dir, { recursive: true })
   const content = formatDefinition({
@@ -173,11 +254,12 @@ export async function saveDefinition(dir, input, { overwrite = false } = {}) {
     description: input.description,
     whenToUse: input.whenToUse,
     phases: input.phases,
+    params: input.params,
     args: input.args,
     script,
   })
-  // Two saves in one millisecond get two files, and replacing over an existing file is
-  // retried where Windows keeps a just-closed file busy for a moment (files.js).
+  // Replacing over an existing file is retried where Windows keeps a just-closed file
+  // busy for a moment (files.js).
   const tmp = `${target}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`
   try {
     writeFileSync(tmp, content, 'utf8')
@@ -187,7 +269,7 @@ export async function saveDefinition(dir, input, { overwrite = false } = {}) {
     throw error
   }
   const saved = readDefinition(dir, id)
-  return { saved: true, definition: summaryOf(saved, saved.updatedAt) }
+  return { saved: true, definition: summaryOf(saved, saved.updatedAt, saved.hash) }
 }
 
 export function removeDefinition(dir, id) {
@@ -204,4 +286,66 @@ export function removeDefinition(dir, id) {
     throw error
   }
   return { removed: true, id }
+}
+
+// The recipes that ship with the package, one folder per professional preset.
+export const defaultProductWorkflowsDir = () => fileURLToPath(new URL('../../workflows', import.meta.url))
+
+// The three scopes in the order a name is resolved: product first, then project, then
+// global, so a project or global file can never shadow a product recipe.
+export function definitionScopes({ productDir, projectDir, globalDir } = {}) {
+  const scopes = []
+  if (typeof productDir === 'string') {
+    let entries = []
+    try {
+      entries = readdirSync(productDir, { withFileTypes: true })
+    } catch (error) {
+      if (error?.code !== 'ENOENT') throw error
+    }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (entry.isDirectory()) scopes.push({ source: 'product', preset: entry.name, dir: join(productDir, entry.name) })
+    }
+  }
+  if (typeof projectDir === 'string') scopes.push({ source: 'project', dir: projectDir })
+  if (typeof globalDir === 'string') scopes.push({ source: 'global', dir: globalDir })
+  return scopes
+}
+
+export function listScopedDefinitions(scopes) {
+  const out = []
+  for (const scope of scopes) {
+    try {
+      for (const item of listDefinitions(scope.dir)) {
+        out.push({ ...item, source: scope.source, ...(scope.preset === undefined ? {} : { preset: scope.preset }) })
+      }
+    } catch { /* a scope that cannot be read contributes nothing to the list */ }
+  }
+  return out
+}
+
+// The first definition with that name (or that id in that source) in scope order.
+export function resolveDefinition(scopes, { name, id, source, preset } = {}) {
+  const wantedName = text(name)
+  const wantedId = validDefinitionId(id) ? id : undefined
+  if (wantedName === undefined && wantedId === undefined) return null
+  for (const scope of scopes) {
+    if (source !== undefined && scope.source !== source) continue
+    if (preset !== undefined && scope.preset !== preset) continue
+    if (wantedId !== undefined) {
+      const def = readDefinition(scope.dir, wantedId)
+      if (def !== null && (wantedName === undefined || def.name === wantedName)) {
+        return { ...def, source: scope.source, ...(scope.preset === undefined ? {} : { preset: scope.preset }) }
+      }
+      continue
+    }
+    let matches
+    try {
+      matches = listDefinitions(scope.dir).filter(item => item.name === wantedName)
+    } catch { continue }
+    for (const match of matches) {
+      const def = readDefinition(scope.dir, match.id)
+      if (def !== null) return { ...def, source: scope.source, ...(scope.preset === undefined ? {} : { preset: scope.preset }) }
+    }
+  }
+  return null
 }

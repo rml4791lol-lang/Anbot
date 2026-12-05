@@ -481,7 +481,11 @@ test('saved workflow definitions round-trip as .wf.js files, guard names, and as
   assert.equal(parsed.name, 'Check /* tricky */')
   assert.equal(parsed.description, 'handles */ safely')
   assert.deepEqual(parsed.phases, [{ title: 'Pick', detail: 'sample' }])
-  assert.deepEqual(parsed.args, { repos: ['a', 'b'] })
+  // A new definition declares its input as params with defaults; it writes no `args`.
+  assert.equal(raw.includes('"args"'), false)
+  assert.deepEqual(parsed.params, {
+    repos: { type: 'array', default: ['a', 'b'] },
+  })
   assert.equal(parsed.script, "phase('Pick')\nreturn args.repos.length")
   // Save, detect name collision, overwrite explicitly, list, read and remove.
   const first = await saveDefinition(dir, { name: 'Daily check', description: 'v1', phases: [{ title: 'Read' }], script: 'return 1' })
