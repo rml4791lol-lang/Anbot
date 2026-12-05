@@ -370,3 +370,21 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The three counts read the roster, DSH's schedule list and the folders saved on Bot records; they are counts, not allowances.
   - A later upgrade flow adds a write path and a real price source without changing the page's shape.
 - **Reopen condition:** The owner decides a tier, a price, a billing period, a limit, or the upgrade flow.
+
+## ADR-034 — The intent reader runs before the turn, classifies itself, and is capped by day
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #113 puts one reader before any work is assigned: it reads the user's message once, says what they want, for what, under what limits, what is missing, who should take it, and what could go wrong. The brief leaves the trigger, the chat/task split, the default, the daily cap and the correction's effect to be decided by best practice.
+- **Decision:**
+  1. Trigger: a user message in Anbot's or a lead's own private chat, at the first step of its turn (`agent/pre-step`, step 1), before the model sees it. Group chats, subagents, background tasks and professional Bots' chats never call it. It reads once per turn.
+  2. The call classifies itself. `kind: 'chat'` keeps one record line, makes no card and hands nothing on; a task answer makes the card and the `intent` a work carries. An output the fixed format cannot read keeps one line with the error and makes no card.
+  3. The call is one model call outside every agent loop, with no tools and no acting. Its model is the receiving Bot's own API route, else the team default.
+  4. Default on, because it guards against assigning the wrong work; the user can turn it off in Settings (`intent-set`).
+  5. A daily cap (`tokensPerDay`, default 50,000) counts the real usage the provider reports, resets at local midnight, and a turn that would start over it does not call. `intent-set` changes both the switch and the cap.
+  6. Result: one `intent` session event plus one record in `state.intents`; the chat shows a `kind: 'intent'` card for a task. The lead comes from the roster and must be a Main Bot; uncertainty is `null` with a reason.
+  7. Correction: `intent-correct` is a user-channel write only; it appends a line and updates the intent and every open or closed work made from it. The corrected words win.
+- **Consequences:**
+  - A user message in a Main Bot's private chat waits for one extra model call before its turn; the daily cap bounds the cost.
+  - A chat read is never silent: one record line stays in `state.intents` and in the session log.
+  - Analysis failures never fail the user's turn; they leave a line.
+- **Reopen condition:** The owner moves the trigger, the default, the daily cap, or the correction's effect; or the interface half needs a different card shape.

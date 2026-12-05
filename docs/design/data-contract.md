@@ -430,21 +430,37 @@
 
 ## Intent reader（解读）
 
+解读那次调用按固定格式返回 `{ version, kind, wants, object, constraints, missing, lead, risks }`；宿主补上 `id`、`at`、`sessionId`、`turn`、`tokens`，在 `state.intents` 里记一条、在会话里记一个 `intent` 事件。`version` 是 1。回 `kind: 'chat'` 的只记一行；回任务格式的既是一张卡，也是工单带走的 `intent`。
+
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | issue #113；每次解读一条 | 这次做（#113） |
-| `at` | `number` | issue #113 | 这次做（#113） |
-| `sessionId` | `string` | issue #113；发起派活的会话 | 这次做（#113） |
-| `want` | `string` | issue #113「我想要什么」 | 这次做（#113） |
+| `id` | `string` | issue #113；每次解读一条；`randomUUID()`（`ds-bot/src/host/intent.js`） | 这次做（#113） |
+| `at` | `number` | `intent.js`；Unix 毫秒 | 这次做（#113） |
+| `sessionId` | `string` | `intent.js`；发起派活的会话 | 这次做（#113） |
+| `turn` | `number` | `intent.js`；读到它的那一轮 | 这次做（#113） |
+| `kind` | `'chat' \| 'task' \| 'unreadable'` | `intent.js`；闲聊只留一行，任务出卡，读不懂也只留一行 | 这次做（#113） |
+| `wants` | `string` | issue #113「我想要什么」；`intent.js`、`state.intents`、`work.intent` | 这次做（#113） |
 | `object` | `string` | issue #113「对象是什么」 | 这次做（#113） |
 | `constraints` | `string[]` | issue #113「有什么约束」 | 这次做（#113） |
 | `missing` | `string[]` | issue #113「还缺什么」 | 这次做（#113） |
-| `assignee` | `string` | issue #113「该交给谁」；接手的负责人或专业 Bot | 这次做（#113） |
+| `lead` | `{ botId: string \| null, reason: string }` | issue #113「该交给谁」；`botId` 必须是名册里的主 Bot，Anbot 自己接就填 Anbot；拿不准是 `null` 并写原因 | 这次做（#113） |
 | `risks` | `string[]` | issue #113「有什么风险」 | 这次做（#113） |
+| `tokens` | `number` | `intent.js`；这次调用按 provider 的 usage 记的总 token | 这次做（#113） |
 | `corrected` | `boolean` | issue #113；结果给我看一眼，我能当场纠正 | 这次做（#113） |
-| `corrections` | `string[]` | issue #113；当场改了什么 | 这次做（#113） |
+| `corrections` | `string[]` | issue #113；当场改了什么；纠正过的以纠正后的为准 | 这次做（#113） |
 
-英文名定为 `intent reader`，中文名「解读」，出现在发起派活的对话里、派活之前的一张卡；结果同时交给接手的负责人（ADR-021、词表）。简单聊天不触发；每轮和每天有上限（issue #113）。
+英文名定为 `intent reader`，中文名「解读」，出现在发起派活的对话里、派活之前的一张卡；结果同时交给接手的负责人（ADR-021、ADR-034、词表）。解读是一次没有工具的模型调用；默认开着，每天有 token 上限，用户可以在设置里关掉（issue #113）。
+
+`POST /api/bot` 的四个接口：
+
+| endpoint | 入参 | 返回 |
+|---|---|---|
+| `intent-config`（读） | `{ botId? }` | `{ on, tokensPerDay, day, used, defaultTokensPerDay, botId?, botName?, applies? }` |
+| `intent-usage`（读） | 无 | `{ on, day, used, tokensPerDay, remaining }` |
+| `intent-set`（写） | `{ on?, tokensPerDay? }` | 同 `intent-config` 的全局部分 |
+| `intent-correct`（写，只走用户通道） | `{ intentId, text }` | `{ intent, correction: { text, at } }` |
+
+工单（`state.works[id]`）带上 `intent`：上面六项加 `id`、`at`、`sessionId`、`tokens`、`corrected`、`corrections`。会话里的 `intent` 事件在 `chat` 接口里变成一条 `kind: 'intent'` 的部件（闲聊和读不懂没有部件，只有事件）；纠正另记一条 `intent-correction` 事件，部件上的 `corrected`/`corrections` 从当前记录读。
 
 ## Plan（套餐）
 

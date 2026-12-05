@@ -140,6 +140,9 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'effect ds-bot: memory tidy',
     'on agent/status',
     'effect ds-bot: project change capture',
+    // intent.js: the held intent event and the pre-step reader.
+    'on session/event',
+    'on agent/pre-step',
     'effect ds-bot: Bot compaction',
     'on agent/created',
     'effect ds-bot: wake parts that wait for their run mode',

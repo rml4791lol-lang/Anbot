@@ -356,7 +356,7 @@ export function install(rt) {
   // long-file attachments, busy-foreground background handoff, and live delivery.
   // Used by both `delegate_work` and `resumePausedWork` so paused delegations run
   // through the exact same path when the user clicks Continue.
-  async function dispatchDelegation({ sender, target, text, files = [], length, fromPart, parentWork, imOrigin, toUser = false, when = 'now', request, existingWork, callerWorked = false, checks = [], acceptance = '', goalTask }) {
+  async function dispatchDelegation({ sender, target, text, files = [], length, fromPart, parentWork, imOrigin, toUser = false, when = 'now', request, existingWork, callerWorked = false, checks = [], acceptance = '', goalTask, intentId }) {
     const chat = rt.chatOf(target.id)
     const agent = await rt.resolveAgent(chat)
     const status = rt.statusOf(target.id)
@@ -400,6 +400,7 @@ export function install(rt) {
           length: long.length,
           exchangeId,
           ...(existingWork !== undefined ? { reuseWork: true } : {}),
+          ...(intentId === undefined ? {} : { intentId }),
         })
       } catch (error) {
         if (existingWork !== undefined && error?.delivered !== true) {
@@ -436,9 +437,10 @@ export function install(rt) {
       delete existingWork.work.paused
       void rt.save().catch(() => {})
     } else if (!toUser) {
-      const opened = await rt.openWork(exchangeId, { from: sender.id, to: target.id, parent: parentWork, goalTask, checks, acceptance, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), goal: text })
+      const opened = await rt.openWork(exchangeId, { from: sender.id, to: target.id, parent: parentWork, goalTask, checks, acceptance, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), ...(intentId === undefined ? {} : { intentId }), goal: text })
       workRef = opened?.ref
     }
+    if (!toUser && intentId !== undefined && (joins || existingWork !== undefined)) rt.setWorkIntent?.(exchangeId, intentId)
     const binding = toUser ? undefined : rt.workBinding?.(exchangeId)
     try {
       await rt.deliver({
@@ -806,6 +808,9 @@ export function install(rt) {
         const imOrigin = !toUser && work === undefined ? callerImOrigin(exec) : undefined
         const fromPart = callerPart(exec).fromPart
         const callerWorked = (rt.live.get(exec.agent?.id)?.workToolCount ?? 0) > 0
+        // The reader made one intent for this turn in this chat; the work it starts
+        // carries it. A message from a Bot has no such intent.
+        const intentId = rt.intentForTurn?.(exec.agent?.id, turnOf(exec))
         const loop = rt.checkPairLoop?.(sender.id, target.id, { callerWorked, text }) ?? { ok: true }
         if (loop.blocked === 'already_paused') {
           if (request !== undefined) request.unsent = true
@@ -825,6 +830,7 @@ export function install(rt) {
             acceptance,
             ...(fromPart ? { fromPart } : {}),
             ...(imOrigin ? { imOrigin } : {}),
+            ...(intentId === undefined ? {} : { intentId }),
             goal: text,
             state: 'paused',
             paused: {
@@ -845,7 +851,7 @@ export function install(rt) {
           }
           return `Paused work${ref} before waking ${target.name}: you and ${target.name} have completed ${loop.bounces} consecutive delegations since the user last wrote. The user can click Continue on the pause card to keep going.`
         }
-        return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, goalTask })
+        return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, goalTask, ...(intentId === undefined ? {} : { intentId }) })
       }
       return request === undefined ? await send() : answer(await rt.admitRequest(request, send))
     },
