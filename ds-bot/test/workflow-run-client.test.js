@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { RunCard, WorkflowReviewCell, cardWidth, fromNode, fmtCount, memberLook, memberNote, reasonLabel, runLabel, runNote, runTone, phaseLabel } = await import('../src/client/workflow-run.js')
+const { RunCard, WorkflowReviewCell, RUN_CSS, cardWidth, fromNode, fmtCount, memberLook, memberNote, reasonLabel, runLabel, runNote, runTone, phaseLabel, stepLabel } = await import('../src/client/workflow-run.js')
 
 // Mounts one element; `click` is a user's click on a node found inside it.
 async function mount(element) {
@@ -222,12 +222,28 @@ test('a narrow card is a step flow, and a run of many phases stays a summary', a
   const flow = await mount(h(RunCard, { run, bot, actions: {}, narrow: true }))
   t.after(flow.unmount)
   assert.equal(flow.$('.bt-run').dataset.narrow, 'true')
+  // The step flow is the form: no lane grid, and no inline width that the chat could scroll.
   assert.equal(flow.$$('.bt-sw-col').length, 0)
-  assert.deepEqual(flow.$$('.bt-stp-g').map(textOf), ['Pick', 'Read', 'Write'])
-  assert.deepEqual(flow.$$('.bt-stp-row').map(row => [row.dataset.s, textOf(row.querySelector('.bt-stp-name')), textOf(row.querySelector('.bt-stp-meta'))]),
-    [['done', 'Pick-1', '<1s'], ['done', 'Read-2', '<1s'], ['run', 'Read-3', 'Now'], ['done', 'Read-4', '<1s'], ['run', 'Read-5', 'Now'], ['run', 'Read-6', 'Now'], ['run', 'Read-7', 'Now']])
+  assert.equal(flow.$('.bt-swim-grid'), null)
+  assert.equal(flow.$('.bt-run').style.width, '')
+  // Of seven steps the window keeps the six around the one that is going, and the heading
+  // of the phase the window opened in. A phase nothing reached says it is waiting.
+  assert.deepEqual(flow.$$('.bt-stp-g').map(textOf), ['Read · 6 steps', 'Write'])
+  assert.deepEqual(flow.$$('.bt-stp-row').map(row => [row.dataset.s, textOf(row.querySelector('.bt-stp-name')), row.querySelector('.bt-stp-meta') === null ? '' : textOf(row.querySelector('.bt-stp-meta'))]),
+    [['done', 'Read-2', '<1s'], ['run', 'Read-3', 'Now'], ['done', 'Read-4', '<1s'], ['run', 'Read-5', 'Now'], ['run', 'Read-6', 'Now'], ['run', 'Read-7', 'Now'], ['todo', 'No subagent yet', '']])
+  // A waiting row has no duration, so the review state cannot show one either.
+  assert.equal(flow.$$('.bt-stp-row[data-wait=true]').length, 1)
+  assert.equal(flow.$('.bt-stp-row[data-wait=true] .bt-stp-meta'), null)
   // The line between steps starts after a phase's heading and never before the first step.
-  assert.deepEqual(flow.$$('.bt-stp-row').map(row => row.dataset.first), ['true', 'true', undefined, undefined, undefined, undefined, undefined])
+  assert.deepEqual(flow.$$('.bt-stp-row').map(row => row.dataset.first), ['true', undefined, undefined, undefined, undefined, undefined, 'true'])
+  // The footer says what the window leaves out and opens the rest; a second click folds it.
+  assert.equal(textOf(flow.$('.bt-stp-more')), '1 more step · Show all steps')
+  await flow.click(flow.$('.bt-stp-more'))
+  assert.equal(flow.$$('.bt-stp-row').length, 8)
+  assert.deepEqual(flow.$$('.bt-stp-g').map(textOf), ['Pick · 1 step', 'Read · 6 steps', 'Write'])
+  assert.equal(textOf(flow.$('.bt-stp-more')), 'Show fewer steps')
+  await flow.click(flow.$('.bt-stp-more'))
+  assert.equal(flow.$$('.bt-stp-row').length, 7)
   const many = { ...run, phase: null, phases: Array.from({ length: 17 }, (_, index) => ({ ...run.phases[2], title: `Phase ${index + 1}` })) }
   const summary = await mount(h(RunCard, { run: many, bot, actions: {} }))
   t.after(summary.unmount)
@@ -235,6 +251,25 @@ test('a narrow card is a step flow, and a run of many phases stays a summary', a
   // Forced open, every lane is still there, inside the widest readable card.
   await summary.render(h(RunCard, { run: many, bot, actions: {}, open: true }))
   assert.equal(summary.$$('.bt-sw-col').length, 17)
+})
+
+test('a narrow card switches form once and keeps the flow where the reader left it', async (t) => {
+  const run = running()
+  const view = await mount(h(RunCard, { run, bot, actions: {}, narrow: false }))
+  t.after(view.unmount)
+  assert.equal(view.$$('.bt-sw-col').length, 3)
+  assert.equal(view.$('.bt-stp'), null)
+  await view.render(h(RunCard, { run, bot, actions: {}, narrow: true }))
+  assert.equal(view.$$('.bt-sw-col').length, 0)
+  assert.equal(view.$('.bt-stp') !== null, true)
+  // Another render at the same width changes nothing: one form, not a flicker between two.
+  await view.render(h(RunCard, { run, bot, actions: {}, narrow: true }))
+  assert.equal(view.$('.bt-stp') !== null, true)
+  // The opened flow stays open when the card is measured again at the same width.
+  await view.click(view.$('.bt-stp-more'))
+  assert.equal(view.$$('.bt-stp-row').length, 8)
+  await view.render(h(RunCard, { run, bot, actions: {}, narrow: true }))
+  assert.equal(view.$$('.bt-stp-row').length, 8)
 })
 
 test('a long step flow keeps to the step that is going and counts the rest', async (t) => {
@@ -246,14 +281,65 @@ test('a long step flow keeps to the step that is going and counts the rest', asy
   const flow = await mount(h(RunCard, { run: { ...base, phases }, bot, actions: {}, narrow: true }))
   t.after(flow.unmount)
   const rows = flow.$$('.bt-stp-row')
-  // The window holds the four steps before the one that is going and it: of 22 steps,
-  // eleven are on the page and the headings of both phases stay with them.
-  assert.equal(rows.length, 11)
-  assert.deepEqual(rows.slice(0, 4).map(row => row.dataset.s), ['done', 'done', 'done', 'run'])
-  assert.deepEqual(flow.$$('.bt-stp-g').map(textOf), ['Pick', 'Read'])
-  assert.equal(textOf(flow.$('.bt-stp-more')), '11 more steps')
+  // The window holds six steps: two before the one that is going and it; of 22 steps,
+  // sixteen wait behind the footer and both phase headings stay with their rows.
+  assert.equal(rows.length, 6)
+  assert.deepEqual(rows.slice(0, 3).map(row => row.dataset.s), ['done', 'done', 'run'])
+  assert.deepEqual(flow.$$('.bt-stp-g').map(textOf), ['Pick · 12 steps', 'Read · 10 steps'])
+  assert.equal(textOf(flow.$('.bt-stp-more')), '16 more steps · Show all steps')
 })
 
+test('step rows read who first and what second, and a failed step is a red point', async (t) => {
+  assert.equal(stepLabel('调研员·openhands'), 'openhands · 调研员')
+  assert.equal(stepLabel('a·b·c'), 'c · a · b')
+  assert.equal(stepLabel('  openhands  '), 'openhands')
+  assert.equal(stepLabel(''), '')
+  const base = running()
+  const failed = { ...base, status: 'failed', phase: null, phases: [{ ...base.phases[0], members: [{ ...member(1, 'failed', 'Pick'), label: '调研员·openhands' }] }] }
+  const flow = await mount(h(RunCard, { run: failed, bot, actions: {}, narrow: true }))
+  t.after(flow.unmount)
+  const row = flow.$('.bt-stp-row[data-s=bad]')
+  assert.equal(textOf(row.querySelector('.bt-stp-name')), 'openhands · 调研员')
+  assert.equal(textOf(row.querySelector('.bt-stp-meta')), 'Failed')
+  // The three point styles and the floating line are named in the sheet the chat loads.
+  assert.match(RUN_CSS, /\.bt-stp-row\[data-s=done\] \.bt-stp-node{background:var\(--bt-green\);border-color:var\(--bt-green\)}/)
+  assert.match(RUN_CSS, /\.bt-stp-row\[data-s=run\] \.bt-stp-node{border-color:var\(--bt-accent\)}/)
+  assert.match(RUN_CSS, /\.bt-stp-row\[data-s=bad\] \.bt-stp-node{border-color:var\(--bt-danger\)}/)
+  assert.match(RUN_CSS, /\.bt-stp-row::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:1px;background:linear-gradient\(180deg,transparent 0,var\(--bt-line-2\) 7px,var\(--bt-line-2\) calc\(100% - 7px\),transparent 100%\)/)
+  // The narrow form scrolls neither sideways nor inside the card.
+  assert.doesNotMatch(RUN_CSS, /\.bt-stp[^}]*overflow-x/)
+})
+
+test('a narrow start keeps its plan as waiting rows, without durations', async (t) => {
+  const view = await mount(h(WorkflowReviewCell, { call: start, sessionId: 's1', useWork: useWork(approving), actions: {}, narrow: true }))
+  t.after(view.unmount)
+  assert.equal(view.$('.bt-run').dataset.narrow, 'true')
+  assert.equal(view.$('.bt-run').style.width, '')
+  assert.equal(view.$('.bt-run-plan'), null)
+  assert.deepEqual(view.$$('.bt-stp-row').map(row => [row.dataset.s, textOf(row.querySelector('.bt-stp-name'))]), [['todo', 'Pick'], ['todo', 'Read']])
+  assert.equal(view.$('.bt-stp-row .bt-stp-meta'), null)
+  assert.match(textOf(view.$('.bt-run-foot')), /2 waiting/)
+})
+
+test('a start card measures the slot it only gets once its approval arrives', async (t) => {
+  // The card renders nothing until the approval exists; the width observer must start then,
+  // not on the first render that had no slot. jsdom has neither a layout nor a ResizeObserver.
+  const proto = dom.window.Element.prototype
+  const width = Object.getOwnPropertyDescriptor(proto, 'clientWidth')
+  Object.defineProperty(proto, 'clientWidth', { configurable: true, get() { return 375 } })
+  globalThis.ResizeObserver = class { observe() {} disconnect() {} }
+  t.after(() => {
+    delete globalThis.ResizeObserver
+    if (width === undefined) delete proto.clientWidth
+    else Object.defineProperty(proto, 'clientWidth', width)
+  })
+  const view = await mount(h(WorkflowReviewCell, { call: start, sessionId: 's1', useWork: useWork({ approvals: [] }), actions: {} }))
+  t.after(view.unmount)
+  assert.equal(view.container.childElementCount, 0)
+  await view.render(h(WorkflowReviewCell, { call: start, sessionId: 's1', useWork: useWork(approving), actions: {} }))
+  assert.equal(view.$('.bt-run').dataset.narrow, 'true')
+  assert.deepEqual(view.$$('.bt-stp-row').map(row => textOf(row.querySelector('.bt-stp-name'))), ['Pick', 'Read'])
+})
 const startArgs = { script: "phase('Read')\nreturn 1", meta: { name: 'Survey', description: 'Read the issues of 22 repositories', phases: [{ title: 'Pick' }, { title: 'Read' }] }, args: { n: 22 }, run_in_background: true }
 // The shell hands a call's arguments as DSH's PartialArguments: `value` serves an object and
 // never a string, a string is read with `text`.

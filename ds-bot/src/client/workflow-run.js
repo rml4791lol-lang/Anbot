@@ -20,8 +20,11 @@ const SHOWN_MEMBERS = 2
 // Below this much room in the chat the lanes become a vertical step flow (#55). It is about
 // the room the chat gives the card, not the card's own width: a one-phase card is 264 wide.
 const NARROW_WIDTH = 480
-// Steps shown at once in the narrow flow, around the one that is going.
-const STEP_WINDOW = 12
+// Steps shown at once in the narrow flow, around the one that is going. The rest wait behind
+// one button. A phone screen fits about this many rows above the footer.
+const STEP_WINDOW = 6
+// Two rows are kept above the step that is going, so the reader sees where it came from.
+const STEPS_BEFORE = 2
 // The review card holds two buttons on one line, so its floor is above the run card's.
 const REVIEW_FLOOR = 400
 const STOP_ARM_MS = 3000
@@ -112,6 +115,24 @@ export function fromNode(data) {
 // once, and whether a run was still going when the window stopped looking.
 const views = new Map()
 const openness = new Map()
+
+// The slot takes the room the chat gives; one threshold, one shape at a time. A cell that
+// first renders nothing (a start still waiting for its approval) calls this again once it
+// has a slot.
+function useNarrowSlot(ref, shown = true) {
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => {
+    if (!shown) return undefined
+    const box = ref.current
+    if (box === null || typeof ResizeObserver !== 'function') return undefined
+    const measure = () => setNarrow(box.clientWidth > 0 && box.clientWidth < NARROW_WIDTH)
+    const observer = new ResizeObserver(measure)
+    observer.observe(box)
+    measure()
+    return () => observer.disconnect()
+  }, [ref, shown])
+  return narrow
+}
 
 // Reads a run from the host: at once, then again while it goes, and once more whenever
 // `version` moves (after a stop, for instance). One request at a time, and none while the
@@ -262,33 +283,62 @@ function Lane({ phase, run, bot, actions }) {
       rest > 0 ? h('button', { type: 'button', className: 'bt-sw-more', onClick: (event) => { event.stopPropagation(); actions.openRun?.(run.id, run.sessionId) } }, t('{count} more', { count: rest })) : null))
 }
 
+// The shell's own order is "role · subagent": the row reads better as who, then the work.
+export function stepLabel(label) {
+  const parts = String(label ?? '').split('·').map(part => part.trim()).filter(Boolean)
+  if (parts.length < 2) return parts[0] ?? ''
+  return [parts[parts.length - 1], ...parts.slice(0, -1)].join(' · ')
+}
+
+const stepState = (state) => (state === 'completed' || state === 'cancelled' ? 'done' : state === 'running' ? 'run' : state === 'failed' ? 'bad' : 'todo')
+const stepCount = (phase) => (phase.members?.length ?? phase.started ?? 0)
+const stepsText = (count) => (count === 1 ? t('1 step') : t('{count} steps', { count }))
+
 // Narrow card: a step per row, a dot that lights when the step is done, and the
 // subagent's mark beside it. It keeps to the step that is going and folds the rest.
-function RunStepFlow({ run, bot }) {
+function RunStepFlow({ run, bot, all, onAll }) {
   const rows = []
-  for (const phase of run.phases ?? []) {
-    rows.push({ phase })
-    for (const member of phase.members) rows.push({ phase, member })
+  for (const [phaseIndex, phase] of (run.phases ?? []).entries()) {
+    rows.push({ phase, phaseIndex })
+    for (const member of phase.members ?? []) rows.push({ phase, phaseIndex, member })
+    // A phase nothing reached yet still says it is waiting instead of vanishing.
+    if ((phase.members ?? []).length === 0 && phase.state === 'pending') rows.push({ phase, phaseIndex, wait: true })
   }
-  const current = rows.findLastIndex(row => row.member?.state === 'running')
-  // Around the step that is going; from the top once nothing is.
-  const start = rows.length > STEP_WINDOW + 4 && current !== -1 ? Math.max(0, current - 4) : 0
-  let shown = rows.slice(start, start + STEP_WINDOW)
-  // A window that opens inside a phase repeats that phase's heading.
-  if (start > 0 && shown[0]?.member !== undefined) shown = [{ phase: shown[0].phase }, ...shown]
-  const steps = rows.filter(row => row.member !== undefined).length
-  const hidden = steps - shown.filter(row => row.member !== undefined).length
+  const members = rows.filter(row => row.member !== undefined).length
+  let shown = rows
+  if (!all && members > STEP_WINDOW) {
+    const places = rows.map((row, index) => (row.member === undefined ? -1 : index)).filter(index => index !== -1)
+    const going = rows.findLastIndex(row => row.member?.state === 'running')
+    const place = going === -1 ? 0 : Math.max(0, places.indexOf(going))
+    const base = Math.max(0, Math.min(place - STEPS_BEFORE, places.length - STEP_WINDOW))
+    const start = places[base]
+    const end = base + STEP_WINDOW >= places.length ? rows.length : places[base + STEP_WINDOW]
+    shown = rows.slice(start, end)
+    // A window that opens inside a phase repeats that phase's heading.
+    if (start > 0) shown = [rows[start - 1].member === undefined ? rows[start - 1] : { phase: rows[start].phase, phaseIndex: rows[start].phaseIndex }, ...shown]
+  }
+  const hidden = members - shown.filter(row => row.member !== undefined).length
   return h('div', { className: 'bt-stp' },
     shown.map((row, index) => {
-      if (row.member === undefined) return h('div', { key: `p${start + index}`, className: 'bt-stp-g' }, row.phase.title || t('Workflow'))
-      const state = row.member.state === 'completed' || row.member.state === 'cancelled' ? 'done' : row.member.state === 'running' ? 'run' : row.member.state === 'failed' ? 'bad' : 'todo'
+      if (row.member === undefined && row.wait !== true) {
+        const count = stepCount(row.phase)
+        return h('div', { key: `p${row.phaseIndex}`, className: 'bt-stp-g' },
+          h('span', { className: 'bt-stp-gt' }, count > 0 ? `${row.phase.title || t('Workflow')} · ${stepsText(count)}` : row.phase.title || t('Workflow')))
+      }
+      if (row.wait === true) {
+        return h('div', { key: `w${row.phaseIndex}`, className: 'bt-stp-row', 'data-s': 'todo', 'data-wait': 'true', 'data-first': shown[index - 1]?.member === undefined ? true : undefined, title: row.phase.title },
+          h('span', { className: 'bt-stp-node' }), h('span', { className: 'bt-stp-name' }, t('No subagent yet')))
+      }
+      const state = stepState(row.member.state)
       return h('div', { key: `m${row.member.seq}`, className: 'bt-stp-row', 'data-s': state, 'data-first': shown[index - 1]?.member === undefined ? true : undefined, title: `${row.member.label} · ${row.phase.title}` },
         h('span', { className: 'bt-stp-node' }, h(CheckIcon)),
         h('span', { className: 'bt-stp-av' }, h(BotMark, { look: memberLook(row.member.label, bot), size: 18 })),
-        h('span', { className: 'bt-stp-name' }, row.member.label || t('Subagent')),
-        state === 'run' || state === 'done' ? h('span', { className: 'bt-stp-meta' }, memberNote(row.member)) : null)
+        h('span', { className: 'bt-stp-name' }, stepLabel(row.member.label) || t('Subagent')),
+        state === 'todo' ? null : h('span', { className: 'bt-stp-meta' }, memberNote(row.member)))
     }),
-    hidden > 0 ? h('div', { className: 'bt-stp-more' }, t('{count} more steps', { count: hidden })) : null)
+    hidden > 0 ? h('button', { type: 'button', className: 'bt-stp-more', onClick: (event) => { event.stopPropagation(); onAll() } },
+      t(hidden === 1 ? '1 more step' : '{count} more steps', { count: hidden }), ' · ', t('Show all steps')) : null,
+    all && members > STEP_WINDOW ? h('button', { type: 'button', className: 'bt-stp-more', onClick: (event) => { event.stopPropagation(); onAll() } }, t('Show fewer steps')) : null)
 }
 
 // The card is as wide as its phases need and no wider: 118px a lane and 28px of padding,
@@ -304,7 +354,8 @@ export function RunCard({ run, open: given, bot, actions = {}, narrow = false, o
   const open = given ?? phases.length <= MAX_LANES
   const running = run.status === 'running'
   const canStop = running && actions.stopWorkflow !== undefined
-  const width = open ? cardWidth(phases.length) : undefined
+  const [allSteps, setAllSteps] = useState(false)
+  const width = open && !narrow ? cardWidth(phases.length) : undefined
   const why = running ? '' : reasonLabel(run)
   const overview = h('div', { className: 'bt-run-over' },
     onToggle === undefined ? h('div', { className: 'bt-run-head bt-run-toggle' }, head(run)) : h('button', { type: 'button', className: 'bt-run-head bt-run-toggle', 'aria-expanded': false, onClick: onToggle }, head(run)),
@@ -321,7 +372,7 @@ export function RunCard({ run, open: given, bot, actions = {}, narrow = false, o
       h('div', { className: 'bt-swim-acts' },
         actions.openRun === undefined ? null : h('button', { type: 'button', className: 'bt-icon-btn', onClick: (event) => { event.stopPropagation(); actions.openRun(run.id, run.sessionId) }, 'aria-label': t('Open run details'), title: t('Open run details') }, h(ExpandIcon)),
         onToggle === undefined ? null : h('button', { type: 'button', className: 'bt-icon-btn bt-swim-fold', onClick: (event) => { event.stopPropagation(); onToggle() }, 'aria-label': t('Collapse run'), title: t('Collapse run') }, h(ChevronUpIcon)))),
-    h('div', { className: 'bt-swim-body' }, narrow ? h(RunStepFlow, { run, bot }) : h('div', { className: 'bt-swim-grid', style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(97px,1fr))` } }, phases.map((phase, index) => h(Lane, { key: `${index}:${phase.title}`, phase, run, bot, actions })))),
+    h('div', { className: 'bt-swim-body' }, narrow ? h(RunStepFlow, { run, bot, all: allSteps, onAll: () => setAllSteps(!allSteps) }) : h('div', { className: 'bt-swim-grid', style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(97px,1fr))` } }, phases.map((phase, index) => h(Lane, { key: `${index}:${phase.title}`, phase, run, bot, actions })))),
     h('footer', { className: 'bt-swim-f' },
       h('div', { className: 'bt-swim-arts' }, h(Artifacts, { run }),
         running ? h('span', { className: 'bt-run-empty bt-run-live' }, t('{count} in progress', { count: live })) : why ? h('span', { className: 'bt-run-empty' }, why) : null),
@@ -353,20 +404,10 @@ export function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actio
   const nodeRun = fromNode(node.data)
   const [version, setVersion] = useState(0)
   const run = useRun(runId, sessionId, { version })
-  const [narrow, setNarrow] = useState(false)
   // Folded or open is the user's choice once they made it; until then it follows the phases.
   const [toggled, setToggled] = useState(() => openness.get(runId))
   const slotRef = useRef(null)
-  useEffect(() => {
-    const box = slotRef.current
-    if (box === null || typeof ResizeObserver !== 'function') return undefined
-    // The slot takes the room the chat gives; the card inside keeps its own width.
-    const measure = () => setNarrow(box.clientWidth < NARROW_WIDTH)
-    const observer = new ResizeObserver(measure)
-    observer.observe(box)
-    measure()
-    return () => observer.disconnect()
-  }, [])
+  const narrow = useNarrowSlot(slotRef)
   // The view is the host's, with the live list's Bot when the card sits in an earlier part.
   const view = run ?? nodeRun
   const open = toggled ?? view.phases.length <= MAX_LANES
@@ -388,7 +429,7 @@ const decided = new Map()
 
 // A workflow start waits for the user's word before there is a run to show. The card
 // names the workflow and its phases, shows the script on request, and starts or drops it.
-export function WorkflowReviewCell({ call, sessionId, useWork, actions }) {
+export function WorkflowReviewCell({ call, sessionId, useWork, actions, narrow: givenNarrow }) {
   const done = call.kind === 'tool-result'
   const { text, value } = toolArgs(call)
   const callId = call.callId
@@ -398,6 +439,9 @@ export function WorkflowReviewCell({ call, sessionId, useWork, actions }) {
   const own = (work) => { for (const entry of work?.approvals ?? []) if (entry.tool === 'workflow' && entry.callId === callId && entry.sessionId === sessionId) return entry }
   const approvalId = useWork?.(work => own(work)?.id ?? '') ?? ''
   const reviewing = useWork?.(work => own(work)?.review?.status === 'reviewing') ?? false
+  const slotRef = useRef(null)
+  const measuredNarrow = useNarrowSlot(slotRef, !done && approvalId !== '')
+  const narrow = givenNarrow ?? measuredNarrow
   if (done) {
     if (call.isError !== true) return null
     const reason = contentText(call.content).trim()
@@ -412,22 +456,27 @@ export function WorkflowReviewCell({ call, sessionId, useWork, actions }) {
   // The shell's argument view serves objects through `value` and strings through `text`.
   const body = text('script')
   const answer = (choice) => { decided.set(callId, choice); void actions.answerApproval?.(approvalId, choice) }
-  return h('div', { className: 'bt-run bt-run-review', 'data-status': 'review', role: 'region', 'aria-label': t('Workflow waiting for you'), style: { width: cardWidth(phases.length, REVIEW_FLOOR) } },
-    h('div', { className: 'bt-run-head' },
-      h('span', { className: 'bt-run-ico' }, h(WorkflowIcon)),
-      h('span', { className: 'bt-run-title' }, name),
-      h('span', { className: 'bt-run-state' }, h(Dot), t('Workflow waiting for you'))),
-    typeof meta?.description === 'string' && meta.description.trim() !== '' ? h('p', { className: 'bt-run-desc' }, meta.description) : null,
-    phases.length > 0 ? h('div', { className: 'bt-run-plan' },
-      phases.slice(0, 5).map((title, index) => h('span', { key: index, className: 'bt-run-step' }, h('i', { 'aria-hidden': true }, index + 1), title)),
-      phases.length > 5 ? h('span', { className: 'bt-run-step' }, h('i', { 'aria-hidden': true }, '+'), t('{count} more', { count: phases.length - 5 })) : null) : null,
-    script && typeof body === 'string' ? h('pre', { className: 'bt-run-script' }, body) : null,
-    h('div', { className: 'bt-run-foot' },
-      typeof body === 'string' ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', 'aria-expanded': script, onClick: () => setScript(!script) }, script ? t('Hide script') : t('View script')) : null,
-      h('div', { className: 'bt-run-foot-acts' },
-        reviewing ? h('span', { className: 'bt-run-empty' }, t('Anbot is reviewing this start')) : null,
-        h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: reviewing, onClick: () => answer('reject') }, t('Cancel')),
-        h('button', { type: 'button', className: 'bt-send bt-soft-sm', disabled: reviewing, onClick: () => answer('allow') }, t('Start the workflow')))))
+  return h('div', { className: 'bt-run-slot', ref: slotRef },
+    h('div', { className: 'bt-run bt-run-review', 'data-status': 'review', 'data-narrow': narrow || undefined, role: 'region', 'aria-label': t('Workflow waiting for you'), style: narrow ? undefined : { width: cardWidth(phases.length, REVIEW_FLOOR) } },
+      h('div', { className: 'bt-run-head' },
+        h('span', { className: 'bt-run-ico' }, h(WorkflowIcon)),
+        h('span', { className: 'bt-run-title' }, name),
+        h('span', { className: 'bt-run-state' }, h(Dot), t('Workflow waiting for you'))),
+      typeof meta?.description === 'string' && meta.description.trim() !== '' ? h('p', { className: 'bt-run-desc' }, meta.description) : null,
+      phases.length > 0 ? (narrow
+        ? h('div', { className: 'bt-stp' }, phases.map((title, index) => h('div', { key: index, className: 'bt-stp-row', 'data-s': 'todo', 'data-wait': 'true', 'data-first': index === 0 ? true : undefined, title },
+          h('span', { className: 'bt-stp-node' }), h('span', { className: 'bt-stp-name' }, title))))
+        : h('div', { className: 'bt-run-plan' },
+          phases.slice(0, 5).map((title, index) => h('span', { key: index, className: 'bt-run-step' }, h('i', { 'aria-hidden': true }, index + 1), title)),
+          phases.length > 5 ? h('span', { className: 'bt-run-step' }, h('i', { 'aria-hidden': true }, '+'), t('{count} more', { count: phases.length - 5 })) : null)) : null,
+      script && typeof body === 'string' ? h('pre', { className: 'bt-run-script' }, body) : null,
+      h('div', { className: 'bt-run-foot' },
+        narrow && phases.length > 0 ? h('span', { className: 'bt-run-empty' }, t('{count} waiting', { count: phases.length })) : null,
+        typeof body === 'string' ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', 'aria-expanded': script, onClick: () => setScript(!script) }, script ? t('Hide script') : t('View script')) : null,
+        h('div', { className: 'bt-run-foot-acts' },
+          reviewing ? h('span', { className: 'bt-run-empty' }, t('Anbot is reviewing this start')) : null,
+          h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: reviewing, onClick: () => answer('reject') }, t('Cancel')),
+        h('button', { type: 'button', className: 'bt-send bt-soft-sm', disabled: reviewing, onClick: () => answer('allow') }, t('Start the workflow'))))))
 }
 
 export const RUN_CSS = `
@@ -517,6 +566,7 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 .bt-swim-arts .bt-run-art>span:last-child{display:none}
 }
 @container bt-run (max-width:479px){.bt-swim-arts .bt-run-empty{display:none}}
+@container bt-run (max-width:479px){.bt-run-review .bt-stp{padding:4px 0 6px}.bt-run-review .bt-run-foot{flex-wrap:wrap;row-gap:6px}}
 @keyframes bt-run-beat{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--bt-green) 18%,transparent)}50%{box-shadow:0 0 0 5.5px color-mix(in srgb,var(--bt-green) 5%,transparent)}}
 @keyframes bt-run-halo{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bt-green) 55%,transparent)}75%,100%{box-shadow:0 0 0 4px transparent}}
 /* A narrow card keeps its head to the state, and gives the footer two rows. */
@@ -529,7 +579,8 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 .bt-run[data-narrow=true] .bt-swim-foot{margin-left:auto}
 /* Narrow card: a step per row. The line stops short of each dot, so the track floats. */
 .bt-stp{display:flex;flex-direction:column;padding:8px 14px 10px}
-.bt-stp-g{display:flex;align-items:center;gap:6px;height:24px;font-size:10px;line-height:12px;color:var(--bt-ink-3)}
+.bt-stp-g{display:flex;align-items:center;gap:6px;min-height:24px;font-size:10px;line-height:12px;color:var(--bt-ink-3)}
+.bt-stp-gt{min-width:0;overflow-wrap:anywhere}
 .bt-stp-g::after{content:"";flex:1;height:.5px;background:var(--bt-line)}
 .bt-stp-row{position:relative;display:flex;align-items:center;gap:8px;height:26px}
 .bt-stp-row::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent 0,var(--bt-line-2) 7px,var(--bt-line-2) calc(100% - 7px),transparent 100%);opacity:.55}
@@ -544,11 +595,15 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 .bt-stp-row[data-s=bad] .bt-stp-node::after{content:"";width:5px;height:5px;border-radius:999px;background:var(--bt-danger)}
 .bt-stp-av{flex:none;width:18px;height:18px;border-radius:999px;overflow:hidden;background:var(--bt-bubble)}
 .bt-stp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--bt-ink-3)}
+.bt-stp-row[data-wait=true] .bt-stp-name{padding-left:26px}
 .bt-stp-row[data-s=done] .bt-stp-name{color:var(--bt-ink-2)}
 .bt-stp-row[data-s=run] .bt-stp-name{color:var(--bt-ink);font-weight:600}
 .bt-stp-row[data-s=bad] .bt-stp-name{color:var(--bt-danger);font-weight:600}
 .bt-stp-meta{flex:none;font-size:10px;line-height:12px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
-.bt-stp-more{display:flex;align-items:center;gap:4px;height:24px;padding-left:19px;font-size:10px;line-height:12px;color:var(--bt-ink-3)}
+.bt-stp-row[data-s=run] .bt-stp-meta{color:var(--bt-accent)}
+.bt-stp-more{display:flex;align-items:center;align-self:flex-start;height:24px;padding:0 0 0 19px;border:0;background:none;color:var(--bt-ink-3);font-family:inherit;font-size:10px;line-height:12px;text-align:left;cursor:pointer}
+.bt-stp-more:hover{color:var(--bt-ink-2)}
+.bt-stp-more:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
 /* A start that waits for the user's word. */
 .bt-run-review{padding:11px 13px 12px}
 /* The header's chip: how far the run is while it goes, a mark once it needs a look. */
