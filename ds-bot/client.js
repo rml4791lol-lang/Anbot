@@ -159,6 +159,11 @@ var JA = {
   "{count} in progress": "{count} 件が進行中",
   "{count} more": "他 {count} 件",
   "{count} more steps": "他 {count} ステップ",
+  "1 more step": "他 1 ステップ",
+  "1 step": "1 ステップ",
+  "Show fewer steps": "ステップを折りたたむ",
+  "Show all steps": "すべて表示",
+  "{count} waiting": "{count} 件待機中",
   "Subagent": "サブエージェント",
   "No subagent yet": "サブエージェントはまだいません",
   "Script only": "スクリプトのみ",
@@ -4023,6 +4028,11 @@ var KO = {
   "{count} in progress": "{count}개 진행 중",
   "{count} more": "{count}개 더",
   "{count} more steps": "{count}단계 더",
+  "1 more step": "1단계 더",
+  "1 step": "1단계",
+  "Show fewer steps": "단계 접기",
+  "Show all steps": "모두 펼치기",
+  "{count} waiting": "{count}개 대기 중",
   "Subagent": "서브에이전트",
   "No subagent yet": "아직 서브에이전트가 없음",
   "Script only": "스크립트만",
@@ -7932,6 +7942,11 @@ var ES = {
   "{count} in progress": "{count} en curso",
   "{count} more": "{count} más",
   "{count} more steps": "{count} pasos más",
+  "1 more step": "1 paso más",
+  "1 step": "1 paso",
+  "Show fewer steps": "Mostrar menos pasos",
+  "Show all steps": "Mostrar todos",
+  "{count} waiting": "{count} en espera",
   "Subagent": "Subagente",
   "No subagent yet": "Aún sin subagente",
   "Script only": "Solo script",
@@ -11841,6 +11856,11 @@ var FR = {
   "{count} in progress": "{count} en cours",
   "{count} more": "{count} de plus",
   "{count} more steps": "{count} étapes de plus",
+  "1 more step": "1 étape de plus",
+  "1 step": "1 étape",
+  "Show fewer steps": "Afficher moins d’étapes",
+  "Show all steps": "Tout afficher",
+  "{count} waiting": "{count} en attente",
   "Subagent": "Sous-agent",
   "No subagent yet": "Aucun sous-agent pour l’instant",
   "Script only": "Script seul",
@@ -15705,6 +15725,11 @@ var DE = {
   "{count} in progress": "{count} in Arbeit",
   "{count} more": "{count} weitere",
   "{count} more steps": "{count} weitere Schritte",
+  "1 more step": "1 weiterer Schritt",
+  "1 step": "1 Schritt",
+  "Show fewer steps": "Weniger Schritte anzeigen",
+  "Show all steps": "Alle anzeigen",
+  "{count} waiting": "{count} wartend",
   "Subagent": "Subagent",
   "No subagent yet": "Noch kein Subagent",
   "Script only": "Nur Skript",
@@ -19616,6 +19641,11 @@ var ZH = {
   "{count} in progress": "{count} 步在做",
   "{count} more": "还有 {count} 个",
   "{count} more steps": "还有 {count} 步",
+  "1 more step": "还有 1 步",
+  "1 step": "1 步",
+  "Show fewer steps": "收起步骤",
+  "Show all steps": "全部展开",
+  "{count} waiting": "待跑 {count} 个",
   "Subagent": "子代理",
   "No subagent yet": "还没有子代理",
   "Script only": "仅脚本",
@@ -38215,7 +38245,8 @@ var import_react32 = require("react");
 var MAX_LANES = 16;
 var SHOWN_MEMBERS = 2;
 var NARROW_WIDTH = 480;
-var STEP_WINDOW = 12;
+var STEP_WINDOW = 6;
+var STEPS_BEFORE = 2;
 var REVIEW_FLOOR = 400;
 var STOP_ARM_MS2 = 3e3;
 var RUN_MS = 1200;
@@ -38283,6 +38314,20 @@ function fromNode(data) {
 }
 var views = /* @__PURE__ */ new Map();
 var openness = /* @__PURE__ */ new Map();
+function useNarrowSlot(ref, shown = true) {
+  const [narrow, setNarrow] = (0, import_react32.useState)(false);
+  (0, import_react32.useEffect)(() => {
+    if (!shown) return void 0;
+    const box = ref.current;
+    if (box === null || typeof ResizeObserver !== "function") return void 0;
+    const measure = () => setNarrow(box.clientWidth > 0 && box.clientWidth < NARROW_WIDTH);
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    measure();
+    return () => observer.disconnect();
+  }, [ref, shown]);
+  return narrow;
+}
 function useRun(runId, sessionId, { enabled = true, version = 0 } = {}) {
   const [run2, setRun] = (0, import_react32.useState)(() => views.get(runId) ?? null);
   (0, import_react32.useEffect)(() => {
@@ -38435,34 +38480,73 @@ function Lane({ phase, run: run2, bot, actions }) {
     )
   );
 }
-function RunStepFlow({ run: run2, bot }) {
+var stepState = (state) => state === "completed" || state === "cancelled" ? "done" : state === "running" ? "run" : state === "failed" ? "bad" : "todo";
+var stepCount = (phase) => phase.members?.length ?? phase.started ?? 0;
+var stepsText = (count) => count === 1 ? t("1 step") : t("{count} steps", { count });
+function RunStepFlow({ run: run2, bot, all, onAll }) {
   const rows2 = [];
-  for (const phase of run2.phases ?? []) {
-    rows2.push({ phase });
-    for (const member of phase.members) rows2.push({ phase, member });
+  for (const [phaseIndex, phase] of (run2.phases ?? []).entries()) {
+    rows2.push({ phase, phaseIndex });
+    for (const member of phase.members ?? []) rows2.push({ phase, phaseIndex, member });
+    if ((phase.members ?? []).length === 0 && phase.state === "pending") rows2.push({ phase, phaseIndex, wait: true });
   }
-  const current2 = rows2.findLastIndex((row) => row.member?.state === "running");
-  const start2 = rows2.length > STEP_WINDOW + 4 && current2 !== -1 ? Math.max(0, current2 - 4) : 0;
-  let shown = rows2.slice(start2, start2 + STEP_WINDOW);
-  if (start2 > 0 && shown[0]?.member !== void 0) shown = [{ phase: shown[0].phase }, ...shown];
-  const steps = rows2.filter((row) => row.member !== void 0).length;
-  const hidden = steps - shown.filter((row) => row.member !== void 0).length;
+  const members = rows2.filter((row) => row.member !== void 0).length;
+  let shown = rows2;
+  if (!all && members > STEP_WINDOW) {
+    const places = rows2.map((row, index) => row.member === void 0 ? -1 : index).filter((index) => index !== -1);
+    const going = rows2.findLastIndex((row) => row.member?.state === "running");
+    const place = going === -1 ? 0 : Math.max(0, places.indexOf(going));
+    const base = Math.max(0, Math.min(place - STEPS_BEFORE, places.length - STEP_WINDOW));
+    const start2 = places[base];
+    const end = base + STEP_WINDOW >= places.length ? rows2.length : places[base + STEP_WINDOW];
+    shown = rows2.slice(start2, end);
+    if (start2 > 0) shown = [rows2[start2 - 1].member === void 0 ? rows2[start2 - 1] : { phase: rows2[start2].phase, phaseIndex: rows2[start2].phaseIndex }, ...shown];
+  }
+  const hidden = members - shown.filter((row) => row.member !== void 0).length;
   return (0, import_react32.createElement)(
     "div",
     { className: "bt-stp" },
     shown.map((row, index) => {
-      if (row.member === void 0) return (0, import_react32.createElement)("div", { key: `p${start2 + index}`, className: "bt-stp-g" }, row.phase.title || t("Workflow"));
-      const state = row.member.state === "completed" || row.member.state === "cancelled" ? "done" : row.member.state === "running" ? "run" : row.member.state === "failed" ? "bad" : "todo";
+      if (row.member === void 0 && row.wait !== true) {
+        const count = stepCount(row.phase);
+        return (0, import_react32.createElement)(
+          "div",
+          { key: `p${row.phaseIndex}`, className: "bt-stp-g" },
+          (0, import_react32.createElement)("span", { className: "bt-stp-gt" }, count > 0 ? `${row.phase.title || t("Workflow")} · ${stepsText(count)}` : row.phase.title || t("Workflow"))
+        );
+      }
+      if (row.wait === true) {
+        return (0, import_react32.createElement)(
+          "div",
+          { key: `w${row.phaseIndex}`, className: "bt-stp-row", "data-s": "todo", "data-wait": "true", "data-first": shown[index - 1]?.member === void 0 ? true : void 0, title: row.phase.title },
+          (0, import_react32.createElement)("span", { className: "bt-stp-node" }),
+          (0, import_react32.createElement)("span", { className: "bt-stp-name" }, t("No subagent yet"))
+        );
+      }
+      const state = stepState(row.member.state);
       return (0, import_react32.createElement)(
         "div",
         { key: `m${row.member.seq}`, className: "bt-stp-row", "data-s": state, "data-first": shown[index - 1]?.member === void 0 ? true : void 0, title: `${row.member.label} · ${row.phase.title}` },
         (0, import_react32.createElement)("span", { className: "bt-stp-node" }, (0, import_react32.createElement)(CheckIcon)),
         (0, import_react32.createElement)("span", { className: "bt-stp-av" }, (0, import_react32.createElement)(BotMark, { look: memberLook(row.member.label, bot), size: 18 })),
         (0, import_react32.createElement)("span", { className: "bt-stp-name" }, row.member.label || t("Subagent")),
-        state === "run" || state === "done" ? (0, import_react32.createElement)("span", { className: "bt-stp-meta" }, memberNote(row.member)) : null
+        state === "todo" ? null : (0, import_react32.createElement)("span", { className: "bt-stp-meta" }, memberNote(row.member))
       );
     }),
-    hidden > 0 ? (0, import_react32.createElement)("div", { className: "bt-stp-more" }, t("{count} more steps", { count: hidden })) : null
+    hidden > 0 ? (0, import_react32.createElement)(
+      "button",
+      { type: "button", className: "bt-stp-more", onClick: (event) => {
+        event.stopPropagation();
+        onAll();
+      } },
+      t(hidden === 1 ? "1 more step" : "{count} more steps", { count: hidden }),
+      " · ",
+      t("Show all steps")
+    ) : null,
+    all && members > STEP_WINDOW ? (0, import_react32.createElement)("button", { type: "button", className: "bt-stp-more", onClick: (event) => {
+      event.stopPropagation();
+      onAll();
+    } }, t("Show fewer steps")) : null
   );
 }
 var cardWidth = (count2, floor = 264) => count2 > 0 ? `min(max(${floor}px, calc(${Math.min(count2, MAX_LANES)} * 118px + 28px)), min(800px, 100%))` : `min(${floor}px, 100%)`;
@@ -38471,7 +38555,8 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
   const open = given ?? phases.length <= MAX_LANES;
   const running = run2.status === "running";
   const canStop = running && actions.stopWorkflow !== void 0;
-  const width = open ? cardWidth(phases.length) : void 0;
+  const [allSteps, setAllSteps] = (0, import_react32.useState)(false);
+  const width = open && !narrow ? cardWidth(phases.length) : void 0;
   const why = running ? "" : reasonLabel(run2);
   const overview = (0, import_react32.createElement)(
     "div",
@@ -38505,7 +38590,7 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
         }, "aria-label": t("Collapse run"), title: t("Collapse run") }, (0, import_react32.createElement)(ChevronUpIcon))
       )
     ),
-    (0, import_react32.createElement)("div", { className: "bt-swim-body" }, narrow ? (0, import_react32.createElement)(RunStepFlow, { run: run2, bot }) : (0, import_react32.createElement)("div", { className: "bt-swim-grid", style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(97px,1fr))` } }, phases.map((phase, index) => (0, import_react32.createElement)(Lane, { key: `${index}:${phase.title}`, phase, run: run2, bot, actions })))),
+    (0, import_react32.createElement)("div", { className: "bt-swim-body" }, narrow ? (0, import_react32.createElement)(RunStepFlow, { run: run2, bot, all: allSteps, onAll: () => setAllSteps(!allSteps) }) : (0, import_react32.createElement)("div", { className: "bt-swim-grid", style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(97px,1fr))` } }, phases.map((phase, index) => (0, import_react32.createElement)(Lane, { key: `${index}:${phase.title}`, phase, run: run2, bot, actions })))),
     (0, import_react32.createElement)(
       "footer",
       { className: "bt-swim-f" },
@@ -38551,18 +38636,9 @@ function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actions = {}
   const nodeRun = fromNode(node.data);
   const [version, setVersion] = (0, import_react32.useState)(0);
   const run2 = useRun(runId, sessionId, { version });
-  const [narrow, setNarrow] = (0, import_react32.useState)(false);
   const [toggled, setToggled] = (0, import_react32.useState)(() => openness.get(runId));
   const slotRef = (0, import_react32.useRef)(null);
-  (0, import_react32.useEffect)(() => {
-    const box = slotRef.current;
-    if (box === null || typeof ResizeObserver !== "function") return void 0;
-    const measure = () => setNarrow(box.clientWidth < NARROW_WIDTH);
-    const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    measure();
-    return () => observer.disconnect();
-  }, []);
+  const narrow = useNarrowSlot(slotRef);
   const view = run2 ?? nodeRun;
   const open = toggled ?? view.phases.length <= MAX_LANES;
   const bot = roster.byId?.[view.botId ?? summary?.botId] ?? roster.byId?.[sessionId];
@@ -38586,7 +38662,7 @@ function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actions = {}
   }));
 }
 var decided = /* @__PURE__ */ new Map();
-function WorkflowReviewCell({ call: call2, sessionId, useWork, actions }) {
+function WorkflowReviewCell({ call: call2, sessionId, useWork, actions, narrow: givenNarrow }) {
   const done = call2.kind === "tool-result";
   const { text: text2, value } = toolArgs(call2);
   const callId = call2.callId;
@@ -38598,6 +38674,9 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions }) {
   };
   const approvalId = useWork?.((work) => own(work)?.id ?? "") ?? "";
   const reviewing = useWork?.((work) => own(work)?.review?.status === "reviewing") ?? false;
+  const slotRef = (0, import_react32.useRef)(null);
+  const measuredNarrow = useNarrowSlot(slotRef, !done && approvalId !== "");
+  const narrow = givenNarrow ?? measuredNarrow;
   if (done) {
     if (call2.isError !== true) return null;
     const reason = contentText(call2.content).trim();
@@ -38615,32 +38694,42 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions }) {
   };
   return (0, import_react32.createElement)(
     "div",
-    { className: "bt-run bt-run-review", "data-status": "review", role: "region", "aria-label": t("Workflow waiting for you"), style: { width: cardWidth(phases.length, REVIEW_FLOOR) } },
+    { className: "bt-run-slot", ref: slotRef },
     (0, import_react32.createElement)(
       "div",
-      { className: "bt-run-head" },
-      (0, import_react32.createElement)("span", { className: "bt-run-ico" }, (0, import_react32.createElement)(WorkflowIcon)),
-      (0, import_react32.createElement)("span", { className: "bt-run-title" }, name),
-      (0, import_react32.createElement)("span", { className: "bt-run-state" }, (0, import_react32.createElement)(Dot), t("Workflow waiting for you"))
-    ),
-    typeof meta?.description === "string" && meta.description.trim() !== "" ? (0, import_react32.createElement)("p", { className: "bt-run-desc" }, meta.description) : null,
-    phases.length > 0 ? (0, import_react32.createElement)(
-      "div",
-      { className: "bt-run-plan" },
-      phases.slice(0, 5).map((title, index) => (0, import_react32.createElement)("span", { key: index, className: "bt-run-step" }, (0, import_react32.createElement)("i", { "aria-hidden": true }, index + 1), title)),
-      phases.length > 5 ? (0, import_react32.createElement)("span", { className: "bt-run-step" }, (0, import_react32.createElement)("i", { "aria-hidden": true }, "+"), t("{count} more", { count: phases.length - 5 })) : null
-    ) : null,
-    script && typeof body === "string" ? (0, import_react32.createElement)("pre", { className: "bt-run-script" }, body) : null,
-    (0, import_react32.createElement)(
-      "div",
-      { className: "bt-run-foot" },
-      typeof body === "string" ? (0, import_react32.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", "aria-expanded": script, onClick: () => setScript(!script) }, script ? t("Hide script") : t("View script")) : null,
+      { className: "bt-run bt-run-review", "data-status": "review", "data-narrow": narrow || void 0, role: "region", "aria-label": t("Workflow waiting for you"), style: narrow ? void 0 : { width: cardWidth(phases.length, REVIEW_FLOOR) } },
       (0, import_react32.createElement)(
         "div",
-        { className: "bt-run-foot-acts" },
-        reviewing ? (0, import_react32.createElement)("span", { className: "bt-run-empty" }, t("Anbot is reviewing this start")) : null,
-        (0, import_react32.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: reviewing, onClick: () => answer("reject") }, t("Cancel")),
-        (0, import_react32.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: reviewing, onClick: () => answer("allow") }, t("Start the workflow"))
+        { className: "bt-run-head" },
+        (0, import_react32.createElement)("span", { className: "bt-run-ico" }, (0, import_react32.createElement)(WorkflowIcon)),
+        (0, import_react32.createElement)("span", { className: "bt-run-title" }, name),
+        (0, import_react32.createElement)("span", { className: "bt-run-state" }, (0, import_react32.createElement)(Dot), t("Workflow waiting for you"))
+      ),
+      typeof meta?.description === "string" && meta.description.trim() !== "" ? (0, import_react32.createElement)("p", { className: "bt-run-desc" }, meta.description) : null,
+      phases.length > 0 ? narrow ? (0, import_react32.createElement)("div", { className: "bt-stp" }, phases.map((title, index) => (0, import_react32.createElement)(
+        "div",
+        { key: index, className: "bt-stp-row", "data-s": "todo", "data-wait": "true", "data-first": index === 0 ? true : void 0, title },
+        (0, import_react32.createElement)("span", { className: "bt-stp-node" }),
+        (0, import_react32.createElement)("span", { className: "bt-stp-name" }, title)
+      ))) : (0, import_react32.createElement)(
+        "div",
+        { className: "bt-run-plan" },
+        phases.slice(0, 5).map((title, index) => (0, import_react32.createElement)("span", { key: index, className: "bt-run-step" }, (0, import_react32.createElement)("i", { "aria-hidden": true }, index + 1), title)),
+        phases.length > 5 ? (0, import_react32.createElement)("span", { className: "bt-run-step" }, (0, import_react32.createElement)("i", { "aria-hidden": true }, "+"), t("{count} more", { count: phases.length - 5 })) : null
+      ) : null,
+      script && typeof body === "string" ? (0, import_react32.createElement)("pre", { className: "bt-run-script" }, body) : null,
+      (0, import_react32.createElement)(
+        "div",
+        { className: "bt-run-foot" },
+        narrow && phases.length > 0 ? (0, import_react32.createElement)("span", { className: "bt-run-empty" }, t("{count} waiting", { count: phases.length })) : null,
+        typeof body === "string" ? (0, import_react32.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", "aria-expanded": script, onClick: () => setScript(!script) }, script ? t("Hide script") : t("View script")) : null,
+        (0, import_react32.createElement)(
+          "div",
+          { className: "bt-run-foot-acts" },
+          reviewing ? (0, import_react32.createElement)("span", { className: "bt-run-empty" }, t("Anbot is reviewing this start")) : null,
+          (0, import_react32.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: reviewing, onClick: () => answer("reject") }, t("Cancel")),
+          (0, import_react32.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: reviewing, onClick: () => answer("allow") }, t("Start the workflow"))
+        )
       )
     )
   );
@@ -38732,6 +38821,7 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 .bt-swim-arts .bt-run-art>span:last-child{display:none}
 }
 @container bt-run (max-width:479px){.bt-swim-arts .bt-run-empty{display:none}}
+@container bt-run (max-width:479px){.bt-run-review .bt-stp{padding:4px 0 6px}.bt-run-review .bt-run-foot{flex-wrap:wrap;row-gap:6px}}
 @keyframes bt-run-beat{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--bt-green) 18%,transparent)}50%{box-shadow:0 0 0 5.5px color-mix(in srgb,var(--bt-green) 5%,transparent)}}
 @keyframes bt-run-halo{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bt-green) 55%,transparent)}75%,100%{box-shadow:0 0 0 4px transparent}}
 /* A narrow card keeps its head to the state, and gives the footer two rows. */
@@ -38744,26 +38834,31 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 .bt-run[data-narrow=true] .bt-swim-foot{margin-left:auto}
 /* Narrow card: a step per row. The line stops short of each dot, so the track floats. */
 .bt-stp{display:flex;flex-direction:column;padding:8px 14px 10px}
-.bt-stp-g{display:flex;align-items:center;gap:6px;height:24px;font-size:10px;line-height:12px;color:var(--bt-ink-3)}
+.bt-stp-g{display:flex;align-items:center;gap:6px;min-height:24px;font-size:10px;line-height:12px;color:var(--bt-ink-3)}
+.bt-stp-gt{min-width:0;overflow-wrap:anywhere}
 .bt-stp-g::after{content:"";flex:1;height:.5px;background:var(--bt-line)}
 .bt-stp-row{position:relative;display:flex;align-items:center;gap:8px;height:26px}
 .bt-stp-row::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent 0,var(--bt-line-2) 7px,var(--bt-line-2) calc(100% - 7px),transparent 100%);opacity:.55}
 .bt-stp-row[data-first=true]::before{display:none}
-.bt-stp-node{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;flex:none;width:11px;height:11px;border:1.4px solid color-mix(in srgb,var(--bt-ink-3) 42%,transparent);border-radius:999px;background:var(--bt-card)}
+.bt-stp-node{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;flex:none;width:11px;height:11px;border:1.4px solid color-mix(in srgb,var(--bt-ink-3) 42%,transparent);border-radius:999px;corner-shape:round;background:var(--bt-card)}
 .bt-stp-node svg{display:none;width:7px;height:7px;color:var(--bt-card)}
 .bt-stp-row[data-s=done] .bt-stp-node{background:var(--bt-green);border-color:var(--bt-green)}
 .bt-stp-row[data-s=done] .bt-stp-node svg{display:block}
 .bt-stp-row[data-s=run] .bt-stp-node{border-color:var(--bt-accent)}
-.bt-stp-row[data-s=run] .bt-stp-node::after{content:"";width:5px;height:5px;border-radius:999px;background:var(--bt-accent);animation:bt-run-halo 1.6s ease-in-out infinite}
+.bt-stp-row[data-s=run] .bt-stp-node::after{content:"";width:5px;height:5px;border-radius:999px;corner-shape:round;background:var(--bt-accent);animation:bt-run-halo 1.6s ease-in-out infinite}
 .bt-stp-row[data-s=bad] .bt-stp-node{border-color:var(--bt-danger)}
-.bt-stp-row[data-s=bad] .bt-stp-node::after{content:"";width:5px;height:5px;border-radius:999px;background:var(--bt-danger)}
+.bt-stp-row[data-s=bad] .bt-stp-node::after{content:"";width:5px;height:5px;border-radius:999px;corner-shape:round;background:var(--bt-danger)}
 .bt-stp-av{flex:none;width:18px;height:18px;border-radius:999px;overflow:hidden;background:var(--bt-bubble)}
 .bt-stp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--bt-ink-3)}
+.bt-stp-row[data-wait=true] .bt-stp-name{padding-left:26px}
 .bt-stp-row[data-s=done] .bt-stp-name{color:var(--bt-ink-2)}
 .bt-stp-row[data-s=run] .bt-stp-name{color:var(--bt-ink);font-weight:600}
 .bt-stp-row[data-s=bad] .bt-stp-name{color:var(--bt-danger);font-weight:600}
 .bt-stp-meta{flex:none;font-size:10px;line-height:12px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
-.bt-stp-more{display:flex;align-items:center;gap:4px;height:24px;padding-left:19px;font-size:10px;line-height:12px;color:var(--bt-ink-3)}
+.bt-stp-row[data-s=run] .bt-stp-meta{color:var(--bt-accent)}
+.bt-stp-more{display:flex;align-items:center;align-self:flex-start;height:24px;padding:0 0 0 19px;border:0;background:none;color:var(--bt-ink-3);font-family:inherit;font-size:10px;line-height:12px;text-align:left;cursor:pointer}
+.bt-stp-more:hover{color:var(--bt-ink-2)}
+.bt-stp-more:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
 /* A start that waits for the user's word. */
 .bt-run-review{padding:11px 13px 12px}
 /* The header's chip: how far the run is while it goes, a mark once it needs a look. */
@@ -56956,9 +57051,9 @@ function SettingsTour({ tour, currentPage, dialogRef, hasProviders, hasAdvancedM
     [tour?.mode, hasProviders, hasAdvancedModels]
   );
   const tourKey = tour ? `${tour.mode}:${tour.nonce}` : "";
-  const [stepState, setStepState] = (0, import_react69.useState)({ key: tourKey, index: 0 });
-  if (tourKey === "" && stepState.key !== "") setStepState({ key: "", index: 0 });
-  const index = stepState.key === tourKey ? stepState.index : 0;
+  const [stepState2, setStepState] = (0, import_react69.useState)({ key: tourKey, index: 0 });
+  if (tourKey === "" && stepState2.key !== "") setStepState({ key: "", index: 0 });
+  const index = stepState2.key === tourKey ? stepState2.index : 0;
   const [spot, setSpot] = (0, import_react69.useState)(null);
   const [resolvedStep, setResolvedStep] = (0, import_react69.useState)(null);
   const [cardSize, setCardSize] = (0, import_react69.useState)({ width: 304, height: 140 });
