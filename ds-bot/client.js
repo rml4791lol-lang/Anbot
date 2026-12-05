@@ -45199,21 +45199,22 @@ function TierLabel({ children, count }) {
   return (0, import_react49.createElement)("div", { className: "bt-tier-label" }, (0, import_react49.createElement)("span", null, children), count === void 0 ? null : (0, import_react49.createElement)("span", { className: "bt-tier-count" }, count));
 }
 function LeadBlock({ lead, pros, open, onToggle, rowProps, markedUnread, note }) {
+  const kids = pinnedFirst(pros);
   return (0, import_react49.createElement)(
     "div",
     { className: "bt-side-lead", "data-open": open ? "true" : "false" },
     (0, import_react49.createElement)(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true }),
-    pros.length > 0 ? (0, import_react49.createElement)("button", {
+    kids.length > 0 ? (0, import_react49.createElement)("button", {
       type: "button",
       className: "bt-side-lead-chev",
       "aria-expanded": open,
       onClick: onToggle,
       "aria-label": t(open ? "Collapse {name}" : "Expand {name}", { name: lead.name })
-    }, (0, import_react49.createElement)("span", { className: "bt-side-count" }, pros.length), (0, import_react49.createElement)(ChevronRightIcon)) : null,
+    }, (0, import_react49.createElement)("span", { className: "bt-side-count" }, kids.length), (0, import_react49.createElement)(ChevronRightIcon)) : null,
     (0, import_react49.createElement)(
       "div",
       { className: "bt-side-kids", inert: open ? void 0 : true, "aria-hidden": open ? void 0 : true },
-      (0, import_react49.createElement)("div", { className: "bt-side-kids-in" }, pros.map((bot) => (0, import_react49.createElement)(BotRow, {
+      (0, import_react49.createElement)("div", { className: "bt-side-kids-in" }, kids.map((bot) => (0, import_react49.createElement)(BotRow, {
         key: bot.id,
         ...rowProps,
         bot,

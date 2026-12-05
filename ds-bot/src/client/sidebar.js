@@ -458,16 +458,17 @@ function TierLabel({ children, count }) {
 // A lead and the professional Bots it owns: the row, its fold, and the children on a
 // guide line. The fold is closed until the person opens it.
 export function LeadBlock({ lead, pros, open, onToggle, rowProps, markedUnread, note }) {
+  const kids = pinnedFirst(pros)
   return h('div', { className: 'bt-side-lead', 'data-open': open ? 'true' : 'false' },
     h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true }),
-    pros.length > 0
+    kids.length > 0
       ? h('button', {
         type: 'button', className: 'bt-side-lead-chev', 'aria-expanded': open, onClick: onToggle,
         'aria-label': t(open ? 'Collapse {name}' : 'Expand {name}', { name: lead.name }),
-      }, h('span', { className: 'bt-side-count' }, pros.length), h(ChevronRightIcon))
+      }, h('span', { className: 'bt-side-count' }, kids.length), h(ChevronRightIcon))
       : null,
     h('div', { className: 'bt-side-kids', inert: open ? undefined : true, 'aria-hidden': open ? undefined : true },
-      h('div', { className: 'bt-side-kids-in' }, pros.map(bot => h(BotRow, {
+      h('div', { className: 'bt-side-kids-in' }, kids.map(bot => h(BotRow, {
         key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true,
       })))))
 }
