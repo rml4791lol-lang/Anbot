@@ -8,19 +8,26 @@ import { build } from 'esbuild'
 // arrays, so a rerender alone does not read the host again.
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { leadLineOf, useLeadNotes } from './src/client/lead-line.js'",
+    contents: "export { leadLineOf, useLeadNotes, useLeadRoutes } from './src/client/lead-line.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
 let states = []
+let refs = []
 let stateCursor = 0
+let refCursor = 0
 let effectCursor = 0
 let effectDeps = []
 let pending = []
 const react = {
   createElement: () => null, Fragment: Symbol('Fragment'), useMemo: make => make(),
+  useRef(initial) {
+    const i = refCursor++
+    if (!(i in refs)) refs[i] = { current: initial }
+    return refs[i]
+  },
   useState(initial) {
     const i = stateCursor++
     if (!(i in states)) states[i] = typeof initial === 'function' ? initial() : initial
@@ -42,10 +49,11 @@ runInNewContext(outputFiles[0].text, {
   module, exports: module.exports, window: {}, document: {},
   require: name => (name === 'react' ? react : {}),
 })
-const { leadLineOf, useLeadNotes } = module.exports
+const { leadLineOf, useLeadNotes, useLeadRoutes } = module.exports
 
 function mount(leads, actions, revision) {
   stateCursor = 0
+  refCursor = 0
   effectCursor = 0
   pending = []
   const notes = useLeadNotes(leads, actions, revision)
@@ -86,4 +94,37 @@ test('a route that arrives after mount updates the line when the roster revision
   await tick()
   assert.deepEqual(calls, ['chef', 'chef'])
   assert.equal(mount(['chef'], actions, 1).chef, '1 path · 1 in progress')
+})
+
+test('routes are read again when the roster revision moves, and a failure stays apart', async () => {
+  states = []
+  refs = []
+  effectDeps = []
+  effectCursor = 0
+  pending = []
+  const calls = []
+  let answer = { routes: [], summary: { routes: 0, working: 0, blocked: 0 } }
+  let fail = false
+  const actions = { botRoutes: async (id) => { calls.push(id); if (fail) throw new Error('nope'); return answer } }
+  const read = revision => {
+    stateCursor = 0
+    refCursor = 0
+    const result = useLeadRoutes('chef', actions, revision)
+    const runs = pending
+    pending = []
+    for (const run of runs) run()
+    return result
+  }
+  assert.equal(read(0).value, null)
+  assert.equal(read(0).failed, false)
+  await tick()
+  answer = { routes: [{ id: 'g', nodes: [{ state: 'done' }] }], summary: { routes: 1, working: 0, blocked: 0 } }
+  read(1)
+  await tick()
+  assert.equal(read(1).value.routes[0].id, 'g')
+  fail = true
+  read(2)
+  await tick()
+  assert.equal(read(2).failed, true)
+  assert.equal(read(2).value.routes[0].id, 'g')
 })

@@ -8,7 +8,7 @@ import * as assets from './marks/anbot-assets.js'
 import { t } from './i18n.js'
 import { frameLayout } from './frame-layout.js'
 import { useLeadRoutes } from './lead-line.js'
-import { reducedMotion } from './motion.js'
+import { Segmented, reducedMotion } from './motion.js'
 import { StarMap } from './star-map.js'
 import { useStarSession } from './star-page.js'
 import { currentPart } from './text.js'
@@ -17,6 +17,9 @@ const STATE_WORD = { done: 'Done', working: 'Working', review: 'Waiting for revi
 const LIVE = new Set(['working', 'review', 'blocked', 'evolve'])
 const DOT = { done: 'done', working: 'now', review: 'wait', evolve: 'wait', blocked: 'bad', next: 'todo' }
 const markOf = bot => assets.ANBOT_MARKS[lookOf(bot).shape]?.open
+// A Bot's own words are not evidence; only the records it left behind count.
+const evidenceCountOf = node => (node.evidence ?? []).filter(row => row.role !== 'said').length
+const evidenceWordsOf = count => t(count === 1 ? '{count} evidence record' : '{count} evidence records', { count })
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
 const sparkle = (x, y, r) => `M${x},${y - r}C${x + 1.2},${y - 3} ${x + 3},${y - 1.2} ${x + r},${y}C${x + 3},${y + 1.2} ${x + 1.2},${y + 3} ${x},${y + r}C${x - 1.2},${y + 3} ${x - 3},${y + 1.2} ${x - r},${y}C${x - 3},${y - 1.2} ${x - 1.2},${y - 3} ${x},${y - r}Z`
 const clockOf = ms => {
@@ -39,7 +42,7 @@ function FlatMap({ lead, lines, star, onPick, roster }) {
   const dust = useMemo(() => Array.from({ length: 70 }, (_, i) => ({ x: (i * 131 + 17) % 601 + 20, y: (i * 97 + 29) % (H - 20) + 10, r: 0.5 + ((i * 53) % 7) / 10 })), [H])
   return h('svg', {
     className: 'bt-starmap', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMin meet', role: 'img',
-    'aria-label': t('The star map of {name}: {count} routes', { name: lead.name, count: lines.length }),
+    'aria-label': t('The star map of {name}', { name: lead.name }),
     onPointerDown: event => { if (typeof event.target?.closest === 'function' && !event.target.closest('.bt-node')) onPick(null) },
   },
   dust.map((d, i) => h('circle', { key: `d${i}`, className: 'dust', cx: d.x, cy: d.y, r: d.r.toFixed(1) })),
@@ -59,7 +62,7 @@ function FlatMap({ lead, lines, star, onPick, roster }) {
         const r = LIVE.has(node.state) ? 7 : node.state === 'done' ? 5 : 4.5
         return h('g', {
           key: `n${ni}`, className: `bt-node ${node.state}${on ? ' on' : ''}`, role: 'button', tabIndex: 0,
-          'aria-label': `${node.label}, ${t(STATE_WORD[node.state] ?? 'Done')}${(node.evidence?.length ?? 0) > 0 ? `, ${t('{count} evidence', { count: node.evidence.length })}` : ''}${by ? `, ${t('assigned to {name}', { name: by.name })}` : ''}`,
+          'aria-label': `${node.label}, ${t(STATE_WORD[node.state] ?? 'Done')}${evidenceCountOf(node) > 0 ? `, ${evidenceWordsOf(evidenceCountOf(node))}` : ''}${by ? `, ${t('assigned to {name}', { name: by.name })}` : ''}`,
           onClick: () => onPick(li, ni),
           onKeyDown: event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onPick(li, ni) } },
         },
@@ -76,7 +79,7 @@ function FlatMap({ lead, lines, star, onPick, roster }) {
 
 // The same routes in depth: a canvas with a perspective camera. Dragging orbits, the
 // wheel zooms, a click picks a star. The palette is read from the tokens at every draw.
-function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint }) {
+function mountDepth(box, leadRef, lines, { roster, isOn, onPick, resetButton, hint }) {
   const canvas = document.createElement('canvas')
   canvas.className = 'bt-depth-canvas'
   canvas.setAttribute('aria-hidden', 'true')
@@ -85,11 +88,12 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
   const probe = document.createElement('span')
   probe.style.display = 'none'
   box.append(probe)
-  let W = 0, H = 0, dpr = 1, proj = [], raf = 0, dragging = false, hover = null, observer = null
+  let W = 0, H = 0, dpr = 1, proj = [], raf = 0, dragging = false, hover = null, observer = null, mutations = null
   const stop = () => {
     if (raf !== 0 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf)
     raf = 0
     observer?.disconnect()
+    mutations?.disconnect()
     canvas.remove()
     probe.remove()
   }
@@ -112,8 +116,8 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
   }
   const imgFor = bot => {
     if (typeof Image !== 'function') return null
-    const key = bot?.id ?? lead.id
-    if (!images.has(key)) { const img = new Image(); img.onload = () => draw(); img.src = markOf(bot ?? lead); images.set(key, img) }
+    const key = bot?.id ?? leadRef.current.id
+    if (!images.has(key)) { const img = new Image(); img.onload = () => draw(); img.src = markOf(bot ?? leadRef.current); images.set(key, img) }
     return images.get(key)
   }
   const project = p => {
@@ -168,7 +172,7 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
         const live = LIVE.has(node.state)
         const hue = { working: c.accent, review: c.star, evolve: c.star, blocked: c.danger, done: c['ink-2'] }[node.state] ?? c['ink-2']
         const r = (live ? 7 : node.state === 'done' ? 5 : 4.5) * clamp(q.k, 0.7, 1.5)
-        const by = (node.by ?? []).map(id => roster.byId?.[id]).find(bot => bot && bot.id !== lead.id)
+        const by = (node.by ?? []).map(id => roster.byId?.[id]).find(bot => bot && bot.id !== leadRef.current.id)
         add(q.depth, () => {
           ctx.globalAlpha = 1
           if (live) {
@@ -186,7 +190,7 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
         })
       })
     })
-    add(origin.depth, () => { const img = imgFor(lead); if (img) disc(img, origin.x, origin.y, 34 * origin.k, c, c['ink-3']) })
+    add(origin.depth, () => { const img = imgFor(leadRef.current); if (img) disc(img, origin.x, origin.y, 34 * origin.k, c, c['ink-3']) })
     ;[...items].sort((a, b) => b.depth - a.depth).forEach(item => item.paint())
     ctx.globalAlpha = 1
   }
@@ -230,6 +234,10 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
     canvas.width = Math.max(1, Math.round(W * dpr)); canvas.height = Math.max(1, Math.round(H * dpr)); draw()
   }
   if (typeof ResizeObserver === 'function') { observer = new ResizeObserver(size); observer.observe(box) }
+  // Tokens are read at every draw; a theme change is caught here too, so a reduced-motion
+  // canvas that draws no frames still follows it.
+  mutations = typeof MutationObserver === 'function' ? new MutationObserver(() => draw()) : null
+  mutations?.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['data-theme', 'data-ds-dark-theme', 'class'] })
   size()
   sync()
   if (!reducedMotion() && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(tick)
@@ -239,11 +247,13 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
 function DepthMap({ lead, lines, star, onPick, roster, themeKey }) {
   const box = useRef(null), reset = useRef(null), hint = useRef(null), api = useRef(null)
   const selected = useRef(star)
+  const latest = useRef(lead)
   selected.current = star
+  latest.current = lead
   useEffect(() => {
-    api.current = mountDepth(box.current, lead, lines, { roster, isOn: (li, ni) => selected.current?.line === li && selected.current?.i === ni, onPick, resetButton: reset.current, hint: hint.current })
+    api.current = mountDepth(box.current, latest, lines, { roster, isOn: (li, ni) => selected.current?.line === li && selected.current?.i === ni, onPick, resetButton: reset.current, hint: hint.current })
     return () => { api.current?.stop(); api.current = null }
-  }, [lead, lines])
+  }, [lead?.id, lines])
   useEffect(() => { api.current?.draw() }, [star, themeKey])
   return h(Fragment, null,
     h('div', { ref: box, className: 'bt-depth' }),
@@ -262,7 +272,7 @@ function StepsTable({ lead, lines, star, onPick, roster }) {
       h('th', { scope: 'row' }, h('button', { type: 'button', 'aria-expanded': on, onClick: event => { event.stopPropagation(); onPick(li, ni) } }, node.label)),
       h('td', null, who.length === 0 ? '—' : who.map(bot => h('span', { key: bot.id, className: 'bt-steps-who' }, h(BotAvatar, { bot, size: 16, badge: false, live: false }), bot.name))),
       h('td', null, h('i', { className: `bt-dot ${DOT[node.state]}`, 'aria-hidden': true }), t(STATE_WORD[node.state] ?? 'Done')),
-      h('td', { className: 'num' }, (node.evidence?.length ?? 0) > 0 ? node.evidence.length : '—')))
+      h('td', { className: 'num' }, evidenceCountOf(node) > 0 ? evidenceCountOf(node) : '—')))
   }))
   return h('div', { className: 'bt-steps' },
     h('table', null,
@@ -275,6 +285,7 @@ function StepsTable({ lead, lines, star, onPick, roster }) {
 function StepDetail({ node, route, all, onToggleAll, onClose, roster }) {
   const who = (node.by ?? []).map(id => roster.byId?.[id]).filter(Boolean)
   const evidence = node.evidence ?? []
+  const count = evidenceCountOf(node)
   const rows = all ? evidence : evidence.slice(0, 3)
   return h('aside', { className: 'bt-step-side', 'aria-label': t('Step details') },
     h('header', null, h('span', null, t('One step'), ' · ', route.title), h('button', { type: 'button', className: 'bt-round', 'aria-label': t('Close'), title: t('Close'), onClick: onClose }, h(CloseIcon))),
@@ -284,11 +295,12 @@ function StepDetail({ node, route, all, onToggleAll, onClose, roster }) {
     h('p', { className: 'bt-step-reworks' }, t('Reworks: {count}', { count: node.reworks ?? 0 })),
     h('section', null, h('h4', null, t('How it is judged')), h('p', null, node.how)),
     h('section', null,
-      h('h4', null, t('Evidence log'), evidence.length > 0 ? h('span', null, evidence.length) : null,
+      h('h4', null, t('Evidence log'), count > 0 ? h('span', null, count) : null,
         evidence.length > 3 ? h('button', { type: 'button', className: 'more', onClick: onToggleAll }, all ? t('Collapse') : t('See all {count}', { count: evidence.length })) : null),
       rows.length > 0
-        ? h('ol', { className: all ? 'all' : undefined }, rows.map(row => h('li', { key: row.id, 'data-reported': row.state === 'reported' ? '' : undefined },
-          h('time', null, clockOf(row.at)), h('span', null, row.summary), row.state === 'reported' ? h(CrossIcon) : h(CheckIcon))))
+        ? h('ol', { className: all ? 'all' : undefined }, rows.map(row => h('li', { key: row.id, 'data-role': row.role },
+          h('time', null, clockOf(row.at)), h('span', null, row.summary),
+          row.role === 'passed' ? h(CheckIcon) : row.role === 'failed' ? h(CrossIcon) : row.role === 'said' ? h('em', { className: 'bt-step-said' }, t('Said')) : null)))
         : h('p', { className: 'none' }, t('No evidence yet.')),
       node.passed ? h('p', { className: 'bt-step-passed' }, h(CheckIcon), h('span', null, t('Passed: {text}', { text: node.passed }))) : null))
 }
@@ -309,7 +321,7 @@ function SessionMap({ lead, actions, themeKey }) {
 export function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPref, useFrame, useUi }) {
   const roster = useRoster?.(value => value) ?? null
   const lead = roster?.byId?.[leadId]
-  const answer = useLeadRoutes(leadId, actions)
+  const { value: result, failed, retry } = useLeadRoutes(leadId, actions, roster?.revision)
   const registry = useRegistry?.(value => value) ?? 0
   const pref = useSidebarPref?.(value => value)
   const frame = useFrame?.(value => value)
@@ -327,16 +339,25 @@ export function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPr
     return () => window.removeEventListener('keydown', onKey)
   }, [star])
 
+  const lines = Array.isArray(result) ? result : (result?.routes ?? [])
+
+  useEffect(() => {
+    setStar(current => (current === null || lines[current.line]?.nodes?.[current.i] ? current : null))
+  }, [lines])
+
   if (lead === undefined) return null
 
-  const lines = Array.isArray(answer) ? answer : (answer?.routes ?? [])
   const themeName = roster?.prefs?.theme ?? ''
   const accent = roster?.prefs?.accent ?? ''
   const themeKey = `${themeName}|${accent}|${registry}`
   const nodes = lines.flatMap(line => line.nodes ?? [])
   const done = nodes.filter(node => node.state === 'done').length
-  const summary = t('{routes} routes · {steps} steps · {done} done', { routes: lines.length, steps: nodes.length, done })
-  const node = star ? lines[star.line]?.nodes?.[star.i] : null
+  const summary = [
+    t(lines.length === 1 ? '{routes} path' : '{routes} paths', { routes: lines.length }),
+    t(nodes.length === 1 ? '{count} step' : '{count} steps', { count: nodes.length }),
+    t(done === 1 ? '{count} step done' : '{count} steps done', { count: done }),
+  ].join(' · ')
+  const node = star ? (lines[star.line]?.nodes?.[star.i] ?? null) : null
   const pick = (line, i) => {
     if (line === null || line === undefined) { setStar(null); setAll(false); return }
     setStar(current => (current?.line === line && current?.i === i ? null : { line, i })); setAll(false)
@@ -365,7 +386,7 @@ export function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPr
       h('b', null, t('What {name} is doing', { name: lead.name }))),
     h('span', { className: 'bt-lead-sum' }, summary),
     h('span', { className: 'bt-lead-legend' }, [['done', 'Step done'], ['now', 'Step working'], ['wait', 'Waiting for review'], ['bad', 'Stuck'], ['todo', 'To do']].map(([kind, word]) => h('span', { key: kind }, h('i', { className: kind }), t(word)))),
-    h('div', { className: 'bt-mapseg', role: 'group', 'aria-label': t('How the map is shown') },
+    h(Segmented, { label: t('How the map is shown'), value: form, className: 'bt-lead-seg' },
       h('button', { type: 'button', 'data-form': 'flat', 'aria-pressed': form === 'flat', onClick: () => choose('flat') }, t('Flat')),
       h('button', { type: 'button', 'data-form': '3d', 'aria-pressed': form === '3d', onClick: () => choose('3d') }, '3D'),
       h('button', { type: 'button', 'data-form': 'session', 'aria-pressed': form === 'session', onClick: () => choose('session') }, t('Session'))),
@@ -374,7 +395,12 @@ export function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPr
     ? h(StepDetail, { node, route: lines[star.line], all, onToggleAll: () => setAll(value => !value), onClose: () => { setStar(null); setAll(false) }, roster })
     : null,
   h('div', { className: 'bt-lead-body' },
-    answer === null
+    failed
+      ? h('div', { className: 'bt-lead-error', role: 'alert' },
+        h('span', null, t('Could not read these routes. Try again.')),
+        h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: retry }, t('Try again')))
+      : null,
+    result === null && !failed
       ? null
       : lines.length === 0
         ? h('div', { className: 'bt-lead-empty' },
@@ -403,10 +429,8 @@ export const LEAD_CSS = `
 .bt-lead-legend i.wait{background:var(--bt-star)}
 .bt-lead-legend i.bad{background:var(--bt-danger)}
 .bt-lead-legend i.todo{background:none;box-shadow:inset 0 0 0 1.5px var(--bt-ink-3)}
-.bt-mapseg{flex:none;display:flex;padding:2px;border-radius:10px;background:var(--bt-hover)}
-.bt-mapseg button{height:26px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink-3);font:inherit;font-size:12px;cursor:pointer}
-.bt-mapseg button:hover{color:var(--bt-ink)}
-.bt-mapseg button[aria-pressed=true]{background:var(--bt-main);color:var(--bt-ink);box-shadow:inset 0 0 0 .5px var(--bt-line-2)}
+.bt-lead-seg{flex:none;align-self:center}
+.bt-lead-seg button{flex:none;padding:0 10px;font-size:12px}
 .bt-lead-head .bt-soft{flex:none;display:inline-flex;align-items:center;gap:6px}
 .bt-lead-body{grid-column:1;grid-row:2;min-height:0;min-width:0;display:flex;flex-direction:column;padding-top:8px}
 .bt-mapbody{position:relative;flex:1 1 auto;min-height:0}
@@ -474,15 +498,18 @@ export const LEAD_CSS = `
 .bt-step-side section p{margin:0;font-size:13px;line-height:19px}
 .bt-step-side .none{color:var(--bt-ink-2);font-size:12px;line-height:17px}
 .bt-step-side ol{margin:0;padding:0;list-style:none}
-.bt-step-side li{display:grid;grid-template-columns:78px minmax(0,1fr) 12px;gap:6px;align-items:start;padding:2px 0;font-size:12px;line-height:17px}
+.bt-step-side li{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:6px;align-items:start;padding:2px 0;font-size:12px;line-height:17px}
 .bt-step-side li time{color:var(--bt-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-step-side li svg{margin-top:3px;color:var(--bt-green)}
-.bt-step-side li[data-reported] svg{color:var(--bt-warn)}
+.bt-step-side li[data-role=failed] svg{color:var(--bt-danger)}
+.bt-step-said{color:var(--bt-ink-2);font-style:normal;font-size:11px;line-height:16px;white-space:nowrap}
 .bt-step-passed{display:flex;gap:6px;margin-top:8px!important;color:var(--bt-ink-2);font-size:12px!important;line-height:17px!important}
 .bt-step-passed svg{flex:none;margin-top:3px;color:var(--bt-green)}
 .bt-lead-session{position:relative;flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
 .bt-lead-session-error{flex:none;display:flex;align-items:center;gap:10px;margin:6px 0;padding:8px 12px;border:1px solid var(--bt-line-2);border-radius:10px;background:var(--bt-hover);color:var(--bt-ink);font-size:13px;line-height:18px}
 .bt-lead-session-error span{flex:1;min-width:0}
+.bt-lead-error{flex:none;display:flex;align-items:center;gap:10px;margin:6px 0;padding:8px 12px;border:1px solid var(--bt-line-2);border-radius:10px;background:var(--bt-hover);color:var(--bt-ink);font-size:13px;line-height:18px}
+.bt-lead-error span{flex:1;min-width:0}
 .bt-lead-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--bt-ink-2);font-size:13px;line-height:19px;text-align:center}
 .bt-lead-empty p{margin:0}
 .bt-lead-empty .bt-soft{display:inline-flex;align-items:center;gap:6px}

@@ -881,7 +881,12 @@ export function apply(ctx) {
     },
     starMapBack: () => ctx.layout.selectPanel(null),
     // A lead's page is a page of the main area; the column's lead row opens it.
-    openLead: (leadId) => { if (typeof leadId === 'string' && leadId !== '') ctx.layout.selectPanel(`lead:${leadId}`) },
+    openLead: (leadId) => {
+      if (typeof leadId !== 'string' || leadId === '') return
+      const key = `lead:${leadId}`
+      if (!ctx.slots.entries('main').some(entry => entry.options.key === key)) { ctx.layout.selectPanel(null); return }
+      ctx.layout.selectPanel(key)
+    },
     // A professional Bot's card is a page of the main area; the column's row opens it.
     openBot: (botId) => { if (typeof botId === 'string' && botId !== '') ctx.layout.selectPanel(`bot:${botId}`) },
     // From a Bot's card: its first manager's conversation, with a sentence about the

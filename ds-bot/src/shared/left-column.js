@@ -123,7 +123,7 @@ export function stageStateOf(goal, index, facts = {}) {
     if (typeof approval?.botId !== 'string' || !tasks.some(task => task.botId === approval.botId)) return false
     return facts.roomId === undefined ? approval.roomId === undefined : approval.roomId === facts.roomId
   })
-  if (goal.idle === true || blockedWork || blockedTask || waiting) return 'blocked'
+  if (blockedWork || blockedTask || waiting) return 'blocked'
   if (tasks.length > 0 && tasks.every(task => task.status === 'reported' || task.status === 'done')) return 'review'
   if (tasks.some(task => task.status === 'working')) return 'working'
   return 'next'
@@ -140,21 +140,31 @@ function nodeOf(goal, stage, index, facts) {
     status: task.status,
     ...(task.evidence !== undefined ? { evidence: task.evidence } : {}),
   }))
+  const verification = stage.verification
+  const verified = new Set(verification?.state === 'verified'
+    ? (verification.evidenceIds ?? Object.values(verification.checkEvidence ?? {}))
+    : [])
+  // A rejected unit is a task on needs-review, or a task of a stage that went back for rework
+  // and has not passed since. Its executed records read as failed; a Bot's own words never do.
+  const rework = stage.status === 'active' && stage.feedback !== undefined
   const evidence = tasks
-    .flatMap(task => (Array.isArray(task.evidence) ? task.evidence : []))
+    .flatMap(task => (Array.isArray(task.evidence) ? task.evidence : []).map(row => ({
+      ...row,
+      role: verified.has(row.id) ? 'passed'
+        : row.state === 'reported' ? 'said'
+          : rework || task.status === 'needs-review' ? 'failed' : 'none',
+    })))
     .slice()
     .sort((a, b) => (b?.at ?? 0) - (a?.at ?? 0))
   return {
-    id: stage.id,
     label: stage.title,
     state: stageStateOf(goal, index, facts),
     how: stage.acceptance,
     by: [...new Set(tasks.map(task => task.botId).filter(id => typeof id === 'string'))],
     reworks: stage.reworks ?? 0,
     passed: typeof stage.evidence === 'string' ? stage.evidence : '',
+    ...(verification !== undefined ? { verification } : {}),
     evidence,
-    tasks,
-    evidenceCount: evidence.length,
   }
 }
 

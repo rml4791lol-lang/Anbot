@@ -3303,7 +3303,6 @@ var JA = {
   "Could not read this session. Try again.": "このセッションを読み取れませんでした。もう一度お試しください。",
   "Try again": "再試行",
   "What {name} is doing": "{name}がしていること",
-  "{routes} routes · {steps} steps · {done} done": "{routes} 本の経路 · {steps} ステップ · {done} 完了",
   "The star map of {name}: {count} routes": "{name}の星図：{count} 本の経路",
   "assigned to {name}": "{name}が担当",
   "Waiting for review": "レビュー待ち",
@@ -3343,6 +3342,13 @@ var JA = {
   "Not this time": "今回はしない",
   "Tell {name}": "{name}に伝える",
   "About {name}:": "{name}について：",
+  "The star map of {name}": "{name}の星図",
+  "{count} step done": "{count} ステップ完了",
+  "{count} steps done": "{count} ステップ完了",
+  "{count} evidence record": "証拠 {count} 件",
+  "{count} evidence records": "証拠 {count} 件",
+  "Said": "発言",
+  "Could not read these routes. Try again.": "この経路を読み取れませんでした。もう一度お試しください。",
   "File library": "ファイルライブラリ",
   "1 site online": "1 件のサイトがオンライン"
 };
@@ -7278,7 +7284,6 @@ var KO = {
   "Could not read this session. Try again.": "이 세션을 읽을 수 없습니다. 다시 시도하세요.",
   "What {name} is doing": "{name}이 하고 있는 일",
   "Status": "상태",
-  "{routes} routes · {steps} steps · {done} done": "{routes}개 경로 · {steps} 단계 · {done} 완료",
   "The star map of {name}: {count} routes": "{name}의 성도: 경로 {count}개",
   "assigned to {name}": "{name}에게 배정",
   "Waiting for review": "검토 대기",
@@ -7318,6 +7323,13 @@ var KO = {
   "Not this time": "이번에는 안 함",
   "Tell {name}": "{name}에게 알리기",
   "About {name}:": "{name}에 대해:",
+  "The star map of {name}": "{name}의 성도",
+  "{count} step done": "{count} 단계 완료",
+  "{count} steps done": "{count} 단계 완료",
+  "{count} evidence record": "근거 {count}개",
+  "{count} evidence records": "근거 {count}개",
+  "Said": "발언",
+  "Could not read these routes. Try again.": "이 경로를 읽을 수 없습니다. 다시 시도하세요.",
   "File library": "파일 라이브러리",
   "1 site online": "1개 사이트 온라인"
 };
@@ -11254,7 +11266,6 @@ var ES = {
   "Could not read this session. Try again.": "No se pudo leer esta sesión. Inténtalo de nuevo.",
   "What {name} is doing": "Lo que {name} está haciendo",
   "Status": "Estado",
-  "{routes} routes · {steps} steps · {done} done": "{routes} rutas · {steps} pasos · {done} hechos",
   "The star map of {name}: {count} routes": "El mapa estelar de {name}: {count} rutas",
   "assigned to {name}": "asignado a {name}",
   "Waiting for review": "Esperando revisión",
@@ -11294,6 +11305,13 @@ var ES = {
   "Not this time": "Ahora no",
   "Tell {name}": "Avisar a {name}",
   "About {name}:": "Sobre {name}:",
+  "The star map of {name}": "El mapa estelar de {name}",
+  "{count} step done": "{count} paso hecho",
+  "{count} steps done": "{count} pasos hechos",
+  "{count} evidence record": "{count} evidencia",
+  "{count} evidence records": "{count} evidencias",
+  "Said": "Dicho",
+  "Could not read these routes. Try again.": "No se pudieron leer estas rutas. Inténtalo de nuevo.",
   "File library": "Biblioteca de archivos",
   "1 site online": "1 sitio en línea"
 };
@@ -15186,7 +15204,6 @@ var FR = {
   "Could not read this session. Try again.": "Impossible de lire cette session. Réessayez.",
   "Try again": "Réessayer",
   "What {name} is doing": "Ce que fait {name}",
-  "{routes} routes · {steps} steps · {done} done": "{routes} parcours · {steps} étapes · {done} terminées",
   "The star map of {name}: {count} routes": "La carte stellaire de {name} : {count} parcours",
   "assigned to {name}": "assigné à {name}",
   "Waiting for review": "En attente de revue",
@@ -15226,6 +15243,13 @@ var FR = {
   "Not this time": "Pas cette fois",
   "Tell {name}": "Prévenir {name}",
   "About {name}:": "À propos de {name} :",
+  "The star map of {name}": "La carte stellaire de {name}",
+  "{count} step done": "{count} étape terminée",
+  "{count} steps done": "{count} étapes terminées",
+  "{count} evidence record": "{count} preuve",
+  "{count} evidence records": "{count} preuves",
+  "Said": "Dit",
+  "Could not read these routes. Try again.": "Ces parcours n’ont pas pu être lus. Réessayez.",
   "File library": "Bibliothèque de fichiers",
   "1 site online": "1 site en ligne"
 };
@@ -19161,7 +19185,6 @@ var DE = {
   "Could not read this session. Try again.": "Diese Sitzung konnte nicht gelesen werden. Versuchen Sie es erneut.",
   "What {name} is doing": "Was {name} gerade tut",
   "Status": "Status",
-  "{routes} routes · {steps} steps · {done} done": "{routes} Wege · {steps} Schritte · {done} erledigt",
   "The star map of {name}: {count} routes": "Die Sternenkarte von {name}: {count} Wege",
   "assigned to {name}": "zugewiesen an {name}",
   "Waiting for review": "Wartet auf Prüfung",
@@ -19201,6 +19224,13 @@ var DE = {
   "Not this time": "Diesmal nicht",
   "Tell {name}": "{name} Bescheid geben",
   "About {name}:": "Über {name}:",
+  "The star map of {name}": "Die Sternenkarte von {name}",
+  "{count} step done": "{count} Schritt erledigt",
+  "{count} steps done": "{count} Schritte erledigt",
+  "{count} evidence record": "{count} Beleg",
+  "{count} evidence records": "{count} Belege",
+  "Said": "Gesagt",
+  "Could not read these routes. Try again.": "Diese Wege konnten nicht gelesen werden. Versuchen Sie es erneut.",
   "File library": "Dateibibliothek",
   "1 site online": "1 Seite online"
 };
@@ -22806,7 +22836,6 @@ var ZH = {
   "Could not read this session. Try again.": "读不到这个会话。再试一次。",
   // The lead page (lead-page.js)
   "What {name} is doing": "{name} 在做的事",
-  "{routes} routes · {steps} steps · {done} done": "{routes} 条路径 · {steps} 步 · {done} 步完成",
   "The star map of {name}: {count} routes": "{name}的星图：{count} 条路径",
   "assigned to {name}": "交给{name}",
   "Waiting for review": "等验收",
@@ -22845,7 +22874,14 @@ var ZH = {
   "Archive it?": "归档它？",
   "Not this time": "这次不了",
   "Tell {name}": "告诉{name}",
-  "About {name}:": "关于{name}："
+  "About {name}:": "关于{name}：",
+  "The star map of {name}": "{name}的星图",
+  "{count} step done": "{count} 步完成",
+  "{count} steps done": "{count} 步完成",
+  "{count} evidence record": "{count} 条证据",
+  "{count} evidence records": "{count} 条证据",
+  "Said": "说了",
+  "Could not read these routes. Try again.": "读不到这些路径。再试一次。"
 };
 var HOST_ERRORS = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "连不上邮件服务器 $1，请检查服务器地址。"],
@@ -47024,7 +47060,7 @@ function stageStateOf(goal, index, facts2 = {}) {
     if (typeof approval?.botId !== "string" || !tasks.some((task) => task.botId === approval.botId)) return false;
     return facts2.roomId === void 0 ? approval.roomId === void 0 : approval.roomId === facts2.roomId;
   });
-  if (goal.idle === true || blockedWork || blockedTask || waiting) return "blocked";
+  if (blockedWork || blockedTask || waiting) return "blocked";
   if (tasks.length > 0 && tasks.every((task) => task.status === "reported" || task.status === "done")) return "review";
   if (tasks.some((task) => task.status === "working")) return "working";
   return "next";
@@ -47037,18 +47073,22 @@ function nodeOf(goal, stage, index, facts2) {
     status: task.status,
     ...task.evidence !== void 0 ? { evidence: task.evidence } : {}
   }));
-  const evidence = tasks.flatMap((task) => Array.isArray(task.evidence) ? task.evidence : []).slice().sort((a, b) => (b?.at ?? 0) - (a?.at ?? 0));
+  const verification = stage.verification;
+  const verified = new Set(verification?.state === "verified" ? verification.evidenceIds ?? Object.values(verification.checkEvidence ?? {}) : []);
+  const rework = stage.status === "active" && stage.feedback !== void 0;
+  const evidence = tasks.flatMap((task) => (Array.isArray(task.evidence) ? task.evidence : []).map((row) => ({
+    ...row,
+    role: verified.has(row.id) ? "passed" : row.state === "reported" ? "said" : rework || task.status === "needs-review" ? "failed" : "none"
+  }))).slice().sort((a, b) => (b?.at ?? 0) - (a?.at ?? 0));
   return {
-    id: stage.id,
     label: stage.title,
     state: stageStateOf(goal, index, facts2),
     how: stage.acceptance,
     by: [...new Set(tasks.map((task) => task.botId).filter((id) => typeof id === "string"))],
     reworks: stage.reworks ?? 0,
     passed: typeof stage.evidence === "string" ? stage.evidence : "",
-    evidence,
-    tasks,
-    evidenceCount: evidence.length
+    ...verification !== void 0 ? { verification } : {},
+    evidence
   };
 }
 function routeOf2(goal, facts2 = {}) {
@@ -47435,24 +47475,32 @@ function leadLineOf(result) {
   const state = (summary.blocked ?? 0) > 0 ? t("{count} blocked", { count: summary.blocked }) : (summary.working ?? 0) > 0 ? t("{count} in progress", { count: summary.working }) : t("{done}/{steps} done", { done, steps: stages.length });
   return `${t(summary.routes === 1 ? "{routes} path" : "{routes} paths", { routes: summary.routes })} · ${state}`;
 }
-function useLeadRoutes(leadId, actions) {
-  const [routes, setRoutes] = (0, import_react49.useState)(null);
+function useLeadRoutes(leadId, actions, revision) {
+  const [value, setValue] = (0, import_react49.useState)(null);
+  const [failed, setFailed] = (0, import_react49.useState)(false);
+  const [attempt, setAttempt] = (0, import_react49.useState)(0);
+  const previous = (0, import_react49.useRef)(null);
   (0, import_react49.useEffect)(() => {
     if (leadId === void 0 || typeof actions?.botRoutes !== "function") return void 0;
+    if (previous.current !== leadId) {
+      previous.current = leadId;
+      setValue(null);
+    }
     let live = true;
+    setFailed(false);
     Promise.resolve(actions.botRoutes(leadId)).then(
-      (value) => {
-        if (live) setRoutes(value);
+      (result) => {
+        if (live) setValue(result);
       },
       () => {
-        if (live) setRoutes(null);
+        if (live) setFailed(true);
       }
     );
     return () => {
       live = false;
     };
-  }, [leadId, actions]);
-  return routes;
+  }, [leadId, actions, revision, attempt]);
+  return { value, failed, retry: () => setAttempt((count2) => count2 + 1) };
 }
 function useLeadNotes(leads, actions, revision) {
   const ids = (leads ?? []).map((lead) => lead?.id ?? lead).filter((id) => typeof id === "string");
@@ -65615,6 +65663,8 @@ var STATE_WORD = { done: "Done", working: "Working", review: "Waiting for review
 var LIVE = /* @__PURE__ */ new Set(["working", "review", "blocked", "evolve"]);
 var DOT = { done: "done", working: "now", review: "wait", evolve: "wait", blocked: "bad", next: "todo" };
 var markOf = (bot) => ANBOT_MARKS[lookOf(bot).shape]?.open;
+var evidenceCountOf = (node) => (node.evidence ?? []).filter((row) => row.role !== "said").length;
+var evidenceWordsOf = (count2) => t(count2 === 1 ? "{count} evidence record" : "{count} evidence records", { count: count2 });
 var clamp4 = (value, low, high) => Math.max(low, Math.min(high, value));
 var sparkle2 = (x, y, r) => `M${x},${y - r}C${x + 1.2},${y - 3} ${x + 3},${y - 1.2} ${x + r},${y}C${x + 3},${y + 1.2} ${x + 1.2},${y + 3} ${x},${y + r}C${x - 1.2},${y + 3} ${x - 3},${y + 1.2} ${x - r},${y}C${x - 3},${y - 1.2} ${x - 1.2},${y - 3} ${x},${y - r}Z`;
 var clockOf = (ms2) => {
@@ -65640,7 +65690,7 @@ function FlatMap({ lead, lines, star, onPick, roster }) {
       viewBox: `0 0 ${W} ${H}`,
       preserveAspectRatio: "xMidYMin meet",
       role: "img",
-      "aria-label": t("The star map of {name}: {count} routes", { name: lead.name, count: lines.length }),
+      "aria-label": t("The star map of {name}", { name: lead.name }),
       onPointerDown: (event) => {
         if (typeof event.target?.closest === "function" && !event.target.closest(".bt-node")) onPick(null);
       }
@@ -65669,7 +65719,7 @@ function FlatMap({ lead, lines, star, onPick, roster }) {
               className: `bt-node ${node.state}${on ? " on" : ""}`,
               role: "button",
               tabIndex: 0,
-              "aria-label": `${node.label}, ${t(STATE_WORD[node.state] ?? "Done")}${(node.evidence?.length ?? 0) > 0 ? `, ${t("{count} evidence", { count: node.evidence.length })}` : ""}${by ? `, ${t("assigned to {name}", { name: by.name })}` : ""}`,
+              "aria-label": `${node.label}, ${t(STATE_WORD[node.state] ?? "Done")}${evidenceCountOf(node) > 0 ? `, ${evidenceWordsOf(evidenceCountOf(node))}` : ""}${by ? `, ${t("assigned to {name}", { name: by.name })}` : ""}`,
               onClick: () => onPick(li, ni),
               onKeyDown: (event) => {
                 if (event.key === "Enter" || event.key === " ") {
@@ -65691,7 +65741,7 @@ function FlatMap({ lead, lines, star, onPick, roster }) {
     (0, import_react87.createElement)("image", { href: markOf(lead), x: ox - 14, y: oy - 14, width: 28, height: 28 })
   );
 }
-function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint }) {
+function mountDepth(box, leadRef, lines, { roster, isOn, onPick, resetButton, hint }) {
   const canvas = document.createElement("canvas");
   canvas.className = "bt-depth-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -65700,11 +65750,12 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
   const probe = document.createElement("span");
   probe.style.display = "none";
   box.append(probe);
-  let W = 0, H = 0, dpr = 1, proj = [], raf2 = 0, dragging = false, hover = null, observer = null;
+  let W = 0, H = 0, dpr = 1, proj = [], raf2 = 0, dragging = false, hover = null, observer = null, mutations = null;
   const stop = () => {
     if (raf2 !== 0 && typeof cancelAnimationFrame === "function") cancelAnimationFrame(raf2);
     raf2 = 0;
     observer?.disconnect();
+    mutations?.disconnect();
     canvas.remove();
     probe.remove();
   };
@@ -65727,11 +65778,11 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
   };
   const imgFor = (bot) => {
     if (typeof Image !== "function") return null;
-    const key = bot?.id ?? lead.id;
+    const key = bot?.id ?? leadRef.current.id;
     if (!images.has(key)) {
       const img = new Image();
       img.onload = () => draw();
-      img.src = markOf(bot ?? lead);
+      img.src = markOf(bot ?? leadRef.current);
       images.set(key, img);
     }
     return images.get(key);
@@ -65826,7 +65877,7 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
         const live = LIVE.has(node.state);
         const hue = { working: c.accent, review: c.star, evolve: c.star, blocked: c.danger, done: c["ink-2"] }[node.state] ?? c["ink-2"];
         const r = (live ? 7 : node.state === "done" ? 5 : 4.5) * clamp4(q.k, 0.7, 1.5);
-        const by = (node.by ?? []).map((id) => roster.byId?.[id]).find((bot) => bot && bot.id !== lead.id);
+        const by = (node.by ?? []).map((id) => roster.byId?.[id]).find((bot) => bot && bot.id !== leadRef.current.id);
         add(q.depth, () => {
           ctx.globalAlpha = 1;
           if (live) {
@@ -65864,7 +65915,7 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
       });
     });
     add(origin.depth, () => {
-      const img = imgFor(lead);
+      const img = imgFor(leadRef.current);
       if (img) disc(img, origin.x, origin.y, 34 * origin.k, c, c["ink-3"]);
     });
     [...items].sort((a, b) => b.depth - a.depth).forEach((item) => item.paint());
@@ -65949,6 +66000,8 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
     observer = new ResizeObserver(size);
     observer.observe(box);
   }
+  mutations = typeof MutationObserver === "function" ? new MutationObserver(() => draw()) : null;
+  mutations?.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["data-theme", "data-ds-dark-theme", "class"] });
   size();
   sync();
   if (!reducedMotion() && typeof requestAnimationFrame === "function") raf2 = requestAnimationFrame(tick);
@@ -65961,14 +66014,16 @@ function mountDepth(box, lead, lines, { roster, isOn, onPick, resetButton, hint 
 function DepthMap({ lead, lines, star, onPick, roster, themeKey }) {
   const box = (0, import_react87.useRef)(null), reset = (0, import_react87.useRef)(null), hint = (0, import_react87.useRef)(null), api = (0, import_react87.useRef)(null);
   const selected = (0, import_react87.useRef)(star);
+  const latest = (0, import_react87.useRef)(lead);
   selected.current = star;
+  latest.current = lead;
   (0, import_react87.useEffect)(() => {
-    api.current = mountDepth(box.current, lead, lines, { roster, isOn: (li, ni) => selected.current?.line === li && selected.current?.i === ni, onPick, resetButton: reset.current, hint: hint.current });
+    api.current = mountDepth(box.current, latest, lines, { roster, isOn: (li, ni) => selected.current?.line === li && selected.current?.i === ni, onPick, resetButton: reset.current, hint: hint.current });
     return () => {
       api.current?.stop();
       api.current = null;
     };
-  }, [lead, lines]);
+  }, [lead?.id, lines]);
   (0, import_react87.useEffect)(() => {
     api.current?.draw();
   }, [star, themeKey]);
@@ -65995,7 +66050,7 @@ function StepsTable({ lead, lines, star, onPick, roster }) {
       } }, node.label)),
       (0, import_react87.createElement)("td", null, who.length === 0 ? "—" : who.map((bot) => (0, import_react87.createElement)("span", { key: bot.id, className: "bt-steps-who" }, (0, import_react87.createElement)(BotAvatar, { bot, size: 16, badge: false, live: false }), bot.name))),
       (0, import_react87.createElement)("td", null, (0, import_react87.createElement)("i", { className: `bt-dot ${DOT[node.state]}`, "aria-hidden": true }), t(STATE_WORD[node.state] ?? "Done")),
-      (0, import_react87.createElement)("td", { className: "num" }, (node.evidence?.length ?? 0) > 0 ? node.evidence.length : "—")
+      (0, import_react87.createElement)("td", { className: "num" }, evidenceCountOf(node) > 0 ? evidenceCountOf(node) : "—")
     ));
   }));
   return (0, import_react87.createElement)(
@@ -66013,6 +66068,7 @@ function StepsTable({ lead, lines, star, onPick, roster }) {
 function StepDetail({ node, route, all, onToggleAll, onClose, roster }) {
   const who = (node.by ?? []).map((id) => roster.byId?.[id]).filter(Boolean);
   const evidence = node.evidence ?? [];
+  const count2 = evidenceCountOf(node);
   const rows2 = all ? evidence : evidence.slice(0, 3);
   return (0, import_react87.createElement)(
     "aside",
@@ -66033,15 +66089,15 @@ function StepDetail({ node, route, all, onToggleAll, onClose, roster }) {
         "h4",
         null,
         t("Evidence log"),
-        evidence.length > 0 ? (0, import_react87.createElement)("span", null, evidence.length) : null,
+        count2 > 0 ? (0, import_react87.createElement)("span", null, count2) : null,
         evidence.length > 3 ? (0, import_react87.createElement)("button", { type: "button", className: "more", onClick: onToggleAll }, all ? t("Collapse") : t("See all {count}", { count: evidence.length })) : null
       ),
       rows2.length > 0 ? (0, import_react87.createElement)("ol", { className: all ? "all" : void 0 }, rows2.map((row) => (0, import_react87.createElement)(
         "li",
-        { key: row.id, "data-reported": row.state === "reported" ? "" : void 0 },
+        { key: row.id, "data-role": row.role },
         (0, import_react87.createElement)("time", null, clockOf(row.at)),
         (0, import_react87.createElement)("span", null, row.summary),
-        row.state === "reported" ? (0, import_react87.createElement)(CrossIcon) : (0, import_react87.createElement)(CheckIcon3)
+        row.role === "passed" ? (0, import_react87.createElement)(CheckIcon3) : row.role === "failed" ? (0, import_react87.createElement)(CrossIcon) : row.role === "said" ? (0, import_react87.createElement)("em", { className: "bt-step-said" }, t("Said")) : null
       ))) : (0, import_react87.createElement)("p", { className: "none" }, t("No evidence yet.")),
       node.passed ? (0, import_react87.createElement)("p", { className: "bt-step-passed" }, (0, import_react87.createElement)(CheckIcon3), (0, import_react87.createElement)("span", null, t("Passed: {text}", { text: node.passed }))) : null
     )
@@ -66065,7 +66121,7 @@ function SessionMap({ lead, actions, themeKey }) {
 function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPref, useFrame, useUi }) {
   const roster = useRoster?.((value) => value) ?? null;
   const lead = roster?.byId?.[leadId];
-  const answer = useLeadRoutes(leadId, actions);
+  const { value: result, failed, retry } = useLeadRoutes(leadId, actions, roster?.revision);
   const registry2 = useRegistry?.((value) => value) ?? 0;
   const pref = useSidebarPref?.((value) => value);
   const frame2 = useFrame?.((value) => value);
@@ -66089,15 +66145,22 @@ function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPref, use
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [star]);
+  const lines = Array.isArray(result) ? result : result?.routes ?? [];
+  (0, import_react87.useEffect)(() => {
+    setStar((current2) => current2 === null || lines[current2.line]?.nodes?.[current2.i] ? current2 : null);
+  }, [lines]);
   if (lead === void 0) return null;
-  const lines = Array.isArray(answer) ? answer : answer?.routes ?? [];
   const themeName = roster?.prefs?.theme ?? "";
   const accent = roster?.prefs?.accent ?? "";
   const themeKey = `${themeName}|${accent}|${registry2}`;
   const nodes = lines.flatMap((line) => line.nodes ?? []);
   const done = nodes.filter((node2) => node2.state === "done").length;
-  const summary = t("{routes} routes · {steps} steps · {done} done", { routes: lines.length, steps: nodes.length, done });
-  const node = star ? lines[star.line]?.nodes?.[star.i] : null;
+  const summary = [
+    t(lines.length === 1 ? "{routes} path" : "{routes} paths", { routes: lines.length }),
+    t(nodes.length === 1 ? "{count} step" : "{count} steps", { count: nodes.length }),
+    t(done === 1 ? "{count} step done" : "{count} steps done", { count: done })
+  ].join(" · ");
+  const node = star ? lines[star.line]?.nodes?.[star.i] ?? null : null;
   const pick2 = (line, i) => {
     if (line === null || line === void 0) {
       setStar(null);
@@ -66145,8 +66208,8 @@ function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPref, use
       (0, import_react87.createElement)("span", { className: "bt-lead-sum" }, summary),
       (0, import_react87.createElement)("span", { className: "bt-lead-legend" }, [["done", "Step done"], ["now", "Step working"], ["wait", "Waiting for review"], ["bad", "Stuck"], ["todo", "To do"]].map(([kind, word2]) => (0, import_react87.createElement)("span", { key: kind }, (0, import_react87.createElement)("i", { className: kind }), t(word2)))),
       (0, import_react87.createElement)(
-        "div",
-        { className: "bt-mapseg", role: "group", "aria-label": t("How the map is shown") },
+        Segmented,
+        { label: t("How the map is shown"), value: form, className: "bt-lead-seg" },
         (0, import_react87.createElement)("button", { type: "button", "data-form": "flat", "aria-pressed": form === "flat", onClick: () => choose("flat") }, t("Flat")),
         (0, import_react87.createElement)("button", { type: "button", "data-form": "3d", "aria-pressed": form === "3d", onClick: () => choose("3d") }, "3D"),
         (0, import_react87.createElement)("button", { type: "button", "data-form": "session", "aria-pressed": form === "session", onClick: () => choose("session") }, t("Session"))
@@ -66160,7 +66223,13 @@ function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPref, use
     (0, import_react87.createElement)(
       "div",
       { className: "bt-lead-body" },
-      answer === null ? null : lines.length === 0 ? (0, import_react87.createElement)(
+      failed ? (0, import_react87.createElement)(
+        "div",
+        { className: "bt-lead-error", role: "alert" },
+        (0, import_react87.createElement)("span", null, t("Could not read these routes. Try again.")),
+        (0, import_react87.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: retry }, t("Try again"))
+      ) : null,
+      result === null && !failed ? null : lines.length === 0 ? (0, import_react87.createElement)(
         "div",
         { className: "bt-lead-empty" },
         (0, import_react87.createElement)("p", null, t("No routes yet.")),
@@ -66187,10 +66256,8 @@ var LEAD_CSS = `
 .bt-lead-legend i.wait{background:var(--bt-star)}
 .bt-lead-legend i.bad{background:var(--bt-danger)}
 .bt-lead-legend i.todo{background:none;box-shadow:inset 0 0 0 1.5px var(--bt-ink-3)}
-.bt-mapseg{flex:none;display:flex;padding:2px;border-radius:10px;background:var(--bt-hover)}
-.bt-mapseg button{height:26px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink-3);font:inherit;font-size:12px;cursor:pointer}
-.bt-mapseg button:hover{color:var(--bt-ink)}
-.bt-mapseg button[aria-pressed=true]{background:var(--bt-main);color:var(--bt-ink);box-shadow:inset 0 0 0 .5px var(--bt-line-2)}
+.bt-lead-seg{flex:none;align-self:center}
+.bt-lead-seg button{flex:none;padding:0 10px;font-size:12px}
 .bt-lead-head .bt-soft{flex:none;display:inline-flex;align-items:center;gap:6px}
 .bt-lead-body{grid-column:1;grid-row:2;min-height:0;min-width:0;display:flex;flex-direction:column;padding-top:8px}
 .bt-mapbody{position:relative;flex:1 1 auto;min-height:0}
@@ -66258,15 +66325,18 @@ var LEAD_CSS = `
 .bt-step-side section p{margin:0;font-size:13px;line-height:19px}
 .bt-step-side .none{color:var(--bt-ink-2);font-size:12px;line-height:17px}
 .bt-step-side ol{margin:0;padding:0;list-style:none}
-.bt-step-side li{display:grid;grid-template-columns:78px minmax(0,1fr) 12px;gap:6px;align-items:start;padding:2px 0;font-size:12px;line-height:17px}
+.bt-step-side li{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:6px;align-items:start;padding:2px 0;font-size:12px;line-height:17px}
 .bt-step-side li time{color:var(--bt-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-step-side li svg{margin-top:3px;color:var(--bt-green)}
-.bt-step-side li[data-reported] svg{color:var(--bt-warn)}
+.bt-step-side li[data-role=failed] svg{color:var(--bt-danger)}
+.bt-step-said{color:var(--bt-ink-2);font-style:normal;font-size:11px;line-height:16px;white-space:nowrap}
 .bt-step-passed{display:flex;gap:6px;margin-top:8px!important;color:var(--bt-ink-2);font-size:12px!important;line-height:17px!important}
 .bt-step-passed svg{flex:none;margin-top:3px;color:var(--bt-green)}
 .bt-lead-session{position:relative;flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
 .bt-lead-session-error{flex:none;display:flex;align-items:center;gap:10px;margin:6px 0;padding:8px 12px;border:1px solid var(--bt-line-2);border-radius:10px;background:var(--bt-hover);color:var(--bt-ink);font-size:13px;line-height:18px}
 .bt-lead-session-error span{flex:1;min-width:0}
+.bt-lead-error{flex:none;display:flex;align-items:center;gap:10px;margin:6px 0;padding:8px 12px;border:1px solid var(--bt-line-2);border-radius:10px;background:var(--bt-hover);color:var(--bt-ink);font-size:13px;line-height:18px}
+.bt-lead-error span{flex:1;min-width:0}
 .bt-lead-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--bt-ink-2);font-size:13px;line-height:19px;text-align:center}
 .bt-lead-empty p{margin:0}
 .bt-lead-empty .bt-soft{display:inline-flex;align-items:center;gap:6px}
@@ -80647,7 +80717,13 @@ function apply(ctx) {
     starMapBack: () => ctx.layout.selectPanel(null),
     // A lead's page is a page of the main area; the column's lead row opens it.
     openLead: (leadId) => {
-      if (typeof leadId === "string" && leadId !== "") ctx.layout.selectPanel(`lead:${leadId}`);
+      if (typeof leadId !== "string" || leadId === "") return;
+      const key = `lead:${leadId}`;
+      if (!ctx.slots.entries("main").some((entry) => entry.options.key === key)) {
+        ctx.layout.selectPanel(null);
+        return;
+      }
+      ctx.layout.selectPanel(key);
     },
     // A professional Bot's card is a page of the main area; the column's row opens it.
     openBot: (botId) => {

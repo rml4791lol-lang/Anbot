@@ -49,6 +49,7 @@ async function mount(element) {
     pointer: node => act(async () => { node.dispatchEvent(new window.Event('pointerdown', { bubbles: true })) }),
     unmount: () => act(async () => { root.unmount(); container.remove() }),
   }
+  view.render = next => act(async () => { root.render(next) })
   view.flush = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 40)) })
   view.waitFor = async predicate => {
     for (let pass = 0; pass < 40; pass += 1) {
@@ -78,8 +79,8 @@ const ROUTE = {
   id: 'goal-1', title: 'Book video', status: 'active', createdAt: 1,
   nodes: [
     { id: 's1', label: 'Choose', state: 'done', how: 'Pick three books.', by: ['painter'], reworks: 2, passed: 'Three chosen.', evidence: [
-      { id: 'e2', at: 2, state: 'executed', summary: 'second record' },
-      { id: 'e1', at: 1, state: 'reported', summary: 'first record' },
+      { id: 'e2', at: 2, state: 'executed', role: 'passed', summary: 'second record' },
+      { id: 'e1', at: 1, state: 'reported', role: 'said', summary: 'first record' },
     ] },
     { id: 's2', label: 'Script', state: 'working', how: 'Write the scripts.', by: ['chef'], reworks: 0, passed: '', evidence: [] },
   ],
@@ -91,19 +92,19 @@ test('the lead page draws the header counts, the flat map and the table from the
   const actions = { botRoutes: async () => ANSWER, openSession: id => calls.push(id) }
   const view = await mount(h(LeadPage, { leadId: 'chef', actions, ...hooks }))
   const count = result => result.reduce((sum, item) => sum + item.nodes.length, 0)
-  assert.ok(await view.waitFor(() => textOf(view.$('.bt-lead-sum')) === '1 routes · 2 steps · 1 done'))
-  assert.equal(textOf(view.$('.bt-lead-sum')), '1 routes · 2 steps · 1 done')
+  assert.ok(await view.waitFor(() => textOf(view.$('.bt-lead-sum')) === '1 path · 2 steps · 1 step done'))
+  assert.equal(textOf(view.$('.bt-lead-sum')), '1 path · 2 steps · 1 step done')
   assert.equal(count(ANSWER.routes), 2)
   assert.equal(view.$('.bt-lead-legend').children.length, 5)
-  assert.equal(view.$$('.bt-mapseg button').length, 3)
-  assert.equal(textOf(view.$('.bt-mapseg button[data-form="flat"]')), 'Flat')
-  assert.equal(view.$('.bt-starmap').getAttribute('aria-label'), 'The star map of Chef: 1 routes')
+  assert.equal(view.$$('.bt-lead-seg button').length, 3)
+  assert.equal(textOf(view.$('.bt-lead-seg button[data-form="flat"]')), 'Flat')
+  assert.equal(view.$('.bt-starmap').getAttribute('aria-label'), 'The star map of Chef')
   assert.equal(view.$$('.bt-node').length, 2)
   assert.ok(view.$('.bt-node.done'))
   assert.ok(view.$('.bt-node.working'))
   assert.equal(view.$$('.bt-steps tbody tr').length, 2)
   assert.equal(textOf(view.$('.bt-steps tbody tr:first-child th[scope="rowgroup"]')), 'Book video')
-  assert.equal(textOf(view.$('.bt-steps tbody tr:first-child td.num')), '2')
+  assert.equal(textOf(view.$('.bt-steps tbody tr:first-child td.num')), '1')
   assert.equal(textOf(view.$('.bt-steps tbody tr:nth-child(2) td.num')), '—')
   await view.unmount()
 })
@@ -121,6 +122,10 @@ test('a star opens the step card; a click elsewhere closes it; the card lists th
   assert.equal(view.$$('.bt-step-side ol li time').length, 2)
   assert.equal(view.$$('.bt-step-side ol li').length, 2)
   assert.equal(textOf(view.$('.bt-step-side ol li:first-child span')), 'second record')
+  assert.equal(view.$$('.bt-step-side ol li').map(li => li.dataset.role).join(','), 'passed,said')
+  assert.equal(view.$$('.bt-step-side ol li:first-child svg').length, 1)
+  assert.equal(textOf(view.$('.bt-step-side ol li:last-child .bt-step-said')), 'Said')
+  assert.equal(textOf(view.$('.bt-step-side h4 span')), '1')
   // Clicking the page outside the card closes it.
   await view.pointer(view.$('.bt-lead-head'))
   assert.ok(view.$('.bt-step-side') === null)
@@ -145,13 +150,42 @@ test('the same routes switch between flat, 3D and the lead’s own session', asy
   }
   const view = await mount(h(LeadPage, { leadId: 'chef', actions, ...hooks }))
   assert.ok(await view.waitFor(() => view.$('.bt-starmap') !== null))
-  await view.click(view.$('.bt-mapseg button[data-form="3d"]'))
-  await view.click(view.$('.bt-mapseg button[data-form="session"]'))
+  await view.click(view.$('.bt-lead-seg button[data-form="3d"]'))
+  await view.click(view.$('.bt-lead-seg button[data-form="session"]'))
   assert.ok(view.$('.bt-sm'))
   assert.equal(textOf(view.$('.bt-sm-title')), 'What it did')
   assert.ok(view.$('.bt-depth-canvas') === null)
   await view.unmount()
   assert.ok(offs >= 1)
+})
+
+test('a failed route read shows its own message and a retry, not the loading state', async () => {
+  let fail = true
+  const actions = { botRoutes: async () => { if (fail) throw new Error('read failed'); return ANSWER }, openSession: () => {} }
+  const view = await mount(h(LeadPage, { leadId: 'chef', actions, ...hooks }))
+  assert.ok(await view.waitFor(() => view.$('.bt-lead-error') !== null))
+  assert.match(textOf(view.$('.bt-lead-error')), /Could not read these routes\. Try again\./)
+  assert.ok(view.$('.bt-starmap') === null)
+  fail = false
+  await view.click(view.$('.bt-lead-error .bt-soft'))
+  assert.ok(await view.waitFor(() => view.$('.bt-lead-error') === null && view.$('.bt-starmap') !== null))
+  await view.unmount()
+})
+
+test('a roster revision reads the routes again and a vanished step closes its card', async () => {
+  const calls = []
+  const actions = { botRoutes: async () => { calls.push('read'); return calls.length > 1 ? { routes: [ROUTE], summary: ANSWER.summary } : ANSWER }, openSession: () => {} }
+  const view = await mount(h(LeadPage, { leadId: 'chef', actions, ...hooks }))
+  assert.ok(await view.waitFor(() => view.$('.bt-starmap') !== null))
+  await view.click(view.$$('.bt-node')[1])
+  assert.ok(view.$('.bt-step-side'))
+  const roster2 = { ...roster, revision: 1 }
+  actions.botRoutes = async () => { calls.push('read'); return { routes: [{ ...ROUTE, nodes: [ROUTE.nodes[0]] }] } }
+  await view.render(h(LeadPage, { leadId: 'chef', actions, ...hooks, useRoster: selector => selector(roster2) }))
+  await view.flush()
+  assert.equal(calls.length, 2)
+  assert.ok(view.$('.bt-step-side') === null)
+  await view.unmount()
 })
 
 test('a lead without routes shows one sentence and the way back to its conversation', async () => {
@@ -180,7 +214,7 @@ test('leaving the 3D form stops its animation frame and its observer', async () 
   const actions = { botRoutes: async () => ANSWER, openSession: () => {} }
   const view = await mount(h(LeadPage, { leadId: 'chef', actions, ...hooks }))
   assert.ok(await view.waitFor(() => view.$('.bt-starmap') !== null))
-  await view.click(view.$('.bt-mapseg button[data-form="3d"]'))
+  await view.click(view.$('.bt-lead-seg button[data-form="3d"]'))
   await view.flush()
   assert.ok(observers.length > 0)
   const before = cancels

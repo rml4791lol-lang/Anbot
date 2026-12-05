@@ -2886,7 +2886,6 @@ const ZH = {
   "Could not read this session. Try again.": "读不到这个会话。再试一次。",
   // The lead page (lead-page.js)
   'What {name} is doing': '{name} 在做的事',
-  '{routes} routes · {steps} steps · {done} done': '{routes} 条路径 · {steps} 步 · {done} 步完成',
   'The star map of {name}: {count} routes': '{name}的星图：{count} 条路径',
   'assigned to {name}': '交给{name}',
   'Waiting for review': '等验收',
@@ -2926,6 +2925,13 @@ const ZH = {
   'Not this time': '这次不了',
   'Tell {name}': '告诉{name}',
   'About {name}:': '关于{name}：',
+  'The star map of {name}': '{name}的星图',
+  '{count} step done': '{count} 步完成',
+  '{count} steps done': '{count} 步完成',
+  '{count} evidence record': '{count} 条证据',
+  '{count} evidence records': '{count} 条证据',
+  'Said': '说了',
+  'Could not read these routes. Try again.': '读不到这些路径。再试一次。',
 }
 
 // Host errors stay English, since Bots read them too; they are translated where the
