@@ -528,6 +528,9 @@ function apply(next) {
   if (next.frame === 'system') root.dataset.frame = 'system'
   else delete root.dataset.frame
   root.dataset.view = next.view
+  // The hand-off is on: the paper's light goes out, and she stays for the team page that flies
+  // her into her avatar, or fades with the rest (start.css html[data-handoff]).
+  if (next.handoff !== undefined) root.dataset.handoff = next.handoff
   shimmer()
   placeUI(next.place)
   const name = blockFor(next)
