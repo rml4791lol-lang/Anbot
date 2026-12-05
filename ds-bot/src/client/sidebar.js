@@ -1,19 +1,18 @@
-import { createElement as h, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { createElement as h, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { memo } from './memo.js'
 import { FishLogo } from './dsh-primitives.js'
-import { inkFill } from './inks.js'
 import { isMainOf } from './sources.js'
 import { currentPart, previewOf, relativeShort } from './text.js'
-import { PlusIcon, SearchIcon, SidebarIcon, GaugeIcon, ClockIcon, GearIcon, PinMarkIcon, ConnectorIcon, PlugIcon, SwitchIcon, CloudDownloadIcon, SignInIcon, SignOutIcon, SlidersIcon, ChevronRightIcon, DotsIcon, FolderIcon } from './icons.js'
+import { PlusIcon, SearchIcon, SidebarIcon, GearIcon, PinMarkIcon, PhoneIcon, PlugIcon, SwitchIcon, ChevronRightIcon, CloudDownloadIcon } from './icons.js'
 import { lookOf, MAIN_LOOK } from './characters.js'
 import { ANBOT_MARKS } from './marks/anbot-assets.js'
-import { botState, BotMark, BotAvatar, RoomAvatar } from './mark.js'
+import { botState, BotAvatar, RoomAvatar } from './mark.js'
 import { AgentBadge } from './agent-badge.js'
 import { SidebarTaskPill, taskCountsOf } from './bot-tasks.js'
 import { reducedMotion } from './activity-row.js'
 import { Shimmer, workPhrase } from './cells.js'
-import { SPRING_GLIDE, SPRING_POP, SPRING_SHAPE, SPRING_TAP, stepMenuFocus, useLinger, useViewport, viewBottom } from './motion.js'
+import { SPRING_GLIDE, SPRING_POP, SPRING_SHAPE, useLinger, useViewport, viewBottom } from './motion.js'
 import { hostText, t } from './i18n.js'
 import { clientErrors } from './diagnostics.js'
 import { showsDshRow } from './dsh-offer.js'
@@ -21,6 +20,10 @@ import { quietly } from './diagnostics.js'
 import { frameLayout, dragColumn, RAIL_WIDTH, FALLBACK_SIDEBAR_WIDTH, userSidebarToggle } from './frame-layout.js'
 import { chatRoom, dshCollapsed } from './frame-watch.js'
 import { useEscape } from './overlay-hooks.js'
+import { pyramidOf } from '../shared/left-column.js'
+import { SideEntries } from './side-entries.js'
+import { AccountSeat, AccountMenu } from './account-menu.js'
+import { useLeadNotes } from './lead-line.js'
 
 // Maximum retries to collapse DSH's own sidebar before stopping, so a shell that
 // stays uncollapsed never spins data-bt-collapsing and re-renders forever (#2050).
@@ -50,7 +53,13 @@ const nameIfCut = (event) => {
 const useFalse = () => false
 const useEmptyArrayJson = () => '[]'
 const useNullJson = () => 'null'
-const useEmptySectionWork = () => '0|0'
+
+// Pinned rows stay above the others inside their own tier; the tier keeps its
+// structural order otherwise (main-Bot order, roster order).
+export const pinnedFirst = (items, itemOf = item => item) => items
+  .map((item, index) => ({ item, index }))
+  .sort((a, b) => Number(Boolean(itemOf(b.item).pinned)) - Number(Boolean(itemOf(a.item).pinned)) || a.index - b.index)
+  .map(({ item }) => item)
 
 // Whether an approval waits for the user: for a Bot, in its own chat; for a group,
 // from any of its members in that group (both DSH tool approvals and computer-use asks).
@@ -100,7 +109,6 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.wide === b.wide
   && a.marked === b.marked
   && a.actions === b.actions
-  && a.onDragStart === b.onDragStart
   && a.useSessions === b.useSessions
   && a.useBotCompletions === b.useBotCompletions
   && a.useSessionStatus === b.useSessionStatus
@@ -119,8 +127,11 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.roster.mailRequests === b.roster.mailRequests
   && a.roster.questions === b.roster.questions
   && a.roster.views === b.roster.views
+  && a.compact === b.compact
+  && a.grade === b.grade
+  && a.note === b.note
 
-const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked, onDragStart }) {
+export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked, compact = false, grade, note }) {
   const id = bot.id
   const part = currentPart(bot)
   const preview = useSessions(list => previewOf(list, part, roster.exchangeTurns[part]))
@@ -186,32 +197,35 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
     h(SidebarTaskPill, { active: taskCounts.active, waitingApproval: taskCounts.waitingApproval, queued: taskCounts.queued, onClick: openTasks })))
   }
   return h('button', {
-    type: 'button', className: 'bt-row', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
+    type: 'button', className: compact ? 'bt-row bt-row-compact' : 'bt-row', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
     'data-bot-id': id, title: wide ? undefined : bot.name,
-    draggable: wide && !tile && onDragStart ? true : undefined,
-    onDragStart: wide && !tile && onDragStart ? event => onDragStart(event, id) : undefined,
     onMouseEnter: wide ? nameIfCut : undefined, onClick: () => actions.openSession(id), onContextMenu,
   },
-  h(BotAvatar, { bot, size: wide ? 36 : 44, state, main }),
+  h(BotAvatar, { bot, size: wide ? (compact ? 26 : 36) : 44, state, main }),
   pinned && !wide ? h(PinMark) : null,
   wide ? h('span', { className: 'bt-row-body' },
-    h('span', { className: 'bt-row-name' }, h('span', { className: 'bt-row-title' }, bot.name), bot.engine ? h(AgentBadge, { engine: bot.engine }) : null, pinned ? h(PinMark) : null, h(SidebarTaskPill, { active: taskCounts.active, waitingApproval: taskCounts.waitingApproval, queued: taskCounts.queued, onClick: openTasks })),
-    waitLine ? h('span', { className: 'bt-row-preview bt-row-preview-wait' }, waitLine)
-      : runningLine ? h('span', { className: 'bt-row-preview' }, runningLine)
-        : awayLine ? h('span', { className: 'bt-row-preview' }, awayLine)
-          : deferredWaitLine ? h('span', { className: 'bt-row-preview bt-row-preview-wait' }, deferredWaitLine)
-            : waitsFor ? h('span', { className: 'bt-row-preview' }, waitsFor)
-              : preview ? h('span', { className: 'bt-row-preview' }, preview) : null) : null,
+    h('span', { className: 'bt-row-name' }, h('span', { className: 'bt-row-title' }, bot.name), bot.engine ? h(AgentBadge, { engine: bot.engine }) : null, (bot.managers?.length ?? 0) > 1 ? h('span', { className: 'bt-pin', title: t('Managed by several leads'), 'aria-label': t('Managed by several leads') }, h(LinkIcon)) : null, pinned ? h(PinMark) : null, h(SidebarTaskPill, { active: taskCounts.active, waitingApproval: taskCounts.waitingApproval, queued: taskCounts.queued, onClick: openTasks })),
+    note ? h('span', { className: 'bt-row-preview' }, note)
+      : waitLine ? h('span', { className: 'bt-row-preview bt-row-preview-wait' }, waitLine)
+        : runningLine ? h('span', { className: 'bt-row-preview' }, runningLine)
+          : awayLine ? h('span', { className: 'bt-row-preview' }, awayLine)
+            : deferredWaitLine ? h('span', { className: 'bt-row-preview bt-row-preview-wait' }, deferredWaitLine)
+              : waitsFor ? h('span', { className: 'bt-row-preview' }, waitsFor)
+                : preview ? h('span', { className: 'bt-row-preview' }, preview) : null) : null,
+  wide && grade ? h('span', { className: 'bt-grade', 'data-g': grade, role: 'img', 'aria-label': t('Rank {grade}', { grade }) }, grade) : null,
   wide && alert && !active ? h('span', { className: 'bt-unread bt-unread-wait', 'aria-hidden': true })
     : wide && unread && !active ? h('span', { className: 'bt-unread', 'aria-hidden': true })
       : !wide && !active && (alert || unread) ? h('span', { className: `bt-dot${alert ? ' bt-dot-wait' : ''}`, 'aria-hidden': true }) : null)
 }, sameBotRow, 'BotRow')
 
+// A chain says this professional Bot is configured and managed by more than one lead.
+const LinkIcon = () => h('svg', { width: 12, height: 12, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', 'aria-hidden': true },
+  h('path', { d: 'M8.5 11.5l3-3M9.3 6.6l1-1a2.8 2.8 0 0 1 4 4l-1 1M10.7 13.4l-1 1a2.8 2.8 0 0 1-4-4l1-1' }))
+
 const sameRoomRow = (a, b) => a.room === b.room
   && a.wide === b.wide
   && a.marked === b.marked
   && a.actions === b.actions
-  && a.onDragStart === b.onDragStart
   && a.useSessions === b.useSessions
   && a.useSessionStatus === b.useSessionStatus
   && a.useSessionRetainInfo === b.useSessionRetainInfo
@@ -219,7 +233,7 @@ const sameRoomRow = (a, b) => a.room === b.room
   && a.useComputer === b.useComputer
   && a.roster.byId === b.roster.byId
 
-const RoomRow = memo(function RoomRow({ room, roster, actions, useSessions, useSessionStatus, useSessionRetainInfo, useWork, useComputer, wide, marked, onDragStart }) {
+const RoomRow = memo(function RoomRow({ room, roster, actions, useSessions, useSessionStatus, useSessionRetainInfo, useWork, useComputer, wide, marked }) {
   const id = room.id
   // The group's own Session is a chain of parts; the row shows the current one.
   const sessionId = room.sessionId ?? id
@@ -240,8 +254,6 @@ const RoomRow = memo(function RoomRow({ room, roster, actions, useSessions, useS
   return h('button', {
     type: 'button', className: 'bt-row', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
     'data-room-id': id, title: wide ? undefined : room.name,
-    draggable: wide && onDragStart ? true : undefined,
-    onDragStart: wide && onDragStart ? event => onDragStart(event, id) : undefined,
     onMouseEnter: wide ? nameIfCut : undefined, onClick: () => actions.openSession(id),
     onContextMenu: (event) => { event.preventDefault(); actions.openMenu({ kind: 'room', id, x: event.clientX, y: event.clientY }) },
   },
@@ -308,7 +320,7 @@ function AgentSessionRow({ session, agent, actions, renaming, index }) {
 
 // The DSH Agent row: a plain dsh Session list lives in the Bot workspace, so it
 // sits among the Bots with the harness's own whale mark.
-function AgentRow({ agent, actions, useSessions, useSessionStatus, useUi, wide, marked, onDragStart }) {
+function AgentRow({ agent, actions, useSessions, useSessionStatus, useUi, wide, marked }) {
   const info = useSessions(list => JSON.stringify(agent.sessions.map((id) => {
     const row = list.byId[id]
     return {
@@ -343,8 +355,6 @@ function AgentRow({ agent, actions, useSessions, useSessionStatus, useUi, wide, 
     h('button', {
       type: 'button', className: 'bt-row', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
       'data-agent-id': agent.id, title: wide ? undefined : 'DSH Agent',
-      draggable: wide && onDragStart ? true : undefined,
-      onDragStart: wide && onDragStart ? event => onDragStart(event, agent.id) : undefined,
       onClick: () => actions.openAgent(agent.id),
       onContextMenu: (event) => { event.preventDefault(); actions.openMenu({ kind: 'agent', id: agent.id, x: event.clientX, y: event.clientY }) },
     },
@@ -366,183 +376,12 @@ function AgentRow({ agent, actions, useSessions, useSessionStatus, useUi, wide, 
         })))) : null)
 }
 
-function renderSidebarEntry(entry, rowProps, markedUnread, onDragStart) {
+function renderSidebarEntry(entry, rowProps, markedUnread) {
   return entry.kind === 'bot'
-    ? h(BotRow, { key: entry.item.id, ...rowProps, bot: entry.item, marked: markedUnread[entry.item.id] === true, onDragStart })
+    ? h(BotRow, { key: entry.item.id, ...rowProps, bot: entry.item, marked: markedUnread[entry.item.id] === true })
     : entry.kind === 'room'
-      ? h(RoomRow, { key: entry.item.id, ...rowProps, room: entry.item, marked: markedUnread[entry.item.id] === true, onDragStart })
-      : h(AgentRow, { key: entry.item.id, ...rowProps, agent: entry.item, marked: markedUnread[entry.item.id] === true, onDragStart })
-}
-
-function SectionBlock({ section, entries, rowProps, markedUnread, renaming, dropTarget, onDragStart, onDragOverSec, onDropSec }) {
-  const { roster, actions, useSessions, useBotCompletions, useSessionStatus, useWork, useComputer, wide } = rowProps
-  const input = useRef(null)
-  useLayoutEffect(() => {
-    if (!renaming) return
-    input.current?.focus()
-    input.current?.select()
-  }, [renaming])
-  const visibleEntries = entries.filter(entry => !entry.item.hidden || (entry.kind === 'bot' && isMainOf(roster, entry.item.id)))
-  const botsInSec = useMemo(() => {
-    const seen = new Set()
-    const list = []
-    for (const entry of visibleEntries) {
-      if (entry.kind === 'bot') {
-        if (!seen.has(entry.item.id)) { seen.add(entry.item.id); list.push(entry.item) }
-      } else if (entry.kind === 'room') {
-        for (const memberId of entry.item.members ?? []) {
-          const bot = roster.byId[memberId]
-          if (bot && !seen.has(bot.id)) { seen.add(bot.id); list.push(bot) }
-        }
-      }
-    }
-    return list
-  }, [visibleEntries, roster.byId])
-  const sessionIds = useMemo(() => entries.flatMap(entry => (
-    entry.kind === 'bot' ? [currentPart(entry.item)]
-      : entry.kind === 'room' ? [entry.item.sessionId ?? entry.item.id]
-        : entry.item.sessions ?? []
-  )), [entries])
-  const botParts = useMemo(() => new Set(entries.filter(entry => entry.kind === 'bot').map(entry => currentPart(entry.item))), [entries])
-  const activeSession = useSessions(list => sessionIds.find(id => (list.byId[id]?.retainedBy?.mainView ?? 0) > 0) ?? '')
-  const activeEntry = useMemo(() => {
-    if (activeSession === '') return undefined
-    return entries.find(entry => (
-      entry.kind === 'bot' ? currentPart(entry.item) === activeSession
-        : entry.kind === 'room' ? (entry.item.sessionId ?? entry.item.id) === activeSession
-          : (entry.item.sessions ?? []).includes(activeSession)
-    ))
-  }, [entries, activeSession])
-  const statusBits = useSessionStatus(map => JSON.stringify(sessionIds.map(id => [
-    id,
-    map.get(id)?.running === true ? 1 : 0,
-    (!botParts.has(id) && map.get(id)?.completionUnread === true) || map.get(id)?.pendingInteraction !== undefined ? 1 : 0,
-  ])))
-  const shownEntries = useMemo(() => entries.filter(entry => (
-    !entry.item.hidden || entry === activeEntry || (entry.kind === 'bot' && isMainOf(roster, entry.item.id))
-  )), [entries, activeEntry, roster])
-  const useReadSectionWork = useWork ?? useEmptySectionWork
-  const workBits = useReadSectionWork(work => {
-    const botIds = new Set(shownEntries.filter(e => e.kind === 'bot').map(e => e.item.id))
-    const roomIds = new Set(shownEntries.filter(e => e.kind === 'room').map(e => e.item.id))
-    const approval = (work.approvals ?? []).some(a => a.answerable !== false && ((a.roomId === undefined && botIds.has(a.botId)) || roomIds.has(a.roomId)))
-    const roomWorking = Object.entries(work.rooms ?? {}).some(([rId, list]) => (
-      (roomIds.has(rId) && list.some(e => e.botId !== undefined)) || list.some(e => botIds.has(e.botId))
-    ))
-    return `${approval ? 1 : 0}|${roomWorking ? 1 : 0}`
-  })
-  const useReadSectionComputer = useComputer ?? useFalse
-  const hasComputerAsk = useReadSectionComputer(comp => {
-    const botIds = new Set(shownEntries.filter(e => e.kind === 'bot').map(e => e.item.id))
-    const roomIds = new Set(shownEntries.filter(e => e.kind === 'room').map(e => e.item.id))
-    return Object.values(comp?.asks ?? {}).some(ask => (ask.roomId === undefined && botIds.has(ask.botId)) || roomIds.has(ask.roomId))
-  })
-  const parsedStatuses = JSON.parse(statusBits)
-  const [hasApproval, hasRoomWork] = workBits.split('|').map(v => v === '1')
-  const hasPendingCard = shownEntries.some((entry) => {
-    if (entry.kind !== 'bot') return false
-    const pending = botPendingOf(roster, entry.item)
-    return pending.learning || pending.cardApproval || pending.question
-  })
-  const hasAlert = hasPendingCard || hasApproval || hasComputerAsk
-  const hasWorking = hasRoomWork || parsedStatuses.some(([, run]) => run === 1)
-  const hasBotUnread = useBotCompletions(unread => [...botParts].some(id => id !== activeSession && unread[id] === true))
-  const hasUnread = hasBotUnread || parsedStatuses.some(([id, , unread]) => unread === 1 && id !== activeSession)
-    || entries.some(entry => markedUnread[entry.item.id] === true && entry !== activeEntry)
-  const statusKind = hasAlert ? 'alert' : hasWorking ? 'working' : hasUnread ? 'unread' : null
-  const toggle = () => {
-    void Promise.resolve(actions.saveSection({ id: section.id, collapsed: !section.collapsed })).catch(error => actions.reportError(error, 'section'))
-  }
-  const openSecMenu = (kind, x, y) => actions.openMenu({ kind, id: section.id, x, y })
-  if (!wide) {
-    if (section.collapsed) {
-      const folderRoom = { id: section.id, name: section.name, members: botsInSec.map(bot => bot.id) }
-      return h('div', { className: 'bt-rail-sec', 'data-sec-id': section.id },
-        h('div', { className: 'bt-rail-sec-div', title: section.name, onClick: toggle },
-          h('span', { className: 'bt-rail-sec-pill', style: section.color ? { background: inkFill(section.color) } : undefined })),
-        h('button', {
-          type: 'button', className: 'bt-rail-folder', 'aria-label': section.name, title: `${section.name} (${visibleEntries.length})`,
-          'aria-current': activeEntry ? 'page' : undefined,
-          onClick: toggle,
-          onContextMenu: (event) => { event.preventDefault(); openSecMenu('section', event.clientX, event.clientY) },
-        },
-        botsInSec.length > 0 ? h(RoomAvatar, { room: folderRoom, roster, size: 38 }) : h(FolderIcon),
-        statusKind ? h('span', { className: `bt-dot${statusKind === 'alert' ? ' bt-dot-wait' : ''}`, style: statusKind === 'working' ? { background: 'var(--bt-green)' } : undefined, 'aria-hidden': true }) : null))
-    }
-    return h(Fragment, null,
-      h('div', { className: 'bt-rail-sec-div', 'data-sec-id': section.id, title: section.name, onClick: toggle },
-        h('span', { className: 'bt-rail-sec-pill', style: section.color ? { background: inkFill(section.color) } : undefined })),
-      entries.map(entry => renderSidebarEntry(entry, rowProps, markedUnread)))
-  }
-  const commitRename = (keep) => {
-    const value = input.current?.value ?? ''
-    actions.endSectionRename()
-    if (!keep || value.trim() === '' || value.trim() === section.name) return
-    void Promise.resolve(actions.saveSection({ id: section.id, name: value.trim() })).catch(error => actions.reportError(error, 'section-rename'))
-  }
-  return h('div', {
-    className: 'bt-sec',
-    'data-sec-id': section.id,
-    'data-collapsed': section.collapsed ? 'true' : 'false',
-    'data-drop': dropTarget === section.id ? 'true' : undefined,
-    onDragOver: onDragOverSec ? event => onDragOverSec(event, section.id) : undefined,
-    onDrop: onDropSec ? event => onDropSec(event, section.id) : undefined,
-  },
-  renaming
-    ? h('div', { className: 'bt-sec-edit' },
-        h('input', {
-          ref: input, defaultValue: section.name, maxLength: 32, 'aria-label': t('Rename section'),
-          onKeyDown: (event) => {
-            if (event.nativeEvent.isComposing) return
-            if (event.key === 'Enter') commitRename(true)
-            else if (event.key === 'Escape') commitRename(false)
-          },
-          onBlur: () => commitRename(true),
-        }))
-    : h('div', { className: 'bt-sec-head-wrap' },
-        h('button', {
-          type: 'button', className: 'bt-sec-head', 'aria-expanded': !section.collapsed,
-          onClick: toggle,
-          onDoubleClick: (event) => { event.stopPropagation(); actions.beginSectionRename(section.id) },
-          onContextMenu: (event) => { event.preventDefault(); event.stopPropagation(); openSecMenu('section', event.clientX, event.clientY) },
-        },
-        h('span', { className: 'bt-sec-chev', 'aria-hidden': true }, h(ChevronRightIcon)),
-        section.color ? h('span', { className: 'bt-sec-dot', style: { background: inkFill(section.color) }, 'aria-hidden': true }) : null,
-        h('span', { className: 'bt-sec-title' }, section.name),
-        h('span', { className: `bt-sec-count${!section.collapsed ? ' bt-sec-count-hide' : ''}` }, visibleEntries.length),
-        h('span', { className: 'bt-sec-tail' },
-          section.collapsed && botsInSec.length > 0
-            ? h('span', { className: 'bt-sec-pile', 'aria-hidden': true },
-                botsInSec.slice(0, 3).map(bot => h('span', { key: bot.id, className: 'bt-sec-pile-item' }, h(BotMark, { bot, size: 18 }))),
-                botsInSec.length > 3 ? h('span', { className: 'bt-sec-pile-more' }, `+${botsInSec.length - 3}`) : null)
-            : null,
-          section.collapsed && statusKind
-            ? h('span', { className: 'bt-sec-status', 'data-kind': statusKind, 'aria-hidden': true }, statusKind === 'alert' ? '?' : null)
-            : null)),
-        h('span', { className: 'bt-sec-acts' },
-          h('button', {
-            type: 'button', className: 'bt-sec-act', 'aria-label': t('Add to {name}', { name: section.name }), title: t('Add to {name}', { name: section.name }),
-            onClick: (event) => {
-              event.stopPropagation()
-              const rect = event.currentTarget.getBoundingClientRect()
-              openSecMenu('section-add', rect.left, rect.bottom + 4)
-            },
-          }, h(PlusIcon)),
-          h('button', {
-            type: 'button', className: 'bt-sec-act', 'aria-label': t('{name} actions', { name: section.name }), title: t('{name} actions', { name: section.name }),
-            onClick: (event) => {
-              event.stopPropagation()
-              const rect = event.currentTarget.getBoundingClientRect()
-              openSecMenu('section', rect.left, rect.bottom + 4)
-            },
-          }, h(DotsIcon)))),
-  h('div', {
-    className: 'bt-sec-body',
-    inert: section.collapsed ? true : undefined,
-    'aria-hidden': section.collapsed ? true : undefined,
-  },
-    h('div', { className: 'bt-sec-body-in' },
-      entries.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, onDragStart)))))
+      ? h(RoomRow, { key: entry.item.id, ...rowProps, room: entry.item, marked: markedUnread[entry.item.id] === true })
+      : h(AgentRow, { key: entry.item.id, ...rowProps, agent: entry.item, marked: markedUnread[entry.item.id] === true })
 }
 
 function useListGlide(listRef, layout, key) {
@@ -581,14 +420,15 @@ function LeftColumn({ mode, width, onGrip, leaving, entering, children }) {
 // Windows title bar it takes the shell's own place in the title band; elsewhere
 // it shows only while the column is hidden, since the column's own top row
 // carries it otherwise.
-function TitleToggle({ hidden, onToggle }) {
-  if (typeof document === 'undefined') return null
-  const titlebar = document.documentElement.hasAttribute('data-windows-titlebar')
-  if (!titlebar && !hidden) return null
-  const label = t(hidden ? 'Expand sidebar' : 'Collapse sidebar')
+export function TitleToggle({ hidden, onToggle, doc = typeof document === 'undefined' ? null : document }) {
+  if (!doc) return null
+  // The open column's own top row carries the switch; this one only brings it back.
+  if (!hidden) return null
+  const titlebar = doc.documentElement.hasAttribute('data-windows-titlebar')
+  const label = t('Expand sidebar')
   return createPortal(h('button', {
     type: 'button', className: titlebar ? 'bt-title-toggle' : 'bt-round bt-title-toggle', 'aria-label': label, title: label, onClick: onToggle,
-  }, h(SidebarIcon)), document.body)
+  }, h(SidebarIcon)), doc.body)
 }
 
 // The Bot-API-down hint cannot send the user to Settings → Feedback: its
@@ -611,17 +451,40 @@ function BootFailed({ actions }) {
       : null)
 }
 
+function TierLabel({ children, count }) {
+  return h('div', { className: 'bt-tier-label' }, h('span', null, children), count === undefined ? null : h('span', { className: 'bt-tier-count' }, count))
+}
+
+// A lead and the professional Bots it owns: the row, its fold, and the children on a
+// guide line. The fold is closed until the person opens it.
+export function LeadBlock({ lead, pros, open, onToggle, rowProps, markedUnread, note }) {
+  const kids = pinnedFirst(pros)
+  return h('div', { className: 'bt-side-lead', 'data-open': open ? 'true' : 'false' },
+    h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true }),
+    kids.length > 0
+      ? h('button', {
+        type: 'button', className: 'bt-side-lead-chev', 'aria-expanded': open, onClick: onToggle,
+        'aria-label': t(open ? 'Collapse {name}' : 'Expand {name}', { name: lead.name }),
+      }, h('span', { className: 'bt-side-count' }, kids.length), h(ChevronRightIcon))
+      : null,
+    h('div', { className: 'bt-side-kids', inert: open ? undefined : true, 'aria-hidden': open ? undefined : true },
+      h('div', { className: 'bt-side-kids-in' }, kids.map(bot => h(BotRow, {
+        key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true,
+      })))))
+}
+
 export function TeamSidebar(props) {
   const { wide, useRoster, useUi, useSessions, actions } = props
   const listRef = useRef(null)
   const roster = useRoster(value => value)
+  const usePanelInfo = props.usePanelInfo ?? (() => null)
+  const activePanel = usePanelInfo(info => info?.activePanelId ?? null)
   const markedUnread = useUi(value => value.unread)
   const leftDrawer = useUi(value => value.leftDrawer === true)
   const details = useUi(value => value.details ?? null)
   const view = useUi(value => value.view ?? 'details')
   const panelYield = useUi(value => value.panelYield === true)
   const bootFailed = useUi(value => value.bootFailed === true)
-  const renameSection = useUi(value => value.renameSection)
   props.useRegistry(value => value)
   const frameSnap = props.useFrame ? props.useFrame(value => value) : { viewport: typeof window === 'undefined' ? 0 : window.innerWidth, sidebarWidth: FALLBACK_SIDEBAR_WIDTH, collapsedWidth: 0 }
   const pref = props.useSidebarPref ? props.useSidebarPref(value => value) : 'open'
@@ -639,64 +502,36 @@ export function TeamSidebar(props) {
   const firstColumn = useRef(true)
   useLayoutEffect(() => { if (shown === 'hidden') firstColumn.current = false }, [shown])
   const wideContent = shown !== 'rail'
-  const updated = useSessions(list => {
-    const stamps = {}
-    for (const id of list.ids) stamps[id] = list.byId[id]?.updatedAt ?? 0
-    return JSON.stringify(stamps)
-  })
-  const order = useMemo(() => {
-    const stamps = JSON.parse(updated)
-    const entries = [
-      ...roster.bots.filter(bot => bot.id !== roster.mainBotId).map(bot => ({ kind: 'bot', item: bot, at: stamps[currentPart(bot)] ?? bot.createdAt })),
-      ...roster.rooms.map(room => ({ kind: 'room', item: room, at: stamps[currentPart(room)] ?? room.createdAt })),
-      // The Agent sorts by its most recent Session, falling back to when it was added.
-      ...(roster.agents ?? []).map(agent => ({ kind: 'agent', item: agent, at: Math.max(0, ...agent.sessions.map(id => stamps[id] ?? 0)) || agent.createdAt })),
-    ]
-    return entries.sort((a, b) => Number(Boolean(b.item.pinned)) - Number(Boolean(a.item.pinned)) || b.at - a.at)
-  }, [roster, updated])
-  const sections = roster.sections ?? []
-  const sectionSet = useMemo(() => new Set(sections.map(sec => sec.id)), [sections])
-  const ungrouped = useMemo(
-    () => order.filter(entry => !entry.item.sectionId || !sectionSet.has(entry.item.sectionId)),
-    [order, sectionSet],
-  )
   const main = roster.byId[roster.mainBotId]
-  const glideKey = useMemo(
-    () => `${sections.map(s => `${s.id}:${s.collapsed ? 1 : 0}`).join(',')}|${order.map(entry => `${entry.item.id}:${entry.item.sectionId ?? ''}`).join(',')}`,
-    [sections, order],
-  )
-  useListGlide(listRef, wideContent, glideKey)
+  // The row of the conversation that is open now; a hidden Bot still shows while it
+  // is the one being read.
+  const activeSession = useSessions(list => {
+    let found = ''
+    for (const row of Object.values(list.byId ?? {})) if ((row?.retainedBy?.mainView ?? 0) > 0) found = row.id
+    return found
+  })
+  const visibleBot = bot => bot.hidden !== true || currentPart(bot) === activeSession
+  // The pyramid comes from the host's shared rules; archived Bots leave their tier and
+  // are listed once at the end. Hidden Bots are not drawn, so they are not counted either.
+  const pyramid = useMemo(() => {
+    const layers = pyramidOf(roster)
+    return {
+      leads: layers.leads
+        .map(layer => ({ lead: roster.byId[layer.id], pros: layer.bots.filter(bot => bot.archived !== true && visibleBot(bot)) }))
+        .filter(layer => layer.lead !== undefined && layer.lead.archived !== true),
+      direct: layers.direct.filter(bot => bot.archived !== true && visibleBot(bot)),
+    }
+  }, [roster, activeSession])
+  const [openLeads, setOpenLeads] = useState({})
+  const leadNotes = useLeadNotes(pyramid.leads.map(layer => layer.lead.id), actions, roster.revision)
+  const leads = pinnedFirst(pyramid.leads, layer => layer.lead)
+  const direct = pinnedFirst(pyramid.direct)
+  const rooms = pinnedFirst(roster.rooms.filter(room => !room.hidden))
+  const agents = pinnedFirst(roster.agents ?? [])
+  const archived = pinnedFirst(roster.bots.filter(bot => bot.archived === true && bot.id !== roster.mainBotId && visibleBot(bot)))
+  useListGlide(listRef, wideContent, Object.keys(openLeads).filter(id => openLeads[id] === true).join('|'))
   useLandOnMainBot(roster, useSessions, actions)
   useReportReady(roster.ready, roster)
-  const [dragId, setDragId] = useState(null)
-  const [dropTarget, setDropTarget] = useState(null)
-  const onDragStart = useCallback((event, id) => {
-    setDragId(id)
-    event.dataTransfer?.setData?.('text/plain', id)
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
-  }, [])
-  const onDragOverSec = (event, secId) => {
-    if (!dragId) return
-    event.preventDefault()
-    if (dropTarget !== secId) setDropTarget(secId)
-  }
-  const onDropSec = (event, secId) => {
-    event.preventDefault()
-    const id = dragId
-    setDragId(null)
-    setDropTarget(null)
-    if (!id) return
-    void Promise.resolve(actions.setFlags(id, { sectionId: secId })).catch(error => actions.reportError(error, 'section'))
-    if (secId && sections.find(s => s.id === secId)?.collapsed) {
-      void Promise.resolve(actions.saveSection({ id: secId, collapsed: false })).catch(() => {})
-    }
-  }
-  const createNewSection = () => {
-    void Promise.resolve(actions.saveSection({}))
-      .then((sec) => { if (sec?.id) actions.beginSectionRename(sec.id) })
-      .catch(error => actions.reportError(error, 'section'))
-  }
-
   // Our column pushes the conversation over by what it takes beyond the shell's
   // collapsed track; a drawer floats over the rail's place, so it pushes as much
   // as the rail and the chat stays put when it opens or closes.
@@ -932,60 +767,66 @@ export function TeamSidebar(props) {
     document.addEventListener('keydown', onKey, true)
     return () => document.removeEventListener('keydown', onKey, true)
   }, [])
+  const mainRow = main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…'))
+  const phoneButton = h('button', {
+    type: 'button', className: 'bt-round', 'aria-label': t('Mobile remote'), title: t('Mobile remote'),
+    'aria-current': activePanel === 'phone' ? 'page' : undefined, onClick: () => actions.selectPanel('phone'),
+  }, h(PhoneIcon))
+  const settingsButton = h('button', {
+    type: 'button', className: 'bt-account', 'aria-label': t('Settings'), title: t('Settings'), onClick: () => actions.openSettings('overview'),
+  }, h('span', { className: 'bt-you', 'aria-hidden': true }, h(GearIcon)))
   const top = wideContent
     ? h('div', { className: 'bt-side-top' },
         h('span', { className: 'bt-brand' }, h(BrandName)),
-        h('button', { type: 'button', className: 'bt-round', 'aria-label': t('New section'), title: t('New section'), onClick: createNewSection }, h(FolderIcon)),
         h('button', { type: 'button', className: 'bt-round', 'aria-label': t('Search'), title: t('Search'), onClick: () => actions.openPalette() }, h(SearchIcon)),
-        h('button', { type: 'button', className: 'bt-round', 'aria-label': t('New…'), title: t('New…'), onClick: () => actions.openNewChat('new') }, h(PlusIcon)),
         h('button', { type: 'button', className: 'bt-round bt-side-collapse', 'aria-label': t('Collapse sidebar'), title: t('Collapse sidebar'), onClick: onToggle }, h(SidebarIcon)))
     : h('div', { className: 'bt-rail-top' },
         h('button', { type: 'button', className: 'bt-round bt-side-collapse', 'aria-label': t('Collapse sidebar'), title: t('Collapse sidebar'), onClick: onToggle }, h(SidebarIcon)),
-        main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…')),
+        mainRow,
+        h(SideEntries, { rail: true, activePanel, actions }),
         h('span', { className: 'bt-rail-sep', 'aria-hidden': true }))
-  // The foot stands in for the shell's hidden footer: the account avatar and the
-  // Plugins shortcut, the update cloud against the divider, and on the rail the
-  // new-chat button above them.
+  // The foot: the account seat on the left, the phone and settings on the right.
   const foot = wideContent
     ? h('div', { className: 'bt-leftcol-foot' },
-        h(AccountLauncher, { seat: false, actions }),
-        h(PluginsButton, { actions }),
-        h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
-    : h('div', { className: 'bt-leftcol-foot bt-leftcol-foot-rail' },
+        h(AccountSeat, { actions, roster }),
+        h('span', { className: 'bt-foot-spacer' }),
         h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }),
-        h('button', { type: 'button', className: 'bt-round', 'aria-label': t('New…'), title: t('New…'), onClick: () => actions.openNewChat('new') }, h(PlusIcon)),
-        h(AccountLauncher, { seat: false, actions }),
-        h(PluginsButton, { actions }))
+        phoneButton,
+        settingsButton)
+    : h('div', { className: 'bt-leftcol-foot bt-leftcol-foot-rail' },
+        h(AccountSeat, { actions, roster }),
+        phoneButton,
+        settingsButton,
+        h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
+  const leadRows = leads.map(({ lead, pros }) => h(LeadBlock, {
+    key: lead.id, lead, pros, open: openLeads[lead.id] === true, note: leadNotes[lead.id] ?? '',
+    rowProps, markedUnread,
+    onToggle: () => setOpenLeads(value => ({ ...value, [lead.id]: value[lead.id] !== true })),
+  }))
+  const directRows = direct.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
+  const railLeadRows = leads.map(({ lead }) => h(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }))
+  const roomRows = rooms.map(room => renderSidebarEntry({ kind: 'room', item: room }, rowProps, markedUnread))
+  const agentRows = agents.map(agent => renderSidebarEntry({ kind: 'agent', item: agent }, rowProps, markedUnread))
+  const archivedRows = archived.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, marked: false }))
   const content = h('div', { className: wideContent ? 'bt-side' : 'bt-side bt-rail', onKeyDown: typeToSearch },
     top,
+    wideContent ? mainRow : null,
+    wideContent ? h(SideEntries, { activePanel, actions }) : null,
     wideContent && roster.readOnly ? h('div', { className: 'bt-hint bt-read-only', role: 'status' }, hostText(roster.readOnly)) : null,
-    h('div', {
-      ref: listRef, className: 'bt-list', role: 'region', 'aria-label': t('Bot list'),
-      onDragEnd: () => { setDragId(null); setDropTarget(null) },
-      onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDropTarget(null) },
-    },
-      wideContent ? (main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…'))) : null,
-      sections.length > 0 && wideContent
-        ? h('div', {
-            className: 'bt-sec-ungrouped',
-            'data-dragging': dragId ? 'true' : undefined,
-            'data-drop': dropTarget === '__none__' ? 'true' : undefined,
-            onDragOver: event => onDragOverSec(event, '__none__'),
-            onDrop: event => onDropSec(event, null),
-          }, ungrouped.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, onDragStart)))
-        : ungrouped.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, onDragStart)),
-      sections.map(section => h(SectionBlock, {
-        key: section.id,
-        section,
-        entries: order.filter(entry => entry.item.sectionId === section.id),
-        rowProps,
-        markedUnread,
-        renaming: renameSection === section.id,
-        dropTarget,
-        onDragStart,
-        onDragOverSec,
-        onDropSec,
-      }))),
+    h('div', { ref: listRef, className: 'bt-list', role: 'region', 'aria-label': t('Bot list') },
+      wideContent
+        ? h(Fragment, null,
+          h(TierLabel, { count: leads.length }, t('Leads')),
+          leadRows,
+          direct.length > 0 ? h(TierLabel, { count: direct.length }, t('Anbot direct')) : null,
+          directRows,
+          rooms.length > 0 ? h(TierLabel, { count: rooms.length }, t('Group chats')) : null,
+          roomRows,
+          agents.length > 0 ? h(TierLabel, { count: agents.length }, t('DSH Agents')) : null,
+          agentRows,
+          archived.length > 0 ? h(TierLabel, { count: archived.length }, t('Archived')) : null,
+          archivedRows)
+        : h(Fragment, null, railLeadRows, directRows, roomRows, agentRows)),
     foot)
   return h(Fragment, null,
     h(TitleToggle, { hidden: mode === 'hidden', onToggle }),
@@ -1111,15 +952,9 @@ function pressesShellShortcut(event, id) {
     && event.shiftKey === held.has('shift') && event.metaKey === held.has('meta')
 }
 
-const NO_SUBSCRIBE = () => () => {}
-const NO_SNAPSHOT = () => null
-
-// The footer avatar opens an account menu above itself, with Bot settings as one
-// entry. Shell panels hidden from the Bot sidebar (plugins, automation) live here too.
-// `seat` is the shell's settings.launcher seat: at priority -10 the whale wins it
-// over a shell account plugin's own launcher (the Desktop's "··· More"), which comes
-// back in Agent mode; FooterAccount stands in while no seat exists at all.
-export function AccountLauncher({ seat = true, settingsOpen, actions }) {
+// The seat the shell's settings launcher would draw: the same account menu as the
+// column's foot, so both surfaces share one shape.
+export function AccountLauncher({ seat = true, settingsOpen, actions, useRoster }) {
   const [open, setOpen] = useState(false)
   useLayoutEffect(() => {
     if (!seat) return undefined
@@ -1128,101 +963,20 @@ export function AccountLauncher({ seat = true, settingsOpen, actions }) {
   }, [seat])
   const [box, setBox] = useState(null)
   const button = useRef(null)
-  const menuRef = useRef(null)
   useEffect(() => { if (settingsOpen) setOpen(false) }, [settingsOpen])
-  useEffect(() => {
-    if (!open) return undefined
-    const onDown = (event) => {
-      if (event.target instanceof Element && (event.target.closest('.bt-account-menu') || button.current?.contains(event.target))) return
-      setOpen(false)
-    }
-    const onKey = (event) => {
-      if (stepMenuFocus(menuRef.current, event, button.current)) return
-      if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229) { event.stopPropagation(); setOpen(false); button.current?.focus() }
-    }
-    window.addEventListener('mousedown', onDown)
-    window.addEventListener('keydown', onKey, true)
-    return () => { window.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey, true) }
-  }, [open])
-  // The shell's account plugin lends its sign-out operation; the item shows only
-  // when the plugin's entry is there and its account snapshot says signed in. The
-  // entry can arrive after this mounts, so its operations follow the entry.
-  const signIn = actions.signInEntry?.() ?? null
-  const ops = useMemo(() => signIn?.inject?.() ?? {}, [signIn])
-  const accountSource = ops.hooks?.account
-  const account = useSyncExternalStore(accountSource?.subscribe ?? NO_SUBSCRIBE, accountSource ? () => accountSource.getSnapshot() : NO_SNAPSHOT)
-  const signedIn = signIn !== null && typeof ops.signOut === 'function' && account?.view?.status === 'credential-stored'
-  const signedOut = signIn !== null && typeof actions.signIn === 'function' && account?.view?.status === 'signed-out'
-  const accountT = actions.accountT?.() ?? (key => key)
-  const [confirm, setConfirm] = useState(null)
-  const [busy, setBusy] = useState(false)
-  const [signOutError, setSignOutError] = useState('')
-  const askSignOut = async () => {
-    setSignOutError('')
-    let state = 'none'
-    try {
-      if (await ops.hasRunningAccountTasks?.()) state = 'running'
-    } catch { state = 'unknown' }
-    setConfirm(state)
-  }
-  const cancelSignOut = () => { setConfirm(null); setSignOutError('') }
-  const runSignOut = async () => {
-    setBusy(true)
-    setSignOutError('')
-    try {
-      await ops.signOut()
-      setConfirm(null)
-      setOpen(false)
-    } catch (error) {
-      setSignOutError(String(error?.message ?? error))
-    } finally {
-      setBusy(false)
-    }
-  }
   const tick = useViewport(open)
   const anchor = () => {
     const rect = button.current?.getBoundingClientRect()
     if (rect) setBox({ left: rect.left, bottom: viewBottom() - rect.top + 5 })
   }
   useLayoutEffect(() => { if (open) anchor() }, [open, tick])
+  const close = () => { setOpen(false); button.current?.focus?.() }
   const toggle = () => { if (!open) anchor(); setOpen(value => !value) }
-  // Closing the menu drops a half-finished sign-out confirm with it.
-  useEffect(() => {
-    if (open) return
-    setConfirm(null)
-    setSignOutError('')
-    setBusy(false)
-  }, [open])
-  const openModels = actions.openModels
-  const groups = [
-    [
-      actions.openTeamActivity ? [t('Team activity'), GaugeIcon, () => actions.openTeamActivity()] : null,
-      [t('Usage'), GaugeIcon, () => actions.openSettings('usage')],
-      openModels ? [t('Models and API keys'), SlidersIcon, () => openModels()] : null,
-      [t('Connectors'), ConnectorIcon, () => actions.openConnectors()],
-      [t('Automation tasks'), ClockIcon, () => actions.selectPanel('schedules')],
-      [t('Settings'), GearIcon, () => actions.openSettings('overview')],
-    ].filter(Boolean),
-    typeof actions.setSurface === 'function' ? [[t('Classic Agent mode'), SwitchIcon, () => actions.setSurface('agent')]] : null,
-  ].filter(Boolean)
-  if (signedIn) groups.push([[accountT('signOut'), SignOutIcon, askSignOut, undefined, true]])
-  else if (signedOut) groups.push([[t('Sign in to DeepSeek'), SignInIcon, () => actions.signIn()]])
+  const roster = (useRoster ?? (() => null))(value => value)
   return h(Fragment, null,
     h('button', { ref: button, type: 'button', className: 'bt-account', 'aria-label': t('Account'), 'aria-haspopup': 'menu', 'aria-expanded': open, onClick: toggle },
       h('span', { className: 'bt-you', 'aria-hidden': true }, h(GearIcon))),
-    open && box ? createPortal(h('div', { ref: menuRef, className: 'bt-menu bt-menu-up bt-account-menu', role: 'menu', 'aria-label': t('Account'), style: box },
-      confirm !== null ? h('div', { className: 'bt-confirm', role: 'alertdialog', 'aria-label': accountT('signOut') },
-        h('p', { className: 'bt-confirm-text' }, accountT(confirm === 'running' ? 'signOutRunningDescription' : confirm === 'unknown' ? 'signOutUnknownDescription' : 'signOutDescription')),
-        signOutError !== '' ? h('p', { className: 'bt-confirm-error', role: 'alert' }, signOutError) : null,
-        h('div', { className: 'bt-confirm-row' },
-          h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: cancelSignOut }, t('Cancel')),
-          h('button', { type: 'button', className: 'bt-confirm-go', disabled: busy, onClick: () => { void runSignOut() } }, accountT('signOut'))))
-        : groups.map((group, index) => h(Fragment, { key: index },
-          index > 0 ? h('div', { className: 'bt-menu-sep', role: 'separator' }) : null,
-          group.map(([label, Icon, run, hint, stay]) => h('button', {
-            key: label, type: 'button', role: 'menuitem',
-            onClick: () => { if (stay !== true) setOpen(false); void Promise.resolve(run()).catch(error => actions.reportError(error, 'menu')) },
-          }, h(Icon), h('span', { className: 'bt-menu-label' }, label), hint ? h('span', { className: 'bt-menu-hint' }, hint) : null))))), document.body) : null)
+    open && box ? h(AccountMenu, { box, actions, roster, onClose: close, anchorRef: button }) : null)
 }
 
 // The desktop app keeps its main window hidden until the team interface has drawn
@@ -1528,69 +1282,54 @@ export const SIDEBAR_CSS = `
 @keyframes bt-agent-row-in{from{opacity:0;filter:var(--bt-fx-blur-4,blur(4px))}to{opacity:1;filter:none}}
 @media (prefers-reduced-motion:reduce){.bt-agent-sub{transition:none}.bt-agent-sub .bt-agent-sub-row{animation:none}}
 
-/* Sidebar sections: collapsible header with a 3D character pile and live status when
-   folded, active conversation peek, drag-and-drop highlight, and 88px rail cluster. */
-.bt-sec-ungrouped{display:flex;flex-direction:column;gap:3px;border-radius:10px;transition:min-height .14s ease,background-color .14s ease,box-shadow .14s ease}
-.bt-sec-ungrouped[data-dragging=true]:empty{min-height:28px;margin-bottom:2px;box-shadow:inset 0 0 0 1px var(--bt-line-2)}
-.bt-sec-ungrouped[data-drop=true]{background:color-mix(in srgb,var(--bt-accent) 9%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bt-accent) 65%,transparent)}
-.bt-sec{display:flex;flex-direction:column;margin-top:6px;border-radius:12px;transition:background-color .14s ease,box-shadow .14s ease}
-.bt-sec[data-drop=true]{background:color-mix(in srgb,var(--bt-accent) 9%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bt-accent) 65%,transparent)}
-.bt-sec-head-wrap{position:relative;display:flex;align-items:center}
-.bt-sec-head{display:flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 6px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink-2);font-family:var(--bt-font);font-size:12px;line-height:16px;font-weight:600;cursor:pointer;width:100%;text-align:left;transition:background-color .12s ease,color .12s ease}
-.bt-sec-head-wrap:hover .bt-sec-head{background:var(--bt-hover);color:var(--bt-ink)}
-.bt-sec-head:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
-.bt-sec-chev{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;flex:none;color:var(--bt-ink-3);transition:transform ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},color .12s ease}
-.bt-sec-head-wrap:hover .bt-sec-chev{color:var(--bt-ink-2)}
-.bt-sec[data-collapsed=false] .bt-sec-chev{transform:rotate(90deg)}
-.bt-sec-chev svg{width:12px;height:12px}
-.bt-sec-dot{width:6px;height:6px;border-radius:50%;corner-shape:round;flex:none}
-.bt-sec-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
-.bt-sec-count{font-size:11px;line-height:16px;font-weight:500;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;flex:none}
-.bt-sec-head-wrap:is(:hover,:focus-within) .bt-sec-count-hide{display:none}
-.bt-sec-tail{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex:none}
-.bt-sec-head-wrap:is(:hover,:focus-within) .bt-sec-tail{padding-right:44px}
-.bt-sec-pile{display:inline-flex;align-items:center;animation:bt-sec-pile-in ${SPRING_POP.duration}ms ${SPRING_POP.easing}}
-@keyframes bt-sec-pile-in{from{opacity:0;transform:translateX(6px) scale(.82)}to{opacity:1;transform:none}}
-.bt-sec-pile-item{display:inline-flex;border-radius:50%;corner-shape:round;background:var(--bt-sidebar);box-shadow:0 0 0 1.5px var(--bt-sidebar)}
-.bt-sec-pile-item+.bt-sec-pile-item{margin-left:-5px}
-.bt-sec-pile-more{font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);margin-left:3px;font-variant-numeric:tabular-nums}
-.bt-sec-status{width:8px;height:8px;border-radius:50%;corner-shape:round;flex:none}
-.bt-sec-status[data-kind=working]{background:var(--bt-green);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-green) 22%,transparent)}
-.bt-sec-status[data-kind=alert]{width:12px;height:12px;background:var(--bt-accent);color:var(--bt-accent-ink);font-size:8.5px;line-height:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
-.bt-sec-status[data-kind=unread]{background:var(--bt-accent)}
-.bt-sec-acts{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:2px;opacity:0;pointer-events:none;transition:opacity .12s ease}
-.bt-sec-head-wrap:is(:hover,:focus-within) .bt-sec-acts{opacity:1;pointer-events:auto}
-.bt-sec-act{position:relative;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-3);cursor:pointer;transition:background-color .12s ease,color .12s ease,transform ${SPRING_TAP.duration}ms ${SPRING_TAP.easing}}
-.bt-sec-act::after{content:"";position:absolute;inset:-4px}
-.bt-sec-act:hover{background:var(--bt-active);color:var(--bt-ink)}
-.bt-sec-act:active{transform:scale(.9)}
-.bt-sec-act:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
-.bt-sec-act svg{width:13px;height:13px}
-.bt-sec-edit{display:flex;align-items:center;height:30px;padding:0 4px}
-.bt-sec-edit input{width:100%;height:24px;padding:0 8px;border:0;border-radius:6px;background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:12px;line-height:16px;font-weight:600;outline:none;box-shadow:inset 0 0 0 1.5px var(--bt-accent)}
-.bt-sec-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
-.bt-sec[data-collapsed=true] .bt-sec-body{grid-template-rows:0fr}
-.bt-sec-body-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:3px;position:relative}
-.bt-sec[data-collapsed=false] .bt-sec-body-in{padding-top:2px}
-.bt-sec[data-collapsed=false]:hover .bt-sec-body-in::before{content:'';position:absolute;left:10px;top:6px;bottom:6px;width:1.5px;border-radius:999px;background:var(--bt-line-2);opacity:.55;pointer-events:none}
-.bt-rail-sec{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
-.bt-rail-sec-div{display:flex;align-items:center;justify-content:center;width:100%;padding:5px 0 2px;cursor:pointer}
-.bt-rail-sec-pill{width:22px;height:3px;border-radius:999px;background:var(--bt-line-2);transition:width .14s ease,background-color .14s ease}
-.bt-rail-sec-div:hover .bt-rail-sec-pill{width:30px;background:var(--bt-ink-3)}
-.bt-rail-folder{position:relative;display:flex;align-items:center;justify-content:center;width:56px;height:56px;padding:0;border:0;border-radius:16px;background:color-mix(in srgb,var(--bt-ink) 5%,transparent);color:var(--bt-ink-2);box-shadow:inset 0 0 0 .5px var(--bt-line-2);cursor:pointer;transition:background-color .12s ease,transform ${SPRING_TAP.duration}ms ${SPRING_TAP.easing}}
-.bt-rail-folder:hover{background:var(--bt-hover);color:var(--bt-ink)}
-.bt-rail-folder:active{transform:scale(.95)}
-.bt-rail-folder:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
-.bt-rail-folder[aria-current=page]{background:var(--bt-active);box-shadow:inset 0 0 0 1.5px var(--bt-accent)}
+/* The pyramid column: tier labels, a lead's fold, compact rows, and the foot's account seat. */
+.bt-tier-label{display:flex;align-items:center;gap:8px;height:26px;margin-top:4px;padding:0 10px 0 8px;color:var(--bt-ink-2);font-size:12px;line-height:16px;font-weight:500;letter-spacing:.01em}
+.bt-tier-label .bt-tier-count{margin-left:auto}
+.bt-tier-count{color:var(--bt-ink-2);font-size:11px;line-height:14px;font-variant-numeric:tabular-nums}
+.bt-side-lead{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.bt-side-lead-chev{display:inline-flex;align-items:center;gap:2px;height:28px;margin-right:2px;padding:0 4px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink-2);font:inherit;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bt-side-lead-chev:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-side-lead-chev:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-side-lead-chev svg{width:12px;height:12px;transform:rotate(90deg);transition:transform .4s cubic-bezier(.2,0,0,1)}
+.bt-side-lead-chev[aria-expanded=true] svg{transform:rotate(-90deg)}
+.bt-side-kids{grid-column:1/-1;display:grid;grid-template-rows:1fr;transition:grid-template-rows .4s cubic-bezier(.2,0,0,1)}
+.bt-side-lead[data-open=false] .bt-side-kids{grid-template-rows:0fr}
+.bt-side-kids-in{position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;margin-left:22px;padding-left:10px}
+.bt-side-kids-in::before{content:"";position:absolute;left:0;top:0;bottom:12px;width:1px;background:var(--bt-line)}
+.bt-row-compact{min-height:40px;padding:4px 8px}
+.bt-row-compact .bt-row-name{font-size:13px;line-height:18px}
+.bt-row-compact .bt-row-preview{font-size:12px;line-height:16px}
+.bt-grade{display:grid;place-items:center;flex:none;width:18px;height:18px;margin-right:2px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--bt-ink);color:var(--bt-ink);font-size:11px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
+.bt-grade[data-g=E],.bt-grade[data-g=D],.bt-grade[data-g=C]{box-shadow:inset 0 0 0 1.5px var(--bt-ink-2);color:var(--bt-ink-2)}
+.bt-grade[data-g=F]{box-shadow:inset 0 0 0 1.5px var(--bt-line-2);color:var(--bt-ink-2)}
+.bt-account-seat{display:inline-flex;align-items:center;gap:8px;min-width:0;height:36px;padding:0 10px 0 4px;border:0;border-radius:999px;background:transparent;color:var(--bt-ink);font:inherit;cursor:pointer;transition:background-color .12s ease}
+.bt-account-seat:hover{background:var(--bt-hover)}
+.bt-account-face{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;corner-shape:round;background:var(--bt-bubble);color:var(--bt-ink-2)}
+.bt-account-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:18px;font-weight:500}
+.bt-foot-spacer{flex:1}
+.bt-leftcol-foot-rail{flex-direction:column;gap:8px}
+.bt-leftcol-foot .bt-account-seat[aria-current=page]{background:var(--bt-active)}
+.bt-side .bt-round[aria-current=page]{background:var(--bt-active)}
+/* Fixed entries: one page of the main area each; a module page lights workbench. */
+.bt-side-entry{display:flex;align-items:center;gap:8px;min-height:36px;margin:4px 0 0;padding:4px 6px;border:0;border-radius:10px;background:transparent;color:var(--bt-ink);font-family:inherit;text-align:left;cursor:pointer;width:100%;box-sizing:border-box;transition:background-color .12s ease}
+.bt-side-entry:hover{background:var(--bt-hover)}
+.bt-side-entry[aria-current=page]{background:var(--bt-active)}
+.bt-side-entry:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-side-entry-ic{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--bt-hover);color:var(--bt-ink-2)}
+.bt-side-entry-ic svg{width:15px;height:15px}
+.bt-side-entry-label{min-width:0;font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-side-entry[aria-current=page] .bt-side-entry-label{font-weight:500}
+.bt-side-entry.rail{width:36px;height:36px;min-height:0;justify-content:center;border:1px solid var(--bt-line);background:var(--bt-main);color:var(--bt-ink)}
+.bt-side-entry.rail:hover{background:var(--bt-hover)}
+.bt-side-entry.rail[aria-current=page]{background:var(--bt-active)}
+.bt-side-entry.rail .bt-side-entry-ic{width:auto;height:auto;background:none;color:inherit}
+.bt-side-entry.rail .bt-side-entry-ic svg{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){.bt-side-kids,.bt-side-lead-chev svg{transition:none}}
+
+/* Menu bits other menus still use. */
 .bt-menu-sub-head{padding:4px 8px 2px;font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);user-select:none}
 .bt-menu-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}
 .bt-menu-hint{margin-left:auto;font-size:11px;line-height:16px;color:var(--bt-ink-3);flex:none}
 .bt-menu-check{margin-left:auto;color:var(--bt-accent);display:inline-flex;flex:none}
-.bt-menu-colors{display:flex;align-items:center;gap:6px;padding:4px 8px 6px}
-.bt-menu-color-dot{width:16px;height:16px;border-radius:50%;corner-shape:round;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px var(--bt-line-2)}
-.bt-menu-color-dot[aria-pressed=true]{outline:2px solid var(--bt-ink);outline-offset:1.5px}
-.bt-menu-color-dot:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
-.bt-sec-add-menu{max-width:260px}
-.bt-sec-add-list{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto}
-@media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-chev,.bt-sec-act,.bt-rail-folder{transition:none}.bt-sec-pile,.bt-agent-ava.bt-run{animation:none}}
+@media (prefers-reduced-motion:reduce){.bt-agent-ava.bt-run{animation:none}}
 `

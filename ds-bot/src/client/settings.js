@@ -133,12 +133,12 @@ function SecondsField({ label, value, save }) {
   return h('input', { className: 'bt-input bt-set-number', type: 'number', min: 0, max: 600, step: 1, 'aria-label': label, value: text, onChange: event => setText(event.target.value), onBlur: commit, onKeyDown: event => { if (event.key === 'Enter') event.target.blur() } })
 }
 
-function SetSection({ title, action = null, className = '', tour = null, children }) {
+export function SetSection({ title, action = null, className = '', tour = null, children }) {
   return h('section', { className: `bt-set-section ${className}`.trim(), 'data-tour': tour || undefined },
     action ? h('div', { className: 'bt-la-sec-head' }, h('h3', null, title), action) : title ? h('h3', null, title) : null,
     h('div', { className: 'bt-set-card' }, children))
 }
-function SetRow({ label, hint, children, className = '', tour = null }) {
+export function SetRow({ label, hint, children, className = '', tour = null }) {
   return h('div', { className: `bt-set-row ${className}`.trim(), 'data-tour': tour || undefined },
     h('div', { className: 'bt-set-copy' }, h('span', null, label), hint ? h('span', { className: 'bt-set-hint' }, hint) : null),
     children ? h('div', { className: 'bt-set-control' }, children) : null)
