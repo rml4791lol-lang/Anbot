@@ -11,6 +11,7 @@ import { lookOf } from './mark.js'
 import { TeamSidebar, YouAvatar, AccountLauncher, FooterAccount, BrandMark, BrandName, BotReturn, SIDEBAR_CSS, RETURN_CSS, holdShellShortcuts } from './sidebar.js'
 import { ACCOUNT_MENU_CSS } from './account-menu.js'
 import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
+import { DEX_CSS, DexView } from './dex-view.js'
 import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
 import { installFrameWatch } from './frame-watch.js'
@@ -1461,6 +1462,7 @@ export function apply(ctx) {
     [SIDEBAR_CSS, 'sidebar'],
     [ACCOUNT_MENU_CSS, 'account-menu'],
     [PHONE_PANEL_CSS, 'phone-panel'],
+    [DEX_CSS, 'dex'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
     [LEARNING_CSS, 'learning'],
     [MODEL_CSS + FOLDER_CSS + BOT_SETTINGS_CSS + BOT_CONTRACT_CSS + BOT_MODELS_CSS + AGENT_CARDS_CSS + GROUP_SETTINGS_CSS + AVATAR_LIBRARY_CSS, 'models'],
@@ -1526,6 +1528,8 @@ export function apply(ctx) {
     () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
     // The phone is a page of the main area, as the column's foot opens it.
     () => shadow('main', { key: 'phone', inject: face }, PhonePanel),
+    // The dex is a page of the main area too; the column's fixed entry opens it.
+    () => shadow('main', { key: 'dex', inject: face }, DexView),
     () => shadow('settings.trigger', { priority: BOT_PRIORITY }, YouAvatar),
     // The whale wins the seat over a shell account plugin's own launcher (the
     // Desktop's "··· More"), which comes back in Agent mode.

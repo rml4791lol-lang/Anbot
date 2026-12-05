@@ -1,11 +1,12 @@
 import { createElement as h } from 'react'
-import { ClockIcon, PlugIcon } from './icons.js'
+import { ClockIcon, DexIcon, PlugIcon } from './icons.js'
 import { t } from './i18n.js'
 
 // The column's fixed entries, in order. A module never adds a row here: it lives on 工作台,
-// which is one of these entries. Workbench and Dex join this list in their own pull requests.
+// which is one of these entries. Workbench joins this list in its own pull request.
 export const SIDE_ENTRIES = [
   { id: 'schedules', label: 'Automation', icon: ClockIcon, open: actions => actions.selectPanel('schedules') },
+  { id: 'dex', label: 'Dex', icon: DexIcon, open: actions => actions.selectPanel('dex') },
   { id: 'plugins', label: 'Plugins', icon: PlugIcon, open: actions => actions.openPlugins() },
 ]
 
