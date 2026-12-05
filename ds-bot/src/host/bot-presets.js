@@ -76,11 +76,21 @@ export function install(rt) {
     return { content, revision: hash(content), plugins: parsePlugins(content) }
   }
 
+  // Only a file that is absent or does not say what a copy must say is treated
+  // as missing; a read that fails otherwise (a lock, a permission change, an
+  // I/O error) is raised so a temporary condition never rewrites the rows.
   function readCopy(binding) {
     if (!ownedPresetId(binding.id)) return undefined
+    let content
+    try {
+      content = readFileSync(copyPath(binding.id), 'utf8')
+    } catch (error) {
+      if (error?.code === 'ENOENT') return undefined
+      throw error
+    }
     let document
     try {
-      document = load(readFileSync(copyPath(binding.id), 'utf8'), { schema: entryListSchema })
+      document = load(content, { schema: entryListSchema })
     } catch {
       return undefined
     }
@@ -153,7 +163,13 @@ export function install(rt) {
     const rows = binding.base === STANDARD ? withoutEngineRow(current.plugins) : current.plugins
     const slot = binding.base === STANDARD ? engineSlot(current.plugins) : undefined
     const dispose = await registerPlugins(service, binding, slot === undefined ? rows : withEngineRow(rows, slot, slot.index))
-    writeCopy(binding, current.revision, rows)
+    try {
+      writeCopy(binding, current.revision, rows)
+    } catch (error) {
+      // Keep the registration from blocking a retry after the copy is writable again.
+      await dispose()
+      throw error
+    }
     notices.set(binding.id, { state: 'updated', base: binding.base })
     return dispose
   }

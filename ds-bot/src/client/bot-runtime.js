@@ -69,7 +69,7 @@ export function BotRuntime({ botId, sessionId, running, readOnly }) {
     error ? h('p', { className: 'bt-error', role: 'alert' }, error) : null,
     notice ? h('div', { className: 'bt-note', style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
       h('span', null, notice.state === 'updated'
-        ? t('The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.', { base: notice.base })
+        ? t('The saved copy of the Agent preset {base} could not be read. This Bot now uses the current preset.', { base: notice.base })
         : t('The Agent preset {base} changed. This Bot keeps the copy it was made with; Update preset applies the new one the next time this Bot opens a Session.', { base: notice.base })),
       notice.state === 'changed' ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: readOnly || updating || running, onClick: () => void updatePreset() }, t('Update preset')) : null) : null,
     view?.recovery ? h('div', null,

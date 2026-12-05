@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -235,9 +235,6 @@ test('a registration error that is not broken keeps the remembered copy', async 
     // A transient failure must not cost the copy what it remembers.
     assert.deepEqual(readCopyFile(home, binding), remembered)
     await second.close()
-    // A transient failure must not cost the copy what it remembers.
-    assert.deepEqual(readCopyFile(home, binding), remembered)
-    await second.close()
   } finally { removeHome(home) }
 })
 
@@ -269,6 +266,52 @@ test('a new-style binding whose copy file is corrupt rebuilds from the current b
     assert.deepEqual(engineNames(plugins), [BASE_ENGINE])
     assert.deepEqual(run.rt.botPresetNotice(binding.id), { state: 'updated', base: 'standard' })
     assert.equal(readCopyFile(home, binding).revision, hashOf(standardRows({ engine: false })))
+    await run.close()
+  } finally { removeHome(home) }
+})
+
+test('a temporary read error keeps the copy and fails the open', async (t) => {
+  if (process.platform === 'win32' || process.getuid?.() === 0) return t.skip('needs a POSIX permission check that root bypasses')
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  try {
+    const first = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
+    const binding = await first.rt.createBotPreset('standard')
+    await first.close()
+    chmodSync(join(home, 'preset-copies'), 0o000)
+    const second = open(home, documentsOf({
+      standard: standardRows({ engine: false, extra: [{ id: 'tool-ask-user', name: '@deepseek-ai/dsh-tool-ask-user' }] }),
+    }))
+    try {
+      await assert.rejects(second.rt.ensureBotPreset(binding), error => ['EACCES', 'EPERM'].includes(error?.code))
+    } finally {
+      chmodSync(join(home, 'preset-copies'), 0o755)
+    }
+    // The rows are untouched: had the error been read as "missing", the copy
+    // would now carry the new baseline's extra row.
+    const copy = readCopyFile(home, binding)
+    assert.equal(copy.revision, hashOf(standardRows({ engine: false })))
+    assert.equal(copy.plugins.some(row => row.name === '@deepseek-ai/dsh-tool-ask-user'), false)
+    await second.close()
+  } finally { removeHome(home) }
+})
+
+test('a failed copy write releases the registration so a retry is not a duplicate', async (t) => {
+  if (process.platform === 'win32' || process.getuid?.() === 0) return t.skip('needs a POSIX permission check that root bypasses')
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  try {
+    const run = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
+    const binding = { id: 'anbot-preset-no-write', base: 'standard' }
+    chmodSync(home, 0o500)
+    try {
+      await assert.rejects(run.rt.ensureBotPreset(binding), error => ['EACCES', 'EPERM'].includes(error?.code))
+    } finally {
+      chmodSync(home, 0o755)
+    }
+    assert.equal(run.registry.active.has(binding.id), false)
+    // The definition was released; the next open must not hit a duplicate id.
+    await run.rt.ensureBotPreset(binding)
+    assert.deepEqual(run.rt.botPresetNotice(binding.id), { state: 'updated', base: 'standard' })
+    assert.deepEqual(engineNames(run.registry.active.get(binding.id).plugins), [BASE_ENGINE])
     await run.close()
   } finally { removeHome(home) }
 })

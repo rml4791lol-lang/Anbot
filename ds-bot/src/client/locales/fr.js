@@ -811,7 +811,7 @@ export const FR = {
   "Command not found": "Commande introuvable",
   'Agent preset': 'Préréglage de l’agent',
   'The Agent preset {base} changed. This Bot keeps the copy it was made with; Update preset applies the new one the next time this Bot opens a Session.': 'Le préréglage de l’agent {base} a changé. Ce Bot garde la copie avec laquelle il a été créé ; la mise à jour prend effet la prochaine fois que ce Bot ouvre une session.',
-  'The Agent preset {base} changed and its saved copy could not load. This Bot now uses the new preset.': 'Le préréglage de l’agent {base} a changé et sa copie enregistrée n’a pas pu être chargée. Ce Bot utilise désormais le nouveau préréglage.',
+  'The saved copy of the Agent preset {base} could not be read. This Bot now uses the current preset.': 'La copie enregistrée du préréglage de l’agent {base} n’a pas pu être lue. Ce Bot utilise désormais le préréglage actuel.',
   'Update preset': 'Mettre à jour le préréglage',
   "Looking for agent CLIs…": "Recherche de CLI d’agent…",
   "Reading models…": "Lecture des modèles…",
