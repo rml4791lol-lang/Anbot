@@ -77,4 +77,5 @@ The model reads it and calls `revise_bot_proposal` with only the fields the sent
 - `lead_id` may be Anbot's id only for a direct Bot; then `category` must be `research` or `thinking` and the direct cap applies. A new lead cannot share the draft.
 - The `engine: 'local'` draft must put the choice in `ask`; Agree is the user's approval for it and for the one folder in `ask`.
 - New tool text lengthens Main Bot prompts and can move part boundaries in Chief's chat. Two smoke steps are boundary-sensitive: the background-task fork now accepts a switched part's handoff note (`inherited >= 3`), and the peer-handoff step reads the foreground after the busy turn started. The in-place condense step runs in Writer's chat, which does not see the Main-only tools; re-measure its `19k` size if these tools become visible to more roles.
+- The mock checks its roster rule before its think rule. A fresh part carries the workspace instructions, whose "team" mention made the smoke's `想想` turn call `list_bots` instead of answering; the explicit think command is now checked first.
 - The bench's login line carries a token; never paste it into a report.
