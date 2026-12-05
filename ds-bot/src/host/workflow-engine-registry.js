@@ -14,7 +14,7 @@ export function normalizeEngineRegistration(value) {
   const version = text(value.version)
   if (name === undefined || version === undefined) return undefined
   const capabilities = {}
-  for (const name of WORKFLOW_ENGINE_SWITCHES) capabilities[name] = value.capabilities?.[name] === true
+  for (const key of WORKFLOW_ENGINE_SWITCHES) capabilities[key] = value.capabilities?.[key] === true
   return { name, version, capabilities }
 }
 
