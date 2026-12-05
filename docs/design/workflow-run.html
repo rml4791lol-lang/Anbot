@@ -631,14 +631,14 @@ td code,p code,li code{font:400 11.5px/1.5 var(--mono);padding:1px 4px;border-ra
 .stp-row{position:relative;display:flex;align-items:center;gap:8px;height:26px;padding-left:0}
 .stp-row::before{content:'';position:absolute;left:5px;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent 0,var(--bt-line-2) 7px,var(--bt-line-2) calc(100% - 7px),transparent 100%);opacity:.55}
 .stp-row[data-first=true]::before{display:none}
-.stp-node{position:relative;z-index:1;flex:none;width:11px;height:11px;border-radius:999px;border:1.4px solid color-mix(in srgb,var(--bt-ink-3) 42%,transparent);background:var(--bt-card);display:flex;align-items:center;justify-content:center}
+.stp-node{position:relative;z-index:1;flex:none;width:11px;height:11px;border-radius:999px;corner-shape:round;border:1.4px solid color-mix(in srgb,var(--bt-ink-3) 42%,transparent);background:var(--bt-card);display:flex;align-items:center;justify-content:center}
 .stp-node svg{width:7px;height:7px;color:#fff;display:none}
 .stp-row[data-s=done] .stp-node{background:var(--bt-green);border-color:var(--bt-green)}
 .stp-row[data-s=done] .stp-node svg{display:block}
 .stp-row[data-s=run] .stp-node{border-color:var(--bt-accent)}
-.stp-row[data-s=run] .stp-node::after{content:'';width:5px;height:5px;border-radius:999px;background:var(--bt-accent);animation:halo 1.6s var(--ease-s) infinite}
+.stp-row[data-s=run] .stp-node::after{content:'';width:5px;height:5px;border-radius:999px;corner-shape:round;background:var(--bt-accent);animation:halo 1.6s var(--ease-s) infinite}
 .stp-row[data-s=bad] .stp-node{border-color:var(--bt-danger)}
-.stp-row[data-s=bad] .stp-node::after{content:'';width:5px;height:5px;border-radius:999px;background:var(--bt-danger)}
+.stp-row[data-s=bad] .stp-node::after{content:'';width:5px;height:5px;border-radius:999px;corner-shape:round;background:var(--bt-danger)}
 .stp-av{flex:none;width:18px;height:18px;border-radius:999px;overflow:hidden;background:var(--bt-bubble)}
 .stp-av svg,.stp-av img{width:18px;height:18px;display:block}
 .stp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--bt-ink-3)}

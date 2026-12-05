@@ -38047,14 +38047,14 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 .bt-stp-row{position:relative;display:flex;align-items:center;gap:8px;height:26px}
 .bt-stp-row::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent 0,var(--bt-line-2) 7px,var(--bt-line-2) calc(100% - 7px),transparent 100%);opacity:.55}
 .bt-stp-row[data-first=true]::before{display:none}
-.bt-stp-node{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;flex:none;width:11px;height:11px;border:1.4px solid color-mix(in srgb,var(--bt-ink-3) 42%,transparent);border-radius:999px;background:var(--bt-card)}
+.bt-stp-node{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;flex:none;width:11px;height:11px;border:1.4px solid color-mix(in srgb,var(--bt-ink-3) 42%,transparent);border-radius:999px;corner-shape:round;background:var(--bt-card)}
 .bt-stp-node svg{display:none;width:7px;height:7px;color:var(--bt-card)}
 .bt-stp-row[data-s=done] .bt-stp-node{background:var(--bt-green);border-color:var(--bt-green)}
 .bt-stp-row[data-s=done] .bt-stp-node svg{display:block}
 .bt-stp-row[data-s=run] .bt-stp-node{border-color:var(--bt-accent)}
-.bt-stp-row[data-s=run] .bt-stp-node::after{content:"";width:5px;height:5px;border-radius:999px;background:var(--bt-accent);animation:bt-run-halo 1.6s ease-in-out infinite}
+.bt-stp-row[data-s=run] .bt-stp-node::after{content:"";width:5px;height:5px;border-radius:999px;corner-shape:round;background:var(--bt-accent);animation:bt-run-halo 1.6s ease-in-out infinite}
 .bt-stp-row[data-s=bad] .bt-stp-node{border-color:var(--bt-danger)}
-.bt-stp-row[data-s=bad] .bt-stp-node::after{content:"";width:5px;height:5px;border-radius:999px;background:var(--bt-danger)}
+.bt-stp-row[data-s=bad] .bt-stp-node::after{content:"";width:5px;height:5px;border-radius:999px;corner-shape:round;background:var(--bt-danger)}
 .bt-stp-av{flex:none;width:18px;height:18px;border-radius:999px;overflow:hidden;background:var(--bt-bubble)}
 .bt-stp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--bt-ink-3)}
 .bt-stp-row[data-wait=true] .bt-stp-name{padding-left:26px}
