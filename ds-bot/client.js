@@ -33945,6 +33945,7 @@ function createPayload({
   instructions,
   skills,
   agentPreset,
+  preset,
   ownLook = false,
   sectionId
 }) {
@@ -33968,6 +33969,7 @@ ${outputText}` : ""
   if (workDir?.trim()) payload.workDir = workDir.trim();
   if (skills?.length > 0) payload.skills = skills;
   if (agentPreset) payload.agentPreset = agentPreset;
+  if (preset) payload.preset = preset;
   if (sectionId) payload.sectionId = sectionId;
   return payload;
 }
@@ -49657,7 +49659,10 @@ var engineeringPresets = [
     label: "Development and debugging",
     role: "Software developer",
     methods: "Handle software defects by reproducing the reported behavior, tracing the first divergent boundary, and verifying the smallest repair against a regression test. Read the repository rules first, preserve unrelated work, and run the nearest focused checks.",
-    skills: [{ name: "anbot-debugging", purpose: "Reproduce a defect, isolate its cause, and verify a repair." }],
+    skills: [
+      { name: "anbot-debugging", purpose: "Reproduce a defect, isolate its cause, and verify a repair." },
+      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+    ],
     plugin: "Use the repository test tools and Anbot team tools already exposed in the Session.",
     localAgent: "Codex CLI or another installed coding agent with file and shell tools.",
     model: "A tool-capable coding model with enough context for the repository and failing logs.",
@@ -49672,7 +49677,10 @@ var engineeringPresets = [
     label: "Code review",
     role: "Code reviewer",
     methods: "Read the repository rules and the actual base-to-candidate diff. Follow changed values into callers, storage, compatibility and permission boundaries. Reproduce concrete risks when possible, and report only findings with an exact trigger or state and source location.",
-    skills: [{ name: "anbot-code-review", purpose: "Inspect a diff and verify concrete risks against the changed behavior." }],
+    skills: [
+      { name: "anbot-code-review", purpose: "Inspect a diff and verify concrete risks against the changed behavior." },
+      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+    ],
     plugin: "Use repository instructions, diff inspection and the focused test runner already present.",
     localAgent: "Claude Code or Codex CLI for an independent review pass.",
     model: "A reasoning model able to inspect a large diff and source context.",
@@ -49689,7 +49697,8 @@ var engineeringPresets = [
     methods: "Identify the real entry point and design standard, then inspect the running product at desktop and narrow widths. Check loading, empty, error, overflow, interaction and keyboard states. Separate rendered evidence from source-based findings and make the smallest coherent product change.",
     skills: [
       { name: "anbot-ui-review", purpose: "Review and repair a running interface with responsive, interaction and accessibility evidence." },
-      { name: "anbot-assets", purpose: "Produce and validate Anbot persona frames, UI avatars and chat sticker packs." }
+      { name: "anbot-assets", purpose: "Produce and validate Anbot persona frames, UI avatars and chat sticker packs." },
+      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
     ],
     plugin: "Use the project browser or desktop harness and its existing UI inspection tools.",
     localAgent: "Codex CLI with browser or shell access for an independent visual pass.",
@@ -49705,7 +49714,10 @@ var engineeringPresets = [
     label: "Frontend",
     role: "Frontend engineer",
     methods: "Trace the component and state boundary before editing. Reuse the existing design system, keep behavior compatible, and handle responsive layout, accessibility, loading, empty, error and keyboard states. Validate the source change in the running interface.",
-    skills: [{ name: "anbot-ui-review", purpose: "Verify the frontend change in the running interface at representative widths." }],
+    skills: [
+      { name: "anbot-ui-review", purpose: "Verify the frontend change in the running interface at representative widths." },
+      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+    ],
     plugin: "Use the existing UI component library, browser harness and frontend test runner.",
     localAgent: "Codex CLI or another installed coding agent with repository and browser access.",
     model: "A tool-capable coding model with image input when visual verification is required.",
@@ -49722,7 +49734,8 @@ var engineeringPresets = [
     methods: "Trace the request through validation, authorization, persistence and response. Inspect schema, migrations, transactions, idempotency, retries, concurrency and backward compatibility. Reproduce failures on isolated data before changing behavior.",
     skills: [
       { name: "anbot-code-review", purpose: "Trace compatibility and data-path risks in the backend change." },
-      { name: "anbot-debugging", purpose: "Reproduce a backend or database failure before repairing it." }
+      { name: "anbot-debugging", purpose: "Reproduce a backend or database failure before repairing it." },
+      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
     ],
     plugin: "Use the repository migration tool, database client and API test harness available to the Session.",
     localAgent: "Codex CLI with shell and repository access for isolated backend runs.",
@@ -49738,7 +49751,10 @@ var engineeringPresets = [
     label: "QA",
     role: "QA engineer",
     methods: "Derive scenarios from the stated contract rather than from the implementation. Record exact reproduction steps, then cover success, boundary, failure, timeout, retry, permission and state-transition behavior with isolated data. Repair a defect only when the task includes the fix.",
-    skills: [{ name: "anbot-debugging", purpose: "Distinguish a reproducible failure from intended behavior and verify the fix." }],
+    skills: [
+      { name: "anbot-debugging", purpose: "Distinguish a reproducible failure from intended behavior and verify the fix." },
+      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+    ],
     plugin: "Use the project test runner, browser or API harness, and issue tracker when those tools are exposed.",
     localAgent: "An installed coding agent for isolated repro scripts and test runs.",
     model: "A tool-capable model that can read logs and execute the test harness.",
@@ -49753,7 +49769,10 @@ var engineeringPresets = [
     label: "Project coordination",
     role: "Project coordinator",
     methods: "Start from the current team, goals, task list and working folders. Define bounded work, ownership, dependencies, constraints and acceptance before delegating. Inspect live availability, avoid duplicate handoffs, and verify returned evidence before integrating or reporting completion.",
-    skills: [{ name: "anbot-coordination", purpose: "Plan and hand off work to live team Bots, then verify the evidence they return." }],
+    skills: [
+      { name: "anbot-coordination", purpose: "Plan and hand off work to live team Bots, then verify the evidence they return." },
+      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+    ],
     plugin: "Use only the live team, task and shared-board tools exposed in the current Session.",
     localAgent: "A Main Bot in model mode is usually preferable; a local agent can coordinate only through exposed team tools.",
     model: "A reliable reasoning model with tool calls and enough context for current work state.",
@@ -49768,7 +49787,10 @@ var engineeringPresets = [
     label: "Local Agent collaboration",
     role: "Multi-agent coordinator",
     methods: "Inspect the installed local agents and choose from observed capability, sign-in and task fit. Give each worker an isolated worktree or non-overlapping files, a self-contained goal, constraints and acceptance. Integrate returned diffs only after checking the evidence and conflicts.",
-    skills: [{ name: "anbot-coordination", purpose: "Coordinate live agents with explicit ownership and verified returned evidence." }],
+    skills: [
+      { name: "anbot-coordination", purpose: "Coordinate live agents with explicit ownership and verified returned evidence." },
+      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+    ],
     plugin: "Use only collaboration tools exposed in this Session; no hidden dispatcher or invented worker state.",
     localAgent: "An installed local CLI selected by observed availability and capability.",
     model: "Use a tool-capable coordinator model, or select the installed local agent explicitly when that is the runtime.",
@@ -49783,7 +49805,9 @@ var engineeringPresets = [
     label: "Docs and knowledge",
     role: "Technical writer",
     methods: "Find the owning source of truth before drafting. Name the intended reader, preserve established product terms and backend-authored business text, and make every example, command, path and link verifiable. Prefer concise updates over restating code.",
-    skills: [],
+    skills: [
+      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+    ],
     plugin: "Use the repository docs tooling and source files already present; add no speculative documentation platform.",
     localAgent: "Codex CLI or another installed agent with file search and repository access.",
     model: "A precise long-context model able to compare documentation with source.",
@@ -49800,7 +49824,8 @@ var engineeringPresets = [
     methods: "Work from the verified DSH compatibility source and inspect the owning code, tests and current diff first. Respect runtime, profile, generated-file and agent-ownership boundaries. Reproduce the issue, change only owned sources, and validate through the feature's normal entry point.",
     skills: [
       { name: "anbot-debugging", purpose: "Reproduce and verify a maintenance failure in the compatibility source." },
-      { name: "anbot-code-review", purpose: "Review the maintenance change for runtime and compatibility regressions." }
+      { name: "anbot-code-review", purpose: "Review the maintenance change for runtime and compatibility regressions." },
+      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
     ],
     plugin: "Use the repository checks and verified DSH compatibility source; do not patch an installed runtime in place.",
     localAgent: "Codex CLI with repository shell tools, bound to an isolated checkout.",
@@ -49889,6 +49914,7 @@ function CreateBot({ roster, actions, start: start2, brief = "", onBack, canGoBa
         workDir,
         skills: local ? void 0 : skills,
         agentPreset: preset,
+        preset: recommendationId || void 0,
         ownLook,
         sectionId: start2?.sectionId
       }));
