@@ -61,7 +61,6 @@ const SECTION_TOURS = {
   ],
   bots: [
     { target: 'main-bot', title: 'Main Bot', cue: 'Pick your primary Main Bot from this dropdown.' },
-    { target: 'new-bot', title: 'New Bot', cue: 'Click "+ New Bot" to create a new team member.' },
     { target: 'bot-list', title: 'Bots', cue: 'Click any Bot row to edit its role, model, folder, and permissions.' },
   ],
   groups: [
@@ -123,7 +122,7 @@ export function stepsForTour(mode, { hasProviders = true, hasAdvancedModels = fa
       hasProviders
         ? { page: 'models', target: 'provider-list', title: 'Models', cue: 'Click a provider to enter your API key, or click "+ Add a provider".' }
         : { page: 'bot-models', target: 'bm-bar', title: 'Bot models', cue: 'Select Bots below and pick a model here to switch them together.' },
-      { page: 'bots', target: 'new-bot', title: 'Team', cue: 'Click "+ New Bot" to add a member, or click any Bot row to edit it.' },
+      { page: 'bots', target: 'bot-list', title: 'Team', cue: 'Click any Bot row to edit its role, model, folder, and permissions.' },
       { page: 'phone', target: 'phone-pair', title: 'Connect', cue: 'Click "Turn on & pair" to show a one-time QR code, then scan it on your phone.' },
       { page: 'appearance', target: 'theme-grid', title: 'Appearance', cue: 'Pick a theme, accent color, and layout here. Replay this guide anytime in About Anbot.' },
     ]

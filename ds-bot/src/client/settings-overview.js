@@ -1,6 +1,6 @@
 import { createElement as h, useEffect, useState } from 'react'
 import { BotAvatar } from './mark.js'
-import { ChevronRightIcon, PlusIcon, SearchIcon } from './icons.js'
+import { ChevronRightIcon, SearchIcon } from './icons.js'
 import { KeyIcon } from './secret-card.js'
 import { KeyEditor, UsedBy, translated, usersOf } from './providers-page.js'
 import { modelLine } from './bot-models-page.js'
@@ -110,9 +110,7 @@ function Team({ roster, actions }) {
         h('span', { className: 'bt-ov-bot-model' }, modelLine(bot, roster)))),
       room ? h('button', { type: 'button', className: 'bt-ov-bot bt-ov-more', onClick: () => actions.openSettings('bots') },
         h('span', { className: 'bt-ov-more-count' }, `+${bots.length - shown.length}`),
-        h('span', { className: 'bt-ov-bot-name' }, t('All Bots'))) : null,
-      h('button', { type: 'button', className: 'bt-ov-bot bt-ov-new', onClick: () => actions.openSettings('bots', 'new') },
-        h(PlusIcon), h('span', { className: 'bt-ov-bot-name' }, t('New Bot')))))
+        h('span', { className: 'bt-ov-bot-name' }, t('All Bots'))) : null))
 }
 
 function Chip({ tone, children }) {

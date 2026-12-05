@@ -28,6 +28,7 @@ import { QuestionCard, QuestionDock } from './questions.js'
 import { AnsweredReply, WidgetDock, WIDGET_CSS } from './widget-cell.js'
 import { CHANGES_CSS } from './changes-card.js'
 import { HandoffDock, HANDOFF_CSS } from './handoff-card.js'
+import { PROPOSE_CSS } from './proposal-card.js'
 import { WorkPauseDock } from './work-pause-card.js'
 import { AppAccessDock, ComputerHandoffDock, ComputerIndicator, COMPUTER_CSS } from './computer.js'
 import { installHeaderNavigation } from './header-navigation.js'
@@ -712,6 +713,10 @@ export function apply(ctx) {
     },
     learningAnswer: (id, approve) => after(call('learning-answer', { id, approve })),
     proposeImprovement: (taskId) => after(call('task-improvement-propose', { taskId })),
+    // A proposal card's Agree and Forget it are the user's alone; a revision goes on
+    // as an ordinary message from the card itself.
+    proposalAgree: id => after(call('proposal-agree', { id })),
+    proposalDrop: id => after(call('proposal-drop', { id })),
     // A workflow run (workflow-runs.js) is stopped through its job, and one that ended
     // badly is put aside. Saving writes a `.wf.js` file; running again starts a fresh job.
     stopWorkflow: runId => call('workflow-run-cancel', { runId }),
@@ -1494,6 +1499,7 @@ export function apply(ctx) {
     [WIDGET_CSS, 'widgets'],
     [CHANGES_CSS, 'changes'],
     [HANDOFF_CSS, 'handoff'],
+    [PROPOSE_CSS, 'proposal'],
     [SIDE_CSS, 'side'],
     [BROWSER_CSS, 'browser'],
     [TEAM_OVERVIEW_CSS, 'team-overview'],

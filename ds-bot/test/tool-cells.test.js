@@ -257,6 +257,24 @@ const BRANCHES = [
 ]
 const rosterFor = callId => team({ questions: { chief: question(callId) }, secretRequests: { chief: [request(callId)] } })
 
+test('a propose_bot call draws the proposal card its record describes', () => {
+  const proposal = {
+    id: 'proposal-1', state: 'proposed', name: 'Scout', does: 'Watch competitors.', not: 'Write posts.',
+    leadId: 'chief', model: 'ds/flash', skills: [{ name: 'research', purpose: 'Search' }], done: 'A list with links.',
+    why: 'The lead is full.', firstTasks: [
+      { task: 'Follow three competitors', done: 'Links', evidence: 'The links' },
+      { task: 'Write the brief', done: 'Read by the lead', evidence: 'The file' },
+    ], engine: 'model', ask: { what: 'A folder', value: '/team/scout' }, changes: [], sessionId: 'chief', callId: 'p-call', createdAt: 1,
+  }
+  const roster = team({ proposals: { 'proposal-1': proposal }, models: [{ ref: 'ds/flash', name: 'Flash' }] })
+  const out = shown(call('propose_bot', 'p-call', { args: { name: 'Scout' } }), { roster })
+  assert.match(out, /I would set it up like this.*Scout.*Watch competitors\.*.*Write posts\./)
+  assert.match(out, /Follow three competitors.*Links.*The links.*Write the brief.*Read by the lead.*The file/)
+  assert.match(out, /Agree.*Change something.*Forget it/)
+  const created = shown(call('propose_bot', 'p-call', { args: { name: 'Scout' } }), { roster: team({ proposals: { 'proposal-1': { ...proposal, state: 'created', botId: 'bot-scout' } }, models: [{ ref: 'ds/flash', name: 'Flash' }] }) })
+  assert.match(created, /Scout is on the team now, under Chief\./)
+})
+
 test('every call ToolCell draws shows the same nested in a PTC program as on its own', () => {
   assert.equal(BRANCHES.length, 17)
   for (const [name, options, expected] of BRANCHES) {

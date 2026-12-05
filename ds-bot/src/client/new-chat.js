@@ -3,7 +3,6 @@ import { FishLogo } from './dsh-primitives.js'
 import { PlusIcon, PeopleIcon, ArrowUpIcon } from './icons.js'
 import { AdminStar, BotMark } from './mark.js'
 import { useEscape } from './overlay-hooks.js'
-import { CreateBot } from './create-bot.js'
 import { QUICK_EDGES, useFlip, useGlide, useMorph } from './motion.js'
 import { t } from './i18n.js'
 import { sendsOnEnter } from './enter-key.js'
@@ -21,8 +20,6 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [cursor, setCursor] = useState(0)
-  // The Create Bot form, opened straight from 'create' mode or from the list.
-  const [draft, setDraft] = useState(mode === 'create' ? { name: '', fromList: false, sectionId } : null)
   const inputRef = useRef(null)
   const messageRef = useRef(null)
   const draftText = () => `${message}${pasted?.text ?? ''}`
@@ -31,7 +28,6 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const wanted = query.trim().toLowerCase()
   const matches = roster.bots.filter(bot => !picked.includes(bot.id) && bot.id !== admin && (wanted === '' || bot.name.toLowerCase().includes(wanted) || (bot.role ?? '').toLowerCase().includes(wanted)))
   const choosingAdmin = group && admin === null
-  const exact = roster.bots.some(bot => bot.name.toLowerCase() === wanted)
   const pickedBots = picked.map(id => roster.byId[id]).filter(Boolean)
   const run = async (task) => {
     if (busy) return
@@ -61,18 +57,6 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
     actions.openSession(bot.id)
     close()
   })
-  const createBot = () => {
-    if (busy) return
-    setError('')
-    setDraft({ name: query.trim() !== '' && !exact ? query.trim() : '', fromList: true, sectionId })
-  }
-  // Close first: closing the new-chat pane keeps the details panel, while closing
-  // nothing would clear it.
-  const created = (bot) => {
-    close()
-    actions.openSession(bot.id)
-    actions.showDetails(bot.id, 'settings')
-  }
   // The admin and at least one more Bot make a group; a message typed below goes with it,
   // else the admin opens by asking what the group is for.
   const makeGroup = async () => {
@@ -102,7 +86,6 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   })
   const options = []
   if (!group && picked.length === 0 && mode !== 'search' && wanted === '') {
-    options.push({ key: 'new', icon: h(PlusIcon), label: t('Create new Bot'), run: createBot })
     options.push({ key: 'group', icon: h(PeopleIcon), label: t('Create group chat'), run: () => { setGroup(true); setCursor(0); inputRef.current?.focus() } })
     // A team holds at most one DSH Agent; the entry exists only while there is none.
     if ((roster.agents ?? []).length === 0 && actions.addAgent) {
@@ -112,21 +95,12 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   for (const bot of matches) {
     options.push({ key: bot.id, bot, label: bot.name, hint: choosingAdmin ? t('Make admin') : group || picked.length > 0 ? t('Add to group chat') : undefined, run: () => openBot(bot) })
   }
-  if (wanted !== '' && !exact && mode !== 'search') options.push({ key: 'create', icon: h(PlusIcon), label: t('Create new Bot “{name}”', { name: query.trim() }), run: createBot })
   const active = Math.min(cursor, Math.max(options.length - 1, 0))
   const listed = options.map(option => option.key).join('\n')
   const glide = useGlide(`${active}\n${listed}`, { axis: 'y', ...QUICK_EDGES })
   useFlip(glide.box, listed, '[data-flip]')
   const drop = useRef(null)
   useMorph(drop, listed)
-  if (draft) {
-    return h('div', { className: 'bt-pane', style: { left: paneLeft } },
-      h(CreateBot, {
-        roster, actions, start: draft, brief: draftText().trim(), canGoBack: draft.fromList,
-        onBack: draft.fromList ? () => { setDraft(null); setTimeout(() => inputRef.current?.focus()) } : close,
-        onCreated: created,
-      }))
-  }
   const adminBot = admin === null ? undefined : roster.byId[admin]
   const recipients = adminBot ? [adminBot, ...pickedBots] : pickedBots
   const placeholder = recipients.length > 0 ? t('Message {name}', { name: recipients.map(bot => bot.name).join(t(' and ')) }) : t('Message Bot')
@@ -165,7 +139,7 @@ export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
           h('button', { type: 'button', className: 'bt-x', 'aria-label': t('Close new chat'), onClick: close }, '×')),
         h('div', { ref: drop, className: 'bt-drop' }, h('div', { ref: glide.box, role: 'listbox', 'aria-label': t('Recipients'), className: 'bt-drop-list' },
         h('span', { ref: glide.thumb, className: 'bt-thumb', 'aria-hidden': true }),
-        options.length === 0 ? h('div', { className: 'bt-hint' }, mode === 'search' ? t('No Bots match') : t('Type a name to create a Bot'))
+        options.length === 0 ? h('div', { className: 'bt-hint' }, t('No Bots match'))
           : options.map((option, index) => h('button', {
               key: option.key, type: 'button', role: 'option', className: 'bt-option', 'aria-selected': index === active, 'data-flip': option.key,
               onMouseEnter: () => setCursor(index), onClick: option.run,

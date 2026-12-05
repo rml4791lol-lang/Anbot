@@ -254,6 +254,7 @@ test('SettingsDialog opens on Overview, lists 11 nav groups, and scrolls domain 
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-chip')[0]), 'Update')
     assert.equal(findAll(home, n => n.type === 'section' && n.props?.className === 'bt-ov-tiles').length, 1)
     assert.equal(findAll(home, n => n.props?.className === 'bt-ov-team').length, 1)
+    assert.equal(findAll(home, n => n.props?.className === 'bt-ov-new').length, 0, 'no New Bot tile on Overview')
     // The legacy `guide` landing resolves to Overview.
     assert.equal(textOf(findAll(renderPage('guide'), n => n.type === 'h2')[0]), 'Overview')
 
@@ -316,10 +317,13 @@ test('SettingsDialog opens on Overview, lists 11 nav groups, and scrolls domain 
     const botDetail = renderPage('bots', 'chief')
     assert.equal(anchorsOf(botDetail), undefined)
     assert.ok(findAll(botDetail, n => n.type === 'button' && n.props['aria-label'] === 'Back to Bots').length === 1)
-    // `bots/new` opens Team with the new-Bot form already open.
+    // Bots are proposed in the chat now: no fill-in-the-form entry is left in Team.
     const newBotButton = tree => findAll(tree, n => n.type === 'button' && n.props?.['data-tour'] === 'new-bot')
-    assert.equal(newBotButton(renderPage('bots')).length, 1)
-    assert.equal(newBotButton(renderPage('bots', 'new')).length, 0, 'the form replaces its button')
+    assert.equal(newBotButton(renderPage('bots')).length, 0)
+    assert.equal(newBotButton(renderPage('bots', 'new')).length, 0, 'a stale deep link opens no form')
+    // An existing Bot row still opens its edit form.
+    const chiefRow = findAll(renderPage('bots'), n => n.type === 'button' && n.props?.className === 'bt-set-row' && textOf(n).includes('Chief'))[0]
+    assert.ok(chiefRow, 'the Bot rows stay')
     harness.unmount()
   })
 })

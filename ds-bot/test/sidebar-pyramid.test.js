@@ -147,6 +147,18 @@ const rowProps = roster => ({
   useComputer: pick => pick({ asks: {} }),
 })
 
+test('a proposal Bot wears a plain New tag until its first Goal task', () => {
+  const { roster } = team()
+  const fresh = { ...roster.byId.writer, isNew: true }
+  const freshRow = BotRow({ ...rowProps(roster), bot: fresh })
+  const tags = walk(freshRow, node => classes(node).includes('bt-tag'))
+  assert.deepEqual(JSON.parse(JSON.stringify(tags.map(textOf))), ['New'])
+  assert.match(freshRow.props['aria-label'], /New/)
+  const old = BotRow({ ...rowProps(roster), bot: roster.byId.writer })
+  assert.equal(walk(old, node => classes(node).includes('bt-tag')).length, 0)
+  assert.doesNotMatch(old.props['aria-label'], /New/)
+})
+
 test('the wide column runs Anbot, the fixed entries, then the tiers with counts', () => {
   const { tree } = render({ panel: 'schedules' })
   const top = walk(tree, node => classes(node).includes('bt-side-top'))[0]
