@@ -900,6 +900,7 @@ export function install(rt) {
       const mainBotId = rt.state?.mainBotIds?.[0]
       const mainWaiting = mainBotId !== undefined && rt.hasRoomReportFor?.(room.id, mainBotId) === true
       const result = stopGoal(room, 'Stopped by the user', 'user')
+      rt.noteGrowthGoal?.(room, result.goal)
       announce(room, result.reply)
       await rt.save()
       await rt.stopRoomWork(room.id)
@@ -1511,6 +1512,7 @@ export function install(rt) {
         const mainWaiting = mainBotId !== undefined && rt.hasRoomReportFor?.(room.id, mainBotId) === true
         const fromOwnChat = !rt.groupOwners.has(exec.agent?.id) && !rt.taskOwners?.has(exec.agent?.id)
         if (result.reply !== undefined) announce(room, result.reply)
+        if (['pass', 'complete', 'stop'].includes(action) && result.goal !== undefined) rt.noteGrowthGoal?.(room, result.goal)
         await rt.save()
         if (post !== undefined) await post()
         if (action === 'complete' || action === 'stop') {
