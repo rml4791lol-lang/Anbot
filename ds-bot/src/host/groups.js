@@ -118,6 +118,7 @@ const noticeText = (line) => {
   if (line.reason === 'paused' && line.idle) return `Paused: ${[line.from, ...(line.names ?? [])].filter(Boolean).join(' and ')} went back and forth ${line.limit} times without progress (no tool used, only thanks or repeats). The calls to @${(line.names ?? []).join(' and @')} wait until the user writes here; do not call them again.`
   if (line.reason === 'paused') return `Paused: Bots have called each other ${line.limit} times since the user last wrote here. The calls to @${(line.names ?? []).join(' and @')} wait until the user continues or writes here; do not call them again.`
   if (line.reason === 'admin-passed') return `${(line.names ?? []).join(' and ') || 'The admin'} did not answer or call anyone; call a member with @Name.`
+  if (line.reason === 'archived') return `${(line.names ?? []).join(' and ')} is archived: it takes no new work, and an @ does not reach it. The user can restore it on its card.`
   if (line.reason === 'folder') return `The group's folder ${line.path} is gone, so its members work in the team workspace; set the group's folder again in the group's settings.`
   if (line.reason === 'goal') return goalNotice(line)
   if (line.reason === 'failed') return `${(line.names ?? []).join(' and ')} stopped: its model call failed (${line.detail}). What it was doing here is not finished; the user can switch its model in its settings or ask it to go on.`
@@ -619,6 +620,7 @@ export function install(rt) {
       case 'helper-failed': return { kind: 'helper-failed', ...who, ...(record.stopReason ? { stopReason: record.stopReason } : {}), ...(record.helper ? { helper: record.helper } : {}), text: record.detail, time }
       case 'missed': return { kind: 'missed', ...who, time }
       case 'admin-passed': return { kind: 'admin-passed', ...who, time }
+      case 'archived': return { kind: 'archived', names: record.names ?? [], time }
       case 'paused': return { kind: 'paused', idle: record.idle, ...(record.cause !== undefined ? { cause: record.cause } : {}), ...who, name: bot?.name ?? record.from, count: record.count ?? record.limit, limit: record.limit, names: record.names, time }
       case 'folder': return { kind: 'folder', text: noticeText(record), time }
       case 'goal': {
@@ -878,7 +880,7 @@ export function install(rt) {
   function roomPrompt(room, member, round, slot, finished = { results: [], quiet: [] }) {
     const { results, quiet } = finished
     const peers = room.members.filter(id => id !== member.id).map(rt.botOf).filter(Boolean)
-      .map(bot => `${bot.name}${rt.isAdminOf(room, bot.id) ? ' (admin)' : ''}`)
+      .map(bot => `${bot.name}${rt.isAdminOf(room, bot.id) ? ' (admin)' : ''}${takesWork(bot) ? '' : ' (archived: it takes no new work; an @ does not reach it)'}`)
     const leads = rt.isAdminOf(room, member.id)
     const { all: allUnseen, lines } = unseenWindow(room, member.id)
     const droppedByDelta = Math.max(0, allUnseen.length - lines.length)
@@ -1446,6 +1448,18 @@ export function install(rt) {
     }
   }
 
+  // An archived professional Bot takes no new work; its card says so. A group round never
+  // calls it, an @ that names it leaves a notice instead, and once it is restored it is
+  // called again like any other member.
+  const takesWork = bot => bot !== undefined && bot.archived !== true
+  const workersOf = room => room.members.map(rt.botOf).filter(takesWork)
+  const noteArchivedCalls = (room, text) => {
+    const archived = room.members.map(rt.botOf).filter(bot => bot !== undefined && !takesWork(bot))
+    if (archived.length === 0 || typeof text !== 'string') return
+    const { found } = mentionsIn(text, archived)
+    if (found.length > 0) say(room, { who: 'DS Bot', kind: 'notice', reason: 'archived', names: found.map(bot => bot.name) })
+  }
+
   // Calls members into a round; the members one call names share a batch. Ordered calls
   // (a plain message everyone answers in turn) go ahead of the ordered calls still
   // waiting, in their own order; the others start as soon as their member is free. A
@@ -1503,7 +1517,7 @@ export function install(rt) {
     else delete room.paused
     const byGroups = new Map()
     for (const entry of due) {
-      if (!room.members.includes(entry.id) || rt.botOf(entry.id) === undefined) continue
+      if (!room.members.includes(entry.id) || !takesWork(rt.botOf(entry.id))) continue
       if (round.slots.some(slot => slot.id === entry.id && slot.status === 'waiting')) continue
       const key = entry.by ?? ''
       if (!byGroups.has(key)) byGroups.set(key, [])
@@ -1556,7 +1570,7 @@ export function install(rt) {
     unpauseRoomIdle(room)
     round.userMessage = true
     rt.goalUserMessage?.(room.id)
-    const members = room.members.map(rt.botOf).filter(Boolean)
+    const members = workersOf(room)
     for (const line of lines) {
       const classified = rt.classifyRoomUserSource?.(roomSid, line.source)
       if (classified?.ignored !== true) {
@@ -1564,6 +1578,7 @@ export function install(rt) {
         noteRoomUserOrigin(room, origin)
       }
       say(room, { who: 'User', text: line.text, ...(line.via ? { via: line.via } : {}) })
+      noteArchivedCalls(room, line.text)
       const { all, found } = mentionsIn(line.text, members)
       const note = all || found.length > 0 ? 'the user mentioned you' : 'new message from the user'
       const { speakers, ordered } = openingCall(room, { text: line.text })
@@ -1680,8 +1695,9 @@ export function install(rt) {
   // after ROOM_IDLE_RELAY_LIMIT ack/status posts, or after ROOM_ZERO_WORK_RELAY_LIMIT
   // consecutive 0-work Bot-to-Bot turns regardless of wording.
   function callFrom(room, round, member, text, called, { worked = false, byBot = false, callerId, idleTurn } = {}) {
-    const everyone = room.members.map(rt.botOf).filter(Boolean)
+    const everyone = workersOf(room)
     const others = everyone.filter(other => other.id !== member.id)
+    noteArchivedCalls(room, text)
     const { all, found: named } = mentionsIn(text, everyone)
     const found = named.filter(other => other.id !== member.id)
     const callees = (rt.isAdminOf(room, member.id) && all ? [...found, ...others.filter(other => !found.includes(other))] : found)
@@ -2021,7 +2037,7 @@ export function install(rt) {
       laterPosts.set(room.id, [...(laterPosts.get(room.id) ?? []), ...posts])
       return
     }
-    const members = room.members.map(rt.botOf).filter(Boolean)
+    const members = workersOf(room)
     for (const post of posts) {
       if (post.logged !== undefined || post.resumedPause === true || isStoppedRelay(post)) continue
       const own = round.kickoff || post.kickoff || post.goal !== undefined || post.images !== undefined || (post.references?.length ?? 0) > 0
@@ -2048,6 +2064,7 @@ export function install(rt) {
       noteRoomUserOrigin(room, post.via !== undefined ? rt.captureImOrigin?.(rt.sessionOfRoom(room)) : undefined)
       const text = [post.text, ...(post.files ?? []).map(fileLine)].filter(Boolean).join('\n')
       say(room, { who: 'User', text, ...(post.files === undefined ? {} : { files: post.files }), ...(post.via === undefined ? {} : { via: post.via }), session: true })
+      noteArchivedCalls(room, post.text)
       unpauseRoomIdle(room)
       round.userMessage = true
       rt.goalUserMessage?.(room.id)
@@ -2131,6 +2148,7 @@ export function install(rt) {
         ...(post.goal === 'draft' ? {} : { session: true }),
         ...(post.botId !== undefined && post.late !== true && post.progress !== true ? { openingPost: true } : {}),
       })
+      noteArchivedCalls(room, post.text)
       post._afterSeq = room.seq + 1
       if (post.batch !== undefined && text !== '') recordResult(post.batch, who, room.seq)
     }
@@ -2150,8 +2168,8 @@ export function install(rt) {
     const references = posts.flatMap(post => post.references ?? [])
     // A member a Bot's post calls by name works for that Bot. The saved list is the
     // whole message; the text may be only its opening.
-    const everyone = room.members.map(rt.botOf).filter(Boolean)
-    const admin = everyone.find(bot => rt.isAdminOf(room, bot.id))
+    const everyone = workersOf(room)
+    const admin = room.members.map(rt.botOf).find(bot => bot !== undefined && rt.isAdminOf(room, bot.id))
     // A user's message lifts any idle pause before folded posts are scheduled.
     if (hasUserPost) unpauseRoomIdle(room)
     const kickoff = !hasUserPost && open.some(post => post.kickoff === true)
@@ -2543,7 +2561,7 @@ export function install(rt) {
   // `ordered`: a plain message everyone answers in turn, admin first; any other call
   // starts its members at once.
   function openingCall(room, opener) {
-    const everyone = room.members.map(rt.botOf).filter(Boolean)
+    const everyone = workersOf(room)
     const members = everyone.filter(bot => bot.id !== opener.botId)
     const admin = members.find(bot => rt.isAdminOf(room, bot.id))
     const at = speakers => ({ speakers, ordered: false })
@@ -2572,7 +2590,8 @@ export function install(rt) {
     if (extra.failed !== undefined && !extra.askedBy) return false
     if (extra.resumed || (extra.stopped && !extra.askedBy)) return false
     const post = { ...extra, botId: sender.id, name: sender.name, text }
-    const everyone = room.members.map(rt.botOf).filter(Boolean)
+    const everyone = workersOf(room)
+    noteArchivedCalls(room, text)
     const named = (mentionsOf(post, everyone) ?? mentionsIn(text, everyone)).found
     // Only a post backed by real work clears the zero-work cycle/limit streak;
     // a non-idle post from outside clears only the text-based ack counter (`idleRelays`).
@@ -2729,7 +2748,7 @@ export function install(rt) {
       // The admin asked for this result: its goal task is reported at once, even
       // while the other members of the batch still work.
       if (askedBy === room.admin && (!isPass(text) || shown)) rt.goalTaskReported?.(room.id, member.id)
-      const named = mentionsIn(text, room.members.map(rt.botOf).filter(Boolean)).found.filter(bot => bot.id !== member.id)
+      const named = mentionsIn(text, workersOf(room)).found.filter(bot => bot.id !== member.id)
       expandScopedReports(room.id, member.id, named)
       let waitingPeers = false
       let batchDoneBefore = false
@@ -2791,7 +2810,7 @@ export function install(rt) {
     const member = rt.botOf(owner?.botId)
     return room !== undefined && member !== undefined && room.members.includes(member.id) ? { room, member } : undefined
   }
-  const callsIn = (room, member, text) => mentionsIn(text, room.members.map(rt.botOf).filter(Boolean)).found.some(bot => bot.id !== member.id)
+  const callsIn = (room, member, text) => mentionsIn(text, workersOf(room)).found.some(bot => bot.id !== member.id)
   rt.callsRoomMember = (sessionId, info, raw) => {
     const { room, member } = memberIn(sessionId, info) ?? {}
     return room !== undefined && member !== undefined && callsIn(room, member, stripOwnName(member.name, raw ?? ''))

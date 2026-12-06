@@ -203,6 +203,8 @@ function cleanStages(room, list, action, memberOf, memberNames) {
       if (task.length > TASK_MAX) return { error: tooLong(`a task in stage ${n}`, TASK_MAX) }
       const bot = memberOf(name)
       if (bot === undefined) return { error: `${name} is not a member of "${room.name}". Members: ${memberNames.join(', ')}.` }
+      // An archived member takes no new work, so a task is never handed to it.
+      if (bot.archived === true) return { error: `${name} is archived: it takes no new work. Give the task to another member, or ask the user to restore ${name} on its card.` }
       const taskChecks = cleanChecks(entry?.checks, n, action)
       if (taskChecks.error !== undefined) return taskChecks
       tasks.push({ botId: bot.id, task, ...(taskChecks.checks === undefined ? {} : { checks: taskChecks.checks }) })

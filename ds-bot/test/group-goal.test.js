@@ -659,6 +659,51 @@ test('the admin and member prompts carry the goal block', async (t) => {
   await settle(() => again() !== undefined)
 })
 
+test('an archived member takes no new work in the group, and is called again once restored', async (t) => {
+  const host = await start(t)
+  assert.equal((await host.call('set-flags', { id: 'b', archived: true })).ok, true)
+  // The user's @ names it: nobody comes for it, a notice says why, and the admin answers alone.
+  const first = host.round('c1', host.say('@Writer where is the draft?'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  assert.match(text(host.begin('ga')), /Writer \(archived: it takes no new work/)
+  host.finish('ga', 'Writer is away; Tester will look.')
+  await settle(() => first() !== undefined)
+  assert.equal(host.agentOf('gb').calls.length, 0)
+  assert.deepEqual(logLines(host).filter(line => line.reason === 'archived').map(line => line.names), [['Writer']])
+  // The admin's own @ does not reach it either.
+  const second = host.round('c2', host.say('go on'))
+  await settle(() => host.agentOf('ga').calls.length === 2)
+  host.begin('ga')
+  host.finish('ga', '@Writer write the draft')
+  await settle(() => second() !== undefined)
+  assert.equal(host.agentOf('gb').calls.length, 0)
+  assert.equal(logLines(host).filter(line => line.reason === 'archived').length, 2)
+  // A goal task is not handed to it either.
+  const started = await host.tool('group_goal', { action: 'start', title: 'Ship it', objective: 'Ship the thing', acceptance: 'it is shipped', stages: STAGES }, 'ga')
+  assert.equal(started, 'Writer is archived: it takes no new work. Give the task to another member, or ask the user to restore Writer on its card.')
+  // Restored, it is called again.
+  assert.equal((await host.call('set-flags', { id: 'b', archived: false })).ok, true)
+  const third = host.round('c3', host.say('@Writer hello'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.finish('gb', 'hello back')
+  await settle(() => third() !== undefined)
+})
+
+test('in a room where everyone answers, an archived member stays out of the turn', async (t) => {
+  const host = await start(t, { mode: 'everyone' })
+  assert.equal((await host.call('set-flags', { id: 'b', archived: true })).ok, true)
+  const result = host.round('c1', host.say('good morning'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', 'morning')
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  host.begin('gc')
+  host.finish('gc', 'morning')
+  await settle(() => result() !== undefined)
+  assert.equal(host.agentOf('gb').calls.length, 0)
+})
+
 test('a goal draft opens as the user\'s line and calls only the admin', async (t) => {
   const host = await start(t)
   assert.equal((await host.call('goal-draft', { roomId: 'r1', text: 'Ship the thing' })).ok, true)

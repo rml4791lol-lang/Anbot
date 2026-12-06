@@ -309,6 +309,9 @@ export function install(rt) {
     return `Not sent: ${target.name} is not in "${room.name}", and work for this group stays in it. Ask the user to add ${target.name} to the group${add}.`
   }
 
+  // An archived Bot takes no new work; its card says so, and only the user restores it.
+  const archivedRefusal = target => `Not sent: ${target.name} is archived, so it takes no new work. Ask the user to restore it on its card first.`
+
   const callInGroup = async (exec, room, sender, target, message) => {
     const call = `@${target.name}`
     const everyone = room.members.map(rt.botOf).filter(Boolean)
@@ -752,6 +755,7 @@ export function install(rt) {
       if (sender === undefined) return 'Only Bots on the team can use delegate_work.'
       const target = rt.findBot(args.to)
       if (target === undefined) return `No Bot named ${args.to}. Team: ${Object.values(state.bots).map(bot => bot.name).join(', ')}`
+      if (target.archived === true) return archivedRefusal(target)
       if (target.id === sender.id) return 'You cannot delegate work to yourself.'
       const rawGoal = String(args.goal ?? args.message ?? '')
       if (rawGoal.trim() === '') return 'Specify a concrete goal or question to delegate.'
@@ -1109,6 +1113,7 @@ export function install(rt) {
       if (room !== undefined) refuse('In a group chat, write a normal message without @Name so members see it without waking anyone.')
       const target = rt.findBot(args.to)
       if (target === undefined) return `No Bot named ${args.to}. Team: ${Object.values(state.bots).map(bot => bot.name).join(', ')}`
+      if (target.archived === true) return archivedRefusal(target)
       if (target.id === sender.id) return 'You cannot leave a note for yourself.'
       const rawNote = String(args.note ?? '').trim()
       if (rawNote === '') return 'Write a note to leave.'
