@@ -97,6 +97,9 @@ export function install(rt) {
   let stepName = null
   // When the service was last found unreachable; 0 while it answers.
   let outageAt = 0
+  // The service refused the stored sign-in, and this window cannot write to end it: the
+  // sign-in is gone as far as this window shows, and stays stored for the window that can.
+  let lapsed = false
 
   const credentials = () => rt.ctx.get?.('credentials')
   const readStored = async (ref) => {
@@ -139,6 +142,7 @@ export function install(rt) {
     session.ownedToken = undefined
     account = undefined
     outageAt = 0
+    lapsed = false
     await forgetStored(Object.values(ACCOUNT_REFS))
   }
 
@@ -170,7 +174,10 @@ export function install(rt) {
   async function refreshSession() {
     if (session.refresh === undefined) throw refused('The sign-in expired', EXPIRED)
     const answer = await request('/api/account/session/refresh', { method: 'POST', body: { refresh_token: session.refresh } })
-    if (answer.status !== 200) throw refused('The sign-in expired', EXPIRED)
+    // Only the service's own refusal ends a sign-in. Any other answer, from the service or
+    // from something in between, is a renewal that did not happen.
+    if (answer.status === 401 || answer.status === 403) throw refused('The sign-in expired', EXPIRED)
+    if (answer.status !== 200) throw refused('The account service did not renew the sign-in')
     const access = tokenFrom(answer.body)
     if (access === undefined) throw refused('The account service did not renew the sign-in')
     session.access = access
@@ -351,6 +358,7 @@ export function install(rt) {
       const access = tokenFrom(answer.body)
       if (access === undefined) throw refused('The account service did not start the sign-in')
       session.access = access
+      lapsed = false
       session.refresh = typeof data?.refresh_token === 'string' && data.refresh_token !== '' ? data.refresh_token : undefined
       session.email = typeof data?.user?.email === 'string' && data.user.email !== '' ? data.user.email : mail
       await writeStored(ACCOUNT_REFS.access, access)
@@ -408,7 +416,7 @@ export function install(rt) {
     // the service or of DSH.
     if (signingIn) return view()
     await loadSession()
-    const signedIn = session.access !== undefined || session.refresh !== undefined
+    const signedIn = isSignedIn()
     // A service that could not be asked is left alone for a while, so a start without a
     // network is not one slow attempt after another.
     const due = account === undefined || Date.now() - accountAt > ACCOUNT_CACHE_MS
@@ -422,17 +430,24 @@ export function install(rt) {
       } catch (error) {
         // Only the service itself ends a sign-in. An app that starts before its network is
         // up, or while the service is down, keeps it and says that the account was not read.
-        if (error?.kind === EXPIRED) await dropSession()
-        else outageAt = Date.now()
+        if (error?.kind === EXPIRED) {
+          // The route keeps its key: the credential Anbot made for it neither expires nor has
+          // a quota of its own, so the Bots go on working. Only signing out removes it.
+          if (rt.readOnly?.() === undefined) await dropSession()
+          else { lapsed = true; accountAt = Date.now() }
+        } else outageAt = Date.now()
       }
     }
     await readRoute()
     return view()
   }
 
+  // The sign-in is what is stored, unless the service refused it and this window cannot
+  // write; the account is what the service last said of it.
+  const isSignedIn = () => !lapsed && (session.access !== undefined || session.refresh !== undefined)
+
   function view() {
-    // The sign-in is what is stored; the account is what the service last said of it.
-    const signedIn = session.access !== undefined || session.refresh !== undefined
+    const signedIn = isSignedIn()
     const listed = declared.includes(config.defaultModel)
     const ready = signedIn && keyed && listed && session.modelReason === undefined
     const reason = !signedIn ? 'Sign in to your account'

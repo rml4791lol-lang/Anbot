@@ -44,16 +44,23 @@ A build without the config file carries no account service and shows the model c
   the greeting back for that chat.
 - An account service that cannot be reached used to sign the user out on the first status
   read (#148): `status()` took every failure of `self()` for an expired session. Only the
-  service's own refusal ends a sign-in now (a 401 that a refresh could not cure). A service
-  that cannot be reached, or that fails, leaves it standing: the answer says `unreachable: true`
+  service's own refusal ends a sign-in now: a 401 that a refresh could not cure, and a 401 or
+  403 on the renewal itself. A service that cannot be reached, that fails, or that answers a
+  renewal with any other status leaves the sign-in standing: the answer says `unreachable: true`
   and carries no quota, and the service is not asked again for the cache time unless the
   caller asks for a fresh answer.
+- The status is a read, so a window that cannot write the team may run it. Such a window does
+  not end a sign-in the service refused: it shows the user as signed out and leaves the stored
+  one for the window that can write.
+- A sign-in the service ended leaves the route's key in place. The credential Anbot made for
+  the route neither expires nor has a quota of its own, so the Bots go on working; only signing
+  out removes it.
 
 ## Pitfalls
 
-- The mock account has no model endpoint, so the Main Bot's own opening message fails right after
-  the sign-in (“这一轮运行失败了”). That turn is upstream behaviour (`roster.js` releases a new
-  Main Bot's greeting once it has a model); the failure belongs to the mock.
+- The mock account's model endpoint serves no real model, so a turn on the route it sets up
+  fails (“这一轮运行失败了”). The failure belongs to the mock. The first Main Bot sends no
+  opening message, so nothing runs by itself right after the sign-in.
 - Loopback `http` is allowed for the service's address so a local mock can be used; anything
   else must be `https` (`account.js`, `serviceOrigin`).
 - Never write the service's real address, an account or a code into the repository, a log or a

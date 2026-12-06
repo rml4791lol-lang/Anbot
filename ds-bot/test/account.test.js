@@ -309,6 +309,57 @@ test('an expired session is renewed; an expired renewal signs out', async (t) =>
   assert.equal(store.has(ACCOUNT_REFS.refresh), false)
 })
 
+// A stand-in for the service that answers the renewal with one status and every other path with 401.
+async function renewingWith(t, status) {
+  const failing = createServer((request, response) => {
+    response.writeHead(request.url === '/api/account/session/refresh' ? status : 401)
+    response.end()
+  })
+  await new Promise(resolve => failing.listen(0, '127.0.0.1', resolve))
+  t.after(() => new Promise(resolve => failing.close(resolve)))
+  return `http://127.0.0.1:${failing.address().port}`
+}
+
+test('a renewal that fails for any reason but the service\'s refusal keeps the sign-in', async (t) => {
+  for (const status of [500, 502, 429]) {
+    const { account, rt, store, services } = await accountSetup(t)
+    await rt.accountSignIn(SIGN_IN)
+    account.expireAccessTokens()
+    const kept = await restarted(services, await renewingWith(t, status)).accountStatus({ fresh: true })
+    assert.equal(kept.signedIn, true, `the renewal answered ${status}`)
+    assert.equal(kept.unreachable, true)
+    assert.equal(kept.quota, null)
+    assert.equal(store.has(ACCOUNT_REFS.access), true)
+    assert.equal(store.has(ACCOUNT_REFS.refresh), true)
+  }
+})
+
+test('a renewal the service refuses ends the sign-in and keeps the route; a window that cannot write leaves the stored sign-in', async (t) => {
+  const { account, rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  const writable = restarted(services, await renewingWith(t, 403))
+  const ended = await writable.accountStatus({ fresh: true })
+  assert.equal(ended.signedIn, false)
+  assert.equal(store.has(ACCOUNT_REFS.access), false)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), false)
+  // The credential Anbot made for the route neither expires nor has a quota of its own:
+  // the Bots go on working until the user signs out.
+  assert.equal((await providerOf(writable)).key.configured, true)
+
+  const other = await accountSetup(t)
+  await other.rt.accountSignIn(SIGN_IN)
+  other.account.expireAccessTokens()
+  other.account.expireRefreshTokens()
+  const reader = restarted(other.services, other.account.url)
+  reader.readOnly = () => 'Another dsh has this Bot team open'
+  const seen = await reader.accountStatus({ fresh: true })
+  assert.equal(seen.signedIn, false)
+  assert.equal(seen.quota, null)
+  assert.equal(other.store.has(ACCOUNT_REFS.access), true)
+  assert.equal(other.store.has(ACCOUNT_REFS.refresh), true)
+})
+
 // An address on this machine that nothing listens on.
 const deadAddress = async () => {
   const server = createServer()
