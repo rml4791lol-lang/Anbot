@@ -28,6 +28,7 @@
 | `capabilities` | `string[]` | `buildBot` 的 `capabilities`；`capabilities.js` 按名字增删 | 已有（`roster.js`） |
 | `packs` | `string[]` | `buildBot` 的 `packs`；`store.js` 把名字去重 | 已有（`roster.js`） |
 | `workflowMounts` | `object[]?` | `bot.workflowMounts`；`mountWorkflow` / `unmountWorkflow`（`ds-bot/src/host/workflow-runs.js`），字段见 Workflow mount | 这次做（#71） |
+| `workflowBudget` | `number?` | `bot.workflowBudget`；`updateBot` 的 `workflowBudget`，大于零的整数 Token，`null` 清掉（`ds-bot/src/host/roster.js`） | 已有（#74） |
 | `preset` | `string?` | `buildBot` 的 `preset`（专业预设 id），只有专业 Bot 有；`workflowPresetMounts` 按它挂上随产品的配方 | 这次做（#73） |
 | `agentPreset` | `string?` | `buildBot` 的 `agentPreset` | 已有（`roster.js`） |
 | `presetBinding` | `object?` | `buildBot` 的 `presetBinding` | 已有（`roster.js`） |
@@ -359,7 +360,11 @@
 | `log` | `{ at, text }[]` | `record.log`；DSH 的 workflow/log 事件 | 已有（`workflow-runs.js`） |
 | `artifacts` | `string[]` | `record.members` 的 `paths` | 已有（`workflow-runs.js`） |
 | `resumedFrom` | `string?` | 设计说明 `2026-12-02-workflow-plugins.md` §3 | 还没接（#68） |
-| `budget` | `object?` | 设计说明 `2026-12-02-workflow-plugins.md` §9 | 还没接（#74） |
+| `budget` | `number?` | 运行开始时定下的预算（定义头、Bot 默认或这次运行指定）；`entry.budget`（`workflow-runs.js`） | 已有（#74） |
+| `limit` | `number?` | 当前在用的上限；继续后变大；`entry.limit`（`workflow-runs.js`） | 已有（#74） |
+| `used` | `number?` | 已结束子代理的实测 Token 合计；结束的运行等于 `tokens`；`budgetView`（`workflow-budget.js`） | 已有（#74） |
+| `asking` | `{ used, limit }?` | 引擎到达上限后停下、等用户回答；`entry.budgetAsk`（`workflow-budget.js`） | 已有（#74） |
+| `reached` | `number?` | 上限被到达过的次数；`entry.budgetReached`（`workflow-budget.js`） | 已有（#74） |
 
 `phases[]` 的字段：`title`、`state`（`'pending' \| 'active' \| 'done' \| 'failed' \| 'interrupted'`）、`started`、`settled`、`failed`、`detail?`、`at?`、`members[]`。`members[]` 的字段：`seq`、`label`、`childId?`、`phase?`、`state`（成员结局或 `'running' \| 'interrupted'`）、`at?`、`endedAt?`、`ms?`、`tokens?`、`paths?`。都来自 `runView`，已有（`workflow-runs.js`）。
 
@@ -373,6 +378,7 @@
 | `whenToUse` | `string?` | `parseDefinition` 的 `meta.whenToUse` | 已有（`workflow-definitions.js`） |
 | `phases` | `{ title, detail?, provider?, model? }[]` | `cleanPhases` | 已有（`workflow-definitions.js`） |
 | `args` | `object?` | `parseDefinition` 的 `meta.args`；只出现在老文件里，作为默认值读 | 已有（`workflow-definitions.js`） |
+| `budget` | `number?` | 定义头 `meta.budget`，大于零的整数 Token；`cleanBudget` 读，保存时 `formatDefinition` 写（`workflow-definitions.js`） | 已有（#74） |
 | `params` | `object?` | `parseDefinition` / `cleanParams` 的 `meta.params`；新保存的定义只写它，每个参数有 `type`、`default?`、`required?`、`description?` | 这次做（#71） |
 | `hash` | `string` | `readDefinition` 的 sha256（定义文件字节，64 位十六进制）；列表、挂载与运行记录用它，界面显示前 12 位 | 这次做（#71） |
 | `source` | `'product' \| 'project' \| 'global'` | `listScopedDefinitions` / `resolveDefinition`（`workflow-definitions.js`） | 这次做（#71） |

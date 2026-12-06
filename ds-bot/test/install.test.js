@@ -222,6 +222,7 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on workflow/log',
     'on workspace/session-stop',
     'effect ds-bot: workflow runs',
+    'on anbot-workflow/budget',
     'on session/event',
     'effect ds-bot: mobile room signals',
     'on agent/status',
