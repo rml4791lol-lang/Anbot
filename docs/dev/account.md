@@ -55,7 +55,11 @@ A build without the config file carries no account service and shows the model c
   package: one removed on the providers page is back at the next start, and a sign-in
   connects it again. The default model comes first of the listed ones, wherever the
   configuration names it; a list is kept to 500 models with the default always among them,
-  and a model id is one word of at most 200 characters.
+  and a model id is one word of at most 200 characters. A configuration that lists no
+  models is different: the sign-in makes the route, the providers page does not mark it as
+  the package's, and a removal is not answered with a promise that it will be back. Nor is
+  a route the user adds under the same id: the page marks the package's own route, at the
+  configuration's address, not any route that happens to use its id.
 
 ## Run it
 
