@@ -297,7 +297,7 @@ export function install(rt) {
         refreshable,
         key: ref === undefined ? null : { configured: info?.configured === true, writable: entry.provider !== CHATGPT_PROVIDER && info?.writable !== false },
         removable: entry.provider !== CHATGPT_PROVIDER && entry.settingsNs === PI_AI && profileOf(entry, map, 'user') !== undefined && profileOf(entry, map, 'base') === undefined,
-        ...(rt.packagedProvider === entry.provider ? { packaged: true } : {}),
+        ...(rt.packagedRoute?.(entry.provider, profile) === true ? { packaged: true } : {}),
         custom: entry.declared === true,
         ...(entry.error ? { error: entry.error } : {}),
       })

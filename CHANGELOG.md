@@ -4,6 +4,39 @@ All notable changes to DS Bot are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.0.6] - 2026-12-06
+
+### Added
+
+- **Workflow runs**: Bots can run DeepSeek Harness workflows from their own chat and background tasks. A run waits for your confirmation, then shows itself as a swimlane card in the chat and in a header pill, the right panel, a monitor view and the run details, where you can watch or stop it; a finished run can be saved as a workflow, run again or deleted. ([#63](https://github.com/rml4791lol-lang/Anbot/issues/63), [#64](https://github.com/rml4791lol-lang/Anbot/pull/64))
+- **Saved workflows by name**: a professional Bot can run a saved workflow by name, with declared arguments and mounts from the product, the project or the user's own folder; the Workflow page shows which workflows are mounted and asks before a run. ([#71](https://github.com/rml4791lol-lang/Anbot/issues/71), [#122](https://github.com/rml4791lol-lang/Anbot/issues/122), [#128](https://github.com/rml4791lol-lang/Anbot/pull/128))
+- **Scheduled workflows**: a scheduled task can start a workflow: pick the workflow and fill in its arguments when the task is made, and it starts by itself at the due time, without a confirmation or a model turn. ([#72](https://github.com/rml4791lol-lang/Anbot/issues/72), [#139](https://github.com/rml4791lol-lang/Anbot/pull/139))
+- **Workflow authoring**: a professional Bot that can run workflows gets the calling rules and a bundled skill on how to write one; the review preset mounts three sample recipes when a Bot is created, and the recipes can be kept, listed or switched off. ([#73](https://github.com/rml4791lol-lang/Anbot/issues/73), [#137](https://github.com/rml4791lol-lang/Anbot/pull/137))
+- **Lead page with star maps**: a lead's row in the left column opens its page: what it is working on as a star map in three forms (flat, 3D and session), beside its steps, their evidence and what passing concluded. ([#95](https://github.com/rml4791lol-lang/Anbot/issues/95), [#129](https://github.com/rml4791lol-lang/Anbot/pull/129))
+- **Professional Bot card**: a professional Bot's row in the left column opens its card — what it is working on, its evidence, its skills and what it said — and the Bot can be archived and restored from there. ([#96](https://github.com/rml4791lol-lang/Anbot/issues/96), [#132](https://github.com/rml4791lol-lang/Anbot/pull/132))
+- **Session star map**: every session has a star map of what it did, why, and how each step went, live while it runs, with a text digest you can copy or save. ([#110](https://github.com/rml4791lol-lang/Anbot/issues/110), [#118](https://github.com/rml4791lol-lang/Anbot/pull/118))
+- **Team pyramid column**: the left column is now Anbot's three-tier team pyramid, with fixed entries, an account menu and a phone page. ([#94](https://github.com/rml4791lol-lang/Anbot/issues/94), [#119](https://github.com/rml4791lol-lang/Anbot/pull/119))
+- **Workbench and module pages**: the left column gains a Workbench entry whose cards show each module; Sites can be turned on there and opens as a full module page with its existing sites view. ([#97](https://github.com/rml4791lol-lang/Anbot/issues/97), [#124](https://github.com/rml4791lol-lang/Anbot/pull/124))
+- **Dex page**: the dex is a page of its own with real evidence and grades for every Bot, and the selected card is no longer ringed. ([#93](https://github.com/rml4791lol-lang/Anbot/issues/93), [#126](https://github.com/rml4791lol-lang/Anbot/pull/126))
+- **Plans page**: the account menu opens a Plans page that shows the current plan and the team's real counts; prices and upgrades are not connected yet. ([#103](https://github.com/rml4791lol-lang/Anbot/issues/103), [#125](https://github.com/rml4791lol-lang/Anbot/pull/125))
+- **Preset copies**: a Bot on an Agent preset keeps a copy of it; when the base preset changes, the Bot's Session capabilities say so and offer Update preset. ([#127](https://github.com/rml4791lol-lang/Anbot/pull/127))
+- **Account sign-in**: where a package is configured with an account service, signing in with an email and a six-digit code sets up the account's model route and its quota; the first code for an address creates its account, and the route's models are there from the first start and ask for a key or a sign-in. ([#141](https://github.com/rml4791lol-lang/Anbot/pull/141), [#154](https://github.com/rml4791lol-lang/Anbot/pull/154))
+- **Guided first start**: the desktop app opens on a start screen that greets and guides, then hands over to the team page, which brings its parts in step by step. ([#141](https://github.com/rml4791lol-lang/Anbot/pull/141))
+- **Opening greeting**: the first Main Bot's chat opens on a greeting with three ways to start; the first message takes it away. ([#141](https://github.com/rml4791lol-lang/Anbot/pull/141), [#151](https://github.com/rml4791lol-lang/Anbot/pull/151))
+
+### Changed
+
+- **First Main Bot's model**: the first Main Bot takes the default model by itself and no longer asks you to pick one; when no model can run and nothing was said in its chat, it asks for the key of its own model. ([#149](https://github.com/rml4791lol-lang/Anbot/pull/149))
+- **Narrow workflow card**: in a narrow window a running workflow is shown as a step flow around the current step, with "Show all steps" for the whole run. ([#55](https://github.com/rml4791lol-lang/Anbot/issues/55), [#133](https://github.com/rml4791lol-lang/Anbot/pull/133))
+
+### Fixed
+
+- **Chat after a restart**: a Main Bot's chat opens again after a restart, also after its messages were read for a task. ([#152](https://github.com/rml4791lol-lang/Anbot/issues/152), [#153](https://github.com/rml4791lol-lang/Anbot/pull/153))
+- **Sign-in in a second window**: where an account service is configured, a second window no longer signs you out after you signed in again in the first one. ([#148](https://github.com/rml4791lol-lang/Anbot/issues/148), [#150](https://github.com/rml4791lol-lang/Anbot/pull/150))
+- **Missing local CLI**: the error names the commands and PATH it tried when a local CLI is missing, instead of only saying it is not installed. ([#14](https://github.com/rml4791lol-lang/Anbot/issues/14), [#91](https://github.com/rml4791lol-lang/Anbot/pull/91))
+- **macOS update behind a shared address**: when the GitHub releases API is rate-limited, the macOS app now downloads and installs the update in the app instead of only opening the release page. ([#58](https://github.com/rml4791lol-lang/Anbot/issues/58), [#60](https://github.com/rml4791lol-lang/Anbot/pull/60))
+- **Self-update downloads**: an oversized or interrupted macOS update package fails cleanly instead of leaving half a zip. ([#51](https://github.com/rml4791lol-lang/Anbot/issues/51), [#52](https://github.com/rml4791lol-lang/Anbot/pull/52))
+
 ## [0.0.5] - 2026-11-30
 
 ### Added
