@@ -278,7 +278,8 @@ function decide(body) {
       }
       // The draft card (#98) shows the outcome itself; the words say it once.
       case 'propose_bot': return [text(resultText.startsWith('Proposed') ? '草案在卡片上了：你看哪里要改，同意了我再建。' : `没提成草案：${resultText.slice(0, 200)}`)]
-      case 'revise_bot_proposal': return [text(/^(?:Revised|Nothing changed)/u.test(resultText) ? `草案改好了，卡上记着改了什么：${resultText.slice(0, 200)}` : `没改成：${resultText.slice(0, 200)}`)]
+      case 'revise_bot_proposal': return [text(/^(?:Revised)/u.test(resultText) ? '草案改好了，卡上记着改了什么。'
+        : /^Nothing changed/u.test(resultText) ? '这句没改动草案，卡还是原来的样子。' : `没改成：${resultText.slice(0, 200)}`)]
       case 'message_bot':
       case 'delegate_work': return [text((used.input.deliver_to ?? used.input.reply_to) === 'user' ? `去 ${used.input.to} 的对话框看它说吧。` : '我已经把需求转过去了，有结果我马上告诉你。')]
       case 'note_bot': return [text(`已给 ${used.input.to} 留了静默备注。`)]

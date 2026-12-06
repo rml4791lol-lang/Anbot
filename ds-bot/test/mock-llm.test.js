@@ -207,13 +207,14 @@ test('a line from the draft card revises only the part it names', async (t) => {
     const out = await call(url, messages, tools, system)
     assert.deepEqual(out.tools.map(used => [used.name, used.input]), [['revise_bot_proposal', patch]], line)
   }
-  // The result names what moved; a refusal says why.
+  // The result names what moved; a refusal says why. The reply keeps the details on the
+  // card, not in the chat.
   messages.push({ role: 'assistant', content: [{ type: 'tool_use', id: 'call-2', name: 'revise_bot_proposal', input: { name: '顺风耳' } }] })
   const results = await Promise.all([
     call(url, [...messages, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call-2', content: 'Revised proposal proposal-1. Name: 笔杆 → 顺风耳. The card shows it.' }] }], tools, system),
     call(url, [...messages, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call-2', content: 'Not revised: Proposal proposal-1 is created; only a proposed one can change.' }] }], tools, system),
   ])
-  assert.match(results[0].text, /^草案改好了.*Name: 笔杆 → 顺风耳/u)
+  assert.equal(results[0].text, '草案改好了，卡上记着改了什么。')
   assert.match(results[1].text, /^没改成：Not revised: Proposal proposal-1 is created/u)
   // With no draft in the chat the same line is a plain message, as before.
   const plain = await call(url, [{ role: 'user', content: '名字：顺风耳' }], tools, system)
