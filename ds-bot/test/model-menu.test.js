@@ -871,10 +871,30 @@ test('the greeting goes with the first message: DSH says so on the Session befor
     assert.equal(homeOf(home({ session }).tree), undefined, JSON.stringify(session))
   }
   // A host that hands no Session (null stands for a prop that is not passed): the roster says
-  // whether anything was said, as it does for the key card.
+  // whether anything was said, as it does for the key card. An empty chat's tail is lastAt: 0.
+  const unsaidChat = { id: 'chief', name: 'Chief', model: 'official/flash', lastAt: 0 }
   assert.equal(homeOf(home({ session: null }).tree).type, Home)
-  assert.equal(homeOf(home({ session: undefined, bot: { id: 'chief', name: 'Chief', model: 'official/flash', lastAt: 0 } }).tree).type, Home)
-  assert.equal(homeOf(home({ session: null, bot: { id: 'chief', name: 'Chief', model: 'official/flash', lastAt: 1 } }).tree), undefined)
+  assert.equal(homeOf(home({ session: null, bot: unsaidChat }).tree).type, Home)
+  assert.equal(homeOf(home({ session: null, bot: { ...unsaidChat, lastAt: 1 } }).tree), undefined)
+  assert.equal(homeOf(home({ session: null, bot: { ...unsaidChat, parts: ['an-earlier-part'] } }).tree), undefined)
+})
+
+test('where DSH hands no Session, the card that says the models are set up goes by the roster too', () => {
+  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+  const rosterOf = bot => select => select({ ready: true, byId: { chief: bot }, models: served, defaultModel: served[0].ref, mainBotId: 'chief' })
+  const store = createAccountStore({ accountStatus: async () => store.getSnapshot() })
+  store.set(statusOf({ step: null, modelCount: 2 }))
+  const view = mount(ModelChoiceDock, { sessionId: onRoute.id, session: null, useRoster: rosterOf(onRoute), useAccount: harnessAccount, actions: { accountStore: store, refreshModels: async () => {}, updateBot: async () => {} } })
+  const greetingIn = tree => nodes(tree, node => node.type === Greeting)[0]
+  // The chat opens on the sign-in way, which does not need the roster's say.
+  assert.ok(greetingIn(view.render()))
+  // The sign-in is made and nothing was said yet: the card that says the setup is done belongs to the chat.
+  store.set(statusOf({ signedIn: true, ready: true, step: null, modelCount: 2 }))
+  assert.equal(greetingIn(view.render()).props.blank, true)
+  // The roster says something was said meanwhile.
+  view.view.props.useRoster = rosterOf({ ...onRoute, lastAt: 1 })
+  assert.equal(greetingIn(view.render()).props.blank, false)
+  view.unmount()
 })
 
 test('another Bot\'s chat, a Bot that talked before, and a model that cannot run open without the greeting', () => {
