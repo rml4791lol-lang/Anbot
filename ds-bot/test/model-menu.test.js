@@ -378,7 +378,7 @@ test('the Default mark, the tick and the pick stay on the open group\'s rows', (
 // ---- The greeting (the first screen of the first Main Bot) and the entrance ----
 const {
   createAccountStore, needsGreeting, quotaText, Greeting, StarCluster, SPOTS, calmMotion, livelyMotion,
-  holdForEntrance, entranceHeld, entrancePlan, composerOf, playEntrance, restingBox, handoffOf, parkFigure,
+  holdForEntrance, entranceHeld, entrancePlan, composerOf, playEntrance, restingBox, handoffOf, parkFigure, startEntrance,
   FLIGHT, flightPath, starStarts, flyFigure, fadeFigure, ENTRANCE_CSS,
 } = module.exports
 
@@ -903,6 +903,47 @@ test('the entrance is held until the start window lets go', () => {
   assert.equal(doc.documentElement.dataset.btEnter, 'pre')
   assert.equal(entranceHeld(doc), true)
   assert.ok(ENTRANCE_CSS.includes('[data-bt-enter=pre] .bt-leftcol'))
+})
+
+test('a hand-off parks the figure only while the page is held', () => {
+  const make = (extra = {}) => {
+    const it = {
+      style: {}, animations: [], appended: [], attrs: {}, removed: false, ...extra,
+      setAttribute: (name, value) => { it.attrs[name] = value },
+      append: (child) => { it.appended.push(child) },
+      animate(frames, options) { it.animations.push({ frames, options, finished: Promise.resolve() }); return it.animations.at(-1) },
+      remove() { it.removed = true },
+    }
+    return it
+  }
+  const body = make()
+  const p = page()
+  const doc = Object.assign(p.root, { documentElement: { dataset: {} }, body, createElement: () => make(), createElementNS: () => make() })
+  const before = sandbox.document
+  sandbox.document = doc
+  const app = { handoff: null, go: null, onHandoff(run) { app.handoff = run }, onHandoffGo(run) { app.go = run } }
+  const from = { x: 660, y: 377, size: 128, image: 'data:image/png;base64,AAAA', first: true }
+  try {
+    assert.equal(startEntrance(app, () => undefined), true)
+    // A go that comes before the hand-off, or a hold that ran out: nothing is parked after it.
+    app.go({ first: false })
+    assert.equal(entranceHeld(), false)
+    app.handoff(from)
+    assert.equal(body.appended.length, 0)
+    assert.equal(p.tile.animations.length, 1)
+    // In their order: the hand-off parks her, and the go takes her away with the page coming in.
+    startEntrance(app, () => undefined)
+    assert.equal(entranceHeld(), true)
+    app.handoff(from)
+    assert.equal(body.appended.length, 1)
+    app.go({ first: false })
+    assert.equal(entranceHeld(), false)
+    assert.deepEqual(Array.from(body.appended[0].appended[0].animations[0].frames, frame => frame.opacity), [1, 0])
+  } finally {
+    sandbox.document = before
+    for (const run of timeouts) run()
+    timeouts.clear()
+  }
 })
 
 test('the avatar is measured where the column comes to rest, not mid-slide', () => {

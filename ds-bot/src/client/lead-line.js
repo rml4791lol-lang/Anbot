@@ -18,6 +18,10 @@ export function leadLineOf(result) {
   return `${t(summary.routes === 1 ? '{routes} path' : '{routes} paths', { routes: summary.routes })} · ${state}`
 }
 
+// An answer that says the same as the one shown keeps it: the page holds on to what it has,
+// and its depth map keeps the camera, through a revision that changed nothing here.
+const saysTheSame = (shown, answer) => shown !== null && JSON.stringify(shown) === JSON.stringify(answer)
+
 // One lead's paths, read through the host's `bot-routes`. Absent on hosts without it.
 // The read follows the roster's revision, so a Goal, task or evidence change arrives
 // without reopening the page; a failure is kept apart from the loading state.
@@ -32,7 +36,7 @@ export function useLeadRoutes(leadId, actions, revision) {
     let live = true
     setFailed(false)
     Promise.resolve(actions.botRoutes(leadId)).then(
-      result => { if (live) setValue(result) },
+      result => { if (live) setValue(current => (saysTheSame(current, result) ? current : result)) },
       () => { if (live) setFailed(true) },
     )
     return () => { live = false }

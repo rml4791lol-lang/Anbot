@@ -34669,6 +34669,7 @@ function startEntrance(app, markOf3) {
   holdForEntrance();
   timer = setTimeout(() => go(false), HELD_MAX_MS);
   app.onHandoff((from) => {
+    if (!entranceHeld()) return;
     try {
       parked = parkFigure(from);
     } catch (error) {
@@ -47922,9 +47923,9 @@ function stageStateOf(goal, index, facts2 = {}) {
   return "next";
 }
 function evidenceRoleOf(row, task, stage) {
+  if (row?.state === "reported") return "said";
   const verification = stage?.verification;
   if (verification?.state === "verified" && (verification.evidenceIds ?? Object.values(verification.checkEvidence ?? {})).includes(row?.id)) return "passed";
-  if (row?.state === "reported") return "said";
   return stage?.status === "active" && stage.feedback !== void 0 || task?.status === "needs-review" ? "failed" : "none";
 }
 function nodeOf(goal, stage, index, facts2) {
@@ -48349,6 +48350,7 @@ function leadLineOf(result) {
   const state = (summary.blocked ?? 0) > 0 ? t("{count} blocked", { count: summary.blocked }) : (summary.working ?? 0) > 0 ? t("{count} in progress", { count: summary.working }) : t("{done}/{steps} done", { done, steps: stages.length });
   return `${t(summary.routes === 1 ? "{routes} path" : "{routes} paths", { routes: summary.routes })} · ${state}`;
 }
+var saysTheSame = (shown, answer) => shown !== null && JSON.stringify(shown) === JSON.stringify(answer);
 function useLeadRoutes(leadId, actions, revision) {
   const [value, setValue] = (0, import_react51.useState)(null);
   const [failed, setFailed] = (0, import_react51.useState)(false);
@@ -48364,7 +48366,7 @@ function useLeadRoutes(leadId, actions, revision) {
     setFailed(false);
     Promise.resolve(actions.botRoutes(leadId)).then(
       (result) => {
-        if (live) setValue(result);
+        if (live) setValue((current2) => saysTheSame(current2, result) ? current2 : result);
       },
       () => {
         if (live) setFailed(true);
@@ -67040,7 +67042,9 @@ function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPref, use
         (0, import_react89.createElement)("span", null, t("Could not read these routes. Try again.")),
         (0, import_react89.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: retry }, t("Try again"))
       ) : null,
-      result === null && !failed ? null : lines.length === 0 ? (0, import_react89.createElement)(
+      // Nothing read yet shows nothing; a read that failed with nothing to show shows only its
+      // message, not the sentence of a lead without routes.
+      result === null ? null : lines.length === 0 ? (0, import_react89.createElement)(
         "div",
         { className: "bt-lead-empty" },
         (0, import_react89.createElement)("p", null, t("No routes yet.")),

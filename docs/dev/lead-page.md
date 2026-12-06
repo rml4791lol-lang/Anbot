@@ -77,4 +77,14 @@ mock model. `厨师` was made through `create-bot` and `set-main`; `工程师` c
   routes, not the roster object, so a roster update does not reset the camera.
 - **jsdom has no canvas, `ResizeObserver` or global `requestAnimationFrame`.** The 3D mount guards
   all three and still draws nothing; the table and cards remain testable.
+- **A route answer that says the same is not a new answer.** Every read made a new routes array,
+  so a roster revision that changed nothing on this page built the 3D map again and reset its
+  camera. `useLeadRoutes` keeps the value it has when the new answer is equal to it
+  (`test/lead-line.test.js`).
+- **A failed read is not a lead without routes.** Until something is read the lines are empty;
+  the page shows the read's message alone then, and the sentence of an empty lead only after a
+  read that found none.
+- **A stage's verification can name a Bot's own words.** `evidenceRoleOf` reads the record's
+  state first: a `reported` record is `said` even when the verification lists its id. A test
+  fixture once named one as the passed record.
 - **`client.js` is generated.** Edit `src/client/`, build, and commit both.
