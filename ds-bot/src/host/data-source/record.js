@@ -259,9 +259,10 @@ export const recordUpdatedAt = record => Math.max(record.created, ...FIELDS.map(
 // What a list shows: the record without its body and without the per-field versions,
 // which only a merge reads. Times are milliseconds, as everywhere in the interface.
 export const metaOf = record => {
-  const { body: _body, extra: _extra, updated: _updated, created, deletedAt, ...meta } = record
+  const { body: _body, extra, updated: _updated, created, deletedAt, ...meta } = record
   return {
     ...meta,
+    ...extra,
     createdAt: created,
     updatedAt: recordUpdatedAt(record),
     ...(record.deleted ? { deletedAt } : {}),

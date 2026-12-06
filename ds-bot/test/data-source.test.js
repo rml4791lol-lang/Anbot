@@ -123,6 +123,29 @@ test('a delete is a tombstone: the file stays, nothing lists it, and only an exp
   await assert.rejects(ds.put('anbot', { id: first.id, deleted: true }), /no such record/i)
 })
 
+test('the tombstones of a scope can be listed, and a delete can say why it was made', async (t) => {
+  const { home, ds } = copy(t)
+  const one = await ds.put('anbot', { type: 'knowledge', title: 'One', body: 'First.' })
+  const two = await ds.put('anbot', { type: 'knowledge', title: 'Two', body: 'Second.' })
+  await ds.put('shared', { type: 'knowledge', title: 'Elsewhere', body: 'Not this scope.' })
+  assert.deepEqual(await ds.list('anbot', { deleted: true }), [], 'nothing is deleted yet')
+  const gone = await ds.put('anbot', { id: one.id, deleted: true, retired: true })
+  assert.equal(gone.retired, true, 'a delete keeps the extra fields it names')
+  assert.match(readFileSync(join(home, gone.path), 'utf8'), /\ndeletedBy: device-[0-9a-f]{8}\nretired: true\n/)
+  const tombs = await ds.list('anbot', { deleted: true })
+  assert.deepEqual(tombs.map(tomb => tomb.id), [one.id])
+  assert.equal(tombs[0].deleted, true)
+  assert.equal(tombs[0].deletedAt, gone.deletedAt)
+  assert.equal(tombs[0].retired, true)
+  assert.equal('body' in tombs[0], false)
+  assert.deepEqual((await ds.list('anbot')).map(meta => meta.id), [two.id], 'the tombstone is not among the live records')
+  // Only this scope's tombstones, in the order of the live records.
+  const other = await ds.put('anbot', { type: 'knowledge', title: 'Three', body: 'Third.' })
+  await ds.put('anbot', { id: other.id, deleted: true })
+  assert.deepEqual((await ds.list('anbot', { deleted: true, type: 'knowledge' })).map(tomb => tomb.id).sort(), [one.id, other.id].sort())
+  assert.deepEqual((await ds.list('anbot', { deleted: true, limit: 1 })).length, 1)
+})
+
 test('a read goes from the most specific scope to the widest, and the same id is read once', async (t) => {
   const { ds } = copy(t)
   const id = recordIdFor('anbot:shared-id')

@@ -130,17 +130,18 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
     throw error
   }))
 
-  // A read goes from the most specific scope to the widest; an id is read once.
+  // A read goes from the most specific scope to the widest; an id is read once. A list
+  // of tombstones reads the same way, for what was deleted in those scopes.
   const chainOf = scope => (scopeKind(scope) === 'project' ? [scope, 'shared', 'anbot'] : scope === 'shared' ? ['shared', 'anbot'] : [scope])
   const entryOf = (scope, id) => catalog?.get(scope)?.get(id)
-  function visible(scope) {
+  function visible(scope, tombs = false) {
     const seen = new Set()
     const entries = []
     for (const name of chainOf(scope)) {
       for (const [id, entry] of catalog.get(name) ?? []) {
         if (seen.has(id)) continue
         seen.add(id)
-        if (!entry.dead) entries.push(entry)
+        if (entry.dead === tombs) entries.push(entry)
       }
     }
     return entries.sort((left, right) => right.meta.updatedAt - left.meta.updatedAt || byText(left.meta.id, right.meta.id))
@@ -241,8 +242,10 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
       const dirty = new Set([scope])
       if (input.deleted === true) {
         if (existing === undefined || existing.deleted) throw invalid('No such record to delete')
-        const { restored: _restored, ...kept } = existing
-        const record = { ...kept, deleted: true, deletedAt: at, deletedBy: device }
+        // A delete may say why it was made, in fields of its own.
+        const { restored: _restored, extra, ...kept } = existing
+        const noted = { ...extra, ...extrasOf(input) }
+        const record = { ...kept, ...(Object.keys(noted).length > 0 ? { extra: noted } : {}), deleted: true, deletedAt: at, deletedBy: device }
         await store(scope, record, dirty)
         await writeIndexes(dirty)
         return { ...entryOf(scope, id).meta }
@@ -404,15 +407,18 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
     list: async (name, filter = {}) => {
       const scope = libraryScope(name)
       if (filter === null || typeof filter !== 'object') throw invalid('A filter is an object')
+      if (filter.deleted !== undefined && typeof filter.deleted !== 'boolean') throw invalid('The deleted filter is true or false')
+      // `deleted: true` lists the tombstones instead of the live records.
+      const tombs = filter.deleted === true
       await ensureCatalog()
-      let entries = visible(scope)
+      let entries = visible(scope, tombs)
       if (filter.type !== undefined) {
         if (!TYPES.includes(filter.type)) throw invalid('A record type is one of knowledge, doc, term')
         entries = entries.filter(entry => entry.meta.type === filter.type)
       }
       if (Number.isFinite(filter.limit)) entries = entries.slice(0, Math.max(0, Math.trunc(filter.limit)))
       const rows = await Promise.all(entries.map(entry => (filter.bodies === true ? readEntry(entry) : { ...entry.meta })))
-      return rows.filter(row => row !== undefined && !row.deleted)
+      return rows.filter(row => row !== undefined && row.deleted === tombs)
     },
     search,
     merge,
