@@ -687,7 +687,7 @@ test('a sign-in that left the models unset says why and offers to try again; sig
   const actions = {
     accountSendCode: async () => {},
     accountSignIn: async () => statusOf({ signedIn: true, ready: false, reason: 'The model list could not be read' }),
-    accountPrepare: async () => { tries++; return statusOf({ signedIn: true, ready: true, quota }) },
+    accountPrepare: async () => { tries++; return statusOf({ signedIn: true, ready: true, step: null, quota }) },
   }
   const view = greeting({ actions })
   typeCode(await toCode(view), '246810')
@@ -702,6 +702,7 @@ test('a sign-in that left the models unset says why and offers to try again; sig
   assert.equal(tries, 1)
   assert.equal(words(ofClass(tree, 'bt-greet-line')[0]), 'Your models and quota are set up')
   view.store.set(statusOf())
+  // The card follows the host in an effect: one render runs it, the next shows the greeting.
   view.render()
   assert.deepEqual(buttonsOf(view.render()).map(words), ['Sign in to your account', 'Use my own model'])
   view.unmount()
@@ -854,20 +855,87 @@ test('a signed-in account route whose models are not set up opens on the way to 
   }
 })
 
-test('a sign-in that is on keeps its greeting, and a chat opened meanwhile joins it at its step', () => {
+test('a sign-in that is on keeps its greeting, and a chat opened meanwhile joins it at its step', async () => {
   // The host says "signed in" from the moment it has the session, before the route has its key.
   const signing = statusOf({ signedIn: true, step: 'models', ready: false, keyConfigured: false, modelCount: 2 })
+  // The dock keeps the greeting mounted while the host signs in.
   const first = onAccountRoute(statusOf({ step: null, modelCount: 2 }))
   assert.ok(greetingIn(first.tree))
   first.store.set(signing)
-  const during = greetingIn(first.view.render())
-  assert.ok(during, 'the greeting left while the sign-in was on')
-  assert.ok(shownWords(during).includes('Preparing your models'))
+  assert.ok(greetingIn(first.view.render()), 'the greeting left while the sign-in was on')
   first.view.unmount()
   const joined = onAccountRoute(signing)
   assert.ok(greetingIn(joined.tree))
-  assert.ok(shownWords(greetingIn(joined.tree)).includes('Preparing your models'))
   joined.view.unmount()
+  // The card itself, mounted before the sign-in began: it follows the sign-in to its step. It is
+  // read mounted, not rendered anew from its props.
+  const open = greeting({ status: statusOf({ step: null, modelCount: 2 }) })
+  assert.ok(buttonOf(open.tree, 'Sign in to your account'))
+  open.store.set(signing)
+  open.render()
+  await settle()
+  open.render()
+  assert.equal(words(ofClass(open.render(), 'bt-greet-now')[0]), 'Preparing your models')
+  open.unmount()
+  // A chat opened while the sign-in is on joins it at its step.
+  const later = greeting({ status: signing })
+  assert.equal(words(ofClass(later.tree, 'bt-greet-now')[0]), 'Preparing your models')
+  later.unmount()
+})
+
+test('a chat that joined a sign-in made from another window settles when the host is done', async () => {
+  const joined = greeting({ status: statusOf({ signedIn: true, step: 'models', ready: false, keyConfigured: false, modelCount: 2 }) })
+  assert.equal(words(ofClass(joined.tree, 'bt-greet-now')[0]), 'Preparing your models')
+  // The host is done: the step is gone. The card follows by itself, with no sign-in made here.
+  joined.store.set(statusOf({ signedIn: true, ready: true, step: null, modelCount: 2 }))
+  joined.render()
+  await settle()
+  assert.equal(words(ofClass(joined.render(), 'bt-greet-now')[0]), 'Your models are set up')
+  joined.unmount()
+})
+
+test('a card that is open follows the host: a setup that stopped opens on the way to try again, and a sign-out on the way in', async () => {
+  const done = statusOf({ signedIn: true, ready: true, step: null, modelCount: 2 })
+  const open = greeting({ status: done })
+  assert.equal(words(ofClass(open.tree, 'bt-greet-now')[0]), 'Your models are set up')
+  // The key is removed in Settings while this card is open, and the status is read again.
+  open.store.set(statusOf({ signedIn: true, ready: false, step: null, modelCount: 2, reason: 'The models are not connected yet' }))
+  open.render()
+  await settle()
+  const stopped = open.render()
+  assert.equal(words(ofClass(stopped, 'bt-greet-now')[0]), 'The models could not be set up')
+  assert.deepEqual(buttonsOf(stopped).map(words), ['Try again', 'Use my own model'])
+  // The host is set up again.
+  open.store.set(done)
+  open.render()
+  await settle()
+  assert.equal(words(ofClass(open.render(), 'bt-greet-now')[0]), 'Your models are set up')
+  // Signed out from the account menu: the way into the sign-in is back.
+  open.store.set(statusOf({ step: null, modelCount: 2 }))
+  open.render()
+  await settle()
+  assert.deepEqual(buttonsOf(open.render()).map(words), ['Sign in to your account', 'Use my own model'])
+  open.unmount()
+})
+
+test('a card with its own login form open keeps it while nobody is signed in, and drops it for a sign-in made elsewhere', async () => {
+  const signedOut = statusOf({ step: null, modelCount: 2 })
+  const open = greeting({ status: signedOut })
+  buttonOf(open.render(), 'Sign in to your account').props.onClick()
+  open.render()
+  assert.equal(inputsOf(open.render()).length, 1)
+  // The status is read again and says the same: the form stays.
+  open.store.set(signedOut)
+  open.render()
+  await settle()
+  assert.equal(inputsOf(open.render()).length, 1)
+  // Somebody signs in from another window: the form is of no use now.
+  open.store.set(statusOf({ signedIn: true, step: 'models', ready: false, keyConfigured: false, modelCount: 2 }))
+  open.render()
+  await settle()
+  open.render()
+  assert.equal(words(ofClass(open.render(), 'bt-greet-now')[0]), 'Preparing your models')
+  open.unmount()
 })
 
 test('a window opened after a sign-in that stopped before the Bot got its model opens on the way to try again', () => {
