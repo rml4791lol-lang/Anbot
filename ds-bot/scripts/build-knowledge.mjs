@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 export const NOTES = [
   'account', 'bot-card', 'dex', 'intent-reader', 'lead-capability', 'lead-page', 'left-column', 'plans', 'preset-copies',
-  'skill-ledger', 'smoke', 'star-map', 'start-handoff', 'workbench', 'workflow-authoring', 'workflow-authoring-checklist',
+  'skill-ledger', 'smoke', 'star-map', 'start-handoff', 'unified-data-source', 'workbench', 'workflow-authoring', 'workflow-authoring-checklist',
   'workflow-by-name', 'workflow-engine', 'workflow-run', 'workflow-schedule',
 ]
 const clean = text => text.replace(/\r\n/g, '\n')
