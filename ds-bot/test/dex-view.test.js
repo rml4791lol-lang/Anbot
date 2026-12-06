@@ -168,6 +168,7 @@ const button = (view, text) => view.$$('button').find(node => textOf(node) === t
 test('the page pads its top for the frame chrome, and the leading edge only when needed', async () => {
   const base = DEX_CSS.match(/\.bt-dex\{[^}]*\}/)[0]
   assert.match(base, /var\(--dsh-frame-top-clearance,0px\)/)
+
   assert.doesNotMatch(base, /var\(--dsh-frame-leading-clearance,0px\)/)
   const leading = DEX_CSS.match(/\.bt-dex\[data-leading-clearance\]\{[^}]*\}/)
   assert.ok(leading, 'the leading clearance has its own rule')
@@ -182,6 +183,15 @@ test('the page pads its top for the frame chrome, and the leading edge only when
     assert.equal(view.$('.bt-dex').hasAttribute('data-leading-clearance'), true, pref)
     await view.unmount()
   }
+})
+
+test('at the desktop minimum width the head wraps instead of clipping its right edge', async () => {
+  const start = DEX_CSS.indexOf('@container bt-dex (max-width:620px)')
+  assert.ok(start >= 0, 'the narrow-width rule exists')
+  const narrow = DEX_CSS.slice(start, DEX_CSS.indexOf('@media', start))
+  assert.match(narrow, /\.bt-dex-head\{[^}]*flex-wrap:wrap/)
+  assert.match(narrow, /\.bt-dex-search\{[^}]*order:5[^}]*flex:1 1 100%[^}]*min-width:0/)
+  assert.match(narrow, /\.bt-dex-layouts\{[^}]*margin-left:auto/)
 })
 
 test('the page draws every Bot the list endpoint returns, without inventing missing fields', async () => {

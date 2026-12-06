@@ -62086,6 +62086,10 @@ ${SPECIMEN_CSS}
 /* The page's own width decides: it loses the width of the open left column. The detail
    column is one centred list, so it keeps its width until the two become two rows. */
 @container bt-dex (max-width:740px){.bt-dex-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(220px,42%) minmax(0,1fr)}.bt-dex-specimen{border-top:1px solid var(--bt-line);padding-top:12px}.bt-dex-search{width:180px}}
+/* At the desktop's minimum width the head's four items no longer fit one row; the
+   title and count keep their width, and the search shares the second row with the
+   layout switch instead of pushing it past the right edge. */
+@container bt-dex (max-width:620px){.bt-dex-head{flex-wrap:wrap;row-gap:8px}.bt-dex-head h2{flex:none;white-space:nowrap}.bt-dex-count{flex:none}.bt-dex-search{order:5;flex:1 1 100%;width:auto;min-width:0;margin-left:0}.bt-dex-layouts{margin-left:auto}}
 @media (prefers-reduced-motion:reduce){.bt-dex-card,.bt-dex-sheet,.bt-dex-evidence,.bt-dex-fig::before,.bt-dex-grade circle.ring{animation:none;transition:none}}
 `;
 
