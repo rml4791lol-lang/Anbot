@@ -622,7 +622,8 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const main = bot !== undefined && bot.id === mainId
   // DSH lists no model of a route whose key is missing, so the catalog cannot tell whether the
   // account's model is gone. The account's status can: the route is there while it declares models.
-  const routeKept = onAccountRoute && (account?.modelCount ?? 0) > 0
+  // Under a sign-in a route whose key was removed is a model that cannot run, so it is lost.
+  const routeKept = onAccountRoute && account?.signedIn !== true && (account?.modelCount ?? 0) > 0
   const lost = Boolean(bot?.model) && !routeKept && !models.some(model => model.ref === bot.model)
   // The greeting stays for this chat once it opened on it, through the sign-in that gives the
   // Bot its model; a lost model is still the lost model's card.
@@ -645,7 +646,7 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   // without a model, for the first one that needs a key; for the first Main Bot whose chat
   // has nothing said in it, for its own model when that is the one without a key. A chat
   // that has a turn has the failed turn to say what is missing.
-  const firstChat = main && bot.lastAt === undefined && (bot.parts ?? []).length === 0
+  const firstChat = main && !bot.lastAt && (bot.parts ?? []).length === 0
   const keyFor = usable.length === 0 && actions.setProviderKey
     ? (firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find(model => model.needsKey) : undefined)
     : undefined

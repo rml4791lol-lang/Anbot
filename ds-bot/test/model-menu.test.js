@@ -240,6 +240,21 @@ test('a first Main Bot whose own model has no API key is asked for that key whil
   assert.equal(opened({ ...chief, lastAt: 1, preview: 'hello' }, keyless), null)
 })
 
+test('the first Main Bot whose own model has no API key still asks for it once an empty chat tail was read', () => {
+  const chief = { id: 'chief', name: 'Chief', model: 'official/pro' }
+  const opened = lastAt => ModelChoiceDock({
+    sessionId: chief.id,
+    useRoster: select => select({ ready: true, byId: { chief: { ...chief, lastAt, parts: [] } }, models: keyless, mainBotIds: ['chief'] }),
+    actions: { setProviderKey: () => {} },
+  })
+  // The host stores an empty chat's tail as lastAt: 0, so "nothing said" is a falsy lastAt.
+  const tree = opened(0)
+  const card = nodes(tree, node => node.type === ModelKeyCard)[0]
+  assert.equal(card.props.model.ref, 'official/pro')
+  assert.equal(ofClass(card.type(card.props), 'bt-model-key').length, 1)
+  assert.equal(opened(1), null)
+})
+
 test('a catalog that lists nothing says neither that a model is gone nor that a key is missing', () => {
   const bot = { id: 'chief', name: 'Chief', model: 'official/pro' }
   const tree = ModelChoiceDock({
@@ -807,6 +822,28 @@ test('DSH lists no model of the account route once its key is gone; the chat sti
   assert.equal(greetingOf(gone.tree), undefined)
   assert.ok(words(gone.tree).includes('account-model-1 is not available anymore.'))
   gone.view.unmount()
+})
+
+test('a signed-in account route whose key is gone is a model that cannot run', () => {
+  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+  const opened = status => {
+    const store = createAccountStore({ accountStatus: async () => status })
+    store.set(status)
+    const view = mount(ModelChoiceDock, {
+      sessionId: onRoute.id,
+      useRoster: select => select({ ready: true, byId: { chief: onRoute }, models, mainBotId: 'chief' }),
+      useAccount: harnessAccount,
+      actions: { accountStore: store, refreshModels: async () => {}, updateBot: async () => {}, setProviderKey: () => {} },
+    })
+    view.render()
+    return { view, tree: view.render() }
+  }
+  // The key was removed in Settings while somebody is signed in: DSH lists no model of the
+  // route, and the greeting is not for a signed-in user, so the chat shows the lost model's card.
+  const lost = opened(statusOf({ signedIn: true, keyConfigured: false, modelCount: 2 }))
+  assert.equal(nodes(lost.tree, node => node.type === Greeting)[0], undefined)
+  assert.ok(words(lost.tree).includes('account-model-1 is not available anymore. Pick another model for me.'))
+  lost.view.unmount()
 })
 
 test('where the account is set up, the first Main Bot on the account route opens on the greeting, not on a card for a key', async () => {

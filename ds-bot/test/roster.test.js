@@ -808,6 +808,38 @@ test('a greeting that answers the user is sent with the Bot\'s model applied, wh
   assert.equal(sent[0].message.source.role, 'kickoff')
 })
 
+test('a greeting is put back when the save that releases it is refused', async (t) => {
+  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  rt.botOf(chief).model = 'deepseek/deepseek-v4-flash'
+  const greeting = { afterUser: true, text: 'hello?' }
+  rt.botOf(chief).kickoff = greeting
+  rt.save = async () => { throw new Error('this window cannot write the team') }
+  await assert.rejects(rt.releaseKickoff(rt.botOf(chief)), /cannot write the team/)
+  assert.equal(rt.botOf(chief).kickoff, greeting)
+  assert.equal(rt.greetingOut(chief), false)
+  assert.equal(sent.length, 0)
+})
+
+test('a greeting stays held when a window answers a plain save with nothing but refuses the required one', async (t) => {
+  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  rt.botOf(chief).model = 'deepseek/deepseek-v4-flash'
+  const greeting = { afterUser: true, text: 'hello?' }
+  rt.botOf(chief).kickoff = greeting
+  // A window that cannot write the team answers a plain save without writing anything.
+  rt.save = async (options) => {
+    if (options?.required !== true) return undefined
+    throw new Error('this window cannot write the team')
+  }
+  await assert.rejects(rt.releaseKickoff(rt.botOf(chief)), /cannot write the team/)
+  assert.equal(rt.botOf(chief).kickoff, greeting)
+  assert.equal(rt.greetingOut(chief), false)
+  assert.equal(sent.length, 0)
+})
+
 test('the first Main Bot does not hold what reads the catalog while it waits for its model', async (t) => {
   const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
   t.after(stop)
