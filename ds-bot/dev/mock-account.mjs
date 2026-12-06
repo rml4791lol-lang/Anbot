@@ -46,6 +46,10 @@ export function createMockAccount({ legacyCreate = false } = {}) {
   const tokens = new Map()
   const codes = new Map()
   const failures = new Map()
+  // A test holds the next request to an endpoint until it releases it: the answer is made
+  // then, as the service would make it at that time.
+  const holds = new Map()
+  const held = new Map()
   const calls = []
   const bodies = []
   let nextUser = 1
@@ -79,6 +83,12 @@ export function createMockAccount({ legacyCreate = false } = {}) {
   async function handle(request, response) {
     const path = new URL(request.url, 'http://127.0.0.1').pathname
     calls.push({ method: request.method, path })
+    const hold = holds.get(path)
+    if (hold !== undefined) {
+      holds.delete(path)
+      held.set(path, hold)
+      await new Promise((resolve) => { hold.push(resolve) })
+    }
     // A test makes one endpoint answer with a status of its choosing (a service that fails
     // there) until the failure is lifted.
     const failing = failures.get(path)
@@ -157,10 +167,18 @@ export function createMockAccount({ legacyCreate = false } = {}) {
   }
 
   const server = createServer((request, response) => { void handle(request, response) })
+  const release = (path) => {
+    const waiting = held.get(path)
+    held.delete(path)
+    for (const resolve of waiting ?? []) resolve()
+  }
   return {
     server,
     calls,
     bodies,
+    get held() { return [...held.keys()] },
+    hold: (path) => { holds.set(path, []) },
+    release,
     get tokens() { return [...tokens.values()].map(token => ({ id: token.id, name: token.name })) },
     expireAccessTokens: () => accessTokens.clear(),
     expireRefreshTokens: () => refreshTokens.clear(),
@@ -168,7 +186,11 @@ export function createMockAccount({ legacyCreate = false } = {}) {
     heal: (path) => { if (path === undefined) failures.clear(); else failures.delete(path) },
     setQuota: (remaining, used) => { for (const user of users.values()) { user.quota = remaining; user.usedQuota = used } },
     setDisplay: (currency) => { displayInCurrency = currency },
-    close: () => new Promise((resolve, reject) => server.close(error => (error === undefined ? resolve() : reject(error)))),
+    // A request still held would keep the server from closing.
+    close: () => {
+      for (const path of Array.from(held.keys())) release(path)
+      return new Promise((resolve, reject) => server.close(error => (error === undefined ? resolve() : reject(error))))
+    },
   }
 }
 

@@ -90,8 +90,14 @@ export function install(rt) {
   // the service shows a quota.
   let account
   let accountAt = 0
-  // The last read of the service failed, so no number of an earlier one is shown.
+  // The last read of the service failed, so no number of an earlier one is shown; a read
+  // that is not asked for fresh waits a while after it, so a start without a network is not
+  // one slow attempt after another.
   let unread = false
+  let failedAt = 0
+  // Counts the sign-ins and the sign-outs. A status read remembers the count it began under:
+  // what the service answers for an earlier sign-in says nothing of the one now.
+  let generation = 0
   let keyed = false
   let declared = []
   let quotaDisplay = { unit: 'tokens', perUnit: null }
@@ -165,6 +171,8 @@ export function install(rt) {
     account = undefined
     accountAt = 0
     unread = false
+    failedAt = 0
+    generation += 1
     if (forgetCredential) session.ownedToken = undefined
     await forgetStored([ACCOUNT_REFS.access, ACCOUNT_REFS.refresh, ACCOUNT_REFS.email, ACCOUNT_REFS.pending, ...(forgetCredential ? [ACCOUNT_REFS.token] : [])])
   }
@@ -218,12 +226,14 @@ export function install(rt) {
     return answer
   }
 
-  async function self() {
+  // `seen` is the count of sign-ins and sign-outs the caller began under; the email is taken
+  // into the session only while it is still that one.
+  async function self(seen = generation) {
     const answer = await authed('/api/user/self')
     if (answer.status !== 200) throw refused('The account service did not return the account')
     const data = answer.body?.data !== undefined ? answer.body.data : answer.body
     if (data === null || typeof data !== 'object') throw refused('The account service did not return the account')
-    if (typeof data.email === 'string' && data.email !== '') session.email = data.email
+    if (seen === generation && typeof data.email === 'string' && data.email !== '') session.email = data.email
     return data
   }
 
@@ -290,32 +300,31 @@ export function install(rt) {
   }
 
   // The route in DSH: made the first time with the models the service lists, the default
-  // first; later sign-ins only bring its key back. A route made for another address of the
-  // service (an older build) is made anew, so a new credential is never used against the
-  // old one.
+  // first; later sign-ins only bring its key back. A route whose address is not recorded as
+  // this one (an older build made it, or the record could not be written) is made anew, so a
+  // new credential is never used against the old address.
   async function ensureRoute(key, ids) {
     let present = (await rt.providersView())?.providers?.some(provider => provider.id === ACCOUNT_PROVIDER) === true
-    if (present && session.route !== undefined && session.route !== config.baseUrl && typeof rt.removeProvider === 'function') {
-      await rt.removeProvider(ACCOUNT_PROVIDER)
-      present = false
-    }
-    if (present) {
+    // Where DSH cannot remove a route, an existing one stays and only gets the key.
+    if (present && (session.route === config.baseUrl || typeof rt.removeProvider !== 'function')) {
       await rt.setProviderKey(ACCOUNT_PROVIDER, key)
-    } else {
-      // The route is born with one model: the default, or the first the service lists when
-      // the default is not among them.
-      const list = Array.isArray(ids) ? ids : []
-      const first = list.length > 0 && !list.includes(config.defaultModel) ? list[0] : config.defaultModel
-      await rt.addProvider({
-        custom: true,
-        provider: ACCOUNT_PROVIDER,
-        name: config.name,
-        baseURL: `${config.baseUrl}/v1`,
-        api: 'openai-completions',
-        models: [{ id: first }],
-        key,
-      })
+      return
     }
+    if (present) await rt.removeProvider(ACCOUNT_PROVIDER)
+    // The route is born with one model: the default, or the first the service lists when
+    // the default is not among them.
+    const list = Array.isArray(ids) ? ids : []
+    const first = list.length > 0 && !list.includes(config.defaultModel) ? list[0] : config.defaultModel
+    await rt.addProvider({
+      custom: true,
+      provider: ACCOUNT_PROVIDER,
+      name: config.name,
+      baseURL: `${config.baseUrl}/v1`,
+      api: 'openai-completions',
+      models: [{ id: first }],
+      key,
+    })
+    // The address is recorded only for a route made for it.
     session.route = config.baseUrl
     await writeStored(ACCOUNT_REFS.route, session.route)
   }
@@ -340,9 +349,9 @@ export function install(rt) {
 
   // What signing in does for the user, one step at a time: the route gets its credential
   // and the models, then the account's quota is read. Each step is reported while it runs.
+  // The reason of a setup that did not finish is kept until the models are the account's:
+  // a run that fails before that leaves the one it had, and the caller writes why it failed.
   async function prepare() {
-    session.modelReason = undefined
-    await forgetStored([ACCOUNT_REFS.pending])
     step('models')
     const key = checkKey(await tokenKey())
     let ids
@@ -355,9 +364,23 @@ export function install(rt) {
     }
     await applyDefaultModel(ids)
     step('quota')
-    account = await self()
-    await readQuotaDisplay().catch(() => {})
-    accountAt = Date.now()
+    try {
+      account = await self()
+      await readQuotaDisplay().catch(() => {})
+      accountAt = Date.now()
+      unread = false
+      failedAt = 0
+    } catch (error) {
+      if (error?.expired === true && writable()) {
+        // The service ended the sign-in on the way: it ends here as it does on a later read.
+        await rt.clearProviderKey?.(ACCOUNT_PROVIDER).catch(() => {})
+        await release()
+        throw error
+      }
+      // The models are the account's now. A quota that could not be read is said as that.
+      unread = true
+      failedAt = Date.now()
+    }
     step(null)
   }
 
@@ -393,12 +416,17 @@ export function install(rt) {
       session.access = access
       session.refresh = typeof data?.refresh_token === 'string' && data.refresh_token !== '' ? data.refresh_token : undefined
       session.email = typeof data?.user?.email === 'string' && data.user.email !== '' ? data.user.email : mail
+      generation += 1
       await writeStored(ACCOUNT_REFS.access, access)
       if (session.refresh !== undefined) await writeStored(ACCOUNT_REFS.refresh, session.refresh)
       else await forgetStored([ACCOUNT_REFS.refresh])
       await writeStored(ACCOUNT_REFS.email, session.email)
-      // The sign-in stands even when the setup after it fails; the status then says why.
-      await prepare().catch((error) => holdModels(error?.message ?? String(error)))
+      // The sign-in stands even when the setup after it fails; the status then says why. One
+      // the service ended on the way is over, and the caller hears why.
+      await prepare().catch((error) => {
+        if (session.access === undefined && session.refresh === undefined) throw error
+        return holdModels(error?.message ?? String(error))
+      })
     } finally {
       step(null)
       signingIn = false
@@ -406,13 +434,19 @@ export function install(rt) {
     return status()
   }
 
-  // Again what signing in set up, for an account that is signed in but not ready.
+  // Again what signing in set up, for an account that is signed in but not ready. A run that
+  // fails leaves the sign-in standing, and the status says why it is not ready.
   async function prepareAgain() {
     await loadSession()
     if (session.access === undefined && session.refresh === undefined) throw refused('Sign in first')
     signingIn = true
     try {
       await prepare()
+    } catch (error) {
+      // A sign-in the service ended on the way is over: there is nothing left to hold a
+      // reason for.
+      if (session.access === undefined && session.refresh === undefined) throw error
+      await holdModels(error?.message ?? String(error))
     } finally {
       step(null)
       signingIn = false
@@ -448,22 +482,34 @@ export function install(rt) {
     // the service or of DSH.
     if (signingIn) return view()
     await loadSession()
-    if ((session.access !== undefined || session.refresh !== undefined) && (fresh || account === undefined || Date.now() - accountAt > ACCOUNT_CACHE_MS)) {
-      try {
-        account = await self()
-        await readQuotaDisplay().catch(() => {})
-        accountAt = Date.now()
-        unread = false
-      } catch (error) {
-        // Only the service ending the sign-in ends it here, and the route's key goes with
-        // it so no Bot keeps using an account that is signed out. A service that cannot be
-        // reached or answers badly keeps everything: a refresh token cannot be made again
-        // without a new code, and a read that failed deletes nothing.
-        if (error?.expired === true && writable()) {
+    const signedIn = session.access !== undefined || session.refresh !== undefined
+    // After the service failed, a read that is not asked for fresh waits, so a start without
+    // a network is not one slow attempt after another.
+    const resting = !fresh && Date.now() - failedAt < ACCOUNT_CACHE_MS
+    if (signedIn && !resting && (fresh || account === undefined || Date.now() - accountAt > ACCOUNT_CACHE_MS)) {
+      const seen = generation
+      const settled = await self(seen).then(
+        async (read) => { await readQuotaDisplay().catch(() => {}); return { read } },
+        error => ({ error }),
+      )
+      // Another sign-in or a sign-out came while the service answered: what came back belongs
+      // to the earlier one, and the sign-in now keeps what its own setup read.
+      if (seen === generation) {
+        const { read, error } = settled
+        if (error === undefined) {
+          account = read
+          accountAt = Date.now()
+          unread = false
+        } else if (error.expired === true && writable()) {
+          // Only the service ending the sign-in ends it here, and the route's key goes with
+          // it so no Bot keeps using an account that is signed out. A service that cannot be
+          // reached or answers badly keeps everything: a refresh token cannot be made again
+          // without a new code, and a read that failed deletes nothing.
           await rt.clearProviderKey?.(ACCOUNT_PROVIDER).catch(() => {})
           await release()
         } else {
           unread = true
+          failedAt = Date.now()
         }
       }
     }
