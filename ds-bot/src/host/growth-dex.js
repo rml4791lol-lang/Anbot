@@ -1,9 +1,10 @@
 // The dex: a read model over the roster and the growth evidence. Nothing here is
 // stored; every call derives the cards, the grade and the drill-down from state.json
 // and ledger/evidence-*.jsonl. The shapes are docs/design/data-contract.md's DexEntry,
-// BotDetail and Evidence; fields the host has no source for stay empty or null.
+// BotDetail and Evidence; fields the host has no source for stay empty or null, and
+// the ones a record already answers are derived in dex-detail.js.
 import { evaluateGrade, isGrade, WINDOW_DAYS, WINDOW_MS } from './growth-grade.js'
-import { categoryOf } from '../shared/left-column.js'
+import { formOf, lineageOf, originOf, tagsOf } from './dex-detail.js'
 
 const DEFAULT_PAGE = 20
 const PAGE_MAX = 100
@@ -13,7 +14,6 @@ const WORKING = new Set(['thinking', 'searching', 'working', 'sending', 'orbit',
 const notFound = () => Object.assign(new Error('Unknown Bot'), { code: 'bot/not-found' })
 
 const modelOf = bot => bot?.model ?? bot?.appliedModel ?? ''
-const remarkOf = bot => (typeof bot?.remark === 'string' ? bot.remark : '')
 const pageIndex = (value) => (Number.isInteger(value) && value >= 0 ? value : 0)
 const pageSize = (value) => (Number.isInteger(value) && value >= 1 ? Math.min(value, PAGE_MAX) : DEFAULT_PAGE)
 
@@ -34,29 +34,28 @@ export function install(rt) {
 
   const statusOf = (botId, activity, work) => (work[botId] !== undefined || WORKING.has(activity[botId]) ? 'working' : 'idle')
 
-  const tagsOf = (bot, tier) => {
-    const tags = []
-    if (tier === 'pro') tags.push({ kind: 'fixed', text: categoryOf(bot) })
-    const remark = remarkOf(bot)
-    if (remark !== '') tags.push({ kind: 'remark', text: remark })
-    return tags
-  }
-
   const avatarOf = (bot) => {
     const avatar = {}
     if (typeof bot?.avatar?.shape === 'string') avatar.shape = bot.avatar.shape
     if (typeof bot?.avatar?.image === 'string') avatar.image = bot.avatar.image
+    const persona = rt.enginePersona?.(modelOf(bot))
+    if (typeof persona === 'string' && persona !== '') avatar.persona = persona
     return avatar
   }
 
-  const gradeOf = (bot, rows, now) => {
+  // The evidence this configuration is judged on: the current model, since it was chosen,
+  // up to now. The grade and the earned tags read the same rows.
+  const countedOf = (bot, rows, now) => {
     const current = modelOf(bot)
+    const since = Number.isFinite(bot?.modelChangedAt) ? bot.modelChangedAt : 0
+    return rows.filter(row => row.model === current && row.atMs >= since && row.atMs <= now)
+  }
+
+  const gradeOf = (bot, rows, now) => {
     // Replay the whole history up to now (the model reset is a lower bound), not just
     // the window: the expiry inside replayGrade is what takes a grade down when old
     // evidence leaves; feeding only window rows would restart the replay from F.
-    const since = Number.isFinite(bot?.modelChangedAt) ? bot.modelChangedAt : 0
-    const points = rows
-      .filter(row => row.model === current && row.atMs >= since && row.atMs <= now)
+    const points = countedOf(bot, rows, now)
       .filter(row => row.completion !== null || (row.fit?.ok ?? null) !== null)
       .map(row => ({ at: row.atMs, completion: row.completion, fit: row.fit?.ok ?? null }))
     return evaluateGrade({ start: startOf(bot), points, now })
@@ -82,7 +81,7 @@ export function install(rt) {
     const rows = evidence?.rows ?? rowsOf(bot, now)
     const grade = evidence?.grade ?? gradeOf(bot, rows, now)
     // The card counts the window; the grade replay above reads all history.
-    const evidenceCount = rows.filter(row => row.atMs >= now - WINDOW_MS).length
+    const inWindow = rows.filter(row => row.atMs >= now - WINDOW_MS)
     const tier = tierOf(bot.id)
     return {
       no: Number.isInteger(bot.dexNo) && bot.dexNo > 0 ? bot.dexNo : 0,
@@ -90,17 +89,17 @@ export function install(rt) {
       name: bot.name,
       title: '',
       tier,
-      origin: null,
+      origin: originOf(rt.localAgentBadge?.(modelOf(bot)) !== undefined),
       role: bot.role ?? '',
       status: statusOf(bot.id, activity, work),
-      tags: tagsOf(bot, tier),
+      tags: tagsOf(bot, tier, countedOf(bot, inWindow, now)),
       avatar: avatarOf(bot),
       figure: null,
       grade: { letter: grade.letter, start: grade.start, cappedBy: grade.cappedBy },
       dims: grade.dims,
-      evidence: evidenceCount,
+      evidence: inWindow.length,
       windowDays: WINDOW_DAYS,
-      form: null,
+      form: formOf(bot),
       shiny: false,
       offers: [],
       quote: null,
@@ -118,8 +117,8 @@ export function install(rt) {
     ])]
     return {
       ...entry,
-      remark: remarkOf(bot),
-      lineage: [],
+      remark: typeof bot.remark === 'string' ? bot.remark : '',
+      lineage: lineageOf(bot),
       loadout,
       quotes: [],
       entry: '',
@@ -146,7 +145,7 @@ export function install(rt) {
       if (wanted !== undefined && entry.grade.letter !== wanted) continue
       if (evolvable && entry.offers.length === 0) continue
       if (search !== '') {
-        // Name, title, every tag (the fixed category and the remark) and the remark.
+        // Name, title, every tag (the fixed category, the earned ones and the remark) and the remark.
         const haystack = `${entry.name} ${entry.title} ${entry.tags.map(tag => tag.text).join(' ')}`.toLowerCase()
         if (!haystack.includes(search)) continue
       }
