@@ -1,6 +1,6 @@
 # 踩过的坑
 
-都是 2026-11-30 到 12-04 在这个仓库里实测到的。
+都是 2026-11-30 到 12-06 在这个仓库里实测到的。
 
 ## CI
 
@@ -15,8 +15,7 @@
 - **`--match-head-commit` 不收短 sha。** 传短 sha 时 GraphQL 报 `Could not coerce value ... to GitObjectID`。用 `headRefOid` 的完整值。
 - **`scripts/merge-main.sh` 合并的是 `origin/main`，开头还会 `git fetch origin dev`。** 远端的名字以 `git remote -v` 为准：先找到哪个远端的 URL 是 Anbot 仓库。`origin` 不是它时，这个脚本合进来的是别的仓库的 main，或者在 fetch `dev` 那一步就停（脚本开了 `set -e`）。做法：用 `git remote -v` 找到 Anbot 仓库的远端，文档分支直接 `git merge <那个远端>/main --no-edit`，代码分支合并后自己跑构建和门禁。2026-12-04 实测。
 
-## 门禁
-
+- **主线动过之后合进来，生成的包可能过期。** 一个改了 `ds-bot/src/client` 的 PR 跑绿以后，主线又合进了另一个改客户端的 PR；两个 PR 先后合并时 git 只是把 `ds-bot/client.js` 按文字合起来，结果不是任何一次构建的输出。2026-12-06 主线因此红了：三个平台的单元测试都只挂在「client.js is the build of src/client」，之后开的 PR 全部过不了必需检查（#126、#133、#140）。合并这类 PR 之前，先看它的分支里有没有主线当前的提交；没有就先合主线、重新 `npm run build`、让 CI 再跑一轮，绿了再合。
 - **门禁的锁是整个仓库一把。** 同一仓库（含所有 worktree）同时只能跑一个门禁，第二个报 `another gate is running in this repository` 退出 1。装了 hooks 时推送也会触发门禁（`scripts/install-hooks.sh`），所以推送可能因为这个失败。等 2–5 分钟重推，不要让实现者去改代码。
 - **harness 版本要对上。** `DSH_HARNESS` 指向另一个 DSH 版本的安装（比如一个旧版本的源码 checkout）时，`draft-keep.test.js` 和 `test-files-layout.test.js` 会因为包布局不同而失败；去「修」这两个测试就改坏了无关的东西。用本 worktree 里 `npm run harness` 装的那份。
 
