@@ -129,3 +129,18 @@ test('the brief of a created Bot is the user\'s words, without the first-step co
   assert.deepEqual(plain.tools.map(used => used.input), [expected])
   assert.deepEqual(withContext.tools.map(used => used.input), [expected])
 })
+
+// The first Main Bot sends no hello, so the user's first message is the first step of its
+// Session and carries DSH's first-step context. A model reads that as context: a plain message
+// is answered as plain, though the context speaks of the team. The mock once listed the Bots
+// for every first message, so the packaged app's check never saw its reply.
+test('a plain first message is answered as plain, whatever the first-step context says', async (t) => {
+  const url = await startMock(t)
+  const system = 'You are the Main Bot of the team.'
+  const context = '\n<system-reminder>\nThe following workspace instructions may be relevant to your work.\nYou lead a team of Bots.\n</system-reminder>\n<system-reminder>\nSkill catalog: create a bot with the team tools.\n</system-reminder>'
+  for (const content of ['packaged app check', `packaged app check${context}`]) {
+    const out = await call(url, [{ role: 'user', content }], ['list_bots'], system)
+    assert.ok(out.text.startsWith('收到：packaged app check'), out.text.slice(0, 60))
+    assert.deepEqual(out.tools, [])
+  }
+})
