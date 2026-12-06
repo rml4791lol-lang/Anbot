@@ -41,8 +41,9 @@ const ENGINE_PLUGIN = 'ds-bot/workflow-engine'
 const BASE_ENGINE_PLUGIN = '@deepseek-ai/dsh-workflow-ptc'
 const ENGINE_SWITCHES = ['journal', 'resume', 'escalate', 'holes', 'world', 'report', 'budget']
 // A capability is on from the release that gives it its behavior (#68: the journal and the
-// resume). A switch without behavior stays off: a registered schema costs context.
-const SHIPPED_SWITCHES = { journal: true, resume: true }
+// resume; #69: the questions and the holes). A switch without behavior stays off: a
+// registered schema costs context.
+const SHIPPED_SWITCHES = { journal: true, resume: true, escalate: true, holes: true }
 
 /** The row the app mounts instead of DSH's Workflow engine in the standard preset. */
 export function engineRow() {
