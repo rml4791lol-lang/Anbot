@@ -911,8 +911,9 @@ test('a model change is refused, and the Bot left as it was, when the lock goes 
 })
 
 test('a model change asked through update_bot is refused, and the Bot left as it was, when the save does not go through', async (t) => {
-  const { call, stop, home } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  const { call, stop, home } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
   t.after(stop)
+  await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
   const chief = (await call('state', {})).value.mainBotId
   const save = rt.save
   // The tool runs inside the host, with no channel check before it.
@@ -923,9 +924,9 @@ test('a model change asked through update_bot is refused, and the Bot left as it
   const update = rt.teamTools.find(tool => tool.name === 'update_bot')
   const result = await update.execute({ model: 'deepseek/deepseek-v4-flash' }, { agent: { id: chief } })
   assert.match(result, /^Could not update the Bot: This host cannot save the Bot team/)
-  assert.equal(rt.botOf(chief).model, undefined)
-  assert.ok(rt.botOf(chief).kickoff !== undefined)
-  assert.equal(JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief].model, undefined)
+  assert.equal(rt.botOf(chief).model, 'deepseek/deepseek-v4-pro')
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief]
+  assert.equal(onDisk.model, 'deepseek/deepseek-v4-pro')
 })
 
 test('a window that cannot write the team is refused a model change before anything changes', async (t) => {
