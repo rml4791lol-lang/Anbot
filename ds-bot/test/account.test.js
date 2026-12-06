@@ -750,3 +750,29 @@ test('a window that reads the stored sign-in again shows the account it names, n
   assert.equal(back.email, 'second@example.test')
   assert.equal(back.quota, null)
 })
+
+test('a window that reads the stored sign-in again makes no use of the credential it remembers', async (t) => {
+  const { account, rt, services, store } = await accountSetup(t)
+  const other = secondWindow(services, account.url)
+  // It made the first account's credential itself, so it remembers that credential's key.
+  assert.equal((await other.accountSignIn(SIGN_IN)).ready, true)
+  const firstKey = store.get('ANBOT_ACCOUNT_API_KEY')
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  other.readOnly = () => 'Another dsh has this Bot team open'
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, true)
+  // The window that holds the team signs in again, signs out, which removes the credential,
+  // and signs in once more, which makes another: the key this window remembers is of none.
+  assert.equal((await rt.accountSignIn(SIGN_IN)).ready, true)
+  await rt.accountSignOut()
+  assert.deepEqual(account.tokens, [])
+  assert.equal((await rt.accountSignIn(SIGN_IN)).ready, true)
+  const nowKey = store.get('ANBOT_ACCOUNT_API_KEY')
+  assert.notEqual(nowKey, firstKey)
+  other.readOnly = () => undefined
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, true)
+  // A setup it runs now goes by the credential that is stored, not by the one it remembers.
+  const again = await other.accountPrepare()
+  assert.equal(again.ready, true)
+  assert.equal(store.get('ANBOT_ACCOUNT_API_KEY'), nowKey)
+})
