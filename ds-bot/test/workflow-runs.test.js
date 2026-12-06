@@ -675,3 +675,103 @@ test('a rerun and a saved definition reuse the meta the run started with, not th
   const afterRestart = await fresh.rt.workflowRunSave({ runId: 'r1', name: 'Loose look again' })
   assert.deepEqual([afterRestart.definition.phases, afterRestart.definition.whenToUse], [[], 'When unsure'])
 })
+
+// Budgets (#74): a run keeps the ceiling it started with, and what it used is measured.
+test('a temporary script runs under the Bot\'s default budget, and its used count is what the ended members measured', async () => {
+  const f = fixture({ jobs: { 'job-1': 'running' }, usage: { c1: { uncachedInputTokens: 10, outputTokens: 5, cacheReadTokens: 2 }, c2: { uncachedInputTokens: 30, outputTokens: 10 } } })
+  f.state.bots.bot.workflowBudget = 50
+  const call = { name: 'workflow', agent: f.agent('chat'), callId: 'c1', arguments: { script: 'return 1', meta: { name: 'survey' }, run_in_background: true } }
+  assert.equal((await f.decide(call)).kind, 'ask')
+  f.event('chat', startEvent('r1', 1, 1000))
+  f.result(call, { isError: false, value: { kind: 'background', jobId: 'job-1', runId: 'r1' } })
+  f.event('chat', memberStart('r1', 1, 'picker', 'Pick', 'c1', 1100))
+  f.event('chat', memberEnd('r1', 1, 'completed', 1500))
+  f.event('chat', memberStart('r1', 2, 'reader', 'Pick', 'c2', 1600))
+  // One member ended at 17 tokens; the other is still going and is not counted yet.
+  const view = await f.rt.workflowRunView('r1')
+  assert.deepEqual([view.budget, view.limit, view.used], [50, 50, 17])
+  // The live list the chat card polls says the same three numbers.
+  const live = f.rt.workflowLiveView().find(run => run.id === 'r1')
+  assert.deepEqual([live.budget, live.limit, live.used], [50, 50, 17])
+  f.event('chat', memberEnd('r1', 2, 'completed', 1800))
+  f.event('chat', runEnd('r1', 'completed', 1900))
+  const ended = await f.rt.workflowRunView('r1')
+  // The card's used count and the record's token total are one measurement.
+  assert.deepEqual([ended.tokens, ended.used, ended.limit], [57, 57, 50])
+  // The index keeps the ceiling the run started with; what was used is read back, not stored.
+  const row = f.state.workflow.runs.find(entry => entry.id === 'r1')
+  assert.deepEqual([row.budget, row.used, row.limit], [50, undefined, undefined])
+})
+
+test('without a budget a run\'s views say nothing of one', async () => {
+  const f = fixture({ jobs: { 'job-1': 'running' }, usage: { c1: { outputTokens: 5 } } })
+  const call = { name: 'workflow', agent: f.agent('chat'), callId: 'c1', arguments: { script: 'return 1', meta: { name: 'survey' }, run_in_background: true } }
+  await f.decide(call)
+  f.event('chat', startEvent('r1', 1, 1000))
+  f.result(call, { isError: false, value: { kind: 'background', jobId: 'job-1', runId: 'r1' } })
+  f.event('chat', memberStart('r1', 1, 'picker', 'Pick', 'c1', 1100))
+  f.event('chat', memberEnd('r1', 1, 'completed', 1500))
+  const view = await f.rt.workflowRunView('r1')
+  assert.equal(view.tokens, 5)
+  for (const key of ['budget', 'limit', 'used', 'asking', 'reached']) assert.equal(key in view, false, key)
+  const live = f.rt.workflowLiveView().find(run => run.id === 'r1')
+  for (const key of ['budget', 'limit', 'used', 'asking', 'reached']) assert.equal(key in live, false, key)
+})
+
+test('a rerun of a temporary script takes the Bot\'s current default, or the budget named for that run', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-again-'))
+  t.after(() => removeHome(home))
+  const script = 'return 1'
+  const logs = { chat: [
+    { type: 'tool/call', seq: 1, time: 1000, data: { callId: 'c1', name: 'workflow', arguments: JSON.stringify({ script, meta: { name: 'Look', description: 'One look' }, run_in_background: true }) } },
+    startEvent('r1', 2, 1000),
+    runEnd('r1', 'completed', 2000),
+  ] }
+  const kept = { id: 'r1', botId: 'bot', sessionId: 'chat', name: 'Look', status: 'completed', at: 1000, endedAt: 2000, budget: 30 }
+  let f
+  const executed = []
+  const tools = { execute: async (request) => {
+    const call = request.calls[0]
+    executed.push(call.id)
+    const runId = `run-${executed.length}`
+    const exec = { name: call.name, agent: request.agent, callId: call.id, arguments: JSON.parse(call.arguments) }
+    f.event('chat', startEvent(runId, executed.length, 5000))
+    f.result(exec, { isError: false, value: { runId } })
+    return { results: [{ callId: call.id, result: { isError: false, value: { runId } } }] }
+  } }
+  f = fixture({ home, logs, runs: [kept], services: { tools } })
+  await tick()
+  // The Bot's default is read when the rerun starts, not the one the first run had.
+  f.state.bots.bot.workflowBudget = 50
+  await f.rt.workflowRunAgain({ runId: 'r1' })
+  await f.rt.workflowRunAgain({ runId: 'r1', budget: 80 })
+  delete f.state.bots.bot.workflowBudget
+  await f.rt.workflowRunAgain({ runId: 'r1' })
+  await tick(120)
+  assert.deepEqual(f.state.workflow.runs.map(entry => [entry.id, entry.budget]), [['run-3', undefined], ['run-2', 80], ['run-1', 50], ['r1', 30]])
+})
+
+test('a saved definition keeps the budget its run had, unless the save names another', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-save-'))
+  t.after(() => removeHome(home))
+  const logs = { chat: [
+    { type: 'tool/call', seq: 1, time: 1000, data: { callId: 'c1', name: 'workflow', arguments: JSON.stringify({ script: 'return 1', meta: { name: 'Look', description: 'One look' }, run_in_background: true }) } },
+    startEvent('r1', 2, 1000),
+    runEnd('r1', 'completed', 2000),
+  ] }
+  const kept = { id: 'r1', botId: 'bot', sessionId: 'chat', name: 'Look', status: 'completed', at: 1000, endedAt: 2000, budget: 30_000 }
+  const f = fixture({ home, logs, runs: [kept] })
+  await tick()
+  const saved = await f.rt.workflowRunSave({ runId: 'r1', name: 'Budgeted look' })
+  assert.equal(saved.definition.budget, 30_000)
+  // `null` saves the definition without one; a number saves that one.
+  const cleared = await f.rt.workflowRunSave({ runId: 'r1', name: 'Budgeted look', budget: null, overwrite: true })
+  assert.equal(cleared.definition.budget, undefined)
+  const raised = await f.rt.workflowRunSave({ runId: 'r1', name: 'Budgeted look', budget: 90_000, overwrite: true })
+  assert.equal(raised.definition.budget, 90_000)
+  // What is not a whole positive token count is refused before anything is written.
+  for (const budget of [-1, 0, 1.5, 'many']) {
+    await assert.rejects(f.rt.workflowRunSave({ runId: 'r1', name: 'Budgeted look', budget, overwrite: true }), { code: 'bot/invalid' })
+  }
+  assert.equal(readDefinition(join(home, 'workflows'), 'budgeted-look').budget, 90_000)
+})

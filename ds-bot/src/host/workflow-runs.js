@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { evidenceFromEvents } from './task-evidence.js'
+import { budgetView, cleanBudget } from './workflow-budget.js'
 import {
   defaultProductWorkflowsDir,
   defaultsOf,
@@ -149,6 +150,9 @@ export function install(rt) {
   const runDetails = new Map()
   let saving
   const definitionsDir = () => (typeof rt.home === 'string' ? join(rt.home, 'workflows') : undefined)
+  // A script without a definition has no header to carry a budget, so it runs under the
+  // Bot's own default. No default is no ceiling.
+  const botBudgetOf = botId => cleanBudget(rt.botOf?.(botId)?.workflowBudget)
   // Its own segment, like `feature-packs`: what the Bot needs to call a workflow, short
   // enough that every prompt does not pay for the full authoring guide.
   ctx.systemPrompt?.section?.({
@@ -523,6 +527,8 @@ export function install(rt) {
             ...(ready.def.preset === undefined ? {} : { preset: ready.def.preset }),
             hash: ready.def.hash,
             ...(params === undefined ? {} : { params }),
+            // The confirmation card shows the ceiling the run will start under.
+            ...(cleanBudget(ready.def.budget) === undefined ? {} : { budget: cleanBudget(ready.def.budget) }),
           },
         },
       })
@@ -554,6 +560,12 @@ export function install(rt) {
       // may change before it is run again.
       if (askedFor.args !== undefined) entry.args = askedFor.args
     }
+    // The ceiling is the one the start resolved: the definition's header, the Bot's default
+    // for a script the model wrote itself, or the budget named for this one run.
+    const budget = askedFor !== undefined
+      ? cleanBudget(askedFor.budget)
+      : (entry.definitionId === undefined ? botBudgetOf(botId) : undefined)
+    if (budget !== undefined) entry.budget = budget
     const record = recordOf(entry)
     record.script = typeof exec.arguments?.script === 'string' ? exec.arguments.script : undefined
     record.args = exec.arguments?.args
@@ -818,6 +830,7 @@ export function install(rt) {
       ...(entry.definitionSource === undefined ? {} : { definitionSource: entry.definitionSource }),
       ...(entry.definitionHash === undefined ? {} : { definitionHash: entry.definitionHash }),
       ...(entry.tokens === undefined ? {} : { tokens: entry.tokens }),
+      ...budgetView(entry, recordOf(entry).members.values()),
     }
   }
 
@@ -909,9 +922,15 @@ export function install(rt) {
   const seenPhases = run => (run.phases ?? []).map(phase => ({ title: phase.title, ...(phase.detail === undefined ? {} : { detail: phase.detail }) }))
   const keptPhases = (kept, run) => (kept === undefined ? seenPhases(run) : (Array.isArray(kept.phases) ? kept.phases : []))
 
-  async function saveFromRun({ runId, sessionId, name, description, whenToUse, overwrite } = {}) {
+  async function saveFromRun({ runId, sessionId, name, description, whenToUse, budget, overwrite } = {}) {
     const run = await view(runId, { sessionId })
     if (run === null) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
+    // The definition keeps the ceiling this run had unless the save says otherwise: `null`
+    // saves it without one, a number saves that one.
+    if (budget !== undefined && budget !== null && cleanBudget(budget) === undefined) {
+      throw Object.assign(new Error('A workflow budget is a whole number of tokens above zero'), { code: 'bot/invalid' })
+    }
+    const keptBudget = budget === undefined ? cleanBudget(run.budget) : cleanBudget(budget)
     const entry = entryOf(run.id)
     const kept = entry === undefined ? undefined : startedMeta(entry)
     const result = await saveDefinition(definitionsDir(), {
@@ -922,6 +941,7 @@ export function install(rt) {
       // A saved definition declares its input as parameters with these values as defaults;
       // the header never carries the old run's `args` again.
       args: run.args,
+      ...(keptBudget === undefined ? {} : { budget: keptBudget }),
       script: run.script,
     }, { overwrite: overwrite === true })
     if (result.saved === true) {
@@ -982,6 +1002,7 @@ export function install(rt) {
       if (intent?.definitionPreset !== undefined) started.definitionPreset = intent.definitionPreset
       if (intent?.definitionHash !== undefined) started.definitionHash = intent.definitionHash
       if (intent?.args !== undefined) started.args = intent.args
+      if (cleanBudget(intent?.budget) !== undefined) started.budget = cleanBudget(intent.budget)
       persist()
       return summaryOf(started)
     }
@@ -991,15 +1012,17 @@ export function install(rt) {
       ...(intent?.definitionId === undefined ? {} : { definitionId: intent.definitionId }),
       ...(intent?.definitionSource === undefined ? {} : { definitionSource: intent.definitionSource }),
       ...(intent?.definitionHash === undefined ? {} : { definitionHash: intent.definitionHash }),
+      ...(cleanBudget(intent?.budget) === undefined ? {} : { budget: cleanBudget(intent.budget) }),
     }
   }
 
-  async function runAgain({ runId, sessionId, definitionId, botId, args, source, preset } = {}) {
+  async function runAgain({ runId, sessionId, definitionId, botId, args, source, preset, budget } = {}) {
     let targetBotId = text(botId) ?? ownerOf(text(sessionId))
     let script
     let meta
     let runArgs
     let intent
+    const wantedBudget = cleanBudget(budget)
     const wantedDef = text(definitionId)
     if (wantedDef !== undefined) {
       const sourceEntry = text(runId) === undefined ? undefined : byId(text(runId))
@@ -1016,12 +1039,15 @@ export function install(rt) {
       script = def.script
       runArgs = prepared.args
       meta = metaOfDefinition(def)
+      // The header is read as the run starts, so a budget changed before it takes effect.
+      const runBudget = wantedBudget ?? cleanBudget(def.budget)
       intent = {
         definitionId: def.id,
         definitionSource: def.source,
         ...(def.preset === undefined ? {} : { definitionPreset: def.preset }),
         definitionHash: def.hash,
         ...(runArgs === undefined ? {} : { args: runArgs }),
+        ...(runBudget === undefined ? {} : { budget: runBudget }),
         by: 'user',
       }
     } else {
@@ -1045,12 +1071,25 @@ export function install(rt) {
         ...(text(run.whenToUse) === undefined ? {} : { whenToUse: text(run.whenToUse) }),
         ...(phases.length > 0 ? { phases } : {}),
       }
+      // A run from a definition takes that definition's budget as it is now, and keeps the
+      // one it had when the definition is gone; a script without a definition takes the
+      // Bot's default as it is now. A budget named for this run wins over both.
+      let runBudget = wantedBudget
+      if (runBudget === undefined && run.definitionId !== undefined) {
+        const def = resolveDefinition(scopesFor(targetBotId), {
+          id: run.definitionId,
+          ...(run.definitionSource === undefined ? {} : { source: run.definitionSource }),
+          ...(run.definitionPreset === undefined ? {} : { preset: run.definitionPreset }),
+        })
+        runBudget = cleanBudget(def?.budget) ?? cleanBudget(run.budget)
+      } else if (runBudget === undefined) runBudget = botBudgetOf(targetBotId)
       intent = {
         ...(run.definitionId === undefined ? {} : { definitionId: run.definitionId }),
         ...(run.definitionSource === undefined ? {} : { definitionSource: run.definitionSource }),
         ...(run.definitionPreset === undefined ? {} : { definitionPreset: run.definitionPreset }),
         ...(run.definitionHash === undefined ? {} : { definitionHash: run.definitionHash }),
         ...(runArgs === undefined ? {} : { args: runArgs }),
+        ...(runBudget === undefined ? {} : { budget: runBudget }),
         by: 'user',
       }
     }
@@ -1135,6 +1174,7 @@ export function install(rt) {
           ...(def.preset === undefined ? {} : { definitionPreset: def.preset }),
           definitionHash: def.hash,
           ...(prepared.args === undefined ? {} : { args: prepared.args }),
+          ...(cleanBudget(def.budget) === undefined ? {} : { budget: cleanBudget(def.budget) }),
           by: 'user',
         },
       })
@@ -1234,6 +1274,7 @@ export function install(rt) {
         ...(ready.def.preset === undefined ? {} : { definitionPreset: ready.def.preset }),
         definitionHash: ready.def.hash,
         ...(ready.args === undefined ? {} : { args: ready.args }),
+        ...(cleanBudget(ready.def.budget) === undefined ? {} : { budget: cleanBudget(ready.def.budget) }),
         by: 'model',
       },
     })
