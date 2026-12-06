@@ -381,6 +381,15 @@ export function install(rt) {
       : `Model ${wanted} is not available. Available models: ${known}`)
   }
 
+  // A model named for a Bot must be one a Bot can run on now. A route whose key is
+  // missing still lists its models, but every turn on them fails until a key is set.
+  async function runnableModel(text) {
+    const ref = await resolveModel(text)
+    const entry = (await catalog()).find(one => one.ref === ref)
+    if (entry?.needsKey === true) throw new Error(`Model ${ref} is not available: its route has no API key yet. Set the key in Settings → Models, or sign in.`)
+    return ref
+  }
+
   // A Bot with no model yet waits for the user to pick one and changes nothing. A
   // model that is no longer served falls back to the last one it ran on, then the
   // default; a fallback is never one that needs a key, nor a local agent. A local
@@ -691,7 +700,7 @@ export function install(rt) {
     // Work that starts while the host runs can ask whether the host is still there.
     hostClosing: () => llm() === undefined,
     catalog, cachedCatalog: () => answerable(catalogCache.value), cachedDefault: () => pickDefault(catalogCache.value),
-    defaultRef, defaultModel, defaultBotModel, pickBotDefault, defaultEffort, isUsable, resolveModel, desiredModel, reasoningOf, resolveEffort, desiredEffort,
+    defaultRef, defaultModel, defaultBotModel, pickBotDefault, defaultEffort, isUsable, resolveModel, runnableModel, desiredModel, reasoningOf, resolveEffort, desiredEffort,
     selectSessionModel, applyModel, selectRoomSession, syncRoomSessions, waitForModel, syncModels, routeRefused, dropCatalog, assembleLlm, forgetSessionModel,
   })
 }

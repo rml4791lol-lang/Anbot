@@ -127,14 +127,6 @@ export function install(rt) {
   installBuiltinPacks(rt)
 
   const callerBot = (exec) => rt.botOf(rt.selfOf(exec.agent?.id))
-  // A model the caller names must be one a Bot can run on now. A route whose key is
-  // missing still lists its models, but every turn on them fails until a key is set.
-  const runnableModel = async (text) => {
-    const ref = await rt.resolveModel(text)
-    const entry = (await rt.catalog()).find(one => one.ref === ref)
-    if (entry?.needsKey === true) throw new Error(`Model ${ref} is not available: its route has no API key yet. Set the key in Settings → Models, or sign in.`)
-    return ref
-  }
   const callerRoom = (exec) => {
     const roomId = (rt.groupOwners.get(exec.agent?.id) ?? rt.pastOwners?.get(exec.agent?.id))?.roomId
     return roomId ? { fromRoomId: roomId } : {}
@@ -1235,7 +1227,7 @@ export function install(rt) {
         const entries = await rt.catalog()
         const served = new Set(entries.filter(entry => entry.needsKey !== true && rt.isLocalAgentRef?.(entry.ref) !== true).map(entry => entry.ref))
         const fallback = [state.prefs.defaultBotModel, rt.builtinBotDefault?.(entries), creator?.model].find(ref => ref && served.has(ref))
-        const model = args.model ? await runnableModel(args.model) : fallback
+        const model = args.model ? await rt.runnableModel(args.model) : fallback
         const bot = await rt.createBot({ ...args, avatar: avatar === undefined ? undefined : { image: avatar }, model, workDir, effort: args.effort, section: args.section, createdBy: creator?.id, skillShortlist: args.skills, spec: args.spec }, self)
         return `Created ${bot.name}${workDir ? `, working in ${workDir}` : ''}. It is greeting the user now.`
       } catch (error) {
@@ -1275,7 +1267,7 @@ export function install(rt) {
       if (bot.id !== caller.id && !rt.canConfigureBot(bot.id, self)) return 'Only a Main Bot can change another Bot; the Bot itself and one of its managers may change it too. Leave out bot to change yourself, or ask a Main Bot with delegate_work.'
       try {
         const { name: newName, role, instructions, color, model, effort, section } = args
-        const namedModel = model ? await runnableModel(model) : undefined
+        const namedModel = model ? await rt.runnableModel(model) : undefined
         let image
         if (args.avatar !== undefined) {
           const input = typeof args.avatar === 'string' ? args.avatar.trim() : args.avatar
