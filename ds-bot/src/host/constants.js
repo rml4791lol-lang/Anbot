@@ -206,3 +206,10 @@ export const HISTORY_SCAN_PAGES = 10
 export const ASIDE_LIMIT = 'Answer cut off at the output limit.'
 
 export const STEER_CUT = 'ds-bot/steer'
+
+// The intent reader's lines in a chat. DSH reads a log back only with the event types it
+// knows, or with a record whose type starts with `plugin:` and that it marked ignorable as
+// it was written; a bare type of ours was taken as it was written and made the whole chat
+// unreadable at the next start (#152).
+export const INTENT_RECORD = 'plugin:anbot/intent'
+export const INTENT_CORRECTION_RECORD = 'plugin:anbot/intent-correction'
