@@ -685,3 +685,48 @@ test('the channel answers a status without an account service, and refuses its w
     assert.match(answer.error.message, /account service is not set up/)
   }
 })
+
+// A second window on the same team: the same store and the same route, a session of its own.
+const secondWindow = (services, baseUrl) => {
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl })
+  const rt = makeRt(services)
+  installAccount(rt)
+  return rt
+}
+
+test('a window that could not write reads the stored sign-in again before it asks, so a sign-in made meanwhile is kept', async (t) => {
+  const { account, rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const other = secondWindow(services, account.url)
+  other.readOnly = () => 'Another dsh has this Bot team open'
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, true)
+  // The window that holds the team signed in again meanwhile; what it stored is in the shared store.
+  assert.equal((await rt.accountSignIn(SIGN_IN)).signedIn, true)
+  // The second window comes to hold the team and asks again: it goes by what is stored now, not
+  // by the session it remembers, which the service refused.
+  other.readOnly = () => undefined
+  const back = await other.accountStatus({ fresh: true })
+  assert.equal(back.signedIn, true)
+  assert.equal(store.has(ACCOUNT_REFS.access), true)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), true)
+  assert.equal(store.has(ACCOUNT_REFS.email), true)
+  assert.equal((await providerOf(other)).key.configured, true)
+})
+
+test('a window that could not write ends the sign-in itself once it can, when the service still refuses what is stored', async (t) => {
+  const { account, rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const other = secondWindow(services, account.url)
+  other.readOnly = () => 'Another dsh has this Bot team open'
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, true)
+  assert.equal(store.has(ACCOUNT_REFS.access), true)
+  other.readOnly = () => undefined
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, false)
+  assert.equal(store.has(ACCOUNT_REFS.access), false)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), false)
+  assert.equal((await providerOf(other)).key.configured, false)
+})

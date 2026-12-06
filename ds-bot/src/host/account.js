@@ -510,6 +510,11 @@ export function install(rt) {
         } else {
           unread = true
           failedAt = Date.now()
+          // The service ended the sign-in and this window cannot write to end it. The window
+          // that can may have signed in again since this one read what is stored, so that is
+          // read again before the service is asked next: asked with the session this window
+          // remembers, it would end that sign-in.
+          if (error.expired === true) loaded = false
         }
       }
     }
