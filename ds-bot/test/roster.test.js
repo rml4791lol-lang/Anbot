@@ -840,6 +840,41 @@ test('a greeting stays held when a window answers a plain save with nothing but 
   assert.equal(sent.length, 0)
 })
 
+test('a hello the first Main Bot no longer needs is put back when the save that drops it is refused', async (t) => {
+  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  rt.botOf(chief).model = 'deepseek/deepseek-v4-flash'
+  const hello = { text: 'hello' }
+  rt.botOf(chief).kickoff = hello
+  rt.save = async (options) => {
+    if (options?.required !== true) return undefined
+    throw new Error('this window cannot write the team')
+  }
+  await assert.rejects(rt.releaseKickoff(rt.botOf(chief)), /cannot write the team/)
+  // Left as it is on disk: dropped by a window that can write, not sent twice.
+  assert.equal(rt.botOf(chief).kickoff, hello)
+  assert.equal(sent.length, 0)
+})
+
+test('a model change is saved though the greeting it would release stays held', async (t) => {
+  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const greeting = { afterUser: true, text: 'hello?' }
+  rt.botOf(chief).kickoff = greeting
+  // The team's lock is taken between the change's own save and the greeting's.
+  rt.save = async (options) => {
+    if (options?.required !== true) return undefined
+    throw new Error('this window cannot write the team')
+  }
+  const changed = await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  assert.equal(changed.ok, true, changed.error?.message)
+  assert.equal(rt.botOf(chief).model, 'deepseek/deepseek-v4-flash')
+  assert.equal(rt.botOf(chief).kickoff, greeting)
+  assert.equal(sent.length, 0)
+})
+
 test('the first Main Bot does not hold what reads the catalog while it waits for its model', async (t) => {
   const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
   t.after(stop)
