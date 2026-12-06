@@ -426,6 +426,16 @@ test('the Default mark, the tick and the pick stay on the open group\'s rows', (
   assert.deepEqual(picked, ['official/pro'])
 })
 
+test('a model that needs a key says so on its row', () => {
+  const account = [
+    { ref: 'account/m1', provider: 'account', providerName: 'Anbot', name: 'Anbot M1', needsKey: true },
+    { ref: 'account/m2', provider: 'account', providerName: 'Anbot', name: 'Anbot M2', needsKey: true },
+  ]
+  const tree = ModelRows({ roster: menuRoster([...account, ...menuModels]), current: undefined, onPick: () => {} })
+  const hints = row => Array.from(nodes(row, node => node.props?.className === 'bt-menu-hint'), node => node.children[0])
+  assert.deepEqual(modelRows(tree).map(hints), [['Default', 'Needs an API key'], ['Needs an API key']])
+})
+
 // ---- The greeting (the first screen of the first Main Bot) and the entrance ----
 const {
   createAccountStore, needsGreeting, quotaText, Greeting, Home, GREETING_CSS, BotMark, StarCluster, SPOTS, calmMotion, livelyMotion,

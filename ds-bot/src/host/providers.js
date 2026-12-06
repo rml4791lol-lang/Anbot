@@ -234,6 +234,30 @@ export function install(rt) {
     return missing
   }
 
+  const declaredModelsOf = (provider, profile) => (Array.isArray(profile?.models) ? profile.models : []).map(model => {
+    const id = typeof model === 'string' ? model : model?.id
+    if (typeof id !== 'string' || id.trim() === '') return undefined
+    return { id, ref: `${provider}/${id}`, name: typeof model?.name === 'string' && model.name.trim() !== '' ? model.name : id }
+  }).filter(Boolean)
+
+  // The models routes declare in their settings, by provider id. A keyless route lists
+  // none through the adapter, so the catalog offers these while the key is missing.
+  // Read straight from the settings, because providersView asks the catalog for models.
+  function declaredRoutes() {
+    const found = seams()
+    if (found === undefined) return new Map()
+    const map = sections(found.settings)
+    const llm = serviceOf(ctx, 'llm')
+    if (llm === undefined) return new Map()
+    const routes = new Map()
+    for (const entry of llm.listConfigurableProviders()) {
+      if (entry.settingsNs !== PI_AI) continue
+      const models = declaredModelsOf(entry.provider, profileOf(entry, map))
+      if (models.length > 0) routes.set(entry.provider, { name: entry.displayName, models })
+    }
+    return routes
+  }
+
   // The providers set up in DSH, with their models and key state, and the ones DSH
   // can add. A provider with no key and no models (DeepSeek's account route before a
   // sign-in) is left out.
@@ -263,11 +287,7 @@ export function install(rt) {
         && typeof profile.baseURL === 'string' && profile.baseURL !== ''
         && LISTABLE_PROTOCOLS.has(typeof profile.api === 'string' ? profile.api : 'openai-completions')
       const refreshable = listable && profileOf(entry, map, 'user') !== undefined
-      const declared = (Array.isArray(profile?.models) ? profile.models : []).map(model => {
-        const id = typeof model === 'string' ? model : model?.id
-        if (typeof id !== 'string' || id.trim() === '') return undefined
-        return { id, ref: `${entry.provider}/${id}`, name: typeof model?.name === 'string' && model.name.trim() !== '' ? model.name : id }
-      }).filter(Boolean)
+      const declared = declaredModelsOf(entry.provider, profile)
       providers.push({
         id: entry.provider,
         ...(entry.provider === CHATGPT_PROVIDER ? { auth: 'chatgpt' } : {}),
@@ -277,6 +297,7 @@ export function install(rt) {
         refreshable,
         key: ref === undefined ? null : { configured: info?.configured === true, writable: entry.provider !== CHATGPT_PROVIDER && info?.writable !== false },
         removable: entry.provider !== CHATGPT_PROVIDER && entry.settingsNs === PI_AI && profileOf(entry, map, 'user') !== undefined && profileOf(entry, map, 'base') === undefined,
+        ...(rt.packagedProvider === entry.provider ? { packaged: true } : {}),
         custom: entry.declared === true,
         ...(entry.error ? { error: entry.error } : {}),
       })
@@ -310,12 +331,16 @@ export function install(rt) {
   // `provider` from DSH's directory, or a route the user declares (`custom`) for an
   // endpoint DSH ships nothing about. The route goes in first, then its key, as DSH's
   // own Models page does it: a failed key write leaves a provider that asks for one.
+  // `askKey` on a custom route names its key reference when no key is given, so the
+  // route is listed from the start and only its credential is missing.
   async function addProvider(body) {
     await repairing
     const { settings, credentials } = usable()
     const provider = String(body.provider ?? '').trim()
     if (provider === CHATGPT_PROVIDER) throw invalid('Use ChatGPT sign-in to add this connection.')
     const custom = body.custom === true
+    const askKey = body.askKey === true
+    if (askKey && !custom) throw invalid('Only a custom route can ask for a key')
     const known = custom ? await knownCatalogModels() : undefined
     const map = sections(settings)
     const entry = entryOf(provider)
@@ -327,8 +352,9 @@ export function install(rt) {
     const ref = keyRefFor(provider)
     const info = await credentials.describe(ref)
     if (key !== undefined && info.writable === false) throw invalid(`The API key for ${provider} is set outside DS Bot and cannot be changed here`)
-    // A blank key keeps a key that is already there, else the provider's own sign-in.
-    const keyed = key !== undefined || info.configured === true
+    // A blank key keeps a key that is already there, else the provider's own sign-in;
+    // `askKey` keeps the reference so the key can be set later.
+    const keyed = key !== undefined || info.configured === true || askKey
     const profile = custom ? customProfile(body, known, protocolsOf(map.get(PI_AI))) : {}
     if (keyed) profile.apiKeyEnv = ref
     await settings.mutate(PI_AI, [{ op: 'set', path: entry?.settingsPath ?? ['providers', provider], value: profile }], map.get(PI_AI)?.revision)
@@ -456,5 +482,5 @@ export function install(rt) {
     return providersView()
   }
 
-  Object.assign(rt, { keyRefs, missingKeys, providersView, setProviderKey, clearProviderKey, addProvider, discoverModels, saveProviderModels, removeProvider })
+  Object.assign(rt, { keyRefs, missingKeys, declaredRoutes, providersView, setProviderKey, clearProviderKey, addProvider, discoverModels, saveProviderModels, removeProvider })
 }
