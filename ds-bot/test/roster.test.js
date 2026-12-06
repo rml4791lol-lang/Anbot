@@ -777,6 +777,23 @@ test('a first Main Bot is left as it was when the team\'s lock is taken between 
   assert.equal((await botIn(call, chief)).model, 'deepseek/deepseek-v4-flash')
 })
 
+test('a message the user waits behind is still answered when the adoption\'s wait for the first Main Bot\'s model fails', async (t) => {
+  const { call, stop, sent, warnings, ctx } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', { locale: 'zh-CN' })).value.mainBotId
+  runTurn(ctx, chief, 1, typed('hello?'), failed('MISSING_CREDENTIAL'))
+  await settle()
+  // The adoption's own wait, the bounded one, fails; the greeting's own wait is left as it is.
+  const wait = rt.waitForModel
+  rt.waitForModel = (bot, ms) => (ms === undefined ? wait(bot, ms) : Promise.reject(new Error('the adapter went away')))
+  await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
+  await until(() => sent.length > 0)
+  assert.equal((await botIn(call, chief)).waiting, undefined)
+  assert.equal(rt.botOf(chief).kickoff, undefined)
+  assert.equal(sent[0].message.source.role, 'kickoff')
+  assert.ok(warnings.some(line => /not ready/.test(line)))
+})
+
 test('a greeting that answers the user is sent with the Bot\'s model applied, whoever releases it', async (t) => {
   const { call, stop, sent, selected } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
   t.after(stop)

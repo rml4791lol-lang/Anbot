@@ -35601,7 +35601,8 @@ function ModelChoiceDock({ sessionId, useRoster, actions }) {
     if (shown && (!bot?.model || main && onAccount)) void actions.accountStore?.read();
   }, [shown, sessionId, Boolean(bot?.model), main, onAccount]);
   const models = modelsFor(roster.models);
-  const lost = Boolean(bot?.model) && !models.some((model) => model.ref === bot.model);
+  const routeKept = onAccount && (account?.modelCount ?? 0) > 0;
+  const lost = Boolean(bot?.model) && !routeKept && !models.some((model) => model.ref === bot.model);
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId);
   (0, import_react22.useEffect)(() => {
     if (greetNow) setGreeting(true);
@@ -35614,7 +35615,7 @@ function ModelChoiceDock({ sessionId, useRoster, actions }) {
   }
   const usable = models.filter((model) => !model.needsKey);
   const chosen = models.find((model) => model.ref === bot.model);
-  const firstChat = main && (bot.parts ?? []).length === 0;
+  const firstChat = main && bot.lastAt === void 0 && (bot.parts ?? []).length === 0;
   const keyFor = usable.length === 0 && actions.setProviderKey ? firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find((model) => model.needsKey) : void 0 : void 0;
   if (bot.model && keyFor === void 0 && (!lost || models.length === 0)) return null;
   const manage = manageModels(actions);

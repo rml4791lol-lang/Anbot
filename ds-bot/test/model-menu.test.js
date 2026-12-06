@@ -233,10 +233,11 @@ test('a first Main Bot whose own model has no API key is asked for that key whil
   // With a model that can run, nothing stands in the chat: the user chose the Bot's model on purpose.
   assert.equal(opened(chief, [{ ...keyless[0], needsKey: false }, keyless[1]]), null)
   assert.equal(opened(chief, [{ ...keyless[0] }, { ...keyless[1], needsKey: false }]), null)
-  // Another Bot, and the first Main Bot whose chat has earlier parts, have a failed turn to
-  // say what is missing.
+  // Another Bot, the first Main Bot whose chat has earlier parts, and the first Main Bot whose
+  // chat has a turn already, have a failed turn to say what is missing.
   assert.equal(opened({ id: 'writer', name: 'Writer', model: 'official/pro' }, keyless), null)
   assert.equal(opened(chief, keyless, ['earlier-part']), null)
+  assert.equal(opened({ ...chief, lastAt: 1, preview: 'hello' }, keyless), null)
 })
 
 test('a catalog that lists nothing says neither that a model is gone nor that a key is missing', () => {
@@ -740,6 +741,32 @@ test('where the account is set up, the first Main Bot without a model opens on t
   assert.ok(words(lost.tree).includes('flash is not available anymore.'))
   assert.equal(greetingOf(opened({ id: 'writer', name: 'Writer' }).tree), undefined)
   for (const view of views) view.unmount()
+})
+
+test('DSH lists no model of the account route once its key is gone; the chat still opens on the greeting while the route is there', () => {
+  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+  const opened = (status, listed) => {
+    const store = createAccountStore({ accountStatus: async () => status })
+    store.set(status)
+    const view = mount(ModelChoiceDock, {
+      sessionId: onRoute.id,
+      useRoster: select => select({ ready: true, byId: { chief: onRoute }, models: listed, mainBotId: 'chief' }),
+      useAccount: harnessAccount,
+      actions: { accountStore: store, refreshModels: async () => {}, updateBot: async () => {}, setProviderKey: () => {} },
+    })
+    view.render()
+    return { view, tree: view.render() }
+  }
+  const greetingOf = tree => nodes(tree, node => node.type === Greeting)[0]
+  // After a sign-out and a restart: no key anywhere, so DSH offers no model at all.
+  const kept = opened(statusOf({ modelCount: 2 }), [])
+  assert.ok(greetingOf(kept.tree))
+  kept.view.unmount()
+  // Another provider is set up and the account route itself is gone from the settings: the model is lost.
+  const gone = opened(statusOf({ modelCount: 0 }), models)
+  assert.equal(greetingOf(gone.tree), undefined)
+  assert.ok(words(gone.tree).includes('account-model-1 is not available anymore.'))
+  gone.view.unmount()
 })
 
 test('where the account is set up, the first Main Bot on the account route opens on the greeting, not on a card for a key', async () => {
