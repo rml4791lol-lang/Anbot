@@ -414,10 +414,10 @@ test('a start that was refused leaves one line; one that went ahead leaves the r
 
 test('the chat draws a workflow start through the review card and names the work while it starts', () => {
   const cells = readFileSync(new URL('../src/client/cells.js', import.meta.url), 'utf8')
-  assert.match(cells, /import \{ WorkflowReviewCell \} from '\.\/workflow-run\.js'/)
-  assert.match(cells, /case 'workflow': return \{ label: t\('Running a workflow'\), state: 'working' \}/)
-  assert.match(cells, /'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow'\]\)/)
-  assert.match(cells, /case 'workflow':\s+return h\(WorkflowReviewCell, \{ call, sessionId, useWork, actions \}\)/)
+  assert.match(cells, /import \{ WorkflowReviewCell, WorkflowRunReviewCell \} from '\.\/workflow-run\.js'/)
+  assert.match(cells, /case 'workflow':\s+case 'workflow_run': return \{ label: t\('Running a workflow'\), state: 'working' \}/)
+  assert.match(cells, /'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow', 'workflow_run'\]\)/)
+  assert.match(cells, /case 'workflow':\s+return h\(WorkflowReviewCell, \{ call, sessionId, useWork, actions \}\)\s+case 'workflow_run':\s+return h\(WorkflowRunReviewCell, \{ call, sessionId, useWork, actions \}\)/)
   const index = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
   assert.match(index, /shadow\('conversation\.chat\.node', \{ key: 'workflow-run', priority: BOT_PRIORITY, locale: 'chat', inject: face \}, WorkflowRunCell\)/)
   assert.match(index, /stopWorkflow: runId => call\('workflow-run-cancel', \{ runId \}\)/)

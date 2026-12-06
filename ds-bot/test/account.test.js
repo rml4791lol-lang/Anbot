@@ -1,0 +1,687 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { createRuntime } from '../index.js'
+import { install as installModels } from '../src/host/models.js'
+import { install as installProviders } from '../src/host/providers.js'
+import { ACCOUNT_PROVIDER, ACCOUNT_REFS, accountConfig, accountConfigFromEnv, install as installAccount } from '../src/host/account.js'
+import { MOCK_CODE, startMockAccount } from '../dev/mock-account.mjs'
+import { fakeContext } from './fake-ctx.js'
+import { removeHome } from './tmp-home.mjs'
+
+const CONFIG = { name: 'Test account', defaultModel: 'account-model-1' }
+const EMAIL = 'smoke@example.test'
+const SIGN_IN = { email: EMAIL, code: MOCK_CODE }
+const TEAM = {
+  version: 1,
+  revision: 1,
+  mainBotIds: ['m1'],
+  prefs: {},
+  bots: { m1: { id: 'm1', sessionId: 'm1', name: 'Anbot', role: '', instructions: '', createdAt: 1 } },
+  rooms: {},
+}
+
+// A DSH enough for providers.js and account.js: settings the route is written into,
+// credentials that can be read back as well as described, and the pi-ai directory. One set
+// of services serves several runtimes, the way one DSH serves a Host that restarts.
+function makeServices() {
+  const store = new Map()
+  const writes = []
+  let revision = 0
+  let pi = { user: {}, base: {} }
+  const piValue = () => ({ providers: { ...pi.base.providers, ...pi.user.providers } })
+  const routes = () => Object.keys(piValue().providers)
+  const services = {
+    settings: {
+      describe: () => [
+        { ns: 'llm-deepseek', revision: 0, value: {}, user: {}, base: {} },
+        { ns: 'llm-pi-ai', revision, value: piValue(), user: structuredClone(pi.user), base: structuredClone(pi.base) },
+      ],
+      mutate: async (ns, ops, expected) => {
+        if (expected !== revision) throw new Error(`settings namespace "${ns}" changed since it was read`)
+        const next = structuredClone(pi.user)
+        for (const op of ops) {
+          const parent = op.path.slice(0, -1).reduce((value, key) => (value[key] ??= {}), next)
+          if (op.op === 'set') parent[op.path.at(-1)] = op.value
+          else delete parent[op.path.at(-1)]
+        }
+        writes.push([ns, ops])
+        pi = { ...pi, user: next }
+        revision += 1
+      },
+    },
+    credentials: {
+      describe: async ref => ({ configured: store.has(ref), writable: true }),
+      resolve: async ref => (store.has(ref) ? { value: store.get(ref), source: 'file' } : undefined),
+      set: async (ref, value) => { store.set(ref, value); writes.push(['set', ref]) },
+      unset: async (ref) => { store.delete(ref); writes.push(['unset', ref]) },
+    },
+    llm: {
+      listProviders: () => [{ id: 'deepseek-official', name: 'DeepSeek' }, ...routes().map(id => ({ id, name: piValue().providers[id].displayName ?? id }))],
+      listModels: async (id) => (id === 'deepseek-official' ? [{ id: 'deepseek-flash' }] : piValue().providers[id]?.models ?? []),
+      listConfigurableProviders: () => [
+        { provider: 'deepseek-official', displayName: 'DeepSeek', settingsNs: 'llm-deepseek', settingsPath: [] },
+        ...routes().map(id => ({ provider: id, displayName: piValue().providers[id].displayName ?? id, settingsNs: 'llm-pi-ai', settingsPath: ['providers', id], declared: true })),
+      ],
+      discoverModels: async () => [],
+    },
+  }
+  return { services, store, writes }
+}
+
+function makeRt(services) {
+  const listeners = new Map()
+  const ctx = {
+    on(name, listener) { listeners.set(name, listener); return () => listeners.delete(name) },
+    get: name => services[name],
+    llm: services.llm,
+  }
+  const rt = {
+    ctx,
+    state: structuredClone(TEAM),
+    warned: [],
+    updates: [],
+    warn: (...args) => rt.warned.push(args),
+    save: async () => { rt.saves = (rt.saves ?? 0) + 1 },
+    botOf: id => rt.state.bots[id],
+    updateBot: async (id, patch) => {
+      if (patch.model !== undefined) { rt.state.bots[id].model = patch.model; rt.updates.push([id, patch.model]) }
+      return rt.state.bots[id]
+    },
+  }
+  installModels(rt)
+  installProviders(rt)
+  return rt
+}
+
+async function accountSetup(t, { config = {}, legacyCreate = false } = {}) {
+  const account = await startMockAccount({ legacyCreate })
+  // A test may close the service itself to see a host that cannot reach it.
+  t.after(() => account.close().catch(() => {}))
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url, ...config })
+  t.after(() => { delete process.env.ANBOT_ACCOUNT })
+  const dsh = makeServices()
+  const rt = makeRt(dsh.services)
+  installAccount(rt)
+  return { account, rt, ...dsh }
+}
+
+const providerOf = async rt => (await rt.providersView()).providers.find(provider => provider.id === ACCOUNT_PROVIDER)
+// Waits for the mock to hold a request, which is a moment the test cannot time itself.
+const until = async (condition) => {
+  for (let i = 0; i < 400 && !condition(); i += 1) await new Promise(resolve => setTimeout(resolve, 5))
+  assert.ok(condition(), 'not reached in time')
+}
+
+test('without ANBOT_ACCOUNT the account leaves the host as it was', () => {
+  delete process.env.ANBOT_ACCOUNT
+  const dsh = makeServices()
+  const rt = makeRt(dsh.services)
+  installAccount(rt)
+  assert.equal(rt.accountStatus, undefined)
+  assert.equal(rt.accountSignIn, undefined)
+  assert.deepEqual(dsh.writes, [])
+})
+
+test('a refused configuration is named and leaves the host as it was', () => {
+  process.env.ANBOT_ACCOUNT = '{bad json'
+  const dsh = makeServices()
+  const rt = makeRt(dsh.services)
+  installAccount(rt)
+  delete process.env.ANBOT_ACCOUNT
+  assert.equal(rt.accountStatus, undefined)
+  assert.match(String(rt.warned[0]?.[1]), /not JSON/)
+  assert.deepEqual(dsh.writes, [])
+})
+
+test('the address allows https, and http only on this machine', () => {
+  assert.deepEqual(accountConfig({ name: 'Anbot', baseUrl: 'https://account.example/', defaultModel: 'm1' }), { name: 'Anbot', baseUrl: 'https://account.example', defaultModel: 'm1' })
+  assert.equal(accountConfig({ name: 'Anbot', baseUrl: 'http://127.0.0.1:8871', defaultModel: 'm1' }).baseUrl, 'http://127.0.0.1:8871')
+  assert.throws(() => accountConfig({ name: 'Anbot', baseUrl: 'http://account.example', defaultModel: 'm1' }), /https/)
+  assert.throws(() => accountConfig({ name: 'Anbot', baseUrl: 'ftp://account.example', defaultModel: 'm1' }), /https/)
+  assert.throws(() => accountConfig({ name: '', baseUrl: 'https://account.example', defaultModel: 'm1' }), /name/)
+  assert.throws(() => accountConfig({ name: 'Anbot', baseUrl: 'https://account.example', defaultModel: '' }), /default model/)
+  assert.equal(accountConfigFromEnv({}), undefined)
+})
+
+test('before a sign-in nothing is set up and the status says so', async (t) => {
+  const { rt, store, writes } = await accountSetup(t)
+  const status = await rt.accountStatus()
+  assert.equal(status.configured, true)
+  assert.equal(status.name, 'Test account')
+  assert.equal(status.signedIn, false)
+  assert.equal(status.email, null)
+  assert.equal(status.quota, null)
+  assert.equal(status.keyConfigured, false)
+  assert.equal(status.ready, false)
+  assert.equal(status.step, null)
+  assert.equal(status.reason, 'Sign in to your account')
+  assert.deepEqual(status.model, { id: 'account-model-1', ref: 'anbot-account/account-model-1' })
+  // No route is made and nothing is kept until the user signs in.
+  assert.equal(await providerOf(rt), undefined)
+  assert.equal(store.size, 0)
+  assert.deepEqual(writes, [])
+})
+
+test('a code is sent to the email as it was typed, trimmed and in lower case', async (t) => {
+  const { account, rt } = await accountSetup(t)
+  assert.deepEqual(await rt.accountSendCode({ email: '  Smoke@Example.Test ' }), { sent: true })
+  const sent = account.bodies.find(entry => entry.path === '/api/account/session/code')
+  assert.deepEqual(sent?.body, { email: EMAIL })
+  await assert.rejects(rt.accountSendCode({ email: 'not-an-email' }), /email/)
+  await assert.rejects(rt.accountSendCode({}), /email/)
+})
+
+test('a code asked for too often is refused, and nothing is sent then', async (t) => {
+  const { account, rt } = await accountSetup(t)
+  for (let ask = 0; ask < 5; ask += 1) await rt.accountSendCode({ email: EMAIL })
+  await assert.rejects(rt.accountSendCode({ email: EMAIL }), /Too many codes/)
+  assert.equal(account.calls.filter(call => call.path === '/api/account/session/code').length, 6)
+})
+
+test('sign-in makes one credential, keys the route, lists the models and reads the real quota', async (t) => {
+  const { account, rt, store, writes } = await accountSetup(t)
+  const status = await rt.accountSignIn(SIGN_IN)
+  assert.equal(status.signedIn, true)
+  assert.equal(status.email, EMAIL)
+  assert.deepEqual(status.quota, { remaining: 750000, used: 250000, unit: 'USD', perUnit: 500000 })
+  assert.equal(status.modelCount, 2)
+  assert.equal(status.keyConfigured, true)
+  assert.equal(status.ready, true)
+  assert.equal(status.reason, undefined)
+  assert.equal(status.step, null)
+  // One credential in Anbot's name, one that neither expires nor has a quota of its own.
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+  const made = account.bodies.find(entry => entry.path === '/api/token/')
+  assert.deepEqual(made?.body, { name: 'Anbot', expired_time: -1, unlimited_quota: true })
+  // The route carries every model the service lists, the default first.
+  const provider = await providerOf(rt)
+  assert.equal(provider.name, 'Test account')
+  assert.equal(provider.custom, true)
+  assert.deepEqual(provider.declaredModels.map(model => model.id), ['account-model-1', 'account-model-2'])
+  assert.deepEqual(provider.key, { configured: true, writable: true })
+  assert.ok(writes.some(([ns, ops]) => ns === 'llm-pi-ai' && ops[0]?.value?.apiKeyEnv === 'ANBOT_ACCOUNT_API_KEY'))
+  // The user did not pick a model: the first Main Bot opens on the default, and so does the team.
+  assert.deepEqual(rt.updates, [['m1', 'anbot-account/account-model-1']])
+  assert.equal(rt.state.prefs.defaultBotModel, 'anbot-account/account-model-1')
+  // The session, the email and the credential's record are in DSH's credential store,
+  // never in the team's state.
+  assert.ok(store.has(ACCOUNT_REFS.access))
+  assert.ok(store.has(ACCOUNT_REFS.refresh))
+  assert.equal(store.get(ACCOUNT_REFS.email), EMAIL)
+  assert.deepEqual(JSON.parse(store.get(ACCOUNT_REFS.token)), { id: 1, created: true })
+  assert.equal(JSON.stringify(rt.state).includes('mock-'), false)
+  assert.equal(JSON.stringify(status).includes('mock-'), false)
+  assert.equal(JSON.stringify(status).includes('sk-'), false)
+})
+
+test('a Bot that already runs on a model is left alone', async (t) => {
+  const { rt } = await accountSetup(t)
+  rt.state.bots.m1.model = 'deepseek-official/deepseek-flash'
+  await rt.accountSignIn(SIGN_IN)
+  assert.deepEqual(rt.updates, [])
+  assert.equal(rt.state.bots.m1.model, 'deepseek-official/deepseek-flash')
+  assert.equal(rt.state.prefs.defaultBotModel, 'anbot-account/account-model-1')
+})
+
+test('while it runs, the status names the step that is on', async (t) => {
+  const { rt } = await accountSetup(t)
+  const seen = []
+  let done = false
+  const pending = rt.accountSignIn(SIGN_IN).finally(() => { done = true })
+  for (let round = 0; round < 2000 && !done; round += 1) {
+    const { step } = await rt.accountStatus()
+    if (step !== null && seen.at(-1) !== step) seen.push(step)
+    await new Promise(resolve => setImmediate(resolve))
+  }
+  await pending
+  // The steps come in order; a fast one may be over between two looks.
+  assert.deepEqual(['code', 'models', 'quota'].filter(step => seen.includes(step)), seen)
+  assert.deepEqual(seen.slice(0, 2), ['code', 'models'])
+  assert.equal((await rt.accountStatus()).step, null)
+})
+
+test('a wrong code stores nothing, makes no route and says why', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  await assert.rejects(rt.accountSignIn({ email: EMAIL, code: '000000' }), /code is wrong/)
+  assert.equal(store.size, 0)
+  assert.deepEqual(account.tokens, [])
+  assert.equal(await providerOf(rt), undefined)
+  assert.equal(rt.state.prefs.defaultBotModel, undefined)
+  assert.deepEqual(rt.updates, [])
+  assert.equal((await rt.accountStatus()).signedIn, false)
+})
+
+test('an older service that returns the credential in the create answer is used too', async (t) => {
+  const { account, rt } = await accountSetup(t, { legacyCreate: true })
+  const status = await rt.accountSignIn(SIGN_IN)
+  assert.equal(status.ready, true)
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+  assert.equal(account.calls.filter(call => /\/api\/token\/\d+\/key$/.test(call.path)).length, 0)
+})
+
+test('signing out removes the credential Anbot made, clears the key and forgets the sign-in', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  const status = await rt.accountSignOut()
+  assert.equal(status.signedIn, false)
+  assert.equal(status.keyConfigured, false)
+  assert.equal(status.email, null)
+  assert.equal(status.quota, null)
+  assert.equal(status.reason, 'Sign in to your account')
+  assert.deepEqual(account.tokens, [])
+  // The route itself stays, so the Bots find their models again on the next sign-in, and
+  // with it the note of the address it was made for.
+  for (const ref of Object.values(ACCOUNT_REFS).filter(ref => ref !== ACCOUNT_REFS.route)) assert.equal(store.has(ref), false, ref)
+  assert.equal((await providerOf(rt)).key.configured, false)
+  const again = await rt.accountSignIn(SIGN_IN)
+  assert.equal(again.ready, true)
+  assert.deepEqual(account.tokens, [{ id: 2, name: 'Anbot' }])
+})
+
+test('a credential made elsewhere is used but left alone on signing out', async (t) => {
+  const { account, rt } = await accountSetup(t)
+  // Anbot on another computer made it: the record of that is not here.
+  await rt.accountSignIn(SIGN_IN)
+  await rt.accountSignOut()
+  // The first sign-in removed its own; make one as another computer would, then sign in here.
+  const made = await fetch(`${account.url}/api/account/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(SIGN_IN) })
+  const access = (await made.json()).data.access_token
+  await fetch(`${account.url}/api/token/`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${String(access)}` }, body: JSON.stringify({ name: 'Anbot', expired_time: -1, unlimited_quota: true }) })
+  const status = await rt.accountSignIn(SIGN_IN)
+  assert.equal(status.ready, true)
+  assert.deepEqual(account.tokens, [{ id: 2, name: 'Anbot' }])
+  await rt.accountSignOut()
+  assert.deepEqual(account.tokens, [{ id: 2, name: 'Anbot' }])
+  assert.equal((await providerOf(rt)).key.configured, false)
+})
+
+test('an expired session is renewed; an expired renewal signs out', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  const renewed = await rt.accountStatus({ fresh: true })
+  assert.equal(renewed.signedIn, true)
+  assert.deepEqual(renewed.quota, { remaining: 750000, used: 250000, unit: 'USD', perUnit: 500000 })
+  assert.ok(account.calls.some(call => call.path === '/api/account/session/refresh'))
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const ended = await rt.accountStatus({ fresh: true })
+  assert.equal(ended.signedIn, false)
+  assert.equal(ended.quota, null)
+  assert.equal(ended.keyConfigured, false)
+  assert.equal(store.has(ACCOUNT_REFS.access), false)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), false)
+  // The credential could not be removed without a session: its record stays, so the next
+  // sign-in finds it and a sign-out removes it then.
+  assert.deepEqual(JSON.parse(store.get(ACCOUNT_REFS.token)), { id: 1, created: true })
+  const back = await rt.accountSignIn(SIGN_IN)
+  assert.equal(back.ready, true)
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+  await rt.accountSignOut()
+  assert.deepEqual(account.tokens, [])
+})
+
+test('a service that fails keeps the sign-in and shows no quota of an earlier read', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.fail('/api/user/self', 503)
+  const broken = await rt.accountStatus({ fresh: true })
+  assert.equal(broken.signedIn, true)
+  assert.equal(broken.email, EMAIL)
+  assert.equal(broken.quota, null)
+  assert.equal(broken.ready, true)
+  assert.equal(broken.reason, undefined)
+  // Nothing of the sign-in is deleted by a read that failed: a refresh token cannot be made
+  // again without a new code. (A finished setup keeps no reason.)
+  for (const ref of Object.values(ACCOUNT_REFS).filter(ref => ref !== ACCOUNT_REFS.pending)) assert.equal(typeof store.get(ref), 'string', ref)
+  account.heal()
+  assert.deepEqual((await rt.accountStatus({ fresh: true })).quota, { remaining: 750000, used: 250000, unit: 'USD', perUnit: 500000 })
+})
+
+test('a renewal that fails keeps the sign-in; one the service refuses ends it', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.fail('/api/account/session/refresh', 503)
+  const kept = await rt.accountStatus({ fresh: true })
+  assert.equal(kept.signedIn, true)
+  assert.equal(kept.quota, null)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), true)
+  account.fail('/api/account/session/refresh', 401)
+  const ended = await rt.accountStatus({ fresh: true })
+  assert.equal(ended.signedIn, false)
+  assert.equal(ended.keyConfigured, false)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), false)
+})
+
+test('a host that cannot reach the service keeps the sign-in', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  await account.close()
+  const offline = await rt.accountStatus({ fresh: true })
+  assert.equal(offline.signedIn, true)
+  assert.equal(offline.email, EMAIL)
+  assert.equal(offline.quota, null)
+  assert.equal(offline.ready, true)
+  assert.equal(offline.keyConfigured, true)
+  for (const ref of Object.values(ACCOUNT_REFS).filter(ref => ref !== ACCOUNT_REFS.pending)) assert.equal(typeof store.get(ref), 'string', ref)
+})
+
+test('another address signs the first account out before it signs in', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  const firstKey = store.get('ANBOT_ACCOUNT_API_KEY')
+  // A wrong code for another address costs the account that is signed in nothing.
+  await assert.rejects(rt.accountSignIn({ email: 'second@example.test', code: '000000' }), /code is wrong/)
+  assert.equal((await rt.accountStatus()).email, EMAIL)
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+  const second = await rt.accountSignIn({ email: 'second@example.test', code: MOCK_CODE })
+  assert.equal(second.signedIn, true)
+  assert.equal(second.email, 'second@example.test')
+  // The first account's credential went with its sign-in; the second has its own, and the
+  // route runs on it.
+  assert.deepEqual(account.tokens, [{ id: 2, name: 'Anbot' }])
+  assert.deepEqual(JSON.parse(store.get(ACCOUNT_REFS.token)), { id: 2, created: true })
+  assert.notEqual(store.get('ANBOT_ACCOUNT_API_KEY'), firstKey)
+})
+
+test('two sign-ins at once make one credential', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  const [first, second] = await Promise.all([rt.accountSignIn(SIGN_IN), rt.accountSignIn(SIGN_IN)])
+  assert.equal(first.ready, true)
+  assert.equal(second.ready, true)
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+  assert.deepEqual(JSON.parse(store.get(ACCOUNT_REFS.token)), { id: 1, created: true })
+})
+
+test('a setup that did not finish is not called ready after a restart', async (t) => {
+  const account = await startMockAccount()
+  t.after(() => account.close().catch(() => {}))
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url })
+  t.after(() => { delete process.env.ANBOT_ACCOUNT })
+  const dsh = makeServices()
+  const first = makeRt(dsh.services)
+  installAccount(first)
+  account.fail('/v1/models', 503)
+  const status = await first.accountSignIn(SIGN_IN)
+  assert.equal(status.signedIn, true)
+  assert.equal(status.ready, false)
+  assert.equal(status.reason, 'The model list could not be read')
+  assert.equal(dsh.store.get(ACCOUNT_REFS.pending), 'The model list could not be read')
+  account.heal()
+  const second = makeRt(dsh.services)
+  installAccount(second)
+  const again = await second.accountStatus()
+  assert.equal(again.ready, false)
+  assert.equal(again.reason, 'The model list could not be read')
+  const done = await second.accountPrepare()
+  assert.equal(done.ready, true)
+  assert.equal(dsh.store.has(ACCOUNT_REFS.pending), false)
+  assert.deepEqual(second.updates, [['m1', 'anbot-account/account-model-1']])
+})
+
+test('a retry that fails keeps a reason, and a later read does not call the setup ready', async (t) => {
+  const account = await startMockAccount()
+  t.after(() => account.close().catch(() => {}))
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url })
+  t.after(() => { delete process.env.ANBOT_ACCOUNT })
+  const dsh = makeServices()
+  const first = makeRt(dsh.services)
+  installAccount(first)
+  account.fail('/v1/models', 503)
+  await first.accountSignIn(SIGN_IN)
+  account.heal()
+  const second = makeRt(dsh.services)
+  installAccount(second)
+  // The retry fails where the credential is found, before the models are read. As after a
+  // sign-in, it ends with a status that says why, not with an error.
+  account.fail('/api/token/', 503)
+  const failed = await second.accountPrepare()
+  assert.equal(failed.signedIn, true)
+  assert.equal(failed.ready, false)
+  assert.equal(failed.reason, 'The account service did not answer')
+  account.heal()
+  const kept = await second.accountStatus()
+  assert.equal(kept.ready, false)
+  assert.equal(kept.reason, 'The account service did not answer')
+  assert.equal(dsh.store.get(ACCOUNT_REFS.pending), 'The account service did not answer')
+  assert.deepEqual(second.updates, [])
+  const done = await second.accountPrepare()
+  assert.equal(done.ready, true)
+  assert.equal(dsh.store.has(ACCOUNT_REFS.pending), false)
+  assert.deepEqual(second.updates, [['m1', 'anbot-account/account-model-1']])
+})
+
+test('a sign-in the service ends while it is being set up is over, and the caller hears why', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  // The code is accepted, and the first read after it is refused as an ended sign-in is.
+  account.hold('/api/user/self')
+  const signing = rt.accountSignIn(SIGN_IN)
+  await until(() => account.held.includes('/api/user/self'))
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  account.release('/api/user/self')
+  await assert.rejects(signing, /sign-in expired/)
+  const after = await rt.accountStatus()
+  assert.equal(after.signedIn, false)
+  assert.equal(after.keyConfigured, false)
+  for (const ref of [ACCOUNT_REFS.access, ACCOUNT_REFS.refresh, ACCOUNT_REFS.email, ACCOUNT_REFS.pending]) assert.equal(store.has(ref), false, ref)
+})
+
+test('a quota that could not be read is asked for again after a rest, and a setup that reads it leaves nothing unread', async (t) => {
+  const { account, rt } = await accountSetup(t)
+  const reads = () => account.calls.filter(call => call.path === '/api/user/self').length
+  const QUOTA = { remaining: 750000, used: 250000, unit: 'USD', perUnit: 500000 }
+  // At the sign-in itself: the models are the account's, and only the quota is missing.
+  account.fail('/api/user/self', 503)
+  const signed = await rt.accountSignIn(SIGN_IN)
+  assert.equal(signed.ready, true)
+  assert.equal(signed.quota, null)
+  assert.equal(signed.reason, undefined)
+  // After a failure, a read that is not asked for fresh waits; one that is asks at once.
+  account.heal()
+  const before = reads()
+  assert.equal((await rt.accountStatus()).quota, null)
+  assert.equal(reads(), before)
+  assert.deepEqual((await rt.accountStatus({ fresh: true })).quota, QUOTA)
+  // A read that failed, then a setup that reads the quota again.
+  account.fail('/api/user/self', 503)
+  assert.equal((await rt.accountStatus({ fresh: true })).quota, null)
+  account.heal()
+  assert.equal((await rt.accountPrepare()).ready, true)
+  assert.deepEqual((await rt.accountStatus()).quota, QUOTA)
+})
+
+test('a status read that the service answers after another sign-in changes nothing of it', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  // The first account's read is on its way when the user signs in as another address. What
+  // comes back is the first account's: it does not stand in for the second's.
+  account.hold('/api/user/self')
+  const stale = rt.accountStatus({ fresh: true })
+  await until(() => account.held.includes('/api/user/self'))
+  const second = await rt.accountSignIn({ email: 'second@example.test', code: MOCK_CODE })
+  assert.equal(second.email, 'second@example.test')
+  account.release('/api/user/self')
+  await stale
+  const shown = await rt.accountStatus()
+  assert.equal(shown.signedIn, true)
+  assert.equal(shown.email, 'second@example.test')
+  // A read of the second account's that fails the way an ended sign-in does, after the user
+  // signed out and in as a third: the third keeps its session and the route keeps its key.
+  account.hold('/api/user/self')
+  const failing = rt.accountStatus({ fresh: true })
+  await until(() => account.held.includes('/api/user/self'))
+  await rt.accountSignOut()
+  const third = await rt.accountSignIn({ email: 'third@example.test', code: MOCK_CODE })
+  assert.equal(third.ready, true)
+  account.expireAccessTokens()
+  account.fail('/api/account/session/refresh', 403)
+  account.release('/api/user/self')
+  await failing
+  account.heal()
+  assert.equal((await providerOf(rt)).key.configured, true)
+  assert.equal(store.has(ACCOUNT_REFS.access), true)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), true)
+  const after = await rt.accountStatus({ fresh: true })
+  assert.equal(after.signedIn, true)
+  assert.equal(after.email, 'third@example.test')
+})
+
+test('a route made for another address of the service is made anew, with or without a record of its address', async (t) => {
+  const account = await startMockAccount()
+  t.after(() => account.close().catch(() => {}))
+  const dsh = makeServices()
+  const route = async () => (await dsh.services.settings.describe()).find(ns => ns.ns === 'llm-pi-ai').value.providers[ACCOUNT_PROVIDER]
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url })
+  t.after(() => { delete process.env.ANBOT_ACCOUNT })
+  const other = account.url.replace('127.0.0.1', 'localhost')
+  for (const recorded of [true, false]) {
+    process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url })
+    dsh.store.delete(ACCOUNT_REFS.route)
+    const first = makeRt(dsh.services)
+    installAccount(first)
+    await first.accountSignIn(SIGN_IN)
+    assert.equal((await route()).baseURL, `${account.url}/v1`)
+    // A later build names the same service at another address. An older one made the route
+    // without recording its address.
+    if (!recorded) dsh.store.delete(ACCOUNT_REFS.route)
+    process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: other })
+    const later = makeRt(dsh.services)
+    installAccount(later)
+    const status = await later.accountSignIn(SIGN_IN)
+    assert.equal(status.ready, true)
+    assert.equal((await route()).baseURL, `${other}/v1`)
+    assert.equal(dsh.store.get(ACCOUNT_REFS.route), other)
+  }
+  // The same credential, found again; none was made.
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+})
+
+test('after a restart the account is still signed in and nothing is made again', async (t) => {
+  const account = await startMockAccount()
+  t.after(() => account.close())
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url })
+  t.after(() => { delete process.env.ANBOT_ACCOUNT })
+  const dsh = makeServices()
+  const first = makeRt(dsh.services)
+  installAccount(first)
+  await first.accountSignIn(SIGN_IN)
+  const second = makeRt(dsh.services)
+  installAccount(second)
+  const status = await second.accountStatus()
+  assert.equal(status.signedIn, true)
+  assert.equal(status.email, EMAIL)
+  assert.equal(status.ready, true)
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+  assert.equal(account.calls.filter(call => call.path === '/api/account/session').length, 1)
+})
+
+test('a quota is shown the way the service shows it, or as plain units', async (t) => {
+  const { account, rt } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.setQuota(1_250_000, 0)
+  account.setDisplay(false)
+  const status = await rt.accountStatus({ fresh: true })
+  assert.deepEqual(status.quota, { remaining: 1250000, used: 0, unit: 'tokens', perUnit: null })
+})
+
+test('a default model the service does not list changes no Bot and gives a reason', async (t) => {
+  const { rt } = await accountSetup(t, { config: { defaultModel: 'absent-model' } })
+  const status = await rt.accountSignIn(SIGN_IN)
+  assert.equal(status.signedIn, true)
+  assert.equal(status.ready, false)
+  assert.equal(status.reason, 'The default model is not on this account')
+  assert.equal(rt.state.prefs.defaultBotModel, undefined)
+  assert.deepEqual(rt.updates, [])
+  assert.equal(rt.state.bots.m1.model, undefined)
+  // The route is there with the models the service does list, ready for the user to pick.
+  assert.deepEqual((await providerOf(rt)).declaredModels.map(model => model.id), ['account-model-1', 'account-model-2'])
+})
+
+test('signing in again brings the key back and sets the default model on the Bot', async (t) => {
+  const { rt } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  await rt.accountSignOut()
+  const status = await rt.accountPrepare().catch(error => error.message)
+  // Without a sign-in there is nothing to set up again.
+  assert.equal(typeof status, 'string')
+  assert.match(status, /Sign in first/)
+  await rt.accountSignIn(SIGN_IN)
+  assert.equal((await rt.accountPrepare()).ready, true)
+  assert.equal((await providerOf(rt)).key.configured, true)
+})
+
+// The channel is where "user only" and "not on a reading host" are enforced.
+function runtimeSetup(t, env) {
+  const home = mkdtempSync(join(tmpdir(), 'dsb-account-'))
+  writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
+  t.after(() => removeHome(home))
+  process.env.DSH_HOME = home
+  if (env === undefined) delete process.env.ANBOT_ACCOUNT
+  else process.env.ANBOT_ACCOUNT = env
+  t.after(() => { delete process.env.ANBOT_ACCOUNT; delete process.env.DSH_HOME })
+  const dsh = makeServices()
+  const ctx = fakeContext({ services: { settings: dsh.services.settings, credentials: dsh.services.credentials, llm: dsh.services.llm } })
+  // providers.js reads `ctx.llm` directly as well as through the service.
+  ctx.llm = dsh.services.llm
+  const rt = createRuntime(ctx, { home })
+  return { ctx, home, rt }
+}
+
+test('the channel refuses account writes from a remote device and from a reading host', async (t) => {
+  const account = await startMockAccount()
+  t.after(() => account.close())
+  const { ctx, rt } = runtimeSetup(t, JSON.stringify({ ...CONFIG, baseUrl: account.url }))
+  t.after(() => ctx.dispose())
+  const remote = await rt.channelCall('account-sign-in', SIGN_IN, undefined, true)
+  assert.equal(remote.ok, false)
+  assert.equal(remote.error.message, 'The account is set up on the computer')
+  // A reading host may read the status but not touch the account.
+  rt.readOnly = () => 'Another dsh has this Bot team open'
+  const read = await rt.channelCall('account-status', {})
+  assert.equal(read.ok, true)
+  assert.equal(read.value.configured, true)
+  const refused = await rt.channelCall('account-send-code', { email: EMAIL })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error.message, 'Another dsh has this Bot team open')
+})
+
+test('a remote device and a reading host end no sign-in, and the device asks the service for nothing new', async (t) => {
+  const account = await startMockAccount()
+  t.after(() => account.close().catch(() => {}))
+  const { ctx, rt } = runtimeSetup(t, JSON.stringify({ ...CONFIG, baseUrl: account.url }))
+  t.after(() => ctx.dispose())
+  await rt.channelCall('account-sign-in', SIGN_IN)
+  const reads = () => account.calls.filter(call => call.path === '/api/user/self').length
+  const before = reads()
+  const remote = await rt.channelCall('account-status', { fresh: true }, undefined, true)
+  assert.equal(remote.value.signedIn, true)
+  assert.equal(reads(), before)
+  // Even a service that has ended the sign-in makes a reading host delete nothing: the host
+  // that holds the Bot team does that.
+  rt.readOnly = () => 'Another dsh has this Bot team open'
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const kept = await rt.channelCall('account-status', { fresh: true })
+  assert.equal(kept.value.signedIn, true)
+  assert.equal(kept.value.quota, null)
+  assert.equal(typeof (await ctx.get('credentials').resolve(ACCOUNT_REFS.access))?.value, 'string')
+})
+
+test('the channel answers a status without an account service, and refuses its writes', async (t) => {
+  const { ctx, rt } = runtimeSetup(t, undefined)
+  t.after(() => ctx.dispose())
+  const status = await rt.channelCall('account-status', {})
+  assert.equal(status.ok, true)
+  assert.equal(status.value.configured, false)
+  assert.equal(status.value.signedIn, false)
+  for (const [endpoint, body] of [['account-send-code', { email: EMAIL }], ['account-sign-in', SIGN_IN], ['account-sign-out', {}]]) {
+    const answer = await rt.channelCall(endpoint, body)
+    assert.equal(answer.ok, false, endpoint)
+    assert.match(answer.error.message, /account service is not set up/)
+  }
+})

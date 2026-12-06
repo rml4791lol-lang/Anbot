@@ -7,7 +7,7 @@ import { SPRING_LIST, SPRING_SHAPE, reducedMotion, spring } from './motion.js'
 import { useEscape } from './overlay-hooks.js'
 import { elapsedLabel } from './text.js'
 import { trapDialogFocus } from './team-activity.js'
-import { RunActions, StopButton, fmtCount, memberLook, memberNote, phaseLabel, reasonLabel, runLabel, runTone, useRun } from './workflow-run.js'
+import { RunActions, StopButton, argText, fmtCount, hashPrefix, memberLook, memberNote, phaseLabel, reasonLabel, runLabel, runTone, sourceLabel, useRun } from './workflow-run.js'
 
 // The larger surfaces of a workflow run, all reading the same run: the right panel
 // (L2), the monitor view (L3) and the run detail (L3b). The chat card says what is
@@ -121,54 +121,77 @@ function RunFiles({ run }) {
     h('span', { className: 'bt-rp-file-main' }, h('span', { className: 'bt-rp-file-name' }, fileLabel(path)), h('span', { className: 'bt-rp-file-path' }, path)))))
 }
 
+// A definition with a required parameter that has no default cannot start without input,
+// and this panel has no fields: its row leaves the start to the Bot.
+const takesArguments = def => Object.entries(def?.params ?? {})
+  .some(([, spec]) => spec?.required === true && !Object.hasOwn(spec ?? {}, 'default'))
+
 // Saved workflows on disk, runnable again for this Bot or removable with one confirm.
 function SavedWorkflows({ botId, actions }) {
   const [list, setList] = useState([])
   const [armed, setArmed] = useState(null)
+  const keyOf = def => `${def.source}:${def.preset ?? ''}:${def.id}`
   useEffect(() => {
     let active = true
-    const read = () => void call('workflow-definitions').then((items) => {
+    // The project scope is this Bot's working folder, so the list is read for this Bot.
+    const read = () => void call('workflow-definitions', { botId }).then((items) => {
       if (active && Array.isArray(items)) setList(items)
     }).catch(() => {})
     read()
     definitionReaders.add(read)
     return () => { active = false; definitionReaders.delete(read) }
-  }, [])
+  }, [botId])
   useEffect(() => {
     if (armed === null) return undefined
     const timer = setTimeout(() => setArmed(null), 3000)
     return () => clearTimeout(timer)
   }, [armed])
   if (list.length === 0) return null
-  const remove = async (id) => {
+  // Two scopes can hold the same id; the source names the file to remove.
+  const remove = async (def) => {
     try {
-      await call('workflow-definition-remove', { id })
+      await call('workflow-definition-remove', { id: def.id, botId, source: def.source, ...(def.preset === undefined ? {} : { preset: def.preset }) })
       definitionsChanged()
       setArmed(null)
     } catch { setArmed(null) }
   }
-  return sect(t('Saved workflows'), h('div', { className: 'bt-rp-saved' }, list.map(def => h('div', { key: def.id, className: 'bt-rp-saved-row' },
-    h('div', { className: 'bt-rp-saved-main' },
-      h('span', { className: 'bt-rp-saved-name', title: `${def.id}.wf.js` }, def.name),
-      def.description ? h('span', { className: 'bt-rp-saved-desc' }, def.description) : null,
-      def.phases?.length > 0 ? h('span', { className: 'bt-rp-saved-meta' }, t('{count} phases', { count: def.phases.length })) : null),
-    h('div', { className: 'bt-rp-saved-acts' },
-      actions.workflowRunDefinition === undefined ? null : h('button', {
-        type: 'button', className: 'bt-soft bt-soft-sm',
-        onClick: () => void actions.workflowRunDefinition(def.id, botId),
-      }, t('Run')),
-      h('button', {
-        type: 'button', className: 'bt-soft bt-soft-sm bt-run-danger', 'data-armed': armed === def.id || undefined,
-        onClick: () => { if (armed !== def.id) { setArmed(def.id); return } void remove(def.id) },
-      }, armed === def.id ? t('Confirm delete') : t('Delete')))))))
+  return sect(t('Saved workflows'), h('div', { className: 'bt-rp-saved' }, list.map((def) => {
+    const key = keyOf(def)
+    return h('div', { key, className: 'bt-rp-saved-row' },
+      h('div', { className: 'bt-rp-saved-main' },
+        h('span', { className: 'bt-rp-saved-name', title: `${def.id}.wf.js` }, def.name),
+        def.description ? h('span', { className: 'bt-rp-saved-desc' }, def.description) : null,
+        h('span', { className: 'bt-rp-saved-meta' }, sourceLabel(def.source), ' · ', h('span', { className: 'bt-rp-saved-hash' }, hashPrefix(def.hash))),
+        def.phases?.length > 0 ? h('span', { className: 'bt-rp-saved-meta' }, t('{count} phases', { count: def.phases.length })) : null),
+      h('div', { className: 'bt-rp-saved-acts' },
+        actions.workflowRunDefinition === undefined ? null : takesArguments(def)
+          ? h('span', { className: 'bt-rp-saved-hint' }, t('Needs arguments; ask the Bot to run it.'))
+          : h('button', {
+            type: 'button', className: 'bt-soft bt-soft-sm',
+            onClick: () => void actions.workflowRunDefinition(def.id, botId, def.source, def.preset),
+          }, t('Run')),
+        // A product recipe is read-only: the host refuses to remove it, so no button.
+        def.source === 'product' ? null : h('button', {
+          type: 'button', className: 'bt-soft bt-soft-sm bt-run-danger', 'data-armed': armed === key || undefined,
+          onClick: () => { if (armed !== key) { setArmed(key); return } void remove(def) },
+        }, armed === key ? t('Confirm delete') : t('Delete'))))
+  })))
 }
 
 // What the script declared about itself, and the script itself, read-only.
 function RunDefinition({ run, bot, actions }) {
   const [copied, setCopied] = useState(false)
   const phases = (run.phases ?? []).map(phase => phase.title)
-  const source = run.definitionId ? `${t('Saved workflow')} (${run.definitionId}.wf.js)` : t('This run')
-  const facts = [[t('Name'), run.name || t('Workflow')], [t('Phases'), phases.length > 0 ? phases.join(' → ') : t('No phases were declared')], [t('Source'), source]]
+  // A run started by name knows its definition's scope and content hash; one saved from
+  // a run knows its id; anything else is the run's own script.
+  const source = run.definitionSource !== undefined
+    ? [sourceLabel(run.definitionSource), run.definitionHash === undefined ? '' : hashPrefix(run.definitionHash)].filter(Boolean).join(' · ')
+    : run.definitionId ? `${t('Saved workflow')} (${run.definitionId}.wf.js)` : t('This run')
+  const args = run.args !== null && typeof run.args === 'object' && !Array.isArray(run.args)
+    ? Object.entries(run.args).map(([name, value]) => `${name}: ${argText(value)}`).join(', ')
+    : undefined
+  const facts = [[t('Name'), run.name || t('Workflow')], [t('Phases'), phases.length > 0 ? phases.join(' → ') : t('No phases were declared')], [t('Source'), source],
+    ...(args === undefined ? [] : [[t('Parameters'), args]])]
   const copy = async () => { setCopied(await copyText(run.script ?? '')); setTimeout(() => setCopied(false), 1500) }
   return h('div', { className: 'bt-rp-def' },
     facts.map(([name, value]) => h('dl', { key: name, className: 'bt-rp-kv' }, h('dt', null, name), h('dd', { title: value }, value))),
@@ -522,7 +545,9 @@ export const RUN_PANEL_CSS = `
 .bt-rp-saved-name{font-size:12px;line-height:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-rp-saved-desc{font-size:11px;line-height:16px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bt-rp-saved-meta{font-size:10px;line-height:14px;color:var(--bt-ink-3)}
+.bt-rp-saved-hash{font-family:var(--bt-mono)}
 .bt-rp-saved-acts{display:flex;align-items:center;gap:4px;flex:none}
+.bt-rp-saved-hint{font-size:10px;line-height:14px;color:var(--bt-ink-3);white-space:nowrap}
 /* Save workflow dialog. */
 .bt-rs{width:min(440px,100%)}
 .bt-rs-head{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 16px;border-bottom:.5px solid var(--bt-line)}

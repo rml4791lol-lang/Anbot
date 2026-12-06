@@ -77,3 +77,13 @@ cannot stand in for the chat; the mock answers each request on its own timer, no
 - Leave the bench's ports free for others; use one pair per concurrent bench and stop it.
 - Child prompts include the repository's `AGENTS.md`, so any mock trigger that matches
   a common English word can fire on workflow children as well.
+- A product recipe belongs to a Bot made from its professional preset: `workflow-runs.js` lists
+  and mounts a preset's recipes only for a Bot that records that preset (`scopesFor`), and the
+  roster mounts them when it makes the Bot. The bench's Chief has no preset, so the recipe steps
+  make a Bot from `docs-knowledge`, run the recipe on it and delete it again. When a step fails
+  right after a merge, read the two merged branches' rules before the host: on 2026-12-06 one
+  branch's smoke mounted the recipe on any Bot while another's unit tests tie it to the Bot's
+  own preset.
+- `DSH_HARNESS` must be a checkout at the version `ds-bot/dev/harness/package.json` pins. The
+  checkout beside the repository can be older; it still starts the bench, and the run then
+  measures the plugin against a DSH it was not written for. Compare the two versions first.

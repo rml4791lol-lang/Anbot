@@ -8,7 +8,7 @@
 //
 // `--out <file>` writes a normalized transcript (names instead of ids, sorted where the
 // order depends on timing), so two runs, before and after a refactor, can be diffed.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -354,11 +354,12 @@ const workMark = mockLog().length
 // The size has a window set by the prompt: the first round must carry the part past the
 // check line, while the turn condensing keeps whole, with the prompt, tools and workspace
 // instructions, stays under it. With CONTEXT_WINDOW=100000 and CHECK_RATIO=0.45 the check
-// line is 41,400 tokens. At 19k the first round ends 3,044 above it and the first condense
-// lands 3,790 below. The passing run's mock log then shows round 2 at 42,181 mock tokens
-// starting a second condense that also stays in place, and round 3 at 43,550 with no
-// further check before this step. #94's tool descriptions added 964 characters (~241
-// tokens) to every prompt, so a change in tool text must move this size.
+// line is 41,400 tokens. At 19k the first round ends about 3,278 tokens above it and the
+// first condense lands about 3,556 below (#71's two workflow tools added 234 mock tokens
+// to every prompt, and #73's `bot-workflow` segment, #84's expect_skills parameter and
+// #113's reading add more: the measured rounds move with every change in tool or prompt
+// text). The passing run's mock log then shows round 2 starting a second condense that
+// also stays in place, and round 3 with no further check inside this step.
 for (const round of [1, 2, 3]) {
   await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 19 阶段未完 第${round}节`))
 }
@@ -507,6 +508,23 @@ await step('uninstalling the failed MCP clears its runtime status', () => send(c
     ?? expect(!(await extensionsOf(chief())).some(item => item.id === brokenName), 'the uninstalled MCP still appears in the runtime view')
 })
 
+// The skill ledger: the ticket declares an expected skill, the receiver does not load
+// it, and its row carries both the miss and the shortlist snapshot taken at dispatch.
+await step('a work declaring expected skills records the miss', async () => {
+  const coder = botNamed('Coder')
+  await api('update-bot', { id: coder.id, skills: [{ name: skillName, purpose: 'check the smoke skill' }] })
+  await send(chief().id, `派技能 ${coder.name}: 写一句话总结今天的进度 | ${skillName}`)
+  return { coderId: coder.id }
+}, async ({ coderId } = {}) => {
+  const rows = await api('skill-ledger', { botId: coderId })
+  const row = rows.find(item => item.expectSkills.includes(skillName))
+  return expect(row !== undefined, `no ledger row among ${rows.length}`)
+    ?? expect(row.given.includes(skillName), `the snapshot lost the shortlist (${JSON.stringify(row.given)})`)
+    ?? expect(row.loaded.length === 0, `the receiver loaded ${JSON.stringify(row.loaded)}`)
+    ?? expect(row.missed.includes(skillName), `the miss was not judged (${JSON.stringify(row.missed)})`)
+    ?? expect(row.outcome !== 'open', `the work did not settle (${row.outcome})`)
+})
+
 await step('Chief runs a background task forked from its own chat and receives the report', async () => {
   await send(chief().id, '调用 task_start {"title":"后台冒烟","brief":"检查上下文并回报"}')
   const deadline = Date.now() + 25_000
@@ -592,15 +610,21 @@ await step('peer Bot messaging a busy Bot spawns a bot-handoff task without swit
   await send(botNamed('Coder').id, '转告 Chief：并行核对接口')
   const deadline = Date.now() + 25_000
   let peerTask
+  // Read the foreground when the peer task settles, not after the slow turn ends:
+  // that turn's own context check may switch the part afterwards, which says nothing
+  // about whether the peer's message did.
+  let fgAfter = fgBefore
   while (Date.now() < deadline) {
     const view = await api('state')
     const chiefView = view.bots?.find(item => item.id === chief().id)
     peerTask = (chiefView?.tasks ?? []).slice(beforeCount).find(item => item.origin === 'bot-handoff')
-    if (peerTask?.status === 'completed') break
+    if (peerTask?.status === 'completed') {
+      fgAfter = chiefView?.sessionId ?? chief().id
+      break
+    }
     await sleep(300)
   }
   await settle()
-  const fgAfter = chief().sessionId ?? chief().id
   return { fgBefore, fgAfter, peerTask }
 }, ({ fgBefore, fgAfter, peerTask }, calls) => {
   const outputs = calls.flatMap(call => call.out ?? []).filter(block => block.type === 'text').map(block => block.text)
@@ -650,25 +674,25 @@ await step('group member runs a background task in a group chat and reports back
 // other turn, so a run of two readers settles in about a second.
 const SURVEY_SCRIPT = SURVEY.script
 const workflowOrder = (name, script, phases, extra = {}) => `调用 workflow ${JSON.stringify({ script, meta: { name, description: `Smoke workflow ${name}`, phases }, ...extra })}`
-const pendingWorkflow = async () => (await api('state')).work?.approvals?.find(entry => entry.tool === 'workflow')
 const chiefRuns = () => api('workflow-runs', { botId: chief().id })
 const chiefSession = () => chief().sessionId ?? chief().id
-const runViewOf = run => api('workflow-run', { runId: run.id, sessionId: chiefSession() })
+const runViewOf = (run, sessionId = chiefSession()) => api('workflow-run', { runId: run.id, sessionId })
 // A pending approval shows as activity, so these steps do not settle until it is answered.
-async function awaitApproval() {
+async function awaitApproval(tool = 'workflow') {
   const deadline = Date.now() + 20_000
   let approval
   while (Date.now() < deadline && !approval) {
-    approval = await pendingWorkflow()
+    approval = (await api('state')).work?.approvals?.find(entry => entry.tool === tool)
     if (!approval) await sleep(300)
   }
   return approval
 }
-async function runUntil(match, ms = 30_000) {
+// The runs of one Bot (the Chief's by default) until one of them matches.
+async function runUntil(match, ms = 30_000, botId = chief().id) {
   const deadline = Date.now() + ms
   let found
   while (Date.now() < deadline && !found) {
-    found = (await chiefRuns()).find(match)
+    found = (await api('workflow-runs', { botId })).find(match)
     if (!found) await sleep(300)
   }
   return found
@@ -774,11 +798,11 @@ await step('a run is saved as a workflow file that runs again and goes away when
   const saved = await api('workflow-run-save', { runId: survey.id, sessionId: chiefSession(), name: 'Smoke survey', description: 'Read two notes' })
   const clash = await api('workflow-run-save', { runId: survey.id, sessionId: chiefSession(), name: 'Smoke survey' })
   const listed = await api('workflow-definitions')
-  const started = await api('workflow-run-again', { definitionId: 'smoke-survey', botId: chief().id })
+  const started = await api('workflow-run-again', { definitionId: 'smoke-survey', botId: chief().id, source: 'global' })
   const settled = await runUntil(run => run.id === started.id && run.status !== 'running')
   const file = existsSync(workflowFile) ? readFileSync(workflowFile, 'utf8') : null
-  const removed = await api('workflow-definition-remove', { id: 'smoke-survey' })
-  const gone = await api('workflow-definition-remove', { id: 'smoke-survey' }).then(() => 'removed', error => error.message)
+  const removed = await api('workflow-definition-remove', { id: 'smoke-survey', source: 'global' })
+  const gone = await api('workflow-definition-remove', { id: 'smoke-survey', source: 'global' }).then(() => 'removed', error => error.message)
   return { saved, clash, listed, settled, file, removed, gone, exists: existsSync(workflowFile) }
 }, ({ saved, clash, listed, settled, file, removed, gone, exists }) => {
   const row = state().workflow.runs.find(entry => entry.id === settled?.id)
@@ -790,11 +814,369 @@ await step('a run is saved as a workflow file that runs again and goes away when
     ?? expect(removed?.removed === true && gone !== 'removed' && exists === false, `remove ${JSON.stringify(removed)}, then ${gone}, exists ${exists}`)
 })
 
+// A mounted workflow run by name: the definition lives in the global folder, `workflow_run`
+// resolves it from the mount, and the confirmation card carries the name, description,
+// parameters, source and content hash.
+const namedMeta = {
+  name: 'smoke-named',
+  description: 'Read two notes by name',
+  whenToUse: 'When two notes need reading',
+  phases: SURVEY.meta.phases,
+  params: { topics: { type: 'array', required: true } },
+}
+const namedFile = join(HOME, 'bot', 'workflows', 'smoke-named.wf.js')
+let namedMount
+await step('a saved workflow is mounted on Chief by name', async () => {
+  mkdirSync(join(HOME, 'bot', 'workflows'), { recursive: true })
+  writeFileSync(namedFile, `/* anbot-workflow\n${JSON.stringify(namedMeta, null, 2)}\n*/\n${SURVEY_SCRIPT}\n`)
+  const definitions = await api('workflow-definitions', { botId: chief().id })
+  const entry = definitions.find(item => item.name === 'smoke-named')
+  namedMount = await api('workflow-mount', { botId: chief().id, name: 'smoke-named', mode: 'catalog' })
+  return { definitions, entry, mount: namedMount, mounts: await api('workflow-mounts', { botId: chief().id }) }
+}, ({ definitions, entry, mount, mounts }) => {
+  return expect(entry?.source === 'global' && entry?.hash?.length === 64, `definition ${JSON.stringify(entry)}`)
+    ?? expect(definitions.filter(item => item.name === 'smoke-named').length === 1, 'the name is listed once')
+    ?? expect(mount?.source === 'global' && mount?.mode === 'catalog' && mount?.valid === true && mount?.hash === entry?.hash, `mount ${JSON.stringify(mount)}`)
+    ?? expect(mounts.length === 1 && mounts[0].name === 'smoke-named' && mounts[0].hash === entry?.hash, `mounts ${JSON.stringify(mounts)}`)
+})
+
+await step('Chief runs the mounted workflow by name after the user confirms', async () => {
+  await send(chief().id, `调用 workflow_run ${JSON.stringify({ name: 'smoke-named', args: { topics: ['alpha', 'beta'] } })}`)
+  const approval = await awaitApproval('workflow_run')
+  const rowsBefore = state().workflow?.runs ?? []
+  if (!approval) return { approval }
+  await api('approval-answer', { id: approval.id, choice: 'allow' })
+  const run = await runUntil(entry => entry.name === 'smoke-named' && entry.status !== 'running')
+  return { approval, rowsBefore, run, view: run ? await runViewOf(run) : null }
+}, ({ approval, rowsBefore, run, view }, calls) => {
+  const card = approval?.detail?.workflow
+  const row = state().workflow?.runs.find(entry => entry.id === run?.id)
+  return expect(approval?.tool === 'workflow_run' && approval?.reason.includes('smoke-named'), `approval ${JSON.stringify(approval)}`)
+    ?? expect(card?.name === 'smoke-named' && card?.description === namedMeta.description && card?.source === 'global' && card?.hash === namedMount?.hash, `card ${JSON.stringify(card)}`)
+    ?? expect(JSON.stringify(card?.args) === JSON.stringify({ topics: ['alpha', 'beta'] }) && card?.params?.topics?.required === true, `card parameters ${JSON.stringify(card?.args)}`)
+    ?? expect(!rowsBefore.some(entry => entry.name === 'smoke-named'), 'a run was recorded before the user agreed')
+    ?? expect(run?.status === 'completed', `the run did not complete: ${JSON.stringify(run)}`)
+    ?? expect(shapeOf(view) === 'Read,done,2,2;Write,done,0,0', `phases ${shapeOf(view)}`)
+    ?? expect(row?.definitionId === 'smoke-named' && row?.definitionSource === 'global' && row?.definitionHash === namedMount?.hash, `index row ${JSON.stringify(row)}`)
+    ?? expect(JSON.stringify(row?.args) === JSON.stringify({ topics: ['alpha', 'beta'] }) && JSON.stringify(view?.args) === JSON.stringify(row?.args), `run input ${JSON.stringify(row?.args)}`)
+    ?? expect(view?.definitionId === 'smoke-named' && view?.definitionHash === namedMount?.hash, 'the run view lost the definition')
+    ?? expect(saidLine(calls, /工作流已经在后台跑了。/) && saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the start and the finish')
+})
+
+// The authoring skill and a product recipe: the Bot loads the guide, then a product recipe runs
+// by name. A product recipe follows its Bot's professional preset (the roster mounts a preset's
+// recipes when it makes the Bot), and the bench's Chief was made without one, so the recipe is
+// a Bot of its own, made from that preset. It uses only the base engine hooks, so the mock's
+// plain-text children drive it to completion.
+const authoringSkill = join(ROOT, 'ds-bot', 'src', 'host', 'skills', 'anbot-workflow-authoring', 'SKILL.md')
+const authoringBytes = readFileSync(authoringSkill, 'utf8').length
+await step('Chief loads the workflow authoring skill', async () => {
+  const before = mockLog().length
+  let entries = []
+  await send(chief().id, '调用 skill {"name":"anbot-workflow-authoring"}')
+  for (let deadline = Date.now() + 20_000; Date.now() < deadline; await sleep(300)) {
+    entries = mockLog().slice(before)
+    if (entries.length >= 2 && entries.some(entry => (entry.out ?? []).some(block => block.type === 'tool_use' && block.name === 'skill'))) break
+  }
+  const asked = entries.flatMap(entry => entry.out ?? []).some(block => block.type === 'tool_use' && block.name === 'skill' && block.input?.name === 'anbot-workflow-authoring')
+  const grew = (entries.at(-1)?.tokens ?? 0) - (entries[0]?.tokens ?? 0)
+  return { asked, grew, authoringBytes, entries }
+}, ({ asked, grew, authoringBytes }) => {
+  return expect(asked, 'the Bot did not ask for the authoring skill')
+    ?? expect(grew >= Math.floor(authoringBytes / 6), `the skill body did not reach the model (grew ${grew} tokens for ${authoringBytes} bytes)`)
+})
+
+const recipeName = 'collect-merge-verify-sources'
+const recipeArgs = { question: 'What changed in the docs?', sources: ['docs/a.md', 'docs/b.md'] }
+const recipeBot = await api('create-bot', { name: 'Archivist', role: 'Librarian', instructions: 'Keep the documentation.', preset: 'docs-knowledge' })
+let recipeMount
+await step('a Bot made from a professional preset starts with that preset\'s product recipe in its catalog', async () => ({
+  preset: recipeBot?.preset, mounts: await api('workflow-mounts', { botId: recipeBot.id }),
+}), ({ preset, mounts }) => {
+  return expect(preset === 'docs-knowledge', `the Bot's preset ${JSON.stringify(preset)}`)
+    ?? expect(mounts.some(item => item.name === recipeName && item.preset === 'docs-knowledge' && item.valid === true), `the recipe is not among the Bot's mounts: ${JSON.stringify(mounts)}`)
+})
+
+await step('a product recipe from a professional preset is mounted in the catalog', async () => {
+  recipeMount = await api('workflow-mount', { botId: recipeBot.id, name: recipeName, mode: 'catalog', source: 'product', preset: 'docs-knowledge' })
+  return { mount: recipeMount, mounts: await api('workflow-mounts', { botId: recipeBot.id }) }
+}, ({ mount, mounts }) => {
+  return expect(mount?.source === 'product' && mount?.preset === 'docs-knowledge' && mount?.valid === true && mount?.mode === 'catalog', `recipe mount ${JSON.stringify(mount)}`)
+    ?? expect(mounts.some(item => item.name === recipeName && item.preset === 'docs-knowledge'), 'the recipe is not in the Bot mounts')
+})
+
+await step('a Bot runs the product recipe of its preset by name and it completes', async () => {
+  await send(recipeBot.id, `调用 workflow_run ${JSON.stringify({ name: recipeName, args: recipeArgs })}`)
+  const approval = await awaitApproval('workflow_run')
+  if (!approval) return { approval }
+  await api('approval-answer', { id: approval.id, choice: 'allow' })
+  const run = await runUntil(entry => entry.name === recipeName && entry.status !== 'running', 60_000, recipeBot.id)
+  return { approval, run, view: run ? await runViewOf(run, recipeBot.sessionId ?? recipeBot.id) : null }
+}, ({ approval, run, view }, calls) => {
+  const row = state().workflow?.runs.find(entry => entry.id === run?.id)
+  const card = approval?.detail?.workflow
+  const phases = 'Collect from each source,done,2,2;Merge the notes,done,1,1;Check each source,done,2,2;Report,done,0,0'
+  return expect(approval?.tool === 'workflow_run' && approval?.reason.includes(recipeName), `approval ${JSON.stringify(approval)}`)
+    ?? expect(card?.source === 'product' && card?.preset === 'docs-knowledge' && card?.hash === recipeMount?.hash, `card ${JSON.stringify(card)}`)
+    ?? expect(card?.params?.question?.required === true && JSON.stringify(card?.args) === JSON.stringify(recipeArgs), `card parameters ${JSON.stringify(card)}`)
+    ?? expect(run?.status === 'completed', `the recipe did not complete: ${JSON.stringify(run)}`)
+    ?? expect(shapeOf(view) === phases, `phases ${shapeOf(view)}`)
+    ?? expect(row?.definitionId === recipeName && row?.definitionSource === 'product' && row?.definitionPreset === 'docs-knowledge' && row?.definitionHash === recipeMount?.hash, `index row ${JSON.stringify(row)}`)
+    ?? expect(saidLine(calls, /工作流已经在后台跑了。/) && saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the recipe start and finish')
+})
+await api('delete-bot', { id: recipeBot.id })
+
+await step('a group chat is not offered workflow_run', () => send(capabilityRoom.id, `@Chief 调用 workflow_run ${JSON.stringify({ name: 'smoke-named' })}`), async (_value, calls) => {
+  const called = calls.some(call => (call.out ?? []).some(block => block.type === 'tool_use' && block.name === 'workflow_run'))
+  return expect(saidLine(calls, /The tool workflow_run is not in my tool list\./), 'no member said the tool is missing')
+    ?? expect(!called, 'a member called workflow_run in a group')
+    ?? expect((await api('state')).work.approvals.every(entry => entry.tool !== 'workflow_run'), 'a group round left a workflow_run approval')
+})
+
 await step('a group chat is not offered the workflow tool', () => send(capabilityRoom.id, workflowOrder('smoke-group', 'return 1', [{ title: 'Read' }], { run_in_background: true }).replace('调用', '@Chief 调用')), async (_value, calls) => {
   const called = calls.some(call => (call.out ?? []).some(block => block.type === 'tool_use' && block.name === 'workflow'))
   return expect(saidLine(calls, /The tool workflow is not in my tool list\./), 'no member said the tool is missing')
     ?? expect(!called, 'a member called workflow in a group')
     ?? expect((await api('state')).work.approvals.every(entry => entry.tool !== 'workflow'), 'a group round left a workflow approval')
+})
+
+// Scheduled workflows (#72): a task bound in Settings starts its workflow when DSH
+// delivers the reminder, without a model turn or a confirmation card. A reminder DSH's
+// own schedule tool makes has no binding, so its turn is an ordinary reminder where the
+// model may not start a workflow.
+const scheduledMeta = {
+  name: 'smoke-scheduled',
+  description: 'Read two notes on a schedule',
+  phases: SURVEY.meta.phases,
+  params: { topics: { type: 'array', default: ['alpha'] } },
+}
+const scheduledFile = join(HOME, 'bot', 'workflows', 'smoke-scheduled.wf.js')
+mkdirSync(join(HOME, 'bot', 'workflows'), { recursive: true })
+writeFileSync(scheduledFile, `/* anbot-workflow\n${JSON.stringify(scheduledMeta, null, 2)}\n*/\n${SURVEY_SCRIPT}\n`)
+
+let scheduledTaskId
+await step('a scheduled task bound to a workflow starts it by itself', async () => {
+  const at = new Date(Date.now() + 5000).toISOString()
+  const made = await api('schedule-create', {
+    target: chief().id, title: 'Scheduled survey', prompt: 'Start the scheduled survey',
+    when: { kind: 'at', at },
+    workflow: { name: 'smoke-scheduled', args: { topics: ['alpha', 'beta'] } },
+  })
+  const listed = made.tasks.find(task => task.title === 'Scheduled survey')
+  scheduledTaskId = listed?.id
+  const run = await runUntil(entry => entry.name === 'smoke-scheduled' && entry.status !== 'running', 90_000)
+  const row = run === undefined ? undefined : state().workflow?.runs.find(entry => entry.id === run.id)
+  // A one-time task ends with its delivery; its binding follows on the change DSH
+  // publishes for that delivery.
+  for (const deadline = Date.now() + 15_000; Date.now() < deadline && scheduledTaskId !== undefined && state().scheduleWorkflows?.[scheduledTaskId] !== undefined;) await sleep(300)
+  const view = await api('schedules')
+  // The Bot's report of the finished run is a turn of its own, which starts after the run's
+  // record is closed: the calls are read once everything is quiet, as in every other step.
+  return { listed, run, row, view, binding: scheduledTaskId === undefined ? undefined : state().scheduleWorkflows?.[scheduledTaskId] }
+}, ({ listed, run, row, view, binding }, calls) => {
+  const early = calls.filter(call => call.session === chiefSession() && Date.parse(call.t) < (row?.at ?? 0))
+  const shown = view.tasks.find(task => task.id === scheduledTaskId)
+  return expect(listed?.workflow?.name === 'smoke-scheduled' && JSON.stringify(listed.workflow.args) === JSON.stringify({ topics: ['alpha', 'beta'] }), `the list lost the workflow: ${JSON.stringify(listed)}`)
+    ?? expect(run?.status === 'completed', `the scheduled run did not complete: ${JSON.stringify(run)}`)
+    ?? expect(row?.by === 'user' && row?.definitionId === 'smoke-scheduled' && row?.definitionSource === 'global' && row?.definitionHash?.length === 64, `the run record ${JSON.stringify(row)}`)
+    ?? expect(early.length === 0, `the Bot ran ${early.length} model turn(s) before the run started`)
+    ?? expect(!(state().work?.approvals ?? []).some(entry => entry.tool === 'workflow' || entry.tool === 'workflow_run'), 'a start waited for a confirmation card')
+    ?? expect(binding === undefined && shown?.workflow === undefined, 'the ended task still carries its binding')
+    ?? expect(saidLine(calls, /工作流跑完了：completed。$/), 'the Bot did not report the finished run')
+})
+
+await step('a scheduled reminder’s turn cannot start a workflow from the model', async () => {
+  const at = new Date(Date.now() + 5000).toISOString()
+  const made = await api('schedule-create', {
+    target: chief().id, title: 'Scheduled refusal', prompt: workflowOrder('smoke-scheduled-denied', 'return 1', [{ title: 'Read' }], { run_in_background: true }),
+    when: { kind: 'at', at },
+  })
+  const mark = mockLog().length
+  const deadline = Date.now() + 90_000
+  let refused = false
+  while (Date.now() < deadline && !refused) {
+    refused = mockLog().slice(mark).some(call => (call.out ?? []).some(block => block.type === 'text' && /工作流没启动/.test(block.text)))
+    if (!refused) await sleep(300)
+  }
+  return { made, refused }
+}, ({ refused }, calls) => {
+  const runs = state().workflow?.runs ?? []
+  return expect(refused, 'the scheduled reminder did not reach the Bot')
+    ?? expect(!runs.some(entry => entry.name === 'smoke-scheduled-denied'), 'a refused start left a run')
+    ?? expect((state().work?.approvals ?? []).every(entry => entry.tool !== 'workflow'), 'a refused start left an approval')
+    ?? expect(saidLine(calls, /工作流没启动：[\s\S]*scheduled reminder/i), 'the Bot did not report the refusal')
+})
+
+// Intent reader (#113): ordinary chat is recorded as one line and makes no card; a task
+// makes a card with the six fields, and the work delegated from that turn carries it.
+// A correction wins over the card's first words, and the daily cap stops the call.
+let intentCard
+const recentIntent = (before) => Object.values(state().intents ?? {})
+  .filter(intent => !before.has(intent.id))
+  .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))[0]
+const workWithIntent = intentId => [...Object.values(state().works ?? {}), ...Object.values(state().closedWorks ?? {})]
+  .find(work => work?.intent?.id === intentId)
+await step('intent reader: ordinary chat records one line, not a card', async () => {
+  // The earlier smoke steps have left their own reads; give this block room before
+  // it tests the cap on purpose.
+  await api('intent-set', { on: true, tokensPerDay: 100_000 })
+  const before = new Set(Object.keys(state().intents ?? {}))
+  await send(chief().id, '你好呀，今天心情不错')
+  let fresh
+  for (const deadline = Date.now() + STEP_TIMEOUT_MS; Date.now() < deadline && fresh === undefined; await sleep(200)) {
+    fresh = recentIntent(before)
+  }
+  const chat = await api('chat', { botId: chief().id })
+  return { fresh, cards: chat.items.filter(item => item.kind === 'intent' && !before.has(item.id)) }
+}, ({ fresh, cards }) => expect(fresh?.kind === 'chat', `the record is ${fresh?.kind ?? 'missing'}`)
+  ?? expect(cards.length === 0, `a card appeared for chat (${cards.length})`))
+
+await step('intent reader: a task makes a card with six fields and its work carries it', async () => {
+  const before = new Set(Object.keys(state().intents ?? {}))
+  await send(chief().id, '转告 Writer：慢慢做 3，把这周进度整理成一页')
+  let found
+  for (const deadline = Date.now() + STEP_TIMEOUT_MS; Date.now() < deadline && found === undefined; await sleep(200)) {
+    const intent = recentIntent(before)
+    if (intent?.kind !== 'task') continue
+    const chat = await api('chat', { botId: chief().id })
+    const card = chat.items.findLast(item => item.kind === 'intent' && item.id === intent.id)
+    const work = workWithIntent(intent.id)
+    if (card !== undefined && work !== undefined) found = { intent, card, work }
+  }
+  intentCard = found?.intent
+  return found ?? {}
+}, ({ intent, card, work }) => expect(intent?.kind === 'task' && card !== undefined, 'no task card')
+  ?? expect(typeof intent.wants === 'string' && intent.wants !== '' && typeof intent.object === 'string', 'the card has no wants or object')
+  ?? expect(Array.isArray(intent.constraints) && Array.isArray(intent.missing) && Array.isArray(intent.risks) && Array.isArray(card.constraints) && Array.isArray(card.missing) && Array.isArray(card.risks), 'the card lists are missing')
+  ?? expect(intent.lead !== null && state().mainBotIds.includes(intent.lead.botId), `the lead is not a Main Bot: ${JSON.stringify(intent.lead)}`)
+  ?? expect(intent.tokens > 0, `the card counted ${intent.tokens} tokens`)
+  ?? expect(work?.intent?.id === intent.id && work.intent.wants === intent.wants && work.intent.lead.botId === intent.lead.botId, 'the work does not carry the card'))
+
+await step('intent reader: a correction wins on the card and on the work', async () => {
+  const id = intentCard.id
+  const text = '不是本周，是下周；做成一页表格'
+  const answer = await api('intent-correct', { intentId: id, text })
+  const work = workWithIntent(id)
+  // The chat comes in pages, newest first: once enough messages follow the card it sits on an
+  // earlier page, so the pages are turned until it is found.
+  let card
+  let cursor
+  for (let pages = 0; card === undefined && pages < 20; pages++) {
+    const page = await api('chat', { botId: chief().id, cursor })
+    card = page.items.findLast(item => item.kind === 'intent' && item.id === id)
+    cursor = page.cursor
+    if (cursor === null || cursor === undefined) break
+  }
+  return { answer, work, card, text }
+}, ({ answer, work, card, text }) => expect(answer.intent.corrected === true && answer.intent.corrections.includes(text), 'the correction was not kept on the intent')
+  ?? expect(work?.intent?.corrected === true && work.intent.corrections.includes(text), 'the work did not take the correction')
+  ?? expect(card?.corrected === true && card.corrections.includes(text), 'the card does not show the correction'))
+
+await step('intent reader: the daily cap stops the call', async () => {
+  await api('intent-set', { on: true, tokensPerDay: 1 })
+  const before = new Set(Object.keys(state().intents ?? {}))
+  const mark = mockLog().length
+  await send(chief().id, '转告 Writer：把这周的进度整理成一页')
+  const deadline = Date.now() + STEP_TIMEOUT_MS
+  while (Date.now() < deadline && mockLog().length === mark) await sleep(200)
+  return { fresh: recentIntent(before), capped: state().intent.tokensPerDay }
+}, ({ fresh, capped }) => expect(capped === 1, `the limit is ${capped}`)
+  ?? expect(fresh === undefined, 'the reader ran after its limit'))
+
+await step('intent reader: turned off, it does not run', async () => {
+  await api('intent-set', { on: false })
+  const before = new Set(Object.keys(state().intents ?? {}))
+  const mark = mockLog().length
+  await send(chief().id, '你好呀，今天心情不错')
+  const deadline = Date.now() + STEP_TIMEOUT_MS
+  while (Date.now() < deadline && mockLog().length === mark) await sleep(200)
+  return { fresh: recentIntent(before), on: state().intent.on }
+}, ({ fresh, on }) => expect(on === false, 'the switch is not off')
+  ?? expect(fresh === undefined, 'the reader ran while off'))
+
+// #112: a lead goes through its six steps on the real bench. The mock scripts one
+// tool call per message; the Goal, the work order, the watch fact and the report are
+// the host's own records, so the acceptance is derived from them, not asserted from
+// a flag. The professional Bot Scout is given to Lead at creation.
+let leadId
+let scoutId
+await step('the user makes Lead a lead and gives it Scout', async () => {
+  const lead = await api('create-bot', { name: 'Lead', role: '负责人', instructions: 'Lead the release line.' })
+  leadId = lead.id
+  await api('set-main', { id: lead.id, main: true })
+  const scout = await api('create-bot', { name: 'Scout', role: '检查', instructions: 'Check release lists.', managers: [lead.id] })
+  scoutId = scout.id
+  return { lead: lead.id, scout: scout.id }
+}, async ({ lead, scout }) => {
+  const current = state()
+  const view = await api('state')
+  const acceptance = await api('lead-acceptance', { botId: lead })
+  const leadRow = view.bots.find(item => item.id === lead)
+  return expect(current.mainBotIds.length === 2 && current.mainBotIds[1] === lead, `Main Bots ${current.mainBotIds.length}`)
+    ?? expect(current.bots[scout]?.managers?.[0] === lead, 'Scout is not managed by Lead')
+    // A lead without a shortlist stays without one: a shortlist hides every profile
+    // skill it does not name. The leading skill reaches the lead through its provider.
+    ?? expect(current.bots[lead].skillShortlist === undefined, 'a shortlist was made for Lead')
+    ?? expect(current.bots[scout].skillShortlist === undefined, 'Scout has a shortlist')
+    ?? expect(leadRow?.leadAccepted === false, 'an empty lead already reads as accepted')
+    ?? expect(acceptance.accepted === false && acceptance.missing.length === 6, `acceptance ${JSON.stringify(acceptance).slice(0, 120)}`)
+})
+
+const leadChat = () => botNamed('Lead').sessionId ?? botNamed('Lead').id
+// The leading skill is the lead's: its provider answers a lead's Session and nobody else's.
+await step('Lead sees the leading skill', () => send(leadChat(), '查能力 anbot-leading'), (_value, calls) => {
+  const report = reportOf(calls, 'Lead')
+  return expect(/技能 anbot-leading（/.test(report ?? ''), `Lead reported ${report}`)
+})
+await step('Scout does not see the leading skill', () => send(botNamed('Scout').sessionId ?? botNamed('Scout').id, '查能力 anbot-leading'), (_value, calls) => {
+  const report = reportOf(calls, 'Scout')
+  return expect(report?.endsWith(seesNothing) === true, `Scout reported ${report}`)
+})
+await step('lead step 1: takes the goal and drafts it', () => send(leadChat(), '负责人六步 1'), (_value, calls) => {
+  const own = state().bots[leadId].goal
+  return expect(own?.status === 'drafting' && own.title === '发布检查', `goal ${JSON.stringify(own).slice(0, 100)}`)
+    ?? expect(calls.some(call => call.out?.some(block => block.type === 'tool_use' && block.name === 'lead_goal')), 'the lead did not call lead_goal')
+})
+await step('lead step 2: writes a two-stage own Goal', () => send(leadChat(), '负责人六步 2'), () => {
+  const own = state().bots[leadId].goal
+  return expect(own?.status === 'active', `goal ${own?.status}`)
+    ?? expect(own.stages.length === 2, `stages ${own.stages?.length}`)
+    ?? expect(own.stages.every(stage => stage.tasks.length > 0 && stage.tasks.every(task => task.botId === scoutId)), 'a stage has no task for Scout')
+})
+await step('lead step 3: assigns the task with a work order', () => send(leadChat(), '负责人六步 3'), () => {
+  const current = state()
+  const tickets = [...Object.values(current.works ?? {}), ...Object.values(current.closedWorks ?? {})].filter(work => work.from === leadId && work.to === scoutId)
+  const ticket = tickets[0]
+  return expect(ticket !== undefined, 'no work order to Scout')
+    ?? expect(ticket.goalTask?.taskId?.startsWith('goal:') === true, `work has no goal task: ${JSON.stringify(ticket.goalTask)}`)
+})
+await step('lead step 4: reads the Goal ledger', () => send(leadChat(), '负责人六步 4'), () => {
+  const own = state().bots[leadId].goal
+  return expect(own?.events?.some(event => event.kind === 'watch' && event.by === leadId), 'no watch fact on the goal')
+})
+await step('lead step 5: passes a stage with evidence', () => send(leadChat(), '负责人六步 5'), () => {
+  const own = state().bots[leadId].goal
+  const stage = own?.stages?.[0]
+  return expect(stage?.status === 'passed', `stage ${stage?.status}`)
+    ?? expect(typeof stage.evidence === 'string' && stage.evidence.length > 0, 'the stage passed without evidence')
+})
+await step('lead step 6: reports to Anbot', () => send(leadChat(), '负责人六步 6'), () => {
+  const current = state()
+  const works = Object.values(current.works ?? {})
+  const closed = Object.values(current.closedWorks ?? {})
+  const chiefId = current.mainBotIds[0]
+  return expect([...works, ...closed].some(work => work.from === leadId && work.to === chiefId), 'no report work order to Chief')
+})
+await step('lead acceptance: six facts, accepted, and no new Main Bot', async () => {
+  const acceptance = await api('lead-acceptance', { botId: leadId })
+  const view = await api('state')
+  return { acceptance, current: state(), leadRow: view.bots.find(item => item.id === leadId) }
+}, ({ acceptance, current, leadRow }) => {
+  const items = acceptance.items ?? {}
+  return expect(acceptance.accepted === true, `not accepted: ${acceptance.missing?.join(', ')}`)
+    ?? expect(['takeGoal', 'split', 'assign', 'watch', 'review', 'report'].every(name => items[name]?.met === true && items[name].evidence.length > 0), `items ${JSON.stringify(items).slice(0, 200)}`)
+    ?? expect(leadRow?.leadAccepted === true, 'the roster does not carry leadAccepted')
+    ?? expect(current.mainBotIds.length === 2 && current.mainBotIds.includes(leadId) && !current.mainBotIds.includes(scoutId), `Main Bots ${current.mainBotIds.join(', ')}`)
 })
 
 if (outFile) writeFileSync(outFile, `${JSON.stringify(transcript, null, 2)}\n`)

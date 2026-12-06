@@ -16,6 +16,7 @@ import { buildTeamActivity } from './team-activity.js'
 import { buildTaskDetail, redactCredentialText, taskSessionIds } from './task-detail.js'
 import { redactDeep } from './secrets.js'
 import { createBotSpecAccess } from './bot-spec.js'
+import { ACCOUNT_UNSET } from './account.js'
 import { observeGitWorktreeStatus, probeBotWorktree } from './bot-worktree.js'
 import { observeBotRuntime } from './bot-runtime-view.js'
 import { createWorktreeHold } from './worktree-hold.js'
@@ -138,6 +139,8 @@ export function install(rt) {
         // `engine` is the Bot's local-agent route, present only on abots.
         ...(rt.localAgentBadge?.(bot.model ?? bot.appliedModel) !== undefined ? { engine: rt.localAgentBadge(bot.model ?? bot.appliedModel) } : {}),
         ...(tail ? { lastAt: tail.lastAt, preview: tail.preview } : {}),
+        // A lead's six acceptance facts (#112); false for every professional Bot.
+        leadAccepted: rt.leadAcceptanceOf?.(bot.id)?.accepted === true,
       }
     }),
     // `sessionId` is the group's own Session's current part, `ownParts` its earlier
@@ -265,8 +268,11 @@ export function install(rt) {
   }
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
-  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'dex-list', 'dex-detail', 'dex-evidence', 'plan'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'account-status', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'workflow-mounts', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'bot-card', 'dex-list', 'dex-detail', 'dex-evidence', 'lead-acceptance', 'plan', 'intent-config', 'intent-usage', 'workflow-engine'])
   READS.add('chatgpt')
+  // The account is set up on the user's own computer only; a paired phone or a browser
+  // device may not reach these.
+  const ACCOUNT_WRITES = new Set(['account-send-code', 'account-sign-in', 'account-prepare', 'account-sign-out'])
 
   const teamActivitySnapshot = (now = Date.now()) => {
     const since = now - 7 * 24 * 60 * 60 * 1000
@@ -457,6 +463,7 @@ export function install(rt) {
       await rt.refresh()
       const readOnly = rt.readOnly()
       if (readOnly !== undefined && !READS.has(endpoint)) return fail(readOnly, 'bot/read-only')
+      if (remote && ACCOUNT_WRITES.has(endpoint)) return fail('The account is set up on the computer', 'bot/refused')
       switch (endpoint) {
         case 'session-events': {
           const sessionId = String(body.sessionId ?? '')
@@ -542,6 +549,25 @@ export function install(rt) {
           return ok(await rt.saveProviderModels(body))
         case 'provider-remove':
           return ok(await rt.removeProvider(String(body.provider ?? '')))
+        // The account service the app was packaged with (account.js). A build without one
+        // answers a status the first screen and the account menu can read, and refuses the
+        // writes that need it.
+        case 'account-status':
+          // A paired phone or a browser reads what this computer knows; it does not make it
+          // ask the service anew.
+          return ok(typeof rt.accountStatus === 'function' ? await rt.accountStatus(remote ? { fresh: false } : body) : ACCOUNT_UNSET)
+        case 'account-send-code':
+          if (typeof rt.accountSendCode !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountSendCode(body))
+        case 'account-sign-in':
+          if (typeof rt.accountSignIn !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountSignIn(body))
+        case 'account-prepare':
+          if (typeof rt.accountPrepare !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountPrepare())
+        case 'account-sign-out':
+          if (typeof rt.accountSignOut !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountSignOut())
         case 'duplicate-bot':
           await rt.load()
           return ok(await rt.duplicateBot(body.id))
@@ -599,7 +625,7 @@ export function install(rt) {
           if (bot.presetBinding !== undefined) await rt.refreshBotPreset(bot.presetBinding)
           return ok(true)
         }
-        // A lead's paths for the lead page (#94): group Goals first, then its own.
+        // A lead's paths for the lead page (#94, #95): group Goals first, then its own, by createdAt.
         case 'bot-routes': {
           await rt.load()
           const leadId = String(body.leadId ?? '')
@@ -619,6 +645,21 @@ export function install(rt) {
         case 'dex-remark':
           await rt.load()
           return ok(await rt.growthDex.setRemark(body.id, body.text))
+        // A lead's six acceptance facts (#112): each item with the records that carry it.
+        case 'lead-acceptance': {
+          await rt.load()
+          const botId = String(body.botId ?? '')
+          if (rt.botOf(botId) === undefined) return fail('Unknown Bot', 'bot/not-found')
+          return ok(rt.leadAcceptanceOf(botId))
+        }
+        // One professional Bot's card (#96): its tasks, their evidence, skills, the
+        // last line of its own chat and its grade.
+        case 'bot-card': {
+          await rt.load()
+          const botId = String(body.id ?? '')
+          if (rt.botOf(botId) === undefined) return fail('Unknown Bot', 'bot/not-found')
+          return ok(rt.botCardOf(botId))
+        }
         case 'bot-worktree-takeover':
           await workspaceHold.change(body.botId, true)
           return ok(workspaceHold.view(body.botId))
@@ -665,11 +706,24 @@ export function install(rt) {
           await rt.load()
           return ok(readModelPayload(await rt.workflowRunAgain(body)))
         case 'workflow-definitions':
-          return ok(readModelPayload(rt.workflowDefinitionsView()))
+          await rt.load()
+          return ok(readModelPayload(rt.workflowDefinitionsView({ botId: typeof body.botId === 'string' ? body.botId : undefined })))
         case 'workflow-definition':
-          return ok(readModelPayload(rt.workflowDefinitionView(body.id)))
+          await rt.load()
+          return ok(readModelPayload(rt.workflowDefinitionView(body.id, body)))
         case 'workflow-definition-remove':
-          return ok(rt.workflowDefinitionRemove(body.id))
+          await rt.load()
+          return ok(rt.workflowDefinitionRemove(body))
+        // The workflows one Bot mounts, and the interface's add, change and remove.
+        case 'workflow-mounts':
+          await rt.load()
+          return ok(readModelPayload(rt.workflowMountsView(typeof body.botId === 'string' ? body.botId : undefined)))
+        case 'workflow-mount':
+          await rt.load()
+          return ok(readModelPayload(await rt.workflowMount(body)))
+        case 'workflow-unmount':
+          await rt.load()
+          return ok(readModelPayload(await rt.workflowUnmount(body)))
         // DSH's own whole-log figures for the current part of a Bot's chat, the ones its
         // status bar shows; a window without that bar shows them in the Bot's details.
         // Local CLI agents run many internal tool steps inside one DSH turn, so their
@@ -750,7 +804,7 @@ export function install(rt) {
           return ok(rt.groupRelayReplies(body.sessionId, body.preview))
         case 'create-bot': {
           await rt.bootstrap()
-          const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model: body.model, effort: body.effort, workDir: body.workDir, section: body.section, sectionId: body.sectionId, skillShortlist: body.skills, agentPreset: body.agentPreset, spec: body.spec, category: body.category, managers: body.managers })
+          const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model: body.model, effort: body.effort, workDir: body.workDir, section: body.section, sectionId: body.sectionId, skillShortlist: body.skills, agentPreset: body.agentPreset, preset: body.preset, spec: body.spec, category: body.category, managers: body.managers })
           return ok(bot)
         }
         case 'agent-presets':
@@ -1050,6 +1104,20 @@ export function install(rt) {
           return ok(await rt.modulesEndpoint(endpoint, body))
         case 'plan':
           return ok(await rt.planView())
+        case 'intent-config':
+          await rt.load()
+          return ok(rt.intentConfig({ botId: typeof body.botId === 'string' ? body.botId : undefined }))
+        case 'intent-usage':
+          await rt.load()
+          return ok(rt.intentUsage())
+        case 'intent-set':
+          await rt.load()
+          return ok(await rt.intentSet(body))
+        case 'intent-correct':
+          await rt.load()
+          return ok(await rt.intentCorrect(body))
+        case 'workflow-engine':
+          return ok(rt.workflowEngineView())
         case 'memory-view':
         case 'memory-ask':
         case 'memory-pin':
@@ -1313,6 +1381,13 @@ export function install(rt) {
           const bot = rt.botOf(String(body.botId ?? ''))
           if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
           return ok(await rt.taskPage(bot.id, String(body.taskId ?? ''), body.cursor, body.steps === true))
+        }
+        // The skill ledger of one Bot: newest first, at most 200 rows.
+        case 'skill-ledger': {
+          await rt.load()
+          const bot = rt.botOf(String(body.botId ?? ''))
+          if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
+          return ok(rt.skillLedgerView(bot.id))
         }
         case 'deepseek-services':
         case 'deepseek-services-config':

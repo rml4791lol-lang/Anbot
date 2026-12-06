@@ -14,6 +14,7 @@ import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from './local-agents/engines.js'
 import { sameSpec, validateSpec } from './bot-contract.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { normalizePlan } from './plan.js'
+import { ensureLeadSkill } from './lead-skills.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
@@ -38,8 +39,9 @@ export function segmentNoteFile(sessionId) {
 export function install(rt) {
   const { ctx, home, statePath } = rt
 
-  /** @type {{version:1, workspaceId?:string, mainBotIds:string[], bots:Record<string,any>, privateArchives:any[], rooms:Record<string,any>, agents:Record<string,any>, sections:any[], capabilities:{items:Record<string,any>}, modules:Record<string,{on:boolean,bots:string[]}>, plan?:{id:string,since:number}, exchanges:any[], exchangeTurns:Record<string,number[]>, dexSeq?:number, revision:number}} */
-  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, modules: {}, exchanges: [], exchangeTurns: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, prefs: {}, switching: {}, dexSeq: 0, revision: 0 }
+  /** @type {{version:1, workspaceId?:string, mainBotIds:string[], bots:Record<string,any>, privateArchives:any[], rooms:Record<string,any>, agents:Record<string,any>, sections:any[], capabilities:{items:Record<string,any>}, modules:Record<string,{on:boolean,bots:string[]}>, plan?:{id:string,since:number}, exchanges:any[], exchangeTurns:Record<string,number[]>, intents:Record<string,any>, intent:Record<string,any>, scheduleWorkflows:Record<string,any>, dexSeq?:number, revision:number}} */
+  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, modules: {}, exchanges: [], exchangeTurns: {}, intents: {}, intent: {}, scheduleWorkflows: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, prefs: {}, switching: {}, dexSeq: 0, revision: 0 }
+
   let loaded = null
   let storeReady = false
   let writing = Promise.resolve()
@@ -310,6 +312,11 @@ export function install(rt) {
     Object.assign(state, JSON.parse(EMPTY), parsed ?? {})
     if (!Array.isArray(state.exchanges)) state.exchanges = []
     state.prefs ??= {}
+    // Workflow bindings on scheduled tasks, keyed by the DSH task id; a corrupt value
+    // starts empty and the next prune drops what the service no longer keeps.
+    if (state.scheduleWorkflows === null || typeof state.scheduleWorkflows !== 'object' || Array.isArray(state.scheduleWorkflows)) {
+      state.scheduleWorkflows = {}
+    }
     // Teams saved before the DSH Agent existed carry no `agents`; corrupt values reset.
     if (state.agents === null || typeof state.agents !== 'object' || Array.isArray(state.agents)) state.agents = {}
     // `computer` is the computer-use switch; absent or corrupt means off.
@@ -345,6 +352,8 @@ export function install(rt) {
     }
     if (state.bots === null || typeof state.bots !== 'object' || Array.isArray(state.bots)) state.bots = {}
     if (state.rooms === null || typeof state.rooms !== 'object' || Array.isArray(state.rooms)) state.rooms = {}
+    if (state.intents === null || typeof state.intents !== 'object' || Array.isArray(state.intents)) state.intents = {}
+    if (state.intent === null || typeof state.intent !== 'object' || Array.isArray(state.intent)) state.intent = {}
     for (const [id, bot] of Object.entries(state.bots)) {
       if (!bot || typeof bot !== 'object' || Array.isArray(bot)) {
         delete state.bots[id]
@@ -541,6 +550,11 @@ export function install(rt) {
       if (managers.length === 0) delete bot.managers
       else bot.managers = managers
       if (managers.length !== saved.length || managers.some((id, index) => id !== saved[index])) migrated = true
+    }
+    // A lead's shortlist carries the bundled leading skill; nobody else does.
+    for (const bot of Object.values(state.bots)) {
+      if (bot === null || typeof bot !== 'object') continue
+      if (ensureLeadSkill(bot, state.mainBotIds.indexOf(bot.id) > 0)) migrated = true
     }
     // A professional Bot's fixed category is one of the three known values; a wrong
     // value is dropped, never guessed. A Main Bot has no category.
@@ -1017,6 +1031,9 @@ export function install(rt) {
   // one identity while its Session moves. `roomOwners` maps the current Session.
   const roomOf = id => (id === undefined ? undefined : own(state.rooms, id) ?? own(state.rooms, roomOwners.get(id)))
   const isMain = id => id !== undefined && state.mainBotIds.includes(id)
+  // Anbot is mainBotIds[0]; a lead is any other Main Bot (#112). Nothing but the
+  // roster's setMain makes an id land here.
+  const isLead = id => id !== undefined && state.mainBotIds.indexOf(id) > 0
 
   // Group Sessions. A member speaks in each group from a hidden Session of its own,
   // `room.sessions[botId]`, that renders the same system prompt and tools as its own
@@ -1213,7 +1230,7 @@ export function install(rt) {
     readSegmentNote, writeSegmentNote, deleteSegmentNotes,
     teamWriteAccess,
     indexSessionsAfterRollback: indexSessions,
-    botOf, roomOf, isMain, chatOf, sessionOfRoom, selfOf, isBotSession,
+    botOf, roomOf, isMain, isLead, chatOf, sessionOfRoom, selfOf, isBotSession,
     chatOwners, taskOwners, groupOwners, roomOwners, pastOwners,
     groupSessionsOf, roomsOf, dropGroupSession, retireGroupSession, findBot, findRooms, isAdminOf,
   })

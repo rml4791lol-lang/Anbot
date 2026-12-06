@@ -6,13 +6,14 @@ This file is the review ledger for **new** reuse decisions in the AI-OS refactor
 
 ## Current change
 
-**No third-party source code was copied into DS-Bot by this research change.** The new files are original decision assets. Therefore this change does not add a new copied-code notice.
+This change adopts one third-party code boundary: the host and script-execution halves of `@deepseek-ai/dsh-workflow-ptc` 0.2.2-rc.5 are ported into `ds-bot/src/workflow-engine/` for Anbot's own Workflow engine entry (`ds-bot/workflow-engine`, #67). The port imports no `dsh-workflow-ptc` internal module. Root [`NOTICE`](NOTICE) records the source, the ported files and the MIT text; [`THIRD_PARTY_COMPONENTS.md`](THIRD_PARTY_COMPONENTS.md) and `docs/reuse/code-reuse-registry.json` carry the review evidence; the parity and seam tests are `ds-bot/test/workflow-engine-*.test.js`.
 
 ## Existing adopted boundaries
 
 | Component | Version | License | Boundary | Notice status |
 |---|---|---|---|---|
 | DeepSeek Harness | `0.2.2-rc.1` pinned; upstream `0.2.2-rc.3` inspected | MIT | DS-Bot runs as a DSH plugin and uses documented services | Existing copied/adapted portions are recorded in root `NOTICE` |
+| `@deepseek-ai/dsh-workflow-ptc` (DeepSeek Harness) | `0.2.2-rc.5`, commit `9c2670d3bce5275e0d1610272958121af87787bb` | MIT | Direct port of `src/index.ts`, `host.ts`, `runtime.ts`, `guest.ts`, `realm.ts`, `meta.ts` and the guest source into `ds-bot/src/workflow-engine/`; no internal module imported | Root `NOTICE` records the ported files and the DeepSeek Harness MIT text; parity is tested against the base engine |
 | `@modelcontextprotocol/client` / `@modelcontextprotocol/core` | `2.4.0` | Apache-2.0 (npm package metadata and lockfile) | Official SDK dependency for MCP clients | Package license ships in the npm artifact; root `NOTICE` has no dedicated MCP SDK paragraph at this snapshot |
 | Agent Memory Repo format | head `8798cb26` | MIT | Markdown format and memory loop; no runtime code copied | Root `NOTICE` records the format inspiration under “Projects that gave us ideas” |
 | DS-Bot / DSH UI and runtime dependencies | pinned by `package-lock.json` | Per package | Normal npm dependency graph | Continue release-time dependency/license audit; do not infer completeness from this ledger |

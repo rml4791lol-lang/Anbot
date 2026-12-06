@@ -2906,7 +2906,7 @@ export function install(rt) {
   // Spawns a dedicated background task (`origin: 'bot-handoff'`) for an incoming peer
   // Bot request while the target Bot's foreground chat is busy, without switching the
   // user's visible foreground session or interrupting desktop drafts/IME.
-  async function spawnBotHandoffTask(target, fromSessionId, { fromBot, fromPart, parentWork, imOrigin, text, files = [], length, exchangeId, reuseWork = false }) {
+  async function spawnBotHandoffTask(target, fromSessionId, { fromBot, fromPart, parentWork, imOrigin, text, files = [], length, exchangeId, expectSkills = [], reuseWork = false, intentId }) {
     const id = newId()
     const now = Date.now()
     const title = oneLine(`From ${fromBot.name}: ${text}`, TITLE_MAX)
@@ -2929,7 +2929,8 @@ export function install(rt) {
     const prevToTaskId = prevWork?.toTaskId
     const opened = reuseWork
       ? (rt.setWorkTargetSession?.(exchangeId, sessionId, task.id), rt.resolveWork?.(exchangeId)?.work)
-      : rt.openWork?.(exchangeId, { from: fromBot.id, to: target.id, parent: parentWork, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), toSession: sessionId, toTaskId: task.id, goal: text })
+      : rt.openWork?.(exchangeId, { from: fromBot.id, to: target.id, parent: parentWork, expectSkills, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), ...(intentId === undefined ? {} : { intentId }), toSession: sessionId, toTaskId: task.id, goal: text })
+    if (reuseWork && intentId !== undefined) rt.setWorkIntent?.(exchangeId, intentId)
     const workRef = opened?.ref ?? rt.workRefOf?.(exchangeId)
     try {
       await rt.deliver({

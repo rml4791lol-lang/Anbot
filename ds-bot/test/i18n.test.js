@@ -151,6 +151,36 @@ test('copy follows the DSH language across all locales and stays English without
   assert.equal(hostText('A Bot named Writer already exists'), 'A Bot named Writer already exists')
 })
 
+test('the sign-in code has its own word, and what the host says about the account is translated', () => {
+  // "Code" names the code of a failed turn; the sign-in code must not take its word.
+  const ACCOUNT_MESSAGES = [
+    'This DeepSeek Harness cannot keep a sign-in',
+    'The account service did not renew the sign-in',
+    'The account service did not return the account',
+    'The account service did not answer',
+    'The account service did not set the account up',
+    'This account cannot use the models',
+    'The account service did not start the sign-in',
+    'The account is set up on the computer',
+  ]
+  const mock = fakeLocale('zh')
+  const off = installLocale(mock)
+  try {
+    assert.equal(t('Code'), '代码')
+    assert.equal(t('Sign-in code'), '验证码')
+    assert.equal(t('Your models are set up'), '模型配好了')
+    for (const message of ACCOUNT_MESSAGES) assert.notEqual(hostText(message), message, `zh: ${message}`)
+    for (const loc of ['ja', 'ko', 'es', 'fr', 'de']) {
+      mock.setActive(loc)
+      assert.notEqual(t('Sign-in code'), 'Sign-in code', loc)
+      assert.notEqual(t('Your models are set up'), 'Your models are set up', loc)
+      for (const message of ACCOUNT_MESSAGES) assert.notEqual(hostText(message), message, `${loc}: ${message}`)
+    }
+  } finally {
+    off()
+  }
+})
+
 test('HOST_ERRORS and DSH_LOCALE_PACKS stay aligned across all locales', () => {
   const hostTables = {
     ja: HOST_ERRORS_JA,

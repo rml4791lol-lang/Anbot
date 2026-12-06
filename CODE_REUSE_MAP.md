@@ -83,6 +83,7 @@ Status values: **已有** means implemented and test-covered; **部分** means t
 | Project | Version inspected | License | Reuse mode | Final decision |
 |---|---|---|---|---|
 | DeepSeek Harness | pinned `0.2.2-rc.1`; upstream `0.2.2-rc.3` | MIT | A/B (existing) | **Use as the runtime substrate.** Upgrade only through its documented entry points and the app's pinned dependency set. |
+| DSH `workflow-ptc` engine (`@deepseek-ai/dsh-workflow-ptc`) | `0.2.2-rc.5`, commit `9c2670d3bce5` | MIT | A | **Ported** into `ds-bot/src/workflow-engine/` for the Anbot Workflow engine entry (#67, ADR-032); parity tested against the base engine, no internal module imported. |
 | NousResearch/hermes-agent | release `v0.23.1`; head `e96221fa` | MIT | D | **Reference only.** Adapt selected control-plane ideas; no Python runtime import. |
 | NousResearch/Hermes-Bot-Mode | no release; archived head `80fee225` | MIT | C/D | **Do not integrate the plugin shell.** If a DS-Bot group test proves a gap, extract the pure round/watermark/epoch algorithm behind a DSH adapter; the maintained copy is in Hermes Agent `group-rounds.ts`. |
 | milind-soni/OpenMausBot | `v0.1.161`; head `5c919b7a` | Apache-2.0 | C conditionally / D | **Conditional C.** Its typed assignment ledger, atomic assignment/event store, tree restart semantics and approval-level inheritance are the strongest extraction candidates for the unified TaskRuntime; extract only behind DSH/session primitives and with attribution. |

@@ -274,6 +274,13 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     providerModels: body => call('provider-models', body),
     saveProviderModels: body => call('provider-models-save', body),
     removeProvider: provider => after(call('provider-remove', { provider })),
+    // The account (account.js): its status is read by the first screen and the account menu;
+    // a sign-in changes the models, so the team is read again after it.
+    accountStatus: (options) => call('account-status', options ?? {}),
+    accountSendCode: email => call('account-send-code', { email }),
+    accountSignIn: body => after(call('account-sign-in', body)),
+    accountPrepare: () => after(call('account-prepare', {})),
+    accountSignOut: () => after(call('account-sign-out', {})),
     // After a failed turn: the Bot answers the user's last unanswered message, which is never sent again.
     resume: botId => after(call('resume', { botId })),
     retryWithModel: payload => after(call('retry-with-model', payload)),

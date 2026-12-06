@@ -392,7 +392,7 @@ test('the save dialog handles name collisions and saved workflows can be run or 
   assert.equal(saveCalls[1].overwrite, true)
   assert.deepEqual(savedEvents, [['run-save', { id: 'competitor-issue-survey', name: 'Competitor issue survey' }]])
   // Definition tab lists saved workflows, runs one, and asks before deleting.
-  let defs = [{ id: 'repo-survey', name: 'Repo survey', description: 'Check repos', phases: [{ title: 'Pick' }] }]
+  let defs = [{ id: 'repo-survey', name: 'Repo survey', description: 'Check repos', phases: [{ title: 'Pick' }], source: 'project', hash: 'abcdef0123456789' }]
   const removed = []
   const ran = []
   routes.set('workflow-definitions', () => ({ ok: true, value: defs }))
@@ -404,7 +404,7 @@ test('the save dialog handles name collisions and saved workflows can be run or 
   assert.match(panel.$$('.bt-rp-kv').map(textOf).join('|'), /Saved workflow \(repo-survey\.wf\.js\)/)
   assert.deepEqual(texts(panel, '.bt-rp-saved-name'), ['Repo survey'])
   await panel.click(panel.$('.bt-rp-saved-acts button'))
-  assert.deepEqual(ran, [['repo-survey', 'a']])
+  assert.deepEqual(ran, [['repo-survey', 'a', 'project', undefined]])
   const delBtn = panel.$$('.bt-rp-saved-acts button')[1]
   await panel.click(delBtn)
   assert.equal(textOf(delBtn), 'Confirm delete')

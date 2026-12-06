@@ -93,6 +93,49 @@
       "noticeRequiredNow": false
     },
     {
+      "id": "dsh-workflow-ptc",
+      "name": "DeepSeek Harness workflow-ptc engine",
+      "repository": "https://github.com/deepseek-ai/deepseek-harness",
+      "inspectedVersion": "0.2.2-rc.5",
+      "inspectedCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "commitDate": "2026-11-18",
+      "license": "MIT",
+      "maintained": true,
+      "runtime": "TypeScript ESM DSH plugin and confined Node PTC guest",
+      "sourcePaths": [
+        "packages/workflow/workflow-ptc/src/index.ts",
+        "packages/workflow/workflow-ptc/src/host.ts",
+        "packages/workflow/workflow-ptc/src/runtime.ts",
+        "packages/workflow/workflow-ptc/src/guest.ts",
+        "packages/workflow/workflow-ptc/src/realm.ts",
+        "packages/workflow/workflow-ptc/src/meta.ts",
+        "packages/workflow/workflow-ptc/src/guest-source.ts"
+      ],
+      "testPaths": [
+        "packages/workflow/workflow-ptc/tests/workflow-ptc.spec.ts",
+        "packages/workflow/workflow-ptc/tests/host.spec.ts",
+        "packages/workflow/workflow-ptc/tests/guest.spec.ts",
+        "ds-bot/test/workflow-engine-parity.test.js",
+        "ds-bot/test/workflow-engine-seams.test.js"
+      ],
+      "reusableMechanisms": [
+        "workflowEngine service implementation",
+        "the six workflow/* lifecycle events",
+        "meta, body and limit validation",
+        "subagent child seam options and caps",
+        "confined guest VM helpers"
+      ],
+      "limitations": [
+        "no journal, resume, escalate, holes, world, report or budget",
+        "internal TypeScript modules have no stability promise, so they are ported rather than imported",
+        "each DSH upgrade requires a re-port and the parity test"
+      ],
+      "reuseMode": "A",
+      "finalDecision": "Ported into ds-bot/workflow-engine with the parity test; source and license recorded in NOTICE",
+      "adoptedCode": true,
+      "noticeRequiredNow": true
+    },
+    {
       "id": "ds-bot",
       "name": "DS-Bot",
       "repository": "https://github.com/Fei2411/DS-Bot",

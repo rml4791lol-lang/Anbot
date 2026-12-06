@@ -1,0 +1,266 @@
+// The first screen of the first Main Bot: a greeting and one way forward. Where the app
+// carries an account service, a Bot without a model opens here instead of on the model
+// card: the Bot says who it is, the user signs in with an email and a code inside the chat,
+// and the line under it shows what the host is doing, step by step, until the models and
+// the quota are set up. "Use my own model" shows the model card as it was.
+import { createElement as h, useEffect, useState, useSyncExternalStore } from 'react'
+import { hostText, language, t } from './i18n.js'
+import { CloseIcon } from './icons.js'
+import { BotMark } from './mark.js'
+import { StarCluster } from './entrance.js'
+
+// The model route the account sets up (account.js).
+export const ACCOUNT_ROUTE = 'anbot-account/'
+// A sign-in code has this many digits; the last one signs in.
+export const CODE_LENGTH = 6
+
+// The account's status as the interface keeps it: read when a view that needs it mounts and
+// while a sign-in runs (for the step that is on), and set after the greeting changed it.
+const UNKNOWN = Object.freeze({ configured: false, pending: true })
+const UNSET = Object.freeze({ configured: false, pending: false })
+export function createAccountStore(actions) {
+  let status = UNKNOWN
+  let reading
+  const listeners = new Set()
+  const settle = (value) => {
+    status = value?.configured === true ? { ...value, pending: false } : UNSET
+    for (const listener of listeners) listener()
+  }
+  const read = (options) => {
+    if (reading !== undefined) return reading
+    reading = Promise.resolve()
+      .then(() => actions.accountStatus?.(options))
+      .then(settle, () => { if (status === UNKNOWN) settle(undefined) })
+      .finally(() => { reading = undefined })
+    return reading
+  }
+  return {
+    read,
+    set: settle,
+    subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
+    getSnapshot: () => status,
+  }
+}
+const NO_ACCOUNT = Object.freeze({ configured: false, pending: false })
+const noSubscribe = () => () => {}
+// `account` is the store the shell injects; without one (another host, a test) nothing is configured.
+export const useAccount = account => useSyncExternalStore(
+  account ? account.subscribe : noSubscribe,
+  account ? account.getSnapshot : () => NO_ACCOUNT,
+  account ? account.getSnapshot : () => NO_ACCOUNT,
+)
+
+// Whether the first Main Bot's chat opens on the greeting: the app carries an account
+// service, nobody is signed in, and the Bot runs on no model of its own (none yet, or the
+// account's route from an earlier sign-in).
+export function needsGreeting(status, bot, mainId) {
+  if (status?.configured !== true || status.signedIn === true || bot === undefined || bot.id !== mainId) return false
+  return !bot.model || bot.model.startsWith(ACCOUNT_ROUTE)
+}
+
+// The quota the account reported, the way the service shows it: money when it counts in
+// money, else tokens. Nothing is estimated: money without its unit price, and what was not
+// read, are ''.
+export function quotaText(quota, locale = language()) {
+  const left = quota?.remaining
+  if (typeof left !== 'number' || !Number.isFinite(left)) return ''
+  if (quota.unit === 'USD') return typeof quota.perUnit === 'number' && quota.perUnit > 0 ? `$${(left / quota.perUnit).toFixed(2)}` : ''
+  return t('{count} tokens', { count: new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(left) })
+}
+
+// The steps of a sign-in as the host reports them (account.js), one line each.
+const STEP_WORDS = { code: 'Checking the code', models: 'Preparing your models', quota: 'Reading your quota' }
+const STEP_ORDER = ['code', 'models', 'quota']
+
+// **word** in a sentence is set in semibold, as the product writes a name or a number.
+const rich = (text) => text.split(/(\*\*[^*]+\*\*)/u).filter(part => part !== '')
+  .map((part, index) => part.startsWith('**') ? h('strong', { key: index }, part.slice(2, -2)) : part)
+
+export function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
+  const status = useAccount(account)
+  const [stage, setStage] = useState('greet')
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [sentTo, setSentTo] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  // While the host signs in, the status is asked often: it names the step that is on.
+  useEffect(() => {
+    if (stage !== 'signing') return undefined
+    void account.read()
+    const timer = setInterval(() => { void account.read() }, 300)
+    return () => clearInterval(timer)
+  }, [stage, account])
+  // Signing out from the account menu brings the greeting back. A sign-in that is on keeps
+  // its stage: the host says "signed out" until it has checked the code.
+  useEffect(() => {
+    if (status.configured === true && status.signedIn === false && !['greet', 'login', 'signing'].includes(stage)) {
+      setStage('greet')
+      setSentTo('')
+      setCode('')
+      setError('')
+    }
+  }, [status.configured, status.signedIn])
+  const fail = (failure) => setError(hostText(failure?.message ?? String(failure)))
+  const send = async () => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await actions.accountSendCode(email)
+      setSentTo(email.trim())
+      setCode('')
+    } catch (failure) {
+      fail(failure)
+    } finally {
+      setBusy(false)
+    }
+  }
+  // Signed in: set up, or signed in with the models not set up yet (then the way is to try again).
+  const settleIn = (next) => {
+    account.set(next)
+    setStage(next?.ready === true ? 'ready' : next?.signedIn === true ? 'issue' : 'login')
+    if (next?.ready === true || next?.signedIn === true) void Promise.resolve(actions.refreshModels?.()).catch(() => {})
+  }
+  const signIn = async (value) => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    setStage('signing')
+    try {
+      settleIn(await actions.accountSignIn({ email, code: value }))
+    } catch (failure) {
+      fail(failure)
+      setStage('login')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const retry = async () => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    setStage('signing')
+    try {
+      settleIn(await actions.accountPrepare())
+    } catch (failure) {
+      fail(failure)
+      setStage('issue')
+      // A sign-in the service ended fails here too; the status is read again, and the
+      // greeting follows it.
+      void account.read()
+    } finally {
+      setBusy(false)
+    }
+  }
+  // The last digit of the code signs in.
+  const onCode = (event) => {
+    const value = event.target.value.replace(/\D/gu, '').slice(0, CODE_LENGTH)
+    setCode(value)
+    if (value.length === CODE_LENGTH) void signIn(value)
+  }
+  const close = () => { setError(''); setStage('greet') }
+  const hello = t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name })
+  // The pick reads as the Bot's own message, as the model card does.
+  const bubble = (...paragraphs) => h('div', { className: 'bt-astack', 'data-lead': '' },
+    h('div', { className: 'bt-msg' }, h('div', { className: 'bt-msg-line' }, h(BotMark, { bot, size: 22 }),
+      h('div', { className: 'bt-bubble bt-greet-bubble' }, paragraphs.map((children, index) => h('p', { key: index }, children))))))
+  const chips = (...buttons) => h('div', { className: 'bt-model-chips', role: 'group', 'aria-label': t('Next step') }, ...buttons)
+  const chip = (label, run) => h('button', { type: 'button', className: 'bt-model-chip', onClick: run }, label)
+  const line = (settled, ...children) => h('div', { className: 'bt-greet-line', role: 'status', ...(settled ? { 'data-settled': '' } : { 'data-busy': '' }) }, ...children)
+  const starter = (text) => chip(text, () => actions.draftPrompt?.(sessionId, text))
+
+  if (stage === 'greet') {
+    return h('div', { className: 'bt-model-dock' },
+      bubble(rich(hello), t('I have a team of Bots that do the work for you.'), t('One step before we start: sign in to your account, and your models and quota are set up for you.')),
+      chips(
+        h('button', { type: 'button', className: 'bt-q-submit', onClick: () => setStage('login') }, t('Sign in to your account')),
+        h('button', { type: 'button', className: 'bt-model-chip bt-model-chip-quiet', onClick: onOwn }, t('Use my own model'))))
+  }
+  if (stage === 'login') {
+    const mail = sentTo === ''
+    return h('div', { className: 'bt-model-dock' },
+      bubble(rich(hello)),
+      h('div', { className: 'bt-q bt-greet-login', role: 'group', 'aria-label': t('Sign in to your account') },
+        h('div', { className: 'bt-q-head' },
+          h('div', { className: 'bt-q-text' }, h('p', { className: 'bt-q-title' }, t('Sign in to your account'))),
+          h('button', { type: 'button', className: 'bt-q-x', 'aria-label': t('Close'), onClick: close }, h(CloseIcon))),
+        h('label', { className: 'bt-greet-field' }, h('span', null, t('Email')),
+          mail
+            ? h('input', {
+                className: 'bt-input', type: 'email', value: email, autoComplete: 'email', spellCheck: false, autoFocus: true,
+                placeholder: t('Email'), 'aria-label': t('Email'),
+                onChange: event => setEmail(event.target.value),
+                onKeyDown: (event) => { if (event.key === 'Enter') void send() },
+              })
+            : h('span', { className: 'bt-greet-mail' }, sentTo)),
+        mail ? null : h('label', { className: 'bt-greet-field' }, h('span', null, t('Sign-in code')),
+          h('input', {
+            className: 'bt-input', type: 'text', inputMode: 'numeric', autoComplete: 'one-time-code', maxLength: CODE_LENGTH,
+            value: code, autoFocus: true, placeholder: t('Sign-in code'), 'aria-label': t('Sign-in code'), onChange: onCode,
+          })),
+        h('p', { className: 'bt-greet-note' }, mail
+          ? t('Enter your email and we send you a code. No account yet? The first code makes one.')
+          : t('We sent a six-digit code to {email}. It signs you in as soon as it is complete.', { email: sentTo })),
+        error ? h('div', { className: 'bt-secret-error', role: 'alert' }, error) : null,
+        h('div', { className: 'bt-q-foot bt-greet-foot' },
+          mail
+            ? h('button', { type: 'button', className: 'bt-q-btn bt-soft-sm', disabled: busy || email.trim() === '', onClick: () => { void send() } }, busy ? t('Sending…') : t('Send code'))
+            : [
+                h('button', { key: 'other', type: 'button', className: 'bt-q-btn bt-soft-sm', onClick: () => { setSentTo(''); setCode(''); setError('') } }, t('Another email')),
+                h('button', { key: 'again', type: 'button', className: 'bt-q-btn bt-soft-sm', disabled: busy, onClick: () => { void send() } }, busy ? t('Sending…') : t('Send again')),
+              ])))
+  }
+  if (stage === 'signing') {
+    const index = Math.max(0, STEP_ORDER.indexOf(status.step))
+    return h('div', { className: 'bt-model-dock' },
+      bubble(rich(hello)),
+      line(false, h(StarCluster, { count: index + 1, running: true }), h('span', { className: 'bt-greet-now' }, t(STEP_WORDS[STEP_ORDER[index]]))))
+  }
+  if (stage === 'issue') {
+    return h('div', { className: 'bt-model-dock' },
+      line(true, h(StarCluster, { count: 3 }), h('span', { className: 'bt-greet-now' }, t('The models could not be set up'))),
+      bubble(t('You are signed in, but the models and the quota did not get set up.'), h('span', { className: 'bt-greet-reason' }, error || hostText(status.reason ?? ''))),
+      chips(
+        h('button', { type: 'button', className: 'bt-q-submit', disabled: busy, onClick: () => { void retry() } }, busy ? t('Trying…') : t('Try again')),
+        h('button', { type: 'button', className: 'bt-model-chip bt-model-chip-quiet', onClick: onOwn }, t('Use my own model'))))
+  }
+  const served = (roster?.models ?? []).find(model => model.ref === status.model?.ref)
+  const model = served?.name ?? status.model?.id ?? ''
+  const quota = quotaText(status.quota)
+  return h('div', { className: 'bt-model-dock' },
+    // The line says only what was read: the quota is named when a number of it is shown.
+    line(true, h(StarCluster, { count: 3 }), h('span', { className: 'bt-greet-now' }, t(quota === '' ? 'Your models are set up' : 'Your models and quota are set up'))),
+    bubble(
+      rich(t(quota === ''
+        ? 'All set. You are on **{model}**. Tell me the first thing you want to do.'
+        : 'All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.', { model, quota })),
+      ...(quota === '' ? [t('The quota could not be read just now.')] : [])),
+    chips(
+      starter(t('Look something up for me')),
+      starter(t('Create a Bot that writes my copy')),
+      chip(t('Open the workbench'), () => actions.selectPanel?.('workbench'))))
+}
+
+export const GREETING_CSS = `
+.bt-greet-bubble{max-width:440px}
+.bt-greet-bubble p+p{margin-top:6px}
+.bt-greet-bubble strong{font-weight:600}
+.bt-model-dock .bt-astack:has(.bt-greet-bubble){width:100%}
+.bt-model-dock .bt-astack:has(.bt-greet-bubble)>.bt-msg{max-width:470px}
+.bt-q.bt-greet-login{max-width:400px;margin:0 0 0 27px;padding:14px 16px;gap:10px;border-radius:18px}
+.bt-greet-field{display:flex;flex-direction:column;gap:4px}
+.bt-greet-field>span{font-size:12px;line-height:16px;color:var(--bt-ink-2)}
+.bt-greet-field .bt-input{width:100%;box-sizing:border-box}
+.bt-greet-mail{font-size:14px;line-height:20px;color:var(--bt-ink)}
+.bt-greet-note{margin:0;font-size:12px;line-height:17px;color:var(--bt-ink-2)}
+.bt-greet-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}
+.bt-greet-login .bt-q-x{width:28px;height:28px;border:0;background:transparent;color:var(--bt-ink-2);box-shadow:none;border-radius:8px}
+.bt-greet-login .bt-q-x:hover{background:var(--bt-hover)}
+.bt-greet-login .bt-q-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.bt-greet-line{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 0 27px;padding:6px 12px 6px 8px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-greet-line[data-settled]{min-height:24px;padding:0;background:transparent;box-shadow:none}
+.bt-greet-now{min-width:0;font-size:13px;line-height:18px;color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-greet-line[data-busy] .bt-greet-now{color:var(--bt-ink)}
+.bt-greet-reason{color:var(--bt-ink-2)}
+`

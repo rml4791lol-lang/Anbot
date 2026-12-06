@@ -203,6 +203,8 @@ function cleanStages(room, list, action, memberOf, memberNames) {
       if (task.length > TASK_MAX) return { error: tooLong(`a task in stage ${n}`, TASK_MAX) }
       const bot = memberOf(name)
       if (bot === undefined) return { error: `${name} is not a member of "${room.name}". Members: ${memberNames.join(', ')}.` }
+      // An archived member takes no new work, so a task is never handed to it.
+      if (bot.archived === true) return { error: `${name} is archived: it takes no new work. Give the task to another member, or ask the user to restore ${name} on its card.` }
       const taskChecks = cleanChecks(entry?.checks, n, action)
       if (taskChecks.error !== undefined) return taskChecks
       tasks.push({ botId: bot.id, task, ...(taskChecks.checks === undefined ? {} : { checks: taskChecks.checks }) })
@@ -1547,7 +1549,23 @@ export function install(rt) {
     goalTaskWorking: (roomId, botId, sessionId) => mark(roomId, botId, 'pending', 'working', undefined, sessionId),
     goalTaskReported: (roomId, botId) => mark(roomId, botId, 'working', 'reported'),
     goalTaskReset: (roomId, botId, note) => mark(roomId, botId, 'working', 'pending', note),
-    goalTaskBinding: (roomId, botId) => {
+    goalTaskBinding: (roomId, botId, fromId = botId) => {
+      // A lead delegating from its own chat attaches the work to its own Goal's
+      // current-stage task for that Bot, exactly as a group admin's call does.
+      if (roomId === undefined) {
+        const goal = rt.botOf(fromId)?.goal
+        if (goal?.status === 'active') {
+          const stage = goal.stages[goal.current]
+          const tasks = (stage?.tasks ?? []).filter(task => task.botId === botId && task.status !== 'done')
+          if (tasks.length === 1) {
+            const task = tasks[0]
+            return {
+              taskId: `goal:${goal.id}:${stage.id}:${task.id}`,
+              ...(task.attempt?.id === undefined ? {} : { attemptId: task.attempt.id }),
+            }
+          }
+        }
+      }
       const targets = roomId === undefined
         ? Object.keys(state.rooms ?? {}).map(id => taskTarget(id, botId)).filter(Boolean)
         : [taskTarget(roomId, botId)].filter(Boolean)

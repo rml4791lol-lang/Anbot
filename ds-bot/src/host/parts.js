@@ -17,7 +17,7 @@
 import { randomUUID } from 'node:crypto'
 import { LlmError, createAssistantMessage, createSystemMessage, createUserMessage, isContextWindowExceededError } from '@deepseek-ai/dsh-llm'
 import { openTurnAt } from './btw.js'
-import { HANDOFF_ACK, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, isSilentTurnText, REPLY_KIND, SOURCE_KIND } from './constants.js'
+import { HANDOFF_ACK, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, INTENT_RECORD, isSilentTurnText, REPLY_KIND, SOURCE_KIND } from './constants.js'
 import { assembleLlmStream } from './models.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
 import { CHECKPOINT_PROMPT, STEWARD_SYSTEM, checkpointCount, checkpointTail, checkpointTailNote, checkpointText, linesFor, parseDecision, selectRetainedRange, stewardRequest } from './steward.js'
@@ -165,6 +165,32 @@ export function historyEntry(event, group) {
   const skipped = (ours && (source.handoff === true || source.role === 'kickoff' || source.role === 'goal' || source.role === 'task-handoff')) || (!group && text.startsWith('[Group chat'))
   // A turn that went on after a handoff did real work, so its answers stay.
   return { answer: false, who: ours ? 'bot' : 'user', text: skipped ? '' : text, keepAnswers: !skipped || (ours && source.resume === true) }
+}
+
+// A task card as the chat shows it. A chat read and an unreadable answer stay one line
+// in the session log; they have no card. The corrections live on the current intent
+// record, so a card read again shows the latest words.
+export function intentItemOf(event, intents) {
+  const data = event?.data ?? {}
+  if (event?.type !== INTENT_RECORD || data.kind !== 'task') return undefined
+  const stored = intents !== null && typeof intents === 'object' ? intents[data.id] : undefined
+  const corrections = Array.isArray(stored?.corrections) ? stored.corrections.filter(text => typeof text === 'string') : []
+  return {
+    kind: 'intent',
+    id: data.id,
+    sessionId: data.sessionId,
+    at: data.at ?? event.time,
+    wants: data.wants,
+    object: data.object,
+    constraints: Array.isArray(data.constraints) ? data.constraints : [],
+    missing: Array.isArray(data.missing) ? data.missing : [],
+    lead: data.lead ?? { botId: null, reason: '' },
+    risks: Array.isArray(data.risks) ? data.risks : [],
+    tokens: data.tokens ?? 0,
+    corrected: corrections.length > 0,
+    corrections,
+    time: event.time,
+  }
 }
 
 // A note with every heading in order but some translated (e.g. "## 目标" for "## Goals")
@@ -2759,6 +2785,11 @@ export function install(rt) {
           else if (reply.kind === undefined) items.push({ kind: 'post', botId: reply.botId ?? null, name: reply.name ?? null, texts, ...(claims === undefined ? {} : { claims }), ...(changes === undefined ? {} : { changes }), ...item, ...(duration === undefined ? {} : { duration }) })
           else items.push({ kind: 'relay', reply, ...item })
         }
+        continue
+      }
+      if (event.type === INTENT_RECORD) {
+        const item = intentItemOf(event, state.intents)
+        if (item !== undefined) stamp(event, item)
         continue
       }
       if (event.type !== 'user/message') continue

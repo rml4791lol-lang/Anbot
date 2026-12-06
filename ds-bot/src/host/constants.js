@@ -78,8 +78,8 @@ export const TEAM_TOOLS = [
   'request_secret', 'list_secrets', 'group_relay', 'read_own_chat',
   'read_group_chat', 'read_inbox', 'update_team_board', 'bot_remember', 'bot_forget', 'bot_recall', 'record_project_change', 'read_browser', 'read_document',
   'list_capabilities', 'save_capability', 'delete_capability',
-  'attach_capability', 'detach_capability', 'use_pack', 'drop_pack', 'group_goal', 'group_task', 'list_connectors', 'request_connector',
-  'task_start', 'task_send', 'task_stop', 'task_list', 'task_read',
+  'attach_capability', 'detach_capability', 'use_pack', 'drop_pack', 'group_goal', 'group_task', 'lead_goal', 'list_connectors', 'request_connector',
+  'task_start', 'task_send', 'task_stop', 'task_list', 'task_read', 'workflow_run', 'workflow_list',
 ]
 // Team-meta, memory, and status-inspection tools do not count as external work progress
 // when checking Bot-to-Bot or group ping-pong loops.
@@ -206,3 +206,10 @@ export const HISTORY_SCAN_PAGES = 10
 export const ASIDE_LIMIT = 'Answer cut off at the output limit.'
 
 export const STEER_CUT = 'ds-bot/steer'
+
+// The intent reader's lines in a chat. DSH reads a log back only with the event types it
+// knows, or with a record whose type starts with `plugin:` and that it marked ignorable as
+// it was written; a bare type of ours was taken as it was written and made the whole chat
+// unreadable at the next start (#152).
+export const INTENT_RECORD = 'plugin:anbot/intent'
+export const INTENT_CORRECTION_RECORD = 'plugin:anbot/intent-correction'

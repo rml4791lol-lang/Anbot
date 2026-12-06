@@ -3,6 +3,7 @@ import { encodeUrlComponent } from './secrets.js'
 import { own } from './store.js'
 import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from './skill-catalog.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_PURPOSE_MAX, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
+import { LEAD_SKILL } from './lead-skills.js'
 import { activeTasksOf } from './threads.js'
 
 const MCP_CLIENT = '@deepseek-ai/dsh-mcp-client'
@@ -329,8 +330,12 @@ export function install(rt) {
     if (!agent?.ctx) return
     const current = skillMasks.get(agent)
     const hide = new Map()
+    const isLead = bot !== undefined && rt.isLead?.(bot.id) === true
     if (Array.isArray(bot?.skillShortlist)) {
       const chosen = new Set(bot.skillShortlist.map(skill => skill.name))
+      // The provider only answers for a lead's scope; this keeps the skill out of a
+      // lead's own shortlist mask when a stored list predates the lead role.
+      if (isLead) chosen.add(LEAD_SKILL)
       const profile = catalogEntries(
         await listProfileSkills({ agent, botId: bot.id, cwd: skillCwd({ agent, botId: bot.id }), strict: true }),
         [],
