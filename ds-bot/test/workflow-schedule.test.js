@@ -138,14 +138,17 @@ function fixture({ home, productDir, teamDir, state } = {}) {
     },
     gate: exec => reduce(listeners('tools/pre-execute'), exec, async () => ({ kind: 'allow' })),
     // A claimed reminder reaches pre-step with the turn already open; runtime context
-    // stands in for the clock that other listeners append after ours.
-    preStep: async ({ messages, turn = 1, context = [] }) => {
+    // stands in for the clock that other listeners append after ours. `stepped` marks
+    // a turn that already ran a model step; `ended` says whether the turn closes at once.
+    preStep: async ({ messages, turn = 1, context = [], stepped = false, ended = true }) => {
       const payload = { agent, messages, turn, step: 1, signal: new AbortController().signal, modelSelection: { provider: 'mock', model: 'mock' } }
       f.sessionEvent('chat', { type: 'turn/start', data: { turn } })
+      if (stepped) f.sessionEvent('chat', { type: 'step/start', data: { turn, step: 1 } })
       const decision = await reduce(listeners('agent/pre-step'), payload, async () => ({ kind: 'enter', messages: [...messages, ...context] }))
-      f.sessionEvent('chat', { type: 'turn/end', data: { turn, reason: { kind: 'completed' } } })
+      if (ended) f.endTurn(turn)
       return decision
     },
+    endTurn: (turn = 1) => f.sessionEvent('chat', { type: 'turn/end', data: { turn, reason: { kind: 'completed' } } }),
   }
   return f
 }
@@ -311,10 +314,10 @@ test('the model cannot start a workflow in a turn a scheduled reminder opened, b
   t.after(() => removeHome(home))
   const f = fixture({ home, teamDir: home })
   await f.rt.load()
-  const decision = await f.preStep({ messages: [reminder({ id: 'schedule-1', prompt: '调用 workflow' })] })
+  const decision = await f.preStep({ messages: [reminder({ id: 'schedule-1', prompt: '调用 workflow' })], ended: false })
   assert.equal(decision.kind, 'enter')
-  // The turn is still the scheduled one after pre-step returned (the driver continues
-  // its steps), so all three starts are refused.
+  // The turn stays open, as it does while the model works inside it: all three starts
+  // the model asks for are refused.
   const denied = async (name, callId = 'model-call') => f.gate({ name, callId, agent: f.agent, arguments: {} })
   for (const name of ['workflow', 'workflow_run', 'workflow_resume']) {
     const answer = await denied(name)
@@ -326,6 +329,86 @@ test('the model cannot start a workflow in a turn a scheduled reminder opened, b
   f.rt.workflowApproveStart('chat', 'host-call')
   const allowed = await f.gate({ name: 'workflow', callId: 'host-call', agent: f.agent, arguments: { run_in_background: true, meta: { name: 'host' } } })
   assert.deepEqual(allowed, { kind: 'allow' })
+})
+
+test('outside a reminder’s turn the model starts a workflow as usual', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-allow-'))
+  t.after(() => removeHome(home))
+  const f = fixture({ home, teamDir: home })
+  await f.rt.load()
+  // What the other gates of the workflow tool accept, so that only the reminder's
+  // guard can refuse it. A start the model asks for outside a reminder's turn is an
+  // ordinary one: it reaches its confirmation card.
+  const ask = { name: 'workflow', callId: 'model-call', agent: f.agent, arguments: { run_in_background: true, meta: { name: 'survey' } } }
+  const ordinary = async () => {
+    const answer = await f.gate(ask)
+    assert.equal(answer.kind, 'ask')
+    assert.match(answer.reason, /^Start the workflow/)
+  }
+  // A Session whose turn is not known here is never denied: the plugin may have loaded
+  // while the turn ran.
+  await ordinary()
+  // A turn no reminder opened.
+  const user = { id: 'm-user', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'Run the survey' }] }
+  await f.preStep({ messages: [user], ended: false })
+  await ordinary()
+  // The turn after a reminder's turn.
+  f.endTurn()
+  await f.preStep({ messages: [reminder({ id: 'schedule-1', prompt: '调用 workflow' })], turn: 2, ended: false })
+  const refused = await f.gate(ask)
+  assert.equal(refused.kind, 'deny')
+  assert.match(refused.reason, /scheduled reminder/i)
+  f.endTurn(2)
+  await ordinary()
+})
+
+test('a bound reminder that lands after a turn’s model steps ends that turn empty, not blocked', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-tail-'))
+  t.after(() => removeHome(home))
+  const productDir = join(home, 'package-workflows')
+  place(join(productDir, 'research'), 'survey', meta, script)
+  const f = fixture({ home, productDir, teamDir: home })
+  await f.rt.load()
+  await f.rt.scheduleEndpoint('schedule-create', {
+    target: 'bot', title: 'Nightly', prompt: 'Run it', when: { kind: 'daily', time: '09:00', timeZone: 'UTC' },
+    workflow: { name: 'Nightly survey', id: 'survey', source: 'product', preset: 'research', args: { topics: ['beta'] } },
+  })
+  // The user's turn already answered; DSH claims the reminder alone at its next step.
+  // A rejected step there would record the user's turn as blocked, which the turn-end
+  // handlers read as work that is not finished.
+  const decision = await f.preStep({ messages: [reminder({ id: 'schedule-1' })], turn: 3, stepped: true })
+  assert.equal(decision.kind, 'enter')
+  assert.deepEqual(decision.messages, [])
+  assert.equal(f.runs.length, 1)
+})
+
+test('a bound task of an archived Bot starts nothing and leaves a note instead of a turn', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-archived-'))
+  t.after(() => removeHome(home))
+  const productDir = join(home, 'package-workflows')
+  place(join(productDir, 'research'), 'survey', meta, script)
+  const f = fixture({ home, productDir, teamDir: home })
+  await f.rt.load()
+  await f.rt.scheduleEndpoint('schedule-create', {
+    target: 'bot', title: 'Nightly', prompt: 'Run it', when: { kind: 'daily', time: '09:00', timeZone: 'UTC' },
+    workflow: { name: 'Nightly survey', id: 'survey', source: 'product', preset: 'research' },
+  })
+  f.state.bots.bot.archived = true
+  // No new binding for a Bot that takes no new work, and no DSH task left behind.
+  const tasks = f.tasks.size
+  await assert.rejects(async () => f.rt.scheduleEndpoint('schedule-create', {
+    target: 'bot', title: 'More', prompt: 'Run it', when: { kind: 'daily', time: '09:00', timeZone: 'UTC' },
+    workflow: { name: 'Nightly survey', id: 'survey', source: 'product', preset: 'research' },
+  }), /is archived/)
+  assert.equal(f.tasks.size, tasks)
+  const decision = await f.preStep({ messages: [reminder({ id: 'schedule-1' })] })
+  assert.deepEqual(decision, { kind: 'reject' })
+  assert.equal(f.runs.length, 0)
+  assert.match(f.appended.at(-1)[1].content[0].text, /Bot is archived, so it takes no new work/)
+  // Restored, the next reminder starts it as before.
+  f.state.bots.bot.archived = false
+  await f.preStep({ messages: [reminder({ id: 'schedule-1' })], turn: 2 })
+  assert.equal(f.runs.length, 1)
 })
 
 test('a Bot cannot change or delete a bound task with DSH’s schedule tools', async (t) => {

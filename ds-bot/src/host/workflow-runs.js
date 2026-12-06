@@ -1067,6 +1067,7 @@ export function install(rt) {
   const scheduleBinding = (botId, input = {}) => {
     const bot = botId === undefined ? undefined : rt.botOf?.(botId)
     if (bot === undefined) throw Object.assign(new Error('Bot not found'), { code: 'bot/not-found' })
+    if (bot.archived === true) throw Object.assign(new Error(`${bot.name} is archived, so it takes no new work. Restore it on its card before you schedule a workflow for it.`), { code: 'bot/invalid' })
     const name = text(input?.name)
     const id = text(input?.id)
     if (name === undefined && id === undefined) throw Object.assign(new Error('Name the workflow to schedule'), { code: 'bot/invalid' })
@@ -1098,6 +1099,9 @@ export function install(rt) {
   async function startScheduled({ botId, sessionId, agent, binding, beforeStart } = {}) {
     const bot = botId === undefined ? undefined : rt.botOf?.(botId)
     if (bot === undefined) return { problem: 'The Bot of this scheduled task no longer exists.' }
+    // An archived Bot takes no new work. The listener writes the reason into the chat
+    // itself, so the Bot is not woken to say it at every tick.
+    if (bot.archived === true) return { archived: true, bot: bot.name }
     const saved = binding?.workflow
     const def = resolveDefinition(scopesFor(botId), {
       id: text(binding?.definitionId),
