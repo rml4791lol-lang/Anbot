@@ -929,6 +929,92 @@ test('a model change asked through update_bot is refused, and the Bot left as it
   assert.equal(onDisk.model, 'deepseek/deepseek-v4-pro')
 })
 
+test('a refused change puts back only what it touched, so a change written meanwhile stays', async (t) => {
+  const { call, stop, home } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const save = rt.save
+  let held = false
+  let release
+  // A's save is held at the store; B's goes through and is written.
+  rt.save = async (options) => {
+    if (options?.required === true && !held) {
+      held = true
+      return new Promise((resolve, reject) => { release = reject })
+    }
+    return save(options)
+  }
+  const a = rt.updateBot(chief, { role: 'Lead A' }).catch(error => error)
+  await until(() => held)
+  const b = await rt.updateBot(chief, { instructions: 'B wrote this meanwhile' })
+  assert.equal(b.instructions, 'B wrote this meanwhile')
+  release(new Error('This host cannot save the Bot team: another dsh has it'))
+  const failure = await a
+  assert.match(failure.message, /cannot save the Bot team/)
+  // A's field went back; B's change is still in memory and on disk.
+  assert.equal(rt.botOf(chief).role, undefined)
+  assert.equal(rt.botOf(chief).instructions, 'B wrote this meanwhile')
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief]
+  assert.equal(onDisk.instructions, 'B wrote this meanwhile')
+})
+
+test('a change refused at save leaves the session title, the group name and the live permission as they were', async (t) => {
+  const { call, stop, ctx } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
+  const chief = (await call('state', {})).value.mainBotId
+  const writer = (await call('create-bot', { name: 'Writer' })).value
+  const room = (await call('create-room', { members: [chief, writer.id] })).value
+  const roomName = room.name
+  const titles = []
+  ctx.sessionTitle.rename = async (session, title) => { titles.push(title) }
+  // Permission presets the way DSH serves them, with the preset writes kept.
+  const applied = new Map()
+  const baseGet = ctx.get
+  ctx.get = name => (name === 'permissionPresets' ? {
+    catalog: () => ({ options: [{ value: 'workspace-write', name: 'Workspace' }, { value: 'danger-full-access', name: 'Full' }], defaultPreset: 'workspace-write' }),
+    resolve: value => ({ value }),
+    set: (session, value) => { applied.set(session.id, value) },
+  } : baseGet(name))
+  const save = rt.save
+  rt.save = async (options) => {
+    if (options?.required === true) throw new Error('This host cannot save the Bot team: another dsh has it')
+    return save(options)
+  }
+  const refused = await call('update-bot', { id: chief, name: 'Renamed', permission: 'danger-full-access' })
+  assert.equal(refused.ok, false, JSON.stringify(refused))
+  assert.match(refused.error.message, /cannot save the Bot team/)
+  assert.equal(rt.botOf(chief).name, 'Chief')
+  assert.equal(rt.botOf(chief).permission, undefined)
+  // The title and the group that follows member names were not written before the save.
+  assert.ok(!titles.includes('Renamed'), `titles: ${JSON.stringify(titles)}`)
+  assert.equal(rt.state.rooms[room.id]?.name, roomName)
+  // The live Sessions got the old preset back, not the one that was refused.
+  assert.ok(applied.size > 0, 'the permission was applied to no Session')
+  for (const value of applied.values()) assert.equal(value, 'workspace-write')
+})
+
+test('an update that changes nothing on a host that cannot save is answered as before', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const save = rt.save
+  let required = 0
+  rt.save = async (options) => {
+    if (options?.required === true) {
+      required += 1
+      throw new Error('This host cannot save the Bot team: another dsh has it')
+    }
+    return save(options)
+  }
+  const update = rt.teamTools.find(tool => tool.name === 'update_bot')
+  assert.equal(await update.execute({}, { agent: { id: chief } }), 'Updated Chief.')
+  // The tool's working_directory route, moved to the folder it already works in.
+  const same = await rt.updateBot(chief, { workDir: rt.botOf(chief).workDir ?? '' })
+  assert.equal(same.name, 'Chief')
+  assert.equal(required, 0)
+})
+
 test('a window that cannot write the team is refused a model change before anything changes', async (t) => {
   const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
   t.after(stop)

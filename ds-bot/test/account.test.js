@@ -388,6 +388,16 @@ test('a provider read that fails keeps what the last good read knew, so a set-up
   assert.equal((await rt.accountStatus()).ready, true)
 })
 
+test('a first provider read that fails keeps the initial route values', async (t) => {
+  const { rt } = await accountSetup(t)
+  rt.providersView = async () => { throw new Error('the provider service is busy') }
+  const status = await rt.accountStatus()
+  assert.equal(status.signedIn, false)
+  assert.equal(status.keyConfigured, false)
+  assert.equal(status.modelCount, 0)
+  assert.equal(status.ready, false)
+})
+
 test('a Bot that already runs on a model is left alone', async (t) => {
   const { rt } = await accountSetup(t)
   rt.state.bots.m1.model = 'deepseek-official/deepseek-flash'
