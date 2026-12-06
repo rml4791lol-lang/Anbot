@@ -3107,6 +3107,12 @@ var JA = {
   "No evolution offer right now": "現在進化の招待はありません",
   "Needs {dim} at {grade}": "{dim}が{grade}が必要",
   "Needs the {pack} pack": "「{pack}」パックが必要",
+  "Research": "調査",
+  "Thinking type": "思考型",
+  "Industry type": "業種型",
+  "The top of the family. It evolves from no one.": "系譜の最上位。ほかの Bot から進化したものではありません。",
+  "An industry lead has no evolution line.": "業界主力に進化の系譜はありません。",
+  "A native agent has no evolution line.": "ネイティブ接続に進化の系譜はありません。",
   "Find a name, title or tag": "名前、称号、タグを検索",
   "Layout": "レイアウト",
   "Cards": "カード",
@@ -7169,6 +7175,12 @@ var KO = {
   "No evolution offer right now": "지금은 진화 초대가 없습니다",
   "Needs {dim} at {grade}": "{dim} {grade}급 필요",
   "Needs the {pack} pack": "「{pack}」 팩 필요",
+  "Research": "리서치",
+  "Thinking type": "사고형",
+  "Industry type": "업종형",
+  "The top of the family. It evolves from no one.": "계보의 최상위. 다른 Bot에서 진화하지 않습니다.",
+  "An industry lead has no evolution line.": "업계 주력에는 진화 계보가 없습니다.",
+  "A native agent has no evolution line.": "네이티브 연결에는 진화 계보가 없습니다.",
   "Find a name, title or tag": "이름, 칭호, 태그 검색",
   "Layout": "레이아웃",
   "Cards": "카드",
@@ -11231,6 +11243,12 @@ var ES = {
   "No evolution offer right now": "Ahora mismo no hay oferta de evolución",
   "Needs {dim} at {grade}": "Necesita {dim} en {grade}",
   "Needs the {pack} pack": "Necesita el paquete {pack}",
+  "Research": "Investigación",
+  "Thinking type": "Tipo de pensamiento",
+  "Industry type": "Tipo de sector",
+  "The top of the family. It evolves from no one.": "La cima del linaje. No evoluciona de nadie.",
+  "An industry lead has no evolution line.": "Un líder del sector no tiene línea de evolución.",
+  "A native agent has no evolution line.": "Un agente nativo no tiene línea de evolución.",
   "Find a name, title or tag": "Buscar un nombre, título o etiqueta",
   "Layout": "Vista",
   "Cards": "Tarjetas",
@@ -15249,6 +15267,12 @@ var FR = {
   "No evolution offer right now": "Aucune offre d’évolution pour l’instant",
   "Needs {dim} at {grade}": "Exige {dim} à {grade}",
   "Needs the {pack} pack": "Exige le pack {pack}",
+  "Research": "Recherche",
+  "Thinking type": "Type de réflexion",
+  "Industry type": "Type de secteur",
+  "The top of the family. It evolves from no one.": "Au sommet de la lignée. Il n'évolue d'aucun autre.",
+  "An industry lead has no evolution line.": "Un leader du secteur n'a pas de ligne d'évolution.",
+  "A native agent has no evolution line.": "Un agent natif n'a pas de ligne d'évolution.",
   "Find a name, title or tag": "Rechercher un nom, un titre ou une étiquette",
   "Layout": "Affichage",
   "Cards": "Cartes",
@@ -19310,6 +19334,12 @@ var DE = {
   "No evolution offer right now": "Aktuell kein Entwicklungsangebot",
   "Needs {dim} at {grade}": "Braucht {dim} auf {grade}",
   "Needs the {pack} pack": "Braucht das Paket {pack}",
+  "Research": "Recherche",
+  "Thinking type": "Denktyp",
+  "Industry type": "Branchentyp",
+  "The top of the family. It evolves from no one.": "Ganz oben im Stammbaum. Es entwickelt sich aus keinem anderen.",
+  "An industry lead has no evolution line.": "Ein Branchenführer hat keine Entwicklungslinie.",
+  "A native agent has no evolution line.": "Ein nativer Agent hat keine Entwicklungslinie.",
   "Find a name, title or tag": "Name, Titel oder Tag suchen",
   "Layout": "Ansicht",
   "Cards": "Karten",
@@ -23044,6 +23074,12 @@ var ZH = {
   "No evolution offer right now": "现在没有进化邀请",
   "Needs {dim} at {grade}": "需要{dim}到 {grade} 级",
   "Needs the {pack} pack": "需要装上「{pack}」能力包",
+  "Research": "调研",
+  "Thinking type": "思维型",
+  "Industry type": "行业型",
+  "The top of the family. It evolves from no one.": "最上面的一层，不从谁进化来",
+  "An industry lead has no evolution line.": "行业主力没有进化线",
+  "A native agent has no evolution line.": "原装接入，没有进化线",
   "Find a name, title or tag": "搜索名字、称号或标签",
   "Layout": "布局",
   "Cards": "卡片",
@@ -61226,7 +61262,8 @@ function GradeMark({ entry, large = false }) {
     started ? (0, import_react78.createElement)("i", { className: "bt-dex-start", title: t("Started at {grade}; it moves on evidence", { grade: entry.grade.start }) }, t("start {grade}", { grade: entry.grade.start })) : null
   );
 }
-var tagText = (tag) => tag.kind === "earned" ? t(tag.text, { count: tag.count }) : tag.text;
+var CATEGORY = { research: () => t("Research"), thinking: () => t("Thinking type"), industry: () => t("Industry type") };
+var tagText = (tag) => tag.kind === "earned" ? t(tag.text, { count: tag.count }) : word(CATEGORY, tag.text) || tag.text;
 function Tag({ tag }) {
   const kind = tag.kind === "earned" ? " earned" : tag.kind === "remark" ? " remark" : "";
   return (0, import_react78.createElement)("span", { className: `bt-dex-tag${kind}` }, tag.kind === "remark" ? (0, import_react78.createElement)(PencilIcon) : null, tagText(tag));
@@ -61367,16 +61404,23 @@ function Form({ entry }) {
     entry.figure === null ? row(t("Figure"), (0, import_react79.createElement)("span", { className: "bt-dex-none" }, t("Not yet"))) : null
   );
 }
+var familyLine = (entry) => {
+  if (entry.tier === "anbot") return t("The top of the family. It evolves from no one.");
+  if (entry.tier === "main") return t("An industry lead has no evolution line.");
+  if (entry.origin === "native") return t("A native agent has no evolution line.");
+  return entry.lineage.length > 1 ? null : t("First form, not evolved yet");
+};
 function Lineage({ entry, roster }) {
   const record = botOn(roster, entry.id);
   const built = record === void 0 ? [] : builtOf(entry.id, roster);
+  const note = familyLine(entry);
   return section(
     "lineage",
     record === void 0 ? null : (0, import_react79.createElement)(Builder, { record, roster }),
     entry.lineage.length > 1 ? (0, import_react79.createElement)("div", { className: "bt-dex-steps" }, entry.lineage.map((form, index) => [
       index > 0 ? (0, import_react79.createElement)("span", { key: `arrow-${form.id}`, className: "bt-dex-steparrow" }, (0, import_react79.createElement)(ChevronRightIcon)) : null,
       (0, import_react79.createElement)("span", { key: form.id, className: "bt-dex-step" }, (0, import_react79.createElement)("b", null, form.name), (0, import_react79.createElement)("span", null, word(KIND2, form.kind)))
-    ])) : noneLine(t("First form, not evolved yet")),
+    ])) : noneLine(note),
     built.length > 0 ? (0, import_react79.createElement)("p", { className: "bt-dex-note bt-dex-built" }, t("Built {names}", { names: built.map((bot) => bot.name).join(", ") })) : null
   );
 }

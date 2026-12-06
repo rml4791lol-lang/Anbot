@@ -416,9 +416,16 @@ test('tags come in three rows: fixed, earned with its count filled in, and the r
   let view = await open()
   let rows = view.$$('.bt-dex-sec[data-sec=tags] .bt-dex-kv')
   assert.deepEqual(rows.map(row => textOf(row.children[0])), ['Fixed', 'Earned', 'Remark'])
-  assert.deepEqual(rows.map(row => [...row.querySelectorAll('.bt-dex-tag')].map(textOf)), [['industry'], ['First pass ×4'], ['Add a remark']])
+  // The host names a fixed tag by its category; the page shows the word for it.
+  assert.deepEqual(rows.map(row => [...row.querySelectorAll('.bt-dex-tag')].map(textOf)), [['Industry type'], ['First pass ×4'], ['Add a remark']])
   assert.equal(rows[1].querySelector('.bt-dex-tag.earned') !== null, true, 'an earned tag is marked as earned')
   await view.unmount()
+  for (const [text, shown] of [['research', 'Research'], ['thinking', 'Thinking type'], ['Engineering', 'Engineering']]) {
+    pro({ tags: [{ kind: 'fixed', text }] })
+    view = await open()
+    assert.deepEqual([...sec(view, 'tags').querySelectorAll('.bt-dex-tag')].map(textOf), [shown, 'None yet', 'Add a remark'])
+    await view.unmount()
+  }
   pro({ tags: [] })
   view = await open()
   rows = view.$$('.bt-dex-sec[data-sec=tags] .bt-dex-kv')
@@ -495,6 +502,21 @@ test('the builder line names the user, the external API, or a Bot that is gone',
   assert.equal(await withCreator(undefined), 'Built by you')
   assert.equal(await withCreator('api:external'), 'By the external API')
   assert.equal(await withCreator('vanished'), 'Built by a Bot that is gone')
+})
+
+test('the family line follows the prototype: a flagship, an industry lead and a native agent have no evolution line', async () => {
+  const lineOf = async (overrides) => {
+    pro(overrides)
+    const view = await open()
+    const line = one(view, 'lineage', '.bt-dex-none')
+    const text = line === null ? null : textOf(line)
+    await view.unmount()
+    return text
+  }
+  assert.equal(await lineOf({ tier: 'anbot' }), 'The top of the family. It evolves from no one.')
+  assert.equal(await lineOf({ tier: 'main' }), 'An industry lead has no evolution line.')
+  assert.equal(await lineOf({ origin: 'native' }), 'A native agent has no evolution line.')
+  assert.equal(await lineOf({}), 'First form, not evolved yet')
 })
 
 test('an evolved Bot shows its form line as steps instead of the first-form note', async () => {

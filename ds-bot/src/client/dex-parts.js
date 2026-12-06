@@ -51,8 +51,12 @@ export function GradeMark({ entry, large = false }) {
     started ? h('i', { className: 'bt-dex-start', title: t('Started at {grade}; it moves on evidence', { grade: entry.grade.start }) }, t('start {grade}', { grade: entry.grade.start })) : null)
 }
 
+// A fixed tag names the Bot's category (design §10.2); the word replaces the host's id.
+// The keys carry "type" so they never share a word with a status line.
+export const CATEGORY = { research: () => t('Research'), thinking: () => t('Thinking type'), industry: () => t('Industry type') }
+
 // A tag's text is the host's; an earned tag's is an English template with its count.
-const tagText = tag => (tag.kind === 'earned' ? t(tag.text, { count: tag.count }) : tag.text)
+const tagText = tag => (tag.kind === 'earned' ? t(tag.text, { count: tag.count }) : word(CATEGORY, tag.text) || tag.text)
 
 export function Tag({ tag }) {
   const kind = tag.kind === 'earned' ? ' earned' : tag.kind === 'remark' ? ' remark' : ''

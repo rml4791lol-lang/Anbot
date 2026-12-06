@@ -73,9 +73,19 @@ function Form({ entry }) {
     entry.figure === null ? row(t('Figure'), h('span', { className: 'bt-dex-none' }, t('Not yet'))) : null)
 }
 
+// The prototype's one line about a Bot's evolution line. A flagship, an industry lead and
+// a native agent have none; a professional Bot that has not evolved is in its first form.
+const familyLine = (entry) => {
+  if (entry.tier === 'anbot') return t('The top of the family. It evolves from no one.')
+  if (entry.tier === 'main') return t('An industry lead has no evolution line.')
+  if (entry.origin === 'native') return t('A native agent has no evolution line.')
+  return entry.lineage.length > 1 ? null : t('First form, not evolved yet')
+}
+
 function Lineage({ entry, roster }) {
   const record = botOn(roster, entry.id)
   const built = record === undefined ? [] : builtOf(entry.id, roster)
+  const note = familyLine(entry)
   return section('lineage',
     record === undefined ? null : h(Builder, { record, roster }),
     entry.lineage.length > 1
@@ -83,7 +93,7 @@ function Lineage({ entry, roster }) {
         index > 0 ? h('span', { key: `arrow-${form.id}`, className: 'bt-dex-steparrow' }, h(ChevronRightIcon)) : null,
         h('span', { key: form.id, className: 'bt-dex-step' }, h('b', null, form.name), h('span', null, word(KIND, form.kind))),
       ]))
-      : noneLine(t('First form, not evolved yet')),
+      : noneLine(note),
     built.length > 0 ? h('p', { className: 'bt-dex-note bt-dex-built' }, t('Built {names}', { names: built.map(bot => bot.name).join(', ') })) : null)
 }
 
