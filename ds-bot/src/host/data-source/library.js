@@ -14,9 +14,9 @@
 // written whole to a temporary name and renamed into place, so a record is never half
 // there. Memory is not in here: its scopes go through memory.js (data-source-memory.js).
 import { randomBytes } from 'node:crypto'
-import { mkdir, readdir, readFile, rm, unlink, writeFile } from 'node:fs/promises'
-import { basename, dirname, join, relative, sep } from 'node:path'
-import { replaceFile } from '../files.js'
+import { readdir, readFile, rm, unlink } from 'node:fs/promises'
+import { basename, join, relative, sep } from 'node:path'
+import { writeWhole } from './files.js'
 import { openSearchIndex } from './index.js'
 import { conflictFile, mergeRecords } from './merge.js'
 import {
@@ -146,19 +146,6 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
     return entries.sort((left, right) => right.meta.updatedAt - left.meta.updatedAt || byText(left.meta.id, right.meta.id))
   }
 
-  async function writeText(path, text, folder) {
-    await mkdir(folder, { recursive: true })
-    // The temporary name sits next to the file and never looks like a record.
-    const temp = join(folder, `.${basename(path).slice(0, 32)}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`)
-    try {
-      await writeFile(temp, text, 'utf8')
-      await replaceFile(temp, path)
-    } catch (error) {
-      await unlink(temp).catch(() => {})
-      throw error
-    }
-  }
-
   // The indexes a person reads. Only a change in what they say writes them.
   const labelOf = scope => (scope === 'anbot' ? 'anbot' : scope === 'shared' ? 'shared' : `${POSIX(scopeDir(scope)).slice('scopes/'.length)}${projectPathOf(scope) === null ? '' : ` (${projectPathOf(scope)})`}`)
   function rootIndex(conflicts) {
@@ -185,14 +172,14 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
       const path = join(root, scopeDir(scope), 'INDEX.md')
       const text = scopeIndex(scope)
       if (written.get(path) !== text) {
-        await writeText(path, text, dirname(path))
+        await writeWhole(path, text)
         written.set(path, text)
       }
     }
     const path = join(root, 'INDEX.md')
     const text = rootIndex((await listDir(conflictsDir)).length)
     if (written.get(path) !== text) {
-      await writeText(path, text, root)
+      await writeWhole(path, text)
       written.set(path, text)
     }
   }
@@ -206,7 +193,7 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
     const folder = join(root, scopeDir(scope), dir)
     const path = join(folder, name)
     const shown = POSIX(relative(home, path))
-    await writeText(path, serializeRecord(record), folder)
+    await writeWhole(path, serializeRecord(record))
     // A copy that came under another name goes: a record has one file.
     for (const other of await listDir(folder)) {
       if (other !== name && idOfFileName(other) === record.id) await unlink(join(folder, other)).catch(gone)
@@ -233,7 +220,7 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
     if (typeof saved?.id === 'string' && DEVICE.test(saved.id)) return deviceId = saved.id
     if (canWrite() !== undefined) return undefined
     deviceId = `device-${randomBytes(4).toString('hex')}`
-    await writeText(join(home, 'device.json'), `${JSON.stringify({ id: deviceId }, null, 2)}\n`, home)
+    await writeWhole(join(home, 'device.json'), `${JSON.stringify({ id: deviceId }, null, 2)}\n`)
     return deviceId
   }
   // A change is always later than the one before it, even on a clock that stood still.
@@ -306,7 +293,7 @@ export function createLibrary({ home, now = () => Date.now(), warn = () => {}, c
         if (result.write) await store(scope, result.record, dirty)
         if (result.conflict !== undefined) {
           const file = `${result.conflict.id}-${result.conflict.other.device}-${result.conflict.at}.md`
-          await writeText(join(conflictsDir, file), conflictFile(result.conflict), conflictsDir)
+          await writeWhole(join(conflictsDir, file), conflictFile(result.conflict))
           summary.conflicts.push({ id: result.conflict.id, fields: [...result.conflict.fields], file: POSIX(relative(home, join(conflictsDir, file))) })
         }
         if (result.state === 'added') note(summary.added, record.id)

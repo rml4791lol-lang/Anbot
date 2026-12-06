@@ -35,12 +35,12 @@ export function install(rt) {
   }
 
   rt.dataSource = {
-    get: (scope, id) => storeOf(scope).get(scope, id),
-    put: (scope, record) => storeOf(scope).put(scope, record),
-    list: (scope, filter) => storeOf(scope).list(scope, filter),
-    search: (scope, query, options) => storeOf(scope).search(scope, query, options),
-    merge: (scope, records) => storeOf(scope).merge(scope, records),
-    device: () => library.device(),
-    reindex: () => library.reindex(),
+    get: async (scope, id) => storeOf(scope).get(scope, id),
+    put: async (scope, record) => storeOf(scope).put(scope, record),
+    list: async (scope, filter) => storeOf(scope).list(scope, filter),
+    search: async (scope, query, options) => storeOf(scope).search(scope, query, options),
+    merge: async (scope, records) => storeOf(scope).merge(scope, records),
+    device: async () => library.device(),
+    reindex: async () => library.reindex(),
   }
 }
