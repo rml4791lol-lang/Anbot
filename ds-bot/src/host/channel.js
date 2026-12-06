@@ -807,13 +807,19 @@ export function install(rt) {
         case 'create-bot': {
           await rt.bootstrap()
           const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model: body.model, effort: body.effort, workDir: body.workDir, section: body.section, sectionId: body.sectionId, skillShortlist: body.skills, agentPreset: body.agentPreset, preset: body.preset, spec: body.spec, category: body.category, managers: body.managers })
+          // The user chose this Bot's folder themselves: it is trusted from here on.
+          rt.trustBotFolders?.(bot)
           return ok(bot)
         }
         case 'agent-presets':
           return ok(await rt.agentPresetChoices())
-        case 'update-bot':
+        case 'update-bot': {
           await rt.load()
-          return ok(await rt.updateBot(body.id, body.skills === undefined ? body : { ...body, skillShortlist: body.skills }))
+          const bot = await rt.updateBot(body.id, body.skills === undefined ? body : { ...body, skillShortlist: body.skills })
+          // A folder the user set for the Bot is trusted; another change trusts nothing new.
+          if (body.workDir !== undefined || body.extraDirs !== undefined) rt.trustBotFolders?.(bot)
+          return ok(bot)
+        }
         // The Bot's job contract, written on its own. A field left out keeps its saved
         // text, an empty field is cleared, and `null` clears the contract. It is read
         // back with the Bot in `state`.
@@ -904,6 +910,8 @@ export function install(rt) {
             section: body.section,
             sectionId: body.sectionId,
           })
+          // A folder the user set for the group is trusted for the members there.
+          if (body.workDir !== undefined || body.extraDirs !== undefined) rt.trustRoomFolders?.(rt.roomOf(room.id) ?? room)
           return ok({ room: view().rooms.find(entry => entry.id === room.id), changes })
         }
         // The user ticks, removes, or clears completed shared to-dos in the group's

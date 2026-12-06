@@ -858,6 +858,12 @@ export function install(rt) {
         const seen = await rt.knownRequest(request)
         if (seen !== undefined) return answer(seen)
       }
+      // Work goes only into a folder the user trusts (ADR-018): the receiver's working
+      // folder and its extra folders, or the group's for work in a group.
+      const untrusted = rt.untrustedFoldersOf?.({ botId: target.id, roomId: room?.id }) ?? []
+      if (untrusted.length > 0) {
+        return `Not sent: ${target.name} would work in ${untrusted.join(' and ')}, which the user has not trusted. Ask the user to approve that folder before you hand out work there.`
+      }
       if (room !== undefined) {
         const refusal = groupRefusal(room, sender, target)
         if (refusal !== undefined) refuse(refusal)

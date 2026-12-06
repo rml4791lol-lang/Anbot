@@ -1,0 +1,194 @@
+// Work is handed out only into folders the user trusts (ADR-018). The record is
+// `projects.json` in the data folder, not a file inside a project, so a cloned folder
+// cannot trust itself. Trust comes from the user: approving a folder a Bot asked to work
+// in, or setting a Bot's or a group's folder in the settings. A team from before this
+// version has its folders entered once.
+import assert from 'node:assert/strict'
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { test } from 'node:test'
+import { PROJECTS_FILE, readProjects, trustedFoldersOf } from '../src/host/trusted-folders.js'
+import { startTicketHost, team } from './ticket-host.mjs'
+
+// A folder outside every data root, made for the test and removed after it.
+function folder(t, name) {
+  const path = join(tmpdir(), `ds-bot-trust-${name}-${process.pid}-${Math.random().toString(36).slice(2)}`)
+  mkdirSync(path, { recursive: true })
+  t.after(() => rmSync(path, { recursive: true, force: true }))
+  return path
+}
+const recordIn = (home) => JSON.parse(readFileSync(join(home, PROJECTS_FILE), 'utf8'))
+const escapeRe = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const GOAL = 'Draft the release note'
+const refusedIn = (path, bot = 'Writer') => new RegExp(`Not sent: ${bot} would work in ${escapeRe(path)}, which the user has not trusted`)
+// A record from a team whose folders were all entered before: nothing new is trusted by it.
+const settledRecord = { version: 1, migratedAt: 1, projects: [] }
+const approvalFor = () => ({ name: 'working_directory', agent: { id: 'writer', session: { id: 'writer' } }, callId: 'c1' })
+const who = { en: 'Writer', zh: 'Writer' }
+
+test('the record reads a saved file, and a missing or damaged one as empty', (t) => {
+  const home = folder(t, 'read')
+  assert.deepEqual(readProjects(join(home, 'nope')), { version: 1, projects: [] })
+  writeFileSync(join(home, PROJECTS_FILE), '{not json')
+  assert.deepEqual(readProjects(home), { version: 1, projects: [] })
+  writeFileSync(join(home, PROJECTS_FILE), JSON.stringify({
+    version: 1, migratedAt: 7,
+    projects: [
+      { id: 'p1', name: 'one', folders: [{ path: '/nowhere/one', trust: 'trusted', at: 1, by: 'user' }, { path: '/nowhere/off', trust: 'untrusted', at: 2, by: 'user' }, { path: 5 }] },
+      { id: 'p2', folders: 'not a list' },
+      { folders: [] },
+    ],
+  }))
+  const record = readProjects(home)
+  assert.deepEqual([record.version, record.migratedAt], [1, 7])
+  assert.deepEqual(record.projects.map(project => project.id), ['p1'])
+  assert.deepEqual(trustedFoldersOf(record), [resolve('/nowhere/one')])
+})
+
+test('a folder the user approved is trusted and written to projects.json', async (t) => {
+  const host = await startTicketHost(t, { state: team() })
+  const path = folder(t, 'approved')
+  assert.equal(host.rt.isTrustedFolder(path), false)
+  await host.rt.approveFolder(approvalFor(), { path, botId: 'writer', who })
+  assert.equal(host.rt.isTrustedFolder(path), true)
+  const record = recordIn(host.home)
+  // The record keeps a folder as the disk names it.
+  const real = realpathSync(path)
+  const [project] = record.projects.filter(entry => entry.folders.some(item => item.path === real))
+  assert.equal(typeof project.id, 'string')
+  assert.equal(project.name, real.split('/').at(-1))
+  assert.deepEqual(project.folders, [{ path: real, trust: 'trusted', at: project.folders[0].at, by: 'user' }])
+  assert.equal(typeof project.folders[0].at, 'number')
+  // A second approval of the same folder adds no second record.
+  await host.rt.approveFolder(approvalFor(), { path, botId: 'writer', who })
+  assert.equal(recordIn(host.home).projects.length, 1)
+})
+
+test('a folder nobody approved is not trusted, and a link to a trusted one is the same folder', async (t) => {
+  const host = await startTicketHost(t, { state: team() })
+  const path = folder(t, 'linked')
+  await host.rt.approveFolder(approvalFor(), { path, botId: 'writer', who })
+  const link = `${path}-link`
+  symlinkSync(path, link)
+  t.after(() => rmSync(link, { recursive: true, force: true }))
+  assert.equal(host.rt.isTrustedFolder(link), true)
+  // What lies inside a trusted folder is trusted with it; a sibling is not.
+  assert.equal(host.rt.isTrustedFolder(join(path, 'docs')), true)
+  assert.equal(host.rt.isTrustedFolder(`${path}-sibling`), false)
+  assert.equal(host.rt.isTrustedFolder('relative/path'), false)
+  assert.equal(host.rt.isTrustedFolder(undefined), false)
+})
+
+test('the team workspace, and a folder inside it, are trusted without a record', async (t) => {
+  const host = await startTicketHost(t, { state: team() })
+  const workspace = folder(t, 'workspace')
+  mkdirSync(join(workspace, 'project'), { recursive: true })
+  host.rt.state.workspaceId = 'w1'
+  host.ctx.workspaceRegistry.get = () => ({ id: 'w1', path: workspace })
+  assert.equal(host.rt.isTrustedFolder(workspace), true)
+  assert.equal(host.rt.isTrustedFolder(join(workspace, 'project')), true)
+  assert.equal(existsSync(join(host.home, PROJECTS_FILE)), false)
+})
+
+test('work is not handed to a Bot whose working folder the user has not trusted', async (t) => {
+  const path = folder(t, 'untrusted')
+  const state = team()
+  state.bots.writer.workDir = path
+  const host = await startTicketHost(t, { state, files: { [PROJECTS_FILE]: settledRecord } })
+  const answer = await host.tool('delegate_work', { to: 'Writer', goal: GOAL }, 'lead')
+  assert.match(answer, refusedIn(path))
+  assert.match(answer, /Ask the user to approve that folder/)
+  assert.equal(host.agentOf('writer').calls.length, 0)
+  assert.equal(Object.values(host.rt.state.works).length, 0)
+  // A Bot with no folder of its own works in the team workspace, and is delegated to as before.
+  assert.match(await host.tool('delegate_work', { to: 'Coder', goal: GOAL }, 'lead'), /Delegated/)
+})
+
+test('an extra folder the user has not trusted stops the work too', async (t) => {
+  const path = folder(t, 'extra')
+  const state = team()
+  state.bots.coder.extraDirs = [path]
+  const host = await startTicketHost(t, { state, files: { [PROJECTS_FILE]: settledRecord } })
+  assert.match(await host.tool('delegate_work', { to: 'Coder', goal: GOAL }, 'lead'), refusedIn(path, 'Coder'))
+  assert.equal(host.agentOf('coder').calls.length, 0)
+})
+
+test('once the user approves that folder, the same work is handed over', async (t) => {
+  const path = folder(t, 'late-trust')
+  const state = team()
+  state.bots.writer.workDir = path
+  const host = await startTicketHost(t, { state, files: { [PROJECTS_FILE]: settledRecord } })
+  assert.match(await host.tool('delegate_work', { to: 'Writer', goal: GOAL }, 'lead'), refusedIn(path))
+  await host.rt.approveFolder(approvalFor(), { path, botId: 'writer', who })
+  assert.match(await host.tool('delegate_work', { to: 'Writer', goal: GOAL }, 'lead'), /Delegated/)
+})
+
+test('a team from before trust was recorded has its folders entered once, and only once', async (t) => {
+  const workDir = folder(t, 'migrated-work')
+  const extra = folder(t, 'migrated-extra')
+  const state = team()
+  state.bots.writer.workDir = workDir
+  state.bots.coder.extraDirs = [extra]
+  const host = await startTicketHost(t, { state })
+  assert.match(await host.tool('delegate_work', { to: 'Writer', goal: GOAL }, 'lead'), /Delegated/)
+  assert.match(await host.tool('delegate_work', { to: 'Coder', goal: GOAL }, 'lead'), /Delegated/)
+  const record = recordIn(host.home)
+  assert.equal(typeof record.migratedAt, 'number')
+  assert.deepEqual(record.projects.flatMap(project => project.folders).map(entry => [entry.path, entry.by]).sort(),
+    [[realpathSync(extra), 'migration'], [realpathSync(workDir), 'migration']].sort())
+  // The migration ran once: a folder that reaches the roster afterwards without the
+  // user is not trusted by it.
+  const later = folder(t, 'later')
+  host.rt.state.bots.writer.extraDirs = [later]
+  assert.match(await host.tool('delegate_work', { to: 'Writer', goal: GOAL }, 'lead'), refusedIn(later))
+})
+
+test('the user setting a Bot’s working folder in the settings trusts it', async (t) => {
+  const path = folder(t, 'settings')
+  const host = await startTicketHost(t, { state: team(), files: { [PROJECTS_FILE]: settledRecord } })
+  const answer = await host.call('update-bot', { id: 'writer', workDir: path })
+  assert.equal(answer.ok, true, JSON.stringify(answer))
+  assert.equal(host.rt.isTrustedFolder(path), true)
+  assert.equal(recordIn(host.home).projects[0].folders[0].by, 'user')
+  assert.match(await host.tool('delegate_work', { to: 'Writer', goal: GOAL }, 'lead'), /Delegated/)
+})
+
+test('the user setting a group’s folder trusts it for the members there', async (t) => {
+  const path = folder(t, 'room')
+  const host = await startTicketHost(t, { state: team(), files: { [PROJECTS_FILE]: settledRecord } })
+  const answer = await host.call('update-room', { id: 'r1', workDir: path })
+  assert.equal(answer.ok, true, JSON.stringify(answer))
+  assert.equal(host.rt.state.rooms.r1.workDir, realpathSync(path))
+  assert.deepEqual(host.rt.untrustedFoldersOf({ botId: 'writer', roomId: 'r1' }), [])
+  assert.deepEqual(host.rt.untrustedFoldersOf({ botId: 'writer' }), [])
+})
+
+test('the gate reads what a Bot or a group declares, and names only what is not trusted', async (t) => {
+  const own = folder(t, 'own')
+  const memberDir = folder(t, 'memberdir')
+  const state = team()
+  state.bots.writer.workDir = own
+  state.rooms.r1.memberDirs = { coder: memberDir }
+  state.bots.coder.extraDirs = [own]
+  const host = await startTicketHost(t, { state })
+  // The folders were on the roster at the upgrade: the migration entered them.
+  assert.deepEqual(host.rt.untrustedFoldersOf({ botId: 'writer' }), [])
+  assert.deepEqual(host.rt.untrustedFoldersOf({ botId: 'coder', roomId: 'r1' }), [])
+  // A group's folder outranks a member's own pick there.
+  assert.deepEqual(host.rt.untrustedFoldersOf({ botId: 'writer', roomId: 'r1' }), [])
+  // One added after the upgrade is named, and only that one.
+  const later = folder(t, 'later-declared')
+  host.rt.state.bots.coder.extraDirs = [...host.rt.state.bots.coder.extraDirs, later]
+  assert.deepEqual(host.rt.untrustedFoldersOf({ botId: 'coder' }), [later])
+})
+
+test('a host that only reads the team writes no trust record', async (t) => {
+  const path = folder(t, 'readonly')
+  const state = team()
+  state.bots.writer.workDir = path
+  const host = await startTicketHost(t, { state })
+  host.rt.readOnly = () => 'Another host holds the team.'
+  host.rt.isTrustedFolder(path)
+  assert.equal(existsSync(join(host.home, PROJECTS_FILE)), false)
+})
