@@ -34,8 +34,10 @@ async function runChat(delivery) {
   const document = {
     activeElement: field, visibilityState: 'visible', hasFocus: () => focused,
     elementFromPoint: () => field,
-    body: { get innerText() { return '先让团队帮你做哪块 ' + field.innerText + ' ' + reply } },
-    querySelector: selector => selector === '[role=listbox]' ? null : control,
+    // The first Main Bot is never asked to pick a model and sends no hello: the chat holds what
+    // was typed and the reply, and has no model chip.
+    body: { get innerText() { return field.innerText + ' ' + reply } },
+    querySelector: selector => selector === '[role=listbox]' || selector.startsWith('.bt-model-chip') ? null : control,
     querySelectorAll: selector => selector === '[role=dialog] button' ? [] : [field],
   }
   const page = createContext({
