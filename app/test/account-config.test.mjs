@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { beforePack, stageAccountConfig } from '../scripts/before-pack.mjs'
-import { accountConfigPath, accountEnvValue, parseAccountConfig, readAccountConfig } from '../src/account-config.mjs'
+import { accountConfigPath, accountEnvValue, hostEnv, parseAccountConfig, readAccountConfig } from '../src/account-config.mjs'
 
 const temp = () => {
   const dir = mkdtempSync(join(tmpdir(), 'anbot-account-'))
@@ -40,9 +40,21 @@ test('the only value the Host sees is ANBOT_ACCOUNT, the normalized JSON', () =>
   assert.equal(accountEnvValue(config), JSON.stringify(config))
   assert.equal(accountEnvValue(undefined), undefined)
   const main = readFileSync(new URL('../src/main.mjs', import.meta.url), 'utf8')
-  assert.equal(main.match(/ANBOT_ACCOUNT/g)?.length, 1)
+  // The variable is set in one place, for the Host's environment only.
+  assert.equal(main.match(/ANBOT_ACCOUNT/g), null)
   assert.match(main, /const account = accountEnvFromApp\(\)/)
-  assert.match(main, /account === undefined \? \{\} : \{ ANBOT_ACCOUNT: account \}/)
+  assert.match(main, /env: hostEnv\(\{/)
+})
+
+test('a Host gets the account service only when the build carries one; an inherited variable is dropped', () => {
+  const inherited = { PATH: '/bin', ANBOT_ACCOUNT: '{"name":"Anbot","baseUrl":"https://account.example","defaultModel":"m1"}' }
+  const bare = hostEnv(inherited, undefined)
+  assert.deepEqual(bare, { PATH: '/bin' })
+  assert.equal(Object.hasOwn(bare, 'ANBOT_ACCOUNT'), false)
+  const value = '{"name":"Anbot","baseUrl":"https://account.example","defaultModel":"m2"}'
+  assert.deepEqual(hostEnv(inherited, value), { PATH: '/bin', ANBOT_ACCOUNT: value })
+  // The environment it was read from is not changed.
+  assert.equal(inherited.ANBOT_ACCOUNT.includes('m1'), true)
 })
 
 test('beforePack stages the config; without it nothing is staged and a stale copy is removed', () => {
