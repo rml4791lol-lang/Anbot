@@ -16,9 +16,19 @@ const module = { exports: {} }
 // The timers the bundle asks for are kept here: a test runs one, and sees that it was cleared.
 const intervals = new Set()
 const timeouts = new Set()
+// The window events the greeting listens to: a test fires one the way the browser would.
+const windowEvents = new Map()
 let react
 const sandbox = {
   document: { activeElement: null },
+  window: {
+    addEventListener: (name, run) => {
+      const set = windowEvents.get(name) ?? new Set()
+      windowEvents.set(name, set)
+      set.add(run)
+    },
+    removeEventListener: (name, run) => { windowEvents.get(name)?.delete(run) },
+  },
   module, exports: module.exports,
   getComputedStyle: node => ({ display: node.contents ? 'contents' : 'block' }),
   setInterval: (run) => { intervals.add(run); return run },
@@ -478,6 +488,7 @@ function mount(component, props) {
   }
 }
 const settle = () => new Promise(resolve => setImmediate(resolve))
+const fireWindow = name => { for (const run of windowEvents.get(name) ?? []) run() }
 const words = node => (node === null || node === undefined || typeof node === 'boolean' ? ''
   : Array.isArray(node) ? node.map(words).join('')
     : typeof node === 'object' ? words(node.children) : String(node))
@@ -488,7 +499,7 @@ const inputsOf = tree => nodes(tree, node => node.type === 'input')
 
 const chief = { id: 'chief', name: 'Chief' }
 const quota = { remaining: 750000, unit: 'USD', perUnit: 500000 }
-const statusOf = extra => ({ configured: true, name: 'Anbot', signedIn: false, email: '', quota: null, model: undefined, modelCount: 0, keyConfigured: false, ready: false, step: 'code', ...extra })
+const statusOf = extra => ({ configured: true, name: 'Anbot', signedIn: false, email: '', quota: null, model: undefined, modelCount: 0, keyConfigured: false, ready: false, step: null, ...extra })
 const served = [{ ref: 'anbot-account/account-model-1', name: 'Account Model 1' }]
 function greeting({ status = statusOf(), actions = {}, onOwn = () => {}, blank = true } = {}) {
   // As on the host, asking for the status answers what was last set.
@@ -583,7 +594,7 @@ test('the sign-in is an email and a code: the sixth digit signs in, and the Bot 
     accountSendCode: async (email) => { sent.push(email) },
     accountSignIn: async (body) => {
       signed.push({ ...body })
-      return statusOf({ signedIn: true, email: body.email, ready: true, quota, model: { id: 'account-model-1', ref: 'anbot-account/account-model-1' }, modelCount: 2 })
+      return statusOf({ signedIn: true, email: body.email, ready: true, step: null, quota, model: { id: 'account-model-1', ref: 'anbot-account/account-model-1' }, modelCount: 2 })
     },
     refreshModels: async () => {},
     draftPrompt: (session, text) => drafted.push([session, text]),
@@ -657,7 +668,7 @@ test('while the host signs in, the line names the step that is on', async () => 
   }
   assert.ok(intervals.size > 0)
   // A status read still on its way answers what `status` holds, so it holds the finished one.
-  status = statusOf({ signedIn: true, ready: true, step: 'quota', quota })
+  status = statusOf({ signedIn: true, ready: true, step: null, quota })
   finish(status)
   await settle()
   tree = view.render()
@@ -717,7 +728,7 @@ test('a sign-in that left the models unset says why and offers to try again; sig
 test('a quota that could not be read is said, not guessed', async () => {
   const actions = {
     accountSendCode: async () => {},
-    accountSignIn: async () => statusOf({ signedIn: true, ready: true, model: { id: 'account-model-1' } }),
+    accountSignIn: async () => statusOf({ signedIn: true, ready: true, step: null, model: { id: 'account-model-1' } }),
   }
   const view = greeting({ actions })
   typeCode(await toCode(view), '246810')
@@ -932,7 +943,7 @@ test('the card that says the models are set up goes with the first message, as t
   const greetingIn = tree => nodes(tree, node => node.type === Greeting)[0]
   // The chat opened on the sign-in way; the sign-in is made, and nothing was said yet.
   assert.equal(greetingIn(view.render()).props.blank, true)
-  store.set(statusOf({ signedIn: true, ready: true }))
+  store.set(statusOf({ signedIn: true, ready: true, step: null }))
   assert.equal(greetingIn(view.render()).props.blank, true)
   // The first message: the Session says so before the message is durable, and the card goes with it.
   view.view.props.session = FIRST_SENT
@@ -945,11 +956,13 @@ test('every card of the first screen sits in the dock above the composer: nothin
   // cards of the first screen sit in the dock above it. Greeting and composer were centred
   // together once; the owner chose the low place (2026-12-06).
   assert.doesNotMatch(GREETING_CSS, /justify-content:safe center/u)
+  // The cards take the bottom, but a card taller than the column keeps its top reachable.
+  assert.ok(GREETING_CSS.includes('[data-content-phase=hero] [class*="_scrollBody"]:has(.bt-model-dock){justify-content:safe flex-end!important}'))
   assert.doesNotMatch(GREETING_CSS, /data-seat/u)
   const seats = tree => nodes(tree, node => node.props.className === 'bt-model-dock').map(node => node.props['data-seat'])
   assert.deepEqual(seats(greeting().tree), [undefined])
   assert.deepEqual(seats(home().greeting), [undefined])
-  const signedIn = greeting({ actions: { accountSendCode: async () => {}, accountSignIn: async () => statusOf({ signedIn: true, ready: true }) } })
+  const signedIn = greeting({ actions: { accountSendCode: async () => {}, accountSignIn: async () => statusOf({ signedIn: true, ready: true, step: null }) } })
   typeCode(await toCode(signedIn), '246810')
   await settle()
   assert.deepEqual(seats(signedIn.render()), [undefined])
@@ -959,7 +972,7 @@ test('every card of the first screen sits in the dock above the composer: nothin
 test('the card that says the models are set up stays only until something is said in the chat', async () => {
   const actions = {
     accountSendCode: async () => {},
-    accountSignIn: async () => statusOf({ signedIn: true, ready: true, model: { id: 'account-model-1' } }),
+    accountSignIn: async () => statusOf({ signedIn: true, ready: true, step: null, model: { id: 'account-model-1' } }),
   }
   // A chat that already has messages, signed in from the account menu: no card above the composer.
   const said = greeting({ actions, blank: false })
@@ -1066,6 +1079,83 @@ test('a chat that joined a sign-in made from another window settles when the hos
   await settle()
   assert.equal(words(ofClass(joined.render(), 'bt-greet-now')[0]), 'Your models are set up')
   joined.unmount()
+})
+
+test('a chat opened while another window is checking the code opens on that step', () => {
+  const later = greeting({ status: statusOf({ step: 'code', modelCount: 2 }) })
+  assert.equal(words(ofClass(later.tree, 'bt-greet-now')[0]), 'Checking the code')
+  later.unmount()
+})
+
+test('a card that joined a sign-in keeps the login step when the host signs out, not the greeting', async () => {
+  const joined = greeting({ status: statusOf({ signedIn: true, step: 'code', ready: false, keyConfigured: false, modelCount: 2 }) })
+  assert.equal(words(ofClass(joined.tree, 'bt-greet-now')[0]), 'Checking the code')
+  // Another window's sign-in ended while this card waited at the code step: the host says
+  // signed out with no step, and the card goes to the login form, not the greeting.
+  joined.store.set(statusOf({ step: null, modelCount: 2 }))
+  joined.render()
+  await settle()
+  const tree = joined.render()
+  assert.equal(inputsOf(tree).length, 1)
+  assert.equal(buttonOf(tree, 'Sign in to your account'), undefined)
+  joined.unmount()
+})
+
+test('a login form open while nobody is signed in stays open when the effect runs again', async () => {
+  const open = greeting({ status: statusOf({ step: null, modelCount: 2 }) })
+  buttonOf(open.render(), 'Sign in to your account').props.onClick()
+  assert.equal(inputsOf(open.render()).length, 1)
+  // The same status read again: nobody signed in, no step. The form is what the card keeps.
+  open.store.set(statusOf({ step: null, modelCount: 2 }))
+  open.render()
+  await settle()
+  assert.equal(inputsOf(open.render()).length, 1)
+  assert.equal(buttonOf(open.render(), 'Sign in to your account'), undefined)
+  open.unmount()
+})
+
+test('a status read during the code send is taken once the send is over', async () => {
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  const view = greeting({
+    status: statusOf({ step: null, modelCount: 2 }),
+    actions: { accountSendCode: async () => { await gate } },
+  })
+  buttonOf(view.render(), 'Sign in to your account').props.onClick()
+  inputsOf(view.render())[0].props.onChange({ target: { value: 'me@example.com' } })
+  buttonOf(view.render(), 'Send code').props.onClick()
+  // A sign-in made from another window lands while this one waits for the sent answer.
+  view.store.set(statusOf({ signedIn: true, step: 'models', ready: false, keyConfigured: false, modelCount: 2 }))
+  view.render()
+  await settle()
+  assert.equal(inputsOf(view.render()).length, 1, 'the login form stays while the send waits')
+  release()
+  await settle()
+  view.render()
+  assert.equal(words(ofClass(view.render(), 'bt-greet-now')[0]), 'Preparing your models')
+  view.unmount()
+})
+
+test('a card that is open reads the account status when the window comes back to the front', async () => {
+  let status = statusOf({ step: null, modelCount: 2 })
+  let reads = 0
+  const view = greeting({ status, actions: { accountStatus: async () => { reads += 1; return status } } })
+  assert.equal(reads, 0)
+  status = statusOf({ signedIn: true, step: 'models', ready: false, keyConfigured: false, modelCount: 2 })
+  fireWindow('focus')
+  await settle()
+  assert.equal(reads, 1)
+  view.render()
+  assert.equal(words(ofClass(view.render(), 'bt-greet-now')[0]), 'Preparing your models')
+  // The step that is on reads the status once more, as a signing card does.
+  await settle()
+  const seen = reads
+  // Unmounted, the window event is no longer heard.
+  view.unmount()
+  status = statusOf({ step: null, modelCount: 2 })
+  fireWindow('focus')
+  await settle()
+  assert.equal(reads, seen)
 })
 
 test('a card that is open follows the host: a setup that stopped opens on the way to try again, and a sign-out on the way in', async () => {

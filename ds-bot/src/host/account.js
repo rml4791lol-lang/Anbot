@@ -478,8 +478,8 @@ export function install(rt) {
       keyed = provider?.key?.configured === true
       declared = (provider?.declaredModels ?? []).map(model => model.id)
     } catch {
-      keyed = false
-      declared = []
+      // A read that fails says nothing about the route: what was known from the last read
+      // stays, so an open "set up" card does not move to "not set up" for one failed read.
     }
   }
 

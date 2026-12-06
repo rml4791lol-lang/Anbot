@@ -93,9 +93,10 @@ const bubbleOf = (bot, ...paragraphs) => h('div', { className: 'bt-astack', 'dat
     h('div', { className: 'bt-bubble bt-greet-bubble' }, paragraphs.map((children, index) => h('p', { key: index }, children))))))
 const chips = (...buttons) => h('div', { className: 'bt-model-chips', role: 'group', 'aria-label': t('Next step') }, ...buttons)
 
-// The stage a chat opens on when the greeting mounts: a sign-in that is on keeps its step, and
-// a sign-in whose models are not set up opens on the way to try them again.
-const openingStage = (status) => status?.signedIn !== true ? 'greet' : status.step != null ? 'signing' : status.ready === true ? 'ready' : 'issue'
+// The stage a chat opens on when the greeting mounts: a sign-in that is on keeps its step,
+// whichever window started it, and a sign-in whose models are not set up opens on the way to
+// try them again.
+const openingStage = (status) => status?.step != null ? 'signing' : status?.signedIn !== true ? 'greet' : status?.ready === true ? 'ready' : 'issue'
 
 // `blank`: whether nothing was said in the conversation yet. The sign-in is shown either way;
 // the card that says the setup is done belongs to the blank conversation alone.
@@ -135,15 +136,25 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
     if (stage !== 'signing' || busy || status?.step != null) return
     settleStage(status)
   }, [stage, busy, status?.step])
+  // A card that is open reads the status again when the window comes back to the front: an
+  // idle card does not poll, and a sign-in, a setup or a sign-out made in another window
+  // shows when the user returns to this one. The account menu reads it when it opens.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const onFocus = () => { void account?.read() }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [account])
   // The card follows the host whenever the status is read again: a sign-in made from another
   // window moves a card that waits for one, and a setup that stopped, or a sign-out, moves the
   // card that said it was done. A card that is signing in itself, or whose login form is open
-  // while nobody is signed in, keeps its stage.
+  // while nobody is signed in, keeps its stage. `busy` and `stage` are dependencies so a status
+  // read that lands while the code is being sent is taken once the send is over.
   useEffect(() => {
     if (busy || stage === 'signing') return
     const next = openingStage(status)
     if (next !== stage && !(next === 'greet' && stage === 'login')) setStage(next)
-  }, [status?.signedIn, status?.step, status?.ready])
+  }, [busy, stage, status?.signedIn, status?.step, status?.ready])
   const fail = (failure) => setError(hostText(failure?.message ?? String(failure)))
   const send = async () => {
     if (busy) return
@@ -293,6 +304,10 @@ export function Home({ bot, sessionId, actions }) {
 }
 
 export const GREETING_CSS = `
+/* styles.js pins a blank conversation's content to the composer at the bottom. The safe
+   keyword keeps the top of a card reachable when the card is taller than the column, as at a
+   small window or with enlarged text. */
+[data-content-phase=hero] [class*="_scrollBody"]:has(.bt-model-dock){justify-content:safe flex-end!important}
 .bt-greet-bubble{max-width:440px}
 .bt-greet-bubble p+p{margin-top:6px}
 .bt-greet-bubble strong{font-weight:600}

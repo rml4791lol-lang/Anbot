@@ -217,6 +217,21 @@ test('sign-in makes one credential, keys the route, lists the models and reads t
   assert.equal(JSON.stringify(status).includes('sk-'), false)
 })
 
+test('a provider read that fails keeps what the last good read knew, so a set-up card does not fall back', async (t) => {
+  const { rt } = await accountSetup(t)
+  assert.equal((await rt.accountSignIn(SIGN_IN)).ready, true)
+  const providersView = rt.providersView
+  rt.providersView = async () => { throw new Error('the provider service is busy') }
+  const status = await rt.accountStatus()
+  assert.equal(status.ready, true)
+  assert.equal(status.keyConfigured, true)
+  assert.equal(status.modelCount, 2)
+  assert.equal(status.reason, undefined)
+  // The next good read keeps it too.
+  rt.providersView = providersView
+  assert.equal((await rt.accountStatus()).ready, true)
+})
+
 test('a Bot that already runs on a model is left alone', async (t) => {
   const { rt } = await accountSetup(t)
   rt.state.bots.m1.model = 'deepseek-official/deepseek-flash'
