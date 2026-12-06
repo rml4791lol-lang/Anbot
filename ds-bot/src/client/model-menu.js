@@ -6,7 +6,7 @@ import { BotMark } from './mark.js'
 import { KeyIcon, MaskedInput } from './secret-card.js'
 import { SPRING_POP, SPRING_SHAPE, SPRING_TAP, spring, stepMenuFocus, useLinger, useViewport, viewBottom } from './motion.js'
 import { hostText, t } from './i18n.js'
-import { Greeting, needsGreeting, useAccount } from './greeting.js'
+import { Greeting, Home, needsGreeting, useAccount } from './greeting.js'
 import { isLocalRoute, modelsFor, routeOf } from './agent-routes.js'
 import { registerPopupOwner } from './popup-ownership.js'
 import { lruGet, lruSet } from './memo.js'
@@ -596,10 +596,11 @@ function InlineModelMenu({ bot, roster, actions, run, wide = false, onPick, onPi
 
 // The card a Bot's chat opens on while the Bot has no model, or has one that is no
 // longer served. The first Main Bot is never asked to pick: the host gives it the
-// default model once one is usable, so its chat opens on this card only while no model
-// can run. Where the app carries an account service and nobody has signed in, it opens
-// on the greeting instead (greeting.js), and "Use my own model" brings this card back.
-export function ModelChoiceDock({ sessionId, useRoster, actions }) {
+// default model once one is usable, and its chat then opens on the greeting (greeting.js,
+// `Home`) while nothing was said in it. It opens on this card only while no model can run.
+// Where the app carries an account service and nobody has signed in, it opens on the
+// greeting instead, and "Use my own model" brings this card back.
+export function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   const roster = useRoster(value => value)
   const bot = roster.byId[sessionId]
   // The plugin's own account (actions.accountStore, greeting.js), not the harness's account
@@ -616,6 +617,10 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const models = modelsFor(roster.models)
   const lost = Boolean(bot?.model) && !models.some(model => model.ref === bot.model)
   const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId
+  // What DSH says of the Session it hands this slot: a conversation nothing was said in yet
+  // is blank, and the first message flips `promptAttempted` before it is durable. The greeting
+  // belongs to that conversation alone, so it leaves in the render the composer moves down.
+  const blank = session?.blank === true && session.promptAttempted !== true && session.running !== true
   // The greeting stays for this chat once it opened on it, through the sign-in that gives
   // the Bot its model; a lost model is still the lost model's card.
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId)
@@ -627,7 +632,7 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   // its chat may open on the greeting.
   if (account?.pending === true && !bot.model && bot.id === mainId) return null
   if (greeting && !lost && !own) {
-    return h(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, onOwn: () => setOwn(true) })
+    return h(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, blank, onOwn: () => setOwn(true) })
   }
   // A model whose provider has no API key fails every turn, so it is no choice.
   const usable = models.filter(model => !model.needsKey)
@@ -636,7 +641,12 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const chosen = models.find(model => model.ref === bot.model)
   const keyFor = usable.length === 0 && actions.setProviderKey ? (chosen?.needsKey ? chosen : models.find(model => model.needsKey)) : undefined
   // An unknown catalog (none listed) cannot tell a lost model from a slow provider.
-  if (bot.model && (!lost || models.length === 0) && chosen !== keyFor) return null
+  if (bot.model && (!lost || models.length === 0) && chosen !== keyFor) {
+    // The first Main Bot's chat opens on its greeting while it can run, nothing was said in
+    // it, and no earlier part of it exists.
+    const home = blank && bot.id === mainId && (bot.parts ?? []).length === 0 && chosen !== undefined && chosen.needsKey !== true
+    return home ? h(Home, { bot, sessionId, actions }) : null
+  }
   const manage = manageModels(actions)
   const pick = (ref) => {
     setBusy(ref)

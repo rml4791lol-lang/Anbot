@@ -34687,7 +34687,13 @@ function quotaText(quota, locale = language()) {
 var STEP_WORDS = { code: "Checking the code", models: "Preparing your models", quota: "Reading your quota" };
 var STEP_ORDER = ["code", "models", "quota"];
 var rich = (text2) => text2.split(/(\*\*[^*]+\*\*)/u).filter((part) => part !== "").map((part, index) => part.startsWith("**") ? (0, import_react21.createElement)("strong", { key: index }, part.slice(2, -2)) : part);
-function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
+var chip = (label2, run2) => (0, import_react21.createElement)("button", { type: "button", className: "bt-model-chip", onClick: run2 }, label2);
+var starterOf = (actions, sessionId) => (text2) => chip(text2, () => actions.draftPrompt?.(sessionId, text2));
+var SEAT = { className: "bt-model-dock", "data-seat": "home" };
+var HOME = "Hi, I'm {name}. Tell me what you want to get done.";
+var TEAM = "I have a team of Bots that do the work for you.";
+var WORKBENCH = "Open the workbench";
+function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blank3 = true }) {
   const status = useAccount(account);
   const [stage, setStage] = (0, import_react21.useState)("greet");
   const [email, setEmail] = (0, import_react21.useState)("");
@@ -34781,13 +34787,12 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
     ))
   );
   const chips = (...buttons) => (0, import_react21.createElement)("div", { className: "bt-model-chips", role: "group", "aria-label": t("Next step") }, ...buttons);
-  const chip = (label2, run2) => (0, import_react21.createElement)("button", { type: "button", className: "bt-model-chip", onClick: run2 }, label2);
   const line = (settled, ...children) => (0, import_react21.createElement)("div", { className: "bt-greet-line", role: "status", ...settled ? { "data-settled": "" } : { "data-busy": "" } }, ...children);
-  const starter = (text2) => chip(text2, () => actions.draftPrompt?.(sessionId, text2));
+  const starter = starterOf(actions, sessionId);
   if (stage === "greet") {
     return (0, import_react21.createElement)(
       "div",
-      { className: "bt-model-dock" },
+      SEAT,
       bubble(rich(hello), t("I have a team of Bots that do the work for you."), t("One step before we start: sign in to your account, and your models and quota are set up for you.")),
       chips(
         (0, import_react21.createElement)("button", { type: "button", className: "bt-q-submit", onClick: () => setStage("login") }, t("Sign in to your account")),
@@ -34799,7 +34804,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
     const mail = sentTo === "";
     return (0, import_react21.createElement)(
       "div",
-      { className: "bt-model-dock" },
+      SEAT,
       bubble(rich(hello)),
       (0, import_react21.createElement)(
         "div",
@@ -34871,7 +34876,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
     const index = Math.max(0, STEP_ORDER.indexOf(status.step));
     return (0, import_react21.createElement)(
       "div",
-      { className: "bt-model-dock" },
+      SEAT,
       bubble(rich(hello)),
       line(false, (0, import_react21.createElement)(StarCluster, { count: index + 1, running: true }), (0, import_react21.createElement)("span", { className: "bt-greet-now" }, t(STEP_WORDS[STEP_ORDER[index]])))
     );
@@ -34890,12 +34895,13 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
       )
     );
   }
+  if (!blank3) return null;
   const served = (roster?.models ?? []).find((model2) => model2.ref === status.model?.ref);
   const model = served?.name ?? status.model?.id ?? "";
   const quota = quotaText(status.quota);
   return (0, import_react21.createElement)(
     "div",
-    { className: "bt-model-dock" },
+    SEAT,
     line(true, (0, import_react21.createElement)(StarCluster, { count: 3 }), (0, import_react21.createElement)("span", { className: "bt-greet-now" }, t("Your models and quota are set up"))),
     bubble(
       rich(t(quota === "" ? "All set. You are on **{model}**. Tell me the first thing you want to do." : "All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.", { model, quota })),
@@ -34904,11 +34910,43 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
     chips(
       starter(t("Look something up for me")),
       starter(t("Create a Bot that writes my copy")),
-      chip(t("Open the workbench"), () => actions.selectPanel?.("workbench"))
+      chip(t(WORKBENCH), () => actions.selectPanel?.("workbench"))
+    )
+  );
+}
+function Home({ bot, sessionId, actions }) {
+  const starter = starterOf(actions, sessionId);
+  return (0, import_react21.createElement)(
+    "div",
+    SEAT,
+    (0, import_react21.createElement)(
+      "div",
+      { className: "bt-home" },
+      (0, import_react21.createElement)(BotMark, { bot, size: 44 }),
+      (0, import_react21.createElement)("div", { className: "bt-home-hello" }, t(HOME, { name: bot.name })),
+      (0, import_react21.createElement)("div", { className: "bt-home-line" }, t(TEAM)),
+      (0, import_react21.createElement)(
+        "div",
+        { className: "bt-model-chips bt-home-chips", role: "group", "aria-label": t("Next step") },
+        starter(t("Look something up for me")),
+        starter(t("Create a Bot that writes my copy")),
+        chip(t(WORKBENCH), () => actions.selectPanel?.("workbench"))
+      )
     )
   );
 }
 var GREETING_CSS = `
+/* A conversation nothing was said in yet keeps the composer in the middle of the column. The rule for
+   that phase in styles.js pins the seat to the bottom; while the first screen's greeting sits in the
+   seat, the two are centred together. The safe keyword keeps the top reachable when the seat
+   is taller than the column. */
+[data-content-phase=hero] [class*="_scrollBody"]:has(.bt-model-dock[data-seat=home]){justify-content:safe center!important}
+.bt-home{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;box-sizing:border-box;padding:12px 0 10px;text-align:center}
+.bt-home-hello{margin-top:8px;font-size:17px;line-height:24px;font-weight:500;color:var(--bt-ink)}
+.bt-home-line{font-size:14px;line-height:22px;color:var(--bt-ink-2)}
+/* The collapsed right rail's tabs float over the column's right edge at mid-height, which is where a centred greeting sits; its chips keep 20px clear of them and wrap instead. */
+.bt-model-dock[data-seat=home] .bt-model-chips{max-width:min(566px,calc(100% - 47px))}
+.bt-model-dock[data-seat=home] .bt-model-chips.bt-home-chips{justify-content:center;margin:-3px 0 0;max-width:calc(100% - 40px)}
 .bt-greet-bubble{max-width:440px}
 .bt-greet-bubble p+p{margin-top:6px}
 .bt-greet-bubble strong{font-weight:600}
@@ -35582,7 +35620,7 @@ function InlineModelMenu({ bot, roster, actions, run: run2, wide = false, onPick
     )
   );
 }
-function ModelChoiceDock({ sessionId, useRoster, actions }) {
+function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   const roster = useRoster((value) => value);
   const bot = roster.byId[sessionId];
   const account = useAccount(actions.accountStore);
@@ -35600,6 +35638,7 @@ function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const models = modelsFor(roster.models);
   const lost = Boolean(bot?.model) && !models.some((model) => model.ref === bot.model);
   const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId;
+  const blank3 = session?.blank === true && session.promptAttempted !== true && session.running !== true;
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId);
   (0, import_react22.useEffect)(() => {
     if (greetNow) setGreeting(true);
@@ -35608,12 +35647,15 @@ function ModelChoiceDock({ sessionId, useRoster, actions }) {
   if (isLocalRoute(bot.model)) return null;
   if (account?.pending === true && !bot.model && bot.id === mainId) return null;
   if (greeting && !lost && !own) {
-    return (0, import_react22.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, onOwn: () => setOwn(true) });
+    return (0, import_react22.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, blank: blank3, onOwn: () => setOwn(true) });
   }
   const usable = models.filter((model) => !model.needsKey);
   const chosen = models.find((model) => model.ref === bot.model);
   const keyFor = usable.length === 0 && actions.setProviderKey ? chosen?.needsKey ? chosen : models.find((model) => model.needsKey) : void 0;
-  if (bot.model && (!lost || models.length === 0) && chosen !== keyFor) return null;
+  if (bot.model && (!lost || models.length === 0) && chosen !== keyFor) {
+    const home = blank3 && bot.id === mainId && (bot.parts ?? []).length === 0 && chosen !== void 0 && chosen.needsKey !== true;
+    return home ? (0, import_react22.createElement)(Home, { bot, sessionId, actions }) : null;
+  }
   const manage = manageModels(actions);
   const pick2 = (ref) => {
     setBusy(ref);
@@ -51677,7 +51719,7 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
     if (done && room2) onCreated(room2);
     else setBusy(false);
   };
-  const chip = (bot, on, onClick, role) => (0, import_react54.createElement)("button", {
+  const chip2 = (bot, on, onClick, role) => (0, import_react54.createElement)("button", {
     key: bot.id,
     type: "button",
     role,
@@ -51695,7 +51737,7 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
       (0, import_react54.createElement)(
         "div",
         { className: "bt-ng-picks", role: "radiogroup", "aria-label": t("Group admin") },
-        roster.bots.map((bot) => chip(bot, admin === bot.id, () => pickAdmin(bot.id), "radio"))
+        roster.bots.map((bot) => chip2(bot, admin === bot.id, () => pickAdmin(bot.id), "radio"))
       )
     ),
     admin === null ? null : (0, import_react54.createElement)(
@@ -51705,7 +51747,7 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
       (0, import_react54.createElement)(
         "div",
         { className: "bt-ng-picks", role: "group", "aria-label": t("Members") },
-        roster.bots.filter((bot) => bot.id !== admin).map((bot) => chip(bot, members.includes(bot.id), () => toggle(bot.id), "checkbox"))
+        roster.bots.filter((bot) => bot.id !== admin).map((bot) => chip2(bot, members.includes(bot.id), () => toggle(bot.id), "checkbox"))
       )
     ),
     admin === null || members.length === 0 ? null : (0, import_react54.createElement)(
@@ -81060,13 +81102,13 @@ function apply(ctx) {
       lastSig = bots.map((b) => [b.id, b.name, b.color, b.avatar?.shape, b.avatar?.color, b.avatar?.image]);
       const next = bots.map((bot) => {
         const anchor = `.bt-bubble a[href="${MENTION_ORIGIN}${bot.id}"]`;
-        const chip = /\s/.test(bot.name) ? "" : `:is([class*="_userRow"],.bt-uhost) [data-ref-chip="file"][title="@${bot.name.replace(/["\\]/g, "\\$&")}" i]`;
+        const chip2 = /\s/.test(bot.name) ? "" : `:is([class*="_userRow"],.bt-uhost) [data-ref-chip="file"][title="@${bot.name.replace(/["\\]/g, "\\$&")}" i]`;
         const look = lookOf(bot);
-        const marks = chip ? `${anchor}::before,${chip}::before` : `${anchor}::before`;
+        const marks = chip2 ? `${anchor}::before,${chip2}::before` : `${anchor}::before`;
         const built = builtImage(look.shape);
         const chipImage = look.image || built;
         const mark2 = chipImage ? `${marks}{background:center/${look.image ? "cover" : "contain"} url("${chipImage}");-webkit-mask:none;mask:none;border-radius:50%}` : `${marks}{background:${paintCss(look.color)};-webkit-mask-image:${maskOf(look.shape)};mask-image:${maskOf(look.shape)}}`;
-        const chipBase = chip ? `${chip}{color:inherit;font-weight:600}${chip}>svg{display:none}${chip}::before{content:"";display:inline-block;flex:none;width:16px;height:16px;margin-right:3px;vertical-align:-3px;-webkit-mask:${DEFAULT_MASK} center/contain no-repeat;mask:${DEFAULT_MASK} center/contain no-repeat}` : "";
+        const chipBase = chip2 ? `${chip2}{color:inherit;font-weight:600}${chip2}>svg{display:none}${chip2}::before{content:"";display:inline-block;flex:none;width:16px;height:16px;margin-right:3px;vertical-align:-3px;-webkit-mask:${DEFAULT_MASK} center/contain no-repeat;mask:${DEFAULT_MASK} center/contain no-repeat}` : "";
         return `${anchor}{color:${inkText(look.color)}}${chipBase}${mark2}`;
       }).join("\n");
       if (next !== last) style.textContent = last = next;

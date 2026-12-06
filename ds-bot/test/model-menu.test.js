@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 
 const bundle = await build({
   stdin: {
-    contents: "export * from './src/client/model-menu.js'\nexport { stepMenuFocus } from './src/client/motion.js'\nexport { createAccountStore, needsGreeting, quotaText, Greeting } from './src/client/greeting.js'\nexport * from './src/client/entrance.js'",
+    contents: "export * from './src/client/model-menu.js'\nexport { stepMenuFocus } from './src/client/motion.js'\nexport { createAccountStore, needsGreeting, quotaText, Greeting, Home, GREETING_CSS } from './src/client/greeting.js'\nexport { BotMark } from './src/client/mark.js'\nexport * from './src/client/entrance.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'node', write: false,
@@ -393,7 +393,7 @@ test('the Default mark, the tick and the pick stay on the open group\'s rows', (
 
 // ---- The greeting (the first screen of the first Main Bot) and the entrance ----
 const {
-  createAccountStore, needsGreeting, quotaText, Greeting, StarCluster, SPOTS, calmMotion, livelyMotion,
+  createAccountStore, needsGreeting, quotaText, Greeting, Home, GREETING_CSS, BotMark, StarCluster, SPOTS, calmMotion, livelyMotion,
   holdForEntrance, entranceHeld, entrancePlan, composerOf, playEntrance, restingBox, handoffOf, parkFigure,
   FLIGHT, flightPath, starStarts, flyFigure, fadeFigure, ENTRANCE_CSS,
 } = module.exports
@@ -455,11 +455,11 @@ const chief = { id: 'chief', name: 'Chief' }
 const quota = { remaining: 750000, unit: 'USD', perUnit: 500000 }
 const statusOf = extra => ({ configured: true, name: 'Anbot', signedIn: false, email: '', quota: null, model: undefined, modelCount: 0, keyConfigured: false, ready: false, step: 'code', ...extra })
 const served = [{ ref: 'anbot-account/account-model-1', name: 'Account Model 1' }]
-function greeting({ status = statusOf(), actions = {}, onOwn = () => {} } = {}) {
+function greeting({ status = statusOf(), actions = {}, onOwn = () => {}, blank = true } = {}) {
   // As on the host, asking for the status answers what was last set.
   const store = createAccountStore({ accountStatus: async () => store.getSnapshot(), ...actions })
   store.set(status)
-  const view = mount(Greeting, { bot: chief, sessionId: chief.id, roster: { models: served }, account: store, actions, onOwn })
+  const view = mount(Greeting, { bot: chief, sessionId: chief.id, roster: { models: served }, account: store, actions, onOwn, blank })
   return { ...view, store, tree: view.render() }
 }
 // To the code field: open the card, type an email, ask for the code.
@@ -725,6 +725,104 @@ test('where the account is set up, the first Main Bot without a model opens on t
   assert.ok(words(lost.tree).includes('flash is not available anymore.'))
   assert.equal(greetingOf(opened({ id: 'writer', name: 'Writer' }).tree), undefined)
   for (const view of views) view.unmount()
+})
+
+// ---- The home greeting: the first Main Bot's chat once it can run, until something is said ----
+
+// What DSH says of the Session it hands the slot: a conversation nothing was said in yet is
+// blank, and the first message flips `promptAttempted` before it is durable.
+const BLANK = { blank: true, promptAttempted: false, running: false }
+const FIRST_SENT = { blank: true, promptAttempted: true, running: false }
+const RUNNING = { blank: true, promptAttempted: false, running: true }
+const WITH_HISTORY = { blank: false, promptAttempted: true, running: false }
+
+// The dock of the first Main Bot's chat, with the roster around it.
+function home({ bot = { id: 'chief', name: 'Chief', model: 'official/flash' }, roster = {}, session = BLANK, actions = {} } = {}) {
+  const drafted = []
+  const opened = []
+  const tree = ModelChoiceDock({
+    sessionId: bot.id, session,
+    useRoster: select => select({ ready: true, byId: { [bot.id]: bot }, models, defaultModel: models[0].ref, mainBotId: 'chief', ...roster }),
+    useAccount: harnessAccount,
+    actions: { draftPrompt: (id, text) => { drafted.push([id, text]) }, selectPanel: name => { opened.push(name) }, setProviderKey: () => {}, ...actions },
+  })
+  // The React stand-in does not expand a component, so the greeting is rendered here.
+  const found = homeOf(tree)
+  return { tree, drafted, opened, greeting: found === undefined ? null : found.type(found.props) }
+}
+const homeOf = tree => nodes(tree, node => node.type === Home)[0]
+
+test('the first Main Bot\'s chat opens on a greeting with three starters while nothing was said in it', () => {
+  const { greeting, drafted, opened } = home()
+  assert.ok(greeting)
+  // The mark is the chat's own, larger; the two sentences are the greeting's.
+  assert.equal(nodes(greeting, node => node.type === BotMark)[0].props.size, 44)
+  const text = words(greeting)
+  assert.ok(text.includes("Hi, I'm Chief. Tell me what you want to get done."))
+  assert.ok(text.includes('I have a team of Bots that do the work for you.'))
+  const chips = nodes(greeting, node => node.props.className === 'bt-model-chip')
+  assert.deepEqual(chips.map(words), ['Look something up for me', 'Create a Bot that writes my copy', 'Open the workbench'])
+  // A starter is drafted into the composer, not sent; the third opens the workbench.
+  for (const chip of chips) chip.props.onClick()
+  assert.deepEqual(drafted, [['chief', 'Look something up for me'], ['chief', 'Create a Bot that writes my copy']])
+  assert.deepEqual(opened, ['workbench'])
+  // No model-written message stands in for the greeting.
+  assert.equal(nodes(greeting, node => node.type === Greeting).length, 0)
+  assert.equal(nodes(greeting, node => node.props.className === 'bt-model-dock')[0].props['data-seat'], 'home')
+})
+
+test('the greeting goes with the first message: DSH says so on the Session before the message is durable', () => {
+  for (const session of [FIRST_SENT, RUNNING, WITH_HISTORY]) {
+    assert.equal(homeOf(home({ session }).tree), undefined, JSON.stringify(session))
+  }
+  // A host that hands no Session (null stands for a prop that is not passed) gets no greeting
+  // that could stay.
+  assert.equal(homeOf(home({ session: null }).tree), undefined)
+})
+
+test('another Bot\'s chat, a Bot that talked before, and a model that cannot run open without the greeting', () => {
+  assert.equal(homeOf(home({ bot: { id: 'writer', name: 'Writer', model: 'official/flash' }, roster: { mainBotId: 'chief' } }).tree), undefined)
+  assert.equal(homeOf(home({ bot: { id: 'chief', name: 'Chief', model: 'official/flash', parts: ['an-earlier-part'] } }).tree), undefined)
+  // Its own model has no key: the key is asked for, as the greeting would have nothing to run on.
+  const keylessHome = home({ roster: { models: keyless } })
+  assert.equal(homeOf(keylessHome.tree), undefined)
+  assert.ok(nodes(keylessHome.tree, node => node.type === ModelKeyCard)[0])
+  // A local agent's chat keeps its own repair card.
+  assert.equal(homeOf(home({ bot: { id: 'chief', name: 'Chief', model: 'local-opencode/default' } }).tree), undefined)
+})
+
+test('the greeting takes the main place: with the composer it sits in the middle of a conversation nothing was said in', async () => {
+  // DSH pins the seat to the bottom of a blank conversation; the greeting gives it the middle
+  // back, and gives way when the greeting is gone.
+  assert.match(GREETING_CSS, /\[data-content-phase=hero\] \[class\*="_scrollBody"\]:has\(\.bt-model-dock\[data-seat=home\]\)\{justify-content:safe center!important\}/u)
+  // The collapsed right rail floats over the column's right edge at mid-height: the chips of a
+  // centred greeting keep clear of it and wrap in a narrow window.
+  assert.match(GREETING_CSS, /\.bt-model-dock\[data-seat=home\] \.bt-model-chips\{max-width:min\(566px,calc\(100% - 47px\)\)\}/u)
+  // Every stage of the sign-in greeting sits in that seat while it is the only thing to do.
+  const seats = tree => nodes(tree, node => node.props.className === 'bt-model-dock').map(node => node.props['data-seat'])
+  assert.deepEqual(seats(greeting().tree), ['home'])
+  const signedIn = greeting({ actions: { accountSendCode: async () => {}, accountSignIn: async () => statusOf({ signedIn: true, ready: true }) } })
+  typeCode(await toCode(signedIn), '246810')
+  await settle()
+  assert.deepEqual(seats(signedIn.render()), ['home'])
+  signedIn.unmount()
+})
+
+test('the card that says the models are set up stays only until something is said in the chat', async () => {
+  const actions = {
+    accountSendCode: async () => {},
+    accountSignIn: async () => statusOf({ signedIn: true, ready: true, model: { id: 'account-model-1' } }),
+  }
+  // A chat that already has messages, signed in from the account menu: no card above the composer.
+  const said = greeting({ actions, blank: false })
+  typeCode(await toCode(said), '246810')
+  await settle()
+  assert.equal(said.render(), null)
+  said.unmount()
+  // The way into the sign-in does not depend on the conversation: it is shown either way.
+  const again = greeting({ actions, blank: false })
+  assert.ok(buttonOf(again.render(), 'Sign in to your account'))
+  again.unmount()
 })
 
 test('a star cluster holds up to twelve stars and twinkles the newest while work is on', () => {
