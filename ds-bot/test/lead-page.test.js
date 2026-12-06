@@ -187,13 +187,14 @@ test('a roster revision reads the routes again and a vanished step closes its ca
   await view.flush()
   assert.equal(calls.length, 2)
   assert.ok(view.$('.bt-step-side') === null)
-  // A third revision whose answer says the same as the one shown draws the same page again.
-  actions.botRoutes = async () => { calls.push('read'); return { routes: [{ ...ROUTE, nodes: [ROUTE.nodes[0]] }] } }
+  // A third revision brings the second step back at the same place: the card stays closed,
+  // because the step it was opened for went away.
+  actions.botRoutes = async () => { calls.push('read'); return { routes: [JSON.parse(JSON.stringify(ROUTE))] } }
   await view.render(h(LeadPage, { leadId: 'chef', actions, ...hooks, useRoster: selector => selector({ ...roster, revision: 2 }) }))
   await view.flush()
   assert.equal(calls.length, 3)
-  assert.equal(view.$$('.bt-node').length, 1)
-  assert.ok(view.$('.bt-node.done'))
+  assert.equal(view.$$('.bt-node').length, 2)
+  assert.ok(view.$('.bt-step-side') === null)
   await view.unmount()
 })
 

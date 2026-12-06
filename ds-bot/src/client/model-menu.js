@@ -611,9 +611,11 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const shown = Boolean(bot) && currentPart(bot) === sessionId && roster.ready
   useEffect(() => { if (shown) void actions.refreshModels?.() }, [shown, sessionId])
   // The account's status is read when the chat of a Bot without a model of its own is shown:
-  // none yet, or the account's route, which works only while somebody is signed in.
+  // none yet, or the account's route, which works only while somebody is signed in. It is
+  // read again when a Bot comes to have no model of its own while its chat is open.
   const onAccountRoute = typeof bot?.model === 'string' && bot.model.startsWith(ACCOUNT_ROUTE)
-  useEffect(() => { if (shown && (!bot?.model || onAccountRoute)) void actions.accountStore?.read() }, [shown, sessionId, onAccountRoute])
+  const needsAccountStatus = shown && (!bot?.model || onAccountRoute)
+  useEffect(() => { if (needsAccountStatus) void actions.accountStore?.read() }, [needsAccountStatus, sessionId])
   const models = modelsFor(roster.models)
   const lost = Boolean(bot?.model) && !models.some(model => model.ref === bot.model)
   const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId

@@ -35657,9 +35657,10 @@ function ModelChoiceDock({ sessionId, useRoster, actions }) {
     if (shown) void actions.refreshModels?.();
   }, [shown, sessionId]);
   const onAccountRoute = typeof bot?.model === "string" && bot.model.startsWith(ACCOUNT_ROUTE);
+  const needsAccountStatus = shown && (!bot?.model || onAccountRoute);
   (0, import_react22.useEffect)(() => {
-    if (shown && (!bot?.model || onAccountRoute)) void actions.accountStore?.read();
-  }, [shown, sessionId, onAccountRoute]);
+    if (needsAccountStatus) void actions.accountStore?.read();
+  }, [needsAccountStatus, sessionId]);
   const models = modelsFor(roster.models);
   const lost = Boolean(bot?.model) && !models.some((model) => model.ref === bot.model);
   const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId;
@@ -48202,7 +48203,7 @@ function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
       { className: "bt-am-who" },
       session.name ? (0, import_react50.createElement)("b", null, session.name) : null,
       // The account's email is shown under the name too, when the shell's account has one.
-      anbot?.signedIn && anbot.email ? session.name ? (0, import_react50.createElement)("span", { className: "bt-am-path" }, anbot.email) : (0, import_react50.createElement)("b", { className: "bt-am-mail" }, anbot.email) : null,
+      anbot?.signedIn && anbot.email ? session.name ? (0, import_react50.createElement)("span", { className: "bt-am-path" }, (0, import_react50.createElement)("span", null, anbot.email)) : (0, import_react50.createElement)("b", { className: "bt-am-mail" }, anbot.email) : null,
       anbot?.signedIn ? (0, import_react50.createElement)("span", { className: "bt-am-path" }, quota === "" ? t("The quota could not be read just now.") : t("{quota} left", { quota })) : null,
       path3 ? (0, import_react50.createElement)(
         "span",

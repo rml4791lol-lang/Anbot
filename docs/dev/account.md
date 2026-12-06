@@ -86,7 +86,8 @@ A build without the config file carries no account service and shows the model c
   sign-in could end the new one.
 - After a sign-out the first Main Bot keeps the account's route as its model. The dock reads
   the account's status for that model too, or the chat opened with neither a greeting nor a
-  model card while every turn failed on a route without a key.
+  model card while every turn failed on a route without a key. The read follows that state
+  itself: it runs again when a Bot comes to have no model of its own while its chat is open.
 - The sign-in code field once used the key `Code`, and its Chinese word overwrote the one a
   failed turn uses for its error code. It has its own key, `Sign-in code`; `test/i18n.test.js`
   holds both.

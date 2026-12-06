@@ -165,7 +165,7 @@ export function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
       session.name ? h('b', null, session.name) : null,
       // The account's email is shown under the name too, when the shell's account has one.
       anbot?.signedIn && anbot.email
-        ? (session.name ? h('span', { className: 'bt-am-path' }, anbot.email) : h('b', { className: 'bt-am-mail' }, anbot.email))
+        ? (session.name ? h('span', { className: 'bt-am-path' }, h('span', null, anbot.email)) : h('b', { className: 'bt-am-mail' }, anbot.email))
         : null,
       anbot?.signedIn ? h('span', { className: 'bt-am-path' }, quota === '' ? t('The quota could not be read just now.') : t('{quota} left', { quota })) : null,
       path ? h('span', { className: 'bt-am-path' },

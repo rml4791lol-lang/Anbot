@@ -729,6 +729,25 @@ test('where the account is set up, the first Main Bot without a model opens on t
   assert.equal(signedIn.tree, null)
   // Another Bot on the account's route is not the greeting's chat.
   assert.equal(greetingOf(opened({ id: 'writer', name: 'Writer', model: 'anbot-account/account-model-1' }, route).tree), undefined)
+  // A Bot that comes to have no model of its own while its chat is open: the status is read
+  // then, and the chat opens on the greeting.
+  const withModel = { ready: true, byId: { chief: { ...chief, model: 'official/flash' } }, models, defaultModel: models[0].ref, mainBotId: 'chief' }
+  const bare = { ...withModel, byId: { chief } }
+  let reads = 0
+  const clearing = mount(ModelChoiceDock, {
+    sessionId: 'chief', useRoster: select => select(withModel), useAccount: harnessAccount,
+    actions: { accountStore: createAccountStore({ accountStatus: async () => { reads += 1; return status } }), refreshModels: async () => {}, updateBot: async () => {} },
+  })
+  views.push(clearing)
+  clearing.render()
+  assert.equal(reads, 0)
+  assert.equal(greetingOf(clearing.render()), undefined)
+  clearing.view.props.useRoster = select => select(bare)
+  clearing.render()
+  await settle()
+  clearing.render()
+  assert.equal(reads, 1)
+  assert.ok(greetingOf(clearing.render()))
   for (const view of views) view.unmount()
 })
 

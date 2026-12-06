@@ -46,7 +46,9 @@ The dev app loads `app/node_modules/ds-bot`; after every build refresh it with
   and an empty lead.
 - `test/left-column.test.js` — state derivation from facts, route nodes, the one-line summary.
 - `test/lead-page.test.js` — the header counts, the legend, the three forms, empty state, star
-  and row cards, click-away, the talk button, and that leaving the 3D form cancels its frame and
+  and row cards, click-away, the talk button, a failed read without the empty state, a
+  vanished step closing its card and the card staying closed when a step returns in its
+  place, and that leaving the 3D form cancels its frame and
   observer while the session reader unsubscribes.
 - `test/star-page.test.js` still covers the moved session reader.
 - Pictures in `docs/design/screenshots/lead-page/`: `app-lead-flat-dark.png`, `-3d-dark`,
