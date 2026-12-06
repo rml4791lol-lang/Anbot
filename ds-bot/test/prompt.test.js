@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { manualDirectory } from '../src/host/manual-skills.js'
 import { install } from '../src/host/prompt.js'
 import { fakeContext } from './fake-ctx.js'
 import { install as installBuiltinPacks, BUILTIN_PACKS } from '../src/host/builtin-packs.js'
+import { LAYERED_CARDS } from '../dev/layered-cards.mjs'
 
 function start() {
   const ctx = fakeContext()
@@ -38,7 +40,7 @@ const SECTION_TITLES = [
 ]
 
 // 28 team rules and 13 Main Bot rules; a rendered prompt repeats no rule.
-const RULE_COUNTS = { main: 41, worker: 28 }
+const RULE_COUNTS = { main: 42, worker: 29 }
 
 test('Bots get the eight rule sections in order, with every rule exactly once', (t) => {
   const { ctx, prompt } = start()
@@ -99,6 +101,47 @@ test('Bots are told not to redo a question this conversation already answered, o
     assert.match(rule[0], /genuinely still open/)
   }
   assert.equal(prompt('group-worker'), prompt('worker'))
+})
+
+// #162: a reply speaks first, then its data goes in one layered card. The rule says when
+// and how; the manual has the three shapes.
+test('Bots are told to put the data of a reply in one layered card, once, under Delivery', (t) => {
+  const { ctx, prompt } = start()
+  t.after(() => ctx.dispose())
+  for (const id of ['main', 'worker']) {
+    const lines = prompt(id).split('\n')
+    const rule = lines.filter(line => line.startsWith('- Data in a reply'))
+    assert.equal(rule.length, 1)
+    assert.match(rule[0], /one or two plain sentences/)
+    assert.match(rule[0], /```dsh-ui fence in the same message/)
+    assert.match(rule[0], /not as a render_ui call/)
+    assert.match(rule[0], /first layer/)
+    assert.match(rule[0], /one layer down/)
+    assert.match(rule[0], /No data, no card/)
+    assert.match(rule[0], /instead of show_view/)
+    assert.match(rule[0], /ask_user/)
+    assert.ok(rule[0].includes(JSON.stringify(join(manualDirectory(), 'references', 'replies.md'))))
+    assert.ok(lines.indexOf('### 5. Delivery') < lines.indexOf(rule[0]) && lines.indexOf(rule[0]) < lines.indexOf('### 6. Collaboration'), id)
+  }
+  assert.equal(prompt('group-worker'), prompt('worker'))
+})
+
+// A card's shape: every key and every list length, and the fields that pick a component or its look.
+const shape = (value) => (Array.isArray(value) ? value.map(shape)
+  : value !== null && typeof value === 'object'
+    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, ['type', 'kind', 'size', 'mode', 'mono', 'cols'].includes(key) ? value[key] : shape(value[key])]))
+    : typeof value)
+
+test('the manual carries the three card shapes as fixed fences, each with the shape of the prototype', () => {
+  const reference = readFileSync(join(manualDirectory(), 'references', 'replies.md'), 'utf8')
+  const fences = [...reference.matchAll(/```dsh-ui\n([\s\S]*?)\n```/g)].map(match => JSON.parse(match[1]))
+  assert.deepEqual(fences.map(shape), [LAYERED_CARDS.work, LAYERED_CARDS.numbers, LAYERED_CARDS.decision].map(card => shape(card.spec)))
+  // The rule of the prompt, in the manual's words, with the way a card reads where nothing draws it.
+  assert.match(reference, /No data, no card/)
+  assert.match(reference, /one or two plain sentences/)
+  assert.match(reference, /read as the same content in text/)
+  const skill = readFileSync(join(manualDirectory(), 'SKILL.md'), 'utf8')
+  assert.match(skill, /\]\(references\/replies\.md\)/)
 })
 
 test('every Bot can read the manual directly when no skill loader is available', (t) => {
