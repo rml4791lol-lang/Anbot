@@ -704,6 +704,22 @@ test('in a room where everyone answers, an archived member stays out of the turn
   assert.equal(host.agentOf('gb').calls.length, 0)
 })
 
+test('a member archived while its ordered call is still waiting does not speak', async (t) => {
+  const host = await start(t, { mode: 'everyone' })
+  const result = host.round('c1', host.say('good morning'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  // Writer's turn has not started: the user archives it while Chief speaks.
+  assert.equal((await host.call('set-flags', { id: 'b', archived: true })).ok, true)
+  host.begin('ga')
+  host.finish('ga', 'morning')
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  host.begin('gc')
+  host.finish('gc', 'morning')
+  await settle(() => result() !== undefined)
+  assert.equal(host.agentOf('gb').calls.length, 0)
+  assert.deepEqual(result().replies.map(reply => reply.name), ['Chief', 'Tester'])
+})
+
 test('a goal draft opens as the user\'s line and calls only the admin', async (t) => {
   const host = await start(t)
   assert.equal((await host.call('goal-draft', { roomId: 'r1', text: 'Ship the thing' })).ok, true)

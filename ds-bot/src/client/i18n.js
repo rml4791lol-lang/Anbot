@@ -3379,7 +3379,7 @@ const HOST_ZH = {
   'Use my own model': '用自己的模型',
   'Next step': '下一步',
   'Email': '邮箱',
-  'Code': '验证码',
+  'Sign-in code': '验证码',
   'Close': '关闭',
   'Enter your email and we send you a code. No account yet? The first code makes one.': '填上邮箱，我们把验证码发过去。还没有账号？第一次收到验证码时就建好了。',
   'We sent a six-digit code to {email}. It signs you in as soon as it is complete.': '验证码已发到 {email}，填完自动登录。',
@@ -3393,6 +3393,7 @@ const HOST_ZH = {
   'You are signed in, but the models and the quota did not get set up.': '已经登录了，但模型和额度没配好。',
   'Trying…': '正在重试…',
   'Your models and quota are set up': '模型和额度都配好了',
+  'Your models are set up': '模型配好了',
   'All set. You are on **{model}**. Tell me the first thing you want to do.': '都配好了。现在用的是 **{model}**。跟我说第一件事吧。',
   'All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.': '都配好了。现在用的是 **{model}**，额度还剩 **{quota}**。跟我说第一件事吧。',
   'The quota could not be read just now.': '额度现在读不到。',
@@ -3411,6 +3412,14 @@ const HOST_ZH = {
   'The model list could not be read': '模型列表读不到',
   'The default model is not on this account': '这个账号里没有默认的模型',
   'The models are not connected yet': '模型还没接上',
+  'This DeepSeek Harness cannot keep a sign-in': '这个 DeepSeek Harness 留不住登录状态',
+  'The account service did not renew the sign-in': '账号服务没有续上登录',
+  'The account service did not return the account': '账号服务没有返回账号信息',
+  'The account service did not answer': '账号服务没有回应',
+  'The account service did not set the account up': '账号服务没有把账号配好',
+  'This account cannot use the models': '这个账号用不了这些模型',
+  'The account service did not start the sign-in': '账号服务没有开始这次登录',
+  'The account is set up on the computer': '账号要在这台电脑上登录',
 }
 Object.assign(ZH, HOST_ZH)
 

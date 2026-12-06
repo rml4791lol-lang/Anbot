@@ -64,11 +64,12 @@ export function needsGreeting(status, bot, mainId) {
 }
 
 // The quota the account reported, the way the service shows it: money when it counts in
-// money, else tokens. Nothing is estimated; what was not read is ''.
+// money, else tokens. Nothing is estimated: money without its unit price, and what was not
+// read, are ''.
 export function quotaText(quota, locale = language()) {
   const left = quota?.remaining
   if (typeof left !== 'number' || !Number.isFinite(left)) return ''
-  if (quota.unit === 'USD' && typeof quota.perUnit === 'number' && quota.perUnit > 0) return `$${(left / quota.perUnit).toFixed(2)}`
+  if (quota.unit === 'USD') return typeof quota.perUnit === 'number' && quota.perUnit > 0 ? `$${(left / quota.perUnit).toFixed(2)}` : ''
   return t('{count} tokens', { count: new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(left) })
 }
 
@@ -158,6 +159,9 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
     } catch (failure) {
       fail(failure)
       setStage('issue')
+      // A sign-in the service ended fails here too; the status is read again, and the
+      // greeting follows it.
+      void account.read()
     } finally {
       setBusy(false)
     }
@@ -202,10 +206,10 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
                 onKeyDown: (event) => { if (event.key === 'Enter') void send() },
               })
             : h('span', { className: 'bt-greet-mail' }, sentTo)),
-        mail ? null : h('label', { className: 'bt-greet-field' }, h('span', null, t('Code')),
+        mail ? null : h('label', { className: 'bt-greet-field' }, h('span', null, t('Sign-in code')),
           h('input', {
             className: 'bt-input', type: 'text', inputMode: 'numeric', autoComplete: 'one-time-code', maxLength: CODE_LENGTH,
-            value: code, autoFocus: true, placeholder: t('Code'), 'aria-label': t('Code'), onChange: onCode,
+            value: code, autoFocus: true, placeholder: t('Sign-in code'), 'aria-label': t('Sign-in code'), onChange: onCode,
           })),
         h('p', { className: 'bt-greet-note' }, mail
           ? t('Enter your email and we send you a code. No account yet? The first code makes one.')
@@ -238,7 +242,8 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
   const model = served?.name ?? status.model?.id ?? ''
   const quota = quotaText(status.quota)
   return h('div', SEAT,
-    line(true, h(StarCluster, { count: 3 }), h('span', { className: 'bt-greet-now' }, t('Your models and quota are set up'))),
+    // The line says only what was read: the quota is named when a number of it is shown.
+    line(true, h(StarCluster, { count: 3 }), h('span', { className: 'bt-greet-now' }, t(quota === '' ? 'Your models are set up' : 'Your models and quota are set up'))),
     bubble(
       rich(t(quota === ''
         ? 'All set. You are on **{model}**. Tell me the first thing you want to do.'

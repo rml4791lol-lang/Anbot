@@ -1252,7 +1252,8 @@ export function install(rt) {
     if (inRound) {
       for (const batch of ready) {
         const caller = rt.botOf(batch.by)
-        if (caller === undefined || !room.members.includes(caller.id)) continue
+        // A caller that was removed or archived meanwhile is not called back.
+        if (caller === undefined || !room.members.includes(caller.id) || !takesWork(caller)) continue
         const wake = { names: [...batch.done], results: [...batch.results] }
         expandScopedReports(room.id, botId, [caller])
         if (!round.slots.some(other => other.id === caller.id && other.status === 'waiting')) {
@@ -1847,8 +1848,9 @@ export function install(rt) {
   // members as soon as each line is posted.
   async function memberTurn(room, round, slot, signal) {
     const member = rt.botOf(slot.id)
-    // Settings may change mid-round, for example when the admin removes someone.
-    if (member === undefined || !room.members.includes(slot.id)) {
+    // Settings may change mid-round, for example when the admin removes someone, or the
+    // user archives a member whose call was still waiting.
+    if (member === undefined || !room.members.includes(slot.id) || !takesWork(member)) {
       slot.status = 'left'
       await exitMemberBatches(room, slot.id, { round, signal })
       return

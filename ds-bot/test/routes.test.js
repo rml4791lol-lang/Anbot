@@ -40,7 +40,7 @@ const TEAM = {
         stage('s1', 'passed', [
           task('t1', 'p1', 'done', { evidence: [{ id: 'e1', at: 1, state: 'executed', summary: 'first' }, { id: 'e2', at: 3, state: 'reported', summary: 'third' }] }),
           task('t1b', 'p1', 'done', { evidence: [{ id: 'e3', at: 2, state: 'executed', summary: 'second' }] }),
-        ], { evidence: 'Stage one passed.', reworks: 2, note: 'not on the node', verification: { state: 'verified', status: 'verified', evidenceIds: ['e2'], checks: [], missing: [] } }),
+        ], { evidence: 'Stage one passed.', reworks: 2, note: 'not on the node', verification: { state: 'verified', status: 'verified', evidenceIds: ['e1'], checks: [], missing: [] } }),
         stage('s2', 'active', [task('t2', 'p1', 'reported')]),
         stage('s3', 'active', [task('t3', 'p1', 'reported'), task('t3b', 'p1', 'done')]),
         stage('s4', 'pending', [task('t4', 'p1', 'pending')]),
@@ -152,7 +152,7 @@ test('evidence roles follow acceptance, not who said it', async (t) => {
       { id: 'said', at: 1, state: 'reported', summary: 'done, took 3 s' },
       { id: 'bad', at: 2, state: 'executed', summary: 'no files found', command: { text: 'ls', exitCode: 1 } },
       { id: 'good', at: 3, state: 'executed', summary: 'ok', command: { text: 'echo ok', exitCode: 0 } },
-    ] })], { evidence: 'Passed.', verification: { state: 'verified', status: 'verified', evidenceIds: ['good'], checks: [], missing: [] } }),
+    ] })], { evidence: 'Passed.', verification: { state: 'verified', status: 'verified', evidenceIds: ['good', 'said'], checks: [], missing: [] } }),
     stage('vs2', 'active', [task('vt2', 'leadA', 'needs-review', { evidence: [
       { id: 'rework', at: 4, state: 'executed', summary: 'check failed', command: { text: 'npm test', exitCode: 1 } },
     ] })], { feedback: 'Fix it.', reworks: 1 }),
@@ -161,7 +161,8 @@ test('evidence roles follow acceptance, not who said it', async (t) => {
   const { rt, stop } = start(team)
   t.after(stop)
   const nodes = rt.routesOf('leadA').routes.find(route => route.id === 'own').nodes
-  assert.deepEqual(nodes[0].verification.evidenceIds, ['good'])
+  // A stage's verification may name a Bot's own words; they stay what they are.
+  assert.deepEqual(nodes[0].verification.evidenceIds, ['good', 'said'])
   assert.deepEqual(nodes[0].evidence.map(row => [row.id, row.role]), [['good', 'passed'], ['bad', 'none'], ['said', 'said']])
   assert.deepEqual(nodes[1].evidence.map(row => [row.id, row.role]), [['rework', 'failed']])
   assert.deepEqual(nodes.map(node => node.state), ['done', 'blocked'])

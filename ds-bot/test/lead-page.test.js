@@ -166,6 +166,8 @@ test('a failed route read shows its own message and a retry, not the loading sta
   assert.ok(await view.waitFor(() => view.$('.bt-lead-error') !== null))
   assert.match(textOf(view.$('.bt-lead-error')), /Could not read these routes\. Try again\./)
   assert.ok(view.$('.bt-starmap') === null)
+  // It is a read that failed, not a lead without routes.
+  assert.ok(view.$('.bt-lead-empty') === null)
   fail = false
   await view.click(view.$('.bt-lead-error .bt-soft'))
   assert.ok(await view.waitFor(() => view.$('.bt-lead-error') === null && view.$('.bt-starmap') !== null))
@@ -184,6 +186,14 @@ test('a roster revision reads the routes again and a vanished step closes its ca
   await view.render(h(LeadPage, { leadId: 'chef', actions, ...hooks, useRoster: selector => selector(roster2) }))
   await view.flush()
   assert.equal(calls.length, 2)
+  assert.ok(view.$('.bt-step-side') === null)
+  // A third revision brings the second step back at the same place: the card stays closed,
+  // because the step it was opened for went away.
+  actions.botRoutes = async () => { calls.push('read'); return { routes: [JSON.parse(JSON.stringify(ROUTE))] } }
+  await view.render(h(LeadPage, { leadId: 'chef', actions, ...hooks, useRoster: selector => selector({ ...roster, revision: 2 }) }))
+  await view.flush()
+  assert.equal(calls.length, 3)
+  assert.equal(view.$$('.bt-node').length, 2)
   assert.ok(view.$('.bt-step-side') === null)
   await view.unmount()
 })
