@@ -51,8 +51,8 @@ The bench prints a login URL with a token; never paste it into a report or a com
 - **Guards** (`tools/pre-execute`): in a turn a reminder opened, model calls to `workflow`,
   `workflow_run` and (when it exists) `workflow_resume` are denied. The host's own start
   passes by its pre-approved call id. A Session whose turn is not known to the plugin is
-  never denied, and a turn that only met a notice at a later step is not the reminder's.
-  A bound task refuses `schedule_edit` from a Bot; `schedule_view` and `schedule_list`
+  never denied, and a turn that met only a change notice is not the reminder's, whether the
+  notice came at a later step or with the user's first message. A bound task refuses `schedule_edit` from a Bot; `schedule_view` and `schedule_list`
   stay readable.
 - **Pruning** (`schedule/changed`): a task the service deleted or ended loses its binding
   on the next change event, and the map is saved.
@@ -68,8 +68,8 @@ The bench prints a login URL with a token; never paste it into a report or a com
   model step); project/global changed or missing does not start and leaves a notice;
   product change starts with the new hash and a note; all three tools refused in the
   reminder turn while a host start passes, and an ordinary start outside it reaches its
-  card; a notice injected at a later step of the user's turn is spent without a model call
-  and the turn stays the user's; a bound task of an archived Bot starts nothing, leaves one
+  card; a notice injected at a later step of the user’s turn is spent without a model call
+  and the turn stays the user’s, and so does one claimed with the user’s first message; a bound task of an archived Bot starts nothing, leaves one
   note for any number of firings, and no new binding is taken; bound task cannot be
   edited; deleted/ended tasks lose the binding; the task list carries the workflow and
   input.

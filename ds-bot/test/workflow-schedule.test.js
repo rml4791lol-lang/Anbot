@@ -401,6 +401,30 @@ test('a notice injected at a later step of the user’s turn is spent without a 
   f.endTurn(3)
 })
 
+test('a change notice claimed with the user’s first step is spent, and the turn stays the user’s', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-head-'))
+  t.after(() => removeHome(home))
+  const productDir = join(home, 'package-workflows')
+  place(join(productDir, 'research'), 'survey', meta, script)
+  const f = fixture({ home, productDir, teamDir: home })
+  await f.rt.load()
+  await f.rt.scheduleEndpoint('schedule-create', {
+    target: 'bot', title: 'Nightly', prompt: 'Run it', when: { kind: 'daily', time: '09:00', timeZone: 'UTC' },
+    workflow: { name: 'Nightly survey', id: 'survey', source: 'product', preset: 'research', args: { topics: ['beta'] } },
+  })
+  // A notice DSH injects while the Agent is idle is claimed with the user's next message, at
+  // the first step of the user's turn. It is spent there. The turn is no reminder's, so a
+  // workflow the model starts in it is an ordinary start.
+  const user = { id: 'm-user', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'Run the survey' }] }
+  const decision = await f.preStep({ messages: [user, changeNotice('created')], turn: 4, step: 1, ended: false })
+  assert.equal(decision.kind, 'enter')
+  assert.deepEqual(decision.messages, [user])
+  assert.equal(f.runs.length, 0)
+  const answer = await f.gate({ name: 'workflow', callId: 'model-call', agent: f.agent, arguments: { run_in_background: true, meta: { name: 'survey' } } })
+  assert.equal(answer.kind, 'ask')
+  f.endTurn(4)
+})
+
 test('a bound task of an archived Bot starts nothing and leaves a note instead of a turn', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-archived-'))
   t.after(() => removeHome(home))

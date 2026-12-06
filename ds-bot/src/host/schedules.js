@@ -383,9 +383,11 @@ export function install(rt) {
     if (decision?.kind !== 'enter' || signal?.aborted || !Array.isArray(decision?.messages)) return decision
     const claimed = Array.isArray(messages) ? messages : []
     if (!claimed.some(scheduleMessageOf)) return decision
-    // A turn a reminder opened is marked at its first step. A claim at a later step is a
-    // notice injected into a turn that was already running: that turn stays the user's own.
-    if (!(step > 1)) scheduledTurns.set(agent.id, turn)
+    // A turn a reminder opened is marked at its first step, and only when the batch holds a
+    // reminder. A change notice is not one: claimed with the user's own message, it leaves the
+    // turn the user's. A claim at a later step is a notice injected into a turn that was
+    // already running, which stays the user's own too.
+    if (!(step > 1) && claimed.some(message => remindersOf(message) !== null)) scheduledTurns.set(agent.id, turn)
     await rt.load().catch(() => {})
     let leftovers = false
     const kept = []
