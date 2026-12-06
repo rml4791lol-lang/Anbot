@@ -13,21 +13,14 @@ export const sessionEventsPayload = (sessionId, cursor) => (cursor === undefined
 
 const nameOf = title => (String(title ?? '').trim().replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'session')
 
-export function StarPage({ actions, useStarMap, useRoster, useRegistry, useSidebarPref, useFrame, useUi }) {
-  const subject = useStarMap?.(value => value) ?? { sessionId: null, title: '' }
-  const sessionId = subject.sessionId
-  const title = subject.title
-  const themeName = useRoster?.(state => state.prefs?.theme ?? '') ?? ''
-  const accent = useRoster?.(state => state.prefs?.accent ?? '') ?? ''
-  const registry = useRegistry?.(value => value) ?? 0
-  const themeKey = `${themeName}|${accent}|${registry}`
+// The session's events, read from the host page by page, then followed through the
+// session's own source. The lead page mounts the same map for a lead's own session,
+// so the read lives here once. `retry` repeats the read after a failure.
+export function useStarSession(sessionId, actions) {
   const [events, setEvents] = useState([])
   const [trace, setTrace] = useState(null)
-  const [copied, setCopied] = useState(false)
-  const [failed, setFailed] = useState(false)
   const [readError, setReadError] = useState(false)
   const retryRead = useRef(null)
-  const timer = useRef(0)
 
   useEffect(() => { setEvents([]); setTrace(null); setReadError(false) }, [sessionId])
 
@@ -108,6 +101,23 @@ export function StarPage({ actions, useStarMap, useRoster, useRegistry, useSideb
     }
   }, [sessionId, actions])
 
+  const retry = useCallback(() => { retryRead.current?.() }, [])
+  return { events, subscribe, trace, setTrace, readError, retry }
+}
+
+export function StarPage({ actions, useStarMap, useRoster, useRegistry, useSidebarPref, useFrame, useUi }) {
+  const subject = useStarMap?.(value => value) ?? { sessionId: null, title: '' }
+  const sessionId = subject.sessionId
+  const title = subject.title
+  const themeName = useRoster?.(state => state.prefs?.theme ?? '') ?? ''
+  const accent = useRoster?.(state => state.prefs?.accent ?? '') ?? ''
+  const registry = useRegistry?.(value => value) ?? 0
+  const themeKey = `${themeName}|${accent}|${registry}`
+  const { events, subscribe, trace, setTrace, readError, retry } = useStarSession(sessionId, actions)
+  const [copied, setCopied] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const timer = useRef(0)
+
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const digest = useMemo(() => (trace ? digestOf(trace) : ''), [trace])
@@ -160,7 +170,7 @@ export function StarPage({ actions, useStarMap, useRoster, useRegistry, useSideb
   readError
     ? h('div', { className: 'bt-star-error', role: 'alert' },
       h('span', null, t('Could not read this session. Try again.')),
-      h('button', { type: 'button', className: 'bt-sm-soft', 'data-retry': true, onClick: () => retryRead.current?.() }, t('Try again')))
+      h('button', { type: 'button', className: 'bt-sm-soft', 'data-retry': true, onClick: retry }, t('Try again')))
     : null,
   h(StarMap, { key: sessionId || '', events, subscribe, title: title || '', live: true, onTrace: setTrace, themeKey })
   )

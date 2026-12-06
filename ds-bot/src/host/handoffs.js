@@ -211,10 +211,11 @@ export function install(rt) {
   // `fromPart`: the part of the sender's own chat it wrote from, which its answer goes
   // back to when that is a background part. `imOrigin`: the IM chat that asked the
   // sender for this work, kept out of public views and Session logs.
-  function openWork(id, { from, to, parent, fromRoom, room, name, child, goalTask, fromPart, toSession, toTaskId, imOrigin, goal, state: initialState = 'open', paused, checks = [], acceptance = '' }) {
+  function openWork(id, { from, to, parent, fromRoom, room, name, child, goalTask, fromPart, toSession, toTaskId, imOrigin, goal, intentId, expectSkills = [], state: initialState = 'open', paused, checks = [], acceptance = '' }) {
     if (!safeKey(id)) return undefined
     const above = parent === undefined ? undefined : own(works(), parent)
     const cleanOrigin = normalizeImOrigin(imOrigin)
+    const intent = typeof intentId === 'string' && intentId !== '' ? rt.intentWorkOf?.(intentId) : undefined
     // Only assign visible #W… refs to Bot-to-Bot delegations, not internal subagents,
     // background tasks, or group posts, so user-facing work numbers stay contiguous.
     const ref = from !== undefined && to !== undefined && room === undefined && child === undefined ? nextWorkRef() : undefined
@@ -239,6 +240,7 @@ export function install(rt) {
       ...(name ? { name } : {}), ...(child ? { child } : {}),
       ...(cleanOrigin ? { imOrigin: cleanOrigin } : {}),
       ...(typeof goal === 'string' && goal.trim() !== '' ? { goal: headOf(goal.trim().replace(/\s+/g, ' '), 80) } : {}),
+      ...(intent === undefined ? {} : { intent }),
       ...(paused !== undefined ? { paused } : {}),
       ...(goalTaskId ? { goalTask: { taskId: goalTaskId, ...(goalTaskAttemptId ? { attemptId: goalTaskAttemptId } : {}) } } : {}),
       ...(acceptance ? { acceptance } : {}),
@@ -254,6 +256,7 @@ export function install(rt) {
       evidence: [],
     }
     works()[id] = record
+    rt.skillLedgerOpen?.(id, record, expectSkills)
     if (above !== undefined) above.open.push(id)
     const forget = () => {
       if (works()[id] === record) delete works()[id]
@@ -424,6 +427,7 @@ export function install(rt) {
       status: 'cancelled',
       ...(by ? { by } : {}),
       ...(reason ? { reason: headOf(reason, 200) } : {}),
+      ...(work.intent === undefined ? {} : { intent: work.intent }),
       at: Date.now(),
     })
     for (const child of Object.values(works())) if (child.parent === id) delete child.parent
@@ -632,6 +636,7 @@ export function install(rt) {
     if (work === undefined) return undefined
     const workWorked = work.worked === true || extra?.worked === true
     const { worked: _worked, ...storedExtra } = extra ?? {}
+    rt.skillLedgerOutcome?.(id, extra.abandoned === true ? 'abandoned' : 'answered')
     delete works()[id]
     const verification = extra.verification ?? work.verification
     logTask({
@@ -651,7 +656,13 @@ export function install(rt) {
     // Growth evidence is the host's; a failure while writing it stays with the
     // evidence ledger and never holds up the work's reply.
     rt.noteGrowthHandoff?.({ id, work, verification, abandoned: extra.abandoned === true })
-    rememberClosed(id, { id, ref: work.ref, from: work.from, to: work.to, status: 'closed', at: Date.now() })
+    rememberClosed(id, {
+      id, ref: work.ref, from: work.from, to: work.to, status: 'closed', at: Date.now(),
+      ...(work.intent === undefined ? {} : { intent: work.intent }),
+      ...(work.goalTask === undefined ? {} : { goalTask: work.goalTask }),
+      ...(verification?.state === 'verified' ? { verified: true } : {}),
+    })
+
     // What it still waits for comes back to it alone.
     for (const child of Object.values(works())) if (child.parent === id) delete child.parent
     const above = own(works(), work.parent)
@@ -731,6 +742,7 @@ export function install(rt) {
     const work = own(works(), id)
     if (work === undefined) return Promise.resolve()
     const { parent } = work
+    rt.skillLedgerOutcome?.(id, 'dropped')
     delete works()[id]
     for (const child of Object.values(works())) if (child.parent === id) delete child.parent
     const above = own(works(), parent)
@@ -1021,9 +1033,12 @@ export function install(rt) {
       if (call !== undefined) events.push(call)
     }
     events.push(event)
+    const target = workForSession(info)
+    // A background task's own work is tracked by task id, not by the turn's info.
+    const ledgerTicket = target?.id ?? rt.taskBySession?.(sessionId)?.task?.workId
+    if (ledgerTicket !== undefined) rt.skillLedgerNote?.(ledgerTicket, events)
     const evidence = evidenceFromEvents({ sessionId, actor: { sessionId }, events })
     if (evidence.length === 0) return false
-    const target = workForSession(info)
     if (target === undefined) return false
     const { work } = target
     ensureAttempt(target.id, work, now)
@@ -1119,6 +1134,7 @@ export function install(rt) {
       return false
     }
     const scoped = events.filter(event => Number.isInteger(event.data?.turn) && turns.has(event.data.turn))
+    rt.skillLedgerNote?.(id, scoped)
     const evidence = evidenceFromEvents({ sessionId, actor: { sessionId }, events: scoped })
       .map(item => ({ ...item, attemptId: work.attempt.id }))
     const known = new Set((Array.isArray(work.evidence) ? work.evidence : []).map(item => item.id))

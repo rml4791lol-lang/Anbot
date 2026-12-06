@@ -393,6 +393,8 @@ test('P1-2: real DSH SystemPrompt places shared bot-team-rules (640) and DSH sta
     pastOwners: new Map(),
     roomOwners: new Map(),
     teamTools: [],
+    // Worker A has one mounted workflow, so the `bot-workflows` section renders.
+    workflowSectionText: sid => (sid === 's-w1' ? '# Workflows\n- Always one' : ''),
     onBotDelete: () => {},
   }
 
@@ -416,7 +418,8 @@ test('P1-2: real DSH SystemPrompt places shared bot-team-rules (640) and DSH sta
   const w2Prompt = await assembleFor('s-w2')
 
   // Verify strict ordering inside assembled system prompt:
-  // bot-team-rules (640) < DSH static (900..10200) < bot-identity (10300) < feature-packs (10310) < bot-memory (10320).
+  // bot-team-rules (640) < DSH static (900..10200) < bot-identity (10300) < feature-packs
+  // (10310) < bot-memory (10320) < bot-workflows (10330), each section with its own order.
   for (const prompt of [mainPrompt, w1Prompt, w2Prompt]) {
     const idxTeam = prompt.indexOf('## How your Bot team works')
     const idxFileRef = prompt.indexOf('# File reference')
@@ -430,6 +433,11 @@ test('P1-2: real DSH SystemPrompt places shared bot-team-rules (640) and DSH sta
     assert.ok(idxPacks > idxIdentity, 'feature-packs must sit after bot-identity')
     assert.ok(idxMemory > idxPacks, 'bot-memory must sit after feature-packs')
   }
+
+  // `bot-workflows` has its own order value and renders after `bot-memory`, not at the
+  // same order where install order would decide.
+  const idxWorkflows = w1Prompt.indexOf('# Workflows')
+  assert.ok(idxWorkflows > w1Prompt.indexOf('# Your memory'), 'bot-workflows must sit after bot-memory')
 
   // Main Bot, Worker A, and Worker B MUST ALL share a byte-identical prefix all the way
   // through bot-team-rules (640) AND DSH DEPLOYMENT_PERSONA_SUFFIX (10200) up to # Your identity (10300)!

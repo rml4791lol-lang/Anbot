@@ -351,12 +351,12 @@ async function flyIn(mine) {
     land()
   }
 }
-// Where the import's tab is, as the page shows it now (the paper stage may be shrunk): the middle
-// of the fourth tab, which is only there while the copy has four stages.
+// Where the import's star is on the trail, as the page shows it now (the paper stage may be
+// shrunk): it is there only while the copy has four stages; else a point of the import's arc.
 function importPoint() {
-  const seg = document.querySelector('.progress .seg[data-phase=import]')
-  if (seg && seg.checkVisibility()) {
-    const box = seg.getBoundingClientRect()
+  const star = document.querySelector('.progress .star[data-phase=import]')
+  if (star?.checkVisibility()) {
+    const box = star.getBoundingClientRect()
     return new DOMPoint(box.left + box.width / 2, box.top + box.height / 2)
   }
   const ring = $('.ring')
@@ -518,6 +518,7 @@ const director = createDirector({ start: START, resume, begin, act: (name, detai
 let applied = false
 function apply(next) {
   const jump = !applied && resume
+  const was = s?.view
   s = next
   if ((next.lang ?? 'zh') !== lang || !applied) { lang = next.lang ?? 'zh'; renderStatic() }
   const motion = next.motion ?? 'normal'
@@ -528,8 +529,18 @@ function apply(next) {
   if (next.frame === 'system') root.dataset.frame = 'system'
   else delete root.dataset.frame
   root.dataset.view = next.view
+  // The hand-off is on: the paper's light goes out, and she stays for the team page that flies
+  // her into her avatar, or fades with the rest (start.css html[data-handoff]).
+  if (next.handoff !== undefined) root.dataset.handoff = next.handoff
   shimmer()
   placeUI(next.place)
+  // The hand-off finds no card in its way: one that is still open folds now, and the stage
+  // comes down at once, so where she comes to rest is where the team page parks her (whale.js
+  // waits for the stage to be still before it says where that is).
+  if (next.view === 'handoff' && was !== 'handoff') {
+    if (shown !== '') void showBlock('', jump)
+    if (root.hasAttribute('data-up')) shift(false, jump)
+  }
   const name = blockFor(next)
   // The import card comes once the data folder's arc has filled (start-window §6).
   if (name === 'import' && name !== shown && !jump) director.through(0).then(() => { if (blockFor(s) === 'import') showBlock('import', false) })

@@ -6,6 +6,7 @@ import { readAvatar } from './avatar.js'
 import { INBOX_READ_MAX } from './inbox.js'
 import { writeTeamBoard } from './team-board-feed.js'
 import { CATALOG_PACK_TOOLS, COLORS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
+import { WORKFLOW_LIST_TOOL, WORKFLOW_RUN_TOOL } from './workflow-runs.js'
 import { within } from './folders.js'
 import { missingFileRefs } from './claims.js'
 import { absoluteLinks } from './links.js'
@@ -63,6 +64,17 @@ const MANAGERS_PARAM = { type: 'array', items: { type: 'string' }, description: 
 const AVATAR_PARAM = {
   type: 'string',
   description: 'Profile picture: a local image path (a relative path starts in your working folder) or a data URL. PNG, JPEG, WebP, or GIF; square, 256x256 recommended, up to 120 KB. Images are not resized.',
+}
+// The skills a delegation expects: only the skill ledger compares them with what was loaded.
+const EXPECT_SKILLS_PARAM = { type: 'array', items: { type: 'string' }, description: 'Skills this work should use; misses are recorded.' }
+const skillNamesOf = (value) => {
+  if (!Array.isArray(value)) return []
+  const names = []
+  for (const item of value) {
+    const name = typeof item === 'string' ? item.trim() : ''
+    if (name !== '' && !names.includes(name)) names.push(name)
+  }
+  return names
 }
 // The shortlist names the skills a Bot should reach for, with one line each saying when.
 const SKILLS_PARAM = {
@@ -297,6 +309,9 @@ export function install(rt) {
     return `Not sent: ${target.name} is not in "${room.name}", and work for this group stays in it. Ask the user to add ${target.name} to the group${add}.`
   }
 
+  // An archived Bot takes no new work; its card says so, and only the user restores it.
+  const archivedRefusal = target => `Not sent: ${target.name} is archived, so it takes no new work. Ask the user to restore it on its card first.`
+
   const callInGroup = async (exec, room, sender, target, message) => {
     const call = `@${target.name}`
     const everyone = room.members.map(rt.botOf).filter(Boolean)
@@ -355,7 +370,7 @@ export function install(rt) {
   // long-file attachments, busy-foreground background handoff, and live delivery.
   // Used by both `delegate_work` and `resumePausedWork` so paused delegations run
   // through the exact same path when the user clicks Continue.
-  async function dispatchDelegation({ sender, target, text, files = [], length, fromPart, parentWork, imOrigin, toUser = false, when = 'now', request, existingWork, callerWorked = false, checks = [], acceptance = '', goalTask }) {
+  async function dispatchDelegation({ sender, target, text, files = [], length, fromPart, parentWork, imOrigin, toUser = false, when = 'now', request, existingWork, callerWorked = false, checks = [], acceptance = '', goalTask, intentId, expectSkills = [] }) {
     const chat = rt.chatOf(target.id)
     const agent = await rt.resolveAgent(chat)
     const status = rt.statusOf(target.id)
@@ -398,7 +413,9 @@ export function install(rt) {
           files: long.files,
           length: long.length,
           exchangeId,
+          expectSkills,
           ...(existingWork !== undefined ? { reuseWork: true } : {}),
+          ...(intentId === undefined ? {} : { intentId }),
         })
       } catch (error) {
         if (existingWork !== undefined && error?.delivered !== true) {
@@ -435,9 +452,10 @@ export function install(rt) {
       delete existingWork.work.paused
       void rt.save().catch(() => {})
     } else if (!toUser) {
-      const opened = await rt.openWork(exchangeId, { from: sender.id, to: target.id, parent: parentWork, goalTask, checks, acceptance, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), goal: text })
+      const opened = await rt.openWork(exchangeId, { from: sender.id, to: target.id, parent: parentWork, goalTask, checks, acceptance, expectSkills, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), ...(intentId === undefined ? {} : { intentId }), goal: text })
       workRef = opened?.ref
     }
+    if (!toUser && intentId !== undefined && (joins || existingWork !== undefined)) rt.setWorkIntent?.(exchangeId, intentId)
     const binding = toUser ? undefined : rt.workBinding?.(exchangeId)
     try {
       await rt.deliver({
@@ -728,6 +746,7 @@ export function install(rt) {
         },
         description: 'Typed acceptance checks. Each required check must bind to fresh executed tool or deliverable evidence; failed checks trigger bounded rework.',
       },
+      expect_skills: EXPECT_SKILLS_PARAM,
     },
     output,
     async execute(args, exec) {
@@ -736,6 +755,7 @@ export function install(rt) {
       if (sender === undefined) return 'Only Bots on the team can use delegate_work.'
       const target = rt.findBot(args.to)
       if (target === undefined) return `No Bot named ${args.to}. Team: ${Object.values(state.bots).map(bot => bot.name).join(', ')}`
+      if (target.archived === true) return archivedRefusal(target)
       if (target.id === sender.id) return 'You cannot delegate work to yourself.'
       const rawGoal = String(args.goal ?? args.message ?? '')
       if (rawGoal.trim() === '') return 'Specify a concrete goal or question to delegate.'
@@ -751,6 +771,7 @@ export function install(rt) {
       const when = args.when === 'queue' ? 'queue' : 'now'
       const acceptance = typeof args.acceptance === 'string' ? args.acceptance.trim() : ''
       if (acceptance.length > 2000) return 'The acceptance description is too long: at most 2000 characters.'
+      const expectSkills = skillNamesOf(args.expect_skills)
       const checked = normalizeAcceptanceChecks(args.checks, { field: 'acceptance checks' })
       if (checked.error !== undefined) return checked.error
       if (checked.checks.length > 0 && !checked.checks.some(check => check.required !== false)) {
@@ -773,6 +794,7 @@ export function install(rt) {
           when,
           ...(acceptance === '' ? {} : { acceptance }),
           ...(checked.checks.length === 0 ? {} : { checks: checked.checks }),
+          ...(expectSkills.length === 0 ? {} : { expect_skills: expectSkills }),
         },
       })
       const answer = (outcome) => {
@@ -801,10 +823,13 @@ export function install(rt) {
       const send = async () => {
         const toUser = deliverTo === 'user'
         const work = toUser ? undefined : works[0]
-        const goalTask = toUser ? undefined : rt.goalTaskBinding?.(room?.id, sender.id) ?? rt.goalTaskBinding?.(room?.id, target.id)
+        const goalTask = toUser ? undefined : rt.goalTaskBinding?.(room?.id, sender.id, sender.id) ?? rt.goalTaskBinding?.(room?.id, target.id, sender.id)
         const imOrigin = !toUser && work === undefined ? callerImOrigin(exec) : undefined
         const fromPart = callerPart(exec).fromPart
         const callerWorked = (rt.live.get(exec.agent?.id)?.workToolCount ?? 0) > 0
+        // The reader made one intent for this turn in this chat; the work it starts
+        // carries it. A message from a Bot has no such intent.
+        const intentId = rt.intentForTurn?.(exec.agent?.id, turnOf(exec))
         const loop = rt.checkPairLoop?.(sender.id, target.id, { callerWorked, text }) ?? { ok: true }
         if (loop.blocked === 'already_paused') {
           if (request !== undefined) request.unsent = true
@@ -824,7 +849,9 @@ export function install(rt) {
             acceptance,
             ...(fromPart ? { fromPart } : {}),
             ...(imOrigin ? { imOrigin } : {}),
+            ...(intentId === undefined ? {} : { intentId }),
             goal: text,
+            expectSkills,
             state: 'paused',
             paused: {
               reason: loop.pause,
@@ -844,7 +871,7 @@ export function install(rt) {
           }
           return `Paused work${ref} before waking ${target.name}: you and ${target.name} have completed ${loop.bounces} consecutive delegations since the user last wrote. The user can click Continue on the pause card to keep going.`
         }
-        return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, goalTask })
+        return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, goalTask, expectSkills, ...(intentId === undefined ? {} : { intentId }) })
       }
       return request === undefined ? await send() : answer(await rt.admitRequest(request, send))
     },
@@ -1086,6 +1113,7 @@ export function install(rt) {
       if (room !== undefined) refuse('In a group chat, write a normal message without @Name so members see it without waking anyone.')
       const target = rt.findBot(args.to)
       if (target === undefined) return `No Bot named ${args.to}. Team: ${Object.values(state.bots).map(bot => bot.name).join(', ')}`
+      if (target.archived === true) return archivedRefusal(target)
       if (target.id === sender.id) return 'You cannot leave a note for yourself.'
       const rawNote = String(args.note ?? '').trim()
       if (rawNote === '') return 'Write a note to leave.'
@@ -1836,8 +1864,17 @@ export function install(rt) {
       for (const name of TASK_HIDDEN_TEAM_TOOLS) hidden.add(name)
       if (s.hasTaskRoom) hidden.add('delegate_work')
     }
+    // A lead's own Goal is written in the lead's own chat only: not by a
+    // professional Bot, not in a group or a background task.
+    if (!rt.isLead?.(rt.selfOf(id)) || rt.groupOwners?.has(id) || rt.taskOwners?.has(id)) hidden.add('lead_goal')
     if (!s.hasPacks) {
       for (const name of CATALOG_PACK_TOOLS) hidden.add(name)
+    }
+    // Running a workflow by name follows the workflow tool: own chat or a background task
+    // outside a group, never a group round.
+    if (workflowInGroup(id)) {
+      hidden.add('workflow_run')
+      hidden.add('workflow_list')
     }
     return hidden
   }
@@ -2383,6 +2420,7 @@ export function install(rt) {
     const target = exec.arguments?.target
     if (SCHEDULE_TARGET_TOOLS.includes(exec.name) && target !== undefined && target !== 'this_session') return SCHEDULE_TARGET_REFUSAL
     if (exec.name === 'workflow' && hiddenSessionTools(exec.agent.id).has('workflow')) return WORKFLOW_IN_GROUP
+    if ((exec.name === 'workflow_run' || exec.name === 'workflow_list') && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
     return DELEGATION_TOOLS.includes(exec.name) ? DELEGATION_REFUSAL : undefined
   })
   // Creation waits for this listener, so the Agent's first step already lacks the tool.
@@ -2763,6 +2801,32 @@ export function install(rt) {
       },
     }))
   }
+
+  // Running a saved workflow by name. The gates and the mount rules are in workflow-runs.js;
+  // both tools exist in a Bot's own chat and a background task, never in a group.
+  rt.teamTools.push(defineTool({
+    name: WORKFLOW_LIST_TOOL,
+    description: 'List the saved workflows mounted on you, with their description, when to use, parameters, source and content hash. Only mounted workflows can be run by name.',
+    parameters: {},
+    output,
+    async execute(_args, exec) {
+      if (typeof rt.workflowListTool !== 'function') return 'Workflows are unavailable here.'
+      return rt.workflowListTool(exec)
+    },
+  }))
+  rt.teamTools.push(defineTool({
+    name: WORKFLOW_RUN_TOOL,
+    description: 'Run a saved workflow mounted on you, by name, in the background. Only mounted workflows start, and the user confirms every start. Pass its parameters in args; declared defaults fill the rest.',
+    parameters: {
+      name: { type: 'string', required: true, description: 'Workflow name from workflow_list' },
+      args: { type: 'object', additionalProperties: true, description: 'Parameter values, by name' },
+    },
+    output,
+    async execute(args, exec) {
+      if (typeof rt.workflowRunTool !== 'function') throw new Error('Workflows are unavailable here.')
+      return rt.workflowRunTool(args, exec)
+    },
+  }))
 
   Object.assign(rt, { pickRoom, hideBotUnusedTools, syncScopedTools, syncScopedSession, hiddenTeamToolsFor, hiddenSessionTools, addTeamTool, removeTeamTool, reapplyToolMasks, resumePausedWork, cancelWorkByUser, abortWorkExecution })
 }

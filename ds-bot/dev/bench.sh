@@ -7,7 +7,9 @@
 #
 # Data lives in <checkout>/.dsh-test-<name>; `reset` wipes its Bot team and Sessions before
 # starting. Processes are tracked by pid files and stopped by process group, never by name.
-# Environment: CONTEXT_WINDOW (the mock models' context window, in tokens, with an 8,000
+# Environment: ENGINE (workflow engine: `anbot` mounts ds-bot/workflow-engine in the standard
+# preset through a generated overlay, `ptc` keeps DSH's workflow-ptc; default: ptc),
+# CONTEXT_WINDOW (the mock models' context window, in tokens, with an 8,000
 # token reply; default: the adapter's own), CHECK_RATIO (the plugin's checkRatio), MOCK_DELAY_MS,
 # DSH_HARNESS (the deepseek-harness checkout; default: beside this checkout, else at the
 # same place in the main worktree).
@@ -106,13 +108,19 @@ start() {
     i=0
     while [ ! -f "$HOME_DIR/mock.pid" ] && [ $i -lt 50 ]; do i=$((i + 1)); sleep 0.1; done
   fi
+  engine_patch="$HOME_DIR/engine.patch.yml"
+  rm -f "$engine_patch"
+  set -- pnpm -s dsh --profile web --patch apps/web/tests/pin-browse-picker.overlay.yml --patch "$HOME_DIR/bench.patch.yml"
+  if [ "${ENGINE:-ptc}" = anbot ]; then
+    (cd "$PLUGIN" && DSH_HARNESS="$DSH_HARNESS" node --import ./test/harness-resolve.mjs dev/engine-patch.mjs --harness "$DSH_HARNESS" --out "$engine_patch" --engine anbot)
+    set -- "$@" --patch "$engine_patch"
+  fi
+  set -- "$@" --no-open --port "$WEB_PORT"
   if ! alive web; then
     log="$HOME_DIR/web.log"
     rm -f "$log" "$HOME_DIR/web.pid"
     (cd "$DSH_HARNESS" && DSH_HOME="$HOME_DIR" DEEPSEEK_BASE_URL="http://127.0.0.1:$MOCK_PORT/v1" DEEPSEEK_API_KEY=mock-key ANBOT_TELEMETRY=0 \
-      exec "$SETSID" sh -c 'set -eu; echo $$ >"$1"; shift; exec "$@"' sh "$HOME_DIR/web.pid" \
-      pnpm -s dsh --profile web --patch apps/web/tests/pin-browse-picker.overlay.yml --patch "$HOME_DIR/bench.patch.yml" \
-      --no-open --port "$WEB_PORT") </dev/null >"$log" 2>&1 &
+      exec "$SETSID" sh -c 'set -eu; echo $$ >"$1"; shift; exec "$@"' sh "$HOME_DIR/web.pid" "$@") </dev/null >"$log" 2>&1 &
     # The process writes its own pid just before dsh starts; wait for that file so a
     # start still in progress is not read as an exit.
     i=0

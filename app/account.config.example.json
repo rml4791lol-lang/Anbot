@@ -1,0 +1,5 @@
+{
+  "name": "Anbot",
+  "baseUrl": "https://account.example",
+  "defaultModel": "model-id"
+}

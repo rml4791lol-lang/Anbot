@@ -2,10 +2,12 @@
 // line in its details panel. DSH runs the tasks (see src/host/schedules.js); a task
 // sends its prompt to the Bot's chat when it is due.
 import { createElement as h, Fragment, useEffect, useState } from 'react'
+import { call } from './api.js'
 import { BotAvatar, RoomAvatar } from './mark.js'
 import { ClockIcon, PauseIcon, PlusIcon, ResumeIcon, TrashIcon } from './icons.js'
 import { Segmented } from './motion.js'
 import { dateLocale, hostText, t } from './i18n.js'
+import { argText, sourceLabel } from './workflow-run.js'
 
 const POLL_MS = 30_000
 
@@ -109,6 +111,18 @@ export const nextText = (task) => {
 const lateOnce = task => (task.kind === 'at' || task.kind === 'after') && Date.parse(task.scheduledAt) <= Date.now()
 const canPauseTask = task => (task.status === 'active' || task.status === 'paused') && !lateOnce(task)
 
+// A bound task shows what it starts and the input it uses, in the same list row.
+export function workflowLine(workflow) {
+  const args = Object.entries(workflow?.args ?? {}).map(([name, value]) => `${name}=${argText(value)}`).join(', ')
+  return [`${t('Workflow')}: ${workflow?.name ?? ''}`, args === '' ? '' : `${t('Parameters')}: ${args}`].filter(Boolean).join(' · ')
+}
+const definitionKey = def => `${def.source}:${def.preset ?? ''}:${def.id}`
+const paramsOf = def => Object.entries(def?.params ?? {})
+const startValueOf = spec => {
+  if (!Object.hasOwn(spec ?? {}, 'default')) return ''
+  return typeof spec.default === 'object' ? JSON.stringify(spec.default) : String(spec.default)
+}
+
 function TaskRow({ task, actions, onView, showBot, roster, canPause }) {
   const [confirming, setConfirming] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -143,6 +157,7 @@ function TaskRow({ task, actions, onView, showBot, roster, canPause }) {
     h('button', { type: 'button', className: 'bt-set-copy bt-task-copy', 'aria-expanded': expanded || undefined, onClick: () => setExpanded(open => !open) },
       h('span', { className: 'bt-task-title' }, task.title),
       h('span', { className: 'bt-set-hint' }, [timingText(task), room ? t('in {name}', { name: room.name }) : ''].filter(Boolean).join(' · ')),
+      task.workflow ? h('span', { className: 'bt-set-hint' }, workflowLine(task.workflow)) : null,
       task.prompt && task.prompt !== task.title ? h('span', { className: 'bt-task-prompt', 'data-open': expanded || undefined }, task.prompt) : null),
     h('span', { className: 'bt-task-next', 'data-state': task.state === 'overdue' ? 'overdue' : undefined }, nextText(task)),
     pausable ? h('button', {
@@ -178,6 +193,46 @@ function TaskForm({ roster, actions, start, onDone, onCancel }) {
   const [unit, setUnit] = useState('hours')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Only a Bot's own chat can start a workflow; the form reads that Bot's definitions.
+  const [definitions, setDefinitions] = useState(null)
+  const [workflowKey, setWorkflowKey] = useState('')
+  const [paramValues, setParamValues] = useState({})
+  const targetBot = roster.bots.find(bot => bot.id === target)
+  useEffect(() => {
+    let active = true
+    setDefinitions(null)
+    setWorkflowKey('')
+    setParamValues({})
+    if (targetBot === undefined) return () => { active = false }
+    Promise.resolve(call('workflow-definitions', { botId: targetBot.id }))
+      .then((list) => { if (active) setDefinitions(Array.isArray(list) ? list : []) }, () => { if (active) setDefinitions([]) })
+    return () => { active = false }
+  }, [target])
+  const available = definitions ?? []
+  const chosen = available.find(def => definitionKey(def) === workflowKey)
+  const setParam = (name, value) => setParamValues(values => ({ ...values, [name]: value }))
+  const chooseWorkflow = (event) => {
+    const key = event.target.value
+    setWorkflowKey(key)
+    const def = available.find(item => definitionKey(item) === key)
+    const initial = {}
+    for (const [name, spec] of paramsOf(def)) initial[name] = startValueOf(spec)
+    setParamValues(initial)
+  }
+  // Declared parameters become the run's input; JSON types are typed as JSON text.
+  const workflowArgs = (def) => {
+    const args = {}
+    for (const [name, spec] of paramsOf(def)) {
+      const raw = paramValues[name]
+      if (raw === undefined || raw === '') continue
+      if (spec.type === 'number') args[name] = Number(raw)
+      else if (spec.type === 'boolean') args[name] = raw === 'true'
+      else if (spec.type === 'array' || spec.type === 'object') {
+        try { args[name] = JSON.parse(raw) } catch { throw new Error(t('Invalid JSON')) }
+      } else args[name] = raw
+    }
+    return Object.keys(args).length > 0 ? args : undefined
+  }
   const validAt = kind !== 'at' || (at !== '' && Number.isFinite(Date.parse(at)))
   const validDays = kind !== 'weekly' || weekdays.length > 0
   const validEvery = kind !== 'every' || (Number.isFinite(Number(count)) && Number(count) >= 1)
@@ -202,7 +257,17 @@ function TaskForm({ roster, actions, start, onDone, onCancel }) {
     setError('')
     let when
     try { when = timing() } catch { setError(kind === 'weekly' ? t('Pick at least one day') : t('Pick a date and time')); setBusy(false); return }
-    void actions.scheduleCreate({ target, title, prompt, when })
+    let workflow
+    if (chosen !== undefined) {
+      let args
+      try { args = workflowArgs(chosen) } catch (failure) { setError(hostText(failure?.message ?? String(failure))); setBusy(false); return }
+      workflow = {
+        name: chosen.name, id: chosen.id, source: chosen.source,
+        ...(chosen.preset === undefined ? {} : { preset: chosen.preset }),
+        ...(args === undefined ? {} : { args }),
+      }
+    }
+    void actions.scheduleCreate({ target, title, prompt, when, ...(workflow === undefined ? {} : { workflow }) })
       .then(onDone, (failure) => { setError(hostText(failure?.message ?? String(failure))); setBusy(false) })
   }
   const toggleDay = day => setWeekdays(days => (days.includes(day) ? days.filter(item => item !== day) : [...days, day].sort()))
@@ -218,6 +283,22 @@ function TaskForm({ roster, actions, start, onDone, onCancel }) {
     h('label', { className: 'bt-set-row bt-bs-row bt-bs-stack' },
       h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, t('What to do'))),
       h('textarea', { className: 'bt-bs-input bt-bs-area', value: prompt, rows: 3, placeholder: t('Sum up what changed since yesterday and what needs me today.'), onChange: event => setPrompt(event.target.value) })),
+    targetBot === undefined ? null : h('div', { className: 'bt-set-row bt-bs-row' },
+      h('span', { className: 'bt-set-copy' },
+        h('span', { className: 'bt-bs-label' }, t('Workflow')),
+        chosen?.description ? h('span', { className: 'bt-set-hint' }, chosen.description) : null),
+      h('select', { className: 'bt-select bt-task-bot', value: workflowKey, 'aria-label': t('Workflow'), onChange: chooseWorkflow },
+        h('option', { value: '' }, t('None')),
+        available.map(def => h('option', { key: definitionKey(def), value: definitionKey(def) }, `${def.name} · ${sourceLabel(def.source)}`)))),
+    chosen === undefined ? null : paramsOf(chosen).map(([name, spec]) => h('label', { key: name, className: 'bt-set-row bt-bs-row' },
+      h('span', { className: 'bt-set-copy' },
+        h('span', { className: 'bt-bs-label' }, name),
+        spec.description ? h('span', { className: 'bt-set-hint' }, spec.description) : null),
+      spec.type === 'boolean'
+        ? h('input', { type: 'checkbox', checked: paramValues[name] === 'true', 'aria-label': name, onChange: event => setParam(name, event.target.checked ? 'true' : 'false') })
+        : spec.type === 'array' || spec.type === 'object'
+          ? h('textarea', { className: 'bt-bs-input bt-bs-area', rows: 2, value: paramValues[name] ?? '', 'aria-label': name, placeholder: spec.type === 'array' ? '[ ]' : '{ }', onChange: event => setParam(name, event.target.value) })
+          : h('input', { className: 'bt-bs-input', type: spec.type === 'number' ? 'number' : 'text', value: paramValues[name] ?? '', 'aria-label': name, onChange: event => setParam(name, event.target.value) }))),
     h('div', { className: 'bt-set-row bt-bs-row bt-bs-stack' },
       h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, t('When'))),
       h(Segmented, { label: t('When'), value: kind }, KINDS.map(([id, label]) => h('button', { key: id, type: 'button', 'aria-pressed': kind === id, onClick: () => setKind(id) }, t(label)))),

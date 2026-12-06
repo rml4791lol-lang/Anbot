@@ -26,8 +26,9 @@ import { captureStdio, LogFile } from './logs.mjs'
 import { Pickers } from './picker-host.mjs'
 import { currentRootOf, driveOf, formatBytes, freeSpace, isEmptyTree, pickFrom, placeOf, rootOf, runningLow } from './place.mjs'
 import { createShell, SHELL_TEXT } from './shell.mjs'
+import { accountEnvValue, hostEnv, readAccountConfig } from './account-config.mjs'
 import { readStartFrame, writeStartFrame } from './start-frame.mjs'
-import { explainOf, StartWindow } from './start-window.mjs'
+import { explainOf, StartWindow, TEAM_HANDOFF_GO } from './start-window.mjs'
 import { langOf } from './start/text.mjs'
 import { createDeferredPrompt } from './update-prompt.mjs'
 import { CAPTION_HEIGHT, cssColor, frameOptions, framelessOn, keepVibrancy, materialOf, nativeThemeSource } from './window-frame.mjs'
@@ -312,8 +313,11 @@ function stopHost() {
   return hostStop
 }
 
-// A throwaway run (ANBOT_HOME or the compatible DS_BOT_HOME) asks nothing and shows what a later start shows.
-const startKind = () => (homeFromEnv() || existsSync(join(app.getPath('userData'), 'locations.json')) ? 'later' : 'first')
+// A throwaway run (ANBOT_HOME or the compatible DS_BOT_HOME) asks nothing and shows what a later start shows; ANBOT_START=first in one plays a first start's hand-off, for a check.
+const startKind = () => {
+  if (homeFromEnv()) return process.env.ANBOT_START === 'first' ? 'first' : 'later'
+  return existsSync(join(app.getPath('userData'), 'locations.json')) ? 'later' : 'first'
+}
 
 async function start() {
   setMenu()
@@ -630,6 +634,17 @@ async function removeMade() {
 const profileDir = () => join(places.dataDir, 'profiles', PROFILE)
 const pnpmEntry = () => join(app.getAppPath(), 'node_modules', 'pnpm', 'bin', 'pnpm.mjs')
 const runtimeDir = () => app.isPackaged ? process.resourcesPath : join(here, '..', 'build', 'runtime')
+// The account configuration is read here, once per Host start: a packaged app keeps it in the
+// resources beside the asar, a checkout in its own folder. A bad file is named and left out;
+// the app then starts with no account service rather than half of one.
+function accountEnvFromApp() {
+  try {
+    return accountEnvValue(readAccountConfig({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, appDir: join(here, '..') }))
+  } catch (error) {
+    console.warn(`Anbot: the account configuration was refused: ${error?.message ?? error}`)
+    return undefined
+  }
+}
 const hostOutput = (stream, chunk) => {
   logs.write('engine', chunk)
   rawOutput[stream](/token=/iu.test(chunk) ? logs.redact(chunk) : chunk)
@@ -638,10 +653,15 @@ const hostOutput = (stream, chunk) => {
 function newHost() {
   // A Host of an attempt that a retry has replaced no longer stands for the start.
   const mine = attempt
+  const account = accountEnvFromApp()
   const child = new HostProcess({
     entry: join(here, 'host.mjs'),
     cwd: profileDir(),
-    env: { ...process.env, DSH_HOME: places.dataDir, DS_BOT_PORT: String(port), DS_BOT_APP: '1', DS_BOT_APP_VERSION: app.getVersion(), DS_BOT_USER_DSH_HOME: userDshHome(), DS_BOT_RUNTIME_DIR: runtimeDir(), ...(app.isPackaged && process.platform === 'darwin' ? { DS_BOT_COMPUTER_HELPER_HOME: join(app.getPath('userData'), 'computer-use') } : {}), ...(places.workspace ? { DS_BOT_WORKSPACE: places.workspace } : {}) },
+    env: hostEnv({
+      ...process.env, DSH_HOME: places.dataDir, DS_BOT_PORT: String(port), DS_BOT_APP: '1', DS_BOT_APP_VERSION: app.getVersion(), DS_BOT_USER_DSH_HOME: userDshHome(), DS_BOT_RUNTIME_DIR: runtimeDir(),
+      ...(app.isPackaged && process.platform === 'darwin' ? { DS_BOT_COMPUTER_HELPER_HOME: join(app.getPath('userData'), 'computer-use') } : {}),
+      ...(places.workspace ? { DS_BOT_WORKSPACE: places.workspace } : {}),
+    }, account),
     pnpm: pnpmEntry(),
     onFailure: (error) => { if (mine === attempt) void fail(error) },
     output: hostOutput,
@@ -878,8 +898,17 @@ function handleIpc() {
     computerIndicator.dispose()
     computerCursor.dispose()
   })
-  ipcMain.on(IPC.ready, (event, report) => { if (fromWindow(event)) startWindow.ready(report) })
-  // It has drawn the whale the start window hands over: the windows cross-fade.
+  ipcMain.on(IPC.ready, (event) => {
+    if (!fromWindow(event)) return
+    // The team page holds its parts for the start window; where there is none to hand over (a
+    // window the shell built anew), it goes at once. A window that is open but already in its
+    // hand-off (the page was loaded anew under it) keeps the page held: it is let go by that
+    // hand-off, or by the page's own fallback.
+    const open = startWindow.isOpen()
+    startWindow.ready()
+    if (!open) event.sender.send?.(TEAM_HANDOFF_GO, { first: false })
+  })
+  // It has parked the figure the start window hands over: the start window lets go.
   ipcMain.on(IPC.handoffReady, (event) => { if (fromWindow(event)) startWindow.teamReady() })
   ipcMain.on(IPC.cardShown, (event, id) => { if (fromWindow(event)) cards.get(id)?.shown() })
   ipcMain.on(IPC.cardAnswer, (event, id, index) => { if (fromWindow(event)) cards.get(id)?.settle(Number.isInteger(index) ? index : -1) })

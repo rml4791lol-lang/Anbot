@@ -13,6 +13,7 @@ import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
 import { BOT_CATEGORIES, DIRECT_CAP, directCountOf, directStateOfBot } from '../shared/left-column.js'
+import { engineeringPresets } from '../shared/engineering-presets.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -196,6 +197,12 @@ export function install(rt) {
     if (!BOT_CATEGORIES.includes(value)) throw new Error('Category must be research, thinking or industry')
     return value
   }
+  const PROFESSIONAL_PRESET_IDS = engineeringPresets.map(preset => preset.id)
+  const cleanPreset = (value) => {
+    if (value === undefined || value === null || value === '') return undefined
+    if (typeof value !== 'string' || !PROFESSIONAL_PRESET_IDS.includes(value)) throw new Error('Unknown professional preset')
+    return value
+  }
   // The one seam for a Bot's fixed category (design §10.2): the record's field today,
   // the preset later. Without one it counts as industry, so nothing becomes direct by accident.
   const botCategoryOf = bot => (BOT_CATEGORIES.includes(bot?.category) ? bot.category : 'industry')
@@ -280,15 +287,17 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options, actorId))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec, category, managers }, actorId) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, preset, autoWorkspace = true, spec, category, managers }, actorId) {
     // Read before the Session exists, so a malformed shortlist leaves no half-made Bot.
     let skills = skillShortlist === null ? undefined : readSkillShortlist(skillShortlist)
     // A malformed contract is refused before any Session is made, like the shortlist.
     const contract = normalizeSpec(spec)
     const categoryValue = category === undefined ? undefined : cleanCategory(category)
+    const presetValue = cleanPreset(preset)
     let managersValue = managers === undefined ? undefined : cleanManagers(managers)
     if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
     if (main && managersValue !== undefined) throw new Error('Only a professional Bot has managers')
+    if (main && presetValue !== undefined) throw new Error('Only a professional Bot has a preset')
     // The user and Anbot name a new Bot's whole managers list; another Main Bot may only
     // name itself. If a lead names no list, the new Bot becomes the lead's own.
     if (!main && actorId !== undefined && actorId !== API_ACTOR && actorId !== state.mainBotIds[0]) {
@@ -384,6 +393,7 @@ export function install(rt) {
         ...(extras.length > 0 ? { extraDirs: extras } : {}),
         ...(resolvedSecId ? { sectionId: resolvedSecId } : {}),
         ...(categoryValue ? { category: categoryValue } : {}),
+        ...(presetValue === undefined ? {} : { preset: presetValue }),
         ...(managersValue !== undefined && managersValue.length > 0 ? { managers: managersValue } : {}),
         instructions: String(instructions).trim(),
         createdAt: Date.now(),
@@ -395,7 +405,13 @@ export function install(rt) {
         ...(contract === undefined ? {} : { spec: orderedSpec(contract) }),
         packs: [],
       }
+      // A Bot made from a professional preset starts with that preset's recipes in its
+      // catalog. workflow-runs is installed after this module, so its mount helper is
+      // read here, at creation time, never during install.
+      const presetMounts = presetValue === undefined ? [] : rt.workflowPresetMounts?.(presetValue) ?? []
+      if (presetMounts.length > 0) state.bots[id].workflowMounts = presetMounts
       if (main) state.mainBotIds.push(id)
+      if (main) rt.ensureLeadSkill?.(state.bots[id])
       const creator = createdBy === 'api:external' ? { name: 'The external API' } : rt.botOf(createdBy)
       const language = rt.uiLanguage?.()
       // The kickoff arrives as a user message, so it outranks the Bot's instructions
@@ -745,6 +761,8 @@ export function install(rt) {
     if (patch.permission !== undefined) await rt.setPermission(bot, patch.permission)
     if (skillShortlist === null) delete bot.skillShortlist
     else if (skillShortlist !== undefined) bot.skillShortlist = skillShortlist
+    // A lead keeps the leading skill; a professional Bot never gains it by an edit.
+    rt.ensureLeadSkill?.(bot)
     // Only the fields the change names are written; a field it clears leaves the
     // contract, and a contract left with no field is no contract. The saved order is
     // fixed, so loading the team again never reads the contract as a migration.
@@ -808,11 +826,25 @@ export function install(rt) {
     return bot
   }
 
-  async function setFlags(id, { pinned, hidden, sectionId }) {
+  async function setFlags(id, { pinned, hidden, sectionId, archived }) {
     const entry = rt.botOf(id) ?? rt.roomOf(id) ?? rt.own(state.agents, id)
     if (entry === undefined) throw new Error('Unknown conversation')
     if (typeof pinned === 'boolean') entry.pinned = pinned
     if (typeof hidden === 'boolean') entry.hidden = hidden
+    // A professional Bot can be archived and restored; a Main Bot and a conversation
+    // that is not a Bot cannot (#96).
+    if (typeof archived === 'boolean') {
+      const bot = rt.botOf(id)
+      if (bot === undefined) throw new Error('Only a Bot is archived')
+      if (rt.isMain(id) && archived) throw new Error(`A Main Bot is not archived; ${bot.name} stays on the team`)
+      if (archived) {
+        // The admin answers for its group and carries its Goal: an archive does not leave a
+        // group without one.
+        const leads = Object.values(state.rooms).filter(room => room?.admin === id)
+        if (leads.length > 0) throw new Error(`${bot.name} leads ${leads.map(room => `"${room.name}"`).join(', ')}. Choose another admin before you archive it`)
+        bot.archived = true
+      } else delete bot.archived
+    }
     if (sectionId !== undefined) {
       if (sectionId === null || sectionId === '' || id === state.mainBotIds[0]) delete entry.sectionId
       else if (typeof sectionId === 'string' && (state.sections ?? []).some(sec => sec.id === sectionId)) entry.sectionId = sectionId
@@ -949,6 +981,12 @@ export function install(rt) {
   // A Main Bot leads the groups it makes; a group the user makes is led by a Main Bot
   // member when it has one.
   const defaultAdmin = (members, createdBy) => (members.includes(createdBy) ? createdBy : members.find(rt.isMain) ?? null)
+  // The admin answers for the group, and an archived Bot takes no new work: it is made the
+  // admin of no group, new or not, until it is restored.
+  const refuseArchivedAdmin = (adminId) => {
+    const bot = adminId === null ? undefined : rt.botOf(adminId)
+    if (bot?.archived === true) throw new Error(`${bot.name} is archived, so it takes no new work. Restore it before you make it the admin`)
+  }
 
   async function createRoom({ members: memberIds = [], name: roomName, avatar, notice, mode, admin, createdBy, section, sectionId } = {}) {
     const members = [...new Set(memberIds)].filter(id => liveBot(id))
@@ -956,6 +994,7 @@ export function install(rt) {
     const custom = cleanRoomName(roomName ?? '')
     const adminId = admin !== undefined ? admin : defaultAdmin(members, createdBy)
     if (adminId !== null && !members.includes(adminId)) throw new Error('The admin must be a member of the group')
+    refuseArchivedAdmin(adminId)
     if (mode !== undefined && !ROOM_MODES.includes(mode)) throw new Error(`Reply mode must be one of ${ROOM_MODES.join(', ')}`)
     if (section !== undefined || sectionId !== undefined) resolveSectionInput({ section, sectionId }, { allowCreate: false })
     const photo = cleanRoomAvatar(avatar)
@@ -973,6 +1012,8 @@ export function install(rt) {
       const live = members.filter(member => liveBot(member))
       checkMembers(live)
       const lead = adminId === null || live.includes(adminId) ? adminId : defaultAdmin(live, createdBy)
+      // Archived while the Session was made: the group is not written with it at its head.
+      refuseArchivedAdmin(lead)
       const name = custom || autoRoomName(live)
       const resolvedSecId = resolveSectionInput({ section, sectionId })
       const room = {
@@ -1027,6 +1068,7 @@ export function install(rt) {
       admin = patch.admin || null
       if (admin === null && byAdmin) throw new Error('Hand the admin role to another member instead of leaving the group without one')
       if (admin !== null && !members.includes(admin)) throw new Error(`${rt.botOf(admin)?.name ?? 'That Bot'} must be a member to be the admin`)
+      refuseArchivedAdmin(admin)
     }
     if (admin !== null && !members.includes(admin)) {
       if (byAdmin && admin === actorId) throw new Error('Hand the admin role to another member before leaving the group')
@@ -1277,6 +1319,9 @@ export function install(rt) {
     const bot = liveBot(id)
     if (bot === undefined) throw new Error('Unknown Bot')
     if (main && bot.private === true) throw new Error(`${bot.name} is private, so it cannot be a Main Bot`)
+    // A Main Bot is never archived, and an archived Bot takes no new work: it is restored
+    // first, so a lead is never left with nothing to do.
+    if (main && bot.archived === true && !rt.isMain(id)) throw new Error(`${bot.name} is archived. Restore it on its card before you make it a Main Bot`)
     const others = state.mainBotIds.filter(other => other !== id)
     let next
     if (!main) {
@@ -1299,6 +1344,7 @@ export function install(rt) {
       if (rt.botOf(other)?.kickoff?.main) delete rt.botOf(other).kickoff
     }
     state.mainBotIds = next
+    for (const other of Object.values(state.bots)) rt.ensureLeadSkill?.(other)
     if (next[0] && state.bots[next[0]]) delete state.bots[next[0]].sectionId
     await rt.save()
   }

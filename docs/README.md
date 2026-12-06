@@ -112,11 +112,22 @@
 | [签名与信任说明](dev/release-signing.md) | 各平台签名状态、首次安装放行、Android 上传密钥与签名验证 |
 | [源码分发检查](dev/source-distribution-checklist.md) | 源码分发包的检查清单 |
 | [左栏](dev/left-column.md) | 三层金字塔、固定入口、底栏与账号菜单、手机端页面的实现与验证 |
+| [按名字运行工作流](dev/workflow-by-name.md) | 参数声明、三处作用域、Bot 上的挂载、两个新工具与提示段（#71） |
 | [图鉴与成长](dev/dex.md) | 成长证据、品级、图鉴读模型与四个接口；页面的卡片墙、名册、详情下钻、备注与验证 |
+| [负责人页](dev/lead-page.md) | 路径的读取与排序、平面 / 3D / 会话三种星图、步骤表与步骤卡片、验证步骤与坑 |
+| [负责人能力](dev/lead-capability.md) | 六步技能、负责人自己的 Goal、六项验收凭据、`lead-acceptance` 与名册字段的实现与验证 |
+| [专业 Bot 的卡片](dev/bot-card.md) | 任务、证据、技能与最后一句的读取，`bot:<id>` 页面、归档与告诉负责人，验证步骤与坑 |
+| [工作流打法与预设配方](dev/workflow-authoring.md) | 调用规则提示段、内置打法技能、专业预设的样例配方与建 Bot 时的挂载（#73）；动作清单见 [workflow-authoring-checklist](dev/workflow-authoring-checklist.md) |
+| [定时任务触发工作流](dev/workflow-schedule.md) | 设置表单里的绑定、到点由宿主直接启动、定义的消失与变化、提醒那一轮的工具禁令（#72） |
 | [套餐](dev/plans.md) | 套餐记录、只读 `plan` 接口、套餐页与账号菜单入口的实现与验证 |
 | [工作流运行卡](dev/workflow-run.md) | 对话卡与窄卡步骤流、待确认计划行、桌面端截图步骤与踩坑 |
+| [解读](dev/intent-reader.md) | 解读的触发、固定格式、每日上限、纠正与工单携带的实现与验证 |
+| [技能台账](dev/skill-ledger.md) | 每张工单的技能三态、`expect_skills`、只读 `skill-ledger` 接口的实现与验证 |
+| [工作流引擎](dev/workflow-engine.md) | `ds-bot/workflow-engine` 第二入口、与基础引擎对等、七个能力开关、登记接口与台架开关 |
 | [Agent 预设副本与桌面覆盖层](dev/preset-copies.md) | 副本文件、引擎行、`engine-row.yml` 迁移、提示与更新、验证步骤 |
 | [冒烟测试里的工作流与聊天](dev/smoke.md) | 长工作流跑着时聊天那一步等什么、为什么偶发、怎么判断 |
+| [启动窗口到团队页面的交接](dev/start-handoff.md) | 交接和入场怎么在开发目录的桌面端上录下来核对、六种情况各该看到什么、踩过的坑 |
+| [账号：邮箱和验证码登录](dev/account.md) | 模拟账号服务、登录怎么在桌面端走一遍、接口约定和验证、踩过的坑 |
 | [更新日志](../CHANGELOG.md) | 各已发布版本的用户可见变更历史 |
 
 ## 架构速览

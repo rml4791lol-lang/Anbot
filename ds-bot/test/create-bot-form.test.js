@@ -156,17 +156,19 @@ test('a native preset recommendation fills editable fields and preserves an exis
   assert.equal(payload?.instructions, 'Use my edited methods.\n\nAcceptance criteria\nFocused checks pass.\n\nExpected output\nReport changed files and results.')
   assert.equal(payload?.skills.map(skill => skill.name).join(','), 'test-suite,anbot-debugging')
   assert.equal(payload?.role, 'Software developer')
+  assert.equal(payload?.preset, 'development-debug')
 })
 
 test('recommendations stay visible and mark Skills that the live catalog does not serve', () => {
   const ui = { name: 'anbot-ui-review', description: 'Review a running interface' }
   const assets = { name: 'anbot-assets', description: 'Produce Anbot visual assets' }
   const coordination = { name: 'anbot-coordination', description: 'Hand off work to team Bots' }
-  render({ models: MODELS, skillCatalog: [ui, assets] })
+  const workflow = { name: 'anbot-workflow-authoring', description: 'Write workflows' }
+  render({ models: MODELS, skillCatalog: [ui, assets, workflow] })
   for (const item of engineeringPresets) assert.ok(buttonByLabel(item.label), item.id)
   assert.doesNotMatch(flatten(buttonByLabel('UI and product')).join(' '), /Unavailable/u)
   assert.match(flatten(buttonByLabel('Project coordination')).join(' '), /Unavailable anbot-coordination/u)
-  render({ models: MODELS, skillCatalog: [coordination] })
+  render({ models: MODELS, skillCatalog: [coordination, workflow] })
   assert.doesNotMatch(flatten(buttonByLabel('Project coordination')).join(' '), /Unavailable/u)
   assert.match(flatten(buttonByLabel('UI and product')).join(' '), /Unavailable anbot-ui-review/u)
 })
@@ -191,6 +193,7 @@ test('a recommendation names the Skills that the five-Skill shortlist had no roo
   render({ models: MODELS, skillCatalog: [...own,
     { name: 'anbot-debugging', description: 'Reproduce a defect' },
     { name: 'anbot-code-review', description: 'Review changes' },
+    { name: 'anbot-workflow-authoring', description: 'Write workflows' },
   ] })
   for (const skill of own) collect(node => node.type === 'input' && node.props.value === skill.name)[0].props.onChange({ target: { checked: true } })
   buttonByLabel('Self-maintenance').props.onClick()
@@ -198,10 +201,12 @@ test('a recommendation names the Skills that the five-Skill shortlist had no roo
   assert.equal(checked.length, 5)
   assert.ok(checked.includes('anbot-debugging'))
   const text = flatten(collect(node => node.props?.['aria-label'] === 'Recommendation status')[0]).join(' ')
-  assert.match(text, /Not added\s+·\s+The shortlist holds 5 Skills; remove one to add: anbot-code-review/u)
+  assert.match(text, /Not added\s+·\s+The shortlist holds 5 Skills; remove one to add: anbot-code-review, anbot-workflow-authoring/u)
   assert.doesNotMatch(text, /does not serve/u)
   collect(node => node.type === 'input' && node.props.value === 'one')[0].props.onChange({ target: { checked: false } })
+  collect(node => node.type === 'input' && node.props.value === 'two')[0].props.onChange({ target: { checked: false } })
   collect(node => node.type === 'input' && node.props.value === 'anbot-code-review')[0].props.onChange({ target: { checked: true } })
+  collect(node => node.type === 'input' && node.props.value === 'anbot-workflow-authoring')[0].props.onChange({ target: { checked: true } })
   const after = flatten(collect(node => node.props?.['aria-label'] === 'Recommendation status')[0]).join(' ')
   assert.doesNotMatch(after, /Not added/u)
 })

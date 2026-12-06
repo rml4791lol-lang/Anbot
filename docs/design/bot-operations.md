@@ -4,7 +4,7 @@
 - 适用：所有 Bot 会话（私聊、群聊、分段）以及给 Bot 写 instructions 的人
 - 相关：`docs/plans/2026-10-10-bot-runtime.md`（预设/模型/档位/能力）、`ds-bot/src/host/prompt.js`（运行时规则）
 
-这份文档回答三个问题：Bot 怎么跑起来、47 个工具什么时候用、怎么写一个不跑偏的 Bot。
+这份文档回答三个问题：Bot 怎么跑起来、49 个工具什么时候用、怎么写一个不跑偏的 Bot。
 
 ## 1. 运行契约
 
@@ -32,7 +32,7 @@
 
 **团队看板 feed。** 写侧一人一文件：每个 Bot 用 `update_team_board` 整份覆盖 `<DSH_ATLAS_STATE_DIR 或 ~/Desktop/Atlas/任务标准规范规则/状态>/board/<bot名>.json`，只动自己那份，别人那份不碰。文件内容是数组（一人多行），单对象也接受（读侧 `Array.isArray ? flatten : [obj]`）；每条 8 键 `bot / kind / what / number / evidence / needs / default / deadline / at`，缺字段存 null，`kind` 只认 `delivery` / `decision` / `blocked`。读侧由宿主提供 `GET /api/bot/team-board.feed.json`（`ROUTE='/api/bot'`，`cache-control: no-store`）：扫目录、按 `at` 倒序、每个 Bot 最多 3 条；坏 JSON 与未知 `kind` 跳过并 `warn`，空目录返回空 feed。外壳成功 `{ ok: true, value: { lines: [...] } }`，失败 `{ ok: false, error }`。浏览器侧尚未消费这条 feed（`client.js` 里 0 处引用），接 UI 属于另一次待批的改动。
 
-## 2. 工具目录（47 个）
+## 2. 工具目录（49 个）
 
 ### 团队
 
@@ -71,6 +71,7 @@
 |---|---|---|---|
 | `group_goal` | 群要跑一个带阶段与验收的目标 | 单个任务不要开 goal | 状态：drafting/active/paused/needs-review/complete/stopped；阶段或目标可带 typed `checks`（command/artifact/diff），pass 与 complete 要新鲜的匹配证据，证据失效会把已完成的 goal 打回 needs-review；空闲提醒上限 2 次；改变 Goal 时带 `request_id` 可安全重放 |
 | `group_task` | 群成员要登记、推进群里的活 | 不要拿它替代群聊或 `group_goal` 的阶段 | open/update/complete/cancel/show；只在群会话里可用，outside a group it refuses |
+| `lead_goal` | 负责人在自己的对话里管自己的 Goal：接目标、拆阶段、派活、盯进度、验收 | 专业 Bot、群会话和后台任务里不要找它 | draft/start/revise/task/pass/rework/complete/pause/resume/stop/show；规则同 `group_goal`；只在负责人自己的对话里可用 |
 
 ### 记忆
 
@@ -115,6 +116,13 @@
 | `task_stop` | 后台任务不再需要 | 不要用它催进度 | 连同它启动的后台 shell 一起停 |
 | `task_list` | 想知道本对话有哪些后台任务、各自状态 | 不要用它读报告 | 只列本对话的 |
 | `task_read` | 要看某个后台任务的完整报告或最新回复 | 不要用它轮询进度 | 只读本对话自己的任务 |
+
+### 工作流
+
+| 工具 | 何时用 | 何时别用 | 边界 |
+|---|---|---|---|
+| `workflow_list` | 要看清自己挂了哪些已保存的工作流、各自的参数、来源和内容哈希 | 不要把它当定义编辑器 | 只列挂在这个 Bot 上的定义；项目里或全局的文件在挂载后变了，会写明要重新挂 |
+| `workflow_run` | 任务符合一个已挂载定义的「何时使用」时，按名字在后台启动它 | 不要拿它代替临时 `workflow`；不要运行没挂上的定义 | 只有挂上的定义能启动；模型发起的启动一律过确认卡，卡上写名字、说明、参数、来源和内容哈希；群聊和子代理里没有 |
 
 ## 3. 写 Bot instructions 的模板
 

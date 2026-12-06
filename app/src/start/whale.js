@@ -27,6 +27,16 @@ const CLEAR = ['transform', 'scale', 'translate']
 const OUT = 'cubic-bezier(.4,0,.2,1)'
 const HOP = 'cubic-bezier(.3,.7,.4,1)'
 const PHASES = ['data', 'engine', 'team']
+// The star trail on the slit under her: one star per stage, and the piece after each star but
+// the last. The import's star and piece are there only on a start that has that stage. An SVG
+// star has no `hidden` property: the attribute is what hides it (start.css `[hidden]`).
+export function placeTrail(trail, phases) {
+  trail.dataset.n = String(phases.length)
+  for (const el of trail.querySelectorAll('[data-phase]')) {
+    el.style.setProperty('--i', String(phases.indexOf(el.dataset.phase)))
+    el.toggleAttribute('hidden', !phases.includes(el.dataset.phase))
+  }
+}
 // The path of an arc round the whale from one angle to another, in degrees clockwise from the top.
 export function arcD(from, to) {
   const at = (deg) => {
@@ -117,8 +127,11 @@ export function createDirector({ start, resume, act, label, announce, onCheck, o
   const lane = $('.lane'), ripple = $('.ripple'), hit = $('.whale-hit')
   const stations = [...document.querySelectorAll('.station')]
   const ring = $('.ring'), importArc = $('.arc[data-phase=import]')
+  const trail = $('.progress'), importFill = trail.querySelector('.fill[data-phase=import]')
   // The stages of this start, in order (the snapshot's phases).
   let phases = PHASES
+  const spaceTrail = () => placeTrail(trail, phases)
+  spaceTrail()
   const last = () => phases.length - 1
   const stationEl = i => stations.find(st => st.dataset.phase === phases[i])
   const arcEl = i => document.querySelector(`.arc[data-phase="${phases[i]}"]`)
@@ -546,10 +559,6 @@ export function createDirector({ start, resume, act, label, announce, onCheck, o
   async function resetRun() {
     // A new folder or a blank team: sink, empty the ring while under, resurface. No spout while
     // the whale is under (D.sinking).
-    delete root.dataset.hurt
-    delete root.dataset.hit
-    $('.basin').style.opacity = '0'
-    delete root.dataset.basin
     D.sinking = true
     petEnd()
     stopHop()
@@ -632,15 +641,17 @@ export function createDirector({ start, resume, act, label, announce, onCheck, o
     if (name) await startLoop(name)
     else if (D.loop || D.lean) { const pose = capture(); stopLoop(); release(pose, { duration: 240, easing: 'ease-out' }) }
   }
-  // The hand-off, the same for every kind of start: the arcs not yet done fill at once, the ring
-  // closes into one circle (html[data-ring=closed]), and the whale goes. Every path shows the
-  // team window well inside the main process's fallback (start-window.mjs fallbackMs).
+  // The hand-off, the same for every kind of start (start-window §8): the stars not yet lit light,
+  // she comes to rest where she stands, and the main process is told where that is. The team
+  // window parks a copy of her there; then the paper's light goes out (start.css
+  // html[data-handoff], from the snapshot) and the windows change over. On a first start the copy
+  // flies into her avatar; where nothing flies, she fades with the page.
   async function handoff() {
     if (D.handed || D.handing) return
     clearTimeout(activeTimer)
-    // The team's arc gets its turn too when the team view was ready before the arc turned active
-    // (it loaded while a card waited, or in a moment): on a first start, whose fallback leaves
-    // the time (start-window.mjs fallbackMs, 2.5 s).
+    // The team's star gets its turn too when the team view was ready before its stage turned
+    // active (it loaded while a card waited, or in a moment): on a first start, whose fallback
+    // leaves the time (start-window.mjs fallbackMs, 2.5 s).
     const t = last()
     if (!resume && first && D.checks === t && stationEl(t).dataset.state === 'pending') {
       D.handing = true
@@ -652,110 +663,36 @@ export function createDirector({ start, resume, act, label, announce, onCheck, o
     petEnd()
     for (let i = D.checks; i < phases.length; i += 1) popCheck(i)
     D.at = last()
-    root.dataset.ring = 'closed'
     D.handed = true
     D.pose = 'dive'
-    delete root.dataset.hurt
-    const begin = performance.now()
-    const at = ms => sleep(Math.max(0, begin + ms - performance.now()))
     const pose = capture()
     stopLoop()
-    if (reduced()) return stillHandoff(at)
-    release(pose, { duration: 200, easing: 'ease-out' })
-    if (want.celebrate) return spoutHandoff(at)
-    // A beat, then she ducks back under the paper edge: handoffShow at 220 ms. No leap to the
-    // avatar, so the page never hands over the old hatted look.
-    await at(100)
-    root.dataset.exit = 'caption all'
-    delete root.dataset.basin
-    dive(12, DEEP(), 18, spring('tap'))
-    await at(220)
-    root.dataset.drop = ''
-    if (playful()) {
-      to(move, { transform: 'translate(0px, 680px) rotate(7deg)' }, { duration: 820, easing: 'cubic-bezier(.4,0,.9,1)' })
-    } else move.style.transform = 'translate(0px, 680px) rotate(7deg)'
-    await at(1040)
-    act('handoffShow')
-    await at(1280)
+    stopBreath()
+    if (!reduced()) release(pose, { duration: 160, easing: 'ease-out' })
+    if (instant) { act('handoffShow', { whale: restingPlace() }); return }
+    // The stage may be coming down from a card (start.js brings it down when the hand-off
+    // begins): she comes to rest where it ends up, so her place is taken once it is still.
+    await Promise.all([sleep(180), stageStill()])
+    // She is at rest by then: the copy the team page parks stands exactly where she does.
+    act('handoffShow', { whale: restingPlace() })
+    await sleep(60)
     act('handoffDone')
   }
-  // A celebrating hand-off (a first start, or the first success after a failure): the ring
-  // closes, an iron basin drops on her head, and she ducks back under the paper edge with it.
-  // handoffShow at 720 ms. The basin is inside .whale-x, so it travels with her; the lane stops
-  // clipping while data-basin is set, and clips her away as she goes under.
-  async function spoutHandoff(at) {
-    const basin = $('.basin')
-    root.dataset.basin = ''
-    basin.style.opacity = '1'
-    basin.style.transform = 'translate(5px, -210px) rotate(-9deg)'
-    drop(body)
-    if (playful()) {
-      play(basin, [
-        { transform: 'translate(5px, -210px) rotate(-9deg)' },
-        { transform: 'translate(-1px, 0px) rotate(5deg)', offset: .8 },
-        { transform: 'translate(-2px, -6px) rotate(6.5deg)', offset: .9 },
-        { transform: 'translate(-2px, 0px) rotate(4deg)' },
-      ], { duration: 300, easing: 'linear', fill: 'forwards' })
-    } else basin.style.transform = 'translate(-2px, 0px) rotate(4deg)'
-    await at(300)
-    root.dataset.hit = ''
-    root.dataset.hurt = ''
-    if (playful()) {
-      squash(true)
-      play(lane, kf([{ transform: 'none' }, { transform: 'translate(6px,2px)', offset: .16 }, { transform: 'translate(-5px,-1px)', offset: .34 }, { transform: 'translate(3px,1px)', offset: .52 }, { transform: 'translate(-1px,0)', offset: .72 }, { transform: 'none' }], 'linear'), { duration: 380, fill: 'none' })
-    }
-    // The basin settles with its own small bounce. Keep the contact for a beat: the hit has to
-    // read before she reacts.
-    await at(330)
-    if (playful() && !reduced()) {
-      drop(basin)
-      basin.style.transform = 'translate(-2px, 0px) rotate(4deg)'
-      play(basin, [
-        { transform: 'translate(-2px, 0px) rotate(4deg)' },
-        { transform: 'translate(-1px, -2px) rotate(2.8deg)', offset: .36 },
-        { transform: 'translate(-2px, 0px) rotate(3.6deg)' },
-      ], { duration: 420, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' })
-    }
-    await at(420)
-    // A small knockback: she is out on her feet for a moment, then falls back under the paper.
-    if (playful()) {
-      play(move, [
-        { transform: 'translateY(0px)' },
-        { transform: 'translateY(-10px) rotate(-2deg)', offset: .34 },
-        { transform: 'translateY(0px) rotate(1deg)', offset: .7 },
-        { transform: 'translateY(6px)', offset: .88 },
-        { transform: 'translateY(4px)' },
-      ], { duration: 220, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' })
-    }
-    await at(620)
-    // Knocked out: the hurt face stays; she falls straight through the middle and takes the
-    // white sheet with her. The paper edge goes first, so nothing cuts her off at the rim.
-    root.dataset.exit = 'caption all'
-    root.dataset.drop = ''
-    if (playful()) {
-      to(move, { transform: 'translate(0px, 680px) rotate(7deg)' }, { duration: 820, easing: 'cubic-bezier(.4,0,.9,1)' })
-    } else move.style.transform = 'translate(0px, 680px) rotate(7deg)'
-    await at(1440)
-    delete root.dataset.hit
-    act('handoffShow')
-    await at(1700)
-    act('handoffDone')
+  // The stage is down and still. The wait is short and bounded, because the main process
+  // stops waiting for the page's hand-off on its own (start-window.mjs fallbackMs).
+  async function stageStill() {
+    for (let i = 0; i < 30 && (root.hasAttribute('data-up') || $('.stage').getAnimations().length > 0); i += 1) await sleep(16)
   }
-  // Reduced motion: the arcs' .12 s fill and the closed ring are seen before the content fades.
-  async function stillHandoff(at) {
-    delete root.dataset.hurt
-    await at(300)
-    root.dataset.exit = 'caption all lane'
-    await at(420)
-    act('handoffShow')
-    await at(440)
-    act('handoffDone')
-  }
-  // 1.25 x the whale's height: fully under the waterline within about 200 ms.
-  const DEEP = () => Math.round(125 * u)
-  function dive(dx, dy, deg, curve) {
-    to(body, { scale: '1' }, curve)
-    to(move, { transform: `translate(${dx}px, ${dy}px) rotate(${deg}deg)` }, curve)
+  // Where she stands at rest, in the page's CSS px. Layout positions, which the stage's rise for a
+  // card and the pond's shrink do not touch; without a card the stage sits 45 px lower (start.css).
+  function restingPlace() {
+    let left = x.offsetLeft
+    let top = x.offsetTop
+    for (let el = x.offsetParent; el && el !== document.body; el = el.offsetParent) {
+      left += el.offsetLeft
+      top += el.offsetTop
+    }
+    return { x: left, y: top + 45, size: x.offsetWidth }
   }
 
   // ---- pointer and keyboard focus ----
@@ -841,6 +778,7 @@ export function createDirector({ start, resume, act, label, announce, onCheck, o
   function relayout(list) {
     const gone = phases.filter(phase => !list.includes(phase))
     phases = list
+    spaceTrail()
     for (const st of stations) st.hidden = !list.includes(st.dataset.phase)
     clearTimeout(activeTimer)
     for (const phase of gone) {
@@ -905,8 +843,11 @@ export function createDirector({ start, resume, act, label, announce, onCheck, o
       let station = 0
       while (station < last() && done.includes(phases[station])) station += 1
       if (holding()) station = Math.min(station, 1)
-      if (typeof s.card?.arc === 'number') importArc?.style.setProperty('--f', s.card.arc.toFixed(3))
-      const next = { station, view: s.view, phase: s.phase, done, card: s.card?.kind ?? '', missed: Boolean(s.card?.missedRetry), celebrate: Boolean(s.celebrate), update: s.update?.state ?? '', landing: s.landing ?? null }
+      if (typeof s.card?.arc === 'number') {
+        importArc?.style.setProperty('--f', s.card.arc.toFixed(3))
+        importFill?.style.setProperty('--f', s.card.arc.toFixed(3))
+      }
+      const next = { station, view: s.view, phase: s.phase, done, card: s.card?.kind ?? '', missed: Boolean(s.card?.missedRetry), celebrate: Boolean(s.celebrate), update: s.update?.state ?? '' }
       // Stages taken back mean a start in another folder: the whale starts over even when the
       // next snapshot, a moment later, has the first stage done again.
       if (D.started && station < want.station) D.over = true

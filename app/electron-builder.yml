@@ -40,6 +40,11 @@ extraResources:
     to: primary-runtime
   - from: build/runtime/office-skills
     to: office-skills
+  # The account service the build was made for. scripts/before-pack.mjs stages it from
+  # account.config.json when that file exists; a build without it copies nothing and the app
+  # starts without an account service.
+  - from: build/account.config.json
+    to: account.config.json
   # The public half of the key that signs macOS self-updates (scripts/sign-update.mjs). Without
   # it a build keeps the release-page behaviour, since Squirrel.Mac rejects a newer ad-hoc bundle.
   - from: keys/update-key.pub

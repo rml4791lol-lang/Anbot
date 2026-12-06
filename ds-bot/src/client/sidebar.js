@@ -5,14 +5,15 @@ import { FishLogo } from './dsh-primitives.js'
 import { isMainOf } from './sources.js'
 import { currentPart, previewOf, relativeShort } from './text.js'
 import { PlusIcon, SearchIcon, SidebarIcon, GearIcon, PinMarkIcon, PhoneIcon, PlugIcon, SwitchIcon, ChevronRightIcon, CloudDownloadIcon } from './icons.js'
-import { lookOf, MAIN_LOOK } from './characters.js'
+import { MAIN_LOOK } from './characters.js'
 import { ANBOT_MARKS } from './marks/anbot-assets.js'
 import { botState, BotAvatar, RoomAvatar } from './mark.js'
 import { AgentBadge } from './agent-badge.js'
 import { SidebarTaskPill, taskCountsOf } from './bot-tasks.js'
 import { reducedMotion } from './activity-row.js'
 import { Shimmer, workPhrase } from './cells.js'
-import { SPRING_GLIDE, SPRING_POP, SPRING_SHAPE, useLinger, useViewport, viewBottom } from './motion.js'
+import { SPRING_GLIDE, SPRING_SHAPE, useLinger, useViewport, viewBottom } from './motion.js'
+import { startEntrance } from './entrance.js'
 import { hostText, t } from './i18n.js'
 import { clientErrors } from './diagnostics.js'
 import { showsDshRow } from './dsh-offer.js'
@@ -109,6 +110,7 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.wide === b.wide
   && a.marked === b.marked
   && a.actions === b.actions
+  && a.onOpen === b.onOpen
   && a.useSessions === b.useSessions
   && a.useBotCompletions === b.useBotCompletions
   && a.useSessionStatus === b.useSessionStatus
@@ -132,7 +134,7 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.note === b.note
   && a.onPage === b.onPage
 
-export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked, compact = false, grade, note, onPage = false }) {
+export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked, compact = false, grade, note, onPage = false, onOpen }) {
   const id = bot.id
   const part = currentPart(bot)
   const preview = useSessions(list => previewOf(list, part, roster.exchangeTurns[part]))
@@ -144,6 +146,8 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   useMarkedUnread(id, active, marked, actions)
   const main = isMainOf(roster, id)
   const tile = roster.mainBotId === id
+  // A professional Bot opens its card; a Main Bot still opens its own conversation.
+  const open = onOpen ?? (main || typeof actions.openBot !== 'function' ? () => actions.openSession(id) : () => actions.openBot(id))
   const fgApproval = useApproval(
     useWork,
     useComputer,
@@ -190,7 +194,7 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   if (tile && wide) {
     return h('div', { className: 'bt-tile-wrap' }, h('button', {
       type: 'button', className: 'bt-tile', 'aria-label': label, 'aria-current': active && !onPage ? 'page' : undefined,
-      'data-bot-id': id, title: waitLine || deferredWaitLine || preview || bot.name, onClick: () => actions.openSession(id), onContextMenu,
+      'data-bot-id': id, title: waitLine || deferredWaitLine || preview || bot.name, onClick: open, onContextMenu,
     },
     h(BotAvatar, { bot, size: 60, state, main: true }),
     h('span', { className: 'bt-tile-name' }, bot.name),
@@ -200,7 +204,7 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   return h('button', {
     type: 'button', className: compact ? 'bt-row bt-row-compact' : 'bt-row', 'aria-label': label, 'aria-current': active && !onPage ? 'page' : undefined,
     'data-bot-id': id, title: wide ? undefined : bot.name,
-    onMouseEnter: wide ? nameIfCut : undefined, onClick: () => actions.openSession(id), onContextMenu,
+    onMouseEnter: wide ? nameIfCut : undefined, onClick: open, onContextMenu,
   },
   h(BotAvatar, { bot, size: wide ? (compact ? 26 : 36) : 44, state, main }),
   pinned && !wide ? h(PinMark) : null,
@@ -459,10 +463,10 @@ function TierLabel({ children, count }) {
 
 // A lead and the professional Bots it owns: the row, its fold, and the children on a
 // guide line. The fold is closed until the person opens it.
-export function LeadBlock({ lead, pros, open, onToggle, rowProps, markedUnread, note }) {
+export function LeadBlock({ lead, pros, open, onToggle, rowProps, markedUnread, note, onOpen }) {
   const kids = pinnedFirst(pros)
   return h('div', { className: 'bt-side-lead', 'data-open': open ? 'true' : 'false' },
-    h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true }),
+    h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true, onOpen }),
     kids.length > 0
       ? h('button', {
         type: 'button', className: 'bt-side-lead-chev', 'aria-expanded': open, onClick: onToggle,
@@ -739,6 +743,9 @@ export function TeamSidebar(props) {
       openAgent: id => navigate(actions.openAgent, id),
       openAgentSession: id => navigate(actions.openAgentSession, id),
       newAgentSession: id => navigate(actions.newAgentSession, id),
+      // A lead's page and a Bot's card are pages too: picked from the floating drawer, they close it.
+      ...(typeof actions.openLead === 'function' ? { openLead: id => navigate(actions.openLead, id) } : {}),
+      ...(typeof actions.openBot === 'function' ? { openBot: id => navigate(actions.openBot, id) } : {}),
     }
   }, [actions])
   const rowProps = { roster, actions: rowActions, useSessions, useUi, useBotCompletions: props.useBotCompletions ?? useFalse, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, useComputer: props.useComputer, wide: wideContent, onPage: activePanel !== null }
@@ -802,11 +809,11 @@ export function TeamSidebar(props) {
         h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
   const leadRows = leads.map(({ lead, pros }) => h(LeadBlock, {
     key: lead.id, lead, pros, open: openLeads[lead.id] === true, note: leadNotes[lead.id] ?? '',
-    rowProps, markedUnread,
+    rowProps, markedUnread, onOpen: () => rowActions.openLead?.(lead.id),
     onToggle: () => setOpenLeads(value => ({ ...value, [lead.id]: value[lead.id] !== true })),
   }))
   const directRows = direct.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
-  const railLeadRows = leads.map(({ lead }) => h(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }))
+  const railLeadRows = leads.map(({ lead }) => h(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true, onOpen: () => rowActions.openLead?.(lead.id) }))
   const roomRows = rooms.map(room => renderSidebarEntry({ kind: 'room', item: room }, rowProps, markedUnread))
   const agentRows = agents.map(agent => renderSidebarEntry({ kind: 'agent', item: agent }, rowProps, markedUnread))
   const archivedRows = archived.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, marked: false }))
@@ -981,11 +988,10 @@ export function AccountLauncher({ seat = true, settingsOpen, actions, useRoster 
     open && box ? h(AccountMenu, { box, actions, roster, onClose: close, anchorRef: button }) : null)
 }
 
-// The desktop app keeps its main window hidden until the team interface has drawn
-// the first state, and shows its failure page when that never comes. The report
-// says where the Main Bot's avatar is when it wears the start window's whale: the
-// start window hands that whale over at the top of its jump, and it glides onto
-// the avatar here.
+// The desktop app keeps its main window hidden until the team interface has drawn the first
+// state, and shows its failure page when that never comes. Where its start window is up, the
+// parts come in one after the other once it lets go, and its figure flies onto the avatar
+// (entrance.js).
 let readyReported = false
 function useReportReady(drawn, roster) {
   useEffect(() => {
@@ -994,91 +1000,16 @@ function useReportReady(drawn, roster) {
     void Promise.resolve().then(() => {
       const app = globalThis.dsBotApp
       if (typeof app?.ready !== 'function') return undefined
-      // The place is a nicety: whatever goes wrong measuring it, the report still goes.
-      let place
-      try { place = mainAvatarPlace(roster) } catch { place = undefined }
-      if (place === undefined) return app.ready()
-      const mainId = roster.mainBotId
-      app.onHandoff?.((from) => { try { glideOnto(mainMarkOf(mainId), from) } catch (error) { quietly('handoff')(error) } })
-      return app.ready(place)
+      startEntrance(app, () => mainMarkOf(roster?.mainBotId))
+      return app.ready()
     }).catch(quietly('app ready'))
   }, [drawn])
 }
 
 function mainMarkOf(id) {
-  if (typeof document === 'undefined') return null
+  if (typeof id !== 'string' || typeof document === 'undefined') return null
   const key = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id
   return document.querySelector(`.bt-side [data-bot-id="${key}"] .bt-mark`)
-}
-
-// The Main Bot's avatar in the team column, in CSS px of the page, with the page's size.
-// Only the default look: a photo or another character would not match the start window's whale.
-function mainAvatarPlace(roster) {
-  const main = roster?.byId?.[roster.mainBotId]
-  if (main === undefined || main.avatar?.image || typeof document === 'undefined') return undefined
-  const look = lookOf(main)
-  if (look.shape !== MAIN_LOOK.shape || look.color !== MAIN_LOOK.color) return undefined
-  const mark = mainMarkOf(main.id)
-  // Not the opacity: the column fades in as it first draws, which is when this is measured.
-  if (!mark || mark.checkVisibility?.({ visibilityProperty: true }) === false) return undefined
-  const box = restingBox(mark)
-  const view = document.documentElement
-  return { x: box.left, y: box.top, width: box.width, height: box.height, viewportWidth: globalThis.innerWidth ?? view.clientWidth, viewportHeight: globalThis.innerHeight ?? view.clientHeight }
-}
-
-// The avatar's box where the team column comes to rest. The column slides in when expanded
-// (bt-leftcol-in, from off the left edge), and measured mid-slide the avatar would be
-// outside the page and the whale would have nowhere to land; offsetLeft and offsetTop leave the
-// slide's transform out.
-function restingBox(mark) {
-  const box = mark.getBoundingClientRect()
-  const column = mark.closest?.('.bt-leftcol')
-  if (!column) return box
-  const now = column.getBoundingClientRect()
-  const dx = column.offsetLeft - now.left
-  const dy = column.offsetTop - now.top
-  return { left: box.left + dx, top: box.top + dy, width: box.width, height: box.height }
-}
-
-// The whale the start window hands over (app/src/start-window.mjs): `from` is where it is on
-// this page at the top of its jump. A copy of the avatar waits there for `hold` ms, while the two
-// windows cross-fade, then glides onto the avatar in one compositor animation, so the jump does
-// not stutter the way a window that resizes under it would. x and y ease differently, so the path
-// bows upward; the avatar itself is hidden until the copy is on it, then gives a small bounce.
-// Hidden by opacity, not visibility: the copy draws through the avatar's own masks (same ids),
-// which a hidden avatar would stop drawing.
-const GLIDE_MS = 460
-function glideOnto(mark, from) {
-  if (!mark || reducedMotion()) return
-  const box = restingBox(mark)
-  if (!box.width) return
-  const outer = document.createElement('div')
-  const inner = document.createElement('div')
-  const copy = mark.cloneNode(true)
-  copy.removeAttribute('data-live')
-  Object.assign(outer.style, { position: 'fixed', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, zIndex: '2147483647', pointerEvents: 'none' })
-  Object.assign(inner.style, { width: '100%', height: '100%', transformOrigin: '0 0' })
-  Object.assign(copy.style, { width: '100%', height: '100%' })
-  copy.style.setProperty('--bt-ink-deepseek', getComputedStyle(mark).getPropertyValue('--bt-ink-deepseek'))
-  inner.append(copy)
-  outer.append(inner)
-  outer.setAttribute('aria-hidden', 'true')
-  document.body.append(outer)
-  mark.style.opacity = '0'
-  const timing = { delay: Math.max(0, Number(from.hold) || 0), duration: GLIDE_MS, fill: 'both' }
-  outer.animate([{ transform: `translateX(${from.x - box.left}px)` }, { transform: 'none' }], { ...timing, easing: 'cubic-bezier(.45,0,.25,1)' })
-  const glide = inner.animate([{ transform: `translateY(${from.y - box.top}px) scale(${from.size / box.width})` }, { transform: 'none' }], { ...timing, easing: 'cubic-bezier(.2,.65,.3,1)' })
-  let landed = false
-  const land = () => {
-    if (landed) return
-    landed = true
-    outer.remove()
-    mark.style.opacity = ''
-    mark.animate([{ transform: 'scale(1.08, .92)' }, { transform: 'none' }], { duration: SPRING_POP.duration, easing: SPRING_POP.easing })
-  }
-  glide.finished.then(land, land)
-  // A hidden page stops ticking animations: the avatar comes back regardless.
-  setTimeout(land, timing.delay + GLIDE_MS + 500)
 }
 
 // Decides how the main view follows part switches and recovers from an empty/blank

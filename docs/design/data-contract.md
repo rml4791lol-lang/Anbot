@@ -27,6 +27,8 @@
 | `createdBy` | `string \| null` | `buildBot` 的 `createdBy` | 已有（`roster.js`） |
 | `capabilities` | `string[]` | `buildBot` 的 `capabilities`；`capabilities.js` 按名字增删 | 已有（`roster.js`） |
 | `packs` | `string[]` | `buildBot` 的 `packs`；`store.js` 把名字去重 | 已有（`roster.js`） |
+| `workflowMounts` | `object[]?` | `bot.workflowMounts`；`mountWorkflow` / `unmountWorkflow`（`ds-bot/src/host/workflow-runs.js`），字段见 Workflow mount | 这次做（#71） |
+| `preset` | `string?` | `buildBot` 的 `preset`（专业预设 id），只有专业 Bot 有；`workflowPresetMounts` 按它挂上随产品的配方 | 这次做（#73） |
 | `agentPreset` | `string?` | `buildBot` 的 `agentPreset` | 已有（`roster.js`） |
 | `presetBinding` | `object?` | `buildBot` 的 `presetBinding` | 已有（`roster.js`） |
 | `skillShortlist` | `string[]?` | `buildBot` 的 `skillShortlist`；`readSkillShortlist`（`ds-bot/src/host/skill-shortlist.js`） | 已有（`roster.js`） |
@@ -71,9 +73,28 @@
 | `mainBotIds` | `string[]` | `state.mainBotIds`（`ds-bot/src/host/store.js`） | 已有（`store.js`） |
 | `mainBotId` | `string \| null` | `view` 的 `mainBotIds[0] ?? null`（`ds-bot/src/host/channel.js`） | 已有（`channel.js`） |
 | `isMain` | `boolean` | `isMainOf`（`ds-bot/src/client/sources.js`） | 已有（`sources.js`） |
-| `routes` | `Route[]` | `routesOf(goals, leadId, offers)`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3 | 这次做（#95） |
+| `routes` | `Route[]` | `rt.routesOf(leadId)`（`ds-bot/src/host/routes.js`）；`routeOf`（`ds-bot/src/shared/left-column.js`）；设计说明 §10.3 | 这次做（#95） |
+| `goal` | `Route?` | 负责人自己的 Goal：`bot.goal`，形状和群 Goal 一样；写入口 `lead_goal`（`ds-bot/src/host/lead-goal.js`） | 这次做（#112） |
+| `leadAccepted` | `boolean` | `rt.leadAcceptanceOf(id).accepted`（`ds-bot/src/host/lead-acceptance.js`）；随 `state` 的 `bots[]` 下发 | 这次做（#112） |
 
-`state.mainBotIds[0]` 是 Anbot，其余是负责人。群 Goal 存在 `room.goal`，页面用 `room.admin` 找到它；负责人自己的 Goal 存在负责人自己的名册条目上，和 `bot.tasks[]` 同一层（这次做 #95）。
+`state.mainBotIds[0]` 是 Anbot，其余是负责人。群 Goal 存在 `room.goal`，页面用 `room.admin` 找到它；负责人自己的 Goal 存在负责人自己的名册条目上，字段名 `goal`，和 `bot.tasks[]` 同一层，形状和群 Goal 一样。这个字段的写入口是 `lead_goal`，一个负责人同时一条；终态的条目进 `bot.pastGoals`（#112）。
+
+## Lead acceptance（负责人验收）
+
+`lead-acceptance { botId }` 的返回值；全部从记录推，没有单独的通过标记。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `botId` | `string` | 请求里的 Bot id | 这次做（#112） |
+| `lead` | `boolean` | `rt.isLead(botId)`（`ds-bot/src/host/store.js`） | 这次做（#112） |
+| `accepted` | `boolean` | `items` 六项都有凭据 | 这次做（#112） |
+| `missing` | `string[]` | 六项里没有凭据的名字 | 这次做（#112） |
+| `items.takeGoal` | `{ met, evidence }` | 负责人自己的 Goal 存在，或它当管理员的群 Goal 启动了；`evidence` 带 `goal.id` | 这次做（#112） |
+| `items.split` | `{ met, evidence }` | Goal 至少两个阶段、每阶段至少一个任务；`evidence` 带阶段数和任务数 | 这次做（#112） |
+| `items.assign` | `{ met, evidence }` | 任务的 `botId` 是专业 Bot，或负责人给专业 Bot 开过工单；`evidence` 带 `task.id` 或工单 id | 这次做（#112） |
+| `items.watch` | `{ met, evidence }` | 派出之后读过现状：Goal 事件 `watch` / `task` / `pass` / `rework` 的时间不早于派出 | 这次做（#112） |
+| `items.review` | `{ met, evidence }` | 带证据过了一个阶段，或一张工单的验证结果是 `verified` | 这次做（#112） |
+| `items.report` | `{ met, evidence }` | 验收之后有给第一个主 Bot（Anbot）的工单 | 这次做（#112） |
 
 ## Route（路径 / Goal）
 
@@ -104,7 +125,7 @@
 | `idle` | `boolean?` | 自动推进没有进展时写的 `idle`（`goals.js`） | 已有（`goals.js`） |
 | `events` | `object[]` | `touchGoal` 的 `events` | 已有（`goals.js`） |
 | `counter` | `object` | `newGoal` 的 `counter`（`stage`、`task`） | 已有（`goals.js`） |
-| `leadId` | `string` | 设计说明 §10.3；群 Goal 取 `room.admin`，负责人自己的 Goal 取条目 id | 这次做（#95） |
+| `leadId` | `string` | 设计说明 §10.3；群 Goal 取 `room.admin`，负责人自己的 Goal 取条目 id；`routesOf`（`ds-bot/src/host/routes.js`） | 这次做（#95） |
 
 ## Stage（阶段）
 
@@ -121,9 +142,9 @@
 | `verification` | `object` | `buildStage` 的 `verification`；`verifyStage` | 已有（`goals.js`） |
 | `evidence` | `string?` | `passGoal` 的 `stage.evidence` | 已有（`goals.js`） |
 | `passedAt` | `number?` | `passGoal` 的 `passedAt` | 已有（`goals.js`） |
-| `state` | `'done' \| 'working' \| 'review' \| 'blocked' \| 'evolve' \| 'next'` | `stageState`（原型 `docs/design/desktop-prototype/src/routes.js`）；设计说明 §10.3 | 这次做（#95） |
+| `state` | `'done' \| 'working' \| 'review' \| 'blocked' \| 'next'` | `stageStateOf`（`ds-bot/src/shared/left-column.js`）；原型 `stageState`；设计说明 §10.3；`evolve` 等进化邀请（#87） | 这次做（#95） |
 
-负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，这次做（#95）。
+负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，由 `ds-bot/src/shared/left-column.js` 的 `nodeOf` 产出、`ds-bot/src/host/routes.js` 的 `routesOf` 返回，这次做（#95）。节点也透传 `verification`，`evidence[]` 的每行带 `role`：`passed`（命中已验证的验收项）、`failed`（绑在待复核或返工的单元）、`said`（Bot 自己的发言）、`none`（其余工具记录）；页面只用 `passed` 画 ✓、`failed` 画 ✕，`said` 标「说了」且不计数。
 
 ## Task（任务）
 
@@ -139,6 +160,20 @@
 | `note` | `string?` | `taskGoal` 的 `note` | 已有（`goals.js`） |
 
 `verification` 的字段：`state`、`status`、`manual`、`checkEvidence`、`evidenceIds`、`checks`、`missing`、`reason`、`verifiedAt`、`artifactDigests`、`diffDigests`（`verifyAcceptance`，`task-evidence.js`）。`checks[]` 的 `kind` 只有 `command`、`artifact`、`diff` 三种，`required` 默认真（`normalizeAcceptanceChecks`）。
+
+## Skill ledger（技能台账）
+
+`state.skillLedger` 按工单存行；`skill-ledger { botId }` 按时间倒序读这个 Bot 的行，最多 200 行。一行只记事实：`expectSkills` 为空时 `missed` 一定为空。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `ticketId` | `string` | 工单 id，即 `state.works` 的键；Goal 任务挂了工单的用 `task:<id>` | 已有（#84） |
+| `at` | `number` | `openWork` 的 `at`，工单打开那一刻 | 已有（#84） |
+| `given` | `string[]` | 打开时 `bot.skillShortlist` 的名字快照；没有短名单就是空 | 已有（#84） |
+| `loaded` | `string[]` | 这张工单的会话里 `skill` 工具成功加载过的名字；`loadedSkillsFromEvents` 从会话事件取，配对照任务证据 | 已有（#84） |
+| `expectSkills` | `string[]` | `delegate_work` 的 `expect_skills` → `openWork` 的 `expectSkills`；没给就是空 | 已有（#84） |
+| `missed` | `string[]` | `missedSkills(row)`：`expectSkills` 里有、`loaded` 里没有的名字 | 已有（#84） |
+| `outcome` | `'open' \| 'paused' \| 'need_input' \| 'answered' \| 'abandoned' \| 'dropped'` | 工单还开着时取 `state.works[ticketId].state`，关掉或丢掉后取落库的结束状态 | 已有（#84） |
 
 ## Evidence（证据）
 
@@ -190,6 +225,20 @@
 `Grade` 只有这三项；`dims`、`evidence`、`windowDays` 在 DexEntry 上，和 `grade` 同层（设计说明 §6）。品级是证据推出来的状态，不是存起来给人改的字段（设计说明 §1、§3）。`next` 在 BotDetail 上。
 
 品级只算 180 天窗口内、且 `model` 等于这个 Bot 当前模型的成长证据；`bot.modelChangedAt` 之前的旧模型证据留在账本、`dex-evidence` 还能看到，但不进 `dims` 和 `grade`。适配器声明了起点就用（Claude Code、Codex 是 B），没声明是 F。
+
+## Bot card（专业 Bot 的卡片，这次做 #96）
+
+只读接口 `bot-card {id}`（`POST /api/bot`）：一个专业 Bot 的近况。名字、角色、`managers`、`archived` 界面从名册读，不在这里重复。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `tasks` | `{ key, route, stage, task, state }[]` | `botCardOf`（`ds-bot/src/host/routes.js`）：每个管理者当管理员的群 `goal`，加上管理者自己的 `bot.goal`；按 `createdAt`、阶段、任务排。`route` 是 Goal 标题，`stage` 是阶段标题，`task` 是任务文字，`state` 是 `task.status`（`goals.js`） | 这次做（#96） |
+| `evidence` | `{ id, at, summary, role }[]` | `botCardOf`：这些任务上的 `task.evidence[]`，按 `at` 倒序。每行的 `role` 由 `evidenceRoleOf(row, task, stage)`（`ds-bot/src/shared/left-column.js`）给出，和负责人页同一条规矩：`passed`（阶段验收点名的记录，对勾）、`said`（Bot 自己的发言，标「说了」，列出但不计数）、`failed`（待复核的任务，或被退回返工的阶段上的记录，叉）、`none`（其余，不画图标）；`at` 缺失时排最后 | 这次做（#96）；`role` 改于 2026-12-06（评审 #132） |
+| `skills` | `string[]` | `bot.skillShortlist` 的 `name`，按原顺序（`skill-shortlist.js`） | 这次做（#96） |
+| `said` | `string \| null` | `rt.chatTail(rt.chatOf(id))?.preview`（`ds-bot/src/host/parts.js`）；尾部还没读出来时为 `null`，界面不出这一块 | 这次做（#96） |
+| `grade` | `Grade \| null` | 图鉴读模型（#93）的 `growthDex.detail(id).grade`；读模型不在时是 `null`，界面不画圈 | 这次做（#93、#96） |
+
+归档和恢复走 `set-flags { id, archived }`（`ds-bot/src/host/roster.js` 的 `setFlags`）；只有专业 Bot 能归档，主 Bot 会被拒绝，带着一群的管理者也会被拒绝（提示先换管理者）。归档的 Bot 不接新活：群聊回合不叫它，它排队中的发言作废，@ 它只留一条提示（`reason: 'archived'`），`delegate_work` 和 `note_bot` 会拒绝，Goal 阶段不把任务派给它；它也不会被设为主 Bot 或群管理者（改已有的群、新建群都不行），右键菜单和新建群聊的列表不给这两项，先恢复才行；恢复后照常被叫（2026-12-06 定，评审 #132，补于评审 #141）。卡片不带图鉴入口；「告诉{负责人}」在客户端 `tellAbout`（`ds-bot/src/client/index.js`）里打开第一个管理者的对话，并把 `About {name}:` 放进草稿。
 
 ## Dex（图鉴）
 
@@ -281,6 +330,10 @@
 | `jobId` | `string?` | 工具结果事件的 `result.value.jobId` | 已有（`workflow-runs.js`） |
 | `callId` | `string?` | 工具结果事件 / `callOf` | 已有（`workflow-runs.js`） |
 | `definitionId` | `string?` | 工具结果事件的 `askedFor.definitionId`；`saveFromRun` | 已有（`workflow-runs.js`） |
+| `definitionSource` | `'product' \| 'project' \| 'global'`? | 按名字运行时的挂载来源；`startRun` 写入 | 这次做（#71） |
+| `definitionPreset` | `string?` | 随产品定义的预设；`startRun` 写入 | 这次做（#71） |
+| `definitionHash` | `string?` | 启动时定义文件的 sha256 | 这次做（#71） |
+| `args` | `object?` | 按名字运行时的实际输入（含默认值）；`startRun` 写入 | 这次做（#71） |
 | `name` | `string?` | `describe` 的 `meta.name` | 已有（`workflow-runs.js`） |
 | `description` | `string?` | `describe` 的 `meta.description` | 已有（`workflow-runs.js`） |
 | `whenToUse` | `string?` | `describe` 的 `meta.whenToUse` | 已有（`workflow-runs.js`） |
@@ -296,8 +349,9 @@
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
 | `description`、`whenToUse`、`definitionId`、`dismissed` | 同上 | `view`（`workflow-runs.js`） | 已有（`workflow-runs.js`） |
+| `definitionSource`、`definitionPreset`、`definitionHash` | 同上 | `summaryOf` / `startRun`（`workflow-runs.js`） | 这次做（#71） |
 | `script` | `string?` | `record.script`；`callOf` / `restore` | 已有（`workflow-runs.js`） |
-| `args` | `object?` | `record.args` | 已有（`workflow-runs.js`） |
+| `args` | `object?` | `entry.args ?? record.args`；按名字运行是启动时的实际参数 | 已有（`workflow-runs.js`），按名字的输入这次做（#71） |
 | `phase` | `{ index: number, total: number } \| null` | `runView` 的 `phase` | 已有（`workflow-runs.js`） |
 | `phases` | `object[]` | `runView` 的 `phases` | 已有（`workflow-runs.js`） |
 | `agents` | `{ started, settled, failed }` | `runView` 的 `agents` | 已有（`workflow-runs.js`） |
@@ -318,13 +372,46 @@
 | `description` | `string` | `parseDefinition` 的 `meta.description` | 已有（`workflow-definitions.js`） |
 | `whenToUse` | `string?` | `parseDefinition` 的 `meta.whenToUse` | 已有（`workflow-definitions.js`） |
 | `phases` | `{ title, detail?, provider?, model? }[]` | `cleanPhases` | 已有（`workflow-definitions.js`） |
-| `args` | `object?` | `parseDefinition` 的 `meta.args` | 已有（`workflow-definitions.js`） |
+| `args` | `object?` | `parseDefinition` 的 `meta.args`；只出现在老文件里，作为默认值读 | 已有（`workflow-definitions.js`） |
+| `params` | `object?` | `parseDefinition` / `cleanParams` 的 `meta.params`；新保存的定义只写它，每个参数有 `type`、`default?`、`required?`、`description?` | 这次做（#71） |
+| `hash` | `string` | `readDefinition` 的 sha256（定义文件字节，64 位十六进制）；列表、挂载与运行记录用它，界面显示前 12 位 | 这次做（#71） |
+| `source` | `'product' \| 'project' \| 'global'` | `listScopedDefinitions` / `resolveDefinition`（`workflow-definitions.js`） | 这次做（#71） |
+| `preset` | `string?` | 随产品的定义所在的专业预设目录名；其余来源没有 | 这次做（#71） |
 | `script` | `string` | `parseDefinition` 的 `script` | 已有（`workflow-definitions.js`） |
 | `updatedAt` | `number` | `readDefinition` 的 `updatedAt` | 已有（`workflow-definitions.js`） |
-| `hasArgs` | `boolean` | `summaryOf` 的 `hasArgs` | 已有（`workflow-definitions.js`） |
-| `params` | `object?` | 设计说明 `2026-12-02-workflow-plugins.md` §6 | 还没接（#71） |
+| `hasArgs` | `boolean` | `summaryOf` 的 `hasArgs`；有参数声明或老 `args` 时为真 | 已有（`workflow-definitions.js`） |
 
-定义现在只从 `<Anbot 数据目录>/workflows/<id>.wf.js` 读（`definitionsDir`，`workflow-runs.js`）；随产品的、项目里的两处作用域还没接（#71）。
+定义从三处读：`ds-bot/workflows/<专业预设>/`（`product`，只读）、`<Bot 工作文件夹>/.anbot/workflows/`（`project`，没有工作文件夹时是团队工作区）、`<Anbot 数据目录>/workflows/`（`global`）。同名按 随产品 → 项目 → 全局 解析，随产品的配方不能被同名文件遮蔽。
+
+## Workflow mount（工作流挂载）
+
+挂在 Bot 记录上的 `bot.workflowMounts[]`。一条记录是挂载时的绑定；`hash` 是那一刻的，`currentHash` 是文件现在的。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `name` | `string` | 挂载时的定义名；`workflow_run` 按它取 | 这次做（#71） |
+| `definitionId` | `string` | 定义的文件 id | 这次做（#71） |
+| `source` | `'product' \| 'project' \| 'global'` | 挂载时定下的作用域 | 这次做（#71） |
+| `preset` | `string?` | 随产品的定义所属的专业预设 | 这次做（#71） |
+| `mode` | `'always' \| 'catalog'` | 常驻或清单，和功能包的 `always` / `catalog` 同义 | 这次做（#71） |
+| `hash` | `string` | 挂载时定义文件的 sha256，64 位十六进制 | 这次做（#71） |
+| `mountedAt` | `number` | 挂载时间，Unix 毫秒 | 这次做（#71） |
+| `currentHash` | `string?` | 视图字段：文件现在的 sha256 | 这次做（#71） |
+| `valid` | `boolean` | 视图字段：项目里和全局的按 `hash` 比对，随产品的只要文件在就有效 | 这次做（#71） |
+| `invalidReason` | `'changed' \| 'missing'` | 视图字段：失效原因 | 这次做（#71） |
+| `description`、`whenToUse`、`params` | 同定义 | 视图字段：有效时给出当前定义的内容，供列表和提示段使用 | 这次做（#71） |
+
+## Workflow engine registration（工作流引擎登记）
+
+`POST /api/bot` 的只读 `workflow-engine` 接口（`ds-bot/src/host/workflow-engine-registry.js`）。引擎启动时经 `dsBotWorkflowEngine` 服务登记；没有 Anbot 引擎的 profile 返回 `engine: null`。界面在 #75 读这里。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `engine` | `object \| null` | `view` 的最新存活登记 | 已有（`workflow-engine-registry.js`） |
+| `engine.name` | `string` | 引擎的 `ENGINE_NAME`，`'ds-bot/workflow-engine'` | 已有 |
+| `engine.version` | `string` | `ds-bot` 包版本（`workflow-engine/index.js` 的 `VERSION`） | 已有 |
+| `engine.capabilities` | `{ journal, resume, escalate, holes, world, report, budget: boolean }` | 引擎行配置里实际开启的七个开关 | 已有 |
+| `instances` | `number` | 当前存活的引擎实例数；一份预设一个实例 | 已有 |
 
 ## Session star map（会话星图）
 
@@ -403,21 +490,37 @@
 
 ## Intent reader（解读）
 
+解读那次调用按固定格式返回 `{ version, kind, wants, object, constraints, missing, lead, risks }`；宿主补上 `id`、`at`、`sessionId`、`turn`、`tokens`，在 `state.intents` 里记一条、在会话里记一个 `intent` 事件。`version` 是 1。回 `kind: 'chat'` 的只记一行；回任务格式的既是一张卡，也是工单带走的 `intent`。
+
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | issue #113；每次解读一条 | 这次做（#113） |
-| `at` | `number` | issue #113 | 这次做（#113） |
-| `sessionId` | `string` | issue #113；发起派活的会话 | 这次做（#113） |
-| `want` | `string` | issue #113「我想要什么」 | 这次做（#113） |
+| `id` | `string` | issue #113；每次解读一条；`randomUUID()`（`ds-bot/src/host/intent.js`） | 这次做（#113） |
+| `at` | `number` | `intent.js`；Unix 毫秒 | 这次做（#113） |
+| `sessionId` | `string` | `intent.js`；发起派活的会话 | 这次做（#113） |
+| `turn` | `number` | `intent.js`；读到它的那一轮 | 这次做（#113） |
+| `kind` | `'chat' \| 'task' \| 'unreadable'` | `intent.js`；闲聊只留一行，任务出卡，读不懂也只留一行 | 这次做（#113） |
+| `wants` | `string` | issue #113「我想要什么」；`intent.js`、`state.intents`、`work.intent` | 这次做（#113） |
 | `object` | `string` | issue #113「对象是什么」 | 这次做（#113） |
 | `constraints` | `string[]` | issue #113「有什么约束」 | 这次做（#113） |
 | `missing` | `string[]` | issue #113「还缺什么」 | 这次做（#113） |
-| `assignee` | `string` | issue #113「该交给谁」；接手的负责人或专业 Bot | 这次做（#113） |
+| `lead` | `{ botId: string \| null, reason: string }` | issue #113「该交给谁」；`botId` 必须是名册里的主 Bot，Anbot 自己接就填 Anbot；拿不准是 `null` 并写原因 | 这次做（#113） |
 | `risks` | `string[]` | issue #113「有什么风险」 | 这次做（#113） |
+| `tokens` | `number` | `intent.js`；这次调用按 provider 的 usage 记的总 token | 这次做（#113） |
 | `corrected` | `boolean` | issue #113；结果给我看一眼，我能当场纠正 | 这次做（#113） |
-| `corrections` | `string[]` | issue #113；当场改了什么 | 这次做（#113） |
+| `corrections` | `string[]` | issue #113；当场改了什么；纠正过的以纠正后的为准 | 这次做（#113） |
 
-英文名定为 `intent reader`，中文名「解读」，出现在发起派活的对话里、派活之前的一张卡；结果同时交给接手的负责人（ADR-021、词表）。简单聊天不触发；每轮和每天有上限（issue #113）。
+英文名定为 `intent reader`，中文名「解读」，出现在发起派活的对话里、派活之前的一张卡；结果同时交给接手的负责人（ADR-021、ADR-034、词表）。解读是一次没有工具的模型调用；默认开着，每天有 token 上限，用户可以在设置里关掉（issue #113）。
+
+`POST /api/bot` 的四个接口：
+
+| endpoint | 入参 | 返回 |
+|---|---|---|
+| `intent-config`（读） | `{ botId? }` | `{ on, tokensPerDay, day, used, defaultTokensPerDay, botId?, botName?, applies? }` |
+| `intent-usage`（读） | 无 | `{ on, day, used, tokensPerDay, remaining }` |
+| `intent-set`（写） | `{ on?, tokensPerDay? }` | 同 `intent-config` 的全局部分 |
+| `intent-correct`（写，只走用户通道） | `{ intentId, text }` | `{ intent, correction: { text, at } }` |
+
+工单（`state.works[id]`）带上 `intent`：上面六项加 `id`、`at`、`sessionId`、`tokens`、`corrected`、`corrections`。会话里的 `intent` 事件在 `chat` 接口里变成一条 `kind: 'intent'` 的部件（闲聊和读不懂没有部件，只有事件）；纠正另记一条 `intent-correction` 事件，部件上的 `corrected`/`corrections` 从当前记录读。
 
 ## Plan（套餐）
 
@@ -462,8 +565,11 @@
 | `botId` | `string?` | `ownerOf` 的 `botId` | 已有（`schedules.js`） |
 | `roomId` | `string?` | `ownerOf` 的 `roomId` | 已有（`schedules.js`） |
 | `state` | `'scheduled' \| 'overdue' \| 'paused' \| 'finished'` | `schedulesView` 推 | 已有（`schedules.js`） |
+| `workflow` | `{ name: string, args?: object }?` | `state.scheduleWorkflows[task.id].workflow`；`schedulesView` 附上 | 这次做（#72） |
 | `by` | `string` | 原型 `docs/design/desktop-prototype/src/data.js` 的 `SCHEDULES[].by` 是原型自己的字段 | 还没接 |
+
+`workflow` 只在设置表单建的绑定任务上有；绑定记录另存 `botId`、`definitionId`、`source`、`preset?`、`hash`、`savedAt`。DSH 任务删了或结束，记录跟着删；带绑定的任务 Bot 不能改也不能删。
 
 ## 页面写入
 
-界面写这些：Bot 的 `managers`、`dexNo`、`remark`、`archived`（这次做）；Goal 的进度由 Bot 的 `group_goal` 工具写，界面只发暂停、继续、终止、清除；工作流运行由 `workflow-run-cancel`、`workflow-run-dismiss`、`workflow-run-save`、`workflow-run-again`、`workflow-definition-remove` 写（`ds-bot/src/host/channel.js`）；定时任务由 `schedules` 系列写（`schedules.js`）。界面不写证据、不写品级、不写形态（设计说明 §1、§3、§4）。
+界面写这些：Bot 的 `managers`、`dexNo`、`remark`、`archived`（这次做）；Goal 的进度由 Bot 的 `group_goal` 工具写，界面只发暂停、继续、终止、清除；工作流运行由 `workflow-run-cancel`、`workflow-run-dismiss`、`workflow-run-save`、`workflow-run-again`、`workflow-definition-remove` 写（`ds-bot/src/host/channel.js`）；工作流挂载由 `workflow-mount`、`workflow-unmount` 写；定时任务由 `schedules` 系列写（`schedules.js`）。界面不写证据、不写品级、不写形态（设计说明 §1、§3、§4）。

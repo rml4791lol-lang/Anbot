@@ -125,6 +125,17 @@ test('a row picked from the floating drawer closes it', () => {
   assert.deepEqual(side.calls, [['openSession', 'picked'], ['setLeftDrawer', false]])
 })
 
+test("a lead's page and a Bot's card picked from the floating drawer close it too", () => {
+  viewport.innerWidth = 390
+  for (const name of ['openLead', 'openBot']) {
+    const side = navigationSidebar(false, { leftDrawer: true })
+    side.actions[name] = (id) => { side.calls.push([name, id]); return id }
+    side.render()
+    side.rows[0].props.actions[name]('picked')
+    assert.deepEqual(side.calls, [[name, 'picked'], ['setLeftDrawer', false]])
+  }
+})
+
 test('a row picked outside the drawer leaves it alone', () => {
   viewport.innerWidth = 390
   const side = navigationSidebar(false)

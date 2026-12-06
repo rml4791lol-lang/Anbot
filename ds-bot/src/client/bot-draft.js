@@ -20,7 +20,7 @@ export function startModel(roster) {
 // A chosen model is always sent: the host fixes it on the Bot at creation.
 export function createPayload({
   name, look, image, model, effort, brief, role, methods, acceptance, output, workDir,
-  instructions, skills, agentPreset, ownLook = false, sectionId,
+  instructions, skills, agentPreset, preset, ownLook = false, sectionId,
 }) {
   // An abot with no character of its own starts with its engine's badge.
   const badge = !image && !ownLook && isLocalRoute(model) ? agentAvatar(String(model).split('/')[0]) : undefined
@@ -43,6 +43,8 @@ export function createPayload({
   if (workDir?.trim()) payload.workDir = workDir.trim()
   if (skills?.length > 0) payload.skills = skills
   if (agentPreset) payload.agentPreset = agentPreset
+  // The professional preset a Bot was started from; the host mounts its recipes.
+  if (preset) payload.preset = preset
   if (sectionId) payload.sectionId = sectionId
   return payload
 }

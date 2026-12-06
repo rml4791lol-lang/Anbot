@@ -142,6 +142,18 @@ test('delegate_work steers by default; on an idle Bot it opens the next turn', a
   assert.deepEqual(agents.get('b').calls.map(([kind]) => kind), ['steer', 'steer'])
 })
 
+test('delegate_work and note_bot refuse an archived Bot, which takes no new work until it is restored', async (t) => {
+  const { agentOf, call, tool, stop } = await start(team())
+  t.after(stop)
+  assert.equal((await call('set-flags', { id: 'b', archived: true })).ok, true)
+  const refusal = 'Not sent: Writer is archived, so it takes no new work. Ask the user to restore it on its card first.'
+  assert.equal(await tool('delegate_work', { to: 'Writer', goal: 'how are you' }, 'a'), refusal)
+  assert.equal(await tool('note_bot', { to: 'Writer', note: 'for later' }, 'a'), refusal)
+  assert.deepEqual(agentOf('b').calls, [])
+  assert.equal((await call('set-flags', { id: 'b', archived: false })).ok, true)
+  assert.match(await tool('delegate_work', { to: 'Writer', goal: 'how are you' }, 'a'), /^Delegated work #W\d+ to Writer/)
+})
+
 test('delegate_work when "queue" waits for the current work, and deliver_to "user" always queues', async (t) => {
   const { agents, ctx, emit, tool, stop } = await start(team())
   t.after(stop)

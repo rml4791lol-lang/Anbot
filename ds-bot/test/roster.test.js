@@ -1786,3 +1786,28 @@ test('list_bots shows a contract to a Main Bot, and only its own to a plain Bot'
   const one = await tool('list_bots', { bot: 'Other' }, other.id)
   assert.match(one, /contract: domain: Secret plans/)
 })
+
+test('a Bot made from a professional preset starts with its recipes catalog-mounted and can change them', async (t) => {
+  const { stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  t.after(stop)
+  await rt.load()
+  await rt.bootstrap()
+  const bot = await rt.createBot({ name: 'Reviewer', preset: 'review', model: 'deepseek/deepseek-v4-flash' })
+  assert.equal(bot.preset, 'review')
+  assert.deepEqual(bot.workflowMounts.map(mount => [mount.name, mount.mode, mount.source, mount.preset]), [
+    ['review-changed-files', 'catalog', 'product', 'review'],
+  ])
+  const views = rt.workflowMountsView(bot.id)
+  assert.equal(views.length, 1)
+  assert.equal(views[0].valid, true)
+  assert.equal(views[0].mode, 'catalog')
+  const always = await rt.workflowMount({ botId: bot.id, name: 'review-changed-files', mode: 'always' })
+  assert.equal(always.mode, 'always')
+  assert.equal(bot.workflowMounts[0].mode, 'always')
+  const removed = await rt.workflowUnmount({ botId: bot.id, name: 'review-changed-files' })
+  assert.deepEqual(removed, { removed: true, name: 'review-changed-files' })
+  assert.equal(bot.workflowMounts, undefined)
+  await assert.rejects(rt.createBot({ name: 'Mystery', preset: 'unknown-preset' }), /Unknown professional preset/)
+  // A preset's recipes come with a professional Bot, as its category and managers do.
+  await assert.rejects(rt.createBot({ name: 'Chief Too', main: true, preset: 'review' }), /Only a professional Bot has a preset/)
+})

@@ -53,12 +53,19 @@ MIT License, Copyright (c) 2026 DeepSeek
     apps/desktop/src/preload-browser.ts: the webview leases, the attachment
     checks and fixed guest preferences, the session policy and the new-window
     requests.
-  - app/engine/cordis.patch.yml follows the bundle patch of
-    @deepseek-ai/dsh-web-app (packages/bundle/web-app/cordis.patch.yml): the
-    transport and host-service rows and the agent-plane rows it turns off.
-    app/engine/preset-standard.patch.yml copies its standard preset
-    (presets/standard.patch.yml), including the plan-mode prompt text,
-    without the goal rows.
+  - app/engine/ is a retired reference copy of the @deepseek-ai/dsh-web-app
+    bundle patches: cordis.patch.yml follows packages/bundle/web-app/cordis.patch.yml
+    (the transport and host-service rows and the agent-plane rows it turns off)
+    and preset-standard.patch.yml copies presets/standard.patch.yml, including
+    the plan-mode prompt text, without the goal rows. The app no longer loads
+    these files at launch; its overlay is derived from the installed bundle.
+  - ds-bot/src/workflow-engine/ ports the host and script-execution halves of
+    packages/workflow/workflow-ptc (through 0.2.2-rc.5, src/index.ts, host.ts,
+    runtime.ts, guest.ts, realm.ts, meta.ts): the workflowEngine service, the
+    six workflow/* events, validation, the child seam options and caps, and the
+    guest VM helpers. ds-bot/workflow-engine.js is the plugin entry; the guest
+    source is embedded in src/workflow-engine/guest-source.js, generated from
+    guest.mjs. The port imports no dsh-workflow-ptc internal module.
   - .agents/skills/record-browser-gif/ comes from the skill of the same name
     in DeepSeek Harness (.agents/skills/record-browser-gif/): SKILL.md is
     adapted and translated for this repository; scripts/encode_gif.py and

@@ -6,6 +6,7 @@ import { BotMark } from './mark.js'
 import { KeyIcon, MaskedInput } from './secret-card.js'
 import { SPRING_POP, SPRING_SHAPE, SPRING_TAP, spring, stepMenuFocus, useLinger, useViewport, viewBottom } from './motion.js'
 import { hostText, t } from './i18n.js'
+import { ACCOUNT_ROUTE, Greeting, needsGreeting, useAccount } from './greeting.js'
 import { isLocalRoute, modelsFor, routeOf } from './agent-routes.js'
 import { registerPopupOwner } from './popup-ownership.js'
 import { lruGet, lruSet } from './memo.js'
@@ -594,21 +595,45 @@ function InlineModelMenu({ bot, roster, actions, run, wide = false, onPick, onPi
 }
 
 // The card a Bot's chat opens on while the Bot has no model, or has one that is no
-// longer served. The first Main Bot greets the user only after a pick.
+// longer served. The first Main Bot greets the user only after a pick; where the app
+// carries an account service and nobody has signed in, it opens on the greeting instead
+// (greeting.js), and "Use my own model" brings this card back.
 export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const roster = useRoster(value => value)
   const bot = roster.byId[sessionId]
+  // The plugin's own account (actions.accountStore, greeting.js), not the harness's account
+  // that the slot injects as a `useAccount` hook: that one takes a selector.
+  const account = useAccount(actions.accountStore)
+  const [own, setOwn] = useState(false)
+  const [greeting, setGreeting] = useState(false)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const shown = Boolean(bot) && currentPart(bot) === sessionId && roster.ready
   useEffect(() => { if (shown) void actions.refreshModels?.() }, [shown, sessionId])
+  // The account's status is read when the chat of a Bot without a model of its own is shown:
+  // none yet, or the account's route, which works only while somebody is signed in. It is
+  // read again when a Bot comes to have no model of its own while its chat is open.
+  const onAccountRoute = typeof bot?.model === 'string' && bot.model.startsWith(ACCOUNT_ROUTE)
+  const needsAccountStatus = shown && (!bot?.model || onAccountRoute)
+  useEffect(() => { if (needsAccountStatus) void actions.accountStore?.read() }, [needsAccountStatus, sessionId])
+  const models = modelsFor(roster.models)
+  const lost = Boolean(bot?.model) && !models.some(model => model.ref === bot.model)
+  const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId
+  // The greeting stays for this chat once it opened on it, through the sign-in that gives
+  // the Bot its model; a lost model is still the lost model's card.
+  const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId)
+  useEffect(() => { if (greetNow) setGreeting(true) }, [greetNow])
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null
   // A local agent that is gone gets the repair card; picking a model here would change what it runs on.
   if (isLocalRoute(bot.model)) return null
-  const models = modelsFor(roster.models)
+  // While the account's status is still being read, the first Main Bot without a model of its
+  // own waits: its chat may open on the greeting.
+  if (account?.pending === true && (!bot.model || onAccountRoute) && bot.id === mainId) return null
+  if (greeting && !lost && !own) {
+    return h(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, onOwn: () => setOwn(true) })
+  }
   // A model whose provider has no API key fails every turn, so it is no choice.
   const usable = models.filter(model => !model.needsKey)
-  const lost = bot.model ? !models.some(model => model.ref === bot.model) : false
   // An unknown catalog (none listed) cannot tell a lost model from a slow provider.
   if (bot.model && (!lost || models.length === 0)) return null
   // The missing key is taken here, through the host.
