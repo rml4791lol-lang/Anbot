@@ -34755,7 +34755,18 @@ var STEP_ORDER = ["code", "models", "quota"];
 var rich = (text2) => text2.split(/(\*\*[^*]+\*\*)/u).filter((part) => part !== "").map((part, index) => part.startsWith("**") ? (0, import_react21.createElement)("strong", { key: index }, part.slice(2, -2)) : part);
 var chip = (label2, run2) => (0, import_react21.createElement)("button", { type: "button", className: "bt-model-chip", onClick: run2 }, label2);
 var starterOf = (actions, sessionId) => (text2) => chip(text2, () => actions.draftPrompt?.(sessionId, text2));
-var SEAT = { className: "bt-model-dock", "data-seat": "home" };
+var DOCK = { className: "bt-model-dock" };
+var bubbleOf = (bot, ...paragraphs) => (0, import_react21.createElement)(
+  "div",
+  { className: "bt-astack", "data-lead": "" },
+  (0, import_react21.createElement)("div", { className: "bt-msg" }, (0, import_react21.createElement)(
+    "div",
+    { className: "bt-msg-line" },
+    (0, import_react21.createElement)(BotMark, { bot, size: 22 }),
+    (0, import_react21.createElement)("div", { className: "bt-bubble bt-greet-bubble" }, paragraphs.map((children, index) => (0, import_react21.createElement)("p", { key: index }, children)))
+  ))
+);
+var chips = (...buttons) => (0, import_react21.createElement)("div", { className: "bt-model-chips", role: "group", "aria-label": t("Next step") }, ...buttons);
 var openingStage = (status) => status?.signedIn !== true ? "greet" : status.step != null ? "signing" : status.ready === true ? "ready" : "issue";
 function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blank3 = true }) {
   const status = useAccount(account);
@@ -34790,6 +34801,11 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
     if (stage !== "signing" || busy || status?.step != null) return;
     settleStage(status);
   }, [stage, busy, status?.step]);
+  (0, import_react21.useEffect)(() => {
+    if (busy || stage === "signing") return;
+    const next = openingStage(status);
+    if (next !== stage && !(next === "greet" && stage === "login")) setStage(next);
+  }, [status?.signedIn, status?.step, status?.ready]);
   const fail2 = (failure) => setError(hostText(failure?.message ?? String(failure)));
   const send = async () => {
     if (busy) return;
@@ -34848,23 +34864,13 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
     setStage("greet");
   };
   const hello = t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name });
-  const bubble = (...paragraphs) => (0, import_react21.createElement)(
-    "div",
-    { className: "bt-astack", "data-lead": "" },
-    (0, import_react21.createElement)("div", { className: "bt-msg" }, (0, import_react21.createElement)(
-      "div",
-      { className: "bt-msg-line" },
-      (0, import_react21.createElement)(BotMark, { bot, size: 22 }),
-      (0, import_react21.createElement)("div", { className: "bt-bubble bt-greet-bubble" }, paragraphs.map((children, index) => (0, import_react21.createElement)("p", { key: index }, children)))
-    ))
-  );
-  const chips = (...buttons) => (0, import_react21.createElement)("div", { className: "bt-model-chips", role: "group", "aria-label": t("Next step") }, ...buttons);
+  const bubble = (...paragraphs) => bubbleOf(bot, ...paragraphs);
   const line = (settled, ...children) => (0, import_react21.createElement)("div", { className: "bt-greet-line", role: "status", ...settled ? { "data-settled": "" } : { "data-busy": "" } }, ...children);
   const starter = starterOf(actions, sessionId);
   if (stage === "greet") {
     return (0, import_react21.createElement)(
       "div",
-      SEAT,
+      DOCK,
       bubble(rich(hello), t("I have a team of Bots that do the work for you."), t("One step before we start: sign in to your account, and your models and quota are set up for you.")),
       chips(
         (0, import_react21.createElement)("button", { type: "button", className: "bt-q-submit", onClick: () => setStage("login") }, t("Sign in to your account")),
@@ -34876,7 +34882,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
     const mail = sentTo === "";
     return (0, import_react21.createElement)(
       "div",
-      SEAT,
+      DOCK,
       bubble(rich(hello)),
       (0, import_react21.createElement)(
         "div",
@@ -34948,7 +34954,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
     const index = Math.max(0, STEP_ORDER.indexOf(status.step));
     return (0, import_react21.createElement)(
       "div",
-      SEAT,
+      DOCK,
       bubble(rich(hello)),
       line(false, (0, import_react21.createElement)(StarCluster, { count: index + 1, running: true }), (0, import_react21.createElement)("span", { className: "bt-greet-now" }, t(STEP_WORDS[STEP_ORDER[index]])))
     );
@@ -34956,7 +34962,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
   if (stage === "issue") {
     return (0, import_react21.createElement)(
       "div",
-      SEAT,
+      DOCK,
       line(true, (0, import_react21.createElement)(StarCluster, { count: 3 }), (0, import_react21.createElement)("span", { className: "bt-greet-now" }, t("The models could not be set up"))),
       bubble(t("You are signed in, but the models and the quota did not get set up."), (0, import_react21.createElement)("span", { className: "bt-greet-reason" }, error || hostText(status.reason ?? ""))),
       chips(
@@ -34973,7 +34979,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
   const quota = quotaText(status.quota);
   return (0, import_react21.createElement)(
     "div",
-    SEAT,
+    DOCK,
     // The line says only what was read: the quota is named when a number of it is shown.
     line(true, (0, import_react21.createElement)(StarCluster, { count: 3 }), (0, import_react21.createElement)("span", { className: "bt-greet-now" }, t(quota === "" ? "Your models are set up" : "Your models and quota are set up"))),
     bubble(
@@ -34991,35 +34997,16 @@ function Home({ bot, sessionId, actions }) {
   const starter = starterOf(actions, sessionId);
   return (0, import_react21.createElement)(
     "div",
-    SEAT,
-    (0, import_react21.createElement)(
-      "div",
-      { className: "bt-home" },
-      (0, import_react21.createElement)(BotMark, { bot, size: 44 }),
-      (0, import_react21.createElement)("div", { className: "bt-home-hello" }, t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name })),
-      (0, import_react21.createElement)("div", { className: "bt-home-line" }, t("I have a team of Bots that do the work for you.")),
-      (0, import_react21.createElement)(
-        "div",
-        { className: "bt-model-chips bt-home-chips", role: "group", "aria-label": t("Next step") },
-        starter(t("Look something up for me")),
-        starter(t("Create a Bot that writes my copy")),
-        chip(t("Open the workbench"), () => actions.selectPanel?.("workbench"))
-      )
+    DOCK,
+    bubbleOf(bot, rich(t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name })), t("I have a team of Bots that do the work for you.")),
+    chips(
+      starter(t("Look something up for me")),
+      starter(t("Create a Bot that writes my copy")),
+      chip(t("Open the workbench"), () => actions.selectPanel?.("workbench"))
     )
   );
 }
 var GREETING_CSS = `
-/* A conversation nothing was said in yet keeps the composer in the middle of the column. The rule for
-   that phase in styles.js pins the seat to the bottom; while the first screen's greeting sits in the
-   seat, the two are centred together. The safe keyword keeps the top reachable when the seat
-   is taller than the column. */
-[data-content-phase=hero] [class*="_scrollBody"]:has(.bt-model-dock[data-seat=home]){justify-content:safe center!important}
-.bt-home{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;box-sizing:border-box;padding:12px 0 10px;text-align:center}
-.bt-home-hello{margin-top:8px;font-size:17px;line-height:24px;font-weight:500;color:var(--bt-ink)}
-.bt-home-line{font-size:14px;line-height:22px;color:var(--bt-ink-2)}
-/* The collapsed right rail's tabs float over the column's right edge at mid-height, which is where a centred greeting sits; its chips keep 20px clear of them and wrap instead. */
-.bt-model-dock[data-seat=home] .bt-model-chips{max-width:min(566px,calc(100% - 47px))}
-.bt-model-dock[data-seat=home] .bt-model-chips.bt-home-chips{justify-content:center;margin:-3px 0 0;max-width:calc(100% - 40px)}
 .bt-greet-bubble{max-width:440px}
 .bt-greet-bubble p+p{margin-top:6px}
 .bt-greet-bubble strong{font-weight:600}
@@ -35720,7 +35707,7 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   const lost = Boolean(bot?.model) && !routeKept && ownModel === void 0;
   const blank3 = session?.blank === true && session.promptAttempted !== true && session.running !== true;
   const unsaid = (session === void 0 || session === null ? (bot?.parts ?? []).length === 0 : blank3) && !bot?.lastAt;
-  const unset = onAccountRoute && main && account?.signedIn === true && account?.ready !== true;
+  const unset = main && account?.signedIn === true && account?.ready !== true && (!bot.model || onAccountRoute);
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && (needsGreeting(account, bot, mainId) || unset);
   (0, import_react22.useEffect)(() => {
     if (greetNow) setGreeting(true);
@@ -65808,7 +65795,7 @@ function StepCard({ step, last, onClose, onStar, onFrom, onNav }) {
       (0, import_react87.createElement)("pre", { className: `bt-sm-result${call2.isError ? " bad" : ""}` }, head2(call2.result || t("No text result"), 900))
     );
   });
-  const chips = [...places.values()].map((star) => (0, import_react87.createElement)(Chip2, { key: star.id, star, onStar }));
+  const chips2 = [...places.values()].map((star) => (0, import_react87.createElement)(Chip2, { key: star.id, star, onStar }));
   return (0, import_react87.createElement)(
     "div",
     { className: "bt-sm-side-in" },
@@ -65832,7 +65819,7 @@ function StepCard({ step, last, onClose, onStar, onFrom, onNav }) {
       why ? (0, import_react87.createElement)("p", { className: "bt-sm-think" }, head2(why, 800)) : (0, import_react87.createElement)("p", { className: "bt-sm-none" }, !step.done ? t("It is still thinking, and has not written why.") : t("This step did not say why."))
     ),
     step.calls.length ? (0, import_react87.createElement)("section", null, (0, import_react87.createElement)("h4", null, t("What it did, what it got")), calls) : null,
-    places.size ? (0, import_react87.createElement)("section", null, (0, import_react87.createElement)("h4", null, t("Places this step went")), (0, import_react87.createElement)("div", { className: "bt-sm-chips" }, chips)) : null,
+    places.size ? (0, import_react87.createElement)("section", null, (0, import_react87.createElement)("h4", null, t("Places this step went")), (0, import_react87.createElement)("div", { className: "bt-sm-chips" }, chips2)) : null,
     (0, import_react87.createElement)(
       "div",
       { className: "bt-sm-side-act" },
@@ -65849,7 +65836,7 @@ function TurnCard({ turn, onClose, onStar, onFrom }) {
   const stars = [...places.values()];
   const written = stars.filter((star) => star.kind === "file" && star.written).length;
   const failed = turn.steps.reduce((count2, step) => count2 + step.calls.filter((call2) => call2.isError).length, 0);
-  const chips = stars.map((star) => (0, import_react87.createElement)(Chip2, { key: star.id, star, onStar }));
+  const chips2 = stars.map((star) => (0, import_react87.createElement)(Chip2, { key: star.id, star, onStar }));
   return (0, import_react87.createElement)(
     "div",
     { className: "bt-sm-side-in" },
@@ -65874,7 +65861,7 @@ function TurnCard({ turn, onClose, onStar, onFrom }) {
       (0, import_react87.createElement)("h4", null, t("Its report")),
       turn.state === "open" ? (0, import_react87.createElement)("p", { className: "bt-sm-none" }, t("Still working, no report yet")) : turn.report ? (0, import_react87.createElement)("p", { className: "bt-sm-think" }, head2(turn.report, 800)) : (0, import_react87.createElement)("p", { className: "bt-sm-none" }, t("No report left"))
     ),
-    stars.length ? (0, import_react87.createElement)("section", null, (0, import_react87.createElement)("h4", null, t("Places this turn went")), (0, import_react87.createElement)("div", { className: "bt-sm-chips" }, chips)) : null,
+    stars.length ? (0, import_react87.createElement)("section", null, (0, import_react87.createElement)("h4", null, t("Places this turn went")), (0, import_react87.createElement)("div", { className: "bt-sm-chips" }, chips2)) : null,
     (0, import_react87.createElement)(
       "div",
       { className: "bt-sm-side-act" },

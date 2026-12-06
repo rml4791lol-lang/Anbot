@@ -858,21 +858,37 @@ test('a hello the first Main Bot no longer needs is put back when the save that 
 })
 
 test('a model change is saved though the greeting it would release stays held', async (t) => {
-  const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  const { call, stop, sent, home } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
   t.after(stop)
   const chief = (await call('state', {})).value.mainBotId
   const greeting = { afterUser: true, text: 'hello?' }
   rt.botOf(chief).kickoff = greeting
-  // The team's lock is taken between the change's own save and the greeting's.
+  // The team's lock goes to another dsh after the change's own save and before the greeting's:
+  // that first save is written, the required one after it is refused.
+  const save = rt.save
   rt.save = async (options) => {
-    if (options?.required !== true) return undefined
-    throw new Error('this window cannot write the team')
+    if (options?.required === true) throw new Error('another dsh took the team\'s lock')
+    return save(options)
   }
   const changed = await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
   assert.equal(changed.ok, true, changed.error?.message)
   assert.equal(rt.botOf(chief).model, 'deepseek/deepseek-v4-flash')
   assert.equal(rt.botOf(chief).kickoff, greeting)
   assert.equal(sent.length, 0)
+  // The change itself is on disk, with the greeting still held.
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief]
+  assert.equal(onDisk.model, 'deepseek/deepseek-v4-flash')
+  assert.equal(onDisk.kickoff?.afterUser, true)
+})
+
+test('a window that cannot write the team is refused a model change before anything changes', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
+  t.after(stop)
+  rt.readOnly = () => 'Another dsh has this Bot team open'
+  const refused = await call('update-bot', { id: 'chief', model: 'deepseek/deepseek-v4-flash' })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error.code, 'bot/read-only')
+  assert.equal(rt.botOf('chief').model, 'deepseek/deepseek-v4-pro')
 })
 
 test('the first Main Bot does not hold what reads the catalog while it waits for its model', async (t) => {

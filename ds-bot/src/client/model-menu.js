@@ -638,9 +638,10 @@ export function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   // DSH says nothing of the Session and the chat has no earlier part.
   const unsaid = (session === undefined || session === null ? (bot?.parts ?? []).length === 0 : blank) && !bot?.lastAt
   // The greeting stays for this chat once it opened on it, through the sign-in that gives the
-  // Bot its model; a lost model is still the lost model's card. Signed in on the account's route
-  // with the models not set up, the greeting is the way to try them again.
-  const unset = onAccountRoute && main && account?.signedIn === true && account?.ready !== true
+  // Bot its model; a lost model is still the lost model's card. Signed in with the models not
+  // set up, the greeting is the way to try them again: the Bot is on the account's route, or
+  // has no model because the setup stopped before it was given one.
+  const unset = main && account?.signedIn === true && account?.ready !== true && (!bot.model || onAccountRoute)
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && (needsGreeting(account, bot, mainId) || unset)
   useEffect(() => { if (greetNow) setGreeting(true) }, [greetNow])
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null
