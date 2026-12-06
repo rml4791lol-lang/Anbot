@@ -456,6 +456,9 @@ jobs:
         working-directory: app
     env:
       GH_TOKEN: ${{ github.token }}
+      # The size check reads the previous release through the API: the repository by name, not by
+      # whatever the checkout's remotes happen to point at.
+      GH_REPO: ${{ github.repository }}
       TAG: ${{ github.event.release.tag_name }}
       # Every macOS zip carries a detached signature over its sha256, which is what an installed
       # Anbot checks before it swaps its bundle (app/src/self-update.mjs). The key is the secret;
@@ -475,6 +478,12 @@ jobs:
           pattern: Anbot-*
           path: ${{ runner.temp }}/packages
           merge-multiple: true
+      # An installed Anbot refuses an update package larger than MAX_SELF_UPDATE_BYTES of the
+      # version it runs (app/src/self-update.mjs) before it writes anything, so the packages
+      # have to fit the cap of the release before this one.
+      - name: Check the macOS packages against the previous release's update size cap
+        if: github.event_name == 'release'
+        run: node scripts/check-update-size.mjs "$RUNNER_TEMP/packages"
       - name: Read current release notes
         if: github.event_name == 'release'
         run: gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/notes.md"
