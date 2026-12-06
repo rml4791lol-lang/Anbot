@@ -485,6 +485,38 @@ test('a window that could not write asks the service again once it can', async (
   assert.equal(back.ready, true)
 })
 
+test('a lapsed window reads the stored sign-in again before it asks, so a sign-in made meanwhile is kept', async (t) => {
+  const { account, rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const reader = restarted(services, account.url)
+  reader.readOnly = () => 'Another dsh has this Bot team open'
+  assert.equal((await reader.accountStatus({ fresh: true })).signedIn, false)
+  // The window that holds the team signed in again meanwhile; what it stored is in the shared store.
+  assert.equal((await rt.accountSignIn(SIGN_IN)).signedIn, true)
+  reader.readOnly = () => undefined
+  const back = await reader.accountStatus({ fresh: true })
+  assert.equal(back.signedIn, true)
+  assert.equal(store.has(ACCOUNT_REFS.access), true)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), true)
+  assert.equal(store.has(ACCOUNT_REFS.email), true)
+})
+
+test('a window that signs in before any status read keeps the record that says Anbot made the credential', async (t) => {
+  const { account, rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  assert.equal((await rt.accountStatus({ fresh: true })).signedIn, false)
+  // A restart, and the user signs in before anything reads the status.
+  const fresh = restarted(services, account.url)
+  assert.equal((await fresh.accountSignIn(SIGN_IN)).ready, true)
+  assert.equal(JSON.parse(store.get(ACCOUNT_REFS.token)).created, true)
+  await fresh.accountSignOut()
+  assert.deepEqual(account.tokens, [])
+})
+
 test('what a window that could not write left stored is dropped once it can write and the service still refuses', async (t) => {
   const { account, rt, store, services } = await accountSetup(t)
   await rt.accountSignIn(SIGN_IN)

@@ -34690,9 +34690,6 @@ var rich = (text2) => text2.split(/(\*\*[^*]+\*\*)/u).filter((part) => part !== 
 var chip = (label2, run2) => (0, import_react21.createElement)("button", { type: "button", className: "bt-model-chip", onClick: run2 }, label2);
 var starterOf = (actions, sessionId) => (text2) => chip(text2, () => actions.draftPrompt?.(sessionId, text2));
 var SEAT = { className: "bt-model-dock", "data-seat": "home" };
-var HOME = "Hi, I'm {name}. Tell me what you want to get done.";
-var TEAM = "I have a team of Bots that do the work for you.";
-var WORKBENCH = "Open the workbench";
 function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blank3 = true }) {
   const status = useAccount(account);
   const [stage, setStage] = (0, import_react21.useState)("greet");
@@ -34884,7 +34881,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
   if (stage === "issue") {
     return (0, import_react21.createElement)(
       "div",
-      { className: "bt-model-dock" },
+      SEAT,
       line(true, (0, import_react21.createElement)(StarCluster, { count: 3 }), (0, import_react21.createElement)("span", { className: "bt-greet-now" }, t("The models could not be set up"))),
       bubble(t("You are signed in, but the models and the quota did not get set up."), (0, import_react21.createElement)("span", { className: "bt-greet-reason" }, error || hostText(status.reason ?? ""))),
       chips(
@@ -34910,7 +34907,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
     chips(
       starter(t("Look something up for me")),
       starter(t("Create a Bot that writes my copy")),
-      chip(t(WORKBENCH), () => actions.selectPanel?.("workbench"))
+      chip(t("Open the workbench"), () => actions.selectPanel?.("workbench"))
     )
   );
 }
@@ -34923,14 +34920,14 @@ function Home({ bot, sessionId, actions }) {
       "div",
       { className: "bt-home" },
       (0, import_react21.createElement)(BotMark, { bot, size: 44 }),
-      (0, import_react21.createElement)("div", { className: "bt-home-hello" }, t(HOME, { name: bot.name })),
-      (0, import_react21.createElement)("div", { className: "bt-home-line" }, t(TEAM)),
+      (0, import_react21.createElement)("div", { className: "bt-home-hello" }, t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name })),
+      (0, import_react21.createElement)("div", { className: "bt-home-line" }, t("I have a team of Bots that do the work for you.")),
       (0, import_react21.createElement)(
         "div",
         { className: "bt-model-chips bt-home-chips", role: "group", "aria-label": t("Next step") },
         starter(t("Look something up for me")),
         starter(t("Create a Bot that writes my copy")),
-        chip(t(WORKBENCH), () => actions.selectPanel?.("workbench"))
+        chip(t("Open the workbench"), () => actions.selectPanel?.("workbench"))
       )
     )
   );
@@ -35639,21 +35636,24 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
     if (shown && (!bot?.model || main && onAccount)) void actions.accountStore?.read();
   }, [shown, sessionId, Boolean(bot?.model), main, onAccount]);
   const models = modelsFor(roster.models);
-  const lost = Boolean(bot?.model) && !models.some((model) => model.ref === bot.model);
+  const ownModel = models.find((model) => model.ref === bot?.model) ?? modelsFor(roster.models, bot?.model).find((model) => model.ref === bot?.model);
+  const routeKept = onAccount && (account?.modelCount ?? 0) > 0;
+  const lost = Boolean(bot?.model) && !routeKept && ownModel === void 0;
   const blank3 = session?.blank === true && session.promptAttempted !== true && session.running !== true;
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId);
   (0, import_react22.useEffect)(() => {
     if (greetNow) setGreeting(true);
   }, [greetNow]);
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null;
-  if (isLocalRoute(bot.model)) return null;
+  if (isLocalRoute(bot.model) && lost) return null;
   if (account?.pending === true && main && (!bot.model || onAccount)) return null;
   if ((greeting || greetNow) && !lost && !own) {
     return (0, import_react22.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, blank: blank3, onOwn: () => setOwn(true) });
   }
   const usable = models.filter((model) => !model.needsKey);
-  const chosen = models.find((model) => model.ref === bot.model);
-  const firstChat = main && (session === void 0 || blank3) && (bot.parts ?? []).length === 0;
+  const chosen = ownModel;
+  const unsaid = (session === void 0 || session === null || blank3) && bot.lastAt === void 0;
+  const firstChat = main && unsaid && (bot.parts ?? []).length === 0;
   const keyFor = usable.length === 0 && actions.setProviderKey ? firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find((model) => model.needsKey) : void 0 : void 0;
   if (bot.model && keyFor === void 0 && (!lost || models.length === 0)) {
     const home = blank3 && bot.id === mainId && (bot.parts ?? []).length === 0 && chosen !== void 0 && chosen.needsKey !== true;

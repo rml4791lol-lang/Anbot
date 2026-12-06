@@ -393,6 +393,9 @@ export function install(rt) {
     const secret = typeof code === 'string' ? code.trim() : ''
     if (!EMAIL.test(mail)) throw invalid('Enter an email address')
     if (secret === '') throw invalid('Enter the code')
+    // The record of the credential Anbot made may be all that is stored: it is read before the
+    // sign-in sets the session, so a later sign-out still removes that credential.
+    await loadSession()
     signingIn = true
     step('code')
     try {
@@ -463,8 +466,13 @@ export function install(rt) {
     if (signingIn) return view()
     await loadSession()
     // A window that could not write when the service refused the sign-in asks again once it
-    // can: the window that holds the team may have signed in again since.
-    if (lapsed && rt.readOnly?.() === undefined) { lapsed = false; accountAt = 0 }
+    // can. What is stored may have changed while it could not, so it is read again first.
+    if (lapsed && rt.readOnly?.() === undefined) {
+      loaded = false
+      await loadSession()
+      lapsed = false
+      accountAt = 0
+    }
     const signedIn = isSignedIn()
     // A service that could not be asked is left alone for a while, so a start without a
     // network is not one slow attempt after another.
