@@ -30,6 +30,12 @@ The mock answers that sentence with `list_bots`, then `propose_bot`; a line on t
 card such as `名字：拾贝` or `Lead: 侦察` becomes `revise_bot_proposal` with only
 that field. A chat with no draft reads the same line as a plain message.
 
+A fresh bench has Anbot alone, and Anbot leads only research and thinking Bots
+directly. An industry Bot such as the writing Bot above needs an existing lead first:
+make a second Main Bot with the old form and the settings' "Make Main Bot" action (or
+`set-main` on the Bot). This slice does not create a new lead; design §12.5 keeps that
+as its own request.
+
 Screenshots live in `docs/design/screenshots/build-bot/`: light, dark, narrow
 (760 px), the detail layer, a revision, the created line, and a dropped draft. Measure
 the card and the slot in the running page; the narrow card is one column and the page
