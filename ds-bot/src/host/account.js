@@ -24,7 +24,11 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 
 const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
-const refused = message => Object.assign(new Error(message), { code: 'bot/account' })
+// `kind` says what a refusal tells about the sign-in: only the service itself can end one
+// (`expired`). One that cannot be reached, or that answers something else, leaves it standing.
+const refused = (message, kind) => Object.assign(new Error(message), { code: 'bot/account', ...(kind === undefined ? {} : { kind }) })
+const EXPIRED = 'expired'
+const UNREACHABLE = 'unreachable'
 
 function serviceOrigin(value) {
   const text = typeof value === 'string' ? value.trim() : ''
@@ -91,6 +95,8 @@ export function install(rt) {
   let loaded = false
   let signingIn = false
   let stepName = null
+  // When the service was last found unreachable; 0 while it answers.
+  let outageAt = 0
 
   const credentials = () => rt.ctx.get?.('credentials')
   const readStored = async (ref) => {
@@ -132,6 +138,7 @@ export function install(rt) {
     session.key = undefined
     session.ownedToken = undefined
     account = undefined
+    outageAt = 0
     await forgetStored(Object.values(ACCOUNT_REFS))
   }
 
@@ -149,7 +156,7 @@ export function install(rt) {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       })
     } catch {
-      throw refused('The account service could not be reached')
+      throw refused('The account service could not be reached', UNREACHABLE)
     }
     const text = await response.text().catch(() => '')
     let value
@@ -161,9 +168,9 @@ export function install(rt) {
   const step = name => { stepName = name }
 
   async function refreshSession() {
-    if (session.refresh === undefined) throw refused('The sign-in expired')
+    if (session.refresh === undefined) throw refused('The sign-in expired', EXPIRED)
     const answer = await request('/api/account/session/refresh', { method: 'POST', body: { refresh_token: session.refresh } })
-    if (answer.status !== 200) throw refused('The sign-in expired')
+    if (answer.status !== 200) throw refused('The sign-in expired', EXPIRED)
     const access = tokenFrom(answer.body)
     if (access === undefined) throw refused('The account service did not renew the sign-in')
     session.access = access
@@ -177,7 +184,7 @@ export function install(rt) {
       await refreshSession()
       answer = await request(path, { ...options, bearer: session.access })
     }
-    if (answer.status === 401) throw refused('The sign-in expired')
+    if (answer.status === 401) throw refused('The sign-in expired', EXPIRED)
     return answer
   }
 
@@ -313,6 +320,7 @@ export function install(rt) {
     await applyDefaultModel(ids)
     step('quota')
     account = await self()
+    outageAt = 0
     await readQuotaDisplay().catch(() => {})
     accountAt = Date.now()
     step(null)
@@ -400,13 +408,22 @@ export function install(rt) {
     // the service or of DSH.
     if (signingIn) return view()
     await loadSession()
-    if ((session.access !== undefined || session.refresh !== undefined) && (fresh || account === undefined || Date.now() - accountAt > ACCOUNT_CACHE_MS)) {
+    const signedIn = session.access !== undefined || session.refresh !== undefined
+    // A service that could not be asked is left alone for a while, so a start without a
+    // network is not one slow attempt after another.
+    const due = account === undefined || Date.now() - accountAt > ACCOUNT_CACHE_MS
+    const resting = Date.now() - outageAt < ACCOUNT_CACHE_MS
+    if (signedIn && (fresh || (due && !resting))) {
       try {
         account = await self()
         await readQuotaDisplay().catch(() => {})
         accountAt = Date.now()
-      } catch {
-        await dropSession()
+        outageAt = 0
+      } catch (error) {
+        // Only the service itself ends a sign-in. An app that starts before its network is
+        // up, or while the service is down, keeps it and says that the account was not read.
+        if (error?.kind === EXPIRED) await dropSession()
+        else outageAt = Date.now()
       }
     }
     await readRoute()
@@ -414,7 +431,8 @@ export function install(rt) {
   }
 
   function view() {
-    const signedIn = account !== undefined
+    // The sign-in is what is stored; the account is what the service last said of it.
+    const signedIn = session.access !== undefined || session.refresh !== undefined
     const listed = declared.includes(config.defaultModel)
     const ready = signedIn && keyed && listed && session.modelReason === undefined
     const reason = !signedIn ? 'Sign in to your account'
@@ -424,13 +442,16 @@ export function install(rt) {
       configured: true,
       name: config.name,
       signedIn,
-      email: signedIn ? (typeof account.email === 'string' ? account.email : session.email ?? null) : null,
-      quota: signedIn ? quotaOf(account) : null,
+      email: signedIn ? (typeof account?.email === 'string' ? account.email : session.email ?? null) : null,
+      // Nothing is shown of a quota that was not read now.
+      quota: signedIn && account !== undefined && outageAt === 0 ? quotaOf(account) : null,
       model: { id: config.defaultModel, ref: `${ACCOUNT_PROVIDER}/${config.defaultModel}` },
       modelCount: declared.length,
       keyConfigured: keyed,
       ready,
       step: stepName,
+      // The service could not be asked; the sign-in and the models stand.
+      ...(outageAt === 0 ? {} : { unreachable: true }),
       ...(reason === undefined ? {} : { reason }),
     }
   }

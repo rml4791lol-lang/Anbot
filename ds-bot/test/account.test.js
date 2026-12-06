@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -306,6 +307,74 @@ test('an expired session is renewed; an expired renewal signs out', async (t) =>
   assert.equal(ended.quota, null)
   assert.equal(store.has(ACCOUNT_REFS.access), false)
   assert.equal(store.has(ACCOUNT_REFS.refresh), false)
+})
+
+// An address on this machine that nothing listens on.
+const deadAddress = async () => {
+  const server = createServer()
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address()
+  await new Promise(resolve => server.close(resolve))
+  return `http://127.0.0.1:${port}`
+}
+
+// The same DSH started again: the sign-in is stored, the route is keyed.
+const restarted = (services, baseUrl) => {
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl })
+  const rt = makeRt(services)
+  installAccount(rt)
+  return rt
+}
+
+test('an account service that cannot be reached does not sign the user out', async (t) => {
+  const { account, rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  // An app that starts before its network is up asks the status once, and the service is not there.
+  const offline = restarted(services, await deadAddress())
+  const kept = await offline.accountStatus({ fresh: true })
+  assert.equal(kept.signedIn, true)
+  assert.equal(kept.email, EMAIL)
+  assert.equal(kept.unreachable, true)
+  assert.equal(kept.quota, null)
+  assert.equal(kept.ready, true)
+  assert.equal(store.has(ACCOUNT_REFS.access), true)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), true)
+  // The network up: the next start reads the account again, and nothing is made anew.
+  const online = restarted(services, account.url)
+  const back = await online.accountStatus()
+  assert.equal(back.signedIn, true)
+  assert.equal(back.unreachable, undefined)
+  assert.deepEqual(back.quota, { remaining: 750000, used: 250000, unit: 'USD', perUnit: 500000 })
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+})
+
+test('a service that fails without refusing the sign-in keeps it', async (t) => {
+  const { rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  const broken = createServer((_request, response) => { response.writeHead(500); response.end() })
+  await new Promise(resolve => broken.listen(0, '127.0.0.1', resolve))
+  t.after(() => new Promise(resolve => broken.close(resolve)))
+  const status = await restarted(services, `http://127.0.0.1:${broken.address().port}`).accountStatus({ fresh: true })
+  assert.equal(status.signedIn, true)
+  assert.equal(status.unreachable, true)
+  assert.equal(store.has(ACCOUNT_REFS.access), true)
+})
+
+test('a service that could not be asked is left alone for a while', async (t) => {
+  const { rt, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  const offline = restarted(services, await deadAddress())
+  const realFetch = globalThis.fetch
+  let asked = 0
+  globalThis.fetch = (...args) => { asked += 1; return realFetch(...args) }
+  t.after(() => { globalThis.fetch = realFetch })
+  await offline.accountStatus()
+  await offline.accountStatus()
+  await offline.accountStatus()
+  assert.equal(asked, 1)
+  // A reader that insists, such as the account menu, is answered from the service each time.
+  await offline.accountStatus({ fresh: true })
+  assert.equal(asked, 2)
 })
 
 test('after a restart the account is still signed in and nothing is made again', async (t) => {

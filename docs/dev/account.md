@@ -42,6 +42,12 @@ A build without the config file carries no account service and shows the model c
   nothing: a model card that flashes before the greeting would look like a wrong first screen.
 - A sign-in that is refused puts the reason on the card and keeps the stage; a sign-out brings
   the greeting back for that chat.
+- An account service that cannot be reached used to sign the user out on the first status
+  read (#148): `status()` took every failure of `self()` for an expired session. Only the
+  service's own refusal ends a sign-in now (a 401 that a refresh could not cure). A service
+  that cannot be reached, or that fails, leaves it standing: the answer says `unreachable: true`
+  and carries no quota, and the service is not asked again for the cache time unless the
+  caller asks for a fresh answer.
 
 ## Pitfalls
 
