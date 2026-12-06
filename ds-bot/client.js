@@ -3140,6 +3140,59 @@ var JA = {
   "Devices at home: air conditioning, lights and robot vacuum": "家の機器：エアコン、照明、ロボット掃除機",
   "One rule, set in one sentence": "ルールはひとこと決めるだけ",
   "A record of what it did": "やったことはすべて記録",
+  "Thinking it through": "考えています",
+  "Thinking it over": "少し考えています",
+  "Turning it over": "頭の中で整理しています",
+  "Writing the reply": "返事を書いています",
+  "Putting the reply into words": "返事を言葉にしています",
+  "Writing back": "返信を書いています",
+  "Opening {target}": "{target} を開いています",
+  "Reading {target}": "{target} を読んでいます",
+  "Taking a look at {target}": "{target} に何が書いてあるか見ています",
+  "Searching for {target}": "{target} を検索しています",
+  "Looking up {target}": "{target} を調べています",
+  "Looking for {target}": "{target} がある場所を探しています",
+  "Editing {target}": "{target} を修正しています",
+  "Changing {target}": "{target} に数行書き込んでいます",
+  "Making changes in {target}": "{target} を書き換えています",
+  "Writing {target}": "{target} を書いています",
+  "Drafting {target}": "{target} を書き起こしています",
+  "Running {target}": "{target} を実行しています",
+  "Kicking off {target}": "{target} を走らせています",
+  "Letting {target} run": "{target} が終わるのを待っています",
+  "Calling in {target}": "{target} に手伝ってもらっています",
+  "Handing work to {target}": "{target} に仕事を任せています",
+  "Updating the plan": "計画を更新しています",
+  "Reworking the plan": "計画を整理し直しています",
+  "Using {target}": "{target} を使っています",
+  "{name} is working": "{name} が作業しています",
+  "This turn": "このターン",
+  "Star trail": "星の軌跡",
+  "Expand the steps of this turn": "このターンのステップを展開",
+  "{count} more above": "上にほか {count} ステップ",
+  "Stopped here": "ここで止まりました",
+  "Nothing new for 2 minutes": "2 分間、新しい動きがありません",
+  "Looked at 1 place": "1 か所を見ました",
+  "Looked at {count} places": "{count} か所を見ました",
+  "Changed 1 place": "1 か所を変えました",
+  "Changed {count} places": "{count} か所を変えました",
+  "1 check failed": "1 件のチェックが失敗",
+  "{count} checks failed": "{count} 件のチェックが失敗",
+  "1 command ran": "コマンドを 1 件実行",
+  "{count} commands ran": "コマンドを {count} 件実行",
+  "Checks pass now": "チェックは今は通っています",
+  "Stopped at step {n} · {time}": "ステップ {n} で停止 · {time}",
+  "Stopped · {time}": "停止 · {time}",
+  "Failed at step {n} · {time}": "ステップ {n} で失敗 · {time}",
+  "Failed · {time}": "失敗 · {time}",
+  "Still running in the background": "バックグラウンドで実行中",
+  "Finished (exit code {code})": "終了（終了コード {code}）",
+  "+{added} −{removed}": "+{added} −{removed}",
+  "{seconds}s": "{seconds} 秒",
+  "{clock}": "{clock}",
+  "Creating a Bot": "Bot を作成しています",
+  "Updating a Bot": "Bot を更新しています",
+  "Reading a group chat": "グループチャットを読んでいます",
   "Session star map": "セッションの星図",
   "Back to conversation": "会話に戻る",
   "This session": "このセッション",
@@ -7172,6 +7225,59 @@ var KO = {
   "Devices at home: air conditioning, lights and robot vacuum": "집 안의 기기: 에어컨, 조명, 로봇청소기",
   "One rule, set in one sentence": "규칙은 한 문장으로 정하기",
   "A record of what it did": "한 일은 모두 기록",
+  "Thinking it through": "생각 중입니다",
+  "Thinking it over": "생각을 정리하는 중입니다",
+  "Turning it over": "머릿속으로 훑어보는 중입니다",
+  "Writing the reply": "답변을 쓰는 중입니다",
+  "Putting the reply into words": "답변을 문장으로 만드는 중입니다",
+  "Writing back": "답장을 쓰는 중입니다",
+  "Opening {target}": "{target}을(를) 여는 중입니다",
+  "Reading {target}": "{target}을(를) 읽는 중입니다",
+  "Taking a look at {target}": "{target}에 무엇이 적혀 있는지 보는 중입니다",
+  "Searching for {target}": "{target} 검색 중입니다",
+  "Looking up {target}": "{target}을(를) 찾아보는 중입니다",
+  "Looking for {target}": "{target}이(가) 어디 있는지 찾는 중입니다",
+  "Editing {target}": "{target}을(를) 고치는 중입니다",
+  "Changing {target}": "{target}에 몇 줄 쓰는 중입니다",
+  "Making changes in {target}": "{target}을(를) 바꾸는 중입니다",
+  "Writing {target}": "{target}을(를) 쓰는 중입니다",
+  "Drafting {target}": "{target}을(를) 작성하는 중입니다",
+  "Running {target}": "{target} 실행 중입니다",
+  "Kicking off {target}": "{target}을(를) 시작하는 중입니다",
+  "Letting {target} run": "{target}이(가) 끝나기를 기다리는 중입니다",
+  "Calling in {target}": "{target}에게 도움을 요청하는 중입니다",
+  "Handing work to {target}": "{target}에게 일을 맡기는 중입니다",
+  "Updating the plan": "계획을 업데이트하는 중입니다",
+  "Reworking the plan": "계획을 다시 정리하는 중입니다",
+  "Using {target}": "{target} 사용 중입니다",
+  "{name} is working": "{name}이(가) 작업 중입니다",
+  "This turn": "이번 턴",
+  "Star trail": "별 자취",
+  "Expand the steps of this turn": "이번 턴의 단계 펼치기",
+  "{count} more above": "위에 {count}단계 더 있음",
+  "Stopped here": "여기서 멈췄습니다",
+  "Nothing new for 2 minutes": "2분 동안 새로운 소식이 없습니다",
+  "Looked at 1 place": "1곳을 봤습니다",
+  "Looked at {count} places": "{count}곳을 봤습니다",
+  "Changed 1 place": "1곳을 바꿨습니다",
+  "Changed {count} places": "{count}곳을 바꿨습니다",
+  "1 check failed": "검사 1개 실패",
+  "{count} checks failed": "검사 {count}개 실패",
+  "1 command ran": "명령 1개 실행됨",
+  "{count} commands ran": "명령 {count}개 실행됨",
+  "Checks pass now": "검사가 이제는 통과합니다",
+  "Stopped at step {n} · {time}": "{n}단계에서 멈춤 · {time}",
+  "Stopped · {time}": "멈춤 · {time}",
+  "Failed at step {n} · {time}": "{n}단계에서 실패 · {time}",
+  "Failed · {time}": "실패 · {time}",
+  "Still running in the background": "백그라운드에서 계속 실행 중",
+  "Finished (exit code {code})": "종료됨(종료 코드 {code})",
+  "+{added} −{removed}": "+{added} −{removed}",
+  "{seconds}s": "{seconds}초",
+  "{clock}": "{clock}",
+  "Creating a Bot": "Bot 만드는 중",
+  "Updating a Bot": "Bot 업데이트하는 중",
+  "Reading a group chat": "그룹 채팅을 읽는 중",
   "Session star map": "세션 별 지도",
   "Back to conversation": "대화로 돌아가기",
   "This session": "이 세션",
@@ -11204,6 +11310,59 @@ var ES = {
   "Devices at home: air conditioning, lights and robot vacuum": "Dispositivos en casa: aire acondicionado, luces y robot aspirador",
   "One rule, set in one sentence": "Una regla, fijada en una frase",
   "A record of what it did": "Un registro de lo que hizo",
+  "Thinking it through": "Pensándolo bien",
+  "Thinking it over": "Dándole una vuelta",
+  "Turning it over": "Repasándolo en la cabeza",
+  "Writing the reply": "Escribiendo la respuesta",
+  "Putting the reply into words": "Poniendo la respuesta en palabras",
+  "Writing back": "Escribiendo la contestación",
+  "Opening {target}": "Abriendo {target}",
+  "Reading {target}": "Leyendo {target}",
+  "Taking a look at {target}": "Viendo qué hay en {target}",
+  "Searching for {target}": "Buscando {target}",
+  "Looking up {target}": "Consultando {target}",
+  "Looking for {target}": "Buscando dónde está {target}",
+  "Editing {target}": "Editando {target}",
+  "Changing {target}": "Escribiendo unas líneas en {target}",
+  "Making changes in {target}": "Haciendo cambios en {target}",
+  "Writing {target}": "Escribiendo {target}",
+  "Drafting {target}": "Redactando {target}",
+  "Running {target}": "Ejecutando {target}",
+  "Kicking off {target}": "Lanzando {target}",
+  "Letting {target} run": "Esperando a que termine {target}",
+  "Calling in {target}": "Pidiendo ayuda a {target}",
+  "Handing work to {target}": "Encargando trabajo a {target}",
+  "Updating the plan": "Actualizando el plan",
+  "Reworking the plan": "Reordenando el plan",
+  "Using {target}": "Usando {target}",
+  "{name} is working": "{name} está trabajando",
+  "This turn": "Este turno",
+  "Star trail": "Estela de estrellas",
+  "Expand the steps of this turn": "Desplegar los pasos de este turno",
+  "{count} more above": "{count} más arriba",
+  "Stopped here": "Se detuvo aquí",
+  "Nothing new for 2 minutes": "Sin novedades durante 2 minutos",
+  "Looked at 1 place": "Miró 1 lugar",
+  "Looked at {count} places": "Miró {count} lugares",
+  "Changed 1 place": "Cambió 1 lugar",
+  "Changed {count} places": "Cambió {count} lugares",
+  "1 check failed": "1 comprobación falló",
+  "{count} checks failed": "{count} comprobaciones fallaron",
+  "1 command ran": "Ejecutó 1 comando",
+  "{count} commands ran": "Ejecutó {count} comandos",
+  "Checks pass now": "Las comprobaciones ya pasan",
+  "Stopped at step {n} · {time}": "Se detuvo en el paso {n} · {time}",
+  "Stopped · {time}": "Detenido · {time}",
+  "Failed at step {n} · {time}": "Falló en el paso {n} · {time}",
+  "Failed · {time}": "Falló · {time}",
+  "Still running in the background": "Sigue ejecutándose en segundo plano",
+  "Finished (exit code {code})": "Terminó (código de salida {code})",
+  "+{added} −{removed}": "+{added} −{removed}",
+  "{seconds}s": "{seconds} s",
+  "{clock}": "{clock}",
+  "Creating a Bot": "Creando un Bot",
+  "Updating a Bot": "Actualizando un Bot",
+  "Reading a group chat": "Leyendo un chat de grupo",
   "Session star map": "Mapa estelar de la sesión",
   "Back to conversation": "Volver a la conversación",
   "This session": "Esta sesión",
@@ -15192,6 +15351,59 @@ var FR = {
   "Devices at home: air conditioning, lights and robot vacuum": "Appareils à la maison : climatisation, lumières et aspirateur robot",
   "One rule, set in one sentence": "Une règle, fixée en une phrase",
   "A record of what it did": "Un enregistrement de ce qu’il a fait",
+  "Thinking it through": "Réflexion en cours",
+  "Thinking it over": "En train d’y réfléchir",
+  "Turning it over": "En train de passer ça en revue",
+  "Writing the reply": "Rédaction de la réponse",
+  "Putting the reply into words": "En train de formuler la réponse",
+  "Writing back": "En train d’écrire la réponse",
+  "Opening {target}": "Ouverture de {target}",
+  "Reading {target}": "Lecture de {target}",
+  "Taking a look at {target}": "Regard sur ce que contient {target}",
+  "Searching for {target}": "Recherche de {target}",
+  "Looking up {target}": "Consultation de {target}",
+  "Looking for {target}": "Recherche de l’emplacement de {target}",
+  "Editing {target}": "Modification de {target}",
+  "Changing {target}": "Écriture de quelques lignes dans {target}",
+  "Making changes in {target}": "Modifications dans {target}",
+  "Writing {target}": "Écriture de {target}",
+  "Drafting {target}": "Rédaction de {target}",
+  "Running {target}": "Exécution de {target}",
+  "Kicking off {target}": "Lancement de {target}",
+  "Letting {target} run": "En attente de la fin de {target}",
+  "Calling in {target}": "Appel à {target} pour un coup de main",
+  "Handing work to {target}": "Transmission du travail à {target}",
+  "Updating the plan": "Mise à jour du plan",
+  "Reworking the plan": "Réorganisation du plan",
+  "Using {target}": "Utilisation de {target}",
+  "{name} is working": "{name} travaille",
+  "This turn": "Ce tour",
+  "Star trail": "Traînée d’étoiles",
+  "Expand the steps of this turn": "Déplier les étapes de ce tour",
+  "{count} more above": "{count} autres plus haut",
+  "Stopped here": "Arrêté ici",
+  "Nothing new for 2 minutes": "Rien de nouveau depuis 2 minutes",
+  "Looked at 1 place": "1 endroit consulté",
+  "Looked at {count} places": "{count} endroits consultés",
+  "Changed 1 place": "1 endroit modifié",
+  "Changed {count} places": "{count} endroits modifiés",
+  "1 check failed": "1 vérification a échoué",
+  "{count} checks failed": "{count} vérifications ont échoué",
+  "1 command ran": "1 commande exécutée",
+  "{count} commands ran": "{count} commandes exécutées",
+  "Checks pass now": "Les vérifications passent maintenant",
+  "Stopped at step {n} · {time}": "Arrêté à l’étape {n} · {time}",
+  "Stopped · {time}": "Arrêté · {time}",
+  "Failed at step {n} · {time}": "Échec à l’étape {n} · {time}",
+  "Failed · {time}": "Échec · {time}",
+  "Still running in the background": "Toujours en cours en arrière-plan",
+  "Finished (exit code {code})": "Terminé (code de sortie {code})",
+  "+{added} −{removed}": "+{added} −{removed}",
+  "{seconds}s": "{seconds} s",
+  "{clock}": "{clock}",
+  "Creating a Bot": "Création d’un Bot",
+  "Updating a Bot": "Mise à jour d’un Bot",
+  "Reading a group chat": "Lecture d’une conversation de groupe",
   "Session star map": "Carte stellaire de la session",
   "Back to conversation": "Retour à la conversation",
   "This session": "Cette session",
@@ -19223,6 +19435,59 @@ var DE = {
   "Devices at home: air conditioning, lights and robot vacuum": "Geräte zu Hause: Klimaanlage, Licht und Saugroboter",
   "One rule, set in one sentence": "Eine Regel, in einem Satz festgelegt",
   "A record of what it did": "Ein Eintrag darüber, was es getan hat",
+  "Thinking it through": "Denkt nach",
+  "Thinking it over": "Überlegt noch",
+  "Turning it over": "Geht es im Kopf durch",
+  "Writing the reply": "Schreibt die Antwort",
+  "Putting the reply into words": "Fasst die Antwort in Worte",
+  "Writing back": "Schreibt zurück",
+  "Opening {target}": "Öffnet {target}",
+  "Reading {target}": "Liest {target}",
+  "Taking a look at {target}": "Sieht nach, was in {target} steht",
+  "Searching for {target}": "Sucht nach {target}",
+  "Looking up {target}": "Schlägt {target} nach",
+  "Looking for {target}": "Sucht, wo {target} liegt",
+  "Editing {target}": "Bearbeitet {target}",
+  "Changing {target}": "Schreibt ein paar Zeilen in {target}",
+  "Making changes in {target}": "Ändert {target}",
+  "Writing {target}": "Schreibt {target}",
+  "Drafting {target}": "Verfasst {target}",
+  "Running {target}": "Führt {target} aus",
+  "Kicking off {target}": "Startet {target}",
+  "Letting {target} run": "Wartet, bis {target} fertig ist",
+  "Calling in {target}": "Holt {target} zu Hilfe",
+  "Handing work to {target}": "Übergibt Arbeit an {target}",
+  "Updating the plan": "Aktualisiert den Plan",
+  "Reworking the plan": "Sortiert den Plan neu",
+  "Using {target}": "Benutzt {target}",
+  "{name} is working": "{name} arbeitet",
+  "This turn": "Diese Runde",
+  "Star trail": "Sternenspur",
+  "Expand the steps of this turn": "Schritte dieser Runde ausklappen",
+  "{count} more above": "{count} weitere weiter oben",
+  "Stopped here": "Hier gestoppt",
+  "Nothing new for 2 minutes": "Seit 2 Minuten nichts Neues",
+  "Looked at 1 place": "1 Ort angesehen",
+  "Looked at {count} places": "{count} Orte angesehen",
+  "Changed 1 place": "1 Ort geändert",
+  "Changed {count} places": "{count} Orte geändert",
+  "1 check failed": "1 Prüfung fehlgeschlagen",
+  "{count} checks failed": "{count} Prüfungen fehlgeschlagen",
+  "1 command ran": "1 Befehl ausgeführt",
+  "{count} commands ran": "{count} Befehle ausgeführt",
+  "Checks pass now": "Prüfungen laufen jetzt durch",
+  "Stopped at step {n} · {time}": "Bei Schritt {n} gestoppt · {time}",
+  "Stopped · {time}": "Gestoppt · {time}",
+  "Failed at step {n} · {time}": "Bei Schritt {n} fehlgeschlagen · {time}",
+  "Failed · {time}": "Fehlgeschlagen · {time}",
+  "Still running in the background": "Läuft im Hintergrund weiter",
+  "Finished (exit code {code})": "Fertig (Exit-Code {code})",
+  "+{added} −{removed}": "+{added} −{removed}",
+  "{seconds}s": "{seconds} s",
+  "{clock}": "{clock}",
+  "Creating a Bot": "Erstellt einen Bot",
+  "Updating a Bot": "Aktualisiert einen Bot",
+  "Reading a group chat": "Liest einen Gruppenchat",
   "Session star map": "Sternenkarte der Sitzung",
   "Back to conversation": "Zurück zum Gespräch",
   "This session": "Diese Sitzung",
@@ -22924,6 +23189,60 @@ var ZH = {
   "Devices at home: air conditioning, lights and robot vacuum": "家里的设备：空调、灯、扫地机",
   "One rule, set in one sentence": "一条规矩，一句话定",
   "A record of what it did": "它做了什么，都有记录",
+  // Status bar (status-model.js, status-bar.js)
+  "Thinking it through": "想一下怎么做",
+  "Thinking it over": "琢磨一下",
+  "Turning it over": "心里过一遍",
+  "Writing the reply": "在写回复",
+  "Putting the reply into words": "把话组织一下",
+  "Writing back": "写回你",
+  "Opening {target}": "翻开 {target}",
+  "Reading {target}": "读一读 {target}",
+  "Taking a look at {target}": "看看 {target} 里写了什么",
+  "Searching for {target}": "搜一下 {target}",
+  "Looking up {target}": "查一查 {target}",
+  "Looking for {target}": "找找 {target} 在哪",
+  "Editing {target}": "动手改 {target}",
+  "Changing {target}": "在 {target} 里写几行",
+  "Making changes in {target}": "改一改 {target}",
+  "Writing {target}": "动手写 {target}",
+  "Drafting {target}": "把 {target} 写出来",
+  "Running {target}": "跑一遍 {target}",
+  "Kicking off {target}": "让 {target} 跑起来",
+  "Letting {target} run": "等 {target} 跑完",
+  "Calling in {target}": "叫来 {target} 帮忙",
+  "Handing work to {target}": "把活交给 {target}",
+  "Updating the plan": "更新一下计划",
+  "Reworking the plan": "把计划理一理",
+  "Using {target}": "用一下 {target}",
+  "{name} is working": "{name} 正在工作",
+  "This turn": "这一轮",
+  "Star trail": "星轨",
+  "Expand the steps of this turn": "展开这一轮的步骤",
+  "{count} more above": "前面还有 {count} 步",
+  "Stopped here": "停在这里",
+  "Nothing new for 2 minutes": "2 分钟没有新动静",
+  "Looked at 1 place": "看了 1 处",
+  "Looked at {count} places": "看了 {count} 处",
+  "Changed 1 place": "改了 1 处",
+  "Changed {count} places": "改了 {count} 处",
+  "1 check failed": "1 个检查没过",
+  "{count} checks failed": "{count} 个检查没过",
+  "1 command ran": "跑了 1 条命令",
+  "{count} commands ran": "跑了 {count} 条命令",
+  "Checks pass now": "检查后来过了",
+  "Stopped at step {n} · {time}": "停在第 {n} 步 · 用了 {time}",
+  "Stopped · {time}": "停下了 · 用了 {time}",
+  "Failed at step {n} · {time}": "第 {n} 步出错 · 用了 {time}",
+  "Failed · {time}": "出错了 · 用了 {time}",
+  "Still running in the background": "转到后台还在跑",
+  "Finished (exit code {code})": "跑完了（退出码 {code}）",
+  "+{added} −{removed}": "+{added} −{removed}",
+  "{seconds}s": "{seconds} 秒",
+  "{clock}": "{clock}",
+  "Creating a Bot": "创建一个 Bot",
+  "Updating a Bot": "更新一个 Bot",
+  "Reading a group chat": "读一个群聊",
   "Session star map": "会话星图",
   "Back to conversation": "回到对话",
   "This session": "这次会话",
@@ -29608,6 +29927,70 @@ body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-island::before{disp
 .bt-event .bt-event-ico{display:inline-flex;width:14px;height:14px;color:var(--bt-accent)}
 @media (prefers-reduced-motion:reduce){.bt-island,.bt-pill-swap>*,.bt-goal-segs i,.bt-goal-chev svg{transition:none!important}.bt-goal-panel,.bt-apv-panel{animation:none}}
 `;
+
+// src/client/tool-activity.js
+function teamActivityOf(name, arg, findBot, self) {
+  const target = (field) => findBot(arg(field));
+  switch (name) {
+    case "ask_user":
+      return null;
+    case "request_secret":
+      return null;
+    case "list_secrets":
+      return { key: "Checking the keys", params: {}, state: "searching" };
+    case "ask_user_question":
+      return { key: "Waiting for your answer", params: {}, state: "alert" };
+    case "group_relay":
+      return { relay: true, state: "orbit" };
+    case "message_bot":
+    case "delegate_work": {
+      const to = target("to");
+      return to ? { key: "Delegating to {name}", params: { name: to.name }, state: "sending" } : { key: "Delegating to another Bot", params: {}, state: "sending" };
+    }
+    case "ask_back":
+      return { key: "Asking a teammate", params: {}, state: "sending" };
+    case "answer_work":
+      return { key: "Answering a teammate", params: {}, state: "sending" };
+    case "cancel_work": {
+      const who = target("target");
+      return who ? { key: "Cancelling work for {name}", params: { name: who.name }, state: "sending" } : { key: "Cancelling delegated work", params: {}, state: "sending" };
+    }
+    case "note_bot": {
+      const to = target("to");
+      return to ? { key: "Leaving a note for {name}", params: { name: to.name }, state: "sending" } : { key: "Leaving a note", params: {}, state: "sending" };
+    }
+    case "stop_bot": {
+      const who = target("bot");
+      return who ? { key: "Stopping {name}", params: { name: who.name }, state: "sending" } : { key: "Stopping another Bot", params: {}, state: "sending" };
+    }
+    case "create_bot":
+      return arg("name") ? { key: "Creating {name}", params: { name: arg("name") }, state: "sending" } : { key: "Creating a Bot", params: {}, state: "sending" };
+    case "update_bot": {
+      const who = findBot(arg("name")) ?? findBot(arg("bot")) ?? (arg("bot") ? void 0 : self);
+      return who?.name ? { key: "Updating {name}", params: { name: who.name }, state: "sending" } : { key: "Updating a Bot", params: {}, state: "sending" };
+    }
+    case "list_bots":
+      return { key: "Checking the team", params: {}, state: "searching" };
+    case "read_group_chat":
+      return arg("group") ? { key: "Reading {name}", params: { name: arg("group") }, state: "searching" } : { key: "Reading a group chat", params: {}, state: "searching" };
+    case "read_own_chat":
+      return { key: "Looking back through the chat", params: {}, state: "searching" };
+    case "workflow":
+    case "workflow_run":
+      return { key: "Running a workflow", params: {}, state: "working" };
+    case "bot_remember":
+    case "remember":
+      return { key: "Saving to memory", params: {}, state: "working" };
+    case "bot_forget":
+    case "forget":
+      return { key: "Updating memory", params: {}, state: "working" };
+    case "bot_recall":
+    case "recall":
+      return { key: "Checking memory", params: {}, state: "searching" };
+    default:
+      return void 0;
+  }
+}
 
 // src/client/cell-empty.js
 var import_react8 = require("react");
@@ -42740,67 +43123,11 @@ var TOOL_PHRASES = [
 ];
 var GROUP_PHRASES = { create_group: "Creating a group", update_group: "Updating the group", delete_group: "Deleting the group", post_to_group: "Posting in the group" };
 function toolActivity(name, arg, findBot, self) {
-  switch (name) {
-    case "ask_user":
-      return null;
-    case "request_secret":
-      return null;
-    case "list_secrets":
-      return { label: t("Checking the keys"), state: "searching" };
-    case "ask_user_question":
-      return { label: t("Waiting for your answer"), state: "alert" };
-    case "group_relay":
-      return { relay: true, state: "orbit" };
-    case "message_bot":
-    case "delegate_work": {
-      const target = findBot(arg("to"));
-      return { label: target ? t("Delegating to {name}", { name: target.name }) : t("Delegating to another Bot"), state: "sending" };
-    }
-    case "ask_back":
-      return { label: t("Asking a teammate"), state: "sending" };
-    case "answer_work":
-      return { label: t("Answering a teammate"), state: "sending" };
-    case "cancel_work": {
-      const target = findBot(arg("target"));
-      return { label: target ? t("Cancelling work for {name}", { name: target.name }) : t("Cancelling delegated work"), state: "sending" };
-    }
-    case "note_bot": {
-      const target = findBot(arg("to"));
-      return { label: target ? t("Leaving a note for {name}", { name: target.name }) : t("Leaving a note"), state: "sending" };
-    }
-    case "stop_bot": {
-      const target = findBot(arg("bot"));
-      return { label: target ? t("Stopping {name}", { name: target.name }) : t("Stopping another Bot"), state: "sending" };
-    }
-    case "create_bot":
-      return { label: t("Creating {name}", { name: arg("name") ?? t("a Bot") }), state: "sending" };
-    case "update_bot": {
-      const target = findBot(arg("name")) ?? findBot(arg("bot")) ?? (arg("bot") ? void 0 : self);
-      return { label: t("Updating {name}", { name: target?.name ?? t("a Bot") }), state: "sending" };
-    }
-    case "list_bots":
-      return { label: t("Checking the team"), state: "searching" };
-    case "read_group_chat":
-      return { label: t("Reading {name}", { name: arg("group") ?? t("a group chat") }), state: "searching" };
-    case "read_own_chat":
-      return { label: t("Looking back through the chat"), state: "searching" };
-    case "workflow":
-    case "workflow_run":
-      return { label: t("Running a workflow"), state: "working" };
-    case "bot_remember":
-    case "remember":
-      return { label: t("Saving to memory"), state: "working" };
-    case "bot_forget":
-    case "forget":
-      return { label: t("Updating memory"), state: "working" };
-    case "bot_recall":
-    case "recall":
-      return { label: t("Checking memory"), state: "searching" };
-    default:
-      if (GROUP_PHRASES[name]) return { label: t(GROUP_PHRASES[name]), state: "sending" };
-      const phrase = TOOL_PHRASES.find(([pattern]) => pattern.test(name))?.[1];
-      return { label: phrase ? t(phrase) : null, state: toolState(name) };
-  }
+  const own = teamActivityOf(name, arg, findBot, self);
+  if (own !== void 0) return own === null || own.relay === true ? own : { label: t(own.key, own.params), state: own.state };
+  if (GROUP_PHRASES[name]) return { label: t(GROUP_PHRASES[name]), state: "sending" };
+  const phrase = TOOL_PHRASES.find(([pattern]) => pattern.test(name))?.[1];
+  return { label: phrase ? t(phrase) : null, state: toolState(name) };
 }
 function workPhrase(doing) {
   const { tool, said, note, target, switching, folder } = typeof doing === "string" ? { tool: doing } : doing ?? {};
