@@ -1,6 +1,7 @@
 // The lead's capability is a bundled skill, and only a lead sees it: the provider
-// answers for a lead's Sessions and stays empty for everyone else. The lead's own
-// shortlist names it, because a shortlist hides every profile skill it omits.
+// answers for a lead's Sessions and stays empty for everyone else. A lead's own
+// shortlist names it when it has one, because a shortlist hides every profile skill
+// it omits.
 import { dirname, join, sep } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -35,14 +36,16 @@ function candidate() {
   }
 }
 
-// A lead's shortlist always names the skill. `undefined` means no shortlist; a list
-// that gains the skill and overflows five slots keeps it ahead of an older choice.
+// A shortlist hides every profile skill it does not name, so a lead that has one names
+// the skill in it; a lead without a shortlist stays without one and gets the skill from
+// the provider, like every other profile skill it sees. A list that gains the skill and
+// overflows five slots keeps it ahead of an older choice.
 export function ensureLeadSkill(bot, lead) {
   if (bot === undefined || bot === null) return false
   const list = Array.isArray(bot.skillShortlist) ? bot.skillShortlist : []
   const present = list.some(skill => skill?.name === LEAD_SKILL)
   if (lead === true) {
-    if (present) return false
+    if (present || !Array.isArray(bot.skillShortlist)) return false
     const { list: fitted, dropped } = fitSkillShortlist(
       [...list, { name: LEAD_SKILL, purpose: LEAD_SKILL_PURPOSE }],
       { capability: new Set([LEAD_SKILL]) },

@@ -18,10 +18,12 @@ Host change: run the smoke bench (below). The unit tests that cover this piece a
   (take the goal, split, assign, watch, review, report), what each leaves behind, and
   the boundaries. `lead-skills.js` registers a provider that lists it only for a
   lead's Agent scope (`rt.isLead(rt.selfOf(session))`), so other Bots never see it.
-  `ensureLeadSkill` puts `{ name: 'anbot-leading', purpose }` in a lead's
-  `skillShortlist` (migration on load, `setMain`, `createBot main`, `updateBot`), and
-  takes it out on demotion. A lead's shortlist mask exempts the name; a professional
-  Bot's provider answer is already empty.
+  `ensureLeadSkill` puts `{ name: 'anbot-leading', purpose }` into a shortlist a lead
+  already has (migration on load, `setMain`, `createBot main`, `updateBot`), and takes
+  it out on demotion. A lead without a shortlist is given none: the provider already
+  shows the skill there, and a shortlist hides every profile skill it does not name. A
+  lead's shortlist mask exempts the name; a professional Bot's provider answer is
+  already empty.
 - **Own Goal.** `lead-goal.js` adds `lead_goal`, served only in a lead's own chat
   (`hiddenTeamToolsFor` hides it for professional Bots, group sessions and background
   tasks). It runs the `goals.js` engine against a target whose `goal` is the lead's
@@ -47,12 +49,14 @@ Host change: run the smoke bench (below). The unit tests that cover this piece a
 
 ## Verify
 - `test/lead-capability.test.js`: the six items with and without each fact; a
-  professional Bot is not a lead and no result promotes it; the skill is only a
-  lead's; `lead_goal` visibility; the write rules; completion with a verified typed
-  check; the roster boolean and the read endpoint.
+  professional Bot is not a lead and no result promotes it; the skill is a lead's from
+  the provider, and a lead without a shortlist is not given one; `lead_goal`
+  visibility; the write rules; completion with a verified typed check; the roster
+  boolean and the read endpoint.
 - Smoke: `cd ds-bot && DSH_HARNESS=<checkout> CONTEXT_WINDOW=100000 CHECK_RATIO=0.45
-  dev/bench.sh smoke 3185 8885 reset && node dev/smoke.mjs smoke 3185`. The last seven
-  steps create Lead, make it a Main Bot, give it Scout, run the six messages
+  dev/bench.sh smoke 3185 8885 reset && node dev/smoke.mjs smoke 3185`. The last nine
+  steps create Lead, make it a Main Bot, give it Scout, check that Lead sees the
+  leading skill and Scout does not (`查能力 anbot-leading`), run the six messages
   (`负责人六步 1`..`6`), then assert the six facts, `leadAccepted` and that no
   professional Bot joined `mainBotIds`.
 
@@ -64,6 +68,11 @@ Host change: run the smoke bench (below). The unit tests that cover this piece a
   shortlist sees every profile skill; the provider's `list({ scope })` is the gate.
   Do not add a mask entry for Bots that never had the skill: capability tests count
   the registrations per Agent.
+- **Never make a shortlist for the skill alone.** The first version gave every lead
+  without one a list that held only `anbot-leading`. A shortlist hides every profile
+  skill it does not name, so each lead lost all its other skills. The unit tests did
+  not see it because they read the stored list, not what a Session is offered; the
+  smoke now asks the Bot what it sees.
 - **`complete` needs typed checks.** With no checks, `verifyStage` is manual and
   `completeGoal` refuses; pass a stage manually, but a goal with typed checks needs
   executed evidence on the task. The test seeds a command check and matching evidence.

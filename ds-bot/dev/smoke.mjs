@@ -1113,13 +1113,24 @@ await step('the user makes Lead a lead and gives it Scout', async () => {
   const leadRow = view.bots.find(item => item.id === lead)
   return expect(current.mainBotIds.length === 2 && current.mainBotIds[1] === lead, `Main Bots ${current.mainBotIds.length}`)
     ?? expect(current.bots[scout]?.managers?.[0] === lead, 'Scout is not managed by Lead')
-    ?? expect(current.bots[lead].skillShortlist?.some(skill => skill.name === 'anbot-leading') === true, 'Lead has no anbot-leading skill')
-    ?? expect(current.bots[scout].skillShortlist === undefined, 'Scout has a lead skill')
+    // A lead without a shortlist stays without one: a shortlist hides every profile
+    // skill it does not name. The leading skill reaches the lead through its provider.
+    ?? expect(current.bots[lead].skillShortlist === undefined, 'a shortlist was made for Lead')
+    ?? expect(current.bots[scout].skillShortlist === undefined, 'Scout has a shortlist')
     ?? expect(leadRow?.leadAccepted === false, 'an empty lead already reads as accepted')
     ?? expect(acceptance.accepted === false && acceptance.missing.length === 6, `acceptance ${JSON.stringify(acceptance).slice(0, 120)}`)
 })
 
 const leadChat = () => botNamed('Lead').sessionId ?? botNamed('Lead').id
+// The leading skill is the lead's: its provider answers a lead's Session and nobody else's.
+await step('Lead sees the leading skill', () => send(leadChat(), '查能力 anbot-leading'), (_value, calls) => {
+  const report = reportOf(calls, 'Lead')
+  return expect(/技能 anbot-leading（/.test(report ?? ''), `Lead reported ${report}`)
+})
+await step('Scout does not see the leading skill', () => send(botNamed('Scout').sessionId ?? botNamed('Scout').id, '查能力 anbot-leading'), (_value, calls) => {
+  const report = reportOf(calls, 'Scout')
+  return expect(report?.endsWith(seesNothing) === true, `Scout reported ${report}`)
+})
 await step('lead step 1: takes the goal and drafts it', () => send(leadChat(), '负责人六步 1'), (_value, calls) => {
   const own = state().bots[leadId].goal
   return expect(own?.status === 'drafting' && own.title === '发布检查', `goal ${JSON.stringify(own).slice(0, 100)}`)

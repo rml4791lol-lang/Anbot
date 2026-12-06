@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { createLeadingProvider, LEAD_SKILL } from '../src/host/lead-skills.js'
+import { createLeadingProvider, ensureLeadSkill, LEAD_SKILL } from '../src/host/lead-skills.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 
@@ -167,18 +167,16 @@ test('acceptance: a professional Bot is not a lead and no result promotes it', a
   assert.deepEqual(state().mainBotIds, ['anbot', 'lead'])
 })
 
-test('the leading skill is a lead\'s, in the shortlist and in the catalog', async (t) => {
+const own = () => [{ name: 'anbot-coordination', purpose: 'Plan and hand off work' }]
+
+test('the leading skill is a lead\'s: from the provider, and in a shortlist the lead already has', async (t) => {
   const { rt, state } = start(t)
   await rt.load()
-  const lead = state().bots.lead
-  const scout = state().bots.scout
-  assert.equal(lead.skillShortlist.some(skill => skill.name === LEAD_SKILL), true)
-  assert.equal(scout.skillShortlist === undefined, true)
-  // A lead that loses the role loses the skill again.
-  await rt.setMain('lead', false)
-  assert.equal(state().bots.lead.skillShortlist === undefined, true)
-  await rt.setMain('lead', true)
-  assert.equal(state().bots.lead.skillShortlist.some(skill => skill.name === LEAD_SKILL), true)
+  // A lead without a shortlist stays without one. A shortlist hides every profile skill
+  // it does not name, so a list made for the skill alone would take the lead's other
+  // skills away.
+  assert.equal(state().bots.lead.skillShortlist, undefined)
+  assert.equal(state().bots.scout.skillShortlist, undefined)
   const provider = createLeadingProvider(rt)
   const listed = async scope => (await provider.list({ scope })).map(skill => ({ name: skill.name, source: skill.source }))
   assert.deepEqual(await listed({ session: { id: rt.chatOf('lead') } }), [{ name: LEAD_SKILL, source: 'bundled' }])
@@ -187,6 +185,35 @@ test('the leading skill is a lead\'s, in the shortlist and in the catalog', asyn
   const loaded = await provider.get({ name: LEAD_SKILL }, { scope: { session: { id: rt.chatOf('lead') } } })
   assert.equal(loaded.name, LEAD_SKILL)
   assert.match(loaded.content, /six steps/i)
+  // A lead that has a shortlist names the skill in it. With five slots full, the skill
+  // keeps one and the oldest choice gives way.
+  const bot = { id: 'x', skillShortlist: own() }
+  assert.equal(ensureLeadSkill(bot, true), true)
+  assert.deepEqual(bot.skillShortlist.map(skill => skill.name), ['anbot-coordination', LEAD_SKILL])
+  assert.equal(ensureLeadSkill(bot, true), false)
+  const bare = { id: 'y' }
+  assert.equal(ensureLeadSkill(bare, true), false)
+  assert.equal('skillShortlist' in bare, false)
+  const full = { skillShortlist: ['a', 'b', 'c', 'd', 'e'].map(name => ({ name, purpose: name })) }
+  assert.equal(ensureLeadSkill(full, true), true)
+  assert.deepEqual(full.skillShortlist.map(skill => skill.name), ['b', 'c', 'd', 'e', LEAD_SKILL])
+  // A lead that loses the role loses the skill and nothing else; a promotion puts it back.
+  rt.state.bots.lead.skillShortlist = own()
+  await rt.setMain('lead', false)
+  assert.deepEqual(state().bots.lead.skillShortlist.map(skill => skill.name), ['anbot-coordination'])
+  await rt.setMain('lead', true)
+  assert.deepEqual(state().bots.lead.skillShortlist.map(skill => skill.name), ['anbot-coordination', LEAD_SKILL])
+})
+
+test('on load a lead\'s stored shortlist gains the skill, and nobody else\'s keeps it', async (t) => {
+  const { rt, state } = start(t, team => {
+    team.bots.lead.skillShortlist = own()
+    team.bots.scout.skillShortlist = [{ name: LEAD_SKILL, purpose: 'left over from a demotion' }]
+  })
+  await rt.load()
+  assert.deepEqual(state().bots.lead.skillShortlist.map(skill => skill.name), ['anbot-coordination', LEAD_SKILL])
+  assert.equal(state().bots.scout.skillShortlist, undefined)
+  assert.equal(state().bots.anbot.skillShortlist, undefined)
 })
 
 test('lead_goal is served to a lead in its own chat only', async (t) => {
