@@ -227,17 +227,17 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - DSH's hooks are alpha and its agent-team and worktree plugins are experimental, so the pin is held and re-verified on every DSH upgrade (ADR-003).
 - **Reopen condition:** Runtime enforcement is shown to block a flow the user needs, for example a question only the human can answer that routing through Anbot or a Main Bot answers worse than the Bot asking directly; or DSH ships a native single-interface mode that makes the plugin redundant.
 
-## ADR-019 — Interface work lands from the confirmed prototype; the build commander accepts it before merge
+## ADR-019 — Interface work lands from the prototype shown to the owner; the build commander accepts it before merge
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
 - **Context:** The 2026-12-04 clickable prototype was confirmed by the owner; `docs/agents/working-rules.md` makes UI first and says the prototype is the archive; #115 orders the desktop interface packages. A subagent can copy a confirmed page into the plugin without making product decisions, but the result still has to be accepted against the prototype, not against a written description.
 - **Decision:** A subagent may implement a page 1:1 from the confirmed clickable prototype in `docs/design/desktop-prototype/`, without invention or redesign. The build commander accepts the result against the prototype itself and its screenshots before merge. UI changes that need a different shape go back to the prototype first.
-- **Amendment (2026-12-06):** The owner's confirmation of a prototype no longer blocks anything: the prototype is shown to the owner, implementation starts at once, and the owner reviews the running result afterwards; rejected work is redone. Interface work stays with the current agent and is not handed to a subagent; only polishing may go to a polish subagent. The build commander still accepts the implementation against the prototype and its screenshots before merge. Acceptance means the implementation does what the prototype shows, tests, the client-bundle check and lint pass, and an independent review has approved it. Nothing unaccepted merges. This reading is the build commander's; the owner may adjust it.
+- **Amendment (2026-12-06):** The owner's confirmation of a prototype no longer blocks anything: the prototype is shown to the owner, implementation starts at once, and the owner reviews the running result afterwards; rejected work is redone. Interface work stays with the current agent and is not handed to a subagent; only polishing may go to a polish subagent. The build commander still accepts the implementation against the prototype and its screenshots before merge. Acceptance means the implementation does what the prototype shows, tests, the client-bundle check and lint pass, and an independent review has approved it. Nothing unaccepted merges. This reading is the build commander's; the owner may adjust it. The title, the third consequence and the reopen condition say the same since 2026-12-06.
 - **Consequences:**
   - The prototype and its screenshots are the acceptance reference; a PR carries the matching screenshots.
   - Code review checks the component and token names against `docs/design/components.md` and `docs/design/ui-standard.md`, not taste.
-  - A page that diverges from the prototype is not merged; a deliberate divergence needs a new confirmed prototype.
-- **Reopen condition:** The owner confirms a new prototype or explicitly asks for a redesign of a page.
+  - A page that diverges from the prototype is not merged; a deliberate divergence goes back to a new prototype first, which is shown to the owner and does not wait for a confirmation.
+- **Reopen condition:** The owner asks for a redesign of a page, or adjusts the amendment of 2026-12-06.
 
 ## ADR-020 — Missing backend features get the simplest real logic; no fake data
 
