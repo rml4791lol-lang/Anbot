@@ -230,9 +230,13 @@ test('a first Main Bot whose own model has no API key is asked for that key whil
   const tree = opened(chief, keyless)
   assert.match(nodes(tree, node => node.props.className === 'bt-bubble')[0].children[0], /need a DeepSeek API key/)
   assert.equal(nodes(tree, node => node.type === ModelKeyCard)[0].props.model.ref, 'official/pro')
-  // With a model that can run, nothing stands in the chat: the user chose the Bot's model on purpose.
+  // With a model that can run, nothing stands in the chat once something was said: the user
+  // chose the Bot's model on purpose. While nothing was said and the Bot's own model can run,
+  // the chat opens on its home greeting.
   assert.equal(opened(chief, [{ ...keyless[0], needsKey: false }, keyless[1]]), null)
-  assert.equal(opened(chief, [{ ...keyless[0] }, { ...keyless[1], needsKey: false }]), null)
+  const runs = [{ ...keyless[0] }, { ...keyless[1], needsKey: false }]
+  assert.equal(opened(chief, runs).type, Home)
+  assert.equal(opened({ ...chief, lastAt: 1, preview: 'hello' }, runs), null)
   // Another Bot, the first Main Bot whose chat has earlier parts, and the first Main Bot whose
   // chat has a turn already, have a failed turn to say what is missing.
   assert.equal(opened({ id: 'writer', name: 'Writer', model: 'official/pro' }, keyless), null)
@@ -772,10 +776,11 @@ test('where the account is set up, the first Main Bot without a model opens on t
   assert.equal(asks, 1)
   assert.ok(greetingOf(routed.tree))
   assert.equal(opened(onRoute, { ...route, pending: true }).tree, null)
-  // Signed in on that route: an ordinary chat.
-  const signedIn = opened(onRoute, { ...route, status: statusOf({ signedIn: true, ready: true }) })
-  assert.equal(greetingOf(signedIn.tree), undefined)
-  assert.equal(signedIn.tree, null)
+  // Signed in on that route: an ordinary chat, on its home greeting while nothing was said in it.
+  const signed = { ...route, status: statusOf({ signedIn: true, ready: true }) }
+  assert.equal(greetingOf(opened(onRoute, signed).tree), undefined)
+  assert.equal(opened(onRoute, signed).tree.type, Home)
+  assert.equal(opened({ ...onRoute, lastAt: 1 }, signed).tree, null)
   // Another Bot on the account's route is not the greeting's chat.
   assert.equal(greetingOf(opened({ id: 'writer', name: 'Writer', model: 'anbot-account/account-model-1' }, route).tree), undefined)
   // A Bot that comes to have no model of its own while its chat is open: the status is read
@@ -861,13 +866,15 @@ test('the first Main Bot\'s chat opens on a greeting with three starters while n
   assert.equal(nodes(greeting, node => node.props.className === 'bt-model-dock')[0].props['data-seat'], 'home')
 })
 
-test('the greeting goes with the first message: DSH says so on the Session before the message is durable', () => {
+test('the greeting goes with the first message: DSH says so on the Session before the message is durable, and the roster says so where DSH hands no Session', () => {
   for (const session of [FIRST_SENT, RUNNING, WITH_HISTORY]) {
     assert.equal(homeOf(home({ session }).tree), undefined, JSON.stringify(session))
   }
-  // A host that hands no Session (null stands for a prop that is not passed) gets no greeting
-  // that could stay.
-  assert.equal(homeOf(home({ session: null }).tree), undefined)
+  // A host that hands no Session (null stands for a prop that is not passed): the roster says
+  // whether anything was said, as it does for the key card.
+  assert.equal(homeOf(home({ session: null }).tree).type, Home)
+  assert.equal(homeOf(home({ session: undefined, bot: { id: 'chief', name: 'Chief', model: 'official/flash', lastAt: 0 } }).tree).type, Home)
+  assert.equal(homeOf(home({ session: null, bot: { id: 'chief', name: 'Chief', model: 'official/flash', lastAt: 1 } }).tree), undefined)
 })
 
 test('another Bot\'s chat, a Bot that talked before, and a model that cannot run open without the greeting', () => {

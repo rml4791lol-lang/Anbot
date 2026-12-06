@@ -35703,7 +35703,7 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   const routeKept = onAccountRoute && account?.signedIn !== true && (account?.modelCount ?? 0) > 0;
   const lost = Boolean(bot?.model) && !routeKept && ownModel === void 0;
   const blank3 = session?.blank === true && session.promptAttempted !== true && session.running !== true;
-  const unsaid = (session === void 0 || session === null || blank3) && !bot?.lastAt;
+  const unsaid = (session === void 0 || session === null ? (bot?.parts ?? []).length === 0 : blank3) && !bot?.lastAt;
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId);
   (0, import_react22.useEffect)(() => {
     if (greetNow) setGreeting(true);
@@ -35712,14 +35712,14 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   if (isLocalRoute(bot.model) && lost) return null;
   if (account?.pending === true && (!bot.model || onAccountRoute) && bot.id === mainId) return null;
   if ((greeting || greetNow) && !lost && !own) {
-    return (0, import_react22.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, blank: blank3, onOwn: () => setOwn(true) });
+    return (0, import_react22.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, blank: unsaid, onOwn: () => setOwn(true) });
   }
   const usable = models.filter((model) => !model.needsKey);
   const chosen = ownModel;
   const firstChat = main && unsaid && (bot.parts ?? []).length === 0;
   const keyFor = usable.length === 0 && actions.setProviderKey ? firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find((model) => model.needsKey) : void 0 : void 0;
   if (bot.model && keyFor === void 0 && (!lost || models.length === 0)) {
-    const home = blank3 && bot.id === mainId && (bot.parts ?? []).length === 0 && chosen !== void 0 && chosen.needsKey !== true;
+    const home = unsaid && bot.id === mainId && (bot.parts ?? []).length === 0 && chosen !== void 0 && chosen.needsKey !== true;
     return home ? (0, import_react22.createElement)(Home, { bot, sessionId, actions }) : null;
   }
   const manage = manageModels(actions);

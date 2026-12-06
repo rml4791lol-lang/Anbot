@@ -633,8 +633,9 @@ export function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   // is blank, and the first message flips `promptAttempted` before it is durable. The greeting
   // belongs to that conversation alone, so it leaves in the render the composer moves down.
   const blank = session?.blank === true && session.promptAttempted !== true && session.running !== true
-  // Where the host says nothing of the Session, the chat is taken as one nothing was said in.
-  const unsaid = (session === undefined || session === null || blank) && !bot?.lastAt
+  // Nothing was said in this chat: the roster has no last message, and the Session is blank, or
+  // DSH says nothing of the Session and the chat has no earlier part.
+  const unsaid = (session === undefined || session === null ? (bot?.parts ?? []).length === 0 : blank) && !bot?.lastAt
   // The greeting stays for this chat once it opened on it, through the sign-in that gives the
   // Bot its model; a lost model is still the lost model's card.
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId)
@@ -648,7 +649,7 @@ export function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   if (account?.pending === true && (!bot.model || onAccountRoute) && bot.id === mainId) return null
   // Shown from the first render where it belongs to the chat, so no other card comes before it.
   if ((greeting || greetNow) && !lost && !own) {
-    return h(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, blank, onOwn: () => setOwn(true) })
+    return h(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, blank: unsaid, onOwn: () => setOwn(true) })
   }
   // A model whose provider has no API key fails every turn, so it is no choice.
   const usable = models.filter(model => !model.needsKey)
@@ -665,7 +666,7 @@ export function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   if (bot.model && keyFor === undefined && (!lost || models.length === 0)) {
     // The first Main Bot's chat opens on its greeting while it can run, nothing was said in
     // it, and no earlier part of it exists.
-    const home = blank && bot.id === mainId && (bot.parts ?? []).length === 0 && chosen !== undefined && chosen.needsKey !== true
+    const home = unsaid && bot.id === mainId && (bot.parts ?? []).length === 0 && chosen !== undefined && chosen.needsKey !== true
     return home ? h(Home, { bot, sessionId, actions }) : null
   }
   const manage = manageModels(actions)
