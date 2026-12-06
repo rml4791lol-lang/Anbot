@@ -233,3 +233,14 @@ test('a short board caps the grade and names which dimension set it', () => {
     { kind: 'bound', dim: 'fit', lower: wilson(30, 45).lower, line: 0.9 },
   ] })
 })
+
+test('a grade the weak dimension holds down names it, even when it last changed long before', () => {
+  // Three clean units take it to E. From then on every other unit's fit is dirty: the
+  // weighted bound alone would allow D, and fit holds the grade at E. The grade never
+  // changes again, so a reason recorded only at a change would stay empty.
+  const outcomes = [...Array(3).fill(OK), ...Array.from({ length: 27 }, (_, index) => (index % 2 === 0 ? OK : DIRTY))]
+  const result = replayGrade({ start: 'F', points: pointsOf(outcomes), now: 30 * DAY_MS })
+  assert.equal(result.letter, 'E')
+  assert.deepEqual(result.changes, [{ at: 3 * DAY_MS, from: 'F', to: 'E' }])
+  assert.equal(result.cappedBy, 'fit')
+})
