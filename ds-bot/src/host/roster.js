@@ -981,6 +981,12 @@ export function install(rt) {
   // A Main Bot leads the groups it makes; a group the user makes is led by a Main Bot
   // member when it has one.
   const defaultAdmin = (members, createdBy) => (members.includes(createdBy) ? createdBy : members.find(rt.isMain) ?? null)
+  // The admin answers for the group, and an archived Bot takes no new work: it is made the
+  // admin of no group, new or not, until it is restored.
+  const refuseArchivedAdmin = (adminId) => {
+    const bot = adminId === null ? undefined : rt.botOf(adminId)
+    if (bot?.archived === true) throw new Error(`${bot.name} is archived, so it takes no new work. Restore it before you make it the admin`)
+  }
 
   async function createRoom({ members: memberIds = [], name: roomName, avatar, notice, mode, admin, createdBy, section, sectionId } = {}) {
     const members = [...new Set(memberIds)].filter(id => liveBot(id))
@@ -988,6 +994,7 @@ export function install(rt) {
     const custom = cleanRoomName(roomName ?? '')
     const adminId = admin !== undefined ? admin : defaultAdmin(members, createdBy)
     if (adminId !== null && !members.includes(adminId)) throw new Error('The admin must be a member of the group')
+    refuseArchivedAdmin(adminId)
     if (mode !== undefined && !ROOM_MODES.includes(mode)) throw new Error(`Reply mode must be one of ${ROOM_MODES.join(', ')}`)
     if (section !== undefined || sectionId !== undefined) resolveSectionInput({ section, sectionId }, { allowCreate: false })
     const photo = cleanRoomAvatar(avatar)
@@ -1059,8 +1066,7 @@ export function install(rt) {
       admin = patch.admin || null
       if (admin === null && byAdmin) throw new Error('Hand the admin role to another member instead of leaving the group without one')
       if (admin !== null && !members.includes(admin)) throw new Error(`${rt.botOf(admin)?.name ?? 'That Bot'} must be a member to be the admin`)
-      // The admin answers for the group, and an archived Bot takes no new work.
-      if (admin !== null && rt.botOf(admin)?.archived === true) throw new Error(`${rt.botOf(admin).name} is archived, so it takes no new work. Restore it before you make it the admin`)
+      refuseArchivedAdmin(admin)
     }
     if (admin !== null && !members.includes(admin)) {
       if (byAdmin && admin === actorId) throw new Error('Hand the admin role to another member before leaving the group')

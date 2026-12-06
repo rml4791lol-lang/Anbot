@@ -45,8 +45,9 @@ use another free local port.
   waiting when it was archived is not run (`takesWork` in `src/host/groups.js`); an `@`
   that names it leaves a notice (`reason: 'archived'`, `noteArchivedCalls` there);
   `delegate_work` and `note_bot` refuse it; a Goal stage does not hand it a task. It is
-  not made a Main Bot or a group's admin until it is restored, and the context menu
-  offers neither. Once restored, it is called again like any other member.
+  not made a Main Bot or a group's admin until it is restored, in a group that exists or in
+  one made then, and the context menu and the new-chat list offer neither. Once restored, it
+  is called again like any other member.
 - **Page.** `src/client/index.js` registers one `main` key per professional Bot,
   `bot:<id>`, like `lead:<id>`; the sidebar row opens it. `BotRow` opens a card for any
   non-Main Bot and keeps Main Bots on their own conversation. The card is read again on
@@ -68,7 +69,9 @@ use another free local port.
   order and the four roles, empty fields, shortlist names, `said` with and without
   a tail, grade with and without the read model, unknown Bot, archive and restore,
   a Main Bot not archived, an archived Bot restored before it is made a Main Bot,
-  a group's admin not archived and an archived member not made its admin.
+  a group's admin not archived, and an archived Bot made the admin of no group, new or not.
+- `test/new-chat.test.js`: an archived Bot is not offered as the admin of a new group, only
+  as a member.
 - `test/bot-card-page.test.js`: header with one and several managers, grade circle,
   tabs and the settings form, tasks and evidence rows, eight-then-all evidence, only
   the Bot's own words not counted, the card read again when the roster moves on,

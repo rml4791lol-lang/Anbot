@@ -99,12 +99,13 @@ function start(team = TEAM) {
       resolveModelInfo: async () => ({}),
     },
     sessionController: {
+      create: async () => ({ sessionId: `room-${String(Math.random()).slice(2, 8)}` }),
       resolveAgent: async sessionId => ({ agent: { session: { id: sessionId }, followup: async () => {} } }),
       selectModel: async () => {},
     },
     sessionTitle: { rename: async () => {} },
     sessions: { flush: async () => {} },
-    workspaceRegistry: { archiveSession: async () => {} },
+    workspaceRegistry: { resolveByPath: async () => undefined, create: async path => ({ id: 'w1', path }), archiveSession: async () => {} },
   })
   let route
   const register = ctx.connection.fetch.register
@@ -238,7 +239,7 @@ test('a professional Bot is archived and restored, never a Main Bot', async (t) 
   assert.equal((await call('set-main', { id: 'p1', main: true })).ok, true)
 })
 
-test('a Bot that leads a group is not archived, and an archived member is not made its admin', async (t) => {
+test('a Bot that leads a group is not archived, and an archived Bot is made no group’s admin', async (t) => {
   const { call, state, stop } = start({ ...TEAM, rooms: { ...TEAM.rooms, r2: { ...TEAM.rooms.r2, admin: 'p1' } } })
   t.after(stop)
   // The admin answers for the group and carries its Goal: archiving it would leave the group without one.
@@ -253,4 +254,11 @@ test('a Bot that leads a group is not archived, and an archived member is not ma
   assert.equal(made.ok, false)
   assert.match(made.error.message, /Scout is archived, so it takes no new work\. Restore it before you make it the admin/)
   assert.equal(state().rooms.r2.admin, 'leadB')
+  // Nor is a group created with it as the admin. As a plain member it is still taken.
+  const born = await call('create-room', { name: 'Born', members: ['leadB', 'p1'], admin: 'p1' })
+  assert.equal(born.ok, false)
+  assert.match(born.error.message, /Scout is archived, so it takes no new work\. Restore it before you make it the admin/)
+  const withIt = await call('create-room', { name: 'With it', members: ['leadB', 'p1'], admin: 'leadB' })
+  assert.equal(withIt.ok, true, JSON.stringify(withIt.error))
+  assert.deepEqual(withIt.value.members, ['leadB', 'p1'])
 })
