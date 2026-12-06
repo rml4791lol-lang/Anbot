@@ -4,9 +4,10 @@ import { SessionId } from '@deepseek-ai/dsh-session'
 import { assertObjectJsonSchema } from '@deepseek-ai/dsh-tools'
 import { assertNever, snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
 import { WORKFLOW_GUEST_SOURCE } from './guest-source.js'
+import { reusableAt } from './journal.js'
 
 const GUEST_URL = `data:text/javascript,${encodeURIComponent(WORKFLOW_GUEST_SOURCE)}`
-const PROGRAM = `const { runWorkflowGuest } = await import(${JSON.stringify(GUEST_URL)}); return await runWorkflowGuest(workflowHost);`
+const PROGRAM = `const { runWorkflowGuest } = await import(${JSON.stringify(GUEST_URL)}); return await runWorkflowGuest(workflowHost)`
 
 function object(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('workflow binding requires an object')
@@ -26,6 +27,9 @@ function json(value) {
 
 function childRequest(value) {
   const request = object(value)
+  if (!Number.isSafeInteger(request.seq) || request.seq < 1) throw new Error('workflow agent sequence must be a positive integer')
+  const label = text(request.label, 'agent label')
+  const phase = request.phase === undefined ? undefined : text(request.phase, 'agent phase')
   const prompt = text(request.prompt, 'prompt')
   const provider = request.provider === undefined ? undefined : text(request.provider, 'provider')
   const model = request.model === undefined ? undefined : text(request.model, 'model')
@@ -36,6 +40,9 @@ function childRequest(value) {
     schema = candidate
   }
   return {
+    seq: request.seq,
+    label,
+    ...phase === undefined ? {} : { phase },
     prompt,
     ...provider === undefined ? {} : { provider },
     ...model === undefined ? {} : { model },
@@ -139,6 +146,12 @@ export class AnbotWorkflowRun {
     this.terminal = false
     this.cancelReason = undefined
     this.disposed = undefined
+    // `journal` records what the run did, for a later resume; `plan` is what this run takes
+    // from the journal of the run it continues. start() sets both; a profile without ds-bot
+    // has neither.
+    this.journal = undefined
+    this.plan = undefined
+    this.calls = new Map()
 
     this.externalAbort = () => { this.cancel('workflow signal aborted') }
     if (signal?.aborted) this.externalAbort()
@@ -201,9 +214,37 @@ export class AnbotWorkflowRun {
     return record
   }
 
+  // What the journal keeps of one `agent()` call: its place in the run, its task and its options.
+  callOf(request) {
+    return {
+      seq: request.seq,
+      label: request.label,
+      ...request.phase === undefined ? {} : { phase: request.phase },
+      prompt: request.prompt,
+      options: {
+        ...request.provider === undefined ? {} : { provider: request.provider },
+        ...request.model === undefined ? {} : { model: request.model },
+        ...request.schema === undefined ? {} : { schema: request.schema },
+      },
+    }
+  }
+
   async startChild(request) {
     this.requireActive()
     const callId = ++this.started
+    this.calls.set(request.seq, { childId: undefined, result: undefined })
+    const end = this.plan === undefined ? undefined : reusableAt(this.plan, request)
+    if (end !== undefined) {
+      // The journal already holds this subagent's work: no child starts, and the script gets
+      // the very result it got the first time.
+      this.journal?.append('agent', { ...this.callOf(request), reusedFrom: { runId: this.plan.fromRunId, seq: request.seq } })
+      Object.assign(this.calls.get(request.seq), { childId: end.childId, result: end.result })
+      this.children.set(callId, { callId, seq: request.seq, reused: true, result: end.result })
+      this.observer.event?.('anbot-workflow/reuse', { seq: request.seq, childId: end.childId, fromRunId: this.plan.fromRunId })
+      return { callId, childId: end.childId }
+    }
+    // Written before the child starts, so a crash in between leaves a call that has no end.
+    this.journal?.append('agent', this.callOf(request))
     const run = await this.subagents.startActivation({
       provider: this.provider,
       label: `${this.meta.name} child ${callId}`,
@@ -220,8 +261,9 @@ export class AnbotWorkflowRun {
         },
       },
     })
-    const record = { callId, run }
+    const record = { callId, seq: request.seq, run }
     this.children.set(callId, record)
+    this.calls.get(request.seq).childId = run.childId
     // A provider can publish after the signal fired while startup was pending.
     if (this.controller.signal.aborted) {
       await this.disposeChild(record)
@@ -231,6 +273,7 @@ export class AnbotWorkflowRun {
   }
 
   async childResult(record) {
+    if (record.reused === true) return record.result
     const signal = this.controller.signal
     signal.throwIfAborted()
     const aborted = Promise.withResolvers()
@@ -238,17 +281,23 @@ export class AnbotWorkflowRun {
     signal.addEventListener('abort', onAbort, { once: true })
     try {
       const result = await Promise.race([record.run.result, aborted.promise])
-      return json({
+      const value = json({
         output: result.output,
         stopReason: result.stopReason,
         ...result.structured === undefined ? {} : { structured: result.structured },
       })
+      this.calls.get(record.seq).result = value
+      return value
     } finally {
       signal.removeEventListener('abort', onAbort)
     }
   }
 
   disposeChild(record) {
+    if (record.reused === true) {
+      this.children.delete(record.callId)
+      return Promise.resolve()
+    }
     record.disposal ??= Promise.resolve().then(() => record.run.dispose()).catch((error) => {
       this.ctx.logger.warn(`workflow-engine: child dispose failed: ${renderThrown(error)}`)
     }).finally(() => {
@@ -260,8 +309,8 @@ export class AnbotWorkflowRun {
   onProgress(event) {
     this.requireActive()
     switch (event.type) {
-      case 'phase': this.observer.phase(event.title); break
-      case 'log': this.observer.log(event.message); break
+      case 'phase': this.journal?.append('phase', { title: event.title }); this.observer.phase(event.title); break
+      case 'log': this.journal?.append('log', { message: event.message }); this.observer.log(event.message); break
       case 'agent-start':
         this.liveAgents.set(event.info.seq, event.info)
         this.observer.agentStart(event.info)
@@ -273,7 +322,14 @@ export class AnbotWorkflowRun {
 
   endAgent(info) {
     if (!this.liveAgents.delete(info.seq)) return
+    const call = this.calls.get(info.seq) ?? {}
+    this.journal?.append('agent-end', { seq: info.seq, ...call.childId === undefined ? {} : { childId: call.childId }, outcome: info.outcome, ...call.result === undefined ? {} : { result: call.result } })
     this.observer.agentEnd(info)
+  }
+
+  // Why the run stopped before its end, for the run that continues it (#74's budget stop).
+  noteStop(reason, data = {}) {
+    return this.journal?.append('stop', { reason, ...data })
   }
 
   cancelled() {
@@ -320,6 +376,12 @@ export class AnbotWorkflowRun {
       this.children.clear()
       for (const info of this.liveAgents.values()) this.endAgent({ ...info, outcome: 'cancelled' })
     }
+    this.journal?.append('end', {
+      stopReason: result.stopReason,
+      agentsStarted: result.agentsStarted,
+      ...result.error === undefined ? {} : { error: result.error },
+      ...result.stopReason === 'completed' ? { value: result.value } : {},
+    })
     return result
   }
 }

@@ -794,6 +794,9 @@ var WorkflowExecution = class {
 			let run;
 			try {
 				run = await this.children.startAgent({
+					seq,
+					label,
+					...phase !== void 0 ? { phase } : {},
 					prompt: rawPrompt,
 					...opts.schema !== void 0 ? { schema: opts.schema } : {},
 					...opts.provider !== void 0 ? { provider: opts.provider } : {},

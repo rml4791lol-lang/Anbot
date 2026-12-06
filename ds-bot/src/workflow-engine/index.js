@@ -1,17 +1,20 @@
 // Anbot's Workflow engine: a port of DSH's base engine behind the same `workflowEngine`
-// seam, with the seven capability switches as plugin config. All seven default off and add
-// no behavior in this slice; the port stays at parity with @deepseek-ai/dsh-workflow-ptc.
+// seam, with the seven capability switches as plugin config. The port stays at parity with
+// @deepseek-ai/dsh-workflow-ptc; a capability adds behavior only where its switch is on and
+// ds-bot's services are there to receive it.
 // Ported from @deepseek-ai/dsh-workflow-ptc 0.2.2-rc.5 (MIT); see NOTICE.
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { Script } from 'node:vm'
 import { WorkflowEngine, WorkflowError, WorkflowRunId } from '@deepseek-ai/dsh-workflow'
+import { RunJournal, isRunId, readJournal, reusePlan, sha256 } from './journal.js'
 import { AnbotWorkflowRun } from './run.js'
 import { validateMeta } from './meta.js'
 
 export const ENGINE_NAME = 'ds-bot/workflow-engine'
-// The switches the engine row may carry; this slice gives them a place and a report only.
+// The switches the engine row may carry. `journal`, `resume`, `escalate` and `holes` have
+// their behavior (#68, #69); `world`, `report` and `budget` only have their place.
 export const ENGINE_SWITCHES = Object.freeze(['journal', 'resume', 'escalate', 'holes', 'world', 'report', 'budget'])
 export const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version
 
@@ -99,6 +102,20 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
     this.config = normalizeConfig(config)
   }
 
+  // The run a Session was set to continue. ds-bot registers it before it makes the call, and
+  // the registration is handed over once, to the next start in that Session.
+  continuationOf(request) {
+    const service = this.ctx.get?.('dsBotWorkflowJournal')
+    const sessionId = request.parent?.session?.id
+    if (this.config.capabilities.resume !== true || typeof sessionId !== 'string' || typeof service?.takeResume !== 'function') return undefined
+    const registration = service.takeResume(sessionId)
+    if (registration === undefined || registration?.fromRunId === undefined) return undefined
+    if (!isRunId(registration.fromRunId)) {
+      throw new WorkflowError(`The run "${String(registration.fromRunId)}" is not one this engine started, so it cannot be resumed`, 'INVALID_ARGUMENT')
+    }
+    return registration
+  }
+
   /**
    * Validate and execute a workflow script in a sandboxed Node process. Throws
    * WorkflowError synchronously for a request that cannot begin; once a run is
@@ -125,6 +142,27 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
       ...request.args !== undefined ? { args: structuredClone(request.args) } : {},
       limits,
     }
+    // The journal lives with ds-bot's data, behind a service ds-bot provides: a profile
+    // without ds-bot keeps the engine at parity and records nothing.
+    const journal = this.config.capabilities.journal ? this.ctx.get?.('dsBotWorkflowJournal') : undefined
+    const dir = typeof journal?.dir === 'string' && journal.dir !== '' ? journal.dir : undefined
+    const registration = dir === undefined ? undefined : this.continuationOf(request)
+    const scriptHash = sha256(request.script)
+    // A resume that cannot be honored fails here, before any subagent starts; it never
+    // turns into a fresh run of the same script.
+    const plan = registration === undefined ? undefined : reusePlan(readJournal(dir, registration.fromRunId), {
+      fromRunId: registration.fromRunId,
+      mode: registration.mode === 'rerun' ? 'rerun' : 'resume',
+      scriptHash,
+    })
+    if (plan !== undefined && !plan.ok) throw plan.problem
+    const record = dir === undefined ? undefined : new RunJournal({ dir, runId: id, ...(Number.isSafeInteger(journal.limit) ? { limit: journal.limit } : {}) })
+    record?.append('run', {
+      meta,
+      scriptHash,
+      argsHash: sha256(JSON.stringify(init.args ?? null)),
+      ...(registration === undefined ? {} : { resumedFrom: registration.fromRunId, mode: plan.mode, by: registration.by === 'model' ? 'model' : 'user' }),
+    })
     // Captured service handles keep a holder-owned run usable after engine unload.
     const runCtx = this.ctx
     const subagents = runCtx.subagents
@@ -143,11 +181,23 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
         log: (message) => { this.emitWorkflowEvent('workflow/log', info, message) },
         agentStart: (agent) => { this.emitWorkflowEvent('workflow/agent-start', info, agent) },
         agentEnd: (agent) => { this.emitWorkflowEvent('workflow/agent-end', info, agent) },
+        event: (name, payload) => { this.emitWorkflowEvent(name, info, payload) },
       },
       request.signal,
     )
+    run.journal = record
+    run.plan = plan
 
     this.emitWorkflowEvent('workflow/start', info)
+    if (plan !== undefined) {
+      this.emitWorkflowEvent('anbot-workflow/resume', info, {
+        resumedFrom: plan.fromRunId,
+        mode: plan.mode,
+        by: registration.by === 'model' ? 'model' : 'user',
+        step: plan.step,
+        ...(plan.stopped === undefined ? {} : { stopped: plan.stopped }),
+      })
+    }
     // `workflow/end` fires as the (never-rejecting) result settles, with the
     // outcome DATA only — the value stays with the run's holder.
     void run.result.then((settled) => {
