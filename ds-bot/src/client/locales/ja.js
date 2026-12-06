@@ -3236,6 +3236,7 @@ export const JA = {
   'Use my own model': '自分のモデルを使う',
   'Next step': '次のステップ',
   'Email': 'メールアドレス',
+  'Sign-in code': '認証コード',
   'Enter your email and we send you a code. No account yet? The first code makes one.': 'メールアドレスを入力すると、認証コードをお送りします。アカウントがなくても、最初のコードで作られます。',
   'We sent a six-digit code to {email}. It signs you in as soon as it is complete.': '{email} に6桁のコードを送りました。入力が終わると自動でログインします。',
   'Send code': 'コードを送信',
@@ -3248,6 +3249,7 @@ export const JA = {
   'You are signed in, but the models and the quota did not get set up.': 'ログインしましたが、モデルと残量を設定できませんでした。',
   'Trying…': '再試行中…',
   'Your models and quota are set up': 'モデルと残量の設定ができました',
+  'Your models are set up': 'モデルの設定ができました',
   'All set. You are on **{model}**. Tell me the first thing you want to do.': '設定ができました。今使っているのは **{model}** です。まず何をしましょうか。',
   'All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.': '設定ができました。今使っているのは **{model}**、残量は **{quota}** です。まず何をしましょうか。',
   'The quota could not be read just now.': '今は残量を読み取れません。',
@@ -3266,6 +3268,14 @@ export const JA = {
   'The model list could not be read': 'モデル一覧を読み取れません',
   'The default model is not on this account': 'このアカウントに既定のモデルがありません',
   'The models are not connected yet': 'モデルはまだ接続されていません',
+  'This DeepSeek Harness cannot keep a sign-in': 'この DeepSeek Harness ではログインを保持できません',
+  'The account service did not renew the sign-in': 'アカウントサービスがログインを更新しませんでした',
+  'The account service did not return the account': 'アカウントサービスがアカウント情報を返しませんでした',
+  'The account service did not answer': 'アカウントサービスが応答しませんでした',
+  'The account service did not set the account up': 'アカウントサービスがアカウントを設定しませんでした',
+  'This account cannot use the models': 'このアカウントではこれらのモデルを利用できません',
+  'The account service did not start the sign-in': 'アカウントサービスがログインを開始しませんでした',
+  'The account is set up on the computer': 'アカウントの設定はこのコンピュータで行います',
 }
 
 export const HOST_ERRORS_JA = [

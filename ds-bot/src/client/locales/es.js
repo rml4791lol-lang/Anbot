@@ -3265,6 +3265,7 @@ export const ES = {
   'Use my own model': 'Usar mi propio modelo',
   'Next step': 'Siguiente paso',
   'Email': 'Correo electrónico',
+  'Sign-in code': 'Código de inicio de sesión',
   'Enter your email and we send you a code. No account yet? The first code makes one.': 'Escribe tu correo y te enviamos un código. ¿Aún no tienes cuenta? El primer código crea una.',
   'We sent a six-digit code to {email}. It signs you in as soon as it is complete.': 'Enviamos un código de seis dígitos a {email}. Inicia sesión en cuanto lo completas.',
   'Send code': 'Enviar código',
@@ -3277,6 +3278,7 @@ export const ES = {
   'You are signed in, but the models and the quota did not get set up.': 'Has iniciado sesión, pero los modelos y el saldo no se configuraron.',
   'Trying…': 'Reintentando…',
   'Your models and quota are set up': 'Tus modelos y tu saldo están listos',
+  'Your models are set up': 'Tus modelos están listos',
   'All set. You are on **{model}**. Tell me the first thing you want to do.': 'Todo listo. Usas **{model}**. Cuéntame qué quieres hacer primero.',
   'All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.': 'Todo listo. Usas **{model}** y te quedan **{quota}**. Cuéntame qué quieres hacer primero.',
   'The quota could not be read just now.': 'Ahora no se pudo leer el saldo.',
@@ -3295,6 +3297,14 @@ export const ES = {
   'The model list could not be read': 'No se pudo leer la lista de modelos',
   'The default model is not on this account': 'El modelo predeterminado no está en esta cuenta',
   'The models are not connected yet': 'Los modelos aún no están conectados',
+  'This DeepSeek Harness cannot keep a sign-in': 'Este DeepSeek Harness no puede conservar una sesión',
+  'The account service did not renew the sign-in': 'El servicio de cuentas no renovó la sesión',
+  'The account service did not return the account': 'El servicio de cuentas no devolvió la cuenta',
+  'The account service did not answer': 'El servicio de cuentas no respondió',
+  'The account service did not set the account up': 'El servicio de cuentas no configuró la cuenta',
+  'This account cannot use the models': 'Esta cuenta no puede usar estos modelos',
+  'The account service did not start the sign-in': 'El servicio de cuentas no inició la sesión',
+  'The account is set up on the computer': 'La cuenta se configura en el equipo',
 }
 
 export const HOST_ERRORS_ES = [

@@ -6,7 +6,7 @@ import { BotMark } from './mark.js'
 import { KeyIcon, MaskedInput } from './secret-card.js'
 import { SPRING_POP, SPRING_SHAPE, SPRING_TAP, spring, stepMenuFocus, useLinger, useViewport, viewBottom } from './motion.js'
 import { hostText, t } from './i18n.js'
-import { Greeting, needsGreeting, useAccount } from './greeting.js'
+import { ACCOUNT_ROUTE, Greeting, needsGreeting, useAccount } from './greeting.js'
 import { isLocalRoute, modelsFor, routeOf } from './agent-routes.js'
 import { registerPopupOwner } from './popup-ownership.js'
 import { lruGet, lruSet } from './memo.js'
@@ -610,8 +610,10 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const [error, setError] = useState('')
   const shown = Boolean(bot) && currentPart(bot) === sessionId && roster.ready
   useEffect(() => { if (shown) void actions.refreshModels?.() }, [shown, sessionId])
-  // The account's status is read when the chat of a Bot without a model is shown.
-  useEffect(() => { if (shown && !bot?.model) void actions.accountStore?.read() }, [shown, sessionId, Boolean(bot?.model)])
+  // The account's status is read when the chat of a Bot without a model of its own is shown:
+  // none yet, or the account's route, which works only while somebody is signed in.
+  const onAccountRoute = typeof bot?.model === 'string' && bot.model.startsWith(ACCOUNT_ROUTE)
+  useEffect(() => { if (shown && (!bot?.model || onAccountRoute)) void actions.accountStore?.read() }, [shown, sessionId, onAccountRoute])
   const models = modelsFor(roster.models)
   const lost = Boolean(bot?.model) && !models.some(model => model.ref === bot.model)
   const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId
@@ -622,9 +624,9 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null
   // A local agent that is gone gets the repair card; picking a model here would change what it runs on.
   if (isLocalRoute(bot.model)) return null
-  // While the account's status is still being read, the first Main Bot without a model waits:
-  // its chat may open on the greeting.
-  if (account?.pending === true && !bot.model && bot.id === mainId) return null
+  // While the account's status is still being read, the first Main Bot without a model of its
+  // own waits: its chat may open on the greeting.
+  if (account?.pending === true && (!bot.model || onAccountRoute) && bot.id === mainId) return null
   if (greeting && !lost && !own) {
     return h(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, onOwn: () => setOwn(true) })
   }

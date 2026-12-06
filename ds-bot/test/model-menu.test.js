@@ -473,8 +473,9 @@ test('the quota reads the way the service counts it, and nothing is estimated', 
   assert.equal(quotaText({ remaining: 750000, unit: 'USD', perUnit: 500000 }), '$1.50')
   assert.equal(quotaText({ remaining: 1300000, unit: 'tokens' }), '1.3M tokens')
   assert.equal(quotaText({ remaining: 1250000, unit: 'tokens' }, 'zh-CN'), '125万 tokens')
-  // Money without its unit price is counted in tokens.
-  assert.equal(quotaText({ remaining: 12, unit: 'USD' }), '12 tokens')
+  // Money without its unit price is not guessed at.
+  assert.equal(quotaText({ remaining: 12, unit: 'USD' }), '')
+  assert.equal(quotaText({ remaining: 12, unit: 'USD', perUnit: 0 }), '')
   assert.equal(quotaText(undefined), '')
   assert.equal(quotaText({}), '')
   assert.equal(quotaText({ remaining: Number.NaN }), '')
@@ -604,7 +605,9 @@ test('while the host signs in, the line names the step that is on', async () => 
     assert.equal(cluster(tree).props.count, count)
   }
   assert.ok(intervals.size > 0)
-  finish(statusOf({ signedIn: true, ready: true, step: 'quota' }))
+  // A status read still on its way answers what `status` holds, so it holds the finished one.
+  status = statusOf({ signedIn: true, ready: true, step: 'quota', quota })
+  finish(status)
   await settle()
   tree = view.render()
   assert.equal(words(ofClass(tree, 'bt-greet-line')[0]), 'Your models and quota are set up')
@@ -637,7 +640,7 @@ test('a sign-in that left the models unset says why and offers to try again; sig
   const actions = {
     accountSendCode: async () => {},
     accountSignIn: async () => statusOf({ signedIn: true, ready: false, reason: 'The model list could not be read' }),
-    accountPrepare: async () => { tries++; return statusOf({ signedIn: true, ready: true }) },
+    accountPrepare: async () => { tries++; return statusOf({ signedIn: true, ready: true, quota }) },
   }
   const view = greeting({ actions })
   typeCode(await toCode(view), '246810')
@@ -668,20 +671,22 @@ test('a quota that could not be read is said, not guessed', async () => {
   const text = words(view.render())
   assert.ok(text.includes('All set. You are on account-model-1. Tell me the first thing you want to do.'))
   assert.ok(text.includes('The quota could not be read just now.'))
+  assert.ok(text.includes('Your models are set up'))
+  assert.ok(!text.includes('Your models and quota are set up'))
   assert.ok(!text.includes('$'))
   view.unmount()
 })
 
-test('where the account is set up, the first Main Bot without a model opens on the greeting', () => {
+test('where the account is set up, the first Main Bot without a model opens on the greeting', async () => {
   const status = statusOf()
   const views = []
-  const opened = (bot, { pending = false } = {}) => {
-    const store = createAccountStore({ accountStatus: async () => status })
-    if (!pending) store.set(status)
+  const opened = (bot, { pending = false, models: list = models, status: own = status, asks = () => {} } = {}) => {
+    const store = createAccountStore({ accountStatus: async () => { asks(); return own } })
+    if (!pending) store.set(own)
     const actions = { accountStore: store, refreshModels: async () => {}, updateBot: async () => {} }
     const view = mount(ModelChoiceDock, {
       sessionId: bot.id,
-      useRoster: select => select({ ready: true, byId: { [bot.id]: bot }, models, defaultModel: models[0].ref, mainBotId: 'chief' }),
+      useRoster: select => select({ ready: true, byId: { [bot.id]: bot }, models: list, defaultModel: list[0].ref, mainBotId: 'chief' }),
       useAccount: harnessAccount,
       actions,
     })
@@ -708,6 +713,22 @@ test('where the account is set up, the first Main Bot without a model opens on t
   assert.equal(greetingOf(lost.tree), undefined)
   assert.ok(words(lost.tree).includes('flash is not available anymore.'))
   assert.equal(greetingOf(opened({ id: 'writer', name: 'Writer' }).tree), undefined)
+  // Signed out after an earlier sign-in left the Bot on the account's route: the greeting
+  // again, once the status is asked for, and no model card while it is being read.
+  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+  let asks = 0
+  const route = { models: served, asks: () => { asks += 1 } }
+  const routed = opened(onRoute, route)
+  await settle()
+  assert.equal(asks, 1)
+  assert.ok(greetingOf(routed.tree))
+  assert.equal(opened(onRoute, { ...route, pending: true }).tree, null)
+  // Signed in on that route: an ordinary chat.
+  const signedIn = opened(onRoute, { ...route, status: statusOf({ signedIn: true, ready: true }) })
+  assert.equal(greetingOf(signedIn.tree), undefined)
+  assert.equal(signedIn.tree, null)
+  // Another Bot on the account's route is not the greeting's chat.
+  assert.equal(greetingOf(opened({ id: 'writer', name: 'Writer', model: 'anbot-account/account-model-1' }, route).tree), undefined)
   for (const view of views) view.unmount()
 })
 

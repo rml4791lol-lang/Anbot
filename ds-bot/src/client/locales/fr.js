@@ -3236,6 +3236,7 @@ export const FR = {
   'Use my own model': 'Utiliser mon propre modèle',
   'Next step': 'Étape suivante',
   'Email': 'E-mail',
+  'Sign-in code': 'Code de connexion',
   'Enter your email and we send you a code. No account yet? The first code makes one.': 'Saisissez votre e-mail et nous vous envoyons un code. Pas encore de compte ? Le premier code en crée un.',
   'We sent a six-digit code to {email}. It signs you in as soon as it is complete.': 'Nous avons envoyé un code à six chiffres à {email}. La connexion se fait dès qu’il est complet.',
   'Send code': 'Envoyer le code',
@@ -3248,6 +3249,7 @@ export const FR = {
   'You are signed in, but the models and the quota did not get set up.': 'Vous êtes connecté, mais les modèles et le quota n’ont pas été configurés.',
   'Trying…': 'Nouvel essai…',
   'Your models and quota are set up': 'Vos modèles et votre quota sont prêts',
+  'Your models are set up': 'Vos modèles sont prêts',
   'All set. You are on **{model}**. Tell me the first thing you want to do.': 'Tout est prêt. Vous utilisez **{model}**. Dites-moi la première chose à faire.',
   'All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.': 'Tout est prêt. Vous utilisez **{model}**, il vous reste **{quota}**. Dites-moi la première chose à faire.',
   'The quota could not be read just now.': 'Le quota n’a pas pu être lu pour le moment.',
@@ -3266,6 +3268,14 @@ export const FR = {
   'The model list could not be read': 'La liste des modèles n’a pas pu être lue',
   'The default model is not on this account': 'Le modèle par défaut n’est pas sur ce compte',
   'The models are not connected yet': 'Les modèles ne sont pas encore connectés',
+  'This DeepSeek Harness cannot keep a sign-in': 'Ce DeepSeek Harness ne peut pas conserver de connexion',
+  'The account service did not renew the sign-in': 'Le service de comptes n’a pas renouvelé la connexion',
+  'The account service did not return the account': 'Le service de comptes n’a pas renvoyé le compte',
+  'The account service did not answer': 'Le service de comptes n’a pas répondu',
+  'The account service did not set the account up': 'Le service de comptes n’a pas configuré le compte',
+  'This account cannot use the models': 'Ce compte ne peut pas utiliser ces modèles',
+  'The account service did not start the sign-in': 'Le service de comptes n’a pas démarré la connexion',
+  'The account is set up on the computer': 'Le compte se configure sur l’ordinateur',
 }
 
 export const HOST_ERRORS_FR = [
