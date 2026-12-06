@@ -30,6 +30,9 @@
 //   记住[@话题] 事实 · 团队记住 事实 (remember) · 忘掉 事实 (forget) · 回忆 [词] (recall)
 //   视图选项 (options card, waits) · 视图表单 (form card, waits) · 视图展示 (display-only
 //   stack) · 大视图 (display-only, just under the byte limit)
+//   分层卡 活|数|定 [慢] (a layered reply: one or two plain sentences, then one dsh-ui
+//   fence with a finished job, numbers or a decision; 慢 streams it a few characters at
+//   a time). A [genui-action] message (a card's button) is answered with the choice it sent.
 //   查能力 [词] (names the mcp__ tools and catalog skills that contain 词; also in a group)
 //   调用 workflow {…} (dsh-tool-workflow, verbatim like any 调用 <tool>; a refused start is
 //   answered 工作流没启动：<why>, the job's finish 工作流跑完了：<status>) · 跑工作流 (SURVEY) ·
@@ -63,6 +66,7 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { LAYERED_CARDS, layeredReply } from './layered-cards.mjs'
 import { LONG, REVIEW, SURVEY } from './workflow-scripts.mjs'
 
 const PORT = Number(process.env.MOCK_PORT ?? 8765)
@@ -355,6 +359,13 @@ function decide(body) {
   // the user's words. A model reads it as context, so the scripted words are the user's alone.
   userText = userText.replace(/\n*<system-reminder>[\s\S]*?<\/system-reminder>/gu, '').trim()
   if (saved) return [tool('read', { file_path: JSON.parse(saved[1]) })]
+  // #162: a card's button sends its action back as this message. Answer like a Bot that
+  // goes along with the choice, without another card.
+  if (userText.startsWith('[genui-action]')) {
+    let chosen = ''
+    try { chosen = JSON.parse(/Component data: (\{.*\})/s.exec(userText)[1])?.selected?.[0] ?? '' } catch {}
+    return [text(chosen ? `好，就按「${chosen}」办。` : '好，我照着你点的办。')]
+  }
   // "长任务" keeps stepping when a Bot message splices into its turn (a relayed
   // note); only a fresh opener or "[Stopped by" ends it. A spliced "[Message
   // from X]" is taken into account there; it is answered in a turn of its own.
@@ -613,6 +624,14 @@ function decide(body) {
     // Big but valid: every text node stays under the component limit, the whole
     // blueprint just under the byte limit.
     return [tool('show_view', { title: 'A long note', view: { type: 'stack', children: [0, 1, 2, 3].map(() => ({ type: 'text', text: 'x'.repeat(1900) })) }, await_reply: false })]
+  }
+  // "分层卡 活|数|定": a layered reply. "慢" streams it, so the interface can be read
+  // while the fence is still arriving.
+  if ((order = /^分层卡\s*(活|数|定)(\s+慢)?/.exec(userText))) {
+    const card = { 活: LAYERED_CARDS.work, 数: LAYERED_CARDS.numbers, 定: LAYERED_CARDS.decision }[order[1]]
+    const reply = text(layeredReply(card))
+    if (order[2]) reply.slow = true
+    return [reply]
   }
   // 视图图表, 视图计算器 and 视图网页 cover the chart kinds, inputs with formulas
   // and a submit, and the sandboxed html frame.

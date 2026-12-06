@@ -6,8 +6,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { LAYERED_CARDS, layeredReply } from '../dev/layered-cards.mjs'
 
 const MOCK = fileURLToPath(new URL('../dev/mock-llm.mjs', import.meta.url))
+// The three layered cards (dev/layered-cards.mjs) and the word of "分层卡 <word>" that
+// asks for each: a finished job, numbers, a decision.
+const LAYERED_WORDS = [['活', LAYERED_CARDS.work], ['数', LAYERED_CARDS.numbers], ['定', LAYERED_CARDS.decision]]
 
 // One Anthropic-shaped request, its SSE reply folded into { text, tools }.
 async function call(url, messages, names = ['list_bots'], system) {
@@ -143,4 +147,27 @@ test('a plain first message is answered as plain, whatever the first-step contex
     assert.ok(out.text.startsWith('收到：packaged app check'), out.text.slice(0, 60))
     assert.deepEqual(out.tools, [])
   }
+})
+
+// #162: "分层卡 活|数|定" answers the way a Bot replies with data: one or two plain
+// sentences, then the data as one dsh-ui fence in the same message.
+test('分层卡 replies with plain sentences and one dsh-ui fence', async (t) => {
+  const url = await startMock(t)
+  for (const [word, card] of LAYERED_WORDS) {
+    const out = await call(url, [{ role: 'user', content: `分层卡 ${word}` }])
+    assert.deepEqual(out.tools, [], word)
+    assert.equal(out.text, layeredReply(card), word)
+    const fences = [...out.text.matchAll(/```dsh-ui\n([\s\S]*?)\n```/g)]
+    assert.equal(fences.length, 1, word)
+    assert.deepEqual(JSON.parse(fences[0][1]), card.spec, word)
+  }
+})
+
+// #162: a card's button sends a [genui-action] message back to the Bot; the mock answers
+// it like a Bot that goes along with the choice, without another card.
+test('a [genui-action] message is answered with the choice the card sent', async (t) => {
+  const url = await startMock(t)
+  const action = '[genui-action] decide. The user just triggered this action "decide" in the interface. Carry it out using the component data, then reply with an updated dsh-ui fence. Component data: {"question":"选一个，我照着做","selected":["A 先补缺的 3 个"],"mode":"single"}'
+  const out = await call(url, [{ role: 'user', content: action }])
+  assert.deepEqual([out.text, out.tools], ['好，就按「A 先补缺的 3 个」办。', []])
 })
