@@ -20,7 +20,7 @@
 
 | 想法 | Anbot 现状（模块） | 结论 |
 |---|---|---|
-| Router / Worker 双层 | 三层在 `ds-bot/src/host/roster.js`：`state.mainBotIds[0]` 是 Anbot，其余是负责人，专业 Bot 带 `managers`。派活是 `delegate_work`（`ds-bot/src/host/tools.js:684`）。专业 Bot 不与人交互和六态汇报还没有：`ask_user` 仍对 Bot 开放（`tools.js:1677`），`deliver_to: 'user'` 任何 Bot 都能用（`tools.js:750`），工单没有六态。本程序把这两件补上：专业 Bot 的隔离做成运行时保证，验收按 #81 §2 的运行时测试：可见工具里没有 `ask_user`，`deliver_to: 'user'` 被拒，用户消息不投给专业 Bot 会话；六态汇报按 #81 §4 的六态和证据要求。这几条检查留在计划里（`2026-12-05-superagent-base.md` §2、§4；总指挥定，负责人可改）。后台任务是 `task_start`（`bot-tasks.js`），每个 Bot 同时最多两个，30 分钟硬上限。 | 三层和后台任务已有；隔离和六态缺，本程序建 |
+| Router / Worker 双层 | 三层在 `ds-bot/src/host/roster.js`：`state.mainBotIds[0]` 是 Anbot，其余是负责人，专业 Bot 带 `managers`。派活是 `delegate_work`（`ds-bot/src/host/tools.js:684`）。专业 Bot 不与人交互和六态汇报还没有：`ask_user` 仍对 Bot 开放（`tools.js:1677`），`deliver_to: 'user'` 任何 Bot 都能用（`tools.js:750`），工单没有六态。本程序把这两件补上：专业 Bot 的隔离做成运行时保证，验收按 Superagent 骨架（`2026-12-05-superagent-base.md`）第 2 节「专业 Bot 不与用户交互」的运行时测试：可见工具里没有 `ask_user`，`deliver_to: 'user'` 被拒，用户消息不投给专业 Bot 会话；六态汇报按同一份骨架第 4 节「六态汇报」的六态和证据要求。这几条检查留在计划里（总指挥定，负责人可改）。后台任务是 `task_start`（`bot-tasks.js`），每个 Bot 同时最多两个，30 分钟硬上限。 | 三层和后台任务已有；隔离和六态缺，本程序建 |
 | Router 一轮里到达的事件排队，下一步合并 | DSH 的 Agent 收件箱已经这样做：回合中到达的消息排在收件箱，下一步才并进上下文（`turns.js` 监听的 `agent/inbox/spliced`）。 | 已有（DSH 自带） |
 | 两级过滤：先程序层规则，再语义层 | 没有不花 token 的触发筛：用户消息、Bot 自己聊天里的日程提醒、群消息都直接开一轮；群消息还要先花一次模型调用才开始一轮（`prompt.js` 里 `group_relay` 的规则）。唯一已有的零 token 闸在交付层：`delivery.js` 的 `deliver()`，静默、不唤醒、回执压到团队板。外部事件进外部接口时标成 `external_untrusted`，不带用户命令的权威（`api/routes.js`）。语义层：解读在集成线上（主 Bot 开一轮前先读意图）；人工审批前的模型评审已有。 | 程序层缺；语义层部分已有 |
 | Thread：同一话题的连续触发算一条，已派任务的事件直接进 Worker | 「后续事件直接进主人」已有三个形：群里的批次，全部落地后只叫一次委托人（`groups.js` 的 `registerBatch`）；@ 接力，成员的回复里点到谁，发出时立刻叫；交付层的唤醒。工单、任务、群目标各有自己的 ID 和状态。缺的是统一的 Thread 记录：今天「同一件事」散在群的一轮、工单、任务三处，没有东西把连续触发归起来，也没有退订和交回。 | 部分已有 |
@@ -93,3 +93,4 @@
 
 - 2026-12-06：初版。总指挥起草，负责人可以改。
 - 2026-12-06：按评审意见修订。专业 Bot 的隔离和六态改为本程序要建的运行时保证，验收按 #81 的实测；`delegate_work` 的路径改到 `tools.js`；去掉目标文档的段号引用。
+- 2026-12-06：按第二轮评审意见修订。隔离和六态的验收点名 Superagent 骨架（`2026-12-05-superagent-base.md`）第 2、4 节的标题，不再写成 #81 的段号。
