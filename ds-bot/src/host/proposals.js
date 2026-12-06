@@ -513,7 +513,7 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'revise_bot_proposal',
-    description: 'Anbot only, in your own chat with the user. Change a draft that still waits for the user, from what the user said on its card. Send only the fields that change; it creates nothing, the user still agrees. A message from the card reads "<part>: <new text>" in the user\'s language, or the user\'s own sentence: name, leads (归谁管), spec.domain (做什么), spec.notResponsible (不做什么), spec.dod (怎么算好), skills, model, why, first_tasks, work_dir or ask. Leave id out for the newest draft of this chat.',
+    description: 'Anbot only, in your own chat with the user. Change a draft that still waits for the user, from what the user said on its card. Send only the fields that change; it creates nothing, the user still agrees. A message from the card reads "<part>: <new text>" in the user\'s language, or the user\'s own sentence: name, leads (归谁管), spec.domain (做什么), spec.notResponsible (不做什么), spec.dod (怎么算做好), skills, model, why, first_tasks, work_dir or ask. Leave id out for the newest draft of this chat.',
     parameters: {
       id: { type: 'string', description: 'The proposal id from propose_bot. Leave it out for the newest proposed Bot in this chat.' },
       name: { type: 'string', description: 'New name' },
