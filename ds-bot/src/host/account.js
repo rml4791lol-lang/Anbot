@@ -10,13 +10,16 @@ import { checkKey } from './providers.js'
 export const ACCOUNT_PROVIDER = 'anbot-account'
 const TOKEN_NAME = 'Anbot'
 // What is kept in DSH's credential store, never in the team's state: the session, the
-// email, and a record of the credential Anbot made (so signing out can remove it).
+// email, a record of the credential Anbot made (so signing out can remove it), the address
+// the route was made for, and, while a setup did not finish, why.
 const REF = 'ANBOT_ACCOUNT'
 export const ACCOUNT_REFS = Object.freeze({
   access: `${REF}_ACCESS`,
   refresh: `${REF}_REFRESH`,
   email: `${REF}_EMAIL`,
   token: `${REF}_TOKEN`,
+  route: `${REF}_ROUTE`,
+  pending: `${REF}_PENDING`,
 })
 const REQUEST_TIMEOUT_MS = 15_000
 const ACCOUNT_CACHE_MS = 30_000
@@ -24,7 +27,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 
 const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
-const refused = message => Object.assign(new Error(message), { code: 'bot/account' })
+// `expired` marks the one refusal that ends a sign-in: the service said so itself.
+const refused = (message, expired = false) => Object.assign(new Error(message), { code: 'bot/account', expired })
 
 function serviceOrigin(value) {
   const text = typeof value === 'string' ? value.trim() : ''
@@ -79,19 +83,31 @@ export function install(rt) {
     email: undefined,
     key: undefined,
     ownedToken: undefined,
+    route: undefined,
     modelReason: undefined,
   }
   // The account as the service last described it, the route as DSH last listed it, and how
   // the service shows a quota.
   let account
   let accountAt = 0
+  // The last read of the service failed, so no number of an earlier one is shown.
+  let unread = false
   let keyed = false
   let declared = []
   let quotaDisplay = { unit: 'tokens', perUnit: null }
   let loaded = false
   let signingIn = false
   let stepName = null
+  // One account action at a time: two sign-ins that overlap would each make a credential.
+  let turn = Promise.resolve()
+  const inTurn = (run) => {
+    const next = turn.then(run, run)
+    turn = next.catch(() => {})
+    return next
+  }
 
+  // A reading host (another DSH has this Bot team open) keeps nothing here and forgets nothing.
+  const writable = () => rt.readOnly?.() === undefined
   const credentials = () => rt.ctx.get?.('credentials')
   const readStored = async (ref) => {
     try {
@@ -100,11 +116,13 @@ export function install(rt) {
     } catch { return undefined }
   }
   const writeStored = async (ref, value) => {
+    if (!writable()) return
     const service = credentials()
     if (service?.set === undefined) throw refused('This DeepSeek Harness cannot keep a sign-in')
     await service.set(ref, value)
   }
   const forgetStored = async (refs) => {
+    if (!writable()) return
     const service = credentials()
     if (service?.unset === undefined) return
     await Promise.all(refs.map(ref => service.unset(ref).catch(() => {})))
@@ -116,6 +134,8 @@ export function install(rt) {
     session.access = await readStored(ACCOUNT_REFS.access)
     session.refresh = await readStored(ACCOUNT_REFS.refresh)
     session.email = await readStored(ACCOUNT_REFS.email)
+    session.route = await readStored(ACCOUNT_REFS.route)
+    session.modelReason = await readStored(ACCOUNT_REFS.pending)
     const record = await readStored(ACCOUNT_REFS.token)
     if (record !== undefined) {
       try {
@@ -125,14 +145,28 @@ export function install(rt) {
     }
   }
 
-  async function dropSession() {
+  // Why the models are not the account's yet. It is kept with the session, so that a
+  // restart does not call a setup that did not finish ready.
+  async function holdModels(reason) {
+    session.modelReason = reason
+    await writeStored(ACCOUNT_REFS.pending, reason)
+  }
+
+  // The sign-in is over and nothing of it is kept here. The route itself stays, so the Bots
+  // find their models again on the next sign-in. The record of the credential Anbot made
+  // stays when the service ended the sign-in: it cannot be removed without one, so the next
+  // sign-in finds the same credential and a sign-out removes it then.
+  async function release({ forgetCredential = false } = {}) {
     session.access = undefined
     session.refresh = undefined
     session.email = undefined
     session.key = undefined
-    session.ownedToken = undefined
+    session.modelReason = undefined
     account = undefined
-    await forgetStored(Object.values(ACCOUNT_REFS))
+    accountAt = 0
+    unread = false
+    if (forgetCredential) session.ownedToken = undefined
+    await forgetStored([ACCOUNT_REFS.access, ACCOUNT_REFS.refresh, ACCOUNT_REFS.email, ACCOUNT_REFS.pending, ...(forgetCredential ? [ACCOUNT_REFS.token] : [])])
   }
 
   const urlFor = path => `${config.baseUrl}${path}`
@@ -161,9 +195,12 @@ export function install(rt) {
   const step = name => { stepName = name }
 
   async function refreshSession() {
-    if (session.refresh === undefined) throw refused('The sign-in expired')
+    if (session.refresh === undefined) throw refused('The sign-in expired', true)
     const answer = await request('/api/account/session/refresh', { method: 'POST', body: { refresh_token: session.refresh } })
-    if (answer.status !== 200) throw refused('The sign-in expired')
+    // Only the service refusing the renewal ends the sign-in; a service that fails or
+    // answers strangely keeps it for the next read.
+    if (answer.status === 401 || answer.status === 403) throw refused('The sign-in expired', true)
+    if (answer.status !== 200) throw refused('The account service did not renew the sign-in')
     const access = tokenFrom(answer.body)
     if (access === undefined) throw refused('The account service did not renew the sign-in')
     session.access = access
@@ -177,7 +214,7 @@ export function install(rt) {
       await refreshSession()
       answer = await request(path, { ...options, bearer: session.access })
     }
-    if (answer.status === 401) throw refused('The sign-in expired')
+    if (answer.status === 401) throw refused('The sign-in expired', true)
     return answer
   }
 
@@ -236,7 +273,9 @@ export function install(rt) {
       if (answer.status !== 200 || typeof value !== 'string' || value === '') throw refused('The account service did not set the account up')
       session.key = value
     }
-    session.ownedToken = { id, created }
+    // A credential this installation made stays Anbot's when the service ended a sign-in in
+    // between: the list finds it again, and a sign-out still removes it.
+    session.ownedToken = { id, created: created || (session.ownedToken?.id === id && session.ownedToken.created === true) }
     await writeStored(ACCOUNT_REFS.token, JSON.stringify(session.ownedToken))
     return session.key
   }
@@ -251,41 +290,44 @@ export function install(rt) {
   }
 
   // The route in DSH: made the first time with the models the service lists, the default
-  // first; later sign-ins only bring its key back.
+  // first; later sign-ins only bring its key back. A route made for another address of the
+  // service (an older build) is made anew, so a new credential is never used against the
+  // old one.
   async function ensureRoute(key, ids) {
-    const view = await rt.providersView()
-    if (view?.providers?.some(provider => provider.id === ACCOUNT_PROVIDER)) {
-      await rt.setProviderKey(ACCOUNT_PROVIDER, key)
-      return
+    let present = (await rt.providersView())?.providers?.some(provider => provider.id === ACCOUNT_PROVIDER) === true
+    if (present && session.route !== undefined && session.route !== config.baseUrl && typeof rt.removeProvider === 'function') {
+      await rt.removeProvider(ACCOUNT_PROVIDER)
+      present = false
     }
-    // The route is born with one model: the default, or the first the service lists when
-    // the default is not among them.
-    const list = Array.isArray(ids) ? ids : []
-    const first = list.length > 0 && !list.includes(config.defaultModel) ? list[0] : config.defaultModel
-    await rt.addProvider({
-      custom: true,
-      provider: ACCOUNT_PROVIDER,
-      name: config.name,
-      baseURL: `${config.baseUrl}/v1`,
-      api: 'openai-completions',
-      models: [{ id: first }],
-      key,
-    })
+    if (present) {
+      await rt.setProviderKey(ACCOUNT_PROVIDER, key)
+    } else {
+      // The route is born with one model: the default, or the first the service lists when
+      // the default is not among them.
+      const list = Array.isArray(ids) ? ids : []
+      const first = list.length > 0 && !list.includes(config.defaultModel) ? list[0] : config.defaultModel
+      await rt.addProvider({
+        custom: true,
+        provider: ACCOUNT_PROVIDER,
+        name: config.name,
+        baseURL: `${config.baseUrl}/v1`,
+        api: 'openai-completions',
+        models: [{ id: first }],
+        key,
+      })
+    }
+    session.route = config.baseUrl
+    await writeStored(ACCOUNT_REFS.route, session.route)
   }
 
   // The user does not pick a model: the first Main Bot opens on the account's default model
   // unless it already runs on one, and the team default follows.
   async function applyDefaultModel(ids) {
     const ref = `${ACCOUNT_PROVIDER}/${config.defaultModel}`
-    if (ids === undefined) {
-      session.modelReason = 'The model list could not be read'
-      return
-    }
-    if (!ids.includes(config.defaultModel)) {
-      session.modelReason = 'The default model is not on this account'
-      return
-    }
+    if (ids === undefined) return holdModels('The model list could not be read')
+    if (!ids.includes(config.defaultModel)) return holdModels('The default model is not on this account')
     session.modelReason = undefined
+    await forgetStored([ACCOUNT_REFS.pending])
     rt.state.prefs ??= {}
     if (rt.state.prefs.defaultBotModel !== ref) {
       rt.state.prefs.defaultBotModel = ref
@@ -300,6 +342,7 @@ export function install(rt) {
   // and the models, then the account's quota is read. Each step is reported while it runs.
   async function prepare() {
     session.modelReason = undefined
+    await forgetStored([ACCOUNT_REFS.pending])
     step('models')
     const key = checkKey(await tokenKey())
     let ids
@@ -332,6 +375,7 @@ export function install(rt) {
     const secret = typeof code === 'string' ? code.trim() : ''
     if (!EMAIL.test(mail)) throw invalid('Enter an email address')
     if (secret === '') throw invalid('Enter the code')
+    await loadSession()
     signingIn = true
     step('code')
     try {
@@ -342,6 +386,10 @@ export function install(rt) {
       const data = answer.body?.data
       const access = tokenFrom(answer.body)
       if (access === undefined) throw refused('The account service did not start the sign-in')
+      // Another address than the one signed in: that account is signed out first, so the
+      // credential made for it is removed and nothing of it is used for this one. It waits
+      // for the code, so a wrong code costs the account that is signed in nothing.
+      if ((session.access !== undefined || session.refresh !== undefined) && session.email !== mail) await signOut()
       session.access = access
       session.refresh = typeof data?.refresh_token === 'string' && data.refresh_token !== '' ? data.refresh_token : undefined
       session.email = typeof data?.user?.email === 'string' && data.user.email !== '' ? data.user.email : mail
@@ -350,7 +398,7 @@ export function install(rt) {
       else await forgetStored([ACCOUNT_REFS.refresh])
       await writeStored(ACCOUNT_REFS.email, session.email)
       // The sign-in stands even when the setup after it fails; the status then says why.
-      await prepare().catch((error) => { session.modelReason = error?.message ?? String(error) })
+      await prepare().catch((error) => holdModels(error?.message ?? String(error)))
     } finally {
       step(null)
       signingIn = false
@@ -380,7 +428,7 @@ export function install(rt) {
       await authed(`/api/token/${String(session.ownedToken.id)}`, { method: 'DELETE' }).catch(() => {})
     }
     await rt.clearProviderKey?.(ACCOUNT_PROVIDER).catch(() => {})
-    await dropSession()
+    await release({ forgetCredential: true })
     return status()
   }
 
@@ -405,8 +453,18 @@ export function install(rt) {
         account = await self()
         await readQuotaDisplay().catch(() => {})
         accountAt = Date.now()
-      } catch {
-        await dropSession()
+        unread = false
+      } catch (error) {
+        // Only the service ending the sign-in ends it here, and the route's key goes with
+        // it so no Bot keeps using an account that is signed out. A service that cannot be
+        // reached or answers badly keeps everything: a refresh token cannot be made again
+        // without a new code, and a read that failed deletes nothing.
+        if (error?.expired === true && writable()) {
+          await rt.clearProviderKey?.(ACCOUNT_PROVIDER).catch(() => {})
+          await release()
+        } else {
+          unread = true
+        }
       }
     }
     await readRoute()
@@ -414,18 +472,21 @@ export function install(rt) {
   }
 
   function view() {
-    const signedIn = account !== undefined
+    // Signed in is what is kept of the session, not what the last read of the service said.
+    const signedIn = session.access !== undefined || session.refresh !== undefined
     const listed = declared.includes(config.defaultModel)
     const ready = signedIn && keyed && listed && session.modelReason === undefined
     const reason = !signedIn ? 'Sign in to your account'
       : !keyed ? 'The models are not connected yet'
         : session.modelReason ?? (listed ? undefined : 'The default model is not on this account')
+    const email = typeof account?.email === 'string' && account.email !== '' ? account.email : session.email
     return {
       configured: true,
       name: config.name,
       signedIn,
-      email: signedIn ? (typeof account.email === 'string' ? account.email : session.email ?? null) : null,
-      quota: signedIn ? quotaOf(account) : null,
+      email: signedIn ? email ?? null : null,
+      // What could not be read just now is null, never a number of an earlier read.
+      quota: signedIn && !unread && account !== undefined ? quotaOf(account) : null,
       model: { id: config.defaultModel, ref: `${ACCOUNT_PROVIDER}/${config.defaultModel}` },
       modelCount: declared.length,
       keyConfigured: keyed,
@@ -438,8 +499,8 @@ export function install(rt) {
   Object.assign(rt, {
     accountStatus: status,
     accountSendCode: sendCode,
-    accountSignIn: signIn,
-    accountPrepare: prepareAgain,
-    accountSignOut: signOut,
+    accountSignIn: input => inTurn(() => signIn(input)),
+    accountPrepare: () => inTurn(prepareAgain),
+    accountSignOut: () => inTurn(signOut),
   })
 }
