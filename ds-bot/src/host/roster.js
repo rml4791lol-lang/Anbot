@@ -505,12 +505,16 @@ export function install(rt) {
     // the user's own message waits behind still goes out: that turn is what answers it.
     if (greeting.afterUser !== true && bot.id === state.mainBotIds[0]) {
       delete bot.kickoff
-      await rt.save().catch((error) => { bot.kickoff = greeting; throw error })
+      await rt.save({ required: true }).catch((error) => { bot.kickoff = greeting; throw error })
       return false
     }
     delete bot.kickoff
     releasing.add(bot.id)
-    await rt.save().catch((error) => { releasing.delete(bot.id); throw error })
+    await rt.save({ required: true }).catch((error) => {
+      releasing.delete(bot.id)
+      bot.kickoff = greeting
+      throw error
+    })
     // A greeting the user's own message waits behind answers that message, so the Bot's model
     // is applied to the Session before it goes out, whoever releases the greeting (an
     // adoption, a key that was set, a Retry): the turn runs on the model the Bot was given,
