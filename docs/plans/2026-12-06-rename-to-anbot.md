@@ -165,7 +165,7 @@
 | 镜像标签 `ds-bot:test`、`ds-bot:dev-test`、`ds-bot:local`、`ds-bot:dev` | `anbot:*` |
 | 构建产物 `ds-bot-image`；任务输出 `ds_bot`、`RUN_DS_BOT` | `anbot-image`；`anbot`、`RUN_ANBOT` |
 | 编排里的服务名 `ds-bot` | `anbot` |
-| 打包文件 `ds-bot.tgz`、安装标记 `ds-bot.release` | `an-bot.tgz`、`an-bot.release`（`docker/dev-supervisor.mjs:65-66` 里写死的 `node_modules/ds-bot` 和 `ds-bot.release` 一起改） |
+| 打包文件 `ds-bot.tgz`、安装标记 `ds-bot.release` | `an-bot.tgz`、`an-bot.release`（`docker/dev-supervisor.mjs` 里写死的 `node_modules/ds-bot`、`ds-bot.release` 一起改） |
 | 标签 `agent/dsbot`、`reviewed-by/dsbot`，分类值 `dsbot` | `agent/anbot`、`reviewed-by/anbot`，`anbot`；标签在 GitHub 上就地改名，历史还挂在这 |
 
 ### 11. 用户看得见的名字
@@ -210,7 +210,7 @@
 | 情况 | 做法 |
 |---|---|
 | 从旧版本升上来的默认安装，数据还在 `~/.ds-bot` | 今天的默认位置已经是 `~/.anbot`（`app/src/place.mjs` 的 `DEFAULT_DATA_HOME`）；`defaultPlaces()` 只在 `~/.anbot` 不存在、而旧默认位置（`~/.ds-bot` 数据文件夹或 `~/DS Bot` 工作文件夹）还在时，才回退到旧位置。新版本第一次启动时，`locations.json` 记住的（`app/src/first-run.mjs` 的 `chooseLocations`）或回退到的数据目录还是 `~/.ds-bot`，而 `~/.anbot` 不存在，就用现成的搬数据逻辑（`app/src/move-data.mjs` 的 `copyData`：先在旁边拼出完整的一份，拼好了才改叫新名字）复制到 `~/.anbot`，核对清单，把 `locations.json` 改指新位置，再像「换个位置」那样自己重启。旧文件夹一个字节不动，留在原地当退路。`~/.anbot` 已经被占着就不搬，照旧用旧位置，在启动页上说一句（总指挥定，负责人可改）。 |
-| 位置不是旧默认名（用户自己选的，或升级前就已经在 `~/.anbot`） | 文件夹名字不是旧名，不搬，四步在原地做。原地改没有那份不动的旧文件夹当退路，所以动手之前先做同样能核对的备份（总指挥定，负责人可改）：给整个文件夹写清单；把四步会改名或改动内容的东西——`profiles/ds-bot`、Bot 浏览器的分区文件夹、名册、项目记录、位置记录、`locations.json`——各复制一份进 `archive/pre-anbot-rename-<时间>/`，逐个对清单，全对上才开始第一步。有一个对不上就什么都不改，照旧用旧名启动，在启动页上说一句。 |
+| 位置不是旧默认名（用户自己选的，或升级前就已经在 `~/.anbot`） | 文件夹名字不是旧名，不搬，四步在原地做。原地改没有那份不动的旧文件夹当退路，所以动手之前先做同样能核对的备份（总指挥定，负责人可改）。要改名或改动内容的东西在两个地方：数据文件夹里的（`profiles/ds-bot`、名册、项目记录、位置记录），和外壳数据里的（`locations.json`，以及 Electron 放 Bot 浏览器登录状态的分区文件夹）。两个地方各写一份清单（每个文件的相对路径、大小、sha256），把这些要动的东西各复制一份进数据文件夹的 `archive/pre-anbot-rename-<时间>/`（外壳数据来的放在它下面的 `shell/`，按原来的相对路径），复制完逐个对清单，全对上才开始第一步。有一个对不上就什么都不改，照旧用旧名启动，在启动页上说一句。 |
 
 复制的时候同时做三件事，这是「能核对的备份」：
 
@@ -218,7 +218,7 @@
 2. 复制完逐个文件对清单，全对上才算搬完；有一个对不上就停下，不动旧文件夹。
 3. 写一页 `RESTORE.txt`，按顺序：把新文件夹挪到一边；从挪到一边的文件夹里的 `archive/pre-anbot-rename-<时间>/` 把 `locations.json` 放回外壳数据；装回上一个版本——它打开的是没动过的旧文件夹。
 
-原地改的那条路写的是原地版的 `RESTORE.txt`，按顺序：把改过名的文件夹和文件改回旧名（`profiles/anbot` 改回 `profiles/ds-bot`，Bot 浏览器的分区文件夹改回旧名）；从 `archive/pre-anbot-rename-<时间>/` 把改过内容的那几份放回原处；装回上一个版本。
+原地改的那条路写的是原地版的 `RESTORE.txt`，按顺序：把改过名的文件夹和文件改回旧名（数据文件夹里的 `profiles/anbot` 改回 `profiles/ds-bot`，外壳数据里 Bot 浏览器的分区文件夹改回旧名）；从 `archive/pre-anbot-rename-<时间>/` 把改过内容的那几份放回原处，外壳数据来的（`shell/` 下的）放回外壳数据；装回上一个版本。
 
 在改 `locations.json` 之前，先把它复制进 `archive/pre-anbot-rename-<时间>/`：退回去的时候要把它放回外壳数据（上一个版本先读它，读不到时又会先认已经存在的 `~/.anbot`）。默认安装时，真正能回去的是那个原封不动的旧文件夹——新版本不再写它；新位置这份副本（带 `archive/` 里的清单）是第二份，供核对和找回单个文件。
 
@@ -272,7 +272,7 @@
 | 旧团队原样搬过去 | 同一次升级里看：名册、群、工单、目标、任务、会话都还在，每个 Bot 的 id 不变 |
 | 环境变量别名 | 跑别名测试：改名后仍读到 `DSBOT_LINK_DATA`、`DS_BOT_SECRETS_PASSPHRASE`、`DS_BOT_SECRETS_PASSPHRASE_FILE` |
 | 手机端 | 新包装得上、扫得上码；`dsbot://` 的链接还能打开新应用 |
-| 退路 | 搬数据的：在旧数据文件夹的副本上装上一个版本，确认它打开的是这份原封不动的旧文件夹。原地的：在数据文件夹的副本上照原地版的 `RESTORE.txt` 走一遍，装回上一个版本，确认数据文件夹和备份清单逐个对得上 |
+| 退路 | 搬数据的：在旧数据文件夹的副本上装上一个版本，确认它打开的是这份原封不动的旧文件夹。原地的：把数据文件夹和外壳数据各复制一份到台架上（外壳数据用 `ANBOT_SHELL_DATA` 指向副本，`app/src/legacy.mjs`），照原地版的 `RESTORE.txt` 走一遍，装回上一个版本，确认两个地方除 `archive/` 以外的文件和备份清单逐个对得上 |
 
 台架用的是副本，不碰任何人正在用的数据。
 
@@ -291,3 +291,4 @@
 - 2026-12-06：初版。总指挥起草，负责人可以改。
 - 2026-12-06：按审阅意见修：旧团队原样搬，不建也不删 Bot；补旧环境变量名单、配置名和包名、浏览器 v2 的搬法、数据搬的顺序与退路；更正频道数、安装标记和合并选项。
 - 2026-12-06：按第二轮评审意见修：原地改名的那条路也先做能核对的备份，并写原地版的 `RESTORE.txt`，验收的「退路」两条路各验一次；频道数写明是 66 个完整名字加一个拼接前缀；更正安装标记那处脚本的写法、旧应用标识带着的名字、Super-agent 层对表的标题。
+- 2026-12-06：按第三轮评审意见修：原地备份写明分两个地方各有一份清单（数据文件夹、外壳数据），外壳数据来的副本放在 `shell/` 下；原地版的 `RESTORE.txt` 和「退路」的验收都带上外壳数据，核对时除去 `archive/` 自己。
