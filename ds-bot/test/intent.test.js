@@ -156,19 +156,20 @@ test("the reader's records are read back after a restart, with the card", async 
   assert.deepEqual(stored.map(event => event.ignorable === true), [false, true, true])
   // Read into a session again, the task is still a card, with the correction on it.
   const restored = dshSession.Session.create(dshSession.SessionId('anbot'), stored)
-  const item = intentItemOf(restored.snapshotEvents()[1], rt.state.intents)
+  const item = intentItemOf(restored.snapshotEvents().find(event => event.type === 'plugin:anbot/intent'), rt.state.intents)
   assert.equal(item.kind, 'intent')
   assert.equal(item.wants, '整理一页进度报告')
   assert.deepEqual(item.corrections, ['不是本周，是下周'])
 })
 
 test('without a session to write to, a correction is kept and nothing is logged', async t => {
-  const { rt, warns, step } = setup(t)
+  const { rt, session, warns, step } = setup(t)
   await step()
   rt.resolveAgent = async () => ({})
   await rt.intentCorrect({ intentId: Object.values(rt.state.intents)[0].id, text: '不是本周，是下周' })
   assert.deepEqual(Object.values(rt.state.intents)[0].corrections, ['不是本周，是下周'])
   assert.equal(warns.filter(line => line.includes('did not reach the session')).length, 0)
+  assert.equal(session.snapshotEvents().filter(event => event.type === 'plugin:anbot/intent-correction').length, 0)
 })
 
 test('a session that cannot keep the record loses the line, not the turn', async t => {
