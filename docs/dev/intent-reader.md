@@ -50,8 +50,9 @@ owns the trigger, the call, the fixed shape, the record, the cap and the work at
 - Focused: `test/intent.test.js` covers chat/no card, six fields, unreadable, failed call,
   roster/lead, per-turn, group/subagent/task/professional, off/cap/read-only, correction
   on open and closed works, the four channel endpoints and `task-detail.intent`. It writes
-  into a real DSH session, and runs DSH's own `validateStoredEvents` over the log after a
-  read and a correction, which is the check a start makes when it reads the chat back.
+  into a real DSH session, with a real user message ahead of the record, and reads the log
+  as a start does: DSH's own `validateStoredEvents` over it, then into a session again,
+  where the task is still a card.
 - End to end: run the bench smoke command from `AGENTS.md` with free ports. The reader
   adds one model call to each user message in a Main Bot's private chat, so `settle()`
   takes slightly longer; the smoke's step timeout is unchanged.

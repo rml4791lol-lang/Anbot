@@ -520,7 +520,7 @@
 | `intent-set`（写） | `{ on?, tokensPerDay? }` | 同 `intent-config` 的全局部分 |
 | `intent-correct`（写，只走用户通道） | `{ intentId, text }` | `{ intent, correction: { text, at } }` |
 
-工单（`state.works[id]`）带上 `intent`：上面六项加 `id`、`at`、`sessionId`、`tokens`、`corrected`、`corrections`。会话里的 `intent` 事件在 `chat` 接口里变成一条 `kind: 'intent'` 的部件（闲聊和读不懂没有部件，只有事件）；纠正另记一条 `intent-correction` 事件，部件上的 `corrected`/`corrections` 从当前记录读。
+工单（`state.works[id]`）带上 `intent`：上面六项加 `id`、`at`、`sessionId`、`tokens`、`corrected`、`corrections`。会话里的 `plugin:anbot/intent` 记录在 `chat` 接口里变成一条 `kind: 'intent'` 的部件（闲聊和读不懂没有部件，只有记录）；纠正另记一条 `plugin:anbot/intent-correction` 记录，部件上的 `corrected`/`corrections` 从当前记录读。两条都是 DSH 的插件记录（`appendPluginRecord` 写入，带 `ignorable: true`），不能用插件自己的裸事件类型：那样写的时候收得下，下次启动整份记录读不回来（#152）。
 
 ## Plan（套餐）
 

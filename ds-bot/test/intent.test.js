@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import * as dshSession from '@deepseek-ai/dsh-session'
+import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { validateStoredEvents } from '@deepseek-ai/dsh-session-persistence'
 import { createRuntime } from '../index.js'
 import { INTENT_DAILY_TOKENS, install, intentConfigOf, intentUsedToday, parseIntentOutput } from '../src/host/intent.js'
@@ -49,12 +50,11 @@ function setup(t, options = {}) {
   const calls = []
   const saves = []
   const warns = []
-  // A real DSH session, so the reader writes into the log a start reads back. `events` shows
-  // that log behind the user message a step commits by hand.
+  // A real DSH session, so the reader writes into the log a start reads back. `events` is
+  // that log, read each time it is asked for.
   const session = options.session ?? dshSession.Session.create(dshSession.SessionId('anbot'))
-  const committed = []
-  const log = () => [...committed, ...(session.snapshotEvents?.() ?? [])]
-  const events = new Proxy(committed, { get: (target, key) => Reflect.get(log(), key, log()) })
+  const log = () => session.snapshotEvents?.() ?? []
+  const events = new Proxy([], { get: (target, key) => Reflect.get(log(), key, log()) })
   ctx.llm = {
     resolveModelInfo: async () => ({ defaultMaxTokens: 4096 }),
     async *stream(args) {
@@ -94,7 +94,12 @@ function setup(t, options = {}) {
   const hook = (ctx.listeners.get('agent/pre-step') ?? [])[installEvents.length]
   const message = (text = '帮我整理一页报告', id = 'm1') => ({ role: 'user', content: [{ type: 'text', text }], source: { kind: 'user' }, id })
   const step = async (payload = {}) => {
-    const messages = payload.messages ?? [message()]
+    // A recorded turn's user message is a real one, committed to the real session as DSH
+    // commits it, so the log shows the order a start reads back.
+    const user = options.recordUser === true && payload.messages === undefined
+      ? createUserMessage({ content: [{ type: 'text', text: message().content[0].text }], source: { kind: 'user' } })
+      : undefined
+    const messages = payload.messages ?? (user === undefined ? [message()] : [user])
     const decision = await hook({
       agent: { id: 'anbot', session },
       turn: 1,
@@ -103,11 +108,11 @@ function setup(t, options = {}) {
       signal: new AbortController().signal,
       ...payload,
     }, async () => ({ kind: 'enter', messages: payload.messages ?? [] }))
-    // The turn commits its user message after the pre-step; the reader's event waits
+    // The turn commits its user message after the pre-step; the reader's record waits
     // for it, as in DSH.
-    const user = messages.find(item => item.source?.kind === 'user') ?? messages[0]
-    const userEvent = { type: 'user/message', data: user, seq: events.length }
-    if (options.recordUser === true) committed.push(userEvent)
+    const userEvent = user === undefined
+      ? { type: 'user/message', data: messages.find(item => item.source?.kind === 'user') ?? messages[0], seq: events.length }
+      : session.append('user/message', user, { surfaceOp: 'append' })
     for (const listener of ctx.listeners.get('session/event') ?? []) listener(session, userEvent)
     await new Promise(resolve => setImmediate(resolve))
     return decision
@@ -132,23 +137,38 @@ test('ordinary chat is one line in the log and no card', async t => {
   assert.equal(rt.state.intent.used, 420)
 })
 
-test('the intent event lands after the user message it read', async t => {
+test('the intent record lands right after the user message it read', async t => {
   const { events, step } = setup(t, { recordUser: true })
   await step()
-  assert.equal(events[0].type, 'user/message', 'the user message is the turn\'s first event here')
-  assert.equal(events.at(-1).type, 'plugin:anbot/intent', 'the card waits for the message and lands after it')
+  assert.deepEqual(Array.from(events, event => event.type), ['user/message', 'plugin:anbot/intent'])
+  assert.equal(events[1].seq, events[0].seq + 1, 'the card waits for the message and lands after it')
 })
 
-test("the reader's lines are records DSH reads back after a restart", async t => {
-  const { rt, session, step } = setup(t)
+test("the reader's records are read back after a restart, with the card", async t => {
+  const { rt, session, step } = setup(t, { recordUser: true })
   await step()
   await rt.intentCorrect({ intentId: Object.values(rt.state.intents)[0].id, text: '不是本周，是下周' })
   // The log as a start reads it from disk. DSH's own check of a stored log refuses a type
   // it does not know unless the record is ignorable.
   const stored = JSON.parse(JSON.stringify(session.snapshotEvents()))
   assert.equal(validateStoredEvents({ id: 'anbot', version: 4 }, stored), stored)
-  assert.deepEqual(stored.map(event => event.type), ['plugin:anbot/intent', 'plugin:anbot/intent-correction'])
-  assert.deepEqual(stored.map(event => event.ignorable), [true, true])
+  assert.deepEqual(stored.map(event => event.type), ['user/message', 'plugin:anbot/intent', 'plugin:anbot/intent-correction'])
+  assert.deepEqual(stored.map(event => event.ignorable === true), [false, true, true])
+  // Read into a session again, the task is still a card, with the correction on it.
+  const restored = dshSession.Session.create(dshSession.SessionId('anbot'), stored)
+  const item = intentItemOf(restored.snapshotEvents()[1], rt.state.intents)
+  assert.equal(item.kind, 'intent')
+  assert.equal(item.wants, '整理一页进度报告')
+  assert.deepEqual(item.corrections, ['不是本周，是下周'])
+})
+
+test('without a session to write to, a correction is kept and nothing is logged', async t => {
+  const { rt, warns, step } = setup(t)
+  await step()
+  rt.resolveAgent = async () => ({})
+  await rt.intentCorrect({ intentId: Object.values(rt.state.intents)[0].id, text: '不是本周，是下周' })
+  assert.deepEqual(Object.values(rt.state.intents)[0].corrections, ['不是本周，是下周'])
+  assert.equal(warns.filter(line => line.includes('did not reach the session')).length, 0)
 })
 
 test('a session that cannot keep the record loses the line, not the turn', async t => {

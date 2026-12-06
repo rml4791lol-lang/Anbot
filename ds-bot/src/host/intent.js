@@ -208,8 +208,9 @@ export function install(rt) {
   // Both lines are plugin records, which DSH marks ignorable as it writes them, so a start
   // still reads the chat back. A line that cannot be written is missed, never the turn.
   async function record(session, type, entry) {
+    if (session === undefined || typeof dshSession.appendPluginRecord !== 'function') return
     try {
-      dshSession.appendPluginRecord?.(session, type, entry)
+      dshSession.appendPluginRecord(session, type, entry)
     } catch (error) {
       rt.warn?.('ds-bot: the intent record did not reach the session: %s', error)
     }
