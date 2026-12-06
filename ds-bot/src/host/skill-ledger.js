@@ -409,12 +409,17 @@ export function install(rt) {
       .sort((a, b) => b.at.localeCompare(a.at) || b.turn - a.turn)
     const missed = mine.filter(turn => missesOf(turn).length > 0)
     const proficiency = new Map(proficiencyOf(mine).map(skill => [skill.name, skill]))
-    const row = turn => ({ ...turn, missed: missesOf(turn), notOffered: notOfferedOf(turn) })
+    // The work's number as the Bots quote it (#W3), for a turn that did one.
+    const row = (turn) => {
+      const ref = turn.ticketId === null ? undefined : rt.workRefOf?.(turn.ticketId)
+      return { ...turn, missed: missesOf(turn), notOffered: notOfferedOf(turn), workRef: typeof ref === 'string' && ref !== '' ? `#${ref}` : null }
+    }
     return {
       botId,
       turns: mine.length,
       missed: missed.length,
       since: mine.at(-1)?.at ?? null,
+      min: SKILL_PROFICIENCY_MIN,
       rows: mine.slice(0, SKILL_LEDGER_ROWS).map(row),
       missedRows: missed.slice(0, SKILL_LEDGER_ROWS).map(row),
       // The most used come first, then the most missed, then by name.

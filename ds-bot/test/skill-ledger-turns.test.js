@@ -446,6 +446,11 @@ test('the page read lists the newest turns, the missed ones apart, and one line 
   assert.equal(page.rows[2].needed, 'yes')
   assert.equal(page.rows[2].basis, 'rule')
   assert.equal(page.rows[2].ticketId, 'm1')
+  // The page names the work as the Bots quote it, and says how many judged uses a
+  // proficiency number takes.
+  assert.equal(page.rows[2].workRef, `#${rt.workRefOf('m1')}`)
+  assert.equal(page.rows[0].workRef, null)
+  assert.equal(page.min, SKILL_PROFICIENCY_MIN)
   const skills = Object.fromEntries(page.skills.map(skill => [skill.name, skill]))
   assert.deepEqual(skills.alpha, { name: 'alpha', offered: 3, used: 2, expected: 1, missed: 0, notOffered: 0, samples: 1, successes: 1, lower: null })
   assert.deepEqual(skills.beta, { name: 'beta', offered: 3, used: 1, expected: 1, missed: 1, notOffered: 0, samples: 0, successes: 0, lower: null })
