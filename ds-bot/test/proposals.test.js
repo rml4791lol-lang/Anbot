@@ -371,7 +371,7 @@ test('a local agent is the user’s own choice: it must be on the card as the on
 })
 
 test('a skill the catalog does not have is refused when the draft is submitted, not when the user agrees', async (t) => {
-  const { tool, call, state, liveSkills, stop } = start()
+  const { tool, state, liveSkills, stop } = start()
   t.after(stop)
   liveSkills()
   const answer = await tool('propose_bot', DRAFT)

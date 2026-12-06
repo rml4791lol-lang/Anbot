@@ -22,14 +22,17 @@ export const PROPOSAL_TASK_TEXT_MAX = 300
 export const PROPOSAL_NAME_MAX = 40
 // The three fields of the job contract the card reads at a glance.
 const GLANCE = ['domain', 'notResponsible', 'dod']
-// How a change is named on the card, in the order the card shows the parts.
+// How a change is named on the card, in the order the card shows the parts. A label is the
+// card's own English key: the client translates it, so the list is checked against the
+// dictionaries (test/i18n.test.js).
 const SHOWN = [
   ['name', 'Name'], ['leads', 'Lead'], ['spec.domain', 'Does'], ['spec.notResponsible', 'Does not'],
   ['spec.dod', 'What counts as done'], ['spec.inputs', 'Inputs'], ['spec.deliverables', 'Deliverables'],
   ['spec.escalation', 'Escalation'], ['spec.stopRules', 'Stop rules'], ['skills', 'Skills'],
-  ['model', 'Its model'], ['why', 'Why'], ['firstTasks', 'First two tasks'], ['workDir', 'Working folder'],
+  ['model', 'Its model'], ['why', 'Why this way'], ['firstTasks', 'First two orders'], ['workDir', 'Working folder'],
   ['ask', 'Yours to decide'],
 ]
+export const PROPOSAL_PARTS = Object.freeze(SHOWN.map(([, label]) => label))
 const own = (table, key) => (table != null && Object.hasOwn(table, key) ? table[key] : undefined)
 const refusal = message => Object.assign(new Error(message), { code: 'bot/invalid' })
 const stale = message => Object.assign(new Error(message), { code: 'bot/stale' })
