@@ -721,9 +721,12 @@ test('a first Main Bot whose model could not be saved is left as it was, and tak
   const chief = (await call('state', {})).value.mainBotId
   const save = rt.save
   let refuse = true
+  const asked = []
   // The first save that would carry the new model is refused, as one is when another dsh
-  // takes the team's lock in that moment.
-  rt.save = async () => {
+  // takes the team's lock in that moment. A plain save is not refused by a window that
+  // cannot write: it answers without writing anything, so the adoption asks for a required one.
+  rt.save = async (options) => {
+    if (rt.botOf(chief)?.model !== undefined) asked.push(options)
     if (refuse && rt.botOf(chief)?.model !== undefined) {
       refuse = false
       throw Object.assign(new Error('another dsh holds this Bot team'), { code: 'ELOCKLOST' })
@@ -735,10 +738,57 @@ test('a first Main Bot whose model could not be saved is left as it was, and tak
   assert.equal(rt.botOf(chief).model, undefined)
   assert.ok(rt.botOf(chief).kickoff !== undefined)
   assert.ok(warnings.some(line => /not applied/.test(line)))
+  assert.ok(asked.length > 0 && asked.every(options => options?.required === true), `saves asked: ${JSON.stringify(asked)}`)
   // The team on disk still has no model for it; the next listing of the catalog adopts again.
   assert.equal(JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief].model, undefined)
   await call('models', {})
   assert.equal((await botIn(call, chief)).model, 'deepseek/deepseek-v4-flash')
+})
+
+test('a first Main Bot is left as it was when the team\'s lock is taken between its look and its save', async (t) => {
+  const { call, stop, home, warnings } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const save = rt.save
+  const readOnly = rt.readOnly
+  let taken = false
+  let refused = false
+  // The lock goes to another dsh while the Bot is given its model. The store then refuses a
+  // required save, and answers a plain one without writing anything.
+  rt.readOnly = () => (taken ? 'Another dsh has this Bot team open' : readOnly())
+  rt.save = async (options) => {
+    if (rt.botOf(chief)?.model !== undefined && !refused) {
+      refused = true
+      taken = true
+      if (options?.required !== true) return undefined
+      throw new Error('This host cannot save the Bot team: Another dsh has this Bot team open')
+    }
+    return save(options)
+  }
+  await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
+  await settle()
+  assert.equal(rt.botOf(chief).model, undefined)
+  assert.ok(rt.botOf(chief).kickoff !== undefined)
+  assert.ok(warnings.some(line => /not applied/.test(line)))
+  assert.equal(JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief].model, undefined)
+  // The lock back, the next listing of the catalog adopts.
+  taken = false
+  await call('models', {})
+  assert.equal((await botIn(call, chief)).model, 'deepseek/deepseek-v4-flash')
+})
+
+test('a greeting that answers the user is sent with the Bot\'s model applied, whoever releases it', async (t) => {
+  const { call, stop, sent, selected } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  // A repair card's Retry releases what is held without applying a model first: the release
+  // applies it itself, so the turn does not start on the route the Session had.
+  rt.botOf(chief).model = 'deepseek/deepseek-v4-flash'
+  rt.botOf(chief).kickoff = { afterUser: true, text: 'hello?' }
+  assert.equal(await rt.releaseKickoff(rt.botOf(chief)), true)
+  await until(() => sent.length > 0)
+  assert.deepEqual(selected.filter(({ sessionId }) => sessionId === chief).map(({ model }) => model), ['deepseek-v4-flash'])
+  assert.equal(sent[0].message.source.role, 'kickoff')
 })
 
 test('the first Main Bot does not hold what reads the catalog while it waits for its model', async (t) => {
