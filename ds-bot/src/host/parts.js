@@ -17,7 +17,7 @@
 import { randomUUID } from 'node:crypto'
 import { LlmError, createAssistantMessage, createSystemMessage, createUserMessage, isContextWindowExceededError } from '@deepseek-ai/dsh-llm'
 import { openTurnAt } from './btw.js'
-import { HANDOFF_ACK, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, isSilentTurnText, REPLY_KIND, SOURCE_KIND } from './constants.js'
+import { HANDOFF_ACK, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, INTENT_RECORD, isSilentTurnText, REPLY_KIND, SOURCE_KIND } from './constants.js'
 import { assembleLlmStream } from './models.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
 import { CHECKPOINT_PROMPT, STEWARD_SYSTEM, checkpointCount, checkpointTail, checkpointTailNote, checkpointText, linesFor, parseDecision, selectRetainedRange, stewardRequest } from './steward.js'
@@ -172,7 +172,7 @@ export function historyEntry(event, group) {
 // record, so a card read again shows the latest words.
 export function intentItemOf(event, intents) {
   const data = event?.data ?? {}
-  if (event?.type !== 'intent' || data.kind !== 'task') return undefined
+  if (event?.type !== INTENT_RECORD || data.kind !== 'task') return undefined
   const stored = intents !== null && typeof intents === 'object' ? intents[data.id] : undefined
   const corrections = Array.isArray(stored?.corrections) ? stored.corrections.filter(text => typeof text === 'string') : []
   return {
@@ -2787,7 +2787,7 @@ export function install(rt) {
         }
         continue
       }
-      if (event.type === 'intent') {
+      if (event.type === INTENT_RECORD) {
         const item = intentItemOf(event, state.intents)
         if (item !== undefined) stamp(event, item)
         continue
