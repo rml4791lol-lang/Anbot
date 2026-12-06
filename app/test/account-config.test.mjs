@@ -35,6 +35,16 @@ test('a good config is normalized; a missing one is nothing; a bad one is refuse
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
+test('the models a configuration lists are parsed, de-duplicated and checked against the default', () => {
+  const base = { name: 'Anbot', baseUrl: 'https://account.example', defaultModel: 'm1' }
+  assert.deepEqual(parseAccountConfig(JSON.stringify({ ...base, models: [' m1 ', 'm2', 'm1'] })), { ...base, models: ['m1', 'm2'] })
+  assert.equal('models' in parseAccountConfig(JSON.stringify(base)), false)
+  assert.throws(() => parseAccountConfig(JSON.stringify({ ...base, models: 'm1' })), /lists its models as an array of ids/)
+  assert.throws(() => parseAccountConfig(JSON.stringify({ ...base, models: ['m1', ''] })), /lists its models as an array of ids/)
+  assert.throws(() => parseAccountConfig(JSON.stringify({ ...base, models: ['m1', 7] })), /lists its models as an array of ids/)
+  assert.throws(() => parseAccountConfig(JSON.stringify({ ...base, models: ['m2'] })), /The default model must be one of the listed models/)
+})
+
 test('the only value the Host sees is ANBOT_ACCOUNT, the normalized JSON', () => {
   const config = { name: 'Anbot', baseUrl: 'https://account.example', defaultModel: 'm1' }
   assert.equal(accountEnvValue(config), JSON.stringify(config))
