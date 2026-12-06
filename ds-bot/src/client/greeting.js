@@ -1,8 +1,13 @@
 // The first screen of the first Main Bot: a greeting and one way forward. Where the app
 // carries an account service, a Bot without a model opens here instead of on the model
 // card: the Bot says who it is, the user signs in with an email and a code inside the chat,
-// and the line under it shows what the host is doing, step by step, until the models and
-// the quota are set up. "Use my own model" shows the model card as it was.
+// and the line under it shows what the host is doing, step by step, until the models and the
+// quota are set up. "Use my own model" shows the model card as it was. Once the Bot can run,
+// its chat opens on the same hello with three ways to start (`Home`): local text, no model call.
+// The way into the sign-in is shown whatever the conversation holds; the home greeting and the
+// card that says the setup is done belong to the conversation nothing was said in yet. Every
+// card sits in the dock above the composer, at the bottom of the column; the first message
+// takes the greeting away.
 import { createElement as h, useEffect, useState, useSyncExternalStore } from 'react'
 import { hostText, language, t } from './i18n.js'
 import { CloseIcon } from './icons.js'
@@ -76,11 +81,25 @@ const STEP_ORDER = ['code', 'models', 'quota']
 const rich = (text) => text.split(/(\*\*[^*]+\*\*)/u).filter(part => part !== '')
   .map((part, index) => part.startsWith('**') ? h('strong', { key: index }, part.slice(2, -2)) : part)
 
+// A chip of the greeting, and one that puts its words into the composer for the user to send.
+const chip = (label, run) => h('button', { type: 'button', className: 'bt-model-chip', onClick: run }, label)
+const starterOf = (actions, sessionId) => (text) => chip(text, () => actions.draftPrompt?.(sessionId, text))
+// The cards of the first screen sit in the dock above the composer, at the bottom of the column.
+// The dock is not centred with the composer: that was tried, and the owner chose the low place.
+const DOCK = { className: 'bt-model-dock' }
+// The pick reads as the Bot's own message, as the model card does.
+const bubbleOf = (bot, ...paragraphs) => h('div', { className: 'bt-astack', 'data-lead': '' },
+  h('div', { className: 'bt-msg' }, h('div', { className: 'bt-msg-line' }, h(BotMark, { bot, size: 22 }),
+    h('div', { className: 'bt-bubble bt-greet-bubble' }, paragraphs.map((children, index) => h('p', { key: index }, children))))))
+const chips = (...buttons) => h('div', { className: 'bt-model-chips', role: 'group', 'aria-label': t('Next step') }, ...buttons)
+
 // The stage a chat opens on when the greeting mounts: a sign-in that is on keeps its step, and
 // a sign-in whose models are not set up opens on the way to try them again.
 const openingStage = (status) => status?.signedIn !== true ? 'greet' : status.step != null ? 'signing' : status.ready === true ? 'ready' : 'issue'
 
-export function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
+// `blank`: whether nothing was said in the conversation yet. The sign-in is shown either way;
+// the card that says the setup is done belongs to the blank conversation alone.
+export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank = true }) {
   const status = useAccount(account)
   const [stage, setStage] = useState(() => openingStage(status))
   const [email, setEmail] = useState('')
@@ -183,17 +202,12 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
   }
   const close = () => { setError(''); setStage('greet') }
   const hello = t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name })
-  // The pick reads as the Bot's own message, as the model card does.
-  const bubble = (...paragraphs) => h('div', { className: 'bt-astack', 'data-lead': '' },
-    h('div', { className: 'bt-msg' }, h('div', { className: 'bt-msg-line' }, h(BotMark, { bot, size: 22 }),
-      h('div', { className: 'bt-bubble bt-greet-bubble' }, paragraphs.map((children, index) => h('p', { key: index }, children))))))
-  const chips = (...buttons) => h('div', { className: 'bt-model-chips', role: 'group', 'aria-label': t('Next step') }, ...buttons)
-  const chip = (label, run) => h('button', { type: 'button', className: 'bt-model-chip', onClick: run }, label)
+  const bubble = (...paragraphs) => bubbleOf(bot, ...paragraphs)
   const line = (settled, ...children) => h('div', { className: 'bt-greet-line', role: 'status', ...(settled ? { 'data-settled': '' } : { 'data-busy': '' }) }, ...children)
-  const starter = (text) => chip(text, () => actions.draftPrompt?.(sessionId, text))
+  const starter = starterOf(actions, sessionId)
 
   if (stage === 'greet') {
-    return h('div', { className: 'bt-model-dock' },
+    return h('div', DOCK,
       bubble(rich(hello), t('I have a team of Bots that do the work for you.'), t('One step before we start: sign in to your account, and your models and quota are set up for you.')),
       chips(
         h('button', { type: 'button', className: 'bt-q-submit', onClick: () => setStage('login') }, t('Sign in to your account')),
@@ -201,7 +215,7 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
   }
   if (stage === 'login') {
     const mail = sentTo === ''
-    return h('div', { className: 'bt-model-dock' },
+    return h('div', DOCK,
       bubble(rich(hello)),
       h('div', { className: 'bt-q bt-greet-login', role: 'group', 'aria-label': t('Sign in to your account') },
         h('div', { className: 'bt-q-head' },
@@ -235,22 +249,23 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
   }
   if (stage === 'signing') {
     const index = Math.max(0, STEP_ORDER.indexOf(status.step))
-    return h('div', { className: 'bt-model-dock' },
+    return h('div', DOCK,
       bubble(rich(hello)),
       line(false, h(StarCluster, { count: index + 1, running: true }), h('span', { className: 'bt-greet-now' }, t(STEP_WORDS[STEP_ORDER[index]]))))
   }
   if (stage === 'issue') {
-    return h('div', { className: 'bt-model-dock' },
+    return h('div', DOCK,
       line(true, h(StarCluster, { count: 3 }), h('span', { className: 'bt-greet-now' }, t('The models could not be set up'))),
       bubble(t('You are signed in, but the models and the quota did not get set up.'), h('span', { className: 'bt-greet-reason' }, error || hostText(status.reason ?? ''))),
       chips(
         h('button', { type: 'button', className: 'bt-q-submit', disabled: busy, onClick: () => { void retry() } }, busy ? t('Trying…') : t('Try again')),
         h('button', { type: 'button', className: 'bt-model-chip bt-model-chip-quiet', onClick: onOwn }, t('Use my own model'))))
   }
+  if (!blank) return null
   const served = (roster?.models ?? []).find(model => model.ref === status.model?.ref)
   const model = served?.name ?? status.model?.id ?? ''
   const quota = quotaText(status.quota)
-  return h('div', { className: 'bt-model-dock' },
+  return h('div', DOCK,
     // The line says only what was read: the quota is named when a number of it is shown.
     line(true, h(StarCluster, { count: 3 }), h('span', { className: 'bt-greet-now' }, t(quota === '' ? 'Your models are set up' : 'Your models and quota are set up'))),
     bubble(
@@ -258,6 +273,19 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
         ? 'All set. You are on **{model}**. Tell me the first thing you want to do.'
         : 'All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.', { model, quota })),
       ...(quota === '' ? [t('The quota could not be read just now.')] : [])),
+    chips(
+      starter(t('Look something up for me')),
+      starter(t('Create a Bot that writes my copy')),
+      chip(t('Open the workbench'), () => actions.selectPanel?.('workbench'))))
+}
+
+// The first Main Bot's chat once it can run, while nothing was said in it: its greeting as a
+// message of its own, and three ways to start. The words are the greeting's; nothing is asked
+// of a model.
+export function Home({ bot, sessionId, actions }) {
+  const starter = starterOf(actions, sessionId)
+  return h('div', DOCK,
+    bubbleOf(bot, rich(t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name })), t('I have a team of Bots that do the work for you.')),
     chips(
       starter(t('Look something up for me')),
       starter(t('Create a Bot that writes my copy')),
