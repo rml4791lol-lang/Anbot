@@ -19,6 +19,10 @@ names a relay, a token or a key. What is decided is in `docs/plans/2026-12-06-st
 
 A build without the config file carries no account service and shows the model card as before.
 
+- When the packaged configuration lists models, the route exists from the first start
+  without a key; its models are listed as needing one until the key is set; the first screen
+  asks for the key, or for a sign-in where the account service is set up.
+
 ## Run it
 
 - Unit tests: `ds-bot/test/account.test.js` (the service mocked: code, sign-in, token, models,

@@ -20,6 +20,7 @@ export const ACCOUNT_REFS = Object.freeze({
 })
 const REQUEST_TIMEOUT_MS = 15_000
 const ACCOUNT_CACHE_MS = 30_000
+const MAX_MODELS = 500
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 
@@ -39,8 +40,23 @@ function serviceOrigin(value) {
   throw invalid('The account service address must be an https:// address, except for a local test server')
 }
 
-// The packaged config as it travels: { name, baseUrl, defaultModel }. A missing value means
-// no account service; a present but malformed one is refused rather than half used.
+const accountModels = (value, defaultModel) => {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) throw invalid('The account configuration lists its models as an array of ids')
+  const models = []
+  for (const entry of value) {
+    const id = typeof entry === 'string' ? entry.trim() : ''
+    if (id === '') throw invalid('The account configuration lists its models as an array of ids')
+    if (!models.includes(id)) models.push(id)
+  }
+  const kept = models.slice(0, MAX_MODELS)
+  if (!kept.includes(defaultModel)) throw invalid('The default model must be one of the listed models')
+  return kept
+}
+
+// The packaged config as it travels: { name, baseUrl, defaultModel, models? }. A missing
+// value means no account service; a present but malformed one is refused rather than half
+// used. `models` is the route's model list when the package brings it.
 export function accountConfig(value) {
   if (value === undefined || value === null || value === '') return undefined
   let body
@@ -50,7 +66,8 @@ export function accountConfig(value) {
   if (name === '') throw invalid('The account configuration needs a name')
   const defaultModel = typeof body.defaultModel === 'string' ? body.defaultModel.trim() : ''
   if (defaultModel === '') throw invalid('The account configuration needs a default model')
-  return { name, baseUrl: serviceOrigin(body.baseUrl), defaultModel }
+  const models = accountModels(body.models, defaultModel)
+  return { name, baseUrl: serviceOrigin(body.baseUrl), defaultModel, ...(models === undefined ? {} : { models }) }
 }
 
 export const accountConfigFromEnv = (env = process.env) => accountConfig(env.ANBOT_ACCOUNT)
@@ -267,6 +284,28 @@ export function install(rt) {
     const list = answer.body?.data
     if (!Array.isArray(list)) throw refused('The model list could not be read')
     return list.map(model => (typeof model === 'string' ? model : model?.id)).filter(id => typeof id === 'string' && id !== '')
+  }
+
+  // The route the packaged configuration describes, there from the first start. It has
+  // no credential: DSH lists its models as needing one until the user sets a key or
+  // signs in. A stored promise keeps two calls from adding it twice.
+  let builtinRoute
+  function ensureBuiltinRoute() {
+    if (config.models === undefined) return Promise.resolve()
+    builtinRoute ??= (async () => {
+      const view = await rt.providersView()
+      if (view?.providers?.some(provider => provider.id === ACCOUNT_PROVIDER)) return
+      await rt.addProvider({
+        custom: true,
+        provider: ACCOUNT_PROVIDER,
+        name: config.name,
+        baseURL: `${config.baseUrl}/v1`,
+        api: 'openai-completions',
+        models: config.models.map(id => ({ id })),
+        askKey: true,
+      })
+    })()
+    return builtinRoute
   }
 
   // The route in DSH: made the first time with the models the service lists, the default
@@ -486,5 +525,12 @@ export function install(rt) {
     accountSignIn: signIn,
     accountPrepare: prepareAgain,
     accountSignOut: signOut,
+    ensureBuiltinRoute,
+    // The team's own default wins. Without one, the packaged default leads while the
+    // route can run.
+    builtinBotDefault: () => (keyed && declared.includes(config.defaultModel) ? `${ACCOUNT_PROVIDER}/${config.defaultModel}` : undefined),
   })
+  // It writes DSH's provider settings, not the team, so a window that cannot write the
+  // team runs it too. Install is synchronous, so the setup runs on its own.
+  void ensureBuiltinRoute().catch(error => rt.warn?.('anbot: the account route was not set up: %s', error?.message ?? error))
 }
