@@ -133,12 +133,13 @@ export function stageStateOf(goal, index, facts = {}) {
 // (§2 of the evolution note: a Bot's own words are no evidence). `passed` only for a record
 // the stage's verification names; `failed` only for a record of a rejected unit, a task
 // waiting for its review or one of a stage sent back for rework that has not passed since.
-// A Bot's own words are `said` and count nowhere; the rest is `none`.
+// A Bot's own words are `said` and count nowhere, not even where the stage was verified; the
+// rest is `none`.
 export function evidenceRoleOf(row, task, stage) {
+  if (row?.state === 'reported') return 'said'
   const verification = stage?.verification
   if (verification?.state === 'verified'
     && (verification.evidenceIds ?? Object.values(verification.checkEvidence ?? {})).includes(row?.id)) return 'passed'
-  if (row?.state === 'reported') return 'said'
   return (stage?.status === 'active' && stage.feedback !== undefined) || task?.status === 'needs-review' ? 'failed' : 'none'
 }
 

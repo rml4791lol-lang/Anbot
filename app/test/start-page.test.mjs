@@ -134,7 +134,10 @@ test('the start page shows its progress as a star trail, and at the hand-off onl
   assert.match(css, /\.progress\{position:absolute;left:282px;top:240px;width:156px;height:1\.5px;pointer-events:none;--gap:72px\}/u)
   assert.match(css, /\.progress\[data-n="4"\]\{--gap:48px\}/u)
   // The director spaces a star and a piece per stage; the import's are there only with that stage.
-  assert.match(whale, /function spaceTrail\(\) \{\s*trail\.dataset\.n = String\(phases\.length\)\s*for \(const el of trail\.querySelectorAll\('\[data-phase\]'\)\) \{\s*el\.style\.setProperty\('--i', String\(phases\.indexOf\(el\.dataset\.phase\)\)\)\s*el\.hidden = !phases\.includes\(el\.dataset\.phase\)/u)
+  // The star is an SVG element, which has no `hidden` property: hiding it that way left a
+  // fourth star on every start of three stages.
+  assert.match(whale, /export function placeTrail\(trail, phases\) \{\s*trail\.dataset\.n = String\(phases\.length\)\s*for \(const el of trail\.querySelectorAll\('\[data-phase\]'\)\) \{\s*el\.style\.setProperty\('--i', String\(phases\.indexOf\(el\.dataset\.phase\)\)\)\s*el\.toggleAttribute\('hidden', !phases\.includes\(el\.dataset\.phase\)\)/u)
+  assert.match(whale, /const spaceTrail = \(\) => placeTrail\(trail, phases\)/u)
   // A star lights when its stage begins and twinkles while it runs; it stays lit once the stage is done.
   assert.match(css, /\[data-state=active\]\) \.star\[data-phase=team\]\{fill:var\(--bt-accent\);filter:drop-shadow\([^;]+;animation:bt-ignite \.34s [^ ]+ both,bt-twinkle 2\.4s ease-in-out \.34s infinite\}/u)
   assert.match(css, /\[data-state=done\]\) \.star\[data-phase=team\]\{fill:var\(--bt-accent\);animation:bt-ignite \.34s [^}]+\}/u)
@@ -150,6 +153,57 @@ test('the start page shows its progress as a star trail, and at the hand-off onl
   assert.match(whale, /function restingPlace\(\) \{[\s\S]*?return \{ x: left, y: top \+ 45, size: x\.offsetWidth \}/u)
   // The paper is never torn, and nothing drops on her head on the way out.
   assert.doesNotMatch(whale, /dataset\.(?:drop|exit|basin|hurt|hit)\b|spoutHandoff/u)
+})
+
+// The trail's parts are placed for the stages of this start. The star is an SVG element: it has
+// no `hidden` property, so a star hidden that way stayed as a fourth star on every start of
+// three stages.
+test('the star trail hides the import star and its piece on a start of three stages', async () => {
+  globalThis.document ??= { documentElement: { dataset: {} } }
+  globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} })
+  globalThis.MutationObserver ??= class { observe() {} }
+  const { placeTrail } = await import('../src/start/whale.js')
+  const element = (phase) => {
+    const it = {
+      dataset: { phase }, props: {}, attrs: new Set(),
+      style: { setProperty: (name, value) => { it.props[name] = value } },
+      toggleAttribute: (name, force) => { if (force) { it.attrs.add(name); return true } it.attrs.delete(name); return false },
+    }
+    return it
+  }
+  const parts = ['data', 'import', 'engine', 'team'].map(element)
+  const trail = { dataset: {}, querySelectorAll: () => parts }
+  placeTrail(trail, ['data', 'engine', 'team'])
+  assert.equal(trail.dataset.n, '3')
+  assert.deepEqual(parts.map(part => [...part.attrs]), [[], ['hidden'], [], []])
+  assert.deepEqual(parts.map(part => part.props['--i']), ['0', '-1', '1', '2'])
+  // On a start that copies a team the import is the second of four, and nothing is hidden.
+  placeTrail(trail, ['data', 'import', 'engine', 'team'])
+  assert.deepEqual(parts.map(part => [...part.attrs]), [[], [], [], []])
+  assert.deepEqual(parts.map(part => part.props['--i']), ['0', '1', '2', '3'])
+})
+
+// A card holds the stage up and the pond small. The hand-off used to say where she rests while
+// a card was still folding, so the figure the team page parked stood 45 px under her, at her
+// full size, until the stage came down.
+test('at the hand-off a card gets out of the way, and her place is said once the stage is still', () => {
+  const page = code['start.js']
+  // One fold, started when the hand-off begins; a card that follows is not opened over it.
+  assert.match(page, /if \(next\.view === 'handoff' && was !== 'handoff'\) \{\s*if \(shown !== ''\) void showBlock\('', jump\)\s*if \(root\.hasAttribute\('data-up'\)\) shift\(false, jump\)\s*\}\s*const name = blockFor\(next\)/u)
+  assert.match(page, /if \(snap\.view === 'handoff'\) return shown/u)
+  // The director waits for the stage, next to her own coming to rest, before it says where she is.
+  const handoff = code['whale.js'].slice(code['whale.js'].indexOf('async function handoff()'), code['whale.js'].indexOf('// Where she stands at rest'))
+  assert.match(handoff, /await Promise\.all\(\[sleep\(180\), stageStill\(\)\]\)[\s\S]*?act\('handoffShow', \{ whale: restingPlace\(\) \}\)/u)
+  // The wait is bounded: the main process gives up on the page after 800 ms on a later start.
+  assert.match(handoff, /async function stageStill\(\) \{\s*for \(let i = 0; i < 30 && \(root\.hasAttribute\('data-up'\) \|\| \$\('\.stage'\)\.getAnimations\(\)\.length > 0\); i \+= 1\) await sleep\(16\)/u)
+})
+
+test('the copy drop lands on the import star of the trail, or on the import arc where there is none', () => {
+  const page = code['start.js']
+  assert.match(page, /function importPoint\(\) \{\s*const star = document\.querySelector\('\.progress \.star\[data-phase=import\]'\)\s*if \(star\?\.checkVisibility\(\)\)/u)
+  // The trail has no other element to land on.
+  assert.doesNotMatch(page, /\.progress \.(?:seg|tab)\[/u)
+  assert.match(html, /<svg class="star" data-phase="import"/u)
 })
 
 // A round cap is drawn wherever a dash touches its path, even a dash of no length: an empty arc

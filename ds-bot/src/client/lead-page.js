@@ -400,7 +400,9 @@ export function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPr
         h('span', null, t('Could not read these routes. Try again.')),
         h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: retry }, t('Try again')))
       : null,
-    result === null && !failed
+    // Nothing read yet shows nothing; a read that failed with nothing to show shows only its
+    // message, not the sentence of a lead without routes.
+    result === null
       ? null
       : lines.length === 0
         ? h('div', { className: 'bt-lead-empty' },

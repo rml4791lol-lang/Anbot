@@ -128,3 +128,38 @@ test('routes are read again when the roster revision moves, and a failure stays 
   assert.equal(read(2).failed, true)
   assert.equal(read(2).value.routes[0].id, 'g')
 })
+
+test('an answer that says the same as the one shown keeps it, through a revision that changed nothing here', async () => {
+  states = []
+  refs = []
+  effectDeps = []
+  effectCursor = 0
+  pending = []
+  const first = { routes: [{ id: 'g', nodes: [{ state: 'done' }] }], summary: { routes: 1, working: 0, blocked: 0 } }
+  let answer = first
+  const actions = { botRoutes: async () => answer }
+  const read = revision => {
+    stateCursor = 0
+    refCursor = 0
+    const result = useLeadRoutes('chef', actions, revision)
+    const runs = pending
+    pending = []
+    for (const run of runs) run()
+    return result
+  }
+  read(0)
+  await tick()
+  const shown = read(0).value
+  assert.equal(shown, first)
+  // The same answer as a new object: what the page has is kept, so nothing of it is built again.
+  answer = JSON.parse(JSON.stringify(first))
+  read(1)
+  await tick()
+  assert.equal(read(1).value, shown)
+  // One that says something else takes its place.
+  answer = { routes: [], summary: { routes: 0, working: 0, blocked: 0 } }
+  read(2)
+  await tick()
+  assert.notEqual(read(2).value, shown)
+  assert.deepEqual(read(2).value.routes, [])
+})

@@ -555,7 +555,9 @@ export function install(rt) {
         // answers a status the first screen and the account menu can read, and refuses the
         // writes that need it.
         case 'account-status':
-          return ok(typeof rt.accountStatus === 'function' ? await rt.accountStatus(body) : ACCOUNT_UNSET)
+          // A paired phone or a browser reads what this computer knows; it does not make it
+          // ask the service anew.
+          return ok(typeof rt.accountStatus === 'function' ? await rt.accountStatus(remote ? { fresh: false } : body) : ACCOUNT_UNSET)
         case 'account-send-code':
           if (typeof rt.accountSendCode !== 'function') return fail('The account service is not set up', 'bot/unavailable')
           return ok(await rt.accountSendCode(body))

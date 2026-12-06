@@ -26,7 +26,7 @@ import { captureStdio, LogFile } from './logs.mjs'
 import { Pickers } from './picker-host.mjs'
 import { currentRootOf, driveOf, formatBytes, freeSpace, isEmptyTree, pickFrom, placeOf, rootOf, runningLow } from './place.mjs'
 import { createShell, SHELL_TEXT } from './shell.mjs'
-import { accountEnvValue, readAccountConfig } from './account-config.mjs'
+import { accountEnvValue, hostEnv, readAccountConfig } from './account-config.mjs'
 import { readStartFrame, writeStartFrame } from './start-frame.mjs'
 import { explainOf, StartWindow, TEAM_HANDOFF_GO } from './start-window.mjs'
 import { langOf } from './start/text.mjs'
@@ -657,7 +657,11 @@ function newHost() {
   const child = new HostProcess({
     entry: join(here, 'host.mjs'),
     cwd: profileDir(),
-    env: { ...process.env, DSH_HOME: places.dataDir, DS_BOT_PORT: String(port), DS_BOT_APP: '1', DS_BOT_APP_VERSION: app.getVersion(), DS_BOT_USER_DSH_HOME: userDshHome(), DS_BOT_RUNTIME_DIR: runtimeDir(), ...(app.isPackaged && process.platform === 'darwin' ? { DS_BOT_COMPUTER_HELPER_HOME: join(app.getPath('userData'), 'computer-use') } : {}), ...(places.workspace ? { DS_BOT_WORKSPACE: places.workspace } : {}), ...(account === undefined ? {} : { ANBOT_ACCOUNT: account }) },
+    env: hostEnv({
+      ...process.env, DSH_HOME: places.dataDir, DS_BOT_PORT: String(port), DS_BOT_APP: '1', DS_BOT_APP_VERSION: app.getVersion(), DS_BOT_USER_DSH_HOME: userDshHome(), DS_BOT_RUNTIME_DIR: runtimeDir(),
+      ...(app.isPackaged && process.platform === 'darwin' ? { DS_BOT_COMPUTER_HELPER_HOME: join(app.getPath('userData'), 'computer-use') } : {}),
+      ...(places.workspace ? { DS_BOT_WORKSPACE: places.workspace } : {}),
+    }, account),
     pnpm: pnpmEntry(),
     onFailure: (error) => { if (mine === attempt) void fail(error) },
     output: hostOutput,
@@ -897,8 +901,12 @@ function handleIpc() {
   ipcMain.on(IPC.ready, (event) => {
     if (!fromWindow(event)) return
     // The team page holds its parts for the start window; where there is none to hand over (a
-    // window the shell built anew), it goes at once.
-    if (!startWindow.ready()) event.sender.send?.(TEAM_HANDOFF_GO, { first: false })
+    // window the shell built anew), it goes at once. A window that is open but already in its
+    // hand-off (the page was loaded anew under it) keeps the page held: it is let go by that
+    // hand-off, or by the page's own fallback.
+    const open = startWindow.isOpen()
+    startWindow.ready()
+    if (!open) event.sender.send?.(TEAM_HANDOFF_GO, { first: false })
   })
   // It has parked the figure the start window hands over: the start window lets go.
   ipcMain.on(IPC.handoffReady, (event) => { if (fromWindow(event)) startWindow.teamReady() })

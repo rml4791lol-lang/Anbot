@@ -72,7 +72,9 @@ Host change: run the smoke bench (below). The unit tests that cover this piece a
   without one a list that held only `anbot-leading`. A shortlist hides every profile
   skill it does not name, so each lead lost all its other skills. The unit tests did
   not see it because they read the stored list, not what a Session is offered; the
-  smoke now asks the Bot what it sees.
+  smoke now asks the Bot what it sees. A list that first version left behind (only
+  `anbot-leading`) is not migrated, because no released build wrote one: such a lead
+  hides its other skills until the user switches them on again on its settings page.
 - **`complete` needs typed checks.** With no checks, `verifyStage` is manual and
   `completeGoal` refuses; pass a stage manually, but a goal with typed checks needs
   executed evidence on the task. The test seeds a command check and matching evidence.

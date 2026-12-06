@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -106,7 +105,8 @@ function makeRt(services) {
 
 async function accountSetup(t, { config = {}, legacyCreate = false, keylessListsNothing = false } = {}) {
   const account = await startMockAccount({ legacyCreate })
-  t.after(() => account.close())
+  // A test may close the service itself to see a host that cannot reach it.
+  t.after(() => account.close().catch(() => {}))
   process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url, ...config })
   t.after(() => { delete process.env.ANBOT_ACCOUNT })
   const dsh = makeServices({ keylessListsNothing })
@@ -116,6 +116,11 @@ async function accountSetup(t, { config = {}, legacyCreate = false, keylessLists
 }
 
 const providerOf = async rt => (await rt.providersView()).providers.find(provider => provider.id === ACCOUNT_PROVIDER)
+// Waits for the mock to hold a request, which is a moment the test cannot time itself.
+const until = async (condition) => {
+  for (let i = 0; i < 400 && !condition(); i += 1) await new Promise(resolve => setTimeout(resolve, 5))
+  assert.ok(condition(), 'not reached in time')
+}
 
 test('without ANBOT_ACCOUNT the account leaves the host as it was', () => {
   delete process.env.ANBOT_ACCOUNT
@@ -367,8 +372,9 @@ test('signing out removes the credential Anbot made, clears the key and forgets 
   assert.equal(status.quota, null)
   assert.equal(status.reason, 'Sign in to your account')
   assert.deepEqual(account.tokens, [])
-  for (const ref of Object.values(ACCOUNT_REFS)) assert.equal(store.has(ref), false, ref)
-  // The route itself stays, so the Bots find their models again on the next sign-in.
+  // The route itself stays, so the Bots find their models again on the next sign-in, and
+  // with it the note of the address it was made for.
+  for (const ref of Object.values(ACCOUNT_REFS).filter(ref => ref !== ACCOUNT_REFS.route)) assert.equal(store.has(ref), false, ref)
   assert.equal((await providerOf(rt)).key.configured, false)
   const again = await rt.accountSignIn(SIGN_IN)
   assert.equal(again.ready, true)
@@ -405,218 +411,254 @@ test('an expired session is renewed; an expired renewal signs out', async (t) =>
   const ended = await rt.accountStatus({ fresh: true })
   assert.equal(ended.signedIn, false)
   assert.equal(ended.quota, null)
+  assert.equal(ended.keyConfigured, false)
   assert.equal(store.has(ACCOUNT_REFS.access), false)
   assert.equal(store.has(ACCOUNT_REFS.refresh), false)
-})
-
-// A stand-in for the service that answers the renewal with one status and every other path with 401.
-async function renewingWith(t, status) {
-  const failing = createServer((request, response) => {
-    response.writeHead(request.url === '/api/account/session/refresh' ? status : 401)
-    response.end()
-  })
-  await new Promise(resolve => failing.listen(0, '127.0.0.1', resolve))
-  t.after(() => new Promise(resolve => failing.close(resolve)))
-  return `http://127.0.0.1:${failing.address().port}`
-}
-
-test('a renewal that fails for any reason but the service\'s refusal keeps the sign-in', async (t) => {
-  for (const status of [500, 502, 429]) {
-    const { account, rt, store, services } = await accountSetup(t)
-    await rt.accountSignIn(SIGN_IN)
-    account.expireAccessTokens()
-    const kept = await restarted(services, await renewingWith(t, status)).accountStatus({ fresh: true })
-    assert.equal(kept.signedIn, true, `the renewal answered ${status}`)
-    assert.equal(kept.unreachable, true)
-    assert.equal(kept.quota, null)
-    assert.equal(store.has(ACCOUNT_REFS.access), true)
-    assert.equal(store.has(ACCOUNT_REFS.refresh), true)
-  }
-})
-
-test('a renewal the service refuses ends the sign-in and keeps the route; a window that cannot write leaves the stored sign-in', async (t) => {
-  const { account, rt, store, services } = await accountSetup(t)
-  await rt.accountSignIn(SIGN_IN)
-  account.expireAccessTokens()
-  const writable = restarted(services, await renewingWith(t, 403))
-  const ended = await writable.accountStatus({ fresh: true })
-  assert.equal(ended.signedIn, false)
-  assert.equal(store.has(ACCOUNT_REFS.access), false)
-  assert.equal(store.has(ACCOUNT_REFS.refresh), false)
-  // The credential Anbot made for the route neither expires nor has a quota of its own:
-  // the Bots go on working until the user signs out.
-  assert.equal((await providerOf(writable)).key.configured, true)
-
-  const other = await accountSetup(t)
-  await other.rt.accountSignIn(SIGN_IN)
-  other.account.expireAccessTokens()
-  other.account.expireRefreshTokens()
-  const reader = restarted(other.services, other.account.url)
-  reader.readOnly = () => 'Another dsh has this Bot team open'
-  const seen = await reader.accountStatus({ fresh: true })
-  assert.equal(seen.signedIn, false)
-  assert.equal(seen.quota, null)
-  assert.equal(other.store.has(ACCOUNT_REFS.access), true)
-  assert.equal(other.store.has(ACCOUNT_REFS.refresh), true)
-})
-
-test('a window that could not write asks the service again once it can', async (t) => {
-  const { account, rt, services } = await accountSetup(t)
-  await rt.accountSignIn(SIGN_IN)
-  account.expireAccessTokens()
-  account.expireRefreshTokens()
-  // A service that refuses everything until it is told to answer again.
-  let answering = false
-  const asked = []
-  const standIn = createServer((request, response) => {
-    asked.push(request.url)
-    const ok = answering && request.method === 'GET' && request.url === '/api/user/self'
-    response.writeHead(ok ? 200 : 401, { 'content-type': 'application/json' })
-    response.end(ok ? JSON.stringify({ success: true, data: { email: EMAIL } }) : '')
-  })
-  await new Promise(resolve => standIn.listen(0, '127.0.0.1', resolve))
-  t.after(() => new Promise(resolve => standIn.close(resolve)))
-  const reader = restarted(services, `http://127.0.0.1:${standIn.address().port}`)
-  reader.readOnly = () => 'Another dsh has this Bot team open'
-  assert.equal((await reader.accountStatus({ fresh: true })).signedIn, false)
-  // The window can write again and the service answers: the sign-in that stayed stored stands.
-  answering = true
-  reader.readOnly = () => undefined
-  const before = asked.length
-  const back = await reader.accountStatus({ fresh: true })
-  assert.ok(asked.length > before, 'the service was not asked again')
-  assert.equal(back.signedIn, true)
+  // The credential could not be removed without a session: its record stays, so the next
+  // sign-in finds it and a sign-out removes it then.
+  assert.deepEqual(JSON.parse(store.get(ACCOUNT_REFS.token)), { id: 1, created: true })
+  const back = await rt.accountSignIn(SIGN_IN)
   assert.equal(back.ready, true)
-})
-
-test('a lapsed window reads the stored sign-in again before it asks, so a sign-in made meanwhile is kept', async (t) => {
-  const { account, rt, store, services } = await accountSetup(t)
-  await rt.accountSignIn(SIGN_IN)
-  account.expireAccessTokens()
-  account.expireRefreshTokens()
-  const reader = restarted(services, account.url)
-  reader.readOnly = () => 'Another dsh has this Bot team open'
-  assert.equal((await reader.accountStatus({ fresh: true })).signedIn, false)
-  // The window that holds the team signed in again meanwhile; what it stored is in the shared store.
-  assert.equal((await rt.accountSignIn(SIGN_IN)).signedIn, true)
-  reader.readOnly = () => undefined
-  const back = await reader.accountStatus({ fresh: true })
-  assert.equal(back.signedIn, true)
-  assert.equal(store.has(ACCOUNT_REFS.access), true)
-  assert.equal(store.has(ACCOUNT_REFS.refresh), true)
-  assert.equal(store.has(ACCOUNT_REFS.email), true)
-})
-
-test('a window that signs in before any status read keeps the record that says Anbot made the credential', async (t) => {
-  const { account, rt, store, services } = await accountSetup(t)
-  await rt.accountSignIn(SIGN_IN)
-  account.expireAccessTokens()
-  account.expireRefreshTokens()
-  assert.equal((await rt.accountStatus({ fresh: true })).signedIn, false)
-  // A restart, and the user signs in before anything reads the status.
-  const fresh = restarted(services, account.url)
-  assert.equal((await fresh.accountSignIn(SIGN_IN)).ready, true)
-  assert.equal(JSON.parse(store.get(ACCOUNT_REFS.token)).created, true)
-  await fresh.accountSignOut()
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+  await rt.accountSignOut()
   assert.deepEqual(account.tokens, [])
 })
 
-test('what a window that could not write left stored is dropped once it can write and the service still refuses', async (t) => {
-  const { account, rt, store, services } = await accountSetup(t)
+test('a service that fails keeps the sign-in and shows no quota of an earlier read', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
   await rt.accountSignIn(SIGN_IN)
-  account.expireAccessTokens()
-  account.expireRefreshTokens()
-  const reader = restarted(services, account.url)
-  reader.readOnly = () => 'Another dsh has this Bot team open'
-  assert.equal((await reader.accountStatus({ fresh: true })).signedIn, false)
-  assert.equal(store.has(ACCOUNT_REFS.access), true)
-  reader.readOnly = () => undefined
-  assert.equal((await reader.accountStatus({ fresh: true })).signedIn, false)
-  assert.equal(store.has(ACCOUNT_REFS.access), false)
-  assert.equal(store.has(ACCOUNT_REFS.refresh), false)
+  account.fail('/api/user/self', 503)
+  const broken = await rt.accountStatus({ fresh: true })
+  assert.equal(broken.signedIn, true)
+  assert.equal(broken.email, EMAIL)
+  assert.equal(broken.quota, null)
+  assert.equal(broken.ready, true)
+  assert.equal(broken.reason, undefined)
+  // Nothing of the sign-in is deleted by a read that failed: a refresh token cannot be made
+  // again without a new code. (A finished setup keeps no reason.)
+  for (const ref of Object.values(ACCOUNT_REFS).filter(ref => ref !== ACCOUNT_REFS.pending)) assert.equal(typeof store.get(ref), 'string', ref)
+  account.heal()
+  assert.deepEqual((await rt.accountStatus({ fresh: true })).quota, { remaining: 750000, used: 250000, unit: 'USD', perUnit: 500000 })
 })
 
-test('a sign-in that expired keeps the record of the credential Anbot made, so the next sign-out removes it', async (t) => {
+test('a renewal that fails keeps the sign-in; one the service refuses ends it', async (t) => {
   const { account, rt, store } = await accountSetup(t)
   await rt.accountSignIn(SIGN_IN)
   account.expireAccessTokens()
-  account.expireRefreshTokens()
-  assert.equal((await rt.accountStatus({ fresh: true })).signedIn, false)
-  // The route keeps its credential; the record that says Anbot made it stays with it.
-  assert.equal(store.has(ACCOUNT_REFS.token), true)
-  assert.equal((await providerOf(rt)).key.configured, true)
-  await rt.accountSignIn(SIGN_IN)
-  await rt.accountSignOut()
-  assert.deepEqual(account.tokens, [])
-  for (const ref of Object.values(ACCOUNT_REFS)) assert.equal(store.has(ref), false, ref)
+  account.fail('/api/account/session/refresh', 503)
+  const kept = await rt.accountStatus({ fresh: true })
+  assert.equal(kept.signedIn, true)
+  assert.equal(kept.quota, null)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), true)
+  account.fail('/api/account/session/refresh', 401)
+  const ended = await rt.accountStatus({ fresh: true })
+  assert.equal(ended.signedIn, false)
+  assert.equal(ended.keyConfigured, false)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), false)
 })
 
-// An address on this machine that nothing listens on.
-const deadAddress = async () => {
-  const server = createServer()
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-  const { port } = server.address()
-  await new Promise(resolve => server.close(resolve))
-  return `http://127.0.0.1:${port}`
-}
-
-// The same DSH started again: the sign-in is stored, the route is keyed.
-const restarted = (services, baseUrl) => {
-  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl })
-  const rt = makeRt(services)
-  installAccount(rt)
-  return rt
-}
-
-test('an account service that cannot be reached does not sign the user out', async (t) => {
-  const { account, rt, store, services } = await accountSetup(t)
+test('a host that cannot reach the service keeps the sign-in', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
   await rt.accountSignIn(SIGN_IN)
-  // An app that starts before its network is up asks the status once, and the service is not there.
-  const offline = restarted(services, await deadAddress())
-  const kept = await offline.accountStatus({ fresh: true })
-  assert.equal(kept.signedIn, true)
-  assert.equal(kept.email, EMAIL)
-  assert.equal(kept.unreachable, true)
-  assert.equal(kept.quota, null)
-  assert.equal(kept.ready, true)
+  await account.close()
+  const offline = await rt.accountStatus({ fresh: true })
+  assert.equal(offline.signedIn, true)
+  assert.equal(offline.email, EMAIL)
+  assert.equal(offline.quota, null)
+  assert.equal(offline.ready, true)
+  assert.equal(offline.keyConfigured, true)
+  for (const ref of Object.values(ACCOUNT_REFS).filter(ref => ref !== ACCOUNT_REFS.pending)) assert.equal(typeof store.get(ref), 'string', ref)
+})
+
+test('another address signs the first account out before it signs in', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  const firstKey = store.get('ANBOT_ACCOUNT_API_KEY')
+  // A wrong code for another address costs the account that is signed in nothing.
+  await assert.rejects(rt.accountSignIn({ email: 'second@example.test', code: '000000' }), /code is wrong/)
+  assert.equal((await rt.accountStatus()).email, EMAIL)
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+  const second = await rt.accountSignIn({ email: 'second@example.test', code: MOCK_CODE })
+  assert.equal(second.signedIn, true)
+  assert.equal(second.email, 'second@example.test')
+  // The first account's credential went with its sign-in; the second has its own, and the
+  // route runs on it.
+  assert.deepEqual(account.tokens, [{ id: 2, name: 'Anbot' }])
+  assert.deepEqual(JSON.parse(store.get(ACCOUNT_REFS.token)), { id: 2, created: true })
+  assert.notEqual(store.get('ANBOT_ACCOUNT_API_KEY'), firstKey)
+})
+
+test('two sign-ins at once make one credential', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  const [first, second] = await Promise.all([rt.accountSignIn(SIGN_IN), rt.accountSignIn(SIGN_IN)])
+  assert.equal(first.ready, true)
+  assert.equal(second.ready, true)
+  assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
+  assert.deepEqual(JSON.parse(store.get(ACCOUNT_REFS.token)), { id: 1, created: true })
+})
+
+test('a setup that did not finish is not called ready after a restart', async (t) => {
+  const account = await startMockAccount()
+  t.after(() => account.close().catch(() => {}))
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url })
+  t.after(() => { delete process.env.ANBOT_ACCOUNT })
+  const dsh = makeServices()
+  const first = makeRt(dsh.services)
+  installAccount(first)
+  account.fail('/v1/models', 503)
+  const status = await first.accountSignIn(SIGN_IN)
+  assert.equal(status.signedIn, true)
+  assert.equal(status.ready, false)
+  assert.equal(status.reason, 'The model list could not be read')
+  assert.equal(dsh.store.get(ACCOUNT_REFS.pending), 'The model list could not be read')
+  account.heal()
+  const second = makeRt(dsh.services)
+  installAccount(second)
+  const again = await second.accountStatus()
+  assert.equal(again.ready, false)
+  assert.equal(again.reason, 'The model list could not be read')
+  const done = await second.accountPrepare()
+  assert.equal(done.ready, true)
+  assert.equal(dsh.store.has(ACCOUNT_REFS.pending), false)
+  assert.deepEqual(second.updates, [['m1', 'anbot-account/account-model-1']])
+})
+
+test('a retry that fails keeps a reason, and a later read does not call the setup ready', async (t) => {
+  const account = await startMockAccount()
+  t.after(() => account.close().catch(() => {}))
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url })
+  t.after(() => { delete process.env.ANBOT_ACCOUNT })
+  const dsh = makeServices()
+  const first = makeRt(dsh.services)
+  installAccount(first)
+  account.fail('/v1/models', 503)
+  await first.accountSignIn(SIGN_IN)
+  account.heal()
+  const second = makeRt(dsh.services)
+  installAccount(second)
+  // The retry fails where the credential is found, before the models are read. As after a
+  // sign-in, it ends with a status that says why, not with an error.
+  account.fail('/api/token/', 503)
+  const failed = await second.accountPrepare()
+  assert.equal(failed.signedIn, true)
+  assert.equal(failed.ready, false)
+  assert.equal(failed.reason, 'The account service did not answer')
+  account.heal()
+  const kept = await second.accountStatus()
+  assert.equal(kept.ready, false)
+  assert.equal(kept.reason, 'The account service did not answer')
+  assert.equal(dsh.store.get(ACCOUNT_REFS.pending), 'The account service did not answer')
+  assert.deepEqual(second.updates, [])
+  const done = await second.accountPrepare()
+  assert.equal(done.ready, true)
+  assert.equal(dsh.store.has(ACCOUNT_REFS.pending), false)
+  assert.deepEqual(second.updates, [['m1', 'anbot-account/account-model-1']])
+})
+
+test('a sign-in the service ends while it is being set up is over, and the caller hears why', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  // The code is accepted, and the first read after it is refused as an ended sign-in is.
+  account.hold('/api/user/self')
+  const signing = rt.accountSignIn(SIGN_IN)
+  await until(() => account.held.includes('/api/user/self'))
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  account.release('/api/user/self')
+  await assert.rejects(signing, /sign-in expired/)
+  const after = await rt.accountStatus()
+  assert.equal(after.signedIn, false)
+  assert.equal(after.keyConfigured, false)
+  for (const ref of [ACCOUNT_REFS.access, ACCOUNT_REFS.refresh, ACCOUNT_REFS.email, ACCOUNT_REFS.pending]) assert.equal(store.has(ref), false, ref)
+})
+
+test('a quota that could not be read is asked for again after a rest, and a setup that reads it leaves nothing unread', async (t) => {
+  const { account, rt } = await accountSetup(t)
+  const reads = () => account.calls.filter(call => call.path === '/api/user/self').length
+  const QUOTA = { remaining: 750000, used: 250000, unit: 'USD', perUnit: 500000 }
+  // At the sign-in itself: the models are the account's, and only the quota is missing.
+  account.fail('/api/user/self', 503)
+  const signed = await rt.accountSignIn(SIGN_IN)
+  assert.equal(signed.ready, true)
+  assert.equal(signed.quota, null)
+  assert.equal(signed.reason, undefined)
+  // After a failure, a read that is not asked for fresh waits; one that is asks at once.
+  account.heal()
+  const before = reads()
+  assert.equal((await rt.accountStatus()).quota, null)
+  assert.equal(reads(), before)
+  assert.deepEqual((await rt.accountStatus({ fresh: true })).quota, QUOTA)
+  // A read that failed, then a setup that reads the quota again.
+  account.fail('/api/user/self', 503)
+  assert.equal((await rt.accountStatus({ fresh: true })).quota, null)
+  account.heal()
+  assert.equal((await rt.accountPrepare()).ready, true)
+  assert.deepEqual((await rt.accountStatus()).quota, QUOTA)
+})
+
+test('a status read that the service answers after another sign-in changes nothing of it', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  // The first account's read is on its way when the user signs in as another address. What
+  // comes back is the first account's: it does not stand in for the second's.
+  account.hold('/api/user/self')
+  const stale = rt.accountStatus({ fresh: true })
+  await until(() => account.held.includes('/api/user/self'))
+  const second = await rt.accountSignIn({ email: 'second@example.test', code: MOCK_CODE })
+  assert.equal(second.email, 'second@example.test')
+  account.release('/api/user/self')
+  await stale
+  const shown = await rt.accountStatus()
+  assert.equal(shown.signedIn, true)
+  assert.equal(shown.email, 'second@example.test')
+  // A read of the second account's that fails the way an ended sign-in does, after the user
+  // signed out and in as a third: the third keeps its session and the route keeps its key.
+  account.hold('/api/user/self')
+  const failing = rt.accountStatus({ fresh: true })
+  await until(() => account.held.includes('/api/user/self'))
+  await rt.accountSignOut()
+  const third = await rt.accountSignIn({ email: 'third@example.test', code: MOCK_CODE })
+  assert.equal(third.ready, true)
+  account.expireAccessTokens()
+  account.fail('/api/account/session/refresh', 403)
+  account.release('/api/user/self')
+  await failing
+  account.heal()
+  assert.equal((await providerOf(rt)).key.configured, true)
   assert.equal(store.has(ACCOUNT_REFS.access), true)
   assert.equal(store.has(ACCOUNT_REFS.refresh), true)
-  // The network up: the next start reads the account again, and nothing is made anew.
-  const online = restarted(services, account.url)
-  const back = await online.accountStatus()
-  assert.equal(back.signedIn, true)
-  assert.equal(back.unreachable, undefined)
-  assert.deepEqual(back.quota, { remaining: 750000, used: 250000, unit: 'USD', perUnit: 500000 })
+  const after = await rt.accountStatus({ fresh: true })
+  assert.equal(after.signedIn, true)
+  assert.equal(after.email, 'third@example.test')
+})
+
+test('a route made for another address of the service is made anew, with or without a record of its address', async (t) => {
+  const account = await startMockAccount()
+  t.after(() => account.close().catch(() => {}))
+  const dsh = makeServices()
+  const route = async () => (await dsh.services.settings.describe()).find(ns => ns.ns === 'llm-pi-ai').value.providers[ACCOUNT_PROVIDER]
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url })
+  t.after(() => { delete process.env.ANBOT_ACCOUNT })
+  const other = account.url.replace('127.0.0.1', 'localhost')
+  for (const recorded of [true, false]) {
+    process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url })
+    dsh.store.delete(ACCOUNT_REFS.route)
+    const first = makeRt(dsh.services)
+    installAccount(first)
+    await first.accountSignIn(SIGN_IN)
+    assert.equal((await route()).baseURL, `${account.url}/v1`)
+    // A later build names the same service at another address. An older one made the route
+    // without recording its address.
+    if (!recorded) dsh.store.delete(ACCOUNT_REFS.route)
+    process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: other })
+    const later = makeRt(dsh.services)
+    installAccount(later)
+    const status = await later.accountSignIn(SIGN_IN)
+    assert.equal(status.ready, true)
+    assert.equal((await route()).baseURL, `${other}/v1`)
+    assert.equal(dsh.store.get(ACCOUNT_REFS.route), other)
+  }
+  // The same credential, found again; none was made.
   assert.deepEqual(account.tokens, [{ id: 1, name: 'Anbot' }])
-})
-
-test('a service that fails without refusing the sign-in keeps it', async (t) => {
-  const { rt, store, services } = await accountSetup(t)
-  await rt.accountSignIn(SIGN_IN)
-  const broken = createServer((_request, response) => { response.writeHead(500); response.end() })
-  await new Promise(resolve => broken.listen(0, '127.0.0.1', resolve))
-  t.after(() => new Promise(resolve => broken.close(resolve)))
-  const status = await restarted(services, `http://127.0.0.1:${broken.address().port}`).accountStatus({ fresh: true })
-  assert.equal(status.signedIn, true)
-  assert.equal(status.unreachable, true)
-  assert.equal(store.has(ACCOUNT_REFS.access), true)
-})
-
-test('a service that could not be asked is left alone for a while', async (t) => {
-  const { rt, services } = await accountSetup(t)
-  await rt.accountSignIn(SIGN_IN)
-  const offline = restarted(services, await deadAddress())
-  const realFetch = globalThis.fetch
-  let asked = 0
-  globalThis.fetch = (...args) => { asked += 1; return realFetch(...args) }
-  t.after(() => { globalThis.fetch = realFetch })
-  await offline.accountStatus()
-  await offline.accountStatus()
-  await offline.accountStatus()
-  assert.equal(asked, 1)
-  // A reader that insists, such as the account menu, is answered from the service each time.
-  await offline.accountStatus({ fresh: true })
-  assert.equal(asked, 2)
 })
 
 test('after a restart the account is still signed in and nothing is made again', async (t) => {
@@ -708,6 +750,28 @@ test('the channel refuses account writes from a remote device and from a reading
   assert.equal(refused.error.message, 'Another dsh has this Bot team open')
 })
 
+test('a remote device and a reading host end no sign-in, and the device asks the service for nothing new', async (t) => {
+  const account = await startMockAccount()
+  t.after(() => account.close().catch(() => {}))
+  const { ctx, rt } = runtimeSetup(t, JSON.stringify({ ...CONFIG, baseUrl: account.url }))
+  t.after(() => ctx.dispose())
+  await rt.channelCall('account-sign-in', SIGN_IN)
+  const reads = () => account.calls.filter(call => call.path === '/api/user/self').length
+  const before = reads()
+  const remote = await rt.channelCall('account-status', { fresh: true }, undefined, true)
+  assert.equal(remote.value.signedIn, true)
+  assert.equal(reads(), before)
+  // Even a service that has ended the sign-in makes a reading host delete nothing: the host
+  // that holds the Bot team does that.
+  rt.readOnly = () => 'Another dsh has this Bot team open'
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const kept = await rt.channelCall('account-status', { fresh: true })
+  assert.equal(kept.value.signedIn, true)
+  assert.equal(kept.value.quota, null)
+  assert.equal(typeof (await ctx.get('credentials').resolve(ACCOUNT_REFS.access))?.value, 'string')
+})
+
 test('the channel answers a status without an account service, and refuses its writes', async (t) => {
   const { ctx, rt } = runtimeSetup(t, undefined)
   t.after(() => ctx.dispose())
@@ -720,4 +784,49 @@ test('the channel answers a status without an account service, and refuses its w
     assert.equal(answer.ok, false, endpoint)
     assert.match(answer.error.message, /account service is not set up/)
   }
+})
+
+// A second window on the same team: the same store and the same route, a session of its own.
+const secondWindow = (services, baseUrl) => {
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl })
+  const rt = makeRt(services)
+  installAccount(rt)
+  return rt
+}
+
+test('a window that could not write reads the stored sign-in again before it asks, so a sign-in made meanwhile is kept', async (t) => {
+  const { account, rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const other = secondWindow(services, account.url)
+  other.readOnly = () => 'Another dsh has this Bot team open'
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, true)
+  // The window that holds the team signed in again meanwhile; what it stored is in the shared store.
+  assert.equal((await rt.accountSignIn(SIGN_IN)).signedIn, true)
+  // The second window comes to hold the team and asks again: it goes by what is stored now, not
+  // by the session it remembers, which the service refused.
+  other.readOnly = () => undefined
+  const back = await other.accountStatus({ fresh: true })
+  assert.equal(back.signedIn, true)
+  assert.equal(store.has(ACCOUNT_REFS.access), true)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), true)
+  assert.equal(store.has(ACCOUNT_REFS.email), true)
+  assert.equal((await providerOf(other)).key.configured, true)
+})
+
+test('a window that could not write ends the sign-in itself once it can, when the service still refuses what is stored', async (t) => {
+  const { account, rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const other = secondWindow(services, account.url)
+  other.readOnly = () => 'Another dsh has this Bot team open'
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, true)
+  assert.equal(store.has(ACCOUNT_REFS.access), true)
+  other.readOnly = () => undefined
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, false)
+  assert.equal(store.has(ACCOUNT_REFS.access), false)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), false)
+  assert.equal((await providerOf(other)).key.configured, false)
 })

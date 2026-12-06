@@ -27,6 +27,16 @@ const CLEAR = ['transform', 'scale', 'translate']
 const OUT = 'cubic-bezier(.4,0,.2,1)'
 const HOP = 'cubic-bezier(.3,.7,.4,1)'
 const PHASES = ['data', 'engine', 'team']
+// The star trail on the slit under her: one star per stage, and the piece after each star but
+// the last. The import's star and piece are there only on a start that has that stage. An SVG
+// star has no `hidden` property: the attribute is what hides it (start.css `[hidden]`).
+export function placeTrail(trail, phases) {
+  trail.dataset.n = String(phases.length)
+  for (const el of trail.querySelectorAll('[data-phase]')) {
+    el.style.setProperty('--i', String(phases.indexOf(el.dataset.phase)))
+    el.toggleAttribute('hidden', !phases.includes(el.dataset.phase))
+  }
+}
 // The path of an arc round the whale from one angle to another, in degrees clockwise from the top.
 export function arcD(from, to) {
   const at = (deg) => {
@@ -120,15 +130,7 @@ export function createDirector({ start, resume, act, label, announce, onCheck, o
   const trail = $('.progress'), importFill = trail.querySelector('.fill[data-phase=import]')
   // The stages of this start, in order (the snapshot's phases).
   let phases = PHASES
-  // The star trail: one star per stage on the slit, and the piece after each star but the last.
-  // The import's star and piece are there only on a start that has that stage.
-  function spaceTrail() {
-    trail.dataset.n = String(phases.length)
-    for (const el of trail.querySelectorAll('[data-phase]')) {
-      el.style.setProperty('--i', String(phases.indexOf(el.dataset.phase)))
-      el.hidden = !phases.includes(el.dataset.phase)
-    }
-  }
+  const spaceTrail = () => placeTrail(trail, phases)
   spaceTrail()
   const last = () => phases.length - 1
   const stationEl = i => stations.find(st => st.dataset.phase === phases[i])
@@ -668,11 +670,18 @@ export function createDirector({ start, resume, act, label, announce, onCheck, o
     stopBreath()
     if (!reduced()) release(pose, { duration: 160, easing: 'ease-out' })
     if (instant) { act('handoffShow', { whale: restingPlace() }); return }
+    // The stage may be coming down from a card (start.js brings it down when the hand-off
+    // begins): she comes to rest where it ends up, so her place is taken once it is still.
+    await Promise.all([sleep(180), stageStill()])
     // She is at rest by then: the copy the team page parks stands exactly where she does.
-    await sleep(180)
     act('handoffShow', { whale: restingPlace() })
     await sleep(60)
     act('handoffDone')
+  }
+  // The stage is down and still. The wait is short and bounded, because the main process
+  // stops waiting for the page's hand-off on its own (start-window.mjs fallbackMs).
+  async function stageStill() {
+    for (let i = 0; i < 30 && (root.hasAttribute('data-up') || $('.stage').getAnimations().length > 0); i += 1) await sleep(16)
   }
   // Where she stands at rest, in the page's CSS px. Layout positions, which the stage's rise for a
   // card and the pond's shrink do not touch; without a card the stage sits 45 px lower (start.css).

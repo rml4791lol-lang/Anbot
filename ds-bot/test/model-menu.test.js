@@ -230,14 +230,33 @@ test('a first Main Bot whose own model has no API key is asked for that key whil
   const tree = opened(chief, keyless)
   assert.match(nodes(tree, node => node.props.className === 'bt-bubble')[0].children[0], /need a DeepSeek API key/)
   assert.equal(nodes(tree, node => node.type === ModelKeyCard)[0].props.model.ref, 'official/pro')
-  // With a model that can run, nothing stands in the chat: the user chose the Bot's model on purpose.
+  // With a model that can run, nothing stands in the chat once something was said: the user
+  // chose the Bot's model on purpose. While nothing was said and the Bot's own model can run,
+  // the chat opens on its home greeting.
   assert.equal(opened(chief, [{ ...keyless[0], needsKey: false }, keyless[1]]), null)
-  assert.equal(opened(chief, [{ ...keyless[0] }, { ...keyless[1], needsKey: false }]), null)
+  const runs = [{ ...keyless[0] }, { ...keyless[1], needsKey: false }]
+  assert.equal(opened(chief, runs).type, Home)
+  assert.equal(opened({ ...chief, lastAt: 1, preview: 'hello' }, runs), null)
   // Another Bot, the first Main Bot whose chat has earlier parts, and the first Main Bot whose
   // chat has a turn already, have a failed turn to say what is missing.
   assert.equal(opened({ id: 'writer', name: 'Writer', model: 'official/pro' }, keyless), null)
   assert.equal(opened(chief, keyless, ['earlier-part']), null)
   assert.equal(opened({ ...chief, lastAt: 1, preview: 'hello' }, keyless), null)
+})
+
+test('the first Main Bot whose own model has no API key still asks for it once an empty chat tail was read', () => {
+  const chief = { id: 'chief', name: 'Chief', model: 'official/pro' }
+  const opened = lastAt => ModelChoiceDock({
+    sessionId: chief.id,
+    useRoster: select => select({ ready: true, byId: { chief: { ...chief, lastAt, parts: [] } }, models: keyless, mainBotIds: ['chief'] }),
+    actions: { setProviderKey: () => {} },
+  })
+  // The host stores an empty chat's tail as lastAt: 0, so "nothing said" is a falsy lastAt.
+  const tree = opened(0)
+  const card = nodes(tree, node => node.type === ModelKeyCard)[0]
+  assert.equal(card.props.model.ref, 'official/pro')
+  assert.equal(ofClass(card.type(card.props), 'bt-model-key').length, 1)
+  assert.equal(opened(1), null)
 })
 
 test('a catalog that lists nothing says neither that a model is gone nor that a key is missing', () => {
@@ -410,7 +429,7 @@ test('the Default mark, the tick and the pick stay on the open group\'s rows', (
 // ---- The greeting (the first screen of the first Main Bot) and the entrance ----
 const {
   createAccountStore, needsGreeting, quotaText, Greeting, Home, GREETING_CSS, BotMark, StarCluster, SPOTS, calmMotion, livelyMotion,
-  holdForEntrance, entranceHeld, entrancePlan, composerOf, playEntrance, restingBox, handoffOf, parkFigure,
+  holdForEntrance, entranceHeld, entrancePlan, composerOf, playEntrance, restingBox, handoffOf, parkFigure, startEntrance,
   FLIGHT, flightPath, starStarts, flyFigure, fadeFigure, ENTRANCE_CSS,
 } = module.exports
 
@@ -505,8 +524,9 @@ test('the quota reads the way the service counts it, and nothing is estimated', 
   assert.equal(quotaText({ remaining: 750000, unit: 'USD', perUnit: 500000 }), '$1.50')
   assert.equal(quotaText({ remaining: 1300000, unit: 'tokens' }), '1.3M tokens')
   assert.equal(quotaText({ remaining: 1250000, unit: 'tokens' }, 'zh-CN'), '125万 tokens')
-  // Money without its unit price is counted in tokens.
-  assert.equal(quotaText({ remaining: 12, unit: 'USD' }), '12 tokens')
+  // Money without its unit price is not guessed at.
+  assert.equal(quotaText({ remaining: 12, unit: 'USD' }), '')
+  assert.equal(quotaText({ remaining: 12, unit: 'USD', perUnit: 0 }), '')
   assert.equal(quotaText(undefined), '')
   assert.equal(quotaText({}), '')
   assert.equal(quotaText({ remaining: Number.NaN }), '')
@@ -636,7 +656,9 @@ test('while the host signs in, the line names the step that is on', async () => 
     assert.equal(cluster(tree).props.count, count)
   }
   assert.ok(intervals.size > 0)
-  finish(statusOf({ signedIn: true, ready: true, step: 'quota' }))
+  // A status read still on its way answers what `status` holds, so it holds the finished one.
+  status = statusOf({ signedIn: true, ready: true, step: 'quota', quota })
+  finish(status)
   await settle()
   tree = view.render()
   assert.equal(words(ofClass(tree, 'bt-greet-line')[0]), 'Your models and quota are set up')
@@ -669,7 +691,7 @@ test('a sign-in that left the models unset says why and offers to try again; sig
   const actions = {
     accountSendCode: async () => {},
     accountSignIn: async () => statusOf({ signedIn: true, ready: false, reason: 'The model list could not be read' }),
-    accountPrepare: async () => { tries++; return statusOf({ signedIn: true, ready: true }) },
+    accountPrepare: async () => { tries++; return statusOf({ signedIn: true, ready: true, quota }) },
   }
   const view = greeting({ actions })
   typeCode(await toCode(view), '246810')
@@ -702,20 +724,22 @@ test('a quota that could not be read is said, not guessed', async () => {
   const text = words(view.render())
   assert.ok(text.includes('All set. You are on account-model-1. Tell me the first thing you want to do.'))
   assert.ok(text.includes('The quota could not be read just now.'))
+  assert.ok(text.includes('Your models are set up'))
+  assert.ok(!text.includes('Your models and quota are set up'))
   assert.ok(!text.includes('$'))
   view.unmount()
 })
 
-test('where the account is set up, the first Main Bot without a model opens on the greeting', () => {
+test('where the account is set up, the first Main Bot without a model opens on the greeting', async () => {
   const status = statusOf()
   const views = []
-  const opened = (bot, { pending = false } = {}) => {
-    const store = createAccountStore({ accountStatus: async () => status })
-    if (!pending) store.set(status)
+  const opened = (bot, { pending = false, models: list = models, status: own = status, asks = () => {} } = {}) => {
+    const store = createAccountStore({ accountStatus: async () => { asks(); return own } })
+    if (!pending) store.set(own)
     const actions = { accountStore: store, refreshModels: async () => {}, updateBot: async () => {} }
     const view = mount(ModelChoiceDock, {
       sessionId: bot.id,
-      useRoster: select => select({ ready: true, byId: { [bot.id]: bot }, models, defaultModel: models[0].ref, mainBotId: 'chief' }),
+      useRoster: select => select({ ready: true, byId: { [bot.id]: bot }, models: list, defaultModel: list[0].ref, mainBotId: 'chief' }),
       useAccount: harnessAccount,
       actions,
     })
@@ -742,6 +766,42 @@ test('where the account is set up, the first Main Bot without a model opens on t
   assert.equal(greetingOf(lost.tree), undefined)
   assert.ok(words(lost.tree).includes('flash is not available anymore.'))
   assert.equal(greetingOf(opened({ id: 'writer', name: 'Writer' }).tree), undefined)
+  // Signed out after an earlier sign-in left the Bot on the account's route: the greeting
+  // again, once the status is asked for, and no model card while it is being read.
+  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+  let asks = 0
+  const route = { models: served, asks: () => { asks += 1 } }
+  const routed = opened(onRoute, route)
+  await settle()
+  assert.equal(asks, 1)
+  assert.ok(greetingOf(routed.tree))
+  assert.equal(opened(onRoute, { ...route, pending: true }).tree, null)
+  // Signed in on that route: an ordinary chat, on its home greeting while nothing was said in it.
+  const signed = { ...route, status: statusOf({ signedIn: true, ready: true }) }
+  assert.equal(greetingOf(opened(onRoute, signed).tree), undefined)
+  assert.equal(opened(onRoute, signed).tree.type, Home)
+  assert.equal(opened({ ...onRoute, lastAt: 1 }, signed).tree, null)
+  // Another Bot on the account's route is not the greeting's chat.
+  assert.equal(greetingOf(opened({ id: 'writer', name: 'Writer', model: 'anbot-account/account-model-1' }, route).tree), undefined)
+  // A Bot that comes to have no model of its own while its chat is open: the status is read
+  // then, and the chat opens on the greeting.
+  const withModel = { ready: true, byId: { chief: { ...chief, model: 'official/flash' } }, models, defaultModel: models[0].ref, mainBotId: 'chief' }
+  const bare = { ...withModel, byId: { chief } }
+  let reads = 0
+  const clearing = mount(ModelChoiceDock, {
+    sessionId: 'chief', useRoster: select => select(withModel), useAccount: harnessAccount,
+    actions: { accountStore: createAccountStore({ accountStatus: async () => { reads += 1; return status } }), refreshModels: async () => {}, updateBot: async () => {} },
+  })
+  views.push(clearing)
+  clearing.render()
+  assert.equal(reads, 0)
+  assert.equal(greetingOf(clearing.render()), undefined)
+  clearing.view.props.useRoster = select => select(bare)
+  clearing.render()
+  await settle()
+  clearing.render()
+  assert.equal(reads, 1)
+  assert.ok(greetingOf(clearing.render()))
   for (const view of views) view.unmount()
 })
 
@@ -806,13 +866,15 @@ test('the first Main Bot\'s chat opens on a greeting with three starters while n
   assert.equal(nodes(greeting, node => node.props.className === 'bt-model-dock')[0].props['data-seat'], 'home')
 })
 
-test('the greeting goes with the first message: DSH says so on the Session before the message is durable', () => {
+test('the greeting goes with the first message: DSH says so on the Session before the message is durable, and the roster says so where DSH hands no Session', () => {
   for (const session of [FIRST_SENT, RUNNING, WITH_HISTORY]) {
     assert.equal(homeOf(home({ session }).tree), undefined, JSON.stringify(session))
   }
-  // A host that hands no Session (null stands for a prop that is not passed) gets no greeting
-  // that could stay.
-  assert.equal(homeOf(home({ session: null }).tree), undefined)
+  // A host that hands no Session (null stands for a prop that is not passed): the roster says
+  // whether anything was said, as it does for the key card.
+  assert.equal(homeOf(home({ session: null }).tree).type, Home)
+  assert.equal(homeOf(home({ session: undefined, bot: { id: 'chief', name: 'Chief', model: 'official/flash', lastAt: 0 } }).tree).type, Home)
+  assert.equal(homeOf(home({ session: null, bot: { id: 'chief', name: 'Chief', model: 'official/flash', lastAt: 1 } }).tree), undefined)
 })
 
 test('another Bot\'s chat, a Bot that talked before, and a model that cannot run open without the greeting', () => {
@@ -912,6 +974,28 @@ test('DSH lists no model of the account route once its key is gone; the chat sti
   assert.equal(greetingOf(gone.tree), undefined)
   assert.ok(words(gone.tree).includes('account-model-1 is not available anymore.'))
   gone.view.unmount()
+})
+
+test('a signed-in account route whose key is gone is a model that cannot run', () => {
+  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+  const opened = status => {
+    const store = createAccountStore({ accountStatus: async () => status })
+    store.set(status)
+    const view = mount(ModelChoiceDock, {
+      sessionId: onRoute.id,
+      useRoster: select => select({ ready: true, byId: { chief: onRoute }, models, mainBotId: 'chief' }),
+      useAccount: harnessAccount,
+      actions: { accountStore: store, refreshModels: async () => {}, updateBot: async () => {}, setProviderKey: () => {} },
+    })
+    view.render()
+    return { view, tree: view.render() }
+  }
+  // The key was removed in Settings while somebody is signed in: DSH lists no model of the
+  // route, and the greeting is not for a signed-in user, so the chat shows the lost model's card.
+  const lost = opened(statusOf({ signedIn: true, keyConfigured: false, modelCount: 2 }))
+  assert.equal(nodes(lost.tree, node => node.type === Greeting)[0], undefined)
+  assert.ok(words(lost.tree).includes('account-model-1 is not available anymore. Pick another model for me.'))
+  lost.view.unmount()
 })
 
 test('where the account is set up, the first Main Bot on the account route opens on the greeting, not on a card for a key', async () => {
@@ -1126,6 +1210,47 @@ test('the entrance is held until the start window lets go', () => {
   assert.equal(doc.documentElement.dataset.btEnter, 'pre')
   assert.equal(entranceHeld(doc), true)
   assert.ok(ENTRANCE_CSS.includes('[data-bt-enter=pre] .bt-leftcol'))
+})
+
+test('a hand-off parks the figure only while the page is held', () => {
+  const make = (extra = {}) => {
+    const it = {
+      style: {}, animations: [], appended: [], attrs: {}, removed: false, ...extra,
+      setAttribute: (name, value) => { it.attrs[name] = value },
+      append: (child) => { it.appended.push(child) },
+      animate(frames, options) { it.animations.push({ frames, options, finished: Promise.resolve() }); return it.animations.at(-1) },
+      remove() { it.removed = true },
+    }
+    return it
+  }
+  const body = make()
+  const p = page()
+  const doc = Object.assign(p.root, { documentElement: { dataset: {} }, body, createElement: () => make(), createElementNS: () => make() })
+  const before = sandbox.document
+  sandbox.document = doc
+  const app = { handoff: null, go: null, onHandoff(run) { app.handoff = run }, onHandoffGo(run) { app.go = run } }
+  const from = { x: 660, y: 377, size: 128, image: 'data:image/png;base64,AAAA', first: true }
+  try {
+    assert.equal(startEntrance(app, () => undefined), true)
+    // A go that comes before the hand-off, or a hold that ran out: nothing is parked after it.
+    app.go({ first: false })
+    assert.equal(entranceHeld(), false)
+    app.handoff(from)
+    assert.equal(body.appended.length, 0)
+    assert.equal(p.tile.animations.length, 1)
+    // In their order: the hand-off parks her, and the go takes her away with the page coming in.
+    startEntrance(app, () => undefined)
+    assert.equal(entranceHeld(), true)
+    app.handoff(from)
+    assert.equal(body.appended.length, 1)
+    app.go({ first: false })
+    assert.equal(entranceHeld(), false)
+    assert.deepEqual(Array.from(body.appended[0].appended[0].animations[0].frames, frame => frame.opacity), [1, 0])
+  } finally {
+    sandbox.document = before
+    for (const run of timeouts) run()
+    timeouts.clear()
+  }
 })
 
 test('the avatar is measured where the column comes to rest, not mid-slide', () => {
