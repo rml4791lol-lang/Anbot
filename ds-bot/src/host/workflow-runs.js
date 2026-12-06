@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { evidenceFromEvents } from './task-evidence.js'
+import { usageOfSession, usageTokens } from '../shared/session-usage.js'
 import { budgetView, cleanBudget } from './workflow-budget.js'
 import {
   defaultProductWorkflowsDir,
@@ -63,8 +64,6 @@ const titlesOf = meta => (Array.isArray(meta?.phases) ? meta.phases : [])
   .map(phase => text(phase?.title)).filter(title => title !== undefined)
 const detailsOf = meta => new Map((Array.isArray(meta?.phases) ? meta.phases : [])
   .filter(phase => text(phase?.title) !== undefined && text(phase?.detail) !== undefined).map(phase => [phase.title, phase.detail]))
-const tokensOf = usage => ['uncachedInputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens']
-  .reduce((sum, key) => sum + (Number.isFinite(usage?.[key]) ? usage[key] : 0), 0)
 // The meta a saved definition starts a run with.
 const metaOfDefinition = def => ({
   name: def.name,
@@ -673,15 +672,6 @@ export function install(rt) {
     const session = ctx.get?.('sessions')?.get?.(sessionId)
     return typeof session?.snapshotEvents === 'function' ? (session.snapshotEvents() ?? []) : []
   }
-  const usageOf = async (sessionId) => {
-    const query = ctx.get?.('sessionQuery')
-    if (typeof query?.observeSession === 'function') {
-      const observation = await query.observeSession(sessionId, { projectionMode: 'all' })
-      try { return observation.projections?.values?.tokenUsage } finally { observation[Symbol.dispose]?.() }
-    }
-    const session = ctx.get?.('sessions')?.get?.(sessionId)
-    return session === undefined ? undefined : ctx.get?.('sessionProjections')?.snapshot?.(session, new Set(['tokenUsage']))?.values?.tokenUsage
-  }
   // What one member cost and left behind, read from its own Session. The engine has no
   // run-level metering, so a run's tokens are the sum over its members. A member still
   // going is read again on each look; a settled one is read once.
@@ -690,8 +680,8 @@ export function install(rt) {
     const settled = member.outcome !== undefined
     if (settled && member.read === true) return
     try {
-      const usage = await usageOf(member.childId)
-      if (usage !== undefined) member.tokens = tokensOf(usage)
+      const usage = await usageOfSession(ctx, member.childId)
+      if (usage !== undefined) member.tokens = usageTokens(usage)
       if (!settled) return
       const events = await eventsOf(member.childId)
       const paths = new Set()
