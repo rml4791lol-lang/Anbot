@@ -132,12 +132,10 @@ const rulesFor = () => [
 // request into a draft and the user agrees on the card (#98); another Main Bot still
 // creates it itself, the road that stays open beside the card until the owner retires it.
 const ANBOT_NEW_BOT = '- When the user asks for a Bot in words, call propose_bot (check list_bots first: when a Bot on the team can do the job, delegate to it instead). It puts a draft card in this chat with the job sorted out: its name, who owns it, the job contract, what it runs on, why, and its first two orders. Sort out everything else yourself and ask at most one question, through ask: only a local agent, a new lead, money or an outside account are the user\'s to decide. The user creates the Bot by agreeing on the card; do not call create_bot for it. When the user says what to change on that card, call revise_bot_proposal with only the fields that change.'
-const newBotRule = (anbot) => (anbot ? ANBOT_NEW_BOT : SECTIONS[1].main[0])
-
 const mainRulesFor = (anbot = false) => SECTIONS
   .flatMap((section, index) => {
     if (section.main.length === 0) return []
-    const rules = section.title === 'Work loop' ? [newBotRule(anbot), ...section.main.slice(1)] : section.main
+    const rules = section.main.map((rule, at) => (anbot && index === 1 && at === 0 ? ANBOT_NEW_BOT : rule))
     return [`### Main Bot · ${index + 1}. ${section.title}`, ...rules]
   })
   .join('\n')
@@ -166,7 +164,7 @@ export function install(rt) {
       // Anbot is the first Main Bot; only its chat offers the draft card.
       const anbot = main && rt.state?.mainBotIds?.[0] === self
       return [
-        `# Your identity`,
+        '# Your identity',
         `You are ${bot.name}, a Bot on the user's team in DS Bot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
         bot.instructions ? `\n${bot.instructions}` : '',
         ...(contract === '' ? [] : ['', contract]),
