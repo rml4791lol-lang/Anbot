@@ -513,6 +513,20 @@ function decide(body) {
   if ((order = /^留条\s*(\S+?)\s*[:：]\s*([\s\S]+)$/.exec(userText))) return [tool('note_bot', { to: order[1], note: order[2] })]
   if ((order = /^撤单\s*(\S+?)(?:\s*[:：]\s*(.+))?$/.exec(userText))) return [tool('cancel_work', { target: order[1], ...(order[2] ? { reason: order[2] } : {}) })]
   if ((order = /^叫停\s*(\S+?)\s*[:：]\s*(.+)$/.exec(userText))) return [tool('stop_bot', { bot: order[1], reason: order[2] })]
+  // #69: a workflow's hole or question wakes the Bot; the message names the run and the
+  // ids the answering tool takes.
+  if (tools.has('workflow_fill_hole')) {
+    const hole = /\[Workflow hole “(.+?)” in “.+?” ·/.exec(userText)
+    const runId = /"runId": "([0-9a-f-]{36})"/.exec(userText)?.[1]
+    if (hole && runId) return [tool('workflow_fill_hole', { runId, name: hole[1], code: "return 'PLAN-READY'" })]
+  }
+  if (tools.has('workflow_answer')) {
+    const questionId = /"questionId": "([^"]+)"/.exec(userText)?.[1]
+    if (/\[Workflow question from /.test(userText) && questionId) return [tool('workflow_answer', { questionId, answer: 'Use notes/a.md.' })]
+  }
+  // A workflow child asks its Bot: the script's prompt says so, and the mock calls the
+  // escalate tool the engine put in the preset's tool table.
+  if (userText.includes('ask your Bot before') && tools.has('escalate')) return [tool('escalate', { question: 'Which file is the source?', evidence: 'Two files match the name.' })]
   // Workflows (dsh-tool-workflow), only where the Bot is offered the tool.
   if (/^跑工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', SURVEY)]
   if (/^跑长工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', LONG)]
