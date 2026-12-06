@@ -3,7 +3,7 @@ import { call } from './api.js'
 import { InfoIcon } from './icons.js'
 import { t } from './i18n.js'
 import { Segmented } from './motion.js'
-import { hashPrefix, sourceLabel } from './workflow-run.js'
+import { hashPrefix, readBudget, sourceLabel } from './workflow-run.js'
 
 // The workflows one Bot mounts, in the Bot settings after the capabilities card. A mount
 // binds one definition by name; its mode is always, catalog or not mounted. A project or
@@ -32,7 +32,50 @@ function InvalidLine({ reason }) {
     h('span', null, t(INVALID[reason] ?? 'Definition missing')))
 }
 
-export function BotWorkflowsCard({ bot, run = value => value, Card }) {
+// The default ceiling of the workflows this Bot writes itself. It saves on blur or Enter,
+// and Escape puts the saved value back; empty means no limit.
+function BudgetRow({ bot, actions, run }) {
+  const saved = typeof bot.workflowBudget === 'number' ? String(bot.workflowBudget) : ''
+  const [draft, setDraft] = useState(null)
+  const [bad, setBad] = useState(false)
+  const commit = async () => {
+    const next = draft?.trim()
+    if (next === undefined) return
+    if (next === saved) { setDraft(null); setBad(false); return }
+    const value = readBudget(next)
+    if (value === null) { setBad(true); return }
+    const update = actions.updateBot?.(bot.id, { workflowBudget: value ?? null })
+    if (update === undefined) return
+    const ok = await Promise.resolve(run(update)).then(outcome => outcome !== false, () => false)
+    if (!ok) return
+    setDraft(null)
+    setBad(false)
+  }
+  return h('div', { className: 'bt-set-row bt-bs-row' },
+    h('span', { className: 'bt-set-copy' },
+      h('span', { className: 'bt-bs-label' }, t('Default budget')),
+      h('span', { className: bad ? 'bt-set-hint bt-wf-bad' : 'bt-set-hint' },
+        bad ? t('A workflow budget is a whole number of tokens above zero') : t('Workflows this Bot writes itself run under this budget.'))),
+    h('span', { className: 'bt-wf-unit-row' },
+      h('input', {
+        type: 'text', inputMode: 'numeric', className: 'bt-bs-input bt-wf-budget-input', value: draft ?? saved,
+        'aria-label': t('Default budget'), 'aria-invalid': bad ? 'true' : undefined,
+        onChange: (event) => { setDraft(event.target.value); setBad(false) },
+        onBlur: () => void commit(),
+        onKeyDown: (event) => {
+          if (event.key === 'Escape' && !event.nativeEvent?.isComposing && event.keyCode !== 229) {
+            event.preventDefault()
+            setDraft(null)
+            setBad(false)
+            event.currentTarget.blur()
+          }
+          if (event.key === 'Enter' && !event.nativeEvent?.isComposing && event.keyCode !== 229) event.currentTarget.blur()
+        },
+      }),
+      h('span', null, t('Token'))))
+}
+
+export function BotWorkflowsCard({ bot, run = value => value, actions = {}, Card }) {
   const [mounts, setMounts] = useState(null)
   const [definitions, setDefinitions] = useState(null)
   const [open, setOpen] = useState(false)
@@ -76,6 +119,7 @@ export function BotWorkflowsCard({ bot, run = value => value, Card }) {
   const unmounted = (definitions ?? []).filter(def => !(mounts ?? []).some(mount => mount.name === def.name))
   const list = mounts ?? []
   return h(Card, { title: t('Workflows') },
+    h(BudgetRow, { bot, actions, run }),
     h('div', { className: 'bt-set-row bt-bs-row' },
       h('span', { className: 'bt-set-copy' },
         h('span', { className: 'bt-set-hint' }, t('A Bot can only run workflows mounted here by name.'))),
@@ -127,4 +171,7 @@ export const WORKFLOW_SETTINGS_CSS = `
 .bt-wf-actions{display:flex;align-items:center;gap:6px;flex:none}
 .bt-wf-actions .bt-seg button{flex:none;padding:0 12px;white-space:nowrap}
 .bt-wf-list{display:flex;flex-direction:column}
+.bt-wf-unit-row{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--bt-ink-3);font-size:11px;line-height:16px}
+.bt-wf-budget-input{flex:0 1 112px}
+.bt-wf-bad{color:var(--bt-danger)}
 `
