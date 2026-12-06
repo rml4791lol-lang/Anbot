@@ -595,9 +595,10 @@ function InlineModelMenu({ bot, roster, actions, run, wide = false, onPick, onPi
 }
 
 // The card a Bot's chat opens on while the Bot has no model, or has one that is no
-// longer served. The first Main Bot greets the user only after a pick; where the app
-// carries an account service and nobody has signed in, it opens on the greeting instead
-// (greeting.js), and "Use my own model" brings this card back.
+// longer served. The first Main Bot is never asked to pick: the host gives it the
+// default model once one is usable, so its chat opens on this card only while no model
+// can run. Where the app carries an account service and nobody has signed in, it opens
+// on the greeting instead (greeting.js), and "Use my own model" brings this card back.
 export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const roster = useRoster(value => value)
   const bot = roster.byId[sessionId]
@@ -617,11 +618,18 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const needsAccountStatus = shown && (!bot?.model || onAccountRoute)
   useEffect(() => { if (needsAccountStatus) void actions.accountStore?.read() }, [needsAccountStatus, sessionId])
   const models = modelsFor(roster.models)
-  const lost = Boolean(bot?.model) && !models.some(model => model.ref === bot.model)
   const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId
-  // The greeting stays for this chat once it opened on it, through the sign-in that gives
-  // the Bot its model; a lost model is still the lost model's card.
-  const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId)
+  const main = bot !== undefined && bot.id === mainId
+  // DSH lists no model of a route whose key is missing, so the catalog cannot tell whether the
+  // account's model is gone. The account's status can: the route is there while it declares models.
+  const routeKept = onAccountRoute && (account?.modelCount ?? 0) > 0
+  const lost = Boolean(bot?.model) && !routeKept && !models.some(model => model.ref === bot.model)
+  // The greeting stays for this chat once it opened on it, through the sign-in that gives the
+  // Bot its model; a lost model is still the lost model's card. Signed in with the models not
+  // set up, the greeting is the way to try them again: the Bot is on the account's route, or
+  // has no model because the setup stopped before it was given one.
+  const unset = main && account?.signedIn === true && account?.ready !== true && (!bot.model || onAccountRoute)
+  const greetNow = shown && !isLocalRoute(bot.model) && !lost && (needsGreeting(account, bot, mainId) || unset)
   useEffect(() => { if (greetNow) setGreeting(true) }, [greetNow])
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null
   // A local agent that is gone gets the repair card; picking a model here would change what it runs on.
@@ -629,15 +637,23 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   // While the account's status is still being read, the first Main Bot without a model of its
   // own waits: its chat may open on the greeting.
   if (account?.pending === true && (!bot.model || onAccountRoute) && bot.id === mainId) return null
-  if (greeting && !lost && !own) {
+  // Shown from the first render where it belongs to the chat, so no other card comes before it.
+  if ((greeting || greetNow) && !lost && !own) {
     return h(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, onOwn: () => setOwn(true) })
   }
   // A model whose provider has no API key fails every turn, so it is no choice.
   const usable = models.filter(model => !model.needsKey)
+  const chosen = models.find(model => model.ref === bot.model)
+  // The missing key is taken here, through the host, only while no model can run: for a Bot
+  // without a model, for the first one that needs a key; for the first Main Bot whose chat
+  // has nothing said in it, for its own model when that is the one without a key. A chat
+  // that has a turn has the failed turn to say what is missing.
+  const firstChat = main && !bot.lastAt && (bot.parts ?? []).length === 0
+  const keyFor = usable.length === 0 && actions.setProviderKey
+    ? (firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find(model => model.needsKey) : undefined)
+    : undefined
   // An unknown catalog (none listed) cannot tell a lost model from a slow provider.
-  if (bot.model && (!lost || models.length === 0)) return null
-  // The missing key is taken here, through the host.
-  const keyFor = usable.length === 0 && actions.setProviderKey ? models.find(model => model.needsKey) : undefined
+  if (bot.model && keyFor === undefined && (!lost || models.length === 0)) return null
   const manage = manageModels(actions)
   const pick = (ref) => {
     setBusy(ref)

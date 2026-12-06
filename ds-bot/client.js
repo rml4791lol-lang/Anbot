@@ -34747,9 +34747,10 @@ function quotaText(quota, locale = language()) {
 var STEP_WORDS = { code: "Checking the code", models: "Preparing your models", quota: "Reading your quota" };
 var STEP_ORDER = ["code", "models", "quota"];
 var rich = (text2) => text2.split(/(\*\*[^*]+\*\*)/u).filter((part) => part !== "").map((part, index) => part.startsWith("**") ? (0, import_react21.createElement)("strong", { key: index }, part.slice(2, -2)) : part);
+var openingStage = (status) => status?.signedIn !== true ? "greet" : status.step != null ? "signing" : status.ready === true ? "ready" : "issue";
 function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
   const status = useAccount(account);
-  const [stage, setStage] = (0, import_react21.useState)("greet");
+  const [stage, setStage] = (0, import_react21.useState)(() => openingStage(status));
   const [email, setEmail] = (0, import_react21.useState)("");
   const [code, setCode] = (0, import_react21.useState)("");
   const [sentTo, setSentTo] = (0, import_react21.useState)("");
@@ -34771,6 +34772,20 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
       setError("");
     }
   }, [status.configured, status.signedIn]);
+  const settleStage = (next) => {
+    setStage(next?.ready === true ? "ready" : next?.signedIn === true ? "issue" : "login");
+    if (next?.ready === true || next?.signedIn === true) void Promise.resolve(actions.refreshModels?.()).catch(() => {
+    });
+  };
+  (0, import_react21.useEffect)(() => {
+    if (stage !== "signing" || busy || status?.step != null) return;
+    settleStage(status);
+  }, [stage, busy, status?.step]);
+  (0, import_react21.useEffect)(() => {
+    if (busy || stage === "signing") return;
+    const next = openingStage(status);
+    if (next !== stage && !(next === "greet" && stage === "login")) setStage(next);
+  }, [status?.signedIn, status?.step, status?.ready]);
   const fail2 = (failure) => setError(hostText(failure?.message ?? String(failure)));
   const send = async () => {
     if (busy) return;
@@ -34788,9 +34803,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
   };
   const settleIn = (next) => {
     account.set(next);
-    setStage(next?.ready === true ? "ready" : next?.signedIn === true ? "issue" : "login");
-    if (next?.ready === true || next?.signedIn === true) void Promise.resolve(actions.refreshModels?.()).catch(() => {
-    });
+    settleStage(next);
   };
   const signIn = async (value) => {
     if (busy) return;
@@ -35662,21 +35675,26 @@ function ModelChoiceDock({ sessionId, useRoster, actions }) {
     if (needsAccountStatus) void actions.accountStore?.read();
   }, [needsAccountStatus, sessionId]);
   const models = modelsFor(roster.models);
-  const lost = Boolean(bot?.model) && !models.some((model) => model.ref === bot.model);
   const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId;
-  const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId);
+  const main = bot !== void 0 && bot.id === mainId;
+  const routeKept = onAccountRoute && (account?.modelCount ?? 0) > 0;
+  const lost = Boolean(bot?.model) && !routeKept && !models.some((model) => model.ref === bot.model);
+  const unset = main && account?.signedIn === true && account?.ready !== true && (!bot.model || onAccountRoute);
+  const greetNow = shown && !isLocalRoute(bot.model) && !lost && (needsGreeting(account, bot, mainId) || unset);
   (0, import_react22.useEffect)(() => {
     if (greetNow) setGreeting(true);
   }, [greetNow]);
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null;
   if (isLocalRoute(bot.model)) return null;
   if (account?.pending === true && (!bot.model || onAccountRoute) && bot.id === mainId) return null;
-  if (greeting && !lost && !own) {
+  if ((greeting || greetNow) && !lost && !own) {
     return (0, import_react22.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, onOwn: () => setOwn(true) });
   }
   const usable = models.filter((model) => !model.needsKey);
-  if (bot.model && (!lost || models.length === 0)) return null;
-  const keyFor = usable.length === 0 && actions.setProviderKey ? models.find((model) => model.needsKey) : void 0;
+  const chosen = models.find((model) => model.ref === bot.model);
+  const firstChat = main && !bot.lastAt && (bot.parts ?? []).length === 0;
+  const keyFor = usable.length === 0 && actions.setProviderKey ? firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find((model) => model.needsKey) : void 0 : void 0;
+  if (bot.model && keyFor === void 0 && (!lost || models.length === 0)) return null;
   const manage = manageModels(actions);
   const pick2 = (ref) => {
     setBusy(ref);

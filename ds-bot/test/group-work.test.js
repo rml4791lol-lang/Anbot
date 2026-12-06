@@ -204,12 +204,15 @@ test('a group Session made before the member\'s level applied gets it on the nex
   const host = await start(t, { members: ['a', 'b'], sessions: { a: 'ga', b: 'gb' } }, undefined, undefined,
     { b: { model: 'deepseek/v4-flash', effort: 'low', appliedModel: 'deepseek/v4-flash', appliedEffort: 'low' } }, llm)
   await host.call('state', {})
-  // The group Session gets the member's level once; the own chat is not re-selected.
-  // The group's own Session is selected on its own, and may reach the list before or
-  // after 'gb': the order between the two is not what this test is about.
+  // The group Session gets the member's level once, and the member's own chat is not
+  // selected again. The group's own Session is selected on its own, and may reach the
+  // list before or after 'gb': the order between the two is not what this test is about.
   await settle(() => host.selected.some(entry => entry.sessionId === 'gb'))
   assert.deepEqual(host.selected.filter(entry => entry.sessionId === 'gb'), [{ sessionId: 'gb', provider: 'deepseek', model: 'v4-flash', reasoningEffort: 'low' }])
-  assert.ok(host.selected.every(entry => entry.sessionId !== 'ga'))
+  assert.ok(host.selected.every(entry => entry.sessionId !== 'b'))
+  // The Main Bot had no model: it takes the default on this read, so its group Session
+  // is selected for it as well.
+  assert.deepEqual(host.selected.filter(entry => entry.sessionId === 'ga'), [{ sessionId: 'ga', provider: 'deepseek', model: 'v4-flash' }])
 })
 
 test('a member\'s group Session runs on the member\'s model and thinking level', async (t) => {

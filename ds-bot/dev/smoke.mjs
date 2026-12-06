@@ -166,24 +166,24 @@ const send = (sessionId, text) => api('send', { sessionId, text })
 const chief = () => botNamed('Chief')
 
 let models = []
-await step('bootstrap: Chief waits for a model', () => api('state'), (value, calls) => {
+await step('bootstrap: Chief takes a model by itself and holds no greeting', () => api('state'), (value, calls) => {
   const current = state()
   const bots = Object.values(current.bots)
   // The model card offers DS Bot models only; a CLI found on this machine is no pick there.
   models = modelsFor(value.models)
   return expect(bots.length === 1 && bots[0].name === 'Chief' && current.mainBotIds[0] === bots[0].id, 'expected one Main Bot named Chief')
-    ?? expect(bots[0].model === undefined && bots[0].kickoff !== undefined, 'Chief should hold its greeting until a model is picked')
-    ?? expect(value.bots[0].waiting === true, 'the view should show Chief as waiting')
-    ?? expect(calls.length === 0, `Chief called the model ${calls.length} times before it had one`)
-    ?? expect(models.length > 0, 'no models listed for the model card')
+    ?? expect(typeof bots[0].model === 'string' && bots[0].model.includes('/'), `Chief has no model: ${bots[0].model}`)
+    ?? expect(bots[0].kickoff === undefined, 'Chief should hold no greeting')
+    ?? expect(value.bots[0].waiting === undefined, 'the view should not show Chief as waiting')
+    ?? expect(calls.length === 0, `Chief called the model ${calls.length} times before the user wrote`)
+    ?? expect(models.length > 0, 'no models listed')
 })
 
-await step('user picks a model; Chief greets and asks in its reply', () => api('update-bot', { id: chief().id, model: models.at(-1).ref }), (_value, calls) => {
-  const current = state()
+// The first Main Bot is never asked to pick, so a change of its model greets neither.
+await step('the user changes Chief\'s model; no greeting goes out', () => api('update-bot', { id: chief().id, model: models.at(-1).ref }), (_value, calls) => {
   return expect(chief().model === models.at(-1).ref, `Chief runs on ${chief().model}`)
-    ?? expect(chief().kickoff === undefined, 'the greeting is still held')
-    ?? expect(!current.questions?.[chief().sessionId ?? chief().id], 'the greeting should not leave a question card')
-    ?? expect(saidText(calls, /先让团队帮你做哪块/), 'expected Chief to ask in its reply')
+    ?? expect(chief().kickoff === undefined, 'a greeting is held')
+    ?? expect(calls.length === 0, `Chief called the model ${calls.length} times for a change of model`)
 })
 
 await step('Chief creates Writer, who replies', () => send(chief().id, '创建一个叫Writer的bot'), async () => {

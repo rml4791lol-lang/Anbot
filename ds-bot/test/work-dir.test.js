@@ -506,8 +506,8 @@ test('a model the user picks while the fresh part is made reaches the fresh part
   const select = env.ctx.sessionController.selectModel
   env.ctx.sessionController.selectModel = async (request) => {
     await select(request)
-    if (request.sessionId !== 's1' || selected.length > 1) return
     // The user switches models after the fresh part got the old one, before it is the Bot's.
+    if (request.sessionId !== 's1' || selected.filter(([sessionId]) => sessionId === 's1').length !== 1) return
     void env.call('update-bot', { id: 'b', model: 'deepseek/v4-pro' })
     await until(() => env.state().bots.b.model === 'deepseek/v4-pro')
   }

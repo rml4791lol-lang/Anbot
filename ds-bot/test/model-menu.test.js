@@ -219,6 +219,53 @@ test('the first choice asks for the missing API key through the host', () => {
   assert.equal(nodes(tree, node => node.props.className === 'bt-model-chips').length, 0)
 })
 
+test('a first Main Bot whose own model has no API key is asked for that key while no model can run, in a chat nothing was said in', () => {
+  const chief = { id: 'chief', name: 'Chief', model: 'official/pro' }
+  const opened = (bot, models, parts = []) => ModelChoiceDock({
+    sessionId: bot.id,
+    useRoster: select => select({ ready: true, byId: { [bot.id]: { ...bot, parts } }, models, mainBotIds: ['chief'] }),
+    actions: { setProviderKey: () => {} },
+  })
+  // A turn on that model fails every time, so the key is asked for before one is tried.
+  const tree = opened(chief, keyless)
+  assert.match(nodes(tree, node => node.props.className === 'bt-bubble')[0].children[0], /need a DeepSeek API key/)
+  assert.equal(nodes(tree, node => node.type === ModelKeyCard)[0].props.model.ref, 'official/pro')
+  // With a model that can run, nothing stands in the chat: the user chose the Bot's model on purpose.
+  assert.equal(opened(chief, [{ ...keyless[0], needsKey: false }, keyless[1]]), null)
+  assert.equal(opened(chief, [{ ...keyless[0] }, { ...keyless[1], needsKey: false }]), null)
+  // Another Bot, the first Main Bot whose chat has earlier parts, and the first Main Bot whose
+  // chat has a turn already, have a failed turn to say what is missing.
+  assert.equal(opened({ id: 'writer', name: 'Writer', model: 'official/pro' }, keyless), null)
+  assert.equal(opened(chief, keyless, ['earlier-part']), null)
+  assert.equal(opened({ ...chief, lastAt: 1, preview: 'hello' }, keyless), null)
+})
+
+test('the first Main Bot whose own model has no API key still asks for it once an empty chat tail was read', () => {
+  const chief = { id: 'chief', name: 'Chief', model: 'official/pro' }
+  const opened = lastAt => ModelChoiceDock({
+    sessionId: chief.id,
+    useRoster: select => select({ ready: true, byId: { chief: { ...chief, lastAt, parts: [] } }, models: keyless, mainBotIds: ['chief'] }),
+    actions: { setProviderKey: () => {} },
+  })
+  // The host stores an empty chat's tail as lastAt: 0, so "nothing said" is a falsy lastAt.
+  const tree = opened(0)
+  const card = nodes(tree, node => node.type === ModelKeyCard)[0]
+  assert.equal(card.props.model.ref, 'official/pro')
+  assert.equal(ofClass(card.type(card.props), 'bt-model-key').length, 1)
+  assert.equal(opened(1), null)
+})
+
+test('a catalog that lists nothing says neither that a model is gone nor that a key is missing', () => {
+  const bot = { id: 'chief', name: 'Chief', model: 'official/pro' }
+  const tree = ModelChoiceDock({
+    sessionId: bot.id,
+    useRoster: select => select({ ready: true, byId: { chief: bot }, models: [], mainBotIds: ['chief'] }),
+    actions: { setProviderKey: () => {} },
+  })
+  // None listed cannot tell a lost model from a slow provider.
+  assert.equal(tree, null)
+})
+
 test('the DeepSeek API key card links to the key page and says the API is billed by usage', () => {
   const card = model => ModelKeyCard({ model, actions: { setProviderKey: () => {} } })
   const official = card({ provider: 'deepseek-official', providerName: 'DeepSeek' })
@@ -640,7 +687,7 @@ test('a sign-in that left the models unset says why and offers to try again; sig
   const actions = {
     accountSendCode: async () => {},
     accountSignIn: async () => statusOf({ signedIn: true, ready: false, reason: 'The model list could not be read' }),
-    accountPrepare: async () => { tries++; return statusOf({ signedIn: true, ready: true, quota }) },
+    accountPrepare: async () => { tries++; return statusOf({ signedIn: true, ready: true, step: null, quota }) },
   }
   const view = greeting({ actions })
   typeCode(await toCode(view), '246810')
@@ -655,6 +702,7 @@ test('a sign-in that left the models unset says why and offers to try again; sig
   assert.equal(tries, 1)
   assert.equal(words(ofClass(tree, 'bt-greet-line')[0]), 'Your models and quota are set up')
   view.store.set(statusOf())
+  // The card follows the host in an effect: one render runs it, the next shows the greeting.
   view.render()
   assert.deepEqual(buttonsOf(view.render()).map(words), ['Sign in to your account', 'Use my own model'])
   view.unmount()
@@ -748,6 +796,198 @@ test('where the account is set up, the first Main Bot without a model opens on t
   clearing.render()
   assert.equal(reads, 1)
   assert.ok(greetingOf(clearing.render()))
+  for (const view of views) view.unmount()
+})
+
+test('DSH lists no model of the account route once its key is gone; the chat still opens on the greeting while the route is there', () => {
+  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+  const opened = (status, listed) => {
+    const store = createAccountStore({ accountStatus: async () => status })
+    store.set(status)
+    const view = mount(ModelChoiceDock, {
+      sessionId: onRoute.id,
+      useRoster: select => select({ ready: true, byId: { chief: onRoute }, models: listed, mainBotId: 'chief' }),
+      useAccount: harnessAccount,
+      actions: { accountStore: store, refreshModels: async () => {}, updateBot: async () => {}, setProviderKey: () => {} },
+    })
+    view.render()
+    return { view, tree: view.render() }
+  }
+  const greetingOf = tree => nodes(tree, node => node.type === Greeting)[0]
+  // After a sign-out and a restart: no key anywhere, so DSH offers no model at all.
+  const kept = opened(statusOf({ modelCount: 2 }), [])
+  assert.ok(greetingOf(kept.tree))
+  kept.view.unmount()
+  // Another provider is set up and the account route itself is gone from the settings: the model is lost.
+  const gone = opened(statusOf({ modelCount: 0 }), models)
+  assert.equal(greetingOf(gone.tree), undefined)
+  assert.ok(words(gone.tree).includes('account-model-1 is not available anymore.'))
+  gone.view.unmount()
+})
+
+// The dock of the first Main Bot's chat on the account's route, with the account's status set.
+function onAccountRoute(status, list = models, onRoute = { ...chief, model: 'anbot-account/account-model-1' }) {
+  const store = createAccountStore({ accountStatus: async () => status })
+  store.set(status)
+  const view = mount(ModelChoiceDock, {
+    sessionId: onRoute.id,
+    useRoster: select => select({ ready: true, byId: { chief: onRoute }, models: list, mainBotId: 'chief' }),
+    useAccount: harnessAccount,
+    actions: { accountStore: store, refreshModels: async () => {}, updateBot: async () => {}, setProviderKey: () => {} },
+  })
+  view.render()
+  return { view, store, tree: view.render() }
+}
+const greetingIn = tree => nodes(tree, node => node.type === Greeting)[0]
+const shownWords = greeting => words(greeting.type(greeting.props))
+
+test('a signed-in account route whose models are not set up opens on the way to try them again, whatever the catalog lists', () => {
+  // The key was removed in Settings while somebody is signed in, or a setup did not finish:
+  // DSH lists no model of the route. The way back is the greeting's own.
+  const status = statusOf({ signedIn: true, ready: false, keyConfigured: false, modelCount: 2, step: null, reason: 'The models are not connected yet' })
+  for (const list of [models, []]) {
+    const { view, tree } = onAccountRoute(status, list)
+    const greeting = greetingIn(tree)
+    assert.ok(greeting, 'no greeting in the chat')
+    assert.ok(shownWords(greeting).includes('The models could not be set up'))
+    assert.ok(shownWords(greeting).includes('Try again'))
+    view.unmount()
+  }
+})
+
+test('a sign-in that is on keeps its greeting, and a chat opened meanwhile joins it at its step', async () => {
+  // The host says "signed in" from the moment it has the session, before the route has its key.
+  const signing = statusOf({ signedIn: true, step: 'models', ready: false, keyConfigured: false, modelCount: 2 })
+  // The dock keeps the greeting mounted while the host signs in.
+  const first = onAccountRoute(statusOf({ step: null, modelCount: 2 }))
+  assert.ok(greetingIn(first.tree))
+  first.store.set(signing)
+  assert.ok(greetingIn(first.view.render()), 'the greeting left while the sign-in was on')
+  first.view.unmount()
+  const joined = onAccountRoute(signing)
+  assert.ok(greetingIn(joined.tree))
+  joined.view.unmount()
+  // The card itself, mounted before the sign-in began: it follows the sign-in to its step. It is
+  // read mounted, not rendered anew from its props.
+  const open = greeting({ status: statusOf({ step: null, modelCount: 2 }) })
+  assert.ok(buttonOf(open.tree, 'Sign in to your account'))
+  open.store.set(signing)
+  open.render()
+  await settle()
+  open.render()
+  assert.equal(words(ofClass(open.render(), 'bt-greet-now')[0]), 'Preparing your models')
+  open.unmount()
+  // A chat opened while the sign-in is on joins it at its step.
+  const later = greeting({ status: signing })
+  assert.equal(words(ofClass(later.tree, 'bt-greet-now')[0]), 'Preparing your models')
+  later.unmount()
+})
+
+test('a chat that joined a sign-in made from another window settles when the host is done', async () => {
+  const joined = greeting({ status: statusOf({ signedIn: true, step: 'models', ready: false, keyConfigured: false, modelCount: 2 }) })
+  assert.equal(words(ofClass(joined.tree, 'bt-greet-now')[0]), 'Preparing your models')
+  // The host is done: the step is gone. The card follows by itself, with no sign-in made here.
+  joined.store.set(statusOf({ signedIn: true, ready: true, step: null, modelCount: 2 }))
+  joined.render()
+  await settle()
+  assert.equal(words(ofClass(joined.render(), 'bt-greet-now')[0]), 'Your models are set up')
+  joined.unmount()
+})
+
+test('a card that is open follows the host: a setup that stopped opens on the way to try again, and a sign-out on the way in', async () => {
+  const done = statusOf({ signedIn: true, ready: true, step: null, modelCount: 2 })
+  const open = greeting({ status: done })
+  assert.equal(words(ofClass(open.tree, 'bt-greet-now')[0]), 'Your models are set up')
+  // The key is removed in Settings while this card is open, and the status is read again.
+  open.store.set(statusOf({ signedIn: true, ready: false, step: null, modelCount: 2, reason: 'The models are not connected yet' }))
+  open.render()
+  await settle()
+  const stopped = open.render()
+  assert.equal(words(ofClass(stopped, 'bt-greet-now')[0]), 'The models could not be set up')
+  assert.deepEqual(buttonsOf(stopped).map(words), ['Try again', 'Use my own model'])
+  // The host is set up again.
+  open.store.set(done)
+  open.render()
+  await settle()
+  assert.equal(words(ofClass(open.render(), 'bt-greet-now')[0]), 'Your models are set up')
+  // Signed out from the account menu: the way into the sign-in is back.
+  open.store.set(statusOf({ step: null, modelCount: 2 }))
+  open.render()
+  await settle()
+  assert.deepEqual(buttonsOf(open.render()).map(words), ['Sign in to your account', 'Use my own model'])
+  open.unmount()
+})
+
+test('a card with its own login form open keeps it while nobody is signed in, and drops it for a sign-in made elsewhere', async () => {
+  const signedOut = statusOf({ step: null, modelCount: 2 })
+  const open = greeting({ status: signedOut })
+  buttonOf(open.render(), 'Sign in to your account').props.onClick()
+  open.render()
+  assert.equal(inputsOf(open.render()).length, 1)
+  // The status is read again and says the same: the form stays.
+  open.store.set(signedOut)
+  open.render()
+  await settle()
+  assert.equal(inputsOf(open.render()).length, 1)
+  // Somebody signs in from another window: the form is of no use now.
+  open.store.set(statusOf({ signedIn: true, step: 'models', ready: false, keyConfigured: false, modelCount: 2 }))
+  open.render()
+  await settle()
+  open.render()
+  assert.equal(words(ofClass(open.render(), 'bt-greet-now')[0]), 'Preparing your models')
+  open.unmount()
+})
+
+test('a window opened after a sign-in that stopped before the Bot got its model opens on the way to try again', () => {
+  // The setup did not finish, so no model of the route was written to the Bot: the chat has
+  // no model to name the route. The way back is still the greeting's own, not a model picker.
+  const status = statusOf({ signedIn: true, ready: false, keyConfigured: false, modelCount: 2, step: null, reason: 'The models are not connected yet' })
+  const { view, tree } = onAccountRoute(status, models, { ...chief, model: undefined })
+  const greeting = greetingIn(tree)
+  assert.ok(greeting, 'no greeting in the chat')
+  assert.ok(shownWords(greeting).includes('The models could not be set up'))
+  assert.ok(shownWords(greeting).includes('Try again'))
+  view.unmount()
+})
+
+test('where the account is set up, the first Main Bot on the account route opens on the greeting, not on a card for a key', async () => {
+  const status = statusOf()
+  const accountModels = [{ ref: 'anbot-account/account-model-1', provider: 'anbot-account', providerName: 'Anbot', name: 'Account Model 1', needsKey: true }]
+  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+  const views = []
+  // The sign-in was ended and the key is gone, as after a sign-out: the account's status says
+  // so, and the way back is a sign-in.
+  const opened = ({ pending = false, service = true } = {}) => {
+    const store = createAccountStore(service ? { accountStatus: async () => status } : {})
+    if (!pending) store.set(status)
+    const actions = { accountStore: store, refreshModels: async () => {}, updateBot: async () => {}, setProviderKey: () => {} }
+    const view = mount(ModelChoiceDock, {
+      sessionId: onRoute.id,
+      useRoster: select => select({ ready: true, byId: { chief: onRoute }, models: accountModels, defaultModel: accountModels[0].ref, mainBotId: 'chief' }),
+      useAccount: harnessAccount,
+      actions,
+    })
+    views.push(view)
+    return { view, tree: view.render(), store }
+  }
+  const greetingOf = tree => nodes(tree, node => node.type === Greeting)[0]
+  const keyCards = tree => nodes(tree, node => node.type === ModelKeyCard)
+  const known = opened()
+  assert.ok(greetingOf(known.tree))
+  assert.equal(keyCards(known.tree).length, 0)
+  // The status was not read yet: the chat waits rather than showing a card, then opens on the greeting.
+  const reading = opened({ pending: true })
+  assert.equal(reading.tree, null)
+  await settle()
+  assert.equal(reading.store.getSnapshot().signedIn, false)
+  const after = reading.view.render()
+  assert.ok(greetingOf(after))
+  assert.equal(keyCards(after).length, 0)
+  // A build without the account service has no sign-in to offer: there a key is the way left.
+  const none = opened({ pending: true, service: false })
+  await settle()
+  assert.equal(greetingOf(none.view.render()), undefined)
+  assert.equal(keyCards(none.view.render())[0].props.model.ref, 'anbot-account/account-model-1')
   for (const view of views) view.unmount()
 })
 
