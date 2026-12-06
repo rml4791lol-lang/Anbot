@@ -5,9 +5,9 @@
 // quota are set up. "Use my own model" shows the model card as it was. Once the Bot can run,
 // its chat opens on the same hello with three ways to start (`Home`): local text, no model call.
 // The way into the sign-in is shown whatever the conversation holds; the home greeting and the
-// card that says the setup is done belong to the conversation nothing was said in yet. DSH keeps
-// the composer in the middle of such a conversation, so greeting and composer are centred
-// together there; the first message takes the greeting away in the frame the composer moves down.
+// card that says the setup is done belong to the conversation nothing was said in yet. Every
+// card sits in the dock above the composer, at the bottom of the column; the first message
+// takes the greeting away.
 import { createElement as h, useEffect, useState, useSyncExternalStore } from 'react'
 import { hostText, language, t } from './i18n.js'
 import { CloseIcon } from './icons.js'
@@ -84,8 +84,14 @@ const rich = (text) => text.split(/(\*\*[^*]+\*\*)/u).filter(part => part !== ''
 // A chip of the greeting, and one that puts its words into the composer for the user to send.
 const chip = (label, run) => h('button', { type: 'button', className: 'bt-model-chip', onClick: run }, label)
 const starterOf = (actions, sessionId) => (text) => chip(text, () => actions.draftPrompt?.(sessionId, text))
-// The greeting and the composer share a seat; a dock in that seat is centred with the composer.
-const SEAT = { className: 'bt-model-dock', 'data-seat': 'home' }
+// The cards of the first screen sit in the dock above the composer, at the bottom of the column.
+// The dock is not centred with the composer: that was tried, and the owner chose the low place.
+const DOCK = { className: 'bt-model-dock' }
+// The pick reads as the Bot's own message, as the model card does.
+const bubbleOf = (bot, ...paragraphs) => h('div', { className: 'bt-astack', 'data-lead': '' },
+  h('div', { className: 'bt-msg' }, h('div', { className: 'bt-msg-line' }, h(BotMark, { bot, size: 22 }),
+    h('div', { className: 'bt-bubble bt-greet-bubble' }, paragraphs.map((children, index) => h('p', { key: index }, children))))))
+const chips = (...buttons) => h('div', { className: 'bt-model-chips', role: 'group', 'aria-label': t('Next step') }, ...buttons)
 
 // The stage a chat opens on when the greeting mounts: a sign-in that is on keeps its step, and
 // a sign-in whose models are not set up opens on the way to try them again.
@@ -187,16 +193,12 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
   }
   const close = () => { setError(''); setStage('greet') }
   const hello = t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name })
-  // The pick reads as the Bot's own message, as the model card does.
-  const bubble = (...paragraphs) => h('div', { className: 'bt-astack', 'data-lead': '' },
-    h('div', { className: 'bt-msg' }, h('div', { className: 'bt-msg-line' }, h(BotMark, { bot, size: 22 }),
-      h('div', { className: 'bt-bubble bt-greet-bubble' }, paragraphs.map((children, index) => h('p', { key: index }, children))))))
-  const chips = (...buttons) => h('div', { className: 'bt-model-chips', role: 'group', 'aria-label': t('Next step') }, ...buttons)
+  const bubble = (...paragraphs) => bubbleOf(bot, ...paragraphs)
   const line = (settled, ...children) => h('div', { className: 'bt-greet-line', role: 'status', ...(settled ? { 'data-settled': '' } : { 'data-busy': '' }) }, ...children)
   const starter = starterOf(actions, sessionId)
 
   if (stage === 'greet') {
-    return h('div', SEAT,
+    return h('div', DOCK,
       bubble(rich(hello), t('I have a team of Bots that do the work for you.'), t('One step before we start: sign in to your account, and your models and quota are set up for you.')),
       chips(
         h('button', { type: 'button', className: 'bt-q-submit', onClick: () => setStage('login') }, t('Sign in to your account')),
@@ -204,7 +206,7 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
   }
   if (stage === 'login') {
     const mail = sentTo === ''
-    return h('div', SEAT,
+    return h('div', DOCK,
       bubble(rich(hello)),
       h('div', { className: 'bt-q bt-greet-login', role: 'group', 'aria-label': t('Sign in to your account') },
         h('div', { className: 'bt-q-head' },
@@ -238,12 +240,12 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
   }
   if (stage === 'signing') {
     const index = Math.max(0, STEP_ORDER.indexOf(status.step))
-    return h('div', SEAT,
+    return h('div', DOCK,
       bubble(rich(hello)),
       line(false, h(StarCluster, { count: index + 1, running: true }), h('span', { className: 'bt-greet-now' }, t(STEP_WORDS[STEP_ORDER[index]]))))
   }
   if (stage === 'issue') {
-    return h('div', SEAT,
+    return h('div', DOCK,
       line(true, h(StarCluster, { count: 3 }), h('span', { className: 'bt-greet-now' }, t('The models could not be set up'))),
       bubble(t('You are signed in, but the models and the quota did not get set up.'), h('span', { className: 'bt-greet-reason' }, error || hostText(status.reason ?? ''))),
       chips(
@@ -254,7 +256,7 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
   const served = (roster?.models ?? []).find(model => model.ref === status.model?.ref)
   const model = served?.name ?? status.model?.id ?? ''
   const quota = quotaText(status.quota)
-  return h('div', SEAT,
+  return h('div', DOCK,
     // The line says only what was read: the quota is named when a number of it is shown.
     line(true, h(StarCluster, { count: 3 }), h('span', { className: 'bt-greet-now' }, t(quota === '' ? 'Your models are set up' : 'Your models and quota are set up'))),
     bubble(
@@ -268,33 +270,20 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
       chip(t('Open the workbench'), () => actions.selectPanel?.('workbench'))))
 }
 
-// The first Main Bot's chat once it can run, while nothing was said in it: its mark, who it
-// is, and three ways to start. The words are the greeting's; nothing is asked of a model.
+// The first Main Bot's chat once it can run, while nothing was said in it: its greeting as a
+// message of its own, and three ways to start. The words are the greeting's; nothing is asked
+// of a model.
 export function Home({ bot, sessionId, actions }) {
   const starter = starterOf(actions, sessionId)
-  return h('div', SEAT,
-    h('div', { className: 'bt-home' },
-      h(BotMark, { bot, size: 44 }),
-      h('div', { className: 'bt-home-hello' }, t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name })),
-      h('div', { className: 'bt-home-line' }, t('I have a team of Bots that do the work for you.')),
-      h('div', { className: 'bt-model-chips bt-home-chips', role: 'group', 'aria-label': t('Next step') },
-        starter(t('Look something up for me')),
-        starter(t('Create a Bot that writes my copy')),
-        chip(t('Open the workbench'), () => actions.selectPanel?.('workbench')))))
+  return h('div', DOCK,
+    bubbleOf(bot, rich(t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name })), t('I have a team of Bots that do the work for you.')),
+    chips(
+      starter(t('Look something up for me')),
+      starter(t('Create a Bot that writes my copy')),
+      chip(t('Open the workbench'), () => actions.selectPanel?.('workbench'))))
 }
 
 export const GREETING_CSS = `
-/* A conversation nothing was said in yet keeps the composer in the middle of the column. The rule for
-   that phase in styles.js pins the seat to the bottom; while the first screen's greeting sits in the
-   seat, the two are centred together. The safe keyword keeps the top reachable when the seat
-   is taller than the column. */
-[data-content-phase=hero] [class*="_scrollBody"]:has(.bt-model-dock[data-seat=home]){justify-content:safe center!important}
-.bt-home{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;box-sizing:border-box;padding:12px 0 10px;text-align:center}
-.bt-home-hello{margin-top:8px;font-size:17px;line-height:24px;font-weight:500;color:var(--bt-ink)}
-.bt-home-line{font-size:14px;line-height:22px;color:var(--bt-ink-2)}
-/* The collapsed right rail's tabs float over the column's right edge at mid-height, which is where a centred greeting sits; its chips keep 20px clear of them and wrap instead. */
-.bt-model-dock[data-seat=home] .bt-model-chips{max-width:min(566px,calc(100% - 47px))}
-.bt-model-dock[data-seat=home] .bt-model-chips.bt-home-chips{justify-content:center;margin:-3px 0 0;max-width:calc(100% - 40px)}
 .bt-greet-bubble{max-width:440px}
 .bt-greet-bubble p+p{margin-top:6px}
 .bt-greet-bubble strong{font-weight:600}

@@ -700,8 +700,8 @@ test('a sign-in that left the models unset says why and offers to try again; sig
   assert.equal(words(ofClass(tree, 'bt-greet-now')[0]), 'The models could not be set up')
   assert.equal(words(ofClass(tree, 'bt-greet-reason')[0]), 'The model list could not be read')
   assert.deepEqual(buttonsOf(tree).map(words), ['Try again', 'Use my own model'])
-  // It sits where the other stages sit, centred with the composer.
-  assert.equal(ofClass(tree, 'bt-model-dock')[0].props['data-seat'], 'home')
+  // It sits where the other stages sit: in the dock above the composer, not centred with it.
+  assert.equal('data-seat' in ofClass(tree, 'bt-model-dock')[0].props, false)
   buttonsOf(tree)[0].props.onClick()
   await settle()
   tree = view.render()
@@ -850,11 +850,11 @@ test('the key card leaves with the first message, as the greeting does', () => {
 test('the first Main Bot\'s chat opens on a greeting with three starters while nothing was said in it', () => {
   const { greeting, drafted, opened } = home()
   assert.ok(greeting)
-  // The mark is the chat's own, larger; the two sentences are the greeting's.
-  assert.equal(nodes(greeting, node => node.type === BotMark)[0].props.size, 44)
-  const text = words(greeting)
-  assert.ok(text.includes("Hi, I'm Chief. Tell me what you want to get done."))
-  assert.ok(text.includes('I have a team of Bots that do the work for you.'))
+  // The greeting is one message of the Bot's own, with the mark a message carries; its two
+  // sentences are the message's paragraphs.
+  assert.equal(nodes(greeting, node => node.type === BotMark)[0].props.size, 22)
+  assert.deepEqual(ofClass(greeting, 'bt-greet-bubble')[0].children.map(words),
+    ["Hi, I'm Chief. Tell me what you want to get done.", 'I have a team of Bots that do the work for you.'])
   const chips = nodes(greeting, node => node.props.className === 'bt-model-chip')
   assert.deepEqual(chips.map(words), ['Look something up for me', 'Create a Bot that writes my copy', 'Open the workbench'])
   // A starter is drafted into the composer, not sent; the third opens the workbench.
@@ -863,7 +863,7 @@ test('the first Main Bot\'s chat opens on a greeting with three starters while n
   assert.deepEqual(opened, ['workbench'])
   // No model-written message stands in for the greeting.
   assert.equal(nodes(greeting, node => node.type === Greeting).length, 0)
-  assert.equal(nodes(greeting, node => node.props.className === 'bt-model-dock')[0].props['data-seat'], 'home')
+  assert.equal('data-seat' in nodes(greeting, node => node.props.className === 'bt-model-dock')[0].props, false)
 })
 
 test('the greeting goes with the first message: DSH says so on the Session before the message is durable, and the roster says so where DSH hands no Session', () => {
@@ -894,7 +894,22 @@ test('where DSH hands no Session, the card that says the models are set up goes 
   // The roster says something was said meanwhile.
   view.view.props.useRoster = rosterOf({ ...onRoute, lastAt: 1 })
   assert.equal(greetingIn(view.render()).props.blank, false)
+  // The roster says the chat has an earlier part and no last message of its own.
+  view.view.props.useRoster = rosterOf({ ...onRoute, parts: ['an-earlier-part'] })
+  assert.equal(greetingIn(view.render()).props.blank, false)
   view.unmount()
+})
+
+test('a chat that joined a sign-in made from another window settles when the host is done', async () => {
+  // The host says "signed in" while it sets the models up; a chat opened meanwhile shows the step.
+  const joined = greeting({ status: statusOf({ signedIn: true, step: 'models', ready: false, keyConfigured: false, modelCount: 2 }) })
+  assert.equal(words(ofClass(joined.tree, 'bt-greet-now')[0]), 'Preparing your models')
+  // The host is done: the step is gone. The card follows by itself, with no sign-in made here.
+  joined.store.set(statusOf({ signedIn: true, ready: true, step: null, modelCount: 2 }))
+  joined.render()
+  await settle()
+  assert.equal(words(ofClass(joined.render(), 'bt-greet-now')[0]), 'Your models are set up')
+  joined.unmount()
 })
 
 test('another Bot\'s chat, a Bot that talked before, and a model that cannot run open without the greeting', () => {
@@ -936,20 +951,19 @@ test('the card that says the models are set up goes with the first message, as t
   view.unmount()
 })
 
-test('the greeting takes the main place: with the composer it sits in the middle of a conversation nothing was said in', async () => {
-  // DSH pins the seat to the bottom of a blank conversation; the greeting gives it the middle
-  // back, and gives way when the greeting is gone.
-  assert.match(GREETING_CSS, /\[data-content-phase=hero\] \[class\*="_scrollBody"\]:has\(\.bt-model-dock\[data-seat=home\]\)\{justify-content:safe center!important\}/u)
-  // The collapsed right rail floats over the column's right edge at mid-height: the chips of a
-  // centred greeting keep clear of it and wrap in a narrow window.
-  assert.match(GREETING_CSS, /\.bt-model-dock\[data-seat=home\] \.bt-model-chips\{max-width:min\(566px,calc\(100% - 47px\)\)\}/u)
-  // Every stage of the sign-in greeting sits in that seat while it is the only thing to do.
+test('every card of the first screen sits in the dock above the composer: nothing is centred with it', async () => {
+  // styles.js pins the composer to the bottom of a conversation nothing was said in, and the
+  // cards of the first screen sit in the dock above it. Greeting and composer were centred
+  // together once; the owner chose the low place (2026-12-06).
+  assert.doesNotMatch(GREETING_CSS, /justify-content:safe center/u)
+  assert.doesNotMatch(GREETING_CSS, /data-seat/u)
   const seats = tree => nodes(tree, node => node.props.className === 'bt-model-dock').map(node => node.props['data-seat'])
-  assert.deepEqual(seats(greeting().tree), ['home'])
+  assert.deepEqual(seats(greeting().tree), [undefined])
+  assert.deepEqual(seats(home().greeting), [undefined])
   const signedIn = greeting({ actions: { accountSendCode: async () => {}, accountSignIn: async () => statusOf({ signedIn: true, ready: true }) } })
   typeCode(await toCode(signedIn), '246810')
   await settle()
-  assert.deepEqual(seats(signedIn.render()), ['home'])
+  assert.deepEqual(seats(signedIn.render()), [undefined])
   signedIn.unmount()
 })
 
