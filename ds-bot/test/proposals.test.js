@@ -147,6 +147,24 @@ test('one sentence becomes a proposed draft; the roster does not change until th
   assert.equal(view.value.proposals[id].state, 'proposed')
 })
 
+// A model may leave skills out altogether: the draft then has none, the card still reads
+// it, and Agree builds the Bot with every skill available.
+test('a draft with no skills is a whole draft: on the card, and built on Agree', async (t) => {
+  const { tool, call, state, stop } = start()
+  t.after(stop)
+  const { skills: _skills, ...bare } = DRAFT
+  assert.match(await tool('propose_bot', bare, 'anbot'), /^Proposed 折页/)
+  const { id, record } = only(state().proposals)
+  assert.deepEqual(record.skills, [])
+  const view = await call('state', {})
+  assert.equal(view.ok, true, JSON.stringify(view))
+  assert.deepEqual(view.value.proposals[id].skills, [])
+  const agreed = await call('proposal-agree', { id })
+  assert.equal(agreed.ok, true, JSON.stringify(agreed))
+  const bot = Object.values(state().bots).find(entry => entry.name === '折页')
+  assert.equal(bot.skillShortlist, undefined)
+})
+
 test('agree creates the Bot with the existing create logic, under its lead, and the record says what it became', async (t) => {
   const { tool, call, state, rt, stop } = start()
   t.after(stop)
@@ -460,13 +478,15 @@ test('the channel refuses a proposal it cannot name, and a read-only host change
 
 test('a saved team loads only whole proposal records, and keeps at most the newest', async (t) => {
   const now = Date.now()
+  const whole = { leads: ['leadA'], spec: SPEC, firstTasks: [], skills: [], changes: [] }
   const proposals = {
     torn: { state: 'proposed', name: 'no id' },
     bad: { id: 'bad', state: 'finished', name: 'x', createdAt: 1 },
-    keep: { id: 'keep', state: 'proposed', name: '留着的', leads: ['leadA'], createdAt: 5 },
+    half: { id: 'half', state: 'proposed', name: '少了订单和技能', createdAt: 9, ...whole, firstTasks: undefined, skills: undefined },
+    keep: { id: 'keep', state: 'proposed', name: '留着的', createdAt: 5, ...whole },
   }
   for (let index = 0; index < PROPOSALS_MAX; index += 1) {
-    proposals[`p${index}`] = { id: `p${index}`, state: 'dropped', name: `n${index}`, leads: ['leadA'], createdAt: now + index }
+    proposals[`p${index}`] = { id: `p${index}`, state: 'dropped', name: `n${index}`, createdAt: now + index, ...whole }
   }
   const { rt, state, stop } = start({ ...TEAM, proposals })
   t.after(stop)
@@ -474,6 +494,7 @@ test('a saved team loads only whole proposal records, and keeps at most the newe
   const loaded = rt.state.proposals
   assert.equal(loaded.torn, undefined)
   assert.equal(loaded.bad, undefined)
+  assert.equal(loaded.half, undefined)
   // A proposed draft is never the record that goes: the oldest dropped one does.
   assert.ok(loaded.keep, 'the open proposal was dropped')
   assert.equal(loaded.p0, undefined)

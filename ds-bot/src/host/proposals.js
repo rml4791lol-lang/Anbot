@@ -52,6 +52,8 @@ export function cleanProposals(value, max = PROPOSALS_MAX) {
     && record.id === id && PROPOSAL_STATES.includes(record.state)
     && typeof record.name === 'string' && record.name.trim() !== ''
     && Array.isArray(record.leads) && record.leads.length > 0 && record.leads.every(entry => typeof entry === 'string')
+    && record.spec !== null && typeof record.spec === 'object' && !Array.isArray(record.spec)
+    && Array.isArray(record.firstTasks) && Array.isArray(record.skills) && Array.isArray(record.changes)
     && Number.isFinite(record.createdAt))
   const ranked = kept.sort((a, b) => Number(a[1].state === 'proposed') - Number(b[1].state === 'proposed') || a[1].createdAt - b[1].createdAt)
   return Object.fromEntries(ranked.slice(Math.max(0, ranked.length - max)))
@@ -254,7 +256,7 @@ export function install(rt) {
     // No skills means no shortlist at all: an empty shortlist would hide every skill.
     // The names are checked against the live catalog here, in the Bot's own folder, so
     // Agree is never the moment a wrong name comes out.
-    if (has('skills')) {
+    if (!patch || has('skills')) {
       const list = blank(args.skills) ? [] : readSkillShortlist(args.skills)
       const where = { cwd: candidate.workDir ?? base?.workDir, label: candidate.name ?? base?.name ?? 'the new Bot' }
       candidate.skills = list.length === 0 ? [] : await (rt.validateSkillShortlist?.(list, where) ?? fitSkillShortlist(list).list)
