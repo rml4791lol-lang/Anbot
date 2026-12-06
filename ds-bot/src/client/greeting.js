@@ -76,9 +76,13 @@ const STEP_ORDER = ['code', 'models', 'quota']
 const rich = (text) => text.split(/(\*\*[^*]+\*\*)/u).filter(part => part !== '')
   .map((part, index) => part.startsWith('**') ? h('strong', { key: index }, part.slice(2, -2)) : part)
 
+// The stage a chat opens on when the greeting mounts: a sign-in that is on keeps its step, and
+// a sign-in whose models are not set up opens on the way to try them again.
+const openingStage = (status) => status?.signedIn !== true ? 'greet' : status.step != null ? 'signing' : status.ready === true ? 'ready' : 'issue'
+
 export function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
   const status = useAccount(account)
-  const [stage, setStage] = useState('greet')
+  const [stage, setStage] = useState(() => openingStage(status))
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [sentTo, setSentTo] = useState('')
@@ -101,6 +105,17 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
       setError('')
     }
   }, [status.configured, status.signedIn])
+  // Signed in: set up, or signed in with the models not set up (then the way is to try again).
+  const settleStage = (next) => {
+    setStage(next?.ready === true ? 'ready' : next?.signedIn === true ? 'issue' : 'login')
+    if (next?.ready === true || next?.signedIn === true) void Promise.resolve(actions.refreshModels?.()).catch(() => {})
+  }
+  // A chat that joined a sign-in already on, made from another window, leaves the step when the
+  // host is done. A sign-in this card made settles its own stage.
+  useEffect(() => {
+    if (stage !== 'signing' || busy || status?.step != null) return
+    settleStage(status)
+  }, [stage, busy, status?.step])
   const fail = (failure) => setError(hostText(failure?.message ?? String(failure)))
   const send = async () => {
     if (busy) return
@@ -116,11 +131,9 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
       setBusy(false)
     }
   }
-  // Signed in: set up, or signed in with the models not set up yet (then the way is to try again).
   const settleIn = (next) => {
     account.set(next)
-    setStage(next?.ready === true ? 'ready' : next?.signedIn === true ? 'issue' : 'login')
-    if (next?.ready === true || next?.signedIn === true) void Promise.resolve(actions.refreshModels?.()).catch(() => {})
+    settleStage(next)
   }
   const signIn = async (value) => {
     if (busy) return
