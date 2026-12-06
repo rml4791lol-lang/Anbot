@@ -351,6 +351,9 @@ function decide(body) {
   // A file in the message (a long Bot message, a file the user sent): DSH gives its saved
   // path, and the Bot reads it first.
   const saved = /verbatim read-only copy saved at ("(?:[^"\\]|\\.)*")/.exec(userText)
+  // A Session's first step carries DSH's first-step context in <system-reminder> blocks after
+  // the user's words. A model reads it as context, so the scripted words are the user's alone.
+  userText = userText.replace(/\n*<system-reminder>[\s\S]*?<\/system-reminder>/gu, '').trim()
   if (saved) return [tool('read', { file_path: JSON.parse(saved[1]) })]
   // "长任务" keeps stepping when a Bot message splices into its turn (a relayed
   // note); only a fresh opener or "[Stopped by" ends it. A spliced "[Message
