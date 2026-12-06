@@ -685,3 +685,94 @@ test('the channel answers a status without an account service, and refuses its w
     assert.match(answer.error.message, /account service is not set up/)
   }
 })
+
+// A second window on the same team: the same store and the same route, a session of its own.
+const secondWindow = (services, baseUrl) => {
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl })
+  const rt = makeRt(services)
+  installAccount(rt)
+  return rt
+}
+
+test('a window that could not write reads the stored sign-in again before it asks, so a sign-in made meanwhile is kept', async (t) => {
+  const { account, rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const other = secondWindow(services, account.url)
+  other.readOnly = () => 'Another dsh has this Bot team open'
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, true)
+  // The window that holds the team signed in again meanwhile; what it stored is in the shared store.
+  assert.equal((await rt.accountSignIn(SIGN_IN)).signedIn, true)
+  // The second window comes to hold the team and asks again: it goes by what is stored now, not
+  // by the session it remembers, which the service refused.
+  other.readOnly = () => undefined
+  const back = await other.accountStatus({ fresh: true })
+  assert.equal(back.signedIn, true)
+  assert.equal(store.has(ACCOUNT_REFS.access), true)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), true)
+  assert.equal(store.has(ACCOUNT_REFS.email), true)
+  assert.equal((await providerOf(other)).key.configured, true)
+})
+
+test('a window that could not write ends the sign-in itself once it can, when the service still refuses what is stored', async (t) => {
+  const { account, rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const other = secondWindow(services, account.url)
+  other.readOnly = () => 'Another dsh has this Bot team open'
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, true)
+  assert.equal(store.has(ACCOUNT_REFS.access), true)
+  other.readOnly = () => undefined
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, false)
+  assert.equal(store.has(ACCOUNT_REFS.access), false)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), false)
+  assert.equal((await providerOf(other)).key.configured, false)
+})
+
+test('a window that reads the stored sign-in again shows the account it names, not the one it remembers', async (t) => {
+  const { account, rt, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  const other = secondWindow(services, account.url)
+  // It read the first account itself.
+  assert.equal((await other.accountStatus({ fresh: true })).email, EMAIL)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  other.readOnly = () => 'Another dsh has this Bot team open'
+  await other.accountStatus({ fresh: true })
+  // The window that holds the team signs in as another address meanwhile.
+  assert.equal((await rt.accountSignIn({ email: 'second@example.test', code: MOCK_CODE })).signedIn, true)
+  // Asked again without insisting: the service is left alone for a while, so what is shown is
+  // what is stored.
+  other.readOnly = () => undefined
+  const back = await other.accountStatus()
+  assert.equal(back.email, 'second@example.test')
+  assert.equal(back.quota, null)
+})
+
+test('a window that reads the stored sign-in again makes no use of the credential it remembers', async (t) => {
+  const { account, rt, services, store } = await accountSetup(t)
+  const other = secondWindow(services, account.url)
+  // It made the first account's credential itself, so it remembers that credential's key.
+  assert.equal((await other.accountSignIn(SIGN_IN)).ready, true)
+  const firstKey = store.get('ANBOT_ACCOUNT_API_KEY')
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  other.readOnly = () => 'Another dsh has this Bot team open'
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, true)
+  // The window that holds the team signs in again, signs out, which removes the credential,
+  // and signs in once more, which makes another: the key this window remembers is of none.
+  assert.equal((await rt.accountSignIn(SIGN_IN)).ready, true)
+  await rt.accountSignOut()
+  assert.deepEqual(account.tokens, [])
+  assert.equal((await rt.accountSignIn(SIGN_IN)).ready, true)
+  const nowKey = store.get('ANBOT_ACCOUNT_API_KEY')
+  assert.notEqual(nowKey, firstKey)
+  other.readOnly = () => undefined
+  assert.equal((await other.accountStatus({ fresh: true })).signedIn, true)
+  // A setup it runs now goes by the credential that is stored, not by the one it remembers.
+  const again = await other.accountPrepare()
+  assert.equal(again.ready, true)
+  assert.equal(store.get('ANBOT_ACCOUNT_API_KEY'), nowKey)
+})
