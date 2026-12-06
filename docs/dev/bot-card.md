@@ -38,12 +38,15 @@ use another free local port.
   host answers `null` and the header draws no circle. When `rt.growthDex.detail` is
   present the card returns its `Grade` object.
 - **Archive.** `setFlags(id, { archived })` in `src/host/roster.js` sets the flag on a
-  professional Bot; a Main Bot is refused. `Restore` is the same call with false. The
-  sidebar's Archived tier already followed the flag. An archived Bot takes no new work:
-  a group round never calls it, and an `@` that names it leaves a notice
-  (`reason: 'archived'`, `takesWork` / `noteArchivedCalls` in `src/host/groups.js`);
-  `delegate_work` and `note_bot` refuse it; a Goal stage does not hand it a task.
-  Once restored, it is called again like any other member.
+  professional Bot. Two are refused: a Main Bot, and a Bot that leads a group (the
+  message names the group; another admin is chosen first). `Restore` is the same call
+  with false. The sidebar's Archived tier already followed the flag. An archived Bot
+  takes no new work: a group round never calls it, and a call of it that was still
+  waiting when it was archived is not run (`takesWork` in `src/host/groups.js`); an `@`
+  that names it leaves a notice (`reason: 'archived'`, `noteArchivedCalls` there);
+  `delegate_work` and `note_bot` refuse it; a Goal stage does not hand it a task. It is
+  not made a Main Bot or a group's admin until it is restored, and the context menu
+  offers neither. Once restored, it is called again like any other member.
 - **Page.** `src/client/index.js` registers one `main` key per professional Bot,
   `bot:<id>`, like `lead:<id>`; the sidebar row opens it. `BotRow` opens a card for any
   non-Main Bot and keeps Main Bots on their own conversation. The card is read again on
@@ -63,7 +66,9 @@ use another free local port.
 ## Verify
 - `test/bot-card.test.js`: Goal and manager scope, task order and statuses, evidence
   order and the four roles, empty fields, shortlist names, `said` with and without
-  a tail, grade with and without the read model, unknown Bot, archive and restore.
+  a tail, grade with and without the read model, unknown Bot, archive and restore,
+  a Main Bot not archived, an archived Bot restored before it is made a Main Bot,
+  a group's admin not archived and an archived member not made its admin.
 - `test/bot-card-page.test.js`: header with one and several managers, grade circle,
   tabs and the settings form, tasks and evidence rows, eight-then-all evidence, only
   the Bot's own words not counted, the card read again when the roster moves on,
@@ -73,7 +78,10 @@ use another free local port.
 - `test/sidebar-switch.test.js`: the floating drawer closes for a lead's page and a
   Bot's card.
 - `test/group-goal.test.js`, `test/bot-messages.test.js`: an archived member takes no
-  new work, and is called again once restored.
+  new work, and is called again once restored; a call waiting for a member archived
+  mid-round is dropped.
+- `test/context-menu-abandon.test.js`: the way out of a wait, and an archived Bot not
+  offered to be made a Main Bot.
 - `test/sidebar-pyramid.test.js`: a professional Bot's row opens its card.
 - Pictures in `docs/design/screenshots/bot-card/`: `app-card-working-dark.png`,
   `app-card-settings-dark.png`, `app-card-archived-dark.png`, `app-card-light.png`,

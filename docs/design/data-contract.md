@@ -238,7 +238,7 @@
 | `said` | `string \| null` | `rt.chatTail(rt.chatOf(id))?.preview`（`ds-bot/src/host/parts.js`）；尾部还没读出来时为 `null`，界面不出这一块 | 这次做（#96） |
 | `grade` | `Grade \| null` | 图鉴读模型（#93）的 `growthDex.detail(id).grade`；读模型不在时是 `null`，界面不画圈 | 这次做（#93、#96） |
 
-归档和恢复走 `set-flags { id, archived }`（`ds-bot/src/host/roster.js` 的 `setFlags`）；只有专业 Bot 能归档，主 Bot 会被拒绝。归档的 Bot 不接新活：群聊回合不叫它，@ 它只留一条提示（`reason: 'archived'`），`delegate_work` 和 `note_bot` 会拒绝，Goal 阶段不把任务派给它；恢复后照常被叫（2026-12-06 定，评审 #132）。卡片不带图鉴入口；「告诉{负责人}」在客户端 `tellAbout`（`ds-bot/src/client/index.js`）里打开第一个管理者的对话，并把 `About {name}:` 放进草稿。
+归档和恢复走 `set-flags { id, archived }`（`ds-bot/src/host/roster.js` 的 `setFlags`）；只有专业 Bot 能归档，主 Bot 会被拒绝，带着一群的管理者也会被拒绝（提示先换管理者）。归档的 Bot 不接新活：群聊回合不叫它，它排队中的发言作废，@ 它只留一条提示（`reason: 'archived'`），`delegate_work` 和 `note_bot` 会拒绝，Goal 阶段不把任务派给它；它也不会被设为主 Bot 或群管理者，右键菜单不给这两项，先恢复才行；恢复后照常被叫（2026-12-06 定，评审 #132，补于评审 #141）。卡片不带图鉴入口；「告诉{负责人}」在客户端 `tellAbout`（`ds-bot/src/client/index.js`）里打开第一个管理者的对话，并把 `About {name}:` 放进草稿。
 
 ## Dex（图鉴）
 

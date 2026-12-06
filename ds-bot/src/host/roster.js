@@ -836,9 +836,14 @@ export function install(rt) {
     if (typeof archived === 'boolean') {
       const bot = rt.botOf(id)
       if (bot === undefined) throw new Error('Only a Bot is archived')
-      if (rt.isMain(id)) throw new Error(`A Main Bot is not archived; ${bot.name} stays on the team`)
-      if (archived) bot.archived = true
-      else delete bot.archived
+      if (rt.isMain(id) && archived) throw new Error(`A Main Bot is not archived; ${bot.name} stays on the team`)
+      if (archived) {
+        // The admin answers for its group and carries its Goal: an archive does not leave a
+        // group without one.
+        const leads = Object.values(state.rooms).filter(room => room?.admin === id)
+        if (leads.length > 0) throw new Error(`${bot.name} leads ${leads.map(room => `"${room.name}"`).join(', ')}. Choose another admin before you archive it`)
+        bot.archived = true
+      } else delete bot.archived
     }
     if (sectionId !== undefined) {
       if (sectionId === null || sectionId === '' || id === state.mainBotIds[0]) delete entry.sectionId
@@ -1054,6 +1059,8 @@ export function install(rt) {
       admin = patch.admin || null
       if (admin === null && byAdmin) throw new Error('Hand the admin role to another member instead of leaving the group without one')
       if (admin !== null && !members.includes(admin)) throw new Error(`${rt.botOf(admin)?.name ?? 'That Bot'} must be a member to be the admin`)
+      // The admin answers for the group, and an archived Bot takes no new work.
+      if (admin !== null && rt.botOf(admin)?.archived === true) throw new Error(`${rt.botOf(admin).name} is archived, so it takes no new work. Restore it before you make it the admin`)
     }
     if (admin !== null && !members.includes(admin)) {
       if (byAdmin && admin === actorId) throw new Error('Hand the admin role to another member before leaving the group')
@@ -1304,6 +1311,9 @@ export function install(rt) {
     const bot = liveBot(id)
     if (bot === undefined) throw new Error('Unknown Bot')
     if (main && bot.private === true) throw new Error(`${bot.name} is private, so it cannot be a Main Bot`)
+    // A Main Bot is never archived, and an archived Bot takes no new work: it is restored
+    // first, so a lead is never left with nothing to do.
+    if (main && bot.archived === true && !rt.isMain(id)) throw new Error(`${bot.name} is archived. Restore it on its card before you make it a Main Bot`)
     const others = state.mainBotIds.filter(other => other !== id)
     let next
     if (!main) {
