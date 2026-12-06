@@ -12,6 +12,7 @@ import { format } from 'node:util'
 import { createRuntime } from '../index.js'
 import { MEMORY_LIMITS } from '../src/host/memory-entries.js'
 import { frozenGroupLayer, frozenLayers } from '../src/host/memory-library.js'
+import { estimateTokens } from '../src/host/text.js'
 import { fakeContext } from './fake-ctx.js'
 
 const TEAM = {
@@ -147,13 +148,16 @@ test('a frozen prompt is read back by layer: the ids it shows and the entries th
     '- Weekly report on Friday [c0de · 11-02]',
     '',
   ].join('\n')
+  const nothing = { shown: [], left: 0, tokens: 0 }
+  // What the frozen entries take of the prompt, by the host's own estimate.
+  const taken = (...lines) => lines.reduce((sum, line) => sum + estimateTokens(line), 0)
   assert.deepEqual(frozenLayers(section), {
-    own: { shown: ['ab12', '3f2a', '7c01'], left: 2 },
-    team: { shown: ['c0de'], left: 0 },
+    own: { shown: ['ab12', '3f2a', '7c01'], left: 2, tokens: taken('- Prefers short answers [ab12 · 10-09]', '- An entry saved before ids [3f2a]', '- Uses [[travel]] notes [draft] [7c01]') },
+    team: { shown: ['c0de'], left: 0, tokens: taken('- Weekly report on Friday [c0de · 11-02]') },
   })
   const empty = ['## Your memory (MEMORY.md)', '(nothing saved yet)', '', '## Team memory, shared by every Bot (team/MEMORY.md)', '(nothing saved yet)', ''].join('\n')
-  assert.deepEqual(frozenLayers(empty), { own: { shown: [], left: 0 }, team: { shown: [], left: 0 } })
-  assert.deepEqual(frozenLayers(''), { own: { shown: [], left: 0 }, team: { shown: [], left: 0 } })
+  assert.deepEqual(frozenLayers(empty), { own: nothing, team: nothing })
+  assert.deepEqual(frozenLayers(''), { own: nothing, team: nothing })
   assert.deepEqual(frozenGroupLayer([
     '## Group memory, shared by the members of this group chat',
     'Only the members of this group read it. [note]',
@@ -161,8 +165,8 @@ test('a frozen prompt is read back by layer: the ids it shows and the entries th
     '- Keep launch updates under one page [9a8b · 12-01]',
     '(1 more entries are saved here; bot_recall finds them.)',
     '',
-  ].join('\n')), { shown: ['9a8b'], left: 1 })
-  assert.deepEqual(frozenGroupLayer(''), { shown: [], left: 0 })
+  ].join('\n')), { shown: ['9a8b'], left: 1, tokens: taken('- Keep launch updates under one page [9a8b · 12-01]') })
+  assert.deepEqual(frozenGroupLayer(''), nothing)
 })
 
 test('the library lists every Bot and group chat with its own layer, and the team once', async (t) => {
@@ -242,10 +246,18 @@ test('a Bot\'s frozen prompt names the entries in it, per layer, and those the w
   assert.equal(own.shown.includes(newest.id), true)
   // The page's numbers are the prompt's own: as many entries as it lists, as many left out as it says.
   const ownPart = prompt.slice(prompt.indexOf('## Your memory (MEMORY.md)'), prompt.indexOf('## Team memory'))
-  assert.equal(ownPart.match(/^- .+ \[[0-9a-f]{4,6}(?: · \d{2}-\d{2})?\]$/gm).length, own.shown.length)
+  const ownLines = ownPart.match(/^- .+ \[[0-9a-f]{4,6}(?: · \d{2}-\d{2})?\]$/gm)
+  assert.equal(ownLines.length, own.shown.length)
   assert.ok(ownPart.includes(`(${own.left} more entries are saved here; bot_recall finds them.)`))
-  assert.deepEqual(writer.frozen.layers.team, { shown: [library.team.entries[0].id], left: 0 })
-  // Chief never rendered its section: nothing is frozen for it.
+  // What the frozen entries take is the prompt's own estimate, and the cap is the 2% of
+  // the model's window that a layer may take (5,000 tokens here, so at most 100).
+  assert.equal(own.tokens, ownLines.reduce((sum, line) => sum + estimateTokens(line), 0))
+  assert.equal(Number.isInteger(writer.cap) && writer.cap > 0, true, 'the window is known once the conversation asked for it')
+  assert.ok(own.tokens <= writer.cap, 'what is frozen fits the cap')
+  assert.ok(writer.cap <= 100, `the cap is 2% of the window: ${writer.cap}`)
+  assert.equal(writer.frozen.layers.team.tokens, estimateTokens(`- Team rule that every Bot reads [${library.team.entries[0].id} · ${library.team.entries[0].added.slice(5)}]`))
+  // Chief never asked for its window, and never rendered its section: no cap, nothing frozen.
+  assert.equal(ownerOf(library, 'm1').cap, null)
   assert.equal(ownerOf(library, 'm1').frozen, null)
 })
 
@@ -290,7 +302,7 @@ test('a group chat reports the memory its members froze and the last recall ther
   await runPreStep(ctx, 'g3')
   const launch = ownerOf(await libraryOf(call), 'r1')
   assert.equal(launch.frozen.sessions, 1)
-  assert.deepEqual(launch.frozen.layers.group, { shown: [launch.entries[0].id], left: 0 })
+  assert.deepEqual(launch.frozen.layers.group, { shown: [launch.entries[0].id], left: 0, tokens: estimateTokens(`- ${launch.entries[0].text} [${launch.entries[0].id} · ${launch.entries[0].added.slice(5)}]`) })
   assert.equal(launch.recall, null)
 
   const source = { kind: 'bot', form: 'relay', role: 'room' }

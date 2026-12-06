@@ -2824,6 +2824,9 @@ export function install(rt) {
 
   Object.assign(rt, {
     memoryEnabled: true, renewMemory, freshMemoryView, archiveBotMemory, archiveGroupMemory, memoryEndpoint, memoryEdit, memoryAdd, memoryReviews, memoryInjection,
+    // What one layer may take in a Bot's prompt, for the memory library's check: null until
+    // one of its conversations has asked for the model's window.
+    memoryWindowCap: (botId) => { const bot = rt.botOf(botId); return bot === undefined ? null : windowTokens(bot) ?? null },
     memoryCheckpointCursors: botId => settled(() => {
       const rows = ownerRows(panelOf({ botId }))
       return { own: cursorOf(rows, `bot:${botId}`), team: cursorOf(rows, 'team') }

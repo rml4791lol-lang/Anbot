@@ -4,24 +4,29 @@
 // layer's size is in use. It only reads: the layers come from the memory panel's view and
 // the notes memory.js keeps, and the page's actions stay on the memory endpoints.
 import { MEMORY_LIMITS } from './memory-entries.js'
+import { estimateTokens } from './text.js'
 
 const OWN_HEADING = '## Your memory (MEMORY.md)'
 const TEAM_HEADING = '## Team memory'
 // An entry as the prompt shows it: `- text [id · MM-DD]`, the day left out when unknown.
 const SHOWN = /^- (.+) \[([0-9a-f]{4,6})(?: · \d{2}-\d{2})?\]$/
 const LEFT = /^\((\d+) more entries are saved here; bot_recall finds them\.\)$/
-const NOTHING = { shown: [], left: 0 }
+const NOTHING = { shown: [], left: 0, tokens: 0 }
 
-// The entries one frozen part shows, as their ids, and how many the window's 2% left out.
+// The entries one frozen part shows, as their ids; how many the window's 2% left out;
+// and what the shown ones take of the prompt, by the estimate the cap itself uses.
 function frozenPart(text) {
   const shown = []
   let left = 0
+  let tokens = 0
   for (const line of String(text ?? '').split('\n')) {
     const entry = SHOWN.exec(line)
-    if (entry !== null) shown.push(entry[2])
-    else if (LEFT.test(line)) left += Number(LEFT.exec(line)[1])
+    if (entry !== null) {
+      shown.push(entry[2])
+      tokens += estimateTokens(line)
+    } else if (LEFT.test(line)) left += Number(LEFT.exec(line)[1])
   }
-  return { shown, left }
+  return { shown, left, tokens }
 }
 
 // A Bot's own section, as its conversation froze it: its own memory, then the team's. The
@@ -118,6 +123,9 @@ export function install(rt) {
     const owners = [
       ...bots.map((bot, at) => ({
         kind: 'bot', id: bot.id, name: bot.name, main: rt.isMain(bot.id), private: bot.private === true,
+        // What one layer may take of this Bot's prompt (2% of its model's window); unknown
+        // until one of its conversations has asked for the window.
+        cap: rt.memoryWindowCap?.(bot.id) ?? null,
         ...layer(botReads[at], 'own', limits.bot),
         ...botCheck(sessionsOfBot(bot), notes),
         ...(botReads[at].failed === undefined ? {} : { failed: botReads[at].failed }),
