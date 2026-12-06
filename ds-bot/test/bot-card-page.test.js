@@ -33,6 +33,7 @@ async function mount(element) {
       await view.click(node)
     },
     flush: () => act(async () => { await new Promise(resolve => setTimeout(resolve, 40)) }),
+    rerender: element => act(async () => { root.render(element) }),
     unmount: () => act(async () => { root.unmount(); container.remove() }),
   }
   view.waitFor = async predicate => {
@@ -70,9 +71,10 @@ const cards = {
       { key: 'g1:s2:t2', route: 'Book video', stage: 'Script', task: 'Write three scripts', state: 'reported' },
     ],
     evidence: [
-      { id: 'e1', at: Date.parse('2026-12-04T11:20:00'), summary: 'Third version drawn to twelve', state: 'passed' },
-      { id: 'e2', at: Date.parse('2026-12-03T16:40:00'), summary: 'Second version sent back', state: 'returned' },
-      { id: 'e3', at: Date.parse('2026-12-03T09:00:00'), summary: 'Second version drawn', state: 'waiting' },
+      { id: 'e1', at: Date.parse('2026-12-04T11:20:00'), summary: 'Third version drawn to twelve', role: 'passed' },
+      { id: 'e2', at: Date.parse('2026-12-03T16:40:00'), summary: 'Check failed', role: 'failed' },
+      { id: 'e3', at: Date.parse('2026-12-03T12:00:00'), summary: 'Done, took 3 s', role: 'said' },
+      { id: 'e4', at: Date.parse('2026-12-03T09:00:00'), summary: 'Second version drawn', role: 'none' },
     ],
     skills: ['storyboard', 'imagen'],
     said: 'Third version drawn to twelve.',
@@ -140,18 +142,21 @@ test('the recent tab shows the tasks, their statuses, the evidence and its verdi
   assert.deepEqual(view.$$('.bt-bc-tasks .bt-dot').map(dot => dot.className.split(' ').at(-1)), ['now', 'wait'])
   assert.equal(textOf(view.$('.bt-bc-recent section:nth-of-type(2) h2')), 'Evidence log3')
   const rows = view.$$('.bt-bc-log li')
-  assert.deepEqual(rows.map(row => row.getAttribute('data-state')), ['passed', 'returned', 'waiting'])
-  // Passed carries a check, sent back a cross, waiting no icon at all.
+  // A check for a record the verification named, a cross for one sent back, the Bot's own
+  // words are said and are not counted, and the rest carries no icon at all.
+  assert.deepEqual(rows.map(row => row.getAttribute('data-role')), ['passed', 'failed', 'said', 'none'])
   assert.equal(rows[0].querySelectorAll('svg').length, 1)
   assert.equal(rows[1].querySelectorAll('svg').length, 1)
   assert.equal(rows[2].querySelectorAll('svg').length, 0)
+  assert.equal(textOf(rows[2].querySelector('.bt-bc-said')), 'Said')
+  assert.equal(rows[3].querySelectorAll('svg').length, 0)
   assert.deepEqual(view.$$('.bt-bc-skills span').map(textOf), ['storyboard', 'imagen'])
   assert.equal(textOf(view.$('.bt-bc-say p')), 'Third version drawn to twelve.')
   await view.unmount()
 })
 
 test('the evidence log shows eight records and lets the rest open and close', async () => {
-  const many = Array.from({ length: 10 }, (_, index) => ({ id: `e${index}`, at: index, summary: `Line ${index}`, state: 'waiting' }))
+  const many = Array.from({ length: 10 }, (_, index) => ({ id: `e${index}`, at: index, summary: `Line ${index}`, role: 'none' }))
   const { actions } = actionsFor({ botCard: () => Promise.resolve({ tasks: [], evidence: many, skills: [], said: null, grade: null }) })
   const view = await mount(h(BotCard, { botId: 'painter', actions, ...hooks }))
   assert.equal(view.$$('.bt-bc-log li').length, 8)
@@ -161,6 +166,44 @@ test('the evidence log shows eight records and lets the rest open and close', as
   assert.equal(textOf(view.$('.bt-bc-more')), 'Collapse')
   await view.click(view.$('.bt-bc-more'))
   assert.equal(view.$$('.bt-bc-log li').length, 8)
+  await view.unmount()
+})
+
+test('only what the Bot itself said is no evidence: the count leaves it out', async () => {
+  const words = [
+    { id: 'w1', at: 2, summary: 'Done, took 3 s', role: 'said' },
+    { id: 'w2', at: 1, summary: 'All good', role: 'said' },
+  ]
+  const { actions } = actionsFor({ botCard: () => Promise.resolve({ tasks: [], evidence: words, skills: [], said: null, grade: null }) })
+  const view = await mount(h(BotCard, { botId: 'painter', actions, ...hooks }))
+  assert.equal(textOf(view.$('.bt-bc-recent section:nth-of-type(2) h2')), 'Evidence log')
+  assert.deepEqual(view.$$('.bt-bc-log .bt-bc-said').map(textOf), ['Said', 'Said'])
+  assert.equal(view.$$('.bt-bc-log svg').length, 0)
+  await view.unmount()
+})
+
+test('the card is read again when the roster moves on, and keeps what it had until the new read lands', async () => {
+  let reads = 0
+  let release
+  const empty = { tasks: [], evidence: [], skills: [], said: null, grade: null }
+  const { actions } = actionsFor({
+    botCard: () => {
+      reads += 1
+      return reads === 1 ? Promise.resolve({ ...cards.painter, said: 'The first read.' }) : new Promise((done) => { release = done })
+    },
+  })
+  const view = await mount(h(BotCard, { botId: 'painter', actions, ...hooks }))
+  assert.equal(reads, 1)
+  assert.equal(textOf(view.$('.bt-bc-say p')), 'The first read.')
+  roster.revision = 2
+  await view.rerender(h(BotCard, { botId: 'painter', actions, ...hooks }))
+  assert.equal(reads, 2)
+  // Nothing blinked out while the second read was on its way.
+  assert.equal(textOf(view.$('.bt-bc-say p')), 'The first read.')
+  release({ ...empty, said: 'A Goal moved on.' })
+  await view.waitFor(() => textOf(view.$('.bt-bc-say p')) === 'A Goal moved on.')
+  assert.equal(textOf(view.$('.bt-bc-say p')), 'A Goal moved on.')
+  roster.revision = 1
   await view.unmount()
 })
 

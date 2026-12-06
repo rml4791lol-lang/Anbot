@@ -3,7 +3,7 @@
 // docs/plans/2026-12-03-evolution-and-grades.md「专业 Bot 的卡片」; the prototype is
 // docs/design/desktop-prototype/src/bot-card.js. The host's `bot-card` read is the
 // only source; a field with no source is left out of the page.
-import { createElement as h, useEffect, useState } from 'react'
+import { createElement as h, useEffect, useRef, useState } from 'react'
 import { BotAvatar } from './mark.js'
 import { BotSettingsForm } from './bot-settings.js'
 import { t } from './i18n.js'
@@ -21,13 +21,15 @@ const clockOf = ms => {
   return `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
-// Read the card once per Bot; a later roster revision has its own fields (name,
-// managers, archived), so the card does not fetch again.
-function useBotCard(botId, actions) {
+// The card is read once per Bot and again on each roster revision, so a Goal that moved
+// on, a rework or a new manager reaches a card that stays open. What was read stays
+// until the new read arrives, so the page does not blink.
+function useBotCard(botId, actions, revision) {
   const [card, setCard] = useState(null)
   const [error, setError] = useState('')
+  const previous = useRef(null)
   useEffect(() => {
-    setCard(null)
+    if (previous.current !== botId) { previous.current = botId; setCard(null) }
     setError('')
     if (typeof botId !== 'string' || typeof actions?.botCard !== 'function') return undefined
     let live = true
@@ -37,14 +39,14 @@ function useBotCard(botId, actions) {
       failure => { if (live && failure?.name !== 'AbortError') setError(failure?.message ?? String(failure)) },
     )
     return () => { live = false; controller?.abort() }
-  }, [botId, actions])
+  }, [botId, actions, revision])
   return { card, error }
 }
 
 export function BotCard({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) {
   const roster = useRoster?.(value => value) ?? null
   const bot = roster?.byId?.[botId]
-  const { card, error: readError } = useBotCard(botId, actions)
+  const { card, error: readError } = useBotCard(botId, actions, roster?.revision)
   const pref = useSidebarPref?.(value => value)
   const frame = useFrame?.(value => value)
   const drawer = useUi?.(value => value.leftDrawer === true)
@@ -70,6 +72,8 @@ export function BotCard({ botId, actions, useRoster, useSidebarPref, useFrame, u
   const setArchived = next => run(actions.setFlags(bot.id, { archived: next })).then((ok) => { if (ok) setAsking(false) })
   const choose = next => { setTab(next); setAll(false); setAsking(false) }
   const shownEvidence = all ? evidence : evidence.slice(0, 8)
+  // What the Bot itself said is listed, but is no evidence and is not counted.
+  const counted = evidence.filter(row => row.role !== 'said').length
 
   return h('main', {
     className: 'bt-bc',
@@ -110,13 +114,13 @@ export function BotCard({ botId, actions, useRoster, useSidebarPref, useFrame, u
               h('span', { className: 'bt-bc-state' }, t(TASK_WORD[item.state] ?? item.state))))) ),
 
         h('section', null,
-          h('h2', null, t('Evidence log'), evidence.length > 0 ? h('span', null, evidence.length) : null,
+          h('h2', null, t('Evidence log'), counted > 0 ? h('span', null, counted) : null,
             evidence.length > 8 ? h('button', { type: 'button', className: 'bt-bc-more', onClick: () => setAll(value => !value) }, all ? t('Collapse') : t('See all {count}', { count: evidence.length })) : null),
           evidence.length === 0
             ? h('p', { className: 'bt-bc-none' }, grade !== null ? t('No evidence yet. Until there is some, its grade stays {grade}.', { grade }) : t('No evidence yet.'))
-            : h('ol', { className: 'bt-bc-log' }, shownEvidence.map(row => h('li', { key: row.id, 'data-state': row.state },
-              h('time', null, clockOf(row.at)), h('span', null, row.summary),
-              row.state === 'passed' ? h(CheckIcon) : row.state === 'returned' ? h(CrossIcon) : null)))),
+            : h('ol', { className: 'bt-bc-log' }, shownEvidence.map(row => h('li', { key: row.id, 'data-role': row.role },
+              h('time', null, clockOf(row.at)), h('span', { title: row.summary }, row.summary),
+              row.role === 'passed' ? h(CheckIcon) : row.role === 'failed' ? h(CrossIcon) : row.role === 'said' ? h('em', { className: 'bt-bc-said' }, t('Said')) : null)))),
 
         skills.length > 0 ? h('section', null, h('h2', null, t('Skills')), h('div', { className: 'bt-bc-skills' }, skills.map(skill => h('span', { key: skill }, skill)))) : null,
         said !== null ? h('section', { className: 'bt-bc-say' }, h('h2', null, t('Its own words')), h('p', null, said)) : null,
@@ -159,9 +163,12 @@ export const BOT_CARD_CSS = `
 .bt-bc-tasks li b{grid-column:2;grid-row:2;min-width:0;font-weight:400}
 .bt-bc-state{grid-column:3;grid-row:1/3;color:var(--bt-ink-2);font-size:12px;white-space:nowrap}
 .bt-bc-log{margin:0;padding:0;list-style:none}
-.bt-bc-log li{display:grid;grid-template-columns:84px minmax(0,1fr) 12px;gap:8px;align-items:start;padding:3px 0;color:var(--bt-ink-2);font-size:13px;line-height:19px}
+.bt-bc-log li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:8px;align-items:start;padding:3px 0;color:var(--bt-ink-2);font-size:13px;line-height:19px}
 .bt-bc-log time{color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-bc-log li>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
 .bt-bc-log svg{margin-top:4px;color:var(--bt-green)}
+.bt-bc-log li[data-role=failed] svg{color:var(--bt-danger)}
+.bt-bc-said{color:var(--bt-ink-3);font-style:normal;white-space:nowrap}
 .bt-bc-skills{display:flex;flex-wrap:wrap;gap:6px}
 .bt-bc-skills span{padding:3px 10px;border-radius:999px;background:var(--bt-hover);color:var(--bt-ink);font-size:12px;line-height:16px}
 .bt-bc-say p{margin:0;color:var(--bt-ink);font-size:14px;line-height:22px}

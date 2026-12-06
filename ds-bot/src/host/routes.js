@@ -3,7 +3,7 @@
 // lead is the admin, then the lead's own Goal from its roster entry (`bot.goal`, the
 // same shape as a group Goal). Only the read path is here; a Bot that writes its own
 // Goal is a later package.
-import { routeOf, routeSummaryOf } from '../shared/left-column.js'
+import { evidenceRoleOf, routeOf, routeSummaryOf } from '../shared/left-column.js'
 
 const gradeLetterOf = grade => (typeof grade?.letter === 'string' ? grade.letter : null)
 
@@ -70,33 +70,13 @@ export function install(rt) {
     return tasks
   }
 
-  // The newest rework of one stage. A rework event sends back every evidence record
-  // made before it; the Goal records that time itself.
-  const lastReworkAt = (goal, stage) => {
-    let at
-    for (const event of Array.isArray(goal.events) ? goal.events : []) {
-      if (event?.kind !== 'rework' || event.stage !== stage.id || typeof event.at !== 'number') continue
-      if (at === undefined || event.at > at) at = event.at
-    }
-    return at
-  }
-  // Whether an evidence record was accepted, sent back, or still waits for a review.
-  // A done task is accepted; a record made before its stage's latest rework was sent
-  // back with that rework; everything else waits.
-  const evidenceStateOf = (row, task, reworkAt) => {
-    if (task.status === 'done') return 'passed'
-    if (typeof row.at === 'number' && reworkAt !== undefined && row.at <= reworkAt) return 'returned'
-    return 'waiting'
-  }
-
-  // The evidence a Bot's tasks left, newest first, with the verdict the host can
-  // prove. A record without a time sorts last and keeps its waiting verdict.
+  // The evidence a Bot's tasks left, newest first, each with the role the host can prove
+  // (evidenceRoleOf: the lead page's rule). A record without a time sorts last.
   function evidenceOf(bot) {
     const rows = []
     let serial = 0
     for (const goal of goalsOf(bot)) {
       for (const stage of Array.isArray(goal.stages) ? goal.stages : []) {
-        const reworkAt = lastReworkAt(goal, stage)
         for (const task of Array.isArray(stage.tasks) ? stage.tasks : []) {
           if (task?.botId !== bot.id) continue
           for (const item of Array.isArray(task.evidence) ? task.evidence : []) {
@@ -105,7 +85,7 @@ export function install(rt) {
               id: typeof item?.id === 'string' && item.id !== '' ? item.id : `${task.id}:${serial}`,
               at: typeof item?.at === 'number' ? item.at : null,
               summary: typeof item?.summary === 'string' ? item.summary : '',
-              state: evidenceStateOf(item ?? {}, task, reworkAt),
+              role: evidenceRoleOf(item, task, stage),
             })
           }
         }

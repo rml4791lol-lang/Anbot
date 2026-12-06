@@ -1593,6 +1593,7 @@ export const FR = {
   "{name} is typing…": "{name} écrit…",
   "{name} didn't answer in time": "{name} n’a pas répondu à temps",
   "{name} did not answer or call anyone; call a member with @Name": "{name} n’a ni répondu ni interpellé personne ; appelez un membre avec @Nom",
+  "{names}: archived, so it takes no new work. Restore it on its card to call it again.": "{names} : archivé, il ne prend donc plus de nouveau travail. Restaurez-le depuis sa fiche pour l’appeler à nouveau",
   "The group replies could not be shown": "Les réponses du groupe n’ont pas pu être affichées",
   "Paused after {count} Bot relays. Waiting: {names}": "En pause après {count} relais entre Bots. En attente : {names}",
   "{names} went back and forth {count} times without progress and paused. Write here to go on": "{names} ont échangé {count} fois sans avancer et se sont mis en pause. Écrivez ici pour continuer",

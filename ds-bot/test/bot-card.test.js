@@ -17,8 +17,10 @@ const goal = (id, status, stages, extra = {}) => ({
 })
 
 // p1 is managed by both leads. Its own Goal and the Goals of both leads' groups carry
-// its tasks; the other lead's group and p2's tasks must stay out. One stage was sent
-// back after the third record, so old evidence there is a cross and newer is waiting.
+// its tasks; the other lead's group and p2's tasks must stay out. What a record proves
+// follows acceptance (evidenceRoleOf): one stage verified one of its records, one is back
+// for rework, one task waits for its review, and two records are the Bot's own words.
+const verified = (...evidenceIds) => ({ state: 'verified', status: 'verified', evidenceIds, checks: [], missing: [] })
 const TEAM = {
   version: 1,
   revision: 1,
@@ -29,14 +31,14 @@ const TEAM = {
     leadA: bot('leadA', 'Lead A', {
       createdAt: 2,
       goal: goal('own-a', 'active', [
-        stage('sa1', 'passed', [task('ot1', 'p1', 'done', { evidence: [{ id: 'e-own-1', at: 100, summary: 'own lead passed' }] })], { passedAt: 200 }),
-        stage('sa2', 'active', [task('ot2', 'p1', 'reported', { evidence: [{ id: 'e-own-2', at: 300, summary: 'own lead waiting' }] })]),
+        stage('sa1', 'passed', [task('ot1', 'p1', 'done', { evidence: [{ id: 'e-own-1', at: 100, summary: 'own lead passed', state: 'executed' }] })], { passedAt: 200, verification: verified('e-own-1') }),
+        stage('sa2', 'active', [task('ot2', 'p1', 'reported', { evidence: [{ id: 'e-own-2', at: 300, summary: 'own lead waiting', state: 'reported' }] })]),
       ], { createdAt: 3 }),
     }),
     leadB: bot('leadB', 'Lead B', {
       createdAt: 4,
       goal: goal('own-b', 'active', [
-        stage('sb1', 'active', [task('bt1', 'p1', 'working', { evidence: [{ id: 'e-own-b', at: 50, summary: 'other lead own' }] })]),
+        stage('sb1', 'active', [task('bt1', 'p1', 'working', { evidence: [{ id: 'e-own-b', at: 50, summary: 'other lead own', state: 'executed' }, { summary: 'no time and no id' }] })]),
       ], { createdAt: 1 }),
     }),
     p1: bot('p1', 'Scout', {
@@ -52,23 +54,27 @@ const TEAM = {
       goal: goal('g1', 'active', [
         stage('s1', 'passed', [
           task('t1', 'p1', 'done', { evidence: [
-            { id: 'e1-old', at: 10, summary: 'before the rework' },
-            { id: 'e1-new', at: 40, summary: 'after the rework' },
+            { id: 'e1-old', at: 10, summary: 'before the rework', state: 'executed' },
+            { id: 'e1-new', at: 40, summary: 'after the rework', state: 'executed' },
           ] }),
-        ], { passedAt: 60 }),
+        ], { passedAt: 60, verification: verified('e1-new') }),
         stage('s2', 'active', [
           task('t2', 'p1', 'pending', { evidence: [
-            { id: 'e2-old', at: 20, summary: 'sent back' },
-            { id: 'e2-new', at: 30, summary: 'still waiting' },
+            { id: 'e2-old', at: 20, summary: 'sent back', state: 'executed' },
+            { id: 'e2-new', at: 30, summary: 'still waiting', state: 'executed' },
           ] }),
-        ], { reworks: 1 }),
-        stage('s3', 'active', [task('t3', 'p1', 'reported', { evidence: [{ id: 'e3', at: 70, summary: 'reported' }] })]),
+        ], { feedback: 'not enough', reworks: 1 }),
+        stage('s3', 'active', [task('t3', 'p1', 'reported', { evidence: [{ id: 'e3', at: 70, summary: 'reported', state: 'reported' }] })]),
         stage('s4', 'pending', [task('t4', 'p2', 'pending')]),
       ], { createdAt: 2, events: [{ kind: 'rework', at: 25, stage: 's2', text: 'not enough' }] }),
     },
     r2: {
       id: 'r2', name: 'Other', named: true, members: ['leadB', 'p1'], admin: 'leadB', mode: 'admin', log: [], seq: 0,
-      goal: goal('g2', 'active', [stage('s5', 'active', [task('t5', 'p1', 'working', { evidence: [{ id: 'e5', at: 80, summary: 'working' }] })])], { createdAt: 4 }),
+      goal: goal('g2', 'active', [
+        stage('s5', 'active', [task('t5', 'p1', 'working', { evidence: [{ id: 'e5', at: 80, summary: 'working', state: 'executed' }] })]),
+        stage('s5b', 'active', [task('t5b', 'p1', 'needs-review', { evidence: [{ id: 'e5b', at: 82, summary: 'check failed', state: 'executed' }] })]),
+        stage('s5c', 'active', [task('t5c', 'p1', 'pending', { evidence: [{ id: 'e5c', at: 84, summary: 'not judged yet', state: 'executed' }] })]),
+      ], { createdAt: 4 }),
     },
     r3: {
       id: 'r3', name: 'Old', named: true, members: ['leadA', 'p1'], admin: 'leadA', mode: 'admin', log: [], seq: 0,
@@ -126,30 +132,36 @@ test('a card lists the tasks of every Goal its managers lead, in Goal and stage 
     'own-a:sa1:ot1',
     'own-a:sa2:ot2',
     'g2:s5:t5',
+    'g2:s5b:t5b',
+    'g2:s5c:t5c',
   ])
-  assert.deepEqual(answer.value.tasks.map(row => row.route), ['Goal own-b', 'Goal g1', 'Goal g1', 'Goal g1', 'Goal own-a', 'Goal own-a', 'Goal g2'])
-  assert.deepEqual(answer.value.tasks.map(row => row.stage), ['Stage sb1', 'Stage s1', 'Stage s2', 'Stage s3', 'Stage sa1', 'Stage sa2', 'Stage s5'])
-  assert.deepEqual(answer.value.tasks.map(row => row.task), ['Task bt1', 'Task t1', 'Task t2', 'Task t3', 'Task ot1', 'Task ot2', 'Task t5'])
-  assert.deepEqual(answer.value.tasks.map(row => row.state), ['working', 'done', 'pending', 'reported', 'done', 'reported', 'working'])
+  assert.deepEqual(answer.value.tasks.map(row => row.route), ['Goal own-b', 'Goal g1', 'Goal g1', 'Goal g1', 'Goal own-a', 'Goal own-a', 'Goal g2', 'Goal g2', 'Goal g2'])
+  assert.deepEqual(answer.value.tasks.map(row => row.stage), ['Stage sb1', 'Stage s1', 'Stage s2', 'Stage s3', 'Stage sa1', 'Stage sa2', 'Stage s5', 'Stage s5b', 'Stage s5c'])
+  assert.deepEqual(answer.value.tasks.map(row => row.task), ['Task bt1', 'Task t1', 'Task t2', 'Task t3', 'Task ot1', 'Task ot2', 'Task t5', 'Task t5b', 'Task t5c'])
+  assert.deepEqual(answer.value.tasks.map(row => row.state), ['working', 'done', 'pending', 'reported', 'done', 'reported', 'working', 'needs-review', 'pending'])
   // A stopped Goal and another Bot's task are not on this card.
   assert.equal(answer.value.tasks.some(row => row.key.includes('g3') || row.key.endsWith(':t4')), false)
 })
 
-test('a card keeps evidence newest first and says passed, returned or waiting', async (t) => {
+test('a card keeps evidence newest first, and each record proves only what acceptance says', async (t) => {
   const { call, stop } = start()
   t.after(stop)
   const answer = await call('bot-card', { id: 'p1' })
+  // A record without an id gets one from its task, and one without a time sorts last.
   assert.deepEqual(answer.value.evidence.map(row => row.id), [
-    'e-own-2', 'e-own-1', 'e5', 'e3', 'e-own-b', 'e1-new', 'e2-new', 'e2-old', 'e1-old',
+    'e-own-2', 'e-own-1', 'e5c', 'e5b', 'e5', 'e3', 'e-own-b', 'e1-new', 'e2-new', 'e2-old', 'e1-old', 'bt1:2',
   ])
-  assert.deepEqual(answer.value.evidence.map(row => row.state), [
-    'waiting', 'passed', 'waiting', 'waiting', 'waiting', 'passed', 'waiting', 'returned', 'passed',
+  // The same rule as the lead page: a check only for a record the verification names, a cross
+  // only for a task waiting for its review or sent back for rework, a Bot's own words are said.
+  assert.deepEqual(answer.value.evidence.map(row => row.role), [
+    'said', 'passed', 'none', 'failed', 'none', 'said', 'none', 'passed', 'failed', 'failed', 'none', 'none',
   ])
   // The task and its evidence are what the host has; no summary is invented.
   assert.deepEqual(answer.value.evidence.map(row => row.summary), [
-    'own lead waiting', 'own lead passed', 'working', 'reported', 'other lead own',
-    'after the rework', 'still waiting', 'sent back', 'before the rework',
+    'own lead waiting', 'own lead passed', 'not judged yet', 'check failed', 'working', 'reported', 'other lead own',
+    'after the rework', 'still waiting', 'sent back', 'before the rework', 'no time and no id',
   ])
+  assert.equal(answer.value.evidence.at(-1).at, null)
 })
 
 test('a card with no tasks, no evidence, no shortlist and no tail gives empty fields', async (t) => {

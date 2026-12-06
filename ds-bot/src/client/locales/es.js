@@ -1597,6 +1597,7 @@ export const ES = {
   '{name} is typing…': '{name} está escribiendo…',
   "{name} didn't answer in time": '{name} no respondió a tiempo',
   '{name} did not answer or call anyone; call a member with @Name': '{name} no respondió ni mencionó a nadie; menciona a un miembro con @Nombre',
+  '{names}: archived, so it takes no new work. Restore it on its card to call it again.': '{names}: archivado, así que no acepta trabajo nuevo. Restáuralo desde su tarjeta para volver a llamarlo',
   'The group replies could not be shown': 'No se pudieron mostrar las respuestas del grupo',
   'Paused after {count} Bot relays. Waiting: {names}': 'En pausa tras {count} relevos entre Bots. En espera: {names}',
   '{names} went back and forth {count} times without progress and paused. Write here to go on': '{names} intercambiaron mensajes {count} veces sin avanzar y se pausaron. Escribe aquí para continuar',

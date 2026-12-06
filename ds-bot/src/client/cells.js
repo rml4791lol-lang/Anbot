@@ -1181,6 +1181,11 @@ function RelayEvent({ reply, bot, room, sessionId, actions, latestPaused = false
     return h('div', { className: 'bt-event' },
       t('{name} did not answer or call anyone; call a member with @Name', { name: bot.name }))
   }
+  // An @ that named an archived member: nobody came, and this says why.
+  if (reply.kind === 'archived') {
+    return h('div', { className: 'bt-event', role: 'status' },
+      t('{names}: archived, so it takes no new work. Restore it on its card to call it again.', { names: (reply.names ?? []).join(t(' and ')) }))
+  }
   // Bots that went back and forth without progress. LEGACY: rounds from when groups
   // paused at a relay limit.
   if (reply.kind === 'paused') {

@@ -129,6 +129,19 @@ export function stageStateOf(goal, index, facts = {}) {
   return 'next'
 }
 
+// What the host can prove about one evidence record: acceptance decides, not who said it
+// (§2 of the evolution note: a Bot's own words are no evidence). `passed` only for a record
+// the stage's verification names; `failed` only for a record of a rejected unit, a task
+// waiting for its review or one of a stage sent back for rework that has not passed since.
+// A Bot's own words are `said` and count nowhere; the rest is `none`.
+export function evidenceRoleOf(row, task, stage) {
+  const verification = stage?.verification
+  if (verification?.state === 'verified'
+    && (verification.evidenceIds ?? Object.values(verification.checkEvidence ?? {})).includes(row?.id)) return 'passed'
+  if (row?.state === 'reported') return 'said'
+  return (stage?.status === 'active' && stage.feedback !== undefined) || task?.status === 'needs-review' ? 'failed' : 'none'
+}
+
 // One step on the lead page: what the stage is, how it is judged, who carries it,
 // how often it came back, what passing left and every task evidence record, newest
 // first. `note` has no host source yet, so it is not part of the node.
@@ -141,19 +154,8 @@ function nodeOf(goal, stage, index, facts) {
     ...(task.evidence !== undefined ? { evidence: task.evidence } : {}),
   }))
   const verification = stage.verification
-  const verified = new Set(verification?.state === 'verified'
-    ? (verification.evidenceIds ?? Object.values(verification.checkEvidence ?? {}))
-    : [])
-  // A rejected unit is a task on needs-review, or a task of a stage that went back for rework
-  // and has not passed since. Its executed records read as failed; a Bot's own words never do.
-  const rework = stage.status === 'active' && stage.feedback !== undefined
   const evidence = tasks
-    .flatMap(task => (Array.isArray(task.evidence) ? task.evidence : []).map(row => ({
-      ...row,
-      role: verified.has(row.id) ? 'passed'
-        : row.state === 'reported' ? 'said'
-          : rework || task.status === 'needs-review' ? 'failed' : 'none',
-    })))
+    .flatMap(task => (Array.isArray(task.evidence) ? task.evidence : []).map(row => ({ ...row, role: evidenceRoleOf(row, task, stage) })))
     .slice()
     .sort((a, b) => (b?.at ?? 0) - (a?.at ?? 0))
   return {

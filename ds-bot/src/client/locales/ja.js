@@ -1591,6 +1591,7 @@ export const JA = {
   "{name} is typing…": "{name} が入力中…",
   "{name} didn't answer in time": "{name} が時間内に応答しませんでした",
   "{name} did not answer or call anyone; call a member with @Name": "{name} は応答せず、誰も指名しませんでした。@名前 でメンバーを指名してください",
+  '{names}: archived, so it takes no new work. Restore it on its card to call it again.': '{names}：アーカイブ済みのため、新しい作業は引き受けません。カードから復元すると再び呼び出せます',
   "The group replies could not be shown": "グループの返信を表示できませんでした",
   "Paused after {count} Bot relays. Waiting: {names}": "Bot 間のリレーが {count} 回続いたため一時停止しました。待機中: {names}",
   "{names} went back and forth {count} times without progress and paused. Write here to go on": "{names} のやり取りが {count} 回続き進展がないため一時停止しました。メッセージを送信すると再開します",

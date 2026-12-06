@@ -66,7 +66,7 @@ import { STORAGE, migrateStorage } from './storage.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from './shared-map.js'
 import { freePriority, groupsFor, readMode, surfaceGroups, writeMode } from './surface.js'
 import { installLocale, language, t } from './i18n.js'
-import { leaveMainPanel } from './main-panel.js'
+import { leaveMainPanel, panelRegistered } from './main-panel.js'
 import { noteClientError, quietly } from './diagnostics.js'
 import { steerQueued } from './enter-steer.js'
 import { installCommandActions } from './command-actions.js'
@@ -882,15 +882,20 @@ export function apply(ctx) {
       ctx.layout.selectPanel('star-map')
     },
     starMapBack: () => ctx.layout.selectPanel(null),
-    // A lead's page is a page of the main area; the column's lead row opens it.
+    // A lead's page is a page of the main area; the column's lead row opens it, and goes
+    // back to the conversation until the page is registered.
     openLead: (leadId) => {
       if (typeof leadId !== 'string' || leadId === '') return
-      const key = `lead:${leadId}`
-      if (!ctx.slots.entries('main').some(entry => entry.options.key === key)) { ctx.layout.selectPanel(null); return }
-      ctx.layout.selectPanel(key)
+      if (panelRegistered(ctx, `lead:${leadId}`)) ctx.layout.selectPanel(`lead:${leadId}`)
+      else ctx.layout.selectPanel(null)
     },
-    // A professional Bot's card is a page of the main area; the column's row opens it.
-    openBot: (botId) => { if (typeof botId === 'string' && botId !== '') ctx.layout.selectPanel(`bot:${botId}`) },
+    // A professional Bot's card is a page of the main area; the column's row opens it, and
+    // opens its conversation until the card is registered.
+    openBot: (botId) => {
+      if (typeof botId !== 'string' || botId === '') return
+      if (panelRegistered(ctx, `bot:${botId}`)) ctx.layout.selectPanel(`bot:${botId}`)
+      else actions.openSession(botId)
+    },
     // From a Bot's card: its first manager's conversation, with a sentence about the
     // Bot in the composer. The draft is prepared on a borrowed reference before the
     // navigation, as DSH's input service expects.

@@ -1718,6 +1718,7 @@ var JA = {
   "{name} is typing…": "{name} が入力中…",
   "{name} didn't answer in time": "{name} が時間内に応答しませんでした",
   "{name} did not answer or call anyone; call a member with @Name": "{name} は応答せず、誰も指名しませんでした。@名前 でメンバーを指名してください",
+  "{names}: archived, so it takes no new work. Restore it on its card to call it again.": "{names}：アーカイブ済みのため、新しい作業は引き受けません。カードから復元すると再び呼び出せます",
   "The group replies could not be shown": "グループの返信を表示できませんでした",
   "Paused after {count} Bot relays. Waiting: {names}": "Bot 間のリレーが {count} 回続いたため一時停止しました。待機中: {names}",
   "{names} went back and forth {count} times without progress and paused. Write here to go on": "{names} のやり取りが {count} 回続き進展がないため一時停止しました。メッセージを送信すると再開します",
@@ -5723,6 +5724,7 @@ var KO = {
   "{name} is typing…": "{name} 입력 중…",
   "{name} didn't answer in time": "{name}이(가) 제시간에 응답하지 않았습니다",
   "{name} did not answer or call anyone; call a member with @Name": "{name}이(가) 응답하거나 다른 멤버를 호출하지 않았습니다. @이름으로 응답할 멤버를 호출하세요",
+  "{names}: archived, so it takes no new work. Restore it on its card to call it again.": "{names}: 보관 처리되어 새 작업을 받지 않습니다. 카드에서 복원하면 다시 호출할 수 있습니다",
   "The group replies could not be shown": "그룹 답장을 표시할 수 없습니다",
   "Paused after {count} Bot relays. Waiting: {names}": "Bot 간 릴레이가 {count}회 이어져 일시 중지되었습니다. 대기 중: {names}",
   "{names} went back and forth {count} times without progress and paused. Write here to go on": "{names}이(가) 진전 없이 {count}회 대화를 주고받아 일시 중지되었습니다. 계속하려면 메시지를 입력하세요",
@@ -9744,6 +9746,7 @@ var ES = {
   "{name} is typing…": "{name} está escribiendo…",
   "{name} didn't answer in time": "{name} no respondió a tiempo",
   "{name} did not answer or call anyone; call a member with @Name": "{name} no respondió ni mencionó a nadie; menciona a un miembro con @Nombre",
+  "{names}: archived, so it takes no new work. Restore it on its card to call it again.": "{names}: archivado, así que no acepta trabajo nuevo. Restáuralo desde su tarjeta para volver a llamarlo",
   "The group replies could not be shown": "No se pudieron mostrar las respuestas del grupo",
   "Paused after {count} Bot relays. Waiting: {names}": "En pausa tras {count} relevos entre Bots. En espera: {names}",
   "{names} went back and forth {count} times without progress and paused. Write here to go on": "{names} intercambiaron mensajes {count} veces sin avanzar y se pausaron. Escribe aquí para continuar",
@@ -13738,6 +13741,7 @@ var FR = {
   "{name} is typing…": "{name} écrit…",
   "{name} didn't answer in time": "{name} n’a pas répondu à temps",
   "{name} did not answer or call anyone; call a member with @Name": "{name} n’a ni répondu ni interpellé personne ; appelez un membre avec @Nom",
+  "{names}: archived, so it takes no new work. Restore it on its card to call it again.": "{names} : archivé, il ne prend donc plus de nouveau travail. Restaurez-le depuis sa fiche pour l’appeler à nouveau",
   "The group replies could not be shown": "Les réponses du groupe n’ont pas pu être affichées",
   "Paused after {count} Bot relays. Waiting: {names}": "En pause après {count} relais entre Bots. En attente : {names}",
   "{names} went back and forth {count} times without progress and paused. Write here to go on": "{names} ont échangé {count} fois sans avancer et se sont mis en pause. Écrivez ici pour continuer",
@@ -17743,6 +17747,7 @@ var DE = {
   "{name} is typing…": "{name} schreibt…",
   "{name} didn't answer in time": "{name} hat nicht rechtzeitig geantwortet",
   "{name} did not answer or call anyone; call a member with @Name": "{name} hat weder geantwortet noch jemanden aufgerufen; rufe ein Mitglied mit @Name auf",
+  "{names}: archived, so it takes no new work. Restore it on its card to call it again.": "{names}: archiviert, nimmt also keine neuen Aufgaben an. Stelle es auf seiner Karte wieder her, um es erneut aufzurufen",
   "The group replies could not be shown": "Die Gruppenantworten konnten nicht angezeigt werden",
   "Paused after {count} Bot relays. Waiting: {names}": "Nach {count} Bot-Staffelläufen pausiert. Wartend: {names}",
   "{names} went back and forth {count} times without progress and paused. Write here to go on": "{names} haben sich {count}-mal ohne Fortschritt abgewechselt und pausiert. Schreibe hier, um fortzufahren",
@@ -21844,6 +21849,7 @@ var ZH = {
   "{name} is typing…": "{name} 正在输入…",
   "{name} didn't answer in time": "{name} 没有及时回应",
   "{name} did not answer or call anyone; call a member with @Name": "{name} 没有回答，也没有叫谁；用 @名字 叫一个成员来回答",
+  "{names}: archived, so it takes no new work. Restore it on its card to call it again.": "{names}：已归档，不接新活；在它的卡片上恢复后才能再叫它",
   "The group replies could not be shown": "群里的回复显示不出来",
   "Paused after {count} Bot relays. Waiting: {names}": "Bot 之间已接力 {count} 次，先停下了。还在等：{names}",
   "{names} went back and forth {count} times without progress and paused. Write here to go on": "{names} 来回 {count} 次没有进展，先停下了。你发言后继续",
@@ -42798,6 +42804,13 @@ function RelayEvent({ reply, bot, room: room2, sessionId, actions, latestPaused 
       t("{name} did not answer or call anyone; call a member with @Name", { name: bot.name })
     );
   }
+  if (reply.kind === "archived") {
+    return (0, import_react41.createElement)(
+      "div",
+      { className: "bt-event", role: "status" },
+      t("{names}: archived, so it takes no new work. Restore it on its card to call it again.", { names: (reply.names ?? []).join(t(" and ")) })
+    );
+  }
   if (reply.kind === "paused") {
     const canResume = latestPaused && room2?.idlePaused !== void 0 && typeof actions?.resumeRoomPause === "function";
     return (0, import_react41.createElement)(RoomPauseEvent, { reply, bot, room: room2, canResume, actions });
@@ -47846,6 +47859,12 @@ function stageStateOf(goal, index, facts2 = {}) {
   if (tasks.some((task) => task.status === "working")) return "working";
   return "next";
 }
+function evidenceRoleOf(row, task, stage) {
+  const verification = stage?.verification;
+  if (verification?.state === "verified" && (verification.evidenceIds ?? Object.values(verification.checkEvidence ?? {})).includes(row?.id)) return "passed";
+  if (row?.state === "reported") return "said";
+  return stage?.status === "active" && stage.feedback !== void 0 || task?.status === "needs-review" ? "failed" : "none";
+}
 function nodeOf(goal, stage, index, facts2) {
   const tasks = (Array.isArray(stage.tasks) ? stage.tasks : []).map((task) => ({
     id: task.id,
@@ -47855,12 +47874,7 @@ function nodeOf(goal, stage, index, facts2) {
     ...task.evidence !== void 0 ? { evidence: task.evidence } : {}
   }));
   const verification = stage.verification;
-  const verified = new Set(verification?.state === "verified" ? verification.evidenceIds ?? Object.values(verification.checkEvidence ?? {}) : []);
-  const rework = stage.status === "active" && stage.feedback !== void 0;
-  const evidence = tasks.flatMap((task) => (Array.isArray(task.evidence) ? task.evidence : []).map((row) => ({
-    ...row,
-    role: verified.has(row.id) ? "passed" : row.state === "reported" ? "said" : rework || task.status === "needs-review" ? "failed" : "none"
-  }))).slice().sort((a, b) => (b?.at ?? 0) - (a?.at ?? 0));
+  const evidence = tasks.flatMap((task) => (Array.isArray(task.evidence) ? task.evidence : []).map((row) => ({ ...row, role: evidenceRoleOf(row, task, stage) }))).slice().sort((a, b) => (b?.at ?? 0) - (a?.at ?? 0));
   return {
     label: stage.title,
     state: stageStateOf(goal, index, facts2),
@@ -48989,7 +49003,10 @@ function TeamSidebar(props) {
       openSession: (id) => navigate(actions.openSession, id),
       openAgent: (id) => navigate(actions.openAgent, id),
       openAgentSession: (id) => navigate(actions.openAgentSession, id),
-      newAgentSession: (id) => navigate(actions.newAgentSession, id)
+      newAgentSession: (id) => navigate(actions.newAgentSession, id),
+      // A lead's page and a Bot's card are pages too: picked from the floating drawer, they close it.
+      ...typeof actions.openLead === "function" ? { openLead: (id) => navigate(actions.openLead, id) } : {},
+      ...typeof actions.openBot === "function" ? { openBot: (id) => navigate(actions.openBot, id) } : {}
     };
   }, [actions]);
   const rowProps = { roster, actions: rowActions, useSessions, useUi, useBotCompletions: props.useBotCompletions ?? useFalse, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, useComputer: props.useComputer, wide: wideContent, onPage: activePanel !== null };
@@ -67084,11 +67101,15 @@ var clockOf2 = (ms2) => {
   const date = new Date(ms2);
   return `${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 };
-function useBotCard(botId, actions) {
+function useBotCard(botId, actions, revision) {
   const [card, setCard] = (0, import_react90.useState)(null);
   const [error, setError] = (0, import_react90.useState)("");
+  const previous = (0, import_react90.useRef)(null);
   (0, import_react90.useEffect)(() => {
-    setCard(null);
+    if (previous.current !== botId) {
+      previous.current = botId;
+      setCard(null);
+    }
     setError("");
     if (typeof botId !== "string" || typeof actions?.botCard !== "function") return void 0;
     let live = true;
@@ -67105,13 +67126,13 @@ function useBotCard(botId, actions) {
       live = false;
       controller?.abort();
     };
-  }, [botId, actions]);
+  }, [botId, actions, revision]);
   return { card, error };
 }
 function BotCard({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) {
   const roster = useRoster?.((value) => value) ?? null;
   const bot = roster?.byId?.[botId];
-  const { card, error: readError } = useBotCard(botId, actions);
+  const { card, error: readError } = useBotCard(botId, actions, roster?.revision);
   const pref = useSidebarPref?.((value) => value);
   const frame2 = useFrame?.((value) => value);
   const drawer = useUi?.((value) => value.leftDrawer === true);
@@ -67153,6 +67174,7 @@ function BotCard({ botId, actions, useRoster, useSidebarPref, useFrame, useUi })
     setAsking(false);
   };
   const shownEvidence = all ? evidence : evidence.slice(0, 8);
+  const counted = evidence.filter((row) => row.role !== "said").length;
   return (0, import_react90.createElement)(
     "main",
     {
@@ -67213,15 +67235,15 @@ function BotCard({ botId, actions, useRoster, useSidebarPref, useFrame, useUi })
             "h2",
             null,
             t("Evidence log"),
-            evidence.length > 0 ? (0, import_react90.createElement)("span", null, evidence.length) : null,
+            counted > 0 ? (0, import_react90.createElement)("span", null, counted) : null,
             evidence.length > 8 ? (0, import_react90.createElement)("button", { type: "button", className: "bt-bc-more", onClick: () => setAll((value) => !value) }, all ? t("Collapse") : t("See all {count}", { count: evidence.length })) : null
           ),
           evidence.length === 0 ? (0, import_react90.createElement)("p", { className: "bt-bc-none" }, grade !== null ? t("No evidence yet. Until there is some, its grade stays {grade}.", { grade }) : t("No evidence yet.")) : (0, import_react90.createElement)("ol", { className: "bt-bc-log" }, shownEvidence.map((row) => (0, import_react90.createElement)(
             "li",
-            { key: row.id, "data-state": row.state },
+            { key: row.id, "data-role": row.role },
             (0, import_react90.createElement)("time", null, clockOf2(row.at)),
-            (0, import_react90.createElement)("span", null, row.summary),
-            row.state === "passed" ? (0, import_react90.createElement)(CheckIcon4) : row.state === "returned" ? (0, import_react90.createElement)(CrossIcon2) : null
+            (0, import_react90.createElement)("span", { title: row.summary }, row.summary),
+            row.role === "passed" ? (0, import_react90.createElement)(CheckIcon4) : row.role === "failed" ? (0, import_react90.createElement)(CrossIcon2) : row.role === "said" ? (0, import_react90.createElement)("em", { className: "bt-bc-said" }, t("Said")) : null
           )))
         ),
         skills.length > 0 ? (0, import_react90.createElement)("section", null, (0, import_react90.createElement)("h2", null, t("Skills")), (0, import_react90.createElement)("div", { className: "bt-bc-skills" }, skills.map((skill) => (0, import_react90.createElement)("span", { key: skill }, skill)))) : null,
@@ -67269,9 +67291,12 @@ var BOT_CARD_CSS = `
 .bt-bc-tasks li b{grid-column:2;grid-row:2;min-width:0;font-weight:400}
 .bt-bc-state{grid-column:3;grid-row:1/3;color:var(--bt-ink-2);font-size:12px;white-space:nowrap}
 .bt-bc-log{margin:0;padding:0;list-style:none}
-.bt-bc-log li{display:grid;grid-template-columns:84px minmax(0,1fr) 12px;gap:8px;align-items:start;padding:3px 0;color:var(--bt-ink-2);font-size:13px;line-height:19px}
+.bt-bc-log li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:8px;align-items:start;padding:3px 0;color:var(--bt-ink-2);font-size:13px;line-height:19px}
 .bt-bc-log time{color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-bc-log li>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
 .bt-bc-log svg{margin-top:4px;color:var(--bt-green)}
+.bt-bc-log li[data-role=failed] svg{color:var(--bt-danger)}
+.bt-bc-said{color:var(--bt-ink-3);font-style:normal;white-space:nowrap}
 .bt-bc-skills{display:flex;flex-wrap:wrap;gap:6px}
 .bt-bc-skills span{padding:3px 10px;border-radius:999px;background:var(--bt-hover);color:var(--bt-ink);font-size:12px;line-height:16px}
 .bt-bc-say p{margin:0;color:var(--bt-ink);font-size:14px;line-height:22px}
@@ -79489,6 +79514,9 @@ var LEARNING_CSS = `
 function leaveMainPanel(ctx) {
   if (ctx?.layout?.panelInfo?.getSnapshot().activePanelId != null) ctx.layout.selectPanel(null);
 }
+function panelRegistered(ctx, key) {
+  return ctx?.slots?.entries("main").some((entry) => entry.options.key === key) ?? false;
+}
 
 // src/client/command-actions.js
 var SCHEDULED_TASK = "scheduled-task";
@@ -81444,19 +81472,19 @@ function apply(ctx) {
       ctx.layout.selectPanel("star-map");
     },
     starMapBack: () => ctx.layout.selectPanel(null),
-    // A lead's page is a page of the main area; the column's lead row opens it.
+    // A lead's page is a page of the main area; the column's lead row opens it, and goes
+    // back to the conversation until the page is registered.
     openLead: (leadId) => {
       if (typeof leadId !== "string" || leadId === "") return;
-      const key = `lead:${leadId}`;
-      if (!ctx.slots.entries("main").some((entry) => entry.options.key === key)) {
-        ctx.layout.selectPanel(null);
-        return;
-      }
-      ctx.layout.selectPanel(key);
+      if (panelRegistered(ctx, `lead:${leadId}`)) ctx.layout.selectPanel(`lead:${leadId}`);
+      else ctx.layout.selectPanel(null);
     },
-    // A professional Bot's card is a page of the main area; the column's row opens it.
+    // A professional Bot's card is a page of the main area; the column's row opens it, and
+    // opens its conversation until the card is registered.
     openBot: (botId) => {
-      if (typeof botId === "string" && botId !== "") ctx.layout.selectPanel(`bot:${botId}`);
+      if (typeof botId !== "string" || botId === "") return;
+      if (panelRegistered(ctx, `bot:${botId}`)) ctx.layout.selectPanel(`bot:${botId}`);
+      else actions.openSession(botId);
     },
     // From a Bot's card: its first manager's conversation, with a sentence about the
     // Bot in the composer. The draft is prepared on a borrowed reference before the

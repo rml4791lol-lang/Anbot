@@ -743,6 +743,9 @@ export function TeamSidebar(props) {
       openAgent: id => navigate(actions.openAgent, id),
       openAgentSession: id => navigate(actions.openAgentSession, id),
       newAgentSession: id => navigate(actions.newAgentSession, id),
+      // A lead's page and a Bot's card are pages too: picked from the floating drawer, they close it.
+      ...(typeof actions.openLead === 'function' ? { openLead: id => navigate(actions.openLead, id) } : {}),
+      ...(typeof actions.openBot === 'function' ? { openBot: id => navigate(actions.openBot, id) } : {}),
     }
   }, [actions])
   const rowProps = { roster, actions: rowActions, useSessions, useUi, useBotCompletions: props.useBotCompletions ?? useFalse, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, useComputer: props.useComputer, wide: wideContent, onPage: activePanel !== null }

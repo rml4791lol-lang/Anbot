@@ -1597,6 +1597,7 @@ export const KO = {
   '{name} is typing…': '{name} 입력 중…',
   "{name} didn't answer in time": '{name}이(가) 제시간에 응답하지 않았습니다',
   '{name} did not answer or call anyone; call a member with @Name': '{name}이(가) 응답하거나 다른 멤버를 호출하지 않았습니다. @이름으로 응답할 멤버를 호출하세요',
+  '{names}: archived, so it takes no new work. Restore it on its card to call it again.': '{names}: 보관 처리되어 새 작업을 받지 않습니다. 카드에서 복원하면 다시 호출할 수 있습니다',
   'The group replies could not be shown': '그룹 답장을 표시할 수 없습니다',
   'Paused after {count} Bot relays. Waiting: {names}': 'Bot 간 릴레이가 {count}회 이어져 일시 중지되었습니다. 대기 중: {names}',
   '{names} went back and forth {count} times without progress and paused. Write here to go on': '{names}이(가) 진전 없이 {count}회 대화를 주고받아 일시 중지되었습니다. 계속하려면 메시지를 입력하세요',
