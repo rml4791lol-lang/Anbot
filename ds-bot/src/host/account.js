@@ -618,6 +618,9 @@ export function install(rt) {
     accountPrepare: () => inTurn(prepareAgain),
     accountSignOut: () => inTurn(signOut),
     ensureBuiltinRoute,
+    // The provider the package brings: the providers page says removing it lasts until
+    // the next start, because the install adds it again then.
+    packagedProvider: ACCOUNT_PROVIDER,
     // The team's own default wins. Without one, the packaged default leads while the route
     // can run: the catalog lists its model, and the model needs no key.
     builtinBotDefault: (entries) => (entries?.some(entry => entry.ref === builtinRef && entry.needsKey !== true) ? builtinRef : undefined),

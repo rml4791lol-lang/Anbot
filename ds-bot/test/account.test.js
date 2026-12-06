@@ -215,6 +215,8 @@ test('a configuration that lists models brings the route before a sign-in, witho
   const provider = await providerOf(rt)
   assert.equal(provider.custom, true)
   assert.equal(provider.name, 'Test account')
+  // The providers page tells the user this route comes with the package.
+  assert.equal(provider.packaged, true)
   assert.deepEqual(provider.declaredModels.map(model => model.id), models)
   assert.deepEqual(provider.key, { configured: false, writable: true })
   // Nothing of a session is kept: only the route's address, as for a route a sign-in makes.
