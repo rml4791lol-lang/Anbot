@@ -567,7 +567,10 @@ function decide(body) {
   }
   if ((match = /(?:创建|创|建|新建|create)\s*(?:一个|个)?\s*(?:叫|名为)?\s*[「“"]?([^」”"\s，,。]+?)[」”"]?\s*(?:的)?\s*bot/i.exec(userText)) && isMain && tools.has('create_bot')) {
     const name = match[1].replace(/^(一个|个)/, '')
-    return [text(`先建 ${name}，建好再让它报一下打算。`), tool('create_bot', { name, role: name.slice(-2), instructions: `负责${name}相关的一切工作：规划、执行、复盘。`, brief: userText })]
+    // The brief is what the user wrote. A Session's first message carries DSH's first-step
+    // context in <system-reminder> blocks after the user's words; a model does not copy that.
+    const brief = userText.split('\n<system-reminder>')[0]
+    return [text(`先建 ${name}，建好再让它报一下打算。`), tool('create_bot', { name, role: name.slice(-2), instructions: `负责${name}相关的一切工作：规划、执行、复盘。`, brief })]
   }
   if ((match = /让\s*([^\s，,。]+?)\s*在(?:它|他|她)?自己的(?:对话框|窗口)/.exec(userText)) && tools.has('delegate_work')) {
     return [text(`好，我让 ${match[1]} 在它自己的对话框里跟你说。`), tool('delegate_work', { to: match[1], goal: '用户想直接听你说说打算。', deliver_to: 'user' })]

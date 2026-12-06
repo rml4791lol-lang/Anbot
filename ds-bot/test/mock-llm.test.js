@@ -10,21 +10,25 @@ import { fileURLToPath } from 'node:url'
 const MOCK = fileURLToPath(new URL('../dev/mock-llm.mjs', import.meta.url))
 
 // One Anthropic-shaped request, its SSE reply folded into { text, tools }.
-async function call(url, messages, names = ['list_bots']) {
+async function call(url, messages, names = ['list_bots'], system) {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'mock', stream: true, tools: names.map(name => ({ name })), messages }),
+    body: JSON.stringify({ model: 'mock', stream: true, tools: names.map(name => ({ name })), ...(system === undefined ? {} : { system }), messages }),
   })
   assert.equal(res.status, 200)
   const events = (await res.text()).split('\n\n')
     .map(chunk => /^data: (.+)$/m.exec(chunk)?.[1]).filter(Boolean).map(line => JSON.parse(line))
   let text = ''
   const tools = []
+  // A tool block's arguments, by the block's index, as the stream carries them.
+  const streamed = new Map()
   for (const event of events) {
-    if (event.type === 'content_block_start' && event.content_block.type === 'tool_use') tools.push({ id: event.content_block.id, name: event.content_block.name })
+    if (event.type === 'content_block_start' && event.content_block.type === 'tool_use') tools.push({ id: event.content_block.id, name: event.content_block.name, index: event.index })
+    if (event.type === 'content_block_delta' && event.delta.type === 'input_json_delta') streamed.set(event.index, `${streamed.get(event.index) ?? ''}${event.delta.partial_json}`)
     if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') text += event.delta.text
   }
+  for (const used of tools) used.input = JSON.parse(streamed.get(used.index) ?? '{}')
   return { text, tools }
 }
 
@@ -110,4 +114,18 @@ test('the think reply only answers a message that opens with it', async (t) => {
   const mid = await call(url, [{ role: 'user', content: '请帮我 think 一下' }])
   assert.match(mid.text, /^收到：请帮我 think 一下/)
   assert.deepEqual(mid.tools, [])
+})
+
+// The first message of a Session carries DSH's first-step context after the user's words.
+// The brief a new Bot is made with is what the user wrote, never that context: with the
+// whole skill catalog in it, the new Bot's chat moved to a fresh part before the smoke read
+// its big view back.
+test('the brief of a created Bot is the user\'s words, without the first-step context', async (t) => {
+  const url = await startMock(t)
+  const system = 'You are the Main Bot of the team.'
+  const plain = await call(url, [{ role: 'user', content: '创建一个叫Writer的bot' }], ['list_bots', 'create_bot'], system)
+  const withContext = await call(url, [{ role: 'user', content: '创建一个叫Writer的bot\n<system-reminder>\nThe following workspace instructions may be relevant to your work.\nAGENTS.md: keep it short.\n</system-reminder>' }], ['list_bots', 'create_bot'], system)
+  const expected = { name: 'Writer', role: 'er', instructions: '负责Writer相关的一切工作：规划、执行、复盘。', brief: '创建一个叫Writer的bot' }
+  assert.deepEqual(plain.tools.map(used => used.input), [expected])
+  assert.deepEqual(withContext.tools.map(used => used.input), [expected])
 })
