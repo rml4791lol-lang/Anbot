@@ -618,9 +618,15 @@ export function install(rt) {
     accountPrepare: () => inTurn(prepareAgain),
     accountSignOut: () => inTurn(signOut),
     ensureBuiltinRoute,
-    // The provider the package brings: the providers page says removing it lasts until
-    // the next start, because the install adds it again then.
-    packagedProvider: ACCOUNT_PROVIDER,
+    // The route the package brings, and only that one: the configuration lists models,
+    // so the install makes it and brings it back at every start, and the route is at the
+    // configuration's address with the protocol the install writes. A route the user adds
+    // under the same id, or one a sign-in makes when no models are listed, is not the
+    // package's: removing it does not promise it will be back.
+    packagedRoute: (provider, profile) => provider === ACCOUNT_PROVIDER
+      && config.models !== undefined
+      && profile?.baseURL === `${config.baseUrl}/v1`
+      && profile?.api === 'openai-completions',
     // The team's own default wins. Without one, the packaged default leads while the route
     // can run: the catalog lists its model, and the model needs no key.
     builtinBotDefault: (entries) => (entries?.some(entry => entry.ref === builtinRef && entry.needsKey !== true) ? builtinRef : undefined),

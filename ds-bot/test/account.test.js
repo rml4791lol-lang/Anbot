@@ -237,6 +237,33 @@ test('a configuration that lists models brings the route before a sign-in, witho
 
 const MODELS = ['account-model-1', 'account-model-2']
 
+test('a route that only a sign-in makes is not marked as the package\'s', async (t) => {
+  const { rt } = await accountSetup(t)
+  // Without a model list the install brings no route: the sign-in makes one, and a
+  // removal before the next start is not undone by it.
+  assert.equal((await rt.accountSignIn(SIGN_IN)).ready, true)
+  const provider = await providerOf(rt)
+  assert.equal(provider.packaged, undefined)
+})
+
+test('a route the user adds under the package\'s id is not marked as the package\'s', async (t) => {
+  const { rt } = await accountSetup(t, { config: { models: MODELS } })
+  await rt.ensureBuiltinRoute()
+  await rt.removeProvider(ACCOUNT_PROVIDER)
+  // The install would bring its own route back at the next start, but the route on the
+  // page now is the user's, at their address, and is not the package's.
+  await rt.addProvider({
+    custom: true,
+    provider: ACCOUNT_PROVIDER,
+    name: 'My route',
+    baseURL: 'https://mine.example/v1',
+    api: 'openai-completions',
+    models: [{ id: 'mine-1' }],
+    askKey: true,
+  })
+  assert.equal((await providerOf(rt)).packaged, undefined)
+})
+
 test('the built-in route is added once', async (t) => {
   const { rt, writes } = await accountSetup(t, { config: { models: MODELS } })
   await rt.ensureBuiltinRoute()
