@@ -69,7 +69,8 @@ use another free local port.
   order and the four roles, empty fields, shortlist names, `said` with and without
   a tail, grade with and without the read model, unknown Bot, archive and restore,
   a Main Bot not archived, an archived Bot restored before it is made a Main Bot,
-  a group's admin not archived, and an archived Bot made the admin of no group, new or not.
+  a group's admin not archived, and an archived Bot made the admin of no group, new or not,
+  also when it is archived while the group's Session is being made.
 - `test/new-chat.test.js`: an archived Bot is not offered as the admin of a new group, only
   as a member.
 - `test/bot-card-page.test.js`: header with one and several managers, grade circle,

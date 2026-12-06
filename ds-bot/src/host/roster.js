@@ -1012,6 +1012,8 @@ export function install(rt) {
       const live = members.filter(member => liveBot(member))
       checkMembers(live)
       const lead = adminId === null || live.includes(adminId) ? adminId : defaultAdmin(live, createdBy)
+      // Archived while the Session was made: the group is not written with it at its head.
+      refuseArchivedAdmin(lead)
       const name = custom || autoRoomName(live)
       const resolvedSecId = resolveSectionInput({ section, sectionId })
       const room = {

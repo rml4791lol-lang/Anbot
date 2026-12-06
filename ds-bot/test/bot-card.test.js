@@ -105,7 +105,7 @@ function start(team = TEAM) {
     },
     sessionTitle: { rename: async () => {} },
     sessions: { flush: async () => {} },
-    workspaceRegistry: { resolveByPath: async () => undefined, create: async path => ({ id: 'w1', path }), archiveSession: async () => {} },
+    workspaceRegistry: { get: () => undefined, resolveByPath: async () => undefined, create: async path => ({ id: 'w1', path }), archiveSession: async () => {} },
   })
   let route
   const register = ctx.connection.fetch.register
@@ -240,7 +240,7 @@ test('a professional Bot is archived and restored, never a Main Bot', async (t) 
 })
 
 test('a Bot that leads a group is not archived, and an archived Bot is made no group’s admin', async (t) => {
-  const { call, state, stop } = start({ ...TEAM, rooms: { ...TEAM.rooms, r2: { ...TEAM.rooms.r2, admin: 'p1' } } })
+  const { ctx, rt, call, state, stop } = start({ ...TEAM, rooms: { ...TEAM.rooms, r2: { ...TEAM.rooms.r2, admin: 'p1' } } })
   t.after(stop)
   // The admin answers for the group and carries its Goal: archiving it would leave the group without one.
   const refused = await call('set-flags', { id: 'p1', archived: true })
@@ -261,4 +261,12 @@ test('a Bot that leads a group is not archived, and an archived Bot is made no g
   const withIt = await call('create-room', { name: 'With it', members: ['leadB', 'p1'], admin: 'leadB' })
   assert.equal(withIt.ok, true, JSON.stringify(withIt.error))
   assert.deepEqual(withIt.value.members, ['leadB', 'p1'])
+  // Archived while the group's Session was being made: the group is checked again as it is
+  // written, and is not written.
+  await call('set-flags', { id: 'p1', archived: false })
+  ctx.sessionController.create = async () => { await rt.setFlags('p1', { archived: true }); return { sessionId: 'late-session' } }
+  const late = await call('create-room', { name: 'Late', members: ['leadB', 'p1'], admin: 'p1' })
+  assert.equal(late.ok, false)
+  assert.match(late.error.message, /Scout is archived, so it takes no new work\. Restore it before you make it the admin/)
+  assert.equal('late-session' in state().rooms, false)
 })
