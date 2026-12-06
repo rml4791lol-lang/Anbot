@@ -138,7 +138,7 @@
 
 | 旧名 | 新名 | 怎么迁 |
 |---|---|---|
-| 页面本地存储 `ds-bot:` 开头的 14 个键（未读、表情、草稿、偏好、侧栏、通知、浏览器宽度等） | `anbot:` 开头，后面不变 | 沿用现成的迁移（`storage.js` 的 `migrateStorage`）：把 `ds-bot:` 加进旧前缀名单，第一次打开时读旧键、写新键 |
+| 页面本地存储 `ds-bot:` 开头的 14 个键（未读、表情、草稿、偏好、侧栏、通知、浏览器宽度等） | `anbot:` 开头，后面不变 | 沿用现成的迁移（`ds-bot/src/client/storage.js` 的 `migrateStorage`）：把 `ds-bot:` 加进旧前缀名单，第一次打开时读旧键、写新键。`migrateStorage` 只走 `STORAGE` 这份名单，里面是其中 12 个；另外两个写在别处——`ds-bot:notify`（`notify.js` 的 `NOTIFY_KEY`）和 `ds-bot:settings-tour-v1`（`settings-tour.js` 的 `TOUR_SEEN_KEY`）——要并进这份名单一起迁，否则通知的开关和「看过引导」的标记丢了 |
 | `ds-bot.browser.v2` | `anbot.browser.v2` | 整个值从旧键搬到新键，不解析。`ds-bot/src/client/storage.js` 的 `migrateBrowsers` 只认 v1 的一页一 Bot，把 v2 加进 `LEGACY_BROWSER_KEYS` 会被当成 v1、写回一个空标签；第一次打开时原样搬，测试见「做完的标准」 |
 | 手机网页的数据库 `dsbot.web.storage` | `anbot.web.storage` | 应用标识换了，手机上是一次新安装，不迁 |
 | 手机的键 `dsbot.identity`、`dsbot.computer`、`dsbot.computers`、`dsbot.prefs`、`dsbot.lastChat`、`dsbot.seenAt`、`dsbot.noticeCursors`、`dsbot.link` | `anbot.*` | 同上，不迁 |
@@ -270,11 +270,17 @@
 | 旧布局升级样本 | 用旧 `state.json`、`locations.json`、`profiles/ds-bot` 和 `ds-bot.browser.v2` 的样本，在旧默认位置和自选位置各升一次：旧 Bot 的会话、群、工单都找得到，Bot 浏览器的标签还在；按 `RESTORE.txt` 退回去以后，上一个版本能打开原来的数据 |
 | 桌面端能启动并读到旧数据 | 同一份旧布局样本升级后：文件夹搬到位、清单逐个对上、Bot 浏览器的登录还在、旧对话能读 |
 | 旧团队原样搬过去 | 同一次升级里看：名册、群、工单、目标、任务、会话都还在，每个 Bot 的 id 不变 |
-| 环境变量别名 | 跑别名测试：改名后仍读到 `DSBOT_LINK_DATA`、`DS_BOT_SECRETS_PASSPHRASE`、`DS_BOT_SECRETS_PASSPHRASE_FILE` |
+| 环境变量别名 | 跑别名测试，24 个旧名逐个测，不是只抽三个：改名后每个旧名仍能读到 |
 | 手机端 | 新包装得上、扫得上码；`dsbot://` 的链接还能打开新应用 |
-| 退路 | 两条路都在台架上演练。台架只从一次性的样本安装上复制，不从任何人在用的数据上复制；样本自己的工作文件夹和各 Bot 的项目文件夹都放在样本的文件夹里面，没有一条路径指向外面。两个版本都从终端带着三个环境变量启动，各指向副本：数据文件夹 `ANBOT_HOME`、工作文件夹 `ANBOT_WORKSPACE`、外壳数据 `ANBOT_SHELL_DATA`（旧名 `DS_BOT_HOME`、`DS_BOT_WORKSPACE`、`DS_BOT_SHELL_DATA` 也认，`app/src/legacy.mjs`）。设了这些，应用就不读 `locations.json`（`app/src/first-run.mjs` 的 `chooseLocations` 先看它们），所以演练不改 `locations.json`，备份清单前后都逐个对得上。另设两个：更新地址 `ANBOT_UPDATE_URL` 指到一个不应答的本机地址（装回的版本不会在演练里自己更新，`app/src/updates.mjs`），`ANBOT_TELEMETRY=0`（不发送使用统计，`ds-bot/src/host/telemetry.js`）。复制出来以后、启动之前先拿掉两样东西：`bot/inflight.json`（主机启动 3 秒后会照它把中断的回合接着跑，`ds-bot/src/host/resume.js`；应用搬团队时也把它留在旧处，`app/src/import.mjs`）和 DSH 的凭据文件（主目录下的 `.credentials.yaml`）。两样都不在，台架里就没有回合能跑起来，更不会跑到台架外面去。搬数据的：在旧数据文件夹的这样一份副本上装上一个版本，确认它打开的是这份没动过的旧文件夹。原地的：数据文件夹和外壳数据各一份副本，照原地版的 `RESTORE.txt` 走一遍，装回上一个版本，确认它打开的是两份副本，两个地方除 `archive/` 以外的文件和备份清单逐个对得上 |
+| 退路 | 两条路都在台架上演练，台架怎么搭见下一节。搬数据的：在旧数据文件夹的一份副本上装上一个版本，确认它打开的是这份没动过的旧文件夹。原地的：数据文件夹和外壳数据各一份副本，照原地版的 `RESTORE.txt` 走一遍，装回上一个版本，确认它打开的是两份副本，两个地方除 `archive/` 以外的文件和备份清单逐个对得上 |
 
-台架用的是副本，不碰任何人正在用的数据。副本里没有中断的回合，也没有能用的密钥。
+### 回退演练的台架怎么搭
+
+- **样本是一次性的安装。** 第一次启动时，数据文件夹和工作文件夹都选在同一个样本文件夹里面（工作文件夹例如 `<样本>/workspace`）。不从任何人在用的数据上复制。
+- **副本是整个样本文件夹的一份。** 复制出来以后、启动之前拿掉两样：`bot/inflight.json`（主机启动 3 秒后会照它把中断的回合接着跑，`ds-bot/src/host/resume.js`；应用搬团队时也把它留在旧处，`app/src/import.mjs`）和 DSH 的凭据文件（默认在数据副本里的 `.credentials.yaml`；它的位置可以配置，样本不配置）。
+- **两个版本都从终端启动。** 环境里带四个：`ANBOT_HOME`（数据副本）、`ANBOT_WORKSPACE`（工作文件夹副本）、`ANBOT_SHELL_DATA`（外壳数据副本；旧名 `DS_BOT_HOME`、`DS_BOT_WORKSPACE`、`DS_BOT_SHELL_DATA` 也认，`app/src/legacy.mjs`）和 `ANBOT_TELEMETRY=0`（不发送使用统计，`ds-bot/src/host/telemetry.js`）。带着 `ANBOT_HOME` 的运行是一次性的：不设更新地址就不检查更新（`app/src/main.mjs`），也不读 `locations.json`（`app/src/first-run.mjs` 的 `chooseLocations` 先看环境变量）。所以演练不改写 `locations.json`，备份清单前后逐个对得上。环境里不带任何密钥变量，副本里没有 `.env`：DSH 的凭据存储还会从这两处读密钥。
+- **团队的工作文件夹不由 `ANBOT_WORKSPACE` 决定。** 团队登记过工作区（`state.json` 的 `workspaceId`），用的就是 DSH 工作区登记里的路径（`ds-bot/src/host/folders.js`、`roster.js` 的 `ensureWorkspace`）；登记在数据副本里，路径是原样本里的绝对路径。所以演练时 Bot 的文件落在原样本的工作文件夹里：那是一次性的，不是任何人在用的。要连原样本也不碰，就把样本复制回原来的位置再演练。
+- **拿掉 `inflight.json` 只是不再接着跑中断的回合。** 启动时的收尾照常跑（`resume.js` 的 `resumeAll`），可能叫醒一个 Bot；被叫醒的回合没有密钥，第一步就失败，不写任何东西。各 Bot 的项目文件夹同理：样本里不建指向外面的项目文件夹。
 
 ## 改名分支怎么做
 
@@ -294,3 +300,4 @@
 - 2026-12-06：按第三轮评审意见修：原地备份写明分两个地方各有一份清单（数据文件夹、外壳数据），外壳数据来的副本放在 `shell/` 下；原地版的 `RESTORE.txt` 和「退路」的验收都带上外壳数据，核对时除去 `archive/` 自己。
 - 2026-12-06：按第四轮评审意见修：原地版的回退演练写明副本里的 `locations.json` 仍指向真实的数据文件夹，演练前要把它改指副本，否则装回上一个版本会打开真实数据；`locations.json` 的备份位置在两条路上各写清楚；三步备份标明是搬数据那条路的；浏览器登录状态文件夹的位置由「待核对」改成「在外壳数据里，子路径待核对」。
 - 2026-12-06：按第五轮评审意见修：回退演练改成两个版本都带着环境变量启动、指向副本，不再改写 `locations.json`（改写会让最后的清单核对失败）；台架只从一次性样本上复制，样本里没有指向外面的路径；复制后、启动前拿掉 `bot/inflight.json` 和凭据文件，否则装回的版本会接着跑中断的回合、写进别人正在用的文件夹；演练里关掉自动更新和使用统计；分区的名字写成代码里的样子。
+- 2026-12-06：按第六轮评审意见修：回退演练拆成「台架怎么搭」一节。写明团队的工作文件夹由数据里的工作区登记决定，不由 `ANBOT_WORKSPACE` 决定，演练时落在原样本的工作文件夹里；不再说「没有回合能跑起来」，改成：启动时的收尾照常跑，被叫醒的回合没有密钥就失败；凭据文件的位置和它还会读环境变量、`.env` 这一点写准；本地存储的 14 个键里有 2 个不在 `migrateStorage` 的名单里，要并进去；别名测试写成 24 个逐个测；去掉多余的更新地址。
