@@ -74,8 +74,34 @@ export function reasonLabel(run) {
   return ''
 }
 
+// A run that continues an earlier one says from which step; the run it continued says
+// where it went. Anbot's own note, not something DSH's log holds (#68).
+export function resumeNote(run) {
+  if (Number.isSafeInteger(run?.resumedStep) && run.resumedStep > 0) return t('Resumed from step {n}', { n: run.resumedStep })
+  if (typeof run?.resumedFrom === 'string' && run.resumedFrom !== '') return t('Resumed from an earlier run')
+  if (typeof run?.resumedTo === 'string' && run.resumedTo !== '') return t('Continued as a new run')
+  return ''
+}
+
+// What a run that goes waits on: a hole in the script, or a question its Bot has to
+// answer before a subagent can go on (#69). The card says it in the line that says where
+// the run is, so a look tells why it has not moved.
+export function waitNote(run) {
+  const hole = (run?.holes ?? []).find(entry => entry.state === 'waiting')
+  if (hole !== undefined) return t('Waiting at hole “{name}”', { name: hole.name })
+  const question = (run?.questions ?? []).find(entry => entry.state === 'waiting')
+  if (question !== undefined) {
+    return typeof question.label === 'string' && question.label !== ''
+      ? t('Waiting for the Bot: question from {label}', { label: question.label })
+      : t('Waiting for the Bot: a question')
+  }
+  return ''
+}
+
 // What a subagent's row says after its name: how long it took, that it is going, or why it ended.
 export function memberNote(member) {
+  // A member a resumed run took from the journal did not run again; it has no duration.
+  if (member.reused === true) return t('Reused')
   // Under a second did take time; "0s" would read as no measurement.
   if (member.state === 'completed') return member.ms > 0 && member.ms < 1000 ? t('<1s') : elapsedLabel(member.ms ?? 0)
   if (member.state === 'running') return t('Now')
@@ -197,10 +223,13 @@ const Dot = ({ tone }) => h('i', { className: 'bt-run-dot', 'data-tone': tone ||
 export function runNote(run) {
   const phases = run.phases ?? []
   if (run.status === 'running') {
+    const wait = waitNote(run)
+    if (wait !== '') return wait
     const current = run.phase && run.phase.total > 0 ? phases[run.phase.index] : undefined
     return current ? `${current.title} · ${t('Phase {n} of {total}', { n: run.phase.index + 1, total: run.phase.total })}` : t('Workflow running')
   }
   if (run.status === 'interrupted' || run.status === 'cancelled') {
+    if (typeof run.resumedTo === 'string' && run.resumedTo !== '') return t('Continued as a new run')
     const brokeOff = phases.find(phase => phase.state === 'interrupted')
     return [brokeOff ? t('Interrupted in “{title}”', { title: brokeOff.title }) : '', reasonLabel(run)].filter(Boolean).join(' · ')
   }
@@ -217,6 +246,34 @@ export const runMeta = (run) => {
   const phases = run.phases ?? []
   return [...(phases.length > 0 ? [t('{count} phases', { count: phases.length })] : []), t('{count} subagents', { count: run.agents?.started ?? 0 }),
     ...(run.tokens === undefined ? [] : [t('{count} tokens', { count: fmtCount(run.tokens) })])].join(' · ')
+}
+
+// A question or a hole of a running workflow, in the chat of the Bot that answers or fills
+// it (#69). The message delivery left carries what the subagent asked; the Bot's reply is
+// its own tool call below, and the run's card keeps the state.
+export function WorkflowAskCard({ ask, sessionId, actions = {} }) {
+  const data = ask !== null && typeof ask === 'object' ? ask : {}
+  if (Object.keys(data).length === 0) return h('div', { className: 'bt-event' }, t('A workflow needs its Bot'))
+  const hole = data.kind === 'hole'
+  const runName = typeof data.runName === 'string' && data.runName !== '' ? data.runName : t('Workflow')
+  const label = typeof data.label === 'string' && data.label !== '' ? data.label : undefined
+  const title = hole
+    ? t('Hole “{name}” in {run}', { name: typeof data.name === 'string' && data.name !== '' ? data.name : t('a step'), run: runName })
+    : label !== undefined ? t('{label} asks in {run}', { label, run: runName }) : t('A subagent asks in {run}', { run: runName })
+  const body = hole ? data.prompt : data.question
+  const evidence = hole ? undefined : data.evidence
+  return h('div', { className: 'bt-wask', 'data-kind': hole ? 'hole' : 'question' },
+    h('div', { className: 'bt-wask-h' },
+      h('span', { className: 'bt-wask-ico' }, h(WorkflowIcon)),
+      h('span', { className: 'bt-wask-title', title }, title),
+      hole || label === undefined ? null : h('span', { className: 'bt-wask-mark' }, h(BotMark, { look: memberLook(label, undefined), size: 16 }))),
+    typeof body === 'string' && body !== '' ? h('p', { className: 'bt-wask-q' }, body) : null,
+    typeof evidence === 'string' && evidence !== '' ? h('p', { className: 'bt-wask-e' }, evidence) : null,
+    h('div', { className: 'bt-wask-f' },
+      h('span', { className: 'bt-wask-s' }, t('Waiting for the Bot')),
+      actions.openRun !== undefined && typeof data.runId === 'string'
+        ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.openRun(data.runId, sessionId) }, t('Open run details'))
+        : null))
 }
 
 // What a run left behind: the files its subagents wrote or changed.
@@ -248,12 +305,17 @@ export function StopButton({ run, actions }) {
 // The other actions come with their surfaces: a run can be kept as a workflow and run
 // again, and one that ended badly can be put aside.
 export function RunActions({ run, actions }) {
+  // A run that left a journal can be continued from the step it stopped at; a model
+  // start asks the user first, the user's own click here does not (#68).
+  const resume = run.resumable?.ok === true && actions.workflowResume !== undefined
+    ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowResume(run.id, run.sessionId) }, t('Resume'))
+    : null
   const again = actions.workflowAgain === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowAgain(run.id, run.sessionId) }, t('Run again'))
   if (run.status === 'completed') {
     return h(Fragment, null, actions.workflowSave === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.workflowSave(run.id, run.sessionId) }, t('Save as workflow')), again)
   }
   if (run.status === 'failed' || run.status === 'interrupted' || run.status === 'cancelled') {
-    return h(Fragment, null, again, actions.dismissWorkflow === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.dismissWorkflow(run.id) }, t('Dismiss run')))
+    return h(Fragment, null, resume, again, actions.dismissWorkflow === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => void actions.dismissWorkflow(run.id) }, t('Dismiss run')))
   }
   return null
 }
@@ -365,7 +427,8 @@ export function RunCard({ run, open: given, bot, actions = {}, narrow = false, o
   const overview = h('div', { className: 'bt-run-over' },
     onToggle === undefined ? h('div', { className: 'bt-run-head bt-run-toggle' }, head(run)) : h('button', { type: 'button', className: 'bt-run-head bt-run-toggle', 'aria-expanded': false, onClick: onToggle }, head(run)),
     phases.length > 0 ? h('div', { className: 'bt-run-segs', 'aria-hidden': true }, phases.map((phase, index) => h('i', { key: index, 'data-s': phase.state }))) : null,
-    h('div', { className: 'bt-run-meta' }, h('span', { className: 'bt-run-now', title: runNote(run) }, runNote(run)), run.ms > 0 ? h('span', { className: 'bt-run-count' }, elapsedLabel(run.ms)) : null),
+    h('div', { className: 'bt-run-meta' }, resumeNote(run) !== '' && typeof run.resumedTo !== 'string' ? h('span', { className: 'bt-run-tag' }, resumeNote(run)) : null,
+      h('span', { className: 'bt-run-now', title: runNote(run) }, runNote(run)), run.ms > 0 ? h('span', { className: 'bt-run-count' }, elapsedLabel(run.ms)) : null),
     canStop ? h('div', { className: 'bt-run-foot' }, h('span', { className: 'bt-run-empty' }, t('Workflow running in the background')), h('div', { className: 'bt-run-foot-acts' }, h(StopButton, { run, actions }))) : null)
   const live = phases.reduce((sum, phase) => sum + phase.members.filter(member => member.state === 'running').length, 0)
   const swim = h('div', { className: 'bt-swim' },
@@ -373,6 +436,7 @@ export function RunCard({ run, open: given, bot, actions = {}, narrow = false, o
       h('span', { className: 'bt-run-ico' }, h(WorkflowIcon)),
       h('span', { className: 'bt-swim-state' }, h(Dot, { tone: runTone(run.status) }), runLabel(run)),
       h('span', { className: 'bt-swim-name', title: run.name }, run.name || t('Workflow')),
+      resumeNote(run) !== '' ? h('span', { className: 'bt-run-tag' }, resumeNote(run)) : null,
       h('span', { className: 'bt-swim-meta' }, runMeta(run)),
       h('div', { className: 'bt-swim-acts' },
         actions.openRun === undefined ? null : h('button', { type: 'button', className: 'bt-icon-btn', onClick: (event) => { event.stopPropagation(); actions.openRun(run.id, run.sessionId) }, 'aria-label': t('Open run details'), title: t('Open run details') }, h(ExpandIcon)),
@@ -560,6 +624,7 @@ button.bt-run-toggle{cursor:pointer}
 .bt-run-segs i[data-s=failed]{background:var(--bt-danger)}
 .bt-run-segs i[data-s=interrupted]{background:color-mix(in srgb,var(--bt-ink) 18%,var(--bt-tag-bg))}
 .bt-run-meta{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:11px;line-height:16px;color:var(--bt-ink-2);min-width:0}
+.bt-run-tag{flex:none;display:inline-flex;align-items:center;max-width:45%;height:18px;padding:0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font-size:10px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-run-now{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-run-count{flex:none;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 .bt-run-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
@@ -674,6 +739,17 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 .bt-run-step{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px 0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font-size:11px;line-height:16px}
 .bt-run-step i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--bt-hover);color:var(--bt-ink-3);font-style:normal;font-size:10px;line-height:14px;text-align:center}
 .bt-run-script{margin:10px 0 0;max-height:260px;overflow:auto;padding:9px 10px;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+/* A workflow's question or hole, in the Bot's own chat. It reads like the run card, at the
+   size of a chat block: the run and the asker above, what waits below. */
+.bt-wask{max-width:100%;background:var(--bt-card);border:.5px solid var(--bt-line-2);border-radius:12px;box-shadow:var(--bt-card-shadow);padding:11px 13px 12px;color:var(--bt-ink);font-family:inherit;font-size:13px;line-height:18px;text-align:left}
+.bt-wask-h{display:flex;align-items:center;gap:8px;min-width:0}
+.bt-wask-ico{display:inline-flex;flex:none;width:18px;height:18px;color:var(--bt-ink-2)}
+.bt-wask-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:18px;font-weight:500}
+.bt-wask-mark{flex:none;display:inline-flex}
+.bt-wask-q{margin:8px 0 0;font-size:12px;line-height:18px;color:var(--bt-ink);overflow-wrap:anywhere}
+.bt-wask-e{margin:6px 0 0;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow-wrap:anywhere}
+.bt-wask-f{display:flex;align-items:center;gap:8px;margin-top:10px}
+.bt-wask-s{flex:1;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-lamp,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-badge,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-stp-node::after{animation:none}

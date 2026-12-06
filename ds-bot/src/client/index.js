@@ -749,6 +749,19 @@ export function apply(ctx) {
         return null
       }
     },
+    // A run that stopped at a boundary continues from there (workflow-journal.js). The
+    // user's click starts it without the confirmation a model start gets.
+    workflowResume: async (runId, sessionId) => {
+      try {
+        const started = await call('workflow-run-resume', { runId, sessionId })
+        await pull()
+        if (started?.id) actions.followWorkflowRun(started)
+        return started
+      } catch (error) {
+        actions.notice(error?.message || t('Could not resume the workflow'))
+        return null
+      }
+    },
     workflowRunDefinition: async (definitionId, botId, source, preset) => {
       try {
         const started = await call('workflow-run-again', { definitionId, botId, ...(source === undefined ? {} : { source }), ...(preset === undefined ? {} : { preset }) })
