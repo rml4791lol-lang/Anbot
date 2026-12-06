@@ -101,3 +101,8 @@ The bench prints a login URL with a token; never paste it into a report or a com
 - A one-time task ends with its delivery; `schedule/changed` arrives after the commit, so
   pruning can lag the run by one event.
 - The smoke's scheduled step waits for a real timer; a loaded machine can start it late.
+- **The smoke's scheduled step reads the Bot's report after everything is quiet.** The report
+  of the finished run is a turn of its own, which starts after the run's record is closed. A
+  step that read the model calls as soon as that record was could miss it: one run ended and
+  the report came 48 ms later. The step takes the calls as every other step does, after
+  `settle()`.

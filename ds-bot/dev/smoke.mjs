@@ -964,15 +964,16 @@ await step('a scheduled task bound to a workflow starts it by itself', async () 
   })
   const listed = made.tasks.find(task => task.title === 'Scheduled survey')
   scheduledTaskId = listed?.id
-  const mark = mockLog().length
   const run = await runUntil(entry => entry.name === 'smoke-scheduled' && entry.status !== 'running', 90_000)
   const row = run === undefined ? undefined : state().workflow?.runs.find(entry => entry.id === run.id)
   // A one-time task ends with its delivery; its binding follows on the change DSH
   // publishes for that delivery.
   for (const deadline = Date.now() + 15_000; Date.now() < deadline && scheduledTaskId !== undefined && state().scheduleWorkflows?.[scheduledTaskId] !== undefined;) await sleep(300)
   const view = await api('schedules')
-  return { listed, run, row, calls: mockLog().slice(mark), view, binding: scheduledTaskId === undefined ? undefined : state().scheduleWorkflows?.[scheduledTaskId] }
-}, ({ listed, run, row, calls, view, binding }) => {
+  // The Bot's report of the finished run is a turn of its own, which starts after the run's
+  // record is closed: the calls are read once everything is quiet, as in every other step.
+  return { listed, run, row, view, binding: scheduledTaskId === undefined ? undefined : state().scheduleWorkflows?.[scheduledTaskId] }
+}, ({ listed, run, row, view, binding }, calls) => {
   const early = calls.filter(call => call.session === chiefSession() && Date.parse(call.t) < (row?.at ?? 0))
   const shown = view.tasks.find(task => task.id === scheduledTaskId)
   return expect(listed?.workflow?.name === 'smoke-scheduled' && JSON.stringify(listed.workflow.args) === JSON.stringify({ topics: ['alpha', 'beta'] }), `the list lost the workflow: ${JSON.stringify(listed)}`)
