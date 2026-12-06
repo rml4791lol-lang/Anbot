@@ -5,6 +5,7 @@ import { assertObjectJsonSchema } from '@deepseek-ai/dsh-tools'
 import { assertNever, snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
 import { WORKFLOW_GUEST_SOURCE } from './guest-source.js'
 import { reusableAt } from './journal.js'
+import { ANSWER_TIMEOUT_MS, QUESTIONS_PER_CHILD, QUESTIONS_PER_RUN, waitText } from './ask.js'
 
 const GUEST_URL = `data:text/javascript,${encodeURIComponent(WORKFLOW_GUEST_SOURCE)}`
 const PROGRAM = `const { runWorkflowGuest } = await import(${JSON.stringify(GUEST_URL)}); return await runWorkflowGuest(workflowHost)`
@@ -58,6 +59,20 @@ function agentInfo(value) {
     label: text(info.label, 'agent label'),
     childId: SessionId(text(info.childId, 'child id')),
     ...info.phase === undefined ? {} : { phase: text(info.phase, 'agent phase') },
+  }
+}
+
+// What the guest asks of the host when the script calls `hole()` (#69).
+function holeCall(value) {
+  const request = object(value)
+  const site = object(request.site)
+  if (!Number.isSafeInteger(site.line) || site.line < 1 || !Number.isSafeInteger(site.column) || site.column < 1) throw new Error('workflow hole site must name a line and a column')
+  return {
+    name: text(request.name, 'hole name'),
+    prompt: text(request.prompt, 'hole prompt'),
+    scope: json(request.scope ?? {}),
+    line: site.line,
+    column: site.column,
   }
 }
 
@@ -152,10 +167,21 @@ export class AnbotWorkflowRun {
     this.journal = undefined
     this.plan = undefined
     this.calls = new Map()
+    // #69: what a subagent may ask its Bot, and where the script waits for the Bot to fill
+    // a hole. Both wait on the Bot; neither outlives the run.
+    this.capabilities = init.capabilities ?? {}
+    this.holes = Array.isArray(init.holes) ? init.holes : []
+    this.asking = { answerTimeoutMs: ANSWER_TIMEOUT_MS, questionsPerChild: QUESTIONS_PER_CHILD, questionsPerRun: QUESTIONS_PER_RUN }
+    this.questions = new Map()
+    this.questionsAsked = 0
+    this.questionsByChild = new Map()
+    this.questionSeq = 0
+    this.holesWaiting = new Map()
 
     this.externalAbort = () => { this.cancel('workflow signal aborted') }
     if (signal?.aborted) this.externalAbort()
     else signal?.addEventListener('abort', this.externalAbort, { once: true })
+    this.controller.signal.addEventListener('abort', () => this.voidWaits(this.controller.signal.reason), { once: true })
     this.cwd = ctx.workingDirectory.ensure(parent, this.controller.signal)
     // Consumers attach durable run recording after start() returns.
     this.result = Promise.resolve().then(() => this.drive())
@@ -202,6 +228,7 @@ export class AnbotWorkflowRun {
         for (const event of progressBatch(value)) this.onProgress(event)
         return Promise.resolve(null)
       },
+      ...this.capabilities.holes === true ? { hole: value => this.track(this.holeRequest(holeCall(value))) } : {},
     }
   }
 
@@ -229,10 +256,118 @@ export class AnbotWorkflowRun {
     }
   }
 
+  // #69: a child's model asks its Bot through the `escalate` tool. The run announces the
+  // question and waits; the answer, a timeout or a cap is an ordinary result.
+  async escalate(childId, question, evidence, signal) {
+    if (this.capabilities.escalate !== true) return 'This workflow run does not ask: the escalate capability is off.'
+    if (this.questionsAsked >= this.asking.questionsPerRun) return `This run has already asked its limit of ${this.asking.questionsPerRun} questions; go on with what you have.`
+    const asked = this.questionsByChild.get(childId) ?? 0
+    if (asked >= this.asking.questionsPerChild) return `This subagent task has already asked its limit of ${this.asking.questionsPerChild} questions; go on with what you have.`
+    this.requireActive()
+    const call = [...this.calls.entries()].find(([, entry]) => entry.childId === childId)
+    const questionId = `${this.id}:q${++this.questionSeq}`
+    const deferred = Promise.withResolvers()
+    const askedNow = { questionId, childId, ...call === undefined ? {} : { seq: call[0], label: call[1].label }, question, evidence }
+    let timeout
+    let offAbort
+    // The one way a question ends; a second end for the same question changes nothing.
+    const settle = (outcome, answer, error) => {
+      if (this.questions.get(questionId)?.settle !== settle) return
+      this.questions.delete(questionId)
+      clearTimeout(timeout)
+      offAbort?.()
+      this.journal?.append('escalate-settled', { questionId, ...askedNow.seq === undefined ? {} : { seq: askedNow.seq }, outcome, ...answer === undefined ? {} : { answer } })
+      this.observer.event?.('anbot-workflow/escalate-settled', { questionId, outcome })
+      if (outcome === 'answered') deferred.resolve(answer)
+      else if (outcome === 'timeout') deferred.resolve(waitText(this.asking.answerTimeoutMs))
+      else deferred.reject(error ?? new Error('The question was cancelled'))
+    }
+    this.questions.set(questionId, { settle })
+    this.questionsAsked += 1
+    this.questionsByChild.set(childId, asked + 1)
+    this.journal?.append('escalate', askedNow)
+    this.observer.event?.('anbot-workflow/escalate', askedNow)
+    timeout = setTimeout(() => { settle('timeout') }, this.asking.answerTimeoutMs)
+    timeout.unref?.()
+    const onAbort = () => { settle('cancelled', undefined, new Error('The subagent task was cancelled while its question waited')) }
+    offAbort = () => { signal?.removeEventListener('abort', onAbort) }
+    if (signal?.aborted) onAbort()
+    else signal?.addEventListener('abort', onAbort, { once: true })
+    return deferred.promise
+  }
+
+  /** Answer a question that waits; false when it is no longer open. */
+  answerQuestion(questionId, answer) {
+    const entry = this.questions.get(questionId)
+    if (entry === undefined) return false
+    entry.settle('answered', answer)
+    return true
+  }
+
+  // The guest asked for a hole at the call site it read. The same list of confirmed sites
+  // is checked here again, so a guest that skipped its own check waits for nothing.
+  async holeRequest(call) {
+    this.requireActive()
+    const listed = this.holes.find(hole => hole.line === call.line && hole.column === call.column)
+    if (listed === undefined || listed.name !== call.name) throw new Error(`hole("${call.name}") at line ${call.line} is not a confirmed hole`)
+    const { name, prompt, scope } = call
+    const at = { line: call.line, column: call.column }
+    // A fill the journal of the run this one continues already holds is run again from
+    // there: the Bot is not asked twice for the same hole.
+    const replayed = this.plan?.spent === false ? this.plan.fills.get(name) : undefined
+    if (replayed !== undefined) {
+      const reusedFrom = { runId: this.plan.fromRunId }
+      this.journal?.append('hole', { name, prompt, scope, ...at, reusedFrom })
+      this.observer.event?.('anbot-workflow/hole', { name, prompt, scope, ...at, reused: true })
+      this.journal?.append('hole-filled', { name, code: replayed.code, reusedFrom })
+      this.observer.event?.('anbot-workflow/hole-filled', { name, reused: true })
+      return replayed.code
+    }
+    if (this.holesWaiting.has(name)) throw new Error(`hole("${name}") is already waiting in this run`)
+    const deferred = Promise.withResolvers()
+    this.holesWaiting.set(name, deferred)
+    this.journal?.append('hole', { name, prompt, scope, ...at })
+    this.observer.event?.('anbot-workflow/hole', { name, prompt, scope, ...at })
+    try {
+      const code = await deferred.promise
+      this.journal?.append('hole-filled', { name, code })
+      this.observer.event?.('anbot-workflow/hole-filled', { name })
+      return code
+    } finally {
+      this.holesWaiting.delete(name)
+    }
+  }
+
+  /** Fill a hole that waits, with the code to run in its place; only a confirmed name. */
+  fillHole(name, code) {
+    if (this.capabilities.holes !== true) throw new Error('This workflow run fills no holes: the holes capability is off.')
+    if (typeof name !== 'string' || name.trim() === '') throw new Error('Name the hole to fill.')
+    if (!this.holes.some(hole => hole.name === name)) throw new Error(`"${name}" is not a hole of this run's script.`)
+    if (typeof code !== 'string' || code.trim() === '') throw new Error('Give the code to run for the hole.')
+    const waiting = this.holesWaiting.get(name)
+    if (waiting === undefined) throw new Error(`hole "${name}" is not waiting in this run.`)
+    // Taken off the list now: a second fill for the same hole finds nothing waiting.
+    this.holesWaiting.delete(name)
+    waiting.resolve(code)
+    return true
+  }
+
+  // The run stopped: every question and every hole that waits on the Bot fails now, so no
+  // wait keeps the run from settling.
+  voidWaits(reason) {
+    const stopped = `The workflow run stopped while it waited: ${typeof reason?.message === 'string' ? reason.message : String(reason)}`
+    // Copies: settling and deleting change both maps while they are walked.
+    for (const entry of Array.from(this.questions.values())) entry.settle('cancelled', undefined, new Error(stopped))
+    for (const [name, waiting] of Array.from(this.holesWaiting)) {
+      this.holesWaiting.delete(name)
+      waiting.reject(new Error(`hole("${name}" was not filled: ${stopped}`))
+    }
+  }
+
   async startChild(request) {
     this.requireActive()
     const callId = ++this.started
-    this.calls.set(request.seq, { childId: undefined, result: undefined })
+    this.calls.set(request.seq, { childId: undefined, result: undefined, label: request.label })
     const end = this.plan === undefined ? undefined : reusableAt(this.plan, request)
     if (end !== undefined) {
       // The journal already holds this subagent's work: no child starts, and the script gets
@@ -264,6 +399,7 @@ export class AnbotWorkflowRun {
     const record = { callId, seq: request.seq, run }
     this.children.set(callId, record)
     this.calls.get(request.seq).childId = run.childId
+    this.observer.childStart?.(run.childId)
     // A provider can publish after the signal fired while startup was pending.
     if (this.controller.signal.aborted) {
       await this.disposeChild(record)

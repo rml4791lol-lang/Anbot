@@ -7,10 +7,12 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { Script } from 'node:vm'
+import { defineTool } from '@deepseek-ai/dsh-tools'
 import { WorkflowEngine, WorkflowError, WorkflowRunId } from '@deepseek-ai/dsh-workflow'
 import { RunJournal, isRunId, readJournal, reusePlan, sha256 } from './journal.js'
 import { AnbotWorkflowRun } from './run.js'
 import { validateMeta } from './meta.js'
+import { literalHoles } from './holes.js'
 
 export const ENGINE_NAME = 'ds-bot/workflow-engine'
 // The switches the engine row may carry. `journal`, `resume`, `escalate` and `holes` have
@@ -92,14 +94,48 @@ function resolveMaxTotalAgents(requested, ceiling) {
 
 /**
  * The PTC-backed workflow engine. `start()` validates the script up front
- * (meta + a host-side body parse) and returns a run whose `result` never rejects;
- * the `workflow/*` events fire around the run per the seam contract.
+ * (meta + a host-side body parse) and throws WorkflowError synchronously for a request that
+ * cannot begin; once a run is returned, every failure resolves through `result.stopReason`
+ * instead. The `workflow/*` events fire around the run per the seam contract.
  */
 export class AnbotWorkflowEngine extends WorkflowEngine {
   constructor(ctx, config) {
     super(ctx)
     if (ctx.ptcRuntime.language !== 'typescript') throw new Error('workflow-engine requires the Node TypeScript PTC runtime')
     this.config = normalizeConfig(config)
+    // #69: the runs that are going, and the child Sessions that belong to them, so a
+    // subagent's `escalate` call finds its run and ds-bot can answer and fill. Process
+    // memory only: a run follows the Session that started it.
+    this.live = new Map()
+    this.childRuns = new Map()
+    // Handed to ds-bot through its registry; `answer` is false for a question that is no
+    // longer open, and `fillHole` throws for anything that is not a hole waiting to be filled.
+    this.control = {
+      answer: (runId, questionId, answer) => {
+        const run = this.live.get(runId)
+        if (run === undefined) throw new Error('This workflow run is not live in this engine')
+        return run.answerQuestion(questionId, answer)
+      },
+      fillHole: (runId, name, code) => {
+        const run = this.live.get(runId)
+        if (run === undefined) throw new Error('This workflow run is not live in this engine')
+        return run.fillHole(name, code)
+      },
+      live: runId => this.live.has(runId),
+    }
+  }
+
+  /** The run a child Session belongs to, walking up through subagents it started itself. */
+  runForChild(sessionId) {
+    if (typeof sessionId !== 'string' || sessionId === '') return undefined
+    const sessions = this.ctx.get?.('sessions')
+    let current = sessionId
+    for (let depth = 0; depth < 16 && typeof current === 'string' && current !== ''; depth += 1) {
+      const run = this.childRuns.get(current)
+      if (run !== undefined) return { run, childId: current }
+      current = sessions?.get?.(current)?.header?.parentSession
+    }
+    return undefined
   }
 
   // The run a Session was set to continue. ds-bot registers it before it makes the call, and
@@ -141,6 +177,9 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
       body: request.script,
       ...request.args !== undefined ? { args: structuredClone(request.args) } : {},
       limits,
+      capabilities: this.config.capabilities,
+      // The call sites the user confirmed with the script; only they may wait for a fill.
+      ...this.config.capabilities.holes ? { holes: literalHoles(request.script) } : {},
     }
     // The journal lives with ds-bot's data, behind a service ds-bot provides: a profile
     // without ds-bot keeps the engine at parity and records nothing.
@@ -182,11 +221,17 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
         agentStart: (agent) => { this.emitWorkflowEvent('workflow/agent-start', info, agent) },
         agentEnd: (agent) => { this.emitWorkflowEvent('workflow/agent-end', info, agent) },
         event: (name, payload) => { this.emitWorkflowEvent(name, info, payload) },
+        childStart: (childId) => { this.childRuns.set(childId, run) },
       },
       request.signal,
     )
     run.journal = record
     run.plan = plan
+    this.live.set(id, run)
+    void run.result.then(() => {
+      this.live.delete(id)
+      for (const [childId, owner] of this.childRuns) if (owner === run) this.childRuns.delete(childId)
+    })
 
     this.emitWorkflowEvent('workflow/start', info)
     if (plan !== undefined) {
@@ -214,15 +259,45 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
 
 /**
  * Register this engine's name, version and actual switches with ds-bot when its service
- * is present. A profile without ds-bot keeps the engine at parity and registers nothing.
+ * is present, with the control of its live runs when a capability needs one. A profile
+ * without ds-bot keeps the engine at parity and registers nothing.
  * @param {import('@deepseek-ai/cordis').Context} ctx
- * @param {object} capabilities
+ * @param {AnbotWorkflowEngine} engine
  */
-function registerWithDsBot(ctx, capabilities) {
+function registerWithDsBot(ctx, engine) {
   if (typeof ctx.inject !== 'function') return
+  const { capabilities } = engine.config
+  const info = { name: ENGINE_NAME, version: VERSION, capabilities, ...(capabilities.escalate || capabilities.holes ? { control: engine.control } : {}) }
   ctx.inject(['dsBotWorkflowEngine'], (sub) => {
-    const stop = sub.dsBotWorkflowEngine.register({ name: ENGINE_NAME, version: VERSION, capabilities })
+    const stop = sub.dsBotWorkflowEngine.register(info)
     sub.effect(() => () => { stop?.() }, 'workflow-engine registration')
+  })
+}
+
+/**
+ * The tool a workflow's subagent asks its Bot with (#69). The engine registers it in the
+ * preset's tool table, as the `workflow` tool is: DSH's subagent seam cannot give one child a
+ * tool of its own, so every Session of the preset sees it. Only a subagent of a live run with
+ * the capability on gets an answer; any other call gets a sentence that says so.
+ * @param {AnbotWorkflowEngine} engine
+ */
+function escalateToolFor(engine) {
+  return defineTool({
+    name: 'escalate',
+    description: 'Ask the Bot that runs this workflow when you are stuck. Give the question and the evidence you have; its answer is the result, and you go on.',
+    parameters: {
+      question: { type: 'string', required: true, description: 'What you need to know or to have decided' },
+      evidence: { type: 'string', required: true, description: 'What you found so far that the answer depends on' },
+    },
+    output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
+    async execute(args, exec) {
+      const found = engine.runForChild(exec.agent?.session?.id ?? exec.agent?.id)
+      if (found === undefined) return 'Only a subagent of a running workflow can escalate, and this Session is not one.'
+      const question = typeof args.question === 'string' ? args.question.trim() : ''
+      const evidence = typeof args.evidence === 'string' ? args.evidence.trim() : ''
+      if (question === '' || evidence === '') return 'Give the question and the evidence you have, as text.'
+      return found.run.escalate(found.childId, question, evidence, exec.signal)
+    },
   })
 }
 
@@ -231,7 +306,10 @@ export const inject = ['subagents', 'ptcRuntime', 'sandboxPolicy', 'workingDirec
 
 export function apply(ctx, config = {}) {
   const engine = new AnbotWorkflowEngine(ctx, config)
-  registerWithDsBot(ctx, engine.config.capabilities)
+  registerWithDsBot(ctx, engine)
+  if (engine.config.capabilities.escalate && typeof ctx.inject === 'function') {
+    ctx.inject(['tools'], (sub) => { sub.tools.register(escalateToolFor(engine)) })
+  }
   return engine
 }
 

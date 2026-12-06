@@ -152,14 +152,17 @@ export function reusePlan(journal, { fromRunId, mode, scriptHash }) {
   }
   const agents = new Map()
   const ends = new Map()
+  // The last fill each hole got, to run again from there on a resume instead of asking twice.
+  const fills = new Map()
   for (const record of journal.records) {
     if (record.type === 'agent') agents.set(record.data.seq, record.data)
     else if (record.type === 'agent-end') ends.set(record.data.seq, record.data)
+    else if (record.type === 'hole-filled') fills.set(record.data.name, record.data)
   }
   // The step the run picks up at: the first subagent the journal does not show as completed.
   let step = 1
   while (completed(agents.get(step), ends.get(step))) step += 1
-  return { ok: true, mode, fromRunId, agents, ends, step, spent: false, cursor: 1, stopped: journal.stopped?.reason }
+  return { ok: true, mode, fromRunId, agents, ends, fills, step, spent: false, cursor: 1, stopped: journal.stopped?.reason }
 }
 
 /**
