@@ -40,10 +40,13 @@ const GOAL_ROWS = new Set(['@deepseek-ai/dsh-command-goal', '@deepseek-ai/dsh-to
 const ENGINE_PLUGIN = 'ds-bot/workflow-engine'
 const BASE_ENGINE_PLUGIN = '@deepseek-ai/dsh-workflow-ptc'
 const ENGINE_SWITCHES = ['journal', 'resume', 'escalate', 'holes', 'world', 'report', 'budget']
+// A capability is on from the release that gives it its behavior (#68: the journal and the
+// resume). A switch without behavior stays off: a registered schema costs context.
+const SHIPPED_SWITCHES = { journal: true, resume: true }
 
 /** The row the app mounts instead of DSH's Workflow engine in the standard preset. */
 export function engineRow() {
-  return { id: 'workflow-engine', name: ENGINE_PLUGIN, config: Object.fromEntries(ENGINE_SWITCHES.map(name => [name, false])) }
+  return { id: 'workflow-engine', name: ENGINE_PLUGIN, config: Object.fromEntries(ENGINE_SWITCHES.map(name => [name, SHIPPED_SWITCHES[name] === true])) }
 }
 
 // A group row keeps its child rows in `config`, a plain list.

@@ -11,9 +11,12 @@ import { dump, load } from 'js-yaml'
 const BASE_ENGINE = '@deepseek-ai/dsh-workflow-ptc'
 const ENGINE_PLUGIN = 'ds-bot/workflow-engine'
 const SWITCHES = ['journal', 'resume', 'escalate', 'holes', 'world', 'report', 'budget']
+// What the desktop overlay writes when nothing was changed in its settings: a capability is
+// on from the release that gives it its behavior (#68: the journal and the resume).
+const SHIPPED = { journal: true, resume: true }
 
 export function engineRow() {
-  return { id: 'workflow-engine', name: ENGINE_PLUGIN, config: Object.fromEntries(SWITCHES.map(name => [name, false])) }
+  return { id: 'workflow-engine', name: ENGINE_PLUGIN, config: Object.fromEntries(SWITCHES.map(name => [name, SHIPPED[name] === true])) }
 }
 
 const presetsDir = (harness) => {
