@@ -997,8 +997,7 @@ test('DSH lists no model of the account route once its key is gone; the chat sti
 })
 
 // The dock of the first Main Bot's chat on the account's route, with the account's status set.
-function onAccountRoute(status, list = models) {
-  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+function onAccountRoute(status, list = models, onRoute = { ...chief, model: 'anbot-account/account-model-1' }) {
   const store = createAccountStore({ accountStatus: async () => status })
   store.set(status)
   const view = mount(ModelChoiceDock, {
@@ -1041,6 +1040,18 @@ test('a sign-in that is on keeps its greeting, and a chat opened meanwhile joins
   assert.ok(greetingIn(joined.tree))
   assert.ok(shownWords(greetingIn(joined.tree)).includes('Preparing your models'))
   joined.view.unmount()
+})
+
+test('a window opened after a sign-in that stopped before the Bot got its model opens on the way to try again', () => {
+  // The setup did not finish, so no model of the route was written to the Bot: the chat has
+  // no model to name the route. The way back is still the greeting's own, not a model picker.
+  const status = statusOf({ signedIn: true, ready: false, keyConfigured: false, modelCount: 2, step: null, reason: 'The models are not connected yet' })
+  const { view, tree } = onAccountRoute(status, models, { ...chief, model: undefined })
+  const greeting = greetingIn(tree)
+  assert.ok(greeting, 'no greeting in the chat')
+  assert.ok(shownWords(greeting).includes('The models could not be set up'))
+  assert.ok(shownWords(greeting).includes('Try again'))
+  view.unmount()
 })
 
 test('where the account is set up, the first Main Bot on the account route opens on the greeting, not on a card for a key', async () => {

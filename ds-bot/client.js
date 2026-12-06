@@ -35712,7 +35712,7 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   const lost = Boolean(bot?.model) && !routeKept && ownModel === void 0;
   const blank3 = session?.blank === true && session.promptAttempted !== true && session.running !== true;
   const unsaid = (session === void 0 || session === null ? (bot?.parts ?? []).length === 0 : blank3) && !bot?.lastAt;
-  const unset = onAccountRoute && main && account?.signedIn === true && account?.ready !== true;
+  const unset = main && account?.signedIn === true && account?.ready !== true && (!bot.model || onAccountRoute);
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && (needsGreeting(account, bot, mainId) || unset);
   (0, import_react22.useEffect)(() => {
     if (greetNow) setGreeting(true);
