@@ -342,6 +342,7 @@
 | `endedAt` | `number?` | `settle` 的 `endedAt` | 已有（`workflow-runs.js`） |
 | `reason` | `string?` | `settle` 的 `reason` | 已有（`workflow-runs.js`） |
 | `tokens` | `number?` | `tokensOfRun` | 已有（`workflow-runs.js`） |
+| `resumedFrom`、`resumedStep`、`resumedBy`、`resumedTo`、`reusedSeqs` | 同运行详情 | `workflow-journal.js` 的续跑注解；存在索引里，重启后还在 | 已有（`workflow-journal.js`，#68） |
 | `dismissed` | `boolean?` | `dismiss` | 已有（`workflow-runs.js`） |
 
 ### 运行详情（`workflowRunView` / `runView`）
@@ -358,10 +359,17 @@
 | `ms` | `number` | `runView` 的 `ms` | 已有（`workflow-runs.js`） |
 | `log` | `{ at, text }[]` | `record.log`；DSH 的 workflow/log 事件 | 已有（`workflow-runs.js`） |
 | `artifacts` | `string[]` | `record.members` 的 `paths` | 已有（`workflow-runs.js`） |
-| `resumedFrom` | `string?` | 设计说明 `2026-12-02-workflow-plugins.md` §3 | 还没接（#68） |
+| `resumedFrom` | `string?` | 这次运行继续的那次运行；`workflow-journal.js` 的 `resume` 写入 | 已有（`workflow-journal.js`，#68） |
+| `resumedStep` | `number?` | 续跑从第几个子代理接上；`reusePlan` 的 `step` | 已有（`workflow-journal.js`，#68） |
+| `resumedBy` | `'model' \| 'user'?` | 谁发起的续跑；模型过确认卡的记为 `model`，界面点的记为 `user` | 已有（`workflow-journal.js`，#68） |
+| `resumedTo` | `string?` | 被续跑的那次运行指向新运行，原记录保留 | 已有（`workflow-journal.js`，#68） |
+| `reusedSeqs` | `number[]?` | 这次运行从日志复用的子代理序号；来自 `anbot-workflow/reuse` | 已有（`workflow-journal.js`，#68） |
+| `resumable` | `{ ok: boolean, reason?: string, step?: number, reused?: number }?` | 只在完整视图里读日志：能不能续跑、从第几步、复用几个，或为什么不能（`engine-off` / `running` / `resumed` / `local-agent` / `limit` / `corrupt` / `missing` / `completed` / `script-missing` / `script-changed`） | 已有（`workflow-journal.js`，#68） |
+| `questions` | `object[]?` | 运行中与结束后的问题：`questionId`、`seq?`、`label?`、`question`、`evidence`、`state`（`waiting \| answered \| timeout \| cancelled`）、`answer?` | 已有（`workflow-escalate.js`，#69） |
+| `holes` | `object[]?` | 运行中与结束后的洞：`name`、`prompt`、`state`（`waiting \| filled \| cancelled`） | 已有（`workflow-escalate.js`，#69） |
 | `budget` | `object?` | 设计说明 `2026-12-02-workflow-plugins.md` §9 | 还没接（#74） |
 
-`phases[]` 的字段：`title`、`state`（`'pending' \| 'active' \| 'done' \| 'failed' \| 'interrupted'`）、`started`、`settled`、`failed`、`detail?`、`at?`、`members[]`。`members[]` 的字段：`seq`、`label`、`childId?`、`phase?`、`state`（成员结局或 `'running' \| 'interrupted'`）、`at?`、`endedAt?`、`ms?`、`tokens?`、`paths?`。都来自 `runView`，已有（`workflow-runs.js`）。
+`phases[]` 的字段：`title`、`state`（`'pending' \| 'active' \| 'done' \| 'failed' \| 'interrupted'`）、`started`、`settled`、`failed`、`detail?`、`at?`、`members[]`。`members[]` 的字段：`seq`、`label`、`childId?`、`phase?`、`state`（成员结局或 `'running' \| 'interrupted'`）、`reused?`（这次运行从日志复用的成员，没有子会话、不计 token）、`at?`、`endedAt?`、`ms?`、`tokens?`、`paths?`。都来自 `runView`，已有（`workflow-runs.js`）。
 
 ## Workflow definition（工作流定义）
 

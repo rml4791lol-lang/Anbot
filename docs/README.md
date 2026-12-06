@@ -124,6 +124,8 @@
 | [定时任务触发工作流](dev/workflow-schedule.md) | 设置表单里的绑定、到点由宿主直接启动、定义的消失与变化、提醒那一轮的工具禁令（#72） |
 | [套餐](dev/plans.md) | 套餐记录、只读 `plan` 接口、套餐页与账号菜单入口的实现与验证 |
 | [工作流运行卡](dev/workflow-run.md) | 对话卡与窄卡步骤流、待确认计划行、桌面端截图步骤与踩坑 |
+| [工作流日志与续跑](dev/workflow-journal.md) | 只追加的链式日志、校验、上限与保留、续跑登记、`workflow_resume` 与运行卡上的续跑（#68） |
+| [工作流提问与补写](dev/workflow-escalate.md) | `escalate` 与 `hole` 的能力与上限、提问卡与唤醒、`workflow_answer` / `workflow_fill_hole`、恢复时重放补写（#69） |
 | [解读](dev/intent-reader.md) | 解读的触发、固定格式、每日上限、纠正与工单携带的实现与验证 |
 | [技能台账](dev/skill-ledger.md) | 每张工单的技能三态、`expect_skills`、只读 `skill-ledger` 接口的实现与验证 |
 | [工作流引擎](dev/workflow-engine.md) | `ds-bot/workflow-engine` 第二入口、与基础引擎对等、七个能力开关、登记接口与台架开关 |
