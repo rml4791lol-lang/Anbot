@@ -905,6 +905,7 @@ export const DE = {
   'This view closed because of an error.': 'Diese Ansicht wurde wegen eines Fehlers geschlossen.',
   'and {count} more': 'und {count} weitere',
   'Remove {name}? Bots on its models need another model.': '{name} entfernen? Bots, die dessen Modelle nutzen, benötigen ein anderes Modell.',
+  'Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.': '{name} entfernen? Bots, die dessen Modelle nutzen, benötigen ein anderes Modell. Dieser Anbieter gehört zur Installation und erscheint beim nächsten Start wieder.',
   'Remove provider': 'Anbieter entfernen',
   'Replace the API key': 'API-Schlüssel ersetzen',
   'API key': 'API-Schlüssel',

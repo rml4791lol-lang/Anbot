@@ -903,6 +903,7 @@ export const KO = {
   'This view closed because of an error.': '오류가 발생하여 이 화면을 닫았습니다.',
   'and {count} more': '외 {count}개',
   'Remove {name}? Bots on its models need another model.': '{name} 제공자를 삭제하시겠습니까? 해당 모델을 사용하는 Bot은 다른 모델을 선택해야 합니다.',
+  'Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.': '{name} 제공자를 삭제하시겠습니까? 해당 모델을 사용하는 Bot은 다른 모델을 선택해야 합니다. 이 제공자는 설치에 포함되어 있으므로 다음 시작 시 다시 추가됩니다.',
   'Remove provider': '제공자 삭제',
   'Replace the API key': 'API 키 교체',
   'API key': 'API 키',

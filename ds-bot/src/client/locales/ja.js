@@ -897,6 +897,7 @@ export const JA = {
   "This view closed because of an error.": "エラーが発生したため、この画面を閉じました。",
   "and {count} more": "他 {count} 件",
   "Remove {name}? Bots on its models need another model.": "{name} を削除しますか？このモデルを使用している Bot には別のモデルを設定する必要があります。",
+  "Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.": "{name} を削除しますか？このモデルを使用している Bot には別のモデルを設定する必要があります。これはインストールに含まれており、次回起動時に再び追加されます。",
   "Remove provider": "プロバイダーを削除",
   "Replace the API key": "API キーを変更",
   "API key": "API キー",
