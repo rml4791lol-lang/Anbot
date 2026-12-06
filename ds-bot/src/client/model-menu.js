@@ -646,8 +646,9 @@ export function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   // The missing key is taken here, through the host, only while no model can run: for a Bot
   // without a model, for the first one that needs a key; for the first Main Bot whose chat
   // has nothing said in it, for its own model when that is the one without a key. A chat
-  // that has a turn has the failed turn to say what is missing.
-  const firstChat = main && (bot.parts ?? []).length === 0
+  // that has a turn has the failed turn to say what is missing. Where the host says nothing
+  // of the Session, the chat is taken as one nothing was said in.
+  const firstChat = main && (session === undefined || blank) && (bot.parts ?? []).length === 0
   const keyFor = usable.length === 0 && actions.setProviderKey
     ? (firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find(model => model.needsKey) : undefined)
     : undefined

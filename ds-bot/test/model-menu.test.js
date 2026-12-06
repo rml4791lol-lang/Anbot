@@ -767,6 +767,23 @@ function home({ bot = { id: 'chief', name: 'Chief', model: 'official/flash' }, r
 }
 const homeOf = tree => nodes(tree, node => node.type === Home)[0]
 
+test('the key card leaves with the first message, as the greeting does', () => {
+  // The model the Bot was given has no key, and no other model can run.
+  const bot = { id: 'chief', name: 'Chief', model: 'official/pro' }
+  const opened = session => ModelChoiceDock({
+    sessionId: bot.id, session,
+    useRoster: select => select({ ready: true, byId: { chief: bot }, models: keyless, mainBotIds: ['chief'] }),
+    actions: { setProviderKey: () => {} },
+  })
+  const keyCards = tree => nodes(tree, node => node.type === ModelKeyCard).length
+  assert.equal(keyCards(opened(BLANK)), 1)
+  // A chat something was said in has its failed turn to say what is missing.
+  assert.equal(opened(FIRST_SENT), null)
+  assert.equal(opened(WITH_HISTORY), null)
+  // Where the host says nothing of the Session, the chat counts as one nothing was said in.
+  assert.equal(keyCards(opened(undefined)), 1)
+})
+
 test('the first Main Bot\'s chat opens on a greeting with three starters while nothing was said in it', () => {
   const { greeting, drafted, opened } = home()
   assert.ok(greeting)

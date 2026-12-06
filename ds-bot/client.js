@@ -35653,7 +35653,7 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   }
   const usable = models.filter((model) => !model.needsKey);
   const chosen = models.find((model) => model.ref === bot.model);
-  const firstChat = main && (bot.parts ?? []).length === 0;
+  const firstChat = main && (session === void 0 || blank3) && (bot.parts ?? []).length === 0;
   const keyFor = usable.length === 0 && actions.setProviderKey ? firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find((model) => model.needsKey) : void 0 : void 0;
   if (bot.model && keyFor === void 0 && (!lost || models.length === 0)) {
     const home = blank3 && bot.id === mainId && (bot.parts ?? []).length === 0 && chosen !== void 0 && chosen.needsKey !== true;
