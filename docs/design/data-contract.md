@@ -25,6 +25,8 @@
 | `instructions` | `string` | `buildBot` 的 `instructions` | 已有（`roster.js`） |
 | `createdAt` | `number` | `buildBot` 的 `createdAt` | 已有（`roster.js`） |
 | `createdBy` | `string \| null` | `buildBot` 的 `createdBy` | 已有（`roster.js`） |
+| `createdVia` | `'proposal'?` | `buildBot` 的 `createdVia`；只有同意草案卡建出来的 Bot 才有 | 这次做（#98） |
+| `isNew` | `boolean?` | `view` 的 `isNew: rt.isNewBot(bot.id)`（`ds-bot/src/host/proposals.js`）：来自草案且还没有 Goal 给过它任务 | 这次做（#98） |
 | `capabilities` | `string[]` | `buildBot` 的 `capabilities`；`capabilities.js` 按名字增删 | 已有（`roster.js`） |
 | `packs` | `string[]` | `buildBot` 的 `packs`；`store.js` 把名字去重 | 已有（`roster.js`） |
 | `workflowMounts` | `object[]?` | `bot.workflowMounts`；`mountWorkflow` / `unmountWorkflow`（`ds-bot/src/host/workflow-runs.js`），字段见 Workflow mount | 这次做（#71） |
@@ -47,6 +49,37 @@
 | `archived` | `boolean?` | 设计说明「左栏的顺序」；原型 `docs/design/desktop-prototype/src/data.js` 的 `archived` | 这次做（#96） |
 
 品级不在 Bot 上：原型里的 `bot.grade` 是演示值，页面读下面的 Grade 记录。负责人没有单独的记录，就是 `mainBotIds` 里的一个 Bot 条目。
+
+## Bot proposal（建 Bot 草案）
+
+Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册在它被同意之前不变（设计说明 §12.3、#98）。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `state.proposals` | `Record<string, BotProposal>` | `state.proposals`（`ds-bot/src/host/proposals.js`）；`cleanProposals` 只留完整记录，最多 200 条 | 这次做（#98） |
+| `id` | `string` | `proposal-<uuid>`；`proposals.js` 的 `proposeBot` | 这次做（#98） |
+| `state` | `'proposed' \| 'created' \| 'dropped'` | 草案在等用户、已建出 Bot、被用户放弃 | 这次做（#98） |
+| `name` | `string` | `propose_bot` 的 `name`；没给时按界面语言取默认名，重名编号 | 这次做（#98） |
+| `role` | `string?` | `propose_bot` 的 `role` | 这次做（#98） |
+| `leads` | `string[]` | `propose_bot` 的 `leads`，第一个拥有它；每个都是现有主 Bot | 这次做（#98） |
+| `spec` | `object` | `propose_bot` 的 `spec`；七个字段同 Bot 的 `spec`，其中 `domain`、`notResponsible`、`dod` 必填 | 这次做（#98） |
+| `why` | `string?` | `propose_bot` 的 `why`，卡片上「为什么」那一行 | 这次做（#98） |
+| `firstTasks` | `{ task, done, evidence }[]` | `propose_bot` 的 `first_tasks`，恰好两条 | 这次做（#98） |
+| `skills` | `{ name, purpose }[]` | `propose_bot` 的 `skills`，最多 5 个；没给时是空列表 | 这次做（#98） |
+| `model` | `string?` | `propose_bot` 的 `model`；没给时同意后跟第一个负责人跑的模型 | 这次做（#98） |
+| `workDir` | `string?` | `propose_bot` 的 `work_dir`，一个存在的文件夹；卡上列为用户自己定的事 | 这次做（#98） |
+| `ask` | `{ what, value }?` | `propose_bot` 的 `ask`，最多一问：本地 agent、新负责人、花钱或外部账号 | 这次做（#98） |
+| `category` | `'research' \| 'thinking' \| 'industry'?` | Anbot 直属的固定类别；直属只收 research 和 thinking，最多 3 个 | 这次做（#98） |
+| `changes` | `{ field, from, to }[]` | `revise_bot_proposal` 留下的最后一次改动；`field` 是卡片的英文键 | 这次做（#98） |
+| `from` | `string` | 用户的原话，从会话里最后一条用户消息读 | 这次做（#98） |
+| `by` | `string` | 提案的主 Bot id；只有 Anbot（`mainBotIds[0]`）能提 | 这次做（#98） |
+| `sessionId` | `string` | Anbot 自己的聊天；草案只在这个聊天里等用户 | 这次做（#98） |
+| `callId` | `string?` | `propose_bot` 的调用 id；卡片先按它找记录 | 这次做（#98） |
+| `createdAt` / `updatedAt` | `number` | Unix 毫秒 | 这次做（#98） |
+| `conflict` | `'name'?` | 同意时名字已被占，卡片据此等用户改名 | 这次做（#98） |
+| `botId` | `string?` | 同意建出的 Bot id；只有 `state: 'created'` 有 | 这次做（#98） |
+
+界面读 `state` 返回的 `proposals`（`rt.proposalsView()`，只含完整记录）；同意和拒绝只走用户通道 `proposal-agree` / `proposal-drop`。两个工具 `propose_bot`、`revise_bot_proposal` 只在 Anbot 自己的聊天里出现。
 
 ## Agent preset copy（Agent 预设副本）
 
