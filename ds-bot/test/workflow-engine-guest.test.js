@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { WORKFLOW_GUEST_SOURCE } from '../src/workflow-engine/guest-source.js'
 
-const source = readFileSync(new URL('../src/workflow-engine/guest.mjs', import.meta.url), 'utf8')
+// Git on Windows checks the file out with CRLF; the embedded copy travels with LF.
+const source = readFileSync(new URL('../src/workflow-engine/guest.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
 test('guest-source.js embeds src/workflow-engine/guest.mjs exactly', () => {
   assert.equal(WORKFLOW_GUEST_SOURCE, source)

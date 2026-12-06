@@ -7,9 +7,10 @@ import { fileURLToPath } from 'node:url'
 const source = fileURLToPath(new URL('../src/workflow-engine/guest.mjs', import.meta.url))
 const output = fileURLToPath(new URL('../src/workflow-engine/guest-source.js', import.meta.url))
 const check = process.argv.includes('--check')
-const code = readFileSync(source, 'utf8')
+// Git on Windows checks the files out with CRLF; the guest travels with LF on every platform.
+const code = readFileSync(source, 'utf8').replace(/\r\n/g, '\n')
 const content = `// Generated from src/workflow-engine/guest.mjs by scripts/build-workflow-guest.mjs. Do not edit.\nexport const WORKFLOW_GUEST_SOURCE = ${JSON.stringify(code)}\n`
-const current = existsSync(output) ? readFileSync(output, 'utf8') : ''
+const current = existsSync(output) ? readFileSync(output, 'utf8').replace(/\r\n/g, '\n') : ''
 if (current === content) {
   console.log('guest-source.js is up to date')
 } else if (check) {
