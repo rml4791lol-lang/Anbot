@@ -135,6 +135,15 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
     if (stage !== 'signing' || busy || status?.step != null) return
     settleStage(status)
   }, [stage, busy, status?.step])
+  // The card follows the host whenever the status is read again: a sign-in made from another
+  // window moves a card that waits for one, and a setup that stopped, or a sign-out, moves the
+  // card that said it was done. A card that is signing in itself, or whose login form is open
+  // while nobody is signed in, keeps its stage.
+  useEffect(() => {
+    if (busy || stage === 'signing') return
+    const next = openingStage(status)
+    if (next !== stage && !(next === 'greet' && stage === 'login')) setStage(next)
+  }, [status?.signedIn, status?.step, status?.ready])
   const fail = (failure) => setError(hostText(failure?.message ?? String(failure)))
   const send = async () => {
     if (busy) return

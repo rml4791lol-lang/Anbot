@@ -34795,6 +34795,11 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
     if (stage !== "signing" || busy || status?.step != null) return;
     settleStage(status);
   }, [stage, busy, status?.step]);
+  (0, import_react21.useEffect)(() => {
+    if (busy || stage === "signing") return;
+    const next = openingStage(status);
+    if (next !== stage && !(next === "greet" && stage === "login")) setStage(next);
+  }, [status?.signedIn, status?.step, status?.ready]);
   const fail2 = (failure) => setError(hostText(failure?.message ?? String(failure)));
   const send = async () => {
     if (busy) return;
