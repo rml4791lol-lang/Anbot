@@ -36,6 +36,7 @@ All notable changes to DS Bot are listed here. The format follows [Keep a Change
 - **Missing local CLI**: the error names the commands and PATH it tried when a local CLI is missing, instead of only saying it is not installed. ([#14](https://github.com/rml4791lol-lang/Anbot/issues/14), [#91](https://github.com/rml4791lol-lang/Anbot/pull/91))
 - **macOS update behind a shared address**: when the GitHub releases API is rate-limited, the macOS app now downloads and installs the update in the app instead of only opening the release page. ([#58](https://github.com/rml4791lol-lang/Anbot/issues/58), [#60](https://github.com/rml4791lol-lang/Anbot/pull/60))
 - **Self-update downloads**: an oversized or interrupted macOS update package fails cleanly instead of leaving half a zip. ([#51](https://github.com/rml4791lol-lang/Anbot/issues/51), [#52](https://github.com/rml4791lol-lang/Anbot/pull/52))
+- **External API audit and MCP requests**: a request the client cuts off is now written to the audit log as well; an invalid escape in an MCP resource address returns an "invalid resource" client error instead of a server error. ([#52](https://github.com/rml4791lol-lang/Anbot/pull/52))
 
 ## [0.0.5] - 2026-11-30
 
