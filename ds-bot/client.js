@@ -34750,9 +34750,10 @@ var rich = (text2) => text2.split(/(\*\*[^*]+\*\*)/u).filter((part) => part !== 
 var chip = (label2, run2) => (0, import_react21.createElement)("button", { type: "button", className: "bt-model-chip", onClick: run2 }, label2);
 var starterOf = (actions, sessionId) => (text2) => chip(text2, () => actions.draftPrompt?.(sessionId, text2));
 var SEAT = { className: "bt-model-dock", "data-seat": "home" };
+var openingStage = (status) => status?.signedIn !== true ? "greet" : status.step != null ? "signing" : status.ready === true ? "ready" : "issue";
 function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blank3 = true }) {
   const status = useAccount(account);
-  const [stage, setStage] = (0, import_react21.useState)("greet");
+  const [stage, setStage] = (0, import_react21.useState)(() => openingStage(status));
   const [email, setEmail] = (0, import_react21.useState)("");
   const [code, setCode] = (0, import_react21.useState)("");
   const [sentTo, setSentTo] = (0, import_react21.useState)("");
@@ -34774,6 +34775,15 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
       setError("");
     }
   }, [status.configured, status.signedIn]);
+  const settleStage = (next) => {
+    setStage(next?.ready === true ? "ready" : next?.signedIn === true ? "issue" : "login");
+    if (next?.ready === true || next?.signedIn === true) void Promise.resolve(actions.refreshModels?.()).catch(() => {
+    });
+  };
+  (0, import_react21.useEffect)(() => {
+    if (stage !== "signing" || busy || status?.step != null) return;
+    settleStage(status);
+  }, [stage, busy, status?.step]);
   const fail2 = (failure) => setError(hostText(failure?.message ?? String(failure)));
   const send = async () => {
     if (busy) return;
@@ -34791,9 +34801,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
   };
   const settleIn = (next) => {
     account.set(next);
-    setStage(next?.ready === true ? "ready" : next?.signedIn === true ? "issue" : "login");
-    if (next?.ready === true || next?.signedIn === true) void Promise.resolve(actions.refreshModels?.()).catch(() => {
-    });
+    settleStage(next);
   };
   const signIn = async (value) => {
     if (busy) return;
@@ -35700,11 +35708,12 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId;
   const main = bot !== void 0 && bot.id === mainId;
   const ownModel = models.find((model) => model.ref === bot?.model) ?? modelsFor(roster.models, bot?.model).find((model) => model.ref === bot?.model);
-  const routeKept = onAccountRoute && account?.signedIn !== true && (account?.modelCount ?? 0) > 0;
+  const routeKept = onAccountRoute && (account?.modelCount ?? 0) > 0;
   const lost = Boolean(bot?.model) && !routeKept && ownModel === void 0;
   const blank3 = session?.blank === true && session.promptAttempted !== true && session.running !== true;
   const unsaid = (session === void 0 || session === null ? (bot?.parts ?? []).length === 0 : blank3) && !bot?.lastAt;
-  const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId);
+  const unset = onAccountRoute && main && account?.signedIn === true && account?.ready !== true;
+  const greetNow = shown && !isLocalRoute(bot.model) && !lost && (needsGreeting(account, bot, mainId) || unset);
   (0, import_react22.useEffect)(() => {
     if (greetNow) setGreeting(true);
   }, [greetNow]);

@@ -889,8 +889,11 @@ export function install(rt) {
     if (engineChanged) void rt.followEngine(bot.id)
     if (moved) void rt.followFolder({ botId: bot.id })
     // A new model lifted what blocked the Bot; a new thinking level alone fixes nothing.
-    // releaseKickoff itself leaves when the Bot still lacks a model or holds no greeting.
-    if (modelChanged && bot.blocked === undefined) await releaseKickoff(bot)
+    // releaseKickoff itself leaves when the Bot still lacks a model or holds no greeting. The
+    // change is saved by now: a greeting that cannot be released stays held for the next release.
+    if (modelChanged && bot.blocked === undefined) {
+      await releaseKickoff(bot).catch(error => rt.warn('ds-bot: greeting of %s stays held: %s', bot.name, error?.message ?? error))
+    }
     return bot
   }
 

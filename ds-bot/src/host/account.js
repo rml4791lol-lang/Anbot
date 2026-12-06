@@ -120,7 +120,6 @@ export function install(rt) {
   let keyed = false
   let declared = []
   let quotaDisplay = { unit: 'tokens', perUnit: null }
-  let loaded = false
   let signingIn = false
   let stepName = null
   // One account action at a time: two sign-ins that overlap would each make a credential.
@@ -153,21 +152,28 @@ export function install(rt) {
     await Promise.all(refs.map(ref => service.unset(ref).catch(() => {})))
   }
 
+  // What was read before is not kept: a credential this window remembers may be gone, and
+  // what is stored may have changed. A read that is on is shared, so no caller sees half of one.
+  let loading
   async function loadSession() {
-    if (loaded) return
-    loaded = true
-    session.access = await readStored(ACCOUNT_REFS.access)
-    session.refresh = await readStored(ACCOUNT_REFS.refresh)
-    session.email = await readStored(ACCOUNT_REFS.email)
-    session.route = await readStored(ACCOUNT_REFS.route)
-    session.modelReason = await readStored(ACCOUNT_REFS.pending)
-    const record = await readStored(ACCOUNT_REFS.token)
-    if (record !== undefined) {
-      try {
-        const parsed = JSON.parse(record)
-        if (parsed !== null && typeof parsed.id === 'number' && typeof parsed.created === 'boolean') session.ownedToken = parsed
-      } catch { /* an unreadable record is no record */ }
-    }
+    if (loading !== undefined) return loading
+    loading = (async () => {
+      session.key = undefined
+      session.ownedToken = undefined
+      session.access = await readStored(ACCOUNT_REFS.access)
+      session.refresh = await readStored(ACCOUNT_REFS.refresh)
+      session.email = await readStored(ACCOUNT_REFS.email)
+      session.route = await readStored(ACCOUNT_REFS.route)
+      session.modelReason = await readStored(ACCOUNT_REFS.pending)
+      const record = await readStored(ACCOUNT_REFS.token)
+      if (record !== undefined) {
+        try {
+          const parsed = JSON.parse(record)
+          if (parsed !== null && typeof parsed.id === 'number' && typeof parsed.created === 'boolean') session.ownedToken = parsed
+        } catch { /* an unreadable record is no record */ }
+      }
+    })()
+    return loading
   }
 
   // Why the models are not the account's yet. It is kept with the session, so that a
@@ -559,8 +565,9 @@ export function install(rt) {
           // The service ended the sign-in and this window cannot write to end it. The window
           // that can may have signed in again since this one read what is stored, so that is
           // read again before the service is asked next: asked with the session this window
-          // remembers, it would end that sign-in.
-          if (error.expired === true) loaded = false
+          // remembers, it would end that sign-in. What the service said of the earlier account
+          // is not shown meanwhile.
+          if (error.expired === true) { loading = undefined; account = undefined }
         }
       }
     }

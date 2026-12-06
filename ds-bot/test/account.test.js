@@ -830,3 +830,23 @@ test('a window that could not write ends the sign-in itself once it can, when th
   assert.equal(store.has(ACCOUNT_REFS.refresh), false)
   assert.equal((await providerOf(other)).key.configured, false)
 })
+
+test('a window that reads the stored sign-in again shows the account it names, not the one it remembers', async (t) => {
+  const { account, rt, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  const other = secondWindow(services, account.url)
+  // It read the first account itself.
+  assert.equal((await other.accountStatus({ fresh: true })).email, EMAIL)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  other.readOnly = () => 'Another dsh has this Bot team open'
+  await other.accountStatus({ fresh: true })
+  // The window that holds the team signs in as another address meanwhile.
+  assert.equal((await rt.accountSignIn({ email: 'second@example.test', code: MOCK_CODE })).signedIn, true)
+  // Asked again without insisting: the service is left alone for a while, so what is shown is
+  // what is stored.
+  other.readOnly = () => undefined
+  const back = await other.accountStatus()
+  assert.equal(back.email, 'second@example.test')
+  assert.equal(back.quota, null)
+})
