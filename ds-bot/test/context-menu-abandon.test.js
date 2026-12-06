@@ -1,5 +1,6 @@
 // The Bot menu's way out of a wait: only a Bot that is waiting on a hand-off offers to
-// give one up, one item per open wait, and the item asks the host to give it up.
+// give one up, one item per open wait, and the item asks the host to give it up. And what
+// an archived Bot is not offered.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -69,4 +70,16 @@ test('a Bot that is not waiting has no such item', () => {
     const { buttons } = menuFor(waiting)
     assert.equal(buttons.some(button => String(labelOf(button)).startsWith('Give up waiting for')), false)
   }
+})
+
+// A Main Bot is never archived: an archived Bot is restored first and is not offered the role.
+test('an archived Bot is not offered to be made a Main Bot', () => {
+  const labels = (archived) => {
+    const own = { ...bot, ...(archived ? { archived: true } : {}) }
+    const rosterOf = { ...roster, bots: [own], byId: { b: own } }
+    const actions = { closeMenu() {}, reportError() {}, setFlags() {}, markUnread() {} }
+    return menuitems(ContextMenu({ menu: { kind: 'bot', id: 'b', x: 10, y: 10 }, roster: rosterOf, actions, useWork: selector => selector({}) })).map(labelOf)
+  }
+  assert.equal(labels(false).includes('Make Main Bot'), true)
+  assert.equal(labels(true).includes('Make Main Bot'), false)
 })

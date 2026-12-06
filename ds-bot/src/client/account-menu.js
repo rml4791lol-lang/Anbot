@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import { t } from './i18n.js'
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloudDownloadIcon, CopyIcon, GaugeIcon, GlobeIcon, PaletteIcon, PersonIcon, SignInIcon, SignOutIcon, StackIcon, StarLineIcon, SwitchIcon } from './icons.js'
 import { stepMenuFocus, useViewport, viewBottom } from './motion.js'
-import { quotaText, useAccount } from './greeting.js'
+import { needsGreeting, quotaText, useAccount } from './greeting.js'
 
 const NO_SUBSCRIBE = () => () => {}
 const NO_SNAPSHOT = () => null
@@ -84,6 +84,9 @@ export function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
   useEffect(() => { void actions.accountStore?.read({ fresh: true }) }, [actions])
   const anbot = account.configured === true ? account : null
   const quota = anbot?.signedIn ? quotaText(anbot.quota) : ''
+  // Signing in is the first Main Bot's greeting, so the way there is offered only while that
+  // chat opens on it.
+  const mainId = Array.isArray(roster?.mainBotIds) ? roster.mainBotIds[0] : roster?.mainBotId
   const locale = actions.accountLocale ? actions.accountLocale() : null
   const localeSnapshot = useSnapshot(locale, NO_LOCALE)
   const themeSource = actions.accountTheme ?? null
@@ -159,7 +162,11 @@ export function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
   const head = confirm !== null || level ? null : h('div', { className: 'bt-am-head' },
     h('span', { className: 'bt-account-face bt-am-face', 'aria-hidden': true }, h(PersonIcon)),
     h('div', { className: 'bt-am-who' },
-      session.name ? h('b', null, session.name) : anbot?.signedIn ? h('b', { className: 'bt-am-mail' }, anbot.email ?? '') : null,
+      session.name ? h('b', null, session.name) : null,
+      // The account's email is shown under the name too, when the shell's account has one.
+      anbot?.signedIn && anbot.email
+        ? (session.name ? h('span', { className: 'bt-am-path' }, h('span', null, anbot.email)) : h('b', { className: 'bt-am-mail' }, anbot.email))
+        : null,
       anbot?.signedIn ? h('span', { className: 'bt-am-path' }, quota === '' ? t('The quota could not be read just now.') : t('{quota} left', { quota })) : null,
       path ? h('span', { className: 'bt-am-path' },
         h('span', null, path),
@@ -196,7 +203,7 @@ export function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
     h('div', { key: 'sep-real', className: 'bt-menu-sep', role: 'separator' }),
     ...[
       anbot?.signedIn ? h('button', { key: 'account-out', type: 'button', role: 'menuitem', onClick: () => run(signOutAccount) }, h(SignOutIcon), h('span', { className: 'bt-menu-label' }, t('Sign out of your account'))) : null,
-      anbot && !anbot.signedIn ? h('button', { key: 'account-in', type: 'button', role: 'menuitem', onClick: () => run(() => actions.openSession(roster?.mainBotId)) }, h(SignInIcon), h('span', { className: 'bt-menu-label' }, t('Sign in to your account'))) : null,
+      anbot && !anbot.signedIn && needsGreeting(anbot, roster?.byId?.[mainId], mainId) ? h('button', { key: 'account-in', type: 'button', role: 'menuitem', onClick: () => run(() => actions.openSession(mainId)) }, h(SignInIcon), h('span', { className: 'bt-menu-label' }, t('Sign in to your account'))) : null,
       typeof actions.openTeamActivity === 'function' ? h('button', { key: 'activity', type: 'button', role: 'menuitem', onClick: () => run(() => actions.openTeamActivity()) }, h(GaugeIcon), h('span', { className: 'bt-menu-label' }, t('Team activity'))) : null,
       typeof actions.setSurface === 'function' ? h('button', { key: 'agent', type: 'button', role: 'menuitem', onClick: () => run(() => actions.setSurface('agent')) }, h(SwitchIcon), h('span', { className: 'bt-menu-label' }, t('Classic Agent mode'))) : null,
       session.signedIn ? h('button', { key: 'signout', type: 'button', role: 'menuitem', onClick: () => { void askSignOut() } }, h(SignOutIcon), h('span', { className: 'bt-menu-label' }, session.accountT('signOut'))) : null,

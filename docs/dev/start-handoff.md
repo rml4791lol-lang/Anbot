@@ -55,6 +55,19 @@ Times are from the moment the team page parks the figure.
 - A sign-in on the mock account ends with the ready card, then a failed turn: the Main Bot's own
   opening message runs on the account's model, and the mock has no model endpoint. That failure
   is the mock's, not the sign-in's.
+- `ready()` is false in two different cases: no start window is open, or one is open and cannot
+  take this hand-off (the page was loaded anew under a hand-off already under way). The shell
+  lets the page go at once only in the first case (`isOpen()`); in the second the page stays
+  held for the hand-off or for its own 5 s fallback.
+
+Pictures in `docs/design/screenshots/start/`: `app-start-window-dark.png`,
+`app-start-handoff-dark.png`, `app-start-greeting-dark.png`, `app-start-sign-in-dark.png`,
+`app-start-ready-dark.png`, `app-start-own-model-dark.png` (no account service packaged), and
+`app-start-greeting-zh.png`. Each is a recorded frame of a first start on the development app
+with the mock account, at one pixel per CSS pixel. The app gives the left column a translucent
+fill (`--bt-leftcol-fill`, the shell's sidebar material), and a recorded frame keeps that: the
+picture lays the column over the page's own background, so it shows neither the window behind
+nor another viewer's.
 
 ## Pitfalls
 
@@ -70,5 +83,24 @@ Times are from the moment the team page parks the figure.
   gone never settles: check the socket's state and give every call a timeout.
 - The theme in `start-frame.json` does not switch the page (DSH's source is the system's); to see
   the light scheme, emulate `prefers-color-scheme` over the debugging port.
+- The page takes the system's language. To record it in English on a system in another language,
+  start Electron with `-AppleLanguages (en)`. Under an emulated light scheme one recording showed
+  the column with a grey fill instead of a light one, and it was not checked against a system in
+  the light scheme: that is why there is no light picture.
 - `app/src/start-window.mjs` reads the start page's figure once per start (`figurePicture`); a
   start page whose picture cannot be read hands nothing over and the windows simply cross-fade.
+- **The trail's stars are SVG elements, which have no `hidden` property.** The import's star was
+  hidden that way and stayed: a fourth, dim star at the left of the trail on every start of
+  three stages, visible in the recorded frames. `placeTrail` sets the attribute, which
+  `start.css` hides (`test/start-page.test.mjs`).
+- **The copy's drop lands on the import's star.** Its target was looked up under a selector of
+  the tabs that are gone, so it always went to the ring's arc.
+- **Where she rests is the layout plus the 45 px the stage sits lower without a card.** A card
+  holds the stage up and the pond small for about a second after it is answered, and the
+  hand-off comes at once then: the figure was parked below her at her full size. The start page
+  now brings the stage down when the hand-off begins, and the director says where she is once
+  the stage is still (a bounded wait, under the main process's fallback of 800 ms). This was
+  found by reading the code; no recording of a hand-off behind a card was made.
+- **A hand-off signal that comes after the page was let go parks nothing** (`entrance.js`): a
+  figure parked then would stand over a page that already came in, with no go left to take it
+  away.

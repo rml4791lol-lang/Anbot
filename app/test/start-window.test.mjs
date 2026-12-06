@@ -596,20 +596,31 @@ test('ready() says whether the start window takes the hand-off, so that a page w
   // A team window that the shell built anew has no start window to wait for.
   const s = startWindow(t)
   assert.equal(s.start.ready(), false, 'no start window was opened')
+  assert.equal(s.start.isOpen(), false, 'no start window is open: the page goes at once')
   s.start.open('later')
+  // Open, but not ready to take the hand-off: the page stays held and is not let go at once.
+  assert.equal(s.start.isOpen(), true)
   assert.equal(s.start.ready(), false, 'the engine is not up')
   s.start.done('data')
   s.start.done('engine')
   assert.equal(s.start.ready(), true)
   assert.equal(s.state().view, 'handoff')
-  // The hand-off is under way: it is not taken a second time.
+  // The hand-off is under way: it is not taken a second time, and the window is still open,
+  // so a page that calls ready() again under it is not let go before the hand-off.
   assert.equal(s.start.ready(), false)
+  assert.equal(s.start.isOpen(), true)
   s.act('handoffShow', { whale: { x: 296, y: 153, size: 128 } })
   s.start.teamReady()
   s.tick(LIGHT_MS)
   for (let ms = 0; ms <= CROSSFADE.duration; ms += CROSSFADE.step) s.tick(CROSSFADE.step)
   assert.equal(s.win().destroyed, true)
   assert.equal(s.start.ready(), false, 'the start window is gone')
+  assert.equal(s.start.isOpen(), false)
+})
+
+test('the shell lets a team page go at once only where no start window is open, not whenever ready() refuses', () => {
+  const main = readFileSync(new URL('../src/main.mjs', import.meta.url), 'utf8')
+  assert.match(main, /const open = startWindow\.isOpen\(\)\r?\n\s+startWindow\.ready\(\)\r?\n\s+if \(!open\) event\.sender\.send\?\.\(TEAM_HANDOFF_GO, \{ first: false \}\)/u)
 })
 
 test('the figure the start page hands over is put in the team page\'s own coordinates', () => {

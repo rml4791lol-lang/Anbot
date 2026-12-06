@@ -3265,6 +3265,7 @@ export const KO = {
   'Use my own model': '내 모델 사용하기',
   'Next step': '다음 단계',
   'Email': '이메일',
+  'Sign-in code': '인증 코드',
   'Enter your email and we send you a code. No account yet? The first code makes one.': '이메일을 입력하면 인증 코드를 보냅니다. 계정이 아직 없나요? 첫 코드로 만들어집니다.',
   'We sent a six-digit code to {email}. It signs you in as soon as it is complete.': '{email}(으)로 6자리 코드를 보냈습니다. 다 입력하면 자동으로 로그인합니다.',
   'Send code': '코드 보내기',
@@ -3277,6 +3278,7 @@ export const KO = {
   'You are signed in, but the models and the quota did not get set up.': '로그인했지만 모델과 잔량을 설정하지 못했습니다.',
   'Trying…': '다시 시도 중…',
   'Your models and quota are set up': '모델과 잔량이 설정되었습니다',
+  'Your models are set up': '모델이 설정되었습니다',
   'All set. You are on **{model}**. Tell me the first thing you want to do.': '다 되었습니다. 지금 **{model}**을(를) 쓰고 있습니다. 먼저 무엇을 할까요?',
   'All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.': '다 되었습니다. 지금 **{model}**을(를) 쓰고 있고 **{quota}**가 남았습니다. 먼저 무엇을 할까요?',
   'The quota could not be read just now.': '지금은 잔량을 읽을 수 없습니다.',
@@ -3295,6 +3297,14 @@ export const KO = {
   'The model list could not be read': '모델 목록을 읽을 수 없습니다',
   'The default model is not on this account': '이 계정에 기본 모델이 없습니다',
   'The models are not connected yet': '모델이 아직 연결되지 않았습니다',
+  'This DeepSeek Harness cannot keep a sign-in': '이 DeepSeek Harness에서는 로그인을 유지할 수 없습니다',
+  'The account service did not renew the sign-in': '계정 서비스가 로그인을 갱신하지 않았습니다',
+  'The account service did not return the account': '계정 서비스가 계정 정보를 반환하지 않았습니다',
+  'The account service did not answer': '계정 서비스가 응답하지 않았습니다',
+  'The account service did not set the account up': '계정 서비스가 계정을 설정하지 않았습니다',
+  'This account cannot use the models': '이 계정에서는 이 모델을 사용할 수 없습니다',
+  'The account service did not start the sign-in': '계정 서비스가 로그인을 시작하지 않았습니다',
+  'The account is set up on the computer': '계정은 이 컴퓨터에서 설정합니다',
 }
 
 export const HOST_ERRORS_KO = [

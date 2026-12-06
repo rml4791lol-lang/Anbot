@@ -158,3 +158,19 @@ test('Shift+Enter and IME confirmation keep their default behavior', async () =>
     assert.deepEqual(calls.send, [])
   }
 })
+
+test('an archived Bot is not offered as the admin of a new group, only as a member', async () => {
+  const bots = [{ id: 'chief', name: 'Chief', role: 'main' }, { id: 'old', name: 'Old Hand', role: 'helper', archived: true }]
+  const roster = { ready: true, prefs: {}, bots, byId: { chief: bots[0], old: bots[1] }, roomsById: {}, agents: [] }
+  const view = mount({ mode: 'group', roster, actions: { closeOverlay() {}, createRoom: async () => ({ id: 'room1' }), send: async () => {}, openSession() {}, setFlags: async () => {} } })
+  const offered = () => options(view.render()).map(option => text(option))
+  // The admin is picked first, and an archived Bot takes no new work.
+  assert.equal(offered().some(name => name.includes('Chief')), true)
+  assert.equal(offered().some(name => name.includes('Old Hand')), false)
+  options(view.render())[0].props.onClick()
+  await tick()
+  // Once the admin is chosen, the archived Bot is there to be added as a member.
+  const after = offered()
+  assert.equal(after.some(name => name.includes('Old Hand')), true)
+  assert.equal(after.some(name => name.includes('Make admin')), false)
+})

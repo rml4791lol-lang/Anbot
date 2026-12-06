@@ -246,6 +246,9 @@ export function startEntrance(app, markOf) {
   holdForEntrance()
   timer = setTimeout(() => go(false), HELD_MAX_MS)
   app.onHandoff((from) => {
+    // A hand-off that comes after the go, or after the hold ran out, finds a page that already
+    // came in: a figure parked then would stand over it with no go left to take it away.
+    if (!entranceHeld()) return
     try { parked = parkFigure(from) } catch (error) { quietly('handoff')(error) }
   })
   app.onHandoffGo?.((signal) => go(signal?.first === true))

@@ -628,6 +628,16 @@ export class StartWindow {
   }
 
   /**
+   * Whether a start window is open, whatever it is showing. The shell lets a team page that
+   * calls ready() go at once only when there is none: ready() is also false for a window that
+   * is open and cannot take this hand-off, and that page stays held for the hand-off or for
+   * its own fallback.
+   */
+  isOpen() {
+    return this.#open()
+  }
+
+  /**
    * The failure page: in this window, or in a new one when the team window was already showing.
    * @param {string} kind the kind of start when no start window has opened yet
    */

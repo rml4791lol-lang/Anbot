@@ -40,3 +40,13 @@ export function readAccountConfig(options = {}) {
 // The one value the Host sees: the normalized object as JSON. Nothing else about the
 // account service travels in the environment.
 export const accountEnvValue = config => (config === undefined ? undefined : JSON.stringify(config))
+
+// The environment a Host starts with. The account service is in it only when the build
+// carries one: a variable inherited from whoever launched the app is dropped, so a build
+// without the service cannot be given one from outside.
+export function hostEnv(base, account) {
+  const env = { ...base }
+  if (account === undefined) delete env.ANBOT_ACCOUNT
+  else env.ANBOT_ACCOUNT = account
+  return env
+}
