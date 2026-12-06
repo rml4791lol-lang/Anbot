@@ -5,7 +5,9 @@
 import { own } from './store.js'
 
 // `plugin` names what provides the module's tool, or null while nothing does. Only the
-// plugin's own sites view is real today; the other tools are not built.
+// plugin's own sites view and memory library are real today; the other tools are not built.
+// The memory library is not a tool anyone turns on or staffs: every Bot keeps a memory,
+// so it is on while memory is (`FIXED`) and leaves the wall when memory is turned off.
 export const MODULES = [
   { id: 'desk', plugin: null },
   { id: 'files', plugin: null },
@@ -15,7 +17,10 @@ export const MODULES = [
   { id: 'board', plugin: null },
   { id: 'circle', plugin: null },
   { id: 'home', plugin: null },
+  { id: 'memory', plugin: 'builtin:memory' },
 ]
+
+const FIXED = new Set(['builtin:memory'])
 
 const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
 
@@ -37,6 +42,12 @@ const LINES = {
     if ((counts.total ?? 0) === 0) return null
     return { kind: 'sites', online: counts.online ?? 0 }
   },
+  'builtin:memory': async (rt) => {
+    // One unreadable memory file must not take the wall down with it.
+    const library = await rt.memoryLibraryView?.().catch(() => null)
+    if (library === null || library === undefined) return null
+    return { kind: 'memory', entries: library.total }
+  },
 }
 
 const crewOf = (rt, bots) => bots
@@ -46,18 +57,21 @@ const crewOf = (rt, bots) => bots
 
 export async function modulesView(rt) {
   const { state } = rt
-  return Promise.all(MODULES.map(async module => {
-    const record = readRecord(state, module.id)
-    const line = module.plugin === null ? null : await LINES[module.plugin]?.(rt) ?? null
-    return {
-      id: module.id,
-      plugin: module.plugin,
-      // A module without a tool cannot be on, even if an older record says so.
-      on: record.on === true && module.plugin !== null,
-      bots: crewOf(rt, record.bots),
-      line,
-    }
-  }))
+  return Promise.all(MODULES
+    .filter(module => !FIXED.has(module.plugin) || rt.memoryEnabled !== false)
+    .map(async (module) => {
+      const record = readRecord(state, module.id)
+      const fixed = FIXED.has(module.plugin)
+      const line = module.plugin === null ? null : await LINES[module.plugin]?.(rt) ?? null
+      return {
+        id: module.id,
+        plugin: module.plugin,
+        // A module without a tool cannot be on, even if an older record says so; a fixed one is on by what the host keeps.
+        on: fixed || (record.on === true && module.plugin !== null),
+        bots: fixed ? [] : crewOf(rt, record.bots),
+        line,
+      }
+    }))
 }
 
 export async function setModule(rt, body = {}) {
@@ -65,6 +79,7 @@ export async function setModule(rt, body = {}) {
   const id = body.id
   const declaration = MODULES.find(module => module.id === id)
   if (typeof id !== 'string' || declaration === undefined) throw invalid('No such module')
+  if (FIXED.has(declaration.plugin)) throw invalid('This module is on for as long as the host keeps its tool; it has no switch and no crew')
   if (body.on !== undefined) {
     if (typeof body.on !== 'boolean') throw invalid('A module is on or off')
     if (body.on === true && declaration.plugin === null) throw invalid('This module has no tool yet')

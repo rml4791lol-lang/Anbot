@@ -35,18 +35,19 @@ function setup(t, sites) {
   return { home, call, rt }
 }
 
-test('modules lists the prototype declarations and starts every module off', async (t) => {
+test('modules lists the prototype declarations and starts every module off but the memory library', async (t) => {
   const { call } = setup(t)
   const answer = await call('modules', {})
   assert.equal(answer.ok, true, JSON.stringify(answer))
   const list = answer.value
-  assert.deepEqual(list.map(module => module.id), ['desk', 'files', 'notes', 'sites', 'video', 'board', 'circle', 'home'])
+  // The memory library (#158) is the ninth card, on for as long as the host keeps a memory.
+  assert.deepEqual(list.map(module => module.id), ['desk', 'files', 'notes', 'sites', 'video', 'board', 'circle', 'home', 'memory'])
   // The host serves the declaration and record, not the display text.
   assert.equal(list.some(module => 'name' in module || 'what' in module), false)
-  assert.deepEqual(list.map(module => module.plugin), [null, null, null, 'builtin:sites', null, null, null, null])
-  // The client registers exactly one module page; the provider list is the same set.
-  assert.deepEqual(MODULES.filter(module => module.plugin !== null).map(module => module.id), ['sites'])
-  assert.deepEqual(list.map(module => [module.on, module.bots, module.line]), MODULES.map(() => [false, [], null]))
+  assert.deepEqual(list.map(module => module.plugin), [null, null, null, 'builtin:sites', null, null, null, null, 'builtin:memory'])
+  // The client registers exactly one module page per provider; the provider list is the same set.
+  assert.deepEqual(MODULES.filter(module => module.plugin !== null).map(module => module.id), ['sites', 'memory'])
+  assert.deepEqual(list.map(module => [module.on, module.bots, module.line]), MODULES.map(module => (module.id === 'memory' ? [true, [], { kind: 'memory', entries: 0 }] : [false, [], null])))
 })
 
 test('a module without a tool cannot be turned on', async (t) => {
