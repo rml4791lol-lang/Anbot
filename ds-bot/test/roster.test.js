@@ -864,10 +864,14 @@ test('a model change is saved though the greeting it would release stays held', 
   const greeting = { afterUser: true, text: 'hello?' }
   rt.botOf(chief).kickoff = greeting
   // The team's lock goes to another dsh after the change's own save and before the greeting's:
-  // that first save is written, the required one after it is refused.
+  // the first required save is written, the one after it is refused.
   const save = rt.save
+  let required = 0
   rt.save = async (options) => {
-    if (options?.required === true) throw new Error('another dsh took the team\'s lock')
+    if (options?.required === true) {
+      required += 1
+      if (required > 1) throw new Error('another dsh took the team\'s lock')
+    }
     return save(options)
   }
   const changed = await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
@@ -879,6 +883,50 @@ test('a model change is saved though the greeting it would release stays held', 
   const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief]
   assert.equal(onDisk.model, 'deepseek/deepseek-v4-flash')
   assert.equal(onDisk.kickoff?.afterUser, true)
+})
+
+test('a model change is refused, and the Bot left as it was, when the lock goes after the channel check', async (t) => {
+  const { call, stop, home } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  t.after(stop)
+  const chief = (await call('state', {})).value.mainBotId
+  const save = rt.save
+  const readOnly = rt.readOnly
+  let taken = false
+  // The channel's read-only check sees a writable host; another dsh takes the team's lock
+  // before updateBot's own save.
+  rt.readOnly = () => (taken ? 'Another dsh has this Bot team open' : readOnly())
+  rt.save = async (options) => {
+    if (!taken && options?.required === true) {
+      taken = true
+      throw new Error('This host cannot save the Bot team: Another dsh has this Bot team open')
+    }
+    return save(options)
+  }
+  const refused = await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  assert.equal(refused.ok, false, JSON.stringify(refused))
+  assert.match(refused.error.message, /cannot save the Bot team/)
+  assert.equal(rt.botOf(chief).model, undefined)
+  assert.ok(rt.botOf(chief).kickoff !== undefined)
+  assert.equal(JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief].model, undefined)
+})
+
+test('a model change asked through update_bot is refused, and the Bot left as it was, when the save does not go through', async (t) => {
+  const { call, stop, home } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
+  const chief = (await call('state', {})).value.mainBotId
+  const save = rt.save
+  // The tool runs inside the host, with no channel check before it.
+  rt.save = async (options) => {
+    if (options?.required === true) throw new Error('This host cannot save the Bot team: another dsh took the lock')
+    return save(options)
+  }
+  const update = rt.teamTools.find(tool => tool.name === 'update_bot')
+  const result = await update.execute({ model: 'deepseek/deepseek-v4-flash' }, { agent: { id: chief } })
+  assert.match(result, /^Could not update the Bot: This host cannot save the Bot team/)
+  assert.equal(rt.botOf(chief).model, 'deepseek/deepseek-v4-pro')
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief]
+  assert.equal(onDisk.model, 'deepseek/deepseek-v4-pro')
 })
 
 test('a window that cannot write the team is refused a model change before anything changes', async (t) => {

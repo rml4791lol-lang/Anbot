@@ -776,6 +776,13 @@ export function install(rt) {
       }
     }
     if (!liveBot(id)) throw new Error('Unknown Bot')
+    // What is on disk if the save below does not go through: the checks are done, so every
+    // field from here on is the change itself.
+    const before = JSON.parse(JSON.stringify(bot))
+    const restore = () => {
+      for (const key of Object.keys(bot)) if (!(key in before)) delete bot[key]
+      Object.assign(bot, before)
+    }
     if (managers !== undefined) {
       if (managers.length === 0) delete bot.managers
       else bot.managers = managers
@@ -866,7 +873,16 @@ export function install(rt) {
       if (extraDirs.length === 0) delete bot.extraDirs
       else bot.extraDirs = extraDirs
     }
-    await rt.save()
+    // The save is asked for as required: a window that cannot write answers a plain save
+    // without writing anything, so a change it did not persist would be reported as done.
+    // The lock can also be taken after the channel checked it; then the Bot in memory goes
+    // back to what is on disk, and the caller hears that the change did not happen.
+    try {
+      await rt.save({ required: true })
+    } catch (error) {
+      restore()
+      throw error
+    }
     if (skillShortlist !== undefined) await rt.capabilityChanged?.(bot.id)
     // The system prompt reads the live profile every turn, but a Session with
     // several rounds behind it follows the old kickoff's pull until a message
