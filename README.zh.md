@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文 · [文档导航](docs/README.md) · [愿景](docs/vision.zh.md) · [已知问题](docs/known-issues.zh.md) · [参与开发](CONTRIBUTING.zh.md)
 
-![版本](https://img.shields.io/badge/版本-v0.0.6-green) ![许可](https://img.shields.io/badge/许可-Apache_2.0-green) ![Bot 团队](https://img.shields.io/badge/team-multi--agent-2F6BFF)
+[![测试](https://github.com/rml4791lol-lang/Anbot/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/rml4791lol-lang/Anbot/actions/workflows/test.yml) ![版本](https://img.shields.io/badge/版本-v0.0.6-green) ![许可](https://img.shields.io/badge/许可-Apache_2.0-green) ![Bot 团队](https://img.shields.io/badge/team-multi--agent-2F6BFF)
 
 **Anbot 是一个开源的多 Agent 工作台：一支持久在线的 Bot 团队，在你的真实工作区里干活。** 主 Bot 拆任务，专业 Bot 接活，团队共享记忆、群聊和同一个工作区。它让你看见理解了什么、谁在做、改了哪些文件、凭什么算完成；你可以随时暂停、接管这个工作区自己改，再交回去。
 
