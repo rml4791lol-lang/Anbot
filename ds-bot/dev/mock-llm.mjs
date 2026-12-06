@@ -23,6 +23,8 @@
 //   插话 名: 消息 (message_bot when "now") · 排队 名: 消息 (message_bot when "queue") · 叫停 名: 原因 (stop_bot)
 //   In a message from a Bot: 转告 名: 消息 (hands it on with message_bot) · 慢慢做 N (answers after N seconds)
 //   长文 N / long N (N×1000 characters) · 长任务 N [K] (N steps of K×1000, default 4)
+//   依次, then one `<tool> <json>` a line (each after the last one's result, in a turn of
+//   its own steps; a line 说 X or 想 X says or thinks X with the call after it)
 //   查记录 词 [词…] · 查锚点 part N #序号 · 查第 N 段 (read_own_chat)
 //   上下文里有 词 (searches the context except the last message) · 撑爆 (fake overflow, 400)
 //   报错 (fake rejected key, 401; also as the text of 转告, so the receiving Bot fails)
@@ -117,6 +119,28 @@ const textBlocks = content => (typeof content === 'string' ? [content]
 function isSummary(body) {
   const last = textBlocks(body.messages?.at(-1)?.content).at(-1)
   return last === undefined ? undefined : summaryKind(last)
+}
+
+// The lines of a "依次" message as the calls of one turn: `tool json`, each with the 说
+// and 想 lines written above it. A said or thought line without a call after it is dropped.
+function scriptOf(value) {
+  const body = /^依次[ \t]*\n([\s\S]+)$/.exec(String(value ?? '').trim())
+  if (body === null) return null
+  const calls = []
+  let blocks = []
+  for (const raw of body[1].split('\n')) {
+    const line = raw.trim()
+    if (line === '') continue
+    const lead = /^(说|想)\s*(.*)$/.exec(line)
+    if (lead) { blocks.push(lead[1] === '说' ? text(lead[2]) : think(lead[2])); continue }
+    const order = /^(\S+)(?:\s+([\s\S]+))?$/.exec(line)
+    if (order === null) continue
+    let input = {}
+    try { input = order[2] === undefined ? {} : JSON.parse(order[2]) } catch { input = {} }
+    calls.push({ blocks, name: order[1], input })
+    blocks = []
+  }
+  return calls
 }
 
 function decide(body) {
@@ -218,6 +242,14 @@ function decide(body) {
       const done = messages.slice(openerAt + 1).filter(isResults).length
       if (done < steps) return [text(filler(size * 1000, `步骤${done + 1}`)), tool('list_bots', {})]
       return [text(`长任务做完了，一共 ${done} 步。`)]
+    }
+    // "依次": the script's next call once the last one's result is in; the turn ends with a count.
+    const scriptAt = messages.findLastIndex(m => m.role === 'user' && !isResults(m) && /^依次[ \t]*\n/.test(textOf(m.content).trimStart()))
+    if (scriptAt !== -1) {
+      const made = messages.slice(scriptAt + 1).filter(isResults).length
+      const next = scriptOf(textOf(messages[scriptAt].content))[made]
+      if (next === undefined || !tools.has(next.name)) return [text(`依次做完了，一共 ${made} 步。`)]
+      return [...next.blocks, tool(next.name, next.input)]
     }
     // "慢活 N": runs list_bots first (marking toolCount >= 1) then waits N seconds before finishing.
     const slowAsked = messages.map(m => (m.role === 'user' ? textOf(m.content).trim() : '')).filter(Boolean).at(-1) ?? ''
@@ -537,6 +569,12 @@ function decide(body) {
   if (userText.startsWith('写成文字')) return [text(WRITTEN_CALL)]
   // Context-line tests: grow the context, run a long multi-step turn, search history.
   if ((order = /^(?:长文|long)\s*(\d+)/.exec(userText))) return [text(filler(Number(order[1]) * 1000, '长文'))]
+  // "依次": the calls of one turn, one a step, each line `tool json` after what is said or thought with it.
+  const script = scriptOf(userText)
+  if (script !== null) {
+    if (script.length === 0 || !tools.has(script[0].name)) return [text(script.length === 0 ? '依次后面没有要调用的工具。' : `The tool ${script[0].name} is not in my tool list.`)]
+    return [...script[0].blocks, tool(script[0].name, script[0].input)]
+  }
   if ((order = /^慢活\s+(\d+)/.exec(userText)) && tools.has('list_bots')) return Object.assign([tool('list_bots', {})], { delay: 100 })
   if ((order = /^长任务\s*(\d+)(?:\s+(\d+))?/.exec(userText))) return [text(filler(Number(order[2] ?? 4) * 1000, '步骤0')), tool('list_bots', {})]
   if ((order = /^查记录\s*([^\n]+)/.exec(userText))) return [tool('read_own_chat', { query: order[1].trim() })]
