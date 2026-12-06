@@ -1,6 +1,7 @@
 // Models. Every Bot runs on one model of its own, fixed when it is created and changed
-// only in its settings or by a Main Bot. The team's first Main Bot has none until the
-// user picks one in its chat. The Session keeps the selection durably.
+// only in its settings or by a Main Bot. The team's first Main Bot is never asked to pick
+// one: it takes the default once the catalog lists a model it can run on (roster.js). The
+// Session keeps the selection durably.
 import { BlockAssembler, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
 import { normalize, splitRef } from './text.js'
 import { serviceOf } from './services.js'
@@ -320,11 +321,12 @@ export function install(rt) {
   const defaultModel = async () => pickDefault(await catalog())
 
   // The model a create that names none starts on: the team's pick while the catalog
-  // still serves it, else the DSH default. A create fixes the ref then, so a later
-  // change of either default leaves the Bot alone.
+  // still serves it as usable, so not while its provider has no key, else the DSH default.
+  // A create fixes the ref then, so a later change of either default leaves the Bot alone.
   const pickBotDefault = (entries) => {
+    const usable = usableOf(entries)
     const preferred = state.prefs.defaultBotModel
-    return !isLocal(preferred) && entries.some(entry => entry.ref === preferred) ? preferred : pickDefault(entries)
+    return !isLocal(preferred) && usable.some(entry => entry.ref === preferred) ? preferred : pickDefault(entries)
   }
   const defaultBotModel = async () => pickBotDefault(await catalog())
 
