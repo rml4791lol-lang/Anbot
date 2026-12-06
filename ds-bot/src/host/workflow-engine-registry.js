@@ -21,6 +21,10 @@ export function normalizeEngineRegistration(value) {
 export function install(rt) {
   const { ctx } = rt
   const registrations = new Map()
+  // Told whenever the engine that started changes: a module that offers a tool only while
+  // its capability is on adds and removes it then (workflow-journal.js).
+  const watchers = new Set()
+  const changed = () => { for (const watch of watchers) watch() }
   let nextToken = 0
 
   const view = () => {
@@ -35,11 +39,18 @@ export function install(rt) {
       if (entry === undefined) return () => {}
       const token = ++nextToken
       registrations.set(token, entry)
-      return () => { registrations.delete(token) }
+      changed()
+      return () => {
+        if (registrations.delete(token)) changed()
+      }
     },
     view,
   }
   if (typeof ctx.provide === 'function') ctx.provide('dsBotWorkflowEngine', service)
 
   rt.workflowEngineView = view
+  rt.workflowEngineWatch = (watch) => {
+    watchers.add(watch)
+    return () => watchers.delete(watch)
+  }
 }

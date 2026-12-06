@@ -707,6 +707,10 @@ export function install(rt) {
         case 'workflow-run-again':
           await rt.load()
           return ok(readModelPayload(await rt.workflowRunAgain(body)))
+        // A run continues from where it stopped, by the Bot that ran it (workflow-journal.js).
+        case 'workflow-run-resume':
+          await rt.load()
+          return ok(readModelPayload(await rt.workflowRunResume(body)))
         case 'workflow-definitions':
           await rt.load()
           return ok(readModelPayload(rt.workflowDefinitionsView({ botId: typeof body.botId === 'string' ? body.botId : undefined })))

@@ -22,6 +22,8 @@ import {
 export const WORKFLOW_TOOL = 'workflow'
 export const WORKFLOW_RUN_TOOL = 'workflow_run'
 export const WORKFLOW_LIST_TOOL = 'workflow_list'
+// Defined in workflow-journal.js; named here so this module's gates know it.
+export const WORKFLOW_RESUME_TOOL = 'workflow_resume'
 export const WORKFLOW_MOUNT_MODES = ['always', 'catalog']
 const KEPT_RUNS = 200
 const KEPT_LOG = 30
@@ -117,6 +119,7 @@ export function runView(entry, record, now = Date.now()) {
       members: own.map(member => ({
         seq: member.seq, label: member.label, childId: member.childId, ...(member.phase === undefined ? {} : { phase: member.phase }),
         state: member.outcome ?? (running ? 'running' : 'interrupted'),
+        ...(member.reused === true ? { reused: true } : {}),
         ...(member.at === undefined ? {} : { at: member.at }),
         ...(member.endedAt === undefined ? {} : { endedAt: member.endedAt, ms: Math.max(0, member.endedAt - (member.at ?? member.endedAt)) }),
         ...(member.tokens === undefined ? {} : { tokens: member.tokens }),
@@ -483,6 +486,9 @@ export function install(rt) {
       keepFor(expected, key, askedFor)
       return { kind: 'allow' }
     }
+    // A resume is on its way in this Session: its own call was approved above. Any other
+    // start waits, so none of them takes the registration the engine hands itself to.
+    if (rt.workflowJournalPending?.(sessionId) === true) return { kind: 'deny', reason: 'A resumed workflow is starting in this chat. Try again in a moment.' }
   // A start the model asks for waits for the user in every Bot, whatever its permission:
   // the design has a run confirmed before it starts. A start the user asked for from the
   // interface was approved above, by its own call.
@@ -562,9 +568,10 @@ export function install(rt) {
     persist()
   })
 
-  // The `workflow_run` gate's resolved definition, for the approval card that shows it.
+  // The definition a `workflow_run` gate resolved, for the approval card that shows it; a
+  // resume's card gets the run it continues (workflow-journal.js).
   ctx.on('tools/result', (exec) => {
-    if (exec.name !== WORKFLOW_RUN_TOOL) return
+    if (exec.name !== WORKFLOW_RUN_TOOL && exec.name !== WORKFLOW_RESUME_TOOL) return
     const key = keyOf(sessionOf(exec.agent), exec.callId)
     const kept = runDetails.get(key)
     if (kept !== undefined) {
@@ -579,7 +586,9 @@ export function install(rt) {
     const previous = record.members.get(data.seq)
     const facts = {}
     for (const key of ['tokens', 'paths', 'read']) if (previous?.[key] !== undefined) facts[key] = previous[key]
-    record.members.set(data.seq, { seq: data.seq, label: text(data.label) ?? '', childId: data.childId, ...(phase === undefined ? {} : { phase }), at, ...facts })
+    // A member whose work a resumed run took from the journal has no child of its own.
+    const reused = previous?.reused === true || record.reused?.has(data.seq) === true
+    record.members.set(data.seq, { seq: data.seq, label: text(data.label) ?? '', childId: data.childId, ...(phase === undefined ? {} : { phase }), ...(reused ? { reused: true, read: true } : {}), at, ...facts })
     if (phase !== undefined) {
       if (!record.enteredAt.has(phase)) record.enteredAt.set(phase, at)
       record.lastEntered = phase
@@ -674,7 +683,7 @@ export function install(rt) {
   // run-level metering, so a run's tokens are the sum over its members. A member still
   // going is read again on each look; a settled one is read once.
   async function memberFacts(entry, member) {
-    if (member.childId === undefined) return
+    if (member.childId === undefined || member.reused === true) return
     const settled = member.outcome !== undefined
     if (settled && member.read === true) return
     try {
@@ -763,6 +772,12 @@ export function install(rt) {
       }
     }
     record.whole = true
+    // What a resumed run took from the journal is kept on its row; the members of this
+    // record were read back from the log and do not know it (workflow-journal.js).
+    for (const seq of entry.reusedSeqs ?? []) {
+      const member = record.members.get(seq)
+      if (member !== undefined) { member.reused = true; member.read = true }
+    }
     if (record.ended !== undefined) settle(entry, record.ended.status, record.ended.at)
   }
 
@@ -818,6 +833,7 @@ export function install(rt) {
       ...(entry.definitionSource === undefined ? {} : { definitionSource: entry.definitionSource }),
       ...(entry.definitionHash === undefined ? {} : { definitionHash: entry.definitionHash }),
       ...(entry.tokens === undefined ? {} : { tokens: entry.tokens }),
+      ...rt.workflowRunExtras?.(entry, recordOf(entry), false),
     }
   }
 
@@ -896,6 +912,7 @@ export function install(rt) {
       phase: shape.phase, phases: shape.phases, agents: shape.agents, ms: shape.ms,
       log: record.log.slice(-KEPT_LOG),
       artifacts: [...new Set([...record.members.values()].flatMap(member => member.paths ?? []))].sort().slice(0, KEPT_PATHS),
+      ...rt.workflowRunExtras?.(entry, record, true),
     }
   }
 
@@ -944,12 +961,21 @@ export function install(rt) {
     if (rt.isLocalAgentSession?.(sessionId) === true || rt.localAgentOf?.(bot) !== undefined) {
       throw Object.assign(new Error(LOCAL_AGENT), { code: 'bot/invalid' })
     }
+    // A resume is registered for the Session just before its call goes out, and the engine
+    // takes the registration at that start (workflow-journal.js). While one is on its way
+    // no other start may use that Session.
+    if (intent?.resume !== undefined) rt.workflowJournalRegister?.(sessionId, intent.resume)
+    else if (rt.workflowJournalPending?.(sessionId) === true) {
+      throw Object.assign(new Error('A resumed workflow is starting in this chat. Try again in a moment.'), { code: 'bot/busy' })
+    }
     const target = agent ?? (sessionId === undefined ? undefined : await rt.resolveAgent?.(sessionId))
     if (target === undefined) {
+      rt.workflowJournalRelease?.(sessionId, intent?.resume?.fromRunId)
       throw Object.assign(new Error('This Bot cannot start a workflow right now'), { code: 'bot/unavailable' })
     }
     const tools = ctx.get?.('tools')
     if (typeof tools?.execute !== 'function') {
+      rt.workflowJournalRelease?.(sessionId, intent?.resume?.fromRunId)
       throw Object.assign(new Error('Workflow execution is unavailable'), { code: 'bot/unavailable' })
     }
     const callId = ['wf-start', randomUUID()].join('-')
@@ -966,11 +992,13 @@ export function install(rt) {
       batch = await dispatch(request)
     } catch (error) {
       drop(permit)
+      rt.workflowJournalRelease?.(sessionId, intent?.resume?.fromRunId)
       throw error
     }
     const outcome = batch?.results?.[0]?.result
     if (outcome === undefined || outcome.isError === true) {
       drop(permit)
+      rt.workflowJournalRelease?.(sessionId, intent?.resume?.fromRunId)
       throw Object.assign(new Error(outcome?.error?.message ?? 'Could not start the workflow'), { code: 'bot/invalid' })
     }
     const startedId = text(outcome.value?.runId)
@@ -995,65 +1023,73 @@ export function install(rt) {
   }
 
   async function runAgain({ runId, sessionId, definitionId, botId, args, source, preset } = {}) {
+    if (text(definitionId) === undefined) return startFromRun(runId, { sessionId, args })
     let targetBotId = text(botId) ?? ownerOf(text(sessionId))
-    let script
-    let meta
-    let runArgs
-    let intent
-    const wantedDef = text(definitionId)
-    if (wantedDef !== undefined) {
-      const sourceEntry = text(runId) === undefined ? undefined : byId(text(runId))
-      targetBotId ??= sourceEntry?.botId
-      if (targetBotId === undefined || rt.botOf(targetBotId) === undefined) {
-        throw Object.assign(new Error('Bot not found'), { code: 'bot/not-found' })
-      }
-      const def = resolveDefinition(scopesFor(targetBotId), { id: wantedDef, source: text(source), preset: text(preset) })
-      if (def === null) throw Object.assign(new Error('Saved workflow not found'), { code: 'bot/not-found' })
-      const prepared = prepareArgs(def, args)
-      if (prepared.problem !== undefined) {
-        throw Object.assign(new Error(`The workflow "${def.name}" did not start: ${prepared.problem}.`), { code: 'bot/invalid' })
-      }
-      script = def.script
-      runArgs = prepared.args
-      meta = metaOfDefinition(def)
-      intent = {
+    const sourceEntry = text(runId) === undefined ? undefined : byId(text(runId))
+    targetBotId ??= sourceEntry?.botId
+    if (targetBotId === undefined || rt.botOf(targetBotId) === undefined) {
+      throw Object.assign(new Error('Bot not found'), { code: 'bot/not-found' })
+    }
+    const def = resolveDefinition(scopesFor(targetBotId), { id: text(definitionId), source: text(source), preset: text(preset) })
+    if (def === null) throw Object.assign(new Error('Saved workflow not found'), { code: 'bot/not-found' })
+    const prepared = prepareArgs(def, args)
+    if (prepared.problem !== undefined) {
+      throw Object.assign(new Error(`The workflow "${def.name}" did not start: ${prepared.problem}.`), { code: 'bot/invalid' })
+    }
+    return startFrom({
+      targetBotId,
+      script: def.script,
+      meta: metaOfDefinition(def),
+      runArgs: prepared.args,
+      intent: {
         definitionId: def.id,
         definitionSource: def.source,
         ...(def.preset === undefined ? {} : { definitionPreset: def.preset }),
         definitionHash: def.hash,
-        ...(runArgs === undefined ? {} : { args: runArgs }),
+        ...(prepared.args === undefined ? {} : { args: prepared.args }),
         by: 'user',
-      }
-    } else {
-      // A run is rerun by the Bot that ran it: its script and input belong to that Bot's
-      // workspace, so a caller does not choose another Bot for them.
-      const run = await view(runId, { sessionId })
-      if (run === null) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
-      if (typeof run.script !== 'string' || run.script.trim() === '') {
-        throw Object.assign(new Error('The script is no longer available'), { code: 'bot/invalid' })
-      }
-      targetBotId = run.botId
-      script = run.script
-      // Rerun with the input that run used, never the definition's current defaults.
-      runArgs = args !== undefined ? args : run.args
-      const entry = entryOf(run.id)
-      const kept = entry === undefined ? undefined : startedMeta(entry)
-      const phases = keptPhases(kept, run)
-      meta = kept ?? {
-        name: text(run.name) ?? 'workflow',
-        description: text(run.description) ?? text(run.name) ?? 'workflow',
-        ...(text(run.whenToUse) === undefined ? {} : { whenToUse: text(run.whenToUse) }),
-        ...(phases.length > 0 ? { phases } : {}),
-      }
-      intent = {
-        ...(run.definitionId === undefined ? {} : { definitionId: run.definitionId }),
-        ...(run.definitionSource === undefined ? {} : { definitionSource: run.definitionSource }),
-        ...(run.definitionPreset === undefined ? {} : { definitionPreset: run.definitionPreset }),
-        ...(run.definitionHash === undefined ? {} : { definitionHash: run.definitionHash }),
-        ...(runArgs === undefined ? {} : { args: runArgs }),
-        by: 'user',
-      }
+      },
+    })
+  }
+
+  // A start from one of a Bot's own runs: again from the script it ran (the Bot that ran it,
+  // with the input it used), or resuming it (workflow-journal.js). `intent` adds what the
+  // index keeps about a resume on top of the definition's facts.
+  async function startFromRun(runId, { sessionId, args, intent: extra } = {}) {
+    // A run is run again by the Bot that ran it: its script and input belong to that Bot's
+    // workspace, so a caller does not choose another Bot for them.
+    const run = await view(runId, { sessionId })
+    if (run === null) throw Object.assign(new Error('This workflow run is no longer kept'), { code: 'bot/stale' })
+    // The script as it was called, not the view's shortened copy: a resume needs every byte.
+    const whole = rt.workflowRunRecord?.(run.id)?.script
+    const script = typeof whole === 'string' ? whole : run.script
+    if (typeof script !== 'string' || script.trim() === '') {
+      throw Object.assign(new Error('The script is no longer available'), { code: 'bot/invalid' })
     }
+    // Again with the input that run used, never the definition's current defaults.
+    const runArgs = args !== undefined ? args : run.args
+    const entry = entryOf(run.id)
+    const kept = entry === undefined ? undefined : startedMeta(entry)
+    const phases = keptPhases(kept, run)
+    const meta = kept ?? {
+      name: text(run.name) ?? 'workflow',
+      description: text(run.description) ?? text(run.name) ?? 'workflow',
+      ...(text(run.whenToUse) === undefined ? {} : { whenToUse: text(run.whenToUse) }),
+      ...(phases.length > 0 ? { phases } : {}),
+    }
+    const intent = {
+      ...(run.definitionId === undefined ? {} : { definitionId: run.definitionId }),
+      ...(run.definitionSource === undefined ? {} : { definitionSource: run.definitionSource }),
+      ...(run.definitionPreset === undefined ? {} : { definitionPreset: run.definitionPreset }),
+      ...(run.definitionHash === undefined ? {} : { definitionHash: run.definitionHash }),
+      ...(runArgs === undefined ? {} : { args: runArgs }),
+      by: 'user',
+      ...extra,
+    }
+    return startFrom({ targetBotId: run.botId, script, meta, runArgs, intent })
+  }
+
+  async function startFrom({ targetBotId, script, meta, runArgs, intent }) {
     const bot = rt.botOf(targetBotId)
     if (bot === undefined) throw Object.assign(new Error('Bot not found'), { code: 'bot/not-found' })
     const targetSessionId = rt.chatOf?.(targetBotId)
@@ -1286,10 +1322,27 @@ export function install(rt) {
     workflowSectionText,
     workflowRulesText,
     workflowPresetMounts: presetMounts,
-    workflowRunCallDetail: (sessionId, callId) => runDetails.get(keyOf(sessionId, callId))?.detail,
+    workflowRunCallDetail: (sessionId, callId, detail) => (detail === undefined
+      ? runDetails.get(keyOf(sessionId, callId))?.detail
+      : keepFor(runDetails, keyOf(sessionId, callId), { detail })),
     // The subagents of the runs on record: a stopped chat turn leaves them to their job.
     workflowChildIds: () => new Set([...records.values()].flatMap(record => [...record.members.values()].map(member => member.childId)).filter(childId => typeof childId === 'string')),
     // A start asked for from the interface: the call with that id in that Session runs without asking.
     workflowApproveStart: (sessionId, callId, definitionId) => { approveStart(sessionId, callId, definitionId === undefined ? {} : { definitionId }) },
+    // What the journal and the question modules need of the runs (workflow-journal.js,
+    // workflow-escalate.js): the index row and the live record of a run, its save, a start
+    // from a run, and the rules for where a Session may start one.
+    workflowRunEntry: byId,
+    workflowRunRecord: (runId) => {
+      const entry = byId(runId)
+      return entry === undefined ? undefined : recordOf(entry)
+    },
+    workflowRunPersist: persist,
+    workflowStart: startRun,
+    workflowRunStartFrom: startFromRun,
+    workflowStartable: startable,
+    workflowOwned: owned,
+    workflowOwnerOf: ownerOf,
+    workflowUnderBot: underBot,
   })
 }
