@@ -124,8 +124,8 @@ function Evolution({ entry }) {
       gateLine(branch.gatedBy) === null ? null : h('span', { className: 'bt-dex-gate' }, gateLine(branch.gatedBy)))))))
 }
 
-// One Bot up close: the character on its pedestal, its grade and what it rests on, then the
-// record below.
+// One Bot up close, read top-down as in the prototype: the character on its pedestal with
+// its name and lines under it, then the grade and what it rests on, then the record.
 export function Specimen({ entry, roster, evidence, openDim, onDim, expanded, onEvidenceToggle, onEvidenceMore, onEvidenceRetry, onRemark, remarkFailed }) {
   const [editing, setEditing] = useState(false)
   useEffect(() => { setEditing(false) }, [entry.id])
@@ -138,20 +138,20 @@ export function Specimen({ entry, roster, evidence, openDim, onDim, expanded, on
   return h('aside', { className: 'bt-dex-specimen', 'aria-label': t('Bot details') },
     h('div', { key: entry.id, className: 'bt-dex-sheet' },
       h('div', { className: 'bt-dex-hero' },
-        h('div', { className: 'bt-dex-pedestal', 'data-g': entry.grade.letter },
-          h(Face, { entry, size: 150, state: working ? 'working' : 'idle' }),
-          working ? h('span', { className: 'bt-dex-live lg', 'data-state': 'working', title: statusWord(true) }) : null),
         h('div', { className: 'bt-dex-id' },
+          h('div', { className: 'bt-dex-pedestal', 'data-g': entry.grade.letter },
+            h(Face, { entry, size: 150, state: working ? 'working' : 'idle' }),
+            working ? h('span', { className: 'bt-dex-live lg', 'data-state': 'working', title: statusWord(true) }) : null),
           h('h3', { tabIndex: -1 }, entry.name),
-          entry.title === '' && number === '' ? null : h('p', { className: 'bt-dex-line no' }, [entry.title, number].filter(Boolean).join(' · ')),
+          entry.title === '' && number === '' ? null : h('p', { className: 'bt-dex-line' }, [entry.title, number].filter(Boolean).join(' · ')),
           line === '' ? null : h('p', { className: 'bt-dex-line' }, line),
-          h('p', { className: 'bt-dex-line dim' }, state),
-          h('div', { className: 'bt-dex-gradeblock' }, h(GradeMark, { entry, large: true }),
-            h('div', null,
-              h('b', null, count),
-              h('p', null, entry.evidence === 0 && entry.grade.letter === 'F' ? t('Zero samples is F. Three verified tasks take it to E.') : t('Last {days} days. Every number opens its evidence.', { days: entry.windowDays })),
-              entry.grade.cappedBy === null ? null : h('p', { className: 'bt-dex-next bt-dex-cap' }, t('{dim} caps it at {grade}', { dim: word(DIM, entry.grade.cappedBy), grade: entry.grade.letter })),
-              entry.next.need.length > 0 ? h('p', { className: 'bt-dex-next' }, nextLine(entry.next)) : null)))),
+          h('p', { className: 'bt-dex-line dim' }, state)),
+        h('div', { className: 'bt-dex-gradeblock' }, h(GradeMark, { entry, large: true }),
+          h('div', null,
+            h('b', null, count),
+            h('p', null, entry.evidence === 0 && entry.grade.letter === 'F' ? t('Zero samples is F. Three verified tasks take it to E.') : t('Last {days} days. Every number opens its evidence.', { days: entry.windowDays })),
+            entry.grade.cappedBy === null ? null : h('p', { className: 'bt-dex-next bt-dex-cap' }, t('{dim} caps it at {grade}', { dim: word(DIM, entry.grade.cappedBy), grade: entry.grade.letter })),
+            entry.next.need.length > 0 ? h('p', { className: 'bt-dex-next' }, nextLine(entry.next)) : null))),
       h('div', { className: 'bt-dex-dimlist' }, entry.dims.map(dim => h('div', { key: dim.key, className: 'bt-dex-dimrow' },
         h('button', {
           type: 'button', className: 'bt-dex-dimbutton', 'data-zero': dim.samples === 0 ? '' : undefined, 'aria-expanded': openDim === dim.key,
@@ -172,24 +172,24 @@ export function Specimen({ entry, roster, evidence, openDim, onDim, expanded, on
 }
 
 export const SPECIMEN_CSS = `
-.bt-dex-specimen{min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 2px 24px 0}
+.bt-dex-specimen{min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;padding:6px 16px 24px}
 .bt-dex-sheet{animation:bt-dex-in .18s cubic-bezier(.2,0,0,1)}
 @keyframes bt-dex-in{from{opacity:0;transform:translateY(6px)}}
-.bt-dex-hero{display:grid;grid-template-columns:184px minmax(0,1fr);gap:14px;align-items:center}
-.bt-dex-pedestal{position:relative;display:grid;place-items:center;height:196px}
+/* The identity reads top-down and centred, as in the prototype's 320px column. */
+.bt-dex-hero{display:flex;flex-direction:column;align-items:center}
+.bt-dex-pedestal{position:relative;display:grid;place-items:center;height:182px}
 .bt-dex-pedestal::before{content:"";position:absolute;width:184px;height:184px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--bt-ink) 10%,transparent),transparent 74%)}
 .bt-dex-pedestal::after{content:"";position:absolute;width:168px;height:168px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--bt-line-2)}
 .bt-dex-pedestal[data-g=A]::after{box-shadow:inset 0 0 0 1px var(--bt-ink),0 0 0 4px color-mix(in srgb,var(--bt-accent) 12%,transparent)}
 .bt-dex-pedestal .bt-dex-face{position:relative;z-index:1}
 .bt-dex-live.lg{left:auto;right:26px;bottom:22px;width:10px;height:10px;box-shadow:0 0 0 3px var(--bt-main)}
-.bt-dex-id{min-width:0}
-.bt-dex-id h3{margin:0;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bt-dex-line{margin:2px 0 0;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bt-dex-line.no{font-family:var(--bt-mono);font-size:10px;line-height:14px;letter-spacing:.04em;color:var(--bt-ink-3)}
-.bt-dex-line.dim{color:var(--bt-ink-3);font-size:11px}
-.bt-dex-gradeblock{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;margin-top:12px}
+.bt-dex-id{min-width:0;width:100%;text-align:center}
+.bt-dex-id h3{margin:0;font-size:17px;line-height:24px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-dex-line{margin:0;font-size:12px;line-height:16px;color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-dex-line.dim{color:var(--bt-ink-3)}
+.bt-dex-gradeblock{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;width:100%;margin-top:16px}
 .bt-dex-gradeblock b{display:block;font-size:13px;line-height:16px;font-weight:500}
-.bt-dex-gradeblock p{margin:2px 0 0;color:var(--bt-ink-3);font-size:10px;line-height:14px}
+.bt-dex-gradeblock p{margin:2px 0 0;color:var(--bt-ink-2);font-size:12px;line-height:16px}
 .bt-dex-grade{position:relative;display:grid;place-items:center;width:34px;height:34px;flex:none}
 .bt-dex-grade.lg{width:52px;height:52px}
 .bt-dex-grade svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -206,11 +206,11 @@ export const SPECIMEN_CSS = `
 .bt-dex-dimlist{display:flex;flex-direction:column;gap:2px;margin:14px 0 0}
 .bt-dex-dimbutton{width:100%;display:grid;grid-template-columns:56px minmax(0,1fr) 24px;gap:8px;align-items:center;padding:6px 0;border:0;border-radius:8px;background:transparent;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer;transition:background-color .12s ease}
 .bt-dex-dimbutton:hover{background:var(--bt-hover)}
-.bt-dex-dimbutton span:first-child{font-size:11px;line-height:14px}
+.bt-dex-dimbutton span:first-child{font-size:12px;line-height:16px}
 .bt-dex-dimbutton[data-zero] span:first-child,.bt-dex-dimbutton[data-zero] em{color:var(--bt-ink-3)}
 .bt-dex-bar{position:relative;height:5px;border-radius:999px;background:var(--bt-line);overflow:hidden}
 .bt-dex-bar i{position:absolute;inset:0 auto 0 0;width:var(--v);border-radius:inherit;background:var(--bt-ink);opacity:.82}
-.bt-dex-dimbutton em{font-style:normal;font-size:11px;line-height:14px;text-align:right;font-variant-numeric:tabular-nums}
+.bt-dex-dimbutton em{font-style:normal;font-size:12px;line-height:16px;text-align:right;font-variant-numeric:tabular-nums}
 .bt-dex-evbox{margin:2px 0 6px}
 .bt-dex-evidence{margin:0;padding:4px 6px 2px 14px;display:flex;flex-direction:column;gap:2px;animation:bt-dex-in .14s cubic-bezier(.2,0,0,1)}
 .bt-dex-evidence li{min-width:0}
@@ -227,16 +227,19 @@ export const SPECIMEN_CSS = `
 .bt-dex-fititem{display:inline-flex;align-items:center;gap:3px}
 .bt-dex-fititem svg{width:10px;height:10px;color:var(--bt-green)}
 .bt-dex-fititem[data-ok=no] svg{color:var(--bt-danger)}
-.bt-dex-none{margin:0 0 6px 14px;color:var(--bt-ink-3);font-size:10px;line-height:14px}
+.bt-dex-none{margin:0 0 6px 14px;color:var(--bt-ink-3);font-size:12px;line-height:16px}
 .bt-dex-err{margin:2px 0 0;color:var(--bt-danger);font-size:10px;line-height:14px}
 .bt-dex-sec{padding:12px 0;border-top:1px solid var(--bt-line)}
 .bt-dex-sec:first-of-type{margin-top:14px}
-.bt-dex-sec h4{margin:0 0 8px;color:var(--bt-ink-3);font-size:9px;line-height:12px;letter-spacing:.09em;text-transform:uppercase}
+.bt-dex-sec h4{margin:0 0 8px;color:var(--bt-ink);font-size:13px;line-height:20px;font-weight:600}
 .bt-dex-kv{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:start;margin-bottom:6px;min-width:0}
 .bt-dex-kv:last-child{margin-bottom:0}
-.bt-dex-kv>span{padding-top:2px;color:var(--bt-ink-3);font-size:10px;line-height:16px}
+.bt-dex-kv>span{padding-top:2px;color:var(--bt-ink-3);font-size:12px;line-height:16px}
 .bt-dex-kv .bt-dex-none{margin:0;padding-top:2px}
 .bt-dex-kv .bt-dex-tag.as-button{height:22px;justify-self:start}
+/* The column's rows read at the prototype's size; the list keeps the smaller chip. */
+.bt-dex-specimen .bt-dex-tag{height:20px;font-size:12px;line-height:16px}
+.bt-dex-kv .bt-dex-tag.as-button{height:22px}
 .bt-dex-input{width:100%;height:22px;padding:0 8px;border:0;border-radius:6px;background:var(--bt-main);box-shadow:inset 0 0 0 .5px var(--bt-line-2);color:var(--bt-ink);font:inherit;font-size:10px;outline:none}
 .bt-dex-form{display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:6px}
 .bt-dex-form .bt-dex-face{flex:none}

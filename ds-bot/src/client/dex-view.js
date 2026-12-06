@@ -276,7 +276,7 @@ export const DEX_CSS = `
 .bt-dex-chip:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-dex-chip[aria-pressed=true]{background:var(--bt-active);color:var(--bt-ink)}
 .bt-dex-sep{width:1px;height:16px;margin:0 6px;background:var(--bt-line-2)}
-.bt-dex-stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:0 22px;padding-top:10px}
+.bt-dex-stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0 22px;padding-top:10px}
 .bt-dex-list{min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;padding:2px 4px 24px 2px}
 .bt-dex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:12px}
 .bt-dex-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:6px 10px 12px;border:0;border-radius:16px;background:var(--bt-card);color:var(--bt-ink);text-align:center;cursor:pointer;box-shadow:inset 0 0 0 .5px var(--bt-line);transition:box-shadow .14s ease,transform .2s cubic-bezier(.2,0,0,1),background-color .14s ease}
@@ -329,8 +329,8 @@ export const DEX_CSS = `
 .bt-dex-btn:hover{background:color-mix(in srgb,var(--bt-ink) 16%,transparent)}
 .bt-dex-btn.soft{background:var(--bt-hover)}
 ${SPECIMEN_CSS}
-/* The page's own width decides: it loses the width of the open left column. */
-@container bt-dex (max-width:960px){.bt-dex-stage{grid-template-columns:minmax(0,1fr) 336px}.bt-dex-hero{grid-template-columns:150px minmax(0,1fr)}.bt-dex-pedestal{height:166px}.bt-dex-pedestal::before{width:150px;height:150px}.bt-dex-pedestal::after{width:138px;height:138px}}
+/* The page's own width decides: it loses the width of the open left column. The detail
+   column is one centred list, so it keeps its width until the two become two rows. */
 @container bt-dex (max-width:740px){.bt-dex-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(220px,42%) minmax(0,1fr)}.bt-dex-specimen{border-top:1px solid var(--bt-line);padding-top:12px}.bt-dex-search{width:180px}}
 @media (prefers-reduced-motion:reduce){.bt-dex-card,.bt-dex-sheet,.bt-dex-evidence,.bt-dex-fig::before,.bt-dex-grade circle.ring{animation:none;transition:none}}
 `

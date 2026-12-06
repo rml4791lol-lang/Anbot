@@ -575,6 +575,22 @@ test('the evolution block lists offers with their branches and gates, or says th
   await view.unmount()
 })
 
+test('the detail column reads top-down as in the prototype: portrait, name, its lines, then the grade, in a 320px column', async () => {
+  pro()
+  const view = await open()
+  const kind = node => (node.tagName === 'H3' ? 'name' : node.classList.contains('bt-dex-pedestal') ? 'portrait' : node.classList.contains('bt-dex-line') ? 'line' : node.className)
+  assert.deepEqual([...view.$('.bt-dex-hero .bt-dex-id').children].map(kind), ['portrait', 'name', 'line', 'line', 'line'], 'the identity is one centred list')
+  assert.equal(view.$('.bt-dex-hero > .bt-dex-gradeblock .bt-dex-grade.lg') !== null, true, 'the grade is its own row under the identity')
+  assert.match(DEX_CSS, /\.bt-dex-hero\{[^}]*flex-direction:column[^}]*align-items:center/, 'the hero stacks instead of splitting in two columns')
+  assert.match(DEX_CSS, /\.bt-dex-id\{[^}]*text-align:center/)
+  assert.match(DEX_CSS, /\.bt-dex-stage\{[^}]*grid-template-columns:minmax\(0,1fr\) 320px/, 'the detail column is 320px wide')
+  assert.doesNotMatch(DEX_CSS, /\.bt-dex-hero\{[^}]*grid-template-columns/, 'no width puts the portrait beside the name')
+  // Every block has a visible title of its own, as the prototype's sections do.
+  assert.match(DEX_CSS, /\.bt-dex-sec h4\{[^}]*color:var\(--bt-ink\);[^}]*font-size:13px;line-height:20px;font-weight:600/)
+  assert.doesNotMatch(DEX_CSS, /\.bt-dex-sec h4\{[^}]*text-transform:uppercase/)
+  await view.unmount()
+})
+
 test('the detail column names its blocks in the prototype order', async () => {
   pro()
   const view = await open()
