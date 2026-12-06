@@ -93,6 +93,8 @@ export function install(rt) {
     return
   }
   if (config === undefined) return
+  // The model the packaged configuration names for the Bots to start on.
+  const builtinRef = `${ACCOUNT_PROVIDER}/${config.defaultModel}`
 
   const session = {
     access: undefined,
@@ -526,9 +528,9 @@ export function install(rt) {
     accountPrepare: prepareAgain,
     accountSignOut: signOut,
     ensureBuiltinRoute,
-    // The team's own default wins. Without one, the packaged default leads while the
-    // route can run.
-    builtinBotDefault: () => (keyed && declared.includes(config.defaultModel) ? `${ACCOUNT_PROVIDER}/${config.defaultModel}` : undefined),
+    // The team's own default wins. Without one, the packaged default leads while the route
+    // can run: the catalog lists its model, and the model needs no key.
+    builtinBotDefault: (entries) => (entries?.some(entry => entry.ref === builtinRef && entry.needsKey !== true) ? builtinRef : undefined),
   })
   // It writes DSH's provider settings, not the team, so a window that cannot write the
   // team runs it too. Install is synchronous, so the setup runs on its own.

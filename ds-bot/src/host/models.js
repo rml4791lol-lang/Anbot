@@ -343,7 +343,7 @@ export function install(rt) {
   // A create fixes the ref then, so a later change of either default leaves the Bot alone.
   const pickBotDefault = (entries) => {
     const usable = usableOf(entries)
-    const preferred = state.prefs.defaultBotModel ?? rt.builtinBotDefault?.()
+    const preferred = state.prefs.defaultBotModel ?? rt.builtinBotDefault?.(entries)
     return !isLocal(preferred) && usable.some(entry => entry.ref === preferred) ? preferred : pickDefault(entries)
   }
   const defaultBotModel = async () => pickBotDefault(await catalog())

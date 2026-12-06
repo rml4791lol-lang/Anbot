@@ -235,11 +235,11 @@ test('a sign-in keys the route the configuration brought instead of adding anoth
 test('with no team default, the built-in route\'s default model is the team default; one already set wins', async (t) => {
   const { rt } = await accountSetup(t, { config: { models: ['account-model-1', 'account-model-2'] } })
   await rt.ensureBuiltinRoute()
+  // While the route has no key it cannot run, and the default stays where it was.
+  assert.equal(await rt.defaultBotModel(), 'deepseek-official/deepseek-flash')
   await rt.setProviderKey(ACCOUNT_PROVIDER, 'sk-test-ok')
-  const status = await rt.accountStatus()
-  assert.equal(status.keyConfigured, true)
-  assert.equal(status.modelCount, 2)
-  // The DeepSeek route of this DSH is usable too; the packaged default comes first.
+  // No status was read in this host yet: the default does not wait for one. The DeepSeek
+  // route of this DSH is usable too; the packaged default comes first.
   assert.equal(await rt.defaultBotModel(), 'anbot-account/account-model-1')
   rt.state.prefs.defaultBotModel = 'deepseek-official/deepseek-flash'
   assert.equal(await rt.defaultBotModel(), 'deepseek-official/deepseek-flash')
