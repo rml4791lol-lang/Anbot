@@ -51,10 +51,11 @@ A build without the config file carries no account service and shows the model c
   caller asks for a fresh answer.
 - The status is a read, so a window that cannot write the team may run it. Such a window does
   not end a sign-in the service refused: it shows the user as signed out and leaves the stored
-  one for the window that can write.
-- A sign-in the service ended leaves the route's key in place. The credential Anbot made for
-  the route neither expires nor has a quota of its own, so the Bots go on working; only signing
-  out removes it.
+  one for the window that can write. Once it can write again it asks the service again, and
+  ends the sign-in there when the service still refuses it.
+- A sign-in the service ended leaves the route's key in place, with the record that says Anbot
+  made the credential for it. The credential neither expires nor has a quota of its own, so the
+  Bots go on working; only signing out removes it, also the sign-out after a later sign-in.
 
 ## Pitfalls
 

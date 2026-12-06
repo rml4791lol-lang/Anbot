@@ -360,6 +360,65 @@ test('a renewal the service refuses ends the sign-in and keeps the route; a wind
   assert.equal(other.store.has(ACCOUNT_REFS.refresh), true)
 })
 
+test('a window that could not write asks the service again once it can', async (t) => {
+  const { account, rt, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  // A service that refuses everything until it is told to answer again.
+  let answering = false
+  const asked = []
+  const standIn = createServer((request, response) => {
+    asked.push(request.url)
+    const ok = answering && request.method === 'GET' && request.url === '/api/user/self'
+    response.writeHead(ok ? 200 : 401, { 'content-type': 'application/json' })
+    response.end(ok ? JSON.stringify({ success: true, data: { email: EMAIL } }) : '')
+  })
+  await new Promise(resolve => standIn.listen(0, '127.0.0.1', resolve))
+  t.after(() => new Promise(resolve => standIn.close(resolve)))
+  const reader = restarted(services, `http://127.0.0.1:${standIn.address().port}`)
+  reader.readOnly = () => 'Another dsh has this Bot team open'
+  assert.equal((await reader.accountStatus({ fresh: true })).signedIn, false)
+  // The window can write again and the service answers: the sign-in that stayed stored stands.
+  answering = true
+  reader.readOnly = () => undefined
+  const before = asked.length
+  const back = await reader.accountStatus({ fresh: true })
+  assert.ok(asked.length > before, 'the service was not asked again')
+  assert.equal(back.signedIn, true)
+  assert.equal(back.ready, true)
+})
+
+test('what a window that could not write left stored is dropped once it can write and the service still refuses', async (t) => {
+  const { account, rt, store, services } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  const reader = restarted(services, account.url)
+  reader.readOnly = () => 'Another dsh has this Bot team open'
+  assert.equal((await reader.accountStatus({ fresh: true })).signedIn, false)
+  assert.equal(store.has(ACCOUNT_REFS.access), true)
+  reader.readOnly = () => undefined
+  assert.equal((await reader.accountStatus({ fresh: true })).signedIn, false)
+  assert.equal(store.has(ACCOUNT_REFS.access), false)
+  assert.equal(store.has(ACCOUNT_REFS.refresh), false)
+})
+
+test('a sign-in that expired keeps the record of the credential Anbot made, so the next sign-out removes it', async (t) => {
+  const { account, rt, store } = await accountSetup(t)
+  await rt.accountSignIn(SIGN_IN)
+  account.expireAccessTokens()
+  account.expireRefreshTokens()
+  assert.equal((await rt.accountStatus({ fresh: true })).signedIn, false)
+  // The route keeps its credential; the record that says Anbot made it stays with it.
+  assert.equal(store.has(ACCOUNT_REFS.token), true)
+  assert.equal((await providerOf(rt)).key.configured, true)
+  await rt.accountSignIn(SIGN_IN)
+  await rt.accountSignOut()
+  assert.deepEqual(account.tokens, [])
+  for (const ref of Object.values(ACCOUNT_REFS)) assert.equal(store.has(ref), false, ref)
+})
+
 // An address on this machine that nothing listens on.
 const deadAddress = async () => {
   const server = createServer()
