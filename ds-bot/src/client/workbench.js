@@ -7,11 +7,12 @@ import { createElement as h, Fragment, useEffect, useState } from 'react'
 import { ChevronRightIcon } from './icons.js'
 import { BotAvatar } from './mark.js'
 import { t } from './i18n.js'
+import { KnowledgeView } from './knowledge.js'
 import { SitesView } from './sites-page.js'
 
 // Which modules have a tool, and so get a page of their own. The host declares the same
 // set as its providers; a module without one has no page to register.
-export const MODULE_PAGE_IDS = ['sites']
+export const MODULE_PAGE_IDS = ['notes', 'sites']
 
 // The display text of each module, keyed by the host's id. The host serves only the
 // declaration (id, plugin) and the saved record; the words are the client's, English
@@ -84,6 +85,9 @@ const lineOf = (module) => {
   if (!module.on) return t('Not on yet')
   if (module.line?.kind === 'sites' && Number.isFinite(module.line.online)) {
     return module.line.online === 1 ? t('1 site online') : t('{n} sites online', { n: module.line.online })
+  }
+  if (module.line?.kind === 'knowledge' && Number.isFinite(module.line.count)) {
+    return module.line.count === 1 ? t('1 note') : t('{n} notes', { n: module.line.count })
   }
   return null
 }
@@ -292,9 +296,11 @@ export function ModulePanel({ moduleId, useRoster, actions }) {
     return () => { live = false }
   }, [wantsSites, actions])
   if (module === undefined) return null
-  const tool = module.id === 'sites'
-    ? h(SitesView, { data: sites ?? EMPTY_SITE_DIRECTORY, loading: siteBusy, failed: siteFailed, busy: siteBusy, actions, paths: [], onData: value => setSites(value) })
-    : null
+  const tool = module.id === 'notes'
+    ? h(KnowledgeView, { actions })
+    : module.id === 'sites'
+      ? h(SitesView, { data: sites ?? EMPTY_SITE_DIRECTORY, loading: siteBusy, failed: siteFailed, busy: siteBusy, actions, paths: [], onData: value => setSites(value) })
+      : null
   return h(ModulePage, {
     module,
     tool,
