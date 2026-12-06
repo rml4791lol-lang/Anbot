@@ -179,6 +179,8 @@ export function normalizeRecord(input, { now = Date.now(), device } = {}) {
   if (statedTimes.some(at => Number.isNaN(at))) throw invalid('A field version is { at, device } with its time')
   const latest = statedTimes.length > 0 ? Math.max(...statedTimes) : undefined
   const created = timeOf(input.created, latest ?? now, 'created')
+  // A summary taken from the body is part of the body: it has the body's version, so a
+  // merge sees one change where the person made one.
   const updated = {}
   for (const field of FIELDS) {
     const version = input.updated?.[field] ?? {}
@@ -186,6 +188,7 @@ export function normalizeRecord(input, { now = Date.now(), device } = {}) {
     if (typeof writer !== 'string' || !DEVICE.test(writer)) throw refused('A device id has letters, digits, _ or -', writer)
     updated[field] = { at: timeOf(version.at, latest ?? created, `updated.${field}.at`), device: writer }
   }
+  if (stated === undefined || stated === '') updated.summary = { ...updated.body }
 
   const sources = []
   for (const source of Array.isArray(input.sources) ? input.sources : []) {
