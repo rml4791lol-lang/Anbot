@@ -1808,4 +1808,6 @@ test('a Bot made from a professional preset starts with its recipes catalog-moun
   assert.deepEqual(removed, { removed: true, name: 'review-changed-files' })
   assert.equal(bot.workflowMounts, undefined)
   await assert.rejects(rt.createBot({ name: 'Mystery', preset: 'unknown-preset' }), /Unknown professional preset/)
+  // A preset's recipes come with a professional Bot, as its category and managers do.
+  await assert.rejects(rt.createBot({ name: 'Chief Too', main: true, preset: 'review' }), /Only a professional Bot has a preset/)
 })

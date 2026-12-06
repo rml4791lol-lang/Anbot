@@ -28,7 +28,7 @@
 | `capabilities` | `string[]` | `buildBot` 的 `capabilities`；`capabilities.js` 按名字增删 | 已有（`roster.js`） |
 | `packs` | `string[]` | `buildBot` 的 `packs`；`store.js` 把名字去重 | 已有（`roster.js`） |
 | `workflowMounts` | `object[]?` | `bot.workflowMounts`；`mountWorkflow` / `unmountWorkflow`（`ds-bot/src/host/workflow-runs.js`），字段见 Workflow mount | 这次做（#71） |
-| `preset` | `string?` | `buildBot` 的 `preset`（专业预设 id）；`workflowPresetMounts` 按它挂上随产品的配方 | 这次做（#73） |
+| `preset` | `string?` | `buildBot` 的 `preset`（专业预设 id），只有专业 Bot 有；`workflowPresetMounts` 按它挂上随产品的配方 | 这次做（#73） |
 | `agentPreset` | `string?` | `buildBot` 的 `agentPreset` | 已有（`roster.js`） |
 | `presetBinding` | `object?` | `buildBot` 的 `presetBinding` | 已有（`roster.js`） |
 | `skillShortlist` | `string[]?` | `buildBot` 的 `skillShortlist`；`readSkillShortlist`（`ds-bot/src/host/skill-shortlist.js`） | 已有（`roster.js`） |

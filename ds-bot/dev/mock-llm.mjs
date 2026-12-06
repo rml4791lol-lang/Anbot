@@ -813,7 +813,8 @@ function leadStepReply(step) {
   }
 }
 
-function secretNote(note, tools) {  const ready = /The user (?:saved|let you use) ([A-Z][A-Z0-9_]*)/.exec(note)
+function secretNote(note, tools) {
+  const ready = /The user (?:saved|let you use) ([A-Z][A-Z0-9_]*)/.exec(note)
   return ready ? [text(`收到 ${ready[1]}，我来试一下。`), echoSecret(ready[1], tools)] : [text('好，不用这个密钥了。')]
 }
 // Prints a secret's variable in whichever shell the profile offers.

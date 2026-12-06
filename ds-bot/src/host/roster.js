@@ -297,6 +297,7 @@ export function install(rt) {
     let managersValue = managers === undefined ? undefined : cleanManagers(managers)
     if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
     if (main && managersValue !== undefined) throw new Error('Only a professional Bot has managers')
+    if (main && presetValue !== undefined) throw new Error('Only a professional Bot has a preset')
     // The user and Anbot name a new Bot's whole managers list; another Main Bot may only
     // name itself. If a lead names no list, the new Bot becomes the lead's own.
     if (!main && actorId !== undefined && actorId !== API_ACTOR && actorId !== state.mainBotIds[0]) {
