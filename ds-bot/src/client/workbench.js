@@ -408,7 +408,7 @@ export const WORKBENCH_CSS = `
 .bt-mod-crew{display:flex;gap:10px;margin-left:auto}
 .bt-mod-who{display:inline-flex;align-items:center;gap:4px;color:var(--bt-ink-2);font-size:12px;line-height:16px}
 .bt-mod-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;padding-top:12px}
-.bt-mod-tool{min-width:0;align-self:start;width:100%;padding:16px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line-2)}
+.bt-mod-tool{min-width:0;min-height:0;align-self:start;width:100%;padding:16px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line-2)}
 .bt-mod-tool:not(.has-tool){box-sizing:border-box;align-self:stretch;max-width:560px;display:flex;flex-direction:column;justify-content:center;padding:22px 24px}
 .bt-mod-tool.has-tool{align-self:stretch;padding:0;background:transparent;box-shadow:none}
 .bt-mod-tool h2,.bt-mod-side h2{display:flex;align-items:center;gap:8px;margin:0 0 6px;color:var(--bt-ink-2);font-size:12px;line-height:16px;font-weight:500}
@@ -418,6 +418,7 @@ export const WORKBENCH_CSS = `
 .bt-mod-parts{margin:4px 0 0;padding:0;list-style:none;color:var(--bt-ink);font-size:13px;line-height:22px}
 .bt-mod-parts li::before{content:"·";margin-right:8px;color:var(--bt-ink-3)}
 .bt-mod-note{margin:0;color:var(--bt-ink-2);font-size:13px;line-height:19px}
+@media (max-width:1023px){.bt-mod-body{grid-template-columns:minmax(0,1fr)}.bt-mod-side{display:none}}
 .bt-mod-side{min-width:0;padding-top:4px}
 .bt-mod-side section{padding-bottom:14px;margin-bottom:12px;border-bottom:1px solid var(--bt-line)}
 .bt-mod-more{margin-left:auto;padding:0;border:0;background:transparent;color:var(--bt-ink);font:inherit;font-size:12px;cursor:pointer}

@@ -201,4 +201,5 @@ export const KNOWLEDGE_CSS = `
 .bt-notes-meta{flex:none;color:var(--bt-ink-3);font-size:12px;line-height:16px;white-space:nowrap}
 .bt-notes-text{margin:0;padding:0 8px 10px 22px;color:var(--bt-ink-2);font-size:13px;line-height:20px}
 .bt-notes-text [data-markdown-variant]{color:var(--bt-ink-2)}
+@media (max-width:1023px){.bt-notes{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px}.bt-notes-kinds{flex-direction:row;overflow-x:auto;overflow-y:hidden}.bt-notes-kinds button{flex:1 0 auto}}
 `
