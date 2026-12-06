@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { apply } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { install, runView } from '../src/host/workflow-runs.js'
+import { install as installBudget } from '../src/host/workflow-budget.js'
 import { formatDefinition, listDefinitions, parseDefinition, readDefinition, removeDefinition, saveDefinition, slugOf, validDefinitionId } from '../src/host/workflow-definitions.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
@@ -61,6 +62,8 @@ function fixture({ runs, permission, home, jobs = {}, logs = {}, usage = {}, ser
     ...(readOnly === undefined ? {} : { readOnly: () => readOnly }),
   }
   install(rt)
+  // The budget half (workflow-budget.js) rides on the run record this module keeps.
+  installBudget(rt)
   const listeners = name => ctx.listeners.get(name) ?? []
   return {
     ctx, rt, state, killed, saves, listeners,
@@ -774,4 +777,75 @@ test('a saved definition keeps the budget its run had, unless the save names ano
     await assert.rejects(f.rt.workflowRunSave({ runId: 'r1', name: 'Budgeted look', budget, overwrite: true }), { code: 'bot/invalid' })
   }
   assert.equal(readDefinition(join(home, 'workflows'), 'budgeted-look').budget, 90_000)
+})
+
+test('a start hands the engine its budget, and the model\'s own script the Bot\'s default, which the waiting card shows', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-engine-'))
+  t.after(() => removeHome(home))
+  const script = 'return 1'
+  const logs = { chat: [
+    { type: 'tool/call', seq: 1, time: 1000, data: { callId: 'c1', name: 'workflow', arguments: JSON.stringify({ script, meta: { name: 'Look', description: 'One look' }, run_in_background: true }) } },
+    startEvent('r1', 2, 1000),
+    runEnd('r1', 'completed', 2000),
+  ] }
+  const kept = { id: 'r1', botId: 'bot', sessionId: 'chat', name: 'Look', status: 'completed', at: 1000, endedAt: 2000, budget: 30 }
+  // What the engine would be handed when the start reaches it.
+  const handed = []
+  let f
+  let fail = false
+  const tools = { execute: async (request) => {
+    const call = request.calls[0]
+    handed.push(f.rt.workflowBudgetService.forStart(request.agent.id, JSON.parse(call.arguments).script))
+    if (fail) throw new Error('no engine')
+    const runId = `run-${handed.length}`
+    const exec = { name: call.name, agent: request.agent, callId: call.id, arguments: JSON.parse(call.arguments) }
+    f.event('chat', startEvent(runId, handed.length, 5000))
+    f.result(exec, { isError: false, value: { runId } })
+    return { results: [{ callId: call.id, result: { isError: false, value: { runId } } }] }
+  } }
+  f = fixture({ home, logs, runs: [kept], services: { tools } })
+  await tick()
+  // A rerun of a script without a definition takes the Bot's default as it is now.
+  f.state.bots.bot.workflowBudget = 30
+  await f.rt.workflowRunAgain({ runId: 'r1' })
+  // Nothing handed until the engine asks, and once it has, the start's budget is spent.
+  assert.deepEqual(handed, [30])
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+  // A start that does not reach the engine leaves nothing behind.
+  fail = true
+  await assert.rejects(f.rt.workflowRunAgain({ runId: 'r1' }), /no engine/)
+  assert.deepEqual(handed, [30, 30])
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+  // A script the model wrote itself asks first, and the card shows the Bot's default.
+  delete f.state.bots.bot.workflowBudget
+  const own = { name: 'workflow', agent: f.agent('chat'), callId: 'own-1', arguments: { script, meta: { name: 'Look' }, run_in_background: true } }
+  assert.equal((await f.decide(own)).kind, 'ask')
+  assert.equal('workflow' in (f.rt.workflowRunCallDetail('chat', 'own-1') ?? {}), false)
+  f.state.bots.bot.workflowBudget = 50
+  assert.equal((await f.decide({ ...own, callId: 'own-2' })).kind, 'ask')
+  assert.equal(f.rt.workflowRunCallDetail('chat', 'own-2').workflow.budget, 50)
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), 50)
+  // A call that comes back, refused or run, takes its budget with it.
+  f.decide({ ...own, callId: 'own-3' })
+  f.result({ ...own, callId: 'own-3' }, { isError: true, error: { message: 'denied' } })
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+})
+
+test('a run stopped at its budget ends as stopped, and says the budget is why', async () => {
+  const f = fixture({ jobs: { 'job-1': 'running' }, runs: [{ id: 'r1', botId: 'bot', sessionId: 'chat', name: 'survey', status: 'running', jobId: 'job-1', at: 1000, budget: 50 }] })
+  // The engine's word that the run is at its ceiling.
+  const atBudget = (used, limit) => f.listeners('anbot-workflow/budget')[0]({ id: 'r1', meta: { name: 'survey' } }, { used, limit })
+  atBudget(60, 50)
+  let view = await f.rt.workflowRunView('r1')
+  assert.deepEqual([view.status, view.limit, view.asking.used, view.asking.limit], ['running', 50, 60, 50])
+  // A run that is over is not asked about any more.
+  await f.rt.workflowRunStop('r1')
+  f.event('chat', runEnd('r1', 'cancelled', 2000))
+  view = await f.rt.workflowRunView('r1')
+  assert.deepEqual([view.status, view.reason, view.budget, view.limit, 'asking' in view], ['cancelled', 'budget', 50, 50, false])
+  assert.equal('budgetAsk' in f.state.workflow.runs[0], false)
+  // The word of an engine about a run that is over, or one it does not keep, changes nothing.
+  atBudget(70, 50)
+  f.listeners('anbot-workflow/budget')[0]({ id: 'r-other' }, { used: 1, limit: 1 })
+  assert.equal('asking' in (await f.rt.workflowRunView('r1')), false)
 })

@@ -426,6 +426,8 @@ export function install(rt) {
     entry.status = status
     entry.endedAt = at
     if (reason !== undefined) entry.reason = reason
+    // A run that ended is no longer waiting at its budget.
+    delete entry.budgetAsk
     entry.agents = recordOf(entry).members.size
     // Growth evidence follows the run's end, in memory or indexed; it never waits.
     rt.noteGrowthRun?.(entry, at)
@@ -489,6 +491,13 @@ export function install(rt) {
   // A start the model asks for waits for the user in every Bot, whatever its permission:
   // the design has a run confirmed before it starts. A start the user asked for from the
   // interface was approved above, by its own call.
+    // A script the model wrote itself has no definition to carry a budget, so it runs under
+    // the Bot's default. The engine takes it when the run starts; the card shows it.
+    const budget = botBudgetOf(ownerOf(sessionId))
+    if (budget !== undefined) {
+      rt.workflowBudgetArm?.(sessionId, exec.callId, exec.arguments?.script, budget)
+      if (typeof exec.callId === 'string') keepFor(runDetails, key, { detail: { workflow: { budget } } })
+    }
     return { kind: 'ask', reason: `Start the workflow "${text(exec.arguments?.meta?.name) ?? 'workflow'}"` }
   })
 
@@ -536,7 +545,10 @@ export function install(rt) {
   })
 
   ctx.on('tools/result', (exec, result) => {
-    if (exec.name !== WORKFLOW_TOOL || result?.isError !== false) return
+    if (exec.name !== WORKFLOW_TOOL) return
+    // The start reached the engine, which took its budget, or it never will.
+    rt.workflowBudgetForget?.(sessionOf(exec.agent), exec.callId)
+    if (result?.isError !== false) return
     const sessionId = sessionOf(exec.agent)
     const botId = ownerOf(sessionId)
     const runId = text(result.value?.runId)
@@ -573,9 +585,10 @@ export function install(rt) {
     persist()
   })
 
-  // The `workflow_run` gate's resolved definition, for the approval card that shows it.
+  // What the `workflow` and the `workflow_run` gate resolved, for the approval card that
+  // shows it. It is of no use once the call is over.
   ctx.on('tools/result', (exec) => {
-    if (exec.name !== WORKFLOW_RUN_TOOL) return
+    if (exec.name !== WORKFLOW_TOOL && exec.name !== WORKFLOW_RUN_TOOL) return
     const key = keyOf(sessionOf(exec.agent), exec.callId)
     const kept = runDetails.get(key)
     if (kept !== undefined) {
@@ -833,13 +846,16 @@ export function install(rt) {
       throw Object.assign(new Error('This workflow run cannot be stopped here'), { code: 'bot/unavailable' })
     }
     // The job is fenced by the Session that owns it, so it is asked in that Session's name.
+    // A run stopped while it waits at its budget says that is why it stopped.
+    const atBudget = entry.budgetAsk !== undefined
+    if (atBudget) entry.reason = 'budget'
     let answer
-    try { answer = jobs.kill(entry.jobId, entry.sessionId, 'Stopped by the user') } catch { answer = 'unknown' }
+    try { answer = jobs.kill(entry.jobId, entry.sessionId, atBudget ? 'Stopped at the budget' : 'Stopped by the user') } catch { answer = 'unknown' }
     if (answer === 'requested') return summaryOf(entry)
     // The job was over already, or this process no longer knows it: the log says how it
     // really ended, and a run it does not settle was stopped all the same.
     await restore(entry, true).catch(error => rt.warn('ds-bot: workflow run %s could not be read back: %s', entry.id, error))
-    if (entry.status === 'running') settle(entry, 'cancelled', Date.now(), 'stopped')
+    if (entry.status === 'running') settle(entry, 'cancelled', Date.now(), entry.reason ?? 'stopped')
     return summaryOf(entry)
   }
   function dismiss(runId) {
@@ -964,6 +980,7 @@ export function install(rt) {
     }
     const callId = ['wf-start', randomUUID()].join('-')
     const permit = approveStart(sessionId, callId, intent)
+    rt.workflowBudgetArm?.(sessionId, callId, script, intent?.budget)
     const payload = { script, meta, ...(args !== undefined ? { args } : {}), run_in_background: true }
     const request = {
       calls: [{ type: 'tool-call', id: callId, name: WORKFLOW_TOOL, arguments: JSON.stringify(payload) }],
@@ -972,15 +989,17 @@ export function install(rt) {
     }
     const dispatch = tools.execute.bind(tools)
     let batch
+    // A start that does not reach the engine leaves no budget behind for a later one.
+    const unspent = () => { drop(permit); rt.workflowBudgetForget?.(sessionId, callId) }
     try {
       batch = await dispatch(request)
     } catch (error) {
-      drop(permit)
+      unspent()
       throw error
     }
     const outcome = batch?.results?.[0]?.result
     if (outcome === undefined || outcome.isError === true) {
-      drop(permit)
+      unspent()
       throw Object.assign(new Error(outcome?.error?.message ?? 'Could not start the workflow'), { code: 'bot/invalid' })
     }
     const startedId = text(outcome.value?.runId)
@@ -1322,5 +1341,8 @@ export function install(rt) {
     workflowChildIds: () => new Set([...records.values()].flatMap(record => [...record.members.values()].map(member => member.childId)).filter(childId => typeof childId === 'string')),
     // A start asked for from the interface: the call with that id in that Session runs without asking.
     workflowApproveStart: (sessionId, callId, definitionId) => { approveStart(sessionId, callId, definitionId === undefined ? {} : { definitionId }) },
+    // What the budget half of a run record needs from this module (workflow-budget.js).
+    workflowRunEntryOf: byId,
+    workflowRunPersist: persist,
   })
 }

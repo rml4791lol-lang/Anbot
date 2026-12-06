@@ -698,6 +698,10 @@ export function install(rt) {
         case 'workflow-run-cancel':
           await rt.load()
           return ok(readModelPayload(await rt.workflowRunStop(body.runId)))
+        // A run Anbot's engine stopped at its budget goes on under a higher ceiling (#74).
+        case 'workflow-run-continue':
+          await rt.load()
+          return ok(readModelPayload(await rt.workflowRunBudgetContinue(body)))
         case 'workflow-run-dismiss':
           await rt.load()
           return ok(rt.workflowRunDismiss(body.runId))
