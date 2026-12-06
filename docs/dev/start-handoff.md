@@ -89,3 +89,18 @@ nor another viewer's.
   the light scheme: that is why there is no light picture.
 - `app/src/start-window.mjs` reads the start page's figure once per start (`figurePicture`); a
   start page whose picture cannot be read hands nothing over and the windows simply cross-fade.
+- **The trail's stars are SVG elements, which have no `hidden` property.** The import's star was
+  hidden that way and stayed: a fourth, dim star at the left of the trail on every start of
+  three stages, visible in the recorded frames. `placeTrail` sets the attribute, which
+  `start.css` hides (`test/start-page.test.mjs`).
+- **The copy's drop lands on the import's star.** Its target was looked up under a selector of
+  the tabs that are gone, so it always went to the ring's arc.
+- **Where she rests is the layout plus the 45 px the stage sits lower without a card.** A card
+  holds the stage up and the pond small for about a second after it is answered, and the
+  hand-off comes at once then: the figure was parked below her at her full size. The start page
+  now brings the stage down when the hand-off begins, and the director says where she is once
+  the stage is still (a bounded wait, under the main process's fallback of 800 ms). This was
+  found by reading the code; no recording of a hand-off behind a card was made.
+- **A hand-off signal that comes after the page was let go parks nothing** (`entrance.js`): a
+  figure parked then would stand over a page that already came in, with no go left to take it
+  away.
