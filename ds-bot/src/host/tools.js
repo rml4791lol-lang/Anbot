@@ -1219,12 +1219,14 @@ export function install(rt) {
         const workDir = args.work_dir ? await rt.cleanWorkDir(args.work_dir) : undefined
         const name = String(args.name ?? '').trim()
         await rt.approveFolder(exec, { path: workDir, who: { en: `the new Bot ${name}`, zh: `新 Bot ${name} ` } })
-        // Without a named model the team's default applies; without one the new Bot
-        // takes its creator's: the DSH default may be a provider that has no key, and
-        // then the new Bot fails on its first reply.
+        // Without a named model the team's default applies: the team's own pick, else the
+        // default of the route the package brings while that model can run. Without either
+        // the new Bot takes its creator's: the DSH default may be a provider that has no
+        // key, and then the new Bot fails on its first reply.
         const creator = callerBot(exec)
-        const served = new Set((await rt.catalog()).filter(entry => entry.needsKey !== true && rt.isLocalAgentRef?.(entry.ref) !== true).map(entry => entry.ref))
-        const fallback = [state.prefs.defaultBotModel, creator?.model].find(ref => ref && served.has(ref))
+        const entries = await rt.catalog()
+        const served = new Set(entries.filter(entry => entry.needsKey !== true && rt.isLocalAgentRef?.(entry.ref) !== true).map(entry => entry.ref))
+        const fallback = [state.prefs.defaultBotModel, rt.builtinBotDefault?.(entries), creator?.model].find(ref => ref && served.has(ref))
         const model = args.model || fallback
         const bot = await rt.createBot({ ...args, avatar: avatar === undefined ? undefined : { image: avatar }, model, workDir, effort: args.effort, section: args.section, createdBy: creator?.id, skillShortlist: args.skills, spec: args.spec }, self)
         return `Created ${bot.name}${workDir ? `, working in ${workDir}` : ''}. It is greeting the user now.`

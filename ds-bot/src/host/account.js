@@ -24,6 +24,7 @@ export const ACCOUNT_REFS = Object.freeze({
 const REQUEST_TIMEOUT_MS = 15_000
 const ACCOUNT_CACHE_MS = 30_000
 const MAX_MODELS = 500
+const MAX_MODEL_ID = 200
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 
@@ -40,18 +41,23 @@ function serviceOrigin(value) {
   throw invalid('The account service address must be an https:// address, except for a local test server')
 }
 
+// A model id is one word: an id is put into a ref and shown wherever the model is named.
+const modelId = value => (typeof value === 'string' ? value.trim() : '')
+const isModelId = id => id !== '' && id.length <= MAX_MODEL_ID && !/[\s\p{C}]/u.test(id)
+
 const accountModels = (value, defaultModel) => {
   if (value === undefined) return undefined
   if (!Array.isArray(value)) throw invalid('The account configuration lists its models as an array of ids')
   const models = []
   for (const entry of value) {
-    const id = typeof entry === 'string' ? entry.trim() : ''
-    if (id === '') throw invalid('The account configuration lists its models as an array of ids')
+    const id = modelId(entry)
+    if (!isModelId(id)) throw invalid('The account configuration lists its models as an array of ids')
     if (!models.includes(id)) models.push(id)
   }
-  const kept = models.slice(0, MAX_MODELS)
-  if (!kept.includes(defaultModel)) throw invalid('The default model must be one of the listed models')
-  return kept
+  if (models.length === 0) throw invalid('The account configuration lists no models')
+  if (!models.includes(defaultModel)) throw invalid('The default model must be one of the listed models')
+  // The default comes first, and is kept wherever it stands in the list.
+  return [defaultModel, ...models.filter(id => id !== defaultModel)].slice(0, MAX_MODELS)
 }
 
 // The packaged config as it travels: { name, baseUrl, defaultModel, models? }. A missing
@@ -64,8 +70,9 @@ export function accountConfig(value) {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) throw invalid('The account configuration is not an object')
   const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : ''
   if (name === '') throw invalid('The account configuration needs a name')
-  const defaultModel = typeof body.defaultModel === 'string' ? body.defaultModel.trim() : ''
+  const defaultModel = modelId(body.defaultModel)
   if (defaultModel === '') throw invalid('The account configuration needs a default model')
+  if (!isModelId(defaultModel)) throw invalid('The default model must be a single model id of at most 200 characters, without spaces')
   const models = accountModels(body.models, defaultModel)
   return { name, baseUrl: serviceOrigin(body.baseUrl), defaultModel, ...(models === undefined ? {} : { models }) }
 }
@@ -345,8 +352,12 @@ export function install(rt) {
       // The address is recorded as it is for a route a sign-in makes, so that the sign-in only
       // brings the key. Where the record cannot be written, the sign-in makes the route anew,
       // as it does for any route whose address is not recorded.
-      session.route = config.baseUrl
-      await writeStored(ACCOUNT_REFS.route, session.route).catch(() => {})
+      try {
+        await writeStored(ACCOUNT_REFS.route, config.baseUrl)
+        session.route = config.baseUrl
+      } catch (error) {
+        rt.warn?.('anbot: the address of the account route was not recorded: %s', error?.message ?? error)
+      }
     })()
     return builtinRoute
   }

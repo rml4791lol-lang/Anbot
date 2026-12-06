@@ -35349,6 +35349,8 @@ function ModelGroupList({ groups, current: current2, currentId, defaultModel, on
         },
         (0, import_react22.createElement)("span", { className: "bt-menu-label" }, nameOf(model)),
         model.ref === defaultModel ? (0, import_react22.createElement)("span", { className: "bt-menu-hint" }, t("Default")) : null,
+        // A model its route lists without a key cannot run until the key is set.
+        model.needsKey === true ? (0, import_react22.createElement)("span", { className: "bt-menu-hint" }, t("Needs an API key")) : null,
         (0, import_react22.createElement)("span", { className: "bt-model-tick", "aria-hidden": true }, model.ref === current2 ? (0, import_react22.createElement)(CheckIcon) : null)
       )) : null
     );

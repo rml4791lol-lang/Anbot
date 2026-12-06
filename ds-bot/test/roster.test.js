@@ -1725,6 +1725,19 @@ test('create_bot inherits the creator’s model when no team default is set', as
   assert.equal((await botNamed('Inherited')).model, 'deepseek/deepseek-v4-pro')
 })
 
+test('create_bot takes the default model of the route the package brings before its creator’s, while that model can run', async (t) => {
+  const { stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
+  t.after(stop)
+  // What the account module answers for a route whose default model needs no key.
+  rt.builtinBotDefault = entries => (entries.some(entry => entry.ref === 'deepseek/deepseek-v4-flash' && entry.needsKey !== true) ? 'deepseek/deepseek-v4-flash' : undefined)
+  assert.match(await createBotAs('Builtin'), /^Created Builtin/)
+  assert.equal((await botNamed('Builtin')).model, 'deepseek/deepseek-v4-flash')
+  // The team's own pick still comes first.
+  rt.state.prefs.defaultBotModel = 'deepseek/deepseek-v4-pro'
+  assert.match(await createBotAs('Picked'), /^Created Picked/)
+  assert.equal((await botNamed('Picked')).model, 'deepseek/deepseek-v4-pro')
+})
+
 test('set-prefs stores a served default model, clears it, and refuses an unknown one', async (t) => {
   const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
   t.after(stop)

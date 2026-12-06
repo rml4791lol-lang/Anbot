@@ -6,21 +6,26 @@ import { join } from 'node:path'
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 const MAX_MODELS = 500
+const MAX_MODEL_ID = 200
 
 const bad = message => Object.assign(new Error(message), { code: 'account/config' })
+
+// The same rules as the Host's own reading of the configuration (ds-bot/src/host/account.js).
+const modelId = value => (typeof value === 'string' ? value.trim() : '')
+const isModelId = id => id !== '' && id.length <= MAX_MODEL_ID && !/[\s\p{C}]/u.test(id)
 
 function modelsOf(value, defaultModel) {
   if (value === undefined) return undefined
   if (!Array.isArray(value)) throw bad('The account configuration lists its models as an array of ids')
   const models = []
   for (const entry of value) {
-    const id = typeof entry === 'string' ? entry.trim() : ''
-    if (id === '') throw bad('The account configuration lists its models as an array of ids')
+    const id = modelId(entry)
+    if (!isModelId(id)) throw bad('The account configuration lists its models as an array of ids')
     if (!models.includes(id)) models.push(id)
   }
-  const kept = models.slice(0, MAX_MODELS)
-  if (!kept.includes(defaultModel)) throw bad('The default model must be one of the listed models')
-  return kept
+  if (models.length === 0) throw bad('The account configuration lists no models')
+  if (!models.includes(defaultModel)) throw bad('The default model must be one of the listed models')
+  return [defaultModel, ...models.filter(id => id !== defaultModel)].slice(0, MAX_MODELS)
 }
 
 export function accountConfigPath({ packaged = false, resourcesPath = '', appDir = '' } = {}) {
@@ -33,8 +38,9 @@ export function parseAccountConfig(text) {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) throw bad('The account configuration is not an object')
   const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : ''
   if (name === '') throw bad('The account configuration needs a name')
-  const defaultModel = typeof body.defaultModel === 'string' ? body.defaultModel.trim() : ''
+  const defaultModel = modelId(body.defaultModel)
   if (defaultModel === '') throw bad('The account configuration needs a default model')
+  if (!isModelId(defaultModel)) throw bad('The default model must be a single model id of at most 200 characters, without spaces')
   const models = modelsOf(body.models, defaultModel)
   const textUrl = typeof body.baseUrl === 'string' ? body.baseUrl.trim() : ''
   let url

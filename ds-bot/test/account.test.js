@@ -103,19 +103,25 @@ function makeRt(services) {
   return rt
 }
 
-async function accountSetup(t, { config = {}, legacyCreate = false, keylessListsNothing = false } = {}) {
+// `beforeInstall` may change the stand-in DSH; `afterInstall` runs before anything else gets a
+// turn, so a test can join a call the install itself makes.
+async function accountSetup(t, { config = {}, legacyCreate = false, keylessListsNothing = false, beforeInstall, afterInstall } = {}) {
   const account = await startMockAccount({ legacyCreate })
   // A test may close the service itself to see a host that cannot reach it.
   t.after(() => account.close().catch(() => {}))
   process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url, ...config })
   t.after(() => { delete process.env.ANBOT_ACCOUNT })
   const dsh = makeServices({ keylessListsNothing })
+  beforeInstall?.(dsh)
   const rt = makeRt(dsh.services)
   installAccount(rt)
+  afterInstall?.(rt)
   return { account, rt, ...dsh }
 }
 
 const providerOf = async rt => (await rt.providersView()).providers.find(provider => provider.id === ACCOUNT_PROVIDER)
+const routeAdds = writes => writes.filter(([ns, ops]) => ns === 'llm-pi-ai' && ops.some(op => op.op === 'set' && op.path.join('.') === `providers.${ACCOUNT_PROVIDER}`))
+const routeWarnings = rt => rt.warned.filter(args => /account route/.test(String(args[0])))
 // Waits for the mock to hold a request, which is a moment the test cannot time itself.
 const until = async (condition) => {
   for (let i = 0; i < 400 && !condition(); i += 1) await new Promise(resolve => setTimeout(resolve, 5))
@@ -159,10 +165,24 @@ test('the models a configuration lists are trimmed, de-duplicated and kept to 50
   assert.equal('models' in accountConfig(base), false)
   const many = Array.from({ length: 501 }, (_, index) => `m${index}`)
   assert.equal(accountConfig({ ...base, defaultModel: 'm0', models: many }).models.length, 500)
+  // The default is kept wherever it stands in the list, and comes first.
+  const late = accountConfig({ ...base, defaultModel: 'm500', models: many })
+  assert.deepEqual([late.models[0], late.models.length, late.models.includes('m0')], ['m500', 500, true])
+  assert.throws(() => accountConfig({ ...base, models: [] }), /lists no models/)
   assert.throws(() => accountConfig({ ...base, models: 'm1' }), /lists its models as an array of ids/)
   assert.throws(() => accountConfig({ ...base, models: ['m1', ''] }), /lists its models as an array of ids/)
   assert.throws(() => accountConfig({ ...base, models: ['m1', 7] }), /lists its models as an array of ids/)
   assert.throws(() => accountConfig({ ...base, models: ['m2'] }), /The default model must be one of the listed models/)
+})
+
+test('a model id is one plain word of at most 200 characters, and so is the default model', () => {
+  const base = { name: 'Anbot', baseUrl: 'https://account.example', defaultModel: 'm1' }
+  const word = 'm'.repeat(200)
+  assert.deepEqual(accountConfig({ ...base, models: [word, 'm1'] }), { ...base, models: ['m1', word] })
+  for (const id of ['m 1', 'm\t1', 'm\n1', 'm\u00001', 'm\u200b1', 'm'.repeat(201)]) {
+    assert.throws(() => accountConfig({ ...base, models: ['m1', id] }), /lists its models as an array of ids/, JSON.stringify(id))
+    assert.throws(() => accountConfig({ ...base, defaultModel: id, models: [id] }), /single model id/, JSON.stringify(id))
+  }
 })
 
 test('before a sign-in nothing is set up and the status says so', async (t) => {
@@ -213,14 +233,48 @@ test('a configuration that lists models brings the route before a sign-in, witho
   assert.deepEqual(listed.filter(entry => entry.provider === ACCOUNT_PROVIDER).map(entry => [entry.ref, entry.needsKey !== true]), models.map(id => [`${ACCOUNT_PROVIDER}/${id}`, true]))
 })
 
+const MODELS = ['account-model-1', 'account-model-2']
+
 test('the built-in route is added once', async (t) => {
-  const { rt, writes } = await accountSetup(t, { config: { models: ['account-model-1', 'account-model-2'] } })
+  const { rt, writes } = await accountSetup(t, { config: { models: MODELS } })
   await rt.ensureBuiltinRoute()
-  const adds = () => writes.filter(([ns, ops]) => ns === 'llm-pi-ai' && ops.some(op => op.op === 'set' && op.path.join('.') === `providers.${ACCOUNT_PROVIDER}`))
-  assert.equal(adds().length, 1)
+  assert.equal(routeAdds(writes).length, 1)
   await Promise.all([rt.ensureBuiltinRoute(), rt.ensureBuiltinRoute()])
-  assert.equal(adds().length, 1)
+  assert.equal(routeAdds(writes).length, 1)
   assert.equal((await rt.providersView()).providers.filter(provider => provider.id === ACCOUNT_PROVIDER).length, 1)
+})
+
+test('the route comes with the install, with no call made for it', async (t) => {
+  const { rt, writes } = await accountSetup(t, { config: { models: MODELS } })
+  await until(() => routeAdds(writes).length > 0)
+  assert.equal(routeAdds(writes).length, 1)
+  assert.equal((await rt.providersView()).providers.filter(provider => provider.id === ACCOUNT_PROVIDER).length, 1)
+  assert.deepEqual(routeWarnings(rt), [])
+})
+
+test('calls made while the install\'s own is still on join it', async (t) => {
+  const joined = []
+  const { writes } = await accountSetup(t, { config: { models: MODELS }, afterInstall: rt => joined.push(rt.ensureBuiltinRoute(), rt.ensureBuiltinRoute()) })
+  await Promise.all(joined)
+  assert.equal(routeAdds(writes).length, 1)
+})
+
+test('where the address cannot be recorded the route is still brought, and the lack is warned of', async (t) => {
+  // A window that cannot write this record.
+  const { rt, store } = await accountSetup(t, {
+    config: { models: MODELS },
+    beforeInstall: (dsh) => {
+      const set = dsh.services.credentials.set
+      dsh.services.credentials.set = async (ref, value) => {
+        if (ref === ACCOUNT_REFS.route) throw new Error('the store is read-only')
+        return set(ref, value)
+      }
+    },
+  })
+  await rt.ensureBuiltinRoute()
+  assert.deepEqual((await providerOf(rt))?.declaredModels.map(model => model.id), MODELS)
+  assert.equal(store.has(ACCOUNT_REFS.route), false)
+  assert.deepEqual(routeWarnings(rt).map(args => String(args[1])), ['the store is read-only'])
 })
 
 test('a sign-in keys the route the configuration brought instead of adding another', async (t) => {

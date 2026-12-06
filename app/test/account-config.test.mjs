@@ -37,12 +37,24 @@ test('a good config is normalized; a missing one is nothing; a bad one is refuse
 
 test('the models a configuration lists are parsed, de-duplicated and checked against the default', () => {
   const base = { name: 'Anbot', baseUrl: 'https://account.example', defaultModel: 'm1' }
-  assert.deepEqual(parseAccountConfig(JSON.stringify({ ...base, models: [' m1 ', 'm2', 'm1'] })), { ...base, models: ['m1', 'm2'] })
-  assert.equal('models' in parseAccountConfig(JSON.stringify(base)), false)
-  assert.throws(() => parseAccountConfig(JSON.stringify({ ...base, models: 'm1' })), /lists its models as an array of ids/)
-  assert.throws(() => parseAccountConfig(JSON.stringify({ ...base, models: ['m1', ''] })), /lists its models as an array of ids/)
-  assert.throws(() => parseAccountConfig(JSON.stringify({ ...base, models: ['m1', 7] })), /lists its models as an array of ids/)
-  assert.throws(() => parseAccountConfig(JSON.stringify({ ...base, models: ['m2'] })), /The default model must be one of the listed models/)
+  const of = value => parseAccountConfig(JSON.stringify({ ...base, ...value }))
+  assert.deepEqual(of({ models: [' m1 ', 'm2', 'm1'] }), { ...base, models: ['m1', 'm2'] })
+  assert.equal('models' in of({}), false)
+  // The default comes first, and is kept wherever it stands in the list.
+  const many = Array.from({ length: 501 }, (_, index) => `m${index}`)
+  const late = of({ defaultModel: 'm500', models: many })
+  assert.deepEqual([late.models[0], late.models.length, late.models.includes('m0')], ['m500', 500, true])
+  assert.throws(() => of({ models: [] }), /lists no models/)
+  assert.throws(() => of({ models: 'm1' }), /lists its models as an array of ids/)
+  assert.throws(() => of({ models: ['m1', ''] }), /lists its models as an array of ids/)
+  assert.throws(() => of({ models: ['m1', 7] }), /lists its models as an array of ids/)
+  assert.throws(() => of({ models: ['m2'] }), /The default model must be one of the listed models/)
+  // A model id is one word of at most 200 characters, and so is the default model.
+  assert.deepEqual(of({ models: ['m'.repeat(200), 'm1'] }), { ...base, models: ['m1', 'm'.repeat(200)] })
+  for (const id of ['m 1', 'm\t1', 'm\n1', 'm\u00001', 'm\u200b1', 'm'.repeat(201)]) {
+    assert.throws(() => of({ models: ['m1', id] }), /lists its models as an array of ids/, JSON.stringify(id))
+    assert.throws(() => of({ defaultModel: id, models: [id] }), /single model id/, JSON.stringify(id))
+  }
 })
 
 test('the only value the Host sees is ANBOT_ACCOUNT, the normalized JSON', () => {

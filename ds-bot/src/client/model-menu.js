@@ -295,6 +295,8 @@ export function ModelGroupList({ groups, current, currentId, defaultModel, onPic
       },
       h('span', { className: 'bt-menu-label' }, nameOf(model)),
       model.ref === defaultModel ? h('span', { className: 'bt-menu-hint' }, t('Default')) : null,
+      // A model its route lists without a key cannot run until the key is set.
+      model.needsKey === true ? h('span', { className: 'bt-menu-hint' }, t('Needs an API key')) : null,
       h('span', { className: 'bt-model-tick', 'aria-hidden': true }, model.ref === current ? h(CheckIcon) : null))) : null)
   })
 }
