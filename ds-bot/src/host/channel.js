@@ -143,6 +143,8 @@ export function install(rt) {
         ...(tail ? { lastAt: tail.lastAt, preview: tail.preview } : {}),
         // A lead's six acceptance facts (#112); false for every professional Bot.
         leadAccepted: rt.leadAcceptanceOf?.(bot.id)?.accepted === true,
+        // "New" (#98): a Bot that came from a draft no Goal has given a task yet.
+        ...(rt.isNewBot?.(bot.id) === true ? { isNew: true } : {}),
       }
     }),
     // `sessionId` is the group's own Session's current part, `ownParts` its earlier
@@ -158,6 +160,9 @@ export function install(rt) {
     exchangeTurns: state.exchangeTurns,
     questions: publicCards(state.questions),
     views: publicCards(state.views),
+    // Bot drafts by id (#98). The card in a chat reads its record here, so it follows
+    // proposed → created / dropped instead of showing fixed text.
+    proposals: rt.proposalsView?.() ?? {},
     closedCards: state.closedCards ?? {},
     // Aside answers of each Bot's current part, newest first. Not part of the
     // model-visible history; earlier parts send their cards on their own pages.
@@ -808,6 +813,19 @@ export function install(rt) {
           await rt.bootstrap()
           const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model: body.model, effort: body.effort, workDir: body.workDir, section: body.section, sectionId: body.sectionId, skillShortlist: body.skills, agentPreset: body.agentPreset, preset: body.preset, spec: body.spec, category: body.category, managers: body.managers })
           return ok(bot)
+        }
+        // The draft card's two actions, which only the user can press (#98): user-channel
+        // calls, never a Bot tool. Agree is also the user's approval of what the card asked
+        // for: a working folder of its own, a local agent.
+        case 'proposal-agree': {
+          await rt.load()
+          if (typeof body.id !== 'string' || body.id.trim() === '') return fail('Name the draft to agree to', 'bot/invalid')
+          return ok(readModelPayload(await rt.agreeProposal(body.id.trim())))
+        }
+        case 'proposal-drop': {
+          await rt.load()
+          if (typeof body.id !== 'string' || body.id.trim() === '') return fail('Name the draft to drop', 'bot/invalid')
+          return ok(readModelPayload(await rt.dropProposal(body.id.trim())))
         }
         case 'agent-presets':
           return ok(await rt.agentPresetChoices())
