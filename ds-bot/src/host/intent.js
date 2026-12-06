@@ -2,11 +2,13 @@
 // message in Anbot's or a lead's private chat before the Bot's turn starts. It says
 // whether the message is ordinary conversation or a task, and for a task writes the
 // six fixed fields the lead will work from. The reader has no tools and never acts.
-// Its result is one `intent` session event (a card for a task), a record in
+// Its result is one `plugin:anbot/intent` session record (a card for a task), a record in
 // `state.intents`, and a daily token cap over the real usage of its calls.
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { BlockAssembler } from '@deepseek-ai/dsh-llm'
+import * as dshSession from '@deepseek-ai/dsh-session'
+import { INTENT_CORRECTION_RECORD, INTENT_RECORD } from './constants.js'
 import { own } from './store.js'
 import { headOf, splitRef, textOf } from './text.js'
 
@@ -203,23 +205,25 @@ export function install(rt) {
     return route
   }
 
+  // Both lines are plugin records, which DSH marks ignorable as it writes them, so a start
+  // still reads the chat back. A line that cannot be written is missed, never the turn.
   async function record(session, type, entry) {
+    if (session === undefined || typeof dshSession.appendPluginRecord !== 'function') return
     try {
-      return session?.append?.(type, entry)
+      dshSession.appendPluginRecord(session, type, entry)
     } catch (error) {
       rt.warn?.('ds-bot: the intent record did not reach the session: %s', error)
-      return undefined
     }
   }
 
   // The reader runs before the user message is committed to the log, so the `intent`
-  // event waits for that message and lands right after it: the card reads below the
+  // record waits for that message and lands right after it: the card reads below the
   // message it reads. Appending inside a session listener is refused, hence the
   // microtask; a turn that ends without the message still keeps the line at its end.
   const held = new Map()
   const release = (session, entry) => {
     queueMicrotask(() => {
-      try { session.append('intent', entry) } catch (error) {
+      try { dshSession.appendPluginRecord?.(session, INTENT_RECORD, entry) } catch (error) {
         rt.warn?.('ds-bot: the held intent record did not reach the session: %s', error)
       }
     })
@@ -439,7 +443,7 @@ export function install(rt) {
     const at = Date.now()
     let agent
     try { agent = await rt.resolveAgent?.(intent.sessionId) } catch { agent = undefined }
-    await record(agent?.session, 'intent-correction', { intentId: id, text: correction, at })
+    await record(agent?.session, INTENT_CORRECTION_RECORD, { intentId: id, text: correction, at })
     await save(true)
     return { intent: intentView(intent), correction: { text: correction, at } }
   }
