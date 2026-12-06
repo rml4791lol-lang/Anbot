@@ -143,6 +143,31 @@ test('API-created Bots retain a non-user creator across persistence and receive 
   await assert.rejects(rt.updateBot(bot.id, { browserGrants: [] }, API_ACTOR), /Only the user/)
 })
 
+test('the default workflow budget of a Bot is a whole token count, and only the user sets it', async (t) => {
+  const { call, stop } = start()
+  t.after(stop)
+  const team = (await call('state', {})).value
+  const main = team.bots.find(bot => bot.id === team.mainBotId)
+  assert.equal(main.workflowBudget, undefined)
+  assert.equal((await call('update-bot', { id: main.id, workflowBudget: 50_000 })).ok, true)
+  assert.equal(rt.botOf(main.id).workflowBudget, 50_000)
+  // Left out of a later change, the saved value stays; null removes it.
+  assert.equal((await call('update-bot', { id: main.id, role: 'Chief of Staff' })).ok, true)
+  assert.equal(rt.botOf(main.id).workflowBudget, 50_000)
+  assert.equal((await call('update-bot', { id: main.id, workflowBudget: null })).ok, true)
+  assert.equal(rt.botOf(main.id).workflowBudget, undefined)
+  // What is not a whole positive token count is refused and changes nothing.
+  for (const value of [0, -1, 2.5, 'many', false]) {
+    const answer = await call('update-bot', { id: main.id, workflowBudget: value })
+    assert.equal(answer.ok, false, String(value))
+    assert.equal(answer.error?.code, 'bot/invalid')
+    assert.equal(rt.botOf(main.id).workflowBudget, undefined)
+  }
+  // A Bot does not raise the limit its own temporary scripts run under.
+  await assert.rejects(rt.updateBot(main.id, { workflowBudget: 1 }, main.id), /Only the user/)
+  assert.equal(rt.botOf(main.id).workflowBudget, undefined)
+})
+
 test('the first Main Bot takes the default model by itself and sends no model-written hello; a later change greets neither', async (t) => {
   const { call, stop, sent, selected } = start(undefined, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
   t.after(stop)
