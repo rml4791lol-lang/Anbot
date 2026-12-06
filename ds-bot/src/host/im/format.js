@@ -1,6 +1,9 @@
 // Outbound text for IM platforms. Bots write Markdown; each platform adapter turns it
 // into what the platform renders (Telegram HTML) or plain text, and cuts it at the
 // platform's per-message limit without breaking inside a code fence when it can help it.
+// A dsh-ui card (a layered reply, #162) has no renderer here: its fence goes out as the
+// text it reads as.
+import { dshUiMarkdown, dshUiRead, isDshUi } from '../../shared/dsh-ui-text.js'
 
 const escapeHtml = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -73,7 +76,7 @@ const inlineTablePlain = line => withCodeSpans(line, code => code, stripInlineFo
 // can keep it whole; the rest splits on blank lines.
 function blocks(markdown) {
   const out = []
-  const lines = String(markdown).split('\n')
+  const lines = readable(markdown).split('\n')
   let at = 0
   let buffer = []
   const flush = () => {
@@ -97,6 +100,28 @@ function blocks(markdown) {
   }
   flush()
   return out
+}
+
+// A dsh-ui fence that stands on its own line and closes with a line of its own marker is
+// a card: it is replaced by the text it reads as. A fence inside a list item, or one
+// that never closes, stays as written, with every other fence.
+function readable(markdown) {
+  const lines = String(markdown).split('\n')
+  const out = []
+  for (let at = 0; at < lines.length; at += 1) {
+    const fence = /^(`{3,}|~{3,})(\S*)[ \t]*$/.exec(lines[at])
+    if (fence === null || !isDshUi(fence[2])) {
+      out.push(lines[at])
+      continue
+    }
+    const close = new RegExp(`^ {0,3}${fence[1][0]}{${fence[1].length},}[ \t]*$`)
+    let end = at + 1
+    while (end < lines.length && !close.test(lines[end])) end += 1
+    const read = dshUiRead(lines.slice(at + 1, end).join('\n')) ?? []
+    if (read.length > 0) out.push(...dshUiMarkdown(read).split('\n'))
+    at = end
+  }
+  return out.join('\n')
 }
 
 const codeHtmlOpen = lang => lang ? `<pre><code class="language-${escapeHtml(lang)}">` : '<pre><code>'
@@ -308,7 +333,7 @@ export function chunkMarkdown(markdown, limit) {
   // Trim before cutting, so the first chunk cannot open and the last cannot close on
   // a blank line. A message that is only whitespace has nothing to send: it returns
   // no chunk, the same as an empty string.
-  let rest = withoutBlankEdges(String(markdown ?? ''))
+  let rest = withoutBlankEdges(readable(String(markdown ?? '')))
   if (rest.trim() === '') return chunks
   while (rest !== '') {
     if (points(rest) <= limit) { chunks.push(rest); break }
