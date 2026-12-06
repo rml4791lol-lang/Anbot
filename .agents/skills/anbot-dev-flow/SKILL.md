@@ -14,7 +14,7 @@ description: 在 Anbot 仓库里把一个功能从 issue 做到合并：对账�
 - **规格定了才开工。** 普通 bug 可以直接开 issue；安全问题不开公开 issue，走仓库 Security 页的 Report a vulnerability。功能的新想法先在 Discussions 里讨论，维护者认可后再开 `enhancement` issue，并在 issue 里写几句打算怎么做。开工前把 issue 指派给自己、写「我来做」。带 `maintainer` 的等维护者回复，别人认领的不碰。
 - **停下来问维护者的只有下面这些**，其余的在 issue 定下后一路做到合并：
   - 产品方向；改已定的设计（`docs/plans/`、`ARCHITECTURE_DECISIONS.md`）；改协作规则（`AGENTS.md`、`CONTRIBUTING.md`、`CONTRIBUTING.zh.md`）；发版和架构。
-  - 界面改动的确认（维护者 2026-12-06 改）：可点原型先一起给负责人看，实现不等确认、接着做；PR 里带截图，负责人事后看成品，被否的重做。
+  - 界面改动的确认（维护者 2026-12-06 改）：可点原型先一起给负责人看，实现不等确认、接着做；PR 里带截图，负责人事后看成品，被否的重做。验收有两种：负责人确认原型不再卡任何一步；合并仍要总指挥对着原型验收实现——实现符合原型，测试、客户端构建检查和 lint 通过，独立评审通过，没验收的不合。（两种验收是总指挥定，负责人可改）
   - 打 tag 和发 Release、对外发布内容、删文件、改仓库以外的东西、换自己用的模型或供应商、运行会启动或替换已安装应用的脚本（如 `app/scripts/check-packed.mjs`、`app/scripts/install-local.sh`）。
   - 装 hooks 时 `scripts/install-hooks.sh` 退出 1：别的工具已经设了 hooks 路径。停下，不用 `--force` 硬换。
 - **不碰用户自己的数据**：不把测试或脚本指向 `~/.dsh`、`~/.anbot`、`~/.ds-bot` 或桌面应用的数据目录。测试用 mock 模型 `ds-bot/dev/mock-llm.mjs`，数据放 `.dsh-test-<name>/`。
