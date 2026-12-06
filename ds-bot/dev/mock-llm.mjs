@@ -363,7 +363,7 @@ function decide(body) {
   // goes along with the choice, without another card.
   if (userText.startsWith('[genui-action]')) {
     let chosen = ''
-    try { chosen = JSON.parse(/Component data: (\{.*\})/s.exec(userText)[1])?.selected?.[0] ?? '' } catch {}
+    try { chosen = JSON.parse(/(?:Component data|组件数据): (\{.*\})/s.exec(userText)[1])?.selected?.[0] ?? '' } catch {}
     return [text(chosen ? `好，就按「${chosen}」办。` : '好，我照着你点的办。')]
   }
   // "长任务" keeps stepping when a Bot message splices into its turn (a relayed

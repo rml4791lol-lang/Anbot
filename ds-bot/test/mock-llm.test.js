@@ -167,7 +167,13 @@ test('分层卡 replies with plain sentences and one dsh-ui fence', async (t) =>
 // it like a Bot that goes along with the choice, without another card.
 test('a [genui-action] message is answered with the choice the card sent', async (t) => {
   const url = await startMock(t)
-  const action = '[genui-action] decide. The user just triggered this action "decide" in the interface. Carry it out using the component data, then reply with an updated dsh-ui fence. Component data: {"question":"选一个，我照着做","selected":["A 先补缺的 3 个"],"mode":"single"}'
-  const out = await call(url, [{ role: 'user', content: action }])
-  assert.deepEqual([out.text, out.tools], ['好，就按「A 先补缺的 3 个」办。', []])
+  // The renderer writes the message in the reader's language: English, or Chinese on a
+  // Chinese desk.
+  for (const action of [
+    '[genui-action] decide. The user just triggered this action "decide" in the interface. Carry it out using the component data, then reply with an updated dsh-ui fence. Component data: ',
+    '[genui-action] decide。用户刚刚在界面中触发了动作 "decide"，请根据组件数据执行相应操作，并用 dsh-ui 输出更新后的界面。 组件数据: ',
+  ]) {
+    const out = await call(url, [{ role: 'user', content: action + '{"question":"选一个，我照着做","selected":["A 先补缺的 3 个"],"mode":"single"}' }])
+    assert.deepEqual([out.text, out.tools], ['好，就按「A 先补缺的 3 个」办。', []], action.slice(0, 30))
+  }
 })
