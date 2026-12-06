@@ -306,6 +306,11 @@ export function install(rt) {
         models: config.models.map(id => ({ id })),
         askKey: true,
       })
+      // The address is recorded as it is for a route a sign-in makes, so that the sign-in only
+      // brings the key. Where the record cannot be written, the sign-in makes the route anew,
+      // as it does for any route whose address is not recorded.
+      session.route = config.baseUrl
+      await writeStored(ACCOUNT_REFS.route, session.route).catch(() => {})
     })()
     return builtinRoute
   }

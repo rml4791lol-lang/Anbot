@@ -192,7 +192,9 @@ test('a configuration that lists models brings the route before a sign-in, witho
   assert.equal(provider.name, 'Test account')
   assert.deepEqual(provider.declaredModels.map(model => model.id), models)
   assert.deepEqual(provider.key, { configured: false, writable: true })
-  assert.equal(store.size, 0)
+  // Nothing of a session is kept: only the route's address, as for a route a sign-in makes.
+  assert.equal(store.size, 1)
+  assert.equal(store.has(ACCOUNT_REFS.route), true)
   // The declared models stand in for the listing DSH cannot make without a key.
   const catalog = await rt.catalog({ fresh: true })
   assert.deepEqual(catalog.filter(entry => entry.needsKey).map(entry => entry.ref), models.map(id => `${ACCOUNT_PROVIDER}/${id}`))
@@ -217,8 +219,10 @@ test('the built-in route is added once', async (t) => {
 })
 
 test('a sign-in keys the route the configuration brought instead of adding another', async (t) => {
-  const { rt, store, writes } = await accountSetup(t, { config: { models: ['account-model-1', 'account-model-2'] } })
+  const { rt, store, writes, account } = await accountSetup(t, { config: { models: ['account-model-1', 'account-model-2'] } })
   await rt.ensureBuiltinRoute()
+  // The route is recorded as made for this address, as a sign-in's own route is.
+  assert.equal(store.get(ACCOUNT_REFS.route), account.url)
   const before = writes.length
   const status = await rt.accountSignIn(SIGN_IN)
   assert.equal(status.ready, true)
