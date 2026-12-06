@@ -24,10 +24,12 @@ use another free local port.
   `bot-card` in `src/host/channel.js` is read-only and answers `bot/not-found`.
 - **Tasks.** One row per task assigned to the Bot: `key` is goal:stage:task, `route`
   and `stage` are their titles, `state` is the task's own status.
-- **Evidence.** All evidence on those tasks, newest first. A done task's records are
-  `passed` (check); a record made before its stage's latest `rework` event is
-  `returned` (cross); anything else is `waiting` (no icon). A record without `at`
-  sorts last and waits.
+- **Evidence.** All evidence on those tasks, newest first, each row with a `role` from
+  `evidenceRoleOf` in `src/shared/left-column.js`, the rule the lead page uses. A
+  record the stage's verification names is `passed` (check); the Bot's own words
+  (`state` `reported`) are `said` (the word "Said", listed but not counted); a record
+  of a task on `needs-review`, or of a stage sent back for rework, is `failed` (cross);
+  the rest is `none`. A record without `at` sorts last.
 - **Skills.** The names in `bot.skillShortlist`, in its order; an unreadable shortlist
   gives `[]`.
 - **Its own words.** `rt.chatTail(rt.chatOf(id))?.preview`. A tail still being filled
@@ -37,10 +39,22 @@ use another free local port.
   present the card returns its `Grade` object.
 - **Archive.** `setFlags(id, { archived })` in `src/host/roster.js` sets the flag on a
   professional Bot; a Main Bot is refused. `Restore` is the same call with false. The
-  sidebar's Archived tier already followed the flag.
+  sidebar's Archived tier already followed the flag. An archived Bot takes no new work:
+  a group round never calls it, and an `@` that names it leaves a notice
+  (`reason: 'archived'`, `takesWork` / `noteArchivedCalls` in `src/host/groups.js`);
+  `delegate_work` and `note_bot` refuse it; a Goal stage does not hand it a task.
+  Once restored, it is called again like any other member.
 - **Page.** `src/client/index.js` registers one `main` key per professional Bot,
   `bot:<id>`, like `lead:<id>`; the sidebar row opens it. `BotRow` opens a card for any
-  non-Main Bot and keeps Main Bots on their own conversation.
+  non-Main Bot and keeps Main Bots on their own conversation. The card is read again on
+  each roster revision (`useBotCard(botId, actions, revision)`) and keeps what it read
+  until the new read lands, so a Goal that moved on reaches a card that stays open.
+- **Registered keys.** A page is registered a beat after the roster lists its Bot.
+  `openLead` and `openBot` select the key only when `panelRegistered(ctx, key)` in
+  `src/client/main-panel.js` says so; a lead's page then goes back to the conversation
+  and a Bot's card opens the Bot's conversation, where selecting an unregistered key
+  would throw inside DSH. On the narrow rail the row's action is wrapped in
+  `navigate`, which closes the floating drawer.
 - **Actions.** `Tell {lead}` opens the first manager's chat through `tellAbout`: it
   retains the manager's Session, asks DSH's input service to append `About {name}:` to
   the draft, then opens the chat; the panel goes away because `openSession` leaves it.
@@ -48,12 +62,18 @@ use another free local port.
 
 ## Verify
 - `test/bot-card.test.js`: Goal and manager scope, task order and statuses, evidence
-  order and the three verdicts, empty fields, shortlist names, `said` with and without
+  order and the four roles, empty fields, shortlist names, `said` with and without
   a tail, grade with and without the read model, unknown Bot, archive and restore.
 - `test/bot-card-page.test.js`: header with one and several managers, grade circle,
-  tabs and the settings form, tasks and evidence rows, eight-then-all evidence,
+  tabs and the settings form, tasks and evidence rows, eight-then-all evidence, only
+  the Bot's own words not counted, the card read again when the roster moves on,
   archived banner and Restore, archive asks once, Tell, no dex entry, empty card,
   read cancelled on unmount.
+- `test/main-panel.test.js`: `panelRegistered`, and that both openers keep the guard.
+- `test/sidebar-switch.test.js`: the floating drawer closes for a lead's page and a
+  Bot's card.
+- `test/group-goal.test.js`, `test/bot-messages.test.js`: an archived member takes no
+  new work, and is called again once restored.
 - `test/sidebar-pyramid.test.js`: a professional Bot's row opens its card.
 - Pictures in `docs/design/screenshots/bot-card/`: `app-card-working-dark.png`,
   `app-card-settings-dark.png`, `app-card-archived-dark.png`, `app-card-light.png`,
