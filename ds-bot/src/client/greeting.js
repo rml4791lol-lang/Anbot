@@ -4,9 +4,10 @@
 // and the line under it shows what the host is doing, step by step, until the models and the
 // quota are set up. "Use my own model" shows the model card as it was. Once the Bot can run,
 // its chat opens on the same hello with three ways to start (`Home`): local text, no model call.
-// Both belong to the conversation nothing was said in yet. DSH keeps the composer in the middle
-// of such a conversation, so greeting and composer are centred together there; the first message
-// takes the greeting away in the frame the composer moves down.
+// The way into the sign-in is shown whatever the conversation holds; the home greeting and the
+// card that says the setup is done belong to the conversation nothing was said in yet. DSH keeps
+// the composer in the middle of such a conversation, so greeting and composer are centred
+// together there; the first message takes the greeting away in the frame the composer moves down.
 import { createElement as h, useEffect, useState, useSyncExternalStore } from 'react'
 import { hostText, language, t } from './i18n.js'
 import { CloseIcon } from './icons.js'
@@ -84,9 +85,6 @@ const chip = (label, run) => h('button', { type: 'button', className: 'bt-model-
 const starterOf = (actions, sessionId) => (text) => chip(text, () => actions.draftPrompt?.(sessionId, text))
 // The greeting and the composer share a seat; a dock in that seat is centred with the composer.
 const SEAT = { className: 'bt-model-dock', 'data-seat': 'home' }
-const HOME = "Hi, I'm {name}. Tell me what you want to get done."
-const TEAM = 'I have a team of Bots that do the work for you.'
-const WORKBENCH = 'Open the workbench'
 
 // `blank`: whether nothing was said in the conversation yet. The sign-in is shown either way;
 // the card that says the setup is done belongs to the blank conversation alone.
@@ -228,7 +226,7 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
       line(false, h(StarCluster, { count: index + 1, running: true }), h('span', { className: 'bt-greet-now' }, t(STEP_WORDS[STEP_ORDER[index]]))))
   }
   if (stage === 'issue') {
-    return h('div', { className: 'bt-model-dock' },
+    return h('div', SEAT,
       line(true, h(StarCluster, { count: 3 }), h('span', { className: 'bt-greet-now' }, t('The models could not be set up'))),
       bubble(t('You are signed in, but the models and the quota did not get set up.'), h('span', { className: 'bt-greet-reason' }, error || hostText(status.reason ?? ''))),
       chips(
@@ -249,7 +247,7 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
     chips(
       starter(t('Look something up for me')),
       starter(t('Create a Bot that writes my copy')),
-      chip(t(WORKBENCH), () => actions.selectPanel?.('workbench'))))
+      chip(t('Open the workbench'), () => actions.selectPanel?.('workbench'))))
 }
 
 // The first Main Bot's chat once it can run, while nothing was said in it: its mark, who it
@@ -259,12 +257,12 @@ export function Home({ bot, sessionId, actions }) {
   return h('div', SEAT,
     h('div', { className: 'bt-home' },
       h(BotMark, { bot, size: 44 }),
-      h('div', { className: 'bt-home-hello' }, t(HOME, { name: bot.name })),
-      h('div', { className: 'bt-home-line' }, t(TEAM)),
+      h('div', { className: 'bt-home-hello' }, t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name })),
+      h('div', { className: 'bt-home-line' }, t('I have a team of Bots that do the work for you.')),
       h('div', { className: 'bt-model-chips bt-home-chips', role: 'group', 'aria-label': t('Next step') },
         starter(t('Look something up for me')),
         starter(t('Create a Bot that writes my copy')),
-        chip(t(WORKBENCH), () => actions.selectPanel?.('workbench')))))
+        chip(t('Open the workbench'), () => actions.selectPanel?.('workbench')))))
 }
 
 export const GREETING_CSS = `

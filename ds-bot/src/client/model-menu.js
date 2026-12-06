@@ -621,7 +621,13 @@ export function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   // first Main Bot on the account's route.
   useEffect(() => { if (shown && (!bot?.model || (main && onAccount))) void actions.accountStore?.read() }, [shown, sessionId, Boolean(bot?.model), main, onAccount])
   const models = modelsFor(roster.models)
-  const lost = Boolean(bot?.model) && !models.some(model => model.ref === bot.model)
+  // The Bot's own model: among the models a pick offers, or in the list of the local agent it
+  // runs on, which is no pick for any other Bot.
+  const ownModel = models.find(model => model.ref === bot?.model) ?? modelsFor(roster.models, bot?.model).find(model => model.ref === bot?.model)
+  // DSH lists no model of a route whose key is missing, so the catalog cannot tell whether the
+  // account's model is gone. The account's status can: the route is there while it declares models.
+  const routeKept = onAccount && (account?.modelCount ?? 0) > 0
+  const lost = Boolean(bot?.model) && !routeKept && ownModel === undefined
   // What DSH says of the Session it hands this slot: a conversation nothing was said in yet
   // is blank, and the first message flips `promptAttempted` before it is durable. The greeting
   // belongs to that conversation alone, so it leaves in the render the composer moves down.
@@ -631,8 +637,9 @@ export function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId)
   useEffect(() => { if (greetNow) setGreeting(true) }, [greetNow])
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null
-  // A local agent that is gone gets the repair card; picking a model here would change what it runs on.
-  if (isLocalRoute(bot.model)) return null
+  // A local agent that is gone gets the repair card; picking a model here would change what it
+  // runs on. One that is there is a model the Bot can run on, and its chat opens as any other.
+  if (isLocalRoute(bot.model) && lost) return null
   // While the account's status is still being read, the first Main Bot without a model waits,
   // and so does the one on the account's route: its chat may open on the greeting.
   if (account?.pending === true && main && (!bot.model || onAccount)) return null
@@ -642,13 +649,14 @@ export function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   }
   // A model whose provider has no API key fails every turn, so it is no choice.
   const usable = models.filter(model => !model.needsKey)
-  const chosen = models.find(model => model.ref === bot.model)
+  const chosen = ownModel
   // The missing key is taken here, through the host, only while no model can run: for a Bot
   // without a model, for the first one that needs a key; for the first Main Bot whose chat
   // has nothing said in it, for its own model when that is the one without a key. A chat
   // that has a turn has the failed turn to say what is missing. Where the host says nothing
   // of the Session, the chat is taken as one nothing was said in.
-  const firstChat = main && (session === undefined || blank) && (bot.parts ?? []).length === 0
+  const unsaid = (session === undefined || session === null || blank) && bot.lastAt === undefined
+  const firstChat = main && unsaid && (bot.parts ?? []).length === 0
   const keyFor = usable.length === 0 && actions.setProviderKey
     ? (firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find(model => model.needsKey) : undefined)
     : undefined
