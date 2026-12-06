@@ -34,6 +34,10 @@
 //   调用 workflow {…} (dsh-tool-workflow, verbatim like any 调用 <tool>; a refused start is
 //   answered 工作流没启动：<why>, the job's finish 工作流跑完了：<status>) · 跑工作流 (SURVEY) ·
 //   跑长工作流 (LONG) · 跑评审工作流 (REVIEW, five phases), all from workflow-scripts.mjs
+//   帮我建一个写文案的 Bot (list_bots, then propose_bot: a draft card, never a create at
+//   once; 归 X 管 names the lead). A change on that card is the user's own line, "<part>: <text>"
+//   in English or Chinese (revise_bot_proposal, only the part named), or 叫 X, 归 X 管
+//   (call it X, put it under X); only a chat that already holds a draft reads it as one.
 //   A message with a file (a long Bot message as a file, a file the user sent): the Bot
 //   reads the saved path, then says how many lines it read and how the file ends.
 // Memory panel: a summary restating the entries; asks 记住|remember X, 团队记住 X,
@@ -103,6 +107,19 @@ const STEP_LINES = ['目录看完了，一共 12 个文件，开始整理。', '
 const WRITTEN_CALL = '我先看一下目录。\n<tool_call>\n<function=pwsh>\n<parameter=command>\nGet-ChildItem\n</parameter>\n</function>\n</tool_call>'
 // The intent reader's task wording: anything the mock's command set treats as work.
 const INTENT_TASK = /(?:转告|插话|排队|派活|分步|群发|建群|改群|删群|跑工作流|跑长工作流|跑评审工作流|调用|记住|忘掉|回忆|看群|查记录|查锚点|查第|查能力|上下文里有|长文|卡片|视图|要密钥|搜索|进目录|看网页|慢慢做|慢慢说|想想|思考|独立检查|帮我|请把|整理|汇报|研究|安排|交给|制作|生成|翻译|修复|优化|设计|创建|新建|做|写|查|找|建|改|发)|(?:delegate|write|build|make|research|send|fix|translate|create|report|organize|assign|plan)/i
+// A Bot asked for in words (#98): a verb, an optional 一个/个, the job, then Bot, 机器人 or
+// 帮手. A sentence that also names the Bot (叫 X) belongs to the create rule.
+const BOT_ASKED = /(?:建|做|加|来|想要|需要)\s*(?:一个|个|一名)?\s*([^，,。\n]{1,30}?)\s*(?:的)?\s*(?:bot|机器人|帮手)/iu
+// The parts of a draft card (#98) by the label the client writes into the user's line,
+// English and Chinese; the third is the field of propose_bot that holds the part.
+const DRAFT_PARTS = [
+  ['Name', '名字', 'name'], ['Lead', '归谁管', 'leads'], ['Does', '做什么', 'spec.domain'], ['Does not', '不做什么', 'spec.notResponsible'],
+  ['What counts as done', '怎么算做好', 'spec.dod'], ['Its model', '用什么', 'model'], ['Skills', '技能', 'skills'], ['Why this way', '为什么', 'why'],
+  ['First order', '第一单', 'task.0'], ['Second order', '第二单', 'task.1'], ['Inputs', '需要的输入', 'spec.inputs'], ['Deliverables', '交付物', 'spec.deliverables'],
+  ['Escalation', '交回给人', 'spec.escalation'], ['Stop rules', '停止规则', 'spec.stopRules'],
+]
+// The name a draft takes from the job it was asked for.
+const DRAFT_NAMES = [[/文案|写作|校对|内容/u, '笔杆'], [/竞品|调研|研究|情报|盯/u, '线人'], [/代码|测试|修复|开发/u, '补丁']]
 // Deterministic filler that grows a conversation by about `chars` characters.
 const filler = (chars, tag) => Array.from({ length: Math.ceil(chars / 20) }, (_, index) => `${tag}第${index + 1}段：这是一段用来撑长上下文的测试文字。`).join('').slice(0, chars)
 const isResults = message => Array.isArray(message?.content) && message.content.some(block => block.type === 'tool_result')
@@ -232,6 +249,8 @@ function decide(body) {
     if (structure && used?.name === 'read_browser') {
       return [text(`读到的结果（前 ${Number(structure[1] ?? 40)} 行）：\n\n~~~~text\n${resultText.split('\n').slice(0, Number(structure[1] ?? 40)).join('\n')}\n~~~~`)]
     }
+    // A Bot asked for in words (#98): the team read, the draft follows.
+    if (used?.name === 'list_bots' && botAsked(asked) && tools.has('propose_bot')) return [tool('propose_bot', draftOf(asked, resultText, me))]
     // Secret cards: a key already there is echoed at once; a card ends the turn.
     // The note after the card can ride in the same message as the card's tool result.
     if (used?.name === 'request_secret') {
@@ -257,6 +276,9 @@ function decide(body) {
         const name = used.input.name
         return [text(`${name} 已就位。`), tool('delegate_work', { to: name, goal: `用户刚让我建了你。请用三条要点回我：你打算先做什么、需要用户提供什么、第一周节奏。没有的写“尚未聊过”。` })]
       }
+      // The draft card (#98) shows the outcome itself; the words say it once.
+      case 'propose_bot': return [text(resultText.startsWith('Proposed') ? '草案在卡片上了：你看哪里要改，同意了我再建。' : `没提成草案：${resultText.slice(0, 200)}`)]
+      case 'revise_bot_proposal': return [text(/^(?:Revised|Nothing changed)/u.test(resultText) ? `草案改好了，卡上记着改了什么：${resultText.slice(0, 200)}` : `没改成：${resultText.slice(0, 200)}`)]
       case 'message_bot':
       case 'delegate_work': return [text((used.input.deliver_to ?? used.input.reply_to) === 'user' ? `去 ${used.input.to} 的对话框看它说吧。` : '我已经把需求转过去了，有结果我马上告诉你。')]
       case 'note_bot': return [text(`已给 ${used.input.to} 留了静默备注。`)]
@@ -568,6 +590,18 @@ function decide(body) {
   if ((match = /^\[(?:Reply from|Work(?:\s+#W\d+)? completed by) ([^\]·]+?)(?: · [^\n]*)?\]/.exec(userText))) {
     return [text(`${match[1]} 回话了：目标和截止时间都还没和你聊过，它没法凭空开工。`), tool('ask_user', { question: '下一步怎么走？', detail: '没有目标之前它只能空转。', options: ['现在告诉我目标', '先去跟它聊', '先搁着'] })]
   }
+  // A Bot asked for in words, no name given (#98): a draft card, never a create at once.
+  // Anbot reads the team first, so the draft can say who leads the new Bot.
+  if (botAsked(userText) && isMain && tools.has('propose_bot')) {
+    return [text('我先看看团队里谁能带它，再给你一份草案。'), tool('list_bots', {})]
+  }
+  // A change made on the draft card (#98) is the user's own line. Only a chat that already
+  // holds a draft reads it as one.
+  const draft = tools.has('revise_bot_proposal') ? lastDraft(messages) : undefined
+  if (draft !== undefined) {
+    const patch = draftPatch(userText, draft)
+    if (patch !== null) return [text('好，我按这句改草案。'), tool('revise_bot_proposal', patch)]
+  }
   if ((match = /(?:创建|创|建|新建|create)\s*(?:一个|个)?\s*(?:叫|名为)?\s*[「“"]?([^」”"\s，,。]+?)[」”"]?\s*(?:的)?\s*bot/i.exec(userText)) && isMain && tools.has('create_bot')) {
     const name = match[1].replace(/^(一个|个)/, '')
     // The brief is what the user wrote. A Session's first message carries DSH's first-step
@@ -694,6 +728,71 @@ function decide(body) {
     return [think('用户想让我认真想一下。先拆成三件事：目标、约束、下一步。'), text('想了一下，建议分三步走：先定目标，再看约束，最后定下一步。')]
   }
   return [text(`收到：${userText.slice(0, 60)}`), text('还有别的要我盯的吗？')]
+}
+
+// Whether a message asks for a Bot in words, without naming one.
+const botAsked = said => BOT_ASKED.test(said) && !/叫|名为/u.test(said)
+
+// The draft for a Bot asked for in words (#98): what a Bot needs, written from the job in
+// the sentence. The lead is the one the sentence names (归 X 管), else the first other Main
+// Bot of the team list_bots has just shown. A name is given only while nobody on the team
+// has it.
+function draftOf(asked, roster, me) {
+  const team = roster.split('\n').map(line => /^- (.+?)(?: \(([^()]*)\))?(?: — .*)?$/u.exec(line)).filter(Boolean)
+    .map(([, name, tags]) => [name, (tags ?? '').split(', ')])
+  const mains = team.filter(([, tags]) => tags.includes('Main Bot'))
+  const lead = /归\s*(\S+?)\s*管/u.exec(asked)?.[1]
+    ?? (mains.find(([name, tags]) => name !== me && !tags.includes('you')) ?? mains[0])?.[0] ?? me
+  const job = BOT_ASKED.exec(asked)?.[1]?.trim() ?? '日常事务'
+  const named = DRAFT_NAMES.find(([pattern]) => pattern.test(job))?.[1]
+  return {
+    ...(named === undefined || team.some(([name]) => name === named) ? {} : { name: named }),
+    leads: [lead],
+    spec: {
+      domain: `${job}：按用户给的目标规划、执行、复盘。`,
+      notResponsible: `不接${job}以外的活，也不替别的 Bot 改它们的东西。`,
+      inputs: '用户给的目标和素材',
+      deliverables: '一份可发布的成果和一份工作记录',
+      dod: '每一单都有验收记录，用户说过可以才算完成',
+      escalation: '涉及价格或对外承诺时交回用户',
+      stopRules: '素材不全时先停下来说明',
+    },
+    why: '这个岗位每天固定要跑，单独一个 Bot 更稳，也不占别人的档期。',
+    first_tasks: [
+      { task: `把${job}手头现有的材料理一遍`, done: '列出现有材料、缺口和下一步', evidence: '清单文件在工作文件夹里' },
+      { task: `先做${job}的第一件小事`, done: '用户看过并说可以', evidence: '交付文件和工作记录' },
+    ],
+  }
+}
+
+// The draft proposed in this chat: the input of its last propose_bot call.
+const lastDraft = messages => [...messages].reverse()
+  .find(m => m.role === 'assistant' && Array.isArray(m.content) && m.content.some(b => b.type === 'tool_use' && b.name === 'propose_bot'))
+  ?.content.find(b => b.type === 'tool_use' && b.name === 'propose_bot')?.input
+
+// What a change made on the card moves: the fields of revise_bot_proposal, or null when the
+// line names no part of the draft.
+function draftPatch(said, draft) {
+  const line = /^(.+?)\s*[:：]\s*([\s\S]+)$/u.exec(said)
+  // While another draft waits in the same chat, the line names it: `Lead of "X": …`, `「X」的归谁管：…`.
+  const label = line?.[1].trim().replace(/^「[^「」\n]+」的/u, '').replace(/\s+of\s+"[^"\n]+"$/u, '')
+  const part = line === null ? undefined : DRAFT_PARTS.find(([en, zh]) => [en, zh].includes(label))
+  if (part !== undefined) {
+    const value = line[2].trim()
+    const [field, at] = part[2].split('.')
+    if (field === 'spec') return { spec: { [at]: value } }
+    if (field === 'task') return draft?.first_tasks?.length === 2 ? { first_tasks: draft.first_tasks.map((order, index) => (String(index) === at ? { ...order, task: value } : order)) } : null
+    if (field === 'leads') return { leads: [value] }
+    if (field === 'skills') return { skills: value.split(/\s*[,，、]\s*/u).filter(Boolean).map(name => ({ name, purpose: '草案里点名的技能' })) }
+    return { [field]: value }
+  }
+  // A sentence in the user's words: a new name, another lead. A sentence that creates a
+  // named Bot is the create rule's own.
+  if (/创建|新建/i.test(said)) return null
+  const name = /叫\s*([^\s，,。]+)/u.exec(said)?.[1] ?? /call it\s+([^\s,，]+)/i.exec(said)?.[1]
+  const lead = /归\s*([^\s，,。]+?)\s*管/u.exec(said)?.[1] ?? /under\s+([^\s,，]+)/i.exec(said)?.[1]
+  return name === undefined && lead === undefined ? null
+    : { ...(name === undefined ? {} : { name }), ...(lead === undefined ? {} : { leads: [lead] }) }
 }
 
 // The intent reader's answer: chat for anything without work wording, else the fixed
