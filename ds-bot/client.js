@@ -47947,14 +47947,19 @@ function evidenceRoleOf(row, task, stage) {
   if (verification?.state === "verified" && (verification.evidenceIds ?? Object.values(verification.checkEvidence ?? {})).includes(row?.id)) return "passed";
   return stage?.status === "active" && stage.feedback !== void 0 || task?.status === "needs-review" ? "failed" : "none";
 }
-function nodeOf(goal, stage, index, facts2) {
-  const tasks = (Array.isArray(stage.tasks) ? stage.tasks : []).map((task) => ({
+function taskNode(task, goal, stage, facts2) {
+  const report = facts2.reports?.[`goal:${goal.id}:${stage.id}:${task.id}`];
+  return {
     id: task.id,
     botId: task.botId,
     task: task.task,
     status: task.status,
-    ...task.evidence !== void 0 ? { evidence: task.evidence } : {}
-  }));
+    ...task.evidence !== void 0 ? { evidence: task.evidence } : {},
+    ...report === void 0 ? {} : { report }
+  };
+}
+function nodeOf(goal, stage, index, facts2) {
+  const tasks = (Array.isArray(stage.tasks) ? stage.tasks : []).map((task) => taskNode(task, goal, stage, facts2));
   const verification = stage.verification;
   const evidence = tasks.flatMap((task) => (Array.isArray(task.evidence) ? task.evidence : []).map((row) => ({ ...row, role: evidenceRoleOf(row, task, stage) }))).slice().sort((a, b) => (b?.at ?? 0) - (a?.at ?? 0));
   return {
@@ -47973,13 +47978,7 @@ function routeOf2(goal, facts2 = {}) {
   const list2 = Array.isArray(goal.stages) ? goal.stages : [];
   const nodes = list2.map((stage, index) => nodeOf(goal, stage, index, facts2));
   const stages = list2.map((stage, index) => {
-    const tasks = (Array.isArray(stage.tasks) ? stage.tasks : []).map((task) => ({
-      id: task.id,
-      botId: task.botId,
-      task: task.task,
-      status: task.status,
-      ...task.evidence !== void 0 ? { evidence: task.evidence } : {}
-    }));
+    const tasks = (Array.isArray(stage.tasks) ? stage.tasks : []).map((task) => taskNode(task, goal, stage, facts2));
     return {
       id: stage.id,
       title: stage.title,

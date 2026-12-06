@@ -286,20 +286,35 @@ export function install(rt) {
   }
   const tooLong = text => `Not sent: the message has ${text.length} characters, more than ${MESSAGE_INLINE_MAX}, and this DeepSeek Harness cannot send it as a file. Write it to a file in your working folder and send its path instead.`
 
-  const acceptanceBlock = (checks, acceptance) => {
-    if ((!Array.isArray(checks) || checks.length === 0) && acceptance === '') return ''
-    const lines = ['', '', '[Acceptance]']
-    if (acceptance !== '') lines.push(acceptance)
-    if (Array.isArray(checks) && checks.length > 0) {
-      lines.push('Run every required check in this work and leave executed evidence. A reply without matching evidence is sent back as rework.')
-      for (const check of checks) {
-        if (check.kind === 'command') lines.push(`- ${check.id} command: ${check.command} (exit ${check.expect?.exitCode ?? 0})`)
-        else if (check.kind === 'artifact') lines.push(`- ${check.id} artifact: ${check.path}${check.expect?.digest ? ` (digest ${check.expect.digest})` : ''}`)
-        else if (check.kind === 'diff') lines.push(`- ${check.id} diff: ${check.path}${check.expect?.digest ? ` (digest ${check.expect.digest})` : ''}`)
+  // The ticket beside the goal, as the receiver reads it (ADR-018). A block appears
+  // only for a field that was given.
+  const acceptanceBlock = (checks, acceptance, mandate = {}) => {
+    const evidence = mandate.evidenceRequired ?? ''
+    const scope = mandate.scope ?? ''
+    const budget = mandate.budget ?? ''
+    const typed = Array.isArray(checks) && checks.length > 0
+    if (!typed && acceptance === '' && evidence === '' && scope === '' && budget === '') return ''
+    const lines = []
+    if (typed || acceptance !== '') {
+      lines.push('', '', '[Acceptance]')
+      if (acceptance !== '') lines.push(acceptance)
+      if (typed) {
+        lines.push('Run every required check in this work and leave executed evidence. A reply without matching evidence is sent back as rework.')
+        for (const check of checks) {
+          if (check.kind === 'command') lines.push(`- ${check.id} command: ${check.command} (exit ${check.expect?.exitCode ?? 0})`)
+          else if (check.kind === 'artifact') lines.push(`- ${check.id} artifact: ${check.path}${check.expect?.digest ? ` (digest ${check.expect.digest})` : ''}`)
+          else if (check.kind === 'diff') lines.push(`- ${check.id} diff: ${check.path}${check.expect?.digest ? ` (digest ${check.expect.digest})` : ''}`)
+        }
       }
     }
+    if (evidence !== '') lines.push('', '', '[Evidence required]', evidence)
+    if (scope !== '') lines.push('', '', '[Scope]', scope)
+    if (budget !== '') lines.push('', '', '[Budget]', budget)
     return lines.join('\n')
   }
+  // Whether a ticket carries anything beside its goal.
+  const hasTicket = (checks, acceptance, mandate) => (Array.isArray(checks) && checks.length > 0)
+    || acceptance !== '' || Object.values(mandate).some(Boolean)
 
   // Work for a group stays in it: from a group Session, delegate_work calls a member there
   // exactly as an "@Name" line would, and never reaches a Bot outside the group.
@@ -369,8 +384,10 @@ export function install(rt) {
   // Dispatches a delegated work request to `target`, handling unread merging,
   // long-file attachments, busy-foreground background handoff, and live delivery.
   // Used by both `delegate_work` and `resumePausedWork` so paused delegations run
-  // through the exact same path when the user clicks Continue.
-  async function dispatchDelegation({ sender, target, text, files = [], length, fromPart, parentWork, imOrigin, toUser = false, when = 'now', request, existingWork, callerWorked = false, checks = [], acceptance = '', goalTask, intentId, expectSkills = [] }) {
+  // through the exact same path when the user clicks Continue. `mandate` is the
+  // ticket's evidence, scope and budget text; it lands on the work record.
+  async function dispatchDelegation({ sender, target, text, files = [], length, fromPart, parentWork, imOrigin, toUser = false, when = 'now', request, existingWork, callerWorked = false, checks = [], acceptance = '', mandate = {}, goalTask, intentId, expectSkills = [] }) {
+    const ticket = hasTicket(checks, acceptance, mandate)
     const chat = rt.chatOf(target.id)
     const agent = await rt.resolveAgent(chat)
     const status = rt.statusOf(target.id)
@@ -414,6 +431,7 @@ export function install(rt) {
           length: long.length,
           exchangeId,
           expectSkills,
+          ...(mandate === undefined || Object.keys(mandate).length === 0 ? {} : { mandate }),
           ...(existingWork !== undefined ? { reuseWork: true } : {}),
           ...(intentId === undefined ? {} : { intentId }),
         })
@@ -426,9 +444,9 @@ export function install(rt) {
         throw error
       }
       const ref = rt.workRefOf?.(exchangeId)
-      // The background task opens its own work record; the declared acceptance checks
-      // still belong to it, so a prose claim cannot close it.
-      if (checks.length > 0 || acceptance !== '') await rt.setWorkAcceptance?.(exchangeId, checks, acceptance)
+      // The background task opens its own work record; the ticket still belongs to
+      // it, so a prose claim cannot close it.
+      if (ticket) await rt.setWorkAcceptance?.(exchangeId, checks, acceptance, mandate)
       const asker = rt.ownsWork(sender.id, parentWork) ? rt.botOf(state.works[parentWork].from)?.name : undefined
       const notes = [
         `Delegated${ref ? ` work #${ref}` : ''} to ${target.name} in a background task while its foreground chat is busy. Its result will return automatically when done; do not poll or message back to acknowledge.`,
@@ -445,14 +463,14 @@ export function install(rt) {
     if (joins) {
       rt.forgetDelivery?.(exchangeId)
       if (!toUser) rt.mergeWorkImOrigin?.(exchangeId, imOrigin)
-      if (!toUser && (checks.length > 0 || acceptance !== '')) await rt.setWorkAcceptance?.(exchangeId, checks, acceptance)
+      if (!toUser && ticket) await rt.setWorkAcceptance?.(exchangeId, checks, acceptance, mandate)
       workRef = rt.workRefOf?.(exchangeId)
     } else if (existingWork !== undefined && !toUser) {
       existingWork.work.state = 'open'
       delete existingWork.work.paused
       void rt.save().catch(() => {})
     } else if (!toUser) {
-      const opened = await rt.openWork(exchangeId, { from: sender.id, to: target.id, parent: parentWork, goalTask, checks, acceptance, expectSkills, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), ...(intentId === undefined ? {} : { intentId }), goal: text })
+      const opened = await rt.openWork(exchangeId, { from: sender.id, to: target.id, parent: parentWork, goalTask, checks, acceptance, ...mandate, expectSkills, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), ...(intentId === undefined ? {} : { intentId }), goal: text })
       workRef = opened?.ref
     }
     if (!toUser && intentId !== undefined && (joins || existingWork !== undefined)) rt.setWorkIntent?.(exchangeId, intentId)
@@ -722,6 +740,18 @@ export function install(rt) {
         type: 'string',
         description: 'Optional human-readable done-when, sent to the receiver with the request. Typed checks are what the host enforces.',
       },
+      evidence_required: {
+        type: 'string',
+        description: 'Optional: the evidence the receiver must leave for this work, such as a command\'s output or the files it changed. The host then refuses a finished reply that leaves none, and sends it back as rework.',
+      },
+      scope: {
+        type: 'string',
+        description: 'Optional: the part of the work this ticket covers, and what is out of it.',
+      },
+      budget: {
+        type: 'string',
+        description: 'Optional: what this work may spend, in the unit you were given (for example "30 min"). Recorded on the work; nothing is stopped by it yet.',
+      },
       checks: {
         type: 'array',
         items: {
@@ -771,17 +801,35 @@ export function install(rt) {
       const when = args.when === 'queue' ? 'queue' : 'now'
       const acceptance = typeof args.acceptance === 'string' ? args.acceptance.trim() : ''
       if (acceptance.length > 2000) return 'The acceptance description is too long: at most 2000 characters.'
+      const field = (value, label, max) => {
+        const text = typeof value === 'string' ? value.trim() : ''
+        return text.length > max ? { error: `The ${label} is too long: at most ${max} characters.` } : { text }
+      }
+      const evidenceRequired = field(args.evidence_required, 'required evidence', 2000)
+      if (evidenceRequired.error !== undefined) return evidenceRequired.error
+      const scope = field(args.scope, 'scope', 2000)
+      if (scope.error !== undefined) return scope.error
+      const budget = field(args.budget, 'budget', 1000)
+      if (budget.error !== undefined) return budget.error
+      const mandate = {
+        ...(evidenceRequired.text === '' ? {} : { evidenceRequired: evidenceRequired.text }),
+        ...(scope.text === '' ? {} : { scope: scope.text }),
+        ...(budget.text === '' ? {} : { budget: budget.text }),
+      }
+      const ticketText = Object.keys(mandate).length > 0
       const expectSkills = skillNamesOf(args.expect_skills)
       const checked = normalizeAcceptanceChecks(args.checks, { field: 'acceptance checks' })
       if (checked.error !== undefined) return checked.error
       if (checked.checks.length > 0 && !checked.checks.some(check => check.required !== false)) {
         return 'At least one acceptance check must be required.'
       }
-      if (deliverTo === 'user' && checked.checks.length > 0) {
-        return 'Typed acceptance checks need deliver_to "me"; a reply directly to the user has no work record to verify.'
+      if (deliverTo === 'user' && (checked.checks.length > 0 || ticketText)) {
+        return checked.checks.length > 0 && !ticketText
+          ? 'Typed acceptance checks need deliver_to "me"; a reply directly to the user has no work record to verify.'
+          : 'A ticket needs deliver_to "me": a reply directly to the user has no work record to carry its checks, evidence, scope or budget.'
       }
-      if (room !== undefined && checked.checks.length > 0) {
-        return 'Typed acceptance checks for group work belong to group_goal, not delegate_work.'
+      if (room !== undefined && (checked.checks.length > 0 || ticketText)) {
+        return 'Typed acceptance checks and ticket fields for group work belong to group_goal, not delegate_work.'
       }
       const request = name === '' ? undefined : rt.requestIdentity({
         caller: sender.id,
@@ -793,6 +841,7 @@ export function install(rt) {
           deliver_to: deliverTo,
           when,
           ...(acceptance === '' ? {} : { acceptance }),
+          ...mandate,
           ...(checked.checks.length === 0 ? {} : { checks: checked.checks }),
           ...(expectSkills.length === 0 ? {} : { expect_skills: expectSkills }),
         },
@@ -835,7 +884,7 @@ export function install(rt) {
           if (request !== undefined) request.unsent = true
           return `Not sent: work ${loop.work?.ref ? `#${loop.work.ref}` : loop.id} between you and ${target.name} is already paused waiting for the user. Wait for the user to continue or cancel it.`
         }
-        const asked = toUser ? text : `${text}${acceptanceBlock(checked.checks, acceptance)}`
+        const asked = toUser ? text : `${text}${acceptanceBlock(checked.checks, acceptance, mandate)}`
         if (loop.pause !== undefined) {
           const long = await rt.attachLong(asked, `Work from ${sender.name}.txt`)
           if (long === undefined) { if (request !== undefined) request.unsent = true; return tooLong(text) }
@@ -847,6 +896,7 @@ export function install(rt) {
             goalTask,
             checks: checked.checks,
             acceptance,
+            ...mandate,
             ...(fromPart ? { fromPart } : {}),
             ...(imOrigin ? { imOrigin } : {}),
             ...(intentId === undefined ? {} : { intentId }),
@@ -871,7 +921,7 @@ export function install(rt) {
           }
           return `Paused work${ref} before waking ${target.name}: you and ${target.name} have completed ${loop.bounces} consecutive delegations since the user last wrote. The user can click Continue on the pause card to keep going.`
         }
-        return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, goalTask, expectSkills, ...(intentId === undefined ? {} : { intentId }) })
+        return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, mandate, goalTask, expectSkills, ...(intentId === undefined ? {} : { intentId }) })
       }
       return request === undefined ? await send() : answer(await rt.admitRequest(request, send))
     },

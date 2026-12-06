@@ -205,7 +205,13 @@ export function answerSender(rt, id, source, text, long, options = {}) {
     finalText = finalText === '' ? note : `${finalText}\n\n${note}`
     if (finalLong !== undefined) finalLong = { ...finalLong, text: `${finalLong.text}\n\n${note}`, length: (finalLong.length ?? finalLong.text.length) + note.length + 2 }
   }
+  // How the worker's turn ended goes up with the close: a turn that failed or was
+  // stopped closed its ticket as `failed` or `dropped`, never as a ready.
+  const ended = options.failure !== undefined
+    ? { failed: true, reason: options.rejectReason }
+    : options.aborted === true ? { stopped: true, reason: options.rejectReason } : {}
   const work = rt.closeWork?.(source.exchangeId, name, finalText, {
+    ...ended,
     ...(verification === undefined ? {} : { verification }),
     ...(workWorked ? { worked: true } : {}),
   })

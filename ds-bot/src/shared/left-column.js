@@ -143,17 +143,25 @@ export function evidenceRoleOf(row, task, stage) {
   return (stage?.status === 'active' && stage.feedback !== undefined) || task?.status === 'needs-review' ? 'failed' : 'none'
 }
 
-// One step on the lead page: what the stage is, how it is judged, who carries it,
-// how often it came back, what passing left and every task evidence record, newest
-// first. `note` has no host source yet, so it is not part of the node.
-function nodeOf(goal, stage, index, facts) {
-  const tasks = (Array.isArray(stage.tasks) ? stage.tasks : []).map(task => ({
+// A stage task as a node lists it. `facts.reports` holds, by the task id a ticket names,
+// the six-state report of the ticket bound to that task; a task without one has no field.
+function taskNode(task, goal, stage, facts) {
+  const report = facts.reports?.[`goal:${goal.id}:${stage.id}:${task.id}`]
+  return {
     id: task.id,
     botId: task.botId,
     task: task.task,
     status: task.status,
     ...(task.evidence !== undefined ? { evidence: task.evidence } : {}),
-  }))
+    ...(report === undefined ? {} : { report }),
+  }
+}
+
+// One step on the lead page: what the stage is, how it is judged, who carries it,
+// how often it came back, what passing left and every task evidence record, newest
+// first. `note` has no host source yet, so it is not part of the node.
+function nodeOf(goal, stage, index, facts) {
+  const tasks = (Array.isArray(stage.tasks) ? stage.tasks : []).map(task => taskNode(task, goal, stage, facts))
   const verification = stage.verification
   const evidence = tasks
     .flatMap(task => (Array.isArray(task.evidence) ? task.evidence : []).map(row => ({ ...row, role: evidenceRoleOf(row, task, stage) })))
@@ -178,13 +186,7 @@ export function routeOf(goal, facts = {}) {
   const list = Array.isArray(goal.stages) ? goal.stages : []
   const nodes = list.map((stage, index) => nodeOf(goal, stage, index, facts))
   const stages = list.map((stage, index) => {
-    const tasks = (Array.isArray(stage.tasks) ? stage.tasks : []).map(task => ({
-      id: task.id,
-      botId: task.botId,
-      task: task.task,
-      status: task.status,
-      ...(task.evidence !== undefined ? { evidence: task.evidence } : {}),
-    }))
+    const tasks = (Array.isArray(stage.tasks) ? stage.tasks : []).map(task => taskNode(task, goal, stage, facts))
     return {
       id: stage.id,
       title: stage.title,

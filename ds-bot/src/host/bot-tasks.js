@@ -779,22 +779,30 @@ export function install(rt) {
     return task.status
   }
 
-  const taskViewOf = (bot) => tasksOf(bot).map(task => ({
-    id: task.id,
-    title: task.title,
-    status: statusOf(task),
-    sessionId: task.sessionId,
-    ...(task.roomId ? { roomId: task.roomId } : {}),
-    ...(task.origin ? { origin: task.origin } : {}),
-    ...(Array.isArray(task.segments) && task.segments.length > 0 ? { parts: task.segments.map(segment => segment.sessionId) } : {}),
-    startedAt: task.startedAt,
-    updatedAt: task.updatedAt ?? task.startedAt,
-    ...(task.endedAt !== undefined ? { endedAt: task.endedAt } : {}),
-    ...(task.workDir ? { workDir: task.workDir } : {}),
-    ...(task.summary ? { summary: task.summary } : {}),
-    ...(task.error ? { error: task.error } : {}),
-    running: isActiveTask(task) && (rt.live.get(task.sessionId)?.turn !== undefined || (rt.runningJobs?.(task.sessionId)?.length ?? 0) > 0),
-  }))
+  // A task that works on a ticket carries that ticket's six-state report: live while
+  // the ticket is open, the one it closed with after.
+  const ticketReportOf = (task) => (task?.workId === undefined ? undefined : rt.workReportOf?.(task.workId))
+
+  const taskViewOf = (bot) => tasksOf(bot).map((task) => {
+    const report = ticketReportOf(task)
+    return {
+      id: task.id,
+      title: task.title,
+      status: statusOf(task),
+      sessionId: task.sessionId,
+      ...(task.roomId ? { roomId: task.roomId } : {}),
+      ...(task.origin ? { origin: task.origin } : {}),
+      ...(Array.isArray(task.segments) && task.segments.length > 0 ? { parts: task.segments.map(segment => segment.sessionId) } : {}),
+      startedAt: task.startedAt,
+      updatedAt: task.updatedAt ?? task.startedAt,
+      ...(task.endedAt !== undefined ? { endedAt: task.endedAt } : {}),
+      ...(task.workDir ? { workDir: task.workDir } : {}),
+      ...(task.summary ? { summary: task.summary } : {}),
+      ...(task.error ? { error: task.error } : {}),
+      ...(report === undefined ? {} : { report }),
+      running: isActiveTask(task) && (rt.live.get(task.sessionId)?.turn !== undefined || (rt.runningJobs?.(task.sessionId)?.length ?? 0) > 0),
+    }
+  })
 
   // Settles a task into a terminal state (`completed`, `failed`, `stopped`, `interrupted`),
   // closes any parent handoff sub-work, notifies the foreground chat via `rt.deliver`
@@ -830,7 +838,10 @@ export function install(rt) {
             : outcome === 'interrupted'
               ? `Background task "${task.title}" was interrupted by a restart.`
               : `Background task "${task.title}" was stopped.`
-        parentWork = rt.closeWork?.(task.workId, `task "${task.title}"`, resultSummary)
+        // How the task ended is how the ticket closed: a failed task a `failed`, a
+        // stopped or interrupted one `dropped`, never a ready.
+        parentWork = rt.closeWork?.(task.workId, `task "${task.title}"`, resultSummary,
+          outcome === 'failed' ? { failed: true, reason: resultSummary } : outcome === 'completed' ? undefined : { stopped: true, reason: resultSummary })
       }
 
       if (task.roomId !== undefined && outcome !== 'completed') {
@@ -2906,7 +2917,7 @@ export function install(rt) {
   // Spawns a dedicated background task (`origin: 'bot-handoff'`) for an incoming peer
   // Bot request while the target Bot's foreground chat is busy, without switching the
   // user's visible foreground session or interrupting desktop drafts/IME.
-  async function spawnBotHandoffTask(target, fromSessionId, { fromBot, fromPart, parentWork, imOrigin, text, files = [], length, exchangeId, expectSkills = [], reuseWork = false, intentId }) {
+  async function spawnBotHandoffTask(target, fromSessionId, { fromBot, fromPart, parentWork, imOrigin, text, files = [], length, exchangeId, expectSkills = [], reuseWork = false, intentId, mandate = {} }) {
     const id = newId()
     const now = Date.now()
     const title = oneLine(`From ${fromBot.name}: ${text}`, TITLE_MAX)
@@ -2929,7 +2940,7 @@ export function install(rt) {
     const prevToTaskId = prevWork?.toTaskId
     const opened = reuseWork
       ? (rt.setWorkTargetSession?.(exchangeId, sessionId, task.id), rt.resolveWork?.(exchangeId)?.work)
-      : rt.openWork?.(exchangeId, { from: fromBot.id, to: target.id, parent: parentWork, expectSkills, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), ...(intentId === undefined ? {} : { intentId }), toSession: sessionId, toTaskId: task.id, goal: text })
+      : rt.openWork?.(exchangeId, { from: fromBot.id, to: target.id, parent: parentWork, expectSkills, ...mandate, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), ...(intentId === undefined ? {} : { intentId }), toSession: sessionId, toTaskId: task.id, goal: text })
     if (reuseWork && intentId !== undefined) rt.setWorkIntent?.(exchangeId, intentId)
     const workRef = opened?.ref ?? rt.workRefOf?.(exchangeId)
     try {
