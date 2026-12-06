@@ -23,6 +23,7 @@ import * as botWorkflow from './src/host/bot-workflow.js'
 import * as workflowEngineRegistry from './src/host/workflow-engine-registry.js'
 import * as workflowRuns from './src/host/workflow-runs.js'
 import * as workflowJournal from './src/host/workflow-journal.js'
+import * as workflowEscalate from './src/host/workflow-escalate.js'
 import * as growthEvidence from './src/host/growth-evidence.js'
 import * as growthGrade from './src/host/growth-grade.js'
 import * as growthDex from './src/host/growth-dex.js'
@@ -101,9 +102,10 @@ export { name, inject } from './src/host/entry.js'
 // call before the hooks of tools do, so a closed call never reaches a card they show.
 // extraFolders answers an approval ahead of approvals, which would show it to the user.
 // workflowRuns needs nothing but the state and the log, and sits before feed and im so
-// their session/event listeners keep their place at the end of that event. The module after
-// it reads its runs (the journal and the resume) and follows it for the same reason.
-const MODULES = [diagnostics, store, skillLedger, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, turns, steer, handoffs, requests, delivery, inbox, roster, folders, privacy, agents, prompt, timeContext, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, projectRecords, siteDirectory, modules, overviewInsights, intent, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, computer, usage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowJournal, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, localAgents, webSearchGuard]
+// their session/event listeners keep their place at the end of that event. The two modules
+// after it read its runs (the journal, the questions and holes) and follow it for the same
+// reason. The questions module wraps the journal's run extras, so it comes after it.
+const MODULES = [diagnostics, store, skillLedger, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, turns, steer, handoffs, requests, delivery, inbox, roster, folders, privacy, agents, prompt, timeContext, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, projectRecords, siteDirectory, modules, overviewInsights, intent, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, computer, usage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowJournal, workflowEscalate, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, localAgents, webSearchGuard]
 
 export function apply(ctx, config = {}) {
   createRuntime(ctx, config)

@@ -111,6 +111,10 @@ export function install(rt) {
     if (role === 'task') return `[Background task · ${label}]`
     if (role === 'task-followup') return `[Follow-up from your own chat · ${label}]`
     if (role === 'task-report') return `[Background task report · ${label}${goesOn}]`
+    // A subagent of a workflow asks its Bot, or the script waits for it to fill a hole: the
+    // Bot answers and fills through its own tools, and asks the user first when unsure.
+    if (role === 'question') return `[Workflow question from “${fromName}” · answer with workflow_answer, or ask the user first]`
+    if (role === 'hole') return `[Workflow hole “${label}” in “${fromName}” · fill it with workflow_fill_hole, or ask the user first]`
     if (audience === 'user') return `[Work from ${fromName} · the user sees your reply here]`
     return `[Work${tag} from ${fromName} · reply closes work; call ask_back if blocked]`
   }
@@ -528,7 +532,7 @@ export function install(rt) {
     writeTeamBoard(bot.name, [{ bot: bot.name, kind: 'delivery', what, at: new Date().toISOString() }, ...kept].slice(0, 3))
   }
 
-  async function deliver({ fromId, fromName: senderName, pairFrom, toId, sessionId, text, role, replyTo, roomId, audience, note, exchangeId = randomUUID(), steer = false, silent = false, queue = false, wake = true, afterCancel = false, deferred = false, resumed = false, retried = false, resent = false, merged = false, abandoned = false, abandonedReason, recordExchange = true, askedBy, fromRoomId, fromPart, images = [], files = [], length, work, workRef, askWork, taskId, attemptId, imOrigin, failureRequestId }) {
+  async function deliver({ fromId, fromName: senderName, pairFrom, toId, sessionId, text, role, replyTo, roomId, audience, note, exchangeId = randomUUID(), steer = false, silent = false, queue = false, wake = true, afterCancel = false, deferred = false, resumed = false, retried = false, resent = false, merged = false, abandoned = false, abandonedReason, recordExchange = true, askedBy, fromRoomId, fromPart, images = [], files = [], length, work, workRef, askWork, taskId, attemptId, imOrigin, failureRequestId, workflowQuestion, workflowHole }) {
     // #1517: a model that writes its tool call in DSML form leaves wire tags in
     // the text it hands delivery; neither the book nor the recipient sees them.
     text = stripWireTags(text)
@@ -603,6 +607,9 @@ export function install(rt) {
       ...(askedBy ? { askedBy } : {}),
       ...(fromRoomId ? { senderRoomId: fromRoomId } : {}),
       ...(abandoned ? { abandoned: true } : {}),
+      // The question or hole a workflow run waits for, for the card its trigger draws.
+      ...(workflowQuestion ? { workflowQuestion } : {}),
+      ...(workflowHole ? { workflowHole } : {}),
     }
     const targetSessionId = sessionId ?? rt.chatOf(toId)
     // On disk before it goes out: a message the book could not keep is not sent, so none is

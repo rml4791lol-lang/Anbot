@@ -69,9 +69,9 @@ export const SECTION_COLORS = ['blue', 'orange', 'green', 'violet', 'rose']
 export const AGENT_NAME = 'DSH Agent'
 export const AGENT_SESSION_TITLE_MAX = 80
 // The team tools that exist only while their Workflow engine capability is on: the module
-// behind each adds it to the team's tools when the engine says it records, and removes it
-// when it does not (as `read_document` follows DeepSeek OCR).
-export const ENGINE_TOOLS = ['workflow_resume']
+// behind each adds it to the team's tools when the engine says it has that capability, and
+// removes it when it does not (as `read_document` follows DeepSeek OCR).
+export const ENGINE_TOOLS = ['workflow_resume', 'workflow_answer', 'workflow_fill_hole']
 // Every tool this plugin defines for Bot Sessions; tools.js registers them in
 // each Bot session's own scope. `read_browser` only exists in the Desktop
 // profile, `read_document` only while DeepSeek OCR is on, and ENGINE_TOOLS only
