@@ -901,8 +901,12 @@ function handleIpc() {
   ipcMain.on(IPC.ready, (event) => {
     if (!fromWindow(event)) return
     // The team page holds its parts for the start window; where there is none to hand over (a
-    // window the shell built anew), it goes at once.
-    if (!startWindow.ready()) event.sender.send?.(TEAM_HANDOFF_GO, { first: false })
+    // window the shell built anew), it goes at once. A window that is open but already in its
+    // hand-off (the page was loaded anew under it) keeps the page held: it is let go by that
+    // hand-off, or by the page's own fallback.
+    const open = startWindow.isOpen()
+    startWindow.ready()
+    if (!open) event.sender.send?.(TEAM_HANDOFF_GO, { first: false })
   })
   // It has parked the figure the start window hands over: the start window lets go.
   ipcMain.on(IPC.handoffReady, (event) => { if (fromWindow(event)) startWindow.teamReady() })

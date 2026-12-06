@@ -55,6 +55,10 @@ Times are from the moment the team page parks the figure.
 - A sign-in on the mock account ends with the ready card, then a failed turn: the Main Bot's own
   opening message runs on the account's model, and the mock has no model endpoint. That failure
   is the mock's, not the sign-in's.
+- `ready()` is false in two different cases: no start window is open, or one is open and cannot
+  take this hand-off (the page was loaded anew under a hand-off already under way). The shell
+  lets the page go at once only in the first case (`isOpen()`); in the second the page stays
+  held for the hand-off or for its own 5 s fallback.
 
 Pictures in `docs/design/screenshots/start/`: `app-start-window-dark.png`,
 `app-start-handoff-dark.png`, `app-start-greeting-dark.png`, `app-start-sign-in-dark.png`,
