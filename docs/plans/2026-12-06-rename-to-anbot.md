@@ -14,7 +14,7 @@
 ## 规则
 
 1. 目录和包名 `ds-bot` 改成 `an-bot`；其余名字一律用 `anbot` 一个词。
-2. 应用不碰负责人正在用的数据。只有两个例外：升级时的改名，和旧团队数据的搬；两件都只走新版本自己的逻辑，都先做备份。旧的文件夹原样留着当退路。
+2. 应用不碰负责人正在用的数据。只有两个例外：升级时的改名，和旧团队数据的搬；两件都只走新版本自己的逻辑，都先做备份。搬数据的，旧的文件夹原样留着当退路；在原地改的，动手之前先做一份能核对的备份（见「数据怎么搬」）。
 3. 旧名只留在三类地方：本表、来源说明、历史记录。由扫描脚本按名单查，名单外出现旧名就是必须修。
 4. 别人的名字和外部地址不改：DSH 自己的 `DSH_*`、域名、上游仓库的地址、别人的应用标识。
 5. 改名和产品改动分开提交；改名分支不改产品行为，三层安排不在里面。上游 DS-Bot 还用旧名，以后合并上游的改动时按改名跟踪：合并时的改名识别是 `merge.renameLimit`，本机把它调高；看 diff 时加 `-M`。
@@ -122,7 +122,7 @@
 
 | 旧名 | 新名 | 在哪 |
 |---|---|---|
-| 通信频道前缀 `ds-bot:`（2026-12-06 在 `app/src/` 数出 66 个不同的频道名） | `anbot:` | 主进程和预加载脚本 |
+| 通信频道前缀 `ds-bot:`（2026-12-06 在 `app/src/` 数出 66 个完整的频道名；另有一个拼接用的前缀 `ds-bot:app-picker-`，`app/src/preload.cjs:249` 用它拼出四个名字，这四个在主进程里各有一条，已经算在 66 里） | `anbot:` | 主进程和预加载脚本 |
 | 启动参数 `--ds-bot-origin`、`--ds-bot-caption`、`--ds-bot-material`、`--ds-bot-start` | `--anbot-*` | 主进程 |
 | 页面全局 `dsBotApp`、`dsBotStart` | `anbotApp`、`anbotStart` | 预加载脚本、页面 |
 | 样式类前缀 `dsb-`（60 个类名） | `bt-`（Anbot 现有的前缀，没有重名） | 窗口外壳的样式和脚本 |
@@ -150,7 +150,7 @@
 | 项目名（Expo slug）`dsbot` | `anbot` |
 | 链接 scheme `dsbot` | `anbot`，同时继续认 `dsbot` |
 | 链接 `dsbot://pair`、`dsbot://open` | `anbot://pair`、`anbot://open` |
-| 旧的应用标识（安卓包名、iOS 标识；带上一个仓库的名字，这里不写出来） | `io.github.rml4791lol-lang.anbot`（和桌面应用一样是自己的标识） |
+| 旧的应用标识（安卓包名、iOS 标识；带着上游作者的个人账号名，这里不写出来） | `io.github.rml4791lol-lang.anbot`（和桌面应用一样是自己的标识） |
 | 系统服务包 `…dsbot.system`、文件提供者 `….dsbot.apkprovider`、广播动作 | 换成 `…anbot.*` |
 | 通知渠道 `dsbot_needs_you`、`dsbot_replies`、`dsbot_background` | `anbot_*` |
 | 偏好文件 `dsbot_native_notifications`，图标 `ic_dsbot_notification`，路径表 `dsbot_update_paths` | `anbot_native_notifications`、`ic_anbot_notification`、`anbot_update_paths` |
@@ -165,7 +165,7 @@
 | 镜像标签 `ds-bot:test`、`ds-bot:dev-test`、`ds-bot:local`、`ds-bot:dev` | `anbot:*` |
 | 构建产物 `ds-bot-image`；任务输出 `ds_bot`、`RUN_DS_BOT` | `anbot-image`；`anbot`、`RUN_ANBOT` |
 | 编排里的服务名 `ds-bot` | `anbot` |
-| 打包文件 `ds-bot.tgz`、安装标记 `ds-bot.release` | `an-bot.tgz`、`an-bot.release`（`docker/dev-supervisor.mjs` 从安装目录 `node_modules/an-bot` 的名字推出） |
+| 打包文件 `ds-bot.tgz`、安装标记 `ds-bot.release` | `an-bot.tgz`、`an-bot.release`（`docker/dev-supervisor.mjs:65-66` 里写死的 `node_modules/ds-bot` 和 `ds-bot.release` 一起改） |
 | 标签 `agent/dsbot`、`reviewed-by/dsbot`，分类值 `dsbot` | `agent/anbot`、`reviewed-by/anbot`，`anbot`；标签在 GitHub 上就地改名，历史还挂在这 |
 
 ### 11. 用户看得见的名字
@@ -210,7 +210,7 @@
 | 情况 | 做法 |
 |---|---|
 | 从旧版本升上来的默认安装，数据还在 `~/.ds-bot` | 今天的默认位置已经是 `~/.anbot`（`app/src/place.mjs` 的 `DEFAULT_DATA_HOME`）；`defaultPlaces()` 只在 `~/.anbot` 不存在、而旧默认位置（`~/.ds-bot` 数据文件夹或 `~/DS Bot` 工作文件夹）还在时，才回退到旧位置。新版本第一次启动时，`locations.json` 记住的（`app/src/first-run.mjs` 的 `chooseLocations`）或回退到的数据目录还是 `~/.ds-bot`，而 `~/.anbot` 不存在，就用现成的搬数据逻辑（`app/src/move-data.mjs` 的 `copyData`：先在旁边拼出完整的一份，拼好了才改叫新名字）复制到 `~/.anbot`，核对清单，把 `locations.json` 改指新位置，再像「换个位置」那样自己重启。旧文件夹一个字节不动，留在原地当退路。`~/.anbot` 已经被占着就不搬，照旧用旧位置，在启动页上说一句（总指挥定，负责人可改）。 |
-| 位置不是旧默认名（用户自己选的，或升级前就已经在 `~/.anbot`） | 文件夹名字不是旧名，不搬。下面的步骤在原地做。 |
+| 位置不是旧默认名（用户自己选的，或升级前就已经在 `~/.anbot`） | 文件夹名字不是旧名，不搬，四步在原地做。原地改没有那份不动的旧文件夹当退路，所以动手之前先做同样能核对的备份（总指挥定，负责人可改）：给整个文件夹写清单；把四步会改名或改动内容的东西——`profiles/ds-bot`、Bot 浏览器的分区文件夹、名册、项目记录、位置记录、`locations.json`——各复制一份进 `archive/pre-anbot-rename-<时间>/`，逐个对清单，全对上才开始第一步。有一个对不上就什么都不改，照旧用旧名启动，在启动页上说一句。 |
 
 复制的时候同时做三件事，这是「能核对的备份」：
 
@@ -218,9 +218,11 @@
 2. 复制完逐个文件对清单，全对上才算搬完；有一个对不上就停下，不动旧文件夹。
 3. 写一页 `RESTORE.txt`，按顺序：把新文件夹挪到一边；从挪到一边的文件夹里的 `archive/pre-anbot-rename-<时间>/` 把 `locations.json` 放回外壳数据；装回上一个版本——它打开的是没动过的旧文件夹。
 
+原地改的那条路写的是原地版的 `RESTORE.txt`，按顺序：把改过名的文件夹和文件改回旧名（`profiles/anbot` 改回 `profiles/ds-bot`，Bot 浏览器的分区文件夹改回旧名）；从 `archive/pre-anbot-rename-<时间>/` 把改过内容的那几份放回原处；装回上一个版本。
+
 在改 `locations.json` 之前，先把它复制进 `archive/pre-anbot-rename-<时间>/`：退回去的时候要把它放回外壳数据（上一个版本先读它，读不到时又会先认已经存在的 `~/.anbot`）。默认安装时，真正能回去的是那个原封不动的旧文件夹——新版本不再写它；新位置这份副本（带 `archive/` 里的清单）是第二份，供核对和找回单个文件。
 
-四步改名，每步都先记进同一个 `archive/` 文件夹。第一步（配置文件夹）要提前：新版本第一次加载配置之前必须做完——搬数据的，在副本还在旁边拼的时候就改；在原地的，启动时先改再加载。`app/src/main.mjs` 的 `boot()` 一上来就建 `profiles/<PROFILE>`（`profileDir()`），晚一步就会用一个空的 `profiles/anbot` 顶掉旧的——不能等重启以后再做。其余三步仍按表里的时机做。
+四步改名在备份做完之后才做，每做一步记进同一个 `archive/` 文件夹。第一步（配置文件夹）要提前：新版本第一次加载配置之前必须做完——搬数据的，在副本还在旁边拼的时候就改；在原地的，备份做完、启动时先改再加载。`app/src/main.mjs` 的 `boot()` 一上来就建 `profiles/<PROFILE>`（`profileDir()`），晚一步就会用一个空的 `profiles/anbot` 顶掉旧的——不能等重启以后再做。其余三步仍按表里的时机做。
 
 | 步 | 做什么 | 怎么核对 |
 |---|---|---|
@@ -249,7 +251,7 @@
 
 旧团队原样保留，不重建（总指挥定，负责人可改）：搬数据的机器上，它跟着整份复制到新位置（见「数据怎么搬」）；其余机器上，它就留在原来的数据目录里。名册、每个 Bot 的设置和记忆、群、工单、目标、任务、台账、会话，全都在。Bot 的 id 不变，所以不需要新旧 id 的映射。不删任何 Bot，不建任何 Bot；第一个主 Bot 还是第一个主 Bot。
 
-把 Bot 分成三层（Anbot、负责人、专业 Bot）是产品改动，属于 Super-agent 分层表（`2026-12-06-superagent-layer.md`）：在改名之后单独做，自己带备份，做之前先给负责人看（总指挥定，负责人可改）。这个改名不建 Bot，也不改 Bot 的名字。
+把 Bot 分成三层（Anbot、负责人、专业 Bot）是产品改动，属于「Super-agent 层对表」（`docs/plans/2026-12-06-superagent-layer.md`，随 #145 进主线，这个分支上还没有）：在改名之后单独做，自己带备份，做之前先给负责人看（总指挥定，负责人可改）。这个改名不建 Bot，也不改 Bot 的名字。
 
 旧对话都还在盘子上，迁完能读。哪些要在界面上看得到、放在哪，等界面那一段定。
 
@@ -265,12 +267,12 @@
 |---|---|
 | 旧名只在扫描名单里 | 扫描脚本的规则；名单外为零 |
 | 测试、lint、冒烟全绿 | 门禁和冒烟；三个生成的文件是构建结果 |
-| 旧布局升级样本 | 用旧 `state.json`、`locations.json`、`profiles/ds-bot` 和 `ds-bot.browser.v2` 的样本升级：旧 Bot 的会话、群、工单都找得到，Bot 浏览器的标签还在；按 `RESTORE.txt` 退回去以后，上一个版本能打开没动过的旧文件夹 |
+| 旧布局升级样本 | 用旧 `state.json`、`locations.json`、`profiles/ds-bot` 和 `ds-bot.browser.v2` 的样本，在旧默认位置和自选位置各升一次：旧 Bot 的会话、群、工单都找得到，Bot 浏览器的标签还在；按 `RESTORE.txt` 退回去以后，上一个版本能打开原来的数据 |
 | 桌面端能启动并读到旧数据 | 同一份旧布局样本升级后：文件夹搬到位、清单逐个对上、Bot 浏览器的登录还在、旧对话能读 |
 | 旧团队原样搬过去 | 同一次升级里看：名册、群、工单、目标、任务、会话都还在，每个 Bot 的 id 不变 |
 | 环境变量别名 | 跑别名测试：改名后仍读到 `DSBOT_LINK_DATA`、`DS_BOT_SECRETS_PASSPHRASE`、`DS_BOT_SECRETS_PASSPHRASE_FILE` |
 | 手机端 | 新包装得上、扫得上码；`dsbot://` 的链接还能打开新应用 |
-| 退路 | 在旧数据文件夹的副本上装上一个版本，确认它打开的是这份原封不动的旧文件夹 |
+| 退路 | 搬数据的：在旧数据文件夹的副本上装上一个版本，确认它打开的是这份原封不动的旧文件夹。原地的：在数据文件夹的副本上照原地版的 `RESTORE.txt` 走一遍，装回上一个版本，确认数据文件夹和备份清单逐个对得上 |
 
 台架用的是副本，不碰任何人正在用的数据。
 
@@ -288,3 +290,4 @@
 
 - 2026-12-06：初版。总指挥起草，负责人可以改。
 - 2026-12-06：按审阅意见修：旧团队原样搬，不建也不删 Bot；补旧环境变量名单、配置名和包名、浏览器 v2 的搬法、数据搬的顺序与退路；更正频道数、安装标记和合并选项。
+- 2026-12-06：按第二轮评审意见修：原地改名的那条路也先做能核对的备份，并写原地版的 `RESTORE.txt`，验收的「退路」两条路各验一次；频道数写明是 66 个完整名字加一个拼接前缀；更正安装标记那处脚本的写法、旧应用标识带着的名字、Super-agent 层对表的标题。
