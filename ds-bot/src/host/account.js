@@ -134,16 +134,18 @@ export function install(rt) {
     }
   }
 
-  async function dropSession() {
+  // `keepToken`: the route keeps the credential Anbot made (a sign-in that expired), so the
+  // record of it stays too: the next sign-out finds it again and removes the credential.
+  async function dropSession({ keepToken = false } = {}) {
     session.access = undefined
     session.refresh = undefined
     session.email = undefined
     session.key = undefined
-    session.ownedToken = undefined
+    if (!keepToken) session.ownedToken = undefined
     account = undefined
     outageAt = 0
     lapsed = false
-    await forgetStored(Object.values(ACCOUNT_REFS))
+    await forgetStored(Object.values(ACCOUNT_REFS).filter(ref => !(keepToken && ref === ACCOUNT_REFS.token)))
   }
 
   const urlFor = path => `${config.baseUrl}${path}`
@@ -250,7 +252,10 @@ export function install(rt) {
       if (answer.status !== 200 || typeof value !== 'string' || value === '') throw refused('The account service did not set the account up')
       session.key = value
     }
-    session.ownedToken = { id, created }
+    // A credential Anbot made on an earlier sign-in is still its own to remove on a sign-out,
+    // when its record outlived the sign-in it was made in.
+    const madeHere = created || (session.ownedToken?.created === true && session.ownedToken.id === id)
+    session.ownedToken = { id, created: madeHere }
     await writeStored(ACCOUNT_REFS.token, JSON.stringify(session.ownedToken))
     return session.key
   }
@@ -416,6 +421,9 @@ export function install(rt) {
     // the service or of DSH.
     if (signingIn) return view()
     await loadSession()
+    // A window that could not write when the service refused the sign-in asks again once it
+    // can: the window that holds the team may have signed in again since.
+    if (lapsed && rt.readOnly?.() === undefined) { lapsed = false; accountAt = 0 }
     const signedIn = isSignedIn()
     // A service that could not be asked is left alone for a while, so a start without a
     // network is not one slow attempt after another.
@@ -431,9 +439,10 @@ export function install(rt) {
         // Only the service itself ends a sign-in. An app that starts before its network is
         // up, or while the service is down, keeps it and says that the account was not read.
         if (error?.kind === EXPIRED) {
-          // The route keeps its key: the credential Anbot made for it neither expires nor has
-          // a quota of its own, so the Bots go on working. Only signing out removes it.
-          if (rt.readOnly?.() === undefined) await dropSession()
+          // The route keeps its key, and the record of the credential Anbot made for it stays:
+          // the credential neither expires nor has a quota of its own, so the Bots go on
+          // working. Only signing out removes it.
+          if (rt.readOnly?.() === undefined) await dropSession({ keepToken: true })
           else { lapsed = true; accountAt = Date.now() }
         } else outageAt = Date.now()
       }

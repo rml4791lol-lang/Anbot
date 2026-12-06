@@ -219,20 +219,35 @@ test('the first choice asks for the missing API key through the host', () => {
   assert.equal(nodes(tree, node => node.props.className === 'bt-model-chips').length, 0)
 })
 
-test('a Bot whose own model has no API key is asked for that key while no model can run', () => {
-  const bot = { id: 'chief', name: 'Chief', model: 'official/pro' }
-  const opened = models => ModelChoiceDock({
+test('a first Main Bot whose own model has no API key is asked for that key while no model can run, in a chat nothing was said in', () => {
+  const chief = { id: 'chief', name: 'Chief', model: 'official/pro' }
+  const opened = (bot, models, parts = []) => ModelChoiceDock({
     sessionId: bot.id,
-    useRoster: select => select({ ready: true, byId: { chief: bot }, models }),
+    useRoster: select => select({ ready: true, byId: { [bot.id]: { ...bot, parts } }, models, mainBotIds: ['chief'] }),
     actions: { setProviderKey: () => {} },
   })
   // A turn on that model fails every time, so the key is asked for before one is tried.
-  const tree = opened(keyless)
+  const tree = opened(chief, keyless)
   assert.match(nodes(tree, node => node.props.className === 'bt-bubble')[0].children[0], /need a DeepSeek API key/)
   assert.equal(nodes(tree, node => node.type === ModelKeyCard)[0].props.model.ref, 'official/pro')
   // With a model that can run, nothing stands in the chat: the user chose the Bot's model on purpose.
-  assert.equal(opened([{ ...keyless[0], needsKey: false }, keyless[1]]), null)
-  assert.equal(opened([{ ...keyless[0] }, { ...keyless[1], needsKey: false }]), null)
+  assert.equal(opened(chief, [{ ...keyless[0], needsKey: false }, keyless[1]]), null)
+  assert.equal(opened(chief, [{ ...keyless[0] }, { ...keyless[1], needsKey: false }]), null)
+  // Another Bot, and the first Main Bot whose chat has earlier parts, have a failed turn to
+  // say what is missing.
+  assert.equal(opened({ id: 'writer', name: 'Writer', model: 'official/pro' }, keyless), null)
+  assert.equal(opened(chief, keyless, ['earlier-part']), null)
+})
+
+test('a catalog that lists nothing says neither that a model is gone nor that a key is missing', () => {
+  const bot = { id: 'chief', name: 'Chief', model: 'official/pro' }
+  const tree = ModelChoiceDock({
+    sessionId: bot.id,
+    useRoster: select => select({ ready: true, byId: { chief: bot }, models: [], mainBotIds: ['chief'] }),
+    actions: { setProviderKey: () => {} },
+  })
+  // None listed cannot tell a lost model from a slow provider.
+  assert.equal(tree, null)
 })
 
 test('the DeepSeek API key card links to the key page and says the API is billed by usage', () => {
@@ -823,6 +838,47 @@ test('the card that says the models are set up stays only until something is sai
   const again = greeting({ actions, blank: false })
   assert.ok(buttonOf(again.render(), 'Sign in to your account'))
   again.unmount()
+})
+
+test('where the account is set up, the first Main Bot on the account route opens on the greeting, not on a card for a key', async () => {
+  const status = statusOf()
+  const accountModels = [{ ref: 'anbot-account/account-model-1', provider: 'anbot-account', providerName: 'Anbot', name: 'Account Model 1', needsKey: true }]
+  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+  const views = []
+  // The sign-in was ended and the key is gone, as after a sign-out: the account's status says
+  // so, and the way back is a sign-in.
+  const opened = ({ pending = false, service = true } = {}) => {
+    const store = createAccountStore(service ? { accountStatus: async () => status } : {})
+    if (!pending) store.set(status)
+    const actions = { accountStore: store, refreshModels: async () => {}, updateBot: async () => {}, setProviderKey: () => {} }
+    const view = mount(ModelChoiceDock, {
+      sessionId: onRoute.id,
+      useRoster: select => select({ ready: true, byId: { chief: onRoute }, models: accountModels, defaultModel: accountModels[0].ref, mainBotId: 'chief' }),
+      useAccount: harnessAccount,
+      actions,
+    })
+    views.push(view)
+    return { view, tree: view.render(), store }
+  }
+  const greetingOf = tree => nodes(tree, node => node.type === Greeting)[0]
+  const keyCards = tree => nodes(tree, node => node.type === ModelKeyCard)
+  const known = opened()
+  assert.ok(greetingOf(known.tree))
+  assert.equal(keyCards(known.tree).length, 0)
+  // The status was not read yet: the chat waits rather than showing a card, then opens on the greeting.
+  const reading = opened({ pending: true })
+  assert.equal(reading.tree, null)
+  await settle()
+  assert.equal(reading.store.getSnapshot().signedIn, false)
+  const after = reading.view.render()
+  assert.ok(greetingOf(after))
+  assert.equal(keyCards(after).length, 0)
+  // A build without the account service has no sign-in to offer: there a key is the way left.
+  const none = opened({ pending: true, service: false })
+  await settle()
+  assert.equal(greetingOf(none.view.render()), undefined)
+  assert.equal(keyCards(none.view.render())[0].props.model.ref, 'anbot-account/account-model-1')
+  for (const view of views) view.unmount()
 })
 
 test('a star cluster holds up to twelve stars and twinkles the newest while work is on', () => {

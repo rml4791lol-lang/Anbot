@@ -511,8 +511,17 @@ export function install(rt) {
     delete bot.kickoff
     releasing.add(bot.id)
     await rt.save().catch((error) => { releasing.delete(bot.id); throw error })
+    // A greeting the user's own message waits behind answers that message, so the Bot's model
+    // is applied to the Session before it goes out, whoever releases the greeting (an
+    // adoption, a key that was set, a Retry): the turn runs on the model the Bot was given,
+    // not on the Session's old route. The greeting still goes out when applying fails, since
+    // a turn that fails can be retried and a message without any turn cannot.
+    const applied = () => (greeting.afterUser === true
+      ? rt.applyModel(bot).then((ref) => { if (ref === undefined) throw new Error('no model could be selected') })
+      : undefined)
+    const notApplied = (error) => rt.warn('ds-bot: model for %s not applied: %s', bot.name, error?.message ?? error)
     const send = () => { releasing.delete(bot.id); sendKickoff(bot, greeting) }
-    void rt.waitForModel(bot).then(send, send)
+    void rt.waitForModel(bot).then(applied, applied).catch(notApplied).then(send, send)
     return true
   }
 
@@ -533,18 +542,19 @@ export function install(rt) {
     if (held !== undefined && !afterUser) delete bot.kickoff
     // For a save that does not go through, as when another dsh takes the team's lock in that
     // moment: the team in memory stays the team on disk, and the next catalog adopts again.
+    // The save is asked for as required: a plain one is answered by a window that cannot
+    // write without writing anything.
     const restore = () => {
       delete bot.model
       if (held !== undefined && bot.kickoff === undefined) bot.kickoff = held
     }
-    // The model is applied to the Session before a held greeting that answers the user goes
-    // out: its turn runs on the model the Bot was given, not on the Session's old route. A
-    // greeting still goes out when applying fails, since a turn that fails can be retried and
-    // a message without any turn cannot.
-    const apply = () => rt.waitForModel(bot, ADOPT_WAIT_MS).then(() => rt.applyModel(bot))
-    return rt.save()
+    // A hello the user's message waits behind is released once the model is served, and the
+    // release applies the model to the Session first (releaseKickoff). The wait for the model
+    // is bounded: a read of the catalog awaits it.
+    const apply = () => rt.waitForModel(bot, ADOPT_WAIT_MS).then(() => (afterUser ? releaseKickoff(bot) : rt.applyModel(bot)))
+    return rt.save({ required: true })
       .catch((error) => { restore(); throw error })
-      .then(() => (afterUser ? apply().catch((error) => rt.warn('ds-bot: model for %s not applied: %s', bot.name, error?.message ?? error)).then(() => releaseKickoff(bot)) : apply()))
+      .then(apply)
       .catch(error => rt.warn('ds-bot: model for %s not applied: %s', bot.name, error?.message ?? error))
   }
 

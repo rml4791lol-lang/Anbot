@@ -35629,15 +35629,17 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   const [busy, setBusy] = (0, import_react22.useState)("");
   const [error, setError] = (0, import_react22.useState)("");
   const shown = Boolean(bot) && currentPart(bot) === sessionId && roster.ready;
+  const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId;
+  const main = bot !== void 0 && bot.id === mainId;
+  const onAccount = typeof bot?.model === "string" && bot.model.startsWith(ACCOUNT_ROUTE);
   (0, import_react22.useEffect)(() => {
     if (shown) void actions.refreshModels?.();
   }, [shown, sessionId]);
   (0, import_react22.useEffect)(() => {
-    if (shown && !bot?.model) void actions.accountStore?.read();
-  }, [shown, sessionId, Boolean(bot?.model)]);
+    if (shown && (!bot?.model || main && onAccount)) void actions.accountStore?.read();
+  }, [shown, sessionId, Boolean(bot?.model), main, onAccount]);
   const models = modelsFor(roster.models);
   const lost = Boolean(bot?.model) && !models.some((model) => model.ref === bot.model);
-  const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId;
   const blank3 = session?.blank === true && session.promptAttempted !== true && session.running !== true;
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId);
   (0, import_react22.useEffect)(() => {
@@ -35645,14 +35647,15 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   }, [greetNow]);
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null;
   if (isLocalRoute(bot.model)) return null;
-  if (account?.pending === true && !bot.model && bot.id === mainId) return null;
-  if (greeting && !lost && !own) {
+  if (account?.pending === true && main && (!bot.model || onAccount)) return null;
+  if ((greeting || greetNow) && !lost && !own) {
     return (0, import_react22.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, blank: blank3, onOwn: () => setOwn(true) });
   }
   const usable = models.filter((model) => !model.needsKey);
   const chosen = models.find((model) => model.ref === bot.model);
-  const keyFor = usable.length === 0 && actions.setProviderKey ? chosen?.needsKey ? chosen : models.find((model) => model.needsKey) : void 0;
-  if (bot.model && (!lost || models.length === 0) && chosen !== keyFor) {
+  const firstChat = main && (bot.parts ?? []).length === 0;
+  const keyFor = usable.length === 0 && actions.setProviderKey ? firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find((model) => model.needsKey) : void 0 : void 0;
+  if (bot.model && keyFor === void 0 && (!lost || models.length === 0)) {
     const home = blank3 && bot.id === mainId && (bot.parts ?? []).length === 0 && chosen !== void 0 && chosen.needsKey !== true;
     return home ? (0, import_react22.createElement)(Home, { bot, sessionId, actions }) : null;
   }
