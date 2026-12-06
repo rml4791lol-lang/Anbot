@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dshUiIm, dshUiMarkdown, dshUiRead, isDshUi } from '../src/shared/dsh-ui-text.js'
+import { actionReading, dshUiIm, dshUiMarkdown, dshUiRead, isDshUi } from '../src/shared/dsh-ui-text.js'
 import { LAYERED_CARDS } from '../dev/layered-cards.mjs'
 
 // #162: the text twin of a dsh-ui card. Where no renderer draws the card (a build without
@@ -120,4 +120,25 @@ test('the same lines for IM: markdown lines as text, verbatim lines as a code bl
 test('the fence language is recognized the way the renderer writes it', () => {
   for (const lang of ['dsh-ui', 'DSH-UI', 'dsh-ui>', ' dsh-ui` ']) assert.equal(isDshUi(lang), true, lang)
   for (const lang of ['js', 'dsh-ui-lite', '', 'json']) assert.equal(isDshUi(lang), false, lang)
+})
+
+// A card's button sends its action back to the Bot as a message the model reads. The
+// renderer calls that protocol, not chrome: the user's row shows what the reader picked.
+test("a card's action message reads as what the reader picked, else as the action's name", () => {
+  const en = '[genui-action] decide. The user just triggered this action "decide" in the interface. Carry it out using the component data, then reply with an updated dsh-ui fence. Component data: '
+  const zh = '[genui-action] decide。用户刚刚在界面中触发了动作 "decide"，请根据组件数据执行相应操作，并用 dsh-ui 输出更新后的界面。 组件数据: '
+  const picked = '{"question":"选一个，我照着做","selected":["A 先补缺的 3 个"],"mode":"single"}'
+  assert.equal(actionReading(en + picked), 'A 先补缺的 3 个')
+  assert.equal(actionReading(zh + picked), 'A 先补缺的 3 个')
+  assert.equal(actionReading(zh + '{"selected":["A","B"]}'), 'A · B')
+  assert.equal(actionReading(en + '{"type":"button","label":"归档"}'), '归档')
+  assert.equal(actionReading('[genui-action] search { "type": "input", "value": "分层卡" }'), '分层卡')
+  // No data, data that says nothing the reader chose, or data that broke off.
+  assert.equal(actionReading('[genui-action] refresh'), 'refresh')
+  assert.equal(actionReading(en + '{"type":"checkbox","checked":true}'), 'decide')
+  assert.equal(actionReading(zh + '{"selected":["A 先补'), 'decide')
+  // Any other message is a message as written.
+  assert.equal(actionReading('看 [genui-action] decide'), null)
+  assert.equal(actionReading('你好'), null)
+  assert.equal(actionReading(''), null)
 })

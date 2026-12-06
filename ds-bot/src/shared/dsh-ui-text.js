@@ -257,3 +257,42 @@ export function dshUiIm(blocks) {
     ? [{ kind: 'text', lines: block.lines }]
     : [{ kind: 'code', lang: '', lines: block.code, open: true }]))
 }
+
+// A Markdown document with its dsh-ui fences read as text, for a surface that has no
+// renderer at all (IM, a panel outside the chat's flow). A fence stands on a line of its
+// own and closes with a line of its own marker; one that never closed is still arriving,
+// and `streaming` decides what is left of it (see dshUiRead).
+export function dshUiReadable(markdown, { streaming = false } = {}) {
+  const lines = String(markdown).split('\n')
+  const out = []
+  for (let at = 0; at < lines.length; at += 1) {
+    const fence = /^(`{3,}|~{3,})(\S*)[ \t]*$/.exec(lines[at])
+    if (fence === null || !isDshUi(fence[2])) {
+      out.push(lines[at])
+      continue
+    }
+    const close = new RegExp(`^ {0,3}${fence[1][0]}{${fence[1].length},}[ \t]*$`)
+    let end = at + 1
+    while (end < lines.length && !close.test(lines[end])) end += 1
+    const read = dshUiRead(lines.slice(at + 1, end).join('\n'), { streaming: end === lines.length ? streaming : false }) ?? []
+    if (read.length > 0) out.push(...dshUiMarkdown(read).split('\n'))
+    at = end
+  }
+  return out.join('\n')
+}
+
+// A card's button sends its action back to the Bot as a message for the model ("[genui-action] …
+// Component data: {json}", written in English or in Chinese). The renderer calls that
+// protocol, not chrome: the user's row shows it as what the reader picked, or else as the
+// action's name. Any other message reads as null: it is a message as written.
+export function actionReading(text) {
+  const value = String(text ?? '')
+  const head = /^\[genui-action\][ \t]+([^\s.。]+)/.exec(value)
+  if (head === null) return null
+  const body = /(?:Component data|组件数据)\s*[:：]?\s*(\{[\s\S]*\})\s*$/.exec(value) ?? /\s(\{[\s\S]*\})\s*$/.exec(value)
+  const data = body === null ? null : parse(body[1])
+  if (!record(data)) return head[1]
+  const picked = [data.selected].flat().map(one).filter(label => label !== '')
+  const said = one(data.label ?? data.value)
+  return picked.length > 0 ? picked.join(' · ') : said !== '' ? said : head[1]
+}
