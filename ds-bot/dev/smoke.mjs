@@ -529,7 +529,7 @@ await step('a work declaring expected skills records the miss', async () => {
 // that was offered the skill and did not load it. The work below is answered only after
 // the skill is loaded and its check has run, so the host judges that turn a pass.
 await step('the ledger file holds the missed turn and a turn that loaded the skill and passed', () => send(chief().id,
-  `调用 delegate_work {"to":"${botNamed('Coder').name}","goal":"加载技能 ${skillName} 跑 echo ok","expect_skills":["${skillName}"],"checks":[{"id":"smoke","kind":"command","command":"echo ok"}]}`), async (_value, _calls) => {
+  `调用 delegate_work {"to":"${botNamed('Coder').name}","goal":"加载技能 ${skillName} 跑 echo ok","expect_skills":["${skillName}"],"checks":[{"id":"smoke","kind":"command","command":"echo ok"}]}`), async () => {
   const page = await api('skill-ledger-view', { botId: botNamed('Coder').id })
   const missed = page.missedRows.find(row => row.expectSkills.includes(skillName))
   const passed = page.rows.find(row => row.loaded.includes(skillName))
