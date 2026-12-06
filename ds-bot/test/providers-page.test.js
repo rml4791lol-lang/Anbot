@@ -63,6 +63,13 @@ test('provider styles are included in the sheets shared by Bot mode and Agent-mo
   assert.match(sheets, /\bPROVIDERS_CSS\b/, 'exporting provider CSS is not enough: both surfaces must install it')
 })
 
+test('the confirm for the route the package brings says it will be back at the next start', () => {
+  const view = row({ provider: { ...provider(), packaged: true } })
+  button(ui(view.tree), 'Remove provider').props.onClick()
+  view.tree = view.rerender()
+  assert.match(textOf(ui(view.tree)), /It comes with the installation and will be back at the next start\./)
+})
+
 // ModelDraft is a plain function without hooks; expand it so its buttons are visible
 // without running the whole React hook tree a second time.
 const expandDraft = (node) => {

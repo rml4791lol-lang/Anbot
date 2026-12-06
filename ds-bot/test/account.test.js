@@ -26,7 +26,7 @@ const TEAM = {
 // A DSH enough for providers.js and account.js: settings the route is written into,
 // credentials that can be read back as well as described, and the pi-ai directory. One set
 // of services serves several runtimes, the way one DSH serves a Host that restarts.
-function makeServices() {
+function makeServices({ keylessListsNothing = false } = {}) {
   const store = new Map()
   const writes = []
   let revision = 0
@@ -60,7 +60,14 @@ function makeServices() {
     },
     llm: {
       listProviders: () => [{ id: 'deepseek-official', name: 'DeepSeek' }, ...routes().map(id => ({ id, name: piValue().providers[id].displayName ?? id }))],
-      listModels: async (id) => (id === 'deepseek-official' ? [{ id: 'deepseek-flash' }] : piValue().providers[id]?.models ?? []),
+      // The real pi-ai adapter lists no models for a route whose named key does not
+      // resolve; `keylessListsNothing` makes this stand-in do the same.
+      listModels: async (id) => {
+        if (id === 'deepseek-official') return [{ id: 'deepseek-flash' }]
+        const profile = piValue().providers[id]
+        if (profile !== undefined && keylessListsNothing && profile.apiKeyEnv !== undefined && !store.has(profile.apiKeyEnv)) return []
+        return profile?.models ?? []
+      },
       listConfigurableProviders: () => [
         { provider: 'deepseek-official', displayName: 'DeepSeek', settingsNs: 'llm-deepseek', settingsPath: [] },
         ...routes().map(id => ({ provider: id, displayName: piValue().providers[id].displayName ?? id, settingsNs: 'llm-pi-ai', settingsPath: ['providers', id], declared: true })),
@@ -96,19 +103,25 @@ function makeRt(services) {
   return rt
 }
 
-async function accountSetup(t, { config = {}, legacyCreate = false } = {}) {
+// `beforeInstall` may change the stand-in DSH; `afterInstall` runs before anything else gets a
+// turn, so a test can join a call the install itself makes.
+async function accountSetup(t, { config = {}, legacyCreate = false, keylessListsNothing = false, beforeInstall, afterInstall } = {}) {
   const account = await startMockAccount({ legacyCreate })
   // A test may close the service itself to see a host that cannot reach it.
   t.after(() => account.close().catch(() => {}))
   process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url, ...config })
   t.after(() => { delete process.env.ANBOT_ACCOUNT })
-  const dsh = makeServices()
+  const dsh = makeServices({ keylessListsNothing })
+  beforeInstall?.(dsh)
   const rt = makeRt(dsh.services)
   installAccount(rt)
+  afterInstall?.(rt)
   return { account, rt, ...dsh }
 }
 
 const providerOf = async rt => (await rt.providersView()).providers.find(provider => provider.id === ACCOUNT_PROVIDER)
+const routeAdds = writes => writes.filter(([ns, ops]) => ns === 'llm-pi-ai' && ops.some(op => op.op === 'set' && op.path.join('.') === `providers.${ACCOUNT_PROVIDER}`))
+const routeWarnings = rt => rt.warned.filter(args => /account route/.test(String(args[0])))
 // Waits for the mock to hold a request, which is a moment the test cannot time itself.
 const until = async (condition) => {
   for (let i = 0; i < 400 && !condition(); i += 1) await new Promise(resolve => setTimeout(resolve, 5))
@@ -146,8 +159,37 @@ test('the address allows https, and http only on this machine', () => {
   assert.equal(accountConfigFromEnv({}), undefined)
 })
 
+test('the models a configuration lists are trimmed, de-duplicated and kept to 500', () => {
+  const base = { name: 'Anbot', baseUrl: 'https://account.example', defaultModel: 'm1' }
+  assert.deepEqual(accountConfig({ ...base, models: [' m1 ', 'm2', 'm1'] }), { ...base, models: ['m1', 'm2'] })
+  assert.equal('models' in accountConfig(base), false)
+  const many = Array.from({ length: 501 }, (_, index) => `m${index}`)
+  assert.equal(accountConfig({ ...base, defaultModel: 'm0', models: many }).models.length, 500)
+  // The default is kept wherever it stands in the list, and comes first.
+  const late = accountConfig({ ...base, defaultModel: 'm500', models: many })
+  assert.deepEqual([late.models[0], late.models.length, late.models.includes('m0')], ['m500', 500, true])
+  assert.throws(() => accountConfig({ ...base, models: [] }), /lists no models/)
+  assert.throws(() => accountConfig({ ...base, models: 'm1' }), /lists its models as an array of ids/)
+  assert.throws(() => accountConfig({ ...base, models: ['m1', ''] }), /lists its models as an array of ids/)
+  assert.throws(() => accountConfig({ ...base, models: ['m1', 7] }), /lists its models as an array of ids/)
+  assert.throws(() => accountConfig({ ...base, models: ['m2'] }), /The default model must be one of the listed models/)
+})
+
+test('a model id is one plain word of at most 200 characters, and so is the default model', () => {
+  const base = { name: 'Anbot', baseUrl: 'https://account.example', defaultModel: 'm1' }
+  const word = 'm'.repeat(200)
+  assert.deepEqual(accountConfig({ ...base, models: [word, 'm1'] }), { ...base, models: ['m1', word] })
+  for (const id of ['m 1', 'm\t1', 'm\n1', 'm\u00001', 'm\u200b1', 'm'.repeat(201)]) {
+    assert.throws(() => accountConfig({ ...base, models: ['m1', id] }), /lists its models as an array of ids/, JSON.stringify(id))
+    assert.throws(() => accountConfig({ ...base, defaultModel: id, models: [id] }), /single model id/, JSON.stringify(id))
+  }
+})
+
 test('before a sign-in nothing is set up and the status says so', async (t) => {
   const { rt, store, writes } = await accountSetup(t)
+  // A configuration without models has no route before a sign-in.
+  await rt.ensureBuiltinRoute()
+  assert.equal(await providerOf(rt), undefined)
   const status = await rt.accountStatus()
   assert.equal(status.configured, true)
   assert.equal(status.name, 'Test account')
@@ -163,6 +205,120 @@ test('before a sign-in nothing is set up and the status says so', async (t) => {
   assert.equal(await providerOf(rt), undefined)
   assert.equal(store.size, 0)
   assert.deepEqual(writes, [])
+})
+
+test('a configuration that lists models brings the route before a sign-in, without a key', async (t) => {
+  const models = ['account-model-1', 'account-model-2']
+  // A stand-in like the real adapter: the keyless route lists no models itself.
+  const { rt, store } = await accountSetup(t, { config: { models }, keylessListsNothing: true })
+  await rt.ensureBuiltinRoute()
+  const provider = await providerOf(rt)
+  assert.equal(provider.custom, true)
+  assert.equal(provider.name, 'Test account')
+  // The providers page tells the user this route comes with the package.
+  assert.equal(provider.packaged, true)
+  assert.deepEqual(provider.declaredModels.map(model => model.id), models)
+  assert.deepEqual(provider.key, { configured: false, writable: true })
+  // Nothing of a session is kept: only the route's address, as for a route a sign-in makes.
+  assert.equal(store.size, 1)
+  assert.equal(store.has(ACCOUNT_REFS.route), true)
+  // The declared models stand in for the listing DSH cannot make without a key.
+  const catalog = await rt.catalog({ fresh: true })
+  assert.deepEqual(catalog.filter(entry => entry.needsKey).map(entry => entry.ref), models.map(id => `${ACCOUNT_PROVIDER}/${id}`))
+  const status = await rt.accountStatus()
+  assert.equal(status.signedIn, false)
+  assert.equal(status.modelCount, 2)
+  assert.equal(status.keyConfigured, false)
+  // With the key, DSH lists them itself and they are usable.
+  await rt.setProviderKey(ACCOUNT_PROVIDER, 'sk-test-ok')
+  const listed = await rt.catalog({ fresh: true })
+  assert.deepEqual(listed.filter(entry => entry.provider === ACCOUNT_PROVIDER).map(entry => [entry.ref, entry.needsKey !== true]), models.map(id => [`${ACCOUNT_PROVIDER}/${id}`, true]))
+})
+
+const MODELS = ['account-model-1', 'account-model-2']
+
+test('the built-in route is added once', async (t) => {
+  const { rt, writes } = await accountSetup(t, { config: { models: MODELS } })
+  await rt.ensureBuiltinRoute()
+  assert.equal(routeAdds(writes).length, 1)
+  await Promise.all([rt.ensureBuiltinRoute(), rt.ensureBuiltinRoute()])
+  assert.equal(routeAdds(writes).length, 1)
+  assert.equal((await rt.providersView()).providers.filter(provider => provider.id === ACCOUNT_PROVIDER).length, 1)
+})
+
+test('the route comes with the install, with no call made for it', async (t) => {
+  const { rt, writes } = await accountSetup(t, { config: { models: MODELS } })
+  await until(() => routeAdds(writes).length > 0)
+  assert.equal(routeAdds(writes).length, 1)
+  assert.equal((await rt.providersView()).providers.filter(provider => provider.id === ACCOUNT_PROVIDER).length, 1)
+  assert.deepEqual(routeWarnings(rt), [])
+})
+
+test('calls made while the install\'s own is still on join it', async (t) => {
+  const joined = []
+  const { writes } = await accountSetup(t, { config: { models: MODELS }, afterInstall: rt => joined.push(rt.ensureBuiltinRoute(), rt.ensureBuiltinRoute()) })
+  await Promise.all(joined)
+  assert.equal(routeAdds(writes).length, 1)
+})
+
+test('where the address cannot be recorded the route is still brought, and the lack is warned of', async (t) => {
+  // A window that cannot write this record.
+  const { rt, store } = await accountSetup(t, {
+    config: { models: MODELS },
+    beforeInstall: (dsh) => {
+      const set = dsh.services.credentials.set
+      dsh.services.credentials.set = async (ref, value) => {
+        if (ref === ACCOUNT_REFS.route) throw new Error('the store is read-only')
+        return set(ref, value)
+      }
+    },
+  })
+  await rt.ensureBuiltinRoute()
+  assert.deepEqual((await providerOf(rt))?.declaredModels.map(model => model.id), MODELS)
+  assert.equal(store.has(ACCOUNT_REFS.route), false)
+  assert.deepEqual(routeWarnings(rt).map(args => String(args[1])), ['the store is read-only'])
+})
+
+test('a sign-in keys the route the configuration brought instead of adding another', async (t) => {
+  const { rt, store, writes, account } = await accountSetup(t, { config: { models: ['account-model-1', 'account-model-2'] } })
+  await rt.ensureBuiltinRoute()
+  // The route is recorded as made for this address, as a sign-in's own route is.
+  assert.equal(store.get(ACCOUNT_REFS.route), account.url)
+  const before = writes.length
+  const status = await rt.accountSignIn(SIGN_IN)
+  assert.equal(status.ready, true)
+  assert.equal(status.keyConfigured, true)
+  assert.equal(store.get('ANBOT_ACCOUNT_API_KEY') !== undefined, true)
+  const provider = await providerOf(rt)
+  assert.deepEqual(provider.key, { configured: true, writable: true })
+  assert.deepEqual(provider.declaredModels.map(model => model.id), ['account-model-1', 'account-model-2'])
+  const added = writes.slice(before).filter(([ns, ops]) => ns === 'llm-pi-ai' && ops.some(op => op.op === 'set' && op.path.join('.') === `providers.${ACCOUNT_PROVIDER}`))
+  assert.equal(added.length, 0)
+  assert.equal((await rt.providersView()).providers.filter(provider => provider.id === ACCOUNT_PROVIDER).length, 1)
+})
+
+test('with no team default, the built-in route\'s default model is the team default; one already set wins', async (t) => {
+  const { rt } = await accountSetup(t, { config: { models: ['account-model-1', 'account-model-2'] } })
+  await rt.ensureBuiltinRoute()
+  // While the route has no key it cannot run, and the default stays where it was.
+  assert.equal(await rt.defaultBotModel(), 'deepseek-official/deepseek-flash')
+  await rt.setProviderKey(ACCOUNT_PROVIDER, 'sk-test-ok')
+  // No status was read in this host yet: the default does not wait for one. The DeepSeek
+  // route of this DSH is usable too; the packaged default comes first.
+  assert.equal(await rt.defaultBotModel(), 'anbot-account/account-model-1')
+  rt.state.prefs.defaultBotModel = 'deepseek-official/deepseek-flash'
+  assert.equal(await rt.defaultBotModel(), 'deepseek-official/deepseek-flash')
+})
+
+test('a configuration whose models do not include the default model is refused, and the host is left as it was', () => {
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: 'https://account.example', models: ['account-model-2'] })
+  const dsh = makeServices()
+  const rt = makeRt(dsh.services)
+  installAccount(rt)
+  delete process.env.ANBOT_ACCOUNT
+  assert.equal(rt.accountStatus, undefined)
+  assert.match(String(rt.warned[0]?.[1]), /The default model must be one of the listed models/)
+  assert.deepEqual(dsh.writes, [])
 })
 
 test('a code is sent to the email as it was typed, trimmed and in lower case', async (t) => {

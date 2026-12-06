@@ -48,6 +48,15 @@ A build without the config file carries no account service and shows the model c
 - A sign-in the service ends while it is still being set up is over: the caller hears why,
   and nothing of it is kept.
 
+- When the packaged configuration lists models, the route exists from the first start
+  without a key; its models are listed as needing one until the key is set, and the model
+  pickers say so on their rows. The first screen opens on the sign-in greeting; a user who
+  has a key of their own chooses "Use my own model" there. The route is part of the
+  package: one removed on the providers page is back at the next start, and a sign-in
+  connects it again. The default model comes first of the listed ones, wherever the
+  configuration names it; a list is kept to 500 models with the default always among them,
+  and a model id is one word of at most 200 characters.
+
 ## Run it
 
 - Unit tests: `ds-bot/test/account.test.js` (the service mocked: code, sign-in, token, models,

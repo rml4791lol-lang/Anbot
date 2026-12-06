@@ -1788,6 +1788,53 @@ test('create_bot inherits the creator’s model when no team default is set', as
   assert.equal((await botNamed('Inherited')).model, 'deepseek/deepseek-v4-pro')
 })
 
+test('create_bot takes the default model of the route the package brings before its creator’s, while that model can run', async (t) => {
+  const { stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
+  t.after(stop)
+  // What the account module answers for a route whose default model needs no key.
+  rt.builtinBotDefault = entries => (entries.some(entry => entry.ref === 'deepseek/deepseek-v4-flash' && entry.needsKey !== true) ? 'deepseek/deepseek-v4-flash' : undefined)
+  assert.match(await createBotAs('Builtin'), /^Created Builtin/)
+  assert.equal((await botNamed('Builtin')).model, 'deepseek/deepseek-v4-flash')
+  // The team's own pick still comes first.
+  rt.state.prefs.defaultBotModel = 'deepseek/deepseek-v4-pro'
+  assert.match(await createBotAs('Picked'), /^Created Picked/)
+  assert.equal((await botNamed('Picked')).model, 'deepseek/deepseek-v4-pro')
+})
+
+test('list_bot_models marks the models of a route whose key is missing, and stops once it is set', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  await rt.load()
+  const list = async () => rt.teamTools.find(d => d.name === 'list_bot_models').execute({}, { agent: { id: 'chief' } })
+  const keyless = await list()
+  const lines = keyless.split('\n')
+  assert.equal(lines.length, 2)
+  for (const line of lines) assert.match(line, /, Needs an API key$/)
+  assert.equal((await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })).ok, true)
+  assert.doesNotMatch(await list(), /Needs an API key/)
+})
+
+test('create_bot refuses a model whose route has no key until the key is set', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  const refused = await createBotAs('Keyless', { model: 'deepseek/deepseek-v4-pro' })
+  assert.match(refused, /^Could not create the Bot: Model deepseek\/deepseek-v4-pro is not available: its route has no API key yet\./)
+  assert.equal(await botNamed('Keyless'), undefined)
+  assert.equal((await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })).ok, true)
+  assert.match(await createBotAs('Keyed', { model: 'deepseek/deepseek-v4-pro' }), /^Created Keyed/)
+  assert.equal((await botNamed('Keyed')).model, 'deepseek/deepseek-v4-pro')
+})
+
+test('update_bot refuses to move a Bot onto a model whose route has no key', async (t) => {
+  const { stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  await rt.load()
+  const before = rt.state.bots.chief.model
+  const refused = await rt.teamTools.find(d => d.name === 'update_bot').execute({ bot: 'Chief', model: 'deepseek/deepseek-v4-flash' }, { agent: { id: 'chief' } })
+  assert.match(refused, /^Could not update the Bot: Model deepseek\/deepseek-v4-flash is not available: its route has no API key yet\./)
+  assert.equal(rt.state.bots.chief.model, before)
+})
+
 test('set-prefs stores a served default model, clears it, and refuses an unknown one', async (t) => {
   const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
   t.after(stop)
