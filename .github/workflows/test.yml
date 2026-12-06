@@ -3,7 +3,10 @@ name: Test
 on:
   push:
     branches: [main, dev]
+  # ready_for_review is not a default pull_request activity type; without it a draft pull request
+  # that turns ready would keep the package jobs skipped until the next push.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     # Daily full cross-platform verification at 19:00 UTC (03:00 +08:00) on the default branch
     # so heavy packaging, iOS builds, Node 22 and caches stay verified and warm without slowing PRs.
@@ -402,10 +405,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # Draft pull requests run only the cheap checks: the package jobs start when the PR turns ready
+  # or on the next push, and the result job treats their skipped state as expected on drafts.
   app-package:
     name: Desktop app package (Windows)
     needs: changes
-    if: needs.changes.outputs.app_package_full == 'true'
+    if: needs.changes.outputs.app_package_full == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
@@ -541,7 +546,7 @@ jobs:
   app-package-macos:
     name: Desktop app package (macOS ${{ matrix.arch }})
     needs: changes
-    if: needs.changes.outputs.app_package_full == 'true'
+    if: needs.changes.outputs.app_package_full == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -619,7 +624,7 @@ jobs:
   app-package-linux:
     name: Desktop app package (Linux x64)
     needs: changes
-    if: needs.changes.outputs.app_package_linux == 'true'
+    if: needs.changes.outputs.app_package_linux == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -797,6 +802,7 @@ jobs:
           APP_LINUX_RESULT: ${{ needs.app-package-linux.result }}
           RUN_DOCKER: ${{ needs.changes.outputs.docker }}
           DOCKER_RESULT: ${{ needs.docker.result }}
+          DRAFT_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == true }}
         run: |
           set -euo pipefail
           fail=0
@@ -817,6 +823,14 @@ jobs:
               fail=1
             fi
           }
+          # A draft pull request skips the package jobs, so a skipped result is what is expected.
+          package_check() {
+            local name="$1" wanted="$2" actual="$3"
+            if [ "$DRAFT_PR" = "true" ]; then
+              wanted=false
+            fi
+            check "$name" "$wanted" "$actual"
+          }
           check "changes" "true" "$CHANGES_RESULT"
           check "golden" "true" "$GOLDEN_RESULT"
           check "scan" "true" "$SCAN_RESULT"
@@ -827,9 +841,9 @@ jobs:
           check "mobile-ios" "$RUN_MOBILE_IOS" "$MOBILE_IOS_RESULT"
           check "link" "$RUN_LINK" "$LINK_RESULT"
           check "telemetry" "$RUN_TELEMETRY" "$TELEMETRY_RESULT"
-          check "app-package" "$RUN_APP_PKG_FULL" "$APP_WIN_RESULT"
-          check "app-package-macos" "$RUN_APP_PKG_FULL" "$APP_MAC_RESULT"
-          check "app-package-linux" "$RUN_APP_PKG_LINUX" "$APP_LINUX_RESULT"
+          package_check "app-package" "$RUN_APP_PKG_FULL" "$APP_WIN_RESULT"
+          package_check "app-package-macos" "$RUN_APP_PKG_FULL" "$APP_MAC_RESULT"
+          package_check "app-package-linux" "$RUN_APP_PKG_LINUX" "$APP_LINUX_RESULT"
           check "docker" "$RUN_DOCKER" "$DOCKER_RESULT"
           exit "$fail"
 
