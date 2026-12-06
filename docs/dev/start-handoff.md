@@ -56,6 +56,15 @@ Times are from the moment the team page parks the figure.
   opening message runs on the account's model, and the mock has no model endpoint. That failure
   is the mock's, not the sign-in's.
 
+Pictures in `docs/design/screenshots/start/`: `app-start-window-dark.png`,
+`app-start-handoff-dark.png`, `app-start-greeting-dark.png`, `app-start-sign-in-dark.png`,
+`app-start-ready-dark.png`, `app-start-own-model-dark.png` (no account service packaged), and
+`app-start-greeting-zh.png`. Each is a recorded frame of a first start on the development app
+with the mock account, at one pixel per CSS pixel. The app gives the left column a translucent
+fill (`--bt-leftcol-fill`, the shell's sidebar material), and a recorded frame keeps that: the
+picture lays the column over the page's own background, so it shows neither the window behind
+nor another viewer's.
+
 ## Pitfalls
 
 - An Electron `dist` copied from another checkout can carry absolute framework symlinks (helpers
@@ -70,5 +79,9 @@ Times are from the moment the team page parks the figure.
   gone never settles: check the socket's state and give every call a timeout.
 - The theme in `start-frame.json` does not switch the page (DSH's source is the system's); to see
   the light scheme, emulate `prefers-color-scheme` over the debugging port.
+- The page takes the system's language. To record it in English on a system in another language,
+  start Electron with `-AppleLanguages (en)`. Under an emulated light scheme one recording showed
+  the column with a grey fill instead of a light one, and it was not checked against a system in
+  the light scheme: that is why there is no light picture.
 - `app/src/start-window.mjs` reads the start page's figure once per start (`figurePicture`); a
   start page whose picture cannot be read hands nothing over and the windows simply cross-fade.
