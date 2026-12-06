@@ -261,7 +261,7 @@ Anbot 每天发送一次匿名使用统计，默认开启。内容包括：一�
 | 模型 | 任何 DSH provider，包括本地模型 | Grok | 厂商模型 |
 | 控制 | X-Ray、检查点、接管与交回 | 审批；工作在它的云端电脑上 | 计划与审批，因产品而异 |
 | 扩展 | 开放的预设、技能、MCP、插件 | 厂商预设和例程 | 厂商市场或 SDK |
-| 可用性（2026-11） | 公开 v0.0.6 | 付费测试 | 付费订阅 |
+| 可用性（2026-12） | 公开 v0.0.6 | 付费测试 | 付费订阅 |
 
 这里的大厂 Agent 指 OpenAI 的 Agent、Anthropic 的 Claude Code、Google 的 Gemini CLI、Microsoft 的 Copilot Agent。它们强在单 Agent 执行和产品集成；运行时、模型和扩展面归厂商。Anbot 把代码、模型选择和扩展面保持开放。
 

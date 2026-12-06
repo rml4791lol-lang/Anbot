@@ -261,7 +261,7 @@ Grok Bot is the closest product: both are teams of persistent Bots with memory, 
 | Models | Any DSH provider, including local models | Grok | Vendor models |
 | Control | X-Ray, checkpoints, takeover and return | Approvals; the work stays on its cloud computer | Plans and approvals; varies by product |
 | Extensions | Open presets, skills, MCP and plugins | Vendor presets and routines | Vendor marketplace or SDK |
-| Availability (Nov 2026) | Public v0.0.6 | Paid beta | Paid plans |
+| Availability (Dec 2026) | Public v0.0.6 | Paid beta | Paid plans |
 
 Big-tech agents here means OpenAI's agent, Anthropic's Claude Code, Google's Gemini CLI and Microsoft's Copilot agents. They are strong at single-agent execution and deep product integration; the runtime, model and extension surface are vendor-owned. Anbot keeps the code, the model choice and the extension surface open.
 
