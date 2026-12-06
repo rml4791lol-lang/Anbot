@@ -219,6 +219,22 @@ test('the first choice asks for the missing API key through the host', () => {
   assert.equal(nodes(tree, node => node.props.className === 'bt-model-chips').length, 0)
 })
 
+test('a Bot whose own model has no API key is asked for that key while no model can run', () => {
+  const bot = { id: 'chief', name: 'Chief', model: 'official/pro' }
+  const opened = models => ModelChoiceDock({
+    sessionId: bot.id,
+    useRoster: select => select({ ready: true, byId: { chief: bot }, models }),
+    actions: { setProviderKey: () => {} },
+  })
+  // A turn on that model fails every time, so the key is asked for before one is tried.
+  const tree = opened(keyless)
+  assert.match(nodes(tree, node => node.props.className === 'bt-bubble')[0].children[0], /need a DeepSeek API key/)
+  assert.equal(nodes(tree, node => node.type === ModelKeyCard)[0].props.model.ref, 'official/pro')
+  // With a model that can run, nothing stands in the chat: the user chose the Bot's model on purpose.
+  assert.equal(opened([{ ...keyless[0], needsKey: false }, keyless[1]]), null)
+  assert.equal(opened([{ ...keyless[0] }, { ...keyless[1], needsKey: false }]), null)
+})
+
 test('the DeepSeek API key card links to the key page and says the API is billed by usage', () => {
   const card = model => ModelKeyCard({ model, actions: { setProviderKey: () => {} } })
   const official = card({ provider: 'deepseek-official', providerName: 'DeepSeek' })

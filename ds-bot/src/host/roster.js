@@ -22,6 +22,10 @@ const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:
 
 const OWN_RULES = 'Where your instructions say otherwise, follow them.'
 const writeIn = language => `Write in ${language ?? 'the user\'s language if known; otherwise Chinese'}.`
+// How long the first Main Bot's adoption of a model waits for that model to be served. A read
+// of the catalog awaits the adoption, so the wait is short; a provider that registers later
+// still gets the Bot's model selected by the next sync.
+const ADOPT_WAIT_MS = 5000
 // A shortlist longer than five is fitted in, not refused. `rt.validateSkillShortlist`
 // builds the live catalog and knows which names are capability skills; a host without
 // that layer still keeps the five slots, newest first.
@@ -496,6 +500,14 @@ export function install(rt) {
   async function releaseKickoff(bot) {
     const greeting = bot.kickoff
     if (greeting === undefined || !bot.model) return false
+    // The first Main Bot's chat opens on a greeting of its own, so the hello that a start
+    // without a usable model left with it is dropped when it gets a model, never sent. One
+    // the user's own message waits behind still goes out: that turn is what answers it.
+    if (greeting.afterUser !== true && bot.id === state.mainBotIds[0]) {
+      delete bot.kickoff
+      await rt.save().catch((error) => { bot.kickoff = greeting; throw error })
+      return false
+    }
     delete bot.kickoff
     releasing.add(bot.id)
     await rt.save().catch((error) => { releasing.delete(bot.id); throw error })
@@ -515,14 +527,24 @@ export function install(rt) {
     if (bot === undefined || bot.model !== undefined || bot.blocked !== undefined || rt.readOnly() !== undefined) return
     const ref = rt.pickBotDefault?.(entries)
     if (ref === undefined) return
+    const held = bot.kickoff
+    const afterUser = held?.afterUser === true
     bot.model = ref
-    const afterUser = bot.kickoff?.afterUser === true
-    if (bot.kickoff !== undefined && !afterUser) delete bot.kickoff
-    // Settled once the Session runs on the model, before the catalog is answered: no
-    // reader sees the first Main Bot without a model next to models it could run on, nor
-    // a team that changes right after the answer.
+    if (held !== undefined && !afterUser) delete bot.kickoff
+    // For a save that does not go through, as when another dsh takes the team's lock in that
+    // moment: the team in memory stays the team on disk, and the next catalog adopts again.
+    const restore = () => {
+      delete bot.model
+      if (held !== undefined && bot.kickoff === undefined) bot.kickoff = held
+    }
+    // The model is applied to the Session before a held greeting that answers the user goes
+    // out: its turn runs on the model the Bot was given, not on the Session's old route. A
+    // greeting still goes out when applying fails, since a turn that fails can be retried and
+    // a message without any turn cannot.
+    const apply = () => rt.waitForModel(bot, ADOPT_WAIT_MS).then(() => rt.applyModel(bot))
     return rt.save()
-      .then(() => (afterUser ? releaseKickoff(bot) : rt.waitForModel(bot).then(() => rt.applyModel(bot))))
+      .catch((error) => { restore(); throw error })
+      .then(() => (afterUser ? apply().catch((error) => rt.warn('ds-bot: model for %s not applied: %s', bot.name, error?.message ?? error)).then(() => releaseKickoff(bot)) : apply()))
       .catch(error => rt.warn('ds-bot: model for %s not applied: %s', bot.name, error?.message ?? error))
   }
 

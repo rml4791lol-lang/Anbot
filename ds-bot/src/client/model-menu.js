@@ -631,10 +631,12 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   }
   // A model whose provider has no API key fails every turn, so it is no choice.
   const usable = models.filter(model => !model.needsKey)
+  // The missing key is taken here, through the host: for the Bot's own model when that is
+  // the one without a key, else for the first that needs one.
+  const chosen = models.find(model => model.ref === bot.model)
+  const keyFor = usable.length === 0 && actions.setProviderKey ? (chosen?.needsKey ? chosen : models.find(model => model.needsKey)) : undefined
   // An unknown catalog (none listed) cannot tell a lost model from a slow provider.
-  if (bot.model && (!lost || models.length === 0)) return null
-  // The missing key is taken here, through the host.
-  const keyFor = usable.length === 0 && actions.setProviderKey ? models.find(model => model.needsKey) : undefined
+  if (bot.model && (!lost || models.length === 0) && chosen !== keyFor) return null
   const manage = manageModels(actions)
   const pick = (ref) => {
     setBusy(ref)

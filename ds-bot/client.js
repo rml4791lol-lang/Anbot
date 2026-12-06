@@ -35611,8 +35611,9 @@ function ModelChoiceDock({ sessionId, useRoster, actions }) {
     return (0, import_react22.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, onOwn: () => setOwn(true) });
   }
   const usable = models.filter((model) => !model.needsKey);
-  if (bot.model && (!lost || models.length === 0)) return null;
-  const keyFor = usable.length === 0 && actions.setProviderKey ? models.find((model) => model.needsKey) : void 0;
+  const chosen = models.find((model) => model.ref === bot.model);
+  const keyFor = usable.length === 0 && actions.setProviderKey ? chosen?.needsKey ? chosen : models.find((model) => model.needsKey) : void 0;
+  if (bot.model && (!lost || models.length === 0) && chosen !== keyFor) return null;
   const manage = manageModels(actions);
   const pick2 = (ref) => {
     setBusy(ref);
