@@ -40910,8 +40910,7 @@ var PROPOSE_CSS = `
 .bt-prop-part{border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background-color .12s ease}
 .bt-prop-part:hover{background:var(--bt-hover)}
 .bt-prop-part:focus-visible,.bt-prop-more:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
-.bt-prop-row-edit{margin:0 -8px;padding:2px 8px}
-.bt-prop-row-edit form{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.bt-prop-row-edit{display:flex;align-items:center;gap:6px;margin:0 -8px;padding:2px 8px}
 .bt-prop-row-edit input,.bt-prop-row-edit textarea{flex:1;min-width:0;min-height:32px;padding:4px 12px;border:0;border-radius:10px;background:var(--bt-main);box-shadow:inset 0 0 0 1px var(--bt-line-2);color:var(--bt-ink);font:inherit;font-size:13px;outline:none;resize:vertical}
 .bt-prop-row-edit input::placeholder,.bt-prop-row-edit textarea::placeholder,.bt-prop-edit input::placeholder{color:var(--bt-ink-3)}
 .bt-prop-why{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--bt-line);color:var(--bt-ink-2)}
