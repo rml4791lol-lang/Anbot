@@ -889,28 +889,23 @@ test('a model change is saved though the greeting it would release stays held', 
 })
 
 test('a model change is refused, and the Bot left as it was, when the lock goes after the channel check', async (t) => {
-  const { call, stop, home } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
+  const { call, stop, home } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
   t.after(stop)
+  await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })
   const chief = (await call('state', {})).value.mainBotId
   const save = rt.save
-  const readOnly = rt.readOnly
-  let taken = false
-  // The channel's read-only check sees a writable host; another dsh takes the team's lock
+  // The channel checks the host and resolves the model; another dsh takes the team's lock
   // before updateBot's own save.
-  rt.readOnly = () => (taken ? 'Another dsh has this Bot team open' : readOnly())
   rt.save = async (options) => {
-    if (!taken && options?.required === true) {
-      taken = true
-      throw new Error('This host cannot save the Bot team: Another dsh has this Bot team open')
-    }
+    if (options?.required === true) throw new Error('This host cannot save the Bot team: Another dsh has this Bot team open')
     return save(options)
   }
   const refused = await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
   assert.equal(refused.ok, false, JSON.stringify(refused))
   assert.match(refused.error.message, /cannot save the Bot team/)
-  assert.equal(rt.botOf(chief).model, undefined)
-  assert.ok(rt.botOf(chief).kickoff !== undefined)
-  assert.equal(JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief].model, undefined)
+  assert.equal(rt.botOf(chief).model, 'deepseek/deepseek-v4-pro')
+  const onDisk = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).bots[chief]
+  assert.equal(onDisk.model, 'deepseek/deepseek-v4-pro')
 })
 
 test('a model change asked through update_bot is refused, and the Bot left as it was, when the save does not go through', async (t) => {
