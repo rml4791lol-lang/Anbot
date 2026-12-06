@@ -824,26 +824,51 @@ test('DSH lists no model of the account route once its key is gone; the chat sti
   gone.view.unmount()
 })
 
-test('a signed-in account route whose key is gone is a model that cannot run', () => {
+// The dock of the first Main Bot's chat on the account's route, with the account's status set.
+function onAccountRoute(status, list = models) {
   const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
-  const opened = status => {
-    const store = createAccountStore({ accountStatus: async () => status })
-    store.set(status)
-    const view = mount(ModelChoiceDock, {
-      sessionId: onRoute.id,
-      useRoster: select => select({ ready: true, byId: { chief: onRoute }, models, mainBotId: 'chief' }),
-      useAccount: harnessAccount,
-      actions: { accountStore: store, refreshModels: async () => {}, updateBot: async () => {}, setProviderKey: () => {} },
-    })
-    view.render()
-    return { view, tree: view.render() }
+  const store = createAccountStore({ accountStatus: async () => status })
+  store.set(status)
+  const view = mount(ModelChoiceDock, {
+    sessionId: onRoute.id,
+    useRoster: select => select({ ready: true, byId: { chief: onRoute }, models: list, mainBotId: 'chief' }),
+    useAccount: harnessAccount,
+    actions: { accountStore: store, refreshModels: async () => {}, updateBot: async () => {}, setProviderKey: () => {} },
+  })
+  view.render()
+  return { view, store, tree: view.render() }
+}
+const greetingIn = tree => nodes(tree, node => node.type === Greeting)[0]
+const shownWords = greeting => words(greeting.type(greeting.props))
+
+test('a signed-in account route whose models are not set up opens on the way to try them again, whatever the catalog lists', () => {
+  // The key was removed in Settings while somebody is signed in, or a setup did not finish:
+  // DSH lists no model of the route. The way back is the greeting's own.
+  const status = statusOf({ signedIn: true, ready: false, keyConfigured: false, modelCount: 2, step: null, reason: 'The models are not connected yet' })
+  for (const list of [models, []]) {
+    const { view, tree } = onAccountRoute(status, list)
+    const greeting = greetingIn(tree)
+    assert.ok(greeting, 'no greeting in the chat')
+    assert.ok(shownWords(greeting).includes('The models could not be set up'))
+    assert.ok(shownWords(greeting).includes('Try again'))
+    view.unmount()
   }
-  // The key was removed in Settings while somebody is signed in: DSH lists no model of the
-  // route, and the greeting is not for a signed-in user, so the chat shows the lost model's card.
-  const lost = opened(statusOf({ signedIn: true, keyConfigured: false, modelCount: 2 }))
-  assert.equal(nodes(lost.tree, node => node.type === Greeting)[0], undefined)
-  assert.ok(words(lost.tree).includes('account-model-1 is not available anymore. Pick another model for me.'))
-  lost.view.unmount()
+})
+
+test('a sign-in that is on keeps its greeting, and a chat opened meanwhile joins it at its step', () => {
+  // The host says "signed in" from the moment it has the session, before the route has its key.
+  const signing = statusOf({ signedIn: true, step: 'models', ready: false, keyConfigured: false, modelCount: 2 })
+  const first = onAccountRoute(statusOf({ step: null, modelCount: 2 }))
+  assert.ok(greetingIn(first.tree))
+  first.store.set(signing)
+  const during = greetingIn(first.view.render())
+  assert.ok(during, 'the greeting left while the sign-in was on')
+  assert.ok(shownWords(during).includes('Preparing your models'))
+  first.view.unmount()
+  const joined = onAccountRoute(signing)
+  assert.ok(greetingIn(joined.tree))
+  assert.ok(shownWords(greetingIn(joined.tree)).includes('Preparing your models'))
+  joined.view.unmount()
 })
 
 test('where the account is set up, the first Main Bot on the account route opens on the greeting, not on a card for a key', async () => {

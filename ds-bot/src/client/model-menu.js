@@ -622,12 +622,13 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const main = bot !== undefined && bot.id === mainId
   // DSH lists no model of a route whose key is missing, so the catalog cannot tell whether the
   // account's model is gone. The account's status can: the route is there while it declares models.
-  // Under a sign-in a route whose key was removed is a model that cannot run, so it is lost.
-  const routeKept = onAccountRoute && account?.signedIn !== true && (account?.modelCount ?? 0) > 0
+  const routeKept = onAccountRoute && (account?.modelCount ?? 0) > 0
   const lost = Boolean(bot?.model) && !routeKept && !models.some(model => model.ref === bot.model)
   // The greeting stays for this chat once it opened on it, through the sign-in that gives the
-  // Bot its model; a lost model is still the lost model's card.
-  const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId)
+  // Bot its model; a lost model is still the lost model's card. Signed in on the account's route
+  // with the models not set up, the greeting is the way to try them again.
+  const unset = onAccountRoute && main && account?.signedIn === true && account?.ready !== true
+  const greetNow = shown && !isLocalRoute(bot.model) && !lost && (needsGreeting(account, bot, mainId) || unset)
   useEffect(() => { if (greetNow) setGreeting(true) }, [greetNow])
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null
   // A local agent that is gone gets the repair card; picking a model here would change what it runs on.
