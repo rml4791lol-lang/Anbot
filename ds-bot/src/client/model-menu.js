@@ -610,19 +610,19 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const shown = Boolean(bot) && currentPart(bot) === sessionId && roster.ready
+  useEffect(() => { if (shown) void actions.refreshModels?.() }, [shown, sessionId])
+  // The account's status is read when the chat of a Bot without a model of its own is shown:
+  // none yet, or the account's route, which works only while somebody is signed in. It is
+  // read again when a Bot comes to have no model of its own while its chat is open.
+  const onAccountRoute = typeof bot?.model === 'string' && bot.model.startsWith(ACCOUNT_ROUTE)
+  const needsAccountStatus = shown && (!bot?.model || onAccountRoute)
+  useEffect(() => { if (needsAccountStatus) void actions.accountStore?.read() }, [needsAccountStatus, sessionId])
+  const models = modelsFor(roster.models)
   const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId
   const main = bot !== undefined && bot.id === mainId
-  // The first Main Bot runs on the account's route once the account set it up: a sign-in is
-  // the way back for it, as it is for a Bot without a model.
-  const onAccount = typeof bot?.model === 'string' && bot.model.startsWith(ACCOUNT_ROUTE)
-  useEffect(() => { if (shown) void actions.refreshModels?.() }, [shown, sessionId])
-  // The account's status is read when the chat of a Bot without a model is shown, and of the
-  // first Main Bot on the account's route.
-  useEffect(() => { if (shown && (!bot?.model || (main && onAccount))) void actions.accountStore?.read() }, [shown, sessionId, Boolean(bot?.model), main, onAccount])
-  const models = modelsFor(roster.models)
   // DSH lists no model of a route whose key is missing, so the catalog cannot tell whether the
   // account's model is gone. The account's status can: the route is there while it declares models.
-  const routeKept = onAccount && (account?.modelCount ?? 0) > 0
+  const routeKept = onAccountRoute && (account?.modelCount ?? 0) > 0
   const lost = Boolean(bot?.model) && !routeKept && !models.some(model => model.ref === bot.model)
   // The greeting stays for this chat once it opened on it, through the sign-in that gives the
   // Bot its model; a lost model is still the lost model's card.
@@ -631,9 +631,9 @@ export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null
   // A local agent that is gone gets the repair card; picking a model here would change what it runs on.
   if (isLocalRoute(bot.model)) return null
-  // While the account's status is still being read, the first Main Bot without a model waits,
-  // and so does the one on the account's route: its chat may open on the greeting.
-  if (account?.pending === true && main && (!bot.model || onAccount)) return null
+  // While the account's status is still being read, the first Main Bot without a model of its
+  // own waits: its chat may open on the greeting.
+  if (account?.pending === true && (!bot.model || onAccountRoute) && bot.id === mainId) return null
   // Shown from the first render where it belongs to the chat, so no other card comes before it.
   if ((greeting || greetNow) && !lost && !own) {
     return h(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, onOwn: () => setOwn(true) })

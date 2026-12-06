@@ -3265,6 +3265,7 @@ export const DE = {
   'Use my own model': 'Mein eigenes Modell verwenden',
   'Next step': 'Nächster Schritt',
   'Email': 'E-Mail',
+  'Sign-in code': 'Anmeldecode',
   'Enter your email and we send you a code. No account yet? The first code makes one.': 'Gib deine E-Mail-Adresse ein, wir schicken dir einen Code. Noch kein Konto? Der erste Code legt eines an.',
   'We sent a six-digit code to {email}. It signs you in as soon as it is complete.': 'Wir haben einen sechsstelligen Code an {email} geschickt. Sobald er vollständig ist, meldest du dich damit an.',
   'Send code': 'Code senden',
@@ -3277,6 +3278,7 @@ export const DE = {
   'You are signed in, but the models and the quota did not get set up.': 'Du bist angemeldet, aber Modelle und Kontingent wurden nicht eingerichtet.',
   'Trying…': 'Neuer Versuch…',
   'Your models and quota are set up': 'Deine Modelle und dein Kontingent sind eingerichtet',
+  'Your models are set up': 'Deine Modelle sind eingerichtet',
   'All set. You are on **{model}**. Tell me the first thing you want to do.': 'Alles bereit. Du arbeitest mit **{model}**. Sag mir, was du zuerst erledigen möchtest.',
   'All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.': 'Alles bereit. Du arbeitest mit **{model}**, es sind noch **{quota}** übrig. Sag mir, was du zuerst erledigen möchtest.',
   'The quota could not be read just now.': 'Das Kontingent konnte gerade nicht gelesen werden.',
@@ -3295,6 +3297,14 @@ export const DE = {
   'The model list could not be read': 'Die Modellliste konnte nicht gelesen werden',
   'The default model is not on this account': 'Das Standardmodell ist in diesem Konto nicht verfügbar',
   'The models are not connected yet': 'Die Modelle sind noch nicht verbunden',
+  'This DeepSeek Harness cannot keep a sign-in': 'Dieses DeepSeek Harness kann eine Anmeldung nicht speichern',
+  'The account service did not renew the sign-in': 'Der Kontodienst hat die Anmeldung nicht verlängert',
+  'The account service did not return the account': 'Der Kontodienst hat das Konto nicht zurückgegeben',
+  'The account service did not answer': 'Der Kontodienst hat nicht geantwortet',
+  'The account service did not set the account up': 'Der Kontodienst hat das Konto nicht eingerichtet',
+  'This account cannot use the models': 'Dieses Konto kann diese Modelle nicht verwenden',
+  'The account service did not start the sign-in': 'Der Kontodienst hat die Anmeldung nicht gestartet',
+  'The account is set up on the computer': 'Das Konto wird auf dem Computer eingerichtet',
 }
 
 export const HOST_ERRORS_DE = [

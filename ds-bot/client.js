@@ -3361,6 +3361,7 @@ var JA = {
   "Use my own model": "自分のモデルを使う",
   "Next step": "次のステップ",
   "Email": "メールアドレス",
+  "Sign-in code": "認証コード",
   "Enter your email and we send you a code. No account yet? The first code makes one.": "メールアドレスを入力すると、認証コードをお送りします。アカウントがなくても、最初のコードで作られます。",
   "We sent a six-digit code to {email}. It signs you in as soon as it is complete.": "{email} に6桁のコードを送りました。入力が終わると自動でログインします。",
   "Send code": "コードを送信",
@@ -3373,6 +3374,7 @@ var JA = {
   "You are signed in, but the models and the quota did not get set up.": "ログインしましたが、モデルと残量を設定できませんでした。",
   "Trying…": "再試行中…",
   "Your models and quota are set up": "モデルと残量の設定ができました",
+  "Your models are set up": "モデルの設定ができました",
   "All set. You are on **{model}**. Tell me the first thing you want to do.": "設定ができました。今使っているのは **{model}** です。まず何をしましょうか。",
   "All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.": "設定ができました。今使っているのは **{model}**、残量は **{quota}** です。まず何をしましょうか。",
   "The quota could not be read just now.": "今は残量を読み取れません。",
@@ -3390,7 +3392,15 @@ var JA = {
   "Sign in first": "先にログインしてください",
   "The model list could not be read": "モデル一覧を読み取れません",
   "The default model is not on this account": "このアカウントに既定のモデルがありません",
-  "The models are not connected yet": "モデルはまだ接続されていません"
+  "The models are not connected yet": "モデルはまだ接続されていません",
+  "This DeepSeek Harness cannot keep a sign-in": "この DeepSeek Harness ではログインを保持できません",
+  "The account service did not renew the sign-in": "アカウントサービスがログインを更新しませんでした",
+  "The account service did not return the account": "アカウントサービスがアカウント情報を返しませんでした",
+  "The account service did not answer": "アカウントサービスが応答しませんでした",
+  "The account service did not set the account up": "アカウントサービスがアカウントを設定しませんでした",
+  "This account cannot use the models": "このアカウントではこれらのモデルを利用できません",
+  "The account service did not start the sign-in": "アカウントサービスがログインを開始しませんでした",
+  "The account is set up on the computer": "アカウントの設定はこのコンピュータで行います"
 };
 var HOST_ERRORS_JA = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "メールサーバー $1 に接続できませんでした。サーバーアドレスを確認してください。"],
@@ -7382,6 +7392,7 @@ var KO = {
   "Use my own model": "내 모델 사용하기",
   "Next step": "다음 단계",
   "Email": "이메일",
+  "Sign-in code": "인증 코드",
   "Enter your email and we send you a code. No account yet? The first code makes one.": "이메일을 입력하면 인증 코드를 보냅니다. 계정이 아직 없나요? 첫 코드로 만들어집니다.",
   "We sent a six-digit code to {email}. It signs you in as soon as it is complete.": "{email}(으)로 6자리 코드를 보냈습니다. 다 입력하면 자동으로 로그인합니다.",
   "Send code": "코드 보내기",
@@ -7394,6 +7405,7 @@ var KO = {
   "You are signed in, but the models and the quota did not get set up.": "로그인했지만 모델과 잔량을 설정하지 못했습니다.",
   "Trying…": "다시 시도 중…",
   "Your models and quota are set up": "모델과 잔량이 설정되었습니다",
+  "Your models are set up": "모델이 설정되었습니다",
   "All set. You are on **{model}**. Tell me the first thing you want to do.": "다 되었습니다. 지금 **{model}**을(를) 쓰고 있습니다. 먼저 무엇을 할까요?",
   "All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.": "다 되었습니다. 지금 **{model}**을(를) 쓰고 있고 **{quota}**가 남았습니다. 먼저 무엇을 할까요?",
   "The quota could not be read just now.": "지금은 잔량을 읽을 수 없습니다.",
@@ -7411,7 +7423,15 @@ var KO = {
   "Sign in first": "먼저 로그인하세요",
   "The model list could not be read": "모델 목록을 읽을 수 없습니다",
   "The default model is not on this account": "이 계정에 기본 모델이 없습니다",
-  "The models are not connected yet": "모델이 아직 연결되지 않았습니다"
+  "The models are not connected yet": "모델이 아직 연결되지 않았습니다",
+  "This DeepSeek Harness cannot keep a sign-in": "이 DeepSeek Harness에서는 로그인을 유지할 수 없습니다",
+  "The account service did not renew the sign-in": "계정 서비스가 로그인을 갱신하지 않았습니다",
+  "The account service did not return the account": "계정 서비스가 계정 정보를 반환하지 않았습니다",
+  "The account service did not answer": "계정 서비스가 응답하지 않았습니다",
+  "The account service did not set the account up": "계정 서비스가 계정을 설정하지 않았습니다",
+  "This account cannot use the models": "이 계정에서는 이 모델을 사용할 수 없습니다",
+  "The account service did not start the sign-in": "계정 서비스가 로그인을 시작하지 않았습니다",
+  "The account is set up on the computer": "계정은 이 컴퓨터에서 설정합니다"
 };
 var HOST_ERRORS_KO = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "메일 서버 $1에 연결할 수 없습니다. 서버 주소를 확인하세요."],
@@ -11404,6 +11424,7 @@ var ES = {
   "Use my own model": "Usar mi propio modelo",
   "Next step": "Siguiente paso",
   "Email": "Correo electrónico",
+  "Sign-in code": "Código de inicio de sesión",
   "Enter your email and we send you a code. No account yet? The first code makes one.": "Escribe tu correo y te enviamos un código. ¿Aún no tienes cuenta? El primer código crea una.",
   "We sent a six-digit code to {email}. It signs you in as soon as it is complete.": "Enviamos un código de seis dígitos a {email}. Inicia sesión en cuanto lo completas.",
   "Send code": "Enviar código",
@@ -11416,6 +11437,7 @@ var ES = {
   "You are signed in, but the models and the quota did not get set up.": "Has iniciado sesión, pero los modelos y el saldo no se configuraron.",
   "Trying…": "Reintentando…",
   "Your models and quota are set up": "Tus modelos y tu saldo están listos",
+  "Your models are set up": "Tus modelos están listos",
   "All set. You are on **{model}**. Tell me the first thing you want to do.": "Todo listo. Usas **{model}**. Cuéntame qué quieres hacer primero.",
   "All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.": "Todo listo. Usas **{model}** y te quedan **{quota}**. Cuéntame qué quieres hacer primero.",
   "The quota could not be read just now.": "Ahora no se pudo leer el saldo.",
@@ -11433,7 +11455,15 @@ var ES = {
   "Sign in first": "Inicia sesión primero",
   "The model list could not be read": "No se pudo leer la lista de modelos",
   "The default model is not on this account": "El modelo predeterminado no está en esta cuenta",
-  "The models are not connected yet": "Los modelos aún no están conectados"
+  "The models are not connected yet": "Los modelos aún no están conectados",
+  "This DeepSeek Harness cannot keep a sign-in": "Este DeepSeek Harness no puede conservar una sesión",
+  "The account service did not renew the sign-in": "El servicio de cuentas no renovó la sesión",
+  "The account service did not return the account": "El servicio de cuentas no devolvió la cuenta",
+  "The account service did not answer": "El servicio de cuentas no respondió",
+  "The account service did not set the account up": "El servicio de cuentas no configuró la cuenta",
+  "This account cannot use the models": "Esta cuenta no puede usar estos modelos",
+  "The account service did not start the sign-in": "El servicio de cuentas no inició la sesión",
+  "The account is set up on the computer": "La cuenta se configura en el equipo"
 };
 var HOST_ERRORS_ES = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "No se pudo conectar con el servidor de correo en $1. Comprueba la dirección del servidor."],
@@ -15382,6 +15412,7 @@ var FR = {
   "Use my own model": "Utiliser mon propre modèle",
   "Next step": "Étape suivante",
   "Email": "E-mail",
+  "Sign-in code": "Code de connexion",
   "Enter your email and we send you a code. No account yet? The first code makes one.": "Saisissez votre e-mail et nous vous envoyons un code. Pas encore de compte ? Le premier code en crée un.",
   "We sent a six-digit code to {email}. It signs you in as soon as it is complete.": "Nous avons envoyé un code à six chiffres à {email}. La connexion se fait dès qu’il est complet.",
   "Send code": "Envoyer le code",
@@ -15394,6 +15425,7 @@ var FR = {
   "You are signed in, but the models and the quota did not get set up.": "Vous êtes connecté, mais les modèles et le quota n’ont pas été configurés.",
   "Trying…": "Nouvel essai…",
   "Your models and quota are set up": "Vos modèles et votre quota sont prêts",
+  "Your models are set up": "Vos modèles sont prêts",
   "All set. You are on **{model}**. Tell me the first thing you want to do.": "Tout est prêt. Vous utilisez **{model}**. Dites-moi la première chose à faire.",
   "All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.": "Tout est prêt. Vous utilisez **{model}**, il vous reste **{quota}**. Dites-moi la première chose à faire.",
   "The quota could not be read just now.": "Le quota n’a pas pu être lu pour le moment.",
@@ -15411,7 +15443,15 @@ var FR = {
   "Sign in first": "Connectez-vous d’abord",
   "The model list could not be read": "La liste des modèles n’a pas pu être lue",
   "The default model is not on this account": "Le modèle par défaut n’est pas sur ce compte",
-  "The models are not connected yet": "Les modèles ne sont pas encore connectés"
+  "The models are not connected yet": "Les modèles ne sont pas encore connectés",
+  "This DeepSeek Harness cannot keep a sign-in": "Ce DeepSeek Harness ne peut pas conserver de connexion",
+  "The account service did not renew the sign-in": "Le service de comptes n’a pas renouvelé la connexion",
+  "The account service did not return the account": "Le service de comptes n’a pas renvoyé le compte",
+  "The account service did not answer": "Le service de comptes n’a pas répondu",
+  "The account service did not set the account up": "Le service de comptes n’a pas configuré le compte",
+  "This account cannot use the models": "Ce compte ne peut pas utiliser ces modèles",
+  "The account service did not start the sign-in": "Le service de comptes n’a pas démarré la connexion",
+  "The account is set up on the computer": "Le compte se configure sur l’ordinateur"
 };
 var HOST_ERRORS_FR = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Impossible de joindre le serveur de messagerie à l’adresse $1. Vérifiez l’adresse du serveur."],
@@ -19403,6 +19443,7 @@ var DE = {
   "Use my own model": "Mein eigenes Modell verwenden",
   "Next step": "Nächster Schritt",
   "Email": "E-Mail",
+  "Sign-in code": "Anmeldecode",
   "Enter your email and we send you a code. No account yet? The first code makes one.": "Gib deine E-Mail-Adresse ein, wir schicken dir einen Code. Noch kein Konto? Der erste Code legt eines an.",
   "We sent a six-digit code to {email}. It signs you in as soon as it is complete.": "Wir haben einen sechsstelligen Code an {email} geschickt. Sobald er vollständig ist, meldest du dich damit an.",
   "Send code": "Code senden",
@@ -19415,6 +19456,7 @@ var DE = {
   "You are signed in, but the models and the quota did not get set up.": "Du bist angemeldet, aber Modelle und Kontingent wurden nicht eingerichtet.",
   "Trying…": "Neuer Versuch…",
   "Your models and quota are set up": "Deine Modelle und dein Kontingent sind eingerichtet",
+  "Your models are set up": "Deine Modelle sind eingerichtet",
   "All set. You are on **{model}**. Tell me the first thing you want to do.": "Alles bereit. Du arbeitest mit **{model}**. Sag mir, was du zuerst erledigen möchtest.",
   "All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.": "Alles bereit. Du arbeitest mit **{model}**, es sind noch **{quota}** übrig. Sag mir, was du zuerst erledigen möchtest.",
   "The quota could not be read just now.": "Das Kontingent konnte gerade nicht gelesen werden.",
@@ -19432,7 +19474,15 @@ var DE = {
   "Sign in first": "Melde dich zuerst an",
   "The model list could not be read": "Die Modellliste konnte nicht gelesen werden",
   "The default model is not on this account": "Das Standardmodell ist in diesem Konto nicht verfügbar",
-  "The models are not connected yet": "Die Modelle sind noch nicht verbunden"
+  "The models are not connected yet": "Die Modelle sind noch nicht verbunden",
+  "This DeepSeek Harness cannot keep a sign-in": "Dieses DeepSeek Harness kann eine Anmeldung nicht speichern",
+  "The account service did not renew the sign-in": "Der Kontodienst hat die Anmeldung nicht verlängert",
+  "The account service did not return the account": "Der Kontodienst hat das Konto nicht zurückgegeben",
+  "The account service did not answer": "Der Kontodienst hat nicht geantwortet",
+  "The account service did not set the account up": "Der Kontodienst hat das Konto nicht eingerichtet",
+  "This account cannot use the models": "Dieses Konto kann diese Modelle nicht verwenden",
+  "The account service did not start the sign-in": "Der Kontodienst hat die Anmeldung nicht gestartet",
+  "The account is set up on the computer": "Das Konto wird auf dem Computer eingerichtet"
 };
 var HOST_ERRORS_DE = [
   [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Mailserver unter $1 nicht erreichbar. Bitte prüfe die Serveradresse."],
@@ -23526,7 +23576,7 @@ var HOST_ZH = {
   "Use my own model": "用自己的模型",
   "Next step": "下一步",
   "Email": "邮箱",
-  "Code": "验证码",
+  "Sign-in code": "验证码",
   "Close": "关闭",
   "Enter your email and we send you a code. No account yet? The first code makes one.": "填上邮箱，我们把验证码发过去。还没有账号？第一次收到验证码时就建好了。",
   "We sent a six-digit code to {email}. It signs you in as soon as it is complete.": "验证码已发到 {email}，填完自动登录。",
@@ -23540,6 +23590,7 @@ var HOST_ZH = {
   "You are signed in, but the models and the quota did not get set up.": "已经登录了，但模型和额度没配好。",
   "Trying…": "正在重试…",
   "Your models and quota are set up": "模型和额度都配好了",
+  "Your models are set up": "模型配好了",
   "All set. You are on **{model}**. Tell me the first thing you want to do.": "都配好了。现在用的是 **{model}**。跟我说第一件事吧。",
   "All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.": "都配好了。现在用的是 **{model}**，额度还剩 **{quota}**。跟我说第一件事吧。",
   "The quota could not be read just now.": "额度现在读不到。",
@@ -23557,7 +23608,15 @@ var HOST_ZH = {
   "Sign in first": "请先登录",
   "The model list could not be read": "模型列表读不到",
   "The default model is not on this account": "这个账号里没有默认的模型",
-  "The models are not connected yet": "模型还没接上"
+  "The models are not connected yet": "模型还没接上",
+  "This DeepSeek Harness cannot keep a sign-in": "这个 DeepSeek Harness 留不住登录状态",
+  "The account service did not renew the sign-in": "账号服务没有续上登录",
+  "The account service did not return the account": "账号服务没有返回账号信息",
+  "The account service did not answer": "账号服务没有回应",
+  "The account service did not set the account up": "账号服务没有把账号配好",
+  "This account cannot use the models": "这个账号用不了这些模型",
+  "The account service did not start the sign-in": "账号服务没有开始这次登录",
+  "The account is set up on the computer": "账号要在这台电脑上登录"
 };
 Object.assign(ZH, HOST_ZH);
 var ZH_TW = convertDict(ZH);
@@ -34610,6 +34669,7 @@ function startEntrance(app, markOf3) {
   holdForEntrance();
   timer = setTimeout(() => go(false), HELD_MAX_MS);
   app.onHandoff((from) => {
+    if (!entranceHeld()) return;
     try {
       parked = parkFigure(from);
     } catch (error) {
@@ -34681,7 +34741,7 @@ function needsGreeting(status, bot, mainId) {
 function quotaText(quota, locale = language()) {
   const left = quota?.remaining;
   if (typeof left !== "number" || !Number.isFinite(left)) return "";
-  if (quota.unit === "USD" && typeof quota.perUnit === "number" && quota.perUnit > 0) return `$${(left / quota.perUnit).toFixed(2)}`;
+  if (quota.unit === "USD") return typeof quota.perUnit === "number" && quota.perUnit > 0 ? `$${(left / quota.perUnit).toFixed(2)}` : "";
   return t("{count} tokens", { count: new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(left) });
 }
 var STEP_WORDS = { code: "Checking the code", models: "Preparing your models", quota: "Reading your quota" };
@@ -34756,6 +34816,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
     } catch (failure) {
       fail2(failure);
       setStage("issue");
+      void account.read();
     } finally {
       setBusy(false);
     }
@@ -34832,7 +34893,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
         mail ? null : (0, import_react21.createElement)(
           "label",
           { className: "bt-greet-field" },
-          (0, import_react21.createElement)("span", null, t("Code")),
+          (0, import_react21.createElement)("span", null, t("Sign-in code")),
           (0, import_react21.createElement)("input", {
             className: "bt-input",
             type: "text",
@@ -34841,8 +34902,8 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
             maxLength: CODE_LENGTH,
             value: code,
             autoFocus: true,
-            placeholder: t("Code"),
-            "aria-label": t("Code"),
+            placeholder: t("Sign-in code"),
+            "aria-label": t("Sign-in code"),
             onChange: onCode
           })
         ),
@@ -34896,7 +34957,8 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
   return (0, import_react21.createElement)(
     "div",
     { className: "bt-model-dock" },
-    line(true, (0, import_react21.createElement)(StarCluster, { count: 3 }), (0, import_react21.createElement)("span", { className: "bt-greet-now" }, t("Your models and quota are set up"))),
+    // The line says only what was read: the quota is named when a number of it is shown.
+    line(true, (0, import_react21.createElement)(StarCluster, { count: 3 }), (0, import_react21.createElement)("span", { className: "bt-greet-now" }, t(quota === "" ? "Your models are set up" : "Your models and quota are set up"))),
     bubble(
       rich(t(quota === "" ? "All set. You are on **{model}**. Tell me the first thing you want to do." : "All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.", { model, quota })),
       ...quota === "" ? [t("The quota could not be read just now.")] : []
@@ -35591,17 +35653,18 @@ function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const [busy, setBusy] = (0, import_react22.useState)("");
   const [error, setError] = (0, import_react22.useState)("");
   const shown = Boolean(bot) && currentPart(bot) === sessionId && roster.ready;
-  const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId;
-  const main = bot !== void 0 && bot.id === mainId;
-  const onAccount = typeof bot?.model === "string" && bot.model.startsWith(ACCOUNT_ROUTE);
   (0, import_react22.useEffect)(() => {
     if (shown) void actions.refreshModels?.();
   }, [shown, sessionId]);
+  const onAccountRoute = typeof bot?.model === "string" && bot.model.startsWith(ACCOUNT_ROUTE);
+  const needsAccountStatus = shown && (!bot?.model || onAccountRoute);
   (0, import_react22.useEffect)(() => {
-    if (shown && (!bot?.model || main && onAccount)) void actions.accountStore?.read();
-  }, [shown, sessionId, Boolean(bot?.model), main, onAccount]);
+    if (needsAccountStatus) void actions.accountStore?.read();
+  }, [needsAccountStatus, sessionId]);
   const models = modelsFor(roster.models);
-  const routeKept = onAccount && (account?.modelCount ?? 0) > 0;
+  const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId;
+  const main = bot !== void 0 && bot.id === mainId;
+  const routeKept = onAccountRoute && (account?.modelCount ?? 0) > 0;
   const lost = Boolean(bot?.model) && !routeKept && !models.some((model) => model.ref === bot.model);
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && needsGreeting(account, bot, mainId);
   (0, import_react22.useEffect)(() => {
@@ -35609,7 +35672,7 @@ function ModelChoiceDock({ sessionId, useRoster, actions }) {
   }, [greetNow]);
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null;
   if (isLocalRoute(bot.model)) return null;
-  if (account?.pending === true && main && (!bot.model || onAccount)) return null;
+  if (account?.pending === true && (!bot.model || onAccountRoute) && bot.id === mainId) return null;
   if ((greeting || greetNow) && !lost && !own) {
     return (0, import_react22.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, onOwn: () => setOwn(true) });
   }
@@ -47865,9 +47928,9 @@ function stageStateOf(goal, index, facts2 = {}) {
   return "next";
 }
 function evidenceRoleOf(row, task, stage) {
+  if (row?.state === "reported") return "said";
   const verification = stage?.verification;
   if (verification?.state === "verified" && (verification.evidenceIds ?? Object.values(verification.checkEvidence ?? {})).includes(row?.id)) return "passed";
-  if (row?.state === "reported") return "said";
   return stage?.status === "active" && stage.feedback !== void 0 || task?.status === "needs-review" ? "failed" : "none";
 }
 function nodeOf(goal, stage, index, facts2) {
@@ -48048,6 +48111,7 @@ function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
   }, [actions]);
   const anbot = account.configured === true ? account : null;
   const quota = anbot?.signedIn ? quotaText(anbot.quota) : "";
+  const mainId = Array.isArray(roster?.mainBotIds) ? roster.mainBotIds[0] : roster?.mainBotId;
   const locale = actions.accountLocale ? actions.accountLocale() : null;
   const localeSnapshot = useSnapshot(locale, NO_LOCALE);
   const themeSource = actions.accountTheme ?? null;
@@ -48141,7 +48205,9 @@ function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
     (0, import_react50.createElement)(
       "div",
       { className: "bt-am-who" },
-      session.name ? (0, import_react50.createElement)("b", null, session.name) : anbot?.signedIn ? (0, import_react50.createElement)("b", { className: "bt-am-mail" }, anbot.email ?? "") : null,
+      session.name ? (0, import_react50.createElement)("b", null, session.name) : null,
+      // The account's email is shown under the name too, when the shell's account has one.
+      anbot?.signedIn && anbot.email ? session.name ? (0, import_react50.createElement)("span", { className: "bt-am-path" }, (0, import_react50.createElement)("span", null, anbot.email)) : (0, import_react50.createElement)("b", { className: "bt-am-mail" }, anbot.email) : null,
       anbot?.signedIn ? (0, import_react50.createElement)("span", { className: "bt-am-path" }, quota === "" ? t("The quota could not be read just now.") : t("{quota} left", { quota })) : null,
       path3 ? (0, import_react50.createElement)(
         "span",
@@ -48202,7 +48268,7 @@ function AccountMenu({ box, actions, roster, onClose, anchorRef }) {
     (0, import_react50.createElement)("div", { key: "sep-real", className: "bt-menu-sep", role: "separator" }),
     ...[
       anbot?.signedIn ? (0, import_react50.createElement)("button", { key: "account-out", type: "button", role: "menuitem", onClick: () => run2(signOutAccount) }, (0, import_react50.createElement)(SignOutIcon), (0, import_react50.createElement)("span", { className: "bt-menu-label" }, t("Sign out of your account"))) : null,
-      anbot && !anbot.signedIn ? (0, import_react50.createElement)("button", { key: "account-in", type: "button", role: "menuitem", onClick: () => run2(() => actions.openSession(roster?.mainBotId)) }, (0, import_react50.createElement)(SignInIcon), (0, import_react50.createElement)("span", { className: "bt-menu-label" }, t("Sign in to your account"))) : null,
+      anbot && !anbot.signedIn && needsGreeting(anbot, roster?.byId?.[mainId], mainId) ? (0, import_react50.createElement)("button", { key: "account-in", type: "button", role: "menuitem", onClick: () => run2(() => actions.openSession(mainId)) }, (0, import_react50.createElement)(SignInIcon), (0, import_react50.createElement)("span", { className: "bt-menu-label" }, t("Sign in to your account"))) : null,
       typeof actions.openTeamActivity === "function" ? (0, import_react50.createElement)("button", { key: "activity", type: "button", role: "menuitem", onClick: () => run2(() => actions.openTeamActivity()) }, (0, import_react50.createElement)(GaugeIcon), (0, import_react50.createElement)("span", { className: "bt-menu-label" }, t("Team activity"))) : null,
       typeof actions.setSurface === "function" ? (0, import_react50.createElement)("button", { key: "agent", type: "button", role: "menuitem", onClick: () => run2(() => actions.setSurface("agent")) }, (0, import_react50.createElement)(SwitchIcon), (0, import_react50.createElement)("span", { className: "bt-menu-label" }, t("Classic Agent mode"))) : null,
       session.signedIn ? (0, import_react50.createElement)("button", { key: "signout", type: "button", role: "menuitem", onClick: () => {
@@ -48289,6 +48355,7 @@ function leadLineOf(result) {
   const state = (summary.blocked ?? 0) > 0 ? t("{count} blocked", { count: summary.blocked }) : (summary.working ?? 0) > 0 ? t("{count} in progress", { count: summary.working }) : t("{done}/{steps} done", { done, steps: stages.length });
   return `${t(summary.routes === 1 ? "{routes} path" : "{routes} paths", { routes: summary.routes })} · ${state}`;
 }
+var saysTheSame = (shown, answer) => shown !== null && JSON.stringify(shown) === JSON.stringify(answer);
 function useLeadRoutes(leadId, actions, revision) {
   const [value, setValue] = (0, import_react51.useState)(null);
   const [failed, setFailed] = (0, import_react51.useState)(false);
@@ -48304,7 +48371,7 @@ function useLeadRoutes(leadId, actions, revision) {
     setFailed(false);
     Promise.resolve(actions.botRoutes(leadId)).then(
       (result) => {
-        if (live) setValue(result);
+        if (live) setValue((current2) => saysTheSame(current2, result) ? current2 : result);
       },
       () => {
         if (live) setFailed(true);
@@ -66980,7 +67047,9 @@ function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPref, use
         (0, import_react89.createElement)("span", null, t("Could not read these routes. Try again.")),
         (0, import_react89.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: retry }, t("Try again"))
       ) : null,
-      result === null && !failed ? null : lines.length === 0 ? (0, import_react89.createElement)(
+      // Nothing read yet shows nothing; a read that failed with nothing to show shows only its
+      // message, not the sentence of a lead without routes.
+      result === null ? null : lines.length === 0 ? (0, import_react89.createElement)(
         "div",
         { className: "bt-lead-empty" },
         (0, import_react89.createElement)("p", null, t("No routes yet.")),
@@ -69593,8 +69662,8 @@ function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const close = () => actions.closeOverlay();
   useEscape(close);
   const wanted = query.trim().toLowerCase();
-  const matches4 = roster.bots.filter((bot) => !picked.includes(bot.id) && bot.id !== admin && (wanted === "" || bot.name.toLowerCase().includes(wanted) || (bot.role ?? "").toLowerCase().includes(wanted)));
   const choosingAdmin = group && admin === null;
+  const matches4 = roster.bots.filter((bot) => !picked.includes(bot.id) && bot.id !== admin && !(choosingAdmin && bot.archived === true) && (wanted === "" || bot.name.toLowerCase().includes(wanted) || (bot.role ?? "").toLowerCase().includes(wanted)));
   const exact = roster.bots.some((bot) => bot.name.toLowerCase() === wanted);
   const pickedBots = picked.map((id) => roster.byId[id]).filter(Boolean);
   const run2 = async (task) => {
@@ -70651,7 +70720,8 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
         const copy2 = await actions.duplicateBot(bot.id);
         actions.openSession(copy2.id);
       }] : null,
-      bot && !isMainBot ? [t("Make Main Bot"), StarLineIcon, () => actions.setMain(bot.id, true)] : null,
+      // An archived Bot is restored first: a Main Bot is never archived.
+      bot && !isMainBot && !bot.archived ? [t("Make Main Bot"), StarLineIcon, () => actions.setMain(bot.id, true)] : null,
       bot && isMainBot && mainCount > 1 ? [t("Remove Main Bot role"), StarLineIcon, () => actions.setMain(bot.id, false)] : null
     ],
     [[t("Copy conversation ID"), CopyIcon, () => navigator.clipboard?.writeText(bot ? currentPart(bot) : menu.id)]],

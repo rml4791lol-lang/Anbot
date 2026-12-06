@@ -1846,6 +1846,23 @@ test('in-round tool work that finishes before the grace without @Caller still wa
   ])
 })
 
+// An archived Bot takes no new work, also not the call that was waiting for it: a member
+// archived while the batch it asked for still runs is not called back when that batch ends.
+test('a caller archived while its batch runs is not called back when the batch ends', async (t) => {
+  const host = await start(t)
+  const first = host.round('c1', host.say('@Writer 让 Tester 读一下构建日志'))
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.finish('gb', '@Tester 去读一下构建日志')
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  assert.equal((await host.call('set-flags', { id: 'b', archived: true })).ok, true)
+  host.begin('gc')
+  host.finish('gc', '看清楚了：缺环境变量 FOO。')
+  await settle(() => first() !== undefined)
+  assert.equal(host.agentOf('gb').calls.length, 1, 'the archived caller is not called again')
+  assert.deepEqual(first().replies.map(reply => reply.name), ['Writer', 'Tester'])
+})
+
 // #872: Chief calls Writer in a step line and goes on with its own part. Writer's
 // result lands while Chief is still in that turn, which cannot see it, so Chief
 // answers it in a turn of its own once the first one ends.
