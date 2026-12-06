@@ -123,6 +123,8 @@ function fixture({ home, productDir, teamDir, state } = {}) {
     session: {
       id: 'chat', header: { origin: 'test' },
       append: (...args) => { appended.push(args); return { seq: appended.length } },
+      // What the Bot reads on its next turn: the messages appended so far.
+      deriveMessages: () => appended.map(([, data]) => data),
       snapshotEvents: () => [],
     },
     inbox: { remove: () => true },
@@ -138,12 +140,12 @@ function fixture({ home, productDir, teamDir, state } = {}) {
     },
     gate: exec => reduce(listeners('tools/pre-execute'), exec, async () => ({ kind: 'allow' })),
     // A claimed reminder reaches pre-step with the turn already open; runtime context
-    // stands in for the clock that other listeners append after ours. `stepped` marks
-    // a turn that already ran a model step; `ended` says whether the turn closes at once.
-    preStep: async ({ messages, turn = 1, context = [], stepped = false, ended = true }) => {
-      const payload = { agent, messages, turn, step: 1, signal: new AbortController().signal, modelSelection: { provider: 'mock', model: 'mock' } }
+    // stands in for the clock that other listeners append after ours. `step` is DSH's
+    // count for the claim (its first step, or a later one); `ended` says whether the turn
+    // closes at once.
+    preStep: async ({ messages, turn = 1, step = 1, context = [], ended = true }) => {
+      const payload = { agent, messages, turn, step, signal: new AbortController().signal, modelSelection: { provider: 'mock', model: 'mock' } }
       f.sessionEvent('chat', { type: 'turn/start', data: { turn } })
-      if (stepped) f.sessionEvent('chat', { type: 'step/start', data: { turn, step: 1 } })
       const decision = await reduce(listeners('agent/pre-step'), payload, async () => ({ kind: 'enter', messages: [...messages, ...context] }))
       if (ended) f.endTurn(turn)
       return decision
@@ -362,7 +364,18 @@ test('outside a reminder’s turn the model starts a workflow as usual', async (
   await ordinary()
 })
 
-test('a bound reminder that lands after a turn’s model steps ends that turn empty, not blocked', async (t) => {
+const changeNotice = (change = 'updated') => ({
+  id: 'change-notice', role: 'user', source: { kind: 'schedule' },
+  content: [{ type: 'text', text: [
+    '[SCHEDULE CHANGE]',
+    'A scheduled task involving this session was changed outside this session.',
+    `change: ${change}`,
+    'schedule_id_json: "schedule-1"',
+    'schedule_title_json: "Nightly"',
+  ].join('\n') }],
+})
+
+test('a notice injected at a later step of the user’s turn is spent without a model call, and the turn stays the user’s', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-schedule-tail-'))
   t.after(() => removeHome(home))
   const productDir = join(home, 'package-workflows')
@@ -373,13 +386,19 @@ test('a bound reminder that lands after a turn’s model steps ends that turn em
     target: 'bot', title: 'Nightly', prompt: 'Run it', when: { kind: 'daily', time: '09:00', timeZone: 'UTC' },
     workflow: { name: 'Nightly survey', id: 'survey', source: 'product', preset: 'research', args: { topics: ['beta'] } },
   })
-  // The user's turn already answered; DSH claims the reminder alone at its next step.
+  // A due reminder opens a turn of its own. A change notice is the one schedule message
+  // DSH injects into the steps of a turn that is already running.
   // A rejected step there would record the user's turn as blocked, which the turn-end
-  // handlers read as work that is not finished.
-  const decision = await f.preStep({ messages: [reminder({ id: 'schedule-1' })], turn: 3, stepped: true })
+  // handlers read as work that is not finished: the step is only emptied. DSH ends a turn
+  // whose last step had ended it, and runs one more step in a turn that is still open.
+  const decision = await f.preStep({ messages: [changeNotice()], turn: 3, step: 2, ended: false })
   assert.equal(decision.kind, 'enter')
   assert.deepEqual(decision.messages, [])
-  assert.equal(f.runs.length, 1)
+  assert.equal(f.runs.length, 0)
+  // The turn stays the user's own: a workflow the model starts in it is an ordinary start.
+  const answer = await f.gate({ name: 'workflow', callId: 'model-call', agent: f.agent, arguments: { run_in_background: true, meta: { name: 'survey' } } })
+  assert.equal(answer.kind, 'ask')
+  f.endTurn(3)
 })
 
 test('a bound task of an archived Bot starts nothing and leaves a note instead of a turn', async (t) => {
@@ -404,10 +423,15 @@ test('a bound task of an archived Bot starts nothing and leaves a note instead o
   const decision = await f.preStep({ messages: [reminder({ id: 'schedule-1' })] })
   assert.deepEqual(decision, { kind: 'reject' })
   assert.equal(f.runs.length, 0)
-  assert.match(f.appended.at(-1)[1].content[0].text, /Bot is archived, so it takes no new work/)
+  const notes = () => f.appended.filter(([, data]) => /Bot is archived, so it takes no new work/u.test(data.content[0].text))
+  assert.equal(notes().length, 1)
+  assert.match(notes()[0][1].content[0].text, /Bot is archived, so it takes no new work/)
+  // The next firing does not say it again: one note waits on the Bot's next turn.
+  await f.preStep({ messages: [reminder({ id: 'schedule-1' })], turn: 2 })
+  assert.equal(notes().length, 1)
   // Restored, the next reminder starts it as before.
   f.state.bots.bot.archived = false
-  await f.preStep({ messages: [reminder({ id: 'schedule-1' })], turn: 2 })
+  await f.preStep({ messages: [reminder({ id: 'schedule-1' })], turn: 3 })
   assert.equal(f.runs.length, 1)
 })
 

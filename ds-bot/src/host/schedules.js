@@ -319,13 +319,11 @@ export function install(rt) {
       .catch(error => rt.warn('ds-bot: scheduled workflow bindings were not pruned: %s', error))
   }
 
-  // The turn a reminder opened, each Session's current turn, and the turn its last
-  // model step ran in. The tool guard reads the first two to tell whether a model call
-  // belongs to the reminder's turn; the listener reads the last to tell a turn the
-  // reminder opened from one the user was already in.
+  // The turn a reminder opened and each Session's current turn. The tool guard reads
+  // both to tell whether a model call belongs to the reminder's turn; which step of its
+  // turn a claim lands at is DSH's own count (`step` of agent/pre-step).
   const scheduledTurns = new Map()
   const currentTurns = new Map()
-  const steppedTurns = new Map()
   ctx.on('session/event', (session, event) => {
     const sessionId = session?.id
     if (sessionId === undefined || event === null || typeof event !== 'object') return
@@ -334,14 +332,9 @@ export function install(rt) {
       currentTurns.set(sessionId, turn)
       return
     }
-    if (event.type === 'step/start') {
-      steppedTurns.set(sessionId, turn)
-      return
-    }
     if (event.type !== 'turn/end') return
     if (currentTurns.get(sessionId) === turn) currentTurns.delete(sessionId)
     if (scheduledTurns.get(sessionId) === turn) scheduledTurns.delete(sessionId)
-    if (steppedTurns.get(sessionId) === turn) steppedTurns.delete(sessionId)
   })
   // A Session whose turn is not known here (the plugin loaded while the turn ran) is
   // never treated as a reminder's turn: the guard denies only what it can place.
@@ -357,11 +350,7 @@ export function install(rt) {
     return { kind: 'deny', reason: SCHEDULED_WORKFLOW_REFUSAL }
   })
 
-  // A due reminder is DSH's user-role message with source `schedule`, claimed for the
-  // turn before this waterfall. A bound reminder starts its workflow here, without a
-  // model step; a turn that held nothing else is closed before the model is asked.
-  // An unbound reminder, one whose workflow cannot start, and a batch's remaining
-  // entries stay for the model.
+  // A note the host writes into the Bot's chat as the schedule's own message.
   const note = (agent, text) => {
     try {
       agent.session?.append?.('user/message', createUserMessage({
@@ -373,13 +362,30 @@ export function install(rt) {
     }
   }
   const noteChanged = (agent, name) => note(agent, `[Scheduled workflow note] The workflow "${name}" changed since this scheduled task was saved; this run uses its new content.`)
-  const noteArchived = (agent, { name, bot }) => note(agent, `[Scheduled workflow note] The workflow "${name}" did not start: ${bot} is archived, so it takes no new work. Restore it on its card to let this task run again.`)
-  ctx.on('agent/pre-step', async ({ agent, messages, turn, signal }, next) => {
+  // The same note does not pile up at every firing of an archived Bot's task: the
+  // Session's last message says whether it is already there.
+  const saidLast = (agent, text) => {
+    try {
+      const content = agent.session?.deriveMessages?.().at(-1)?.content
+      return Array.isArray(content) && content.length === 1 && content[0]?.text === text
+    } catch { return false }
+  }
+  const noteArchived = (agent, { name, bot }) => {
+    const text = `[Scheduled workflow note] The workflow "${name}" did not start: ${bot} is archived, so it takes no new work. Restore it on its card to let this task run again.`
+    if (!saidLast(agent, text)) note(agent, text)
+  }
+  // A due reminder is DSH's user-role message with source `schedule`, claimed for the
+  // turn before this waterfall; DSH's own count says which step of the turn claims it.
+  // A bound reminder starts its workflow here, without a model step. An unbound reminder,
+  // one whose workflow cannot start, and a batch's remaining entries stay for the model.
+  ctx.on('agent/pre-step', async ({ agent, messages, turn, step, signal }, next) => {
     const decision = await next()
     if (decision?.kind !== 'enter' || signal?.aborted || !Array.isArray(decision?.messages)) return decision
     const claimed = Array.isArray(messages) ? messages : []
     if (!claimed.some(scheduleMessageOf)) return decision
-    scheduledTurns.set(agent.id, turn)
+    // A turn a reminder opened is marked at its first step. A claim at a later step is a
+    // notice injected into a turn that was already running: that turn stays the user's own.
+    if (!(step > 1)) scheduledTurns.set(agent.id, turn)
     await rt.load().catch(() => {})
     let leftovers = false
     const kept = []
@@ -437,13 +443,14 @@ export function install(rt) {
       })
     }
     if (leftovers) return { ...decision, messages: kept }
-    // Every claimed message was spent here, so no model call is needed. A turn the
-    // reminder opened closes now: DSH records a rejected step as a blocked turn, which
-    // its own turn-end handlers read as nothing to settle. In a turn the user was
-    // already in, a reject would mark the user's turn blocked, so that turn is ended
-    // the way DSH ends one with nothing left to say: an empty step.
+    // Every claimed message was spent here, so no model call is needed. At the first step
+    // of the turn the reminder opened, the step is rejected: DSH records a blocked turn,
+    // which its own turn-end handlers read as nothing to settle. At a later step of a turn
+    // the user was already in, a reject would mark the user's turn blocked, so the step is
+    // only emptied. DSH ends the turn when its last step had already ended it; a turn still
+    // open (tool results on their way) runs one more step on what comes in then.
     if (claimed.every(scheduleMessageOf)) {
-      return steppedTurns.get(agent.id) === turn ? { ...decision, messages: [] } : { kind: 'reject' }
+      return step > 1 ? { ...decision, messages: [] } : { kind: 'reject' }
     }
     return { ...decision, messages: kept }
   })
