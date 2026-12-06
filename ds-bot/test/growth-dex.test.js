@@ -100,7 +100,8 @@ test('dex-list is the roster in dexNo order: sourced fields are filled, unsource
   const anbot = entries[0]
   assert.equal(anbot.id, 'anbot')
   assert.equal(anbot.name, 'Anbot')
-  // No name library, no figure manifest, no shiny judgement, no offer and no quote storage yet.
+  // No name library, no figure manifest, no shiny judgement, no offer, and no chat
+  // tail in this start, so no quote.
   assert.equal(anbot.title, '')
   assert.equal(anbot.tier, 'anbot')
   assert.equal(anbot.status, 'idle')
@@ -170,17 +171,18 @@ test('one reworked unit ends the run, so no earned tag stays', async (t) => {
   assert.equal(anbot.grade.letter, 'E')
 })
 
-test('dex-detail adds the form line with the creation date, and leaves quotes and entry empty', async (t) => {
+test('dex-detail adds the form line, the entry and the newest answer as its quote', async (t) => {
   const { call } = await start(t, TEAM, rows)
   const answer = await call('dex-detail', { id: 'pro' })
   const detail = answer.value
   assert.equal(detail.remark, '')
   assert.deepEqual(detail.lineage, [{ id: 'base:pro', kind: 'base', name: 'Painter', at: new Date(3).toISOString() }])
   assert.deepEqual(detail.loadout, ['painting', 'pack-a', 'cap-x'])
-  // Quotes are configured per occasion (design §5) and nothing stores them yet; a dex
-  // entry has no author.
+  // No chat tail was read for this start, so there is no answer to quote.
   assert.deepEqual(detail.quotes, [])
-  assert.equal(detail.entry, '')
+  assert.equal(detail.quote, null)
+  // The entry is the source template the view fills with this record's facts.
+  assert.equal(detail.entry, '{name} works as {role}. No evidence in the last {days} days yet.')
   assert.deepEqual(detail.offers, [])
   assert.equal(detail.shiny, false)
   assert.equal(detail.figure, null)
@@ -189,10 +191,29 @@ test('dex-detail adds the form line with the creation date, and leaves quotes an
     { kind: 'samples', dim: 'fit', left: 30 },
   ] })
   const anbot = (await call('dex-detail', { id: 'anbot' })).value
+  assert.equal(anbot.entry, '{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.')
   assert.deepEqual(anbot.next, { letter: 'D', need: [
     { kind: 'samples', dim: 'completion', left: 2 },
     { kind: 'samples', dim: 'fit', left: 2 },
   ] })
+})
+
+test('the newest answer in the Bot\'s own chat is its quote, list and detail alike; a user line is not', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  const answerTail = { kind: 'bot', preview: 'Third version drawn to twelve. Next is the spine.', lastAt: NOW - 1000, sessionId: 'sp', seq: 42 }
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro') ? answerTail : undefined)
+  const listEntry = (await call('dex-list', {})).value.find(entry => entry.id === 'pro')
+  assert.equal(listEntry.quote, 'Third version drawn to twelve.')
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.deepEqual(detail.quotes, [{
+    id: 'said:sp:42', event: 'complete', text: 'Third version drawn to twelve.', by: 'bot', state: 'approved',
+  }])
+  // A user line, and a line with no kind, are not the Bot's answer.
+  rt.chatTail = () => ({ kind: 'user', preview: 'Draw the third version.', lastAt: NOW, sessionId: 'sp', seq: 43 })
+  assert.equal((await call('dex-detail', { id: 'pro' })).value.quote, null)
+  assert.deepEqual((await call('dex-detail', { id: 'pro' })).value.quotes, [])
+  rt.chatTail = real
 })
 
 test('a Bot record saved without a creation time has a first form with no date', async (t) => {

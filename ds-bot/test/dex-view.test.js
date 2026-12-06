@@ -554,6 +554,17 @@ test('the quotes block lists quotes by occasion and marks the ones awaiting appr
   await view.unmount()
 })
 
+test('the entry block fills the host template with the record, or says there is none', async () => {
+  pro({}, { entry: '{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.' })
+  let view = await open()
+  assert.equal(textOf(one(view, 'entry', '.bt-dex-entry')), 'Builder works as Building. Grade C on 8 evidence rows in the last 180 days.')
+  await view.unmount()
+  pro()
+  view = await open()
+  assert.equal(textOf(one(view, 'entry', '.bt-dex-none')), 'No entry yet')
+  await view.unmount()
+})
+
 test('the evolution block lists offers with their branches and gates, or says there is none; it accepts nothing', async () => {
   pro({ offers: [{ id: 'offer:1', kind: 'enhanced', at: '2026-12-05T09:00:00.000Z', branches: [
     { id: 'b1', title: 'Builder, reinforced', changes: ['Adds the regression pack', 'Twelve more evaluation cases'] },
@@ -594,6 +605,6 @@ test('the detail column reads top-down as in the prototype: portrait, name, its 
 test('the detail column names its blocks in the prototype order', async () => {
   pro()
   const view = await open()
-  assert.deepEqual(view.$$('.bt-dex-specimen .bt-dex-sec').map(node => node.dataset.sec), ['tags', 'loadout', 'form', 'lineage', 'quotes', 'evolution'])
+  assert.deepEqual(view.$$('.bt-dex-specimen .bt-dex-sec').map(node => node.dataset.sec), ['tags', 'loadout', 'form', 'lineage', 'quotes', 'entry', 'evolution'])
   await view.unmount()
 })

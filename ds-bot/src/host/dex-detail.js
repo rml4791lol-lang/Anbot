@@ -50,6 +50,36 @@ export const formOf = (bot) => {
   return form
 }
 
+// A sentence of the Bot's own, taken from the newest answer its chat's tail holds
+// (design §5: a quote comes from what it really said; no line, no quote). The first
+// sentence is the quote; a code block is not a saying. `tail.kind === 'bot'` is an
+// assistant line in its own chat (parts.js); a user line is not the Bot's answer.
+const QUOTE_MAX = 120
+export function quoteOf(tail) {
+  if (tail === null || typeof tail !== 'object' || tail.kind !== 'bot') return null
+  const text = String(tail.preview ?? '').replace(/\s+/g, ' ').trim()
+  if (text === '' || text.includes('```')) return null
+  const sentence = /^(.+?[.!?。！？])(?:\s|$)/.exec(text)?.[1] ?? text
+  const clipped = sentence.length > QUOTE_MAX ? `${sentence.slice(0, QUOTE_MAX - 1).trimEnd()}…` : sentence
+  const id = `said:${String(tail.sessionId ?? '')}:${Number.isInteger(tail.seq) ? tail.seq : Number(tail.lastAt ?? 0)}`
+  return { id, text: clipped }
+}
+
+// The entry (design §6, "图鉴词条"): what the record proves about this Bot, from its
+// role, grade and evidence count. It is an English source template the view fills in
+// and translates, like an earned tag; a host that writes a real entry passes it through.
+export const entryOf = (bot, { evidence }) => {
+  const role = typeof bot.role === 'string' ? bot.role.trim() : ''
+  if (role !== '') {
+    return evidence > 0
+      ? '{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.'
+      : '{name} works as {role}. No evidence in the last {days} days yet.'
+  }
+  return evidence > 0
+    ? '{name} holds grade {grade} on {count} evidence rows in the last {days} days.'
+    : '{name} has no evidence in the last {days} days yet.'
+}
+
 // Fixed, earned and the remark, in the design's order. The fixed category is a
 // professional Bot's; Anbot and the leads have none.
 export const tagsOf = (bot, tier, rows) => {

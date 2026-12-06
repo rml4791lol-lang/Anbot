@@ -4,7 +4,7 @@
 // BotDetail and Evidence; fields the host has no source for stay empty or null, and
 // the ones a record already answers are derived in dex-detail.js.
 import { evaluateGrade, isGrade, WINDOW_DAYS, WINDOW_MS } from './growth-grade.js'
-import { formOf, lineageOf, originOf, tagsOf } from './dex-detail.js'
+import { entryOf as entryTextOf, formOf, lineageOf, originOf, quoteOf, tagsOf } from './dex-detail.js'
 
 const DEFAULT_PAGE = 20
 const PAGE_MAX = 100
@@ -77,12 +77,17 @@ export function install(rt) {
   const rowsOf = (bot, now) => (rt.growthEvidence?.rowsForBot(bot.id, windowOf(now)) ?? [])
   const rowsAllOf = (bot, now) => (rt.growthEvidence?.rowsForBot(bot.id, { since: 0, until: now }) ?? [])
 
+  // The newest line of the Bot's own chat, when the host has read one. Only an
+  // assistant line is the Bot's own answer; a user line gives no quote.
+  const saidOf = bot => quoteOf(rt.chatTail?.(rt.chatOf(bot.id)))
+
   const entryOf = (bot, now, activity, work, evidence) => {
     const rows = evidence?.rows ?? rowsOf(bot, now)
     const grade = evidence?.grade ?? gradeOf(bot, rows, now)
     // The card counts the window; the grade replay above reads all history.
     const inWindow = rows.filter(row => row.atMs >= now - WINDOW_MS)
     const tier = tierOf(bot.id)
+    const said = saidOf(bot)
     return {
       no: Number.isInteger(bot.dexNo) && bot.dexNo > 0 ? bot.dexNo : 0,
       id: bot.id,
@@ -102,7 +107,7 @@ export function install(rt) {
       form: formOf(bot),
       shiny: false,
       offers: [],
-      quote: null,
+      quote: said?.text ?? null,
     }
   }
 
@@ -110,6 +115,7 @@ export function install(rt) {
     const rows = rowsAllOf(bot, now)
     const grade = gradeOf(bot, rows, now)
     const entry = entryOf(bot, now, activity, work, { rows, grade })
+    const said = saidOf(bot)
     const loadout = [...new Set([
       ...(Array.isArray(bot.skillShortlist) ? bot.skillShortlist.map(skill => skill?.name).filter(name => typeof name === 'string' && name !== '') : []),
       ...(Array.isArray(bot.packs) ? bot.packs.filter(name => typeof name === 'string') : []),
@@ -120,8 +126,10 @@ export function install(rt) {
       remark: typeof bot.remark === 'string' ? bot.remark : '',
       lineage: lineageOf(bot),
       loadout,
-      quotes: [],
-      entry: '',
+      // The newest answer is a completed turn; the design's occasions have no
+      // "said in chat", so it is listed as that completion rather than guessed.
+      quotes: said === null ? [] : [{ id: said.id, event: 'complete', text: said.text, by: 'bot', state: 'approved' }],
+      entry: entryTextOf(bot, { evidence: entry.evidence }),
       next: grade.next,
     }
   }

@@ -8,7 +8,7 @@ import { ChevronRightIcon, PencilIcon } from './icons.js'
 import { t } from './i18n.js'
 import { DIM, KIND, ORIGIN, TIER, EvidenceList, Face, GradeMark, Tag, nextLine, statusWord, when, word } from './dex-parts.js'
 
-const SECTION = { tags: () => t('Tags'), loadout: () => t('Loadout'), form: () => t('Form'), lineage: () => t('Lineage'), quotes: () => t('Quotes'), evolution: () => t('Evolution') }
+const SECTION = { tags: () => t('Tags'), loadout: () => t('Loadout'), form: () => t('Form'), lineage: () => t('Lineage'), quotes: () => t('Quotes'), entry: () => t('Entry'), evolution: () => t('Evolution') }
 // A quote's occasion, in the design's order (§5).
 const EVENT = { greet: () => t('Greet'), complete: () => t('Complete'), fail: () => t('Fail'), evolve: () => t('Evolution'), grade: () => t('Grade change') }
 const EVENTS = ['greet', 'complete', 'fail', 'evolve', 'grade']
@@ -108,6 +108,15 @@ function Quotes({ entry }) {
         h('span', { className: 'bt-dex-quoteby' }, [word(AUTHOR, quote.by), quote.state === 'pending' ? t('Awaiting your approval') : ''].filter(Boolean).join(' · ')))))))
 }
 
+// The host's entry is an English source template filled from the record and translated
+// here, like an earned tag; a host that writes a real entry passes through unchanged.
+function Entry({ entry }) {
+  if (entry.entry === '') return section('entry', noneLine(t('No entry yet')))
+  return section('entry', h('p', { className: 'bt-dex-entry' }, t(entry.entry, {
+    name: entry.name, role: entry.role, grade: entry.grade.letter, count: entry.evidence, days: entry.windowDays,
+  })))
+}
+
 const gateLine = (gate) => {
   if (gate === undefined) return null
   return 'pack' in gate ? t('Needs the {pack} pack', { pack: gate.pack }) : t('Needs {dim} at {grade}', { dim: word(DIM, gate.dim), grade: gate.minGrade })
@@ -168,6 +177,7 @@ export function Specimen({ entry, roster, evidence, openDim, onDim, expanded, on
       h(Form, { entry }),
       h(Lineage, { entry, roster }),
       h(Quotes, { entry }),
+      h(Entry, { entry }),
       h(Evolution, { entry })))
 }
 
@@ -260,6 +270,7 @@ export const SPECIMEN_CSS = `
 .bt-dex-quote{padding:2px 0 4px 10px;border-left:2px solid var(--bt-line)}
 .bt-dex-quote p{margin:0;font-size:12px;line-height:16px;overflow-wrap:anywhere}
 .bt-dex-quoteby{color:var(--bt-ink-3);font-size:10px;line-height:14px}
+.bt-dex-entry{margin:0;color:var(--bt-ink-2);font-size:12px;line-height:18px;overflow-wrap:anywhere}
 .bt-dex-offer{padding:2px 10px 4px;border-radius:8px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line-2)}
 .bt-dex-offer+.bt-dex-offer{margin-top:6px}
 .bt-dex-offerhead{display:flex;align-items:center;gap:6px;padding:6px 0}

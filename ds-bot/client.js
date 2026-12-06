@@ -3093,6 +3093,12 @@ var JA = {
   "By the external API": "外部 API が作成",
   "Built {names}": "{names}を作成",
   "First form, not evolved yet": "第 1 形態。まだ進化していません",
+  "Entry": "図鑑記録",
+  "No entry yet": "まだ記録がありません",
+  "{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.": "{name}は{role}を担当。品級 {grade}、直近 {days} 日に {count} 件の証拠。",
+  "{name} works as {role}. No evidence in the last {days} days yet.": "{name}は{role}を担当。直近 {days} 日はまだ証拠がありません。",
+  "{name} holds grade {grade} on {count} evidence rows in the last {days} days.": "{name}の品級は {grade}、直近 {days} 日に {count} 件の証拠。",
+  "{name} has no evidence in the last {days} days yet.": "{name}は直近 {days} 日まだ証拠がありません。",
   "Quotes": "名言",
   "No quotes yet": "まだ名言はありません",
   "Greet": "開始",
@@ -7161,6 +7167,12 @@ var KO = {
   "By the external API": "외부 API가 만듦",
   "Built {names}": "{names} 만듦",
   "First form, not evolved yet": "제1형태, 아직 진화 전",
+  "Entry": "도감 기록",
+  "No entry yet": "아직 기록이 없습니다",
+  "{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.": "{name}은(는) {role}을 담당합니다. 등급 {grade}, 최근 {days}일 증거 {count}건.",
+  "{name} works as {role}. No evidence in the last {days} days yet.": "{name}은(는) {role}을 담당합니다. 최근 {days}일 증거가 아직 없습니다.",
+  "{name} holds grade {grade} on {count} evidence rows in the last {days} days.": "{name}의 등급은 {grade}, 최근 {days}일 증거 {count}건.",
+  "{name} has no evidence in the last {days} days yet.": "{name}은(는) 최근 {days}일 증거가 아직 없습니다.",
   "Quotes": "명언",
   "No quotes yet": "아직 명언이 없습니다",
   "Greet": "시작",
@@ -11229,6 +11241,12 @@ var ES = {
   "By the external API": "Creado por la API externa",
   "Built {names}": "Creó a {names}",
   "First form, not evolved yet": "Primera forma, aún sin evolucionar",
+  "Entry": "Entrada",
+  "No entry yet": "Aún sin entrada",
+  "{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.": "{name} trabaja como {role}. Grado {grade} con {count} evidencias en los últimos {days} días.",
+  "{name} works as {role}. No evidence in the last {days} days yet.": "{name} trabaja como {role}. Aún sin evidencias en los últimos {days} días.",
+  "{name} holds grade {grade} on {count} evidence rows in the last {days} days.": "{name} tiene grado {grade} con {count} evidencias en los últimos {days} días.",
+  "{name} has no evidence in the last {days} days yet.": "{name} aún no tiene evidencias en los últimos {days} días.",
   "Quotes": "Citas",
   "No quotes yet": "Aún no hay citas",
   "Greet": "Saludo",
@@ -15253,6 +15271,12 @@ var FR = {
   "By the external API": "Créé par l’API externe",
   "Built {names}": "A créé {names}",
   "First form, not evolved yet": "Première forme, pas encore évoluée",
+  "Entry": "Entrée",
+  "No entry yet": "Pas encore d’entrée",
+  "{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.": "{name} travaille comme {role}. Note {grade} avec {count} preuves sur les {days} derniers jours.",
+  "{name} works as {role}. No evidence in the last {days} days yet.": "{name} travaille comme {role}. Pas encore de preuve sur les {days} derniers jours.",
+  "{name} holds grade {grade} on {count} evidence rows in the last {days} days.": "{name} a la note {grade} avec {count} preuves sur les {days} derniers jours.",
+  "{name} has no evidence in the last {days} days yet.": "{name} n’a pas encore de preuve sur les {days} derniers jours.",
   "Quotes": "Citations",
   "No quotes yet": "Aucune citation pour l’instant",
   "Greet": "Ouverture",
@@ -19320,6 +19344,12 @@ var DE = {
   "By the external API": "Über die externe API erstellt",
   "Built {names}": "Hat {names} erstellt",
   "First form, not evolved yet": "Erste Form, noch nicht entwickelt",
+  "Entry": "Eintrag",
+  "No entry yet": "Noch kein Eintrag",
+  "{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.": "{name} arbeitet als {role}. Note {grade} mit {count} Belegen in den letzten {days} Tagen.",
+  "{name} works as {role}. No evidence in the last {days} days yet.": "{name} arbeitet als {role}. Noch keine Belege in den letzten {days} Tagen.",
+  "{name} holds grade {grade} on {count} evidence rows in the last {days} days.": "{name} steht auf Note {grade} mit {count} Belegen in den letzten {days} Tagen.",
+  "{name} has no evidence in the last {days} days yet.": "{name} hat noch keine Belege in den letzten {days} Tagen.",
   "Quotes": "Zitate",
   "No quotes yet": "Noch keine Zitate",
   "Greet": "Beginn",
@@ -23080,6 +23110,12 @@ var ZH = {
   "The top of the family. It evolves from no one.": "最上面的一层，不从谁进化来",
   "An industry lead has no evolution line.": "行业主力没有进化线",
   "A native agent has no evolution line.": "原装接入，没有进化线",
+  "Entry": "词条",
+  "No entry yet": "还没有词条",
+  "{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.": "{name}负责{role}。品级 {grade}，近 {days} 天有 {count} 条证据。",
+  "{name} works as {role}. No evidence in the last {days} days yet.": "{name}负责{role}。近 {days} 天还没有证据。",
+  "{name} holds grade {grade} on {count} evidence rows in the last {days} days.": "{name}的品级是 {grade}，近 {days} 天有 {count} 条证据。",
+  "{name} has no evidence in the last {days} days yet.": "{name}近 {days} 天还没有证据。",
   "Find a name, title or tag": "搜索名字、称号或标签",
   "Layout": "布局",
   "Cards": "卡片",
@@ -61334,7 +61370,7 @@ function EvidenceList({ state, expanded, onToggle, onMore, onRetry }) {
 
 // src/client/dex-specimen.js
 var import_react79 = require("react");
-var SECTION = { tags: () => t("Tags"), loadout: () => t("Loadout"), form: () => t("Form"), lineage: () => t("Lineage"), quotes: () => t("Quotes"), evolution: () => t("Evolution") };
+var SECTION = { tags: () => t("Tags"), loadout: () => t("Loadout"), form: () => t("Form"), lineage: () => t("Lineage"), quotes: () => t("Quotes"), entry: () => t("Entry"), evolution: () => t("Evolution") };
 var EVENT = { greet: () => t("Greet"), complete: () => t("Complete"), fail: () => t("Fail"), evolve: () => t("Evolution"), grade: () => t("Grade change") };
 var EVENTS2 = ["greet", "complete", "fail", "evolve", "grade"];
 var AUTHOR = { owner: () => t("Added by you"), library: () => t("Built-in library"), bot: () => t("Written by the Bot") };
@@ -61438,6 +61474,16 @@ function Quotes({ entry }) {
     ))
   )));
 }
+function Entry({ entry }) {
+  if (entry.entry === "") return section("entry", noneLine(t("No entry yet")));
+  return section("entry", (0, import_react79.createElement)("p", { className: "bt-dex-entry" }, t(entry.entry, {
+    name: entry.name,
+    role: entry.role,
+    grade: entry.grade.letter,
+    count: entry.evidence,
+    days: entry.windowDays
+  })));
+}
 var gateLine = (gate) => {
   if (gate === void 0) return null;
   return "pack" in gate ? t("Needs the {pack} pack", { pack: gate.pack }) : t("Needs {dim} at {grade}", { dim: word(DIM, gate.dim), grade: gate.minGrade });
@@ -61530,6 +61576,7 @@ function Specimen({ entry, roster, evidence, openDim, onDim, expanded, onEvidenc
       (0, import_react79.createElement)(Form, { entry }),
       (0, import_react79.createElement)(Lineage, { entry, roster }),
       (0, import_react79.createElement)(Quotes, { entry }),
+      (0, import_react79.createElement)(Entry, { entry }),
       (0, import_react79.createElement)(Evolution, { entry })
     )
   );
@@ -61623,6 +61670,7 @@ var SPECIMEN_CSS = `
 .bt-dex-quote{padding:2px 0 4px 10px;border-left:2px solid var(--bt-line)}
 .bt-dex-quote p{margin:0;font-size:12px;line-height:16px;overflow-wrap:anywhere}
 .bt-dex-quoteby{color:var(--bt-ink-3);font-size:10px;line-height:14px}
+.bt-dex-entry{margin:0;color:var(--bt-ink-2);font-size:12px;line-height:18px;overflow-wrap:anywhere}
 .bt-dex-offer{padding:2px 10px 4px;border-radius:8px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line-2)}
 .bt-dex-offer+.bt-dex-offer{margin-top:6px}
 .bt-dex-offerhead{display:flex;align-items:center;gap:6px;padding:6px 0}

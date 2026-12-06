@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { FIRST_PASS_MIN, earnedTagsOf, formOf, lineageOf, originOf } from '../src/host/dex-detail.js'
+import { FIRST_PASS_MIN, earnedTagsOf, entryOf, formOf, lineageOf, originOf, quoteOf } from '../src/host/dex-detail.js'
 import { ENGINES, engineOf } from '../src/host/local-agents/engines.js'
 
 const row = (firstPass, extra = {}) => ({
@@ -50,6 +50,31 @@ test('a Bot record without a creation time still has a first form, with no date 
     assert.deepEqual(lineageOf(bot), [{ id: 'base:old', kind: 'base', name: 'Old' }])
     assert.deepEqual(formOf(bot), { id: 'base:old', kind: 'base', name: 'Old' })
   }
+})
+
+test('a quote is the first sentence of the newest answer the Bot itself said', () => {
+  const tail = { kind: 'bot', preview: 'The build is green. The docs follow.', lastAt: 9, sessionId: 's1', seq: 42 }
+  assert.deepEqual(quoteOf(tail), { id: 'said:s1:42', text: 'The build is green.' })
+  // A user line, an empty tail and a code block are not the Bot's answer.
+  assert.equal(quoteOf({ kind: 'user', preview: 'Do the thing.', lastAt: 9 }), null)
+  assert.equal(quoteOf({ kind: 'bot', preview: '  ', lastAt: 9 }), null)
+  assert.equal(quoteOf({ kind: 'bot', preview: '```sh\nnpm test\n```', lastAt: 9 }), null)
+  assert.equal(quoteOf(undefined), null)
+  assert.equal(quoteOf(null), null)
+  // Without a seq the line's time names it; a long sentence is clipped.
+  const long = { kind: 'bot', preview: `${'a'.repeat(200)}.`, lastAt: 7 }
+  assert.equal(quoteOf(long).id, 'said::7')
+  assert.ok(quoteOf(long).text.length <= 120)
+  assert.match(quoteOf(long).text, /…$/)
+})
+
+test('an entry template names the role, the grade and the evidence the record holds', () => {
+  const bot = { name: 'Painter', role: 'Paint' }
+  assert.equal(entryOf({ name: 'Painter' }, { evidence: 0 }), '{name} has no evidence in the last {days} days yet.')
+  assert.equal(entryOf({ name: 'Painter' }, { evidence: 3 }), '{name} holds grade {grade} on {count} evidence rows in the last {days} days.')
+  assert.equal(entryOf(bot, { evidence: 0 }), '{name} works as {role}. No evidence in the last {days} days yet.')
+  assert.equal(entryOf(bot, { evidence: 3 }), '{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.')
+  assert.equal(entryOf({ name: 'Painter', role: '  ' }, { evidence: 3 }), '{name} holds grade {grade} on {count} evidence rows in the last {days} days.')
 })
 
 test('every persona an engine declares is an approved live persona of the cast', () => {
