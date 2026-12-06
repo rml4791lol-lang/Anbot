@@ -56,7 +56,7 @@ function mergeLive(a, b) {
   // fields split between the two, the merged record is what was kept.
   const fromA = conflicts.filter(field => values[field] === a[field]).length
   const kept = fromA === conflicts.length ? a : fromA === 0 ? b : record
-  const conflict = conflicts.length === 0 ? undefined : { id: a.id, fields: conflicts, kept, other: kept === a ? b : a }
+  const conflict = conflicts.length === 0 ? undefined : { id: a.id, fields: conflicts, kept, other: kept === a ? b : a, at: a.updated[conflicts[0]].at }
   return { record, conflict }
 }
 
@@ -84,11 +84,11 @@ export function mergeRecords(local, incoming) {
       record: tomb,
       state: 'deleted',
       write: tomb !== local,
-      conflict: changed.length === 0 ? undefined : { id: tomb.id, fields: changed, kept: tomb, other: live },
+      conflict: changed.length === 0 ? undefined : { id: tomb.id, fields: changed, kept: tomb, other: live, at: recordUpdatedAt(live) },
     }
   }
   const { record, conflict } = mergeLive(local, incoming)
-  return { record, state: 'merged', write: true, conflict }
+  return { record, state: 'merged', write: conflict !== undefined || serializeRecord(record) !== serializeRecord(local), conflict }
 }
 
 // The file a person reads to settle a conflict: both records in full, with the fields

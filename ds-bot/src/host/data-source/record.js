@@ -24,7 +24,8 @@ const HEADER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/
 // Keys stay in the record's own order, long lines are not folded, and a date stays a
 // plain string: the core schema would quote it as if it could be read back as a date.
 const DUMP = { lineWidth: -1, noCompatMode: true, sortKeys: false, schema: JSON_SCHEMA }
-const OWN_KEYS = ['id', 'type', 'scope', 'title', 'summary', 'body', 'created', 'updated', 'sources', 'device', 'deleted', 'deletedAt', 'deletedBy', 'restored']
+// The keys a record has of its own; any other key of the header is kept, unread, in `extra`.
+export const RECORD_KEYS = ['id', 'type', 'scope', 'title', 'summary', 'body', 'created', 'updated', 'sources', 'device', 'deleted', 'deletedAt', 'deletedBy', 'restored']
 const TYPE_DIRS = { knowledge: 'knowledge', doc: 'docs', term: 'glossary' }
 
 export const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
@@ -210,7 +211,7 @@ export function normalizeRecord(input, { now = Date.now(), device } = {}) {
   const record = { id, type: input.type, scope, title, summary, body, created, updated, sources, device: who, deleted }
   if (deleted) Object.assign(record, { deletedAt, deletedBy })
   if (restored !== undefined) record.restored = { at: restoredAt, device: restored.device ?? who }
-  const extra = Object.fromEntries(Object.entries(input).filter(([key]) => !OWN_KEYS.includes(key)))
+  const extra = Object.fromEntries(Object.entries(input).filter(([key]) => !RECORD_KEYS.includes(key)))
   if (Object.keys(extra).length > 0) record.extra = extra
   return record
 }
