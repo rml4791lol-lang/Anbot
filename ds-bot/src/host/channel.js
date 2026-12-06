@@ -126,7 +126,9 @@ export function install(rt) {
     mainBotIds: state.mainBotIds,
     // `sessionId` is the Bot's current own-chat part; `parts` its earlier ones.
     // `waiting`: the Bot holds its greeting until the user picks its model or fixes
-    // what failed it. `blocked`: the facts of a failure only the user can fix (turns.js).
+    // what failed it. The first Main Bot is never asked to pick: it takes the default
+    // model once one is usable, and holds only a hello the user's message waits behind.
+    // `blocked`: the facts of a failure only the user can fix (turns.js).
     bots: Object.values(state.bots).map(({ segments, kickoff, openParts, tasks: _rawTasks, taskSpec: _taskSpec, checkpoints: _checkpoints, checkpointPreviews: _checkpointPreviews, checkpointRestore: _checkpointRestore, workflowEvidence: _workflowEvidence, ...bot }) => {
       const tail = rt.chatTail(rt.chatOf(bot.id))
       const botTasks = rt.taskViewOf?.(state.bots[bot.id]) ?? []

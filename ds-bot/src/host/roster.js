@@ -275,9 +275,8 @@ export function install(rt) {
     return created.id
   }
 
-  // `pickModel` leaves the model to the user: the chat opens on a model card, and the
-  // greeting waits until a model is chosen. So does a Bot made when no model it can
-  // run on is served.
+  // A Bot made when no model it can run on is served holds its greeting until one is;
+  // the first Main Bot's is `greet: false`, because its chat opens on a greeting of its own.
   async function createBot(options, actorId) {
     if (actorId === API_ACTOR) options = { ...options, createdBy: 'api:external', main: false }
     const cleanName = String(options.name ?? '').trim().slice(0, 40)
@@ -287,7 +286,7 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options, actorId))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, preset, autoWorkspace = true, spec, category, managers }, actorId) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, greet = true, section, sectionId, skillShortlist, agentPreset, preset, autoWorkspace = true, spec, category, managers }, actorId) {
     // Read before the Session exists, so a malformed shortlist leaves no half-made Bot.
     let skills = skillShortlist === null ? undefined : readSkillShortlist(skillShortlist)
     // A malformed contract is refused before any Session is made, like the shortlist.
@@ -332,7 +331,7 @@ export function install(rt) {
       }
     }
     // The model is fixed at creation, so a later change of the DSH default leaves it alone.
-    const modelRef = model ? await rt.resolveModel(model) : pickModel ? undefined : await rt.defaultBotModel()
+    const modelRef = model ? await rt.resolveModel(model) : await rt.defaultBotModel()
     const cleanAvatarValue = cleanAvatar(avatar, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
     // A thinking level needs a model to resolve against; with none it would be dropped
     // silently, so the create fails before a Session is made.
@@ -441,6 +440,14 @@ export function install(rt) {
       }
       await rt.save()
       await scopeTools()
+      if (greet === false) {
+        // Its chat opens on a greeting of its own, so no model-written one goes out. The
+        // model is in place before the Bot is handed out, so the team does not change
+        // right after its first answer.
+        await rt.waitForModel(bot).catch(error => rt.warn('ds-bot: model for %s not ready: %s', cleanName, error))
+        await rt.applyModel(bot).catch(error => rt.warn('ds-bot: model for %s not applied: %s', cleanName, error))
+        return bot
+      }
       // The greeting runs on the Bot's own model, once its provider is registered.
       // Reading the model catalog can throw: the greeting then goes out on the model
       // the Bot has, as a released greeting does. Nothing awaits this chain, so an
@@ -495,6 +502,28 @@ export function install(rt) {
     const send = () => { releasing.delete(bot.id); sendKickoff(bot, greeting) }
     void rt.waitForModel(bot).then(send, send)
     return true
+  }
+
+  // The first Main Bot is made before a model may be set up, and it is never asked to
+  // pick one: when the catalog lists a model it can run on, it takes the default a
+  // create would take. A hello it still held is dropped, since its chat opens on a
+  // greeting of its own; one the user's own message waits behind still goes out, since
+  // that turn is what answers the message. A window that cannot save the team, because
+  // another dsh holds it, leaves the Bot as it is.
+  function adoptDefaultModel(entries) {
+    const bot = rt.botOf(state.mainBotIds[0])
+    if (bot === undefined || bot.model !== undefined || bot.blocked !== undefined || rt.readOnly() !== undefined) return
+    const ref = rt.pickBotDefault?.(entries)
+    if (ref === undefined) return
+    bot.model = ref
+    const afterUser = bot.kickoff?.afterUser === true
+    if (bot.kickoff !== undefined && !afterUser) delete bot.kickoff
+    // Settled once the Session runs on the model, before the catalog is answered: no
+    // reader sees the first Main Bot without a model next to models it could run on, nor
+    // a team that changes right after the answer.
+    return rt.save()
+      .then(() => (afterUser ? releaseKickoff(bot) : rt.waitForModel(bot).then(() => rt.applyModel(bot))))
+      .catch(error => rt.warn('ds-bot: model for %s not applied: %s', bot.name, error?.message ?? error))
   }
 
   // A greeting on its way to a Bot: released and waiting for its model, or sent to its
@@ -1444,8 +1473,9 @@ export function install(rt) {
     void rt.syncModels()
     if (state.mainBotIds.some(id => rt.botOf(id))) return
     // Only the team's first Main Bot is stored with the Anbot main mark; other Bots
-    // get a look from their id, and a Bot made Main Bot later keeps its own.
-    bootstrapping ??= createBot({ name: defaults.mainName, role: defaults.mainRole, main: true, color: 'deepseek', avatar: { shape: 'anbot' }, pickModel: true })
+    // get a look from their id, and a Bot made Main Bot later keeps its own. Its chat
+    // opens on the greeting, so it sends no model-written hello.
+    bootstrapping ??= createBot({ name: defaults.mainName, role: defaults.mainRole, main: true, color: 'deepseek', avatar: { shape: 'anbot' }, greet: false })
       .finally(() => { bootstrapping = null })
     await bootstrapping
   }
@@ -1458,6 +1488,6 @@ export function install(rt) {
     saveSection, reorderSections, deleteSection,
     roomBusy, autoRoomName, retitleRoom, createRoom, updateRoom, deleteRoom,
     addRoomTodo, setRoomTodoDone, removeRoomTodo, clearDoneRoomTodos,
-    setMain, deleteBot, botDeleting: id => deleting.has(id), bootstrap, releaseKickoff, greetingOut, holdKickoffAgain, clearSentKickoff, userWrote, userAnswered,
+    setMain, deleteBot, botDeleting: id => deleting.has(id), bootstrap, releaseKickoff, adoptDefaultModel, greetingOut, holdKickoffAgain, clearSentKickoff, userWrote, userAnswered,
   })
 }

@@ -595,9 +595,10 @@ function InlineModelMenu({ bot, roster, actions, run, wide = false, onPick, onPi
 }
 
 // The card a Bot's chat opens on while the Bot has no model, or has one that is no
-// longer served. The first Main Bot greets the user only after a pick; where the app
-// carries an account service and nobody has signed in, it opens on the greeting instead
-// (greeting.js), and "Use my own model" brings this card back.
+// longer served. The first Main Bot is never asked to pick: the host gives it the
+// default model once one is usable, so its chat opens on this card only while no model
+// can run. Where the app carries an account service and nobody has signed in, it opens
+// on the greeting instead (greeting.js), and "Use my own model" brings this card back.
 export function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const roster = useRoster(value => value)
   const bot = roster.byId[sessionId]

@@ -216,7 +216,7 @@ test('automatic provisioning is bounded to repositories with a readable commit',
 test('creating and copying Bots provisions distinct project worktrees while an explicit folder stays explicit', async t => {
   const { root, repositoryRoot, source, git } = repository(t)
   const { rt, state, requests, resolves } = rosterRuntime(root, source)
-  const builder = await rt.createBot({ name: 'Builder', pickModel: true })
+  const builder = await rt.createBot({ name: 'Builder' })
 
   assert.equal(builder.workDir, builder.projectWorkspace.workingDir)
   assert.equal(builder.projectWorkspace.root, join(repositoryRoot, '.agents', 'worktrees', builder.projectWorkspace.branch))
@@ -234,7 +234,7 @@ test('creating and copying Bots provisions distinct project worktrees while an e
 
   const explicitDir = join(root, 'explicit')
   mkdirSync(explicitDir)
-  const explicit = await rt.createBot({ name: 'Explicit', workDir: explicitDir, pickModel: true })
+  const explicit = await rt.createBot({ name: 'Explicit', workDir: explicitDir })
   assert.equal(explicit.workDir, explicitDir)
   assert.equal(explicit.projectWorkspace, undefined)
   assert.equal(requests.at(-1).cwd, explicitDir)
@@ -254,12 +254,12 @@ test('a failed Session start reuses its reserved Bot worktree and Session identi
     return create(options)
   }
 
-  await assert.rejects(rt.createBot({ name: 'Retry', pickModel: true }), /Session start interrupted/u)
+  await assert.rejects(rt.createBot({ name: 'Retry' }), /Session start interrupted/u)
   assert.equal(git('worktree', 'list', '--porcelain').match(/^worktree /gmu).length, 2)
   const [reservation] = Object.values(state.projectWorkspaceReservations)
   assert.equal(reservation.status, 'ready')
 
-  const bot = await rt.createBot({ name: 'Retry', pickModel: true })
+  const bot = await rt.createBot({ name: 'Retry' })
   assert.equal(bot.projectWorkspace.root, reservation.root)
   assert.equal(requests.at(-1).sessionId, reservation.sessionId)
   assert.equal(requests.at(-1).cwd, bot.workDir)
