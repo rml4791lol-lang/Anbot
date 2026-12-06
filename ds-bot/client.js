@@ -64226,7 +64226,81 @@ function NewMessagePills({ sessionId, useSessions, useUi, useTurnClock }) {
   );
 }
 
-// src/client/star-model.js
+// src/shared/star-zh.js
+var STAR_ZH = {
+  Web: "网页",
+  Search: "搜索",
+  Find: "查找",
+  File: "文件",
+  Command: "命令",
+  Subagent: "子代理",
+  Question: "问题",
+  Plan: "计划",
+  Other: "其他",
+  open: "开",
+  search: "搜",
+  find: "找",
+  read: "读",
+  run: "跑",
+  dispatch: "派出",
+  ask: "问",
+  update: "更新",
+  write: "写",
+  edit: "改",
+  use: "用",
+  "Asks you": "向你提问",
+  "To-dos and plan": "待办与计划",
+  "All files": "所有文件",
+  "All .{ext} files": "所有 .{ext} 文件",
+  ".{ext} files under {dir}": "{dir} 下的 .{ext} 文件",
+  "{pattern} under {dir}": "{dir} 下的 {pattern}",
+  "Files named {name}": "叫 {name} 的文件",
+  Thinking: "思考中",
+  "Said one sentence to you": "对你说了一句话",
+  "Only thought, did nothing": "只想了想，没有动手",
+  "Left nothing behind": "什么都没留下",
+  "{first}, {second}": "{first}，{second}",
+  "{first}, {second}, and {count} more": "{first}、{second} 等 {count} 件",
+  "Thinking: {text}": "想：{text}",
+  "Saying: {text}": "说：{text}",
+  "This step left no record": "这一步没有留下记录",
+  Working: "进行中",
+  "Page did not open · HTTP {status}": "页面没打开 · HTTP {status}",
+  "Page did not open": "页面没打开",
+  "Page opened · HTTP {status}": "页面打开了 · HTTP {status}",
+  "Page opened": "页面打开了",
+  "Search failed · HTTP {status}": "搜索失败 · HTTP {status}",
+  "Search failed": "搜索失败",
+  "{done} done · {active} in progress · {pending} to do": "{done} 项完成 · {active} 项进行中 · {pending} 项待办",
+  "Plan updated": "计划更新了",
+  "Failed · {line}": "失败 · {line}",
+  "Changed {file}": "改好了 {file}",
+  "Created {file}": "新建了 {file}",
+  "Wrote {file}": "写入了 {file}",
+  "Read {count} lines": "读了 {count} 行",
+  "Read the start of {file}": "读了 {file} 的开头一部分",
+  "Read {file}": "读了 {file}",
+  "Found {count} matches": "找到 {count} 处",
+  "Nothing found": "没有找到",
+  "{count} items": "{count} 项",
+  "Found many items": "找到很多项",
+  "No output": "没有输出",
+  "Long output": "输出很长",
+  "{passed} passed, {failed} failed": "{passed} 个通过，{failed} 个没过",
+  "{passed} passed": "{passed} 个通过",
+  "Output: {text}": "输出：{text}",
+  "{count} lines of output": "{count} 行输出",
+  "{count} things, working": "{count} 件事，进行中",
+  "{count} things, {failed} failed": "{count} 件事，{failed} 件失败",
+  "{count} things all done": "{count} 件事都成了",
+  "A report": "一句汇报",
+  "No details": "没有说明",
+  "No reason given": "没说原因",
+  "Thinking…": "思考中…",
+  "Still thinking…": "它还在想…"
+};
+
+// src/shared/star-model.js
 var KINDS2 = {
   web: { word: "Web", verb: "open" },
   search: { word: "Search", verb: "search" },
@@ -64544,7 +64618,7 @@ var DIGEST_ZH = {
   noReport: "没有留下汇报。"
 };
 var zh = (key, params) => {
-  const text2 = DICTIONARY.zh[key] ?? key;
+  const text2 = STAR_ZH[key] ?? key;
   return params ? String(text2).replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : text2;
 };
 var label = (text2, params) => params ? String(text2).replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : text2;
@@ -64568,7 +64642,7 @@ function digestOf(trace) {
   return `${blocks.join("\n\n")}${blocks.length ? "\n" : ""}`;
 }
 
-// src/client/star-trace.js
+// src/shared/star-trace.js
 var HEAD = 480;
 var STOPPED = /\[exit code:\s*([1-9]\d*)\]\s*$/;
 var durableEventOf = (entry) => entry?.type === "event" ? entry.event : null;

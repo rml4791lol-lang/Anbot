@@ -3,7 +3,7 @@
 // session as it stands and grows as steps arrive; a replay can also run it from the first turn.
 // A star's colour says what kind of place it is; its marks say how the visit went.
 // Colours are read from the plugin's --bt-* tokens at every draw, so a theme change needs a redraw.
-import { beatsOf } from './star-model.js'
+import { beatsOf } from '../shared/star-model.js'
 
 // Bands are layers: what the agent looked up above the trunk, what it touched under it.
 // Above the trunk is what the agent consults and arranges; under it, what it does to the workspace.

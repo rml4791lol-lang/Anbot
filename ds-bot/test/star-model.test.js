@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { DICTIONARY } from '../src/client/i18n.js'
-import { DIGEST_ZH, digestOf, mapOf, outcomeOf, whatOfStep, whyLabel, whyOf } from '../src/client/star-model.js'
-import { durableEventOf, mergeEvents, traceOf } from '../src/client/star-trace.js'
+// The digest moved to src/shared: the star-map page and the host's advisor read one copy.
+import { DIGEST_ZH, digestOf, mapOf, outcomeOf, whatOfStep, whyLabel, whyOf } from '../src/shared/star-model.js'
+import { durableEventOf, mergeEvents, traceOf } from '../src/shared/star-trace.js'
+import { STAR_ZH } from '../src/shared/star-zh.js'
 
 // One real DSH v4 session: four turns, 62 steps, 59 tool calls. The paths and the
 // provider names were replaced with neutral ones; every shape is the log's own.
@@ -101,6 +103,13 @@ test('the digest is one block a turn: request, one line a step, report', () => {
   assert.match(digest, /汇报：测试已通过。原因是 `slugify` 少了小写转换/)
   const blocks = digest.split('\n\n').filter(Boolean)
   assert.equal(blocks.length, 4)
+})
+
+// The digest's words live in src/shared so the host can read them without the client's
+// dictionary; this keeps every one equal to the word the page shows.
+test('the digest words are the client dictionary’s own words', () => {
+  assert.ok(Object.keys(STAR_ZH).length > 50, 'the shared words are the ones the digest uses')
+  for (const [key, value] of Object.entries(STAR_ZH)) assert.equal(DICTIONARY.zh[key], value, key)
 })
 
 test('a step without a reason says so, and one still going says it is thinking', () => {

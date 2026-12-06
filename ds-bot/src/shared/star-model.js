@@ -2,7 +2,7 @@
 // agent went — a file, a site, a command, a sub-agent, a question to the person. Stars are found
 // from the tool calls alone, so the map only shows what really happened. Pure: no DOM here.
 // Display words are English source keys; a caller passes `t` to render them in the UI language.
-import { DICTIONARY } from './i18n.js'
+import { STAR_ZH } from './star-zh.js'
 
 export const KINDS = {
   web: { word: 'Web', verb: 'open' },
@@ -312,8 +312,10 @@ export const ms = (from, to) => (from === null || to === null ? null : Math.max(
 export const clock = time => { if (time === null) return ''; const date = new Date(time); return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}` }
 
 // -------------------------------------------------------------------------
-// The text digest: what an advisor reads. Its format is fixed and Chinese, whatever
-// the interface language is. Fixed labels are DIGEST_ZH; step phrases come from DICTIONARY.zh.
+// The text digest: what a person copies from the star map and what an advisor reads. It is the
+// same text in both places, so it lives here and not in the client. Its format is fixed and
+// Chinese, whatever the interface language is. Fixed labels are DIGEST_ZH; step phrases come
+// from STAR_ZH.
 export const DIGEST_ZH = {
   turn: '第 {n} 轮',
   request: '请求',
@@ -328,7 +330,7 @@ export const DIGEST_ZH = {
   noReport: '没有留下汇报。',
 }
 const zh = (key, params) => {
-  const text = DICTIONARY.zh[key] ?? key
+  const text = STAR_ZH[key] ?? key
   return params ? String(text).replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : text
 }
 const label = (text, params) => (params ? String(text).replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : text)

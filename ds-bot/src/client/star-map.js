@@ -5,8 +5,8 @@
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { language, t } from './i18n.js'
 import { ChevronDownIcon, ChevronRightIcon, CloseIcon, PauseIcon, ResumeIcon } from './icons.js'
-import { KINDS, argsOf, clock, mapOf, ms, outcomeOf, outcomeOfStep, verbOf, whatOfStep, whyLabel, whyOf } from './star-model.js'
-import { mergeEvents, traceOf } from './star-trace.js'
+import { KINDS, argsOf, clock, mapOf, ms, outcomeOf, outcomeOfStep, verbOf, whatOfStep, whyLabel, whyOf } from '../shared/star-model.js'
+import { mergeEvents, traceOf } from '../shared/star-trace.js'
 import { mountStarTree } from './star-view.js'
 
 const HOW = [

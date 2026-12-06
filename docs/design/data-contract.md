@@ -415,7 +415,7 @@
 
 ## Session star map（会话星图）
 
-会话星图读的会话记录是每轮的请求、步骤和工具调用；`traceOf` 在 `ds-bot/src/client/star-trace.js`，`mapOf` 在 `star-model.js`。下面的字段是插件里的形状，状态全部是这次做（#110）。
+会话星图读的会话记录是每轮的请求、步骤和工具调用；`traceOf` 在 `ds-bot/src/shared/star-trace.js`，`mapOf` 在同目录的 `star-model.js`（客户端的星图页和宿主的顾问共用这一份）。下面的字段是插件里的形状，状态全部是这次做（#110）。
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
