@@ -95,7 +95,9 @@ A build without the config file carries no account service and shows the model c
   to be unread (`quotaText`).
 - A window that cannot write the team keeps in memory the session it read. Asked again after
   the service refused that session, it ended a sign-in the window that can write made
-  meanwhile. A refused session is read again from the store before the service is asked next.
+  meanwhile. A refused session is read again from the store before the service is asked next;
+  nothing of the earlier read is kept (not the account the service described, not a credential
+  this window remembers), and a read that is on is shared, so no caller sees half of one.
 
 ## Pitfalls
 
