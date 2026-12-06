@@ -548,10 +548,13 @@ export function install(rt) {
       delete bot.model
       if (held !== undefined && bot.kickoff === undefined) bot.kickoff = held
     }
-    // A hello the user's message waits behind is released once the model is served, and the
-    // release applies the model to the Session first (releaseKickoff). The wait for the model
-    // is bounded: a read of the catalog awaits it.
-    const apply = () => rt.waitForModel(bot, ADOPT_WAIT_MS).then(() => (afterUser ? releaseKickoff(bot) : rt.applyModel(bot)))
+    // A hello the user's message waits behind is released when the wait for the model is over,
+    // well or not: the release waits for the model again, applies it and sends (releaseKickoff),
+    // so a wait that fails does not leave the message without a turn. The wait here is bounded:
+    // a read of the catalog awaits it.
+    const apply = () => rt.waitForModel(bot, ADOPT_WAIT_MS)
+      .catch((error) => rt.warn('ds-bot: model for %s not ready: %s', bot.name, error?.message ?? error))
+      .then(() => (afterUser ? releaseKickoff(bot) : rt.applyModel(bot)))
     return rt.save({ required: true })
       .catch((error) => { restore(); throw error })
       .then(apply)
