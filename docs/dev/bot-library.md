@@ -5,12 +5,14 @@
 - `ds-bot/presets/<id>.json`: one built-in entry per file (17). `src/shared/bot-library.js`
   loads them, builds `instructions` from methods/acceptance/output and exports
   `botLibrary`, `engineeringPresets` (the ten old ones) and `isBuiltinPresetId`.
-- `ds-bot/src/host/library.js`: `libraryView`, `libraryEntry`, `recordBotLibraryEntry`,
-  `deleteBotLibraryEntry`, and the `list_professional_bots` tool. User entries live in
-  `state.library`, keyed `user-<uuid>`; `store.js` drops damaged entries on load.
-- `roster.js` `buildBot`: a library entry fills role/instructions/persona when the caller
-  leaves them blank, records `presetId`, and every non-Main Bot records a user entry
-  before its first save.
+- `ds-bot/src/host/library.js`: `libraryView`, `libraryEntry`, `libraryDefaults`,
+  `recordBotLibraryEntry`, `deleteBotLibraryEntry`, and the `list_professional_bots` tool.
+  User entries live in `state.library`, keyed `user-<uuid>`; `store.js` drops an entry
+  that fails a type or length check on load and names it in the log.
+- `roster.js` `buildBot`: a library entry fills the default name and role label in the
+  interface language (Chinese when no browser locale is known), role/instructions/persona
+  when the caller leaves them blank, records `presetId`, and every non-Main Bot records a
+  user entry before its first save.
 - `channel.js`: `bot-library` (read) and `delete-bot-library` (write) endpoints.
 - `create-bot.js`: built-in entries ship with the bundle; the form fetches the user's
   entries from `bot-library`, applies name/role/text/skills/persona and can delete only
@@ -45,6 +47,9 @@ kind the library lacks; and the user entries staying after their Bots are delete
 - `create_bot` without an entry does not yet check for an answered `ask_user`; the prompt
   carries the rule and the host check follows separately (see the design note).
 - The form sends the entry's skills, so a profile that does not serve a bundled Skill
-  marks it Unavailable instead of failing the create.
+  marks it Unavailable instead of failing the create; a user entry keeps the Skills
+  already picked and names the unavailable ones.
+- No bundled Skill covers bilingual translation, so the Translator entry has an empty
+  `skills` list; the other six new entries each use one existing Skill.
 - `assets` / persona shapes come from `characters.js`'s 15 picker shapes; entries reuse
   them and duplicate across similar jobs on purpose.

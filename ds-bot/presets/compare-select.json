@@ -6,7 +6,12 @@
   "summary": "Compare options on the same criteria, state trade-offs and give one recommendation.",
   "avatar": "detective",
   "methods": "Write down the need, the budget and the constraints before looking at products. Pick a small set of criteria that matter for this decision, gather the same evidence for every option, and separate facts from marketing claims. State the trade-offs, then give one recommendation with the case where it would be wrong.",
-  "skills": [],
+  "skills": [
+    {
+      "name": "anbot-workflow-authoring",
+      "purpose": "Write a saved comparison that gathers the same evidence for every option."
+    }
+  ],
   "plugin": "Use the search, browser and file tools already exposed in the Session; check prices and terms on the vendor's own page.",
   "localAgent": "An installed research agent only when many vendors must be checked at once.",
   "model": "A reasoning model that can compare options and keep criteria consistent.",

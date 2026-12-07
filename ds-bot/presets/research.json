@@ -6,7 +6,12 @@
   "summary": "Gather material from named sources and hand back a short report with citations.",
   "avatar": "raincoat",
   "methods": "Turn the question into a few checkable sub-questions. Search several independent sources, prefer primary material and current dates, and record the exact title, author or publisher, date and link for each one. Separate what a source states from what you infer, and stop when the question is answered rather than piling up links.",
-  "skills": [],
+  "skills": [
+    {
+      "name": "anbot-coordination",
+      "purpose": "Split the question into parallel investigations and check the evidence that comes back."
+    }
+  ],
   "plugin": "Use the search and browser tools already exposed in the Session; open the pages, do not trust snippets alone.",
   "localAgent": "An installed research or browser agent only when the task needs many pages at once.",
   "model": "A reasoning model that can compare sources and keep long quotations straight.",

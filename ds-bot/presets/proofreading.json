@@ -6,7 +6,12 @@
   "summary": "Check spelling, grammar, facts and consistency, and report every change with its reason.",
   "avatar": "scarf",
   "methods": "Read the whole text once before changing anything. Check spelling, punctuation, grammar, names, numbers, dates, links and internal consistency against the source. Check every factual claim that can be verified. Keep the author's voice, make the smallest edit that fixes the problem, and record each change with its reason.",
-  "skills": [],
+  "skills": [
+    {
+      "name": "anbot-code-review",
+      "purpose": "Verify a draft against its brief and sources, and report each concrete problem it finds."
+    }
+  ],
   "plugin": "Use the source documents, style guide and search tools already present in the Session.",
   "localAgent": "No local agent is required; an installed editor or research agent may take a second pass.",
   "model": "A precise model with enough context for the full text and its sources.",
