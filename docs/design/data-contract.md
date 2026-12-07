@@ -251,32 +251,32 @@
 | `name` | `string` | `buildBot` 的 `name` | 已有（`roster.js`） |
 | `title` | `string` | 设计说明 §6；称号来自名称库 | 还没接；读模型返回 `''` |
 | `tier` | `'anbot' \| 'main' \| 'pro'` | 从 `state.mainBotIds` 推（设计说明 §10.1） | 已有（`growth-dex.js`）（#93） |
-| `origin` | `'builtin' \| 'native' \| 'market' \| 'custom'` | 设计说明 §6 | 还没接；读模型返回 `null` |
+| `origin` | `'builtin' \| 'native' \| 'market' \| 'custom'` | 设计说明 §6 | 已有原生接入和自定义（`dex-detail.js` 的 `originOf` 读 `rt.localAgentBadge`）；内置和市场没有记录可依据，还没接 |
 | `role` | `string` | `buildBot` 的 `role` | 已有（`roster.js`） |
 | `status` | `'working' \| 'idle'` | 从 `botState`（`ds-bot/src/client/mark.js`）和 `activity`（`ds-bot/src/client/index.js` 的 source）推；设计说明 §6 | 已有（`growth-dex.js` 读 `activityView` / `workView`）（#93） |
-| `tags` | `{ kind: 'fixed' \| 'earned' \| 'remark', text: string }[]` | 设计说明 §6；名册现在只有 `sectionId` | 已有固定分类（`category`）和备注；挣来的还没接（`growth-dex.js`）（#93） |
+| `tags` | `{ kind: 'fixed' \| 'earned' \| 'remark', text: string }[]` | 设计说明 §6；名册现在只有 `sectionId` | 已有固定分类（`category`）、备注和挣来的标签（`dex-detail.js` 的 `earnedTagsOf`：连续一次过满 3 个）（#93、#157） |
 | `avatar.shape` | `string?` | `avatar.shape`（`roster.js`） | 已有（`roster.js`） |
 | `avatar.image` | `string?` | `avatar.image`（`roster.js`） | 已有（`roster.js`） |
-| `avatar.persona` | `string?` | 设计说明 §7；`avatar.persona` 还没接进运行时 | 还没接；读模型不返回 |
+| `avatar.persona` | `string?` | 设计说明 §7；`avatar.persona` 还没接进运行时 | 已有（`dex-detail.js` 读 `rt.enginePersona`，适配器在 `local-agents/engines.js` 声明）；客户端还不能按它画 |
 | `figure` | `object?` | 设计说明 §6、§7；`{ frames, sizes, layers, model, paletteSeed }` | 还没接；读模型返回 `null` |
 | `grade` | `Grade` | 本文件的 Grade | 已有（`growth-dex.js`）（#93） |
 | `dims` | `object[]` | `{ key: 'completion' \| 'fit', lower, upper, samples, passed }[]`；设计说明 §6 | 已有（`growth-dex.js`）（#93） |
 | `evidence` | `number` | 证据条数；设计说明 §6 | 已有（`growth-dex.js`；180 天窗口内的条数）（#93） |
 | `windowDays` | `number` | 默认 180 天窗口；设计说明 §3、§6 | 已有（`growth-dex.js`） |
-| `form` | `{ id, kind, name }` | 设计说明 §4、§6 的 `FormRecord` | 还没接；读模型返回 `null` |
+| `form` | `{ id, kind, name }` | 设计说明 §4、§6 的 `FormRecord` | 已有基础形态（`dex-detail.js` 的 `formOf` 从名册推出）；进化的形态记录还没接 |
 | `shiny` | `boolean` | 设计说明 §4、§6 | 还没接；读模型返回 `false` |
-| `offers` | `Offer[]` | 设计说明 §6；非空就是可进化 | 还没接；读模型返回 `[]` |
-| `quote` | `string?` | 设计说明 §5 | 还没接；读模型不返回 |
+| `offers` | `Offer[]` | 设计说明 §6；非空就是可进化 | 还没接；宿主不产生邀请，读模型返回 `[]` |
+| `quote` | `string?` | 设计说明 §5 | 已有（`dex-detail.js` 的 `quoteOf` 取 Bot 自己聊天里最新一条回答的第一句）；没有回答时不返回 |
 
 ### BotDetail（详情）
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
 | `remark` | `string` | 设计说明 §6；`bot.remark` | 已有（`growth-dex.js`；为空时是 `''`）（#93） |
-| `lineage` | `FormRecord[]` | 设计说明 §4、§6 | 还没接；读模型返回 `[]` |
+| `lineage` | `FormRecord[]` | 设计说明 §4、§6 | 已有基础形态一条（`dex-detail.js` 的 `lineageOf`）；建它的人和它建的人由客户端读名册的 `createdBy`；进化的形态记录还没接 |
 | `loadout` | `string[]` | 设计说明 §6；从 `skillShortlist`、`packs`、`capabilities` 读 | 已有（`growth-dex.js`）（#93） |
-| `quotes` | `Quote[]` | 设计说明 §5 | 还没接；读模型返回 `[]` |
-| `entry` | `string` | 设计说明 §6；图鉴词条 | 还没接；读模型返回 `''` |
+| `quotes` | `Quote[]` | 设计说明 §5 | 已有（`dex-detail.js` 的 `quoteOf`，最新一条回答按 `complete` 列一条）；内置库、用户写的和Bot待确认的名言库还没接 |
+| `entry` | `string` | 设计说明 §6；图鉴词条 | 已有（`dex-detail.js` 的 `entryOf`；英文源模板，客户端按角色、品级和证据数填值并翻译） |
 | `next` | `{ letter: Grade, need: Need[] }` | 设计说明 §6；离下一档还差什么 | 已有（`growth-grade.js`、`growth-dex.js`）（#93） |
 
 `Need` 有三种：`{ kind: 'samples', dim, left }`、`{ kind: 'bound', dim, lower, line }`、`{ kind: 'closed' }`（设计说明 §6）。A 档的下一档未开放，`next` 是 `{ letter: 'A', need: [{ kind: 'closed' }] }`。
@@ -301,7 +301,7 @@
 | `at` | `string` | 设计说明 §4、§6 | 还没接 |
 | `branches` | `Branch[]` | 设计说明 §4、§6 | 还没接 |
 
-`Branch`：`id`、`title`、`changes: string[]`、`name?`、`shape?`、`gatedBy?`（`{ dim: 'completion' \| 'fit', minGrade: Grade }` 或 `{ pack: string }`），全部还没接（设计说明 §4、§6）。设计说明 §4 的叙述还提过邀请的 `botId` 和 `state`；§6 的接口类型没有这两个字段，本契约按 §6 的接口类型，`botId` 归 DexEntry，`state` 还没接。
+`Branch`：`id`、`title`、`changes: string[]`、`name?`、`shape?`、`gatedBy?`（`{ dim: 'completion' \| 'fit', minGrade: Grade }` 或 `{ pack: string }`），全部还没接（设计说明 §4、§6）。设计说明 §4 的叙述还提过邀请的 `botId` 和 `state`；§6 的接口类型没有这两个字段，本契约按 §6 的接口类型，`botId` 归 DexEntry，`state` 还没接。宿主现在不产生邀请；客户端能列出宿主给的邀请、不能接受或拒绝（#157）。
 
 ## Module（模块声明）
 
