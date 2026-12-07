@@ -110,6 +110,7 @@
 |---|---|
 | [文档地基（2026-12-05）](dev/2026-12-05-docs-foundation.md) | 这一包文档怎么跑、怎么验、踩过的坑 |
 | [工作台与模块页](dev/workbench.md) | 工作台的宿主记录与接口、卡片墙和模块页、怎么跑和验证、踩过的坑 |
+| [记忆库整页](dev/memory-library.md) | 全团队记忆的一页读取、冻结/召回体检、置顶/忘记/撤销与台架验证（#158、#42） |
 | [会话星图开发说明](dev/star-map.md) | 事件 → 轨迹 → 星、组件接口、星图摘要与验证步骤 |
 | [发版前真机检查](dev/release-checklist.md) | Windows / macOS / 插件版 / Android 发版前的真机验收清单 |
 | [签名与信任说明](dev/release-signing.md) | 各平台签名状态、首次安装放行、Android 上传密钥与签名验证 |
