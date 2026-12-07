@@ -110,6 +110,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const recommendations = [...botLibrary.map(item => ({ ...item, builtin: true })), ...yours]
   const activeRecommendation = recommendations.find(item => item.id === recommendationId)
   const displayName = item => item.builtin ? t(item.name) : item.name
+  const displayRole = item => item.builtin ? t(item.role) : (item.role ?? '')
   const recommendationSkills = item => ({
     available: item.skills.filter(skill => catalog.some(candidate => candidate.name === skill.name)),
     unavailable: item.skills.filter(skill => !catalog.some(candidate => candidate.name === skill.name)),
@@ -120,14 +121,15 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const applyRecommendation = (item) => {
     const previous = recommendations.find(candidate => candidate.id === recommendationId)
     const previousName = previous === undefined ? undefined : displayName(previous)
+    const previousRole = previous === undefined ? undefined : displayRole(previous)
     setName(current => replaceUnchanged(current, previousName, displayName(item)))
     if (item.builtin) {
-      setRole(current => replaceUnchanged(current, previous?.role, item.role))
+      setRole(current => replaceUnchanged(current, previousRole, displayRole(item)))
       setInstructions(current => appendText(current, item.methods))
       setAcceptance(current => replaceUnchanged(current, previous?.acceptance, item.acceptance))
       setOutput(current => replaceUnchanged(current, previous?.output, item.output))
     } else {
-      setRole(current => replaceUnchanged(current, previous?.role, item.role ?? ''))
+      setRole(current => replaceUnchanged(current, previousRole, displayRole(item)))
       setInstructions(current => replaceUnchanged(current, previous?.instructions, item.instructions ?? ''))
       setAcceptance(current => replaceUnchanged(current, previous?.acceptance, ''))
       setOutput(current => replaceUnchanged(current, previous?.output, ''))

@@ -87,6 +87,8 @@ export function install(rt) {
     const lower = uiLocale.toLowerCase()
     return LANGUAGES[lower] ?? LANGUAGES[lower.split('-')[0]] ?? uiLocale
   }
+  // The raw tag, for words that come from the interface dictionaries rather than a prompt.
+  rt.uiLocale = () => uiLocale
 
   // Photos staged by `stage-image`, kept until the message that names them is sent.
   const staged = new Map()

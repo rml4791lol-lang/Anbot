@@ -1217,14 +1217,16 @@ export function install(rt) {
       if (!rt.isMain(self)) return 'Only the Main Bot can create Bots. Ask the Main Bot instead.'
       try {
         const entry = args.preset === undefined ? undefined : rt.libraryEntry?.(String(args.preset))
+        const defaults = args.preset === undefined ? undefined : rt.libraryDefaults?.(String(args.preset))
         if (entry === undefined && String(args.name ?? '').trim() === '') {
           return 'Give the Bot a name, or create it from a library entry with preset.'
         }
-        const filled = entry === undefined ? args : {
+        // The entry's default name and role label follow the user's interface language.
+        const filled = defaults === undefined ? args : {
           ...args,
-          name: String(args.name ?? '').trim() || entry.name,
-          role: String(args.role ?? '').trim() || entry.role,
-          instructions: String(args.instructions ?? '').trim() || entry.instructions,
+          name: String(args.name ?? '').trim() || defaults.name,
+          role: String(args.role ?? '').trim() || defaults.role,
+          instructions: String(args.instructions ?? '').trim() || defaults.instructions,
         }
         const avatar = args.avatar ? await readAvatar(String(args.avatar), { baseDir: rt.sessionFolder?.(exec.agent?.session ?? exec.agent), isData: rt.inData }) : undefined
         const workDir = args.work_dir ? await rt.cleanWorkDir(args.work_dir) : undefined
@@ -1240,7 +1242,7 @@ export function install(rt) {
         const fallback = [state.prefs.defaultBotModel, rt.builtinBotDefault?.(entries), creator?.model].find(ref => ref && served.has(ref))
         const model = args.model ? await rt.runnableModel(args.model) : fallback
         const bot = await rt.createBot({ ...filled, avatar: avatar === undefined ? undefined : { image: avatar }, model, workDir, effort: args.effort, section: args.section, createdBy: creator?.id, skillShortlist: args.skills === undefined && entry !== undefined ? entry.skills : args.skills, spec: args.spec, preset: args.preset }, self)
-        if (entry !== undefined) return `Created ${bot.name} from the library entry ${entry.id} (${entry.name})${workDir ? `, working in ${workDir}` : ''}. It is greeting the user now.`
+        if (entry !== undefined) return `Created ${bot.name} from the library entry ${entry.id} (${defaults?.name ?? entry.name})${workDir ? `, working in ${workDir}` : ''}. It is greeting the user now.`
         return `Created ${bot.name}${workDir ? `, working in ${workDir}` : ''}. It is greeting the user now.`
       } catch (error) {
         return `Could not create the Bot: ${error.message}`

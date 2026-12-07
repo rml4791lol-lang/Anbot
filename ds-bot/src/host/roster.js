@@ -286,6 +286,12 @@ export function install(rt) {
   // the first Main Bot's is `greet: false`, because its chat opens on a greeting of its own.
   async function createBot(options, actorId) {
     if (actorId === API_ACTOR) options = { ...options, createdBy: 'api:external', main: false }
+    // A caller may name only the library entry: the Bot then starts with that entry's
+    // default name, in the interface language.
+    if (String(options.name ?? '').trim() === '' && options.preset !== undefined) {
+      const defaults = rt.libraryDefaults?.(cleanPreset(options.preset))
+      if (defaults !== undefined) options = { ...options, name: defaults.name }
+    }
     const cleanName = String(options.name ?? '').trim().slice(0, 40)
     const problem = nameProblem(cleanName)
     if (problem !== undefined) throw new Error(problem)
@@ -301,11 +307,12 @@ export function install(rt) {
     const categoryValue = category === undefined ? undefined : cleanCategory(category)
     const presetValue = cleanPreset(preset)
     const presetEntry = presetValue === undefined ? undefined : botLibraryEntry(presetValue) ?? rt.libraryEntry?.(presetValue)
+    const presetDefaults = presetValue === undefined ? undefined : rt.libraryDefaults?.(presetValue)
     // A Bot made from a library entry starts as that entry; fields the caller named win.
     // Skills stay with the caller (the form and create_bot pass the entry's ones), so a
     // entry used on a profile that does not serve a bundled Skill still creates the Bot.
     if (!main && presetEntry !== undefined) {
-      if (String(role).trim() === '') role = presetEntry.role ?? ''
+      if (String(role).trim() === '') role = presetDefaults?.role ?? presetEntry.role ?? ''
       if (String(instructions).trim() === '') instructions = presetEntry.instructions ?? ''
     }
     let managersValue = managers === undefined ? undefined : cleanManagers(managers)

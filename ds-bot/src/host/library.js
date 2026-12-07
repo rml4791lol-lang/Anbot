@@ -5,11 +5,30 @@
 import { randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { botLibrary, isBuiltinPresetId } from '../shared/bot-library.js'
+import { DICTIONARY } from '../client/i18n.js'
 
 const USER_PREFIX = 'user-'
 const output = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] }
 
 const firstLine = text => String(text ?? '').split('\n')[0].trim()
+
+// Built-in entries store interface keys; the user's own entries store the words they
+// were made with. Without a browser locale the interface is Chinese.
+const localeKey = tag => {
+  const lower = String(tag ?? '').toLowerCase()
+  if (lower === '') return 'zh'
+  if (lower === 'zh-tw' || lower === 'zh-hk' || lower === 'zh-mo' || lower.startsWith('zh-hant')) return 'zh-TW'
+  if (lower.startsWith('zh')) return 'zh'
+  const primary = lower.split('-')[0]
+  return Object.hasOwn(DICTIONARY, primary) ? primary : 'en'
+}
+
+const entryWord = (entry, field, locale) => {
+  const word = String(entry[field] ?? '')
+  if (!isBuiltinPresetId(entry.id)) return word
+  const translated = DICTIONARY[localeKey(locale)]?.[word]
+  return typeof translated === 'string' && translated !== '' ? translated : word
+}
 
 export function install(rt) {
   const { state } = rt
@@ -45,6 +64,19 @@ export function install(rt) {
     return entry === undefined ? undefined : viewOf(entry)
   }
 
+  // The words a Bot made from this entry starts with: the name and role label in the
+  // user's interface language, Chinese when no browser has named one.
+  const libraryDefaults = id => {
+    const entry = entryOf(id)
+    if (entry === undefined) return undefined
+    return {
+      name: entryWord(entry, 'name', rt.uiLocale?.()),
+      role: entryWord(entry, 'role', rt.uiLocale?.()),
+      instructions: entry.instructions ?? '',
+      skills: entry.skills ?? [],
+    }
+  }
+
   // A user entry is written from the Bot that was created, never from its Session.
   const recordBot = bot => {
     if (bot === undefined || rt.isMain?.(bot.id) === true) return undefined
@@ -72,6 +104,7 @@ export function install(rt) {
   }
 
   rt.libraryEntry = libraryEntry
+  rt.libraryDefaults = libraryDefaults
   rt.libraryView = libraryView
   rt.recordBotLibraryEntry = recordBot
   rt.deleteBotLibraryEntry = deleteEntry

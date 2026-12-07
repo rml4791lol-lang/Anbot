@@ -52954,6 +52954,7 @@ function CreateBot({ roster, actions, start: start2, brief = "", onBack, canGoBa
   const recommendations = [...botLibrary.map((item) => ({ ...item, builtin: true })), ...yours];
   const activeRecommendation = recommendations.find((item) => item.id === recommendationId);
   const displayName = (item) => item.builtin ? t(item.name) : item.name;
+  const displayRole = (item) => item.builtin ? t(item.role) : item.role ?? "";
   const recommendationSkills = (item) => ({
     available: item.skills.filter((skill) => catalog.some((candidate) => candidate.name === skill.name)),
     unavailable: item.skills.filter((skill) => !catalog.some((candidate) => candidate.name === skill.name))
@@ -52965,14 +52966,15 @@ ${next}`;
   const applyRecommendation = (item) => {
     const previous = recommendations.find((candidate) => candidate.id === recommendationId);
     const previousName = previous === void 0 ? void 0 : displayName(previous);
+    const previousRole = previous === void 0 ? void 0 : displayRole(previous);
     setName((current2) => replaceUnchanged(current2, previousName, displayName(item)));
     if (item.builtin) {
-      setRole((current2) => replaceUnchanged(current2, previous?.role, item.role));
+      setRole((current2) => replaceUnchanged(current2, previousRole, displayRole(item)));
       setInstructions((current2) => appendText(current2, item.methods));
       setAcceptance((current2) => replaceUnchanged(current2, previous?.acceptance, item.acceptance));
       setOutput((current2) => replaceUnchanged(current2, previous?.output, item.output));
     } else {
-      setRole((current2) => replaceUnchanged(current2, previous?.role, item.role ?? ""));
+      setRole((current2) => replaceUnchanged(current2, previousRole, displayRole(item)));
       setInstructions((current2) => replaceUnchanged(current2, previous?.instructions, item.instructions ?? ""));
       setAcceptance((current2) => replaceUnchanged(current2, previous?.acceptance, ""));
       setOutput((current2) => replaceUnchanged(current2, previous?.output, ""));
