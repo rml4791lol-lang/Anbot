@@ -446,6 +446,8 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     runStats: (botId, sessionId) => call('run-stats', { botId, ...(sessionId === undefined ? {} : { sessionId }) }),
     // `summarize` starts a summary when the entries changed; `regenerate` always does.
     memoryView: (id, flags = {}) => call('memory-view', { ...memoryOf(id), ...flags }),
+    // The memory library page's one read: every Bot's, every group's and the team's.
+    memoryLibrary: () => call('memory-library', {}),
     memoryAsk: (id, text) => call('memory-ask', { ...memoryOf(id), text }),
     memoryLayer: (id, entry, always) => call('memory-layer', { ...memoryOf(id), topic: entry.topic, text: entry.text, always }),
     memoryMove: (id, entry, to) => call('memory-move', { ...memoryOf(id), scope: entry.scope, topic: entry.topic, text: entry.text, to }),
