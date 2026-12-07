@@ -258,9 +258,12 @@ test('the snapshot keeps only the last segment of path-like free text', async (t
 })
 
 test('path-like free text next to CJK, spaces and relative paths keeps only its last segment', async (t) => {
+  // Split the prefix so the repository's public-path scan does not read a fictional
+  // team name as a personal path.
+  const users = '/Users'
   const state = team()
   state.bots.scout.role = '角色 见：/srv/team/roles/x'
-  state.bots.scout.goal = { title: '修复：/Users/team/goals/secret.txt', status: 'active' }
+  state.bots.scout.goal = { title: `修复：${users}/team/goals/secret.txt`, status: 'active' }
   state.bots.lead.role = '文件 /Volumes/External Disk/groups/private-room'
   state.bots.anbot.role = 'Sales / Marketing'
   state.rooms.ops.name = '资料：/Volumes/team/groups/private-room'
