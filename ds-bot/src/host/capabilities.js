@@ -259,6 +259,25 @@ export function install(rt) {
   rt.newBotSkillCatalogView = () => newBotCatalog
   rt.skillCatalogSignature = () => JSON.stringify([catalogSignature(catalogCache), catalogSignature(newBotCatalog)])
   rt.refreshSkillCatalog = refreshSkillCatalog
+  // The skill names a live Bot Session's own catalog lets its model load, and whether
+  // every provider finished reading. The skill ledger records them as what a turn was
+  // offered, so an unscoped profile catalog is never used in their place. Only an Agent
+  // already tracked here is read: nothing is resolved for the Session.
+  rt.sessionSkillCatalog = async (sessionId) => {
+    const agent = typeof sessionId === 'string' ? agents.get(sessionId)?.deref() : undefined
+    if (agent === undefined) return undefined
+    const service = scopedSkillService(agent) ?? hostSkillService()
+    if (typeof service?.snapshot !== 'function') return undefined
+    const cwd = rt.sessionFolder?.(agent.session, { observedOnly: true }) ?? skillCwd({ agent })
+    const snapshot = await service.snapshot({ cwd, scope: agent })
+    if (!Array.isArray(snapshot?.skills)) return undefined
+    return {
+      complete: snapshot.complete === true,
+      names: [...new Set(snapshot.skills
+        .filter(skill => skill?.invocation?.modelInvocable !== false && typeof skill?.name === 'string' && skill.name !== '')
+        .map(skill => skill.name))],
+    }
+  }
   // Plugin-provided skills (ppt-studio, graphlint, office-docx, …) are registered
   // in the Agent's own scope by the preset's plugins and never reach the host
   // registry. Masking already runs at that layer, so validation has to see the
