@@ -820,7 +820,7 @@ export function install(rt) {
         ...(scope.text === '' ? {} : { scope: scope.text }),
         ...(budget.text === '' ? {} : { budget: budget.text }),
       }
-      const ticketText = Object.keys(mandate).length > 0
+      const ticketText = acceptance !== '' || Object.keys(mandate).length > 0
       const expectSkills = skillNamesOf(args.expect_skills)
       const checked = normalizeAcceptanceChecks(args.checks, { field: 'acceptance checks' })
       if (checked.error !== undefined) return checked.error

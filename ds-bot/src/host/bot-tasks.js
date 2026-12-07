@@ -854,7 +854,7 @@ export function install(rt) {
           // How the task ended is how the ticket closed: a failed task a `failed`, a
           // stopped or interrupted one `dropped`, never a ready.
           parentWork = rt.closeWork?.(task.workId, `task "${task.title}"`, resultSummary,
-            outcome === 'failed' ? { failed: true, reason: resultSummary } : outcome === 'completed' ? undefined : { stopped: true, reason: resultSummary })
+            outcome === 'failed' ? { failed: true, reason: resultSummary } : outcome === 'completed' ? undefined : { stopped: true, reason: resultSummary, by: outcome === 'interrupted' ? 'restart' : 'user' })
         }
       }
       if (rework !== undefined) {

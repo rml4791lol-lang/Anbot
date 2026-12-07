@@ -16,6 +16,13 @@ const REPORT_EVIDENCE_SUMMARY_MAX = 200
 
 const text = value => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined)
 const list = value => (Array.isArray(value) ? value : [])
+// When the report's fact happened: the stored time of that fact, else the work's own
+// start. A record from before times existed carries no `at` rather than a made-up one.
+const atOf = (work, ...candidates) => {
+  for (const value of candidates) if (Number.isInteger(value)) return value
+  return Number.isInteger(work?.at) ? work.at : undefined
+}
+const atField = at => (at === undefined ? {} : { at })
 
 // What can carry a ready report: a command a tool ran, an artifact or a diff, left in
 // the current attempt. A record from before attempts existed has no attempt to scope by.
@@ -41,21 +48,22 @@ export function reportOf(work) {
   // Answered and closed: a person's review unless a typed check verified it.
   if (work.status !== undefined) return { state: 'ready', at: work.at, ...(work.verified === true ? { verified: true } : { manual: true }) }
   const state = work.state ?? 'open'
-  if (state === 'need_input') return { state: 'waiting', reason: text(work.question) ?? 'Waiting for the Bot that assigned this work to answer.', ...kept }
-  if (state === 'paused') return { state: 'waiting', reason: text(work.paused?.reason) ?? 'Waiting for the user to continue this work.', ...kept }
+  if (state === 'need_input') return { state: 'waiting', ...atField(atOf(work, work.questionAt)), reason: text(work.question) ?? 'Waiting for the Bot that assigned this work to answer.', ...kept }
+  if (state === 'paused') return { state: 'waiting', ...atField(atOf(work, work.paused?.at, work.questionAt)), reason: text(work.paused?.reason) ?? 'Waiting for the user to continue this work.', ...kept }
   const status = work.attempt?.status
-  if (status === 'failed') return { state: 'failed', reason: text(work.failure?.message) ?? text(work.failure) ?? 'The work failed.', ...kept }
+  if (status === 'failed') return { state: 'failed', ...atField(atOf(work, work.failure?.at, work.attempt?.updatedAt)), reason: text(work.failure?.message) ?? text(work.failure) ?? 'The work failed.', ...kept }
   // Acceptance that ran out of reworks, a stalled attempt, a wait a restart left
   // unmatched, or a record whose state itself says the review is needed: the work goes
   // no further until the layer above looks at it.
   const recovery = list(work.recovery).findLast(item => item?.kind === 'needs-review')
   if (state === 'needs-review' || work.verification?.state === 'needs-review' || status === 'needs-review' || status === 'stalled' || recovery !== undefined) {
-    return { state: 'blocked', reason: text(work.verification?.reason) ?? text(work.checkpoint?.summary) ?? text(recovery?.summary) ?? 'The acceptance needs a review.', ...kept }
+    return { state: 'blocked', ...atField(atOf(work, work.verification?.at, work.checkpoint?.at, recovery?.at)), reason: text(work.verification?.reason) ?? text(work.checkpoint?.summary) ?? text(recovery?.summary) ?? 'The acceptance needs a review.', ...kept }
   }
   if (work.verification?.state === 'verified') {
-    return evidenceIds.length === 0 ? { state: 'waiting', reason: READY_WITHOUT_EVIDENCE } : { state: 'ready', evidenceIds }
+    const at = atField(atOf(work, work.verification?.verifiedAt, work.checkpoint?.at))
+    return evidenceIds.length === 0 ? { state: 'waiting', ...at, reason: READY_WITHOUT_EVIDENCE } : { state: 'ready', ...at, evidenceIds }
   }
-  return { state: 'progress', ...(text(work.checkpoint?.summary) === undefined ? {} : { summary: text(work.checkpoint.summary) }), ...kept }
+  return { state: 'progress', ...atField(atOf(work, work.checkpoint?.at)), ...(text(work.checkpoint?.summary) === undefined ? {} : { summary: text(work.checkpoint.summary) }), ...kept }
 }
 
 // The ready report for what the attempt left, or undefined when the ticket demands
@@ -82,7 +90,7 @@ export function closeReportOf(work, extra = {}, now = Date.now()) {
     return withEvidence({ state: 'dropped', at: now, reason, by })
   }
   if (extra.failed === true) return withEvidence({ state: 'failed', at: now, reason: text(extra.reason) ?? 'The worker turn failed before it could finish.' })
-  if (extra.stopped === true) return withEvidence({ state: 'dropped', at: now, reason: text(extra.reason) ?? 'The worker turn was stopped before it could finish.' })
+  if (extra.stopped === true) return withEvidence({ state: 'dropped', at: now, reason: text(extra.reason) ?? 'The worker turn was stopped before it could finish.', by: text(extra.by) ?? 'user' })
   const verification = extra.verification ?? work?.verification
   if (verification?.state === 'needs-review') return withEvidence({ state: 'blocked', at: now, reason: text(verification.reason) ?? 'The acceptance was not met.' })
   // Verified with nothing behind it, or a close that brought no evidence to a ticket

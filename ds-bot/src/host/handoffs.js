@@ -654,7 +654,7 @@ export function install(rt) {
     const workWorked = work.worked === true || extra?.worked === true
     // `failed`, `stopped` and their `reason` say how the worker's turn ended; they
     // shape the report below and are not a fact about the work above.
-    const { worked: _worked, failed: _failed, stopped: _stopped, reason: _reason, ...storedExtra } = extra ?? {}
+    const { worked: _worked, failed: _failed, stopped: _stopped, reason: _reason, by: _by, ...storedExtra } = extra ?? {}
     rt.skillLedgerOutcome?.(id, extra.abandoned === true ? 'abandoned' : 'answered')
     delete works()[id]
     const verification = extra.verification ?? work.verification

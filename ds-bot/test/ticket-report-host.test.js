@@ -26,7 +26,9 @@ async function handDown(host, fields = {}) {
 test('progress: an open ticket reports its checkpoint and the evidence it has left so far', async (t) => {
   const host = await startTicketHost(t, { state: team() })
   const workId = await handDown(host)
-  assert.deepEqual(host.rt.workReportOf(workId), { state: 'progress', summary: 'Work started.' })
+  const started = host.rt.workReportOf(workId)
+  assert.deepEqual({ state: started.state, summary: started.summary }, { state: 'progress', summary: 'Work started.' })
+  assert.equal(typeof started.at, 'number')
   // By its #W… ref, the way a Bot names it.
   assert.equal(host.rt.workReportOf(`#${host.rt.state.works[workId].ref}`).state, 'progress')
 
@@ -36,6 +38,7 @@ test('progress: an open ticket reports its checkpoint and the evidence it has le
   assert.equal(report.state, 'progress')
   assert.equal(report.evidenceIds.length, 1)
   assert.equal(report.summary, 'npm test')
+  assert.equal(typeof report.at, 'number')
 })
 
 test('waiting: a question to the caller, and back to progress once it is answered', async (t) => {
@@ -43,7 +46,9 @@ test('waiting: a question to the caller, and back to progress once it is answere
   const workId = await handDown(host)
   host.turns.take('writer')
   await host.tool('ask_back', { question: 'Which file should I start from?' }, 'writer')
-  assert.deepEqual(host.rt.workReportOf(workId), { state: 'waiting', reason: 'Which file should I start from?' })
+  const waiting = host.rt.workReportOf(workId)
+  assert.deepEqual({ state: waiting.state, reason: waiting.reason }, { state: 'waiting', reason: 'Which file should I start from?' })
+  assert.equal(typeof waiting.at, 'number')
   // The question went up to the lead, not to the user.
   assert.ok(sentToLead(host).some(text => text.includes('Which file should I start from?')))
 
@@ -217,7 +222,7 @@ const seededTasks = () => {
 test('the task list carries a ticket’s report: live while open, kept once closed', async (t) => {
   const host = await startTicketHost(t, { state: seededTasks() })
   const rows = host.rt.taskViewOf(host.rt.state.bots.writer)
-  assert.deepEqual(rows.find(row => row.id === 'task-done').report, { state: 'progress', summary: 'Work started.' })
+  assert.deepEqual(rows.find(row => row.id === 'task-done').report, { state: 'progress', at: 2, summary: 'Work started.' })
   assert.deepEqual(rows.find(row => row.id === 'task-old').report, { state: 'ready', at: 1, manual: true })
   // A task with no ticket has no report field.
   host.rt.state.bots.writer.tasks.push({ id: 'task-plain', title: 'Plain', status: 'completed', sessionId: 'writer-plain', startedAt: 9, endedAt: 10 })
@@ -265,9 +270,9 @@ test('tickets saved before reports existed still read as one of the six', async 
     'old-cancelled': { id: 'old-cancelled', ref: 'W9', status: 'cancelled', from: 'lead', to: 'coder', at: 6, by: 'lead', reason: 'Not needed.' },
   }
   const host = await startTicketHost(t, { state })
-  assert.deepEqual(host.rt.workReportOf('old-open'), { state: 'progress', summary: 'Started.' })
-  assert.deepEqual(host.rt.workReportOf('old-ask'), { state: 'waiting', reason: 'Which file?' })
-  assert.deepEqual(host.rt.workReportOf('old-paused'), { state: 'waiting', reason: 'idle_loop' })
+  assert.deepEqual(host.rt.workReportOf('old-open'), { state: 'progress', at: 1, summary: 'Started.' })
+  assert.deepEqual(host.rt.workReportOf('old-ask'), { state: 'waiting', at: 1, reason: 'Which file?' })
+  assert.deepEqual(host.rt.workReportOf('old-paused'), { state: 'waiting', at: 2, reason: 'idle_loop' })
   assert.deepEqual(host.rt.workReportOf('old-closed'), { state: 'ready', at: 4, manual: true })
   assert.deepEqual(host.rt.workReportOf('#W8'), { state: 'ready', at: 5, verified: true })
   assert.deepEqual(host.rt.workReportOf('#W9'), { state: 'dropped', at: 6, reason: 'Not needed.' })

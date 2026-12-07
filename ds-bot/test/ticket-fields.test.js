@@ -92,7 +92,7 @@ test('a ticket with typed checks still carries the three new fields beside them'
 test('a field past its limit is refused and nothing is sent', async (t) => {
   const host = await startTicketHost(t, { state: team() })
   const long = 'x'.repeat(2001)
-  for (const [field, value, label] of [['evidence_required', long, 'required evidence'], ['scope', long, 'scope'], ['budget', 'x'.repeat(1001), 'budget']]) {
+  for (const [field, value, label] of [['acceptance', long, 'acceptance description'], ['evidence_required', long, 'required evidence'], ['scope', long, 'scope'], ['budget', 'x'.repeat(1001), 'budget']]) {
     const answer = await host.tool('delegate_work', { to: 'Writer', goal: goalOf, [field]: value }, 'lead')
     assert.match(answer, new RegExp(`The ${label} is too long`), answer)
   }
@@ -102,8 +102,8 @@ test('a field past its limit is refused and nothing is sent', async (t) => {
 
 test('a reply meant for the user has no work record, so it cannot carry a ticket', async (t) => {
   const host = await startTicketHost(t, { state: team() })
-  for (const field of ['evidence_required', 'scope', 'budget']) {
-    const answer = await host.tool('delegate_work', { to: 'Anbot', goal: goalOf, deliver_to: 'user', [field]: '30 min' }, 'lead')
+  for (const [field, value] of [['acceptance', 'Done when complete.'], ['evidence_required', 'The output'], ['scope', 'docs only'], ['budget', '30 min']]) {
+    const answer = await host.tool('delegate_work', { to: 'Anbot', goal: goalOf, deliver_to: 'user', [field]: value }, 'lead')
     assert.match(answer, /A ticket needs deliver_to "me"/, answer)
   }
   assert.equal(Object.values(host.rt.state.works).length, 0)

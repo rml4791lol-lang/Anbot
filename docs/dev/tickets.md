@@ -27,12 +27,15 @@ beside `goal` and `checks` (`ds-bot/src/host/tools.js`). They are stored on the 
 record by `openWork` and by `setWorkAcceptance` when a later request joins an unread
 one (`ds-bot/src/host/handoffs.js`). Only a field that was given is stored; an empty
 or blank field is absent, never an empty string. Limits: acceptance 2000, evidence
-2000, scope 2000, budget 1000 characters.
+2000, scope 2000, budget 1000 characters; a value past its limit is refused with
+nothing sent, not cut down.
 
 The receiver reads a field only when it was given, each in its own block after the
-goal: `[Acceptance]`, `[Evidence required]`, `[Scope]`, `[Budget]`. A ticket field
-needs `deliver_to: "me"`; a reply meant directly for the user has no work record to
-carry it. Work in a group keeps its checks and fields on `group_goal`.
+goal: `[Acceptance]`, `[Evidence required]`, `[Scope]`, `[Budget]`. Any ticket field,
+acceptance included, needs `deliver_to: "me"`; a reply meant directly for the user
+has no work record to carry it. Work in a group keeps its checks and fields on
+`group_goal`: a task entry there takes `evidence_required`, `scope` and `budget` at
+the same limits and shows them in the admin's ledger and the member's own prompt.
 
 `evidenceRequired` is enforced, not only recorded: a ticket that asks for evidence
 in words, without a typed check, is sent back as rework when the reply leaves no

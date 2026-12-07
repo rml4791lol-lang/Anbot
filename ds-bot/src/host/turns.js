@@ -209,7 +209,7 @@ export function answerSender(rt, id, source, text, long, options = {}) {
   // stopped closed its ticket as `failed` or `dropped`, never as a ready.
   const ended = options.failure !== undefined
     ? { failed: true, reason: options.rejectReason }
-    : options.aborted === true ? { stopped: true, reason: options.rejectReason } : {}
+    : options.aborted === true ? { stopped: true, reason: options.rejectReason, by: 'user' } : {}
   const work = rt.closeWork?.(source.exchangeId, name, finalText, {
     ...ended,
     ...(verification === undefined ? {} : { verification }),
