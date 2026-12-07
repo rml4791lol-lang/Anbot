@@ -39,8 +39,8 @@ const SECTION_TITLES = [
   '### 8. Failure handling',
 ]
 
-// 30 team rules and 13 Main Bot rules; a rendered prompt repeats no rule.
-const RULE_COUNTS = { main: 43, worker: 30 }
+// 30 team rules and 15 Main Bot rules; a rendered prompt repeats no rule.
+const RULE_COUNTS = { main: 45, worker: 30 }
 
 test('Bots get the eight rule sections in order, with every rule exactly once', (t) => {
   const { ctx, prompt } = start()
@@ -189,6 +189,24 @@ test('only Main Bot gets the ds-bot-maintenance and ds-bot-plugin-dev rules whil
   assert.doesNotMatch(worker, /ds-bot-maintenance/)
   assert.doesNotMatch(worker, /ds-bot-plugin-dev/)
   assert.equal(prompt('group-worker'), worker)
+})
+
+// The owner's naming rule: every new Bot gets a plain profession name, not a pun.
+test('only Main Bot is told how to name a new Bot and when to ask before creating one', (t) => {
+  const { ctx, prompt } = start()
+  t.after(() => ctx.dispose())
+  const main = prompt('main')
+  const naming = main.split('\n').filter(line => line.startsWith('- When you name a new Bot'))
+  assert.equal(naming.length, 1)
+  assert.match(naming[0], /plain profession or role name/)
+  assert.match(naming[0], /two to five Chinese characters/)
+  assert.match(naming[0], /no puns, jokes or English code names/)
+  const create = main.split('\n').filter(line => line.startsWith('- Before you create a Bot'))
+  assert.equal(create.length, 1)
+  assert.match(create[0], /list_bots/)
+  assert.match(create[0], /list_professional_bots/)
+  assert.match(create[0], /ask_user/)
+  assert.doesNotMatch(prompt('worker'), /name a new Bot/)
 })
 
 test('ordinary Bot prompts never direct calls to team-admin tools', (t) => {

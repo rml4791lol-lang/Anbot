@@ -314,10 +314,21 @@ function decide(body) {
       if (at > STEP_LINES.length) return Object.assign([text('分步干完了：目录、正文、索引都整理好了。')], { delay: wait })
       return Object.assign([text(STEP_LINES[at - 1]), tool(used.name, { pattern: `${STEPPED_WORK}-${at + 1}-${stepped[2]}-*` })], { delay: wait })
     }
+    // Library on demand: a "find a Writer" ask lists the library first, then creates the
+    // entry. The smoke script checks the Bot and the user entry it leaves behind.
+    if (used?.name === 'list_professional_bots') {
+      const asked = messages.map(m => (m.role === 'user' ? textOf(m.content).trim() : '')).filter(Boolean).at(-1) ?? ''
+      if (/找个写手|找个作家|find a writer/i.test(asked)) {
+        return [text('库里有写作这一条，我照它建一个。'), tool('create_bot', { preset: 'writing' })]
+      }
+      return [text(`库里现在有：\n${resultText}`)]
+    }
     switch (used?.name) {
       case 'group_relay': return [text('')]
       case 'create_bot': {
-        const name = used.input.name
+        // A create from a library entry names only the preset; the result carries the
+        // default name the host chose.
+        const name = used.input.name ?? /^Created (\S+)/.exec(resultText)?.[1]
         return [text(`${name} 已就位。`), tool('delegate_work', { to: name, goal: `用户刚让我建了你。请用三条要点回我：你打算先做什么、需要用户提供什么、第一周节奏。没有的写“尚未聊过”。` })]
       }
       // The draft card (#98) shows the outcome itself; the words say it once.
@@ -447,9 +458,15 @@ function decide(body) {
   if (/^报错$/.test(userText) || /^(?:\[(?:Message|Work(?:\s+#W\d+)?) from [^\]]*\]\n报错\n?)+$/.test(userText)) return 'auth'
   const lastCall = [...messages].reverse().find(m => m.role === 'assistant' && Array.isArray(m.content) && m.content.some(b => b.type === 'tool_use'))
   const lastAsk = lastCall?.content.find(b => b.type === 'tool_use' && b.name === 'ask_user')
+  let answerReply
+  try { answerReply = JSON.parse(userText) } catch {}
   const answeredAsk = lastAsk && (lastAsk.input?.options ?? []).map(option => option?.label ?? option).find(label => userText.includes(label))
+  // The library's ask-then-create flow: the user picked the Create option.
+  if (answerReply?.kind === 'answer_to_pending_question' && answerReply.answers?.[0]?.selected?.[0] === '建一个' && isMain && tools.has('create_bot')) {
+    return [text('好，这就建。'), tool('create_bot', { name: '园丁', role: '养花', instructions: '负责养花：浇水、施肥、记生长。' })]
+  }
   if (isRelay && tools.has('group_relay')) return [tool('group_relay', {})]
-  if (answeredAsk && !userText.trim().startsWith('[')) {
+  if (answeredAsk && (answerReply?.kind === 'answer_to_pending_question' || userText.trim() === answeredAsk) && !userText.trim().startsWith('[')) {
     return [text(`好，就从「${answeredAsk}」开始。`), text('我先把要点理一下，稍后给你一个方案。')]
   }
   // A turn the plugin stopped at a context line goes on in the next part. The package
@@ -674,6 +691,16 @@ function decide(body) {
   }
   if ((match = /^\[(?:Reply from|Work(?:\s+#W\d+)? completed by) ([^\]·]+?)(?: · [^\n]*)?\]/.exec(userText))) {
     return [text(`${match[1]} 回话了：目标和截止时间都还没和你聊过，它没法凭空开工。`), tool('ask_user', { question: '下一步怎么走？', detail: '没有目标之前它只能空转。', options: ['现在告诉我目标', '先去跟它聊', '先搁着'] })]
+  }
+  if (/找个写手|找个作家|find a writer/i.test(userText) && isMain && tools.has('list_professional_bots')) {
+    return [text('先查查专业 Bot 库里有没有写手。'), tool('list_professional_bots', {})]
+  }
+  if (/建个养花的|做一个养花/i.test(userText) && isMain && tools.has('ask_user')) {
+    return [text('库里没有养花的 Bot，要新建一个吗？'), tool('ask_user', {
+      question: '库里没有养花的 Bot，要新建一个吗？',
+      detail: '定制一个：浇水、施肥、记生长。',
+      options: [{ label: '建一个' }, { label: '先不建' }],
+    })]
   }
   // A Bot asked for in words, no name given (#98): a draft card, never a create at once.
   // Anbot reads the team first, so the draft can say who leads the new Bot.

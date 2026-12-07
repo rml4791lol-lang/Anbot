@@ -276,7 +276,7 @@ test('a revision changes only the fields it names and records what changed, in w
   const answer = await tool('revise_bot_proposal', { id, name: '小剪刀', leads: ['侦察', '厨师'], spec: { domain: '只写卖货的短文案' }, skills: [] })
   assert.match(answer, /^Revised proposal /, answer)
   assert.match(answer, /Name: 折页 → 小剪刀/u, answer)
-  assert.match(answer, /Lead: 厨师 → 侦察, 厨师/u, answer)
+  assert.match(answer, /Reports to: 厨师 → 侦察, 厨师/u, answer)
   assert.match(answer, /Does: 按选题写出要发的文案 → 只写卖货的短文案/u, answer)
   assert.match(answer, /Skills: copywriting → —/u, answer)
   const next = state().proposals[id]
@@ -289,7 +289,7 @@ test('a revision changes only the fields it names and records what changed, in w
   assert.equal(next.state, 'proposed')
   assert.deepEqual(next.changes, [
     { field: 'Name', from: '折页', to: '小剪刀' },
-    { field: 'Lead', from: '厨师', to: '侦察, 厨师' },
+    { field: 'Reports to', from: '厨师', to: '侦察, 厨师' },
     { field: 'Does', from: '按选题写出要发的文案', to: '只写卖货的短文案' },
     { field: 'Skills', from: 'copywriting', to: '—' },
   ])

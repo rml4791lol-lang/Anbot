@@ -32,14 +32,15 @@
 
 **团队看板 feed。** 写侧一人一文件：每个 Bot 用 `update_team_board` 整份覆盖 `<DSH_ATLAS_STATE_DIR 或 ~/Desktop/Atlas/任务标准规范规则/状态>/board/<bot名>.json`，只动自己那份，别人那份不碰。文件内容是数组（一人多行），单对象也接受（读侧 `Array.isArray ? flatten : [obj]`）；每条 8 键 `bot / kind / what / number / evidence / needs / default / deadline / at`，缺字段存 null，`kind` 只认 `delivery` / `decision` / `blocked`。读侧由宿主提供 `GET /api/bot/team-board.feed.json`（`ROUTE='/api/bot'`，`cache-control: no-store`）：扫目录、按 `at` 倒序、每个 Bot 最多 3 条；坏 JSON 与未知 `kind` 跳过并 `warn`，空目录返回空 feed。外壳成功 `{ ok: true, value: { lines: [...] } }`，失败 `{ ok: false, error }`。浏览器侧尚未消费这条 feed（`client.js` 里 0 处引用），接 UI 属于另一次待批的改动。
 
-## 2. 工具目录（53 个）
+## 2. 工具目录（54 个）
 
 ### 团队
 
 | 工具 | 何时用 | 何时别用 | 边界 |
 |---|---|---|---|
 | `list_bots` | 需要知道谁存在、谁在做什么、谁是 Main、模型是什么 | 不要凭记忆列队友 | 返回真实运行状态 |
-| `create_bot` | 用户要一个长期专职的 Bot | 一次性活不要建 Bot | 先 `list_bots` 查重；带 name、role、instructions；用户用一句话提的需求走 `propose_bot` |
+| `list_professional_bots` | 要按需建 Bot、先看库里有没有对口的条目 | 不要凭记忆列条目 | 内置条目和用户自己的条目分组；只读 |
+| `create_bot` | 用户要一个长期专职的 Bot | 一次性活不要建 Bot | 先 `list_bots` 查重；带 name、role、instructions；从库条目建时带 `preset`，名字和文字可省；用户用一句话提的需求走 `propose_bot` |
 | `propose_bot` | Anbot 在自己的聊天里，把用户一句话要的 Bot 整理成草案 | 现成 Bot 能做就 `delegate_work`，不建；一次性活不建；负责人和群、后台任务里不可用 | 只交草案，卡片上用户同意才建；`leads` 是现有主 Bot（第一个拥有它）；Anbot 直属只要 research 或 thinking、最多 3 个；本地 agent、新负责人、花钱或外部账号只能放进 `ask`，最多一问 |
 | `revise_bot_proposal` | Anbot 按用户在草案卡上说的话改草案 | 不要用它建 Bot 或改已同意、已作废的草案 | 只传要改的字段，宿主记进 `changes`；不带 `id` 是这个聊天里最新的草案 |
 | `update_bot` | 改自己或（Main）别人的名字、角色、模型、档位、目录、instructions | 不要用它代替 `create_bot` | 普通 Bot 只能改自己 |

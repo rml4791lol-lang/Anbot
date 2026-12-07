@@ -32,6 +32,8 @@
 | `workflowMounts` | `object[]?` | `bot.workflowMounts`；`mountWorkflow` / `unmountWorkflow`（`ds-bot/src/host/workflow-runs.js`），字段见 Workflow mount | 这次做（#71） |
 | `workflowBudget` | `number?` | `bot.workflowBudget`；`updateBot` 的 `workflowBudget`，大于零的整数 Token，`null` 清掉（`ds-bot/src/host/roster.js`） | 已有（#74） |
 | `preset` | `string?` | `buildBot` 的 `preset`（专业预设 id），只有专业 Bot 有；`workflowPresetMounts` 按它挂上随产品的配方 | 这次做（#73） |
+| `presetId` | `string?` | 建这个 Bot 的库条目 id，内置的或用户自己的；`create_bot` 的 `preset` 和表单的 `preset` | 这次做（#188） |
+| `state.library` | `object` | 用户自己的库条目，键是 `user-<uuid>`；字段 `name`、`role`、`instructions`、`skills`、`presetId?`、`avatar?`、`createdAt`，不存聊天、记忆或工作目录 | 这次做（#188） |
 | `agentPreset` | `string?` | `buildBot` 的 `agentPreset` | 已有（`roster.js`） |
 | `presetBinding` | `object?` | `buildBot` 的 `presetBinding` | 已有（`roster.js`） |
 | `skillShortlist` | `string[]?` | `buildBot` 的 `skillShortlist`；`readSkillShortlist`（`ds-bot/src/host/skill-shortlist.js`） | 已有（`roster.js`） |

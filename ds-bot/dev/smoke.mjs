@@ -199,6 +199,47 @@ await step('the user changes Chief\'s model; no greeting goes out', () => api('u
     ?? expect(calls.length === 0, `Chief called the model ${calls.length} times for a change of model`)
 })
 
+// The professional Bot library (#188): the Main Bot finds a matching entry, creates from
+// it and tells the user; a kind the library lacks is asked about first.
+let libraryQuestion
+await step('Chief finds a Writer in the library and creates it from the entry', () => send(chief().id, '找个写手'), async (_value, calls) => {
+  const made = botNamed('作家')
+  if (!made) return 'no 作家 was created'
+  return expect(made.presetId === 'writing', `presetId is ${made.presetId}`)
+    ?? expect(made.role === '写作', `role is ${made.role}`)
+    ?? expect(Object.values(state().library ?? {}).some(entry => entry.presetId === 'writing' && entry.name === '作家'), 'no user entry left by 作家')
+    ?? expect(saidText(calls, /作家|写作/), 'Chief did not tell the user what it found')
+})
+await step('the library lists the built-in entries and the user entries', () => api('bot-library'), (view) => {
+  return expect(view.builtin.length === 17, `${view.builtin.length} built-in entries`)
+    ?? expect(view.yours.some(entry => entry.name === '作家' && entry.presetId === 'writing'), '作家 is not in the user entries')
+    ?? expect(view.yours.every(entry => entry.sessionId === undefined && entry.workDir === undefined), 'a chat or folder entered the library')
+})
+await step('Chief asks before creating a kind the library lacks', () => send(chief().id, '建个养花的'), () => {
+  const entry = Object.entries(state().questions ?? {}).find(([, question]) => /养花/.test(question.question))
+  libraryQuestion = entry?.[1]?.id
+  return expect(entry, 'Chief did not show a question card')
+    ?? expect(entry[1].options.some(option => option.label === '建一个'), 'the card has no Create option')
+})
+await step('the user\'s answer lets Chief create the Gardener', () => api('answer-question', {
+  sessionId: Object.entries(state().questions ?? {}).find(([, question]) => question.id === libraryQuestion)?.[0],
+  questionId: libraryQuestion,
+  answer: { selected: ['建一个'] },
+}), () => {
+  const made = botNamed('园丁')
+  if (!made) return 'no 园丁 was created'
+  return expect(made.presetId === undefined, `园丁 came from ${made.presetId}`)
+    ?? expect(Object.values(state().library ?? {}).some(entry => entry.name === '园丁' && entry.role === '养花'), 'no user entry left by 园丁')
+})
+
+await step('the library entries stay after their Bots are deleted', async () => {
+  await api('delete-bot', { id: botNamed('作家').id })
+  await api('delete-bot', { id: botNamed('园丁').id })
+}, () => {
+  return expect(!botNamed('作家') && !botNamed('园丁'), 'a library Bot was not deleted')
+    ?? expect(Object.values(state().library ?? {}).filter(entry => ['作家', '园丁'].includes(entry.name)).length === 2, 'a library entry went with its Bot')
+})
+
 await step('Chief creates Writer, who replies', () => send(chief().id, '创建一个叫Writer的bot'), async () => {
   const writer = botNamed('Writer')
   if (!writer) return 'no Writer'
