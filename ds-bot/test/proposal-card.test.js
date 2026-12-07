@@ -12,7 +12,7 @@ import { build } from 'esbuild'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
-  stdin: { contents: "export { ProposalCard, ProposalCall, findProposal, rowMessage, glanceRows, detailRows } from './src/client/proposal-card.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { ProposalCard, ProposalCall, findProposal, rowMessage, glanceRows, detailRows, PROPOSE_CSS } from './src/client/proposal-card.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives', './mark.js'],
 })
@@ -45,7 +45,7 @@ runInNewContext(outputFiles[0].text, {
       : name === './mark.js' ? { BotAvatar: props => ({ type: 'avatar', props }) }
         : {}),
 })
-const { ProposalCard, ProposalCall, findProposal, rowMessage, glanceRows, detailRows } = module.exports
+const { ProposalCard, ProposalCall, findProposal, rowMessage, glanceRows, detailRows, PROPOSE_CSS } = module.exports
 
 // A full render: function components run with their props, hooks take their slots in order.
 const expand = (node) => {
@@ -170,6 +170,21 @@ test('a part changes in place: one input with the current text, and Send posts o
   assert.deepEqual(act.calls, [['send', 's1', 'Name: 顺风耳']])
   redraw()
   assert.equal(withClass(tree, 'bt-prop-row-edit').length, 0, 'the editor closes after it sends')
+})
+
+// The editor form is the row's own value, not a form nested in a wrapper: a rule written
+// for `.bt-prop-row-edit form` never applies, and the input's intrinsic width then pushes
+// Send under the next column, where a click misses it. The form itself must shrink.
+test('the inline editor fits its column, so its Send stays inside it', () => {
+  render(record())
+  withClass(tree, 'bt-prop-part').find(node => text(node) === `Name折页`).props.onClick()
+  redraw()
+  const row = withClass(tree, 'bt-prop-row')[0]
+  const value = withClass(row, 'bt-prop-value')[0]
+  assert.equal(findAll(value, node => node.props?.className === 'bt-prop-row-edit').length, 1)
+  const rule = /\.bt-prop-row-edit\{([^}]*)\}/.exec(PROPOSE_CSS)[1]
+  assert.match(rule, /flex:1/)
+  assert.match(rule, /min-width:0/)
 })
 
 test('Escape closes the editor without sending', () => {
