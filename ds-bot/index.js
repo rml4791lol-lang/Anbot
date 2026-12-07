@@ -48,6 +48,8 @@ import * as shellApproval from './src/host/shell-approval.js'
 import * as extraFolders from './src/host/extra-folders.js'
 import * as resume from './src/host/resume.js'
 import * as memory from './src/host/memory.js'
+import * as dataSource from './src/host/data-source.js'
+import * as knowledge from './src/host/knowledge.js'
 import * as projectRecords from './src/host/project-records.js'
 import * as siteDirectory from './src/host/site-directory.js'
 import * as modules from './src/host/modules.js'
@@ -105,7 +107,7 @@ export { name, inject } from './src/host/entry.js'
 // their session/event listeners keep their place at the end of that event. The two modules
 // after it read its runs (the journal, the questions and holes) and follow it for the same
 // reason. The questions module wraps the journal's run extras, so it comes after it.
-const MODULES = [diagnostics, store, skillLedger, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, turns, steer, handoffs, requests, delivery, inbox, roster, folders, privacy, agents, prompt, timeContext, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, projectRecords, siteDirectory, modules, overviewInsights, intent, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, computer, usage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowJournal, workflowEscalate, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, localAgents, webSearchGuard]
+const MODULES = [diagnostics, store, skillLedger, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, turns, steer, handoffs, requests, delivery, inbox, roster, folders, privacy, agents, prompt, timeContext, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, dataSource, knowledge, projectRecords, siteDirectory, modules, overviewInsights, intent, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, computer, usage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowJournal, workflowEscalate, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, localAgents, webSearchGuard]
 
 export function apply(ctx, config = {}) {
   createRuntime(ctx, config)
