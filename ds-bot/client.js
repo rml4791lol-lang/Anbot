@@ -167,6 +167,19 @@ var JA = {
   "Hide script": "スクリプトを隠す",
   "Run again": "もう一度実行",
   "Save as workflow": "ワークフローとして保存",
+  "Used {count}": "使用済み {count}",
+  "Budget {count}": "予算 {count}",
+  "Budget": "予算",
+  "The budget is used up. Continue?": "予算を使い切りました。続けますか？",
+  "No new subagent starts until you decide.": "決めるまで新しいサブエージェントは始まりません。",
+  "Add tokens": "追加するトークン",
+  "Token": "トークン",
+  "The budget is used up. Waiting for you": "予算を使い切りました。あなたの決定待ちです",
+  "Stopped at the budget": "予算で停止しました",
+  "Default budget": "既定の予算",
+  "Workflows this Bot writes itself run under this budget.": "この Bot が自分で書くワークフローはこの予算で動きます。",
+  "A workflow budget is a whole number of tokens above zero": "ワークフローの予算は 1 以上の整数（トークン）で指定してください",
+  "Leave empty for no limit.": "空欄なら上限なしです。",
   "Open run details": "実行の詳細を開く",
   "Collapse run": "実行を折りたたむ",
   "Confirm stop": "停止を確定",
@@ -4207,6 +4220,19 @@ var KO = {
   "Hide script": "스크립트 숨기기",
   "Run again": "다시 실행",
   "Save as workflow": "워크플로로 저장",
+  "Used {count}": "사용 {count}",
+  "Budget {count}": "예산 {count}",
+  "Budget": "예산",
+  "The budget is used up. Continue?": "예산을 다 썼습니다. 계속할까요?",
+  "No new subagent starts until you decide.": "결정할 때까지 새 하위 에이전트가 시작되지 않습니다.",
+  "Add tokens": "추가할 토큰",
+  "Token": "토큰",
+  "The budget is used up. Waiting for you": "예산을 다 썼습니다. 결정을 기다리는 중",
+  "Stopped at the budget": "예산에서 중지됨",
+  "Default budget": "기본 예산",
+  "Workflows this Bot writes itself run under this budget.": "이 Bot이 직접 작성한 워크플로는 이 예산으로 실행됩니다.",
+  "A workflow budget is a whole number of tokens above zero": "워크플로 예산은 0보다 큰 정수 토큰 수여야 합니다",
+  "Leave empty for no limit.": "비워 두면 제한이 없습니다.",
   "Open run details": "실행 세부 정보 열기",
   "Collapse run": "실행 접기",
   "Confirm stop": "중지 확인",
@@ -8292,6 +8318,19 @@ var ES = {
   "Hide script": "Ocultar el script",
   "Run again": "Volver a ejecutar",
   "Save as workflow": "Guardar como flujo de trabajo",
+  "Used {count}": "Usado {count}",
+  "Budget {count}": "Presupuesto {count}",
+  "Budget": "Presupuesto",
+  "The budget is used up. Continue?": "Se agotó el presupuesto. ¿Continuar?",
+  "No new subagent starts until you decide.": "No se inicia ningún subagente hasta que decidas.",
+  "Add tokens": "Tokens a añadir",
+  "Token": "Token",
+  "The budget is used up. Waiting for you": "Se agotó el presupuesto. Esperando tu decisión",
+  "Stopped at the budget": "Detenido al llegar al presupuesto",
+  "Default budget": "Presupuesto predeterminado",
+  "Workflows this Bot writes itself run under this budget.": "Los flujos de trabajo que este Bot escribe usan este presupuesto.",
+  "A workflow budget is a whole number of tokens above zero": "El presupuesto de un flujo de trabajo debe ser un número entero de tokens mayor que cero",
+  "Leave empty for no limit.": "Déjalo vacío para no poner límite.",
   "Open run details": "Abrir detalles de la ejecución",
   "Collapse run": "Contraer la ejecución",
   "Confirm stop": "Confirmar detención",
@@ -12377,6 +12416,19 @@ var FR = {
   "Hide script": "Masquer le script",
   "Run again": "Relancer",
   "Save as workflow": "Enregistrer comme flux de travail",
+  "Used {count}": "Utilisé {count}",
+  "Budget {count}": "Budget {count}",
+  "Budget": "Budget",
+  "The budget is used up. Continue?": "Le budget est épuisé. Continuer ?",
+  "No new subagent starts until you decide.": "Aucun nouveau sous-agent ne démarre avant votre décision.",
+  "Add tokens": "Tokens à ajouter",
+  "Token": "Token",
+  "The budget is used up. Waiting for you": "Le budget est épuisé. En attente de votre décision",
+  "Stopped at the budget": "Arrêté au budget",
+  "Default budget": "Budget par défaut",
+  "Workflows this Bot writes itself run under this budget.": "Les workflows que ce Bot écrit lui-même utilisent ce budget.",
+  "A workflow budget is a whole number of tokens above zero": "Le budget d'un workflow doit être un nombre entier de tokens supérieur à zéro",
+  "Leave empty for no limit.": "Laissez vide pour ne fixer aucune limite.",
   "Open run details": "Ouvrir le détail de l’exécution",
   "Collapse run": "Replier l’exécution",
   "Confirm stop": "Confirmer l’arrêt",
@@ -16417,6 +16469,19 @@ var DE = {
   "Hide script": "Skript ausblenden",
   "Run again": "Erneut ausführen",
   "Save as workflow": "Als Workflow speichern",
+  "Used {count}": "Verwendet {count}",
+  "Budget {count}": "Budget {count}",
+  "Budget": "Budget",
+  "The budget is used up. Continue?": "Das Budget ist aufgebraucht. Weiter?",
+  "No new subagent starts until you decide.": "Bis du entscheidest, startet kein neuer Subagent.",
+  "Add tokens": "Hinzuzufügende Tokens",
+  "Token": "Token",
+  "The budget is used up. Waiting for you": "Das Budget ist aufgebraucht. Warten auf dich",
+  "Stopped at the budget": "Am Budget gestoppt",
+  "Default budget": "Standardbudget",
+  "Workflows this Bot writes itself run under this budget.": "Workflows, die dieser Bot selbst schreibt, laufen mit diesem Budget.",
+  "A workflow budget is a whole number of tokens above zero": "Ein Workflow-Budget ist eine ganze Tokenzahl über null",
+  "Leave empty for no limit.": "Leer lassen für kein Limit.",
   "Open run details": "Ausführungsdetails öffnen",
   "Collapse run": "Lauf einklappen",
   "Confirm stop": "Stopp bestätigen",
@@ -20505,6 +20570,20 @@ var ZH = {
   "Hide script": "收起脚本",
   "Run again": "再跑一次",
   "Save as workflow": "保存为工作流",
+  // Budget (#74, workflow-run.js, workflow-panel.js, workflow-settings.js)
+  "Used {count}": "已用 {count}",
+  "Budget {count}": "预算 {count}",
+  "Budget": "预算",
+  "The budget is used up. Continue?": "预算用完了，要继续吗？",
+  "No new subagent starts until you decide.": "你决定之前不会启动新的子代理。",
+  "Add tokens": "再加多少 Token",
+  "Token": "Token",
+  "The budget is used up. Waiting for you": "预算用完了，等你决定",
+  "Stopped at the budget": "停在了预算上",
+  "Default budget": "默认预算",
+  "Workflows this Bot writes itself run under this budget.": "Bot 自己写的工作流用它当预算。",
+  "A workflow budget is a whole number of tokens above zero": "预算要是大于零的整数 Token",
+  "Leave empty for no limit.": "留空就是不设上限。",
   "Open run details": "打开运行详情",
   "Collapse run": "收起运行",
   "Confirm stop": "确认停止",
@@ -25112,10 +25191,10 @@ function usageOf(list2, ids) {
   const hit = input > 0 ? Math.round(cacheRead / input * 100) : 0;
   return t("{tokens} tok · Cache hit {hit}%", { tokens: formatTokens(input + output), hit });
 }
-function percentText(part, whole) {
-  if (part >= whole) return "100";
+function percentText(part, whole2) {
+  if (part >= whole2) return "100";
   for (let places = 0; places < 3; places += 1) {
-    const text2 = (part / whole * 100).toFixed(places);
+    const text2 = (part / whole2 * 100).toFixed(places);
     if (Number(text2) < 100) return text2;
   }
   return "99.99";
@@ -28541,11 +28620,11 @@ function sheetClassNames(sheet) {
 }
 function compileFragmentSelectors(text2, names) {
   const compiled2 = /* @__PURE__ */ new Map();
-  return text2.replace(FRAGMENT_SELECTOR, (whole, fragment) => {
+  return text2.replace(FRAGMENT_SELECTOR, (whole2, fragment) => {
     if (!compiled2.has(fragment)) {
       const exact = [];
       for (const name of names) if (name.includes(fragment)) exact.push(`.${name}`);
-      compiled2.set(fragment, exact.length ? `:is(${exact.join(",")})` : whole);
+      compiled2.set(fragment, exact.length ? `:is(${exact.join(",")})` : whole2);
     }
     return compiled2.get(fragment);
   });
@@ -31486,9 +31565,9 @@ var roundTo = (value, digits) => {
 };
 function grouped(value, digits) {
   if (!Number.isFinite(value)) return String(value);
-  const [whole, part] = Math.abs(roundTo(value, digits)).toFixed(digits).split(".");
-  const sign = value < 0 && Number(whole + (part ?? "")) !== 0 ? "-" : "";
-  return `${sign}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${part ? `.${part}` : ""}`;
+  const [whole2, part] = Math.abs(roundTo(value, digits)).toFixed(digits).split(".");
+  const sign = value < 0 && Number(whole2 + (part ?? "")) !== 0 ? "-" : "";
+  return `${sign}${whole2.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${part ? `.${part}` : ""}`;
 }
 var IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 var isName = (value) => typeof value === "string" && IDENT.test(value);
@@ -34917,12 +34996,12 @@ var place = (path3, start2, t2) => {
   if (t2 < RISE) return path3.from;
   return along(path3, ease((t2 - RISE) / (1 - RISE)));
 };
-var framesOf = (path3, start2, whole, draw, shrink = 0.5) => Array.from({ length: FLIGHT.frames + 1 }, (_, index) => {
+var framesOf = (path3, start2, whole2, draw, shrink = 0.5) => Array.from({ length: FLIGHT.frames + 1 }, (_, index) => {
   const t2 = index / FLIGHT.frames;
   const at = place(path3, start2, t2);
   const jump = start2 ? 1.3 - 0.3 * t2 : 1 - shrink * ease(Math.max(0, (t2 - RISE) / (1 - RISE)));
   const squat = start2 || t2 >= RISE ? 0 : Math.sin(Math.PI * t2 / RISE);
-  const opacity = whole ? 1 : t2 < 0.86 ? 1 : Math.max(0, 1 - (t2 - 0.86) / 0.14);
+  const opacity = whole2 ? 1 : t2 < 0.86 ? 1 : Math.max(0, 1 - (t2 - 0.86) / 0.14);
   return { transform: draw(at, jump, squat), opacity, offset: t2 };
 });
 function flyFigure(parked, mark2, doc = document) {
@@ -36741,6 +36820,37 @@ var RETRY_MS = 2500;
 var MAX_MISSES = 4;
 var START_PLUMBING = "In Anbot a workflow runs in the background";
 var fmtCount = (count2) => (count2 >= 1e9 ? `${(count2 / 1e9).toFixed(1)}B` : count2 >= 1e6 ? `${(count2 / 1e6).toFixed(1)}M` : count2 >= 1e3 ? `${(count2 / 1e3).toFixed(1)}k` : String(count2)).replace(/\.0([kMB])$/, "$1");
+var whole = (value) => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+var budgetOf = (run2) => {
+  const budget = whole(run2?.budget) ? run2.budget : void 0;
+  const used = typeof run2?.used === "number" && Number.isFinite(run2.used) && run2.used >= 0 ? run2.used : void 0;
+  if (budget === void 0 || used === void 0) return null;
+  const limit = whole(run2?.limit) ? run2.limit : budget;
+  const pct = Math.min(100, Math.round(used / limit * 100));
+  return { limit, used, pct, tone: pct >= 90 ? "over" : pct >= 80 ? "warn" : void 0 };
+};
+function readBudget(value) {
+  const text2 = String(value ?? "").trim();
+  if (text2 === "") return void 0;
+  if (!/^\d+$/.test(text2)) return null;
+  const count2 = Number(text2);
+  return Number.isSafeInteger(count2) && count2 > 0 ? count2 : null;
+}
+function BudgetBar({ run: run2, className }) {
+  const budget = budgetOf(run2);
+  if (budget === null) return null;
+  return (0, import_react25.createElement)(
+    "div",
+    { className: className === void 0 ? "bt-run-budget" : `bt-run-budget ${className}`, "data-tone": budget.tone },
+    (0, import_react25.createElement)("div", { className: "bt-run-budget-bar", "aria-hidden": true }, (0, import_react25.createElement)("i", { style: { width: `${budget.pct}%` } })),
+    (0, import_react25.createElement)(
+      "div",
+      { className: "bt-run-budget-line" },
+      (0, import_react25.createElement)("span", null, t("Used {count}", { count: fmtCount(budget.used) })),
+      (0, import_react25.createElement)("span", null, t("Budget {count}", { count: fmtCount(budget.limit) }))
+    )
+  );
+}
 var SOURCE_LABEL = { product: "Product", project: "Project", global: "Global" };
 var sourceLabel = (source) => t(SOURCE_LABEL[source] ?? String(source ?? ""));
 var hashPrefix = (hash2) => typeof hash2 === "string" ? hash2.slice(0, 12) : "";
@@ -36750,6 +36860,7 @@ var argText = (value) => {
   return JSON.stringify(value);
 };
 function runLabel(run2) {
+  if (run2?.asking !== void 0 && run2?.status === "running") return t("Workflow waiting for you");
   const phase = run2?.phase ? run2.phase : run2?.number !== void 0 && run2?.count > 0 ? { index: run2.number - 1, total: run2.count } : void 0;
   if (run2?.status === "running") return phase && phase.total > 0 ? t("Workflow running {n}/{total}", { n: phase.index + 1, total: phase.total }) : t("Workflow running");
   if (run2?.status === "completed") return t("Workflow completed");
@@ -36758,10 +36869,15 @@ function runLabel(run2) {
   if (run2?.status === "cancelled") return t("Workflow stopped");
   return t("Workflow");
 }
-var runTone = (status) => status === "running" || status === "completed" ? "green" : status === "failed" ? "red" : "";
+var runTone = (input) => {
+  const run2 = typeof input === "string" ? { status: input } : input;
+  if (run2?.asking !== void 0 && run2?.status === "running") return "star";
+  return run2?.status === "running" || run2?.status === "completed" ? "green" : run2?.status === "failed" ? "red" : "";
+};
 var PHASE_LABEL = { pending: "Not started", active: "In progress", done: "Done", failed: "Failed", interrupted: "Interrupted" };
 var phaseLabel = (state) => t(PHASE_LABEL[state] ?? "Unknown status");
 function reasonLabel(run2) {
+  if (run2?.reason === "budget") return t("Stopped at the budget");
   if (run2?.reason === "restarted") return t("Anbot restarted while it ran");
   if (run2?.reason === "part-moved") return t("The conversation moved on to a new part while it ran");
   if (run2?.reason === "stopped" || run2?.status === "cancelled") return t("Stopped by the user");
@@ -36869,6 +36985,7 @@ function useRun(runId, sessionId, { enabled = true, version = 0 } = {}) {
 var Dot = ({ tone }) => (0, import_react25.createElement)("i", { className: "bt-run-dot", "data-tone": tone || void 0, "aria-hidden": true });
 function runNote(run2) {
   const phases = run2.phases ?? [];
+  if (run2.status === "running" && run2.asking !== void 0) return t("The budget is used up. Waiting for you");
   if (run2.status === "running") {
     const current2 = run2.phase && run2.phase.total > 0 ? phases[run2.phase.index] : void 0;
     return current2 ? `${current2.title} · ${t("Phase {n} of {total}", { n: run2.phase.index + 1, total: run2.phase.total })}` : t("Workflow running");
@@ -36921,6 +37038,83 @@ function StopButton({ run: run2, actions }) {
       void actions.stopWorkflow(run2.id);
     }
   }, armed ? t("Confirm stop") : (0, import_react25.createElement)(import_react25.Fragment, null, (0, import_react25.createElement)(StopIcon), t("Stop")));
+}
+function ContinueButton({ run: run2, actions, release }) {
+  return (0, import_react25.createElement)("button", {
+    type: "button",
+    className: "bt-send bt-soft-sm",
+    onClick: (event) => {
+      event.stopPropagation();
+      void actions.continueWorkflow(run2.id, release);
+    }
+  }, t("Continue"));
+}
+function BudgetQuestion({ run: run2, actions, className = "bt-run-ask-in" }) {
+  const budget = budgetOf(run2);
+  const [draft, setDraft] = (0, import_react25.useState)(() => String(budget?.limit ?? ""));
+  const [bad, setBad] = (0, import_react25.useState)(false);
+  const send = () => {
+    const release = readBudget(draft);
+    if (release === null) {
+      setBad(true);
+      return;
+    }
+    setBad(false);
+    void actions.continueWorkflow?.(run2.id, release);
+  };
+  return (0, import_react25.createElement)(
+    "div",
+    { className },
+    (0, import_react25.createElement)("span", { className: "bt-run-ask-q" }, t("The budget is used up. Continue?")),
+    (0, import_react25.createElement)("span", { className: "bt-run-ask-f" }, t("No new subagent starts until you decide.")),
+    (0, import_react25.createElement)(
+      "div",
+      { className: "bt-run-ask-acts" },
+      (0, import_react25.createElement)(
+        "label",
+        { className: "bt-run-add", "data-bad": bad || void 0 },
+        // The number inside a field is not its text content; this keeps the row readable to
+        // anything that reads the label as text.
+        (0, import_react25.createElement)("span", { className: "bt-run-add-v", "aria-hidden": true }, draft),
+        (0, import_react25.createElement)("input", {
+          type: "text",
+          inputMode: "numeric",
+          value: draft,
+          "aria-label": t("Add tokens"),
+          "aria-invalid": bad ? "true" : void 0,
+          onChange: (event) => {
+            setDraft(event.target.value);
+            setBad(false);
+          },
+          onKeyDown: (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              send();
+            }
+          }
+        }),
+        (0, import_react25.createElement)("span", null, t("Token"))
+      ),
+      (0, import_react25.createElement)(
+        "span",
+        { className: "bt-run-ask-go" },
+        actions.stopWorkflow === void 0 ? null : (0, import_react25.createElement)(StopButton, { run: run2, actions }),
+        actions.continueWorkflow === void 0 ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", onClick: send }, t("Continue"))
+      )
+    )
+  );
+}
+function BudgetAsk({ run: run2, actions }) {
+  const asking = run2.asking !== void 0 && run2.status === "running";
+  const shown = asking || run2.reached > 0;
+  if (budgetOf(run2) === null || !shown) return null;
+  return (0, import_react25.createElement)(
+    "div",
+    { className: "bt-run-ask", "aria-hidden": asking ? void 0 : true, ref: (node) => {
+      if (node !== null) node.inert = !asking;
+    } },
+    (0, import_react25.createElement)("div", null, (0, import_react25.createElement)(BudgetQuestion, { run: run2, actions }))
+  );
 }
 function RunActions({ run: run2, actions }) {
   const again = actions.workflowAgain === void 0 ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowAgain(run2.id, run2.sessionId) }, t("Run again"));
@@ -37049,17 +37243,26 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
   const phases = run2.phases ?? [];
   const open = given ?? phases.length <= MAX_LANES;
   const running = run2.status === "running";
+  const asking = running && run2.asking !== void 0;
   const canStop = running && actions.stopWorkflow !== void 0;
+  const canContinue = asking && actions.continueWorkflow !== void 0;
   const [allSteps, setAllSteps] = (0, import_react25.useState)(false);
   const width = open && !narrow ? cardWidth(phases.length) : void 0;
   const why = running ? "" : reasonLabel(run2);
+  const askedFoot = asking && !open && (canStop || canContinue);
   const overview = (0, import_react25.createElement)(
     "div",
     { className: "bt-run-over" },
     onToggle === void 0 ? (0, import_react25.createElement)("div", { className: "bt-run-head bt-run-toggle" }, head(run2)) : (0, import_react25.createElement)("button", { type: "button", className: "bt-run-head bt-run-toggle", "aria-expanded": false, onClick: onToggle }, head(run2)),
     phases.length > 0 ? (0, import_react25.createElement)("div", { className: "bt-run-segs", "aria-hidden": true }, phases.map((phase, index) => (0, import_react25.createElement)("i", { key: index, "data-s": phase.state }))) : null,
     (0, import_react25.createElement)("div", { className: "bt-run-meta" }, (0, import_react25.createElement)("span", { className: "bt-run-now", title: runNote(run2) }, runNote(run2)), run2.ms > 0 ? (0, import_react25.createElement)("span", { className: "bt-run-count" }, elapsedLabel(run2.ms)) : null),
-    canStop ? (0, import_react25.createElement)("div", { className: "bt-run-foot" }, (0, import_react25.createElement)("span", { className: "bt-run-empty" }, t("Workflow running in the background")), (0, import_react25.createElement)("div", { className: "bt-run-foot-acts" }, (0, import_react25.createElement)(StopButton, { run: run2, actions }))) : null
+    (0, import_react25.createElement)(BudgetBar, { run: run2 }),
+    askedFoot ? (0, import_react25.createElement)("div", { className: "bt-run-foot" }, (0, import_react25.createElement)(
+      "div",
+      { className: "bt-run-foot-acts" },
+      canStop ? (0, import_react25.createElement)(StopButton, { run: run2, actions }) : null,
+      canContinue ? (0, import_react25.createElement)(ContinueButton, { run: run2, actions }) : null
+    )) : asking ? null : canStop ? (0, import_react25.createElement)("div", { className: "bt-run-foot" }, (0, import_react25.createElement)("span", { className: "bt-run-empty" }, t("Workflow running in the background")), (0, import_react25.createElement)("div", { className: "bt-run-foot-acts" }, (0, import_react25.createElement)(StopButton, { run: run2, actions }))) : null
   );
   const live = phases.reduce((sum, phase) => sum + phase.members.filter((member) => member.state === "running").length, 0);
   const swim = (0, import_react25.createElement)(
@@ -37069,7 +37272,7 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
       "div",
       { className: "bt-swim-h" },
       (0, import_react25.createElement)("span", { className: "bt-run-ico" }, (0, import_react25.createElement)(WorkflowIcon)),
-      (0, import_react25.createElement)("span", { className: "bt-swim-state" }, (0, import_react25.createElement)(Dot, { tone: runTone(run2.status) }), runLabel(run2)),
+      (0, import_react25.createElement)("span", { className: "bt-swim-state" }, (0, import_react25.createElement)(Dot, { tone: runTone(run2) }), runLabel(run2)),
       (0, import_react25.createElement)("span", { className: "bt-swim-name", title: run2.name }, run2.name || t("Workflow")),
       (0, import_react25.createElement)("span", { className: "bt-swim-meta" }, runMeta(run2)),
       (0, import_react25.createElement)(
@@ -37085,6 +37288,8 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
         }, "aria-label": t("Collapse run"), title: t("Collapse run") }, (0, import_react25.createElement)(ChevronUpIcon))
       )
     ),
+    budgetOf(run2) === null ? null : (0, import_react25.createElement)("div", { className: "bt-swim-budget" }, (0, import_react25.createElement)(BudgetBar, { run: run2 })),
+    (0, import_react25.createElement)(BudgetAsk, { run: run2, actions }),
     (0, import_react25.createElement)("div", { className: "bt-swim-body" }, narrow ? (0, import_react25.createElement)(RunStepFlow, { run: run2, bot, all: allSteps, onAll: () => setAllSteps(!allSteps) }) : (0, import_react25.createElement)("div", { className: "bt-swim-grid", style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(97px,1fr))` } }, phases.map((phase, index) => (0, import_react25.createElement)(Lane, { key: `${index}:${phase.title}`, phase, run: run2, bot, actions })))),
     (0, import_react25.createElement)(
       "footer",
@@ -37095,7 +37300,7 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
         (0, import_react25.createElement)(Artifacts, { run: run2 }),
         running ? (0, import_react25.createElement)("span", { className: "bt-run-empty bt-run-live" }, t("{count} in progress", { count: live })) : why ? (0, import_react25.createElement)("span", { className: "bt-run-empty" }, why) : null
       ),
-      (0, import_react25.createElement)("div", { className: "bt-swim-foot" }, running && canStop ? (0, import_react25.createElement)(StopButton, { run: run2, actions }) : (0, import_react25.createElement)(RunActions, { run: run2, actions }))
+      (0, import_react25.createElement)("div", { className: "bt-swim-foot" }, asking ? null : running && canStop ? (0, import_react25.createElement)(StopButton, { run: run2, actions }) : (0, import_react25.createElement)(RunActions, { run: run2, actions }))
     )
   );
   return (0, import_react25.createElement)(
@@ -37105,6 +37310,7 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
       "data-open": open,
       "data-narrow": narrow || void 0,
       "data-status": run2.status,
+      "data-asking": asking ? "true" : run2.reached > 0 ? "false" : void 0,
       role: "region",
       "aria-label": t("Workflow"),
       style: width === void 0 ? void 0 : { width }
@@ -37119,7 +37325,7 @@ function head(run2) {
     null,
     (0, import_react25.createElement)("span", { className: "bt-run-ico" }, (0, import_react25.createElement)(WorkflowIcon)),
     (0, import_react25.createElement)("span", { className: "bt-run-title", title: run2.name }, run2.name || t("Workflow")),
-    (0, import_react25.createElement)("span", { className: "bt-run-state" }, (0, import_react25.createElement)(Dot, { tone: runTone(run2.status) }), runLabel(run2)),
+    (0, import_react25.createElement)("span", { className: "bt-run-state" }, (0, import_react25.createElement)(Dot, { tone: runTone(run2) }), runLabel(run2)),
     (0, import_react25.createElement)("span", { className: "bt-run-chev", "aria-hidden": true }, (0, import_react25.createElement)(ChevronDownIcon))
   );
 }
@@ -37137,9 +37343,9 @@ function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actions = {}
   const view = run2 ?? nodeRun;
   const open = toggled ?? view.phases.length <= MAX_LANES;
   const bot = roster.byId?.[view.botId ?? summary?.botId] ?? roster.byId?.[sessionId];
-  const after = (action) => action === void 0 ? void 0 : async (id) => {
+  const after = (action) => action === void 0 ? void 0 : async (...args) => {
     try {
-      return await action(id);
+      return await action(...args);
     } finally {
       setVersion((current2) => current2 + 1);
     }
@@ -37153,7 +37359,7 @@ function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actions = {}
       openness.set(runId, !open);
       setToggled(!open);
     },
-    actions: { ...actions, stopWorkflow: after(actions.stopWorkflow), dismissWorkflow: after(actions.dismissWorkflow) }
+    actions: { ...actions, stopWorkflow: after(actions.stopWorkflow), continueWorkflow: after(actions.continueWorkflow), dismissWorkflow: after(actions.dismissWorkflow) }
   }));
 }
 var decided = /* @__PURE__ */ new Map();
@@ -37167,8 +37373,9 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions, narrow: 
   const own = (work) => {
     for (const entry of work?.approvals ?? []) if (entry.tool === "workflow" && entry.callId === callId && entry.sessionId === sessionId) return entry;
   };
-  const approvalId = useWork?.((work) => own(work)?.id ?? "") ?? "";
-  const reviewing = useWork?.((work) => own(work)?.review?.status === "reviewing") ?? false;
+  const approval = useWork?.((work) => own(work)) ?? void 0;
+  const approvalId = approval?.id ?? "";
+  const reviewing = approval?.review?.status === "reviewing";
   const slotRef = (0, import_react25.useRef)(null);
   const measuredNarrow = useNarrowSlot(slotRef, !done && approvalId !== "");
   const narrow = givenNarrow ?? measuredNarrow;
@@ -37210,8 +37417,10 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions, narrow: 
         "div",
         { className: "bt-run-plan" },
         phases.slice(0, 5).map((title, index) => (0, import_react25.createElement)("span", { key: index, className: "bt-run-step" }, (0, import_react25.createElement)("i", { "aria-hidden": true }, index + 1), title)),
-        phases.length > 5 ? (0, import_react25.createElement)("span", { className: "bt-run-step" }, (0, import_react25.createElement)("i", { "aria-hidden": true }, "+"), t("{count} more", { count: phases.length - 5 })) : null
+        phases.length > 5 ? (0, import_react25.createElement)("span", { key: "more", className: "bt-run-step" }, (0, import_react25.createElement)("i", { "aria-hidden": true }, "+"), t("{count} more", { count: phases.length - 5 })) : null
       ) : null,
+      // The ceiling this start will run under; nothing is used yet.
+      (0, import_react25.createElement)(BudgetBar, { run: { budget: approval?.detail?.workflow?.budget, used: 0 } }),
       script && typeof body === "string" ? (0, import_react25.createElement)("pre", { className: "bt-run-script" }, body) : null,
       (0, import_react25.createElement)(
         "div",
@@ -37283,6 +37492,7 @@ function WorkflowRunReviewCell({ call: call2, sessionId, useWork, actions }) {
       flow.source === void 0 ? null : (0, import_react25.createElement)("span", null, t("Source"), ": ", sourceLabel(flow.source)),
       flow.hash === void 0 ? null : (0, import_react25.createElement)("span", null, t("Content hash"), ": ", (0, import_react25.createElement)("span", { className: "bt-run-hash" }, hashPrefix(flow.hash)))
     ) : null,
+    (0, import_react25.createElement)(BudgetBar, { run: { budget: flow?.budget, used: 0 } }),
     (0, import_react25.createElement)(
       "div",
       { className: "bt-run-foot" },
@@ -37318,6 +37528,7 @@ button.bt-run-toggle{cursor:pointer}
 .bt-run-dot{flex:none;width:6px;height:6px;border-radius:50%;corner-shape:round;background:var(--bt-ink-3)}
 .bt-run-dot[data-tone=green]{background:var(--bt-green)}
 .bt-run-dot[data-tone=red]{background:var(--bt-danger)}
+.bt-run-dot[data-tone=star]{background:var(--bt-star)}
 .bt-run-chev{display:inline-flex;flex:none;color:var(--bt-ink-3)}
 .bt-run-chev svg{transform:rotate(180deg)}
 .bt-run-segs{display:flex;gap:3px;margin-top:10px}
@@ -37329,6 +37540,13 @@ button.bt-run-toggle{cursor:pointer}
 .bt-run-meta{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:11px;line-height:16px;color:var(--bt-ink-2);min-width:0}
 .bt-run-now{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-run-count{flex:none;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
+/* A budget: one bar and two numbers, colored from 80% and red from 90%. */
+.bt-run-budget{display:flex;flex-direction:column;gap:5px;margin-top:8px;min-width:0}
+.bt-run-budget-bar{height:3px;border-radius:999px;background:var(--bt-tag-bg);overflow:hidden}
+.bt-run-budget-bar i{display:block;height:100%;border-radius:999px;background:var(--bt-green);transition:${spring(SPRING_SHAPE, "width")}}
+.bt-run-budget[data-tone=warn] .bt-run-budget-bar i{background:var(--bt-star)}
+.bt-run-budget[data-tone=over] .bt-run-budget-bar i{background:var(--bt-danger)}
+.bt-run-budget-line{display:flex;justify-content:space-between;gap:8px;font-size:10px;line-height:12px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 .bt-run-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
 .bt-run-foot-acts{display:flex;align-items:center;gap:6px;margin-left:auto}
 .bt-run-empty{font-size:11px;line-height:16px;color:var(--bt-ink-3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -37344,6 +37562,24 @@ button.bt-run-toggle{cursor:pointer}
 .bt-swim-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--bt-ink-2)}
 .bt-swim-meta{flex:none;margin-left:auto;font-size:11px;line-height:16px;color:var(--bt-ink-3);white-space:nowrap}
 .bt-swim-acts{display:flex;gap:2px;flex:none;margin-left:6px}
+.bt-swim-budget{padding:8px 14px 0}
+/* The question a run leaves at its budget: it unfolds under the bar and folds back once answered. */
+.bt-run-ask{display:grid;grid-template-rows:0fr;opacity:0;transition:${spring(SPRING_SHAPE, "grid-template-rows")},opacity .2s ease}
+.bt-run[data-asking=true] .bt-run-ask{grid-template-rows:1fr;opacity:1}
+.bt-run-ask>div{overflow:hidden;min-height:0}
+.bt-run-ask-in{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:10px 14px 12px;border-top:.5px solid var(--bt-line)}
+.bt-run-ask-q{font-size:13px;line-height:18px;font-weight:500;color:var(--bt-ink)}
+.bt-run-ask-f{font-size:11px;line-height:16px;color:var(--bt-ink-3)}
+.bt-run-ask-acts{display:flex;align-items:center;gap:6px;margin-top:8px}
+.bt-run-ask-acts .bt-run-add{margin-right:auto}
+.bt-run-ask-go{display:inline-flex;align-items:center;gap:6px}
+/* How many tokens Continue adds: a number with its unit, empty for one more budget. */
+.bt-run-add{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 11px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-main);color:var(--bt-ink-3);font-size:11px;line-height:16px;white-space:nowrap;transition:border-color .12s ease,box-shadow .12s ease}
+.bt-run-add:focus-within{border-color:var(--bt-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-accent) 22%,transparent)}
+.bt-run-add input{width:6ch;padding:0;border:0;background:none;color:var(--bt-ink);font:inherit;font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;text-align:right;outline:none}
+.bt-run-add input::placeholder{color:var(--bt-ink-3)}
+.bt-run-add[data-bad=true]{border-color:var(--bt-danger)}
+.bt-run-add-v{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .bt-swim-body{flex:none;overflow-x:auto;overflow-y:hidden;padding:9px 0 11px;scrollbar-width:none}
 .bt-swim-body::-webkit-scrollbar{display:none}
 .bt-swim-grid{display:grid;column-gap:10px;padding:0 12px}
@@ -37383,6 +37619,7 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 .bt-swim-arts .bt-run-art>span:last-child{display:none}
 }
 @container bt-run (max-width:479px){.bt-swim-arts .bt-run-empty{display:none}}
+@container bt-run (max-width:479px){.bt-run-ask-acts{flex-wrap:wrap;row-gap:6px}.bt-run-ask-acts .bt-run-add{flex:1 1 100%;margin-right:0}.bt-run-ask-acts .bt-run-ask-go{margin-left:auto}}
 @container bt-run (max-width:479px){.bt-run-review .bt-stp{padding:4px 0 6px}.bt-run-review .bt-run-foot{flex-wrap:wrap;row-gap:6px}}
 @keyframes bt-run-beat{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--bt-green) 18%,transparent)}50%{box-shadow:0 0 0 5.5px color-mix(in srgb,var(--bt-green) 5%,transparent)}}
 @keyframes bt-run-halo{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bt-green) 55%,transparent)}75%,100%{box-shadow:0 0 0 4px transparent}}
@@ -37444,7 +37681,7 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-lamp,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-badge,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-stp-node::after{animation:none}
-@media (prefers-reduced-motion:reduce){.bt-run-part{transition:none!important}.bt-sw-lamp,.bt-sw-badge,.bt-stp-node::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.bt-run-part{transition:none!important}.bt-run-budget-bar i{transition:none!important}.bt-run-ask{transition:none!important}.bt-sw-lamp,.bt-sw-badge,.bt-stp-node::after{animation:none!important}}
 `;
 
 // src/client/schedules.js
@@ -38285,7 +38522,81 @@ function InvalidLine({ reason }) {
     (0, import_react28.createElement)("span", null, t(INVALID[reason] ?? "Definition missing"))
   );
 }
-function BotWorkflowsCard({ bot, run: run2 = (value) => value, Card: Card3 }) {
+function BudgetRow({ bot, actions, run: run2 }) {
+  const saved = typeof bot.workflowBudget === "number" ? String(bot.workflowBudget) : "";
+  const [draft, setDraft] = (0, import_react28.useState)(null);
+  const [bad, setBad] = (0, import_react28.useState)(false);
+  const reverting = (0, import_react28.useRef)(false);
+  const commit = async () => {
+    if (reverting.current) {
+      reverting.current = false;
+      setDraft(null);
+      setBad(false);
+      return;
+    }
+    const next = draft?.trim();
+    if (next === void 0) return;
+    if (next === saved) {
+      setDraft(null);
+      setBad(false);
+      return;
+    }
+    const value = readBudget(next);
+    if (value === null) {
+      setBad(true);
+      return;
+    }
+    const update = actions.updateBot?.(bot.id, { workflowBudget: value ?? null });
+    if (update === void 0) return;
+    const ok = await Promise.resolve(run2(update)).then((outcome) => outcome !== false, () => false);
+    if (!ok) return;
+    setDraft(null);
+    setBad(false);
+  };
+  return (0, import_react28.createElement)(
+    "div",
+    { className: "bt-set-row bt-bs-row" },
+    (0, import_react28.createElement)(
+      "span",
+      { className: "bt-set-copy" },
+      (0, import_react28.createElement)("span", { className: "bt-bs-label" }, t("Default budget")),
+      (0, import_react28.createElement)(
+        "span",
+        { className: bad ? "bt-set-hint bt-wf-bad" : "bt-set-hint" },
+        bad ? t("A workflow budget is a whole number of tokens above zero") : t("Workflows this Bot writes itself run under this budget.")
+      )
+    ),
+    (0, import_react28.createElement)(
+      "span",
+      { className: "bt-wf-unit-row" },
+      (0, import_react28.createElement)("input", {
+        type: "text",
+        inputMode: "numeric",
+        className: "bt-bs-input bt-wf-budget-input",
+        value: draft ?? saved,
+        "aria-label": t("Default budget"),
+        "aria-invalid": bad ? "true" : void 0,
+        onChange: (event) => {
+          setDraft(event.target.value);
+          setBad(false);
+        },
+        onBlur: () => void commit(),
+        onKeyDown: (event) => {
+          if (event.key === "Escape" && !event.nativeEvent?.isComposing && event.keyCode !== 229) {
+            event.preventDefault();
+            event.stopPropagation?.();
+            event.nativeEvent?.stopPropagation?.();
+            reverting.current = true;
+            event.currentTarget.blur();
+          }
+          if (event.key === "Enter" && !event.nativeEvent?.isComposing && event.keyCode !== 229) event.currentTarget.blur();
+        }
+      }),
+      (0, import_react28.createElement)("span", null, t("Token"))
+    )
+  );
+}
+function BotWorkflowsCard({ bot, run: run2 = (value) => value, actions = {}, Card: Card3 }) {
   const [mounts, setMounts] = (0, import_react28.useState)(null);
   const [definitions, setDefinitions] = (0, import_react28.useState)(null);
   const [open, setOpen] = (0, import_react28.useState)(false);
@@ -38339,6 +38650,7 @@ function BotWorkflowsCard({ bot, run: run2 = (value) => value, Card: Card3 }) {
   return (0, import_react28.createElement)(
     Card3,
     { title: t("Workflows") },
+    (0, import_react28.createElement)(BudgetRow, { bot, actions, run: run2 }),
     (0, import_react28.createElement)(
       "div",
       { className: "bt-set-row bt-bs-row" },
@@ -38409,6 +38721,9 @@ var WORKFLOW_SETTINGS_CSS = `
 .bt-wf-actions{display:flex;align-items:center;gap:6px;flex:none}
 .bt-wf-actions .bt-seg button{flex:none;padding:0 12px;white-space:nowrap}
 .bt-wf-list{display:flex;flex-direction:column}
+.bt-wf-unit-row{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--bt-ink-3);font-size:11px;line-height:16px}
+.bt-wf-budget-input{flex:0 1 112px}
+.bt-wf-bad{color:var(--bt-danger)}
 `;
 
 // src/client/avatar-library.js
@@ -39745,7 +40060,7 @@ function BotSettingsForm({ bot, roster, actions, run: run2 }) {
       )
     ),
     (0, import_react33.createElement)(BotCapabilitiesCard, { bot, roster, actions, run: run2, Card: Card2 }),
-    (0, import_react33.createElement)(BotWorkflowsCard, { bot, run: run2, Card: Card2 }),
+    (0, import_react33.createElement)(BotWorkflowsCard, { bot, run: run2, actions, Card: Card2 }),
     (0, import_react33.createElement)(BotSkillShortlistCard, { bot, roster, actions, run: run2, Card: Card2, SwitchRow }),
     (0, import_react33.createElement)(BotComputerCard, { bot, roster, actions, run: run2, Card: Card2, Row }),
     roster.memory === false ? null : (0, import_react33.createElement)(MemoryCard, { bot, actions }),
@@ -41048,16 +41363,16 @@ ${opened.marker}`,
   };
 }
 var stripLongNote = (text2) => text2.replace(/^\[A long message: \d+ characters\.[^\]\n]*\]\n/, "");
-function useFold(text2, { limit = FOLD_AT, whole, live = false, markdown = true } = {}) {
+function useFold(text2, { limit = FOLD_AT, whole: whole2, live = false, markdown = true } = {}) {
   const [open, setOpen] = (0, import_react36.useState)(false);
   const [read, setRead] = (0, import_react36.useState)();
-  const cut = whole !== void 0 && whole.length > text2.length;
+  const cut = whole2 !== void 0 && whole2.length > text2.length;
   const view = (0, import_react36.useMemo)(() => live ? null : foldView(text2, cut ? ALWAYS : limit, markdown), [text2, live, limit, markdown, cut]);
   if (view === null) return { shown: text2, control: null };
   const readWhole = async () => {
     if (typeof read?.text === "string") return read;
     setRead("loading");
-    const value = await Promise.resolve().then(() => whole.load?.()).catch(() => void 0) ?? { whole: false };
+    const value = await Promise.resolve().then(() => whole2.load?.()).catch(() => void 0) ?? { whole: false };
     setRead(value);
     return value;
   };
@@ -41068,7 +41383,7 @@ function useFold(text2, { limit = FOLD_AT, whole, live = false, markdown = true 
     return full2;
   };
   const shown = code === void 0 ? view.head : view.prose;
-  const count2 = (cut ? whole.length : text2.length).toLocaleString();
+  const count2 = (cut ? whole2.length : text2.length).toLocaleString();
   if (!open) {
     const show2 = async () => {
       setOpen(true);
@@ -42101,7 +42416,7 @@ var TRIGGER_ROSTER_FIELDS = ["bots", "byId", "roomsById", "exchangeTurns", "pref
 var TOOL_ROSTER_FIELDS = ["bots", "byId", "rooms", "roomsById", "exchangeTurns", "prefs", "closedCards", "questions", "views", "secrets", "secretRequests", "connectors", "connectorRequests", "mailRequests", "browser", "computer"];
 var sameStringList = (a, b) => a === b || Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, i) => item === b[i]);
 var sameBubbles = (a, b) => sameStringList(a.texts, b.texts) && a.selfId === b.selfId && a.actions === b.actions && a.streaming === b.streaming && a.sessionId === b.sessionId && a.msgKey === b.msgKey && a.useUi === b.useUi && a.lead === b.lead && a.mentions === b.mentions && a.fold === b.fold && a.whole === b.whole && a.time === b.time && a.textInteractionSource === b.textInteractionSource && a.roster?.bots === b.roster?.bots && a.roster?.byId?.[a.selfId]?.name === b.roster?.byId?.[b.selfId]?.name;
-var Bubbles = memo(function Bubbles2({ texts: texts2, roster, selfId, actions, streaming, sessionId, msgKey, useUi, lead, mentions, fold = FOLD_AT, whole, time, textInteractionSource }) {
+var Bubbles = memo(function Bubbles2({ texts: texts2, roster, selfId, actions, streaming, sessionId, msgKey, useUi, lead, mentions, fold = FOLD_AT, whole: whole2, time, textInteractionSource }) {
   const onClick = (event) => {
     const target = mentionTarget(event);
     if (target === null) return;
@@ -42132,7 +42447,7 @@ var Bubbles = memo(function Bubbles2({ texts: texts2, roster, selfId, actions, s
         picked: msgKey ? reactions?.[index] ?? EMPTY_PICKED : EMPTY_PICKED,
         live: streaming && last,
         lead: lead && last ? lead : null,
-        whole: last ? whole : void 0
+        whole: last ? whole2 : void 0
       });
     }),
     Number.isFinite(time) ? (0, import_react41.createElement)("div", { className: "bt-utime", title: clockLabel(time) }, messageClock(time)) : null
@@ -42167,15 +42482,15 @@ var foldArea = (body, code, codeHead, actions) => code === void 0 ? body : (0, i
   (0, import_react41.createElement)("pre", { className: "bt-fold-pre" }, (0, import_react41.createElement)("code", null, codeHead)),
   (0, import_react41.createElement)(FoldCodeCopy, { code, actions })
 );
-function useWholeMessage(text2, whole) {
+function useWholeMessage(text2, whole2) {
   const cache2 = (0, import_react41.useRef)();
-  const cut = whole !== void 0 && whole.length > text2.length;
+  const cut = whole2 !== void 0 && whole2.length > text2.length;
   if (!cut) {
     cache2.current = void 0;
     return void 0;
   }
-  if (cache2.current?.text !== text2 || cache2.current?.length !== whole.length) {
-    cache2.current = { text: text2, length: whole.length, load: whole.load };
+  if (cache2.current?.text !== text2 || cache2.current?.length !== whole2.length) {
+    cache2.current = { text: text2, length: whole2.length, load: whole2.load };
   }
   const entry = cache2.current;
   if (entry.source === void 0) {
@@ -42206,8 +42521,8 @@ function useWholeMessage(text2, whole) {
   return entry.source;
 }
 var sameBubble = (a, b) => a.text === b.text && a.index === b.index && a.selfId === b.selfId && a.actions === b.actions && a.sessionId === b.sessionId && a.msgKey === b.msgKey && a.mentions === b.mentions && a.fold === b.fold && sameStringList(a.picked, b.picked) && a.live === b.live && a.lead === b.lead && a.whole === b.whole && a.textInteractionSource === b.textInteractionSource && a.roster?.bots === b.roster?.bots && a.roster?.byId?.[a.selfId]?.name === b.roster?.byId?.[b.selfId]?.name;
-var Bubble = memo(function Bubble2({ text: text2, index, roster, selfId, actions, sessionId, msgKey, mentions, fold, picked, live, lead, whole, textInteractionSource }) {
-  const source = useWholeMessage(text2, whole);
+var Bubble = memo(function Bubble2({ text: text2, index, roster, selfId, actions, sessionId, msgKey, mentions, fold, picked, live, lead, whole: whole2, textInteractionSource }) {
+  const source = useWholeMessage(text2, whole2);
   const { shown, folded, control, code, codeHead } = useFold(text2, { limit: fold, whole: source, live });
   const copySource = source === void 0 ? folded ? text2 : shown : async () => {
     let loaded;
@@ -42479,7 +42794,7 @@ function AssistantCell({ node, groupPart, sessionId, openFile, fileMentions, use
   );
 }
 var activityParts = (line) => line.split("`").map((part, index) => index % 2 === 1 ? (0, import_react41.createElement)("code", { key: index }, part) : part);
-function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole = false, quiet = false, summary, detail }) {
+function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole2 = false, quiet = false, summary, detail }) {
   const names = bots.map((bot) => bot.name || t("a Bot")).join(` ${joiner} `);
   if (quiet) {
     return (0, import_react41.createElement)(
@@ -42500,7 +42815,7 @@ function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole = false, qui
       )
     );
   }
-  if (whole && bots.length === 1) {
+  if (whole2 && bots.length === 1) {
     return (0, import_react41.createElement)(
       "div",
       { className: "bt-event" },
@@ -42581,7 +42896,7 @@ function claimLines(claims) {
   for (const path3 of claims.missingFiles ?? []) lines.push({ kind: "file", text: t("File not found: {path}", { path: path3 }) });
   return lines;
 }
-function GroupMessage({ bot, text: text2, texts: texts2 = [text2], room: room2, sessionId, roster, actions, msgKey, useUi, whole, time, duration, claims, changes }) {
+function GroupMessage({ bot, text: text2, texts: texts2 = [text2], room: room2, sessionId, roster, actions, msgKey, useUi, whole: whole2, time, duration, claims, changes }) {
   const ref = (0, import_react41.useRef)(null);
   (0, import_react41.useLayoutEffect)(() => {
     const el = ref.current;
@@ -42611,7 +42926,7 @@ function GroupMessage({ bot, text: text2, texts: texts2 = [text2], room: room2, 
       Number.isFinite(time) ? (0, import_react41.createElement)("span", { className: "bt-group-time", title: clockLabel(time) }, messageClock(time)) : null,
       took ? (0, import_react41.createElement)("span", { className: "bt-group-took", title: t("Ran for {duration}", { duration: took }) }, took) : null
     ),
-    (0, import_react41.createElement)(Bubbles, { texts: texts2, roster, selfId: bot.id, actions, sessionId: quoteSession, msgKey, useUi, lead: flat ? null : lead, whole, textInteractionSource: true }),
+    (0, import_react41.createElement)(Bubbles, { texts: texts2, roster, selfId: bot.id, actions, sessionId: quoteSession, msgKey, useUi, lead: flat ? null : lead, whole: whole2, textInteractionSource: true }),
     changes === void 0 ? null : (0, import_react41.createElement)(ChangesCard, { changes, actions }),
     claimLines(claims).map((line) => (0, import_react41.createElement)("div", { key: line.kind + line.text, className: `bt-claim bt-claim-${line.kind}`, role: "status", title: line.detail ?? void 0 }, line.text))
   );
@@ -53038,9 +53353,9 @@ function compact(count2) {
   }
   return String(Math.round(count2));
 }
-function percent2(part, whole) {
-  if (!(whole > 0) || !(part > 0)) return "0";
-  const value = part / whole * 100;
+function percent2(part, whole2) {
+  if (!(whole2 > 0) || !(part > 0)) return "0";
+  const value = part / whole2 * 100;
   return value < 1 ? "<1" : String(Math.round(value));
 }
 
@@ -53317,8 +53632,8 @@ function Chart({ range, columns: columns2, series, tipSeries, by, onBy, onPick }
     ) : null
   );
 }
-function Row2({ kind, glyph, name, sub, sum, whole, fill: fill3, index, onClick, cost }) {
-  const width = whole > 0 ? Math.max(sum.total > 0 ? 2 : 0, sum.total / whole * 100) : 0;
+function Row2({ kind, glyph, name, sub, sum, whole: whole2, fill: fill3, index, onClick, cost }) {
+  const width = whole2 > 0 ? Math.max(sum.total > 0 ? 2 : 0, sum.total / whole2 * 100) : 0;
   return (0, import_react57.createElement)(
     onClick ? "button" : "div",
     {
@@ -53344,7 +53659,7 @@ function Row2({ kind, glyph, name, sub, sum, whole, fill: fill3, index, onClick,
       "span",
       { className: "bt-us-row-num" },
       (0, import_react57.createElement)("b", null, compact(sum.total)),
-      (0, import_react57.createElement)("small", null, `${percent2(sum.total, whole)}%`),
+      (0, import_react57.createElement)("small", null, `${percent2(sum.total, whole2)}%`),
       cost ? (0, import_react57.createElement)("small", { className: "bt-us-row-cost" }, cost) : null
     )
   );
@@ -53738,8 +54053,8 @@ function UsagePage({ roster, actions, focusId }) {
     ...RANGES.map((item) => [item.id, rangeLabel(item.id)]),
     ["custom", rangeId === "custom" && span ? spanText(span.from, span.to) : t("Custom"), CalendarIcon]
   ];
-  const whole = part.total.total;
-  const ownerRow = ([at, sum], index, total = whole) => (0, import_react57.createElement)(Row2, {
+  const whole2 = part.total.total;
+  const ownerRow = ([at, sum], index, total = whole2) => (0, import_react57.createElement)(Row2, {
     key: `o${at}`,
     kind: faces[at].kind,
     glyph: faces[at].glyph(32),
@@ -53759,7 +54074,7 @@ function UsagePage({ roster, actions, focusId }) {
     name: models[at].name,
     sub: models[at].sub,
     sum,
-    whole,
+    whole: whole2,
     index,
     cost: pricedText(sum),
     fill: face ? soften(face.paint, 0.8) : fillOf.get(`m${at}`) ?? soften(models[at].paint),
@@ -53772,7 +54087,7 @@ function UsagePage({ roster, actions, focusId }) {
     const usedModels = ranked(part.models);
     const owners2 = ranked(part.owners);
     body = [
-      (0, import_react57.createElement)(Profile, { key: "profile", face, range, share: all.total.total > 0 ? whole / all.total.total : 0, cost: pricedText(part.total) }),
+      (0, import_react57.createElement)(Profile, { key: "profile", face, range, share: all.total.total > 0 ? whole2 / all.total.total : 0, cost: pricedText(part.total) }),
       (0, import_react57.createElement)(
         "div",
         { key: "sheet", className: "bt-us-sheet" },
@@ -53785,7 +54100,7 @@ function UsagePage({ roster, actions, focusId }) {
           (0, import_react57.createElement)(
             ListCard,
             { title: t("What for"), index: 3 },
-            kinds.length > 0 ? kinds.map(([at, sum], index) => (0, import_react57.createElement)(Row2, { key: at, name: kindLabel(view.kinds[at], ownerAt >= 0 && isBot(ownerAt)), sum, whole, index, cost: pricedText(sum), fill: soften(face.paint, 0.8) })) : nothing
+            kinds.length > 0 ? kinds.map(([at, sum], index) => (0, import_react57.createElement)(Row2, { key: at, name: kindLabel(view.kinds[at], ownerAt >= 0 && isBot(ownerAt)), sum, whole: whole2, index, cost: pricedText(sum), fill: soften(face.paint, 0.8) })) : nothing
           )
         ),
         (0, import_react57.createElement)(Heat, { key: "heat", view, ownerAt, modelAt, paint: face.paint, index: 4 })
@@ -70800,7 +71115,7 @@ function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
                 (0, import_react103.createElement)("div", { className: "bt-event" }, label2)
               );
             }
-            const whole = entry.length === void 0 ? void 0 : { length: entry.length, load: () => actions.exchangeText(entry.id, entry.from, entry.to) };
+            const whole2 = entry.length === void 0 ? void 0 : { length: entry.length, load: () => actions.exchangeText(entry.id, entry.from, entry.to) };
             const lead = (0, import_react103.createElement)("span", { className: "bt-lead" }, (0, import_react103.createElement)(BotMark, { bot, size: 22 }));
             const tag = roleTagOf(entry.role);
             return (0, import_react103.createElement)(
@@ -70818,7 +71133,7 @@ function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
                   entry.workRef ? (0, import_react103.createElement)("span", { className: "bt-tag", style: { marginLeft: "6px" } }, `#${entry.workRef}`) : null,
                   tag ? (0, import_react103.createElement)("span", { className: "bt-tag", style: { marginLeft: "4px" } }, tag) : null
                 ),
-                (0, import_react103.createElement)(Bubbles, { texts: [stripLongNote(entry.text)], roster, selfId: bot.id, actions, whole, lead: flat ? null : lead })
+                (0, import_react103.createElement)(Bubbles, { texts: [stripLongNote(entry.text)], roster, selfId: bot.id, actions, whole: whole2, lead: flat ? null : lead })
               )
             );
           }),
@@ -71611,7 +71926,7 @@ function uniqueIds(root) {
   if (renamed.size === 0) return root;
   for (const node of [root, ...root.querySelectorAll("*")]) {
     for (const { name, value } of node.attributes) {
-      let next = value.replace(/url\(\s*#([^)\s]+)\s*\)/g, (whole, id) => renamed.has(id) ? `url(#${renamed.get(id)})` : whole);
+      let next = value.replace(/url\(\s*#([^)\s]+)\s*\)/g, (whole2, id) => renamed.has(id) ? `url(#${renamed.get(id)})` : whole2);
       if ((name === "href" || name === "xlink:href") && next.startsWith("#") && renamed.has(next.slice(1))) next = `#${renamed.get(next.slice(1))}`;
       if (next !== value) node.setAttribute(name, next);
     }
@@ -73577,7 +73892,7 @@ var copyText3 = async (text2) => {
   }
 };
 var nextFrame = (task) => typeof requestAnimationFrame === "function" ? requestAnimationFrame(task) : setTimeout(task, 0);
-var rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, typeof action === "function" && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowSave|workflowRunDefinition)$/.test(name) ? async (...args) => {
+var rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, typeof action === "function" && /^(stopWorkflow|continueWorkflow|dismissWorkflow|workflowAgain|workflowSave|workflowRunDefinition)$/.test(name) ? async (...args) => {
   try {
     return await action(...args);
   } finally {
@@ -73599,20 +73914,23 @@ var runFacts = (run2) => {
   ].join(" · ");
 };
 var sect = (title, ...body) => (0, import_react114.createElement)("section", { className: "bt-rp-sect" }, (0, import_react114.createElement)("h3", { className: "bt-rp-sub" }, title), ...body);
-function RunHead({ run: run2, controls, tools }) {
+function RunHead({ run: run2, controls, tools, actions }) {
   const files = run2.artifacts?.length ?? 0;
+  const asking = run2.status === "running" && run2.asking !== void 0;
   return (0, import_react114.createElement)(
     "div",
     { className: "bt-rp-head" },
     (0, import_react114.createElement)(
       "div",
       { className: "bt-rp-row" },
-      (0, import_react114.createElement)("span", { className: "bt-rp-status" }, (0, import_react114.createElement)(Dot3, { tone: runTone(run2.status) }), runLabel(run2)),
+      (0, import_react114.createElement)("span", { className: "bt-rp-status" }, (0, import_react114.createElement)(Dot3, { tone: runTone(run2) }), runLabel(run2)),
       run2.ms > 0 ? (0, import_react114.createElement)("span", { className: "bt-rp-time" }, elapsedLabel(run2.ms)) : null
     ),
     (0, import_react114.createElement)("h2", { className: "bt-rp-title", title: run2.name }, run2.name || t("Workflow")),
     run2.description ? (0, import_react114.createElement)("p", { className: "bt-rp-desc" }, run2.description) : null,
     (0, import_react114.createElement)("p", { className: "bt-rp-meta" }, [runFacts(run2), files > 0 ? t("{count} files", { count: files }) : ""].filter(Boolean).join(" · ")),
+    (0, import_react114.createElement)(BudgetBar, { run: run2 }),
+    asking ? (0, import_react114.createElement)(BudgetQuestion, { run: run2, actions, className: "bt-rp-ask" }) : null,
     controls || tools ? (0, import_react114.createElement)("div", { className: "bt-rp-actions" }, controls, tools ? (0, import_react114.createElement)("span", { className: "bt-rp-tools" }, tools) : null) : null
   );
 }
@@ -73782,9 +74100,11 @@ function RunDefinition({ run: run2, bot, actions }) {
   const phases = (run2.phases ?? []).map((phase) => phase.title);
   const source = run2.definitionSource !== void 0 ? [sourceLabel(run2.definitionSource), run2.definitionHash === void 0 ? "" : hashPrefix(run2.definitionHash)].filter(Boolean).join(" · ") : run2.definitionId ? `${t("Saved workflow")} (${run2.definitionId}.wf.js)` : t("This run");
   const args = run2.args !== null && typeof run2.args === "object" && !Array.isArray(run2.args) ? Object.entries(run2.args).map(([name, value]) => `${name}: ${argText(value)}`).join(", ") : void 0;
+  const budget = typeof run2.budget === "number" ? t("{count} tokens", { count: fmtCount(run2.budget) }) : void 0;
   const facts2 = [
     [t("Name"), run2.name || t("Workflow")],
     [t("Phases"), phases.length > 0 ? phases.join(" → ") : t("No phases were declared")],
+    ...budget === void 0 ? [] : [[t("Budget"), budget]],
     [t("Source"), source],
     ...args === void 0 ? [] : [[t("Parameters"), args]]
   ];
@@ -73852,7 +74172,7 @@ function RunPanelView({ runId, sessionId, bot, actions = {} }) {
     (0, import_react114.createElement)(
       "div",
       { className: "bt-rp-body" },
-      (0, import_react114.createElement)(RunHead, { run: run2, controls: running ? (0, import_react114.createElement)(StopButton, { run: run2, actions: own }) : (0, import_react114.createElement)(RunActions, { run: run2, actions: own }) }),
+      (0, import_react114.createElement)(RunHead, { run: run2, actions: own, controls: running ? (0, import_react114.createElement)(StopButton, { run: run2, actions: own }) : (0, import_react114.createElement)(RunActions, { run: run2, actions: own }) }),
       tab === "run" ? (0, import_react114.createElement)(import_react114.Fragment, null, sect(t("Phases"), (0, import_react114.createElement)(PhaseTimeline, { run: run2, bot })), (0, import_react114.createElement)(RunOutcome, { run: run2 })) : null,
       tab === "files" ? sect(t("Artifacts"), (0, import_react114.createElement)(RunFiles, { run: run2 })) : null,
       tab === "definition" ? (0, import_react114.createElement)(RunDefinition, { run: run2, bot, actions: own }) : null
@@ -73903,11 +74223,13 @@ function RunMonitor({ run: run2, bot, runs, actions }) {
         (0, import_react114.createElement)(
           "div",
           { className: "bt-rp-row" },
-          (0, import_react114.createElement)("span", { className: "bt-rp-status" }, (0, import_react114.createElement)(Dot3, { tone: runTone(run2.status) }), runLabel(run2)),
+          (0, import_react114.createElement)("span", { className: "bt-rp-status" }, (0, import_react114.createElement)(Dot3, { tone: runTone(run2) }), runLabel(run2)),
           run2.ms > 0 ? (0, import_react114.createElement)("span", { className: "bt-rp-time" }, elapsedLabel(run2.ms)) : null
         ),
         (0, import_react114.createElement)("h2", { className: "bt-rp-title" }, run2.name || t("Workflow")),
-        (0, import_react114.createElement)("p", { className: "bt-rp-meta" }, [runFacts(run2), files > 0 ? t("{count} files", { count: files }) : ""].filter(Boolean).join(" · "))
+        (0, import_react114.createElement)("p", { className: "bt-rp-meta" }, [runFacts(run2), files > 0 ? t("{count} files", { count: files }) : ""].filter(Boolean).join(" · ")),
+        (0, import_react114.createElement)(BudgetBar, { run: run2 }),
+        run2.status === "running" && run2.asking !== void 0 ? (0, import_react114.createElement)(BudgetQuestion, { run: run2, actions, className: "bt-rp-ask" }) : null
       ),
       (0, import_react114.createElement)(
         "div",
@@ -73930,7 +74252,7 @@ function RunMonitor({ run: run2, bot, runs, actions }) {
           onClick: () => {
             if (item.id !== run2.id) actions.openRunMonitor?.(item.id, item.sessionId);
           }
-        }, (0, import_react114.createElement)(Dot3, { tone: runTone(item.status) }), (0, import_react114.createElement)("span", null, item.name), progress ? (0, import_react114.createElement)("span", { className: "bt-rm-run-p" }, progress) : null);
+        }, (0, import_react114.createElement)(Dot3, { tone: runTone(item) }), (0, import_react114.createElement)("span", null, item.name), progress ? (0, import_react114.createElement)("span", { className: "bt-rm-run-p" }, progress) : null);
       })
     ) : null,
     (0, import_react114.createElement)("div", { className: "bt-rm-cols" }, (0, import_react114.createElement)(PhaseColumns, { run: run2, bot })),
@@ -73966,7 +74288,7 @@ function RunDetail({ run: run2, bot, actions }) {
     (0, import_react114.createElement)(
       "div",
       { className: "bt-rd-bar" },
-      (0, import_react114.createElement)("span", { className: "bt-rp-status" }, (0, import_react114.createElement)(Dot3, { tone: runTone(run2.status) }), runLabel(run2)),
+      (0, import_react114.createElement)("span", { className: "bt-rp-status" }, (0, import_react114.createElement)(Dot3, { tone: runTone(run2) }), runLabel(run2)),
       (0, import_react114.createElement)("div", { className: "bt-rd-id" }, (0, import_react114.createElement)("div", { className: "bt-rd-title", title: run2.name }, run2.name || t("Workflow")), (0, import_react114.createElement)("div", { className: "bt-rd-meta" }, runFacts(run2))),
       (0, import_react114.createElement)(
         "div",
@@ -74004,6 +74326,7 @@ function RunDetail({ run: run2, bot, actions }) {
             phases.map((phase, index) => (0, import_react114.createElement)("i", { key: index, "data-s": phase.state, style: { height: `${4 + Math.round(phase.members.length / largest * 28)}px` }, title: `${phase.title} · ${phase.members.length}` }))
           )
         ),
+        (0, import_react114.createElement)("div", { className: "bt-rd-budget" }, (0, import_react114.createElement)(BudgetBar, { run: run2 })),
         (0, import_react114.createElement)(
           "div",
           { className: "bt-rd-cards" },
@@ -74094,6 +74417,7 @@ function RunSaveDialog({ target, leaving = false, actions = {} }) {
   const run2 = useRun(target.runId, target.sessionId);
   const [name, setName] = (0, import_react114.useState)("");
   const [description, setDescription] = (0, import_react114.useState)("");
+  const [budget, setBudget] = (0, import_react114.useState)("");
   const [overwrite, setOverwrite] = (0, import_react114.useState)(false);
   const [saving, setSaving] = (0, import_react114.useState)(false);
   const [error, setError] = (0, import_react114.useState)("");
@@ -74102,6 +74426,7 @@ function RunSaveDialog({ target, leaving = false, actions = {} }) {
     seeded.current = run2.id;
     setName(run2.name ?? "");
     setDescription(run2.description ?? "");
+    setBudget(typeof run2.budget === "number" ? String(run2.budget) : "");
     setOverwrite(false);
     setError("");
   }, [run2]);
@@ -74117,6 +74442,11 @@ function RunSaveDialog({ target, leaving = false, actions = {} }) {
       if (slug === "") setError(t("Give the workflow a name"));
       return;
     }
+    const ceiling = readBudget(budget);
+    if (ceiling === null) {
+      setError(t("A workflow budget is a whole number of tokens above zero"));
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -74125,6 +74455,7 @@ function RunSaveDialog({ target, leaving = false, actions = {} }) {
         sessionId: target.sessionId,
         name: name.trim(),
         description: description.trim(),
+        budget: ceiling ?? null,
         overwrite
       });
       if (result?.saved === true) {
@@ -74194,6 +74525,28 @@ function RunSaveDialog({ target, leaving = false, actions = {} }) {
           })
         ),
         phases.length > 0 ? (0, import_react114.createElement)("div", { className: "bt-rs-phases" }, phases.join(" → ")) : null,
+        (0, import_react114.createElement)(
+          "label",
+          { className: "bt-rs-field" },
+          (0, import_react114.createElement)("span", { className: "bt-rs-label" }, t("Budget")),
+          (0, import_react114.createElement)(
+            "div",
+            { className: "bt-wf-budget" },
+            (0, import_react114.createElement)("input", {
+              type: "text",
+              inputMode: "numeric",
+              className: "bt-rs-input",
+              value: budget,
+              "aria-label": t("Budget"),
+              onChange: (event) => {
+                setBudget(event.target.value);
+                setError("");
+              }
+            }),
+            (0, import_react114.createElement)("span", { className: "bt-wf-unit" }, t("Token"))
+          ),
+          (0, import_react114.createElement)("span", { className: "bt-rs-hint bt-rs-note" }, t("Leave empty for no limit."))
+        ),
         run2.script === void 0 ? (0, import_react114.createElement)("p", { className: "bt-rs-err" }, t("The script is no longer available")) : null,
         error ? (0, import_react114.createElement)("p", { className: "bt-rs-err", role: "alert" }, error) : null,
         (0, import_react114.createElement)(
@@ -74225,6 +74578,9 @@ var RUN_PANEL_CSS = `
 .bt-rp-desc{margin:0;font-size:12px;line-height:18px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .bt-rp-meta{margin:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 .bt-rp-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* Right panel, monitor and run detail show the budget question in their head too. */
+.bt-rp-ask{margin-top:10px;padding:10px 0 0;border-top:.5px solid var(--bt-line)}
+.bt-rp-ask .bt-run-ask-acts{margin-top:8px}
 .bt-rp-tools{display:inline-flex;align-items:center;gap:2px;margin-left:auto}
 .bt-rp-sect{margin-top:18px}
 .bt-rp-sub{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:13px;line-height:18px;font-weight:600}
@@ -74302,7 +74658,12 @@ var RUN_PANEL_CSS = `
 .bt-rs-input:focus{outline:2px solid var(--bt-accent);outline-offset:-1px}
 .bt-rs-area{resize:vertical;min-height:54px}
 .bt-rs-hint{font-size:10px;line-height:14px;color:var(--bt-ink-3);font-family:var(--bt-mono)}
+.bt-rs-note{font-family:inherit}
 .bt-rs-phases{font-size:11px;line-height:16px;color:var(--bt-ink-3);padding:6px 9px;border-radius:8px;background:var(--bt-tag-bg)}
+/* A budget field: the number, then its unit; empty is no limit. */
+.bt-wf-budget{display:flex;align-items:center;gap:8px}
+.bt-wf-budget .bt-rs-input{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+.bt-wf-unit{flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
 .bt-rs-err{margin:0;font-size:11px;line-height:16px;color:var(--bt-danger)}
 .bt-rs-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}
 .bt-rs-primary{background:var(--bt-accent);color:var(--bt-accent-ink);border-color:transparent}
@@ -74368,6 +74729,8 @@ var RUN_PANEL_CSS = `
 .bt-rd-hist i[data-s=done]{background:var(--bt-green)}
 .bt-rd-hist i[data-s=active]{background:var(--bt-accent)}
 .bt-rd-hist i[data-s=failed]{background:var(--bt-danger)}
+.bt-rd-budget{width:176px;flex:none}
+.bt-rd-budget .bt-run-budget{margin-top:0}
 .bt-rd-cards{margin-top:12px}
 .bt-rd-card{border:.5px solid var(--bt-line-2);border-radius:12px;background:var(--bt-card);margin-bottom:8px}
 .bt-rd-card-h{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px;border:0;background:none;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
@@ -82174,6 +82537,9 @@ function apply(ctx) {
     // A workflow run (workflow-runs.js) is stopped through its job, and one that ended
     // badly is put aside. Saving writes a `.wf.js` file; running again starts a fresh job.
     stopWorkflow: (runId) => call("workflow-run-cancel", { runId }),
+    // A run the engine held at its budget goes on under a higher ceiling. No release asks
+    // the host for one more budget.
+    continueWorkflow: (runId, release) => call("workflow-run-continue", { runId, ...release === void 0 ? {} : { release } }),
     dismissWorkflow: (runId) => call("workflow-run-dismiss", { runId }),
     workflowSave: (runId, sessionId) => actions.openWorkflowSave(runId, sessionId),
     onWorkflowSaved: (_runId, definition) => {

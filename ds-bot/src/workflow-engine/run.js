@@ -3,6 +3,7 @@
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { assertObjectJsonSchema } from '@deepseek-ai/dsh-tools'
 import { assertNever, snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
+import { RunBudget } from './budget.js'
 import { WORKFLOW_GUEST_SOURCE } from './guest-source.js'
 
 const GUEST_URL = `data:text/javascript,${encodeURIComponent(WORKFLOW_GUEST_SOURCE)}`
@@ -117,8 +118,9 @@ export class AnbotWorkflowRun {
    * @param {object} policy
    * @param {object} observer
    * @param {AbortSignal} [signal]
+   * @param {number} [budget] - the ceiling in tokens the run starts with (#74); none is no gate
    */
-  constructor(ctx, subagents, runtime, id, meta, parent, init, provider, policy, observer, signal) {
+  constructor(ctx, subagents, runtime, id, meta, parent, init, provider, policy, observer, signal, budget) {
     this.ctx = ctx
     this.subagents = subagents
     this.runtime = runtime
@@ -143,6 +145,10 @@ export class AnbotWorkflowRun {
     this.externalAbort = () => { this.cancel('workflow signal aborted') }
     if (signal?.aborted) this.externalAbort()
     else signal?.addEventListener('abort', this.externalAbort, { once: true })
+    // The budget gate is Anbot's own (#74): nothing of it when the run has no budget.
+    this.budget = typeof budget === 'number' && Number.isSafeInteger(budget) && budget > 0
+      ? new RunBudget(ctx, budget, { emit: payload => this.observer.budgetReached(payload), signal: this.controller.signal })
+      : undefined
     this.cwd = ctx.workingDirectory.ensure(parent, this.controller.signal)
     // Consumers attach durable run recording after start() returns.
     this.result = Promise.resolve().then(() => this.drive())
@@ -157,6 +163,15 @@ export class AnbotWorkflowRun {
     this.cancelReason = reason
     this.controller.abort(reason)
     for (const record of this.children.values()) void this.disposeChild(record)
+  }
+
+  /**
+   * The user continued a run that stopped at its budget (#74).
+   * @param {number} addition - how many tokens the ceiling rises by
+   * @returns {number | false} the new ceiling, or `false` when the run was not waiting
+   */
+  continueBudget(addition) {
+    return this.budget?.continueWith(addition) ?? false
   }
 
   /**
@@ -203,6 +218,9 @@ export class AnbotWorkflowRun {
 
   async startChild(request) {
     this.requireActive()
+    // At its ceiling a run starts nothing new until the run is continued.
+    await this.budget?.admit()
+    this.requireActive()
     const callId = ++this.started
     const run = await this.subagents.startActivation({
       provider: this.provider,
@@ -238,6 +256,9 @@ export class AnbotWorkflowRun {
     signal.addEventListener('abort', onAbort, { once: true })
     try {
       const result = await Promise.race([record.run.result, aborted.promise])
+      // What the subagent measured joins the run before its result reaches the script, so
+      // the next start is judged on it.
+      await this.budget?.charge(record.run.childId)
       return json({
         output: result.output,
         stopReason: result.stopReason,
