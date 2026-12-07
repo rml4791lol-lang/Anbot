@@ -24,17 +24,17 @@ function team() {
     mainBotIds: ['anbot', 'lead'],
     bots: {
       anbot: bot('anbot', 'Anbot', { role: 'Chief of Staff', model: 'deepseek/chat' }),
-      lead: bot('lead', 'Ada', { role: 'Research lead', model: 'deepseek/chat', workDir: '/Users/an/private/alpha' }),
+      lead: bot('lead', 'Ada', { role: 'Research lead', model: 'deepseek/chat', workDir: '/opt/team/alpha' }),
       scout: bot('scout', 'Scout', {
         role: 'Writer',
         managers: ['lead'],
         model: 'deepseek/reasoner',
         effort: 'high',
-        workDir: '/Users/an/private/notes',
+        workDir: '/opt/team/notes',
         skillShortlist: [{ name: 'research', purpose: 'look it up' }, { name: 'writing', purpose: 'write it' }],
         instructions: 'SECRET INSTRUCTIONS: never show this text.',
         secret: 'sk-live-should-not-appear',
-        goal: { title: 'Fix /Users/an/private/secret.txt', status: 'active' },
+        goal: { title: 'Fix /opt/team/secret.txt', status: 'active' },
       }),
     },
     rooms: {
@@ -170,7 +170,7 @@ test('the snapshot follows the seven sections and names each Bot by its tier', a
   assert.doesNotMatch(snapshot, /SECRET INSTRUCTIONS/)
   assert.doesNotMatch(snapshot, /CHAT SECRET/)
   assert.doesNotMatch(snapshot, /sk-live-should-not-appear/)
-  assert.doesNotMatch(snapshot, /\/Users\/an\/private/)
+  assert.doesNotMatch(snapshot, /\/opt\/team/)
 })
 
 test('the overview skill stays out of shortlists and the shortlist mask leaves it listed', async (t) => {
