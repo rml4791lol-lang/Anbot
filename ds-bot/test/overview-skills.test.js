@@ -269,6 +269,8 @@ test('path-like free text next to CJK, spaces and relative paths keeps only its 
   state.rooms.ops.name = '资料：/Volumes/team/groups/private-room'
   state.capabilities.items.link = { name: 'https://example.com/page', kind: 'mcp' }
   state.capabilities.items.relative = { name: 'team/groups/private-room', kind: 'tool' }
+  state.capabilities.items.prose = { name: '负责前端/后端联调', kind: 'tool' }
+  state.capabilities.items.envs = { name: '生产/测试/交付环境', kind: 'tool' }
   const { rt: runtime } = start(t, state)
   await runtime.load()
   const provider = overviewProvider(runtime)
@@ -283,6 +285,9 @@ test('path-like free text next to CJK, spaces and relative paths keeps only its 
   assert.match(snapshot, /private-room \(tool\)/)
   assert.match(snapshot, /- Anbot: tier anbot; role Sales \/ Marketing; model/)
   assert.match(snapshot, /https:\/\/example.com\/page \(mcp\)/)
+  assert.match(snapshot, /负责前端\/后端联调 \(tool\)/)
+  assert.match(snapshot, /生产\/测试\/交付环境 \(tool\)/)
+  assert.equal(snapshot.includes('负责前端后端联调'), false)
   assert.equal(snapshot.includes('/Users/team'), false)
   assert.equal(snapshot.includes('/Volumes'), false)
   assert.equal(snapshot.includes('/srv/team'), false)

@@ -52,12 +52,13 @@ const clipped = (value, max) => {
 // Only the last path segment reaches the snapshot; a directory name is enough to tell
 // folders apart and a full path is never needed. A path starts after any punctuation
 // (CJK included) or space, may contain spaces, and a relative path counts with two or
-// more separators. A slash surrounded by spaces separates prose, not path segments.
+// more separators and an ASCII name. A slash between letters is prose, not a path.
 const folderName = (value) => {
   const text = oneLine(value).replace(/[\\/]+$/u, '')
   return oneLine(text.split(/[\\/]/u).pop() ?? '')
 }
-const TOKEN_CHAR = /[A-Za-z0-9_.~\\/-]/u
+const TOKEN_CHAR = /[\p{L}\p{N}_.~\\/-]/u
+const ASCII_NAME = /[A-Za-z0-9]/u
 const PATH_STOP = /[\u2018-\u201f\u2026\u3000-\u303f\uff01\uff08\uff09\uff0c\uff1a\uff1b\uff1f"'`<>()[\]{},;|:]/u
 const DRIVE_PREFIX = /^[A-Za-z]:[\\/]/u
 const separators = text => (text.match(/[\\/]/gu) ?? []).length
@@ -111,7 +112,7 @@ function redactPaths(text) {
     if (boundary && text[index] !== '/' && text[index] !== '\\' && text[index] !== '~') {
       const end = tokenEnd(text, index)
       const token = text.slice(index, end)
-      if (separators(token) >= 2) {
+      if (separators(token) >= 2 && ASCII_NAME.test(token)) {
         output += folderName(token) || '[path]'
         index = end
         continue
