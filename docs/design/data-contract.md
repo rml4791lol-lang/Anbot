@@ -512,6 +512,23 @@
 
 真正的读取路径是当前会话的 DSH 事件：`sessionQuery.readSession`（`ds-bot/src/host/star-events.js` 的 `readSessionEvents`）。每次最多 `STAR_EVENTS_PAGE`（2000）条原始事件，返回 `hasMore` 和下一次的 `cursor`；页面按序合并各页，不再要转发服务。只允许本团队的 Bot 会话、群会话和已收纳的 DSH Agent 会话。
 
+## Chat status bar（聊天状态条）
+
+聊天里的状态条（#161）读的是同一条运行中的会话记录，不另造字段、不另调模型：`status-model.js` 的 `turnStatusOf` 把上面的 `Turn` / `Step` / `Call` 折成每一行，`star-cluster.js` 只取每行的 `kind` 和 `state`。字段状态全部是已有（#161）。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `state` | `'empty' \| 'running' \| 'done' \| 'stopped' \| 'failed'` | `turnStatusOf`：`turn.done` 和 `endReason` | 已有（#161） |
+| `turn` | `number \| null` | DSH 的 `turn/start` | 已有（#161） |
+| `partial` | `boolean` | 窗口从一轮中间开始，没有 `turn/start`；不报步数 | 已有（#161） |
+| `rows[].say` | `{ key, params }` | 工具名、参数和结果；每种事实的几种说法固定取一种 | 已有（#161） |
+| `rows[].kind` | `'think' \| 'look' \| 'change' \| 'check'` | `star-model.js` 的 `placeOf` 和 `teamActivityOf`，与星图同一条读法 | 已有（#161） |
+| `rows[].state` | `'run' \| 'done' \| 'fail' \| 'stop'` | 步骤和调用的结束事件 | 已有（#161） |
+| `rows[].outcome` | `{ key, params } \| null` | `star-model.js` 的 `outcomeOf`，加上 diff 行数和后台任务 | 已有（#161） |
+| `startAt`、`endAt` | `number \| null` | 这一轮的开始事件和结束事件 | 已有（#161） |
+
+群聊里每个正在干活的成员一行，文字来自宿主的 `roomWorkView`（`work.rooms[room.id]` 的 `tool`、`said`、`note`、`target` 和 `since`），不读成员会话的私有记录。
+
 ## Advisor（顾问）
 
 ### 配置

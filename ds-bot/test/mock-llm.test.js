@@ -174,6 +174,36 @@ test('a plain first message is answered as plain, whatever the first-step contex
   }
 })
 
+// 依次 drives a turn of several real tool calls, one a step, so the chat's status bar has
+// a trail to grow: each line after the opener is a call, with what the Bot says or thinks
+// before it. Once the lines are used up the turn ends with a count.
+test('依次 makes one call a step in the written order and then ends the turn', async (t) => {
+  const url = await startMock(t)
+  const tools = ['read', 'bash']
+  const script = '依次\n想 先看一眼\n说 我先读 a.md\nread {"file_path":"a.md"}\nbash {"command":"echo hi","description":"Say hi"}'
+  const messages = [{ role: 'user', content: script }]
+  let out = await call(url, messages, tools)
+  assert.deepEqual(out.tools.map(used => [used.name, used.input]), [['read', { file_path: 'a.md' }]])
+  assert.equal(out.text, '我先读 a.md')
+  fold(messages, out)
+
+  out = await call(url, messages, tools)
+  assert.deepEqual(out.tools.map(used => [used.name, used.input]), [['bash', { command: 'echo hi', description: 'Say hi' }]])
+  assert.equal(out.text, '')
+  fold(messages, out)
+
+  out = await call(url, messages, tools)
+  assert.deepEqual(out.tools, [])
+  assert.match(out.text, /一共 2 步/)
+})
+
+test('依次 answers a tool it was not given instead of calling it', async (t) => {
+  const url = await startMock(t)
+  const out = await call(url, [{ role: 'user', content: '依次\ngrep {"pattern":"x"}' }], ['read'])
+  assert.deepEqual(out.tools, [])
+  assert.match(out.text, /grep/)
+})
+
 // A workflow order carries the child's prompt inside its script. The order is not the
 // child's own turn, so it still starts the workflow; only the child's message asks its Bot.
 test('a workflow order whose script asks its Bot still starts the workflow', async (t) => {

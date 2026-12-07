@@ -7,6 +7,7 @@ import { SmileIcon, ReplyIcon, DotsIcon, CheckIcon, DownloadIcon, CopyIcon, Goal
 import { ChangesCard } from './changes-card.js'
 import { goalEventText } from './goal.js'
 import { colorOf, toolState, BotMark, RoomAvatar } from './mark.js'
+import { teamActivityOf } from './tool-activity.js'
 import { CellEmpty } from './cell-empty.js'
 import { AskUserCell, SettledQuestion } from './questions.js'
 import { AnsweredReply, ClosedView, WidgetCell } from './widget-cell.js'
@@ -29,6 +30,7 @@ import { AdvisorNoteLine } from './advisor.js'
 import { partIndexOf, withBtwRows } from './btw-model.js'
 import { ViaTag } from './user-message.js'
 import { layoutOf, thinkingShown } from './themes.js'
+import { workStatusOf } from './work-status.js'
 import { isAcknowledgementOnlyText } from '../shared/idle-text.js'
 import { AnswerQuestionLink } from './answer-question-link.js'
 import { lruGet, lruSet, memo, useRosterPick } from './memo.js'
@@ -1067,57 +1069,11 @@ const TOOL_PHRASES = [
 ]
 const GROUP_PHRASES = { create_group: 'Creating a group', update_group: 'Updating the group', delete_group: 'Deleting the group', post_to_group: 'Posting in the group' }
 function toolActivity(name, arg, findBot, self) {
-  switch (name) {
-    case 'ask_user': return null
-    case 'request_secret': return null
-    case 'list_secrets': return { label: t('Checking the keys'), state: 'searching' }
-    case 'ask_user_question': return { label: t('Waiting for your answer'), state: 'alert' }
-    case 'group_relay': return { relay: true, state: 'orbit' }
-    case 'message_bot':
-    case 'delegate_work': {
-      const target = findBot(arg('to'))
-      return { label: target ? t('Delegating to {name}', { name: target.name }) : t('Delegating to another Bot'), state: 'sending' }
-    }
-    case 'ask_back':
-      return { label: t('Asking a teammate'), state: 'sending' }
-    case 'answer_work':
-      return { label: t('Answering a teammate'), state: 'sending' }
-    case 'cancel_work': {
-      const target = findBot(arg('target'))
-      return { label: target ? t('Cancelling work for {name}', { name: target.name }) : t('Cancelling delegated work'), state: 'sending' }
-    }
-    case 'note_bot': {
-      const target = findBot(arg('to'))
-      return { label: target ? t('Leaving a note for {name}', { name: target.name }) : t('Leaving a note'), state: 'sending' }
-    }
-    case 'stop_bot': {
-      const target = findBot(arg('bot'))
-      return { label: target ? t('Stopping {name}', { name: target.name }) : t('Stopping another Bot'), state: 'sending' }
-    }
-    case 'create_bot': return { label: t('Creating {name}', { name: arg('name') ?? t('a Bot') }), state: 'sending' }
-    case 'update_bot': {
-      const target = findBot(arg('name')) ?? findBot(arg('bot')) ?? (arg('bot') ? undefined : self)
-      return { label: t('Updating {name}', { name: target?.name ?? t('a Bot') }), state: 'sending' }
-    }
-    case 'list_bots': return { label: t('Checking the team'), state: 'searching' }
-    case 'read_group_chat': return { label: t('Reading {name}', { name: arg('group') ?? t('a group chat') }), state: 'searching' }
-    case 'read_own_chat': return { label: t('Looking back through the chat'), state: 'searching' }
-    case 'workflow':
-    case 'workflow_run': return { label: t('Running a workflow'), state: 'working' }
-    case 'workflow_resume': return { label: t('Resuming a workflow'), state: 'working' }
-    case 'workflow_answer': return { label: t('Answering a workflow question'), state: 'sending' }
-    case 'workflow_fill_hole': return { label: t('Filling a workflow hole'), state: 'working' }
-    case 'bot_remember':
-    case 'remember': return { label: t('Saving to memory'), state: 'working' }
-    case 'bot_forget':
-    case 'forget': return { label: t('Updating memory'), state: 'working' }
-    case 'bot_recall':
-    case 'recall': return { label: t('Checking memory'), state: 'searching' }
-    default:
-      if (GROUP_PHRASES[name]) return { label: t(GROUP_PHRASES[name]), state: 'sending' }
-      const phrase = TOOL_PHRASES.find(([pattern]) => pattern.test(name))?.[1]
-      return { label: phrase ? t(phrase) : null, state: toolState(name) }
-  }
+  const own = teamActivityOf(name, arg, findBot, self)
+  if (own !== undefined) return own === null || own.relay === true ? own : { label: t(own.key, own.params), state: own.state }
+  if (GROUP_PHRASES[name]) return { label: t(GROUP_PHRASES[name]), state: 'sending' }
+  const phrase = TOOL_PHRASES.find(([pattern]) => pattern.test(name))?.[1]
+  return { label: phrase ? t(phrase) : null, state: toolState(name) }
 }
 
 // What a Bot busy elsewhere is doing: what it said in the step it is on, its running
@@ -1238,6 +1194,10 @@ function RelayEvent({ reply, bot, room, sessionId, actions, latestPaused = false
 const MAX_SETTLED_ROWS = 120
 export const settledRows = new Map()
 
+// The status bar speaks for the members at work; where it is the chosen look, the group cell
+// leaves the old "is typing…" rows out so one member never shows two lines.
+export const pendingRowsOf = (prefs, pending) => (workStatusOf(prefs) === 'star' ? [] : pending)
+
 function GroupReplies({ sessionId, callId, done, content, roster, actions, useRoster, useUi, useWork }) {
   const [live, setLive] = useState({ replies: [], speaking: [] })
   useEffect(() => {
@@ -1334,7 +1294,8 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
   }
   // Every member answering in the round is typing; what each is doing comes as text,
   // so the cell redraws only when that changes.
-  const pending = range !== undefined ? (view?.open ? view.speaking ?? [] : []) : done ? [] : live.speaking
+  const prefs = roster?.prefs
+  const pending = pendingRowsOf(prefs, range !== undefined ? (view?.open ? view.speaking ?? [] : []) : done ? [] : live.speaking)
   const doing = JSON.parse(useWork?.(work => JSON.stringify(pending.map((id) => {
     const tool = work.bots?.[id]?.tool
     return tool ? [tool, workPhrase(work.bots[id])] : []
