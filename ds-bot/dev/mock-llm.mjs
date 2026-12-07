@@ -566,9 +566,10 @@ function decide(body) {
   }
   if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n调用\s*(\S+)(?:\s+([\s\S]+))?/.exec(userText))) {
     // A tool a work order asks the receiver to run, the same generic trigger as a
-    // user's own line; the bench's ticket scenario runs its evidence this way.
+    // user's own line; the bench's ticket scenario runs its evidence this way. A
+    // ticket's blocks follow the goal, so its arguments are the first line only.
     if (!tools.has(match[2])) return [text(`The tool ${match[2]} is not in my tool list.`)]
-    try { return [tool(match[2], match[3] ? JSON.parse(match[3]) : {})] } catch { return [text(`Bad JSON for ${match[2]}.`)] }
+    try { return [tool(match[2], match[3] ? JSON.parse(match[3].split('\n')[0]) : {})] } catch { return [text(`Bad JSON for ${match[2]}.`)] }
   }
   if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n(?:转告\s*(\S+?)\s*[:：]\s*([\s\S]+)|慢慢做\s*(\d+))/.exec(userText))) {
     if (match[2] && tools.has('delegate_work')) return [tool('delegate_work', { to: match[2], goal: match[3].trim() })]
