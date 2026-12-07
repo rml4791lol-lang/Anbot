@@ -32,6 +32,8 @@
 | `workflowMounts` | `object[]?` | `bot.workflowMounts`；`mountWorkflow` / `unmountWorkflow`（`ds-bot/src/host/workflow-runs.js`），字段见 Workflow mount | 这次做（#71） |
 | `workflowBudget` | `number?` | `bot.workflowBudget`；`updateBot` 的 `workflowBudget`，大于零的整数 Token，`null` 清掉（`ds-bot/src/host/roster.js`） | 已有（#74） |
 | `preset` | `string?` | `buildBot` 的 `preset`（专业预设 id），只有专业 Bot 有；`workflowPresetMounts` 按它挂上随产品的配方 | 这次做（#73） |
+| `presetId` | `string?` | 建这个 Bot 的库条目 id，内置的或用户自己的；`create_bot` 的 `preset` 和表单的 `preset` | 这次做（#188） |
+| `state.library` | `object` | 用户自己的库条目，键是 `user-<uuid>`；字段 `name`、`role`、`instructions`、`skills`、`presetId?`、`avatar?`、`createdAt`，不存聊天、记忆或工作目录 | 这次做（#188） |
 | `agentPreset` | `string?` | `buildBot` 的 `agentPreset` | 已有（`roster.js`） |
 | `presetBinding` | `object?` | `buildBot` 的 `presetBinding` | 已有（`roster.js`） |
 | `skillShortlist` | `string[]?` | `buildBot` 的 `skillShortlist`；`readSkillShortlist`（`ds-bot/src/host/skill-shortlist.js`） | 已有（`roster.js`） |
@@ -192,8 +194,40 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 | `verification` | `object` | `buildStage` 的 `verification`；`verifyStage` | 已有（`goals.js`） |
 | `evidence` | `Evidence[]` | `evidenceFromEvents`（`task-evidence.js`）；`addEvidence` / `reconcileEvidence` 把它追加到 `task.evidence[]`（`goals.js`） | 已有（`goals.js`） |
 | `note` | `string?` | `taskGoal` 的 `note` | 已有（`goals.js`） |
+| `report` | `object?` | 任务绑定的工单的六态汇报，`workReportOf` / `reportOf`（`work-report.js`）；`taskViewOf`、`routesOf`、`taskPage` 带上；没有工单的任务没有这个字段 | 已有（#81） |
 
 `verification` 的字段：`state`、`status`、`manual`、`checkEvidence`、`evidenceIds`、`checks`、`missing`、`reason`、`verifiedAt`、`artifactDigests`、`diffDigests`（`verifyAcceptance`，`task-evidence.js`）。`checks[]` 的 `kind` 只有 `command`、`artifact`、`diff` 三种，`required` 默认真（`normalizeAcceptanceChecks`）。
+
+## Ticket（工单）
+
+`state.works[id]` 的一条派活记录，或关闭后的 `state.closedWorks[id]`。字段是工单；汇报从工单已有的事实读，不另存一份。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `goal` | `string` | `openWork` 的 `goal`；`delegate_work` 的 `goal` | 已有 |
+| `acceptance` | `string?` | `openWork` / `setWorkAcceptance` 的 `acceptance`；`delegate_work` 的 `acceptance` | 已有（#81） |
+| `evidenceRequired` | `string?` | `openWork` / `setWorkAcceptance` 的 `evidenceRequired`；`delegate_work` 的 `evidence_required` | 已有（#81） |
+| `scope` | `string?` | `openWork` / `setWorkAcceptance` 的 `scope`；`delegate_work` 的 `scope` | 已有（#81） |
+| `budget` | `string?` | `openWork` / `setWorkAcceptance` 的 `budget`；`delegate_work` 的 `budget`；只记录 | 已有（#81） |
+| `checks` | `object[]?` | `openWork` 的 `checks`；`delegate_work` 的 `checks` | 已有 |
+| `report` | `object` | `reportOf`（`work-report.js`）从 `state` / `verification` / `attempt` / `evidence` 推；关闭时 `closeWork` / `dropWork` 把它存进 `closedWorks[id].report` | 已有（#81） |
+
+`report` 的字段：`state`（`progress`、`waiting`、`ready`、`blocked`、`failed`、`dropped`）、`at`、`summary`（progress 有 checkpoint 时）、`evidenceIds`（ready 带）、`reason`、`manual`（没有要求证据的人工验收）、`verified`、`by`（谁放弃或停了）。`ready` 的证据只认当前 attempt 的 `executed` / `verified` 记录；Bot 自己的文字（`reported`）不算。旧状态到六态的对应见 `docs/dev/tickets.md`。
+
+## Trusted folders（受信任的文件夹）
+
+记录在 `<Anbot 数据目录>/projects.json`，不在项目文件夹里；团队工作区及其内部不需要记录。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `version` | `1` | `trusted-folders.js` 的 `readProjects` / `write` | 已有（#81） |
+| `migratedAt` | `number?` | 旧团队第一次读到信任时写入，之后不再迁移 | 已有（#81） |
+| `projects[].id` | `string` | 由文件夹真实路径的哈希生成 | 已有（#81） |
+| `projects[].folders[].path` | `string` | 真实路径；符号链接和它指向的文件夹是同一条 | 已有（#81） |
+| `projects[].folders[].trust` | `'trusted'` | 用户批准或设置文件夹时写入 | 已有（#81） |
+| `projects[].folders[].at` / `by` | `number` / `string` | 信任的时间与来源（`user` / `migration`） | 已有（#81） |
+
+`delegate_work` 在发活之前查接收 Bot 的工作文件夹与 extra 文件夹（群里的活查群文件夹）；有一个不在受信任集合里就拒绝并点名。
 
 ## Skill ledger（技能台账）
 

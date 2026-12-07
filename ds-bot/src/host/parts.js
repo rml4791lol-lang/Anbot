@@ -26,6 +26,7 @@ import { observeContextBudget } from './bot-context-view.js'
 import { RESUME_DELAY_MS } from './resume.js'
 import { clip, createClock, escapeRegExp, estimateTokens, reminderPrompts, splitRef, textOf } from './text.js'
 import { pageThinkingMs } from './thinking.js'
+import { evidenceRowsOf } from './work-report.js'
 import { viaOf } from '../shared/im-platforms.js'
 import { ownChatSessions, lostSession, pushThreadPart, successorOfMovedPart, threadCurrent, threadCurrentOfPart, threadOf, threadOfPart } from './threads.js'
 import { checkShownView, normalizeView, readViewReply, viewCardText, viewReply, viewReplyText } from 'deep-view/core'
@@ -3284,13 +3285,22 @@ export function install(rt) {
     const bot = rt.botOf(botId)
     const task = (bot?.tasks ?? []).find(item => item?.id === taskId)
     if (task === undefined) throw Object.assign(new Error('Unknown task'), { code: 'bot/not-found' })
+    // The ticket the task works on: its six-state report and, while it is open, the
+    // evidence its attempt left. A foreground move binds by `workId`; a Bot-to-Bot
+    // hand-off task binds by the exchange that opened its work.
+    const ticketId = task.workId ?? task.exchangeId
+    const work = ticketId === undefined ? undefined : rt.resolveWork?.(ticketId)?.work ?? rt.closedWorkOf?.(ticketId)
+    const ticket = work === undefined ? {} : {
+      report: rt.workReportOf?.(ticketId),
+      ...(Array.isArray(work.evidence) ? { evidence: evidenceRowsOf(work) } : {}),
+    }
     const parts = [
       ...(task.segments ?? []).map(segment => ({ sessionId: segment.sessionId, startedAt: segment.startedAt, endedAt: segment.endedAt })),
       { sessionId: task.sessionId, startedAt: task.startedAt, endedAt: task.endedAt },
     ].filter(item => typeof item.sessionId === 'string' && item.sessionId !== '')
-    if (parts.length === 0) return { sessionId: task.sessionId, items: [], cursor: null }
+    if (parts.length === 0) return { sessionId: task.sessionId, items: [], cursor: null, ...ticket }
     const index = Number.isInteger(cursor?.part) ? cursor.part : parts.length - 1
-    if (index < 0 || index >= parts.length) return { sessionId: parts.at(-1).sessionId, items: [], cursor: null }
+    if (index < 0 || index >= parts.length) return { sessionId: parts.at(-1).sessionId, items: [], cursor: null, ...ticket }
     const hasStoredStart = Number.isInteger(task.startSeq) && task.startSeq >= 0
     let minSeq = hasStoredStart ? task.startSeq : undefined
     if (index === 0 && !hasStoredStart) {
@@ -3314,6 +3324,7 @@ export function install(rt) {
     return {
       sessionId: parts.at(-1).sessionId,
       ...(await partPage(parts, index, cursor, steps, { taskView: true, ...(index === 0 && minSeq !== undefined && minSeq > 0 ? { minSeq } : {}) })),
+      ...ticket,
     }
   }
 

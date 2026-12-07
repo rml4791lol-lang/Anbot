@@ -56,6 +56,30 @@ export function skillPurpose(skill) {
   return text.length <= 160 ? text : `${text.slice(0, 157)}...`
 }
 
+// Which of a library entry's Skills this profile serves, for the form's notes.
+export function recommendationSkills(item, catalog) {
+  const names = new Set((catalog ?? []).map(skill => skill.name))
+  return {
+    available: (item.skills ?? []).filter(skill => names.has(skill.name)),
+    unavailable: (item.skills ?? []).filter(skill => !names.has(skill.name)),
+  }
+}
+
+// Applying an entry keeps the Skills already picked and adds the entry's served ones,
+// up to the shortlist limit. Unavailable names are returned, never dropped in silence.
+export function recommendationSkillPlan(item, current, catalog, max = SKILL_SHORTLIST_MAX) {
+  const unavailable = recommendationSkills(item, catalog).unavailable
+  const missing = new Set(unavailable.map(skill => skill.name))
+  const next = [...current]
+  const full = []
+  for (const skill of item.skills ?? []) {
+    if (missing.has(skill.name) || next.some(entry => entry.name === skill.name)) continue
+    if (next.length >= max) full.push(skill.name)
+    else next.push({ name: skill.name, purpose: skill.purpose })
+  }
+  return { next, unavailable, full }
+}
+
 // A Bot that wears its old CLI's logo changes it along; a picture of its own stays.
 export function avatarAfter(bot, target) {
   const worn = bot.engine === undefined ? undefined : agentAvatar(bot.engine)?.image

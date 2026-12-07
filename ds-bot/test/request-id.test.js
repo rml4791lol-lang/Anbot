@@ -234,7 +234,8 @@ test('a request with an id takes in the message before it, and a repeat merges n
 
 test('a request with an id that queues, or that answers the user, goes out once', async (t) => {
   const home = tempHome()
-  const { agents, ctx, emit, tool, stop } = await boot(home, team())
+  // A reply meant for the user goes to a Main Bot only (ADR-018), so Writer is one here.
+  const { agents, ctx, emit, tool, stop } = await boot(home, { ...team(), mainBotIds: ['a', 'b'] })
   t.after(async () => { await stop(); cleanup(home) })
 
   // A queued request is a task: R59 leaves tasks out of the fold, so it goes out on its

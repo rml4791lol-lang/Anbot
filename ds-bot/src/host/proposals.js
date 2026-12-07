@@ -26,7 +26,7 @@ const GLANCE = ['domain', 'notResponsible', 'dod']
 // card's own English key: the client translates it, so the list is checked against the
 // dictionaries (test/i18n.test.js).
 const SHOWN = [
-  ['name', 'Name'], ['leads', 'Lead'], ['spec.domain', 'Does'], ['spec.notResponsible', 'Does not'],
+  ['name', 'Name'], ['leads', 'Reports to'], ['spec.domain', 'Does'], ['spec.notResponsible', 'Does not'],
   ['spec.dod', 'What counts as done'], ['spec.inputs', 'Inputs'], ['spec.deliverables', 'Deliverables'],
   ['spec.escalation', 'Escalation'], ['spec.stopRules', 'Stop rules'], ['skills', 'Skills'],
   ['model', 'Its model'], ['why', 'Why this way'], ['firstTasks', 'First two orders'], ['workDir', 'Working folder'],

@@ -69,5 +69,7 @@ changes a Bot already built from it.
 
 ## Change log
 
+- 2026-12-07: the library as data and on-demand creation landed for #188; see
+  [2026-12-07-builtin-bot-library.md](2026-12-07-builtin-bot-library.md). Sync (C) waits for #177.
 - 2026-11-29: first note; S4 lands `bot.spec`, `bot-contract.js`, the prompt injection and
   the details editor.
