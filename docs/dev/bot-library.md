@@ -20,7 +20,7 @@
 
 ```sh
 cd ds-bot
-export DSH_HARNESS=/Users/an/Desktop/Atlas/deepseek-harness-rc5 CONTEXT_WINDOW=100000 CHECK_RATIO=0.45
+export DSH_HARNESS=/path/to/deepseek-harness CONTEXT_WINDOW=100000 CHECK_RATIO=0.45
 sh dev/bench.sh g37a 3351 9351 reset
 node dev/smoke.mjs g37a 3351
 sh dev/bench.sh g37a 3351 9351 stop
