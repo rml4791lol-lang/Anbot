@@ -257,7 +257,7 @@ export function install(rt) {
       if (entry === undefined) return { kind: 'deny', reason: `${STALE}.` }
       if (owned(entry, sessionId) !== true) return { kind: 'deny', reason: 'Only the Bot that ran this workflow can answer its questions.' }
       if (live(question.runId) !== true) return { kind: 'deny', reason: 'The workflow run is not live, so the question can no longer be answered.' }
-      return undefined
+      return decision
     }
     const entry = entryOf(text(exec.arguments?.runId))
     if (entry === undefined) return { kind: 'deny', reason: `${STALE}.` }
@@ -265,7 +265,7 @@ export function install(rt) {
     const hole = holes.get(entry.id)?.get(text(exec.arguments?.name))
     if (hole === undefined || hole.state !== 'waiting') return { kind: 'deny', reason: 'This workflow run is not waiting at that hole.' }
     if (live(entry.id) !== true) return { kind: 'deny', reason: 'The workflow run is not live, so the hole can no longer be filled.' }
-    return undefined
+    return decision
   })
 
   // Each tool exists only while its capability is on: a registered schema costs context

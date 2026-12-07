@@ -175,6 +175,9 @@ test('the tools stay out of groups and subagents, and answer only the caller\'s 
   f.fire('anbot-workflow/escalate', question)
   const args = { arguments: { questionId: question.questionId } }
   assert.equal(await f.gate('workflow_answer', 'chat', args), undefined)
+  // A pass hands the earlier allow back: returning undefined loses the decision, and the
+  // tool pipeline then reads `kind` off nothing.
+  assert.deepEqual(await f.gate('workflow_answer', 'chat', { ...args, next: async () => ({ kind: 'allow' }) }), { kind: 'allow' })
   assert.deepEqual(await f.gate('workflow_answer', 'group-task', args), { kind: 'deny', reason: IN_GROUP })
   assert.deepEqual(await f.gate('workflow_answer', 'chat', { ...args, header: { origin: 'subagent', parentSession: 'chat' } }), { kind: 'deny', reason: NESTED })
   const other = await f.gate('workflow_answer', 'other-chat', { ...args, next: async () => ({ kind: 'deny', reason: 'A private Bot does not send this' }) })
