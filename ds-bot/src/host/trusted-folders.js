@@ -29,13 +29,12 @@ export function normalizeFolder(folder, { platform = process.platform } = {}) {
   if (typeof folder !== 'string' || folder.trim() === '') return undefined
   const windows = platform === 'win32'
   const path = windows ? win32 : posix
-  let text = folder.trim()
+  let text = folder
   if (windows) {
     if (text.startsWith('\\\\?\\') || text.startsWith('\\\\.\\')) {
       const rest = text.slice(4)
       text = rest.toUpperCase().startsWith('UNC\\') ? `\\\\${rest.slice(4)}` : rest
     }
-    text = text.replace(/\//g, '\\')
   }
   if (!path.isAbsolute(text)) return undefined
   const normalized = path.normalize(text)
