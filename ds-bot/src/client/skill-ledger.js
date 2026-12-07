@@ -208,7 +208,7 @@ function Ledger({ botId, actions, useRoster, useSidebarPref, useFrame, useUi }) 
               h('span', { className: 'bt-sl-skill-name' }, item.name),
               h('span', { className: 'bt-sl-skill-judge', ...(judge.percent === null ? { 'data-few': '' } : null) }, judge.text),
               h('span', { className: 'bt-sl-skill-meta' },
-                t('Used {count}', { count: item.used }),
+                t('Used {count} times', { count: item.used }),
                 item.missed > 0 ? [' · ', h('i', { key: 'missed' }, t('missed {count}', { count: item.missed }))] : null,
                 item.notOffered > 0 ? [' · ', h('i', { key: 'absent', 'data-absent': '' }, t('never offered {count}', { count: item.notOffered }))] : null,
                 item.samples > 0 && judge.percent === null ? [' · ', t('{count} of {min} judged', { count: item.samples, min })] : null),

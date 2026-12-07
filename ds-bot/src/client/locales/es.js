@@ -3471,7 +3471,7 @@ export const ES = {
   'Showing the latest {count} of {total} missed turns.': 'Mostrando los {count} turnos perdidos más recientes de {total}.',
   'No skill loaded': 'Ninguna habilidad cargada',
   'Proficiency': 'Pericia',
-  'Used {count}': 'Usada {count} veces',
+  'Used {count} times': 'Usada {count} veces',
   'missed {count}': 'perdida {count}',
   'never offered {count}': 'nunca ofrecida {count}',
   '{count} of {min} judged': '{count} de {min} juzgados',

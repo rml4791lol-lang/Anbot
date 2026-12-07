@@ -3442,7 +3442,7 @@ export const FR = {
   'Showing the latest {count} of {total} missed turns.': 'Affichage des {count} derniers tours manqués sur {total}.',
   'No skill loaded': 'Aucune compétence chargée',
   'Proficiency': 'Maîtrise',
-  'Used {count}': 'Utilisée {count} fois',
+  'Used {count} times': 'Utilisée {count} fois',
   'missed {count}': 'manquée {count}',
   'never offered {count}': 'jamais proposée {count}',
   '{count} of {min} judged': '{count} sur {min} jugés',

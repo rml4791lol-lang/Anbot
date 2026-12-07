@@ -3104,7 +3104,7 @@ const ZH = {
   'Showing the latest {count} of {total} missed turns.': '显示最近 {count}/{total} 个漏触发轮次。',
   'No skill loaded': '没有加载技能',
   'Proficiency': '熟练度',
-  'Used {count}': '用了 {count} 次',
+  'Used {count} times': '用了 {count} 次',
   'missed {count}': '漏了 {count}',
   'never offered {count}': '从没给过 {count}',
   '{count} of {min} judged': '已判定 {count}/{min}',

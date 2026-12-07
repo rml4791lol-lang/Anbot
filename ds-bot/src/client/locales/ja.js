@@ -3442,7 +3442,7 @@ export const JA = {
   "Showing the latest {count} of {total} missed turns.": "最近の {count}/{total} 件の漏れターンを表示しています。",
   "No skill loaded": "スキルを読み込んでいない",
   "Proficiency": "習熟度",
-  "Used {count}": "{count} 回使用",
+  "Used {count} times": "{count} 回使用",
   "missed {count}": "{count} 回漏れ",
   "never offered {count}": "{count} 回一度も渡されず",
   "{count} of {min} judged": "判定済み {count}/{min}",
