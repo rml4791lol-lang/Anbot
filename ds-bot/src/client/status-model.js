@@ -41,6 +41,7 @@ export const STATUS_TEXT = {
   expand: 'Expand the steps of this turn',
   more: '{count} more above',
   stoppedHere: 'Stopped here',
+  kept: 'Finished steps are kept',
   stalled: 'Nothing new for 2 minutes',
   oneStep: '1 step',
   steps: '{count} steps',

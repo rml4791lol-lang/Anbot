@@ -62,6 +62,7 @@ import { FOLDER_CSS } from './folder-menu.js'
 import { USAGE_CSS } from './usage-page.js'
 import { SCHEDULE_CSS } from './schedules.js'
 import { TEAM_ACTIVITY_CSS } from './team-activity.js'
+import { STATUS_BAR_CSS } from './status-bar.js'
 import { STORAGE, migrateStorage } from './storage.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from './shared-map.js'
 import { freePriority, groupsFor, readMode, surfaceGroups, writeMode } from './surface.js'
@@ -540,7 +541,7 @@ export function apply(ctx) {
       const effects = effectsOf(prefs)
       const width = widthOf(prefs)
       const flatWidth = flatWidthOf(prefs)
-      const work = prefs.workStatus === 'compact' ? 'compact' : 'full'
+      const work = ['full', 'compact'].includes(prefs.workStatus) ? prefs.workStatus : 'star'
       const glass = prefs.glass === 'solid' || prefs.glass === 'clear' ? prefs.glass : 'frosted'
       const next = `${id}|${accent ?? ''}|${motion}|${layout}|${effects}|${width}|${flatWidth}|${work}|${glass}|${registry.getSnapshot()}`
       if (next === key) return
@@ -1675,7 +1676,7 @@ export function apply(ctx) {
     () => shadow('shell.overlay', { id: 'bot-team-board', order: 45, inject: face }, TeamBoardHost),
   ]
   const installConversation = () => [
-    () => installCompiledStyles(CONVERSATION_CSS, 'conversation'),
+    () => installCompiledStyles(CONVERSATION_CSS + STATUS_BAR_CSS, 'conversation'),
     () => installCompiledStyles(TURN_ERROR_CSS, 'turn-errors'),
     () => installCompiledStyles(QUEUE_CSS, 'queue'),
     () => installCompiledStyles(ANNOTATION_CSS, 'text-annotation'),

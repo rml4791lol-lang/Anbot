@@ -253,7 +253,7 @@ test('every wording and every line of the status bar has all seven locales', () 
   const keys = new Set([...Object.values(SAY).flat(), ...Object.values(STATUS_TEXT)])
   for (const value of Object.values(SUMMARY.counts)) for (const key of value) keys.add(key)
   for (const [name, key] of Object.entries(SUMMARY)) if (name !== 'counts') keys.add(key)
-  ;['Read {count} lines', 'Failed · {line}', '{passed} passed', '{count} actions', '1 action', 'Delegating to {name}', 'Waiting for your answer'].forEach(key => keys.add(key))
+  ;['Read {count} lines', 'Failed · {line}', '{passed} passed', '{count} actions', '1 action', 'Delegating to {name}', 'Waiting for your answer', 'Status bar'].forEach(key => keys.add(key))
   const missing = []
   for (const key of keys) {
     for (const locale of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
