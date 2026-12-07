@@ -6,9 +6,9 @@
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join, resolve } from 'node:path'
+import { basename, join } from 'node:path'
 import { test } from 'node:test'
-import { PROJECTS_FILE, folderIsTrusted, install, normalizeFolder, readProjects, readProjectsState, trustedFoldersOf } from '../src/host/trusted-folders.js'
+import { PROJECTS_FILE, folderIsTrusted, folderKey, install, normalizeFolder, readProjects, readProjectsState, trustedFoldersOf } from '../src/host/trusted-folders.js'
 import { startTicketHost, team } from './ticket-host.mjs'
 
 // A folder outside every data root, made for the test and removed after it.
@@ -43,7 +43,7 @@ test('the record reads a saved file, and a missing or damaged one as empty', (t)
   const record = readProjects(home)
   assert.deepEqual([record.version, record.migratedAt], [1, 7])
   assert.deepEqual(record.projects.map(project => project.id), ['p1'])
-  assert.deepEqual(trustedFoldersOf(record), [normalizeFolder(resolve('/nowhere/one'))])
+  assert.deepEqual(trustedFoldersOf(record), [folderKey('/nowhere/one')])
 })
 
 test('a folder the user approved is trusted and written to projects.json', async (t) => {
@@ -54,8 +54,7 @@ test('a folder the user approved is trusted and written to projects.json', async
   assert.equal(host.rt.isTrustedFolder(path), true)
   const record = recordIn(host.home)
   // The record keeps one normalized spelling of the folder.
-  const real = realpathSync.native(path)
-  const key = normalizeFolder(real)
+  const key = folderKey(path)
   const [project] = record.projects.filter(entry => entry.folders.some(item => item.path === key))
   assert.equal(typeof project.id, 'string')
   assert.equal(project.name, basename(key))
@@ -187,7 +186,7 @@ test('a team from before trust was recorded has its folders entered once, and on
   const record = recordIn(host.home)
   assert.equal(typeof record.migratedAt, 'number')
   assert.deepEqual(record.projects.flatMap(project => project.folders).map(entry => [entry.path, entry.by]).sort(),
-    [[realpathSync(extra), 'migration'], [realpathSync(workDir), 'migration']].sort())
+    [[folderKey(extra), 'migration'], [folderKey(workDir), 'migration']].sort())
   // The migration ran once: a folder that reaches the roster afterwards without the
   // user is not trusted by it.
   const later = folder(t, 'later')
