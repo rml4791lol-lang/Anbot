@@ -249,7 +249,7 @@ test('the snapshot keeps only the last segment of path-like free text', async (t
     const snapshot = snapshotOf(loaded.content)
     assert.equal(snapshot.includes(prefix), false, `${prefix} must not appear in full`)
     assert.match(snapshot, /- Scout: tier professional; role writer/)
-    assert.match(snapshot, /- Goal: secret.txt \(active\)/)
+    assert.match(snapshot, /- Goal: Fix secret.txt \(active\)/)
     assert.match(snapshot, /- Groups: private-room \(admin Ada, 3 members\)/)
     assert.match(snapshot, /- Memory: .*group private-room 0/)
     assert.match(snapshot, /pathcap \(mcp\)/)

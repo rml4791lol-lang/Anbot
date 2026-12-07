@@ -55,10 +55,10 @@ const folderName = (value) => {
   const text = oneLine(value).replace(/[\\/]+$/u, '')
   return oneLine(text.split(/[\\/]/u).pop() ?? '')
 }
-const ABSOLUTE_PATH = /(?:~\/|\/Users\/|\/home\/|\/private\/|\/var\/|\/tmp\/|\/opt\/|\/etc\/|[A-Za-z]:\\)[^\s;,)]+/gu
-const safeText = value => oneLine(value).replace(ABSOLUTE_PATH, match => folderName(match) || '[path]')
+const PATH_TOKEN = /(^|[\s"'`([{<:=,;|])((?:~(?:[\w.-]*)[\\/]|\/|[A-Za-z]:[\\/]|\.{1,2}[\\/])[^\s"'`<>()\[\]{},;|]*)/gu
+const safeText = value => oneLine(value).replace(PATH_TOKEN, (_match, before, path) => `${before}${folderName(path) || '[path]'}`)
 const shownText = (value, max) => clipped(safeText(value), max)
-const listNames = (value) => (Array.isArray(value) ? value.map(entry => oneLine(entry?.name ?? entry)).filter(Boolean) : [])
+const listNames = (value) => (Array.isArray(value) ? value.map(entry => safeText(entry?.name ?? entry)).filter(Boolean) : [])
 const stamp = at => (Number.isFinite(at) ? new Date(at).toISOString() : undefined)
 
 function botsSorted(state) {
@@ -72,9 +72,10 @@ function botsSorted(state) {
 
 function roomsFor(rt, viewer) {
   const rooms = Object.values(rt.state?.rooms ?? {}).filter(room => room !== null && typeof room === 'object')
-  return viewer === undefined || rt.isMain?.(viewer.id) === true
+  if (viewer?.bot === undefined) return []
+  return rt.isMain?.(viewer.bot.id) === true
     ? rooms
-    : rooms.filter(room => Array.isArray(room.members) && room.members.includes(viewer.id))
+    : rooms.filter(room => Array.isArray(room.members) && room.members.includes(viewer.bot.id))
 }
 
 // The Bot a skill load speaks for: the Session itself, or the Bot whose run started a
@@ -100,7 +101,7 @@ function nowOf(rt, bot) {
   const sessions = [rt.chatOf?.(bot.id), ...(rt.groupSessionsOf?.(bot.id) ?? [])].filter(Boolean)
   for (const sessionId of sessions) {
     const doing = rt.doingOf?.(sessionId)
-    if (typeof doing?.tool === 'string' && doing.tool !== '') return `working: ${clipped(doing.tool, 40)}`
+    if (typeof doing?.tool === 'string' && doing.tool !== '') return `working: ${shownText(doing.tool, 40)}`
     if (rt.live?.get?.(sessionId)?.turn !== undefined) return 'working'
   }
   return 'idle'
@@ -108,7 +109,8 @@ function nowOf(rt, bot) {
 
 function botLine(rt, viewer, bot, state) {
   const tier = tierOf(state, bot.id)
-  if (bot.private === true && viewer !== undefined && bot.id !== viewer.id) {
+  if (bot.private === true && viewer?.bot?.id !== bot.id) {
+    if (viewer?.bot === undefined) return undefined
     return `- ${safeText(bot.name)}: tier ${tier}; private Bot (details hidden; ask a Main Bot)`
   }
   const managers = !rt.isMain?.(bot.id) && Array.isArray(bot.managers)
@@ -117,7 +119,7 @@ function botLine(rt, viewer, bot, state) {
   return [
     `- ${safeText(bot.name)}: tier ${tier}; role ${shownText(bot.role, 60) || 'none'}`,
     managers.length > 0 ? `; manager ${managers.join(', ')}` : '',
-    `; model ${oneLine(bot.appliedModel ?? bot.model) || 'none'}; effort ${oneLine(bot.effort) || 'default'}`,
+    `; model ${shownText(bot.appliedModel ?? bot.model, 60) || 'none'}; effort ${shownText(bot.effort, 20) || 'default'}`,
     `; skills ${listNames(bot.skillShortlist).join(', ') || 'none'}`,
     `; folder ${folderName(bot.workDir) || 'none'}; now ${nowOf(rt, bot)}`,
   ].join('')
@@ -136,7 +138,7 @@ function groupLine(rt, viewer) {
 
 function toolLine(rt, viewer) {
   const hidden = rt.hiddenTeamToolsFor?.(viewer?.sessionId) ?? new Set()
-  const names = (rt.teamTools ?? []).map(tool => tool.name).filter(name => !hidden.has(name)).sort()
+  const names = (rt.teamTools ?? []).map(tool => tool.name).filter(name => !hidden.has(name)).map(name => safeText(name)).filter(Boolean).sort()
   const shown = names.slice(0, TOOL_NAMES_MAX)
   const more = names.length > shown.length ? `; and ${names.length - shown.length} more` : ''
   return `- Team tools: ${shown.join(', ') || 'none'}${more}`
@@ -147,7 +149,7 @@ function toolLine(rt, viewer) {
 // list is what this Session can actually load, then fall back to the host view.
 async function catalogNames(rt, viewer) {
   const fromView = () => {
-    try { return (rt.skillCatalogView?.(viewer?.bot?.id) ?? []).map(skill => oneLine(skill.name)).filter(Boolean) } catch { return [] }
+    try { return (rt.skillCatalogView?.(viewer?.bot?.id) ?? []).map(skill => safeText(skill.name)).filter(Boolean) } catch { return [] }
   }
   if (viewer?.sessionId === undefined) return fromView()
   try {
@@ -158,7 +160,7 @@ async function catalogNames(rt, viewer) {
       ?? rt.ctx?.get?.('skills')
     if (typeof service?.list !== 'function') return fromView()
     const listed = await service.list({})
-    return (Array.isArray(listed) ? listed : []).map(skill => oneLine(skill?.name)).filter(Boolean)
+    return (Array.isArray(listed) ? listed : []).map(skill => safeText(skill?.name)).filter(Boolean)
   } catch {
     return fromView()
   }
@@ -175,7 +177,7 @@ async function skillLine(rt, viewer) {
 function capabilityLine(rt) {
   const items = Object.values(rt.state?.capabilities?.items ?? {})
     .filter(item => item !== null && typeof item === 'object' && typeof item.name === 'string')
-    .map(item => `${oneLine(item.name)} (${oneLine(item.kind) || 'unknown'})`)
+    .map(item => `${shownText(item.name, 60)} (${shownText(item.kind, 20) || 'unknown'})`)
     .sort()
   const shown = items.slice(0, TOOL_NAMES_MAX)
   const more = items.length > shown.length ? `; and ${items.length - shown.length} more` : ''
@@ -185,14 +187,14 @@ function capabilityLine(rt) {
 function connectorLine(rt) {
   let rows = []
   try { rows = rt.connectorsView?.()?.connectors ?? [] } catch { rows = [] }
-  const shown = rows.slice(0, TOOL_NAMES_MAX).map(row => `${oneLine(row.name) || oneLine(row.id)} (${oneLine(row.state) || 'off'})`)
+  const shown = rows.slice(0, TOOL_NAMES_MAX).map(row => `${shownText(row.name, 60) || shownText(row.id, 60)} (${shownText(row.state, 20) || 'off'})`)
   if (rows.length > shown.length) shown.push(`and ${rows.length - shown.length} more`)
   return `- Connectors: ${shown.join(', ') || 'none'}`
 }
 
 function secretLine(rt) {
   let names = []
-  try { names = (rt.secretsView?.() ?? []).map(secret => oneLine(secret.name)).filter(Boolean) } catch { names = [] }
+  try { names = (rt.secretsView?.() ?? []).map(secret => shownText(secret.name, 60)).filter(Boolean) } catch { names = [] }
   const shown = names.slice(0, TOOL_NAMES_MAX)
   const more = names.length > shown.length ? `; and ${names.length - shown.length} more` : ''
   return `- Secret names: ${shown.join(', ') || 'none'}${more} (names only; values stay in the secret store)`
@@ -207,10 +209,10 @@ function moduleLine(rt) {
 
 function approvalLine(viewer, rt) {
   const bot = viewer?.bot
-  let mode = oneLine(bot?.permission)
+  let mode = shownText(bot?.permission, 20)
   if (mode === '') {
     const room = rt.roomOf?.(viewer?.sessionId)
-    mode = oneLine(room?.permission)
+    mode = shownText(room?.permission, 20)
   }
   return `- Approval mode: ${mode || 'default'}`
 }
@@ -236,12 +238,12 @@ async function memoryFacts(rt, viewer) {
     return empty
   }
   const groups = []
-  for (const room of roomsFor(rt, viewer.bot).slice(0, BOTS_IN_GROUPS_MAX)) {
+  for (const room of roomsFor(rt, viewer).slice(0, BOTS_IN_GROUPS_MAX)) {
     try {
       const panel = await rt.memoryEndpoint('memory-view', { roomId: room.id })
-      groups.push({ name: oneLine(room.name) || 'unnamed', count: (panel?.entries ?? []).filter(entry => entry.expired !== true).length })
+      groups.push({ name: shownText(room.name, 60) || 'unnamed', count: (panel?.entries ?? []).filter(entry => entry.expired !== true).length })
     } catch {
-      groups.push({ name: oneLine(room.name) || 'unnamed', count: 'unknown' })
+      groups.push({ name: shownText(room.name, 60) || 'unnamed', count: 'unknown' })
     }
   }
   let proposals = 0
@@ -259,12 +261,12 @@ function workLines(rt, viewer) {
   if (viewer?.bot === undefined) return ['- Work: unavailable for this Session']
   const bot = viewer.bot
   const goal = bot.goal !== undefined && bot.goal !== null && typeof bot.goal === 'object'
-    ? `${shownText(bot.goal.title, 60) || 'untitled'} (${oneLine(bot.goal.status) || 'unknown'})`
+    ? `${shownText(bot.goal.title, 60) || 'untitled'} (${shownText(bot.goal.status, 20) || 'unknown'})`
     : 'none'
   const works = Object.values(rt.state?.works ?? {})
     .filter(work => work !== null && typeof work === 'object' && (work.from === bot.id || work.to === bot.id))
     .filter(work => ['open', 'need_input', 'paused'].includes(work.state))
-  const refs = works.slice(0, TICKETS_MAX).map(work => `#${oneLine(work.ref) || oneLine(work.id)} ${oneLine(work.state)}`)
+  const refs = works.slice(0, TICKETS_MAX).map(work => `#${shownText(work.ref, 20) || shownText(work.id, 20)} ${shownText(work.state, 20)}`)
   const more = works.length > refs.length ? `; and ${works.length - refs.length} more` : ''
   const sessions = [rt.chatOf?.(bot.id), ...(rt.groupSessionsOf?.(bot.id) ?? [])].filter(Boolean)
   let approvals = 0
@@ -347,18 +349,18 @@ async function snapshot(rt, options) {
   const tier = bot === undefined ? 'unknown' : tierOf(state, bot.id)
   const me = bot === undefined
     ? ['- This Session has no Bot profile (for example a workflow member); it sees the team but acts inside the run that started it.']
-    : [`- ${oneLine(bot.name)}: tier ${tier}; role ${clipped(bot.role, 60) || 'none'}; model ${oneLine(bot.appliedModel ?? bot.model) || 'none'}; effort ${oneLine(bot.effort) || 'default'}; folder ${folderName(bot.workDir) || 'none'}`]
+    : [`- ${safeText(bot.name)}: tier ${tier}; role ${shownText(bot.role, 60) || 'none'}; model ${shownText(bot.appliedModel ?? bot.model, 60) || 'none'}; effort ${shownText(bot.effort, 20) || 'default'}; folder ${folderName(bot.workDir) || 'none'}`]
   const facts = await memoryFacts(rt, viewer)
   const meWithMemory = bot === undefined
     ? me
     : [...me, facts.available
       ? `  memory: own ${facts.own}, team ${facts.team}, ${facts.groups.map(group => `group ${group.name} ${group.count}`).join(', ') || 'group none'}`
       : '  memory: unavailable']
-  const botLines = botsSorted(state).map(entry => botLine(rt, bot, entry, state))
+  const botLines = botsSorted(state).map(entry => botLine(rt, viewer, entry, state)).filter(Boolean)
   const parts = {
     me: meWithMemory,
     botLines,
-    groups: groupLine(rt, bot),
+    groups: groupLine(rt, viewer),
     equipment: [
       toolLine(rt, viewer),
       await skillLine(rt, viewer),
