@@ -4,6 +4,33 @@ All notable changes to DS Bot are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-12-08
+
+### Added
+
+- **Memory library**: a memory library page shows what every Bot, group and the team remembers, what reached each prompt, what was recalled last, and lets you pin, forget or undo an entry. ([#158](https://github.com/rml4791lol-lang/Anbot/issues/158), [#42](https://github.com/rml4791lol-lang/Anbot/issues/42), [#193](https://github.com/rml4791lol-lang/Anbot/pull/193))
+- **Knowledge base page**: the workbench's knowledge base card opens a real read-only page of Anbot's own manuals and technical notes, which a Bot can also search and read. ([#82](https://github.com/rml4791lol-lang/Anbot/issues/82), [#160](https://github.com/rml4791lol-lang/Anbot/issues/160), [#177](https://github.com/rml4791lol-lang/Anbot/pull/177))
+- **Skill ledger page**: a Bot's skill ledger opens as a page: which skills it loaded on each turn, which it missed, and what passed. ([#84](https://github.com/rml4791lol-lang/Anbot/issues/84), [#181](https://github.com/rml4791lol-lang/Anbot/pull/181))
+- **Dex Bot detail**: the dex shows a Bot's whole record: identity, grade and what holds it down, evidence, tags, loadout, form, lineage, quotes, entry text and evolution offers. ([#157](https://github.com/rml4791lol-lang/Anbot/issues/157), [#187](https://github.com/rml4791lol-lang/Anbot/pull/187))
+- **Advisor**: Bots can have an advisor: another model or Bot looks at their work at five switchable moments, leaves up to five notes you can adopt, and the star map and chat show what was looked at and adopted. ([#111](https://github.com/rml4791lol-lang/Anbot/issues/111), [#192](https://github.com/rml4791lol-lang/Anbot/pull/192))
+- **Professional Bot library**: Anbot ships a 17-entry professional Bot library; the Main Bot creates Bots from it on demand, and every created Bot is kept in your own library entries. ([#188](https://github.com/rml4791lol-lang/Anbot/issues/188), [#197](https://github.com/rml4791lol-lang/Anbot/pull/197))
+- **Bot draft card**: Bots can be created from a draft card in Anbot's chat; you review and agree before anything joins the team. ([#98](https://github.com/rml4791lol-lang/Anbot/issues/98), [#180](https://github.com/rml4791lol-lang/Anbot/pull/180))
+- **Anbot overview skill**: Bots can load a read-only Anbot overview that describes the team, the three tiers, open capabilities, data sources and what is not connected. ([#185](https://github.com/rml4791lol-lang/Anbot/issues/185), [#194](https://github.com/rml4791lol-lang/Anbot/pull/194))
+- **Workflow budget**: a workflow run can carry a token budget: it shows what it used and, at its ceiling, stops and asks whether to continue or stop. ([#74](https://github.com/rml4791lol-lang/Anbot/issues/74), [#190](https://github.com/rml4791lol-lang/Anbot/pull/190))
+- **Workflow resume**: workflows keep a journal and continue after an interruption without repeating finished steps; a run can fill a missing step or ask its Bot, and the Bot can answer or escalate. ([#68](https://github.com/rml4791lol-lang/Anbot/issues/68), [#69](https://github.com/rml4791lol-lang/Anbot/issues/69), [#189](https://github.com/rml4791lol-lang/Anbot/pull/189))
+- **Layered replies**: when a Bot's reply carries data, it comes as one layered card instead of a block of text: the conclusion and key numbers first, the details on expand. ([#162](https://github.com/rml4791lol-lang/Anbot/issues/162), [#191](https://github.com/rml4791lol-lang/Anbot/pull/191))
+
+### Changed
+
+- **Status bar**: Bots show a status bar with the steps they are really taking instead of a random typing phrase. ([#161](https://github.com/rml4791lol-lang/Anbot/issues/161), [#195](https://github.com/rml4791lol-lang/Anbot/pull/195))
+- **Work tickets**: delegated work is a ticket with acceptance, evidence, scope and budget; a professional Bot reports in six states, never talks to the user, receives work only in folders you trust, and never gets an interactive card. The task page, the lead page and the Bot card show the six-state report and its evidence. ([#81](https://github.com/rml4791lol-lang/Anbot/issues/81), [#184](https://github.com/rml4791lol-lang/Anbot/pull/184))
+- **README test badge**: both READMEs show whether the Test workflow passes on `main`. ([#175](https://github.com/rml4791lol-lang/Anbot/issues/175), [#176](https://github.com/rml4791lol-lang/Anbot/pull/176))
+
+### Fixed
+
+- **Provider routes after a restart**: the providers page only promises that a route comes back at the next start when the installation really brings it. ([#164](https://github.com/rml4791lol-lang/Anbot/issues/164), [#166](https://github.com/rml4791lol-lang/Anbot/pull/166))
+- **Budget and skill counts**: the budget bar shows "Used N" and the skill ledger shows "used N times" instead of a duplicate label. ([#198](https://github.com/rml4791lol-lang/Anbot/pull/198))
+
 ## [0.0.6] - 2026-12-06
 
 ### Added

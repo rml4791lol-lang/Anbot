@@ -311,8 +311,10 @@ await step('the view answer reaches Writer and clears the card', () => {
 })
 
 // A display-only view just under the byte limit lives on the recorded call; re-reading
-// the part brings it back with its arguments.
-await step('Writer shows a view just under the byte limit', () => send(botNamed('Writer').id, '大视图'), (_value, calls) => {
+// the part brings it back with its arguments. The part is near the check line by now,
+// and a view this size pushes it over; the work-under-way marker makes it condense in
+// place, so the view stays in the part the chat shows.
+await step('Writer shows a view just under the byte limit', () => send(botNamed('Writer').id, '大视图 阶段未完'), (_value, calls) => {
   return expect(calls.some(call => (call.out ?? []).some(block => block.type === 'tool_use' && block.name === 'show_view')), 'Writer did not call show_view')
 })
 await step('the big view survives a re-read of the part', () => api('chat', { botId: botNamed('Writer').id }), (page) => {
@@ -406,7 +408,9 @@ for (const round of [1, 2, 3]) {
   })
 }
 
-await step('Writer searches its own chat across parts', () => send(botNamed('Writer').id, '查记录 长文'), (_value, calls) => expect(saidText(calls, /共 \d+ 段/), 'read_own_chat did not span parts'))
+// The search runs while the part is over the check line; the work-under-way marker
+// condenses it in place, so the work below starts in the same part and can itself condense.
+await step('Writer searches its own chat across parts', () => send(botNamed('Writer').id, '查记录 长文 阶段未完'), (_value, calls) => expect(saidText(calls, /共 \d+ 段/), 'read_own_chat did not span parts'))
 
 // `earlier` pages backwards from the part the chat shows now.
 await step('earlier part pages load', () => api('earlier', { sessionId: botNamed('Writer').sessionId }), page => expect(Array.isArray(page?.items) && page.items.some(item => item.kind === 'user'), `no user lines in the part before (${JSON.stringify(page).slice(0, 80)})`))
@@ -420,12 +424,31 @@ await step('the big view survives the switch to an earlier part', async () => {
   } while (cursor)
 }, found => expect(found?.view?.children?.length === 4 && found.view.children.every(node => node.type === 'text' && node.text === 'x'.repeat(1900)), 'the earlier part lost the view blueprint'))
 
-// Work still under way (the mock steward reads 阶段未完 in the latest user message): the
-// part is condensed in place with DS Bot's checkpoint, not switched, and the condensed
-// messages stay searchable. Then work that reaches a stopping point switches again.
+// Work still under way (the mock steward reads 阶段未完 in the newest message from the
+// user or a Bot): the part is condensed in place with DS Bot's checkpoint, not switched,
+// and the condensed messages stay searchable. Then work that reaches a stopping point
+// switches again. Writer runs these as a professional Bot: the user cannot write into
+// its chat (ADR-018), so a one-time scheduled reminder wakes it for each turn; a work
+// would come back into the same part as a reply and change what is condensed.
+await api('set-main', { id: botNamed('Writer').id, main: false })
 const writerParts = () => (botNamed('Writer').segments ?? []).length
 const partsBeforeWork = writerParts()
 const workMark = mockLog().length
+async function wakeWriter(title, prompt, seen) {
+  const chat = botNamed('Writer').sessionId ?? botNamed('Writer').id
+  const mark = mockLog().length
+  const at = new Date(Date.now() + 5000).toISOString()
+  await api('schedule-create', {
+    target: botNamed('Writer').id, title, prompt, when: { kind: 'at', at },
+  })
+  const deadline = Date.now() + STEP_TIMEOUT_MS
+  while (Date.now() < deadline) {
+    if (mockLog().slice(mark).some(entry => entry.session === chat && seen(entry))) return
+    await sleep(300)
+  }
+}
+const longReply = entry => (entry.out ?? []).some(block => block.type === 'text' && block.text.startsWith('长文第1段'))
+const foundReply = entry => (entry.out ?? []).some(block => block.type === 'text' && /私聊里|聊过/.test(block.text))
 // The size has a window set by the prompt: the rounds must carry the part past the
 // check line, while the turn condensing keeps whole, with the prompt, tools and workspace
 // instructions, stays under it. With CONTEXT_WINDOW=100000 and CHECK_RATIO=0.45 the check
@@ -436,27 +459,30 @@ const workMark = mockLog().length
 // keeps the original window. The measured rounds move with every change in tool or prompt
 // text (#71's two workflow tools, #73's `bot-workflow` segment, #84's expect_skills
 // parameter, #113's reading and #162's renderer). The passing run's mock log then shows
-// round 2 starting a second condense that also stays in place, and round 3 with no further
-// check inside this step.
+// the third round crossing the line and a condense that also stays in place.
 for (const round of [1, 2, 3]) {
-  await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 14 阶段未完 第${round}节`))
+  await step(`Writer keeps working ${round}`, () => wakeWriter(`Writer work ${round}`, `长文 14 阶段未完 第${round}节`, longReply))
 }
 await step('Writer condensed in place, not switched', () => api('state'), () => {
   const calls = mockLog().slice(workMark)
-  return expect(saidText(calls, /"action":"compact"/), 'the steward did not say compact')
+  return expect(!state().mainBotIds.includes(botNamed('Writer').id), 'Writer is a Main Bot')
+    ?? expect(saidText(calls, /"action":"compact"/), 'the steward did not say compact')
     ?? expect(saidText(calls, /checkpoint 提示词/), 'no checkpoint was written')
     ?? expect(!saidText(calls, /backend 提示词/), 'the backend\'s own summary ran for a Bot')
     ?? expect(writerParts() === partsBeforeWork, `Writer switched (${partsBeforeWork} -> ${writerParts()} earlier parts)`)
 })
-await step('Writer finds a condensed message', () => send(botNamed('Writer').id, '查记录 阶段未完 第1节'), (_value, calls) => expect(saidText(calls, /聊过 [1-9]\d* 条.*第1节/), 'read_own_chat lost the condensed message'))
+await step('Writer finds a condensed message', () => wakeWriter('Writer find', '查记录 阶段未完 第1节', foundReply), (_value, calls) => expect(saidText(calls, /聊过 [1-9]\d* 条.*第1节/), 'read_own_chat lost the condensed message'))
 const wrapMark = mockLog().length
 for (const round of [1, 2, 3, 4]) {
-  await step(`Writer wraps up ${round}`, () => send(botNamed('Writer').id, `长文 30 收尾 第${round}节`), round < 4 ? undefined : () => {
+  await step(`Writer wraps up ${round}`, () => wakeWriter(`Writer wrap ${round}`, `长文 30 收尾 第${round}节`, longReply), round < 4 ? undefined : () => {
     const calls = mockLog().slice(wrapMark)
     return expect(saidText(calls, /"action":"switch"/), 'the steward did not say switch')
       ?? expect(writerParts() > partsBeforeWork, 'Writer did not move on after the work was done')
   })
 }
+// Writer is a Main Bot again: the capability group calls it by name, and the Main Bot
+// count test below counts it.
+await api('set-main', { id: botNamed('Writer').id, main: true })
 
 await step('exchange log between Chief and Writer', () => api('exchange', { a: chief().id, b: botNamed('Writer').id }), entries => expect(entries.length >= 2, `got ${entries.length}`))
 
