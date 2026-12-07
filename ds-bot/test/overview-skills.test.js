@@ -227,3 +227,51 @@ test('thirty Bots fit both budgets and larger teams truncate with list_bots', as
   assert.ok(bigSnapshot.length <= SNAPSHOT_MAX_CHARS, `${bigSnapshot.length} characters`)
   assert.match(bigSnapshot, /use list_bots/)
 })
+
+const PATH_PREFIXES = ['/Users/team', '/Volumes/team', '/srv/team', '/mnt/team']
+
+test('the snapshot keeps only the last segment of path-like free text', async (t) => {
+  for (const prefix of PATH_PREFIXES) {
+    const state = team()
+    state.bots.scout.role = `${prefix}/roles/writer`
+    state.bots.scout.goal = { title: `Fix ${prefix}/goals/secret.txt`, status: 'active' }
+    state.bots.scout.skillShortlist = [
+      { name: 'research', purpose: `${prefix}/skills/hidden-purpose` },
+      { name: 'writing', purpose: 'write it' },
+    ]
+    state.capabilities.items.pathcap = { name: `${prefix}/caps/pathcap`, kind: 'mcp' }
+    state.rooms.ops.name = `${prefix}/groups/private-room`
+    const { rt: runtime } = start(t, state)
+    await runtime.load()
+    const provider = overviewProvider(runtime)
+    const [item] = await provider.list()
+    const loaded = await provider.get(item, { scope: { session: { id: runtime.chatOf('scout') } } })
+    const snapshot = snapshotOf(loaded.content)
+    assert.equal(snapshot.includes(prefix), false, `${prefix} must not appear in full`)
+    assert.match(snapshot, /- Scout: tier professional; role writer/)
+    assert.match(snapshot, /- Goal: secret.txt \(active\)/)
+    assert.match(snapshot, /- Groups: private-room \(admin Ada, 3 members\)/)
+    assert.match(snapshot, /- Memory: .*group private-room 0/)
+    assert.match(snapshot, /pathcap \(mcp\)/)
+    assert.equal(snapshot.includes('hidden-purpose'), false)
+  }
+})
+
+test('an unresolved viewer sees no private Bot and no groups', async (t) => {
+  const state = team()
+  state.bots.ghost = bot('ghost', 'Ghost', { role: 'Spy', model: '', workDir: '/opt/ghost', private: true })
+  const { rt: runtime } = start(t, state)
+  await runtime.load()
+  const provider = overviewProvider(runtime)
+  const [item] = await provider.list()
+  const resolved = snapshotOf((await provider.get(item, { scope: { session: { id: runtime.chatOf('scout') } } })).content)
+  assert.match(resolved, /- Groups: Ops/)
+  assert.match(resolved, /- Ghost: tier professional; private Bot \(details hidden; ask a Main Bot\)/)
+  const unresolved = snapshotOf((await provider.get(item, { scope: { session: { id: 'workflow-member' } } })).content)
+  assert.doesNotMatch(unresolved, /Ghost/)
+  assert.doesNotMatch(unresolved, /Spy/)
+  assert.doesNotMatch(unresolved, /Ops/)
+  assert.match(unresolved, /- Groups: none/)
+  assert.match(unresolved, /- Memory: .*group none/)
+  assert.match(unresolved, /- Scout: tier professional/)
+})
