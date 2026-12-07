@@ -61,7 +61,7 @@
 // return a full eight-section note marked "handoff 提示词" or "backend 提示词" (a Bot's
 // Session should only see the former; retries add "重试", merges add "合并了上一份笔记").
 // A Bot's checkpoint is a short summary marked "checkpoint 提示词". The context steward
-// answers "compact" while the latest user message contains 阶段未完, else "switch".
+// answers "compact" while the newest user or Bot message contains 阶段未完, else "switch".
 // Secret cards: 要密钥 [NAME] calls request_secret (default DEMO_TOKEN); once a key is
 // saved or allowed the Bot echoes it in its shell and quotes what the output showed it.
 // MOCK_WATCH=<value> adds "watchHit" to each log entry: whether that value is anywhere
@@ -208,11 +208,15 @@ function decide(body) {
   // "笔记模式 <mode>" in the conversation makes later handoff notes misbehave:
   // 截断一次 / 缺节一次 fail the first attempt only, 总截断 / 总缺节 every attempt,
   // 失败 makes the call an error, 正常 goes back to good notes.
-  // The context steward: "compact" while the latest user message says 阶段未完,
-  // otherwise "switch".
+  // The context steward: "compact" while the newest message from the user or another
+  // Bot says 阶段未完, otherwise "switch". The ways into a professional Bot's chat (a
+  // work order, a scheduled reminder) read like the user's own line there; a work order's
+  // header and goal are one message, separated by a newline.
   if (system.includes('You are the context steward')) {
-    const latestUser = textOf(last?.content).split('\n').filter(line => line.startsWith('User: ')).at(-1) ?? ''
-    const action = latestUser.includes('阶段未完') ? 'compact' : 'switch'
+    const latest = (textOf(last?.content).split('Latest messages, oldest first:')[1] ?? '')
+      .split('\n\n').map(block => block.replace(/^\n+/, ''))
+      .filter(block => block.startsWith('User: ') || block.startsWith('Another Bot: ')).at(-1) ?? ''
+    const action = latest.includes('阶段未完') ? 'compact' : 'switch'
     return [text(JSON.stringify({ action, reason: `mock: ${action}` }))]
   }
 
@@ -643,7 +647,14 @@ function decide(body) {
   if (/^看(?:网页|页面)/.test(userText) && tools.has('read_browser')) return [tool('read_browser', {})]
   if (userText.startsWith('写成文字')) return [text(WRITTEN_CALL)]
   // Context-line tests: grow the context, run a long multi-step turn, search history.
-  if ((order = /^(?:长文|long)\s*(\d+)/.exec(userText))) return [text(filler(Number(order[1]) * 1000, '长文'))]
+  if ((order = /^(?:长文|long)\s*(\d+)/.exec(userText))) {
+    const blocks = [text(filler(Number(order[1]) * 1000, '长文'))]
+    // A work-under-way round ends on a tool step: the checkpoint then keeps the long
+    // reply inside a multi-message tail instead of copying an older reply into the
+    // summary, which would keep the part above the check line after condensing.
+    if (userText.includes('阶段未完') && tools.has('list_bots')) blocks.push(tool('list_bots', {}))
+    return blocks
+  }
   // "依次": the calls of one turn, one a step, each line `tool json` after what is said or thought with it.
   const script = scriptOf(userText)
   if (script !== null) {
