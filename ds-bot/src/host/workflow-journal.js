@@ -102,7 +102,9 @@ export function install(rt) {
   async function resumable(runId) {
     const run = await rt.workflowRunView(runId)
     if (run === null) throw refuse(STALE, 'bot/stale')
+    // The view keeps a run the index dropped in memory; the entry lookup follows it there.
     const entry = rt.workflowRunEntry(run.id)
+    if (entry === undefined) throw refuse(STALE, 'bot/stale')
     return { run, entry, why: resumableOf(entry, rt.workflowRunRecord(run.id)?.script) }
   }
 

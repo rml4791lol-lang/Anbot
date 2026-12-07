@@ -1332,9 +1332,10 @@ export function install(rt) {
     // What the journal and the question modules need of the runs (workflow-journal.js,
     // workflow-escalate.js): the index row and the live record of a run, its save, a start
     // from a run, and the rules for where a Session may start one.
-    workflowRunEntry: byId,
+    // A run the index dropped may still be in memory because a full view looked at it.
+    workflowRunEntry: entryOf,
     workflowRunRecord: (runId) => {
-      const entry = byId(runId)
+      const entry = entryOf(runId)
       return entry === undefined ? undefined : recordOf(entry)
     },
     workflowRunPersist: persist,

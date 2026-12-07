@@ -279,6 +279,28 @@ test('after a restart the resumed run still shows what it reused, and reads noth
   assert.deepEqual(f.looked, ['c2'])
 })
 
+test('a run only its Session log knows is resumed once that Session showed it', async (t) => {
+  const RUN = randomUUID()
+  const seen = []
+  const host = {}
+  const f = fixture({
+    logs: { chat: [call('c9'), startEvent(RUN, 2, 1000), memberStart(RUN, 1, 'a', 'Read', 'c1', 1100), memberEnd(RUN, 1, 'completed', 1500), memberStart(RUN, 2, 'b', 'Read', 'c2', 1600)] },
+    tools: startingTools(host, seen),
+  })
+  host.f = f
+  writeJournal(f.home, RUN)
+  t.after(f.dispose)
+  // Older than the index: the view reads it from its own chat and offers the resume.
+  const view = await f.rt.workflowRunView(RUN, { sessionId: 'chat' })
+  assert.deepEqual(view.resumable, { ok: true, step: 2, reused: 1 })
+  // The resume finds the same run the view kept, instead of the index only.
+  const started = await f.rt.workflowRunResume({ runId: RUN })
+  assert.deepEqual([started.id, started.status, started.resumedFrom], ['run-1', 'running', RUN])
+  assert.deepEqual(seen.map(item => item.taken), [{ fromRunId: RUN, mode: 'resume', by: 'user' }])
+  const source = await f.rt.workflowRunView(RUN, { sessionId: 'chat' })
+  assert.deepEqual([source.status, source.resumedTo, source.resumable], ['interrupted', 'run-1', { ok: false, reason: 'resumed' }])
+})
+
 test('a resume is refused for a run that cannot be resumed, and stays with the Bot that ran it', async (t) => {
   const off = interrupted({ capabilities: { ...ON, journal: false } })
   t.after(off.f.dispose)
