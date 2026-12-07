@@ -32,7 +32,7 @@
 
 **团队看板 feed。** 写侧一人一文件：每个 Bot 用 `update_team_board` 整份覆盖 `<DSH_ATLAS_STATE_DIR 或 ~/Desktop/Atlas/任务标准规范规则/状态>/board/<bot名>.json`，只动自己那份，别人那份不碰。文件内容是数组（一人多行），单对象也接受（读侧 `Array.isArray ? flatten : [obj]`）；每条 8 键 `bot / kind / what / number / evidence / needs / default / deadline / at`，缺字段存 null，`kind` 只认 `delivery` / `decision` / `blocked`。读侧由宿主提供 `GET /api/bot/team-board.feed.json`（`ROUTE='/api/bot'`，`cache-control: no-store`）：扫目录、按 `at` 倒序、每个 Bot 最多 3 条；坏 JSON 与未知 `kind` 跳过并 `warn`，空目录返回空 feed。外壳成功 `{ ok: true, value: { lines: [...] } }`，失败 `{ ok: false, error }`。浏览器侧尚未消费这条 feed（`client.js` 里 0 处引用），接 UI 属于另一次待批的改动。
 
-## 2. 工具目录（49 个）
+## 2. 工具目录（50 个）
 
 ### 团队
 
@@ -123,6 +123,12 @@
 |---|---|---|---|
 | `workflow_list` | 要看清自己挂了哪些已保存的工作流、各自的参数、来源和内容哈希 | 不要把它当定义编辑器 | 只列挂在这个 Bot 上的定义；项目里或全局的文件在挂载后变了，会写明要重新挂 |
 | `workflow_run` | 任务符合一个已挂载定义的「何时使用」时，按名字在后台启动它 | 不要拿它代替临时 `workflow`；不要运行没挂上的定义 | 只有挂上的定义能启动；模型发起的启动一律过确认卡，卡上写名字、说明、参数、来源和内容哈希；群聊和子代理里没有 |
+
+### 顾问
+
+| 工具 | 何时用 | 何时别用 | 边界 |
+|---|---|---|---|
+| `advisor_adopt` | 照着顾问的意见改完，记下自己采纳了哪几条 | 不要用来请顾问再看一次 | 只在开了顾问的 Bot 里有；意见 id 和零基条目号来自送进这一轮的顾问意见 |
 
 ## 3. 写 Bot instructions 的模板
 

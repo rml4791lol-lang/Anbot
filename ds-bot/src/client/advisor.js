@@ -2,17 +2,14 @@
 // the opinion card on a turn's tail or above the composer, and the notes a look
 // leaves. The host writes the opinions (host/advisor.js); the roster's `advisor`
 // view carries them here, so a card needs no second read of the session log.
-import { createElement as h, Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { createElement as h, Fragment, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { call } from './api.js'
 import { t } from './i18n.js'
 import { Segmented, SPRING_SHAPE, SPRING_TAP, SPRING_POP, spring } from './motion.js'
 import { useAnchoredMenu } from './model-menu.js'
 import { BotMark } from './mark.js'
-import { ChevronDownIcon, CheckIcon, EyeIcon } from './icons.js'
-import { useTurnFacts } from './btw.js'
-import { seqNum } from './btw-model.js'
-import { clock } from '../shared/star-model.js'
+import { ChevronDownIcon, EyeIcon } from './icons.js'
 
 const TRIGGERS = ['plan', 'stage', 'turnEnd', 'failure', 'manual']
 const TRIGGER_KEYS = {
@@ -22,7 +19,7 @@ const TRIGGER_KEYS = {
   failure: 'On failure or when stuck',
   manual: 'When I ask',
 }
-const TRIGGER_LOOKED = {
+export const TRIGGER_LOOKED = {
   plan: 'after a plan was set',
   stage: 'after a stage passed',
   turnEnd: 'before the turn ended',
@@ -31,25 +28,12 @@ const TRIGGER_LOOKED = {
 }
 const SCOPE_LABELS = [['digest', 'Digest'], ['digest-and-changes', '+ Changes'], ['digest-changes-tests', '+ Tests']]
 const DELIVERY_LABELS = [['show', 'Only me'], ['send', 'Also the Bot'], ['block', 'Stop on must']]
-const LEVEL_LABELS = { must: 'Must', suggest: 'Suggest', optional: 'Optional' }
+export const LEVEL_LABELS = { must: 'Must', suggest: 'Suggest', optional: 'Optional' }
 const PER_TURN = [1, 2, 3, 5, 10]
 
 const num = value => (typeof value === 'number' && Number.isFinite(value) ? value : 0)
 const fmt = value => num(value).toLocaleString('en-US')
-const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value)
-const opinionTime = at => clock(at).slice(0, 5)
-
-// The roster's advisor view, or an empty one before the host has answered.
-function opinionsOf(roster) {
-  const opinions = roster?.advisor?.opinions
-  if (!isRecord(opinions)) return []
-  return Object.values(opinions).filter(opinion => isRecord(opinion) && typeof opinion.id === 'string')
-}
-const adoptionOf = (roster, opinionId) => {
-  const list = roster?.advisor?.adoptions?.[opinionId]?.itemIndexes
-  return Array.isArray(list) ? list.filter(index => Number.isInteger(index)) : []
-}
-const targetName = (roster, target) => {
+export const targetName = (roster, target) => {
   if (target === null || target === undefined) return t('Pick a model or Bot')
   if (target.kind === 'bot') return roster?.byId?.[target.id]?.name ?? roster?.bots?.find(bot => bot.id === target.id)?.name ?? target.id
   const served = (roster?.models ?? []).find(model => model.ref === target.id)
@@ -64,7 +48,7 @@ function AdvisorSwitch({ on, label, disabled, onChange }) {
 
 // The saved advisor record and today's use. Every write returns the cleaned record,
 // so the section shows what the host kept rather than what was typed.
-function useAdvisorRecord(bot, roster) {
+function useAdvisorRecord(bot) {
   const [read, setRead] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -135,8 +119,8 @@ function TargetPicker({ bot, roster, target, inherited, disabled, onPick }) {
 // The configuration section: a switch, who advises, the five moments, what it reads,
 // where the notes go, the limits, and today's use. `card` draws it as one settings
 // card; otherwise it sits flat in the details panel.
-export function AdvisorSection({ bot, roster, actions, run, card = false }) {
-  const record = useAdvisorRecord(bot, roster)
+export function AdvisorSection({ bot, roster, card = false }) {
+  const record = useAdvisorRecord(bot)
   const [asking, setAsking] = useState(false)
   const [status, setStatus] = useState(null)
   const readOnly = roster?.readOnly === true
@@ -147,7 +131,6 @@ export function AdvisorSection({ bot, roster, actions, run, card = false }) {
   const on = config?.on === true
   const target = data?.target ?? null
   const inherited = data?.targetSource === 'manager'
-  const effective = data?.effective === true
   const error = record.error
   const busy = record.busy
 
@@ -267,108 +250,8 @@ export function AdvisorNoteLine({ count }) {
 }
 
 // The settings card, with the same section inside it.
-export function AdvisorCard({ bot, roster, actions, run, Card }) {
-  return h(Card, { title: t('Advisor') }, h(AdvisorSection, { bot, roster, actions, run, card: true }))
-}
-
-// One opinion: its level and reason per note, which ones were adopted, and the
-// foot that says how many there are. Adoption is the user's instruction; the host
-// records it and hands the adopted notes to the Bot.
-export function AdvisorCardView({ opinion, sessionId, roster, actions, compact = false }) {
-  const base = adoptionOf(roster, opinion.id)
-  const [adopted, setAdopted] = useState(base)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const key = base.join(',')
-  useEffect(() => { setAdopted(base) }, [key])
-  const botId = opinion.botId ?? roster?.byId?.[sessionId]?.id
-  const target = opinion.advisor
-  const who = target === null || target === undefined ? t('Advisor') : targetName(roster, target)
-  const mark = target?.kind === 'bot' && roster?.byId?.[target.id] !== undefined
-    ? h(BotMark, { bot: roster.byId[target.id], size: 18 })
-    : target === null || target === undefined ? h(EyeIcon) : null
-  const trigger = TRIGGER_LOOKED[opinion.trigger] ?? TRIGGER_LOOKED.manual
-  const items = Array.isArray(opinion.items) ? opinion.items : []
-  const adopt = async (indexes) => {
-    if (busy || botId === undefined) return
-    const next = [...new Set(indexes)].sort((a, b) => a - b)
-    setBusy(true)
-    setError('')
-    try {
-      const result = await call('advisor-adopt', { botId, opinionId: opinion.id, itemIndexes: next })
-      if (Array.isArray(result?.adopted)) setAdopted(result.adopted)
-      else setAdopted(next)
-    } catch (failure) {
-      setError(failure?.message ?? String(failure))
-    } finally {
-      setBusy(false)
-    }
-  }
-  const all = items.length > 0 && adopted.length >= items.length
-  return h('section', { className: 'bt-adv', role: 'region', 'aria-label': `${t('Advisor')} · ${t(trigger)}` },
-    h('div', { className: 'bt-adv-head' },
-      mark === null ? null : h('span', { className: 'bt-adv-mark', 'aria-hidden': true }, mark),
-      h('span', { className: 'bt-adv-who' }, who),
-      h('span', { className: 'bt-adv-when', title: opinion.detail ?? undefined }, t('The advisor looked'), ' · ', t(trigger)),
-      h('time', { className: 'bt-adv-time' }, opinionTime(opinion.at))),
-    opinion.stopped ? h('div', { className: 'bt-adv-stop' }, h('span', { className: 'bt-adv-stop-mark', 'aria-hidden': true }, h(EyeIcon)), t('This turn stopped for you to decide.')) : null,
-    h('ul', { className: 'bt-adv-items' }, items.map((item, index) => {
-      const isAdopted = adopted.includes(index)
-      const reason = opinion.unreadable === true ? t('The advisor’s answer could not be read.') : String(item.reason ?? '')
-      return h('li', { key: index, className: 'bt-adv-item', 'data-level': item.level, 'data-adopted': isAdopted || undefined },
-        h('span', { className: 'bt-adv-lv', 'data-level': item.level }, t(LEVEL_LABELS[item.level] ?? 'Optional')),
-        h('span', { className: 'bt-adv-text' }, reason,
-          item.where === undefined || item.where === '' ? null : h('span', { className: 'bt-adv-where' }, String(item.where))),
-        h('button', {
-          type: 'button', className: 'bt-adv-adopt', 'aria-pressed': isAdopted, disabled: busy || isAdopted,
-          'aria-label': `${isAdopted ? t('Adopted') : t('Adopt')}: ${reason}`,
-          onClick: () => adopt([...adopted, index]),
-        }, isAdopted ? h('span', { className: 'bt-adv-check', 'aria-hidden': true }, h(CheckIcon)) : null, isAdopted ? t('Adopted') : t('Adopt')))
-    })),
-    error !== '' ? h('div', { className: 'bt-adv-error', role: 'alert' }, error) : null,
-    items.length > 0 ? h('div', { className: 'bt-adv-foot' },
-      h('span', { className: 'bt-adv-count' }, all ? t('{count} notes · all adopted', { count: items.length }) : t('{count} notes · {adopted} adopted', { count: items.length, adopted: adopted.length })),
-      all ? null : h('button', { type: 'button', className: 'bt-adv-more', disabled: busy, onClick: () => adopt(items.map((_, index) => index)) }, t('Adopt all'))) : null)
-}
-
-function closedTurn(turns, number) {
-  if (turns === undefined || turns === null || typeof turns.values !== 'function') return undefined
-  for (const location of turns.values()) {
-    if (location?.turn !== number) continue
-    if (seqNum(location?.end) !== undefined) return location
-  }
-  return undefined
-}
-
-// A look on a closed turn sits on that turn's tail, after its rows.
-export function AdvisorTurnTail({ turn: location, sessionId, useRoster, actions }) {
-  const opinions = useRoster(value => value.advisor?.opinions)
-  const roster = useRoster(value => value)
-  const list = useMemo(() => Object.values(isRecord(opinions) ? opinions : {})
-    .filter(opinion => opinion?.sessionId === sessionId && opinion.turn === location?.turn)
-    .sort((a, b) => num(a.at) - num(b.at)), [opinions, sessionId, location?.turn])
-  // A look on an open turn belongs to the dock above the composer; the tail waits until
-  // the turn closes, so the same opinion is never drawn in both places.
-  const facts = useTurnFacts(sessionId, actions, list.length > 0)
-  if (list.length === 0 || closedTurn(facts?.turns, location?.turn) === undefined) return null
-  return h('div', { className: 'bt-adv-stack' }, list.map(opinion => h(AdvisorCardView, { key: opinion.id, opinion, sessionId, roster, actions })))
-}
-
-// A look on a turn that is still open, or one that no closed turn owns, stays by the
-// composer until its turn closes.
-export function AdvisorDock({ sessionId, useRoster, actions }) {
-  const opinions = useRoster(value => value.advisor?.opinions)
-  const roster = useRoster(value => value)
-  const list = useMemo(() => Object.values(isRecord(opinions) ? opinions : {})
-    .filter(opinion => opinion?.sessionId === sessionId)
-    .sort((a, b) => num(a.at) - num(b.at)), [opinions, sessionId])
-  const facts = useTurnFacts(sessionId, actions, list.length > 0)
-  const docked = list.filter(opinion => {
-    if (!Number.isFinite(opinion.turn)) return true
-    return closedTurn(facts?.turns, opinion.turn) === undefined
-  })
-  if (docked.length === 0) return null
-  return h('div', { className: 'bt-adv-stack bt-adv-dock' }, docked.map(opinion => h(AdvisorCardView, { key: opinion.id, opinion, sessionId, roster, actions, compact: true })))
+export function AdvisorCard({ bot, roster, Card }) {
+  return h(Card, { title: t('Advisor') }, h(AdvisorSection, { bot, roster, card: true }))
 }
 
 export const ADVISOR_CSS = `
