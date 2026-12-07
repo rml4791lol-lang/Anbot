@@ -1,6 +1,7 @@
 // Check an installed desktop app that was started with --remote-debugging-port against the
 // Bot state saved before the swap: the same Bots with the same settings, the same groups, the
-// Main Bot's old chat, diagnostics, the update repository, and the GenUI client.
+// Main Bot's old chat, diagnostics, the update repository, and the GenUI client. A setting that
+// is only reported counts the Bots it differs on.
 // Usage: node scripts/verify-install.mjs <debugging port> <saved bot/state.json> [update repository URL]
 // Prints one JSON line of counts and flags; no message text, path or credential.
 import assert from 'node:assert/strict'
@@ -10,7 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 const SETTINGS = ['name', 'role', 'avatar', 'instructions', 'model', 'effort', 'workDir', 'directWorkDir', 'capabilities']
 // A new version's own logic may change a Bot's skill shortlist (ensureLeadSkill adds the lead
-// skill to a Main Bot), so that one is reported, not asserted.
+// skill to a Main Bot), so that one is reported with the number of Bots it differs on, not asserted.
 const REPORTED = ['skillShortlist']
 const [port, savedFile, repository = 'https://github.com/rml4791lol-lang/Anbot'] = process.argv.slice(2)
 if (!/^\d+$/u.test(port ?? '') || savedFile === undefined) {
@@ -60,7 +61,9 @@ try {
       assert.ok(JSON.stringify(live.get(id)[field]) === JSON.stringify(bot[field]), `A Bot's ${field} did not survive the update`)
     }
   }
-  const changed = REPORTED.filter(field => Object.entries(saved.bots).some(([id, bot]) => JSON.stringify(live.get(id)[field]) !== JSON.stringify(bot[field])))
+  const changed = Object.fromEntries(REPORTED
+    .map(field => [field, Object.entries(saved.bots).filter(([id, bot]) => JSON.stringify(live.get(id)[field]) !== JSON.stringify(bot[field])).length])
+    .filter(([, bots]) => bots > 0))
   const history = (await api('chat', { botId: state.mainBotId })).value?.items ?? []
   assert.ok(history.some(row => row.kind === 'user'), 'The Main Bot chat did not open')
   assert.ok((await api('diagnostics')).ok, 'Diagnostics did not answer')
@@ -68,7 +71,7 @@ try {
   assert.equal(update?.repoUrl, repository, 'The update repository changed')
   const genui = await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('genui')))
   console.log(JSON.stringify({
-    bots: state.bots.length, groups: state.rooms.length, settingsKept: true, changedByTheNewVersion: changed, historyOpened: true,
+    bots: state.bots.length, groups: state.rooms.length, settingsKept: true, changedSettings: changed, historyOpened: true,
     diagnostics: true, updateRepository: update.repoUrl, genuiLoaded: genui, activeTurns: Object.keys(state.work?.turns ?? {}).length,
   }))
 } finally {
