@@ -68,10 +68,14 @@ export const SECTION_COLORS = ['blue', 'orange', 'green', 'violet', 'rose']
 // are ordinary root Sessions, so the team tools must not be offered to them.
 export const AGENT_NAME = 'DSH Agent'
 export const AGENT_SESSION_TITLE_MAX = 80
+// The team tools that exist only while their Workflow engine capability is on: the module
+// behind each adds it to the team's tools when the engine says it has that capability, and
+// removes it when it does not (as `read_document` follows DeepSeek OCR).
+export const ENGINE_TOOLS = ['workflow_resume', 'workflow_answer', 'workflow_fill_hole']
 // Every tool this plugin defines for Bot Sessions; tools.js registers them in
 // each Bot session's own scope. `read_browser` only exists in the Desktop
-// profile, and `read_document` only while DeepSeek OCR is on, so the list
-// served to one session can be shorter.
+// profile, `read_document` only while DeepSeek OCR is on, and ENGINE_TOOLS only
+// while their engine capability is on, so the list served to one session can be shorter.
 export const TEAM_TOOLS = [
   'list_bots', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'update_bot', 'list_bot_models',
   'create_group', 'update_group', 'delete_group', 'group_todo', 'post_to_group', 'ask_user', 'show_view', 'prepare_ds_bot_issue',
@@ -80,7 +84,7 @@ export const TEAM_TOOLS = [
   'read_knowledge',
   'list_capabilities', 'save_capability', 'delete_capability',
   'attach_capability', 'detach_capability', 'use_pack', 'drop_pack', 'group_goal', 'group_task', 'lead_goal', 'list_connectors', 'request_connector',
-  'task_start', 'task_send', 'task_stop', 'task_list', 'task_read', 'workflow_run', 'workflow_list', 'advisor_adopt',
+  'task_start', 'task_send', 'task_stop', 'task_list', 'task_read', 'workflow_run', 'workflow_list', 'advisor_adopt', ...ENGINE_TOOLS,
 ]
 // Team-meta, memory, bookkeeping and status-inspection tools do not count as external
 // work progress when checking Bot-to-Bot or group ping-pong loops.

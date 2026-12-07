@@ -165,6 +165,15 @@ describe('goalPatch', () => {
     }
   })
 
+  test('the engine row turns on the capabilities that have their behavior', () => {
+    // A switch without behavior stays off: a schema that is registered costs context.
+    assert.deepEqual(engineRow(), {
+      id: 'workflow-engine',
+      name: ENGINE,
+      config: { journal: true, resume: true, escalate: true, holes: true, world: false, report: false, budget: true },
+    })
+  })
+
   test('the default overlay leaves the engine row unmounted', () => {
     const standard = goalPatch(track()).find(row => row.id === 'preset-standard')
     assert.equal(countEngineRows(standard.config.plugins, ENGINE), 0)

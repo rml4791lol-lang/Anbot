@@ -5,7 +5,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { readAvatar } from './avatar.js'
 import { INBOX_READ_MAX } from './inbox.js'
 import { writeTeamBoard } from './team-board-feed.js'
-import { CATALOG_PACK_TOOLS, COLORS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
+import { CATALOG_PACK_TOOLS, COLORS, ENGINE_TOOLS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
 import { WORKFLOW_LIST_TOOL, WORKFLOW_RUN_TOOL } from './workflow-runs.js'
 import { within } from './folders.js'
 import { missingFileRefs } from './claims.js'
@@ -1885,10 +1885,12 @@ export function install(rt) {
       for (const name of CATALOG_PACK_TOOLS) hidden.add(name)
     }
     // Running a workflow by name follows the workflow tool: own chat or a background task
-    // outside a group, never a group round.
+    // outside a group, never a group round. So do the engine's own tools (resuming a run,
+    // answering its questions), which belong to the Bot that ran the workflow.
     if (workflowInGroup(id)) {
       hidden.add('workflow_run')
       hidden.add('workflow_list')
+      for (const name of ENGINE_TOOLS) hidden.add(name)
     }
     // The adoption tool belongs to a Bot that has an advisor, and only to it.
     if (!rt.advisorAdvised?.(rt.selfOf(id))) hidden.add('advisor_adopt')
@@ -2437,7 +2439,7 @@ export function install(rt) {
     const target = exec.arguments?.target
     if (SCHEDULE_TARGET_TOOLS.includes(exec.name) && target !== undefined && target !== 'this_session') return SCHEDULE_TARGET_REFUSAL
     if (exec.name === 'workflow' && hiddenSessionTools(exec.agent.id).has('workflow')) return WORKFLOW_IN_GROUP
-    if ((exec.name === 'workflow_run' || exec.name === 'workflow_list') && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
+    if ((exec.name === 'workflow_run' || exec.name === 'workflow_list' || ENGINE_TOOLS.includes(exec.name)) && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
     return DELEGATION_TOOLS.includes(exec.name) ? DELEGATION_REFUSAL : undefined
   })
   // Creation waits for this listener, so the Agent's first step already lacks the tool.

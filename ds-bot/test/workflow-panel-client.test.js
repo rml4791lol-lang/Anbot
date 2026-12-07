@@ -420,6 +420,35 @@ test('the save dialog handles name collisions and saved workflows can be run or 
   assert.equal(panel.$('.bt-rp-saved'), null)
 })
 
+test('the run detail says from which step it resumed, what it asked and filled, and offers the resume', async (t) => {
+  const stopped = {
+    ...RUN, id: 'run-resume-detail', status: 'interrupted', resumedFrom: 'run-before', resumedStep: 2,
+    resumable: { ok: true, step: 2, reused: 1 },
+    holes: [{ name: 'plan', prompt: 'Write the plan from the notes', state: 'filled' }],
+    questions: [
+      { questionId: 'q1', seq: 2, label: 'b', question: 'Which file is the source?', evidence: 'Two files match the name.', state: 'answered', answer: 'Use notes/a.md.' },
+      { questionId: 'q2', seq: 3, label: 'c', question: 'Anything else?', evidence: 'none', state: 'timeout' },
+    ],
+  }
+  answers.set('run-resume-detail', stopped)
+  const resumed = []
+  const view = await mount(h(RunSurface, {
+    surface: { surface: 'detail', runId: 'run-resume-detail', sessionId: 's1' }, runs: [], roster,
+    actions: { closeRunSurface() {}, workflowResume: (...args) => resumed.push(args), workflowAgain() {} },
+  }))
+  t.after(view.unmount)
+  assert.equal(textOf(view.$('.bt-rp-resume')), 'Resumed from step 2')
+  assert.deepEqual(texts(view, '.bt-rp-ask-k'), ['Hole “plan”', 'b', 'c'])
+  assert.deepEqual(texts(view, '.bt-rp-ask-s'), ['Filled', 'Answered', 'No answer'])
+  const asks = texts(view, '.bt-rp-ask').join('|')
+  assert.match(asks, /Write the plan from the notes/)
+  assert.match(asks, /Use notes\/a\.md\./)
+  const resume = view.$$('.bt-rd-foot button').find(button => textOf(button) === 'Resume')
+  assert.ok(resume, 'the detail does not offer the resume')
+  await view.click(resume)
+  assert.deepEqual(resumed, [['run-resume-detail', 's1']])
+})
+
 test('the save dialog starts from the run budget, saves an edited one, and clears it when left empty', async (t) => {
   answers.set('run-budget', { ...RUN, id: 'run-budget', budget: 50_000, used: 34_300, script: 'return 1' })
   const saveCalls = []

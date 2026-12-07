@@ -45,9 +45,12 @@
 | workflow definition | 工作流定义 | 存下来的 `.wf.js`：头部是元数据（含 `params`），正文是脚本；三处作用域随产品、项目、全局 | `ds-bot/src/host/workflow-definitions.js`；`ds-bot/workflows/<专业预设>/<id>.wf.js`（随产品）、`<Bot 工作文件夹>/.anbot/workflows/<id>.wf.js`（项目）、`<Anbot 数据目录>/workflows/<id>.wf.js`（全局）；设计说明 §6、§8 |
 | workflow mount | 工作流挂载 | Bot 记录上的一条：哪个定义、来源、名称、常驻或清单、挂载时的内容哈希；项目里或全局的文件变了就失效，随产品的按包版本绑定 | Bot 的 `workflowMounts`（`ds-bot/src/host/workflow-runs.js`）；`docs/design/data-contract.md` 的 Workflow mount；设计说明 §6 |
 | workflow source | 工作流来源 | 定义所在的作用域之一：`product`（随产品的配方，只读）、`project`（Bot 工作文件夹或团队工作区）、`global`（Anbot 数据目录）；同名按 随产品 → 项目 → 全局 取；界面写作 Product / Project / Global（随产品 / 项目里 / 全局的） | `ds-bot/src/host/workflow-definitions.js` 的 `definitionScopes`；设计说明 §6 |
-| journal | 执行日志 | 引擎的只追加执行日志，用于续跑和复用成员 | `docs/plans/2026-12-02-workflow-plugins.md` §3；`<Anbot 数据目录>/workflow-journal/<运行 id>.jsonl`；还没接 |
+| journal | 执行日志 | 引擎的只追加执行日志，用于续跑和复用成员；每条记录带 sha256 并链着前一条 | `docs/plans/2026-12-02-workflow-plugins.md` §3；`<Anbot 数据目录>/workflow-journal/<运行 id>.jsonl`；`ds-bot/src/workflow-engine/journal.js`（#68） |
+| resume | 续跑 | 从一个运行的日志里最后完成的边界起一个新的运行；已完成的子代理直接复用，不重做 | `resumedFrom` / `resumedStep` / `reusedSeqs`（`ds-bot/src/host/workflow-journal.js`）；`workflow_resume` 工具；界面「Resume / 续跑」（#68） |
+| escalate | 提问 | 运行中的子代理向跑这个工作流的 Bot 提问，等它回答；只停这一个子代理的这一次任务 | `escalate` 工具（`ds-bot/src/workflow-engine/index.js`）；`workflow_answer`（`ds-bot/src/host/workflow-escalate.js`）；设计说明 §4（#69） |
+| hole | 洞（补写） | 脚本里留的空，运行停在那里等 Bot 补写代码；只能停在被用户确认过的字面量调用处 | `hole()` 全局与 `literalHoles`（`ds-bot/src/workflow-engine/holes.js`）；`workflow_fill_hole`（`ds-bot/src/host/workflow-escalate.js`）；设计说明 §4（#69） |
 | workflow engine | 工作流引擎 | 实现 DSH `workflowEngine` 接口的一个插件；Anbot 的引擎是 `ds-bot` 包的第二入口，与基础引擎逐项对等后再加能力 | `ds-bot/workflow-engine.js`、`ds-bot/src/workflow-engine/`；设计说明 `2026-12-02-workflow-plugins.md` §1–§2；登记接口 `workflow-engine`（`ds-bot/src/host/workflow-engine-registry.js`） |
-| capability switch | 能力开关 | 引擎行配置里的七个布尔键，全队一级、下次启动生效；能力随它的切片上线时默认开启，本切片只有位置 | `ENGINE_SWITCHES`（`ds-bot/src/workflow-engine/index.js`）；`ds-bot/workflow-engine.js` 的 `config`；设计说明 §1、§8 |
+| capability switch | 能力开关 | 引擎行配置里的七个布尔键，全队一级、下次启动生效；能力随它的切片上线时默认开启；journal、resume、escalate、holes、budget 已有行为，world、report 只有位置 | `ENGINE_SWITCHES`（`ds-bot/src/workflow-engine/index.js`）；`ds-bot/workflow-engine.js` 的 `config`；设计说明 §1、§8 |
 | budget | 预算 | 一次运行或一张工单的用量上限 | 工作流 §9；`ds-bot/src/host/workflow-budget.js`；工单见 `docs/plans/2026-12-02-superagent-architecture.md` §2；工作流部分已有（#74），工单部分还没接（#81） |
 | scheduled task | 定时任务 | DSH 的 `schedule` 服务按时间把一条提示送进会话的任务 | `ds-bot/src/host/schedules.js`；`docs/plans/2026-12-01-workflow-runs.md` 的定时绑定另见工作流 §6 |
 | session star map | 会话星图 | 一场会话的星图：主干是请求和步骤，星是去过的地方；显示「现在」 | #110；`ds-bot/src/client/star-map.js`、`star-page.js`、`star-view.js`；`ds-bot/src/shared/star-model.js`、`star-trace.js`；`ds-bot/src/host/star-events.js` |

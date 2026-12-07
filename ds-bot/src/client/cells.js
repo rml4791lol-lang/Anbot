@@ -13,7 +13,7 @@ import { AnsweredReply, ClosedView, WidgetCell } from './widget-cell.js'
 import { SecretToolCell } from './secret-card.js'
 import { ConnectorToolCell, MailToolCell } from './connectors.js'
 import { HandoffCall } from './handoff-card.js'
-import { WorkflowReviewCell, WorkflowRunReviewCell } from './workflow-run.js'
+import { WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell } from './workflow-run.js'
 import { AppAccessCall, ComputerCallRow, ComputerHandoffCall } from './computer.js'
 import { mdLabels, t } from './i18n.js'
 import { call } from './api.js'
@@ -901,6 +901,11 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
       if (source.role === 'report') {
         return h(GroupEvent, { prefix: t('Replies from'), room: roster.roomsById[source.roomId], name: t('a group chat'), roster, actions })
       }
+      // A workflow's subagent asks its Bot, or the script waits for a hole: the card says
+      // what waits, and the Bot's answer or fill is its own tool call below.
+      if (source.role === 'question' || source.role === 'hole') {
+        return h(WorkflowAskCard, { ask: source.role === 'hole' ? source.workflowHole : source.workflowQuestion, sessionId, actions })
+      }
       // A request carried on keeps its role, but its message line was shown already.
       if (source.role === 'resume' || source.resumed === true) return h('div', { className: 'bt-event' }, t('Picked up its work after a restart'))
       if (source.role === 'retry' || source.retried === true) return h('div', { className: 'bt-event' }, t('Asked to make the tool call it wrote as text'))
@@ -1099,6 +1104,9 @@ function toolActivity(name, arg, findBot, self) {
     case 'read_own_chat': return { label: t('Looking back through the chat'), state: 'searching' }
     case 'workflow':
     case 'workflow_run': return { label: t('Running a workflow'), state: 'working' }
+    case 'workflow_resume': return { label: t('Resuming a workflow'), state: 'working' }
+    case 'workflow_answer': return { label: t('Answering a workflow question'), state: 'sending' }
+    case 'workflow_fill_hole': return { label: t('Filling a workflow hole'), state: 'working' }
     case 'bot_remember':
     case 'remember': return { label: t('Saving to memory'), state: 'working' }
     case 'bot_forget':

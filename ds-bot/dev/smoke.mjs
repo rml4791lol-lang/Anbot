@@ -6,6 +6,9 @@
 //
 //   CONTEXT_WINDOW=100000 CHECK_RATIO=0.45 dev/bench.sh smoke 3096 8796 reset && node dev/smoke.mjs smoke 3096
 //
+// The bench defaults to the Anbot workflow engine with the journal, resume, questions and
+// holes on; `ENGINE=ptc` keeps DSH's base engine and cannot run the workflow steps.
+//
 // `--out <file>` writes a normalized transcript (names instead of ids, sorted where the
 // order depends on timing), so two runs, before and after a refactor, can be diffed.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -13,7 +16,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelsFor } from '../src/client/agent-routes.js'
-import { SURVEY } from './workflow-scripts.mjs'
+import { HOLEY, SURVEY } from './workflow-scripts.mjs'
 
 const [name, port, ...rest] = process.argv.slice(2)
 if (!name || !port) {
@@ -166,6 +169,16 @@ const send = (sessionId, text) => api('send', { sessionId, text })
 const chief = () => botNamed('Chief')
 
 let models = []
+// The workflow steps exercise the engine's journal, resume, questions and holes, which
+// the base engine lacks. A bench started with ENGINE=ptc would fail them with messages
+// that read like product bugs, so say what is wrong before any step runs.
+const engine = (await api('workflow-engine')).engine
+const engineNeed = ['journal', 'resume', 'escalate', 'holes']
+if (engine?.name !== 'ds-bot/workflow-engine' || engineNeed.some(name => engine.capabilities?.[name] !== true)) {
+  const runs = engine === null ? 'no workflow engine' : `${engine.name} (${JSON.stringify(engine.capabilities)})`
+  console.error(`smoke: this bench runs ${runs}; start it with ENGINE=anbot (the default) to run the workflow steps`)
+  process.exit(2)
+}
 await step('bootstrap: Chief takes a model by itself and holds no greeting', () => api('state'), (value, calls) => {
   const current = state()
   const bots = Object.values(current.bots)
@@ -716,6 +729,7 @@ const shapeOf = view => view?.phases.map(phase => [phase.title, phase.state, pha
 const saidLine = (calls, pattern) => calls.some(call => (call.out ?? []).some(block => block.type === 'text' && pattern.test(block.text)))
 
 let survey
+let longStopped
 await step('a workflow the Bot starts waits for the user, then runs in the background once approved', async () => {
   await send(chief().id, '跑工作流')
   const approval = await awaitApproval()
@@ -779,6 +793,7 @@ await step('the user stops a running workflow: the chat stayed free and a stoppe
   const keptView = kept === undefined ? null : await runViewOf(kept)
   const stopped = running === undefined ? null : await api('workflow-run-cancel', { runId: running.id }).catch(error => ({ error: error.message }))
   const settled = running === undefined ? undefined : await runUntil(run => run.id === running.id && run.status !== 'running')
+  longStopped = settled
   const again = settled === undefined ? '' : await api('workflow-run-cancel', { runId: settled.id }).then(() => '', error => error.message)
   return { running, replied: replied === undefined ? undefined : { session: replied.session, last: replied.last }, chatSession, during, turnStopped, kept, cut: (keptView?.phases ?? []).flatMap(phase => phase.members).filter(member => member.state === 'cancelled' || member.state === 'failed').length, stopped, settled, again, view: settled ? await runViewOf(settled) : null }
 }, ({ running, replied, chatSession, during, turnStopped, kept, cut, stopped, settled, again, view }) => {
@@ -792,6 +807,54 @@ await step('the user stops a running workflow: the chat stayed free and a stoppe
     ?? expect(settled?.status === 'cancelled', `the stopped run is ${JSON.stringify(settled)}`)
     ?? expect(shapeOf(view).startsWith('Steps,interrupted,') && members.length >= 3 && members.every(member => member.state === 'completed' || member.state === 'cancelled') && members.some(member => member.state === 'completed'), `what finished did not stay: ${JSON.stringify(members.map(member => [member.label, member.state]))}`)
     ?? expect(/already ended/.test(again), `stopping twice answered ${again}`)
+})
+
+await step('a stopped workflow run resumes from its journal without starting the subagents that completed', async () => {
+  const before = longStopped === undefined ? null : await runViewOf(longStopped)
+  if (before === null) return { before }
+  const completed = before.phases.flatMap(phase => phase.members).filter(member => member.state === 'completed').length
+  const started = await api('workflow-run-resume', { runId: longStopped.id, sessionId: chiefSession() })
+  const running = await runUntil(run => run.id === started.id && run.agents >= completed + 2, 30_000)
+  const view = running === undefined ? null : await runViewOf(running)
+  await api('workflow-run-cancel', { runId: started.id }).catch(() => {})
+  const settled = await runUntil(run => run.id === started.id && run.status !== 'running')
+  const source = await runViewOf(longStopped)
+  return { before, completed, started, running, view, settled, source }
+}, ({ before, completed, started, running, view, settled, source }) => {
+  const reused = (view?.phases ?? []).flatMap(phase => phase.members).filter(member => member.reused === true)
+  const reusedSeqs = [...reused].map(member => member.seq).sort((a, b) => a - b)
+  return expect(before !== null && completed >= 2, `the stopped run kept ${completed} completed members`)
+    ?? expect(started?.id !== undefined && started.id !== longStopped?.id, `no resumed run: ${JSON.stringify(started)}`)
+    ?? expect(started.resumedFrom === longStopped.id && started.resumedStep === completed + 1, `resume registration ${JSON.stringify(started)}`)
+    ?? expect(running !== undefined && running.agents >= completed + 2, `the resumed run did not go on: ${JSON.stringify(running)}`)
+    ?? expect(reused.length >= 2 && reused.every(member => member.state === 'completed'), `reused members ${JSON.stringify(reused.map(member => [member.label, member.state]))}`)
+    ?? expect(JSON.stringify(view?.reusedSeqs ?? []) === JSON.stringify(reusedSeqs), `reusedSeqs ${JSON.stringify(view?.reusedSeqs)} vs ${JSON.stringify(reusedSeqs)}`)
+    ?? expect(source?.status === 'cancelled' && source.resumedTo === started.id, `the source row ${JSON.stringify(source && { status: source.status, resumedTo: source.resumedTo })}`)
+    ?? expect(settled?.status === 'cancelled' || settled?.status === 'completed', `the resumed run did not stop: ${JSON.stringify(settled)}`)
+})
+
+await step('a workflow fills a hole and answers a child through its Bot, and the run completes', async () => {
+  // Anbot runs workflows in the background only, so the order carries the flag the
+  // foreground step proves is required.
+  await send(chief().id, workflowOrder('smoke-hole', HOLEY.script, HOLEY.meta.phases, { run_in_background: true }))
+  const approval = await awaitApproval()
+  if (!approval) return { approval }
+  await api('approval-answer', { id: approval.id, choice: 'allow' })
+  const holeRun = await runUntil(run => run.name === 'smoke-hole' && run.status === 'running', 20_000)
+  // The Bot gets the hole and the question as cards in its own chat and calls its tools.
+  const settled = await runUntil(run => run.id === holeRun?.id && run.status !== 'running', 60_000)
+  return { approval, holeRun, settled, view: settled ? await runViewOf(settled) : null, calls: mockLog() }
+}, ({ approval, holeRun, settled, view, calls }) => {
+  const callsWith = name => calls.filter(call => (call.out ?? []).some(block => block.type === 'tool_use' && block.name === name))
+  const holes = view?.holes ?? []
+  const questions = view?.questions ?? []
+  return expect(approval !== undefined, 'no approval for the hole workflow')
+    ?? expect(holeRun?.status === 'running', `the holey run did not start: ${JSON.stringify(holeRun)}`)
+    ?? expect(settled?.status === 'completed', `the holey run did not complete: ${JSON.stringify(settled)}`)
+    ?? expect(callsWith('workflow_fill_hole').length === 1 && callsWith('workflow_answer').length === 1, `fill ${callsWith('workflow_fill_hole').length}, answer ${callsWith('workflow_answer').length}`)
+    ?? expect(holes.length === 1 && holes[0].name === 'plan' && holes[0].state === 'filled', `holes ${JSON.stringify(holes)}`)
+    ?? expect(questions.length === 1 && questions[0].state === 'answered' && questions[0].answer === 'Use notes/a.md.', `questions ${JSON.stringify(questions)}`)
+    ?? expect(view.agents.started === 3, `agents ${JSON.stringify(view.agents)}`)
 })
 
 await step('running a finished workflow again starts the same script without asking', async () => {

@@ -173,3 +173,15 @@ test('a plain first message is answered as plain, whatever the first-step contex
     assert.deepEqual(out.tools, [])
   }
 })
+
+// A workflow order carries the child's prompt inside its script. The order is not the
+// child's own turn, so it still starts the workflow; only the child's message asks its Bot.
+test('a workflow order whose script asks its Bot still starts the workflow', async (t) => {
+  const url = await startMock(t)
+  const script = "const check = await agent('ask your Bot before the draft', { label: 'check' })"
+  const order = `调用 workflow ${JSON.stringify({ script, meta: { name: 'smoke-hole', description: 'Smoke workflow smoke-hole', phases: [{ title: 'Read' }] } })}`
+  const started = await call(url, [{ role: 'user', content: order }], ['workflow', 'escalate'])
+  assert.deepEqual(started.tools.map(used => used.name), ['workflow'])
+  const child = await call(url, [{ role: 'user', content: 'ask your Bot before the draft' }], ['workflow', 'escalate'])
+  assert.deepEqual(child.tools.map(used => used.name), ['escalate'])
+})
