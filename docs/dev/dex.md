@@ -2,8 +2,10 @@
 
 The dex is a DSH main panel (`main` slot, key `dex`) over the host's growth read model: every
 Bot as a card wall or roster, the chosen Bot in a detail column, evidence drill-down, and the
-one writable field, the remark. The design is `docs/plans/2026-12-03-evolution-and-grades.md`
-§2, §3, §6, §8; the shapes are `docs/design/data-contract.md`, Evidence, Grade and Dex.
+one writable field, the remark. The detail is the whole record (#157): identity, grade and
+evidence, tags, loadout, form, lineage, quotes, entry and evolution offers. The design is
+`docs/plans/2026-12-03-evolution-and-grades.md` §2, §3, §6, §8; the shapes are
+`docs/design/data-contract.md`, Evidence, Grade and Dex.
 
 ## Run it
 ```sh
@@ -29,6 +31,16 @@ A change to `index.js` or `src/host/` also runs the smoke bench from AGENTS.md.
   `source:unit` (`handoff:<work>`, `goal:<goal>:<stage>:<task>`, `run:<run>`); a set built from
   every evidence file on first write stops a second write of the same id, including after a
   restart. `growthEvidence.rowsForBot` reads and caches files by size and mtime.
+- `src/host/dex-detail.js` — what the record already answers, derived on every read and
+  never stored: `originOf` (a local-agent route is `native`, everything else `custom`;
+  nothing records a built-in or market Bot), `formOf`/`lineageOf` (a Bot with no evolution
+  is in its base form, named after itself), `tagsOf` (fixed category, earned tags, remark),
+  `earnedTagsOf` (a run of `FIRST_PASS_MIN` units at the end of the counted evidence that
+  passed first time; a row with no first-pass item is not a break), `quoteOf` (the first
+  sentence of the newest assistant line in the Bot's own chat, from `rt.chatTail`; a user
+  line or a code block is no quote) and `entryOf` (an English source template built from
+  role, grade and evidence count, which the view fills and translates). The forms ledger
+  (design §4, §8) has no writer, so nothing extends the lineage yet.
 - `src/host/growth-dex.js` — the read model. Every call derives the card, detail and drill-down
   from `state.bots` and the evidence ledger; nothing is stored. `dexNo` is written at creation
   (`roster.js`) and migrated in `store.js` in createdAt order; a deleted number is never reused.
@@ -63,9 +75,15 @@ A change to `index.js` or `src/host/` also runs the smoke bench from AGENTS.md.
   prediction, reference). A dimension with no applicable samples says `Nothing applied`.
 - Remark: posts `dex-remark` on blur or Enter, shows the new text at once, and rolls back with
   a note when the call fails (including `bot/read-only`).
-- No source, no picture: title, origin, form, shiny, evolve marker, quote, lineage and entry
-  text are not drawn; the form section says `Not yet`. A zero-sample F says it has no samples
-  and prints the first stretch from `next`.
+- Sourced blocks: the identity carries the role, tier, origin and status (a native Bot's
+  `avatar.persona` is sent but the persona asset is not drawn yet); tags are split into
+  fixed, earned (the host template filled with its count) and remark; loadout; form (the
+  current form's face and the `Figure` line says `Not yet`); lineage (the builder and the
+  Bots it built come from the roster's `createdBy`, the first form says it has not evolved);
+  quotes by occasion; the entry fills the host template with the record's facts. `title`,
+  `shiny`, `offers` and the figure manifest have no source, so no title or star is drawn and
+  the evolution block says `No evolution offer right now`. A zero-sample F says it has no
+  samples and prints the first stretch from `next`.
 - Selection: the chosen Bot is shown only by the detail column. The card keeps `aria-pressed`
   for assistive tech but has no selected outline, border or fill; the roster row has no
   selected style. `DEX_CSS` is asserted to carry no `[aria-pressed]`/`[aria-current]` rule for
@@ -84,10 +102,11 @@ All go through `POST /api/bot`, answered by `channel.js`; the three reads are in
 | `dex-evidence` | `{id, page?, pageSize?}` | `Evidence[]`, newest first, page 0-based, 20 per page (max 100) |
 | `dex-remark` | `{id, text}` | `null`; empty text clears; at most 200 characters |
 
-Unsourced fields are `title: ''`, `origin: null`, `figure: null`, `form: null`, `shiny: false`,
-`offers: []`, `lineage: []`, `quotes: []`, `entry: ''`, no `quote`. `dex-evidence` returns the
-contract's fields only; the host's `model` is stripped. A read-only window serves the three
-reads and refuses `dex-remark` with `bot/read-only`.
+Unsourced fields are `title: ''`, `figure: null`, `shiny: false`, `offers: []`. `quote` is
+the newest answer's first sentence or `null`; `lineage` is one base record; `quotes` holds
+that answer as one `complete` quote when there is one; `entry` is the host's English source
+template. `dex-evidence` returns the contract's fields only; the host's `model` is stripped.
+A read-only window serves the three reads and refuses `dex-remark` with `bot/read-only`.
 
 ## How it is verified
 - `test/growth-grade.test.js` — every row of the design note's simulation table and the
@@ -99,13 +118,17 @@ reads and refuses `dex-remark` with `bot/read-only`.
 - `test/growth-dex.test.js` — card fields and unsourced nulls, detail, page order, model
   reset and `modelChangedAt`, remark save/clear and the 200-character limit, not-found,
   a read-only window, working status, dexNo on create/delete, hidden and archived listing,
-  category search, run-only and no-check hand-offs, the state grade payload and the
-  unchanged-poll grade refresh without a save.
+  category search, run-only and no-check hand-offs, the state grade payload, the unchanged-poll
+  grade refresh without a save, the entry template, and the newest answer as the quote.
+- `test/dex-detail.test.js` — origin, the earned-tag run and its breaks, the base form and
+  lineage, quote extraction (first sentence, clipping, a user line and a code block give
+  none), the entry templates, and that every engine persona is an approved live persona.
 - `test/dex-model.test.js` — contract shaping, defaults, filters, counts, sorting, evidence facts,
-  empty answers.
+  empty answers, offers and branches, figure, quotes and lineage records.
 - `test/dex-view.test.js` — a fixed host through a stubbed `fetch`; cards, filters, search
   payloads, detail, zero-sample F, evidence pages (0-based), remark write and rollback, roster
-  sort, and the no-selection-frame assertions on `DEX_CSS`.
+  sort, the detail blocks and their order (tags, loadout, form, lineage, quotes, entry,
+  evolution), and the no-selection-frame assertions on `DEX_CSS`.
 - `test/sidebar-pyramid.test.js` — the entry sits between Automation and Plugins, opens the `dex`
   panel and is current while it is open.
 
@@ -119,6 +142,12 @@ reads and refuses `dex-remark` with `bot/read-only`.
   hand or the set cannot see it until the next process.
 - A read-only window migrates dexNo/remark in memory but cannot save it; the next writing host
   persists the numbers. Do not assign numbers in the read model.
+- The quote comes from `rt.chatTail`, which fills on first read and is kept per session/event.
+  The first answer after a reload may therefore carry no quote; the next poll or selection
+  has it. `chatTail` keeps `kind` and `seq` for this; do not trim them to `preview`/`lastAt`.
+- The entry is an English source template, translated by the view like an earned tag. A new
+  template needs its keys in `i18n.js` and every `locales/` file; the values come from the
+  record, not from the host sentence.
 - The dex number is taken before the Bot record is saved; a failed creation leaves a gap, which
   is intended: numbers are not reused.
 - `client.js` is generated. Edit `src/client/`, run `npm run build`, and commit both; the
@@ -151,3 +180,13 @@ dark), `app-dex-evidence.png` (the evidence list with one record expanded), `app
 (the roster layout), `app-dex-empty-dim.png` (宇航员 with completion samples and `没有适用的样本`
 on fit), `proto-dex.png` (the confirmed prototype rendered from
 `docs/design/desktop-prototype/desktop-prototype.html#page=dex`).
+
+The #157 detail pictures were taken on the mock bench (`dev/bench.sh g5 3301 9301`) with the same
+roster: 1320×860 light and dark, the detail scrolled to the record (`-dark-record.png`, quotes and
+entry), and 508×860 for the desktop's minimum width (`-narrow.png`). The quote is 工程师's newest
+own-chat answer; the entry is built from its role, grade and three evidence rows.
+`app-dex-detail-empty.png` is 画师 (zero samples), `app-dex-detail-flagship.png` Chief's family line,
+and `app-dex-detail-capped.png` / `-capped-evidence.png` 宇航员, whose fit bound caps the grade at
+E. Measured on the bench: at 1320 the detail column is 320px and the page has no horizontal
+overflow; at 508 the head wraps to two rows and `.bt-dex`, the body and the document all have the
+same scroll width as their width.

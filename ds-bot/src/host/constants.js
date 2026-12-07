@@ -77,6 +77,7 @@ export const TEAM_TOOLS = [
   'create_group', 'update_group', 'delete_group', 'group_todo', 'post_to_group', 'ask_user', 'show_view', 'prepare_ds_bot_issue',
   'request_secret', 'list_secrets', 'group_relay', 'read_own_chat',
   'read_group_chat', 'read_inbox', 'update_team_board', 'bot_remember', 'bot_forget', 'bot_recall', 'record_project_change', 'read_browser', 'read_document',
+  'read_knowledge',
   'list_capabilities', 'save_capability', 'delete_capability',
   'attach_capability', 'detach_capability', 'use_pack', 'drop_pack', 'group_goal', 'group_task', 'lead_goal', 'list_connectors', 'request_connector',
   'task_start', 'task_send', 'task_stop', 'task_list', 'task_read', 'workflow_run', 'workflow_list',
@@ -88,7 +89,7 @@ export const NON_WORK_TOOLS = new Set([
   'list_bots', 'list_bot_models', 'post_to_group', 'group_relay',
   'bot_remember', 'bot_forget', 'bot_recall', 'remember', 'forget', 'recall',
   'read_own_chat', 'read_group_chat', 'task_list', 'task_read',
-  'list_secrets', 'list_capabilities', 'list_connectors',
+  'list_secrets', 'list_capabilities', 'list_connectors', 'read_knowledge',
 ])
 export const isWorkTool = name => typeof name === 'string' && name !== '' && !NON_WORK_TOOLS.has(name)
 

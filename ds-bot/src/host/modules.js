@@ -4,12 +4,12 @@
 // The host serves no display text: the client owns the names and descriptions, keyed by id.
 import { own } from './store.js'
 
-// `plugin` names what provides the module's tool, or null while nothing does. Only the
-// plugin's own sites view is real today; the other tools are not built.
+// `plugin` names what provides the module's tool. The plugin's own sites view and
+// knowledge base are real today; the other tools are not built.
 export const MODULES = [
   { id: 'desk', plugin: null },
   { id: 'files', plugin: null },
-  { id: 'notes', plugin: null },
+  { id: 'notes', plugin: 'builtin:notes' },
   { id: 'sites', plugin: 'builtin:sites' },
   { id: 'video', plugin: null },
   { id: 'board', plugin: null },
@@ -36,6 +36,12 @@ const LINES = {
     const counts = directory?.counts ?? {}
     if ((counts.total ?? 0) === 0) return null
     return { kind: 'sites', online: counts.online ?? 0 }
+  },
+  'builtin:notes': async (rt) => {
+    // The first read is what registers the notes Anbot ships with (knowledge.js).
+    await rt.knowledgeReady?.()
+    const notes = rt.dataSource === undefined ? [] : await rt.dataSource.list('anbot', { type: 'knowledge' })
+    return notes.length === 0 ? null : { kind: 'knowledge', count: notes.length }
   },
 }
 

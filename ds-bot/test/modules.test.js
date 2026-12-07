@@ -7,6 +7,7 @@ import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 import { MODULES } from '../src/host/modules.js'
+import { bundledNotes } from '../src/host/knowledge.js'
 
 const TEAM = {
   version: 1,
@@ -43,10 +44,13 @@ test('modules lists the prototype declarations and starts every module off', asy
   assert.deepEqual(list.map(module => module.id), ['desk', 'files', 'notes', 'sites', 'video', 'board', 'circle', 'home'])
   // The host serves the declaration and record, not the display text.
   assert.equal(list.some(module => 'name' in module || 'what' in module), false)
-  assert.deepEqual(list.map(module => module.plugin), [null, null, null, 'builtin:sites', null, null, null, null])
+  assert.deepEqual(list.map(module => module.plugin), [null, null, 'builtin:notes', 'builtin:sites', null, null, null, null])
   // The client registers exactly one module page; the provider list is the same set.
-  assert.deepEqual(MODULES.filter(module => module.plugin !== null).map(module => module.id), ['sites'])
-  assert.deepEqual(list.map(module => [module.on, module.bots, module.line]), MODULES.map(() => [false, [], null]))
+  assert.deepEqual(MODULES.filter(module => module.plugin !== null).map(module => module.id), ['notes', 'sites'])
+  // Every module starts off. The knowledge base says how many notes it holds, as the
+  // first read is what registers the notes Anbot ships with; the others have nothing to say.
+  const nothing = [false, [], null]
+  assert.deepEqual(list.map(module => [module.on, module.bots, module.line]), [nothing, nothing, [false, [], { kind: 'knowledge', count: bundledNotes().length }], nothing, nothing, nothing, nothing, nothing])
 })
 
 test('a module without a tool cannot be turned on', async (t) => {

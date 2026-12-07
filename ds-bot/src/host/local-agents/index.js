@@ -305,6 +305,13 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     if (route === undefined || !isLocalAgentRoute(route)) return undefined
     return engineOfRoute(route, customAgents(), overrides())?.startGrade
   }
+  // The model persona a Bot on this route shows, when the adapter declares one (design §7).
+  // A custom agent declares none.
+  const enginePersona = (ref) => {
+    const route = splitRef(ref)?.provider
+    if (route === undefined || !isLocalAgentRoute(route)) return undefined
+    return engineOfRoute(route, customAgents(), overrides())?.persona
+  }
   // The model the Bot asked for decides, not the one last applied, which lags behind it.
   const engineOfBot = bot => engineOf(bot?.model ?? bot?.appliedModel)
   const localAgentOf = (bot) => {
@@ -504,7 +511,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   }
 
   Object.assign(rt, {
-    isLocalAgentRoute, isLocalAgentRef, engineOf, engineOfBot, engineStartGrade, localAgentOf, isLocalAgentSession,
+    isLocalAgentRoute, isLocalAgentRef, engineOf, engineOfBot, engineStartGrade, enginePersona, localAgentOf, isLocalAgentSession,
     localAgentRoutes: allRoutes, localAgentsEndpoint, localAgentModels,
     observeLocalAgent,
     isLocalAgentAvailable: route => registeredRoutes.has(route),
