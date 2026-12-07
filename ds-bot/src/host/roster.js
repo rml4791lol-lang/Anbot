@@ -9,11 +9,12 @@ import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO
 import { currentColor, isColor, normalize, unquote } from './text.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
 import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.js'
+import { cleanBudget } from './workflow-budget.js'
 import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
 import { BOT_CATEGORIES, DIRECT_CAP, directCountOf, directStateOfBot } from '../shared/left-column.js'
-import { engineeringPresets } from '../shared/engineering-presets.js'
+import { botLibrary, botLibraryEntry, isBuiltinPresetId } from '../shared/bot-library.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -201,10 +202,13 @@ export function install(rt) {
     if (!BOT_CATEGORIES.includes(value)) throw new Error('Category must be research, thinking or industry')
     return value
   }
-  const PROFESSIONAL_PRESET_IDS = engineeringPresets.map(preset => preset.id)
+  const PROFESSIONAL_PRESET_IDS = botLibrary.map(preset => preset.id)
   const cleanPreset = (value) => {
     if (value === undefined || value === null || value === '') return undefined
-    if (typeof value !== 'string' || !PROFESSIONAL_PRESET_IDS.includes(value)) throw new Error('Unknown professional preset')
+    if (typeof value !== 'string') throw new Error('Unknown professional preset')
+    if (!PROFESSIONAL_PRESET_IDS.includes(value) && rt.libraryEntry?.(value) === undefined) {
+      throw new Error('Unknown professional preset')
+    }
     return value
   }
   // The one seam for a Bot's fixed category (design §10.2): the record's field today,
@@ -283,6 +287,12 @@ export function install(rt) {
   // the first Main Bot's is `greet: false`, because its chat opens on a greeting of its own.
   async function createBot(options, actorId) {
     if (actorId === API_ACTOR) options = { ...options, createdBy: 'api:external', main: false }
+    // A caller may name only the library entry: the Bot then starts with that entry's
+    // default name, in the interface language.
+    if (String(options.name ?? '').trim() === '' && options.preset !== undefined) {
+      const defaults = rt.libraryDefaults?.(cleanPreset(options.preset))
+      if (defaults !== undefined) options = { ...options, name: defaults.name }
+    }
     const cleanName = String(options.name ?? '').trim().slice(0, 40)
     const problem = nameProblem(cleanName)
     if (problem !== undefined) throw new Error(problem)
@@ -290,13 +300,22 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options, actorId))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, greet = true, section, sectionId, skillShortlist, agentPreset, preset, autoWorkspace = true, spec, category, managers }, actorId) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, createdVia, main = false, avatar, model, effort, workDir, extraDirs, copyOf, greet = true, section, sectionId, skillShortlist, agentPreset, preset, autoWorkspace = true, spec, category, managers }, actorId) {
     // Read before the Session exists, so a malformed shortlist leaves no half-made Bot.
     let skills = skillShortlist === null ? undefined : readSkillShortlist(skillShortlist)
     // A malformed contract is refused before any Session is made, like the shortlist.
     const contract = normalizeSpec(spec)
     const categoryValue = category === undefined ? undefined : cleanCategory(category)
     const presetValue = cleanPreset(preset)
+    const presetEntry = presetValue === undefined ? undefined : botLibraryEntry(presetValue) ?? rt.libraryEntry?.(presetValue)
+    const presetDefaults = presetValue === undefined ? undefined : rt.libraryDefaults?.(presetValue)
+    // A Bot made from a library entry starts as that entry; fields the caller named win.
+    // Skills stay with the caller (the form and create_bot pass the entry's ones), so a
+    // entry used on a profile that does not serve a bundled Skill still creates the Bot.
+    if (!main && presetEntry !== undefined) {
+      if (String(role).trim() === '') role = presetDefaults?.role ?? presetEntry.role ?? ''
+      if (String(instructions).trim() === '') instructions = presetEntry.instructions ?? ''
+    }
     let managersValue = managers === undefined ? undefined : cleanManagers(managers)
     if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
     if (main && managersValue !== undefined) throw new Error('Only a professional Bot has managers')
@@ -336,7 +355,9 @@ export function install(rt) {
     }
     // The model is fixed at creation, so a later change of the DSH default leaves it alone.
     const modelRef = model ? await rt.resolveModel(model) : await rt.defaultBotModel()
-    const cleanAvatarValue = cleanAvatar(avatar, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
+    // An entry's persona is the default look; an explicit photo or shape wins.
+    const avatarInput = avatar === undefined && presetEntry?.avatar !== undefined ? { shape: presetEntry.avatar } : avatar
+    const cleanAvatarValue = cleanAvatar(avatarInput, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
     // A thinking level needs a model to resolve against; with none it would be dropped
     // silently, so the create fails before a Session is made.
     if (effort && modelRef === undefined) throw new Error('Pick a model before choosing a thinking level')
@@ -381,6 +402,9 @@ export function install(rt) {
       })
       const claimedProject = projectReservation === undefined ? undefined : claimBotProjectWorkspace(rt, projectReservation, id)
       const resolvedSecId = !main ? resolveSectionInput({ section, sectionId }) : undefined
+      // `preset` keeps the old meaning (a built-in professional preset); `presetId` names
+      // any library entry, including one the user made from an earlier Bot.
+      const builtinPresetValue = isBuiltinPresetId(presetValue) ? presetValue : undefined
       state.bots[id] = {
         id,
         name: cleanName,
@@ -396,11 +420,14 @@ export function install(rt) {
         ...(extras.length > 0 ? { extraDirs: extras } : {}),
         ...(resolvedSecId ? { sectionId: resolvedSecId } : {}),
         ...(categoryValue ? { category: categoryValue } : {}),
-        ...(presetValue === undefined ? {} : { preset: presetValue }),
+        ...(builtinPresetValue === undefined ? {} : { preset: builtinPresetValue }),
+        ...(presetValue === undefined ? {} : { presetId: presetValue }),
         ...(managersValue !== undefined && managersValue.length > 0 ? { managers: managersValue } : {}),
         instructions: String(instructions).trim(),
         createdAt: Date.now(),
         createdBy: createdBy ?? null,
+        // Where the Bot came from: a draft the user agreed to keeps that fact (#98).
+        ...(createdVia === 'proposal' ? { createdVia } : {}),
         capabilities: [],
         ...(agentPreset === undefined ? {} : { agentPreset }),
         ...(presetBinding === undefined ? {} : { presetBinding }),
@@ -411,9 +438,12 @@ export function install(rt) {
       // A Bot made from a professional preset starts with that preset's recipes in its
       // catalog. workflow-runs is installed after this module, so its mount helper is
       // read here, at creation time, never during install.
-      const presetMounts = presetValue === undefined ? [] : rt.workflowPresetMounts?.(presetValue) ?? []
+      const presetMounts = builtinPresetValue === undefined ? [] : rt.workflowPresetMounts?.(builtinPresetValue) ?? []
       if (presetMounts.length > 0) state.bots[id].workflowMounts = presetMounts
       if (main) state.mainBotIds.push(id)
+      // Every created professional Bot leaves its own library entry, so the library grows
+      // with the team. A Main Bot is not a profession and does not.
+      if (!main) rt.recordBotLibraryEntry?.(state.bots[id])
       if (main) rt.ensureLeadSkill?.(state.bots[id])
       const creator = createdBy === 'api:external' ? { name: 'The external API' } : rt.botOf(createdBy)
       const language = rt.uiLanguage?.()
@@ -670,6 +700,11 @@ export function install(rt) {
     if (patch.private !== undefined && actorId !== undefined) {
       throw new Error(`Only the user can make ${bot.name} private or open`)
     }
+    // The budget is the user's hold on what a Bot's temporary workflows may spend, so a Bot
+    // does not raise it itself.
+    if (patch.workflowBudget !== undefined && actorId !== undefined) {
+      throw new Error(`Only the user can set the default workflow budget of ${bot.name}`)
+    }
     if ((patch.section !== undefined || patch.sectionId !== undefined) && actorId !== undefined && !rt.isMain(actorId)) {
       throw new Error(`Only the user or a Main Bot can move ${bot.name} between sidebar sections`)
     }
@@ -742,6 +777,15 @@ export function install(rt) {
     const moving = patch.workDir !== undefined
     const workDir = moving ? await rt.cleanWorkDir(patch.workDir ?? '') : undefined
     const extraDirs = patch.extraDirs === undefined ? undefined : await rt.cleanExtraDirs(patch.extraDirs ?? [])
+    // Read before anything is written, so a malformed budget leaves the Bot as it was. It is
+    // the default ceiling of the temporary workflows this Bot starts; null removes it, and a
+    // patch that leaves the field out keeps the saved value.
+    const workflowBudget = patch.workflowBudget === undefined || patch.workflowBudget === null
+      ? patch.workflowBudget
+      : cleanBudget(patch.workflowBudget)
+    if (patch.workflowBudget !== undefined && patch.workflowBudget !== null && workflowBudget === undefined) {
+      throw Object.assign(new Error('A workflow budget is a whole number of tokens above zero'), { code: 'bot/invalid' })
+    }
     const flag = patch.private === undefined ? undefined : patch.private === true
     await rt.checkPrivacyChange(bot, { flag, moving, workDir, extraDirs })
     if (skillShortlist !== undefined && skillShortlist !== null) {
@@ -849,6 +893,8 @@ export function install(rt) {
     }
     if (flag === true) bot.private = true
     else if (flag === false) delete bot.private
+    if (workflowBudget === null) delete bot.workflowBudget
+    else if (workflowBudget !== undefined) bot.workflowBudget = workflowBudget
     if (patch.section !== undefined || patch.sectionId !== undefined) {
       const nextSecId = id === state.mainBotIds[0] ? null : resolveSectionInput({ section: patch.section, sectionId: patch.sectionId })
       if (nextSecId === null || nextSecId === undefined) delete bot.sectionId

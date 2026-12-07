@@ -4,8 +4,8 @@
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeftIcon, CopyIcon, DownloadIcon } from './icons.js'
 import { t } from './i18n.js'
-import { digestOf } from './star-model.js'
-import { durableEventOf, mergeEvents } from './star-trace.js'
+import { digestOf } from '../shared/star-model.js'
+import { durableEventOf, mergeEvents } from '../shared/star-trace.js'
 import { StarMap } from './star-map.js'
 import { frameLayout } from './frame-layout.js'
 

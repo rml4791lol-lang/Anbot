@@ -8,11 +8,13 @@
 # Data lives in <checkout>/.dsh-test-<name>; `reset` wipes its Bot team and Sessions before
 # starting. Processes are tracked by pid files and stopped by process group, never by name.
 # Environment: ENGINE (workflow engine: `anbot` mounts ds-bot/workflow-engine in the standard
-# preset through a generated overlay, `ptc` keeps DSH's workflow-ptc; default: ptc),
+# preset through a generated overlay, `ptc` keeps DSH's workflow-ptc; default: anbot, the
+# engine the product ships since #68/#69; set ENGINE=ptc for the base engine),
 # CONTEXT_WINDOW (the mock models' context window, in tokens, with an 8,000
 # token reply; default: the adapter's own), CHECK_RATIO (the plugin's checkRatio), MOCK_DELAY_MS,
 # DSH_HARNESS (the deepseek-harness checkout; default: beside this checkout, else at the
-# same place in the main worktree).
+# same place in the main worktree), BENCH_RENDERER (off leaves the dsh-ui renderer out of
+# the profile; default: on, as the desktop app mounts it).
 set -eu
 NAME=${1:?usage: bench.sh <name> <web-port> <mock-port> [start|stop|reset|status]}
 WEB_PORT=${2:?usage: bench.sh <name> <web-port> <mock-port> [start|stop|reset|status]}
@@ -61,18 +63,38 @@ stop_one() {
   rm -f "$file"
 }
 
+# The inline dsh-ui renderer the desktop app mounts, at the version it pins
+# (app/package.json). BENCH_RENDERER=off leaves it out, as in a build that does not
+# carry it, to read how a reply with a dsh-ui fence degrades there.
+GENUI_VERSION=
+if [ "${BENCH_RENDERER:-on}" != off ]; then
+  GENUI_VERSION=$(node -p "require('$ROOT/app/package.json').dependencies['@changfenhuang/dsh-genui']")
+fi
+
 ensure_profile() {
   profile="$HOME_DIR/profiles/web"
-  if [ -f "$profile/package.json" ] && grep -q "\"link:$PLUGIN\"" "$profile/package.json"; then return 0; fi
+  renderer_dep=
+  renderer_bundle=
+  if [ -n "$GENUI_VERSION" ]; then
+    renderer_bundle=', "@changfenhuang/dsh-genui"'
+    renderer_dep="$renderer_bundle: \"$GENUI_VERSION\""
+  fi
   mkdir -p "$profile"
-  cat > "$profile/package.json" <<EOF
+  # The manifest is written again only when its content changes, so the install runs
+  # once per bench and again when the renderer is switched on or off.
+  cat > "$profile/package.json.next" <<EOF
 {
   "name": "dsh-profile-web",
   "private": true,
-  "dependencies": { "ds-bot": "link:$PLUGIN" },
-  "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "ds-bot"] } }
+  "dependencies": { "ds-bot": "link:$PLUGIN"$renderer_dep },
+  "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"$renderer_bundle, "ds-bot"] } }
 }
 EOF
+  if [ -f "$profile/package.json" ] && cmp -s "$profile/package.json" "$profile/package.json.next"; then
+    rm -f "$profile/package.json.next"
+    return 0
+  fi
+  mv "$profile/package.json.next" "$profile/package.json"
   printf 'packages:\n  - .\n\nnodeLinker: hoisted\nautoInstallPeers: false\n' > "$profile/pnpm-workspace.yaml"
   (cd "$profile" && DSH_HOME="$HOME_DIR" pnpm install >/dev/null)
 }
@@ -111,7 +133,7 @@ start() {
   engine_patch="$HOME_DIR/engine.patch.yml"
   rm -f "$engine_patch"
   set -- pnpm -s dsh --profile web --patch apps/web/tests/pin-browse-picker.overlay.yml --patch "$HOME_DIR/bench.patch.yml"
-  if [ "${ENGINE:-ptc}" = anbot ]; then
+  if [ "${ENGINE:-anbot}" = anbot ]; then
     (cd "$PLUGIN" && DSH_HARNESS="$DSH_HARNESS" node --import ./test/harness-resolve.mjs dev/engine-patch.mjs --harness "$DSH_HARNESS" --out "$engine_patch" --engine anbot)
     set -- "$@" --patch "$engine_patch"
   fi

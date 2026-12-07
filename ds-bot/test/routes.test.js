@@ -138,7 +138,7 @@ test('a node carries the stage facts the page draws and nothing else', async (t)
   // Evidence from both tasks, newest first; the page computes its count.
   assert.deepEqual(node.evidence.map(row => row.id), ['e2', 'e3', 'e1'])
   assert.equal(node.evidence.length, 3)
-  assert.equal('id' in node, false)
+  assert.equal(node.id, 's1')
   assert.equal('tasks' in node, false)
   assert.equal('evidenceCount' in node, false)
   assert.equal('note' in node, false)

@@ -17,6 +17,7 @@ import { SKILL_SHORTLIST_MAX, skillPurpose } from './bot-draft.js'
 import { SPRING_SHAPE, SPRING_TAP, spring, useGlide, useLinger } from './motion.js'
 import { t } from './i18n.js'
 import { ApprovalSettings } from './approval-settings.js'
+import { AdvisorCard } from './advisor.js'
 
 // Settings save on blur or Enter, with no Save button; Escape puts the
 // saved value back. A required field never saves empty. Where the field sits in a page
@@ -224,6 +225,14 @@ function MemoryCard({ bot, actions }) {
       h('span', { className: 'bt-mem-row-go' }, t('Manage'), h(ChevronRightIcon))))
 }
 
+// The way into the skill ledger (skill-ledger.js): the last row of the Skills card, for
+// every Bot, a Main Bot too.
+function SkillLedgerRow({ bot, actions }) {
+  return h('button', { type: 'button', className: 'bt-set-row bt-bs-row', 'aria-label': t("Open {name}'s skill ledger", { name: bot.name }), onClick: () => actions.openSkillLedger?.(bot.id) },
+    h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, t('Skill ledger')), h('span', { className: 'bt-set-hint' }, t('Each finished turn, with the skills it was offered and loaded.'))),
+    h('span', { className: 'bt-mem-row-go' }, t('Open'), h(ChevronRightIcon)))
+}
+
 // The prompt shows only these names and one line each; the skill bodies stay in the
 // catalog until the Bot loads one. A sixth switch is disabled and the host refuses it
 // too, so a selection is never dropped silently.
@@ -253,7 +262,8 @@ function BotSkillShortlistCard({ bot, roster, actions, run, Card, SwitchRow }) {
   ]
   if (rows.length === 0) {
     return h(Card, { title: t('Skills') },
-      h('div', { className: 'bt-set-row' }, h('span', { className: 'bt-set-hint' }, t('No skills are installed for this DSH profile yet.'))))
+      h('div', { className: 'bt-set-row' }, h('span', { className: 'bt-set-hint' }, t('No skills are installed for this DSH profile yet.'))),
+      h(SkillLedgerRow, { bot, actions }))
   }
   const full = (chosen?.length ?? 0) >= SKILL_SHORTLIST_MAX
   const save = (next, payload = next) => {
@@ -327,7 +337,8 @@ function BotSkillShortlistCard({ bot, roster, actions, run, Card, SwitchRow }) {
           }
         },
       })
-    }))
+    }),
+    h(SkillLedgerRow, { bot, actions }))
 }
 
 // A Bot's settings as grouped cards: who it is (avatar, name, label), what it runs on
@@ -372,6 +383,7 @@ export function BotSettingsForm({ bot, roster, actions, run }) {
       h('div', { className: 'bt-set-row bt-bs-row' },
         h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, t('Model')), h('span', { className: 'bt-set-hint' }, modelHint(bot, roster))),
         h(ModelMenu, { bot, roster, actions, run }))),
+    h(AdvisorCard, { bot, roster, actions, run, Card }),
     h(PermissionCard, { bot, roster, actions, run }),
     h(Card, { title: t('Working folder') },
       h('div', { className: 'bt-set-row bt-bs-row' },
@@ -392,7 +404,7 @@ export function BotSettingsForm({ bot, roster, actions, run }) {
       h(Row, { label: t('What this Bot does'), hint: t('Its job on the team. Part of the Bot\'s system prompt.'), stack: true },
         h(InlineText, { label: t('Instructions'), value: bot.instructions, multiline: true, placeholder: t('What this Bot is responsible for…'), onSave: instructions => save({ instructions }) }))),
     h(BotCapabilitiesCard, { bot, roster, actions, run, Card }),
-    h(BotWorkflowsCard, { bot, run, Card }),
+    h(BotWorkflowsCard, { bot, run, actions, Card }),
     h(BotSkillShortlistCard, { bot, roster, actions, run, Card, SwitchRow }),
     h(BotComputerCard, { bot, roster, actions, run, Card, Row }),
     roster.memory === false ? null : h(MemoryCard, { bot, actions }),

@@ -105,8 +105,8 @@ test('a module with no tool has no action and no page', () => {
   assert.equal(walk(home, node => classes(node).includes('bt-wb-go')).length, 0)
   assert.equal(walk(home, node => classes(node).includes('bt-send')).length, 0)
   assert.equal(textOf(walk(home, node => classes(node).includes('bt-wb-none'))[0]), 'No Bot yet')
-  const unavailable = ['desk', 'files', 'notes', 'video', 'board', 'circle', 'home']
-  assert.deepEqual(JSON.parse(JSON.stringify(MODULE_PAGE_IDS)), ['sites'])
+  const unavailable = ['desk', 'files', 'video', 'board', 'circle', 'home']
+  assert.deepEqual(JSON.parse(JSON.stringify(MODULE_PAGE_IDS)), ['notes', 'sites', 'memory'])
   for (const id of MODULE_PAGE_IDS) assert.equal(unavailable.includes(id), false)
 })
 
@@ -141,6 +141,19 @@ test('a module page without Bots has no Set one, and without a tool says it is b
   assert.equal(textOf(walk(page, node => classes(node).includes('bt-mod-lead'))[0]), 'The tool is still being built.')
   assert.equal(textOf(walk(page, node => classes(node).includes('bt-mod-whats'))[0]), 'It will have:')
   assert.deepEqual(JSON.parse(JSON.stringify(walk(page, node => node.type === 'li').map(textOf))), JSON.parse(JSON.stringify(MODULE_TEXT.home.parts)))
+})
+
+test('the knowledge base card counts its notes, singular and plural', () => {
+  const wall = WorkbenchView({
+    modules: [
+      { id: 'notes', plugin: 'builtin:notes', on: true, bots: [], line: { kind: 'knowledge', count: 21 } },
+      { id: 'notes', plugin: 'builtin:notes', on: true, bots: [], line: { kind: 'knowledge', count: 1 } },
+    ],
+    onOpen: open,
+    onToggle: toggle,
+  })
+  assert.equal(textOf(walk(cards(wall)[0], node => classes(node).includes('bt-wb-line'))[0]), '21 notes')
+  assert.equal(textOf(walk(cards(wall)[1], node => classes(node).includes('bt-wb-line'))[0]), '1 note')
 })
 
 test('one site reads singular and a provider without a page has no open action', () => {

@@ -155,7 +155,8 @@ test('delegate_work and note_bot refuse an archived Bot, which takes no new work
 })
 
 test('delegate_work when "queue" waits for the current work, and deliver_to "user" always queues', async (t) => {
-  const { agents, ctx, emit, tool, stop } = await start(team())
+  // A reply meant for the user goes to a Main Bot only (ADR-018), so Writer is one here.
+  const { agents, ctx, emit, tool, stop } = await start({ ...team(), mainBotIds: ['a', 'b'] })
   t.after(stop)
 
   emit('b', 'turn/start', { turn: 1 })

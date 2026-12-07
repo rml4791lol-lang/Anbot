@@ -31,6 +31,10 @@ const STAGE_TITLE_MAX = 80
 const STAGE_ACCEPTANCE_MAX = 1000
 const TASKS_MAX = 12
 const TASK_MAX = 500
+// The ticket fields a group task may carry, at the same limits delegate_work uses.
+const TICKET_EVIDENCE_MAX = 2000
+const TICKET_SCOPE_MAX = 2000
+const TICKET_BUDGET_MAX = 1000
 const NOTE_MAX = 300
 const REASON_MAX = 300
 const FEEDBACK_MAX = 1000
@@ -51,6 +55,14 @@ const pausedRun = room => `The goal of "${room.name}" is paused. The user resume
 const allPassed = room => `Every stage of "${room.name}" has passed. Call group_goal complete with the evidence and a summary.`
 
 export const TASK_LABEL = { pending: 'not started', working: 'working', reported: 'reported', done: 'done', 'needs-review': 'needs review' }
+
+// The ticket fields a group task may carry, as one line for the goal ledger. The
+// member's own prompt spells each one out.
+const ticketFieldsOf = task => [
+  typeof task?.evidenceRequired === 'string' && task.evidenceRequired !== '' ? `evidence required: ${headOf(task.evidenceRequired, 300)}` : '',
+  typeof task?.scope === 'string' && task.scope !== '' ? `scope: ${headOf(task.scope, 300)}` : '',
+  typeof task?.budget === 'string' && task.budget !== '' ? `budget: ${headOf(task.budget, 300)}` : '',
+].filter(Boolean).join('; ')
 
 const goalId = () => `goal-${randomUUID().replace(/-/g, '').slice(0, 8)}`
 
@@ -207,7 +219,20 @@ function cleanStages(room, list, action, memberOf, memberNames) {
       if (bot.archived === true) return { error: `${name} is archived: it takes no new work. Give the task to another member, or ask the user to restore ${name} on its card.` }
       const taskChecks = cleanChecks(entry?.checks, n, action)
       if (taskChecks.error !== undefined) return taskChecks
-      tasks.push({ botId: bot.id, task, ...(taskChecks.checks === undefined ? {} : { checks: taskChecks.checks }) })
+      const evidenceRequired = String(entry?.evidence_required ?? '').trim()
+      if (evidenceRequired.length > TICKET_EVIDENCE_MAX) return { error: tooLong(`required evidence in a task of stage ${n}`, TICKET_EVIDENCE_MAX) }
+      const scope = String(entry?.scope ?? '').trim()
+      if (scope.length > TICKET_SCOPE_MAX) return { error: tooLong(`the scope of a task in stage ${n}`, TICKET_SCOPE_MAX) }
+      const budget = String(entry?.budget ?? '').trim()
+      if (budget.length > TICKET_BUDGET_MAX) return { error: tooLong(`the budget of a task in stage ${n}`, TICKET_BUDGET_MAX) }
+      tasks.push({
+        botId: bot.id,
+        task,
+        ...(taskChecks.checks === undefined ? {} : { checks: taskChecks.checks }),
+        ...(evidenceRequired === '' ? {} : { evidenceRequired }),
+        ...(scope === '' ? {} : { scope }),
+        ...(budget === '' ? {} : { budget }),
+      })
     }
     stages.push({ title, acceptance, tasks, ...(checked.checks === undefined ? {} : { checks: checked.checks }) })
   }
@@ -288,6 +313,16 @@ export function draftGoal(room, { brief = '', title, by = 'user' } = {}, now = D
   const next = newGoal({ brief: text, title, by }, now)
   room.goal = next
   return { goal: next, reply: { event: 'draft', title: next.title, count: 0 } }
+}
+
+// A Goal in plain lines for a reader outside the ledger: what an advisor is shown when a
+// plan is set.
+export function goalPlan(goal, nameOf = id => id) {
+  return [
+    `Goal "${goal.title}": ${goal.objective}`,
+    `Done when: ${goal.acceptance}`,
+    ...goal.stages.map((stage, index) => `${index + 1}. ${stage.title} — done when: ${stage.acceptance}${stage.tasks.length === 0 ? '' : ` — tasks: ${stage.tasks.map(task => `${nameOf(task.botId)}: ${task.task}`).join('; ')}`}`),
+  ].join('\n')
 }
 
 export function startGoal(room, input, by, memberOf, memberNames, now = Date.now()) {
@@ -738,7 +773,8 @@ export function install(rt) {
         for (const task of stage.tasks) botCounts.set(task.botId, (botCounts.get(task.botId) ?? 0) + 1)
         for (const task of stage.tasks) {
           const idTag = (botCounts.get(task.botId) ?? 0) > 1 && task.id ? ` (${task.id})` : ''
-          lines.push(`  - ${nameOf(task.botId)}${idTag}: ${task.task} [${TASK_LABEL[task.status]}]${task.note ? ` — ${task.note}` : ''}`)
+          const ticket = ticketFieldsOf(task)
+          lines.push(`  - ${nameOf(task.botId)}${idTag}: ${task.task} [${TASK_LABEL[task.status]}]${task.note ? ` — ${task.note}` : ''}${ticket === '' ? '' : ` — ${ticket}`}`)
         }
         if (stage.reworks > 0) lines.push(`  Sent back ${stage.reworks} ${stage.reworks === 1 ? 'time' : 'times'}. Latest feedback: ${stage.feedback ?? ''}`)
       } else lines.push(`[next] ${n}. ${stage.title}: ${[...new Set(stage.tasks.map(task => nameOf(task.botId)))].join(', ')}`)
@@ -761,7 +797,12 @@ export function install(rt) {
       lines.push(`Current stage ${goal.current + 1} "${stage.title}", done when: ${stage.acceptance}`)
       const tasks = stage.tasks.filter(task => task.botId === member.id)
       if (tasks.length === 0) lines.push('You have no task in this stage.')
-      else for (const task of tasks) lines.push(`Your task in it: ${task.task} (${TASK_LABEL[task.status]}).`)
+      else for (const task of tasks) {
+        lines.push(`Your task in it: ${task.task} (${TASK_LABEL[task.status]}).`)
+        if (typeof task.evidenceRequired === 'string' && task.evidenceRequired !== '') lines.push(`[Evidence required] ${task.evidenceRequired}`)
+        if (typeof task.scope === 'string' && task.scope !== '') lines.push(`[Scope] ${task.scope}`)
+        if (typeof task.budget === 'string' && task.budget !== '') lines.push(`[Budget] ${task.budget}`)
+      }
     }
     lines.push('Work only toward this. When you finish your task, end your reply with the evidence: the files you changed, the commands you ran and what they printed.')
     if (goal.status === 'paused') lines.push('The goal is paused: finish only what you are doing now and start no new stage work.')
@@ -1383,6 +1424,9 @@ export function install(rt) {
                 properties: {
                   bot: { type: 'string' },
                   task: { type: 'string' },
+                  evidence_required: { type: 'string', description: 'Optional: the evidence this member must leave, such as a command\'s output or the files it changed' },
+                  scope: { type: 'string', description: 'Optional: the part of the work this task covers, and what is out of it' },
+                  budget: { type: 'string', description: 'Optional: what this task may spend, in the unit you were given (for example "30 min"). Recorded on the task; nothing is stopped by it yet.' },
                   checks: {
                     type: 'array',
                     items: {
@@ -1516,6 +1560,16 @@ export function install(rt) {
         if (result.reply !== undefined) announce(room, result.reply)
         if (['pass', 'complete', 'stop'].includes(action) && result.goal !== undefined) rt.noteGrowthGoal?.(room, result.goal)
         await rt.save()
+        // Two moments an advisor looks for are real changes made here: a Goal that starts,
+        // and a stage the group came through. The look never holds the tool up.
+        if ((action === 'start' || action === 'pass') && result.goal !== undefined) {
+          const sessionId = exec.agent?.id
+          void rt.advisorNotice?.(action === 'start' ? 'plan' : 'stage', {
+            botId: self, sessionId, turn: rt.live?.get(sessionId)?.turn,
+            detail: action === 'start' ? goalPlan(result.goal, id => rt.botOf(id)?.name ?? id)
+              : `Stage "${result.goal.stages[Math.max(0, result.goal.current - 1)]?.title ?? 'a stage'}" of Goal "${result.goal.title}" passed with the evidence: ${String(args.evidence ?? '').trim()}`,
+          })
+        }
         if (post !== undefined) await post()
         if (action === 'complete' || action === 'stop') {
           notifyMainGoalOutcome(room, result.goal, { by: self, fromOwnChat, skip: mainWaiting })

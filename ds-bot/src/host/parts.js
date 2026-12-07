@@ -18,6 +18,7 @@ import { randomUUID } from 'node:crypto'
 import { LlmError, createAssistantMessage, createSystemMessage, createUserMessage, isContextWindowExceededError } from '@deepseek-ai/dsh-llm'
 import { openTurnAt } from './btw.js'
 import { HANDOFF_ACK, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, INTENT_RECORD, isSilentTurnText, REPLY_KIND, SOURCE_KIND } from './constants.js'
+import { ADVISOR_ADOPTED_RECORD, ADVISOR_OPINION_RECORD, ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
 import { assembleLlmStream } from './models.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
 import { CHECKPOINT_PROMPT, STEWARD_SYSTEM, checkpointCount, checkpointTail, checkpointTailNote, checkpointText, linesFor, parseDecision, selectRetainedRange, stewardRequest } from './steward.js'
@@ -25,6 +26,7 @@ import { observeContextBudget } from './bot-context-view.js'
 import { RESUME_DELAY_MS } from './resume.js'
 import { clip, createClock, escapeRegExp, estimateTokens, reminderPrompts, splitRef, textOf } from './text.js'
 import { pageThinkingMs } from './thinking.js'
+import { evidenceRowsOf } from './work-report.js'
 import { viaOf } from '../shared/im-platforms.js'
 import { ownChatSessions, lostSession, pushThreadPart, successorOfMovedPart, threadCurrent, threadCurrentOfPart, threadOf, threadOfPart } from './threads.js'
 import { checkShownView, normalizeView, readViewReply, viewCardText, viewReply, viewReplyText } from 'deep-view/core'
@@ -192,6 +194,33 @@ export function intentItemOf(event, intents) {
     time: event.time,
   }
 }
+
+// An advisor opinion as the chat shows it: one card. Which notes are adopted is read from
+// the current adoption record, so a card read again shows the latest choice.
+export function advisorItemOf(event, state) {
+  const data = event?.data ?? {}
+  if (event?.type !== ADVISOR_OPINION_RECORD || data.kind !== 'advisor-opinion' || !Array.isArray(data.items)) return undefined
+  const adoption = state !== null && typeof state === 'object' ? state.advisorAdoptions?.[data.id] : undefined
+  return {
+    kind: 'advisor',
+    opinionId: data.id,
+    sessionId: data.sessionId,
+    at: data.at ?? event.time,
+    ...(data.turn === undefined ? {} : { turn: data.turn }),
+    trigger: data.trigger,
+    advisor: data.advisor ?? null,
+    items: data.items,
+    adopted: Array.isArray(adoption?.itemIndexes) ? adoption.itemIndexes.filter(index => Number.isInteger(index)) : [],
+    ...(data.stopped === true ? { stopped: true } : {}),
+    ...(data.unreadable === true ? { unreadable: true } : {}),
+    ...(data.detail === undefined ? {} : { detail: String(data.detail) }),
+    time: event.time,
+  }
+}
+
+// The line an adoption leaves in the chat: "Adopted 2 advisor notes". The user's adoption
+// arrives as the message that opens the Bot's next turn; a Bot's own adoption is a record.
+const adoptionLine = (event, itemIndexes) => ({ kind: 'event', role: 'advisor', opinionId: event.data?.opinionId, count: Array.isArray(itemIndexes) ? itemIndexes.length : 0, time: event.time })
 
 // A note with every heading in order but some translated (e.g. "## 目标" for "## Goals")
 // gets the headings as written, so the note is not thrown away over its headings alone.
@@ -2792,8 +2821,26 @@ export function install(rt) {
         if (item !== undefined) stamp(event, item)
         continue
       }
+      if (event.type === ADVISOR_OPINION_RECORD) {
+        const item = advisorItemOf(event, state)
+        if (item !== undefined) stamp(event, item)
+        continue
+      }
+      if (event.type === ADVISOR_ADOPTED_RECORD) {
+        // The user's adoption shows as the line of the message it sent (below).
+        if (event.data?.by === 'bot') stamp(event, adoptionLine(event, event.data.itemIndexes))
+        continue
+      }
       if (event.type !== 'user/message') continue
       const source = event.data?.source
+      // The notes the user adopted from an advisor card open this turn. The line stands in
+      // for the message, which is the notes themselves.
+      if (source?.kind === SOURCE_KIND && source.advisor !== undefined) {
+        stamp(event, adoptionLine(event, source.advisor.itemIndexes))
+        continue
+      }
+      // A note an advisor handed the model is context, not something the user said.
+      if (source?.kind === ADVISOR_SOURCE_KIND) continue
       if (options.taskView !== true) {
         if (source?.kind === 'user' || source?.kind === REPLY_KIND) {
           sawTurnBoundary = true
@@ -3040,11 +3087,14 @@ export function install(rt) {
   }
 
   // The newest line of a Bot's own-chat part, for the list row's order and
-  // preview. Read once per part, then kept by session/event.
+  // preview. Read once per part, then kept by session/event. `kind` says who the
+  // line is from (the dex quotes only its own answers), `seq` names the line.
   const PREVIEWABLE = new Set(['bot', 'user', 'answer', 'post', 'view'])
   const tails = new Map()
   const previewText = item => String(item.text ?? item.title ?? item.texts?.join(' ') ?? '').replace(/\s+/g, ' ').trim()
-  const applyTail = (sessionId, item) => tails.set(sessionId, { lastAt: item.time ?? 0, preview: previewText(item) })
+  const applyTail = (sessionId, item) => tails.set(sessionId, {
+    lastAt: item.time ?? 0, preview: previewText(item), kind: item.kind, seq: item.seq, sessionId,
+  })
   const fillTail = async sessionId => {
     // Newest page back until a row shows; chats almost always have it on page one.
     try {
@@ -3235,13 +3285,22 @@ export function install(rt) {
     const bot = rt.botOf(botId)
     const task = (bot?.tasks ?? []).find(item => item?.id === taskId)
     if (task === undefined) throw Object.assign(new Error('Unknown task'), { code: 'bot/not-found' })
+    // The ticket the task works on: its six-state report and, while it is open, the
+    // evidence its attempt left. A foreground move binds by `workId`; a Bot-to-Bot
+    // hand-off task binds by the exchange that opened its work.
+    const ticketId = task.workId ?? task.exchangeId
+    const work = ticketId === undefined ? undefined : rt.resolveWork?.(ticketId)?.work ?? rt.closedWorkOf?.(ticketId)
+    const ticket = work === undefined ? {} : {
+      report: rt.workReportOf?.(ticketId),
+      ...(Array.isArray(work.evidence) ? { evidence: evidenceRowsOf(work) } : {}),
+    }
     const parts = [
       ...(task.segments ?? []).map(segment => ({ sessionId: segment.sessionId, startedAt: segment.startedAt, endedAt: segment.endedAt })),
       { sessionId: task.sessionId, startedAt: task.startedAt, endedAt: task.endedAt },
     ].filter(item => typeof item.sessionId === 'string' && item.sessionId !== '')
-    if (parts.length === 0) return { sessionId: task.sessionId, items: [], cursor: null }
+    if (parts.length === 0) return { sessionId: task.sessionId, items: [], cursor: null, ...ticket }
     const index = Number.isInteger(cursor?.part) ? cursor.part : parts.length - 1
-    if (index < 0 || index >= parts.length) return { sessionId: parts.at(-1).sessionId, items: [], cursor: null }
+    if (index < 0 || index >= parts.length) return { sessionId: parts.at(-1).sessionId, items: [], cursor: null, ...ticket }
     const hasStoredStart = Number.isInteger(task.startSeq) && task.startSeq >= 0
     let minSeq = hasStoredStart ? task.startSeq : undefined
     if (index === 0 && !hasStoredStart) {
@@ -3265,6 +3324,7 @@ export function install(rt) {
     return {
       sessionId: parts.at(-1).sessionId,
       ...(await partPage(parts, index, cursor, steps, { taskView: true, ...(index === 0 && minSeq !== undefined && minSeq > 0 ? { minSeq } : {}) })),
+      ...ticket,
     }
   }
 

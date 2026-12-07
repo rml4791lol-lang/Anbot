@@ -1595,6 +1595,15 @@ export function install(rt) {
         }
       } catch (error) {
         if (requestId !== undefined) requests.delete(requestId)
+        // A professional Bot does not talk with people (ADR-018), and this chat is
+        // paired to one: the sender reads which Bot to talk to instead, in the same
+        // chat, rather than the message vanishing into a warning. Mark it seen so a
+        // connector redelivery does not send the refusal twice.
+        if (error?.code === 'bot/refused') {
+          await sendText(conn, msg.chat, String(error.message ?? error))
+          await persistInboundSeen()
+          return
+        }
         throw error
       }
     } catch (error) {

@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { LEGACY_THEMES, MAX_EXCHANGES, ROOM_MODES, SECTION_COLORS, SECTION_NAME_MAX, TEXT_KEPT } from './constants.js'
+import { LEGACY_THEMES, LIBRARY_INSTRUCTIONS_MAX, MAX_EXCHANGES, ROOM_MODES, SECTION_COLORS, SECTION_NAME_MAX, TEXT_KEPT } from './constants.js'
 import { replaceFile } from './files.js'
 import { homeLock } from './home-lock.js'
 import { currentColor, headOf, normalize, unquote } from './text.js'
@@ -13,8 +13,11 @@ import { isActiveTask } from './threads.js'
 import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from './local-agents/engines.js'
 import { sameSpec, validateSpec } from './bot-contract.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
+import { cleanProposals } from './proposals.js'
 import { normalizePlan } from './plan.js'
 import { ensureLeadSkill } from './lead-skills.js'
+import { normalizeAdvisor } from './advisor-config.js'
+import { readSkillShortlist, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
@@ -36,11 +39,50 @@ export function segmentNoteFile(sessionId) {
   return `h.${digest}.md`
 }
 
+const LIBRARY_LIMITS = { name: 40, role: 24, summary: 200, presetId: 64, avatar: 64 }
+// The characters a library entry id is made of; the map key and the entry must agree.
+const LIBRARY_ID = /^[A-Za-z0-9-]+$/
+
+// The shape the Create Bot form can show without breaking: every field a saved user
+// entry carries, with the same limits the create paths use.
+function libraryEntryProblem(id, entry) {
+  if (typeof id !== 'string' || !id.startsWith('user-') || id.length > 64) return 'id is not a user entry id'
+  if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return 'entry is not an object'
+  if (typeof entry.id !== 'string' || entry.id === '' || entry.id !== id || !LIBRARY_ID.test(entry.id)) {
+    return 'entry id is not a library entry id'
+  }
+  if (typeof entry.name !== 'string' || entry.name.trim() === '' || entry.name.length > LIBRARY_LIMITS.name) {
+    return `name is not text of 1 to ${LIBRARY_LIMITS.name} characters`
+  }
+  for (const field of ['role', 'summary', 'presetId', 'avatar']) {
+    if (entry[field] !== undefined && (typeof entry[field] !== 'string' || entry[field].length > LIBRARY_LIMITS[field])) {
+      return `${field} is not text of at most ${LIBRARY_LIMITS[field]} characters`
+    }
+  }
+  if (entry.instructions !== undefined && typeof entry.instructions !== 'string') {
+    return 'instructions is not text'
+  }
+  if (entry.createdAt !== undefined && (!Number.isFinite(entry.createdAt) || entry.createdAt <= 0)) {
+    return 'createdAt is not a positive timestamp'
+  }
+  if (entry.skills !== undefined) {
+    if (!Array.isArray(entry.skills) || entry.skills.length > SKILL_SHORTLIST_MAX) {
+      return `skills is not a list of at most ${SKILL_SHORTLIST_MAX} Skills`
+    }
+    try {
+      readSkillShortlist(entry.skills)
+    } catch {
+      return 'skills does not hold a usable name and purpose'
+    }
+  }
+  return undefined
+}
+
 export function install(rt) {
   const { ctx, home, statePath } = rt
 
   /** @type {{version:1, workspaceId?:string, mainBotIds:string[], bots:Record<string,any>, privateArchives:any[], rooms:Record<string,any>, agents:Record<string,any>, sections:any[], capabilities:{items:Record<string,any>}, modules:Record<string,{on:boolean,bots:string[]}>, plan?:{id:string,since:number}, exchanges:any[], exchangeTurns:Record<string,number[]>, intents:Record<string,any>, intent:Record<string,any>, scheduleWorkflows:Record<string,any>, dexSeq?:number, revision:number}} */
-  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, modules: {}, exchanges: [], exchangeTurns: {}, intents: {}, intent: {}, scheduleWorkflows: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, prefs: {}, switching: {}, dexSeq: 0, revision: 0 }
+  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, modules: {}, exchanges: [], exchangeTurns: {}, intents: {}, intent: {}, scheduleWorkflows: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, proposals: {}, prefs: {}, switching: {}, dexSeq: 0, library: {}, revision: 0 }
 
   let loaded = null
   let storeReady = false
@@ -351,6 +393,25 @@ export function install(rt) {
       migrated = true
     }
     if (state.bots === null || typeof state.bots !== 'object' || Array.isArray(state.bots)) state.bots = {}
+    // The user's own library entries. A damaged entry is dropped instead of breaking the
+    // Create Bot form; built-in entries live in the package, never in state.
+    if (state.library === null || typeof state.library !== 'object' || Array.isArray(state.library)) state.library = {}
+    for (const [id, entry] of Object.entries(state.library)) {
+      const problem = libraryEntryProblem(id, entry)
+      if (problem !== undefined) {
+        delete state.library[id]
+        migrated = true
+        warn('ds-bot: dropped damaged library entry %s: %s', id, problem)
+        continue
+      }
+      // Instructions over the limit are cut, not dropped: the create paths have no limit
+      // of their own, and a dropped entry saved back would lose the user's text.
+      if (typeof entry.instructions === 'string' && entry.instructions.length > LIBRARY_INSTRUCTIONS_MAX) {
+        entry.instructions = entry.instructions.slice(0, LIBRARY_INSTRUCTIONS_MAX)
+        migrated = true
+        warn('ds-bot: truncated library entry %s: instructions is longer than %d characters', id, LIBRARY_INSTRUCTIONS_MAX)
+      }
+    }
     if (state.rooms === null || typeof state.rooms !== 'object' || Array.isArray(state.rooms)) state.rooms = {}
     if (state.intents === null || typeof state.intents !== 'object' || Array.isArray(state.intents)) state.intents = {}
     if (state.intent === null || typeof state.intent !== 'object' || Array.isArray(state.intent)) state.intent = {}
@@ -565,6 +626,41 @@ export function install(rt) {
         migrated = true
       }
     }
+    // The advisor is one cleaned record on a Bot (advisor-config.js); absent means off. An
+    // unreadable record is dropped, and a Bot target that is gone, or is the Bot itself, is
+    // cleared instead of blocking a look.
+    for (const bot of Object.values(state.bots)) {
+      if (bot === null || typeof bot !== 'object' || !Object.hasOwn(bot, 'advisor')) continue
+      const advisor = normalizeAdvisor(bot.advisor)
+      if (advisor === undefined) {
+        delete bot.advisor
+        migrated = true
+      } else {
+        if (advisor.target?.kind === 'bot' && (advisor.target.id === bot.id || state.bots[advisor.target.id] === undefined)) advisor.target = null
+        if (JSON.stringify(advisor) !== JSON.stringify(bot.advisor)) {
+          bot.advisor = advisor
+          migrated = true
+        }
+      }
+    }
+    // The advisor's spend, opinions and adoptions are small maps keyed by Bot or by
+    // opinion; an entry that is unreadable, or of a Bot that is gone, is dropped.
+    for (const [field, valid] of [
+      ['advisorUsage', entry => typeof entry.day === 'string' && Number.isSafeInteger(entry.tokens) && entry.tokens >= 0 && Number.isSafeInteger(entry.reviews) && entry.reviews >= 0],
+      ['advisorOpinions', entry => typeof entry.sessionId === 'string' && Array.isArray(entry.items)],
+      ['advisorAdoptions', entry => Array.isArray(entry.itemIndexes)],
+    ]) {
+      if (state[field] === null || typeof state[field] !== 'object' || Array.isArray(state[field])) {
+        if (state[field] !== undefined) state[field] = {}
+        continue
+      }
+      for (const [id, entry] of Object.entries(state[field])) {
+        if (state.bots[entry?.botId] === undefined || !valid(entry)) {
+          delete state[field][id]
+          migrated = true
+        }
+      }
+    }
     if (!Array.isArray(state.privateArchives)) state.privateArchives = []
     if (!Array.isArray(state.sections)) state.sections = []
     else {
@@ -625,6 +721,11 @@ export function install(rt) {
     }
     if (state.views === null || typeof state.views !== 'object' || Array.isArray(state.views)) state.views = {}
     if (state.closedCards === null || typeof state.closedCards !== 'object' || Array.isArray(state.closedCards)) state.closedCards = {}
+    // Bot proposals (#98): a record is kept only whole, and never more than the newest
+    // ones; a draft still waiting for the user outlives a settled one.
+    const keptProposals = cleanProposals(state.proposals)
+    if (Object.keys(keptProposals).length !== Object.keys(state.proposals ?? {}).length) migrated = true
+    state.proposals = keptProposals
     // LEGACY: v0.3.2 kept closed dock views here, pinning them above the composer.
     if ('closedViews' in state) {
       delete state.closedViews

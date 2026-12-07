@@ -2,11 +2,13 @@ import { createElement as h, Fragment, useEffect, useRef, useState } from 'react
 import * as ui from './dsh-primitives.js'
 import { imPlatform } from '../shared/im-platforms.js'
 import { mentionSpans } from '../shared/mentions.js'
+import { actionReading } from '../shared/dsh-ui-text.js'
 import { BotMark } from './mark.js'
 import { CheckIcon, CopyIcon } from './icons.js'
 import { dateLocale, t } from './i18n.js'
 import { noHover } from './motion.js'
 import { clockLabel, isRelayContext, messageClock } from './text.js'
+import { ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
 import { useFold } from './fold.js'
 
 // -------------------------------------------------------------------------
@@ -222,7 +224,9 @@ export function UserMessageCell({ node, sessionId, useRoster, actions, renderMes
   const roster = projects ? picked : null
   const apiName = projects ? roster.apiVia?.[sessionId]?.[data.seq] : undefined
   const prepared = projects ? undefined : hostContent(data.content, data)
-  const text = prepared?.text ?? contentParts(data.content).text
+  const raw = prepared?.text ?? contentParts(data.content).text
+  // A card's button sends a protocol message back to the Bot: the row reads as what the reader picked.
+  const text = actionReading(raw) ?? raw
   const steering = node.kind === 'steering'
   const sentAt = Number.isFinite(data.time) ? messageClock(data.time) : undefined
   const via = projects
@@ -247,7 +251,8 @@ export function UserMessageCell({ node, sessionId, useRoster, actions, renderMes
   // the user sent. Keep them out of the transcript even if a host release
   // surfaces their source as a user-message node. Checked after the hooks, which
   // must run in the same order on every render.
-  if (data.source?.kind === 'schedule' || isRelayContext(data)) return null
+  if (data.source?.kind === 'schedule' || isRelayContext(data)
+    || data.source?.advisor !== undefined || data.source?.kind === ADVISOR_SOURCE_KIND) return null
   const fold = { data, text, shown, folded, control, onClick: tapTools }
   const question = steering ? undefined : text.trim().replace(/\s+/gu, ' ').slice(0, 120) || undefined
   return h('div', { ref: row, className: 'bt-umsg', 'data-steering': steering || undefined,

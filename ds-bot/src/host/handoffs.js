@@ -15,6 +15,7 @@ import { headOf } from './text.js'
 import { installTaskLog } from './task-ledger.js'
 import { PendingCallCache, clearRecoveryNeeded, evidenceFromEvents, noteAttemptRecovery, noteRecoveryNeeded, progressAfterTurn, progressFingerprint, verifyAcceptance } from './task-evidence.js'
 import { isActiveTask, ownChatSessions, threadCurrentOfPart, threadOfPart } from './threads.js'
+import { READY_WITHOUT_EVIDENCE, closeReportOf, readyReportOf, reportOf } from './work-report.js'
 
 const own = (obj, key) => (obj != null && typeof key === 'string' && Object.hasOwn(obj, key) ? obj[key] : undefined)
 const safeKey = key => typeof key === 'string' && key !== '' && key !== '__proto__' && key !== 'constructor' && key !== 'prototype'
@@ -25,6 +26,13 @@ const minutes = since => {
 }
 const MAX_ACCEPTANCE_REWORKS = 2
 const REWORK_TEXT_MAX = 1200
+// The ticket text a caller hands down beside the goal (ADR-018), each cut to its limit.
+const MANDATE_MAX = { evidenceRequired: 2000, scope: 2000, budget: 1000 }
+const mandateText = (value, max) => (typeof value === 'string' && value.trim() !== '' ? headOf(value.trim(), max) : undefined)
+// Only a field that was given is stored; nothing is filled in for the others.
+const mandateOf = (fields = {}) => Object.fromEntries(Object.entries(MANDATE_MAX)
+  .map(([name, max]) => [name, mandateText(fields[name], max)])
+  .filter(([, value]) => value !== undefined))
 // A card can wait for days.
 const forHowLong = since => {
   const hours = Math.floor((Date.now() - since) / 3_600_000)
@@ -211,11 +219,12 @@ export function install(rt) {
   // `fromPart`: the part of the sender's own chat it wrote from, which its answer goes
   // back to when that is a background part. `imOrigin`: the IM chat that asked the
   // sender for this work, kept out of public views and Session logs.
-  function openWork(id, { from, to, parent, fromRoom, room, name, child, goalTask, fromPart, toSession, toTaskId, imOrigin, goal, intentId, expectSkills = [], state: initialState = 'open', paused, checks = [], acceptance = '' }) {
+  function openWork(id, { from, to, parent, fromRoom, room, name, child, goalTask, fromPart, toSession, toTaskId, imOrigin, goal, intentId, expectSkills = [], state: initialState = 'open', paused, checks = [], acceptance = '', evidenceRequired, scope, budget }) {
     if (!safeKey(id)) return undefined
     const above = parent === undefined ? undefined : own(works(), parent)
     const cleanOrigin = normalizeImOrigin(imOrigin)
     const intent = typeof intentId === 'string' && intentId !== '' ? rt.intentWorkOf?.(intentId) : undefined
+    const mandate = mandateOf({ evidenceRequired, scope, budget })
     // Only assign visible #W… refs to Bot-to-Bot delegations, not internal subagents,
     // background tasks, or group posts, so user-facing work numbers stay contiguous.
     const ref = from !== undefined && to !== undefined && room === undefined && child === undefined ? nextWorkRef() : undefined
@@ -224,6 +233,9 @@ export function install(rt) {
     const goalTaskId = typeof goalTask?.taskId === 'string' ? goalTask.taskId : ''
     const goalTaskAttemptId = typeof goalTask?.attemptId === 'string' ? goalTask.attemptId : ''
     const requiredChecks = Array.isArray(checks) ? checks.filter(check => check?.required !== false) : []
+    // A ticket that demands evidence, as typed checks or in words, gets the bounded
+    // rework a failed check already has.
+    const demanding = requiredChecks.length > 0 || mandate.evidenceRequired !== undefined
     const verification = requiredChecks.length > 0
       ? {
           state: 'pending', status: 'pending', manual: false, checkEvidence: {}, evidenceIds: [],
@@ -244,6 +256,7 @@ export function install(rt) {
       ...(paused !== undefined ? { paused } : {}),
       ...(goalTaskId ? { goalTask: { taskId: goalTaskId, ...(goalTaskAttemptId ? { attemptId: goalTaskAttemptId } : {}) } } : {}),
       ...(acceptance ? { acceptance } : {}),
+      ...mandate,
       ...(Array.isArray(checks) && checks.length > 0 ? { checks } : {}),
       rounds: 0,
       worked: false,
@@ -252,7 +265,7 @@ export function install(rt) {
       checkpoint: { at: now, attemptId: attempt.id, kind: 'progress', summary: 'Work started.', nextAction: name ?? 'Complete the requested work.' },
       progress: { state: 'moving', fingerprint: progressFingerprint([]), lastTurnFingerprint: progressFingerprint([]), unchangedTurns: 0, changedAt: now },
       verification,
-      ...(requiredChecks.length > 0 ? { rework: [], reworkCount: 0, maxReworks: MAX_ACCEPTANCE_REWORKS } : {}),
+      ...(demanding ? { rework: [], reworkCount: 0, maxReworks: MAX_ACCEPTANCE_REWORKS } : {}),
       evidence: [],
     }
     works()[id] = record
@@ -419,6 +432,8 @@ export function install(rt) {
     const snapshot = { id, ...work }
     const { parent } = work
     delete works()[id]
+    const now = Date.now()
+    const reasonText = headOf(reason, 200)
     rememberClosed(id, {
       id,
       ref: work.ref,
@@ -426,9 +441,11 @@ export function install(rt) {
       to: work.to,
       status: 'cancelled',
       ...(by ? { by } : {}),
-      ...(reason ? { reason: headOf(reason, 200) } : {}),
+      ...(reason ? { reason: reasonText } : {}),
       ...(work.intent === undefined ? {} : { intent: work.intent }),
-      at: Date.now(),
+      at: now,
+      // Who dropped it and why stay with the closed ticket.
+      report: { state: 'dropped', at: now, ...(by ? { by } : {}), ...(reason ? { reason: reasonText } : {}) },
     })
     for (const child of Object.values(works())) if (child.parent === id) delete child.parent
     const above = own(works(), parent)
@@ -635,10 +652,13 @@ export function install(rt) {
     const work = own(works(), id)
     if (work === undefined) return undefined
     const workWorked = work.worked === true || extra?.worked === true
-    const { worked: _worked, ...storedExtra } = extra ?? {}
-    rt.skillLedgerOutcome?.(id, extra.abandoned === true ? 'abandoned' : 'answered')
-    delete works()[id]
+    // `failed`, `stopped` and their `reason` say how the worker's turn ended; they
+    // shape the report below and are not a fact about the work above.
+    const { worked: _worked, failed: _failed, stopped: _stopped, reason: _reason, by: _by, ...storedExtra } = extra ?? {}
     const verification = extra.verification ?? work.verification
+    const now = Date.now()
+    rt.skillLedgerOutcome?.(id, extra.abandoned === true ? 'abandoned' : 'answered', verification)
+    delete works()[id]
     logTask({
       kind: 'close', id, from: work.from, to: work.to, parent: work.parent, room: work.room,
       outcome: extra.abandoned === true ? 'abandoned' : 'answered', chars: text.length,
@@ -657,10 +677,15 @@ export function install(rt) {
     // evidence ledger and never holds up the work's reply.
     rt.noteGrowthHandoff?.({ id, work, verification, abandoned: extra.abandoned === true })
     rememberClosed(id, {
-      id, ref: work.ref, from: work.from, to: work.to, status: 'closed', at: Date.now(),
+      id, ref: work.ref, from: work.from, to: work.to, status: 'closed', at: now,
       ...(work.intent === undefined ? {} : { intent: work.intent }),
       ...(work.goalTask === undefined ? {} : { goalTask: work.goalTask }),
       ...(verification?.state === 'verified' ? { verified: true } : {}),
+      // What the attempt left stays with the closed ticket, so the task page can list
+      // the evidence after the work is gone from `state.works`.
+      ...(Array.isArray(work.evidence) && work.evidence.length > 0 ? { evidence: work.evidence } : {}),
+      // The six-state report the ticket closed with; the work's own facts go with it.
+      report: closeReportOf(work, extra, now),
     })
 
     // What it still waits for comes back to it alone.
@@ -879,14 +904,22 @@ export function install(rt) {
     const work = works()[id]
     if (work === undefined) return { kind: 'missing' }
     const checks = requiredChecksOf(work)
-    if (checks.length === 0) return { kind: 'manual' }
-    const verification = verifyAcceptance({ checks, evidence: evidenceOf(work), now })
+    // A ticket that asked for evidence in words has no check to run. Its reply is a
+    // ready only with executed evidence behind it; without any it goes back the same
+    // way a failed check does, and is never a ready on the worker's word.
+    const noEvidence = checks.length === 0 && readyReportOf(work, now) === undefined
+    if (checks.length === 0 && !noEvidence) return { kind: 'manual' }
+    const verification = noEvidence
+      ? { state: 'pending', status: 'pending', manual: true, checkEvidence: {}, evidenceIds: [], checks: [], missing: [], reason: READY_WITHOUT_EVIDENCE }
+      : verifyAcceptance({ checks, evidence: evidenceOf(work), now })
     if (verification.state === 'verified') {
       return { kind: 'verified', verification: markAccepted(work, verification, now), reworks: work.reworkCount ?? 0 }
     }
-    const missing = Array.isArray(verification.missing) && verification.missing.length > 0
-      ? verification.missing.map((checkId) => checkText(checks.find(check => check.id === checkId))).join('; ')
-      : 'required executed evidence is missing'
+    const missing = noEvidence
+      ? `the evidence this ticket asks for (${work.evidenceRequired}); nothing in this attempt was executed`
+      : Array.isArray(verification.missing) && verification.missing.length > 0
+        ? verification.missing.map((checkId) => checkText(checks.find(check => check.id === checkId))).join('; ')
+        : 'required executed evidence is missing'
     const maxReworks = Number.isInteger(work.maxReworks) ? work.maxReworks : MAX_ACCEPTANCE_REWORKS
     const reworks = Number.isInteger(work.reworkCount) ? work.reworkCount : 0
     if (reworks < maxReworks) {
@@ -899,7 +932,9 @@ export function install(rt) {
         startedAt: now,
         updatedAt: now,
       }
-      const feedback = headOf(`Acceptance check failed: ${missing}. Run the required check again and leave executed evidence that matches the declaration.`, REWORK_TEXT_MAX)
+      const feedback = headOf(noEvidence
+        ? `Evidence is missing: this ticket asks for ${work.evidenceRequired}, and this reply left nothing a tool executed. Leave the evidence (run the check, present the artifact or the diff) and end your turn again. If you cannot, ask the Bot that assigned this work.`
+        : `Acceptance check failed: ${missing}. Run the required check again and leave executed evidence that matches the declaration.`, REWORK_TEXT_MAX)
       work.attempt = next
       work.reworkCount = reworks + 1
       work.rework = [...(Array.isArray(work.rework) ? work.rework : []), {
@@ -919,6 +954,8 @@ export function install(rt) {
         nextAction: 'Run the failed acceptance check and leave fresh executed evidence.',
       }
       delete work.held
+      // The turns of the attempt just sent back did not pass; the rework's own turns are judged apart.
+      rt.skillLedgerRework?.(id)
       const fromName = nameOf(work.from) ?? 'the Bot that asked'
       const reworkText = headOf(
         `[Acceptance check failed · attempt ${next.n} of ${maxReworks + 1}]\nThis work is still open; do not send it back to ${fromName} yet.\n\n${feedback}`,
@@ -954,7 +991,7 @@ export function install(rt) {
       ...verification,
       state: 'needs-review',
       status: 'needs-review',
-      manual: false,
+      manual: verification.manual === true,
       checks: verificationWithChecks(work, verification),
       reason,
       attemptId: work.attempt?.id,
@@ -964,15 +1001,18 @@ export function install(rt) {
       at: now, attemptId: work.attempt?.id, kind: 'needs-review', summary: reason,
       nextAction: 'Report the acceptance failure; start a new hand-off if the work should be tried again.',
     }
+    noteAdvisorFailure(work, reason)
     return { kind: 'needs-review', verification: work.verification, reworks, text: reason }
   }
 
   // A message that joined an unread request can add or replace its acceptance
   // declaration before the receiver starts. The new declaration is the one the
   // receiver sees in the joined text, so it is also the one the host must enforce.
-  function setWorkAcceptance(id, checks = [], acceptance = '') {
+  // The ticket fields beside it join the same way.
+  function setWorkAcceptance(id, checks = [], acceptance = '', mandate = {}) {
     const work = works()[id]
     if (work === undefined) return Promise.resolve(false)
+    Object.assign(work, mandateOf(mandate))
     if (Array.isArray(checks) && checks.length > 0) {
       work.checks = checks
       work.verification = pendingAcceptance(checks, 'Waiting for matching executed evidence for every acceptance check.', work.attempt?.id)
@@ -1006,7 +1046,19 @@ export function install(rt) {
       at: now, attemptId: work.attempt?.id, kind: 'needs-review', summary: reason,
       nextAction: 'Report the failure; start a new hand-off if the work should be tried again.',
     }
+    noteAdvisorFailure(work, reason)
     return { kind: 'needs-review', verification: work.verification, text: reason }
+  }
+
+  // A work that reached needs-review is stuck: its Bot's advisor gets the same evidence the
+  // user sees. The host says what failed, never whether the work is good.
+  function noteAdvisorFailure(work, reason) {
+    const bot = work?.to === undefined ? undefined : rt.botOf(work.to)
+    if (bot === undefined || work.attempt?.sessionId === undefined) return
+    void rt.advisorNotice?.('failure', {
+      botId: bot.id, sessionId: work.attempt.sessionId, turn: work.attempt.turn,
+      detail: `Work ${work.ref ? `#${work.ref}` : 'on the team board'} needs review: ${reason}`,
+    })
   }
 
   function workForSession(info) {
@@ -1098,6 +1150,7 @@ export function install(rt) {
       target.work.attempt.status = 'stalled'
       target.work.attempt.updatedAt = now
       save()
+      noteAdvisorFailure(target.work, 'Two completed turns produced no new evidence.')
       return true
     }
     target.work.attempt.updatedAt = now
@@ -1494,5 +1547,10 @@ export function install(rt) {
     noteWorkCompleted, checkPairLoop, resetPairLoop, resetBotLoops, pausedWorksView,
     workBinding: binding, noteWorkEvidence: noteEvidence, bindWorkAttempt: bindAttempt, finishWorkTurn: finishTurn,
     reconcileWorkEvidence: reconcileEvidence, reviewWorkAcceptance, setWorkAcceptance, rejectWorkAcceptance,
+    // The six-state report of a work, open or closed, by id or #W… ref.
+    workReportOf: (refOrId) => {
+      const resolved = resolveWork(refOrId)
+      return reportOf(resolved !== undefined ? resolved.work : closedWorkOf(refOrId))
+    },
   })
 }

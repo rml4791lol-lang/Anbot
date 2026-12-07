@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { output } from './tools.js'
 import {
-  completeGoal, draftGoal, passGoal, pauseGoal, resumeGoal, reworkGoal, reviseGoal,
+  completeGoal, draftGoal, goalPlan, passGoal, pauseGoal, resumeGoal, reworkGoal, reviseGoal,
   startGoal, stopGoal, taskGoal,
 } from './goals.js'
 import { headOf } from './text.js'
@@ -232,6 +232,16 @@ export function install(rt) {
       }
       if (result.error !== undefined) return result.error
       await rt.save()
+      // The same two moments as a group Goal: the lead's own Goal that starts, and a stage
+      // it came through. The look never holds the tool up.
+      if (action === 'start' || action === 'pass') {
+        const sessionId = exec.agent?.id
+        void rt.advisorNotice?.(action === 'start' ? 'plan' : 'stage', {
+          botId: self, sessionId, turn: rt.live?.get(sessionId)?.turn,
+          detail: action === 'start' ? goalPlan(result.goal, nameOf)
+            : `Stage "${result.goal.stages[Math.max(0, result.goal.current - 1)]?.title ?? 'a stage'}" of Goal "${result.goal.title}" passed with the evidence: ${String(args.evidence ?? '').trim()}`,
+        })
+      }
       return `${ledger(bot)}${next === '' ? '' : `\n${next}`}`
     },
   }))

@@ -80,7 +80,9 @@ const fakeAdapter = ({ buttons = true, quote = false } = {}) => {
 
 const TEAM = () => ({
   version: 1,
-  mainBotIds: ['a'],
+  // These tests drive the IM machinery: both members answer the user's group lines,
+  // and a user's line calls Main Bots only (ADR-018).
+  mainBotIds: ['a', 'b'],
   bots: {
     a: { id: 'a', name: 'Chief', role: 'Boss', sessionId: 'a', createdAt: 1 },
     b: { id: 'b', name: 'Writer', role: 'Write', sessionId: 'b', createdAt: 2 },
@@ -5669,4 +5671,21 @@ test('drainRoomInbox classifies drained user messages through the IM origin stat
   )
   assert.equal(s.rt.captureImOrigin(roomSid)?.chatKey, 'g1', 'same-IM follow-up drained by drainRoomInbox must preserve g1 origin')
   assert.ok(s.fake.sent.some(entry => entry.chat.key === 'g1' && entry.text.includes('Writer follow-up reply')), 'replies after same-IM follow-up drained must reach g1')
+})
+
+test('a message to a professional Bot gets the refusal in the chat, not only a warning', async (t) => {
+  const seed = TEAM()
+  seed.mainBotIds = ['a']
+  seed.bots.b.managers = ['a']
+  const s = await start({ seed })
+  t.after(s.stop)
+  const conn = await s.rt.imEndpoint('im-add', { platform: 'telegram', botId: 'b', fields: FIELDS.telegram })
+  const one = s.rt.state.im.connections[conn.id]
+  one.paired.push({ id: 'u1', name: 'U1', at: 1 })
+  await s.rt.save()
+  await s.flush()
+  await dm(s, 'u1', 'hello')
+  await waitFor(() => s.fake.sent.some(entry => entry.chat.key === 'dm-u1' && /This professional Bot does not talk with people\. Tell Chief instead\./.test(entry.text)))
+  // Nothing reached the professional Bot's Session.
+  assert.equal(s.prompts.length, 0)
 })

@@ -133,6 +133,7 @@ test('isWorkTool excludes meta/memory tools and isSilentTurnText matches silent 
   assert.equal(isWorkTool('list_bots'), false)
   assert.equal(isWorkTool('delegate_work'), false)
   assert.equal(isWorkTool('note_bot'), false)
+  assert.equal(isWorkTool('advisor_adopt'), false, 'recording an adoption is bookkeeping, not work')
 
   assert.equal(isSilentTurnText(''), true)
   assert.equal(isSilentTurnText('[PASS]'), true)
@@ -821,7 +822,8 @@ test('P0 #6, P0 #7, P0 #8: privacy guards, show_view non-hiding, and prototype k
 })
 
 test('P1 #2, P1 #3, P1 #5: deliver_to user loop guard, substantive pure-LLM 2-step flow, TTL, client HEADER/RELAY_ROLES, BROWSER_ALLOWED', async (t) => {
-  const { rt, emit, tool, stop } = await start()
+  // A reply meant for the user goes to a Main Bot only (ADR-018); both are here.
+  const { rt, emit, tool, stop } = await start({ ...team(), mainBotIds: ['a', 'b'] })
   t.after(stop)
 
   // Substantive pure-LLM specialist flow (same direction, non-ack): allowed up to WORK_REWORK_CHECKPOINT (4), pausing at rework_limit on the 5th.
