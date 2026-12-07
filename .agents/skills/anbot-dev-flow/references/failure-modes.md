@@ -9,7 +9,7 @@
 - **别对还绿着的运行点「重跑失败任务」。** PR #61 上一次重试把在跑的 macOS 任务取消了，读成了失败。先等，`Test result` 真的红了再整轮重跑。
 - **当前 head 的 Windows 打包任务可能在「安装后检查」偶发失败。** 日志是 `Sidebar Session opening failed: Error: Session reference "<uuid>" is released` 和 `The installed app failed its check`，纯文档提交也会出现。用 `gh run view <run> --json jobs` 找失败步骤、`gh run view --job <job> --log` 看具体行；等整轮跑完，再 `gh run rerun <run> --failed`，重跑一次就过。
 - **草稿 PR 跳过打包任务会让 `Test result` 变红；`ready_for_review` 也不在 `pull_request` 的默认事件里。** 2026-12-06 起草稿 PR（`github.event.pull_request.draft == true`）不跑四个打包任务（Windows、macOS arm64、macOS x64、Linux），单元测试、lint 和汇总照跑。原因：`changes` 仍按路径把 `app_package_full` 报成 `true`，汇总里的 `check` 于是等一个成功结果，被跳过的任务却是 `skipped`；同一次转正（draft 改 ready）如果没有显式监听 `ready_for_review`，GitHub 不会触发新一轮，打包任务一直不跑。防：打包任务的 `if` 带 `(github.event_name != 'pull_request' || github.event.pull_request.draft == false)`，汇总里这三个任务改用 `package_check`，草稿时把期望结果改成 `skipped`，并在 `on.pull_request.types` 里列上 `ready_for_review`。查：失败行是 `was required for these changes but ended with 'skipped'`；对照那次 run 的 `pull_request` 事件和任务列表，确认草稿时没有打包任务、转正后（或 push）有。
-- **「PR Triage Labels」在 `pull_request_target` 事件上启动就失败（`startup_failure`）。** 这个 workflow 还处理 `issue_comment` 和 `pull_request_review`；当时只看到 `issue_comment` 正常。所以推送不会自动同步评审标签：发完 `Review:` 评论后，手工加 `review/<结论>` 和 `reviewed-by/<名字>`，合并前再读一遍标签确认。它的注解不在 REST API 的 check run 里，只能看那次运行的网页。
+- **「PR Triage Labels」在 `pull_request_target` 事件上启动就失败（`startup_failure`）。** 原因是 GitHub 的默认策略：2026-12-02 起，公开仓库的 `pull_request_target` 默认被拦，要仓库的 Actions 策略显式放行才会跑。这个 workflow 现在改用 `pull_request`（2026-12-07），同仓库分支的 PR 有写权限的令牌，照常自动同步；来自 fork 的 PR 被跳过，只能靠评论或手工打标签。注解不在 REST API 的 check run 里，只能看那次运行的网页：`https://github.com/<owner>/<repo>/actions/runs/<id>`。
 
 ## 合并
 
