@@ -46,6 +46,7 @@
     "src/office/",
     "workflows/",
     "knowledge/",
+    "presets/",
     "client.js",
     "link.js",
     "office.js",
