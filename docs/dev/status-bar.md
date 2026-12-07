@@ -65,6 +65,10 @@ line and one line per working member. `star-cluster.test.js` checks the 40×30 t
 - **Failed / stopped**: a failed row says where and why; a stopped turn marks the step it stopped
   at, and keeps the steps that finished.
 - **Reduced motion**: the card and rows only fade; the fold does not slide.
+- **Background**: moving a turn to the background folds the card into its line at the end of the
+  column; it stays there until the next turn, and the background task notifies when it is done.
+- **Typing rows**: the bar replaces the older `{name} is typing…` row; where the bar is the
+  chosen look, a group cell leaves those rows out, so a member is not shown twice.
 - **Narrow column**: container queries drop the background button, then the step count, then the
   clocks; nothing overflows.
 

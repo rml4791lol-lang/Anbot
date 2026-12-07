@@ -378,13 +378,18 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   const saw = useRef(null)
   if (read.state === 'running') saw.current = read.turn
   const status = read.state === 'running' || saw.current === read.turn ? read : EMPTY
+  const [pinned, setPinned] = useState(null)
   const hiddenTurn = isHiddenTurn(roster, sessionId, read.turn)
   const own = bot !== undefined && room === undefined
   const keeps = own && !hiddenTurn && moveAt === 0 && status.state !== 'running' && status.worked && status.rows.length > 0
+  // A turn moved to the background keeps one folded line, pinned to the end of the column,
+  // until the person moves on to another turn, as on the prototype. The foreground Session
+  // may go quiet (or lose its turn) while the task runs, so the line does not need the turn.
+  const pinnedLine = pinned
   // The card with the steps is for a Bot's own chat and a turn the transcript shows. A room, a
   // hidden turn and a working-folder move take the one-line form. Before the turn's first step
   // is known there is nothing to list, so the bar starts as one line, as on the prototype.
-  const trail = own && !hiddenTurn && moveAt === 0 && (keeps || (running && status.rows.length > 0))
+  const trail = own && !hiddenTurn && moveAt === 0 && (pinnedLine !== null || keeps || (running && status.rows.length > 0))
   // A turn that only talks is its reply: the card steps aside while the words stream, as the
   // row did, and leaves no line.
   const acted = status.rows.some(row => row.kind !== 'think')
@@ -392,7 +397,7 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   const working = memberLines.length > 0
     || (running && !relaying && (bot !== undefined || room !== undefined)
       && (trail ? acted || !replying : liveEntries.every(([, entry]) => !entry.text) || tools.length > 0))
-  const visible = memberLines.length > 0 || moveAt !== 0 || working || keeps
+  const visible = pinnedLine !== null || memberLines.length > 0 || moveAt !== 0 || working || keeps
   // The turn is on from its first event; while its start is still on the way it counts all the same.
   const live = status.state === 'running' || (running && status.state !== 'done' && status.state !== 'stopped' && status.state !== 'failed')
 
@@ -410,16 +415,17 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   const title = live ? t(STATUS_TEXT.working, { name: bot?.name ?? '' })
     : status.state === 'stopped' ? t(STATUS_TEXT.stopped) : status.state === 'failed' ? t(STATUS_TEXT.failed) : t(STATUS_TEXT.turn)
   const opening = own && !hiddenTurn && (status.state === 'empty' || (status.state === 'running' && status.rows.length === 0))
-  const line = opening ? t(STATUS_TEXT.working, { name: bot?.name ?? '' })
-    : trail ? (summary === null ? plainOf(lineOf({ ...status, rows })) : summaryText(summary))
-      : moveAt !== 0 ? t('Switching working folder') : tool?.label ?? t(pick(SAY.think, sessionId))
+  const line = pinnedLine !== null ? pinnedLine.text
+    : opening ? t(STATUS_TEXT.working, { name: bot?.name ?? '' })
+      : trail ? (summary === null ? plainOf(lineOf({ ...status, rows })) : summaryText(summary))
+        : moveAt !== 0 ? t('Switching working folder') : tool?.label ?? t(pick(SAY.think, sessionId))
 
   // The time: from the turn's start, which the host knows first, until the turn ended.
   const runAt = useRef(0)
   if (!running) runAt.current = 0
   else if (runAt.current === 0) runAt.current = Date.now()
-  const startAt = moveAt !== 0 ? moveAt : turnAt ?? status.startAt ?? runAt.current
-  const counting = live || (running && !trail)
+  const startAt = pinnedLine !== null ? pinnedLine.since : moveAt !== 0 ? moveAt : turnAt ?? status.startAt ?? runAt.current
+  const counting = pinnedLine !== null || live || (running && !trail)
   const now = useClock(counting)
   const clock = counting ? mmss(Math.max(0, now - startAt)) : mmss((status.endAt ?? now) - startAt)
 
@@ -429,10 +435,12 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   const [folded, setFolded] = useState(false)
   const [gather, setGather] = useState(false)
   const intent = useRef('auto')
-  if (lastTurn !== turnKey) {
+  // An empty key is the foreground going quiet after a background move, not a new turn.
+  if (lastTurn !== turnKey && !(pinned !== null && turnKey === '')) {
     setLastTurn(turnKey)
     setFolded(false)
     setGather(false)
+    setPinned(null)
     intent.current = 'auto'
   }
   const run = useRef(0)
@@ -477,6 +485,10 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
     if (movingBg || !bgInfo) return
     setMovingBg(true)
     void Promise.resolve(actions.moveToBackground(bgInfo.botId, sessionId, bgInfo.turn))
+      .then(() => {
+        setPinned({ text: line, since: startAt })
+        if (!folded) fold()
+      })
       .catch(error => {
         setMovingBg(false)
         actions.reportError?.(new Error(error?.message ?? String(error)), 'move-to-background')
@@ -488,7 +500,7 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   // The seat: right after this turn's process row, put back whenever the shell redraws its rows.
   const host = useRunningHost(visible || mounted)
   const seat = useMemo(() => { const node = document.createElement('div'); node.className = 'bt-status-seat'; return node }, [])
-  const seatTurn = trail && status.state !== 'empty' ? status.turn : undefined
+  const seatTurn = pinnedLine === null && trail && status.state !== 'empty' ? status.turn : undefined
   useLayoutEffect(() => {
     if (!host || !mounted) { seat.remove(); return undefined }
     const settle = () => { placeSeat(seat, host, seatTurn) }

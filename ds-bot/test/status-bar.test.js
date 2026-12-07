@@ -533,6 +533,22 @@ test('Move to background is offered once a turn has run for nine seconds', async
   await view.unmount()
 })
 
+test('a turn moved to the background keeps one folded line until the next turn', async () => {
+  const { view, moved } = await openBar([...started(), ...readNotes(9500)])
+  await view.set({ work: { bots: {}, turns: { s1: Date.now() - 10000 }, canBackground: { s1: { botId: 'b1', turn: 9 } }, steered: {}, rooms: {} } })
+  const before = nowText()
+  await view.click(bar().querySelector('.bt-status-bg'))
+  // The host hands the turn to a background task: this chat is no longer running it.
+  await view.set({ running: false, work: { bots: {}, turns: {}, canBackground: {}, steered: {}, rooms: {} } })
+  assert.ok(await view.waitFor(() => fold() === '1'), 'it folds into one line')
+  assert.ok(bar() !== null, 'and the line stays')
+  assert.equal(nowText(), before, 'it keeps the words it had when it moved')
+  assert.equal(bar().querySelector('.bt-status-bg'), null)
+  assert.equal(document.querySelector('.bt-typing'), null, 'no old typing row takes its place')
+  assert.deepEqual(moved, [{ botId: 'b1', sessionId: 's1', turn: 9 }])
+  await view.unmount()
+})
+
 test('reduced motion folds at once, without gathering the rows', async () => {
   sense.reduce = true
   let view

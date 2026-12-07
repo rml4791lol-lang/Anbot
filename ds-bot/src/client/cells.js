@@ -28,6 +28,7 @@ import { BtwCardView } from './btw.js'
 import { partIndexOf, withBtwRows } from './btw-model.js'
 import { ViaTag } from './user-message.js'
 import { layoutOf, thinkingShown } from './themes.js'
+import { workStatusOf } from './work-status.js'
 import { isAcknowledgementOnlyText } from '../shared/idle-text.js'
 import { AnswerQuestionLink } from './answer-question-link.js'
 import { lruGet, lruSet, memo, useRosterPick } from './memo.js'
@@ -1181,6 +1182,10 @@ function RelayEvent({ reply, bot, room, sessionId, actions, latestPaused = false
 const MAX_SETTLED_ROWS = 120
 export const settledRows = new Map()
 
+// The status bar speaks for the members at work; where it is the chosen look, the group cell
+// leaves the old "is typing…" rows out so one member never shows two lines.
+export const pendingRowsOf = (prefs, pending) => (workStatusOf(prefs) === 'star' ? [] : pending)
+
 function GroupReplies({ sessionId, callId, done, content, roster, actions, useRoster, useUi, useWork }) {
   const [live, setLive] = useState({ replies: [], speaking: [] })
   useEffect(() => {
@@ -1277,7 +1282,8 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
   }
   // Every member answering in the round is typing; what each is doing comes as text,
   // so the cell redraws only when that changes.
-  const pending = range !== undefined ? (view?.open ? view.speaking ?? [] : []) : done ? [] : live.speaking
+  const prefs = roster?.prefs
+  const pending = pendingRowsOf(prefs, range !== undefined ? (view?.open ? view.speaking ?? [] : []) : done ? [] : live.speaking)
   const doing = JSON.parse(useWork?.(work => JSON.stringify(pending.map((id) => {
     const tool = work.bots?.[id]?.tool
     return tool ? [tool, workPhrase(work.bots[id])] : []
