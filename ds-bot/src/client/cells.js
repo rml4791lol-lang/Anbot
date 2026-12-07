@@ -20,6 +20,7 @@ import { call } from './api.js'
 import { failureLabel } from './diagnostics.js'
 import { turnReasoning, thinkingStep, opensReply, stepActivity } from './turn-reasoning.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
+import { ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
 import { FOLD_AT, FOLD_HUGE, stripLongNote, useFold } from './fold.js'
 import { ReplyGuide } from './reading.js'
 import { noHover, useViewport, viewBottom } from './motion.js'
@@ -862,6 +863,8 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
     : (body ?? h(CellEmpty))
 
   function triggerBody() {
+    // The notes an advisor hands the model are model context, not a transcript row.
+    if (source.kind === ADVISOR_SOURCE_KIND) return null
     // The notes the user adopted are shown as one line, not as the message they carry.
     if (source.advisor !== undefined) return h(AdvisorNoteLine, { count: Array.isArray(source.advisor.itemIndexes) ? source.advisor.itemIndexes.length : 0 })
     if (source.kind === 'bot') {

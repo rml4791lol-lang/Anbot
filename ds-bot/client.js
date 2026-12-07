@@ -41340,6 +41340,11 @@ function stackReplies(replies) {
   return items;
 }
 
+// src/shared/advisor-records.js
+var ADVISOR_OPINION_RECORD = "plugin:anbot/advisor-opinion";
+var ADVISOR_ADOPTED_RECORD = "plugin:anbot/advisor-adopted";
+var ADVISOR_SOURCE_KIND = "anbot-advisor";
+
 // src/client/fold.js
 var import_react37 = require("react");
 var FOLD_AT = { chars: 1500, lines: 25 };
@@ -42312,7 +42317,7 @@ function UserMessageCell({ node, sessionId, useRoster, actions, renderMessageIma
     if (!noHover() || event.target instanceof Element && event.target.closest("a,button,input,textarea,select,pre,code,[role=button],[role=link]")) return;
     setToolsOpen((value) => !value);
   };
-  if (data.source?.kind === "schedule" || isRelayContext(data)) return null;
+  if (data.source?.kind === "schedule" || isRelayContext(data) || data.source?.advisor !== void 0 || data.source?.kind === ADVISOR_SOURCE_KIND) return null;
   const fold = { data, text: text2, shown, folded, control, onClick: tapTools };
   const question = steering ? void 0 : text2.trim().replace(/\s+/gu, " ").slice(0, 120) || void 0;
   return (0, import_react40.createElement)(
@@ -43299,6 +43304,7 @@ function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnClock, us
   const body = triggerBody();
   return unreadOpening ? (0, import_react42.createElement)(import_react42.Fragment, null, (0, import_react42.createElement)("div", { className: "bt-open-new" }, (0, import_react42.createElement)(NewDivider), (0, import_react42.createElement)("div", { className: "bt-time-sep", role: "separator" }, unreadOpening)), body) : body ?? (0, import_react42.createElement)(CellEmpty);
   function triggerBody() {
+    if (source.kind === ADVISOR_SOURCE_KIND) return null;
     if (source.advisor !== void 0) return (0, import_react42.createElement)(AdvisorNoteLine, { count: Array.isArray(source.advisor.itemIndexes) ? source.advisor.itemIndexes.length : 0 });
     if (source.kind === "bot") {
       if (source.handoff === true) return (0, import_react42.createElement)(EarlierParts, { sessionId, roster, actions });
@@ -65376,11 +65382,6 @@ function digestOf(trace) {
   }
   return `${blocks.join("\n\n")}${blocks.length ? "\n" : ""}`;
 }
-
-// src/shared/advisor-records.js
-var ADVISOR_OPINION_RECORD = "plugin:anbot/advisor-opinion";
-var ADVISOR_ADOPTED_RECORD = "plugin:anbot/advisor-adopted";
-var ADVISOR_SOURCE_KIND = "anbot-advisor";
 
 // src/shared/star-trace.js
 var HEAD = 480;

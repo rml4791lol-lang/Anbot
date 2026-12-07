@@ -18,7 +18,7 @@ import { randomUUID } from 'node:crypto'
 import { LlmError, createAssistantMessage, createSystemMessage, createUserMessage, isContextWindowExceededError } from '@deepseek-ai/dsh-llm'
 import { openTurnAt } from './btw.js'
 import { HANDOFF_ACK, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, INTENT_RECORD, isSilentTurnText, REPLY_KIND, SOURCE_KIND } from './constants.js'
-import { ADVISOR_ADOPTED_RECORD, ADVISOR_OPINION_RECORD } from '../shared/advisor-records.js'
+import { ADVISOR_ADOPTED_RECORD, ADVISOR_OPINION_RECORD, ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
 import { assembleLlmStream } from './models.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
 import { CHECKPOINT_PROMPT, STEWARD_SYSTEM, checkpointCount, checkpointTail, checkpointTailNote, checkpointText, linesFor, parseDecision, selectRetainedRange, stewardRequest } from './steward.js'
@@ -2838,6 +2838,8 @@ export function install(rt) {
         stamp(event, adoptionLine(event, source.advisor.itemIndexes))
         continue
       }
+      // A note an advisor handed the model is context, not something the user said.
+      if (source?.kind === ADVISOR_SOURCE_KIND) continue
       if (options.taskView !== true) {
         if (source?.kind === 'user' || source?.kind === REPLY_KIND) {
           sawTurnBoundary = true
