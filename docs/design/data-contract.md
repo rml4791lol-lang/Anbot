@@ -462,31 +462,34 @@
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `enabled` | `boolean` | issue #111；默认关 | 这次做（#111） |
-| `advisor` | `{ kind: 'model' \| 'bot', ref: string }` | issue #111；默认指向上级，Anbot 之上关着 | 这次做（#111） |
-| `triggers` | `('plan' \| 'stage' \| 'turn' \| 'stuck' \| 'manual')[]` | issue #111；定完计划后、每阶段后、一轮结束前、失败或卡住、手动 | 这次做（#111） |
-| `maxPerTurn` | `number` | issue #111；每轮最多几次 | 这次做（#111） |
-| `dailyTokens` | `number` | issue #111；每天最多花多少 token | 这次做（#111） |
-| `include` | `{ diff: boolean, tests: boolean }` | issue #111；默认只看摘要，可加改动和测试输出 | 这次做（#111） |
-| `delivery` | `'owner' \| 'subject' \| 'stop'` | issue #111；只给我看 / 同时发给主模型 / 严重问题先停 | 这次做（#111） |
+| `on` | `boolean` | `advisor-config.js` 的 `normalizeAdvisor`；默认关 | 已有（#111） |
+| `target` | `{ kind: 'model' \| 'bot', id: string } \| null` | issue #111；默认指向上级（`managers[0]`），Anbot 和主 Bot 之上关着 | 已有（#111） |
+| `triggers` | `{ plan, stage, turnEnd, failure, manual: boolean }` | issue #111；定下计划后、过一个阶段后、一轮结束前、失败或卡住、用户点 | 已有（#111） |
+| `scope` | `'digest' \| 'digest-and-changes' \| 'digest-changes-tests'` | issue #111；默认只看摘要，可加改动和测试输出 | 已有（#111） |
+| `delivery` | `'show' \| 'send' \| 'block'` | issue #111；只给我看 / 也交给模型 / 必须改就停 | 已有（#111） |
+| `limits` | `{ perTurn, tokensPerDay }` | issue #111；每轮最多几次自动查看、每天最多花多少 token；默认 1 / 50000 | 已有（#111） |
 
 ### 意见
 
+一条意见记进被看的会话：`plugin:anbot/advisor-opinion`（`data.kind: 'advisor-opinion'`）。最多 5 条（`ADVISOR_MAX_ITEMS`），提示词、代码和本表说的是同一个数。
+
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | issue #111；每次意见一条 | 这次做（#111） |
-| `at` | `number` | issue #111；记进会话 | 这次做（#111） |
-| `botId` | `string` | issue #111；被看的主模型 | 这次做（#111） |
-| `sessionId` | `string` | issue #111；记进它看的会话 | 这次做（#111） |
-| `advisor` | `{ kind, ref }` | 同配置的 `advisor` | 这次做（#111） |
-| `trigger` | `'plan' \| 'stage' \| 'turn' \| 'stuck' \| 'manual'` | 同配置的 `triggers` | 这次做（#111） |
-| `digest` | `string` | 本文件的 `digest`；顾问默认只看它 | 这次做（#111） |
-| `verdict` | `'must' \| 'should' \| 'may'` | issue #111；必须改、建议、可改可不改 | 这次做（#111） |
-| `reason` | `string` | issue #111；每条带理由 | 这次做（#111） |
-| `delivery` | `'owner' \| 'subject' \| 'stop'` | 同配置的 `delivery` | 这次做（#111） |
-| `adopted` | `boolean \| null` | issue #111；采没采纳也记 | 这次做（#111） |
+| `id` | `string` | `advisor.js`；`adv:<uuid>`，每次意见一条 | 已有（#111） |
+| `at` | `number` | `advisor.js`；Unix 毫秒 | 已有（#111） |
+| `botId` | `string` | `advisor.js`；被看的 Bot | 已有（#111） |
+| `sessionId` | `string` | `advisor.js`；记进它看的会话 | 已有（#111） |
+| `turn` | `number` | `advisor.js`；被看的那一轮，没有时省略 | 已有（#111） |
+| `advisor` | `{ kind, id }` | 同配置的 `target` | 已有（#111） |
+| `trigger` | `'plan' \| 'stage' \| 'turnEnd' \| 'failure' \| 'manual'` | 同配置的 `triggers` | 已有（#111） |
+| `detail` | `string` | 事件带来的证据，截到 2000 字 | 已有（#111） |
+| `items` | `{ level: 'must' \| 'suggest' \| 'optional', reason, where? }[]` | 每次最多 5 条；`reason` 截到 240 字，`where` 截到 120 字 | 已有（#111） |
+| `stopped` | `boolean` | `delivery: 'block'` 且有一条 `must` 时记下这一轮已停下 | 已有（#111） |
+| `unreadable` | `boolean` | 回答读不出时留一条 `optional` 说明 | 已有（#111） |
+| `tokens` | `number` | 这次调用的真实用量（输入 + 读缓存 + 写缓存 + 输出） | 已有（#111） |
+| `adopted` | `number[]` | `state.advisorAdoptions[opinionId]`：已采纳的零基条目；记录 `plugin:anbot/advisor-adopted` 同时留下 | 已有（#111） |
 
-顾问是花钱的地方：默认关、有上限、默认只看星图摘要（issue #111）。专业 Bot 当顾问时，意见只发给它顾问的那个模型，不直接跟人说话。
+顾问是花钱的地方：默认关、有上限、默认只看星图摘要（issue #111）。顾问读的摘要由会话记录直接生成，不另调模型。它是一次宿主自己消费的模型调用，不投递、不唤醒被顾问的 Bot；专业 Bot 当顾问时也这样回答，不跟人说话。
 
 ## Intent reader（解读）
 

@@ -41,7 +41,7 @@
 | scheduled task | 定时任务 | DSH 的 `schedule` 服务按时间把一条提示送进会话的任务 | `ds-bot/src/host/schedules.js`；`docs/plans/2026-12-01-workflow-runs.md` 的定时绑定另见工作流 §6 |
 | session star map | 会话星图 | 一场会话的星图：主干是请求和步骤，星是去过的地方；显示「现在」 | #110；`ds-bot/src/client/star-map.js`、`star-page.js`、`star-view.js`；`ds-bot/src/shared/star-model.js`、`star-trace.js`；`ds-bot/src/host/star-events.js` |
 | digest | 星图摘要 | 会话星图的文字版：每轮一行请求、每步为了什么 / 做了什么 / 结果、每轮的汇报；顾问读它；客户端和宿主读同一份 | #110；`digestOf`（`ds-bot/src/shared/star-model.js`）。也写作（also seen as） 摘要、文字摘要 |
-| advisor | 顾问 | 另一个模型或 Bot 看主模型做的事并给固定格式意见；是一层配置，不是新的 Bot 类型 | #111；这次做（#111） |
+| advisor | 顾问 | 另一个模型或 Bot 看主模型做的事并给固定格式意见；是一层配置，不是新的 Bot 类型 | #111；已有（#111）；`ds-bot/src/host/advisor-config.js`、`advisor-prompt.js`、`advisor.js` |
 | intent reader | 解读 | 派活前单独分析用户原话的智能体；输出六项固定结果 | #113；这次做（#113）。也写作（also seen as） intent reading（指它的输出） |
 | intent | 解读结果 | 一条解读：六项固定结果加一个 id；在发起派活的会话里是一个部件（任务出卡，闲聊只留一行），工单带着它 | #113；`state.intents[intentId]`、会话事件 `intent`、`work.intent`（`ds-bot/src/host/intent.js`）；这次做（#113） |
 | plan | 套餐 | 一个团队当前在哪一档、什么时候开始；档位表在代码里，价格、额度和升级还没接 | `state.plan`（`ds-bot/src/host/store.js`、`plan.js`）；`plan` 只读接口（`ds-bot/src/host/channel.js`）；设计说明「已定的行为·套餐」；#103；这次做记录和页面（#103），价格和升级还没接 |
