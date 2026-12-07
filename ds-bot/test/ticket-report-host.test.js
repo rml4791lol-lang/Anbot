@@ -73,6 +73,11 @@ test('ready: a finished reply with executed evidence closes the ticket as ready 
   // The lead reads the result as before, and the closed ticket still reads as ready.
   assert.ok(sentToLead(host).some(text => text.includes('The note is drafted.')), JSON.stringify(sentToLead(host)))
   assert.equal(host.rt.workReportOf(workId).state, 'ready')
+  // The task page keeps the evidence rows after the work left `state.works`.
+  host.rt.state.bots.writer.tasks = [{ id: 'task-ready', title: 'Draft', status: 'completed', sessionId: 'writer-task-page', workId, startedAt: 1, endedAt: 2 }]
+  const page = await host.rt.taskPage('writer', 'task-ready')
+  assert.equal(page.report.state, 'ready')
+  assert.deepEqual(page.evidence, [{ id: 'ev:tool-result:writer:c1', at: page.evidence[0].at, summary: 'green', source: 'tool-result' }])
 })
 
 test('a ready without evidence is refused: the ticket asks for evidence and the reply left none', async (t) => {
@@ -346,6 +351,8 @@ test('settleTask sends a checked ticket back as rework when the check has no exe
   await host.waitFor(() => host.rt.state.works['task-work']?.reworkCount === 1)
   assert.equal(closedTicket(host, 'task-work'), undefined)
   assert.equal(host.rt.workReportOf('task-work').state, 'progress')
+  const sentToWriter = ([kind, sent]) => (kind === 'followup' || kind === 'steer') && textOf(sent.content).includes('[Acceptance check failed')
+  await host.waitFor(() => host.agentOf('writer').calls.some(sentToWriter))
   const rework = host.agentOf('writer').calls.filter(([kind]) => kind === 'followup' || kind === 'steer').map(([, sent]) => textOf(sent.content)).find(text => text.includes('[Acceptance check failed'))
   assert.match(rework, /tests: command "npm test"/)
 })
@@ -358,6 +365,8 @@ test('settleTask sends an evidence_required ticket back for its evidence, not bl
   await host.waitFor(() => host.rt.state.works['task-work']?.reworkCount === 1)
   assert.equal(closedTicket(host, 'task-work'), undefined)
   assert.equal(host.rt.workReportOf('task-work').state, 'progress')
+  const asked = ([kind, sent]) => (kind === 'followup' || kind === 'steer') && textOf(sent.content).includes('Evidence is missing')
+  await host.waitFor(() => host.agentOf('writer').calls.some(asked))
   const rework = host.agentOf('writer').calls.filter(([kind]) => kind === 'followup' || kind === 'steer').map(([, sent]) => textOf(sent.content)).find(text => text.includes('Evidence is missing'))
   assert.match(rework, /this ticket asks for The test output/)
 })

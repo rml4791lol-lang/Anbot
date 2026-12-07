@@ -681,6 +681,9 @@ export function install(rt) {
       ...(work.intent === undefined ? {} : { intent: work.intent }),
       ...(work.goalTask === undefined ? {} : { goalTask: work.goalTask }),
       ...(verification?.state === 'verified' ? { verified: true } : {}),
+      // What the attempt left stays with the closed ticket, so the task page can list
+      // the evidence after the work is gone from `state.works`.
+      ...(Array.isArray(work.evidence) && work.evidence.length > 0 ? { evidence: work.evidence } : {}),
       // The six-state report the ticket closed with; the work's own facts go with it.
       report: closeReportOf(work, extra, now),
     })
