@@ -214,11 +214,34 @@ function useClock(active) {
 }
 
 const NOTHING = { events: [], streaming: null }
+const NO_TURN = { events: [], durable: 0, last: null }
 // What the model is sending for the step it is on, by the chunk's own name.
 const CHUNK = { 'text-delta': 'text', 'reasoning-delta': 'thinking' }
 
+// The turn's own events from the source's entries. `kept` comes back untouched when the
+// entries add no durable event, so a stream of chunks does not make the bar read the whole
+// turn again for each one.
+export function turnEventsOf(entries, kept) {
+  let all = null
+  let durable = 0
+  let last = null
+  for (const entry of entries ?? []) {
+    const event = durableEventOf(entry)
+    if (!event) continue
+    durable += 1
+    last = event
+    if (all === null) all = []
+    all.push(event)
+  }
+  if (kept !== undefined && durable === kept.durable && last === kept.last) return kept
+  all ??= []
+  const opened = all.findLastIndex(event => event.type === 'turn/start')
+  return { events: opened > 0 ? all.slice(opened) : all, durable, last }
+}
+
 // The running turn's session events, from the session's own source (the one the star map reads).
-// Only the turn's own events are kept, so a long Session costs the bar nothing as it grows.
+// Only the turn's own events are kept, and only a durable event makes a new list, so a long
+// Session costs the bar nothing as it grows and a stream of chunks does not read the turn again.
 // `streaming` is `text`, `thinking` or `call` while a chunk is on its way, else null.
 export function useTurnEvents(sessionId, actions) {
   const [state, setState] = useState(NOTHING)
@@ -226,7 +249,7 @@ export function useTurnEvents(sessionId, actions) {
     if (!sessionId) { setState(NOTHING); return undefined }
     let closed = false
     let frame = 0
-    let events = NOTHING.events
+    let turn = NO_TURN
     let streaming = null
     let source = null
     let off = null
@@ -234,7 +257,7 @@ export function useTurnEvents(sessionId, actions) {
     const publish = () => {
       frame = 0
       if (closed) return
-      setState(prev => (prev.events === events && prev.streaming === streaming ? prev : { events, streaming }))
+      setState(prev => (prev.events === turn.events && prev.streaming === streaming ? prev : { events: turn.events, streaming }))
     }
     const read = () => {
       if (closed || !source) return
@@ -242,13 +265,7 @@ export function useTurnEvents(sessionId, actions) {
       const last = entries[entries.length - 1]
       const chunk = last?.type === 'transient' && last.event?.type === 'assistant/live-chunk' ? last.event.data?.chunk?.type : undefined
       streaming = chunk === undefined ? null : CHUNK[chunk] ?? 'call'
-      const all = []
-      for (const entry of entries) {
-        const event = durableEventOf(entry)
-        if (event) all.push(event)
-      }
-      const opened = all.findLastIndex(event => event.type === 'turn/start')
-      events = opened > 0 ? all.slice(opened) : all
+      turn = turnEventsOf(entries, turn)
       if (!frame) frame = requestAnimationFrame(publish)
     }
     // The source exists once the shell has bound the Session, which can be a moment after the

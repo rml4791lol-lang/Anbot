@@ -25,7 +25,7 @@ const sense = { reduce: false }
 dom.window.matchMedia = query => ({ matches: /reduced-motion/.test(query) ? sense.reduce : false, media: query, addEventListener() {}, removeEventListener() {} })
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { STATUS_BAR_CSS, StatusBar, StatusLine, anchorOf, placeSeat } = await import('../src/client/status-bar.js')
+const { STATUS_BAR_CSS, StatusBar, StatusLine, anchorOf, placeSeat, turnEventsOf } = await import('../src/client/status-bar.js')
 
 // ----------
 // The session's events, in the shapes a real DSH Session writes (as read off the test bench).
@@ -305,6 +305,20 @@ test('a member line says what it is doing when a teammate delegates before sayin
   assert.ok(await view.waitFor(() => document.querySelectorAll('.bt-members .bt-status').length === 1), 'one line for the member')
   assert.equal(document.querySelector('.bt-members .bt-status-now').dataset.text, 'Delegating to another Bot')
   await view.unmount()
+})
+
+test('streamed chunks leave the turn’s event list as it was, so the turn is not read again for each chunk', () => {
+  const entries = underway().map(event => ({ type: 'event', event }))
+  const first = turnEventsOf(entries)
+  assert.equal(first.events.length, entries.length)
+  for (let i = 0; i < 60; i += 1) {
+    entries.push({ type: 'transient', event: { type: 'assistant/live-chunk', seq: 1000 + i, data: { chunk: { type: 'text-delta' } } } })
+    assert.equal(turnEventsOf(entries, first), first, `chunk ${i} rebuilds nothing`)
+  }
+  entries.push({ type: 'event', event: ev('step/end', { turn: 9, step: 2 }, 4000) })
+  const next = turnEventsOf(entries, first)
+  assert.notEqual(next, first, 'a durable event is read')
+  assert.equal(next.events.at(-1).type, 'step/end')
 })
 
 test('Collapse folds the bar into one line that says what is going on now; the line unfolds on click', async () => {

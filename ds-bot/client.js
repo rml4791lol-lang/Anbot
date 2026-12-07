@@ -49248,7 +49248,25 @@ function useClock(active) {
   return now;
 }
 var NOTHING = { events: [], streaming: null };
+var NO_TURN = { events: [], durable: 0, last: null };
 var CHUNK2 = { "text-delta": "text", "reasoning-delta": "thinking" };
+function turnEventsOf(entries2, kept) {
+  let all = null;
+  let durable = 0;
+  let last = null;
+  for (const entry of entries2 ?? []) {
+    const event = durableEventOf(entry);
+    if (!event) continue;
+    durable += 1;
+    last = event;
+    if (all === null) all = [];
+    all.push(event);
+  }
+  if (kept !== void 0 && durable === kept.durable && last === kept.last) return kept;
+  all ??= [];
+  const opened = all.findLastIndex((event) => event.type === "turn/start");
+  return { events: opened > 0 ? all.slice(opened) : all, durable, last };
+}
 function useTurnEvents(sessionId, actions) {
   const [state, setState] = (0, import_react50.useState)(NOTHING);
   (0, import_react50.useEffect)(() => {
@@ -49258,7 +49276,7 @@ function useTurnEvents(sessionId, actions) {
     }
     let closed = false;
     let frame2 = 0;
-    let events = NOTHING.events;
+    let turn = NO_TURN;
     let streaming = null;
     let source = null;
     let off = null;
@@ -49266,7 +49284,7 @@ function useTurnEvents(sessionId, actions) {
     const publish2 = () => {
       frame2 = 0;
       if (closed) return;
-      setState((prev) => prev.events === events && prev.streaming === streaming ? prev : { events, streaming });
+      setState((prev) => prev.events === turn.events && prev.streaming === streaming ? prev : { events: turn.events, streaming });
     };
     const read = () => {
       if (closed || !source) return;
@@ -49274,13 +49292,7 @@ function useTurnEvents(sessionId, actions) {
       const last = entries2[entries2.length - 1];
       const chunk = last?.type === "transient" && last.event?.type === "assistant/live-chunk" ? last.event.data?.chunk?.type : void 0;
       streaming = chunk === void 0 ? null : CHUNK2[chunk] ?? "call";
-      const all = [];
-      for (const entry of entries2) {
-        const event = durableEventOf(entry);
-        if (event) all.push(event);
-      }
-      const opened = all.findLastIndex((event) => event.type === "turn/start");
-      events = opened > 0 ? all.slice(opened) : all;
+      turn = turnEventsOf(entries2, turn);
       if (!frame2) frame2 = requestAnimationFrame(publish2);
     };
     const attach = () => {

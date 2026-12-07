@@ -282,6 +282,21 @@ test('a member line for a team call without the model’s own words still says w
   }
 })
 
+test('a turn of three hundred steps reads in one pass quickly', () => {
+  const events = [ev('turn/start', { turn: 9 })]
+  for (let step = 1; step <= 300; step += 1) {
+    events.push(ev('step/start', { turn: 9, step }, step * 100))
+    events.push(...call(`c${step}`, 'read', { file_path: `notes-${step}.md` }, step * 100 + 10, 9, step))
+    events.push(...result(`c${step}`, 'file\n(End of file - total 4 lines)', step * 100 + 20, 9, step))
+    events.push(ev('step/end', { turn: 9, step }, step * 100 + 25))
+  }
+  const began = performance.now()
+  const status = turnStatusOf(events)
+  const ms = performance.now() - began
+  assert.equal(status.rows.length, 300)
+  assert.ok(ms < 250, `300 steps took ${ms.toFixed(1)}ms`)
+})
+
 test('a context injection is a row of its own, where it arrived among the steps', () => {
   fresh()
   const events = [

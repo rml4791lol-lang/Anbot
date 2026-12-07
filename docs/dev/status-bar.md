@@ -43,8 +43,9 @@ line and one line per working member. `star-cluster.test.js` checks the 40×30 t
   exit code in red). It draws the latest `OPEN_ROWS` (six) rows and counts the rest above; the
   folded line keeps the approved star cluster and summary. It subscribes through
   `actions.starSessionSource(sessionId)`; the source can bind a moment after the chat opens, so it
-  retries until it is there. Only events from the turn's `turn/start` are kept, so a long Session
-  costs the bar nothing as it grows.
+  retries until it is there. Only events from the turn's `turn/start` are kept, and a streamed
+  chunk adds no durable event, so the turn is read again only when a durable event arrives; a
+  300-step turn reads in a few milliseconds.
 - `ds-bot/src/client/chat-flow.js` holds the chat-column lookup shared with the old activity row.
 - `ds-bot/src/client/star-cluster.js` is the folded cluster: twelve spots in a 40×30 box, the last
   twelve stars, a quiet twinkle. It is a separate component on purpose, so a later effect can
