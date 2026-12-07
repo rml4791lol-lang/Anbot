@@ -84,16 +84,16 @@ export const TEAM_TOOLS = [
   'read_knowledge',
   'list_capabilities', 'save_capability', 'delete_capability',
   'attach_capability', 'detach_capability', 'use_pack', 'drop_pack', 'group_goal', 'group_task', 'lead_goal', 'list_connectors', 'request_connector',
-  'task_start', 'task_send', 'task_stop', 'task_list', 'task_read', 'workflow_run', 'workflow_list', ...ENGINE_TOOLS,
+  'task_start', 'task_send', 'task_stop', 'task_list', 'task_read', 'workflow_run', 'workflow_list', 'advisor_adopt', ...ENGINE_TOOLS,
 ]
-// Team-meta, memory, and status-inspection tools do not count as external work progress
-// when checking Bot-to-Bot or group ping-pong loops.
+// Team-meta, memory, bookkeeping and status-inspection tools do not count as external
+// work progress when checking Bot-to-Bot or group ping-pong loops.
 export const NON_WORK_TOOLS = new Set([
   'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'message_bot', 'stop_bot',
   'list_bots', 'list_bot_models', 'post_to_group', 'group_relay',
   'bot_remember', 'bot_forget', 'bot_recall', 'remember', 'forget', 'recall',
   'read_own_chat', 'read_group_chat', 'task_list', 'task_read',
-  'list_secrets', 'list_capabilities', 'list_connectors', 'read_knowledge',
+  'list_secrets', 'list_capabilities', 'list_connectors', 'read_knowledge', 'advisor_adopt',
 ])
 export const isWorkTool = name => typeof name === 'string' && name !== '' && !NON_WORK_TOOLS.has(name)
 
