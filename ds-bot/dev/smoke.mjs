@@ -219,6 +219,14 @@ await step('the user\'s answer lets Chief create the Gardener', () => api('answe
     ?? expect(Object.values(state().library ?? {}).some(entry => entry.name === '园丁' && entry.role === '养花'), 'no user entry left by 园丁')
 })
 
+await step('the library entries stay after their Bots are deleted', async () => {
+  await api('delete-bot', { id: botNamed('作家').id })
+  await api('delete-bot', { id: botNamed('园丁').id })
+}, () => {
+  return expect(!botNamed('作家') && !botNamed('园丁'), 'a library Bot was not deleted')
+    ?? expect(Object.values(state().library ?? {}).filter(entry => ['作家', '园丁'].includes(entry.name)).length === 2, 'a library entry went with its Bot')
+})
+
 await step('Chief creates Writer, who replies', () => send(chief().id, '创建一个叫Writer的bot'), async () => {
   const writer = botNamed('Writer')
   if (!writer) return 'no Writer'

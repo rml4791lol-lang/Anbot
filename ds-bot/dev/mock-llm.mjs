@@ -382,9 +382,15 @@ function decide(body) {
   if (/^报错$/.test(userText) || /^(?:\[(?:Message|Work(?:\s+#W\d+)?) from [^\]]*\]\n报错\n?)+$/.test(userText)) return 'auth'
   const lastCall = [...messages].reverse().find(m => m.role === 'assistant' && Array.isArray(m.content) && m.content.some(b => b.type === 'tool_use'))
   const lastAsk = lastCall?.content.find(b => b.type === 'tool_use' && b.name === 'ask_user')
+  let answerReply
+  try { answerReply = JSON.parse(userText) } catch {}
   const answeredAsk = lastAsk && (lastAsk.input?.options ?? []).map(option => option?.label ?? option).find(label => userText.includes(label))
+  // The library's ask-then-create flow: the user picked the Create option.
+  if (answerReply?.kind === 'answer_to_pending_question' && answerReply.answers?.[0]?.selected?.[0] === '建一个' && isMain && tools.has('create_bot')) {
+    return [text('好，这就建。'), tool('create_bot', { name: '园丁', role: '养花', instructions: '负责养花：浇水、施肥、记生长。' })]
+  }
   if (isRelay && tools.has('group_relay')) return [tool('group_relay', {})]
-  if (answeredAsk && !userText.trim().startsWith('[')) {
+  if (answeredAsk && (answerReply?.kind === 'answer_to_pending_question' || userText.trim() === answeredAsk) && !userText.trim().startsWith('[')) {
     return [text(`好，就从「${answeredAsk}」开始。`), text('我先把要点理一下，稍后给你一个方案。')]
   }
   // A turn the plugin stopped at a context line goes on in the next part. The package
@@ -586,14 +592,6 @@ function decide(body) {
       detail: '定制一个：浇水、施肥、记生长。',
       options: [{ label: '建一个' }, { label: '先不建' }],
     })]
-  }
-  let answerPicked = ''
-  try {
-    const reply = JSON.parse(userText)
-    if (reply?.kind === 'answer_to_pending_question') answerPicked = reply.answers?.[0]?.selected?.[0] ?? ''
-  } catch {}
-  if (answerPicked === '建一个' && isMain && tools.has('create_bot')) {
-    return [text('好，这就建。'), tool('create_bot', { name: '园丁', role: '养花', instructions: '负责养花：浇水、施肥、记生长。' })]
   }
   if ((match = /(?:创建|创|建|新建|create)\s*(?:一个|个)?\s*(?:叫|名为)?\s*[「“"]?([^」”"\s，,。]+?)[」”"]?\s*(?:的)?\s*bot/i.exec(userText)) && isMain && tools.has('create_bot')) {
     const name = match[1].replace(/^(一个|个)/, '')

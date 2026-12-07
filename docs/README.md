@@ -115,6 +115,7 @@
 | [签名与信任说明](dev/release-signing.md) | 各平台签名状态、首次安装放行、Android 上传密钥与签名验证 |
 | [源码分发检查](dev/source-distribution-checklist.md) | 源码分发包的检查清单 |
 | [左栏](dev/left-column.md) | 三层金字塔、固定入口、底栏与账号菜单、手机端页面的实现与验证 |
+| [专业 Bot 库](dev/bot-library.md) | 条目数据、用户条目、按需建、接口与冒烟步骤 |
 | [按名字运行工作流](dev/workflow-by-name.md) | 参数声明、三处作用域、Bot 上的挂载、两个新工具与提示段（#71） |
 | [图鉴与成长](dev/dex.md) | 成长证据、品级、图鉴读模型与四个接口；页面的卡片墙、名册、详情下钻、备注与验证 |
 | [负责人页](dev/lead-page.md) | 路径的读取与排序、平面 / 3D / 会话三种星图、步骤表与步骤卡片、验证步骤与坑 |
