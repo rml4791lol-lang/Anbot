@@ -264,6 +264,14 @@ test('a resume starts the same script without asking, and the new run says which
   assert.deepEqual(kept.map(entry => [entry.id, entry.resumedFrom, entry.resumedStep, entry.reusedSeqs, entry.resumedTo]), [['run-1', RUN, 2, [1], undefined], [RUN, undefined, undefined, undefined, 'run-1']])
 })
 
+test('a resume runs with the input the run had, not one the caller sends', async (t) => {
+  const { RUN, f, seen } = startable()
+  t.after(f.dispose)
+  // The channel hands the whole body to resume(); the input of a resume is the recorded one.
+  const started = await f.rt.workflowRunResume({ runId: RUN, sessionId: 'chat', args: { n: 999 } })
+  assert.deepEqual([started.id, seen[0].args.args], ['run-1', { n: 3 }])
+})
+
 test('after a restart the resumed run still shows what it reused, and reads nothing from the old children', async (t) => {
   const OLD = randomUUID()
   const f = fixture({ jobStatus: 'running', runs: [

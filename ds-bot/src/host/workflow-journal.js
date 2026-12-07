@@ -172,11 +172,12 @@ export function install(rt) {
   }
 
   // Resume as the user asks for it from the interface: without a confirmation, by the Bot
-  // that ran it, in that Bot's own chat, with the script and the input the run had.
-  async function resume({ runId, args, by = 'user' } = {}) {
+  // that ran it, in that Bot's own chat, with the script and the input the run had. The
+  // recorded input is used, never one a caller sends to change it.
+  async function resume({ runId, by = 'user' } = {}) {
     const { run, why } = await resumable(runId)
     if (!why.ok) throw refuse(RESUME_REFUSALS[why.reason])
-    return rt.workflowRunStartFrom(run.id, { args, intent: { by, resume: { fromRunId: run.id, mode: 'resume', by } } })
+    return rt.workflowRunStartFrom(run.id, { intent: { by, resume: { fromRunId: run.id, mode: 'resume', by } } })
   }
 
   const resumeTool = defineTool({
