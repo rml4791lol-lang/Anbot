@@ -1011,6 +1011,7 @@ var JA = {
   "This view closed because of an error.": "エラーが発生したため、この画面を閉じました。",
   "and {count} more": "他 {count} 件",
   "Remove {name}? Bots on its models need another model.": "{name} を削除しますか？このモデルを使用している Bot には別のモデルを設定する必要があります。",
+  "Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.": "{name} を削除しますか？このモデルを使用している Bot には別のモデルを設定する必要があります。これはインストールに含まれており、次回起動時に再び追加されます。",
   "Remove provider": "プロバイダーを削除",
   "Replace the API key": "API キーを変更",
   "API key": "API キー",
@@ -5057,6 +5058,7 @@ var KO = {
   "This view closed because of an error.": "오류가 발생하여 이 화면을 닫았습니다.",
   "and {count} more": "외 {count}개",
   "Remove {name}? Bots on its models need another model.": "{name} 제공자를 삭제하시겠습니까? 해당 모델을 사용하는 Bot은 다른 모델을 선택해야 합니다.",
+  "Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.": "{name} 제공자를 삭제하시겠습니까? 해당 모델을 사용하는 Bot은 다른 모델을 선택해야 합니다. 이 제공자는 설치에 포함되어 있으므로 다음 시작 시 다시 추가됩니다.",
   "Remove provider": "제공자 삭제",
   "Replace the API key": "API 키 교체",
   "API key": "API 키",
@@ -9143,6 +9145,7 @@ var ES = {
   "This view closed because of an error.": "Esta vista se cerró debido a un error.",
   "and {count} more": "y {count} más",
   "Remove {name}? Bots on its models need another model.": "¿Quitar {name}? Los Bots que usen sus modelos necesitarán otro modelo.",
+  "Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.": "¿Quitar {name}? Los Bots que usen sus modelos necesitarán otro modelo. Este proveedor viene con la instalación y volverá en el próximo inicio.",
   "Remove provider": "Quitar proveedor",
   "Replace the API key": "Reemplazar la clave API",
   "API key": "Clave API",
@@ -13226,6 +13229,7 @@ var FR = {
   "This view closed because of an error.": "Cette vue a été fermée en raison d’une erreur.",
   "and {count} more": "et {count} de plus",
   "Remove {name}? Bots on its models need another model.": "Supprimer {name} ? Les Bots qui utilisent ses modèles devront en choisir un autre.",
+  "Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.": "Supprimer {name} ? Les Bots qui utilisent ses modèles devront en choisir un autre. Ce fournisseur fait partie de l’installation et reviendra au prochain démarrage.",
   "Remove provider": "Supprimer le fournisseur",
   "Replace the API key": "Remplacer la clé API",
   "API key": "Clé API",
@@ -17272,6 +17276,7 @@ var DE = {
   "This view closed because of an error.": "Diese Ansicht wurde wegen eines Fehlers geschlossen.",
   "and {count} more": "und {count} weitere",
   "Remove {name}? Bots on its models need another model.": "{name} entfernen? Bots, die dessen Modelle nutzen, benötigen ein anderes Modell.",
+  "Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.": "{name} entfernen? Bots, die dessen Modelle nutzen, benötigen ein anderes Modell. Dieser Anbieter gehört zur Installation und erscheint beim nächsten Start wieder.",
   "Remove provider": "Anbieter entfernen",
   "Replace the API key": "API-Schlüssel ersetzen",
   "API key": "API-Schlüssel",
@@ -21188,6 +21193,7 @@ var ZH = {
   "This view closed because of an error.": "该界面出错，已自动关闭。",
   "and {count} more": "还有 {count} 个",
   "Remove {name}? Bots on its models need another model.": "删除 {name}？用它的模型的 Bot 要换一个模型。",
+  "Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.": "删除 {name}？用它的模型的 Bot 要换一个模型。它是安装包带进来的，下次启动还会回来。",
   "Remove provider": "删除服务商",
   "Replace the API key": "更换 API key",
   "API key": "API key",
@@ -35080,8 +35086,22 @@ function quotaText(quota, locale = language()) {
 var STEP_WORDS = { code: "Checking the code", models: "Preparing your models", quota: "Reading your quota" };
 var STEP_ORDER = ["code", "models", "quota"];
 var rich = (text2) => text2.split(/(\*\*[^*]+\*\*)/u).filter((part) => part !== "").map((part, index) => part.startsWith("**") ? (0, import_react21.createElement)("strong", { key: index }, part.slice(2, -2)) : part);
+var chip = (label2, run2) => (0, import_react21.createElement)("button", { type: "button", className: "bt-model-chip", onClick: run2 }, label2);
+var starterOf = (actions, sessionId) => (text2) => chip(text2, () => actions.draftPrompt?.(sessionId, text2));
+var DOCK = { className: "bt-model-dock" };
+var bubbleOf = (bot, ...paragraphs) => (0, import_react21.createElement)(
+  "div",
+  { className: "bt-astack", "data-lead": "" },
+  (0, import_react21.createElement)("div", { className: "bt-msg" }, (0, import_react21.createElement)(
+    "div",
+    { className: "bt-msg-line" },
+    (0, import_react21.createElement)(BotMark, { bot, size: 22 }),
+    (0, import_react21.createElement)("div", { className: "bt-bubble bt-greet-bubble" }, paragraphs.map((children, index) => (0, import_react21.createElement)("p", { key: index }, children)))
+  ))
+);
+var chips = (...buttons) => (0, import_react21.createElement)("div", { className: "bt-model-chips", role: "group", "aria-label": t("Next step") }, ...buttons);
 var openingStage = (status) => status?.signedIn !== true ? "greet" : status.step != null ? "signing" : status.ready === true ? "ready" : "issue";
-function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
+function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blank3 = true }) {
   const status = useAccount(account);
   const [stage, setStage] = (0, import_react21.useState)(() => openingStage(status));
   const [email, setEmail] = (0, import_react21.useState)("");
@@ -35177,24 +35197,13 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
     setStage("greet");
   };
   const hello = t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name });
-  const bubble = (...paragraphs) => (0, import_react21.createElement)(
-    "div",
-    { className: "bt-astack", "data-lead": "" },
-    (0, import_react21.createElement)("div", { className: "bt-msg" }, (0, import_react21.createElement)(
-      "div",
-      { className: "bt-msg-line" },
-      (0, import_react21.createElement)(BotMark, { bot, size: 22 }),
-      (0, import_react21.createElement)("div", { className: "bt-bubble bt-greet-bubble" }, paragraphs.map((children, index) => (0, import_react21.createElement)("p", { key: index }, children)))
-    ))
-  );
-  const chips = (...buttons) => (0, import_react21.createElement)("div", { className: "bt-model-chips", role: "group", "aria-label": t("Next step") }, ...buttons);
-  const chip = (label2, run2) => (0, import_react21.createElement)("button", { type: "button", className: "bt-model-chip", onClick: run2 }, label2);
+  const bubble = (...paragraphs) => bubbleOf(bot, ...paragraphs);
   const line = (settled, ...children) => (0, import_react21.createElement)("div", { className: "bt-greet-line", role: "status", ...settled ? { "data-settled": "" } : { "data-busy": "" } }, ...children);
-  const starter = (text2) => chip(text2, () => actions.draftPrompt?.(sessionId, text2));
+  const starter = starterOf(actions, sessionId);
   if (stage === "greet") {
     return (0, import_react21.createElement)(
       "div",
-      { className: "bt-model-dock" },
+      DOCK,
       bubble(rich(hello), t("I have a team of Bots that do the work for you."), t("One step before we start: sign in to your account, and your models and quota are set up for you.")),
       chips(
         (0, import_react21.createElement)("button", { type: "button", className: "bt-q-submit", onClick: () => setStage("login") }, t("Sign in to your account")),
@@ -35206,7 +35215,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
     const mail = sentTo === "";
     return (0, import_react21.createElement)(
       "div",
-      { className: "bt-model-dock" },
+      DOCK,
       bubble(rich(hello)),
       (0, import_react21.createElement)(
         "div",
@@ -35278,7 +35287,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
     const index = Math.max(0, STEP_ORDER.indexOf(status.step));
     return (0, import_react21.createElement)(
       "div",
-      { className: "bt-model-dock" },
+      DOCK,
       bubble(rich(hello)),
       line(false, (0, import_react21.createElement)(StarCluster, { count: index + 1, running: true }), (0, import_react21.createElement)("span", { className: "bt-greet-now" }, t(STEP_WORDS[STEP_ORDER[index]])))
     );
@@ -35286,7 +35295,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
   if (stage === "issue") {
     return (0, import_react21.createElement)(
       "div",
-      { className: "bt-model-dock" },
+      DOCK,
       line(true, (0, import_react21.createElement)(StarCluster, { count: 3 }), (0, import_react21.createElement)("span", { className: "bt-greet-now" }, t("The models could not be set up"))),
       bubble(t("You are signed in, but the models and the quota did not get set up."), (0, import_react21.createElement)("span", { className: "bt-greet-reason" }, error || hostText(status.reason ?? ""))),
       chips(
@@ -35297,18 +35306,32 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn }) {
       )
     );
   }
+  if (!blank3) return null;
   const served = (roster?.models ?? []).find((model2) => model2.ref === status.model?.ref);
   const model = served?.name ?? status.model?.id ?? "";
   const quota = quotaText(status.quota);
   return (0, import_react21.createElement)(
     "div",
-    { className: "bt-model-dock" },
+    DOCK,
     // The line says only what was read: the quota is named when a number of it is shown.
     line(true, (0, import_react21.createElement)(StarCluster, { count: 3 }), (0, import_react21.createElement)("span", { className: "bt-greet-now" }, t(quota === "" ? "Your models are set up" : "Your models and quota are set up"))),
     bubble(
       rich(t(quota === "" ? "All set. You are on **{model}**. Tell me the first thing you want to do." : "All set. You are on **{model}**, with **{quota}** left. Tell me the first thing you want to do.", { model, quota })),
       ...quota === "" ? [t("The quota could not be read just now.")] : []
     ),
+    chips(
+      starter(t("Look something up for me")),
+      starter(t("Create a Bot that writes my copy")),
+      chip(t("Open the workbench"), () => actions.selectPanel?.("workbench"))
+    )
+  );
+}
+function Home({ bot, sessionId, actions }) {
+  const starter = starterOf(actions, sessionId);
+  return (0, import_react21.createElement)(
+    "div",
+    DOCK,
+    bubbleOf(bot, rich(t("Hi, I'm {name}. Tell me what you want to get done.", { name: bot.name })), t("I have a team of Bots that do the work for you.")),
     chips(
       starter(t("Look something up for me")),
       starter(t("Create a Bot that writes my copy")),
@@ -35652,6 +35675,8 @@ function ModelGroupList({ groups, current: current2, currentId, defaultModel, on
         },
         (0, import_react22.createElement)("span", { className: "bt-menu-label" }, nameOf(model)),
         model.ref === defaultModel ? (0, import_react22.createElement)("span", { className: "bt-menu-hint" }, t("Default")) : null,
+        // A model its route lists without a key cannot run until the key is set.
+        model.needsKey === true ? (0, import_react22.createElement)("span", { className: "bt-menu-hint" }, t("Needs an API key")) : null,
         (0, import_react22.createElement)("span", { className: "bt-model-tick", "aria-hidden": true }, model.ref === current2 ? (0, import_react22.createElement)(CheckIcon) : null)
       )) : null
     );
@@ -35990,7 +36015,7 @@ function InlineModelMenu({ bot, roster, actions, run: run2, wide = false, onPick
     )
   );
 }
-function ModelChoiceDock({ sessionId, useRoster, actions }) {
+function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   const roster = useRoster((value) => value);
   const bot = roster.byId[sessionId];
   const account = useAccount(actions.accountStore);
@@ -36010,24 +36035,30 @@ function ModelChoiceDock({ sessionId, useRoster, actions }) {
   const models = modelsFor(roster.models);
   const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId;
   const main = bot !== void 0 && bot.id === mainId;
+  const ownModel = models.find((model) => model.ref === bot?.model) ?? modelsFor(roster.models, bot?.model).find((model) => model.ref === bot?.model);
   const routeKept = onAccountRoute && (account?.modelCount ?? 0) > 0;
-  const lost = Boolean(bot?.model) && !routeKept && !models.some((model) => model.ref === bot.model);
+  const lost = Boolean(bot?.model) && !routeKept && ownModel === void 0;
+  const blank3 = session?.blank === true && session.promptAttempted !== true && session.running !== true;
+  const unsaid = (session === void 0 || session === null ? (bot?.parts ?? []).length === 0 : blank3) && !bot?.lastAt;
   const unset = main && account?.signedIn === true && account?.ready !== true && (!bot.model || onAccountRoute);
   const greetNow = shown && !isLocalRoute(bot.model) && !lost && (needsGreeting(account, bot, mainId) || unset);
   (0, import_react22.useEffect)(() => {
     if (greetNow) setGreeting(true);
   }, [greetNow]);
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null;
-  if (isLocalRoute(bot.model)) return null;
+  if (isLocalRoute(bot.model) && lost) return null;
   if (account?.pending === true && (!bot.model || onAccountRoute) && bot.id === mainId) return null;
   if ((greeting || greetNow) && !lost && !own) {
-    return (0, import_react22.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, onOwn: () => setOwn(true) });
+    return (0, import_react22.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, blank: unsaid, onOwn: () => setOwn(true) });
   }
   const usable = models.filter((model) => !model.needsKey);
-  const chosen = models.find((model) => model.ref === bot.model);
-  const firstChat = main && !bot.lastAt && (bot.parts ?? []).length === 0;
+  const chosen = ownModel;
+  const firstChat = main && unsaid && (bot.parts ?? []).length === 0;
   const keyFor = usable.length === 0 && actions.setProviderKey ? firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find((model) => model.needsKey) : void 0 : void 0;
-  if (bot.model && keyFor === void 0 && (!lost || models.length === 0)) return null;
+  if (bot.model && keyFor === void 0 && (!lost || models.length === 0)) {
+    const home = unsaid && bot.id === mainId && (bot.parts ?? []).length === 0 && chosen !== void 0 && chosen.needsKey !== true;
+    return home ? (0, import_react22.createElement)(Home, { bot, sessionId, actions }) : null;
+  }
   const manage = manageModels(actions);
   const pick2 = (ref) => {
     setBusy(ref);
@@ -52488,7 +52519,7 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
     if (done && room2) onCreated(room2);
     else setBusy(false);
   };
-  const chip = (bot, on, onClick, role) => (0, import_react55.createElement)("button", {
+  const chip2 = (bot, on, onClick, role) => (0, import_react55.createElement)("button", {
     key: bot.id,
     type: "button",
     role,
@@ -52506,7 +52537,7 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
       (0, import_react55.createElement)(
         "div",
         { className: "bt-ng-picks", role: "radiogroup", "aria-label": t("Group admin") },
-        roster.bots.map((bot) => chip(bot, admin === bot.id, () => pickAdmin(bot.id), "radio"))
+        roster.bots.map((bot) => chip2(bot, admin === bot.id, () => pickAdmin(bot.id), "radio"))
       )
     ),
     admin === null ? null : (0, import_react55.createElement)(
@@ -52516,7 +52547,7 @@ function NewGroupForm({ roster, actions, run: run2, onCreated, onCancel }) {
       (0, import_react55.createElement)(
         "div",
         { className: "bt-ng-picks", role: "group", "aria-label": t("Members") },
-        roster.bots.filter((bot) => bot.id !== admin).map((bot) => chip(bot, members.includes(bot.id), () => toggle(bot.id), "checkbox"))
+        roster.bots.filter((bot) => bot.id !== admin).map((bot) => chip2(bot, members.includes(bot.id), () => toggle(bot.id), "checkbox"))
       )
     ),
     admin === null || members.length === 0 ? null : (0, import_react55.createElement)(
@@ -58401,7 +58432,7 @@ function ProviderRow({ provider, apply: apply2, actions, roster, revision, open,
         "div",
         { className: "bt-secret-row-actions" },
         confirm ? [
-          (0, import_react70.createElement)("span", { key: "q", className: "bt-set-hint" }, t("Remove {name}? Bots on its models need another model.", { name: provider.name })),
+          (0, import_react70.createElement)("span", { key: "q", className: "bt-set-hint" }, provider.packaged ? t("Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.", { name: provider.name }) : t("Remove {name}? Bots on its models need another model.", { name: provider.name })),
           (0, import_react70.createElement)("button", { key: "no", type: "button", className: "bt-soft bt-soft-sm", onClick: () => setConfirm(false) }, t("Keep")),
           (0, import_react70.createElement)("button", { key: "yes", type: "button", className: "bt-soft bt-soft-sm bt-secret-danger", onClick: () => apply2(actions.removeProvider(provider.id)) }, t("Remove"))
         ] : (0, import_react70.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-secret-danger", onClick: () => setConfirm(true) }, (0, import_react70.createElement)(TrashIcon), t("Remove provider"))
@@ -66627,7 +66658,7 @@ function StepCard({ step, last, onClose, onStar, onFrom, onNav }) {
       (0, import_react88.createElement)("pre", { className: `bt-sm-result${call2.isError ? " bad" : ""}` }, head2(call2.result || t("No text result"), 900))
     );
   });
-  const chips = [...places.values()].map((star) => (0, import_react88.createElement)(Chip2, { key: star.id, star, onStar }));
+  const chips2 = [...places.values()].map((star) => (0, import_react88.createElement)(Chip2, { key: star.id, star, onStar }));
   return (0, import_react88.createElement)(
     "div",
     { className: "bt-sm-side-in" },
@@ -66651,7 +66682,7 @@ function StepCard({ step, last, onClose, onStar, onFrom, onNav }) {
       why ? (0, import_react88.createElement)("p", { className: "bt-sm-think" }, head2(why, 800)) : (0, import_react88.createElement)("p", { className: "bt-sm-none" }, !step.done ? t("It is still thinking, and has not written why.") : t("This step did not say why."))
     ),
     step.calls.length ? (0, import_react88.createElement)("section", null, (0, import_react88.createElement)("h4", null, t("What it did, what it got")), calls) : null,
-    places.size ? (0, import_react88.createElement)("section", null, (0, import_react88.createElement)("h4", null, t("Places this step went")), (0, import_react88.createElement)("div", { className: "bt-sm-chips" }, chips)) : null,
+    places.size ? (0, import_react88.createElement)("section", null, (0, import_react88.createElement)("h4", null, t("Places this step went")), (0, import_react88.createElement)("div", { className: "bt-sm-chips" }, chips2)) : null,
     (0, import_react88.createElement)(
       "div",
       { className: "bt-sm-side-act" },
@@ -66668,7 +66699,7 @@ function TurnCard({ turn, onClose, onStar, onFrom }) {
   const stars = [...places.values()];
   const written = stars.filter((star) => star.kind === "file" && star.written).length;
   const failed = turn.steps.reduce((count2, step) => count2 + step.calls.filter((call2) => call2.isError).length, 0);
-  const chips = stars.map((star) => (0, import_react88.createElement)(Chip2, { key: star.id, star, onStar }));
+  const chips2 = stars.map((star) => (0, import_react88.createElement)(Chip2, { key: star.id, star, onStar }));
   return (0, import_react88.createElement)(
     "div",
     { className: "bt-sm-side-in" },
@@ -66693,7 +66724,7 @@ function TurnCard({ turn, onClose, onStar, onFrom }) {
       (0, import_react88.createElement)("h4", null, t("Its report")),
       turn.state === "open" ? (0, import_react88.createElement)("p", { className: "bt-sm-none" }, t("Still working, no report yet")) : turn.report ? (0, import_react88.createElement)("p", { className: "bt-sm-think" }, head2(turn.report, 800)) : (0, import_react88.createElement)("p", { className: "bt-sm-none" }, t("No report left"))
     ),
-    stars.length ? (0, import_react88.createElement)("section", null, (0, import_react88.createElement)("h4", null, t("Places this turn went")), (0, import_react88.createElement)("div", { className: "bt-sm-chips" }, chips)) : null,
+    stars.length ? (0, import_react88.createElement)("section", null, (0, import_react88.createElement)("h4", null, t("Places this turn went")), (0, import_react88.createElement)("div", { className: "bt-sm-chips" }, chips2)) : null,
     (0, import_react88.createElement)(
       "div",
       { className: "bt-sm-side-act" },
@@ -82125,13 +82156,13 @@ function apply(ctx) {
       lastSig = bots.map((b) => [b.id, b.name, b.color, b.avatar?.shape, b.avatar?.color, b.avatar?.image]);
       const next = bots.map((bot) => {
         const anchor = `.bt-bubble a[href="${MENTION_ORIGIN}${bot.id}"]`;
-        const chip = /\s/.test(bot.name) ? "" : `:is([class*="_userRow"],.bt-uhost) [data-ref-chip="file"][title="@${bot.name.replace(/["\\]/g, "\\$&")}" i]`;
+        const chip2 = /\s/.test(bot.name) ? "" : `:is([class*="_userRow"],.bt-uhost) [data-ref-chip="file"][title="@${bot.name.replace(/["\\]/g, "\\$&")}" i]`;
         const look = lookOf(bot);
-        const marks = chip ? `${anchor}::before,${chip}::before` : `${anchor}::before`;
+        const marks = chip2 ? `${anchor}::before,${chip2}::before` : `${anchor}::before`;
         const built = builtImage(look.shape);
         const chipImage = look.image || built;
         const mark2 = chipImage ? `${marks}{background:center/${look.image ? "cover" : "contain"} url("${chipImage}");-webkit-mask:none;mask:none;border-radius:50%}` : `${marks}{background:${paintCss(look.color)};-webkit-mask-image:${maskOf(look.shape)};mask-image:${maskOf(look.shape)}}`;
-        const chipBase = chip ? `${chip}{color:inherit;font-weight:600}${chip}>svg{display:none}${chip}::before{content:"";display:inline-block;flex:none;width:16px;height:16px;margin-right:3px;vertical-align:-3px;-webkit-mask:${DEFAULT_MASK} center/contain no-repeat;mask:${DEFAULT_MASK} center/contain no-repeat}` : "";
+        const chipBase = chip2 ? `${chip2}{color:inherit;font-weight:600}${chip2}>svg{display:none}${chip2}::before{content:"";display:inline-block;flex:none;width:16px;height:16px;margin-right:3px;vertical-align:-3px;-webkit-mask:${DEFAULT_MASK} center/contain no-repeat;mask:${DEFAULT_MASK} center/contain no-repeat}` : "";
         return `${anchor}{color:${inkText(look.color)}}${chipBase}${mark2}`;
       }).join("\n");
       if (next !== last) style.textContent = last = next;

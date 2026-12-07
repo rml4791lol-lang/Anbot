@@ -616,7 +616,9 @@ test('a model whose provider has no key is never given to a new Bot', async (t) 
   const writer = (await call('create-bot', { name: 'Writer' })).value
   assert.equal(writer.model, undefined)
   // A Main Bot on such a model passes it on to no Bot it creates, and greets on nothing.
-  await call('update-bot', { id: team.mainBotId, model: 'deepseek/deepseek-v4-flash' })
+  // The channel refuses a named keyless model; the state is still reachable after a key
+  // is removed, so put the Main Bot on it here.
+  await rt.updateBot(team.mainBotId, { model: 'deepseek/deepseek-v4-flash' })
   await rt.teamTools.find(tool => tool.name === 'create_bot').execute({ name: 'Editor', role: 'Editor', instructions: 'Edit.' }, { agent: { id: team.mainBotId } })
   await settle()
   const editor = (await call('state', {})).value.bots.find(bot => bot.name === 'Editor')
@@ -705,10 +707,11 @@ test('a first Main Bot that still holds its hello drops it when a model is set b
   const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], keys: [] })
   t.after(stop)
   const chief = (await call('state', {})).value.mainBotId
-  // A start without a usable model leaves the first Main Bot with its hello held. A model
-  // whose provider has no key is one the user can still set in its settings.
+  // A start without a usable model leaves the first Main Bot with its hello held. A Bot
+  // can still be on a model whose route has no key, e.g. after its key was removed; the
+  // channel refuses a new named pick, so the state is set here.
   assert.ok(rt.botOf(chief).kickoff !== undefined)
-  await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  await rt.updateBot(chief, { model: 'deepseek/deepseek-v4-flash' })
   await settle()
   assert.equal(sent.length, 0)
   assert.equal(rt.botOf(chief).kickoff, undefined)
@@ -870,8 +873,8 @@ test('a model change is saved though the greeting it would release stays held', 
     if (options?.required === true) throw new Error('another dsh took the team\'s lock')
     return save(options)
   }
-  const changed = await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
-  assert.equal(changed.ok, true, changed.error?.message)
+  const changed = await rt.updateBot(chief, { model: 'deepseek/deepseek-v4-flash' })
+  assert.equal(changed.model, 'deepseek/deepseek-v4-flash')
   assert.equal(rt.botOf(chief).model, 'deepseek/deepseek-v4-flash')
   assert.equal(rt.botOf(chief).kickoff, greeting)
   assert.equal(sent.length, 0)
@@ -917,8 +920,8 @@ test('a held greeting goes once a turn answered the user, and a Bot that can ans
   await settle()
   assert.equal((await botIn(call, chief)).waiting, undefined)
   assert.equal((await botIn(call, writer.id)).waiting, undefined)
-  await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
-  await call('update-bot', { id: writer.id, model: 'deepseek/deepseek-v4-flash' })
+  await rt.updateBot(chief, { model: 'deepseek/deepseek-v4-flash' })
+  await rt.updateBot(writer.id, { model: 'deepseek/deepseek-v4-flash' })
   await settle()
   assert.equal(sent.length, 0)
 })
@@ -929,7 +932,7 @@ test('a greeting that fails on a key is held again and goes out once the key is 
   // The first Main Bot has no hello to fail; a Bot the user made has.
   const writer = (await call('create-bot', { name: 'Writer' })).value
   const chat = writer.sessionId ?? writer.id
-  await call('update-bot', { id: writer.id, model: 'deepseek/deepseek-v4-flash' })
+  await rt.updateBot(writer.id, { model: 'deepseek/deepseek-v4-flash' })
   await until(() => sent.length === 1)
   runTurn(ctx, chat, 1, sent[0].message, failed('MISSING_CREDENTIAL'))
   await settle()
@@ -939,9 +942,9 @@ test('a greeting that fails on a key is held again and goes out once the key is 
   assert.equal(bot.blocked.provider, 'deepseek')
   // Setting the same model again (or only a thinking level) fixes nothing, so the
   // greeting stays held.
-  const same = await call('update-bot', { id: writer.id, model: 'deepseek/deepseek-v4-flash' })
+  const same = await rt.updateBot(writer.id, { model: 'deepseek/deepseek-v4-flash' })
   await settle()
-  assert.equal(same.ok, true)
+  assert.equal(same.model, 'deepseek/deepseek-v4-flash')
   assert.equal(sent.length, 1)
   assert.equal((await botIn(call, writer.id)).waiting, true)
 
@@ -999,7 +1002,7 @@ test('Retry has the Bot answer the user\'s last message without sending it again
   // first Main Bot sends none, so it is not the one to watch here.
   const chief = (await call('create-bot', { name: 'Writer' })).value.id
   assert.equal((await botIn(call, chief)).model, undefined)
-  await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  await rt.updateBot(chief, { model: 'deepseek/deepseek-v4-flash' })
   await until(() => sent.length === 1)
   runTurn(ctx, chief, 1, sent[0].message, failed('QUOTA', { status: 402 }))
   await settle()
@@ -1121,7 +1124,7 @@ test('Retry right after a fix adds no turn while the greeting it released waits 
   t.after(stop)
   const writer = (await call('create-bot', { name: 'Writer' })).value
   const chat = writer.sessionId ?? writer.id
-  await call('update-bot', { id: writer.id, model: 'deepseek/deepseek-v4-flash' })
+  await rt.updateBot(writer.id, { model: 'deepseek/deepseek-v4-flash' })
   await until(() => sent.length === 1)
   runTurn(ctx, chat, 1, sent[0].message, failed('MISSING_CREDENTIAL'))
   await settle()
@@ -1740,6 +1743,84 @@ test('create_bot inherits the creator’s model when no team default is set', as
   assert.match(await createBotAs('Inherited'), /^Created Inherited/)
   assert.equal((await botNamed('Inherited')).model, 'deepseek/deepseek-v4-pro')
 })
+
+test('create_bot takes the default model of the route the package brings before its creator’s, while that model can run', async (t) => {
+  const { stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })
+  t.after(stop)
+  // What the account module answers for a route whose default model needs no key.
+  rt.builtinBotDefault = entries => (entries.some(entry => entry.ref === 'deepseek/deepseek-v4-flash' && entry.needsKey !== true) ? 'deepseek/deepseek-v4-flash' : undefined)
+  assert.match(await createBotAs('Builtin'), /^Created Builtin/)
+  assert.equal((await botNamed('Builtin')).model, 'deepseek/deepseek-v4-flash')
+  // The team's own pick still comes first.
+  rt.state.prefs.defaultBotModel = 'deepseek/deepseek-v4-pro'
+  assert.match(await createBotAs('Picked'), /^Created Picked/)
+  assert.equal((await botNamed('Picked')).model, 'deepseek/deepseek-v4-pro')
+})
+
+test('list_bot_models marks the models of a route whose key is missing, and stops once it is set', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  await rt.load()
+  const list = async () => rt.teamTools.find(d => d.name === 'list_bot_models').execute({}, { agent: { id: 'chief' } })
+  const keyless = await list()
+  const lines = keyless.split('\n')
+  assert.equal(lines.length, 2)
+  for (const line of lines) assert.match(line, /, Needs an API key$/)
+  assert.equal((await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })).ok, true)
+  assert.doesNotMatch(await list(), /Needs an API key/)
+})
+
+test('create_bot refuses a model whose route has no key until the key is set', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  const refused = await createBotAs('Keyless', { model: 'deepseek/deepseek-v4-pro' })
+  assert.match(refused, /^Could not create the Bot: Model deepseek\/deepseek-v4-pro is not available: its route has no API key yet\./)
+  assert.equal(await botNamed('Keyless'), undefined)
+  assert.equal((await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })).ok, true)
+  assert.match(await createBotAs('Keyed', { model: 'deepseek/deepseek-v4-pro' }), /^Created Keyed/)
+  assert.equal((await botNamed('Keyed')).model, 'deepseek/deepseek-v4-pro')
+})
+
+test('update_bot refuses to move a Bot onto a model whose route has no key', async (t) => {
+  const { stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  await rt.load()
+  const before = rt.state.bots.chief.model
+  const refused = await rt.teamTools.find(d => d.name === 'update_bot').execute({ bot: 'Chief', model: 'deepseek/deepseek-v4-flash' }, { agent: { id: 'chief' } })
+  assert.match(refused, /^Could not update the Bot: Model deepseek\/deepseek-v4-flash is not available: its route has no API key yet\./)
+  assert.equal(rt.state.bots.chief.model, before)
+})
+
+test('the create-bot and update-bot endpoints refuse a model whose route has no key', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  const created = await call('create-bot', { name: 'Keyless', model: 'deepseek/deepseek-v4-pro' })
+  assert.equal(created.ok, false)
+  assert.match(created.error.message, /^Model deepseek\/deepseek-v4-pro is not available: its route has no API key yet\./)
+  assert.equal(Object.values(rt.state.bots).some(bot => bot.name === 'Keyless'), false)
+  const chief = rt.state.mainBotIds[0]
+  const before = rt.state.bots[chief].model
+  const updated = await call('update-bot', { id: chief, model: 'deepseek/deepseek-v4-flash' })
+  assert.equal(updated.ok, false)
+  assert.match(updated.error.message, /^Model deepseek\/deepseek-v4-flash is not available: its route has no API key yet\./)
+  assert.equal(rt.state.bots[chief].model, before)
+})
+
+test('the create-bot and update-bot endpoints keep their fallback when no model is named', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  // With no key nothing can run, so a create that names no model still makes a Bot that
+  // waits for a pick instead of refusing the create.
+  const created = await call('create-bot', { name: 'Waiting' })
+  assert.equal(created.ok, true)
+  assert.equal(created.value.model, undefined)
+  // An update that names no model leaves the model alone.
+  const chief = rt.state.mainBotIds[0]
+  const updated = await call('update-bot', { id: chief, role: 'Lead' })
+  assert.equal(updated.ok, true)
+  assert.equal(updated.value.role, 'Lead')
+})
+
 
 test('set-prefs stores a served default model, clears it, and refuses an unknown one', async (t) => {
   const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'] })

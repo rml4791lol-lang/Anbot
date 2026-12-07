@@ -1229,13 +1229,15 @@ export function install(rt) {
         const workDir = args.work_dir ? await rt.cleanWorkDir(args.work_dir) : undefined
         const name = String(args.name ?? '').trim()
         await rt.approveFolder(exec, { path: workDir, who: { en: `the new Bot ${name}`, zh: `新 Bot ${name} ` } })
-        // Without a named model the team's default applies; without one the new Bot
-        // takes its creator's: the DSH default may be a provider that has no key, and
-        // then the new Bot fails on its first reply.
+        // Without a named model the team's default applies: the team's own pick, else the
+        // default of the route the package brings while that model can run. Without either
+        // the new Bot takes its creator's: the DSH default may be a provider that has no
+        // key, and then the new Bot fails on its first reply.
         const creator = callerBot(exec)
-        const served = new Set((await rt.catalog()).filter(entry => entry.needsKey !== true && rt.isLocalAgentRef?.(entry.ref) !== true).map(entry => entry.ref))
-        const fallback = [state.prefs.defaultBotModel, creator?.model].find(ref => ref && served.has(ref))
-        const model = args.model || fallback
+        const entries = await rt.catalog()
+        const served = new Set(entries.filter(entry => entry.needsKey !== true && rt.isLocalAgentRef?.(entry.ref) !== true).map(entry => entry.ref))
+        const fallback = [state.prefs.defaultBotModel, rt.builtinBotDefault?.(entries), creator?.model].find(ref => ref && served.has(ref))
+        const model = args.model ? await rt.runnableModel(args.model) : fallback
         const bot = await rt.createBot({ ...args, avatar: avatar === undefined ? undefined : { image: avatar }, model, workDir, effort: args.effort, section: args.section, createdBy: creator?.id, skillShortlist: args.skills, spec: args.spec }, self)
         return `Created ${bot.name}${workDir ? `, working in ${workDir}` : ''}. It is greeting the user now.`
       } catch (error) {
@@ -1275,6 +1277,7 @@ export function install(rt) {
       if (bot.id !== caller.id && !rt.canConfigureBot(bot.id, self)) return 'Only a Main Bot can change another Bot; the Bot itself and one of its managers may change it too. Leave out bot to change yourself, or ask a Main Bot with delegate_work.'
       try {
         const { name: newName, role, instructions, color, model, effort, section } = args
+        const namedModel = model ? await rt.runnableModel(model) : undefined
         let image
         if (args.avatar !== undefined) {
           const input = typeof args.avatar === 'string' ? args.avatar.trim() : args.avatar
@@ -1289,7 +1292,7 @@ export function install(rt) {
         // does: setting one keeps a custom character, and clearing removes only the image.
         // They are read here, after the waits above, so a change made meanwhile stays.
         const avatar = image === undefined ? undefined : { ...rt.botOf(bot.id)?.avatar, image }
-        const next = await rt.updateBot(bot.id, { name: newName, role, instructions, color, ...(avatar !== undefined ? { avatar } : {}), ...(model ? { model } : {}), ...(effort === undefined ? {} : { effort }), ...(section === undefined ? {} : { section }), ...(moving ? { workDir: workDir ?? '' } : {}), ...(extraDirs === undefined ? {} : { extraDirs }), ...(args.skills === undefined ? {} : { skillShortlist: args.skills }), ...(args.spec === undefined ? {} : { spec: args.spec }), ...(args.managers === undefined ? {} : { managers: args.managers }), ...(args.category === undefined ? {} : { category: args.category }) }, self, exec.agent?.id)
+        const next = await rt.updateBot(bot.id, { name: newName, role, instructions, color, ...(avatar !== undefined ? { avatar } : {}), ...(namedModel ? { model: namedModel } : {}), ...(effort === undefined ? {} : { effort }), ...(section === undefined ? {} : { section }), ...(moving ? { workDir: workDir ?? '' } : {}), ...(extraDirs === undefined ? {} : { extraDirs }), ...(args.skills === undefined ? {} : { skillShortlist: args.skills }), ...(args.spec === undefined ? {} : { spec: args.spec }), ...(args.managers === undefined ? {} : { managers: args.managers }), ...(args.category === undefined ? {} : { category: args.category }) }, self, exec.agent?.id)
         const extras = extraDirs === undefined ? '' : extraDirs.length === 0 ? (bot.id === caller.id ? ' You have no extra folders now.' : ' It has no extra folders now.') : ` ${bot.id === caller.id ? 'You' : 'It'} also work${bot.id === caller.id ? '' : 's'} in ${extraDirs.join(', ')}.`
         if (!moving) return `Updated ${next.name}.${extras}`
         const folder = workDir ?? 'the team workspace'
@@ -1381,7 +1384,8 @@ export function install(rt) {
         const levels = entry.reasoning?.efforts?.map(effort => effort.id) ?? []
         const thinking = levels.length > 0 ? `, thinking: ${levels.join(', ')}${entry.reasoning.defaultEffort === undefined ? '' : ` (default: ${entry.reasoning.defaultEffort})`}` : ''
         const local = rt.isLocalAgentRef?.(entry.ref) === true ? `, runs on the local agent ${entry.providerName}` : ''
-        return `- ${entry.ref}${entry.name !== entry.id ? ` (${entry.name})` : ''}${local}${entry.input?.includes('image') ? ', reads images' : ''}${entry.ref === fallback ? ', default' : ''}${thinking}`
+        const key = entry.needsKey === true ? ', Needs an API key' : ''
+        return `- ${entry.ref}${entry.name !== entry.id ? ` (${entry.name})` : ''}${key}${local}${entry.input?.includes('image') ? ', reads images' : ''}${entry.ref === fallback ? ', default' : ''}${thinking}`
       }).join('\n')
     },
   }))

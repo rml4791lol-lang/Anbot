@@ -886,6 +886,7 @@ export const FR = {
   "This view closed because of an error.": "Cette vue a été fermée en raison d’une erreur.",
   "and {count} more": "et {count} de plus",
   "Remove {name}? Bots on its models need another model.": "Supprimer {name} ? Les Bots qui utilisent ses modèles devront en choisir un autre.",
+  "Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.": "Supprimer {name} ? Les Bots qui utilisent ses modèles devront en choisir un autre. Ce fournisseur fait partie de l’installation et reviendra au prochain démarrage.",
   "Remove provider": "Supprimer le fournisseur",
   "Replace the API key": "Remplacer la clé API",
   "API key": "Clé API",
