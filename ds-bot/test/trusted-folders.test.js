@@ -6,9 +6,9 @@
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { test } from 'node:test'
-import { PROJECTS_FILE, install, readProjects, readProjectsState, trustedFoldersOf } from '../src/host/trusted-folders.js'
+import { PROJECTS_FILE, folderIsTrusted, install, normalizeFolder, readProjects, readProjectsState, trustedFoldersOf } from '../src/host/trusted-folders.js'
 import { startTicketHost, team } from './ticket-host.mjs'
 
 // A folder outside every data root, made for the test and removed after it.
@@ -43,7 +43,7 @@ test('the record reads a saved file, and a missing or damaged one as empty', (t)
   const record = readProjects(home)
   assert.deepEqual([record.version, record.migratedAt], [1, 7])
   assert.deepEqual(record.projects.map(project => project.id), ['p1'])
-  assert.deepEqual(trustedFoldersOf(record), [resolve('/nowhere/one')])
+  assert.deepEqual(trustedFoldersOf(record), [normalizeFolder(resolve('/nowhere/one'))])
 })
 
 test('a folder the user approved is trusted and written to projects.json', async (t) => {
@@ -53,12 +53,13 @@ test('a folder the user approved is trusted and written to projects.json', async
   await host.rt.approveFolder(approvalFor(), { path, botId: 'writer', who })
   assert.equal(host.rt.isTrustedFolder(path), true)
   const record = recordIn(host.home)
-  // The record keeps a folder as the disk names it.
-  const real = realpathSync(path)
-  const [project] = record.projects.filter(entry => entry.folders.some(item => item.path === real))
+  // The record keeps one normalized spelling of the folder.
+  const real = realpathSync.native(path)
+  const key = normalizeFolder(real)
+  const [project] = record.projects.filter(entry => entry.folders.some(item => item.path === key))
   assert.equal(typeof project.id, 'string')
-  assert.equal(project.name, real.split('/').at(-1))
-  assert.deepEqual(project.folders, [{ path: real, trust: 'trusted', at: project.folders[0].at, by: 'user' }])
+  assert.equal(project.name, basename(key))
+  assert.deepEqual(project.folders, [{ path: key, trust: 'trusted', at: project.folders[0].at, by: 'user' }])
   assert.equal(typeof project.folders[0].at, 'number')
   // A second approval of the same folder adds no second record.
   await host.rt.approveFolder(approvalFor(), { path, botId: 'writer', who })
@@ -78,6 +79,47 @@ test('a folder nobody approved is not trusted, and a link to a trusted one is th
   assert.equal(host.rt.isTrustedFolder(`${path}-sibling`), false)
   assert.equal(host.rt.isTrustedFolder('relative/path'), false)
   assert.equal(host.rt.isTrustedFolder(undefined), false)
+})
+
+// The Windows rules are checked here, on every platform: the same folder written with
+// either separator, either case, a trailing separator or the \\?\ prefix is one folder;
+// another folder is not.
+test('a Windows folder is one folder however it is written', () => {
+  const win = text => normalizeFolder(text, { platform: 'win32' })
+  const folder = win('C:\\Users\\someone\\project')
+  assert.equal(folder, 'c:\\users\\someone\\project')
+  assert.equal(win('c:\\users\\someone\\project\\'), folder)
+  assert.equal(win(folder.replace(/\\/g, '/')), folder)
+  assert.equal(win('\\\\?\\C:\\Users\\someone\\project'), folder)
+  assert.equal(win('\\\\?\\UNC\\server\\share\\project'), win('\\\\server\\share\\project'))
+  assert.notEqual(folder, win('C:\\Users\\someone\\project2'))
+  assert.notEqual(folder, win('C:\\Users\\someone\\projects'))
+  assert.notEqual(folder, win('D:\\Users\\someone\\project'))
+  assert.equal(win('c:project'), undefined)
+  assert.equal(win('project'), undefined)
+  assert.equal(win(''), undefined)
+  assert.equal(win(undefined), undefined)
+})
+
+test('a Windows trusted folder trusts the same folder written another way, and no other', () => {
+  const folder = 'C:\\Users\\someone\\project'
+  const trusted = [normalizeFolder(folder, { platform: 'win32' })]
+  const winTrusted = path => folderIsTrusted(path, { trusted, platform: 'win32' })
+  assert.equal(winTrusted('c:\\users\\someone\\project\\'), true)
+  assert.equal(winTrusted(folder.replace(/\\/g, '/')), true)
+  assert.equal(winTrusted(`${folder.replace(/\\/g, '/')}/docs`), true)
+  assert.equal(winTrusted('\\\\?\\C:\\Users\\someone\\project'), true)
+  assert.equal(winTrusted('C:\\Users\\someone\\project2'), false)
+  assert.equal(winTrusted('C:\\Users\\someone\\projects'), false)
+  assert.equal(winTrusted('D:\\Users\\someone\\project'), false)
+  assert.equal(winTrusted('relative\\path'), false)
+})
+
+test('a POSIX folder keeps its case and its separators', () => {
+  assert.equal(normalizeFolder('/srv/app/'), '/srv/app')
+  assert.equal(normalizeFolder('/srv//app/'), '/srv/app')
+  assert.notEqual(normalizeFolder('/srv/App'), normalizeFolder('/srv/app'))
+  assert.notEqual(normalizeFolder('/srv/app'), normalizeFolder('/srv/app2'))
 })
 
 test('the team workspace, and a folder inside it, are trusted without a project entry', async (t) => {
@@ -162,7 +204,7 @@ test('the user setting a group’s folder trusts it for the members there', asyn
   const host = await startTicketHost(t, { state: team(), files: { [PROJECTS_FILE]: settledRecord } })
   const answer = await host.call('update-room', { id: 'r1', workDir: path })
   assert.equal(answer.ok, true, JSON.stringify(answer))
-  assert.equal(host.rt.state.rooms.r1.workDir, await host.rt.cleanWorkDir(path))
+  assert.equal(host.rt.state.rooms.r1.workDir, realpathSync.native(path))
   assert.deepEqual(host.rt.untrustedFoldersOf({ botId: 'writer', roomId: 'r1' }), [])
   assert.deepEqual(host.rt.untrustedFoldersOf({ botId: 'writer' }), [])
 })

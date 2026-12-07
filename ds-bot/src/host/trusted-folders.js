@@ -14,24 +14,54 @@
 // of trust; they are entered once, as a migration, so its work goes on.
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
-import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
+import { basename, dirname, join, posix, resolve, win32 } from 'node:path'
 import { within } from './folders.js'
 
 export const PROJECTS_FILE = 'projects.json'
 
 const emptyRecord = () => ({ version: 1, projects: [] })
 
+// One spelling a folder compares by: absolute, the platform's separators, no trailing
+// separator, and one case on Windows, where the disk compares folders without case and
+// accepts either separator. The extended-length `\\?\` prefix names the same folder as
+// its plain spelling. undefined for anything that is not an absolute path.
+export function normalizeFolder(folder, { platform = process.platform } = {}) {
+  if (typeof folder !== 'string' || folder.trim() === '') return undefined
+  const windows = platform === 'win32'
+  const path = windows ? win32 : posix
+  let text = folder.trim()
+  if (windows) {
+    if (text.startsWith('\\\\?\\') || text.startsWith('\\\\.\\')) {
+      const rest = text.slice(4)
+      text = rest.toUpperCase().startsWith('UNC\\') ? `\\\\${rest.slice(4)}` : rest
+    }
+    text = text.replace(/\//g, '\\')
+  }
+  if (!path.isAbsolute(text)) return undefined
+  const normalized = path.normalize(text)
+  const root = path.parse(normalized).root
+  const key = normalized.length > root.length ? normalized.replace(windows ? /\\+$/ : /\/+$/, '') : normalized
+  return windows ? key.toLowerCase() : key
+}
+
 // A folder as the disk names it, so a link to a folder and the folder itself are one.
-// A folder that does not exist yet is read from its nearest folder that does.
+// A folder that does not exist yet is read from its nearest folder that does. The path
+// is normalized first, and the result again, so both the recorded and the looked-up
+// spelling of one folder meet on the same key.
 const realKey = (folder) => {
   try {
-    return realpathSync(folder)
+    return realpathSync.native(folder)
   } catch {}
   const parent = dirname(folder)
   return parent === folder ? resolve(folder) : join(realKey(parent), basename(folder))
 }
-// undefined for anything that is not an absolute path.
-export const folderKey = (folder) => (typeof folder === 'string' && folder.trim() !== '' && isAbsolute(folder) ? realKey(folder) : undefined)
+// undefined for anything that is not an absolute path. A path named for another
+// platform is compared as written: this disk cannot say what it names.
+export const folderKey = (folder, { platform = process.platform } = {}) => {
+  const normalized = normalizeFolder(folder, { platform })
+  if (normalized === undefined) return undefined
+  return platform === process.platform ? normalizeFolder(realKey(normalized), { platform }) : normalized
+}
 
 // The record and whether the file is there. A missing file is an old team with no
 // record yet; a file that does not parse is damaged and is never read as an empty one,
@@ -85,12 +115,12 @@ export const trustedFoldersOf = (record) => (Array.isArray(record?.projects) ? r
   .filter(Boolean)
 
 // Whether a trusted folder, or the team workspace, holds this folder.
-export function folderIsTrusted(folder, { trusted = [], team } = {}) {
-  const key = folderKey(folder)
+export function folderIsTrusted(folder, { trusted = [], team, platform = process.platform } = {}) {
+  const key = folderKey(folder, { platform })
   if (key === undefined) return false
-  const teamKey = team === undefined ? undefined : folderKey(team)
-  if (teamKey !== undefined && within(key, teamKey)) return true
-  return trusted.some(root => within(key, root))
+  const teamKey = team === undefined ? undefined : folderKey(team, { platform })
+  if (teamKey !== undefined && within(key, teamKey, platform)) return true
+  return trusted.some(root => within(key, root, platform))
 }
 
   // Every folder the roster names for a Bot or a group, as the gate reads them. A
