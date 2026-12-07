@@ -257,6 +257,35 @@ test('the snapshot keeps only the last segment of path-like free text', async (t
   }
 })
 
+test('path-like free text next to CJK, spaces and relative paths keeps only its last segment', async (t) => {
+  const state = team()
+  state.bots.scout.role = '角色 见：/srv/team/roles/x'
+  state.bots.scout.goal = { title: '修复：/Users/team/goals/secret.txt', status: 'active' }
+  state.bots.lead.role = '文件 /Volumes/External Disk/groups/private-room'
+  state.bots.anbot.role = 'Sales / Marketing'
+  state.rooms.ops.name = '资料：/Volumes/team/groups/private-room'
+  state.capabilities.items.link = { name: 'https://example.com/page', kind: 'mcp' }
+  state.capabilities.items.relative = { name: 'team/groups/private-room', kind: 'tool' }
+  const { rt: runtime } = start(t, state)
+  await runtime.load()
+  const provider = overviewProvider(runtime)
+  const [item] = await provider.list()
+  const loaded = await provider.get(item, { scope: { session: { id: runtime.chatOf('scout') } } })
+  const snapshot = snapshotOf(loaded.content)
+  assert.match(snapshot, /- Scout: tier professional; role 角色 见：x; manager Ada/)
+  assert.match(snapshot, /- Goal: 修复：secret.txt \(active\)/)
+  assert.match(snapshot, /- Groups: 资料：private-room \(admin Ada, 3 members\)/)
+  assert.match(snapshot, /- Memory: .*group 资料：private-room 0/)
+  assert.match(snapshot, /- Ada: tier lead; role 文件 private-room; model/)
+  assert.match(snapshot, /private-room \(tool\)/)
+  assert.match(snapshot, /- Anbot: tier anbot; role Sales \/ Marketing; model/)
+  assert.match(snapshot, /https:\/\/example.com\/page \(mcp\)/)
+  assert.equal(snapshot.includes('/Users/team'), false)
+  assert.equal(snapshot.includes('/Volumes'), false)
+  assert.equal(snapshot.includes('/srv/team'), false)
+  assert.equal(snapshot.includes('External Disk/groups'), false)
+})
+
 test('an unresolved viewer sees no private Bot and no groups', async (t) => {
   const state = team()
   state.bots.ghost = bot('ghost', 'Ghost', { role: 'Spy', model: '', workDir: '/opt/ghost', private: true })
