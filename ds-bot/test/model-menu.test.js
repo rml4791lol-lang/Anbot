@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 
 const bundle = await build({
   stdin: {
-    contents: "export * from './src/client/model-menu.js'\nexport { stepMenuFocus } from './src/client/motion.js'\nexport { createAccountStore, needsGreeting, quotaText, Greeting } from './src/client/greeting.js'\nexport * from './src/client/entrance.js'",
+    contents: "export * from './src/client/model-menu.js'\nexport { stepMenuFocus } from './src/client/motion.js'\nexport { createAccountStore, needsGreeting, quotaText, Greeting, Home, GREETING_CSS } from './src/client/greeting.js'\nexport { BotMark } from './src/client/mark.js'\nexport * from './src/client/entrance.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'node', write: false,
@@ -230,9 +230,13 @@ test('a first Main Bot whose own model has no API key is asked for that key whil
   const tree = opened(chief, keyless)
   assert.match(nodes(tree, node => node.props.className === 'bt-bubble')[0].children[0], /need a DeepSeek API key/)
   assert.equal(nodes(tree, node => node.type === ModelKeyCard)[0].props.model.ref, 'official/pro')
-  // With a model that can run, nothing stands in the chat: the user chose the Bot's model on purpose.
+  // With a model that can run, nothing stands in the chat once something was said: the user
+  // chose the Bot's model on purpose. While nothing was said and the Bot's own model can run,
+  // the chat opens on its home greeting.
   assert.equal(opened(chief, [{ ...keyless[0], needsKey: false }, keyless[1]]), null)
-  assert.equal(opened(chief, [{ ...keyless[0] }, { ...keyless[1], needsKey: false }]), null)
+  const runs = [{ ...keyless[0] }, { ...keyless[1], needsKey: false }]
+  assert.equal(opened(chief, runs).type, Home)
+  assert.equal(opened({ ...chief, lastAt: 1, preview: 'hello' }, runs), null)
   // Another Bot, the first Main Bot whose chat has earlier parts, and the first Main Bot whose
   // chat has a turn already, have a failed turn to say what is missing.
   assert.equal(opened({ id: 'writer', name: 'Writer', model: 'official/pro' }, keyless), null)
@@ -422,9 +426,19 @@ test('the Default mark, the tick and the pick stay on the open group\'s rows', (
   assert.deepEqual(picked, ['official/pro'])
 })
 
+test('a model that needs a key says so on its row', () => {
+  const account = [
+    { ref: 'account/m1', provider: 'account', providerName: 'Anbot', name: 'Anbot M1', needsKey: true },
+    { ref: 'account/m2', provider: 'account', providerName: 'Anbot', name: 'Anbot M2', needsKey: true },
+  ]
+  const tree = ModelRows({ roster: menuRoster([...account, ...menuModels]), current: undefined, onPick: () => {} })
+  const hints = row => Array.from(nodes(row, node => node.props?.className === 'bt-menu-hint'), node => node.children[0])
+  assert.deepEqual(modelRows(tree).map(hints), [['Default', 'Needs an API key'], ['Needs an API key']])
+})
+
 // ---- The greeting (the first screen of the first Main Bot) and the entrance ----
 const {
-  createAccountStore, needsGreeting, quotaText, Greeting, StarCluster, SPOTS, calmMotion, livelyMotion,
+  createAccountStore, needsGreeting, quotaText, Greeting, Home, GREETING_CSS, BotMark, StarCluster, SPOTS, calmMotion, livelyMotion,
   holdForEntrance, entranceHeld, entrancePlan, composerOf, playEntrance, restingBox, handoffOf, parkFigure, startEntrance,
   FLIGHT, flightPath, starStarts, flyFigure, fadeFigure, ENTRANCE_CSS,
 } = module.exports
@@ -486,11 +500,11 @@ const chief = { id: 'chief', name: 'Chief' }
 const quota = { remaining: 750000, unit: 'USD', perUnit: 500000 }
 const statusOf = extra => ({ configured: true, name: 'Anbot', signedIn: false, email: '', quota: null, model: undefined, modelCount: 0, keyConfigured: false, ready: false, step: 'code', ...extra })
 const served = [{ ref: 'anbot-account/account-model-1', name: 'Account Model 1' }]
-function greeting({ status = statusOf(), actions = {}, onOwn = () => {} } = {}) {
+function greeting({ status = statusOf(), actions = {}, onOwn = () => {}, blank = true } = {}) {
   // As on the host, asking for the status answers what was last set.
   const store = createAccountStore({ accountStatus: async () => store.getSnapshot(), ...actions })
   store.set(status)
-  const view = mount(Greeting, { bot: chief, sessionId: chief.id, roster: { models: served }, account: store, actions, onOwn })
+  const view = mount(Greeting, { bot: chief, sessionId: chief.id, roster: { models: served }, account: store, actions, onOwn, blank })
   return { ...view, store, tree: view.render() }
 }
 // To the code field: open the card, type an email, ask for the code.
@@ -696,6 +710,8 @@ test('a sign-in that left the models unset says why and offers to try again; sig
   assert.equal(words(ofClass(tree, 'bt-greet-now')[0]), 'The models could not be set up')
   assert.equal(words(ofClass(tree, 'bt-greet-reason')[0]), 'The model list could not be read')
   assert.deepEqual(buttonsOf(tree).map(words), ['Try again', 'Use my own model'])
+  // It sits where the other stages sit: in the dock above the composer, not centred with it.
+  assert.equal('data-seat' in ofClass(tree, 'bt-model-dock')[0].props, false)
   buttonsOf(tree)[0].props.onClick()
   await settle()
   tree = view.render()
@@ -771,10 +787,11 @@ test('where the account is set up, the first Main Bot without a model opens on t
   assert.equal(asks, 1)
   assert.ok(greetingOf(routed.tree))
   assert.equal(opened(onRoute, { ...route, pending: true }).tree, null)
-  // Signed in on that route: an ordinary chat.
-  const signedIn = opened(onRoute, { ...route, status: statusOf({ signedIn: true, ready: true }) })
-  assert.equal(greetingOf(signedIn.tree), undefined)
-  assert.equal(signedIn.tree, null)
+  // Signed in on that route: an ordinary chat, on its home greeting while nothing was said in it.
+  const signed = { ...route, status: statusOf({ signedIn: true, ready: true }) }
+  assert.equal(greetingOf(opened(onRoute, signed).tree), undefined)
+  assert.equal(opened(onRoute, signed).tree.type, Home)
+  assert.equal(opened({ ...onRoute, lastAt: 1 }, signed).tree, null)
   // Another Bot on the account's route is not the greeting's chat.
   assert.equal(greetingOf(opened({ id: 'writer', name: 'Writer', model: 'anbot-account/account-model-1' }, route).tree), undefined)
   // A Bot that comes to have no model of its own while its chat is open: the status is read
@@ -797,6 +814,173 @@ test('where the account is set up, the first Main Bot without a model opens on t
   assert.equal(reads, 1)
   assert.ok(greetingOf(clearing.render()))
   for (const view of views) view.unmount()
+})
+
+// ---- The home greeting: the first Main Bot's chat once it can run, until something is said ----
+
+// What DSH says of the Session it hands the slot: a conversation nothing was said in yet is
+// blank, and the first message flips `promptAttempted` before it is durable.
+const BLANK = { blank: true, promptAttempted: false, running: false }
+const FIRST_SENT = { blank: true, promptAttempted: true, running: false }
+const RUNNING = { blank: true, promptAttempted: false, running: true }
+const WITH_HISTORY = { blank: false, promptAttempted: true, running: false }
+
+// The dock of the first Main Bot's chat, with the roster around it.
+function home({ bot = { id: 'chief', name: 'Chief', model: 'official/flash' }, roster = {}, session = BLANK, actions = {} } = {}) {
+  const drafted = []
+  const opened = []
+  const tree = ModelChoiceDock({
+    sessionId: bot.id, session,
+    useRoster: select => select({ ready: true, byId: { [bot.id]: bot }, models, defaultModel: models[0].ref, mainBotId: 'chief', ...roster }),
+    useAccount: harnessAccount,
+    actions: { draftPrompt: (id, text) => { drafted.push([id, text]) }, selectPanel: name => { opened.push(name) }, setProviderKey: () => {}, ...actions },
+  })
+  // The React stand-in does not expand a component, so the greeting is rendered here.
+  const found = homeOf(tree)
+  return { tree, drafted, opened, greeting: found === undefined ? null : found.type(found.props) }
+}
+const homeOf = tree => nodes(tree, node => node.type === Home)[0]
+
+test('the key card leaves with the first message, as the greeting does', () => {
+  // The model the Bot was given has no key, and no other model can run.
+  const bot = { id: 'chief', name: 'Chief', model: 'official/pro' }
+  const opened = session => ModelChoiceDock({
+    sessionId: bot.id, session,
+    useRoster: select => select({ ready: true, byId: { chief: bot }, models: keyless, mainBotIds: ['chief'] }),
+    actions: { setProviderKey: () => {} },
+  })
+  const keyCards = tree => nodes(tree, node => node.type === ModelKeyCard).length
+  assert.equal(keyCards(opened(BLANK)), 1)
+  // A chat something was said in has its failed turn to say what is missing.
+  assert.equal(opened(FIRST_SENT), null)
+  assert.equal(opened(WITH_HISTORY), null)
+  // Where the host says nothing of the Session, the chat counts as one nothing was said in.
+  assert.equal(keyCards(opened(undefined)), 1)
+})
+
+test('the first Main Bot\'s chat opens on a greeting with three starters while nothing was said in it', () => {
+  const { greeting, drafted, opened } = home()
+  assert.ok(greeting)
+  // The greeting is one message of the Bot's own, with the mark a message carries; its two
+  // sentences are the message's paragraphs.
+  assert.equal(nodes(greeting, node => node.type === BotMark)[0].props.size, 22)
+  assert.deepEqual(ofClass(greeting, 'bt-greet-bubble')[0].children.map(words),
+    ["Hi, I'm Chief. Tell me what you want to get done.", 'I have a team of Bots that do the work for you.'])
+  const chips = nodes(greeting, node => node.props.className === 'bt-model-chip')
+  assert.deepEqual(chips.map(words), ['Look something up for me', 'Create a Bot that writes my copy', 'Open the workbench'])
+  // A starter is drafted into the composer, not sent; the third opens the workbench.
+  for (const chip of chips) chip.props.onClick()
+  assert.deepEqual(drafted, [['chief', 'Look something up for me'], ['chief', 'Create a Bot that writes my copy']])
+  assert.deepEqual(opened, ['workbench'])
+  // No model-written message stands in for the greeting.
+  assert.equal(nodes(greeting, node => node.type === Greeting).length, 0)
+  assert.equal('data-seat' in nodes(greeting, node => node.props.className === 'bt-model-dock')[0].props, false)
+})
+
+test('the greeting goes with the first message: DSH says so on the Session before the message is durable, and the roster says so where DSH hands no Session', () => {
+  for (const session of [FIRST_SENT, RUNNING, WITH_HISTORY]) {
+    assert.equal(homeOf(home({ session }).tree), undefined, JSON.stringify(session))
+  }
+  // A host that hands no Session (null stands for a prop that is not passed): the roster says
+  // whether anything was said, as it does for the key card. An empty chat's tail is lastAt: 0.
+  const unsaidChat = { id: 'chief', name: 'Chief', model: 'official/flash', lastAt: 0 }
+  assert.equal(homeOf(home({ session: null }).tree).type, Home)
+  assert.equal(homeOf(home({ session: null, bot: unsaidChat }).tree).type, Home)
+  assert.equal(homeOf(home({ session: null, bot: { ...unsaidChat, lastAt: 1 } }).tree), undefined)
+  assert.equal(homeOf(home({ session: null, bot: { ...unsaidChat, parts: ['an-earlier-part'] } }).tree), undefined)
+})
+
+test('where DSH hands no Session, the card that says the models are set up goes by the roster too', () => {
+  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+  const rosterOf = bot => select => select({ ready: true, byId: { chief: bot }, models: served, defaultModel: served[0].ref, mainBotId: 'chief' })
+  const store = createAccountStore({ accountStatus: async () => store.getSnapshot() })
+  store.set(statusOf({ step: null, modelCount: 2 }))
+  const view = mount(ModelChoiceDock, { sessionId: onRoute.id, session: null, useRoster: rosterOf(onRoute), useAccount: harnessAccount, actions: { accountStore: store, refreshModels: async () => {}, updateBot: async () => {} } })
+  const greetingIn = tree => nodes(tree, node => node.type === Greeting)[0]
+  // The chat opens on the sign-in way, which does not need the roster's say.
+  assert.ok(greetingIn(view.render()))
+  // The sign-in is made and nothing was said yet: the card that says the setup is done belongs to the chat.
+  store.set(statusOf({ signedIn: true, ready: true, step: null, modelCount: 2 }))
+  assert.equal(greetingIn(view.render()).props.blank, true)
+  // The roster says something was said meanwhile.
+  view.view.props.useRoster = rosterOf({ ...onRoute, lastAt: 1 })
+  assert.equal(greetingIn(view.render()).props.blank, false)
+  // The roster says the chat has an earlier part and no last message of its own.
+  view.view.props.useRoster = rosterOf({ ...onRoute, parts: ['an-earlier-part'] })
+  assert.equal(greetingIn(view.render()).props.blank, false)
+  view.unmount()
+})
+
+test('another Bot\'s chat, a Bot that talked before, and a model that cannot run open without the greeting', () => {
+  assert.equal(homeOf(home({ bot: { id: 'writer', name: 'Writer', model: 'official/flash' }, roster: { mainBotId: 'chief' } }).tree), undefined)
+  assert.equal(homeOf(home({ bot: { id: 'chief', name: 'Chief', model: 'official/flash', parts: ['an-earlier-part'] } }).tree), undefined)
+  // Its own model has no key: the key is asked for, as the greeting would have nothing to run on.
+  const keylessHome = home({ roster: { models: keyless } })
+  assert.equal(homeOf(keylessHome.tree), undefined)
+  assert.ok(nodes(keylessHome.tree, node => node.type === ModelKeyCard)[0])
+  // A local agent's chat keeps its own repair card when the agent is gone.
+  assert.equal(homeOf(home({ bot: { id: 'chief', name: 'Chief', model: 'local-opencode/default' } }).tree), undefined)
+  // An agent that is there is a model the Bot can run on: the greeting opens on it as on any other.
+  const agent = home({ bot: { id: 'chief', name: 'Chief', model: 'local-opencode/default' }, roster: { models: [...models, { ref: 'local-opencode/default', provider: 'local-opencode', providerName: 'OpenCode', name: 'Default' }] } })
+  assert.ok(agent.greeting)
+  // The Bot's own model has no key while another model can run: nothing stands in the chat.
+  const chosenKeyless = home({ bot: { ...chief, model: 'official/pro' }, roster: { models: [{ ...keyless[0], needsKey: false }, keyless[1]] } })
+  assert.equal(chosenKeyless.greeting, null)
+  assert.equal(chosenKeyless.tree, null)
+})
+
+test('the card that says the models are set up goes with the first message, as the Session says', () => {
+  const onRoute = { ...chief, model: 'anbot-account/account-model-1' }
+  const store = createAccountStore({ accountStatus: async () => store.getSnapshot() })
+  store.set(statusOf())
+  const view = mount(ModelChoiceDock, {
+    sessionId: onRoute.id, session: BLANK,
+    useRoster: select => select({ ready: true, byId: { chief: onRoute }, models: served, defaultModel: served[0].ref, mainBotId: 'chief' }),
+    useAccount: harnessAccount,
+    actions: { accountStore: store, refreshModels: async () => {}, updateBot: async () => {} },
+  })
+  const greetingIn = tree => nodes(tree, node => node.type === Greeting)[0]
+  // The chat opened on the sign-in way; the sign-in is made, and nothing was said yet.
+  assert.equal(greetingIn(view.render()).props.blank, true)
+  store.set(statusOf({ signedIn: true, ready: true }))
+  assert.equal(greetingIn(view.render()).props.blank, true)
+  // The first message: the Session says so before the message is durable, and the card goes with it.
+  view.view.props.session = FIRST_SENT
+  assert.equal(greetingIn(view.render()).props.blank, false)
+  view.unmount()
+})
+
+test('every card of the first screen sits in the dock above the composer: nothing is centred with it', async () => {
+  // styles.js pins the composer to the bottom of a conversation nothing was said in, and the
+  // cards of the first screen sit in the dock above it. Greeting and composer were centred
+  // together once; the owner chose the low place (2026-12-06).
+  assert.doesNotMatch(GREETING_CSS, /justify-content:safe center/u)
+  assert.doesNotMatch(GREETING_CSS, /data-seat/u)
+  const seats = tree => nodes(tree, node => node.props.className === 'bt-model-dock').map(node => node.props['data-seat'])
+  assert.deepEqual(seats(greeting().tree), [undefined])
+  assert.deepEqual(seats(home().greeting), [undefined])
+  const signedIn = greeting({ actions: { accountSendCode: async () => {}, accountSignIn: async () => statusOf({ signedIn: true, ready: true }) } })
+  typeCode(await toCode(signedIn), '246810')
+  await settle()
+  assert.deepEqual(seats(signedIn.render()), [undefined])
+  signedIn.unmount()
+})
+
+test('the card that says the models are set up stays only until something is said in the chat', async () => {
+  const actions = {
+    accountSendCode: async () => {},
+    accountSignIn: async () => statusOf({ signedIn: true, ready: true, model: { id: 'account-model-1' } }),
+  }
+  // A chat that already has messages, signed in from the account menu: no card above the composer.
+  const said = greeting({ actions, blank: false })
+  typeCode(await toCode(said), '246810')
+  await settle()
+  assert.equal(said.render(), null)
+  said.unmount()
+  // The way into the sign-in does not depend on the conversation: it is shown either way.
+  const again = greeting({ actions, blank: false })
+  assert.ok(buttonOf(again.render(), 'Sign in to your account'))
+  again.unmount()
 })
 
 test('DSH lists no model of the account route once its key is gone; the chat still opens on the greeting while the route is there', () => {

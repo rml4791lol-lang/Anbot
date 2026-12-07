@@ -731,6 +731,7 @@ const ZH = {
   'This view closed because of an error.': '该界面出错，已自动关闭。',
   'and {count} more': '还有 {count} 个',
   'Remove {name}? Bots on its models need another model.': '删除 {name}？用它的模型的 Bot 要换一个模型。',
+  'Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.': '删除 {name}？用它的模型的 Bot 要换一个模型。它是安装包带进来的，下次启动还会回来。',
   'Remove provider': '删除服务商',
   'Replace the API key': '更换 API key',
   'API key': 'API key',

@@ -162,6 +162,34 @@ test('a custom API goes in with its endpoint, protocol, compatibility switches a
   assert.equal(writes.at(-1)[1][0].value.compat, undefined)
 })
 
+test('a custom route that asks for a key names its reference before one is set', async () => {
+  const { rt, store, writes } = dsh()
+  await rt.addProvider({ custom: true, provider: 'ask-gw', api: 'openai-completions', baseURL: 'https://ask.example/v1', models: ['ask-1'], askKey: true })
+  assert.deepEqual(writes[0], ['llm-pi-ai', [{ op: 'set', path: ['providers', 'ask-gw'], value: {
+    api: 'openai-completions', baseURL: 'https://ask.example/v1', apiKeyEnv: 'ASK_GW_API_KEY',
+    compat: { supportsDeveloperRole: false, supportsStore: false, maxTokensField: 'max_tokens', requiresReasoningContentOnAssistantMessages: true },
+    models: [{ id: 'ask-1' }],
+  } }]])
+  assert.deepEqual(store, {})
+  assert.deepEqual(await needing(rt), ['deepseek-official', 'ask-gw'])
+  const row = (await rt.providersView()).providers.find(provider => provider.id === 'ask-gw')
+  assert.deepEqual(row.key, { configured: false, writable: true })
+  // A key set for it makes its models usable.
+  await rt.setProviderKey('ask-gw', 'sk-test-ok')
+  assert.equal(store.ASK_GW_API_KEY, 'sk-test-ok')
+  assert.deepEqual(await needing(rt), ['deepseek-official'])
+  // A route without the flag keeps the old behaviour: no reference, no key asked.
+  await rt.addProvider({ custom: true, provider: 'plain-gw', api: 'openai-completions', baseURL: 'https://plain.example/v1', models: ['plain-1'] })
+  assert.equal(writes.at(-1)[1][0].value.apiKeyEnv, undefined)
+  assert.deepEqual(await needing(rt), ['deepseek-official'])
+})
+
+test('asking for a key without a custom route is refused', async () => {
+  const { rt, writes } = dsh()
+  await assert.rejects(rt.addProvider({ provider: 'moonshotai', askKey: true }), /Only a custom route can ask for a key/)
+  assert.deepEqual(writes, [])
+})
+
 test('a custom route keeps explicit wire mappings for reasoning models', async () => {
   const { rt, writes } = dsh()
   const base = { custom: true, provider: 'reasoning-gw', api: 'openai-responses', baseURL: 'https://resp.example/v1' }
