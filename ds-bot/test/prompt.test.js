@@ -37,8 +37,8 @@ const SECTION_TITLES = [
   '### 8. Failure handling',
 ]
 
-// 28 team rules and 13 Main Bot rules; a rendered prompt repeats no rule.
-const RULE_COUNTS = { main: 41, worker: 28 }
+// 29 team rules and 13 Main Bot rules; a rendered prompt repeats no rule.
+const RULE_COUNTS = { main: 42, worker: 29 }
 
 test('Bots get the eight rule sections in order, with every rule exactly once', (t) => {
   const { ctx, prompt } = start()
@@ -109,6 +109,20 @@ test('every Bot can read the manual directly when no skill loader is available',
     assert.match(prompt(id), /if you have no skill loader, use your read tool/)
     assert.match(prompt(id), /linked references directly/)
   }
+})
+
+test('the overview rule follows the manual rule in the shared team prefix', (t) => {
+  const { ctx, prompt } = start()
+  t.after(() => ctx.dispose())
+  for (const id of ['main', 'worker']) {
+    const lines = prompt(id).split('\n')
+    const manual = lines.findIndex(line => line.startsWith('- Load the ds-bot-manual skill'))
+    const overview = lines.findIndex(line => line.includes('load the anbot-overview skill first'))
+    assert.equal(manual >= 0, true, id)
+    assert.equal(overview, manual + 1, id)
+    assert.match(lines[overview], /taking on a new goal/)
+  }
+  assert.equal(prompt('group-worker'), prompt('worker'))
 })
 
 test('the group relay and non-Bot sessions do not get progress instructions', (t) => {

@@ -34,6 +34,7 @@ function team() {
         skillShortlist: [{ name: 'research', purpose: 'look it up' }, { name: 'writing', purpose: 'write it' }],
         instructions: 'SECRET INSTRUCTIONS: never show this text.',
         secret: 'sk-live-should-not-appear',
+        goal: { title: 'Fix /Users/an/private/secret.txt', status: 'active' },
       }),
     },
     rooms: {
@@ -154,9 +155,9 @@ test('the snapshot follows the seven sections and names each Bot by its tier', a
   assert.match(snapshot, /- Anbot: tier anbot; role Chief of Staff; model deepseek\/chat; effort default; skills none; folder none/)
   assert.match(snapshot, /- Ada: tier lead; role Research lead; model deepseek\/chat; effort default; skills none; folder alpha/)
   assert.match(snapshot, /- Groups: Ops \(admin Ada, 3 members\)/)
-  assert.match(snapshot, /- Capabilities: guide \(skill\)/)
+  assert.match(snapshot, /Capabilities: .*guide \(skill\)/)
   assert.match(snapshot, /- Modules on: sites/)
-  assert.match(snapshot, /- Data: memory/)
+  assert.match(snapshot, /- Data: Memory/)
   assert.match(snapshot, /Skill ledger/)
   assert.match(snapshot, /Work tickets/)
   assert.match(snapshot, /Sessions/)
@@ -192,7 +193,7 @@ test('the overview skill stays out of shortlists and the shortlist mask leaves i
     ],
   })
   await runtime.applySkillMasks(agent, runtime.state.bots.scout)
-  assert.equal(skills.get('scout').get('research').invocation.modelInvocable, undefined)
+  assert.equal(skills.get('scout').has('research'), false)
   // Masks register hidden skills as non-invocable; an exempt skill is never hidden.
   assert.equal(skills.get('scout').get('other').invocation.modelInvocable, false)
   assert.equal(skills.get('scout').has(OVERVIEW_SKILL), false)

@@ -4,6 +4,7 @@ import { own } from './store.js'
 import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from './skill-catalog.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_PURPOSE_MAX, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
 import { LEAD_SKILL } from './lead-skills.js'
+import { OVERVIEW_SKILL } from './overview-skills.js'
 import { activeTasksOf } from './threads.js'
 
 const MCP_CLIENT = '@deepseek-ai/dsh-mcp-client'
@@ -336,6 +337,9 @@ export function install(rt) {
       // The provider only answers for a lead's scope; this keeps the skill out of a
       // lead's own shortlist mask when a stored list predates the lead role.
       if (isLead) chosen.add(LEAD_SKILL)
+      // The overview is the one read-only skill every tier may load; it never takes
+      // a shortlist slot, so the mask must not hide it either.
+      chosen.add(OVERVIEW_SKILL)
       const profile = catalogEntries(
         await listProfileSkills({ agent, botId: bot.id, cwd: skillCwd({ agent, botId: bot.id }), strict: true }),
         [],
