@@ -38209,7 +38209,14 @@ function BudgetRow({ bot, actions, run: run2 }) {
   const saved = typeof bot.workflowBudget === "number" ? String(bot.workflowBudget) : "";
   const [draft, setDraft] = (0, import_react28.useState)(null);
   const [bad, setBad] = (0, import_react28.useState)(false);
+  const reverting = (0, import_react28.useRef)(false);
   const commit = async () => {
+    if (reverting.current) {
+      reverting.current = false;
+      setDraft(null);
+      setBad(false);
+      return;
+    }
     const next = draft?.trim();
     if (next === void 0) return;
     if (next === saved) {
@@ -38260,8 +38267,9 @@ function BudgetRow({ bot, actions, run: run2 }) {
         onKeyDown: (event) => {
           if (event.key === "Escape" && !event.nativeEvent?.isComposing && event.keyCode !== 229) {
             event.preventDefault();
-            setDraft(null);
-            setBad(false);
+            event.stopPropagation?.();
+            event.nativeEvent?.stopPropagation?.();
+            reverting.current = true;
             event.currentTarget.blur();
           }
           if (event.key === "Enter" && !event.nativeEvent?.isComposing && event.keyCode !== 229) event.currentTarget.blur();
