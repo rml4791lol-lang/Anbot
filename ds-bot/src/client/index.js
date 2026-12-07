@@ -31,6 +31,7 @@ import { sameVersion } from './dsh-offer.js'
 import { QuestionCard, QuestionDock } from './questions.js'
 import { AnsweredReply, WidgetDock, WIDGET_CSS } from './widget-cell.js'
 import { CHANGES_CSS } from './changes-card.js'
+import { DshUiFence, LAYERED_REPLY_CSS } from './layered-reply.js'
 import { HandoffDock, HANDOFF_CSS } from './handoff-card.js'
 import { WorkPauseDock } from './work-pause-card.js'
 import { AppAccessDock, ComputerHandoffDock, ComputerIndicator, COMPUTER_CSS } from './computer.js'
@@ -1679,6 +1680,9 @@ export function apply(ctx) {
     () => installCompiledStyles(TURN_ERROR_CSS, 'turn-errors'),
     () => installCompiledStyles(QUEUE_CSS, 'queue'),
     () => installCompiledStyles(ANNOTATION_CSS, 'text-annotation'),
+    () => installCompiledStyles(LAYERED_REPLY_CSS, 'layered-reply'),
+    // A dsh-ui fence in a reply: the card where the renderer draws it, its text elsewhere (layered-reply.js).
+    () => ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({ name: 'conversation.chat.markdown.fence', id: 'bot-fence-dsh-ui', key: 'dsh-ui' }, DshUiFence)),
     () => installMentions(),
     () => installAtMenu(),
     installHeader,
