@@ -12,8 +12,9 @@ reads it. Two records feed it:
 - `<Anbot 数据目录>/ledger/skills-<YYYY-MM-DD>.jsonl` is the fact source: one line
   for every turn a Bot finishes, the three-state record of design §5. A verdict that
   arrives after the turn (acceptance, a rework) is a new line for the same turn;
-  reading folds them, so the file is only appended to and a replayed turn or verdict
-  adds no line, also after a restart.
+  reading folds them, an append writes only at the end, and a file is rewritten only
+  to drop its oldest lines past the retention bound. A replayed turn or verdict adds
+  no line, also after a restart.
 
 The page is one Bot's ledger in the main area, opened from the Skills card of its
 settings. It has two views, all turns and the missed ones, each skill's proficiency,
@@ -70,10 +71,12 @@ executed evidence the typed acceptance check needs, so the host judges it a pass
 - `needed` is `yes` when the ticket named expected skills, with `basis: 'rule'`; a
   turn without expectations is `unknown` with no basis. `no` and the judge/user
   bases have no writer yet.
-- `offered` is the Bot's shortlist when it has one (the mask hides every other
-  skill). A Bot without a shortlist is offered the catalog its own Session sees,
-  read through `rt.sessionSkillCatalog` in `capabilities.js`; a read that did not
-  complete leaves `offered: null`, and no absence is claimed from it.
+- `offered` is the names the Session's catalog gives read through
+  `rt.sessionSkillCatalog` in `capabilities.js`. A Bot with a shortlist gets the
+  intersection of that catalog and its shortlist: a shortlisted name the profile
+  lacks or could not mount is not offered, and a name outside the shortlist is not
+  either. A read that did not complete leaves `offered: null` for both kinds of Bot,
+  and no absence is claimed from it.
 - `outcome` starts `unjudged`. `handoffs.js` passes the verification on `closeWork`
   to `skillLedgerOutcome`: `verified` appends `pass`, `needs-review` `fail`. A rework
   (`rejectWorkAcceptance`) appends `fail` to the attempt's turns. `dropWork` and an
@@ -84,6 +87,12 @@ executed evidence the typed acceptance check needs, so the host judges it a pass
 - The file is read again only when a day file's size or mtime changed. A last line
   without its newline was torn by an interruption and is not a turn; the next append
   starts on a fresh line.
+- The turn file has a retention bound, so a long-lived team does not fold all of its
+  history on every write and read: one day file keeps at most
+  `SKILL_LEDGER_FILE_LINES` (1000) lines, and the oldest lines are dropped when an
+  append takes it over; the writer deletes day files older than
+  `SKILL_LEDGER_DAYS` (30) days. A read folds at most that window, and a read-only
+  host deletes nothing.
 - The page's key is `skill-ledger:<botId>`, registered for every Bot including Main
   Bots, and its CSS is `SKILL_LEDGER_CSS` in the shell sheets. The way in is the last
   row of the Skills card; opening it closes the settings dialog first. A Bot that

@@ -1,6 +1,6 @@
 // The skill ledger: what each Bot was offered, loaded and judged for, turn by turn.
 //
-// The ledger proper is a file that is only ever appended to:
+// The ledger proper is a file that takes one line at a time:
 //
 //   <home>/ledger/skills-<YYYY-MM-DD>.jsonl
 //
@@ -8,8 +8,9 @@
 // loaded, whether the work needed a skill and how the work was judged. A judgement
 // that arrives after the turn (its acceptance, a rework) is a new line for the same
 // turn; read back, the last line of a turn is the turn. A line holds names and ids,
-// never a tool's arguments or a skill's body. The rules are §5 and §6 of
-// docs/plans/2026-12-05-skills-system.md.
+// never a tool's arguments or a skill's body. The file is rewritten only to drop its
+// oldest lines past SKILL_LEDGER_FILE_LINES, and day files past SKILL_LEDGER_DAYS go.
+// The rules are §5 and §6 of docs/plans/2026-12-05-skills-system.md.
 //
 //   state.skillLedger
 //
@@ -18,7 +19,7 @@
 //
 //   state.skillLedger: rows keyed by ticket id, at most SKILL_LEDGER_MAX per Bot.
 
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { own } from './store.js'
 import { wilson } from './growth-grade.js'
@@ -27,6 +28,11 @@ import { taskDay } from './task-ledger.js'
 export const SKILL_LEDGER_MAX = 200
 // The turns the page reads back in each of its two lists.
 export const SKILL_LEDGER_ROWS = 100
+// One day file keeps this many turn lines; the oldest lines go first. Files older
+// than SKILL_LEDGER_DAYS days are dropped, so a long-lived team's ledger has a known
+// bound instead of folding all of its history on every write and read.
+export const SKILL_LEDGER_FILE_LINES = 1000
+export const SKILL_LEDGER_DAYS = 30
 // Fewer judged samples than this show no proficiency. 5 is the display line of design
 // §6, not a grade.
 export const SKILL_PROFICIENCY_MIN = 5
@@ -289,16 +295,21 @@ export function install(rt) {
 
   const warn = (what, error) => rt.warn?.('ds-bot: the skill ledger %s: %s', what, error?.message ?? error)
 
-  // The day files as they are on disk, oldest first, each with the mark of what was
-  // last read of it.
-  const listing = () => {
-    let names
+  // The day files as they are on disk, oldest first.
+  const dayNames = () => {
     try {
-      names = readdirSync(dir).filter(name => FILE_RE.test(name)).sort()
+      return readdirSync(dir).filter(name => FILE_RE.test(name)).sort()
     } catch (error) {
       if (error?.code !== 'ENOENT') warn('could not be read', error)
       return []
     }
+  }
+
+  // The day files inside the retention window, oldest first, each with the mark of
+  // what was last read of it. Older files stay for the writer to delete; a read does
+  // not write.
+  const listing = () => {
+    const names = dayNames().slice(-SKILL_LEDGER_DAYS)
     return names.map((name) => {
       try {
         const stat = statSync(join(dir, name))
@@ -322,8 +333,12 @@ export function install(rt) {
       if (error?.code !== 'ENOENT') warn(`file ${file.name} could not be read`, error)
       return []
     }
+    const lines = text.split('\n')
+    const window = lines.length > SKILL_LEDGER_FILE_LINES + 1
+      ? lines.slice(-(SKILL_LEDGER_FILE_LINES + 1))
+      : lines
     const turns = []
-    for (const line of text.split('\n')) {
+    for (const line of window) {
       if (line === '') continue
       let value
       try {
@@ -334,6 +349,7 @@ export function install(rt) {
       const turn = cleanTurn(value)
       if (turn !== undefined) turns.push(turn)
     }
+    if (turns.length > SKILL_LEDGER_FILE_LINES) turns.splice(0, turns.length - SKILL_LEDGER_FILE_LINES)
     if (text === '' || text.endsWith('\n')) torn.delete(file.name)
     else torn.add(file.name)
     const parsed = { key: file.key, turns }
@@ -356,6 +372,42 @@ export function install(rt) {
     known = turns
     signature = now
     return turns
+  }
+
+  // A day file over its line bound is rewritten with its newest lines. Only a writer
+  // does this; the read side already folds no more than the bound.
+  const trim = (name) => {
+    const parsed = cache.get(name)
+    if (parsed === undefined || parsed.turns.length <= SKILL_LEDGER_FILE_LINES) return
+    const kept = parsed.turns.slice(-SKILL_LEDGER_FILE_LINES)
+    const path = join(dir, name)
+    try {
+      writeFileSync(path, kept.map(turn => `${JSON.stringify(turn)}\n`).join(''))
+      const stat = statSync(path)
+      parsed.turns = kept
+      parsed.key = `${stat.size}:${stat.mtimeMs}`
+      signature = null
+    } catch (error) {
+      warn(`file ${name} could not be trimmed`, error)
+    }
+  }
+
+  // The writer drops day files that fall out of the retention window. A read-only
+  // host deletes nothing.
+  const dropOldDays = () => {
+    const names = dayNames()
+    const excess = names.length - SKILL_LEDGER_DAYS
+    if (excess <= 0) return
+    for (const name of names.slice(0, excess)) {
+      try {
+        unlinkSync(join(dir, name))
+        cache.delete(name)
+        torn.delete(name)
+        signature = null
+      } catch (error) {
+        if (error?.code !== 'ENOENT') warn(`file ${name} could not be dropped`, error)
+      }
+    }
   }
 
   // One more line on the file. The line is kept in what was last read of the file, so
@@ -383,6 +435,8 @@ export function install(rt) {
         signature = null
       }
     }
+    trim(name)
+    dropOldDays()
     known?.set(keyOf(turn), turn)
     return true
   }
@@ -442,30 +496,31 @@ export function install(rt) {
   const shortlistOf = bot => [...new Set((bot.skillShortlist ?? []).map(skill => skill?.name)
     .filter(name => typeof name === 'string' && name !== ''))].sort()
 
-  // What the model may choose from in this Session. A Bot with a shortlist is offered
-  // its names: the mask hides every other skill. A Bot without one is offered the
-  // catalog its own Session sees, read in the background while the turn runs.
+  // What the model may choose from in this Session. A Bot without a shortlist is
+  // offered the catalog its own Session sees. With one, it is offered the names the
+  // catalog gives and the shortlist asks for: the mask hides other profile skills but
+  // cannot hide a name the profile lacks or a mount that failed. Read in the background
+  // while the turn runs; a catalog that did not finish reading leaves `offered: null`.
   async function offer(sessionId, entry, bot) {
-    if (Array.isArray(bot.skillShortlist)) {
-      entry.offered = shortlistOf(bot)
-      return
-    }
-    const catalogMark = rt.skillCatalogSignature?.() ?? ''
+    const given = Array.isArray(bot.skillShortlist) ? shortlistOf(bot) : null
+    const catalogMark = `${rt.skillCatalogSignature?.() ?? ''}\0${given?.join(',') ?? ''}`
     const kept = catalogs.get(sessionId)
+    let value
     if (kept !== undefined && kept.signature === catalogMark && Date.now() - kept.at < CATALOG_MS) {
-      entry.offered = kept.value
-      return
+      value = kept.value
+    } else {
+      value = null
+      try {
+        const catalog = await rt.sessionSkillCatalog?.(sessionId)
+        if (catalog?.complete === true) value = [...new Set(catalog.names)].sort()
+      } catch {
+        // Not read: the turn says so with `offered: null`, and absence is not claimed.
+      }
+      // A catalog that was not read is not kept: the next turn reads again.
+      if (value !== null) catalogs.set(sessionId, { signature: catalogMark, at: Date.now(), value })
     }
-    let value = null
-    try {
-      const catalog = await rt.sessionSkillCatalog?.(sessionId)
-      if (catalog?.complete === true) value = [...new Set(catalog.names)].sort()
-    } catch {
-      // Not read: the turn says so with `offered: null`, and absence is not claimed.
-    }
-    // A catalog that was not read is not kept: the next turn reads again.
-    if (value !== null) catalogs.set(sessionId, { signature: catalogMark, at: Date.now(), value })
-    if (!stopped && live.get(sessionId) === entry) entry.offered = value
+    const offered = value === null ? null : given === null ? value : value.filter(name => given.includes(name))
+    if (!stopped && live.get(sessionId) === entry) entry.offered = offered
   }
 
   // The work a turn did, as the task evidence reads it: the request it answers, else

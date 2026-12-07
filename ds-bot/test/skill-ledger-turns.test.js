@@ -3,12 +3,12 @@
 // missed triggers picked out of them (#84). The file is only ever appended to; a later
 // judgement of a turn is a new line for the same turn.
 import assert from 'node:assert/strict'
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { SKILL_LEDGER_ROWS, SKILL_PROFICIENCY_MIN, missesOf, notOfferedOf, proficiencyOf, skillStats } from '../src/host/skill-ledger.js'
+import { SKILL_LEDGER_DAYS, SKILL_LEDGER_FILE_LINES, SKILL_LEDGER_ROWS, SKILL_PROFICIENCY_MIN, missesOf, notOfferedOf, proficiencyOf, skillStats } from '../src/host/skill-ledger.js'
 import { taskDay } from '../src/host/task-ledger.js'
 import { wilson } from '../src/host/growth-grade.js'
 import { fakeContext } from './fake-ctx.js'
@@ -106,19 +106,25 @@ const request = exchangeId => ({ kind: 'bot', role: 'request', exchangeId, sende
 // the shell `runs`, ending with `reason` after it says `said` (`said: null` is a turn that
 // gives no answer). The events reach every listener, so the host hands the answer back
 // and judges the work as it would live.
-function turn(host, sessionId, turnNumber, { message = { kind: 'user' }, skills = [], runs = [], reason = { kind: 'completed' }, said } = {}) {
+function turn(host, sessionId, turnNumber, { message = { kind: 'user' }, skills = [], runs = [], reason = { kind: 'completed' }, said, awaitOffer = false } = {}) {
   host.emit(sessionId, 'turn/start', { turn: turnNumber })
-  host.emit(sessionId, 'user/message', { content: [text('do the work')], source: message })
-  skills.forEach((name, index) => {
-    host.emit(sessionId, 'tool/call', skillCall(`s${turnNumber}-${index}`, name))
-    host.emit(sessionId, 'tool/result', skillResult(`s${turnNumber}-${index}`))
-  })
-  runs.forEach((command, index) => {
-    host.emit(sessionId, 'tool/call', commandCall(`k${turnNumber}-${index}`, command))
-    host.emit(sessionId, 'tool/result', commandResult(`k${turnNumber}-${index}`))
-  })
-  if (said !== null) host.emit(sessionId, 'assistant/message', { message: { content: [text(said ?? 'Done.')] } })
-  host.emit(sessionId, 'turn/end', { turn: turnNumber, reason })
+  const finish = () => {
+    host.emit(sessionId, 'user/message', { content: [text('do the work')], source: message })
+    skills.forEach((name, index) => {
+      host.emit(sessionId, 'tool/call', skillCall(`s${turnNumber}-${index}`, name))
+      host.emit(sessionId, 'tool/result', skillResult(`s${turnNumber}-${index}`))
+    })
+    runs.forEach((command, index) => {
+      host.emit(sessionId, 'tool/call', commandCall(`k${turnNumber}-${index}`, command))
+      host.emit(sessionId, 'tool/result', commandResult(`k${turnNumber}-${index}`))
+    })
+    if (said !== null) host.emit(sessionId, 'assistant/message', { message: { content: [text(said ?? 'Done.')] } })
+    host.emit(sessionId, 'turn/end', { turn: turnNumber, reason })
+  }
+  // A catalog read is asynchronous in a live Session; a test that checks `offered`
+  // waits a tick after `turn/start` before the rest of the turn.
+  if (awaitOffer) return new Promise(resolve => setImmediate(resolve)).then(finish)
+  finish()
 }
 
 // The turns the day files hold, oldest first. A line cut short is no turn.
@@ -137,7 +143,10 @@ const appendLines = (home, rows) => appendFileSync(dayFile(home), rows.map(row =
 test('a finished turn appends one line with the ledger’s fields', async (t) => {
   const { home, start } = fresh(t)
   const host = await start()
-  turn(host, 'b', 1, { skills: ['alpha'] })
+  // The shortlist is only half of what a turn is offered; the Session's own catalog
+  // must have the name too.
+  host.rt.sessionSkillCatalog = async () => ({ complete: true, names: ['alpha', 'beta', 'gamma'] })
+  await turn(host, 'b', 1, { skills: ['alpha'], awaitOffer: true })
 
   const files = readdirSync(join(home, 'ledger'))
   assert.deepEqual(files, [`skills-${taskDay(Date.now())}.jsonl`])
@@ -223,6 +232,27 @@ test('a Bot without a shortlist is offered the model-facing names of its Session
   catalog = 'moved'
   await quick(3)
   assert.equal(lines(home)[2].offered, null)
+})
+
+test('a Bot with a shortlist is offered only the names its catalog and shortlist both give', async (t) => {
+  const { home, start } = fresh(t)
+  const host = await start()
+  host.rt.sessionSkillCatalog = async () => ({ complete: true, names: ['gamma', 'alpha', 'delta'] })
+  const quick = async (number) => {
+    host.emit('b', 'turn/start', { turn: number })
+    await new Promise(resolve => setImmediate(resolve))
+    host.emit('b', 'turn/end', { turn: number, reason: { kind: 'completed' } })
+  }
+  await quick(1)
+  // beta is shortlisted but the catalog does not give it; gamma and delta are in the
+  // catalog but not in the shortlist.
+  assert.deepEqual(lines(home)[0].offered, ['alpha'])
+
+  // A catalog that was not read makes no claim, not even the shortlist.
+  host.rt.sessionSkillCatalog = async () => ({ complete: false, names: ['alpha', 'beta'] })
+  host.rt.skillCatalogSignature = () => 'moved'
+  await quick(2)
+  assert.equal(lines(home)[1].offered, null)
 })
 
 test('the Session catalog the ledger reads is the scoped snapshot, without the skills the model may not call', async (t) => {
@@ -420,9 +450,11 @@ test('the page read lists the newest turns, the missed ones apart, and one line 
   const { home, start } = fresh(t)
   const host = await start()
   const { rt, call } = host
+  // The shortlisted names the Session catalog gives; gamma is not one of them.
+  host.rt.sessionSkillCatalog = async () => ({ complete: true, names: ['alpha', 'beta'] })
 
   await rt.openWork('m1', { from: 'a', to: 'b', goal: 'miss one', checks: [{ id: 'test', kind: 'command', command: 'npm test' }], expectSkills: ['alpha', 'beta'] })
-  turn(host, 'b', 1, { message: request('m1'), skills: ['alpha'], runs: ['npm test'] })
+  await turn(host, 'b', 1, { message: request('m1'), skills: ['alpha'], runs: ['npm test'], awaitOffer: true })
   await rt.openWork('m2', { from: 'a', to: 'b', goal: 'miss an unoffered one', expectSkills: ['gamma'] })
   turn(host, 'b', 2, { message: request('m2') })
   turn(host, 'b', 3, { skills: ['beta', 'alpha'] })
@@ -492,4 +524,45 @@ test('the page read keeps the newest rows only and follows a file another host a
   assert.equal(after.length, SKILL_LEDGER_ROWS + 6)
   assert.equal(after.at(-1).turn, 999)
   assert.deepEqual(after.at(-1).loaded, ['beta'])
+})
+
+test('a day file keeps the newest turn lines only', async (t) => {
+  const { home, start } = fresh(t)
+  const host = await start()
+  mkdirSync(join(home, 'ledger'), { recursive: true })
+  const prefill = SKILL_LEDGER_FILE_LINES + 20
+  appendLines(home, Array.from({ length: prefill }, (_, index) => ({
+    at: new Date(Date.now() + index + 1).toISOString(), botId: 'b', sessionId: 'b', turn: index + 1,
+    offered: null, loaded: [], outcome: 'unjudged', needed: 'unknown', basis: null, ticketId: null, expectSkills: [],
+  })))
+  turn(host, 'b', 9999)
+
+  const kept = readFileSync(dayFile(home), 'utf8').trimEnd().split('\n').map(line => JSON.parse(line))
+  assert.equal(kept.length, SKILL_LEDGER_FILE_LINES)
+  // The 21 oldest lines went first; the turn that just finished stayed.
+  assert.equal(kept[0].turn, prefill - SKILL_LEDGER_FILE_LINES + 2)
+  assert.equal(kept.at(-1).turn, 9999)
+})
+
+test('the turn files keep only the newest days, and the page does not fold older ones', async (t) => {
+  const { home, start } = fresh(t)
+  mkdirSync(join(home, 'ledger'), { recursive: true })
+  const extra = 5
+  const dates = Array.from({ length: SKILL_LEDGER_DAYS + extra }, (_, index) => taskDay(Date.now() - (index + 1) * 86_400_000))
+  // Oldest first as file names, each with one turn for the same Bot.
+  dates.reverse().forEach((date, index) => {
+    writeFileSync(join(home, 'ledger', `skills-${date}.jsonl`), `${JSON.stringify({
+      at: `${date}T00:00:00.000Z`, botId: 'b', sessionId: 'b', turn: index + 1,
+      offered: null, loaded: [], outcome: 'unjudged', needed: 'unknown', basis: null, ticketId: null, expectSkills: [],
+    })}\n`)
+  })
+  const host = await start()
+  turn(host, 'b', 999)
+
+  const names = readdirSync(join(home, 'ledger')).filter(name => name.startsWith('skills-')).sort()
+  assert.equal(names.length, SKILL_LEDGER_DAYS)
+  assert.ok(!names.includes(`skills-${dates[0]}.jsonl`), 'the oldest day file is gone')
+  const page = await host.call('skill-ledger-view', { botId: 'b' })
+  assert.equal(page.value.turns, SKILL_LEDGER_DAYS)
+  assert.equal(page.value.rows[0].turn, 999)
 })
