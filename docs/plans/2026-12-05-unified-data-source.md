@@ -139,3 +139,4 @@ deleted: false
 ## 变更
 
 - 2026-12-05：初版（#82）。总指挥按最佳实践起草，待负责人确认。
+- 2026-12-06：按 §1–§5 落地 `dataSource`（五个方法）、文件优先的 `library/`、四个合并规则与原子写入、SQLite FTS5 索引与 BM25 兜底、记忆适配；知识库登记 Anbot 自带的知识并接上页面（#82、#160）。实现说明见 `docs/dev/unified-data-source.md`。
