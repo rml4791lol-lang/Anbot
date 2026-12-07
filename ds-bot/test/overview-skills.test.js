@@ -272,6 +272,6 @@ test('an unresolved viewer sees no private Bot and no groups', async (t) => {
   assert.doesNotMatch(unresolved, /Spy/)
   assert.doesNotMatch(unresolved, /Ops/)
   assert.match(unresolved, /- Groups: none/)
-  assert.match(unresolved, /- Memory: .*group none/)
+  assert.match(unresolved, /- Memory: unavailable for this Session/)
   assert.match(unresolved, /- Scout: tier professional/)
 })
