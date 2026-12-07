@@ -9,10 +9,11 @@ import { BotAvatar } from './mark.js'
 import { t } from './i18n.js'
 import { KnowledgeView } from './knowledge.js'
 import { SitesView } from './sites-page.js'
+import { MemoryLibraryPanel } from './memory-library.js'
 
 // Which modules have a tool, and so get a page of their own. The host declares the same
 // set as its providers; a module without one has no page to register.
-export const MODULE_PAGE_IDS = ['notes', 'sites']
+export const MODULE_PAGE_IDS = ['notes', 'sites', 'memory']
 
 // The display text of each module, keyed by the host's id. The host serves only the
 // declaration (id, plugin) and the saved record; the words are the client's, English
@@ -75,6 +76,10 @@ export const MODULE_TEXT = {
       'A record of what it did',
     ],
   },
+  memory: {
+    name: 'Memory library',
+    what: 'What the team remembers, and what reaches each Bot',
+  },
 }
 
 const textOf = id => MODULE_TEXT[id] ?? { name: id, what: '' }
@@ -88,6 +93,9 @@ const lineOf = (module) => {
   }
   if (module.line?.kind === 'knowledge' && Number.isFinite(module.line.count)) {
     return module.line.count === 1 ? t('1 note') : t('{n} notes', { n: module.line.count })
+  }
+  if (module.line?.kind === 'memory' && Number.isFinite(module.line.entries)) {
+    return module.line.entries === 1 ? t('1 entry') : t('{count} entries', { count: module.line.entries })
   }
   return null
 }
@@ -165,7 +173,16 @@ function MiniHome() {
       h('i', { className: `state${index === 0 ? ' on' : ''}` }))))
 }
 
-const MINI = { desk: MiniDesk, files: MiniFiles, notes: MiniNotes, sites: MiniSites, video: MiniVideo, board: MiniBoard, circle: MiniCircle, home: MiniHome }
+// A page of entries, two pinned, beside its topics.
+function MiniMemory() {
+  return h('div', { className: 'bt-wb-mini bt-wb-mini-memory', 'aria-hidden': true },
+    h('div', { className: 'page' },
+      [['l1', true], ['l2', false], ['l3', true], ['l4', false]].map(([width, pin]) => h('span', { key: width, className: `line ${width}${pin ? ' pin' : ''}` }, h('i'), h('b'))),
+    ),
+    h('div', { className: 'topics' }, h('i'), h('i'), h('i')))
+}
+
+const MINI = { desk: MiniDesk, files: MiniFiles, notes: MiniNotes, sites: MiniSites, video: MiniVideo, board: MiniBoard, circle: MiniCircle, home: MiniHome, memory: MiniMemory }
 
 // A card is one action: an openable module opens; one with no tool has no action at all.
 function ModuleCard({ module, onOpen, onToggle }) {
@@ -184,9 +201,11 @@ function ModuleCard({ module, onOpen, onToggle }) {
       ? h('button', { type: 'button', className: 'bt-wb-open', onClick: () => onOpen(module), 'aria-label': t('Open {name}', { name: t(text.name) }) }, body)
       : h('div', { className: 'bt-wb-open' }, body),
     h('div', { className: 'bt-wb-foot' },
-      h('div', { className: 'bt-wb-crew' }, module.bots.length === 0
-        ? h('span', { className: 'bt-wb-none' }, t('No Bot yet'))
-        : [module.bots.slice(0, 3).map(bot => h(BotAvatar, { key: bot.id, bot, size: 20, badge: false, live: false })), h('span', { key: 'names' }, module.bots.map(bot => bot.name).join('、'))]),
+      h('div', { className: 'bt-wb-crew' }, module.id === 'memory'
+        ? h('span', null, t('All Bots and group chats'))
+        : module.bots.length === 0
+          ? h('span', { className: 'bt-wb-none' }, t('No Bot yet'))
+          : [module.bots.slice(0, 3).map(bot => h(BotAvatar, { key: bot.id, bot, size: 20, badge: false, live: false })), h('span', { key: 'names' }, module.bots.map(bot => bot.name).join('、'))]),
       module.on
         ? openable ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm bt-wb-go', onClick: () => onOpen(module) }, t('Open'), h(ChevronRightIcon)) : null
         : module.plugin === null
@@ -296,6 +315,7 @@ export function ModulePanel({ moduleId, useRoster, actions }) {
     return () => { live = false }
   }, [wantsSites, actions])
   if (module === undefined) return null
+  if (module.id === 'memory') return h(MemoryLibraryPanel, { useRoster, actions, onBack: () => actions.selectPanel('workbench') })
   const tool = module.id === 'notes'
     ? h(KnowledgeView, { actions })
     : module.id === 'sites'

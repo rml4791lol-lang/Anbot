@@ -18,7 +18,9 @@ export const ORB_STATE = {
 }
 export const SUBAGENT_STATE = { weave: 'weaving', connect: 'connecting', solve: 'solving' }
 
-export const workStatusOf = prefs => (prefs?.workStatus === 'compact' ? 'compact' : 'full')
+// The status bar is the default look while a Bot works; the two older rows stay for
+// anyone who chose them before.
+export const workStatusOf = prefs => (['full', 'compact'].includes(prefs?.workStatus) ? prefs.workStatus : 'star')
 export const workOrbOf = prefs => prefs?.workOrb !== false
 export const workMetricsOf = prefs => prefs?.workMetrics !== false
 export const workSpeedOf = prefs => ([0.5, 0.75, 1, 1.5, 2].includes(prefs?.orbSpeed) ? prefs.orbSpeed : 1)

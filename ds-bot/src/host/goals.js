@@ -290,6 +290,16 @@ export function draftGoal(room, { brief = '', title, by = 'user' } = {}, now = D
   return { goal: next, reply: { event: 'draft', title: next.title, count: 0 } }
 }
 
+// A Goal in plain lines for a reader outside the ledger: what an advisor is shown when a
+// plan is set.
+export function goalPlan(goal, nameOf = id => id) {
+  return [
+    `Goal "${goal.title}": ${goal.objective}`,
+    `Done when: ${goal.acceptance}`,
+    ...goal.stages.map((stage, index) => `${index + 1}. ${stage.title} — done when: ${stage.acceptance}${stage.tasks.length === 0 ? '' : ` — tasks: ${stage.tasks.map(task => `${nameOf(task.botId)}: ${task.task}`).join('; ')}`}`),
+  ].join('\n')
+}
+
 export function startGoal(room, input, by, memberOf, memberNames, now = Date.now()) {
   const goal = room.goal
   if (goal !== undefined && (goal.status === 'active' || goal.status === 'paused')) {
@@ -1516,6 +1526,16 @@ export function install(rt) {
         if (result.reply !== undefined) announce(room, result.reply)
         if (['pass', 'complete', 'stop'].includes(action) && result.goal !== undefined) rt.noteGrowthGoal?.(room, result.goal)
         await rt.save()
+        // Two moments an advisor looks for are real changes made here: a Goal that starts,
+        // and a stage the group came through. The look never holds the tool up.
+        if ((action === 'start' || action === 'pass') && result.goal !== undefined) {
+          const sessionId = exec.agent?.id
+          void rt.advisorNotice?.(action === 'start' ? 'plan' : 'stage', {
+            botId: self, sessionId, turn: rt.live?.get(sessionId)?.turn,
+            detail: action === 'start' ? goalPlan(result.goal, id => rt.botOf(id)?.name ?? id)
+              : `Stage "${result.goal.stages[Math.max(0, result.goal.current - 1)]?.title ?? 'a stage'}" of Goal "${result.goal.title}" passed with the evidence: ${String(args.evidence ?? '').trim()}`,
+          })
+        }
         if (post !== undefined) await post()
         if (action === 'complete' || action === 'stop') {
           notifyMainGoalOutcome(room, result.goal, { by: self, fromOwnChat, skip: mainWaiting })

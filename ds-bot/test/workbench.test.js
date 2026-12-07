@@ -106,7 +106,7 @@ test('a module with no tool has no action and no page', () => {
   assert.equal(walk(home, node => classes(node).includes('bt-send')).length, 0)
   assert.equal(textOf(walk(home, node => classes(node).includes('bt-wb-none'))[0]), 'No Bot yet')
   const unavailable = ['desk', 'files', 'video', 'board', 'circle', 'home']
-  assert.deepEqual(JSON.parse(JSON.stringify(MODULE_PAGE_IDS)), ['notes', 'sites'])
+  assert.deepEqual(JSON.parse(JSON.stringify(MODULE_PAGE_IDS)), ['notes', 'sites', 'memory'])
   for (const id of MODULE_PAGE_IDS) assert.equal(unavailable.includes(id), false)
 })
 
