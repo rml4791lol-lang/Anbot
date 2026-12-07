@@ -119,6 +119,7 @@
 | [图鉴与成长](dev/dex.md) | 成长证据、品级、图鉴读模型与四个接口；页面的卡片墙、名册、详情下钻、备注与验证 |
 | [负责人页](dev/lead-page.md) | 路径的读取与排序、平面 / 3D / 会话三种星图、步骤表与步骤卡片、验证步骤与坑 |
 | [负责人能力](dev/lead-capability.md) | 六步技能、负责人自己的 Goal、六项验收凭据、`lead-acceptance` 与名册字段的实现与验证 |
+| [工单与六态汇报](dev/tickets.md) | 工单四字段、六态报告的读取与旧状态对应、受信任文件夹、专业 Bot 的交互隔离、验证步骤与坑（#81） |
 | [专业 Bot 的卡片](dev/bot-card.md) | 任务、证据、技能与最后一句的读取，`bot:<id>` 页面、归档与告诉负责人，验证步骤与坑 |
 | [工作流打法与预设配方](dev/workflow-authoring.md) | 调用规则提示段、内置打法技能、专业预设的样例配方与建 Bot 时的挂载（#73）；动作清单见 [workflow-authoring-checklist](dev/workflow-authoring-checklist.md) |
 | [定时任务触发工作流](dev/workflow-schedule.md) | 设置表单里的绑定、到点由宿主直接启动、定义的消失与变化、提醒那一轮的工具禁令（#72） |
