@@ -47,7 +47,7 @@ delete them; built-in entries cannot be deleted.
 ## The three-step rule
 
 `prompt.js` tells every Main Bot: first check `list_bots` for a Bot that can take the
-job; if none can, check `list_bot_library`; when the library has an entry, create from it
+job; if none can, check `list_professional_bots`; when the library has an entry, create from it
 with `create_bot` and `preset` and tell the user; when it has none, ask the user with
 `ask_user` and create only after they answer. A Bot made from an entry needs no question.
 

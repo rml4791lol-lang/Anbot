@@ -251,6 +251,15 @@ function decide(body) {
       if (at > STEP_LINES.length) return Object.assign([text('分步干完了：目录、正文、索引都整理好了。')], { delay: wait })
       return Object.assign([text(STEP_LINES[at - 1]), tool(used.name, { pattern: `${STEPPED_WORK}-${at + 1}-${stepped[2]}-*` })], { delay: wait })
     }
+    // Library on demand: a "find a Writer" ask lists the library first, then creates the
+    // entry. The smoke script checks the Bot and the user entry it leaves behind.
+    if (used?.name === 'list_professional_bots') {
+      const asked = messages.map(m => (m.role === 'user' ? textOf(m.content).trim() : '')).filter(Boolean).at(-1) ?? ''
+      if (/找个写手|找个作家|find a writer/i.test(asked)) {
+        return [text('库里有写作这一条，我照它建一个。'), tool('create_bot', { preset: 'writing', name: '作家', role: '写作' })]
+      }
+      return [text(`库里现在有：\n${resultText}`)]
+    }
     switch (used?.name) {
       case 'group_relay': return [text('')]
       case 'create_bot': {
@@ -567,6 +576,24 @@ function decide(body) {
   }
   if ((match = /^\[(?:Reply from|Work(?:\s+#W\d+)? completed by) ([^\]·]+?)(?: · [^\n]*)?\]/.exec(userText))) {
     return [text(`${match[1]} 回话了：目标和截止时间都还没和你聊过，它没法凭空开工。`), tool('ask_user', { question: '下一步怎么走？', detail: '没有目标之前它只能空转。', options: ['现在告诉我目标', '先去跟它聊', '先搁着'] })]
+  }
+  if (/找个写手|找个作家|find a writer/i.test(userText) && isMain && tools.has('list_professional_bots')) {
+    return [text('先查查专业 Bot 库里有没有写手。'), tool('list_professional_bots', {})]
+  }
+  if (/建个养花的|做一个养花/i.test(userText) && isMain && tools.has('ask_user')) {
+    return [text('库里没有养花的 Bot，要新建一个吗？'), tool('ask_user', {
+      question: '库里没有养花的 Bot，要新建一个吗？',
+      detail: '定制一个：浇水、施肥、记生长。',
+      options: [{ label: '建一个' }, { label: '先不建' }],
+    })]
+  }
+  let answerPicked = ''
+  try {
+    const reply = JSON.parse(userText)
+    if (reply?.kind === 'answer_to_pending_question') answerPicked = reply.answers?.[0]?.selected?.[0] ?? ''
+  } catch {}
+  if (answerPicked === '建一个' && isMain && tools.has('create_bot')) {
+    return [text('好，这就建。'), tool('create_bot', { name: '园丁', role: '养花', instructions: '负责养花：浇水、施肥、记生长。' })]
   }
   if ((match = /(?:创建|创|建|新建|create)\s*(?:一个|个)?\s*(?:叫|名为)?\s*[「“"]?([^」”"\s，,。]+?)[」”"]?\s*(?:的)?\s*bot/i.exec(userText)) && isMain && tools.has('create_bot')) {
     const name = match[1].replace(/^(一个|个)/, '')

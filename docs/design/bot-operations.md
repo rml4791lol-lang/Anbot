@@ -39,7 +39,8 @@
 | 工具 | 何时用 | 何时别用 | 边界 |
 |---|---|---|---|
 | `list_bots` | 需要知道谁存在、谁在做什么、谁是 Main、模型是什么 | 不要凭记忆列队友 | 返回真实运行状态 |
-| `create_bot` | 用户要一个长期专职的 Bot | 一次性活不要建 Bot | 先 `list_bots` 查重；带 name、role、instructions |
+| `list_professional_bots` | 要按需建 Bot、先看库里有没有对口的条目 | 不要凭记忆列条目 | 内置条目和用户自己的条目分组；只读 |
+| `create_bot` | 用户要一个长期专职的 Bot | 一次性活不要建 Bot | 先 `list_bots` 查重；带 name、role、instructions；从库条目建时带 `preset`，名字和文字可省 |
 | `update_bot` | 改自己或（Main）别人的名字、角色、模型、档位、目录、instructions | 不要用它代替 `create_bot` | 普通 Bot 只能改自己 |
 | `list_bot_models` | 要 provider/model 引用、某模型支持的思考档位 | 不要猜模型名 | 档位只有在模型支持时才生效 |
 | `delegate_work` | 对方必须做一件具体的事，或回答一个具体问题 | 不道谢、不回执、不转发状态（那些用 `note_bot`） | 开一件可追踪的 work（#W…），对方最终回复自动回来并关闭它；对方忙时按 `when` 下一 step 读到或排队；`deliver_to: "user"` 让对方直接回答用户；不要轮询 |

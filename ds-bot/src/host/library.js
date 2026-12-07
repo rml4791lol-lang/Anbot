@@ -77,7 +77,7 @@ export function install(rt) {
   rt.deleteBotLibraryEntry = deleteEntry
 
   rt.teamTools.push(defineTool({
-    name: 'list_bot_library',
+    name: 'list_professional_bots',
     description: 'List the professional Bot library: the built-in entries and the entries the user\'s own Bots left. Each entry has an id, a name, a role label and a one-line summary. Pass an entry id as create_bot\'s preset to make a Bot from it.',
     parameters: {},
     output,

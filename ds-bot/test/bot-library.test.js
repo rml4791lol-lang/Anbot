@@ -102,7 +102,7 @@ test('a Bot made from a library entry takes its role, instructions and look and 
   assert.equal(entry.sessionId, undefined)
   assert.equal(entry.memory, undefined)
 
-  const listed = await rt.teamTools.find(item => item.name === 'list_bot_library').execute({}, { agent: { id: 'main' } })
+  const listed = await rt.teamTools.find(item => item.name === 'list_professional_bots').execute({}, { agent: { id: 'main' } })
   assert.match(listed, /Built-in entries:/)
   assert.match(listed, /writing · Writer/)
   assert.match(listed, /Your entries:/)
@@ -127,6 +127,23 @@ test('a user entry can make another Bot, and only user entries can be deleted', 
   assert.equal(rt.deleteBotLibraryEntry(entry.id), true)
   assert.equal(rt.state.library[entry.id], undefined)
   await assert.rejects(async () => rt.deleteBotLibraryEntry('review'), /Built-in entries cannot be deleted/)
+})
+
+test('create_bot fills a library entry when the caller leaves name, role and text out', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const { rt, stop } = start(home)
+  t.after(stop)
+  await rt.load()
+  await rt.bootstrap()
+  const tool = rt.teamTools.find(item => item.name === 'create_bot')
+  const answer = await tool.execute({ preset: 'writing' }, { agent: { id: rt.state.mainBotIds[0] } })
+  assert.match(answer, /^Created Writer from the library entry writing \(Writer\)/)
+  const created = Object.values(rt.state.bots).find(bot => bot.presetId === 'writing')
+  assert.equal(created.name, 'Writer')
+  assert.equal(created.role, entryOf('writing').role)
+  assert.equal(created.instructions, entryOf('writing').instructions)
+  assert.deepEqual(created.skillShortlist, entryOf('writing').skills)
+  assert.equal(Object.values(rt.state.library).length, 1)
 })
 
 test('the library and the user entries survive a restart', async (t) => {

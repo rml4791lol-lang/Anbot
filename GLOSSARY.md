@@ -13,7 +13,7 @@
 | lead acceptance | 负责人验收 | 负责人六步各留下的一条凭据，以及六项齐了才成立的总结论；没有单独的开关，全部从记录推 | `leadAcceptanceOf(botId)`（`ds-bot/src/host/lead-acceptance.js`）；`lead-acceptance` 接口；名册字段 `leadAccepted`；设计说明 §10.1；#112 |
 | Main Bot | 主 Bot | Anbot 和负责人的总称；`isMainOf` 对两者都为真 | `state.mainBotIds`（`ds-bot/src/host/store.js`）；`isMainOf`（`ds-bot/src/client/sources.js`）；设计说明 §10.1 |
 | professional Bot | 专业 Bot | 不在主 Bot 列表里的 Bot；干活，不直接和用户对话 | `state.bots` 去掉 `mainBotIds`（`ds-bot/src/host/roster.js`）；设计说明 §1、§10.1 |
-| professional Bot library | 专业 Bot 库 | 包自带的条目加上用户自己条目；建 Bot 和按需建时从这里挑，建过的都留在库里 | `ds-bot/presets/<id>.json`、`state.library`（用户条目）；`libraryView`、`list_bot_library`（`ds-bot/src/host/library.js`）；设计说明 `2026-12-07-builtin-bot-library.md` |
+| professional Bot library | 专业 Bot 库 | 包自带的条目加上用户自己条目；建 Bot 和按需建时从这里挑，建过的都留在库里 | `ds-bot/presets/<id>.json`、`state.library`（用户条目）；`libraryView`、`list_professional_bots`（`ds-bot/src/host/library.js`）；设计说明 `2026-12-07-builtin-bot-library.md` |
 | Anbot direct | Anbot 直属 | `managers` 里只有 Anbot 的专业 Bot；只收调研和思维型，最多 3 个 | 设计说明 §10.1、§10.2；`managers` 这次做（#94）。也写作（also seen as） 直属 |
 | unassigned | 待分配 | 旧数据里还没有 `managers` 的专业 Bot；先列在 Anbot 直属下，用户点一次才写归属 | 设计说明 §10.1；这次做（#94） |
 | managers | 管理者 | 专业 Bot 记录上的主 Bot id 列表；第一个是所属负责人，其余是可以一起管它的负责人 | 设计说明 §10.1；字段 `managers` 这次做（#94） |

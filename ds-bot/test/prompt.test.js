@@ -146,7 +146,7 @@ test('only Main Bot is told how to name a new Bot and when to ask before creatin
   const create = main.split('\n').filter(line => line.startsWith('- Before you create a Bot'))
   assert.equal(create.length, 1)
   assert.match(create[0], /list_bots/)
-  assert.match(create[0], /list_bot_library/)
+  assert.match(create[0], /list_professional_bots/)
   assert.match(create[0], /ask_user/)
   assert.doesNotMatch(prompt('worker'), /name a new Bot/)
 })
