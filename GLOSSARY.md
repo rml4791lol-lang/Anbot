@@ -22,11 +22,22 @@
 | step | 步骤 | 会话星图里模型的一步；从 DSH 的 step/start 到 step/end 事件 | DSH 会话事件；`traceOf`（`ds-bot/src/client/star-trace.js`）；#110。注意：负责人页的界面文字把一行阶段也叫「步骤」，词表里那一行仍是 stage |
 | evidence | 证据 | 宿主写下的可核对条目，用于验收、品级和界面下钻 | 任务证据：`task-evidence.js` 的 `evidenceFromEvents`、`task.evidence[]`；成长证据：设计说明 §2、`ledger/evidence-<日期>.jsonl`、`growth-evidence.js`（#87、#93）。也写作（also seen as） 任务证据、成长证据 |
 | grade | 品级 | F 到 A 的字母等级，由真实证据算，不能手改 | 设计说明 §3、§6 的 `Grade`；`growth-grade.js` 的 `replayGrade` / `evaluateGrade`，`growth-dex.js` 读入并返回（#87、#93）。也写作（also seen as） 进化值（地图层的旧说法） |
-| form | 形态 | 一次进化后的样子；`base`、`enhanced`、`variant`、`shiny` 之一 | 设计说明 §4 的 `FormRecord`；还没接 |
+| form | 形态 | 一次进化后的样子；`base`、`enhanced`、`variant`、`shiny` 之一 | 设计说明 §4 的 `FormRecord`；现在只从名册推出基础形态这一条（`formOf`、`lineageOf`，`ds-bot/src/host/dex-detail.js`，#157），进化的形态记录还没有宿主 |
 | evolution | 进化 | 用户从 2–3 个分支里选一个，或者不进化；不能回头；分强化和变种 | 设计说明 §4；还没接（邀请和记录都还没有宿主） |
-| quote | 名言 | 每个 Bot 按场合说的一句；有内置库、用户写的和 Bot 待确认的 | 设计说明 §5 的 `Quote`；还没接 |
+| quote | 名言 | 每个 Bot 按场合说的一句；有内置库、用户写的和 Bot 待确认的 | 设计说明 §5 的 `Quote`；`quoteOf`（`ds-bot/src/host/dex-detail.js`）取 Bot 自己聊天里最新一条回答的第一句，列为 `event: complete` 的一条；内置库、用户写的、Bot 待确认的名言库还没有存储（#157） |
 | spark | 闪光 | 一种形态，不是第三种进化；规则写在设计说明里，还没实现，界面只给意象 | 设计说明 §4；还没接 |
-| dex | 图鉴 | 看进化程度、整体改善点和经验积累的整页；本身是读模型 | 设计说明 §6；`growth-dex.js`（读模型与四个接口）、`dex-view.js`（页面）（#93） |
+| dex | 图鉴 | 看进化程度、整体改善点和经验积累的整页；本身是读模型 | 设计说明 §6；`growth-dex.js`（读模型与四个接口）、`dex-view.js`（页面）、`dex-specimen.js`（详情列）（#93、#157） |
+| dex detail | 图鉴详情 | 图鉴右栏里一个 Bot 的完整档案，从上往下读：身份、品级和证据、标签、配装、形态、家谱、名言、词条、进化；没有来源的区块写「还没有」 | `dex-detail` 接口；`dex-specimen.js`（`ds-bot/src/client/`）；`dex-detail.js`（`ds-bot/src/host/`）；#157。原型是图鉴原型页的详情栏（320px 单栏） |
+| title | 称号 | 名字下的一句，来自名称库；Bot 记录上现在没有，图鉴留空 | `DexEntry.title`；设计说明 §4「称号、名字、标记」、§6；还没接来源（#157 核对） |
+| origin | 来源 | 一个 Bot 从哪来：内置、原生接入、市场安装、自定义。现在只能分出原生接入（适配器登记的）和自定义，其余两种没有记录可依据 | `originOf`（`ds-bot/src/host/dex-detail.js`）；`rt.localAgentBadge`；`DexEntry.origin`；设计说明 §6；#157 |
+| persona | 人格头像 | 原生接入的 Bot 用的模型人格头像，名字由适配器声明；宿主已给出，客户端还不能按它画 | `persona`（`ds-bot/src/host/local-agents/engines.js`）、`rt.enginePersona`（`local-agents/index.js`）；`DexEntry.avatar.persona`；设计说明 §7；#157（界面还没接） |
+| figure | 形象 | 每个形态一份资产清单生成的分层形象；现在没有清单，图鉴写「还没有」 | `DexEntry.figure`；设计说明 §6、§7；还没接 |
+| loadout | 配装 | 一个 Bot 带的技能、能力包和能力的名字，平铺成一列 | `loadout`（`ds-bot/src/host/growth-dex.js`，读 `skillShortlist`、`packs`、`capabilities`）；`BotDetail.loadout`；设计说明 §6；#93 |
+| lineage | 家谱 | 一个 Bot 的形态来路：谁建的它、从哪个形态来、它建了谁。现在只有基础形态一条，建它的人和它建的人从名册的 `createdBy` 读 | `lineageOf`（`ds-bot/src/host/dex-detail.js`）；`BotDetail.lineage`；`createdBy`（`roster.js`、`create_bot`）；设计说明 §4、§6；#157。也写作（also seen as） 谱系（设计说明）、血缘 |
+| fixed tag | 固定标签 | 专业 Bot 的固定分类：调研、思维型或行业型，来自预设的 `category` | `categoryOf`（`ds-bot/src/shared/left-column.js`）；`tagsOf`（`ds-bot/src/host/dex-detail.js`）；`CATEGORY`（`ds-bot/src/client/dex-parts.js`）；设计说明 §6、§10.2；#93，界面用词 #157 |
+| earned tag | 挣来的标签 | 由规则从证据生成的标签。现在只有一条：最近的单元连续一次过满 3 个，写作「一次过 ×N」；有一次不是一次过就断 | `earnedTagsOf`、`FIRST_PASS_MIN`（`ds-bot/src/host/dex-detail.js`）；设计说明 §6；#157 |
+| short board | 短板 | 完成度和适配里较弱的一维；品级不能高过它的档加一。品级是被它压住的时候，详情在品级旁写明 | `cappedBy`（`ds-bot/src/host/growth-grade.js`）；`DexEntry.grade.cappedBy`；设计说明 §3；#93，原因跟随证据 #157 |
+| entry | 图鉴词条 | 详情里介绍这个 Bot 的一段文字；按角色、品级和证据数从记录推出，作者写的词条还没有 | `entryOf`（`ds-bot/src/host/dex-detail.js`）；`BotDetail.entry`；`dex-specimen.js` 的 `Entry`；设计说明 §6；#157 |
 | workbench | 工作台 | 左栏的一个固定入口；模块卡片墙和模块页的壳 | 设计说明 §11.2；#97；原型 `docs/design/desktop-prototype/src/workbench.js`；这次做（#97） |
 | module | 模块 | 工作台里一张卡背后的完整可视化工具；不向左栏加入口 | 设计说明 §11.1；原型 `docs/design/desktop-prototype/src/data.js` 的 `MODULES`；这次做（#97） |
 | publishing desk | 发布台 | 第一个模块样板：多平台排期、账号和数据 | 设计说明 §11.3–§11.4；原型 `MODULES` 里 id 为 `desk` 的项；这次做卡片和壳（#97），工具还没接 |
@@ -53,7 +64,7 @@
 | proficiency | 熟练度 | 每个技能、每个 Bot 一条：判定过的使用里通过的比例，取单侧 95% Wilson 下界；少于 5 个样本只显示「样本还不够」 | `proficiencyOf`、`wilson`（`ds-bot/src/host/skill-ledger.js`、`growth-grade.js`）；`skill-ledger-view` 的 `skills[]`；#84；已有 |
 | norms layer | 规范层 | 每类交付物什么叫完成、要什么证据、怎么评的规范库 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
 | unified data source | 统一数据源 | 记忆、术语、知识、文档共用的本地库；按 Anbot 自己的和每个项目的分层 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
-| offer | 进化邀请 | 宿主算出的 2–3 个分支，用户选一个或者不进化 | 设计说明 §4、§6 的 `Offer`、`Branch`；还没接 |
+| offer | 进化邀请 | 宿主算出的 2–3 个分支，用户选一个或者不进化 | 设计说明 §4、§6 的 `Offer`、`Branch`；宿主还没接（不发邀请），图鉴详情能列出已有的邀请，但不能接受或拒绝（#157） |
 | route star map | 路线星图 | 负责人页上的路径图：平面或 3D；一条路径一行，阶段是星 | #95；`ds-bot/src/client/lead-page.js`；`ds-bot/src/host/routes.js`；设计说明 §10.3；原型 `docs/design/desktop-prototype/src/lead-view.js` |
 | lead page | 负责人页 | 点开负责人后的主区整页：星图、步骤表、这一步的卡片 | #95；`ds-bot/src/client/lead-page.js`；`ds-bot/src/host/routes.js`；设计说明 §10.3；原型 `docs/design/desktop-prototype/src/lead-view.js` |
 | bot card | 专业 Bot 的卡片 | 点开一个专业 Bot 的主区整页：近况（在做的事、证据、技能、它说的话）和设置 | #96；`ds-bot/src/client/bot-card.js`；`botCardOf`（`ds-bot/src/host/routes.js`）；`bot-card` 接口（`ds-bot/src/host/channel.js`）；设计说明 §10「专业 Bot 的卡片」；原型 `docs/design/desktop-prototype/src/bot-card.js` |

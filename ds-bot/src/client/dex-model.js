@@ -11,11 +11,19 @@ const TIERS = new Set(['anbot', 'main', 'pro'])
 const ORIGINS = new Set(['builtin', 'native', 'market', 'custom'])
 const TAG_KINDS = new Set(['fixed', 'earned', 'remark'])
 const NEED_KINDS = new Set(['samples', 'bound', 'closed'])
+const FORM_KINDS = new Set(['base', 'enhanced', 'variant', 'shiny'])
+const OFFER_KINDS = new Set(['enhanced', 'variant'])
+const EVENTS = new Set(['greet', 'complete', 'fail', 'evolve', 'grade'])
+const AUTHORS = new Set(['owner', 'library', 'bot'])
+const STATES = new Set(['approved', 'pending'])
 
 const count = value => (Number.isFinite(value) ? Math.max(0, value) : 0)
 const bound = value => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0)
 const list = value => (Array.isArray(value) ? value : [])
 const text = value => (typeof value === 'string' ? value : '')
+const strings = value => list(value).filter(item => typeof item === 'string')
+// The keys of a contract shape that are optional strings; one that is absent stays absent.
+const optional = (raw, keys) => Object.fromEntries(keys.filter(key => typeof raw[key] === 'string').map(key => [key, raw[key]]))
 
 const gradeOf = raw => {
   const grade = raw !== null && typeof raw === 'object' ? raw : {}
@@ -34,13 +42,57 @@ const dimOf = (raw, key) => ({
   passed: count(raw?.passed),
 })
 
-const tagOf = raw => (raw !== null && typeof raw === 'object' && TAG_KINDS.has(raw.kind) && typeof raw.text === 'string'
-  ? { kind: raw.kind, text: raw.text }
-  : undefined)
+// An earned tag's text is an English template the page fills with `count`; a tag whose
+// count is missing cannot be worded, so it is dropped rather than shown raw.
+const tagOf = (raw) => {
+  if (raw === null || typeof raw !== 'object' || !TAG_KINDS.has(raw.kind) || typeof raw.text !== 'string') return undefined
+  if (raw.kind !== 'earned') return { kind: raw.kind, text: raw.text }
+  if (!Number.isInteger(raw.count) || raw.count < 0) return undefined
+  return { kind: 'earned', text: raw.text, count: raw.count }
+}
 
 const formOf = raw => (raw !== null && typeof raw === 'object' && typeof raw.id === 'string'
-  ? { id: raw.id, kind: ['base', 'enhanced', 'variant', 'shiny'].includes(raw.kind) ? raw.kind : 'base', name: text(raw.name) }
+  ? { id: raw.id, kind: FORM_KINDS.has(raw.kind) ? raw.kind : 'base', name: text(raw.name) }
   : undefined)
+
+// One record of the form line: the current form's shape plus how it came to be.
+const formRecordOf = (raw) => {
+  const form = formOf(raw)
+  if (form === undefined) return undefined
+  const cause = strings(raw.cause)
+  return { ...form, ...optional(raw, ['parent', 'at']), ...(cause.length > 0 ? { cause } : {}) }
+}
+
+const quoteOf = raw => (raw !== null && typeof raw === 'object' && typeof raw.id === 'string'
+  && EVENTS.has(raw.event) && typeof raw.text === 'string' && AUTHORS.has(raw.by) && STATES.has(raw.state)
+  ? { id: raw.id, event: raw.event, text: raw.text, by: raw.by, state: raw.state, ...optional(raw, ['formId']) }
+  : undefined)
+
+// A branch's gate: a dimension's bound at a grade, or a capability pack.
+const gateOf = (raw) => {
+  if (raw === null || typeof raw !== 'object') return undefined
+  if ((raw.dim === 'completion' || raw.dim === 'fit') && GRADES.has(raw.minGrade)) return { dim: raw.dim, minGrade: raw.minGrade }
+  if (typeof raw.pack === 'string' && raw.pack !== '') return { pack: raw.pack }
+  return undefined
+}
+
+const branchOf = (raw) => {
+  if (raw === null || typeof raw !== 'object' || typeof raw.id !== 'string') return undefined
+  const gate = gateOf(raw.gatedBy)
+  return { id: raw.id, title: text(raw.title), changes: strings(raw.changes), ...optional(raw, ['name', 'shape']), ...(gate === undefined ? {} : { gatedBy: gate }) }
+}
+
+const offerOf = raw => (raw !== null && typeof raw === 'object' && typeof raw.id === 'string' && OFFER_KINDS.has(raw.kind)
+  ? { id: raw.id, kind: raw.kind, at: text(raw.at), branches: list(raw.branches).map(branchOf).filter(Boolean) }
+  : undefined)
+
+// A figure's asset manifest. The host has none wired yet, so none stays null.
+const figureOf = (raw) => {
+  if (raw === null || typeof raw !== 'object') return null
+  const sizes = list(raw.sizes).filter(size => Number.isInteger(size) && size > 0)
+  const figure = { ...optional(raw, ['frames', 'layers', 'model']), ...(sizes.length > 0 ? { sizes } : {}), ...(Number.isFinite(raw.paletteSeed) ? { paletteSeed: raw.paletteSeed } : {}) }
+  return Object.keys(figure).length > 0 ? figure : null
+}
 
 const needOf = raw => {
   if (raw === null || typeof raw !== 'object' || !NEED_KINDS.has(raw.kind)) return undefined
@@ -77,8 +129,9 @@ export function entryOf(raw) {
     windowDays: count(entry.windowDays) > 0 ? count(entry.windowDays) : 180,
     form: formOf(entry.form) ?? null,
     shiny: entry.shiny === true,
-    offers: list(entry.offers).filter(offer => offer !== null && typeof offer === 'object'),
+    offers: list(entry.offers).map(offerOf).filter(Boolean),
     quote: text(entry.quote),
+    figure: figureOf(entry.figure),
   }
 }
 
@@ -88,9 +141,9 @@ export function detailOf(raw) {
   return {
     ...entryOf(entry),
     remark: text(entry.remark),
-    lineage: list(entry.lineage).map(formOf).filter(Boolean),
+    lineage: list(entry.lineage).map(formRecordOf).filter(Boolean),
     loadout: list(entry.loadout).filter(item => typeof item === 'string'),
-    quotes: list(entry.quotes).filter(quote => quote !== null && typeof quote === 'object'),
+    quotes: list(entry.quotes).map(quoteOf).filter(Boolean),
     entry: text(entry.entry),
     next: {
       letter: text(next.letter),
