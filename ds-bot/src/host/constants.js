@@ -27,6 +27,10 @@ export const MAX_EXCHANGES = 600
 export const TEXT_KEPT = 2000
 // Of one group line, a member reads this much: in its prompt, and with read_group_chat.
 export const GROUP_LINE_READ = 20_000
+// The most instructions a user library entry keeps. A Bot's create paths have no limit
+// of their own, so the library applies this one when it records the entry, and load
+// truncates a longer saved entry instead of dropping it.
+export const LIBRARY_INSTRUCTIONS_MAX = 20_000
 // The Bot exchange dialog shows at most this much of one message.
 export const TEXT_SHOW_MAX = 200_000
 // A message a Bot sends past this goes as a DSH file, which the recipient reads with its

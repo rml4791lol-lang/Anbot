@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { botLibrary, isBuiltinPresetId } from '../shared/bot-library.js'
 import { DICTIONARY } from '../client/i18n.js'
+import { LIBRARY_INSTRUCTIONS_MAX } from './constants.js'
 
 const USER_PREFIX = 'user-'
 const output = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] }
@@ -85,7 +86,9 @@ export function install(rt) {
       id,
       name: bot.name,
       role: bot.role ?? '',
-      instructions: bot.instructions ?? '',
+      // The create paths have no limit of their own, so the library keeps the entry
+      // inside the limit its own load check applies.
+      instructions: String(bot.instructions ?? '').slice(0, LIBRARY_INSTRUCTIONS_MAX),
       skills: bot.skillShortlist ?? [],
       ...(bot.presetId === undefined ? {} : { presetId: bot.presetId }),
       ...(bot.avatar?.shape === undefined ? {} : { avatar: bot.avatar.shape }),

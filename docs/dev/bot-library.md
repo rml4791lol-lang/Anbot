@@ -8,7 +8,8 @@
 - `ds-bot/src/host/library.js`: `libraryView`, `libraryEntry`, `libraryDefaults`,
   `recordBotLibraryEntry`, `deleteBotLibraryEntry`, and the `list_professional_bots` tool.
   User entries live in `state.library`, keyed `user-<uuid>`; `store.js` drops an entry
-  that fails a type or length check on load and names it in the log.
+  that fails a type, id or length check on load and names it in the log, but cuts an
+  overlong `instructions` and keeps the entry.
 - `roster.js` `buildBot`: a library entry fills the default name and role label in the
   interface language (Chinese when no browser locale is known), role/instructions/persona
   when the caller leaves them blank, records `presetId`, and every non-Main Bot records a
@@ -51,5 +52,8 @@ kind the library lacks; and the user entries staying after their Bots are delete
   already picked and names the unavailable ones.
 - No bundled Skill covers bilingual translation, so the Translator entry has an empty
   `skills` list; the other six new entries each use one existing Skill.
+- `instructions` is capped at `LIBRARY_INSTRUCTIONS_MAX` (20000, in `constants.js`); the
+  create paths have no limit of their own, so `recordBot` cuts them and load cuts a
+  longer saved one instead of dropping it.
 - `assets` / persona shapes come from `characters.js`'s 15 picker shapes; entries reuse
   them and duplicate across similar jobs on purpose.

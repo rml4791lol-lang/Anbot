@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { LEGACY_THEMES, MAX_EXCHANGES, ROOM_MODES, SECTION_COLORS, SECTION_NAME_MAX, TEXT_KEPT } from './constants.js'
+import { LEGACY_THEMES, LIBRARY_INSTRUCTIONS_MAX, MAX_EXCHANGES, ROOM_MODES, SECTION_COLORS, SECTION_NAME_MAX, TEXT_KEPT } from './constants.js'
 import { replaceFile } from './files.js'
 import { homeLock } from './home-lock.js'
 import { currentColor, headOf, normalize, unquote } from './text.js'
@@ -37,13 +37,18 @@ export function segmentNoteFile(sessionId) {
   return `h.${digest}.md`
 }
 
-const LIBRARY_LIMITS = { name: 40, role: 24, instructions: 20000, summary: 200, presetId: 64, avatar: 64 }
+const LIBRARY_LIMITS = { name: 40, role: 24, summary: 200, presetId: 64, avatar: 64 }
+// The characters a library entry id is made of; the map key and the entry must agree.
+const LIBRARY_ID = /^[A-Za-z0-9-]+$/
 
 // The shape the Create Bot form can show without breaking: every field a saved user
 // entry carries, with the same limits the create paths use.
 function libraryEntryProblem(id, entry) {
   if (typeof id !== 'string' || !id.startsWith('user-') || id.length > 64) return 'id is not a user entry id'
   if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return 'entry is not an object'
+  if (typeof entry.id !== 'string' || entry.id === '' || entry.id !== id || !LIBRARY_ID.test(entry.id)) {
+    return 'entry id is not a library entry id'
+  }
   if (typeof entry.name !== 'string' || entry.name.trim() === '' || entry.name.length > LIBRARY_LIMITS.name) {
     return `name is not text of 1 to ${LIBRARY_LIMITS.name} characters`
   }
@@ -52,9 +57,8 @@ function libraryEntryProblem(id, entry) {
       return `${field} is not text of at most ${LIBRARY_LIMITS[field]} characters`
     }
   }
-  if (entry.instructions !== undefined
-    && (typeof entry.instructions !== 'string' || entry.instructions.length > LIBRARY_LIMITS.instructions)) {
-    return `instructions is not text of at most ${LIBRARY_LIMITS.instructions} characters`
+  if (entry.instructions !== undefined && typeof entry.instructions !== 'string') {
+    return 'instructions is not text'
   }
   if (entry.createdAt !== undefined && (!Number.isFinite(entry.createdAt) || entry.createdAt <= 0)) {
     return 'createdAt is not a positive timestamp'
@@ -392,10 +396,19 @@ export function install(rt) {
     if (state.library === null || typeof state.library !== 'object' || Array.isArray(state.library)) state.library = {}
     for (const [id, entry] of Object.entries(state.library)) {
       const problem = libraryEntryProblem(id, entry)
-      if (problem === undefined) continue
-      delete state.library[id]
-      migrated = true
-      warn('ds-bot: dropped damaged library entry %s: %s', id, problem)
+      if (problem !== undefined) {
+        delete state.library[id]
+        migrated = true
+        warn('ds-bot: dropped damaged library entry %s: %s', id, problem)
+        continue
+      }
+      // Instructions over the limit are cut, not dropped: the create paths have no limit
+      // of their own, and a dropped entry saved back would lose the user's text.
+      if (typeof entry.instructions === 'string' && entry.instructions.length > LIBRARY_INSTRUCTIONS_MAX) {
+        entry.instructions = entry.instructions.slice(0, LIBRARY_INSTRUCTIONS_MAX)
+        migrated = true
+        warn('ds-bot: truncated library entry %s: instructions is longer than %d characters', id, LIBRARY_INSTRUCTIONS_MAX)
+      }
     }
     if (state.rooms === null || typeof state.rooms !== 'object' || Array.isArray(state.rooms)) state.rooms = {}
     if (state.intents === null || typeof state.intents !== 'object' || Array.isArray(state.intents)) state.intents = {}

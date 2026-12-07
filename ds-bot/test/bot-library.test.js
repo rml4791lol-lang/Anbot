@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { botLibrary, ENGINEERING_PRESET_IDS } from '../src/shared/bot-library.js'
 import { DICTIONARY } from '../src/client/i18n.js'
+import { LIBRARY_INSTRUCTIONS_MAX } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 
@@ -220,6 +221,7 @@ test('damaged user entries are dropped on load and named in the log', async (t) 
     'user-long': { id: 'user-long', name: 'x'.repeat(41) },
     'user-role': { id: 'user-role', name: 'Role', role: 42 },
     'user-skills': { id: 'user-skills', name: 'Skills', skills: 'not a list' },
+    'user-instructions': { id: 'user-instructions', name: 'Instructions', instructions: 42 },
     'not-a-user-id': { id: 'not-a-user-id', name: 'Other' },
   } }))
   const { rt, stop } = start(home)
@@ -227,9 +229,69 @@ test('damaged user entries are dropped on load and named in the log', async (t) 
   await rt.load()
   assert.deepEqual(rt.libraryView().yours.map(entry => entry.name), ['Good'])
   const log = await rt.diagnostics.entries()
-  for (const id of ['user-long', 'user-role', 'user-skills', 'not-a-user-id']) {
+  for (const id of ['user-long', 'user-role', 'user-skills', 'user-instructions', 'not-a-user-id']) {
     assert.ok(log.some(entry => entry.text.includes(`dropped damaged library entry ${id}`)), id)
   }
+})
+
+test('a user entry id must be plain characters and match its key', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  writeFileSync(join(home, 'state.json'), JSON.stringify({ version: 1, library: {
+    'user-good': { id: 'user-good', name: 'Good', createdAt: 1 },
+    'user-bang': { id: 'user-bang!', name: 'Bang', createdAt: 1 },
+    'user-empty': { id: '', name: 'Empty', createdAt: 1 },
+    'user-mismatch': { id: 'user-other', name: 'Mismatch', createdAt: 1 },
+  } }))
+  const { rt, stop } = start(home)
+  t.after(stop)
+  await rt.load()
+  assert.deepEqual(rt.libraryView().yours.map(entry => entry.name), ['Good'])
+  const log = await rt.diagnostics.entries()
+  for (const id of ['user-bang', 'user-empty', 'user-mismatch']) {
+    assert.ok(log.some(entry => entry.text.includes(`dropped damaged library entry ${id}`)), id)
+  }
+})
+
+test('instructions at the limit stay across a restart, and longer ones are cut when recorded', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const first = start(home)
+  await first.rt.load()
+  await first.rt.bootstrap()
+  await first.rt.createBot({ name: 'Exact', instructions: 'x'.repeat(LIBRARY_INSTRUCTIONS_MAX) })
+  await first.rt.createBot({ name: 'Over', instructions: 'y'.repeat(LIBRARY_INSTRUCTIONS_MAX + 1) })
+  const entries = Object.values(first.rt.state.library)
+  assert.equal(entries.length, 2)
+  assert.equal(entries.find(entry => entry.name === 'Exact').instructions.length, LIBRARY_INSTRUCTIONS_MAX)
+  assert.equal(entries.find(entry => entry.name === 'Over').instructions.length, LIBRARY_INSTRUCTIONS_MAX)
+  await first.rt.save()
+  await first.ctx.dispose()
+
+  const second = start(home)
+  t.after(second.stop)
+  await second.rt.load()
+  const yours = second.rt.libraryView().yours
+  assert.equal(yours.length, 2)
+  assert.equal(yours.find(entry => entry.name === 'Exact').instructions.length, LIBRARY_INSTRUCTIONS_MAX)
+  assert.equal(yours.find(entry => entry.name === 'Over').instructions.length, LIBRARY_INSTRUCTIONS_MAX)
+})
+
+test('an overlong saved instructions keeps the entry, truncated and named in the log', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  writeFileSync(join(home, 'state.json'), JSON.stringify({ version: 1, library: {
+    'user-longtext': {
+      id: 'user-longtext', name: 'Longtext', role: 'Tester', createdAt: 1,
+      instructions: 'z'.repeat(LIBRARY_INSTRUCTIONS_MAX + 1), skills: [],
+    },
+  } }))
+  const { rt, stop } = start(home)
+  t.after(stop)
+  await rt.load()
+  const yours = rt.libraryView().yours
+  assert.equal(yours.length, 1)
+  assert.equal(yours[0].name, 'Longtext')
+  assert.equal(yours[0].instructions.length, LIBRARY_INSTRUCTIONS_MAX)
+  const log = await rt.diagnostics.entries()
+  assert.ok(log.some(entry => entry.text.includes('truncated library entry user-longtext')))
 })
 
 test('a deleted user entry stays gone after a restart', async (t) => {
