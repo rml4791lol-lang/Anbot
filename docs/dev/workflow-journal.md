@@ -51,6 +51,9 @@ index fields and the channel endpoint.
   own. The user resumes from the run card / run detail without a confirmation.
 - The script must be byte for byte the one the journal was written for; a mismatch fails the
   call before any subagent starts and never turns into a fresh run.
+- A resume reuses the completed prefix only: reuse ends at the first call the journal does
+  not show as completed. A parallel or pipeline branch that finished after that call runs
+  again, which is why the tool says "the completed prefix is not run again".
 
 ## How to see it
 

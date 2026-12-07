@@ -371,8 +371,12 @@ test('the model resumes through workflow_resume: it asks first, and only for its
 test('workflow_resume starts the run for the model as a model start, and reports the step', async (t) => {
   const { RUN, f, seen } = startable()
   t.after(f.dispose)
+  // The tool promises the completed prefix only: a later branch the run already finished can
+  // run again after the interruption (the journal ends reuse at the first uncovered call).
+  const tool = f.rt.teamTools.find(item => item.name === 'workflow_resume')
+  assert.match(tool.description, /The completed prefix is not run again/)
   const answer = await f.rt.workflowResumeTool({ runId: RUN }, { agent: f.agent('chat') })
-  assert.equal(answer, 'Resumed the workflow "two" from step 2; run run-1. Subagents that finished are not run again. Its result comes back to this chat when it finishes.')
+  assert.equal(answer, 'Resumed the workflow "two" from step 2; run run-1. The completed prefix is not run again. Its result comes back to this chat when it finishes.')
   assert.deepEqual(seen.map(item => [item.decision, item.pending, item.taken]), [[{ kind: 'allow' }, true, { fromRunId: RUN, mode: 'resume', by: 'model' }]])
   assert.deepEqual(seen[0].args, { script: SCRIPT, meta: META, args: { n: 3 }, run_in_background: true })
   const row = f.state.workflow.runs[0]

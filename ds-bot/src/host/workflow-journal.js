@@ -182,7 +182,7 @@ export function install(rt) {
 
   const resumeTool = defineTool({
     name: WORKFLOW_RESUME_TOOL,
-    description: 'Resume one of your own workflow runs from where it stopped. Subagents that finished are not run again. The user confirms every resume.',
+    description: 'Resume one of your own workflow runs from where it stopped. The completed prefix is not run again. The user confirms every resume.',
     parameters: { runId: { type: 'string', required: true, description: 'The id of the run to resume' } },
     output,
     async execute(args, exec) {
@@ -197,7 +197,7 @@ export function install(rt) {
       if (entry.botId !== botId) return 'Only the Bot that ran a workflow can resume it.'
       try {
         const started = await resume({ runId, by: 'model' })
-        return `Resumed the workflow "${started.name}" from step ${started.resumedStep}; run ${started.id}. Subagents that finished are not run again. Its result comes back to this chat when it finishes.`
+        return `Resumed the workflow "${started.name}" from step ${started.resumedStep}; run ${started.id}. The completed prefix is not run again. Its result comes back to this chat when it finishes.`
       } catch (error) {
         return error?.message ?? 'The workflow could not be resumed.'
       }
