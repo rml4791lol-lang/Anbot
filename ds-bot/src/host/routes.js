@@ -4,26 +4,40 @@
 // same shape as a group Goal). Only the read path is here; a Bot that writes its own
 // Goal is a later package.
 import { evidenceRoleOf, routeOf, routeSummaryOf } from '../shared/left-column.js'
+import { reportOf } from './work-report.js'
 
 const gradeLetterOf = grade => (typeof grade?.letter === 'string' ? grade.letter : null)
 
 export function install(rt) {
   const { state } = rt
 
+  // The ticket bound to each Goal task, by the task id a work names in its `goalTask`.
+  // An open work comes first; a closed one keeps the report it closed with.
+  function boundTickets() {
+    const byTask = new Map()
+    for (const work of [...Object.values(state.works ?? {}), ...Object.values(state.closedWorks ?? {})]) {
+      const taskId = work?.goalTask?.taskId
+      if (typeof taskId === 'string' && taskId !== '' && !byTask.has(taskId)) byTask.set(taskId, work)
+    }
+    return byTask
+  }
+
   function routesOf(leadId) {
     const lead = rt.botOf(leadId)
     const works = Object.values(state.works ?? {})
     const approvals = rt.approvalsView?.() ?? []
+    // Each stage task carries the six-state report of the ticket bound to it.
+    const reports = Object.fromEntries([...boundTickets()].map(([taskId, work]) => [taskId, reportOf(work)]))
     const routes = []
     for (const room of Object.values(state.rooms ?? {})) {
       if (room?.admin !== leadId) continue
       const goal = room.goal
       if (goal === undefined || goal === null || goal.status === 'stopped') continue
-      routes.push({ ...routeOf(goal, { works, approvals, roomId: room.id }), leadId, source: 'group', roomId: room.id })
+      routes.push({ ...routeOf(goal, { works, approvals, reports, roomId: room.id }), leadId, source: 'group', roomId: room.id })
     }
     const own = lead?.goal
     if (own !== null && typeof own === 'object' && own.status !== 'stopped') {
-      routes.push({ ...routeOf(own, { works, approvals }), leadId, source: 'self' })
+      routes.push({ ...routeOf(own, { works, approvals, reports }), leadId, source: 'self' })
     }
     routes.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
     return { routes, summary: routeSummaryOf(routes) }
@@ -50,19 +64,24 @@ export function install(rt) {
   }
 
   // The tasks a Bot carries, one line each, in Goal creation order and then in stage
-  // and task order. `state` is the task's own status, the same values routesOf gives.
+  // and task order. `state` is the task's own status, the same values routesOf gives;
+  // `report` is the six-state report of the ticket bound to the task, when there is one.
   function tasksOf(bot) {
     const tasks = []
+    const bound = boundTickets()
     for (const goal of goalsOf(bot)) {
       for (const stage of Array.isArray(goal.stages) ? goal.stages : []) {
         for (const task of Array.isArray(stage.tasks) ? stage.tasks : []) {
           if (task?.botId !== bot.id) continue
+          const ticket = bound.get(`goal:${goal.id}:${stage.id}:${task.id}`)
+          const report = ticket === undefined ? undefined : reportOf(ticket)
           tasks.push({
             key: `${goal.id}:${stage.id}:${task.id}`,
             route: goal.title,
             stage: stage.title,
             task: task.task,
             state: task.status,
+            ...(report === undefined ? {} : { report }),
           })
         }
       }

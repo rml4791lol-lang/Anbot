@@ -8,9 +8,13 @@ import { BotAvatar } from './mark.js'
 import { BotSettingsForm } from './bot-settings.js'
 import { t } from './i18n.js'
 import { frameLayout } from './frame-layout.js'
+import { REPORT_DOT, reportStateLabel } from './report-state.js'
 
 const TASK_WORD = { working: 'Working', reported: 'Waiting for review', done: 'Done', 'needs-review': 'Stuck', pending: 'To do' }
 const TASK_DOT = { working: 'now', reported: 'wait', done: 'done', 'needs-review': 'bad', pending: 'todo' }
+const taskWordOf = item => (item.report === undefined ? t(TASK_WORD[item.state] ?? item.state) : reportStateLabel(item.report.state))
+const taskDotOf = item => (item.report === undefined ? (TASK_DOT[item.state] ?? 'todo') : (REPORT_DOT[item.report.state] ?? 'todo'))
+const taskReportText = item => item.report?.summary ?? item.report?.reason
 
 const CheckIcon = () => h('svg', { width: 12, height: 12, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M4.5 10.5l3.5 3.5 7.5-8' }))
 const CrossIcon = () => h('svg', { width: 12, height: 12, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', 'aria-hidden': true }, h('path', { d: 'M6 6l8 8M14 6l-8 8' }))
@@ -108,10 +112,10 @@ export function BotCard({ botId, actions, useRoster, useSidebarPref, useFrame, u
           tasks.length === 0
             ? h('p', { className: 'bt-bc-none' }, isLead || archived ? t('Nothing assigned.') : t('No task yet. Its lead gives it a first small one.'))
             : h('ul', { className: 'bt-bc-tasks' }, tasks.map(item => h('li', { key: item.key },
-              h('i', { className: `bt-dot ${TASK_DOT[item.state] ?? 'todo'}`, 'aria-hidden': true }),
+              h('i', { className: `bt-dot ${taskDotOf(item)}`, 'aria-hidden': true }),
               h('span', { className: 'bt-bc-path' }, item.route, ' › ', item.stage),
-              h('b', null, item.task),
-              h('span', { className: 'bt-bc-state' }, t(TASK_WORD[item.state] ?? item.state))))) ),
+              h('b', { title: taskReportText(item) ?? '' }, item.task),
+              h('span', { className: 'bt-bc-state' }, taskWordOf(item))))) ),
 
         h('section', null,
           h('h2', null, t('Evidence log'), counted > 0 ? h('span', null, counted) : null,

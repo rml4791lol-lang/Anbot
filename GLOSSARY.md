@@ -53,7 +53,7 @@
 | hole | 洞（补写） | 脚本里留的空，运行停在那里等 Bot 补写代码；只能停在被用户确认过的字面量调用处 | `hole()` 全局与 `literalHoles`（`ds-bot/src/workflow-engine/holes.js`）；`workflow_fill_hole`（`ds-bot/src/host/workflow-escalate.js`）；设计说明 §4（#69） |
 | workflow engine | 工作流引擎 | 实现 DSH `workflowEngine` 接口的一个插件；Anbot 的引擎是 `ds-bot` 包的第二入口，与基础引擎逐项对等后再加能力 | `ds-bot/workflow-engine.js`、`ds-bot/src/workflow-engine/`；设计说明 `2026-12-02-workflow-plugins.md` §1–§2；登记接口 `workflow-engine`（`ds-bot/src/host/workflow-engine-registry.js`） |
 | capability switch | 能力开关 | 引擎行配置里的七个布尔键，全队一级、下次启动生效；能力随它的切片上线时默认开启；journal、resume、escalate、holes、budget 已有行为，world、report 只有位置 | `ENGINE_SWITCHES`（`ds-bot/src/workflow-engine/index.js`）；`ds-bot/workflow-engine.js` 的 `config`；设计说明 §1、§8 |
-| budget | 预算 | 一次运行或一张工单的用量上限 | 工作流 §9；`ds-bot/src/host/workflow-budget.js`；工单见 `docs/plans/2026-12-02-superagent-architecture.md` §2；工作流部分已有（#74），工单部分还没接（#81） |
+| budget | 预算 | 一次运行或一张工单的用量上限 | 工作流 §9；`ds-bot/src/host/workflow-budget.js`；工单见 `docs/plans/2026-12-02-superagent-architecture.md` §2；工作流部分已有（#74），工单上的 `budget` 字段已有（#81），只记录，按上限强制停还没接 |
 | scheduled task | 定时任务 | DSH 的 `schedule` 服务按时间把一条提示送进会话的任务 | `ds-bot/src/host/schedules.js`；`docs/plans/2026-12-01-workflow-runs.md` 的定时绑定另见工作流 §6 |
 | session star map | 会话星图 | 一场会话的星图：主干是请求和步骤，星是去过的地方；显示「现在」 | #110；`ds-bot/src/client/star-map.js`、`star-page.js`、`star-view.js`；`ds-bot/src/shared/star-model.js`、`star-trace.js`；`ds-bot/src/host/star-events.js` |
 | digest | 星图摘要 | 会话星图的文字版：每轮一行请求、每步为了什么 / 做了什么 / 结果、每轮的汇报；顾问读它；客户端和宿主读同一份 | #110；`digestOf`（`ds-bot/src/shared/star-model.js`）。也写作（also seen as） 摘要、文字摘要 |
@@ -61,8 +61,10 @@
 | intent reader | 解读 | 派活前单独分析用户原话的智能体；输出六项固定结果 | #113；这次做（#113）。也写作（also seen as） intent reading（指它的输出） |
 | intent | 解读结果 | 一条解读：六项固定结果加一个 id；在发起派活的会话里是一个部件（任务出卡，闲聊只留一行），工单带着它 | #113；`state.intents[intentId]`、会话事件 `intent`、`work.intent`（`ds-bot/src/host/intent.js`）；这次做（#113） |
 | plan | 套餐 | 一个团队当前在哪一档、什么时候开始；档位表在代码里，价格、额度和升级还没接 | `state.plan`（`ds-bot/src/host/store.js`、`plan.js`）；`plan` 只读接口（`ds-bot/src/host/channel.js`）；设计说明「已定的行为·套餐」；#103；这次做记录和页面（#103），价格和升级还没接 |
-| ticket | 工单 | 上层交给专业 Bot 的完整工作单元：目标、验收、证据、范围、预算、工具和文件夹；一张工单可以挂到路径的一个任务上（`openWork` 的 `goalTask`，`ds-bot/src/host/handoffs.js`，已有）；任务是路径上的一步，工单是交给专业 Bot 去做这一步的完整单元 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；`ds-bot/src/host/handoffs.js`；#81；这次做（#81） |
-| mandate | 授权 | 工单带的权限范围，和工单一起下去 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；这次做（#81） |
+| ticket | 工单 | 上层交给专业 Bot 的完整工作单元：目标、验收、证据、范围、预算、工具和文件夹；一张工单可以挂到路径的一个任务上（`openWork` 的 `goalTask`，`ds-bot/src/host/handoffs.js`，已有）；任务是路径上的一步，工单是交给专业 Bot 去做这一步的完整单元 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；`ds-bot/src/host/handoffs.js`；#81；已有（#81）：验收、证据、范围、预算四个字段和六态汇报 |
+| mandate | 授权 | 工单带的权限范围，和工单一起下去 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；#81；部分已有：受信任文件夹的门禁已有；按工单收窄工具和权限预设还没接 |
+| work report | 工单汇报 | 工单的六态状态，从工单已有的事实读，不另存：`progress`、`waiting`、`ready`、`blocked`、`failed`、`dropped`；`ready` 必须带证据 | `reportOf` / `workReportOf`（`ds-bot/src/host/work-report.js`）；`docs/plans/2026-12-05-superagent-base.md` §4；#81；已有（#81） |
+| trusted folder | 受信任的文件夹 | 用户批准过、可以派活进去的文件夹；信任记录在数据目录的 `projects.json`，不在项目里 | `ds-bot/src/host/trusted-folders.js`；`docs/plans/2026-12-05-superagent-base.md` §6；ADR-018；#81；已有（#81） |
 | skill ledger | 技能台账 | 每一次派活给了 Bot 哪些技能、它加载了哪些、结果怎么样的记录：事实来源是按天追加的轮次文件，`state.skillLedger` 的工单行保留给旧用法；页面按 Bot 读回轮次、熟练度和漏触发 | `ledger/skills-<YYYY-MM-DD>.jsonl`；`state.skillLedger`；`skill-ledger-view { botId }` 只读接口（`ds-bot/src/host/channel.js`）；`missedSkills`、`proficiencyOf`、`turnView`（`ds-bot/src/host/skill-ledger.js`）；页面 `ds-bot/src/client/skill-ledger.js`；#84 |
 | expected skills | 本该用的技能 | 派活人认为这张工单该用的技能名（`delegate_work` 的 `expect_skills`，宿主里的 `openWork` 参数 `expectSkills`）；没给就空，不判漏 | `ds-bot/src/host/tools.js`、`ds-bot/src/host/handoffs.js`；#84；已有 |
 | missed trigger | 漏触发 | 派活人点名该用、这一轮实际没有加载的技能；`needed` 为真而 `loaded` 里没有，单独筛出，不算进熟练度 | `missesOf`、`notOfferedOf`（`ds-bot/src/host/skill-ledger.js`）；`skill-ledger-view` 的 `missedRows`；#84；已有 |

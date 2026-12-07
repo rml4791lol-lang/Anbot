@@ -830,6 +830,8 @@ export function install(rt) {
           // team tools already require; no model named keeps the create as it was.
           const model = body.model ? await rt.runnableModel(body.model) : body.model
           const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model, effort: body.effort, workDir: body.workDir, section: body.section, sectionId: body.sectionId, skillShortlist: body.skills, agentPreset: body.agentPreset, preset: body.preset, spec: body.spec, category: body.category, managers: body.managers })
+          // The user chose this Bot's folder themselves: it is trusted from here on.
+          rt.trustBotFolders?.(bot)
           return ok(bot)
         }
         // The draft card's two actions, which only the user can press (#98): user-channel
@@ -863,7 +865,10 @@ export function install(rt) {
         case 'update-bot': {
           await rt.load()
           const model = body.model ? await rt.runnableModel(body.model) : body.model
-          return ok(await rt.updateBot(body.id, body.skills === undefined ? { ...body, model } : { ...body, model, skillShortlist: body.skills }))
+          const bot = await rt.updateBot(body.id, body.skills === undefined ? { ...body, model } : { ...body, model, skillShortlist: body.skills })
+          // A folder the user set for the Bot is trusted; another change trusts nothing new.
+          if (body.workDir !== undefined || body.extraDirs !== undefined) rt.trustBotFolders?.(bot)
+          return ok(bot)
         }
         // The Bot's job contract, written on its own. A field left out keeps its saved
         // text, an empty field is cleared, and `null` clears the contract. It is read
@@ -955,6 +960,8 @@ export function install(rt) {
             section: body.section,
             sectionId: body.sectionId,
           })
+          // A folder the user set for the group is trusted for the members there.
+          if (body.workDir !== undefined || body.extraDirs !== undefined) rt.trustRoomFolders?.(rt.roomOf(room.id) ?? room)
           return ok({ room: view().rooms.find(entry => entry.id === room.id), changes })
         }
         // The user ticks, removes, or clears completed shared to-dos in the group's
@@ -1451,6 +1458,8 @@ export function install(rt) {
           const taskId = String(body.taskId ?? '')
           const task = (bot.tasks ?? []).find(item => item?.id === taskId)
           if (task === undefined) return fail('Unknown task', 'bot/not-found')
+          // A follow-up is the user's words: they go into the task of a Main Bot only.
+          if (rt.isProfessionalBot?.(bot.id)) throw rt.userChannelRefusal(bot.id)
           const text = String(body.text ?? '').trim()
           if (text === '') return fail('Message text is required', 'bot/invalid')
           return ok(await rt.deliverToTask(taskId, { text, role: 'task-followup', note: 'User follow-up' }))
@@ -1531,6 +1540,22 @@ export function install(rt) {
     return undefined
   }
 
+  // The Session is a professional Bot's, and a professional Bot never talks with the
+  // user (ADR-018): the user's words are refused, and the user is told which Bot to
+  // talk to instead. A group's own chat is the group's, not the Bot whose Session
+  // carries it: even with a professional admin, its round routes to the Main Bots.
+  const refuseProfessional = (sessionId, ref, past) => {
+    // An older part of a group is still the group's chat.
+    if (past?.roomId !== undefined) return
+    // The group's own Session is the group's, even when a professional Bot's chat
+    // carries it: the round routes the user's line to the Main Bots. A member Session
+    // inside the group is not the group's own.
+    const room = rt.roomOf(sessionId) ?? (ref === undefined ? undefined : rt.roomOf(ref))
+    if (room !== undefined && sessionId === rt.sessionOfRoom(room)) return
+    const botId = rt.chatOwners.get(sessionId) ?? rt.taskOwners?.get(sessionId)?.botId ?? rt.groupOwners.get(sessionId)?.botId
+    if (rt.isProfessionalBot?.(botId)) throw rt.userChannelRefusal(botId)
+  }
+
   async function sendUser({ sessionId: ref, content, requestId: providedRequestId, mode = 'queue' }) {
     const callerSupplied = providedRequestId !== undefined
     const requestId = providedRequestId ?? randomUUID()
@@ -1540,6 +1565,7 @@ export function install(rt) {
       ?? (room !== undefined ? rt.sessionOfRoom(room)
         : past !== undefined ? rt.sessionOfRoom(rt.roomOf(past.roomId)) : ref)
     const ownerBotId = rt.chatOwners.get(sessionId)
+    refuseProfessional(sessionId, ref, past)
     if (await rt.isAdmittedForSend?.({ ref, sessionId, requestId, callerSupplied })) return
     if (ownerBotId !== undefined && !rt.groupOwners.has(sessionId) && !rt.taskOwners?.has(sessionId)) {
       const bot = rt.botOf(ownerBotId)
@@ -1582,6 +1608,8 @@ export function install(rt) {
   // earlier part of its own chat means the current one.
   async function answerQuestion(sessionRef, questionId, answer, requestId) {
     const sessionId = ownThreadTarget(sessionRef) ?? sessionRef
+    // No card of a professional Bot should be open; a stale one is not a way in (ADR-018).
+    refuseProfessional(sessionId)
     const question = rt.own(state.questions, sessionId)
     if (question === undefined || question.id !== questionId) throw Object.assign(new Error('This question is no longer open'), { code: 'bot/stale' })
     const reply = questionReply(question, answer)
@@ -1603,6 +1631,7 @@ export function install(rt) {
 
   async function answerView(sessionRef, viewId, action, values, requestId) {
     const sessionId = ownThreadTarget(sessionRef) ?? sessionRef
+    refuseProfessional(sessionId)
     const pending = rt.own(state.views, sessionId)
     if (pending === undefined || pending.id !== viewId) throw Object.assign(new Error('This view is no longer open'), { code: 'bot/stale' })
     const checked = validateViewAnswer(pending.view, action, values)

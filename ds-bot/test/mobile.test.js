@@ -121,9 +121,11 @@ function reader(response) {
   }
 }
 
-async function team(call) {
+async function team(call, { makeWriterMain = true } = {}) {
   const chief = (await call('state', {})).value.mainBotId
   const writer = (await call('create-bot', { name: 'Writer' })).value
+  // A user's message calls Main Bots only (ADR-018); Writer answers the user here.
+  if (makeWriterMain) await call('set-main', { id: writer.id, main: true })
   const room = (await call('create-room', { name: 'Launch', members: [chief, writer.id] })).value
   await call('update-room', { id: room.id, mode: 'everyone' })
   return { chief, writer, room }
@@ -335,7 +337,8 @@ test('invalid group avatars leave the group and its other settings unchanged', a
 test('the user can rename and set the primary Main Bot photo without changing its identity', async (t) => {
   const { ctx, call, rt, stop } = start()
   t.after(stop)
-  const { chief, writer } = await team(call)
+  // This test is about the primary Main Bot alone; Writer stays an ordinary Bot.
+  const { chief, writer } = await team(call, { makeWriterMain: false })
   const group = (await call('create-room', { members: [chief, writer.id] })).value
   const before = (await call('state', {})).value.bots.find(bot => bot.id === chief)
   const titles = new Map()

@@ -2577,6 +2577,18 @@ export function install(rt) {
     if (opener.progress) return at(found)
     if (opener.late) return at(found.length > 0 ? found : members.filter(bot => bot.id === opener.askedBy))
     if (opener.member) return at(found)
+    // From here the user is speaking, and the user talks with Main Bots only (ADR-018):
+    // a professional member's name is not a call. The line stays for the Main Bots to
+    // read and hand on; the group's own mode still picks which of them answer.
+    if (opener.botId === undefined) {
+      const mains = rt.mainBotsOnly?.(members) ?? members
+      const mainAdmin = admin !== undefined && mains.includes(admin) ? admin : undefined
+      const namedMains = found.filter(bot => mains.includes(bot))
+      if (namedMains.length > 0 && !all) return at(namedMains)
+      if (!all && room.mode === 'admin' && mainAdmin) return at([mainAdmin])
+      const speakers = mainAdmin ? [mainAdmin, ...mains.filter(bot => bot !== mainAdmin)] : mains
+      return { speakers, ordered: !all && speakers.length > 1 }
+    }
     if (found.length > 0 && !all) return at(found)
     if (!all && room.mode === 'admin' && admin) return at([admin])
     const speakers = admin ? [admin, ...members.filter(bot => bot !== admin)] : members

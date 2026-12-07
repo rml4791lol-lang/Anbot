@@ -109,6 +109,35 @@ test('the lead page draws the header counts, the flat map and the table from the
   await view.unmount()
 })
 
+test('a stage bound to a ticket shows its six-state word and counts its evidence', async () => {
+  const ticketRoute = {
+    id: 'goal-2', title: 'Release', status: 'active', createdAt: 2,
+    nodes: [
+      { id: 's1', label: 'Draft', state: 'working', how: 'Draft the note.', by: ['painter'], reworks: 0, passed: '', evidence: [
+        { id: 'e-stage', at: 2, state: 'executed', role: 'passed', summary: 'stage record' },
+      ] },
+    ],
+    stages: [
+      { id: 's1', title: 'Draft', acceptance: 'Draft the note.', status: 'active', tasks: [
+        { id: 't1', botId: 'painter', task: 'Draft it', status: 'working', evidence: [], report: { state: 'ready', at: 5, summary: 'The note is drafted.', evidenceIds: ['e-work'], verified: true } },
+      ] },
+    ],
+  }
+  const actions = { botRoutes: async () => ({ routes: [ticketRoute] }), openSession: () => {} }
+  const view = await mount(h(LeadPage, { leadId: 'chef', actions, ...hooks }))
+  assert.ok(await view.waitFor(() => view.$('.bt-starmap') !== null))
+  const cells = view.$$('.bt-steps tbody td')
+  // Who, status, evidence count: a stage record plus the ticket's own.
+  assert.equal(textOf(cells[1]), 'Ready')
+  assert.equal(cells[1].querySelector('.bt-dot').className.split(' ').at(-1), 'done')
+  assert.equal(textOf(cells[2]), '2')
+  await view.click(view.$('.bt-node.working'))
+  assert.ok(view.$('.bt-step-side'))
+  assert.match(textOf(view.$('.bt-step-side')), /Ready/)
+  assert.match(textOf(view.$('.bt-step-side')), /The note is drafted\./)
+  await view.unmount()
+})
+
 test('a star opens the step card; a click elsewhere closes it; the card lists the evidence newest first', async () => {
   const actions = { botRoutes: async () => ANSWER, openSession: () => {} }
   const view = await mount(h(LeadPage, { leadId: 'chef', actions, ...hooks }))

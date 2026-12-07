@@ -665,6 +665,25 @@ function decide(body) {
     const asked = userText.split('\n').slice(1).join(' ').trim().replace(/[。.!！?？]+$/u, '')
     return [text(`${match[1]} 转来一句话：「${asked}」。我先说打算：把手头已有的材料理一遍，列出还缺什么，再和你确认先后顺序；你确认之前我不会动手。`)]
   }
+  if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n查能力\s*(\S*)/.exec(userText))) {
+    // A Bot handed a capability check answers it like a user's own line would.
+    return [text(capabilityReport(me, tools, messages, match[2]))]
+  }
+  if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n(?:长文|long)\s*(\d+)/.exec(userText))) {
+    // A long reply asked for through a work order; the smoke grows a professional
+    // Bot's chat this way, since the user cannot write into it directly.
+    return [text(filler(Number(match[2]) * 1000, '长文'))]
+  }
+  if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n查记录\s*([^\n]+)/.exec(userText))) {
+    return [tool('read_own_chat', { query: match[2].trim() })]
+  }
+  if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n调用\s*(\S+)(?:\s+([\s\S]+))?/.exec(userText))) {
+    // A tool a work order asks the receiver to run, the same generic trigger as a
+    // user's own line; the bench's ticket scenario runs its evidence this way. A
+    // ticket's blocks follow the goal, so its arguments are the first line only.
+    if (!tools.has(match[2])) return [text(`The tool ${match[2]} is not in my tool list.`)]
+    try { return [tool(match[2], match[3] ? JSON.parse(match[3].split('\n')[0]) : {})] } catch { return [text(`Bad JSON for ${match[2]}.`)] }
+  }
   // A work whose request says 加载技能: the receiver loads each skill with the `skill` tool
   // and, after 跑, runs that shell command too, before it answers. The skill ledger steps
   // of dev/smoke.mjs read what such a turn was offered and loaded.
