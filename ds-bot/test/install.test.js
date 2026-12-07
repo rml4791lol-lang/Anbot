@@ -62,6 +62,8 @@ test('apply registers listeners and effects in a fixed order', (t) => {
   assert.deepEqual(ctx.calls, [
     'effect ds-bot: diagnostics log',
     'effect ds-bot: state lock',
+    'on session/event',
+    'effect ds-bot: skill ledger',
     'effect ds-bot: owned Agent presets',
     'effect ds-bot: ledger',
     'on agent/request-error (prepend)',
@@ -224,6 +226,7 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on workflow/log',
     'on workspace/session-stop',
     'effect ds-bot: workflow runs',
+    'on anbot-workflow/budget',
     'on anbot-workflow/resume',
     'on anbot-workflow/reuse',
     'on session/event',

@@ -7,7 +7,7 @@ import { SPRING_LIST, SPRING_SHAPE, reducedMotion, spring } from './motion.js'
 import { useEscape } from './overlay-hooks.js'
 import { elapsedLabel } from './text.js'
 import { trapDialogFocus } from './team-activity.js'
-import { RunActions, StopButton, argText, fmtCount, hashPrefix, memberLook, memberNote, phaseLabel, reasonLabel, resumeNote, runLabel, runTone, sourceLabel, useRun, waitNote } from './workflow-run.js'
+import { BudgetBar, BudgetQuestion, RunActions, StopButton, argText, fmtCount, hashPrefix, memberLook, memberNote, phaseLabel, readBudget, reasonLabel, resumeNote, runLabel, runTone, sourceLabel, useRun, waitNote } from './workflow-run.js'
 
 // The larger surfaces of a workflow run, all reading the same run: the right panel
 // (L2), the monitor view (L3) and the run detail (L3b). The chat card says what is
@@ -28,7 +28,7 @@ const nextFrame = (task) => (typeof requestAnimationFrame === 'function' ? reque
 // Every action that changes the run makes the surface read it again, once the action has
 // done its work rather than while it is on its way.
 const rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions)
-  .map(([name, action]) => [name, typeof action === 'function' && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowResume|workflowSave|workflowRunDefinition)$/.test(name)
+  .map(([name, action]) => [name, typeof action === 'function' && /^(stopWorkflow|continueWorkflow|dismissWorkflow|workflowAgain|workflowResume|workflowSave|workflowRunDefinition)$/.test(name)
     ? async (...args) => { try { return await action(...args) } finally { bump() } } : action]))
 const slugPreview = (name) => String(name ?? '').trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 64)
 // Saved workflows changed on disk, one saved or one removed: every list of them, and the
@@ -45,16 +45,19 @@ const runFacts = (run) => {
 const sect = (title, ...body) => h('section', { className: 'bt-rp-sect' }, h('h3', { className: 'bt-rp-sub' }, title), ...body)
 
 // What the run amounts to, at the top of every surface.
-function RunHead({ run, controls, tools }) {
+function RunHead({ run, controls, tools, actions }) {
   const files = run.artifacts?.length ?? 0
+  const asking = run.status === 'running' && run.asking !== undefined
   return h('div', { className: 'bt-rp-head' },
     h('div', { className: 'bt-rp-row' },
-      h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run.status) }), runLabel(run)),
+      h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run) }), runLabel(run)),
       run.ms > 0 ? h('span', { className: 'bt-rp-time' }, elapsedLabel(run.ms)) : null),
     h('h2', { className: 'bt-rp-title', title: run.name }, run.name || t('Workflow')),
     run.description ? h('p', { className: 'bt-rp-desc' }, run.description) : null,
     resumeNote(run) !== '' ? h('p', { className: 'bt-rp-resume' }, resumeNote(run)) : null,
     h('p', { className: 'bt-rp-meta' }, [runFacts(run), files > 0 ? t('{count} files', { count: files }) : ''].filter(Boolean).join(' · ')),
+    h(BudgetBar, { run }),
+    asking ? h(BudgetQuestion, { run, actions, className: 'bt-rp-ask' }) : null,
     controls || tools ? h('div', { className: 'bt-rp-actions' }, controls, tools ? h('span', { className: 'bt-rp-tools' }, tools) : null) : null)
 }
 
@@ -219,7 +222,10 @@ function RunDefinition({ run, bot, actions }) {
   const args = run.args !== null && typeof run.args === 'object' && !Array.isArray(run.args)
     ? Object.entries(run.args).map(([name, value]) => `${name}: ${argText(value)}`).join(', ')
     : undefined
-  const facts = [[t('Name'), run.name || t('Workflow')], [t('Phases'), phases.length > 0 ? phases.join(' → ') : t('No phases were declared')], [t('Source'), source],
+  const budget = typeof run.budget === 'number' ? t('{count} tokens', { count: fmtCount(run.budget) }) : undefined
+  const facts = [[t('Name'), run.name || t('Workflow')], [t('Phases'), phases.length > 0 ? phases.join(' → ') : t('No phases were declared')],
+    ...(budget === undefined ? [] : [[t('Budget'), budget]]),
+    [t('Source'), source],
     ...(args === undefined ? [] : [[t('Parameters'), args]])]
   const copy = async () => { setCopied(await copyText(run.script ?? '')); setTimeout(() => setCopied(false), 1500) }
   return h('div', { className: 'bt-rp-def' },
@@ -260,7 +266,7 @@ export function RunPanelView({ runId, sessionId, bot, actions = {} }) {
         onClick: () => actions.openRunMonitor(run.id, run.sessionId ?? sessionId),
       }, h(MonitorIcon))),
     h('div', { className: 'bt-rp-body' },
-      h(RunHead, { run, controls: running ? h(StopButton, { run, actions: own }) : h(RunActions, { run, actions: own }) }),
+      h(RunHead, { run, actions: own, controls: running ? h(StopButton, { run, actions: own }) : h(RunActions, { run, actions: own }) }),
       tab === 'run' ? h(Fragment, null, sect(t('Phases'), h(PhaseTimeline, { run, bot })), h(RunOutcome, { run })) : null,
       tab === 'files' ? sect(t('Artifacts'), h(RunFiles, { run })) : null,
       tab === 'definition' ? h(RunDefinition, { run, bot, actions: own }) : null))
@@ -299,10 +305,12 @@ function RunMonitor({ run, bot, runs, actions }) {
     h('div', { className: 'bt-rm-head' },
       h('div', { className: 'bt-rm-title' },
         h('div', { className: 'bt-rp-row' },
-          h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run.status) }), runLabel(run)),
+          h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run) }), runLabel(run)),
           run.ms > 0 ? h('span', { className: 'bt-rp-time' }, elapsedLabel(run.ms)) : null),
         h('h2', { className: 'bt-rp-title' }, run.name || t('Workflow')),
-        h('p', { className: 'bt-rp-meta' }, [runFacts(run), files > 0 ? t('{count} files', { count: files }) : ''].filter(Boolean).join(' · '))),
+        h('p', { className: 'bt-rp-meta' }, [runFacts(run), files > 0 ? t('{count} files', { count: files }) : ''].filter(Boolean).join(' · ')),
+        h(BudgetBar, { run }),
+        run.status === 'running' && run.asking !== undefined ? h(BudgetQuestion, { run, actions, className: 'bt-rp-ask' }) : null),
       h('div', { className: 'bt-rm-acts' },
         run.status === 'running' && actions.stopWorkflow !== undefined ? h(StopButton, { run, actions }) : null,
         actions.openRunDetail === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.openRunDetail(run.id, run.sessionId) }, h(ExpandIcon), t('Run detail')),
@@ -313,7 +321,7 @@ function RunMonitor({ run, bot, runs, actions }) {
         return h('button', {
           key: item.id, type: 'button', className: 'bt-rm-run', 'aria-pressed': item.id === run.id,
           onClick: () => { if (item.id !== run.id) actions.openRunMonitor?.(item.id, item.sessionId) },
-        }, h(Dot, { tone: runTone(item.status) }), h('span', null, item.name), progress ? h('span', { className: 'bt-rm-run-p' }, progress) : null)
+        }, h(Dot, { tone: runTone(item) }), h('span', null, item.name), progress ? h('span', { className: 'bt-rm-run-p' }, progress) : null)
       })) : null,
     h('div', { className: 'bt-rm-cols' }, h(PhaseColumns, { run, bot })),
     h(RunAsks, { run }),
@@ -339,7 +347,7 @@ function RunDetail({ run, bot, actions }) {
     [run.tokens === undefined ? '—' : fmtCount(run.tokens), t('Tokens')], [run.artifacts?.length ?? 0, t('Artifacts')]]
   return h(Fragment, null,
     h('div', { className: 'bt-rd-bar' },
-      h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run.status) }), runLabel(run)),
+      h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run) }), runLabel(run)),
       h('div', { className: 'bt-rd-id' },
         h('div', { className: 'bt-rd-title', title: run.name }, run.name || t('Workflow')),
         resumeNote(run) !== '' ? h('div', { className: 'bt-rp-resume' }, resumeNote(run)) : null,
@@ -359,6 +367,7 @@ function RunDetail({ run, bot, actions }) {
           h('div', { className: 'bt-rd-stats' }, stats.map(([value, label]) => h('div', { key: label, className: 'bt-rd-stat' }, h('b', null, value), h('span', null, label)))),
           h('div', { className: 'bt-rd-hist', role: 'img', 'aria-label': t('Subagents per phase') },
             phases.map((phase, index) => h('i', { key: index, 'data-s': phase.state, style: { height: `${4 + Math.round(phase.members.length / largest * 28)}px` }, title: `${phase.title} · ${phase.members.length}` })))),
+          h('div', { className: 'bt-rd-budget' }, h(BudgetBar, { run })),
         h('div', { className: 'bt-rd-cards' }, phases.length === 0 ? h('div', { className: 'bt-rd-none' }, t('No phase yet')) : null,
           phases.map((phase, index) => {
             const isOpen = open.has(index)
@@ -420,6 +429,7 @@ export function RunSaveDialog({ target, leaving = false, actions = {} }) {
   const run = useRun(target.runId, target.sessionId)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [budget, setBudget] = useState('')
   const [overwrite, setOverwrite] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -428,6 +438,7 @@ export function RunSaveDialog({ target, leaving = false, actions = {} }) {
     seeded.current = run.id
     setName(run.name ?? '')
     setDescription(run.description ?? '')
+    setBudget(typeof run.budget === 'number' ? String(run.budget) : '')
     setOverwrite(false)
     setError('')
   }, [run])
@@ -441,12 +452,18 @@ export function RunSaveDialog({ target, leaving = false, actions = {} }) {
       if (slug === '') setError(t('Give the workflow a name'))
       return
     }
+    // Empty is no limit at all; anything else must read as a whole count before it is sent.
+    const ceiling = readBudget(budget)
+    if (ceiling === null) {
+      setError(t('A workflow budget is a whole number of tokens above zero'))
+      return
+    }
     setSaving(true)
     setError('')
     try {
       const result = await call('workflow-run-save', {
         runId: target.runId, sessionId: target.sessionId,
-        name: name.trim(), description: description.trim(), overwrite,
+        name: name.trim(), description: description.trim(), budget: ceiling ?? null, overwrite,
       })
       if (result?.saved === true) {
         definitionsChanged()
@@ -490,6 +507,15 @@ export function RunSaveDialog({ target, leaving = false, actions = {} }) {
               onChange: (event) => { setDescription(event.target.value); setError('') },
             })),
           phases.length > 0 ? h('div', { className: 'bt-rs-phases' }, phases.join(' → ')) : null,
+          h('label', { className: 'bt-rs-field' },
+            h('span', { className: 'bt-rs-label' }, t('Budget')),
+            h('div', { className: 'bt-wf-budget' },
+              h('input', {
+                type: 'text', inputMode: 'numeric', className: 'bt-rs-input', value: budget, 'aria-label': t('Budget'),
+                onChange: (event) => { setBudget(event.target.value); setError('') },
+              }),
+              h('span', { className: 'bt-wf-unit' }, t('Token'))),
+            h('span', { className: 'bt-rs-hint bt-rs-note' }, t('Leave empty for no limit.'))),
           run.script === undefined ? h('p', { className: 'bt-rs-err' }, t('The script is no longer available')) : null,
           error ? h('p', { className: 'bt-rs-err', role: 'alert' }, error) : null,
           h('div', { className: 'bt-rs-foot' },
@@ -516,6 +542,9 @@ export const RUN_PANEL_CSS = `
 .bt-rp-desc{margin:0;font-size:12px;line-height:18px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .bt-rp-meta{margin:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 .bt-rp-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* Right panel, monitor and run detail show the budget question in their head too. */
+.bt-rp-ask{margin-top:10px;padding:10px 0 0;border-top:.5px solid var(--bt-line)}
+.bt-rp-ask .bt-run-ask-acts{margin-top:8px}
 .bt-rp-tools{display:inline-flex;align-items:center;gap:2px;margin-left:auto}
 .bt-rp-sect{margin-top:18px}
 .bt-rp-sub{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:13px;line-height:18px;font-weight:600}
@@ -603,7 +632,12 @@ export const RUN_PANEL_CSS = `
 .bt-rs-input:focus{outline:2px solid var(--bt-accent);outline-offset:-1px}
 .bt-rs-area{resize:vertical;min-height:54px}
 .bt-rs-hint{font-size:10px;line-height:14px;color:var(--bt-ink-3);font-family:var(--bt-mono)}
+.bt-rs-note{font-family:inherit}
 .bt-rs-phases{font-size:11px;line-height:16px;color:var(--bt-ink-3);padding:6px 9px;border-radius:8px;background:var(--bt-tag-bg)}
+/* A budget field: the number, then its unit; empty is no limit. */
+.bt-wf-budget{display:flex;align-items:center;gap:8px}
+.bt-wf-budget .bt-rs-input{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+.bt-wf-unit{flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
 .bt-rs-err{margin:0;font-size:11px;line-height:16px;color:var(--bt-danger)}
 .bt-rs-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}
 .bt-rs-primary{background:var(--bt-accent);color:var(--bt-accent-ink);border-color:transparent}
@@ -669,6 +703,8 @@ export const RUN_PANEL_CSS = `
 .bt-rd-hist i[data-s=done]{background:var(--bt-green)}
 .bt-rd-hist i[data-s=active]{background:var(--bt-accent)}
 .bt-rd-hist i[data-s=failed]{background:var(--bt-danger)}
+.bt-rd-budget{width:176px;flex:none}
+.bt-rd-budget .bt-run-budget{margin-top:0}
 .bt-rd-cards{margin-top:12px}
 .bt-rd-card{border:.5px solid var(--bt-line-2);border-radius:12px;background:var(--bt-card);margin-bottom:8px}
 .bt-rd-card-h{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px;border:0;background:none;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}

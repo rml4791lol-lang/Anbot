@@ -209,3 +209,27 @@ test('a field takes its class from the page it sits in, and defaults to the Sett
   assert.equal(InlineText({ label: 'Instructions', value: '', multiline: true }).props.className, 'bt-bs-input bt-bs-area')
   assert.equal(InlineText({ label: 'Label', value: '', className: 'bt-drawer-role-input' }).props.className, 'bt-drawer-role-input')
 })
+
+test('the Skills card ends with a row that opens the Bot’s skill ledger, with or without installed skills', () => {
+  const opened = []
+  const roster = { mainBotIds: [], mainBotId: null, rooms: [], models: [], memory: false }
+  const actions = { openSkillLedger: id => opened.push(id) }
+  // The form is walked, not rendered: the Skills card is called once more for its rows.
+  const skillCard = (used) => {
+    const found = walk(BotSettingsForm({ bot, roster: used, actions, run: value => value })).find(node => node.type?.name === 'BotSkillShortlistCard')
+    const inner = walk(found.type(found.props))
+    const card = inner.find(node => node.type?.name === 'Card' && node.props?.title === 'Skills')
+    const children = [card.props.children].flat(Infinity)
+    const row = children.at(-1)
+    assert.equal(row.type?.name, 'SkillLedgerRow')
+    const rendered = walk(row.type(row.props))
+    const entry = rendered.find(node => node.type === 'button')
+    assert.equal(entry.props.className, 'bt-set-row bt-bs-row')
+    assert.equal(entry.props['aria-label'], "Open Writer's skill ledger")
+    assert.deepEqual(entry.props.children[0].props.children.map(node => node.props.children[0]), ['Skill ledger', 'Each finished turn, with the skills it was offered and loaded.'])
+    entry.props.onClick()
+  }
+  skillCard(roster)
+  skillCard({ ...roster, skillCatalog: [{ name: 'alpha', description: 'Writes', provider: 'team' }] })
+  assert.deepEqual(opened, ['b', 'b'])
+})

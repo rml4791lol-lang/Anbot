@@ -1,7 +1,7 @@
 // Anbot's Workflow engine: a port of DSH's base engine behind the same `workflowEngine`
 // seam, with the seven capability switches as plugin config. The port stays at parity with
 // @deepseek-ai/dsh-workflow-ptc; a capability adds behavior only where its switch is on and
-// ds-bot's services are there to receive it.
+// ds-bot's services are there to receive it (#68, #69, #74).
 // Ported from @deepseek-ai/dsh-workflow-ptc 0.2.2-rc.5 (MIT); see NOTICE.
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -16,9 +16,14 @@ import { literalHoles } from './holes.js'
 
 export const ENGINE_NAME = 'ds-bot/workflow-engine'
 // The switches the engine row may carry. `journal`, `resume`, `escalate` and `holes` have
-// their behavior (#68, #69); `world`, `report` and `budget` only have their place.
+// their behavior (#68, #69); `budget` does (#74); `world` and `report` only have their place.
 export const ENGINE_SWITCHES = Object.freeze(['journal', 'resume', 'escalate', 'holes', 'world', 'report', 'budget'])
 export const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version
+// The service ds-bot provides for the `budget` capability: the budget a start runs under,
+// and the handle the engine hands back for continuing a run that stopped at its ceiling.
+export const BUDGET_SERVICE = 'dsBotWorkflowBudget'
+// The event a run emits when it reaches its ceiling and starts no new subagent.
+export const BUDGET_EVENT = 'anbot-workflow/budget'
 
 const DEFAULT_CONFIG = Object.freeze({
   provider: 'spawn',
@@ -123,6 +128,11 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
       },
       live: runId => this.live.has(runId),
     }
+    // The runs live in this engine, by id, so ds-bot can answer a run that stopped at its
+    // budget. `budgets` is ds-bot's service for that capability, when ds-bot is there.
+    this.runs = new Map()
+    this.budgets = undefined
+    if (this.config.capabilities.budget) this.attachBudget(ctx)
   }
 
   /** The run a child Session belongs to, walking up through subagents it started itself. */
@@ -150,6 +160,28 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
       throw new WorkflowError(`The run "${String(registration.fromRunId)}" is not one this engine started, so it cannot be resumed`, 'INVALID_ARGUMENT')
     }
     return registration
+  }
+
+  // ds-bot hands a start its budget and takes back the handle for continuing a stopped run.
+  // A profile without ds-bot keeps the engine at parity and registers nothing.
+  attachBudget(ctx) {
+    if (typeof ctx.inject !== 'function') return
+    ctx.inject([BUDGET_SERVICE], (sub) => {
+      this.budgets = sub[BUDGET_SERVICE]
+      const stop = sub[BUDGET_SERVICE].register({ continueBudget: (runId, addition) => this.continueBudget(runId, addition) })
+      sub.effect(() => () => { stop?.(); this.budgets = undefined }, 'workflow-engine budget')
+    })
+  }
+
+  /**
+   * Continue a live run of this engine that stopped at its budget (#74).
+   * @param {string} runId
+   * @param {number} addition - how many tokens the ceiling rises by
+   * @returns {number | false} the new ceiling, or `false` when no such run was waiting
+   */
+  continueBudget(runId, addition) {
+    const run = this.runs.get(runId)
+    return run === undefined ? false : run.continueBudget(addition)
   }
 
   /**
@@ -205,6 +237,11 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
     // Captured service handles keep a holder-owned run usable after engine unload.
     const runCtx = this.ctx
     const subagents = runCtx.subagents
+    // The start's budget comes from ds-bot, keyed by the Session that starts the run and the
+    // script: DSH's start request has no field for it.
+    const budget = this.config.capabilities.budget
+      ? this.budgets?.forStart(request.parent?.session?.id ?? request.parent?.id, request.script)
+      : undefined
     const run = new AnbotWorkflowRun(
       runCtx,
       subagents,
@@ -222,14 +259,18 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
         agentEnd: (agent) => { this.emitWorkflowEvent('workflow/agent-end', info, agent) },
         event: (name, payload) => { this.emitWorkflowEvent(name, info, payload) },
         childStart: (childId) => { this.childRuns.set(childId, run) },
+        budgetReached: (payload) => { this.emitWorkflowEvent(BUDGET_EVENT, info, payload) },
       },
       request.signal,
+      budget,
     )
     run.journal = record
     run.plan = plan
     this.live.set(id, run)
+    this.runs.set(id, run)
     void run.result.then(() => {
       this.live.delete(id)
+      this.runs.delete(id)
       for (const [childId, owner] of this.childRuns) if (owner === run) this.childRuns.delete(childId)
     })
 

@@ -106,9 +106,9 @@ test('the overlay restates the real standard preset with exactly one engine row'
   assert.equal(engines[0].name, 'ds-bot/workflow-engine')
   assert.equal(engines[0].id, 'workflow-engine')
   // The bench overlay writes the switches as the desktop overlay does: on from the release
-  // that gives the capability its behavior.
+  // that gives the capability its behavior; journal/resume/escalate/holes with #68/#69, budget with #74.
   assert.deepEqual(engines[0].config, {
-    journal: true, resume: true, escalate: true, holes: true, world: false, report: false, budget: false,
+    journal: true, resume: true, escalate: true, holes: true, world: false, report: false, budget: true,
   })
   // The base engine is not mounted anywhere else in the preset.
   assert.equal(JSON.stringify(standard.config.plugins).includes('@deepseek-ai/dsh-workflow-ptc'), false)
