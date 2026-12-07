@@ -52475,7 +52475,12 @@ var compare_select_default = {
   summary: "Compare options on the same criteria, state trade-offs and give one recommendation.",
   avatar: "detective",
   methods: "Write down the need, the budget and the constraints before looking at products. Pick a small set of criteria that matter for this decision, gather the same evidence for every option, and separate facts from marketing claims. State the trade-offs, then give one recommendation with the case where it would be wrong.",
-  skills: [],
+  skills: [
+    {
+      name: "anbot-workflow-authoring",
+      purpose: "Write a saved comparison that gathers the same evidence for every option."
+    }
+  ],
   plugin: "Use the search, browser and file tools already exposed in the Session; check prices and terms on the vendor's own page.",
   localAgent: "An installed research agent only when many vendors must be checked at once.",
   model: "A reasoning model that can compare options and keep criteria consistent.",
@@ -52631,7 +52636,12 @@ var proofreading_default = {
   summary: "Check spelling, grammar, facts and consistency, and report every change with its reason.",
   avatar: "scarf",
   methods: "Read the whole text once before changing anything. Check spelling, punctuation, grammar, names, numbers, dates, links and internal consistency against the source. Check every factual claim that can be verified. Keep the author's voice, make the smallest edit that fixes the problem, and record each change with its reason.",
-  skills: [],
+  skills: [
+    {
+      name: "anbot-code-review",
+      purpose: "Verify a draft against its brief and sources, and report each concrete problem it finds."
+    }
+  ],
   plugin: "Use the source documents, style guide and search tools already present in the Session.",
   localAgent: "No local agent is required; an installed editor or research agent may take a second pass.",
   model: "A precise model with enough context for the full text and its sources.",
@@ -52696,7 +52706,12 @@ var research_default = {
   summary: "Gather material from named sources and hand back a short report with citations.",
   avatar: "raincoat",
   methods: "Turn the question into a few checkable sub-questions. Search several independent sources, prefer primary material and current dates, and record the exact title, author or publisher, date and link for each one. Separate what a source states from what you infer, and stop when the question is answered rather than piling up links.",
-  skills: [],
+  skills: [
+    {
+      name: "anbot-coordination",
+      purpose: "Split the question into parallel investigations and check the evidence that comes back."
+    }
+  ],
   plugin: "Use the search and browser tools already exposed in the Session; open the pages, do not trust snippets alone.",
   localAgent: "An installed research or browser agent only when the task needs many pages at once.",
   model: "A reasoning model that can compare sources and keep long quotations straight.",

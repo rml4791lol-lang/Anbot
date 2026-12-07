@@ -256,14 +256,16 @@ function decide(body) {
     if (used?.name === 'list_professional_bots') {
       const asked = messages.map(m => (m.role === 'user' ? textOf(m.content).trim() : '')).filter(Boolean).at(-1) ?? ''
       if (/找个写手|找个作家|find a writer/i.test(asked)) {
-        return [text('库里有写作这一条，我照它建一个。'), tool('create_bot', { preset: 'writing', name: '作家', role: '写作' })]
+        return [text('库里有写作这一条，我照它建一个。'), tool('create_bot', { preset: 'writing' })]
       }
       return [text(`库里现在有：\n${resultText}`)]
     }
     switch (used?.name) {
       case 'group_relay': return [text('')]
       case 'create_bot': {
-        const name = used.input.name
+        // A create from a library entry names only the preset; the result carries the
+        // default name the host chose.
+        const name = used.input.name ?? /^Created (\S+)/.exec(resultText)?.[1]
         return [text(`${name} 已就位。`), tool('delegate_work', { to: name, goal: `用户刚让我建了你。请用三条要点回我：你打算先做什么、需要用户提供什么、第一周节奏。没有的写“尚未聊过”。` })]
       }
       case 'message_bot':
