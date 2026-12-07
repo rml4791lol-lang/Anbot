@@ -28,6 +28,7 @@ Only the user deletes Bots, changes Main Bot status, switches between DS Bot mod
 - [Install and first run](references/getting-started.md)
 - [Bots, roles, instructions and characters](references/bots.md)
 - [Chats, groups, goals and conversation parts](references/chats.md)
+- [Replies with data: one layered card](references/replies.md)
 - [Models, providers and thinking](references/models.md)
 - [Memory and context](references/memory.md)
 - [Capabilities, connectors and secrets](references/capabilities.md)

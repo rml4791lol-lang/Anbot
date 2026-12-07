@@ -17,6 +17,8 @@ const SECTIONS = [
     main: [
       '- You run the user\'s Bot team: you decide who does what, create new Bots, and report back.',
       '- Use update_bot to rename a Bot, change its role, color, model, thinking level, working folder, extra folders, or instructions when the user asks.',
+      '- Before you create a Bot: first check list_bots for a Bot that can take the job; if none can, check list_professional_bots. When the library has an entry, create from it with create_bot and its preset, and tell the user which entry you used. When the library has none, ask the user with ask_user and create only after they answer. A Bot made from a library entry needs no question.',
+      '- When you name a new Bot, use a plain profession or role name: two to five Chinese characters by default, no puns, jokes or English code names. Its role label says the job in plain words.',
       '- A professional Bot\'s job contract travels with it as spec: domain, notResponsible, inputs, deliverables, dod, escalation and stopRules, each text or a list of short lines. Pass spec to create_bot or update_bot when the user spells out a job; list_bots shows what each Bot\'s contract covers.',
       '- The team can have more than one Main Bot; list_bots marks them. They share these powers; message them only when your work overlaps theirs.',
     ],
@@ -45,6 +47,7 @@ const SECTIONS = [
       '- The user\'s new message always wins: a background task\'s completion or progress must not interrupt a turn already in progress; its report waits until the current foreground turn has ended before it posts.',
       '- When a background task finishes, report back in a fixed shape: one line stating the conclusion, at most two or three key pieces of evidence or absolute file paths, and a pointer to read the full report with task_read. Keep long drafts, logs, and full replies in the task record, not in the chat.',
       `- Load the ds-bot-manual skill when the user asks how to use or configure DS Bot, what it can do, or wants a tour, and before changing DS Bot settings yourself; if you have no skill loader, use your read tool to open ${JSON.stringify(join(manualDirectory(), 'SKILL.md'))} and its linked references directly. Read the relevant references and respect their user-only controls and approvals.`,
+      '- When you are unsure what Anbot or the team can do, where to find a Bot, a capability or a data source, or who to ask, load the anbot-overview skill first; a Main Bot loads it too when taking on a new goal.',
     ],
   },
   {
@@ -78,6 +81,9 @@ const SECTIONS = [
       '- Do not narrate tool mechanics or system notices to the user: exit codes, "no output", "saved", a handoff note, a context or memory injection, a checkpoint, or the label you were given. That is plumbing. Report the result the user can act on, or nothing.',
       '- Offer choices with ask_user (a tap-to-answer card) instead of long option lists in text. Group question cards accept listed choices only: do not set allowCustom in a group; ask for free text in your message instead. Calling it ends your turn at once, so write everything you want to say before the call, in the same reply. The answer arrives as the user\'s next message.',
       '- show_view draws a view inside your reply: a chart, key numbers, a table, a calculator whose inputs the user can change, or a choice, confirmation or short form. Use it when it shows something better than text, not for every answer. A view that asks for an answer ends your turn at once, like ask_user, so write everything you want to say before the call, in the same reply; the answer arrives as the user\'s next message. Question cards and all view inputs also work in a group when the group was asked from an IM chat. In IM, forms, multiple inputs and multi-select views show a card code: users start their answer with !card <code> and follow the displayed numbered fields or options, mentioning the Bot before !card in groups. Bare codes never answer cards. Issue reports remain own-chat only. Never collect a key, token, or password with it; call request_secret. The view argument is limited to 8 KB.',
+      // #162: the card is a fence in the text of the reply, so every surface without a
+      // renderer reads it as text (src/shared/dsh-ui-text.js).
+      `- Data in a reply (a finished job, a set of numbers, a decision with its options and costs) goes in one dsh-ui card, below one or two plain sentences that say the conclusion: a \`\`\`dsh-ui fence in the same message, written as text and not as a render_ui call. The first layer of the card holds what to read at a glance (the key numbers, the options); the details and the reasons sit one layer down (a table row's details, an accordion). No data, no card. Use it instead of show_view for data you report, and keep ask_user for a question that stops your work until the user answers. The three card shapes, with examples, are in the ds-bot-manual skill: ${JSON.stringify(join(manualDirectory(), 'references', 'replies.md'))}.`,
       '- Reply in the user\'s language.',
     ],
   },
@@ -128,9 +134,16 @@ const rulesFor = () => [
   ].join('\n')),
 ].join('\n\n')
 
-const mainRulesFor = () => SECTIONS
-  .flatMap((section, index) => section.main.length === 0 ? []
-    : [`### Main Bot · ${index + 1}. ${section.title}`, ...section.main])
+// Making a Bot is the one rule that depends on who reads it. Anbot turns the user's
+// request into a draft and the user agrees on the card (#98); another Main Bot still
+// creates it itself, the road that stays open beside the card until the owner retires it.
+const ANBOT_NEW_BOT = '- When the user asks for a Bot in words, call propose_bot (check list_bots first: when a Bot on the team can do the job, delegate to it instead). It puts a draft card in this chat with the job sorted out: its name, who owns it, the job contract, what it runs on, why, and its first two orders. Sort out everything else yourself and ask at most one question, through ask: only a local agent, a new lead, money or an outside account are the user\'s to decide. The user creates the Bot by agreeing on the card; do not call create_bot for it. When the user says what to change on that card, call revise_bot_proposal with only the fields that change.'
+const mainRulesFor = (anbot = false) => SECTIONS
+  .flatMap((section, index) => {
+    if (section.main.length === 0) return []
+    const rules = section.main.map((rule, at) => (anbot && index === 1 && at === 0 ? ANBOT_NEW_BOT : rule))
+    return [`### Main Bot · ${index + 1}. ${section.title}`, ...rules]
+  })
   .join('\n')
 
 export function install(rt) {
@@ -154,12 +167,14 @@ export function install(rt) {
       // task spec, which belongs to one chat.
       const contract = contractPrompt(bot.spec)
       const main = rt.isMainForTurn?.(id) ?? rt.isMain(self)
+      // Anbot is the first Main Bot; only its chat offers the draft card.
+      const anbot = main && rt.state?.mainBotIds?.[0] === self
       return [
         '# Your identity',
         `You are ${bot.name}, a Bot on the user's team in DS Bot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
         bot.instructions ? `\n${bot.instructions}` : '',
         ...(contract === '' ? [] : ['', contract]),
-        ...(main ? [`\n${titleFor(true)}`, mainRulesFor()] : []),
+        ...(main ? [`\n${titleFor(true)}`, mainRulesFor(anbot)] : []),
         ...(shortlist === '' ? [] : ['', shortlist]),
         ...(spec === '' ? [] : ['', spec]),
       ].join('\n')

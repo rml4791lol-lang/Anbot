@@ -5,7 +5,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { readAvatar } from './avatar.js'
 import { INBOX_READ_MAX } from './inbox.js'
 import { writeTeamBoard } from './team-board-feed.js'
-import { CATALOG_PACK_TOOLS, COLORS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
+import { CATALOG_PACK_TOOLS, COLORS, ENGINE_TOOLS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
 import { WORKFLOW_LIST_TOOL, WORKFLOW_RUN_TOOL } from './workflow-runs.js'
 import { within } from './folders.js'
 import { missingFileRefs } from './claims.js'
@@ -933,7 +933,17 @@ export function install(rt) {
         }
         return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, mandate, goalTask, expectSkills, ...(intentId === undefined ? {} : { intentId }) })
       }
-      return request === undefined ? await send() : answer(await rt.admitRequest(request, send))
+      const sendAndNote = async () => {
+        const result = await send()
+        // A delegated work with acceptance checks or a done-when is a plan the host already
+        // records; the sender's advisor looks once the work is away.
+        if (checked.checks.length > 0 || acceptance !== '') {
+          const plan = [text.trim(), acceptanceBlock(checked.checks, acceptance)].join('\n').trim()
+          void rt.advisorNotice?.('plan', { botId: sender.id, sessionId: exec.agent?.id, turn: turnOf(exec), detail: `Delegated work to ${target.name}:${checked.checks.length > 0 ? ` ${checked.checks.length} acceptance check${checked.checks.length === 1 ? '' : 's'}` : ''}.\n${plan}` })
+        }
+        return result
+      }
+      return request === undefined ? await sendAndNote() : answer(await rt.admitRequest(request, sendAndNote))
     },
   }))
 
@@ -1253,11 +1263,12 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'create_bot',
-    description: 'Main Bot only. Create a new Bot on the user\'s team. It appears in the sidebar and greets the user. Pass spec when the user spells out the job: domain, notResponsible, inputs, deliverables, dod, escalation and stopRules, each text or a list of short lines.',
+    description: 'Main Bot only. Create a new Bot on the user\'s team. It appears in the sidebar and greets the user. Before making a new kind of Bot, call list_professional_bots: when the library has an entry, pass its id as preset and the new Bot uses the entry\'s name, role, instructions, Skills and look unless args say otherwise; creating from an entry needs no question to the user. Pass spec when the user spells out the job: domain, notResponsible, inputs, deliverables, dod, escalation and stopRules, each text or a list of short lines.',
     parameters: {
-      name: { type: 'string', required: true, description: 'Short display name, e.g. "Researcher" or "Editor"' },
-      role: { type: 'string', required: true, description: 'Two-to-four character role label shown under the name' },
-      instructions: { type: 'string', required: true, description: 'What this Bot is responsible for and how it should work' },
+      name: { type: 'string', description: 'Short display name, e.g. "Researcher" or "Editor". Use a plain profession or role name in the user\'s language, two to five Chinese characters by default; no puns, jokes or English code names. With a library preset the entry\'s name is used when this is left out.' },
+      role: { type: 'string', description: 'Two-to-four character role label shown under the name, saying the job in plain words. With a library preset the entry\'s role is used when this is left out.' },
+      instructions: { type: 'string', description: 'What this Bot is responsible for and how it should work. With a library preset the entry\'s instructions are used when this is left out.' },
+      preset: { type: 'string', description: 'Library entry id from list_professional_bots. Make the Bot from that entry; no user question is needed for it.' },
       brief: { type: 'string', description: 'Why the user wants it, passed to the new Bot as its first context' },
       model: { type: 'string', description: 'Model the Bot runs on, as provider/model or a model id. Only when the user names one; otherwise the team default model from DS Bot settings, or the model you run on.' },
       effort: { type: 'string', description: 'Thinking level for the model, as list_bot_models shows it. Only when the user names one.' },
@@ -1275,9 +1286,21 @@ export function install(rt) {
       const self = rt.selfOf(exec.agent?.id)
       if (!rt.isMain(self)) return 'Only the Main Bot can create Bots. Ask the Main Bot instead.'
       try {
+        const entry = args.preset === undefined ? undefined : rt.libraryEntry?.(String(args.preset))
+        const defaults = args.preset === undefined ? undefined : rt.libraryDefaults?.(String(args.preset))
+        if (entry === undefined && String(args.name ?? '').trim() === '') {
+          return 'Give the Bot a name, or create it from a library entry with preset.'
+        }
+        // The entry's default name and role label follow the user's interface language.
+        const filled = defaults === undefined ? args : {
+          ...args,
+          name: String(args.name ?? '').trim() || defaults.name,
+          role: String(args.role ?? '').trim() || defaults.role,
+          instructions: String(args.instructions ?? '').trim() || defaults.instructions,
+        }
         const avatar = args.avatar ? await readAvatar(String(args.avatar), { baseDir: rt.sessionFolder?.(exec.agent?.session ?? exec.agent), isData: rt.inData }) : undefined
         const workDir = args.work_dir ? await rt.cleanWorkDir(args.work_dir) : undefined
-        const name = String(args.name ?? '').trim()
+        const name = String(filled.name ?? '').trim()
         await rt.approveFolder(exec, { path: workDir, who: { en: `the new Bot ${name}`, zh: `新 Bot ${name} ` } })
         // Without a named model the team's default applies: the team's own pick, else the
         // default of the route the package brings while that model can run. Without either
@@ -1288,7 +1311,8 @@ export function install(rt) {
         const served = new Set(entries.filter(entry => entry.needsKey !== true && rt.isLocalAgentRef?.(entry.ref) !== true).map(entry => entry.ref))
         const fallback = [state.prefs.defaultBotModel, rt.builtinBotDefault?.(entries), creator?.model].find(ref => ref && served.has(ref))
         const model = args.model ? await rt.runnableModel(args.model) : fallback
-        const bot = await rt.createBot({ ...args, avatar: avatar === undefined ? undefined : { image: avatar }, model, workDir, effort: args.effort, section: args.section, createdBy: creator?.id, skillShortlist: args.skills, spec: args.spec }, self)
+        const bot = await rt.createBot({ ...filled, avatar: avatar === undefined ? undefined : { image: avatar }, model, workDir, effort: args.effort, section: args.section, createdBy: creator?.id, skillShortlist: args.skills === undefined && entry !== undefined ? entry.skills : args.skills, spec: args.spec, preset: args.preset }, self)
+        if (entry !== undefined) return `Created ${bot.name} from the library entry ${entry.id} (${defaults?.name ?? entry.name})${workDir ? `, working in ${workDir}` : ''}. It is greeting the user now.`
         return `Created ${bot.name}${workDir ? `, working in ${workDir}` : ''}. It is greeting the user now.`
       } catch (error) {
         return `Could not create the Bot: ${error.message}`
@@ -1939,15 +1963,25 @@ export function install(rt) {
     // A lead's own Goal is written in the lead's own chat only: not by a
     // professional Bot, not in a group or a background task.
     if (!rt.isLead?.(rt.selfOf(id)) || rt.groupOwners?.has(id) || rt.taskOwners?.has(id)) hidden.add('lead_goal')
+    // A Bot draft is Anbot's, written in its own chat with the user (proposals.js): not a
+    // lead's, not a group's, not a background task's.
+    if (rt.anbotOwnChat?.(id) !== true) {
+      hidden.add('propose_bot')
+      hidden.add('revise_bot_proposal')
+    }
     if (!s.hasPacks) {
       for (const name of CATALOG_PACK_TOOLS) hidden.add(name)
     }
     // Running a workflow by name follows the workflow tool: own chat or a background task
-    // outside a group, never a group round.
+    // outside a group, never a group round. So do the engine's own tools (resuming a run,
+    // answering its questions), which belong to the Bot that ran the workflow.
     if (workflowInGroup(id)) {
       hidden.add('workflow_run')
       hidden.add('workflow_list')
+      for (const name of ENGINE_TOOLS) hidden.add(name)
     }
+    // The adoption tool belongs to a Bot that has an advisor, and only to it.
+    if (!rt.advisorAdvised?.(rt.selfOf(id))) hidden.add('advisor_adopt')
     return hidden
   }
   // A workflow starts from a Bot's own chat or a background task outside a group
@@ -2477,6 +2511,7 @@ export function install(rt) {
   ctx.tools.guard((exec) => {
     if (!rt.isBotSession(exec.agent?.id)) return undefined
     const botId = rt.selfOf(exec.agent?.id)
+    if (exec.name === 'advisor_adopt' && !rt.advisorAdvised?.(botId)) return 'No advisor is set for this Bot, so there is no opinion to adopt.'
     // A professional Bot has no tool that asks the user, so the hint at ask_user is not for it.
     if ((exec.name === BLOCKING_QUESTION_TOOL || exec.name === 'ask_user') && rt.isProfessionalBot?.(botId)) return PROFESSIONAL_ASK_REFUSAL
     if (exec.name === BLOCKING_QUESTION_TOOL) return `Bots cannot use ${BLOCKING_QUESTION_TOOL}. Ask with ask_user in your own chat, or ask in your reply.`
@@ -2494,7 +2529,7 @@ export function install(rt) {
     const target = exec.arguments?.target
     if (SCHEDULE_TARGET_TOOLS.includes(exec.name) && target !== undefined && target !== 'this_session') return SCHEDULE_TARGET_REFUSAL
     if (exec.name === 'workflow' && hiddenSessionTools(exec.agent.id).has('workflow')) return WORKFLOW_IN_GROUP
-    if ((exec.name === 'workflow_run' || exec.name === 'workflow_list') && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
+    if ((exec.name === 'workflow_run' || exec.name === 'workflow_list' || ENGINE_TOOLS.includes(exec.name)) && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
     return DELEGATION_TOOLS.includes(exec.name) ? DELEGATION_REFUSAL : undefined
   })
   // Creation waits for this listener, so the Agent's first step already lacks the tool.

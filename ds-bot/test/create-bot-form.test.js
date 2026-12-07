@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { createPayload } from '../src/client/bot-draft.js'
+import { createPayload, recommendationSkillPlan } from '../src/client/bot-draft.js'
 import { engineeringPresets } from '../src/shared/engineering-presets.js'
 
 // jsdom comes from the harness that test/harness-resolve.mjs found, like the dsh packages.
@@ -15,7 +15,7 @@ const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..
 // The Create Bot form, bundled once and rendered with the minimal React stand-in of
 // connectors-page.test.js: hooks are numbered by expansion order, effects never run.
 const { outputFiles } = await build({
-  stdin: { contents: "export { CreateBot } from './src/client/create-bot.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { CreateBot } from './src/client/create-bot.js'\nexport { installLocale } from './src/client/i18n.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -81,6 +81,27 @@ const render = (roster) => {
   slots.length = 0
   props = { roster: { bots: [], rooms: [], prefs: {}, ...roster }, actions: {}, onBack() {}, onCreated() {} }
   rerender()
+}
+
+// The DSH locale service stand-in i18n.test.js uses: enough for installLocale to
+// register the dictionaries and answer `t()` in the interface language.
+function fakeLocale(active = 'zh') {
+  const dicts = new Map()
+  return {
+    dicts,
+    getLocale: () => ({ active, locales: [] }),
+    addLanguage: () => () => {},
+    subscribe: () => () => {},
+    register: (ns, id, dict) => {
+      if (!dicts.has(ns)) dicts.set(ns, new Map())
+      dicts.get(ns).set(id.toLowerCase(), dict)
+      return () => dicts.get(ns)?.delete(id.toLowerCase())
+    },
+    bind: ns => (key, params) => {
+      const text = (active !== 'en' ? dicts.get(ns)?.get(active.toLowerCase())?.[key] : undefined) ?? key
+      return params ? text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : text
+    },
+  }
 }
 
 const MODELS = [
@@ -157,6 +178,30 @@ test('a native preset recommendation fills editable fields and preserves an exis
   assert.equal(payload?.skills.map(skill => skill.name).join(','), 'test-suite,anbot-debugging')
   assert.equal(payload?.role, 'Software developer')
   assert.equal(payload?.preset, 'development-debug')
+})
+
+test('applying a built-in entry fills the name and role fields in Chinese', () => {
+  const off = module.exports.installLocale(fakeLocale('zh'))
+  try {
+    render({ models: MODELS, skillCatalog: [{ name: 'anbot-workflow-authoring', description: 'Write workflows' }] })
+    assert.ok(button('作家 · 写作'))
+    button('作家 · 写作').props.onClick()
+    assert.equal(collect(node => node.type === 'input' && node.props.value === '作家').length, 1)
+    assert.equal(collect(node => node.type === 'input' && node.props.value === '写作').length, 1)
+  } finally {
+    off()
+  }
+})
+
+test('applying a user entry keeps picked Skills and names the unavailable ones', () => {
+  const item = {
+    id: 'user-mine', name: 'Mine', role: 'Steward', instructions: 'Do the work.',
+    skills: [{ name: 'review', purpose: 'Review the diff' }, { name: 'gone', purpose: 'No longer served' }],
+  }
+  const plan = recommendationSkillPlan(item, [{ name: 'test-suite', purpose: 'Run focused tests' }], [{ name: 'review', description: 'Review the diff' }])
+  assert.deepEqual(plan.next.map(skill => skill.name), ['test-suite', 'review'])
+  assert.deepEqual(plan.unavailable.map(skill => skill.name), ['gone'])
+  assert.deepEqual(plan.full, [])
 })
 
 test('recommendations stay visible and mark Skills that the live catalog does not serve', () => {

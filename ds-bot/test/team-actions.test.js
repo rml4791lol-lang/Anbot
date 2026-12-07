@@ -50,6 +50,15 @@ test('every window reaches the host model providers, and key changes read the te
   assert.equal(pulls(), 4)
 })
 
+// #98: the draft card's Agree and Forget it send the draft's id alone, then read the team again.
+test('Agree and Forget it on the draft card send its id and read the team again', async () => {
+  const { actions, sent, pulls } = bench()
+  await actions.proposalAgree('proposal-1')
+  await actions.proposalDrop('proposal-2')
+  assert.deepEqual(sent, [['proposal-agree', { id: 'proposal-1' }], ['proposal-drop', { id: 'proposal-2' }]])
+  assert.equal(pulls(), 2)
+})
+
 test('capability choices send the channel mode and refresh the roster after saving', async () => {
   const { actions, sent, pulls } = bench()
   await actions.setBotCapability('chief', 'echo', true)

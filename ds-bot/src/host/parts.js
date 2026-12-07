@@ -18,6 +18,7 @@ import { randomUUID } from 'node:crypto'
 import { LlmError, createAssistantMessage, createSystemMessage, createUserMessage, isContextWindowExceededError } from '@deepseek-ai/dsh-llm'
 import { openTurnAt } from './btw.js'
 import { HANDOFF_ACK, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, INTENT_RECORD, isSilentTurnText, REPLY_KIND, SOURCE_KIND } from './constants.js'
+import { ADVISOR_ADOPTED_RECORD, ADVISOR_OPINION_RECORD, ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
 import { assembleLlmStream } from './models.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
 import { CHECKPOINT_PROMPT, STEWARD_SYSTEM, checkpointCount, checkpointTail, checkpointTailNote, checkpointText, linesFor, parseDecision, selectRetainedRange, stewardRequest } from './steward.js'
@@ -193,6 +194,33 @@ export function intentItemOf(event, intents) {
     time: event.time,
   }
 }
+
+// An advisor opinion as the chat shows it: one card. Which notes are adopted is read from
+// the current adoption record, so a card read again shows the latest choice.
+export function advisorItemOf(event, state) {
+  const data = event?.data ?? {}
+  if (event?.type !== ADVISOR_OPINION_RECORD || data.kind !== 'advisor-opinion' || !Array.isArray(data.items)) return undefined
+  const adoption = state !== null && typeof state === 'object' ? state.advisorAdoptions?.[data.id] : undefined
+  return {
+    kind: 'advisor',
+    opinionId: data.id,
+    sessionId: data.sessionId,
+    at: data.at ?? event.time,
+    ...(data.turn === undefined ? {} : { turn: data.turn }),
+    trigger: data.trigger,
+    advisor: data.advisor ?? null,
+    items: data.items,
+    adopted: Array.isArray(adoption?.itemIndexes) ? adoption.itemIndexes.filter(index => Number.isInteger(index)) : [],
+    ...(data.stopped === true ? { stopped: true } : {}),
+    ...(data.unreadable === true ? { unreadable: true } : {}),
+    ...(data.detail === undefined ? {} : { detail: String(data.detail) }),
+    time: event.time,
+  }
+}
+
+// The line an adoption leaves in the chat: "Adopted 2 advisor notes". The user's adoption
+// arrives as the message that opens the Bot's next turn; a Bot's own adoption is a record.
+const adoptionLine = (event, itemIndexes) => ({ kind: 'event', role: 'advisor', opinionId: event.data?.opinionId, count: Array.isArray(itemIndexes) ? itemIndexes.length : 0, time: event.time })
 
 // A note with every heading in order but some translated (e.g. "## 目标" for "## Goals")
 // gets the headings as written, so the note is not thrown away over its headings alone.
@@ -2793,8 +2821,26 @@ export function install(rt) {
         if (item !== undefined) stamp(event, item)
         continue
       }
+      if (event.type === ADVISOR_OPINION_RECORD) {
+        const item = advisorItemOf(event, state)
+        if (item !== undefined) stamp(event, item)
+        continue
+      }
+      if (event.type === ADVISOR_ADOPTED_RECORD) {
+        // The user's adoption shows as the line of the message it sent (below).
+        if (event.data?.by === 'bot') stamp(event, adoptionLine(event, event.data.itemIndexes))
+        continue
+      }
       if (event.type !== 'user/message') continue
       const source = event.data?.source
+      // The notes the user adopted from an advisor card open this turn. The line stands in
+      // for the message, which is the notes themselves.
+      if (source?.kind === SOURCE_KIND && source.advisor !== undefined) {
+        stamp(event, adoptionLine(event, source.advisor.itemIndexes))
+        continue
+      }
+      // A note an advisor handed the model is context, not something the user said.
+      if (source?.kind === ADVISOR_SOURCE_KIND) continue
       if (options.taskView !== true) {
         if (source?.kind === 'user' || source?.kind === REPLY_KIND) {
           sawTurnBoundary = true

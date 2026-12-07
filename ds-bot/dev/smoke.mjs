@@ -6,6 +6,9 @@
 //
 //   CONTEXT_WINDOW=100000 CHECK_RATIO=0.45 dev/bench.sh smoke 3096 8796 reset && node dev/smoke.mjs smoke 3096
 //
+// The bench defaults to the Anbot workflow engine with the journal, resume, questions and
+// holes on; `ENGINE=ptc` keeps DSH's base engine and cannot run the workflow steps.
+//
 // `--out <file>` writes a normalized transcript (names instead of ids, sorted where the
 // order depends on timing), so two runs, before and after a refactor, can be diffed.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -13,7 +16,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelsFor } from '../src/client/agent-routes.js'
-import { SURVEY } from './workflow-scripts.mjs'
+import { HOLEY, SURVEY } from './workflow-scripts.mjs'
 
 const [name, port, ...rest] = process.argv.slice(2)
 if (!name || !port) {
@@ -169,6 +172,16 @@ const send = (sessionId, text) => api('send', { sessionId, text })
 const chief = () => botNamed('Chief')
 
 let models = []
+// The workflow steps exercise the engine's journal, resume, questions and holes, which
+// the base engine lacks. A bench started with ENGINE=ptc would fail them with messages
+// that read like product bugs, so say what is wrong before any step runs.
+const engine = (await api('workflow-engine')).engine
+const engineNeed = ['journal', 'resume', 'escalate', 'holes']
+if (engine?.name !== 'ds-bot/workflow-engine' || engineNeed.some(name => engine.capabilities?.[name] !== true)) {
+  const runs = engine === null ? 'no workflow engine' : `${engine.name} (${JSON.stringify(engine.capabilities)})`
+  console.error(`smoke: this bench runs ${runs}; start it with ENGINE=anbot (the default) to run the workflow steps`)
+  process.exit(2)
+}
 await step('bootstrap: Chief takes a model by itself and holds no greeting', () => api('state'), (value, calls) => {
   const current = state()
   const bots = Object.values(current.bots)
@@ -187,6 +200,47 @@ await step('the user changes Chief\'s model; no greeting goes out', () => api('u
   return expect(chief().model === models.at(-1).ref, `Chief runs on ${chief().model}`)
     ?? expect(chief().kickoff === undefined, 'a greeting is held')
     ?? expect(calls.length === 0, `Chief called the model ${calls.length} times for a change of model`)
+})
+
+// The professional Bot library (#188): the Main Bot finds a matching entry, creates from
+// it and tells the user; a kind the library lacks is asked about first.
+let libraryQuestion
+await step('Chief finds a Writer in the library and creates it from the entry', () => send(chief().id, '找个写手'), async (_value, calls) => {
+  const made = botNamed('作家')
+  if (!made) return 'no 作家 was created'
+  return expect(made.presetId === 'writing', `presetId is ${made.presetId}`)
+    ?? expect(made.role === '写作', `role is ${made.role}`)
+    ?? expect(Object.values(state().library ?? {}).some(entry => entry.presetId === 'writing' && entry.name === '作家'), 'no user entry left by 作家')
+    ?? expect(saidText(calls, /作家|写作/), 'Chief did not tell the user what it found')
+})
+await step('the library lists the built-in entries and the user entries', () => api('bot-library'), (view) => {
+  return expect(view.builtin.length === 17, `${view.builtin.length} built-in entries`)
+    ?? expect(view.yours.some(entry => entry.name === '作家' && entry.presetId === 'writing'), '作家 is not in the user entries')
+    ?? expect(view.yours.every(entry => entry.sessionId === undefined && entry.workDir === undefined), 'a chat or folder entered the library')
+})
+await step('Chief asks before creating a kind the library lacks', () => send(chief().id, '建个养花的'), () => {
+  const entry = Object.entries(state().questions ?? {}).find(([, question]) => /养花/.test(question.question))
+  libraryQuestion = entry?.[1]?.id
+  return expect(entry, 'Chief did not show a question card')
+    ?? expect(entry[1].options.some(option => option.label === '建一个'), 'the card has no Create option')
+})
+await step('the user\'s answer lets Chief create the Gardener', () => api('answer-question', {
+  sessionId: Object.entries(state().questions ?? {}).find(([, question]) => question.id === libraryQuestion)?.[0],
+  questionId: libraryQuestion,
+  answer: { selected: ['建一个'] },
+}), () => {
+  const made = botNamed('园丁')
+  if (!made) return 'no 园丁 was created'
+  return expect(made.presetId === undefined, `园丁 came from ${made.presetId}`)
+    ?? expect(Object.values(state().library ?? {}).some(entry => entry.name === '园丁' && entry.role === '养花'), 'no user entry left by 园丁')
+})
+
+await step('the library entries stay after their Bots are deleted', async () => {
+  await api('delete-bot', { id: botNamed('作家').id })
+  await api('delete-bot', { id: botNamed('园丁').id })
+}, () => {
+  return expect(!botNamed('作家') && !botNamed('园丁'), 'a library Bot was not deleted')
+    ?? expect(Object.values(state().library ?? {}).filter(entry => ['作家', '园丁'].includes(entry.name)).length === 2, 'a library entry went with its Bot')
 })
 
 await step('Chief creates Writer, who replies', () => send(chief().id, '创建一个叫Writer的bot'), async () => {
@@ -375,16 +429,17 @@ const workMark = mockLog().length
 // The size has a window set by the prompt: the rounds must carry the part past the
 // check line, while the turn condensing keeps whole, with the prompt, tools and workspace
 // instructions, stays under it. With CONTEXT_WINDOW=100000 and CHECK_RATIO=0.45 the check
-// line is 41,400 tokens. Writer is a Main Bot here (the user may only chat with Main
-// Bots), so its prompt carries the main-only tool list and the lead's skill: at 19k the
-// condense left 42,517, 1,117 over the line, and the part switched; at 16k it left 41,685,
-// 285 over; at 15k it lands under (40,685) and the second round no longer needs one, while
-// a third round's checkpoint pushes it over again. This loop therefore runs two rounds at
-// 15k. #71's two workflow tools added 234 mock tokens to every prompt, and #73's
-// `bot-workflow` segment, #84's expect_skills parameter, #112's lead skill and #113's
-// reading add more: any change in tool or prompt text must move this size.
-for (const round of [1, 2]) {
-  await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 15 阶段未完 第${round}节`))
+// line is 41,400 tokens. The bench mounts the reply renderer as the desktop does, and its
+// host prompt and tool add about 1,400 mock tokens to every request; the Writer therefore
+// reaches this stage with a bigger history and switches a part earlier. 14k is the 19k
+// payload less that added prompt (about 5,000 characters of history by this stage), which
+// keeps the original window. The measured rounds move with every change in tool or prompt
+// text (#71's two workflow tools, #73's `bot-workflow` segment, #84's expect_skills
+// parameter, #113's reading and #162's renderer). The passing run's mock log then shows
+// round 2 starting a second condense that also stays in place, and round 3 with no further
+// check inside this step.
+for (const round of [1, 2, 3]) {
+  await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 14 阶段未完 第${round}节`))
 }
 await step('Writer condensed in place, not switched', () => api('state'), () => {
   const calls = mockLog().slice(workMark)
@@ -567,7 +622,13 @@ await step('the ledger file holds the missed turn and a turn that loaded the ski
     ?? expect(skill?.used === 1 && skill.missed === 1 && skill.samples === 1 && skill.successes === 1, `the skill line reads ${JSON.stringify(skill)}`)
 })
 
-await step('Chief runs a background task forked from its own chat and receives the report', async () => {
+// The context steward switches a part once its turn ends above the check line. The system
+// prompt is about 28k characters after merging main, so a part has room for about one turn
+// and Chief moves to a fresh part after nearly every turn. A task fork inherits the current
+// part: its handoff note and the last turn, three messages. That is all the context a fork
+// can carry here, so three proves it got the chat's context rather than starting empty;
+// more would only mean the part had not just switched.
+await step('Chief\'s background task inherits its chat\'s handoff and last turn, and its report comes back', async () => {
   await send(chief().id, '调用 task_start {"title":"后台冒烟","brief":"检查上下文并回报"}')
   const deadline = Date.now() + 25_000
   let task
@@ -589,7 +650,7 @@ await step('Chief runs a background task forked from its own chat and receives t
   const fgReport = outputs.find(line => line.includes('已收到后台任务汇报'))
   return expect(
     task?.status === 'completed'
-      && inherited > 5
+      && inherited >= 3
       && fgReport !== undefined
       && page?.sessionId === task.sessionId
       && swapBlocked === true,
@@ -746,6 +807,7 @@ const shapeOf = view => view?.phases.map(phase => [phase.title, phase.state, pha
 const saidLine = (calls, pattern) => calls.some(call => (call.out ?? []).some(block => block.type === 'text' && pattern.test(block.text)))
 
 let survey
+let longStopped
 await step('a workflow the Bot starts waits for the user, then runs in the background once approved', async () => {
   await send(chief().id, '跑工作流')
   const approval = await awaitApproval()
@@ -809,6 +871,7 @@ await step('the user stops a running workflow: the chat stayed free and a stoppe
   const keptView = kept === undefined ? null : await runViewOf(kept)
   const stopped = running === undefined ? null : await api('workflow-run-cancel', { runId: running.id }).catch(error => ({ error: error.message }))
   const settled = running === undefined ? undefined : await runUntil(run => run.id === running.id && run.status !== 'running')
+  longStopped = settled
   const again = settled === undefined ? '' : await api('workflow-run-cancel', { runId: settled.id }).then(() => '', error => error.message)
   return { running, replied: replied === undefined ? undefined : { session: replied.session, last: replied.last }, chatSession, during, turnStopped, kept, cut: (keptView?.phases ?? []).flatMap(phase => phase.members).filter(member => member.state === 'cancelled' || member.state === 'failed').length, stopped, settled, again, view: settled ? await runViewOf(settled) : null }
 }, ({ running, replied, chatSession, during, turnStopped, kept, cut, stopped, settled, again, view }) => {
@@ -822,6 +885,54 @@ await step('the user stops a running workflow: the chat stayed free and a stoppe
     ?? expect(settled?.status === 'cancelled', `the stopped run is ${JSON.stringify(settled)}`)
     ?? expect(shapeOf(view).startsWith('Steps,interrupted,') && members.length >= 3 && members.every(member => member.state === 'completed' || member.state === 'cancelled') && members.some(member => member.state === 'completed'), `what finished did not stay: ${JSON.stringify(members.map(member => [member.label, member.state]))}`)
     ?? expect(/already ended/.test(again), `stopping twice answered ${again}`)
+})
+
+await step('a stopped workflow run resumes from its journal without starting the subagents that completed', async () => {
+  const before = longStopped === undefined ? null : await runViewOf(longStopped)
+  if (before === null) return { before }
+  const completed = before.phases.flatMap(phase => phase.members).filter(member => member.state === 'completed').length
+  const started = await api('workflow-run-resume', { runId: longStopped.id, sessionId: chiefSession() })
+  const running = await runUntil(run => run.id === started.id && run.agents >= completed + 2, 30_000)
+  const view = running === undefined ? null : await runViewOf(running)
+  await api('workflow-run-cancel', { runId: started.id }).catch(() => {})
+  const settled = await runUntil(run => run.id === started.id && run.status !== 'running')
+  const source = await runViewOf(longStopped)
+  return { before, completed, started, running, view, settled, source }
+}, ({ before, completed, started, running, view, settled, source }) => {
+  const reused = (view?.phases ?? []).flatMap(phase => phase.members).filter(member => member.reused === true)
+  const reusedSeqs = [...reused].map(member => member.seq).sort((a, b) => a - b)
+  return expect(before !== null && completed >= 2, `the stopped run kept ${completed} completed members`)
+    ?? expect(started?.id !== undefined && started.id !== longStopped?.id, `no resumed run: ${JSON.stringify(started)}`)
+    ?? expect(started.resumedFrom === longStopped.id && started.resumedStep === completed + 1, `resume registration ${JSON.stringify(started)}`)
+    ?? expect(running !== undefined && running.agents >= completed + 2, `the resumed run did not go on: ${JSON.stringify(running)}`)
+    ?? expect(reused.length >= 2 && reused.every(member => member.state === 'completed'), `reused members ${JSON.stringify(reused.map(member => [member.label, member.state]))}`)
+    ?? expect(JSON.stringify(view?.reusedSeqs ?? []) === JSON.stringify(reusedSeqs), `reusedSeqs ${JSON.stringify(view?.reusedSeqs)} vs ${JSON.stringify(reusedSeqs)}`)
+    ?? expect(source?.status === 'cancelled' && source.resumedTo === started.id, `the source row ${JSON.stringify(source && { status: source.status, resumedTo: source.resumedTo })}`)
+    ?? expect(settled?.status === 'cancelled' || settled?.status === 'completed', `the resumed run did not stop: ${JSON.stringify(settled)}`)
+})
+
+await step('a workflow fills a hole and answers a child through its Bot, and the run completes', async () => {
+  // Anbot runs workflows in the background only, so the order carries the flag the
+  // foreground step proves is required.
+  await send(chief().id, workflowOrder('smoke-hole', HOLEY.script, HOLEY.meta.phases, { run_in_background: true }))
+  const approval = await awaitApproval()
+  if (!approval) return { approval }
+  await api('approval-answer', { id: approval.id, choice: 'allow' })
+  const holeRun = await runUntil(run => run.name === 'smoke-hole' && run.status === 'running', 20_000)
+  // The Bot gets the hole and the question as cards in its own chat and calls its tools.
+  const settled = await runUntil(run => run.id === holeRun?.id && run.status !== 'running', 60_000)
+  return { approval, holeRun, settled, view: settled ? await runViewOf(settled) : null, calls: mockLog() }
+}, ({ approval, holeRun, settled, view, calls }) => {
+  const callsWith = name => calls.filter(call => (call.out ?? []).some(block => block.type === 'tool_use' && block.name === name))
+  const holes = view?.holes ?? []
+  const questions = view?.questions ?? []
+  return expect(approval !== undefined, 'no approval for the hole workflow')
+    ?? expect(holeRun?.status === 'running', `the holey run did not start: ${JSON.stringify(holeRun)}`)
+    ?? expect(settled?.status === 'completed', `the holey run did not complete: ${JSON.stringify(settled)}`)
+    ?? expect(callsWith('workflow_fill_hole').length === 1 && callsWith('workflow_answer').length === 1, `fill ${callsWith('workflow_fill_hole').length}, answer ${callsWith('workflow_answer').length}`)
+    ?? expect(holes.length === 1 && holes[0].name === 'plan' && holes[0].state === 'filled', `holes ${JSON.stringify(holes)}`)
+    ?? expect(questions.length === 1 && questions[0].state === 'answered' && questions[0].answer === 'Use notes/a.md.', `questions ${JSON.stringify(questions)}`)
+    ?? expect(view.agents.started === 3, `agents ${JSON.stringify(view.agents)}`)
 })
 
 await step('running a finished workflow again starts the same script without asking', async () => {

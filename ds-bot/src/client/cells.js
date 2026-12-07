@@ -7,27 +7,33 @@ import { SmileIcon, ReplyIcon, DotsIcon, CheckIcon, DownloadIcon, CopyIcon, Goal
 import { ChangesCard } from './changes-card.js'
 import { goalEventText } from './goal.js'
 import { colorOf, toolState, BotMark, RoomAvatar } from './mark.js'
+import { teamActivityOf } from './tool-activity.js'
 import { CellEmpty } from './cell-empty.js'
 import { AskUserCell, SettledQuestion } from './questions.js'
 import { AnsweredReply, ClosedView, WidgetCell } from './widget-cell.js'
 import { SecretToolCell } from './secret-card.js'
 import { ConnectorToolCell, MailToolCell } from './connectors.js'
 import { HandoffCall } from './handoff-card.js'
-import { WorkflowReviewCell, WorkflowRunReviewCell } from './workflow-run.js'
+import { ProposalCall } from './proposal-card.js'
+import { WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell } from './workflow-run.js'
 import { AppAccessCall, ComputerCallRow, ComputerHandoffCall } from './computer.js'
 import { mdLabels, t } from './i18n.js'
 import { call } from './api.js'
 import { failureLabel } from './diagnostics.js'
 import { turnReasoning, thinkingStep, opensReply, stepActivity } from './turn-reasoning.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
+import { ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
 import { FOLD_AT, FOLD_HUGE, stripLongNote, useFold } from './fold.js'
 import { ReplyGuide } from './reading.js'
 import { noHover, useViewport, viewBottom } from './motion.js'
 import { BtwCardView } from './btw.js'
+import { AdvisorNoteLine } from './advisor.js'
 import { partIndexOf, withBtwRows } from './btw-model.js'
 import { ViaTag } from './user-message.js'
 import { layoutOf, thinkingShown } from './themes.js'
+import { workStatusOf } from './work-status.js'
 import { isAcknowledgementOnlyText } from '../shared/idle-text.js'
+import { actionReading } from '../shared/dsh-ui-text.js'
 import { AnswerQuestionLink } from './answer-question-link.js'
 import { lruGet, lruSet, memo, useRosterPick } from './memo.js'
 
@@ -41,7 +47,7 @@ const useNullUi = () => null
 const EMPTY_PICKED = []
 const ASSISTANT_ROSTER_FIELDS = ['bots', 'byId', 'roomsById', 'exchangeTurns', 'prefs']
 const TRIGGER_ROSTER_FIELDS = ['bots', 'byId', 'roomsById', 'exchangeTurns', 'prefs', 'closedCards']
-export const TOOL_ROSTER_FIELDS = ['bots', 'byId', 'rooms', 'roomsById', 'exchangeTurns', 'prefs', 'closedCards', 'questions', 'views', 'secrets', 'secretRequests', 'connectors', 'connectorRequests', 'mailRequests', 'browser', 'computer']
+export const TOOL_ROSTER_FIELDS = ['bots', 'byId', 'rooms', 'roomsById', 'exchangeTurns', 'prefs', 'closedCards', 'questions', 'views', 'secrets', 'secretRequests', 'connectors', 'connectorRequests', 'mailRequests', 'browser', 'computer', 'proposals', 'models']
 
 const sameStringList = (a, b) => a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, i) => item === b[i]))
 
@@ -619,7 +625,7 @@ const scrollParent = (node) => {
 }
 
 function EarlierUser({ row, actions }) {
-  const { shown, folded, control, code, codeHead } = useFold(row.text ?? '')
+  const { shown, folded, control, code, codeHead } = useFold(actionReading(row.text) ?? row.text ?? '')
   const body = row.text && shown !== '' ? h(MarkdownText, { text: shown, labels: mdLabels(), variant: 'compact' }) : null
   const area = foldArea(body, code, codeHead, actions)
   return h('div', { className: 'bt-urow' }, h('div', { className: 'bt-ububble', 'data-folded': folded || undefined, 'data-text-interaction-source': body || code !== undefined ? '' : undefined },
@@ -808,6 +814,7 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, onBtwDel
       return h(RelayEvent, { key, reply, bot: speaker, sessionId, actions })
     }
     case 'event': {
+      if (row.role === 'advisor') return h(AdvisorNoteLine, { key, count: row.count })
       if (row.role === 'report') return h(GroupEvent, { key, prefix: t('Replies from'), room: roster.roomsById[row.roomId], name: t('a group chat'), roster, actions })
       const other = roster.byId[row.botId] ?? { id: row.botId, name: row.name ?? t('a Bot'), color: 'gray' }
       const prefix = {
@@ -860,6 +867,10 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
     : (body ?? h(CellEmpty))
 
   function triggerBody() {
+    // The notes an advisor hands the model are model context, not a transcript row.
+    if (source.kind === ADVISOR_SOURCE_KIND) return null
+    // The notes the user adopted are shown as one line, not as the message they carry.
+    if (source.advisor !== undefined) return h(AdvisorNoteLine, { count: Array.isArray(source.advisor.itemIndexes) ? source.advisor.itemIndexes.length : 0 })
     if (source.kind === 'bot') {
       // A part opens with its handoff package, so the earlier parts go right above it.
       if (source.handoff === true) return h(EarlierParts, { sessionId, roster, actions })
@@ -893,6 +904,11 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
       }
       if (source.role === 'report') {
         return h(GroupEvent, { prefix: t('Replies from'), room: roster.roomsById[source.roomId], name: t('a group chat'), roster, actions })
+      }
+      // A workflow's subagent asks its Bot, or the script waits for a hole: the card says
+      // what waits, and the Bot's answer or fill is its own tool call below.
+      if (source.role === 'question' || source.role === 'hole') {
+        return h(WorkflowAskCard, { ask: source.role === 'hole' ? source.workflowHole : source.workflowQuestion, sessionId, actions })
       }
       // A request carried on keeps its role, but its message line was shown already.
       if (source.role === 'resume' || source.resumed === true) return h('div', { className: 'bt-event' }, t('Picked up its work after a restart'))
@@ -1055,54 +1071,11 @@ const TOOL_PHRASES = [
 ]
 const GROUP_PHRASES = { create_group: 'Creating a group', update_group: 'Updating the group', delete_group: 'Deleting the group', post_to_group: 'Posting in the group' }
 function toolActivity(name, arg, findBot, self) {
-  switch (name) {
-    case 'ask_user': return null
-    case 'request_secret': return null
-    case 'list_secrets': return { label: t('Checking the keys'), state: 'searching' }
-    case 'ask_user_question': return { label: t('Waiting for your answer'), state: 'alert' }
-    case 'group_relay': return { relay: true, state: 'orbit' }
-    case 'message_bot':
-    case 'delegate_work': {
-      const target = findBot(arg('to'))
-      return { label: target ? t('Delegating to {name}', { name: target.name }) : t('Delegating to another Bot'), state: 'sending' }
-    }
-    case 'ask_back':
-      return { label: t('Asking a teammate'), state: 'sending' }
-    case 'answer_work':
-      return { label: t('Answering a teammate'), state: 'sending' }
-    case 'cancel_work': {
-      const target = findBot(arg('target'))
-      return { label: target ? t('Cancelling work for {name}', { name: target.name }) : t('Cancelling delegated work'), state: 'sending' }
-    }
-    case 'note_bot': {
-      const target = findBot(arg('to'))
-      return { label: target ? t('Leaving a note for {name}', { name: target.name }) : t('Leaving a note'), state: 'sending' }
-    }
-    case 'stop_bot': {
-      const target = findBot(arg('bot'))
-      return { label: target ? t('Stopping {name}', { name: target.name }) : t('Stopping another Bot'), state: 'sending' }
-    }
-    case 'create_bot': return { label: t('Creating {name}', { name: arg('name') ?? t('a Bot') }), state: 'sending' }
-    case 'update_bot': {
-      const target = findBot(arg('name')) ?? findBot(arg('bot')) ?? (arg('bot') ? undefined : self)
-      return { label: t('Updating {name}', { name: target?.name ?? t('a Bot') }), state: 'sending' }
-    }
-    case 'list_bots': return { label: t('Checking the team'), state: 'searching' }
-    case 'read_group_chat': return { label: t('Reading {name}', { name: arg('group') ?? t('a group chat') }), state: 'searching' }
-    case 'read_own_chat': return { label: t('Looking back through the chat'), state: 'searching' }
-    case 'workflow':
-    case 'workflow_run': return { label: t('Running a workflow'), state: 'working' }
-    case 'bot_remember':
-    case 'remember': return { label: t('Saving to memory'), state: 'working' }
-    case 'bot_forget':
-    case 'forget': return { label: t('Updating memory'), state: 'working' }
-    case 'bot_recall':
-    case 'recall': return { label: t('Checking memory'), state: 'searching' }
-    default:
-      if (GROUP_PHRASES[name]) return { label: t(GROUP_PHRASES[name]), state: 'sending' }
-      const phrase = TOOL_PHRASES.find(([pattern]) => pattern.test(name))?.[1]
-      return { label: phrase ? t(phrase) : null, state: toolState(name) }
-  }
+  const own = teamActivityOf(name, arg, findBot, self)
+  if (own !== undefined) return own === null || own.relay === true ? own : { label: t(own.key, own.params), state: own.state }
+  if (GROUP_PHRASES[name]) return { label: t(GROUP_PHRASES[name]), state: 'sending' }
+  const phrase = TOOL_PHRASES.find(([pattern]) => pattern.test(name))?.[1]
+  return { label: phrase ? t(phrase) : null, state: toolState(name) }
 }
 
 // What a Bot busy elsewhere is doing: what it said in the step it is on, its running
@@ -1223,6 +1196,10 @@ function RelayEvent({ reply, bot, room, sessionId, actions, latestPaused = false
 const MAX_SETTLED_ROWS = 120
 export const settledRows = new Map()
 
+// The status bar speaks for the members at work; where it is the chosen look, the group cell
+// leaves the old "is typing…" rows out so one member never shows two lines.
+export const pendingRowsOf = (prefs, pending) => (workStatusOf(prefs) === 'star' ? [] : pending)
+
 function GroupReplies({ sessionId, callId, done, content, roster, actions, useRoster, useUi, useWork }) {
   const [live, setLive] = useState({ replies: [], speaking: [] })
   useEffect(() => {
@@ -1319,7 +1296,8 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
   }
   // Every member answering in the round is typing; what each is doing comes as text,
   // so the cell redraws only when that changes.
-  const pending = range !== undefined ? (view?.open ? view.speaking ?? [] : []) : done ? [] : live.speaking
+  const prefs = roster?.prefs
+  const pending = pendingRowsOf(prefs, range !== undefined ? (view?.open ? view.speaking ?? [] : []) : done ? [] : live.speaking)
   const doing = JSON.parse(useWork?.(work => JSON.stringify(pending.map((id) => {
     const tool = work.bots?.[id]?.tool
     return tool ? [tool, workPhrase(work.bots[id])] : []
@@ -1343,7 +1321,7 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
       const bot = roster.byId[reply.botId] ?? { id: reply.botId, name: reply.name, color: reply.color ?? 'gray' }
       if (reply.kind === 'user') {
         return h('div', { key: `user-${index}`, className: 'bt-urow' },
-          h('div', { className: 'bt-ububble', 'data-text-interaction-source': '' }, h(MarkdownText, { text: reply.text, labels: mdLabels(), variant: 'compact' })),
+          h('div', { className: 'bt-ububble', 'data-text-interaction-source': '' }, h(MarkdownText, { text: actionReading(reply.text) ?? reply.text, labels: mdLabels(), variant: 'compact' })),
           (reply.via !== undefined || Number.isFinite(time)) ? h('div', { className: 'bt-utime', title: clockLabel(time) }, ...(reply.via !== undefined ? [h(ViaTag, { key: 'via', via: reply.via })] : []), Number.isFinite(time) ? messageClock(time) : null) : null)
       }
       if (reply.kind === 'goal') {
@@ -1369,7 +1347,7 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
 // its sub-calls, so a call draws by its own name wherever it sits in the tree. A workflow
 // start draws only while it waits for the user's word, or when it was refused.
 const isComputerCall = name => name === 'cua' || name?.startsWith('cua_driver_native__') === true
-const DRAWN = new Set(['message_bot', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'update_bot', 'group_relay', 'create_group', 'update_group', 'delete_group', 'post_to_group', 'ask_user', 'request_secret', 'request_connector', 'mail_send', 'ask_user_question', 'show_view', 'browser_handoff', 'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow', 'workflow_run'])
+const DRAWN = new Set(['message_bot', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'update_bot', 'group_relay', 'create_group', 'update_group', 'delete_group', 'post_to_group', 'ask_user', 'request_secret', 'request_connector', 'mail_send', 'ask_user_question', 'show_view', 'browser_handoff', 'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow', 'workflow_run'])
 // Calls whose card a dock above the composer carries when the call is not drawn.
 const CARDS = new Set(['ask_user', 'request_secret', 'request_connector', 'mail_send', 'show_view', 'browser_handoff', 'computer_handoff'])
 
@@ -1495,6 +1473,9 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
       const target = findBot(arg('name')) ?? findBot(arg('bot')) ?? (arg('bot') ? undefined : self)
       return done && target ? h(EventLine, { prefix: t('Updated'), bots: [target], onOpen: bot => actions.openSession(bot.id) }) : h(CellEmpty)
     }
+    // The card comes from the team's record of the draft; the revise call only moves it.
+    case 'propose_bot':
+      return h(ProposalCall, { sessionId, callId: call.callId, call, roster, actions })
     case 'group_relay':
       return h(GroupReplies, { sessionId, callId: call.callId, done, content: call.content, roster, actions, useRoster, useUi, useWork })
     case 'create_group':

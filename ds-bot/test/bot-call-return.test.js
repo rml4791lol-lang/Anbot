@@ -133,6 +133,7 @@ test('isWorkTool excludes meta/memory tools and isSilentTurnText matches silent 
   assert.equal(isWorkTool('list_bots'), false)
   assert.equal(isWorkTool('delegate_work'), false)
   assert.equal(isWorkTool('note_bot'), false)
+  assert.equal(isWorkTool('advisor_adopt'), false, 'recording an adoption is bookkeeping, not work')
 
   assert.equal(isSilentTurnText(''), true)
   assert.equal(isSilentTurnText('[PASS]'), true)
