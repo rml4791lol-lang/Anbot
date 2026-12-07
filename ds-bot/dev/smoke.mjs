@@ -528,7 +528,13 @@ await step('a work declaring expected skills records the miss', async () => {
     ?? expect(row.outcome !== 'open', `the work did not settle (${row.outcome})`)
 })
 
-await step('Chief runs a background task forked from its own chat and receives the report', async () => {
+// The context steward switches a part once its turn ends above the check line. The system
+// prompt is about 28k characters after merging main, so a part has room for about one turn
+// and Chief moves to a fresh part after nearly every turn. A task fork inherits the current
+// part: its handoff note and the last turn, three messages. That is all the context a fork
+// can carry here, so three proves it got the chat's context rather than starting empty;
+// more would only mean the part had not just switched.
+await step('Chief\'s background task inherits its chat\'s handoff and last turn, and its report comes back', async () => {
   await send(chief().id, '调用 task_start {"title":"后台冒烟","brief":"检查上下文并回报"}')
   const deadline = Date.now() + 25_000
   let task
@@ -550,7 +556,7 @@ await step('Chief runs a background task forked from its own chat and receives t
   const fgReport = outputs.find(line => line.includes('已收到后台任务汇报'))
   return expect(
     task?.status === 'completed'
-      && inherited > 5
+      && inherited >= 3
       && fgReport !== undefined
       && page?.sessionId === task.sessionId
       && swapBlocked === true,
