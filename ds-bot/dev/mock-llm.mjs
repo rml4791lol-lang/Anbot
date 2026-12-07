@@ -122,6 +122,13 @@ function isSummary(body) {
 function decide(body) {
   const system = systemText(body.system) + '\n' + (body.messages ?? []).filter(m => m.role === 'system').map(m => textOf(m.content)).join('\n')
   const tools = new Set((body.tools ?? []).map(entry => entry.name))
+  // The advisor asks for one JSON opinion and calls no tool; the host consumes it.
+  if (system.includes('You are the Anbot advisor')) {
+    return [text(JSON.stringify({ items: [
+      { level: 'must', reason: 'Run the tests before calling this done.', where: 'step 3' },
+      { level: 'suggest', reason: 'Name the file that changed in the closing report.' },
+    ] }))]
+  }
   // Clock snapshots and a group's memory snapshot are context, not a new scripted user command.
   const messages = (body.messages ?? []).filter(m => m.role !== 'system').map(message => {
     if (message.role !== 'user') return message

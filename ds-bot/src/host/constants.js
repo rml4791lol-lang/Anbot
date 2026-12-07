@@ -79,7 +79,7 @@ export const TEAM_TOOLS = [
   'read_group_chat', 'read_inbox', 'update_team_board', 'bot_remember', 'bot_forget', 'bot_recall', 'record_project_change', 'read_browser', 'read_document',
   'list_capabilities', 'save_capability', 'delete_capability',
   'attach_capability', 'detach_capability', 'use_pack', 'drop_pack', 'group_goal', 'group_task', 'lead_goal', 'list_connectors', 'request_connector',
-  'task_start', 'task_send', 'task_stop', 'task_list', 'task_read', 'workflow_run', 'workflow_list',
+  'task_start', 'task_send', 'task_stop', 'task_list', 'task_read', 'workflow_run', 'workflow_list', 'advisor_adopt',
 ]
 // Team-meta, memory, and status-inspection tools do not count as external work progress
 // when checking Bot-to-Bot or group ping-pong loops.

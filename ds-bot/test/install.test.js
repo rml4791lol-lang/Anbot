@@ -143,6 +143,10 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     // intent.js: the held intent event and the pre-step reader.
     'on session/event',
     'on agent/pre-step',
+    // advisor.js: the turn-end and failure looks, and the registrations it clears.
+    'on agent/turn-stopping',
+    'on agent/error',
+    'effect ds-bot: advisor',
     'effect ds-bot: Bot compaction',
     'on agent/created',
     'effect ds-bot: wake parts that wait for their run mode',

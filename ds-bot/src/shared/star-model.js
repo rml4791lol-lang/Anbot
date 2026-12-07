@@ -328,6 +328,10 @@ export const DIGEST_ZH = {
   noReason: '没说原因',
   openReport: '还在做，没有汇报。',
   noReport: '没有留下汇报。',
+  // A turn that opened with an advisor's notes says so instead of repeating them: an
+  // advisor reading the digest never meets its own earlier opinion.
+  adoptedRequest: '（用户采纳了顾问的 {n} 条意见，让它照着改）',
+  opinionRequest: '（顾问的意见送进了这一轮）',
 }
 const zh = (key, params) => {
   const text = STAR_ZH[key] ?? key
@@ -335,13 +339,27 @@ const zh = (key, params) => {
 }
 const label = (text, params) => (params ? String(text).replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : text)
 const digestReport = turn => [...turn.steps].reverse().find(step => step.text)?.text.trim() ?? ''
+const requestOf = (turn) => {
+  const prompt = turn.prompt
+  if (prompt?.advisor === 'adopted') return label(DIGEST_ZH.adoptedRequest, { n: prompt.advisorCount ?? 1 })
+  return prompt?.advisor === 'opinion' ? DIGEST_ZH.opinionRequest : (prompt?.text ?? DIGEST_ZH.noRequest)
+}
+// What a turn's request line says on the star map: an advisor note or an adoption is named,
+// not repeated, so the note text stays out of the turn card and the list as it stays out of
+// the digest.
+export function promptLabelOf(turn, t = plainText) {
+  const prompt = turn?.prompt
+  if (prompt?.advisor === 'adopted') return t('{count} advisor notes adopted', { count: prompt.advisorCount ?? 1 })
+  if (prompt?.advisor === 'opinion') return t('An advisor note')
+  return prompt?.text ?? t('This turn recorded no request')
+}
 
 export function digestOf(trace) {
   const copy = typeof structuredClone === 'function' ? structuredClone(trace) : JSON.parse(JSON.stringify(trace))
   const model = mapOf(copy, zh)
   const blocks = []
   for (const turn of model.trace.turns) {
-    const lines = [`${label(DIGEST_ZH.turn, { n: turn.n })} · ${DIGEST_ZH.request}：${turn.prompt?.text ?? DIGEST_ZH.noRequest}`]
+    const lines = [`${label(DIGEST_ZH.turn, { n: turn.n })} · ${DIGEST_ZH.request}：${requestOf(turn)}`]
     for (const step of turn.steps) {
       const why = whyOf(step).text || (!step.done ? DIGEST_ZH.thinking : DIGEST_ZH.noReason)
       const what = whatOfStep(step, zh)
