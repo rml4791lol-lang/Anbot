@@ -827,6 +827,7 @@ export function install(rt) {
           } catch (error) {
             return fail(error.message, 'bot/invalid')
           }
+          await rt.save()
           return ok(rt.libraryView())
         case 'update-bot': {
           await rt.load()

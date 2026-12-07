@@ -184,6 +184,26 @@ test('the library and delete endpoints answer with the library view', async (t) 
   assert.deepEqual(deleted.value.yours, [])
 })
 
+test('a deleted user entry stays gone after a restart', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const first = start(home)
+  await first.rt.load()
+  await first.rt.bootstrap()
+  await first.rt.createBot({ name: 'Gone', preset: 'qa' })
+  const entry = Object.values(first.rt.state.library)[0]
+  const deleted = await first.call('delete-bot-library', { id: entry.id })
+  assert.equal(deleted.ok, true)
+  const saved = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
+  assert.equal(saved.library[entry.id], undefined)
+  assert.equal(Object.values(saved.library).length, 0)
+  await first.ctx.dispose()
+
+  const second = start(home)
+  t.after(second.stop)
+  await second.rt.load()
+  assert.deepEqual(second.rt.libraryView().yours, [])
+})
+
 test('the library files parse as plain JSON with one entry each', () => {
   for (const entry of botLibrary) {
     const raw = readFileSync(new URL(`../presets/${entry.id}.json`, import.meta.url), 'utf8')
