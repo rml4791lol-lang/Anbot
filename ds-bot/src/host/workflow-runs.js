@@ -32,6 +32,7 @@ const KEPT_LIST = 50
 const KEPT_PATHS = 100
 const SCRIPT_MAX = 200_000
 const APPROVED_MS = 60_000
+const PENDING_ARMS_MAX = 16
 const LIVE_JOBS = new Set(['running', 'stopping'])
 const OUTCOME = { completed: 'completed', cancelled: 'cancelled', error: 'failed' }
 const ATTENTION = new Set(['failed', 'interrupted'])
@@ -147,6 +148,8 @@ export function install(rt) {
   const expected = new Map()
   // What a start asked for, by the Session and call that carried it, for the approval card.
   const runDetails = new Map()
+  // A budget for a start the model asked for, kept until the user allows the call.
+  const pendingArms = new Map()
   let saving
   const definitionsDir = () => (typeof rt.home === 'string' ? join(rt.home, 'workflows') : undefined)
   // A script without a definition has no header to carry a budget, so it runs under the
@@ -492,13 +495,29 @@ export function install(rt) {
   // the design has a run confirmed before it starts. A start the user asked for from the
   // interface was approved above, by its own call.
     // A script the model wrote itself has no definition to carry a budget, so it runs under
-    // the Bot's default. The engine takes it when the run starts; the card shows it.
+    // the Bot's default. The card shows it; the engine gets it once the user allows the start.
     const budget = botBudgetOf(ownerOf(sessionId))
-    if (budget !== undefined) {
-      rt.workflowBudgetArm?.(sessionId, exec.callId, exec.arguments?.script, budget)
-      if (typeof exec.callId === 'string') keepFor(runDetails, key, { detail: { workflow: { budget } } })
+    if (budget !== undefined && typeof exec.callId === 'string') {
+      keepFor(runDetails, key, { detail: { workflow: { budget } } })
+      pendingArms.set(key, { script: exec.arguments?.script, budget })
+      while (pendingArms.size > PENDING_ARMS_MAX) pendingArms.delete(pendingArms.keys().next().value)
     }
     return { kind: 'ask', reason: `Start the workflow "${text(exec.arguments?.meta?.name) ?? 'workflow'}"` }
+  })
+
+  // A model's start waits for the user inside the pre-execute call above, so arming there
+  // would spend the arm's life on the wait. Dispatch runs only once the user allowed it.
+  ctx.on('tools/execute', async (exec, next) => {
+    if (exec.name === WORKFLOW_TOOL) {
+      const sessionId = sessionOf(exec.agent)
+      const key = keyOf(sessionId, exec.callId)
+      const pending = pendingArms.get(key)
+      if (pending !== undefined) {
+        pendingArms.delete(key)
+        rt.workflowBudgetArm?.(sessionId, exec.callId, pending.script, pending.budget)
+      }
+    }
+    return next()
   })
 
   // A workflow run by name is checked before the card: it must be mounted here, its file
@@ -548,6 +567,7 @@ export function install(rt) {
     if (exec.name !== WORKFLOW_TOOL) return
     // The start reached the engine, which took its budget, or it never will.
     rt.workflowBudgetForget?.(sessionOf(exec.agent), exec.callId)
+    pendingArms.delete(keyOf(sessionOf(exec.agent), exec.callId))
     if (result?.isError !== false) return
     const sessionId = sessionOf(exec.agent)
     const botId = ownerOf(sessionId)

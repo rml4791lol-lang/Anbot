@@ -70,6 +70,8 @@ function fixture({ runs, permission, home, jobs = {}, logs = {}, usage = {}, ser
     agent: (id, header) => ({ id, session: { id, ...(header ? { header } : {}) } }),
     // The start gate, with the rest of the pre-execute chain answering `after`.
     decide: (exec, after) => listeners('tools/pre-execute')[0](exec, after ?? (async () => undefined)),
+    // The dispatch stage, after the user allowed the call.
+    dispatch: (exec, next) => listeners('tools/execute')[0](exec, next ?? (async () => undefined)),
     event: (sessionId, event) => listeners('session/event')[0]({ id: sessionId }, event),
     result: (exec, result) => listeners('tools/result')[0](exec, result),
   }
@@ -855,7 +857,8 @@ test('a start hands the engine its budget, and the model\'s own script the Bot\'
   await assert.rejects(f.rt.workflowRunAgain({ runId: 'r1' }), /no engine/)
   assert.deepEqual(handed, [30, 30])
   assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
-  // A script the model wrote itself asks first, and the card shows the Bot's default.
+  // A script the model wrote itself asks first, and the card shows the Bot's default. Its
+  // budget is armed at dispatch, after the user's approval, never while the card waits.
   delete f.state.bots.bot.workflowBudget
   const own = { name: 'workflow', agent: f.agent('chat'), callId: 'own-1', arguments: { script, meta: { name: 'Look' }, run_in_background: true } }
   assert.equal((await f.decide(own)).kind, 'ask')
@@ -863,11 +866,32 @@ test('a start hands the engine its budget, and the model\'s own script the Bot\'
   f.state.bots.bot.workflowBudget = 50
   assert.equal((await f.decide({ ...own, callId: 'own-2' })).kind, 'ask')
   assert.equal(f.rt.workflowRunCallDetail('chat', 'own-2').workflow.budget, 50)
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+  await f.dispatch({ ...own, callId: 'own-2' })
   assert.equal(f.rt.workflowBudgetService.forStart('chat', script), 50)
   // A call that comes back, refused or run, takes its budget with it.
   f.decide({ ...own, callId: 'own-3' })
   f.result({ ...own, callId: 'own-3' }, { isError: true, error: { message: 'denied' } })
+  await f.dispatch({ ...own, callId: 'own-3' })
   assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+})
+
+test('a budget for a start the model asked for is armed after the approval, not while the card waits', async (t) => {
+  const f = fixture({})
+  f.state.bots.bot.workflowBudget = 50
+  const script = 'return 1'
+  const own = { name: 'workflow', agent: f.agent('chat'), callId: 'wait-1', arguments: { script, meta: { name: 'Look' }, run_in_background: true } }
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  t.after(() => t.mock.timers.reset())
+  assert.equal((await f.decide(own)).kind, 'ask')
+  // The card waits, so no engine may take the budget yet.
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+  // Approval may outlast the arm's life; the arm's clock starts at dispatch.
+  t.mock.timers.tick(31 * 60_000)
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined)
+  await f.dispatch(own)
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), 50)
+  assert.equal(f.rt.workflowBudgetService.forStart('chat', script), undefined, 'handed once')
 })
 
 test('a run stopped at its budget ends as stopped, and says the budget is why', async () => {
