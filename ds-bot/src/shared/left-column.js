@@ -168,6 +168,7 @@ function nodeOf(goal, stage, index, facts) {
     .slice()
     .sort((a, b) => (b?.at ?? 0) - (a?.at ?? 0))
   return {
+    id: stage.id,
     label: stage.title,
     state: stageStateOf(goal, index, facts),
     how: stage.acceptance,

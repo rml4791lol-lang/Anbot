@@ -48079,6 +48079,7 @@ function nodeOf(goal, stage, index, facts2) {
   const verification = stage.verification;
   const evidence = tasks.flatMap((task) => (Array.isArray(task.evidence) ? task.evidence : []).map((row) => ({ ...row, role: evidenceRoleOf(row, task, stage) }))).slice().sort((a, b) => (b?.at ?? 0) - (a?.at ?? 0));
   return {
+    id: stage.id,
     label: stage.title,
     state: stageStateOf(goal, index, facts2),
     how: stage.acceptance,
