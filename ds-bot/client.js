@@ -36571,6 +36571,25 @@ function skillPurpose(skill) {
   const text2 = String(skill.description || "").replace(/\s+/g, " ").trim() || skill.name;
   return text2.length <= 160 ? text2 : `${text2.slice(0, 157)}...`;
 }
+function recommendationSkills(item, catalog) {
+  const names = new Set((catalog ?? []).map((skill) => skill.name));
+  return {
+    available: (item.skills ?? []).filter((skill) => names.has(skill.name)),
+    unavailable: (item.skills ?? []).filter((skill) => !names.has(skill.name))
+  };
+}
+function recommendationSkillPlan(item, current2, catalog, max = SKILL_SHORTLIST_MAX) {
+  const unavailable = recommendationSkills(item, catalog).unavailable;
+  const missing = new Set(unavailable.map((skill) => skill.name));
+  const next = [...current2];
+  const full2 = [];
+  for (const skill of item.skills ?? []) {
+    if (missing.has(skill.name) || next.some((entry) => entry.name === skill.name)) continue;
+    if (next.length >= max) full2.push(skill.name);
+    else next.push({ name: skill.name, purpose: skill.purpose });
+  }
+  return { next, unavailable, full: full2 };
+}
 function avatarAfter(bot, target) {
   const worn = bot.engine === void 0 ? void 0 : agentAvatar(bot.engine)?.image;
   if (worn === void 0 || bot.avatar?.image !== worn) return {};
@@ -52955,10 +52974,6 @@ function CreateBot({ roster, actions, start: start2, brief = "", onBack, canGoBa
   const activeRecommendation = recommendations.find((item) => item.id === recommendationId);
   const displayName = (item) => item.builtin ? t(item.name) : item.name;
   const displayRole = (item) => item.builtin ? t(item.role) : item.role ?? "";
-  const recommendationSkills = (item) => ({
-    available: item.skills.filter((skill) => catalog.some((candidate) => candidate.name === skill.name)),
-    unavailable: item.skills.filter((skill) => !catalog.some((candidate) => candidate.name === skill.name))
-  });
   const appendText = (current2, next) => current2.trim() === "" ? next : current2.includes(next) ? current2 : `${current2.trimEnd()}
 
 ${next}`;
@@ -52979,14 +52994,7 @@ ${next}`;
       setAcceptance((current2) => replaceUnchanged(current2, previous?.acceptance, ""));
       setOutput((current2) => replaceUnchanged(current2, previous?.output, ""));
     }
-    const missing = new Set(recommendationSkills(item).unavailable.map((skill) => skill.name));
-    const next = item.builtin ? [...skills] : [];
-    const full2 = [];
-    for (const skill of item.skills) {
-      if (missing.has(skill.name) || next.some((entry) => entry.name === skill.name)) continue;
-      if (next.length >= SKILL_SHORTLIST_MAX) full2.push(skill.name);
-      else next.push({ name: skill.name, purpose: skill.purpose });
-    }
+    const { next, full: full2 } = recommendationSkillPlan(item, skills, catalog);
     setSkills(next);
     setCrowdedOut(full2);
     if (item.avatar) {
@@ -53009,7 +53017,7 @@ ${next}`;
     setError(failure?.message ?? String(failure));
     return false;
   });
-  const activeUnavailable = activeRecommendation?.builtin !== true ? [] : recommendationSkills(activeRecommendation).unavailable;
+  const activeUnavailable = activeRecommendation === void 0 ? [] : recommendationSkills(activeRecommendation, catalog).unavailable;
   const stillOut = crowdedOut.filter((name2) => !skills.some((item) => item.name === name2));
   const recommendationStatus = activeRecommendation?.builtin !== true ? null : (0, import_react55.createElement)(
     "div",
@@ -53161,7 +53169,7 @@ ${next}`;
         (0, import_react55.createElement)("span", { className: "bt-field-label" }, t("Start with a preset")),
         (0, import_react55.createElement)("div", null, recommendations.filter((item) => item.builtin).map((item) => {
           const applied = recommendationId === item.id;
-          const unavailable = recommendationSkills(item).unavailable;
+          const unavailable = recommendationSkills(item, catalog).unavailable;
           return (0, import_react55.createElement)(
             "button",
             {
@@ -53204,7 +53212,18 @@ ${next}`;
               onClick: () => void removeEntry(item)
             }, t("Delete"))
           );
-        }))
+        })),
+        // A user entry names its own Skills; one this profile does not serve is called out
+        // instead of disappearing when the entry is applied.
+        activeRecommendation?.builtin !== true && activeUnavailable.length > 0 ? (0, import_react55.createElement)(
+          "p",
+          { className: "bt-note bt-danger", role: "status" },
+          (0, import_react55.createElement)("strong", null, t("Unavailable")),
+          " · ",
+          t("Recommended Skills that this profile does not serve: {skills}", {
+            skills: activeUnavailable.map((skill) => skill.name).join(", ")
+          })
+        ) : null
       ) : null,
       presets.length > 0 ? (0, import_react55.createElement)(
         "label",

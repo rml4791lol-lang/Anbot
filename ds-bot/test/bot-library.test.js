@@ -146,6 +146,22 @@ test('create_bot fills a library entry when the caller leaves name, role and tex
   assert.equal(Object.values(rt.state.library).length, 1)
 })
 
+test('create_bot refuses a user entry whose Skill is not served, naming it', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  const { rt, stop } = start(home)
+  t.after(stop)
+  await rt.load()
+  await rt.bootstrap()
+  rt.state.library['user-gone'] = {
+    id: 'user-gone', name: 'Gone', role: 'Tester', instructions: 'Do the work.',
+    skills: [{ name: 'missing-skill', purpose: 'Use a Skill this profile lacks' }], createdAt: 1,
+  }
+  const tool = rt.teamTools.find(item => item.name === 'create_bot')
+  const answer = await tool.execute({ preset: 'user-gone' }, { agent: { id: rt.state.mainBotIds[0] } })
+  assert.match(answer, /Could not create the Bot: No skill named missing-skill is available/u)
+  assert.equal(Object.values(rt.state.bots).some(bot => bot.name === 'Gone'), false)
+})
+
 test('create-bot makes a Bot from a library entry alone with the Chinese defaults', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
   const { rt, call, stop } = start(home)

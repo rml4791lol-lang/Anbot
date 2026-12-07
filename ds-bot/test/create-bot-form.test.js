@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { createPayload } from '../src/client/bot-draft.js'
+import { createPayload, recommendationSkillPlan } from '../src/client/bot-draft.js'
 import { engineeringPresets } from '../src/shared/engineering-presets.js'
 
 // jsdom comes from the harness that test/harness-resolve.mjs found, like the dsh packages.
@@ -191,6 +191,17 @@ test('applying a built-in entry fills the name and role fields in Chinese', () =
   } finally {
     off()
   }
+})
+
+test('applying a user entry keeps picked Skills and names the unavailable ones', () => {
+  const item = {
+    id: 'user-mine', name: 'Mine', role: 'Steward', instructions: 'Do the work.',
+    skills: [{ name: 'review', purpose: 'Review the diff' }, { name: 'gone', purpose: 'No longer served' }],
+  }
+  const plan = recommendationSkillPlan(item, [{ name: 'test-suite', purpose: 'Run focused tests' }], [{ name: 'review', description: 'Review the diff' }])
+  assert.deepEqual(plan.next.map(skill => skill.name), ['test-suite', 'review'])
+  assert.deepEqual(plan.unavailable.map(skill => skill.name), ['gone'])
+  assert.deepEqual(plan.full, [])
 })
 
 test('recommendations stay visible and mark Skills that the live catalog does not serve', () => {

@@ -5,7 +5,7 @@ import { AvatarLibraryPanel, avatarImage } from './avatar-library.js'
 import { DEFAULT_SHAPES, DEFAULT_COLORS } from './characters.js'
 import { ChevronLeftIcon, CloseIcon } from './icons.js'
 import { useEscape } from './overlay-hooks.js'
-import { createPayload, freshBotName, SKILL_SHORTLIST_MAX, skillPurpose, startModel } from './bot-draft.js'
+import { createPayload, freshBotName, recommendationSkillPlan, recommendationSkills, SKILL_SHORTLIST_MAX, skillPurpose, startModel } from './bot-draft.js'
 import { ModelMenu, useAgentModels } from './model-menu.js'
 import { CliList, ReadingModels, RunModeSwitch, useLocalAgents } from './agent-cards.js'
 import { FolderMenu } from './folder-menu.js'
@@ -111,10 +111,6 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const activeRecommendation = recommendations.find(item => item.id === recommendationId)
   const displayName = item => item.builtin ? t(item.name) : item.name
   const displayRole = item => item.builtin ? t(item.role) : (item.role ?? '')
-  const recommendationSkills = item => ({
-    available: item.skills.filter(skill => catalog.some(candidate => candidate.name === skill.name)),
-    unavailable: item.skills.filter(skill => !catalog.some(candidate => candidate.name === skill.name)),
-  })
   const appendText = (current, next) => current.trim() === '' ? next
     : current.includes(next) ? current : `${current.trimEnd()}\n\n${next}`
   const replaceUnchanged = (current, previous, next) => current.trim() === '' || current === previous ? next : current
@@ -134,16 +130,10 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
       setAcceptance(current => replaceUnchanged(current, previous?.acceptance, ''))
       setOutput(current => replaceUnchanged(current, previous?.output, ''))
     }
-    const missing = new Set(recommendationSkills(item).unavailable.map(skill => skill.name))
     // Worked out from the current list, not inside the updater: the note must name what
-    // this click could not add, and an updater may run more than once.
-    const next = item.builtin ? [...skills] : []
-    const full = []
-    for (const skill of item.skills) {
-      if (missing.has(skill.name) || next.some(entry => entry.name === skill.name)) continue
-      if (next.length >= SKILL_SHORTLIST_MAX) full.push(skill.name)
-      else next.push({ name: skill.name, purpose: skill.purpose })
-    }
+    // this click could not add, and an updater may run more than once. A user entry keeps
+    // the Skills already picked too, like a built-in one, instead of clearing them.
+    const { next, full } = recommendationSkillPlan(item, skills, catalog)
     setSkills(next)
     setCrowdedOut(full)
     if (item.avatar) {
@@ -167,7 +157,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
     setError(failure?.message ?? String(failure))
     return false
   })
-  const activeUnavailable = activeRecommendation?.builtin !== true ? [] : recommendationSkills(activeRecommendation).unavailable
+  const activeUnavailable = activeRecommendation === undefined ? [] : recommendationSkills(activeRecommendation, catalog).unavailable
   // Once the user makes room and adds one by hand, it is no longer left out.
   const stillOut = crowdedOut.filter(name => !skills.some(item => item.name === name))
   const recommendationStatus = activeRecommendation?.builtin !== true ? null : h('div', {
@@ -245,7 +235,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
         h('span', { className: 'bt-field-label' }, t('Start with a preset')),
         h('div', null, recommendations.filter(item => item.builtin).map(item => {
           const applied = recommendationId === item.id
-          const unavailable = recommendationSkills(item).unavailable
+          const unavailable = recommendationSkills(item, catalog).unavailable
           return h('button', {
             key: item.id, type: 'button', className: 'bt-soft bt-soft-sm',
             'aria-label': t(item.label),
@@ -273,7 +263,13 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
               'aria-label': `${t('Delete')} ${item.name}`,
               onClick: () => void removeEntry(item),
             }, t('Delete')))
-        }))) : null,
+        })),
+        // A user entry names its own Skills; one this profile does not serve is called out
+        // instead of disappearing when the entry is applied.
+        activeRecommendation?.builtin !== true && activeUnavailable.length > 0 ? h('p', { className: 'bt-note bt-danger', role: 'status' },
+          h('strong', null, t('Unavailable')), ' · ', t('Recommended Skills that this profile does not serve: {skills}', {
+            skills: activeUnavailable.map(skill => skill.name).join(', '),
+          })) : null) : null,
       presets.length > 0 ? h('label', { className: 'bt-field' },
         h('span', { className: 'bt-field-label' }, t('Agent preset')),
         h('select', {
