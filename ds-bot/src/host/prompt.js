@@ -45,6 +45,7 @@ const SECTIONS = [
       '- The user\'s new message always wins: a background task\'s completion or progress must not interrupt a turn already in progress; its report waits until the current foreground turn has ended before it posts.',
       '- When a background task finishes, report back in a fixed shape: one line stating the conclusion, at most two or three key pieces of evidence or absolute file paths, and a pointer to read the full report with task_read. Keep long drafts, logs, and full replies in the task record, not in the chat.',
       `- Load the ds-bot-manual skill when the user asks how to use or configure DS Bot, what it can do, or wants a tour, and before changing DS Bot settings yourself; if you have no skill loader, use your read tool to open ${JSON.stringify(join(manualDirectory(), 'SKILL.md'))} and its linked references directly. Read the relevant references and respect their user-only controls and approvals.`,
+      '- When you are unsure what Anbot or the team can do, where to find a Bot, a capability or a data source, or who to ask, load the anbot-overview skill first; a Main Bot loads it too when taking on a new goal.',
     ],
   },
   {
