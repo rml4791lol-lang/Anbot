@@ -26,6 +26,20 @@ test('a professional Bot’s Session is offered no ask_user; a Main Bot keeps it
   assert.equal(host.rt.state.questions.writer, undefined)
 })
 
+test('a professional Bot may show a result but not a card the user must answer', async (t) => {
+  const host = await startTicketHost(t, { state: team() })
+  // A display view is a result: it goes on screen and waits for no one.
+  assert.equal(await host.tool('show_view', { title: 'Result', view: { type: 'text', text: '12 tests passed' } }, 'writer'), 'The view is on screen.')
+  // A choice, a form or a confirmation waits for the user, so it is refused before a card exists.
+  for (const view of [{ type: 'confirm', id: 'go' }, { type: 'options', id: 'pick', options: [{ label: 'A' }] }]) {
+    await assert.rejects(host.tool('show_view', { title: 'Answer this', view }, 'writer'), /A professional Bot shows results, not a card the user must answer/)
+    assert.equal(host.rt.state.views.writer, undefined)
+  }
+  // A Main Bot still shows the interactive card.
+  assert.match(await host.tool('show_view', { title: 'Proceed?', view: { type: 'confirm', id: 'go' } }, 'lead'), /The view is on screen/)
+  assert.equal(host.rt.state.views.lead.view.type, 'confirm')
+})
+
 test('work is not handed to a professional Bot as a reply meant for the user', async (t) => {
   const host = await startTicketHost(t, { state: team() })
   const answer = await host.tool('delegate_work', { to: 'Writer', goal: GOAL, deliver_to: 'user' }, 'lead')

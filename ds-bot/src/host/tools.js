@@ -17,7 +17,7 @@ import { ownChatSessions, threadCurrentOfPart } from './threads.js'
 import { mentionSpans } from '../shared/mentions.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { plainToolSchema } from './tool-schema.js'
-import { PROFESSIONAL_ASK_REFUSAL, deliverToUserRefusal } from './professional-bot.js'
+import { PROFESSIONAL_ASK_REFUSAL, PROFESSIONAL_VIEW_REFUSAL, deliverToUserRefusal } from './professional-bot.js'
 import { viewCardText } from './parts.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
 import { BUILTIN_PACKS, install as installBuiltinPacks } from './builtin-packs.js'
@@ -1847,6 +1847,9 @@ export function install(rt) {
       if (owner === undefined && !rt.chatOwners.has(id)) return `Only Bots on the team can use show_view. Use ${BLOCKING_QUESTION_TOOL} if it is available in this session, or ask the user in your reply.`
       const checked = checkShownView(args.title, args.view)
       if (checked.error !== undefined) return checked.error
+      // A professional Bot never talks with the user (ADR-018): it may show a
+      // result, but not a card that waits for the user's answer.
+      if (checked.interactive && rt.isProfessionalBot?.(rt.selfOf(id))) refuse(PROFESSIONAL_VIEW_REFUSAL)
       const title = checked.title
       const view = checked.view
       if (owner !== undefined && args.report_issue !== undefined) return 'Issue reports only work in your own chat.'

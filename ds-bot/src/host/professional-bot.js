@@ -7,6 +7,10 @@ import { tierOf } from '../shared/left-column.js'
 // What a professional Bot is told when it reaches for a tool that asks the user.
 export const PROFESSIONAL_ASK_REFUSAL = 'A professional Bot does not ask the user. Ask the Bot that assigned this work, or put the question in your reply.'
 
+// What it is told when it shows a card only the user could answer. Display views
+// (a chart, a table, a number, a sandbox) are results and stay open to it.
+export const PROFESSIONAL_VIEW_REFUSAL = 'A professional Bot shows results, not a card the user must answer. Put the question in your reply to the Bot that assigned this work.'
+
 // What a Bot is told that tries to make a professional Bot answer the user directly.
 export const deliverToUserRefusal = (target) => `Not sent: ${target.name} is a professional Bot and does not talk with the user. Delegate the work with deliver_to "me" and pass the result on yourself.`
 
