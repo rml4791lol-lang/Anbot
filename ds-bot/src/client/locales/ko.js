@@ -3408,7 +3408,7 @@ export const KO = {
   'Showing the latest {count} of {total} missed turns.': '최근 {total}개의 누락 턴 중 {count}개 표시.',
   'No skill loaded': '불러온 스킬 없음',
   'Proficiency': '숙련도',
-  'Used {count}': '{count}회 사용',
+  'Used {count} times': '{count}회 사용',
   'missed {count}': '{count}회 누락',
   'never offered {count}': '{count}회 한 번도 제공되지 않음',
   '{count} of {min} judged': '판정 {count}/{min}',
