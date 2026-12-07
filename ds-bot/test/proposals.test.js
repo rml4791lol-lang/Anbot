@@ -402,12 +402,15 @@ test('a working folder of its own is the user’s to approve: it is on the card 
   t.after(stop)
   const folder = mkdtempSync(join(tmpdir(), 'ds-bot-proposal-folder-'))
   t.after(() => rmSync(folder, { recursive: true, force: true }))
+  // native: on Windows the JavaScript realpath keeps the short form of a user name that the
+  // host's own resolution expands.
+  const real = realpathSync.native(folder)
   await tool('propose_bot', { ...DRAFT, work_dir: folder })
   const { id, record } = only(state().proposals)
-  assert.equal(record.workDir, realpathSync(folder))
+  assert.equal(record.workDir, real)
   const agreed = await call('proposal-agree', { id })
   assert.equal(agreed.ok, true, JSON.stringify(agreed))
-  assert.equal(state().bots[agreed.value.botId].workDir, realpathSync(folder))
+  assert.equal(state().bots[agreed.value.botId].workDir, real)
 })
 
 test('a name taken between propose and agree is said on the record; agreeing then creates nothing', async (t) => {
