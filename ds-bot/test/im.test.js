@@ -80,7 +80,9 @@ const fakeAdapter = ({ buttons = true, quote = false } = {}) => {
 
 const TEAM = () => ({
   version: 1,
-  mainBotIds: ['a'],
+  // These tests drive the IM machinery: both members answer the user's group lines,
+  // and a user's line calls Main Bots only (ADR-018).
+  mainBotIds: ['a', 'b'],
   bots: {
     a: { id: 'a', name: 'Chief', role: 'Boss', sessionId: 'a', createdAt: 1 },
     b: { id: 'b', name: 'Writer', role: 'Write', sessionId: 'b', createdAt: 2 },

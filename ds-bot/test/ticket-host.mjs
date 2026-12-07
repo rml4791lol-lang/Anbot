@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { join } from 'node:path'
 import { createRuntime } from '../index.js'
 import { fakeApproval, fakeContext } from './fake-ctx.js'
+import { afterRound } from './relay-rows.js'
 import { removeHome } from './tmp-home.mjs'
 
 // The tools the test profile serves outside the team's own.
@@ -178,7 +179,18 @@ export async function startTicketHost(t, { state, files, approval = 'allowed-onc
     while (!check() && Date.now() < until) await delay(10)
     if (!check()) throw new Error('condition not reached')
   }
+  // The user's message in a group chat, and the round it starts. The round runs on
+  // after the relay call returns; `read()` gives its result once the group is quiet.
+  const round = (sessionId, text) => {
+    emit(sessionId, 'user/message', { content: textBlock(text), source: { kind: 'user' } })
+    const stop = new AbortController()
+    let result
+    void tool('group_relay', {}, sessionId, { callId: `relay-${++seq}`, signal: stop.signal })
+      .then(value => afterRound(rt, sessionId, value))
+      .then((value) => { result = value }, () => {})
+    return { read: () => result, stop: () => { stop.abort(); rt.stopRoomRound?.(rt.roomOf(sessionId)?.id ?? sessionId) } }
+  }
   // Loading once fills the Session-owner indexes the host filters events by.
   await tool('list_bots', {}, 'anbot')
-  return { home, ctx, rt, agents, agentOf, registered, denied, emit, tool, call, guardFor, turns: taker, waitFor }
+  return { home, ctx, rt, agents, agentOf, registered, denied, emit, tool, call, guardFor, turns: taker, waitFor, round }
 }
