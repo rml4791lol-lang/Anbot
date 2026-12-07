@@ -11,9 +11,11 @@ import { dump, load } from 'js-yaml'
 const BASE_ENGINE = '@deepseek-ai/dsh-workflow-ptc'
 const ENGINE_PLUGIN = 'ds-bot/workflow-engine'
 const SWITCHES = ['journal', 'resume', 'escalate', 'holes', 'world', 'report', 'budget']
+// A capability opens with the slice that ships it: `budget` did with #74.
+const OPEN = new Set(['budget'])
 
 export function engineRow() {
-  return { id: 'workflow-engine', name: ENGINE_PLUGIN, config: Object.fromEntries(SWITCHES.map(name => [name, false])) }
+  return { id: 'workflow-engine', name: ENGINE_PLUGIN, config: Object.fromEntries(SWITCHES.map(name => [name, OPEN.has(name)])) }
 }
 
 const presetsDir = (harness) => {

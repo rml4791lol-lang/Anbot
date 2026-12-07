@@ -9,6 +9,7 @@ import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO
 import { currentColor, isColor, normalize, unquote } from './text.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
 import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.js'
+import { cleanBudget } from './workflow-budget.js'
 import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
@@ -672,6 +673,11 @@ export function install(rt) {
     if (patch.private !== undefined && actorId !== undefined) {
       throw new Error(`Only the user can make ${bot.name} private or open`)
     }
+    // The budget is the user's hold on what a Bot's temporary workflows may spend, so a Bot
+    // does not raise it itself.
+    if (patch.workflowBudget !== undefined && actorId !== undefined) {
+      throw new Error(`Only the user can set the default workflow budget of ${bot.name}`)
+    }
     if ((patch.section !== undefined || patch.sectionId !== undefined) && actorId !== undefined && !rt.isMain(actorId)) {
       throw new Error(`Only the user or a Main Bot can move ${bot.name} between sidebar sections`)
     }
@@ -744,6 +750,15 @@ export function install(rt) {
     const moving = patch.workDir !== undefined
     const workDir = moving ? await rt.cleanWorkDir(patch.workDir ?? '') : undefined
     const extraDirs = patch.extraDirs === undefined ? undefined : await rt.cleanExtraDirs(patch.extraDirs ?? [])
+    // Read before anything is written, so a malformed budget leaves the Bot as it was. It is
+    // the default ceiling of the temporary workflows this Bot starts; null removes it, and a
+    // patch that leaves the field out keeps the saved value.
+    const workflowBudget = patch.workflowBudget === undefined || patch.workflowBudget === null
+      ? patch.workflowBudget
+      : cleanBudget(patch.workflowBudget)
+    if (patch.workflowBudget !== undefined && patch.workflowBudget !== null && workflowBudget === undefined) {
+      throw Object.assign(new Error('A workflow budget is a whole number of tokens above zero'), { code: 'bot/invalid' })
+    }
     const flag = patch.private === undefined ? undefined : patch.private === true
     await rt.checkPrivacyChange(bot, { flag, moving, workDir, extraDirs })
     if (skillShortlist !== undefined && skillShortlist !== null) {
@@ -851,6 +866,8 @@ export function install(rt) {
     }
     if (flag === true) bot.private = true
     else if (flag === false) delete bot.private
+    if (workflowBudget === null) delete bot.workflowBudget
+    else if (workflowBudget !== undefined) bot.workflowBudget = workflowBudget
     if (patch.section !== undefined || patch.sectionId !== undefined) {
       const nextSecId = id === state.mainBotIds[0] ? null : resolveSectionInput({ section: patch.section, sectionId: patch.sectionId })
       if (nextSecId === null || nextSecId === undefined) delete bot.sectionId

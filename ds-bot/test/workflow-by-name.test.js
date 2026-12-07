@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { removeHome } from './tmp-home.mjs'
 import { fakeContext } from './fake-ctx.js'
 import { install } from '../src/host/workflow-runs.js'
-import { definitionParams, formatDefinition, parseDefinition, prepareArgs, removeDefinition, saveDefinition } from '../src/host/workflow-definitions.js'
+import { definitionParams, formatDefinition, parseDefinition, prepareArgs, readDefinition, removeDefinition, saveDefinition } from '../src/host/workflow-definitions.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 const startEvent = (runId, seq, time, extra = {}) => ({ type: 'tool-workflow/run-start', seq, time, data: { runId, name: 'survey', ...extra } })
@@ -375,4 +375,46 @@ test('a rerun keeps the input that run used, not the definition it came from', a
   assert.equal(row.definitionId, 'one')
   assert.equal(row.definitionHash, 'h'.repeat(64))
   assert.equal(row.by, 'user')
+})
+
+test('a run by name carries its definition\'s budget, and a rerun reads the definition again', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-'))
+  const teamDir = join(home, 'team')
+  t.after(() => removeHome(home))
+  const file = writeWorkflow(join(teamDir, '.anbot', 'workflows'), 'survey', { name: 'Survey', description: 'Read two notes', budget: 50_000 }, 'return 1')
+  place([file])
+  // The Bot's default is for scripts without a definition; it never stands in for one.
+  const f = fixture({ home, teamDir, bot: { workflowBudget: 9_000 }, logs: { chat: [runEnd('run-1', 'completed', 9000)] } })
+  await tick()
+  await f.rt.workflowMount({ botId: 'bot', name: 'Survey', mode: 'catalog' })
+  assert.equal((await f.decideRun({ name: 'workflow_run', callId: 'c1', agent: f.agent('chat'), arguments: { name: 'Survey' } })).kind, 'ask')
+  assert.equal(f.rt.workflowRunCallDetail('chat', 'c1').workflow.budget, 50_000)
+  await f.rt.workflowRunTool({ name: 'Survey' }, { agent: f.agent('chat'), callId: 'c2' })
+  await tick(120)
+  const row = f.state.workflow.runs[0]
+  assert.deepEqual([row.name, row.budget, row.limit], ['Survey', 50_000, undefined])
+  const view = await f.rt.workflowRunView(row.id)
+  assert.deepEqual([view.budget, view.limit, view.used], [50_000, 50_000, 0])
+  // The header is read when a run starts, so an edit before it takes effect on that run.
+  writeFileSync(file.path, header({ name: 'Survey', description: 'Read two notes', budget: 80_000 }, 'return 1'))
+  await f.rt.workflowMount({ botId: 'bot', name: 'Survey', mode: 'catalog' })
+  const rerun = await f.rt.workflowRunAgain({ definitionId: 'survey', botId: 'bot', source: 'project' })
+  await tick(120)
+  assert.equal(f.state.workflow.runs.find(entry => entry.id === rerun.id).budget, 80_000)
+  // A budget named for one run is that run's alone; the file keeps its own.
+  const custom = await f.rt.workflowRunAgain({ definitionId: 'survey', botId: 'bot', source: 'project', budget: 7_000 })
+  await tick(120)
+  assert.equal(f.state.workflow.runs.find(entry => entry.id === custom.id).budget, 7_000)
+  assert.equal(readDefinition(join(teamDir, '.anbot', 'workflows'), 'survey').budget, 80_000)
+  // A definition without a budget gives its runs none, the Bot's default notwithstanding.
+  writeFileSync(file.path, header({ name: 'Survey', description: 'Read two notes' }, 'return 1'))
+  await f.rt.workflowMount({ botId: 'bot', name: 'Survey', mode: 'catalog' })
+  const plain = await f.rt.workflowRunAgain({ definitionId: 'survey', botId: 'bot', source: 'project' })
+  await tick(120)
+  assert.equal(f.state.workflow.runs.find(entry => entry.id === plain.id).budget, undefined)
+  // A saved run hands the definition the budget it ran under.
+  const saved = await f.rt.workflowRunAgain({ definitionId: 'survey', botId: 'bot', source: 'project', budget: 60_000 })
+  await tick(120)
+  const kept = await f.rt.workflowRunSave({ runId: saved.id, name: 'Budgeted survey' })
+  assert.equal(kept.definition.budget, 60_000)
 })

@@ -105,8 +105,9 @@ test('the overlay restates the real standard preset with exactly one engine row'
   assert.equal(engines.length, 1)
   assert.equal(engines[0].name, 'ds-bot/workflow-engine')
   assert.equal(engines[0].id, 'workflow-engine')
+  // A capability opens with the slice that ships it: `budget` did with #74. The others wait.
   assert.deepEqual(engines[0].config, {
-    journal: false, resume: false, escalate: false, holes: false, world: false, report: false, budget: false,
+    journal: false, resume: false, escalate: false, holes: false, world: false, report: false, budget: true,
   })
   // The base engine is not mounted anywhere else in the preset.
   assert.equal(JSON.stringify(standard.config.plugins).includes('@deepseek-ai/dsh-workflow-ptc'), false)

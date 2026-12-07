@@ -39,11 +39,17 @@ async function mount(element) {
   document.body.append(container)
   const root = createRoot(container)
   await act(async () => { root.render(element) })
+  const setValue = (node, value) => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(node, value)
+    node.dispatchEvent(new window.Event('input', { bubbles: true }))
+  }
   return {
     container,
     $: selector => container.querySelector(selector),
     $$: selector => [...container.querySelectorAll(selector)],
     click: node => act(async () => { node.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) }),
+    type: (node, value) => act(async () => { setValue(node, value) }),
+    blur: node => act(async () => { node.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true })) }),
     render: next => act(async () => { root.render(next) }),
     unmount: () => act(async () => { root.unmount(); container.remove() }),
   }
@@ -243,10 +249,54 @@ test('the run detail names the definition source and hash, and the input the run
   assert.equal(view.$('.bt-rp-code').textContent, 'return 1')
 })
 
+test('the workflows card saves the Bot default budget on blur, refuses a non-count, and clears it when empty', async (t) => {
+  const writes = []
+  const bot = { ...platform, workflowBudget: 50_000 }
+  const view = await mount(h(BotWorkflowsCard, {
+    bot, actions: { updateBot: (id, patch) => writes.push([id, patch]) },
+    run: promise => Promise.resolve(promise).then(() => true, () => false), Card,
+  }))
+  t.after(view.unmount)
+  await settle()
+  const field = view.$('.bt-wf-budget-input')
+  assert.equal(field.value, '50000')
+  await view.type(field, '120000')
+  await view.blur(field)
+  assert.deepEqual(writes, [['a', { workflowBudget: 120_000 }]])
+  // A value that is not a whole count is refused in place and nothing is written.
+  await view.type(field, '1.5')
+  await view.blur(field)
+  assert.equal(writes.length, 1)
+  assert.equal(field.getAttribute('aria-invalid'), 'true')
+  // Empty means no default at all.
+  await view.type(field, '')
+  await view.blur(field)
+  assert.deepEqual(writes.at(-1), ['a', { workflowBudget: null }])
+})
+
+test('Escape puts the saved budget back instead of saving the draft', async (t) => {
+  const writes = []
+  const bot = { ...platform, workflowBudget: 50_000 }
+  const view = await mount(h(BotWorkflowsCard, {
+    bot, actions: { updateBot: (id, patch) => writes.push([id, patch]) },
+    run: promise => Promise.resolve(promise).then(() => true, () => false), Card,
+  }))
+  t.after(view.unmount)
+  await settle()
+  const field = view.$('.bt-wf-budget-input')
+  field.focus()
+  await view.type(field, '120000')
+  await act(async () => {
+    field.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  })
+  assert.deepEqual(writes, [])
+  assert.equal(field.value, '50000')
+})
+
 test('the client wires the mounting card, the confirmation card and the styles', () => {
   const read = name => readFileSync(new URL(`../src/client/${name}`, import.meta.url), 'utf8')
   const settings = read('bot-settings.js')
-  assert.match(settings, /h\(BotCapabilitiesCard, \{ bot, roster, actions, run, Card \}\),\s+h\(BotWorkflowsCard, \{ bot, run, Card \}\)/)
+  assert.match(settings, /h\(BotCapabilitiesCard, \{ bot, roster, actions, run, Card \}\),\s+h\(BotWorkflowsCard, \{ bot, run, actions, Card \}\)/)
   const cells = read('cells.js')
   assert.match(cells, /case 'workflow_run':\s+return h\(WorkflowRunReviewCell/)
   const index = read('index.js')
