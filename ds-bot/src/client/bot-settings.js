@@ -17,6 +17,7 @@ import { SKILL_SHORTLIST_MAX, skillPurpose } from './bot-draft.js'
 import { SPRING_SHAPE, SPRING_TAP, spring, useGlide, useLinger } from './motion.js'
 import { t } from './i18n.js'
 import { ApprovalSettings } from './approval-settings.js'
+import { AdvisorCard } from './advisor.js'
 
 // Settings save on blur or Enter, with no Save button; Escape puts the
 // saved value back. A required field never saves empty. Where the field sits in a page
@@ -372,6 +373,7 @@ export function BotSettingsForm({ bot, roster, actions, run }) {
       h('div', { className: 'bt-set-row bt-bs-row' },
         h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, t('Model')), h('span', { className: 'bt-set-hint' }, modelHint(bot, roster))),
         h(ModelMenu, { bot, roster, actions, run }))),
+    h(AdvisorCard, { bot, roster, actions, run, Card }),
     h(PermissionCard, { bot, roster, actions, run }),
     h(Card, { title: t('Working folder') },
       h('div', { className: 'bt-set-row bt-bs-row' },

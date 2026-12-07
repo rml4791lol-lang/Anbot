@@ -3,7 +3,7 @@
 // session as it stands and grows as steps arrive; a replay can also run it from the first turn.
 // A star's colour says what kind of place it is; its marks say how the visit went.
 // Colours are read from the plugin's --bt-* tokens at every draw, so a theme change needs a redraw.
-import { beatsOf } from '../shared/star-model.js'
+import { beatsOf, promptLabelOf } from '../shared/star-model.js'
 
 // Bands are layers: what the agent looked up above the trunk, what it touched under it.
 // Above the trunk is what the agent consults and arranges; under it, what it does to the workspace.
@@ -432,11 +432,27 @@ export function mountStarTree(host, initial, { onSelect, onHover, onState, onSte
       setFont(400, 13)
       const number = ctx.measureText(`${turn.n} `).width
       const room = Math.max(40, (next ? xAt(next.gi) : state.W - RIGHT) - x - 24 - number)
-      const text = fitText(short(turn.prompt?.text ?? '', 44), room)
+      const text = fitText(short(promptLabelOf(turn, t), 44), room)
       const textWidth = ctx.measureText(text).width
       label(`${turn.n}`, x + 11, y, solid(c.accent, 1), 600, 12)
       label(text, x + 11 + number, y, solid(c.ink, current || hot ? 1 : 0.86), current || hot ? 500 : 400, 13)
       turn.hitAsk = { x: x - 11, y: under ? at + 8 : at - 28, w: 22 + number + textWidth, h: 20 }
+      // A four-point star by the request of a turn an advisor looked at: hollow while a
+      // note is unadopted, filled once all are. It belongs to the same turn card.
+      const opinions = Array.isArray(turn.opinions) ? turn.opinions : []
+      if (opinions.length > 0) {
+        const total = opinions.reduce((count, opinion) => count + (Number(opinion.count) || 0), 0)
+        const adopted = opinions.reduce((count, opinion) => count + (Array.isArray(opinion.adopted) ? opinion.adopted.length : 0), 0)
+        const sparkX = x - 6
+        const sparkY = under ? at - 27 : at + 23
+        path(ctx, sparkle(sparkX, sparkY, 6), true)
+        ctx.fillStyle = total > 0 && adopted >= total ? solid(c.accent, 1) : solid(c.main, 1)
+        ctx.fill()
+        ctx.strokeStyle = solid(c.accent, 1)
+        ctx.lineWidth = 1.4
+        ctx.stroke()
+        turn.hitSpark = { x: sparkX - 8, y: sparkY - 8, w: 16, h: 16 }
+      }
       const last = turn.steps.at(-1)
       if (turn.state !== 'open' && last && p >= last.gi + 1 && turn.report) {
         const lastAt = yAt(xAt(last.gi))
@@ -660,7 +676,7 @@ export function mountStarTree(host, initial, { onSelect, onHover, onState, onSte
       const first = turn.steps[0]
       if (!first || state.p < first.gi) break
       if (Math.hypot(px - L.xAt(first.gi), py - L.yAt(L.xAt(first.gi))) <= 10) return { type: 'turn', id: index }
-      if (inside(turn.hitAsk, px, py) || inside(turn.hitSay, px, py)) return { type: 'turn', id: index }
+      if (inside(turn.hitAsk, px, py) || inside(turn.hitSay, px, py) || inside(turn.hitSpark, px, py)) return { type: 'turn', id: index }
     }
     if (Math.abs(py - L.yAt(px)) <= 9) {
       for (let index = reached(); index >= 0; index -= 1) {

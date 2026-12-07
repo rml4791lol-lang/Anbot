@@ -5,7 +5,7 @@
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { language, t } from './i18n.js'
 import { ChevronDownIcon, ChevronRightIcon, CloseIcon, PauseIcon, ResumeIcon } from './icons.js'
-import { KINDS, argsOf, clock, mapOf, ms, outcomeOf, outcomeOfStep, verbOf, whatOfStep, whyLabel, whyOf } from '../shared/star-model.js'
+import { KINDS, argsOf, clock, mapOf, ms, outcomeOf, outcomeOfStep, promptLabelOf, verbOf, whatOfStep, whyLabel, whyOf } from '../shared/star-model.js'
 import { mergeEvents, traceOf } from '../shared/star-trace.js'
 import { mountStarTree } from './star-view.js'
 
@@ -139,7 +139,7 @@ function TurnCard({ turn, onClose, onStar, onFrom }) {
     h('header', { className: 'bt-sm-side-head' },
       h('span', null, t('Turn {n} · {clock}', { n: turn.n, clock: clock(turn.start) })),
       h('button', { type: 'button', className: 'bt-sm-round', 'data-close': true, 'aria-label': t('Close'), title: t('Close'), onClick: onClose }, h(CloseIcon))),
-    h('h2', { className: 'bt-sm-side-title' }, turn.prompt?.text ?? t('This turn recorded no request')),
+    h('h2', { className: 'bt-sm-side-title' }, promptLabelOf(turn, t)),
     h('p', { className: 'bt-sm-side-meta' },
       t('{steps} steps · {places} places', { steps: turn.steps.length, places: stars.length }),
       written ? ` · ${plural(written, '{count} file changed', '{count} files changed')}` : '',
@@ -358,9 +358,9 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
       h('div', { className: 'bt-sm-map', ref: mapRef, role: 'region', 'aria-label': t('Star map') }),
       !steps.length ? h('p', { className: 'bt-sm-empty' }, live ? t('Waiting for this session to start') : t('This session left no steps')) : null,
       h('section', { id: 'bt-sm-list', className: 'bt-sm-list', ref: listRef, hidden: !listOpen, 'aria-label': t('Steps: why, what, outcome') },
-        h('div', { className: 'bt-sm-row-head' }, h('b', null, t('Turn {n}', { n: model.trace.turns[headTurn]?.n ?? 1 }), ' · '), h('span', null, head(model.trace.turns[headTurn]?.prompt?.text ?? '', 70))),
+        h('div', { className: 'bt-sm-row-head' }, h('b', null, t('Turn {n}', { n: model.trace.turns[headTurn]?.n ?? 1 }), ' · '), h('span', null, head(model.trace.turns[headTurn] === undefined ? '' : promptLabelOf(model.trace.turns[headTurn], t), 70))),
         h('ol', { className: 'bt-sm-groups', onScroll: syncHead }, model.trace.turns.map(turn => h('li', { className: 'bt-sm-group', key: turn.index, 'data-turn': turn.index },
-          h('div', { className: 'bt-sm-row-turn' }, h('b', null, t('Turn {n}', { n: turn.n })), h('span', null, head(turn.prompt?.text ?? '', 70))),
+          h('div', { className: 'bt-sm-row-turn' }, h('b', null, t('Turn {n}', { n: turn.n })), h('span', null, head(promptLabelOf(turn, t), 70))),
           h('ol', { className: 'bt-sm-rows' }, turn.steps.map(step => {
             const rowOut = outcomeOfStep(step, t)
             const why = whyOf(step).text
