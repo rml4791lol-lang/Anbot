@@ -5,12 +5,17 @@
 import { ownChatSessions } from './threads.js'
 import { mkdir, realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { unquote } from './text.js'
 
 const PICK_TIMEOUT_MS = 10 * 60_000
 
-export const within = (inner, outer) => inner === outer || inner.startsWith(outer.endsWith(sep) ? outer : outer + sep)
+// Whether `inner` is `outer` or lies inside it, with the separator of `platform`. The
+// trust test also compares Windows paths from a POSIX host, so the separator is named.
+export const within = (inner, outer, platform = process.platform) => {
+  const separator = platform === 'win32' ? '\\' : '/'
+  return inner === outer || inner.startsWith(outer.endsWith(separator) ? outer : outer + separator)
+}
 
 const expandHome = text => (text === '~' ? homedir() : /^~[\\/]/.test(text) ? join(homedir(), text.slice(2)) : text)
 
