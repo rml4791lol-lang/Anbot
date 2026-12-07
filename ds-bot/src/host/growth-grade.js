@@ -7,7 +7,9 @@
 // minimum samples. Downgrades look at the upper bound over real evidence plus the
 // start's pseudo-counts, move one grade at a time, and need the next grade's
 // minimum real samples. The combined grade is the lower of the weighted bound
-// (0.6 completion, 0.4 fit) and the weaker dimension's grade plus one.
+// (0.6 completion, 0.4 fit) and the weaker dimension's grade plus one. The grade also
+// names the dimension that holds it down (`cappedBy`) whenever that is what the evidence
+// in the window proves now, not only at the moment the grade last changed.
 
 export const GRADES = Object.freeze(['F', 'E', 'D', 'C', 'B', 'A'])
 export const LINES = Object.freeze({ E: 0.50, D: 0.60, C: 0.70, B: 0.80, A: 0.90 })
@@ -153,16 +155,17 @@ export function replayGrade({ start = 'F', points = [], now = Date.now() } = {})
     const fit = counts.fit
     const applicable = [completion.samples, fit.samples].filter(samples => samples > 0)
     const samples = applicable.length > 0 ? Math.min(...applicable) : 0
-    if (upgrade) {
-      const lower = lowerTarget(completion, fit)
-      if (INDEX[lower.letter] > INDEX[letter]) {
-        const before = letter
-        letter = lower.letter
-        cappedBy = lower.cappedBy
-        changes.push({ at, from: before, to: letter })
-        return
-      }
+    const lower = lowerTarget(completion, fit)
+    if (upgrade && INDEX[lower.letter] > INDEX[letter]) {
+      const before = letter
+      letter = lower.letter
+      cappedBy = lower.cappedBy
+      changes.push({ at, from: before, to: letter })
+      return
     }
+    // The reason follows the evidence while the grade is the one the lower bounds prove,
+    // so a grade that the weaker dimension holds down names it however long ago it changed.
+    if (lower.letter === letter) cappedBy = lower.cappedBy
     const below = letter === 'F' ? undefined : GRADES[INDEX[letter] - 1]
     if (below === undefined || samples < MIN_SAMPLES[below]) return
     const upper = upperTarget(completion, fit, pseudo)
