@@ -50,13 +50,79 @@ const clipped = (value, max) => {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
 // Only the last path segment reaches the snapshot; a directory name is enough to tell
-// folders apart and a full path is never needed.
+// folders apart and a full path is never needed. A path starts after any punctuation
+// (CJK included) or space, may contain spaces, and a relative path counts with two or
+// more separators. A slash surrounded by spaces separates prose, not path segments.
 const folderName = (value) => {
   const text = oneLine(value).replace(/[\\/]+$/u, '')
   return oneLine(text.split(/[\\/]/u).pop() ?? '')
 }
-const PATH_TOKEN = /(^|[\s"'`([{<:=,;|])((?:~(?:[\w.-]*)[\\/]|\/|[A-Za-z]:[\\/]|\.{1,2}[\\/])[^\s"'`<>()[\]{},;|]*)/gu
-const safeText = value => oneLine(value).replace(PATH_TOKEN, (_match, before, path) => `${before}${folderName(path) || '[path]'}`)
+const TOKEN_CHAR = /[A-Za-z0-9_.~\\/-]/u
+const PATH_STOP = /[\u2018-\u201f\u2026\u3000-\u303f\uff01\uff08\uff09\uff0c\uff1a\uff1b\uff1f"'`<>()[\]{},;|:]/u
+const DRIVE_PREFIX = /^[A-Za-z]:[\\/]/u
+const separators = text => (text.match(/[\\/]/gu) ?? []).length
+
+function pathEnd(text, start) {
+  let index = start
+  while (index < text.length) {
+    const char = text[index]
+    if (PATH_STOP.test(char)) break
+    if (char === ' ') {
+      let next = index
+      while (text[next] === ' ') next += 1
+      if (text[next] === '/' || text[next] === '\\') break
+    }
+    index += 1
+  }
+  return index
+}
+
+function tokenEnd(text, start) {
+  let index = start
+  while (index < text.length && text[index] !== ' ' && !PATH_STOP.test(text[index])) index += 1
+  return index
+}
+
+function redactPaths(text) {
+  let output = ''
+  let index = 0
+  while (index < text.length) {
+    const boundary = index === 0 || !TOKEN_CHAR.test(text[index - 1])
+    if (boundary && text[index] === '~' && text[index + 1] === '/') {
+      const end = pathEnd(text, index)
+      output += folderName(text.slice(index, end)) || '[path]'
+      index = end
+      continue
+    }
+    if (boundary && DRIVE_PREFIX.test(text.slice(index, index + 3))) {
+      const end = pathEnd(text, index + 3)
+      output += folderName(text.slice(index, end)) || '[path]'
+      index = end
+      continue
+    }
+    if (boundary && text[index] === '/' && text[index + 1] !== '/' && text[index + 1] !== ' ') {
+      const end = pathEnd(text, index + 1)
+      if (end > index + 1) {
+        output += folderName(text.slice(index, end)) || '[path]'
+        index = end
+        continue
+      }
+    }
+    if (boundary && text[index] !== '/' && text[index] !== '\\' && text[index] !== '~') {
+      const end = tokenEnd(text, index)
+      const token = text.slice(index, end)
+      if (separators(token) >= 2) {
+        output += folderName(token) || '[path]'
+        index = end
+        continue
+      }
+    }
+    output += text[index]
+    index += 1
+  }
+  return output
+}
+const safeText = value => redactPaths(oneLine(value))
 const shownText = (value, max) => clipped(safeText(value), max)
 const listNames = (value) => (Array.isArray(value) ? value.map(entry => safeText(entry?.name ?? entry)).filter(Boolean) : [])
 const stamp = at => (Number.isFinite(at) ? new Date(at).toISOString() : undefined)
