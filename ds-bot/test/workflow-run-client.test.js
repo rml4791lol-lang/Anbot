@@ -17,24 +17,31 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { RunCard, WorkflowReviewCell, RUN_CSS, cardWidth, fromNode, fmtCount, memberLook, memberNote, reasonLabel, runLabel, runNote, runTone, phaseLabel } = await import('../src/client/workflow-run.js')
+const { RunCard, WorkflowReviewCell, RUN_CSS, budgetOf, cardWidth, fromNode, fmtCount, memberLook, memberNote, readBudget, reasonLabel, runLabel, runNote, runTone, phaseLabel } = await import('../src/client/workflow-run.js')
 
-// Mounts one element; `click` is a user's click on a node found inside it.
+// Mounts one element; `click` is a user's click on a node found inside it, `type` what
+// the user leaves in a field.
 async function mount(element) {
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
   await act(async () => { root.render(element) })
+  const setValue = (node, value) => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(node, value)
+    node.dispatchEvent(new window.Event('input', { bubbles: true }))
+  }
   return {
     container,
     $: selector => container.querySelector(selector),
     $$: selector => [...container.querySelectorAll(selector)],
     click: node => act(async () => { node.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) }),
+    type: (node, value) => act(async () => { setValue(node, value) }),
     render: next => act(async () => { root.render(next) }),
     unmount: () => act(async () => { root.unmount(); container.remove() }),
   }
 }
 const textOf = node => node.textContent.replace(/\s+/g, ' ').trim()
+const texts = (view, selector) => view.$$(selector).map(textOf)
 
 // A run as the host describes it: three declared phases, the first done, the second
 // going with six subagents, the third not reached.
@@ -59,11 +66,15 @@ test('counts, states and reasons are worded from what is known', () => {
   assert.equal(runLabel({ status: 'failed' }), 'Workflow needs a look')
   assert.equal(runLabel({ status: 'interrupted' }), 'Workflow interrupted')
   assert.equal(runLabel({ status: 'cancelled' }), 'Workflow stopped')
-  assert.deepEqual(['running', 'completed', 'failed', 'interrupted'].map(runTone), ['green', 'green', 'red', ''])
+  assert.deepEqual(['running', 'completed', 'failed', 'interrupted'].map(status => runTone({ status })), ['green', 'green', 'red', ''])
+  // A run held at its budget is waiting for the user, and its dot wears the one color that says so.
+  assert.equal(runTone({ status: 'running', asking: { used: 50_200, limit: 50_000 } }), 'star')
+  assert.equal(runLabel({ status: 'running', phase: { index: 1, total: 3 }, asking: { used: 50_200, limit: 50_000 } }), 'Workflow waiting for you')
   assert.deepEqual(['pending', 'active', 'done', 'failed', 'interrupted'].map(phaseLabel), ['Not started', 'In progress', 'Done', 'Failed', 'Interrupted'])
   assert.equal(reasonLabel({ status: 'interrupted', reason: 'restarted' }), 'Anbot restarted while it ran')
   assert.equal(reasonLabel({ status: 'interrupted', reason: 'part-moved' }), 'The conversation moved on to a new part while it ran')
   assert.equal(reasonLabel({ status: 'cancelled' }), 'Stopped by the user')
+  assert.equal(reasonLabel({ status: 'cancelled', reason: 'budget' }), 'Stopped at the budget')
   assert.equal(reasonLabel({ status: 'failed' }), '')
   assert.deepEqual([{ state: 'completed', ms: 65_000 }, { state: 'running' }, { state: 'failed' }, { state: 'interrupted' }].map(memberNote), ['1m 5s', 'Now', 'Failed', 'Interrupted'])
 })
@@ -412,6 +423,157 @@ test('a start that was refused leaves one line; one that went ahead leaves the r
   assert.equal(view.container.childElementCount, 0)
 })
 
+// A budget is one bar and two numbers. What a field makes of a typed count: nothing, a
+// whole number above zero, or a refusal.
+const budgeted = extra => ({ ...running(), budget: 50_000, limit: 50_000, used: 34_300, ...extra })
+const atBudget = extra => budgeted({ used: 50_200, asking: { used: 50_200, limit: 50_000 }, ...extra })
+const line = (view, scope) => texts(view, `${scope} .bt-run-budget-line span`)
+
+test('a budget is used against the ceiling in force, colored from 80% and never past its end', () => {
+  assert.equal(budgetOf({}), null)
+  // Nothing measured is nothing shown: no number is estimated.
+  assert.equal(budgetOf({ budget: 50_000 }), null)
+  assert.equal(budgetOf({ budget: 50_000, used: 0 }).pct, 0)
+  assert.deepEqual([budgeted(), budgeted({ used: 40_000 }), budgeted({ used: 45_000 }), budgeted({ used: 99_999 })].map(budget => budgetOf(budget).tone), [undefined, 'warn', 'over', 'over'])
+  assert.equal(budgetOf(budgeted({ used: 99_999 })).pct, 100)
+  // A Continue raises the ceiling; the bar and its second number follow it.
+  assert.deepEqual(budgetOf(budgeted({ limit: 100_000, used: 58_400 })), { limit: 100_000, used: 58_400, pct: 58, tone: undefined })
+  assert.deepEqual(budgetOf(budgeted()).limit, 50_000)
+  assert.deepEqual(['', '  50000 ', '0', '-5', '1.5', '50k', '9007199254740992'].map(readBudget), [undefined, 50_000, null, null, null, null, null])
+})
+
+test('a card with a budget shows one bar; a card without one shows no bar and no number', async (t) => {
+  const open = await mount(h(RunCard, { run: budgeted(), bot, actions: {} }))
+  t.after(open.unmount)
+  assert.deepEqual(line(open, '.bt-swim-budget'), ['Used 34.3k', 'Budget 50k'])
+  assert.equal(open.$('.bt-run-budget-bar i').style.width, '69%')
+  assert.equal(open.$('.bt-run-budget').dataset.tone, undefined)
+  assert.equal(open.$('.bt-run').dataset.asking, undefined)
+  // The closed card carries the same bar under its one line.
+  const closed = await mount(h(RunCard, { run: budgeted({ used: 45_100 }), bot, actions: {}, open: false }))
+  t.after(closed.unmount)
+  assert.deepEqual(line(closed, '.bt-run-over'), ['Used 45.1k', 'Budget 50k'])
+  assert.equal(closed.$('.bt-run-over .bt-run-budget').dataset.tone, 'over')
+  assert.equal(textOf(closed.$('.bt-run-now')), 'Read · Phase 2 of 3')
+  const plain = await mount(h(RunCard, { run: running(), bot, actions: {} }))
+  t.after(plain.unmount)
+  assert.equal(plain.$('.bt-run-budget'), null)
+  assert.equal(plain.$('.bt-run-ask'), null)
+  const plainClosed = await mount(h(RunCard, { run: running(), bot, actions: {}, open: false }))
+  t.after(plainClosed.unmount)
+  assert.equal(plainClosed.$('.bt-run-budget'), null)
+})
+
+test('a run held at its budget waits for the user: Continue raises the ceiling, Stop ends it there', async (t) => {
+  const acts = []
+  const actions = { stopWorkflow: id => acts.push(['stop', id]), continueWorkflow: (id, release) => acts.push(['continue', id, release]) }
+  const open = await mount(h(RunCard, { run: atBudget(), bot, actions }))
+  t.after(open.unmount)
+  assert.equal(open.$('.bt-run').dataset.asking, 'true')
+  assert.equal(open.$('.bt-run-ask').inert, false)
+  assert.equal(textOf(open.$('.bt-swim-state')), 'Workflow waiting for you')
+  assert.equal(open.$('.bt-swim-state .bt-run-dot').dataset.tone, 'star')
+  assert.deepEqual(texts(open, '.bt-run-ask-q, .bt-run-ask-f'), ['The budget is used up. Continue?', 'No new subagent starts until you decide.'])
+  assert.deepEqual(line(open, '.bt-swim-budget'), ['Used 50.2k', 'Budget 50k'])
+  // The field says what Continue adds: one more budget unless the user leaves another count.
+  assert.equal(textOf(open.$('.bt-run-add')), '50000Token')
+  // While the question is open the footer's own Stop steps aside: one Stop on the card, and
+  // it asks first, as every Stop does.
+  assert.equal(open.$$('.bt-run-danger').length, 1)
+  assert.equal(open.$('.bt-swim-foot').childElementCount, 0)
+  await open.click(open.$('.bt-run-ask-go .bt-run-danger'))
+  assert.deepEqual(acts, [])
+  assert.equal(textOf(open.$('.bt-run-ask-go .bt-run-danger')), 'Confirm stop')
+  // A count that is not a whole number above zero is refused in place; nothing is sent.
+  await open.type(open.$('.bt-run-add input'), '1.5')
+  await open.click(open.$('.bt-run-ask-go .bt-send'))
+  assert.deepEqual(acts, [])
+  assert.equal(open.$('.bt-run-add').dataset.bad, 'true')
+  assert.equal(open.$('.bt-run-add input').getAttribute('aria-invalid'), 'true')
+  await open.type(open.$('.bt-run-add input'), '120000')
+  assert.equal(open.$('.bt-run-add').dataset.bad, undefined)
+  await open.click(open.$('.bt-run-ask-go .bt-send'))
+  assert.deepEqual(acts, [['continue', 'r1', 120_000]])
+  // Enter in the field continues as well; an empty field is one more budget.
+  await open.type(open.$('.bt-run-add input'), '')
+  await act(async () => { open.$('.bt-run-add input').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
+  assert.deepEqual(acts.at(-1), ['continue', 'r1', undefined])
+  // Stop, confirmed, ends the run where it stands.
+  await open.click(open.$('.bt-run-ask-go .bt-run-danger'))
+  assert.deepEqual(acts.at(-1), ['stop', 'r1'])
+  // Answered: the question folds away out of the keyboard's reach, the bar reads against
+  // the raised ceiling, and the footer has its Stop back.
+  await open.render(h(RunCard, { run: budgeted({ limit: 170_000, used: 58_400, reached: 1 }), bot, actions }))
+  assert.equal(open.$('.bt-run').dataset.asking, 'false')
+  assert.equal(open.$('.bt-run-ask').inert, true)
+  assert.deepEqual(line(open, '.bt-swim-budget'), ['Used 58.4k', 'Budget 170k'])
+  assert.equal(open.$('.bt-swim-foot .bt-run-danger') !== null, true)
+  // A narrow card asks the same way above its steps.
+  const narrow = await mount(h(RunCard, { run: atBudget(), bot, actions, narrow: true }))
+  t.after(narrow.unmount)
+  assert.equal(narrow.$('.bt-run').dataset.asking, 'true')
+  assert.equal(narrow.$('.bt-run-add input').value, '50000')
+  assert.equal(narrow.$$('.bt-stp-row').length, 7)
+})
+
+test('a closed card held at its budget says why it waits, and offers the two answers', async (t) => {
+  const acts = []
+  const actions = { stopWorkflow: id => acts.push(['stop', id]), continueWorkflow: (id, release) => acts.push(['continue', id, release]) }
+  const view = await mount(h(RunCard, { run: atBudget(), bot, actions, open: false }))
+  t.after(view.unmount)
+  assert.equal(textOf(view.$('.bt-run-state')), 'Workflow waiting for you')
+  assert.equal(view.$('.bt-run-state .bt-run-dot').dataset.tone, 'star')
+  assert.equal(textOf(view.$('.bt-run-now')), 'The budget is used up. Waiting for you')
+  assert.deepEqual(line(view, '.bt-run-over'), ['Used 50.2k', 'Budget 50k'])
+  assert.deepEqual(texts(view, '.bt-run-foot-acts button'), ['Stop', 'Continue'])
+  assert.equal(texts(view, '.bt-run-empty').includes('Workflow running in the background'), false)
+  // With no field to fill, Continue lets the engine start again under one more budget.
+  await view.click(view.$('.bt-run-foot-acts .bt-send'))
+  assert.deepEqual(acts, [['continue', 'r1', undefined]])
+  await view.click(view.$('.bt-run-foot-acts .bt-run-danger'))
+  await view.click(view.$('.bt-run-foot-acts .bt-run-danger'))
+  assert.deepEqual(acts.at(-1), ['stop', 'r1'])
+  // Each answer is offered only where its surface allows it.
+  const none = await mount(h(RunCard, { run: atBudget(), bot, actions: {}, open: false }))
+  t.after(none.unmount)
+  assert.equal(none.$('.bt-run-foot'), null)
+  const only = await mount(h(RunCard, { run: atBudget(), bot, actions: { continueWorkflow: () => {} }, open: false }))
+  t.after(only.unmount)
+  assert.deepEqual(texts(only, '.bt-run-foot-acts button'), ['Continue'])
+})
+
+test('a run stopped at its budget says the budget is why, and keeps its bar', async (t) => {
+  const base = running()
+  const stopped = { ...base, status: 'cancelled', reason: 'budget', phase: null, budget: 50_000, limit: 50_000, used: 50_200,
+    phases: [base.phases[0], { ...base.phases[1], state: 'interrupted', members: base.phases[1].members.map(one => (one.state === 'running' ? { ...one, state: 'completed' } : one)) }] }
+  const view = await mount(h(RunCard, { run: stopped, bot, actions: { workflowAgain: () => {}, dismissWorkflow: () => {} } }))
+  t.after(view.unmount)
+  assert.equal(textOf(view.$('.bt-swim-state')), 'Workflow stopped')
+  assert.deepEqual([...view.$('.bt-swim-arts').children].map(textOf), ['No files were produced', 'Stopped at the budget'])
+  assert.deepEqual(line(view, '.bt-swim-budget'), ['Used 50.2k', 'Budget 50k'])
+  assert.deepEqual(texts(view, '.bt-swim-foot button'), ['Run again', 'Dismiss run'])
+  // Nothing is asked of a run that ended.
+  assert.equal(view.$('.bt-run-ask'), null)
+  assert.equal(view.$('.bt-run').dataset.asking, undefined)
+  const closed = await mount(h(RunCard, { run: stopped, bot, actions: {}, open: false }))
+  t.after(closed.unmount)
+  assert.equal(textOf(closed.$('.bt-run-now')), 'Interrupted in “Read” · Stopped at the budget')
+  assert.deepEqual(line(closed, '.bt-run-over'), ['Used 50.2k', 'Budget 50k'])
+})
+
+test('a waiting card shows the budget the run will start under, from nothing used', async (t) => {
+  const approval = { ...approving.approvals[0], detail: { workflow: { budget: 50_000 } } }
+  const view = await mount(h(WorkflowReviewCell, { call: start, sessionId: 's1', useWork: useWork({ approvals: [approval] }), actions: {} }))
+  t.after(view.unmount)
+  assert.deepEqual(line(view, '.bt-run-review'), ['Used 0', 'Budget 50k'])
+  assert.equal(view.$('.bt-run-budget-bar i').style.width, '0%')
+  // The bar sits under the plan and above what the card offers.
+  assert.deepEqual([...view.$('.bt-run').children].map(node => node.className), ['bt-run-head', 'bt-run-desc', 'bt-run-plan', 'bt-run-budget', 'bt-run-foot'])
+  const plain = await mount(h(WorkflowReviewCell, { call: start, sessionId: 's1', useWork: useWork(approving), actions: {} }))
+  t.after(plain.unmount)
+  assert.equal(plain.$('.bt-run-budget'), null)
+})
+
 test('the chat draws a workflow start through the review card and names the work while it starts', () => {
   const cells = readFileSync(new URL('../src/client/cells.js', import.meta.url), 'utf8')
   assert.match(cells, /import \{ WorkflowReviewCell, WorkflowRunReviewCell \} from '\.\/workflow-run\.js'/)
@@ -424,4 +586,7 @@ test('the chat draws a workflow start through the review card and names the work
   const index = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
   assert.match(index, /shadow\('conversation\.chat\.node', \{ key: 'workflow-run', priority: BOT_PRIORITY, locale: 'chat', inject: face \}, WorkflowRunCell\)/)
   assert.match(index, /stopWorkflow: runId => call\('workflow-run-cancel', \{ runId \}\)/)
+  // Continue is wired in the app itself, not only in the card's tests: the card hides its
+  // Continue when it is given no action, so a missing wire removes the answer from the screen.
+  assert.match(index, /continueWorkflow: \(runId, release\) => call\('workflow-run-continue', \{ runId, \.\.\.\(release === undefined \? \{\} : \{ release \}\) \}\)/)
 })
