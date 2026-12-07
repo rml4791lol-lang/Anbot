@@ -61,7 +61,11 @@
 | skill ledger | 技能台账 | 每张交给一个 Bot 的工单一行：派活时的技能短名单快照、这张工单真正加载过的技能、派活人写的本该用的技能、漏了的技能和工单最后的状态；只记事实，不算法熟练度 | `state.skillLedger`；`skill-ledger { botId }` 只读接口（`ds-bot/src/host/channel.js`）；`missedSkills`（`ds-bot/src/host/skill-ledger.js`）；#84；这次做（#84） |
 | expected skills | 本该用的技能 | 派活人认为这张工单该用的技能名（`delegate_work` 的 `expect_skills`，宿主里的 `openWork` 参数 `expectSkills`）；没给就空，不判漏 | `ds-bot/src/host/tools.js`、`ds-bot/src/host/handoffs.js`；#84；这次做（#84） |
 | norms layer | 规范层 | 每类交付物什么叫完成、要什么证据、怎么评的规范库 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
-| unified data source | 统一数据源 | 记忆、术语、知识、文档共用的本地库；按 Anbot 自己的和每个项目的分层 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
+| unified data source | 统一数据源 | 记忆、术语、知识、文档共用的本地库；按 Anbot 自己的和每个项目的分层 | `docs/plans/2026-12-02-superagent-architecture.md` §5；`ds-bot/src/host/data-source.js`（`rt.dataSource` 的五个方法）；#82、#160；已有 |
+| library | 库 | 统一数据源在 `<Anbot 数据目录>/library/` 下的文件存储；一条记录一个带 frontmatter 的 `.md`，索引可重建 | `ds-bot/src/host/data-source/library.js`；`docs/plans/2026-12-05-unified-data-source.md` §2；#82；已有 |
+| scope | 作用域 | 一条记录属于哪里：`anbot`、`shared`、`project:<id>`；记忆另有 `team`、`bot:<id>`、`group:<id>`。读取从最具体到最宽：project → shared → anbot | `scopeOf`、`chainOf`（`ds-bot/src/host/data-source/record.js`、`library.js`）；设计 §3；已有 |
+| tombstone | 墓碑 | 删除记录不删文件，写 `deleted: true`、`deletedAt`、`deletedBy`；索引跳过它，合并时它胜过更旧的内容，除非有更晚的恢复 | `mergeRecords`、`put`（`ds-bot/src/host/data-source/merge.js`、`library.js`）；设计 §5；已有 |
+| knowledge base | 知识库 | Anbot 自带的手册和技术文档，登记成 `anbot` 作用域的 knowledge 记录；页面和 `read_knowledge` 读它，不导入负责人自己的资料 | `ds-bot/src/host/knowledge.js`、`ds-bot/src/client/knowledge.js`；设计 §2；#160；已有 |
 | offer | 进化邀请 | 宿主算出的 2–3 个分支，用户选一个或者不进化 | 设计说明 §4、§6 的 `Offer`、`Branch`；宿主还没接（不发邀请），图鉴详情能列出已有的邀请，但不能接受或拒绝（#157） |
 | route star map | 路线星图 | 负责人页上的路径图：平面或 3D；一条路径一行，阶段是星 | #95；`ds-bot/src/client/lead-page.js`；`ds-bot/src/host/routes.js`；设计说明 §10.3；原型 `docs/design/desktop-prototype/src/lead-view.js` |
 | lead page | 负责人页 | 点开负责人后的主区整页：星图、步骤表、这一步的卡片 | #95；`ds-bot/src/client/lead-page.js`；`ds-bot/src/host/routes.js`；设计说明 §10.3；原型 `docs/design/desktop-prototype/src/lead-view.js` |

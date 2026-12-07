@@ -138,6 +138,8 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on agent/disposed',
     'effect ds-bot: memory review',
     'effect ds-bot: memory tidy',
+    // data-source.js: the library closes with the host.
+    'effect ds-bot: data source',
     'on agent/status',
     'effect ds-bot: project change capture',
     // intent.js: the held intent event and the pre-step reader.
