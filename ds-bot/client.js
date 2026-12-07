@@ -48358,6 +48358,28 @@ function linesOf(diffs) {
   }
   return { added, removed };
 }
+var placeArgs = (doing) => JSON.stringify({
+  file_path: doing?.target,
+  path: doing?.target,
+  command: doing?.target,
+  query: doing?.target,
+  url: doing?.target
+});
+function toolKindOf(name, doing = {}) {
+  const place2 = placeOf(name ?? "", placeArgs(doing), fill3);
+  return KIND[place2.did ?? "use"] ?? "check";
+}
+function doingPhraseOf(doing, seed = "") {
+  const own = (doing?.said || doing?.note)?.replace(/[\s.。…]+$/u, "");
+  if (own) return { text: own };
+  const name = String(doing?.tool ?? "");
+  const team = teamActivityOf(name, () => void 0, void 0);
+  if (team !== void 0 && team !== null && team.relay !== true) return said(team.key, team.params);
+  const place2 = placeOf(name, placeArgs(doing), fill3);
+  const did = place2.did ?? "use";
+  const target = doing?.target ?? place2.label ?? place2.title ?? did;
+  return said(pick(SAY[did] ?? SAY.use, `${seed}:${did}`), { target });
+}
 function callOf(call2, findBot, self) {
   let args = {};
   try {
@@ -48570,7 +48592,9 @@ var INK = { think: "var(--bt-k-plan)", look: "var(--bt-k-web)", change: "var(--b
 var inkOf = (row) => row.state === "fail" ? "var(--bt-k-red)" : row.state === "stop" ? "var(--bt-ink-3)" : INK[row.kind] ?? INK.think;
 var MARK = { think: "thinking", look: "searching", change: "working", check: "working" };
 var markStateOf = (row) => row === null || row.state === "done" || row.state === "stop" ? "idle" : row.state === "fail" ? "alert" : MARK[row.kind] ?? "working";
-var STATUS_BAR_CSS = `.bt-status-seat{display:block;width:100%;min-width:0}
+var STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min-width:0;transition:opacity .16s ease}
+.bt-members[data-leaving]{opacity:0;pointer-events:none}
+.bt-status-seat{display:block;width:100%;min-width:0}
 .bt-status{position:relative;container:bt-status/inline-size;min-width:0;padding:8px 10px 8px 8px;border-radius:16px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);animation:bt-status-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:padding-top ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},padding-bottom ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},opacity .16s ease}
 .bt-status[data-leaving]{opacity:0;pointer-events:none}
 .bt-status-head{position:relative;height:34px;transition:height ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
@@ -48834,6 +48858,18 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useSession
   }) ?? 0;
   const liveKey = useLive((state) => JSON.stringify(state[sessionId] ?? {}));
   const liveEntries = (0, import_react50.useMemo)(() => Object.entries(JSON.parse(liveKey)), [liveKey]);
+  const roomWorkKey = useWork?.((value) => room2 ? JSON.stringify(value?.rooms?.[room2.id] ?? []) : "") ?? "[]";
+  const memberLines = (0, import_react50.useMemo)(() => {
+    if (room2 === void 0) return [];
+    return JSON.parse(roomWorkKey || "[]").filter((entry) => entry.botId !== void 0 && entry.self !== true && roster.byId[entry.botId] !== void 0).sort((a, b) => (a.since ?? 0) - (b.since ?? 0)).map((entry) => {
+      const state = entry.switching ? "thinking" : toolState(entry.tool ?? "");
+      const phrase = entry.switching ? { text: t(entry.folder === true ? "Switching working folder" : "Moving to a fresh conversation") } : doingPhraseOf(entry, entry.botId);
+      const text2 = entry.possiblyStalled ? `${phrase.text ?? plainOf(phrase)} · ${t(STATUS_TEXT.stalled)}` : phrase.text ?? plainOf(phrase);
+      return { bot: roster.byId[entry.botId], text: text2, at: entry.since, kind: entry.switching ? "think" : toolKindOf(entry.tool, entry), state };
+    });
+  }, [room2, roomWorkKey, roster]);
+  const keptLines = (0, import_react50.useRef)([]);
+  if (memberLines.length > 0) keptLines.current = memberLines;
   const tools = liveEntries.filter(([, entry]) => !entry.text).map(([id, entry]) => ({ ...entry, id })).sort((a, b) => a.at - b.at);
   const relaying = tools.some((entry) => entry.relay);
   const tool = tools.at(-1);
@@ -48851,8 +48887,8 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useSession
   const trail = own && !hiddenTurn && moveAt === 0 && (keeps || running && status.rows.length > 0);
   const acted = status.rows.some((row) => row.kind !== "think");
   const replying = !acted && (streaming === "text" || status.rows.some((row) => SAY.reply.includes(row.say?.key)));
-  const working = running && !relaying && (bot !== void 0 || room2 !== void 0) && (trail ? acted || !replying : liveEntries.every(([, entry]) => !entry.text) || tools.length > 0);
-  const visible2 = moveAt !== 0 || working || keeps;
+  const working = memberLines.length > 0 || running && !relaying && (bot !== void 0 || room2 !== void 0) && (trail ? acted || !replying : liveEntries.every(([, entry]) => !entry.text) || tools.length > 0);
+  const visible2 = memberLines.length > 0 || moveAt !== 0 || working || keeps;
   const live = status.state === "running" || running && status.state !== "done" && status.state !== "stopped" && status.state !== "failed";
   const rows2 = status.state === "running" && status.rows.length > 0 ? status.rows : status.state === "running" || status.state === "empty" ? [{ id: `${read.turn}.0`, step: 0, kind: "think", state: "run", at: null, end: null, say: { key: pick(SAY.think, `${sessionId}:${read.turn}`), params: {} }, mono: false }] : status.rows;
   const current2 = rows2.findLast((row) => row.state === "run") ?? null;
@@ -48988,6 +49024,23 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useSession
     if (!folded && list2.scrollHeight > list2.clientHeight) list2.scrollTo?.({ top: list2.scrollHeight, behavior: "smooth" });
   }, [rowsKey]);
   if (!host || !mounted) return null;
+  const drawnLines = memberLines.length > 0 ? memberLines : keptLines.current;
+  if (drawnLines.length > 0 && (memberLines.length > 0 || !visible2)) {
+    return (0, import_react_dom5.createPortal)((0, import_react50.createElement)(
+      "div",
+      {
+        className: "bt-members",
+        "data-leaving": memberLines.length === 0 ? "" : void 0
+      },
+      drawnLines.map((line2) => (0, import_react50.createElement)(StatusLine, {
+        key: line2.bot.id,
+        mark: (0, import_react50.createElement)(BotMark, { bot: line2.bot, size: 22, state: line2.state }),
+        text: line2.text,
+        at: line2.at,
+        stars: [{ id: line2.bot.id, kind: line2.kind, state: "run" }]
+      }))
+    ), seat);
+  }
   const foldedAway = folded || !trail;
   const markState = markStateOf(current2);
   const mark2 = (size) => room2 !== void 0 && bot === void 0 ? (0, import_react50.createElement)(RoomAvatar, { room: room2, roster, size }) : (0, import_react50.createElement)(BotMark, { bot, size, state: markState });
