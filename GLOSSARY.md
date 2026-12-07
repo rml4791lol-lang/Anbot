@@ -58,8 +58,10 @@
 | plan | 套餐 | 一个团队当前在哪一档、什么时候开始；档位表在代码里，价格、额度和升级还没接 | `state.plan`（`ds-bot/src/host/store.js`、`plan.js`）；`plan` 只读接口（`ds-bot/src/host/channel.js`）；设计说明「已定的行为·套餐」；#103；这次做记录和页面（#103），价格和升级还没接 |
 | ticket | 工单 | 上层交给专业 Bot 的完整工作单元：目标、验收、证据、范围、预算、工具和文件夹；一张工单可以挂到路径的一个任务上（`openWork` 的 `goalTask`，`ds-bot/src/host/handoffs.js`，已有）；任务是路径上的一步，工单是交给专业 Bot 去做这一步的完整单元 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；`ds-bot/src/host/handoffs.js`；#81；这次做（#81） |
 | mandate | 授权 | 工单带的权限范围，和工单一起下去 | ADR-018；`docs/plans/2026-12-02-superagent-architecture.md` §2；这次做（#81） |
-| skill ledger | 技能台账 | 每张交给一个 Bot 的工单一行：派活时的技能短名单快照、这张工单真正加载过的技能、派活人写的本该用的技能、漏了的技能和工单最后的状态；只记事实，不算法熟练度 | `state.skillLedger`；`skill-ledger { botId }` 只读接口（`ds-bot/src/host/channel.js`）；`missedSkills`（`ds-bot/src/host/skill-ledger.js`）；#84；这次做（#84） |
-| expected skills | 本该用的技能 | 派活人认为这张工单该用的技能名（`delegate_work` 的 `expect_skills`，宿主里的 `openWork` 参数 `expectSkills`）；没给就空，不判漏 | `ds-bot/src/host/tools.js`、`ds-bot/src/host/handoffs.js`；#84；这次做（#84） |
+| skill ledger | 技能台账 | 每一次派活给了 Bot 哪些技能、它加载了哪些、结果怎么样的记录：事实来源是按天追加的轮次文件，`state.skillLedger` 的工单行保留给旧用法；页面按 Bot 读回轮次、熟练度和漏触发 | `ledger/skills-<YYYY-MM-DD>.jsonl`；`state.skillLedger`；`skill-ledger-view { botId }` 只读接口（`ds-bot/src/host/channel.js`）；`missedSkills`、`proficiencyOf`、`turnView`（`ds-bot/src/host/skill-ledger.js`）；页面 `ds-bot/src/client/skill-ledger.js`；#84 |
+| expected skills | 本该用的技能 | 派活人认为这张工单该用的技能名（`delegate_work` 的 `expect_skills`，宿主里的 `openWork` 参数 `expectSkills`）；没给就空，不判漏 | `ds-bot/src/host/tools.js`、`ds-bot/src/host/handoffs.js`；#84；已有 |
+| missed trigger | 漏触发 | 派活人点名该用、这一轮实际没有加载的技能；`needed` 为真而 `loaded` 里没有，单独筛出，不算进熟练度 | `missesOf`、`notOfferedOf`（`ds-bot/src/host/skill-ledger.js`）；`skill-ledger-view` 的 `missedRows`；#84；已有 |
+| proficiency | 熟练度 | 每个技能、每个 Bot 一条：判定过的使用里通过的比例，取单侧 95% Wilson 下界；少于 5 个样本只显示「样本还不够」 | `proficiencyOf`、`wilson`（`ds-bot/src/host/skill-ledger.js`、`growth-grade.js`）；`skill-ledger-view` 的 `skills[]`；#84；已有 |
 | norms layer | 规范层 | 每类交付物什么叫完成、要什么证据、怎么评的规范库 | `docs/plans/2026-12-02-superagent-architecture.md` §5；#82；这次做（#82） |
 | unified data source | 统一数据源 | 记忆、术语、知识、文档共用的本地库；按 Anbot 自己的和每个项目的分层 | `docs/plans/2026-12-02-superagent-architecture.md` §5；`ds-bot/src/host/data-source.js`（`rt.dataSource` 的五个方法）；#82、#160；已有 |
 | library | 库 | 统一数据源在 `<Anbot 数据目录>/library/` 下的文件存储；一条记录一个带 frontmatter 的 `.md`，索引可重建 | `ds-bot/src/host/data-source/library.js`；`docs/plans/2026-12-05-unified-data-source.md` §2；#82；已有 |

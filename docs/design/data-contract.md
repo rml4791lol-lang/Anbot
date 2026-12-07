@@ -176,6 +176,26 @@
 | `missed` | `string[]` | `missedSkills(row)`：`expectSkills` 里有、`loaded` 里没有的名字 | 已有（#84） |
 | `outcome` | `'open' \| 'paused' \| 'need_input' \| 'answered' \| 'abandoned' \| 'dropped'` | 工单还开着时取 `state.works[ticketId].state`，关掉或丢掉后取落库的结束状态 | 已有（#84） |
 
+### Skill ledger turns（轮次文件与页面读模型）
+
+事实来源是 `<Anbot 数据目录>/ledger/skills-<YYYY-MM-DD>.jsonl`，只追加；一轮结束写一行，事后到的判定（验收、返工）为同一轮再追加一行，读时以最后一行为准。`state.skillLedger` 的工单行保留给旧用法，不删。字段是设计说明 §5 的三态台账。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `at` | `string` | `turn/end` 的 `event.time`，ISO 8601 | 已有（#84） |
+| `botId` | `string` | `rt.selfOf(sessionId)`，这一轮属于哪个 Bot | 已有（#84） |
+| `sessionId` | `string` | DSH Session id | 已有（#84） |
+| `turn` | `number` | `turn/start` 的 `event.data.turn` | 已有（#84） |
+| `offered` | `string[] \| null` | 有短名单时是短名单的名字；否则是这一轮 Session 自己的目录名（`rt.sessionSkillCatalog`）。目录没读到就是 `null`，不据此判「没给」 | 已有（#84） |
+| `loaded` | `string[]` | 这一轮 `skill` 工具成功加载过的名字；失败的调用不算 | 已有（#84） |
+| `outcome` | `'pass' \| 'fail' \| 'unjudged'` | 工单验收为 `verified` 记 `pass`；`needs-review` 或返工记 `fail`；其余 `unjudged` | 已有（#84） |
+| `needed` | `'yes' \| 'no' \| 'unknown'` | 派活人给了 `expect_skills` 就是 `yes`，否则 `unknown`；`no` 还没有写入者 | 已有（#84） |
+| `basis` | `'rule' \| 'judge' \| 'user' \| null` | 现在只有 `rule`（`expect_skills` 由派活人写）；judge 和用户标注还没接 | 已有（#84） |
+| `ticketId` | `string \| null` | 这一轮做的工单；没有就是 `null` | 已有（#84） |
+| `expectSkills` | `string[]` | 工单的 `expectSkills` 快照 | 已有（#84） |
+
+`skill-ledger-view { botId }` 只读（`READS`），返回 `botId`、`turns`、`missed`、`since`、`min`、`rows`（最新 100 轮）、`missedRows`（最新 100 个漏触发轮）、`skills[]`（`name`、`offered`、`used`、`expected`、`missed`、`notOffered`、`samples`、`successes`、`lower`）。每行另带 `missed`、`notOffered`、`workRef`（工单编号 `#W3`，没有就是 `null`）。
+
 ## Evidence（证据）
 
 ### 任务证据（已有）
