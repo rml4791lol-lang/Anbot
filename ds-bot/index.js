@@ -22,6 +22,7 @@ import * as botPresets from './src/host/bot-presets.js'
 import * as botWorkflow from './src/host/bot-workflow.js'
 import * as workflowEngineRegistry from './src/host/workflow-engine-registry.js'
 import * as workflowRuns from './src/host/workflow-runs.js'
+import * as workflowBudget from './src/host/workflow-budget.js'
 import * as growthEvidence from './src/host/growth-evidence.js'
 import * as growthGrade from './src/host/growth-grade.js'
 import * as growthDex from './src/host/growth-dex.js'
@@ -46,6 +47,8 @@ import * as shellApproval from './src/host/shell-approval.js'
 import * as extraFolders from './src/host/extra-folders.js'
 import * as resume from './src/host/resume.js'
 import * as memory from './src/host/memory.js'
+import * as dataSource from './src/host/data-source.js'
+import * as knowledge from './src/host/knowledge.js'
 import * as projectRecords from './src/host/project-records.js'
 import * as siteDirectory from './src/host/site-directory.js'
 import * as modules from './src/host/modules.js'
@@ -104,7 +107,7 @@ export { name, inject } from './src/host/entry.js'
 // their session/event listeners keep their place at the end of that event.
 // advisor watches approvals and so is installed after approvals: a listener subscribed
 // before that module exists is never called.
-const MODULES = [diagnostics, store, skillLedger, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, turns, steer, handoffs, requests, delivery, inbox, roster, folders, privacy, agents, prompt, timeContext, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, projectRecords, siteDirectory, modules, overviewInsights, intent, advisor, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, computer, usage, update, telemetry, dshUpdate, thinking, workflowRuns, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, localAgents, webSearchGuard]
+const MODULES = [diagnostics, store, skillLedger, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, turns, steer, handoffs, requests, delivery, inbox, roster, folders, privacy, agents, prompt, timeContext, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, dataSource, knowledge, projectRecords, siteDirectory, modules, overviewInsights, intent, advisor, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, computer, usage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowBudget, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, localAgents, webSearchGuard]
 
 export function apply(ctx, config = {}) {
   createRuntime(ctx, config)

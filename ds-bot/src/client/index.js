@@ -13,6 +13,7 @@ import { ACCOUNT_MENU_CSS } from './account-menu.js'
 import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
 import { DEX_CSS, DexView } from './dex-view.js'
 import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
+import { KNOWLEDGE_CSS } from './knowledge.js'
 import { PlanPanel, PLAN_PANEL_CSS } from './plan-panel.js'
 import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
@@ -733,6 +734,9 @@ export function apply(ctx) {
     // A workflow run (workflow-runs.js) is stopped through its job, and one that ended
     // badly is put aside. Saving writes a `.wf.js` file; running again starts a fresh job.
     stopWorkflow: runId => call('workflow-run-cancel', { runId }),
+    // A run the engine held at its budget goes on under a higher ceiling. No release asks
+    // the host for one more budget.
+    continueWorkflow: (runId, release) => call('workflow-run-continue', { runId, ...(release === undefined ? {} : { release }) }),
     dismissWorkflow: runId => call('workflow-run-dismiss', { runId }),
     workflowSave: (runId, sessionId) => actions.openWorkflowSave(runId, sessionId),
     onWorkflowSaved: (_runId, definition) => {
@@ -1544,6 +1548,7 @@ export function apply(ctx) {
     [PHONE_PANEL_CSS, 'phone-panel'],
     [DEX_CSS, 'dex'],
     [WORKBENCH_CSS, 'workbench'],
+    [KNOWLEDGE_CSS, 'knowledge'],
     [PLAN_PANEL_CSS, 'plan-panel'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
     [LEARNING_CSS, 'learning'],
