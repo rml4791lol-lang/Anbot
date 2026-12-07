@@ -40,7 +40,7 @@ export function install(rt) {
   const { ctx, home, statePath } = rt
 
   /** @type {{version:1, workspaceId?:string, mainBotIds:string[], bots:Record<string,any>, privateArchives:any[], rooms:Record<string,any>, agents:Record<string,any>, sections:any[], capabilities:{items:Record<string,any>}, modules:Record<string,{on:boolean,bots:string[]}>, plan?:{id:string,since:number}, exchanges:any[], exchangeTurns:Record<string,number[]>, intents:Record<string,any>, intent:Record<string,any>, scheduleWorkflows:Record<string,any>, dexSeq?:number, revision:number}} */
-  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, modules: {}, exchanges: [], exchangeTurns: {}, intents: {}, intent: {}, scheduleWorkflows: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, prefs: {}, switching: {}, dexSeq: 0, revision: 0 }
+  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, modules: {}, exchanges: [], exchangeTurns: {}, intents: {}, intent: {}, scheduleWorkflows: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, prefs: {}, switching: {}, dexSeq: 0, library: {}, revision: 0 }
 
   let loaded = null
   let storeReady = false
@@ -351,6 +351,15 @@ export function install(rt) {
       migrated = true
     }
     if (state.bots === null || typeof state.bots !== 'object' || Array.isArray(state.bots)) state.bots = {}
+    // The user's own library entries. A damaged entry is dropped instead of breaking the
+    // Create Bot form; built-in entries live in the package, never in state.
+    if (state.library === null || typeof state.library !== 'object' || Array.isArray(state.library)) state.library = {}
+    for (const [id, entry] of Object.entries(state.library)) {
+      if (!id.startsWith('user-') || !entry || typeof entry !== 'object' || Array.isArray(entry) || typeof entry.name !== 'string') {
+        delete state.library[id]
+        migrated = true
+      }
+    }
     if (state.rooms === null || typeof state.rooms !== 'object' || Array.isArray(state.rooms)) state.rooms = {}
     if (state.intents === null || typeof state.intents !== 'object' || Array.isArray(state.intents)) state.intents = {}
     if (state.intent === null || typeof state.intent !== 'object' || Array.isArray(state.intent)) state.intent = {}

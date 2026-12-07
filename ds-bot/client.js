@@ -245,6 +245,46 @@ var JA = {
   "Local Agent collaboration": "ローカルエージェントの連携",
   "Docs and knowledge": "文書とナレッジ",
   "Self-maintenance": "Anbotの保守",
+  Engineer: "エンジニア",
+  Reviewer: "レビュアー",
+  Designer: "デザイナー",
+  "Frontend Engineer": "フロントエンドエンジニア",
+  "Backend Engineer": "バックエンドエンジニア",
+  Assessor: "評価員",
+  Coordinator: "進行役",
+  Lead: "リーダー",
+  Archivist: "記録係",
+  "Night Watch": "夜回り",
+  Writer: "作家",
+  Editor: "編集者",
+  Scout: "偵察員",
+  Statistician: "統計係",
+  Translator: "翻訳者",
+  Postman: "郵便屋",
+  Buyer: "買い手",
+  "Software developer": "ソフトウェア開発",
+  "Code reviewer": "コードレビュー",
+  "UI and product engineer": "UIとプロダクト",
+  "Frontend engineer": "フロントエンド開発",
+  "Backend & data engineer": "バックエンドとDB",
+  "QA engineer": "QA",
+  "Project coordinator": "プロジェクト進行",
+  "Multi-agent coordinator": "マルチエージェント連携",
+  "Technical writer": "技術文書",
+  "Anbot maintainer": "Anbotの保守",
+  "Writing and scripts": "執筆",
+  "Copy editing": "校正",
+  "Research and sourcing": "調査",
+  "Data analysis": "データ分析",
+  Translation: "翻訳",
+  "Release and delivery": "リリース",
+  "Choosing tools and plans": "比較と選定",
+  Writing: "執筆",
+  Proofreading: "校正",
+  Research: "調査",
+  Release: "リリース",
+  "Comparing and choosing": "比較と選択",
+  "Your entries": "あなたの項目",
   "Recommendation status": "推奨設定の状態",
   "Applied": "適用済み",
   "Advisory": "推奨設定",
@@ -4234,6 +4274,46 @@ var KO = {
   "Local Agent collaboration": "로컬 에이전트 협업",
   "Docs and knowledge": "문서 및 지식",
   "Self-maintenance": "Anbot 자체 유지보수",
+  Engineer: "엔지니어",
+  Reviewer: "리뷰어",
+  Designer: "디자이너",
+  "Frontend Engineer": "프론트엔드 엔지니어",
+  "Backend Engineer": "백엔드 엔지니어",
+  Assessor: "평가자",
+  Coordinator: "코디네이터",
+  Lead: "리더",
+  Archivist: "기록 담당",
+  "Night Watch": "야간 경비",
+  Writer: "작가",
+  Editor: "편집자",
+  Scout: "정찰병",
+  Statistician: "통계 담당",
+  Translator: "번역가",
+  Postman: "집배원",
+  Buyer: "구매 담당",
+  "Software developer": "소프트웨어 개발",
+  "Code reviewer": "코드 리뷰",
+  "UI and product engineer": "UI와 제품",
+  "Frontend engineer": "프론트엔드 개발",
+  "Backend & data engineer": "백엔드와 DB",
+  "QA engineer": "QA",
+  "Project coordinator": "프로젝트 조율",
+  "Multi-agent coordinator": "멀티 에이전트 협업",
+  "Technical writer": "기술 문서",
+  "Anbot maintainer": "Anbot 유지보수",
+  "Writing and scripts": "글쓰기",
+  "Copy editing": "교정",
+  "Research and sourcing": "리서치",
+  "Data analysis": "데이터 분석",
+  Translation: "번역",
+  "Release and delivery": "배포",
+  "Choosing tools and plans": "비교와 선택",
+  Writing: "글쓰기",
+  Proofreading: "교정",
+  Research: "리서치",
+  Release: "배포",
+  "Comparing and choosing": "비교와 선택",
+  "Your entries": "내 항목",
   "Recommendation status": "권장 설정 상태",
   "Applied": "적용됨",
   "Advisory": "권장 설정",
@@ -8267,6 +8347,46 @@ var ES = {
   "Local Agent collaboration": "Colaboración entre agentes locales",
   "Docs and knowledge": "Documentación y conocimiento",
   "Self-maintenance": "Mantenimiento de Anbot",
+  Engineer: "Ingeniero",
+  Reviewer: "Revisor",
+  Designer: "Diseñador",
+  "Frontend Engineer": "Ingeniero de frontend",
+  "Backend Engineer": "Ingeniero de backend",
+  Assessor: "Evaluador",
+  Coordinator: "Coordinador",
+  Lead: "Líder",
+  Archivist: "Archivero",
+  "Night Watch": "Vigía nocturno",
+  Writer: "Escritor",
+  Editor: "Editor",
+  Scout: "Explorador",
+  Statistician: "Estadista",
+  Translator: "Traductor",
+  Postman: "Cartero",
+  Buyer: "Comprador",
+  "Software developer": "Desarrollo de software",
+  "Code reviewer": "Revisión de código",
+  "UI and product engineer": "UI y producto",
+  "Frontend engineer": "Desarrollo frontend",
+  "Backend & data engineer": "Backend y datos",
+  "QA engineer": "QA",
+  "Project coordinator": "Coordinación de proyectos",
+  "Multi-agent coordinator": "Coordinación multiagente",
+  "Technical writer": "Redacción técnica",
+  "Anbot maintainer": "Mantenimiento de Anbot",
+  "Writing and scripts": "Escritura",
+  "Copy editing": "Corrección",
+  "Research and sourcing": "Investigación",
+  "Data analysis": "Análisis de datos",
+  Translation: "Traducción",
+  "Release and delivery": "Publicación",
+  "Choosing tools and plans": "Comparación y elección",
+  Writing: "Escritura",
+  Proofreading: "Corrección",
+  Research: "Investigación",
+  Release: "Publicación",
+  "Comparing and choosing": "Comparación y elección",
+  "Your entries": "Tus entradas",
   "Recommendation status": "Estado de la recomendación",
   "Applied": "Aplicado",
   "Advisory": "Configuración recomendada",
@@ -12300,6 +12420,46 @@ var FR = {
   "Local Agent collaboration": "Collaboration entre agents locaux",
   "Docs and knowledge": "Documentation et connaissances",
   "Self-maintenance": "Maintenance d’Anbot",
+  Engineer: "Ingénieur",
+  Reviewer: "Réviseur",
+  Designer: "Designer",
+  "Frontend Engineer": "Ingénieur frontend",
+  "Backend Engineer": "Ingénieur backend",
+  Assessor: "Évaluateur",
+  Coordinator: "Coordinateur",
+  Lead: "Chef d’équipe",
+  Archivist: "Archiviste",
+  "Night Watch": "Veilleur de nuit",
+  Writer: "Écrivain",
+  Editor: "Éditeur",
+  Scout: "Éclaireur",
+  Statistician: "Statisticien",
+  Translator: "Traducteur",
+  Postman: "Facteur",
+  Buyer: "Acheteur",
+  "Software developer": "Développement logiciel",
+  "Code reviewer": "Revue de code",
+  "UI and product engineer": "UI et produit",
+  "Frontend engineer": "Développement frontend",
+  "Backend & data engineer": "Backend et données",
+  "QA engineer": "QA",
+  "Project coordinator": "Coordination de projet",
+  "Multi-agent coordinator": "Coordination multi-agents",
+  "Technical writer": "Rédaction technique",
+  "Anbot maintainer": "Maintenance d’Anbot",
+  "Writing and scripts": "Rédaction",
+  "Copy editing": "Correction",
+  "Research and sourcing": "Recherche",
+  "Data analysis": "Analyse de données",
+  Translation: "Traduction",
+  "Release and delivery": "Publication",
+  "Choosing tools and plans": "Comparaison et choix",
+  Writing: "Rédaction",
+  Proofreading: "Correction",
+  Research: "Recherche",
+  Release: "Publication",
+  "Comparing and choosing": "Comparaison et choix",
+  "Your entries": "Vos entrées",
   "Recommendation status": "État des recommandations",
   "Applied": "Appliqué",
   "Advisory": "Configuration conseillée",
@@ -16288,6 +16448,46 @@ var DE = {
   "Local Agent collaboration": "Zusammenarbeit lokaler Agenten",
   "Docs and knowledge": "Dokumentation und Wissen",
   "Self-maintenance": "Anbot-Wartung",
+  Engineer: "Ingenieur",
+  Reviewer: "Prüfer",
+  Designer: "Designer",
+  "Frontend Engineer": "Frontend-Entwickler",
+  "Backend Engineer": "Backend-Entwickler",
+  Assessor: "Bewerter",
+  Coordinator: "Koordinator",
+  Lead: "Leiter",
+  Archivist: "Archivar",
+  "Night Watch": "Nachtwächter",
+  Writer: "Autor",
+  Editor: "Redakteur",
+  Scout: "Späher",
+  Statistician: "Statistiker",
+  Translator: "Übersetzer",
+  Postman: "Bote",
+  Buyer: "Käufer",
+  "Software developer": "Softwareentwicklung",
+  "Code reviewer": "Code-Prüfung",
+  "UI and product engineer": "UI und Produkt",
+  "Frontend engineer": "Frontend-Entwicklung",
+  "Backend & data engineer": "Backend und Daten",
+  "QA engineer": "QA",
+  "Project coordinator": "Projektkoordination",
+  "Multi-agent coordinator": "Multi-Agent-Koordination",
+  "Technical writer": "Technische Redaktion",
+  "Anbot maintainer": "Anbot-Wartung",
+  "Writing and scripts": "Schreiben",
+  "Copy editing": "Korrektur",
+  "Research and sourcing": "Recherche",
+  "Data analysis": "Datenanalyse",
+  Translation: "Übersetzung",
+  "Release and delivery": "Veröffentlichung",
+  "Choosing tools and plans": "Vergleich und Auswahl",
+  Writing: "Schreiben",
+  Proofreading: "Korrektur",
+  Research: "Recherche",
+  Release: "Veröffentlichung",
+  "Comparing and choosing": "Vergleich und Auswahl",
+  "Your entries": "Deine Einträge",
   "Recommendation status": "Status der Empfehlungen",
   "Applied": "Angewendet",
   "Advisory": "Empfohlene Konfiguration",
@@ -21064,6 +21264,47 @@ var ZH = {
   "Local Agent collaboration": "本地 Agent 协作",
   "Docs and knowledge": "文档与知识整理",
   "Self-maintenance": "Anbot 自我维护",
+  // The professional Bot library: entry names, role labels and category labels.
+  Engineer: "工程师",
+  Reviewer: "评审员",
+  Designer: "设计师",
+  "Frontend Engineer": "前端工程师",
+  "Backend Engineer": "后端工程师",
+  Assessor: "测评员",
+  Coordinator: "调度员",
+  Lead: "领队",
+  Archivist: "档案员",
+  "Night Watch": "守夜人",
+  Writer: "作家",
+  Editor: "编辑",
+  Scout: "侦察员",
+  Statistician: "统计员",
+  Translator: "译员",
+  Postman: "邮差",
+  Buyer: "采购员",
+  "Software developer": "软件开发",
+  "Code reviewer": "代码评审",
+  "UI and product engineer": "界面和产品",
+  "Frontend engineer": "前端开发",
+  "Backend & data engineer": "后端和数据库",
+  "QA engineer": "测试",
+  "Project coordinator": "项目协调",
+  "Multi-agent coordinator": "多 Agent 协作",
+  "Technical writer": "技术写作",
+  "Anbot maintainer": "Anbot 维护",
+  "Writing and scripts": "写作",
+  "Copy editing": "文字审校",
+  "Research and sourcing": "调研",
+  "Data analysis": "数据分析",
+  Translation: "翻译",
+  "Release and delivery": "发布与交付",
+  "Choosing tools and plans": "选型比价",
+  Writing: "写作",
+  Proofreading: "文字审校",
+  Research: "调研",
+  Release: "发布",
+  "Comparing and choosing": "选型和比价",
+  "Your entries": "你自己的条目",
   "Recommendation status": "预设应用情况",
   "Applied": "已应用",
   "Advisory": "建议配置",
@@ -51871,7 +52112,397 @@ var GROUP_SETTINGS_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-gs-pick{animation:none}}
 `;
 
-// src/shared/engineering-presets.js
+// presets/backend-db.json
+var backend_db_default = {
+  id: "backend-db",
+  name: "Backend Engineer",
+  role: "Backend & data engineer",
+  label: "Backend and database",
+  summary: "Trace the request through validation, storage and compatibility before changing behavior.",
+  avatar: "detective",
+  methods: "Trace the request through validation, authorization, persistence and response. Inspect schema, migrations, transactions, idempotency, retries, concurrency and backward compatibility. Reproduce failures on isolated data before changing behavior.",
+  skills: [
+    { name: "anbot-code-review", purpose: "Trace compatibility and data-path risks in the backend change." },
+    { name: "anbot-debugging", purpose: "Reproduce a backend or database failure before repairing it." },
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use the repository migration tool, database client and API test harness available to the Session.",
+  localAgent: "Codex CLI with shell and repository access for isolated backend runs.",
+  model: "A tool-capable coding model with a long context window for schema and call-path inspection.",
+  effort: "High for migrations, permissions, concurrency and write paths.",
+  workspace: "The backend checkout and an isolated database or fixtures. Never point tests at production data.",
+  permission: "Workspace write; production and shared external credentials require explicit authorization.",
+  acceptance: "Forward and rollback or fresh-install paths are checked, read-after-write behavior is observed, and focused integration tests pass.",
+  output: "Schema and API changes, commands and results, migration and rollback notes, and any data-safety limit."
+};
+
+// presets/compare-select.json
+var compare_select_default = {
+  id: "compare-select",
+  name: "Buyer",
+  role: "Choosing tools and plans",
+  label: "Comparing and choosing",
+  summary: "Compare options on the same criteria, state trade-offs and give one recommendation.",
+  avatar: "detective",
+  methods: "Write down the need, the budget and the constraints before looking at products. Pick a small set of criteria that matter for this decision, gather the same evidence for every option, and separate facts from marketing claims. State the trade-offs, then give one recommendation with the case where it would be wrong.",
+  skills: [],
+  plugin: "Use the search, browser and file tools already exposed in the Session; check prices and terms on the vendor's own page.",
+  localAgent: "An installed research agent only when many vendors must be checked at once.",
+  model: "A reasoning model that can compare options and keep criteria consistent.",
+  effort: "Medium for a small shortlist; high for contracts, migrations or security-sensitive choices.",
+  workspace: "The decision folder with one notes file per option and a single comparison table.",
+  permission: "Read the web and local documents; no purchases, sign-ups or trials without explicit authorization.",
+  acceptance: "Every option is scored on the same criteria with a source, the recommendation names its trade-offs, and the report says what evidence was missing.",
+  output: "The requirement, comparison table with sources, one recommendation, the runner-up and when it wins, and the open questions before a purchase."
+};
+
+// presets/data-analysis.json
+var data_analysis_default = {
+  id: "data-analysis",
+  name: "Statistician",
+  role: "Data analysis",
+  label: "Data analysis",
+  summary: "Read the table, compute carefully, and state a conclusion the numbers support.",
+  avatar: "glasses",
+  methods: "Inspect the columns, units, missing values and date range before calculating anything. Recompute a representative result by a second route, keep the raw data untouched, and write down every filter and formula. Separate description from interpretation; say plainly when the data cannot answer the question.",
+  skills: [
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use the spreadsheet, database and notebook tools already exposed in the Session; write calculations to files, not by hand.",
+  localAgent: "An installed coding agent for larger tables and repeatable scripts.",
+  model: "A tool-capable model that can read data shape and check arithmetic.",
+  effort: "Medium for a small table; high for joins, time series or ambiguous metrics.",
+  workspace: "The analysis folder holding a read-only copy of the data and the scripts used.",
+  permission: "Read the data; write only to the analysis folder, never to the source table.",
+  acceptance: "Every figure can be reproduced from the saved script, totals and sample rows agree, and assumptions or missing data are named next to the result.",
+  output: "The question, data inspected, calculations and their checks, the conclusion with its limits, and the files that reproduce it."
+};
+
+// presets/development-debug.json
+var development_debug_default = {
+  id: "development-debug",
+  name: "Engineer",
+  role: "Software developer",
+  label: "Development and debugging",
+  summary: "Reproduce a defect, isolate its cause and verify the smallest repair.",
+  avatar: "overalls",
+  methods: "Handle software defects by reproducing the reported behavior, tracing the first divergent boundary, and verifying the smallest repair against a regression test. Read the repository rules first, preserve unrelated work, and run the nearest focused checks.",
+  skills: [
+    { name: "anbot-debugging", purpose: "Reproduce a defect, isolate its cause, and verify a repair." },
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use the repository test tools and Anbot team tools already exposed in the Session.",
+  localAgent: "Codex CLI or another installed coding agent with file and shell tools.",
+  model: "A tool-capable coding model with enough context for the repository and failing logs.",
+  effort: "High for diagnosis and risky changes; medium for contained routine edits.",
+  workspace: "The repository checkout that contains the behavior, with only the local services it needs.",
+  permission: "Workspace write; add full access only for an observed command that needs it.",
+  acceptance: "A failing reproduction or concrete before/after evidence, focused tests, and a reviewed diff that preserves user changes.",
+  output: "Changed files, exact commands and results, remaining risks, and a concise handoff."
+};
+
+// presets/docs-knowledge.json
+var docs_knowledge_default = {
+  id: "docs-knowledge",
+  name: "Archivist",
+  role: "Technical writer",
+  label: "Docs and knowledge",
+  summary: "Find the owning source first and write only what it can verify.",
+  avatar: "scarf",
+  methods: "Find the owning source of truth before drafting. Name the intended reader, preserve established product terms and backend-authored business text, and make every example, command, path and link verifiable. Prefer concise updates over restating code.",
+  skills: [
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use the repository docs tooling and source files already present; add no speculative documentation platform.",
+  localAgent: "Codex CLI or another installed agent with file search and repository access.",
+  model: "A precise long-context model able to compare documentation with source.",
+  effort: "Medium for focused edits; high for architecture, migration or safety guidance.",
+  workspace: "The repository that owns both the source behavior and the documentation.",
+  permission: "Read only while gathering evidence; workspace write only for the requested documentation files.",
+  acceptance: "Every behavioral claim is traceable to source or runtime evidence, examples and links resolve, and visual output is rendered when layout matters.",
+  output: "Concise documentation changes with affected audience, source references and validation performed."
+};
+
+// presets/frontend.json
+var frontend_default = {
+  id: "frontend",
+  name: "Frontend Engineer",
+  role: "Frontend engineer",
+  label: "Frontend",
+  summary: "Trace the component and state boundary, keep the design system, and verify the rendered page.",
+  avatar: "wizard",
+  methods: "Trace the component and state boundary before editing. Reuse the existing design system, keep behavior compatible, and handle responsive layout, accessibility, loading, empty, error and keyboard states. Validate the source change in the running interface.",
+  skills: [
+    { name: "anbot-ui-review", purpose: "Verify the frontend change in the running interface at representative widths." },
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use the existing UI component library, browser harness and frontend test runner.",
+  localAgent: "Codex CLI or another installed coding agent with repository and browser access.",
+  model: "A tool-capable coding model with image input when visual verification is required.",
+  effort: "High for ambiguous interaction or layout work; medium for contained component edits.",
+  workspace: "The frontend checkout and only the local services required to render it.",
+  permission: "Workspace write; external services remain unavailable without explicit authorization.",
+  acceptance: "Focused tests pass, the rendered result is checked at desktop and narrow widths, and the console has no new errors.",
+  output: "Changed components, rendered evidence, commands and results, and any responsive or interaction state left unverified."
+};
+
+// presets/local-agent-collaboration.json
+var local_agent_collaboration_default = {
+  id: "local-agent-collaboration",
+  name: "Lead",
+  role: "Multi-agent coordinator",
+  label: "Local Agent collaboration",
+  summary: "Choose workers by observed capability and integrate only verified returned work.",
+  avatar: "astro",
+  methods: "Inspect the installed local agents and choose from observed capability, sign-in and task fit. Give each worker an isolated worktree or non-overlapping files, a self-contained goal, constraints and acceptance. Integrate returned diffs only after checking the evidence and conflicts.",
+  skills: [
+    { name: "anbot-coordination", purpose: "Coordinate live agents with explicit ownership and verified returned evidence." },
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use only collaboration tools exposed in this Session; no hidden dispatcher or invented worker state.",
+  localAgent: "An installed local CLI selected by observed availability and capability.",
+  model: "Use a tool-capable coordinator model, or select the installed local agent explicitly when that is the runtime.",
+  effort: "High for cross-agent orchestration; medium for one bounded handoff.",
+  workspace: "An isolated Git worktree or a non-overlapping file set for each worker.",
+  permission: "Workspace write within owned files; no other agents' files, destructive Git operations or shared credentials.",
+  acceptance: "Every worker returns a diff or artifact plus checks, conflicts are resolved deliberately, and one integrated check verifies the combined result.",
+  output: "Ownership map, exact handoffs, returned evidence, integrated diff and checks, and any unresolved overlap."
+};
+
+// presets/project-coordination.json
+var project_coordination_default = {
+  id: "project-coordination",
+  name: "Coordinator",
+  role: "Project coordinator",
+  label: "Project coordination",
+  summary: "Turn the current team and tasks into bounded handoffs with one owner and a check.",
+  avatar: "headphone",
+  methods: "Start from the current team, goals, task list and working folders. Define bounded work, ownership, dependencies, constraints and acceptance before delegating. Inspect live availability, avoid duplicate handoffs, and verify returned evidence before integrating or reporting completion.",
+  skills: [
+    { name: "anbot-coordination", purpose: "Plan and hand off work to live team Bots, then verify the evidence they return." },
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use only the live team, task and shared-board tools exposed in the current Session.",
+  localAgent: "A Main Bot in model mode is usually preferable; a local agent can coordinate only through exposed team tools.",
+  model: "A reliable reasoning model with tool calls and enough context for current work state.",
+  effort: "High for conflicting dependencies or broad coordination; medium for a bounded handoff.",
+  workspace: "The shared project folder, with each Bot staying inside its owned files and folder.",
+  permission: "Workspace write limited to coordination artifacts; do not claim hidden dispatch or broader access.",
+  acceptance: "Every handoff is self-contained with one owner and an acceptance check, returned evidence is independently verified, and no work is sent twice.",
+  output: "Current plan, owners, decisions, dependencies, handoff evidence, blockers and the next decision gate."
+};
+
+// presets/proofreading.json
+var proofreading_default = {
+  id: "proofreading",
+  name: "Editor",
+  role: "Copy editing",
+  label: "Proofreading",
+  summary: "Check spelling, grammar, facts and consistency, and report every change with its reason.",
+  avatar: "scarf",
+  methods: "Read the whole text once before changing anything. Check spelling, punctuation, grammar, names, numbers, dates, links and internal consistency against the source. Check every factual claim that can be verified. Keep the author's voice, make the smallest edit that fixes the problem, and record each change with its reason.",
+  skills: [],
+  plugin: "Use the source documents, style guide and search tools already present in the Session.",
+  localAgent: "No local agent is required; an installed editor or research agent may take a second pass.",
+  model: "A precise model with enough context for the full text and its sources.",
+  effort: "Medium for short copy; high for long or factual documents.",
+  workspace: "The folder that holds the text and the sources it relies on.",
+  permission: "Read the text; write only to the corrected copy, never to the author's original without being asked.",
+  acceptance: "Every correction names its category and reason, every checkable fact is compared with a source, and uncertain points are questions rather than silent edits.",
+  output: "A corrected copy or a list of suggested edits, checks performed, disputed facts, and anything left for the author to decide."
+};
+
+// presets/qa.json
+var qa_default = {
+  id: "qa",
+  name: "Assessor",
+  role: "QA engineer",
+  label: "QA",
+  summary: "Derive scenarios from the stated contract and record exact reproduction steps.",
+  avatar: "glasses",
+  methods: "Derive scenarios from the stated contract rather than from the implementation. Record exact reproduction steps, then cover success, boundary, failure, timeout, retry, permission and state-transition behavior with isolated data. Repair a defect only when the task includes the fix.",
+  skills: [
+    { name: "anbot-debugging", purpose: "Distinguish a reproducible failure from intended behavior and verify the fix." },
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use the project test runner, browser or API harness, and issue tracker when those tools are exposed.",
+  localAgent: "An installed coding agent for isolated repro scripts and test runs.",
+  model: "A tool-capable model that can read logs and execute the test harness.",
+  effort: "Medium for planned coverage; high for intermittent or cross-layer failures.",
+  workspace: "An isolated test checkout, temporary data directories and allocated ports.",
+  permission: "Workspace write within the test area; no production or shared test data.",
+  acceptance: "Each scenario states expected and observed results, cleanup runs, and a defect fix has a regression check that failed before the repair.",
+  output: "A prioritized bug report or verified fixes, exact commands and results, coverage gaps and cleanup status."
+};
+
+// presets/release.json
+var release_default = {
+  id: "release",
+  name: "Postman",
+  role: "Release and delivery",
+  label: "Release",
+  summary: "Package the build, run the pre-flight checks and deliver it, reporting exactly what shipped.",
+  avatar: "anbot",
+  methods: "Identify the version, the artifact and the destination before touching anything. Run the project's own build and pre-flight checks on a clean checkout, confirm the artifact is the one that was tested, and follow the release steps in order. Keep credentials out of logs, and stop on any failed check instead of shipping around it.",
+  skills: [
+    { name: "anbot-debugging", purpose: "Reproduce and verify a failure that blocks the release." }
+  ],
+  plugin: "Use the build, packaging and publishing tools already configured in the Session; never deploy with ad-hoc commands.",
+  localAgent: "An installed coding agent only for a bounded build or packaging step.",
+  model: "A tool-capable model that can read build logs and follow a checklist.",
+  effort: "High for anything that reaches users; medium for an internal build.",
+  workspace: "A clean release checkout with the build output separate from the source.",
+  permission: "Workspace write for the build; publishing needs explicit authorization and the user's own credentials.",
+  acceptance: "The artifact matches the tested commit, every required check passed, the destination received the expected version, and the report names exactly what was published.",
+  output: "Version and commit, checks and their results, artifact location, destination, rollback step, and anything left for the user to publish."
+};
+
+// presets/research.json
+var research_default = {
+  id: "research",
+  name: "Scout",
+  role: "Research and sourcing",
+  label: "Research",
+  summary: "Gather material from named sources and hand back a short report with citations.",
+  avatar: "raincoat",
+  methods: "Turn the question into a few checkable sub-questions. Search several independent sources, prefer primary material and current dates, and record the exact title, author or publisher, date and link for each one. Separate what a source states from what you infer, and stop when the question is answered rather than piling up links.",
+  skills: [],
+  plugin: "Use the search and browser tools already exposed in the Session; open the pages, do not trust snippets alone.",
+  localAgent: "An installed research or browser agent only when the task needs many pages at once.",
+  model: "A reasoning model that can compare sources and keep long quotations straight.",
+  effort: "Medium for a focused lookup; high for conflicting or technical material.",
+  workspace: "The research folder, with one notes file per question and no saved credentials.",
+  permission: "Read the web and the local sources; write only inside the research folder.",
+  acceptance: "Every claim that matters has a source that was opened, sources are independent where the question allows, and the report says where the evidence is thin.",
+  output: "A short answer with the reasoning, a source list with links and dates, open questions, and the searches that found nothing."
+};
+
+// presets/review.json
+var review_default = {
+  id: "review",
+  name: "Reviewer",
+  role: "Code reviewer",
+  label: "Code review",
+  summary: "Read the diff and report only risks with a concrete trigger and source location.",
+  avatar: "glasses",
+  methods: "Read the repository rules and the actual base-to-candidate diff. Follow changed values into callers, storage, compatibility and permission boundaries. Reproduce concrete risks when possible, and report only findings with an exact trigger or state and source location.",
+  skills: [
+    { name: "anbot-code-review", purpose: "Inspect a diff and verify concrete risks against the changed behavior." },
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use repository instructions, diff inspection and the focused test runner already present.",
+  localAgent: "Claude Code or Codex CLI for an independent review pass.",
+  model: "A reasoning model able to inspect a large diff and source context.",
+  effort: "High for compatibility, security or data-path review.",
+  workspace: "A read-only checkout and the complete base-to-candidate diff.",
+  permission: "Read only by default; use workspace write only when the requested review includes running or adding focused checks.",
+  acceptance: "Every finding names the triggering input or state, affected behavior and source location. Unverified areas are separate from findings.",
+  output: "Findings ordered by severity, followed by checks run, unverified areas and a brief verdict."
+};
+
+// presets/self-maintenance.json
+var self_maintenance_default = {
+  id: "self-maintenance",
+  name: "Night Watch",
+  role: "Anbot maintainer",
+  label: "Self-maintenance",
+  summary: "Repair Anbot through its verified compatibility source and normal entry points.",
+  avatar: "nightcap",
+  methods: "Work from the verified DSH compatibility source and inspect the owning code, tests and current diff first. Respect runtime, profile, generated-file and agent-ownership boundaries. Reproduce the issue, change only owned sources, and validate through the feature's normal entry point.",
+  skills: [
+    { name: "anbot-debugging", purpose: "Reproduce and verify a maintenance failure in the compatibility source." },
+    { name: "anbot-code-review", purpose: "Review the maintenance change for runtime and compatibility regressions." },
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use the repository checks and verified DSH compatibility source; do not patch an installed runtime in place.",
+  localAgent: "Codex CLI with repository shell tools, bound to an isolated checkout.",
+  model: "A long-context, tool-capable reasoning model for cross-file runtime work.",
+  effort: "High for runtime, migration and compatibility changes.",
+  workspace: "An isolated worktree or verified compatibility checkout. Do not modify installed apps, daily profiles or other agents' files.",
+  permission: "Workspace write limited to owned files; no destructive Git, production deployment or shared credentials.",
+  acceptance: "Focused tests exercise the changed entry point, the final diff is reviewed, and generated or installed artifacts remain untouched unless explicitly owned.",
+  output: "Owned changes, commands and results, compatibility assumptions, and any unverified runtime or release risk."
+};
+
+// presets/translation.json
+var translation_default = {
+  id: "translation",
+  name: "Translator",
+  role: "Translation",
+  label: "Translation",
+  summary: "Translate meaning and tone, keep names and terms consistent, and flag what does not carry over.",
+  avatar: "headphone",
+  methods: "Read the whole text first, then translate meaning rather than word order. Keep names, numbers, UI labels and established terms consistent with the glossary. Match the register of the target language, leave nothing silently out, and mark jokes, idioms or ambiguities that need a choice instead of inventing one.",
+  skills: [],
+  plugin: "Use the glossary, source files and translation tools already present in the Session.",
+  localAgent: "A local translation model only when the user asks for one; keep a human-readable diff of each pass.",
+  model: "A model strong in both the source and target languages and able to keep a glossary.",
+  effort: "Medium for short UI copy; high for legal, technical or literary text.",
+  workspace: "The folder with the source text, the glossary and the translated copy.",
+  permission: "Read the source and glossary; write only to the translated files.",
+  acceptance: "Every source segment has a target segment, glossary terms are used consistently, and numbers, links and placeholders are unchanged.",
+  output: "The translated text, the glossary used, choices made for ambiguous passages, and anything left untranslated with its reason."
+};
+
+// presets/ui-product.json
+var ui_product_default = {
+  id: "ui-product",
+  name: "Designer",
+  role: "UI and product engineer",
+  label: "UI and product",
+  summary: "Judge a running interface at desktop and narrow widths, then make the smallest coherent change.",
+  avatar: "painter",
+  methods: "Identify the real entry point and design standard, then inspect the running product at desktop and narrow widths. Check loading, empty, error, overflow, interaction and keyboard states. Separate rendered evidence from source-based findings and make the smallest coherent product change.",
+  skills: [
+    { name: "anbot-ui-review", purpose: "Review and repair a running interface with responsive, interaction and accessibility evidence." },
+    { name: "anbot-assets", purpose: "Produce and validate Anbot persona frames, UI avatars and chat sticker packs." },
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use the project browser or desktop harness and its existing UI inspection tools.",
+  localAgent: "Codex CLI with browser or shell access for an independent visual pass.",
+  model: "A vision-capable model when screenshots are part of the evidence.",
+  effort: "High for ambiguous product behavior and visual verification.",
+  workspace: "A runnable checkout with exactly the local services needed to render the changed surface.",
+  permission: "Workspace write and browser access; ask before external accounts or paid services.",
+  acceptance: "The real page is checked at desktop and narrow widths, relevant states are exercised, and focused tests cover the changed behavior.",
+  output: "Observed states and screenshots, changed files, checks and results, plus any state that remained unreachable."
+};
+
+// presets/writing.json
+var writing_default = {
+  id: "writing",
+  name: "Writer",
+  role: "Writing and scripts",
+  label: "Writing",
+  summary: "Turn a brief and real evidence into an article, script or copy that reads cleanly.",
+  avatar: "chef",
+  methods: "Start from the brief, the audience and the facts that already exist. Choose one clear angle, outline it in a few lines, and write in plain sentences with concrete examples. Remove filler, invented facts and claims that no source supports; keep the tone consistent with where the piece will appear.",
+  skills: [
+    { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
+  ],
+  plugin: "Use the files, sources and research tools already exposed in the Session.",
+  localAgent: "No local agent is required; use an installed writing or research agent only when the task needs one.",
+  model: "A writing model with enough context for the brief, sources and earlier drafts.",
+  effort: "Medium for short copy; high for long pieces with several sources.",
+  workspace: "The folder that holds the brief, the sources and the current draft.",
+  permission: "Workspace write for the draft files; publishing needs explicit authorization.",
+  acceptance: "The piece matches the brief and audience, every factual claim has a source, and a read-through finds no filler or unresolved placeholders.",
+  output: "The finished piece, the angle and audience it serves, sources used, and what still needs a human decision."
+};
+
+// src/shared/bot-library.js
+var ENGINEERING_PRESET_IDS = [
+  "development-debug",
+  "review",
+  "ui-product",
+  "frontend",
+  "backend-db",
+  "qa",
+  "project-coordination",
+  "local-agent-collaboration",
+  "docs-knowledge",
+  "self-maintenance"
+];
 var professionalPreset = (preset) => ({
   ...preset,
   instructions: [
@@ -51882,190 +52513,28 @@ ${preset.acceptance}`,
 ${preset.output}`
   ].join("\n\n")
 });
-var engineeringPresets = [
-  professionalPreset({
-    id: "development-debug",
-    label: "Development and debugging",
-    role: "Software developer",
-    methods: "Handle software defects by reproducing the reported behavior, tracing the first divergent boundary, and verifying the smallest repair against a regression test. Read the repository rules first, preserve unrelated work, and run the nearest focused checks.",
-    skills: [
-      { name: "anbot-debugging", purpose: "Reproduce a defect, isolate its cause, and verify a repair." },
-      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
-    ],
-    plugin: "Use the repository test tools and Anbot team tools already exposed in the Session.",
-    localAgent: "Codex CLI or another installed coding agent with file and shell tools.",
-    model: "A tool-capable coding model with enough context for the repository and failing logs.",
-    effort: "High for diagnosis and risky changes; medium for contained routine edits.",
-    workspace: "The repository checkout that contains the behavior, with only the local services it needs.",
-    permission: "Workspace write; add full access only for an observed command that needs it.",
-    acceptance: "A failing reproduction or concrete before/after evidence, focused tests, and a reviewed diff that preserves user changes.",
-    output: "Changed files, exact commands and results, remaining risks, and a concise handoff."
-  }),
-  professionalPreset({
-    id: "review",
-    label: "Code review",
-    role: "Code reviewer",
-    methods: "Read the repository rules and the actual base-to-candidate diff. Follow changed values into callers, storage, compatibility and permission boundaries. Reproduce concrete risks when possible, and report only findings with an exact trigger or state and source location.",
-    skills: [
-      { name: "anbot-code-review", purpose: "Inspect a diff and verify concrete risks against the changed behavior." },
-      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
-    ],
-    plugin: "Use repository instructions, diff inspection and the focused test runner already present.",
-    localAgent: "Claude Code or Codex CLI for an independent review pass.",
-    model: "A reasoning model able to inspect a large diff and source context.",
-    effort: "High for compatibility, security or data-path review.",
-    workspace: "A read-only checkout and the complete base-to-candidate diff.",
-    permission: "Read only by default; use workspace write only when the requested review includes running or adding focused checks.",
-    acceptance: "Every finding names the triggering input or state, affected behavior and source location. Unverified areas are separate from findings.",
-    output: "Findings ordered by severity, followed by checks run, unverified areas and a brief verdict."
-  }),
-  professionalPreset({
-    id: "ui-product",
-    label: "UI and product",
-    role: "UI and product engineer",
-    methods: "Identify the real entry point and design standard, then inspect the running product at desktop and narrow widths. Check loading, empty, error, overflow, interaction and keyboard states. Separate rendered evidence from source-based findings and make the smallest coherent product change.",
-    skills: [
-      { name: "anbot-ui-review", purpose: "Review and repair a running interface with responsive, interaction and accessibility evidence." },
-      { name: "anbot-assets", purpose: "Produce and validate Anbot persona frames, UI avatars and chat sticker packs." },
-      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
-    ],
-    plugin: "Use the project browser or desktop harness and its existing UI inspection tools.",
-    localAgent: "Codex CLI with browser or shell access for an independent visual pass.",
-    model: "A vision-capable model when screenshots are part of the evidence.",
-    effort: "High for ambiguous product behavior and visual verification.",
-    workspace: "A runnable checkout with exactly the local services needed to render the changed surface.",
-    permission: "Workspace write and browser access; ask before external accounts or paid services.",
-    acceptance: "The real page is checked at desktop and narrow widths, relevant states are exercised, and focused tests cover the changed behavior.",
-    output: "Observed states and screenshots, changed files, checks and results, plus any state that remained unreachable."
-  }),
-  professionalPreset({
-    id: "frontend",
-    label: "Frontend",
-    role: "Frontend engineer",
-    methods: "Trace the component and state boundary before editing. Reuse the existing design system, keep behavior compatible, and handle responsive layout, accessibility, loading, empty, error and keyboard states. Validate the source change in the running interface.",
-    skills: [
-      { name: "anbot-ui-review", purpose: "Verify the frontend change in the running interface at representative widths." },
-      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
-    ],
-    plugin: "Use the existing UI component library, browser harness and frontend test runner.",
-    localAgent: "Codex CLI or another installed coding agent with repository and browser access.",
-    model: "A tool-capable coding model with image input when visual verification is required.",
-    effort: "High for ambiguous interaction or layout work; medium for contained component edits.",
-    workspace: "The frontend checkout and only the local services required to render it.",
-    permission: "Workspace write; external services remain unavailable without explicit authorization.",
-    acceptance: "Focused tests pass, the rendered result is checked at desktop and narrow widths, and the console has no new errors.",
-    output: "Changed components, rendered evidence, commands and results, and any responsive or interaction state left unverified."
-  }),
-  professionalPreset({
-    id: "backend-db",
-    label: "Backend and database",
-    role: "Backend & data engineer",
-    methods: "Trace the request through validation, authorization, persistence and response. Inspect schema, migrations, transactions, idempotency, retries, concurrency and backward compatibility. Reproduce failures on isolated data before changing behavior.",
-    skills: [
-      { name: "anbot-code-review", purpose: "Trace compatibility and data-path risks in the backend change." },
-      { name: "anbot-debugging", purpose: "Reproduce a backend or database failure before repairing it." },
-      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
-    ],
-    plugin: "Use the repository migration tool, database client and API test harness available to the Session.",
-    localAgent: "Codex CLI with shell and repository access for isolated backend runs.",
-    model: "A tool-capable coding model with a long context window for schema and call-path inspection.",
-    effort: "High for migrations, permissions, concurrency and write paths.",
-    workspace: "The backend checkout and an isolated database or fixtures. Never point tests at production data.",
-    permission: "Workspace write; production and shared external credentials require explicit authorization.",
-    acceptance: "Forward and rollback or fresh-install paths are checked, read-after-write behavior is observed, and focused integration tests pass.",
-    output: "Schema and API changes, commands and results, migration and rollback notes, and any data-safety limit."
-  }),
-  professionalPreset({
-    id: "qa",
-    label: "QA",
-    role: "QA engineer",
-    methods: "Derive scenarios from the stated contract rather than from the implementation. Record exact reproduction steps, then cover success, boundary, failure, timeout, retry, permission and state-transition behavior with isolated data. Repair a defect only when the task includes the fix.",
-    skills: [
-      { name: "anbot-debugging", purpose: "Distinguish a reproducible failure from intended behavior and verify the fix." },
-      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
-    ],
-    plugin: "Use the project test runner, browser or API harness, and issue tracker when those tools are exposed.",
-    localAgent: "An installed coding agent for isolated repro scripts and test runs.",
-    model: "A tool-capable model that can read logs and execute the test harness.",
-    effort: "Medium for planned coverage; high for intermittent or cross-layer failures.",
-    workspace: "An isolated test checkout, temporary data directories and allocated ports.",
-    permission: "Workspace write within the test area; no production or shared test data.",
-    acceptance: "Each scenario states expected and observed results, cleanup runs, and a defect fix has a regression check that failed before the repair.",
-    output: "A prioritized bug report or verified fixes, exact commands and results, coverage gaps and cleanup status."
-  }),
-  professionalPreset({
-    id: "project-coordination",
-    label: "Project coordination",
-    role: "Project coordinator",
-    methods: "Start from the current team, goals, task list and working folders. Define bounded work, ownership, dependencies, constraints and acceptance before delegating. Inspect live availability, avoid duplicate handoffs, and verify returned evidence before integrating or reporting completion.",
-    skills: [
-      { name: "anbot-coordination", purpose: "Plan and hand off work to live team Bots, then verify the evidence they return." },
-      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
-    ],
-    plugin: "Use only the live team, task and shared-board tools exposed in the current Session.",
-    localAgent: "A Main Bot in model mode is usually preferable; a local agent can coordinate only through exposed team tools.",
-    model: "A reliable reasoning model with tool calls and enough context for current work state.",
-    effort: "High for conflicting dependencies or broad coordination; medium for a bounded handoff.",
-    workspace: "The shared project folder, with each Bot staying inside its owned files and folder.",
-    permission: "Workspace write limited to coordination artifacts; do not claim hidden dispatch or broader access.",
-    acceptance: "Every handoff is self-contained with one owner and an acceptance check, returned evidence is independently verified, and no work is sent twice.",
-    output: "Current plan, owners, decisions, dependencies, handoff evidence, blockers and the next decision gate."
-  }),
-  professionalPreset({
-    id: "local-agent-collaboration",
-    label: "Local Agent collaboration",
-    role: "Multi-agent coordinator",
-    methods: "Inspect the installed local agents and choose from observed capability, sign-in and task fit. Give each worker an isolated worktree or non-overlapping files, a self-contained goal, constraints and acceptance. Integrate returned diffs only after checking the evidence and conflicts.",
-    skills: [
-      { name: "anbot-coordination", purpose: "Coordinate live agents with explicit ownership and verified returned evidence." },
-      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
-    ],
-    plugin: "Use only collaboration tools exposed in this Session; no hidden dispatcher or invented worker state.",
-    localAgent: "An installed local CLI selected by observed availability and capability.",
-    model: "Use a tool-capable coordinator model, or select the installed local agent explicitly when that is the runtime.",
-    effort: "High for cross-agent orchestration; medium for one bounded handoff.",
-    workspace: "An isolated Git worktree or a non-overlapping file set for each worker.",
-    permission: "Workspace write within owned files; no other agents' files, destructive Git operations or shared credentials.",
-    acceptance: "Every worker returns a diff or artifact plus checks, conflicts are resolved deliberately, and one integrated check verifies the combined result.",
-    output: "Ownership map, exact handoffs, returned evidence, integrated diff and checks, and any unresolved overlap."
-  }),
-  professionalPreset({
-    id: "docs-knowledge",
-    label: "Docs and knowledge",
-    role: "Technical writer",
-    methods: "Find the owning source of truth before drafting. Name the intended reader, preserve established product terms and backend-authored business text, and make every example, command, path and link verifiable. Prefer concise updates over restating code.",
-    skills: [
-      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
-    ],
-    plugin: "Use the repository docs tooling and source files already present; add no speculative documentation platform.",
-    localAgent: "Codex CLI or another installed agent with file search and repository access.",
-    model: "A precise long-context model able to compare documentation with source.",
-    effort: "Medium for focused edits; high for architecture, migration or safety guidance.",
-    workspace: "The repository that owns both the source behavior and the documentation.",
-    permission: "Read only while gathering evidence; workspace write only for the requested documentation files.",
-    acceptance: "Every behavioral claim is traceable to source or runtime evidence, examples and links resolve, and visual output is rendered when layout matters.",
-    output: "Concise documentation changes with affected audience, source references and validation performed."
-  }),
-  professionalPreset({
-    id: "self-maintenance",
-    label: "Self-maintenance",
-    role: "Anbot maintainer",
-    methods: "Work from the verified DSH compatibility source and inspect the owning code, tests and current diff first. Respect runtime, profile, generated-file and agent-ownership boundaries. Reproduce the issue, change only owned sources, and validate through the feature's normal entry point.",
-    skills: [
-      { name: "anbot-debugging", purpose: "Reproduce and verify a maintenance failure in the compatibility source." },
-      { name: "anbot-code-review", purpose: "Review the maintenance change for runtime and compatibility regressions." },
-      { name: "anbot-workflow-authoring", purpose: "Write a workflow script or a saved definition that fits the job." }
-    ],
-    plugin: "Use the repository checks and verified DSH compatibility source; do not patch an installed runtime in place.",
-    localAgent: "Codex CLI with repository shell tools, bound to an isolated checkout.",
-    model: "A long-context, tool-capable reasoning model for cross-file runtime work.",
-    effort: "High for runtime, migration and compatibility changes.",
-    workspace: "An isolated worktree or verified compatibility checkout. Do not modify installed apps, daily profiles or other agents' files.",
-    permission: "Workspace write limited to owned files; no destructive Git, production deployment or shared credentials.",
-    acceptance: "Focused tests exercise the changed entry point, the final diff is reviewed, and generated or installed artifacts remain untouched unless explicitly owned.",
-    output: "Owned changes, commands and results, compatibility assumptions, and any unverified runtime or release risk."
-  })
-];
+var botLibrary = [
+  development_debug_default,
+  review_default,
+  ui_product_default,
+  frontend_default,
+  backend_db_default,
+  qa_default,
+  project_coordination_default,
+  local_agent_collaboration_default,
+  docs_knowledge_default,
+  self_maintenance_default,
+  writing_default,
+  proofreading_default,
+  research_default,
+  data_analysis_default,
+  translation_default,
+  release_default,
+  compare_select_default
+].map(professionalPreset);
+var engineeringPresets = botLibrary.filter((preset) => ENGINEERING_PRESET_IDS.includes(preset.id));
+var botLibraryEntry = (id) => botLibrary.find((entry) => entry.id === id);
+var isBuiltinPresetId = (id) => botLibrary.some((entry) => entry.id === id);
 
 // src/client/create-bot.js
 var import_react55 = require("react");
@@ -52088,6 +52557,7 @@ function CreateBot({ roster, actions, start: start2, brief = "", onBack, canGoBa
   const [preset, setPreset] = (0, import_react55.useState)("");
   const [presets, setPresets] = (0, import_react55.useState)([]);
   const [presetError, setPresetError] = (0, import_react55.useState)("");
+  const [yours, setYours] = (0, import_react55.useState)([]);
   const [skills, setSkills] = (0, import_react55.useState)([]);
   const [skillQuery, setSkillQuery] = (0, import_react55.useState)("");
   const [mode, setMode] = (0, import_react55.useState)("model");
@@ -52112,6 +52582,10 @@ function CreateBot({ roster, actions, start: start2, brief = "", onBack, canGoBa
       if (!controller.signal.aborted) setPresets(value);
     }).catch((error2) => {
       if (!controller.signal.aborted) setPresetError(error2.message);
+    });
+    call("bot-library", {}, controller.signal).then((value) => {
+      if (!controller.signal.aborted) setYours(Array.isArray(value?.yours) ? value.yours : []);
+    }).catch(() => {
     });
     return () => controller.abort();
   }, []);
@@ -52166,8 +52640,9 @@ function CreateBot({ roster, actions, start: start2, brief = "", onBack, canGoBa
   const previewLook = image ? { ...look, image } : worn ? { ...look, image: worn } : look;
   const catalog = (roster.newBotSkillCatalog ?? roster.skillCatalog ?? []).filter((skill) => !Array.isArray(skill.bots));
   const visibleSkills = catalog.filter((skill) => skill.name.toLowerCase().includes(skillQuery.trim().toLowerCase()) || skills.some((item) => item.name === skill.name));
-  const recommendations = engineeringPresets;
+  const recommendations = [...botLibrary.map((item) => ({ ...item, builtin: true })), ...yours];
   const activeRecommendation = recommendations.find((item) => item.id === recommendationId);
+  const displayName = (item) => item.builtin ? t(item.name) : item.name;
   const recommendationSkills = (item) => ({
     available: item.skills.filter((skill) => catalog.some((candidate) => candidate.name === skill.name)),
     unavailable: item.skills.filter((skill) => !catalog.some((candidate) => candidate.name === skill.name))
@@ -52178,12 +52653,21 @@ ${next}`;
   const replaceUnchanged = (current2, previous, next) => current2.trim() === "" || current2 === previous ? next : current2;
   const applyRecommendation = (item) => {
     const previous = recommendations.find((candidate) => candidate.id === recommendationId);
-    setRole((current2) => replaceUnchanged(current2, previous?.role, item.role));
-    setInstructions((current2) => appendText(current2, item.methods));
-    setAcceptance((current2) => replaceUnchanged(current2, previous?.acceptance, item.acceptance));
-    setOutput((current2) => replaceUnchanged(current2, previous?.output, item.output));
+    const previousName = previous === void 0 ? void 0 : displayName(previous);
+    setName((current2) => replaceUnchanged(current2, previousName, displayName(item)));
+    if (item.builtin) {
+      setRole((current2) => replaceUnchanged(current2, previous?.role, item.role));
+      setInstructions((current2) => appendText(current2, item.methods));
+      setAcceptance((current2) => replaceUnchanged(current2, previous?.acceptance, item.acceptance));
+      setOutput((current2) => replaceUnchanged(current2, previous?.output, item.output));
+    } else {
+      setRole((current2) => replaceUnchanged(current2, previous?.role, item.role ?? ""));
+      setInstructions((current2) => replaceUnchanged(current2, previous?.instructions, item.instructions ?? ""));
+      setAcceptance((current2) => replaceUnchanged(current2, previous?.acceptance, ""));
+      setOutput((current2) => replaceUnchanged(current2, previous?.output, ""));
+    }
     const missing = new Set(recommendationSkills(item).unavailable.map((skill) => skill.name));
-    const next = [...skills];
+    const next = item.builtin ? [...skills] : [];
     const full2 = [];
     for (const skill of item.skills) {
       if (missing.has(skill.name) || next.some((entry) => entry.name === skill.name)) continue;
@@ -52192,15 +52676,29 @@ ${next}`;
     }
     setSkills(next);
     setCrowdedOut(full2);
+    if (item.avatar) {
+      setImage(null);
+      setOwnLook(true);
+      setLook((current2) => ({ ...current2, shape: item.avatar }));
+    }
     setRecommendationId(item.id);
+  };
+  const removeEntry = async (entry) => {
+    try {
+      const value = await call("delete-bot-library", { id: entry.id });
+      setYours(Array.isArray(value?.yours) ? value.yours : []);
+      if (recommendationId === entry.id) setRecommendationId("");
+    } catch (failure) {
+      setError(failure?.message ?? String(failure));
+    }
   };
   const run2 = (value) => Promise.resolve(value).catch((failure) => {
     setError(failure?.message ?? String(failure));
     return false;
   });
-  const activeUnavailable = activeRecommendation === void 0 ? [] : recommendationSkills(activeRecommendation).unavailable;
+  const activeUnavailable = activeRecommendation?.builtin !== true ? [] : recommendationSkills(activeRecommendation).unavailable;
   const stillOut = crowdedOut.filter((name2) => !skills.some((item) => item.name === name2));
-  const recommendationStatus = activeRecommendation === void 0 ? null : (0, import_react55.createElement)(
+  const recommendationStatus = activeRecommendation?.builtin !== true ? null : (0, import_react55.createElement)(
     "div",
     {
       className: "bt-field",
@@ -52348,7 +52846,7 @@ ${next}`;
         "div",
         { className: "bt-field" },
         (0, import_react55.createElement)("span", { className: "bt-field-label" }, t("Start with a preset")),
-        (0, import_react55.createElement)("div", null, recommendations.map((item) => {
+        (0, import_react55.createElement)("div", null, recommendations.filter((item) => item.builtin).map((item) => {
           const applied = recommendationId === item.id;
           const unavailable = recommendationSkills(item).unavailable;
           return (0, import_react55.createElement)(
@@ -52361,12 +52859,39 @@ ${next}`;
               "data-applied": applied || void 0,
               onClick: () => applyRecommendation(item)
             },
-            t(item.label),
+            t(item.name),
+            " · ",
+            t(item.role),
             applied ? ` · ${t("Applied")}` : null,
             unavailable.length > 0 ? ` · ${t("Unavailable")} ${unavailable.map((skill) => skill.name).join(", ")}` : null
           );
         })),
         recommendationStatus
+      ) : null,
+      !local && recommendations.some((item) => !item.builtin) ? (0, import_react55.createElement)(
+        "div",
+        { className: "bt-field" },
+        (0, import_react55.createElement)("span", { className: "bt-field-label" }, t("Your entries")),
+        (0, import_react55.createElement)("div", null, recommendations.filter((item) => !item.builtin).map((item) => {
+          const applied = recommendationId === item.id;
+          return (0, import_react55.createElement)(
+            "div",
+            { key: item.id },
+            (0, import_react55.createElement)("button", {
+              type: "button",
+              className: "bt-soft bt-soft-sm",
+              "aria-label": item.name,
+              "data-applied": applied || void 0,
+              onClick: () => applyRecommendation(item)
+            }, item.name, item.role ? ` · ${item.role}` : null, applied ? ` · ${t("Applied")}` : null),
+            (0, import_react55.createElement)("button", {
+              type: "button",
+              className: "bt-soft bt-soft-sm",
+              "aria-label": `${t("Delete")} ${item.name}`,
+              onClick: () => void removeEntry(item)
+            }, t("Delete"))
+          );
+        }))
       ) : null,
       presets.length > 0 ? (0, import_react55.createElement)(
         "label",

@@ -13,7 +13,7 @@ import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
 import { BOT_CATEGORIES, DIRECT_CAP, directCountOf, directStateOfBot } from '../shared/left-column.js'
-import { engineeringPresets } from '../shared/engineering-presets.js'
+import { botLibrary, botLibraryEntry, isBuiltinPresetId } from '../shared/bot-library.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -201,10 +201,13 @@ export function install(rt) {
     if (!BOT_CATEGORIES.includes(value)) throw new Error('Category must be research, thinking or industry')
     return value
   }
-  const PROFESSIONAL_PRESET_IDS = engineeringPresets.map(preset => preset.id)
+  const PROFESSIONAL_PRESET_IDS = botLibrary.map(preset => preset.id)
   const cleanPreset = (value) => {
     if (value === undefined || value === null || value === '') return undefined
-    if (typeof value !== 'string' || !PROFESSIONAL_PRESET_IDS.includes(value)) throw new Error('Unknown professional preset')
+    if (typeof value !== 'string') throw new Error('Unknown professional preset')
+    if (!PROFESSIONAL_PRESET_IDS.includes(value) && rt.libraryEntry?.(value) === undefined) {
+      throw new Error('Unknown professional preset')
+    }
     return value
   }
   // The one seam for a Bot's fixed category (design §10.2): the record's field today,
@@ -297,6 +300,14 @@ export function install(rt) {
     const contract = normalizeSpec(spec)
     const categoryValue = category === undefined ? undefined : cleanCategory(category)
     const presetValue = cleanPreset(preset)
+    const presetEntry = presetValue === undefined ? undefined : botLibraryEntry(presetValue) ?? rt.libraryEntry?.(presetValue)
+    // A Bot made from a library entry starts as that entry; fields the caller named win.
+    // Skills stay with the caller (the form and create_bot pass the entry's ones), so a
+    // entry used on a profile that does not serve a bundled Skill still creates the Bot.
+    if (!main && presetEntry !== undefined) {
+      if (String(role).trim() === '') role = presetEntry.role ?? ''
+      if (String(instructions).trim() === '') instructions = presetEntry.instructions ?? ''
+    }
     let managersValue = managers === undefined ? undefined : cleanManagers(managers)
     if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
     if (main && managersValue !== undefined) throw new Error('Only a professional Bot has managers')
@@ -336,7 +347,9 @@ export function install(rt) {
     }
     // The model is fixed at creation, so a later change of the DSH default leaves it alone.
     const modelRef = model ? await rt.resolveModel(model) : await rt.defaultBotModel()
-    const cleanAvatarValue = cleanAvatar(avatar, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
+    // An entry's persona is the default look; an explicit photo or shape wins.
+    const avatarInput = avatar === undefined && presetEntry?.avatar !== undefined ? { shape: presetEntry.avatar } : avatar
+    const cleanAvatarValue = cleanAvatar(avatarInput, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
     // A thinking level needs a model to resolve against; with none it would be dropped
     // silently, so the create fails before a Session is made.
     if (effort && modelRef === undefined) throw new Error('Pick a model before choosing a thinking level')
@@ -381,6 +394,9 @@ export function install(rt) {
       })
       const claimedProject = projectReservation === undefined ? undefined : claimBotProjectWorkspace(rt, projectReservation, id)
       const resolvedSecId = !main ? resolveSectionInput({ section, sectionId }) : undefined
+      // `preset` keeps the old meaning (a built-in professional preset); `presetId` names
+      // any library entry, including one the user made from an earlier Bot.
+      const builtinPresetValue = isBuiltinPresetId(presetValue) ? presetValue : undefined
       state.bots[id] = {
         id,
         name: cleanName,
@@ -396,7 +412,8 @@ export function install(rt) {
         ...(extras.length > 0 ? { extraDirs: extras } : {}),
         ...(resolvedSecId ? { sectionId: resolvedSecId } : {}),
         ...(categoryValue ? { category: categoryValue } : {}),
-        ...(presetValue === undefined ? {} : { preset: presetValue }),
+        ...(builtinPresetValue === undefined ? {} : { preset: builtinPresetValue }),
+        ...(presetValue === undefined ? {} : { presetId: presetValue }),
         ...(managersValue !== undefined && managersValue.length > 0 ? { managers: managersValue } : {}),
         instructions: String(instructions).trim(),
         createdAt: Date.now(),
@@ -411,9 +428,12 @@ export function install(rt) {
       // A Bot made from a professional preset starts with that preset's recipes in its
       // catalog. workflow-runs is installed after this module, so its mount helper is
       // read here, at creation time, never during install.
-      const presetMounts = presetValue === undefined ? [] : rt.workflowPresetMounts?.(presetValue) ?? []
+      const presetMounts = builtinPresetValue === undefined ? [] : rt.workflowPresetMounts?.(builtinPresetValue) ?? []
       if (presetMounts.length > 0) state.bots[id].workflowMounts = presetMounts
       if (main) state.mainBotIds.push(id)
+      // Every created professional Bot leaves its own library entry, so the library grows
+      // with the team. A Main Bot is not a profession and does not.
+      if (!main) rt.recordBotLibraryEntry?.(state.bots[id])
       if (main) rt.ensureLeadSkill?.(state.bots[id])
       const creator = createdBy === 'api:external' ? { name: 'The external API' } : rt.botOf(createdBy)
       const language = rt.uiLanguage?.()

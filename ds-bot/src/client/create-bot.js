@@ -13,7 +13,7 @@ import { agentAvatar, modelsFor, routeOf } from './agent-routes.js'
 import { hostText, t } from './i18n.js'
 import { call } from './api.js'
 import { nameProblem } from '../shared/mentions.js'
-import { engineeringPresets } from '../shared/engineering-presets.js'
+import { botLibrary } from '../shared/bot-library.js'
 
 const pick = list => list[Math.floor(Math.random() * list.length)]
 const randomLook = (avoid = {}) => {
@@ -37,6 +37,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const [preset, setPreset] = useState('')
   const [presets, setPresets] = useState([])
   const [presetError, setPresetError] = useState('')
+  const [yours, setYours] = useState([])
   const [skills, setSkills] = useState([])
   const [skillQuery, setSkillQuery] = useState('')
   const [mode, setMode] = useState('model')
@@ -60,6 +61,10 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
     call('agent-presets', {}, controller.signal)
       .then(value => { if (!controller.signal.aborted) setPresets(value) })
       .catch(error => { if (!controller.signal.aborted) setPresetError(error.message) })
+    // The user's own entries live on the host; the built-in ones ship with the plugin.
+    call('bot-library', {}, controller.signal)
+      .then(value => { if (!controller.signal.aborted) setYours(Array.isArray(value?.yours) ? value.yours : []) })
+      .catch(() => {})
     return () => controller.abort()
   }, [])
   // Inside Settings the form opens below other sections, so it scrolls itself into view.
@@ -102,8 +107,9 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const catalog = (roster.newBotSkillCatalog ?? roster.skillCatalog ?? []).filter(skill => !Array.isArray(skill.bots))
   const visibleSkills = catalog.filter(skill => skill.name.toLowerCase().includes(skillQuery.trim().toLowerCase())
     || skills.some(item => item.name === skill.name))
-  const recommendations = engineeringPresets
+  const recommendations = [...botLibrary.map(item => ({ ...item, builtin: true })), ...yours]
   const activeRecommendation = recommendations.find(item => item.id === recommendationId)
+  const displayName = item => item.builtin ? t(item.name) : item.name
   const recommendationSkills = item => ({
     available: item.skills.filter(skill => catalog.some(candidate => candidate.name === skill.name)),
     unavailable: item.skills.filter(skill => !catalog.some(candidate => candidate.name === skill.name)),
@@ -113,14 +119,23 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const replaceUnchanged = (current, previous, next) => current.trim() === '' || current === previous ? next : current
   const applyRecommendation = (item) => {
     const previous = recommendations.find(candidate => candidate.id === recommendationId)
-    setRole(current => replaceUnchanged(current, previous?.role, item.role))
-    setInstructions(current => appendText(current, item.methods))
-    setAcceptance(current => replaceUnchanged(current, previous?.acceptance, item.acceptance))
-    setOutput(current => replaceUnchanged(current, previous?.output, item.output))
+    const previousName = previous === undefined ? undefined : displayName(previous)
+    setName(current => replaceUnchanged(current, previousName, displayName(item)))
+    if (item.builtin) {
+      setRole(current => replaceUnchanged(current, previous?.role, item.role))
+      setInstructions(current => appendText(current, item.methods))
+      setAcceptance(current => replaceUnchanged(current, previous?.acceptance, item.acceptance))
+      setOutput(current => replaceUnchanged(current, previous?.output, item.output))
+    } else {
+      setRole(current => replaceUnchanged(current, previous?.role, item.role ?? ''))
+      setInstructions(current => replaceUnchanged(current, previous?.instructions, item.instructions ?? ''))
+      setAcceptance(current => replaceUnchanged(current, previous?.acceptance, ''))
+      setOutput(current => replaceUnchanged(current, previous?.output, ''))
+    }
     const missing = new Set(recommendationSkills(item).unavailable.map(skill => skill.name))
     // Worked out from the current list, not inside the updater: the note must name what
     // this click could not add, and an updater may run more than once.
-    const next = [...skills]
+    const next = item.builtin ? [...skills] : []
     const full = []
     for (const skill of item.skills) {
       if (missing.has(skill.name) || next.some(entry => entry.name === skill.name)) continue
@@ -129,16 +144,31 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
     }
     setSkills(next)
     setCrowdedOut(full)
+    if (item.avatar) {
+      setImage(null)
+      setOwnLook(true)
+      setLook(current => ({ ...current, shape: item.avatar }))
+    }
     setRecommendationId(item.id)
+  }
+  // Deleting one of the user's own entries keeps the built-in ones untouched.
+  const removeEntry = async (entry) => {
+    try {
+      const value = await call('delete-bot-library', { id: entry.id })
+      setYours(Array.isArray(value?.yours) ? value.yours : [])
+      if (recommendationId === entry.id) setRecommendationId('')
+    } catch (failure) {
+      setError(failure?.message ?? String(failure))
+    }
   }
   const run = value => Promise.resolve(value).catch(failure => {
     setError(failure?.message ?? String(failure))
     return false
   })
-  const activeUnavailable = activeRecommendation === undefined ? [] : recommendationSkills(activeRecommendation).unavailable
+  const activeUnavailable = activeRecommendation?.builtin !== true ? [] : recommendationSkills(activeRecommendation).unavailable
   // Once the user makes room and adds one by hand, it is no longer left out.
   const stillOut = crowdedOut.filter(name => !skills.some(item => item.name === name))
-  const recommendationStatus = activeRecommendation === undefined ? null : h('div', {
+  const recommendationStatus = activeRecommendation?.builtin !== true ? null : h('div', {
     className: 'bt-field', role: 'status', 'aria-label': t('Recommendation status'),
   },
   h('p', { className: 'bt-note' }, h('strong', null, t('Applied')), ' ', local
@@ -211,7 +241,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
       h('summary', null, t('What this Bot does')),
       !local ? h('div', { className: 'bt-field' },
         h('span', { className: 'bt-field-label' }, t('Start with a preset')),
-        h('div', null, recommendations.map(item => {
+        h('div', null, recommendations.filter(item => item.builtin).map(item => {
           const applied = recommendationId === item.id
           const unavailable = recommendationSkills(item).unavailable
           return h('button', {
@@ -220,11 +250,28 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
             'data-applied': applied || undefined,
             onClick: () => applyRecommendation(item),
           },
-          t(item.label),
+          t(item.name), ' · ', t(item.role),
           applied ? ` · ${t('Applied')}` : null,
           unavailable.length > 0 ? ` · ${t('Unavailable')} ${unavailable.map(skill => skill.name).join(', ')}` : null)
         })),
         recommendationStatus) : null,
+      !local && recommendations.some(item => !item.builtin) ? h('div', { className: 'bt-field' },
+        h('span', { className: 'bt-field-label' }, t('Your entries')),
+        h('div', null, recommendations.filter(item => !item.builtin).map(item => {
+          const applied = recommendationId === item.id
+          return h('div', { key: item.id },
+            h('button', {
+              type: 'button', className: 'bt-soft bt-soft-sm',
+              'aria-label': item.name,
+              'data-applied': applied || undefined,
+              onClick: () => applyRecommendation(item),
+            }, item.name, item.role ? ` · ${item.role}` : null, applied ? ` · ${t('Applied')}` : null),
+            h('button', {
+              type: 'button', className: 'bt-soft bt-soft-sm',
+              'aria-label': `${t('Delete')} ${item.name}`,
+              onClick: () => void removeEntry(item),
+            }, t('Delete')))
+        }))) : null,
       presets.length > 0 ? h('label', { className: 'bt-field' },
         h('span', { className: 'bt-field-label' }, t('Agent preset')),
         h('select', {
