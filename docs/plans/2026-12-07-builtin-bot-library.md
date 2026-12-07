@@ -76,3 +76,4 @@ carries the rule. It follows separately so the behavior change lands with its ow
 ## Change log
 
 - 2026-12-07: first note; slices A and B.
+- 2026-12-07: first review fixes; default name and role follow the interface language.
