@@ -147,6 +147,13 @@ function scriptOf(value) {
 function decide(body) {
   const system = systemText(body.system) + '\n' + (body.messages ?? []).filter(m => m.role === 'system').map(m => textOf(m.content)).join('\n')
   const tools = new Set((body.tools ?? []).map(entry => entry.name))
+  // The advisor asks for one JSON opinion and calls no tool; the host consumes it.
+  if (system.includes('You are the Anbot advisor')) {
+    return [text(JSON.stringify({ items: [
+      { level: 'must', reason: 'Run the tests before calling this done.', where: 'step 3' },
+      { level: 'suggest', reason: 'Name the file that changed in the closing report.' },
+    ] }))]
+  }
   // Clock snapshots and a group's memory snapshot are context, not a new scripted user command.
   const messages = (body.messages ?? []).filter(m => m.role !== 'system').map(message => {
     if (message.role !== 'user') return message
@@ -546,6 +553,22 @@ function decide(body) {
   if ((order = /^留条\s*(\S+?)\s*[:：]\s*([\s\S]+)$/.exec(userText))) return [tool('note_bot', { to: order[1], note: order[2] })]
   if ((order = /^撤单\s*(\S+?)(?:\s*[:：]\s*(.+))?$/.exec(userText))) return [tool('cancel_work', { target: order[1], ...(order[2] ? { reason: order[2] } : {}) })]
   if ((order = /^叫停\s*(\S+?)\s*[:：]\s*(.+)$/.exec(userText))) return [tool('stop_bot', { bot: order[1], reason: order[2] })]
+  // #69: a workflow's hole or question wakes the Bot; the message names the run and the
+  // ids the answering tool takes.
+  if (tools.has('workflow_fill_hole')) {
+    const hole = /\[Workflow hole “(.+?)” in “.+?” ·/.exec(userText)
+    const runId = /"runId": "([0-9a-f-]{36})"/.exec(userText)?.[1]
+    if (hole && runId) return [tool('workflow_fill_hole', { runId, name: hole[1], code: "return 'PLAN-READY'" })]
+  }
+  if (tools.has('workflow_answer')) {
+    const questionId = /"questionId": "([^"]+)"/.exec(userText)?.[1]
+    if (/\[Workflow question from /.test(userText) && questionId) return [tool('workflow_answer', { questionId, answer: 'Use notes/a.md.' })]
+  }
+  // A workflow child asks its Bot: the script's prompt says so, and the mock calls the
+  // escalate tool the engine put in the preset's tool table. The parent's `调用 workflow`
+  // order carries that prompt inside its script, so only a message that is not an order
+  // can be the child's own turn.
+  if (!/^调用/.test(userText) && userText.includes('ask your Bot before') && tools.has('escalate')) return [tool('escalate', { question: 'Which file is the source?', evidence: 'Two files match the name.' })]
   // Workflows (dsh-tool-workflow), only where the Bot is offered the tool.
   if (/^跑工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', SURVEY)]
   if (/^跑长工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', LONG)]

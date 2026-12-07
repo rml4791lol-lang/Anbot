@@ -49,6 +49,9 @@ export function teamActivityOf(name, arg, findBot, self) {
     case 'read_own_chat': return { key: 'Looking back through the chat', params: {}, state: 'searching' }
     case 'workflow':
     case 'workflow_run': return { key: 'Running a workflow', params: {}, state: 'working' }
+    case 'workflow_resume': return { key: 'Resuming a workflow', params: {}, state: 'working' }
+    case 'workflow_answer': return { key: 'Answering a workflow question', params: {}, state: 'sending' }
+    case 'workflow_fill_hole': return { key: 'Filling a workflow hole', params: {}, state: 'working' }
     case 'bot_remember':
     case 'remember': return { key: 'Saving to memory', params: {}, state: 'working' }
     case 'bot_forget':

@@ -1,12 +1,23 @@
 // A DSH session log (format v4: one JSON event a line) as a trace: what was asked in each turn,
 // and each step the agent took there. Pure, so the same file runs in Node (to prepare a trace) and
 // in the page. Only the fields the star map reads are kept; results are cut to a head.
+import { ADVISOR_ADOPTED_RECORD, ADVISOR_OPINION_RECORD, ADVISOR_SOURCE_KIND } from './advisor-records.js'
+
 const HEAD = 480
 // How a command's output ends when it stopped with a non-zero status.
 const STOPPED = /\[exit code:\s*([1-9]\d*)\]\s*$/
 
 // The client's live window wraps each entry; only a durable session event is a line of the log.
 export const durableEventOf = entry => (entry?.type === 'event' ? entry.event : null)
+
+// What kind of advisor note a user message is: the notes the user adopted from a card, or
+// notes an advisor handed the model. Neither is something the user asked in so many words.
+const advisorMarkOf = (source) => {
+  if (source?.advisor !== null && typeof source?.advisor === 'object') {
+    return { kind: 'adopted', count: Array.isArray(source.advisor.itemIndexes) ? source.advisor.itemIndexes.length : 0 }
+  }
+  return source?.kind === ADVISOR_SOURCE_KIND ? { kind: 'opinion' } : undefined
+}
 
 // The header event carries no seq; it comes first. Everything else keeps the session's order,
 // whichever way the tail and the full read arrived.
@@ -24,6 +35,8 @@ export function traceOf(events) {
   let turn = null
   let step = null
   let contextWindow = null
+  // Opinions by id: an adoption may be recorded in a later turn than the opinion.
+  const opinions = new Map()
   const text = content => (Array.isArray(content) ? content : [])
     .filter(block => block && block.type === 'text').map(block => block.text ?? '').join('\n').trim()
   const cut = value => (value.length > HEAD ? `${value.slice(0, HEAD)}…` : value)
@@ -47,19 +60,44 @@ export function traceOf(events) {
       continue
     }
     if (type === 'turn/start') {
-      turn = { n: Number(data.turn), start: time ?? null, end: null, done: false, endReason: null, prompt: null, notes: [], steps: [] }
+      turn = { n: Number(data.turn), start: time ?? null, end: null, done: false, endReason: null, prompt: null, notes: [], steps: [], opinions: [] }
       trace.turns.push(turn)
       step = null
       continue
     }
     if (!turn) continue
+    if (type === ADVISOR_OPINION_RECORD) {
+      // An opinion belongs to the turn it looked at, also when it was written after a later
+      // turn had begun (a look that did not hold the turn up).
+      const owner = trace.turns.find(entry => entry.n === Number(data.turn)) ?? turn
+      const opinion = {
+        id: String(data.id ?? ''), trigger: data.trigger ?? '', count: Array.isArray(data.items) ? data.items.length : 0,
+        adopted: [], stopped: data.stopped === true, unreadable: data.unreadable === true,
+      }
+      opinions.set(opinion.id, opinion)
+      owner.opinions.push(opinion)
+      continue
+    }
+    if (type === ADVISOR_ADOPTED_RECORD) {
+      const opinion = opinions.get(String(data.opinionId ?? ''))
+      if (opinion !== undefined && Array.isArray(data.itemIndexes)) {
+        opinion.adopted = [...new Set([...opinion.adopted, ...data.itemIndexes.filter(index => Number.isInteger(index))])].sort((a, b) => a - b)
+      }
+      continue
+    }
     if (type === 'user/message') {
       // A compaction summary replaces older messages on the surface; it is not something the person said.
       if (event.surfaceOp && event.surfaceOp !== 'append') { trace.replaced += 1; continue }
       const said = text(data.content)
       if (!said) continue
-      if (!turn.prompt) turn.prompt = { text: said, time: time ?? null }
-      else turn.notes.push({ text: said, time: time ?? null })
+      const line = { text: said, time: time ?? null }
+      const advisor = advisorMarkOf(data.source)
+      if (advisor !== undefined) {
+        line.advisor = advisor.kind
+        if (advisor.count !== undefined) line.advisorCount = advisor.count
+      }
+      if (!turn.prompt) turn.prompt = line
+      else turn.notes.push(line)
       continue
     }
     if (type === 'step/start') {

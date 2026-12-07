@@ -385,6 +385,7 @@
 | `endedAt` | `number?` | `settle` 的 `endedAt` | 已有（`workflow-runs.js`） |
 | `reason` | `string?` | `settle` 的 `reason` | 已有（`workflow-runs.js`） |
 | `tokens` | `number?` | `tokensOfRun` | 已有（`workflow-runs.js`） |
+| `resumedFrom`、`resumedStep`、`resumedBy`、`resumedTo`、`reusedSeqs` | 同运行详情 | `workflow-journal.js` 的续跑注解；存在索引里，重启后还在 | 已有（`workflow-journal.js`，#68） |
 | `dismissed` | `boolean?` | `dismiss` | 已有（`workflow-runs.js`） |
 
 ### 运行详情（`workflowRunView` / `runView`）
@@ -401,14 +402,21 @@
 | `ms` | `number` | `runView` 的 `ms` | 已有（`workflow-runs.js`） |
 | `log` | `{ at, text }[]` | `record.log`；DSH 的 workflow/log 事件 | 已有（`workflow-runs.js`） |
 | `artifacts` | `string[]` | `record.members` 的 `paths` | 已有（`workflow-runs.js`） |
-| `resumedFrom` | `string?` | 设计说明 `2026-12-02-workflow-plugins.md` §3 | 还没接（#68） |
+| `resumedFrom` | `string?` | 这次运行继续的那次运行；`workflow-journal.js` 的 `resume` 写入 | 已有（`workflow-journal.js`，#68） |
+| `resumedStep` | `number?` | 续跑从第几个子代理接上；`reusePlan` 的 `step` | 已有（`workflow-journal.js`，#68） |
+| `resumedBy` | `'model' \| 'user'?` | 谁发起的续跑；模型过确认卡的记为 `model`，界面点的记为 `user` | 已有（`workflow-journal.js`，#68） |
+| `resumedTo` | `string?` | 被续跑的那次运行指向新运行，原记录保留 | 已有（`workflow-journal.js`，#68） |
+| `reusedSeqs` | `number[]?` | 这次运行从日志复用的子代理序号；来自 `anbot-workflow/reuse` | 已有（`workflow-journal.js`，#68） |
+| `resumable` | `{ ok: boolean, reason?: string, step?: number, reused?: number }?` | 只在完整视图里读日志：能不能续跑、从第几步、复用几个，或为什么不能（`engine-off` / `running` / `resumed` / `local-agent` / `limit` / `corrupt` / `missing` / `completed` / `script-missing` / `script-changed`） | 已有（`workflow-journal.js`，#68） |
+| `questions` | `object[]?` | 运行中与结束后的问题：`questionId`、`seq?`、`label?`、`question`、`evidence`、`state`（`waiting \| answered \| timeout \| cancelled`）、`answer?` | 已有（`workflow-escalate.js`，#69） |
+| `holes` | `object[]?` | 运行中与结束后的洞：`name`、`prompt`、`state`（`waiting \| filled \| cancelled`） | 已有（`workflow-escalate.js`，#69） |
 | `budget` | `number?` | 运行开始时定下的预算（定义头、Bot 默认或这次运行指定）；`entry.budget`（`workflow-runs.js`） | 已有（#74） |
 | `limit` | `number?` | 当前在用的上限；继续后变大；`entry.limit`（`workflow-runs.js`） | 已有（#74） |
 | `used` | `number?` | 已结束子代理的实测 Token 合计；结束的运行等于 `tokens`；`budgetView`（`workflow-budget.js`） | 已有（#74） |
 | `asking` | `{ used, limit }?` | 引擎到达上限后停下、等用户回答；`entry.budgetAsk`（`workflow-budget.js`） | 已有（#74） |
 | `reached` | `number?` | 上限被到达过的次数；`entry.budgetReached`（`workflow-budget.js`） | 已有（#74） |
 
-`phases[]` 的字段：`title`、`state`（`'pending' \| 'active' \| 'done' \| 'failed' \| 'interrupted'`）、`started`、`settled`、`failed`、`detail?`、`at?`、`members[]`。`members[]` 的字段：`seq`、`label`、`childId?`、`phase?`、`state`（成员结局或 `'running' \| 'interrupted'`）、`at?`、`endedAt?`、`ms?`、`tokens?`、`paths?`。都来自 `runView`，已有（`workflow-runs.js`）。
+`phases[]` 的字段：`title`、`state`（`'pending' \| 'active' \| 'done' \| 'failed' \| 'interrupted'`）、`started`、`settled`、`failed`、`detail?`、`at?`、`members[]`。`members[]` 的字段：`seq`、`label`、`childId?`、`phase?`、`state`（成员结局或 `'running' \| 'interrupted'`）、`reused?`（这次运行从日志复用的成员，没有子会话、不计 token）、`at?`、`endedAt?`、`ms?`、`tokens?`、`paths?`。都来自 `runView`，已有（`workflow-runs.js`）。
 
 ## Workflow definition（工作流定义）
 
@@ -463,7 +471,7 @@
 
 ## Session star map（会话星图）
 
-会话星图读的会话记录是每轮的请求、步骤和工具调用；`traceOf` 在 `ds-bot/src/client/star-trace.js`，`mapOf` 在 `star-model.js`。下面的字段是插件里的形状，状态全部是这次做（#110）。
+会话星图读的会话记录是每轮的请求、步骤和工具调用；`traceOf` 在 `ds-bot/src/shared/star-trace.js`，`mapOf` 在同目录的 `star-model.js`（客户端的星图页和宿主的顾问共用这一份）。下面的字段是插件里的形状，状态全部是这次做（#110）。
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
@@ -527,31 +535,34 @@
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `enabled` | `boolean` | issue #111；默认关 | 这次做（#111） |
-| `advisor` | `{ kind: 'model' \| 'bot', ref: string }` | issue #111；默认指向上级，Anbot 之上关着 | 这次做（#111） |
-| `triggers` | `('plan' \| 'stage' \| 'turn' \| 'stuck' \| 'manual')[]` | issue #111；定完计划后、每阶段后、一轮结束前、失败或卡住、手动 | 这次做（#111） |
-| `maxPerTurn` | `number` | issue #111；每轮最多几次 | 这次做（#111） |
-| `dailyTokens` | `number` | issue #111；每天最多花多少 token | 这次做（#111） |
-| `include` | `{ diff: boolean, tests: boolean }` | issue #111；默认只看摘要，可加改动和测试输出 | 这次做（#111） |
-| `delivery` | `'owner' \| 'subject' \| 'stop'` | issue #111；只给我看 / 同时发给主模型 / 严重问题先停 | 这次做（#111） |
+| `on` | `boolean` | `advisor-config.js` 的 `normalizeAdvisor`；默认关 | 已有（#111） |
+| `target` | `{ kind: 'model' \| 'bot', id: string } \| null` | issue #111；默认指向上级（`managers[0]`），Anbot 和主 Bot 之上关着 | 已有（#111） |
+| `triggers` | `{ plan, stage, turnEnd, failure, manual: boolean }` | issue #111；定下计划后、过一个阶段后、一轮结束前、失败或卡住、用户点 | 已有（#111） |
+| `scope` | `'digest' \| 'digest-and-changes' \| 'digest-changes-tests'` | issue #111；默认只看摘要，可加改动和测试输出 | 已有（#111） |
+| `delivery` | `'show' \| 'send' \| 'block'` | issue #111；只给我看 / 也交给模型 / 必须改就停 | 已有（#111） |
+| `limits` | `{ perTurn, tokensPerDay }` | issue #111；每轮最多几次自动查看、每天最多花多少 token；默认 1 / 50000 | 已有（#111） |
 
 ### 意见
 
+一条意见记进被看的会话：`plugin:anbot/advisor-opinion`（`data.kind: 'advisor-opinion'`）。最多 5 条（`ADVISOR_MAX_ITEMS`），提示词、代码和本表说的是同一个数。
+
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | issue #111；每次意见一条 | 这次做（#111） |
-| `at` | `number` | issue #111；记进会话 | 这次做（#111） |
-| `botId` | `string` | issue #111；被看的主模型 | 这次做（#111） |
-| `sessionId` | `string` | issue #111；记进它看的会话 | 这次做（#111） |
-| `advisor` | `{ kind, ref }` | 同配置的 `advisor` | 这次做（#111） |
-| `trigger` | `'plan' \| 'stage' \| 'turn' \| 'stuck' \| 'manual'` | 同配置的 `triggers` | 这次做（#111） |
-| `digest` | `string` | 本文件的 `digest`；顾问默认只看它 | 这次做（#111） |
-| `verdict` | `'must' \| 'should' \| 'may'` | issue #111；必须改、建议、可改可不改 | 这次做（#111） |
-| `reason` | `string` | issue #111；每条带理由 | 这次做（#111） |
-| `delivery` | `'owner' \| 'subject' \| 'stop'` | 同配置的 `delivery` | 这次做（#111） |
-| `adopted` | `boolean \| null` | issue #111；采没采纳也记 | 这次做（#111） |
+| `id` | `string` | `advisor.js`；`adv:<uuid>`，每次意见一条 | 已有（#111） |
+| `at` | `number` | `advisor.js`；Unix 毫秒 | 已有（#111） |
+| `botId` | `string` | `advisor.js`；被看的 Bot | 已有（#111） |
+| `sessionId` | `string` | `advisor.js`；记进它看的会话 | 已有（#111） |
+| `turn` | `number` | `advisor.js`；被看的那一轮，没有时省略 | 已有（#111） |
+| `advisor` | `{ kind, id }` | 同配置的 `target` | 已有（#111） |
+| `trigger` | `'plan' \| 'stage' \| 'turnEnd' \| 'failure' \| 'manual'` | 同配置的 `triggers` | 已有（#111） |
+| `detail` | `string` | 事件带来的证据，截到 2000 字 | 已有（#111） |
+| `items` | `{ level: 'must' \| 'suggest' \| 'optional', reason, where? }[]` | 每次最多 5 条；`reason` 截到 240 字，`where` 截到 120 字 | 已有（#111） |
+| `stopped` | `boolean` | `delivery: 'block'` 且有一条 `must` 时记下这一轮已停下；状态索引和意见记录都带（卡片读索引） | 已有（#111） |
+| `unreadable` | `boolean` | 回答读不出时留一条 `optional` 说明 | 已有（#111） |
+| `tokens` | `number` | 这次调用的真实用量（输入 + 读缓存 + 写缓存 + 输出） | 已有（#111） |
+| `adopted` | `number[]` | `state.advisorAdoptions[opinionId]`：已采纳的零基条目；投递成功后才写，失败时保持未采纳 | 已有（#111） |
 
-顾问是花钱的地方：默认关、有上限、默认只看星图摘要（issue #111）。专业 Bot 当顾问时，意见只发给它顾问的那个模型，不直接跟人说话。
+顾问是花钱的地方：默认关、有上限、默认只看星图摘要（issue #111）。顾问读的摘要由会话记录直接生成，不另调模型。它是一次宿主自己消费的模型调用，不投递、不唤醒被顾问的 Bot；专业 Bot 当顾问时也这样回答，不跟人说话。
 
 ## Intent reader（解读）
 

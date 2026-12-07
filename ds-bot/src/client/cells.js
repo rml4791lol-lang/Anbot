@@ -14,17 +14,19 @@ import { AnsweredReply, ClosedView, WidgetCell } from './widget-cell.js'
 import { SecretToolCell } from './secret-card.js'
 import { ConnectorToolCell, MailToolCell } from './connectors.js'
 import { HandoffCall } from './handoff-card.js'
-import { WorkflowReviewCell, WorkflowRunReviewCell } from './workflow-run.js'
+import { WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell } from './workflow-run.js'
 import { AppAccessCall, ComputerCallRow, ComputerHandoffCall } from './computer.js'
 import { mdLabels, t } from './i18n.js'
 import { call } from './api.js'
 import { failureLabel } from './diagnostics.js'
 import { turnReasoning, thinkingStep, opensReply, stepActivity } from './turn-reasoning.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
+import { ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
 import { FOLD_AT, FOLD_HUGE, stripLongNote, useFold } from './fold.js'
 import { ReplyGuide } from './reading.js'
 import { noHover, useViewport, viewBottom } from './motion.js'
 import { BtwCardView } from './btw.js'
+import { AdvisorNoteLine } from './advisor.js'
 import { partIndexOf, withBtwRows } from './btw-model.js'
 import { ViaTag } from './user-message.js'
 import { layoutOf, thinkingShown } from './themes.js'
@@ -810,6 +812,7 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, onBtwDel
       return h(RelayEvent, { key, reply, bot: speaker, sessionId, actions })
     }
     case 'event': {
+      if (row.role === 'advisor') return h(AdvisorNoteLine, { key, count: row.count })
       if (row.role === 'report') return h(GroupEvent, { key, prefix: t('Replies from'), room: roster.roomsById[row.roomId], name: t('a group chat'), roster, actions })
       const other = roster.byId[row.botId] ?? { id: row.botId, name: row.name ?? t('a Bot'), color: 'gray' }
       const prefix = {
@@ -862,6 +865,10 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
     : (body ?? h(CellEmpty))
 
   function triggerBody() {
+    // The notes an advisor hands the model are model context, not a transcript row.
+    if (source.kind === ADVISOR_SOURCE_KIND) return null
+    // The notes the user adopted are shown as one line, not as the message they carry.
+    if (source.advisor !== undefined) return h(AdvisorNoteLine, { count: Array.isArray(source.advisor.itemIndexes) ? source.advisor.itemIndexes.length : 0 })
     if (source.kind === 'bot') {
       // A part opens with its handoff package, so the earlier parts go right above it.
       if (source.handoff === true) return h(EarlierParts, { sessionId, roster, actions })
@@ -895,6 +902,11 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
       }
       if (source.role === 'report') {
         return h(GroupEvent, { prefix: t('Replies from'), room: roster.roomsById[source.roomId], name: t('a group chat'), roster, actions })
+      }
+      // A workflow's subagent asks its Bot, or the script waits for a hole: the card says
+      // what waits, and the Bot's answer or fill is its own tool call below.
+      if (source.role === 'question' || source.role === 'hole') {
+        return h(WorkflowAskCard, { ask: source.role === 'hole' ? source.workflowHole : source.workflowQuestion, sessionId, actions })
       }
       // A request carried on keeps its role, but its message line was shown already.
       if (source.role === 'resume' || source.resumed === true) return h('div', { className: 'bt-event' }, t('Picked up its work after a restart'))

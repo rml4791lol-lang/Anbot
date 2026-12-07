@@ -42,3 +42,26 @@ test('the service view reports the newest live registration and drops unmounted 
   assert.deepEqual(rt.workflowEngineView(), { engine: null, instances: 0 })
   assert.equal(service.view, rt.workflowEngineView)
 })
+
+test('the control of the live runs reaches the host, and only the host: the view does not carry it', () => {
+  const control = { answer: () => true, fillHole: () => true, live: () => false }
+  const entry = normalizeEngineRegistration({ name: 'e', version: '1', capabilities: { escalate: true }, control: { ...control, extra: 'x' } })
+  assert.deepEqual(Object.keys(entry.control).sort(), ['answer', 'fillHole', 'live'])
+  assert.equal(entry.control.answer, control.answer)
+  // A control without its functions is not one.
+  assert.equal(normalizeEngineRegistration({ name: 'e', version: '1', control: 'none' }).control, undefined)
+  assert.equal(normalizeEngineRegistration({ name: 'e', version: '1', control: { answer: 'text' } }).control, undefined)
+
+  const provided = new Map()
+  const ctx = { provide: (name, value) => { provided.set(name, value); return () => {} } }
+  const rt = { ctx }
+  install(rt)
+  const service = provided.get('dsBotWorkflowEngine')
+  assert.equal(rt.workflowEngineControl(), undefined)
+  const stop = service.register({ name: 'e', version: '1', capabilities: {}, control })
+  for (const method of ['answer', 'fillHole', 'live']) assert.equal(rt.workflowEngineControl()?.[method], control[method])
+  assert.deepEqual(Object.keys(rt.workflowEngineView().engine), ['name', 'version', 'capabilities'])
+  assert.equal(JSON.stringify(rt.workflowEngineView()).includes('control'), false)
+  stop()
+  assert.equal(rt.workflowEngineControl(), undefined)
+})

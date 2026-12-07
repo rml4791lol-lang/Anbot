@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { RunCard, WorkflowReviewCell, RUN_CSS, budgetOf, cardWidth, fromNode, fmtCount, memberLook, memberNote, readBudget, reasonLabel, runLabel, runNote, runTone, phaseLabel } = await import('../src/client/workflow-run.js')
+const { RunCard, WorkflowAskCard, WorkflowReviewCell, RUN_CSS, budgetOf, cardWidth, fromNode, fmtCount, memberLook, memberNote, readBudget, reasonLabel, resumeNote, runLabel, runNote, runTone, phaseLabel, waitNote } = await import('../src/client/workflow-run.js')
 
 // Mounts one element; `click` is a user's click on a node found inside it, `type` what
 // the user leaves in a field.
@@ -576,7 +576,7 @@ test('a waiting card shows the budget the run will start under, from nothing use
 
 test('the chat draws a workflow start through the review card and names the work while it starts', () => {
   const cells = readFileSync(new URL('../src/client/cells.js', import.meta.url), 'utf8')
-  assert.match(cells, /import \{ WorkflowReviewCell, WorkflowRunReviewCell \} from '\.\/workflow-run\.js'/)
+  assert.match(cells, /import \{ WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell \} from '\.\/workflow-run\.js'/)
   // The words a start names itself with live in tool-activity.js, so the status bar and
   // the old row agree; cells.js only routes the call to its card.
   const tool = readFileSync(new URL('../src/client/tool-activity.js', import.meta.url), 'utf8')
@@ -589,4 +589,55 @@ test('the chat draws a workflow start through the review card and names the work
   // Continue is wired in the app itself, not only in the card's tests: the card hides its
   // Continue when it is given no action, so a missing wire removes the answer from the screen.
   assert.match(index, /continueWorkflow: \(runId, release\) => call\('workflow-run-continue', \{ runId, \.\.\.\(release === undefined \? \{\} : \{ release \}\) \}\)/)
+})
+
+test('a resumed run says from which step it went on, and a member taken from the journal says Reused', async (t) => {
+  const resumed = { ...running(), id: 'r2', resumedFrom: 'r1', resumedStep: 2 }
+  resumed.phases[0].members[0] = { ...resumed.phases[0].members[0], reused: true }
+  assert.equal(resumeNote(resumed), 'Resumed from step 2')
+  assert.equal(resumeNote({ resumedFrom: 'r1' }), 'Resumed from an earlier run')
+  assert.equal(resumeNote({ resumedTo: 'r2' }), 'Continued as a new run')
+  assert.equal(resumeNote({}), '')
+  assert.equal(memberNote(resumed.phases[0].members[0]), 'Reused')
+  // A reused member keeps its completion state; only its note changes.
+  assert.equal(resumed.phases[0].members[0].state, 'completed')
+  const view = await mount(h(RunCard, { run: resumed, bot }))
+  t.after(view.unmount)
+  assert.equal(textOf(view.$('.bt-run-tag')), 'Resumed from step 2')
+  assert.equal(textOf(view.$$('.bt-sw-row')[0].querySelector('.bt-sw-rn')), 'Pick-1')
+  assert.match(view.$$('.bt-sw-row')[0].title, /Reused/)
+})
+
+test('a running card says what it waits on: a hole in the script or a question for its Bot', async (t) => {
+  const holey = { ...running(), holes: [{ name: 'plan', prompt: 'Write the plan', state: 'waiting' }] }
+  assert.equal(runNote(holey), 'Waiting at hole “plan”')
+  const asking = { ...running(), questions: [{ questionId: 'q1', label: 'b', question: 'Which file?', evidence: 'Two match.', state: 'waiting' }] }
+  assert.equal(runNote(asking), 'Waiting for the Bot: question from b')
+  assert.equal(runNote({ ...running(), questions: [{ questionId: 'q1', question: 'q', evidence: 'e', state: 'waiting' }] }), 'Waiting for the Bot: a question')
+  // A question or hole that ended does not hold the line while the run goes on.
+  assert.equal(waitNote({ ...running(), holes: [{ name: 'plan', prompt: 'p', state: 'filled' }] }), '')
+  const view = await mount(h(RunCard, { run: holey, bot, open: false }))
+  t.after(view.unmount)
+  assert.equal(textOf(view.$('.bt-run-now')), 'Waiting at hole “plan”')
+})
+
+test('a question or a hole of a run is a card in the chat of the Bot that answers it', async (t) => {
+  const opened = []
+  const ask = { kind: 'question', runId: 'r1', runName: 'two', questionId: 'q1', label: 'b', question: 'Which file is the source?', evidence: 'Two files match the name.', state: 'waiting' }
+  const view = await mount(h(WorkflowAskCard, { ask, sessionId: 's1', actions: { openRun: (...args) => opened.push(args) } }))
+  t.after(view.unmount)
+  assert.equal(textOf(view.$('.bt-wask-title')), 'b asks in two')
+  assert.equal(textOf(view.$('.bt-wask-q')), 'Which file is the source?')
+  assert.equal(textOf(view.$('.bt-wask-e')), 'Two files match the name.')
+  assert.equal(textOf(view.$('.bt-wask-s')), 'Waiting for the Bot')
+  await view.click(view.$('.bt-soft'))
+  assert.deepEqual(opened, [['r1', 's1']])
+  // A hole names the step that waits, and shows the prompt instead of evidence.
+  await view.render(h(WorkflowAskCard, { ask: { kind: 'hole', runId: 'r1', runName: 'two', name: 'plan', prompt: 'Write the plan from the notes', state: 'waiting' }, sessionId: 's1', actions: {} }))
+  assert.equal(textOf(view.$('.bt-wask-title')), 'Hole “plan” in two')
+  assert.equal(textOf(view.$('.bt-wask-q')), 'Write the plan from the notes')
+  assert.equal(view.$('.bt-wask-e'), null)
+  // A card for a message that carried no ask still says what it is.
+  await view.render(h(WorkflowAskCard, { sessionId: 's1', actions: {} }))
+  assert.equal(textOf(view.$('.bt-event')), 'A workflow needs its Bot')
 })

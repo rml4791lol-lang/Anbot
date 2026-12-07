@@ -11,7 +11,7 @@ import { t } from './i18n.js'
 import { SPRING_SHAPE, reducedMotion } from './motion.js'
 import { isHiddenTurn } from './text.js'
 import { SAY, STATUS_TEXT, doingPhraseOf, lineOf, mmss, pick, summaryOf, toolKindOf, turnStatusOf } from './status-model.js'
-import { durableEventOf } from './star-trace.js'
+import { durableEventOf } from '../shared/star-trace.js'
 import { STAR_CLUSTER_CSS, SparkIcon, StarCluster } from './star-cluster.js'
 import { useRunningHost } from './chat-flow.js'
 

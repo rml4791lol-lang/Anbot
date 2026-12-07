@@ -3,8 +3,8 @@
 // names what a call touched the same way (star-model.js), so the two never disagree. Nothing
 // here calls a model or touches the DOM. Every wording is an English source key with its
 // parts; the caller renders it through `t(key, params)`.
-import { outcomeOf, placeOf } from './star-model.js'
-import { traceOf } from './star-trace.js'
+import { outcomeOf, placeOf } from '../shared/star-model.js'
+import { traceOf } from '../shared/star-trace.js'
 import { teamActivityOf } from './tool-activity.js'
 
 // Four kinds, as on the prototype: a thought, something looked at, something changed, and
