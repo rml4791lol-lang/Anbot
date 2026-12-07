@@ -131,10 +131,10 @@ test('each skill shows its proficiency, or says why there is no number', async (
   assert.equal(view.$$('.bt-sl-skill')[1].getAttribute('title'), '3 of 5 judged uses so far')
   assert.equal(view.$$('.bt-sl-skill')[2].getAttribute('title'), 'No use of this skill has been judged')
   assert.deepEqual(view.$$('.bt-sl-skill-meta').map(textOf), [
-    'Used 41 · missed 5',
-    'Used 22 · missed 2 · 3 of 5 judged',
-    'Used 7',
-    'Used 0 · missed 2 · never offered 2',
+    'Used 41 times · missed 5',
+    'Used 22 times · missed 2 · 3 of 5 judged',
+    'Used 7 times',
+    'Used 0 times · missed 2 · never offered 2',
   ])
   assert.equal(textOf(view.$('.bt-sl-note')), 'Proficiency is the share of judged uses that passed, read at its lower bound. It takes 5 judged uses before a number shows.')
   await view.unmount()
