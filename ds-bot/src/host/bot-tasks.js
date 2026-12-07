@@ -830,6 +830,7 @@ export function install(rt) {
       // Close child work on the handoff tree before waking the foreground so
       // `turns.js` knows this branch is settled when the foreground runs next.
       let parentWork
+      let rework
       if (task.workId !== undefined) {
         const resultSummary = outcome === 'completed'
           ? (fullText || '(completed with no reply text)')
@@ -838,10 +839,26 @@ export function install(rt) {
             : outcome === 'interrupted'
               ? `Background task "${task.title}" was interrupted by a restart.`
               : `Background task "${task.title}" was stopped.`
-        // How the task ended is how the ticket closed: a failed task a `failed`, a
-        // stopped or interrupted one `dropped`, never a ready.
-        parentWork = rt.closeWork?.(task.workId, `task "${task.title}"`, resultSummary,
-          outcome === 'failed' ? { failed: true, reason: resultSummary } : outcome === 'completed' ? undefined : { stopped: true, reason: resultSummary })
+        if (outcome === 'completed' && typeof rt.reviewWorkAcceptance === 'function') {
+          // The same acceptance review a foreground reply gets: a typed check that did
+          // not match sends the ticket back as rework instead of closing it ready.
+          const acceptance = rt.reviewWorkAcceptance(task.workId)
+          if (acceptance.kind === 'rework') {
+            rework = acceptance
+          } else {
+            const verification = acceptance.kind === 'verified' || acceptance.kind === 'needs-review' ? acceptance.verification : undefined
+            parentWork = rt.closeWork?.(task.workId, `task "${task.title}"`, resultSummary,
+              verification === undefined ? undefined : { verification })
+          }
+        } else {
+          // How the task ended is how the ticket closed: a failed task a `failed`, a
+          // stopped or interrupted one `dropped`, never a ready.
+          parentWork = rt.closeWork?.(task.workId, `task "${task.title}"`, resultSummary,
+            outcome === 'failed' ? { failed: true, reason: resultSummary } : outcome === 'completed' ? undefined : { stopped: true, reason: resultSummary })
+        }
+      }
+      if (rework !== undefined) {
+        void rework.persist().catch(error => rt.warn('ds-bot: acceptance rework for work %s did not start: %s', task.workId, error))
       }
 
       if (task.roomId !== undefined && outcome !== 'completed') {

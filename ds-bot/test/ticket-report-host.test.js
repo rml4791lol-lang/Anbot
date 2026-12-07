@@ -4,6 +4,7 @@
 // closed ticket keeps the report it closed with.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { SOURCE_KIND } from '../src/host/constants.js'
 import { startTicketHost, team, textOf } from './ticket-host.mjs'
 
 const GOAL = 'Draft the release note'
@@ -267,3 +268,98 @@ test('tickets saved before reports existed still read as one of the six', async 
   assert.deepEqual(host.rt.workReportOf('#W9'), { state: 'dropped', at: 6, reason: 'Not needed.' })
   assert.equal(host.rt.workReportOf('no-such-work'), undefined)
 })
+
+// Writer's foreground chat is busy, so the delegation lands in a background task of
+// its own. Returns the task and the request it was sent.
+async function backgroundTicket(host, fields) {
+  host.rt.live.set('writer', { turn: 1, toolCount: 1, calls: new Set(), since: Date.now() })
+  const answer = await host.tool('delegate_work', { to: 'Writer', goal: GOAL, ...fields }, 'lead')
+  assert.match(answer, /background task/, answer)
+  const task = host.rt.state.bots.writer.tasks.find(item => item.status === 'running')
+  assert.ok(task !== undefined, 'the ticket did not open a background task')
+  const message = host.agentOf(task.sessionId).calls.findLast(([kind]) => kind === 'followup' || kind === 'steer')?.[1]
+  assert.ok(message !== undefined)
+  return { task, message }
+}
+
+function taskTurn(host, task, message) {
+  host.emit(task.sessionId, 'turn/start', { turn: 1 })
+  host.emit(task.sessionId, 'user/message', { content: message.content, source: message.source })
+}
+
+test('a background task verifies the ticket’s checks before it closes it ready', async (t) => {
+  const host = await startTicketHost(t, { state: team() })
+  const { task, message } = await backgroundTicket(host, { checks: [{ id: 'tests', kind: 'command', command: 'npm test' }] })
+  taskTurn(host, task, message)
+  host.turns.run(task.sessionId, 'c1', 'pwsh', { command: 'npm test' }, 'green')
+  host.turns.say(task.sessionId, 'The note is drafted.')
+  host.turns.end(task.sessionId)
+  await host.waitFor(() => task.status === 'completed')
+  await host.waitFor(() => Object.values(host.rt.state.works).length === 0)
+  const closed = closedTicket(host, task.exchangeId)
+  assert.equal(closed.report.state, 'ready')
+  assert.equal(closed.report.verified, true)
+  assert.deepEqual(closed.report.evidenceIds, ['ev:tool-result:' + task.sessionId + ':c1'])
+})
+
+// A task that carries a work of its own (a foreground turn moved to the background)
+// settles through `settleTask`, not through the reply path. A seeded running task is
+// interrupted by the restart reconcile at load, so the task and its ticket are armed
+// after the host is up, then indexed as the live task it is.
+const armTask = (host, fields, evidence = []) => {
+  host.rt.state.works['task-work'] = {
+    id: 'task-work', ref: 'W5', state: 'open', from: 'lead', to: 'writer', goal: 'Draft',
+    attempt: { id: 'task-work:a1', n: 1, status: 'working' }, evidence, open: [], results: [], at: 1,
+    ...fields,
+  }
+  host.rt.state.bots.writer.tasks = [{ id: 'task-w', title: 'Draft', status: 'running', sessionId: 'writer-task', workId: 'task-work', startedAt: 1 }]
+  host.rt.indexSessionsAfterRollback()
+}
+const executedCheck = {
+  id: 'ev:tool-result:task-work:c1', state: 'executed', trust: 'executed', kind: 'executed', source: 'tool-result',
+  at: 5, attemptId: 'task-work:a1', summary: 'green', command: { text: 'npm test', exitCode: 0 },
+}
+const endTask = (host, text = 'Done.') => {
+  host.emit('writer-task', 'turn/start', { turn: 1 })
+  host.emit('writer-task', 'user/message', { content: [{ type: 'text', text: 'Do the work' }], source: { kind: 'user' } })
+  host.emit('writer-task', 'assistant/message', { message: { content: [{ type: 'text', text }] } })
+  host.emit('writer-task', 'turn/end', { turn: 1, reason: { kind: 'completed' } })
+}
+
+test('settleTask closes a checked ticket ready only after verifying its check', async (t) => {
+  const host = await startTicketHost(t, { state: team() })
+  armTask(host, { checks: [{ id: 'tests', kind: 'command', command: 'npm test' }] }, [executedCheck])
+  endTask(host)
+  await host.waitFor(() => host.rt.state.bots.writer.tasks[0].status === 'completed')
+  await host.waitFor(() => host.rt.state.works['task-work'] === undefined)
+  const closed = closedTicket(host, 'task-work')
+  assert.equal(closed.report.state, 'ready')
+  assert.equal(closed.report.verified, true)
+  assert.deepEqual(closed.report.evidenceIds, ['ev:tool-result:task-work:c1'])
+})
+
+test('settleTask sends a checked ticket back as rework when the check has no executed evidence', async (t) => {
+  const host = await startTicketHost(t, { state: team() })
+  armTask(host, { checks: [{ id: 'tests', kind: 'command', command: 'npm test' }] })
+  endTask(host, 'All done, trust me.')
+  await host.waitFor(() => host.rt.state.bots.writer.tasks[0].status === 'completed')
+  await host.waitFor(() => host.rt.state.works['task-work']?.reworkCount === 1)
+  assert.equal(closedTicket(host, 'task-work'), undefined)
+  assert.equal(host.rt.workReportOf('task-work').state, 'progress')
+  const rework = host.agentOf('writer').calls.filter(([kind]) => kind === 'followup' || kind === 'steer').map(([, sent]) => textOf(sent.content)).find(text => text.includes('[Acceptance check failed'))
+  assert.match(rework, /tests: command "npm test"/)
+})
+
+test('settleTask sends an evidence_required ticket back for its evidence, not blocked', async (t) => {
+  const host = await startTicketHost(t, { state: team() })
+  armTask(host, { evidenceRequired: 'The test output' })
+  endTask(host)
+  await host.waitFor(() => host.rt.state.bots.writer.tasks[0].status === 'completed')
+  await host.waitFor(() => host.rt.state.works['task-work']?.reworkCount === 1)
+  assert.equal(closedTicket(host, 'task-work'), undefined)
+  assert.equal(host.rt.workReportOf('task-work').state, 'progress')
+  const rework = host.agentOf('writer').calls.filter(([kind]) => kind === 'followup' || kind === 'steer').map(([, sent]) => textOf(sent.content)).find(text => text.includes('Evidence is missing'))
+  assert.match(rework, /this ticket asks for The test output/)
+})
+
+
