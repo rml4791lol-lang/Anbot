@@ -288,6 +288,7 @@ test('path-like free text next to CJK, spaces and relative paths keeps only its 
   assert.match(snapshot, /负责前端\/后端联调 \(tool\)/)
   assert.match(snapshot, /生产\/测试\/交付环境 \(tool\)/)
   assert.equal(snapshot.includes('负责前端后端联调'), false)
+  assert.equal(snapshot.includes('team/groups'), false)
   assert.equal(snapshot.includes('/Users/team'), false)
   assert.equal(snapshot.includes('/Volumes'), false)
   assert.equal(snapshot.includes('/srv/team'), false)
