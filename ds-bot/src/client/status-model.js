@@ -117,6 +117,36 @@ function linesOf(diffs) {
   return { added, removed }
 }
 
+// A room work entry only keeps the call's target, not its whole argument object; the
+// target is what the star map reads anyway, so it is handed to `placeOf` under every key
+// a tool family looks in.
+const placeArgs = doing => JSON.stringify({
+  file_path: doing?.target, path: doing?.target, command: doing?.target,
+  query: doing?.target, url: doing?.target,
+})
+
+// The kind of star a running call draws, read from the tool's name the same way a step's
+// calls are: a group chat's member lines each show the star of what that member is doing.
+export function toolKindOf(name, doing = {}) {
+  const place = placeOf(name ?? '', placeArgs(doing), fill)
+  return KIND[place.did ?? 'use'] ?? 'check'
+}
+
+// What a member at work is doing, for a group chat's member lines: the model's own words for
+// the step first, then the same wording a step row gives its call from the tool and target.
+// A `{ text }` is already-made text; a part is rendered through `t`.
+export function doingPhraseOf(doing, seed = '') {
+  const own = (doing?.said || doing?.note)?.replace(/[\s.。…]+$/u, '')
+  if (own) return { text: own }
+  const name = String(doing?.tool ?? '')
+  const team = teamActivityOf(name, () => undefined, undefined)
+  if (team !== undefined && team !== null && team.relay !== true) return said(team.key, team.params)
+  const place = placeOf(name, placeArgs(doing), fill)
+  const did = place.did ?? 'use'
+  const target = doing?.target ?? place.label ?? place.title ?? did
+  return said(pick(SAY[did] ?? SAY.use, `${seed}:${did}`), { target })
+}
+
 // What one call is, in words. `findBot` and `self` name the Bot a team call goes to.
 function callOf(call, findBot, self) {
   let args = {}

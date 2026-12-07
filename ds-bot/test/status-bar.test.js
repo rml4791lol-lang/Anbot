@@ -479,6 +479,34 @@ test('under reduced motion the bar only fades', () => {
   assert.match(STATUS_BAR_CSS, /body\[data-bt-effects=off\] :is\(\.bt-status,\.bt-status \*\)\{animation:none!important;transition:none!important\}/)
 })
 
+test('a room shows one line per member at work, each saying its own real call', async () => {
+  transcript()
+  const crew = [
+    { id: 'b1', name: 'Kai', color: 'gray' },
+    { id: 'b2', name: 'Nia', color: 'blue' },
+  ]
+  const it = world({ roster: { byId: { b1: crew[0], b2: crew[1] }, roomsById: { s1: room }, exchangeTurns: {}, prefs: {} } })
+  it.state.work.rooms = { r1: [
+    { botId: 'b1', since: Date.now() - 41000, tool: 'bash', target: 'npm test' },
+    { botId: 'b2', since: Date.now() - 12000, tool: 'read', target: 'notes.md' },
+  ] }
+  const view = await mount(it)
+  assert.ok(await view.waitFor(() => document.querySelectorAll('.bt-members .bt-status').length === 2), 'one line per member')
+  const lines = [...document.querySelectorAll('.bt-members .bt-status')]
+  assert.equal(lines[0].querySelector('.bt-status-now').dataset.text, 'Letting npm test run')
+  assert.equal(lines[0].querySelector('.bt-status-clock').textContent, '0:41')
+  assert.equal(lines[1].querySelector('.bt-status-now').dataset.text, 'Taking a look at notes.md')
+  assert.equal(lines[1].querySelector('.bt-status-clock').textContent, '0:12')
+  assert.equal(lines[0].querySelectorAll('.bt-star').length, 1, 'each line shows the star of the call it is on')
+  assert.equal(lines[1].querySelector('.bt-star').dataset.kind, 'look')
+  assert.equal(document.querySelector('[data-chat-flow]').lastElementChild, seat(), 'the lines sit at the end of the column')
+  // When the members stop, the block fades and leaves.
+  it.state.work.rooms = {}
+  await view.draw()
+  assert.ok(await view.waitFor(() => document.querySelector('.bt-members') === null), 'the lines leave')
+  await view.unmount()
+})
+
 test('a room keeps one line at the end of its column, saying what its own turn is doing', async () => {
   transcript()
   const it = world({ roster: { byId: {}, roomsById: { s1: room }, exchangeTurns: {}, prefs: {} } })

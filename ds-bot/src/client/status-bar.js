@@ -5,12 +5,12 @@
 // own session events: nothing here calls a model, and no row says more than an event does.
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { BotMark, RoomAvatar } from './mark.js'
+import { BotMark, RoomAvatar, toolState } from './mark.js'
 import { CheckIcon, CloseIcon } from './icons.js'
 import { t } from './i18n.js'
 import { SPRING_POP, SPRING_SHAPE, reducedMotion } from './motion.js'
 import { isHiddenTurn } from './text.js'
-import { SAY, STATUS_TEXT, durationOf, lineOf, mmss, pick, summaryOf, turnStatusOf } from './status-model.js'
+import { SAY, STATUS_TEXT, doingPhraseOf, durationOf, lineOf, mmss, pick, summaryOf, toolKindOf, turnStatusOf } from './status-model.js'
 import { durableEventOf } from './star-trace.js'
 import { STAR_CLUSTER_CSS, SparkIcon, StarCluster } from './star-cluster.js'
 import { useRunningHost } from './chat-flow.js'
@@ -32,7 +32,9 @@ const inkOf = row => (row.state === 'fail' ? 'var(--bt-k-red)' : row.state === '
 const MARK = { think: 'thinking', look: 'searching', change: 'working', check: 'working' }
 const markStateOf = row => (row === null || row.state === 'done' || row.state === 'stop' ? 'idle' : row.state === 'fail' ? 'alert' : MARK[row.kind] ?? 'working')
 
-export const STATUS_BAR_CSS = `.bt-status-seat{display:block;width:100%;min-width:0}
+export const STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min-width:0;transition:opacity .16s ease}
+.bt-members[data-leaving]{opacity:0;pointer-events:none}
+.bt-status-seat{display:block;width:100%;min-width:0}
 .bt-status{position:relative;container:bt-status/inline-size;min-width:0;padding:8px 10px 8px 8px;border-radius:16px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);animation:bt-status-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:padding-top ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},padding-bottom ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},opacity .16s ease}
 .bt-status[data-leaving]{opacity:0;pointer-events:none}
 .bt-status-head{position:relative;height:34px;transition:height ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
@@ -302,6 +304,26 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   }) ?? 0
   const liveKey = useLive(state => JSON.stringify(state[sessionId] ?? {}))
   const liveEntries = useMemo(() => Object.entries(JSON.parse(liveKey)), [liveKey])
+  // In a group chat each member at work speaks for itself: one line each, as the prototype's
+  // group case, with the star of the call it is on and the clock of that member's own turn.
+  const roomWorkKey = useWork?.(value => (room ? JSON.stringify(value?.rooms?.[room.id] ?? []) : '')) ?? '[]'
+  const memberLines = useMemo(() => {
+    if (room === undefined) return []
+    return JSON.parse(roomWorkKey || '[]')
+      .filter(entry => entry.botId !== undefined && entry.self !== true && roster.byId[entry.botId] !== undefined)
+      .sort((a, b) => (a.since ?? 0) - (b.since ?? 0))
+      .map((entry) => {
+        const state = entry.switching ? 'thinking' : toolState(entry.tool ?? '')
+        const phrase = entry.switching
+          ? { text: t(entry.folder === true ? 'Switching working folder' : 'Moving to a fresh conversation') }
+          : doingPhraseOf(entry, entry.botId)
+        const text = entry.possiblyStalled ? `${phrase.text ?? plainOf(phrase)} · ${t(STATUS_TEXT.stalled)}` : phrase.text ?? plainOf(phrase)
+        return { bot: roster.byId[entry.botId], text, at: entry.since, kind: entry.switching ? 'think' : toolKindOf(entry.tool, entry), state }
+      })
+  }, [room, roomWorkKey, roster])
+  // The last member lines stay while the block fades once their work ends.
+  const keptLines = useRef([])
+  if (memberLines.length > 0) keptLines.current = memberLines
   // Group chats show who is typing on their own while members speak.
   const tools = liveEntries.filter(([, entry]) => !entry.text).map(([id, entry]) => ({ ...entry, id })).sort((a, b) => a.at - b.at)
   const relaying = tools.some(entry => entry.relay)
@@ -329,9 +351,10 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   // row did, and leaves no line.
   const acted = status.rows.some(row => row.kind !== 'think')
   const replying = !acted && (streaming === 'text' || status.rows.some(row => SAY.reply.includes(row.say?.key)))
-  const working = running && !relaying && (bot !== undefined || room !== undefined)
-    && (trail ? acted || !replying : liveEntries.every(([, entry]) => !entry.text) || tools.length > 0)
-  const visible = moveAt !== 0 || working || keeps
+  const working = memberLines.length > 0
+    || (running && !relaying && (bot !== undefined || room !== undefined)
+      && (trail ? acted || !replying : liveEntries.every(([, entry]) => !entry.text) || tools.length > 0))
+  const visible = memberLines.length > 0 || moveAt !== 0 || working || keeps
   // The turn is on from its first event; while its start is still on the way it counts all the same.
   const live = status.state === 'running' || (running && status.state !== 'done' && status.state !== 'stopped' && status.state !== 'failed')
 
@@ -465,6 +488,22 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   }, [rowsKey])
 
   if (!host || !mounted) return null
+  // A room with members at work shows one line per member, nothing to open. The lines keep
+  // their places while the block fades after the work ends.
+  const drawnLines = memberLines.length > 0 ? memberLines : keptLines.current
+  if (drawnLines.length > 0 && (memberLines.length > 0 || !visible)) {
+    return createPortal(h('div', {
+      className: 'bt-members',
+      'data-leaving': memberLines.length === 0 ? '' : undefined,
+    },
+    drawnLines.map(line => h(StatusLine, {
+      key: line.bot.id,
+      mark: h(BotMark, { bot: line.bot, size: 22, state: line.state }),
+      text: line.text,
+      at: line.at,
+      stars: [{ id: line.bot.id, kind: line.kind, state: 'run' }],
+    }))), seat)
+  }
   const foldedAway = folded || !trail
   const markState = markStateOf(current)
   const mark = size => (room !== undefined && bot === undefined ? h(RoomAvatar, { room, roster, size }) : h(BotMark, { bot, size, state: markState }))
