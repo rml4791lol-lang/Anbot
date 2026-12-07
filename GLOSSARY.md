@@ -55,3 +55,4 @@
 | route star map | 路线星图 | 负责人页上的路径图：平面或 3D；一条路径一行，阶段是星 | #95；`ds-bot/src/client/lead-page.js`；`ds-bot/src/host/routes.js`；设计说明 §10.3；原型 `docs/design/desktop-prototype/src/lead-view.js` |
 | lead page | 负责人页 | 点开负责人后的主区整页：星图、步骤表、这一步的卡片 | #95；`ds-bot/src/client/lead-page.js`；`ds-bot/src/host/routes.js`；设计说明 §10.3；原型 `docs/design/desktop-prototype/src/lead-view.js` |
 | bot card | 专业 Bot 的卡片 | 点开一个专业 Bot 的主区整页：近况（在做的事、证据、技能、它说的话）和设置 | #96；`ds-bot/src/client/bot-card.js`；`botCardOf`（`ds-bot/src/host/routes.js`）；`bot-card` 接口（`ds-bot/src/host/channel.js`）；设计说明 §10「专业 Bot 的卡片」；原型 `docs/design/desktop-prototype/src/bot-card.js` |
+| layered reply | 回复分层 | 回复先写一两句人话，有数据时在同一条消息里附一张 `dsh-ui` 卡：第一层是一眼读到的结论和关键数字，第二层点开看明细和原因；没有渲染器的地方把围栏读成文字 | #162；`ds-bot/src/shared/dsh-ui-text.js`、`ds-bot/src/client/layered-reply.js`、`ds-bot/src/host/skills/ds-bot-manual/references/replies.md`；`docs/dev/layered-replies.md` |
