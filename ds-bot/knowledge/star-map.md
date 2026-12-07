@@ -23,12 +23,17 @@ mock model from `ds-bot/dev/mock-llm.mjs`, and remote-debugging screenshots.
 The session's own events are the only input: `{ type, seq, time, data }` lines, the same shape the
 DSH session log has.
 
-1. `star-trace.js` — `traceOf(events)` folds the log into turns, steps and tool calls, keeping the
-   model's reasoning and text, the call arguments and a head of each result.
-2. `star-model.js` — `mapOf(trace, t)` finds one star per place from the tool calls alone
+1. `src/shared/star-trace.js` — `traceOf(events)` folds the log into turns, steps and tool calls,
+   keeping the model's reasoning and text, the call arguments and a head of each result.
+2. `src/shared/star-model.js` — `mapOf(trace, t)` finds one star per place from the tool calls alone
    (`placeOf`), counts visits, success and failure, and lays every step on the trunk. `outcomeOf`
    reads a call's own result; a non-zero exit and an HTTP error are failures even when the tool says
    otherwise. There is no model call anywhere.
+
+The trace, the model and the digest live in `src/shared/` because two readers use the same code:
+this page in the client and the advisor in the host (`src/host/advisor.js`). The digest's Chinese
+words are in `src/shared/star-zh.js`; the client keeps its full dictionary in `src/client/i18n.js`,
+and a test keeps every shared word equal to the dictionary's.
 3. `star-view.js` — the canvas. The trunk runs left to right, the bands sit above and below it, the
    accent line is now, and the context strip runs along the foot. It reads the plugin's `--bt-*`
    tokens at each draw; a wide map may grow to 1.6× the window and scrolls sideways.
@@ -61,7 +66,9 @@ allows only this team's Bot sessions, group sessions and adopted DSH Agent Sessi
 `digestOf(trace)` returns plain text, one block per turn: the request, one line per step
 (`为了` / `做了` / `结果`), and the agent's closing report. Its labels are Chinese because an
 advisor reads exactly this text; the interface copy is still English source with all seven locales,
-and copy/save sit in the page header as `<title>-star-map.txt`.
+and copy/save sit in the page header as `<title>-star-map.txt`. The digest is made from the session
+record alone, with no model call, and the star-map page and the advisor (`docs/dev/advisor.md`)
+call the same function.
 
 ## Pitfalls met
 

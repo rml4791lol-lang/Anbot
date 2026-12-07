@@ -3,19 +3,33 @@ import { createPortal } from 'react-dom'
 import { BotMark, RoomAvatar } from './mark.js'
 import { Elapsed, Shimmer, PHRASES } from './cells.js'
 import { MoveIcon } from './icons.js'
-import { noteClientError } from './diagnostics.js'
 import { reducedEffects, reducedMotion } from './motion.js'
 import { hostText, t } from './i18n.js'
 import { OrbMark, WorkStatus, statsOf, workMetricsOf, workOrbOf, workStatusOf } from './work-status.js'
+import { useRunningHost } from './chat-flow.js'
+import { StatusBar } from './status-bar.js'
 
 // -------------------------------------------------------------------------
 // The activity row: the Bot's mark and a shimmering phrase at the transcript
 // tail while it works. It lives in the shell's running status, steps aside while a
-// reply streams, and holds each phrase long enough to read.
+// reply streams, and holds each phrase long enough to read. It is the "Detailed"
+// and "Compact" looks; the default look is the status bar (status-bar.js).
 
 const PHRASE_HOLD_MS = 800
 const drawPhrase = pool => t(pool[Math.min(pool.length - 1, Math.floor(Math.random() * pool.length))])
 export { reducedMotion }
+
+// Which look a chat shows while a Bot works: the status bar unless the person chose one of
+// the older rows.
+export function ActivityIndicator(props) {
+  const prefs = props.useRoster(value => value?.prefs) ?? {}
+  const star = workStatusOf(prefs) === 'star'
+  const replacing = useRef(() => false)
+  // Only rows that take the activity row's place grow out of it; the status bar is never
+  // replaced, it stays above the reply.
+  useRowEntrances(star ? () => false : () => replacing.current())
+  return star ? h(StatusBar, props) : h(ActivityRow, { ...props, replacing })
+}
 
 // A turn that streams text first and runs a tool after keeps its row once the
 // tool starts: streaming alone hides it, but running work must not.
@@ -27,64 +41,9 @@ export const rowVisible = ({ running, streaming, tools, relaying, bot, room }) =
 export const freshInputAt = (submissions, steeredAt) => Math.max(0, steeredAt ?? 0,
   ...(submissions ?? []).filter(sub => sub.placement !== 'queued').map(sub => sub.time))
 
-// The shell's running status renders inside the flow, before its pending steering
-// rows, so hosting the row there puts it above an interjection's echo and it jumps
-// below the message once the echo commits. The flow is the column around the shell's
-// slot: the row mounts at its end, after every row the shell draws, and stays there.
-// The slot can sit under wrappers the shell adds around the flow, so the search is a
-// descendant one; a flow without a slot falls back to the first flow. No flow at all
-// is a mount failure, noted once per page — the observer keeps retrying in case the
-// transcript is only mid-mount.
-// The slot sits at the end of the flow, so the search walks the whole transcript; it
-// runs every frame the transcript changes, so the last slot found is kept while it
-// stays in its flow and running. The row lets it go when it stops, so a chat left
-// behind is not held in memory.
-let mountMissed = false
-let runningSlot = null
-export function findHost() {
-  const kept = runningSlot?.slot
-  if (kept?.ownerDocument === document && kept?.isConnected && runningSlot.host?.isConnected && kept.hasAttribute('data-chat-running') && kept.closest('[data-chat-flow]') === runningSlot.host) return runningSlot.host
-  const slot = document.querySelector('[data-chat-flow] [data-chat-running]')
-  const node = slot?.closest('[data-chat-flow]') ?? document.querySelector('[data-chat-flow]')
-  runningSlot = slot ? { slot, host: node } : null
-  if (node === null && !mountMissed) {
-    mountMissed = true
-    noteClientError('activity row', new Error('[data-chat-flow] not found'))
-  }
-  return node
-}
+// chat-flow.js finds the shell's chat column, for this row and for the status bar alike.
+export { findHost, releaseHost } from './chat-flow.js'
 
-export function releaseHost() {
-  runningSlot = null
-}
-
-function useRunningHost(active) {
-  const [host, setHost] = useState(null)
-  useEffect(() => {
-    if (!active) { releaseHost(); setHost(null); return undefined }
-    let frame = 0
-    let currentHost = null
-    let currentSlot = null
-    const find = () => {
-      frame = 0
-      const node = findHost()
-      currentHost = node
-      currentSlot = node && runningSlot?.host === node ? runningSlot.slot : null
-      setHost(prev => (prev === node ? prev : node))
-    }
-    const observer = new MutationObserver(() => {
-      if (currentHost?.isConnected && currentSlot?.isConnected && currentSlot.hasAttribute('data-chat-running') && currentHost.contains(currentSlot)) return
-      if (!frame) frame = requestAnimationFrame(find)
-    })
-    observer.observe(document.querySelector('[data-conversation-scroll]') ?? document.body, { childList: true, subtree: true })
-    find()
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); releaseHost() }
-  }, [active])
-  return host
-}
-
-// New rows slide in. The first paint of a transcript, history
-// loaded above, and bulk loads arrive without motion.
 function useRowEntrances(replacing) {
   const check = useRef(replacing)
   check.current = replacing
@@ -153,7 +112,7 @@ function useRowEntrances(replacing) {
   }, [])
 }
 
-export function ActivityIndicator({ sessionId, useRoster, useSessionStatus, useLive, useSession, useWork, actions }) {
+function ActivityRow({ sessionId, useRoster, useSessionStatus, useLive, useSession, useWork, actions, replacing }) {
   const roster = useRoster(value => value)
   const prefs = useRoster(value => value?.prefs) ?? {}
   const running = useSessionStatus(map => map.get(sessionId)?.running === true)
@@ -281,8 +240,9 @@ export function ActivityIndicator({ sessionId, useRoster, useSessionStatus, useL
   }, [phase])
   // Cancelled tools never report a result, so their notes end with the run.
   useEffect(() => { if (!running) actions.clearLive(sessionId) }, [running, sessionId])
-  // Only rows that take the activity row's place grow out of it.
-  useRowEntrances(() => leaving.current || Date.now() - endedAt.current < 300)
+  // Only rows that take the activity row's place grow out of it. The wrapper reads this when
+  // the transcript changes, so it stays a function of the row's state at that moment.
+  replacing.current = () => leaving.current || Date.now() - endedAt.current < 300
   const host = useRunningHost(running || moveAt !== 0)
   if (!host || phase === null || !shown) return null
   const showBgAction = bot !== undefined && moveAt === 0 && bgInfo !== undefined && typeof actions?.moveToBackground === 'function'

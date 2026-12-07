@@ -126,13 +126,17 @@
 | [定时任务触发工作流](dev/workflow-schedule.md) | 设置表单里的绑定、到点由宿主直接启动、定义的消失与变化、提醒那一轮的工具禁令（#72） |
 | [套餐](dev/plans.md) | 套餐记录、只读 `plan` 接口、套餐页与账号菜单入口的实现与验证 |
 | [工作流运行卡](dev/workflow-run.md) | 对话卡与窄卡步骤流、待确认计划行、桌面端截图步骤与踩坑 |
+| [工作流日志与续跑](dev/workflow-journal.md) | 只追加的链式日志、校验、上限与保留、续跑登记、`workflow_resume` 与运行卡上的续跑（#68） |
+| [工作流提问与补写](dev/workflow-escalate.md) | `escalate` 与 `hole` 的能力与上限、提问卡与唤醒、`workflow_answer` / `workflow_fill_hole`、恢复时重放补写（#69） |
 | [解读](dev/intent-reader.md) | 解读的触发、固定格式、每日上限、纠正与工单携带的实现与验证 |
 | [技能台账](dev/skill-ledger.md) | 按天追加的轮次文件、三态与熟练度、`expect_skills`、`skill-ledger-view` 只读接口与台账页面 |
+| [顾问](dev/advisor.md) | 一次宿主消费的模型调用、五个时刻与开关、摘要边界、意见与采纳记录、详情与设置里的界面（#111） |
 | [工作流引擎](dev/workflow-engine.md) | `ds-bot/workflow-engine` 第二入口、与基础引擎对等、七个能力开关、登记接口与台架开关 |
 | [Agent 预设副本与桌面覆盖层](dev/preset-copies.md) | 副本文件、引擎行、`engine-row.yml` 迁移、提示与更新、验证步骤 |
 | [冒烟测试里的工作流与聊天](dev/smoke.md) | 长工作流跑着时聊天那一步等什么、为什么偶发、怎么判断 |
 | [启动窗口到团队页面的交接](dev/start-handoff.md) | 交接和入场怎么在开发目录的桌面端上录下来核对、六种情况各该看到什么、踩过的坑 |
 | [账号：邮箱和验证码登录](dev/account.md) | 模拟账号服务、登录怎么在桌面端走一遍、接口约定和验证、踩过的坑 |
+| [状态条](dev/status-bar.md) | 会话事件到行的读法、展开与折起、群聊一人一行、台架脚本与截图、踩过的坑（#161） |
 | [统一数据源与知识库](dev/unified-data-source.md) | `dataSource` 五个接口、`library/` 记录与作用域、合并的原子性、FTS5 索引重建、记忆适配、自带知识的登记与知识库页面（#82、#160） |
 | [更新日志](../CHANGELOG.md) | 各已发布版本的用户可见变更历史 |
 

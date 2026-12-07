@@ -16,8 +16,9 @@ node --import ./test/harness-resolve.mjs --import ./test/drain.mjs --test \
   test/workflow-engine-registry.test.js test/workflow-engine-guest.test.js test/plugin-entry.test.js
 ```
 
-The bench mounts the engine with `ENGINE=anbot`; the default `ENGINE=ptc` keeps
-DSH's base engine:
+The bench mounts the engine with `ENGINE=anbot`, which is the default since #68 and
+#69 turned the journal, the resume, the questions and the holes on; `ENGINE=ptc` keeps
+DSH's base engine for comparison:
 
 ```sh
 cd ds-bot && ENGINE=anbot DSH_HARNESS=<dsh checkout> CONTEXT_WINDOW=100000 CHECK_RATIO=0.45 \

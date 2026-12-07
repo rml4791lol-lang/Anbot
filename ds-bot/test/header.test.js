@@ -31,7 +31,9 @@ runInNewContext(bundle.outputFiles[0].text, {
 })
 const { HeaderPill } = module.exports
 
-const roster = { byId: { a: { id: 'a', name: 'Chief', sessionId: 'a' } }, roomsById: {}, bots: [], exchangeTurns: {}, questions: {} }
+// The older activity row draws without a DOM; the status bar's seat needs one. Choosing
+// Detailed keeps these header tests on the header.
+const roster = { byId: { a: { id: 'a', name: 'Chief', sessionId: 'a' } }, roomsById: {}, bots: [], exchangeTurns: {}, questions: {}, prefs: { workStatus: 'full' } }
 const hook = value => select => select(value)
 const header = (actions, navigation = {}) => HeaderPill({
   sessionId: 'a',
@@ -175,6 +177,7 @@ test('a group chat header mounts the approval bar in the top island and answers 
     byId: { a: { id: 'a', name: 'Chief', sessionId: 'a' }, b: { id: 'b', name: 'Scout', sessionId: 'b' } },
     roomsById: { r1: room },
     bots: [], exchangeTurns: {}, questions: {},
+    prefs: { workStatus: 'full' },
   }
   const work = {
     rooms: {},
