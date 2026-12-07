@@ -170,7 +170,7 @@ describe('goalPatch', () => {
     assert.deepEqual(engineRow(), {
       id: 'workflow-engine',
       name: ENGINE,
-      config: { journal: true, resume: true, escalate: true, holes: true, world: false, report: false, budget: false },
+      config: { journal: true, resume: true, escalate: true, holes: true, world: false, report: false, budget: true },
     })
   })
 
