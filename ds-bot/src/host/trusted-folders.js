@@ -33,28 +33,48 @@ const realKey = (folder) => {
 // undefined for anything that is not an absolute path.
 export const folderKey = (folder) => (typeof folder === 'string' && folder.trim() !== '' && isAbsolute(folder) ? realKey(folder) : undefined)
 
-// The record as saved. A missing or damaged file reads as an empty one.
-export function readProjects(home) {
+// The record and whether the file is there. A missing file is an old team with no
+// record yet; a file that does not parse is damaged and is never read as an empty one,
+// so a one-time migration cannot treat it as an invitation to trust the roster.
+export function readProjectsState(home) {
+  let text
+  try {
+    text = readFileSync(join(home, PROJECTS_FILE), 'utf8')
+  } catch {
+    return { record: emptyRecord(), missing: true, damaged: false }
+  }
   let parsed
   try {
-    parsed = JSON.parse(readFileSync(join(home, PROJECTS_FILE), 'utf8'))
+    parsed = JSON.parse(text)
   } catch {
-    return emptyRecord()
+    return { record: emptyRecord(), missing: false, damaged: true }
   }
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return emptyRecord()
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { record: emptyRecord(), missing: false, damaged: true }
+  }
   return {
-    version: 1,
-    ...(Number.isInteger(parsed.migratedAt) ? { migratedAt: parsed.migratedAt } : {}),
-    projects: (Array.isArray(parsed.projects) ? parsed.projects : [])
-      .filter(project => typeof project?.id === 'string' && Array.isArray(project.folders))
-      .map(project => ({
-        id: project.id,
-        name: typeof project.name === 'string' && project.name !== '' ? project.name : project.id,
-        folders: (Array.isArray(project.folders) ? project.folders : [])
-          .filter(folder => folderKey(folder?.path) !== undefined && typeof folder.trust === 'string')
-          .map(folder => ({ path: folderKey(folder.path), trust: folder.trust, at: folder.at, by: folder.by })),
-      })),
+    missing: false,
+    damaged: false,
+    record: {
+      version: 1,
+      ...(Number.isInteger(parsed.migratedAt) ? { migratedAt: parsed.migratedAt } : {}),
+      projects: (Array.isArray(parsed.projects) ? parsed.projects : [])
+        .filter(project => typeof project?.id === 'string' && Array.isArray(project.folders))
+        .map(project => ({
+          id: project.id,
+          name: typeof project.name === 'string' && project.name !== '' ? project.name : project.id,
+          folders: (Array.isArray(project.folders) ? project.folders : [])
+            .filter(folder => folderKey(folder?.path) !== undefined && typeof folder.trust === 'string')
+            .map(folder => ({ path: folderKey(folder.path), trust: folder.trust, at: folder.at, by: folder.by })),
+        })),
+    },
   }
+}
+
+// The record as saved. A missing or damaged file reads as an empty one; the installed
+// host keeps the difference so the migration only runs for a team with no record.
+export function readProjects(home) {
+  return readProjectsState(home).record
 }
 
 // The folders a record holds as trusted, as the disk names them.
@@ -84,7 +104,15 @@ export function install(rt) {
   const { state } = rt
   const recordPath = join(rt.home, PROJECTS_FILE)
   let record
-  const loaded = () => (record ??= readProjects(rt.home))
+  let loadedState
+  let warnedDamaged = false
+  const loaded = () => {
+    if (loadedState === undefined) {
+      loadedState = readProjectsState(rt.home)
+      record = loadedState.record
+    }
+    return loadedState
+  }
 
   const write = () => {
     if (rt.readOnly?.() !== undefined) return
@@ -113,19 +141,28 @@ export function install(rt) {
 
   // The folders the roster named before trust was recorded. Entered the first time
   // trust is read with the team loaded, and never again: a folder that reaches the
-  // roster later without the user stays untrusted.
+  // roster later without the user stays untrusted. The marker is written even when no
+  // folder is entered, so a later folder is not read as part of that old team. A
+  // damaged record is not a fresh one: the roster is not trusted from it and no marker
+  // is written over whatever the user may still recover.
   function migrate() {
-    loaded()
-    if (record.migratedAt !== undefined || rt.hasLoaded?.() !== true) return
-    record.migratedAt = Date.now()
-    let changed = false
+    const current = loaded()
+    if (current.record.migratedAt !== undefined || rt.hasLoaded?.() !== true) return
+    if (current.damaged) {
+      if (!warnedDamaged) {
+        warnedDamaged = true
+        rt.warn('ds-bot: the trusted folders record is damaged, so no folder is trusted from it: %s', recordPath)
+      }
+      return
+    }
+    current.record.migratedAt = Date.now()
     for (const bot of Object.values(state.bots ?? {})) {
-      for (const folder of declaredFolders(bot)) changed = enter(folder, 'migration') || changed
+      for (const folder of declaredFolders(bot)) enter(folder, 'migration')
     }
     for (const room of Object.values(state.rooms ?? {})) {
-      for (const folder of declaredFolders(room)) changed = enter(folder, 'migration') || changed
+      for (const folder of declaredFolders(room)) enter(folder, 'migration')
     }
-    if (changed) write()
+    write()
   }
 
   const trustedKeys = () => {

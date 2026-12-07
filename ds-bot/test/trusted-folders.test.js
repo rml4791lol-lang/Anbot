@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync,
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
-import { PROJECTS_FILE, readProjects, trustedFoldersOf } from '../src/host/trusted-folders.js'
+import { PROJECTS_FILE, install, readProjects, readProjectsState, trustedFoldersOf } from '../src/host/trusted-folders.js'
 import { startTicketHost, team } from './ticket-host.mjs'
 
 // A folder outside every data root, made for the test and removed after it.
@@ -80,7 +80,7 @@ test('a folder nobody approved is not trusted, and a link to a trusted one is th
   assert.equal(host.rt.isTrustedFolder(undefined), false)
 })
 
-test('the team workspace, and a folder inside it, are trusted without a record', async (t) => {
+test('the team workspace, and a folder inside it, are trusted without a project entry', async (t) => {
   const host = await startTicketHost(t, { state: team() })
   const workspace = folder(t, 'workspace')
   mkdirSync(join(workspace, 'project'), { recursive: true })
@@ -88,7 +88,10 @@ test('the team workspace, and a folder inside it, are trusted without a record',
   host.ctx.workspaceRegistry.get = () => ({ id: 'w1', path: workspace })
   assert.equal(host.rt.isTrustedFolder(workspace), true)
   assert.equal(host.rt.isTrustedFolder(join(workspace, 'project')), true)
-  assert.equal(existsSync(join(host.home, PROJECTS_FILE)), false)
+  // The one-time marker is on disk, but the workspace needs no folder entry.
+  const record = recordIn(host.home)
+  assert.equal(typeof record.migratedAt, 'number')
+  assert.deepEqual(record.projects, [])
 })
 
 test('work is not handed to a Bot whose working folder the user has not trusted', async (t) => {
@@ -191,4 +194,51 @@ test('a host that only reads the team writes no trust record', async (t) => {
   host.rt.readOnly = () => 'Another host holds the team.'
   host.rt.isTrustedFolder(path)
   assert.equal(existsSync(join(host.home, PROJECTS_FILE)), false)
+})
+
+// A runtime with just the facts the trust record reads, so a test can restart it over
+// the same home without a DSH host.
+function trustRuntime({ home, bots = {}, rooms = {}, loaded = true }) {
+  const warnings = []
+  const rt = {
+    home,
+    state: { bots, rooms },
+    hasLoaded: () => loaded,
+    readOnly: () => undefined,
+    warn: (...args) => warnings.push(args),
+  }
+  install(rt)
+  return { rt, warnings }
+}
+
+test('the migration marker is written even when the roster names no folder', (t) => {
+  const home = folder(t, 'marker')
+  const first = trustRuntime({ home })
+  first.rt.isTrustedFolder(join(home, 'team'))
+  // The old team had no folders at the first read, and that fact is on disk.
+  const record = recordIn(home)
+  assert.equal(typeof record.migratedAt, 'number')
+  assert.deepEqual(record.projects, [])
+  // A restart that finds a folder on the roster does not trust it by migration.
+  const later = folder(t, 'later')
+  const second = trustRuntime({ home, bots: { writer: { id: 'writer', workDir: later } } })
+  assert.equal(second.rt.isTrustedFolder(later), false)
+  assert.deepEqual(trustedFoldersOf(recordIn(home)), [])
+})
+
+test('a damaged record is not a fresh one: no folder is trusted by migration', (t) => {
+  const home = folder(t, 'damaged')
+  writeFileSync(join(home, PROJECTS_FILE), '{not json')
+  const path = folder(t, 'damaged-folder')
+  const run = trustRuntime({ home, bots: { writer: { id: 'writer', workDir: path } } })
+  assert.equal(run.rt.isTrustedFolder(path), false)
+  assert.equal(run.rt.isTrustedFolder(join(home, 'team')), false)
+  assert.equal(run.warnings.length, 1)
+  assert.match(String(run.warnings[0][0]), /trusted folders record is damaged/)
+  // The damaged file is left for the user to recover, not overwritten as migrated.
+  assert.equal(readFileSync(join(home, PROJECTS_FILE), 'utf8'), '{not json')
+  const state = readProjectsState(home)
+  assert.deepEqual([state.missing, state.damaged], [false, true])
+  assert.deepEqual(readProjectsState(join(home, 'absent')).record, { version: 1, projects: [] })
+  assert.deepEqual([readProjectsState(join(home, 'absent')).missing, readProjectsState(join(home, 'absent')).damaged], [true, false])
 })
