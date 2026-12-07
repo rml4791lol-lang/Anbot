@@ -458,7 +458,7 @@ test('nothing new for two minutes is said on the step that is running', async ()
 })
 
 test('Move to background is offered once a turn has run for nine seconds', async () => {
-  const { view, state, moved } = await openBar([...started(), ...readNotes(9500)])
+  const { view, moved } = await openBar([...started(), ...readNotes(9500)])
   // The events are nine seconds old by their own clock; the host says when the turn began.
   await view.set({ work: { bots: {}, turns: { s1: Date.now() - 4000 }, canBackground: { s1: { botId: 'b1', turn: 9 } }, steered: {}, rooms: {} } })
   assert.equal(bar().querySelector('.bt-status-bg'), null)

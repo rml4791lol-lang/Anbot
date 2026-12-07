@@ -295,7 +295,7 @@ const starsOf = rows => rows.map(row => ({ id: row.id, kind: row.kind, state: ro
 const stepsText = status => t(status.count === 1 ? STATUS_TEXT.oneStep : STATUS_TEXT.steps, { count: status.count })
 const summaryText = summary => (summary === null ? null : summary.parts ? summary.parts.map(plainOf).join(t(', ')) : plainOf(summary))
 
-export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useSession, useWork, actions }) {
+export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, actions }) {
   const roster = useRoster(value => value)
   const running = useSessionStatus(map => map.get(sessionId)?.running === true)
   const bot = roster.byId[sessionId]

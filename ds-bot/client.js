@@ -48955,7 +48955,7 @@ function placeSeat(seat, flow, turn) {
 var starsOf = (rows2) => rows2.map((row) => ({ id: row.id, kind: row.kind, state: row.state }));
 var stepsText2 = (status) => t(status.count === 1 ? STATUS_TEXT.oneStep : STATUS_TEXT.steps, { count: status.count });
 var summaryText = (summary) => summary === null ? null : summary.parts ? summary.parts.map(plainOf).join(t(", ")) : plainOf(summary);
-function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useSession, useWork, actions }) {
+function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, actions }) {
   const roster = useRoster((value) => value);
   const running = useSessionStatus((map) => map.get(sessionId)?.running === true);
   const bot = roster.byId[sessionId];
