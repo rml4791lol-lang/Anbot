@@ -371,6 +371,63 @@ test('after the app went away mid-run, a resume does not start the subagents tha
   await f.stop()
 })
 
+test('a resume reuses a completed call that named a model, and starts only the calls after it', async (t) => {
+  // The guest sends provider/model/schema at the top of the request; the journal keeps them
+  // under `options`. A resume must compare the two in the same shape, or the prefix is lost.
+  const modelled = {
+    meta: { name: 'modelled', description: 'One call names a model, the next does not', phases: [{ title: 'One' }] },
+    script: "phase('One')\nconst a = await agent('do a', { label: 'a', model: 'fast' })\nconst b = await agent('do b', { label: 'b' })\nreturn { a, b }",
+  }
+  const answers = { 'do b': 'hang' }
+  const f = await fixture(t, { answers })
+  const first = start(f, modelled)
+  await until(() => f.starts.length === 2)
+  first.cancel('app closed')
+  assert.equal((await first.result).stopReason, 'cancelled')
+  await first.dispose()
+  answers['do b'] = 'done: do b'
+  f.register({ fromRunId: first.id, mode: 'resume', by: 'user' })
+  f.starts.length = 0
+  const second = start(f, modelled)
+  const result = await second.result
+  await second.dispose()
+  assert.deepEqual(f.starts, ['do b'])
+  assert.deepEqual([result.stopReason, result.value], ['completed', { a: 'done: do a', b: 'done: do b' }])
+  // What the host is told (step 2, one reuse) is what the engine did.
+  assert.deepEqual(f.of(second.id, 'anbot-workflow/resume').map(([, , payload]) => payload), [{ resumedFrom: first.id, mode: 'resume', by: 'user', step: 2 }])
+  assert.deepEqual(f.of(second.id, 'anbot-workflow/reuse').map(([, , payload]) => payload), [{ seq: 1, childId: 'child-1', fromRunId: first.id }])
+  const read = readJournal(f.journalDir, second.id)
+  assert.deepEqual(read.records.filter(record => record.type === 'agent').map(record => [record.data.seq, record.data.options, record.data.reusedFrom]), [
+    [1, { model: 'fast' }, { runId: first.id, seq: 1 }],
+    [2, {}, undefined],
+  ])
+  await f.stop()
+})
+
+test('a rerun starts a call whose options were added, instead of reusing the old one', async (t) => {
+  const plain = {
+    meta: { name: 'plain', description: 'Two calls without options', phases: [{ title: 'One' }] },
+    script: "phase('One')\nconst a = await agent('do a', { label: 'a' })\nconst b = await agent('do b', { label: 'b' })\nreturn { a, b }",
+  }
+  const edited = {
+    meta: plain.meta,
+    script: "phase('One')\nconst a = await agent('do a', { label: 'a', model: 'fast' })\nconst b = await agent('do b', { label: 'b', schema: { type: 'object', properties: { answer: { type: 'string' } }, required: ['answer'], additionalProperties: false } })\nreturn { a, b }",
+  }
+  const f = await fixture(t)
+  const first = start(f, plain)
+  await first.result
+  await first.dispose()
+  f.register({ fromRunId: first.id, mode: 'rerun', by: 'user' })
+  f.starts.length = 0
+  const second = start(f, edited)
+  await second.result
+  await second.dispose()
+  // Both calls changed (one gained a model, the next a schema): neither may take the old result.
+  assert.deepEqual(f.starts, ['do a', 'do b'])
+  assert.deepEqual(f.of(second.id, 'anbot-workflow/reuse'), [])
+  await f.stop()
+})
+
 test('after a subagent failed on a model error, a resume keeps what completed before it and runs the rest again', async (t) => {
   const answers = { 'do b': null }
   const f = await fixture(t, { answers })

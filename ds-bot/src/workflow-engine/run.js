@@ -368,7 +368,8 @@ export class AnbotWorkflowRun {
     this.requireActive()
     const callId = ++this.started
     this.calls.set(request.seq, { childId: undefined, result: undefined, label: request.label })
-    const end = this.plan === undefined ? undefined : reusableAt(this.plan, request)
+    // The journal keeps a call with its options nested; the guest sends them at the top.
+    const end = this.plan === undefined ? undefined : reusableAt(this.plan, this.callOf(request))
     if (end !== undefined) {
       // The journal already holds this subagent's work: no child starts, and the script gets
       // the very result it got the first time.
