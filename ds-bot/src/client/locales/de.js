@@ -3421,6 +3421,7 @@ export const DE = {
   'Adopt all': 'Alle übernehmen',
   'This turn stopped for you to decide.': 'Dieser Turn wurde für deine Entscheidung angehalten.',
   'The advisor’s answer could not be read.': 'Die Antwort des Beraters konnte nicht gelesen werden.',
+  'The notes did not reach the Bot. Adopt them again to retry.': 'Die Hinweise haben den Bot nicht erreicht. Übernimm sie erneut, um sie noch einmal zu senden.',
   'Adopted {count} advisor note': '{count} Hinweis des Beraters übernommen',
   'Adopted {count} advisor notes': '{count} Hinweise des Beraters übernommen',
   '{count} advisor notes adopted': '(der Nutzer hat {count} Hinweise des Beraters übernommen)',

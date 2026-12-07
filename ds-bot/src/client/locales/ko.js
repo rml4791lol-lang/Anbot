@@ -3421,6 +3421,7 @@ export const KO = {
   'Adopt all': '모두 채택',
   'This turn stopped for you to decide.': '이 턴은 결정을 기다리며 멈췄습니다.',
   'The advisor’s answer could not be read.': '어드바이저의 답을 읽을 수 없습니다.',
+  'The notes did not reach the Bot. Adopt them again to retry.': '조언이 Bot에 전달되지 않았습니다. 다시 채택하면 다시 보냅니다.',
   'Adopted {count} advisor note': '어드바이저 조언 {count}개를 채택했습니다',
   'Adopted {count} advisor notes': '어드바이저 조언 {count}개를 채택했습니다',
   '{count} advisor notes adopted': '(사용자가 어드바이저 조언 {count}개를 채택)',

@@ -3421,6 +3421,7 @@ export const ES = {
   'Adopt all': 'Adoptar todas',
   'This turn stopped for you to decide.': 'Este turno se detuvo para que decidas.',
   'The advisor’s answer could not be read.': 'No se pudo leer la respuesta del asesor.',
+  'The notes did not reach the Bot. Adopt them again to retry.': 'Las notas no llegaron al Bot. Vuelve a adoptarlas para reintentar.',
   'Adopted {count} advisor note': 'Adoptaste {count} nota del asesor',
   'Adopted {count} advisor notes': 'Adoptaste {count} notas del asesor',
   '{count} advisor notes adopted': '(el usuario adoptó {count} notas del asesor)',

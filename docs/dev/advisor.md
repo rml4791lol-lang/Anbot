@@ -45,7 +45,9 @@ and no tools. The host reads the JSON itself.
 A Bot target is asked the same way, on that Bot's own model route, with its instructions
 in the system prompt. The reply is consumed by the host: nothing is delivered to the
 advisor Bot, its own chat is not written, no exchange is opened, and it is never woken.
-This is what keeps a Bot advisor from looping through its own inbox.
+This is what keeps a Bot advisor from looping through its own inbox. A Bot that runs on a
+local agent cannot advise: its route is undefined, so `advisor-set` refuses that target
+and says why; the same refusal covers a Bot with no model and no team default.
 
 The prompt text is the digest of the latest turns (whole turns, newest first, within
 `ADVISOR_DIGEST_CHARS`), plus the changed-file list and a cut of the latest test output
@@ -71,15 +73,17 @@ look's real usage and clears at local midnight.
 - `show` only records the opinion; the user sees a card.
 - `send` hands the notes to the model in the running turn (`inject`) or to an idle Bot
   (`followup`) as a sourced user message (`anbot-advisor`).
-- `block` also cancels the running turn when any note is `must`, after the opinion is
-  recorded.
+- `block` also cancels the running turn when any note is `must`. The card learns that
+  the turn stopped from the state index, so the stop is set before the index is saved.
 - The opinion is one `plugin:anbot/advisor-opinion` record in the looked-at Session,
   written with `appendPluginRecord` so a start reads the chat back. The state index
   (`state.advisorOpinions`) is what the channel and the cards read.
-- Adopting notes from a card records `state.advisorAdoptions` and a
-  `plugin:anbot/advisor-adopted` record, then delivers the adopted notes to the Bot as
-  the user's instruction, with `audience: 'user'`. The chat draws one "Adopted N advisor
-  notes" line instead of the note text; the digest does the same.
+- Adopting notes from a card delivers the adopted notes to the Bot as the user's
+  instruction, with `audience: 'user'`, and records `state.advisorAdoptions` and a
+  `plugin:anbot/advisor-adopted` record only after the delivery succeeded. A failed
+  delivery leaves the note unadopted and says so on the card, so the same note can be
+  sent again. The chat draws one "Adopted N advisor notes" line instead of the note text;
+  the digest does the same.
 - `advisor_adopt` is served only to a Bot whose advisor is on; the Bot records what it
   acted on.
 

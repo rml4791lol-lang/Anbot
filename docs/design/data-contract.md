@@ -512,10 +512,10 @@
 | `trigger` | `'plan' \| 'stage' \| 'turnEnd' \| 'failure' \| 'manual'` | 同配置的 `triggers` | 已有（#111） |
 | `detail` | `string` | 事件带来的证据，截到 2000 字 | 已有（#111） |
 | `items` | `{ level: 'must' \| 'suggest' \| 'optional', reason, where? }[]` | 每次最多 5 条；`reason` 截到 240 字，`where` 截到 120 字 | 已有（#111） |
-| `stopped` | `boolean` | `delivery: 'block'` 且有一条 `must` 时记下这一轮已停下 | 已有（#111） |
+| `stopped` | `boolean` | `delivery: 'block'` 且有一条 `must` 时记下这一轮已停下；状态索引和意见记录都带（卡片读索引） | 已有（#111） |
 | `unreadable` | `boolean` | 回答读不出时留一条 `optional` 说明 | 已有（#111） |
 | `tokens` | `number` | 这次调用的真实用量（输入 + 读缓存 + 写缓存 + 输出） | 已有（#111） |
-| `adopted` | `number[]` | `state.advisorAdoptions[opinionId]`：已采纳的零基条目；记录 `plugin:anbot/advisor-adopted` 同时留下 | 已有（#111） |
+| `adopted` | `number[]` | `state.advisorAdoptions[opinionId]`：已采纳的零基条目；投递成功后才写，失败时保持未采纳 | 已有（#111） |
 
 顾问是花钱的地方：默认关、有上限、默认只看星图摘要（issue #111）。顾问读的摘要由会话记录直接生成，不另调模型。它是一次宿主自己消费的模型调用，不投递、不唤醒被顾问的 Bot；专业 Bot 当顾问时也这样回答，不跟人说话。
 

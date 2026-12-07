@@ -458,6 +458,8 @@ test('show only records; send hands the notes to a running turn or to an idle Bo
   writer.status = 'running'
   await env.ctx.emitAsync('agent/turn-stopping', { agent: writer, turn: 5, signal: signal() })
   assert.equal(env.opinions('p1').at(-1)?.data.stopped, true, 'the turn is stopped before the hook returns')
+  const blocked = env.opinions('p1').at(-1).data
+  assert.equal(env.rt.advisorView().opinions[blocked.id]?.stopped, true, 'the state index the cards read carries the stop')
   assert.equal(writer.calls.cancelled.length, 1)
   assert.equal(writer.calls.cancelled[0].options.keepInbox, true)
   assert.match(writer.calls.cancelled[0].cause.reason, /advisor-block/)
@@ -581,6 +583,30 @@ test('the user adopts notes from the card: the adoption is recorded and the note
   assert.equal(unknown.error.code, 'bot/not-found')
 })
 
+test('a failed adoption delivery is not recorded, and the card can send the same note again', async (t) => {
+  const env = await setup(t)
+  const writer = env.agents.get('p1')
+  const { opinion } = await env.rt.advisorReview({ botId: 'p1', sessionId: 'p1', trigger: 'manual' })
+  const real = env.rt.deliver
+  env.rt.deliver = async () => { throw new Error('the Bot is not reachable') }
+  const failed = await env.call('advisor-adopt', { botId: 'p1', opinionId: opinion.id, itemIndexes: [0] })
+  assert.equal(failed.ok, true, JSON.stringify(failed))
+  assert.equal(failed.value.delivered, false)
+  assert.equal(failed.value.failed, true, 'the card says the notes did not arrive')
+  assert.deepEqual(failed.value.adopted, [], 'nothing is adopted until the Bot has the notes')
+  assert.equal(env.rt.state.advisorAdoptions[opinion.id], undefined)
+  assert.equal(writer.session.snapshotEvents().filter(event => event.type === ADVISOR_ADOPTED_RECORD).length, 0)
+  assert.equal(writer.calls.followed.length, 0)
+  env.rt.deliver = real
+  const retry = await env.call('advisor-adopt', { botId: 'p1', opinionId: opinion.id, itemIndexes: [0] })
+  assert.equal(retry.value.delivered, true, 'the same note can be sent again')
+  assert.deepEqual(retry.value.adopted, [0])
+  assert.deepEqual(env.rt.state.advisorAdoptions[opinion.id].itemIndexes, [0])
+  assert.equal(writer.calls.followed.length, 1)
+  const record = writer.session.snapshotEvents().find(event => event.type === ADVISOR_ADOPTED_RECORD)
+  assert.equal(record.data.itemIndexes[0], 0)
+})
+
 test('the Bot records what it adopted with a tool that only an advised Bot is served', async (t) => {
   const env = await setup(t)
   const writer = env.agents.get('p1')
@@ -643,15 +669,23 @@ test('the advisor is off by default, and a Main Bot inherits no one', async (t) 
   assert.equal(gone.ok, false)
 })
 
-test('a Bot that runs on a local agent cannot be the advisor, and a local-agent route is refused', async (t) => {
+test('a Bot that runs on a local agent cannot be the advisor: the setting is refused', async (t) => {
   const env = await setup(t)
+  await env.configure({ target: null, triggers: { manual: true } })
   env.rt.isLocalAgentRef = ref => String(ref).startsWith('claude/')
-  const local = await env.call('advisor-set', { botId: 'p1', target: { kind: 'bot', id: 'p2' }, triggers: { manual: true } })
   env.rt.state.bots.p2.model = 'claude/claude-sonnet'
-  assert.equal(local.ok, true)
-  const refused = await env.rt.advisorReview({ botId: 'p1', sessionId: 'p1', trigger: 'manual' })
-  assert.deepEqual([refused.reviewed, refused.reason], [false, 'no-target'])
+  const local = await env.call('advisor-set', { botId: 'p1', target: { kind: 'bot', id: 'p2' }, triggers: { manual: true } })
+  assert.equal(local.ok, false, JSON.stringify(local))
+  assert.equal(local.error.code, 'bot/invalid')
+  assert.match(local.error.message, /runs a local agent/)
+  assert.equal(env.rt.state.bots.p1.advisor.target, null, 'the refused choice is not saved')
   assert.equal(env.requests.length, 0)
+  env.rt.state.bots.p2.model = undefined
+  env.rt.defaultBotModel = async () => undefined
+  const noRoute = await env.call('advisor-set', { botId: 'p1', target: { kind: 'bot', id: 'p2' } })
+  assert.equal(noRoute.ok, false, JSON.stringify(noRoute))
+  assert.match(noRoute.error.message, /no model route/)
+  assert.equal(env.rt.state.bots.p1.advisor.target, null)
 })
 
 test('a saved record is cleaned on load, and records of a deleted Bot go with it', async (t) => {

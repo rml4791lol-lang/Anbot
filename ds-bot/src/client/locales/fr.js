@@ -3392,6 +3392,7 @@ export const FR = {
   'Adopt all': 'Tout adopter',
   'This turn stopped for you to decide.': 'Ce tour s’est arrêté pour que vous décidiez.',
   'The advisor’s answer could not be read.': 'La réponse du conseiller n’a pas pu être lue.',
+  'The notes did not reach the Bot. Adopt them again to retry.': 'Les notes n’ont pas atteint le Bot. Adoptez-les à nouveau pour réessayer.',
   'Adopted {count} advisor note': 'Vous avez adopté {count} note du conseiller',
   'Adopted {count} advisor notes': 'Vous avez adopté {count} notes du conseiller',
   '{count} advisor notes adopted': '(l’utilisateur a adopté {count} notes du conseiller)',

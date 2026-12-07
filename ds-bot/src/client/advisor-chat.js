@@ -46,7 +46,8 @@ export function AdvisorCardView({ opinion, sessionId, roster }) {
     setError('')
     try {
       const result = await call('advisor-adopt', { botId, opinionId: opinion.id, itemIndexes: next })
-      if (Array.isArray(result?.adopted)) setAdopted(result.adopted)
+      if (result?.failed === true) setError(t('The notes did not reach the Bot. Adopt them again to retry.'))
+      else if (Array.isArray(result?.adopted)) setAdopted(result.adopted)
       else setAdopted(next)
     } catch (failure) {
       setError(failure?.message ?? String(failure))

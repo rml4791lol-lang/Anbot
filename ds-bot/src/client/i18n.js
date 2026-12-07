@@ -3053,6 +3053,7 @@ const ZH = {
   'Adopt all': '全部采纳',
   'This turn stopped for you to decide.': '这一轮停下来等你决定。',
   'The advisor’s answer could not be read.': '顾问的回答读不出来。',
+  'The notes did not reach the Bot. Adopt them again to retry.': '意见没能送到这个 Bot；再点一次采纳即可重发。',
   'Adopted {count} advisor note': '采纳了顾问的 {count} 条意见',
   'Adopted {count} advisor notes': '采纳了顾问的 {count} 条意见',
   '{count} advisor notes adopted': '（用户采纳了顾问的 {count} 条意见）',

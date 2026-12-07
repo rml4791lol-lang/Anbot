@@ -373,18 +373,6 @@ export function install(rt) {
       tokens: answer.tokens,
     }
     if (opinion.items.length === 0) return { reviewed: true, empty: true, usage: usageView(bot, at) }
-    const index = opinions()
-    // The index is what the cards and the star map read: keep the same fields the
-    // session record carries, so a card needs no second read of the log.
-    index[opinion.id] = {
-      id: opinion.id, botId: bot.id, sessionId, at, trigger, advisor: opinion.advisor, items: opinion.items,
-      ...(lookedTurn === undefined ? {} : { turn: lookedTurn }),
-      ...(opinion.stopped ? { stopped: true } : {}),
-      ...(opinion.unreadable ? { unreadable: true } : {}),
-      ...(opinion.detail === undefined ? {} : { detail: opinion.detail }),
-    }
-    keepBounded(index)
-    await save()
     // `send` and `block` act on a turn that is still running; at a natural stop that is
     // this one, and the record is written before the turn closes.
     const active = running(rt, live, sessionId)
@@ -396,6 +384,19 @@ export function install(rt) {
         rt.warn?.('ds-bot: the advisor could not stop the turn: %s', error?.message ?? error)
       }
     }
+    const index = opinions()
+    // The index is what the cards and the star map read: keep the same fields the
+    // session record carries, so a card needs no second read of the log. The stop must
+    // be set before this entry is built, or no card ever learns the turn stopped.
+    index[opinion.id] = {
+      id: opinion.id, botId: bot.id, sessionId, at, trigger, advisor: opinion.advisor, items: opinion.items,
+      ...(lookedTurn === undefined ? {} : { turn: lookedTurn }),
+      ...(opinion.stopped ? { stopped: true } : {}),
+      ...(opinion.unreadable ? { unreadable: true } : {}),
+      ...(opinion.detail === undefined ? {} : { detail: opinion.detail }),
+    }
+    keepBounded(index)
+    await save()
     record(session ?? live?.session, ADVISOR_OPINION_RECORD, { kind: 'advisor-opinion', ...opinion })
     if (config.delivery === 'send' && live !== undefined) {
       try {
@@ -476,7 +477,9 @@ export function install(rt) {
   // Record an adoption: `by` is the user (from a card) or the Bot (the advisor_adopt tool).
   // The choice is kept on the opinion and written next to it, so the card and the star map
   // show what was adopted. Returns the notes adopted now, not those adopted before.
-  const adopt = async ({ opinionId, itemIndexes, by, session }) => {
+  // `deliver`, when given, runs first: notes that did not reach the Bot stay unadopted,
+  // so the card can send the same ones again.
+  const adopt = async ({ opinionId, itemIndexes, by, session, deliver }) => {
     const id = String(opinionId ?? '').trim()
     const known = OPINION_ID.test(id) ? opinions()[id] : undefined
     if (known === undefined) throw notFound('No such advisor opinion')
@@ -485,6 +488,7 @@ export function install(rt) {
     const wanted = itemIndexes === undefined ? [] : indexesOf(itemIndexes, total)
     const added = wanted.filter(index => !before.includes(index))
     if (added.length === 0) return { opinion: opinionView(known), adopted: [...before], added: [] }
+    if (deliver !== undefined) await deliver(added)
     const next = [...before, ...added].sort((a, b) => a - b)
     const at = Date.now()
     const map = adoptions()
@@ -520,22 +524,31 @@ export function install(rt) {
     if (known === undefined || known.botId !== bot.id) throw notFound('No such advisor opinion')
     let session
     try { session = (await rt.resolveAgent?.(known.sessionId))?.session } catch { session = undefined }
-    const result = await adopt({ opinionId, itemIndexes, by: 'user', session })
-    if (result.added.length === 0) return { ...result, delivered: false }
-    let delivered = false
+    let result
     try {
-      await rt.deliver({
-        toId: bot.id,
-        text: adoptionText(known, result.added),
-        role: 'request',
-        audience: 'user',
-        advisor: { opinionId: known.id, itemIndexes: result.added },
+      result = await adopt({
+        opinionId, itemIndexes, by: 'user', session,
+        deliver: async (added) => {
+          try {
+            await rt.deliver({
+              toId: bot.id,
+              text: adoptionText(known, added),
+              role: 'request',
+              audience: 'user',
+              advisor: { opinionId: known.id, itemIndexes: added },
+            })
+          } catch (error) {
+            throw Object.assign(new Error(error?.message ?? String(error)), { advisorDelivery: true })
+          }
+        },
       })
-      delivered = true
     } catch (error) {
+      if (error?.advisorDelivery !== true) throw error
       rt.warn?.('ds-bot: the adopted advisor notes did not reach %s: %s', bot.name, error?.message ?? error)
+      const before = adoptions()[known.id]?.itemIndexes ?? []
+      return { opinion: opinionView(known), adopted: [...before], added: [], delivered: false, failed: true }
     }
-    return { ...result, delivered }
+    return { ...result, delivered: result.added.length > 0 }
   }
 
   rt.advisorSet = async (botId, patch = {}) => {
@@ -558,6 +571,12 @@ export function install(rt) {
           const advisor = rt.botOf(id)
           if (advisor === undefined) throw invalid('Unknown advisor Bot')
           if (advisor.id === bot.id) throw invalid('A Bot cannot advise itself')
+          if (await routeOf(rt, advisor) === undefined) {
+            const own = advisor.model ?? advisor.appliedModel
+            throw invalid(rt.isLocalAgentRef?.(own) === true
+              ? 'This Bot runs a local agent, so the advisor cannot see its work; choose a model instead'
+              : 'This Bot has no model route, so the advisor cannot answer; choose a model instead')
+          }
           next.target = { kind: 'bot', id }
         } else {
           let ref

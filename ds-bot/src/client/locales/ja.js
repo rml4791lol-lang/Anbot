@@ -3392,6 +3392,7 @@ export const JA = {
   'Adopt all': 'すべて採用',
   'This turn stopped for you to decide.': 'このターンはあなたの判断待ちで停止しました。',
   'The advisor’s answer could not be read.': 'アドバイザーの回答を読み取れませんでした。',
+  'The notes did not reach the Bot. Adopt them again to retry.': '指摘は Bot に届きませんでした。もう一度採用すると再送します。',
   'Adopted {count} advisor note': 'アドバイザーの指摘を {count} 件採用しました',
   'Adopted {count} advisor notes': 'アドバイザーの指摘を {count} 件採用しました',
   '{count} advisor notes adopted': '（ユーザーがアドバイザーの指摘を {count} 件採用）',
