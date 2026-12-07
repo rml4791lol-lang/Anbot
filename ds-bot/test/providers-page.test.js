@@ -63,6 +63,22 @@ test('provider styles are included in the sheets shared by Bot mode and Agent-mo
   assert.match(sheets, /\bPROVIDERS_CSS\b/, 'exporting provider CSS is not enough: both surfaces must install it')
 })
 
+test('the confirm for the route the package brings says it will be back at the next start', () => {
+  const view = row({ provider: { ...provider(), packaged: true } })
+  button(ui(view.tree), 'Remove provider').props.onClick()
+  view.tree = view.rerender()
+  assert.match(textOf(ui(view.tree)), /It comes with the installation and will be back at the next start\./)
+})
+
+test('the confirm for a route the package does not bring does not promise it will be back', () => {
+  const view = row({ provider: { ...provider(), packaged: false } })
+  button(ui(view.tree), 'Remove provider').props.onClick()
+  view.tree = view.rerender()
+  const text = textOf(ui(view.tree))
+  assert.match(text, /Bots on its models need another model\./)
+  assert.doesNotMatch(text, /It comes with the installation and will be back at the next start\./)
+})
+
 // ModelDraft is a plain function without hooks; expand it so its buttons are visible
 // without running the whole React hook tree a second time.
 const expandDraft = (node) => {
@@ -112,6 +128,10 @@ const teamRoster = (bots = [writer()]) => ({
   defaultModel: 'deepseek-official/deepseek-flash',
 })
 const row = (props = {}) => {
+  // Each test starts on a fresh component: a state left by an earlier one must not
+  // stand in for a render this test did not make.
+  cells.length = 0
+  prevDeps.length = 0
   const calls = { save: [], refresh: 0, error: undefined }
   const acts = actions()
   acts.saveProviderModels = async (body) => { calls.save.push(body); return { providers: [] } }

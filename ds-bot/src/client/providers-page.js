@@ -255,7 +255,9 @@ export function ProviderRow({ provider, apply, actions, roster, revision, open, 
       !isChatGPT && provider.removable ? h('div', { className: 'bt-secret-row-actions' },
         confirm
           ? [
-              h('span', { key: 'q', className: 'bt-set-hint' }, t('Remove {name}? Bots on its models need another model.', { name: provider.name })),
+              h('span', { key: 'q', className: 'bt-set-hint' }, provider.packaged
+                ? t('Remove {name}? Bots on its models need another model. It comes with the installation and will be back at the next start.', { name: provider.name })
+                : t('Remove {name}? Bots on its models need another model.', { name: provider.name })),
               h('button', { key: 'no', type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => setConfirm(false) }, t('Keep')),
               h('button', { key: 'yes', type: 'button', className: 'bt-soft bt-soft-sm bt-secret-danger', onClick: () => apply(actions.removeProvider(provider.id)) }, t('Remove')),
             ]
