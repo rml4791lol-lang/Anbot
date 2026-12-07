@@ -819,7 +819,9 @@ await step('a stopped workflow run resumes from its journal without starting the
 })
 
 await step('a workflow fills a hole and answers a child through its Bot, and the run completes', async () => {
-  await send(chief().id, workflowOrder('smoke-hole', HOLEY.script, HOLEY.meta.phases))
+  // Anbot runs workflows in the background only, so the order carries the flag the
+  // foreground step proves is required.
+  await send(chief().id, workflowOrder('smoke-hole', HOLEY.script, HOLEY.meta.phases, { run_in_background: true }))
   const approval = await awaitApproval()
   if (!approval) return { approval }
   await api('approval-answer', { id: approval.id, choice: 'allow' })
