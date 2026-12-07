@@ -52,7 +52,7 @@ export const STATUS_TEXT = {
   command: 'Running a command',
   reading: 'Reading',
   searching: 'Searching',
-  writing: 'Writing changes',
+  writing: 'Writing and editing',
   checking: 'Checking',
   workingKind: 'Working',
   exitCode: 'Exit code {code}',

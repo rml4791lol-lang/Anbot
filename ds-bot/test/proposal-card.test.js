@@ -115,7 +115,7 @@ const render = (proposal, { roster = rosterFor({ 'proposal-1': proposal }), act,
 test('the first layer reads at a glance: the draft, why, what is the user’s own to decide, and three actions', () => {
   render(record({ ask: { what: 'Run on Claude Code', value: 'Yes' }, workDir: '/team/copy' }))
   const shown = text(tree)
-  for (const part of ['I would set it up like this', 'Name', '折页', 'Does', SPEC.domain, 'Does not', SPEC.notResponsible, 'Leads', '厨师',
+  for (const part of ['I would set it up like this', 'Name', '折页', 'Does', SPEC.domain, 'Does not', SPEC.notResponsible, 'Reports to', '厨师',
     'Its model', 'Flash', 'Skills', 'copywriting', 'What counts as done', SPEC.dod, 'Why', '写作和校对分开，返工会少。',
     'Yours to decide', 'A working folder of its own: /team/copy', 'Run on Claude Code: Yes', 'Agree', 'Change something', 'Forget it', 'Details']) {
     assert.ok(shown.includes(part), `the card does not say: ${part}`)
@@ -259,8 +259,8 @@ test('a taken name is said on the card, and Agree waits for a new name', () => {
 })
 
 test('what was changed is listed on the card', () => {
-  render(record({ changes: [{ field: 'Name', from: '拾贝', to: '折页' }, { field: 'Leads', from: '侦察', to: '厨师' }] }))
-  assert.ok(text(tree).includes('Revised: Name 拾贝 → 折页; Leads 侦察 → 厨师'))
+  render(record({ changes: [{ field: 'Name', from: '拾贝', to: '折页' }, { field: 'Reports to', from: '侦察', to: '厨师' }] }))
+  assert.ok(text(tree).includes('Revised: Name 拾贝 → 折页; Reports to 侦察 → 厨师'))
 })
 
 test('created says who owns it and See it opens that Bot; dropped says one line', () => {
@@ -286,7 +286,7 @@ test('the row helpers name each part and read lists as lines', () => {
   const plain = rows => JSON.parse(JSON.stringify(rows.map(row => [row.key, row.label, row.text])))
   assert.deepEqual(plain(glanceRows(proposal, rosterFor({}))), [
     ['name', 'Name', '折页'], ['spec.domain', 'Does', SPEC.domain], ['spec.notResponsible', 'Does not', SPEC.notResponsible],
-    ['leads', 'Leads', '厨师'], ['model', 'Its model', 'Flash'], ['skills', 'Skills', 'copywriting'], ['spec.dod', 'What counts as done', SPEC.dod],
+    ['leads', 'Reports to', '厨师'], ['model', 'Its model', 'Flash'], ['skills', 'Skills', 'copywriting'], ['spec.dod', 'What counts as done', SPEC.dod],
   ])
   assert.deepEqual(plain(detailRows(proposal)), [
     ['firstTasks.0', 'First order', '写第一篇'], ['firstTasks.1', 'Second order', '挑错字'], ['spec.inputs', 'Inputs', '选题\n字数'],

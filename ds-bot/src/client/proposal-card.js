@@ -31,7 +31,7 @@ export function glanceRows(proposal, roster = {}) {
     { key: 'name', label: t('Name'), text: String(proposal.name ?? '') },
     { key: 'spec.domain', label: t('Does'), text: firstLine(spec.domain) },
     { key: 'spec.notResponsible', label: t('Does not'), text: firstLine(spec.notResponsible) },
-    { key: 'leads', label: t('Leads'), text: leadNames(proposal, roster) },
+    { key: 'leads', label: t('Reports to'), text: leadNames(proposal, roster) },
     { key: 'model', label: t('Its model'), text: modelLabel(roster, modelRefOf(proposal, roster)) },
     { key: 'skills', label: t('Skills'), text: skillNames(proposal).join(', ') || '—' },
     { key: 'spec.dod', label: t('What counts as done'), text: firstLine(spec.dod) },
