@@ -40,10 +40,12 @@ const GOAL_ROWS = new Set(['@deepseek-ai/dsh-command-goal', '@deepseek-ai/dsh-to
 const ENGINE_PLUGIN = 'ds-bot/workflow-engine'
 const BASE_ENGINE_PLUGIN = '@deepseek-ai/dsh-workflow-ptc'
 const ENGINE_SWITCHES = ['journal', 'resume', 'escalate', 'holes', 'world', 'report', 'budget']
+// A capability opens with the slice that ships it: `budget` did with #74.
+const ENGINE_OPEN = new Set(['budget'])
 
 /** The row the app mounts instead of DSH's Workflow engine in the standard preset. */
 export function engineRow() {
-  return { id: 'workflow-engine', name: ENGINE_PLUGIN, config: Object.fromEntries(ENGINE_SWITCHES.map(name => [name, false])) }
+  return { id: 'workflow-engine', name: ENGINE_PLUGIN, config: Object.fromEntries(ENGINE_SWITCHES.map(name => [name, ENGINE_OPEN.has(name)])) }
 }
 
 // A group row keeps its child rows in `config`, a plain list.
