@@ -4,7 +4,6 @@
 // closed ticket keeps the report it closed with.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SOURCE_KIND } from '../src/host/constants.js'
 import { startTicketHost, team, textOf } from './ticket-host.mjs'
 
 const GOAL = 'Draft the release note'
