@@ -22,6 +22,7 @@
 //   进目录 路径 (working_directory with cd)
 //   插话 名: 消息 (message_bot when "now") · 排队 名: 消息 (message_bot when "queue") · 叫停 名: 原因 (stop_bot)
 //   In a message from a Bot: 转告 名: 消息 (hands it on with message_bot) · 慢慢做 N (answers after N seconds)
+//   加载技能 a,b [跑 命令] (in a message from a Bot: loads each skill with the skill tool, runs the command, then answers)
 //   长文 N / long N (N×1000 characters) · 长任务 N [K] (N steps of K×1000, default 4)
 //   查记录 词 [词…] · 查锚点 part N #序号 · 查第 N 段 (read_own_chat)
 //   上下文里有 词 (searches the context except the last message) · 撑爆 (fake overflow, 400)
@@ -551,6 +552,17 @@ function decide(body) {
   if ((match = /^\[(?:Message|Work) from ([^\]·]+?) · the user sees your reply here\]/.exec(userText))) {
     const asked = userText.split('\n').slice(1).join(' ').trim().replace(/[。.!！?？]+$/u, '')
     return [text(`${match[1]} 转来一句话：「${asked}」。我先说打算：把手头已有的材料理一遍，列出还缺什么，再和你确认先后顺序；你确认之前我不会动手。`)]
+  }
+  // A work whose request says 加载技能: the receiver loads each skill with the `skill` tool
+  // and, after 跑, runs that shell command too, before it answers. The skill ledger steps
+  // of dev/smoke.mjs read what such a turn was offered and loaded.
+  if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n加载技能\s*([a-z0-9][a-z0-9._-]*(?:\s*,\s*[a-z0-9][a-z0-9._-]*)*)(?:\s+跑\s+([^\n]+))?/.exec(userText))) {
+    if (!tools.has('skill')) return [text('The tool skill is not in my tool list.')]
+    const shell = ['bash', 'pwsh'].find(name => tools.has(name))
+    return [
+      ...match[2].split(',').map(name => tool('skill', { name: name.trim() })),
+      ...(match[3] && shell ? [tool(shell, { command: match[3].trim(), description: 'run the acceptance check' })] : []),
+    ]
   }
   if ((match = /^\[(?:Message|Work(?:\s+#W\d+)?) from ([^\]·]+?)(?: · [^\]]*)?\]\n(?:转告\s*(\S+?)\s*[:：]\s*([\s\S]+)|慢慢做\s*(\d+))/.exec(userText))) {
     if (match[2] && tools.has('delegate_work')) return [tool('delegate_work', { to: match[2], goal: match[3].trim() })]
