@@ -55,6 +55,7 @@ import { MODEL_CSS, ModelChoiceDock, DeepSeekSignIn } from './model-menu.js'
 import { createAccountStore, GREETING_CSS } from './greeting.js'
 import { ENTRANCE_CSS } from './entrance.js'
 import { BOT_SETTINGS_CSS } from './bot-settings.js'
+import { SKILL_LEDGER_CSS, installSkillLedgerPanels, skillLedgerActions } from './skill-ledger.js'
 import { BOT_CONTRACT_CSS } from './bot-contract-editor.js'
 import { BOT_MODELS_CSS } from './bot-models-page.js'
 import { AGENT_CARDS_CSS } from './agent-cards.js'
@@ -733,6 +734,9 @@ export function apply(ctx) {
     // A workflow run (workflow-runs.js) is stopped through its job, and one that ended
     // badly is put aside. Saving writes a `.wf.js` file; running again starts a fresh job.
     stopWorkflow: runId => call('workflow-run-cancel', { runId }),
+    // A run the engine held at its budget goes on under a higher ceiling. No release asks
+    // the host for one more budget.
+    continueWorkflow: (runId, release) => call('workflow-run-continue', { runId, ...(release === undefined ? {} : { release }) }),
     dismissWorkflow: runId => call('workflow-run-dismiss', { runId }),
     workflowSave: (runId, sessionId) => actions.openWorkflowSave(runId, sessionId),
     onWorkflowSaved: (_runId, definition) => {
@@ -998,6 +1002,7 @@ export function apply(ctx) {
     },
     clearUnread: id => writeUnread(id, false),
   }
+  Object.assign(actions, skillLedgerActions({ ctx, actions }))
   // Without the Desktop bridge these stay undefined, and no browser control renders.
   if (browsers) {
     Object.assign(actions, {
@@ -1551,6 +1556,7 @@ export function apply(ctx) {
     [MODEL_CSS + FOLDER_CSS + BOT_SETTINGS_CSS + WORKFLOW_SETTINGS_CSS + BOT_CONTRACT_CSS + BOT_MODELS_CSS + AGENT_CARDS_CSS + GROUP_SETTINGS_CSS + AVATAR_LIBRARY_CSS, 'models'],
     [USAGE_CSS, 'usage'],
     [SCHEDULE_CSS, 'schedules'],
+    [SKILL_LEDGER_CSS, 'skill-ledger'],
     [FEEDBACK_CSS, 'feedback'],
     [ABOUT_CSS, 'about'],
     [MEMBER_CSS, 'members'],
@@ -1654,6 +1660,7 @@ export function apply(ctx) {
     () => shadow('main', { key: 'star-map', inject: face }, StarPage),
     () => installLeadPanels(),
     () => installBotPanels(),
+    () => installSkillLedgerPanels({ ctx, roster, face }),
     () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
     () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
     () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
