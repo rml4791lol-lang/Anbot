@@ -4,8 +4,8 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { mapOf } from '../src/client/star-model.js'
-import { traceOf } from '../src/client/star-trace.js'
+import { mapOf } from '../src/shared/star-model.js'
+import { traceOf } from '../src/shared/star-trace.js'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..', 'deepseek-harness'), 'package.json'))('jsdom')

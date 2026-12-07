@@ -145,6 +145,8 @@ export function install(rt) {
         ...(tail ? { lastAt: tail.lastAt, preview: tail.preview } : {}),
         // A lead's six acceptance facts (#112); false for every professional Bot.
         leadAccepted: rt.leadAcceptanceOf?.(bot.id)?.accepted === true,
+        // "New" (#98): a Bot that came from a draft no Goal has given a task yet.
+        ...(rt.isNewBot?.(bot.id) === true ? { isNew: true } : {}),
       }
     }),
     // `sessionId` is the group's own Session's current part, `ownParts` its earlier
@@ -160,6 +162,9 @@ export function install(rt) {
     exchangeTurns: state.exchangeTurns,
     questions: publicCards(state.questions),
     views: publicCards(state.views),
+    // Bot drafts by id (#98). The card in a chat reads its record here, so it follows
+    // proposed → created / dropped instead of showing fixed text.
+    proposals: rt.proposalsView?.() ?? {},
     closedCards: state.closedCards ?? {},
     // Aside answers of each Bot's current part, newest first. Not part of the
     // model-visible history; earlier parts send their cards on their own pages.
@@ -244,6 +249,9 @@ export function install(rt) {
     // Named apart from the state view's `computer`: the live answer merges into the
     // same object and would wipe its `enabled` and `provider` fields.
     computerLive: rt.computerLive?.() ?? {},
+    // Advisor opinions and their adoptions: the chat cards and the star map read them
+    // here, so a look shows without reading the session log again.
+    advisor: rt.advisorView?.() ?? { opinions: {}, adoptions: {} },
     // Browser holds (handoffs and takeovers) change without bumping state.revision,
     // so they ride on live() to reconcile unchanged-revision polls.
     browserHolds: rt.browserChannel?.holdSnapshot?.() ?? {},
@@ -272,7 +280,7 @@ export function install(rt) {
   }
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
-  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'account-status', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'skill-ledger-view', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'bot-library', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'workflow-mounts', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'bot-card', 'dex-list', 'dex-detail', 'dex-evidence', 'lead-acceptance', 'plan', 'intent-config', 'intent-usage', 'workflow-engine'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'account-status', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'skill-ledger-view', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'memory-library', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'bot-library', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'workflow-mounts', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'bot-card', 'dex-list', 'dex-detail', 'dex-evidence', 'lead-acceptance', 'plan', 'intent-config', 'intent-usage', 'workflow-engine', 'advisor-config', 'advisor-usage'])
   READS.add('chatgpt')
   // The knowledge base page only reads (knowledge.js).
   for (const read of ['knowledge-list', 'knowledge-read', 'knowledge-search']) READS.add(read)
@@ -715,6 +723,10 @@ export function install(rt) {
         case 'workflow-run-again':
           await rt.load()
           return ok(readModelPayload(await rt.workflowRunAgain(body)))
+        // A run continues from where it stopped, by the Bot that ran it (workflow-journal.js).
+        case 'workflow-run-resume':
+          await rt.load()
+          return ok(readModelPayload(await rt.workflowRunResume(body)))
         case 'workflow-definitions':
           await rt.load()
           return ok(readModelPayload(rt.workflowDefinitionsView({ botId: typeof body.botId === 'string' ? body.botId : undefined })))
@@ -819,6 +831,19 @@ export function install(rt) {
           const model = body.model ? await rt.runnableModel(body.model) : body.model
           const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model, effort: body.effort, workDir: body.workDir, section: body.section, sectionId: body.sectionId, skillShortlist: body.skills, agentPreset: body.agentPreset, preset: body.preset, spec: body.spec, category: body.category, managers: body.managers })
           return ok(bot)
+        }
+        // The draft card's two actions, which only the user can press (#98): user-channel
+        // calls, never a Bot tool. Agree is also the user's approval of what the card asked
+        // for: a working folder of its own, a local agent.
+        case 'proposal-agree': {
+          await rt.load()
+          if (typeof body.id !== 'string' || body.id.trim() === '') return fail('Name the draft to agree to', 'bot/invalid')
+          return ok(readModelPayload(await rt.agreeProposal(body.id.trim())))
+        }
+        case 'proposal-drop': {
+          await rt.load()
+          if (typeof body.id !== 'string' || body.id.trim() === '') return fail('Name the draft to drop', 'bot/invalid')
+          return ok(readModelPayload(await rt.dropProposal(body.id.trim())))
         }
         case 'agent-presets':
           return ok(await rt.agentPresetChoices())
@@ -1149,8 +1174,29 @@ export function install(rt) {
         case 'intent-correct':
           await rt.load()
           return ok(await rt.intentCorrect(body))
+        // The advisor is configured, asked and adopted from the user's channel: no Bot tool writes it.
+        case 'advisor-config':
+        case 'advisor-usage': {
+          await rt.load()
+          const bot = rt.botOf(String(body.botId ?? ''))
+          if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
+          return ok(endpoint === 'advisor-config' ? rt.advisorConfigOf(bot.id) : rt.advisorUsageOf(bot.id))
+        }
+        case 'advisor-set':
+        case 'advisor-review':
+        case 'advisor-adopt': {
+          await rt.load()
+          const bot = rt.botOf(String(body.botId ?? ''))
+          if (bot === undefined) return fail('Unknown Bot', 'bot/not-found')
+          if (endpoint === 'advisor-set') return ok(await rt.advisorSet(bot.id, body))
+          if (endpoint === 'advisor-review') return ok(await rt.advisorReview({ botId: bot.id, sessionId: typeof body.sessionId === 'string' && body.sessionId !== '' ? body.sessionId : undefined, trigger: 'manual' }))
+          return ok(await rt.advisorAdopt(body))
+        }
         case 'workflow-engine':
           return ok(rt.workflowEngineView())
+        case 'memory-library':
+          await rt.load()
+          return ok(await rt.memoryLibraryView())
         case 'memory-view':
         case 'memory-ask':
         case 'memory-pin':

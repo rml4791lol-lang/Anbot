@@ -7,6 +7,7 @@ import { DSH_KO, HOST_ERRORS_KO } from '../src/client/locales/ko.js'
 import { DSH_ES, HOST_ERRORS_ES } from '../src/client/locales/es.js'
 import { DSH_FR, HOST_ERRORS_FR } from '../src/client/locales/fr.js'
 import { DSH_DE, HOST_ERRORS_DE } from '../src/client/locales/de.js'
+import { PROPOSAL_PARTS } from '../src/host/proposals.js'
 
 function fakeLocale(initial = 'zh') {
   let active = initial
@@ -96,6 +97,21 @@ test('every DICTIONARY.zh key exists in all other supported locales', () => {
     }
   }
   assert.deepEqual(missing, [])
+})
+
+// The draft card (#98) translates the part names the host writes into a draft's change list,
+// and the two order labels it passes as values. No literal `t('…')` covers those.
+test('the draft card’s part names resolve in every supported locale', () => {
+  const keys = [...PROPOSAL_PARTS, 'First order', 'Second order']
+  const locales = ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']
+  for (const locale of locales) {
+    const dictionary = DICTIONARY[locale]
+    for (const key of keys) {
+      assert.equal(typeof dictionary[key], 'string', `${locale} is missing ${key}`)
+      assert.notEqual(dictionary[key], '', `${locale} has an empty ${key}`)
+    }
+    assert.notDeepEqual(keys.map(key => dictionary[key]), keys, `${locale} leaves the part names untranslated`)
+  }
 })
 
 test('copy follows the DSH language across all locales and stays English without a locale service', () => {

@@ -34,3 +34,21 @@ export const REVIEW = {
   meta: { name: 'notes-review', description: 'Collect the open questions, review them, fix each gap and verify the fixes', phases: [{ title: 'Collect', detail: 'the open questions' }, { title: 'Review' }, { title: 'Fix' }, { title: 'Verify' }, { title: 'Report' }] },
   run_in_background: true,
 }
+
+// #69: the run stops at a hole and waits for its Bot to fill it, then a child asks the Bot
+// before it writes. The hole is a string literal in the script body, so the confirmation
+// lists it and the engine accepts the call site.
+export const HOLEY = {
+  script: [
+    "phase('Read')",
+    "const notes = await agent('read the notes', { label: 'read' })",
+    "phase('Fill')",
+    "const plan = await hole('plan', 'Write the plan from the notes', { notes })",
+    "phase('Ask')",
+    "const check = await agent('ask your Bot before the draft', { label: 'check' })",
+    'const draft = await agent(`write the draft: ${plan}`, { label: \'write\' })',
+    'return { notes, plan, check, draft }',
+  ].join('\n'),
+  meta: { name: 'smoke-hole', description: 'Read the notes, fill the plan hole, ask the Bot and write', phases: [{ title: 'Read' }, { title: 'Fill' }, { title: 'Ask' }] },
+  run_in_background: true,
+}

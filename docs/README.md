@@ -109,7 +109,9 @@
 | 文档 | 这块讲什么 |
 |---|---|
 | [文档地基（2026-12-05）](dev/2026-12-05-docs-foundation.md) | 这一包文档怎么跑、怎么验、踩过的坑 |
+| [全景技能](dev/overview.md) | 按需加载的 `anbot-overview`、七节快照的来源与预算、遮罩豁免、验证与已知限制（#185） |
 | [工作台与模块页](dev/workbench.md) | 工作台的宿主记录与接口、卡片墙和模块页、怎么跑和验证、踩过的坑 |
+| [记忆库整页](dev/memory-library.md) | 全团队记忆的一页读取、冻结/召回体检、置顶/忘记/撤销与台架验证（#158、#42） |
 | [会话星图开发说明](dev/star-map.md) | 事件 → 轨迹 → 星、组件接口、星图摘要与验证步骤 |
 | [发版前真机检查](dev/release-checklist.md) | Windows / macOS / 插件版 / Android 发版前的真机验收清单 |
 | [签名与信任说明](dev/release-signing.md) | 各平台签名状态、首次安装放行、Android 上传密钥与签名验证 |
@@ -126,13 +128,19 @@
 | [定时任务触发工作流](dev/workflow-schedule.md) | 设置表单里的绑定、到点由宿主直接启动、定义的消失与变化、提醒那一轮的工具禁令（#72） |
 | [套餐](dev/plans.md) | 套餐记录、只读 `plan` 接口、套餐页与账号菜单入口的实现与验证 |
 | [工作流运行卡](dev/workflow-run.md) | 对话卡与窄卡步骤流、待确认计划行、桌面端截图步骤与踩坑 |
+| [工作流日志与续跑](dev/workflow-journal.md) | 只追加的链式日志、校验、上限与保留、续跑登记、`workflow_resume` 与运行卡上的续跑（#68） |
+| [工作流提问与补写](dev/workflow-escalate.md) | `escalate` 与 `hole` 的能力与上限、提问卡与唤醒、`workflow_answer` / `workflow_fill_hole`、恢复时重放补写（#69） |
 | [解读](dev/intent-reader.md) | 解读的触发、固定格式、每日上限、纠正与工单携带的实现与验证 |
 | [技能台账](dev/skill-ledger.md) | 按天追加的轮次文件、三态与熟练度、`expect_skills`、`skill-ledger-view` 只读接口与台账页面 |
+| [顾问](dev/advisor.md) | 一次宿主消费的模型调用、五个时刻与开关、摘要边界、意见与采纳记录、详情与设置里的界面（#111） |
+| [建 Bot 草案卡](dev/build-bot-proposal.md) | 一句话到六件事、草案的修改与两种终态、Agree 走既有建 Bot 逻辑、mock 与验证步骤（#98） |
 | [工作流引擎](dev/workflow-engine.md) | `ds-bot/workflow-engine` 第二入口、与基础引擎对等、七个能力开关、登记接口与台架开关 |
 | [Agent 预设副本与桌面覆盖层](dev/preset-copies.md) | 副本文件、引擎行、`engine-row.yml` 迁移、提示与更新、验证步骤 |
 | [冒烟测试里的工作流与聊天](dev/smoke.md) | 长工作流跑着时聊天那一步等什么、为什么偶发、怎么判断 |
 | [启动窗口到团队页面的交接](dev/start-handoff.md) | 交接和入场怎么在开发目录的桌面端上录下来核对、六种情况各该看到什么、踩过的坑 |
 | [账号：邮箱和验证码登录](dev/account.md) | 模拟账号服务、登录怎么在桌面端走一遍、接口约定和验证、踩过的坑 |
+| [状态条](dev/status-bar.md) | 会话事件到行的读法、展开与折起、群聊一人一行、台架脚本与截图、踩过的坑（#161） |
+| [回复分层](dev/layered-replies.md) | 回复先说人话、数据进一张 `dsh-ui` 分层卡：提示词与手册、文字的退路、台架挂渲染器、三种卡与验证、踩过的坑（#162） |
 | [统一数据源与知识库](dev/unified-data-source.md) | `dataSource` 五个接口、`library/` 记录与作用域、合并的原子性、FTS5 索引重建、记忆适配、自带知识的登记与知识库页面（#82、#160） |
 | [更新日志](../CHANGELOG.md) | 各已发布版本的用户可见变更历史 |
 

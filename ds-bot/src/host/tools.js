@@ -5,7 +5,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { readAvatar } from './avatar.js'
 import { INBOX_READ_MAX } from './inbox.js'
 import { writeTeamBoard } from './team-board-feed.js'
-import { CATALOG_PACK_TOOLS, COLORS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
+import { CATALOG_PACK_TOOLS, COLORS, ENGINE_TOOLS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
 import { WORKFLOW_LIST_TOOL, WORKFLOW_RUN_TOOL } from './workflow-runs.js'
 import { within } from './folders.js'
 import { missingFileRefs } from './claims.js'
@@ -873,7 +873,17 @@ export function install(rt) {
         }
         return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, goalTask, expectSkills, ...(intentId === undefined ? {} : { intentId }) })
       }
-      return request === undefined ? await send() : answer(await rt.admitRequest(request, send))
+      const sendAndNote = async () => {
+        const result = await send()
+        // A delegated work with acceptance checks or a done-when is a plan the host already
+        // records; the sender's advisor looks once the work is away.
+        if (checked.checks.length > 0 || acceptance !== '') {
+          const plan = [text.trim(), acceptanceBlock(checked.checks, acceptance)].join('\n').trim()
+          void rt.advisorNotice?.('plan', { botId: sender.id, sessionId: exec.agent?.id, turn: turnOf(exec), detail: `Delegated work to ${target.name}:${checked.checks.length > 0 ? ` ${checked.checks.length} acceptance check${checked.checks.length === 1 ? '' : 's'}` : ''}.\n${plan}` })
+        }
+        return result
+      }
+      return request === undefined ? await sendAndNote() : answer(await rt.admitRequest(request, sendAndNote))
     },
   }))
 
@@ -1885,15 +1895,25 @@ export function install(rt) {
     // A lead's own Goal is written in the lead's own chat only: not by a
     // professional Bot, not in a group or a background task.
     if (!rt.isLead?.(rt.selfOf(id)) || rt.groupOwners?.has(id) || rt.taskOwners?.has(id)) hidden.add('lead_goal')
+    // A Bot draft is Anbot's, written in its own chat with the user (proposals.js): not a
+    // lead's, not a group's, not a background task's.
+    if (rt.anbotOwnChat?.(id) !== true) {
+      hidden.add('propose_bot')
+      hidden.add('revise_bot_proposal')
+    }
     if (!s.hasPacks) {
       for (const name of CATALOG_PACK_TOOLS) hidden.add(name)
     }
     // Running a workflow by name follows the workflow tool: own chat or a background task
-    // outside a group, never a group round.
+    // outside a group, never a group round. So do the engine's own tools (resuming a run,
+    // answering its questions), which belong to the Bot that ran the workflow.
     if (workflowInGroup(id)) {
       hidden.add('workflow_run')
       hidden.add('workflow_list')
+      for (const name of ENGINE_TOOLS) hidden.add(name)
     }
+    // The adoption tool belongs to a Bot that has an advisor, and only to it.
+    if (!rt.advisorAdvised?.(rt.selfOf(id))) hidden.add('advisor_adopt')
     return hidden
   }
   // A workflow starts from a Bot's own chat or a background task outside a group
@@ -2423,6 +2443,7 @@ export function install(rt) {
   ctx.tools.guard((exec) => {
     if (!rt.isBotSession(exec.agent?.id)) return undefined
     if (exec.name === BLOCKING_QUESTION_TOOL) return `Bots cannot use ${BLOCKING_QUESTION_TOOL}. Ask with ask_user in your own chat, or ask in your reply.`
+    if (exec.name === 'advisor_adopt' && !rt.advisorAdvised?.(rt.selfOf(exec.agent?.id))) return 'No advisor is set for this Bot, so there is no opinion to adopt.'
     const botId = rt.selfOf(exec.agent?.id)
     if (botId && rt.isPluginToolBlockedForBot?.(botId, exec.name)) {
       return `Tool "${exec.name}" is disabled for this Bot by the current plugin configuration.`
@@ -2438,7 +2459,7 @@ export function install(rt) {
     const target = exec.arguments?.target
     if (SCHEDULE_TARGET_TOOLS.includes(exec.name) && target !== undefined && target !== 'this_session') return SCHEDULE_TARGET_REFUSAL
     if (exec.name === 'workflow' && hiddenSessionTools(exec.agent.id).has('workflow')) return WORKFLOW_IN_GROUP
-    if ((exec.name === 'workflow_run' || exec.name === 'workflow_list') && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
+    if ((exec.name === 'workflow_run' || exec.name === 'workflow_list' || ENGINE_TOOLS.includes(exec.name)) && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
     return DELEGATION_TOOLS.includes(exec.name) ? DELEGATION_REFUSAL : undefined
   })
   // Creation waits for this listener, so the Agent's first step already lacks the tool.

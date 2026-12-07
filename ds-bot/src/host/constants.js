@@ -72,28 +72,32 @@ export const SECTION_COLORS = ['blue', 'orange', 'green', 'violet', 'rose']
 // are ordinary root Sessions, so the team tools must not be offered to them.
 export const AGENT_NAME = 'DSH Agent'
 export const AGENT_SESSION_TITLE_MAX = 80
+// The team tools that exist only while their Workflow engine capability is on: the module
+// behind each adds it to the team's tools when the engine says it has that capability, and
+// removes it when it does not (as `read_document` follows DeepSeek OCR).
+export const ENGINE_TOOLS = ['workflow_resume', 'workflow_answer', 'workflow_fill_hole']
 // Every tool this plugin defines for Bot Sessions; tools.js registers them in
 // each Bot session's own scope. `read_browser` only exists in the Desktop
-// profile, and `read_document` only while DeepSeek OCR is on, so the list
-// served to one session can be shorter.
+// profile, `read_document` only while DeepSeek OCR is on, and ENGINE_TOOLS only
+// while their engine capability is on, so the list served to one session can be shorter.
 export const TEAM_TOOLS = [
-  'list_bots', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'update_bot', 'list_bot_models', 'list_professional_bots',
+  'list_bots', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'revise_bot_proposal', 'update_bot', 'list_bot_models', 'list_professional_bots',
   'create_group', 'update_group', 'delete_group', 'group_todo', 'post_to_group', 'ask_user', 'show_view', 'prepare_ds_bot_issue',
   'request_secret', 'list_secrets', 'group_relay', 'read_own_chat',
   'read_group_chat', 'read_inbox', 'update_team_board', 'bot_remember', 'bot_forget', 'bot_recall', 'record_project_change', 'read_browser', 'read_document',
   'read_knowledge',
   'list_capabilities', 'save_capability', 'delete_capability',
   'attach_capability', 'detach_capability', 'use_pack', 'drop_pack', 'group_goal', 'group_task', 'lead_goal', 'list_connectors', 'request_connector',
-  'task_start', 'task_send', 'task_stop', 'task_list', 'task_read', 'workflow_run', 'workflow_list',
+  'task_start', 'task_send', 'task_stop', 'task_list', 'task_read', 'workflow_run', 'workflow_list', 'advisor_adopt', ...ENGINE_TOOLS,
 ]
-// Team-meta, memory, and status-inspection tools do not count as external work progress
-// when checking Bot-to-Bot or group ping-pong loops.
+// Team-meta, memory, bookkeeping and status-inspection tools do not count as external
+// work progress when checking Bot-to-Bot or group ping-pong loops.
 export const NON_WORK_TOOLS = new Set([
   'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'message_bot', 'stop_bot',
   'list_bots', 'list_bot_models', 'list_professional_bots', 'post_to_group', 'group_relay',
   'bot_remember', 'bot_forget', 'bot_recall', 'remember', 'forget', 'recall',
   'read_own_chat', 'read_group_chat', 'task_list', 'task_read',
-  'list_secrets', 'list_capabilities', 'list_connectors', 'read_knowledge',
+  'list_secrets', 'list_capabilities', 'list_connectors', 'read_knowledge', 'advisor_adopt',
 ])
 export const isWorkTool = name => typeof name === 'string' && name !== '' && !NON_WORK_TOOLS.has(name)
 
@@ -102,7 +106,7 @@ export const isWorkTool = name => typeof name === 'string' && name !== '' && !NO
 // Slow team work tools such as read_browser, read_document, and task_start stay out
 // of this set so they still yield to the 15s grace timer like any other work tool.
 export const INSTANT_WORK_TOOLS = new Set([
-  'create_bot', 'update_bot', 'create_group', 'update_group', 'delete_group',
+  'create_bot', 'propose_bot', 'revise_bot_proposal', 'update_bot', 'create_group', 'update_group', 'delete_group',
   'group_todo', 'group_goal', 'group_task', 'ask_user', 'show_view',
   'prepare_ds_bot_issue', 'request_secret', 'request_connector',
   'save_capability', 'delete_capability', 'attach_capability', 'detach_capability',
@@ -121,7 +125,7 @@ export const isSilentTurnText = text => {
 // A turn that invokes any of these must never be auto-hidden as a silent turn.
 export const USER_UI_TOOLS = new Set([
   'show_view', 'ask_user', 'request_secret', 'request_connector',
-  'mail_send', 'browser_handoff', 'computer_handoff', 'present_file',
+  'mail_send', 'browser_handoff', 'computer_handoff', 'present_file', 'propose_bot',
 ])
 
 // Short wrap-up / acknowledgement / standby texts used to detect ACK-of-ACK ping-pong
