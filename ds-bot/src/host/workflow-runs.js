@@ -1081,7 +1081,7 @@ export function install(rt) {
         ...(phases.length > 0 ? { phases } : {}),
       }
       // A run from a definition takes that definition's budget as it is now, and keeps the
-      // one it had when the definition is gone; a script without a definition takes the
+      // one it had only when the definition is gone; a script without a definition takes the
       // Bot's default as it is now. A budget named for this run wins over both.
       let runBudget = wantedBudget
       if (runBudget === undefined && run.definitionId !== undefined) {
@@ -1090,7 +1090,7 @@ export function install(rt) {
           ...(run.definitionSource === undefined ? {} : { source: run.definitionSource }),
           ...(run.definitionPreset === undefined ? {} : { preset: run.definitionPreset }),
         })
-        runBudget = cleanBudget(def?.budget) ?? cleanBudget(run.budget)
+        runBudget = def === null ? cleanBudget(run.budget) : cleanBudget(def.budget)
       } else if (runBudget === undefined) runBudget = botBudgetOf(targetBotId)
       intent = {
         ...(run.definitionId === undefined ? {} : { definitionId: run.definitionId }),

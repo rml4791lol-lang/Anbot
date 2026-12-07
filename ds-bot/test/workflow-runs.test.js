@@ -754,6 +754,45 @@ test('a rerun of a temporary script takes the Bot\'s current default, or the bud
   assert.deepEqual(f.state.workflow.runs.map(entry => [entry.id, entry.budget]), [['run-3', undefined], ['run-2', 80], ['run-1', 50], ['r1', 30]])
 })
 
+test('a rerun of a saved definition takes the budget its header has now, and none once it is cleared', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-def-'))
+  t.after(() => removeHome(home))
+  const executed = []
+  let f
+  const tools = { execute: async (request) => {
+    const call = request.calls[0]
+    const exec = { name: call.name, callId: call.id, agent: request.agent, arguments: JSON.parse(call.arguments) }
+    executed.push(exec.arguments)
+    const decision = await f.decide(exec)
+    assert.deepEqual(decision, { kind: 'allow' })
+    const runId = `run-${executed.length + 1}`
+    f.event(request.agent.id, startEvent(runId, executed.length, 5000))
+    const value = { kind: 'background', jobId: `job-${executed.length + 1}`, runId }
+    f.result(exec, { isError: false, value })
+    return { results: [{ callId: call.id, result: { isError: false, value } }] }
+  } }
+  const script = 'return 1'
+  const logs = { chat: [
+    { type: 'tool/call', seq: 1, time: 1000, data: { callId: 'c1', name: 'workflow', arguments: JSON.stringify({ script, meta: { name: 'Survey', description: 'Check repos' }, run_in_background: true }) } },
+    startEvent('r1', 2, 1000),
+    runEnd('r1', 'completed', 2000),
+  ] }
+  const kept = { id: 'r1', botId: 'bot', sessionId: 'chat', name: 'Survey', status: 'completed', at: 1000, endedAt: 2000, budget: 30_000 }
+  f = fixture({ home, logs, runs: [kept], services: { tools } })
+  await tick()
+  await f.rt.workflowRunSave({ runId: 'r1', name: 'Repo survey', description: 'Check repos' })
+  // The definition's header lost its budget: its rerun has no ceiling, not the old run's.
+  await f.rt.workflowRunSave({ runId: 'r1', name: 'Repo survey', budget: null, overwrite: true })
+  const bare = await f.rt.workflowRunAgain({ runId: 'r1' })
+  assert.equal(bare.id, 'run-2')
+  assert.equal('budget' in f.state.workflow.runs.find(entry => entry.id === 'run-2'), false)
+  // A budget written back on the definition is the one the next rerun starts under.
+  await f.rt.workflowRunSave({ runId: 'r1', budget: 80_000, overwrite: true })
+  const raised = await f.rt.workflowRunAgain({ runId: 'r1' })
+  assert.equal(raised.id, 'run-3')
+  assert.equal(f.state.workflow.runs.find(entry => entry.id === 'run-3').budget, 80_000)
+})
+
 test('a saved definition keeps the budget its run had, unless the save names another', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-save-'))
   t.after(() => removeHome(home))
