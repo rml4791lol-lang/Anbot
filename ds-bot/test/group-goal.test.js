@@ -164,6 +164,43 @@ test('group_goal start validates the goal with the contract refusals', async (t)
   assert.equal(goal(host), undefined)
 })
 
+test('a group task carries the ticket fields, and the member reads them', async (t) => {
+  const host = await start(t)
+  const stages = [{
+    title: 'Draft', acceptance: 'The note is drafted.',
+    tasks: [{ bot: 'Writer', task: 'Draft it', evidence_required: 'The diff and the test output', scope: 'docs/ only', budget: '30 min' }],
+  }]
+  assert.match(await startGoal(host, { stages }), /Started/)
+  const task = goal(host).stages[0].tasks[0]
+  assert.deepEqual([task.evidenceRequired, task.scope, task.budget], ['The diff and the test output', 'docs/ only', '30 min'])
+  // The admin's ledger carries them with the task, and the member's own share spells
+  // each one out in the same blocks a delegated ticket uses.
+  assert.match(await host.tool('group_goal', { action: 'show' }, 'ga'), /Draft it \[not started\] — evidence required: The diff and the test output; scope: docs\/ only; budget: 30 min/)
+  const member = await host.tool('group_goal', { action: 'show' }, 'gb')
+  assert.match(member, /\[Evidence required\] The diff and the test output/)
+  assert.match(member, /\[Scope\] docs\/ only/)
+  assert.match(member, /\[Budget\] 30 min/)
+  // A task with no field carries none, and the member's prompt has no empty block.
+  host.rt.state.rooms.r1.goal.status = 'complete'
+  const bare = await startGoal(host, { stages: [{ title: 'Bare', acceptance: 'x', tasks: [{ bot: 'Writer', task: 'Say it' }] }] })
+  assert.match(bare, /Started/)
+  const bareTask = goal(host).stages[0].tasks[0]
+  for (const field of ['evidenceRequired', 'scope', 'budget']) assert.equal(Object.hasOwn(bareTask, field), false)
+  assert.doesNotMatch(await host.tool('group_goal', { action: 'show' }, 'gb'), /\[Evidence required\]|\[Scope\]|\[Budget\]/)
+  // Limits are the same as delegate_work's, and a refusal writes no goal.
+  const tool = host.rt.teamTools.find(item => item.name === 'group_goal')
+  const schema = tool.parameters.properties.stages.items.properties.tasks.items.properties
+  for (const field of ['evidence_required', 'scope', 'budget']) assert.equal(schema[field]?.type, 'string')
+  host.rt.state.rooms.r1.goal.status = 'complete'
+  await host.rt.save()
+  const long = 'x'.repeat(2001)
+  assert.equal(await startGoal(host, { stages: [{ title: 'S', acceptance: 'x', tasks: [{ bot: 'Writer', task: 't', evidence_required: long }] }] }),
+    'required evidence in a task of stage 1 is too long: at most 2000.')
+  assert.equal(await startGoal(host, { stages: [{ title: 'S', acceptance: 'x', tasks: [{ bot: 'Writer', task: 't', budget: 'x'.repeat(1001) }] }] }),
+    'the budget of a task in stage 1 is too long: at most 1000.')
+  assert.equal(goal(host).status, 'complete')
+})
+
 test('a goal starts, passes its stages, and completes', async (t) => {
   const host = await start(t)
   assert.match(await startGoal(host), /Started\. Hand out the tasks of stage 1 now/)
