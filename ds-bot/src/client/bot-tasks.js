@@ -8,6 +8,7 @@ import { SPRING_TAP, spring, useMorph } from './motion.js'
 import { sendsOnEnter } from './enter-key.js'
 import { relativeShort } from './text.js'
 import { hostText, mdLabels, t } from './i18n.js'
+import { TicketReport } from './ticket-report.js'
 
 // -------------------------------------------------------------------------
 // Background tasks UI (#783):
@@ -576,6 +577,8 @@ export function TaskReaderView({ bot, task, actions }) {
 
     error ? h('div', { className: 'bt-tread-err', role: 'alert' }, error) : null,
 
+    h(TicketReport, { report: page?.report, evidence: page?.evidence }),
+
     h('div', { className: 'bt-tread-scroll', ref: scrollRef },
       nextCursor
         ? h('button', { type: 'button', className: 'bt-tread-more', disabled: loadingMore, onClick: loadEarlier },
@@ -709,6 +712,13 @@ export const TASKS_CSS = `
 .bt-task-dot[data-status=completed]{background:var(--bt-green)}
 .bt-task-dot[data-status=failed]{background:var(--bt-danger)}
 .bt-task-dot[data-status=interrupted],.bt-task-dot[data-status=stopped]{background:var(--bt-ink-3)}
+/* A ticket's six-state report (ticket-state.js): its own dot and word. */
+.bt-task-dot[data-status=progress]{background:var(--bt-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--bt-accent) 18%,transparent)}
+.bt-task-dot[data-status=waiting]{background:var(--bt-star);box-shadow:0 0 0 3px color-mix(in srgb,var(--bt-star) 22%,transparent)}
+.bt-task-dot[data-status=ready]{background:var(--bt-green)}
+.bt-task-dot[data-status=blocked]{background:var(--bt-danger)}
+.bt-task-dot[data-status=failed]{background:var(--bt-danger)}
+.bt-task-dot[data-status=dropped]{background:var(--bt-ink-3)}
 
 /* Header Dynamic Island task bar (pure clear Liquid Glass, zero muddy tint) */
 .bt-task-bar{display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;border:0;background:transparent;color:var(--bt-ink-2);font:inherit;font-size:12px;line-height:16px;cursor:pointer;text-align:left;transition:background-color .14s ease,color .14s ease;animation:bt-veil-in .18s ease-out backwards}
@@ -736,6 +746,11 @@ export const TASKS_CSS = `
 .bt-btask-status[data-status=waiting_approval]{color:var(--bt-warn)}
 .bt-btask-status[data-status=completed]{color:var(--bt-green)}
 .bt-btask-status[data-status=failed]{color:var(--bt-danger)}
+.bt-btask-status[data-status=progress]{color:var(--bt-accent)}
+.bt-btask-status[data-status=waiting]{color:var(--bt-warn)}
+.bt-btask-status[data-status=ready]{color:var(--bt-green)}
+.bt-btask-status[data-status=blocked]{color:var(--bt-danger)}
+.bt-btask-status[data-status=dropped]{color:var(--bt-ink-3)}
 .bt-btask-sep{color:var(--bt-ink-3);opacity:.65}
 .bt-btask-time{color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 
@@ -803,6 +818,18 @@ body[data-ds-dark-theme] .bt-btask-btn.is-danger:hover:not(:disabled){background
 .bt-tread-pill.is-danger:hover:not(:disabled){background:var(--bt-danger-soft)}
 .bt-tread-pill:disabled{opacity:.45;cursor:default}
 .bt-tread-err{margin:8px 14px 0;padding:8px 10px;border-radius:8px;background:var(--bt-danger-soft);color:var(--bt-danger);font-size:12px}
+/* The ticket a task works on: its report and the evidence its attempt left. */
+.bt-tread-ticket{flex:none;display:flex;flex-direction:column;gap:5px;margin:10px 14px 0;padding:9px 11px;border:.5px solid var(--bt-line);border-radius:12px;background:color-mix(in srgb,var(--bt-ink) 4%,transparent)}
+.bt-tread-ticket-head{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;line-height:16px;color:var(--bt-ink-2)}
+.bt-tread-ticket-head svg{flex:none;width:13px;height:13px;color:var(--bt-green)}
+.bt-tread-ticket-time{margin-left:auto;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-tread-ticket-text{font-size:12.5px;line-height:18px;color:var(--bt-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.bt-tread-evidence{display:flex;flex-direction:column;gap:3px;padding-top:6px;border-top:.5px solid var(--bt-line)}
+.bt-tread-evidence-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
+.bt-tread-evidence ol{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
+.bt-tread-evidence li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;font-size:11.5px;line-height:16px;color:var(--bt-ink-2)}
+.bt-tread-evidence li time{color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-tread-evidence li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tread-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:12px}
 .bt-tread-more{align-self:center;border:.5px solid var(--bt-line-2);border-radius:999px;background:transparent;color:var(--bt-ink-2);font:inherit;font-size:12px;padding:4px 12px;cursor:pointer}
 .bt-tread-more:hover:not(:disabled){background:var(--bt-hover);color:var(--bt-ink)}

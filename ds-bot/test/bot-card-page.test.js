@@ -254,6 +254,21 @@ test('the settings tab is the existing Bot settings form', async () => {
   await view.unmount()
 })
 
+test('a task bound to a ticket shows the ticket’s six-state word and dot', async () => {
+  const { actions } = actionsFor({
+    botCard: () => Promise.resolve({
+      ...cards.painter,
+      tasks: [{ key: 'g1:s1:t1', route: 'Book video', stage: 'Storyboard', task: 'Draw 12 frames', state: 'working', report: { state: 'ready', at: 5, summary: 'Twelve frames are drawn.', evidenceIds: ['e1'] } }],
+    }),
+  })
+  const view = await mount(h(BotCard, { botId: 'painter', actions, ...hooks }))
+  const task = view.$('.bt-bc-tasks li')
+  assert.equal(textOf(task.querySelector('.bt-bc-state')), 'Ready')
+  assert.equal(task.querySelector('.bt-dot').className.split(' ').at(-1), 'done')
+  assert.equal(task.querySelector('b').getAttribute('title'), 'Twelve frames are drawn.')
+  await view.unmount()
+})
+
 test('a Bot with no tasks has the empty line the prototype gives it, and no invented grade', async () => {
   const { actions } = actionsFor()
   const view = await mount(h(BotCard, { botId: 'steno', actions, ...hooks }))

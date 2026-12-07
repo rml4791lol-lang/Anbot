@@ -12,13 +12,52 @@ import { Segmented, reducedMotion } from './motion.js'
 import { StarMap } from './star-map.js'
 import { useStarSession } from './star-page.js'
 import { currentPart } from './text.js'
+import { REPORT_DOT, reportStateLabel } from './report-state.js'
 
 const STATE_WORD = { done: 'Done', working: 'Working', review: 'Waiting for review', blocked: 'Stuck', evolve: 'Can evolve', next: 'To do' }
 const LIVE = new Set(['working', 'review', 'blocked', 'evolve'])
 const DOT = { done: 'done', working: 'now', review: 'wait', evolve: 'wait', blocked: 'bad', next: 'todo' }
 const markOf = bot => assets.ANBOT_MARKS[lookOf(bot).shape]?.open
-// A Bot's own words are not evidence; only the records it left behind count.
-const evidenceCountOf = node => (node.evidence ?? []).filter(row => row.role !== 'said').length
+const REPORT_STATES = new Set(Object.keys(REPORT_DOT))
+// Which ticket speaks for a stage with more than one: the one that needs attention first.
+const REPORT_RANK = { blocked: 0, failed: 1, waiting: 2, ready: 3, progress: 4, dropped: 5 }
+const stageOf = (route, node) => (Array.isArray(route?.stages) ? route.stages : []).find(stage => stage.id === node?.id)
+const stageReportOf = (route, node) => {
+  let picked
+  for (const task of stageOf(route, node)?.tasks ?? []) {
+    if (!REPORT_STATES.has(task?.report?.state)) continue
+    if (picked === undefined || REPORT_RANK[task.report.state] < REPORT_RANK[picked.state]) picked = task.report
+  }
+  return picked
+}
+
+// The words and dots a bound ticket brings; a stage with no ticket keeps its own state.
+const stateWordOf = (node, route) => {
+  const report = stageReportOf(route, node)
+  return report === undefined ? t(STATE_WORD[node.state] ?? 'Done') : reportStateLabel(report.state)
+}
+const dotOf = (node, route) => {
+  const report = stageReportOf(route, node)
+  return report === undefined ? DOT[node.state] : REPORT_DOT[report.state]
+}
+// A Bot's own words are not evidence; only the records it left behind count. A ready
+// ticket names its evidence by id; a row the stage already lists is not counted twice.
+const evidenceCountOf = (node, route) => {
+  const known = new Set()
+  let count = 0
+  for (const row of node.evidence ?? []) {
+    if (typeof row?.id === 'string') known.add(row.id)
+    if (row?.role !== 'said') count += 1
+  }
+  for (const task of stageOf(route, node)?.tasks ?? []) {
+    for (const id of task?.report?.evidenceIds ?? []) {
+      if (known.has(id)) continue
+      known.add(id)
+      count += 1
+    }
+  }
+  return count
+}
 const evidenceWordsOf = count => t(count === 1 ? '{count} evidence record' : '{count} evidence records', { count })
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
 const sparkle = (x, y, r) => `M${x},${y - r}C${x + 1.2},${y - 3} ${x + 3},${y - 1.2} ${x + r},${y}C${x + 3},${y + 1.2} ${x + 1.2},${y + 3} ${x},${y + r}C${x - 1.2},${y + 3} ${x - 3},${y + 1.2} ${x - r},${y}C${x - 3},${y - 1.2} ${x - 1.2},${y - 3} ${x},${y - r}Z`
@@ -62,7 +101,7 @@ function FlatMap({ lead, lines, star, onPick, roster }) {
         const r = LIVE.has(node.state) ? 7 : node.state === 'done' ? 5 : 4.5
         return h('g', {
           key: `n${ni}`, className: `bt-node ${node.state}${on ? ' on' : ''}`, role: 'button', tabIndex: 0,
-          'aria-label': `${node.label}, ${t(STATE_WORD[node.state] ?? 'Done')}${evidenceCountOf(node) > 0 ? `, ${evidenceWordsOf(evidenceCountOf(node))}` : ''}${by ? `, ${t('assigned to {name}', { name: by.name })}` : ''}`,
+          'aria-label': `${node.label}, ${stateWordOf(node, line)}${evidenceCountOf(node, line) > 0 ? `, ${evidenceWordsOf(evidenceCountOf(node, line))}` : ''}${by ? `, ${t('assigned to {name}', { name: by.name })}` : ''}`,
           onClick: () => onPick(li, ni),
           onKeyDown: event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onPick(li, ni) } },
         },
@@ -271,8 +310,8 @@ function StepsTable({ lead, lines, star, onPick, roster }) {
       ni === 0 ? h('th', { scope: 'rowgroup', rowSpan: (line.nodes ?? []).length }, line.title) : null,
       h('th', { scope: 'row' }, h('button', { type: 'button', 'aria-expanded': on, onClick: event => { event.stopPropagation(); onPick(li, ni) } }, node.label)),
       h('td', null, who.length === 0 ? '—' : who.map(bot => h('span', { key: bot.id, className: 'bt-steps-who' }, h(BotAvatar, { bot, size: 16, badge: false, live: false }), bot.name))),
-      h('td', null, h('i', { className: `bt-dot ${DOT[node.state]}`, 'aria-hidden': true }), t(STATE_WORD[node.state] ?? 'Done')),
-      h('td', { className: 'num' }, evidenceCountOf(node) > 0 ? evidenceCountOf(node) : '—')))
+      h('td', null, h('i', { className: `bt-dot ${dotOf(node, line)}`, 'aria-hidden': true }), stateWordOf(node, line)),
+      h('td', { className: 'num' }, evidenceCountOf(node, line) > 0 ? evidenceCountOf(node, line) : '—')))
   }))
   return h('div', { className: 'bt-steps' },
     h('table', null,
@@ -284,14 +323,17 @@ function StepsTable({ lead, lines, star, onPick, roster }) {
 // One step up close: what it is, how it is judged, how often it came back, the evidence for it.
 function StepDetail({ node, route, all, onToggleAll, onClose, roster }) {
   const who = (node.by ?? []).map(id => roster.byId?.[id]).filter(Boolean)
+  const report = stageReportOf(route, node)
   const evidence = node.evidence ?? []
-  const count = evidenceCountOf(node)
+  const count = evidenceCountOf(node, route)
   const rows = all ? evidence : evidence.slice(0, 3)
+  const reportText = report?.summary ?? report?.reason
   return h('aside', { className: 'bt-step-side', 'aria-label': t('Step details') },
     h('header', null, h('span', null, t('One step'), ' · ', route.title), h('button', { type: 'button', className: 'bt-round', 'aria-label': t('Close'), title: t('Close'), onClick: onClose }, h(CloseIcon))),
     h('div', { className: 'bt-step-who' },
       who[0] ? h(BotAvatar, { bot: who[0], size: 36, badge: false }) : null,
-      h('div', null, h('b', null, node.label), h('p', null, t(STATE_WORD[node.state] ?? 'Done'), who.length > 0 ? ` · ${who.map(bot => bot.name).join(', ')}` : ''))),
+      h('div', null, h('b', null, node.label), h('p', null, stateWordOf(node, route), who.length > 0 ? ` · ${who.map(bot => bot.name).join(', ')}` : ''))),
+    reportText !== undefined ? h('p', { className: 'bt-step-report' }, reportText) : null,
     h('p', { className: 'bt-step-reworks' }, t('Reworks: {count}', { count: node.reworks ?? 0 })),
     h('section', null, h('h4', null, t('How it is judged')), h('p', null, node.how)),
     h('section', null,
@@ -492,6 +534,7 @@ export const LEAD_CSS = `
 .bt-step-who b{display:block;font-size:17px;line-height:24px;font-weight:500}
 .bt-step-who p{margin:0;color:var(--bt-ink-2);font-size:12px;line-height:17px}
 .bt-step-reworks{margin:10px 0 0;color:var(--bt-ink-2);font-size:12px;line-height:17px;font-variant-numeric:tabular-nums}
+.bt-step-report{margin:6px 0 0;color:var(--bt-ink);font-size:12.5px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere}
 .bt-step-side section{margin-top:18px;padding-top:12px;border-top:1px solid var(--bt-line)}
 .bt-step-side h4{display:flex;align-items:baseline;gap:6px;margin:0 0 6px;color:var(--bt-ink-2);font-size:12px;line-height:16px;font-weight:500}
 .bt-step-side h4 span{font-weight:400}
