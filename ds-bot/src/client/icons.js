@@ -62,6 +62,12 @@ export function CloudDownloadIcon({ done = false }) {
       : h('g', { className: 'bt-cloud-arrow' }, h('path', { d: 'M10 9.75v7' }), h('path', { d: 'M7.75 14.5L10 16.75l2.25-2.25' })))
 }
 export const SmileIcon = lineIcon(['M10 3.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z', 'M7.3 11.6a3.4 3.4 0 0 0 5.4 0', 'M7.75 8.25h.01M12.25 8.25h.01'])
+// The advisor: an open eye, for the Bot that watches another one work.
+export function EyeIcon() {
+  return h('svg', { width: 15, height: 15, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+    h('path', { d: 'M2.6 10s2.9-4.8 7.4-4.8 7.4 4.8 7.4 4.8-2.9 4.8-7.4 4.8S2.6 10 2.6 10z' }),
+    h('circle', { cx: 10, cy: 10, r: 2.3 }))
+}
 export const ReplyIcon = lineIcon(['M8 5L4 9l4 4', 'M4 9h7.5a4.5 4.5 0 0 1 4.5 4.5V15'])
 export const DotsIcon = lineIcon(['M5 10h.01M10 10h.01M15 10h.01'])
 // Two stations joined by a line: a workflow's phases and the subagents under them.

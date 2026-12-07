@@ -70,6 +70,7 @@ import * as learning from './src/host/learning.js'
 import * as schedules from './src/host/schedules.js'
 import * as plan from './src/host/plan.js'
 import * as intent from './src/host/intent.js'
+import * as advisor from './src/host/advisor.js'
 import * as usage from './src/host/usage.js'
 import * as update from './src/host/update.js'
 import * as telemetry from './src/host/telemetry.js'
@@ -106,7 +107,9 @@ export { name, inject } from './src/host/entry.js'
 // the ledger file by the time its work is judged in that same event.
 // workflowRuns needs nothing but the state and the log, and sits before feed and im so
 // their session/event listeners keep their place at the end of that event.
-const MODULES = [diagnostics, store, skillLedger, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, turns, steer, handoffs, requests, delivery, inbox, roster, folders, privacy, agents, prompt, timeContext, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, dataSource, knowledge, projectRecords, siteDirectory, modules, overviewInsights, intent, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, computer, usage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowBudget, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, localAgents, webSearchGuard]
+// advisor watches approvals and so is installed after approvals: a listener subscribed
+// before that module exists is never called.
+const MODULES = [diagnostics, store, skillLedger, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, turns, steer, handoffs, requests, delivery, inbox, roster, folders, privacy, agents, prompt, timeContext, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, dataSource, knowledge, projectRecords, siteDirectory, modules, overviewInsights, intent, advisor, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, computer, usage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowBudget, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, localAgents, webSearchGuard]
 
 export function apply(ctx, config = {}) {
   createRuntime(ctx, config)

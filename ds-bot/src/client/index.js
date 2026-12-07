@@ -50,6 +50,8 @@ import { ConnectorDock, MailDock, CONNECTOR_CSS } from './connectors.js'
 import { CONNECTORS_PAGE_CSS } from './connectors-page.js'
 import { PROVIDERS_CSS } from './providers-page.js'
 import { LearningDock, LearningTurnTail, PendingLearning, LEARNING_CSS } from './learning-card.js'
+import { ADVISOR_CSS } from './advisor.js'
+import { AdvisorDock, AdvisorTurnTail } from './advisor-chat.js'
 import { MODEL_CSS, ModelChoiceDock, DeepSeekSignIn } from './model-menu.js'
 import { createAccountStore, GREETING_CSS } from './greeting.js'
 import { ENTRANCE_CSS } from './entrance.js'
@@ -1552,6 +1554,7 @@ export function apply(ctx) {
     [PLAN_PANEL_CSS, 'plan-panel'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
     [LEARNING_CSS, 'learning'],
+    [ADVISOR_CSS, 'advisor'],
     [MODEL_CSS + FOLDER_CSS + BOT_SETTINGS_CSS + WORKFLOW_SETTINGS_CSS + BOT_CONTRACT_CSS + BOT_MODELS_CSS + AGENT_CARDS_CSS + GROUP_SETTINGS_CSS + AVATAR_LIBRARY_CSS, 'models'],
     [USAGE_CSS, 'usage'],
     [SCHEDULE_CSS, 'schedules'],
@@ -1707,6 +1710,9 @@ export function apply(ctx) {
     // sits on that turn's tail, ahead of the time separator.
     () => shadow('conversation.chat.turnTail', { id: 'bot-btw', order: 800, priority: BOT_PRIORITY, inject: face }, BtwTurnTail),
     () => shadow('conversation.chat.turnTail', { id: 'bot-learning', order: 850, priority: BOT_PRIORITY, inject: face }, LearningTurnTail),
+    // A look at a turn sits on that turn's tail once it closes, and above the composer
+    // while it is still open.
+    () => shadow('conversation.chat.turnTail', { id: 'bot-advisor', order: 840, priority: BOT_PRIORITY, inject: face }, AdvisorTurnTail),
     // The cards of the files a turn delivered get a Save action beside DSH's own
     // actions, so a phone browser can put the file on the device.
     () => ctx.slots.inject('deliverables.file.actions', () => ctx.slots.register({ name: 'deliverables.file.actions', id: 'bot-file-save', locale: 'chat' }, SaveFileAction)),
@@ -1758,6 +1764,7 @@ export function apply(ctx) {
     () => shadow('conversation.input.dock', { id: 'bot-computer-handoff', order: -84, inject: face }, ComputerHandoffDock),
     () => shadow('conversation.input.dock', { id: 'bot-computer-app', order: -83, inject: face }, AppAccessDock),
     () => shadow('conversation.input.dock', { id: 'bot-learning', order: 850, priority: BOT_PRIORITY, inject: face }, LearningDock),
+    () => shadow('conversation.input.dock', { id: 'bot-advisor', order: 840, priority: BOT_PRIORITY, inject: face }, AdvisorDock),
     // The shell's own queue dock lists every queued inbox row as the user's
     // drafts — including the team's relayed mail. Reusing its id puts ours in
     // its cell; it lists only the sends the user authored (#663).

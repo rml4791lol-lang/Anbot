@@ -966,6 +966,7 @@ export function install(rt) {
       at: now, attemptId: work.attempt?.id, kind: 'needs-review', summary: reason,
       nextAction: 'Report the acceptance failure; start a new hand-off if the work should be tried again.',
     }
+    noteAdvisorFailure(work, reason)
     return { kind: 'needs-review', verification: work.verification, reworks, text: reason }
   }
 
@@ -1008,7 +1009,19 @@ export function install(rt) {
       at: now, attemptId: work.attempt?.id, kind: 'needs-review', summary: reason,
       nextAction: 'Report the failure; start a new hand-off if the work should be tried again.',
     }
+    noteAdvisorFailure(work, reason)
     return { kind: 'needs-review', verification: work.verification, text: reason }
+  }
+
+  // A work that reached needs-review is stuck: its Bot's advisor gets the same evidence the
+  // user sees. The host says what failed, never whether the work is good.
+  function noteAdvisorFailure(work, reason) {
+    const bot = work?.to === undefined ? undefined : rt.botOf(work.to)
+    if (bot === undefined || work.attempt?.sessionId === undefined) return
+    void rt.advisorNotice?.('failure', {
+      botId: bot.id, sessionId: work.attempt.sessionId, turn: work.attempt.turn,
+      detail: `Work ${work.ref ? `#${work.ref}` : 'on the team board'} needs review: ${reason}`,
+    })
   }
 
   function workForSession(info) {
@@ -1100,6 +1113,7 @@ export function install(rt) {
       target.work.attempt.status = 'stalled'
       target.work.attempt.updatedAt = now
       save()
+      noteAdvisorFailure(target.work, 'Two completed turns produced no new evidence.')
       return true
     }
     target.work.attempt.updatedAt = now

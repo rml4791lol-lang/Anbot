@@ -449,8 +449,9 @@ test('a Bot Session gets the team tools in its own scope; a DSH Agent Session ge
   await flush()
   // Main Bot m1 in a team with no groups and no catalog packs omits group-only tools
   // (keeping create_group), delete_group, group_relay, and catalog pack tools. lead_goal
-  // is served to a lead only, and m1 is the first Main Bot.
-  const prunedForGrouplessMain = new Set(['read_browser', 'read_document', 'group_relay', 'delete_group', 'lead_goal', ...GROUP_ONLY_TOOLS, ...CATALOG_PACK_TOOLS])
+  // is served to a lead only, and m1 is the first Main Bot; advisor_adopt only to a Bot
+  // whose advisor is on, and this Bot has none.
+  const prunedForGrouplessMain = new Set(['read_browser', 'read_document', 'group_relay', 'delete_group', 'lead_goal', 'advisor_adopt', ...GROUP_ONLY_TOOLS, ...CATALOG_PACK_TOOLS])
   assert.deepEqual(scoped.filter(entry => entry.sessionId === 'm1').map(entry => entry.name).sort(),
     [...TEAM_TOOLS].filter(name => !prunedForGrouplessMain.has(name)).sort())
   assert.equal(restricted.length, 0)

@@ -127,6 +127,7 @@
 | [工作流运行卡](dev/workflow-run.md) | 对话卡与窄卡步骤流、待确认计划行、桌面端截图步骤与踩坑 |
 | [解读](dev/intent-reader.md) | 解读的触发、固定格式、每日上限、纠正与工单携带的实现与验证 |
 | [技能台账](dev/skill-ledger.md) | 按天追加的轮次文件、三态与熟练度、`expect_skills`、`skill-ledger-view` 只读接口与台账页面 |
+| [顾问](dev/advisor.md) | 一次宿主消费的模型调用、五个时刻与开关、摘要边界、意见与采纳记录、详情与设置里的界面（#111） |
 | [工作流引擎](dev/workflow-engine.md) | `ds-bot/workflow-engine` 第二入口、与基础引擎对等、七个能力开关、登记接口与台架开关 |
 | [Agent 预设副本与桌面覆盖层](dev/preset-copies.md) | 副本文件、引擎行、`engine-row.yml` 迁移、提示与更新、验证步骤 |
 | [冒烟测试里的工作流与聊天](dev/smoke.md) | 长工作流跑着时聊天那一步等什么、为什么偶发、怎么判断 |

@@ -63,12 +63,15 @@ export function install(rt) {
     }
   }
 
-  const headerFor = (role, fromName, roomName, audience, note, deferred = false, { resumed = false, retried = false, resent = false, abandoned = false, abandonedReason, asker, workRef, silent = false } = {}) => {
+  const headerFor = (role, fromName, roomName, audience, note, deferred = false, { resumed = false, retried = false, resent = false, abandoned = false, abandonedReason, asker, workRef, silent = false, advisor = false } = {}) => {
     const label = note ?? 'new message'
     const reportLabel = note ?? 'replies to your post'
     const tag = workRef ? ` #${workRef}` : ''
     // What came back for work another Bot gave this one says where its answer goes.
     const goesOn = asker === undefined ? '' : ` · for the work ${asker} asked you for; your answer goes to ${asker} once everything you handed on is back`
+    // Notes the user adopted from an advisor card are an instruction of the user's: said once,
+    // above the notes themselves.
+    if (advisor) return '[Advisor notes the user adopted · act on them, then tell the user what you did]'
     // Silent one-way notices keep their exact header regardless of deferred/resent flags.
     if (role === 'cancelled') return `[Work${tag} cancelled by ${fromName} · no reply needed]`
     if (role === 'note') return `[Note from ${fromName} · FYI only, no reply needed]`
@@ -528,7 +531,7 @@ export function install(rt) {
     writeTeamBoard(bot.name, [{ bot: bot.name, kind: 'delivery', what, at: new Date().toISOString() }, ...kept].slice(0, 3))
   }
 
-  async function deliver({ fromId, fromName: senderName, pairFrom, toId, sessionId, text, role, replyTo, roomId, audience, note, exchangeId = randomUUID(), steer = false, silent = false, queue = false, wake = true, afterCancel = false, deferred = false, resumed = false, retried = false, resent = false, merged = false, abandoned = false, abandonedReason, recordExchange = true, askedBy, fromRoomId, fromPart, images = [], files = [], length, work, workRef, askWork, taskId, attemptId, imOrigin, failureRequestId }) {
+  async function deliver({ fromId, fromName: senderName, pairFrom, toId, sessionId, text, role, replyTo, roomId, audience, note, exchangeId = randomUUID(), steer = false, silent = false, queue = false, wake = true, afterCancel = false, deferred = false, resumed = false, retried = false, resent = false, merged = false, abandoned = false, abandonedReason, recordExchange = true, askedBy, fromRoomId, fromPart, images = [], files = [], length, work, workRef, askWork, taskId, attemptId, imOrigin, failureRequestId, advisor }) {
     // #1517: a model that writes its tool call in DSML form leaves wire tags in
     // the text it hands delivery; neither the book nor the recipient sees them.
     text = stripWireTags(text)
@@ -603,6 +606,9 @@ export function install(rt) {
       ...(askedBy ? { askedBy } : {}),
       ...(fromRoomId ? { senderRoomId: fromRoomId } : {}),
       ...(abandoned ? { abandoned: true } : {}),
+      // Which advisor opinion and notes the user adopted: the chat draws one line for it
+      // and the star-map digest keeps the notes' text out of what an advisor reads.
+      ...(advisor ? { advisor } : {}),
     }
     const targetSessionId = sessionId ?? rt.chatOf(toId)
     // On disk before it goes out: a message the book could not keep is not sent, so none is
@@ -668,7 +674,7 @@ export function install(rt) {
       // its next step; a follow-up queues.
       const message = createUserMessage({
         content: [
-          { type: 'text', text: `${headerFor(role, fromName, room?.name, audience, note, deferred, { resumed, retried, resent, abandoned, abandonedReason, asker, workRef: resolvedWorkRef, silent: noWake })}\n${text}` },
+          { type: 'text', text: `${headerFor(role, fromName, room?.name, audience, note, deferred, { resumed, retried, resent, abandoned, abandonedReason, asker, workRef: resolvedWorkRef, silent: noWake, advisor })}\n${text}` },
           ...images.map(attachment => ({ type: 'image', attachment })),
           ...files.map(attachment => ({ type: 'file', attachment })),
         ],
