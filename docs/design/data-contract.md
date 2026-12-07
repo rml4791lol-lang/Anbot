@@ -311,9 +311,31 @@
 | `plugin` | `string \| null` | `MODULES[].plugin`；`null` 是没有工具，不能启用 | 这次做（#97） |
 | `on` | `boolean` | `state.modules[id].on`；没有记录就是 `false` | 这次做（#97） |
 | `bots` | `{ id, name, avatar?, color? }[]` | `state.modules[id].bots` 里的 Bot id，用名册补全名字和头像；没有记录就是空 | 这次做（#97） |
-| `line` | `{ kind: 'sites', online: number } \| null` | 提供者从宿主已有的数据算；`null` 是现在没有话说 | 这次做（#97） |
+| `line` | `{ kind: 'sites', online: number } \| { kind: 'knowledge', count: number } \| null` | 提供者从宿主已有的数据算；`null` 是现在没有话说。`sites` 来自 `siteDirectoryView`，`knowledge` 是 `dataSource.list('anbot', { type: 'knowledge' })` 的条数（`ds-bot/src/host/modules.js`） | 已有（#97、#160） |
 
-模块的显示文字不在宿主：名字、一句话和「它会有」列表由客户端按 id 查 `MODULE_TEXT`（`ds-bot/src/client/workbench.js`），英文是源，中文和其他语言在 `i18n.js` 与 `locales/`。`line` 的句子也由客户端按 `kind` 格式化，例如 `{n} sites online` / `{n} 个站在线`。原型 `data.js` 的 `name`、`what`、`by`、`line` 是演示数据，不是宿主字段；`page` 也不存在。模块页的「Bot 做了什么」和「设置记录」两组行（`[when, botId, text, ok]`、`[when, who, text, ok|null]`）只有原型演示数据（`docs/design/desktop-prototype/src/workbench.js`），没有真实来源，还没接。
+模块的显示文字不在宿主：名字、一句话和「它会有」列表由客户端按 id 查 `MODULE_TEXT`（`ds-bot/src/client/workbench.js`），英文是源，中文和其他语言在 `i18n.js` 与 `locales/`。`line` 的句子也由客户端按 `kind` 格式化，例如 `{n} sites online` / `{n} 个站在线`、`{n} notes` / `{n} 条笔记`。原型 `data.js` 的 `name`、`what`、`by`、`line` 是演示数据，不是宿主字段；`page` 也不存在。模块页的「Bot 做了什么」和「设置记录」两组行（`[when, botId, text, ok]`、`[when, who, text, ok|null]`）只有原型演示数据（`docs/design/desktop-prototype/src/workbench.js`），没有真实来源，还没接。
+
+## Knowledge record（知识记录）
+
+一条知识是统一数据源里 `type: 'knowledge'`、`scope: 'anbot'` 的记录（`ds-bot/src/host/data-source/library.js` 的 `put` / `get` / `list` / `search`；前端读模型见 `knowledge-list`、`knowledge-read`、`knowledge-search`，`ds-bot/src/host/knowledge.js`）。
+
+| 名称 | 类型 | 来源（文件和标识符） | 状态 |
+|---|---|---|---|
+| `id` | `string` | 记录 frontmatter 的 `id`；随产品的一条由 `recordIdFor(name)` 生成，合并后不变 | 已有（#160） |
+| `type` | `'knowledge' \| 'doc' \| 'term'` | 记录 frontmatter 的 `type`；知识库只读写 `knowledge` | 已有（#82） |
+| `scope` | `'anbot' \| 'shared' \| 'project:<id>'` | 记录 frontmatter 的 `scope`；知识库页面只读 `anbot` | 已有（#82、#160） |
+| `title` | `string` | `normalizeRecord` 的 `title`，最多 200 字 | 已有（#82） |
+| `summary` | `string` | `summarize(body)` 或记录自己给的摘要，最多 200 字 | 已有（#82） |
+| `createdAt` | `number` | `metaOf(record).createdAt`，Unix 毫秒 | 已有（#82） |
+| `updatedAt` | `number` | `metaOf(record).updatedAt`，字段级时间戳里最新的一个，Unix 毫秒 | 已有（#82） |
+| `sources` | `{ kind, ref }[]` | 记录 frontmatter 的 `sources`；知识库按第一项的 `kind` 分成 `manual` 与 `tech-doc` | 已有（#160） |
+| `deleted` | `boolean` | 墓碑：`deleted: true` 时 `list` 不返回它，`list(scope, { deleted: true })` 才返回 | 已有（#82） |
+| `path` | `string` | `metaOf` 加的 `path`，相对数据目录，例如 `library/scopes/anbot/knowledge/<id>-<slug>.md` | 已有（#82） |
+| `contentHash` | `string` | `contentHashOf(record)`；索引和同步用它跳过没变的记录 | 已有（#82） |
+| `body` | `string` | 只有 `knowledge-read` 和 `get` 返回；`knowledge-list` 与 `knowledge-search` 不返回 | 已有（#160） |
+| `score` | `number?` | `knowledge-search` 每条命中带的排序分 | 已有（#160） |
+
+`knowledge-list` 另返回 `kinds: { kind, count }[]`，计数是整个知识库的，不随 `kind` 过滤变化。
 
 ## Workflow run（工作流运行）
 
