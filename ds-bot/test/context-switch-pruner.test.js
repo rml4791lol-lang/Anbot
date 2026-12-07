@@ -582,14 +582,18 @@ test('P1-1: mid-turn condense recovers via trimmed transcript on size error, and
 test('P1-4: real DSH ToolResultPruner reclaims oversized tool outputs past check line with zero LLM calls and intact dialogue', async (t) => {
   const hugeToolOutput = 'LOG_LINE_0123456789 '.repeat(5_000) // ~100,000 chars (~25k tokens)
   const { agent, calls, runTurn, rt } = await bootRealDshBot(t, {
-    contextWindow: 50_000,
+    contextWindow: 100_000,
     defaultMaxTokens: 4_000,
-    checkRatio: 0.4, // usable=46,000, check=18,400
+    checkRatio: 0.4, // usable=96,000, check=38,400, hard=91,200
     withPruner: true,
     toolExecute: async () => hugeToolOutput,
     onTurn: (step) => {
       if (step === 1) return { toolCall: { id: 'tc-huge-1', name: 'inspect_file', args: { path: 'huge.log' } }, usage: { inputTokens: 1_500, outputTokens: 100 } }
-      return { text: 'DIALOGUE_INTACT: Analyzed huge.log successfully.', usage: { inputTokens: 27_000, outputTokens: 100 } }
+      // The reported 45k is above check (38.4k) but the pruned surface is only ~20k:
+      // system prompt and tool descriptions (~17.5k tokens today) plus the small pruned
+      // result, leaving ~17k of room for the prompt and tools to grow before pruning
+      // alone stops dropping the part below the check line.
+      return { text: 'DIALOGUE_INTACT: Analyzed huge.log successfully.', usage: { inputTokens: 45_000, outputTokens: 100 } }
     },
   })
 
@@ -1458,15 +1462,19 @@ test('real DSH runtime: pruneToolResults returns busy quietly without steward ca
   const maintenanceGate = new Promise(resolve => { releaseMaintenance = resolve })
 
   const { rt, agent, calls, runTurn } = await bootRealDshBot(t, {
-    contextWindow: 20_000,
+    contextWindow: 50_000,
     defaultMaxTokens: 2_000,
-    checkRatio: 0.5,
+    checkRatio: 0.45, // usable=48,000, check=21,600, hard=45,600
     withPruner: true,
     prunerConfig: { thresholdChars: 100, headChars: 20, tailChars: 20 },
     toolExecute: async () => 'DATA '.repeat(600),
     onTurn: async (step) => {
       if (step === 1) return { toolCall: { id: 'tc-maint', name: 'inspect_file', args: { path: 'big.log' } }, usage: { inputTokens: 4_000, outputTokens: 50 } }
-      return { text: 'Inspected.', usage: { inputTokens: 12_000, outputTokens: 100 } }
+      // System prompt and tool descriptions (~17.5k tokens today) must stay clearly under
+      // check (21.6k), and this reported size stays under hard (45.6k): the part is past
+      // the check line at idle without any mid-turn condense/switch changing the part the
+      // maintenance listener watches. Growth of the prompt/tools eats into that ~4k gap.
+      return { text: 'Inspected.', usage: { inputTokens: 24_000, outputTokens: 100 } }
     },
   })
 
