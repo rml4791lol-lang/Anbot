@@ -116,10 +116,16 @@ test('a Windows trusted folder trusts the same folder written another way, and n
 })
 
 test('a POSIX folder keeps its case and its separators', () => {
-  assert.equal(normalizeFolder('/srv/app/'), '/srv/app')
-  assert.equal(normalizeFolder('/srv//app/'), '/srv/app')
-  assert.notEqual(normalizeFolder('/srv/App'), normalizeFolder('/srv/app'))
-  assert.notEqual(normalizeFolder('/srv/app'), normalizeFolder('/srv/app2'))
+  const posixFolder = text => normalizeFolder(text, { platform: 'posix' })
+  assert.equal(posixFolder('/srv/app/'), '/srv/app')
+  assert.equal(posixFolder('/srv//app/'), '/srv/app')
+  assert.notEqual(posixFolder('/srv/App'), posixFolder('/srv/app'))
+  assert.notEqual(posixFolder('/srv/app'), posixFolder('/srv/app2'))
+})
+
+test('a trailing space is part of a folder name on either platform', () => {
+  assert.notEqual(normalizeFolder('/srv/notes ', { platform: 'posix' }), normalizeFolder('/srv/notes', { platform: 'posix' }))
+  assert.notEqual(normalizeFolder('C:\\Users\\someone\\notes ', { platform: 'win32' }), normalizeFolder('C:\\Users\\someone\\notes', { platform: 'win32' }))
 })
 
 test('the team workspace, and a folder inside it, are trusted without a project entry', async (t) => {
