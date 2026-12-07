@@ -142,10 +142,31 @@ function toolLine(rt, viewer) {
   return `- Team tools: ${shown.join(', ') || 'none'}${more}`
 }
 
-function skillLine(rt, viewer) {
+// The host's cached catalog is not the Agent's own scope: bundled skills, preset
+// plugins and capability skills resolve there. Read the viewer's Agent first so the
+// list is what this Session can actually load, then fall back to the host view.
+async function catalogNames(rt, viewer) {
+  const fromView = () => {
+    try { return (rt.skillCatalogView?.(viewer?.bot?.id) ?? []).map(skill => oneLine(skill.name)).filter(Boolean) } catch { return [] }
+  }
+  if (viewer?.sessionId === undefined) return fromView()
+  try {
+    const agent = await rt.resolveAgent?.(viewer.sessionId)
+    if (agent === undefined) return fromView()
+    const service = agent.ctx?.skills
+      ?? rt.ctx?.get?.('agentPresets')?.serviceFor?.(agent, 'skills')
+      ?? rt.ctx?.get?.('skills')
+    if (typeof service?.list !== 'function') return fromView()
+    const listed = await service.list({})
+    return (Array.isArray(listed) ? listed : []).map(skill => oneLine(skill?.name)).filter(Boolean)
+  } catch {
+    return fromView()
+  }
+}
+
+async function skillLine(rt, viewer) {
   const shortlist = listNames(viewer?.bot?.skillShortlist)
-  let catalog = []
-  try { catalog = (rt.skillCatalogView?.(viewer?.bot?.id) ?? []).map(skill => oneLine(skill.name)).filter(Boolean) } catch { catalog = [] }
+  const catalog = [...new Set(await catalogNames(rt, viewer))].sort()
   const shown = catalog.slice(0, TOOL_NAMES_MAX)
   const more = catalog.length > shown.length ? `; and ${catalog.length - shown.length} more` : ''
   return `- Skills: shortlist ${shortlist.join(', ') || 'none'}; catalog ${shown.join(', ') || 'none'}${more}`
@@ -340,7 +361,7 @@ async function snapshot(rt, options) {
     groups: groupLine(rt, bot),
     equipment: [
       toolLine(rt, viewer),
-      skillLine(rt, viewer),
+      await skillLine(rt, viewer),
       capabilityLine(rt),
       connectorLine(rt),
       secretLine(rt),
