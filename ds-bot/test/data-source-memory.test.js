@@ -156,6 +156,15 @@ test('a merge adds what another copy remembers, takes the later change, and keep
   await assert.rejects(ds.merge('team', [fromPeer('c3d4', 'The root password is hunter2')]), /key, token, password/i)
 })
 
+test('a merge takes only the short id memory.js gives an entry, so no id can name a path', async (t) => {
+  const { home, ds } = setup(t)
+  await assert.rejects(ds.merge('team', [fromPeer('../../../../../outside-177', 'Not a memory entry.')]), /id/i)
+  await assert.rejects(ds.merge('team', [fromPeer('a/b', 'Not a memory entry.')]), /id/i)
+  await assert.rejects(ds.merge('team', [fromPeer('a'.repeat(80), 'Not a memory entry.')]), /id/i)
+  assert.deepEqual(await ds.list('team'), [])
+  assert.equal(existsSync(join(home, 'library', 'conflicts')), false)
+})
+
 test('a delete made here wins over a copy that still has the entry, and a copy changed after it is kept in a conflict file', async (t) => {
   const { home, rt, ds } = setup(t)
   const gone = await ds.put('team', { body: 'Old news, soon gone.' })

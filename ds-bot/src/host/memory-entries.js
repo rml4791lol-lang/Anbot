@@ -46,6 +46,8 @@ export const bodySize = parsed => parsed.entries.reduce((sum, entry) => sum + en
 
 // An entry is named by a short id. One saved before ids has none in its file, and its
 // text gives it one that stays the same as long as the text does.
+export const ENTRY_ID = /^[0-9a-f]{4,6}$/
+export const isEntryId = value => typeof value === 'string' && ENTRY_ID.test(value)
 export const entryId = entry => entry.meta?.id ?? createHash('sha256').update(squash(entry.text)).digest('hex').slice(0, 4)
 export function newEntryId(entries) {
   const taken = new Set(entries.map(entryId))
@@ -186,10 +188,10 @@ export function matchEntries(entries, wanted) {
   if (key === '') return []
   const exact = entries.filter(entry => squash(entry.text) === key)
   if (exact.length > 0) return exact
-  const isHexId = /^[0-9a-f]{4,6}$/.test(key)
-  const byId = entries.filter(entry => entry.meta?.id === key || (isHexId && entryId(entry) === key))
+  const hexId = isEntryId(key)
+  const byId = entries.filter(entry => entry.meta?.id === key || (hexId && entryId(entry) === key))
   if (byId.length > 0) {
-    if (!isHexId) return byId
+    if (!hexId) return byId
     const wholeWord = new RegExp(`(?:^|[^a-z0-9])${key}(?:$|[^a-z0-9])`)
     const textHits = entries.filter(entry => !byId.includes(entry) && wholeWord.test(squash(entry.text)))
     return textHits.length > 0 ? [...byId, ...textHits] : byId

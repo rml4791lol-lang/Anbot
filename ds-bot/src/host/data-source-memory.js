@@ -10,9 +10,10 @@
 // delete made through the data source is remembered here, so a copy that still has the
 // entry does not bring it back; an entry removed by bot_forget or the memory panel is
 // not, because memory.js keeps no tombstones.
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { cleanDay, cleanEntry, cleanTopic, entryId, newEntryId, squash } from './memory-entries.js'
+import { cleanDay, cleanEntry, cleanTopic, entryId, isEntryId, newEntryId, squash } from './memory-entries.js'
 import { rankEntries } from './memory-search.js'
 import { writeWhole } from './data-source/files.js'
 import { conflictFile } from './data-source/merge.js'
@@ -135,7 +136,8 @@ export function createMemorySource({ home, rt, TEAM, ownScope, groupScope, settl
     if (record === null || typeof record !== 'object' || Array.isArray(record)) throw invalid('A record is an object')
     if (record.type !== undefined && record.type !== 'memory') throw invalid('A memory scope takes records of type memory')
     if (record.scope !== undefined && record.scope !== key) throw invalid(`A record merges into its own scope (${record.scope}); this merge is for ${key}`)
-    if (typeof record.id !== 'string' || record.id === '') throw invalid('A memory record carries the id of its entry')
+    const id = typeof record.id === 'string' ? record.id.toLowerCase() : ''
+    if (!isEntryId(id)) throw invalid('A memory record carries the short id of its entry')
     const text = cleanEntry(record.body ?? record.text ?? record.title ?? '')
     const problem = entryProblem(text)
     if (problem) throw invalid(problem)
@@ -144,7 +146,7 @@ export function createMemorySource({ home, rt, TEAM, ownScope, groupScope, settl
     const ref = record.sources?.[0]?.ref
     const day = cleanDay(extra.added) ?? (Number.isFinite(record.created) ? utcDay(record.created) : undefined)
     return {
-      id: record.id.toLowerCase(), text, day, meta,
+      id, text, day, meta,
       topic: typeof ref === 'string' && ref !== 'MEMORY.md' && ref.endsWith('.md') ? cleanTopic(ref.slice(0, -3)) : undefined,
     }
   }
@@ -190,8 +192,11 @@ export function createMemorySource({ home, rt, TEAM, ownScope, groupScope, settl
     return summary
   }
 
+  // An id that is not the short form (it cannot be, after incomingOf's check) still
+  // names no path: the conflict file takes a hash of it.
+  const safeId = id => (isEntryId(id) ? id : createHash('sha256').update(String(id)).digest('hex').slice(0, 12))
   const keepConflict = async (key, kept, other, at) => {
-    const file = `${key.replace(':', '-')}-${kept.id}-${at}.md`
+    const file = `${key.replace(':', '-')}-${safeId(kept.id)}-${at}.md`
     await writeWhole(join(conflictsDir, file), conflictFile({ id: kept.id, fields: ['body'], kept, other }))
     return { id: kept.id, fields: ['body'], file: `library/conflicts/${file}` }
   }
