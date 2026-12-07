@@ -731,6 +731,9 @@ export function apply(ctx) {
     // A workflow run (workflow-runs.js) is stopped through its job, and one that ended
     // badly is put aside. Saving writes a `.wf.js` file; running again starts a fresh job.
     stopWorkflow: runId => call('workflow-run-cancel', { runId }),
+    // A run the engine held at its budget goes on under a higher ceiling. No release asks
+    // the host for one more budget.
+    continueWorkflow: (runId, release) => call('workflow-run-continue', { runId, ...(release === undefined ? {} : { release }) }),
     dismissWorkflow: runId => call('workflow-run-dismiss', { runId }),
     workflowSave: (runId, sessionId) => actions.openWorkflowSave(runId, sessionId),
     onWorkflowSaved: (_runId, definition) => {

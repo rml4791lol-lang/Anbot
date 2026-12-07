@@ -583,4 +583,7 @@ test('the chat draws a workflow start through the review card and names the work
   const index = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
   assert.match(index, /shadow\('conversation\.chat\.node', \{ key: 'workflow-run', priority: BOT_PRIORITY, locale: 'chat', inject: face \}, WorkflowRunCell\)/)
   assert.match(index, /stopWorkflow: runId => call\('workflow-run-cancel', \{ runId \}\)/)
+  // Continue is wired in the app itself, not only in the card's tests: the card hides its
+  // Continue when it is given no action, so a missing wire removes the answer from the screen.
+  assert.match(index, /continueWorkflow: \(runId, release\) => call\('workflow-run-continue', \{ runId, \.\.\.\(release === undefined \? \{\} : \{ release \}\) \}\)/)
 })
