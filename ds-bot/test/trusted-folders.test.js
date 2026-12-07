@@ -162,7 +162,7 @@ test('the user setting a group’s folder trusts it for the members there', asyn
   const host = await startTicketHost(t, { state: team(), files: { [PROJECTS_FILE]: settledRecord } })
   const answer = await host.call('update-room', { id: 'r1', workDir: path })
   assert.equal(answer.ok, true, JSON.stringify(answer))
-  assert.equal(host.rt.state.rooms.r1.workDir, realpathSync(path))
+  assert.equal(host.rt.state.rooms.r1.workDir, await host.rt.cleanWorkDir(path))
   assert.deepEqual(host.rt.untrustedFoldersOf({ botId: 'writer', roomId: 'r1' }), [])
   assert.deepEqual(host.rt.untrustedFoldersOf({ botId: 'writer' }), [])
 })
