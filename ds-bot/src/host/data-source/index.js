@@ -45,11 +45,12 @@ function createIndex(db) {
           throw error
         }
       },
-      // The records that hold any word the trigram tokenizer can match, or null when it
-      // cannot match any of them and the caller reads every record.
+      // The records that hold any word the trigram tokenizer can match. Every word of the
+      // query must be matchable: one it cannot look up would drop its records from the
+      // answer, so the caller then reads every record instead.
       candidates(scopes, ids, terms) {
         const words = terms.filter(indexedTerm)
-        if (words.length === 0) return null
+        if (words.length === 0 || words.length !== terms.length) return null
         const match = words.map(term => `"${fold(term).replace(/"/g, '""')}"`).join(' OR ')
         const keys = new Set()
         for (const row of narrow.all(match, JSON.stringify(scopes), JSON.stringify(ids))) keys.add(`${row.scope}\n${row.id}`)

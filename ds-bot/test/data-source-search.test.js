@@ -119,6 +119,20 @@ test('search finds what a scope can see, best first, with what a list shows', as
   assert.deepEqual(ids(await ds.search('anbot', 'deploy')), [b.id])
 })
 
+test('a query mixing a short word with a long one finds the same records with and without the index', async (t) => {
+  const dir = home()
+  const first = host(t, dir)
+  const long = await first.ds.put('anbot', { type: 'doc', title: 'Long word only', body: '这里只有知识库。' })
+  const short = await first.ds.put('anbot', { type: 'doc', title: 'Short word only', body: '这里只有记忆。' })
+  const withIndex = ids(await first.ds.search('anbot', '知识库 记忆', 100)).sort()
+  assert.equal(existsSync(join(dir, 'library', '.index', 'library.sqlite')), true, 'the index is there')
+  assert.deepEqual(withIndex, [long.id, short.id].sort(), 'a record holding only the short word is found too')
+  await first.ctx.dispose()
+  const scanned = createLibrary({ home: dir, openIndex: async () => null })
+  t.after(() => scanned.close())
+  assert.deepEqual(ids(await scanned.search('anbot', '知识库 记忆', 100)).sort(), withIndex, 'without the index the answer is the same')
+})
+
 test('the search answers the same with the index, after the index is deleted and rebuilt, and without one', async (t) => {
   const dir = home()
   const first = host(t, dir)
