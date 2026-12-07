@@ -50,7 +50,12 @@ function mergeLive(a, b) {
     device: newest.device,
     deleted: false,
   }
-  if (last.restored !== undefined) record.restored = { ...last.restored }
+  // A restore is a fact about the record, not a field one side rewrote: a later edit
+  // elsewhere does not undo the mark, so the delete it answered cannot bury the record.
+  const restored = a.restored === undefined ? b.restored
+    : b.restored === undefined ? a.restored
+    : later(a.restored, b.restored)
+  if (restored !== undefined) record.restored = { ...restored }
   if (last.extra !== undefined) record.extra = { ...last.extra }
   // The conflict file names the side every conflicting field was taken from; when the
   // fields split between the two, the merged record is what was kept.

@@ -129,6 +129,26 @@ test('a restore later than the delete brings the record back; one that is not la
   assert.equal(mergeRecords(restored, deleted).write, false)
 })
 
+test('an edit after a restore keeps the restored mark, so an older delete does not remove the record', () => {
+  const deleted = gone('device-a', at(11))
+  const restored = copy({ ...BASE, device: 'device-b', body: 'Back again', changed: { body: [at(12), 'device-b'] }, extra: { restored: { at: at(12), device: 'device-b' } } })
+  const back = mergeRecords(deleted, restored)
+  assert.equal(back.state, 'restored')
+  // The other side edited it later and has no restored mark of its own.
+  const peer = copy({ ...BASE, device: 'device-c', body: 'Edited after the restore', changed: { body: [at(13), 'device-c'] } })
+  const merged = mergeRecords(back.record, peer)
+  assert.equal(merged.record.body, 'Edited after the restore')
+  assert.deepEqual(merged.record.restored, { at: at(12), device: 'device-b' }, 'the restored mark survives the peer edit')
+  assert.deepEqual(mergeRecords(peer, back.record).record, merged.record, 'either side of the library merges the same')
+  // The delete the record was already restored from arrives again, stale: it no longer removes it.
+  const stale = gone('device-a', at(11))
+  const again = mergeRecords(merged.record, stale)
+  assert.equal(again.state, 'restored')
+  assert.equal(again.record.deleted, false)
+  assert.equal(again.record.body, 'Edited after the restore')
+  assert.equal(mergeRecords(stale, merged.record).record.deleted, false)
+})
+
 test('two deletes keep the later one, and two at the same time settle on the larger device', () => {
   const first = gone('device-a', at(11))
   const second = gone('device-b', at(12))
