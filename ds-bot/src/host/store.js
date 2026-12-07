@@ -16,6 +16,7 @@ import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { cleanProposals } from './proposals.js'
 import { normalizePlan } from './plan.js'
 import { ensureLeadSkill } from './lead-skills.js'
+import { normalizeAdvisor } from './advisor-config.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
@@ -564,6 +565,41 @@ export function install(rt) {
       if (state.mainBotIds.includes(bot.id) || !BOT_CATEGORIES.includes(bot.category)) {
         delete bot.category
         migrated = true
+      }
+    }
+    // The advisor is one cleaned record on a Bot (advisor-config.js); absent means off. An
+    // unreadable record is dropped, and a Bot target that is gone, or is the Bot itself, is
+    // cleared instead of blocking a look.
+    for (const bot of Object.values(state.bots)) {
+      if (bot === null || typeof bot !== 'object' || !Object.hasOwn(bot, 'advisor')) continue
+      const advisor = normalizeAdvisor(bot.advisor)
+      if (advisor === undefined) {
+        delete bot.advisor
+        migrated = true
+      } else {
+        if (advisor.target?.kind === 'bot' && (advisor.target.id === bot.id || state.bots[advisor.target.id] === undefined)) advisor.target = null
+        if (JSON.stringify(advisor) !== JSON.stringify(bot.advisor)) {
+          bot.advisor = advisor
+          migrated = true
+        }
+      }
+    }
+    // The advisor's spend, opinions and adoptions are small maps keyed by Bot or by
+    // opinion; an entry that is unreadable, or of a Bot that is gone, is dropped.
+    for (const [field, valid] of [
+      ['advisorUsage', entry => typeof entry.day === 'string' && Number.isSafeInteger(entry.tokens) && entry.tokens >= 0 && Number.isSafeInteger(entry.reviews) && entry.reviews >= 0],
+      ['advisorOpinions', entry => typeof entry.sessionId === 'string' && Array.isArray(entry.items)],
+      ['advisorAdoptions', entry => Array.isArray(entry.itemIndexes)],
+    ]) {
+      if (state[field] === null || typeof state[field] !== 'object' || Array.isArray(state[field])) {
+        if (state[field] !== undefined) state[field] = {}
+        continue
+      }
+      for (const [id, entry] of Object.entries(state[field])) {
+        if (state.bots[entry?.botId] === undefined || !valid(entry)) {
+          delete state[field][id]
+          migrated = true
+        }
       }
     }
     if (!Array.isArray(state.privateArchives)) state.privateArchives = []

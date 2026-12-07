@@ -19,7 +19,7 @@
 | route | 路径 | 一条 Goal；路线星图上的一行 | `room.goal` / `bot.goal`（`ds-bot/src/host/goals.js`、`ds-bot/src/host/routes.js`）；`routesOf(leadId)`（`ds-bot/src/host/routes.js`）；`routeOf`、`stageStateOf`（`ds-bot/src/shared/left-column.js`）；设计说明 §10.3。也写作（also seen as） 路线 |
 | stage | 阶段 | 路径上的一段；路线星图的一颗星；负责人页表格的一行 | `goal.stages[]`（`goals.js` 的 `buildStage`）；`stageStateOf`、`routeOf`（`ds-bot/src/shared/left-column.js`）；设计说明 §10.3 |
 | task | 任务 | 路径上一个阶段里派给一个 Bot 的一步；一张工单可以拆成几个任务 | `goal.stages[].tasks[]`（`ds-bot/src/host/goals.js`）；设计说明 §10.3；已有 |
-| step | 步骤 | 会话星图里模型的一步；从 DSH 的 step/start 到 step/end 事件 | DSH 会话事件；`traceOf`（`ds-bot/src/client/star-trace.js`）；#110。注意：负责人页的界面文字把一行阶段也叫「步骤」，词表里那一行仍是 stage |
+| step | 步骤 | 会话星图里模型的一步；从 DSH 的 step/start 到 step/end 事件 | DSH 会话事件；`traceOf`（`ds-bot/src/shared/star-trace.js`）；#110。注意：负责人页的界面文字把一行阶段也叫「步骤」，词表里那一行仍是 stage |
 | evidence | 证据 | 宿主写下的可核对条目，用于验收、品级和界面下钻 | 任务证据：`task-evidence.js` 的 `evidenceFromEvents`、`task.evidence[]`；成长证据：设计说明 §2、`ledger/evidence-<日期>.jsonl`、`growth-evidence.js`（#87、#93）。也写作（also seen as） 任务证据、成长证据 |
 | grade | 品级 | F 到 A 的字母等级，由真实证据算，不能手改 | 设计说明 §3、§6 的 `Grade`；`growth-grade.js` 的 `replayGrade` / `evaluateGrade`，`growth-dex.js` 读入并返回（#87、#93）。也写作（also seen as） 进化值（地图层的旧说法） |
 | form | 形态 | 一次进化后的样子；`base`、`enhanced`、`variant`、`shiny` 之一 | 设计说明 §4 的 `FormRecord`；现在只从名册推出基础形态这一条（`formOf`、`lineageOf`，`ds-bot/src/host/dex-detail.js`，#157），进化的形态记录还没有宿主 |
@@ -45,14 +45,17 @@
 | workflow definition | 工作流定义 | 存下来的 `.wf.js`：头部是元数据（含 `params`），正文是脚本；三处作用域随产品、项目、全局 | `ds-bot/src/host/workflow-definitions.js`；`ds-bot/workflows/<专业预设>/<id>.wf.js`（随产品）、`<Bot 工作文件夹>/.anbot/workflows/<id>.wf.js`（项目）、`<Anbot 数据目录>/workflows/<id>.wf.js`（全局）；设计说明 §6、§8 |
 | workflow mount | 工作流挂载 | Bot 记录上的一条：哪个定义、来源、名称、常驻或清单、挂载时的内容哈希；项目里或全局的文件变了就失效，随产品的按包版本绑定 | Bot 的 `workflowMounts`（`ds-bot/src/host/workflow-runs.js`）；`docs/design/data-contract.md` 的 Workflow mount；设计说明 §6 |
 | workflow source | 工作流来源 | 定义所在的作用域之一：`product`（随产品的配方，只读）、`project`（Bot 工作文件夹或团队工作区）、`global`（Anbot 数据目录）；同名按 随产品 → 项目 → 全局 取；界面写作 Product / Project / Global（随产品 / 项目里 / 全局的） | `ds-bot/src/host/workflow-definitions.js` 的 `definitionScopes`；设计说明 §6 |
-| journal | 执行日志 | 引擎的只追加执行日志，用于续跑和复用成员 | `docs/plans/2026-12-02-workflow-plugins.md` §3；`<Anbot 数据目录>/workflow-journal/<运行 id>.jsonl`；还没接 |
+| journal | 执行日志 | 引擎的只追加执行日志，用于续跑和复用成员；每条记录带 sha256 并链着前一条 | `docs/plans/2026-12-02-workflow-plugins.md` §3；`<Anbot 数据目录>/workflow-journal/<运行 id>.jsonl`；`ds-bot/src/workflow-engine/journal.js`（#68） |
+| resume | 续跑 | 从一个运行的日志里最后完成的边界起一个新的运行；已完成的子代理直接复用，不重做 | `resumedFrom` / `resumedStep` / `reusedSeqs`（`ds-bot/src/host/workflow-journal.js`）；`workflow_resume` 工具；界面「Resume / 续跑」（#68） |
+| escalate | 提问 | 运行中的子代理向跑这个工作流的 Bot 提问，等它回答；只停这一个子代理的这一次任务 | `escalate` 工具（`ds-bot/src/workflow-engine/index.js`）；`workflow_answer`（`ds-bot/src/host/workflow-escalate.js`）；设计说明 §4（#69） |
+| hole | 洞（补写） | 脚本里留的空，运行停在那里等 Bot 补写代码；只能停在被用户确认过的字面量调用处 | `hole()` 全局与 `literalHoles`（`ds-bot/src/workflow-engine/holes.js`）；`workflow_fill_hole`（`ds-bot/src/host/workflow-escalate.js`）；设计说明 §4（#69） |
 | workflow engine | 工作流引擎 | 实现 DSH `workflowEngine` 接口的一个插件；Anbot 的引擎是 `ds-bot` 包的第二入口，与基础引擎逐项对等后再加能力 | `ds-bot/workflow-engine.js`、`ds-bot/src/workflow-engine/`；设计说明 `2026-12-02-workflow-plugins.md` §1–§2；登记接口 `workflow-engine`（`ds-bot/src/host/workflow-engine-registry.js`） |
-| capability switch | 能力开关 | 引擎行配置里的七个布尔键，全队一级、下次启动生效；能力随它的切片上线时默认开启，本切片只有位置 | `ENGINE_SWITCHES`（`ds-bot/src/workflow-engine/index.js`）；`ds-bot/workflow-engine.js` 的 `config`；设计说明 §1、§8 |
+| capability switch | 能力开关 | 引擎行配置里的七个布尔键，全队一级、下次启动生效；能力随它的切片上线时默认开启；journal、resume、escalate、holes、budget 已有行为，world、report 只有位置 | `ENGINE_SWITCHES`（`ds-bot/src/workflow-engine/index.js`）；`ds-bot/workflow-engine.js` 的 `config`；设计说明 §1、§8 |
 | budget | 预算 | 一次运行或一张工单的用量上限 | 工作流 §9；`ds-bot/src/host/workflow-budget.js`；工单见 `docs/plans/2026-12-02-superagent-architecture.md` §2；工作流部分已有（#74），工单部分还没接（#81） |
 | scheduled task | 定时任务 | DSH 的 `schedule` 服务按时间把一条提示送进会话的任务 | `ds-bot/src/host/schedules.js`；`docs/plans/2026-12-01-workflow-runs.md` 的定时绑定另见工作流 §6 |
-| session star map | 会话星图 | 一场会话的星图：主干是请求和步骤，星是去过的地方；显示「现在」 | #110；`ds-bot/src/client/star-map.js`、`star-model.js`、`star-trace.js`、`star-page.js`、`star-view.js`；`ds-bot/src/host/star-events.js` |
-| digest | 星图摘要 | 会话星图的文字版：每轮一行请求、每步为了什么 / 做了什么 / 结果、每轮的汇报；顾问读它 | #110；`digestOf`（`ds-bot/src/client/star-model.js`）。也写作（also seen as） 摘要、文字摘要 |
-| advisor | 顾问 | 另一个模型或 Bot 看主模型做的事并给固定格式意见；是一层配置，不是新的 Bot 类型 | #111；这次做（#111） |
+| session star map | 会话星图 | 一场会话的星图：主干是请求和步骤，星是去过的地方；显示「现在」 | #110；`ds-bot/src/client/star-map.js`、`star-page.js`、`star-view.js`；`ds-bot/src/shared/star-model.js`、`star-trace.js`；`ds-bot/src/host/star-events.js` |
+| digest | 星图摘要 | 会话星图的文字版：每轮一行请求、每步为了什么 / 做了什么 / 结果、每轮的汇报；顾问读它；客户端和宿主读同一份 | #110；`digestOf`（`ds-bot/src/shared/star-model.js`）。也写作（also seen as） 摘要、文字摘要 |
+| advisor | 顾问 | 另一个模型或 Bot 看主模型做的事并给固定格式意见；是一层配置，不是新的 Bot 类型 | #111；已有（#111）；`ds-bot/src/host/advisor-config.js`、`advisor-prompt.js`、`advisor.js` |
 | intent reader | 解读 | 派活前单独分析用户原话的智能体；输出六项固定结果 | #113；这次做（#113）。也写作（also seen as） intent reading（指它的输出） |
 | intent | 解读结果 | 一条解读：六项固定结果加一个 id；在发起派活的会话里是一个部件（任务出卡，闲聊只留一行），工单带着它 | #113；`state.intents[intentId]`、会话事件 `intent`、`work.intent`（`ds-bot/src/host/intent.js`）；这次做（#113） |
 | plan | 套餐 | 一个团队当前在哪一档、什么时候开始；档位表在代码里，价格、额度和升级还没接 | `state.plan`（`ds-bot/src/host/store.js`、`plan.js`）；`plan` 只读接口（`ds-bot/src/host/channel.js`）；设计说明「已定的行为·套餐」；#103；这次做记录和页面（#103），价格和升级还没接 |
@@ -72,5 +75,7 @@
 | route star map | 路线星图 | 负责人页上的路径图：平面或 3D；一条路径一行，阶段是星 | #95；`ds-bot/src/client/lead-page.js`；`ds-bot/src/host/routes.js`；设计说明 §10.3；原型 `docs/design/desktop-prototype/src/lead-view.js` |
 | lead page | 负责人页 | 点开负责人后的主区整页：星图、步骤表、这一步的卡片 | #95；`ds-bot/src/client/lead-page.js`；`ds-bot/src/host/routes.js`；设计说明 §10.3；原型 `docs/design/desktop-prototype/src/lead-view.js` |
 | bot card | 专业 Bot 的卡片 | 点开一个专业 Bot 的主区整页：近况（在做的事、证据、技能、它说的话）和设置 | #96；`ds-bot/src/client/bot-card.js`；`botCardOf`（`ds-bot/src/host/routes.js`）；`bot-card` 接口（`ds-bot/src/host/channel.js`）；设计说明 §10「专业 Bot 的卡片」；原型 `docs/design/desktop-prototype/src/bot-card.js` |
+| status bar | 状态条 | 聊天里 Bot 干活时的一条：展开是每一步的真实动作和星，折起是一行（头像、星团、摘要、时间）；群聊里每个干活的成员一行 | #161；`ds-bot/src/client/status-bar.js`、`status-model.js`；`docs/dev/status-bar.md`；设计说明 `docs/plans/2026-12-06-status-bar.md` |
+| star cluster | 星团 | 状态条折起那行里放最近十二颗星的小格子（40×30）；动效可换 | #161；`ds-bot/src/client/star-cluster.js`；设计说明 `docs/plans/2026-12-06-status-bar.md` |
 | Bot proposal | 建 Bot 草案 | 用户对 Anbot 说的一句话，经 Anbot 整理成六件事后的一份待确认草稿；同意才建，拒绝什么都不建 | #98；`state.proposals`（`ds-bot/src/host/proposals.js`）；`propose_bot` / `revise_bot_proposal`；`proposal-agree` / `proposal-drop`（`ds-bot/src/host/channel.js`）；设计说明 §12.3。也写作（also seen as） draft、草案 |
 | draft card | 草案卡 | 聊天里画出的那张卡：一眼是六件事的要点，点开是前两单和岗位说明的其余部分；每一件能改，主动作同意，次要动作算了 | #98；`ds-bot/src/client/proposal-card.js`；设计说明 §12.3；原型 `docs/design/desktop-prototype/src/propose.js` |
