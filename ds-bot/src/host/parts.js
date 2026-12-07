@@ -3040,11 +3040,14 @@ export function install(rt) {
   }
 
   // The newest line of a Bot's own-chat part, for the list row's order and
-  // preview. Read once per part, then kept by session/event.
+  // preview. Read once per part, then kept by session/event. `kind` says who the
+  // line is from (the dex quotes only its own answers), `seq` names the line.
   const PREVIEWABLE = new Set(['bot', 'user', 'answer', 'post', 'view'])
   const tails = new Map()
   const previewText = item => String(item.text ?? item.title ?? item.texts?.join(' ') ?? '').replace(/\s+/g, ' ').trim()
-  const applyTail = (sessionId, item) => tails.set(sessionId, { lastAt: item.time ?? 0, preview: previewText(item) })
+  const applyTail = (sessionId, item) => tails.set(sessionId, {
+    lastAt: item.time ?? 0, preview: previewText(item), kind: item.kind, seq: item.seq, sessionId,
+  })
   const fillTail = async sessionId => {
     // Newest page back until a row shows; chats almost always have it on page one.
     try {
