@@ -117,6 +117,7 @@
 | [左栏](dev/left-column.md) | 三层金字塔、固定入口、底栏与账号菜单、手机端页面的实现与验证 |
 | [专业 Bot 库](dev/bot-library.md) | 条目数据、用户条目、按需建、接口与冒烟步骤 |
 | [按名字运行工作流](dev/workflow-by-name.md) | 参数声明、三处作用域、Bot 上的挂载、两个新工具与提示段（#71） |
+| [工作流预算](dev/workflow-budget.md) | 定义头与 Bot 默认预算、按成员计量、到预算停下并询问、继续 / 停止两条路、保存与设置（#74） |
 | [图鉴与成长](dev/dex.md) | 成长证据、品级、图鉴读模型与四个接口；页面的卡片墙、名册、完整详情（标签、配装、形态、家谱、名言、词条、进化）、备注与验证 |
 | [负责人页](dev/lead-page.md) | 路径的读取与排序、平面 / 3D / 会话三种星图、步骤表与步骤卡片、验证步骤与坑 |
 | [负责人能力](dev/lead-capability.md) | 六步技能、负责人自己的 Goal、六项验收凭据、`lead-acceptance` 与名册字段的实现与验证 |
@@ -126,7 +127,7 @@
 | [套餐](dev/plans.md) | 套餐记录、只读 `plan` 接口、套餐页与账号菜单入口的实现与验证 |
 | [工作流运行卡](dev/workflow-run.md) | 对话卡与窄卡步骤流、待确认计划行、桌面端截图步骤与踩坑 |
 | [解读](dev/intent-reader.md) | 解读的触发、固定格式、每日上限、纠正与工单携带的实现与验证 |
-| [技能台账](dev/skill-ledger.md) | 每张工单的技能三态、`expect_skills`、只读 `skill-ledger` 接口的实现与验证 |
+| [技能台账](dev/skill-ledger.md) | 按天追加的轮次文件、三态与熟练度、`expect_skills`、`skill-ledger-view` 只读接口与台账页面 |
 | [工作流引擎](dev/workflow-engine.md) | `ds-bot/workflow-engine` 第二入口、与基础引擎对等、七个能力开关、登记接口与台架开关 |
 | [Agent 预设副本与桌面覆盖层](dev/preset-copies.md) | 副本文件、引擎行、`engine-row.yml` 迁移、提示与更新、验证步骤 |
 | [冒烟测试里的工作流与聊天](dev/smoke.md) | 长工作流跑着时聊天那一步等什么、为什么偶发、怎么判断 |
