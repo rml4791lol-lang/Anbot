@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -195,6 +195,25 @@ test('the library and delete endpoints answer with the library view', async (t) 
   const deleted = await call('delete-bot-library', { id: again.value.yours[0].id })
   assert.equal(deleted.ok, true)
   assert.deepEqual(deleted.value.yours, [])
+})
+
+test('damaged user entries are dropped on load and named in the log', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-library-'))
+  writeFileSync(join(home, 'state.json'), JSON.stringify({ version: 1, library: {
+    'user-good': { id: 'user-good', name: 'Good', role: 'Test', instructions: 'Do it.', skills: [], createdAt: 1 },
+    'user-long': { id: 'user-long', name: 'x'.repeat(41) },
+    'user-role': { id: 'user-role', name: 'Role', role: 42 },
+    'user-skills': { id: 'user-skills', name: 'Skills', skills: 'not a list' },
+    'not-a-user-id': { id: 'not-a-user-id', name: 'Other' },
+  } }))
+  const { rt, stop } = start(home)
+  t.after(stop)
+  await rt.load()
+  assert.deepEqual(rt.libraryView().yours.map(entry => entry.name), ['Good'])
+  const log = await rt.diagnostics.entries()
+  for (const id of ['user-long', 'user-role', 'user-skills', 'not-a-user-id']) {
+    assert.ok(log.some(entry => entry.text.includes(`dropped damaged library entry ${id}`)), id)
+  }
 })
 
 test('a deleted user entry stays gone after a restart', async (t) => {

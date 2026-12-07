@@ -15,6 +15,7 @@ import { sameSpec, validateSpec } from './bot-contract.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { normalizePlan } from './plan.js'
 import { ensureLeadSkill } from './lead-skills.js'
+import { readSkillShortlist, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
 // outside (a request body, a tool argument, a name a model gives) go through this, so
@@ -34,6 +35,41 @@ export function segmentNoteFile(sessionId) {
   if (SAFE_SEGMENT_ID.test(raw) && !WIN_RESERVED.test(raw)) return `${raw}.md`
   const digest = createHash('sha256').update(raw).digest('hex').slice(0, 32)
   return `h.${digest}.md`
+}
+
+const LIBRARY_LIMITS = { name: 40, role: 24, instructions: 20000, summary: 200, presetId: 64, avatar: 64 }
+
+// The shape the Create Bot form can show without breaking: every field a saved user
+// entry carries, with the same limits the create paths use.
+function libraryEntryProblem(id, entry) {
+  if (typeof id !== 'string' || !id.startsWith('user-') || id.length > 64) return 'id is not a user entry id'
+  if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return 'entry is not an object'
+  if (typeof entry.name !== 'string' || entry.name.trim() === '' || entry.name.length > LIBRARY_LIMITS.name) {
+    return `name is not text of 1 to ${LIBRARY_LIMITS.name} characters`
+  }
+  for (const field of ['role', 'summary', 'presetId', 'avatar']) {
+    if (entry[field] !== undefined && (typeof entry[field] !== 'string' || entry[field].length > LIBRARY_LIMITS[field])) {
+      return `${field} is not text of at most ${LIBRARY_LIMITS[field]} characters`
+    }
+  }
+  if (entry.instructions !== undefined
+    && (typeof entry.instructions !== 'string' || entry.instructions.length > LIBRARY_LIMITS.instructions)) {
+    return `instructions is not text of at most ${LIBRARY_LIMITS.instructions} characters`
+  }
+  if (entry.createdAt !== undefined && (!Number.isFinite(entry.createdAt) || entry.createdAt <= 0)) {
+    return 'createdAt is not a positive timestamp'
+  }
+  if (entry.skills !== undefined) {
+    if (!Array.isArray(entry.skills) || entry.skills.length > SKILL_SHORTLIST_MAX) {
+      return `skills is not a list of at most ${SKILL_SHORTLIST_MAX} Skills`
+    }
+    try {
+      readSkillShortlist(entry.skills)
+    } catch {
+      return 'skills does not hold a usable name and purpose'
+    }
+  }
+  return undefined
 }
 
 export function install(rt) {
@@ -355,10 +391,11 @@ export function install(rt) {
     // Create Bot form; built-in entries live in the package, never in state.
     if (state.library === null || typeof state.library !== 'object' || Array.isArray(state.library)) state.library = {}
     for (const [id, entry] of Object.entries(state.library)) {
-      if (!id.startsWith('user-') || !entry || typeof entry !== 'object' || Array.isArray(entry) || typeof entry.name !== 'string') {
-        delete state.library[id]
-        migrated = true
-      }
+      const problem = libraryEntryProblem(id, entry)
+      if (problem === undefined) continue
+      delete state.library[id]
+      migrated = true
+      warn('ds-bot: dropped damaged library entry %s: %s', id, problem)
     }
     if (state.rooms === null || typeof state.rooms !== 'object' || Array.isArray(state.rooms)) state.rooms = {}
     if (state.intents === null || typeof state.intents !== 'object' || Array.isArray(state.intents)) state.intents = {}
