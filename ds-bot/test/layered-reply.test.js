@@ -149,6 +149,14 @@ test('a document with a dsh-ui fence reads as the same document with the card as
   assert.equal(dshUiReadable('a\n```dsh-ui\n\n```\nb', { streaming: true }), 'a\nb')
 })
 
+test('a settled panel keeps an unfinished fence as written; a streaming one leaves its tail out', () => {
+  const text = `好了。\n\n\`\`\`dsh-ui\n{"type": "text", "content": "已读到。"}, {"type": "te`
+  const settled = PanelMarkdown({ text, labels: 'labels', variant: 'compact' })
+  assert.equal(settled.props.text, `好了。\n\n已读到。\n\n\`\`\`\n{"type": "te\n\`\`\``)
+  const streaming = PanelMarkdown({ text, streaming: true, labels: 'labels', variant: 'compact' })
+  assert.equal(streaming.props.text, '好了。\n\n已读到。')
+})
+
 test('a side answer and a task record read the card as text before the Markdown draws it', () => {
   const tree = PanelMarkdown({ text: `好了。\n\n\`\`\`dsh-ui\n${json}\n\`\`\``, labels: 'labels', variant: 'compact' })
   // What the host's Markdown is given.

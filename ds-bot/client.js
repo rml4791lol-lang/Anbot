@@ -29626,8 +29626,8 @@ function DshUiFence({ code: code2, streaming, children }) {
     )
   );
 }
-function PanelMarkdown({ text: text3, ...rest }) {
-  return (0, import_react5.createElement)(import_dsh_client_ui_primitives.MarkdownText, { ...rest, text: dshUiReadable(text3, { streaming: true }) });
+function PanelMarkdown({ text: text3, streaming = false, ...rest }) {
+  return (0, import_react5.createElement)(import_dsh_client_ui_primitives.MarkdownText, { ...rest, text: dshUiReadable(text3, { streaming }) });
 }
 var LAYERED_REPLY_CSS = `.bt-fence-stock .md-code-block{display:none}
 .bt-fence:has(.bt-fence-stock [data-genui-rendered]+.genui-dom-fence:not(:empty))>.bt-fence-text{display:none}

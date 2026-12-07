@@ -21,9 +21,11 @@ export function DshUiFence({ code, streaming, children }) {
 
 // The Markdown of a Bot's text on a surface outside the chat's flow: a side question's
 // answer, a background task's record. No renderer can draw a card there, so a dsh-ui
-// fence is read as text before the host's Markdown draws it.
-export function PanelMarkdown({ text, ...rest }) {
-  return h(MarkdownText, { ...rest, text: dshUiReadable(text, { streaming: true }) })
+// fence is read as text before the host's Markdown draws it. These surfaces show settled
+// text: an unfinished fence keeps its tail as written. A caller still receiving text
+// passes `streaming`.
+export function PanelMarkdown({ text, streaming = false, ...rest }) {
+  return h(MarkdownText, { ...rest, text: dshUiReadable(text, { streaming }) })
 }
 
 // The renderer (dsh-genui 0.17.0) marks the block it took over and mounts its card in
