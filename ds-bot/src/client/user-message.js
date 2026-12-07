@@ -8,6 +8,7 @@ import { CheckIcon, CopyIcon } from './icons.js'
 import { dateLocale, t } from './i18n.js'
 import { noHover } from './motion.js'
 import { clockLabel, isRelayContext, messageClock } from './text.js'
+import { ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
 import { useFold } from './fold.js'
 
 // -------------------------------------------------------------------------
@@ -250,7 +251,8 @@ export function UserMessageCell({ node, sessionId, useRoster, actions, renderMes
   // the user sent. Keep them out of the transcript even if a host release
   // surfaces their source as a user-message node. Checked after the hooks, which
   // must run in the same order on every render.
-  if (data.source?.kind === 'schedule' || isRelayContext(data)) return null
+  if (data.source?.kind === 'schedule' || isRelayContext(data)
+    || data.source?.advisor !== undefined || data.source?.kind === ADVISOR_SOURCE_KIND) return null
   const fold = { data, text, shown, folded, control, onClick: tapTools }
   const question = steering ? undefined : text.trim().replace(/\s+/gu, ' ').slice(0, 120) || undefined
   return h('div', { ref: row, className: 'bt-umsg', 'data-steering': steering || undefined,

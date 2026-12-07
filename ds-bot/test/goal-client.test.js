@@ -72,6 +72,9 @@ const team = goalValue => ({
   byId: Object.fromEntries(Object.entries(names).map(([id, name]) => [id, { id, name, sessionId: id }])),
   roomsById: { r1: { id: 'r1', name: 'Ops', members: ['a', 'b', 'c', 'd'], admin: 'a', goal: goalValue } },
   bots: [], exchangeTurns: {}, questions: {},
+  // These tests render the header tree without a DOM; the older row needs none, the
+  // status bar's seat does. Choosing Detailed keeps the header the subject here.
+  prefs: { workStatus: 'full' },
 })
 const stages = (second = {}) => [
   { title: 'First', acceptance: 'a1', status: 'passed', tasks: [{ botId: 'a', task: 'done a', status: 'done' }], evidence: 'first evidence', reworks: 0 },

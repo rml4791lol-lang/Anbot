@@ -163,6 +163,98 @@ test('the brief of a created Bot is the user\'s words, without the first-step co
   assert.deepEqual(withContext.tools.map(used => used.input), [expected])
 })
 
+// #98: a Bot asked for in words, with no name, is drafted on a card, never created at once.
+// Anbot reads the team first so the draft can say who leads the new Bot, and the card is
+// one call that holds what a Bot needs.
+test('a Bot asked for in words is drafted on a card under a Main Bot of the team', async (t) => {
+  const url = await startMock(t)
+  const system = 'You are the Main Bot of the team.'
+  const tools = ['list_bots', 'create_bot', 'propose_bot', 'revise_bot_proposal']
+  const messages = [{ role: 'user', content: '帮我建一个写文案的 Bot' }]
+  const first = await call(url, messages, tools, system)
+  assert.deepEqual(first.tools.map(used => used.name), ['list_bots'])
+  const team = ['Bots:', '- Anbot (带团队, model mock, Main Bot, you) — 带团队。', '- 厨师 (做饭, model mock, Main Bot) — 做饭。', '', 'Group chats: none you can see.']
+  messages.push(
+    { role: 'assistant', content: first.tools.map(used => ({ type: 'tool_use', id: used.id, name: used.name, input: used.input })) },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: first.tools[0].id, content: team.join('\n') }] },
+  )
+  const draft = await call(url, messages, tools, system)
+  assert.deepEqual(draft.tools.map(used => used.name), ['propose_bot'])
+  const input = draft.tools[0].input
+  assert.deepEqual([input.name, input.leads, input.first_tasks.length, Object.keys(input.spec).sort()], ['笔杆', ['厨师'], 2, ['deliverables', 'dod', 'domain', 'escalation', 'inputs', 'notResponsible', 'stopRules']])
+  assert.match(input.spec.domain, /写文案/u)
+  // The card is in the chat; the words say that nothing is built until the user agrees.
+  messages.push(
+    { role: 'assistant', content: draft.tools.map(used => ({ type: 'tool_use', id: used.id, name: used.name, input: used.input })) },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: draft.tools[0].id, content: 'Proposed 笔杆 under 厨师 as proposal proposal-1. The card is in the chat; the Bot is created only when the user agrees.' }] },
+  )
+  const said = await call(url, messages, tools, system)
+  assert.deepEqual(said.tools, [])
+  assert.match(said.text, /草案/u)
+  // 归 X 管 in the sentence names the lead.
+  const asked = await call(url, [{ role: 'user', content: '我想要一个帮我盯竞品的机器人，归侦察管' }], tools, system)
+  assert.deepEqual(asked.tools.map(used => used.name), ['list_bots'])
+  messages.splice(0, messages.length, { role: 'user', content: '我想要一个帮我盯竞品的机器人，归侦察管' })
+  fold(messages, asked)
+  const scouted = await call(url, messages, tools, system)
+  assert.deepEqual([scouted.tools[0]?.name, scouted.tools[0]?.input.leads], ['propose_bot', ['侦察']])
+  // A sentence that names the Bot still creates it, and a Bot without propose_bot sees no change.
+  const named = await call(url, [{ role: 'user', content: '创建一个叫Writer的bot' }], tools, system)
+  assert.deepEqual(named.tools.map(used => [used.name, used.input.name]), [['create_bot', 'Writer']])
+  const other = await call(url, [{ role: 'user', content: '帮我建一个写文案的 Bot' }], ['list_bots', 'create_bot'], system)
+  assert.deepEqual(other.tools.map(used => used.name), ['create_bot'])
+})
+
+// A change made on the card reaches the model as the user's own line, "<part>: <text>", or
+// as a sentence in the user's words. Only a chat that already holds a draft reads it as a
+// change, and only the part the line names moves.
+test('a line from the draft card revises only the part it names', async (t) => {
+  const url = await startMock(t)
+  const system = 'You are the Main Bot of the team.'
+  const tools = ['list_bots', 'propose_bot', 'revise_bot_proposal']
+  const draft = {
+    leads: ['厨师'], why: '返工少。',
+    spec: { domain: '写文案', notResponsible: '不剪片', inputs: '选题', deliverables: '一篇文案', dod: '600 字以内', escalation: '问用户', stopRules: '素材不全就停' },
+    first_tasks: [{ task: '写第一篇', done: '600 字以内', evidence: '文案文件' }, { task: '挑错字', done: '一张错字表', evidence: '错字表文件' }],
+  }
+  const messages = [
+    { role: 'user', content: '帮我建一个写文案的 Bot' },
+    { role: 'assistant', content: [{ type: 'tool_use', id: 'call-1', name: 'propose_bot', input: draft }] },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call-1', content: 'Proposed 笔杆 under 厨师 as proposal proposal-1. The card is in the chat; the Bot is created only when the user agrees.' }] },
+    { role: 'assistant', content: [{ type: 'text', text: '草案在卡片上。' }] },
+  ]
+  const skills = ['copywriting', 'proofreading'].map(name => ({ name, purpose: '草案里点名的技能' }))
+  for (const [line, patch] of [
+    ['名字：顺风耳', { name: '顺风耳' }],
+    ['Lead: 侦察', { leads: ['侦察'] }],
+    ['「笔杆」的归谁管：厨师', { leads: ['厨师'] }],
+    ['Lead of "笔杆": 侦察', { leads: ['侦察'] }],
+    ['What counts as done: 每篇 500 字以内', { spec: { dod: '每篇 500 字以内' } }],
+    ['需要的输入：选题、字数、品牌语气', { spec: { inputs: '选题、字数、品牌语气' } }],
+    ['第二单：挑错字并列表', { first_tasks: [draft.first_tasks[0], { ...draft.first_tasks[1], task: '挑错字并列表' }] }],
+    ['Skills: copywriting, proofreading', { skills }],
+    ['叫顺风耳，归厨师管', { name: '顺风耳', leads: ['厨师'] }],
+    ['call it 顺风耳, put it under 侦察', { name: '顺风耳', leads: ['侦察'] }],
+  ]) {
+    messages.push({ role: 'user', content: line })
+    const out = await call(url, messages, tools, system)
+    assert.deepEqual(out.tools.map(used => [used.name, used.input]), [['revise_bot_proposal', patch]], line)
+  }
+  // The result names what moved; a refusal says why. The reply keeps the details on the
+  // card, not in the chat.
+  messages.push({ role: 'assistant', content: [{ type: 'tool_use', id: 'call-2', name: 'revise_bot_proposal', input: { name: '顺风耳' } }] })
+  const results = await Promise.all([
+    call(url, [...messages, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call-2', content: 'Revised proposal proposal-1. Name: 笔杆 → 顺风耳. The card shows it.' }] }], tools, system),
+    call(url, [...messages, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call-2', content: 'Not revised: Proposal proposal-1 is created; only a proposed one can change.' }] }], tools, system),
+  ])
+  assert.equal(results[0].text, '草案改好了，卡上记着改了什么。')
+  assert.match(results[1].text, /^没改成：Not revised: Proposal proposal-1 is created/u)
+  // With no draft in the chat the same line is a plain message, as before.
+  const plain = await call(url, [{ role: 'user', content: '名字：顺风耳' }], tools, system)
+  assert.match(plain.text, /^收到：名字：顺风耳/u)
+  assert.deepEqual(plain.tools, [])
+})
+
 // The first Main Bot sends no hello, so the user's first message is the first step of its
 // Session and carries DSH's first-step context. A model reads that as context: a plain message
 // is answered as plain, though the context speaks of the team. The mock once listed the Bots
@@ -205,4 +297,46 @@ test('a [genui-action] message is answered with the choice the card sent', async
     const out = await call(url, [{ role: 'user', content: action + '{"question":"选一个，我照着做","selected":["A 先补缺的 3 个"],"mode":"single"}' }])
     assert.deepEqual([out.text, out.tools], ['好，就按「A 先补缺的 3 个」办。', []], action.slice(0, 30))
   }
+})
+
+// 依次 drives a turn of several real tool calls, one a step, so the chat's status bar has
+// a trail to grow: each line after the opener is a call, with what the Bot says or thinks
+// before it. Once the lines are used up the turn ends with a count.
+test('依次 makes one call a step in the written order and then ends the turn', async (t) => {
+  const url = await startMock(t)
+  const tools = ['read', 'bash']
+  const script = '依次\n想 先看一眼\n说 我先读 a.md\nread {"file_path":"a.md"}\nbash {"command":"echo hi","description":"Say hi"}'
+  const messages = [{ role: 'user', content: script }]
+  let out = await call(url, messages, tools)
+  assert.deepEqual(out.tools.map(used => [used.name, used.input]), [['read', { file_path: 'a.md' }]])
+  assert.equal(out.text, '我先读 a.md')
+  fold(messages, out)
+
+  out = await call(url, messages, tools)
+  assert.deepEqual(out.tools.map(used => [used.name, used.input]), [['bash', { command: 'echo hi', description: 'Say hi' }]])
+  assert.equal(out.text, '')
+  fold(messages, out)
+
+  out = await call(url, messages, tools)
+  assert.deepEqual(out.tools, [])
+  assert.match(out.text, /一共 2 步/)
+})
+
+test('依次 answers a tool it was not given instead of calling it', async (t) => {
+  const url = await startMock(t)
+  const out = await call(url, [{ role: 'user', content: '依次\ngrep {"pattern":"x"}' }], ['read'])
+  assert.deepEqual(out.tools, [])
+  assert.match(out.text, /grep/)
+})
+
+// A workflow order carries the child's prompt inside its script. The order is not the
+// child's own turn, so it still starts the workflow; only the child's message asks its Bot.
+test('a workflow order whose script asks its Bot still starts the workflow', async (t) => {
+  const url = await startMock(t)
+  const script = "const check = await agent('ask your Bot before the draft', { label: 'check' })"
+  const order = `调用 workflow ${JSON.stringify({ script, meta: { name: 'smoke-hole', description: 'Smoke workflow smoke-hole', phases: [{ title: 'Read' }] } })}`
+  const started = await call(url, [{ role: 'user', content: order }], ['workflow', 'escalate'])
+  assert.deepEqual(started.tools.map(used => used.name), ['workflow'])
+  const child = await call(url, [{ role: 'user', content: 'ask your Bot before the draft' }], ['workflow', 'escalate'])
+  assert.deepEqual(child.tools.map(used => used.name), ['escalate'])
 })

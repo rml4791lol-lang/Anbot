@@ -11,8 +11,10 @@ import { dump, load } from 'js-yaml'
 const BASE_ENGINE = '@deepseek-ai/dsh-workflow-ptc'
 const ENGINE_PLUGIN = 'ds-bot/workflow-engine'
 const SWITCHES = ['journal', 'resume', 'escalate', 'holes', 'world', 'report', 'budget']
-// A capability opens with the slice that ships it: `budget` did with #74.
-const OPEN = new Set(['budget'])
+// What the desktop overlay writes when nothing was changed in its settings: a capability is
+// on from the release that gives it its behavior (#68: the journal and the resume; #69: the
+// questions and the holes; #74: the budget).
+const OPEN = new Set(['journal', 'resume', 'escalate', 'holes', 'budget'])
 
 export function engineRow() {
   return { id: 'workflow-engine', name: ENGINE_PLUGIN, config: Object.fromEntries(SWITCHES.map(name => [name, OPEN.has(name)])) }

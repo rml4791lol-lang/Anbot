@@ -105,9 +105,10 @@ test('the overlay restates the real standard preset with exactly one engine row'
   assert.equal(engines.length, 1)
   assert.equal(engines[0].name, 'ds-bot/workflow-engine')
   assert.equal(engines[0].id, 'workflow-engine')
-  // A capability opens with the slice that ships it: `budget` did with #74. The others wait.
+  // The bench overlay writes the switches as the desktop overlay does: on from the release
+  // that gives the capability its behavior; journal/resume/escalate/holes with #68/#69, budget with #74.
   assert.deepEqual(engines[0].config, {
-    journal: false, resume: false, escalate: false, holes: false, world: false, report: false, budget: true,
+    journal: true, resume: true, escalate: true, holes: true, world: false, report: false, budget: true,
   })
   // The base engine is not mounted anywhere else in the preset.
   assert.equal(JSON.stringify(standard.config.plugins).includes('@deepseek-ai/dsh-workflow-ptc'), false)
@@ -115,6 +116,14 @@ test('the overlay restates the real standard preset with exactly one engine row'
 
 test('the overlay with the base engine leaves the preset untouched', () => {
   assert.equal(enginePatch(harness, 'ptc'), undefined)
+})
+
+// The smoke exercises the product's journal, resume, questions and holes, so a bench
+// started with no engine chosen mounts the shipped engine. ENGINE=ptc stays available
+// for the base engine.
+test('the test bench starts the shipped engine when no engine is chosen', () => {
+  const bench = readFileSync(new URL('../dev/bench.sh', import.meta.url), 'utf8')
+  assert.match(bench, /ENGINE:-anbot/)
 })
 
 test('the engine rejects config that is not the row\'s shape', () => {

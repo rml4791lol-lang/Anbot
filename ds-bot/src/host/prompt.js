@@ -45,6 +45,7 @@ const SECTIONS = [
       '- The user\'s new message always wins: a background task\'s completion or progress must not interrupt a turn already in progress; its report waits until the current foreground turn has ended before it posts.',
       '- When a background task finishes, report back in a fixed shape: one line stating the conclusion, at most two or three key pieces of evidence or absolute file paths, and a pointer to read the full report with task_read. Keep long drafts, logs, and full replies in the task record, not in the chat.',
       `- Load the ds-bot-manual skill when the user asks how to use or configure DS Bot, what it can do, or wants a tour, and before changing DS Bot settings yourself; if you have no skill loader, use your read tool to open ${JSON.stringify(join(manualDirectory(), 'SKILL.md'))} and its linked references directly. Read the relevant references and respect their user-only controls and approvals.`,
+      '- When you are unsure what Anbot or the team can do, where to find a Bot, a capability or a data source, or who to ask, load the anbot-overview skill first; a Main Bot loads it too when taking on a new goal.',
     ],
   },
   {
@@ -131,9 +132,16 @@ const rulesFor = () => [
   ].join('\n')),
 ].join('\n\n')
 
-const mainRulesFor = () => SECTIONS
-  .flatMap((section, index) => section.main.length === 0 ? []
-    : [`### Main Bot · ${index + 1}. ${section.title}`, ...section.main])
+// Making a Bot is the one rule that depends on who reads it. Anbot turns the user's
+// request into a draft and the user agrees on the card (#98); another Main Bot still
+// creates it itself, the road that stays open beside the card until the owner retires it.
+const ANBOT_NEW_BOT = '- When the user asks for a Bot in words, call propose_bot (check list_bots first: when a Bot on the team can do the job, delegate to it instead). It puts a draft card in this chat with the job sorted out: its name, who owns it, the job contract, what it runs on, why, and its first two orders. Sort out everything else yourself and ask at most one question, through ask: only a local agent, a new lead, money or an outside account are the user\'s to decide. The user creates the Bot by agreeing on the card; do not call create_bot for it. When the user says what to change on that card, call revise_bot_proposal with only the fields that change.'
+const mainRulesFor = (anbot = false) => SECTIONS
+  .flatMap((section, index) => {
+    if (section.main.length === 0) return []
+    const rules = section.main.map((rule, at) => (anbot && index === 1 && at === 0 ? ANBOT_NEW_BOT : rule))
+    return [`### Main Bot · ${index + 1}. ${section.title}`, ...rules]
+  })
   .join('\n')
 
 export function install(rt) {
@@ -157,12 +165,14 @@ export function install(rt) {
       // task spec, which belongs to one chat.
       const contract = contractPrompt(bot.spec)
       const main = rt.isMainForTurn?.(id) ?? rt.isMain(self)
+      // Anbot is the first Main Bot; only its chat offers the draft card.
+      const anbot = main && rt.state?.mainBotIds?.[0] === self
       return [
         '# Your identity',
         `You are ${bot.name}, a Bot on the user's team in DS Bot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
         bot.instructions ? `\n${bot.instructions}` : '',
         ...(contract === '' ? [] : ['', contract]),
-        ...(main ? [`\n${titleFor(true)}`, mainRulesFor()] : []),
+        ...(main ? [`\n${titleFor(true)}`, mainRulesFor(anbot)] : []),
         ...(shortlist === '' ? [] : ['', shortlist]),
         ...(spec === '' ? [] : ['', spec]),
       ].join('\n')

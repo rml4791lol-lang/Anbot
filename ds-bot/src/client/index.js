@@ -14,6 +14,7 @@ import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
 import { DEX_CSS, DexView } from './dex-view.js'
 import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
 import { KNOWLEDGE_CSS } from './knowledge.js'
+import { MEMORY_LIBRARY_CSS } from './memory-library.js'
 import { PlanPanel, PLAN_PANEL_CSS } from './plan-panel.js'
 import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
@@ -34,6 +35,7 @@ import { AnsweredReply, WidgetDock, WIDGET_CSS } from './widget-cell.js'
 import { CHANGES_CSS } from './changes-card.js'
 import { DshUiFence, LAYERED_REPLY_CSS } from './layered-reply.js'
 import { HandoffDock, HANDOFF_CSS } from './handoff-card.js'
+import { PROPOSE_CSS } from './proposal-card.js'
 import { WorkPauseDock } from './work-pause-card.js'
 import { AppAccessDock, ComputerHandoffDock, ComputerIndicator, COMPUTER_CSS } from './computer.js'
 import { installHeaderNavigation } from './header-navigation.js'
@@ -51,6 +53,8 @@ import { ConnectorDock, MailDock, CONNECTOR_CSS } from './connectors.js'
 import { CONNECTORS_PAGE_CSS } from './connectors-page.js'
 import { PROVIDERS_CSS } from './providers-page.js'
 import { LearningDock, LearningTurnTail, PendingLearning, LEARNING_CSS } from './learning-card.js'
+import { ADVISOR_CSS } from './advisor.js'
+import { AdvisorDock, AdvisorTurnTail } from './advisor-chat.js'
 import { MODEL_CSS, ModelChoiceDock, DeepSeekSignIn } from './model-menu.js'
 import { createAccountStore, GREETING_CSS } from './greeting.js'
 import { ENTRANCE_CSS } from './entrance.js'
@@ -65,6 +69,7 @@ import { FOLDER_CSS } from './folder-menu.js'
 import { USAGE_CSS } from './usage-page.js'
 import { SCHEDULE_CSS } from './schedules.js'
 import { TEAM_ACTIVITY_CSS } from './team-activity.js'
+import { STATUS_BAR_CSS } from './status-bar.js'
 import { STORAGE, migrateStorage } from './storage.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from './shared-map.js'
 import { freePriority, groupsFor, readMode, surfaceGroups, writeMode } from './surface.js'
@@ -543,7 +548,7 @@ export function apply(ctx) {
       const effects = effectsOf(prefs)
       const width = widthOf(prefs)
       const flatWidth = flatWidthOf(prefs)
-      const work = prefs.workStatus === 'compact' ? 'compact' : 'full'
+      const work = ['full', 'compact'].includes(prefs.workStatus) ? prefs.workStatus : 'star'
       const glass = prefs.glass === 'solid' || prefs.glass === 'clear' ? prefs.glass : 'frosted'
       const next = `${id}|${accent ?? ''}|${motion}|${layout}|${effects}|${width}|${flatWidth}|${work}|${glass}|${registry.getSnapshot()}`
       if (next === key) return
@@ -752,6 +757,19 @@ export function apply(ctx) {
         return started
       } catch (error) {
         actions.notice(error?.message || t('Could not start the workflow'))
+        return null
+      }
+    },
+    // A run that stopped at a boundary continues from there (workflow-journal.js). The
+    // user's click starts it without the confirmation a model start gets.
+    workflowResume: async (runId, sessionId) => {
+      try {
+        const started = await call('workflow-run-resume', { runId, sessionId })
+        await pull()
+        if (started?.id) actions.followWorkflowRun(started)
+        return started
+      } catch (error) {
+        actions.notice(error?.message || t('Could not resume the workflow'))
         return null
       }
     },
@@ -1550,9 +1568,11 @@ export function apply(ctx) {
     [DEX_CSS, 'dex'],
     [WORKBENCH_CSS, 'workbench'],
     [KNOWLEDGE_CSS, 'knowledge'],
+    [MEMORY_LIBRARY_CSS, 'memory-library'],
     [PLAN_PANEL_CSS, 'plan-panel'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
     [LEARNING_CSS, 'learning'],
+    [ADVISOR_CSS, 'advisor'],
     [MODEL_CSS + FOLDER_CSS + BOT_SETTINGS_CSS + WORKFLOW_SETTINGS_CSS + BOT_CONTRACT_CSS + BOT_MODELS_CSS + AGENT_CARDS_CSS + GROUP_SETTINGS_CSS + AVATAR_LIBRARY_CSS, 'models'],
     [USAGE_CSS, 'usage'],
     [SCHEDULE_CSS, 'schedules'],
@@ -1572,6 +1592,7 @@ export function apply(ctx) {
     [USER_MESSAGE_CSS, 'user-messages'],
     [WIDGET_CSS, 'widgets'],
     [CHANGES_CSS, 'changes'],
+    [PROPOSE_CSS, 'proposal'],
     [HANDOFF_CSS, 'handoff'],
     [SIDE_CSS, 'side'],
     [BROWSER_CSS, 'browser'],
@@ -1685,7 +1706,7 @@ export function apply(ctx) {
     () => shadow('shell.overlay', { id: 'bot-team-board', order: 45, inject: face }, TeamBoardHost),
   ]
   const installConversation = () => [
-    () => installCompiledStyles(CONVERSATION_CSS, 'conversation'),
+    () => installCompiledStyles(CONVERSATION_CSS + STATUS_BAR_CSS, 'conversation'),
     () => installCompiledStyles(TURN_ERROR_CSS, 'turn-errors'),
     () => installCompiledStyles(QUEUE_CSS, 'queue'),
     () => installCompiledStyles(ANNOTATION_CSS, 'text-annotation'),
@@ -1711,6 +1732,9 @@ export function apply(ctx) {
     // sits on that turn's tail, ahead of the time separator.
     () => shadow('conversation.chat.turnTail', { id: 'bot-btw', order: 800, priority: BOT_PRIORITY, inject: face }, BtwTurnTail),
     () => shadow('conversation.chat.turnTail', { id: 'bot-learning', order: 850, priority: BOT_PRIORITY, inject: face }, LearningTurnTail),
+    // A look at a turn sits on that turn's tail once it closes, and above the composer
+    // while it is still open.
+    () => shadow('conversation.chat.turnTail', { id: 'bot-advisor', order: 840, priority: BOT_PRIORITY, inject: face }, AdvisorTurnTail),
     // The cards of the files a turn delivered get a Save action beside DSH's own
     // actions, so a phone browser can put the file on the device.
     () => ctx.slots.inject('deliverables.file.actions', () => ctx.slots.register({ name: 'deliverables.file.actions', id: 'bot-file-save', locale: 'chat' }, SaveFileAction)),
@@ -1762,6 +1786,7 @@ export function apply(ctx) {
     () => shadow('conversation.input.dock', { id: 'bot-computer-handoff', order: -84, inject: face }, ComputerHandoffDock),
     () => shadow('conversation.input.dock', { id: 'bot-computer-app', order: -83, inject: face }, AppAccessDock),
     () => shadow('conversation.input.dock', { id: 'bot-learning', order: 850, priority: BOT_PRIORITY, inject: face }, LearningDock),
+    () => shadow('conversation.input.dock', { id: 'bot-advisor', order: 840, priority: BOT_PRIORITY, inject: face }, AdvisorDock),
     // The shell's own queue dock lists every queued inbox row as the user's
     // drafts — including the team's relayed mail. Reusing its id puts ours in
     // its cell; it lists only the sends the user authored (#663).

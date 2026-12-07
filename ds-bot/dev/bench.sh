@@ -8,7 +8,8 @@
 # Data lives in <checkout>/.dsh-test-<name>; `reset` wipes its Bot team and Sessions before
 # starting. Processes are tracked by pid files and stopped by process group, never by name.
 # Environment: ENGINE (workflow engine: `anbot` mounts ds-bot/workflow-engine in the standard
-# preset through a generated overlay, `ptc` keeps DSH's workflow-ptc; default: ptc),
+# preset through a generated overlay, `ptc` keeps DSH's workflow-ptc; default: anbot, the
+# engine the product ships since #68/#69; set ENGINE=ptc for the base engine),
 # CONTEXT_WINDOW (the mock models' context window, in tokens, with an 8,000
 # token reply; default: the adapter's own), CHECK_RATIO (the plugin's checkRatio), MOCK_DELAY_MS,
 # DSH_HARNESS (the deepseek-harness checkout; default: beside this checkout, else at the
@@ -132,7 +133,7 @@ start() {
   engine_patch="$HOME_DIR/engine.patch.yml"
   rm -f "$engine_patch"
   set -- pnpm -s dsh --profile web --patch apps/web/tests/pin-browse-picker.overlay.yml --patch "$HOME_DIR/bench.patch.yml"
-  if [ "${ENGINE:-ptc}" = anbot ]; then
+  if [ "${ENGINE:-anbot}" = anbot ]; then
     (cd "$PLUGIN" && DSH_HARNESS="$DSH_HARNESS" node --import ./test/harness-resolve.mjs dev/engine-patch.mjs --harness "$DSH_HARNESS" --out "$engine_patch" --engine anbot)
     set -- "$@" --patch "$engine_patch"
   fi
