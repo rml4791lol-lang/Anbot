@@ -42,6 +42,7 @@ import { entryWords, pickRecalled, rankEntries } from './memory-search.js'
 import { GROUP_HEADING, GROUP_MEMORY_SOURCE, MEMORY_RECALL_SOURCE, MEMORY_UPDATE_SOURCE, RECALL_HEADING, RECALL_NOTE, SUMMARY_SYSTEM, UPDATE_HEADING, UPDATE_NOTE, askRequest, askSystem, groupNote, groupSummaryRequest, memoryRules, summaryRequest, teamRule } from './memory-copy.js'
 import { installReview } from './memory-review.js'
 import { installTidy } from './memory-tidy.js'
+import { createMemorySource } from './data-source-memory.js'
 import { output } from './tools.js'
 
 export { MEMORY_LIMITS, addLink, cleanEntry, cleanTopic, formatEntry, insertEntry, looksLikeKey, looksSecret, matchEntries, parseAsk, parseMemory, parseReview, removeLink, reviewEntries, splitMeta } from './memory-entries.js'
@@ -2843,5 +2844,7 @@ export function install(rt) {
       return row.id
     },
     memoryNews: () => Object.fromEntries(news), botShot, tidyMemoryNow: tidyNow, tidyMemoryTick: tidyTick, pruneMemorySnapshots: pruneSnapshots,
+    // The unified data source reads and changes memory through the same paths as the tools.
+    memorySource: createMemorySource({ home, rt, TEAM, ownScope, groupScope, settled, searchEntries, addEntry, replaceEntry, removeEntry, userEntry, entryProblem, today, USER }),
   })
 }
