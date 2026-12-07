@@ -2,6 +2,7 @@ import { createElement as h, Fragment, useEffect, useRef, useState } from 'react
 import * as ui from './dsh-primitives.js'
 import { imPlatform } from '../shared/im-platforms.js'
 import { mentionSpans } from '../shared/mentions.js'
+import { actionReading } from '../shared/dsh-ui-text.js'
 import { BotMark } from './mark.js'
 import { CheckIcon, CopyIcon } from './icons.js'
 import { dateLocale, t } from './i18n.js'
@@ -223,7 +224,9 @@ export function UserMessageCell({ node, sessionId, useRoster, actions, renderMes
   const roster = projects ? picked : null
   const apiName = projects ? roster.apiVia?.[sessionId]?.[data.seq] : undefined
   const prepared = projects ? undefined : hostContent(data.content, data)
-  const text = prepared?.text ?? contentParts(data.content).text
+  const raw = prepared?.text ?? contentParts(data.content).text
+  // A card's button sends a protocol message back to the Bot: the row reads as what the reader picked.
+  const text = actionReading(raw) ?? raw
   const steering = node.kind === 'steering'
   const sentAt = Number.isFinite(data.time) ? messageClock(data.time) : undefined
   const via = projects

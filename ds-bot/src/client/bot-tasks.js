@@ -1,5 +1,5 @@
 import { createElement as h, Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MarkdownText } from './dsh-primitives.js'
+import { PanelMarkdown } from './layered-reply.js'
 import { BotMark, colorOf } from './mark.js'
 import { inkText } from './inks.js'
 import { Elapsed } from './cells.js'
@@ -607,7 +607,7 @@ export function TaskReaderView({ bot, task, actions }) {
               if (entry.kind === 'bot') {
                 return entry.text
                   ? h('div', { key, className: 'bt-tread-row is-bot' },
-                      h('div', { className: 'bt-tread-bot' }, h(MarkdownText, { text: entry.text, labels: mdLabels(), variant: 'compact' })))
+                      h('div', { className: 'bt-tread-bot' }, h(PanelMarkdown, { text: entry.text, labels: mdLabels(), variant: 'compact' })))
                   : null
               }
               if (entry.text) {

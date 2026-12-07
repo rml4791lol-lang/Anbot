@@ -225,6 +225,23 @@ test('an older DSH still draws the text through its projection, folded', () => {
   assert.equal(find(tree, node => node.props?.['data-folded'] === true).length, 1)
 })
 
+// #162: a card's button sends its action back to the Bot as a protocol message. The row
+// shows what the reader picked: in the bubble, in the question a reply links back to,
+// and in what the copy tool copies.
+test('a card action message is drawn as what the reader picked, in both DSH modes', () => {
+  const action = '[genui-action] decide。用户刚刚在界面中触发了动作 "decide"，请根据组件数据执行相应操作，并用 dsh-ui 输出更新后的界面。 组件数据: {"question":"选一个，我照着做","selected":["A 先补缺的 3 个"],"mode":"single"}'
+  for (const [label, mod] of [['current', current], ['older', older]]) {
+    fresh()
+    const { props, drawn } = hostProps([{ type: 'text', text: action }])
+    const tree = render(mod, props)
+    assert.equal(words(tree).includes('genui-action'), false, `${label}: no protocol text`)
+    if (label === 'current') assert.equal(drawn.find(item => item.name === 'conversation.chat.user.content').input.content.text, 'A 先补缺的 3 个')
+    else assert.match(words(tree), /projected:A 先补缺的 3 个/)
+    assert.equal(tree.props['data-bt-question'], 'A 先补缺的 3 个')
+    assert.equal(find(tree, node => node.type?.name === 'CopyButton')[0].props.text, 'A 先补缺的 3 个')
+  }
+})
+
 test('API messages display via API · TokenName from apiVia and post-restart roster.api.tokens in both DSH modes', () => {
   const expandVia = (mod, props) => {
     at = 0

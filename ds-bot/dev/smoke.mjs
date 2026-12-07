@@ -367,14 +367,17 @@ const workMark = mockLog().length
 // The size has a window set by the prompt: the first round must carry the part past the
 // check line, while the turn condensing keeps whole, with the prompt, tools and workspace
 // instructions, stays under it. With CONTEXT_WINDOW=100000 and CHECK_RATIO=0.45 the check
-// line is 41,400 tokens. At 19k the first round ends about 3,278 tokens above it and the
-// first condense lands about 3,556 below (#71's two workflow tools added 234 mock tokens
-// to every prompt, and #73's `bot-workflow` segment, #84's expect_skills parameter and
-// #113's reading add more: the measured rounds move with every change in tool or prompt
-// text). The passing run's mock log then shows round 2 starting a second condense that
-// also stays in place, and round 3 with no further check inside this step.
+// line is 41,400 tokens. The bench mounts the reply renderer as the desktop does, and its
+// host prompt and tool add about 1,400 mock tokens to every request; the Writer therefore
+// reaches this stage with a bigger history and switches a part earlier. 14k is the 19k
+// payload less that added prompt (about 5,000 characters of history by this stage), which
+// keeps the original window. The measured rounds move with every change in tool or prompt
+// text (#71's two workflow tools, #73's `bot-workflow` segment, #84's expect_skills
+// parameter, #113's reading and #162's renderer). The passing run's mock log then shows
+// round 2 starting a second condense that also stays in place, and round 3 with no further
+// check inside this step.
 for (const round of [1, 2, 3]) {
-  await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 19 阶段未完 第${round}节`))
+  await step(`Writer keeps working ${round}`, () => send(botNamed('Writer').id, `长文 14 阶段未完 第${round}节`))
 }
 await step('Writer condensed in place, not switched', () => api('state'), () => {
   const calls = mockLog().slice(workMark)
@@ -553,7 +556,13 @@ await step('the ledger file holds the missed turn and a turn that loaded the ski
     ?? expect(skill?.used === 1 && skill.missed === 1 && skill.samples === 1 && skill.successes === 1, `the skill line reads ${JSON.stringify(skill)}`)
 })
 
-await step('Chief runs a background task forked from its own chat and receives the report', async () => {
+// The context steward switches a part once its turn ends above the check line. The system
+// prompt is about 28k characters after merging main, so a part has room for about one turn
+// and Chief moves to a fresh part after nearly every turn. A task fork inherits the current
+// part: its handoff note and the last turn, three messages. That is all the context a fork
+// can carry here, so three proves it got the chat's context rather than starting empty;
+// more would only mean the part had not just switched.
+await step('Chief\'s background task inherits its chat\'s handoff and last turn, and its report comes back', async () => {
   await send(chief().id, '调用 task_start {"title":"后台冒烟","brief":"检查上下文并回报"}')
   const deadline = Date.now() + 25_000
   let task
@@ -575,7 +584,7 @@ await step('Chief runs a background task forked from its own chat and receives t
   const fgReport = outputs.find(line => line.includes('已收到后台任务汇报'))
   return expect(
     task?.status === 'completed'
-      && inherited > 5
+      && inherited >= 3
       && fgReport !== undefined
       && page?.sessionId === task.sessionId
       && swapBlocked === true,

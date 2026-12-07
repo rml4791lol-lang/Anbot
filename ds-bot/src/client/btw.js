@@ -1,7 +1,7 @@
 // The earlier `/btw` aside cards. Their contents are read-only; the user can
 // delete a card when it is no longer wanted.
 import { createElement as h, useEffect, useMemo, useState } from 'react'
-import { MarkdownText } from './dsh-primitives.js'
+import { PanelMarkdown } from './layered-reply.js'
 import { hostText, mdLabels, t } from './i18n.js'
 import { CloseIcon } from './icons.js'
 import { messageClock } from './text.js'
@@ -68,7 +68,7 @@ export function BtwCardView({ card, compact = false, sessionId, actions, onDelet
   h('p', { className: 'bt-btw-note' }, t('Answered from progress so far; nothing was run')),
   open ? h('div', { className: 'bt-btw-body' },
     card.status === 'failed' ? h('p', { className: 'bt-btw-fail' }, failureText(card)) : null,
-    answer !== '' ? h('div', { className: 'bt-btw-answer' }, h(MarkdownText, { text: answer, labels: mdLabels(), variant: 'compact' })) : null) : null)
+    answer !== '' ? h('div', { className: 'bt-btw-answer' }, h(PanelMarkdown, { text: answer, labels: mdLabels(), variant: 'compact' })) : null) : null)
 }
 
 export function useTurnFacts(sessionId, actions, active = true) {

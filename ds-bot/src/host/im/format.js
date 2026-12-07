@@ -1,6 +1,9 @@
 // Outbound text for IM platforms. Bots write Markdown; each platform adapter turns it
 // into what the platform renders (Telegram HTML) or plain text, and cuts it at the
 // platform's per-message limit without breaking inside a code fence when it can help it.
+// A dsh-ui card (a layered reply, #162) has no renderer here: its fence goes out as the
+// text it reads as.
+import { dshUiReadable } from '../../shared/dsh-ui-text.js'
 
 const escapeHtml = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -73,7 +76,7 @@ const inlineTablePlain = line => withCodeSpans(line, code => code, stripInlineFo
 // can keep it whole; the rest splits on blank lines.
 function blocks(markdown) {
   const out = []
-  const lines = String(markdown).split('\n')
+  const lines = dshUiReadable(markdown).split('\n')
   let at = 0
   let buffer = []
   const flush = () => {
@@ -308,7 +311,7 @@ export function chunkMarkdown(markdown, limit) {
   // Trim before cutting, so the first chunk cannot open and the last cannot close on
   // a blank line. A message that is only whitespace has nothing to send: it returns
   // no chunk, the same as an empty string.
-  let rest = withoutBlankEdges(String(markdown ?? ''))
+  let rest = withoutBlankEdges(dshUiReadable(String(markdown ?? '')))
   if (rest.trim() === '') return chunks
   while (rest !== '') {
     if (points(rest) <= limit) { chunks.push(rest); break }

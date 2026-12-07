@@ -80,3 +80,4 @@
 | star cluster | 星团 | 状态条折起那行里放最近十二颗星的小格子（40×30）；动效可换 | #161；`ds-bot/src/client/star-cluster.js`；设计说明 `docs/plans/2026-12-06-status-bar.md` |
 | Bot proposal | 建 Bot 草案 | 用户对 Anbot 说的一句话，经 Anbot 整理成六件事后的一份待确认草稿；同意才建，拒绝什么都不建 | #98；`state.proposals`（`ds-bot/src/host/proposals.js`）；`propose_bot` / `revise_bot_proposal`；`proposal-agree` / `proposal-drop`（`ds-bot/src/host/channel.js`）；设计说明 §12.3。也写作（also seen as） draft、草案 |
 | draft card | 草案卡 | 聊天里画出的那张卡：一眼是六件事的要点，点开是前两单和岗位说明的其余部分；每一件能改，主动作同意，次要动作算了 | #98；`ds-bot/src/client/proposal-card.js`；设计说明 §12.3；原型 `docs/design/desktop-prototype/src/propose.js` |
+| layered reply | 回复分层 | 回复先写一两句人话，有数据时在同一条消息里附一张 `dsh-ui` 卡：第一层是一眼读到的结论和关键数字，第二层点开看明细和原因；没有渲染器的地方把围栏读成文字 | #162；`ds-bot/src/shared/dsh-ui-text.js`、`ds-bot/src/client/layered-reply.js`、`ds-bot/src/host/skills/ds-bot-manual/references/replies.md`；`docs/dev/layered-replies.md` |
