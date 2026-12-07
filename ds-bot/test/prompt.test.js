@@ -134,7 +134,8 @@ const shape = (value) => (Array.isArray(value) ? value.map(shape)
 
 test('the manual carries the three card shapes as fixed fences, each with the shape of the prototype', () => {
   const reference = readFileSync(join(manualDirectory(), 'references', 'replies.md'), 'utf8')
-  const fences = [...reference.matchAll(/```dsh-ui\n([\s\S]*?)\n```/g)].map(match => JSON.parse(match[1]))
+  // Either line ending: a checkout on Windows may write the manual with CRLF.
+  const fences = [...reference.matchAll(/```dsh-ui\r?\n([\s\S]*?)\r?\n```/g)].map(match => JSON.parse(match[1]))
   assert.deepEqual(fences.map(shape), [LAYERED_CARDS.work, LAYERED_CARDS.numbers, LAYERED_CARDS.decision].map(card => shape(card.spec)))
   // The rule of the prompt, in the manual's words, with the way a card reads where nothing draws it.
   assert.match(reference, /No data, no card/)
