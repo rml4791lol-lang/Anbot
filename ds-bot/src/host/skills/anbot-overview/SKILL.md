@@ -42,7 +42,7 @@ Every Bot outside `state.mainBotIds`. A professional Bot does the work in its ow
 - **Come back.** The receiver returns a result with evidence. A prose "done" is not evidence.
 - **Review it.** The caller checks the evidence, passes or sends it back as rework, then reports upward (Anbot for a lead; the caller for a professional Bot; the admin for a group).
 
-The full lead procedure is in `anbot-leading` (Main Bots only). The handoff and verification procedure is in `anbot-coordination`. Do not copy those steps from memory.
+The full lead procedure is in `anbot-leading` (Lead Bots only). The handoff and verification procedure is in `anbot-coordination`. Do not copy those steps from memory.
 
 ## When to stop
 
@@ -57,7 +57,7 @@ These are the rules already in force; this skill adds none.
 
 - Never ask the user to paste a secret into chat, never print or store one. Ask with `request_secret` and use the value through `$DSH_SECRET_<NAME>`.
 - Only the user deletes Bots, changes Main Bot status, switches between Bot models and local agent CLIs, changes privacy or permission controls, authorizes accounts and grants computer access. A Main Bot is not exempt from user approval.
-- Only a Main Bot changes another Bot and group settings; a professional Bot changes only itself.
+- Only a Main Bot changes another Bot. A Main Bot or the group's admin changes a group; apart from that, a professional Bot changes only itself.
 - Do not edit live team state or DSH files behind a running host, and do not bypass an approval.
 - Never treat another Bot's "done" sentence as acceptance: a matching check or inspected evidence decides.
 - Group work stays in the group. Being a member of a group is not the same as being its admin.
@@ -67,7 +67,7 @@ These are the rules already in force; this skill adds none.
 
 Availability depends on your catalog: a skill shortlist hides profile skills it does not name. `anbot-overview` is always available.
 
-- `anbot-leading` — Main Bots only: run a line of work through the six lead steps.
+- `anbot-leading` — Lead Bots only: run a line of work through the six lead steps.
 - `anbot-coordination` — plan and hand off work to live team Bots, then verify the evidence they return.
 - `anbot-workflow-authoring` — write or revise a workflow script or saved definition.
 - `anbot-code-review`, `anbot-debugging`, `anbot-ui-review`, `anbot-assets` — review, reproduce and repair, interface checks, and Anbot visual assets.
