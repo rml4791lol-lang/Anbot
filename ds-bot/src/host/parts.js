@@ -3237,10 +3237,12 @@ export function install(rt) {
     const task = (bot?.tasks ?? []).find(item => item?.id === taskId)
     if (task === undefined) throw Object.assign(new Error('Unknown task'), { code: 'bot/not-found' })
     // The ticket the task works on: its six-state report and, while it is open, the
-    // evidence its attempt left.
-    const work = task.workId === undefined ? undefined : rt.resolveWork?.(task.workId)?.work ?? rt.closedWorkOf?.(task.workId)
+    // evidence its attempt left. A foreground move binds by `workId`; a Bot-to-Bot
+    // hand-off task binds by the exchange that opened its work.
+    const ticketId = task.workId ?? task.exchangeId
+    const work = ticketId === undefined ? undefined : rt.resolveWork?.(ticketId)?.work ?? rt.closedWorkOf?.(ticketId)
     const ticket = work === undefined ? {} : {
-      report: rt.workReportOf?.(task.workId),
+      report: rt.workReportOf?.(ticketId),
       ...(Array.isArray(work.evidence) ? { evidence: evidenceRowsOf(work) } : {}),
     }
     const parts = [

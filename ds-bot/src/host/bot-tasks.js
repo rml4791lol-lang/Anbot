@@ -780,8 +780,13 @@ export function install(rt) {
   }
 
   // A task that works on a ticket carries that ticket's six-state report: live while
-  // the ticket is open, the one it closed with after.
-  const ticketReportOf = (task) => (task?.workId === undefined ? undefined : rt.workReportOf?.(task.workId))
+  // the ticket is open, the one it closed with after. A foreground move binds by
+  // `workId`; a Bot-to-Bot hand-off task binds by the exchange that opened its work.
+  const taskTicketId = (task) => task?.workId ?? task?.exchangeId
+  const ticketReportOf = (task) => {
+    const id = taskTicketId(task)
+    return id === undefined ? undefined : rt.workReportOf?.(id)
+  }
 
   const taskViewOf = (bot) => tasksOf(bot).map((task) => {
     const report = ticketReportOf(task)

@@ -233,6 +233,17 @@ test('the task list carries a ticket’s report: live while open, kept once clos
   assert.deepEqual(shown.map(row => [row.id, row.report?.state]), [['task-done', 'progress'], ['task-old', 'ready'], ['task-plain', undefined]])
 })
 
+test('a Bot-to-Bot task binds its ticket by the exchange that opened its work', async (t) => {
+  const host = await startTicketHost(t, { state: seededTasks() })
+  host.rt.state.bots.coder.tasks = [{ id: 'task-exchange', title: 'Check', status: 'completed', sessionId: 'coder-exchange', exchangeId: 'work-ready', startedAt: 3, endedAt: 6 }]
+  const row = host.rt.taskViewOf(host.rt.state.bots.coder).find(item => item.id === 'task-exchange')
+  assert.equal(row.report.state, 'ready')
+  assert.deepEqual(row.report.evidenceIds, ['ev:tool-result:coder:c1'])
+  const page = await host.rt.taskPage('coder', 'task-exchange')
+  assert.equal(page.report.state, 'ready')
+  assert.deepEqual(page.evidence, [{ id: 'ev:tool-result:coder:c1', at: 5, summary: 'green', source: 'tool-result' }])
+})
+
 test('the task page carries the ticket’s report and the evidence its attempt left', async (t) => {
   const host = await startTicketHost(t, { state: seededTasks() })
   host.rt.state.bots.coder.tasks = [{ id: 'task-coder', title: 'Check', status: 'completed', sessionId: 'coder-task', workId: 'work-ready', startedAt: 3, endedAt: 6 }]
