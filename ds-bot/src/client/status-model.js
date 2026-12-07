@@ -245,18 +245,19 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
     if (event.type === 'step/start' && Number.isInteger(event.data?.step) && !stepOrder.has(event.data.step)) stepOrder.set(event.data.step, event.seq ?? event.time ?? 0)
   }
 
-  const stepRows = turn.steps.map((step) => {
+  const stepRows = turn.steps.flatMap((step) => {
     const seed = `${turn.n}.${step.n}`
+    const order = stepOrder.get(step.n) ?? 0
     if (step.calls.length === 0) {
       // A step that speaks and does not act: while its text streams in, it is the reply.
       const going = !step.done
       const writing = step.text !== '' || (going && streaming === 'text')
-      return {
+      return [{
         id: seed, step: step.n, kind: 'think', ran: false, verify: false, mono: false, note: null, title: null,
-        thought: step.thinking, action: writing ? 'reply' : 'think', order: stepOrder.get(step.n) ?? 0, exit: null,
+        thought: step.thinking, action: writing ? 'reply' : 'think', order, exit: null,
         state: stateOf(going), at: step.start ?? null, end: going ? null : step.end ?? null,
         say: said(pick(writing ? SAY.reply : SAY.think, seed)), outcome: cut(going),
-      }
+      }]
     }
     const calls = step.calls.map(call => callOf(call, findBot, self))
     const ends = step.calls.map(call => endOf(call, results.get(call.callId)?.meta, settled))
@@ -275,16 +276,24 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
     if (ends.length === 1) outcome = ends[0].outcome
     else if (!going) outcome = said(failed ? '{count} things, {failed} failed' : '{count} things all done', failed ? { count: calls.length, failed: ends.filter(end => end.failed).length } : { count: calls.length })
     if (outcome === null) outcome = cut(going)
-    return {
+    const action = {
       id: seed, step: step.n, kind, say, outcome,
       ran: one?.ran === true, verify: one?.verify === true, mono: one?.mono === true,
       note: one?.note ?? null, title: one?.title ?? null,
-      thought: step.thinking, action: one?.action ?? null, order: stepOrder.get(step.n) ?? 0,
+      thought: step.thinking, action: one?.action ?? null, order,
       exit: ends.find(end => end.exit !== null && end.exit !== undefined)?.exit ?? null,
       state: going ? stateOf(true) : failed ? 'fail' : 'done',
       at: starts.length > 0 ? Math.min(...starts) : step.start ?? null,
       end: going ? null : finishes.length > 0 ? Math.max(...finishes) : step.end ?? null,
     }
+    // A thought that led to the call is its own row above it, as the owner's list shows it.
+    if (step.thinking === '') return [action]
+    return [{
+      id: `${seed}.thought`, step: step.n, kind: 'think', action: 'think', thought: step.thinking,
+      ran: false, verify: false, mono: false, note: null, title: null, exit: null,
+      order: order - 0.1, state: 'done', at: step.start ?? null, end: action.end,
+      say: said(pick(SAY.think, `${seed}.thought`)), outcome: null,
+    }, action]
   })
 
   // Context the turn had injected between steps is one row each, named by its own source
@@ -323,8 +332,11 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
 export function summaryOf(status) {
   const { rows, state, partial } = status
   const time = mmss((status.endAt ?? 0) - (status.startAt ?? 0))
-  if (state === 'stopped') return partial ? said(SUMMARY.stoppedPartial, { time }) : said(SUMMARY.stopped, { n: rows.length, time })
-  if (state === 'failed') return partial ? said(SUMMARY.failedPartial, { time }) : said(SUMMARY.failed, { n: rows.length, time })
+  // The step the turn stopped or failed at, not the number of rows: a step can have a thought
+  // row and an action row.
+  const n = rows.reduce((last, row) => Math.max(last, row.step ?? 0), 0)
+  if (state === 'stopped') return partial ? said(SUMMARY.stoppedPartial, { time }) : said(SUMMARY.stopped, { n, time })
+  if (state === 'failed') return partial ? said(SUMMARY.failedPartial, { time }) : said(SUMMARY.failed, { n, time })
   if (state !== 'done') return null
   const parts = []
   for (const [kind, forms] of [['look', SUMMARY.counts.look], ['change', SUMMARY.counts.change]]) {

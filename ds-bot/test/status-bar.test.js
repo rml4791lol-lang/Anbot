@@ -243,7 +243,9 @@ test('while a turn runs the bar is open above the reply, one row a step, each sa
   assert.equal(textOf(root.querySelector('.bt-status-title')), 'Kai is working')
   assert.equal(textOf(root.querySelector('.bt-status-count')), '2 steps')
 
-  const [read, run] = rows()
+  const [thought, read, run] = rows()
+  // The reasoning that led to the read is its own row above it.
+  assert.deepEqual([thought.dataset.kind, thought.dataset.say], ['think', 'Thought · 先看一眼说明'])
   // read notes.md, and "Read 4 lines" from the result's own "(End of file - total 4 lines)".
   assert.deepEqual([read.dataset.kind, read.dataset.state, read.dataset.step], ['look', 'done', '1'])
   assert.deepEqual([read.dataset.action, read.querySelector('.bt-status-detail').dataset.detail, read.querySelector('.bt-status-cat').textContent], ['read', 'notes.md', 'Reading'])
@@ -280,7 +282,7 @@ test('Collapse folds the bar into one line that says what is going on now; the l
 
   await view.click(bar().querySelector('.bt-status-bar'))
   assert.ok(await view.waitFor(() => fold() === '0'), 'it unfolds again')
-  assert.equal(rows().length, 3)
+  assert.equal(rows().length, 4, 'the thought row, the read, the failed run and the edit')
   assert.equal(bar().querySelector('.bt-status-body').hasAttribute('inert'), false)
   await view.unmount()
 })
@@ -297,8 +299,8 @@ test('when the turn ends the bar folds by itself into a summary and stays above 
   assert.equal(textOf(bar().querySelector('.bt-status-clock')), '0:03')
   assert.equal(bar().querySelector('.bt-status-bg'), null, 'nothing to move to the background once the turn is over')
   assert.ok(inSeat(), 'the summary line reads above the reply')
-  assert.equal(rows().length, 5, 'the steps are all still there under the fold')
-  assert.deepEqual([textOf(rows()[1].querySelector('.bt-status-res')), rows()[1].querySelector('.bt-status-res').dataset.no], ['Exit code 1', ''])
+  assert.equal(rows().length, 6, 'the thought row and the steps are all still there under the fold')
+  assert.deepEqual([textOf(rows()[2].querySelector('.bt-status-res')), rows()[2].querySelector('.bt-status-res').dataset.no], ['Exit code 1', ''])
   assert.deepEqual([...bar().querySelectorAll('.bt-star')].map(dot => dot.dataset.state), ['done', 'fail', 'done', 'done', 'done'])
   assert.deepEqual(cleared, ['s1'], "the host's live notes end with the run, as before")
   // Opened again, the finished turn says how long it took.
@@ -316,7 +318,7 @@ test('a failed turn says at which step it failed', async () => {
   assert.ok(await view.waitFor(() => bar()?.dataset.state === 'failed' && fold() === '1'))
   assert.equal(textOf(bar().querySelector('.bt-status-title')), 'Failed')
   assert.equal(nowText(), 'Failed at step 2 · 0:01')
-  const failed = rows()[1]
+  const failed = rows()[2]
   assert.equal(failed.dataset.state, 'fail')
   assert.deepEqual([textOf(failed.querySelector('.bt-status-res')), failed.querySelector('.bt-status-res').dataset.no], ['Failed', ''])
   await view.unmount()
@@ -332,7 +334,7 @@ test('a stopped turn says at which step it stopped, and that step says so', asyn
   // The person unfolds to see where it stopped.
   await view.click(bar().querySelector('.bt-status-bar'))
   assert.ok(await view.waitFor(() => fold() === '0'))
-  const stopped = rows()[1]
+  const stopped = rows()[2]
   assert.equal(stopped.dataset.state, 'stop')
   assert.match(stopped.dataset.say, /^Stopped here · /)
   assert.equal(textOf(stopped.querySelector('.bt-status-res')), 'Finished steps are kept')
@@ -444,7 +446,7 @@ test('a window that starts inside the turn claims no count', async () => {
   assert.equal(bar().dataset.state, 'running')
   assert.equal(bar().dataset.partial, '1')
   assert.equal(bar().querySelector('.bt-status-count'), null)
-  assert.equal(rows().length, 3)
+  assert.equal(rows().length, 4)
   await view.unmount()
 })
 
@@ -491,6 +493,7 @@ test('a narrow column drops the background action, then the count, then the cloc
   assert.match(STATUS_BAR_CSS, /\.bt-status\{[^}]*container:bt-status\/inline-size/)
   assert.match(STATUS_BAR_CSS, /@container bt-status \(max-width:380px\)\{\.bt-status-bg\{display:none\}\}/)
   assert.match(STATUS_BAR_CSS, /@container bt-status \(max-width:320px\)\{\.bt-status-count\{display:none\}\}/)
+  assert.match(STATUS_BAR_CSS, /@container bt-status \(max-width:280px\)\{\.bt-status-cat,\.bt-status-sep\{display:none\}\}/)
   assert.match(STATUS_BAR_CSS, /@container bt-status \(max-width:240px\)\{\.bt-status-act\{display:none\}\.bt-status-clock\{display:none\}\}/)
 })
 

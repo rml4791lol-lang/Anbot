@@ -15,7 +15,7 @@ export function SparkIcon({ size = 18, outline = false, className = 'bt-spark' }
 }
 
 export const STAR_CLUSTER_CSS = `
-.bt-stars{position:relative;flex:none;width:40px;height:30px}
+.bt-stars{position:relative;display:block;flex:none;width:40px;height:30px}
 .bt-star{position:absolute;left:var(--x);top:var(--y);width:7px;height:7px;fill:currentColor;animation:bt-star-ignite ${SPRING_POP.duration}ms ${SPRING_POP.easing} backwards}
 .bt-star-g{transform-origin:50% 50%;animation:bt-star-twinkle 2400ms ease-in-out infinite;animation-delay:calc(var(--p) * 190ms)}
 .bt-star[data-state="run"] .bt-star-g{animation-name:bt-star-twinkle-run}

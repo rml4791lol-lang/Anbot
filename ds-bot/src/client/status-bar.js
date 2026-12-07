@@ -89,7 +89,8 @@ export const STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;ga
 .bt-status-bar:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
 .bt-status:is([data-fold="1"],[data-line]) .bt-status-open{opacity:0;pointer-events:none}
 .bt-status:is([data-fold="1"],[data-line]) .bt-status-bar{opacity:1;pointer-events:auto}
-.bt-status-open>.bt-mark,.bt-status-bar>.bt-mark,.bt-status-bar>.bt-stars{flex:none}
+.bt-status-open>.bt-mark,.bt-status-bar>.bt-mark,.bt-status-bar>.bt-stars,.bt-status-stars{flex:none;line-height:0}
+.bt-status-stars{display:block}
 .bt-status-title{flex:0 1 auto;min-width:0;font-size:13px;line-height:18px;font-weight:500;color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-status-count,.bt-status-clock,.bt-status-dur{flex:none;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-status-open>.bt-status-clock{margin-left:auto}
@@ -122,6 +123,8 @@ export const STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;ga
 .bt-status-res[data-warn]{color:var(--bt-warn)}
 @container bt-status (max-width:380px){.bt-status-bg{display:none}}
 @container bt-status (max-width:320px){.bt-status-count{display:none}}
+/* Too narrow for a kind's name: the icon still says what kind it is. */
+@container bt-status (max-width:280px){.bt-status-cat,.bt-status-sep{display:none}}
 @container bt-status (max-width:240px){.bt-status-act{display:none}.bt-status-clock{display:none}}
 @keyframes bt-status-in{from{translate:0 6px;scale:.98}}
 @keyframes bt-status-row-in{from{translate:0 6px}}
@@ -291,7 +294,17 @@ export function placeSeat(seat, flow, turn) {
   return true
 }
 
-const starsOf = rows => rows.map(row => ({ id: row.id, kind: row.kind, state: row.state }))
+// One star a step: a thought and the call it led to share a step, so the call's row is drawn
+// when there is one. Context injections are not work and leave no star.
+const starsOf = (rows) => {
+  const steps = new Map()
+  for (const row of rows) {
+    if (row.kind === 'context') continue
+    const kept = steps.get(row.step)
+    if (kept === undefined || (kept.kind === 'think' && row.kind !== 'think')) steps.set(row.step, row)
+  }
+  return [...steps.values()].map(row => ({ id: row.id, kind: row.kind, state: row.state }))
+}
 const stepsText = status => t(status.count === 1 ? STATUS_TEXT.oneStep : STATUS_TEXT.steps, { count: status.count })
 const summaryText = summary => (summary === null ? null : summary.parts ? summary.parts.map(plainOf).join(t(', ')) : plainOf(summary))
 

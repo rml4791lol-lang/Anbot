@@ -48515,12 +48515,13 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
   for (const event of own) {
     if (event.type === "step/start" && Number.isInteger(event.data?.step) && !stepOrder.has(event.data.step)) stepOrder.set(event.data.step, event.seq ?? event.time ?? 0);
   }
-  const stepRows2 = turn.steps.map((step) => {
+  const stepRows2 = turn.steps.flatMap((step) => {
     const seed = `${turn.n}.${step.n}`;
+    const order = stepOrder.get(step.n) ?? 0;
     if (step.calls.length === 0) {
       const going2 = !step.done;
       const writing = step.text !== "" || going2 && streaming === "text";
-      return {
+      return [{
         id: seed,
         step: step.n,
         kind: "think",
@@ -48531,14 +48532,14 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
         title: null,
         thought: step.thinking,
         action: writing ? "reply" : "think",
-        order: stepOrder.get(step.n) ?? 0,
+        order,
         exit: null,
         state: stateOf2(going2),
         at: step.start ?? null,
         end: going2 ? null : step.end ?? null,
         say: said(pick(writing ? SAY.reply : SAY.think, seed)),
         outcome: cut(going2)
-      };
+      }];
     }
     const calls = step.calls.map((call2) => callOf(call2, findBot, self));
     const ends = step.calls.map((call2) => endOf(call2, results.get(call2.callId)?.meta, settled));
@@ -48554,7 +48555,7 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
     if (ends.length === 1) outcome = ends[0].outcome;
     else if (!going) outcome = said(failed ? "{count} things, {failed} failed" : "{count} things all done", failed ? { count: calls.length, failed: ends.filter((end) => end.failed).length } : { count: calls.length });
     if (outcome === null) outcome = cut(going);
-    return {
+    const action = {
       id: seed,
       step: step.n,
       kind,
@@ -48567,12 +48568,32 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
       title: one?.title ?? null,
       thought: step.thinking,
       action: one?.action ?? null,
-      order: stepOrder.get(step.n) ?? 0,
+      order,
       exit: ends.find((end) => end.exit !== null && end.exit !== void 0)?.exit ?? null,
       state: going ? stateOf2(true) : failed ? "fail" : "done",
       at: starts.length > 0 ? Math.min(...starts) : step.start ?? null,
       end: going ? null : finishes.length > 0 ? Math.max(...finishes) : step.end ?? null
     };
+    if (step.thinking === "") return [action];
+    return [{
+      id: `${seed}.thought`,
+      step: step.n,
+      kind: "think",
+      action: "think",
+      thought: step.thinking,
+      ran: false,
+      verify: false,
+      mono: false,
+      note: null,
+      title: null,
+      exit: null,
+      order: order - 0.1,
+      state: "done",
+      at: step.start ?? null,
+      end: action.end,
+      say: said(pick(SAY.think, `${seed}.thought`)),
+      outcome: null
+    }, action];
   });
   const contextRows = own.filter((event) => event.type === "user/message" && typeof event.data?.source?.kind === "string").filter((event) => event.data.source.kind !== "user").map((event) => {
     const kind = event.data.source.kind;
@@ -48614,8 +48635,9 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
 function summaryOf(status) {
   const { rows: rows2, state, partial } = status;
   const time = mmss((status.endAt ?? 0) - (status.startAt ?? 0));
-  if (state === "stopped") return partial ? said(SUMMARY.stoppedPartial, { time }) : said(SUMMARY.stopped, { n: rows2.length, time });
-  if (state === "failed") return partial ? said(SUMMARY.failedPartial, { time }) : said(SUMMARY.failed, { n: rows2.length, time });
+  const n = rows2.reduce((last, row) => Math.max(last, row.step ?? 0), 0);
+  if (state === "stopped") return partial ? said(SUMMARY.stoppedPartial, { time }) : said(SUMMARY.stopped, { n, time });
+  if (state === "failed") return partial ? said(SUMMARY.failedPartial, { time }) : said(SUMMARY.failed, { n, time });
   if (state !== "done") return null;
   const parts = [];
   for (const [kind, forms] of [["look", SUMMARY.counts.look], ["change", SUMMARY.counts.change]]) {
@@ -48643,7 +48665,7 @@ function SparkIcon({ size = 18, outline = false, className = "bt-spark" }) {
   return (0, import_react49.createElement)("svg", { className, width: size, height: size, viewBox: "0 0 24 24", fill: outline ? "none" : "currentColor", stroke: outline ? "currentColor" : "none", strokeWidth: 1.7, "aria-hidden": true }, (0, import_react49.createElement)("path", { d: STAR2 }));
 }
 var STAR_CLUSTER_CSS = `
-.bt-stars{position:relative;flex:none;width:40px;height:30px}
+.bt-stars{position:relative;display:block;flex:none;width:40px;height:30px}
 .bt-star{position:absolute;left:var(--x);top:var(--y);width:7px;height:7px;fill:currentColor;animation:bt-star-ignite ${SPRING_POP.duration}ms ${SPRING_POP.easing} backwards}
 .bt-star-g{transform-origin:50% 50%;animation:bt-star-twinkle 2400ms ease-in-out infinite;animation-delay:calc(var(--p) * 190ms)}
 .bt-star[data-state="run"] .bt-star-g{animation-name:bt-star-twinkle-run}
@@ -48745,7 +48767,8 @@ var STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min
 .bt-status-bar:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
 .bt-status:is([data-fold="1"],[data-line]) .bt-status-open{opacity:0;pointer-events:none}
 .bt-status:is([data-fold="1"],[data-line]) .bt-status-bar{opacity:1;pointer-events:auto}
-.bt-status-open>.bt-mark,.bt-status-bar>.bt-mark,.bt-status-bar>.bt-stars{flex:none}
+.bt-status-open>.bt-mark,.bt-status-bar>.bt-mark,.bt-status-bar>.bt-stars,.bt-status-stars{flex:none;line-height:0}
+.bt-status-stars{display:block}
 .bt-status-title{flex:0 1 auto;min-width:0;font-size:13px;line-height:18px;font-weight:500;color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-status-count,.bt-status-clock,.bt-status-dur{flex:none;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-status-open>.bt-status-clock{margin-left:auto}
@@ -48778,6 +48801,8 @@ var STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min
 .bt-status-res[data-warn]{color:var(--bt-warn)}
 @container bt-status (max-width:380px){.bt-status-bg{display:none}}
 @container bt-status (max-width:320px){.bt-status-count{display:none}}
+/* Too narrow for a kind's name: the icon still says what kind it is. */
+@container bt-status (max-width:280px){.bt-status-cat,.bt-status-sep{display:none}}
 @container bt-status (max-width:240px){.bt-status-act{display:none}.bt-status-clock{display:none}}
 @keyframes bt-status-in{from{translate:0 6px;scale:.98}}
 @keyframes bt-status-row-in{from{translate:0 6px}}
@@ -48952,7 +48977,15 @@ function placeSeat(seat, flow, turn) {
   anchor.after(seat);
   return true;
 }
-var starsOf = (rows2) => rows2.map((row) => ({ id: row.id, kind: row.kind, state: row.state }));
+var starsOf = (rows2) => {
+  const steps = /* @__PURE__ */ new Map();
+  for (const row of rows2) {
+    if (row.kind === "context") continue;
+    const kept = steps.get(row.step);
+    if (kept === void 0 || kept.kind === "think" && row.kind !== "think") steps.set(row.step, row);
+  }
+  return [...steps.values()].map((row) => ({ id: row.id, kind: row.kind, state: row.state }));
+};
 var stepsText2 = (status) => t(status.count === 1 ? STATUS_TEXT.oneStep : STATUS_TEXT.steps, { count: status.count });
 var summaryText = (summary) => summary === null ? null : summary.parts ? summary.parts.map(plainOf).join(t(", ")) : plainOf(summary);
 function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, actions }) {

@@ -65,38 +65,41 @@ test('each row says what the call really is, read from the tool name and its arg
   const status = turnStatusOf(whole())
   assert.deepEqual([status.state, status.turn, status.partial, status.count, status.worked], ['done', 9, false, 5, true])
   const rows = status.rows
-  assert.deepEqual(rows.map(row => [row.kind, row.state]), [['look', 'done'], ['check', 'fail'], ['change', 'done'], ['check', 'done'], ['think', 'done']])
+  assert.deepEqual(rows.map(row => [row.kind, row.state]), [['think', 'done'], ['look', 'done'], ['check', 'fail'], ['change', 'done'], ['check', 'done'], ['think', 'done']])
+  // The thought that led to the read is its own row, then the read itself.
+  assert.ok(SAY.think.includes(rows[0].say.key))
+  assert.equal(rows[0].thought, '先看一眼说明')
 
   // read notes.md, and "Read 4 lines" from the result's own "(End of file - total 4 lines)".
-  assert.equal(rows[0].say.params.target, 'notes.md')
-  assert.ok(SAY.read.includes(rows[0].say.key), rows[0].say.key)
-  assert.match(text(rows[0].say, zh), /notes\.md/)
-  assert.deepEqual([rows[0].outcome.key, rows[0].outcome.params], ['Read {count} lines', { count: '4' }])
+  assert.equal(rows[1].say.params.target, 'notes.md')
+  assert.ok(SAY.read.includes(rows[1].say.key), rows[1].say.key)
+  assert.match(text(rows[1].say, zh), /notes\.md/)
+  assert.deepEqual([rows[1].outcome.key, rows[1].outcome.params], ['Read {count} lines', { count: '4' }])
 
   // node --test greet.test.mjs: the command is the fact, the model's description rides along.
-  assert.equal(rows[1].say.params.target, TEST)
-  assert.ok(SAY.run.includes(rows[1].say.key))
-  assert.equal(rows[1].note, 'Run the greeting tests')
-  assert.equal(rows[1].outcome.key, 'Failed · {line}')
-  assert.match(text(rows[1].outcome), /greet names the person/)
+  assert.equal(rows[2].say.params.target, TEST)
+  assert.ok(SAY.run.includes(rows[2].say.key))
+  assert.equal(rows[2].note, 'Run the greeting tests')
+  assert.equal(rows[2].outcome.key, 'Failed · {line}')
+  assert.match(text(rows[2].outcome), /greet names the person/)
 
   // edit greet.mjs: +1 −1, counted from the result's own diffs.
-  assert.equal(rows[2].say.params.target, 'greet.mjs')
-  assert.ok(SAY.edit.includes(rows[2].say.key))
-  assert.deepEqual([rows[2].outcome.key, rows[2].outcome.params], ['+{added} −{removed}', { added: 1, removed: 1 }])
+  assert.equal(rows[3].say.params.target, 'greet.mjs')
+  assert.ok(SAY.edit.includes(rows[3].say.key))
+  assert.deepEqual([rows[3].outcome.key, rows[3].outcome.params], ['+{added} −{removed}', { added: 1, removed: 1 }])
 
   // The second run passed; its result says "1 passed".
-  assert.equal(rows[3].outcome.key, '{passed} passed')
+  assert.equal(rows[4].outcome.key, '{passed} passed')
   // The reply is the turn's last row: a thought, not an action.
-  assert.ok(SAY.reply.includes(rows[4].say.key))
+  assert.ok(SAY.reply.includes(rows[5].say.key))
 })
 
 test('while a call runs its row is running, with the clock from the call and no result yet', () => {
   fresh()
   const rows = rowsOf([...started(), ...readNotes(1000), ev('step/start', { turn: 9, step: 2 }, 1100), ...call('c3', 'bash', { command: TEST, description: 'Run the greeting tests' }, 1400, 9, 2)])
-  assert.equal(rows.length, 2)
-  assert.deepEqual([rows[1].kind, rows[1].state, rows[1].outcome, rows[1].at, rows[1].end], ['check', 'run', null, T + 1400, null])
-  assert.equal(rows[0].end, T + 1020)
+  assert.equal(rows.length, 3)
+  assert.deepEqual([rows[2].kind, rows[2].state, rows[2].outcome, rows[2].at, rows[2].end], ['check', 'run', null, T + 1400, null])
+  assert.equal(rows[1].end, T + 1020)
   // Every row has an id of its own, so the list can keep each one's place.
   assert.equal(new Set(rows.map(row => row.id)).size, rows.length)
 })
@@ -121,12 +124,13 @@ test('a step that only speaks is one thought: the reply counts as a step, as on 
   const events = [...started(), ...readNotes(1000), ...reply(1100, 2, '好了。'), ...reply(1300, 3, '收到：background job bash-1 finished'), ended({ kind: 'completed' }, 1700)]
   const status = turnStatusOf(events)
   assert.deepEqual(status.rows.map(row => [row.kind, row.state, row.at, row.end]), [
+    ['think', 'done', T + 10, T + 1020],
     ['look', 'done', T + 1000, T + 1020],
     ['think', 'done', T + 1100, T + 1460],
     ['think', 'done', T + 1300, T + 1660],
   ])
-  // One row a step, and the header counts the same steps the star map does.
-  assert.deepEqual([status.rows.length, status.count, status.worked], [3, 3, true])
+  // One action row a step, and the header counts the same steps the star map does.
+  assert.deepEqual([status.rows.length, status.count, status.worked], [4, 3, true])
 })
 
 test('a turn that only talks did no work, so it leaves no line behind', () => {
@@ -229,14 +233,14 @@ test('a turn stopped by the user marks the row where it stopped', () => {
   assert.deepEqual([last.state, last.outcome], ['stop', { key: 'Stopped here', params: {} }])
   assert.deepEqual(summaryOf(status), { key: 'Stopped at step {n} · {time}', params: { n: 3, time: '0:02' } })
   // The rows before it keep what they really came to.
-  assert.deepEqual(status.rows.map(row => row.state), ['done', 'fail', 'stop'])
+  assert.deepEqual(status.rows.map(row => row.state), ['done', 'done', 'fail', 'stop'])
 })
 
 test('a turn that fails says where it failed, without inventing a result', () => {
   fresh()
   const status = turnStatusOf([...started(), ...readNotes(1000), ev('step/start', { turn: 9, step: 2 }, 1100), ended({ kind: 'error', error: { code: 'AUTH' } }, 2600)])
   assert.equal(status.state, 'failed')
-  assert.deepEqual([status.rows.length, status.rows.at(-1).state, status.rows.at(-1).outcome], [2, 'fail', null])
+  assert.deepEqual([status.rows.length, status.rows.at(-1).state, status.rows.at(-1).outcome], [3, 'fail', null])
   assert.deepEqual(summaryOf(status), { key: 'Failed at step {n} · {time}', params: { n: 2, time: '0:02' } })
 })
 
