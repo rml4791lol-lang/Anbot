@@ -171,6 +171,30 @@ var JA = {
   "Collapse run": "実行を折りたたむ",
   "Confirm stop": "停止を確定",
   "Dismiss run": "表示しない",
+  // Resume, questions and holes of a run
+  "Resumed from step {n}": "ステップ {n} から再開",
+  "Resumed from an earlier run": "以前の実行から再開",
+  "Continued as a new run": "新しい実行として継続",
+  "Reused": "再利用",
+  "Questions and holes": "質問と穴",
+  "Waiting at hole “{name}”": "穴「{name}」で待機中",
+  "Waiting for the Bot: question from {label}": "Bot の回答待ち：{label} からの質問",
+  "Waiting for the Bot: a question": "Bot の回答待ち：質問",
+  "Waiting for the Bot": "Bot の回答待ち",
+  "Hole": "穴",
+  "Hole “{name}”": "穴「{name}」",
+  "Hole “{name}” in {run}": "{run} の穴「{name}」",
+  "{label} asks in {run}": "{run}：{label} が質問",
+  "A subagent asks in {run}": "{run}：サブエージェントが質問",
+  "A workflow needs its Bot": "ワークフローが Bot を待っています",
+  "a step": "あるステップ",
+  "Answered": "回答済み",
+  "No answer": "回答なし",
+  "Filled": "補完済み",
+  "Could not resume the workflow": "ワークフローを再開できませんでした",
+  "Resuming a workflow": "ワークフローを再開中",
+  "Answering a workflow question": "ワークフローの質問に回答中",
+  "Filling a workflow hole": "ワークフローの穴を補完中",
   "{count} phases": "{count} フェーズ",
   "{done}/{total} phases": "{done}/{total} フェーズ",
   "Phase {n} of {total}": "フェーズ {n}/{total}",
@@ -4201,6 +4225,30 @@ var KO = {
   "Collapse run": "실행 접기",
   "Confirm stop": "중지 확인",
   "Dismiss run": "표시 안 함",
+  // Resume, questions and holes of a run
+  "Resumed from step {n}": "{n}단계부터 재개",
+  "Resumed from an earlier run": "이전 실행에서 재개",
+  "Continued as a new run": "새 실행으로 계속됨",
+  "Reused": "재사용됨",
+  "Questions and holes": "질문과 빈틈",
+  "Waiting at hole “{name}”": "빈틈 “{name}”에서 대기 중",
+  "Waiting for the Bot: question from {label}": "Bot 응답 대기: {label}의 질문",
+  "Waiting for the Bot: a question": "Bot 응답 대기: 질문",
+  "Waiting for the Bot": "Bot 응답 대기",
+  "Hole": "빈틈",
+  "Hole “{name}”": "빈틈 “{name}”",
+  "Hole “{name}” in {run}": "{run}의 빈틈 “{name}”",
+  "{label} asks in {run}": "{run}: {label}의 질문",
+  "A subagent asks in {run}": "{run}: 하위 에이전트의 질문",
+  "A workflow needs its Bot": "워크플로가 Bot을 기다립니다",
+  "a step": "한 단계",
+  "Answered": "응답됨",
+  "No answer": "응답 없음",
+  "Filled": "채워짐",
+  "Could not resume the workflow": "워크플로를 재개하지 못했습니다",
+  "Resuming a workflow": "워크플로 재개 중",
+  "Answering a workflow question": "워크플로 질문에 응답 중",
+  "Filling a workflow hole": "워크플로 빈틈을 채우는 중",
   "{count} phases": "단계 {count}개",
   "{done}/{total} phases": "단계 {done}/{total}",
   "Phase {n} of {total}": "단계 {n}/{total}",
@@ -8276,6 +8324,30 @@ var ES = {
   "Collapse run": "Contraer la ejecución",
   "Confirm stop": "Confirmar detención",
   "Dismiss run": "No volver a mostrar",
+  // Resume, questions and holes of a run
+  "Resumed from step {n}": "Reanudado desde el paso {n}",
+  "Resumed from an earlier run": "Reanudado desde una ejecución anterior",
+  "Continued as a new run": "Continuado como una nueva ejecución",
+  "Reused": "Reutilizado",
+  "Questions and holes": "Preguntas y huecos",
+  "Waiting at hole “{name}”": "Esperando en el hueco «{name}»",
+  "Waiting for the Bot: question from {label}": "Esperando al Bot: pregunta de {label}",
+  "Waiting for the Bot: a question": "Esperando al Bot: una pregunta",
+  "Waiting for the Bot": "Esperando al Bot",
+  "Hole": "Hueco",
+  "Hole “{name}”": "Hueco «{name}»",
+  "Hole “{name}” in {run}": "Hueco «{name}» en {run}",
+  "{label} asks in {run}": "{label} pregunta en {run}",
+  "A subagent asks in {run}": "Un subagente pregunta en {run}",
+  "A workflow needs its Bot": "Un flujo de trabajo espera a su Bot",
+  "a step": "un paso",
+  "Answered": "Respondida",
+  "No answer": "Sin respuesta",
+  "Filled": "Rellenado",
+  "Could not resume the workflow": "No se pudo reanudar el flujo de trabajo",
+  "Resuming a workflow": "Reanudando un flujo de trabajo",
+  "Answering a workflow question": "Respondiendo a una pregunta del flujo de trabajo",
+  "Filling a workflow hole": "Rellenando un hueco del flujo de trabajo",
   "{count} phases": "{count} fases",
   "{done}/{total} phases": "{done}/{total} fases",
   "Phase {n} of {total}": "Fase {n} de {total}",
@@ -12351,6 +12423,30 @@ var FR = {
   "Collapse run": "Replier l’exécution",
   "Confirm stop": "Confirmer l’arrêt",
   "Dismiss run": "Ne plus afficher",
+  // Resume, questions and holes of a run
+  "Resumed from step {n}": "Repris à l’étape {n}",
+  "Resumed from an earlier run": "Repris depuis une exécution précédente",
+  "Continued as a new run": "Poursuivi dans une nouvelle exécution",
+  "Reused": "Réutilisé",
+  "Questions and holes": "Questions et trous",
+  "Waiting at hole “{name}”": "En attente au trou « {name} »",
+  "Waiting for the Bot: question from {label}": "En attente du Bot : question de {label}",
+  "Waiting for the Bot: a question": "En attente du Bot : une question",
+  "Waiting for the Bot": "En attente du Bot",
+  "Hole": "Trou",
+  "Hole “{name}”": "Trou « {name} »",
+  "Hole “{name}” in {run}": "Trou « {name} » dans {run}",
+  "{label} asks in {run}": "{label} demande dans {run}",
+  "A subagent asks in {run}": "Un sous-agent demande dans {run}",
+  "A workflow needs its Bot": "Un workflow attend son Bot",
+  "a step": "une étape",
+  "Answered": "Répondu",
+  "No answer": "Sans réponse",
+  "Filled": "Comblé",
+  "Could not resume the workflow": "Impossible de reprendre le workflow",
+  "Resuming a workflow": "Reprise d’un workflow",
+  "Answering a workflow question": "Réponse à une question du workflow",
+  "Filling a workflow hole": "Comblement d’un trou du workflow",
   "{count} phases": "{count} phases",
   "{done}/{total} phases": "{done}/{total} phases",
   "Phase {n} of {total}": "Phase {n} sur {total}",
@@ -16381,6 +16477,30 @@ var DE = {
   "Collapse run": "Lauf einklappen",
   "Confirm stop": "Stopp bestätigen",
   "Dismiss run": "Nicht mehr zeigen",
+  // Resume, questions and holes of a run
+  "Resumed from step {n}": "Ab Schritt {n} fortgesetzt",
+  "Resumed from an earlier run": "Von einem früheren Lauf fortgesetzt",
+  "Continued as a new run": "Als neuer Lauf fortgesetzt",
+  "Reused": "Wiederverwendet",
+  "Questions and holes": "Fragen und Lücken",
+  "Waiting at hole “{name}”": "Wartet an Lücke „{name}“",
+  "Waiting for the Bot: question from {label}": "Wartet auf den Bot: Frage von {label}",
+  "Waiting for the Bot: a question": "Wartet auf den Bot: eine Frage",
+  "Waiting for the Bot": "Wartet auf den Bot",
+  "Hole": "Lücke",
+  "Hole “{name}”": "Lücke „{name}“",
+  "Hole “{name}” in {run}": "Lücke „{name}“ in {run}",
+  "{label} asks in {run}": "{label} fragt in {run}",
+  "A subagent asks in {run}": "Ein Subagent fragt in {run}",
+  "A workflow needs its Bot": "Ein Workflow wartet auf seinen Bot",
+  "a step": "ein Schritt",
+  "Answered": "Beantwortet",
+  "No answer": "Keine Antwort",
+  "Filled": "Gefüllt",
+  "Could not resume the workflow": "Workflow konnte nicht fortgesetzt werden",
+  "Resuming a workflow": "Workflow wird fortgesetzt",
+  "Answering a workflow question": "Workflow-Frage wird beantwortet",
+  "Filling a workflow hole": "Workflow-Lücke wird gefüllt",
   "{count} phases": "{count} Phasen",
   "{done}/{total} phases": "{done}/{total} Phasen",
   "Phase {n} of {total}": "Phase {n} von {total}",
@@ -20459,6 +20579,30 @@ var ZH = {
   "Collapse run": "收起运行",
   "Confirm stop": "确认停止",
   "Dismiss run": "不再提示",
+  // Resume, questions and holes of a run (workflow-run.js, workflow-panel.js)
+  "Resumed from step {n}": "从第 {n} 步续跑",
+  "Resumed from an earlier run": "从更早的一次运行续跑",
+  "Continued as a new run": "已续跑到新的运行",
+  "Reused": "复用",
+  "Questions and holes": "提问与洞",
+  "Waiting at hole “{name}”": "停在洞「{name}」上",
+  "Waiting for the Bot: question from {label}": "等 Bot 回答子代理 {label} 的问题",
+  "Waiting for the Bot: a question": "等 Bot 回答",
+  "Waiting for the Bot": "等 Bot 处理",
+  "Hole": "洞",
+  "Hole “{name}”": "洞「{name}」",
+  "Hole “{name}” in {run}": "{run} 的洞「{name}」",
+  "{label} asks in {run}": "{run}：子代理 {label} 提问",
+  "A subagent asks in {run}": "{run}：子代理提问",
+  "A workflow needs its Bot": "工作流在等它的 Bot",
+  "a step": "某一步",
+  "Answered": "已回答",
+  "No answer": "没有回答",
+  "Filled": "已补写",
+  "Could not resume the workflow": "工作流没能续跑",
+  "Resuming a workflow": "正在续跑工作流",
+  "Answering a workflow question": "正在回答工作流的问题",
+  "Filling a workflow hole": "正在补写工作流的一步",
   "{count} phases": "{count} 个阶段",
   "{done}/{total} phases": "{done}/{total} 阶段",
   "Phase {n} of {total}": "第 {n}/{total} 阶段",
@@ -36703,7 +36847,23 @@ function reasonLabel(run2) {
   if (run2?.reason === "stopped" || run2?.status === "cancelled") return t("Stopped by the user");
   return "";
 }
+function resumeNote(run2) {
+  if (Number.isSafeInteger(run2?.resumedStep) && run2.resumedStep > 0) return t("Resumed from step {n}", { n: run2.resumedStep });
+  if (typeof run2?.resumedFrom === "string" && run2.resumedFrom !== "") return t("Resumed from an earlier run");
+  if (typeof run2?.resumedTo === "string" && run2.resumedTo !== "") return t("Continued as a new run");
+  return "";
+}
+function waitNote(run2) {
+  const hole = (run2?.holes ?? []).find((entry) => entry.state === "waiting");
+  if (hole !== void 0) return t("Waiting at hole “{name}”", { name: hole.name });
+  const question = (run2?.questions ?? []).find((entry) => entry.state === "waiting");
+  if (question !== void 0) {
+    return typeof question.label === "string" && question.label !== "" ? t("Waiting for the Bot: question from {label}", { label: question.label }) : t("Waiting for the Bot: a question");
+  }
+  return "";
+}
 function memberNote(member) {
+  if (member.reused === true) return t("Reused");
   if (member.state === "completed") return member.ms > 0 && member.ms < 1e3 ? t("<1s") : elapsedLabel(member.ms ?? 0);
   if (member.state === "running") return t("Now");
   return t(member.state === "failed" ? "Failed" : member.state === "cancelled" ? "Cancelled" : "Interrupted");
@@ -36806,10 +36966,13 @@ var Dot = ({ tone }) => (0, import_react25.createElement)("i", { className: "bt-
 function runNote(run2) {
   const phases = run2.phases ?? [];
   if (run2.status === "running") {
+    const wait = waitNote(run2);
+    if (wait !== "") return wait;
     const current2 = run2.phase && run2.phase.total > 0 ? phases[run2.phase.index] : void 0;
     return current2 ? `${current2.title} · ${t("Phase {n} of {total}", { n: run2.phase.index + 1, total: run2.phase.total })}` : t("Workflow running");
   }
   if (run2.status === "interrupted" || run2.status === "cancelled") {
+    if (typeof run2.resumedTo === "string" && run2.resumedTo !== "") return t("Continued as a new run");
     const brokeOff = phases.find((phase) => phase.state === "interrupted");
     return [brokeOff ? t("Interrupted in “{title}”", { title: brokeOff.title }) : "", reasonLabel(run2)].filter(Boolean).join(" · ");
   }
@@ -36831,6 +36994,35 @@ var runMeta = (run2) => {
     ...run2.tokens === void 0 ? [] : [t("{count} tokens", { count: fmtCount(run2.tokens) })]
   ].join(" · ");
 };
+function WorkflowAskCard({ ask, sessionId, actions = {} }) {
+  const data = ask !== null && typeof ask === "object" ? ask : {};
+  if (Object.keys(data).length === 0) return (0, import_react25.createElement)("div", { className: "bt-event" }, t("A workflow needs its Bot"));
+  const hole = data.kind === "hole";
+  const runName = typeof data.runName === "string" && data.runName !== "" ? data.runName : t("Workflow");
+  const label2 = typeof data.label === "string" && data.label !== "" ? data.label : void 0;
+  const title = hole ? t("Hole “{name}” in {run}", { name: typeof data.name === "string" && data.name !== "" ? data.name : t("a step"), run: runName }) : label2 !== void 0 ? t("{label} asks in {run}", { label: label2, run: runName }) : t("A subagent asks in {run}", { run: runName });
+  const body = hole ? data.prompt : data.question;
+  const evidence = hole ? void 0 : data.evidence;
+  return (0, import_react25.createElement)(
+    "div",
+    { className: "bt-wask", "data-kind": hole ? "hole" : "question" },
+    (0, import_react25.createElement)(
+      "div",
+      { className: "bt-wask-h" },
+      (0, import_react25.createElement)("span", { className: "bt-wask-ico" }, (0, import_react25.createElement)(WorkflowIcon)),
+      (0, import_react25.createElement)("span", { className: "bt-wask-title", title }, title),
+      hole || label2 === void 0 ? null : (0, import_react25.createElement)("span", { className: "bt-wask-mark" }, (0, import_react25.createElement)(BotMark, { look: memberLook(label2, void 0), size: 16 }))
+    ),
+    typeof body === "string" && body !== "" ? (0, import_react25.createElement)("p", { className: "bt-wask-q" }, body) : null,
+    typeof evidence === "string" && evidence !== "" ? (0, import_react25.createElement)("p", { className: "bt-wask-e" }, evidence) : null,
+    (0, import_react25.createElement)(
+      "div",
+      { className: "bt-wask-f" },
+      (0, import_react25.createElement)("span", { className: "bt-wask-s" }, t("Waiting for the Bot")),
+      actions.openRun !== void 0 && typeof data.runId === "string" ? (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openRun(data.runId, sessionId) }, t("Open run details")) : null
+    )
+  );
+}
 function Artifacts({ run: run2 }) {
   const files = run2.artifacts ?? [];
   if (files.length === 0) return (0, import_react25.createElement)("span", { className: "bt-run-empty" }, run2.status === "running" ? t("Files show once the run ends") : t("No files were produced"));
@@ -36859,12 +37051,13 @@ function StopButton({ run: run2, actions }) {
   }, armed ? t("Confirm stop") : (0, import_react25.createElement)(import_react25.Fragment, null, (0, import_react25.createElement)(StopIcon), t("Stop")));
 }
 function RunActions({ run: run2, actions }) {
+  const resume = run2.resumable?.ok === true && actions.workflowResume !== void 0 ? (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowResume(run2.id, run2.sessionId) }, t("Resume")) : null;
   const again = actions.workflowAgain === void 0 ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowAgain(run2.id, run2.sessionId) }, t("Run again"));
   if (run2.status === "completed") {
     return (0, import_react25.createElement)(import_react25.Fragment, null, actions.workflowSave === void 0 ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.workflowSave(run2.id, run2.sessionId) }, t("Save as workflow")), again);
   }
   if (run2.status === "failed" || run2.status === "interrupted" || run2.status === "cancelled") {
-    return (0, import_react25.createElement)(import_react25.Fragment, null, again, actions.dismissWorkflow === void 0 ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.dismissWorkflow(run2.id) }, t("Dismiss run")));
+    return (0, import_react25.createElement)(import_react25.Fragment, null, resume, again, actions.dismissWorkflow === void 0 ? null : (0, import_react25.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => void actions.dismissWorkflow(run2.id) }, t("Dismiss run")));
   }
   return null;
 }
@@ -36994,7 +37187,13 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
     { className: "bt-run-over" },
     onToggle === void 0 ? (0, import_react25.createElement)("div", { className: "bt-run-head bt-run-toggle" }, head(run2)) : (0, import_react25.createElement)("button", { type: "button", className: "bt-run-head bt-run-toggle", "aria-expanded": false, onClick: onToggle }, head(run2)),
     phases.length > 0 ? (0, import_react25.createElement)("div", { className: "bt-run-segs", "aria-hidden": true }, phases.map((phase, index) => (0, import_react25.createElement)("i", { key: index, "data-s": phase.state }))) : null,
-    (0, import_react25.createElement)("div", { className: "bt-run-meta" }, (0, import_react25.createElement)("span", { className: "bt-run-now", title: runNote(run2) }, runNote(run2)), run2.ms > 0 ? (0, import_react25.createElement)("span", { className: "bt-run-count" }, elapsedLabel(run2.ms)) : null),
+    (0, import_react25.createElement)(
+      "div",
+      { className: "bt-run-meta" },
+      resumeNote(run2) !== "" && typeof run2.resumedTo !== "string" ? (0, import_react25.createElement)("span", { className: "bt-run-tag" }, resumeNote(run2)) : null,
+      (0, import_react25.createElement)("span", { className: "bt-run-now", title: runNote(run2) }, runNote(run2)),
+      run2.ms > 0 ? (0, import_react25.createElement)("span", { className: "bt-run-count" }, elapsedLabel(run2.ms)) : null
+    ),
     canStop ? (0, import_react25.createElement)("div", { className: "bt-run-foot" }, (0, import_react25.createElement)("span", { className: "bt-run-empty" }, t("Workflow running in the background")), (0, import_react25.createElement)("div", { className: "bt-run-foot-acts" }, (0, import_react25.createElement)(StopButton, { run: run2, actions }))) : null
   );
   const live = phases.reduce((sum, phase) => sum + phase.members.filter((member) => member.state === "running").length, 0);
@@ -37007,6 +37206,7 @@ function RunCard({ run: run2, open: given, bot, actions = {}, narrow = false, on
       (0, import_react25.createElement)("span", { className: "bt-run-ico" }, (0, import_react25.createElement)(WorkflowIcon)),
       (0, import_react25.createElement)("span", { className: "bt-swim-state" }, (0, import_react25.createElement)(Dot, { tone: runTone(run2.status) }), runLabel(run2)),
       (0, import_react25.createElement)("span", { className: "bt-swim-name", title: run2.name }, run2.name || t("Workflow")),
+      resumeNote(run2) !== "" ? (0, import_react25.createElement)("span", { className: "bt-run-tag" }, resumeNote(run2)) : null,
       (0, import_react25.createElement)("span", { className: "bt-swim-meta" }, runMeta(run2)),
       (0, import_react25.createElement)(
         "div",
@@ -37263,6 +37463,7 @@ button.bt-run-toggle{cursor:pointer}
 .bt-run-segs i[data-s=failed]{background:var(--bt-danger)}
 .bt-run-segs i[data-s=interrupted]{background:color-mix(in srgb,var(--bt-ink) 18%,var(--bt-tag-bg))}
 .bt-run-meta{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:11px;line-height:16px;color:var(--bt-ink-2);min-width:0}
+.bt-run-tag{flex:none;display:inline-flex;align-items:center;max-width:45%;height:18px;padding:0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font-size:10px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-run-now{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-run-count{flex:none;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 .bt-run-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
@@ -37377,6 +37578,17 @@ file names wait for the panel, and below 480 the footer keeps its room for the b
 .bt-run-step{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px 0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font-size:11px;line-height:16px}
 .bt-run-step i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--bt-hover);color:var(--bt-ink-3);font-style:normal;font-size:10px;line-height:14px;text-align:center}
 .bt-run-script{margin:10px 0 0;max-height:260px;overflow:auto;padding:9px 10px;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-tag-bg);color:var(--bt-ink-2);font:400 11px/18px var(--bt-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+/* A workflow's question or hole, in the Bot's own chat. It reads like the run card, at the
+   size of a chat block: the run and the asker above, what waits below. */
+.bt-wask{max-width:100%;background:var(--bt-card);border:.5px solid var(--bt-line-2);border-radius:12px;box-shadow:var(--bt-card-shadow);padding:11px 13px 12px;color:var(--bt-ink);font-family:inherit;font-size:13px;line-height:18px;text-align:left}
+.bt-wask-h{display:flex;align-items:center;gap:8px;min-width:0}
+.bt-wask-ico{display:inline-flex;flex:none;width:18px;height:18px;color:var(--bt-ink-2)}
+.bt-wask-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:18px;font-weight:500}
+.bt-wask-mark{flex:none;display:inline-flex}
+.bt-wask-q{margin:8px 0 0;font-size:12px;line-height:18px;color:var(--bt-ink);overflow-wrap:anywhere}
+.bt-wask-e{margin:6px 0 0;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow-wrap:anywhere}
+.bt-wask-f{display:flex;align-items:center;gap:8px;margin-top:10px}
+.bt-wask-s{flex:1;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-lamp,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-sw-badge,
 body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-stp-node::after{animation:none}
@@ -42895,6 +43107,9 @@ function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnClock, us
       if (source.role === "report") {
         return (0, import_react41.createElement)(GroupEvent, { prefix: t("Replies from"), room: roster.roomsById[source.roomId], name: t("a group chat"), roster, actions });
       }
+      if (source.role === "question" || source.role === "hole") {
+        return (0, import_react41.createElement)(WorkflowAskCard, { ask: source.role === "hole" ? source.workflowHole : source.workflowQuestion, sessionId, actions });
+      }
       if (source.role === "resume" || source.resumed === true) return (0, import_react41.createElement)("div", { className: "bt-event" }, t("Picked up its work after a restart"));
       if (source.role === "retry" || source.retried === true) return (0, import_react41.createElement)("div", { className: "bt-event" }, t("Asked to make the tool call it wrote as text"));
       if (source.role === "continue") return (0, import_react41.createElement)("div", { className: "bt-event" }, t("Went on after the failed turn"));
@@ -43071,6 +43286,12 @@ function toolActivity(name, arg, findBot, self) {
     case "workflow":
     case "workflow_run":
       return { label: t("Running a workflow"), state: "working" };
+    case "workflow_resume":
+      return { label: t("Resuming a workflow"), state: "working" };
+    case "workflow_answer":
+      return { label: t("Answering a workflow question"), state: "sending" };
+    case "workflow_fill_hole":
+      return { label: t("Filling a workflow hole"), state: "working" };
     case "bot_remember":
     case "remember":
       return { label: t("Saving to memory"), state: "working" };
@@ -73298,7 +73519,7 @@ var copyText3 = async (text2) => {
   }
 };
 var nextFrame = (task) => typeof requestAnimationFrame === "function" ? requestAnimationFrame(task) : setTimeout(task, 0);
-var rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, typeof action === "function" && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowSave|workflowRunDefinition)$/.test(name) ? async (...args) => {
+var rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, typeof action === "function" && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowResume|workflowSave|workflowRunDefinition)$/.test(name) ? async (...args) => {
   try {
     return await action(...args);
   } finally {
@@ -73333,14 +73554,22 @@ function RunHead({ run: run2, controls, tools }) {
     ),
     (0, import_react113.createElement)("h2", { className: "bt-rp-title", title: run2.name }, run2.name || t("Workflow")),
     run2.description ? (0, import_react113.createElement)("p", { className: "bt-rp-desc" }, run2.description) : null,
+    resumeNote(run2) !== "" ? (0, import_react113.createElement)("p", { className: "bt-rp-resume" }, resumeNote(run2)) : null,
     (0, import_react113.createElement)("p", { className: "bt-rp-meta" }, [runFacts(run2), files > 0 ? t("{count} files", { count: files }) : ""].filter(Boolean).join(" · ")),
     controls || tools ? (0, import_react113.createElement)("div", { className: "bt-rp-actions" }, controls, tools ? (0, import_react113.createElement)("span", { className: "bt-rp-tools" }, tools) : null) : null
   );
 }
 function RunOutcome({ run: run2 }) {
   if (run2.status === "running") {
+    const wait = waitNote(run2);
     const lines = (run2.log ?? []).map((line) => line.text).filter(Boolean).slice(-3);
-    return lines.length === 0 ? null : sect(t("Progress"), ...lines.map((line, index) => (0, import_react113.createElement)("p", { key: index, className: "bt-rp-text" }, line)));
+    if (wait === "" && lines.length === 0) return null;
+    return (0, import_react113.createElement)(
+      import_react113.Fragment,
+      null,
+      wait === "" ? null : sect(t("Waiting"), (0, import_react113.createElement)("p", { className: "bt-rp-text" }, wait)),
+      lines.length === 0 ? null : sect(t("Progress"), ...lines.map((line, index) => (0, import_react113.createElement)("p", { key: index, className: "bt-rp-text" }, line)))
+    );
   }
   if (run2.status === "completed") return sect(t("Result"), (0, import_react113.createElement)("p", { className: "bt-rp-text" }, t("The run finished. Its result went back to the conversation.")));
   if (run2.status === "failed") {
@@ -73352,11 +73581,46 @@ function RunOutcome({ run: run2 }) {
     ));
   }
   const brokeOff = (run2.phases ?? []).find((phase) => phase.state === "interrupted");
+  const continued = typeof run2.resumedTo === "string" && run2.resumedTo !== "";
   return sect(t("Where it broke off"), (0, import_react113.createElement)(
     "p",
     { className: "bt-rp-text" },
-    [brokeOff ? t("Interrupted in “{title}”", { title: brokeOff.title }) : "", reasonLabel(run2)].filter(Boolean).join(" · ")
+    [continued ? t("Continued as a new run") : "", brokeOff ? t("Interrupted in “{title}”", { title: brokeOff.title }) : "", reasonLabel(run2)].filter(Boolean).join(" · ")
   ));
+}
+var ASK_WORD = { waiting: "Waiting", answered: "Answered", timeout: "No answer", cancelled: "Cancelled", filled: "Filled" };
+var askWord = (state) => t(ASK_WORD[state] ?? "Unknown status");
+function RunAsks({ run: run2 }) {
+  const holes2 = run2.holes ?? [];
+  const questions = run2.questions ?? [];
+  if (holes2.length === 0 && questions.length === 0) return null;
+  return sect(
+    t("Questions and holes"),
+    holes2.map((hole) => (0, import_react113.createElement)(
+      "div",
+      { key: `h:${hole.name}`, className: "bt-rp-ask", "data-s": hole.state },
+      (0, import_react113.createElement)(
+        "div",
+        { className: "bt-rp-ask-h" },
+        (0, import_react113.createElement)("span", { className: "bt-rp-ask-k" }, t("Hole “{name}”", { name: hole.name })),
+        (0, import_react113.createElement)("span", { className: "bt-rp-ask-s" }, askWord(hole.state))
+      ),
+      hole.prompt ? (0, import_react113.createElement)("p", { className: "bt-rp-text" }, hole.prompt) : null
+    )),
+    questions.map((question) => (0, import_react113.createElement)(
+      "div",
+      { key: `q:${question.questionId}`, className: "bt-rp-ask", "data-s": question.state },
+      (0, import_react113.createElement)(
+        "div",
+        { className: "bt-rp-ask-h" },
+        (0, import_react113.createElement)("span", { className: "bt-rp-ask-k" }, question.label || t("Subagent")),
+        (0, import_react113.createElement)("span", { className: "bt-rp-ask-s" }, askWord(question.state))
+      ),
+      (0, import_react113.createElement)("p", { className: "bt-rp-text" }, question.question),
+      question.evidence ? (0, import_react113.createElement)("p", { className: "bt-rp-text bt-rp-quiet" }, question.evidence) : null,
+      question.answer ? (0, import_react113.createElement)("p", { className: "bt-rp-text bt-rp-answer" }, question.answer) : null
+    ))
+  );
 }
 var URGENCY2 = { failed: 0, running: 1, interrupted: 2 };
 var byUrgency2 = (members) => [...members].sort((a, b) => (URGENCY2[a.state] ?? 3) - (URGENCY2[b.state] ?? 3));
@@ -73655,6 +73919,7 @@ function RunMonitor({ run: run2, bot, runs, actions }) {
       })
     ) : null,
     (0, import_react113.createElement)("div", { className: "bt-rm-cols" }, (0, import_react113.createElement)(PhaseColumns, { run: run2, bot })),
+    (0, import_react113.createElement)(RunAsks, { run: run2 }),
     (0, import_react113.createElement)(
       "div",
       { className: "bt-rm-foot" },
@@ -73688,7 +73953,13 @@ function RunDetail({ run: run2, bot, actions }) {
       "div",
       { className: "bt-rd-bar" },
       (0, import_react113.createElement)("span", { className: "bt-rp-status" }, (0, import_react113.createElement)(Dot3, { tone: runTone(run2.status) }), runLabel(run2)),
-      (0, import_react113.createElement)("div", { className: "bt-rd-id" }, (0, import_react113.createElement)("div", { className: "bt-rd-title", title: run2.name }, run2.name || t("Workflow")), (0, import_react113.createElement)("div", { className: "bt-rd-meta" }, runFacts(run2))),
+      (0, import_react113.createElement)(
+        "div",
+        { className: "bt-rd-id" },
+        (0, import_react113.createElement)("div", { className: "bt-rd-title", title: run2.name }, run2.name || t("Workflow")),
+        resumeNote(run2) !== "" ? (0, import_react113.createElement)("div", { className: "bt-rp-resume" }, resumeNote(run2)) : null,
+        (0, import_react113.createElement)("div", { className: "bt-rd-meta" }, runFacts(run2))
+      ),
       (0, import_react113.createElement)(
         "div",
         { className: "bt-rd-bar-acts" },
@@ -73773,7 +74044,7 @@ function RunDetail({ run: run2, bot, actions }) {
             );
           })
         ),
-        (0, import_react113.createElement)("div", { className: "bt-rd-outcome" }, (0, import_react113.createElement)(RunOutcome, { run: run2 }))
+        (0, import_react113.createElement)("div", { className: "bt-rd-outcome" }, (0, import_react113.createElement)(RunAsks, { run: run2 }), (0, import_react113.createElement)(RunOutcome, { run: run2 }))
       )
     ),
     (0, import_react113.createElement)(
@@ -73952,6 +74223,16 @@ var RUN_PANEL_CSS = `
 .bt-rp-text{margin:0;font-size:12px;line-height:18px;color:var(--bt-ink-2);overflow-wrap:anywhere}
 .bt-rp-text+.bt-rp-text{margin-top:2px}
 .bt-rp-bad{color:var(--bt-danger)}
+/* A run that continues another one says so under its title. */
+.bt-rp-resume{margin:5px 0 0;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
+/* A question or a hole: the name left, how it ended right, then what was asked. */
+.bt-rp-ask{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--bt-tag-bg)}
+.bt-rp-ask-h{display:flex;align-items:baseline;gap:8px;min-width:0}
+.bt-rp-ask-k{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:18px;font-weight:600}
+.bt-rp-ask-s{flex:none;font-size:10px;line-height:14px;color:var(--bt-ink-3)}
+.bt-rp-ask[data-s=waiting] .bt-rp-ask-s{color:var(--bt-accent)}
+.bt-rp-quiet{color:var(--bt-ink-3)}
+.bt-rp-answer{color:var(--bt-ink)}
 /* Phases as rows on a line; a row opens onto its subagents without a measured height. */
 .bt-rp-timeline{display:flex;flex-direction:column}
 .bt-rp-phase{position:relative;display:flex;flex-direction:column}
@@ -81910,6 +82191,19 @@ function apply(ctx) {
         return started;
       } catch (error) {
         actions.notice(error?.message || t("Could not start the workflow"));
+        return null;
+      }
+    },
+    // A run that stopped at a boundary continues from there (workflow-journal.js). The
+    // user's click starts it without the confirmation a model start gets.
+    workflowResume: async (runId, sessionId) => {
+      try {
+        const started = await call("workflow-run-resume", { runId, sessionId });
+        await pull();
+        if (started?.id) actions.followWorkflowRun(started);
+        return started;
+      } catch (error) {
+        actions.notice(error?.message || t("Could not resume the workflow"));
         return null;
       }
     },
