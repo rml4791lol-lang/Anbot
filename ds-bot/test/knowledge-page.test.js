@@ -10,7 +10,7 @@ const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { NotesView, KnowledgeView, layoutOf, dayOf, KIND_TEXT, SEARCH_DELAY } from './src/client/knowledge.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
+    contents: "export { NotesView, KnowledgeView, layoutOf, dayOf, KIND_TEXT, SEARCH_DELAY, KNOWLEDGE_CSS } from './src/client/knowledge.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -33,7 +33,7 @@ runInNewContext(outputFiles[0].text, {
   document: { body: {}, documentElement: { hasAttribute: () => false }, addEventListener() {}, removeEventListener() {}, querySelector: () => null },
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
-const { NotesView, layoutOf, dayOf, KIND_TEXT, SEARCH_DELAY, DICTIONARY } = pageModule.exports
+const { NotesView, layoutOf, dayOf, KIND_TEXT, SEARCH_DELAY, KNOWLEDGE_CSS, DICTIONARY } = pageModule.exports
 
 const walk = (node, match, out = []) => {
   if (Array.isArray(node)) { node.forEach(child => walk(child, match, out)); return out }
@@ -125,6 +125,33 @@ test('an open note shows its text under its row, read as Markdown', () => {
   // While the text is still being read nothing is shown under the row.
   const waiting = NotesView(props({ open: 'a1', bodyOf: () => undefined }))
   assert.equal(walk(waiting, node => classes(node).includes('bt-notes-text')).length, 0)
+})
+
+test('a note that opens with its own title draws the title once', () => {
+  const note = { ...notes[1], title: 'Dex and growth' }
+  const open = body => NotesView(props({ notes: [note], open: note.id, bodyOf: () => body }))
+  const markdown = (text) => {
+    const node = walk(open(text), node => node.props?.variant === 'compact' && typeof node.props.text === 'string')[0]
+    return node.props.text
+  }
+  assert.equal(markdown('# Dex and growth\n\nThe dex is a **panel**.'), 'The dex is a **panel**.')
+  // Another heading at the start stays, and the title further down is not the first line.
+  assert.equal(markdown('## Another heading\n\n# Dex and growth\n\nText.'), '## Another heading\n\n# Dex and growth\n\nText.')
+  // The heading is only dropped when it is this note's title.
+  assert.equal(markdown('# Memory and context\n\nText.'), '# Memory and context\n\nText.')
+})
+
+test('the code in a note takes its colours from the page variables', () => {
+  const { JSDOM } = createRequire(join(PLUGIN, 'dev/harness/package.json'))('jsdom')
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>')
+  const style = dom.window.document.createElement('style')
+  style.textContent = KNOWLEDGE_CSS
+  dom.window.document.head.append(style)
+  const rule = [...style.sheet.cssRules].find(rule => rule.selectorText === '.bt-notes-text')
+  assert.ok(rule, 'the read panel has its own style rule')
+  for (const name of ['--dsw-alias-markdown-code-block', '--dsw-alias-markdown-code-block-banner', '--dsw-alias-markdown-inline-code', '--dsw-alias-border-l1']) {
+    assert.match(rule.style.getPropertyValue(name), /^var\(--bt-[a-z0-9-]+\)$/, `${name} comes from a --bt-* variable`)
+  }
 })
 
 test('the empty states: nothing in the knowledge base yet, and no note that matches', () => {

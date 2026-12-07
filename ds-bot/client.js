@@ -61739,6 +61739,14 @@ function layoutOf2(root) {
     rows: root.querySelectorAll(".bt-notes-row").length
   };
 }
+function bodyWithoutTitle(title, body) {
+  if (typeof body !== "string") return body;
+  const end = body.indexOf("\n");
+  const first = (end === -1 ? body : body.slice(0, end)).trim();
+  const heading = /^#{1,6}\s+(.*?)(?:\s+#+)?$/.exec(first);
+  if (heading === null || typeof title !== "string" || heading[1].trim() !== title.trim()) return body;
+  return end === -1 ? "" : body.slice(end + 1).replace(/^\n/, "");
+}
 function NotesView({ notes, kinds = [], total = notes.length, loaded = false, failed = false, kind, onKind, query, onQuery, open, onOpen, bodyOf: bodyOf2, rootRef, rowsRef }) {
   const dot2 = (name, ink3) => (0, import_react79.createElement)("i", { className: "bt-notes-dot", "data-kind": name, "aria-hidden": true, ...ink3 === void 0 ? {} : { style: { background: ink3 } } });
   const rail = [{ kind: "all", label: t("All"), count: total }, ...kinds.map((item) => ({ kind: item.kind, label: t(KIND_TEXT[item.kind] ?? item.kind), count: item.count }))];
@@ -61779,7 +61787,7 @@ function NotesView({ notes, kinds = [], total = notes.length, loaded = false, fa
               (0, import_react79.createElement)("b", null, note.title),
               (0, import_react79.createElement)("span", { className: "bt-notes-meta" }, t("Anbot"), " · ", dayOf(note.updatedAt))
             ),
-            isOpen && body !== void 0 ? (0, import_react79.createElement)("div", { className: "bt-notes-text" }, body === null ? t("This note could not be read.") : (0, import_react79.createElement)(import_dsh_client_ui_primitives.MarkdownText, { text: body, labels: mdLabels(), variant: "compact" })) : null
+            isOpen && body !== void 0 ? (0, import_react79.createElement)("div", { className: "bt-notes-text" }, body === null ? t("This note could not be read.") : (0, import_react79.createElement)(import_dsh_client_ui_primitives.MarkdownText, { text: bodyWithoutTitle(note.title, body), labels: mdLabels(), variant: "compact" })) : null
           );
         }))
       )
@@ -61904,7 +61912,7 @@ var KNOWLEDGE_CSS = `
 .bt-notes-row b{min-width:0;flex:1;font-size:13px;line-height:18px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-notes-row[aria-expanded=true] b{font-weight:500}
 .bt-notes-meta{flex:none;color:var(--bt-ink-3);font-size:12px;line-height:16px;white-space:nowrap}
-.bt-notes-text{margin:0;padding:0 8px 10px 22px;color:var(--bt-ink-2);font-size:13px;line-height:20px}
+.bt-notes-text{margin:0;padding:0 8px 10px 22px;color:var(--bt-ink-2);font-size:13px;line-height:20px;--dsw-alias-markdown-code-block:var(--bt-hover);--dsw-alias-markdown-code-block-banner:var(--bt-active);--dsw-alias-markdown-inline-code:var(--bt-hover);--dsw-alias-border-l1:var(--bt-line)}
 .bt-notes-text [data-markdown-variant]{color:var(--bt-ink-2)}
 @media (max-width:1023px){.bt-notes{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px}.bt-notes-kinds{flex-direction:row;overflow-x:auto;overflow-y:hidden}.bt-notes-kinds button{flex:1 0 auto}}
 `;
