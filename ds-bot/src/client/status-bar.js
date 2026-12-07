@@ -50,14 +50,14 @@ function StepIcon({ row }) {
 // The kind name at the start of a row: the owner's list says what kind of step it is, then
 // the step's own short label.
 function categoryOf(row) {
-  if (row.kind === 'context') return STATUS_TEXT.context
-  if (row.kind === 'think') return STATUS_TEXT.thought
-  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, team: 'Working', use: 'Working' }
-  if (own[row.action] !== undefined) return own[row.action]
-  if (row.kind === 'look') return STATUS_TEXT.reading
-  if (row.kind === 'change') return STATUS_TEXT.writing
-  if (row.kind === 'check') return STATUS_TEXT.command
-  return 'Working'
+  if (row.kind === 'context') return { key: STATUS_TEXT.context }
+  if (row.kind === 'think') return { key: STATUS_TEXT.thought }
+  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, team: STATUS_TEXT.workingKind, use: STATUS_TEXT.workingKind }
+  if (own[row.action] !== undefined) return { key: own[row.action] }
+  if (row.kind === 'look') return { key: STATUS_TEXT.reading }
+  if (row.kind === 'change') return { key: STATUS_TEXT.writing }
+  if (row.kind === 'check') return { key: STATUS_TEXT.command }
+  return { key: STATUS_TEXT.workingKind }
 }
 
 // The short label a row shows after its kind. A command is named by what the model said it

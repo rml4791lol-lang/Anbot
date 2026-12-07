@@ -48701,6 +48701,7 @@ var STATUS_TEXT = {
   searching: "Searching",
   writing: "Writing",
   checking: "Checking",
+  workingKind: "Working",
   exitCode: "Exit code {code}"
 };
 var SUMMARY = {
@@ -48778,7 +48779,7 @@ function doingPhraseOf(doing, seed = "") {
   const own = (doing?.said || doing?.note)?.replace(/[\s.。…]+$/u, "");
   if (own) return { text: own };
   const name = String(doing?.tool ?? "");
-  const team = teamActivityOf(name, () => void 0, void 0);
+  const team = teamActivityOf(name, () => void 0, () => void 0);
   if (team !== void 0 && team !== null && team.relay !== true) return said(team.key, team.params);
   const place2 = placeOf(name, placeArgs(doing), fill3);
   const did = place2.did ?? "use";
@@ -49080,14 +49081,14 @@ function StepIcon({ row: row2 }) {
   return (0, import_react50.createElement)(Icon);
 }
 function categoryOf(row2) {
-  if (row2.kind === "context") return STATUS_TEXT.context;
-  if (row2.kind === "think") return STATUS_TEXT.thought;
-  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, team: "Working", use: "Working" };
-  if (own[row2.action] !== void 0) return own[row2.action];
-  if (row2.kind === "look") return STATUS_TEXT.reading;
-  if (row2.kind === "change") return STATUS_TEXT.writing;
-  if (row2.kind === "check") return STATUS_TEXT.command;
-  return "Working";
+  if (row2.kind === "context") return { key: STATUS_TEXT.context };
+  if (row2.kind === "think") return { key: STATUS_TEXT.thought };
+  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, team: STATUS_TEXT.workingKind, use: STATUS_TEXT.workingKind };
+  if (own[row2.action] !== void 0) return { key: own[row2.action] };
+  if (row2.kind === "look") return { key: STATUS_TEXT.reading };
+  if (row2.kind === "change") return { key: STATUS_TEXT.writing };
+  if (row2.kind === "check") return { key: STATUS_TEXT.command };
+  return { key: STATUS_TEXT.workingKind };
 }
 function detailOf(row2) {
   if (row2.kind === "context") return row2.context ?? "";

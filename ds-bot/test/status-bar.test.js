@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { afterEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { installLocale } from '../src/client/i18n.js'
 import { SAY } from '../src/client/status-model.js'
 import { checks } from '../scripts/style-debt.mjs'
 
@@ -130,6 +131,24 @@ const rows = () => [...document.querySelectorAll('.bt-status-row')]
 const fold = () => bar()?.dataset.fold
 const nowText = () => bar()?.querySelector('.bt-status-now')?.dataset.text
 const seat = () => document.querySelector('.bt-status-seat')
+
+// A locale service on one language, enough for `installLocale`: it registers DS Bot's
+// dictionaries and hands `t()` the active one.
+function localeOf(active) {
+  const dicts = new Map()
+  return {
+    register(ns, lang, dict) {
+      if (!dicts.has(ns)) dicts.set(ns, new Map())
+      dicts.get(ns).set(lang.toLowerCase(), dict)
+      return () => {}
+    },
+    bind: ns => (key, params) => {
+      const text = dicts.get(ns)?.get(active)?.[key] ?? key
+      return params ? text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : text
+    },
+    getLocale: () => ({ active, locales: [] }),
+  }
+}
 const inSeat = () => document.getElementById('process')?.nextElementSibling?.className === 'bt-status-seat'
 
 // A failed assertion can leave a mounted bar behind; its clock and observers would keep
@@ -260,6 +279,32 @@ test('while a turn runs the bar is open above the reply, one row a step, each sa
   assert.equal(root.querySelectorAll('.bt-star').length, 2)
   await view.unmount()
   assert.equal(seat(), null, 'the seat leaves with the bar')
+})
+
+test('the open list names each kind of step in the interface language', async () => {
+  const off = installLocale(localeOf('zh'))
+  try {
+    const { view } = await openBar([...underway(), ev('step/start', { turn: 9, step: 3 }, 1500), ...call('c9', 'delegate_work', { to: 'b2' }, 1510, 9, 3)])
+    assert.deepEqual(rows().map(row => textOf(row.querySelector('.bt-status-cat'))), ['思考', '读取', '运行命令', '进行中'])
+    assert.match(rows()[1].dataset.say, /^读取 · notes\.md/)
+    await view.unmount()
+  } finally {
+    off()
+  }
+})
+
+test('a member line says what it is doing when a teammate delegates before saying anything', async () => {
+  transcript()
+  const crew = [
+    { id: 'b1', name: 'Kai', color: 'gray' },
+    { id: 'b2', name: 'Nia', color: 'blue' },
+  ]
+  const it = world({ roster: { byId: { b1: crew[0], b2: crew[1] }, roomsById: { s1: room }, exchangeTurns: {}, prefs: {} } })
+  it.state.work.rooms = { r1: [{ botId: 'b2', since: Date.now() - 3000, tool: 'delegate_work' }] }
+  const view = await mount(it)
+  assert.ok(await view.waitFor(() => document.querySelectorAll('.bt-members .bt-status').length === 1), 'one line for the member')
+  assert.equal(document.querySelector('.bt-members .bt-status-now').dataset.text, 'Delegating to another Bot')
+  await view.unmount()
 })
 
 test('Collapse folds the bar into one line that says what is going on now; the line unfolds on click', async () => {

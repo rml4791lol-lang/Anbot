@@ -54,6 +54,7 @@ export const STATUS_TEXT = {
   searching: 'Searching',
   writing: 'Writing',
   checking: 'Checking',
+  workingKind: 'Working',
   exitCode: 'Exit code {code}',
 }
 export const SUMMARY = {
@@ -148,7 +149,7 @@ export function doingPhraseOf(doing, seed = '') {
   const own = (doing?.said || doing?.note)?.replace(/[\s.。…]+$/u, '')
   if (own) return { text: own }
   const name = String(doing?.tool ?? '')
-  const team = teamActivityOf(name, () => undefined, undefined)
+  const team = teamActivityOf(name, () => undefined, () => undefined)
   if (team !== undefined && team !== null && team.relay !== true) return said(team.key, team.params)
   const place = placeOf(name, placeArgs(doing), fill)
   const did = place.did ?? 'use'

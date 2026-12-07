@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DICTIONARY } from '../src/client/i18n.js'
-import { SAY, STATUS_TEXT, SUMMARY, durationOf, mmss, pick, summaryOf, turnStatusOf } from '../src/client/status-model.js'
+import { SAY, STATUS_TEXT, SUMMARY, doingPhraseOf, durationOf, mmss, pick, summaryOf, turnStatusOf } from '../src/client/status-model.js'
 
 // The status bar reads the session events the star map reads (star-trace.js), so the
 // fixtures have the shapes a real DSH Session writes, as read off the test bench.
@@ -266,6 +266,20 @@ test('every wording and every line of the status bar has all seven locales', () 
     }
   }
   assert.deepEqual(missing, [])
+})
+
+test('a member line for a team call without the model’s own words still says what it is doing', () => {
+  const fallback = {
+    delegate_work: 'Delegating to another Bot',
+    message_bot: 'Delegating to another Bot',
+    update_bot: 'Updating a Bot',
+    note_bot: 'Leaving a note',
+    stop_bot: 'Stopping another Bot',
+    cancel_work: 'Cancelling delegated work',
+  }
+  for (const [tool, key] of Object.entries(fallback)) {
+    assert.deepEqual(doingPhraseOf({ tool }), { key, params: {} }, `${tool} falls back to a neutral line`)
+  }
 })
 
 test('a context injection is a row of its own, where it arrived among the steps', () => {
