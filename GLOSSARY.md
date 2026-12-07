@@ -77,3 +77,5 @@
 | bot card | 专业 Bot 的卡片 | 点开一个专业 Bot 的主区整页：近况（在做的事、证据、技能、它说的话）和设置 | #96；`ds-bot/src/client/bot-card.js`；`botCardOf`（`ds-bot/src/host/routes.js`）；`bot-card` 接口（`ds-bot/src/host/channel.js`）；设计说明 §10「专业 Bot 的卡片」；原型 `docs/design/desktop-prototype/src/bot-card.js` |
 | status bar | 状态条 | 聊天里 Bot 干活时的一条：展开是每一步的真实动作和星，折起是一行（头像、星团、摘要、时间）；群聊里每个干活的成员一行 | #161；`ds-bot/src/client/status-bar.js`、`status-model.js`；`docs/dev/status-bar.md`；设计说明 `docs/plans/2026-12-06-status-bar.md` |
 | star cluster | 星团 | 状态条折起那行里放最近十二颗星的小格子（40×30）；动效可换 | #161；`ds-bot/src/client/star-cluster.js`；设计说明 `docs/plans/2026-12-06-status-bar.md` |
+| Bot proposal | 建 Bot 草案 | 用户对 Anbot 说的一句话，经 Anbot 整理成六件事后的一份待确认草稿；同意才建，拒绝什么都不建 | #98；`state.proposals`（`ds-bot/src/host/proposals.js`）；`propose_bot` / `revise_bot_proposal`；`proposal-agree` / `proposal-drop`（`ds-bot/src/host/channel.js`）；设计说明 §12.3。也写作（also seen as） draft、草案 |
+| draft card | 草案卡 | 聊天里画出的那张卡：一眼是六件事的要点，点开是前两单和岗位说明的其余部分；每一件能改，主动作同意，次要动作算了 | #98；`ds-bot/src/client/proposal-card.js`；设计说明 §12.3；原型 `docs/design/desktop-prototype/src/propose.js` |

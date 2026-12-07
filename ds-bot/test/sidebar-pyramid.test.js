@@ -285,6 +285,17 @@ test('compact rows carry a 26px avatar, a grade, a chain mark, and a note', () =
   assert.equal(walk(plain, node => classes(node).includes('bt-grade')).length, 0)
 })
 
+// #98 (design §12.3): a Bot that came from a draft and has no task yet is "New" in the column.
+test('a Bot built from a draft wears New beside its name', () => {
+  const { roster, ids } = team()
+  const props = rowProps(roster)
+  const fresh = BotRow({ ...props, bot: { ...ids.writer, isNew: true }, compact: true })
+  const [tag] = walk(fresh, node => classes(node).includes('bt-tag') && textOf(node) === 'New')
+  assert.ok(tag, 'the tag is drawn')
+  assert.match(walk(fresh, node => node.type === 'button')[0].props['aria-label'], /Writer, New/)
+  assert.equal(walk(BotRow({ ...props, bot: ids.writer, compact: true }), node => classes(node).includes('bt-tag')).length, 0)
+})
+
 test('hidden professional Bots are not drawn, counted, or archived unless they are open', () => {
   const anbot = { id: 'anbot', name: 'Anbot', createdAt: 1 }
   const chef = { id: 'chef', name: 'Chef', createdAt: 2 }

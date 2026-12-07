@@ -1881,6 +1881,12 @@ export function install(rt) {
     // A lead's own Goal is written in the lead's own chat only: not by a
     // professional Bot, not in a group or a background task.
     if (!rt.isLead?.(rt.selfOf(id)) || rt.groupOwners?.has(id) || rt.taskOwners?.has(id)) hidden.add('lead_goal')
+    // A Bot draft is Anbot's, written in its own chat with the user (proposals.js): not a
+    // lead's, not a group's, not a background task's.
+    if (rt.anbotOwnChat?.(id) !== true) {
+      hidden.add('propose_bot')
+      hidden.add('revise_bot_proposal')
+    }
     if (!s.hasPacks) {
       for (const name of CATALOG_PACK_TOOLS) hidden.add(name)
     }

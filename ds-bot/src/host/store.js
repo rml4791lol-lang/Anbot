@@ -13,6 +13,7 @@ import { isActiveTask } from './threads.js'
 import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from './local-agents/engines.js'
 import { sameSpec, validateSpec } from './bot-contract.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
+import { cleanProposals } from './proposals.js'
 import { normalizePlan } from './plan.js'
 import { ensureLeadSkill } from './lead-skills.js'
 import { normalizeAdvisor } from './advisor-config.js'
@@ -41,7 +42,7 @@ export function install(rt) {
   const { ctx, home, statePath } = rt
 
   /** @type {{version:1, workspaceId?:string, mainBotIds:string[], bots:Record<string,any>, privateArchives:any[], rooms:Record<string,any>, agents:Record<string,any>, sections:any[], capabilities:{items:Record<string,any>}, modules:Record<string,{on:boolean,bots:string[]}>, plan?:{id:string,since:number}, exchanges:any[], exchangeTurns:Record<string,number[]>, intents:Record<string,any>, intent:Record<string,any>, scheduleWorkflows:Record<string,any>, dexSeq?:number, revision:number}} */
-  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, modules: {}, exchanges: [], exchangeTurns: {}, intents: {}, intent: {}, scheduleWorkflows: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, prefs: {}, switching: {}, dexSeq: 0, revision: 0 }
+  const state = { version: 1, mainBotIds: [], bots: {}, privateArchives: [], rooms: {}, agents: {}, sections: [], capabilities: { items: {} }, plugins: { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }, modules: {}, exchanges: [], exchangeTurns: {}, intents: {}, intent: {}, scheduleWorkflows: {}, works: {}, closedWorks: {}, pairLoops: {}, workSeq: 0, requests: {}, questions: {}, views: {}, closedCards: {}, proposals: {}, prefs: {}, switching: {}, dexSeq: 0, revision: 0 }
 
   let loaded = null
   let storeReady = false
@@ -661,6 +662,11 @@ export function install(rt) {
     }
     if (state.views === null || typeof state.views !== 'object' || Array.isArray(state.views)) state.views = {}
     if (state.closedCards === null || typeof state.closedCards !== 'object' || Array.isArray(state.closedCards)) state.closedCards = {}
+    // Bot proposals (#98): a record is kept only whole, and never more than the newest
+    // ones; a draft still waiting for the user outlives a settled one.
+    const keptProposals = cleanProposals(state.proposals)
+    if (Object.keys(keptProposals).length !== Object.keys(state.proposals ?? {}).length) migrated = true
+    state.proposals = keptProposals
     // LEGACY: v0.3.2 kept closed dock views here, pinning them above the composer.
     if ('closedViews' in state) {
       delete state.closedViews

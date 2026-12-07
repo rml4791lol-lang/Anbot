@@ -77,7 +77,7 @@ export const ENGINE_TOOLS = ['workflow_resume', 'workflow_answer', 'workflow_fil
 // profile, `read_document` only while DeepSeek OCR is on, and ENGINE_TOOLS only
 // while their engine capability is on, so the list served to one session can be shorter.
 export const TEAM_TOOLS = [
-  'list_bots', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'update_bot', 'list_bot_models',
+  'list_bots', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'revise_bot_proposal', 'update_bot', 'list_bot_models',
   'create_group', 'update_group', 'delete_group', 'group_todo', 'post_to_group', 'ask_user', 'show_view', 'prepare_ds_bot_issue',
   'request_secret', 'list_secrets', 'group_relay', 'read_own_chat',
   'read_group_chat', 'read_inbox', 'update_team_board', 'bot_remember', 'bot_forget', 'bot_recall', 'record_project_change', 'read_browser', 'read_document',
@@ -102,7 +102,7 @@ export const isWorkTool = name => typeof name === 'string' && name !== '' && !NO
 // Slow team work tools such as read_browser, read_document, and task_start stay out
 // of this set so they still yield to the 15s grace timer like any other work tool.
 export const INSTANT_WORK_TOOLS = new Set([
-  'create_bot', 'update_bot', 'create_group', 'update_group', 'delete_group',
+  'create_bot', 'propose_bot', 'revise_bot_proposal', 'update_bot', 'create_group', 'update_group', 'delete_group',
   'group_todo', 'group_goal', 'group_task', 'ask_user', 'show_view',
   'prepare_ds_bot_issue', 'request_secret', 'request_connector',
   'save_capability', 'delete_capability', 'attach_capability', 'detach_capability',
@@ -121,7 +121,7 @@ export const isSilentTurnText = text => {
 // A turn that invokes any of these must never be auto-hidden as a silent turn.
 export const USER_UI_TOOLS = new Set([
   'show_view', 'ask_user', 'request_secret', 'request_connector',
-  'mail_send', 'browser_handoff', 'computer_handoff', 'present_file',
+  'mail_send', 'browser_handoff', 'computer_handoff', 'present_file', 'propose_bot',
 ])
 
 // Short wrap-up / acknowledgement / standby texts used to detect ACK-of-ACK ping-pong

@@ -37,6 +37,8 @@ export function teamActivityOf(name, arg, findBot, self) {
     case 'create_bot': return arg('name')
       ? { key: 'Creating {name}', params: { name: arg('name') }, state: 'sending' }
       : { key: 'Creating a Bot', params: {}, state: 'sending' }
+    case 'propose_bot': return { key: 'Drafting a new Bot', params: {}, state: 'working' }
+    case 'revise_bot_proposal': return { key: 'Updating the draft', params: {}, state: 'working' }
     case 'update_bot': {
       const who = findBot(arg('name')) ?? findBot(arg('bot')) ?? (arg('bot') ? undefined : self)
       return who?.name ? { key: 'Updating {name}', params: { name: who.name }, state: 'sending' }
