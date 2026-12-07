@@ -552,6 +552,21 @@ await step('a work declaring expected skills records the miss', async () => {
     ?? expect(row.outcome !== 'open', `the work did not settle (${row.outcome})`)
 })
 
+// The turn file behind that row (ledger/skills-<day>.jsonl): the miss above is a turn
+// that was offered the skill and did not load it. The work below is answered only after
+// the skill is loaded and its check has run, so the host judges that turn a pass.
+await step('the ledger file holds the missed turn and a turn that loaded the skill and passed', () => send(chief().id,
+  `调用 delegate_work {"to":"${botNamed('Coder').name}","goal":"加载技能 ${skillName} 跑 echo ok","expect_skills":["${skillName}"],"checks":[{"id":"smoke","kind":"command","command":"echo ok"}]}`), async () => {
+  const page = await api('skill-ledger-view', { botId: botNamed('Coder').id })
+  const missed = page.missedRows.find(row => row.expectSkills.includes(skillName))
+  const passed = page.rows.find(row => row.loaded.includes(skillName))
+  const skill = page.skills.find(item => item.name === skillName)
+  return expect(missed?.missed.includes(skillName), `no missed turn among ${page.turns}`)
+    ?? expect(missed.offered.includes(skillName) && missed.notOffered.length === 0, `the missed turn was not offered the skill (${JSON.stringify(missed.offered)})`)
+    ?? expect(passed?.outcome === 'pass' && passed.needed === 'yes' && passed.basis === 'rule' && passed.missed.length === 0, `the loaded turn reads ${JSON.stringify(passed)}`)
+    ?? expect(skill?.used === 1 && skill.missed === 1 && skill.samples === 1 && skill.successes === 1, `the skill line reads ${JSON.stringify(skill)}`)
+})
+
 await step('Chief runs a background task forked from its own chat and receives the report', async () => {
   await send(chief().id, '调用 task_start {"title":"后台冒烟","brief":"检查上下文并回报"}')
   const deadline = Date.now() + 25_000
@@ -851,6 +866,7 @@ const namedMeta = {
   name: 'smoke-named',
   description: 'Read two notes by name',
   whenToUse: 'When two notes need reading',
+  budget: 50_000,
   phases: SURVEY.meta.phases,
   params: { topics: { type: 'array', required: true } },
 }
@@ -884,6 +900,9 @@ await step('Chief runs the mounted workflow by name after the user confirms', as
   return expect(approval?.tool === 'workflow_run' && approval?.reason.includes('smoke-named'), `approval ${JSON.stringify(approval)}`)
     ?? expect(card?.name === 'smoke-named' && card?.description === namedMeta.description && card?.source === 'global' && card?.hash === namedMount?.hash, `card ${JSON.stringify(card)}`)
     ?? expect(JSON.stringify(card?.args) === JSON.stringify({ topics: ['alpha', 'beta'] }) && card?.params?.topics?.required === true, `card parameters ${JSON.stringify(card?.args)}`)
+    // The budget is on the definition, so the confirmation card and the run carry it.
+    ?? expect(card?.budget === namedMeta.budget && row?.budget === namedMeta.budget && view?.budget === namedMeta.budget, `budget ${card?.budget} / ${row?.budget} / ${view?.budget}`)
+    ?? expect(view?.used > 0 && view?.used === view?.tokens, `used ${view?.used} of ${view?.budget}, tokens ${view?.tokens}`)
     ?? expect(!rowsBefore.some(entry => entry.name === 'smoke-named'), 'a run was recorded before the user agreed')
     ?? expect(run?.status === 'completed', `the run did not complete: ${JSON.stringify(run)}`)
     ?? expect(shapeOf(view) === 'Read,done,2,2;Write,done,0,0', `phases ${shapeOf(view)}`)

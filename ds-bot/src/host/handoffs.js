@@ -655,10 +655,10 @@ export function install(rt) {
     // `failed`, `stopped` and their `reason` say how the worker's turn ended; they
     // shape the report below and are not a fact about the work above.
     const { worked: _worked, failed: _failed, stopped: _stopped, reason: _reason, by: _by, ...storedExtra } = extra ?? {}
-    rt.skillLedgerOutcome?.(id, extra.abandoned === true ? 'abandoned' : 'answered')
-    delete works()[id]
     const verification = extra.verification ?? work.verification
     const now = Date.now()
+    rt.skillLedgerOutcome?.(id, extra.abandoned === true ? 'abandoned' : 'answered', verification)
+    delete works()[id]
     logTask({
       kind: 'close', id, from: work.from, to: work.to, parent: work.parent, room: work.room,
       outcome: extra.abandoned === true ? 'abandoned' : 'answered', chars: text.length,
@@ -954,6 +954,8 @@ export function install(rt) {
         nextAction: 'Run the failed acceptance check and leave fresh executed evidence.',
       }
       delete work.held
+      // The turns of the attempt just sent back did not pass; the rework's own turns are judged apart.
+      rt.skillLedgerRework?.(id)
       const fromName = nameOf(work.from) ?? 'the Bot that asked'
       const reworkText = headOf(
         `[Acceptance check failed · attempt ${next.n} of ${maxReworks + 1}]\nThis work is still open; do not send it back to ${fromName} yet.\n\n${feedback}`,

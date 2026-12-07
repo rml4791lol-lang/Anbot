@@ -98,6 +98,35 @@ test('a Bot message hands work on with 转告 and takes its time with 慢慢做'
   assert.deepEqual([back.text, back.tools], ['Coder 交回了，我把结果交给 Chief。', []])
 })
 
+// A work whose request says 加载技能 makes the receiver load those skills with the skill
+// tool and, after 跑, run a shell command that stands as its acceptance evidence, before
+// it answers. The skill ledger steps of dev/smoke.mjs read what such a turn was offered
+// and loaded.
+test('a work that says 加载技能 is answered after the receiver loads the skills and runs the command', async (t) => {
+  const url = await startMock(t)
+  const tools = ['skill', 'bash', 'delegate_work']
+  const asked = '[Work #W3 from Chief]\n加载技能 smoke-guide, smoke-check 跑 echo ok\n\n[Acceptance]\n- c1 command: echo ok (exit 0)'
+  const first = await call(url, [{ role: 'user', content: asked }], tools)
+  assert.equal(first.text, '')
+  // The shell tool refuses a call without a description, as DS Bot's own does.
+  assert.deepEqual(first.tools.map(used => [used.name, used.input]), [
+    ['skill', { name: 'smoke-guide' }],
+    ['skill', { name: 'smoke-check' }],
+    ['bash', { command: 'echo ok', description: 'run the acceptance check' }],
+  ])
+  const messages = [{ role: 'user', content: asked }]
+  fold(messages, first)
+  const answer = await call(url, messages, tools)
+  assert.equal(answer.text, '好了。')
+
+  // Without 跑 only the skills are loaded.
+  const load = await call(url, [{ role: 'user', content: '[Message from Writer]\n加载技能 smoke-guide' }], tools)
+  assert.deepEqual(load.tools.map(used => [used.name, used.input]), [['skill', { name: 'smoke-guide' }]])
+  // A Bot that has no skill tool says so instead of pretending to load one.
+  const none = await call(url, [{ role: 'user', content: '[Work #W4 from Chief]\n加载技能 smoke-guide' }], ['bash'])
+  assert.equal(none.text, 'The tool skill is not in my tool list.')
+})
+
 // The think reply answers a user message that opens with 想想, 思考 or think, and
 // nothing else. A long prompt that embeds the repository instructions also says
 // "thinking"; workflow children must not answer as if the user had asked, or the smoke
