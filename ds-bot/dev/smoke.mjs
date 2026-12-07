@@ -6,6 +6,9 @@
 //
 //   CONTEXT_WINDOW=100000 CHECK_RATIO=0.45 dev/bench.sh smoke 3096 8796 reset && node dev/smoke.mjs smoke 3096
 //
+// The bench defaults to the Anbot workflow engine with the journal, resume, questions and
+// holes on; `ENGINE=ptc` keeps DSH's base engine and cannot run the workflow steps.
+//
 // `--out <file>` writes a normalized transcript (names instead of ids, sorted where the
 // order depends on timing), so two runs, before and after a refactor, can be diffed.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -166,6 +169,16 @@ const send = (sessionId, text) => api('send', { sessionId, text })
 const chief = () => botNamed('Chief')
 
 let models = []
+// The workflow steps exercise the engine's journal, resume, questions and holes, which
+// the base engine lacks. A bench started with ENGINE=ptc would fail them with messages
+// that read like product bugs, so say what is wrong before any step runs.
+const engine = (await api('workflow-engine')).engine
+const engineNeed = ['journal', 'resume', 'escalate', 'holes']
+if (engine?.name !== 'ds-bot/workflow-engine' || engineNeed.some(name => engine.capabilities?.[name] !== true)) {
+  const runs = engine === null ? 'no workflow engine' : `${engine.name} (${JSON.stringify(engine.capabilities)})`
+  console.error(`smoke: this bench runs ${runs}; start it with ENGINE=anbot (the default) to run the workflow steps`)
+  process.exit(2)
+}
 await step('bootstrap: Chief takes a model by itself and holds no greeting', () => api('state'), (value, calls) => {
   const current = state()
   const bots = Object.values(current.bots)
