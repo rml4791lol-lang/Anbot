@@ -55,7 +55,7 @@ const folderName = (value) => {
   const text = oneLine(value).replace(/[\\/]+$/u, '')
   return oneLine(text.split(/[\\/]/u).pop() ?? '')
 }
-const PATH_TOKEN = /(^|[\s"'`([{<:=,;|])((?:~(?:[\w.-]*)[\\/]|\/|[A-Za-z]:[\\/]|\.{1,2}[\\/])[^\s"'`<>()\[\]{},;|]*)/gu
+const PATH_TOKEN = /(^|[\s"'`([{<:=,;|])((?:~(?:[\w.-]*)[\\/]|\/|[A-Za-z]:[\\/]|\.{1,2}[\\/])[^\s"'`<>()[\]{},;|]*)/gu
 const safeText = value => oneLine(value).replace(PATH_TOKEN, (_match, before, path) => `${before}${folderName(path) || '[path]'}`)
 const shownText = (value, max) => clipped(safeText(value), max)
 const listNames = (value) => (Array.isArray(value) ? value.map(entry => safeText(entry?.name ?? entry)).filter(Boolean) : [])
