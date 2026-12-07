@@ -287,8 +287,10 @@ export class AnbotWorkflowRun {
     this.questionsByChild.set(childId, asked + 1)
     this.journal?.append('escalate', askedNow)
     this.observer.event?.('anbot-workflow/escalate', askedNow)
+    // The timeout is ref'd: it is the only thing that ends this wait when nothing else runs.
+    // Unref'd, a process whose last work is a waiting question resolves its event loop with
+    // the promise still pending, and the wait never settles (Node 22's test runner cancels it).
     timeout = setTimeout(() => { settle('timeout') }, this.asking.answerTimeoutMs)
-    timeout.unref?.()
     const onAbort = () => { settle('cancelled', undefined, new Error('The subagent task was cancelled while its question waited')) }
     offAbort = () => { signal?.removeEventListener('abort', onAbort) }
     if (signal?.aborted) onAbort()
