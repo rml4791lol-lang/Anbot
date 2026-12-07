@@ -6,11 +6,11 @@
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BotMark, RoomAvatar, toolState } from './mark.js'
-import { CheckIcon, CloseIcon } from './icons.js'
+import { DownloadIcon, PencilIcon, PersonIcon, PlugIcon, SearchIcon, TerminalIcon, TextIcon } from './icons.js'
 import { t } from './i18n.js'
-import { SPRING_POP, SPRING_SHAPE, reducedMotion } from './motion.js'
+import { SPRING_SHAPE, reducedMotion } from './motion.js'
 import { isHiddenTurn } from './text.js'
-import { SAY, STATUS_TEXT, doingPhraseOf, durationOf, lineOf, mmss, pick, summaryOf, toolKindOf, turnStatusOf } from './status-model.js'
+import { SAY, STATUS_TEXT, doingPhraseOf, lineOf, mmss, pick, summaryOf, toolKindOf, turnStatusOf } from './status-model.js'
 import { durableEventOf } from './star-trace.js'
 import { STAR_CLUSTER_CSS, SparkIcon, StarCluster } from './star-cluster.js'
 import { useRunningHost } from './chat-flow.js'
@@ -23,14 +23,55 @@ const HOLD_MS = { done: 700, stopped: 500, failed: 500 }
 const LEAVE_MS = 400
 // "Move to background" is offered once a turn has taken this long, as on the prototype.
 const BACKGROUND_AFTER_MS = 9000
+// The open list shows the latest few steps, as the owner's running-turn list does; the header
+// still counts the whole turn and the chip says how many rows sit above.
+const OPEN_ROWS = 6
 const EMPTY = turnStatusOf([])
 
-// What a step was, as the color of its star: the star map's own four kinds.
-const INK = { think: 'var(--bt-k-plan)', look: 'var(--bt-k-web)', change: 'var(--bt-k-agent)', check: 'var(--bt-k-command)' }
-const inkOf = row => (row.state === 'fail' ? 'var(--bt-k-red)' : row.state === 'stop' ? 'var(--bt-ink-3)' : INK[row.kind] ?? INK.think)
 // The same step as the Bot's own mark: thinking, looking something up, or working on it.
-const MARK = { think: 'thinking', look: 'searching', change: 'working', check: 'working' }
+const MARK = { think: 'thinking', context: 'thinking', look: 'searching', change: 'working', check: 'working' }
 const markStateOf = row => (row === null || row.state === 'done' || row.state === 'stop' ? 'idle' : row.state === 'fail' ? 'alert' : MARK[row.kind] ?? 'working')
+
+// A row's kind icon, as the owner's running-turn list draws it: a context injection goes in,
+// a thought is a star, a command is a terminal; reading, searching and writing keep their
+// own marks. Every icon comes from icons.js or star-cluster.js.
+const ICON = {
+  context: DownloadIcon, think: SparkIcon, reply: SparkIcon,
+  read: TextIcon, open: TextIcon, search: SearchIcon, find: SearchIcon,
+  edit: PencilIcon, write: PencilIcon, run: TerminalIcon,
+  team: PersonIcon, use: PlugIcon,
+}
+function StepIcon({ row }) {
+  if (row.kind === 'check' && row.action !== 'team') return h(TerminalIcon)
+  const Icon = ICON[row.action] ?? (row.kind === 'look' ? SearchIcon : row.kind === 'change' ? PencilIcon : PlugIcon)
+  return h(Icon)
+}
+
+// The kind name at the start of a row: the owner's list says what kind of step it is, then
+// the step's own short label.
+function categoryOf(row) {
+  if (row.kind === 'context') return STATUS_TEXT.context
+  if (row.kind === 'think') return STATUS_TEXT.thought
+  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, team: 'Working', use: 'Working' }
+  if (own[row.action] !== undefined) return own[row.action]
+  if (row.kind === 'look') return STATUS_TEXT.reading
+  if (row.kind === 'change') return STATUS_TEXT.writing
+  if (row.kind === 'check') return STATUS_TEXT.command
+  return 'Working'
+}
+
+// The short label a row shows after its kind. A command is named by what the model said it
+// was for; a file, search or page by what it touched; a thought by its own first line.
+function detailOf(row) {
+  if (row.kind === 'context') return row.context ?? ''
+  if (row.kind === 'think') {
+    const line = String(row.thought ?? '').split('\n').map(text => text.replace(/^[\s*_`#>-]+/, '').trim()).find(Boolean)
+    if (line) return line
+  }
+  if (row.note) return row.note
+  if (row.title) return row.title
+  return plainOf(row.say)
+}
 
 export const STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min-width:0;transition:opacity .16s ease}
 .bt-members[data-leaving]{opacity:0;pointer-events:none}
@@ -61,45 +102,36 @@ export const STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;ga
 .bt-status[data-fold="1"] .bt-status-body{grid-template-rows:0fr;opacity:0;pointer-events:none}
 .bt-status-clip{position:relative;min-height:0;overflow:hidden;border-radius:16px}
 .bt-status-more{position:absolute;top:4px;right:6px;z-index:2;padding:1px 8px;border-radius:999px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;pointer-events:none}
-.bt-status-list{position:relative;max-height:224px;overflow:hidden;scroll-behavior:smooth;scrollbar-width:none}
+.bt-status-list{position:relative;max-height:192px;overflow:hidden;scroll-behavior:smooth;scrollbar-width:none}
 .bt-status-list::-webkit-scrollbar{display:none}
 .bt-status-list[data-scrolled]{mask-image:linear-gradient(to bottom,transparent 0,#000 18px)}
-.bt-status-track{position:relative;margin:0;padding:0 6px 4px 0;list-style:none}
-.bt-status-thread{position:absolute;left:14.25px;top:16px;width:1.5px;height:0;border-radius:999px;background:linear-gradient(to bottom,color-mix(in srgb,var(--bt-ink) 15%,transparent),color-mix(in srgb,var(--k) 22%,color-mix(in srgb,var(--bt-ink) 15%,transparent)) calc(100% - 36px),color-mix(in srgb,var(--k) 70%,transparent));transition:height ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},background-color .22s ease}
-.bt-status-row{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;column-gap:6px;align-items:start;min-height:32px;padding:5px 6px 5px 0;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:opacity .16s ease,translate ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},scale ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
-.bt-status[data-gather] .bt-status-row{opacity:0;translate:0 -7px;scale:.96;transition-delay:calc(var(--i) * 12ms)}
-.bt-status-star{position:relative;z-index:1;justify-self:center;display:grid;place-items:center;width:18px;height:18px;margin-top:2px;color:var(--k)}
-.bt-status-halo{position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,var(--k) 0%,transparent 68%);opacity:0;filter:blur(3px)}
-.bt-status-star>.bt-spark{position:relative;z-index:1;transform-origin:50% 50%;transition:transform ${SPRING_POP.duration}ms ${SPRING_POP.easing},opacity .22s ease}
-.bt-status-row[data-state="run"] .bt-spark{animation:bt-status-ignite ${SPRING_POP.duration}ms ${SPRING_POP.easing} backwards}
-.bt-status-row[data-state="run"] .bt-status-halo{animation:bt-status-twinkle 2400ms ease-in-out ${SPRING_POP.duration}ms infinite}
-.bt-status-row:is([data-state="done"],[data-state="fail"]) .bt-spark{transform:scale(.72);opacity:.85}
-.bt-status-row[data-state="stop"] .bt-spark{transform:scale(.82)}
-.bt-status-tx{min-width:0;padding-top:4px}
-.bt-status-say{display:block;font-size:14px;line-height:22px;color:var(--bt-ink);transition:color .22s ease}
-.bt-status-row:not([data-state="run"]) .bt-status-say{color:var(--bt-ink-2)}
-.bt-status-say code{display:inline-block;max-width:100%;padding:0 5px;border-radius:4px;font:12.5px/18px var(--bt-mono);color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top;transition:color .22s ease,background-color .22s ease}
-.bt-status-row[data-state="run"] .bt-status-say code{color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent)}
-.bt-status-res{--k:var(--bt-k-command);display:flex;align-items:center;gap:5px;font-size:12px;line-height:18px;color:var(--bt-ink-3);animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards}
-.bt-status-res>svg{flex:none;width:13px;height:13px;color:var(--k)}
-.bt-status-res[data-no]{--k:var(--bt-k-red);color:var(--bt-ink-2)}
+.bt-status-track{position:relative;margin:0;padding:0 2px 2px 0;list-style:none}
+.bt-status-row{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:8px;align-items:center;min-height:30px;padding:4px 6px 4px 2px;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:opacity .16s ease,translate ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
+.bt-status[data-gather] .bt-status-row{opacity:0;translate:0 -6px;transition-delay:calc(var(--i) * 12ms)}
+.bt-status-icon{display:grid;place-items:center;width:16px;height:16px;color:var(--bt-ink-3)}
+.bt-status-icon svg{width:14px;height:14px}
+.bt-status-row[data-state="run"] .bt-status-icon{color:var(--bt-ink-2)}
+.bt-status-row[data-state="fail"] .bt-status-icon{color:var(--bt-k-red)}
+.bt-status-say{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:13px;line-height:20px;color:var(--bt-ink);white-space:nowrap;overflow:hidden}
+.bt-status-cat{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--bt-ink-3)}
+.bt-status-sep{flex:none;color:var(--bt-ink-3)}
+.bt-status-detail{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bt-ink-2)}
+.bt-status-row[data-state="run"] .bt-status-detail{color:var(--bt-ink)}
+.bt-status-res{flex:none;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards}
+.bt-status-res[data-no]{color:var(--bt-k-red)}
 .bt-status-res[data-warn]{color:var(--bt-warn)}
-.bt-status-dur{padding-top:6px}
 @container bt-status (max-width:380px){.bt-status-bg{display:none}}
 @container bt-status (max-width:320px){.bt-status-count{display:none}}
-@container bt-status (max-width:240px){.bt-status-act{display:none}.bt-status-clock,.bt-status-dur{display:none}}
+@container bt-status (max-width:240px){.bt-status-act{display:none}.bt-status-clock{display:none}}
 @keyframes bt-status-in{from{translate:0 6px;scale:.98}}
 @keyframes bt-status-row-in{from{translate:0 6px}}
-@keyframes bt-status-ignite{0%{transform:scale(0) rotate(-50deg);opacity:0}60%{transform:scale(1.5) rotate(10deg);opacity:1}100%{transform:none;opacity:1}}
-@keyframes bt-status-twinkle{0%,100%{opacity:.32;transform:scale(.9)}50%{opacity:.8;transform:scale(1.18)}}
-body[data-bt-motion=quiet] .bt-status-halo,body[data-bt-effects=reduced] :is(.bt-status-row .bt-spark,.bt-status-halo){animation:none}
+body[data-bt-motion=quiet] .bt-status-icon,body[data-bt-effects=reduced] .bt-status-icon{animation:none}
 body[data-bt-effects=off] :is(.bt-status,.bt-status *){animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){
 .bt-status{animation-name:bt-veil-in;transition:opacity .16s ease}
-.bt-status-head,.bt-status-thread{transition:height .16s ease}
+.bt-status-head{transition:height .16s ease}
 .bt-status-row,.bt-status-res{animation-name:bt-veil-in;transition:opacity .16s ease}
 .bt-status-body{transition:opacity .16s ease}
-.bt-status-row .bt-spark,.bt-status-halo{animation:none}
 }` + STAR_CLUSTER_CSS
 
 // A wording and its parts as plain text, in the interface language.
@@ -109,59 +141,35 @@ export function plainOf(part) {
   const params = Object.fromEntries(Object.entries(part.params ?? {}).map(([name, value]) => [name, plainOf(value)]))
   return t(part.key, params)
 }
-// The key a row's wording was made from, so the page can report what it says and mean.
-const keyOf = part => (typeof part === 'object' ? (part.params?.first !== undefined ? `${keyOf(part.params.first)} | ${keyOf(part.params.second)}` : part.key) : String(part))
-// The wording as it is drawn. Where it is written as code (a path, a command, a search), the
-// target sits in a `code` chip.
-function nodesOf(part, mono) {
-  if (typeof part !== 'object' || !mono) return [plainOf(part)]
-  const out = []
-  const template = t(part.key)
-  let last = 0
-  for (const match of template.matchAll(/\{(\w+)\}/g)) {
-    if (match.index > last) out.push(template.slice(last, match.index))
-    const value = part.params?.[match[1]]
-    if (value === undefined) out.push(match[0])
-    else if (typeof value === 'object') out.push(...nodesOf(value, mono))
-    else out.push(h('code', { key: `code-${match.index}` }, String(value)))
-    last = match.index + match[0].length
+// What came of a row, after its label: a failed command's exit code, a command's output count,
+// a changed file's lines. A thought or an injection says nothing here, and a running step is
+// still named by its label alone.
+function resultOf(row) {
+  if (row.kind === 'context' || row.kind === 'think' || row.state === 'run') return null
+  if (row.state === 'stop') return { text: t(STATUS_TEXT.kept) }
+  if (row.state === 'fail') {
+    if (typeof row.exit === 'number') return { text: t(STATUS_TEXT.exitCode, { code: row.exit }), no: true }
+    return { text: row.outcome ? plainOf(row.outcome) : t(STATUS_TEXT.failed), no: true }
   }
-  if (last < template.length) out.push(template.slice(last))
-  return out
+  return row.outcome ? { text: plainOf(row.outcome) } : null
 }
 
-// What a row says under its wording: how the step went, from its own result. A step that is
-// still going shows the note the model wrote for its command, or that nothing has come for two
-// minutes; one the stop cut off keeps what it finished.
-function resultOf(row, stalled) {
-  if (row.state === 'stop') return { part: { key: STATUS_TEXT.kept, params: {} }, ok: true }
-  if (row.state === 'run') {
-    if (stalled) return { part: { key: STATUS_TEXT.stalled, params: {} }, warn: true }
-    return row.note ? { text: row.note } : null
-  }
-  if (row.outcome) {
-    // A command that went on as a background job has not gone any way yet.
-    const job = row.outcome.key === 'Still running in the background'
-    return { part: row.outcome, ok: !job && row.state !== 'fail', no: row.state === 'fail' }
-  }
-  if (row.state === 'fail') return { part: { key: STATUS_TEXT.failed, params: {} }, no: true }
-  return null
-}
-
-function StepRow({ row, index, now, stalled }) {
+function StepRow({ row, index, stalled }) {
   const stopped = row.state === 'stop'
-  const say = stopped ? { key: STATUS_TEXT.stoppedHere, params: {} } : row.say
-  const result = resultOf(row, stalled)
-  // A step that is going counts up; one that is over says how long it took.
-  const took = row.state === 'run' || row.end === null || row.at === null ? null : row.end - row.at
-  return h('li', { className: 'bt-status-row', 'data-kind': row.kind, 'data-state': row.state, 'data-step': row.step, style: { '--i': index, '--k': inkOf(row) } },
-    h('span', { className: 'bt-status-star' }, h('i', { className: 'bt-status-halo', 'aria-hidden': true }), h(SparkIcon, { outline: stopped })),
-    h('span', { className: 'bt-status-tx' },
-      h('span', { className: 'bt-status-say', 'data-key': keyOf(say), 'data-say': plainOf(say) }, ...nodesOf(say, row.mono)),
-      result ? h('span', { className: 'bt-status-res', 'data-outcome': result.part ? keyOf(result.part) : undefined, 'data-ok': result.ok ? '' : undefined, 'data-no': result.no ? '' : undefined, 'data-warn': result.warn ? 'true' : undefined },
-        result.ok ? h(CheckIcon) : result.no ? h(CloseIcon) : null,
-        h('span', null, result.text ?? plainOf(result.part))) : null),
-    h('span', { className: 'bt-status-dur' }, row.state === 'run' ? mmss(now - (row.at ?? now)) : plainOf(durationOf(took))))
+  const category = plainOf(stopped ? { key: STATUS_TEXT.stoppedHere } : categoryOf(row))
+  const detail = detailOf(row)
+  const result = row.state === 'run' && stalled ? { text: t(STATUS_TEXT.stalled), warn: true } : resultOf(row)
+  return h('li', {
+    className: 'bt-status-row', 'data-kind': row.kind, 'data-action': row.action ?? undefined,
+    'data-state': row.state, 'data-step': row.step, 'data-say': `${category} · ${detail}${result === null ? '' : ` · ${result.text}`}`,
+    style: { '--i': index },
+  },
+  h('span', { className: 'bt-status-icon', 'aria-hidden': true }, h(StepIcon, { row })),
+  h('span', { className: 'bt-status-say' },
+    h('span', { className: 'bt-status-cat' }, category),
+    h('span', { className: 'bt-status-sep', 'aria-hidden': true }, '·'),
+    h('span', { className: 'bt-status-detail', 'data-detail': detail }, detail),
+    result ? h('span', { className: 'bt-status-res', 'data-no': result.no ? '' : undefined, 'data-warn': result.warn ? 'true' : undefined }, result.text) : null))
 }
 
 // One line: the Bot's mark, the latest stars, what is going on, and the time. `opens` is set
@@ -461,28 +469,22 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   }, [host, seat, seatTurn, mounted])
   useEffect(() => () => seat.remove(), [seat])
 
-  // The thread joins the first star to the latest; a list longer than its height follows the
-  // newest step and says how many are scrolled away.
+  // The open list shows the latest rows; the rest wait behind the chip above it.
+  const shownRows = rows.slice(-OPEN_ROWS)
   const listRef = useRef(null)
   const trackRef = useRef(null)
-  const threadRef = useRef(null)
   const [away, setAway] = useState(0)
   const [scrolled, setScrolled] = useState(false)
-  const rowsKey = `${turnKey}:${rows.map(row => `${row.id}${row.state}`).join(',')}:${folded}`
+  const rowsKey = `${turnKey}:${rows.length}:${shownRows.map(row => `${row.id}${row.state}`).join(',')}:${folded}`
   useLayoutEffect(() => {
     const list = listRef.current
     const track = trackRef.current
-    const thread = threadRef.current
-    if (!list || !track || !thread) return
+    if (!list || !track) return
     const items = track.querySelectorAll('.bt-status-row')
-    if (items.length > 0) {
-      const top = items[0].offsetTop + 16
-      thread.style.top = `${top}px`
-      thread.style.height = `${Math.max(0, items[items.length - 1].offsetTop + 16 - top)}px`
-    } else thread.style.height = '0px'
     // With no height to scroll (not laid out) nothing is hidden.
     const hidden = list.clientHeight === 0 ? 0 : [...items].filter(node => node.offsetTop + node.offsetHeight < list.scrollTop + 12).length
-    setAway(prev => (prev === hidden ? prev : hidden))
+    const count = Math.max(rows.length - shownRows.length, 0) + hidden
+    setAway(prev => (prev === count ? prev : count))
     setScrolled(list.scrollTop > 4)
     if (!folded && list.scrollHeight > list.clientHeight) list.scrollTo?.({ top: list.scrollHeight, behavior: 'smooth' })
   }, [rowsKey])
@@ -539,6 +541,5 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
       away > 0 ? h('div', { className: 'bt-status-more' }, t(STATUS_TEXT.more, { count: away })) : null,
       h('div', { className: 'bt-status-list', ref: listRef, 'data-scrolled': scrolled ? '' : undefined },
         h('ol', { className: 'bt-status-track', ref: trackRef },
-          h('li', { className: 'bt-status-thread', ref: threadRef, 'aria-hidden': true, style: { '--k': inkOf(rows.at(-1) ?? { kind: 'think', state: 'run' }) } }),
-          rows.map((row, index) => h(StepRow, { key: row.id, row, index, now, stalled: stalled && row === current })))))) : null), seat)
+          shownRows.map((row, index) => h(StepRow, { key: row.id, row, index, stalled: stalled && row === current })))))) : null), seat)
 }

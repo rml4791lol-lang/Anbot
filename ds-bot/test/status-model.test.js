@@ -264,6 +264,50 @@ test('every wording and every line of the status bar has all seven locales', () 
   assert.deepEqual(missing, [])
 })
 
+test('a context injection is a row of its own, where it arrived among the steps', () => {
+  fresh()
+  const events = [
+    ev('turn/start', { turn: 9 }),
+    ev('step/start', { turn: 9, step: 1 }, 10),
+    ...call('c1', 'read', { file_path: 'notes.md' }, 30),
+    ...result('c1', 'file\n(End of file - total 4 lines)', 40),
+    ev('step/end', { turn: 9, step: 1 }, 50),
+    ev('user/message', { source: { kind: 'tool-jobs', form: 'snapshot' }, content: [{ type: 'text', text: 'jobs' }] }, 60),
+    ev('step/start', { turn: 9, step: 2 }, 70),
+    ...call('c2', 'bash', { command: 'ls', description: 'List the folder' }, 80, 9, 2),
+    ...result('c2', 'a\nb', 85, 9, 2),
+    ev('step/end', { turn: 9, step: 2 }, 90),
+    ended({ kind: 'completed' }, 100),
+  ]
+  const rows = rowsOf(events)
+  assert.deepEqual(rows.map(row => [row.kind, row.context ?? null, row.step]), [
+    ['look', null, 1], ['context', 'tool-jobs', 0], ['check', null, 2],
+  ])
+  const context = rows[1]
+  assert.deepEqual([context.action, context.state, context.say.key, context.order], ['context', 'done', STATUS_TEXT.context, 7])
+})
+
+test('a thought row keeps the model’s own words, so the row can say them', () => {
+  fresh()
+  const events = [
+    ev('turn/start', { turn: 9 }),
+    ev('step/start', { turn: 9, step: 1 }),
+    ev('assistant/message', { turn: 9, step: 1, message: { role: 'assistant', content: [{ type: 'reasoning', text: 'First I need the layout.\nThen the wording.' }] } }),
+    ended({ kind: 'completed' }, 100),
+  ]
+  const [row] = rowsOf(events)
+  assert.equal(row.kind, 'think')
+  assert.equal(row.thought, 'First I need the layout.\nThen the wording.')
+})
+
+test('a command that failed keeps its exit code for the row', () => {
+  fresh()
+  const rows = rowsOf([ev('turn/start', { turn: 9 }), ...testsFail(100, 1), ended({ kind: 'completed' }, 800)])
+  assert.equal(rows[0].state, 'fail')
+  assert.equal(rows[0].exit, 1)
+  assert.equal(rows[0].note, 'Run the greeting tests')
+})
+
 test('clocks read m:ss, and a settled row reads seconds', () => {
   assert.deepEqual([mmss(0), mmss(17_400), mmss(65_000)], ['0:00', '0:17', '1:05'])
   assert.deepEqual([durationOf(1500), durationOf(59_600), durationOf(61_000), durationOf(null)], [

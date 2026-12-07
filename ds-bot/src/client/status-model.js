@@ -46,6 +46,15 @@ export const STATUS_TEXT = {
   oneStep: '1 step',
   steps: '{count} steps',
   background: 'Move to background',
+  // The kinds a step row is named by, as the owner's running-turn list names them.
+  context: 'Context injection',
+  thought: 'Thought',
+  command: 'Running a command',
+  reading: 'Reading',
+  searching: 'Searching',
+  writing: 'Writing',
+  checking: 'Checking',
+  exitCode: 'Exit code {code}',
 }
 export const SUMMARY = {
   counts: {
@@ -154,7 +163,7 @@ function callOf(call, findBot, self) {
   if (args === null || typeof args !== 'object' || Array.isArray(args)) args = {}
   const team = teamActivityOf(call.name, field => args[field], findBot, self)
   if (team !== undefined && team !== null && team.relay !== true) {
-    return { say: said(team.key, team.params), kind: team.state === 'searching' ? 'look' : 'check', ran: false, verify: false, mono: false, note: null, title: null }
+    return { say: said(team.key, team.params), kind: team.state === 'searching' ? 'look' : 'check', ran: false, verify: false, mono: false, note: null, title: null, action: 'team' }
   }
   const place = placeOf(call.name, call.args, fill)
   const did = place.did ?? 'use'
@@ -168,6 +177,7 @@ function callOf(call, findBot, self) {
     mono: CODE.has(did),
     note: place.note ?? null,
     title: place.title ?? null,
+    action: did,
   }
 }
 
@@ -175,21 +185,26 @@ function callOf(call, findBot, self) {
 // does not say (the size of a diff, a command that went on as a background job).
 function endOf(call, meta, settled) {
   // A call still going says nothing about how it went.
-  if (!call.done) return { outcome: null, running: true, failed: false }
+  if (!call.done) return { outcome: null, running: true, failed: false, exit: null }
+  // A command's own exit code, for the row that names a failure the way the owner's list does.
+  const exitOf = text => {
+    const code = EXIT_CODE.exec(String(text ?? ''))?.[1]
+    return code === undefined ? null : Number(code)
+  }
   const job = BACKGROUND_JOB.exec(String(call.result ?? ''))
   if (job !== null) {
     const end = settled.get(call.callId)
-    if (end === undefined) return { outcome: said('Still running in the background'), running: true, failed: false }
+    if (end === undefined) return { outcome: said('Still running in the background'), running: true, failed: false, exit: null }
     const code = EXIT_CODE.exec(String(end.detail ?? ''))?.[1]
-    if (code === undefined) return { outcome: null, running: false, failed: end.status !== 'completed' }
-    return { outcome: said('Finished (exit code {code})', { code: Number(code) }), running: false, failed: Number(code) !== 0 }
+    if (code === undefined) return { outcome: null, running: false, failed: end.status !== 'completed', exit: null }
+    return { outcome: said('Finished (exit code {code})', { code: Number(code) }), running: false, failed: Number(code) !== 0, exit: Number(code) }
   }
   if (call.done && !call.isError && Array.isArray(meta?.diffs)) {
-    return { outcome: said('+{added} −{removed}', linesOf(meta.diffs)), running: false, failed: false }
+    return { outcome: said('+{added} −{removed}', linesOf(meta.diffs)), running: false, failed: false, exit: null }
   }
   let outcome = null
   outcomeOf(call, (key, params) => { outcome = said(key, params); return fill(key, params) })
-  return { outcome, running: false, failed: call.isError === true }
+  return { outcome, running: false, failed: call.isError === true, exit: exitOf(call.result) }
 }
 
 // The turn's steps as rows. `events` are the session events of the running turn, in order,
@@ -223,7 +238,14 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
   const stateOf = going => (going ? (state === 'running' ? 'run' : state === 'done' ? 'done' : state === 'stopped' ? 'stop' : 'fail') : 'done')
   const cut = going => (going && state === 'stopped' ? said('Stopped here') : null)
 
-  const rows = turn.steps.map((step) => {
+  // Where each step begins among the turn's events, so a context injection that arrives
+  // between two steps sits between their rows.
+  const stepOrder = new Map()
+  for (const event of own) {
+    if (event.type === 'step/start' && Number.isInteger(event.data?.step) && !stepOrder.has(event.data.step)) stepOrder.set(event.data.step, event.seq ?? event.time ?? 0)
+  }
+
+  const stepRows = turn.steps.map((step) => {
     const seed = `${turn.n}.${step.n}`
     if (step.calls.length === 0) {
       // A step that speaks and does not act: while its text streams in, it is the reply.
@@ -231,6 +253,7 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
       const writing = step.text !== '' || (going && streaming === 'text')
       return {
         id: seed, step: step.n, kind: 'think', ran: false, verify: false, mono: false, note: null, title: null,
+        thought: step.thinking, action: writing ? 'reply' : 'think', order: stepOrder.get(step.n) ?? 0, exit: null,
         state: stateOf(going), at: step.start ?? null, end: going ? null : step.end ?? null,
         say: said(pick(writing ? SAY.reply : SAY.think, seed)), outcome: cut(going),
       }
@@ -256,11 +279,30 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
       id: seed, step: step.n, kind, say, outcome,
       ran: one?.ran === true, verify: one?.verify === true, mono: one?.mono === true,
       note: one?.note ?? null, title: one?.title ?? null,
+      thought: step.thinking, action: one?.action ?? null, order: stepOrder.get(step.n) ?? 0,
+      exit: ends.find(end => end.exit !== null && end.exit !== undefined)?.exit ?? null,
       state: going ? stateOf(true) : failed ? 'fail' : 'done',
       at: starts.length > 0 ? Math.min(...starts) : step.start ?? null,
       end: going ? null : finishes.length > 0 ? Math.max(...finishes) : step.end ?? null,
     }
   })
+
+  // Context the turn had injected between steps is one row each, named by its own source
+  // kind: the owner's running-turn list shows these beside the steps they arrived with.
+  const contextRows = own
+    .filter(event => event.type === 'user/message' && typeof event.data?.source?.kind === 'string')
+    .filter(event => event.data.source.kind !== 'user')
+    .map((event) => {
+      const kind = event.data.source.kind
+      return {
+        id: `context:${event.seq ?? event.time}`, step: 0, kind: 'context', action: 'context', context: kind,
+        ran: false, verify: false, mono: false, note: null, title: null, thought: '', exit: null,
+        order: event.seq ?? event.time ?? 0,
+        state: 'done', at: event.time ?? null, end: null,
+        say: said(STATUS_TEXT.context), outcome: null,
+      }
+    })
+  const rows = [...contextRows, ...stepRows].sort((a, b) => a.order - b.order)
 
   return {
     state,
@@ -299,6 +341,8 @@ export function summaryOf(status) {
 
 // The one line of the folded bar: what the Bot is doing now, or how the turn went.
 export function lineOf(status) {
-  if (status.state === 'running') return status.rows.at(-1)?.say ?? null
-  return summaryOf(status) ?? status.rows.at(-1)?.say ?? null
+  // A context injection is not what the Bot is doing; the line says the latest step.
+  const last = status.rows.filter(row => row.kind !== 'context').at(-1)
+  if (status.state === 'running') return last?.say ?? null
+  return summaryOf(status) ?? last?.say ?? null
 }

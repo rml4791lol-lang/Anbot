@@ -3174,6 +3174,14 @@ var JA = {
   "Finished steps are kept": "終わったステップはそのまま残ります",
   "Nothing new for 2 minutes": "2 分間、新しい動きがありません",
   "Status bar": "ステータスバー",
+  "Context injection": "コンテキスト注入",
+  Thought: "思考",
+  "Running a command": "コマンドを実行中",
+  Reading: "読み取り中",
+  Searching: "検索中",
+  Writing: "書き込み中",
+  Checking: "確認中",
+  "Exit code {code}": "終了コード {code}",
   "Looked at 1 place": "1 か所を見ました",
   "Looked at {count} places": "{count} か所を見ました",
   "Changed 1 place": "1 か所を変えました",
@@ -7261,6 +7269,14 @@ var KO = {
   "Finished steps are kept": "끝난 단계는 그대로 남습니다",
   "Nothing new for 2 minutes": "2분 동안 새로운 소식이 없습니다",
   "Status bar": "상태 표시줄",
+  "Context injection": "컨텍스트 주입",
+  Thought: "사고",
+  "Running a command": "명령 실행 중",
+  Reading: "읽는 중",
+  Searching: "검색 중",
+  Writing: "쓰는 중",
+  Checking: "확인 중",
+  "Exit code {code}": "종료 코드 {code}",
   "Looked at 1 place": "1곳을 봤습니다",
   "Looked at {count} places": "{count}곳을 봤습니다",
   "Changed 1 place": "1곳을 바꿨습니다",
@@ -11348,6 +11364,14 @@ var ES = {
   "Finished steps are kept": "Los pasos terminados se conservan",
   "Nothing new for 2 minutes": "Sin novedades durante 2 minutos",
   "Status bar": "Barra de estado",
+  "Context injection": "Inyección de contexto",
+  Thought: "Pensamiento",
+  "Running a command": "Ejecutando un comando",
+  Reading: "Leyendo",
+  Searching: "Buscando",
+  Writing: "Escribiendo",
+  Checking: "Comprobando",
+  "Exit code {code}": "Código de salida {code}",
   "Looked at 1 place": "Miró 1 lugar",
   "Looked at {count} places": "Miró {count} lugares",
   "Changed 1 place": "Cambió 1 lugar",
@@ -15391,6 +15415,14 @@ var FR = {
   "Finished steps are kept": "Les étapes terminées sont conservées",
   "Nothing new for 2 minutes": "Rien de nouveau depuis 2 minutes",
   "Status bar": "Barre d’état",
+  "Context injection": "Injection de contexte",
+  Thought: "Pensée",
+  "Running a command": "Exécution d’une commande",
+  Reading: "Lecture",
+  Searching: "Recherche",
+  Writing: "Écriture",
+  Checking: "Vérification",
+  "Exit code {code}": "Code de sortie {code}",
   "Looked at 1 place": "1 endroit consulté",
   "Looked at {count} places": "{count} endroits consultés",
   "Changed 1 place": "1 endroit modifié",
@@ -19477,6 +19509,14 @@ var DE = {
   "Finished steps are kept": "Erledigte Schritte bleiben erhalten",
   "Nothing new for 2 minutes": "Seit 2 Minuten nichts Neues",
   "Status bar": "Statusleiste",
+  "Context injection": "Kontextinjektion",
+  Thought: "Gedanke",
+  "Running a command": "Befehl wird ausgeführt",
+  Reading: "Lesen",
+  Searching: "Suchen",
+  Writing: "Schreiben",
+  Checking: "Prüfen",
+  "Exit code {code}": "Exit-Code {code}",
   "Looked at 1 place": "1 Ort angesehen",
   "Looked at {count} places": "{count} Orte angesehen",
   "Changed 1 place": "1 Ort geändert",
@@ -21724,6 +21764,14 @@ var ZH = {
   "Show thinking": "显示思考过程",
   "Work status": "工作状态",
   "Status bar": "状态条",
+  "Context injection": "上下文注入",
+  Thought: "思考",
+  "Running a command": "运行命令",
+  Reading: "读取",
+  Searching: "搜索",
+  Writing: "修改",
+  Checking: "检查",
+  "Exit code {code}": "退出码 {code}",
   Detailed: "完整",
   Compact: "简洁",
   "Animated status orb": "动态状态图标",
@@ -48296,7 +48344,16 @@ var STATUS_TEXT = {
   stalled: "Nothing new for 2 minutes",
   oneStep: "1 step",
   steps: "{count} steps",
-  background: "Move to background"
+  background: "Move to background",
+  // The kinds a step row is named by, as the owner's running-turn list names them.
+  context: "Context injection",
+  thought: "Thought",
+  command: "Running a command",
+  reading: "Reading",
+  searching: "Searching",
+  writing: "Writing",
+  checking: "Checking",
+  exitCode: "Exit code {code}"
 };
 var SUMMARY = {
   counts: {
@@ -48390,7 +48447,7 @@ function callOf(call2, findBot, self) {
   if (args === null || typeof args !== "object" || Array.isArray(args)) args = {};
   const team = teamActivityOf(call2.name, (field) => args[field], findBot, self);
   if (team !== void 0 && team !== null && team.relay !== true) {
-    return { say: said(team.key, team.params), kind: team.state === "searching" ? "look" : "check", ran: false, verify: false, mono: false, note: null, title: null };
+    return { say: said(team.key, team.params), kind: team.state === "searching" ? "look" : "check", ran: false, verify: false, mono: false, note: null, title: null, action: "team" };
   }
   const place2 = placeOf(call2.name, call2.args, fill3);
   const did = place2.did ?? "use";
@@ -48403,28 +48460,33 @@ function callOf(call2, findBot, self) {
     verify: did === "run" && CHECK.test(command),
     mono: CODE.has(did),
     note: place2.note ?? null,
-    title: place2.title ?? null
+    title: place2.title ?? null,
+    action: did
   };
 }
 function endOf(call2, meta, settled) {
-  if (!call2.done) return { outcome: null, running: true, failed: false };
+  if (!call2.done) return { outcome: null, running: true, failed: false, exit: null };
+  const exitOf = (text2) => {
+    const code = EXIT_CODE.exec(String(text2 ?? ""))?.[1];
+    return code === void 0 ? null : Number(code);
+  };
   const job = BACKGROUND_JOB.exec(String(call2.result ?? ""));
   if (job !== null) {
     const end = settled.get(call2.callId);
-    if (end === void 0) return { outcome: said("Still running in the background"), running: true, failed: false };
+    if (end === void 0) return { outcome: said("Still running in the background"), running: true, failed: false, exit: null };
     const code = EXIT_CODE.exec(String(end.detail ?? ""))?.[1];
-    if (code === void 0) return { outcome: null, running: false, failed: end.status !== "completed" };
-    return { outcome: said("Finished (exit code {code})", { code: Number(code) }), running: false, failed: Number(code) !== 0 };
+    if (code === void 0) return { outcome: null, running: false, failed: end.status !== "completed", exit: null };
+    return { outcome: said("Finished (exit code {code})", { code: Number(code) }), running: false, failed: Number(code) !== 0, exit: Number(code) };
   }
   if (call2.done && !call2.isError && Array.isArray(meta?.diffs)) {
-    return { outcome: said("+{added} −{removed}", linesOf(meta.diffs)), running: false, failed: false };
+    return { outcome: said("+{added} −{removed}", linesOf(meta.diffs)), running: false, failed: false, exit: null };
   }
   let outcome = null;
   outcomeOf(call2, (key, params) => {
     outcome = said(key, params);
     return fill3(key, params);
   });
-  return { outcome, running: false, failed: call2.isError === true };
+  return { outcome, running: false, failed: call2.isError === true, exit: exitOf(call2.result) };
 }
 function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) {
   const list2 = (Array.isArray(events) ? events : []).filter(Boolean);
@@ -48449,7 +48511,11 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
   const state = !turn.done ? "running" : turn.endReason === "completed" ? "done" : turn.endReason === "aborted" ? "stopped" : "failed";
   const stateOf2 = (going) => going ? state === "running" ? "run" : state === "done" ? "done" : state === "stopped" ? "stop" : "fail" : "done";
   const cut = (going) => going && state === "stopped" ? said("Stopped here") : null;
-  const rows2 = turn.steps.map((step) => {
+  const stepOrder = /* @__PURE__ */ new Map();
+  for (const event of own) {
+    if (event.type === "step/start" && Number.isInteger(event.data?.step) && !stepOrder.has(event.data.step)) stepOrder.set(event.data.step, event.seq ?? event.time ?? 0);
+  }
+  const stepRows2 = turn.steps.map((step) => {
     const seed = `${turn.n}.${step.n}`;
     if (step.calls.length === 0) {
       const going2 = !step.done;
@@ -48463,6 +48529,10 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
         mono: false,
         note: null,
         title: null,
+        thought: step.thinking,
+        action: writing ? "reply" : "think",
+        order: stepOrder.get(step.n) ?? 0,
+        exit: null,
         state: stateOf2(going2),
         at: step.start ?? null,
         end: going2 ? null : step.end ?? null,
@@ -48495,11 +48565,39 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
       mono: one?.mono === true,
       note: one?.note ?? null,
       title: one?.title ?? null,
+      thought: step.thinking,
+      action: one?.action ?? null,
+      order: stepOrder.get(step.n) ?? 0,
+      exit: ends.find((end) => end.exit !== null && end.exit !== void 0)?.exit ?? null,
       state: going ? stateOf2(true) : failed ? "fail" : "done",
       at: starts.length > 0 ? Math.min(...starts) : step.start ?? null,
       end: going ? null : finishes.length > 0 ? Math.max(...finishes) : step.end ?? null
     };
   });
+  const contextRows = own.filter((event) => event.type === "user/message" && typeof event.data?.source?.kind === "string").filter((event) => event.data.source.kind !== "user").map((event) => {
+    const kind = event.data.source.kind;
+    return {
+      id: `context:${event.seq ?? event.time}`,
+      step: 0,
+      kind: "context",
+      action: "context",
+      context: kind,
+      ran: false,
+      verify: false,
+      mono: false,
+      note: null,
+      title: null,
+      thought: "",
+      exit: null,
+      order: event.seq ?? event.time ?? 0,
+      state: "done",
+      at: event.time ?? null,
+      end: null,
+      say: said(STATUS_TEXT.context),
+      outcome: null
+    };
+  });
+  const rows2 = [...contextRows, ...stepRows2].sort((a, b) => a.order - b.order);
   return {
     state,
     turn: turn.n,
@@ -48532,8 +48630,9 @@ function summaryOf(status) {
   return parts.length === 0 ? null : { key: "summary", parts };
 }
 function lineOf(status) {
-  if (status.state === "running") return status.rows.at(-1)?.say ?? null;
-  return summaryOf(status) ?? status.rows.at(-1)?.say ?? null;
+  const last = status.rows.filter((row) => row.kind !== "context").at(-1);
+  if (status.state === "running") return last?.say ?? null;
+  return summaryOf(status) ?? last?.say ?? null;
 }
 
 // src/client/star-cluster.js
@@ -48587,11 +48686,49 @@ var GATHER_MS = 250;
 var HOLD_MS = { done: 700, stopped: 500, failed: 500 };
 var LEAVE_MS = 400;
 var BACKGROUND_AFTER_MS = 9e3;
+var OPEN_ROWS = 6;
 var EMPTY = turnStatusOf([]);
-var INK = { think: "var(--bt-k-plan)", look: "var(--bt-k-web)", change: "var(--bt-k-agent)", check: "var(--bt-k-command)" };
-var inkOf = (row) => row.state === "fail" ? "var(--bt-k-red)" : row.state === "stop" ? "var(--bt-ink-3)" : INK[row.kind] ?? INK.think;
-var MARK = { think: "thinking", look: "searching", change: "working", check: "working" };
+var MARK = { think: "thinking", context: "thinking", look: "searching", change: "working", check: "working" };
 var markStateOf = (row) => row === null || row.state === "done" || row.state === "stop" ? "idle" : row.state === "fail" ? "alert" : MARK[row.kind] ?? "working";
+var ICON = {
+  context: DownloadIcon,
+  think: SparkIcon,
+  reply: SparkIcon,
+  read: TextIcon,
+  open: TextIcon,
+  search: SearchIcon,
+  find: SearchIcon,
+  edit: PencilIcon,
+  write: PencilIcon,
+  run: TerminalIcon,
+  team: PersonIcon,
+  use: PlugIcon
+};
+function StepIcon({ row }) {
+  if (row.kind === "check" && row.action !== "team") return (0, import_react50.createElement)(TerminalIcon);
+  const Icon = ICON[row.action] ?? (row.kind === "look" ? SearchIcon : row.kind === "change" ? PencilIcon : PlugIcon);
+  return (0, import_react50.createElement)(Icon);
+}
+function categoryOf(row) {
+  if (row.kind === "context") return STATUS_TEXT.context;
+  if (row.kind === "think") return STATUS_TEXT.thought;
+  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, team: "Working", use: "Working" };
+  if (own[row.action] !== void 0) return own[row.action];
+  if (row.kind === "look") return STATUS_TEXT.reading;
+  if (row.kind === "change") return STATUS_TEXT.writing;
+  if (row.kind === "check") return STATUS_TEXT.command;
+  return "Working";
+}
+function detailOf(row) {
+  if (row.kind === "context") return row.context ?? "";
+  if (row.kind === "think") {
+    const line = String(row.thought ?? "").split("\n").map((text2) => text2.replace(/^[\s*_`#>-]+/, "").trim()).find(Boolean);
+    if (line) return line;
+  }
+  if (row.note) return row.note;
+  if (row.title) return row.title;
+  return plainOf(row.say);
+}
 var STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min-width:0;transition:opacity .16s ease}
 .bt-members[data-leaving]{opacity:0;pointer-events:none}
 .bt-status-seat{display:block;width:100%;min-width:0}
@@ -48621,45 +48758,36 @@ var STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min
 .bt-status[data-fold="1"] .bt-status-body{grid-template-rows:0fr;opacity:0;pointer-events:none}
 .bt-status-clip{position:relative;min-height:0;overflow:hidden;border-radius:16px}
 .bt-status-more{position:absolute;top:4px;right:6px;z-index:2;padding:1px 8px;border-radius:999px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;pointer-events:none}
-.bt-status-list{position:relative;max-height:224px;overflow:hidden;scroll-behavior:smooth;scrollbar-width:none}
+.bt-status-list{position:relative;max-height:192px;overflow:hidden;scroll-behavior:smooth;scrollbar-width:none}
 .bt-status-list::-webkit-scrollbar{display:none}
 .bt-status-list[data-scrolled]{mask-image:linear-gradient(to bottom,transparent 0,#000 18px)}
-.bt-status-track{position:relative;margin:0;padding:0 6px 4px 0;list-style:none}
-.bt-status-thread{position:absolute;left:14.25px;top:16px;width:1.5px;height:0;border-radius:999px;background:linear-gradient(to bottom,color-mix(in srgb,var(--bt-ink) 15%,transparent),color-mix(in srgb,var(--k) 22%,color-mix(in srgb,var(--bt-ink) 15%,transparent)) calc(100% - 36px),color-mix(in srgb,var(--k) 70%,transparent));transition:height ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},background-color .22s ease}
-.bt-status-row{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;column-gap:6px;align-items:start;min-height:32px;padding:5px 6px 5px 0;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:opacity .16s ease,translate ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},scale ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
-.bt-status[data-gather] .bt-status-row{opacity:0;translate:0 -7px;scale:.96;transition-delay:calc(var(--i) * 12ms)}
-.bt-status-star{position:relative;z-index:1;justify-self:center;display:grid;place-items:center;width:18px;height:18px;margin-top:2px;color:var(--k)}
-.bt-status-halo{position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,var(--k) 0%,transparent 68%);opacity:0;filter:blur(3px)}
-.bt-status-star>.bt-spark{position:relative;z-index:1;transform-origin:50% 50%;transition:transform ${SPRING_POP.duration}ms ${SPRING_POP.easing},opacity .22s ease}
-.bt-status-row[data-state="run"] .bt-spark{animation:bt-status-ignite ${SPRING_POP.duration}ms ${SPRING_POP.easing} backwards}
-.bt-status-row[data-state="run"] .bt-status-halo{animation:bt-status-twinkle 2400ms ease-in-out ${SPRING_POP.duration}ms infinite}
-.bt-status-row:is([data-state="done"],[data-state="fail"]) .bt-spark{transform:scale(.72);opacity:.85}
-.bt-status-row[data-state="stop"] .bt-spark{transform:scale(.82)}
-.bt-status-tx{min-width:0;padding-top:4px}
-.bt-status-say{display:block;font-size:14px;line-height:22px;color:var(--bt-ink);transition:color .22s ease}
-.bt-status-row:not([data-state="run"]) .bt-status-say{color:var(--bt-ink-2)}
-.bt-status-say code{display:inline-block;max-width:100%;padding:0 5px;border-radius:4px;font:12.5px/18px var(--bt-mono);color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top;transition:color .22s ease,background-color .22s ease}
-.bt-status-row[data-state="run"] .bt-status-say code{color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent)}
-.bt-status-res{--k:var(--bt-k-command);display:flex;align-items:center;gap:5px;font-size:12px;line-height:18px;color:var(--bt-ink-3);animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards}
-.bt-status-res>svg{flex:none;width:13px;height:13px;color:var(--k)}
-.bt-status-res[data-no]{--k:var(--bt-k-red);color:var(--bt-ink-2)}
+.bt-status-track{position:relative;margin:0;padding:0 2px 2px 0;list-style:none}
+.bt-status-row{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:8px;align-items:center;min-height:30px;padding:4px 6px 4px 2px;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:opacity .16s ease,translate ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
+.bt-status[data-gather] .bt-status-row{opacity:0;translate:0 -6px;transition-delay:calc(var(--i) * 12ms)}
+.bt-status-icon{display:grid;place-items:center;width:16px;height:16px;color:var(--bt-ink-3)}
+.bt-status-icon svg{width:14px;height:14px}
+.bt-status-row[data-state="run"] .bt-status-icon{color:var(--bt-ink-2)}
+.bt-status-row[data-state="fail"] .bt-status-icon{color:var(--bt-k-red)}
+.bt-status-say{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:13px;line-height:20px;color:var(--bt-ink);white-space:nowrap;overflow:hidden}
+.bt-status-cat{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--bt-ink-3)}
+.bt-status-sep{flex:none;color:var(--bt-ink-3)}
+.bt-status-detail{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bt-ink-2)}
+.bt-status-row[data-state="run"] .bt-status-detail{color:var(--bt-ink)}
+.bt-status-res{flex:none;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards}
+.bt-status-res[data-no]{color:var(--bt-k-red)}
 .bt-status-res[data-warn]{color:var(--bt-warn)}
-.bt-status-dur{padding-top:6px}
 @container bt-status (max-width:380px){.bt-status-bg{display:none}}
 @container bt-status (max-width:320px){.bt-status-count{display:none}}
-@container bt-status (max-width:240px){.bt-status-act{display:none}.bt-status-clock,.bt-status-dur{display:none}}
+@container bt-status (max-width:240px){.bt-status-act{display:none}.bt-status-clock{display:none}}
 @keyframes bt-status-in{from{translate:0 6px;scale:.98}}
 @keyframes bt-status-row-in{from{translate:0 6px}}
-@keyframes bt-status-ignite{0%{transform:scale(0) rotate(-50deg);opacity:0}60%{transform:scale(1.5) rotate(10deg);opacity:1}100%{transform:none;opacity:1}}
-@keyframes bt-status-twinkle{0%,100%{opacity:.32;transform:scale(.9)}50%{opacity:.8;transform:scale(1.18)}}
-body[data-bt-motion=quiet] .bt-status-halo,body[data-bt-effects=reduced] :is(.bt-status-row .bt-spark,.bt-status-halo){animation:none}
+body[data-bt-motion=quiet] .bt-status-icon,body[data-bt-effects=reduced] .bt-status-icon{animation:none}
 body[data-bt-effects=off] :is(.bt-status,.bt-status *){animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){
 .bt-status{animation-name:bt-veil-in;transition:opacity .16s ease}
-.bt-status-head,.bt-status-thread{transition:height .16s ease}
+.bt-status-head{transition:height .16s ease}
 .bt-status-row,.bt-status-res{animation-name:bt-veil-in;transition:opacity .16s ease}
 .bt-status-body{transition:opacity .16s ease}
-.bt-status-row .bt-spark,.bt-status-halo{animation:none}
 }` + STAR_CLUSTER_CSS;
 function plainOf(part) {
   if (part === null || part === void 0) return "";
@@ -48667,57 +48795,40 @@ function plainOf(part) {
   const params = Object.fromEntries(Object.entries(part.params ?? {}).map(([name, value]) => [name, plainOf(value)]));
   return t(part.key, params);
 }
-var keyOf3 = (part) => typeof part === "object" ? part.params?.first !== void 0 ? `${keyOf3(part.params.first)} | ${keyOf3(part.params.second)}` : part.key : String(part);
-function nodesOf(part, mono) {
-  if (typeof part !== "object" || !mono) return [plainOf(part)];
-  const out = [];
-  const template = t(part.key);
-  let last = 0;
-  for (const match of template.matchAll(/\{(\w+)\}/g)) {
-    if (match.index > last) out.push(template.slice(last, match.index));
-    const value = part.params?.[match[1]];
-    if (value === void 0) out.push(match[0]);
-    else if (typeof value === "object") out.push(...nodesOf(value, mono));
-    else out.push((0, import_react50.createElement)("code", { key: `code-${match.index}` }, String(value)));
-    last = match.index + match[0].length;
+function resultOf(row) {
+  if (row.kind === "context" || row.kind === "think" || row.state === "run") return null;
+  if (row.state === "stop") return { text: t(STATUS_TEXT.kept) };
+  if (row.state === "fail") {
+    if (typeof row.exit === "number") return { text: t(STATUS_TEXT.exitCode, { code: row.exit }), no: true };
+    return { text: row.outcome ? plainOf(row.outcome) : t(STATUS_TEXT.failed), no: true };
   }
-  if (last < template.length) out.push(template.slice(last));
-  return out;
+  return row.outcome ? { text: plainOf(row.outcome) } : null;
 }
-function resultOf(row, stalled) {
-  if (row.state === "stop") return { part: { key: STATUS_TEXT.kept, params: {} }, ok: true };
-  if (row.state === "run") {
-    if (stalled) return { part: { key: STATUS_TEXT.stalled, params: {} }, warn: true };
-    return row.note ? { text: row.note } : null;
-  }
-  if (row.outcome) {
-    const job = row.outcome.key === "Still running in the background";
-    return { part: row.outcome, ok: !job && row.state !== "fail", no: row.state === "fail" };
-  }
-  if (row.state === "fail") return { part: { key: STATUS_TEXT.failed, params: {} }, no: true };
-  return null;
-}
-function StepRow({ row, index, now, stalled }) {
+function StepRow({ row, index, stalled }) {
   const stopped = row.state === "stop";
-  const say = stopped ? { key: STATUS_TEXT.stoppedHere, params: {} } : row.say;
-  const result = resultOf(row, stalled);
-  const took = row.state === "run" || row.end === null || row.at === null ? null : row.end - row.at;
+  const category = plainOf(stopped ? { key: STATUS_TEXT.stoppedHere } : categoryOf(row));
+  const detail = detailOf(row);
+  const result = row.state === "run" && stalled ? { text: t(STATUS_TEXT.stalled), warn: true } : resultOf(row);
   return (0, import_react50.createElement)(
     "li",
-    { className: "bt-status-row", "data-kind": row.kind, "data-state": row.state, "data-step": row.step, style: { "--i": index, "--k": inkOf(row) } },
-    (0, import_react50.createElement)("span", { className: "bt-status-star" }, (0, import_react50.createElement)("i", { className: "bt-status-halo", "aria-hidden": true }), (0, import_react50.createElement)(SparkIcon, { outline: stopped })),
+    {
+      className: "bt-status-row",
+      "data-kind": row.kind,
+      "data-action": row.action ?? void 0,
+      "data-state": row.state,
+      "data-step": row.step,
+      "data-say": `${category} · ${detail}${result === null ? "" : ` · ${result.text}`}`,
+      style: { "--i": index }
+    },
+    (0, import_react50.createElement)("span", { className: "bt-status-icon", "aria-hidden": true }, (0, import_react50.createElement)(StepIcon, { row })),
     (0, import_react50.createElement)(
       "span",
-      { className: "bt-status-tx" },
-      (0, import_react50.createElement)("span", { className: "bt-status-say", "data-key": keyOf3(say), "data-say": plainOf(say) }, ...nodesOf(say, row.mono)),
-      result ? (0, import_react50.createElement)(
-        "span",
-        { className: "bt-status-res", "data-outcome": result.part ? keyOf3(result.part) : void 0, "data-ok": result.ok ? "" : void 0, "data-no": result.no ? "" : void 0, "data-warn": result.warn ? "true" : void 0 },
-        result.ok ? (0, import_react50.createElement)(CheckIcon) : result.no ? (0, import_react50.createElement)(CloseIcon) : null,
-        (0, import_react50.createElement)("span", null, result.text ?? plainOf(result.part))
-      ) : null
-    ),
-    (0, import_react50.createElement)("span", { className: "bt-status-dur" }, row.state === "run" ? mmss(now - (row.at ?? now)) : plainOf(durationOf(took)))
+      { className: "bt-status-say" },
+      (0, import_react50.createElement)("span", { className: "bt-status-cat" }, category),
+      (0, import_react50.createElement)("span", { className: "bt-status-sep", "aria-hidden": true }, "·"),
+      (0, import_react50.createElement)("span", { className: "bt-status-detail", "data-detail": detail }, detail),
+      result ? (0, import_react50.createElement)("span", { className: "bt-status-res", "data-no": result.no ? "" : void 0, "data-warn": result.warn ? "true" : void 0 }, result.text) : null
+    )
   );
 }
 function LineHead({ mark: mark2, stars, text: text2, clock: clock5, opens, hidden, onOpen }) {
@@ -49001,25 +49112,20 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useSession
     return () => observer.disconnect();
   }, [host, seat, seatTurn, mounted]);
   (0, import_react50.useEffect)(() => () => seat.remove(), [seat]);
+  const shownRows = rows2.slice(-OPEN_ROWS);
   const listRef = (0, import_react50.useRef)(null);
   const trackRef = (0, import_react50.useRef)(null);
-  const threadRef = (0, import_react50.useRef)(null);
   const [away, setAway] = (0, import_react50.useState)(0);
   const [scrolled, setScrolled] = (0, import_react50.useState)(false);
-  const rowsKey = `${turnKey}:${rows2.map((row) => `${row.id}${row.state}`).join(",")}:${folded}`;
+  const rowsKey = `${turnKey}:${rows2.length}:${shownRows.map((row) => `${row.id}${row.state}`).join(",")}:${folded}`;
   (0, import_react50.useLayoutEffect)(() => {
     const list2 = listRef.current;
     const track = trackRef.current;
-    const thread = threadRef.current;
-    if (!list2 || !track || !thread) return;
+    if (!list2 || !track) return;
     const items = track.querySelectorAll(".bt-status-row");
-    if (items.length > 0) {
-      const top = items[0].offsetTop + 16;
-      thread.style.top = `${top}px`;
-      thread.style.height = `${Math.max(0, items[items.length - 1].offsetTop + 16 - top)}px`;
-    } else thread.style.height = "0px";
     const hidden = list2.clientHeight === 0 ? 0 : [...items].filter((node) => node.offsetTop + node.offsetHeight < list2.scrollTop + 12).length;
-    setAway((prev) => prev === hidden ? prev : hidden);
+    const count4 = Math.max(rows2.length - shownRows.length, 0) + hidden;
+    setAway((prev) => prev === count4 ? prev : count4);
     setScrolled(list2.scrollTop > 4);
     if (!folded && list2.scrollHeight > list2.clientHeight) list2.scrollTo?.({ top: list2.scrollHeight, behavior: "smooth" });
   }, [rowsKey]);
@@ -49091,8 +49197,7 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useSession
           (0, import_react50.createElement)(
             "ol",
             { className: "bt-status-track", ref: trackRef },
-            (0, import_react50.createElement)("li", { className: "bt-status-thread", ref: threadRef, "aria-hidden": true, style: { "--k": inkOf(rows2.at(-1) ?? { kind: "think", state: "run" }) } }),
-            rows2.map((row, index) => (0, import_react50.createElement)(StepRow, { key: row.id, row, index, now, stalled: stalled && row === current2 }))
+            shownRows.map((row, index) => (0, import_react50.createElement)(StepRow, { key: row.id, row, index, stalled: stalled && row === current2 }))
           )
         )
       )
@@ -49538,12 +49643,12 @@ function tierOf2(roster, botId) {
   if (mainIds.includes(botId)) return "lead";
   return "professional";
 }
-var categoryOf = (bot) => BOT_CATEGORIES.includes(bot?.category) ? bot.category : "industry";
+var categoryOf2 = (bot) => BOT_CATEGORIES.includes(bot?.category) ? bot.category : "industry";
 function directStateOfBot(bot, mainIds) {
   const mainList = Array.isArray(mainIds) ? mainIds : [];
   const managers = managersOf(bot, mainList);
   const anbotId = mainList[0] ?? null;
-  const category = categoryOf(bot);
+  const category = categoryOf2(bot);
   const counted = managers.length === 0 || managers.length === 1 && managers[0] === anbotId;
   return { counted, valid: counted && DIRECT_CATEGORIES.includes(category), managers, category, anbotId };
 }
@@ -54313,7 +54418,7 @@ function summarize(view, range, keep = () => true, seriesOf = () => "all") {
   const { buckets, from, to, before } = spanOf(range, view.now);
   const index = new Map(buckets.map((bucket, at) => [bucket.key, at]));
   const weeks = /* @__PURE__ */ new Map();
-  const keyOf4 = (hour) => {
+  const keyOf3 = (hour) => {
     if (range.unit === "hour") return hour;
     if (range.unit === "day") return hour.slice(0, 10);
     if (range.unit === "month") return hour.slice(0, 7);
@@ -54331,7 +54436,7 @@ function summarize(view, range, keep = () => true, seriesOf = () => "all") {
       result.previous += tokensOf(row);
       continue;
     }
-    const at = index.get(keyOf4(hour));
+    const at = index.get(keyOf3(hour));
     if (at === void 0) continue;
     const model = view.models?.[row[MODEL]];
     const price = model ? priceFor(model.key) : void 0;
@@ -62562,7 +62667,7 @@ function entryOf(raw) {
     quote: text(entry.quote)
   };
 }
-function detailOf(raw) {
+function detailOf2(raw) {
   const entry = raw !== null && typeof raw === "object" ? raw : {};
   const next = entry.next !== null && typeof entry.next === "object" ? entry.next : {};
   return {
@@ -62981,7 +63086,7 @@ function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefaultFrame, 
     let live = true;
     call("dex-detail", { id: currentId }).then((value) => {
       if (!live) return;
-      const next = detailOf(value);
+      const next = detailOf2(value);
       detailCache.current.set(currentId, next);
       setDetail((current2) => current2?.id === next.id || current2 === null ? next : current2);
       setDetailStatus("ready");
@@ -74133,7 +74238,7 @@ var takesArguments = (def) => Object.entries(def?.params ?? {}).some(([, spec]) 
 function SavedWorkflows({ botId, actions }) {
   const [list2, setList] = (0, import_react114.useState)([]);
   const [armed, setArmed] = (0, import_react114.useState)(null);
-  const keyOf4 = (def) => `${def.source}:${def.preset ?? ""}:${def.id}`;
+  const keyOf3 = (def) => `${def.source}:${def.preset ?? ""}:${def.id}`;
   (0, import_react114.useEffect)(() => {
     let active = true;
     const read = () => void call("workflow-definitions", { botId }).then((items) => {
@@ -74163,7 +74268,7 @@ function SavedWorkflows({ botId, actions }) {
     }
   };
   return sect(t("Saved workflows"), (0, import_react114.createElement)("div", { className: "bt-rp-saved" }, list2.map((def) => {
-    const key = keyOf4(def);
+    const key = keyOf3(def);
     return (0, import_react114.createElement)(
       "div",
       { key, className: "bt-rp-saved-row" },

@@ -246,16 +246,15 @@ test('while a turn runs the bar is open above the reply, one row a step, each sa
   const [read, run] = rows()
   // read notes.md, and "Read 4 lines" from the result's own "(End of file - total 4 lines)".
   assert.deepEqual([read.dataset.kind, read.dataset.state, read.dataset.step], ['look', 'done', '1'])
-  assert.ok(SAY.read.includes(read.querySelector('.bt-status-say').dataset.key))
-  assert.equal(read.querySelector('code')?.textContent, 'notes.md')
-  assert.deepEqual([textOf(read.querySelector('.bt-status-res')), read.querySelector('.bt-status-res').dataset.outcome], ['Read 4 lines', 'Read {count} lines'])
-  assert.equal(read.querySelector('.bt-status-res').dataset.ok, '')
-  // node --test greet.test.mjs is still going: its row says the command and the note the model gave it, and no result.
+  assert.deepEqual([read.dataset.action, read.querySelector('.bt-status-detail').dataset.detail, read.querySelector('.bt-status-cat').textContent], ['read', 'notes.md', 'Reading'])
+  assert.deepEqual([textOf(read.querySelector('.bt-status-res')), read.querySelector('.bt-status-res').dataset.no], ['Read 4 lines', undefined])
+  assert.equal(read.dataset.say, 'Reading · notes.md · Read 4 lines')
+  // node --test greet.test.mjs is still going: its row says what the model said it was for, and no result.
   assert.deepEqual([run.dataset.kind, run.dataset.state, run.dataset.step], ['check', 'run', '2'])
-  assert.ok(SAY.run.includes(run.querySelector('.bt-status-say').dataset.key))
-  assert.equal(run.querySelector('code')?.textContent, TEST)
-  assert.deepEqual([textOf(run.querySelector('.bt-status-res')), run.querySelector('.bt-status-res').dataset.ok], ['Run the greeting tests', undefined])
-  assert.equal(nowText(), textOf(run.querySelector('.bt-status-say')))
+  assert.deepEqual([run.dataset.action, run.querySelector('.bt-status-detail').dataset.detail], ['run', 'Run the greeting tests'])
+  assert.equal(textOf(run.querySelector('.bt-status-cat')), 'Running a command')
+  assert.equal(run.querySelector('.bt-status-res'), null)
+  assert.ok(run.querySelector('.bt-status-icon svg'), 'a kind icon leads the row')
   assert.equal(root.querySelectorAll('.bt-star').length, 2)
   await view.unmount()
   assert.equal(seat(), null, 'the seat leaves with the bar')
@@ -263,10 +262,10 @@ test('while a turn runs the bar is open above the reply, one row a step, each sa
 
 test('Collapse folds the bar into one line that says what is going on now; the line unfolds on click', async () => {
   const { view, source } = await openBar(underway())
-  assert.equal(nowText(), textOf(rows()[1].querySelector('.bt-status-say')))
+  assert.ok(SAY.run.some(key => key.replace('{target}', TEST) === nowText()), nowText())
   await view.click(bar().querySelector('.bt-status-fold'))
   assert.ok(await view.waitFor(() => fold() === '1'), 'it folds')
-  assert.equal(nowText(), textOf(rows()[1].querySelector('.bt-status-say')))
+  assert.ok(SAY.run.some(key => key.replace('{target}', TEST) === nowText()), nowText())
   assert.equal(bar().querySelector('.bt-status-bar').getAttribute('role'), 'button')
   assert.equal(bar().querySelector('.bt-status-bar').getAttribute('aria-label'), 'Expand the steps of this turn')
   assert.ok(bar().querySelector('.bt-status-body').hasAttribute('inert'), 'the folded steps are not reached by keyboard or reader')
@@ -299,6 +298,7 @@ test('when the turn ends the bar folds by itself into a summary and stays above 
   assert.equal(bar().querySelector('.bt-status-bg'), null, 'nothing to move to the background once the turn is over')
   assert.ok(inSeat(), 'the summary line reads above the reply')
   assert.equal(rows().length, 5, 'the steps are all still there under the fold')
+  assert.deepEqual([textOf(rows()[1].querySelector('.bt-status-res')), rows()[1].querySelector('.bt-status-res').dataset.no], ['Exit code 1', ''])
   assert.deepEqual([...bar().querySelectorAll('.bt-star')].map(dot => dot.dataset.state), ['done', 'fail', 'done', 'done', 'done'])
   assert.deepEqual(cleared, ['s1'], "the host's live notes end with the run, as before")
   // Opened again, the finished turn says how long it took.
@@ -334,7 +334,7 @@ test('a stopped turn says at which step it stopped, and that step says so', asyn
   assert.ok(await view.waitFor(() => fold() === '0'))
   const stopped = rows()[1]
   assert.equal(stopped.dataset.state, 'stop')
-  assert.equal(textOf(stopped.querySelector('.bt-status-say')), 'Stopped here')
+  assert.match(stopped.dataset.say, /^Stopped here · /)
   assert.equal(textOf(stopped.querySelector('.bt-status-res')), 'Finished steps are kept')
   await view.unmount()
 })
@@ -382,8 +382,44 @@ test('a new turn opens the bar again', async () => {
   assert.equal(textOf(bar().querySelector('.bt-status-title')), 'Kai is working')
   assert.equal(textOf(bar().querySelector('.bt-status-count')), '1 step')
   assert.equal(rows().length, 1)
-  assert.ok(SAY.think.includes(rows()[0].querySelector('.bt-status-say').dataset.key))
+  assert.ok(SAY.think.includes(rows()[0].querySelector('.bt-status-detail').dataset.detail))
   assert.equal(bar().querySelectorAll('.bt-star').length, 1, "last turn's stars are gone")
+  await view.unmount()
+})
+
+test('a thought row says the model’s own first line, as the owner’s running-turn list does', async () => {
+  transcript()
+  const it = world()
+  it.source.emit([
+    ev('turn/start', { turn: 9 }), ev('step/start', { turn: 9, step: 1 }),
+    ev('assistant/message', { turn: 9, step: 1, message: { role: 'assistant', content: [{ type: 'reasoning', text: 'First I need the layout.\nThen the wording.' }] } }),
+  ])
+  const view = await mount(it)
+  assert.ok(await view.waitFor(() => rows().length === 1))
+  assert.equal(rows()[0].dataset.kind, 'think')
+  assert.equal(rows()[0].dataset.say, 'Thought · First I need the layout.')
+  assert.equal(rows()[0].querySelector('.bt-status-detail').dataset.detail, 'First I need the layout.')
+  await view.unmount()
+})
+
+test('the open list keeps to the latest six steps and counts the rest above', async () => {
+  transcript()
+  const it = world()
+  const many = (n) => {
+    const events = [ev('turn/start', { turn: 9 })]
+    for (let i = 1; i <= n; i += 1) {
+      events.push(ev('step/start', { turn: 9, step: i }, i * 100))
+      events.push(...call(`m${i}`, 'bash', { command: `echo ${i}`, description: `Step ${i}` }, i * 100 + 10, 9, i))
+      if (i < n) events.push(...result(`m${i}`, 'ok', i * 100 + 20, 9, i), ev('step/end', { turn: 9, step: i }, i * 100 + 30))
+    }
+    return events
+  }
+  it.source.emit(many(8))
+  const view = await mount(it)
+  assert.ok(await view.waitFor(() => rows().length === 6), 'six rows are drawn')
+  assert.deepEqual([rows()[0].dataset.step, rows().at(-1).dataset.step], ['3', '8'])
+  assert.equal(textOf(bar().querySelector('.bt-status-more')), '2 more above')
+  assert.equal(textOf(bar().querySelector('.bt-status-count')), '8 steps')
   await view.unmount()
 })
 
@@ -455,7 +491,7 @@ test('a narrow column drops the background action, then the count, then the cloc
   assert.match(STATUS_BAR_CSS, /\.bt-status\{[^}]*container:bt-status\/inline-size/)
   assert.match(STATUS_BAR_CSS, /@container bt-status \(max-width:380px\)\{\.bt-status-bg\{display:none\}\}/)
   assert.match(STATUS_BAR_CSS, /@container bt-status \(max-width:320px\)\{\.bt-status-count\{display:none\}\}/)
-  assert.match(STATUS_BAR_CSS, /@container bt-status \(max-width:240px\)\{\.bt-status-act\{display:none\}\.bt-status-clock,\.bt-status-dur\{display:none\}\}/)
+  assert.match(STATUS_BAR_CSS, /@container bt-status \(max-width:240px\)\{\.bt-status-act\{display:none\}\.bt-status-clock\{display:none\}\}/)
 })
 
 test('the sheet uses only the theme’s colors, the radius tiers and the shared springs', () => {
@@ -465,15 +501,15 @@ test('the sheet uses only the theme’s colors, the radius tiers and the shared 
   assert.deepEqual(checks.colors('status-bar.js', source), [])
   assert.deepEqual(checks.radii('status-bar.js', source), [])
   assert.deepEqual(checks.springs('status-bar.js', source), [])
-  // The cluster is small, as the prototype's is.
-  assert.match(STATUS_BAR_CSS, /\.bt-status-list\{[^}]*max-height:224px/)
+  // The open list keeps to the latest few steps, as the owner's running-turn list does.
+  assert.match(STATUS_BAR_CSS, /\.bt-status-list\{[^}]*max-height:192px/)
 })
 
 test('under reduced motion the bar only fades', () => {
   const block = STATUS_BAR_CSS.slice(STATUS_BAR_CSS.indexOf('@media (prefers-reduced-motion:reduce){'))
   assert.match(block, /\.bt-status\{animation-name:bt-veil-in;/, 'the card fades in, it does not rise')
   assert.match(block, /\.bt-status-row,\.bt-status-res\{animation-name:bt-veil-in;transition:opacity \.16s ease\}/, 'rows fade; nothing of them travels')
-  assert.match(block, /\.bt-spark,\.bt-status-halo\{animation:none\}/, 'stars neither ignite nor twinkle')
+  assert.doesNotMatch(block, /bt-status-ignite|bt-status-twinkle/, 'nothing ignites or twinkles')
   assert.match(block, /\.bt-status-body\{transition:opacity \.16s ease\}/)
   assert.doesNotMatch(block, /grid-template-rows[^}]*transition|transition:[^;]*grid/, 'the fold does not slide shut')
   assert.match(STATUS_BAR_CSS, /body\[data-bt-effects=off\] :is\(\.bt-status,\.bt-status \*\)\{animation:none!important;transition:none!important\}/)

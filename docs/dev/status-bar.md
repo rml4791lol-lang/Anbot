@@ -33,11 +33,18 @@ line and one line per working member. `star-cluster.test.js` checks the 40×30 t
 - `ds-bot/src/client/status-model.js` reads the running turn's events with `traceOf` and names each
   call with `placeOf` / `teamActivityOf`, the same read the star map uses. `turnStatusOf` returns
   `{ state, turn, partial, startAt, endAt, rows, count, worked, current }`; a row is one step with
-  `say`, `kind`, `state`, `outcome`, timing and a fixed wording chosen by the row's own id.
+  `say`, `kind`, `action`, `state`, `outcome`, timing, the model's own `thought`, a command's
+  `exit` code and a fixed wording chosen by the row's own id. Context messages (`user/message`
+  whose `source.kind` is not `user`) become `kind: 'context'` rows, ordered by their event `seq`
+  among the step rows.
 - `ds-bot/src/client/status-bar.js` mounts the card into the shell's chat column, right after the
-  running turn's process row. It subscribes through `actions.starSessionSource(sessionId)`; the
-  source can bind a moment after the chat opens, so it retries until it is there. Only events from
-  the turn's `turn/start` are kept, so a long Session costs the bar nothing as it grows.
+  running turn's process row. The open card is the owner's running-turn list: one row per step
+  with a kind icon, the kind's name, the step's short label and its result (a failed command's
+  exit code in red). It draws the latest `OPEN_ROWS` (six) rows and counts the rest above; the
+  folded line keeps the approved star cluster and summary. It subscribes through
+  `actions.starSessionSource(sessionId)`; the source can bind a moment after the chat opens, so it
+  retries until it is there. Only events from the turn's `turn/start` are kept, so a long Session
+  costs the bar nothing as it grows.
 - `ds-bot/src/client/chat-flow.js` holds the chat-column lookup shared with the old activity row.
 - `ds-bot/src/client/star-cluster.js` is the folded cluster: twelve spots in a 40×30 box, the last
   twelve stars, a quiet twinkle. It is a separate component on purpose, so a later effect can
