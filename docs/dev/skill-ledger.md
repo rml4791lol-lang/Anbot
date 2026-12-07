@@ -41,7 +41,7 @@ that loaded the skill and passed` checks `skill-ledger-view`. It needs the norma
 bench:
 
 ```sh
-export DSH_HARNESS=/Users/an/Desktop/Atlas/deepseek-harness-rc5 CONTEXT_WINDOW=100000 CHECK_RATIO=0.45
+export DSH_HARNESS="$PWD/dev/harness" CONTEXT_WINDOW=100000 CHECK_RATIO=0.45
 dev/bench.sh smoke 3176 8876 reset
 node dev/smoke.mjs smoke 3176
 dev/bench.sh smoke 3176 8876 stop
