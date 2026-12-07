@@ -42,6 +42,8 @@
     "src/client/agent-logos.js",
     "src/client/agent-routes.js",
     "src/client/inks.js",
+    "src/client/i18n.js",
+    "src/client/locales/",
     "src/shared/",
     "src/office/",
     "workflows/",
