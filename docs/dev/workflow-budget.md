@@ -39,10 +39,10 @@ For the stop-and-ask path the bench must mount Anbot's engine: `ENGINE=anbot`.
   `budget`; the approval card's `detail.workflow` carries it for the waiting card.
 - **Handing it to the engine** (`src/host/workflow-budget.js`): the host arms a start's
   budget by Session and call (`workflowBudgetArm`), because DSH's start request names
-  neither. A start the model asked for is armed when its call dispatches, after the user's
-  approval, so the wait does not use up the arm's life. The engine asks for it by Session
-  and script when the run starts. The arm expires 30 minutes after dispatch or when the
-  tool result arrives; a start without a budget hands the engine nothing.
+  neither. A start the model asked for is armed when the user answers its approval, so the
+  wait does not use up the arm's life. The engine asks for it by Session and script when
+  the run starts. The arm expires 30 minutes after it is armed or when the tool result
+  arrives; a start without a budget hands the engine nothing.
 - **Metering**: `memberFacts` reads a child Session's `tokenUsage` when the member ends
   and recomputes `used` from the settled members (`syncUsed`). Recomputing, rather than
   adding to a counter, counts a member once even if it is read again. On `run-end`,

@@ -148,7 +148,7 @@ export function install(rt) {
   const expected = new Map()
   // What a start asked for, by the Session and call that carried it, for the approval card.
   const runDetails = new Map()
-  // A budget for a start the model asked for, kept until the user allows the call.
+  // A budget for a start the model asked for, kept until the user answers the approval.
   const pendingArms = new Map()
   let saving
   const definitionsDir = () => (typeof rt.home === 'string' ? join(rt.home, 'workflows') : undefined)
@@ -499,25 +499,10 @@ export function install(rt) {
     const budget = botBudgetOf(ownerOf(sessionId))
     if (budget !== undefined && typeof exec.callId === 'string') {
       keepFor(runDetails, key, { detail: { workflow: { budget } } })
-      pendingArms.set(key, { script: exec.arguments?.script, budget })
+      pendingArms.set(key, { sessionId, callId: exec.callId, script: exec.arguments?.script, budget })
       while (pendingArms.size > PENDING_ARMS_MAX) pendingArms.delete(pendingArms.keys().next().value)
     }
     return { kind: 'ask', reason: `Start the workflow "${text(exec.arguments?.meta?.name) ?? 'workflow'}"` }
-  })
-
-  // A model's start waits for the user inside the pre-execute call above, so arming there
-  // would spend the arm's life on the wait. Dispatch runs only once the user allowed it.
-  ctx.on('tools/execute', async (exec, next) => {
-    if (exec.name === WORKFLOW_TOOL) {
-      const sessionId = sessionOf(exec.agent)
-      const key = keyOf(sessionId, exec.callId)
-      const pending = pendingArms.get(key)
-      if (pending !== undefined) {
-        pendingArms.delete(key)
-        rt.workflowBudgetArm?.(sessionId, exec.callId, pending.script, pending.budget)
-      }
-    }
-    return next()
   })
 
   // A workflow run by name is checked before the card: it must be mounted here, its file
@@ -639,6 +624,28 @@ export function install(rt) {
 
   // The run's own events, as DSH's workflow tool writes them into the Session log.
   ctx.on('session/event', (session, event) => {
+    if (event?.type === 'approval/asked') {
+      // A model's start waited for the user inside its pre-execute call, so the budget it
+      // asked with is armed when the answer comes back, not when the card appears.
+      const pending = pendingArms.get(keyOf(session?.id, event.data?.callId))
+      if (pending !== undefined && event.data?.toolName === WORKFLOW_TOOL && event.data?.id !== undefined) {
+        pending.approvalId = String(event.data.id)
+      }
+      return
+    }
+    if (event?.type === 'approval/decided') {
+      const id = event.data?.id === undefined ? undefined : String(event.data.id)
+      if (id === undefined) return
+      for (const [key, pending] of pendingArms) {
+        if (pending.approvalId !== id) continue
+        pendingArms.delete(key)
+        if (event.data?.outcome === 'allowed-once') {
+          rt.workflowBudgetArm?.(pending.sessionId, pending.callId, pending.script, pending.budget)
+        }
+        return
+      }
+      return
+    }
     if (!RECORD_EVENTS.has(event?.type)) return
     const data = event.data ?? {}
     const runId = text(data.runId)
