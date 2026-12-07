@@ -483,7 +483,7 @@ jobs:
       # have to fit the cap of the release before this one.
       - name: Check the macOS packages against the previous release's update size cap
         if: github.event_name == 'release'
-        run: node scripts/check-update-size.mjs "$RUNNER_TEMP/packages"
+        run: node scripts/check-update-size.mjs "$RUNNER_TEMP/packages" --current "$TAG"
       - name: Read current release notes
         if: github.event_name == 'release'
         run: gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/notes.md"

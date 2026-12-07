@@ -19,3 +19,8 @@ export function updateSizeVerdict({ size, cap, warnAt = 0.95 }) {
   if (size > cap) return 'fail'
   return size >= cap * warnAt ? 'warn' : 'ok'
 }
+
+/** Whether a file name is a versioned macOS package of this product, pre-release versions included. */
+export function isMacPackage(name) {
+  return /^Anbot-\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?-mac-(arm64|x64)\.zip$/.test(String(name ?? ''))
+}

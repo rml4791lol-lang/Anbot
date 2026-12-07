@@ -2,24 +2,33 @@
 // Fail the release when a macOS package is larger than the cap that the previously released
 // app applies when it downloads its own update: that app would refuse the package, and its
 // users would have to download by hand.
-// Usage: node check-update-size.mjs <packages dir> [previous release tag]
+// Usage: node check-update-size.mjs <packages dir> [--previous <tag>] [--current <tag>]
 import { execFileSync } from 'node:child_process'
 import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { updateSizeCap, updateSizeVerdict } from './update-size.mjs'
+import { isMacPackage, updateSizeCap, updateSizeVerdict } from './update-size.mjs'
 
-const [dir, tagArgument] = process.argv.slice(2)
+const [dir, ...rest] = process.argv.slice(2)
 if (!dir) {
-  console.error('usage: node check-update-size.mjs <packages dir> [previous release tag]')
+  console.error('usage: node check-update-size.mjs <packages dir> [--previous <tag>] [--current <tag>]')
   process.exit(2)
+}
+const option = name => {
+  const at = rest.indexOf(name)
+  return at >= 0 ? rest[at + 1] : undefined
 }
 
 const repo = process.env.GH_REPO ?? '{owner}/{repo}'
 const gh = args => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
 
-// The release being built is the newest published one, so the app that has to accept it is the next.
-const previous = tagArgument
-  || gh(['api', `repos/${repo}/releases?per_page=20`, '--jq', '[.[] | select(.draft == false)] | .[1].tag_name // ""']).trim()
+// The app that has to accept this package is the newest published release that is not the one
+// being built: naming the current tag keeps a re-run of an older release from picking itself.
+const current = option('--current') ?? process.env.TAG ?? ''
+const filter = current
+  ? `[.[] | select(.draft == false and .tag_name != ${JSON.stringify(current)})]`
+  : '[.[] | select(.draft == false)]'
+const previous = option('--previous')
+  || gh(['api', `repos/${repo}/releases?per_page=20`, '--jq', `${filter} | .[0].tag_name // ""`]).trim()
 if (!previous) {
   console.log('No earlier release: no installed app has a size cap to fit.')
   process.exit(0)
@@ -35,7 +44,7 @@ if (cap === null) {
   process.exit(0)
 }
 
-const zips = readdirSync(dir).filter(name => /^Anbot-\d+\.\d+\.\d+-mac-(arm64|x64)\.zip$/.test(name)).sort()
+const zips = readdirSync(dir).filter(isMacPackage).sort()
 if (zips.length === 0) {
   console.error(`no macOS package in ${dir}`)
   process.exit(2)

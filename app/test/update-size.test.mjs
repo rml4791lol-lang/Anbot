@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import YAML from 'yaml'
-import { updateSizeCap, updateSizeVerdict } from '../scripts/update-size.mjs'
+import { isMacPackage, updateSizeCap, updateSizeVerdict } from '../scripts/update-size.mjs'
 
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8')
 const MiB = 1024 ** 2
@@ -34,4 +34,15 @@ test('the release workflow checks the size before it attaches the packages', () 
   assert.ok(check >= 0, 'the size check step is missing')
   assert.ok(upload > check, 'the size check has to run before the upload')
   assert.match(steps[check].run, /check-update-size\.mjs/)
+  // The release being built is named, so a re-run of an older release does not compare with itself.
+  assert.match(steps[check].run, /--current "\$TAG"/)
+})
+
+test('a versioned macOS package is recognised, a pre-release version and a copy included', () => {
+  assert.equal(isMacPackage('Anbot-0.0.7-mac-arm64.zip'), true)
+  assert.equal(isMacPackage('Anbot-0.0.7-mac-x64.zip'), true)
+  assert.equal(isMacPackage('Anbot-0.0.7-rc.1-mac-arm64.zip'), true)
+  assert.equal(isMacPackage('Anbot-mac-arm64.zip'), false)
+  assert.equal(isMacPackage('Anbot-0.0.7-win-x64.exe'), false)
+  assert.equal(isMacPackage('Anbot-0.0.7-mac-arm64.zip.sig'), false)
 })
