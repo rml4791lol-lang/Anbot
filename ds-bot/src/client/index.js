@@ -13,6 +13,7 @@ import { ACCOUNT_MENU_CSS } from './account-menu.js'
 import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
 import { DEX_CSS, DexView } from './dex-view.js'
 import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
+import { KNOWLEDGE_CSS } from './knowledge.js'
 import { PlanPanel, PLAN_PANEL_CSS } from './plan-panel.js'
 import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
@@ -1544,6 +1545,7 @@ export function apply(ctx) {
     [PHONE_PANEL_CSS, 'phone-panel'],
     [DEX_CSS, 'dex'],
     [WORKBENCH_CSS, 'workbench'],
+    [KNOWLEDGE_CSS, 'knowledge'],
     [PLAN_PANEL_CSS, 'plan-panel'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
     [LEARNING_CSS, 'learning'],
