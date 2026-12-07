@@ -55,3 +55,5 @@
 | route star map | 路线星图 | 负责人页上的路径图：平面或 3D；一条路径一行，阶段是星 | #95；`ds-bot/src/client/lead-page.js`；`ds-bot/src/host/routes.js`；设计说明 §10.3；原型 `docs/design/desktop-prototype/src/lead-view.js` |
 | lead page | 负责人页 | 点开负责人后的主区整页：星图、步骤表、这一步的卡片 | #95；`ds-bot/src/client/lead-page.js`；`ds-bot/src/host/routes.js`；设计说明 §10.3；原型 `docs/design/desktop-prototype/src/lead-view.js` |
 | bot card | 专业 Bot 的卡片 | 点开一个专业 Bot 的主区整页：近况（在做的事、证据、技能、它说的话）和设置 | #96；`ds-bot/src/client/bot-card.js`；`botCardOf`（`ds-bot/src/host/routes.js`）；`bot-card` 接口（`ds-bot/src/host/channel.js`）；设计说明 §10「专业 Bot 的卡片」；原型 `docs/design/desktop-prototype/src/bot-card.js` |
+| status bar | 状态条 | 聊天里 Bot 干活时的一条：展开是每一步的真实动作和星，折起是一行（头像、星团、摘要、时间）；群聊里每个干活的成员一行 | #161；`ds-bot/src/client/status-bar.js`、`status-model.js`；`docs/dev/status-bar.md`；设计说明 `docs/plans/2026-12-06-status-bar.md` |
+| star cluster | 星团 | 状态条折起那行里放最近十二颗星的小格子（40×30）；动效可换 | #161；`ds-bot/src/client/star-cluster.js`；设计说明 `docs/plans/2026-12-06-status-bar.md` |
