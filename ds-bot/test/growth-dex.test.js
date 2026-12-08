@@ -216,6 +216,72 @@ test('the newest answer in the Bot\'s own chat is its quote, list and detail ali
   rt.chatTail = real
 })
 
+test('a user line after the newest answer still quotes that answer', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? {
+        kind: 'user', preview: 'Now draw the fourth.', lastAt: NOW, sessionId: 'sp', seq: 43,
+        answer: { preview: 'Third version drawn to twelve. Next is the spine.', text: 'Third version drawn to twelve. Next is the spine.', seq: 42, lastAt: NOW - 1000 },
+      }
+    : undefined)
+  const listEntry = (await call('dex-list', {})).value.find(entry => entry.id === 'pro')
+  assert.equal(listEntry.quote, 'Third version drawn to twelve.')
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.deepEqual(detail.quotes, [{
+    id: 'said:sp:42', event: 'complete', text: 'Third version drawn to twelve.', by: 'bot', state: 'approved',
+  }])
+  rt.chatTail = real
+})
+
+test('a Chinese full stop ends the quote at the first sentence', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? { kind: 'bot', preview: '已经修好了。下一步我会补上测试。', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    : undefined)
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.equal(detail.quote, '已经修好了。')
+  assert.equal((await call('dex-list', {})).value.find(entry => entry.id === 'pro').quote, '已经修好了。')
+  rt.chatTail = real
+})
+
+test('a fenced code block as the first line gives no quote', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? { kind: 'bot', preview: 'npm test', text: '```sh\nnpm test\n```', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    : undefined)
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.equal(detail.quote, null)
+  assert.deepEqual(detail.quotes, [])
+  rt.chatTail = real
+})
+
+test('a tilde fence as the first line gives no quote', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? { kind: 'bot', preview: '/Users/example/run.sh', text: '~~~\n/Users/example/run.sh\n~~~', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    : undefined)
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.equal(detail.quote, null)
+  assert.deepEqual(detail.quotes, [])
+  rt.chatTail = real
+})
+
+test('an indented code block as the first line gives no quote', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? { kind: 'bot', preview: '/Users/example/run.sh npm test', text: '    /Users/example/run.sh\n    npm test', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    : undefined)
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.equal(detail.quote, null)
+  assert.deepEqual(detail.quotes, [])
+  rt.chatTail = real
+})
+
 test('a Bot record saved without a creation time has a first form with no date', async (t) => {
   const team = {
     ...TEAM,

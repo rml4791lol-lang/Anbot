@@ -68,6 +68,32 @@ test('a quote is the first sentence of the newest answer the Bot itself said', (
   assert.match(quoteOf(long).text, /…$/)
 })
 
+test('a Chinese full stop ends the first sentence even with no space after it', () => {
+  const tail = { kind: 'bot', preview: '已经修好了。下一步我会补上测试。', lastAt: 9, sessionId: 's1', seq: 42 }
+  assert.deepEqual(quoteOf(tail), { id: 'said:s1:42', text: '已经修好了。' })
+})
+
+test('a line after the newest answer still quotes that answer', () => {
+  const tail = {
+    kind: 'user', preview: 'Now draw the fourth.', lastAt: 9, sessionId: 's1', seq: 43,
+    answer: { preview: 'The build is green. The docs follow.', text: 'The build is green. The docs follow.', seq: 42, lastAt: 8 },
+  }
+  assert.deepEqual(quoteOf(tail), { id: 'said:s1:42', text: 'The build is green.' })
+})
+
+test('a fenced code block as the first line gives no quote', () => {
+  assert.equal(quoteOf({ kind: 'bot', preview: 'npm test', text: '```sh\nnpm test\n```', lastAt: 9 }), null)
+})
+
+test('a tilde fence as the first line gives no quote', () => {
+  assert.equal(quoteOf({ kind: 'bot', preview: '/Users/example/run.sh', text: '~~~\n/Users/example/run.sh\n~~~', lastAt: 9 }), null)
+})
+
+test('an indented code block as the first line gives no quote', () => {
+  // The row preview collapses the indentation; the answer's raw text still knows it.
+  assert.equal(quoteOf({ kind: 'bot', preview: '/Users/example/run.sh npm test', text: '    /Users/example/run.sh\n    npm test', lastAt: 9 }), null)
+})
+
 test('an entry template names the role, the grade and the evidence the record holds', () => {
   const bot = { name: 'Painter', role: 'Paint' }
   assert.equal(entryOf({ name: 'Painter' }, { evidence: 0 }), '{name} has no evidence in the last {days} days yet.')
