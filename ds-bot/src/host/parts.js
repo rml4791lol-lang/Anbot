@@ -1793,10 +1793,15 @@ export function install(rt) {
     if (flushedNeeded) await ctx.sessions.flush(agent.session)
   }
 
-  // The plugin's own fiber is disposed (a reload, or DSH closing): every service
-  // lookup fails with the same inactive-context error, and logging through rt.warn
-  // would fail the same way, so an unloaded failure is noted once at info instead.
-  const unloaded = error => !live || ctx.fiber?.uid === null || /in inactive context/.test(String(error?.message ?? error))
+  // The plugin's own fiber is disposed (a reload, or DSH closing): service lookups fail
+  // with an inactive-context error. That failure is expected and noted at info; any
+  // other failure during unload keeps its own warning, so a real disk error is not
+  // hidden. A switch DS Bot stops itself marks its error with `plugin/unloaded`.
+  const switchUnloaded = () => Object.assign(new Error('the DS Bot plugin is unloaded'), { code: 'plugin/unloaded' })
+  const disposed = () => !live || ctx.fiber?.uid === null
+  const inactiveContext = error => /in inactive context|context is inactive/.test(String(error?.message ?? error))
+  const unloaded = error => error?.code === 'plugin/unloaded'
+    || (disposed() && inactiveContext(error))
   const noteInfo = (template, ...args) => { try { ctx.logger.info(template, ...args) } catch {} }
 
   // A message's inbox boundary, the same one forward() delivers it to.
@@ -1924,9 +1929,13 @@ export function install(rt) {
       })
       .finally(async () => {
         switches.delete(agent.id)
-        // The plugin is gone: the persisted marker stays for the next load to hand on
-        // anything the switch kept, and nothing else runs here.
-        if (!live) return
+        // After unload a moved part has nothing to hand on. A part that did not move
+        // still runs below: it puts the input it carried back into its own inbox, which
+        // the next load finds (#280), and no switch or folder follow-up starts.
+        if (!live && job.moved) {
+          if (job.kept !== true) delete state.switching[agent.id]
+          return
+        }
         if (job.moved) {
           if (!job.originSent) rt.dropImOrigin?.(job.resumeOrigin)
           // A move that had to put input back keeps the part marked for the restart pass.
@@ -2071,7 +2080,7 @@ export function install(rt) {
 
   async function moveOn(agent, job, signal) {
     job.started = true
-    if (!live) throw new Error('the DS Bot plugin is unloaded')
+    if (!live) throw switchUnloaded()
     const bot = job.botId === undefined ? undefined : rt.botOf(job.botId)
     const room = rt.roomOf(job.roomId)
     if (bot === undefined ? room === undefined
@@ -2135,6 +2144,8 @@ export function install(rt) {
       ? (taskEntry.workDir ?? undefined)
       : rt.workDirOf(effectiveRoom !== undefined && job.roomId === undefined ? { ...job, roomId: effectiveRoom.id } : job)
     const intended = dir !== undefined && await rt.isFolder(dir) ? dir : rt.teamFolder()
+    // The last await before the Session; a disposal in between creates nothing.
+    if (!live) throw switchUnloaded()
     const freshId = await rt.createSession(effectiveRoom === undefined ? name : bot === undefined ? effectiveRoom.name : `${name} · ${effectiveRoom.name}`, {
       dir,
       ...(bot === undefined ? {} : { agentPreset: bot.agentPreset, presetBinding: bot.presetBinding }),
@@ -2474,7 +2485,7 @@ export function install(rt) {
         const agent = await rt.resolveAgent(sessionId)
         if (isAgentIdle(agent) && await folderMove(agent) !== undefined) startSwitch(agent, { folder: true, idle: true })
       } catch (error) {
-        rt.warn('ds-bot: %s did not move to its working folder: %s', name, error)
+        if (!unloaded(error)) rt.warn('ds-bot: %s did not move to its working folder: %s', name, error)
       }
     }
   }

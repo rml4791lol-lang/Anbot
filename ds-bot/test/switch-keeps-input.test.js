@@ -65,7 +65,13 @@ async function start({ fail = {}, services = {}, home: reuse, state: seed = TEAM
     warn: (...args) => warnings.push(args.map(String).join(' ')),
     info: (...args) => infos.push(args.map(String).join(' ')),
   }
-  const errorOf = value => (value instanceof Error ? value : new Error(INACTIVE))
+  // An inactive-context error only counts as unload once DSH has disposed the fiber;
+  // the fake keeps no fiber, so mark it here as DSH does before such lookups fail.
+  const errorOf = (value) => {
+    if (value instanceof Error) return value
+    ctx.fiber = { uid: null }
+    return new Error(INACTIVE)
+  }
   let flushes = 0
   const created = []
   const resolved = []
@@ -246,6 +252,7 @@ test('a move that never started keeps carry and one pause note in the inbox; a r
   // With the plugin live again the same input moves on — the note still only once.
   fail.create = false
   fail.flush = false
+  host.ctx.fiber = undefined
   await retry()
   await until(() => host.state().bots.b.sessionId === 's1' && host.state().switching?.b === undefined)
   const forwarded = host.agentOf('s1').calls.filter(([kind]) => kind === 'followup' || kind === 'inject').map(([, message]) => text(message))
