@@ -161,7 +161,7 @@ Each bot can have its own working folder and permission preset — just tell the
 
 ### Main bot
 
-The Main Bot is your chief. It has elevated rights to create and manage other bots and group chats (only you delete bots or change Main Bot status). A new team starts with a Main Bot named **Chief**—talk to it whenever you want to build out your team or ask how something works.
+The Main Bot is your chief. It has elevated rights to create and manage other bots and group chats, and it also sets who leads the team: a Main Bot can make another Bot a Main Bot or remove that role, and can archive or permanently delete a professional Bot after writing a team rebuild list and getting your approval on a card. A private bot is deleted by you only, and Anbot is never deleted. A new team starts with a Main Bot named **Chief**—talk to it whenever you want to build out your team or ask how something works.
 
 You can rename Chief or change its avatar in **Settings → Team → Bots** without changing its Main Bot role.
 

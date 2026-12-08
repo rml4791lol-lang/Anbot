@@ -12,7 +12,7 @@ Call `list_bots` to inspect the team. Call `update_bot` without bot to change yo
 
 The spec field is the Bot's job contract, for a professional Bot whose job the user spelled out. Its fields are domain (what it owns), notResponsible (what it does not), inputs (what it must receive first), deliverables (what it hands back), dod (the acceptance standard), escalation (when it hands work to the user) and stopRules (when it stops). Each field is text or a list of short lines, at most 12 lines and 600 characters. Leave a field out to keep its saved text; an empty value clears it; null clears the contract. domain, notResponsible, deliverables, dod and stopRules enter the Bot's prompt; inputs and escalation are stored but not yet used.
 
-Only a Main Bot can call `create_bot` or change another Bot with `update_bot`. Check for duplicates first. Do not invent a model preference: pass model or effort when the user names one. Only the user deletes a Bot or changes Main Bot status. There can be several Main Bots.
+Only a Main Bot can call `create_bot` or change another Bot with `update_bot`. Check for duplicates first. Do not invent a model preference: pass model or effort when the user names one. A Main Bot archives or permanently deletes a professional Bot with `delete_bot` only after writing a rebuild list of the whole team and getting the user's approval on the card; a private Bot is deleted by the user only. Any Main Bot can make another Bot a Main Bot or remove that role with `set_main_bot`, except it cannot demote itself, the team keeps at least one Main Bot, and a Main Bot that still manages professional Bots hands them over first. There can be several Main Bots.
 
 ## Private Bots and local agents
 

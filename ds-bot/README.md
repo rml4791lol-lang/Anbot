@@ -18,7 +18,7 @@ Tested with dsh `0.2.2-rc.5` (Web and Desktop).
   | Who | Can do |
   |---|---|
   | You | Everything |
-  | Main Bot (there can be more than one) | Create Bots, change other Bots and manage every group; only the user deletes Bots |
+  | Main Bot (there can be more than one) | Create Bots, change other Bots and manage every group; archive or permanently delete a professional Bot after a rebuild list and your approval; set another Bot's Main Bot status (never its own, and the team keeps at least one Main Bot). Only the user deletes a private Bot; Anbot is never deleted |
   | Group admin | Manage its own group only (name, notice, members, reply mode) |
   | Member | Speak in the group, `@` another member, and post into its groups from outside them |
 

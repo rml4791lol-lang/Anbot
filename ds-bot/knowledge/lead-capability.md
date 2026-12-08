@@ -1,9 +1,10 @@
 # Lead capability
 
 A lead (`负责人`) is a Main Bot other than Anbot (`state.mainBotIds[1..]`). #112 gives
-it a readable skill, its own Goal writer, and an acceptance read from facts. Only the
-user changes who is a lead: the roster's `mainBotIds` is the one place, and no result
-or grade promotes a professional Bot.
+it a readable skill, its own Goal writer, and an acceptance read from facts. Any Main
+Bot changes who is a lead with `set_main_bot` (through the roster's `setMain`, the one
+place `mainBotIds` changes); no result or grade promotes a professional Bot, and a Main
+Bot cannot demote itself.
 
 ## Run it
 ```sh

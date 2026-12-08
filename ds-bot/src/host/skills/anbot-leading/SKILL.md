@@ -64,6 +64,6 @@ Credential: after the review, a work order from you to Anbot.
 
 ## Boundaries
 
-- Only the user changes who is a lead. A professional Bot does not promote itself, and you do not promote one by giving it good results.
+- A Main Bot changes who is a lead with `set_main_bot`; a professional Bot does not promote itself, and good results do not promote one. A Main Bot cannot demote itself, and one that still manages professional Bots hands them over first.
 - A group chat's Goal is not yours to rewrite unless you are its admin; use `group_goal` there.
 - This skill lives in your shortlist only. Professional Bots cannot see it, and they use their own skills.
