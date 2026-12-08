@@ -37481,7 +37481,7 @@ var bubbleOf = (bot, ...paragraphs) => (0, import_react22.createElement)(
   ))
 );
 var chips = (...buttons) => (0, import_react22.createElement)("div", { className: "bt-model-chips", role: "group", "aria-label": t("Next step") }, ...buttons);
-var openingStage = (status) => status?.signedIn !== true ? "greet" : status.step != null ? "signing" : status.ready === true ? "ready" : "issue";
+var openingStage = (status) => status?.step != null ? "signing" : status?.signedIn !== true ? "greet" : status?.ready === true ? "ready" : "issue";
 function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blank3 = true }) {
   const status = useAccount(account);
   const [stage, setStage] = (0, import_react22.useState)(() => openingStage(status));
@@ -37516,10 +37516,18 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
     settleStage(status);
   }, [stage, busy, status?.step]);
   (0, import_react22.useEffect)(() => {
+    if (typeof window === "undefined") return void 0;
+    const onFocus = () => {
+      void account?.read();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [account]);
+  (0, import_react22.useEffect)(() => {
     if (busy || stage === "signing") return;
     const next = openingStage(status);
     if (next !== stage && !(next === "greet" && stage === "login")) setStage(next);
-  }, [status?.signedIn, status?.step, status?.ready]);
+  }, [busy, stage, status?.signedIn, status?.step, status?.ready]);
   const fail2 = (failure) => setError(hostText(failure?.message ?? String(failure)));
   const send = async () => {
     if (busy) return;
@@ -37721,6 +37729,10 @@ function Home({ bot, sessionId, actions }) {
   );
 }
 var GREETING_CSS = `
+/* styles.js pins a blank conversation's content to the composer at the bottom. The safe
+   keyword keeps the top of a card reachable when the card is taller than the column, as at a
+   small window or with enlarged text. */
+[data-content-phase=hero] [class*="_scrollBody"]:has(.bt-model-dock){justify-content:safe flex-end!important}
 .bt-greet-bubble{max-width:440px}
 .bt-greet-bubble p+p{margin-top:6px}
 .bt-greet-bubble strong{font-weight:600}
