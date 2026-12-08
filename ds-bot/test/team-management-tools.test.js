@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -71,7 +71,18 @@ function routedApproval() {
   return approval
 }
 
-const tick = (ms = 60) => new Promise(resolve => setTimeout(resolve, ms))
+const tick = (ms = 25) => new Promise(resolve => setTimeout(resolve, ms))
+
+// Windows CI needs longer than one fixed sleep for a file-backed approval card to open.
+const waitFor = async (predicate, { what = 'condition', timeout = 10_000, step = 25 } = {}) => {
+  const deadline = Date.now() + timeout
+  for (;;) {
+    const value = predicate()
+    if (value) return value
+    if (Date.now() >= deadline) throw new Error(`timed out waiting for ${what}`)
+    await tick(step)
+  }
+}
 
 const noManagers = (record) => record !== undefined && !Array.isArray(record.managers)
 
@@ -163,7 +174,7 @@ test('delete_bot refuses a Main Bot before writing anything', async (t) => {
   assert.equal(env.state().bots.leadA.name, 'Lead A')
 })
 
-test('delete_bot cannot reach a private Bot from the chat', async (t) => {
+test('delete_bot refuses a private Bot itself, though production refuses it first in privacy.js', async (t) => {
   const env = start()
   t.after(env.stop)
   const out = await env.tool('delete_bot', { bot: 'Diary' }, 'chief')
@@ -225,14 +236,22 @@ test('delete_bot writes a complete rebuild list before the confirmation card, th
   assert.equal(request.toolName, 'delete_bot')
   assert.equal(request.callId, 'call-delete_bot')
   assert.match(request.reason, /Writer/)
-  assert.match(request.reason, /group/)
+  assert.match(request.reason, /stops taking new work/)
+  assert.match(request.reason, /chats, groups, memory/)
   assert.match(request.reason, /restore/)
   assert.match(request.reason, /rebuild list/)
+  // Archiving does not end the chat or drop the group memberships, so the card must not say so.
+  assert.doesNotMatch(request.reason, /chats will end|leave its group chats/)
+  assert.doesNotMatch(request.displayReason.en, /chats will end|leave its group chats/)
+  assert.doesNotMatch(request.displayReason.zh, /聊天会结束|退出所有群聊/)
+  assert.match(request.displayReason.zh, /不再接新活/)
   assert.equal(typeof request.displayReason.en, 'string')
   assert.equal(typeof request.displayReason.zh, 'string')
   assert.match(request.displayReason.en, /Writer/)
-  // The Bot keeps its record, its groups and its memory: an archive is restorable.
+  assert.match(out, /stops taking new work/)
+  // The Bot keeps its record, its chat, its groups and its memory: an archive is restorable.
   assert.equal(env.state().bots.writer.archived, true)
+  assert.equal(env.state().bots.writer.sessionId, 'writer')
   assert.equal(env.state().rooms.r1.members.includes('writer'), true)
   assert.deepEqual(env.state().mainBotIds, ['chief', 'leadA', 'idleLead'])
 })
@@ -307,9 +326,54 @@ test('an archive that is not possible falls back to deleting, as the card says',
   const env = start(leading)
   t.after(env.stop)
   const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  // The card says in advance that this one Bot will be deleted because it leads a group.
+  assert.match(env.approval.requests[0].reason, /cannot be archived/)
+  assert.match(env.approval.requests[0].reason, /deleted for good instead/)
   assert.match(out, /Archiving Writer was not possible/)
   assert.match(out, /deleted for good instead/)
   assert.equal(env.state().bots.writer, undefined)
+})
+
+test('an archive that fails for another reason changes nothing and does not fall back to delete', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  const save = env.rt.save.bind(env.rt)
+  // Archiving succeeds in memory but the save fails: setFlags throws after setting the flag.
+  env.rt.save = async () => { throw new Error('the disk is full') }
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  env.rt.save = save
+  assert.match(out, /^Nothing was archived: the disk is full/)
+  assert.equal(out.includes('deleted for good instead'), false)
+  assert.equal(env.rt.botOf('writer') !== undefined, true, 'the Bot was not deleted')
+  assert.equal(env.rt.botOf('writer').archived, undefined, 'the flag was put back')
+  assert.equal(env.state().bots.writer !== undefined, true, 'the saved team still has the Bot')
+  assert.equal(env.state().rooms.r1.members.includes('writer'), true)
+})
+
+test('an approved rebuild list that cannot be updated says approvedAt is missing', async (t) => {
+  let env
+  let listPath
+  const approval = fakeApproval(() => {
+    // The pre-approval list is on disk when the card opens; then its folder is broken so
+    // the post-approval rewrite fails.
+    listPath = env.rebuildLists()[0]
+    const dir = join(env.home, 'rebuild-lists')
+    rmSync(dir, { recursive: true })
+    writeFileSync(dir, 'not a folder any more')
+    return 'allowed-once'
+  })
+  env = start(TEAM, approval)
+  t.after(env.stop)
+  const warnings = []
+  const warn = env.rt.warn
+  env.rt.warn = (message) => { warnings.push(String(message)) }
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  env.rt.warn = warn
+  assert.ok(listPath !== undefined, 'the pre-approval list was written')
+  assert.ok(out.includes(listPath))
+  assert.match(out, /could not be updated with approvedAt/)
+  assert.ok(warnings.some(message => /not updated after the approval/.test(message)), 'the failure is logged')
+  assert.equal(env.state().bots.writer.archived, true)
 })
 
 test('delete_bot refuses external API and MCP runs', async (t) => {
@@ -340,20 +404,27 @@ test('a Bot deletion is never decided by the automatic reviewer', async (t) => {
   const env = start(reviewTeam, approval)
   t.after(env.stop)
   const pending = env.tool('delete_bot', { bot: 'Writer' }, 'chief')
-  await tick()
-  const view = env.rt.approvalsView()[0]
-  assert.ok(view !== undefined, 'the approval card is open')
+  const view = await waitFor(() => env.rt.approvalsView()[0], { what: 'the deletion card' })
   assert.equal('review' in view, false, 'no automatic review runs for a Bot deletion')
   // A normal tool call would start the automatic review under the same permission.
   const other = env.rt.requestActionApproval({ agent: { id: 'chief' }, toolName: 'bash', reason: 'run the tests' }, { kind: 'shell' })
-  await tick()
-  const others = env.rt.approvalsView()
-  assert.ok(others.some(entry => entry.tool === 'bash' && 'review' in entry), 'a normal action is reviewed automatically')
+  const reviewed = await waitFor(
+    () => env.rt.approvalsView().find(entry => entry.tool === 'bash' && 'review' in entry),
+    { what: 'the automatic review of a normal action' },
+  )
+  assert.ok(reviewed !== undefined)
   env.rt.answerApproval(view.id, 'reject')
   for (const entry of env.rt.approvalsView()) env.rt.answerApproval(entry.id, 'reject')
   assert.match(await pending, /^Nothing was archived/)
   await other.catch(() => {})
   assert.equal(env.state().bots.writer.name, 'Writer')
+})
+
+test('list_bots marks an archived Bot as taking no new work', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  const out = await env.tool('list_bots', {}, 'chief')
+  assert.match(out, /Retired \(Old, archived: it takes no new work\)/)
 })
 
 test('set_main_bot belongs to a Main Bot', async (t) => {

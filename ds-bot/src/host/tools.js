@@ -197,7 +197,7 @@ export function install(rt) {
     const managers = !rt.isMain(bot.id) && Array.isArray(bot.managers)
       ? bot.managers.map(id => rt.botOf(id)?.name).filter(Boolean)
       : []
-    const tags = [bot.role, section ? `section "${section}"` : '', model ? `model ${model}` : '', bot.workDir ? `works in ${bot.workDir}` : '', bot.extraDirs?.length ? `also works in ${bot.extraDirs.join(', ')}` : '', rt.isMain(bot.id) ? 'Main Bot' : '', bot.category ? `category ${bot.category}` : '', managers.length > 0 ? `managers ${managers.join(', ')}` : '', bot.private === true ? 'private' : '', bot.id === self ? 'you' : ''].filter(Boolean).join(', ')
+    const tags = [bot.role, section ? `section "${section}"` : '', model ? `model ${model}` : '', bot.workDir ? `works in ${bot.workDir}` : '', bot.extraDirs?.length ? `also works in ${bot.extraDirs.join(', ')}` : '', rt.isMain(bot.id) ? 'Main Bot' : '', bot.category ? `category ${bot.category}` : '', managers.length > 0 ? `managers ${managers.join(', ')}` : '', bot.archived === true ? 'archived: it takes no new work' : '', bot.private === true ? 'private' : '', bot.id === self ? 'you' : ''].filter(Boolean).join(', ')
     const job = bot.instructions ? ` — ${bot.instructions.split('\n')[0].slice(0, 120)}` : ''
     const now = bot.id === self ? '' : `\n  now: ${rt.statusOf(bot.id)}`
     return `- ${bot.name}${tags ? ` (${tags})` : ''}${job}${contractLine(bot, self)}${now}`
@@ -1425,7 +1425,7 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'delete_bot',
-    description: 'Main Bot only. Remove one professional Bot from the team, only when the user asks for it. The default archives the Bot: it leaves the sidebar, takes no new work, and its card can restore it. Pass permanent: true to delete it for good. Either way it first writes a rebuild list of the whole team to a JSON file, then asks the user to approve on a card; only with the approval does the Bot go. Never delete a Main Bot; a private Bot is the user\'s alone; external API and MCP runs cannot remove a Bot.',
+    description: 'Main Bot only. Remove one professional Bot from the team, only when the user asks for it. The default archives the Bot: it stops taking new work, and its chats, groups and memory stay; its card can restore it. Pass permanent: true to delete it for good. Either way it first writes a rebuild list of the whole team to a JSON file, then asks the user to approve on a card; only with the approval does the Bot go. Never delete a Main Bot; a private Bot is the user\'s alone; external API and MCP runs cannot remove a Bot.',
     parameters: {
       bot: { type: 'string', required: true, description: 'Exact Bot name from list_bots' },
       permanent: { type: 'boolean', description: 'true deletes the Bot for good; the default archives it so its card can restore it' },
@@ -1450,21 +1450,25 @@ export function install(rt) {
         return 'Not deleted: external API and MCP runs cannot remove Bots. Ask the user in a chat, where the confirmation card is shown.'
       }
       if (target.archived === true && !permanent) return `${target.name} is already archived; its card can restore it, or pass permanent: true to delete it for good.`
+      // setFlags refuses to archive a Bot that administers a group, so the card says the
+      // approved action falls back to a permanent delete only in that case.
+      const leads = permanent ? [] : Object.values(state.rooms).filter(room => room?.admin === target.id)
       let path
       try {
         path = await writeRebuildList(target)
       } catch (error) {
         return `${permanent ? 'Nothing was deleted' : 'Nothing was archived'}: the rebuild list could not be written (${error.message})`
       }
+      const fallback = leads.length === 0 ? '' : ` It leads ${leads.map(room => `"${room.name}"`).join(', ')}, and a group admin cannot be archived, so it will be deleted for good instead.`
       const reason = permanent
         ? `Delete ${target.name} for good? Its chats and tasks will end, it will leave its group chats, delegated work aimed at it will leave, and its memory will be archived.`
-        : `Archive ${target.name}? Its chats will end and it will leave its group chats, but nothing is deleted: its card can restore it later. If it leads a group and cannot be archived, it will be deleted for good instead.`
+        : `Archive ${target.name}? It stops taking new work; its chats, groups, memory and its record all stay, and its card can restore it later.${fallback}`
       const reasonWithList = `${reason} The team rebuild list is at ${path}.`
       const displayReason = {
         en: reasonWithList,
         zh: permanent
           ? `确定永久删除 ${target.name} 吗？它的聊天和任务会结束，退出所有群聊，指向它的委托会离开，记忆会归档。团队重建清单已写到 ${path}。`
-          : `把 ${target.name} 归档吗？它的聊天会结束、退出所有群聊，但不会被删除：之后可以在它的卡片上恢复。若它管理群聊而无法归档，则会改为永久删除。团队重建清单已写到 ${path}。`,
+          : `把 ${target.name} 归档吗？它不再接新活，聊天、群聊、记忆和记录都保留，之后可以在它的卡片上恢复。${leads.length === 0 ? '' : `它管理着群聊 ${leads.map(room => `「${room.name}」`).join('、')}，而群管理员不能归档，所以会改为永久删除。`}团队重建清单已写到 ${path}。`,
       }
       const approval = ctx.get?.('approval')
       const ask = rt.requestActionApproval ?? (approval === undefined ? undefined : request => approval.request(request))
@@ -1489,32 +1493,44 @@ export function install(rt) {
         return `Nothing was ${permanent ? 'deleted' : 'archived'}: ${why}. The rebuild list is at ${path}.`
       }
       // The file the user approved is written once more after the card: it then says when.
-      await writeRebuildList(target, { path, approvedAt: new Date().toISOString() }).catch(() => {})
+      // A failed update keeps the pre-approval snapshot and says so instead of hiding it.
+      let approvedNote = ''
+      try {
+        await writeRebuildList(target, { path, approvedAt: new Date().toISOString() })
+      } catch (error) {
+        rt.warn('ds-bot: the rebuild list %s was not updated after the approval: %s', path, error?.message ?? error)
+        approvedNote = ' The rebuild list could not be updated with approvedAt after the approval.'
+      }
       if (!permanent) {
         try {
           await rt.setFlags(target.id, { archived: true })
-          return `Archived ${target.name}. Restore it from its card to bring it back; its chats and memory stay with it. Rebuild list: ${path}.`
+          return `Archived ${target.name}. It stops taking new work; its chats, groups and memory stay. Restore it from its card.${approvedNote} Rebuild list: ${path}.`
         } catch (error) {
-          // A group admin cannot be archived, as the card said: it is removed instead.
+          if (leads.length === 0) {
+            // The archive failed for another reason: put the flag back so nothing changed.
+            if (rt.botOf(target.id)?.archived === true) delete rt.botOf(target.id).archived
+            return `Nothing was archived: ${error.message}${approvedNote} The rebuild list is at ${path}.`
+          }
+          // The group-admin case the card promised to delete instead.
           try {
             const done = await rt.deleteBot(target.id)
             const memory = done?.archivePath === undefined ? ' Its memory was not archived (memory is off or there was nothing to archive).' : ' Its memory is archived.'
-            return `Archiving ${target.name} was not possible (${error.message}), so it was deleted for good instead.${memory} Rebuild list: ${path}.`
+            return `Archiving ${target.name} was not possible (${error.message}), so it was deleted for good instead.${memory}${approvedNote} Rebuild list: ${path}.`
           } catch (failure) {
-            if (rt.botOf(target.id) === undefined) return `Deleted ${target.name}, but the fallback delete did not finish cleanly: ${failure.message}. Rebuild list: ${path}.`
-            return `Nothing was archived or deleted: archiving ${target.name} was not possible (${error.message}), and deleting it failed (${failure.message}). Rebuild list: ${path}.`
+            if (rt.botOf(target.id) === undefined) return `Deleted ${target.name}, but the fallback delete did not finish cleanly: ${failure.message}.${approvedNote} Rebuild list: ${path}.`
+            return `Nothing was archived or deleted: archiving ${target.name} was not possible (${error.message}), and deleting it failed (${failure.message}).${approvedNote} Rebuild list: ${path}.`
           }
         }
       }
       try {
         const done = await rt.deleteBot(target.id)
         const memory = done?.archivePath === undefined ? ' Its memory was not archived (memory is off or there was nothing to archive).' : ' Its memory is archived.'
-        return `Deleted ${target.name} for good.${memory} Rebuild list: ${path}.`
+        return `Deleted ${target.name} for good.${memory}${approvedNote} Rebuild list: ${path}.`
       } catch (error) {
         // deleteBot may keep the deletion in memory when its save fails; the Bot can already
         // be gone from the roster then.
-        if (rt.botOf(target.id) === undefined) return `Deleted ${target.name}, but the team could not be saved with that: ${error.message}. Rebuild list: ${path}.`
-        return `Nothing was deleted: ${error.message} The rebuild list is at ${path}.`
+        if (rt.botOf(target.id) === undefined) return `Deleted ${target.name}, but the team could not be saved with that: ${error.message}.${approvedNote} Rebuild list: ${path}.`
+        return `Nothing was deleted: ${error.message}${approvedNote} The rebuild list is at ${path}.`
       }
     },
   }))
