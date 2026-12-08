@@ -1308,8 +1308,33 @@ test('a folder follow-up after the plugin is disposed starts no switch', async (
   // to the team workspace and create a Session. Nothing may go on after dispose.
   await rt.followFolder({ botId: 'b1' })
   assert.equal([...rt.switchJobs()].length, 0, 'followFolder after dispose must start no switch')
-  await waitFor(() => created.length > 0 || [...rt.switchJobs()].length === 0, 1_000)
+  const settled = await waitFor(() => created.length > 0 || [...rt.switchJobs()].length === 0, 1_000)
+  assert.equal(settled, true, 'the switch must settle before the Session check')
   assert.equal(created.length, 0, 'followFolder after dispose must not create a Session')
+})
+
+test('a folder follow-up after dispose resolves no Agent and checks no folder', async (t) => {
+  const { home, rt, ctx } = oneBotFolderSwitch(t)
+  await rt.load()
+  await ctx.dispose()
+  removeHome(home)
+
+  // The entry gate must return before followFolder looks up the Bot's part or its folders.
+  let resolves = 0
+  let folderChecks = 0
+  const resolveAgent = rt.resolveAgent
+  rt.resolveAgent = (...args) => {
+    resolves += 1
+    return resolveAgent(...args)
+  }
+  const isFolder = rt.isFolder
+  rt.isFolder = (...args) => {
+    folderChecks += 1
+    return isFolder(...args)
+  }
+  await rt.followFolder({ botId: 'b1' })
+  assert.equal(resolves, 0, 'followFolder after dispose must not resolve an Agent')
+  assert.equal(folderChecks, 0, 'followFolder after dispose must not check a folder')
 })
 
 test('a folder follow-up that started while live starts no switch once disposed', async (t) => {
@@ -1324,7 +1349,8 @@ test('a folder follow-up that started while live starts no switch once disposed'
   await disposed
   await follow
   assert.equal([...rt.switchJobs()].length, 0, 'a follow-up that resumes after dispose must start no switch')
-  await waitFor(() => created.length > 0 || [...rt.switchJobs()].length === 0, 1_000)
+  const settled = await waitFor(() => created.length > 0 || [...rt.switchJobs()].length === 0, 1_000)
+  assert.equal(settled, true, 'the switch must settle before the Session check')
   assert.equal(created.length, 0, 'a follow-up that resumes after dispose must not create a Session')
 })
 
@@ -1354,7 +1380,8 @@ test('a disposal while a switch waits for its last folder check creates no Sessi
   ctx.dispose()
   removeHome(home)
   release()
-  await waitFor(() => created.length > 0 || [...rt.switchJobs()].length === 0, 1_000)
+  const settled = await waitFor(() => created.length > 0 || [...rt.switchJobs()].length === 0, 1_000)
+  assert.equal(settled, true, 'the switch must settle before the Session check')
   assert.equal(created.length, 0, 'a switch that resumes after dispose must not create a Session')
 })
 

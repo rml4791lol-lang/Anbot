@@ -348,6 +348,32 @@ test('a marked part that stayed current is woken for its kept input, once, in or
   assert.deepEqual(second.state().switching, {})
 })
 
+test('an unloaded switch that never moved restores its carried input and stays marked', async (t) => {
+  const host = await start({ services })
+  t.after(host.stop)
+  let reached
+  const atRun = new Promise(resolve => { reached = resolve })
+  let release
+  const paused = new Promise(resolve => { release = resolve })
+  const agent = host.agentOf('b')
+  agent.runMaintenance = async () => {
+    reached()
+    await paused
+    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' })
+  }
+  await moveWriter(host, [said('m1', 'keep me', 'e1')])
+  await atRun
+
+  // The plugin goes away before the switch moves; its move then fails, and the input
+  // it carried must still go back into its own inbox.
+  await host.ctx.dispose()
+  host.rt.ensureCapabilities = async () => { throw new Error(INACTIVE) }
+  release()
+  await until(() => inboxTexts(agent).includes('keep me'))
+  assert.deepEqual(inboxTexts(agent), [PAUSE, 'keep me'])
+  assert.deepEqual(host.state().switching, { b: { botId: 'b' } })
+})
+
 // #571: archiving with stopActivity drops the tasks the earlier part still owns, so
 // the archive waits for the task move the switch started.
 test('an earlier part is stopped only after its tasks moved to the fresh part', async (t) => {
