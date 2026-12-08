@@ -1425,7 +1425,7 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'delete_bot',
-    description: 'Main Bot only. Remove one professional Bot from the team, only when the user asks for it. The default archives the Bot: it stops taking new work, and its chats, groups and memory stay; its card can restore it. Pass permanent: true to delete it for good. Either way it first writes a rebuild list of the whole team to a JSON file, then asks the user to approve on a card; only with the approval does the Bot go. Never delete a Main Bot; a private Bot is the user\'s alone; external API and MCP runs cannot remove a Bot.',
+    description: 'Main Bot only. Remove one professional Bot from the team, only when the user asks for it. The default archives the Bot: it stops taking new work, and its chats, groups and memory stay; its card can restore it. Pass permanent: true to delete it for good. Either way it first writes a rebuild list of the whole team to a JSON file. A chat turn then asks the user on a card, and only with the approval does the Bot go; a turn started by an external API or MCP run carries the token holder\'s authorization, so it skips the card. Never delete a Main Bot; a private Bot is the user\'s alone.',
     parameters: {
       bot: { type: 'string', required: true, description: 'Exact Bot name from list_bots' },
       permanent: { type: 'boolean', description: 'true deletes the Bot for good; the default archives it so its card can restore it' },
@@ -1443,12 +1443,12 @@ export function install(rt) {
       // A Main Bot's role goes first, and a private Bot belongs to the user alone.
       if (rt.isMain(target.id)) return 'A Main Bot cannot be deleted; remove its Main Bot role first with set_main_bot.'
       if (target.private === true) return `Not deleted: ${target.name} is a private Bot, and only the user can delete it.`
-      // External API and MCP runs may never remove a Bot (docs/plans/2026-11-21-external-api.md):
-      // the turn's trigger says where the request came from, and an API task says it too.
-      const trigger = rt.live.get(exec.agent?.id)?.info
-      if ((typeof trigger?.rpcId === 'string' && trigger.rpcId.startsWith('api:')) || rt.taskBySession?.(exec.agent?.id)?.task?.origin === 'api') {
-        return 'Not deleted: external API and MCP runs cannot remove Bots. Ask the user in a chat, where the confirmation card is shown.'
-      }
+      // A turn started by an external API/MCP run carries the token holder's authorization,
+      // so it skips the card. The live turn says where it came from (turns.js records the
+      // message's rpcId); an API background task says it on its record instead.
+      const triggerRpcId = rt.live.get(exec.agent?.id)?.triggerRpcId
+      const external = (typeof triggerRpcId === 'string' && triggerRpcId.startsWith('api:'))
+        || rt.taskBySession?.(exec.agent?.id)?.task?.origin === 'api'
       if (target.archived === true && !permanent) return `${target.name} is already archived; its card can restore it, or pass permanent: true to delete it for good.`
       // setFlags refuses to archive a Bot that administers a group, so the card says the
       // approved action falls back to a permanent delete only in that case.
@@ -1459,47 +1459,49 @@ export function install(rt) {
       } catch (error) {
         return `${permanent ? 'Nothing was deleted' : 'Nothing was archived'}: the rebuild list could not be written (${error.message})`
       }
-      const fallback = leads.length === 0 ? '' : ` It leads ${leads.map(room => `"${room.name}"`).join(', ')}, and a group admin cannot be archived, so it will be deleted for good instead.`
-      const reason = permanent
-        ? `Delete ${target.name} for good? Its chats and tasks will end, it will leave its group chats, delegated work aimed at it will leave, and its memory will be archived.`
-        : `Archive ${target.name}? It stops taking new work; its chats, groups, memory and its record all stay, and its card can restore it later.${fallback}`
-      const reasonWithList = `${reason} The team rebuild list is at ${path}.`
-      const displayReason = {
-        en: reasonWithList,
-        zh: permanent
-          ? `确定永久删除 ${target.name} 吗？它的聊天和任务会结束，退出所有群聊，指向它的委托会离开，记忆会归档。团队重建清单已写到 ${path}。`
-          : `把 ${target.name} 归档吗？它不再接新活，聊天、群聊、记忆和记录都保留，之后可以在它的卡片上恢复。${leads.length === 0 ? '' : `它管理着群聊 ${leads.map(room => `「${room.name}」`).join('、')}，而群管理员不能归档，所以会改为永久删除。`}团队重建清单已写到 ${path}。`,
-      }
-      const approval = ctx.get?.('approval')
-      const ask = rt.requestActionApproval ?? (approval === undefined ? undefined : request => approval.request(request))
-      if (ask === undefined) return `${permanent ? 'Deleting' : 'Archiving'} ${target.name} needs the user's approval, and there is no way to ask for it here, so nothing changed. The rebuild list is at ${path}.`
-      let outcome
-      try {
-        outcome = await ask({
-          agent: exec.agent,
-          toolName: exec.name,
-          callId: exec.callId,
-          reason: reasonWithList,
-          displayReason,
-          signal: exec.signal,
-        }, { kind: 'bot-delete', arguments: exec.arguments })
-      } catch (failure) {
-        return `Nothing was ${permanent ? 'deleted' : 'archived'}: the user could not be asked to approve it (${failure.message}). The rebuild list is at ${path}.`
-      }
-      if (outcome !== 'allowed-once') {
-        const why = outcome === 'rejected' ? 'the user did not approve it'
-          : outcome === 'cancelled' ? 'the approval was cancelled'
-            : 'no one could answer the approval'
-        return `Nothing was ${permanent ? 'deleted' : 'archived'}: ${why}. The rebuild list is at ${path}.`
-      }
-      // The file the user approved is written once more after the card: it then says when.
-      // A failed update keeps the pre-approval snapshot and says so instead of hiding it.
       let approvedNote = ''
-      try {
-        await writeRebuildList(target, { path, approvedAt: new Date().toISOString() })
-      } catch (error) {
-        rt.warn('ds-bot: the rebuild list %s was not updated after the approval: %s', path, error?.message ?? error)
-        approvedNote = ' The rebuild list could not be updated with approvedAt after the approval.'
+      if (!external) {
+        const fallback = leads.length === 0 ? '' : ` It leads ${leads.map(room => `"${room.name}"`).join(', ')}, and a group admin cannot be archived, so it will be deleted for good instead.`
+        const reason = permanent
+          ? `Delete ${target.name} for good? Its chats and tasks will end, it will leave its group chats, delegated work aimed at it will leave, and its memory will be archived.`
+          : `Archive ${target.name}? It stops taking new work; its chats, groups, memory and its record all stay, and its card can restore it later.${fallback}`
+        const reasonWithList = `${reason} The team rebuild list is at ${path}.`
+        const displayReason = {
+          en: reasonWithList,
+          zh: permanent
+            ? `确定永久删除 ${target.name} 吗？它的聊天和任务会结束，退出所有群聊，指向它的委托会离开，记忆会归档。团队重建清单已写到 ${path}。`
+            : `把 ${target.name} 归档吗？它不再接新活，聊天、群聊、记忆和记录都保留，之后可以在它的卡片上恢复。${leads.length === 0 ? '' : `它管理着群聊 ${leads.map(room => `「${room.name}」`).join('、')}，而群管理员不能归档，所以会改为永久删除。`}团队重建清单已写到 ${path}。`,
+        }
+        const approval = ctx.get?.('approval')
+        const ask = rt.requestActionApproval ?? (approval === undefined ? undefined : request => approval.request(request))
+        if (ask === undefined) return `${permanent ? 'Deleting' : 'Archiving'} ${target.name} needs the user's approval, and there is no way to ask for it here, so nothing changed. The rebuild list is at ${path}.`
+        let outcome
+        try {
+          outcome = await ask({
+            agent: exec.agent,
+            toolName: exec.name,
+            callId: exec.callId,
+            reason: reasonWithList,
+            displayReason,
+            signal: exec.signal,
+          }, { kind: 'bot-delete', arguments: exec.arguments })
+        } catch (failure) {
+          return `Nothing was ${permanent ? 'deleted' : 'archived'}: the user could not be asked to approve it (${failure.message}). The rebuild list is at ${path}.`
+        }
+        if (outcome !== 'allowed-once') {
+          const why = outcome === 'rejected' ? 'the user did not approve it'
+            : outcome === 'cancelled' ? 'the approval was cancelled'
+              : 'no one could answer the approval'
+          return `Nothing was ${permanent ? 'deleted' : 'archived'}: ${why}. The rebuild list is at ${path}.`
+        }
+        // The file the user approved is written once more after the card: it then says when.
+        // A failed update keeps the pre-approval snapshot and says so instead of hiding it.
+        try {
+          await writeRebuildList(target, { path, approvedAt: new Date().toISOString() })
+        } catch (error) {
+          rt.warn('ds-bot: the rebuild list %s was not updated after the approval: %s', path, error?.message ?? error)
+          approvedNote = ' The rebuild list could not be updated with approvedAt after the approval.'
+        }
       }
       if (!permanent) {
         try {

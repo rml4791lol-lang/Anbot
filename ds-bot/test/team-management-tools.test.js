@@ -104,6 +104,15 @@ function start(team = TEAM, approval = fakeApproval('allowed-once')) {
   const ctx = fakeContext({ services: { approval } })
   approval.attach?.(ctx)
   let created = 0
+  let eventSeq = 0
+  // Feeds DSH-like session events to the host listeners, so rt.sendUser can open a real turn.
+  const emitSession = (sessionId, event) => {
+    for (const listener of ctx.listeners.get('session/event') ?? []) {
+      if (listener.length < 2) continue
+      const result = listener({ id: sessionId }, { seq: ++eventSeq, time: Date.now(), ...event })
+      if (result !== undefined && typeof result.catch === 'function') result.catch(() => {})
+    }
+  }
   Object.assign(ctx, {
     llm: {
       listProviders: () => [{ id: 'deepseek', name: 'DeepSeek' }],
@@ -114,6 +123,10 @@ function start(team = TEAM, approval = fakeApproval('allowed-once')) {
       create: async () => ({ sessionId: `new-${++created}` }),
       resolveAgent: async sessionId => ({ agent: { session: { id: sessionId, seq: 1 }, followup() {}, send() {}, inject() {} } }),
       selectModel: async () => {},
+      prompt: async ({ requestId, sessionId, content }) => {
+        emitSession(sessionId, { type: 'user/message', data: { content, source: { kind: 'user', rpcId: requestId } } })
+        emitSession(sessionId, { type: 'turn/start', data: { turn: 1 } })
+      },
     },
     sessionTitle: { rename: async () => {} },
     sessions: { flush: async () => {} },
@@ -376,27 +389,61 @@ test('an approved rebuild list that cannot be updated says approvedAt is missing
   assert.equal(env.state().bots.writer.archived, true)
 })
 
-test('delete_bot refuses external API and MCP runs', async (t) => {
+test('an external API run deletes a Bot directly, with a rebuild list and no card', async (t) => {
   const env = start()
   t.after(env.stop)
-  // The turn that runs the tool came from an external run: its trigger carries the api rpcId.
-  env.rt.live.set('chief', { info: { kind: 'user', rpcId: 'api:key-1:run-1' } })
+  // A real run message: rt.sendUser prompts the Bot with the run's api rpcId, and the
+  // user/message path records it for the turn.
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'delete Writer' }], requestId: 'api:key-1:run-1' })
+  assert.equal(env.rt.live.get('chief')?.triggerRpcId, 'api:key-1:run-1')
   const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
-  assert.match(out, /^Not deleted: external API and MCP runs cannot remove Bots/)
-  assert.deepEqual(env.rebuildLists(), [])
-  assert.equal(env.approval.requests.length, 0)
-  assert.equal(env.state().bots.writer.name, 'Writer')
+  assert.equal(env.approval.requests.length, 0, 'an external run skips the confirmation card')
+  assert.match(out, /^Archived Writer\./)
+  const [path] = env.rebuildLists()
+  assert.ok(path !== undefined, 'the rebuild list was written')
+  assert.ok(out.includes(path), 'the result returns the rebuild list path')
+  assert.equal(env.state().bots.writer.archived, true)
 })
 
-test('delete_bot refuses an API background task', async (t) => {
+test('an external API run can delete a Bot for good', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'delete Writer' }], requestId: 'api:key-1:run-2' })
+  const out = await env.tool('delete_bot', { bot: 'Writer', permanent: true }, 'chief')
+  assert.equal(env.approval.requests.length, 0, 'an external run skips the confirmation card')
+  assert.match(out, /^Deleted Writer for good\./)
+  const [path] = env.rebuildLists()
+  assert.ok(path !== undefined)
+  assert.ok(out.includes(path))
+  assert.equal(env.state().bots.writer, undefined)
+})
+
+test('an external API background task skips the card too', async (t) => {
   const env = start()
   t.after(env.stop)
   env.rt.taskBySession = () => ({ task: { origin: 'api' } })
   const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
-  assert.match(out, /external API and MCP runs cannot remove Bots/)
-  assert.deepEqual(env.rebuildLists(), [])
-  assert.equal(env.state().bots.writer.name, 'Writer')
+  assert.equal(env.approval.requests.length, 0, 'an API task skips the confirmation card')
+  assert.match(out, /^Archived Writer\./)
+  const [path] = env.rebuildLists()
+  assert.ok(path !== undefined)
+  assert.ok(out.includes(path))
+  assert.equal(env.state().bots.writer.archived, true)
 })
+
+test('a chat turn still asks the user on the card', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  // The same real path with a UI request id: a chat turn, so the card asks the user.
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'delete Writer' }], requestId: 'ui:request:1' })
+  assert.equal(env.rt.live.get('chief')?.triggerRpcId, 'ui:request:1')
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  assert.equal(env.approval.requests.length, 1, 'a chat turn asks the user on the card')
+  assert.match(env.approval.requests[0].reason, /Archive Writer/)
+  assert.match(out, /^Archived Writer\./)
+  assert.equal(env.state().bots.writer.archived, true)
+})
+
 
 test('a Bot deletion is never decided by the automatic reviewer', async (t) => {
   const reviewTeam = { ...TEAM, bots: { ...TEAM.bots, chief: { ...TEAM.bots.chief, permission: 'review' } } }

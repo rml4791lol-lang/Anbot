@@ -1332,6 +1332,10 @@ export function install(rt) {
         // carried so a scheduled no-op is not mistaken for a user turn.
         entry.triggerKind = entry.pendingTriggerKind
         entry.pendingTriggerKind = undefined
+        // The api rpcId of the message a turn started from: an external run's turn must be
+        // told apart from a chat turn before a tool like delete_bot may act.
+        entry.triggerRpcId = entry.pendingTriggerRpcId
+        entry.pendingTriggerRpcId = undefined
         entry.since = event.time ?? Date.now()
         entry.lastEventAt = entry.since
         entry.texts = []
@@ -1406,6 +1410,10 @@ export function install(rt) {
         if (typeof source?.kind === 'string') {
           if (entry.turn === undefined && entry.pendingTriggerKind === undefined) entry.pendingTriggerKind = source.kind
           else if (entry.turn !== undefined && entry.triggerKind === undefined) entry.triggerKind = source.kind
+        }
+        if (typeof source?.rpcId === 'string' && entry.triggerRpcId === undefined) {
+          if (entry.turn === undefined) entry.pendingTriggerRpcId = source.rpcId
+          else entry.triggerRpcId = source.rpcId
         }
         rt.bindGoalAttempt?.(id, source, entry.turn)
         rt.bindWorkAttempt?.(id, source, entry.turn)
