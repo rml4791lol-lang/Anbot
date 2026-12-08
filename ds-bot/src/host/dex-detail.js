@@ -52,16 +52,27 @@ export const formOf = (bot) => {
 
 // A sentence of the Bot's own, taken from the newest answer its chat's tail holds
 // (design §5: a quote comes from what it really said; no line, no quote). The first
-// sentence is the quote; a code block is not a saying. `tail.kind === 'bot'` is an
-// assistant line in its own chat (parts.js); a user line is not the Bot's answer.
+// sentence is the quote; a code block is not a saying. The tail's newest line may be
+// the user's, so `tail.answer` is the newest assistant line (parts.js); a bot line
+// without it is an answer itself. The raw text is checked before the preview's
+// whitespace is collapsed, so an indented block still shows it is code.
 const QUOTE_MAX = 120
+const FENCE = /(?:\r?\n|^)\s*(?:```|~~~)/
+const INDENTED = /^(?:\t| {4})/
+const isCode = (raw) => FENCE.test(raw) || INDENTED.test(raw.replace(/^[\r\n]+/, ''))
 export function quoteOf(tail) {
-  if (tail === null || typeof tail !== 'object' || tail.kind !== 'bot') return null
-  const text = String(tail.preview ?? '').replace(/\s+/g, ' ').trim()
-  if (text === '' || text.includes('```')) return null
-  const sentence = /^(.+?[.!?。！？])(?:\s|$)/.exec(text)?.[1] ?? text
+  if (tail === null || typeof tail !== 'object') return null
+  const answer = tail.answer !== null && typeof tail.answer === 'object' ? tail.answer : (tail.kind === 'bot' ? tail : null)
+  if (answer === null) return null
+  const raw = typeof answer.text === 'string' ? answer.text : String(answer.preview ?? '')
+  if (isCode(raw)) return null
+  const text = raw.replace(/\s+/g, ' ').trim()
+  if (text === '') return null
+  // A Chinese full stop ends the sentence even when the next one follows without a
+  // space; an English one needs the space or the end of the line.
+  const sentence = /^(.+?[。！？]|.+?[.!?](?=\s|$))/.exec(text)?.[1] ?? text
   const clipped = sentence.length > QUOTE_MAX ? `${sentence.slice(0, QUOTE_MAX - 1).trimEnd()}…` : sentence
-  const id = `said:${String(tail.sessionId ?? '')}:${Number.isInteger(tail.seq) ? tail.seq : Number(tail.lastAt ?? 0)}`
+  const id = `said:${String(tail.sessionId ?? '')}:${Number.isInteger(answer.seq) ? answer.seq : Number(answer.lastAt ?? 0)}`
   return { id, text: clipped }
 }
 

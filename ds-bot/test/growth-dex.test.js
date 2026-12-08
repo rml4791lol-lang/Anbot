@@ -234,6 +234,24 @@ test('a user line after the newest answer still quotes that answer', async (t) =
   rt.chatTail = real
 })
 
+test('the chat tail keeps the newest answer when a user line is the newest row', async (t) => {
+  const { call, ctx, rt } = await start(t, TEAM, rows)
+  const events = [
+    { seq: 1, time: 1, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Draw the fourth.' }] } },
+    { seq: 2, time: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'Third version drawn to twelve. Next is the spine.' }] } } },
+    { seq: 3, time: 3, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Now the fourth.' }] } },
+  ]
+  ctx.sessionController.page = async () => ({ records: events.map(event => ({ event })), hasMore: false })
+  rt.chatTail('sp')
+  await new Promise(resolve => setImmediate(resolve))
+  const tail = rt.chatTail('sp')
+  assert.equal(tail.kind, 'user')
+  assert.equal(tail.preview, 'Now the fourth.')
+  assert.equal(tail.answer.preview, 'Third version drawn to twelve. Next is the spine.')
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.equal(detail.quote, 'Third version drawn to twelve.')
+})
+
 test('a Chinese full stop ends the quote at the first sentence', async (t) => {
   const { call, rt } = await start(t, TEAM, rows)
   const real = rt.chatTail
