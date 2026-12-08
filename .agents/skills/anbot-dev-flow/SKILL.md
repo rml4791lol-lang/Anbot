@@ -23,8 +23,8 @@ description: 在 Anbot 仓库里把一个功能从 issue 做到合并：对账�
 
 - 主代理对账、拆活、看 diff、重跑关键测试、安排评审、代发评审结论、合并；子代理按 TDD 实现。
 - 子代理交回的结果是自述，不是事实：主代理重跑关键命令再信。
-- 一次只推进一个功能；一个功能内可以多个子代理并行。
-- 同一处测试或评审连续 3 次没过：停下报告，不硬试。
+- 可以几组同时推进，合并一个一个来；每支 PR 只基于 `main`，不叠 PR。
+- 同一处测试或评审连着失败两轮就放下，记下原因，换下一个；评审用的模型不通就换一个能用的，不停等。
 
 ## 1. 对账
 
@@ -75,6 +75,7 @@ DSH_HARNESS="$PWD/ds-bot/dev/harness" sh scripts/gate.sh   # 单元测试、构�
 - `Fixes #<n>`；Changelog 一句用户看得到的变化；验证勾选如实勾。
 - `## Agent` 段写 `Agent: <Agent> (<Model>)`，加对应的 `agent/*` 标签。定过目标版本才加 Milestone。
 - 不改 `CHANGELOG.md`。提交作者是人，不加 `Co-authored-by`。
+- 负责人在这件事里定了一件事（issue 评论、PR 讨论里的原话）：当天写进 [`docs/agents/decisions.md`](../../../docs/agents/decisions.md)，并进这个 PR 或单独开一个 `docs/` PR 都行。不要只记在自己私有的笔记里。
 
 推送前确认 hooks 装过（第 2 节的 `scripts/install-hooks.sh`）：没装的话 pre-push 钩子不会跑。钩子跑构建和 lint，lint 要用 harness，所以先导出 `DSH_HARNESS`：
 
@@ -113,6 +114,6 @@ gh pr merge <n> --repo rml4791lol-lang/Anbot --merge --match-head-commit <完整
 
 ## 9. 收尾
 
-- 只删自己建的 worktree（`git worktree remove <路径>`）。不跑 `git worktree prune`：它清掉的是目录暂时不在的登记，比如别人的移动盘没挂上的时候。
+- 合并之后，在同一步删掉这条分支的工作树：自己建的，或者自己派的子代理建的（`git worktree remove <路径>`）。别人的工作树只有 `node scripts/worktrees.mjs` 报 `reapable` 时才删。不跑 `git worktree prune`：它清掉的是目录暂时不在的登记，比如别人的移动盘没挂上的时候。
 - 没做完的、没验证的、新发现的问题，写回 issue 或开新 issue。
 - 汇报四项：做了什么 / 验证了什么（命令和结果）/ 没验证什么 / 等人决定什么。
