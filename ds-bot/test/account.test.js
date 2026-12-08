@@ -131,6 +131,20 @@ async function accountSetup(t, { config = {}, legacyCreate = false, keylessLists
 // own form projection, not the stand-in above.
 async function realDsh(t, config = {}) {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-account-real-'))
+  const previousHome = process.env.DSH_HOME
+  const previousAccount = process.env.ANBOT_ACCOUNT
+  process.env.DSH_HOME = home
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: 'https://account.example', ...config })
+  let host
+  t.after(async () => {
+    try { await host?.fiber.dispose() } finally {
+      if (previousHome === undefined) delete process.env.DSH_HOME
+      else process.env.DSH_HOME = previousHome
+      if (previousAccount === undefined) delete process.env.ANBOT_ACCOUNT
+      else process.env.ANBOT_ACCOUNT = previousAccount
+      removeHome(home)
+    }
+  })
   const name = 'account-test'
   const profileDir = join(home, 'profiles', name)
   mkdirSync(profileDir, { recursive: true })
@@ -139,11 +153,9 @@ async function realDsh(t, config = {}) {
     private: true,
     dsh: { profile: { bundles: ['@deepseek-ai/dsh-base'] } },
   }))
-  // No HMR: the profile is booted without an app-ready owner.
-  writeFileSync(join(profileDir, 'cordis.patch.yml'), '- id: hmr\n  disabled: true\n')
-  const previousHome = process.env.DSH_HOME
-  process.env.DSH_HOME = home
-  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: 'https://account.example', ...config })
+  // No HMR: the profile is booted without an app-ready owner. The spill store writes
+  // under the home, so removing it removes every file the run made.
+  writeFileSync(join(profileDir, 'cordis.patch.yml'), `- id: hmr\n  disabled: true\n- id: spill-local\n  config:\n    root: ${JSON.stringify(join(home, 'spill'))}\n`)
   const anchor = fileURLToPath(import.meta.resolve('@deepseek-ai/dsh/package.json'))
   const profile = prepareProfile(name)
   const profileContext = {
@@ -156,16 +168,9 @@ async function realDsh(t, config = {}) {
     home,
     overlays: [],
   }
-  const host = await boot('ds-bot-test', join(profile.dir, 'cordis.yml'), readProfilePatches('dsh', profileContext, profile), (ctx) => {
+  host = await boot('ds-bot-test', join(profile.dir, 'cordis.yml'), readProfilePatches('dsh', profileContext, profile), (ctx) => {
     ctx.provide('profileContext', profileContext)
   }, pathToFileURL(anchor).href)
-  t.after(async () => {
-    await host.fiber.dispose()
-    if (previousHome === undefined) delete process.env.DSH_HOME
-    else process.env.DSH_HOME = previousHome
-    delete process.env.ANBOT_ACCOUNT
-    removeHome(home)
-  })
   const rt = runtimeWith(host)
   installAccount(rt)
   return rt
