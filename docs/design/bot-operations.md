@@ -4,7 +4,7 @@
 - 适用：所有 Bot 会话（私聊、群聊、分段）以及给 Bot 写 instructions 的人
 - 相关：`docs/plans/2026-10-10-bot-runtime.md`（预设/模型/档位/能力）、`ds-bot/src/host/prompt.js`（运行时规则）
 
-这份文档回答三个问题：Bot 怎么跑起来、52 个工具什么时候用、怎么写一个不跑偏的 Bot。
+这份文档回答三个问题：Bot 怎么跑起来、60 个工具什么时候用、怎么写一个不跑偏的 Bot。
 
 ## 1. 运行契约
 
@@ -28,11 +28,11 @@
 
 **预算。** 每个 Bot 每小时自动开轮上限默认关闭（T6'，按 Bot 开启）；用户消息不受限。
 
-**权限。** Main Bot 可以创建、修改、删除其他 Bot 与群；普通 Bot 只能改自己。Anbot（第一个主 Bot）还可以把用户一句话要的 Bot 整理成草案（`propose_bot`），用户在卡片上同意后才建；旧的建 Bot 表单和 `create_bot` 这条路暂时并存。能力（MCP/技能包）按 Bot 挂载，改别人的能力需 Main Bot。
+**权限。** Main Bot 可以创建、修改、删除其他 Bot 与群；删一个专业 Bot 用 `delete_bot`：先把整个团队的重建清单写成 JSON 并返回路径，再在确认卡上点名该 Bot 请用户同意，一次删一个；默认是软归档（可在卡片上 restore），只有用户明确要求 `permanent: true` 才永久删除；唯一的例外是聊天确认卡上已披露的“管群 Bot 无法归档、改为永久删除”。Main Bot 不能删 Main Bot，隐私 Bot 只由用户删除；外部 API/MCP 来源可以跳过确认卡直接删（token 需带 `team:manage`，响应里返回重建清单路径），但目标管理群时不会静默回退，而是拒绝并要求 `permanent: true`；后台任务不能调它。任何 Main Bot 都能用 `set_main_bot` 升降另一个 Bot 的 Main Bot 身份（2026-12-08 的决定）：不能降自己，还在管专业 Bot 的先交接（见工具的下一步提示），团队至少留一个 Main Bot；升为 Main 时 `managers` 在同一次保存里清掉。普通 Bot 只能改自己。Anbot（第一个主 Bot）还可以把用户一句话要的 Bot 整理成草案（`propose_bot`），用户在卡片上同意后才建；旧的建 Bot 表单和 `create_bot` 这条路暂时并存。能力（MCP/技能包）按 Bot 挂载，改别人的能力需 Main Bot。
 
 **团队看板 feed。** 写侧一人一文件：每个 Bot 用 `update_team_board` 整份覆盖 `<DSH_ATLAS_STATE_DIR 或 ~/Desktop/Atlas/任务标准规范规则/状态>/board/<bot名>.json`，只动自己那份，别人那份不碰。文件内容是数组（一人多行），单对象也接受（读侧 `Array.isArray ? flatten : [obj]`）；每条 8 键 `bot / kind / what / number / evidence / needs / default / deadline / at`，缺字段存 null，`kind` 只认 `delivery` / `decision` / `blocked`。读侧由宿主提供 `GET /api/bot/team-board.feed.json`（`ROUTE='/api/bot'`，`cache-control: no-store`）：扫目录、按 `at` 倒序、每个 Bot 最多 3 条；坏 JSON 与未知 `kind` 跳过并 `warn`，空目录返回空 feed。外壳成功 `{ ok: true, value: { lines: [...] } }`，失败 `{ ok: false, error }`。浏览器侧尚未消费这条 feed（`client.js` 里 0 处引用），接 UI 属于另一次待批的改动。
 
-## 2. 工具目录（54 个）
+## 2. 工具目录（60 个）
 
 ### 团队
 
@@ -44,6 +44,8 @@
 | `propose_bot` | Anbot 在自己的聊天里，把用户一句话要的 Bot 整理成草案 | 现成 Bot 能做就 `delegate_work`，不建；一次性活不建；负责人和群、后台任务里不可用 | 只交草案，卡片上用户同意才建；`leads` 是现有主 Bot（第一个拥有它）；Anbot 直属只要 research 或 thinking、最多 3 个；本地 agent、新负责人、花钱或外部账号只能放进 `ask`，最多一问 |
 | `revise_bot_proposal` | Anbot 按用户在草案卡上说的话改草案 | 不要用它建 Bot 或改已同意、已作废的草案 | 只传要改的字段，宿主记进 `changes`；不带 `id` 是这个聊天里最新的草案 |
 | `update_bot` | 改自己或（Main）别人的名字、角色、模型、档位、目录、instructions | 不要用它代替 `create_bot` | 普通 Bot 只能改自己 |
+| `delete_bot` | 用户要清掉一个专业 Bot | 用户没点名就别删；一次一个 | 先写重建清单；普通聊天/群聊来源让用户在确认卡上同意，外部 API/MCP 来源跳过确认卡（token 需带 `team:manage`、返回清单路径）；默认软归档（可 restore），`permanent: true` 才永久删除；唯一例外是聊天卡披露的“管群 Bot 无法归档、改为永久删除”，外部来源遇到这种目标则拒绝并要求 `permanent: true`；不能删 Main Bot；隐私 Bot 只由用户删；后台任务不可用；永久删除时记忆归档 |
+| `set_main_bot` | 把一个 Bot 升成 Main Bot，或取消它的 Main Bot 角色 | 不要拿它绕过交接 | 任何 Main Bot 可调；不能降自己；还在管专业 Bot 的 Main 先交接（工具给出两步做法）；升为 Main 在 roster 的同一次保存里清掉 managers；至少留一个 Main Bot；`primary: true` 放到侧栏首位（即 Anbot 位） |
 | `list_bot_models` | 要 provider/model 引用、某模型支持的思考档位 | 不要猜模型名 | 档位只有在模型支持时才生效 |
 | `delegate_work` | 对方必须做一件具体的事，或回答一个具体问题 | 不道谢、不回执、不转发状态（那些用 `note_bot`） | 开一件可追踪的 work（#W…），对方最终回复自动回来并关闭它；对方忙时按 `when` 下一 step 读到或排队；`deliver_to: "user"` 让对方直接回答用户；不要轮询 |
 | `ask_back` | 做委派来的工作时被卡住，需要派活方拍板 | 不要拿它问与这件 work 无关的事 | 只在你正在做的那件 work 上可用；对方答 `answer_work` 或取消后继续；同一件 work 连续追问、或两次追问都没有实际进展，会被停下等用户 |

@@ -56,7 +56,7 @@ The full lead procedure is in `anbot-leading` (Lead Bots only). The handoff and 
 These are the rules already in force; this skill adds none.
 
 - Never ask the user to paste a secret into chat, never print or store one. Ask with `request_secret` and use the value through `$DSH_SECRET_<NAME>`.
-- Only the user deletes Bots, changes Main Bot status, switches between Bot models and local agent CLIs, changes privacy or permission controls, authorizes accounts and grants computer access. A Main Bot is not exempt from user approval.
+- A Main Bot archives or permanently deletes a professional Bot with `delete_bot` only after writing a rebuild list; a chat turn asks the user on the card, while an external API/MCP run whose token has the `team:manage` scope uses it as the authorization and shows no card. A Main Bot sets another Bot's Main Bot status with `set_main_bot` under the team rules; a private Bot is deleted by the user only. Only the user switches between Bot models and local agent CLIs, changes privacy or permission controls, authorizes accounts and grants computer access. A Main Bot is not exempt from user approval.
 - Only a Main Bot changes another Bot. A Main Bot or the group's admin changes a group; apart from that, a professional Bot changes only itself.
 - Do not edit live team state or DSH files behind a running host, and do not bypass an approval.
 - Never treat another Bot's "done" sentence as acceptance: a matching check or inspected evidence decides.

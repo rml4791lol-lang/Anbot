@@ -658,7 +658,7 @@ export function install(rt) {
   /** @type {Record<string, string>} */
   let activity = {}
   const activityOf = (tool) => {
-    if (/^(message_bot|delegate_work|ask_back|answer_work|cancel_work|note_bot|stop_bot|create_bot|update_bot|create_group|update_group|delete_group|post_to_group)$/.test(tool)) return 'sending'
+    if (/^(message_bot|delegate_work|ask_back|answer_work|cancel_work|note_bot|stop_bot|create_bot|delete_bot|set_main_bot|update_bot|create_group|update_group|delete_group|post_to_group)$/.test(tool)) return 'sending'
     if (tool === 'group_relay') return 'orbit'
     if (/search|fetch|browse|browser|read|grep|glob|list/i.test(tool)) return 'searching'
     return 'working'
@@ -1332,6 +1332,10 @@ export function install(rt) {
         // carried so a scheduled no-op is not mistaken for a user turn.
         entry.triggerKind = entry.pendingTriggerKind
         entry.pendingTriggerKind = undefined
+        // The api rpcId of the message a turn started from: an external run's turn must be
+        // told apart from a chat turn before a tool like delete_bot may act.
+        entry.triggerRpcId = entry.pendingTriggerRpcId
+        entry.pendingTriggerRpcId = undefined
         entry.since = event.time ?? Date.now()
         entry.lastEventAt = entry.since
         entry.texts = []
@@ -1406,6 +1410,18 @@ export function install(rt) {
         if (typeof source?.kind === 'string') {
           if (entry.turn === undefined && entry.pendingTriggerKind === undefined) entry.pendingTriggerKind = source.kind
           else if (entry.turn !== undefined && entry.triggerKind === undefined) entry.triggerKind = source.kind
+        }
+        if (typeof source?.rpcId === 'string') {
+          // Only the message that opens this turn says where the turn came from. A message
+          // queued while the turn already ran opens the next one, so it stays pending.
+          const opensTurn = entry.turn === undefined || (entry.texts.length === 0 && (entry.toolCount ?? 0) === 0)
+          if (!opensTurn) {
+            entry.pendingTriggerRpcId ??= source.rpcId
+          } else if (entry.turn === undefined) {
+            entry.pendingTriggerRpcId = source.rpcId
+          } else if (entry.triggerRpcId === undefined) {
+            entry.triggerRpcId = source.rpcId
+          }
         }
         rt.bindGoalAttempt?.(id, source, entry.turn)
         rt.bindWorkAttempt?.(id, source, entry.turn)

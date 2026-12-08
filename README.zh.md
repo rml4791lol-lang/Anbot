@@ -161,7 +161,7 @@ dsh plugin --profile web add ./ds-bot-*.tgz
 
 ### Main Bot
 
-Main Bot 是你的团队总管，拥有创建和修改其他 Bot、管理群聊的高权限（删除 Bot 和修改 Main Bot 身份仅限用户操作）。首次打开时默认带有一个 Main Bot **Chief**——有问题或想搭建团队，直接找它即可。
+Main Bot 是你的团队总管，拥有创建和修改其他 Bot、管理群聊的高权限，也负责安排团队的负责人：任何 Main Bot 都能把另一个 Bot 升成 Main Bot 或取消这一身份；删除或归档一个专业 Bot 之前，它要先写好整个团队的重建清单，并得到你在确认卡上的同意。隐私 Bot 只由你删除，Anbot 永不删除。首次打开时默认带有一个 Main Bot **Chief**——有问题或想搭建团队，直接找它即可。
 
 在**设置 → 团队 → Bot**中可以给 Chief 改名或换头像，不会改变它的 Main Bot 身份。
 

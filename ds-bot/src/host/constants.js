@@ -81,7 +81,7 @@ export const ENGINE_TOOLS = ['workflow_resume', 'workflow_answer', 'workflow_fil
 // profile, `read_document` only while DeepSeek OCR is on, and ENGINE_TOOLS only
 // while their engine capability is on, so the list served to one session can be shorter.
 export const TEAM_TOOLS = [
-  'list_bots', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'revise_bot_proposal', 'update_bot', 'list_bot_models', 'list_professional_bots',
+  'list_bots', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'revise_bot_proposal', 'update_bot', 'delete_bot', 'set_main_bot', 'list_bot_models', 'list_professional_bots',
   'create_group', 'update_group', 'delete_group', 'group_todo', 'post_to_group', 'ask_user', 'show_view', 'prepare_ds_bot_issue',
   'request_secret', 'list_secrets', 'group_relay', 'read_own_chat',
   'read_group_chat', 'read_inbox', 'update_team_board', 'bot_remember', 'bot_forget', 'bot_recall', 'record_project_change', 'read_browser', 'read_document',
@@ -94,6 +94,7 @@ export const TEAM_TOOLS = [
 // work progress when checking Bot-to-Bot or group ping-pong loops.
 export const NON_WORK_TOOLS = new Set([
   'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'message_bot', 'stop_bot',
+  'delete_bot', 'set_main_bot',
   'list_bots', 'list_bot_models', 'list_professional_bots', 'post_to_group', 'group_relay',
   'bot_remember', 'bot_forget', 'bot_recall', 'remember', 'forget', 'recall',
   'read_own_chat', 'read_group_chat', 'task_list', 'task_read',
@@ -106,7 +107,7 @@ export const isWorkTool = name => typeof name === 'string' && name !== '' && !NO
 // Slow team work tools such as read_browser, read_document, and task_start stay out
 // of this set so they still yield to the 15s grace timer like any other work tool.
 export const INSTANT_WORK_TOOLS = new Set([
-  'create_bot', 'propose_bot', 'revise_bot_proposal', 'update_bot', 'create_group', 'update_group', 'delete_group',
+  'create_bot', 'propose_bot', 'revise_bot_proposal', 'update_bot', 'set_main_bot', 'create_group', 'update_group', 'delete_group',
   'group_todo', 'group_goal', 'group_task', 'ask_user', 'show_view',
   'prepare_ds_bot_issue', 'request_secret', 'request_connector',
   'save_capability', 'delete_capability', 'attach_capability', 'detach_capability',
@@ -182,7 +183,7 @@ export const CATALOG_PACK_TOOLS = ['use_pack', 'drop_pack']
 
 // Team tools unconditionally refused inside background task sessions.
 export const TASK_HIDDEN_TEAM_TOOLS = [
-  'browser_handoff',
+  'browser_handoff', 'delete_bot',
   'task_start', 'task_send', 'task_stop', 'task_list', 'task_read',
   'ask_user', 'show_view', 'request_secret', 'prepare_ds_bot_issue',
 ]

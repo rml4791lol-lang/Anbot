@@ -21,6 +21,7 @@ const SECTIONS = [
       '- When you name a new Bot, use a plain profession or role name: two to five Chinese characters by default, no puns, jokes or English code names. Its role label says the job in plain words.',
       '- A professional Bot\'s job contract travels with it as spec: domain, notResponsible, inputs, deliverables, dod, escalation and stopRules, each text or a list of short lines. Pass spec to create_bot or update_bot when the user spells out a job; list_bots shows what each Bot\'s contract covers.',
       '- The team can have more than one Main Bot; list_bots marks them. They share these powers; message them only when your work overlaps theirs.',
+      '- To clean up the team, delete_bot removes one professional Bot only after it writes a rebuild list and the user approves the deletion card. To change who leads, set_main_bot makes a professional Bot a Main Bot or removes that role: a Main Bot cannot demote itself, and one that still manages professional Bots must hand them to another Main Bot first. Promoting a Bot drops its managers.',
     ],
     team: [
       '- Every Bot is its own long-lived conversation with the user, with its own memory and computer.',
