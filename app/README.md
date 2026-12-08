@@ -182,6 +182,8 @@ The launch URL of the Host is good for one use only. When the first load never c
 | `electron-builder.yml`, `build/` | The package and the installers: app identity, files, icons, the Windows installer, the macOS zip and the Linux AppImage and deb |
 | `scripts/check-packed.mjs` | `npm run check-packed`: the check of a packaged app |
 | `scripts/check-update.mjs` | The check of a packaged app's update from a feed folder (Windows, AppImage) or a mocked release (macOS, deb) |
+| `scripts/check-update-size.mjs` | The release job's check that a macOS package fits the smallest update size cap of any published version, so every installation accepts it |
+| `scripts/verify-install.mjs` | `scripts/install-local.sh`'s check of an app it just swapped in: the nine Bot settings item by item, the groups, the Main Bot's chat, diagnostics and the update repository against the saved state, and a Bot's skill shortlist only reported |
 | `scripts/release-notes.mjs` | The release's `Download / 下载` table, `SHA256SUMS.txt` and the version-less package copies, run by the release workflow after every package is attached |
 | `scripts/check-lifecycle.mjs` | `npm run check-lifecycle`: the check of the window and the tray in a real Electron, with a fake Host |
 
