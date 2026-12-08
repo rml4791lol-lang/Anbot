@@ -21,7 +21,11 @@ const fs = require('node:fs')
 const plan = JSON.parse(fs.readFileSync(process.env.FAKE_GH_PLAN, 'utf8'))
 const url = process.argv.slice(2).find(argument => argument.startsWith('repos/')) ?? ''
 if (url.includes('/releases')) {
-  process.stdout.write(JSON.stringify([plan.releases]))
+  if (plan.releasesError) {
+    console.error('gh: ' + plan.releasesError)
+    process.exit(1)
+  }
+  process.stdout.write(JSON.stringify(plan.pages ?? [plan.releases]))
 } else {
   const ref = new URLSearchParams(url.split('?')[1] ?? '').get('ref')
   const source = plan.sources[ref]
@@ -33,13 +37,19 @@ if (url.includes('/releases')) {
 }
 `
 
-function runCheck({ releases = [], sources = {}, packages = [], args = [], withDir = true } = {}) {
+// On Windows execFileSync('gh') cannot run a shebang script from PATH, and a fake directory on
+// PATH could fall through to a real gh with real credentials. The tests that reach gh are
+// skipped there; the unit tests and the missing-argument check still run.
+const windows = process.platform === 'win32'
+const windowsSkip = windows && 'Windows cannot run the fake gh through execFileSync; skipped instead of risking a real gh.'
+
+function runCheck({ releases = [], pages, releasesError, sources = {}, packages = [], args = [], withDir = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'anbot-update-size-'))
   try {
     const bin = join(root, 'bin')
     mkdirSync(bin)
     const plan = join(root, 'plan.json')
-    writeFileSync(plan, JSON.stringify({ releases, sources }))
+    writeFileSync(plan, JSON.stringify({ releases, pages, releasesError, sources }))
     const gh = join(bin, 'gh')
     writeFileSync(gh, FAKE_GH)
     chmodSync(gh, 0o755)
@@ -115,7 +125,7 @@ test('the release workflow checks the size before it attaches the packages', () 
   assert.equal(workflow.jobs.downloads.env.GH_REPO, '${{ github.repository }}')
 })
 
-test('the check skips drafts and the release being built when it picks the tags', () => {
+test('the check skips drafts and the release being built when it picks the tags', { skip: windowsSkip }, () => {
   const result = runCheck({
     releases: [
       { tag_name: 'v0.0.9', draft: true },
@@ -135,14 +145,43 @@ test('the check skips drafts and the release being built when it picks the tags'
   assert.doesNotMatch(result.stdout, /v0\.0\.9|v0\.0\.8/u)
 })
 
-test('a previous tag without the app source reports no cap instead of a gh 404', () => {
+test('a previous tag without the app source reports no cap instead of a gh 404', { skip: windowsSkip }, () => {
   const result = runCheck({ args: ['--previous', 'v0.0.4'], packages: [] })
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /v0\.0\.4 has no update size cap: nothing to fit\./u)
   assert.equal(result.stderr, '')
 })
 
-test('the smallest cap of every published version is the one the package has to fit', () => {
+test('a release list that cannot be read stops the check, not as a version without a cap', { skip: windowsSkip }, () => {
+  const result = runCheck({
+    releasesError: 'Not Found (HTTP 404)',
+    packages: [{ name: 'Anbot-0.0.8-mac-arm64.zip', size: 1024 }],
+  })
+  assert.notEqual(result.status, 0, result.stderr)
+  assert.doesNotMatch(result.stdout, /no update size cap/u)
+  assert.match(result.stderr, /HTTP 404/u)
+})
+
+test('a release list spread over pages is read whole', { skip: windowsSkip }, () => {
+  const result = runCheck({
+    pages: [
+      [{ tag_name: 'v0.0.7', draft: false }, { tag_name: 'v0.0.6', draft: false }],
+      [{ tag_name: 'v0.0.5', draft: false }],
+    ],
+    sources: {
+      'v0.0.7': capSource(2 * MiB),
+      'v0.0.6': capSource(4 * MiB),
+      'v0.0.5': capSource(1 * MiB),
+    },
+    packages: [{ name: 'Anbot-0.0.8-mac-arm64.zip', size: 1536 * 1024 }],
+  })
+  // The smallest cap is on the second page: missing that page would let this package through.
+  assert.equal(result.status, 1, result.stdout)
+  assert.match(result.stderr, /v0\.0\.5 accepts/u)
+  assert.match(result.stderr, /would refuse this update/u)
+})
+
+test('the smallest cap of every published version is the one the package has to fit', { skip: windowsSkip }, () => {
   const sources = { 'v0.0.7': capSource(2 * MiB), 'v0.0.6': capSource(1 * MiB) }
   const releases = [{ tag_name: 'v0.0.7', draft: false }, { tag_name: 'v0.0.6', draft: false }]
   const tooBig = runCheck({
@@ -162,10 +201,13 @@ test('the smallest cap of every published version is the one the package has to 
   assert.match(fits.stdout, /v0\.0\.6 accepts/u)
 })
 
-test('a missing packages argument and an empty packages folder both exit 2', () => {
+test('a missing packages argument exits 2', () => {
   const usage = runCheck({ withDir: false })
   assert.equal(usage.status, 2)
   assert.match(usage.stderr, /usage: node check-update-size\.mjs/u)
+})
+
+test('an empty packages folder exits 2', { skip: windowsSkip }, () => {
   const empty = runCheck({
     releases: [{ tag_name: 'v0.0.7', draft: false }],
     sources: { 'v0.0.7': capSource(2 * MiB) },
@@ -174,7 +216,7 @@ test('a missing packages argument and an empty packages folder both exit 2', () 
   assert.match(empty.stderr, /no macOS package/u)
 })
 
-test('an unreadable cap stops the check', () => {
+test('an unreadable cap stops the check', { skip: windowsSkip }, () => {
   const result = runCheck({
     releases: [{ tag_name: 'v0.0.7', draft: false }],
     sources: { 'v0.0.7': 'export const MAX_SELF_UPDATE_BYTES = 512 * 1024\n' },
