@@ -92,12 +92,12 @@ test('a fenced code block as the first line gives no quote', () => {
 })
 
 test('a tilde fence as the first line gives no quote', () => {
-  assert.equal(quoteOf({ kind: 'bot', preview: '/Users/example/run.sh', text: '~~~\n/Users/example/run.sh\n~~~', lastAt: 9 }), null)
+  assert.equal(quoteOf({ kind: 'bot', preview: '/opt/example/run.sh', text: '~~~\n/opt/example/run.sh\n~~~', lastAt: 9 }), null)
 })
 
 test('an indented code block as the first line gives no quote', () => {
   // The row preview collapses the indentation; the answer's raw text still knows it.
-  assert.equal(quoteOf({ kind: 'bot', preview: '/Users/example/run.sh npm test', text: '    /Users/example/run.sh\n    npm test', lastAt: 9 }), null)
+  assert.equal(quoteOf({ kind: 'bot', preview: '/opt/example/run.sh npm test', text: '    /opt/example/run.sh\n    npm test', lastAt: 9 }), null)
 })
 
 test('a code block after the first line does not suppress the quote', () => {

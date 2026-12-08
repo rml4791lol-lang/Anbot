@@ -255,7 +255,7 @@ test('the chat tail keeps the newest answer when a user line is the newest row',
 
 test('a code first line in the real chat tail gives no quote', async (t) => {
   const { call, ctx, rt } = await start(t, TEAM, rows)
-  const answer = '    /Users/example/run.sh\n    npm test'
+  const answer = '    /opt/example/run.sh\n    npm test'
   const events = [
     { seq: 1, time: 1, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Print the path.' }] } },
     { seq: 2, time: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: answer }] } } },
@@ -318,7 +318,7 @@ test('a tilde fence as the first line gives no quote', async (t) => {
   const { call, rt } = await start(t, TEAM, rows)
   const real = rt.chatTail
   rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
-    ? { kind: 'bot', preview: '/Users/example/run.sh', text: '~~~\n/Users/example/run.sh\n~~~', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    ? { kind: 'bot', preview: '/opt/example/run.sh', text: '~~~\n/opt/example/run.sh\n~~~', lastAt: NOW, sessionId: 'sp', seq: 42 }
     : undefined)
   const detail = (await call('dex-detail', { id: 'pro' })).value
   assert.equal(detail.quote, null)
@@ -330,7 +330,7 @@ test('an indented code block as the first line gives no quote', async (t) => {
   const { call, rt } = await start(t, TEAM, rows)
   const real = rt.chatTail
   rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
-    ? { kind: 'bot', preview: '/Users/example/run.sh npm test', text: '    /Users/example/run.sh\n    npm test', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    ? { kind: 'bot', preview: '/opt/example/run.sh npm test', text: '    /opt/example/run.sh\n    npm test', lastAt: NOW, sessionId: 'sp', seq: 42 }
     : undefined)
   const detail = (await call('dex-detail', { id: 'pro' })).value
   assert.equal(detail.quote, null)
