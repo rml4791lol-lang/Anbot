@@ -73,6 +73,12 @@ test('a Chinese full stop ends the first sentence even with no space after it', 
   assert.deepEqual(quoteOf(tail), { id: 'said:s1:42', text: '已经修好了。' })
 })
 
+test('an English sentence end before a Chinese one still ends the sentence there', () => {
+  const tail = { kind: 'bot', preview: 'The build is green. 下一步我会补上测试。', lastAt: 9, sessionId: 's1', seq: 42 }
+  assert.deepEqual(quoteOf(tail), { id: 'said:s1:42', text: 'The build is green.' })
+  assert.equal(quoteOf({ kind: 'bot', preview: 'Done. 好！', lastAt: 9 }).text, 'Done.')
+})
+
 test('a line after the newest answer still quotes that answer', () => {
   const tail = {
     kind: 'user', preview: 'Now draw the fourth.', lastAt: 9, sessionId: 's1', seq: 43,
@@ -92,6 +98,12 @@ test('a tilde fence as the first line gives no quote', () => {
 test('an indented code block as the first line gives no quote', () => {
   // The row preview collapses the indentation; the answer's raw text still knows it.
   assert.equal(quoteOf({ kind: 'bot', preview: '/Users/example/run.sh npm test', text: '    /Users/example/run.sh\n    npm test', lastAt: 9 }), null)
+})
+
+test('a code block after the first line does not suppress the quote', () => {
+  const tail = { kind: 'bot', preview: 'Here is the fix. ```sh npm test ```', text: 'Here is the fix.\n```sh\nnpm test\n```', lastAt: 9, sessionId: 's1', seq: 42 }
+  assert.deepEqual(quoteOf(tail), { id: 'said:s1:42', text: 'Here is the fix.' })
+  assert.equal(quoteOf({ kind: 'bot', preview: 'Here is the fix. ~~~sh npm test ~~~', text: 'Here is the fix.\n~~~sh\nnpm test\n~~~', lastAt: 9 }).text, 'Here is the fix.')
 })
 
 test('an entry template names the role, the grade and the evidence the record holds', () => {

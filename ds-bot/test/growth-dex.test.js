@@ -248,8 +248,47 @@ test('the chat tail keeps the newest answer when a user line is the newest row',
   assert.equal(tail.kind, 'user')
   assert.equal(tail.preview, 'Now the fourth.')
   assert.equal(tail.answer.preview, 'Third version drawn to twelve. Next is the spine.')
+  assert.equal(tail.answer.text, 'Third version drawn to twelve. Next is the spine.')
   const detail = (await call('dex-detail', { id: 'pro' })).value
   assert.equal(detail.quote, 'Third version drawn to twelve.')
+})
+
+test('a code first line in the real chat tail gives no quote', async (t) => {
+  const { call, ctx, rt } = await start(t, TEAM, rows)
+  const answer = '    /Users/example/run.sh\n    npm test'
+  const events = [
+    { seq: 1, time: 1, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Print the path.' }] } },
+    { seq: 2, time: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: answer }] } } },
+  ]
+  ctx.sessionController.page = async () => ({ records: events.map(event => ({ event })), hasMore: false })
+  rt.chatTail('sp')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(rt.chatTail('sp').answer.text, answer)
+  // The collapsed preview loses the indentation; the raw text still reports code.
+  assert.equal((await call('dex-detail', { id: 'pro' })).value.quote, null)
+})
+
+test('the tail keeps only a bounded prefix of the newest answer', async (t) => {
+  const { ctx, rt } = await start(t, TEAM, rows)
+  const long = `The build is green. ${'x'.repeat(600)}`
+  const events = [
+    { seq: 1, time: 1, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: long }] } } },
+  ]
+  ctx.sessionController.page = async () => ({ records: events.map(event => ({ event })), hasMore: false })
+  rt.chatTail('sp')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(rt.chatTail('sp').answer.text.length, 500)
+  assert.equal(rt.chatTail('sp').answer.text, long.slice(0, 500))
+})
+
+test('an English sentence end before a Chinese one is the quote', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? { kind: 'bot', preview: 'The build is green. 下一步我会补上测试。', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    : undefined)
+  assert.equal((await call('dex-detail', { id: 'pro' })).value.quote, 'The build is green.')
+  rt.chatTail = real
 })
 
 test('a Chinese full stop ends the quote at the first sentence', async (t) => {
