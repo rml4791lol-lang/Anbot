@@ -29,6 +29,9 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 
 const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
+// The route the install writes for the packaged configuration. The packaged mark reads
+// the same profile, so a change to the install cannot silently drop the mark.
+const routeProfile = baseUrl => ({ baseURL: `${baseUrl}/v1`, api: 'openai-completions' })
 // `expired` marks the one refusal that ends a sign-in: the service said so itself.
 const refused = (message, expired = false) => Object.assign(new Error(message), { code: 'bot/account', expired })
 
@@ -344,8 +347,7 @@ export function install(rt) {
         custom: true,
         provider: ACCOUNT_PROVIDER,
         name: config.name,
-        baseURL: `${config.baseUrl}/v1`,
-        api: 'openai-completions',
+        ...routeProfile(config.baseUrl),
         models: config.models.map(id => ({ id })),
         askKey: true,
       })
@@ -382,8 +384,7 @@ export function install(rt) {
       custom: true,
       provider: ACCOUNT_PROVIDER,
       name: config.name,
-      baseURL: `${config.baseUrl}/v1`,
-      api: 'openai-completions',
+      ...routeProfile(config.baseUrl),
       models: [{ id: first }],
       key,
     })
@@ -535,8 +536,8 @@ export function install(rt) {
       keyed = provider?.key?.configured === true
       declared = (provider?.declaredModels ?? []).map(model => model.id)
     } catch {
-      keyed = false
-      declared = []
+      // A read that fails says nothing about the route: what was known from the last read
+      // stays, so an open "set up" card does not move to "not set up" for one failed read.
     }
   }
 
@@ -623,10 +624,13 @@ export function install(rt) {
     // configuration's address with the protocol the install writes. A route the user adds
     // under the same id, or one a sign-in makes when no models are listed, is not the
     // package's: removing it does not promise it will be back.
-    packagedRoute: (provider, profile) => provider === ACCOUNT_PROVIDER
-      && config.models !== undefined
-      && profile?.baseURL === `${config.baseUrl}/v1`
-      && profile?.api === 'openai-completions',
+    packagedRoute: (provider, profile) => {
+      const route = routeProfile(config.baseUrl)
+      return provider === ACCOUNT_PROVIDER
+        && config.models !== undefined
+        && profile?.baseURL === route.baseURL
+        && profile?.api === route.api
+    },
     // The team's own default wins. Without one, the packaged default leads while the route
     // can run: the catalog lists its model, and the model needs no key.
     builtinBotDefault: (entries) => (entries?.some(entry => entry.ref === builtinRef && entry.needsKey !== true) ? builtinRef : undefined),
