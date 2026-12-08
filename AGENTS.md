@@ -80,11 +80,11 @@ The five canonical triage state labels keep their default names. See `docs/agent
 
 ### Domain docs
 
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: one `GLOSSARY.md` at the repo root; the architecture decision records are in `ARCHITECTURE_DECISIONS.md`. See `docs/agents/domain.md`.
 
 ### Working rules
 
-The owner's rules for work on Anbot are in `docs/agents/working-rules.md`; how a clickable prototype is checked before it is shown or committed is in `docs/agents/prototype-checks.md`.
+The owner's rules for work on Anbot are in `docs/agents/working-rules.md`, a short table of the rules in force; the decisions behind them, with the owner's words and dates, are in `docs/agents/decisions.md`. Whoever hears the owner decide something writes it into that ledger the same day. How a clickable prototype is checked before it is shown or committed is in `docs/agents/prototype-checks.md`.
 
 ### Client shell traps
 
