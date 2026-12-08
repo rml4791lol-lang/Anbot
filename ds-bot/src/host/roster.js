@@ -1455,7 +1455,12 @@ export function install(rt) {
       next = rt.isMain(id) ? state.mainBotIds : [...others, id]
     }
     // The sidebar shows every Main Bot, so a hidden Bot would vanish again once demoted.
-    if (main) delete bot.hidden
+    // A Main Bot is nobody's professional report: its managers go in this same save, so no
+    // snapshot ever shows a Main Bot left under a lead.
+    if (main) {
+      delete bot.hidden
+      delete bot.managers
+    }
     // A held setup greeting says "you are the Main Bot"; it must not go out after demotion.
     for (const other of state.mainBotIds.filter(other => !next.includes(other))) {
       if (rt.botOf(other)?.kickoff?.main) delete rt.botOf(other).kickoff
@@ -1554,7 +1559,11 @@ export function install(rt) {
           .catch(error => rt.warn('ds-bot: Bot %s not archived: %s', bot.name, error))
       }
       if (failed !== undefined) throw failed
+      // The Bot is gone from the roster and saved: a cleanup failure must not make the
+      // caller report a deletion that did not happen.
       await rt.dropBotPreset(bot.presetBinding)
+        .catch(error => rt.warn('ds-bot: preset of deleted Bot %s not dropped: %s', bot.name, error?.message ?? error))
+      return { archivePath }
     } finally {
       deleting.delete(id)
     }

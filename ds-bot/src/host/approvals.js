@@ -187,7 +187,9 @@ export function install(rt) {
       ...(request.privacy === true ? { privacy: true } : {}),
       detail, at: Date.now(),
     }
-    const automatic = enabled(owner)
+    // A Bot deletion is never decided by the automatic reviewer: the user must see the
+    // card that names the Bot and what leaves with it.
+    const automatic = evidence?.kind !== 'bot-delete' && enabled(owner)
     if (automatic) entry.review = { status: 'reviewing' }
     return new Promise((resolve, reject) => {
       let manualStarted = false

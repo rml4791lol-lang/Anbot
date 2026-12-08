@@ -28,6 +28,11 @@ const TEAM = {
       model: 'deepseek/v4',
       effort: 'high',
       skillShortlist: [{ name: 'test-driven-development', purpose: 'when writing tests' }],
+      spec: { domain: 'Drafts' },
+      permission: 'review',
+      category: 'research',
+      color: 'blue',
+      avatar: { shape: 'anbot' },
     }),
     coder: bot('coder', 'Coder', { createdAt: 5, createdBy: 'chief', role: 'Code', instructions: 'Write the code.', managers: ['chief'] }),
     diary: bot('diary', 'Diary', { createdAt: 6, role: 'Notes', instructions: 'Keep the diary.', private: true }),
@@ -43,19 +48,50 @@ const TEAM = {
   revision: 0,
 }
 
+// An approval service that sends every request through the host's own approval listener,
+// as DSH's approval service does, so manual-vs-automatic decisions can be observed.
+function routedApproval() {
+  const requests = []
+  let ctx
+  const approval = {
+    requests,
+    async request(request) {
+      requests.push(request)
+      // Run the host's approval listener chain: the last step stays pending, as DSH's own
+      // answerer does until the user answers the card.
+      const listeners = ctx.listeners.get('approval/request') ?? []
+      const step = (index) => {
+        if (index >= listeners.length) return new Promise(() => {})
+        return listeners[index](request, () => step(index + 1))
+      }
+      return step(0)
+    },
+  }
+  approval.attach = (value) => { ctx = value }
+  return approval
+}
+
+const tick = (ms = 60) => new Promise(resolve => setTimeout(resolve, ms))
+
 const noManagers = (record) => record !== undefined && !Array.isArray(record.managers)
 
 function start(team = TEAM, approval = fakeApproval('allowed-once')) {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-team-tools-'))
   const project = join(home, 'project')
+  const extra = join(home, 'extra')
   mkdirSync(project, { recursive: true })
-  // The Writer's saved working folder lives under the test home, never a real one.
+  mkdirSync(extra, { recursive: true })
+  // The Writer's saved folders live under the test home, never a real one.
   const seeded = {
     ...team,
-    bots: Object.fromEntries(Object.entries(team.bots).map(([id, entry]) => [id, id === 'writer' ? { ...entry, workDir: project } : entry])),
+    bots: Object.fromEntries(Object.entries(team.bots).map(([id, entry]) => [
+      id,
+      id === 'writer' ? { ...entry, workDir: project, extraDirs: [extra] } : entry,
+    ])),
   }
   writeFileSync(join(home, 'state.json'), JSON.stringify(seeded))
   const ctx = fakeContext({ services: { approval } })
+  approval.attach?.(ctx)
   let created = 0
   Object.assign(ctx, {
     llm: {
@@ -77,8 +113,12 @@ function start(team = TEAM, approval = fakeApproval('allowed-once')) {
       archiveSession: async () => {},
     },
   })
+  let route
+  const register = ctx.connection.fetch.register
+  ctx.connection.fetch.register = (options) => { route = options; return register(options) }
   const rt = createRuntime(ctx, { home })
-  const tool = (name, args, sessionId, extra = {}) => rt.teamTools.find(def => def.name === name).execute(args, { agent: { id: sessionId }, ...extra })
+  const tool = (name, args, sessionId, extra = {}) => rt.teamTools.find(def => def.name === name).execute(args, { agent: { id: sessionId }, name, callId: `call-${name}`, arguments: args, ...extra })
+  const call = async (endpoint, payload) => (await route.fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))).json()
   const state = () => JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
   const memoryFile = (botId) => {
     const dir = join(home, 'memory', 'bots', botId)
@@ -95,7 +135,7 @@ function start(team = TEAM, approval = fakeApproval('allowed-once')) {
     await ctx.dispose()
     removeHome(home)
   }
-  return { ctx, rt, tool, state, home, memoryFile, archivedMemory, rebuildLists, approval, stop }
+  return { ctx, rt, tool, call, state, home, memoryFile, archivedMemory, rebuildLists, approval, stop }
 }
 
 test('delete_bot belongs to a Main Bot', async (t) => {
@@ -123,15 +163,35 @@ test('delete_bot refuses a Main Bot before writing anything', async (t) => {
   assert.equal(env.state().bots.leadA.name, 'Lead A')
 })
 
-test('delete_bot writes a rebuild list of the whole team and its groups before the confirmation', async (t) => {
+test('delete_bot cannot reach a private Bot from the chat', async (t) => {
   const env = start()
   t.after(env.stop)
-  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief', { name: 'delete_bot', callId: 'call-1', arguments: { bot: 'Writer' } })
+  const out = await env.tool('delete_bot', { bot: 'Diary' }, 'chief')
+  assert.match(out, /Not deleted: Diary is a private Bot, and only the user can delete it/)
+  assert.equal(env.state().bots.diary.name, 'Diary')
+  assert.deepEqual(env.rebuildLists(), [])
+})
+
+test('delete_bot writes a complete rebuild list before the confirmation card, then archives', async (t) => {
+  let listAtRequest = []
+  let env
+  const approval = fakeApproval((_count, request) => {
+    listAtRequest = env.rebuildLists()
+    assert.match(request.reason, /Archive Writer/)
+    assert.match(request.displayReason.en, /rebuild list/)
+    return 'allowed-once'
+  })
+  env = start(TEAM, approval)
+  t.after(env.stop)
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
   const [path] = env.rebuildLists()
+  assert.equal(listAtRequest.length, 1, 'the rebuild list existed before the card was shown')
   assert.ok(path !== undefined, 'the rebuild list file was written')
   assert.ok(out.includes(path), `the result names the file: ${out}`)
-  assert.match(out, /Deleting Writer|deleted/i)
+  assert.match(out, /^Archived Writer\./)
+  assert.match(out, /restore/i)
   const list = JSON.parse(readFileSync(path, 'utf8'))
+  assert.equal(typeof list.approvedAt, 'string')
   assert.equal(list.deletedBot.id, 'writer')
   assert.equal(list.deletedBot.name, 'Writer')
   assert.equal(typeof list.exportedAt, 'string')
@@ -145,58 +205,155 @@ test('delete_bot writes a rebuild list of the whole team and its groups before t
   assert.equal(written.model, 'deepseek/v4')
   assert.equal(written.effort, 'high')
   assert.equal(typeof written.workDir, 'string')
+  assert.deepEqual(written.extraDirs, [join(env.home, 'extra')])
   assert.deepEqual(written.skillShortlist, [{ name: 'test-driven-development', purpose: 'when writing tests' }])
+  assert.deepEqual(written.spec, { domain: 'Drafts' })
+  assert.deepEqual(written.managers, ['leadA'])
+  assert.equal(written.permission, 'review')
+  assert.equal(written.category, 'research')
+  assert.equal(written.createdBy, 'leadA')
+  assert.equal(written.archived, false)
+  assert.equal(written.private, false)
+  assert.equal(written.color, 'blue')
+  assert.deepEqual(written.avatar, { shape: 'anbot' })
   // Every other Bot is in the list too, with its groups; the Coder is in none.
   assert.deepEqual(list.bots.map(entry => entry.id).sort(), ['chief', 'coder', 'diary', 'idleLead', 'leadA', 'retired', 'writer'])
   assert.deepEqual(list.bots.find(entry => entry.id === 'coder').groups, [])
+  assert.equal(list.bots.find(entry => entry.id === 'retired').archived, true)
   // The approval card names the Bot and its consequences, in both interface languages.
   const request = env.approval.requests[0]
   assert.equal(request.toolName, 'delete_bot')
-  assert.equal(request.callId, 'call-1')
+  assert.equal(request.callId, 'call-delete_bot')
   assert.match(request.reason, /Writer/)
   assert.match(request.reason, /group/)
-  assert.match(request.reason, /archiv/)
+  assert.match(request.reason, /restore/)
+  assert.match(request.reason, /rebuild list/)
   assert.equal(typeof request.displayReason.en, 'string')
   assert.equal(typeof request.displayReason.zh, 'string')
   assert.match(request.displayReason.en, /Writer/)
-})
-
-test('a rejected delete_bot keeps the Bot but leaves the rebuild list', async (t) => {
-  const env = start(TEAM, fakeApproval('rejected'))
-  t.after(env.stop)
-  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
-  assert.match(out, /^Nothing was deleted/)
-  assert.match(out, /did not approve|rejected/)
-  assert.deepEqual(env.state().bots.writer.name, 'Writer')
+  // The Bot keeps its record, its groups and its memory: an archive is restorable.
+  assert.equal(env.state().bots.writer.archived, true)
   assert.equal(env.state().rooms.r1.members.includes('writer'), true)
-  const [path] = env.rebuildLists()
-  assert.ok(path !== undefined)
-  assert.ok(out.includes(path))
-  assert.match(await env.tool('delete_bot', { bot: 'Writer' }, 'chief'), /^Nothing was deleted/)
+  assert.deepEqual(env.state().mainBotIds, ['chief', 'leadA', 'idleLead'])
 })
 
-test('an allowed delete_bot removes the Bot, its group membership and archives its memory', async (t) => {
+test('delete_bot permanent: true deletes the Bot and reports the archived memory', async (t) => {
   const env = start()
   t.after(env.stop)
   env.memoryFile('writer')
-  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
-  assert.match(out, /^Deleted Writer\./)
-  const [path] = env.rebuildLists()
-  assert.ok(out.includes(path))
+  const out = await env.tool('delete_bot', { bot: 'Writer', permanent: true }, 'chief')
+  assert.match(out, /^Deleted Writer for good\./)
   assert.match(out, /memory is archived/)
+  assert.match(out, /Rebuild list: /)
   assert.equal(env.state().bots.writer, undefined)
   assert.equal(env.state().rooms.r1.members.includes('writer'), false)
   assert.equal(existsSync(join(env.home, 'memory', 'bots', 'writer')), false)
   assert.ok(env.archivedMemory().some(name => name.startsWith('writer-')))
 })
 
-test('delete_bot cannot reach a private Bot from the chat', async (t) => {
+test('a permanent delete says the memory was not archived when nothing was stored', async (t) => {
   const env = start()
   t.after(env.stop)
-  const out = await env.tool('delete_bot', { bot: 'Diary' }, 'chief')
-  assert.match(out, /private Bot/)
-  assert.equal(env.state().bots.diary.name, 'Diary')
+  const out = await env.tool('delete_bot', { bot: 'Writer', permanent: true }, 'chief')
+  assert.match(out, /^Deleted Writer for good\./)
+  assert.match(out, /memory was not archived/)
+})
+
+test('a rejected delete_bot keeps the Bot but leaves the rebuild list', async (t) => {
+  const env = start(TEAM, fakeApproval('rejected'))
+  t.after(env.stop)
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  assert.match(out, /^Nothing was archived/)
+  assert.match(out, /did not approve|rejected/)
+  assert.equal(env.state().bots.writer.archived, undefined)
+  assert.equal(env.state().rooms.r1.members.includes('writer'), true)
+  const [path] = env.rebuildLists()
+  assert.ok(path !== undefined)
+  assert.ok(out.includes(path))
+  assert.match(await env.tool('delete_bot', { bot: 'Writer' }, 'chief'), /^Nothing was archived/)
+})
+
+test('a rejected permanent delete changes nothing', async (t) => {
+  const env = start(TEAM, fakeApproval('cancelled'))
+  t.after(env.stop)
+  const out = await env.tool('delete_bot', { bot: 'Writer', permanent: true }, 'chief')
+  assert.match(out, /^Nothing was deleted/)
+  assert.match(out, /approval was cancelled/)
+  assert.equal(env.state().bots.writer.name, 'Writer')
+  assert.equal(env.approval.requests.length, 1)
+})
+
+test('an already archived Bot needs permanent: true, and can be deleted for good', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  const out = await env.tool('delete_bot', { bot: 'Retired' }, 'chief')
+  assert.match(out, /^Retired is already archived/)
+  assert.match(out, /permanent: true/)
   assert.deepEqual(env.rebuildLists(), [])
+  assert.equal(env.approval.requests.length, 0)
+  const removed = await env.tool('delete_bot', { bot: 'Retired', permanent: true }, 'chief')
+  assert.match(removed, /^Deleted Retired for good\./)
+  assert.equal(env.state().bots.retired, undefined)
+})
+
+test('an archive that is not possible falls back to deleting, as the card says', async (t) => {
+  const leading = {
+    ...TEAM,
+    rooms: {
+      ...TEAM.rooms,
+      r2: { id: 'r2', name: 'Review', named: true, members: ['chief', 'writer'], admin: 'writer', mode: 'admin', log: [], seq: 0, seen: {}, sessions: {} },
+    },
+  }
+  const env = start(leading)
+  t.after(env.stop)
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  assert.match(out, /Archiving Writer was not possible/)
+  assert.match(out, /deleted for good instead/)
+  assert.equal(env.state().bots.writer, undefined)
+})
+
+test('delete_bot refuses external API and MCP runs', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  // The turn that runs the tool came from an external run: its trigger carries the api rpcId.
+  env.rt.live.set('chief', { info: { kind: 'user', rpcId: 'api:key-1:run-1' } })
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  assert.match(out, /^Not deleted: external API and MCP runs cannot remove Bots/)
+  assert.deepEqual(env.rebuildLists(), [])
+  assert.equal(env.approval.requests.length, 0)
+  assert.equal(env.state().bots.writer.name, 'Writer')
+})
+
+test('delete_bot refuses an API background task', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  env.rt.taskBySession = () => ({ task: { origin: 'api' } })
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  assert.match(out, /external API and MCP runs cannot remove Bots/)
+  assert.deepEqual(env.rebuildLists(), [])
+  assert.equal(env.state().bots.writer.name, 'Writer')
+})
+
+test('a Bot deletion is never decided by the automatic reviewer', async (t) => {
+  const reviewTeam = { ...TEAM, bots: { ...TEAM.bots, chief: { ...TEAM.bots.chief, permission: 'review' } } }
+  const approval = routedApproval()
+  const env = start(reviewTeam, approval)
+  t.after(env.stop)
+  const pending = env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  await tick()
+  const view = env.rt.approvalsView()[0]
+  assert.ok(view !== undefined, 'the approval card is open')
+  assert.equal('review' in view, false, 'no automatic review runs for a Bot deletion')
+  // A normal tool call would start the automatic review under the same permission.
+  const other = env.rt.requestActionApproval({ agent: { id: 'chief' }, toolName: 'bash', reason: 'run the tests' }, { kind: 'shell' })
+  await tick()
+  const others = env.rt.approvalsView()
+  assert.ok(others.some(entry => entry.tool === 'bash' && 'review' in entry), 'a normal action is reviewed automatically')
+  env.rt.answerApproval(view.id, 'reject')
+  for (const entry of env.rt.approvalsView()) env.rt.answerApproval(entry.id, 'reject')
+  assert.match(await pending, /^Nothing was archived/)
+  await other.catch(() => {})
+  assert.equal(env.state().bots.writer.name, 'Writer')
 })
 
 test('set_main_bot belongs to a Main Bot', async (t) => {
@@ -241,6 +398,20 @@ test('any Main Bot may change the status, not only the first one', async (t) => 
   assert.equal(noManagers(env.state().bots.coder), true)
 })
 
+test('the sidebar set-main path drops managers in the same transaction as the role', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  let saves = 0
+  const save = env.rt.save.bind(env.rt)
+  env.rt.save = (...args) => { saves += 1; return save(...args) }
+  const result = await env.call('set-main', { id: 'writer', main: true })
+  assert.equal(result.ok, true)
+  assert.equal(saves, 1, 'the role and the managers leave in one save')
+  const saved = env.state()
+  assert.equal(saved.mainBotIds.includes('writer'), true)
+  assert.equal('managers' in saved.bots.writer, false)
+})
+
 test('set_main_bot removes an ordinary Main Bot role and keeps its record', async (t) => {
   const env = start()
   t.after(env.stop)
@@ -259,11 +430,12 @@ test('set_main_bot refuses to demote the caller itself', async (t) => {
   assert.deepEqual(env.state().mainBotIds, ['chief', 'leadA', 'idleLead'])
 })
 
-test('set_main_bot cannot remove the last Main Bot', async (t) => {
+test('set_main_bot names the only Main Bot instead of demoting it', async (t) => {
   const env = start({ ...TEAM, mainBotIds: ['chief'] })
   t.after(env.stop)
   const out = await env.tool('set_main_bot', { bot: 'Chief', main: false }, 'chief')
-  assert.match(out, /at least one Main Bot/)
+  assert.match(out, /^Chief is the only Main Bot\./)
+  assert.match(out, /Promote another Bot with set_main_bot first/)
   assert.deepEqual(env.state().mainBotIds, ['chief'])
 })
 
@@ -272,17 +444,38 @@ test('set_main_bot refuses to demote a Main Bot that still manages professional 
   t.after(env.stop)
   const out = await env.tool('set_main_bot', { bot: 'Lead A', main: false }, 'chief')
   assert.match(out, /still manages Writer/)
-  assert.match(out, /update_bot/)
+  assert.match(out, /another manager with update_bot/)
+  assert.match(out, /ask Lead A to remove itself/)
   assert.deepEqual(env.state().mainBotIds, ['chief', 'leadA', 'idleLead'])
   assert.deepEqual(env.state().bots.writer.managers, ['leadA'])
 })
 
-test('set_main_bot refuses to promote a private Bot and an archived Bot', async (t) => {
+test('a lead is told the two-step handoff it can do itself', async (t) => {
   const env = start()
   t.after(env.stop)
-  assert.match(await env.tool('set_main_bot', { bot: 'Diary' }, 'chief'), /private/)
+  const out = await env.tool('set_main_bot', { bot: 'Lead A', main: false }, 'idleLead')
+  assert.match(out, /still manages Writer/)
+  assert.match(out, /Add yourself to its managers with update_bot/)
+  assert.match(out, /ask Lead A to remove itself with update_bot/)
   assert.deepEqual(env.state().mainBotIds, ['chief', 'leadA', 'idleLead'])
-  assert.match(await env.tool('set_main_bot', { bot: 'Retired' }, 'chief'), /archived/)
+  assert.deepEqual(env.state().bots.writer.managers, ['leadA'])
+})
+
+test('set_main_bot refuses to promote a private Bot and points at the fix', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  const out = await env.tool('set_main_bot', { bot: 'Diary' }, 'chief')
+  assert.match(out, /Diary is private/)
+  assert.match(out, /make it non-private first/)
+  assert.deepEqual(env.state().mainBotIds, ['chief', 'leadA', 'idleLead'])
+})
+
+test('set_main_bot refuses to promote an archived Bot and points at the restore', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  const out = await env.tool('set_main_bot', { bot: 'Retired' }, 'chief')
+  assert.match(out, /Retired is archived/)
+  assert.match(out, /Restore it from its card first/)
   assert.deepEqual(env.state().mainBotIds, ['chief', 'leadA', 'idleLead'])
 })
 

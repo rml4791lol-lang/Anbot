@@ -386,8 +386,10 @@ test('Main Bot keeps team-admin across switched parts and background tasks while
     tools: BUILTIN_PACKS['team-admin'].tools.map(name => ({ name, description: name, parameters: { type: 'object', properties: {} } })),
   })) void chunk
   const expected = [...BUILTIN_PACKS['team-admin'].tools].sort()
+  // A background task may not delete a Bot: only a Bot's chat or a group round may ask.
+  const taskExpected = expected.filter(name => name !== 'delete_bot')
   assert.deepEqual(offered.get('a-cur').toSorted(), expected)
-  assert.deepEqual(offered.get('a-task').toSorted(), expected)
+  assert.deepEqual(offered.get('a-task').toSorted(), taskExpected)
   assert.deepEqual(offered.get('b'), [])
   assert.deepEqual(offered.get('sessionless').toSorted(), expected)
 })

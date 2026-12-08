@@ -183,7 +183,7 @@ export const CATALOG_PACK_TOOLS = ['use_pack', 'drop_pack']
 
 // Team tools unconditionally refused inside background task sessions.
 export const TASK_HIDDEN_TEAM_TOOLS = [
-  'browser_handoff',
+  'browser_handoff', 'delete_bot',
   'task_start', 'task_send', 'task_stop', 'task_list', 'task_read',
   'ask_user', 'show_view', 'request_secret', 'prepare_ds_bot_issue',
 ]
