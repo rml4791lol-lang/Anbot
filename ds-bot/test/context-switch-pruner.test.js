@@ -1237,6 +1237,73 @@ test('handOnHeld skips active switches (no duplicate forwards or premature archi
   assert.deepEqual(moved, [['task-race', 's2']])
 })
 
+test('a folder follow-up after the plugin is disposed starts no switch', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'dsb-dispose-follow-'))
+  t.after(() => removeHome(home))
+  const teamDir = join(home, 'workspace')
+  const nextDir = join(home, 'next-folder')
+  mkdirSync(teamDir, { recursive: true })
+  mkdirSync(nextDir, { recursive: true })
+  writeFileSync(join(home, 'state.json'), JSON.stringify({
+    version: 1,
+    mainBotIds: ['b1'],
+    revision: 1,
+    bots: { b1: { id: 'b1', name: 'Chief', sessionId: 's1', createdAt: 1, workDir: nextDir } },
+    rooms: {},
+    exchanges: [],
+    exchangeTurns: {},
+    questions: {},
+  }))
+
+  const agents = new Map()
+  const created = []
+  const makeAgent = (id, cwd) => ({
+    id,
+    status: 'idle',
+    session: { id, seq: 0, header: { cwd }, requestHeader: () => ({ config: {} }), deriveMessages: () => [] },
+    inbox: { nextStep: [], nextTurn: [], remove() {}, prepend() {} },
+    whenIdle: async () => {},
+    runMaintenance: async fn => fn(AbortSignal.timeout(5_000)),
+    followup: () => {},
+    inject: () => {},
+    send: () => {},
+  })
+  agents.set('s1', makeAgent('s1', nextDir))
+  const ctx = fakeContext()
+  ctx.inject = () => {}
+  ctx.sessions = { flush: async () => {} }
+  ctx.sessionTitle = { rename: async () => {} }
+  ctx.llm = { listProviders: () => [], listModels: async () => [], resolveModelInfo: async () => ({}) }
+  ctx.workspaceRegistry = {
+    get: () => ({ id: 'w1', path: teamDir }),
+    list: () => [{ id: 'w1', path: teamDir }],
+    resolveByPath: async () => ({ id: 'w1', path: teamDir }),
+    create: async path => ({ id: 'w2', path }),
+    archiveSession: async () => {},
+  }
+  ctx.sessionController = {
+    create: async () => {
+      created.push('s2')
+      agents.set('s2', makeAgent('s2', teamDir))
+      return { sessionId: 's2' }
+    },
+    resolveAgent: async id => ({ agent: agents.get(id) }),
+    selectModel: async () => {},
+    page: async () => ({ records: [], hasMore: false }),
+  }
+
+  const rt = createRuntime(ctx, { home })
+  await rt.load()
+  await ctx.dispose()
+  removeHome(home)
+
+  // The folder is gone, so a folder follow-up started after dispose would move the part
+  // to the team workspace and create a Session. Nothing may go on after dispose.
+  await rt.followFolder({ botId: 'b1' })
+  assert.equal(created.length, 0, 'followFolder after dispose must not create a Session')
+  assert.equal([...rt.switchJobs()].length, 0, 'followFolder after dispose must start no switch')
+})
+
 test('joinSwitch-promoted mid-turn job restores PAUSE_NOTE and routing metadata when the switch fails', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-join-fail-'))
   let ctx

@@ -1749,6 +1749,10 @@ export function install(rt) {
   }
   // A read-only process (another dsh holds the team) neither condenses nor switches.
   const readOnly = () => rt.readOnly() !== undefined
+  // A switch runs detached from its caller: its finally and the folder follow-up may
+  // still be pending when the plugin is unloaded. Nothing may start another switch then.
+  let live = true
+  ctx.effect(() => () => { live = false }, 'ds-bot: stop part switches when the plugin unloads')
 
   const WAKING_KINDS = new Set(['user', REPLY_KIND, 'schedule', 'tool-jobs', 'subagent-settled', 'agent-message'])
   const isSilentSource = source => source?.kind === SOURCE_KIND
@@ -1792,7 +1796,7 @@ export function install(rt) {
   // The plugin's own fiber is disposed (a reload, or DSH closing): every service
   // lookup fails with the same inactive-context error, and logging through rt.warn
   // would fail the same way, so an unloaded failure is noted once at info instead.
-  const unloaded = error => ctx.fiber?.uid === null || /in inactive context/.test(String(error?.message ?? error))
+  const unloaded = error => !live || ctx.fiber?.uid === null || /in inactive context/.test(String(error?.message ?? error))
   const noteInfo = (template, ...args) => { try { ctx.logger.info(template, ...args) } catch {} }
 
   // A message's inbox boundary, the same one forward() delivers it to.
@@ -1864,7 +1868,7 @@ export function install(rt) {
   }
   async function handOnHeld() {
     await rt.load()
-    if (rt.readOnly() !== undefined) return
+    if (!live || rt.readOnly() !== undefined) return
     for (const [sessionId, owner] of Object.entries(state.switching ?? {})) {
       if (switches.has(sessionId)) continue
       try {
@@ -1906,7 +1910,7 @@ export function install(rt) {
   // bail out atomically if a new turn started meanwhile so running work is never killed.
   function startSwitch(agent, { idle = false, resume = false, carry = [], info, joined, overflow = false, failed, bare = false, folder = false, cutoff = false, engine = false, hard = overflow || folder || engine || cutoff } = {}) {
     const place = placeOf(agent.id)
-    if (place === undefined || switches.has(agent.id) || readOnly()) return false
+    if (place === undefined || switches.has(agent.id) || readOnly() || !live) return false
     if (idle && !isAgentIdle(agent)) return false
     const resumeOrigin = resume || place.botId === undefined ? rt.holdImOrigin?.(agent.id) : undefined
     const job = { ...place, carry: [...carry], info, joined, resume, resumeOrigin, overflow, failed, bare, folder, engine, hard, cutoff, since: Date.now() }
@@ -1920,6 +1924,9 @@ export function install(rt) {
       })
       .finally(async () => {
         switches.delete(agent.id)
+        // The plugin is gone: the persisted marker stays for the next load to hand on
+        // anything the switch kept, and nothing else runs here.
+        if (!live) return
         if (job.moved) {
           if (!job.originSent) rt.dropImOrigin?.(job.resumeOrigin)
           // A move that had to put input back keeps the part marked for the restart pass.
@@ -2064,6 +2071,7 @@ export function install(rt) {
 
   async function moveOn(agent, job, signal) {
     job.started = true
+    if (!live) throw new Error('the DS Bot plugin is unloaded')
     const bot = job.botId === undefined ? undefined : rt.botOf(job.botId)
     const room = rt.roomOf(job.roomId)
     if (bot === undefined ? room === undefined
@@ -2454,6 +2462,7 @@ export function install(rt) {
   // part of the Bot's own chat moves, as every part follows its run mode: a background
   // part left in the old folder would keep working there.
   async function followFolder(owner) {
+    if (!live) return
     const bot = owner.roomId === undefined && owner.botId !== undefined ? rt.botOf(owner.botId) : undefined
     const sessions = bot === undefined
       ? [currentOf(owner)]
