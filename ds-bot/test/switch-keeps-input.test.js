@@ -65,7 +65,13 @@ async function start({ fail = {}, services = {}, home: reuse, state: seed = TEAM
     warn: (...args) => warnings.push(args.map(String).join(' ')),
     info: (...args) => infos.push(args.map(String).join(' ')),
   }
-  const errorOf = value => (value instanceof Error ? value : new Error(INACTIVE))
+  // An inactive-context error only counts as unload once DSH has disposed the fiber;
+  // the fake keeps no fiber, so mark it here as DSH does before such lookups fail.
+  const errorOf = (value) => {
+    if (value instanceof Error) return value
+    ctx.fiber = { uid: null }
+    return new Error(INACTIVE)
+  }
   let flushes = 0
   const created = []
   const resolved = []
@@ -246,6 +252,7 @@ test('a move that never started keeps carry and one pause note in the inbox; a r
   // With the plugin live again the same input moves on — the note still only once.
   fail.create = false
   fail.flush = false
+  host.ctx.fiber = undefined
   await retry()
   await until(() => host.state().bots.b.sessionId === 's1' && host.state().switching?.b === undefined)
   const forwarded = host.agentOf('s1').calls.filter(([kind]) => kind === 'followup' || kind === 'inject').map(([, message]) => text(message))
@@ -339,6 +346,32 @@ test('a marked part that stayed current is woken for its kept input, once, in or
   ])
   assert.deepEqual(inboxTexts(second.agentOf('b')), [PAUSE, 'keep me', 'and me'])
   assert.deepEqual(second.state().switching, {})
+})
+
+test('an unloaded switch that never moved restores its carried input and stays marked', async (t) => {
+  const host = await start({ services })
+  t.after(host.stop)
+  let reached
+  const atRun = new Promise(resolve => { reached = resolve })
+  let release
+  const paused = new Promise(resolve => { release = resolve })
+  const agent = host.agentOf('b')
+  agent.runMaintenance = async () => {
+    reached()
+    await paused
+    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' })
+  }
+  await moveWriter(host, [said('m1', 'keep me', 'e1')])
+  await atRun
+
+  // The plugin goes away before the switch moves; its move then fails, and the input
+  // it carried must still go back into its own inbox.
+  await host.ctx.dispose()
+  host.rt.ensureCapabilities = async () => { throw new Error(INACTIVE) }
+  release()
+  await until(() => inboxTexts(agent).includes('keep me'))
+  assert.deepEqual(inboxTexts(agent), [PAUSE, 'keep me'])
+  assert.deepEqual(host.state().switching, { b: { botId: 'b' } })
 })
 
 // #571: archiving with stopActivity drops the tasks the earlier part still owns, so

@@ -37,8 +37,9 @@ A change to `index.js` or `src/host/` also runs the smoke bench from AGENTS.md.
   is in its base form, named after itself), `tagsOf` (fixed category, earned tags, remark),
   `earnedTagsOf` (a run of `FIRST_PASS_MIN` units at the end of the counted evidence that
   passed first time; a row with no first-pass item is not a break), `quoteOf` (the first
-  sentence of the newest assistant line in the Bot's own chat, from `rt.chatTail`; a user
-  line or a code block is no quote) and `entryOf` (an English source template built from
+  sentence of the newest assistant line in the Bot's own chat, from `rt.chatTail`; a later
+  user line does not hide it, a Chinese full stop ends it without a space, and a fenced or
+  indented code block at the first line is no quote) and `entryOf` (an English source template built from
   role, grade and evidence count, which the view fills and translates). The forms ledger
   (design §4, §8) has no writer, so nothing extends the lineage yet.
 - `src/host/growth-dex.js` — the read model. Every call derives the card, detail and drill-down
@@ -119,10 +120,13 @@ A read-only window serves the three reads and refuses `dex-remark` with `bot/rea
   reset and `modelChangedAt`, remark save/clear and the 200-character limit, not-found,
   a read-only window, working status, dexNo on create/delete, hidden and archived listing,
   category search, run-only and no-check hand-offs, the state grade payload, the unchanged-poll
-  grade refresh without a save, the entry template, and the newest answer as the quote.
+  grade refresh without a save, the entry template, the newest answer as the quote (also
+  when a user line follows it), the Chinese full stop without a space, and fenced, tilde
+  and indented code first lines giving no quote.
 - `test/dex-detail.test.js` — origin, the earned-tag run and its breaks, the base form and
-  lineage, quote extraction (first sentence, clipping, a user line and a code block give
-  none), the entry templates, and that every engine persona is an approved live persona.
+  lineage, quote extraction (first sentence, clipping, a user line after the answer, the
+  Chinese full stop, fenced/tilde/indented code first lines, and a user line with no answer
+  giving none), the entry templates, and that every engine persona is an approved live persona.
 - `test/dex-model.test.js` — contract shaping, defaults, filters, counts, sorting, evidence facts,
   empty answers, offers and branches, figure, quotes and lineage records.
 - `test/dex-view.test.js` — a fixed host through a stubbed `fetch`; cards, filters, search
@@ -144,7 +148,8 @@ A read-only window serves the three reads and refuses `dex-remark` with `bot/rea
   persists the numbers. Do not assign numbers in the read model.
 - The quote comes from `rt.chatTail`, which fills on first read and is kept per session/event.
   The first answer after a reload may therefore carry no quote; the next poll or selection
-  has it. `chatTail` keeps `kind` and `seq` for this; do not trim them to `preview`/`lastAt`.
+  has it. `chatTail` keeps `kind`, `seq`, the newest assistant line (`answer`) and its raw
+  `text` for this; do not trim them to `preview`/`lastAt`.
 - The entry is an English source template, translated by the view like an earned tag. A new
   template needs its keys in `i18n.js` and every `locales/` file; the values come from the
   record, not from the host sentence.
