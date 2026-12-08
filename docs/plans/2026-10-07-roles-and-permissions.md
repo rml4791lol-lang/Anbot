@@ -19,11 +19,11 @@
 | 谁 | 范围 | 能做什么 |
 |---|---|---|
 | 用户 | 全部 | 一切操作，包括设置、取消 Main Bot，开启或关闭隐私 Bot，设置 Bot 和群的沙盒权限 |
-| Main Bot | 整个团队（隐私 Bot 除外） | 建 Bot（`create_bot`）、改任何非隐私 Bot（`update_bot`）、停止别的非隐私 Bot 正在跑的回合（`stop_bot`）；建群、改任何群、删群、往任何群发言、推进任何群的 Goal（`group_goal`）；写团队记忆，按用户要求读写某个非隐私 Bot 的记忆；给任何非隐私 Bot 挂、摘能力 |
+| Main Bot | 整个团队（隐私 Bot 除外） | 建 Bot（`create_bot`）、改任何非隐私 Bot（`update_bot`）、删一个专业 Bot（`delete_bot`：先写重建清单，用户在确认卡上同意后一次删一个；不能删 Main Bot，隐私 Bot 只由用户删）、改另一个 Bot 的 Main Bot 身份（`set_main_bot`：不能降自己、还在管专业 Bot 的先交接、至少留一个 Main Bot）、停止别的非隐私 Bot 正在跑的回合（`stop_bot`）；建群、改任何群、删群、往任何群发言、推进任何群的 Goal（`group_goal`）；写团队记忆，按用户要求读写某个非隐私 Bot 的记忆；给任何非隐私 Bot 挂、摘能力 |
 | 群管理员 | 自己管的群 | 改自己的群（改名、公告、成员、管理员、回答方式），设定和推进自己群的 Goal（`group_goal`），往自己的群发言，写团队记忆。不能删群，不能改群的工作文件夹 |
 | 普通 Bot | 自己 | 改自己的名字、角色、颜色、模型、思考强度、工作文件夹、指令；给自己挂、摘能力；在群里发言、用 `@` 点名、查看群的 Goal；往自己所在的群发帖（只叫 `@` 点到的成员）；在私聊里用 `message_bot` 给任何非隐私 Bot 发消息（在群里只能叫本群成员，见 [群聊](2026-10-07-group-chat.md)）；在群里读写这个群的记忆（见 [上下文与记忆](2026-10-09-context-and-memory.md)）。用户设为隐私的 Bot 另有单向隔离边界，见 [隐私 Bot](2026-10-27-private-bots.md) |
 
-- 可以有多个 Main Bot，至少保留一个。只有用户能设置或取消 Main Bot。
+- 可以有多个 Main Bot，至少保留一个。用户能在界面设置或取消 Main Bot；任何 Main Bot 也能在聊天里用 `set_main_bot` 升降另一个 Bot 的 Main Bot 身份（2026-12-08 的决定，见 [Main Bot 管理团队](2026-12-08-main-bot-team-management.md)）。
 - Main Bot 不能直接删除，要先取消它的 Main Bot 角色。
 - 每个群最多一个管理员，必须是群成员。管理员不能直接退群，也不能把群设成没有管理员，要先移交。Main Bot 建群时默认自己当管理员。删除一个 Bot 时，它管的群变成没有管理员。
 - 越权的工具调用会被拒绝，并告诉 Bot 该怎么办（例如「只有 Main Bot 能创建 Bot，请让 Main Bot 来做」），让 Bot 能自己改道。
