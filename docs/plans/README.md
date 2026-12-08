@@ -21,7 +21,7 @@
 | [进化与养成](2026-12-03-evolution-and-grades.md) | 证据、品级（Wilson 下界、升与降、起点）、形态与进化（强化 / 变种 / 闪光）、名言、图鉴读模型与数据契约、形象流水线（设计说明 #87） |
 | [DSH 让步总账](2026-10-13-dsh-concessions.md) | 当前仍在生效的 DSH 上游限制、现行绕法与清理方向（以及已清理清单） |
 | [角色与权限](2026-10-07-roles-and-permissions.md) | 用户、Main Bot、群管理员、普通 Bot 的权责边界；Bot 权限预设与群统一权限 |
-| [Main Bot 管理团队](2026-12-08-main-bot-team-management.md) | `delete_bot`（重建清单 → 确认卡 → 一次一个 → 默认软归档可恢复、`permanent: true` 才永久删、外部 API/MCP 可直接删（token 即授权）而后台任务不提供）与 `set_main_bot`（任何 Main Bot 可升降、自己不能降自己、先交接、至少留一个、升为 Main 在同一次保存里清 managers）；2026-12-08 放宽两条旧规则的记录 |
+| [Main Bot 管理团队](2026-12-08-main-bot-team-management.md) | `delete_bot`（重建清单 → 确认卡 → 一次一个 → 默认软归档可恢复、`permanent: true` 才永久删、外部 API/MCP 可直接删（token 需带 `team:manage`）而后台任务不提供）与 `set_main_bot`（任何 Main Bot 可升降、自己不能降自己、先交接、至少留一个、升为 Main 在同一次保存里清 managers）；2026-12-08 放宽两条旧规则的记录 |
 | [隐私 Bot](2026-10-27-private-bots.md) | 独立工作文件夹、团队内隔离边界、外发审批与删除后保留保护 |
 | [Bot 运行配置](2026-10-10-bot-runtime.md) | Agent 预设、每 Bot 模型与思考强度、新 Bot 默认模型、工作文件夹与能力 |
 | [额外工作文件夹](2026-11-10-extra-folders.md) | Bot 和群聊在工作文件夹之外再列几个文件夹；文件工具写那里由 Anbot 自动批准，shell 命令仍问用户；群文件夹优先；隐私 Bot 只用自己的文件夹 |
