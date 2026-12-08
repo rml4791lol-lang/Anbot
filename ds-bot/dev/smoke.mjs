@@ -279,9 +279,18 @@ await step('Chief finishes independent work while Writer waits for an answer', (
 await step('answering the card delivers the selected option to Writer', () => api('answer-question', {
   sessionId: writerChat(), questionId: pendingQuestionId, answer: { selected: [userChoice] },
 }), async (_value, calls) => {
-  const chat = await api('chat', { botId: botNamed('Writer').id })
-  const answered = chat.items.some(item => item.kind === 'answer' && item.answers?.some(answer =>
-    answer.id === pendingQuestionId && answer.selected?.length === 1 && answer.selected[0] === userChoice))
+  // The answer lands in the part that was current when the card was answered; the context
+  // steward may move the chat to a fresh part a moment later, so the newest page can already
+  // belong to the next part. Turn back up to three pages for the answer.
+  let answered = false
+  let cursor
+  for (let pages = 0; !answered && pages < 3; pages++) {
+    const page = await api('chat', { botId: botNamed('Writer').id, cursor })
+    answered = page.items.some(item => item.kind === 'answer' && item.answers?.some(answer =>
+      answer.id === pendingQuestionId && answer.selected?.length === 1 && answer.selected[0] === userChoice))
+    cursor = page.cursor
+    if (cursor === null || cursor === undefined) break
+  }
   return expect(pendingQuestion() === undefined, 'Writer kept the answered card open')
     ?? expect(answered, 'Writer’s Session did not record the selected option for the original question')
     ?? expect(calls.some(call => call.last?.includes('answer_to_pending_question')), 'the answer did not reach the model')
