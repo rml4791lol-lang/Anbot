@@ -3,6 +3,7 @@
 import { openSessions, retiredTaskSessionIds } from './threads.js'
 import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
+import { isDeepStrictEqual } from 'node:util'
 import { agentAvatar } from '../client/agent-routes.js'
 import { cleanAvatarImage } from './avatar.js'
 import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO_MAX, ROOM_TODO_TEXT_MAX, SECTION_COLORS, SECTION_NAME_MAX } from './constants.js'
@@ -820,6 +821,14 @@ export function install(rt) {
       }
     }
     if (!liveBot(id)) throw new Error('Unknown Bot')
+    // Every field before the change: once the writes below are done, only the fields whose
+    // value really differs are this change's. A refused save puts those back, and only
+    // while no other update has written them since.
+    const hasField = (object, key) => Object.prototype.hasOwnProperty.call(object, key)
+    const copyValue = value => value === undefined ? undefined : structuredClone(value)
+    const before = new Map(Object.keys(bot).map(key => [key, copyValue(bot[key])]))
+    let namePatch
+    let renamedRooms = []
     if (managers !== undefined) {
       if (managers.length === 0) delete bot.managers
       else bot.managers = managers
@@ -834,9 +843,8 @@ export function install(rt) {
       const problem = next === bot.name ? undefined : nameProblem(next)
       if (problem !== undefined) throw new Error(problem)
       bot.name = next
-      const agent = await rt.resolveAgent(rt.chatOf(id))
-      await ctx.sessionTitle.rename(agent.session, next)
-      await followMemberNames(Object.values(state.rooms).filter(room => room.members.includes(id)))
+      namePatch = next
+      renamedRooms = renameRooms(id)
     }
     const roleBefore = bot.role
     const instructionsBefore = bot.instructions
@@ -912,7 +920,57 @@ export function install(rt) {
       if (extraDirs.length === 0) delete bot.extraDirs
       else bot.extraDirs = extraDirs
     }
-    await rt.save()
+    // The fields this change really wrote: a field whose value did not change is not
+    // touched, however often the code above wrote it.
+    const after = new Map(Object.keys(bot).map(key => [key, copyValue(bot[key])]))
+    const touched = [...new Set([...before.keys(), ...after.keys()])]
+      .filter(key => !isDeepStrictEqual(before.get(key), after.get(key)))
+    // A change that touched nothing is answered as before and asks for no save: a window
+    // that cannot write still says what it would have said.
+    if (touched.length === 0) return bot
+    // The save is asked for as required: a window that cannot write answers a plain save
+    // without writing anything, so a change it did not persist would be reported as done.
+    // The lock can also be taken after the channel checked it. Then only the fields this
+    // change touched go back, and only while they still hold what this change wrote: a
+    // field another update wrote meanwhile is left to that update.
+    try {
+      await rt.save({ required: true })
+    } catch (error) {
+      const restored = []
+      for (const key of touched) {
+        const written = after.get(key)
+        const current = hasField(bot, key) ? bot[key] : undefined
+        if (!isDeepStrictEqual(current, written)) continue
+        if (before.has(key)) bot[key] = copyValue(before.get(key))
+        else delete bot[key]
+        restored.push(key)
+      }
+      for (const { room, name } of renamedRooms) room.name = name
+      if (restored.includes('permission')) {
+        // setPermission applies the preset to the live Sessions before the save; a save
+        // that is refused puts them back on what the Bot had, like the Bot itself.
+        const fallback = before.has('permission') ? before.get('permission') : rt.ctx.get?.('permissionPresets')?.catalog().defaultPreset
+        if (fallback !== undefined) {
+          await rt.setPermission(bot, fallback).catch((failure) => {
+            rt.warn('ds-bot: permission for %s not restored: %s', bot.name, failure?.message ?? failure)
+          })
+          if (!before.has('permission')) delete bot.permission
+        }
+      }
+      throw error
+    }
+    // The title and the names of groups that follow member names are written only once the
+    // Bot is saved: a refused save leaves them as they were. The names themselves went in
+    // with the save above; the Sessions' titles follow here.
+    if (namePatch !== undefined) {
+      try {
+        const agent = await rt.resolveAgent(rt.chatOf(id))
+        await ctx.sessionTitle.rename(agent.session, namePatch)
+      } catch (failure) {
+        rt.warn('ds-bot: title for %s not renamed: %s', namePatch, failure?.message ?? failure)
+      }
+      for (const { room } of renamedRooms) await retitleRoom(room)
+    }
     if (skillShortlist !== undefined) await rt.capabilityChanged?.(bot.id)
     // The system prompt reads the live profile every turn, but a Session with
     // several rounds behind it follows the old kickoff's pull until a message
@@ -1087,6 +1145,20 @@ export function install(rt) {
       room.name = next
       await retitleRoom(room)
     }
+  }
+
+  // The names a rename gives the groups this Bot is in, without writing their Session
+  // titles yet: the update's save carries the names, and a refused save puts them back.
+  function renameRooms(botId) {
+    const renamed = []
+    for (const room of Object.values(state.rooms)) {
+      if (room.named || !room.members.includes(botId)) continue
+      const next = autoRoomName(room.members)
+      if (next === room.name) continue
+      renamed.push({ room, name: room.name })
+      room.name = next
+    }
+    return renamed
   }
 
   function checkMembers(members) {
