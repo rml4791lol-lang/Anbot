@@ -1831,6 +1831,15 @@ test('the create-bot and update-bot endpoints refuse a model whose route has no 
   assert.equal(rt.state.bots[chief].model, before)
 })
 
+test('the create-bot endpoint accepts a model whose route has a key', async (t) => {
+  const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
+  t.after(stop)
+  assert.equal((await call('provider-key', { provider: 'deepseek', value: 'sk-test-ok' })).ok, true)
+  const created = await call('create-bot', { name: 'Keyed', model: 'deepseek/deepseek-v4-pro' })
+  assert.equal(created.ok, true)
+  assert.equal(created.value.model, 'deepseek/deepseek-v4-pro')
+})
+
 test('the create-bot and update-bot endpoints keep their fallback when no model is named', async (t) => {
   const { call, stop } = start(TEAM_MODEL, { models: ['deepseek-v4-flash', 'deepseek-v4-pro'], keys: [] })
   t.after(stop)

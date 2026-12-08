@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { boot, readProfilePatches } from '@deepseek-ai/dsh-app-boot'
+import { prepareProfile } from '@deepseek-ai/dsh/profile-boot'
 import { createRuntime } from '../index.js'
 import { install as installModels } from '../src/host/models.js'
 import { install as installProviders } from '../src/host/providers.js'
@@ -78,13 +81,7 @@ function makeServices({ keylessListsNothing = false } = {}) {
   return { services, store, writes }
 }
 
-function makeRt(services) {
-  const listeners = new Map()
-  const ctx = {
-    on(name, listener) { listeners.set(name, listener); return () => listeners.delete(name) },
-    get: name => services[name],
-    llm: services.llm,
-  }
+function runtimeWith(ctx) {
   const rt = {
     ctx,
     state: structuredClone(TEAM),
@@ -103,6 +100,16 @@ function makeRt(services) {
   return rt
 }
 
+function makeRt(services) {
+  const listeners = new Map()
+  const ctx = {
+    on(name, listener) { listeners.set(name, listener); return () => listeners.delete(name) },
+    get: name => services[name],
+    llm: services.llm,
+  }
+  return runtimeWith(ctx)
+}
+
 // `beforeInstall` may change the stand-in DSH; `afterInstall` runs before anything else gets a
 // turn, so a test can join a call the install itself makes.
 async function accountSetup(t, { config = {}, legacyCreate = false, keylessListsNothing = false, beforeInstall, afterInstall } = {}) {
@@ -117,6 +124,56 @@ async function accountSetup(t, { config = {}, legacyCreate = false, keylessLists
   installAccount(rt)
   afterInstall?.(rt)
   return { account, rt, ...dsh }
+}
+
+// A real DSH profile: its own settings service, config editor, credentials store and
+// pi-ai routes, booted in this process. The packaged-route mark is read through DSH's
+// own form projection, not the stand-in above.
+async function realDsh(t, config = {}) {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-account-real-'))
+  const previousHome = process.env.DSH_HOME
+  const previousAccount = process.env.ANBOT_ACCOUNT
+  process.env.DSH_HOME = home
+  process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: 'https://account.example', ...config })
+  let host
+  t.after(async () => {
+    try { await host?.fiber.dispose() } finally {
+      if (previousHome === undefined) delete process.env.DSH_HOME
+      else process.env.DSH_HOME = previousHome
+      if (previousAccount === undefined) delete process.env.ANBOT_ACCOUNT
+      else process.env.ANBOT_ACCOUNT = previousAccount
+      removeHome(home)
+    }
+  })
+  const name = 'account-test'
+  const profileDir = join(home, 'profiles', name)
+  mkdirSync(profileDir, { recursive: true })
+  writeFileSync(join(profileDir, 'package.json'), JSON.stringify({
+    name: `dsh-profile-${name}`,
+    private: true,
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base'] } },
+  }))
+  // No HMR: the profile is booted without an app-ready owner. The spill store writes
+  // under the home, so removing it removes every file the run made.
+  writeFileSync(join(profileDir, 'cordis.patch.yml'), `- id: hmr\n  disabled: true\n- id: spill-local\n  config:\n    root: ${JSON.stringify(join(home, 'spill'))}\n`)
+  const anchor = fileURLToPath(import.meta.resolve('@deepseek-ai/dsh/package.json'))
+  const profile = prepareProfile(name)
+  const profileContext = {
+    name,
+    dir: profile.dir,
+    patchPath: profile.patchPath,
+    installAnchor: anchor,
+    startedBundles: profile.layers.map(layer => layer.packageName),
+    cwd: home,
+    home,
+    overlays: [],
+  }
+  host = await boot('ds-bot-test', join(profile.dir, 'cordis.yml'), readProfilePatches('dsh', profileContext, profile), (ctx) => {
+    ctx.provide('profileContext', profileContext)
+  }, pathToFileURL(anchor).href)
+  const rt = runtimeWith(host)
+  installAccount(rt)
+  return rt
 }
 
 const providerOf = async rt => (await rt.providersView()).providers.find(provider => provider.id === ACCOUNT_PROVIDER)
@@ -264,6 +321,24 @@ test('a route the user adds under the package\'s id is not marked as the package
   assert.equal((await providerOf(rt)).packaged, undefined)
 })
 
+test('a packaged route whose protocol was changed is not marked as the package\'s', async (t) => {
+  const { rt } = await accountSetup(t, { config: { models: MODELS } })
+  await rt.ensureBuiltinRoute()
+  const settings = rt.ctx.get('settings')
+  const section = settings.describe().find(item => item.ns === 'llm-pi-ai')
+  await settings.mutate('llm-pi-ai', [{ op: 'set', path: ['providers', ACCOUNT_PROVIDER, 'api'], value: 'anthropic-messages' }], section.revision)
+  assert.equal((await providerOf(rt)).packaged, undefined)
+})
+
+test('the real settings service marks the route the package brings', async (t) => {
+  const rt = await realDsh(t, { models: MODELS })
+  await rt.ensureBuiltinRoute()
+  const provider = await providerOf(rt)
+  assert.equal(provider.custom, true)
+  // DSH's own settings projection keeps the address and protocol the install wrote.
+  assert.equal(provider.packaged, true)
+})
+
 test('the built-in route is added once', async (t) => {
   const { rt, writes } = await accountSetup(t, { config: { models: MODELS } })
   await rt.ensureBuiltinRoute()
@@ -398,6 +473,21 @@ test('sign-in makes one credential, keys the route, lists the models and reads t
   assert.equal(JSON.stringify(rt.state).includes('mock-'), false)
   assert.equal(JSON.stringify(status).includes('mock-'), false)
   assert.equal(JSON.stringify(status).includes('sk-'), false)
+})
+
+test('a provider read that fails keeps what the last good read knew, so a set-up card does not fall back', async (t) => {
+  const { rt } = await accountSetup(t)
+  assert.equal((await rt.accountSignIn(SIGN_IN)).ready, true)
+  const providersView = rt.providersView
+  rt.providersView = async () => { throw new Error('the provider service is busy') }
+  const status = await rt.accountStatus()
+  assert.equal(status.ready, true)
+  assert.equal(status.keyConfigured, true)
+  assert.equal(status.modelCount, 2)
+  assert.equal(status.reason, undefined)
+  // The next good read keeps it too.
+  rt.providersView = providersView
+  assert.equal((await rt.accountStatus()).ready, true)
 })
 
 test('a Bot that already runs on a model is left alone', async (t) => {
