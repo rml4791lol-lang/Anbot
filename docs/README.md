@@ -6,7 +6,7 @@
 
 按这个顺序读，不要跳：
 
-1. **规则**：[AGENTS.md](../AGENTS.md) → [在 Anbot 做事的规矩](agents/working-rules.md) → [检查一个可点原型](agents/prototype-checks.md) → [参与开发（中文）](../CONTRIBUTING.zh.md)。界面改动先看 [UI 设计标准](design/ui-standard.md)。
+1. **规则**：[AGENTS.md](../AGENTS.md) → [在 Anbot 做事的规矩](agents/working-rules.md)（简表；要改一条规矩、或拿不准负责人定过什么，查[决定账](agents/decisions.md)）→ [检查一个可点原型](agents/prototype-checks.md) → [参与开发（中文）](../CONTRIBUTING.zh.md)。界面改动先看 [UI 设计标准](design/ui-standard.md)。
 2. **流程**：[Anbot 开发流程](../.agents/skills/anbot-dev-flow/SKILL.md)：issue → worktree → 门禁 → PR → 独立评审 → CI → 合并。分诊看 [issue-triage](../.agents/skills/issue-triage/SKILL.md)。
 3. **设计说明**：[已定设计目录](plans/README.md)；这轮夜里的五份是 [Superagent 架构](plans/2026-12-02-superagent-architecture.md)、[工作流插件化](plans/2026-12-02-workflow-plugins.md)、[工作流运行](plans/2026-12-01-workflow-runs.md)、[进化与养成](plans/2026-12-03-evolution-and-grades.md)、[群聊 Goal](plans/2026-11-01-group-goal.md)。产品方向看 [愿景（中文）](vision.zh.md)。
 4. **契约和词表**：[GLOSSARY.md](../GLOSSARY.md) 定名字；[桌面端数据契约](design/data-contract.md) 定页面读写的字段和状态。
@@ -22,6 +22,7 @@
 | 文档 | 做什么 |
 |---|---|
 | [GLOSSARY.md](../GLOSSARY.md) | 一个概念一个名字；英文名、中文名、一句定义、代码或设计说明的位置 |
+| [决定账](agents/decisions.md) · [在 Anbot 做事的规矩](agents/working-rules.md) | 负责人定过的每一件事：日期、原话、决定、现状，只往后加；简表只列现在有效的规矩，每条带决定账的编号 |
 | [桌面端数据契约](design/data-contract.md) | 桌面页读写的字段、类型、来源和三个状态：已有、这次做、还没接 |
 | [共用组件与变量](design/components.md) | 现成的按钮、分段、开关、卡片、侧栏、菜单、列表行、标签、左栏；ui-standard 的变量和用途 |
 | [UI 设计标准](design/ui-standard.md) | 颜色、字体、间距、圆角、阴影、动效、组件规格、文案和无障碍 |
@@ -144,6 +145,29 @@
 | [回复分层](dev/layered-replies.md) | 回复先说人话、数据进一张 `dsh-ui` 分层卡：提示词与手册、文字的退路、台架挂渲染器、三种卡与验证、踩过的坑（#162） |
 | [统一数据源与知识库](dev/unified-data-source.md) | `dataSource` 五个接口、`library/` 记录与作用域、合并的原子性、FTS5 索引重建、记忆适配、自带知识的登记与知识库页面（#82、#160） |
 | [更新日志](../CHANGELOG.md) | 各已发布版本的用户可见变更历史 |
+
+## 决定、材料和工作现场在哪
+
+Anbot 的东西只有一个去处：这个仓库。找不到的，按这张表放回原处，不另开地方。
+
+| 要找什么 | 在哪 |
+|---|---|
+| 负责人定过什么、什么时候定的、当时怎么说的 | [决定账](agents/decisions.md) |
+| 现在有效的规矩 | [规矩简表](agents/working-rules.md) |
+| 每天合了什么、卡在哪（「账本」） | 仓库 Issues 里那张长期的总账工单 |
+| 架构决定和它的来龙去脉 | [ARCHITECTURE_DECISIONS.md](../ARCHITECTURE_DECISIONS.md) |
+| 某一项功能的设计 | [已定设计目录](plans/README.md) |
+| 每个功能怎么跑、怎么验、踩过什么坑 | [开发说明](#开发说明docsdev) |
+| 复用了哪些外部代码、许可是什么 | [代码复用登记](reuse/README.md)、[THIRD_PARTY_COMPONENTS.md](../THIRD_PARTY_COMPONENTS.md) |
+| 工作树和分支 | 一个分支一个工作树；合并之后在同一步删掉。拿不准能不能删，先跑 `node scripts/worktrees.mjs` |
+| 调研原稿、一次性的原型、任务书、测试台架的记录和截图 | 不进仓库：留在维护者机器上的一个文件夹里，按「日期-主题」分子文件夹；仓库里只放从它们得出的结论 |
+
+怎么保持只有一处：
+
+1. **决定**：负责人定了一件事，谁听到的谁在当天写进决定账。不要先记在自己私有的笔记里。
+2. **工作树**：一个合并请求合并了，就在同一步删掉它的工作树；判定脚本说能删的才删。
+3. **文档**：新的设计写进 `docs/plans/`，坑写进 `docs/dev/`，决定写进决定账，并在这份地图里登记。
+4. **原始材料**：放到维护者机器上那一个文件夹，起名「日期-主题」。
 
 ## 架构速览
 
