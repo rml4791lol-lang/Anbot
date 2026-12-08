@@ -281,7 +281,8 @@ await step('answering the card delivers the selected option to Writer', () => ap
 }), async (_value, calls) => {
   // The answer lands in the part that was current when the card was answered; the context
   // steward may move the chat to a fresh part a moment later, so the newest page can already
-  // belong to the next part. Turn back up to three pages for the answer.
+  // belong to the next part. One or two handoffs is the most such a short wait carries, so
+  // turning back three pages reaches the part with the answer.
   let answered = false
   let cursor
   for (let pages = 0; !answered && pages < 3; pages++) {
