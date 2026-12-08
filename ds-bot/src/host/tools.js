@@ -1425,7 +1425,7 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'delete_bot',
-    description: 'Main Bot only. Remove one professional Bot from the team, only when the user asks for it. The default archives the Bot: it stops taking new work, and its chats, groups and memory stay; its card can restore it. Pass permanent: true to delete it for good. Either way it first writes a rebuild list of the whole team to a JSON file. A chat turn then asks the user on a card, and only with the approval does the Bot go; a turn started by an external API or MCP run carries the token holder\'s authorization, so it skips the card. Never delete a Main Bot; a private Bot is the user\'s alone.',
+    description: 'Main Bot only. Remove one professional Bot from the team, only when the user asks for it. The default archives the Bot: it stops taking new work, and its chats, groups and memory stay; its card can restore it. Pass permanent: true to delete it for good. Either way it first writes a rebuild list of the whole team to a JSON file. A chat turn then asks the user on a card, and only with the approval does the Bot go; a turn started by an external API or MCP run whose token has the team:manage scope carries the token holder\'s authorization, so it skips the card. Never delete a Main Bot; a private Bot is the user\'s alone.',
     parameters: {
       bot: { type: 'string', required: true, description: 'Exact Bot name from list_bots' },
       permanent: { type: 'boolean', description: 'true deletes the Bot for good; the default archives it so its card can restore it' },
@@ -1443,16 +1443,31 @@ export function install(rt) {
       // A Main Bot's role goes first, and a private Bot belongs to the user alone.
       if (rt.isMain(target.id)) return 'A Main Bot cannot be deleted; remove its Main Bot role first with set_main_bot.'
       if (target.private === true) return `Not deleted: ${target.name} is a private Bot, and only the user can delete it.`
-      // A turn started by an external API/MCP run carries the token holder's authorization,
-      // so it skips the card. The live turn says where it came from (turns.js records the
-      // message's rpcId); an API background task says it on its record instead.
+      // A turn started by an external API/MCP run skips the card, but only a token holding
+      // the high-risk team:manage scope may remove a Bot. The live turn says where it came
+      // from (turns.js records the message's rpcId); an API background task says it on its
+      // record instead. delete_bot is hidden in background tasks, so that branch is defence
+      // in depth: a task record without a token is refused like a revoked token.
       const triggerRpcId = rt.live.get(exec.agent?.id)?.triggerRpcId
-      const external = (typeof triggerRpcId === 'string' && triggerRpcId.startsWith('api:'))
-        || rt.taskBySession?.(exec.agent?.id)?.task?.origin === 'api'
+      const apiKeyId = typeof triggerRpcId === 'string' ? /^api:([^:]+):/.exec(triggerRpcId)?.[1] : undefined
+      const apiTask = rt.taskBySession?.(exec.agent?.id)?.task
+      const external = apiKeyId !== undefined || apiTask?.origin === 'api'
+      if (external) {
+        const keyId = apiKeyId ?? apiTask?.tokenId
+        const scopes = keyId === undefined ? [] : (rt.apiTokenMeta?.(keyId)?.scopes ?? [])
+        if (!scopes.includes('team:manage')) {
+          return 'Not deleted: this API/MCP token does not have the team:manage scope that Bot deletion requires. Ask the user to add it to the token first.'
+        }
+      }
       if (target.archived === true && !permanent) return `${target.name} is already archived; its card can restore it, or pass permanent: true to delete it for good.`
-      // setFlags refuses to archive a Bot that administers a group, so the card says the
-      // approved action falls back to a permanent delete only in that case.
+      // setFlags refuses to archive a Bot that administers a group. A chat turn's card says
+      // the approved action falls back to a permanent delete; an external run has no card, so
+      // there it refuses and asks for permanent: true instead.
       const leads = permanent ? [] : Object.values(state.rooms).filter(room => room?.admin === target.id)
+      if (external && leads.length > 0) {
+        const groups = leads.map(room => `"${room.name}"`).join(', ')
+        return `Nothing was archived: ${target.name} administers group ${groups}; call again with permanent: true to delete it for good.`
+      }
       let path
       try {
         path = await writeRebuildList(target)

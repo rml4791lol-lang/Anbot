@@ -159,7 +159,17 @@ function start(team = TEAM, approval = fakeApproval('allowed-once')) {
     await ctx.dispose()
     removeHome(home)
   }
-  return { ctx, rt, tool, call, state, home, memoryFile, archivedMemory, rebuildLists, approval, stop }
+  // A real external-API token, created through the host's own management endpoint.
+  const apiToken = async (scopes) => {
+    const created = await rt.apiEndpoint('api-token-create', {
+      name: `test-${scopes.join('-')}`,
+      scopes,
+      confirmHighRisk: scopes.includes('team:manage') || scopes.includes('approval'),
+      targetScope: 'all_public',
+    })
+    return created.meta
+  }
+  return { ctx, rt, tool, call, state, home, memoryFile, archivedMemory, rebuildLists, approval, apiToken, emitSession, stop }
 }
 
 test('delete_bot belongs to a Main Bot', async (t) => {
@@ -338,8 +348,11 @@ test('an archive that is not possible falls back to deleting, as the card says',
   }
   const env = start(leading)
   t.after(env.stop)
+  // A real chat turn: the card is shown, discloses the fallback, and the approved action deletes.
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'archive Writer' }], requestId: 'ui:request:2' })
   const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
   // The card says in advance that this one Bot will be deleted because it leads a group.
+  assert.equal(env.approval.requests.length, 1)
   assert.match(env.approval.requests[0].reason, /cannot be archived/)
   assert.match(env.approval.requests[0].reason, /deleted for good instead/)
   assert.match(out, /Archiving Writer was not possible/)
@@ -392,10 +405,12 @@ test('an approved rebuild list that cannot be updated says approvedAt is missing
 test('an external API run deletes a Bot directly, with a rebuild list and no card', async (t) => {
   const env = start()
   t.after(env.stop)
-  // A real run message: rt.sendUser prompts the Bot with the run's api rpcId, and the
-  // user/message path records it for the turn.
-  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'delete Writer' }], requestId: 'api:key-1:run-1' })
-  assert.equal(env.rt.live.get('chief')?.triggerRpcId, 'api:key-1:run-1')
+  // A real run message with a token created through the host: rt.sendUser prompts the Bot
+  // with the run's api rpcId, and the user/message path records it for the turn.
+  const meta = await env.apiToken(['read', 'message', 'team:manage'])
+  const requestId = `api:${meta.keyId}:run-1`
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'delete Writer' }], requestId })
+  assert.equal(env.rt.live.get('chief')?.triggerRpcId, requestId)
   const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
   assert.equal(env.approval.requests.length, 0, 'an external run skips the confirmation card')
   assert.match(out, /^Archived Writer\./)
@@ -405,10 +420,102 @@ test('an external API run deletes a Bot directly, with a rebuild list and no car
   assert.equal(env.state().bots.writer.archived, true)
 })
 
+test('an external run cannot fall back to deleting a group admin without permanent: true', async (t) => {
+  const leading = {
+    ...TEAM,
+    rooms: {
+      ...TEAM.rooms,
+      r2: { id: 'r2', name: 'Review', named: true, members: ['chief', 'writer'], admin: 'writer', mode: 'admin', log: [], seq: 0, seen: {}, sessions: {} },
+    },
+  }
+  const env = start(leading)
+  t.after(env.stop)
+  const meta = await env.apiToken(['read', 'message', 'team:manage'])
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'archive Writer' }], requestId: `api:${meta.keyId}:run-3` })
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  assert.equal(out, 'Nothing was archived: Writer administers group "Review"; call again with permanent: true to delete it for good.')
+  assert.deepEqual(env.rebuildLists(), [], 'nothing was written before the refusal')
+  assert.equal(env.approval.requests.length, 0, 'an external run has no card')
+  assert.equal(env.state().bots.writer.archived, undefined)
+  assert.equal(env.state().bots.writer.name, 'Writer')
+})
+
+test('an external run keeps the Main Bot and private Bot guards', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  const meta = await env.apiToken(['read', 'message', 'team:manage'])
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'delete Bots' }], requestId: `api:${meta.keyId}:run-4` })
+  const main = await env.tool('delete_bot', { bot: 'Lead A' }, 'chief')
+  assert.match(main, /A Main Bot cannot be deleted; remove its Main Bot role first/)
+  const priv = await env.tool('delete_bot', { bot: 'Diary' }, 'chief')
+  assert.match(priv, /only the user can delete it/)
+  assert.equal(env.approval.requests.length, 0)
+  assert.deepEqual(env.rebuildLists(), [])
+  assert.equal(env.state().bots.leadA.name, 'Lead A')
+  assert.equal(env.state().bots.diary.name, 'Diary')
+})
+
+test('a later chat turn is not judged external after an API turn', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  const meta = await env.apiToken(['read', 'message', 'team:manage'])
+  const apiRequestId = `api:${meta.keyId}:run-5`
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'from the API' }], requestId: apiRequestId })
+  assert.equal(env.rt.live.get('chief')?.triggerRpcId, apiRequestId)
+  // The next turn starts from a chat message: turn/start clears the previous turn's rpcId.
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'from the chat' }], requestId: 'ui:request:3' })
+  assert.equal(env.rt.live.get('chief')?.triggerRpcId, undefined)
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  assert.equal(env.approval.requests.length, 1, 'a chat turn still asks on the card')
+  assert.match(out, /^Archived Writer\./)
+  assert.equal(env.state().bots.writer.archived, true)
+})
+
+test('a queued API message during a running chat turn is kept for the next turn', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  env.emitSession('chief', { type: 'turn/start', data: { turn: 2 } })
+  assert.equal(env.rt.live.get('chief')?.triggerRpcId, undefined)
+  // The turn has already done work, so a message that arrives now opens the next turn.
+  env.emitSession('chief', { type: 'tool/call', data: { callId: 'c1', name: 'read' } })
+  env.emitSession('chief', { type: 'user/message', data: { content: [{ type: 'text', text: 'later' }], source: { kind: 'user', rpcId: 'api:queued:run' } } })
+  const live = env.rt.live.get('chief')
+  assert.equal(live.triggerRpcId, undefined, 'the running turn is not marked external')
+  assert.equal(live.pendingTriggerRpcId, 'api:queued:run', 'the queued message is kept for the next turn')
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  assert.equal(env.approval.requests.length, 1, 'the running chat turn still asks on the card')
+  assert.match(out, /^Archived Writer\./)
+})
+
+test('an external token without team:manage cannot delete a Bot', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  const meta = await env.apiToken(['read', 'message'])
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'delete Writer' }], requestId: `api:${meta.keyId}:run-6` })
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  assert.equal(out, 'Not deleted: this API/MCP token does not have the team:manage scope that Bot deletion requires. Ask the user to add it to the token first.')
+  assert.deepEqual(env.rebuildLists(), [], 'nothing was written')
+  assert.equal(env.approval.requests.length, 0)
+  assert.equal(env.state().bots.writer.name, 'Writer')
+})
+
+test('a revoked external token cannot delete a Bot', async (t) => {
+  const env = start()
+  t.after(env.stop)
+  const meta = await env.apiToken(['read', 'message', 'team:manage'])
+  await env.rt.apiEndpoint('api-token-revoke', { keyId: meta.keyId })
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'delete Writer' }], requestId: `api:${meta.keyId}:run-7` })
+  const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
+  assert.match(out, /does not have the team:manage scope/)
+  assert.deepEqual(env.rebuildLists(), [])
+  assert.equal(env.state().bots.writer.name, 'Writer')
+})
+
 test('an external API run can delete a Bot for good', async (t) => {
   const env = start()
   t.after(env.stop)
-  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'delete Writer' }], requestId: 'api:key-1:run-2' })
+  const meta = await env.apiToken(['read', 'message', 'team:manage'])
+  await env.rt.sendUser({ sessionId: 'chief', content: [{ type: 'text', text: 'delete Writer' }], requestId: `api:${meta.keyId}:run-2` })
   const out = await env.tool('delete_bot', { bot: 'Writer', permanent: true }, 'chief')
   assert.equal(env.approval.requests.length, 0, 'an external run skips the confirmation card')
   assert.match(out, /^Deleted Writer for good\./)
@@ -418,17 +525,18 @@ test('an external API run can delete a Bot for good', async (t) => {
   assert.equal(env.state().bots.writer, undefined)
 })
 
-test('an external API background task skips the card too', async (t) => {
+test('the API task origin guard is defence in depth (delete_bot is hidden in tasks)', async (t) => {
   const env = start()
   t.after(env.stop)
+  // TASK_HIDDEN_TEAM_TOOLS hides delete_bot in a background task, so production never
+  // offers this call; the check still settles where a task origin is present.
   env.rt.taskBySession = () => ({ task: { origin: 'api' } })
   const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
-  assert.equal(env.approval.requests.length, 0, 'an API task skips the confirmation card')
-  assert.match(out, /^Archived Writer\./)
-  const [path] = env.rebuildLists()
-  assert.ok(path !== undefined)
-  assert.ok(out.includes(path))
-  assert.equal(env.state().bots.writer.archived, true)
+  // A task record carries no token id, so the scope cannot be proved and the call is refused.
+  assert.match(out, /^Not deleted: this API\/MCP token does not have the team:manage scope/)
+  assert.equal(env.approval.requests.length, 0)
+  assert.deepEqual(env.rebuildLists(), [])
+  assert.equal(env.state().bots.writer.name, 'Writer')
 })
 
 test('a chat turn still asks the user on the card', async (t) => {

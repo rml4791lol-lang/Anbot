@@ -261,6 +261,8 @@ export function install(rt) {
   rt.apiViaView = () => runs.apiViaView()
   rt.apiEndpoint = apiEndpoint
   rt.apiReconcile = reconcile
+  // Read-only token metadata for host tools that need a scope beyond the run's own check.
+  rt.apiTokenMeta = keyId => auth.tokenById(String(keyId ?? ''))
 
   const onProcessExit = () => removeOwnEndpointFile()
   process.once('exit', onProcessExit)

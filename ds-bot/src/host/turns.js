@@ -1411,9 +1411,17 @@ export function install(rt) {
           if (entry.turn === undefined && entry.pendingTriggerKind === undefined) entry.pendingTriggerKind = source.kind
           else if (entry.turn !== undefined && entry.triggerKind === undefined) entry.triggerKind = source.kind
         }
-        if (typeof source?.rpcId === 'string' && entry.triggerRpcId === undefined) {
-          if (entry.turn === undefined) entry.pendingTriggerRpcId = source.rpcId
-          else entry.triggerRpcId = source.rpcId
+        if (typeof source?.rpcId === 'string') {
+          // Only the message that opens this turn says where the turn came from. A message
+          // queued while the turn already ran opens the next one, so it stays pending.
+          const opensTurn = entry.turn === undefined || (entry.texts.length === 0 && (entry.toolCount ?? 0) === 0)
+          if (!opensTurn) {
+            entry.pendingTriggerRpcId ??= source.rpcId
+          } else if (entry.turn === undefined) {
+            entry.pendingTriggerRpcId = source.rpcId
+          } else if (entry.triggerRpcId === undefined) {
+            entry.triggerRpcId = source.rpcId
+          }
         }
         rt.bindGoalAttempt?.(id, source, entry.turn)
         rt.bindWorkAttempt?.(id, source, entry.turn)
