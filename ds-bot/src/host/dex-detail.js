@@ -57,9 +57,15 @@ export const formOf = (bot) => {
 // without it is an answer itself. The raw text is checked before the preview's
 // whitespace is collapsed, so an indented block still shows it is code.
 const QUOTE_MAX = 120
-const FENCE = /(?:\r?\n|^)\s*(?:```|~~~)/
+const FENCE = /^\s*(?:```|~~~)/
 const INDENTED = /^(?:\t| {4})/
-const isCode = (raw) => FENCE.test(raw) || INDENTED.test(raw.replace(/^[\r\n]+/, ''))
+// The first line after the leading blank lines says whether the answer opens with
+// code; a block further down is not what the quote starts with.
+const firstLineOf = raw => raw.split(/\r?\n/).find(line => line.trim() !== '') ?? ''
+const isCode = (raw) => {
+  const first = firstLineOf(raw)
+  return FENCE.test(first) || INDENTED.test(first)
+}
 export function quoteOf(tail) {
   if (tail === null || typeof tail !== 'object') return null
   const answer = tail.answer !== null && typeof tail.answer === 'object' ? tail.answer : (tail.kind === 'bot' ? tail : null)
@@ -68,9 +74,10 @@ export function quoteOf(tail) {
   if (isCode(raw)) return null
   const text = raw.replace(/\s+/g, ' ').trim()
   if (text === '') return null
-  // A Chinese full stop ends the sentence even when the next one follows without a
-  // space; an English one needs the space or the end of the line.
-  const sentence = /^(.+?[。！？]|.+?[.!?](?=\s|$))/.exec(text)?.[1] ?? text
+  // The two punctuation sets compete at the same position: an earlier English end
+  // wins over a later Chinese stop. A Chinese stop needs no space after it; an
+  // English one does.
+  const sentence = /^(.+?(?:[。！？]|[.!?](?=\s|$)))/.exec(text)?.[1] ?? text
   const clipped = sentence.length > QUOTE_MAX ? `${sentence.slice(0, QUOTE_MAX - 1).trimEnd()}…` : sentence
   const id = `said:${String(tail.sessionId ?? '')}:${Number.isInteger(answer.seq) ? answer.seq : Number(answer.lastAt ?? 0)}`
   return { id, text: clipped }

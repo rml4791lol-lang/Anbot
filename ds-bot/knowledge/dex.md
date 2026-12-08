@@ -148,8 +148,9 @@ A read-only window serves the three reads and refuses `dex-remark` with `bot/rea
   persists the numbers. Do not assign numbers in the read model.
 - The quote comes from `rt.chatTail`, which fills on first read and is kept per session/event.
   The first answer after a reload may therefore carry no quote; the next poll or selection
-  has it. `chatTail` keeps `kind`, `seq`, the newest assistant line (`answer`) and its raw
-  `text` for this; do not trim them to `preview`/`lastAt`.
+  has it. `chatTail` keeps `kind`, `seq`, the newest assistant line (`answer`) and a
+  bounded prefix (500 characters) of its raw `text` for this; do not trim them to
+  `preview`/`lastAt`.
 - The entry is an English source template, translated by the view like an earned tag. A new
   template needs its keys in `i18n.js` and every `locales/` file; the values come from the
   record, not from the host sentence.
