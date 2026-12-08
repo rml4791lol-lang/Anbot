@@ -8,11 +8,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { REPORTED_FIELDS, STRICT_FIELDS } from './verify-install-fields.mjs'
 
-const SETTINGS = ['name', 'role', 'avatar', 'instructions', 'model', 'effort', 'workDir', 'directWorkDir', 'capabilities']
-// A new version's own logic may change a Bot's skill shortlist (ensureLeadSkill adds the lead
-// skill to a Main Bot), so that one is reported with the number of Bots it differs on, not asserted.
-const REPORTED = ['skillShortlist']
 const [port, savedFile, repository = 'https://github.com/rml4791lol-lang/Anbot'] = process.argv.slice(2)
 if (!/^\d+$/u.test(port ?? '') || savedFile === undefined) {
   console.error('usage: node scripts/verify-install.mjs <debugging port> <saved bot/state.json> [update repository URL]')
@@ -57,11 +54,11 @@ try {
   assert.deepEqual([...live.keys()].sort(), expectedBots, 'The Bot list changed')
   assert.deepEqual(state.rooms.map(room => room.id).sort(), Object.keys(saved.rooms ?? {}).sort(), 'The group list changed')
   for (const [id, bot] of Object.entries(saved.bots)) {
-    for (const field of SETTINGS) {
+    for (const field of STRICT_FIELDS) {
       assert.ok(JSON.stringify(live.get(id)[field]) === JSON.stringify(bot[field]), `A Bot's ${field} did not survive the update`)
     }
   }
-  const changed = Object.fromEntries(REPORTED
+  const changed = Object.fromEntries(REPORTED_FIELDS
     .map(field => [field, Object.entries(saved.bots).filter(([id, bot]) => JSON.stringify(live.get(id)[field]) !== JSON.stringify(bot[field])).length])
     .filter(([, bots]) => bots > 0))
   const history = (await api('chat', { botId: state.mainBotId })).value?.items ?? []
