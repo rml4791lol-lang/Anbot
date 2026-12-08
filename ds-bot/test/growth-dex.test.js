@@ -268,7 +268,7 @@ test('a code first line in the real chat tail gives no quote', async (t) => {
   assert.equal((await call('dex-detail', { id: 'pro' })).value.quote, null)
 })
 
-test('the tail keeps only a bounded prefix of the newest answer', async (t) => {
+test('the tail keeps the newest answer\'s raw text whole', async (t) => {
   const { ctx, rt } = await start(t, TEAM, rows)
   const long = `The build is green. ${'x'.repeat(600)}`
   const events = [
@@ -277,8 +277,7 @@ test('the tail keeps only a bounded prefix of the newest answer', async (t) => {
   ctx.sessionController.page = async () => ({ records: events.map(event => ({ event })), hasMore: false })
   rt.chatTail('sp')
   await new Promise(resolve => setImmediate(resolve))
-  assert.equal(rt.chatTail('sp').answer.text.length, 500)
-  assert.equal(rt.chatTail('sp').answer.text, long.slice(0, 500))
+  assert.equal(rt.chatTail('sp').answer.text, long)
 })
 
 test('an English sentence end before a Chinese one is the quote', async (t) => {

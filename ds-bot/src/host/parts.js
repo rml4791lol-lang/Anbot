@@ -3094,12 +3094,9 @@ export function install(rt) {
   const PREVIEWABLE = new Set(['bot', 'user', 'answer', 'post', 'view'])
   const tails = new Map()
   const previewText = item => String(item.text ?? item.title ?? item.texts?.join(' ') ?? '').replace(/\s+/g, ' ').trim()
-  // The quote only needs the first sentence and the first line's code state; keep a
-  // bounded prefix of the raw answer rather than the whole block in the tail.
-  const ANSWER_TEXT_MAX = 500
   const answerOf = item => ({
     preview: previewText(item),
-    ...(typeof item.text === 'string' ? { text: item.text.slice(0, ANSWER_TEXT_MAX) } : {}),
+    ...(typeof item.text === 'string' ? { text: item.text } : {}),
     ...(item.seq !== undefined ? { seq: item.seq } : {}),
     lastAt: item.time ?? 0,
   })
