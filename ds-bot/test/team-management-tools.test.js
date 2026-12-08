@@ -166,7 +166,7 @@ test('a rejected delete_bot keeps the Bot but leaves the rebuild list', async (t
   t.after(env.stop)
   const out = await env.tool('delete_bot', { bot: 'Writer' }, 'chief')
   assert.match(out, /^Nothing was deleted/)
-  assert.match(out, /not approved|rejected/)
+  assert.match(out, /did not approve|rejected/)
   assert.deepEqual(env.state().bots.writer.name, 'Writer')
   assert.equal(env.state().rooms.r1.members.includes('writer'), true)
   const [path] = env.rebuildLists()

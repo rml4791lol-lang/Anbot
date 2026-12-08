@@ -1,6 +1,8 @@
 // Team tools: the roster, bot-to-bot messages, group chat settings and posts, and the
 // question and view cards. Group rounds and reading chats are in groups.js.
 import { randomUUID } from 'node:crypto'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { readAvatar } from './avatar.js'
 import { INBOX_READ_MAX } from './inbox.js'
@@ -1374,6 +1376,148 @@ export function install(rt) {
       } catch (error) {
         return `Could not update the Bot: ${error.message}`
       }
+    },
+  }))
+
+  // A deleted Bot is gone from the roster for good, so a Main Bot writes down the whole
+  // team first: the user can put the team back together by hand.
+  const writeRebuildList = async (target) => {
+    const groupsOf = id => Object.values(state.rooms).filter(room => room.members.includes(id)).map(room => ({ id: room.id, name: room.name }))
+    const recordOf = bot => ({
+      id: bot.id,
+      name: bot.name,
+      role: bot.role ?? '',
+      instructions: bot.instructions ?? '',
+      model: bot.model ?? null,
+      effort: bot.effort ?? null,
+      workDir: bot.workDir ?? null,
+      skillShortlist: bot.skillShortlist ?? [],
+      groups: groupsOf(bot.id),
+    })
+    const list = {
+      exportedAt: new Date().toISOString(),
+      deletedBot: { id: target.id, name: target.name },
+      mainBotIds: [...state.mainBotIds],
+      rooms: Object.values(state.rooms).map(room => ({ id: room.id, name: room.name })),
+      bots: Object.values(state.bots).map(recordOf),
+    }
+    const dir = join(rt.home, 'rebuild-lists')
+    await mkdir(dir, { recursive: true })
+    // A file name is unique even when two deletions start in the same millisecond.
+    const stamp = `${list.exportedAt.replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`
+    const path = join(dir, `team-${stamp}.json`)
+    await writeFile(path, `${JSON.stringify(list, null, 2)}\n`, 'utf8')
+    return path
+  }
+
+  rt.teamTools.push(defineTool({
+    name: 'delete_bot',
+    description: 'Main Bot only. Delete one professional Bot from the team, only when the user asks for it. It first writes a rebuild list of the whole team to a JSON file, then asks the user to approve the deletion on a card; with the approval the Bot is removed, its chats and tasks end, it leaves every group chat, and its memory is archived. Never deletes a Main Bot or a private Bot; do not delete Bots the user did not name.',
+    parameters: {
+      bot: { type: 'string', required: true, description: 'Exact Bot name from list_bots' },
+    },
+    output,
+    async execute(args, exec) {
+      await rt.load()
+      const self = rt.selfOf(exec.agent?.id)
+      if (!rt.isMain(self)) return 'Only a Main Bot can delete Bots.'
+      const ref = String(args.bot ?? '').trim()
+      if (ref === '') return 'Which Bot? Pass the exact name from list_bots.'
+      const target = rt.findBot(ref)
+      if (target === undefined) return `No Bot named ${ref}. Team: ${teamNames()}`
+      // A Main Bot's role goes first, and a private Bot belongs to the user alone.
+      if (rt.isMain(target.id)) return 'A Main Bot cannot be deleted; remove its Main Bot role first with set_main_bot.'
+      if (target.private === true) return `Not deleted: ${target.name} is a private Bot, and only the user can delete it.`
+      let path
+      try {
+        path = await writeRebuildList(target)
+      } catch (error) {
+        return `Could not write the rebuild list, so nothing was deleted: ${error.message}`
+      }
+      const consequences = 'its chat and tasks end, it leaves every group chat it is in, and delegated work aimed at it leaves'
+      const reason = `Delete ${target.name} from the team? ${consequences}. Its memory is archived.`
+      const displayReason = {
+        en: `${reason} The rebuild list of the team is at ${path}.`,
+        zh: `从团队中删除 ${target.name} 吗？它的聊天和任务会结束，退出所有群聊，指向它的委托会离开；它的记忆会归档。团队重建清单已写到 ${path}。`,
+      }
+      let outcome
+      try {
+        outcome = await (rt.requestActionApproval ?? (request => ctx.get('approval').request(request)))({
+          agent: exec.agent,
+          toolName: exec.name,
+          callId: exec.callId,
+          reason,
+          displayReason,
+          signal: exec.signal,
+        }, { kind: 'bot-delete', arguments: exec.arguments })
+      } catch (failure) {
+        return `Nothing was deleted: the user could not be asked to approve it (${failure.message}). The rebuild list is at ${path}.`
+      }
+      if (outcome !== 'allowed-once') {
+        const why = outcome === 'rejected' ? 'the user did not approve it'
+          : outcome === 'cancelled' ? 'the approval was cancelled'
+            : 'no one could answer the approval'
+        return `Nothing was deleted: ${why}. The rebuild list is at ${path}.`
+      }
+      try {
+        await rt.deleteBot(target.id)
+      } catch (error) {
+        // deleteBot hands a deletion whose save failed back to the next save, so the Bot
+        // may be gone from the roster already.
+        if (rt.botOf(target.id) === undefined) return `Deleted ${target.name}, but the team could not be saved: ${error.message}. The rebuild list is at ${path}.`
+        return `Nothing was deleted: ${error.message} The rebuild list is at ${path}.`
+      }
+      return `Deleted ${target.name}. Rebuild list: ${path}. Its memory is archived.`
+    },
+  }))
+
+  rt.teamTools.push(defineTool({
+    name: 'set_main_bot',
+    description: 'Main Bot only. Make a professional Bot a Main Bot, move an existing Main Bot to the front of the sidebar, or remove a Main Bot role. The team always keeps at least one Main Bot; a Main Bot cannot demote itself, and one that still manages professional Bots cannot be demoted until those Bots are given to another Main Bot with update_bot. Promoting a Bot drops its managers: a Main Bot is nobody\'s professional report.',
+    parameters: {
+      bot: { type: 'string', required: true, description: 'Exact Bot name from list_bots' },
+      main: { type: 'boolean', description: 'true (the default) makes it a Main Bot; false removes its Main Bot role' },
+      primary: { type: 'boolean', description: 'true puts it first, as the sidebar tile; a promotion without it goes after the other Main Bots' },
+    },
+    output,
+    async execute(args, exec) {
+      await rt.load()
+      const self = rt.selfOf(exec.agent?.id)
+      if (!rt.isMain(self)) return 'Only a Main Bot can set Main Bot status.'
+      const ref = String(args.bot ?? '').trim()
+      if (ref === '') return 'Which Bot? Pass the exact name from list_bots.'
+      const target = rt.findBot(ref)
+      if (target === undefined) return `No Bot named ${ref}. Team: ${teamNames()}`
+      const makeMain = args.main !== false
+      const primary = args.primary === true
+      try {
+        if (makeMain) {
+          const wasMain = rt.isMain(target.id)
+          const wasFirst = state.mainBotIds[0] === target.id
+          await rt.setMain(target.id, true, { primary })
+          const record = rt.botOf(target.id)
+          if (record !== undefined && Array.isArray(record.managers)) {
+            delete record.managers
+            await rt.save()
+          }
+          const next = state.mainBotIds
+          if (!wasMain) return `Made ${target.name} a Main Bot${next[0] === target.id ? ' and the first one, the sidebar tile' : ''}. The team has ${next.length} Main Bots.`
+          if (primary && !wasFirst) return `Made ${target.name} the first Main Bot. The team has ${next.length} Main Bots.`
+          return `${target.name} is already a Main Bot. The team has ${next.length} Main Bots.`
+        }
+        if (!rt.isMain(target.id)) return `${target.name} is not a Main Bot; nothing changed.`
+        // The only Main Bot cannot go; setMain refuses and says why. A caller demoting
+        // itself is that Bot then, so its own rule below would hide the real reason.
+        if (state.mainBotIds.filter(id => id !== target.id).length > 0) {
+          if (target.id === self) return 'You cannot demote yourself: you would lose the tool you need to undo it. Ask another Main Bot to demote you with set_main_bot.'
+          const managed = Object.values(state.bots).filter(bot => Array.isArray(bot.managers) && bot.managers.includes(target.id))
+          if (managed.length > 0) return `${target.name} still manages ${managed.map(bot => bot.name).join(', ')}. Give those Bots to another Main Bot with update_bot's managers before demoting ${target.name}.`
+        }
+        await rt.setMain(target.id, false)
+      } catch (error) {
+        return `Could not change ${target.name}'s Main Bot status: ${error.message}`
+      }
+      return `Removed ${target.name}'s Main Bot role. The team has ${state.mainBotIds.length} Main Bots.`
     },
   }))
 
