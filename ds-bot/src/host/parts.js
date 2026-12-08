@@ -3107,18 +3107,34 @@ export function install(rt) {
   }
 
   // The newest line of a Bot's own-chat part, for the list row's order and
-  // preview. Read once per part, then kept by session/event. `kind` says who the
-  // line is from (the dex quotes only its own answers), `seq` names the line.
+  // preview, and the newest answer next to it for the dex quote. Read once per
+  // part, then kept by session/event. `kind` says who the newest line is from,
+  // `seq` names the line; `answer` is the newest assistant line, which may sit
+  // before a later user line, with its raw text so a code first line stays visible.
   const PREVIEWABLE = new Set(['bot', 'user', 'answer', 'post', 'view'])
   const tails = new Map()
   const previewText = item => String(item.text ?? item.title ?? item.texts?.join(' ') ?? '').replace(/\s+/g, ' ').trim()
-  const applyTail = (sessionId, item) => tails.set(sessionId, {
-    lastAt: item.time ?? 0, preview: previewText(item), kind: item.kind, seq: item.seq, sessionId,
+  const answerOf = item => ({
+    preview: previewText(item),
+    ...(typeof item.text === 'string' ? { text: item.text } : {}),
+    ...(item.seq !== undefined ? { seq: item.seq } : {}),
+    lastAt: item.time ?? 0,
   })
+  const applyTail = (sessionId, item, answer) => {
+    const previous = tails.get(sessionId)
+    const said = item.kind === 'bot' ? answerOf(item) : answer !== undefined ? answerOf(answer) : previous?.answer
+    tails.set(sessionId, {
+      lastAt: item.time ?? 0, preview: previewText(item), kind: item.kind, seq: item.seq, sessionId,
+      ...(said === undefined ? {} : { answer: said }),
+    })
+  }
   const fillTail = async sessionId => {
-    // Newest page back until a row shows; chats almost always have it on page one.
+    // Newest page back until both the row and the newest answer show; a user line
+    // can be the newest row while the answer before it is what the dex quotes.
     try {
       let beforeSeq
+      let last
+      let answer
       for (let pages = 0; pages < 10; pages += 1) {
         const page = await ctx.sessionController.page({
           address: { kind: 'session', sessionId },
@@ -3126,12 +3142,14 @@ export function install(rt) {
           maxMessages: EARLIER_PAGE,
         }, AbortSignal.timeout(HISTORY_TIMEOUT_MS))
         const events = page.records.map(record => record.event)
-        const last = [...displayItems(sessionId, events)].reverse().find(item => PREVIEWABLE.has(item.kind))
-        if (last !== undefined) { applyTail(sessionId, last); return }
-        if (!page.hasMore || events.length === 0) break
+        const items = [...displayItems(sessionId, events)].reverse()
+        if (last === undefined) last = items.find(item => PREVIEWABLE.has(item.kind))
+        if (answer === undefined) answer = items.find(item => item.kind === 'bot')
+        if ((last !== undefined && answer !== undefined) || !page.hasMore || events.length === 0) break
         beforeSeq = events[0]?.seq
       }
-      tails.set(sessionId, { lastAt: 0, preview: '' })
+      if (last === undefined) tails.set(sessionId, { lastAt: 0, preview: '' })
+      else applyTail(sessionId, last, answer)
     } catch { tails.set(sessionId, { lastAt: 0, preview: '' }) }
   }
   rt.chatTail = sessionId => {
