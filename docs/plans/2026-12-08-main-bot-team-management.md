@@ -17,7 +17,7 @@
 
 - **删除**用新工具 `delete_bot`，仅 Main Bot 可用，一次删一个专业 Bot。顺序固定：
   1. 先把整个团队的重建清单写成 JSON（每个 Bot 的 name、role、instructions、model、effort、workDir、extraDirs、技能清单、spec、managers、permission、category、sectionId、createdBy、archived、private、颜色/头像、所在群聊；以及 `mainBotIds`、群聊列表），返回文件路径；这份快照在确认卡弹出时已经在盘上，批准后再覆盖写一次同一路径并记 `approvedAt`（只发生在聊天/群聊确认卡路径；外部 API/MCP 来源不弹卡，不写 `approvedAt`）；
-  2. 普通聊天/群聊来源再在确认卡上点名这个 Bot 和后果，用户同意才继续；`bot-delete` 的审批一律强制人工，不走自动评审。外部 API/MCP 来源（`api:<keyId>:<runId>` 或 `task.origin === 'api'`）跳过确认卡：token 必须带 `team:manage`（高风险 scope，创建时二次确认；撤销即失效），直接按第 3、4 步执行，响应里返回重建清单路径；
+  2. 普通聊天/群聊来源再在确认卡上点名这个 Bot 和后果，用户同意才继续；`bot-delete` 的审批一律强制人工，不走自动评审。外部 API/MCP 来源（`api:<keyId>:<runId>`；后台任务里不提供 `delete_bot`，`task.origin === 'api'` 分支只是防御，任务记录没有 token 就拒绝）跳过确认卡：token 必须带 `team:manage`（高风险 scope，创建时二次确认；撤销即失效），直接按第 3、4 步执行，响应里返回重建清单路径；
   3. **默认软归档**：复用现有的 `setFlags({ archived: true })`（就是界面卡片 restore 用的同一个标志），Bot 留在名册和群里、不接新活，可在卡片上恢复；只有用户明确要求时才传 `permanent: true` 走 `deleteBot` 永久删除。Bot 管着群、无法归档时：聊天/群聊来源的确认卡上已写明会退回永久删除；外部 API/MCP 来源没有卡，直接拒绝并提示再次调用时带 `permanent: true`；
   4. 永久删除复用现有的 `deleteBot`（Main Bot、checkpoint 恢复未完成等拒绝保持），并报告删除了谁、清单路径、记忆是否归档；软归档报告 Bot 仍在、可恢复。
   隐私 Bot 只由用户从界面删除（工具拒绝）；后台任务里不提供 `delete_bot`；外部 API/MCP 来源可以直接删（token 需带 `team:manage`，见 D-212、D-213）；已归档的 Bot 再被要求删除时，须显式 `permanent: true`。
