@@ -70510,7 +70510,7 @@ function WorkbenchPanel(props) {
   return useFeature("anbot:workbench") ? (0, import_react95.createElement)(WorkbenchPanelInner, props) : (0, import_react95.createElement)(FeatureOff, { name: "工作台模块" });
 }
 
-// src/client/matters.js
+// src/features/matters/client/matters.js
 var import_react96 = require("react");
 function GroupHead({ label: label2, count: count3 }) {
   return (0, import_react96.createElement)(

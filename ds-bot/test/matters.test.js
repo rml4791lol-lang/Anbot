@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mattersOf, projectOf } from '../src/client/matters-model.js'
+import { mattersOf, projectOf } from '../src/features/matters/client/matters-model.js'
 
 const bot = (id, tasks, extra = {}) => ({ id, name: id, sessionId: id, ...extra, tasks })
 

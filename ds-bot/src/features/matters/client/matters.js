@@ -3,10 +3,10 @@
 // done and who it waits on; a 资料 strip of file thumbnails; 已结束 folded; and Anbot's own
 // problem list. Data comes from the host (matters-view.js); nothing here is made up.
 import { createElement as h, useEffect, useState } from 'react'
-import { useFeature } from './features.js'
-import { BotAvatar } from './mark.js'
-import { t } from './i18n.js'
-import { relativeShort } from './text.js'
+import { useFeature } from '../../../client/features.js'
+import { BotAvatar } from '../../../client/mark.js'
+import { t } from '../../../client/i18n.js'
+import { relativeShort } from '../../../client/text.js'
 
 function GroupHead({ label, count }) {
   return h('div', { className: 'bt-my-group-head' },
