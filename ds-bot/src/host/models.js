@@ -398,7 +398,12 @@ export function install(rt) {
     if (!bot.model) return undefined
     if (isLocal(bot.model)) return bot.model
     const entries = await catalog()
-    if (entries.some(entry => entry.ref === bot.model)) return bot.model
+    // A route held for quota stays the Bot's saved model, and is not chosen until the hold ends.
+    const until = rt.routeHeldUntil?.(bot.model)
+    const held = Number.isFinite(until) && until > Date.now()
+    if (!held && entries.some(entry => entry.ref === bot.model)) return bot.model
+    const fallback = held ? rt.fallbackRoute?.(entries, { avoid: bot.model, now: Date.now() }) : undefined
+    if (typeof fallback === 'string' && fallback !== '') return fallback
     return usableOf(entries).some(entry => entry.ref === bot.appliedModel) ? bot.appliedModel : pickDefault(entries)
   }
 

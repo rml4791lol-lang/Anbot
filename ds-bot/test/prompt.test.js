@@ -41,7 +41,7 @@ const SECTION_TITLES = [
 ]
 
 // 30 team rules and 15 Main Bot rules; a rendered prompt repeats no rule.
-const RULE_COUNTS = { main: 47, worker: 30 }
+const RULE_COUNTS = { main: 48, worker: 30 }
 
 test('Bots get the eight rule sections in order, with every rule exactly once', (t) => {
   const { ctx, prompt } = start()
@@ -250,6 +250,11 @@ test('Anbot tells the user only the result, and a 负责人 reports back to Anbo
   assert.doesNotMatch(anbotText, /by default you are not driven by the user/)
   assert.match(leadText, /You answer to Anbot/)
   assert.match(leadText, /report back to Anbot/)
+  assert.match(leadText, /When Anbot hands you a \[Self-repair\] job/)
+  assert.match(leadText, /you do not tell the user/)
+  assert.match(anbotText, /Hand it to the named 负责人/)
+  assert.match(anbotText, /编制官 when that Bot leads this domain/)
+  assert.match(anbotText, /only the result/)
 })
 
 test('ordinary Bot prompts never direct calls to team-admin tools', (t) => {
