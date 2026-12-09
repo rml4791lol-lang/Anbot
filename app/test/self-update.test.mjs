@@ -11,6 +11,7 @@ import {
   clearFinishedSelfUpdate, clearSelfUpdate, downloadSelfUpdate, findSelfUpdate, markInstalled, prepareSwap,
   publicKeyFromBase64, readPublicKey, readPublicKeySync, selfUpdateAsset, selfUpdateDir, watchSelfUpdate,
 } from '../src/self-update.mjs'
+import { beginUpdate, readUpdateJournal } from '../src/update-journal.mjs'
 import { RELEASE_PAGE, RELEASES_URL, watchReleases } from '../src/updates.mjs'
 
 const quiet = { info() {}, error() {} }
@@ -932,5 +933,80 @@ describe('an update is swapped in once', () => {
     assert.equal(await watcher.installAtQuit(), true)
     assert.equal(launched.length, 2)
     assert.equal(stages().length, 1, 'only the newest stage is left beside the app')
+  })
+})
+
+describe('a swap that fails while the app is closed', { skip: process.platform !== 'darwin' && 'the swap extracts with macOS ditto' }, () => {
+  const runSwap = ({ plan, script }) => spawnSync('/bin/bash', [script, plan], { encoding: 'utf8', timeout: 60_000 })
+
+  const deadPid = () => {
+    const done = spawnSync(process.execPath, ['-e', ''], { stdio: 'ignore' })
+    return done.pid
+  }
+
+  // An app folder that is the old build, a zip that unzips to a bundle, and the plan of a swap
+  // that runs against them. The journal is beside the download, as the app keeps it.
+  const stageSwap = async (t, { appName = 'Anbot.app' } = {}) => {
+    const dir = tmp(t)
+    const applications = join(dir, 'Applications')
+    const target = join(applications, appName)
+    mkdirSync(target, { recursive: true })
+    writeFileSync(join(target, 'old.txt'), 'the old version')
+    const downloads = join(dir, 'downloads')
+    const zip = join(downloads, 'Anbot-0.0.4-mac-arm64.zip')
+    mkdirSync(join(downloads, 'pkgs', 'Anbot.app', 'Contents', 'MacOS'), { recursive: true })
+    writeFileSync(join(downloads, 'pkgs', 'Anbot.app', 'Contents', 'MacOS', 'Anbot'), '#!/bin/sh\n', { mode: 0o755 })
+    execFileSync('/usr/bin/ditto', ['-c', '-k', join(downloads, 'pkgs'), zip])
+    const journal = join(dir, 'journal')
+    const sha256 = createHash('sha256').update(readFileSync(zip)).digest('hex')
+    // The app writes the intent before it quits; the script writes the outcome beside it.
+    beginUpdate({ dir: journal, version: '0.0.4', via: 'swap' })
+    const made = await prepareSwap({ dir: downloads, target, zip, sha256, journal, pid: deadPid() })
+    return { dir, target, downloads, zip, journal, ...made, run: (script = made.script) => runSwap({ plan: made.plan, script }) }
+  }
+
+  const journalOf = (dir) => readUpdateJournal({ dir })
+
+  test('a zip without the app touches nothing and says why', async (t) => {
+    const setup = await stageSwap(t)
+    // The zip holds a bundle that is not called Anbot.app: the check before the move finds it.
+    const other = join(setup.dir, 'other')
+    mkdirSync(join(other, 'Other.app'), { recursive: true })
+    execFileSync('/usr/bin/ditto', ['-c', '-k', other, setup.zip])
+    const ran = setup.run()
+    assert.notEqual(ran.status, 0)
+    assert.equal(readFileSync(join(setup.target, 'old.txt'), 'utf8'), 'the old version', 'the old app is untouched')
+    assert.deepEqual(journalOf(setup.journal).result, { outcome: 'failed', reason: 'zip', detail: 'the zip holds no Anbot.app' })
+  })
+
+  test('a new build that does not open puts the old one back', async (t) => {
+    const setup = await stageSwap(t)
+    // A bundle that passes the signature check and then refuses to open: the swap must undo
+    // itself rather than leave the user with an app that does not start.
+    const forced = readFileSync(setup.script, 'utf8')
+      .replace('/usr/bin/codesign --verify --deep --strict "$new" 2>"$stage/codesign.txt" || fail 7 signature "$(/bin/cat "$stage/codesign.txt" 2>/dev/null)"', 'true')
+      .replace('if ! /usr/bin/open "$target"; then', 'if true; then')
+    writeFileSync(setup.script, forced)
+    const ran = setup.run()
+    assert.equal(ran.status, 9, 'the exit code names the step that failed')
+    assert.equal(readFileSync(join(setup.target, 'old.txt'), 'utf8'), 'the old version', 'the old app is back in place')
+    assert.deepEqual(journalOf(setup.journal).result?.outcome, 'failed')
+    assert.equal(journalOf(setup.journal).result?.reason, 'open')
+    assert.equal(existsSync(setup.stage), false, 'nothing is left beside the app')
+  })
+
+  test('an old app that cannot be put back keeps the stage that holds it', async (t) => {
+    const setup = await stageSwap(t)
+    // Both moves fail: the second puts the new bundle in place and the restore cannot bring the
+    // old one back. The stage is then the only copy of the old app and must stay.
+    const forced = readFileSync(setup.script, 'utf8')
+      .replace('/usr/bin/codesign --verify --deep --strict "$new" 2>"$stage/codesign.txt" || fail 7 signature "$(/bin/cat "$stage/codesign.txt" 2>/dev/null)"', 'true')
+      .replace('if ! /bin/mv "$new" "$target"; then', 'if ! /bin/false; then')
+      .replaceAll('/bin/mv "$old" "$target" 2>/dev/null || fail 10 restore', '/bin/false || fail 10 restore')
+    writeFileSync(setup.script, forced)
+    const ran = setup.run()
+    assert.equal(ran.status, 10)
+    assert.equal(existsSync(join(setup.stage, 'previous.app', 'old.txt')), true, 'the old app is kept in the stage')
+    assert.equal(journalOf(setup.journal).result?.reason, 'restore')
   })
 })
