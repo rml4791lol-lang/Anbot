@@ -197,14 +197,6 @@ function projectGroups(cards) {
   return [...groups.entries()]
 }
 
-function readBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '')
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
-  })
-}
 
 
 export const MATTERS_CSS = `

@@ -91,3 +91,12 @@ export function NewMatterForm({ actions, onClose, onCreated, ownerId = '', chief
       h('footer', { className: 'bt-nm-foot' },
         h('button', { type: 'button', className: 'bt-nm-submit', disabled: busy, onClick: submit }, '新建事项'))))
 }
+
+function readBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '')
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+}

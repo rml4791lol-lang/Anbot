@@ -70666,6 +70666,14 @@ function NewMatterForm({ actions, onClose, onCreated, ownerId = "", chief = true
     )
   );
 }
+function readBase64(file) {
+  return new Promise((resolve2, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve2(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
 
 // src/features/matters/client/matters.js
 var import_react97 = require("react");
@@ -70980,14 +70988,6 @@ function projectGroups(cards) {
     groups.get(key).push(card2);
   }
   return [...groups.entries()];
-}
-function readBase642(file) {
-  return new Promise((resolve2, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve2(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
 }
 var MATTERS_CSS = `
 .bt-my{display:flex;flex-direction:column;gap:6px}
