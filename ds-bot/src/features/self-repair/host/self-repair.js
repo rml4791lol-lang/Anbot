@@ -8,8 +8,8 @@
 // agent/request that names a different model after the step's selection is fixed.
 // The route is held, and the next idle moment moves the Session, then continues.
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { SOURCE_KIND } from './constants.js'
-import { splitRef, textOf } from './text.js'
+import { SOURCE_KIND } from '../../../host/constants.js'
+import { splitRef, textOf } from '../../../host/text.js'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS

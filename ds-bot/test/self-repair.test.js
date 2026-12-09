@@ -4,8 +4,8 @@ import {
   SIGNED_UPDATE, anbotOf, clusterFindings, complaintKind, continueAfterQuota, dispatchText,
   fitSideRequest, isQuotaFailure, issueText, pickFallbackRoute, professionalForRepair, quotaResetAt, repairOwner,
   releaseStuckEntry, repairPlan, routeIsHeld, stuckReason,
-} from '../src/host/self-repair.js'
-import { install } from '../src/host/self-repair.js'
+} from '../src/features/self-repair/host/self-repair.js'
+import { install } from '../src/features/self-repair/host/self-repair.js'
 
 const CATALOG = [
   { ref: 'glm/glm-4.6', provider: 'glm', id: 'glm-4.6' },
