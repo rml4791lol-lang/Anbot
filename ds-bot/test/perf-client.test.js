@@ -9,7 +9,7 @@ import { createAvatarRefCache } from '../src/features/avatars/client/avatar-refs
 import { lruGet, lruSet } from '../src/client/memo.js'
 import { installFrameWatch } from '../src/client/frame-watch.js'
 import { installMotionRest } from '../src/client/motion-rest.js'
-import { openCapture } from '../src/client/speech.js'
+import { openCapture } from '../src/features/voice/client/speech.js'
 import { createAppViewProxy, createBotBrowsers } from '../src/features/browser/client/bot-browsers.js'
 import { installAgentForks } from '../src/features/local-agents/client/agent-fork.js'
 import { teamActions } from '../src/client/team-actions.js'

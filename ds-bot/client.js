@@ -76536,7 +76536,7 @@ var SIDE_CSS = `
 .bt-pmenu-sep{height:.5px;flex:none;margin:4px 8px;background:var(--bt-line-2)}
 `;
 
-// src/client/speech.js
+// src/features/voice/client/speech.js
 var VOICE_BUNDLE = "@deepseek-ai/dsh-experimental-voice-input-bundle";
 var USABLE = /* @__PURE__ */ new Set(["ready", "standby", "waking"]);
 async function speechCatalog(speech) {
@@ -78419,7 +78419,7 @@ function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
   );
 }
 
-// src/client/speech-playback.js
+// src/features/voice/client/speech-playback.js
 var CJK = /\p{Script=Han}/u;
 var EDGE2 = /^\s+|\s+$/g;
 var ALWAYS_END = /^[!?。！？…；;]/;
@@ -78593,7 +78593,7 @@ var createSpeechPlayer = (synthesize) => {
   };
 };
 
-// src/client/voice.js
+// src/features/voice/client/voice.js
 var import_react118 = require("react");
 var plainSpeech = (text3) => stripHeader(text3).replace(/```[\s\S]*?```/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`#>|~-]+/g, " ").replace(/\s+/g, " ").trim();
 var VOICE_LABELS = {

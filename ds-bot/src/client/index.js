@@ -34,7 +34,7 @@ import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from './composer.
 import { CHATS_SOURCE, atSources } from './at-menu.js'
 import { BtwDock, BtwTurnTail } from '../features/side-chat/client/btw.js'
 import { SIDE_CSS, sideSource } from '../features/side-chat/client/side-chat.js'
-import { VOICE_BUNDLE, closingReplyText, requestPreparation } from './speech.js'
+import { VOICE_BUNDLE, closingReplyText, requestPreparation } from '../features/voice/client/speech.js'
 import { sameVersion } from '../features/updates/client/dsh-offer.js'
 import { QuestionCard, QuestionDock } from '../features/questions/client/questions.js'
 import { AnsweredReply, WidgetDock, WIDGET_CSS } from './widget-cell.js'

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { billedLength, bytesOf, createSpeechPlayer, playClip, replyVoice, settleSpeech, splitSpeech } from '../src/client/speech-playback.js'
+import { billedLength, bytesOf, createSpeechPlayer, playClip, replyVoice, settleSpeech, splitSpeech } from '../src/features/voice/client/speech-playback.js'
 import { createSource } from '../src/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
