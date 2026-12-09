@@ -1,6 +1,6 @@
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
 import { call } from './api.js'
-import { DEFAULT_SHAPES, defaultColor, defaultShape, lookOf } from './characters.js'
+import { DEFAULT_SHAPES, defaultColor, defaultShape, lookOf } from '../features/avatars/client/characters.js'
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, DiffIcon, ExpandIcon, StopIcon, WorkflowIcon } from './icons.js'
 import { t } from './i18n.js'
 import { BotMark } from './mark.js'

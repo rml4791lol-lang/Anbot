@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { openTasksOf } from '../tasks.js'
 import { API_ACTOR } from '../../features/team/host/roster.js'
-import { AvatarValidationError, mimeOf } from '../avatar.js'
+import { AvatarValidationError, mimeOf } from '../../features/avatars/host/avatar.js'
 
 const PKG = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'))
 

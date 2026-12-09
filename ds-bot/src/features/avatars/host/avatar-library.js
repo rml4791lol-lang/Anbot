@@ -6,7 +6,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { avatarBytes } from './avatar.js'
-import { replaceFile } from '../features/files/host/files.js'
+import { replaceFile } from '../../files/host/files.js'
 
 const EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }
 const HASH = /^[0-9a-f]{64}$/

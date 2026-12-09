@@ -3,7 +3,7 @@
 // The routes come from the host's `bot-routes`; the page draws them and nothing else.
 import { createElement as h, Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { BotAvatar } from './mark.js'
-import { lookOf } from './characters.js'
+import { lookOf } from '../features/avatars/client/characters.js'
 import * as assets from './marks/anbot-assets.js'
 import { t } from './i18n.js'
 import { frameLayout } from './frame-layout.js'

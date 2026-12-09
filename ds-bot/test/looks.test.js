@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
-import { DEFAULT_COLORS, DEFAULT_SHAPES, FALLBACK_SHAPE, MAIN_LOOK, PICKER_SHAPES, defaultColor, defaultShape, lookOf, resolveShape } from '../src/client/characters.js'
+import { DEFAULT_COLORS, DEFAULT_SHAPES, FALLBACK_SHAPE, MAIN_LOOK, PICKER_SHAPES, defaultColor, defaultShape, lookOf, resolveShape } from '../src/features/avatars/client/characters.js'
 import { ANBOT_MARKS } from '../src/client/marks/anbot-assets.js'
 import { indexRoster } from '../src/client/sources.js'
 

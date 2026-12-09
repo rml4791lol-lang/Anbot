@@ -1,6 +1,6 @@
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react'
-import { TrashIcon } from './icons.js'
-import { hostText, t } from './i18n.js'
+import { TrashIcon } from '../../../client/icons.js'
+import { hostText, t } from '../../../client/i18n.js'
 
 // How many photos go in one request to the host.
 const CHUNK = 20

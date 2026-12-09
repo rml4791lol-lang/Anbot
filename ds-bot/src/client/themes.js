@@ -1,5 +1,5 @@
 import { ACCENT_INKS, INKS, isHex, luminance } from './inks.js'
-import { SHAPES, markupCache, maskCache } from './characters.js'
+import { SHAPES, markupCache, maskCache } from '../features/avatars/client/characters.js'
 import { createSource } from './sources.js'
 
 // -------------------------------------------------------------------------

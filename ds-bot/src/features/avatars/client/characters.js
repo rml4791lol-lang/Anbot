@@ -1,7 +1,7 @@
-import { INKS, GRADIENTS, isHex, inkFill } from './inks.js'
+import { INKS, GRADIENTS, isHex, inkFill } from '../../../client/inks.js'
 import { legacyShape } from './legacy-shapes.js'
-import { lruGet, lruSet } from './lru.js'
-import { ANBOT_MARKS } from './marks/anbot-assets.js'
+import { lruGet, lruSet } from '../../../client/lru.js'
+import { ANBOT_MARKS } from '../../../client/marks/anbot-assets.js'
 
 // -------------------------------------------------------------------------
 // Characters: Anbot's own avatars, small 3D models seen from a

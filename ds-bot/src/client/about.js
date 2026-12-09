@@ -7,7 +7,7 @@ import { dateLocale, hostText, t } from './i18n.js'
 import { CompassIcon, StarLineIcon } from './icons.js'
 import { SPRING_POP } from './motion.js'
 import { BotMark } from './mark.js'
-import { MAIN_LOOK } from './characters.js'
+import { MAIN_LOOK } from '../features/avatars/client/characters.js'
 import { showsDshRow } from './dsh-offer.js'
 import { PrivacyPage } from './privacy-page.js'
 
