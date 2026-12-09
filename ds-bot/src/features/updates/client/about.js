@@ -9,7 +9,7 @@ import { SPRING_POP } from '../../../client/motion.js'
 import { BotMark } from '../../../client/mark.js'
 import { MAIN_LOOK } from '../../avatars/client/characters.js'
 import { showsDshRow } from './dsh-offer.js'
-import { PrivacyPage } from '../../../client/privacy-page.js'
+import { PrivacyPage } from '../../telemetry/client/privacy-page.js'
 
 // The length of the mark's `done` hop (bt-done in styles.js).
 const CHEER_MS = 1800

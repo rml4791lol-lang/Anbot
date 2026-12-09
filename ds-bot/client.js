@@ -63432,7 +63432,7 @@ var FEEDBACK_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-toast{animation:none}.bt-toast[data-leaving]{transition:none}}
 `;
 
-// src/client/privacy-page.js
+// src/features/telemetry/client/privacy-page.js
 var import_react75 = require("react");
 var HINT = "Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most. Used only to improve Anbot, and for nothing else.";
 function PrivacyPage({ roster, actions, run: run2, Section: Section2 }) {

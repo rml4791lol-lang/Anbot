@@ -2,9 +2,9 @@
 // in Settings → About Anbot ("Help improve Anbot"), on by default; turning it off drops
 // the local id with them.
 import { createElement as h } from 'react'
-import { Switch } from './bot-settings.js'
-import { t } from './i18n.js'
-import { ShieldIcon } from './icons.js'
+import { Switch } from '../../../client/bot-settings.js'
+import { t } from '../../../client/i18n.js'
+import { ShieldIcon } from '../../../client/icons.js'
 
 const HINT = 'Sends a random install id, the app, Anbot and DSH versions, OS, language, coarse Bot, group and turn counts, and counts of known error codes. Never chats, Bot names, instructions, file paths or error text. Once a day at most. Used only to improve Anbot, and for nothing else.'
 
