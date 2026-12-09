@@ -808,7 +808,7 @@ export function TeamSidebar(props) {
         settingsButton,
         h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
   // A lead's row is its conversation, like every other row (D-197): the page is
-  // reached from the row's menu and from the conversation header, never by the pick.
+  // reached from the row's menu, never by the pick.
   const leadRows = leads.map(({ lead, pros }) => h(LeadBlock, {
     key: lead.id, lead, pros, open: openLeads[lead.id] === true, note: leadNotes[lead.id] ?? '',
     rowProps, markedUnread,
