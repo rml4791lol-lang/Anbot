@@ -10,7 +10,7 @@ import { build } from 'esbuild'
 // `conversation.chat.user.content` factory it hands every slot (#1616).
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const bundle = await build({
-  stdin: { contents: "export * from './src/client/user-message.js'", resolveDir: root },
+  stdin: { contents: "export * from './src/features/reply-view/client/user-message.js'", resolveDir: root },
   bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

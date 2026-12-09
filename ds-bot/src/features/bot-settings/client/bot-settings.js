@@ -1,7 +1,7 @@
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react'
 import { useFeature, FeatureOff } from '../../../client/features.js'
 import { PICKER_SHAPES, PICKER_COLUMNS, hasShape, shapeOf, bodyOf, maskBox, holes, nextMarkSerial } from '../../avatars/client/characters.js'
-import { isMainOf } from '../../../client/sources.js'
+import { isMainOf } from '../../reply-view/client/sources.js'
 import { PencilIcon, ChevronRightIcon } from '../../../client/icons.js'
 import { lookOf, BotMark } from '../../../client/mark.js'
 import { ModelMenu, modelOf } from '../../models/client/model-menu.js'

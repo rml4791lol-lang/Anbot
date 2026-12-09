@@ -1,6 +1,6 @@
 import { Component, createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ACCENT_INKS, INKS } from '../../../client/inks.js'
-import { isMainOf } from '../../../client/sources.js'
+import { isMainOf } from '../../reply-view/client/sources.js'
 import { MESSAGE_WIDTH, allThemes, effectsOf, flatWidthOf, layoutOf, thinkingShown, widthOf } from '../../../client/themes.js'
 import { loadingStateOf, subagentStateOf, workMetricsOf, workOrbOf, workSpeedOf, workStatusOf } from '../../dispatch/client/work-status.js'
 import { ArrowUpIcon, BlocksIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, CloseIcon, CompassIcon, ConnectorIcon, GlobeIcon, InfoIcon, LayersIcon, MonitorIcon, OverviewIcon, PaletteIcon, PhoneIcon, ApiIcon, PlusIcon, PuzzleIcon, SearchIcon, SendIcon, SlidersIcon, TerminalIcon, WaveIcon, SETTINGS_ICONS } from '../../../client/icons.js'

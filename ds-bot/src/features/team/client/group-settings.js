@@ -1,5 +1,5 @@
 import { createElement as h, useCallback, useEffect, useState } from 'react'
-import { isMainOf } from '../../../client/sources.js'
+import { isMainOf } from '../../reply-view/client/sources.js'
 import { PlusIcon, ChevronRightIcon, PencilIcon } from '../../../client/icons.js'
 import { AdminStar, BotAvatar, BotMark, RoomAvatar } from '../../../client/mark.js'
 import { AvatarEditor, Card, Row, InlineText, SwitchRow } from '../../bot-settings/client/bot-settings.js'

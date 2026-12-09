@@ -13,7 +13,7 @@ const { outputFiles } = await build({
       "export { stackReplies } from './src/shared/group-replies.js'",
       "export { QuestionDock, SettledQuestion } from './src/features/questions/client/questions.js'",
       "export { SecretDock } from './src/features/secrets/client/secret-card.js'",
-      "export { countCards } from './src/client/sources.js'",
+      "export { countCards } from './src/features/reply-view/client/sources.js'",
       "export { ViewMenuList, WidgetView, WidgetDock, SettledView, AnsweredView, ClosedView } from './src/client/widget-cell.js'",
     ].join('\n'),
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),

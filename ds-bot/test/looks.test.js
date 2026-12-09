@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import { DEFAULT_COLORS, DEFAULT_SHAPES, FALLBACK_SHAPE, MAIN_LOOK, PICKER_SHAPES, defaultColor, defaultShape, lookOf, resolveShape } from '../src/features/avatars/client/characters.js'
 import { ANBOT_MARKS } from '../src/client/marks/anbot-assets.js'
-import { indexRoster } from '../src/client/sources.js'
+import { indexRoster } from '../src/features/reply-view/client/sources.js'
 
 const ASSETS = join(import.meta.dirname, '..', 'assets', 'marks')
 // Mean per-channel abs diff (64x64 RGBA) below this means the open and closed frames

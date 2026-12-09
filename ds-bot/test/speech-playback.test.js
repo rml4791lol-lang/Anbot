@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { billedLength, bytesOf, createSpeechPlayer, playClip, replyVoice, settleSpeech, splitSpeech } from '../src/features/voice/client/speech-playback.js'
-import { createSource } from '../src/client/sources.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
 // An audio element stub: play() does not end on its own, so the test drives

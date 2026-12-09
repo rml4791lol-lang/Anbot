@@ -1,8 +1,8 @@
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUpIcon, ChevronDownIcon } from './icons.js'
-import { t } from './i18n.js'
-import { reducedMotion, stepMenuFocus, useLinger } from './motion.js'
+import { ArrowUpIcon, ChevronDownIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
+import { reducedMotion, stepMenuFocus, useLinger } from '../../../client/motion.js'
 
 // A Bot reply taller than the chat's visible height is read by scrolling through it. Once
 // its start has scrolled away, a pill under the header takes the reader back there; when

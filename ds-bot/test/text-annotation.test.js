@@ -7,7 +7,7 @@ import { build } from 'esbuild'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const bundle = await build({
-  stdin: { contents: "export { annotatedMessage, annotationKey, insertAnnotation, quoteMarkdown, TextSelectionAction } from './src/client/text-annotation.js'", resolveDir: root },
+  stdin: { contents: "export { annotatedMessage, annotationKey, insertAnnotation, quoteMarkdown, TextSelectionAction } from './src/features/reply-view/client/text-annotation.js'", resolveDir: root },
   bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent', external: ['react'],
 })
 let runtime = hookRuntime()

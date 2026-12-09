@@ -2,7 +2,7 @@ import { createElement as h, Fragment, useEffect, useLayoutEffect, useMemo, useR
 import { createPortal } from 'react-dom'
 import { memo } from '../../../client/memo.js'
 import { FishLogo } from '../../../client/dsh-primitives.js'
-import { isMainOf } from '../../../client/sources.js'
+import { isMainOf } from '../../reply-view/client/sources.js'
 import { currentPart, previewOf, relativeShort } from '../../../client/text.js'
 import { PlusIcon, SearchIcon, SidebarIcon, GearIcon, PinMarkIcon, PhoneIcon, PlugIcon, SwitchIcon, CloudDownloadIcon } from '../../../client/icons.js'
 import { MAIN_LOOK } from '../../avatars/client/characters.js'

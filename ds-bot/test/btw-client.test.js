@@ -4,7 +4,7 @@ import {
   dockCards, tailCards, withBtwRows,
 } from '../src/features/side-chat/client/btw-model.js'
 import { matchSideEnter } from '../src/features/side-chat/client/side-model.js'
-import { createSource } from '../src/client/sources.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
 
 // DSH sends the line on when matchEnter returns undefined. A claim or a throw
 // must leave session.prompt alone.

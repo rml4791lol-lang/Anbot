@@ -8,7 +8,7 @@ import { AnsweredCell, clearJustAnswered, closedLabel, keyLetter, noteJustAnswer
 import { useDockHold } from './card-hold.js'
 import { SettledHandoff } from '../features/dispatch/client/handoff-card.js'
 import { SettledComputerHandoff } from '../features/computer/client/computer.js'
-import { heldCardKey } from './sources.js'
+import { heldCardKey } from '../features/reply-view/client/sources.js'
 import { WidgetCard, ViewUi, DEEP_VIEW_CSS, WidgetView as CoreWidgetView, ViewMenuList as CoreViewMenuList } from 'deep-view/react'
 import { asText, checkShownView, choiceValue, inputDefault, resolve, viewInputs, viewScope } from 'deep-view/core'
 

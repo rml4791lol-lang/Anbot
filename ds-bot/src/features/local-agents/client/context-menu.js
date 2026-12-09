@@ -1,6 +1,6 @@
 import { createElement as h, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isMuted, toggleMuted } from '../../notify/client/notifications.js'
-import { isMainOf } from '../../../client/sources.js'
+import { isMainOf } from '../../reply-view/client/sources.js'
 import { currentPart } from '../../../client/text.js'
 import { GearIcon, PinIcon, UnreadIcon, PencilIcon, StarLineIcon, CopyIcon, HideIcon, TrashIcon, DuplicateIcon, SignOutIcon, GaugeIcon } from '../../../client/icons.js'
 import { useEscape } from '../../../client/overlay-hooks.js'

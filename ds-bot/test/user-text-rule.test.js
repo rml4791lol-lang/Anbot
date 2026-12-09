@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { botMentionRule, installBotMentionRule } from '../src/client/user-text-rule.js'
+import { botMentionRule, installBotMentionRule } from '../src/features/reply-view/client/user-text-rule.js'
 
 const bots = [{ id: 'g', name: 'BetterNotch GM' }, { id: 'n', name: 'BetterNotch' }, { id: 'd', name: 'Docs' }, { id: 'c', name: 'Chief' }]
 const read = (facts = {}) => ({ read: key => facts[key] })

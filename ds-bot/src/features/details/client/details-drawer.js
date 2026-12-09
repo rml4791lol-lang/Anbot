@@ -1,6 +1,6 @@
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
 import { useFeature, FeatureOff } from '../../../client/features.js'
-import { isMainOf } from '../../../client/sources.js'
+import { isMainOf } from '../../reply-view/client/sources.js'
 import { HEADER, currentPart, runStatsOf, stripHeader, usageOf } from '../../../client/text.js'
 import { PlusIcon, ShareIcon, CloseIcon, ChevronLeftIcon, GearIcon } from '../../../client/icons.js'
 import { botState, BotMark, BotAvatar } from '../../../client/mark.js'

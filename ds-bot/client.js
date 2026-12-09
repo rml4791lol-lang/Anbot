@@ -26914,7 +26914,7 @@ function maskOf(shape) {
 }
 var DEFAULT_MASK = maskOf("whale");
 
-// src/client/sources.js
+// src/features/reply-view/client/sources.js
 function createSource(initial) {
   let value = initial;
   const listeners4 = /* @__PURE__ */ new Set();
@@ -44967,7 +44967,7 @@ var ADVISOR_OPINION_RECORD = "plugin:anbot/advisor-opinion";
 var ADVISOR_ADOPTED_RECORD = "plugin:anbot/advisor-adopted";
 var ADVISOR_SOURCE_KIND = "anbot-advisor";
 
-// src/client/fold.js
+// src/features/reply-view/client/fold.js
 var import_react40 = require("react");
 var FOLD_AT = { chars: 1500, lines: 25 };
 var FOLD_HUGE = { chars: 2e4, lines: Infinity };
@@ -45086,7 +45086,7 @@ function useFold(text3, { limit = FOLD_AT, whole: whole2, live = false, markdown
   };
 }
 
-// src/client/reading.js
+// src/features/reply-view/client/reading.js
 var import_react41 = require("react");
 var import_react_dom4 = require("react-dom");
 var GAP = 8;
@@ -45728,7 +45728,7 @@ var IM_PLATFORMS = [
 var imPlatform = (id) => IM_PLATFORMS.find((platform) => platform.id === id);
 var viaOf = (source) => typeof source?.rpcId === "string" && source.rpcId.startsWith("im:") ? source.rpcId.split(":")[1] : void 0;
 
-// src/client/user-message.js
+// src/features/reply-view/client/user-message.js
 var import_react43 = require("react");
 var projects = typeof import_dsh_client_ui_primitives.projectUserText === "function";
 var canDrawUserMessages = (drawsUserContent = false) => projects || drawsUserContent;
@@ -88837,7 +88837,7 @@ function armClosablePanels(doc, { closeReview, labels: labels2 = {} } = {}) {
   }
 }
 
-// src/client/user-text-rule.js
+// src/features/reply-view/client/user-text-rule.js
 var BOT_MENTION_ID = "bot-mention";
 var ORDER = 5;
 function botMentionRule(bots) {
@@ -89400,7 +89400,7 @@ function singleFlight(map, key, run2) {
   return tracked;
 }
 
-// src/client/text-annotation.js
+// src/features/reply-view/client/text-annotation.js
 var import_react140 = require("react");
 var quoteMarkdown = (text3) => text3.replace(/\r\n?/gu, "\n").split("\n").map((line) => `> ${line}`).join("\n");
 var withAnnotation = (text3, annotation) => annotation.trim() ? `${text3}

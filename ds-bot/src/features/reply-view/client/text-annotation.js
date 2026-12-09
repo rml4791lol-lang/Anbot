@@ -1,6 +1,6 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { t } from './i18n.js'
-import { reducedMotion, SPRING_TAP } from './motion.js'
+import { t } from '../../../client/i18n.js'
+import { reducedMotion, SPRING_TAP } from '../../../client/motion.js'
 
 export const quoteMarkdown = text => text.replace(/\r\n?/gu, '\n').split('\n').map(line => `> ${line}`).join('\n')
 const withAnnotation = (text, annotation) => annotation.trim() ? `${text}\n\n${annotation.trim()}` : text

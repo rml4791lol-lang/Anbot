@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { indexRoster, withGrades } from '../src/client/sources.js'
+import { indexRoster, withGrades } from '../src/features/reply-view/client/sources.js'
 
 const bot = (id, extra = {}) => ({
   id, name: id, sessionId: `session-${id}`, parts: [`part-${id}`],

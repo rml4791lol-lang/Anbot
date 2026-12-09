@@ -1,4 +1,4 @@
-import { mentionSpans } from '../shared/mentions.js'
+import { mentionSpans } from '../../../shared/mentions.js'
 
 // DSH 0.2.2-rc.1 draws a user's text by rules: each rule finds the next piece of the
 // original text it owns, and a keyed slot draws that piece. Its file rule ends an "@word"
