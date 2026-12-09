@@ -136,7 +136,7 @@ function createRuntime() {
 const bundleCode = await loadBundle(`
   export { OverlayBoundary } from './src/client/overlay-boundary.js'
   export { Overlays } from './src/client/overlays.js'
-  export { SettingsShell } from './src/client/settings-shell.js'
+  export { SettingsShell } from './src/features/settings/client/settings-shell.js'
   export { teamActions } from './src/client/team-actions.js'
   export { createSource, EMPTY_ROSTER } from './src/client/sources.js'
   export { clientErrors, clearClientErrors } from './src/features/feedback/client/diagnostics.js'

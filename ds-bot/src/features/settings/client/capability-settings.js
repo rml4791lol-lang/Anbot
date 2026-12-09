@@ -1,7 +1,7 @@
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
-import { PlusIcon } from './icons.js'
-import { t } from './i18n.js'
-import { Segmented } from './motion.js'
+import { PlusIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
+import { Segmented } from '../../../client/motion.js'
 
 const blank = () => ({ name: '', kind: 'mcp', description: '', transport: 'stdio', command: '', argsText: '', envText: '{}', url: '', headersText: '{}', content: '', items: [] })
 const parseMap = (text, label) => {

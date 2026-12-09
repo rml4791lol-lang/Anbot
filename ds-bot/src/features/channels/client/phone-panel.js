@@ -1,7 +1,7 @@
 import { createElement as h } from 'react'
 import { t } from '../../../client/i18n.js'
 import { PhonePage } from './phone-page.js'
-import { SetRow, SetSection } from '../../../client/settings.js'
+import { SetRow, SetSection } from '../../settings/client/settings.js'
 
 // The phone page as a page of the main area (the entry sits in the column's foot),
 // drawn with the same rows as Settings → Connect → Phone.

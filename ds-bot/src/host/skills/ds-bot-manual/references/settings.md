@@ -36,4 +36,4 @@ For any setting not exposed by these supported tools, explain the UI steps. Do n
 
 The UI may be translated. These are the English source labels, not a promise that the user's current language shows English. Plugin-provided pages can differ from the standalone app. If a page or option is missing, ask which host/version is running and inspect its current capabilities rather than inventing a menu.
 
-Sources: src/client/settings.js (NAV_GROUPS), settings-overview.js, settings-palette.js, bot-settings.js; src/host/tools.js, connectors/index.js, secrets.js, api/index.js.
+Sources: src/features/settings/client/settings.js (NAV_GROUPS), settings-overview.js, settings-palette.js, bot-settings.js; src/host/tools.js, connectors/index.js, secrets.js, api/index.js.

@@ -21,7 +21,7 @@ const fixture = await build({
       import { createElement as h, useLayoutEffect, useRef, useState } from 'react'
       import { createPortal } from 'react-dom'
       import { createRoot } from 'react-dom/client'
-      import { SettingsTour } from './src/client/settings-tour.js'
+      import { SettingsTour } from './src/features/settings/client/settings-tour.js'
       import { ModelMenu } from './src/features/models/client/model-menu.js'
       import { FolderMenu } from './src/features/files/client/folder-menu.js'
       import { registerPopupOwner } from './src/client/popup-ownership.js'

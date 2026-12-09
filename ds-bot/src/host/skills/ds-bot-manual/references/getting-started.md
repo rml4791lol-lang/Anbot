@@ -21,4 +21,4 @@ Call `list_bots` before proposing a new team. A Main Bot can call `create_bot` a
 - Unsigned app warning: the README documents **More info → Run anyway** on Windows and **System Settings → Privacy & Security → Open Anyway** on macOS. The user decides whether to trust the download.
 - Linux native-library failure on an old distribution: see troubleshooting. Do not replace DSH libraries.
 
-Sources: root README.md (Install, Setup, Main bot); docs/vision.md; docs/plans/2026-10-16-desktop-app.md; src/client/settings.js; src/host/tools.js.
+Sources: root README.md (Install, Setup, Main bot); docs/vision.md; docs/plans/2026-10-16-desktop-app.md; src/features/settings/client/settings.js; src/host/tools.js.

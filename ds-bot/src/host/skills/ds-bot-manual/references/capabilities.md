@@ -26,4 +26,4 @@ Optional at-rest encryption protects copied disks and backups, not a compromised
 
 An attached capability can still need approval, credentials or a running server. Inspect status before repeating a call. Reconnect an expired connector login through the UI. Never ask for tokens in ordinary messages or a generic form card. Do not grant a Bot more account access just to hide an error.
 
-Sources: src/host/tools.js, capabilities.js, secrets.js, connectors/index.js; src/client/capability-settings.js, connectors-page.js, secret-card.js; docs/plans/2026-11-04-connectors.md; docs/plans/2026-11-12-encrypted-secrets.md.
+Sources: src/host/tools.js, capabilities.js, secrets.js, connectors/index.js; src/features/settings/client/capability-settings.js, connectors-page.js, secret-card.js; docs/plans/2026-11-04-connectors.md; docs/plans/2026-11-12-encrypted-secrets.md.

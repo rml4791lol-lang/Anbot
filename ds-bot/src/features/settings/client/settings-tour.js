@@ -3,10 +3,10 @@
 // concise action cue telling the user where to click. Runs once automatically on first
 // open, can be replayed from About Anbot, and every section has its own focused guide.
 import { createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useEscape } from './overlay-hooks.js'
-import { isImeComposing } from './enter-key.js'
-import { t } from './i18n.js'
-import { ownedPopups } from './popup-ownership.js'
+import { useEscape } from '../../../client/overlay-hooks.js'
+import { isImeComposing } from '../../../client/enter-key.js'
+import { t } from '../../../client/i18n.js'
+import { ownedPopups } from '../../../client/popup-ownership.js'
 
 export const TOUR_SEEN_KEY = 'ds-bot:settings-tour-v1'
 

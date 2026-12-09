@@ -41235,7 +41235,7 @@ function BotSchedules(props) {
   return useFeature("anbot:schedules") ? (0, import_react28.createElement)(BotSchedulesInner, props) : (0, import_react28.createElement)(FeatureOff, { name: "定时任务" });
 }
 
-// src/client/capability-settings.js
+// src/features/settings/client/capability-settings.js
 var import_react29 = require("react");
 var blank = () => ({ name: "", kind: "mcp", description: "", transport: "stdio", command: "", argsText: "", envText: "{}", url: "", headersText: "{}", content: "", items: [] });
 var parseMap = (text3, label2) => {
@@ -64868,7 +64868,7 @@ var BOT_MODELS_CSS = `
 .bt-bm-summary .bt-set-copy>span{font-size:12px;line-height:16px;color:var(--bt-ink-2)}
 `;
 
-// src/client/settings-tour.js
+// src/features/settings/client/settings-tour.js
 var import_react81 = require("react");
 var TOUR_SEEN_KEY = "ds-bot:settings-tour-v1";
 function canAutoStartTour() {
@@ -65321,7 +65321,7 @@ function SettingsTour({ tour, currentPage, dialogRef, hasProviders, hasAdvancedM
   );
 }
 
-// src/client/settings-preferences.js
+// src/features/settings/client/settings-preferences.js
 var import_react82 = require("react");
 var import_react_dom11 = require("react-dom");
 var PREFERENCE_ITEMS = /* @__PURE__ */ new Set(["language", "transcript-view", "link-opening", "composer-enter", "performance-usage", "permission"]);
@@ -65609,7 +65609,7 @@ function settingsPreferences(ctx) {
   };
 }
 
-// src/client/settings-palette.js
+// src/features/settings/client/settings-palette.js
 var import_react83 = require("react");
 var SEARCH_ENTRIES = [
   { id: "overview", label: "Overview", group: "Overview", page: "overview", icon: "overview", keywords: "home status summary 概览 首页 状态" },
@@ -65826,7 +65826,7 @@ function SettingsPalette({ roster, extra, dsh, icons, pageAvailable, hasSurface,
 }
 var isMac = () => typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(navigator.platform ?? navigator.userAgent ?? "");
 
-// src/client/settings-overview.js
+// src/features/settings/client/settings-overview.js
 var import_react84 = require("react");
 var TEAM_SLOTS = 6;
 function useProviders(actions) {
@@ -66083,7 +66083,7 @@ function OverviewPage({ roster, actions, run: run2, icons, hasProviders, needsMo
   ];
 }
 
-// src/client/settings.js
+// src/features/settings/client/settings.js
 var import_react85 = require("react");
 var capitalize = (word2) => word2[0].toUpperCase() + word2.slice(1);
 var NAV_GROUPS = [
@@ -71665,7 +71665,7 @@ function createConnectionFeedback(onChange, {
   };
 }
 
-// src/client/settings-shell.js
+// src/features/settings/client/settings-shell.js
 var import_react101 = require("react");
 var import_react_dom12 = require("react-dom");
 var SETTINGS_CHILDREN = {

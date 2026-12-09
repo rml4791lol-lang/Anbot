@@ -11,15 +11,15 @@ import { createPortal } from 'react-dom'
 import {
   Button, ConnectionIndicator, Modal, Tooltip,
   IconDownloadOutlineRegular, IconLoadingOutlineRegular,
-} from './dsh-primitives.js'
+} from '../../../client/dsh-primitives.js'
 import { SettingsDialog } from './settings.js'
-import { OverlayBoundary } from './overlay-boundary.js'
-import { Switch } from './bot-settings.js'
-import { NotificationsRow } from '../features/notify/client/notifications.js'
-import { GearIcon } from './icons.js'
-import { useLinger } from './motion.js'
-import { t } from './i18n.js'
-import { createConnectionFeedback } from '../features/sidebar/client/connection-feedback.js'
+import { OverlayBoundary } from '../../../client/overlay-boundary.js'
+import { Switch } from '../../../client/bot-settings.js'
+import { NotificationsRow } from '../../notify/client/notifications.js'
+import { GearIcon } from '../../../client/icons.js'
+import { useLinger } from '../../../client/motion.js'
+import { t } from '../../../client/i18n.js'
+import { createConnectionFeedback } from '../../sidebar/client/connection-feedback.js'
 import { settingsPreferences } from './settings-preferences.js'
 
 // The child slots of the seat, as ui-settings declares their types.

@@ -24,4 +24,4 @@ For `create_bot`, if the user has not named a model, leave model out. The host c
 - Changing models does not give a text-only model image support. Explain when a screenshot or scanned document needs an image-capable model.
 - Local agents use the CLI's own model access and tool behavior. Check **Local agents**, not just the shared model list.
 
-Sources: README.md (Bot, Local agents); src/host/tools.js (list_bot_models, create_bot, update_bot); src/client/settings.js, bot-models-page.js, bot-settings.js; docs/plans/2026-11-13-bot-models.md.
+Sources: README.md (Bot, Local agents); src/host/tools.js (list_bot_models, create_bot, update_bot); src/features/settings/client/settings.js, bot-models-page.js, bot-settings.js; docs/plans/2026-11-13-bot-models.md.

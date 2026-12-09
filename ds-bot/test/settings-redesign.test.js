@@ -214,7 +214,7 @@ const withGlobals = async (fn) => {
 }
 
 test('SettingsDialog opens on Overview, lists 11 nav groups, and scrolls domain parts under anchors for every legacy deep link', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -365,7 +365,7 @@ test('given the Chinese interface, the About section and its new sentence read C
 })
 
 test('Settings search opens as a palette from the rail or ⌘K, finds settings, Bots and models, and Escape closes it before Settings', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   await withGlobals(async (listeners) => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -492,7 +492,7 @@ test('Settings search opens as a palette from the rail or ⌘K, finds settings, 
 })
 
 test('SettingsTour auto-runs once on first open, catches Escape before Settings, and replays from About and per-section header', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'; export { TOUR_SEEN_KEY, placeCard, stepsForTour } from './src/client/settings-tour.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'; export { TOUR_SEEN_KEY, placeCard, stepsForTour } from './src/features/settings/client/settings-tour.js'")
   await withGlobals(async (listeners) => {
     const store = new Map()
     globalThis.window.localStorage = {
@@ -610,7 +610,7 @@ test('SettingsTour auto-runs once on first open, catches Escape before Settings,
 })
 
 test('SettingsTour replays from step 0 without unmounting, ends when search opens, and avoids snap-back', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'; export { SettingsTour, TOUR_SEEN_KEY } from './src/client/settings-tour.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'; export { SettingsTour, TOUR_SEEN_KEY } from './src/features/settings/client/settings-tour.js'")
   await withGlobals(async () => {
     const store = new Map()
     globalThis.window.localStorage = {
@@ -747,7 +747,7 @@ test('SettingsTour replays from step 0 without unmounting, ends when search open
 })
 
 test('SettingsTour scrolls off-screen targets into view before clipping, tracks async mounts, and guards Arrow keys', async () => {
-  const code = await loadBundle("export { SettingsTour, measureSpotlight } from './src/client/settings-tour.js'")
+  const code = await loadBundle("export { SettingsTour, measureSpotlight } from './src/features/settings/client/settings-tour.js'")
   await withGlobals(async (listeners) => {
     const observers = []
     const prevMO = globalThis.MutationObserver
@@ -985,7 +985,7 @@ test('BrowserPage collapses Allow an action form behind Allow action toggle and 
 })
 
 test('Overview fixes a missing API key in place, marks the Bots it stops, and sums the last 7 days', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -1070,7 +1070,7 @@ test('Overview fixes a missing API key in place, marks the Bots it stops, and su
 })
 
 test('a part keeps the request it opened with while the user moves to another part of its domain', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -1109,7 +1109,7 @@ test('a part keeps the request it opened with while the user moves to another pa
 })
 
 test('Scheduled tasks "Show all" clears a Bot filter, while an anchor round trip keeps it', async () => {
-  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
+  const code = await loadBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }
@@ -1156,7 +1156,7 @@ test('Scheduled tasks "Show all" clears a Bot filter, while an anchor round trip
 })
 
 test('search names a model by provider when two share a name, and offers no switch when no Bot would move', async () => {
-  const code = await loadBundle("export { searchHits } from './src/client/settings-palette.js'")
+  const code = await loadBundle("export { searchHits } from './src/features/settings/client/settings-palette.js'")
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', code)(mod, mod.exports, () => makeStatefulReact().React)
   const { searchHits } = mod.exports

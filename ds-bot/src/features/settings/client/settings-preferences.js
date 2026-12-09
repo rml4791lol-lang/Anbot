@@ -1,10 +1,10 @@
 // #1815: replace DSH's misplaced Firefox Menu until its positioning is fixed.
 import { createElement as h, Fragment, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { RiskConfirmation } from './dsh-primitives.js'
-import { CheckIcon } from './icons.js'
-import { useAnchoredMenu } from '../features/models/client/model-menu.js'
-import { t } from './i18n.js'
+import { RiskConfirmation } from '../../../client/dsh-primitives.js'
+import { CheckIcon } from '../../../client/icons.js'
+import { useAnchoredMenu } from '../../models/client/model-menu.js'
+import { t } from '../../../client/i18n.js'
 
 export const PREFERENCE_ITEMS = new Set(['language', 'transcript-view', 'link-opening', 'composer-enter', 'performance-usage', 'permission'])
 
