@@ -3,12 +3,12 @@
 // and "Ask or update", one model call that answers from the entries or changes them.
 // Modeled on ChatGPT's memory summary.
 import { createElement as h, Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { useEscape } from './overlay-hooks.js'
-import { ArrowUpIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, DotsIcon, MemoryIcon, MoveIcon, PinIcon, TrashIcon } from './icons.js'
-import { dateLocale, hostText, t } from './i18n.js'
-import { summaryBlocks } from './text.js'
-import { stepMenuFocus, useLinger } from './motion.js'
-import { lruSet } from './memo.js'
+import { useEscape } from '../../../client/overlay-hooks.js'
+import { ArrowUpIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, DotsIcon, MemoryIcon, MoveIcon, PinIcon, TrashIcon } from '../../../client/icons.js'
+import { dateLocale, hostText, t } from '../../../client/i18n.js'
+import { summaryBlocks } from '../../../client/text.js'
+import { stepMenuFocus, useLinger } from '../../../client/motion.js'
+import { lruSet } from '../../../client/memo.js'
 
 const POLL_MS = 1500
 const MENU_EXIT_MS = 120

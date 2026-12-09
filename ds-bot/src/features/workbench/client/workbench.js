@@ -11,7 +11,7 @@ import { BotAvatar } from '../../../client/mark.js'
 import { t } from '../../../client/i18n.js'
 import { KnowledgeView } from '../../../client/knowledge.js'
 import { SitesView } from './sites-page.js'
-import { MemoryLibraryPanel } from '../../../client/memory-library.js'
+import { MemoryLibraryPanel } from '../../memory/client/memory-library.js'
 import { FilesView } from '../../../client/files-page.js'
 import { DeskView } from './desk-page.js'
 

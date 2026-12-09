@@ -12,7 +12,7 @@ import { GroupSettingsForm, GroupTodos, ROOM_MODES, roomSubtitle, shownMode } fr
 import { ModelMenu, modelOf } from '../../../client/model-menu.js'
 import { AdvisorSection } from '../../../client/advisor.js'
 import { FolderMenu } from '../../../client/folder-menu.js'
-import { MemoryRow } from '../../../client/memory-panel.js'
+import { MemoryRow } from '../../memory/client/memory-panel.js'
 import { ScheduleSummary } from '../../schedules/client/schedules.js'
 import { useGlide, useMorph } from '../../../client/motion.js'
 import { MemberApprovals, MemberState, StopMemberWork, StopRoomWork, useMemberWork, workState } from '../../../client/member-status.js'

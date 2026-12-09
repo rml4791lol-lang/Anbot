@@ -4,11 +4,11 @@
 // `memory-library`; the actions go through the memory endpoints, so memory.js stays the
 // only writer. The layout is the confirmed prototype's (memory-library prototype).
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { useFeature, FeatureOff } from './features.js'
-import { ChevronDownIcon, ChevronRightIcon, MemoryIcon, PeopleIcon, PinIcon, SearchIcon, TrashIcon } from './icons.js'
-import { dateLocale, t } from './i18n.js'
-import { BotAvatar, RoomAvatar } from './mark.js'
-import { SPRING_SHAPE, useGlide } from './motion.js'
+import { useFeature, FeatureOff } from '../../../client/features.js'
+import { ChevronDownIcon, ChevronRightIcon, MemoryIcon, PeopleIcon, PinIcon, SearchIcon, TrashIcon } from '../../../client/icons.js'
+import { dateLocale, t } from '../../../client/i18n.js'
+import { BotAvatar, RoomAvatar } from '../../../client/mark.js'
+import { SPRING_SHAPE, useGlide } from '../../../client/motion.js'
 
 const PAGE_PAD = 72
 const MAX_TEXT = 120

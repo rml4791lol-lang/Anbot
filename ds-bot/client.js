@@ -41966,7 +41966,7 @@ function PermissionPicker({ catalog, saved, onPick, repick = false }) {
   );
 }
 
-// src/client/memory-panel.js
+// src/features/memory/client/memory-panel.js
 var import_react33 = require("react");
 var POLL_MS2 = 1500;
 var MENU_EXIT_MS2 = 120;
@@ -68806,7 +68806,7 @@ var SITES_CSS = `
 @media (max-width:760px){.bt-site-row{grid-template-columns:30px minmax(0,1fr) 14px;grid-template-rows:auto auto auto;min-height:0;padding:8px 0;gap:5px 9px}.bt-site-mark{grid-column:1;grid-row:1/3}.bt-site-main{grid-column:2;grid-row:1}.bt-site-meta{display:flex;grid-column:2;grid-row:2;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;text-align:left}.bt-site-meta b,.bt-site-meta small{font-size:8px;line-height:11px}.bt-site-actions{grid-column:2/4;grid-row:3;justify-content:flex-end}.bt-site-open{grid-column:3;grid-row:1}.bt-sites-head{flex-direction:column;align-items:stretch;gap:6px}.bt-sites-head .bt-teamov-view-actions{justify-content:flex-end}.bt-site-form-grid{grid-template-columns:1fr}.bt-site-form-grid label.wide{grid-column:auto}.bt-sites-toolbar{align-items:stretch}.bt-sites-search{flex-basis:100%}.bt-sites-filters{overflow:auto}.bt-sites-group{padding:0 8px 4px}}
 `;
 
-// src/client/memory-library.js
+// src/features/memory/client/memory-library.js
 var import_react92 = require("react");
 var PAGE_PAD = 72;
 var MAX_TEXT2 = 120;

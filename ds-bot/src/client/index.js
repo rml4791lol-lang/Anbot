@@ -20,7 +20,7 @@ import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from './
 import { KNOWLEDGE_CSS } from './knowledge.js'
 import { FILES_CSS } from './files-page.js'
 import { DESK_CSS } from '../features/workbench/client/desk-page.js'
-import { MEMORY_LIBRARY_CSS } from './memory-library.js'
+import { MEMORY_LIBRARY_CSS } from '../features/memory/client/memory-library.js'
 import { PlanPanel, PLAN_PANEL_CSS } from './plan-panel.js'
 import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
