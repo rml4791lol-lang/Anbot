@@ -71,7 +71,7 @@ function seedWork(session) {
   session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
 }
 
-async function setup(t, { state = team(), reply = okReply, stuckMs, seed = seedWork, fail = false, hold } = {}) {
+async function setup(t, { state = team(), reply = okReply, stuckMs, seed = seedWork, fail = false, hold, firstFailure, windowTokens } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'anbot-advisor-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(state))
   const requests = []
@@ -114,11 +114,15 @@ async function setup(t, { state = team(), reply = okReply, stuckMs, seed = seedW
     llm: {
       listProviders: () => [{ id: 'deepseek', name: 'DeepSeek' }],
       listModels: async () => [{ id: 'test', name: 'Test' }],
-      resolveModelInfo: async () => ({ defaultMaxTokens: 4096, reasoning: { efforts: [] } }),
+      resolveModelInfo: async () => ({ defaultMaxTokens: 4096, reasoning: { efforts: [] }, ...(windowTokens === undefined ? {} : { context: { contextWindow: windowTokens } }) }),
       async *stream(options) {
         requests.push(options)
         if (hold !== undefined) await hold
         if (fail) throw new Error('provider down')
+        if (requests.length === 1 && firstFailure !== undefined) {
+          yield { type: 'finish', reason: { kind: 'error', failure: firstFailure } }
+          return
+        }
         yield { type: 'text-delta', index: 0, text: typeof reply === 'function' ? reply(options, requests.length) : reply }
         yield { type: 'usage', usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 2 } }
         yield { type: 'finish', reason: { kind: 'stop' } }
@@ -527,6 +531,22 @@ test('the three read scopes add a change list and a cut test output, never the s
   assert.match(prompts[2], /\$ npm test\n✖ slugify lowercases and joins words/)
   assert.match(prompts[0], /结果：失败 · ✖ slugify/, 'the digest is the same text the star map shows')
   for (const prompt of prompts) assert.doesNotMatch(prompt, /export const parse/)
+})
+
+test('an advisor request past the window is sent again, smaller and without the session', async (t) => {
+  const env = await setup(t, {
+    windowTokens: 750_000,
+    firstFailure: { code: 'CONTEXT_WINDOW_EXCEEDED', status: 413, message: 'maximum context length is 750000 tokens, got about 1690000' },
+  })
+  await env.configure({ target: { kind: 'model', id: 'deepseek/test' } })
+  const result = await env.rt.advisorReview({ botId: 'p1', sessionId: 'p1', trigger: 'manual' })
+  assert.equal(result.reviewed, true, JSON.stringify(result))
+  assert.equal(env.requests.length, 2)
+  assert.equal(env.requests[0].sessionId, 'p1')
+  assert.equal(env.requests[1].sessionId, undefined)
+  assert.ok(env.requests[1].messages[0].content[0].text.length <= env.requests[0].messages[0].content[0].text.length)
+  const notes = (await env.rt.diagnostics.entries()).filter(entry => String(entry.code).startsWith('SIDE_REQUEST'))
+  assert.ok(notes.some(entry => entry.code === 'SIDE_REQUEST'))
 })
 
 test('the digest an advisor reads is bounded to the latest turns', async (t) => {

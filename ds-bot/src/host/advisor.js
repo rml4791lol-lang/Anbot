@@ -16,6 +16,7 @@ import { readSessionEvents } from './star-events.js'
 import { digestOf, placeOf } from '../shared/star-model.js'
 import { traceOf } from '../shared/star-trace.js'
 import { ADVISOR_ADOPTED_RECORD, ADVISOR_OPINION_RECORD, ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
+import { fitSideRequest, routeIsHeld, sideRequestOverflow } from './self-repair.js'
 import { splitRef } from './text.js'
 import { ADVISOR_SYSTEM } from './advisor-prompt.js'
 import { ADVISOR_DELIVERIES, ADVISOR_TRIGGERS, ADVISOR_SCOPES, advisorConfig, advisorEffective, advisorTarget, dayKey, normalizeAdvisor } from './advisor-config.js'
@@ -177,7 +178,14 @@ async function routeOf(rt, bot) {
   if (bot === undefined) return undefined
   const own = bot.model ?? bot.appliedModel
   const direct = splitRef(own)
-  if (direct !== undefined) return rt.isLocalAgentRef?.(own) === true ? undefined : direct
+  const held = routeIsHeld(rt.state?.routeHolds, own)
+  if (direct !== undefined && !held) return rt.isLocalAgentRef?.(own) === true ? undefined : direct
+  if (held && typeof rt.catalog === 'function') {
+    const entries = await rt.catalog().catch(() => [])
+    const picked = rt.fallbackRoute?.(entries, { avoid: own, now: Date.now() })
+    const route = splitRef(picked)
+    if (route !== undefined && rt.isLocalAgentRef?.(picked) !== true) return route
+  }
   let fallback
   try { fallback = await rt.defaultBotModel?.() } catch { fallback = undefined }
   const route = splitRef(fallback)
@@ -195,27 +203,64 @@ function systemFor(bot) {
 // One documented model call outside every agent loop. Thinking shares the output budget
 // with the answer, so the call takes the route's own budget and asks for the least
 // reasoning the model offers. The opinion is bounded after it is parsed.
+async function askOnce(rt, callOptions) {
+  return rt.assembleLlm ? rt.assembleLlm(callOptions) : assembleLlmStream(rt.ctx, callOptions, { backoff: rt.config?.llmRetryBackoff })
+}
+
 async function askModel(rt, { route, system, prompt, signal, sessionId }) {
   const info = await rt.ctx.llm.resolveModelInfo(route.provider, route.model).catch(() => undefined)
   const efforts = info?.reasoning?.efforts ?? []
   const effort = efforts.some(entry => entry.id === 'off') ? 'off' : efforts.at(0)?.id
-  const plain = [{ role: 'user', content: [{ type: 'text', text: prompt }] }]
+  const windowTokens = info?.context?.contextWindow
+  const fitted = fitSideRequest({ system, prompt, windowTokens })
+  if (fitted.shrunk) {
+    rt.noteFailure?.({
+      level: 'warn', source: 'advisor', code: 'SIDE_REQUEST_SHRUNK', sessionId,
+      text: `The advisor request was about ${fitted.before} tokens against a ${windowTokens ?? 'unknown'} token window, so it was cut to about ${fitted.estimated}.`,
+    })
+  }
+  const plain = [{ role: 'user', content: [{ type: 'text', text: fitted.prompt }] }]
   const messages = rt.tagUsage?.(plain, { sessionId, kind: 'advisor' }) ?? plain
   const callOptions = {
     provider: route.provider,
     model: route.model,
     ...(effort === undefined ? {} : { reasoningEffort: effort }),
     ...(info?.defaultMaxTokens === undefined ? {} : { maxTokens: info.defaultMaxTokens }),
-    system,
+    system: fitted.system,
     messages,
     tools: [],
     purpose: 'advisor',
     signal,
     ...(sessionId === undefined ? {} : { sessionId }),
   }
-  const assembler = await (rt.assembleLlm ? rt.assembleLlm(callOptions) : assembleLlmStream(rt.ctx, callOptions, { backoff: rt.config?.llmRetryBackoff }))
+  let assembler
+  try {
+    assembler = await askOnce(rt, callOptions)
+  } catch (error) {
+    if (!sideRequestOverflow(error)) throw error
+    assembler = undefined
+  }
+  if (assembler === undefined || (assembler.finish?.kind === 'error' && sideRequestOverflow(assembler.finish.failure))) {
+    const tiny = fitSideRequest({ system: fitted.system, prompt: fitted.prompt, windowTokens: 8_000 })
+    rt.noteFailure?.({
+      level: 'warn', source: 'advisor', code: 'SIDE_REQUEST', sessionId,
+      text: 'The advisor request did not fit the window, so it was sent again, smaller and without the session attached.',
+    })
+    const retryMessages = [{ role: 'user', content: [{ type: 'text', text: tiny.prompt }] }]
+    try {
+      assembler = await askOnce(rt, { ...callOptions, sessionId: undefined, system: tiny.system, messages: rt.tagUsage?.(retryMessages, { sessionId, kind: 'advisor' }) ?? retryMessages })
+    } catch (error) {
+      rt.noteFailure?.({ level: 'error', source: 'advisor', code: 'SIDE_REQUEST_DROPPED', sessionId, text: `The advisor request was dropped: ${error?.message ?? error}` })
+      throw error
+    }
+  }
   const finish = assembler.finish
-  if (finish.kind === 'error' || finish.kind === 'aborted') throw new Error(finish.failure?.message ?? 'The advisor did not answer')
+  if (finish.kind === 'error' || finish.kind === 'aborted') {
+    if (sideRequestOverflow(finish.failure)) {
+      rt.noteFailure?.({ level: 'error', source: 'advisor', code: 'SIDE_REQUEST_DROPPED', sessionId, text: `The advisor request was dropped: ${finish.failure?.message ?? 'it did not fit the window'}` })
+    }
+    throw new Error(finish.failure?.message ?? 'The advisor did not answer')
+  }
   const text = assembler.blocks().filter(block => block.type === 'text').map(block => block.text).join('\n').trim()
   return { text, tokens: usageTokens(assembler.usage) }
 }

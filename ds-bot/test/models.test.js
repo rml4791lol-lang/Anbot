@@ -61,6 +61,15 @@ test('a model is named by its ref, or by an id or name only one provider serves'
   await assert.rejects(rt.resolveModel('kimi'), /not available\. Available models: deepseek\/deepseek-v4\.1-flash/)
 })
 
+test('a route held for quota is skipped until a working route can answer', async () => {
+  const rt = runtime({ provider: 'ollama', model: 'kimi-k3' })
+  const until = Date.now() + 60_000
+  rt.routeHeldUntil = ref => (ref === 'deepseek/deepseek-v4-pro' ? until : undefined)
+  rt.fallbackRoute = (entries, { avoid }) => entries.find(entry => entry.ref !== avoid && entry.needsKey !== true && !String(entry.ref).startsWith('local'))?.ref
+  assert.equal(await rt.desiredModel({ model: 'deepseek/deepseek-v4-pro', appliedModel: 'ollama/kimi-k3' }), 'deepseek/deepseek-v4.1-flash')
+  assert.equal(await rt.desiredModel({ model: 'deepseek/deepseek-v4.1-flash' }), 'deepseek/deepseek-v4.1-flash')
+})
+
 test('a Bot runs on its own model, else the one it last ran on, else the default', async () => {
   const rt = runtime({ provider: 'ollama', model: 'kimi-k3' })
   assert.equal(await rt.desiredModel({ model: 'deepseek/deepseek-v4-pro', appliedModel: 'ollama/kimi-k3' }), 'deepseek/deepseek-v4-pro')
