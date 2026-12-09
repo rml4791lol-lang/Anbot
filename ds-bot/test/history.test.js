@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { termQuery } from '../src/features/search/host/chat-index.js'
-import { canonicalHeadings, cardText, historyEntry, questionReply, readReply, replyText, viewCardText } from '../src/host/parts.js'
+import { canonicalHeadings, cardText, historyEntry, questionReply, readReply, replyText, viewCardText } from '../src/features/checkpoints/host/parts.js'
 import { VIEW_BYTE_LIMIT, viewBytes } from 'deep-view/core'
 
 test('cardText shows a question card as the user saw it', () => {

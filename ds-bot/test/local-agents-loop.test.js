@@ -16,7 +16,7 @@ import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agent
 import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
 import { output } from '../src/host/tools.js'
 import { install as installLocalAgents } from '../src/features/local-agents/host/local-agents/index.js'
-import { install as installParts } from '../src/host/parts.js'
+import { install as installParts } from '../src/features/checkpoints/host/parts.js'
 
 const FIXTURE = fileURLToPath(new URL('./fixtures/fake-acp.mjs', import.meta.url))
 const TEAM = ['message_bot', 'approve_agent_action']

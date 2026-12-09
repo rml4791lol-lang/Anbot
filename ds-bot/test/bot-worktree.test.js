@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { gitRepository, linkedWorktree, observeGitWorktreeStatus, probeBotWorktree } from '../src/features/details/host/bot-worktree.js'
-import { checkpointWorktree, materializeCheckpoint, snapshotWorktree } from '../src/host/bot-checkpoint.js'
-import { createWorktreeHold } from '../src/host/worktree-hold.js'
+import { checkpointWorktree, materializeCheckpoint, snapshotWorktree } from '../src/features/checkpoints/host/bot-checkpoint.js'
+import { createWorktreeHold } from '../src/features/checkpoints/host/worktree-hold.js'
 
 test('Git and DSH independently prove worktree creation, attachment, and only the active turn start', async (t) => {
   const fixture = mkdtempSync(join(tmpdir(), 'anbot-worktree-probe-'))

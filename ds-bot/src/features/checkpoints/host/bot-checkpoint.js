@@ -4,7 +4,7 @@ import { lstat, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
-import { SOURCE_KIND } from './constants.js'
+import { SOURCE_KIND } from '../../../host/constants.js'
 
 const execute = promisify(execFile)
 const cleanGitEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_/iu.test(name)))
@@ -12,7 +12,7 @@ const cleanGitEnv = () => Object.fromEntries(Object.entries(process.env).filter(
 const refused = message => Object.assign(new Error(message), { code: 'bot/refused' })
 const hasLineBreak = value => value.includes('\0') || value.includes('\r') || value.includes('\n')
 
-/** @returns {Readonly<import('./harness-contracts.js').TaskRef>} */
+/** @returns {Readonly<import('../../../host/harness-contracts.js').TaskRef>} */
 export function normalizeTaskRef(value) {
   const taskId = value?.taskId
   const attemptId = value?.attemptId

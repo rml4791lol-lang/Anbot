@@ -11,7 +11,7 @@ import TokenMeter from '@deepseek-ai/dsh-token-meter'
 import { createRuntime } from '../index.js'
 import { fakeAttachments, fakeContext } from './fake-ctx.js'
 import { install as installTurns } from '../src/host/turns.js'
-import { install as installParts } from '../src/host/parts.js'
+import { install as installParts } from '../src/features/checkpoints/host/parts.js'
 import { HANDOFF_ACK, SOURCE_KIND } from '../src/host/constants.js'
 import { estimateTokens } from '../src/host/text.js'
 

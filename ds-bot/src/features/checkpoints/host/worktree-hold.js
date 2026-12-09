@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { linkedWorktree } from '../features/details/host/bot-worktree.js'
-import { within } from '../features/files/host/folders.js'
-import { pidAlive } from './home-lock.js'
+import { linkedWorktree } from '../../details/host/bot-worktree.js'
+import { within } from '../../files/host/folders.js'
+import { pidAlive } from '../../../host/home-lock.js'
 import { checkCheckpointWorktree, checkpointTaskRef, checkpointWorktree, discardCheckpointRef, discardCheckpointWorktree, materializeCheckpoint, normalizeTaskRef, sameTaskRef, snapshotWorktree } from './bot-checkpoint.js'
 import { createCheckpointSession } from './checkpoint-session.js'
-import { readTaskLedger } from './task-ledger.js'
+import { readTaskLedger } from '../../../host/task-ledger.js'
 
 const refused = message => Object.assign(new Error(message), { code: 'bot/refused' })
 const STOP_TIMEOUT_MS = 15_000
@@ -195,7 +195,7 @@ export function createWorktreeHold(rt) {
     return current.some(hold => within(real, hold.root))
   }
 
-  /** @returns {Promise<import('./harness-contracts.js').PairedCheckpoint>} */
+  /** @returns {Promise<import('../../../host/harness-contracts.js').PairedCheckpoint>} */
   async function checkpoint(botId) {
     const bot = rt.botOf(botId)
     if (!bot || changing.has(botId) || rt.botDeleting?.(botId)) throw refused('The Bot workspace is unavailable or already changing hands.')

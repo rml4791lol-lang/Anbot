@@ -331,7 +331,7 @@ const WATCH_ATTEMPTS = 20
 // well within WATCH_ATTEMPTS without stalling a script for half a minute.
 const WATCH_DELAY_MAX_MS = 500
 const SHUTDOWN_EVENT = 'shutdown'
-// One history page is 60 events on the server (EARLIER_PAGE in src/host/parts.js).
+// One history page is 60 events on the server (EARLIER_PAGE in src/features/checkpoints/host/parts.js).
 const HISTORY_PAGE = 60
 
 // Follows GET /v1/runs/{id}/events to the end. A dropped connection, a failed read or a

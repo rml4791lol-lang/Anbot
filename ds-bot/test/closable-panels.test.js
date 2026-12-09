@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { applyClosePlan, armClosablePanels, closePlan, closeReviewTab, resetClosablePanels, reviewTabId } from '../src/client/closable-panels.js'
+import { applyClosePlan, armClosablePanels, closePlan, closeReviewTab, resetClosablePanels, reviewTabId } from '../src/features/checkpoints/client/closable-panels.js'
 
 const { JSDOM } = createRequire(join(dirname(fileURLToPath(import.meta.url)), '../dev/harness/package.json'))('jsdom')
 

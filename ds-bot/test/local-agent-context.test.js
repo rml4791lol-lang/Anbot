@@ -16,7 +16,7 @@ import { AcpEngine, modelsFromProbe, usageOf } from '../src/features/local-agent
 import { ClaudeEngine } from '../src/features/local-agents/host/local-agents/claude.js'
 import { ENGINES } from '../src/features/local-agents/host/local-agents/engines.js'
 import { CodexEngine } from '../src/features/local-agents/host/local-agents/codex.js'
-import { install as partsInstall } from '../src/host/parts.js'
+import { install as partsInstall } from '../src/features/checkpoints/host/parts.js'
 import { runStatsOf } from '../src/client/text.js'
 import { fakeContext } from './fake-ctx.js'
 

@@ -12,7 +12,7 @@ import { toolDefs as refsTools } from '../src/host/browser/refs.js'
 import { toolDefs as scriptTools } from '../src/host/browser/script.js'
 import { runTask, toolDefs as taskTools } from '../src/host/browser/task.js'
 import { REPLY_KIND } from '../src/host/constants.js'
-import { handoffReply, historyEntry, install as installParts, readReply, replyText } from '../src/host/parts.js'
+import { handoffReply, historyEntry, install as installParts, readReply, replyText } from '../src/features/checkpoints/host/parts.js'
 import { fakeContext } from './fake-ctx.js'
 
 const TEAM = {

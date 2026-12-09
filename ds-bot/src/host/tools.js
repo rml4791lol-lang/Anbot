@@ -22,7 +22,7 @@ import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { plainToolSchema } from './tool-schema.js'
 import { PROFESSIONAL_ASK_REFUSAL, PROFESSIONAL_VIEW_REFUSAL, deliverToUserRefusal } from '../features/ownership/host/professional-bot.js'
 import { install as installLeadExecution, leadExecutionRefusal, leadMayCall } from './lead-execution.js'
-import { viewCardText } from './parts.js'
+import { viewCardText } from '../features/checkpoints/host/parts.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
 import { BUILTIN_PACKS, install as installBuiltinPacks } from './builtin-packs.js'
 

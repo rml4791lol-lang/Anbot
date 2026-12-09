@@ -8,7 +8,7 @@ import { createRuntime } from '../index.js'
 import { normalizeView, VIEW_BYTE_LIMIT, viewBytes } from 'deep-view/core'
 import { goalProvider } from '../src/host/goal-skills.js'
 import { ISSUES_URL } from '../src/host/diagnostics.js'
-import { replyText } from '../src/host/parts.js'
+import { replyText } from '../src/features/checkpoints/host/parts.js'
 import { fakeContext } from './fake-ctx.js'
 
 let rt

@@ -53,7 +53,7 @@ test('v4 index rebuilds to v5 so previously indexed scheduled reminders become s
     { seq: 1, time: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'Nightly build is green.' }] } } },
   ]
   const dispose = []
-  const { historyEntry } = await import('../src/host/parts.js')
+  const { historyEntry } = await import('../src/features/checkpoints/host/parts.js')
   const rt = {
     home,
     ctx: {

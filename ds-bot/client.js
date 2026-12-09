@@ -32101,7 +32101,7 @@ var LAYERED_REPLY_CSS = `.bt-fence-stock .md-code-block{display:none}
 .bt-msg:has(.bt-fence)>.bt-msg-line{width:100%}
 .bt-msg:has(.bt-fence)>.bt-msg-line>.bt-bubble{flex:1 1 auto;min-width:0}`;
 
-// src/client/changes-card.js
+// src/features/checkpoints/client/changes-card.js
 var import_react6 = require("react");
 var NAMES = 3;
 function ChangesCard({ changes, actions }) {
@@ -88716,7 +88716,7 @@ function createSwitchWindow(settle) {
   };
 }
 
-// src/client/closable-panels.js
+// src/features/checkpoints/client/closable-panels.js
 var REVIEW = "[data-changes-review]";
 var TODO2 = '[data-testid="todo-panel"]';
 var FLOAT = "[data-dockkit-float]";

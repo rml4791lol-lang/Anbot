@@ -1,7 +1,7 @@
 // A group opens the Bot's conversation and its recorded turn in DSH's review tab.
 import { createElement as h } from 'react'
-import { DiffIcon } from './icons.js'
-import { t } from './i18n.js'
+import { DiffIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
 
 // The names a row shows before it counts the rest. Three fits one line at the width a
 // group bubble has, even in the flat layout.
