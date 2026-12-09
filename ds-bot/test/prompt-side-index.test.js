@@ -19,7 +19,7 @@ import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
 import { install as installMemory } from '../src/host/memory.js'
 import { install as installPrompt } from '../src/host/prompt.js'
 import { install as installSide } from '../src/host/side.js'
-import { install as installThinking } from '../src/host/thinking.js'
+import { install as installThinking } from '../src/features/reply-view/host/thinking.js'
 import { install as installTimeContext } from '../src/host/time-context.js'
 import { fakeContext } from './fake-ctx.js'
 

@@ -32077,7 +32077,7 @@ function actionReading(text3) {
   return picked.length > 0 ? picked.join(" · ") : said2 !== "" ? said2 : head4[1];
 }
 
-// src/client/layered-reply.js
+// src/features/reply-view/client/layered-reply.js
 var import_react5 = require("react");
 function DshUiFence({ code: code2, streaming, children }) {
   const read = (0, import_react5.useMemo)(() => dshUiRead(code2, { streaming }), [code2, streaming]);
@@ -32698,7 +32698,7 @@ body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-island::before{disp
 @media (prefers-reduced-motion:reduce){.bt-island,.bt-pill-swap>*,.bt-goal-segs i,.bt-goal-chev svg{transition:none!important}.bt-goal-panel,.bt-apv-panel{animation:none}}
 `;
 
-// src/client/tool-activity.js
+// src/features/reply-view/client/tool-activity.js
 function teamActivityOf(name, arg, findBot, self) {
   const target = (field) => findBot(arg(field));
   switch (name) {
@@ -44832,7 +44832,7 @@ var PROPOSE_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-prop-more-caret,.bt-prop-part,.bt-prop-more{transition:none}.bt-prop-more-detail{animation:none}}
 `;
 
-// src/client/turn-reasoning.js
+// src/features/reply-view/client/turn-reasoning.js
 function turnReasoning(steps, current2) {
   const members = steps.length ? steps : [current2];
   if (members.findLast((step) => stepReasoning(step) !== "")?.step !== current2.step) return "";
@@ -51807,7 +51807,7 @@ body[data-ds-dark-theme] .bt-btask-btn.is-danger:hover:not(:disabled){background
 @media (prefers-reduced-motion:reduce){.bt-task-bar,.bt-task-panel{animation:none!important}}
 `;
 
-// src/client/chat-flow.js
+// src/features/reply-view/client/chat-flow.js
 var import_react53 = require("react");
 var mountMissed = false;
 var runningSlot = null;
@@ -52464,7 +52464,7 @@ ${stopped[0].trim()}` : cut(full2);
   return trace;
 }
 
-// src/client/status-model.js
+// src/features/reply-view/client/status-model.js
 var KIND = { read: "look", search: "look", find: "look", open: "look", edit: "change", write: "change" };
 var SAY = {
   think: ["Thinking it through", "Thinking it over", "Turning it over"],
@@ -52865,7 +52865,7 @@ function StarCluster2({ stars = [] }) {
   );
 }
 
-// src/client/status-bar.js
+// src/features/reply-view/client/status-bar.js
 var import_react55 = require("react");
 var import_react_dom6 = require("react-dom");
 var GATHER_MS = 250;
@@ -76983,7 +76983,7 @@ function fileMentionSource(ctx, sessionId) {
   };
 }
 
-// src/client/turn-error.js
+// src/features/reply-view/client/turn-error.js
 var import_react112 = require("react");
 var OFFICIAL = "deepseek-official";
 var ACCOUNT = "deepseek-account";

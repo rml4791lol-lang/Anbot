@@ -1,5 +1,5 @@
 import { createElement as h, Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { PanelMarkdown } from './layered-reply.js'
+import { PanelMarkdown } from '../features/reply-view/client/layered-reply.js'
 import { BotMark, colorOf } from './mark.js'
 import { inkText } from './inks.js'
 import { Elapsed } from './cells.js'

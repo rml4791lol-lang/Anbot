@@ -5,9 +5,9 @@
 // never shows its fence marker or raw JSON. Once the renderer has drawn the card, the
 // text steps aside (the stylesheet below).
 import { createElement as h, useMemo } from 'react'
-import { MarkdownText } from './dsh-primitives.js'
-import { mdLabels } from './i18n.js'
-import { dshUiMarkdown, dshUiReadable, dshUiRead } from '../shared/dsh-ui-text.js'
+import { MarkdownText } from '../../../client/dsh-primitives.js'
+import { mdLabels } from '../../../client/i18n.js'
+import { dshUiMarkdown, dshUiReadable, dshUiRead } from '../../../shared/dsh-ui-text.js'
 
 // `children` is the code block the flow would draw. A fence layer's root sets no margin:
 // the fence's own box in the flow spaces it.

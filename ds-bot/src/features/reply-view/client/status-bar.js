@@ -4,16 +4,16 @@
 // the approved prototype (星轨等待). The words come from status-model.js, which reads the turn's
 // own session events: nothing here calls a model, and no row says more than an event does.
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useFeature, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from '../../../client/features.js'
 import { createPortal } from 'react-dom'
-import { BotMark, RoomAvatar, toolState } from './mark.js'
-import { DownloadIcon, PencilIcon, PersonIcon, PlugIcon, SearchIcon, TerminalIcon, TextIcon } from './icons.js'
-import { t } from './i18n.js'
-import { SPRING_SHAPE, reducedMotion } from './motion.js'
-import { isHiddenTurn } from './text.js'
+import { BotMark, RoomAvatar, toolState } from '../../../client/mark.js'
+import { DownloadIcon, PencilIcon, PersonIcon, PlugIcon, SearchIcon, TerminalIcon, TextIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
+import { SPRING_SHAPE, reducedMotion } from '../../../client/motion.js'
+import { isHiddenTurn } from '../../../client/text.js'
 import { SAY, STATUS_TEXT, doingPhraseOf, lineOf, mmss, pick, summaryOf, toolKindOf, turnStatusOf } from './status-model.js'
-import { durableEventOf } from '../shared/star-trace.js'
-import { STAR_CLUSTER_CSS, SparkIcon, StarCluster } from './star-cluster.js'
+import { durableEventOf } from '../../../shared/star-trace.js'
+import { STAR_CLUSTER_CSS, SparkIcon, StarCluster } from '../../../client/star-cluster.js'
 import { useRunningHost } from './chat-flow.js'
 
 // The rows gather for this long before the card closes (the prototype's 250ms). A finished turn

@@ -1,11 +1,11 @@
 import { createElement as h, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { currentPart, isHiddenTurn } from './text.js'
-import { CheckIcon, CopyIcon } from './icons.js'
-import { ModelKeyCard, manageModels, useEfforts } from './model-menu.js'
-import { isLocalRoute } from './agent-routes.js'
-import { knownFailure } from './diagnostics.js'
-import { hostText, t } from './i18n.js'
-import { useRosterPick } from './memo.js'
+import { currentPart, isHiddenTurn } from '../../../client/text.js'
+import { CheckIcon, CopyIcon } from '../../../client/icons.js'
+import { ModelKeyCard, manageModels, useEfforts } from '../../../client/model-menu.js'
+import { isLocalRoute } from '../../../client/agent-routes.js'
+import { knownFailure } from '../../../client/diagnostics.js'
+import { hostText, t } from '../../../client/i18n.js'
+import { useRosterPick } from '../../../client/memo.js'
 
 // -------------------------------------------------------------------------
 // A failed turn in a Bot's chat: what went wrong and what the user can do about it,

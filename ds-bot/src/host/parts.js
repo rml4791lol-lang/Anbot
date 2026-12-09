@@ -25,7 +25,7 @@ import { CHECKPOINT_PROMPT, STEWARD_SYSTEM, checkpointCount, checkpointTail, che
 import { observeContextBudget } from '../features/details/host/bot-context-view.js'
 import { RESUME_DELAY_MS } from './resume.js'
 import { clip, createClock, escapeRegExp, estimateTokens, reminderPrompts, splitRef, textOf } from './text.js'
-import { pageThinkingMs } from './thinking.js'
+import { pageThinkingMs } from '../features/reply-view/host/thinking.js'
 import { evidenceRowsOf } from './work-report.js'
 import { viaOf } from '../shared/im-platforms.js'
 import { ownChatSessions, lostSession, pushThreadPart, successorOfMovedPart, threadCurrent, threadCurrentOfPart, threadOf, threadOfPart } from './threads.js'

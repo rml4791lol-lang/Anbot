@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DICTIONARY } from '../src/client/i18n.js'
-import { SAY, STATUS_TEXT, SUMMARY, doingPhraseOf, durationOf, mmss, pick, summaryOf, turnStatusOf } from '../src/client/status-model.js'
+import { SAY, STATUS_TEXT, SUMMARY, doingPhraseOf, durationOf, mmss, pick, summaryOf, turnStatusOf } from '../src/features/reply-view/client/status-model.js'
 
 // The status bar reads the session events the star map reads (star-trace.js), so the
 // fixtures have the shapes a real DSH Session writes, as read off the test bench.

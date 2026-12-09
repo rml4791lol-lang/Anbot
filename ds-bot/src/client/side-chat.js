@@ -3,7 +3,7 @@
 // the chat's earlier finished pairs to the model.
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { call } from './api.js'
-import { PanelMarkdown } from './layered-reply.js'
+import { PanelMarkdown } from '../features/reply-view/client/layered-reply.js'
 import { hostText, mdLabels, t } from './i18n.js'
 import { failureText } from './btw.js'
 import { ArrowUpIcon } from './icons.js'

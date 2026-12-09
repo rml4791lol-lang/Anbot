@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { afterEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { installLocale } from '../src/client/i18n.js'
-import { SAY } from '../src/client/status-model.js'
+import { SAY } from '../src/features/reply-view/client/status-model.js'
 import { checks } from '../scripts/style-debt.mjs'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -25,7 +25,7 @@ const sense = { reduce: false }
 dom.window.matchMedia = query => ({ matches: /reduced-motion/.test(query) ? sense.reduce : false, media: query, addEventListener() {}, removeEventListener() {} })
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { STATUS_BAR_CSS, StatusBar, StatusLine, anchorOf, placeSeat, turnEventsOf } = await import('../src/client/status-bar.js')
+const { STATUS_BAR_CSS, StatusBar, StatusLine, anchorOf, placeSeat, turnEventsOf } = await import('../src/features/reply-view/client/status-bar.js')
 
 // ----------
 // The session's events, in the shapes a real DSH Session writes (as read off the test bench).

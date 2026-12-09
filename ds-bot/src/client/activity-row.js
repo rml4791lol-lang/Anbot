@@ -6,8 +6,8 @@ import { MoveIcon } from './icons.js'
 import { reducedEffects, reducedMotion } from './motion.js'
 import { hostText, t } from './i18n.js'
 import { OrbMark, WorkStatus, statsOf, workMetricsOf, workOrbOf, workStatusOf } from './work-status.js'
-import { useRunningHost } from './chat-flow.js'
-import { StatusBar } from './status-bar.js'
+import { useRunningHost } from '../features/reply-view/client/chat-flow.js'
+import { StatusBar } from '../features/reply-view/client/status-bar.js'
 
 // -------------------------------------------------------------------------
 // The activity row: the Bot's mark and a shimmering phrase at the transcript
@@ -42,7 +42,7 @@ export const freshInputAt = (submissions, steeredAt) => Math.max(0, steeredAt ??
   ...(submissions ?? []).filter(sub => sub.placement !== 'queued').map(sub => sub.time))
 
 // chat-flow.js finds the shell's chat column, for this row and for the status bar alike.
-export { findHost, releaseHost } from './chat-flow.js'
+export { findHost, releaseHost } from '../features/reply-view/client/chat-flow.js'
 
 function useRowEntrances(replacing) {
   const check = useRef(replacing)
