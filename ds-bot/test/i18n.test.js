@@ -7,7 +7,7 @@ import { DSH_KO, HOST_ERRORS_KO } from '../src/client/locales/ko.js'
 import { DSH_ES, HOST_ERRORS_ES } from '../src/client/locales/es.js'
 import { DSH_FR, HOST_ERRORS_FR } from '../src/client/locales/fr.js'
 import { DSH_DE, HOST_ERRORS_DE } from '../src/client/locales/de.js'
-import { PROPOSAL_PARTS } from '../src/host/proposals.js'
+import { PROPOSAL_PARTS } from '../src/features/proposals/host/proposals.js'
 
 function fakeLocale(initial = 'zh') {
   let active = initial

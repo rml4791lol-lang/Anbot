@@ -3,13 +3,13 @@
 // and agrees or forgets it. The card is drawn from the record the host keeps
 // (`roster.proposals`), so a revision, a taken name or the outcome show at once.
 import { createElement as h, useRef, useState } from 'react'
-import { BotAvatar } from './mark.js'
-import { ChevronRightIcon } from './icons.js'
-import { isLocalRoute } from '../features/local-agents/client/agent-routes.js'
-import { useMorph } from './motion.js'
-import { t } from './i18n.js'
-import { contentText, toolArgs } from './text.js'
-import { CellEmpty } from './cell-empty.js'
+import { BotAvatar } from '../../../client/mark.js'
+import { ChevronRightIcon } from '../../../client/icons.js'
+import { isLocalRoute } from '../../local-agents/client/agent-routes.js'
+import { useMorph } from '../../../client/motion.js'
+import { t } from '../../../client/i18n.js'
+import { contentText, toolArgs } from '../../../client/text.js'
+import { CellEmpty } from '../../../client/cell-empty.js'
 
 const lines = value => (Array.isArray(value) ? value.join('\n') : String(value ?? ''))
 const firstLine = value => lines(value).split('\n')[0] ?? ''

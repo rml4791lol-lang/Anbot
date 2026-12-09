@@ -44604,7 +44604,7 @@ var CONNECTOR_CSS = `
 .dv-q-textarea{field-sizing:content;min-height:66px;max-height:240px;overflow-y:auto;line-height:22px}
 `;
 
-// src/client/proposal-card.js
+// src/features/proposals/client/proposal-card.js
 var import_react39 = require("react");
 var lines2 = (value) => Array.isArray(value) ? value.join("\n") : String(value ?? "");
 var firstLine = (value) => lines2(value).split("\n")[0] ?? "";

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { PROPOSALS_MAX, isNewBot } from '../src/host/proposals.js'
+import { PROPOSALS_MAX, isNewBot } from '../src/features/proposals/host/proposals.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 
