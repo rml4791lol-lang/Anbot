@@ -39561,7 +39561,7 @@ var AGENT_CARDS_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-loading-spin{animation-duration:2s}}
 `;
 
-// src/client/folder-menu.js
+// src/features/files/client/folder-menu.js
 var import_react26 = require("react");
 var import_react_dom2 = require("react-dom");
 var folderName = (path3) => String(path3).replace(/[\\/]+$/, "").split(/[\\/]/).pop() || String(path3);
@@ -69765,7 +69765,7 @@ function MemoryLibraryPanel(props) {
   return useFeature("anbot:memory") ? (0, import_react92.createElement)(MemoryLibraryPanelInner, props) : (0, import_react92.createElement)(FeatureOff, { name: "记忆" });
 }
 
-// src/client/files-page.js
+// src/features/files/client/files-page.js
 var import_react93 = require("react");
 var partsOf = (path3) => String(path3).split(/[/\\]/u).filter((part) => part !== "");
 function placesOf(info) {

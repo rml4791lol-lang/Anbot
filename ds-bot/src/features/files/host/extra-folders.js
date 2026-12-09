@@ -5,7 +5,7 @@
 // the approval itself. The paths of a shell command cannot be read reliably, so a shell
 // command still asks the user.
 import { within } from './folders.js'
-import { unquote } from './text.js'
+import { unquote } from '../../../host/text.js'
 
 // Older DSH releases have no public patch parser; those calls keep the user's approval.
 const { parsePatch } = await import('@deepseek-ai/dsh-fs-patch').catch(() => ({}))

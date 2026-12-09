@@ -7,7 +7,7 @@
 // team writes them.
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { replaceFile } from './files.js'
+import { replaceFile } from '../features/files/host/files.js'
 import { assembleLlmStream } from './models.js'
 import { clip, textOf } from './text.js'
 

@@ -2,11 +2,11 @@
 // there, else a Bot works in its own folder, else in the team workspace. A Session's
 // folder is fixed when it is made, so a change moves the conversation on to a fresh
 // part (parts.js).
-import { ownChatSessions } from './threads.js'
+import { ownChatSessions } from '../../../host/threads.js'
 import { mkdir, realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
-import { unquote } from './text.js'
+import { unquote } from '../../../host/text.js'
 
 const PICK_TIMEOUT_MS = 10 * 60_000
 

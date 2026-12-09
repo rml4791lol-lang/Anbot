@@ -3,9 +3,9 @@
 // host can name one. The layout is the prototype's FilesTool
 // (docs/design/desktop-prototype/src/tools.js).
 import { createElement as h, useState } from 'react'
-import { useFeature, FeatureOff } from './features.js'
-import { ChevronDownIcon, ChevronRightIcon, FolderIcon } from './icons.js'
-import { t } from './i18n.js'
+import { useFeature, FeatureOff } from '../../../client/features.js'
+import { ChevronDownIcon, ChevronRightIcon, FolderIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
 
 const partsOf = path => String(path).split(/[/\\]/u).filter(part => part !== '')
 

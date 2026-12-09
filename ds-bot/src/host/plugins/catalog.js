@@ -6,7 +6,7 @@ import { request as httpsRequest } from 'node:https'
 import { accessSync, constants, statSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import { dirname, posix, win32 } from 'node:path'
-import { replaceFile } from '../files.js'
+import { replaceFile } from '../../features/files/host/files.js'
 import { BUNDLED_PLUGIN_CATALOG, defaultRegistryUrl } from './registry-url.js'
 import { PLUGIN_CATEGORIES } from './sdk.js'
 

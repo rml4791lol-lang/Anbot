@@ -11,7 +11,7 @@ import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from '../f
 import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.js'
 import { cleanBudget } from './workflow-budget.js'
 import { ownedPresetId } from './bot-presets.js'
-import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
+import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from '../features/files/host/bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
 import { BOT_CATEGORIES, DIRECT_CAP, directCountOf, directStateOfBot } from '../shared/left-column.js'
 import { botLibrary, botLibraryEntry, isBuiltinPresetId } from '../shared/bot-library.js'

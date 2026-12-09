@@ -8,7 +8,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { access, mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { replaceFile } from './files.js'
+import { replaceFile } from '../features/files/host/files.js'
 import { looksLikeKey, looksSecret, writtenIn } from '../features/memory/host/memory.js'
 import { validateCapabilityName } from './capabilities.js'
 

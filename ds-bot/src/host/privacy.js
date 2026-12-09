@@ -4,7 +4,7 @@
 // a shell can still reach any file the account can (see docs/plans).
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { manualDirectory } from './manual-skills.js'
-import { within } from './folders.js'
+import { within } from '../features/files/host/folders.js'
 import { unquote } from './text.js'
 import { openSessions, retiredTaskSessionIds } from './threads.js'
 
