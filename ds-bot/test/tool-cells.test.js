@@ -11,7 +11,7 @@ const { outputFiles } = await build({
     contents: [
       "export { ToolCell, TriggerCell, callTree, CellEmpty, Bubbles } from './src/client/cells.js'",
       "export { stackReplies } from './src/shared/group-replies.js'",
-      "export { QuestionDock, SettledQuestion } from './src/client/questions.js'",
+      "export { QuestionDock, SettledQuestion } from './src/features/questions/client/questions.js'",
       "export { SecretDock } from './src/features/secrets/client/secret-card.js'",
       "export { countCards } from './src/client/sources.js'",
       "export { ViewMenuList, WidgetView, WidgetDock, SettledView, AnsweredView, ClosedView } from './src/client/widget-cell.js'",

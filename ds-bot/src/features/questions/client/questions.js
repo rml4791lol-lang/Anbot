@@ -1,12 +1,12 @@
 import { createElement as h, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { ChevronDownIcon, CloseIcon, CheckIcon } from './icons.js'
-import { CellEmpty } from './cell-empty.js'
-import { sendsOnEnter } from './enter-key.js'
-import { t } from './i18n.js'
-import { useDockHold } from './card-hold.js'
+import { ChevronDownIcon, CloseIcon, CheckIcon } from '../../../client/icons.js'
+import { CellEmpty } from '../../../client/cell-empty.js'
+import { sendsOnEnter } from '../../../client/enter-key.js'
+import { t } from '../../../client/i18n.js'
+import { useDockHold } from '../../../client/card-hold.js'
 import { blockingQuestionId } from './question-draft.js'
-import { SPRING_SHAPE, reducedEffects, reducedMotion, useMorph } from './motion.js'
-import { createSource, heldCardKey } from './sources.js'
+import { SPRING_SHAPE, reducedEffects, reducedMotion, useMorph } from '../../../client/motion.js'
+import { createSource, heldCardKey } from '../../../client/sources.js'
 
 // -------------------------------------------------------------------------
 // Question cards. `ask_user` cards sit in the transcript and never block the Bot;

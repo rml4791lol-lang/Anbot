@@ -1,5 +1,5 @@
 import { createElement as h, useLayoutEffect, useRef, useState } from 'react'
-import { t } from './i18n.js'
+import { t } from '../../../client/i18n.js'
 
 export function AnswerQuestionLink({ turn }) {
   const anchor = useRef(null)

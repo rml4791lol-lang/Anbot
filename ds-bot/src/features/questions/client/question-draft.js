@@ -1,6 +1,6 @@
-import { chatOfSession } from './draft-keep.js'
-import { createSource } from './sources.js'
-import { STORAGE } from './storage.js'
+import { chatOfSession } from '../../../client/draft-keep.js'
+import { createSource } from '../../../client/sources.js'
+import { STORAGE } from '../../../client/storage.js'
 
 // -------------------------------------------------------------------------
 // Unsubmitted custom text from an interrupted question card moves back into

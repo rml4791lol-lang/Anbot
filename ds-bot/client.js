@@ -32836,7 +32836,7 @@ function useDockHold(sessionId, kind, requestId, actions, inline) {
   };
 }
 
-// src/client/question-draft.js
+// src/features/questions/client/question-draft.js
 var SEPARATOR = "\n\n";
 var normalizePieces = (value) => {
   const list3 = Array.isArray(value) ? value : [value];
@@ -33105,7 +33105,7 @@ function createQuestionDrafts({ storage = globalThis.localStorage, storageKey = 
   };
 }
 
-// src/client/questions.js
+// src/features/questions/client/questions.js
 var import_react11 = require("react");
 var keyLetter = (index) => String.fromCharCode(65 + index);
 var optionsOf = (question) => (question?.options ?? []).map((option2) => typeof option2 === "string" ? { label: option2 } : option2);
@@ -49264,7 +49264,7 @@ var isNoWorkStatusText = (text3) => {
   return normalized !== "" && normalized.length <= IDLE_TEXT_MAX && NO_WORK_BODY.test(normalized);
 };
 
-// src/client/answer-question-link.js
+// src/features/questions/client/answer-question-link.js
 var import_react49 = require("react");
 function AnswerQuestionLink({ turn }) {
   const anchor = (0, import_react49.useRef)(null);

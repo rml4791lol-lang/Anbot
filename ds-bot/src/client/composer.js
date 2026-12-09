@@ -9,7 +9,7 @@ import { insertComposerNewline, sendsOnEnter } from './enter-key.js'
 import { emptyAccelQueueKey, enterSteers, steerable } from './enter-steer.js'
 import { chatOfSession, flushDrafts, keepDraft, takeDraft } from './draft-keep.js'
 import { lruGet, lruSet } from './memo.js'
-import { mergeRescuedDraft, readRescuedForChat } from './question-draft.js'
+import { mergeRescuedDraft, readRescuedForChat } from '../features/questions/client/question-draft.js'
 
 // -------------------------------------------------------------------------
 // Composer: dictation mic and the voice-chat button. The shell's send
