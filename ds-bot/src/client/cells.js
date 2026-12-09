@@ -913,7 +913,7 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
         return h(WorkflowAskCard, { ask: source.role === 'hole' ? source.workflowHole : source.workflowQuestion, sessionId, actions })
       }
       // A request carried on keeps its role, but its message line was shown already.
-      if (source.role === 'resume' || source.resumed === true) return h('div', { className: 'bt-event' }, t('Picked up its work after a restart'))
+      if (source.role === 'resume' || source.resumed === true) return h('div', { className: 'bt-event' }, '程序重新打开后，接着做之前没做完的事')
       if (source.role === 'retry' || source.retried === true) return h('div', { className: 'bt-event' }, t('Asked to make the tool call it wrote as text'))
       // The repair card's Retry: the user's message is not sent again, nor is the note to the Bot.
       if (source.role === 'continue') return h('div', { className: 'bt-event' }, t('Went on after the failed turn'))
@@ -1490,7 +1490,15 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
     }
     case 'answer_work': {
       if (done && call.isError) return h('div', { className: 'bt-event' }, t("Couldn't answer work"))
-      return h('div', { className: 'bt-event' }, t('Answered teammate'))
+      // Who answered whom (t213/t214): the chat's own Bot answered the Bot that asked.
+      // The result reads "Answered <name> on work #W…"; the work number stays hidden.
+      const answered = /^Answered (.+?) on work\b/.exec(done ? contentText(call.content) : '')
+      const whom = answered ? (findBot(answered[1])?.name ?? answered[1]) : ''
+      const who = self?.name ?? ''
+      const line = who !== '' && whom !== '' ? `${who} 回复了${whom}`
+        : whom !== '' ? `回复了${whom}`
+          : who !== '' ? `${who} 回复了问它的 Bot` : t('Answered teammate')
+      return h('div', { className: 'bt-event' }, line)
     }
     case 'stop_bot': {
       const target = findBot(arg('bot')) ?? { name: arg('bot') ?? '…', color: 'gray' }

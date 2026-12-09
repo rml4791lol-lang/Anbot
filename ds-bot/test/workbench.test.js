@@ -282,13 +282,9 @@ test('the workbench and module panels fetch, refresh on toggle, and unmount with
       root.render(React.createElement(Panel, { useRoster, actions }))
       await Promise.resolve()
     })
-    // t195/t202/t203: 「我的事项」 in the Bunny workbench style, fed by the host's
-    // matters view (hand-offs and Anbot's problem list), not by bot.tasks.
-    assert.match(container.textContent, /My matters/)
-    assert.match(container.textContent, /Anbot 项目· 0/)
-    assert.match(container.textContent, /暂无动态/)
-    assert.equal(container.querySelector('.bt-matters-row'), null)
-    await React.act(async () => { container.querySelector('.bt-matters-modules').click() })
+    // t212: 「我的事项」 moved to Chief's right panel; the 工作台 page is the modules.
+    assert.match(container.textContent, /Workbench/)
+    assert.doesNotMatch(container.textContent, /My matters/)
     const siteCard = () => [...container.querySelectorAll('.bt-wb-card')].find(card => card.querySelector('h2')?.textContent === 'Sites')
     assert.ok(siteCard())
     await React.act(async () => { siteCard().querySelector('.bt-send').click(); await Promise.resolve() })

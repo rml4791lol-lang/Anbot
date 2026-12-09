@@ -11,7 +11,6 @@ import { t } from './i18n.js'
 import { KnowledgeView } from './knowledge.js'
 import { SitesView } from './sites-page.js'
 import { MemoryLibraryPanel } from './memory-library.js'
-import { MattersView } from './matters.js'
 import { FilesView } from './files-page.js'
 import { DeskView } from './desk-page.js'
 
@@ -220,13 +219,14 @@ function ModuleCard({ module, onOpen, onToggle }) {
           : h('button', { type: 'button', className: 'bt-send bt-soft-sm', onClick: () => onToggle(module, true) }, t('Turn on'))))
 }
 
-export function WorkbenchView({ modules, onOpen, onToggle }) {
+export function WorkbenchView({ modules, onOpen, onToggle, onPlugins }) {
   const on = modules.filter(module => module.on)
   const off = modules.filter(module => !module.on && module.plugin !== null)
   const rest = modules.filter(module => module.plugin === null)
   return h('div', { className: 'bt-wb' },
     h('header', { className: 'bt-page-head' },
       h('h1', null, t('Workbench')),
+      onPlugins ? h('button', { type: 'button', className: 'bt-matters-modules bt-wb-plugins', onClick: onPlugins }, t('Plugins')) : null,
       h('span', { className: 'bt-page-sum' }, rest.length === 0
         ? t('{on} on · {off} can be turned on', { on: on.length, off: off.length })
         : t('{on} on · {off} can be turned on · {rest} not available yet', { on: on.length, off: off.length, rest: rest.length }))),
@@ -284,7 +284,6 @@ export function WorkbenchPanel({ useRoster, actions }) {
   const readRoster = useRoster ?? (() => null)
   const roster = readRoster(value => value)
   const [modules, setModules] = useModules(actions, roster?.ready)
-  const [showModules, setShowModules] = useState(false)
   const onToggle = async (module, on) => {
     try {
       const next = await actions.setModule(module.id, { on })
@@ -293,15 +292,13 @@ export function WorkbenchPanel({ useRoster, actions }) {
       actions.reportError?.(error)
     }
   }
-  if (!showModules) return h(MattersView, { roster, actions, onModules: () => setShowModules(true) })
-  return h(Fragment, null,
-    h('div', { className: 'bt-matters-backbar' },
-      h('button', { type: 'button', className: 'bt-matters-back', onClick: () => setShowModules(false) }, t('My matters'))),
-    modules === null ? null : h(WorkbenchView, {
-      modules,
-      onOpen: module => { if (MODULE_PAGE_IDS.includes(module.id)) actions.selectPanel(`module:${module.id}`) },
-      onToggle,
-    }))
+  // 「我的事项」 lives in Chief's right panel (t212); the 工作台 page is the modules.
+  return modules === null ? null : h(WorkbenchView, {
+    modules,
+    onOpen: module => { if (MODULE_PAGE_IDS.includes(module.id)) actions.selectPanel(`module:${module.id}`) },
+    onToggle,
+    onPlugins: typeof actions.openPlugins === 'function' ? () => actions.openPlugins() : undefined,
+  })
 }
 
 // One module's page as a page of the main area. Its tool is the plugin's own view; the

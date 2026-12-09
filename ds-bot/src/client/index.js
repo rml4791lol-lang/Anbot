@@ -14,6 +14,7 @@ import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
 import { DEX_CSS, DexView } from './dex-view.js'
 import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
 import { MATTERS_CSS } from './matters.js'
+import { RightMatters, RightMattersTitle, RIGHT_MATTERS_CSS, installMattersLock } from './right-matters.js'
 import { KNOWLEDGE_CSS } from './knowledge.js'
 import { FILES_CSS } from './files-page.js'
 import { DESK_CSS } from './desk-page.js'
@@ -1608,6 +1609,7 @@ export function apply(ctx) {
     [DEX_CSS, 'dex'],
     [WORKBENCH_CSS, 'workbench'],
     [MATTERS_CSS, 'matters'],
+    [RIGHT_MATTERS_CSS, 'right-matters'],
     [KNOWLEDGE_CSS, 'knowledge'],
     [FILES_CSS, 'files'],
     [DESK_CSS, 'desk'],
@@ -1718,6 +1720,7 @@ export function apply(ctx) {
     () => { shellSheets += 1; return () => { shellSheets -= 1 } },
     ...SHELL_SHEETS.map(([text, tag]) => () => installCompiledStyles(text, tag)),
     () => installFrameWatch(frame),
+    () => installMattersLock(),
     () => installFrameSync(),
     () => installTheme(),
     () => shadow('sidebar.workspaces', { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar),
@@ -1725,6 +1728,11 @@ export function apply(ctx) {
     () => installLeadPanels(),
     () => installBotPanels(),
     () => installSkillLedgerPanels({ ctx, roster, face }),
+    // 「我的事项」 replaces the right column's guide body for Chief only (t212). The chain
+    // selector always elects us; the component itself falls back to a small guide for
+    // the other Bots. The guide tab stays, so it cannot be closed while it is alone.
+    () => shadow('sidebar.right.tab.guide', { priority: BOT_PRIORITY, inject: face, select: () => ({}) }, RightMatters),
+    () => shadow('sidebar.right.pane.tab.title', { key: '@deepseek-ai/dsh-client-ui-sidebar-right/guide', priority: BOT_PRIORITY, inject: face }, RightMattersTitle),
     () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
     () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
     () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),

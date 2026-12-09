@@ -145,10 +145,10 @@ test('indexed approvals match the reference on seeded randomized snapshots', () 
   }
 })
 
-test('only top Anbot may raise a system notification; a 负责人 or a professional Bot never does (t189u)', () => {
+test('Anbot and a 负责人 may raise a system notification; a professional Bot never does (t189, t214)', () => {
   const roster = { mainBotId: 'anbot', mainBotIds: ['anbot', 'lead'] }
   assert.equal(mayNotify(roster, { id: 'anbot', group: false }), true)
-  assert.equal(mayNotify(roster, { id: 'lead', group: false }), false)
+  assert.equal(mayNotify(roster, { id: 'lead', group: false }), true)
   assert.equal(mayNotify(roster, { id: 'research', group: false }), false)
   // A group chat keeps its own rule in notifyKind (questions only).
   assert.equal(mayNotify(roster, { id: 'room', group: true }), true)

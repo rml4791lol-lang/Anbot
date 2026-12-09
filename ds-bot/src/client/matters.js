@@ -38,8 +38,11 @@ function Folded({ label, count, children }) {
     open ? children : null)
 }
 
-export function MattersView({ roster, actions, onModules }) {
+export function MattersView({ roster, actions, onModules, place = 'page' }) {
   const [data, setData] = useState(null)
+  const [query, setQuery] = useState('')
+  const [searching, setSearching] = useState(false)
+  const [allFiles, setAllFiles] = useState(false)
   const revision = roster?.revision
   useEffect(() => {
     let stop = false
@@ -51,40 +54,53 @@ export function MattersView({ roster, actions, onModules }) {
     const timer = typeof globalThis.setInterval === 'function' ? globalThis.setInterval(load, 5000) : null
     return () => { stop = true; if (timer !== null) globalThis.clearInterval(timer) }
   }, [revision])
-  const cards = data?.cards ?? []
+  const q = query.trim().toLowerCase()
+  const hit = (...parts) => q === '' || parts.some(part => String(part ?? '').toLowerCase().includes(q))
+  const cards = (data?.cards ?? []).filter(card => hit(card.title, card.sentence))
   const active = cards.filter(card => !card.ended)
   const ended = cards.filter(card => card.ended)
-  const files = data?.files ?? []
-  const problems = data?.problems ?? []
+  const files = (data?.files ?? []).filter(file => hit(file.name))
+  const problems = (data?.problems ?? []).filter(item => hit(item.plain ?? item.title))
   const problemsOpen = problems.filter(item => !item.done)
   const problemsDone = problems.filter(item => item.done)
-  return h('div', { className: 'bt-matters bt-my' },
-    h('header', { className: 'bt-matters-head' },
+  const shownFiles = allFiles ? files : files.slice(0, 3)
+  const right = place === 'right'
+  const search = h('button', { type: 'button', className: 'bt-my-icon', 'aria-label': '搜索', 'aria-pressed': searching, onClick: () => { setSearching(value => !value); if (searching) setQuery('') } },
+    h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+      h('circle', { cx: 7, cy: 7, r: 4.5, stroke: 'currentColor', strokeWidth: 1.4 }),
+      h('path', { d: 'M10.5 10.5L14 14', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' })))
+  const head = right
+    ? h('header', { className: 'bt-matters-head bt-my-right-head' },
+      h('span', { className: 'bt-my-head-tools' }, search))
+    : h('header', { className: 'bt-matters-head' },
       h('h1', null, t('My matters')),
-      h('button', { type: 'button', className: 'bt-matters-modules', onClick: onModules }, t('Modules')),
+      search,
+      onModules ? h('button', { type: 'button', className: 'bt-matters-modules', onClick: onModules }, t('Modules')) : null,
       typeof actions?.openPlugins === 'function'
         ? h('button', { type: 'button', className: 'bt-matters-modules', onClick: () => actions.openPlugins() }, t('Plugins'))
-        : null),
+        : null)
+  return h('div', { className: 'bt-matters bt-my' + (right ? ' bt-my-right' : ''), 'data-place': place },
+    head,
+    searching ? h('input', { className: 'bt-my-search', type: 'search', value: query, placeholder: '搜索事项、资料、问题', autoFocus: true, onChange: event => setQuery(event.target.value) }) : null,
     h('section', { className: 'bt-my-group' },
       h(GroupHead, { label: 'Anbot 项目', count: active.length }),
       active.length === 0
         ? h('p', { className: 'bt-my-quiet' }, '暂无动态')
         : active.map(card => h(Card, { key: card.id, title: card.title, sentence: card.sentence, at: card.at }))),
     files.length === 0 ? null : h('section', { className: 'bt-my-group' },
-      h(GroupHead, { label: '资料', count: files.length }),
-      h('div', { className: 'bt-my-thumbs' }, files.map(file => h(Thumb, { key: file.path, file })))),
+      h('div', { className: 'bt-my-group-row' },
+        h(GroupHead, { label: '资料', count: files.length }),
+        files.length > 3 ? h('button', { type: 'button', className: 'bt-my-all', onClick: () => setAllFiles(value => !value) }, allFiles ? '收起' : '全部') : null),
+      h('div', { className: 'bt-my-thumbs' }, shownFiles.map(file => h(Thumb, { key: file.path, file })))),
     ended.length === 0 ? null : h(Folded, { label: '已结束', count: ended.length },
       h('div', { className: 'bt-my-cards' }, ended.map(card => h(Card, { key: card.id, title: card.title, sentence: card.sentence, at: card.at, done: true })))),
     problems.length === 0 ? null : h('section', { className: 'bt-my-group' },
       h(GroupHead, { label: 'Anbot 问题清单', count: problemsOpen.length }),
-      h('ol', { className: 'bt-my-problems' }, problemsOpen.map(item => h('li', { key: item.id, className: 'bt-my-problem' },
-        h('span', { className: 'bt-my-problem-no' }, item.id),
-        h('span', { className: 'bt-my-problem-title' }, item.title),
-        h('span', { className: 'bt-my-problem-status' }, item.status)))),
+      h('ul', { className: 'bt-my-problems' }, problemsOpen.map(item => h('li', { key: item.id, className: 'bt-my-problem' },
+        h('span', { className: 'bt-my-problem-title' }, item.plain ?? item.title)))),
       problemsDone.length === 0 ? null : h(Folded, { label: '已解决', count: problemsDone.length },
-        h('ol', { className: 'bt-my-problems' }, problemsDone.map(item => h('li', { key: item.id, className: 'bt-my-problem', 'data-done': 'true' },
-          h('span', { className: 'bt-my-problem-no' }, item.id),
-          h('span', { className: 'bt-my-problem-title' }, item.title)))))))
+        h('ul', { className: 'bt-my-problems' }, problemsDone.map(item => h('li', { key: item.id, className: 'bt-my-problem', 'data-done': 'true' },
+          h('span', { className: 'bt-my-problem-title' }, item.plain ?? item.title)))))))
 }
 
 export const MATTERS_CSS = `
@@ -109,9 +125,18 @@ export const MATTERS_CSS = `
 .bt-my-folded{margin-top:16px}
 .bt-my-fold{display:flex;align-items:center;gap:6px;padding:4px 0;border:0;background:transparent;color:var(--bt-ink-2);font:inherit;font-size:13px;cursor:pointer}
 .bt-my-problems{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
-.bt-my-problem{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 8px;padding:10px 12px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-my-problem{display:block;padding:10px 12px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
 .bt-my-problem-no{grid-row:span 2;color:var(--bt-ink-3);font-size:12px;line-height:20px}
 .bt-my-problem-title{font-size:13px;line-height:20px;color:var(--bt-ink)}
 .bt-my-problem-status{grid-column:2;font-size:12px;line-height:17px;color:var(--bt-ink-3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bt-my-problem[data-done] .bt-my-problem-title{color:var(--bt-ink-2)}
+.bt-my-head-tools{margin-left:auto;display:flex;gap:4px}
+.bt-my-right-head{min-height:0;justify-content:flex-end}
+.bt-my-icon{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink-2);cursor:pointer}
+.bt-my-icon:hover,.bt-my-icon[aria-pressed=true]{background:var(--bt-card)}
+.bt-my-search{width:100%;box-sizing:border-box;margin:6px 0 0;padding:6px 10px;border-radius:8px;border:0;box-shadow:inset 0 0 0 .5px var(--bt-line);background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:13px}
+.bt-my-group-row{display:flex;align-items:baseline;justify-content:space-between}
+.bt-my-all{border:0;background:transparent;color:var(--bt-ink-3);font:inherit;font-size:12px;cursor:pointer}
+.bt-my-right{padding:4px 12px 16px;overflow:auto;height:100%;box-sizing:border-box}
+.bt-my-right .bt-matters-head h1{font-size:15px}
 `

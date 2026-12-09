@@ -45,6 +45,35 @@ function statusSentence(work, names, children) {
   return (doing !== '' ? doing + '在做' : '进行中') + (from !== '' ? '，做完交回 ' + from : '')
 }
 
+// One plain sentence a person reads for a problem-list row (t212): no checklist
+// number, no t/D/#W ids, no commit ids, no screenshot names.
+function plainProblem(title, status) {
+  const strip = value => String(value ?? '')
+    .replace(/[（(][^（）()]*(?:\b(?:t\d{2,4}|D-\d+)|#W\d+)\b[^（）()]*[)）]/g, '')
+    .replace(/(?:\b(?:t\d{2,4}|D-\d+)|#W\d+)\b/g, '')
+    .replace(/\b[0-9a-f]{9,40}\b/g, '')
+    .replace(/\b[\w-]+\.png\b/g, '')
+    .replace(/[（(]\s*[)）]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([，。；：、）)])/g, '$1')
+    .replace(/([（(])\s+/g, '$1')
+    .trim()
+  let name = strip(title).replace(/[。．.]$/, '')
+  const st = strip(status)
+  let state
+  if (/要改回/.test(st)) state = '之前理解错了，要改回'
+  else if (/未全部/.test(st)) state = '还没全部改完'
+  else if (/未核对/.test(st)) state = /代码已改/.test(st) ? '代码改好了，还没在屏幕上核对' : '还没核对'
+  else if (/已修好|跑通|已核对|看到已|屏幕已核对/.test(st)) state = '已修好，屏幕上核对过'
+  else if (/未开始/.test(st)) state = '还没开始'
+  else if (/新加/.test(st)) state = '新加的，还没开始'
+  else if (/只定了做法/.test(st)) state = '只定了做法，还没做'
+  else if (/^未设/.test(st)) state = '还没设置'
+  else if (/^未/.test(st)) state = '还没做'
+  else state = st.split(/[。；;]/)[0]
+  return state ? name + '：' + state : name
+}
+
 function parseProblemList(markdown) {
   const items = []
   let section = ''
@@ -56,7 +85,7 @@ function parseProblemList(markdown) {
     const title = row[2].trim()
     const status = row[3].trim()
     const done = /已修好|跑通|已核对|看到已|屏幕已核对/.test(status) && !/未核对|未全部|要改回/.test(status)
-    items.push({ id: row[1], section, title, status: clean(status), done })
+    items.push({ id: row[1], section, title, status: clean(status), done, plain: plainProblem(title, status) })
   }
   return items
 }
