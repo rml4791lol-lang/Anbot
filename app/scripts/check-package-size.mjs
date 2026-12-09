@@ -8,7 +8,7 @@
 // The ceiling is PACKAGE_SIZE_RATIO of the cap: 448 MiB of 512 MiB, which leaves 64 MiB under the
 // cap. The v0.0.7 zips measured 481,435,024 bytes (mac-arm64) and 498,251,534 bytes (mac-x64)
 // before the payload was trimmed, and 410,031,339 and 427,187,775 bytes after it, so this ceiling
-// sits about 42 MiB above today's packages and still fails one that grows back towards the cap.
+// sits about 41 MiB above the larger one and still fails one that grows back towards the cap.
 //
 // scripts/check-update-size.mjs is the other half, in the release job: it compares the finished
 // zips with the cap of each published version before anything is attached.
