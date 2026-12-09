@@ -15,7 +15,7 @@ import { createGateway } from './gateway.js'
 import { install as installMail } from './mail/index.js'
 import { CONNECTOR_IDS } from '../capabilities.js'
 import { output } from '../tools.js'
-import { ISSUES_REPOSITORY } from '../diagnostics.js'
+import { ISSUES_REPOSITORY } from '../../features/feedback/host/diagnostics.js'
 
 export const GITHUB_SECRET = 'GITHUB_TOKEN'
 const MCP_CLIENT = '@deepseek-ai/dsh-mcp-client'

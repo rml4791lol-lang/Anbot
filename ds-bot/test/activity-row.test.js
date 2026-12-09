@@ -16,7 +16,7 @@ const { outputFiles } = await build({
   stdin: {
     contents: [
       "export { findHost, releaseHost, rowVisible, freshInputAt } from './src/features/team-board/client/activity-row.js'",
-      "export { clientErrors } from './src/client/diagnostics.js'",
+      "export { clientErrors } from './src/features/feedback/client/diagnostics.js'",
     ].join('\n'),
     resolveDir: PLUGIN,
   },

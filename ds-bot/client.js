@@ -26541,7 +26541,7 @@ function mdLabels() {
   return labels;
 }
 
-// src/client/diagnostics.js
+// src/features/feedback/client/diagnostics.js
 var MAX = 30;
 var REPEAT_MS = 5 * 60 * 1e3;
 var entries = [];
@@ -63231,7 +63231,7 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row6, initialFil
   );
 }
 
-// src/client/feedback.js
+// src/features/feedback/client/feedback.js
 var import_react74 = require("react");
 var FeedbackIcon = () => (0, import_react74.createElement)(
   "svg",

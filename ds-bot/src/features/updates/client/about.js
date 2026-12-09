@@ -2,7 +2,7 @@
 // the repository. The sidebar's cloud button shows the same update state.
 import { createElement as h, useEffect, useState } from 'react'
 import { GitHubMark } from '../../../client/connector-marks.js'
-import { whenText } from '../../../client/feedback.js'
+import { whenText } from '../../feedback/client/feedback.js'
 import { dateLocale, hostText, t } from '../../../client/i18n.js'
 import { CompassIcon, StarLineIcon } from '../../../client/icons.js'
 import { SPRING_POP } from '../../../client/motion.js'

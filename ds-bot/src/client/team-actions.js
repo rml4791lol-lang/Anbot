@@ -1,5 +1,5 @@
 import { countCards, heldCardKey } from './sources.js'
-import { noteClientError } from './diagnostics.js'
+import { noteClientError } from '../features/feedback/client/diagnostics.js'
 import { chatOfSession } from './draft-keep.js'
 
 // The actions every window that draws the Bot views shares: dialogs and panels (the `ui`

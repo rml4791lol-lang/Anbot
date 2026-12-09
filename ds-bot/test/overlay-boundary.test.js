@@ -139,7 +139,7 @@ const bundleCode = await loadBundle(`
   export { SettingsShell } from './src/client/settings-shell.js'
   export { teamActions } from './src/client/team-actions.js'
   export { createSource, EMPTY_ROSTER } from './src/client/sources.js'
-  export { clientErrors, clearClientErrors } from './src/client/diagnostics.js'
+  export { clientErrors, clearClientErrors } from './src/features/feedback/client/diagnostics.js'
 `)
 
 function loadModule(react, { consoleError = () => {} } = {}) {

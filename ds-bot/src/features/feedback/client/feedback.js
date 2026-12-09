@@ -3,10 +3,10 @@
 // fail away from any form (menus, the palette).
 import { createElement as h, useEffect, useState } from 'react'
 import { clearClientErrors, clientErrors, clientFacts, failureLabel, issueUrl, WHAT_MAX } from './diagnostics.js'
-import { dateLocale, t } from './i18n.js'
-import { CloseIcon } from './icons.js'
-import { SPRING_SHAPE } from './motion.js'
-import { reserveWindow } from './open-window.js'
+import { dateLocale, t } from '../../../client/i18n.js'
+import { CloseIcon } from '../../../client/icons.js'
+import { SPRING_SHAPE } from '../../../client/motion.js'
+import { reserveWindow } from '../../../client/open-window.js'
 
 export const FeedbackIcon = () => h('svg', { width: 15, height: 15, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
   h('path', { d: 'M4 4.5h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H9l-3.5 3v-3H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z' }), h('path', { d: 'M10 7v2.6M10 11.4h.01' }))

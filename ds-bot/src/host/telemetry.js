@@ -9,7 +9,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { botVersion, dshVersion } from './diagnostics.js'
+import { botVersion, dshVersion } from '../features/feedback/host/diagnostics.js'
 
 // The receiver in `telemetry/`. Its own prefix on the Relay host: `/v1/*` there belongs
 // to new-api, so Caddy's `handle_path /anbot-tel/*` strips this prefix and the service

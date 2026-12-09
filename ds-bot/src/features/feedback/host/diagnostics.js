@@ -93,7 +93,7 @@ export function reportMarkdown({ facts, client = {}, entries = [], clientEntries
 
 export const botVersion = () => {
   try {
-    return JSON.parse(readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8')).version
+    return JSON.parse(readFileSync(fileURLToPath(new URL('../../../../package.json', import.meta.url)), 'utf8')).version
   } catch {
     return undefined
   }

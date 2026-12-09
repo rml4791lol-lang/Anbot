@@ -19,7 +19,7 @@ import { WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell } from '../f
 import { AppAccessCall, ComputerCallRow, ComputerHandoffCall } from '../features/computer/client/computer.js'
 import { mdLabels, t } from './i18n.js'
 import { call } from './api.js'
-import { failureLabel } from './diagnostics.js'
+import { failureLabel } from '../features/feedback/client/diagnostics.js'
 import { turnReasoning, thinkingStep, opensReply, stepActivity } from '../features/reply-view/client/turn-reasoning.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
 import { ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'

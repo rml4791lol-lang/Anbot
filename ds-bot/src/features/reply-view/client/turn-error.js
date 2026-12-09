@@ -3,7 +3,7 @@ import { currentPart, isHiddenTurn } from '../../../client/text.js'
 import { CheckIcon, CopyIcon } from '../../../client/icons.js'
 import { ModelKeyCard, manageModels, useEfforts } from '../../../client/model-menu.js'
 import { isLocalRoute } from '../../local-agents/client/agent-routes.js'
-import { knownFailure } from '../../../client/diagnostics.js'
+import { knownFailure } from '../../feedback/client/diagnostics.js'
 import { hostText, t } from '../../../client/i18n.js'
 import { useRosterPick } from '../../../client/memo.js'
 

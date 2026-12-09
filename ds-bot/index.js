@@ -2,7 +2,7 @@
 // Every Bot is one root Session; the roster, rooms, and the bot-to-bot exchange log live
 // in one JSON file under DSH_HOME so they survive restarts without new Session event types.
 import { join } from 'node:path'
-import * as diagnostics from './src/host/diagnostics.js'
+import * as diagnostics from './src/features/feedback/host/diagnostics.js'
 import * as store from './src/host/store.js'
 import * as skillLedger from './src/features/skills/host/skill-ledger.js'
 import * as trustedFolders from './src/features/files/host/trusted-folders.js'
@@ -95,7 +95,7 @@ import * as externalApi from './src/features/api/host/api/index.js'
 import * as officeSkills from './src/host/office-skills.js'
 import * as goalSkills from './src/host/goal-skills.js'
 import * as maintenanceSkills from './src/host/maintenance-skills.js'
-import * as issueReport from './src/host/issue-report.js'
+import * as issueReport from './src/features/feedback/host/issue-report.js'
 import * as manualSkills from './src/host/manual-skills.js'
 import * as overviewSkills from './src/host/overview-skills.js'
 import * as localAgents from './src/features/local-agents/host/local-agents/index.js'

@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { checkShownView } from 'deep-view/core'
 import { cleanText, ISSUES_REPOSITORY, ISSUES_URL } from './diagnostics.js'
-import { output } from './tools.js'
+import { output } from '../../../host/tools.js'
 
 export const PUBLISH_ISSUE = 'publish_ds_bot_issue'
 const DRAFT_TTL = 10 * 60_000
