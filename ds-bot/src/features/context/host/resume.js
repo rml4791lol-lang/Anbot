@@ -13,12 +13,12 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, renameSync } from 'node:fs'
 import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { HISTORY_TIMEOUT_MS, isWorkTool, MESSAGE_INLINE_MAX, SOURCE_KIND, STEER_CUT } from './constants.js'
-import { replaceFile } from '../features/files/host/files.js'
-import { stripOwnName } from '../features/team/host/groups.js'
-import { answerSender, cutOffText, failureLine, turnFailure } from './turns.js'
-import { textOf } from './text.js'
-import { isActiveTask, ownChatSessions, threadCurrentOfPart, threadOfPart } from './threads.js'
+import { HISTORY_TIMEOUT_MS, isWorkTool, MESSAGE_INLINE_MAX, SOURCE_KIND, STEER_CUT } from '../../../host/constants.js'
+import { replaceFile } from '../../files/host/files.js'
+import { stripOwnName } from '../../team/host/groups.js'
+import { answerSender, cutOffText, failureLine, turnFailure } from '../../../host/turns.js'
+import { textOf } from '../../../host/text.js'
+import { isActiveTask, ownChatSessions, threadCurrentOfPart, threadOfPart } from '../../../host/threads.js'
 
 // Long enough for DSH to finish opening its workspaces after a start.
 export const RESUME_DELAY_MS = 3000

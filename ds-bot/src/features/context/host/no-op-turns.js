@@ -2,8 +2,8 @@
 // Reading the session log is the only way to correct turns recorded before the
 // live turn filter existed; the result is persisted in the same exchange-turn
 // index the client already uses to hide Bot-to-Bot traffic.
-import { textOf } from './text.js'
-import { isAcknowledgementOnlyText } from '../shared/idle-text.js'
+import { textOf } from '../../../host/text.js'
+import { isAcknowledgementOnlyText } from '../../../shared/idle-text.js'
 
 const turnOf = (event, current) => {
   const turn = event?.data?.turn

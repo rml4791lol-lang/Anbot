@@ -13,7 +13,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { createRuntime } from '../index.js'
 import { parseReview } from '../src/features/memory/host/memory-entries.js'
 import { historyEntry, install as installParts } from '../src/features/checkpoints/host/parts.js'
-import { checkpointText, selectRetainedRange } from '../src/host/steward.js'
+import { checkpointText, selectRetainedRange } from '../src/features/context/host/steward.js'
 import { output } from '../src/host/tools.js'
 import { fakeContext } from './fake-ctx.js'
 

@@ -13,7 +13,7 @@ import { sameConversation, corruptSession, lostChatError, threadCurrentOfPart } 
 import { viaOf } from '../shared/im-platforms.js'
 import { isAcknowledgementOnlyText } from '../shared/idle-text.js'
 import { reminderText } from '../features/schedules/host/schedules.js'
-import { classifyInternalNoOpTurns } from './no-op-turns.js'
+import { classifyInternalNoOpTurns } from '../features/context/host/no-op-turns.js'
 import { usageChunk } from '../features/usage/host/usage.js'
 
 // A turn that has produced no Session event for this long is shown as possibly

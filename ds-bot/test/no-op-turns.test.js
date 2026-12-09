@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { classifyInternalNoOpTurns } from '../src/host/no-op-turns.js'
+import { classifyInternalNoOpTurns } from '../src/features/context/host/no-op-turns.js'
 
 const start = (turn = 1) => ({ type: 'turn/start', data: { turn } })
 const user = (kind = 'schedule', turn) => ({ type: 'user/message', data: { ...(turn === undefined ? {} : { turn }), source: { kind } } })

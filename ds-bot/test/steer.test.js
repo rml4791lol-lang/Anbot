@@ -15,7 +15,7 @@ import * as toolPwsh from '@deepseek-ai/dsh-tool-pwsh'
 import ToolRuntime, { TOOL_ABORTED } from '@deepseek-ai/dsh-tools'
 import { createRuntime } from '../index.js'
 import { install as installSteer } from '../src/features/composer/host/steer.js'
-import { turnOf } from '../src/host/resume.js'
+import { turnOf } from '../src/features/context/host/resume.js'
 import { fakeContext } from './fake-ctx.js'
 import { SOURCE_KIND, STEER_CUT } from '../src/host/constants.js'
 
