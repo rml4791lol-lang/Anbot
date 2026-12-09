@@ -12,7 +12,7 @@ import {
   materializeCheckpoint,
   snapshotWorktree,
 } from '../src/host/bot-checkpoint.js'
-import { linkedWorktree } from '../src/host/bot-worktree.js'
+import { linkedWorktree } from '../src/features/details/host/bot-worktree.js'
 import { createCheckpointSession } from '../src/host/checkpoint-session.js'
 import { createWorktreeHold } from '../src/host/worktree-hold.js'
 import { installTaskLog } from '../src/host/task-ledger.js'

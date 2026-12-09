@@ -3,7 +3,7 @@ import test from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { Session } from '@deepseek-ai/dsh-session'
 import TokenMeter from '@deepseek-ai/dsh-token-meter'
-import { observeContextBudget } from '../src/host/bot-context-view.js'
+import { observeContextBudget } from '../src/features/details/host/bot-context-view.js'
 
 const route = { provider: 'deepseek', model: 'flash', maxTokens: 2000 }
 function session() {

@@ -11,7 +11,7 @@ import {
   prepareBotProjectWorkspace,
   releaseBotProjectWorkspace,
 } from '../src/host/bot-project-workspace.js'
-import { linkedWorktree } from '../src/host/bot-worktree.js'
+import { linkedWorktree } from '../src/features/details/host/bot-worktree.js'
 import { install as installExtraFolders } from '../src/host/extra-folders.js'
 import { install as installFolders } from '../src/host/folders.js'
 import { install as installRoster } from '../src/host/roster.js'

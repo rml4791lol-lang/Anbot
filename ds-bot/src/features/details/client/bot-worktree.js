@@ -1,6 +1,6 @@
 import { createElement as h, useEffect, useState } from 'react'
-import { call } from './api.js'
-import { t, hostText } from './i18n.js'
+import { call } from '../../../client/api.js'
+import { t, hostText } from '../../../client/i18n.js'
 
 const STATES = { created: 'Worktree found', 'session-ready': 'Session ready', 'turn-started': 'Turn started' }
 

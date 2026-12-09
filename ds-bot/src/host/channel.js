@@ -18,8 +18,8 @@ import { buildTaskDetail, redactCredentialText, taskSessionIds } from './task-de
 import { redactDeep } from './secrets.js'
 import { createBotSpecAccess } from './bot-spec.js'
 import { ACCOUNT_UNSET } from './account.js'
-import { observeGitWorktreeStatus, probeBotWorktree } from './bot-worktree.js'
-import { observeBotRuntime } from './bot-runtime-view.js'
+import { observeGitWorktreeStatus, probeBotWorktree } from '../features/details/host/bot-worktree.js'
+import { observeBotRuntime } from '../features/details/host/bot-runtime-view.js'
 import { createWorktreeHold } from './worktree-hold.js'
 import { BACKGROUND_AFTER_MAX_SEC, COLORS, EXTRA_COLORS, ROUTE } from './constants.js'
 

@@ -79436,7 +79436,7 @@ var TASK_CSS = `
 .bt-task-history .bt-task{opacity:.85}
 `;
 
-// src/client/bot-xray.js
+// src/features/details/client/bot-xray.js
 var import_react121 = require("react");
 var IN_PROGRESS = /* @__PURE__ */ new Set(["preparing", "running", "cancelling"]);
 var LABELS3 = { preparing: "Preparing", running: "Running", cancelling: "Cancelling", interrupted: "Interrupted", completed: "Completed", cancelled: "Cancelled", error: "Failed" };
@@ -79504,7 +79504,7 @@ function BotXRay({ botId, sessionId, readOnly }) {
   );
 }
 
-// src/client/bot-spec-editor.js
+// src/features/details/client/bot-spec-editor.js
 var import_react122 = require("react");
 var EMPTY6 = { revision: null, objective: "", checklist: "" };
 function BotSpecEditor({ botId, sessionId, readOnly }) {
@@ -79569,7 +79569,7 @@ function BotSpecEditor({ botId, sessionId, readOnly }) {
   );
 }
 
-// src/client/bot-contract-editor.js
+// src/features/details/client/bot-contract-editor.js
 var import_react123 = require("react");
 var FIELDS = [
   ["domain", "Domain"],
@@ -79630,7 +79630,7 @@ var BOT_CONTRACT_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-contract-chevron{transition:none}}
 `;
 
-// src/client/bot-worktree.js
+// src/features/details/client/bot-worktree.js
 var import_react124 = require("react");
 var STATES3 = { created: "Worktree found", "session-ready": "Session ready", "turn-started": "Turn started" };
 function BotWorktree({ botId, sessionId, readOnly, openSession, followRestore }) {
@@ -79783,7 +79783,7 @@ function BotWorktree({ botId, sessionId, readOnly, openSession, followRestore })
   );
 }
 
-// src/client/bot-runtime.js
+// src/features/details/client/bot-runtime.js
 var import_react125 = require("react");
 var STATUS = {
   ready: "Available",
@@ -79900,7 +79900,7 @@ function BotRuntime({ botId, sessionId, running, readOnly }) {
   );
 }
 
-// src/client/details-drawer.js
+// src/features/details/client/details-drawer.js
 var import_react126 = require("react");
 function transcriptOf(list3, id, name, hiddenTurns = []) {
   const outline = list3.projectionsBySession?.[id]?.values?.turnOutline ?? list3.byId[id]?.projectionValues?.turnOutline;

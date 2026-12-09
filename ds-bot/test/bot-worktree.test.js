@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { gitRepository, linkedWorktree, observeGitWorktreeStatus, probeBotWorktree } from '../src/host/bot-worktree.js'
+import { gitRepository, linkedWorktree, observeGitWorktreeStatus, probeBotWorktree } from '../src/features/details/host/bot-worktree.js'
 import { checkpointWorktree, materializeCheckpoint, snapshotWorktree } from '../src/host/bot-checkpoint.js'
 import { createWorktreeHold } from '../src/host/worktree-hold.js'
 

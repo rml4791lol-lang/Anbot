@@ -1,6 +1,6 @@
 import { createElement as h, useEffect, useState } from 'react'
-import { call } from './api.js'
-import { t } from './i18n.js'
+import { call } from '../../../client/api.js'
+import { t } from '../../../client/i18n.js'
 
 const EMPTY = { revision: null, objective: '', checklist: '' }
 
