@@ -1,4 +1,4 @@
-import { t } from './i18n.js'
+import { t } from '../../../client/i18n.js'
 
 // A system notification for each approval that starts waiting while this window is in
 // the background or shows another conversation. Only where the platform already allows

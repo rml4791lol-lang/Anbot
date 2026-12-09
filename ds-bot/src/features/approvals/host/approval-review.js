@@ -1,7 +1,7 @@
 import { isAbsolute } from 'node:path'
 import { BlockAssembler } from '@deepseek-ai/dsh-llm'
-import { splitRef, textOf } from './text.js'
-import { REFERENCE_KIND, REPLY_KIND } from './constants.js'
+import { splitRef, textOf } from '../../../host/text.js'
+import { REFERENCE_KIND, REPLY_KIND } from '../../../host/constants.js'
 
 export const REVIEW_TIMEOUT_MS = 30_000
 const INPUT_MAX = 96_000

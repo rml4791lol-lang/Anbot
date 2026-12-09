@@ -4,7 +4,7 @@ import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 // Session it speaks from, so a fresh part or a new group Session keeps it. A group may
 // set one preset for all its members there, in place of each member's own, as it may
 // set one working folder.
-import { activeTasksOf } from './threads.js'
+import { activeTasksOf } from '../../../host/threads.js'
 
 // DSH offers Auto review for the current Session only, so neither a Bot nor a group keeps it.
 const SESSION_ONLY = 'auto'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { install, shellCommandRisk } from '../src/host/shell-approval.js'
+import { install, shellCommandRisk } from '../src/features/approvals/host/shell-approval.js'
 import { fakeContext } from './fake-ctx.js'
 
 test('recognizes high-risk direct shell commands and preserves ordinary reads', () => {

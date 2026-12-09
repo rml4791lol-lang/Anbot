@@ -6,8 +6,8 @@ import { install } from '../src/features/local-agents/host/local-agents/index.js
 import { ClaudeEngine } from '../src/features/local-agents/host/local-agents/claude.js'
 import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
 import { CodexEngine } from '../src/features/local-agents/host/local-agents/codex.js'
-import { reviewApproval } from '../src/host/approval-review.js'
-import { install as installApprovals } from '../src/host/approvals.js'
+import { reviewApproval } from '../src/features/approvals/host/approval-review.js'
+import { install as installApprovals } from '../src/features/approvals/host/approvals.js'
 
 const fixture = name => fileURLToPath(new URL('./fixtures/' + name, import.meta.url))
 const cwd = resolve(fileURLToPath(new URL('.', import.meta.url)))

@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import * as dshSession from '@deepseek-ai/dsh-session'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
-import { reviewContext } from '../src/host/approval-review.js'
+import { reviewContext } from '../src/features/approvals/host/approval-review.js'
 
 let rt
 function start(state, { config = {}, services, context } = {}) {

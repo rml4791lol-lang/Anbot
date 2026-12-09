@@ -41923,7 +41923,7 @@ var AVATAR_LIBRARY_CSS = `
 .bt-lib-report{display:flex;flex-direction:column;gap:4px}
 `;
 
-// src/client/permission-picker.js
+// src/features/approvals/client/permission-picker.js
 var import_react32 = require("react");
 var LABELS = { "read-only": "Read only", "workspace-write": "Workspace", "danger-full-access": "Full access", review: "Review for me" };
 var DANGER = /* @__PURE__ */ new Set(["danger-full-access"]);
@@ -42594,7 +42594,7 @@ function MemoryDialog({ owner, actions, leaving = false }) {
 var skillDisplayName = (name) => String(name ?? "").replace(/(^|-)ds-bot(?=-|$)/g, (match, lead) => lead + "anbot");
 var skillDisplayText = (text3) => String(text3 ?? "").replace(/\bDS[- ]Bot\b/g, "Anbot").replace(/\bds-bot\b/g, "anbot");
 
-// src/client/approval-settings.js
+// src/features/approvals/client/approval-settings.js
 var import_react34 = require("react");
 var LABELS2 = { allow: "Approved once", reject: "Rejected", manual: "Manual review", cancelled: "Cancelled" };
 var reviewsFor = (entries2, id, group) => (entries2 ?? []).filter((entry2) => group ? entry2.roomId === id : entry2.botId === id && !entry2.roomId).slice(-20).reverse();
@@ -89102,7 +89102,7 @@ var QUEUE_CSS = `
 .bt-queue-action:disabled{cursor:default;opacity:.45}
 `;
 
-// src/client/approval-notices.js
+// src/features/approvals/client/approval-notices.js
 function noticeApprovals({ work, roster, shownSession, openSession, since = Date.now() }) {
   if (typeof window !== "undefined" && typeof window.dsBotApp?.notify === "function") return () => {
   };

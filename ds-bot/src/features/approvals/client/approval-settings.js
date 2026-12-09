@@ -1,5 +1,5 @@
 import { createElement as h } from 'react'
-import { t } from './i18n.js'
+import { t } from '../../../client/i18n.js'
 
 const LABELS = { allow: 'Approved once', reject: 'Rejected', manual: 'Manual review', cancelled: 'Cancelled' }
 export const reviewsFor = (entries, id, group) => (entries ?? []).filter(entry => group ? entry.roomId === id : entry.botId === id && !entry.roomId).slice(-20).reverse()

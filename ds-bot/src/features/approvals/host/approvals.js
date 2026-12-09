@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { isAbsolute, sep } from 'node:path'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { cleanText } from './diagnostics.js'
-import { REFERENCE_KIND, REPLY_KIND } from './constants.js'
+import { cleanText } from '../../../host/diagnostics.js'
+import { REFERENCE_KIND, REPLY_KIND } from '../../../host/constants.js'
 import { reviewApproval, reviewContext, reviewSessionIds, REVIEW_TIMEOUT_MS } from './approval-review.js'
 
 const OUTCOMES = { allow: 'allowed-once', reject: 'rejected' }

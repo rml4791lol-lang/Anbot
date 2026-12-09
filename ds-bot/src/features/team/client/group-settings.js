@@ -5,9 +5,9 @@ import { AdminStar, BotAvatar, BotMark, RoomAvatar } from '../../../client/mark.
 import { AvatarEditor, Card, Row, InlineText, SwitchRow } from '../../../client/bot-settings.js'
 import { Segmented, useLinger } from '../../../client/motion.js'
 import { ExtraFolders, FolderMenu } from '../../files/client/folder-menu.js'
-import { PermissionPicker } from '../../../client/permission-picker.js'
+import { PermissionPicker } from '../../approvals/client/permission-picker.js'
 import { t } from '../../../client/i18n.js'
-import { ApprovalSettings } from '../../../client/approval-settings.js'
+import { ApprovalSettings } from '../../approvals/client/approval-settings.js'
 
 export const ROOM_MODES = [
   ['admin', 'Admin leads', 'Plain messages go to the admin, who calls others with @Name.'],

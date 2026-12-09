@@ -1,6 +1,6 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { Segmented } from './motion.js'
-import { t } from './i18n.js'
+import { Segmented } from '../../../client/motion.js'
+import { t } from '../../../client/i18n.js'
 
 const LABELS = { 'read-only': 'Read only', 'workspace-write': 'Workspace', 'danger-full-access': 'Full access', review: 'Review for me' }
 const DANGER = new Set(['danger-full-access'])
