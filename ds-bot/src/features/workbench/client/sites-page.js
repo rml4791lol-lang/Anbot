@@ -1,8 +1,8 @@
 import { createElement as h, useMemo, useState } from 'react'
-import { CheckIcon, ChevronRightIcon, ClockIcon, CloseIcon, GlobeIcon, PencilIcon, PlusIcon, RefreshIcon, StarLineIcon } from './icons.js'
-import { relativeShort } from './text.js'
-import { t } from './i18n.js'
-import { siteCatalogModel } from './site-directory-model.js'
+import { CheckIcon, ChevronRightIcon, ClockIcon, CloseIcon, GlobeIcon, PencilIcon, PlusIcon, RefreshIcon, StarLineIcon } from '../../../client/icons.js'
+import { relativeShort } from '../../../client/text.js'
+import { t } from '../../../client/i18n.js'
+import { siteCatalogModel } from '../../../client/site-directory-model.js'
 
 const environmentWord = value => value === 'production' ? t('Production')
   : value === 'preview' ? t('Preview')

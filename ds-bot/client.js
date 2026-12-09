@@ -68424,7 +68424,7 @@ function siteCatalogModel(directory, { environment = "all", query = "", includeA
   };
 }
 
-// src/client/sites-page.js
+// src/features/workbench/client/sites-page.js
 var import_react91 = require("react");
 var environmentWord = (value) => value === "production" ? t("Production") : value === "preview" ? t("Preview") : value === "local" ? t("Local") : t("Docs");
 var healthWord = (status) => status === "online" ? t("Online") : status === "auth" ? t("Sign-in required") : status === "error" ? t("HTTP error") : status === "offline" ? t("Offline") : t("Not checked");
@@ -69918,7 +69918,7 @@ function FilesView(props) {
   return useFeature("anbot:files") ? (0, import_react93.createElement)(FilesViewInner, props) : (0, import_react93.createElement)(FeatureOff, { name: "文件与工作区" });
 }
 
-// src/client/desk-page.js
+// src/features/workbench/client/desk-page.js
 var import_react94 = require("react");
 var TABS = [
   ["plan", "Schedule"],
@@ -69976,7 +69976,7 @@ var DESK_CSS = `
 .bt-desk-read p{margin:0;color:var(--bt-ink-3);font-size:13px;line-height:18px}
 `;
 
-// src/client/workbench.js
+// src/features/workbench/client/workbench.js
 var import_react95 = require("react");
 var MODULE_PAGE_IDS = ["desk", "files", "notes", "sites", "memory"];
 var MODULE_TEXT = {

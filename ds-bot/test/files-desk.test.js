@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import { filterTree, placeTree, placesOf } from '../src/client/files-page.js'
-import { DeskView } from '../src/client/desk-page.js'
+import { DeskView } from '../src/features/workbench/client/desk-page.js'
 import { installLocale, t } from '../src/client/i18n.js'
 
 const require = createRequire(new URL('../package.json', import.meta.url))

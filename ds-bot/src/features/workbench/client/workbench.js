@@ -5,14 +5,14 @@
 // with them. The cards and the page are the prototype's
 // (docs/design/desktop-prototype/src/workbench.js).
 import { createElement as h, Fragment, useEffect, useState } from 'react'
-import { useFeature, FeatureOff } from './features.js'
-import { ChevronRightIcon } from './icons.js'
-import { BotAvatar } from './mark.js'
-import { t } from './i18n.js'
-import { KnowledgeView } from './knowledge.js'
+import { useFeature, FeatureOff } from '../../../client/features.js'
+import { ChevronRightIcon } from '../../../client/icons.js'
+import { BotAvatar } from '../../../client/mark.js'
+import { t } from '../../../client/i18n.js'
+import { KnowledgeView } from '../../../client/knowledge.js'
 import { SitesView } from './sites-page.js'
-import { MemoryLibraryPanel } from './memory-library.js'
-import { FilesView } from './files-page.js'
+import { MemoryLibraryPanel } from '../../../client/memory-library.js'
+import { FilesView } from '../../../client/files-page.js'
 import { DeskView } from './desk-page.js'
 
 // Which modules have a tool, and so get a page of their own. The host declares the same

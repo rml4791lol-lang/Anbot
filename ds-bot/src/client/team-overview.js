@@ -5,7 +5,7 @@ import { relativeShort } from './text.js'
 import { CloseIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, PlusIcon, PeopleIcon, GaugeIcon, MemoryIcon, FolderIcon, GoalIcon, TerminalIcon, RefreshIcon, PencilIcon, InfoIcon, QueueIcon, GlobeIcon } from './icons.js'
 import { GitHubMark } from './connector-marks.js'
 import { agentBoardModel, overviewModel, projectModel, workDetail } from './team-overview-model.js'
-import { SiteSummary, SitesView, SITES_CSS } from './sites-page.js'
+import { SiteSummary, SitesView, SITES_CSS } from '../features/workbench/client/sites-page.js'
 import { t } from './i18n.js'
 import { SPRING_SHAPE } from './motion.js'
 

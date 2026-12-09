@@ -3,7 +3,7 @@
 // page keeps that shape and shows only what the host has, which today is nothing
 // queued and no account connected.
 import { createElement as h, useState } from 'react'
-import { t } from './i18n.js'
+import { t } from '../../../client/i18n.js'
 
 const TABS = [
   ['plan', 'Schedule'],
