@@ -6,7 +6,6 @@ export const ANBOT_BUILTIN = [
   ['team', '团队与负责人', 'Chief、负责人和专业 Bot 的分工，专业 Bot 显示在它所属的负责人下面。'],
   ['matters', '派活与事项', '把事情拆成事项往下派，做完把结果交回。'],
   ['my-matters', '我的事项', '右边栏看自己派出的事项、进度和资料，可以收起来。'],
-  ['files', '文件与工作区', '管理工作文件夹和里面的文件。'],
 ]
 
 export function registerAnbotBuiltin(ctx) {

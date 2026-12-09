@@ -3,6 +3,7 @@
 // host can name one. The layout is the prototype's FilesTool
 // (docs/design/desktop-prototype/src/tools.js).
 import { createElement as h, useState } from 'react'
+import { featureOn, FeatureOff } from './features.js'
 import { ChevronDownIcon, ChevronRightIcon, FolderIcon } from './icons.js'
 import { t } from './i18n.js'
 
@@ -90,7 +91,7 @@ function Rows({ nodes, depth, folded, onFold, filtering }) {
   })
 }
 
-export function FilesView({ info }) {
+function FilesViewInner({ info }) {
   const [query, setQuery] = useState('')
   const [folded, setFolded] = useState({})
   const places = placesOf(info)
@@ -139,3 +140,8 @@ export const FILES_CSS = `
 .bt-files-laws li+li{margin-top:6px}
 @media (max-width:800px){.bt-files{grid-template-columns:minmax(0,1fr)}}
 `
+
+// Feature plugin anbot:files (t232): switched off, it shows a short note instead.
+export function FilesView(props) {
+  return featureOn('anbot:files') ? h(FilesViewInner, props) : h(FeatureOff, { name: '文件与工作区' })
+}

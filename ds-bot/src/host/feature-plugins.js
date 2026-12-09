@@ -16,6 +16,7 @@ export const FEATURES = [
   { id: 'anbot:skills', name: 'Skills', zh: '技能', description: 'The skills card in Bot settings.', zhDescription: 'Bot 设置里的技能卡。', category: 'productivity' },
   { id: 'anbot:skill-setup', name: 'Skill setup between Bots', zh: '技能按需配置', description: 'A Main Bot or manager sets the skills of another Bot.', zhDescription: 'Chief 或负责人给别的 Bot 配技能。', category: 'productivity' },
   { id: 'anbot:self-repair', name: 'Self repair', zh: '自我修复', description: 'Finds stuck or failing work and repairs it.', zhDescription: '发现卡住或失败的活，自己检查并修好。', category: 'productivity' },
+  { id: 'anbot:files', name: 'Files', zh: '文件与工作区', description: 'The files page of the workspace.', zhDescription: '工作区的文件页面。', category: 'productivity' },
 ]
 
 export function install(rt) {
