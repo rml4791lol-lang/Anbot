@@ -43775,7 +43775,7 @@ var MARKS = {
   "mail-qq": siMarks.qq
 };
 
-// src/client/connectors.js
+// src/features/connectors/client/connectors.js
 var import_react38 = require("react");
 var TOKEN_URL = "https://github.com/settings/personal-access-tokens/new";
 function ConnectorMark({ connector }) {
@@ -59950,7 +59950,7 @@ function UsagePage(props) {
   return useFeature("anbot:usage") ? (0, import_react65.createElement)(UsagePageInner, props) : (0, import_react65.createElement)(FeatureOff, { name: "用量/额度" });
 }
 
-// src/client/connectors-page.js
+// src/features/connectors/client/connectors-page.js
 var import_react66 = require("react");
 var CATEGORIES = [["dev", "Developer"], ["docs", "Docs & files"], ["work", "Work"], ["design", "Design"], ["data", "Data"], ["commerce", "Commerce"], ["search", "Search"]];
 var FEATURED = ["github", "mail", "notion", "linear", "figma", "slack"];

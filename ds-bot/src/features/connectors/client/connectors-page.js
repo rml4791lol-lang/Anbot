@@ -5,12 +5,12 @@
 // view, which reuses the rows in connectors.js. Connected apps and the mailbox
 // accounts have their own view.
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { useFeature, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from '../../../client/features.js'
 import { ConnectorMark, ConnectorRow, MailAccount, MailCatalogRow, MailPending, MailRules, AddMenu, openSignIn, SignInPanel } from './connectors.js'
-import { useMorph } from './motion.js'
-import { reserveWindow } from './open-window.js'
-import { ChevronLeftIcon, ChevronRightIcon, CheckIcon, PlusIcon, SearchIcon } from './icons.js'
-import { hostText, t } from './i18n.js'
+import { useMorph } from '../../../client/motion.js'
+import { reserveWindow } from '../../../client/open-window.js'
+import { ChevronLeftIcon, ChevronRightIcon, CheckIcon, PlusIcon, SearchIcon } from '../../../client/icons.js'
+import { hostText, t } from '../../../client/i18n.js'
 
 const CATEGORIES = [['dev', 'Developer'], ['docs', 'Docs & files'], ['work', 'Work'], ['design', 'Design'], ['data', 'Data'], ['commerce', 'Commerce'], ['search', 'Search']]
 const FEATURED = ['github', 'mail', 'notion', 'linear', 'figma', 'slack']
