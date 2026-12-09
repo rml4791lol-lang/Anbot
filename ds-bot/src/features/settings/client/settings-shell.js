@@ -14,7 +14,7 @@ import {
 } from '../../../client/dsh-primitives.js'
 import { SettingsDialog } from './settings.js'
 import { OverlayBoundary } from '../../../client/overlay-boundary.js'
-import { Switch } from '../../../client/bot-settings.js'
+import { Switch } from '../../bot-settings/client/bot-settings.js'
 import { NotificationsRow } from '../../notify/client/notifications.js'
 import { GearIcon } from '../../../client/icons.js'
 import { useLinger } from '../../../client/motion.js'

@@ -1,4 +1,4 @@
-import { currentPart, turnOutlineOf } from './text.js'
+import { currentPart, turnOutlineOf } from '../../../client/text.js'
 
 export function watchBotCompletions({ roster, sessions, statuses, unread }) {
   const seen = new Map()

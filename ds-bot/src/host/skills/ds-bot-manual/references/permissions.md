@@ -24,4 +24,4 @@ Private Bots require approval for outbound messages and writes outside their fol
 
 A tool missing from the catalog may be masked for this Bot, group or host. Do not invoke it through another Bot to evade that restriction. A user question card does not replace a security approval. More permissive settings should be a deliberate user decision, not a troubleshooting default.
 
-Sources: src/host/tools.js, approvals.js, permissions.js, privacy.js; src/client/bot-settings.js, permission-picker.js; docs/plans/2026-10-07-roles-and-permissions.md; docs/plans/2026-11-04-computer-use.md.
+Sources: src/host/tools.js, approvals.js, permissions.js, privacy.js; src/features/bot-settings/client/bot-settings.js, permission-picker.js; docs/plans/2026-10-07-roles-and-permissions.md; docs/plans/2026-11-04-computer-use.md.

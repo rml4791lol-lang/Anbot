@@ -3,7 +3,7 @@
 // and the expanding panels (browser sign-in, device code, key/token, client).
 import { createElement as h, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { MaskedInput } from '../../../client/secret-card.js'
-import { Switch, SwitchRow } from '../../../client/bot-settings.js'
+import { Switch, SwitchRow } from '../../bot-settings/client/bot-settings.js'
 import { Segmented, useMorph } from '../../../client/motion.js'
 import { openPage, reserveWindow } from '../../../client/open-window.js'
 import { contentText, currentPart } from '../../../client/text.js'

@@ -64,7 +64,7 @@ import { AdvisorDock, AdvisorTurnTail } from '../features/advisor/client/advisor
 import { MODEL_CSS, ModelChoiceDock, DeepSeekSignIn } from '../features/models/client/model-menu.js'
 import { createAccountStore, GREETING_CSS } from './greeting.js'
 import { ENTRANCE_CSS } from './entrance.js'
-import { BOT_SETTINGS_CSS } from './bot-settings.js'
+import { BOT_SETTINGS_CSS } from '../features/bot-settings/client/bot-settings.js'
 import { SKILL_LEDGER_CSS, installSkillLedgerPanels, skillLedgerActions } from '../features/skills/client/skill-ledger.js'
 import { BOT_CONTRACT_CSS } from '../features/details/client/bot-contract-editor.js'
 import { BOT_MODELS_CSS } from '../features/models/client/bot-models-page.js'
@@ -112,7 +112,7 @@ import { TEAM_OVERVIEW_CSS } from '../features/team-board/client/team-overview.j
 import { TextSelectionAction, ANNOTATION_CSS } from './text-annotation.js'
 import { installAgentForks } from '../features/local-agents/client/agent-fork.js'
 import { createAvatarRefCache } from '../features/avatars/client/avatar-refs.js'
-import { watchBotCompletions } from './bot-completions.js'
+import { watchBotCompletions } from '../features/bot-settings/client/bot-completions.js'
 
 export const inject = ['sessions', 'uiWorkspace', 'uiConversation', 'slots', 'theme', 'layout']
 

@@ -43003,7 +43003,7 @@ var ADVISOR_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-adv,.bt-adv-check{animation:none}}
 `;
 
-// src/client/bot-settings.js
+// src/features/bot-settings/client/bot-settings.js
 var import_react36 = require("react");
 function InlineText({ label: label2, value, placeholder, required = false, maxLength, multiline = false, className, autoFocus = false, onSave, onDone }) {
   const [draft, setDraft] = (0, import_react36.useState)(null);
@@ -89889,7 +89889,7 @@ function createAvatarRefCache(call2) {
   };
 }
 
-// src/client/bot-completions.js
+// src/features/bot-settings/client/bot-completions.js
 function watchBotCompletions({ roster, sessions, statuses, unread }) {
   const seen = /* @__PURE__ */ new Map();
   const sync = () => {

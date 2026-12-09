@@ -1,6 +1,6 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { BotMark } from '../../../client/mark.js'
-import { CharacterGrid } from '../../../client/bot-settings.js'
+import { CharacterGrid } from '../../bot-settings/client/bot-settings.js'
 import { AvatarLibraryPanel, avatarImage } from '../../avatars/client/avatar-library.js'
 import { DEFAULT_SHAPES, DEFAULT_COLORS } from '../../avatars/client/characters.js'
 import { ChevronLeftIcon, CloseIcon } from '../../../client/icons.js'

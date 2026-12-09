@@ -5,7 +5,7 @@
 // only source; a field with no source is left out of the page.
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { BotAvatar } from '../../../client/mark.js'
-import { BotSettingsForm } from '../../../client/bot-settings.js'
+import { BotSettingsForm } from '../../bot-settings/client/bot-settings.js'
 import { t } from '../../../client/i18n.js'
 import { frameLayout } from '../../../client/frame-layout.js'
 import { REPORT_DOT, reportStateLabel } from '../../tasks/client/report-state.js'

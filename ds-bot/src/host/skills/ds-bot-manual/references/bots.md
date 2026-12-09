@@ -26,4 +26,4 @@ The user can choose **Local agent** when creating or configuring a Bot. This use
 - A changed folder is not a permission grant for every file on disk. Respect approval cards.
 - A local agent's tools and context differ from shared DSH tools. Check the CLI's setup in **Settings → Local agents**.
 
-Sources: README.md (Bot, Main bot, Private bot, Local agents); src/client/bot-settings.js; src/host/tools.js; docs/plans/2026-10-27-private-bots.md.
+Sources: README.md (Bot, Main bot, Private bot, Local agents); src/features/bot-settings/client/bot-settings.js; src/host/tools.js; docs/plans/2026-10-27-private-bots.md.

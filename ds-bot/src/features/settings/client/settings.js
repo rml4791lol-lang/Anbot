@@ -7,7 +7,7 @@ import { ArrowUpIcon, BlocksIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, C
 import { IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium } from '../../../client/dsh-primitives.js'
 import { AdminStar, BotAvatar, RoomAvatar } from '../../../client/mark.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
-import { BotSettingsForm, Switch } from '../../../client/bot-settings.js'
+import { BotSettingsForm, Switch } from '../../bot-settings/client/bot-settings.js'
 import { Segmented, useGlide } from '../../../client/motion.js'
 import { GroupSettingsForm, NewGroupForm } from '../../team/client/group-settings.js'
 import { CreateBot } from '../../team/client/create-bot.js'
