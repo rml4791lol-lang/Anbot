@@ -102,15 +102,23 @@ const openingStage = (status) => status?.step != null ? 'signing' : status?.sign
 // the card that says the setup is done belongs to the blank conversation alone.
 export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank = true }) {
   const status = useAccount(account)
-  const [stage, setStage] = useState(() => openingStage(status))
+  // A package that signs in with a username and a password (account.js): the form signs in,
+  // or makes the account first. The password lives in this card only while it is typed.
+  // Before the status answers, an account build still uses that form: a failed read must
+  // not open the email form, and must not fall through to a key card. That form is the
+  // first screen, with the way to use another model beside it.
+  const accountBuild = (roster?.models ?? []).some(model => typeof model?.ref === 'string' && model.ref.startsWith(ACCOUNT_ROUTE))
+    || (typeof bot?.model === 'string' && bot.model.startsWith(ACCOUNT_ROUTE))
+  const byPassword = status?.signIn === 'password' || (status?.configured !== true && accountBuild)
+  const [stage, setStage] = useState(() => {
+    const open = openingStage(status)
+    return open === 'greet' && byPassword ? 'login' : open
+  })
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [sentTo, setSentTo] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  // A package that signs in with a username and a password (account.js): the form signs in,
-  // or makes the account first. The password lives in this card only while it is typed.
-  const byPassword = status?.signIn === 'password'
   const [mode, setMode] = useState('in')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -128,12 +136,12 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
   // its stage: the host says "signed out" until it has checked the code.
   useEffect(() => {
     if (status.configured === true && status.signedIn === false && !['greet', 'login', 'signing'].includes(stage)) {
-      setStage('greet')
+      setStage(byPassword ? 'login' : 'greet')
       setSentTo('')
       setCode('')
       setError('')
     }
-  }, [status.configured, status.signedIn])
+  }, [status.configured, status.signedIn, byPassword])
   // Signed in: set up, or signed in with the models not set up (then the way is to try again).
   const settleStage = (next) => {
     setStage(next?.ready === true ? 'ready' : next?.signedIn === true ? 'issue' : 'login')
@@ -150,10 +158,10 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
   // shows when the user returns to this one. The account menu reads it when it opens.
   useEffect(() => {
     if (typeof window === 'undefined') return undefined
-    const onFocus = () => { void account?.read() }
+    const onFocus = () => { if (stage !== 'issue') void account?.read() }
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
-  }, [account])
+  }, [account, stage])
   // The card follows the host whenever the status is read again: a sign-in made from another
   // window moves a card that waits for one, and a setup that stopped, or a sign-out, moves the
   // card that said it was done. A card that is signing in itself, or whose login form is open
@@ -183,6 +191,24 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
     account.set(next)
     settleStage(next)
   }
+  // Signed in with nothing usable yet: ask once when the card opens, and again when the
+  // window comes back. The card leaves on its own when a model and a quota are there.
+  useEffect(() => {
+    if (stage !== 'issue') return undefined
+    let stop = false
+    const prepare = () => {
+      const run = actions.accountPrepare?.()
+      if (run === undefined) return
+      void Promise.resolve(run).then(next => {
+        if (!stop && next?.ready === true) settleIn(next)
+      }, () => {})
+    }
+    prepare()
+    if (typeof window === 'undefined') return () => { stop = true }
+    const onFocus = () => { if (!stop) prepare() }
+    window.addEventListener('focus', onFocus)
+    return () => { stop = true; window.removeEventListener('focus', onFocus) }
+  }, [stage])
   const signIn = async (value) => {
     if (busy) return
     setBusy(true)
@@ -193,23 +219,6 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
     } catch (failure) {
       fail(failure)
       setStage('login')
-    } finally {
-      setBusy(false)
-    }
-  }
-  const retry = async () => {
-    if (busy) return
-    setBusy(true)
-    setError('')
-    setStage('signing')
-    try {
-      settleIn(await actions.accountPrepare())
-    } catch (failure) {
-      fail(failure)
-      setStage('issue')
-      // A sign-in the service ended fails here too; the status is read again, and the
-      // greeting follows it.
-      void account.read()
     } finally {
       setBusy(false)
     }
@@ -299,7 +308,10 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
           h('button', {
             type: 'button', className: 'bt-q-submit', disabled: busy || username.trim() === '' || password === '',
             onClick: () => { void submitPassword() },
-          }, busy ? (up ? t('Creating…') : t('Signing in…')) : (up ? t('Create account') : t('Sign in'))))))
+          }, busy ? (up ? t('Creating…') : t('Signing in…')) : (up ? t('Create account') : t('Sign in'))))),
+      typeof onOwn === 'function'
+        ? chips(h('button', { type: 'button', className: 'bt-model-chip bt-model-chip-quiet', onClick: onOwn }, t('Use my own model')))
+        : null)
   }
   if (stage === 'login') {
     const mail = sentTo === ''
@@ -343,10 +355,8 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
   }
   if (stage === 'issue') {
     return h('div', DOCK,
-      line(true, h(StarCluster, { count: 3 }), h('span', { className: 'bt-greet-now' }, t('The models could not be set up'))),
-      bubble(t('You are signed in, but the models and the quota did not get set up.'), h('span', { className: 'bt-greet-reason' }, error || hostText(status.reason ?? ''))),
+      bubble(t('This Anbot account has no usable model or quota yet.')),
       chips(
-        h('button', { type: 'button', className: 'bt-q-submit', disabled: busy, onClick: () => { void retry() } }, busy ? t('Trying…') : t('Try again')),
         h('button', { type: 'button', className: 'bt-model-chip bt-model-chip-quiet', onClick: onOwn }, t('Use my own model'))))
   }
   if (!blank) return null

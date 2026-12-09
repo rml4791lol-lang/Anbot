@@ -3521,6 +3521,7 @@ export const KO = {
   'Reading your quota': '잔량 읽는 중',
   'The models could not be set up': '모델을 설정하지 못했습니다',
   'You are signed in, but the models and the quota did not get set up.': '로그인했지만 모델과 잔량을 설정하지 못했습니다.',
+  'This Anbot account has no usable model or quota yet.': '이 Anbot 계정에는 지금 쓸 수 있는 모델이나 잔량이 없습니다.',
   'Trying…': '다시 시도 중…',
   'Your models and quota are set up': '모델과 잔량이 설정되었습니다',
   'Your models are set up': '모델이 설정되었습니다',

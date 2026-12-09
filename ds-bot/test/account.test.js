@@ -112,8 +112,8 @@ function makeRt(services) {
 
 // `beforeInstall` may change the stand-in DSH; `afterInstall` runs before anything else gets a
 // turn, so a test can join a call the install itself makes.
-async function accountSetup(t, { config = {}, legacyCreate = false, keylessListsNothing = false, beforeInstall, afterInstall } = {}) {
-  const account = await startMockAccount({ legacyCreate })
+async function accountSetup(t, { config = {}, legacyCreate = false, accessOnBody = false, keylessListsNothing = false, beforeInstall, afterInstall } = {}) {
+  const account = await startMockAccount({ legacyCreate, accessOnBody })
   // A test may close the service itself to see a host that cannot reach it.
   t.after(() => account.close().catch(() => {}))
   process.env.ANBOT_ACCOUNT = JSON.stringify({ ...CONFIG, baseUrl: account.url, ...config })
@@ -1140,6 +1140,17 @@ test('a password account whose own group serves no model runs its credential in 
   const status = await rt.accountRegister({ username: 'anbot-test', password: SECRET })
   assert.equal(status.ready, true)
   assert.deepEqual(account.tokenGroups, ['stable'])
+})
+
+test('a password sign-in reads access_token from the body and the id at data.user.id, and ignores the removed token route', async (t) => {
+  const { account, rt } = await accountSetup(t, { config: PASSWORD, accessOnBody: true })
+  const status = await rt.accountRegister({ username: 'anbot-test', password: SECRET })
+  assert.equal(status.signedIn, true)
+  assert.equal(status.ready, true)
+  assert.equal(status.email, 'anbot-test')
+  assert.equal(account.calls.some(call => call.path === '/api/user/token' || call.path.startsWith('/api/user/token/')), false)
+  assert.ok(account.calls.some(call => call.method === 'GET' && call.path === '/api/token/'))
+  assert.ok(account.calls.some(call => call.method === 'POST' && call.path === '/api/user/login'))
 })
 
 test('too many password sign-ins are said as that, not as a wrong password', async (t) => {
