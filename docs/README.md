@@ -55,6 +55,7 @@
 | [安全模型](../SECURITY_MODEL.md) | 信任边界、资产分级、威胁模型与现行防护 |
 | [视觉资产地图](anbot-assets.md) | 品牌、模型人格、头像、动效和源文件的现状与缺口 |
 | [DSH 让步总账](plans/2026-10-13-dsh-concessions.md) | 因 DSH 自身限制所做的让步与当前边界 |
+| [改名迁移表](plans/2026-12-06-rename-to-anbot.md) | 内部名字全部换成 Anbot：名字表、数据怎么搬、旧工作区、旧手机端和旧团队怎么认 |
 | [已定设计目录](plans/README.md) | 按领域分类的核心功能设计文档 |
 | [架构速览](#架构速览) | 一张请求路径和模块边界图 |
 | [Super-agent 层对表](plans/2026-12-06-superagent-layer.md) | Super-agent 原文的九个想法各落在哪个模块上，哪些已有、哪些缺 |
