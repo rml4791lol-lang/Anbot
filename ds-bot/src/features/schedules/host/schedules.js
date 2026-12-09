@@ -7,7 +7,7 @@
 // the service is optional and every endpoint reports whether it is there.
 
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { threadCurrentOfPart, threadOfPart } from './threads.js'
+import { threadCurrentOfPart, threadOfPart } from '../../../host/threads.js'
 
 const MAX_TITLE = 120
 // A time input reports HH:mm, or HH:mm:ss when the browser's picker shows seconds.

@@ -2,12 +2,12 @@
 // line in its details panel. DSH runs the tasks (see src/host/schedules.js); a task
 // sends its prompt to the Bot's chat when it is due.
 import { createElement as h, Fragment, useEffect, useState } from 'react'
-import { call } from './api.js'
-import { BotAvatar, RoomAvatar } from './mark.js'
-import { ClockIcon, PauseIcon, PlusIcon, ResumeIcon, TrashIcon } from './icons.js'
-import { Segmented } from './motion.js'
-import { dateLocale, hostText, t } from './i18n.js'
-import { argText, sourceLabel } from './workflow-run.js'
+import { call } from '../../../client/api.js'
+import { BotAvatar, RoomAvatar } from '../../../client/mark.js'
+import { ClockIcon, PauseIcon, PlusIcon, ResumeIcon, TrashIcon } from '../../../client/icons.js'
+import { Segmented } from '../../../client/motion.js'
+import { dateLocale, hostText, t } from '../../../client/i18n.js'
+import { argText, sourceLabel } from '../../../client/workflow-run.js'
 
 const POLL_MS = 30_000
 

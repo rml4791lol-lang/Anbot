@@ -40698,7 +40698,7 @@ body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-stp-node::after{ani
 @media (prefers-reduced-motion:reduce){.bt-run-part{transition:none!important}.bt-run-budget-bar i{transition:none!important}.bt-run-ask{transition:none!important}.bt-sw-lamp,.bt-sw-badge,.bt-stp-node::after{animation:none!important}}
 `;
 
-// src/client/schedules.js
+// src/features/schedules/client/schedules.js
 var import_react28 = require("react");
 var POLL_MS = 3e4;
 var shared = null;
