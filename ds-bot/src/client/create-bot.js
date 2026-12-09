@@ -11,7 +11,7 @@ import { CliList, ReadingModels, RunModeSwitch, useLocalAgents } from './agent-c
 import { FolderMenu } from './folder-menu.js'
 import { agentAvatar, modelsFor, routeOf } from './agent-routes.js'
 import { hostText, t } from './i18n.js'
-import { skillDisplayName } from './skill-display.js'
+import { skillDisplayName } from '../features/skills/client/skill-display.js'
 import { call } from './api.js'
 import { nameProblem } from '../shared/mentions.js'
 import { botLibrary } from '../shared/bot-library.js'

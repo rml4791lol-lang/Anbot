@@ -11,7 +11,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { nameProblem } from '../shared/mentions.js'
 import { BOT_CATEGORIES, DIRECT_CAP, DIRECT_CATEGORIES, directCountOf } from '../shared/left-column.js'
 import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.js'
-import { fitSkillShortlist, readSkillShortlist } from './skill-shortlist.js'
+import { fitSkillShortlist, readSkillShortlist } from '../features/skills/host/skill-shortlist.js'
 import { headOf, textOf } from './text.js'
 
 export const PROPOSAL_TOOLS = Object.freeze(['propose_bot', 'revise_bot_proposal'])

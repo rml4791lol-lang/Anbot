@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
-import { SKILL_LEDGER_MAX, loadedSkillsFromEvents, missedSkills } from '../src/host/skill-ledger.js'
+import { SKILL_LEDGER_MAX, loadedSkillsFromEvents, missedSkills } from '../src/features/skills/host/skill-ledger.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 

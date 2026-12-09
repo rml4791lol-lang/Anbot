@@ -5,7 +5,7 @@
 import { dirname, join, sep } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { fitSkillShortlist } from './skill-shortlist.js'
+import { fitSkillShortlist } from '../features/skills/host/skill-shortlist.js'
 
 export const LEAD_SKILL = 'anbot-leading'
 export const LEAD_SKILL_PURPOSE = 'Lead work: take a goal, split it, assign tasks to professional Bots, watch progress, review with evidence, and report to Anbot.'

@@ -17,7 +17,7 @@ import { useMemoryCount } from '../features/memory/client/memory-panel.js'
 import { SKILL_SHORTLIST_MAX, skillPurpose } from './bot-draft.js'
 import { SPRING_SHAPE, SPRING_TAP, spring, useGlide, useLinger } from './motion.js'
 import { t } from './i18n.js'
-import { skillDisplayName, skillDisplayText } from './skill-display.js'
+import { skillDisplayName, skillDisplayText } from '../features/skills/client/skill-display.js'
 import { ApprovalSettings } from './approval-settings.js'
 import { AdvisorCard } from './advisor.js'
 

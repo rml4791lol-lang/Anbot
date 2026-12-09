@@ -4,14 +4,14 @@
 // finished turns, the missed ones apart; and what one turn was given, loaded and judged.
 // The Skills card of a Bot's settings opens it; it adds no entry to the left column.
 import { createElement as h, useEffect, useState } from 'react'
-import { ChevronLeftIcon, CloseIcon } from './icons.js'
-import { t, dateLocale } from './i18n.js'
-import { call } from './api.js'
-import { SPRING_SHAPE, Segmented, spring } from './motion.js'
-import { BotAvatar } from './mark.js'
-import { clockLabel } from './text.js'
-import { frameLayout } from './frame-layout.js'
-import { panelRegistered } from './main-panel.js'
+import { ChevronLeftIcon, CloseIcon } from '../../../client/icons.js'
+import { t, dateLocale } from '../../../client/i18n.js'
+import { call } from '../../../client/api.js'
+import { SPRING_SHAPE, Segmented, spring } from '../../../client/motion.js'
+import { BotAvatar } from '../../../client/mark.js'
+import { clockLabel } from '../../../client/text.js'
+import { frameLayout } from '../../../client/frame-layout.js'
+import { panelRegistered } from '../../../client/main-panel.js'
 
 const panelKey = (botId) => `skill-ledger:${botId}`
 

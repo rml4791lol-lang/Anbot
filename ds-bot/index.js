@@ -4,7 +4,7 @@
 import { join } from 'node:path'
 import * as diagnostics from './src/host/diagnostics.js'
 import * as store from './src/host/store.js'
-import * as skillLedger from './src/host/skill-ledger.js'
+import * as skillLedger from './src/features/skills/host/skill-ledger.js'
 import * as trustedFolders from './src/host/trusted-folders.js'
 import * as professionalBot from './src/host/professional-bot.js'
 import * as models from './src/host/models.js'

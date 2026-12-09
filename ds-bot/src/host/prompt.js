@@ -4,7 +4,7 @@
 // Bot rules.
 import { join } from 'node:path'
 import { manualDirectory } from './manual-skills.js'
-import { skillShortlistSection } from './skill-shortlist.js'
+import { skillShortlistSection } from '../features/skills/host/skill-shortlist.js'
 import { botSpecPrompt } from './bot-spec.js'
 import { contractPrompt } from './bot-contract.js'
 

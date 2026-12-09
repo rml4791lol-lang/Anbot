@@ -42583,7 +42583,7 @@ function MemoryDialog({ owner, actions, leaving = false }) {
   );
 }
 
-// src/client/skill-display.js
+// src/features/skills/client/skill-display.js
 var skillDisplayName = (name) => String(name ?? "").replace(/(^|-)ds-bot(?=-|$)/g, (match, lead) => lead + "anbot");
 var skillDisplayText = (text3) => String(text3 ?? "").replace(/\bDS[- ]Bot\b/g, "Anbot").replace(/\bds-bot\b/g, "anbot");
 
@@ -88206,7 +88206,7 @@ function panelRegistered(ctx, key) {
   return ctx?.slots?.entries("main").some((entry2) => entry2.options.key === key) ?? false;
 }
 
-// src/client/skill-ledger.js
+// src/features/skills/client/skill-ledger.js
 var import_react138 = require("react");
 var panelKey = (botId) => `skill-ledger:${botId}`;
 function turnStamp(ms2, now = Date.now()) {

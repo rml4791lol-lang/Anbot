@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
 import SkillRegistry from '@deepseek-ai/dsh-skill'
 import * as FsSkill from '@deepseek-ai/dsh-skill-filesystem'
-import { catalogEntries, validateShortlistAgainstCatalog } from '../src/host/skill-catalog.js'
+import { catalogEntries, validateShortlistAgainstCatalog } from '../src/features/skills/host/skill-catalog.js'
 
 const argv = process.argv.slice(2)
 const positional = []
