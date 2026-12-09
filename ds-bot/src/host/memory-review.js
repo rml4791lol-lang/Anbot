@@ -510,6 +510,39 @@ export function installReview(rt, memory) {
     })
   }
 
+
+  // The user's own fresh part (issue #43): what a conversation holds is read now, before
+  // it moves on, so it is in memory before the next part starts. Resolves with what
+  // happened: 'done', 'failed' (said in the log, and retried in the background), or
+  // 'skipped' when memory review is off, the conversation is unknown, or another
+  // process holds the team.
+  function reviewNow(sessionId) {
+    if (!reviewOn || stopped || rt.readOnly() !== undefined) return Promise.resolve('skipped')
+    const seen = reviewOf(sessionId)
+    if (seen === undefined) return Promise.resolve('skipped')
+    // The wait this conversation already had is this review.
+    clearReviewTimer(seen.key)
+    reviewQueue.delete(seen.key)
+    let outcome = 'done'
+    const step = reviewChain.then(async () => {
+      if (stopped || rt.readOnly() !== undefined) return
+      reviewsRunning += 1
+      try {
+        await (seen.roomId === undefined ? reviewChat(seen) : reviewGroup(seen))
+      } catch (error) {
+        outcome = 'failed'
+        rt.warn('ds-bot: memory review before a fresh part of %s failed: %s', seen.key, error?.message ?? error)
+        const failedAt = error !== null && typeof error === 'object' ? failureThrough.get(error) : undefined
+        const fallbackAt = seen.roomId !== undefined ? rt.roomOf(seen.roomId)?.seq : undefined
+        noteFailure(seen.key, failedAt ?? fallbackAt, seen)
+      } finally {
+        reviewsRunning -= 1
+      }
+    })
+    // The line every review waits in: one that fails has said so and left its cursor.
+    reviewChain = step.catch(() => {})
+    return reviewChain.then(() => outcome)
+  }
   // What each running turn gave when it began: a member removed from its group
   // mid-turn leaves a Session that no longer has one when it ends.
   /** @type {Map<string, ReturnType<typeof reviewOf>>} */
@@ -665,5 +698,5 @@ export function installReview(rt, memory) {
     }, 'ds-bot: memory review')
   }
 
-  return { memoryReviews, forgetBotReview, forgetGroupReview }
+  return { memoryReviews, forgetBotReview, forgetGroupReview, reviewNow }
 }

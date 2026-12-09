@@ -289,6 +289,9 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     accountSignOut: () => after(call('account-sign-out', {})),
     // After a failed turn: the Bot answers the user's last unanswered message, which is never sent again.
     resume: botId => after(call('resume', { botId })),
+    // 「新起一段」: a fresh part of a Bot's chat, or of a group's conversations, that keeps
+    // the identity. The host reviews memory first, then moves the part on (issue #43).
+    newPart: target => after(call('new-part', target)),
     retryWithModel: payload => after(call('retry-with-model', payload)),
     folders: () => call('folders'),
     folderPick: () => call('folder-pick'),
