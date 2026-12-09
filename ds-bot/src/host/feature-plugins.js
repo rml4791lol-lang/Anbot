@@ -9,6 +9,7 @@ export const FEATURES = [
   { id: 'anbot:reply-view', name: 'Reply view', zh: '回复展示/思考栏', description: 'The one-line thinking bar under a reply.', zhDescription: '回复下面那条一行的思考/过程栏。', category: 'productivity' },
   { id: 'anbot:star-map', name: 'Star map', zh: '星图', description: 'The star map of a conversation.', zhDescription: '对话的星图。', category: 'productivity' },
   { id: 'anbot:usage', name: 'Usage', zh: '用量/额度', description: 'The usage page.', zhDescription: '用量页面。', category: 'productivity' },
+  { id: 'anbot:schedules', name: 'Scheduled tasks', zh: '定时任务', description: 'Bots can create and edit scheduled tasks.', zhDescription: 'Bot 可以建和改定时任务。', category: 'productivity', toolPrefixes: ['schedule_'], perBot: true },
 ]
 
 export function install(rt) {
