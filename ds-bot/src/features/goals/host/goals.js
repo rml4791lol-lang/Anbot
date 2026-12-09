@@ -6,10 +6,20 @@ import { randomUUID } from 'node:crypto'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { GOAL_IDLE_NUDGES, SOURCE_KIND } from '../../../host/constants.js'
-import { NAME_MAX } from '../../dispatch/host.js'
+import { NAME_MAX } from '../../dispatch/host/requests.js'
 import { headOf } from '../../../host/text.js'
 import { output } from '../../../host/tools.js'
-import { PendingCallCache, clearRecoveryNeeded, evidenceFromEvents, invalidateAcceptance, noteAttemptRecovery, noteRecoveryNeeded, progressAfterTurn, progressFingerprint, verifyAcceptance } from '../../tasks/host.js'
+import {
+  PendingCallCache,
+  clearRecoveryNeeded,
+  evidenceFromEvents,
+  invalidateAcceptance,
+  noteAttemptRecovery,
+  noteRecoveryNeeded,
+  progressAfterTurn,
+  progressFingerprint,
+  verifyAcceptance,
+} from '../../tasks/host/task-evidence.js'
 
 const TITLE_MAX = 80
 const BRIEF_MAX = 2000

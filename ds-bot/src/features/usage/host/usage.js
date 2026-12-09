@@ -14,7 +14,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openSessions } from '../../../host/threads.js'
-import { isLocalAgentRoute } from '../../local-agents/host.js'
+import { isLocalAgentRoute } from '../../local-agents/host/local-agents/engines.js'
 
 const LEDGER_VERSION = 5
 const PAGE_MESSAGES = 400

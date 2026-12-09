@@ -17,7 +17,7 @@
 // turn keeps running in its group Session, and what it ends with is posted to the group,
 // where the member that asked for it answers.
 import { randomUUID } from 'node:crypto'
-import { claimsFor } from '../../bot-spec/host.js'
+import { claimsFor } from '../../bot-spec/host/claims.js'
 import { readFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -30,10 +30,10 @@ import { viaOf } from '../../../shared/im-platforms.js'
 import { REPLY_ELISION, parseReplies, relayRange } from '../../../shared/group-replies.js'
 import { mentionSpans, speakerOf } from '../../../shared/mentions.js'
 import { GROUP_REF, output } from '../../../host/tools.js'
-import { searchGroupBook } from '../../search/host.js'
-import { createRoomReports } from '../../exchange/host.js'
+import { searchGroupBook } from '../../search/host/group-search.js'
+import { createRoomReports } from '../../exchange/host/room-reports.js'
 import { failureLine } from '../../../host/turns.js'
-import { parseBook } from '../../exchange/host.js'
+import { parseBook } from '../../exchange/host/ledger.js'
 import { IDLE_BODY, normalizeIdleText } from '../../../shared/idle-text.js'
 import { lostSession } from '../../../host/threads.js'
 

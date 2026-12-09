@@ -8,7 +8,7 @@
 // The rules are §2 of docs/plans/2026-12-03-evolution-and-grades.md.
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { taskDay } from '../../tasks/host.js'
+import { taskDay } from '../../tasks/host/task-ledger.js'
 import { WINDOW_DAYS, WINDOW_MS } from './growth-grade.js'
 
 export const EVIDENCE_SOURCES = Object.freeze(['handoff', 'goal', 'run', 'blind', 'eval'])

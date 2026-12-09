@@ -3,9 +3,9 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { openTasksOf } from '../../../tasks/host.js'
-import { API_ACTOR } from '../../../team/host.js'
-import { AvatarValidationError, mimeOf } from '../../../avatars/host.js'
+import { openTasksOf } from '../../../tasks/host/tasks.js'
+import { API_ACTOR } from '../../../team/host/roster.js'
+import { AvatarValidationError, mimeOf } from '../../../avatars/host/avatar.js'
 
 const PKG = JSON.parse(readFileSync(new URL('../../../../../package.json', import.meta.url), 'utf8'))
 

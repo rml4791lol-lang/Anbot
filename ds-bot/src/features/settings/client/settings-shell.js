@@ -14,12 +14,12 @@ import {
 } from '../../../client/dsh-primitives.js'
 import { SettingsDialog } from './settings.js'
 import { OverlayBoundary } from '../../../client/overlay-boundary.js'
-import { Switch } from '../../bot-settings/client.js'
-import { NotificationsRow } from '../../notify/client.js'
+import { Switch } from '../../bot-settings/client/bot-settings.js'
+import { NotificationsRow } from '../../notify/client/notifications.js'
 import { GearIcon } from '../../../client/icons.js'
 import { useLinger } from '../../../client/motion.js'
 import { t } from '../../../client/i18n.js'
-import { createConnectionFeedback } from '../../sidebar/client.js'
+import { createConnectionFeedback } from '../../sidebar/client/connection-feedback.js'
 import { settingsPreferences } from './settings-preferences.js'
 
 // The child slots of the seat, as ui-settings declares their types.

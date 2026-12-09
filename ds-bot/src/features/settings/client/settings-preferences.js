@@ -3,7 +3,7 @@ import { createElement as h, Fragment, useEffect, useMemo, useState, useSyncExte
 import { createPortal } from 'react-dom'
 import { RiskConfirmation } from '../../../client/dsh-primitives.js'
 import { CheckIcon } from '../../../client/icons.js'
-import { useAnchoredMenu } from '../../models/client.js'
+import { useAnchoredMenu } from '../../models/client/model-menu.js'
 import { t } from '../../../client/i18n.js'
 
 export const PREFERENCE_ITEMS = new Set(['language', 'transcript-view', 'link-opening', 'composer-enter', 'performance-usage', 'permission'])

@@ -1,6 +1,6 @@
-import { countCards, heldCardKey } from '../features/reply-view/client.js'
-import { noteClientError } from '../features/feedback/client.js'
-import { chatOfSession } from '../features/composer/client.js'
+import { countCards, heldCardKey } from '../features/reply-view/client/sources.js'
+import { noteClientError } from '../features/feedback/client/diagnostics.js'
+import { chatOfSession } from '../features/composer/client/draft-keep.js'
 
 // The actions every window that draws the Bot views shares: dialogs and panels (the `ui`
 // source), requests to the host, and the notes the transcript keeps. The shell around the

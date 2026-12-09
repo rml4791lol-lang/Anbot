@@ -13,7 +13,7 @@ import { SPRING_SHAPE, reducedMotion } from '../../../client/motion.js'
 import { isHiddenTurn } from '../../../client/text.js'
 import { SAY, STATUS_TEXT, doingPhraseOf, lineOf, mmss, pick, summaryOf, toolKindOf, turnStatusOf } from './status-model.js'
 import { durableEventOf } from '../../../shared/star-trace.js'
-import { STAR_CLUSTER_CSS, SparkIcon, StarCluster } from '../../star-map/client.js'
+import { STAR_CLUSTER_CSS, SparkIcon, StarCluster } from '../../star-map/client/star-cluster.js'
 import { useRunningHost } from './chat-flow.js'
 
 // The rows gather for this long before the card closes (the prototype's 250ms). A finished turn

@@ -3,10 +3,10 @@
 // section that carries the Bot's own instructions, shortlist and spec, plus the Main
 // Bot rules.
 import { join } from 'node:path'
-import { manualDirectory } from '../features/skills/host.js'
-import { skillShortlistSection } from '../features/skills/host.js'
-import { botSpecPrompt } from '../features/bot-spec/host.js'
-import { contractPrompt } from '../features/bot-spec/host.js'
+import { manualDirectory } from '../features/skills/host/manual-skills.js'
+import { skillShortlistSection } from '../features/skills/host/skill-shortlist.js'
+import { botSpecPrompt } from '../features/bot-spec/host/bot-spec.js'
+import { contractPrompt } from '../features/bot-spec/host/bot-contract.js'
 
 // Every rule belongs to one of eight sections, read in this order: identity,
 // work loop, evidence, stopping, delivery, collaboration, memory, failure. A

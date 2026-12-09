@@ -3,16 +3,16 @@
 // The routes come from the host's `bot-routes`; the page draws them and nothing else.
 import { createElement as h, Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { BotAvatar } from '../../../client/mark.js'
-import { lookOf } from '../../avatars/client.js'
+import { lookOf } from '../../avatars/client/characters.js'
 import * as assets from '../../../client/marks/anbot-assets.js'
 import { t } from '../../../client/i18n.js'
 import { frameLayout } from '../../../client/frame-layout.js'
 import { useLeadRoutes } from './lead-line.js'
 import { Segmented, reducedMotion } from '../../../client/motion.js'
-import { StarMap } from '../../star-map/client.js'
-import { useStarSession } from '../../star-map/client.js'
+import { StarMap } from '../../star-map/client/star-map.js'
+import { useStarSession } from '../../star-map/client/star-page.js'
 import { currentPart } from '../../../client/text.js'
-import { REPORT_DOT, reportStateLabel } from '../../tasks/client.js'
+import { REPORT_DOT, reportStateLabel } from '../../tasks/client/report-state.js'
 
 const STATE_WORD = { done: 'Done', working: 'Working', review: 'Waiting for review', blocked: 'Stuck', evolve: 'Can evolve', next: 'To do' }
 const LIVE = new Set(['working', 'review', 'blocked', 'evolve'])

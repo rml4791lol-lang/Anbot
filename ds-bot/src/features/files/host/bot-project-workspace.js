@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { mkdir, realpath, stat, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
-import { gitRepository } from '../../details/host.js'
+import { gitRepository } from '../../details/host/bot-worktree.js'
 import { normalize } from '../../../host/text.js'
 
 const runGit = promisify(execFile)

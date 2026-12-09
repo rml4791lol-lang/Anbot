@@ -8,7 +8,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { replaceFile } from '../../files/host.js'
+import { replaceFile } from '../../files/host/files.js'
 import { cleanBudget } from './workflow-budget.js'
 
 export const WORKFLOW_EXT = '.wf.js'

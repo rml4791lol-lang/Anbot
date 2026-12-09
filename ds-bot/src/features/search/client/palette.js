@@ -1,6 +1,6 @@
 import { createElement as h, Fragment, useEffect, useState } from 'react'
 import { FishLogo } from '../../../client/dsh-primitives.js'
-import { isMainOf } from '../../reply-view/client.js'
+import { isMainOf } from '../../reply-view/client/sources.js'
 import { currentPart, stripHeader } from '../../../client/text.js'
 import { PlusIcon, SearchIcon, PeopleIcon, CloseIcon, GearIcon } from '../../../client/icons.js'
 import { BotAvatar, RoomAvatar } from '../../../client/mark.js'

@@ -5,9 +5,9 @@ import { Elapsed, Shimmer, PHRASES } from '../../../client/cells.js'
 import { MoveIcon } from '../../../client/icons.js'
 import { reducedEffects, reducedMotion } from '../../../client/motion.js'
 import { hostText, t } from '../../../client/i18n.js'
-import { OrbMark, WorkStatus, statsOf, workMetricsOf, workOrbOf, workStatusOf } from '../../dispatch/client.js'
-import { useRunningHost } from '../../reply-view/client.js'
-import { StatusBar } from '../../reply-view/client.js'
+import { OrbMark, WorkStatus, statsOf, workMetricsOf, workOrbOf, workStatusOf } from '../../dispatch/client/work-status.js'
+import { useRunningHost } from '../../reply-view/client/chat-flow.js'
+import { StatusBar } from '../../reply-view/client/status-bar.js'
 
 // -------------------------------------------------------------------------
 // The activity row: the Bot's mark and a shimmering phrase at the transcript
@@ -42,7 +42,7 @@ export const freshInputAt = (submissions, steeredAt) => Math.max(0, steeredAt ??
   ...(submissions ?? []).filter(sub => sub.placement !== 'queued').map(sub => sub.time))
 
 // chat-flow.js finds the shell's chat column, for this row and for the status bar alike.
-export { findHost, releaseHost } from '../../reply-view/client.js'
+export { findHost, releaseHost } from '../../reply-view/client/chat-flow.js'
 
 function useRowEntrances(replacing) {
   const check = useRef(replacing)

@@ -3,8 +3,8 @@
 // tools DS Bot owns and checks the paths that the file tools and the shell are given;
 // a shell can still reach any file the account can (see docs/plans).
 import { dirname, isAbsolute, join, resolve } from 'node:path'
-import { manualDirectory } from '../../skills/host.js'
-import { within } from '../../files/host.js'
+import { manualDirectory } from '../../skills/host/manual-skills.js'
+import { within } from '../../files/host/folders.js'
 import { unquote } from '../../../host/text.js'
 import { openSessions, retiredTaskSessionIds } from '../../../host/threads.js'
 

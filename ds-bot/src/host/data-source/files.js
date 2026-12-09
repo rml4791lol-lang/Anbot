@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto'
 import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import { replaceFile } from '../../features/files/host.js'
+import { replaceFile } from '../../features/files/host/files.js'
 
 export async function writeWhole(path, text) {
   const folder = dirname(path)

@@ -4,7 +4,7 @@
 // group_goal), then delivers once to the caller's conversation.
 import { randomUUID } from 'node:crypto'
 import { LATE_ANSWER, MESSAGE_INLINE_MAX, SOURCE_KIND } from '../../../host/constants.js'
-import { normalizeImOrigin, sameImOrigin } from '../../channels/host.js'
+import { normalizeImOrigin, sameImOrigin } from '../../channels/host/im/origin.js'
 import { threadCurrentOfPart } from '../../../host/threads.js'
 import { failureLine } from '../../../host/turns.js'
 

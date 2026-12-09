@@ -4,9 +4,9 @@
 import { createElement as h, useEffect, useState } from 'react'
 import { BotAvatar } from '../../../client/mark.js'
 import { CheckIcon, ChevronRightIcon, PlusIcon, TrashIcon } from '../../../client/icons.js'
-import { KeyIcon, MaskedInput } from '../../secrets/client.js'
+import { KeyIcon, MaskedInput } from '../../secrets/client/secret-card.js'
 import { Segmented, SPRING_SHAPE } from '../../../client/motion.js'
-import { isLocalRoute } from '../../local-agents/client.js'
+import { isLocalRoute } from '../../local-agents/client/agent-routes.js'
 import { hostText, t } from '../../../client/i18n.js'
 import { ChatGPTSettings } from './chatgpt-settings.js'
 

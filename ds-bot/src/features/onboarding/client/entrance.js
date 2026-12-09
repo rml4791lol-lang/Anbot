@@ -6,7 +6,7 @@
 // never come (DSH Desktop, DSH Web) nothing here runs.
 import { createElement as h } from 'react'
 import { reducedMotion } from '../../../client/motion.js'
-import { quietly } from '../../feedback/client.js'
+import { quietly } from '../../feedback/client/diagnostics.js'
 
 export const STAR = 'M12 1.5C13.2 7.3 16.7 10.8 22.5 12 16.7 13.2 13.2 16.7 12 22.5 10.8 16.7 7.3 13.2 1.5 12 7.3 10.8 10.8 7.3 12 1.5Z'
 // Where the twelve most recent stars of a cluster sit, in a 40 by 30 box.

@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { cleanPassphrase, decryptSecrets, encryptSecrets, isEncryptedSecretsFile, passphraseFromEnv } from './secrets-crypto.js'
 import { serviceOf } from '../../../host/services.js'
-import { replaceFile } from '../../files/host.js'
+import { replaceFile } from '../../files/host/files.js'
 import { output } from '../../../host/tools.js'
 
 export const SECRET_NAME = /^[A-Z][A-Z0-9_]{0,63}$/

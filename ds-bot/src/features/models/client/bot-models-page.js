@@ -1,8 +1,8 @@
 import { createElement as h, useEffect, useState } from 'react'
 import { BotAvatar } from '../../../client/mark.js'
-import { AgentBadge } from '../../local-agents/client.js'
+import { AgentBadge } from '../../local-agents/client/agent-badge.js'
 import { ModelMenu, modelOf } from './model-menu.js'
-import { isLocalRoute, routeOf } from '../../local-agents/client.js'
+import { isLocalRoute, routeOf } from '../../local-agents/client/agent-routes.js'
 import { SKIP_LOCAL_AGENT, modelRefOf, runModelChange, summarizeModelChange } from './bot-model-batch.js'
 import { t } from '../../../client/i18n.js'
 

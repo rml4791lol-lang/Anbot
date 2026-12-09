@@ -7,8 +7,8 @@ import { createHash, randomUUID } from 'node:crypto'
 import { closeSync, fstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from 'node:fs'
 import { unlink } from 'node:fs/promises'
 import { join } from 'node:path'
-import { HEADING, MAIN, MEMORY_LIMITS, addLink, cleanEntry, cleanTopic, entryId, formatEntry, insertEntry, isExpired, isPinned, joinLines, parseMemory, removeLink } from '../../memory/host.js'
-import { tidyRequest, tidySystem } from '../../memory/host.js'
+import { HEADING, MAIN, MEMORY_LIMITS, addLink, cleanEntry, cleanTopic, entryId, formatEntry, insertEntry, isExpired, isPinned, joinLines, parseMemory, removeLink } from '../../memory/host/memory-entries.js'
+import { tidyRequest, tidySystem } from '../../memory/host/memory-copy.js'
 
 const EVERY_MS = 30 * 60_000
 // Below this there is nothing a tidy would be worth a model call for.

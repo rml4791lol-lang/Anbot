@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { own } from '../store.js'
-import { encodeUrlComponent } from '../../features/secrets/host.js'
+import { encodeUrlComponent } from '../../features/secrets/host/secrets.js'
 import {
   createCatalogManager,
   expandSecretValue,
