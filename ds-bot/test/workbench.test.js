@@ -10,7 +10,7 @@ const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { WorkbenchView, WorkbenchPanel, ModulePanel, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT } from './src/client/workbench.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/client/side-entries.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
+    contents: "export { WorkbenchView, WorkbenchPanel, ModulePanel, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT } from './src/features/workbench/client/workbench.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/client/side-entries.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

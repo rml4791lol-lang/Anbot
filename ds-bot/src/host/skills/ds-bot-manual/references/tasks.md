@@ -23,4 +23,4 @@ For a team project use `group_task` for the shared board, `group_todo` for the c
 - A group board item with a due date is not automatically a scheduled model invocation.
 - Do not use shell timers to evade missing schedule support or user permissions.
 
-Sources: src/host/schedules.js, bot-tasks.js, tasks.js, goals.js, prompt.js; src/client/schedules.js; docs/plans/2026-11-16-async-work.md; docs/plans/2026-11-12-group-task-board.md.
+Sources: src/features/schedules/host/schedules.js, bot-tasks.js, tasks.js, goals.js, prompt.js; src/features/schedules/client/schedules.js; docs/plans/2026-11-16-async-work.md; docs/plans/2026-11-12-group-task-board.md.

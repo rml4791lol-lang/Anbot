@@ -25,4 +25,4 @@ Computer use can inspect application windows and, at higher access levels, opera
 - An unavailable computer provider, disabled access level or missing OS grant is not a model error. Read the status in **Computer use**.
 - Browser action grants do not grant general computer control, shell access or payment authority.
 
-Sources: src/client/browser-settings.js, computer.js; src/host/browser.js, browser-plugins.js, computer/; docs/plans/2026-10-21-browser-plugins.md; docs/plans/2026-11-04-computer-use.md.
+Sources: src/features/browser/client/browser-settings.js, computer.js; src/features/browser/host/browser.js, browser-plugins.js, computer/; docs/plans/2026-10-21-browser-plugins.md; docs/plans/2026-11-04-computer-use.md.

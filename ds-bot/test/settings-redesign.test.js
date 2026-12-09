@@ -931,7 +931,7 @@ test('PhonePage offers one-click Turn on & pair and collapses custom relay serve
 })
 
 test('BrowserPage collapses Allow an action form behind Allow action toggle and uses Segmented duration', async () => {
-  const code = await loadBundle("export { BrowserPage } from './src/client/browser-settings.js'")
+  const code = await loadBundle("export { BrowserPage } from './src/features/browser/client/browser-settings.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }

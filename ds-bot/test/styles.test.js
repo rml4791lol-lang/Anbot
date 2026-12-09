@@ -274,8 +274,8 @@ test('a macOS side panel neutralizes .bt-browser-layer and keeps a top drag row 
 
 // #1571: both the tab strip and the strip-less drawer top rows carry the shell's drag mark.
 test('the panel strip and strip-less drawer top rows carry the shell window drag mark', () => {
-  const pane = readFileSync(new URL('../src/client/browser-pane.js', import.meta.url), 'utf8')
-  const drawer = readFileSync(new URL('../src/client/details-drawer.js', import.meta.url), 'utf8')
+  const pane = readFileSync(new URL('../src/features/browser/client/browser-pane.js', import.meta.url), 'utf8')
+  const drawer = readFileSync(new URL('../src/features/details/client/details-drawer.js', import.meta.url), 'utf8')
   assert.match(pane, /className: 'bt-ptabs'[^}]*'data-window-drag': true/)
   assert.match(drawer, /className: 'bt-drawer-top'[^}]*'data-window-drag': !hasStrip \|\| undefined/)
   assert.match(drawer, /className: 'bt-subhead'[^}]*'data-window-drag': !hasStrip \|\| undefined/)

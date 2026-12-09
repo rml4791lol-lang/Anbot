@@ -21,4 +21,4 @@ Memory review can retire old entries in batches. The panel can undo a review bat
 
 If recall misses something, try its actual words: automatic recall is not semantic synonym search. If the prompt lacks a detail, search history instead of assuming it was deleted. On a checkpoint or handoff, read the saved note and earlier records when exact facts matter. A long context is not a guarantee that every stored memory is loaded.
 
-Sources: src/host/memory.js; src/client/bot-settings.js, memory-panel.js; docs/plans/2026-11-09-memory-layers.md; docs/plans/2026-11-01-memory-restore.md; src/host/prompt.js.
+Sources: src/features/memory/host/memory.js; src/client/bot-settings.js, memory-panel.js; docs/plans/2026-11-09-memory-layers.md; docs/plans/2026-11-01-memory-restore.md; src/host/prompt.js.

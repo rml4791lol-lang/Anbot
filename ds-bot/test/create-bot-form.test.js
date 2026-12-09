@@ -15,7 +15,7 @@ const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..
 // The Create Bot form, bundled once and rendered with the minimal React stand-in of
 // connectors-page.test.js: hooks are numbered by expansion order, effects never run.
 const { outputFiles } = await build({
-  stdin: { contents: "export { CreateBot } from './src/client/create-bot.js'\nexport { installLocale } from './src/client/i18n.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { CreateBot } from './src/features/team/client/create-bot.js'\nexport { installLocale } from './src/client/i18n.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

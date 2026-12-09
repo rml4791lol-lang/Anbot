@@ -461,7 +461,7 @@ function makeStatefulReact() {
 }
 
 test('BrowserView detects inline [role="menu"] added/removed inside [data-chat-flow] while skipping plain chat streaming', async () => {
-  const code = await loadClientBundle("export { BrowserView, shouldCheckBrowserCover } from './src/client/browser-pane.js'")
+  const code = await loadClientBundle("export { BrowserView, shouldCheckBrowserCover } from './src/features/browser/client/browser-pane.js'")
   const harness = makeStatefulReact()
   const mod = { exports: {} }
   const fakeDom = { createPortal: el => el }
@@ -666,7 +666,7 @@ test('AppearancePage preset and default accent swatches cancel pending debounced
 })
 
 test('PanelStrip repositions active capsule when sibling tab titles grow, tabs swap with equal length, or ResizeObserver fires', async () => {
-  const code = await loadClientBundle("export { PanelStrip } from './src/client/browser-pane.js'")
+  const code = await loadClientBundle("export { PanelStrip } from './src/features/browser/client/browser-pane.js'")
   const harness = makeStatefulReact()
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
@@ -765,7 +765,7 @@ test('PanelStrip repositions active capsule when sibling tab titles grow, tabs s
 
 test('useEscape priority stack lets DetailsDrawer rename and ImportMenu consume Escape without closing BotPanel', async () => {
   const code = await loadClientBundle(`
-    export { BotPanel, ImportMenu } from './src/client/browser-pane.js'
+    export { BotPanel, ImportMenu } from './src/features/browser/client/browser-pane.js'
     export { useEscape } from './src/client/overlay-hooks.js'
   `)
   const harness = makeStatefulReact()

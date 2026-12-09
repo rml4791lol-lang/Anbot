@@ -579,7 +579,7 @@ test('the chat draws a workflow start through the review card and names the work
   assert.match(cells, /import \{ WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell \} from '\.\/workflow-run\.js'/)
   // The words a start names itself with live in tool-activity.js, so the status bar and
   // the old row agree; cells.js only routes the call to its card.
-  const tool = readFileSync(new URL('../src/client/tool-activity.js', import.meta.url), 'utf8')
+  const tool = readFileSync(new URL('../src/features/reply-view/client/tool-activity.js', import.meta.url), 'utf8')
   assert.match(tool, /case 'workflow':\s+case 'workflow_run': return \{ key: 'Running a workflow', params: \{\}, state: 'working' \}/)
   assert.match(cells, /'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow', 'workflow_run'\]\)/)
   assert.match(cells, /case 'workflow':\s+return h\(WorkflowReviewCell, \{ call, sessionId, useWork, actions \}\)\s+case 'workflow_run':\s+return h\(WorkflowRunReviewCell, \{ call, sessionId, useWork, actions \}\)/)

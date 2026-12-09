@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 import { rectsOverlap } from '../src/client/browser-overlap.js'
 
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/browser-pane.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/browser/client/browser-pane.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

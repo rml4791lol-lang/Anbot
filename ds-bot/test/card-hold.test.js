@@ -16,7 +16,7 @@ const { outputFiles } = await build({
       "export { SecretCard } from './src/client/secret-card.js'",
       "export { PendingView, AnsweredReply, SettledView } from './src/client/widget-cell.js'",
       "export { AnsweredCell } from './src/client/questions.js'",
-      "export { HandoffCall, HandoffDock, PendingHandoff, SettledHandoff } from './src/client/handoff-card.js'",
+      "export { HandoffCall, HandoffDock, PendingHandoff, SettledHandoff } from './src/features/dispatch/client/handoff-card.js'",
       "export { CellEmpty } from './src/client/cell-empty.js'",
     ].join('\n'),
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),

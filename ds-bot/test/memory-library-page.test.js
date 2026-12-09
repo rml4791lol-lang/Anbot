@@ -13,8 +13,8 @@ const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
   stdin: {
     contents: [
-      "export { MemoryLibraryView, MemoryLibraryPanel, MEMORY_LIBRARY_CSS } from './src/client/memory-library.js'",
-      "export { WorkbenchView } from './src/client/workbench.js'",
+      "export { MemoryLibraryView, MemoryLibraryPanel, MEMORY_LIBRARY_CSS } from './src/features/memory/client/memory-library.js'",
+      "export { WorkbenchView } from './src/features/workbench/client/workbench.js'",
     ].join('\n'),
     resolveDir: PLUGIN,
   },

@@ -27,7 +27,7 @@ function availabilityOf(item, at) {
   }
 }
 
-/** @returns {import('./harness-contracts.js').EffectiveExtension[]} */
+/** @returns {import('../../../host/harness-contracts.js').EffectiveExtension[]} */
 function effectiveExtensions(capabilities) {
   if (!capabilities || capabilities.status === 'unavailable') return []
   const at = capabilities.observedAt ?? Date.now()

@@ -84,4 +84,4 @@ The options at a glance, each with its cost on one line and your recommendation 
 - submit and action: with both set, the reader's choice comes back to you as a [genui-action] message that names the chosen labels. Act on it in that turn; do not ask again.
 - list: items with a title and a line under it.
 
-Sources: src/host/prompt.js (Delivery); src/shared/dsh-ui-text.js, src/client/layered-reply.js; docs/dev/layered-replies.md; docs/plans/2026-10-20-widget-views.md.
+Sources: src/host/prompt.js (Delivery); src/shared/dsh-ui-text.js, src/features/reply-view/client/layered-reply.js; docs/dev/layered-replies.md; docs/plans/2026-10-20-widget-views.md.

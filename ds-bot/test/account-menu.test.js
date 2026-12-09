@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 // levels, focus and the window key handler behave as they do in the real shell.
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { AccountMenu, AccountSeat, ACCOUNT_MENU_CSS } from './src/client/account-menu.js'",
+    contents: "export { AccountMenu, AccountSeat, ACCOUNT_MENU_CSS } from './src/features/account/client/account-menu.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

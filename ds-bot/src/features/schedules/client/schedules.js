@@ -1,5 +1,5 @@
 // Scheduled tasks: Settings → Scheduled tasks, a Bot's card in its settings, and the
-// line in its details panel. DSH runs the tasks (see src/host/schedules.js); a task
+// line in its details panel. DSH runs the tasks (see src/features/schedules/host/schedules.js); a task
 // sends its prompt to the Bot's chat when it is due.
 import { createElement as h, Fragment, useEffect, useState } from 'react'
 import { call } from '../../../client/api.js'

@@ -43,7 +43,7 @@ export async function observeGitWorktreeStatus(root) {
   }
 }
 
-/** @returns {Promise<import('./harness-contracts.js').WorktreeObservation>} */
+/** @returns {Promise<import('../../../host/harness-contracts.js').WorktreeObservation>} */
 export async function probeBotWorktree(rt, botId) {
   if (rt.botOf(botId) === undefined) throw Object.assign(new Error('Unknown Bot'), { code: 'bot/not-found' })
   const sessionId = rt.chatOf(botId)
@@ -54,13 +54,13 @@ export async function probeBotWorktree(rt, botId) {
   const { root, gitDir, revision } = configured.value
   const value = { sessionId, root, revision }
   const at = Date.now()
-  /** @type {import('./harness-contracts.js').WorktreeObservation} */
+  /** @type {import('../../../host/harness-contracts.js').WorktreeObservation} */
   const created = { status: 'observed', at, source: 'git rev-parse', value: { ...value, state: 'created' } }
   if (agent?.session?.id !== sessionId || agents.get(sessionId) !== agent) return created
   const sessionWorktree = await linkedWorktree(rt.sessionFolder(agent.session, { observedOnly: true }))
   if (sessionWorktree.value?.gitDir !== gitDir || rt.chatOf(botId) !== sessionId || agents.get(sessionId) !== agent) return created
   const source = 'git rev-parse + DSH Agent registry'
-  /** @type {import('./harness-contracts.js').WorktreeObservation} */
+  /** @type {import('../../../host/harness-contracts.js').WorktreeObservation} */
   const ready = { status: 'observed', at, source, value: { ...value, state: 'session-ready' } }
   if (agent.status !== 'running') return ready
   const events = agent.session.snapshotEvents?.() ?? []

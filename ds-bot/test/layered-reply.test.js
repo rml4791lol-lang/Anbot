@@ -15,7 +15,7 @@ import { dshUiMarkdown, dshUiRead, dshUiReadable } from '../src/shared/dsh-ui-te
 
 const PLUGIN = fileURLToPath(new URL('..', import.meta.url))
 const { outputFiles } = await build({
-  stdin: { contents: "export { DshUiFence, PanelMarkdown, LAYERED_REPLY_CSS } from './src/client/layered-reply.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { DshUiFence, PanelMarkdown, LAYERED_REPLY_CSS } from './src/features/reply-view/client/layered-reply.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

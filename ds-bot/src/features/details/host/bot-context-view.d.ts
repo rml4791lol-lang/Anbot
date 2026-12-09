@@ -1,6 +1,6 @@
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { TokenMeter } from '@deepseek-ai/dsh-token-meter'
-import type { Observation } from './harness-contracts.js'
+import type { Observation } from '../../../host/harness-contracts.js'
 
 type TokenMeasurement = ReturnType<TokenMeter['measure']>
 

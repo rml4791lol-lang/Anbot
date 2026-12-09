@@ -35,7 +35,7 @@ Check these thresholds when investigating truncated context, frequent handoffs, 
 
 ## Memory Budgets & Nightly Tidy (`memory.js`, `memory-tidy.js`)
 
-- **Memory limits (`src/host/memory-entries.js`):**
+- **Memory limits (`src/features/memory/host/memory-entries.js`):**
   - Limits: `MEMORY_LIMITS = { entry: 300, group: 12000, bot: 8000, team: 4000, topic: 16000, topics: 40 }` chars.
   - Usable window reservation: `WINDOW_SHARE = 0.02` (2% of usable context window reserved for memory).
 - **Auto-tidy (`memory-tidy.js`):**

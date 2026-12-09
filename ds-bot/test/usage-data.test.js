@@ -198,7 +198,7 @@ test('counts read short and shares round', () => {
 // controllable rAF / clock so tests exercise useTween and layout structure directly.
 async function mountStats({ reduced = false } = {}) {
   const bundle = await build({
-    entryPoints: [fileURLToPath(new URL('../src/client/usage-page.js', import.meta.url))],
+    entryPoints: [fileURLToPath(new URL('../src/features/usage/client/usage-page.js', import.meta.url))],
     bundle: true, format: 'cjs', platform: 'node', write: false,
     external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
   })
