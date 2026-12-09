@@ -9,7 +9,7 @@ import { test } from 'node:test'
 import { removeHome } from './tmp-home.mjs'
 import { COMPACTION_FEATURE_ID, installCompaction } from '../src/features/context-compaction/host/compaction.js'
 import { checkpointText } from '../src/features/context/host/steward.js'
-import { FOLD_HEADING } from '../src/shared/star-fold.js'
+import { FOLD_HEADING, renderFoldSection } from '../src/shared/star-fold.js'
 
 const fixture = name => JSON.parse(readFileSync(new URL('./fixtures/star-fold/' + name, import.meta.url), 'utf8'))
 const golden = name => readFileSync(new URL('./fixtures/star-fold/' + name, import.meta.url), 'utf8')
@@ -19,7 +19,7 @@ const events = fixture('events-medium.json')
 // The surface of the fixture: every message the model can see, in order.
 const SURFACE = events.filter(event => ['user/message', 'assistant/message', 'tool/result'].includes(event.type)).map(event => event.seq)
 const bySeq = new Map(events.map(event => [event.seq, event]))
-const say = (role, text) => ({ role, content: [{ type: 'text', text }] })
+const say = (role, text) => ({ role, region: true, content: [{ type: 'text', text }] })
 
 // The messages DSH derives from that surface, in the same order.
 const derived = SURFACE.map(seq => {
@@ -28,14 +28,18 @@ const derived = SURFACE.map(seq => {
   return say(role, event.type === 'user/message' ? event.data.content[0].text : 'reply')
 })
 
-function harness({ scale, featureOn = true, tail = 0, part = 2, summary = '- Done: the first batch' } = {}) {
+const textOfMessage = message => (Array.isArray(message?.content)
+  ? message.content.filter(block => block?.type === 'text').map(block => block.text ?? '').join('')
+  : '')
+
+function harness({ scale, estimate, featureOn = true, tail = 0, part = 2, summary = '- Done: the first batch' } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'dsb-star-fold-cp-'))
   const calls = []
   const warned = []
   const pruned = []
   const regions = []
   const meter = {
-    estimateMessage: () => scale,
+    estimateMessage: estimate ?? (() => scale),
     measure: () => ({ totalTokens: scale * 10, nodes: SURFACE.map(seq => ({ seq, tokens: scale })) }),
   }
   const session = {
@@ -84,11 +88,14 @@ function harness({ scale, featureOn = true, tail = 0, part = 2, summary = '- Don
     logger: { info: () => {} },
     sessions: { flush: async () => {} },
   }
-  const lines = [
-    { seq: 3, who: 'bot', text: 'Bot: reply', time: 1 },
-    { seq: 2, who: 'you', text: 'User: go on', time: 1 },
-    { seq: 1, who: 'bot', text: 'Bot: earlier', time: 1 },
-  ]
+  // Enough of the part to fill the recent exchanges and leave words for the messages
+  // section, so a budget can be chosen that only the star-map section does not fit.
+  const lines = Array.from({ length: 24 }, (_, at) => ({
+    seq: 24 - at,
+    who: at === 4 ? 'you' : 'bot',
+    text: `${at === 4 ? 'User' : 'Bot'}: ${'step report line '.repeat(3).trim()} ${24 - at}`,
+    time: 1,
+  }))
   const host = {
     rt, ctx, engine,
     clock: () => '12-10 06:00',
@@ -202,6 +209,40 @@ test('the section is dropped first, and the text is then the one without a secti
   // The kept messages went the way they always did.
   assert.match(dropped.text, /\(none\)$/)
   assert.equal(dropped.calls, 1)
+})
+
+test('a section that does not fit goes alone: the messages, the tool trail and the recent exchanges stay', async (t) => {
+  // Everything fits, so the checkpoint is its full self: the section, the recent exchanges,
+  // the tool trail and the messages. This is the text to keep.
+  const wide = harness({ scale: 10_000 })
+  t.after(() => removeHome(wide.home))
+  const full = await wide.run()
+  const block = JSON.parse(readFileSync(join(wide.home, 'star-fold', 's1.jsonl'), 'utf8').trim()).blocks[0]
+  const section = renderFoldSection(block)
+  assert.ok(full.text.includes(section), full.text)
+  const without = full.text.replace(section + '\n\n', '')
+  // The budget now sits between the two: only the section is too much. Nothing else may go.
+  const perMessage = Math.ceil(textOfMessage(derived[0]).length / 4)
+  const costOf = text => Math.ceil(text.length / 4)
+  const between = Math.ceil((costOf(without) + costOf(full.text)) / 2)
+  const regionCost = Math.ceil((between + 112) / 0.95 / derived.length)
+  assert.ok(regionCost > perMessage, 'the fixture must be worth more than its own text')
+  const narrow = harness({ estimate: message => (message?.region === true ? regionCost : costOf(textOfMessage(message))) })
+  t.after(() => removeHome(narrow.home))
+  const dropped = await narrow.run()
+  assert.ok(!dropped.text.includes(FOLD_HEADING), dropped.text)
+  assert.equal(dropped.text, without)
+  // Nothing of the messages, the trail or the exchanges was spent on it: the recent
+  // exchanges, the tool trail and the messages kept word for word are all still there.
+  for (const [what, piece] of [
+    ['the newest exchange', '[part 2 #24 '],
+    ['an older exchange', '[part 2 #21 '],
+    ['the tool trail', '[part 2 #61 '],
+    ['the oldest message kept word for word', '[part 2 #17 '],
+  ]) assert.ok(dropped.text.includes(piece), `${what} went missing\n${dropped.text}`)
+  assert.equal(dropped.calls, 1)
+  // And no row was written for a section that never landed.
+  assert.equal(existsSync(join(narrow.home, 'star-fold', 's1.jsonl')), false)
 })
 
 test('a model switch carries no section, and the range is the one DSH asked for', async (t) => {
