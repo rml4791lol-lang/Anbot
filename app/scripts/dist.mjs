@@ -6,7 +6,7 @@
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { checkPackageSize } from './check-package-size.mjs'
+import { reportPackageSize } from './report-package-size.mjs'
 
 const RETRY_DELAYS_MS = [30_000, 90_000, 180_000]
 const TAIL_CHARS = 64 * 1024
@@ -83,19 +83,18 @@ export async function dist(args, options = {}) {
 }
 
 /**
- * Check the packages a finished build wrote, so a macOS build that outgrew the room under the
- * app's own update size cap fails here instead of in the release job (#171).
- * @param {{ platform?: NodeJS.Platform, dir?: string, log?: Pick<Console, 'log' | 'error'> }} [options] - The host and where the build wrote.
- * @returns {boolean} whether the packages fit; a platform that writes no macOS package always fits
+ * Report what a finished build spent of the app's update size cap (#171). It prints and does not
+ * fail the build: the cap is judged by scripts/check-update-size.mjs in the release job.
+ * @param {{ platform?: NodeJS.Platform, dir?: string, log?: Pick<Console, 'log' | 'warn'> }} [options] - The host and where the build wrote.
  */
-export function checkBuiltPackages({ platform = process.platform, dir, log = console } = {}) {
-  if (platform !== 'darwin') return true
-  return checkPackageSize(dir === undefined ? { log } : { dir, log })
+export function reportBuiltPackages({ platform = process.platform, dir, log = console } = {}) {
+  if (platform !== 'darwin') return
+  reportPackageSize(dir === undefined ? { log } : { dir, log })
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { code, signal } = await dist(['--publish', 'never', ...process.argv.slice(2)])
   if (signal !== null) process.kill(process.pid, signal)
-  const sizeOk = code === 0 ? checkBuiltPackages() : true
-  process.exitCode = code !== 0 ? (code ?? 1) : sizeOk ? 0 : 1
+  if (code === 0) reportBuiltPackages()
+  process.exitCode = code ?? 1
 }

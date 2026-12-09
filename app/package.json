@@ -16,7 +16,7 @@
     "pack": "electron-builder --dir --publish never",
     "dist": "node scripts/dist.mjs",
     "check-packed": "node scripts/check-packed.mjs",
-    "check-size": "node scripts/check-package-size.mjs",
+    "report-size": "node scripts/report-package-size.mjs",
     "runtime": "node scripts/prepare-runtime.mjs",
     "check-lifecycle": "node scripts/check-lifecycle.mjs",
     "shot": "node scripts/shot.mjs",
