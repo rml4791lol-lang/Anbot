@@ -591,13 +591,13 @@
 **T3 权限守卫覆盖每条执行入口，规则失效时 fail-closed**（bug-preempt → #38，补进 #8 裁决范围）
 - **动机**：竞品反复证明同一件事——守卫只拦正门时，侧门必然出事。Hermes 的审批层被一条 CLI 命令从正门关掉；OpenCode 的 read/edit ask 规则被 shell 与 MCP/插件工具绕过；Cline 文档推荐的 .clineignore 守卫对 MCP 工具、@ 提及、hook 失败、定时任务四条路全部静默失效；Continue 的 permissions.yaml 解析失败被当作「无策略」放行；CowAgent 的定时任务绕过会话只读模式。共性结论只有两条：**规则失效必须按拒绝处理；所有执行入口走同一规则面**。
 - **证据**：[cline#15901](https://github.com/cline/cline/issues/15901)、[hermes#59293](https://github.com/NousResearch/hermes-agent/issues/59293)（已修）、[opencode#67050](https://github.com/anomalyco/opencode/issues/67050)、[CowAgent#3833](https://github.com/zhayujie/CowAgent/issues/3833)（已修）、[continue#13461](https://github.com/continuedev/continue/issues/13461)
-- **Anbot 现状**：三层角色 + 沙盒预设已定（`2026-10-07-roles-and-permissions.md:46` 已知限制 C4：DSH「+」「/」菜单仍可绕过 Bot 权限设置）；Anbot #8 正在裁决工具白名单与权限规则引擎（maintainer 票）；代码层面权限预设只在四条会话创建路径施加（`ds-bot/src/host/permissions.js:50`），定时任务投递不经过任何施加路径（`schedules.js` 无 permission 字样）。缺口：没有任何设计写明 fail-closed 语义；定时任务轮次与能力包/MCP 注入工具是否走同一规则面未定义。仓库已有 fail-closed 先例（web 远控 default-deny）。
+- **Anbot 现状**：三层角色 + 沙盒预设已定（`2026-10-07-roles-and-permissions.md:46` 已知限制 C4：DSH「+」「/」菜单仍可绕过 Bot 权限设置）；Anbot #8 正在裁决工具白名单与权限规则引擎（maintainer 票）；代码层面权限预设只在四条会话创建路径施加（`ds-bot/src/features/approvals/host/permissions.js:50`），定时任务投递不经过任何施加路径（`schedules.js` 无 permission 字样）。缺口：没有任何设计写明 fail-closed 语义；定时任务轮次与能力包/MCP 注入工具是否走同一规则面未定义。仓库已有 fail-closed 先例（web 远控 default-deny）。
 - **落点**：#38 的票文开头即声明「不开新票」：把两条验收标准（fail-closed、同一规则面）补进 #8 的裁决范围；带 `maintainer` 标签。
 
 **T4 Windows/环境首回合链路：PATH 误报与杀软扫描下的本地 CLI 启动**（bug-preempt → #39，挂靠 #14）
 - **动机**：Orca 实测出 Windows 冷启动最深的坑（Defender 在同步 CreateProcess 里逐个扫描 150–420MB 的 agent CLI，主线程阻塞 29–37 秒）；Codex/Jan/CowAgent 的 Windows 坑（沙箱自指冲突、未签名 DLL 被拦、bash 工具 UTF-8 前缀全挂）同属「首次执行环境不匹配」。Anbot 的本地 CLI Bot 正好引用 366MB 级原生二进制，且已实际踩到 PATH 缺失导致的「误报没装」。
 - **证据**：[orca#52542](https://github.com/stablyai/orca/issues/52542)、[codex#51601](https://github.com/openai/codex/issues/51601)、[jan#8816](https://github.com/janhq/jan/issues/8816)、[CowAgent#3793](https://github.com/zhayujie/CowAgent/issues/3793)
-- **Anbot 现状**：#14（开放中）已完整记录主进程 PATH 缺 `/opt/homebrew/bin` 导致 LOCAL_AGENT_MISSING 误报（`spawnAgent` 直接继承 host 进程环境，`ds-bot/src/host/local-agents/discover.js:439`）；探测路径有 10 秒默认超时（`discover.js:443`），超时静默返回 `{ok:false}`；Windows 上手实测清单里没有杀软项。
+- **Anbot 现状**：#14（开放中）已完整记录主进程 PATH 缺 `/opt/homebrew/bin` 导致 LOCAL_AGENT_MISSING 误报（`spawnAgent` 直接继承 host 进程环境，`ds-bot/src/features/local-agents/host/local-agents/discover.js:439`）；探测路径有 10 秒默认超时（`discover.js:443`），超时静默返回 `{ok:false}`；Windows 上手实测清单里没有杀软项。
 - **落点**：#39 明确「#14 的期望方案与 P8-2 重合，建议合并处理，不各开一张票」：修 #14（补登录 shell PATH、报错带已试路径）、Windows 实测清单加「杀软开启时的本地 CLI 首回合计时」、首回合失败报错分三类（没装/启动失败/超时）。不 bundle CLI、不预先重构启动时序、不改用户杀软配置。
 
 **T5 手机中继：单点故障预案与自建中继的最小交付**（bug-preempt → #40）

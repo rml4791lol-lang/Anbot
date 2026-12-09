@@ -22,9 +22,9 @@
 
 ## 现状（2026-12-05，只写查得到的）
 
-- 岗位契约：`ds-bot/src/host/bot-contract.js` 的 `SPEC_FIELDS` 是 `domain`、`notResponsible`、`inputs`、`deliverables`、`dod`、`escalation`、`stopRules`，存在 Bot 的 `spec` 上；`domain`、`notResponsible`、`deliverables`、`dod`、`stopRules` 进提示，`inputs` 与 `escalation` 只存不注入（代码注释写明行为未定，#9）。
-- 当前任务的 spec：`ds-bot/src/host/bot-spec.js` 有 `objective`、`checklist`，`botSpecPrompt` 把它作为「当前任务的用户说明」，并明确 checklist 不是执行证据。
-- 项目检查：`ds-bot/src/host/overview-insights.js` 读 `.ds-bot/quality.json`（`qualitySummary`）和 `.ds-bot/standards.json`；没有就显示没有记录，不编造通过率。
+- 岗位契约：`ds-bot/src/features/bot-spec/host/bot-contract.js` 的 `SPEC_FIELDS` 是 `domain`、`notResponsible`、`inputs`、`deliverables`、`dod`、`escalation`、`stopRules`，存在 Bot 的 `spec` 上；`domain`、`notResponsible`、`deliverables`、`dod`、`stopRules` 进提示，`inputs` 与 `escalation` 只存不注入（代码注释写明行为未定，#9）。
+- 当前任务的 spec：`ds-bot/src/features/bot-spec/host/bot-spec.js` 有 `objective`、`checklist`，`botSpecPrompt` 把它作为「当前任务的用户说明」，并明确 checklist 不是执行证据。
+- 项目检查：`ds-bot/src/features/workbench/host/overview-insights.js` 读 `.ds-bot/quality.json`（`qualitySummary`）和 `.ds-bot/standards.json`；没有就显示没有记录，不编造通过率。
 - 评测：`ds-bot/dev/eval/` 有真实任务集 `golden.jsonl`、机械检查 `checks.mjs`、成对判定 `judge.mjs`、稳定性 `stability.mjs`；`ds-bot/dev/grade-sim.py` 是品级规则的离线推演；`ds-bot/dev/learning-eval/` 是技能与 agent 的用例。没有按专业预设分组的评测，也没有规范库。
 - 规范库：仓库里没有 `norms/` 或运行时的规范条目；`GLOSSARY.md` 是产品词表，不是交付规范。
 
@@ -93,7 +93,7 @@ version: 1
 
 - 宿主在派活时把相关规范摘要作为一段独立上下文注入（和 `feature-packs` 同层，不塞进团队规则八段），完整规范由 skill 按需加载。优先级：工单显式字段 > Bot 的 `spec` 常设契约 > 规范条目；规范条目只增加完成条件和证据/检查，不能删掉前两者的要求。三者只是措辞不同时取更严格者；互斥时停下上报，不自行取舍。
 - 完成时按规范的 `checks` 核对证据；缺证据的 `ready` 被拒绝（与 #81 的六态一致）；只能人工验收的规范要写明理由。
-- 完成后如果发现规范缺项或写错，走学习提案（`ds-bot/src/host/learning.js`）：同一错误出现两次才新增或修改规范；规范改动带来源、影响范围和回滚方式。
+- 完成后如果发现规范缺项或写错，走学习提案（`ds-bot/src/features/memory-tidy/host/learning.js`）：同一错误出现两次才新增或修改规范；规范改动带来源、影响范围和回滚方式。
 - 沉淀进统一数据源的项目作用域；跨项目复用的规范才提升到 `shared`。
 
 ## 不做什么

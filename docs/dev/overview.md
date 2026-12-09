@@ -1,7 +1,7 @@
 # 全景技能（anbot-overview）
 
 - 状态：生效（#185）
-- 代码：`ds-bot/src/host/overview-skills.js`、`ds-bot/src/host/skills/anbot-overview/SKILL.md`
+- 代码：`ds-bot/src/features/skills/host/overview-skills.js`、`ds-bot/src/features/skills/host/skills/anbot-overview/SKILL.md`
 - 相关：[Bot 运行契约](../design/bot-operations.md)、[Superagent 骨架](../plans/2026-12-05-superagent-base.md)、[词表](../../GLOSSARY.md)
 
 ## 它是什么

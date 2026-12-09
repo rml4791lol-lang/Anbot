@@ -5,14 +5,14 @@
 - 状态只有三个。**已有**：`main` 上已有代码，给文件和标识符。**这次做**：本程序按最简单的真实逻辑建，给 issue。**还没接**：没有真实来源，界面留空或写明「还没接」。
 - 字段名和 [GLOSSARY.md](../../GLOSSARY.md) 一致；一个概念一个名字。
 - 设计说明给了类型的字段照设计说明；没给的照代码的惯例：记录自己的时间戳（`createdAt`、`endedAt`、`at` 这一类）是 Unix 毫秒的 `number`；按 DSH 的定时任务服务原样透传的字段（`scheduledAt`、`time`）是 `string`。
-- 名册通过 `useRoster` 读（`ds-bot/src/client/index.js` 的 `face().hooks.roster`，索引在 `ds-bot/src/client/sources.js` 的 `indexRoster`）；工作流、定义和定时任务走 `POST /api/bot`（`ds-bot/src/host/channel.js`）。
+- 名册通过 `useRoster` 读（`ds-bot/src/client/index.js` 的 `face().hooks.roster`，索引在 `ds-bot/src/features/reply-view/client/sources.js` 的 `indexRoster`）；工作流、定义和定时任务走 `POST /api/bot`（`ds-bot/src/host/channel.js`）。
 - 原型里的演示数据只用于看界面，不是来源。图鉴第一版在 PR #108 的演示数据源上，不按它合；见 ADR-024。
 
 ## Bot（名册条目）
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | `state.bots[id]`（`ds-bot/src/host/roster.js` `buildBot`）；`bots[].id`（`ds-bot/src/host/channel.js` `view`） | 已有（`roster.js`） |
+| `id` | `string` | `state.bots[id]`（`ds-bot/src/features/team/host/roster.js` `buildBot`）；`bots[].id`（`ds-bot/src/host/channel.js` `view`） | 已有（`roster.js`） |
 | `name` | `string` | `buildBot` 的 `cleanName` | 已有（`roster.js`） |
 | `role` | `string` | `buildBot` 的 `role` | 已有（`roster.js`） |
 | `color` | `string?` | `buildBot` 的 `color`（只存用户选过的） | 已有（`roster.js`） |
@@ -26,26 +26,26 @@
 | `createdAt` | `number` | `buildBot` 的 `createdAt` | 已有（`roster.js`） |
 | `createdBy` | `string \| null` | `buildBot` 的 `createdBy` | 已有（`roster.js`） |
 | `createdVia` | `'proposal'?` | `buildBot` 的 `createdVia`；只有同意草案卡建出来的 Bot 才有 | 这次做（#98） |
-| `isNew` | `boolean?` | `view` 的 `isNew: rt.isNewBot(bot.id)`（`ds-bot/src/host/proposals.js`）：来自草案且还没有 Goal 给过它任务 | 这次做（#98） |
+| `isNew` | `boolean?` | `view` 的 `isNew: rt.isNewBot(bot.id)`（`ds-bot/src/features/proposals/host/proposals.js`）：来自草案且还没有 Goal 给过它任务 | 这次做（#98） |
 | `capabilities` | `string[]` | `buildBot` 的 `capabilities`；`capabilities.js` 按名字增删 | 已有（`roster.js`） |
 | `packs` | `string[]` | `buildBot` 的 `packs`；`store.js` 把名字去重 | 已有（`roster.js`） |
-| `workflowMounts` | `object[]?` | `bot.workflowMounts`；`mountWorkflow` / `unmountWorkflow`（`ds-bot/src/host/workflow-runs.js`），字段见 Workflow mount | 这次做（#71） |
-| `workflowBudget` | `number?` | `bot.workflowBudget`；`updateBot` 的 `workflowBudget`，大于零的整数 Token，`null` 清掉（`ds-bot/src/host/roster.js`） | 已有（#74） |
+| `workflowMounts` | `object[]?` | `bot.workflowMounts`；`mountWorkflow` / `unmountWorkflow`（`ds-bot/src/features/workflow/host/workflow-runs.js`），字段见 Workflow mount | 这次做（#71） |
+| `workflowBudget` | `number?` | `bot.workflowBudget`；`updateBot` 的 `workflowBudget`，大于零的整数 Token，`null` 清掉（`ds-bot/src/features/team/host/roster.js`） | 已有（#74） |
 | `preset` | `string?` | `buildBot` 的 `preset`（专业预设 id），只有专业 Bot 有；`workflowPresetMounts` 按它挂上随产品的配方 | 这次做（#73） |
 | `presetId` | `string?` | 建这个 Bot 的库条目 id，内置的或用户自己的；`create_bot` 的 `preset` 和表单的 `preset` | 这次做（#188） |
 | `state.library` | `object` | 用户自己的库条目，键是 `user-<uuid>`；字段 `name`、`role`、`instructions`、`skills`、`presetId?`、`avatar?`、`createdAt`，不存聊天、记忆或工作目录 | 这次做（#188） |
 | `agentPreset` | `string?` | `buildBot` 的 `agentPreset` | 已有（`roster.js`） |
 | `presetBinding` | `object?` | `buildBot` 的 `presetBinding` | 已有（`roster.js`） |
-| `skillShortlist` | `string[]?` | `buildBot` 的 `skillShortlist`；`readSkillShortlist`（`ds-bot/src/host/skill-shortlist.js`） | 已有（`roster.js`） |
-| `spec` | `object?` | `buildBot` 的 `spec`；`SPEC_FIELDS`（`ds-bot/src/host/bot-contract.js`） | 已有（`bot-contract.js`） |
+| `skillShortlist` | `string[]?` | `buildBot` 的 `skillShortlist`；`readSkillShortlist`（`ds-bot/src/features/skills/host/skill-shortlist.js`） | 已有（`roster.js`） |
+| `spec` | `object?` | `buildBot` 的 `spec`；`SPEC_FIELDS`（`ds-bot/src/features/bot-spec/host/bot-contract.js`） | 已有（`bot-contract.js`） |
 | `sessionId` | `string` | `view` 的 `sessionId: rt.chatOf(bot.id)` | 已有（`channel.js`） |
 | `parts` | `string[]` | `view` 的 `parts`（`segments`） | 已有（`channel.js`） |
-| `tasks` | `object[]?` | `view` 的 `taskViewOf`；`ds-bot/src/host/bot-tasks.js` | 已有（`channel.js`） |
+| `tasks` | `object[]?` | `view` 的 `taskViewOf`；`ds-bot/src/features/tasks/host/bot-tasks.js` | 已有（`channel.js`） |
 | `waiting` | `boolean?` | `view` 的 `kickoff` | 已有（`channel.js`） |
-| `engine` | `string?` | `view` 的 `localAgentBadge`；`ds-bot/src/host/local-agents/index.js` 返回 provider id，`agent-cards.js` 按字符串比 | 已有（`channel.js`） |
+| `engine` | `string?` | `view` 的 `localAgentBadge`；`ds-bot/src/features/local-agents/host/local-agents/index.js` 返回 provider id，`agent-cards.js` 按字符串比 | 已有（`channel.js`） |
 | `lastAt` | `number?` | `view` 的 `chatTail` | 已有（`channel.js`） |
 | `preview` | `string?` | `view` 的 `chatTail` | 已有（`channel.js`） |
-| `main` | `boolean` | `isMainOf(roster, id)`（`ds-bot/src/client/sources.js`） | 已有（`sources.js`） |
+| `main` | `boolean` | `isMainOf(roster, id)`（`ds-bot/src/features/reply-view/client/sources.js`） | 已有（`sources.js`） |
 | `managers` | `string[]?` | 设计说明 §10.1；第一个是所属负责人 | 这次做（#94） |
 | `dexNo` | `number?` | 设计说明 §6；创建顺序，不回收 | 已有（`roster.js` 建 Bot 时写；`store.js` 给旧名册补号）（#93） |
 | `remark` | `string?` | 设计说明 §6；用户唯一能改的字段 | 已有（`growth-dex.js` 的 `dex-remark`；`store.js` 丢弃非字符串）（#93） |
@@ -59,7 +59,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `state.proposals` | `Record<string, BotProposal>` | `state.proposals`（`ds-bot/src/host/proposals.js`）；`cleanProposals` 只留完整记录，最多 200 条 | 这次做（#98） |
+| `state.proposals` | `Record<string, BotProposal>` | `state.proposals`（`ds-bot/src/features/proposals/host/proposals.js`）；`cleanProposals` 只留完整记录，最多 200 条 | 这次做（#98） |
 | `id` | `string` | `proposal-<uuid>`；`proposals.js` 的 `proposeBot` | 这次做（#98） |
 | `state` | `'proposed' \| 'created' \| 'dropped'` | 草案在等用户、已建出 Bot、被用户放弃 | 这次做（#98） |
 | `name` | `string` | `propose_bot` 的 `name`；没给时按界面语言取默认名，重名编号 | 这次做（#98） |
@@ -90,7 +90,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `presetBinding` | `object?` | `buildBot` 的 `presetBinding`（`ds-bot/src/host/roster.js`） | 已有（`roster.js`） |
+| `presetBinding` | `object?` | `buildBot` 的 `presetBinding`（`ds-bot/src/features/team/host/roster.js`） | 已有（`roster.js`） |
 | `presetBinding.id` | `string` | `anbot-preset-<uuid>`；DSH 注册的副本 id | 已有（`bot-presets.js`） |
 | `presetBinding.base` | `string` | 选中的 DSH Agent 预设 id（`standard`、`ptc`、`cordis`） | 已有（`bot-presets.js`） |
 | `presetBinding.revision` | `string?` | 只在升级前的老副本上：基线文档的 SHA-256；新副本没有 | 已有（`bot-presets.js`） |
@@ -108,10 +108,10 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 |---|---|---|---|
 | `mainBotIds` | `string[]` | `state.mainBotIds`（`ds-bot/src/host/store.js`） | 已有（`store.js`） |
 | `mainBotId` | `string \| null` | `view` 的 `mainBotIds[0] ?? null`（`ds-bot/src/host/channel.js`） | 已有（`channel.js`） |
-| `isMain` | `boolean` | `isMainOf`（`ds-bot/src/client/sources.js`） | 已有（`sources.js`） |
-| `routes` | `Route[]` | `rt.routesOf(leadId)`（`ds-bot/src/host/routes.js`）；`routeOf`（`ds-bot/src/shared/left-column.js`）；设计说明 §10.3 | 这次做（#95） |
-| `goal` | `Route?` | 负责人自己的 Goal：`bot.goal`，形状和群 Goal 一样；写入口 `lead_goal`（`ds-bot/src/host/lead-goal.js`） | 这次做（#112） |
-| `leadAccepted` | `boolean` | `rt.leadAcceptanceOf(id).accepted`（`ds-bot/src/host/lead-acceptance.js`）；随 `state` 的 `bots[]` 下发 | 这次做（#112） |
+| `isMain` | `boolean` | `isMainOf`（`ds-bot/src/features/reply-view/client/sources.js`） | 已有（`sources.js`） |
+| `routes` | `Route[]` | `rt.routesOf(leadId)`（`ds-bot/src/features/star-map/host/routes.js`）；`routeOf`（`ds-bot/src/shared/left-column.js`）；设计说明 §10.3 | 这次做（#95） |
+| `goal` | `Route?` | 负责人自己的 Goal：`bot.goal`，形状和群 Goal 一样；写入口 `lead_goal`（`ds-bot/src/features/lead/host/lead-goal.js`） | 这次做（#112） |
+| `leadAccepted` | `boolean` | `rt.leadAcceptanceOf(id).accepted`（`ds-bot/src/features/lead/host/lead-acceptance.js`）；随 `state` 的 `bots[]` 下发 | 这次做（#112） |
 
 `state.mainBotIds[0]` 是 Anbot，其余是负责人。群 Goal 存在 `room.goal`，页面用 `room.admin` 找到它；负责人自己的 Goal 存在负责人自己的名册条目上，字段名 `goal`，和 `bot.tasks[]` 同一层，形状和群 Goal 一样。这个字段的写入口是 `lead_goal`，一个负责人同时一条；终态的条目进 `bot.pastGoals`（#112）。
 
@@ -136,7 +136,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | `newGoal` 的 `id`；`goalId()`（`ds-bot/src/host/goals.js`） | 已有（`goals.js`） |
+| `id` | `string` | `newGoal` 的 `id`；`goalId()`（`ds-bot/src/features/goals/host/goals.js`） | 已有（`goals.js`） |
 | `revision` | `number` | `newGoal` 的 `revision`；`touchGoal` | 已有（`goals.js`） |
 | `status` | `'drafting' \| 'active' \| 'paused' \| 'complete' \| 'stopped' \| 'needs-review'` | `newGoal`、`startGoal`、`passGoal`、`stopGoal`（`goals.js`） | 已有（`goals.js`） |
 | `title` | `string` | `newGoal` / `startGoal` 的 `title` | 已有（`goals.js`） |
@@ -146,7 +146,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 | `constraints` | `string[]` | `startGoal` 的 `constraints` | 已有（`goals.js`） |
 | `stages` | `Stage[]` | `startGoal` 的 `stages`；`buildStage` | 已有（`goals.js`） |
 | `current` | `number` | `startGoal` 的 `current`；`passGoal` 推进 | 已有（`goals.js`） |
-| `checks` | `object[]?` | `cleanChecks`；`normalizeAcceptanceChecks`（`ds-bot/src/host/task-evidence.js`） | 已有（`task-evidence.js`） |
+| `checks` | `object[]?` | `cleanChecks`；`normalizeAcceptanceChecks`（`ds-bot/src/features/tasks/host/task-evidence.js`） | 已有（`task-evidence.js`） |
 | `verification` | `object?` | `verifyAcceptance`（`task-evidence.js`） | 已有（`task-evidence.js`） |
 | `by` | `string` | `newGoal` 的 `by`（`'user'` 或 Bot id） | 已有（`goals.js`） |
 | `createdAt` | `number` | `newGoal` 的 `createdAt` | 已有（`goals.js`） |
@@ -161,7 +161,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 | `idle` | `boolean?` | 自动推进没有进展时写的 `idle`（`goals.js`） | 已有（`goals.js`） |
 | `events` | `object[]` | `touchGoal` 的 `events` | 已有（`goals.js`） |
 | `counter` | `object` | `newGoal` 的 `counter`（`stage`、`task`） | 已有（`goals.js`） |
-| `leadId` | `string` | 设计说明 §10.3；群 Goal 取 `room.admin`，负责人自己的 Goal 取条目 id；`routesOf`（`ds-bot/src/host/routes.js`） | 这次做（#95） |
+| `leadId` | `string` | 设计说明 §10.3；群 Goal 取 `room.admin`，负责人自己的 Goal 取条目 id；`routesOf`（`ds-bot/src/features/star-map/host/routes.js`） | 这次做（#95） |
 
 ## Stage（阶段）
 
@@ -180,7 +180,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 | `passedAt` | `number?` | `passGoal` 的 `passedAt` | 已有（`goals.js`） |
 | `state` | `'done' \| 'working' \| 'review' \| 'blocked' \| 'next'` | `stageStateOf`（`ds-bot/src/shared/left-column.js`）；原型 `stageState`；设计说明 §10.3；`evolve` 等进化邀请（#87） | 这次做（#95） |
 
-负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，由 `ds-bot/src/shared/left-column.js` 的 `nodeOf` 产出、`ds-bot/src/host/routes.js` 的 `routesOf` 返回，这次做（#95）。节点也透传 `verification`，`evidence[]` 的每行带 `role`：`passed`（命中已验证的验收项）、`failed`（绑在待复核或返工的单元）、`said`（Bot 自己的发言）、`none`（其余工具记录）；页面只用 `passed` 画 ✓、`failed` 画 ✕，`said` 标「说了」且不计数。
+负责人页不直接画 Stage，画 `routes.js` 的 `nodeOf()` 节点：`label`（阶段标题）、`state`（上表的推导值）、`how`（`acceptance`）、`by`（任务上的 `botId` 去重）、`note`（`stage.note`；宿主现在不写这个字段，只有原型演示数据有，还没接）、`reworks`、`passed`（`stage.evidence`）、`evidence`（任务证据按时间倒序）。除 `note` 外，这些节点的字段是页面形状，由 `ds-bot/src/shared/left-column.js` 的 `nodeOf` 产出、`ds-bot/src/features/star-map/host/routes.js` 的 `routesOf` 返回，这次做（#95）。节点也透传 `verification`，`evidence[]` 的每行带 `role`：`passed`（命中已验证的验收项）、`failed`（绑在待复核或返工的单元）、`said`（Bot 自己的发言）、`none`（其余工具记录）；页面只用 `passed` 画 ✓、`failed` 画 ✕，`said` 标「说了」且不计数。
 
 ## Task（任务）
 
@@ -320,13 +320,13 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `tasks` | `{ key, route, stage, task, state }[]` | `botCardOf`（`ds-bot/src/host/routes.js`）：每个管理者当管理员的群 `goal`，加上管理者自己的 `bot.goal`；按 `createdAt`、阶段、任务排。`route` 是 Goal 标题，`stage` 是阶段标题，`task` 是任务文字，`state` 是 `task.status`（`goals.js`） | 这次做（#96） |
+| `tasks` | `{ key, route, stage, task, state }[]` | `botCardOf`（`ds-bot/src/features/star-map/host/routes.js`）：每个管理者当管理员的群 `goal`，加上管理者自己的 `bot.goal`；按 `createdAt`、阶段、任务排。`route` 是 Goal 标题，`stage` 是阶段标题，`task` 是任务文字，`state` 是 `task.status`（`goals.js`） | 这次做（#96） |
 | `evidence` | `{ id, at, summary, role }[]` | `botCardOf`：这些任务上的 `task.evidence[]`，按 `at` 倒序。每行的 `role` 由 `evidenceRoleOf(row, task, stage)`（`ds-bot/src/shared/left-column.js`）给出，和负责人页同一条规矩：`passed`（阶段验收点名的记录，对勾）、`said`（Bot 自己的发言，标「说了」，列出但不计数）、`failed`（待复核的任务，或被退回返工的阶段上的记录，叉）、`none`（其余，不画图标）；`at` 缺失时排最后 | 这次做（#96）；`role` 改于 2026-12-06（评审 #132） |
 | `skills` | `string[]` | `bot.skillShortlist` 的 `name`，按原顺序（`skill-shortlist.js`） | 这次做（#96） |
-| `said` | `string \| null` | `rt.chatTail(rt.chatOf(id))?.preview`（`ds-bot/src/host/parts.js`）；尾部还没读出来时为 `null`，界面不出这一块 | 这次做（#96） |
+| `said` | `string \| null` | `rt.chatTail(rt.chatOf(id))?.preview`（`ds-bot/src/features/checkpoints/host/parts.js`）；尾部还没读出来时为 `null`，界面不出这一块 | 这次做（#96） |
 | `grade` | `Grade \| null` | 图鉴读模型（#93）的 `growthDex.detail(id).grade`；读模型不在时是 `null`，界面不画圈 | 这次做（#93、#96） |
 
-归档和恢复走 `set-flags { id, archived }`（`ds-bot/src/host/roster.js` 的 `setFlags`）；只有专业 Bot 能归档，主 Bot 会被拒绝，带着一群的管理者也会被拒绝（提示先换管理者）。归档的 Bot 不接新活：群聊回合不叫它，它排队中的发言作废，@ 它只留一条提示（`reason: 'archived'`），`delegate_work` 和 `note_bot` 会拒绝，Goal 阶段不把任务派给它；它也不会被设为主 Bot 或群管理者（改已有的群、新建群都不行），右键菜单和新建群聊的列表不给这两项，先恢复才行；恢复后照常被叫（2026-12-06 定，评审 #132，补于评审 #141）。卡片不带图鉴入口；「告诉{负责人}」在客户端 `tellAbout`（`ds-bot/src/client/index.js`）里打开第一个管理者的对话，并把 `About {name}:` 放进草稿。
+归档和恢复走 `set-flags { id, archived }`（`ds-bot/src/features/team/host/roster.js` 的 `setFlags`）；只有专业 Bot 能归档，主 Bot 会被拒绝，带着一群的管理者也会被拒绝（提示先换管理者）。归档的 Bot 不接新活：群聊回合不叫它，它排队中的发言作废，@ 它只留一条提示（`reason: 'archived'`），`delegate_work` 和 `note_bot` 会拒绝，Goal 阶段不把任务派给它；它也不会被设为主 Bot 或群管理者（改已有的群、新建群都不行），右键菜单和新建群聊的列表不给这两项，先恢复才行；恢复后照常被叫（2026-12-06 定，评审 #132，补于评审 #141）。卡片不带图鉴入口；「告诉{负责人}」在客户端 `tellAbout`（`ds-bot/src/client/index.js`）里打开第一个管理者的对话，并把 `About {name}:` 放进草稿。
 
 ## Dex（图鉴）
 
@@ -395,17 +395,17 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | `MODULES[].id`（`ds-bot/src/host/modules.js`） | 这次做（#97） |
+| `id` | `string` | `MODULES[].id`（`ds-bot/src/features/workbench/host/modules.js`） | 这次做（#97） |
 | `plugin` | `string \| null` | `MODULES[].plugin`；`null` 是没有工具，不能启用 | 这次做（#97） |
 | `on` | `boolean` | `state.modules[id].on`；没有记录就是 `false` | 这次做（#97） |
 | `bots` | `{ id, name, avatar?, color? }[]` | `state.modules[id].bots` 里的 Bot id，用名册补全名字和头像；没有记录就是空 | 这次做（#97） |
-| `line` | `{ kind: 'sites', online: number } \| { kind: 'knowledge', count: number } \| null` | 提供者从宿主已有的数据算；`null` 是现在没有话说。`sites` 来自 `siteDirectoryView`，`knowledge` 是 `dataSource.list('anbot', { type: 'knowledge' })` 的条数（`ds-bot/src/host/modules.js`） | 已有（#97、#160） |
+| `line` | `{ kind: 'sites', online: number } \| { kind: 'knowledge', count: number } \| null` | 提供者从宿主已有的数据算；`null` 是现在没有话说。`sites` 来自 `siteDirectoryView`，`knowledge` 是 `dataSource.list('anbot', { type: 'knowledge' })` 的条数（`ds-bot/src/features/workbench/host/modules.js`） | 已有（#97、#160） |
 
-模块的显示文字不在宿主：名字、一句话和「它会有」列表由客户端按 id 查 `MODULE_TEXT`（`ds-bot/src/client/workbench.js`），英文是源，中文和其他语言在 `i18n.js` 与 `locales/`。`line` 的句子也由客户端按 `kind` 格式化，例如 `{n} sites online` / `{n} 个站在线`、`{n} notes` / `{n} 条笔记`。原型 `data.js` 的 `name`、`what`、`by`、`line` 是演示数据，不是宿主字段；`page` 也不存在。模块页的「Bot 做了什么」和「设置记录」两组行（`[when, botId, text, ok]`、`[when, who, text, ok|null]`）只有原型演示数据（`docs/design/desktop-prototype/src/workbench.js`），没有真实来源，还没接。
+模块的显示文字不在宿主：名字、一句话和「它会有」列表由客户端按 id 查 `MODULE_TEXT`（`ds-bot/src/features/workbench/client/workbench.js`），英文是源，中文和其他语言在 `i18n.js` 与 `locales/`。`line` 的句子也由客户端按 `kind` 格式化，例如 `{n} sites online` / `{n} 个站在线`、`{n} notes` / `{n} 条笔记`。原型 `data.js` 的 `name`、`what`、`by`、`line` 是演示数据，不是宿主字段；`page` 也不存在。模块页的「Bot 做了什么」和「设置记录」两组行（`[when, botId, text, ok]`、`[when, who, text, ok|null]`）只有原型演示数据（`docs/design/desktop-prototype/src/workbench.js`），没有真实来源，还没接。
 
 ## Knowledge record（知识记录）
 
-一条知识是统一数据源里 `type: 'knowledge'`、`scope: 'anbot'` 的记录（`ds-bot/src/host/data-source/library.js` 的 `put` / `get` / `list` / `search`；前端读模型见 `knowledge-list`、`knowledge-read`、`knowledge-search`，`ds-bot/src/host/knowledge.js`）。
+一条知识是统一数据源里 `type: 'knowledge'`、`scope: 'anbot'` 的记录（`ds-bot/src/host/data-source/library.js` 的 `put` / `get` / `list` / `search`；前端读模型见 `knowledge-list`、`knowledge-read`、`knowledge-search`，`ds-bot/src/features/workbench/host/knowledge.js`）。
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
@@ -431,7 +431,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | `open` 的 `id`；`ds-bot/src/host/workflow-runs.js` | 已有（`workflow-runs.js`） |
+| `id` | `string` | `open` 的 `id`；`ds-bot/src/features/workflow/host/workflow-runs.js` | 已有（`workflow-runs.js`） |
 | `status` | `'running' \| 'completed' \| 'cancelled' \| 'failed' \| 'interrupted'` | `open`、`settle`、`OUTCOME`（`workflow-runs.js`） | 已有（`workflow-runs.js`） |
 | `by` | `'model' \| 'user'` | `open` 的 `by`；工具结果事件把用户发起的改成 `user` | 已有（`workflow-runs.js`） |
 | `botId` | `string` | `open` / 工具结果事件的 `ownerOf` | 已有（`workflow-runs.js`） |
@@ -489,7 +489,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | `readDefinition` 的 `fallbackId`；`ds-bot/src/host/workflow-definitions.js` | 已有（`workflow-definitions.js`） |
+| `id` | `string` | `readDefinition` 的 `fallbackId`；`ds-bot/src/features/workflow/host/workflow-definitions.js` | 已有（`workflow-definitions.js`） |
 | `name` | `string` | `parseDefinition` 的 `meta.name` | 已有（`workflow-definitions.js`） |
 | `description` | `string` | `parseDefinition` 的 `meta.description` | 已有（`workflow-definitions.js`） |
 | `whenToUse` | `string?` | `parseDefinition` 的 `meta.whenToUse` | 已有（`workflow-definitions.js`） |
@@ -526,7 +526,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 ## Workflow engine registration（工作流引擎登记）
 
-`POST /api/bot` 的只读 `workflow-engine` 接口（`ds-bot/src/host/workflow-engine-registry.js`）。引擎启动时经 `dsBotWorkflowEngine` 服务登记；没有 Anbot 引擎的 profile 返回 `engine: null`。界面在 #75 读这里。
+`POST /api/bot` 的只读 `workflow-engine` 接口（`ds-bot/src/features/workflow/host/workflow-engine-registry.js`）。引擎启动时经 `dsBotWorkflowEngine` 服务登记；没有 Anbot 引擎的 profile 返回 `engine: null`。界面在 #75 读这里。
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
@@ -577,7 +577,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 `digest`（星图摘要）是一个 `string`：每轮一行请求，每步写「为了什么、做了什么、结果」，每轮的汇报也写进去（#110）。它由上面的会话记录生成，不另调模型；没有想法的那一步写「没说原因」（#110）。固定标签在 `DIGEST_ZH`，其余句子取自中文词表；界面语言不是中文时摘要仍是中文。这次做（#110）。
 
-真正的读取路径是当前会话的 DSH 事件：`sessionQuery.readSession`（`ds-bot/src/host/star-events.js` 的 `readSessionEvents`）。每次最多 `STAR_EVENTS_PAGE`（2000）条原始事件，返回 `hasMore` 和下一次的 `cursor`；页面按序合并各页，不再要转发服务。只允许本团队的 Bot 会话、群会话和已收纳的 DSH Agent 会话。
+真正的读取路径是当前会话的 DSH 事件：`sessionQuery.readSession`（`ds-bot/src/features/star-map/host/star-events.js` 的 `readSessionEvents`）。每次最多 `STAR_EVENTS_PAGE`（2000）条原始事件，返回 `hasMore` 和下一次的 `cursor`；页面按序合并各页，不再要转发服务。只允许本团队的 Bot 会话、群会话和已收纳的 DSH Agent 会话。
 
 ## Chat status bar（聊天状态条）
 
@@ -637,7 +637,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | issue #113；每次解读一条；`randomUUID()`（`ds-bot/src/host/intent.js`） | 这次做（#113） |
+| `id` | `string` | issue #113；每次解读一条；`randomUUID()`（`ds-bot/src/features/composer/host/intent.js`） | 这次做（#113） |
 | `at` | `number` | `intent.js`；Unix 毫秒 | 这次做（#113） |
 | `sessionId` | `string` | `intent.js`；发起派活的会话 | 这次做（#113） |
 | `turn` | `number` | `intent.js`；读到它的那一轮 | 这次做（#113） |
@@ -669,7 +669,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `'free' \| 'basic' \| 'pro'` | `state.plan.id`；`PLAN_TIERS`、`normalizePlan`（`ds-bot/src/host/plan.js`）；不认识的 id 退回 `free` | 这次做（#103） |
+| `id` | `'free' \| 'basic' \| 'pro'` | `state.plan.id`；`PLAN_TIERS`、`normalizePlan`（`ds-bot/src/features/plan/host/plan.js`）；不认识的 id 退回 `free` | 这次做（#103） |
 | `since` | `number` | `state.plan.since`（Unix 毫秒）；`normalizePlan`（`plan.js`）；老数据没有这条时在加载时写入 | 这次做（#103） |
 | `name` | `string` | `PLAN_TIERS[].name`（`plan.js`）；英文源，界面用 `t()`；三档是 Free、Basic、Pro | 这次做（#103） |
 
@@ -684,7 +684,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 ```
 
 - `counts.professionalBots`：`state.bots` 去掉 `mainBotIds` 后的条数（`planCounts`，`plan.js`）。
-- `counts.scheduledTasks`：`schedulesView().tasks.length`（`ds-bot/src/host/schedules.js`）；服务不在时是 0。
+- `counts.scheduledTasks`：`schedulesView().tasks.length`（`ds-bot/src/features/schedules/host/schedules.js`）；服务不在时是 0。
 - `counts.workFolders`：Bot 记录上的 `workDir` 与 `extraDirs` 去重后的条数（`planCounts`，`plan.js`）。
 
 价格、计费周期和额度没有真实来源：页面在价格处写 Not connected yet（还没接），其它档的数值写 Not decided yet（还没定）；这一版没有写入路径，套餐不限制任何东西。原型 `docs/design/desktop-prototype/src/pages.js` 的 `PLANS[].price`、`per`、`includes` 是占位，不是契约（#115、#103）。
@@ -693,11 +693,11 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
-| `id` | `string` | `entry.id`（`ds-bot/src/host/schedules.js`） | 已有（`schedules.js`） |
+| `id` | `string` | `entry.id`（`ds-bot/src/features/schedules/host/schedules.js`） | 已有（`schedules.js`） |
 | `sessionId` | `string` | `sessionOf(entry)` | 已有（`schedules.js`） |
 | `title` | `string` | `entry.title` | 已有（`schedules.js`） |
 | `prompt` | `string` | `entry.prompt` | 已有（`schedules.js`） |
-| `kind` | `'at' \| 'after' \| 'every' \| 'daily' \| 'weekly' \| 'cron'` | `timingOf`（建的时候）；`requestOf` 认得 `after` 和 `at`（`ds-bot/src/host/schedules.js`） | 已有（`schedules.js`） |
+| `kind` | `'at' \| 'after' \| 'every' \| 'daily' \| 'weekly' \| 'cron'` | `timingOf`（建的时候）；`requestOf` 认得 `after` 和 `at`（`ds-bot/src/features/schedules/host/schedules.js`） | 已有（`schedules.js`） |
 | `status` | `string` | `entry.status`（DSH 服务） | 已有（`schedules.js`） |
 | `scheduledAt` | `string` | `entry.scheduledAt` | 已有（`schedules.js`） |
 | `time` | `string?` | `entry.time` | 已有（`schedules.js`） |

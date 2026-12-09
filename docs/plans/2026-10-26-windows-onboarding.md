@@ -2,7 +2,7 @@
 
 - 日期：2026-10-26 建立，2026-11-22 按现行代码整理
 - 相关：[桌面应用](2026-10-16-desktop-app.md) · [启动窗口](2026-10-26-start-window.md) · [启动页文案](2026-10-29-start-copy.md) · [Bot 运行配置](2026-10-10-bot-runtime.md)
-- 代码：`app/src/main.mjs`、`first-run.mjs`、`place.mjs`、`import.mjs`、`import-flow.mjs`、`move-data.mjs`、`updates.mjs`、`app/electron-builder.yml`、`ds-bot/src/client/model-menu.js`
+- 代码：`app/src/main.mjs`、`first-run.mjs`、`place.mjs`、`import.mjs`、`import-flow.mjs`、`move-data.mjs`、`updates.mjs`、`app/electron-builder.yml`、`ds-bot/src/features/models/client/model-menu.js`
 
 ## 为什么
 

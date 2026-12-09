@@ -64,7 +64,7 @@ DSH_HARNESS="$PWD/ds-bot/dev/harness" sh scripts/gate.sh   # 单元测试、构�
 
 - `DSH_HARNESS` 必须指向**本 worktree** 的 harness。不设的话门禁会借主 checkout 的，那边可能是另一个 DSH 版本，过了也不算数。
 - 改了 `ds-bot/index.js` 或 `ds-bot/src/host/`：再跑冒烟测试。命令在 `AGENTS.md` 的 Commands 一节，在 `ds-bot/` 里跑，端口用空闲的，跑完 stop。
-- 改了 `ds-bot/src/host/browser/`：再在 `ds-bot/` 里跑 `npm run test:browser`，第一次先 `npx playwright-core install --only-shell chromium`。
+- 改了 `ds-bot/src/features/browser/host/browser/`：再在 `ds-bot/` 里跑 `npm run test:browser`，第一次先 `npx playwright-core install --only-shell chromium`。
 - 门禁报 `another gate is running in this repository`：别的门禁在跑，等 2–5 分钟重跑，不是代码问题。
 - 你起的 bench 和进程都要停掉。
 

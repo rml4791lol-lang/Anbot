@@ -10,7 +10,7 @@ const MAX_MODEL_ID = 200
 
 const bad = message => Object.assign(new Error(message), { code: 'account/config' })
 
-// The same rules as the Host's own reading of the configuration (ds-bot/src/host/account.js).
+// The same rules as the Host's own reading of the configuration (ds-bot/src/features/account/host/account.js).
 const modelId = value => (typeof value === 'string' ? value.trim() : '')
 const isModelId = id => id !== '' && id.length <= MAX_MODEL_ID && !/[\s\p{C}]/u.test(id)
 

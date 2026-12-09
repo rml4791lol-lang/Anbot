@@ -26,7 +26,7 @@ ticket down on the real bench, and the bench run in the PR description walks
 `delegate_work` takes `acceptance`, `evidence_required`, `scope` and `budget`
 beside `goal` and `checks` (`ds-bot/src/host/tools.js`). They are stored on the work
 record by `openWork` and by `setWorkAcceptance` when a later request joins an unread
-one (`ds-bot/src/host/handoffs.js`). Only a field that was given is stored; an empty
+one (`ds-bot/src/features/dispatch/host/handoffs.js`). Only a field that was given is stored; an empty
 or blank field is absent, never an empty string. Limits: acceptance 2000, evidence
 2000, scope 2000, budget 1000 characters; a value past its limit is refused with
 nothing sent, not cut down.
@@ -46,7 +46,7 @@ is #74).
 
 ## The six-state report
 
-`reportOf(work)` in `ds-bot/src/host/work-report.js` derives one of
+`reportOf(work)` in `ds-bot/src/features/tasks/host/work-report.js` derives one of
 `progress` / `waiting` / `ready` / `blocked` / `failed` / `dropped` from the facts
 the host already keeps. It is not a second store: an open work is read for every
 view, and a closed work keeps the report it closed with in `closedWorks[id].report`.
@@ -72,16 +72,16 @@ way:
 evidence. A ticket that asked for no evidence can close as `ready` with
 `manual: true`; a ticket that asked for some cannot.
 
-Views: `taskViewOf` (`ds-bot/src/host/bot-tasks.js`) adds `report` to a background
-task; `routesOf` / `tasksOf` (`ds-bot/src/host/routes.js`) add it to a Goal task's
-node; `taskPage` (`ds-bot/src/host/parts.js`) adds the report and the attempt's
+Views: `taskViewOf` (`ds-bot/src/features/tasks/host/bot-tasks.js`) adds `report` to a background
+task; `routesOf` / `tasksOf` (`ds-bot/src/features/star-map/host/routes.js`) add it to a Goal task's
+node; `taskPage` (`ds-bot/src/features/checkpoints/host/parts.js`) adds the report and the attempt's
 evidence rows. A task with no ticket has no `report` field. The client's wording
 does not change: the design has no ticket page in this package.
 
 ## Trusted folders
 
 The record is `<Anbot data folder>/projects.json`
-(`ds-bot/src/host/trusted-folders.js`), never a file inside a project:
+(`ds-bot/src/features/files/host/trusted-folders.js`), never a file inside a project:
 
 ```json
 { "version": 1, "migratedAt": 123,
@@ -109,7 +109,7 @@ that domain and tells the user only the result. A 负责人 takes the work from 
 plans it, `delegate_work`s it to a professional Bot, accepts the result, and reports
 back to Anbot. The user may speak to a 负责人 directly, but that is the exception:
 by default a 负责人 is not driven by the user. Neither Anbot nor a 负责人 executes
-the work. The host holds that line in `ds-bot/src/host/lead-execution.js`: the model
+the work. The host holds that line in `ds-bot/src/features/lead/host/lead-execution.js`: the model
 is offered only coordination tools, and the guard refuses any other call, including
 on a background task or an older part. A professional Bot keeps the shell, files,
 browser and its own background tasks, and still cannot talk to the user.
@@ -120,7 +120,7 @@ refused. A CLI read that never asks is still that CLI's own tool.
 
 ## A professional Bot never talks with the user
 
-Three host guarantees (`ds-bot/src/host/professional-bot.js`), none carried by a
+Three host guarantees (`ds-bot/src/features/ownership/host/professional-bot.js`), none carried by a
 prompt:
 
 1. Its Sessions are offered no `ask_user`; the guard and the tool itself refuse a

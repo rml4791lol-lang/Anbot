@@ -30,14 +30,14 @@ line and one line per working member. `star-cluster.test.js` checks the 40×30 t
 
 ## How it is built
 
-- `ds-bot/src/client/status-model.js` reads the running turn's events with `traceOf` and names each
+- `ds-bot/src/features/reply-view/client/status-model.js` reads the running turn's events with `traceOf` and names each
   call with `placeOf` / `teamActivityOf`, the same read the star map uses. `turnStatusOf` returns
   `{ state, turn, partial, startAt, endAt, rows, count, worked, current }`; a row is one step with
   `say`, `kind`, `action`, `state`, `outcome`, timing, the model's own `thought`, a command's
   `exit` code and a fixed wording chosen by the row's own id. Context messages (`user/message`
   whose `source.kind` is not `user`) become `kind: 'context'` rows, ordered by their event `seq`
   among the step rows.
-- `ds-bot/src/client/status-bar.js` mounts the card into the shell's chat column, right after the
+- `ds-bot/src/features/reply-view/client/status-bar.js` mounts the card into the shell's chat column, right after the
   running turn's process row. The open card is the owner's running-turn list: one row per step
   with a kind icon, the kind's name, the step's short label and its result (a failed command's
   exit code in red). It draws the latest `OPEN_ROWS` (six) rows and counts the rest above; the
@@ -46,11 +46,11 @@ line and one line per working member. `star-cluster.test.js` checks the 40×30 t
   retries until it is there. Only events from the turn's `turn/start` are kept, and a streamed
   chunk adds no durable event, so the turn is read again only when a durable event arrives; a
   300-step turn reads in a few milliseconds.
-- `ds-bot/src/client/chat-flow.js` holds the chat-column lookup shared with the old activity row.
-- `ds-bot/src/client/star-cluster.js` is the folded cluster: twelve spots in a 40×30 box, the last
+- `ds-bot/src/features/reply-view/client/chat-flow.js` holds the chat-column lookup shared with the old activity row.
+- `ds-bot/src/features/star-map/client/star-cluster.js` is the folded cluster: twelve spots in a 40×30 box, the last
   twelve stars, a quiet twinkle. It is a separate component on purpose, so a later effect can
   replace it without touching the bar's layout.
-- `ds-bot/src/client/activity-row.js` picks the look from the `workStatus` pref: the status bar by
+- `ds-bot/src/features/team-board/client/activity-row.js` picks the look from the `workStatus` pref: the status bar by
   default (`star`), the older `full` and `compact` rows for anyone who chose them.
 - A room takes one line per member at work from `work.rooms[room.id]`: the member's mark, the star
   of its current call, the model's own words for the step or the call's wording, and its own clock.

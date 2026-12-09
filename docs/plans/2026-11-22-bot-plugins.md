@@ -2,7 +2,7 @@
 
 - 日期：2026-11-22
 - 相关：v0.4.0；延续并收编 [浏览器插件](2026-10-21-browser-plugins.md) 与 [桌面应用](2026-10-16-desktop-app.md)「插件」一节
-- 代码：`ds-bot/src/host/plugins/`、`ds-bot/src/host/browser-plugins.js`、`ds-bot/src/client/plugins-page.js`
+- 代码：`ds-bot/src/host/plugins/`、`ds-bot/src/features/browser/host/browser-plugins.js`、`ds-bot/src/features/plugins-page/client/plugins-page.js`
 
 ## 为什么
 

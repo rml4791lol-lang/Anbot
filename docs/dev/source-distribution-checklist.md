@@ -117,7 +117,7 @@ node scripts/build-client.mjs --check
 - `scan.mjs` 标为 must-fix 的现存命中：
   - `docs/superpowers/plans/2026-11-24-ds-bot-harness.md:181`：计划文档里记录了本机绝对路径与 `<data home>/archive/…` 备份路径——已脱敏。
   - `ds-bot/dev/anbot-render-mark.py:45`：开发脚本曾硬编码素材绝对路径——已改为命令行参数或 `ANBOT_WHALE_SRC`；该脚本不进 npm 包，但在 Git 历史里。
-  - `ds-bot/src/client/characters.js:87,107-111`：旧厂商槽 id 的迁移兼容映射曾放在 look 文件里、被扫描器报出；映射已移到 `ds-bot/src/client/legacy-shapes.js`，不再命中 look 文件规则。
+  - `ds-bot/src/features/avatars/client/characters.js:87,107-111`：旧厂商槽 id 的迁移兼容映射曾放在 look 文件里、被扫描器报出；映射已移到 `ds-bot/src/features/avatars/client/legacy-shapes.js`，不再命中 look 文件规则。
 - can-stay 类：测试/文档邮箱占位、版本号形式的数字串、供应商名称词、遗留迁移名等，扫描器已归类为可接受。
 
 ## 5. 手机端打包前置条件

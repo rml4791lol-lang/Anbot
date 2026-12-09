@@ -1,4 +1,4 @@
-// Demo Goals in the real Goal shape (ds-bot/src/host/goals.js): a Goal is a line on a lead's
+// Demo Goals in the real Goal shape (ds-bot/src/features/goals/host/goals.js): a Goal is a line on a lead's
 // star map, a stage is a star, a task names the Bot that carries it, and evidence records
 // have the fields task-evidence.js writes. Everything here is an example until a lead's own
 // Goals exist; the view reads the shape, not this file.

@@ -91,7 +91,7 @@
 - **谁来续跑**：用户在运行卡或右栏上点；或者 Bot 调用 `workflow_resume`，后者过确认卡，并且只对调用它的 Bot 自己的运行生效。不自动续跑。和「再跑一次」一样固定由原来跑它的 Bot，本地 CLI 路线的 Bot 拒绝。被用户停止的、Anbot 重启或换段时中断的运行都可以续跑；原运行的记录保留，标为已续跑到新运行。
 - **真相源分两层。** 运行的生命周期仍只认 DSH 的 `workflow` 工具写进会话日志的 `tool-workflow/*` 事件，Anbot 不往 DSH 会话里写事件。续跑关系和复用成员是 Anbot 自己的注解，DSH 里没有对应的事件，所以存进 Anbot 的运行索引，重启后还在；索引只留 200 条运行，被指向的那次运行已经清出去时，界面上只显示它的 id。日志只是引擎的缓存，不进 `state.json`。
 - **清理和上限**：日志随运行记录一起清理，不在 Anbot 索引里的运行按保留期清理。单个运行的日志有上限，超过后停止记录并把这个运行标为不可续跑，不让它失败。日志里有提示词原文和结果，不进诊断导出。上限和保留期由实现者定初始值，写回这里。
-- **实现落定（#68）**：单个运行的日志上限 **20 MB**（`JOURNAL_LIMIT`），到了先写一条 `overflow` 再停写，运行照常结束、`resumable.reason` 为 `limit`。不在索引里的运行，日志保留 **14 天**（`JOURNAL_KEPT_DAYS`）。校验和用 **sha256**，每条记录带前一条的哈希（`prev`，第一条为 `null`）；改动、删除或调换顺序都让整份日志不可续跑。续跑登记**挡住了同一会话里的其它启动**，核实成立（`test/workflow-journal.test.js`）；登记 **60 秒**没被这次调用取走就作废（`RESUME_REGISTER_MS`）。`workflow_resume` 经 DSH 的工具注册表注册，模型发起过确认卡；只认调用它的 Bot 自己的运行；群聊和子代理里不可用。脚本和日志对不上时，调用在起任何子代理之前失败并写明原因。实现：`ds-bot/src/workflow-engine/journal.js`、`ds-bot/src/host/workflow-journal.js`；说明见 `docs/dev/workflow-journal.md`。
+- **实现落定（#68）**：单个运行的日志上限 **20 MB**（`JOURNAL_LIMIT`），到了先写一条 `overflow` 再停写，运行照常结束、`resumable.reason` 为 `limit`。不在索引里的运行，日志保留 **14 天**（`JOURNAL_KEPT_DAYS`）。校验和用 **sha256**，每条记录带前一条的哈希（`prev`，第一条为 `null`）；改动、删除或调换顺序都让整份日志不可续跑。续跑登记**挡住了同一会话里的其它启动**，核实成立（`test/workflow-journal.test.js`）；登记 **60 秒**没被这次调用取走就作废（`RESUME_REGISTER_MS`）。`workflow_resume` 经 DSH 的工具注册表注册，模型发起过确认卡；只认调用它的 Bot 自己的运行；群聊和子代理里不可用。脚本和日志对不上时，调用在起任何子代理之前失败并写明原因。实现：`ds-bot/src/workflow-engine/journal.js`、`ds-bot/src/features/workflow/host/workflow-journal.js`；说明见 `docs/dev/workflow-journal.md`。
 
 ### 4. 提问与长出
 
@@ -105,7 +105,7 @@
 - **待确认卡列出脚本里写得出的 `hole`**，名字是字面量的那些，带名字和提示。用户确认了脚本，就是确认了这张名单，补写不能超出它。引擎按调用处核对：只有名单上那些调用处才等着补写，别处算出来同样的名字也算在外；名字不是字面量的调用、同一个名字的第二次调用，都让运行失败并写明原因。`workflow_fill_hole` 只接受名单上的名字。
 - `hole` 停住所在的分支，Bot 收到通知后用 `workflow_fill_hole(runId, name, code)` 补写，只对它自己的运行生效。补写的代码在同一个受限进程、同一套全局里执行：除了那六个全局，只能看到 `scope` 里传入的绑定。它起的子代理计入这次运行的上限；里面不能再调用 `hole`，否则运行失败并写明原因。
 - 作用域要显式传入，这一点和 ZCode 不同：DSH 的脚本是整体的 JavaScript 函数，没法枚举闭包里的绑定。
-- **实现落定（#69）**：等待上限 **10 分钟**（`ANSWER_TIMEOUT_MS`）；每次子代理任务最多 **3** 个问题（`QUESTIONS_PER_CHILD`），每个运行最多 **20** 个（`QUESTIONS_PER_RUN`）。超时和超出上限都按普通结果返回，运行不失败。**运行中途唤醒 Bot 的路径核实成立**：`ds-bot` 用现有的 `rt.deliver` 把问题或洞投到跑这次运行的 Bot 的会话（`role: 'question'` / `'hole'`，消息源带 `workflowQuestion` / `workflowHole`），客户端在对话里画成提问卡；Bot 用 `workflow_answer(questionId, answer)` 回答、用 `workflow_fill_hole(runId, name, code)` 补写，两者都经 DSH 的工具注册表，只在对应能力开启时注册，只认调用它的 Bot 自己的运行，群聊和子代理里不可用。运行被停止、子代理被取消时，没回答的提问作废，等待中的调用以错误返回。`hole` 的调用处清单由 `literalHoles` 扫描脚本字面量得到，引擎在调用处再次核对；补写的代码在同一个受限进程里执行，只多看得到 `scope` 的绑定，不能嵌套 `hole`。实现：`ds-bot/src/workflow-engine/holes.js`、`ask.js`、`ds-bot/src/host/workflow-escalate.js`；说明见 `docs/dev/workflow-escalate.md`。
+- **实现落定（#69）**：等待上限 **10 分钟**（`ANSWER_TIMEOUT_MS`）；每次子代理任务最多 **3** 个问题（`QUESTIONS_PER_CHILD`），每个运行最多 **20** 个（`QUESTIONS_PER_RUN`）。超时和超出上限都按普通结果返回，运行不失败。**运行中途唤醒 Bot 的路径核实成立**：`ds-bot` 用现有的 `rt.deliver` 把问题或洞投到跑这次运行的 Bot 的会话（`role: 'question'` / `'hole'`，消息源带 `workflowQuestion` / `workflowHole`），客户端在对话里画成提问卡；Bot 用 `workflow_answer(questionId, answer)` 回答、用 `workflow_fill_hole(runId, name, code)` 补写，两者都经 DSH 的工具注册表，只在对应能力开启时注册，只认调用它的 Bot 自己的运行，群聊和子代理里不可用。运行被停止、子代理被取消时，没回答的提问作废，等待中的调用以错误返回。`hole` 的调用处清单由 `literalHoles` 扫描脚本字面量得到，引擎在调用处再次核对；补写的代码在同一个受限进程里执行，只多看得到 `scope` 的绑定，不能嵌套 `hole`。实现：`ds-bot/src/workflow-engine/holes.js`、`ask.js`、`ds-bot/src/features/workflow/host/workflow-escalate.js`；说明见 `docs/dev/workflow-escalate.md`。
 
 ### 5. 读世界与看板
 
@@ -161,7 +161,7 @@
 - 团队规则的八段不加段。`bot-workflow` 是独立的一段，和 `feature-packs` 一样；挂上的定义列在 §6 的 `bot-workflows` 里。
 - 专业预设的技能清单里加上 `anbot-workflow-authoring`。
 - 配方：每个专业预设随产品带若干条已保存的工作流，放在 `ds-bot/workflows/<专业预设>/*.wf.js`，带头部和参数声明，随包发布。从这个专业预设建 Bot 时以「清单」挂上，Bot 能列出它们，用户可以改成「常驻」。每个专业预设首批带哪几条由负责人定（#66）。挂载要知道 Bot 来自哪个专业预设，这依赖[专业 Bot 预设](2026-11-29-pro-bot-presets.md)里「Bot 记下它来自哪个预设」那一项；它上线之前配方先挂不上。
-- **实现落定（#73）**：`bot-workflow` 是独立的一段，order 10315，只给有 `workflow` 工具的模型 Bot、不在群聊里；`bot-workflows`（#71）继续只列挂载。完整打法在 `ds-bot/src/host/skills/anbot-workflow-authoring/SKILL.md`，由 `anbot-engineering` provider 以 `bundled` 来源发布，`skill` 工具只读加载。十个专业预设的技能清单都加上它。Bot 记录新增 `preset`（专业预设 id），建 Bot 时 `workflowPresetMounts` 把该预设目录下的定义以 `catalog` 挂上；用户用现有的 `workflow-mount` / `workflow-unmount` 改成常驻或摘掉。第一批三条样例在 `ds-bot/workflows/review/`、`docs-knowledge/`、`development-debug/`。动作清单在 `docs/dev/workflow-authoring-checklist.md`，句子比对脚本在 `ds-bot/dev/skill-overlap.mjs`。
+- **实现落定（#73）**：`bot-workflow` 是独立的一段，order 10315，只给有 `workflow` 工具的模型 Bot、不在群聊里；`bot-workflows`（#71）继续只列挂载。完整打法在 `ds-bot/src/features/skills/host/skills/anbot-workflow-authoring/SKILL.md`，由 `anbot-engineering` provider 以 `bundled` 来源发布，`skill` 工具只读加载。十个专业预设的技能清单都加上它。Bot 记录新增 `preset`（专业预设 id），建 Bot 时 `workflowPresetMounts` 把该预设目录下的定义以 `catalog` 挂上；用户用现有的 `workflow-mount` / `workflow-unmount` 改成常驻或摘掉。第一批三条样例在 `ds-bot/workflows/review/`、`docs-knowledge/`、`development-debug/`。动作清单在 `docs/dev/workflow-authoring-checklist.md`，句子比对脚本在 `ds-bot/dev/skill-overlap.mjs`。
 
 ### 8. 模块管理
 

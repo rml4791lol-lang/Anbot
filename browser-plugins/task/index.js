@@ -1,9 +1,9 @@
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { mountBrowserPlugin } from '../../ds-bot/src/host/browser/mount.js'
-import { sessionComplete } from '../../ds-bot/src/host/browser/session-model.js'
-import { id, label, systemPrompt, toolDefs } from '../../ds-bot/src/host/browser/task.js'
+import { mountBrowserPlugin } from '../../ds-bot/src/features/browser/host/browser/mount.js'
+import { sessionComplete } from '../../ds-bot/src/features/browser/host/browser/session-model.js'
+import { id, label, systemPrompt, toolDefs } from '../../ds-bot/src/features/browser/host/browser/task.js'
 
 export { id, label, systemPrompt, toolDefs }
 export const name = 'ds-bot-browser-task'

@@ -11,18 +11,18 @@ add entries to the column (design note §11,
 
 ## What exists
 
-- `ds-bot/src/host/modules.js`: the module declarations (`MODULES`), the one saved
+- `ds-bot/src/features/workbench/host/modules.js`: the module declarations (`MODULES`), the one saved
   record per module (`state.modules[id] = { on, bots }`), the provider lines, and the
   `modules` / `module-set` endpoints. `module-set` refuses an unknown id, `on: true` on a
   module whose `plugin` is null, and a Bot id that is not in the roster. A write saves
   through the store and answers the whole list again. `desk` and `files` have providers.
-- `ds-bot/src/client/workbench.js`: `WorkbenchPanel` opens `MattersView` first and
+- `ds-bot/src/features/workbench/client/workbench.js`: `WorkbenchPanel` opens `MattersView` first and
   `WorkbenchView` from Modules. `ModulePage`, the miniatures and `ModulePanel` stay.
   `MODULE_PAGE_IDS` is `desk`, `files`, `notes`, `sites` and `memory`. The file
   library is `files-page.js`; the publishing desk is `desk-page.js`.
-- `ds-bot/src/client/matters-model.js`: groups the roster's background tasks. It
+- `ds-bot/src/features/matters/client/matters-model.js`: groups the roster's background tasks. It
   does not write a journal and it does not read `todo_write`.
-- `ds-bot/src/client/side-entries.js`: the workbench row comes first; a `module:<id>`
+- `ds-bot/src/features/sidebar/client/side-entries.js`: the workbench row comes first; a `module:<id>`
   panel counts as workbench through `panelForEntry`.
 - `ds-bot/src/client/index.js`: registers `key: 'workbench'` and one `key: 'module:<id>'`
   per entry in `MODULE_PAGE_IDS`, each as a DSH `main` panel.

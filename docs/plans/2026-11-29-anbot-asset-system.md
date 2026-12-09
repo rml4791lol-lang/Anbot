@@ -21,7 +21,7 @@ Anbot 的形象资产此前散落在聊天项目的 `anbot-avatar-kit`、`anbot-
 - 制作管线在 `ds-bot/assets/personas/pipeline/`：`build_frames.py` 从七张透明源帧生成标准帧包，`validate_frames.py` 做单包严格校验；构建不产出全局 `character.js`。
 - `build_ui_sizes.py` 从 `open`/`closed` 生成 20–160 px 的透明方形 UI 头像，共 144 个文件；尺寸写进 `manifest.defaults.uiSizes`。
 - 聊天表情包在 `ds-bot/assets/stickers/`：7 包、53 张 300×300 / 240×240 聊天表情 PNG，角色 + 中文短句气泡，包含 Anbot 11 个表情和六个人格各 7 个动作；每包有 `pack.json`、`sheet.png`，根目录有 `preview.png`、`chat-preview.png`。
-- 资产制作规则沉淀在 `.agents/skills/anbot-assets/SKILL.md`，并作为产品 Skill 在 `ds-bot/src/host/skills/anbot-assets/SKILL.md` 注册到 UI/product preset；覆盖七帧、UI 尺寸、表情包和校验命令。
+- 资产制作规则沉淀在 `.agents/skills/anbot-assets/SKILL.md`，并作为产品 Skill 在 `ds-bot/src/features/skills/host/skills/anbot-assets/SKILL.md` 注册到 UI/product preset；覆盖七帧、UI 尺寸、表情包和校验命令。
 - GitHub Actions 在资产或校验脚本变化时运行同一校验，并编译检查 Python 管线。
 - 资产随仓库 Apache-2.0；模型名称仅用于人格标识，不代表厂商官方形象或背书。
 

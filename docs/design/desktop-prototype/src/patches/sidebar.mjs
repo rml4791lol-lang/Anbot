@@ -1,4 +1,4 @@
-// The pyramid column, as a patch on the real sidebar (ds-bot/src/client/sidebar.js).
+// The pyramid column, as a patch on the real sidebar (ds-bot/src/features/sidebar/client/sidebar.js).
 // The build writes the patched file to .build/proto-sidebar.js and bundles that, so the
 // prototype's column is the real component plus the changes below, and porting the
 // design back is applying the same changes to the real file.

@@ -15,7 +15,7 @@ Each Bot has its own saved model/settings profile, separate from the host's DSH 
 Trust boundaries:
 1. Untrusted content -> model -> Bot tools. Web pages, files, search results, connector/MCP results and messages from other Bots reach the model; the model's tool calls run with the Bot's permission preset.
 2. Ordinary Bot -> Main Bot rights (create/change/stop Bots, groups, folders), enforced in `ds-bot/src/host/tools.js` via `rt.isMain`.
-3. Model/tool output -> outbound model requests (secret redaction in `ds-bot/src/host/secrets.js`).
+3. Model/tool output -> outbound model requests (secret redaction in `ds-bot/src/features/secrets/host/secrets.js`).
 4. Browser renderer -> host: `POST /api/bot` channel (`ds-bot/src/host/channel.js`, `ROUTE` in `constants.js`) and Electron IPC (`app/src/main.mjs`, `preload.cjs`).
 5. Bot-produced HTML widgets -> app page (`ds-bot/src/client/widget-cell.js`, `sandbox="allow-scripts"` iframe without same-origin).
 6. Bot browser pages -> app (`app/src/bot-browser.mjs`, `bot-views.mjs`: sandboxed, contextIsolation, own partition).
@@ -23,10 +23,10 @@ Trust boundaries:
 ## Components
 
 - **host** — plugin server side: `ds-bot/index.js`, `ds-bot/src/host/` (roster, tools, turns/delivery, background tasks, groups/ledger, goals, parts, memory, schedules, permissions, privacy, folders, capabilities/packs, connectors, providers, local-agents, computer, im, phone/mobile, mcp-server).
-- **secrets** — `ds-bot/src/host/secrets.js` (`bot/secrets.json` mode 600, optional passphrase encryption at rest in `secrets-crypto.js`, `$DSH_SECRET_<NAME>`, redactor) and API keys/providers (`providers.js`, `models.js`).
+- **secrets** — `ds-bot/src/features/secrets/host/secrets.js` (`bot/secrets.json` mode 600, optional passphrase encryption at rest in `secrets-crypto.js`, `$DSH_SECRET_<NAME>`, redactor) and API keys/providers (`providers.js`, `models.js`).
 - **client** — browser UI: `ds-bot/src/client/` (incl. settings console, widget-cell, read-page, connectors UI) and generated `ds-bot/client.js`.
-- **browser & computer** — Bot browser bridge and browser plugins (`ds-bot/src/host/browser.js`, `browser-plugins.js`, `src/host/browser/`, `browser-plugins/`) and computer-use mediation (`ds-bot/src/host/computer/`).
-- **remote & im** — encrypted phone/browser link (`link/`, `mobile/`, `ds-bot/src/host/phone.js`, `mobile.js`), IM bridges (`ds-bot/src/host/im/`), and local MCP server (`ds-bot/src/host/mcp-server.js`).
+- **browser & computer** — Bot browser bridge and browser plugins (`ds-bot/src/features/browser/host/browser.js`, `browser-plugins.js`, `src/host/browser/`, `browser-plugins/`) and computer-use mediation (`ds-bot/src/features/computer/host/computer/`).
+- **remote & im** — encrypted phone/browser link (`link/`, `mobile/`, `ds-bot/src/features/channels/host/phone.js`, `mobile.js`), IM bridges (`ds-bot/src/features/channels/host/im/`), and local MCP server (`ds-bot/src/host/mcp-server.js`).
 - **desktop-app** — Electron app: `app/src/` (main, start-window, preload, IPC, cookie import, updates, import from `~/.dsh`, move-data).
 - **web-search** — `ds-bot/web-search.js`.
 - **docker** — `docker/Dockerfile`, `entrypoint.sh`, `docker.patch.yml`, `docker-compose.yml`.
@@ -37,7 +37,7 @@ Trust boundaries:
 - Content the Bot reads: web pages (Bot browser, `read_browser`, web search), files in the work folder, connector/MCP tool results, messages from other Bots and group chats, scheduled-task prompts. **Attacker-controlled.**
 - `/api/bot` HTTP endpoints and DSH Web UI: the local user; in Docker, anyone who can reach port 13080 (DSH trusted-host list + launch token).
 - Electron IPC from the app window.
-- Local API & MCP gateway (`ds-bot/src/host/api/`), off by default: local programs holding a revocable, hashed Bearer token (`Authorization` header only; URL query tokens are rejected), bound to `127.0.0.1` by default (non-loopback binding requires explicit confirmation); requests with an `Origin` header or a non-local `Host` (on loopback) are refused with `403`. Each token is bounded by explicit scopes (`read`, `message`, `event:ingest`, `memory:write`, and confirmation-gated `approval` / `team:manage`) and a target whitelist. Private Bots are excluded by default and return `404` when unauthorized; turning a Bot private immediately revokes access for tokens that did not explicitly confirm it. Secrets plaintext, deleting Bots, changing Bot privacy, changing computer-use policy, and managing API tokens themselves are never exposed via the API or remote phone/web channels; `privacy.js` also blocks Bots' own file and shell tools from reading `api-tokens.json`, `mcp.json`, or `api-audit.jsonl`. External events submitted to `POST /v1/events` are marked `external_untrusted` in the ledger and carry no user command authority.
+- Local API & MCP gateway (`ds-bot/src/features/api/host/api/`), off by default: local programs holding a revocable, hashed Bearer token (`Authorization` header only; URL query tokens are rejected), bound to `127.0.0.1` by default (non-loopback binding requires explicit confirmation); requests with an `Origin` header or a non-local `Host` (on loopback) are refused with `403`. Each token is bounded by explicit scopes (`read`, `message`, `event:ingest`, `memory:write`, and confirmation-gated `approval` / `team:manage`) and a target whitelist. Private Bots are excluded by default and return `404` when unauthorized; turning a Bot private immediately revokes access for tokens that did not explicitly confirm it. Secrets plaintext, deleting Bots, changing Bot privacy, changing computer-use policy, and managing API tokens themselves are never exposed via the API or remote phone/web channels; `privacy.js` also blocks Bots' own file and shell tools from reading `api-tokens.json`, `mcp.json`, or `api-audit.jsonl`. External events submitted to `POST /v1/events` are marked `external_untrusted` in the ledger and carry no user command authority.
 
 ## Assets (maintainer-ranked)
 

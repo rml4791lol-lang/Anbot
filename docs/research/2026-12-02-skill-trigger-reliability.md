@@ -80,7 +80,7 @@
 8. Gemini CLI Agent Skills — https://geminicli.com/docs/cli/skills
 9. DSH 技能子系统 — `DSH 仓库的 docs/subsystems/skills.md`
 10. DSH `dsh-tool-skill` — `DSH 仓库的 packages/skill/tool-skill/src/index.ts`
-11. DS-Bot 短名单 — `ds-bot/src/host/skill-shortlist.js`（Anbot 仓库）
+11. DS-Bot 短名单 — `ds-bot/src/features/skills/host/skill-shortlist.js`（Anbot 仓库）
 12. DS-Bot 技能运维与度量 — `docs/design/bot-operations.md`（Anbot 仓库）
 13. BFCL 类别 — https://raw.githubusercontent.com/ShishirPatil/gorilla/main/berkeley-function-call-leaderboard/TEST_CATEGORIES.md
 14. MetaTool — https://arxiv.org/abs/2310.03128

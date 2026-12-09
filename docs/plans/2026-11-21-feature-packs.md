@@ -2,7 +2,7 @@
 
 - 日期：2026-11-21
 - 相关：PR #2019、#2035、#2043；延伸 [Bot 运行配置](2026-10-10-bot-runtime.md)「能力」一节
-- 代码：`ds-bot/src/host/capabilities.js`、`builtin-packs.js`、`tools.js`、`ds-bot/src/client/bot-settings.js`
+- 代码：`ds-bot/src/features/skills/host/capabilities.js`、`builtin-packs.js`、`tools.js`、`ds-bot/src/features/bot-settings/client/bot-settings.js`
 
 ## 为什么
 

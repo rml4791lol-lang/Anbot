@@ -34,19 +34,19 @@
 - 一条用户消息进群，群自己的会话先花一次模型调用去调 `group_relay`，由宿主开始一轮（`ds-bot/src/host/prompt.js` 的 `rulesForSession`；`groups.js` 的 `group_relay`）。
 - 谁来说话由宿主定（`groups.js` 的 `openingCall`）：管理员模式下，没点名的话只给管理员；全员模式按顺序一个个说；点名只叫被点到的人。同一条消息里点到的人同时开工，提示里写着「彼此看不到回复」。
 - 但没有快照：每个人的提示在它自己的回合开始时才拼，读的是当时的 live 记录（`roomPrompt`、`unseenWindow`）。晚开始的人能读到先结束的人的话。
-- 所有话只有一个写入口 `say`：追加到群的账本。`claimsFor` 只给两种情况打标记——链接的文件不存在、嘴上说在做却没调工具；不拦、不改写。带类型的证据（命令、产物、改动）只用在工单和群目标上（`ds-bot/src/host/task-evidence.js`），群消息不查。
+- 所有话只有一个写入口 `say`：追加到群的账本。`claimsFor` 只给两种情况打标记——链接的文件不存在、嘴上说在做却没调工具；不拦、不改写。带类型的证据（命令、产物、改动）只用在工单和群目标上（`ds-bot/src/features/tasks/host/task-evidence.js`），群消息不查。
 - 不同意见没有任何结构：没有异议记录、没有投票，唯一带结构的驳回是群目标里的 `rework`（必须写原因）。普通决定不留依据。
 - 纠正之后没有任何检查。
 
 **打扰**
 
-- 系统通知、程序坞角标、顶栏的工作条、目标胶囊、任务岛、IM、手机推送、更新对话框各自触发（`ds-bot/src/client/notify.js`、`member-status.js`、`header.js`、`bot-tasks.js`；`ds-bot/src/host/im/`、`phone.js`）。
+- 系统通知、程序坞角标、顶栏的工作条、目标胶囊、任务岛、IM、手机推送、更新对话框各自触发（`ds-bot/src/features/notify/client/notify.js`、`member-status.js`、`header.js`、`bot-tasks.js`；`ds-bot/src/features/channels/host/im/`、`phone.js`）。
 - 群里的普通回复不发系统通知；IM 没有静音；手机推送每个设备排 16 条的队。
 - 没有统一的预算、免打扰时段或汇总；没有「今天」这样的汇总面。
 
 **模型把关**
 
-- 权限档「Review for me」（`ds-bot/src/host/permissions.js`）：这个 Bot 或这个群的每个审批请求，都先由一次不带工具的模型调用评审（`approval-review.js`），严格解析，只有明确、完整的「允许」才放行；任何拿不准都转人工。30 秒超时，输入上限 9.6 万字符。
+- 权限档「Review for me」（`ds-bot/src/features/approvals/host/permissions.js`）：这个 Bot 或这个群的每个审批请求，都先由一次不带工具的模型调用评审（`approval-review.js`），严格解析，只有明确、完整的「允许」才放行；任何拿不准都转人工。30 秒超时，输入上限 9.6 万字符。
 - 没有额度，不分风险，便宜的请求也送审。被评审的模型看不到评审的理由，只知道工具被拒。
 - 钉住的 DSH 自带一个实验件「Auto」预设（`@deepseek-ai/dsh-experimental-auto-review`）：用当前模型逐次评审，拒绝时把理由写进工具结果。它是实验件，用的也不是便宜模型。
 - 卡住和进展：群目标两次自动唤醒没进展就标「等你」（`GOAL_IDLE_NUDGES`）；工单和目标任务连续两轮证据没变就标 `stalled`（`progressAfterTurn`）；`possiblyStalled` 只是界面上两分钟的提示；ADR-016 不许它直接变成 `cancelled` 或 `failed`。没有跨任务、低频的观察者。

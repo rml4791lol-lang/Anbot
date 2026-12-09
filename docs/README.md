@@ -34,7 +34,7 @@
 |---|---|
 | [README（中文）](../README.zh.md) · [README (English)](../README.md) | 项目简介、安装（桌面应用 / DSH 插件 / Docker）、核心功能与设置入口 |
 | [已知问题（中文）](known-issues.zh.md) · [Known issues](known-issues.md) | 常见问题与恢复步骤 |
-| [内置用户手册](../ds-bot/src/host/skills/ds-bot-manual/SKILL.md) | 随插件分发的 `ds-bot-manual` 技能和分主题参考 |
+| [内置用户手册](../ds-bot/src/features/skills/host/skills/ds-bot-manual/SKILL.md) | 随插件分发的 `ds-bot-manual` 技能和分主题参考 |
 
 ### 模块说明
 

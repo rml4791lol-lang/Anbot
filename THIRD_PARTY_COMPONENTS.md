@@ -159,7 +159,7 @@ Where a default-branch HEAD differs from the latest release, the source evidence
 - **License:** MIT
 - **Source reviewed:** `SPEC.md` (58 lines), `README.md`, `skills/`.
 - **Format contract:** `MEMORY.md` entry point, one bullet per fact, open metadata in `[key: value; ...]`, `[[topic]]` cross-links and source/added provenance.
-- **Integration:** **B/D, already adopted as a format contract** in `ds-bot/src/host/memory.js` and `memory-entries.js`.
+- **Integration:** **B/D, already adopted as a format contract** in `ds-bot/src/features/memory/host/memory.js` and `memory-entries.js`.
 - **Limitations:** it is a format/spec, not a complete memory runtime; the inspected repository contains no implementation engine or tests. DS-Bot adds scopes, BM25, journal, snapshots, review, tidy and undo.
 - **Decision:** Keep compatibility. No runtime dependency or new code copy.
 
@@ -189,7 +189,7 @@ Where a default-branch HEAD differs from the latest release, the source evidence
 - **Tests:** `tests/indexer.test.mjs`, `indexer-readonly.test.mjs`, `indexer-upsert-drift.test.mjs`, `provider-indexing.test.mjs`, Session detail/query tests.
 - **Reusable mechanisms observed:** FTS5 external-content tables, BM25 ordering, cursor/drift tracking, message/tool/subagent/workflow relations and read-only index builds.
 - **Limitations:** AGPL; a separate Electron app/provider schema; not directly compatible with DS-Bot's DSH-owned session index.
-- **Reuse mode:** **D. Already independently implemented in `ds-bot/src/host/chat-index.js`.**
+- **Reuse mode:** **D. Already independently implemented in `ds-bot/src/features/search/host/chat-index.js`.**
 - **Decision:** Do not copy or link. Keep DS-Bot's trigram FTS5/BM25 and safe LIKE fallback.
 
 ## Workflow, model and observability candidates
@@ -247,7 +247,7 @@ Where a default-branch HEAD differs from the latest release, the source evidence
 - **Official servers:** https://github.com/modelcontextprotocol/servers; release `v2.4.0`, head `e1dc4b18dbb9`
 - **License:** Apache-2.0/MIT transition; specifications and documentation have separate terms, with documentation under CC-BY-4.0.
 - **Runtime/dependencies:** TypeScript SDK requires Node `>=20`; DS-Bot already pins `@modelcontextprotocol/client` `2.4.0`.
-- **Integration:** **B, already adopted with version drift.** DS-Bot's `capabilities.js` and local-agent adapter use DSH MCP plus the official client SDK. DSH supplies `packages/mcp/mcp-client`; however, `ds-bot/src/host/local-agents/mcp.js` still hand-writes an `initialize`/`tools/list`/`tools/call` server pinned to protocol `2025-03-26`, while the official client supports the `2026-07-28` modern era. The dependency lock also contains DSH's older client and DS-Bot's `2.4.0` package, so one transport/auth plane must be selected.
+- **Integration:** **B, already adopted with version drift.** DS-Bot's `capabilities.js` and local-agent adapter use DSH MCP plus the official client SDK. DSH supplies `packages/mcp/mcp-client`; however, `ds-bot/src/features/local-agents/host/local-agents/mcp.js` still hand-writes an `initialize`/`tools/list`/`tools/call` server pinned to protocol `2025-03-26`, while the official client supports the `2026-07-28` modern era. The dependency lock also contains DSH's older client and DS-Bot's `2.4.0` package, so one transport/auth plane must be selected.
 - **Limitations:** mixed-license transition requires per-contribution review if source is copied; MCP servers are separate products and must be selected through tool/authentication policy. The modern spec uses stateless requests and per-request capability negotiation; the legacy `initialize` protocol must not be presented as current.
 - **Decision:** Protocol/SDK is the source of truth. Replace the hand-written loopback server with the official `@modelcontextprotocol/server` SDK and keep only the per-session token/DSH `onCall` adapter. Use DSH `mcp-client` for outbound servers. Do not vendor a server implementation into the product.
 
