@@ -2,7 +2,7 @@
 // holds that line, not a prompt: its Sessions are offered no tool that asks the user,
 // no work is handed to it as a reply meant for the user, and the user's words never
 // reach one of its Sessions. `tierOf` is the one place a Bot's layer is decided.
-import { tierOf } from '../shared/left-column.js'
+import { tierOf } from '../../../shared/left-column.js'
 
 // What a professional Bot is told when it reaches for a tool that asks the user.
 export const PROFESSIONAL_ASK_REFUSAL = 'A professional Bot does not ask the user. Ask the Bot that assigned this work, or put the question in your reply.'
