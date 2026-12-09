@@ -1,9 +1,9 @@
 import { createElement as h, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { currentPart, isHiddenTurn } from '../../../client/text.js'
 import { CheckIcon, CopyIcon } from '../../../client/icons.js'
-import { ModelKeyCard, manageModels, useEfforts } from '../../models/client/model-menu.js'
-import { isLocalRoute } from '../../local-agents/client/agent-routes.js'
-import { knownFailure } from '../../feedback/client/diagnostics.js'
+import { ModelKeyCard, manageModels, useEfforts } from '../../models/client.model-menu.js'
+import { isLocalRoute } from '../../../shared/agent-routes.js'
+import { knownFailure } from '../../feedback/client.diagnostics.js'
 import { hostText, t } from '../../../client/i18n.js'
 import { useRosterPick } from '../../../client/memo.js'
 

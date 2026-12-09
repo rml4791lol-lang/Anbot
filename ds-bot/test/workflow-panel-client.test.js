@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { clientPath } from './source-path.mjs'
 
 // The run's larger surfaces are drawn with the real React and a real DOM, and read the
 // run through the host route, which stands in for the host here. jsdom comes from the
@@ -358,7 +359,7 @@ test('the panel reads the run again once an action has done its work, not while 
 })
 
 test('the surfaces are wired into the panel, the overlays and the header', () => {
-  const read = name => readFileSync(new URL(`../src/client/${name}`, import.meta.url), 'utf8')
+  const read = name => readFileSync(clientPath(name), 'utf8')
   assert.match(read('index.js'), /\[RUN_PANEL_CSS, 'workflow-panel'\]/)
   assert.match(read('index.js'), /workflowAgain: async \(runId, sessionId\)/)
   assert.match(read('index.js'), /workflowSave: \(runId, sessionId\)/)

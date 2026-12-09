@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { installLocale } from '../src/client/i18n.js'
 import { SAY } from '../src/features/reply-view/client/status-model.js'
 import { checks } from '../scripts/style-debt.mjs'
+import { clientPath } from './source-path.mjs'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..', 'deepseek-harness'), 'package.json'))('jsdom')
@@ -605,7 +606,7 @@ test('a narrow column drops the background action, then the count, then the cloc
 test('the sheet uses only the theme’s colors, the radius tiers and the shared springs', () => {
   // The gate reads the source, as it reads every client sheet: the built text holds the
   // springs motion.js expands to, which the gate counts as its own.
-  const source = readFileSync(join(PLUGIN, 'src', 'client', 'status-bar.js'), 'utf8')
+  const source = readFileSync(clientPath('status-bar.js'), 'utf8')
   assert.deepEqual(checks.colors('status-bar.js', source), [])
   assert.deepEqual(checks.radii('status-bar.js', source), [])
   assert.deepEqual(checks.springs('status-bar.js', source), [])

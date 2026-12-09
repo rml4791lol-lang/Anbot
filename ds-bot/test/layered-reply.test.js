@@ -8,6 +8,7 @@ import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
 import { LAYERED_CARDS } from '../dev/layered-cards.mjs'
 import { dshUiMarkdown, dshUiRead, dshUiReadable } from '../src/shared/dsh-ui-text.js'
+import { clientPath } from './source-path.mjs'
 
 // #162: a dsh-ui fence in a Bot's reply. The chat's flow hands it to DS Bot's layer, which
 // keeps the code block the renderer takes over and reads the card as text beside it,
@@ -167,7 +168,7 @@ test('a side answer and a task record read the card as text before the Markdown 
   // The surfaces outside the chat's flow draw a Bot's text through it: the side question's
   // answer (btw.js, side-chat.js) and a background task's record (bot-tasks.js).
   for (const file of ['btw.js', 'side-chat.js', 'bot-tasks.js']) {
-    const source = readFileSync(new URL(`../src/client/${file}`, import.meta.url), 'utf8')
+    const source = readFileSync(clientPath(file), 'utf8')
     assert.match(source, /h\(PanelMarkdown, \{ text: /, file)
     assert.equal(source.includes('h(MarkdownText, { text: '), false, file)
   }

@@ -2,7 +2,7 @@
 // monogram only for agents that have none here.
 import { createElement as h } from 'react'
 import { inkFill, isHex, luminance } from '../../../client/inks.js'
-import { badgeOf, logoOf } from './agent-routes.js'
+import { badgeOf, logoOf } from '../../../shared/agent-routes.js'
 
 const badgeColor = (hex) => {
   const full = `#${String(hex ?? '').replace(/^#/, '')}`

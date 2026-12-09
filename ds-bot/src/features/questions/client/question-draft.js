@@ -1,5 +1,5 @@
-import { chatOfSession } from '../../composer/client/draft-keep.js'
-import { createSource } from '../../reply-view/client/sources.js'
+import { chatOfSession } from '../../../shared/chat-of-session.js'
+import { createSource } from '../../reply-view/client.sources.js'
 import { STORAGE } from '../../../client/storage.js'
 
 // -------------------------------------------------------------------------
@@ -34,39 +34,8 @@ const alreadyAtEnd = (base, piece) => {
  * @param {string | readonly string[]} rescued
  * @returns {string}
  */
-export function mergeRescuedDraft(existing, rescued) {
-  const pieces = normalizePieces(rescued)
-  let current = typeof existing === 'string' ? existing : ''
-  for (const piece of pieces) {
-    if (current.trim() === '') {
-      current = piece
-    } else if (!alreadyAtEnd(current, piece)) {
-      current = `${current.trimEnd()}${SEPARATOR}${piece}`
-    }
-  }
-  return current
-}
+import { mergeRescuedDraft, readRescuedForChat } from '../../../shared/rescued-draft.js'
 
-/**
- * Read pending rescued draft text for a chat (checking chatId first, then sessionId).
- * @param {Record<string, string> | undefined} map
- * @param {string | undefined} chatId
- * @param {string | undefined} sessionId
- * @returns {string}
- */
-export function readRescuedForChat(map, chatId, sessionId) {
-  if (!map || typeof map !== 'object') return ''
-  const first = typeof chatId === 'string' && chatId !== '' ? map[chatId] : ''
-  const second = typeof sessionId === 'string' && sessionId !== '' && sessionId !== chatId ? map[sessionId] : ''
-  return mergeRescuedDraft(first ?? '', second ?? '')
-}
-
-/**
- * Shared identity extractor for DSH blocking question cards and sessionStatus
- * pendingInteraction snapshots so both sides always match on the same key.
- * @param {object | null | undefined} pending
- * @returns {string}
- */
 export function blockingQuestionId(pending) {
   return pending?.key ?? pending?.id ?? pending?.callId ?? 'blocking'
 }

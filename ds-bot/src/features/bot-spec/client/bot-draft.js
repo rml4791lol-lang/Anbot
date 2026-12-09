@@ -1,5 +1,5 @@
 // Plain helpers for the Create Bot form and the Runs on card, kept free of React so tests can load them.
-import { agentAvatar, isLocalRoute, modelsFor, routeOf } from '../../local-agents/client/agent-routes.js'
+import { agentAvatar, isLocalRoute, modelsFor, routeOf } from '../../../shared/agent-routes.js'
 import { t } from '../../../client/i18n.js'
 
 export function freshBotName(roster, base = 'New Bot') {

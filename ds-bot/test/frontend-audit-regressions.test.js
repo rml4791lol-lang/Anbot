@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { clientPath, sideFiles } from './source-path.mjs'
 
 const repoRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 const clientDir = join(repoRoot, 'ds-bot', 'src', 'client')
@@ -93,7 +94,7 @@ test('zh-tw dictionary translates Revoke as 撤銷, Undo as 復原, and 划 as �
 })
 
 test('every --bt-* CSS variable referenced in client styles is defined or an allowed runtime variable', () => {
-  const files = readdirSync(clientDir).filter(name => name.endsWith('.js'))
+  const files = sideFiles('client').map(path => relative(clientDir, path))
   const defined = new Set([
     // Runtime-injected CSS variables set via JS inline styles or themes.js/inks.js/skin.js
     '--bt-accent-ink', '--bt-size', '--bt-delay', '--bt-fidget', '--bt-fidget-delay',
@@ -1003,7 +1004,7 @@ test('room-chat adapter renders distinct group members and round events in ChatR
 })
 
 test('Settings nav icons are unique and KeyIcon uses valid circle geometry', async () => {
-  const settingsSrc = readFileSync(join(clientDir, 'settings.js'), 'utf8')
+  const settingsSrc = readFileSync(clientPath('settings.js'), 'utf8')
   const pageIconsMatch = settingsSrc.match(/const PAGE_ICONS = \{([^}]+)\}/)
   assert.ok(pageIconsMatch, 'PAGE_ICONS map should exist in settings.js')
   assert.doesNotMatch(pageIconsMatch[1], /\bim:\s*ChatsIcon\b/, 'IM must not reuse ChatsIcon (Group chats)')

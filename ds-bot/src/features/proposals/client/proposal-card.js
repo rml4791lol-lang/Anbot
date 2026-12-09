@@ -5,7 +5,7 @@
 import { createElement as h, useRef, useState } from 'react'
 import { BotAvatar } from '../../../client/mark.js'
 import { ChevronRightIcon } from '../../../client/icons.js'
-import { isLocalRoute } from '../../local-agents/client/agent-routes.js'
+import { isLocalRoute } from '../../../shared/agent-routes.js'
 import { useMorph } from '../../../client/motion.js'
 import { t } from '../../../client/i18n.js'
 import { contentText, toolArgs } from '../../../client/text.js'

@@ -1,7 +1,7 @@
 import { createElement as h, useEffect, useState } from 'react'
 import { call } from '../../../client/api.js'
 import { t } from '../../../client/i18n.js'
-import { presetName } from '../../approvals/client/permission-picker.js'
+import { presetName } from '../../approvals/client.permission-picker.js'
 
 const STATUS = { ready: 'Available', unavailable: 'Unavailable', unobserved: 'Unverified',
   error: 'Failed', connecting: 'Connecting', 'needs-approval': 'Needs approval' }

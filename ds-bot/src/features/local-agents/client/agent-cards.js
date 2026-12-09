@@ -2,12 +2,12 @@
 // form and the Runs on card of a Bot's settings. Changing it starts a new part of every
 // conversation of the Bot, so it asks first.
 import { createElement as h, useEffect, useState } from 'react'
-import { agentAvatar, isLocalRoute, routeOf } from './agent-routes.js'
+import { agentAvatar, isLocalRoute, routeOf } from '../../../shared/agent-routes.js'
 import { AgentBadge } from './agent-badge.js'
 import { call } from '../../../client/api.js'
-import { avatarAfter, runModeNotes, startModel } from '../../bot-spec/client/bot-draft.js'
+import { avatarAfter, runModeNotes, startModel } from '../../bot-spec/client.bot-draft.js'
 import { CheckIcon } from '../../../client/icons.js'
-import { ModelMenu } from '../../models/client/model-menu.js'
+import { ModelMenu } from '../../models/client.model-menu.js'
 import { Segmented } from '../../../client/motion.js'
 import { t } from '../../../client/i18n.js'
 

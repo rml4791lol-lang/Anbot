@@ -3,10 +3,10 @@ import { FishLogo } from '../../../client/dsh-primitives.js'
 import { PlusIcon, PeopleIcon, ArrowUpIcon } from '../../../client/icons.js'
 import { AdminStar, BotMark } from '../../../client/mark.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
-import { CreateBot } from '../../team/client/create-bot.js'
+import { CreateBot } from '../../team/client.create-bot.js'
 import { QUICK_EDGES, useFlip, useGlide, useMorph } from '../../../client/motion.js'
 import { t } from '../../../client/i18n.js'
-import { sendsOnEnter } from './enter-key.js'
+import { sendsOnEnter } from '../../../shared/enter-key.js'
 import { PasteCard, foldPastedText } from './paste-card.js'
 
 export function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {

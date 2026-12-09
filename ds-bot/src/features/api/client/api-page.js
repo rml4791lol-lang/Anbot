@@ -1,6 +1,6 @@
 // Settings → API: local HTTP/SSE/MCP/OpenAI gateway switch, token management, and audit log.
 import { createElement as h, useCallback, useEffect, useState } from 'react'
-import { Switch } from '../../bot-settings/client/bot-settings.js'
+import { Switch } from '../../bot-settings/client.bot-settings.js'
 import { dateLocale, t } from '../../../client/i18n.js'
 
 const OFF = {

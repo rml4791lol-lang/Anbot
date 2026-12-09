@@ -3,10 +3,10 @@ import { inkText } from '../../../client/inks.js'
 import { dayLabel } from '../../../client/text.js'
 import { colorOf, BotMark } from '../../../client/mark.js'
 import { Bubbles } from '../../../client/cells.js'
-import { stripLongNote } from '../../reply-view/client/fold.js'
+import { stripLongNote } from '../../reply-view/client.fold.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
 import { layoutOf } from '../../../client/themes.js'
-import { WorkPauseCard } from '../../dispatch/client/work-pause-card.js'
+import { WorkPauseCard } from '../../dispatch/client.work-pause-card.js'
 import { t } from '../../../client/i18n.js'
 
 const SHEET_EXIT_MS = 220
