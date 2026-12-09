@@ -15,7 +15,7 @@ import {
 import { linkedWorktree } from '../src/features/details/host/bot-worktree.js'
 import { createCheckpointSession } from '../src/features/checkpoints/host/checkpoint-session.js'
 import { createWorktreeHold } from '../src/features/checkpoints/host/worktree-hold.js'
-import { installTaskLog } from '../src/host/task-ledger.js'
+import { installTaskLog } from '../src/features/tasks/host/task-ledger.js'
 
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], {
   encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],

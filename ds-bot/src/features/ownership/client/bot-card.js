@@ -8,7 +8,7 @@ import { BotAvatar } from '../../../client/mark.js'
 import { BotSettingsForm } from '../../../client/bot-settings.js'
 import { t } from '../../../client/i18n.js'
 import { frameLayout } from '../../../client/frame-layout.js'
-import { REPORT_DOT, reportStateLabel } from '../../../client/report-state.js'
+import { REPORT_DOT, reportStateLabel } from '../../tasks/client/report-state.js'
 
 const TASK_WORD = { working: 'Working', reported: 'Waiting for review', done: 'Done', 'needs-review': 'Stuck', pending: 'To do' }
 const TASK_DOT = { working: 'now', reported: 'wait', done: 'done', 'needs-review': 'bad', pending: 'todo' }

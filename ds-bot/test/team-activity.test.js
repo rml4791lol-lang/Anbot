@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { activityDays, buildTeamActivity } from '../src/host/team-activity.js'
-import { buildTaskDetail, taskSessionIds } from '../src/host/task-detail.js'
-import { diffDigest } from '../src/host/task-evidence.js'
+import { buildTaskDetail, taskSessionIds } from '../src/features/tasks/host/task-detail.js'
+import { diffDigest } from '../src/features/tasks/host/task-evidence.js'
 
 const NOW = Date.parse('2026-11-16T12:00:00+08:00')
 const day = (offset, hour = 12) => Date.parse(`2026-11-${String(16 + offset).padStart(2, '0')}T${String(hour).padStart(2, '0')}:00:00+08:00`)

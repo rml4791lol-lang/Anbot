@@ -10,13 +10,13 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { join, resolve } from 'node:path'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { HANDOFF_ACK, HISTORY_TIMEOUT_MS, SOURCE_KIND, STEER_CUT, TASK_FORK_MAX_EVENTS, TASK_MAX_CONCURRENT, TASK_TIMEOUT_MS } from './constants.js'
-import { within } from '../features/files/host/folders.js'
-import { absoluteLinks } from './links.js'
-import { textOf } from './text.js'
-import { activeTasksOf, isActiveTask, retiredTaskSessionIds, taskSessionIds, threadCurrentOfPart, threadOfPart } from './threads.js'
-import { output } from './tools.js'
-import { answerSender, cutOffText, turnFailure } from './turns.js'
+import { HANDOFF_ACK, HISTORY_TIMEOUT_MS, SOURCE_KIND, STEER_CUT, TASK_FORK_MAX_EVENTS, TASK_MAX_CONCURRENT, TASK_TIMEOUT_MS } from '../../../host/constants.js'
+import { within } from '../../files/host/folders.js'
+import { absoluteLinks } from '../../../host/links.js'
+import { textOf } from '../../../host/text.js'
+import { activeTasksOf, isActiveTask, retiredTaskSessionIds, taskSessionIds, threadCurrentOfPart, threadOfPart } from '../../../host/threads.js'
+import { output } from '../../../host/tools.js'
+import { answerSender, cutOffText, turnFailure } from '../../../host/turns.js'
 
 const TITLE_MAX = 80
 const MOVED_PROMPT_MAX = 2000

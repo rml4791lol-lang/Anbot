@@ -3,7 +3,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { openTasksOf } from '../tasks.js'
+import { openTasksOf } from '../../features/tasks/host/tasks.js'
 import { API_ACTOR } from '../../features/team/host/roster.js'
 import { AvatarValidationError, mimeOf } from '../../features/avatars/host/avatar.js'
 

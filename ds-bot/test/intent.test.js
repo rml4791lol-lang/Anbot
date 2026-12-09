@@ -10,7 +10,7 @@ import { createRuntime } from '../index.js'
 import { INTENT_DAILY_TOKENS, install, intentConfigOf, intentUsedToday, parseIntentOutput } from '../src/host/intent.js'
 import { intentItemOf } from '../src/features/checkpoints/host/parts.js'
 import { buildTeamActivity } from '../src/host/team-activity.js'
-import { buildTaskDetail } from '../src/host/task-detail.js'
+import { buildTaskDetail } from '../src/features/tasks/host/task-detail.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 

@@ -4,9 +4,9 @@
 // reads them and lets the user add a note, which the host posts into the group as the
 // user's message that calls the task's owner.
 import { createElement as h, useEffect, useState } from 'react'
-import { BotMark } from './mark.js'
-import { clockLabel } from './text.js'
-import { t } from './i18n.js'
+import { BotMark } from '../../../client/mark.js'
+import { clockLabel } from '../../../client/text.js'
+import { t } from '../../../client/i18n.js'
 
 const OPEN = ['active', 'review', 'blocked']
 const STATUS_KEY = { active: 'In progress', review: 'Awaiting review', blocked: 'Blocked', done: 'Done', cancelled: 'Cancelled' }

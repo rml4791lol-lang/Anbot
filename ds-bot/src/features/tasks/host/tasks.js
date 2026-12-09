@@ -4,7 +4,7 @@
 // live on the room beside its goal, memory and folder, so they go when the group goes.
 import { randomBytes } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { output } from './tools.js'
+import { output } from '../../../host/tools.js'
 
 const OPEN_STATUSES = ['active', 'review', 'blocked']
 const GOAL_MAX = 200

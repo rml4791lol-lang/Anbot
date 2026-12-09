@@ -4,7 +4,7 @@ import { appendFileSync, mkdtempSync, readdirSync, readFileSync, writeFileSync }
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { installTaskLog, readTaskLedger, summarizeTasks, taskDay, taskRow } from '../src/host/task-ledger.js'
+import { installTaskLog, readTaskLedger, summarizeTasks, taskDay, taskRow } from '../src/features/tasks/host/task-ledger.js'
 
 test('a work counts as done only when an answer came back', () => {
   const rows = [

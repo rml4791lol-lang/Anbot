@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
-import { readTaskLedger } from '../src/host/task-ledger.js'
+import { readTaskLedger } from '../src/features/tasks/host/task-ledger.js'
 import { scopeTarget } from '@deepseek-ai/dsh-scope'
 
 let rt

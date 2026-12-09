@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { install } from '../src/host/tasks.js'
+import { install } from '../src/features/tasks/host/tasks.js'
 import { fakeContext } from './fake-ctx.js'
 
 // The task board is room data: these tests start with the queue every new room has,

@@ -1,8 +1,8 @@
 // A read-only projection over the task-like records DS Bot already keeps: goal tasks,
 // open handoffs, the team-board archive, and the task ledger. It never writes state or
 // promotes prose into completion; sourceStatus stays the owner's own value.
-import { taskDay } from './task-ledger.js'
-import { evidenceForRecord, projectTaskVerification } from './task-verification.js'
+import { taskDay } from '../features/tasks/host/task-ledger.js'
+import { evidenceForRecord, projectTaskVerification } from '../features/tasks/host/task-verification.js'
 
 const HOUR_MS = 60 * 60 * 1000
 const ACTIVITY_DAYS = 7

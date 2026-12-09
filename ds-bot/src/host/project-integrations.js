@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
-import { writeProjectChange } from './project-records.js'
+import { writeProjectChange } from '../features/tasks/host/project-records.js'
 
 const runFile = promisify(execFile)
 const CONFIG_FILE = '.ds-bot/integrations.json'

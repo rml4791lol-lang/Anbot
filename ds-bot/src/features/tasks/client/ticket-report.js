@@ -2,9 +2,9 @@
 // evidence rows its attempt left. The host's `taskPage` carries both; a task with no
 // ticket has neither and this draws nothing.
 import { createElement as h } from 'react'
-import { CheckIcon } from './icons.js'
-import { relativeShort } from './text.js'
-import { t } from './i18n.js'
+import { CheckIcon } from '../../../client/icons.js'
+import { relativeShort } from '../../../client/text.js'
+import { t } from '../../../client/i18n.js'
 import { reportStateLabel } from './report-state.js'
 
 export function TicketReport({ report, evidence }) {

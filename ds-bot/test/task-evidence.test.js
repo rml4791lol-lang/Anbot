@@ -9,7 +9,7 @@ import {
   progressAfterTurn,
   progressFingerprint,
   verifyAcceptance,
-} from '../src/host/task-evidence.js'
+} from '../src/features/tasks/host/task-evidence.js'
 
 const textBlock = text => [{ type: 'text', text }]
 

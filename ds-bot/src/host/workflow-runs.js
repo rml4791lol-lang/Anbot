@@ -5,7 +5,7 @@
 // workflows a Bot mounts and runs by name.
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { evidenceFromEvents } from './task-evidence.js'
+import { evidenceFromEvents } from '../features/tasks/host/task-evidence.js'
 import { usageOfSession, usageTokens } from '../shared/session-usage.js'
 import { budgetView, cleanBudget } from './workflow-budget.js'
 import {

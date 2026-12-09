@@ -50872,7 +50872,7 @@ function ToolCell({ node, sessionId, useRoster, useUi, useWork, useHeldCards, us
   return (0, import_react50.createElement)(import_react50.Fragment, null, drawn.map((call2, index) => (0, import_react50.createElement)(import_react50.Fragment, { key: call2.callId ?? index }, renderCall(call2, env))));
 }
 
-// src/client/report-state.js
+// src/features/tasks/client/report-state.js
 function reportStateLabel(state) {
   switch (state) {
     case "progress":
@@ -50900,7 +50900,7 @@ var REPORT_DOT = {
   dropped: "todo"
 };
 
-// src/client/ticket-report.js
+// src/features/tasks/client/ticket-report.js
 var import_react51 = require("react");
 function TicketReport({ report, evidence }) {
   if (report === void 0 || report === null) return null;
@@ -50932,7 +50932,7 @@ function TicketReport({ report, evidence }) {
   );
 }
 
-// src/client/bot-tasks.js
+// src/features/tasks/client/bot-tasks.js
 var import_react52 = require("react");
 var ACTIVE_TASK_STATUSES = /* @__PURE__ */ new Set(["running", "queued", "waiting_work", "waiting_approval"]);
 var isActiveTask = (task) => task !== void 0 && task !== null && ACTIVE_TASK_STATUSES.has(task.status);
@@ -79285,7 +79285,7 @@ function createFlight(env) {
   };
 }
 
-// src/client/task-board.js
+// src/features/tasks/client/task-board.js
 var import_react120 = require("react");
 var OPEN = ["active", "review", "blocked"];
 var STATUS_KEY = { active: "In progress", review: "Awaiting review", blocked: "Blocked", done: "Done", cancelled: "Cancelled" };

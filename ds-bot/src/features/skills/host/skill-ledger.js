@@ -23,7 +23,7 @@ import { appendFileSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkS
 import { join } from 'node:path'
 import { own } from '../../../host/store.js'
 import { wilson } from '../../../host/growth-grade.js'
-import { taskDay } from '../../../host/task-ledger.js'
+import { taskDay } from '../../tasks/host/task-ledger.js'
 
 export const SKILL_LEDGER_MAX = 200
 // The turns the page reads back in each of its two lists.

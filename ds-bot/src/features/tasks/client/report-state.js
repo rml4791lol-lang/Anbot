@@ -1,7 +1,7 @@
 // A work ticket's six-state report (ADR-018), as the task views show it. The host
 // reads the state off the ticket's own facts; this module only names it and gives
 // the dot class the existing views already use.
-import { t } from './i18n.js'
+import { t } from '../../../client/i18n.js'
 
 export function reportStateLabel(state) {
   switch (state) {

@@ -7,7 +7,7 @@
 // only: no session, no message text, no state.json.
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { readTaskLedger, summarizeTasks } from '../src/host/task-ledger.js'
+import { readTaskLedger, summarizeTasks } from '../src/features/tasks/host/task-ledger.js'
 import { readTeamBoardArchive } from '../src/host/team-board-feed.js'
 
 const home = process.env.DS_BOT_HOME ?? join(homedir(), '.dsh', 'bot')

@@ -12,7 +12,7 @@ import { Segmented, reducedMotion } from '../../../client/motion.js'
 import { StarMap } from '../../star-map/client/star-map.js'
 import { useStarSession } from '../../star-map/client/star-page.js'
 import { currentPart } from '../../../client/text.js'
-import { REPORT_DOT, reportStateLabel } from '../../../client/report-state.js'
+import { REPORT_DOT, reportStateLabel } from '../../tasks/client/report-state.js'
 
 const STATE_WORD = { done: 'Done', working: 'Working', review: 'Waiting for review', blocked: 'Stuck', evolve: 'Can evolve', next: 'To do' }
 const LIVE = new Set(['working', 'review', 'blocked', 'evolve'])

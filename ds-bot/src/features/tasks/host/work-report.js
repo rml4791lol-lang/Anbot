@@ -3,7 +3,7 @@
 // already keeps on a work, so a work saved before reports existed reads the same way as
 // a new one. `ready` is the one state with a rule of its own: it needs executed evidence,
 // and what a Bot only said is no evidence.
-import { headOf } from './text.js'
+import { headOf } from '../../../host/text.js'
 
 export const REPORT_STATES = Object.freeze(['progress', 'waiting', 'ready', 'blocked', 'failed', 'dropped'])
 

@@ -19,7 +19,7 @@ import {
   progressAfterTurn,
   progressFingerprint,
   verifyAcceptance,
-} from './task-evidence.js'
+} from '../features/tasks/host/task-evidence.js'
 
 const TITLE_MAX = 80
 const BRIEF_MAX = 2000

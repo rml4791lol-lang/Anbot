@@ -6,7 +6,7 @@ import { within } from '../../files/host/folders.js'
 import { pidAlive } from '../../../host/home-lock.js'
 import { checkCheckpointWorktree, checkpointTaskRef, checkpointWorktree, discardCheckpointRef, discardCheckpointWorktree, materializeCheckpoint, normalizeTaskRef, sameTaskRef, snapshotWorktree } from './bot-checkpoint.js'
 import { createCheckpointSession } from './checkpoint-session.js'
-import { readTaskLedger } from '../../../host/task-ledger.js'
+import { readTaskLedger } from '../../tasks/host/task-ledger.js'
 
 const refused = message => Object.assign(new Error(message), { code: 'bot/refused' })
 const STOP_TIMEOUT_MS = 15_000

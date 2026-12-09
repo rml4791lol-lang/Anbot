@@ -7,7 +7,7 @@ import { panelHasStrip, stripMenuKeys } from '../src/client/side-model.js'
 import { teamActions } from '../src/client/team-actions.js'
 
 const bundle = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/bot-tasks.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/tasks/client/bot-tasks.js', import.meta.url))],
   bundle: true,
   format: 'cjs',
   platform: 'node',

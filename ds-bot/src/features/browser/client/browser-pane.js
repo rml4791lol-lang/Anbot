@@ -14,7 +14,7 @@ import { SPRING_LEAD, SPRING_SHAPE, SPRING_TRAIL, reducedMotion, stepMenuFocus, 
 import { FLIGHT_ENDS, INTENT_MS, createFlight, flightEnd, flightStart, planFlight, uniqueIds } from '../../../client/mark-flight.js'
 import { DetailsDrawer } from '../../details/client/details-drawer.js'
 import { SideChatView } from '../../../client/side-chat.js'
-import { TaskReaderView } from '../../../client/bot-tasks.js'
+import { TaskReaderView } from '../../tasks/client/bot-tasks.js'
 import { RunPanelView } from '../../../client/workflow-panel.js'
 import { panelHasStrip, sideChatsOf, stripMenuKeys } from '../../../client/side-model.js'
 import { DotsIcon, FolderIcon, SideIcon, TerminalIcon, WorkflowIcon } from '../../../client/icons.js'
