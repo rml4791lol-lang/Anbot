@@ -3,7 +3,7 @@
 // section that carries the Bot's own instructions, shortlist and spec, plus the Main
 // Bot rules.
 import { join } from 'node:path'
-import { manualDirectory } from './manual-skills.js'
+import { manualDirectory } from '../features/skills/host/manual-skills.js'
 import { skillShortlistSection } from '../features/skills/host/skill-shortlist.js'
 import { botSpecPrompt } from '../features/bot-spec/host/bot-spec.js'
 import { contractPrompt } from '../features/bot-spec/host/bot-contract.js'

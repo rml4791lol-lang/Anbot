@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { createLeadingProvider, ensureLeadSkill, LEAD_SKILL } from '../src/host/lead-skills.js'
+import { createLeadingProvider, ensureLeadSkill, LEAD_SKILL } from '../src/features/skills/host/lead-skills.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 

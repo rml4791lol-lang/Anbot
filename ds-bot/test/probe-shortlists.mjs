@@ -4,7 +4,7 @@
 //   1. the host skill catalog (the DSH profile providers), and
 //   2. the Bot's live Agent catalog: DS-Bot skills saved as capabilities
 //      (`capabilities.items[].kind === 'skill'`), skills shipped in
-//      `src/host/skills/`, and skills an installed DSH plugin registers in the
+//      `src/features/skills/host/skills/`, and skills an installed DSH plugin registers in the
 //      Agent scope (a `skills/<name>/SKILL.md` asset, or `ctx.skills.register()`
 //      with a literal `name: '<skill>'`).
 //
@@ -91,7 +91,7 @@ function capabilitySkillNames() {
 }
 
 // Layer 2b: skills shipped with DS-Bot itself.
-const builtinRoot = fileURLToPath(new URL('../src/host/skills/', import.meta.url))
+const builtinRoot = fileURLToPath(new URL('../src/features/skills/host/skills/', import.meta.url))
 function builtinSkillNames() {
   const names = new Map()
   for (const name of listDirs(builtinRoot)) {

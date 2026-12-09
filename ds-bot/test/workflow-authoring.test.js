@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { fakeContext } from './fake-ctx.js'
 import { install as installWorkflowRuns } from '../src/features/workflow/host/workflow-runs.js'
 import { install as installPrompt } from '../src/host/prompt.js'
-import { engineeringProvider } from '../src/host/goal-skills.js'
+import { engineeringProvider } from '../src/features/skills/host/goal-skills.js'
 import { engineeringPresets } from '../src/shared/engineering-presets.js'
 import { defaultProductWorkflowsDir, readDefinition } from '../src/features/workflow/host/workflow-definitions.js'
 
@@ -97,7 +97,7 @@ test('the authoring skill is bundled, listed, loadable, and listed by every prof
   assert.equal(listed.rank, 550)
   assert.deepEqual(listed.invocation, { modelInvocable: true, userInvocable: true })
   assert.equal(listed.provider, 'anbot-engineering')
-  assert.ok(listed.resourceBase.path.endsWith('/src/host/skills/anbot-workflow-authoring'))
+  assert.ok(listed.resourceBase.path.endsWith('/src/features/skills/host/skills/anbot-workflow-authoring'))
   const loaded = await provider.get({ name: WORKFLOW_SKILL })
   assert.equal(loaded?.name, WORKFLOW_SKILL)
   assert.equal(loaded?.source, 'bundled')

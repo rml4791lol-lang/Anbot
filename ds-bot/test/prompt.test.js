@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { manualDirectory } from '../src/host/manual-skills.js'
+import { manualDirectory } from '../src/features/skills/host/manual-skills.js'
 import { install } from '../src/host/prompt.js'
 import { fakeContext } from './fake-ctx.js'
-import { install as installBuiltinPacks, BUILTIN_PACKS } from '../src/host/builtin-packs.js'
+import { install as installBuiltinPacks, BUILTIN_PACKS } from '../src/features/skills/host/builtin-packs.js'
 import { LAYERED_CARDS } from '../dev/layered-cards.mjs'
 
 function start({ state = { mainBotIds: ['lead'] } } = {}) {

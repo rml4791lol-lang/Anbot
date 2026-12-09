@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
-import { encodeUrlComponent } from '../features/secrets/host/secrets.js'
-import { own } from './store.js'
-import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from '../features/skills/host/skill-catalog.js'
-import { fitSkillShortlist, readSkillShortlist, SKILL_PURPOSE_MAX, SKILL_SHORTLIST_MAX } from '../features/skills/host/skill-shortlist.js'
+import { encodeUrlComponent } from '../../secrets/host/secrets.js'
+import { own } from '../../../host/store.js'
+import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from './skill-catalog.js'
+import { fitSkillShortlist, readSkillShortlist, SKILL_PURPOSE_MAX, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
 import { LEAD_SKILL } from './lead-skills.js'
 import { OVERVIEW_SKILL } from './overview-skills.js'
-import { activeTasksOf } from './threads.js'
+import { activeTasksOf } from '../../../host/threads.js'
 
 const MCP_CLIENT = '@deepseek-ai/dsh-mcp-client'
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/

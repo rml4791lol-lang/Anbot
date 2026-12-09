@@ -10,7 +10,7 @@ import { access, mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { replaceFile } from '../../files/host/files.js'
 import { looksLikeKey, looksSecret, writtenIn } from '../../memory/host/memory.js'
-import { validateCapabilityName } from '../../../host/capabilities.js'
+import { validateCapabilityName } from '../../skills/host/capabilities.js'
 
 export const LEARNING = {
   minTurnMs: 3 * 60_000,

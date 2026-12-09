@@ -20,7 +20,7 @@ const { createRuntime } = await import('../index.js')
 const { fakeContext } = await import('./fake-ctx.js')
 const oauth = await import('../src/features/connectors/host/connectors/oauth.js')
 const { createGateway } = await import('../src/features/connectors/host/connectors/gateway.js')
-const { validateCapabilityName } = await import('../src/host/capabilities.js')
+const { validateCapabilityName } = await import('../src/features/skills/host/capabilities.js')
 const { mailSecretName } = await import('../src/features/connectors/host/connectors/mail/presets.js')
 const { connectImap } = await import('../src/features/connectors/host/connectors/mail/transport.js')
 

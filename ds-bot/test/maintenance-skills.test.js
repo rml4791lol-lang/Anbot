@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join, sep } from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { install, maintenanceProvider, skillResourcePath } from '../src/host/maintenance-skills.js'
+import { install, maintenanceProvider, skillResourcePath } from '../src/features/skills/host/maintenance-skills.js'
 import { TEAM_TOOLS } from '../src/host/constants.js'
 
-const SKILLS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'host', 'skills')
+const SKILLS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'features', 'skills', 'host', 'skills')
 
 function skillFiles(skillName) {
   const dir = join(SKILLS_DIR, skillName)
@@ -58,7 +58,7 @@ test('maintenanceProvider lists ds-bot-maintenance and ds-bot-plugin-dev with bu
     assert.equal(item.rank, 550)
     assert.deepEqual(item.invocation, { modelInvocable: true, userInvocable: true })
     assert.equal(item.resourceBase?.kind, 'directory')
-    assert.ok((item.resourceBase?.path ?? '').endsWith(`/src/host/skills/${item.name}`))
+    assert.ok((item.resourceBase?.path ?? '').endsWith(`/src/features/skills/host/skills/${item.name}`))
     assert.equal(typeof item.locator, 'string')
   }
 })
@@ -114,10 +114,10 @@ test('skillResourcePath rewrites app.asar to app.asar.unpacked with forward slas
   const packed = ['root', 'resources', 'app.asar', 'node_modules', 'ds-bot', 'src', 'host', 'skills', 'ds-bot-maintenance'].join(sep)
   assert.equal(
     skillResourcePath(packed),
-    'root/resources/app.asar.unpacked/node_modules/ds-bot/src/host/skills/ds-bot-maintenance',
+    'root/resources/app.asar.unpacked/node_modules/ds-bot/src/features/skills/host/skills/ds-bot-maintenance',
   )
   const unpacked = ['root', 'ds-bot', 'src', 'host', 'skills', 'ds-bot-plugin-dev'].join(sep)
-  assert.equal(skillResourcePath(unpacked), 'root/ds-bot/src/host/skills/ds-bot-plugin-dev')
+  assert.equal(skillResourcePath(unpacked), 'root/ds-bot/src/features/skills/host/skills/ds-bot-plugin-dev')
 })
 
 test('maintenanceProvider rewrites app.asar to app.asar.unpacked for locator and get().path', async (t) => {

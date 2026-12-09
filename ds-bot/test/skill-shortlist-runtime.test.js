@@ -17,7 +17,7 @@ import SkillRegistry from '@deepseek-ai/dsh-skill'
 import * as FsSkill from '@deepseek-ai/dsh-skill-filesystem'
 import * as ToolSkill from '@deepseek-ai/dsh-tool-skill'
 import { createRuntime } from '../index.js'
-import { skillMaskPreStepGate } from '../src/host/capabilities.js'
+import { skillMaskPreStepGate } from '../src/features/skills/host/capabilities.js'
 import { fakeContext } from './fake-ctx.js'
 
 function writeSkill(root, name, body = name) {
@@ -27,7 +27,7 @@ function writeSkill(root, name, body = name) {
 }
 
 // A runtime whose only job is to own the production applySkillMasks. The mask then
-// lands in the real Agent scope through src/host/capabilities.js; a test-local
+// lands in the real Agent scope through src/features/skills/host/capabilities.js; a test-local
 // register() call would prove DSH semantics but never this code path.
 function maskRuntimeHome() {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-skill-mask-rt-'))

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { install, manualDirectory, manualProvider } from '../src/host/manual-skills.js'
+import { install, manualDirectory, manualProvider } from '../src/features/skills/host/manual-skills.js'
 import { fakeContext } from './fake-ctx.js'
 
 test('manual provider lists and loads the bundled, invocable manual', async () => {

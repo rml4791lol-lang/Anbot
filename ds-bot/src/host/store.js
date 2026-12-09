@@ -15,7 +15,7 @@ import { sameSpec, validateSpec } from '../features/bot-spec/host/bot-contract.j
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { cleanProposals } from '../features/proposals/host/proposals.js'
 import { normalizePlan } from '../features/plan/host/plan.js'
-import { ensureLeadSkill } from './lead-skills.js'
+import { ensureLeadSkill } from '../features/skills/host/lead-skills.js'
 import { normalizeAdvisor } from '../features/advisor/host/advisor-config.js'
 import { readSkillShortlist, SKILL_SHORTLIST_MAX } from '../features/skills/host/skill-shortlist.js'
 

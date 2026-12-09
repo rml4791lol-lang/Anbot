@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { tierOf } from '../shared/left-column.js'
-import { MODULES } from '../features/workbench/host/modules.js'
+import { tierOf } from '../../../shared/left-column.js'
+import { MODULES } from '../../workbench/host/modules.js'
 
 export const OVERVIEW_SKILL = 'anbot-overview'
 export const SNAPSHOT_MAX_CHARS = 6000

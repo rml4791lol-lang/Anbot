@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { botLibrary } from '../shared/bot-library.js'
+import { botLibrary } from '../../../shared/bot-library.js'
 
 const PROVIDER = 'ds-bot-goal'
 const ENGINEERING_PROVIDER = 'anbot-engineering'

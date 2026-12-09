@@ -2,7 +2,7 @@
 // records of the unified data source in the anbot scope (issue #160), with the tool a Bot
 // reads them by and the three reads its page makes.
 //
-// The notes are read from the plugin package: every skill under src/host/skills/ (its
+// The notes are read from the plugin package: every skill under src/features/skills/host/skills/ (its
 // SKILL.md and its references) and the copies of the technical notes in knowledge/
 // (scripts/build-knowledge.mjs). The first read of a knowledge base registers them, once
 // per run of the host: a new note is added, a changed one rewritten and one the bundle

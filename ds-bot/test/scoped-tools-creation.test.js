@@ -11,7 +11,7 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { CATALOG_PACK_TOOLS, ENGINE_TOOLS, GROUP_ONLY_TOOLS, TASK_HIDDEN_TEAM_TOOLS, TEAM_TOOLS } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
-import { BUILTIN_PACKS } from '../src/host/builtin-packs.js'
+import { BUILTIN_PACKS } from '../src/features/skills/host/builtin-packs.js'
 
 // tools.js keeps the DSH names a Bot Session never serves in one place; the
 // assemble must add none of them.

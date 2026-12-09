@@ -45,7 +45,7 @@ test('the ten professional recommendations are editable and use only bundled Ski
     assert.ok(preset.instructions.includes(preset.acceptance), `${preset.id}.instructions acceptance`)
     assert.ok(preset.instructions.includes(preset.output), `${preset.id}.instructions output`)
     for (const skill of preset.skills) {
-      assert.doesNotThrow(() => readFileSync(new URL(`../src/host/skills/${skill.name}/SKILL.md`, import.meta.url), 'utf8'), `${preset.id}: ${skill.name}`)
+      assert.doesNotThrow(() => readFileSync(new URL(`../src/features/skills/host/skills/${skill.name}/SKILL.md`, import.meta.url), 'utf8'), `${preset.id}: ${skill.name}`)
     }
   }
 })

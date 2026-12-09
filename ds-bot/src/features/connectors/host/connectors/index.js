@@ -13,7 +13,7 @@ import { CATALOG, entryOf, customId, tokenSecretOf, refreshSecretOf, clientSecre
 import * as oauth from './oauth.js'
 import { createGateway } from './gateway.js'
 import { install as installMail } from './mail/index.js'
-import { CONNECTOR_IDS } from '../../../../host/capabilities.js'
+import { CONNECTOR_IDS } from '../../../skills/host/capabilities.js'
 import { output } from '../../../../host/tools.js'
 import { ISSUES_REPOSITORY } from '../../../feedback/host/diagnostics.js'
 

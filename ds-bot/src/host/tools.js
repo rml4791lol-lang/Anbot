@@ -24,7 +24,7 @@ import { PROFESSIONAL_ASK_REFUSAL, PROFESSIONAL_VIEW_REFUSAL, deliverToUserRefus
 import { install as installLeadExecution, leadExecutionRefusal, leadMayCall } from '../features/lead/host/lead-execution.js'
 import { viewCardText } from '../features/checkpoints/host/parts.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
-import { BUILTIN_PACKS, install as installBuiltinPacks } from './builtin-packs.js'
+import { BUILTIN_PACKS, install as installBuiltinPacks } from '../features/skills/host/builtin-packs.js'
 
 export const output = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] }
 export const GROUP_REF = { type: 'string', required: true, description: 'Exact group chat name from list_bots' }

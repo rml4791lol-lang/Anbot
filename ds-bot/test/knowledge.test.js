@@ -22,7 +22,7 @@ const TEAM = {
   exchangeTurns: {},
   questions: {},
 }
-const SKILLS = new URL('../src/host/skills/', import.meta.url)
+const SKILLS = new URL('../src/features/skills/host/skills/', import.meta.url)
 const files = (folder, test) => existsSync(folder) ? readdirSync(folder).filter(name => name.endsWith('.md') && test(name)) : []
 const skillFiles = readdirSync(SKILLS).flatMap(skill => ['SKILL.md', ...files(new URL(`./${skill}/references/`, SKILLS), () => true)].map(name => `skills/${skill}/${name === 'SKILL.md' ? name : `references/${name}`}`))
 const noteFiles = files(new URL('../knowledge/', import.meta.url), () => true).map(name => `knowledge/${name}`)

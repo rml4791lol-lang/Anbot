@@ -82,11 +82,11 @@ export async function apply(ctx, config) {
 
 ### 3. Bundled Skill Providers & Desktop `app.asar.unpacked`
 
-When registering a bundled skill provider (modeled on `ds-bot/src/host/maintenance-skills.js` and `ds-bot/src/host/office-skills.js`):
+When registering a bundled skill provider (modeled on `ds-bot/src/features/skills/host/maintenance-skills.js` and `ds-bot/src/features/skills/host/office-skills.js`):
 - Register via `ctx.inject?.({ skills: null }, (c) => c.skills.registerProvider(...))` using `source: 'bundled'` and `rank: 550` (avoid overriding higher-priority workspace overrides).
 - If running inside an Electron `app.asar` bundle where Bots or external CLIs read `SKILL.md` / `references/*.md` / helper scripts directly from disk:
-  1. Add the directory glob to `asarUnpack` in `app/electron-builder.yml` (for example `- node_modules/ds-bot/src/host/skills/**`).
-  2. Rewrite `${sep}app.asar${sep}` to `${sep}app.asar.unpacked${sep}` when returning `resourceBase: { kind: 'directory', path }` (see `skillResourcePath(directory)` in `ds-bot/src/host/maintenance-skills.js`).
+  1. Add the directory glob to `asarUnpack` in `app/electron-builder.yml` (for example `- node_modules/ds-bot/src/features/skills/host/skills/**`).
+  2. Rewrite `${sep}app.asar${sep}` to `${sep}app.asar.unpacked${sep}` when returning `resourceBase: { kind: 'directory', path }` (see `skillResourcePath(directory)` in `ds-bot/src/features/skills/host/maintenance-skills.js`).
 
 ### 4. Bot Identity, Reserved Names, and Live State Safety
 

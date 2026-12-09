@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url'
 
 const PROVIDER = 'ds-bot-office'
 const RANK = { office: 550, 'office-tools': 600 }
-const ASSETS = join(dirname(fileURLToPath(import.meta.url)), '..', 'office', 'skills')
-const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'office.js')
+const ASSETS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'office', 'skills')
+const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'office.js')
 
 function parseSkill(raw, path) {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(raw)
