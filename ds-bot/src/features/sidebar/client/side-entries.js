@@ -1,6 +1,6 @@
 import { createElement as h } from 'react'
-import { ClockIcon, DexIcon, GridIcon } from './icons.js'
-import { t } from './i18n.js'
+import { ClockIcon, DexIcon, GridIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
 
 // The column's fixed entries, in order. Plugins has no row of its own: it is reached from 工作台. A module never adds a row here: it lives on 工作台,
 // which is one of these entries.

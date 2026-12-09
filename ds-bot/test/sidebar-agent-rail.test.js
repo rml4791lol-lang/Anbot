@@ -10,7 +10,7 @@ const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 // The sidebar's row components run as plain functions over a minimal React stand-in,
 // as in sidebar-switch.test.js.
 const { outputFiles } = await build({
-  stdin: { contents: "export { TeamSidebar } from './src/client/sidebar.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { TeamSidebar } from './src/features/sidebar/client/sidebar.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

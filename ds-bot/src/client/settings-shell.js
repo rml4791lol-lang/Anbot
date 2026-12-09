@@ -19,7 +19,7 @@ import { NotificationsRow } from '../features/notify/client/notifications.js'
 import { GearIcon } from './icons.js'
 import { useLinger } from './motion.js'
 import { t } from './i18n.js'
-import { createConnectionFeedback } from './connection-feedback.js'
+import { createConnectionFeedback } from '../features/sidebar/client/connection-feedback.js'
 import { settingsPreferences } from './settings-preferences.js'
 
 // The child slots of the seat, as ui-settings declares their types.

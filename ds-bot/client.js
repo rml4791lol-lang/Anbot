@@ -54024,7 +54024,7 @@ function routeSummaryOf(routes) {
   };
 }
 
-// src/client/side-entries.js
+// src/features/sidebar/client/side-entries.js
 var import_react57 = require("react");
 var SIDE_ENTRIES = [
   { id: "workbench", label: "Workbench", icon: GridIcon, open: (actions) => actions.selectPanel("workbench") },
@@ -54426,7 +54426,7 @@ function useLeadNotes(leads, actions, revision) {
   return Object.fromEntries(Object.entries(results).map(([id, result]) => [id, leadLineOf(result)]));
 }
 
-// src/client/sidebar.js
+// src/features/sidebar/client/sidebar.js
 var import_react60 = require("react");
 var import_react_dom9 = require("react-dom");
 var MAX_COLLAPSE_RETRIES = 3;
@@ -71560,7 +71560,7 @@ function toggleMuted(id) {
   return changeNotify({ mute: { id, on: !isMuted(id) } });
 }
 
-// src/client/connection-feedback.js
+// src/features/sidebar/client/connection-feedback.js
 var CONNECTION_GRACE_MS = 2e3;
 var CONNECTING_MIN_VISIBLE_MS = 800;
 var RECOVERY_CONFIRMATION_MS = 2e3;
