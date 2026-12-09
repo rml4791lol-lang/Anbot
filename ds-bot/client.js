@@ -75448,7 +75448,7 @@ var LEAD_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-step-side,.bt-maphint{transition:none;animation:none}}
 `;
 
-// src/client/bot-card.js
+// src/features/ownership/client/bot-card.js
 var import_react107 = require("react");
 var TASK_WORD = { working: "Working", reported: "Waiting for review", done: "Done", "needs-review": "Stuck", pending: "To do" };
 var TASK_DOT = { working: "now", reported: "wait", done: "done", "needs-review": "bad", pending: "todo" };

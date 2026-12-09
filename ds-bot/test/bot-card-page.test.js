@@ -16,7 +16,7 @@ globalThis.cancelAnimationFrame = () => {}
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { BotCard } = await import('../src/client/bot-card.js')
+const { BotCard } = await import('../src/features/ownership/client/bot-card.js')
 
 async function mount(element) {
   const container = document.createElement('div')
