@@ -2,7 +2,7 @@
 // attachment, or an empty question throws, so the draft stays and the line
 // never becomes a normal send. Until the roster is ready, Enter waits (or
 // refuses): undefined is only for a session that is positively not a Bot.
-import { t } from './i18n.js'
+import { t } from '../../../client/i18n.js'
 
 export const SIDE_SOURCE = 'ds-bot-side'
 export const SIDE_TOKEN = '/side '

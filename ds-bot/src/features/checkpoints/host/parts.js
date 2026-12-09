@@ -16,7 +16,7 @@
 // read_own_chat searches every part, the condensed messages included.
 import { randomUUID } from 'node:crypto'
 import { LlmError, createAssistantMessage, createSystemMessage, createUserMessage, isContextWindowExceededError } from '@deepseek-ai/dsh-llm'
-import { openTurnAt } from '../../../host/btw.js'
+import { openTurnAt } from '../../side-chat/host/btw.js'
 import { HANDOFF_ACK, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, INTENT_RECORD, isSilentTurnText, REPLY_KIND, SOURCE_KIND } from '../../../host/constants.js'
 import { ADVISOR_ADOPTED_RECORD, ADVISOR_OPINION_RECORD, ADVISOR_SOURCE_KIND } from '../../../shared/advisor-records.js'
 import { assembleLlmStream } from '../../../host/models.js'

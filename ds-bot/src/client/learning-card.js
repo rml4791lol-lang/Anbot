@@ -1,5 +1,5 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { useTurnFacts } from './btw.js'
+import { useTurnFacts } from '../features/side-chat/client/btw.js'
 import { answerFailure, answerKeepsCard, proposalCards, proposalPlacement, withoutEntry } from './learning-card-model.js'
 import { currentPart } from './text.js'
 import { t } from './i18n.js'

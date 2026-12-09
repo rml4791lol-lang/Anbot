@@ -5,7 +5,7 @@ import { HEADER, currentPart, runStatsOf, stripHeader, usageOf } from '../../../
 import { PlusIcon, ShareIcon, CloseIcon, ChevronLeftIcon, GearIcon } from '../../../client/icons.js'
 import { botState, BotMark, BotAvatar } from '../../../client/mark.js'
 import { GlobeIcon, Favicon, PanelMenu, menuItemFor } from '../../browser/client/browser-pane.js'
-import { drawerMenuKeys } from '../../../client/side-model.js'
+import { drawerMenuKeys } from '../../side-chat/client/side-model.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
 import { BotSettingsForm, InlineText } from '../../../client/bot-settings.js'
 import { GroupSettingsForm, GroupTodos, ROOM_MODES, roomSubtitle, shownMode } from '../../team/client/group-settings.js'

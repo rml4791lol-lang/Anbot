@@ -45322,7 +45322,7 @@ function ReplyGuide({ box: box2, active }) {
   );
 }
 
-// src/client/btw-model.js
+// src/features/side-chat/client/btw-model.js
 function seqNum(value) {
   const seq = value !== null && typeof value === "object" ? value.seq : value;
   if (typeof seq === "bigint") return Number(seq);
@@ -45520,7 +45520,7 @@ function withBtwRows(items, cards) {
   return out;
 }
 
-// src/client/btw.js
+// src/features/side-chat/client/btw.js
 var import_react42 = require("react");
 var EMPTY_TURN_FACTS = { turns: void 0, openTurn: void 0 };
 var EMPTY_CARDS = [];
@@ -76227,7 +76227,7 @@ function atSources({ roster, sessions, launched, iconFor }) {
   return [bots, chats];
 }
 
-// src/client/side-model.js
+// src/features/side-chat/client/side-model.js
 var SIDE_SOURCE = "ds-bot-side";
 var SIDE_TOKEN = "/side ";
 var GROUP_REFUSAL = "Side chat is only available in a Bot's private chat.";
@@ -76359,7 +76359,7 @@ function drawerMenuKeys({ bot, room: room2, canBrowse, canTerminal, canFiles }) 
   return [...keys, ...tail];
 }
 
-// src/client/side-chat.js
+// src/features/side-chat/client/side-chat.js
 var import_react109 = require("react");
 function SideEntry2({ chatId, entry: entry2, actions }) {
   const [cancelling, setCancelling] = (0, import_react109.useState)(false);

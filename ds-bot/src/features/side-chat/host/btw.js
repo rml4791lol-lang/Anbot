@@ -7,9 +7,9 @@
 // team writes them.
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { replaceFile } from '../features/files/host/files.js'
-import { assembleLlmStream } from './models.js'
-import { clip, textOf } from './text.js'
+import { replaceFile } from '../../files/host/files.js'
+import { assembleLlmStream } from '../../../host/models.js'
+import { clip, textOf } from '../../../host/text.js'
 
 export const RESTART_ERROR = 'Anbot restarted before this answer finished.'
 export const TOOL_ERROR = 'The model called a tool again after being told not to, so this aside was not answered.'

@@ -127,7 +127,7 @@ test('every --bt-* CSS variable referenced in client styles is defined or an all
 test('styles.js keeps bt-dialog-sink transform-free and side-chat.js isolates .bt-sidechat', async () => {
   const code = await loadClientBundle(`
     export { SHELL_CSS } from './src/client/styles.js'
-    export { SIDE_CSS } from './src/client/side-chat.js'
+    export { SIDE_CSS } from './src/features/side-chat/client/side-chat.js'
   `)
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', code)(mod, mod.exports, () => ({}))

@@ -1,10 +1,10 @@
 // The earlier `/btw` aside cards. Their contents are read-only; the user can
 // delete a card when it is no longer wanted.
 import { createElement as h, useEffect, useMemo, useState } from 'react'
-import { PanelMarkdown } from '../features/reply-view/client/layered-reply.js'
-import { hostText, mdLabels, t } from './i18n.js'
-import { CloseIcon } from './icons.js'
-import { messageClock } from './text.js'
+import { PanelMarkdown } from '../../reply-view/client/layered-reply.js'
+import { hostText, mdLabels, t } from '../../../client/i18n.js'
+import { CloseIcon } from '../../../client/icons.js'
+import { messageClock } from '../../../client/text.js'
 import { dockCards, tailCards } from './btw-model.js'
 
 const EMPTY_TURN_FACTS = { turns: undefined, openTurn: undefined }
