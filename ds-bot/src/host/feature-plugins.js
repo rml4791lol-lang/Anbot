@@ -21,6 +21,7 @@ export const FEATURES = [
   { id: 'anbot:team', name: 'Team setup', zh: '团队与负责人', description: 'Bots create, remove and group Bots.', zhDescription: 'Bot 建、删、分组 Bot（列出和修改 Bot 不受影响）。', category: 'productivity', toolPrefixes: ['create_bot', 'delete_bot', 'set_main_bot', 'create_group', 'update_group', 'delete_group', 'group_todo', 'post_to_group'], perBot: true },
   { id: 'anbot:dispatch', name: 'Hand-offs', zh: '派活', description: 'Bots hand work to each other and answer it.', zhDescription: 'Bot 之间派活、回问、交回、取消。', category: 'productivity', toolPrefixes: ['delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot'], perBot: true },
   { id: 'anbot:matters', name: 'Matters', zh: '事项', description: 'Lists hand-offs as matters with their state.', zhDescription: '把派出的活整理成事项和进度。', category: 'productivity' },
+  { id: 'anbot:my-matters', name: 'My matters panel', zh: '我的事项面板', description: 'The 我的事项 panel in the right sidebar.', zhDescription: '右边栏的「我的事项」面板。', category: 'productivity' },
 ]
 
 export function install(rt) {

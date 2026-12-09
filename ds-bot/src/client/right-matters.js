@@ -3,6 +3,7 @@
 // the guide tab itself stays: it has no close button while it is the pane's only tab, and
 // a file preview opened from the chat lands beside it as another tab.
 import { createElement as h } from 'react'
+import { featureOn, FeatureOff } from './features.js'
 import { MattersView } from './matters.js'
 import { t } from './i18n.js'
 
@@ -34,7 +35,7 @@ function GuideAgain({ actions }) {
     h('button', { type: 'button', className: 'bt-right-guide-entry', onClick: () => actions?.newTerminal?.() }, '新建终端'))
 }
 
-export function RightMatters({ sessionId, useRoster, actions }) {
+function RightMattersInner({ sessionId, useRoster, actions }) {
   const roster = (useRoster ?? (() => null))(value => value)
   const owner = mattersOwnerOf(roster, sessionId)
   if (owner === null) return h(GuideAgain, { actions })
@@ -154,4 +155,9 @@ export function installMattersLock(doc = globalThis.document, reopen = null) {
   doc.addEventListener('click', swallow, true)
   doc.addEventListener('pointerdown', swallow, true)
   return () => { doc.removeEventListener('click', swallowColumn, true); doc.removeEventListener('pointerdown', swallowColumn, true); doc.removeEventListener('keydown', swallowKey, true);  observer.disconnect(); doc.removeEventListener('click', swallow, true); doc.removeEventListener('pointerdown', swallow, true) }
+}
+
+// Feature plugin anbot:my-matters (t232): switched off, it shows a short note instead.
+export function RightMatters(props) {
+  return featureOn('anbot:my-matters') ? h(RightMattersInner, props) : h(FeatureOff, { name: '我的事项面板' })
 }
