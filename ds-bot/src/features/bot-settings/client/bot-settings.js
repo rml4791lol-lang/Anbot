@@ -326,10 +326,12 @@ function BotSkillShortlistCardInner({ bot, roster, actions, run, Card, SwitchRow
       }) : null,
       visible.map(item => {
         const selected = (chosen ?? []).find(skill => skill.name === item.name)
+        // Where the skill comes from, and a shortlist entry the catalog no longer offers.
+        const source = item.missing ? t('Not in the current catalog') : item.provider
         return h('div', { key: item.name, className: 'bt-bs-skill' },
           h(SwitchRow, {
             label: skillDisplayName(item.name),
-            hint: '',
+            hint: source ?? '',
             on: selected !== undefined,
             disabled: selected === undefined && full,
             onChange: enabled => {

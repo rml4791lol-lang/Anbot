@@ -43399,12 +43399,13 @@ function BotSkillShortlistCardInner({ bot, roster, actions, run: run2, Card: Car
       }) : null,
       visible2.map((item) => {
         const selected = (chosen ?? []).find((skill) => skill.name === item.name);
+        const source = item.missing ? t("Not in the current catalog") : item.provider;
         return (0, import_react36.createElement)(
           "div",
           { key: item.name, className: "bt-bs-skill" },
           (0, import_react36.createElement)(SwitchRow2, {
             label: skillDisplayName(item.name),
-            hint: "",
+            hint: source ?? "",
             on: selected !== void 0,
             disabled: selected === void 0 && full2,
             onChange: (enabled) => {
