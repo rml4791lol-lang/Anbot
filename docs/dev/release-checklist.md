@@ -15,7 +15,8 @@ CI 按改动范围运行单元测试、浏览器测试、桌面打包与更新�
 - 也可以用发版工作流的试运行：在 GitHub 的 Actions 里选 Release → Run workflow，勾着 dry run 运行。跑完后在这次运行的页面下载 Windows 安装包和两个 Mac 的 zip（保留 7 天）。它们和 Release 里的文件在同样的 runner 上、用同样的方法打包，不发布任何东西。
 - 一个能用的模型（DeepSeek API key 或账号）。测试里要填的密钥都用**假值**。
 - 想保留现有数据，先备份数据目录：Windows 是 `C:\Users\<用户名>\.dsh\`，macOS 是 `~/.dsh/`。最好用一台没有自己团队数据的机器或账户来测。
-- 发布后看发版工作流的「Check the macOS packages against the previous release's update size cap」一步：它过了才说明两个 Mac 的 zip 不超过上一版已安装应用自己定的下载上限（0.0.6 起是 512 MiB）。超过上限的包会被已安装的应用拒收，只能手动下载；用到上限 95% 以上时这一步会警告。
+- 打包时看「Check the package size」一步：两个 Mac 的 zip 各不得超过 448 MiB（512 MiB 上限的 87.5%，即 469,762,048 字节），超过就让这次打包失败。这个数写在 `app/scripts/check-package-size.mjs` 的 `PACKAGE_SIZE_RATIO`：上限 512 MiB 由已安装的应用固定（0.0.6 起，`app/src/self-update.mjs`），改不了，所以留 64 MiB 给后面几个版本的正常增长。试运行（dry run）也过这一关：它打的包和发布用同样的方法。要放宽就改这个比例，并在 PR 里写清为什么。
+- 发布后看发版工作流的「Check the macOS packages against the previous release's update size cap」一步：它过了才说明两个 Mac 的 zip 不超过上一版已安装应用自己定的下载上限（0.0.6 起是 512 MiB）。超过上限的包会被已安装的应用拒收，只能手动下载；用到上限 95% 以上时这一步会警告。两道检查一起用：打包时管「还有多少余量」，发布时管「已发布的那些版本收不收」。
 
 ## 1. 安装 DSH Desktop
 

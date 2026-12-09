@@ -17,6 +17,12 @@ files:
   # virtual copy stays in app.asar, Electron sees its mode as 0644 and refuses
   # to execute it even though the unpacked/extraResources copy is executable.
   - '!node_modules/@deepseek-ai/libreoffice-kit/node_modules/@deepseek-ai/libreoffice-kit-*{,/**/*}'
+  # Source maps and type declarations are build-time material: Node and Electron run the .js,
+  # and the app never turns source maps on. They were 123 MB of the 380 MB the asar held.
+  - '!**/*.map'
+  - '!**/*.d.ts'
+  - '!**/*.d.mts'
+  - '!**/*.d.cts'
 # The Host runs pnpm as a separate Node process to install plugins, and the Office payload's
 # plain Node runs the LibreOffice Kit CLI: both must be plain files outside the asar.
 asarUnpack:
@@ -49,13 +55,10 @@ extraResources:
   # it a build keeps the release-page behaviour, since Squirrel.Mac rejects a newer ad-hoc bundle.
   - from: keys/update-key.pub
     to: update-key.pub
-  # File previews start the LibreOffice engine, a program in the engine package that the kit
-  # resolves. Electron cannot start a program by a path inside the asar, even an unpacked one
-  # (#679). Out here the engine is plain files, and Node's lookup from the kit inside the asar
-  # goes up from app.asar/node_modules to resources/node_modules and finds it.
-  - from: node_modules/@deepseek-ai
-    to: node_modules/@deepseek-ai
-    filter: ['libreoffice-kit-*/**']
+  # The LibreOffice engine itself is copied per platform, under mac, win and linux below: the kit
+  # takes the native engine of the host and falls back to the shared WASM one only when no native
+  # target exists or the native package is missing (lib/index.js, resolveEngine). Copying every
+  # engine package put the WASM copy in a macOS zip that can never load it.
 # node-pty, sharp and koffi ship prebuilt binaries for each platform. A rebuild would compile
 # node-pty from source and needs a C++ toolchain.
 npmRebuild: false
@@ -74,6 +77,13 @@ win:
       to: node_modules/@trycua
     - from: node_modules/@ubjs
       to: node_modules/@ubjs
+    # The native LibreOffice engine the kit resolves here; the shared WASM engine would never be
+    # loaded on Windows (see the note above extraResources).
+    - from: node_modules/@deepseek-ai
+      to: node_modules/@deepseek-ai
+      filter:
+        - 'libreoffice-kit-win32-arm64/**'
+        - 'libreoffice-kit-win32-x64/**'
   target:
     - target: nsis
       arch: [x64]
@@ -111,6 +121,17 @@ mac:
   # hook reads this list itself (scripts/sign-mac-app.mjs, `ignores`).
   signIgnore:
     - 'DSH Computer Use\.app'
+  # File previews start the LibreOffice engine, a program in the engine package that the kit
+  # resolves. Electron cannot start a program by a path inside the asar, even an unpacked one
+  # (#679). Out here the engine is plain files, and Node's lookup from the kit inside the asar
+  # goes up from app.asar/node_modules to resources/node_modules and finds it. Only the native
+  # engines are copied: the shared WASM engine is the kit's fallback for a host without one.
+  extraResources:
+    - from: node_modules/@deepseek-ai
+      to: node_modules/@deepseek-ai
+      filter:
+        - 'libreoffice-kit-darwin-arm64/**'
+        - 'libreoffice-kit-darwin-x64/**'
   # No hardenedRuntime here: with identity null nothing reads it. The hook signs every file with
   # hardenedRuntime off and timestamp none (optionsForFile), and build/entitlements.mac*.plist
   # are the entitlements it gives the app and its nested code.
@@ -123,6 +144,13 @@ mac:
 linux:
   # The Linux Host uses the payload's plain Node, which cannot read asar archives.
   asar: false
+  # No native engine package is published for Linux (the kit's optionalDependencies have none), so
+  # the shared WASM engine is the one it resolves here, and it is the only one copied.
+  extraResources:
+    - from: node_modules/@deepseek-ai
+      to: node_modules/@deepseek-ai
+      filter:
+        - 'libreoffice-kit-wasm/**'
   # One AppImage runs on every distribution with glibc 2.28 or newer and updates itself; the deb is for Debian/Ubuntu,
   # where it avoids Ubuntu 24.04's AppArmor question of an AppImage and adds a menu entry.
   target:
