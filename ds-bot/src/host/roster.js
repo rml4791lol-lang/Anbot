@@ -686,7 +686,40 @@ export function install(rt) {
     })
   }
 
-  async function updateBot(id, patch, actorId, fromSessionId) {
+  // #211: two updates of one Bot (or one group) used to interleave across their awaits — each
+  // wrote the same in-memory object, and both shared one save. A save that was refused then
+  // restored fields the other update had already written, and a refused change could reach the
+  // file through the other's save. One change to a Bot or group now runs at a time, and a
+  // failure puts back the exact object that change started from.
+  const refuseOnReader = () => {
+    const readOnly = rt.readOnly?.()
+    if (readOnly !== undefined) throw userError(readOnly, { code: 'bot/read-only', status: 503 })
+  }
+  const changeChains = new Map()
+  const oneAtATime = (key, run) => {
+    const previous = changeChains.get(key) ?? Promise.resolve()
+    const next = previous.then(run)
+    const settled = next.catch(() => {})
+    changeChains.set(key, settled)
+    settled.then(() => {
+      if (changeChains.get(key) === settled) changeChains.delete(key)
+    })
+    return next
+  }
+  // JSON, not a structured clone: what a failed save leaves behind is what the file would
+  // have held, so the snapshot matches the shape state.json stores.
+  const snapshotOf = entry => JSON.parse(JSON.stringify(entry))
+  const restoreEntry = (entry, snapshot) => {
+    for (const key of Object.keys(entry)) {
+      if (!Object.hasOwn(snapshot, key)) delete entry[key]
+    }
+    Object.assign(entry, snapshot)
+  }
+
+  async function updateBotNow(id, patch, actorId, fromSessionId) {
+    // A host that only reads cannot persist the change, and a save it skipped used to resolve:
+    // the caller was told the Bot changed while the file never held it (#211).
+    refuseOnReader();
     const bot = liveBot(id)
     if (bot === undefined) throw userError('Unknown Bot')
     if (actorId !== undefined && actorId !== API_ACTOR && !canConfigureBot(id, actorId)) {
@@ -942,6 +975,23 @@ export function install(rt) {
       await releaseKickoff(bot).catch(error => rt.warn('ds-bot: greeting of %s stays held: %s', bot.name, error?.message ?? error))
     }
     return bot
+  }
+
+  // A refused save leaves the object it was written into half-changed; that is what the caller
+  // and the next reader see. Put back what this change started from (oneAtATime keeps another
+  // change to the same Bot out while it runs, so the snapshot is still the right one).
+  function updateBot(id, patch, actorId, fromSessionId) {
+    return oneAtATime(`bot:${id}`, async () => {
+      const bot = liveBot(id)
+      const snapshot = bot === undefined ? undefined : snapshotOf(bot)
+      try {
+        return await updateBotNow(id, patch, actorId, fromSessionId)
+      } catch (error) {
+        const current = rt.botOf(id)
+        if (snapshot !== undefined && current !== undefined) restoreEntry(current, snapshot)
+        throw error
+      }
+    })
   }
 
   async function setFlags(id, { pinned, hidden, sectionId, archived }) {
@@ -1212,7 +1262,8 @@ export function install(rt) {
   }
 
   // `actorId` is the Bot asking, or undefined for the user. Returns what changed, in words.
-  async function updateRoom(id, patch, actorId) {
+  async function updateRoomNow(id, patch, actorId) {
+    refuseOnReader()
     const asked = rt.roomOf(id)
     if (asked === undefined) throw userError('Unknown group chat')
     planRoomChange(asked, patch, actorId)
@@ -1322,6 +1373,22 @@ export function install(rt) {
     }
     if (added.length > 0 || removed.length > 0) await rt.selectRoomSession?.(rt.sessionOfRoom(room), room)
     return { room, changes }
+  }
+
+  // Same rule as a Bot's change: one at a time per group, and a refused save puts back the
+  // group this change started from (its name, members, folders, avatar and notice).
+  function updateRoom(id, patch, actorId) {
+    return oneAtATime(`room:${id}`, async () => {
+      const room = rt.roomOf(id)
+      const snapshot = room === undefined ? undefined : snapshotOf(room)
+      try {
+        return await updateRoomNow(id, patch, actorId)
+      } catch (error) {
+        const current = rt.roomOf(id)
+        if (snapshot !== undefined && current !== undefined) restoreEntry(current, snapshot)
+        throw error
+      }
+    })
   }
 
   async function deleteRoom(id) {

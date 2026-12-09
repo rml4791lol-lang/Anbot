@@ -379,7 +379,7 @@ test('a host with an unusable write lock keeps reports and pending archives for 
   // and the host that can take the lock does the work below.
   assert.match(env.rt.readOnly(), /could not create the lock file/)
   assert.equal(saved.bots.a.tasks.length, 52)
-  assert.deepEqual(saved.retiredTasks, [])
+  assert.equal(saved.retiredTasks, undefined)
   assert.deepEqual(env.archivedSessions, [])
   assert.equal(existsSync(join(dir, 'old-task-0.txt')), true)
   assert.equal(existsSync(join(dir, 'old-task-1.txt')), true)
