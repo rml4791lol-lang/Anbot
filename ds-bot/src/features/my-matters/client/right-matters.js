@@ -3,9 +3,9 @@
 // the guide tab itself stays: it has no close button while it is the pane's only tab, and
 // a file preview opened from the chat lands beside it as another tab.
 import { createElement as h } from 'react'
-import { useFeature, FeatureOff } from './features.js'
-import { MattersView } from '../features/matters/client/matters.js'
-import { t } from './i18n.js'
+import { useFeature, FeatureOff } from '../../../client/features.js'
+import { MattersView } from '../../matters/client/matters.js'
+import { t } from '../../../client/i18n.js'
 
 export function isChiefSession(roster, sessionId) {
   if (!roster || typeof sessionId !== 'string' || sessionId === '') return false

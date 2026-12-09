@@ -71071,7 +71071,7 @@ var MATTERS_CSS = `
 .bt-my-session-menu button:hover{background:var(--bt-hover,rgba(255,255,255,.06))}
 `;
 
-// src/client/right-matters.js
+// src/features/my-matters/client/right-matters.js
 var import_react97 = require("react");
 function isChiefSession(roster, sessionId) {
   if (!roster || typeof sessionId !== "string" || sessionId === "") return false;
