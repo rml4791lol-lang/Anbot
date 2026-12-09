@@ -5,6 +5,7 @@
 // view, which reuses the rows in connectors.js. Connected apps and the mailbox
 // accounts have their own view.
 import { createElement as h, useEffect, useRef, useState } from 'react'
+import { featureOn, FeatureOff } from './features.js'
 import { ConnectorMark, ConnectorRow, MailAccount, MailCatalogRow, MailPending, MailRules, AddMenu, openSignIn, SignInPanel } from './connectors.js'
 import { useMorph } from './motion.js'
 import { reserveWindow } from './open-window.js'
@@ -125,7 +126,7 @@ function ConnectedSummary({ apps, count, onClick }) {
     t('{count} connected', { count }), h(ChevronRightIcon))
 }
 
-export function ConnectorsPage({ roster, actions }) {
+function ConnectorsPageInner({ roster, actions }) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [view, setView] = useState(null)
@@ -270,3 +271,8 @@ export const CONNECTORS_PAGE_CSS = `
 [data-bt-effects=off] .bt-app,[data-bt-effects=off] .bt-app *,[data-bt-effects=off] .bt-app::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){.bt-app[data-fresh]::after,.bt-app[data-fresh] .bt-app-icon,.bt-app[data-fresh] .bt-app-btn-done{animation:none}}
 `
+
+// Feature plugin anbot:connectors (t232): switched off, it shows a short note instead.
+export function ConnectorsPage(props) {
+  return featureOn('anbot:connectors') ? h(ConnectorsPageInner, props) : h(FeatureOff, { name: '连接器' })
+}
