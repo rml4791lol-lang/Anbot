@@ -36,9 +36,9 @@ export function budgetView(entry, members) {
   }
 }
 
-// Anbot's engine (ds-bot/workflow-engine) reaches ds-bot through a service of this name and
+// Anbot's engine (ds-bot/workflow-engine) reaches anbot through a service of this name and
 // says a run reached its ceiling through an event of that name.
-const ENGINE_SERVICE = 'dsBotWorkflowBudget'
+const ENGINE_SERVICE = 'anbotWorkflowBudget'
 const ENGINE_EVENT = 'anbot-workflow/budget'
 // A start's budget is kept from the moment its call is let through until the engine takes
 // it. A call the user never answers, or a profile that runs DSH's base engine, leaves it to

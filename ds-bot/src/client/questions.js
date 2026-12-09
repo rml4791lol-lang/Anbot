@@ -486,7 +486,7 @@ export function QuestionDock({ sessionId, useRoster, useCards, useHeldCards, act
 // answer marked.
 export function AnsweredCell({ node }) {
   const data = node.data ?? {}
-  // The reply text is ds-bot's own payload and keeps each question's options; the
+  // The reply text is anbot's own payload and keeps each question's options; the
   // pairs DSH reads out of it may drop them.
   let sent = null
   try { sent = typeof data.text === 'string' ? JSON.parse(data.text) : null } catch { sent = null }

@@ -11,9 +11,9 @@ const gradle = readFileSync(join(__dirname, 'fixtures', 'expo-58-app-build.gradl
 
 test('the release build signs with the upload key when the build names one, else with the debug key', () => {
   const signed = sign(gradle)
-  assert.match(signed, /signingConfigs \{\n\s*debug \{[^}]*enableV1Signing true\n\s*enableV2Signing true\n\s*enableV3Signing true\n\s*\}\n\s*release \{\n\s*if \(System\.getenv\('DSBOT_ANDROID_KEYSTORE'\)\)[\s\S]*?enableV1Signing true\n\s*enableV2Signing true\n\s*enableV3Signing true\n\s*\}/)
+  assert.match(signed, /signingConfigs \{\n\s*debug \{[^}]*enableV1Signing true\n\s*enableV2Signing true\n\s*enableV3Signing true\n\s*\}\n\s*release \{\n\s*if \(System\.getenv\('ANBOT_ANDROID_KEYSTORE'\)\)[\s\S]*?enableV1Signing true\n\s*enableV2Signing true\n\s*enableV3Signing true\n\s*\}/)
   const release = signed.slice(signed.indexOf('buildTypes {'))
-  assert.match(release, /release \{[\s\S]*signingConfig System\.getenv\('DSBOT_ANDROID_KEYSTORE'\) \? signingConfigs\.release : signingConfigs\.debug/)
+  assert.match(release, /release \{[\s\S]*signingConfig System\.getenv\('ANBOT_ANDROID_KEYSTORE'\) \? signingConfigs\.release : signingConfigs\.debug/)
   assert.match(release, /debug \{\n\s*signingConfig signingConfigs\.debug\n/)
   assert.match(signed, /withBuildType\("release"\)[\s\S]*variant\.packaging\.jniLibs\.excludes\.addAll\(\["\*\*\/x86\/\*\*", "\*\*\/x86_64\/\*\*"\]\)/)
   assert.equal(sign(signed), signed)
@@ -21,8 +21,8 @@ test('the release build signs with the upload key when the build names one, else
 
 test('incremental prebuild upgrades an older v2-only signing block in place', () => {
   const legacy = gradle
-    .replace(/signingConfigs \{\n(\s*debug \{[^}]*\})/, (_w, debug) => `signingConfigs {\n${debug}\n        release {\n            if (System.getenv('DSBOT_ANDROID_KEYSTORE')) {\n                storeFile file(System.getenv('DSBOT_ANDROID_KEYSTORE'))\n                storePassword System.getenv('DSBOT_ANDROID_KEYSTORE_PASSWORD')\n                keyAlias System.getenv('DSBOT_ANDROID_KEY_ALIAS')\n                keyPassword System.getenv('DSBOT_ANDROID_KEY_PASSWORD') ?: System.getenv('DSBOT_ANDROID_KEYSTORE_PASSWORD')\n            }\n        }`)
-    .replace(/(buildTypes \{[\s\S]*?release \{[\s\S]*?)signingConfig signingConfigs\.debug/, "$1signingConfig System.getenv('DSBOT_ANDROID_KEYSTORE') ? signingConfigs.release : signingConfigs.debug")
+    .replace(/signingConfigs \{\n(\s*debug \{[^}]*\})/, (_w, debug) => `signingConfigs {\n${debug}\n        release {\n            if (System.getenv('ANBOT_ANDROID_KEYSTORE')) {\n                storeFile file(System.getenv('ANBOT_ANDROID_KEYSTORE'))\n                storePassword System.getenv('ANBOT_ANDROID_KEYSTORE_PASSWORD')\n                keyAlias System.getenv('ANBOT_ANDROID_KEY_ALIAS')\n                keyPassword System.getenv('ANBOT_ANDROID_KEY_PASSWORD') ?: System.getenv('ANBOT_ANDROID_KEYSTORE_PASSWORD')\n            }\n        }`)
+    .replace(/(buildTypes \{[\s\S]*?release \{[\s\S]*?)signingConfig signingConfigs\.debug/, "$1signingConfig System.getenv('ANBOT_ANDROID_KEYSTORE') ? signingConfigs.release : signingConfigs.debug")
   assert.equal(sign(legacy), sign(gradle))
 })
 
@@ -62,7 +62,7 @@ test('Android config pins compileSdkVersion <= targetSdkVersion (36) and declare
   assert.equal(buildProps?.android?.targetSdkVersion, 36)
   assert.equal(buildProps?.android?.compileSdkVersion, 36)
   assert.ok(buildProps.android.compileSdkVersion <= buildProps.android.targetSdkVersion)
-  assert.match(buildProps.android.extraProguardRules, /io\.github\.fei2411\.dsbot\.system\.\*\*/)
+  assert.match(buildProps.android.extraProguardRules, /io\.github\.fei2411\.anbot\.system\.\*\*/)
 })
 
 test('android-native plugin patches MainApplication and AndroidManifest idempotently', () => {
@@ -78,8 +78,8 @@ test('android-native plugin patches MainApplication and AndroidManifest idempote
     '',
   ].join('\n')
   const patched = patchMainApplication(sampleMain)
-  assert.match(patched, /import io\.github\.fei2411\.dsbot\.system\.DsBotAndroidPackage/)
-  assert.match(patched, /add\(DsBotAndroidPackage\(\)\)/)
+  assert.match(patched, /import io\.github\.fei2411\.anbot\.system\.AnbotAndroidPackage/)
+  assert.match(patched, /add\(AnbotAndroidPackage\(\)\)/)
   assert.equal(patchMainApplication(patched), patched)
   assert.throws(() => patchMainApplication('class Broken {}'), /package declaration/)
 
@@ -94,7 +94,7 @@ test('android-native plugin patches MainApplication and AndroidManifest idempote
   for (const perm of REQUIRED_PERMISSIONS) assert.ok(perms.includes(perm), `missing ${perm}`)
   const app = patchedManifest.manifest.application[0]
   assert.equal(app.provider.length, 1)
-  assert.equal(app.provider[0].$['android:authorities'], '${applicationId}.dsbot.apkprovider')
+  assert.equal(app.provider[0].$['android:authorities'], '${applicationId}.anbot.apkprovider')
   assert.equal(app.service.length, 2)
   assert.equal(app.service[0].$['android:foregroundServiceType'], 'remoteMessaging')
   assert.equal(app.receiver.length, 2)

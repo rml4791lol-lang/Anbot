@@ -37,7 +37,7 @@ function seed({ diary, privateBot, archives = [], picked, openPart = false }) {
 
 async function start({ services = {}, privateBot = true, archives, memberPick = false, openPart = false } = {}) {
   // The native realpath, as fs/promises uses: on Windows the JS one keeps 8.3 short names.
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-privacy-')))
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-privacy-')))
   const dsh = join(root, 'dsh')
   const home = join(dsh, 'bot')
   const team = join(home, 'workspace')
@@ -69,7 +69,7 @@ async function start({ services = {}, privateBot = true, archives, memberPick = 
     }
     return agents.get(sessionId)
   }
-  const registry = new Map([['w1', { id: 'w1', path: team, title: 'DS Bot' }]])
+  const registry = new Map([['w1', { id: 'w1', path: team, title: 'Anbot' }]])
   let created = 0
   Object.assign(ctx, {
     llm: { listProviders: () => [], listModels: async () => [], resolveModelInfo: async () => ({}) },
@@ -78,7 +78,7 @@ async function start({ services = {}, privateBot = true, archives, memberPick = 
       list: () => [...registry.values()],
       resolveByPath: async path => [...registry.values()].find(workspace => workspace.path === path),
       create: async (path) => {
-        const workspace = { id: 'w-new', path, title: 'DS Bot' }
+        const workspace = { id: 'w-new', path, title: 'Anbot' }
         registry.set(workspace.id, workspace)
         return workspace
       },

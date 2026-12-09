@@ -38,7 +38,7 @@ describe('unreadableSessions', () => {
 describe('the first-run check', () => {
   let home, unreadable
   before(async () => {
-    home = mkdtempSync(join(tmpdir(), 'ds-bot-app-check-'))
+    home = mkdtempSync(join(tmpdir(), 'anbot-app-check-'))
     const log = (id, events) => {
       const header = { type: 'session', version: 4, id, createdAt: Date.now(), isSeeded: false, delegationDepth: 0, agentPreset: 'standard' }
       const file = join(home, 'sessions', '_no-cwd', id, 'session.v4.jsonl.zstd')
@@ -53,7 +53,7 @@ describe('the first-run check', () => {
     mkdirSync(cwd, { recursive: true })
     const app = dirname(dirname(fileURLToPath(import.meta.url)))
     const check = new HostProcess({
-      entry: join(app, 'src', 'host.mjs'), cwd, env: { ...process.env, DSH_HOME: home, DS_BOT_CHECK: list },
+      entry: join(app, 'src', 'host.mjs'), cwd, env: { ...process.env, DSH_HOME: home, ANBOT_CHECK: list },
       pnpm: join(app, 'node_modules', 'pnpm', 'bin', 'pnpm.mjs'), onFailure: () => {},
     }, 'darwin') // Exercise the Electron/Node-mode launch without a packaged runtime.
     try {

@@ -20,9 +20,9 @@ test('a new record id is a UUIDv7 that sorts by time; a bundled document gets th
   assert.equal(isRecordId(first), true)
   assert.equal(isRecordId('kn_abc'), false)
   assert.equal(isRecordId(first.toUpperCase()), false)
-  assert.match(recordIdFor('anbot:skills/ds-bot-manual/SKILL.md'), /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
-  assert.equal(recordIdFor('anbot:skills/ds-bot-manual/SKILL.md'), recordIdFor('anbot:skills/ds-bot-manual/SKILL.md'))
-  assert.notEqual(recordIdFor('anbot:skills/ds-bot-manual/SKILL.md'), recordIdFor('anbot:skills/ds-bot-manual/references/bots.md'))
+  assert.match(recordIdFor('anbot:skills/anbot-manual/SKILL.md'), /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  assert.equal(recordIdFor('anbot:skills/anbot-manual/SKILL.md'), recordIdFor('anbot:skills/anbot-manual/SKILL.md'))
+  assert.notEqual(recordIdFor('anbot:skills/anbot-manual/SKILL.md'), recordIdFor('anbot:skills/anbot-manual/references/bots.md'))
 })
 
 test('a scope is named by its kind: anbot, shared, a project by id or by folder, or a memory scope', () => {
@@ -40,7 +40,7 @@ test('a record round-trips through its file: header fields, times in millisecond
   const record = normalizeRecord({
     id: recordIdFor('anbot:x'), type: 'doc', scope: 'shared', title: '手册: read me "first" #1', summary: 'One line: yes',
     body: '# Title\n\nLine one\nline two\n\n- a\n', created: 1_000, device: 'device-b',
-    sources: [{ kind: 'skill', ref: 'skills/ds-bot-manual/SKILL.md' }],
+    sources: [{ kind: 'skill', ref: 'skills/anbot-manual/SKILL.md' }],
     updated: { title: { at: 1_000, device: 'device-a' }, body: { at: 2_000, device: 'device-b' } },
   })
   assert.match(record.id, UUID)

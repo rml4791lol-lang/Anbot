@@ -77,7 +77,7 @@ export function install(rt) {
         if (typeof lift === 'function') shield.lifts.push(lift)
       } catch (error) {
         // A same-name command already in this exact agent scope keeps its own handler.
-        rt.warn?.('ds-bot: the DSH /%s command could not be shadowed for %s: %s', definition.name, shield.sessionId, error?.message ?? error)
+        rt.warn?.('anbot: the DSH /%s command could not be shadowed for %s: %s', definition.name, shield.sessionId, error?.message ?? error)
       }
     }
   }
@@ -116,7 +116,7 @@ export function install(rt) {
       // first agent but stayed undefined for the agents mounted after it, while `get`
       // answers on every child context.
       shield.fiber = agent.ctx.plugin({
-        name: 'ds-bot-command-shield',
+        name: 'anbot-command-shield',
         inject: [],
         apply(child) {
           shield.child = child
@@ -131,7 +131,7 @@ export function install(rt) {
     } catch (error) {
       shields.delete(sessionId)
       shield.resolveReady?.()
-      rt.warn?.('ds-bot: the DSH command shield could not mount for %s: %s', sessionId, error?.message ?? error)
+      rt.warn?.('anbot: the DSH command shield could not mount for %s: %s', sessionId, error?.message ?? error)
     }
     return shield
   }
@@ -165,7 +165,7 @@ export function install(rt) {
     applying = true
     offSaved?.()
     for (const sessionId of [...shields.keys()]) unmount(sessionId)
-  }, 'ds-bot: command shield cleanup')
+  }, 'anbot: command shield cleanup')
   // A reload can inherit live agents; agent/created will not fire for them again.
   for (const agent of ctx.get?.('agents')?.list?.() ?? []) void mountReady(agent)
 }

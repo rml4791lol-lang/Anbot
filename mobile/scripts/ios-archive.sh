@@ -3,11 +3,11 @@
 # TestFlight. The App Store Connect API key signs the archive through Xcode's automatic
 # signing, so no certificate or profile is kept in the repository.
 #
-#   DS_BOT_APPLE_TEAM_ID   Apple Developer team id (10 characters)
+#   ANBOT_APPLE_TEAM_ID   Apple Developer team id (10 characters)
 #   APPLE_API_KEY          path to AuthKey_<KEYID>.p8
 #   APPLE_API_KEY_ID       the key's id (10 characters)
 #   APPLE_API_ISSUER       the key's issuer id (UUID)
-#   DS_BOT_IOS_BUILD_NUMBER optional build number; increase for a repeat upload
+#   ANBOT_IOS_BUILD_NUMBER optional build number; increase for a repeat upload
 #
 #   sh scripts/ios-archive.sh            archive and export build/export/Anbot.ipa
 #   sh scripts/ios-archive.sh --upload   export, then upload the .ipa to App Store Connect
@@ -20,7 +20,7 @@ here=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$here"
 
 missing=''
-[ -n "${DS_BOT_APPLE_TEAM_ID:-}" ] || missing="$missing DS_BOT_APPLE_TEAM_ID"
+[ -n "${ANBOT_APPLE_TEAM_ID:-}" ] || missing="$missing ANBOT_APPLE_TEAM_ID"
 [ -n "${APPLE_API_KEY:-}" ] || missing="$missing APPLE_API_KEY"
 [ -n "${APPLE_API_KEY_ID:-}" ] || missing="$missing APPLE_API_KEY_ID"
 [ -n "${APPLE_API_ISSUER:-}" ] || missing="$missing APPLE_API_ISSUER"
@@ -57,7 +57,7 @@ cat > ios/build/ExportOptions.plist <<PLIST
   <key>method</key><string>app-store-connect</string>
   <key>destination</key><string>export</string>
   <key>signingStyle</key><string>automatic</string>
-  <key>teamID</key><string>$DS_BOT_APPLE_TEAM_ID</string>
+  <key>teamID</key><string>$ANBOT_APPLE_TEAM_ID</string>
 </dict>
 </plist>
 PLIST

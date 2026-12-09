@@ -34,7 +34,7 @@ export interface PairingOffer {
 
 const MAX_NAME = 64
 const MAX_CODE = 128
-const PAIRING_SCHEME = 'dsbot:'
+const PAIRING_SCHEME = 'anbot:'
 
 export function encodeHandshakeHello(hello: HandshakeHello): Uint8Array {
   return new TextEncoder().encode(JSON.stringify(checkHello(hello)))

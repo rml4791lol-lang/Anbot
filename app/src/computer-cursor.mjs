@@ -199,7 +199,7 @@ export function createPointChecker({ platform, ownPid = process.pid, spawn = rea
       ? ['-l', 'JavaScript', '-e', script]
       : ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')]
     try {
-      const proc = spawn(file, args, { env: { ...process.env, DSBOT_OWN_PID: String(ownPid) }, stdio: ['pipe', 'pipe', 'ignore'] })
+      const proc = spawn(file, args, { env: { ...process.env, ANBOT_OWN_PID: String(ownPid) }, stdio: ['pipe', 'pipe', 'ignore'] })
       child = proc
       checksOnChild = 0
       proc.stdin?.on?.('error', () => {})

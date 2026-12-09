@@ -45,7 +45,7 @@ function keyed(ctx, stored, records) {
 // With `keys`, the models' route takes an API key and these are the ones set.
 let rt
 function start(team, { models = [], reasoning = {}, archiveError, keys, selection, lock } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-roster-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-roster-'))
   if (team !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   // A lock another dsh holds, written before this host loads the team.
   if (lock !== undefined) writeFileSync(join(home, 'state.lock'), JSON.stringify(lock))
@@ -1568,7 +1568,7 @@ test('API Bot and group avatars use the roster raster validator and exact badge 
   await assert.rejects(() => updateBot({ image: `${badge} ` }), /PNG, JPEG, WebP, or GIF/)
 })
 const tempAvatarDir = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-avatar-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-avatar-'))
   t.after(() => removeHome(dir))
   return dir
 }
@@ -1955,7 +1955,7 @@ test('update_bot replaces and clears a skill shortlist, and leaves it alone when
 test('a five-skill shortlist plus a capability skill keeps the capability and trims the rest', async (t) => {
   const { stop, warnings } = start({ version: 1, mainBotIds: ['chief'], bots: { chief: { id: 'chief', name: 'Chief', capabilities: [], skillShortlist: [] } } }, { models: ['deepseek-v4-flash'] })
   t.after(stop)
-  // A DS-Bot skill capability is one row in the same catalog the picker shows, so a
+  // A Anbot skill capability is one row in the same catalog the picker shows, so a
   // sixth selection arrives as six entries, with the capability possibly first.
   await rt.capabilitySave({ name: 'team-guide', kind: 'skill', description: 'Team guide', content: 'Do it.' }, { botId: 'chief' })
   const update = args => rt.teamTools.find(tool => tool.name === 'update_bot').execute({ bot: 'Chief', ...args }, { agent: { id: 'chief' } })
@@ -1973,7 +1973,7 @@ test('a five-skill shortlist plus a capability skill keeps the capability and tr
   assert.equal(warnings.filter(line => line.includes('dropped a11y-audit')).length, 1)
 })
 
-test('a shortlisted DS-Bot skill capability stays effective without a manual attachment', async (t) => {
+test('a shortlisted Anbot skill capability stays effective without a manual attachment', async (t) => {
   const { stop } = start({ version: 1, mainBotIds: ['chief'], bots: { chief: { id: 'chief', name: 'Chief', capabilities: [] } } }, { models: ['deepseek-v4-flash'] })
   t.after(stop)
   await rt.capabilitySave({ name: 'zh-tdd', kind: 'skill', description: 'Write the failing test first', content: 'Do it.' }, { botId: 'chief' })

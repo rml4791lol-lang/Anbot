@@ -17,7 +17,7 @@ import { fakeAttachments, fakeContext } from './fake-ctx.js'
 // or steered into the next step.
 // `home`: start on the data of an earlier run, as after a restart.
 let rt
-function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-rounds-')) } = {}) {
+function start({ home = mkdtempSync(join(tmpdir(), 'anbot-rounds-')) } = {}) {
   const ctx = fakeContext()
   const workspaces = new Map()
   const sent = []
@@ -443,7 +443,7 @@ test('a delivery that fails for another reason shows a failure and keeps the Ses
 test('a relative file link a member writes reaches the group, and another Bot, as a full path', async (t) => {
   const { call, emit, userMessage, relay, answer, stop, sent, rt } = start()
   t.after(stop)
-  const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-links-')))
+  const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-links-')))
   t.after(() => removeHome(folder))
   const room = await team(call, sent)
   assert.equal((await call('update-room', { id: room.id, workDir: folder })).ok, true)

@@ -1,7 +1,7 @@
 // Reconcile #128: turning off `web-search-auto` does not undo the `web` row's
 // `searchProvider: auto`, which Anbot's own patch selects for the profile — every
 // search then fails with WEB_PROVIDER_CONFIGURED_MISSING. When the app's own bundles
-// configured the selector before ds-bot arrived, restore that selection through a
+// configured the selector before anbot arrived, restore that selection through a
 // `--patch` overlay the app writes into its own data area next to the profiles
 // (`<DSH_HOME>/profiles/search-selector.patch.yml`): DSH reads it only through
 // `patchFiles` and nothing scans this location, so it cannot rewrite the profile or
@@ -28,10 +28,10 @@ export function searchSelectorPatch(profile) {
   if (entries.find(entry => entry.id === 'web-search-auto')?.disabled !== true) return undefined
   const web = entries.find(entry => entry.id === 'web')
   if (web?.config?.searchProvider !== 'auto') return undefined
-  // The web row as it composes from the bundles alone, before ds-bot's selection.
+  // The web row as it composes from the bundles alone, before anbot's selection.
   // DSH 0.2.2-rc.5 omits `searchProvider` on `@deepseek-ai/dsh-base` so `dsh-web` selects by
   // model route; restoring that config clears `searchProvider: auto` via whole-config replacement.
-  const base = layers.filter(({ packageName }) => packageName !== 'ds-bot')
+  const base = layers.filter(({ packageName }) => packageName !== 'anbot')
   const original = composeEntries(base.map(layer => layer.patches)).find(entry => entry.id === 'web')
   if (original === undefined || original.config?.searchProvider === 'auto') return undefined
   // A base row without `searchProvider` selects by model route: restate its config whole, so

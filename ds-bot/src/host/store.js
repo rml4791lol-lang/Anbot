@@ -119,7 +119,7 @@ export function install(rt) {
       noteCache.set(sid, text)
       return text
     } catch (error) {
-      if (error?.code !== 'ENOENT') warn('ds-bot: segment note for %s could not be read: %s', sid, error)
+      if (error?.code !== 'ENOENT') warn('anbot: segment note for %s could not be read: %s', sid, error)
       return undefined
     }
   }
@@ -163,7 +163,7 @@ export function install(rt) {
         return true
       } catch (error) {
         await unlink(temp).catch(() => {})
-        warn('ds-bot: segment note for %s not written: %s', sid, error)
+        warn('anbot: segment note for %s not written: %s', sid, error)
         return false
       }
     })
@@ -181,7 +181,7 @@ export function install(rt) {
       return queueNoteOp(sid, async () => {
         if (readOnly() !== undefined || lockEpoch !== epoch) return
         await unlink(join(notesDir, segmentNoteFile(sid))).catch((error) => {
-          if (error?.code !== 'ENOENT') warn('ds-bot: segment note for %s not deleted: %s', sid, error)
+          if (error?.code !== 'ENOENT') warn('anbot: segment note for %s not deleted: %s', sid, error)
         })
         // Re-evict after any earlier in-flight write settled so deleted notes cannot stay cached.
         if (lockEpoch === epoch && noteSeq.get(sid) === seq) noteCache.delete(sid)
@@ -243,14 +243,14 @@ export function install(rt) {
     let changed = false
     if (typeof rt.migrateLegacyExchanges === 'function') {
       const movedExchanges = await rt.migrateLegacyExchanges().catch((error) => {
-        warn('ds-bot: migrating legacy exchanges failed: %s', error)
+        warn('anbot: migrating legacy exchanges failed: %s', error)
         return false
       })
       if (movedExchanges) changed = true
     }
     if (stopped || stuck !== undefined || readOnly() !== undefined) return changed
     const movedNotes = await migrateSegmentNotes().catch((error) => {
-      warn('ds-bot: migrating segment notes failed: %s', error)
+      warn('anbot: migrating segment notes failed: %s', error)
       return false
     })
     if (movedNotes) changed = true
@@ -294,11 +294,11 @@ export function install(rt) {
       // save that then cannot write still rejects.
       lockBroken = true
       holder = undefined
-      warn('ds-bot: cannot lock %s, so another dsh on the same data could undo changes: %s', home, error)
+      warn('anbot: cannot lock %s, so another dsh on the same data could undo changes: %s', home, error)
     }
   }
   const readOnly = () => {
-    if (stuck !== undefined) return `The Bot team file ${statePath} could not be read (${stuck}). DS Bot does not change it; fix or move the file and reload.`
+    if (stuck !== undefined) return `The Bot team file ${statePath} could not be read (${stuck}). Anbot does not change it; fix or move the file and reload.`
     if (holder === undefined) return undefined
     const where = holder.pid ? `pid ${holder.pid}${holder.host ? ` on ${holder.host}` : ''}` : 'unknown process'
     return `The Bot team in ${home} is open in another dsh (Web or Desktop, ${where}). This window shows the team but cannot change it; close the other one and reload.`
@@ -317,7 +317,7 @@ export function install(rt) {
         return undefined
       }
       stuck = error?.code ?? error?.message ?? String(error)
-      warn('ds-bot: unreadable state %s: %s', statePath, error)
+      warn('anbot: unreadable state %s: %s', statePath, error)
       return undefined
     }
     seen = stamp()
@@ -329,10 +329,10 @@ export function install(rt) {
       try {
         copyFileSync(statePath, backup)
         stuck = undefined
-        warn('ds-bot: unreadable state %s: %s; backed up as %s', statePath, error, backup)
+        warn('anbot: unreadable state %s: %s; backed up as %s', statePath, error, backup)
       } catch (copyError) {
         stuck = copyError?.code ?? copyError?.message ?? error?.message ?? String(error)
-        warn('ds-bot: unreadable state %s: %s; backup failed: %s', statePath, error, copyError)
+        warn('anbot: unreadable state %s: %s; backup failed: %s', statePath, error, copyError)
       }
       return undefined
     }
@@ -340,7 +340,7 @@ export function install(rt) {
       stuck = undefined
       return parsed
     }
-    stuck = 'saved by a newer DS Bot; update DS Bot'
+    stuck = 'saved by a newer Anbot; update Anbot'
     return undefined
   }
 
@@ -401,7 +401,7 @@ export function install(rt) {
       if (problem !== undefined) {
         delete state.library[id]
         migrated = true
-        warn('ds-bot: dropped damaged library entry %s: %s', id, problem)
+        warn('anbot: dropped damaged library entry %s: %s', id, problem)
         continue
       }
       // Instructions over the limit are cut, not dropped: the create paths have no limit
@@ -409,7 +409,7 @@ export function install(rt) {
       if (typeof entry.instructions === 'string' && entry.instructions.length > LIBRARY_INSTRUCTIONS_MAX) {
         entry.instructions = entry.instructions.slice(0, LIBRARY_INSTRUCTIONS_MAX)
         migrated = true
-        warn('ds-bot: truncated library entry %s: instructions is longer than %d characters', id, LIBRARY_INSTRUCTIONS_MAX)
+        warn('anbot: truncated library entry %s: instructions is longer than %d characters', id, LIBRARY_INSTRUCTIONS_MAX)
       }
     }
     if (state.rooms === null || typeof state.rooms !== 'object' || Array.isArray(state.rooms)) state.rooms = {}
@@ -798,7 +798,7 @@ export function install(rt) {
     for (const room of stale) room.name = rt.autoRoomName(room.members)
     indexSessions()
     for (const listener of adoptListeners) {
-      try { listener() } catch (error) { warn('ds-bot: adopted listener failed: %s', error) }
+      try { listener() } catch (error) { warn('anbot: adopted listener failed: %s', error) }
     }
     return { migrated: migrated || stale.length > 0, stale, foldedOpenParts }
   }
@@ -873,7 +873,7 @@ export function install(rt) {
           }
           dropEntry(entry, sessionId)
         } catch (error) {
-          warn('ds-bot: withdrawn parallel part %s not retired yet: %s', sessionId, error)
+          warn('anbot: withdrawn parallel part %s not retired yet: %s', sessionId, error)
         }
       }
       if (stopped || readOnly() !== undefined || lockEpoch !== epoch) return
@@ -882,10 +882,10 @@ export function install(rt) {
         changed = true
       }
       if (changed) {
-        await save().catch(error => warn('ds-bot: saving the retired parallel parts failed: %s', error))
+        await save().catch(error => warn('anbot: saving the retired parallel parts failed: %s', error))
       }
     })()
-    const tracked = run.catch(error => warn('ds-bot: retiring withdrawn parallel parts failed: %s', error))
+    const tracked = run.catch(error => warn('anbot: retiring withdrawn parallel parts failed: %s', error))
       .finally(() => { if (retiring === tracked) retiring = undefined })
     retiring = tracked
     return tracked
@@ -893,7 +893,7 @@ export function install(rt) {
 
   const load = () => loaded ??= (async () => {
     claimLock()
-    if (holder !== undefined) warn('ds-bot: %s', readOnly())
+    if (holder !== undefined) warn('anbot: %s', readOnly())
     const { migrated, stale } = adopt(readFileState())
     if (Object.values(state.bots).some(bot => bot.presetBinding !== undefined)) await rt.restoreBotPresets?.()
     storeReady = true
@@ -907,7 +907,7 @@ export function install(rt) {
       try {
         await save()
       } catch (error) {
-        warn('ds-bot: saving the migrated Bot team failed: %s', error)
+        warn('anbot: saving the migrated Bot team failed: %s', error)
       }
     }
     // Not awaited: renaming a session must not hold up the first roster read.
@@ -926,9 +926,9 @@ export function install(rt) {
         const aside = `${statePath}.replaced-${Date.now()}`
         try {
           await writeFile(aside, JSON.stringify(state))
-          warn('ds-bot: %s changed while no host held the team; it is adopted and this host\'s state is kept as %s', statePath, aside)
+          warn('anbot: %s changed while no host held the team; it is adopted and this host\'s state is kept as %s', statePath, aside)
         } catch (error) {
-          warn('ds-bot: %s changed while no host held the team; it is adopted, and this host\'s state is lost because it could not be kept aside: %s', statePath, error)
+          warn('anbot: %s changed while no host held the team; it is adopted, and this host\'s state is lost because it could not be kept aside: %s', statePath, error)
         }
       }
       const { foldedOpenParts } = adopt(readFileState())
@@ -943,7 +943,7 @@ export function install(rt) {
       if (adopting === tracked) adopting = undefined
       void retireParts()
       if (needsSave && !(state.retiredParts?.length > 0) && stuck === undefined && !stopped && readOnly() === undefined) {
-        void save().catch(error => warn('ds-bot: saving the migrated Bot team failed: %s', error))
+        void save().catch(error => warn('anbot: saving the migrated Bot team failed: %s', error))
       }
     }, (error) => {
       if (adopting === tracked) adopting = undefined
@@ -971,14 +971,14 @@ export function install(rt) {
     if (hadHolder) {
       claimLock()
       if (holder === undefined) {
-        warn('ds-bot: the other dsh has closed; this one now saves the Bot team')
+        warn('anbot: the other dsh has closed; this one now saves the Bot team')
         warnedReadOnly = false
         const { foldedOpenParts } = adopt(readFileState())
         notifyStoreSync()
         const storageMigrated = !stopped && stuck === undefined ? await runStorageMigrations() : false
         void retireParts()
         if ((foldedOpenParts || storageMigrated) && !(state.retiredParts?.length > 0) && stuck === undefined && !stopped) {
-          void save().catch(error => warn('ds-bot: saving the migrated Bot team failed: %s', error))
+          void save().catch(error => warn('anbot: saving the migrated Bot team failed: %s', error))
         }
         return
       }
@@ -993,7 +993,7 @@ export function install(rt) {
         notifyStoreSync()
         return
       }
-      warn('ds-bot: %s', readOnly())
+      warn('anbot: %s', readOnly())
       synced = true
     }
     if (adopting !== undefined) {
@@ -1011,7 +1011,7 @@ export function install(rt) {
   const warnReadOnly = () => {
     if (!warnedReadOnly) {
       warnedReadOnly = true
-      warn('ds-bot: not saving the Bot team: %s', readOnly())
+      warn('anbot: not saving the Bot team: %s', readOnly())
     }
     return false
   }
@@ -1062,7 +1062,7 @@ export function install(rt) {
     const run = writing.then(async () => {
       if (queued === job) queued = undefined
       // Re-check writability once the queued write runs: an adopt queued before
-      // it may have made this host read-only (e.g. a file a newer DS Bot wrote).
+      // it may have made this host read-only (e.g. a file a newer Anbot wrote).
       if (stuck !== undefined || holder !== undefined) {
         warnReadOnly()
         return readOnly()
@@ -1086,7 +1086,7 @@ export function install(rt) {
           // A different epoch means an adopt replaced the state this snapshot was
           // taken from — another host's writes, or an outside edit it adopted.
           if (!owned || changed || lockEpoch !== epoch) {
-            const error = new Error(changed ? 'ds-bot: the Bot team file changed under this host\'s lock' : 'ds-bot lost the state lock to another dsh')
+            const error = new Error(changed ? 'anbot: the Bot team file changed under this host\'s lock' : 'anbot lost the state lock to another dsh')
             error.code = 'ELOCKLOST'
             throw error
           }
@@ -1098,7 +1098,7 @@ export function install(rt) {
         seen = stamp()
         rt.capabilitiesStateSaved?.()
         for (const listener of savedListeners) {
-          try { listener() } catch (error) { warn('ds-bot: saved listener failed: %s', error) }
+          try { listener() } catch (error) { warn('anbot: saved listener failed: %s', error) }
         }
       } catch (error) {
         await unlink(temp).catch(() => {})
@@ -1107,7 +1107,7 @@ export function install(rt) {
     })
     writing = run.catch(() => {})
     const job = run.catch(error => {
-      warn('ds-bot: state write failed: %s', error)
+      warn('anbot: state write failed: %s', error)
       throw error
     })
     return job
@@ -1123,7 +1123,7 @@ export function install(rt) {
     stopped = true
     clearTimeout(waitingForSchedules)
     return Promise.allSettled([writing, retiring, rt.stopRetiringTasks?.(), ...noteOps.values()]).finally(() => lock.release())
-  }, 'ds-bot: state lock')
+  }, 'anbot: state lock')
 
   const botOf = id => (id === undefined ? undefined : own(state.bots, id))
   // A group's own Session moves on to a fresh part when the group's folder no longer
@@ -1179,8 +1179,8 @@ export function install(rt) {
     restoring = (async () => {
       for (const sessionId of held) {
         await registry.unarchiveSession(sessionId)
-          .then(() => warn('ds-bot: current Session %s was archived in DSH; taken back out', sessionId))
-          .catch(error => warn('ds-bot: current Session %s is archived in DSH and could not be taken out: %s', sessionId, error))
+          .then(() => warn('anbot: current Session %s was archived in DSH; taken back out', sessionId))
+          .catch(error => warn('anbot: current Session %s is archived in DSH and could not be taken out: %s', sessionId, error))
       }
     })().finally(() => { restoring = undefined })
   }

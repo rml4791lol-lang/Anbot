@@ -55,11 +55,11 @@ function rows(entries) {
 
 describe('writeAppPatch', () => {
   let home
-  before(() => { home = mkdtempSync(join(tmpdir(), 'ds-bot-app-patch-')) })
+  before(() => { home = mkdtempSync(join(tmpdir(), 'anbot-app-patch-')) })
   after(() => { rmSync(home, { recursive: true, force: true }) })
 
   test('writes one row that turns off the automatic credential step, next to the profiles', () => {
-    const dir = join(home, 'profiles', 'ds-bot')
+    const dir = join(home, 'profiles', 'anbot')
     mkdirSync(dir, { recursive: true })
     const [file, ...more] = writeAppPatch({ dir, patchPath: join(dir, 'cordis.patch.yml') })
     assert.deepEqual(more, [])
@@ -71,7 +71,7 @@ describe('writeAppPatch', () => {
   })
 
   test('writes the file again on every launch and never carries a Settings page row', () => {
-    const dir = join(home, 'profiles', 'ds-bot')
+    const dir = join(home, 'profiles', 'anbot')
     const file = join(home, 'profiles', APP_PATCH_NAME)
     writeFileSync(file, '- id: ui-settings-general\n  config:\n    welcomeNoticeVersion: x\n')
     writeAppPatch({ dir })
@@ -85,7 +85,7 @@ describe('the overlay on the pinned DSH', () => {
   let home
   let profile
   before(() => {
-    home = mkdtempSync(join(tmpdir(), 'ds-bot-app-patch-profile-'))
+    home = mkdtempSync(join(tmpdir(), 'anbot-app-patch-profile-'))
     process.env.DSH_HOME = home
     profile = loadAppProfile()
   })

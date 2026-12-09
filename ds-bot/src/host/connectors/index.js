@@ -1,7 +1,7 @@
 // Connectors: outside services every Bot can use. One engine mounts each
 // connected service's MCP server on the plugin context through the local
 // gateway (gateway.js), so every Bot gets mcp__<id>__* tools while credentials
-// stay DS Bot secrets that never reach the mcp-client config. OAuth sign-in is
+// stay Anbot secrets that never reach the mcp-client config. OAuth sign-in is
 // in oauth.js, the service list in catalog.js, mail in mail/.
 import { randomBytes, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
@@ -30,7 +30,7 @@ export async function signIn(token, { api = GITHUB_API, fetch: request = fetch }
   let response
   try {
     response = await request(`${api.replace(/\/$/, '')}/user`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'ds-bot', 'X-GitHub-Api-Version': '2022-11-28' },
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'anbot', 'X-GitHub-Api-Version': '2022-11-28' },
       signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
     })
   } catch {
@@ -218,7 +218,7 @@ export function install(rt) {
       await unmount(id)
       mounts.set(id, { fp })
       statuses.set(id, { state: 'error', error: reason(error) })
-      rt.warn('ds-bot: connector %s failed: %s', id, statuses.get(id).error)
+      rt.warn('anbot: connector %s failed: %s', id, statuses.get(id).error)
     }
   }
 
@@ -235,7 +235,7 @@ export function install(rt) {
     queue = queue.then(async () => {
       if (force) { for (const id of mounts.keys()) await unmount(id) }
       await reconcile()
-    }).catch(error => rt.warn('ds-bot: connectors: %s', reason(error)))
+    }).catch(error => rt.warn('anbot: connectors: %s', reason(error)))
     return queue
   }
 
@@ -306,8 +306,8 @@ export function install(rt) {
       try { url = new URL(req.url ?? '/', 'http://127.0.0.1') } catch { res.writeHead(400); res.end(); return }
       if (url.pathname !== '/callback') { res.writeHead(404); res.end(); return }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-      res.end('<!doctype html><title>Signed in</title><p style="font-family:sans-serif;margin:3em;text-align:center">Signed in — you can close this tab and go back to DS Bot.</p>')
-      void ready({ code: url.searchParams.get('code'), state: url.searchParams.get('state'), iss: url.searchParams.get('iss'), error: url.searchParams.get('error'), errorDescription: url.searchParams.get('error_description') }).catch(error => rt.warn('ds-bot: connector sign-in callback failed: %s', reason(error)))
+      res.end('<!doctype html><title>Signed in</title><p style="font-family:sans-serif;margin:3em;text-align:center">Signed in — you can close this tab and go back to Anbot.</p>')
+      void ready({ code: url.searchParams.get('code'), state: url.searchParams.get('state'), iss: url.searchParams.get('iss'), error: url.searchParams.get('error'), errorDescription: url.searchParams.get('error_description') }).catch(error => rt.warn('anbot: connector sign-in callback failed: %s', reason(error)))
     })
     const sockets = new Set()
     listener.loopbackSockets = sockets
@@ -316,7 +316,7 @@ export function install(rt) {
       socket.on('close', () => sockets.delete(socket))
     })
     listener.on('error', error => {
-      if (listener.listening) rt.warn('ds-bot: connector sign-in listener failed: %s', error?.code ?? 'error')
+      if (listener.listening) rt.warn('anbot: connector sign-in listener failed: %s', error?.code ?? 'error')
     })
     const listen = port => new Promise((resolve, reject) => {
       const onError = error => { listener.off('listening', onOk); reject(error) }
@@ -490,7 +490,7 @@ export function install(rt) {
       let path = saved?.client?.via ?? 'inferred'
       if (refresh === undefined || saved?.oauth === undefined) {
         statuses.set(id, { state: 'needs-sign-in' })
-        rt.warn('ds-bot: connector %s token refresh failed (client: %s; missing refresh token or OAuth metadata)', id, path)
+        rt.warn('anbot: connector %s token refresh failed (client: %s; missing refresh token or OAuth metadata)', id, path)
         return false
       }
       try {
@@ -507,7 +507,7 @@ export function install(rt) {
         if (via === undefined && clientId !== undefined) path = `inferred/${clientVia}`
         if (clientId === undefined) {
           statuses.set(id, { state: 'needs-sign-in' })
-          rt.warn('ds-bot: connector %s token refresh failed (client: %s; no OAuth client)', id, path)
+          rt.warn('anbot: connector %s token refresh failed (client: %s; no OAuth client)', id, path)
           return false
         }
         const secret = rt.secretValue(clientSecretOf(id))
@@ -524,12 +524,12 @@ export function install(rt) {
           tokenExpiresAt: Number.isFinite(tokens.expires_in) ? Date.now() + tokens.expires_in * 1000 : undefined,
         })
         statuses.delete(id)
-        rt.warn('ds-bot: connector %s token refresh succeeded (client: %s)', id, path)
+        rt.warn('anbot: connector %s token refresh succeeded (client: %s)', id, path)
         return true
       } catch (error) {
         if (oauth.invalidGrant(error)) statuses.set(id, { state: 'needs-sign-in', error: 'Sign in again' })
         else statuses.set(id, { state: 'error', error: reason(error) })
-        rt.warn('ds-bot: connector %s token refresh failed (client: %s; %s)', id, path, oauth.invalidGrant(error) ? 'invalid_grant' : 'refresh error')
+        rt.warn('anbot: connector %s token refresh failed (client: %s; %s)', id, path, oauth.invalidGrant(error) ? 'invalid_grant' : 'refresh error')
         return false
       }
     })().finally(() => refreshes.delete(id))
@@ -558,7 +558,7 @@ export function install(rt) {
     if (notes.length === 0) return
     await rt.save()
     for (const [botId, text] of notes) {
-      await rt.deliver({ toId: botId, role: 'connector', text }).catch(error => rt.warn('ds-bot: connector note to %s failed: %s', botId, error))
+      await rt.deliver({ toId: botId, role: 'connector', text }).catch(error => rt.warn('anbot: connector note to %s failed: %s', botId, error))
     }
   }
 
@@ -631,7 +631,7 @@ export function install(rt) {
 
   const offFor = id => state.connectors?.[id]?.offFor ?? []
 
-  async function publishDsBotIssue(botId, { title, body }) {
+  async function publishAnbotIssue(botId, { title, body }) {
     const id = 'github'
     if (options?.api !== GITHUB_API || options.endpoints !== undefined || options.url !== undefined) return undefined
     await rt.loadSecrets()
@@ -642,7 +642,7 @@ export function install(rt) {
     if (headers === undefined) return undefined
     const response = await fetch(`${GITHUB_API}/repos/${ISSUES_REPOSITORY}/issues`, {
       method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json', Accept: 'application/vnd.github+json', 'User-Agent': 'ds-bot', 'X-GitHub-Api-Version': '2022-11-28' },
+      headers: { ...headers, 'Content-Type': 'application/json', Accept: 'application/vnd.github+json', 'User-Agent': 'anbot', 'X-GitHub-Api-Version': '2022-11-28' },
       body: JSON.stringify({ title, body, labels: ['bug'] }),
       redirect: 'error',
       signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
@@ -945,12 +945,12 @@ export function install(rt) {
       gateways.gw = null
       return Promise.all([...released, ...closing, gw?.close(), mailApi.dispose()])
     }
-  }, 'ds-bot: connectors')
+  }, 'anbot: connectors')
 
   Object.assign(rt, {
     connectorsView,
     connectorEndpoint,
-    publishDsBotIssue,
+    publishAnbotIssue,
     connectorOffFor: (botId) => {
       const prefixes = []
       for (const entry of entries()) {

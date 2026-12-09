@@ -5,10 +5,10 @@ import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { botLibrary } from '../shared/bot-library.js'
 
-const PROVIDER = 'ds-bot-goal'
+const PROVIDER = 'anbot-goal'
 const ENGINEERING_PROVIDER = 'anbot-engineering'
 const SKILLS = join(dirname(fileURLToPath(import.meta.url)), 'skills')
-const GOAL_SKILLS = ['goal-grill', 'report-ds-bot-issue']
+const GOAL_SKILLS = ['goal-grill', 'report-anbot-issue']
 
 function parseSkill(raw, path) {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(raw)

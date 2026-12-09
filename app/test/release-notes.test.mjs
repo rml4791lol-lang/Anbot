@@ -57,7 +57,7 @@ test('the table lists the desktop and phone packages', () => {
   assert.match(block, /^## Download \/ 下载$/mu)
   assert.match(block, /The `\.blockmap`, `latest\*\.yml` and source code archives are for updates and the repository/u)
   assert.match(block, /Android.*Anbot-0\.2\.3-android\.apk/u)
-  assert.doesNotMatch(block, /DS-Bot-|Fei2411/u)
+  assert.doesNotMatch(block, /Anbot-|Fei2411/u)
   assert.match(block, /\[SHA256SUMS\.txt\]\(https:\/\/github\.com\/rml4791lol-lang\/Anbot\/releases\/download\/v0\.2\.3\/SHA256SUMS\.txt\)/u)
   assert.doesNotMatch(block, /Mirror/u)
 })
@@ -66,7 +66,7 @@ test('a mirror adds a second link to the same Anbot release asset', () => {
   const sizes = Object.fromEntries(names('0.2.3').map(name => [name, MB]))
   const block = downloadBlock({ version: '0.2.3', sizes, mirror: 'https://mirror.example/anbot/v0.2.3/' })
   assert.match(block, /\| Anbot-0\.2\.3-win-x64\.exe: \[Mirror \/ 国内镜像\]\(https:\/\/mirror\.example\/anbot\/v0\.2\.3\/Anbot-0\.2\.3-win-x64\.exe\) · \[GitHub\]\(https:\/\/github\.com\/rml4791lol-lang\/Anbot\/releases\/download\/v0\.2\.3\/Anbot-0\.2\.3-win-x64\.exe\) \|/u)
-  assert.doesNotMatch(block, /someone\/DS-Bot/u)
+  assert.doesNotMatch(block, /someone\/Anbot/u)
 })
 
 test('SHA256SUMS.txt lists each desktop package under both of its names', () => {
@@ -147,7 +147,7 @@ test('the Anbot workflow attaches its own packages and cannot publish to upstrea
   assert.equal(workflow.permissions.contents, 'write')
   assert.equal(workflow.permissions['id-token'], undefined)
   assert.doesNotMatch(text, /npm\s+publish|id-token|npmjs\.com|Trusted Publishing/u)
-  assert.doesNotMatch(text, /legacy-release-assets|DeepSeek-Bot|DS-Bot-/u)
+  assert.doesNotMatch(text, /legacy-release-assets|DeepSeek-Bot|Anbot-/u)
   assert.match(text, /rml4791lol-lang\/Anbot/u)
   assert.match(text, /APP_REPOSITORY: rml4791lol-lang\/Anbot/u)
   assert.match(text, /name: Anbot-win-x64/u)
@@ -187,13 +187,13 @@ test('the release becomes Latest last, after every build and publish job', () =>
 test('the desktop README links only the Anbot release', () => {
   const text = read('../README.md')
   assert.match(text, /\(https:\/\/github\.com\/rml4791lol-lang\/Anbot\/releases\/latest\)/u)
-  assert.doesNotMatch(text, /Fei2411\/DS-Bot\/releases|DS-Bot#v\d/u)
+  assert.doesNotMatch(text, /Fei2411\/Anbot\/releases|Anbot#v\d/u)
 })
 
 test('both READMEs link the latest release and do not hard-code release version numbers', () => {
   for (const file of ['../../README.md', '../../README.zh.md']) {
     const text = read(file)
-    assert.match(text, /\(https:\/\/github\.com\/(?:rml4791lol-lang\/Anbot|Fei-Craft\/DS-Bot|Fei2411\/DS-Bot)\/releases\/latest\)/u, file)
-    assert.doesNotMatch(text, /ds-bot-\d+\.\d+\.\d+\.tgz|DS-Bot#v\d/u, file)
+    assert.match(text, /\(https:\/\/github\.com\/(?:rml4791lol-lang\/Anbot|Fei-Craft\/Anbot|Fei2411\/Anbot)\/releases\/latest\)/u, file)
+    assert.doesNotMatch(text, /anbot-\d+\.\d+\.\d+\.tgz|Anbot#v\d/u, file)
   }
 })

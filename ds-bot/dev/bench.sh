@@ -86,8 +86,8 @@ ensure_profile() {
 {
   "name": "dsh-profile-web",
   "private": true,
-  "dependencies": { "ds-bot": "link:$PLUGIN"$renderer_dep },
-  "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"$renderer_bundle, "ds-bot"] } }
+  "dependencies": { "anbot": "link:$PLUGIN"$renderer_dep },
+  "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"$renderer_bundle, "anbot"] } }
 }
 EOF
   if [ -f "$profile/package.json" ] && cmp -s "$profile/package.json" "$profile/package.json.next"; then

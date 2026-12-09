@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const PROVIDER = 'ds-bot-maintenance'
-const SKILLS = ['ds-bot-maintenance', 'ds-bot-plugin-dev']
+const PROVIDER = 'anbot-maintenance'
+const SKILLS = ['anbot-maintenance', 'anbot-plugin-dev']
 const SKILLS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'skills')
 
 export function unpackedPath(path) {

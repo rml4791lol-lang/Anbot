@@ -217,7 +217,7 @@ export function installReview(rt, memory) {
         problem !== undefined ? (secretEntry(text) ? 'the entry looks like a key, token, password, or ID number, which memory never keeps' : `the entry "${clip(text, 160)}": ${problem}`) :
         undefined
       if (leftOut !== undefined) {
-        rt.warn('ds-bot: memory review of %s left out a change: %s', name, leftOut)
+        rt.warn('anbot: memory review of %s left out a change: %s', name, leftOut)
         continue
       }
       try {
@@ -230,7 +230,7 @@ export function installReview(rt, memory) {
         // diagnostics say what was not kept, not only why.
         const held = op === 'remove' ? `the removal of "${clip(target.text, 160)}"` : `the entry "${clip(text, 160)}"`
         const aimed = `${fileName(op === 'add' ? { topic } : target.file)} of ${label}`
-        rt.warn('ds-bot: memory review of %s left out a change: %s for %s: %s', name, held, aimed, failure?.message ?? failure)
+        rt.warn('anbot: memory review of %s left out a change: %s for %s: %s', name, held, aimed, failure?.message ?? failure)
         if (!ROUTED.has(failure?.code)) failed ??= failure
       }
     }
@@ -349,7 +349,7 @@ export function installReview(rt, memory) {
     const since = cursorsNow()[seen.key]
     if (since !== undefined) {
       await rt.backfillGroupLog?.(live.id, since).catch((error) => {
-        rt.warn('ds-bot: the log of group "%s" could not be recovered: %s', live.name, error?.message ?? error)
+        rt.warn('anbot: the log of group "%s" could not be recovered: %s', live.name, error?.message ?? error)
       })
     }
     // Fail closed if the group ledger cannot be read: never advance reviewed.json over a gap.
@@ -410,7 +410,7 @@ export function installReview(rt, memory) {
         // An unparseable answer must not advance reviewed.json and silently discard the
         // batch: keep the cursor intact and back off before retrying a bounded number of times.
         if (parsed === undefined) {
-          rt.warn('ds-bot: memory review of %s got no list of changes from the model: %s', name, clip(reply.replace(/\s+/g, ' '), 120))
+          rt.warn('anbot: memory review of %s got no list of changes from the model: %s', name, clip(reply.replace(/\s+/g, ' '), 120))
           noteFailure(key, batch.through, retrySeen)
           return
         }
@@ -418,7 +418,7 @@ export function installReview(rt, memory) {
         const { changes, leftOut } = parsed
         for (const change of leftOut) {
           const whole = JSON.stringify(change)
-          rt.warn('ds-bot: memory review of %s left out a change: %s', name, secretEntry(whole) ? 'it looks like a key, token, password, or ID number, which memory never keeps' : `it is not a well-formed change: ${clip(whole, 160)}`)
+          rt.warn('anbot: memory review of %s left out a change: %s', name, secretEntry(whole) ? 'it looks like a key, token, password, or ID number, which memory never keeps' : `it is not a well-formed change: ${clip(whole, 160)}`)
         }
         // The limit is what one answer may hold, not a cut of the one the model
         // gave: every change in it is kept or set aside, none is dropped.
@@ -500,7 +500,7 @@ export function installReview(rt, memory) {
       try {
         if (!stopped && rt.readOnly() === undefined) await (waited.roomId === undefined ? reviewChat(waited) : reviewGroup(waited))
       } catch (error) {
-        rt.warn('ds-bot: memory review of %s failed: %s', waited?.key ?? seen.key, error?.message ?? error)
+        rt.warn('anbot: memory review of %s failed: %s', waited?.key ?? seen.key, error?.message ?? error)
         const failedAt = error !== null && typeof error === 'object' ? failureThrough.get(error) : undefined
         const fallbackAt = waited.roomId !== undefined ? rt.roomOf(waited.roomId)?.seq : undefined
         noteFailure(waited.key, failedAt ?? fallbackAt, waited)
@@ -647,7 +647,7 @@ export function installReview(rt, memory) {
       }
     }
     const catchupTimer = setTimeout(() => {
-      void catchUp().catch(error => rt.warn('ds-bot: memory review catch-up failed: %s', error?.message ?? error))
+      void catchUp().catch(error => rt.warn('anbot: memory review catch-up failed: %s', error?.message ?? error))
     }, catchupDelay)
     catchupTimer.unref?.()
     ctx.effect(() => () => {
@@ -662,7 +662,7 @@ export function installReview(rt, memory) {
       turnOwners.clear()
       overflowed.clear()
       reviewQueue.clear()
-    }, 'ds-bot: memory review')
+    }, 'anbot: memory review')
   }
 
   return { memoryReviews, forgetBotReview, forgetGroupReview }

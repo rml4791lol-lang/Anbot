@@ -5,7 +5,7 @@ export interface SessionLocks {
 export function holdBrowserSession(locks: SessionLocks, acquired: () => void, failed: () => void): () => void {
   const controller = new AbortController()
   let release: (() => void) | undefined
-  void locks.request('dsbot.link', { signal: controller.signal }, async () => {
+  void locks.request('anbot.link', { signal: controller.signal }, async () => {
     if (controller.signal.aborted) return
     const held = new Promise<void>(resolve => { release = resolve })
     acquired()

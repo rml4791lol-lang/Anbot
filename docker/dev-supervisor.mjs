@@ -21,7 +21,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { hostname } from 'node:os'
 import { dirname, join } from 'node:path'
 
-const PLUGIN = process.env.DSBOT_PLUGIN_DIR || '/app/ds-bot'
+const PLUGIN = process.env.ANBOT_PLUGIN_DIR || '/app/ds-bot'
 const PROFILE = process.env.DSH_PROFILE_DIR || '/data/profiles/web'
 const DSH = process.argv.slice(2)
 const RESTART_DELAY_MS = 800
@@ -31,7 +31,7 @@ const POLL_MS = 1500
 // so the rebuild does not trigger the next poll.
 const WATCHED = ['src', 'plugin.js', 'index.js', 'web-search.js', 'package.json', 'cordis.patch.yml']
 
-const log = message => console.log(`[ds-bot-dev] ${message}`)
+const log = message => console.log(`[anbot-dev] ${message}`)
 
 const IGNORED = /^(node_modules|\.git|\.pnpm-store)$/
 
@@ -48,7 +48,7 @@ const run = (command, args, options = {}) => new Promise(resolve => {
   const done = spawn(command, args, { stdio: 'inherit', ...options })
   done.on('exit', code => resolve(code ?? 1))
   done.on('error', error => {
-    console.error(`[ds-bot-dev] ${command} failed: ${error.message}`)
+    console.error(`[anbot-dev] ${command} failed: ${error.message}`)
     resolve(1)
   })
 })
@@ -62,8 +62,8 @@ const linkProfile = () => {
   if (!existsSync(backupPath)) {
     writeFileSync(backupPath, readFileSync(manifestPath, 'utf8'))
     log('kept the release profile manifest as package.json.release')
-    const installed = join(PROFILE, 'node_modules', 'ds-bot')
-    if (existsSync(installed)) renameSync(installed, join(PROFILE, 'ds-bot.release'))
+    const installed = join(PROFILE, 'node_modules', 'anbot')
+    if (existsSync(installed)) renameSync(installed, join(PROFILE, 'anbot.release'))
   }
   const lockPath = join(PROFILE, 'pnpm-lock.yaml')
   const lockBackupPath = join(PROFILE, 'pnpm-lock.yaml.release')
@@ -71,13 +71,13 @@ const linkProfile = () => {
     writeFileSync(lockBackupPath, readFileSync(lockPath, 'utf8'))
   }
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-  manifest.dependencies = { ...manifest.dependencies, 'ds-bot': `link:${PLUGIN}` }
+  manifest.dependencies = { ...manifest.dependencies, 'anbot': `link:${PLUGIN}` }
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
 }
 
 const installProfile = async () => {
   log('linking the plugin into the mounted checkout')
-  const installed = join(PROFILE, 'node_modules', 'ds-bot')
+  const installed = join(PROFILE, 'node_modules', 'anbot')
   mkdirSync(dirname(installed), { recursive: true })
   rmSync(installed, { recursive: true, force: true })
   symlinkSync(PLUGIN, installed, 'dir')
@@ -99,8 +99,8 @@ const installProfile = async () => {
 // read-only: the plugin reads the pid as alive, because the new container
 // reuses it. The lock names the host it was taken on, so a foreign one is stale.
 const clearForeignLock = () => {
-  if (process.env.DSBOT_CLEAR_FOREIGN_LOCK === '0') return
-  const lockPath = join(process.env.DSBOT_TEAM_DIR || '/data/bot', 'state.lock')
+  if (process.env.ANBOT_CLEAR_FOREIGN_LOCK === '0') return
+  const lockPath = join(process.env.ANBOT_TEAM_DIR || '/data/bot', 'state.lock')
   if (!existsSync(lockPath)) return
   let lock
   try {
@@ -180,7 +180,7 @@ const restart = () => {
     })
   } catch (error) {
     restarting = false
-    console.error(`[ds-bot-dev] ${error.message}`)
+    console.error(`[anbot-dev] ${error.message}`)
   }
 }
 
@@ -201,7 +201,7 @@ const schedule = () => {
   if (timer) clearTimeout(timer)
   timer = setTimeout(() => {
     timer = null
-    apply().catch(error => console.error(`[ds-bot-dev] ${error.message}`))
+    apply().catch(error => console.error(`[anbot-dev] ${error.message}`))
   }, 400)
 }
 
@@ -262,7 +262,7 @@ const watchPlugin = () => {
     try {
       pollPlugin()
     } catch (error) {
-      console.error(`[ds-bot-dev] ${error.message}`)
+      console.error(`[anbot-dev] ${error.message}`)
     }
   }, POLL_MS)
 }
@@ -303,6 +303,6 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
 }
 
 main().catch(error => {
-  console.error(`[ds-bot-dev] ${error.message}`)
+  console.error(`[anbot-dev] ${error.message}`)
   process.exit(1)
 })

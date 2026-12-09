@@ -39,7 +39,7 @@ const team = ({ questions = {}, views = {}, openPart = false } = {}) => ({
 const card = (askedAt) => ({ id: 'q1', question: 'Which name?', options: [{ label: 'Lookout' }], multiSelect: false, askedAt })
 
 async function start(cards) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-list-bots-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-list-bots-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team(cards)))
   const ctx = fakeContext()
   Object.assign(ctx, {

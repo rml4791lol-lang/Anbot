@@ -7,16 +7,16 @@ import { basename, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout } from 'node:timers/promises'
 
-const image = process.argv[2] ?? 'ds-bot:dev'
-const releaseImage = process.argv[3] ?? 'ds-bot:local'
+const image = process.argv[2] ?? 'anbot:dev'
+const releaseImage = process.argv[3] ?? 'anbot:local'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const source = join(root, 'ds-bot')
-const name = `ds-bot-dev-test-${randomUUID()}`
+const name = `anbot-dev-test-${randomUUID()}`
 const releaseName = `${name}-release`
 const drainName = `${name}-drain`
 const data = `${name}-data`
 const workspace = `${name}-workspace`
-const temporary = mkdtempSync(join(tmpdir(), 'ds-bot-dev-'))
+const temporary = mkdtempSync(join(tmpdir(), 'anbot-dev-'))
 const plugin = join(temporary, 'ds-bot')
 const volumes = [data, workspace]
 let server = ''
@@ -71,7 +71,7 @@ try {
   const holdableBuild = [
     "import { existsSync } from 'node:fs'",
     "import { setTimeout } from 'node:timers/promises'",
-    "writeFileSync('/tmp/ds-bot-dev-build-started', '')",
+    "writeFileSync('/tmp/anbot-dev-build-started', '')",
     "while (existsSync('/app/ds-bot/.build-hold')) await setTimeout(50)",
     '',
   ].join('\n')
@@ -114,27 +114,27 @@ try {
   server = name
 
   const builds = () => logs().match(/rebuilt client\.js and office\.js/g)?.length ?? 0
-  const starts = () => logs().match(/\[ds-bot-dev\] dsh started \(pid /g)?.length ?? 0
-  await waitFor('the held initial build', () => docker(['exec', name, 'test', '-f', '/tmp/ds-bot-dev-build-started'], { allowFailure: true }).status === 0)
+  const starts = () => logs().match(/\[anbot-dev\] dsh started \(pid /g)?.length ?? 0
+  await waitFor('the held initial build', () => docker(['exec', name, 'test', '-f', '/tmp/anbot-dev-build-started'], { allowFailure: true }).status === 0)
   writeFileSync(join(plugin, 'src', 'client', 'dev-startup-probe.js'), 'export const devStartupProbe = true\n')
   docker(['exec', name, 'rm', '-f', '/app/ds-bot/.build-hold'])
   await waitFor('the initial follow-up build', () => builds() >= 2)
-  await waitFor('the source watcher', () => logs().includes('[ds-bot-dev] watching /app/ds-bot'))
+  await waitFor('the source watcher', () => logs().includes('[anbot-dev] watching /app/ds-bot'))
   console.log('PASS: an edit during the initial build triggers a follow-up build')
-  const linked = docker(['exec', name, 'readlink', '-f', '/data/profiles/web/node_modules/ds-bot']).stdout.trim()
+  const linked = docker(['exec', name, 'readlink', '-f', '/data/profiles/web/node_modules/anbot']).stdout.trim()
   assert.equal(linked, '/app/ds-bot')
   docker(['exec', name, 'test', '-f', '/data/profiles/web/package.json.release'])
   docker(['exec', name, 'test', '-f', '/data/profiles/web/pnpm-lock.yaml.release'])
-  docker(['exec', name, 'test', '-d', '/data/profiles/web/ds-bot.release'])
+  docker(['exec', name, 'test', '-d', '/data/profiles/web/anbot.release'])
   await waitFor('the fresh web server', httpReady())
   docker(['exec', name, 'test', '-f', '/data/profiles/web/node_modules/left-pad/index.js'])
   console.log('PASS: development startup preserves a local plugin whose original archive is absent')
 
-  docker(['exec', name, 'rm', '-f', '/tmp/ds-bot-dev-build-started'])
+  docker(['exec', name, 'rm', '-f', '/tmp/anbot-dev-build-started'])
   writeFileSync(join(plugin, '.build-hold'), '')
   const beforeFrontendBuild = builds()
   writeFileSync(join(plugin, 'src', 'client', 'dev-reload-probe.js'), 'export const devReloadProbe = 1\n')
-  await waitFor('the held frontend build', () => docker(['exec', name, 'test', '-f', '/tmp/ds-bot-dev-build-started'], { allowFailure: true }).status === 0)
+  await waitFor('the held frontend build', () => docker(['exec', name, 'test', '-f', '/tmp/anbot-dev-build-started'], { allowFailure: true }).status === 0)
   writeFileSync(join(plugin, 'src', 'client', 'dev-reload-probe.js'), 'export const devReloadProbe = 2\n')
   await setTimeout(2500)
   docker(['exec', name, 'rm', '-f', '/app/ds-bot/.build-hold'])
@@ -192,7 +192,7 @@ try {
     '--entrypoint', 'node', image,
     '/opt/ds-bot/dev-supervisor.mjs', 'node', '/tmp/drain-dsh.mjs',
   ])
-  await waitFor('the draining fixture watcher', () => docker(['logs', drainName], { allowFailure: true }).stdout.includes('[ds-bot-dev] watching /app/ds-bot'))
+  await waitFor('the draining fixture watcher', () => docker(['logs', drainName], { allowFailure: true }).stdout.includes('[anbot-dev] watching /app/ds-bot'))
   appendFileSync(join(plugin, 'index.js'), '\n// Development shutdown reload probe.\n')
   await waitFor('the draining fixture reload', () => docker(['logs', drainName], { allowFailure: true }).stdout.includes('host code changed; restarting dsh'))
   docker(['kill', '--signal', 'TERM', drainName])
@@ -212,15 +212,15 @@ try {
   `
   await waitFor('the release web server with its restored plugin', () => docker(['exec', releaseName, 'node', '--input-type=module', '-e', releaseProbe], { allowFailure: true }).status === 0)
   docker(['exec', releaseName, 'sh', '-eu', '-c', `
-    test ! -L /data/profiles/web/node_modules/ds-bot
-    test -f /data/profiles/web/node_modules/ds-bot/index.js
+    test ! -L /data/profiles/web/node_modules/anbot
+    test -f /data/profiles/web/node_modules/anbot/index.js
     test -f /data/profiles/web/node_modules/deep-view/package.json
     test -f /data/profiles/web/node_modules/extra-plugin/index.js
     test -f /data/profiles/web/node_modules/left-pad/index.js
     test ! -e /data/profiles/web/package.json.release
     test ! -e /data/profiles/web/pnpm-lock.yaml.release
-    test ! -e /data/profiles/web/ds-bot.release
-    node -e 'const assert = require("node:assert/strict"); const fs = require("node:fs"); const profile = "/data/profiles/web/"; const pkg = JSON.parse(fs.readFileSync(profile + "package.json", "utf8")); assert.notEqual(pkg.dependencies["ds-bot"], "link:/app/ds-bot"); assert.ok(!fs.readFileSync(profile + "pnpm-lock.yaml", "utf8").includes("link:/app/ds-bot")); assert.deepEqual(fs.readFileSync(profile + "node_modules/ds-bot/index.js"), fs.readFileSync("/opt/dsh-template/profiles/web/node_modules/ds-bot/index.js"))'
+    test ! -e /data/profiles/web/anbot.release
+    node -e 'const assert = require("node:assert/strict"); const fs = require("node:fs"); const profile = "/data/profiles/web/"; const pkg = JSON.parse(fs.readFileSync(profile + "package.json", "utf8")); assert.notEqual(pkg.dependencies["anbot"], "link:/app/ds-bot"); assert.ok(!fs.readFileSync(profile + "pnpm-lock.yaml", "utf8").includes("link:/app/ds-bot")); assert.deepEqual(fs.readFileSync(profile + "node_modules/anbot/index.js"), fs.readFileSync("/opt/dsh-template/profiles/web/node_modules/anbot/index.js"))'
   `])
   console.log('PASS: release startup restores all dependencies and loads the plugin')
 } catch (error) {
@@ -236,6 +236,6 @@ try {
   for (const volume of volumes) docker(['volume', 'rm', volume], { allowFailure: true })
   if (process.platform === 'win32') rmSync(temporary, { recursive: true, force: true })
   // The container leaves its build tools owned by node on a native Linux mount.
-  else docker(['run', '--rm', '--user', 'root', '--entrypoint', 'sh', '--mount', `type=bind,src=${temporary},dst=/tmp/ds-bot-test`, image, '-c', 'rm -rf /tmp/ds-bot-test/* /tmp/ds-bot-test/.[!.]* /tmp/ds-bot-test/..?*'], { allowFailure: true })
+  else docker(['run', '--rm', '--user', 'root', '--entrypoint', 'sh', '--mount', `type=bind,src=${temporary},dst=/tmp/anbot-test`, image, '-c', 'rm -rf /tmp/anbot-test/* /tmp/anbot-test/.[!.]* /tmp/anbot-test/..?*'], { allowFailure: true })
   rmSync(temporary, { recursive: true, force: true })
 }

@@ -26,10 +26,10 @@ test('every package that the app runs on is a dependency, not only a peer', () =
 // npm ci installs what the lockfile records for the file dependency, not what ds-bot/package.json
 // asks for. A merge that keeps a stale record leaves the plugin's imports out of the package, and
 // electron-builder only warns "cannot find path for dependency"; the Host then fails at load.
-test('the lockfile records the ds-bot plugin with its current dependencies', () => {
+test('the lockfile records the anbot plugin with its current dependencies', () => {
   const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'))
   const plugin = JSON.parse(readFileSync(new URL('../../ds-bot/package.json', import.meta.url), 'utf8'))
-  const entry = lock.packages['node_modules/ds-bot']
+  const entry = lock.packages['node_modules/anbot']
   assert.equal(entry?.version, plugin.version, 'run npm install in app/ after changing ds-bot/package.json')
   assert.deepEqual(entry.dependencies, plugin.dependencies, 'run npm install in app/ after changing ds-bot/package.json')
   const missing = Object.keys(plugin.dependencies).filter(name => lock.packages[`node_modules/${name}`] === undefined)
@@ -63,10 +63,10 @@ test('sharp native modules and versioned libvips libraries are unpacked together
     '@img/sharp-libvips-darwin-arm64/lib/libvips-cpp.8.18.7.dylib',
     '@img/sharp-win32-x64/lib/libvips-42.dll',
     'pnpm/bin/pnpm.cjs',
-    'ds-bot/src/host/skills/ds-bot-maintenance/references/online-inspection.md',
-    'ds-bot/src/host/skills/ds-bot-plugin-dev/references/capabilities-and-mcp.md',
-    'ds-bot/src/host/skills/ds-bot-manual/SKILL.md',
-    'ds-bot/src/host/skills/ds-bot-manual/references/settings.md',
+    'ds-bot/src/host/skills/anbot-maintenance/references/online-inspection.md',
+    'ds-bot/src/host/skills/anbot-plugin-dev/references/capabilities-and-mcp.md',
+    'ds-bot/src/host/skills/anbot-manual/SKILL.md',
+    'ds-bot/src/host/skills/anbot-manual/references/settings.md',
   ]) assert.equal(filter(join(root, 'node_modules', file), stat), true, file)
   assert.equal(filter(join(root, 'node_modules/yaml/dist/index.js'), stat), false)
 })
@@ -116,9 +116,9 @@ test('Linux leaves the Host and its dependencies readable by plain Node', () => 
   assert.notEqual(config.win.asar, false)
 })
 
-// A release is tagged with the version of ds-bot, and the installed apps compare their own
+// A release is tagged with the version of the anbot plugin, and the installed apps compare their own
 // version with the one in the release's latest.yml.
-test('the app has the version of ds-bot', () => {
+test('the app has the version of anbot', () => {
   const version = file => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8')).version
   assert.equal(version('../package.json'), version('../../ds-bot/package.json'))
 })

@@ -42,10 +42,10 @@ waiting rows of a pending phase, and the review card's waiting plan.
 
 ## How to see it in the app
 
-The desktop app loads `app/node_modules/ds-bot` (a `file:` copy), so after every build sync it:
+The desktop app loads `app/node_modules/anbot` (a `file:` copy), so after every build sync it:
 
 ```sh
-cd app && node --input-type=module -e "import { syncDsBotPackage } from './scripts/before-pack.mjs'; console.log(await syncDsBotPackage({ appDir: process.cwd() }))"
+cd app && node --input-type=module -e "import { syncAnbotPackage } from './scripts/before-pack.mjs'; console.log(await syncAnbotPackage({ appDir: process.cwd() }))"
 ```
 
 Throwaway run with the mock model:

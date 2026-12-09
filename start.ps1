@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath($PSScriptRoot)
-$plugin = Join-Path $repo 'ds-bot'
+$plugin = Join-Path $repo 'anbot'
 $appDir = Join-Path $repo 'app'
 if (-not $DataRoot) { $DataRoot = '.ds-bot-local' }
 if (-not [IO.Path]::IsPathRooted($DataRoot)) { $DataRoot = Join-Path $repo $DataRoot }
@@ -52,7 +52,7 @@ function Install-IfChanged {
     [IO.File]::WriteAllText($stamp, $Hash)
 }
 
-$envNames = @('DS_BOT_HOME', 'DS_BOT_WORKSPACE', 'DS_BOT_SHELL_DATA', 'ELECTRON_RUN_AS_NODE')
+$envNames = @('ANBOT_HOME', 'ANBOT_WORKSPACE', 'ANBOT_SHELL_DATA', 'ELECTRON_RUN_AS_NODE')
 $savedEnv = @{}
 foreach ($name in $envNames) { $savedEnv[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {
@@ -81,16 +81,16 @@ try {
         if (-not (Test-Path -LiteralPath $electron)) { throw 'Electron executable is still missing.' }
     }
 
-    $env:DS_BOT_HOME = Join-Path $DataRoot 'data'
-    $env:DS_BOT_WORKSPACE = Join-Path $DataRoot 'workspace'
-    $env:DS_BOT_SHELL_DATA = Join-Path $DataRoot 'shell'
+    $env:ANBOT_HOME = Join-Path $DataRoot 'data'
+    $env:ANBOT_WORKSPACE = Join-Path $DataRoot 'workspace'
+    $env:ANBOT_SHELL_DATA = Join-Path $DataRoot 'shell'
     Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
-    foreach ($path in @($env:DS_BOT_HOME, $env:DS_BOT_WORKSPACE, $env:DS_BOT_SHELL_DATA)) {
+    foreach ($path in @($env:ANBOT_HOME, $env:ANBOT_WORKSPACE, $env:ANBOT_SHELL_DATA)) {
         [void][IO.Directory]::CreateDirectory($path)
     }
     Write-Host "Persistent data: $DataRoot"
-    if ($PrepareOnly) { Write-Host 'Ready. Run start.ps1 to open DS Bot.'; return }
-    Write-Host 'Starting DS Bot. Configure model providers in Settings; close the window to stop.'
+    if ($PrepareOnly) { Write-Host 'Ready. Run start.ps1 to open Anbot.'; return }
+    Write-Host 'Starting Anbot. Configure model providers in Settings; close the window to stop.'
     Invoke-Npm $appDir @('start')
 } finally {
     foreach ($name in $envNames) {

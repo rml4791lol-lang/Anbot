@@ -1,5 +1,5 @@
 // Plugin registry catalog fetching, schema validation, offline caching,
-// and MCP argument/security validation for DS Bot's plugin system.
+// and MCP argument/security validation for Anbot's plugin system.
 import { isIP } from 'node:net'
 import { lookup } from 'node:dns/promises'
 import { request as httpsRequest } from 'node:https'
@@ -431,12 +431,12 @@ export function parsePackageManagerEnv(raw) {
 
 /**
  * Resolve how to launch an npm-packaged MCP preset (e.g. `@playwright/mcp@latest`),
- * preferring `npx`, then desktop-bundled pnpm (`DS_BOT_PACKAGE_MANAGER`), then `DS_BOT_PNPM` / `pnpm` on PATH.
+ * preferring `npx`, then desktop-bundled pnpm (`ANBOT_PACKAGE_MANAGER`), then `ANBOT_PNPM` / `pnpm` on PATH.
  */
 export function resolveMcpPresetCommand(mcp, {
   probe = hasExecutable,
-  pnpmPath = process.env.DS_BOT_PNPM,
-  packageManager = parsePackageManagerEnv(process.env.DS_BOT_PACKAGE_MANAGER),
+  pnpmPath = process.env.ANBOT_PNPM,
+  packageManager = parsePackageManagerEnv(process.env.ANBOT_PACKAGE_MANAGER),
 } = {}) {
   if (mcp.command) return { command: mcp.command, args: [...(mcp.args ?? [])] }
   const pkg = mcp.packageSpec
@@ -475,7 +475,7 @@ export function resolveMcpPresetCommand(mcp, {
 }
 
 /**
- * Parse and validate a DS Bot plugin registry document (schemaVersion: 1).
+ * Parse and validate a Anbot plugin registry document (schemaVersion: 1).
  */
 export function parsePluginRegistry(doc, { sourceId = 'official', sourceName = 'Official', sourceUrl = null } = {}) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
@@ -636,7 +636,7 @@ function httpsGetPinned(urlText, { dnsLookup = lookup, signal, maxBytes = MAX_RE
       headers: {
         Host: parsed.host,
         Accept: 'application/json',
-        'User-Agent': 'DS-Bot-Plugin-Catalog/1',
+        'User-Agent': 'Anbot-Plugin-Catalog/1',
       },
       signal,
     }, (res) => {
@@ -704,7 +704,7 @@ async function fetchJsonWithGuard(rawUrl, { fetchImpl = globalThis.fetch, dnsLoo
     const response = await fetchImpl(currentUrl, {
       method: 'GET',
       redirect: 'manual',
-      headers: { Accept: 'application/json', 'User-Agent': 'DS-Bot-Plugin-Catalog/1' },
+      headers: { Accept: 'application/json', 'User-Agent': 'Anbot-Plugin-Catalog/1' },
       signal: combined,
     })
     if (response.status >= 300 && response.status < 400) {
@@ -782,7 +782,7 @@ export function createCatalogManager({ cachePath, fetchImpl = globalThis.fetch, 
   async function load({ sources = [], force = false, signal } = {}) {
     const officialUrl = defaultRegistryUrl(env)
     const activeSources = [
-      { id: 'official', name: 'DS Bot Official Registry', url: officialUrl, enabled: true, official: true },
+      { id: 'official', name: 'Anbot Official Registry', url: officialUrl, enabled: true, official: true },
       ...sources.filter(s => s && s.enabled !== false && typeof s.url === 'string' && s.url.trim()),
     ]
     const sourceSignature = activeSources.map(s => `${s.id}:${s.url}`).join('|')

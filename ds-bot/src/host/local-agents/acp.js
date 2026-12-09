@@ -1,6 +1,6 @@
 // The Agent Client Protocol engine: one child process per route (or per working
 // folder when the CLI pins shell commands to its process cwd), ACP over stdio.
-// A process multiplexes sessions: each DS Bot Session maps to one ACP session,
+// A process multiplexes sessions: each Anbot Session maps to one ACP session,
 // created or resumed with our loopback MCP server attached.
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -10,9 +10,9 @@ import { JsonRpcPeer, wireProcess, EventQueue } from './jsonrpc.js'
 import { PROBE_FORCE_KILL_AFTER_MS, engineEnv, findEngineExecutable, missingExecutableMessage, spawnAgent, terminateChild } from './discover.js'
 import { acpMode } from './engines.js'
 
-const CLIENT = { name: 'ds-bot', version: '1' }
-// DS Bot's loopback MCP server, which carries the Bot's team tools.
-const MCP_SERVER = 'dsbot'
+const CLIENT = { name: 'anbot', version: '1' }
+// Anbot's loopback MCP server, which carries the Bot's team tools.
+const MCP_SERVER = 'anbot'
 const AUTH_ERROR = /not signed in|not logged in|login required|unauthorized|authentication/i
 const TIMEOUT_ERROR = /timed out|timeout/i
 const CANCEL_ACK_TIMEOUT_MS = 3_000
@@ -189,7 +189,7 @@ export class AcpEngine {
     try {
       const reply = await peer.request('initialize', {
         protocolVersion: 1,
-        // `session.compaction` asks for compaction_update notices, so DS Bot hears when
+        // `session.compaction` asks for compaction_update notices, so Anbot hears when
         // the agent condenses its own context.
         clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false, session: { compaction: {} } },
         clientInfo: CLIENT,
@@ -376,7 +376,7 @@ export class AcpEngine {
       if (session.running && !session.promptTurn?.cancelled) session.promptTurn?.onProgress?.()
       const options = (params?.options ?? []).map(option => ({ optionId: option.optionId, name: option.name, kind: option.kind }))
       const call = callOf(session, params?.toolCall)
-      // Cursor, Devin and Antigravity ask before MCP tool calls. A call to DS Bot's
+      // Cursor, Devin and Antigravity ask before MCP tool calls. A call to Anbot's
       // own server is approved once here: toolsFor() already narrowed what the Bot
       // may call. Other tools, and an agent that offers no one-time allow, still ask.
       const once = ownToolCall(call) ? options.find(option => option.kind === 'allow_once') : undefined
@@ -515,7 +515,7 @@ export class AcpEngine {
     }
   }
 
-  // A new or resumed ACP session for one DS Bot Session.
+  // A new or resumed ACP session for one Anbot Session.
   async open(dshSessionId, openArgs) {
     if (this.engine.cwdPerProcess) return this.openInWorker(dshSessionId, openArgs)
     const { cwd, mcp, resumeId, resumeOnly = false, preset, model } = openArgs
@@ -972,8 +972,8 @@ function serversFor(mcp, mode = 'http') {
       args: [stdioBridgePath()],
       env: [
         { name: 'ELECTRON_RUN_AS_NODE', value: '1' },
-        { name: 'DSBOT_MCP_URL', value: mcp.url },
-        { name: 'DSBOT_MCP_TOKEN', value: mcp.token },
+        { name: 'ANBOT_MCP_URL', value: mcp.url },
+        { name: 'ANBOT_MCP_TOKEN', value: mcp.token },
       ],
     }]
   }

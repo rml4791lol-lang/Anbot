@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { captureStdio, LogFile, logNames, redactor, rotate, shouldRotate, splitLines, tailLines } from '../src/logs.mjs'
 
 const folder = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-logs-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-logs-'))
   t.after(() => { rmSync(dir, { recursive: true, force: true, maxRetries: 5 }) })
   return dir
 }
@@ -46,14 +46,14 @@ test('the launch token, API keys and the sign-in callback do not reach the log',
 })
 
 test('the home folder becomes %USERPROFILE% in every spelling', () => {
-  assert.equal(windows('data C:\\Users\\测试 用户\\.ds-bot'), 'data %USERPROFILE%\\.ds-bot')
+  assert.equal(windows('data C:\\Users\\测试 用户\\.anbot'), 'data %USERPROFILE%\\.anbot')
   assert.equal(windows('url file:///c:/users/测试 用户/Anbot'), 'url file:///%USERPROFILE%/Anbot')
-  assert.equal(windows('{"dataDir":"C:\\\\Users\\\\测试 用户\\\\.ds-bot"}'), '{"dataDir":"%USERPROFILE%\\\\.ds-bot"}')
+  assert.equal(windows('{"dataDir":"C:\\\\Users\\\\测试 用户\\\\.anbot"}'), '{"dataDir":"%USERPROFILE%\\\\.anbot"}')
   assert.equal(windows('cwd C:\\Users\\测试 用户'), 'cwd %USERPROFILE%')
   // Another user whose name starts the same way is not this one.
   assert.equal(windows('C:\\Users\\测试 用户2\\x'), 'C:\\Users\\测试 用户2\\x')
   const posix = redactor({ home: '/home/Alice', platform: 'linux' })
-  assert.equal(posix('/home/Alice/.ds-bot and file:///home/Alice'), '~/.ds-bot and file://~')
+  assert.equal(posix('/home/Alice/.anbot and file:///home/Alice'), '~/.ds-bot and file://~')
   assert.equal(posix('/home/Alicey/x /HOME/Alice'), '/home/Alicey/x /HOME/Alice')
   assert.equal(redactor({ home: '/', platform: 'linux' })('/usr/bin'), '/usr/bin')
 })

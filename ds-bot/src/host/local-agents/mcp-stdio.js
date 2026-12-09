@@ -1,9 +1,9 @@
-// Bridges an ACP agent's stdio MCP transport to DS Bot's loopback Streamable HTTP MCP server.
+// Bridges an ACP agent's stdio MCP transport to Anbot's loopback Streamable HTTP MCP server.
 // Keep zero relative imports so packaged builds can copy this single file out of app.asar.
 import { createInterface } from 'node:readline'
 
-const url = process.env.DSBOT_MCP_URL || process.argv[2]
-const token = process.env.DSBOT_MCP_TOKEN || process.argv[3]
+const url = process.env.ANBOT_MCP_URL || process.argv[2]
+const token = process.env.ANBOT_MCP_TOKEN || process.argv[3]
 
 if (!url || !token) process.exit(1)
 

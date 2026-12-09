@@ -141,7 +141,7 @@ test('buildTaskDetail joins only the selected task turns and keeps reported, req
     sessionId: 'room-s1', hasMore: true,
     events: [
       { seq: 1, time: day(0, 9), type: 'turn/start', data: { turn: 1 } },
-      { seq: 2, time: day(0, 9) + 1, type: 'user/message', data: { turn: 1, content: [{ type: 'text', text: 'Build it' }], source: { kind: 'ds-bot', role: 'request', exchangeId: 'x1', taskId: 'goal:g1:s1:t1' } } },
+      { seq: 2, time: day(0, 9) + 1, type: 'user/message', data: { turn: 1, content: [{ type: 'text', text: 'Build it' }], source: { kind: 'anbot', role: 'request', exchangeId: 'x1', taskId: 'goal:g1:s1:t1' } } },
       { seq: 3, time: day(0, 9) + 2, type: 'assistant/message', data: { turn: 1, message: { content: [{ type: 'text', text: 'The bridge is ready' }] } } },
       { seq: 4, time: day(0, 9) + 3, type: 'tool/call', data: { turn: 1, callId: 'c1', name: 'shell', arguments: '{"command":"npm test","apiKey":"sk-secret-should-not-leak"}' } },
       { seq: 5, time: day(0, 9) + 4, type: 'tool/result', data: { turn: 1, message: { toolCallId: 'c1', ok: true, content: [{ type: 'text', text: 'tests pass' }] } } },
@@ -250,7 +250,7 @@ test('buildTaskDetail joins a goal attempt by its exchange id when the event has
   const activity = buildTeamActivity({ state, now: NOW, timeZone: 'Asia/Shanghai' })
   const records = [{ sessionId: 'room-s1', events: [
     { seq: 1, time: day(0, 9), type: 'turn/start', data: { turn: 1 } },
-    { seq: 2, time: day(0, 9) + 1, type: 'user/message', data: { turn: 1, content: [{ type: 'text', text: 'Work on the attempt' }], source: { kind: 'ds-bot', role: 'request', exchangeId: 'attempt-1' } } },
+    { seq: 2, time: day(0, 9) + 1, type: 'user/message', data: { turn: 1, content: [{ type: 'text', text: 'Work on the attempt' }], source: { kind: 'anbot', role: 'request', exchangeId: 'attempt-1' } } },
     { seq: 3, time: day(0, 9) + 2, type: 'assistant/message', data: { turn: 1, message: { content: [{ type: 'text', text: 'Attempt reported' }] } } },
   ] }]
   const detail = buildTaskDetail({ state, activity, taskId: 'goal:g1:s1:t1', records, now: NOW })

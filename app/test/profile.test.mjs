@@ -23,7 +23,7 @@ describe('the app profile', () => {
   let home
   let entries
   before(() => {
-    home = mkdtempSync(join(tmpdir(), 'ds-bot-app-profile-'))
+    home = mkdtempSync(join(tmpdir(), 'anbot-app-profile-'))
     process.env.DSH_HOME = home
     const profile = loadAppProfile()
     assert.deepEqual(profile.layers.map((layer) => layer.packageName), BUNDLES)
@@ -41,17 +41,17 @@ describe('the app profile', () => {
 
 describe('claimBundles', () => {
   let dir
-  before(() => { dir = mkdtempSync(join(tmpdir(), 'ds-bot-app-bundles-')) })
+  before(() => { dir = mkdtempSync(join(tmpdir(), 'anbot-app-bundles-')) })
   after(() => { rmSync(dir, { recursive: true, force: true }) })
 
   const write = (bundles) => {
     mkdirSync(dir, { recursive: true })
-    writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'dsh-profile-ds-bot', private: true, dependencies: { 'a-plugin': '1.0.0' }, dsh: { profile: { bundles } } }, undefined, 2)}\n`)
+    writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'dsh-profile-anbot', private: true, dependencies: { 'a-plugin': '1.0.0' }, dsh: { profile: { bundles } } }, undefined, 2)}\n`)
   }
   const read = () => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
 
   test('puts the app bundles first, keeps the user bundles and drops the retired ones', () => {
-    write(['@deepseek-ai/dsh-base', LEGACY_ENGINE, 'dsbot-engine', 'ds-bot', 'a-plugin'])
+    write(['@deepseek-ai/dsh-base', LEGACY_ENGINE, 'anbot-engine', 'anbot', 'a-plugin'])
     claimBundles(dir)
     assert.deepEqual(read().dsh.profile.bundles, [...BUNDLES, 'a-plugin'])
     assert.deepEqual(read().dependencies, { 'a-plugin': '1.0.0' })

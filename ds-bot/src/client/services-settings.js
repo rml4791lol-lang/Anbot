@@ -93,7 +93,7 @@ export function ServicesForm({ status, selection, busy, saved, asrBusy, speechAv
           ? h(Pill, { state: 'ready', text: t('In use') })
           : h('button', { type: 'button', className: 'bt-send bt-soft-sm', disabled: asrBusy || !asrUsable, onClick: selectAsr }, asrBusy ? t('Saving…') : t('Use DeepSeek for dictation'))
   return h('div', { className: 'bt-svc' },
-    h('style', { 'data-ds-bot': 'deepseek-services' }, SERVICES_CSS),
+    h('style', { 'data-anbot': 'deepseek-services' }, SERVICES_CSS),
     h(Section, { key: 'key', title: t('DeepSeek API'), tour: 'svc-key' },
       h(Row, { label: t('API key') },
         h('div', { className: 'bt-svc-actions' },
@@ -170,7 +170,7 @@ export function DeepSeekServicesPage({ actions, run, Section, Row, Switch, Segme
       })
       .finally(() => { if (alive.current) setBusy(false) })
   }
-  // The existing speech Remote owns the dictation selection; DS Bot stores no second
+  // The existing speech Remote owns the dictation selection; Anbot stores no second
   // preference for it. A missing Remote leaves the browser's dictation path alone.
   const selectAsr = () => {
     const speech = typeof actions.speech === 'function' ? actions.speech() : undefined

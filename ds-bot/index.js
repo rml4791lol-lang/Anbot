@@ -1,4 +1,4 @@
-// DS Bot: a team of long-lived Bots on top of ordinary dsh root Sessions.
+// Anbot: a team of long-lived Bots on top of ordinary dsh root Sessions.
 // Every Bot is one root Session; the roster, rooms, and the bot-to-bot exchange log live
 // in one JSON file under DSH_HOME so they survive restarts without new Session event types.
 import { join } from 'node:path'
@@ -155,6 +155,6 @@ export function createRuntime(ctx, config = {}) {
   // keeps the turns and child agents it had, while this runtime starts with empty
   // maps. Adopt them now, so Stop, the group view and a late child settle still see
   // the work. A fresh start has nothing to adopt.
-  void rt.adoptLiveWork?.().catch(error => rt.warn?.('ds-bot: adopting the work still running failed: %s', error))
+  void rt.adoptLiveWork?.().catch(error => rt.warn?.('anbot: adopting the work still running failed: %s', error))
   return rt
 }

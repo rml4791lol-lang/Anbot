@@ -14,7 +14,7 @@ const write = (path, text) => {
 // The app's data with a team, a chat and a key, plus what stays behind: the engine's lock and
 // the temporary folders of a first-run copy and check that were cut short.
 function setup(t) {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-move-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-move-'))
   t.after(() => { rmSync(root, { recursive: true, force: true, maxRetries: 5 }) })
   const from = join(root, 'data')
   write(join(from, 'bot', 'state.json'), '{"bots":{"a":{}}}')
@@ -95,12 +95,12 @@ test('a copy that is stopped or fails leaves no new folder and no staging folder
 
 test('only the staging folders of an earlier move go before the next copy', async (t) => {
   const { root, from } = setup(t)
-  write(join(root, '.new.moving-1', '.ds-bot-moving'), '')
+  write(join(root, '.new.moving-1', '.anbot-moving'), '')
   write(join(root, '.new.moving-2', 'notes.txt'), 'mine')
   write(join(root, '.new.moving-backup', 'notes.txt'), 'mine')
   await copyData(from, join(root, 'new'))
   assert.deepEqual(readdirSync(root).sort(), ['.new.moving-2', '.new.moving-backup', 'data', 'new'])
-  assert.equal(existsSync(join(root, 'new', '.ds-bot-moving')), false)
+  assert.equal(existsSync(join(root, 'new', '.anbot-moving')), false)
 })
 
 // Windows makes a junction without special rights; it always holds an absolute path.
@@ -159,7 +159,7 @@ test('links in the data lead inside the copy, not back into the old folder', asy
 // user's tests do not have, so there it is a link the copy cannot make again. An
 // administrator (as on CI runners) has them, and then the link copies like any other.
 const canLinkFiles = () => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-link-probe-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-link-probe-'))
   try {
     symlinkSync(join(dir, 'nothing'), join(dir, 'probe'), 'file')
     return true

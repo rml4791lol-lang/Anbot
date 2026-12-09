@@ -50,7 +50,7 @@ Anyone on the team can do any kind of work: triage, bug fixes, features, the int
 | Priority | `P0` crash, data loss or cannot use · `P1` hurts daily use · `P2` ordinary bug or feature · `P3` suggestion or narrow case |
 | Area | `area/host` server side (`index.js`, `src/host/`) · `area/client` interface (`src/client/`) · `area/group` group chats, mentions, Bot-to-Bot messages · `area/memory` memory, conversation parts, context · `area/browser` Bot browser, page reading, web search · `area/build` CI, release, scripts, test bench · `area/docs` |
 | Flow | `maintainer` waits for the maintainer · `needs-info` waits for the reporter · `upstream` the cause is in DSH or another plugin · `duplicate` · `auto-found` found by automated testing |
-| PR Agent | `agent/antigravity` · `agent/claude-code` · `agent/codex` · `agent/devin` · `agent/dsbot` · `agent/other` (which AI agent opened the PR) |
+| PR Agent | `agent/antigravity` · `agent/claude-code` · `agent/codex` · `agent/devin` · `agent/anbot` · `agent/other` (which AI agent opened the PR) |
 | PR Review | `review/approved` · `review/changes-requested` · `review/needs-decision` · `review/re-review` (mutually exclusive) · `reviewed-by/<agent>` (which AI agent reviewed the PR) |
 
 An issue that spans several areas, or none, gets no area label.
@@ -73,7 +73,7 @@ Keep one pull request to one issue. Split a large change into several pull reque
 
 1. Start `chore/release-<version>` from the latest `main`. Update the version in `ds-bot/package.json`, `app/package.json`, and the `README.md` / `README.zh.md` badges, and write the `CHANGELOG.md` section from the Changelog sentences of the merged pull requests.
 2. Open a pull request into `main` titled `release: vX.Y.Z`. List every `Fixes #<number>` of the release in its description, so that these issues close when it is merged.
-3. Before you merge it, run the [release checklist](docs/dev/release-checklist.md) (in Chinese) on a real Windows machine, and on macOS when the change touches it, and post the result in the pull request. Merge it with a merge commit and publish a GitHub release `vX.Y.Z` on `main`, with "Set as the latest release" turned off: the workflow marks it latest itself once the installers, `SHA256SUMS.txt` and the download table are attached. The Release workflow checks that the tag matches the version and is on `main`, runs the checks, builds the plugin package and attaches the `ds-bot-<version>.tgz` to the GitHub Release; it does not publish to npm. Do not run `npm publish` by hand.
+3. Before you merge it, run the [release checklist](docs/dev/release-checklist.md) (in Chinese) on a real Windows machine, and on macOS when the change touches it, and post the result in the pull request. Merge it with a merge commit and publish a GitHub release `vX.Y.Z` on `main`, with "Set as the latest release" turned off: the workflow marks it latest itself once the installers, `SHA256SUMS.txt` and the download table are attached. The Release workflow checks that the tag matches the version and is on `main`, runs the checks, builds the plugin package and attaches the `anbot-<version>.tgz` to the GitHub Release; it does not publish to npm. Do not run `npm publish` by hand.
 4. For a hotfix, start `fix/hot-<name>` from `main`, open the pull request into `main`, release a patch version.
 
 ## Set up
@@ -88,7 +88,7 @@ You need:
 git clone https://github.com/rml4791lol-lang/Anbot.git ds-bot-repo
 cd ds-bot-repo
 
-# ds-bot's build tools (esbuild), the phone link's packages (../link), and the DSH packages
+# anbot's build tools (esbuild), the phone link's packages (../link), and the DSH packages
 # that the unit tests and the linter load (ds-bot/dev/harness), all from the lockfiles.
 sh scripts/setup.sh
 
@@ -117,7 +117,7 @@ The `@deepseek-ai/*` packages are peer dependencies: in a real install, the DSH 
 | `ds-bot/index.js`, `ds-bot/src/host/` | The server side: Bot roster and store, tools, turns and delivery, background tasks, group chats and ledger, memory, capabilities and feature packs, connectors, IM, phone and MCP gateways, the `api/bot` channel |
 | `ds-bot/src/client/` | The browser side: sidebar, chat, settings console, panels and dialogs, themes, 8-language i18n, characters, the Bot browser panel |
 | `ds-bot/client.js` | Generated from `src/client/` by `scripts/build-client.mjs`. Committed so that Git installs need no build step |
-| `ds-bot/web-search.js` | The `auto` web-search provider. Independent of the Bot team code |
+| `anbot/web-search.js` | The `auto` web-search provider. Independent of the Bot team code |
 | `ds-bot/cordis.patch.yml` | The profile patch that the plugin brings |
 | `ds-bot/test/`, `ds-bot/dev/` | Unit tests, browser tests, mock model, test bench, smoke test, character generator and evaluation tools |
 | `app/` | Standalone desktop app (Electron main process, start window, import and move-data, auto-updates, installers) |
@@ -139,7 +139,7 @@ npm run lint                           # oxlint
 CI runs `npm test` (including the generated-bundle checks) on Linux and Windows, and `npm run lint` on Linux, for pull requests that touch `ds-bot/`, `link/`, or `start.ps1` (and always on `main`). It also scans the tracked files for keys, tokens, personal paths and e-mail addresses, and for material that must stay local. To run the scan yourself, from the repository root:
 
 ```sh
-mkdir -p /tmp/ds-bot-tree && git archive HEAD | tar -x -C /tmp/ds-bot-tree && node scripts/scan.mjs /tmp/ds-bot-tree
+mkdir -p /tmp/anbot-tree && git archive HEAD | tar -x -C /tmp/anbot-tree && node scripts/scan.mjs /tmp/anbot-tree
 ```
 
 A "must fix" finding fails CI; "can stay" findings are for reading. The branch rules require the single check **Test result**, which passes only when all the checks pass.

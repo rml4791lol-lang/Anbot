@@ -5,17 +5,17 @@
 
 ## 为什么
 
-网页版和桌面应用的界面都是 DSH 网页前端加 `ds-bot` 插件：群聊的历史靠插件在浏览器里拆 `group_relay` 的结果，进行中的一轮靠每秒轮询 `room-progress`，别的状态靠轮询 `state`。手机不一样：
+网页版和桌面应用的界面都是 DSH 网页前端加 `anbot` 插件：群聊的历史靠插件在浏览器里拆 `group_relay` 的结果，进行中的一轮靠每秒轮询 `room-progress`，别的状态靠轮询 `state`。手机不一样：
 
 1. **自己画界面。** 手机客户端（dsh-go）用原生控件画 Bot、群聊和详情，不跑 DSH 网页前端，也不跑插件的界面代码。群聊怎么从会话里拆出发言人，这条规则只能有一份，放在服务端。
 2. **会断线、会被挂到后台。** SSE 连接在后台会被系统掐断，回来时要知道错过了什么：哪个 Bot 说了话、群里谁交了活、哪张卡在等人。
-3. **两边各自升级。** 手机上的 App、手机里装的 `ds-bot`、NAS 上 Docker 里的 `ds-bot` 版本不会一致，需要一个握手说清楚彼此会什么。
+3. **两边各自升级。** 手机上的 App、手机里装的 `anbot`、NAS 上 Docker 里的 `anbot` 版本不会一致，需要一个握手说清楚彼此会什么。
 4. **流量和体积。** Bot 的头像照片是 data URL，每次 `state` 都带全部照片，手机远程连接时太重。
 
 取舍：
 
-- **传输与 Remote 方法。** 本地 / LAN / SSH 仍走 `POST api/bot` 和 `GET api/bot/feed`，使用 DSH 会话 cookie 鉴权，和桌面应用的窗口一样。当客户端只能经由转发 DSH Typert Gateway Remote 方法的链路到达主机时，插件额外以源码模式注册两个 Gateway Remote 方法复用同一通道与事件流（纯 JS 插件不带 Typert 生成器）：`dsBot/call { endpoint, payload }` 返回与 `POST api/bot` 相同的 `{ ok, value | error }`（和手机配对链路一样，拒绝仅限电脑本机执行的 `phone-*` 配对管理与 `folder-pick` 原生弹窗，`bot/refused`），`dsBot/feed {}` 以流的形式推送 `{ event, data }`（首条为 `hello`）。代价：若中继自身带有接口允许列表（如 `ds-harness-remote`），需同时放行 `dsBot/call` 与 `dsBot/feed`，见「已知限制」。
-- **显示用的条目，不是原始事件。** 群聊和 Bot 私聊都给「谁、说了什么、什么时候」的条目，客户端不需要懂 DSH 的会话事件和 DS Bot 的内部来源标记。
+- **传输与 Remote 方法。** 本地 / LAN / SSH 仍走 `POST api/bot` 和 `GET api/bot/feed`，使用 DSH 会话 cookie 鉴权，和桌面应用的窗口一样。当客户端只能经由转发 DSH Typert Gateway Remote 方法的链路到达主机时，插件额外以源码模式注册两个 Gateway Remote 方法复用同一通道与事件流（纯 JS 插件不带 Typert 生成器）：`anbot/call { endpoint, payload }` 返回与 `POST api/bot` 相同的 `{ ok, value | error }`（和手机配对链路一样，拒绝仅限电脑本机执行的 `phone-*` 配对管理与 `folder-pick` 原生弹窗，`bot/refused`），`anbot/feed {}` 以流的形式推送 `{ event, data }`（首条为 `hello`）。代价：若中继自身带有接口允许列表（如 `ds-harness-remote`），需同时放行 `anbot/call` 与 `anbot/feed`，见「已知限制」。
+- **显示用的条目，不是原始事件。** 群聊和 Bot 私聊都给「谁、说了什么、什么时候」的条目，客户端不需要懂 DSH 的会话事件和 Anbot 的内部来源标记。
 - **提醒放内存。** 提醒只是「回来时补上」的索引，不是记录本身；真正的内容还在会话和 `state.json` 里。所以不落盘，重启后从头计数（`boot` 变了），客户端重新读一遍团队即可。
 
 ## 已定的行为
@@ -25,12 +25,12 @@
 - `hello`：`{ client?: { name, version, platform }, api?: [1] }` → `{ api, apiMin, apiMax, plugin: { name, version }, capabilities, boot, seq, revision, readOnly, memory, feed, rpc? }`。
   - `api` 是双方都会的最高版本；客户端不传时是服务端当前版本；没有交集时是 `null`，客户端提示更新。
   - `capabilities` 列出服务端会的东西（`room-chat`、`notices`、`avatar`、`memory-edit`、`usage-summary`，挂载 Gateway Remote 时含 `rpc` 等）。
-  - 当宿主挂载 DSH Typert Gateway 且 `dsBot/call`、`dsBot/feed` 就绪时，带 `rpc: { call: 'dsBot/call', feed: 'dsBot/feed' }`；未挂载时不返回 `rpc` 与 `rpc` 能力。
+  - 当宿主挂载 DSH Typert Gateway 且 `anbot/call`、`anbot/feed` 就绪时，带 `rpc: { call: 'anbot/call', feed: 'anbot/feed' }`；未挂载时不返回 `rpc` 与 `rpc` 能力。
   - `boot` 每次 DSH 启动都换；`seq` 是最新一条提醒的序号。
 - 版本规则：
   - 只加东西（新接口、新字段、新的条目或提醒种类、新的 feed 事件）不升 `api`，写进 `capabilities`。客户端跳过不认识的字段、种类和事件。
   - 旧客户端会读错的改动才升 `api`；服务端在 `apiMin..apiMax` 之间都照常回答。
-- 没有 `hello` 的旧 `ds-bot` 回 `bot/not-found`，客户端据此判断版本太旧。
+- 没有 `hello` 的旧 `anbot` 回 `bot/not-found`，客户端据此判断版本太旧。
 
 ### 团队和头像
 
@@ -86,7 +86,7 @@
 - HTTP 连接和 Remote 订阅的 `hello` 后重放进行中回复的 `stream` start 与已累积文本；客户端在 `hello` 清空旧预览，再由重放重建。
 - 新事件 `notice`：一条提醒，内容同上。
 - 新事件 `room`：`{ roomId }`，群里有了新的一行、一轮开始或结束，150 毫秒内的合并成一条。客户端重新读这个群的第一页。
-- `dsBot/feed` 流每次订阅先送一条 `hello`，随后转发所有实时事件；插件卸载重载或单条订阅积压满 512 条未消费事件时当即结束订阅（不排空旧积压），由客户端重连后用 `hello` 与 `notices` 补齐。
+- `anbot/feed` 流每次订阅先送一条 `hello`，随后转发所有实时事件；插件卸载重载或单条订阅积压满 512 条未消费事件时当即结束订阅（不排空旧积压），由客户端重连后用 `hello` 与 `notices` 补齐。
 
 ### 记忆
 
@@ -109,8 +109,8 @@
 
 ## 已知限制
 
-- 若远程中继（如 `ds-harness-remote`）维护自身的 Remote 接口允许列表，需该中继允许列表包含 `dsBot/call` 与 `dsBot/feed` 后才能通过中继使用；SSH 隧道、局域网直连和本机不受此限制。
-- `room-chat` 直接从 DS Bot 消息账本读取发言（不再依赖工具调用结果拆解）；旧 PTC 群的轮次同样由 DS Bot 在后台运行。
+- 若远程中继（如 `ds-harness-remote`）维护自身的 Remote 接口允许列表，需该中继允许列表包含 `anbot/call` 与 `anbot/feed` 后才能通过中继使用；SSH 隧道、局域网直连和本机不受此限制。
+- `room-chat` 直接从 Anbot 消息账本读取发言（不再依赖工具调用结果拆解）；旧 PTC 群的轮次同样由 Anbot 在后台运行。
 - 提醒不落盘：DSH 重启前没送到的提醒就丢了，客户端只能重读团队。
 
 ## File download chunks

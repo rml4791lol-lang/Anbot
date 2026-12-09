@@ -54,7 +54,7 @@ For the real app: after `npm run build`, refresh the copy the app loads:
 
 ```sh
 cd app
-node --input-type=module -e "import { syncDsBotPackage } from './scripts/before-pack.mjs'; console.log(await syncDsBotPackage({ appDir: process.cwd() }))"
+node --input-type=module -e "import { syncAnbotPackage } from './scripts/before-pack.mjs'; console.log(await syncAnbotPackage({ appDir: process.cwd() }))"
 ```
 
 Then run on throwaway folders with the mock model, e.g.
@@ -70,7 +70,7 @@ Host code changed, so also run the smoke bench in `ds-bot/` and stop it afterwar
 
 ## Pitfalls
 
-- The dev app loads `app/node_modules/ds-bot`, not `ds-bot/`: sync it after every build.
+- The dev app loads `app/node_modules/anbot`, not `ds-bot/`: sync it after every build.
 - `client.js` is generated; rebuild it, never edit it.
 - `ctx.layout.selectPanel(id)` throws when that main key is not registered. A module
   page may only be registered for a provider; selecting a null-provider module's key

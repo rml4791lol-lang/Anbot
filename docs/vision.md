@@ -14,10 +14,10 @@ The multi-Bot team is the Personal Agent's internal execution substrate, not a m
 
 | Form | What it is |
 |---|---|
-| The `ds-bot` plugin | A standard DSH plugin for DSH Desktop and DSH Web. All the Bot features are here |
+| The `anbot` plugin | A standard DSH plugin for DSH Desktop and DSH Web. All the Bot features are here |
 | The Anbot desktop app | Opens straight into Anbot itself. It brings a pinned DSH, its own profile and its own data folder, imports a team the user already has in DSH, and installs DSH-compatible plugins, so that Anbot grows its own plugin ecosystem. The plugin can still be used on its own |
 
-Both forms run the same `ds-bot` plugin. The point of the app is that Anbot controls its own profile and interface, free of the limits of DSH's general interface and global settings (see the [DSH concessions](plans/2026-10-13-dsh-concessions.md)).
+Both forms run the same `anbot` plugin. The point of the app is that Anbot controls its own profile and interface, free of the limits of DSH's general interface and global settings (see the [DSH concessions](plans/2026-10-13-dsh-concessions.md)).
 
 ## Ten core requirements
 

@@ -19,7 +19,7 @@ const RUNNING = '0.2.2-rc.2'
 const FAKE_PNPM = 'true'
 
 function homeWith(profiles) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-doctor-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-doctor-'))
   for (const [name, manifest] of Object.entries(profiles)) {
     const dir = join(home, 'profiles', name)
     mkdirSync(dir, { recursive: true })
@@ -38,7 +38,7 @@ const names = stale => stale.map(pin => `${pin.name}@${pin.spec}`)
 
 test('a pin the running DSH satisfies is kept, an incompatible one is named', () => {
   assert.deepEqual(names(stalePins(manifest({
-    'ds-bot': '0.3.2',
+    'anbot': '0.3.2',
     '@deepseek-ai/dsh-web-app': '0.2.1-rc.5',
     'left-pad': '1.3.0',
   }), RUNNING)), ['@deepseek-ai/dsh-web-app@0.2.1-rc.5'])
@@ -73,16 +73,16 @@ test('the doctor reads every profile and survives one it cannot parse', () => {
 })
 
 test('a repair removes only the stale pins and reconciles the profile', () => {
-  const home = homeWith({ web: manifest({ 'ds-bot': '0.3.2', '@deepseek-ai/dsh-web-app': '0.2.1-rc.5' }) })
+  const home = homeWith({ web: manifest({ 'anbot': '0.3.2', '@deepseek-ai/dsh-web-app': '0.2.1-rc.5' }) })
   const changed = repair(planRepair({ home, dshVersion: RUNNING }), { pnpm: FAKE_PNPM })
   assert.deepEqual(changed.map(entry => [entry.removed, entry.installed]), [[['@deepseek-ai/dsh-web-app@0.2.1-rc.5'], true]])
   const saved = JSON.parse(readFileSync(join(home, 'profiles', 'web', 'package.json'), 'utf8'))
-  assert.deepEqual(Object.keys(saved.dependencies), ['ds-bot'])
+  assert.deepEqual(Object.keys(saved.dependencies), ['anbot'])
   assert.deepEqual(saved.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
 })
 
 test('the command reports a stale pin, --fix reconciles it, and a failed install names the command', () => {
-  const home = homeWith({ web: manifest({ 'ds-bot': '0.3.2', '@deepseek-ai/dsh-web-app': '0.2.1-rc.5' }) })
+  const home = homeWith({ web: manifest({ 'anbot': '0.3.2', '@deepseek-ai/dsh-web-app': '0.2.1-rc.5' }) })
   const run = (env, ...args) => spawnSync(process.execPath, [DOCTOR, 'doctor', '--home', home, '--dsh-version', RUNNING, ...args], { encoding: 'utf8', env: { ...process.env, DSH_PNPM: env } })
   const check = run(FAKE_PNPM)
   assert.equal(check.status, 1)
@@ -94,9 +94,9 @@ test('the command reports a stale pin, --fix reconciles it, and a failed install
   assert.equal(fixed.status, 0)
   assert.match(fixed.stdout, /reconciled with pnpm/)
   const saved = JSON.parse(readFileSync(join(home, 'profiles', 'web', 'package.json'), 'utf8'))
-  assert.deepEqual(Object.keys(saved.dependencies), ['ds-bot'])
+  assert.deepEqual(Object.keys(saved.dependencies), ['anbot'])
   // A pnpm that is not there leaves the edit in place but tells the user the command.
-  const again = homeWith({ web: manifest({ 'ds-bot': '0.3.2', '@deepseek-ai/dsh-web-app': '0.2.1-rc.5' }) })
+  const again = homeWith({ web: manifest({ 'anbot': '0.3.2', '@deepseek-ai/dsh-web-app': '0.2.1-rc.5' }) })
   const failed = spawnSync(process.execPath, [DOCTOR, 'doctor', '--home', again, '--dsh-version', RUNNING, '--fix'], { encoding: 'utf8', env: { ...process.env, DSH_PNPM: '/nonexistent/pnpm' } })
   assert.equal(failed.status, 1)
   assert.match(failed.stderr, /pnpm install/)
@@ -108,7 +108,7 @@ test('a clean report says how to find an older copy another plugin hoisted in', 
   // The manifest is clean but node_modules can still hold a stale copy as a transitive
   // dependency; the doctor does not read those, so a clean report must not read as "all
   // clear" - it names pnpm why and never claims the copy was removed.
-  const home = homeWith({ web: manifest({ 'ds-bot': '0.3.2', '@deepseek-ai/dsh-web-app': RUNNING }) })
+  const home = homeWith({ web: manifest({ 'anbot': '0.3.2', '@deepseek-ai/dsh-web-app': RUNNING }) })
   const check = spawnSync(process.execPath, [DOCTOR, 'doctor', '--home', home, '--dsh-version', RUNNING], { encoding: 'utf8' })
   assert.equal(check.status, 0)
   assert.match(check.stdout, /no profile pins an official DSH package/)
@@ -133,9 +133,9 @@ test('the command runs when npm links the bin with a symlink', { skip: process.p
   // Unix npm puts a symlink in node_modules/.bin; the kernel then runs the script with
   // argv[1] naming the link while the module resolves to the file it points at. On
   // Windows npm writes a .cmd shim instead, which passes the script path directly.
-  const home = homeWith({ web: manifest({ 'ds-bot': '0.3.2', '@deepseek-ai/dsh-web-app': RUNNING }) })
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-doctor-bin-'))
-  const link = join(dir, 'ds-bot-doctor')
+  const home = homeWith({ web: manifest({ 'anbot': '0.3.2', '@deepseek-ai/dsh-web-app': RUNNING }) })
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-doctor-bin-'))
+  const link = join(dir, 'anbot-doctor')
   symlinkSync(DOCTOR, link)
   try {
     const check = spawnSync(process.execPath, [link, 'doctor', '--home', home, '--dsh-version', RUNNING], { encoding: 'utf8' })
@@ -144,7 +144,7 @@ test('the command runs when npm links the bin with a symlink', { skip: process.p
     // A linked call with no argument prints the usage instead of exiting 0 in silence.
     const usage = spawnSync(process.execPath, [link], { encoding: 'utf8' })
     assert.equal(usage.status, 2)
-    assert.match(usage.stderr, /usage: npx ds-bot doctor/)
+    assert.match(usage.stderr, /usage: npx anbot doctor/)
   } finally {
     removeHome(dir)
     removeHome(home)

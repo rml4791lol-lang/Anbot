@@ -6,7 +6,7 @@ const primitives = fileURLToPath(new URL('./ui/src/primitives.js', import.meta.u
 // The plugin's Bot views take DSH's interface primitives from one module; the window does
 // not load DSH's interface, so its own module stands in for that one.
 const ownPrimitives = {
-  name: 'ds-bot-primitives',
+  name: 'anbot-primitives',
   enforce: 'pre',
   resolveId(source, importer) {
     return source === './dsh-primitives.js' && importer?.replaceAll('\\', '/').includes('/ds-bot/src/client/') ? primitives : null

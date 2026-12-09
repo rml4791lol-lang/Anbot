@@ -178,16 +178,16 @@ class ClaudeSession {
     args.push('--permission-prompt-tool', 'stdio')
     if (mcp !== undefined) {
       args.push('--mcp-config', JSON.stringify({
-        mcpServers: { dsbot: { type: 'http', url: mcp.url, headers: { Authorization: `Bearer ${mcp.token}` } } },
+        mcpServers: { anbot: { type: 'http', url: mcp.url, headers: { Authorization: `Bearer ${mcp.token}` } } },
       }))
     }
     // Isolate keeps the user's own ~/.claude.json MCP servers and skills out of a
     // Bot's turns: without it every Bot silently gains the machine owner's tools.
     if (this.engine.engine.isolateMcp === true) args.push('--strict-mcp-config')
-    // DS Bot's own team tools need no approval, as for a model-backed Bot:
+    // Anbot's own team tools need no approval, as for a model-backed Bot:
     // toolsFor() already narrowed what this Bot may call. The read-only checkers
     // are admitted the same way, so a review never waits on a card.
-    args.push('--allowedTools', ...(mcp === undefined ? [] : ['mcp__dsbot']), ...readOnlyTools())
+    args.push('--allowedTools', ...(mcp === undefined ? [] : ['mcp__anbot']), ...readOnlyTools())
     this.resumeId = resumeId
     cwd = resolve(cwd ?? process.cwd())
     // A resumed conversation may restore a shell directory we cannot observe.
@@ -277,7 +277,7 @@ class ClaudeSession {
           else if (block.type === 'tool_use') {
             // Shells, subagents and custom tools may change cwd without reporting it.
             if (!READ_TOOLS.has(block.name)) this.cwd = undefined
-            this.emit({ type: 'activity', text: `▸ ${claudeActivity(block)}`, ...(String(block.name ?? '').startsWith('mcp__dsbot__') ? { team: true } : {}) })
+            this.emit({ type: 'activity', text: `▸ ${claudeActivity(block)}`, ...(String(block.name ?? '').startsWith('mcp__anbot__') ? { team: true } : {}) })
           }
         }
         break

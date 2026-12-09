@@ -6,7 +6,7 @@ function exclusiveLocks(): SessionLocks {
   let previous = Promise.resolve()
   return {
     request(name, { signal }, acquired) {
-      assert.equal(name, 'dsbot.link')
+      assert.equal(name, 'anbot.link')
       const next = previous.then(async () => {
         if (signal.aborted) throw new Error('aborted')
         await acquired()

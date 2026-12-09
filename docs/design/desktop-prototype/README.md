@@ -51,7 +51,7 @@ Anbot 桌面端界面的可点原型，负责人 2026-12-04 看过并确认；�
 ## 重新构建
 
 ```sh
-ANBOT_PLUGIN=<带着图鉴第一版的插件检出>/ds-bot node build.mjs
+ANBOT_PLUGIN=<带着图鉴第一版的插件检出>/anbot node build.mjs
 ```
 
 要用插件检出里的 `esbuild` 和 `react`，所以先在那个检出里装好依赖；不设 `ANBOT_PLUGIN` 时用的是本仓库的 `ds-bot/`。

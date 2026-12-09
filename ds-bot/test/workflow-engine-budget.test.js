@@ -77,11 +77,11 @@ function fakeSeams({ perChild = 60, hold = false } = {}) {
   return { subagents, sessionQuery, children }
 }
 
-// One engine with the seams it needs. `budgets` is ds-bot's service: what a start runs
+// One engine with the seams it needs. `budgets` is anbot's service: what a start runs
 // under, and the handle the engine hands back for continuing a stopped run.
-async function engine({ config = {}, budget, seams = fakeSeams(), withDsBot = true } = {}) {
+async function engine({ config = {}, budget, seams = fakeSeams(), withAnbot = true } = {}) {
   const ctx = new Context()
-  const cwd = mkdtempSync(join(tmpdir(), 'ds-bot-engine-budget-'))
+  const cwd = mkdtempSync(join(tmpdir(), 'anbot-engine-budget-'))
   const registrations = []
   const asked = []
   ctx.provide('subagents', seams.subagents)
@@ -92,8 +92,8 @@ async function engine({ config = {}, budget, seams = fakeSeams(), withDsBot = tr
     resolve: () => ({ mode: 'danger-full-access', sessionId: 'parent-session' }),
   })
   ctx.provide('workingDirectory', { ensure: async () => cwd })
-  if (withDsBot) {
-    ctx.provide('dsBotWorkflowBudget', {
+  if (withAnbot) {
+    ctx.provide('anbotWorkflowBudget', {
       forStart: (sessionId, script) => { asked.push([sessionId, script.length]); return typeof budget === 'function' ? budget(script) : budget },
       register: control => { registrations.push(control); return () => {} },
     })
@@ -135,8 +135,8 @@ test('without a budget the capability starts every subagent and says nothing', a
   }
 })
 
-test('with no ds-bot behind it the engine is at parity whatever the switch says', async (t) => {
-  const f = await engine({ config: { budget: true }, withDsBot: false })
+test('with no anbot behind it the engine is at parity whatever the switch says', async (t) => {
+  const f = await engine({ config: { budget: true }, withAnbot: false })
   t.after(f.stop)
   const run = start(f, STEPS(3))
   assert.equal((await run.result).agentsStarted, 3)
@@ -157,7 +157,7 @@ test('at the ceiling the run starts no new subagent, says so once, and waits the
   assert.equal(settled, false)
   assert.deepEqual([f.of(run, 'workflow/agent-start').length, f.of(run, 'workflow/agent-end').length, f.of(run, 'anbot-workflow/budget').length], [2, 2, 1])
   assert.deepEqual(f.of(run, 'anbot-workflow/budget')[0][2], { used: 120, limit: 100 })
-  // The budget is asked of ds-bot for the Session that starts the run and the script itself.
+  // The budget is asked of anbot for the Session that starts the run and the script itself.
   assert.deepEqual(f.asked, [['parent-session', STEPS(4).length]])
   // What is not a whole positive token count releases nothing.
   for (const release of [0, -5, 1.5, 'many', undefined]) assert.equal(f.control().continueBudget(run.id, release), false)

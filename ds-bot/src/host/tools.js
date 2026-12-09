@@ -27,7 +27,7 @@ import { BUILTIN_PACKS, install as installBuiltinPacks } from './builtin-packs.j
 export const output = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] }
 export const GROUP_REF = { type: 'string', required: true, description: 'Exact group chat name from list_bots' }
 const BLOCKING_QUESTION_TOOL = 'ask_user_question'
-// DS Bot has its own group goals; DSH's session goal still does not survive conversation parts.
+// Anbot has its own group goals; DSH's session goal still does not survive conversation parts.
 const GOAL_TOOLS = ['create_goal', 'update_goal', 'get_goal']
 // DSH's delegation tools start child agents the user cannot watch or stop, and they
 // end with the conversation part that started them; Bots hand work to other Bots.
@@ -44,7 +44,7 @@ const HIDDEN_TOOLS = HIDDEN_TOOL_GROUPS.flat()
 const HIDDEN_SECTIONS = new Set([...HIDDEN_TOOLS.map(name => `tool:${name}`), 'tool:goal', 'team:policy'])
 const GOAL_REFUSAL = 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.'
 // DSH 0.2.2's schedule tools can deliver to a new Session, which is outside the team and
-// has no Bot; a Bot's tasks deliver to its own chat, which DS Bot moves on with each part.
+// has no Bot; a Bot's tasks deliver to its own chat, which Anbot moves on with each part.
 const SCHEDULE_TARGET_TOOLS = ['schedule_create', 'schedule_edit']
 const TASK_HIDDEN_GLOBAL_TOOLS = ['browser_handoff', ...SCHEDULE_TARGET_TOOLS]
 const MAIN_ONLY_TOOLS = BUILTIN_PACKS['team-admin'].tools
@@ -81,7 +81,7 @@ const skillNamesOf = (value) => {
 }
 // The shortlist names the skills a Bot should reach for, with one line each saying when.
 const SKILLS_PARAM = {
-  description: 'At most 5 skills this Bot should reach for, each as { name, purpose }. A longer list is trimmed, not refused: DS-Bot skill capabilities keep their slots, then the most recently added. The prompt shows the names and those lines only; an empty list hides all skills, and null returns to inheriting the profile catalog.',
+  description: 'At most 5 skills this Bot should reach for, each as { name, purpose }. A longer list is trimmed, not refused: Anbot skill capabilities keep their slots, then the most recently added. The prompt shows the names and those lines only; an empty list hides all skills, and null returns to inheriting the profile catalog.',
   oneOf: [
     {
       type: 'array',
@@ -612,7 +612,7 @@ export function install(rt) {
         afterCancel: cancelledAny,
         ...(snapshot.ref ? { workRef: snapshot.ref } : {}),
         exchangeId: randomUUID(),
-      }).catch(error => rt.warn('ds-bot: silent cancel notice to %s failed: %s', target.name, error))
+      }).catch(error => rt.warn('anbot: silent cancel notice to %s failed: %s', target.name, error))
     }
   }
 
@@ -855,7 +855,7 @@ export function install(rt) {
       const answer = (outcome) => {
         if (outcome.status === 'replay') return outcome.receipt
         if (outcome.status === 'conflict') refuse(`Not sent: request_id "${name}" was already used for a different request. A request_id names one request; send this one under a new name.`)
-        if (outcome.status === 'uncertain') refuse(`Not sent again: the outcome of request_id "${name}" is not known (the delivery failed, or DS Bot restarted while it was in flight), so it was not sent again. Check whether ${target.name} got it before sending it under a new name.`)
+        if (outcome.status === 'uncertain') refuse(`Not sent again: the outcome of request_id "${name}" is not known (the delivery failed, or Anbot restarted while it was in flight), so it was not sent again. Check whether ${target.name} got it before sending it under a new name.`)
         if (outcome.status === 'expired') return `Nothing was sent again: request_id "${name}" was admitted before, but its receipt is no longer kept, so only the fact that it was sent is left. Send the work under a new request_id if it must be done again.`
         if (outcome.status === 'readonly') refuse(`Not sent: this window cannot save the Bot team, so it cannot record the request_id "${name}". Send it from the window that owns the team, or leave the request_id out.`)
         return outcome.receipt
@@ -1272,7 +1272,7 @@ export function install(rt) {
       instructions: { type: 'string', description: 'What this Bot is responsible for and how it should work. With a library preset the entry\'s instructions are used when this is left out.' },
       preset: { type: 'string', description: 'Library entry id from list_professional_bots. Make the Bot from that entry; no user question is needed for it.' },
       brief: { type: 'string', description: 'Why the user wants it, passed to the new Bot as its first context' },
-      model: { type: 'string', description: 'Model the Bot runs on, as provider/model or a model id. Only when the user names one; otherwise the team default model from DS Bot settings, or the model you run on.' },
+      model: { type: 'string', description: 'Model the Bot runs on, as provider/model or a model id. Only when the user names one; otherwise the team default model from Anbot settings, or the model you run on.' },
       effort: { type: 'string', description: 'Thinking level for the model, as list_bot_models shows it. Only when the user names one.' },
       work_dir: WORK_DIR_PARAM,
       section: SECTION_PARAM,
@@ -1332,7 +1332,7 @@ export function install(rt) {
       instructions: { type: 'string', description: 'Replacement instructions' },
       color: { type: 'string', description: `One of ${[...COLORS, ...EXTRA_COLORS].join(', ')}` },
       avatar: { ...AVATAR_PARAM, description: `${AVATAR_PARAM.description} An empty string removes the photo and shows the Bot's character again.` },
-      model: { type: 'string', description: 'Move the Bot to another model, as provider/model or a model id. It stays on what it runs on: only the user moves a Bot between DS Bot models and a local agent CLI, or between two CLIs, in its settings.' },
+      model: { type: 'string', description: 'Move the Bot to another model, as provider/model or a model id. It stays on what it runs on: only the user moves a Bot between Anbot models and a local agent CLI, or between two CLIs, in its settings.' },
       effort: { type: 'string', description: 'Thinking level for the Bot\'s model, as list_bot_models shows; an empty string returns to the model\'s default' },
       work_dir: { ...WORK_DIR_PARAM, description: `${WORK_DIR_PARAM.description}; an empty string returns it to the team workspace` },
       extra_dirs: EXTRA_DIRS_PARAM,
@@ -1514,7 +1514,7 @@ export function install(rt) {
         try {
           await writeRebuildList(target, { path, approvedAt: new Date().toISOString() })
         } catch (error) {
-          rt.warn('ds-bot: the rebuild list %s was not updated after the approval: %s', path, error?.message ?? error)
+          rt.warn('anbot: the rebuild list %s was not updated after the approval: %s', path, error?.message ?? error)
           approvedNote = ' The rebuild list could not be updated with approvedAt after the approval.'
         }
       }
@@ -2082,13 +2082,13 @@ export function install(rt) {
   }))
 
   // Scoped per Bot session, not global: another plugin's global show_view serves
-  // the sessions ds-bot does not own, while this one shadows it inside them.
+  // the sessions anbot does not own, while this one shadows it inside them.
   rt.teamTools.push(defineTool({
     name: 'show_view',
     description: `${showViewDescription({ where: 'your own chat or an IM-origin group' })} IM forms and multi-select views show instructions for replying with !card <code> and typed values. Group replies must mention the Bot. Bare codes never answer cards.`,
     parameters: {
       ...showViewParameters,
-      report_issue: { type: 'string', description: 'Only for DS Bot issue approval: use the exact arguments from prepare_ds_bot_issue' },
+      report_issue: { type: 'string', description: 'Only for Anbot issue approval: use the exact arguments from prepare_anbot_issue' },
     },
     output,
     async execute(args, exec) {
@@ -2109,7 +2109,7 @@ export function install(rt) {
       if (!checked.interactive && args.await_reply === true) return 'This view has nothing to submit; call show_view with await_reply: false.'
       if (checked.interactive && args.await_reply === false) return 'This view has controls to submit, so it waits for the user\'s answer; call show_view without await_reply: false.'
       const issueDraft = args.report_issue === undefined ? undefined : rt.claimIssueDraft?.(id, args.report_issue, checked)
-      if (args.report_issue !== undefined && issueDraft === undefined) return 'This draft changed or expired. Call prepare_ds_bot_issue again and use its exact arguments.'
+      if (args.report_issue !== undefined && issueDraft === undefined) return 'This draft changed or expired. Call prepare_anbot_issue again and use its exact arguments.'
       const awaitReply = args.await_reply ?? checked.interactive
       if (!awaitReply) {
         if (owner !== undefined) {
@@ -2140,7 +2140,7 @@ export function install(rt) {
 
   // The team tools live in each Session's own scope, never in the global layer:
   // a Bot's chat and a member's group Session get all of them, a group's own
-  // Session gets only its relay, and a Session ds-bot does not own gets none —
+  // Session gets only its relay, and a Session anbot does not own gets none —
   // so they never appear in a plain dsh conversation, and another plugin's
   // same-named global tool can neither collide with them at boot nor shadow
   // them inside these Sessions. What is scoped onto a Session is kept by its
@@ -2264,7 +2264,7 @@ export function install(rt) {
       try {
         dispose()
       } catch (error) {
-        rt.warn('ds-bot: a scoped tool of %s was not removed: %s', id, error)
+        rt.warn('anbot: a scoped tool of %s was not removed: %s', id, error)
       }
     }
   }
@@ -2291,7 +2291,7 @@ export function install(rt) {
       if (!seen.has(id) && held.agent !== undefined) hideBotUnusedTools(held.agent)
     }
   }
-  ctx.effect(() => () => { for (const id of scoped.keys()) unscope(id) }, 'ds-bot: scoped team tools')
+  ctx.effect(() => () => { for (const id of scoped.keys()) unscope(id) }, 'anbot: scoped team tools')
 
   const retryBotTools = (agent, held) => {
     if (held.retryTimer !== undefined || (held.retries ?? 0) >= 5) return
@@ -2374,7 +2374,7 @@ export function install(rt) {
           if (/already registered/i.test(String(error?.message ?? error))) continue
           if (held.missed?.has(def.name) === true) continue
           ;(held.missed ??= new Set()).add(def.name)
-          rt.warn('ds-bot: team tool %s not added to %s: %s', def.name, id, error)
+          rt.warn('anbot: team tool %s not added to %s: %s', def.name, id, error)
         }
       }
       if ([...rt.teamTools, ...(localBot ? (rt.localAgentTools ?? []) : [])].some(def => (!relayOnly || relayTools.has(def.name)) && (relayOnly || !hiddenScoped.has(def.name)) && !scopedDenied.has(def.name) && !held.added?.has(def.name))) {
@@ -2388,7 +2388,7 @@ export function install(rt) {
     if (typeof agent.ctx?.tools?.register !== 'function') {
       if (!registerless.has(agent)) {
         registerless.add(agent)
-        rt.warn('ds-bot: %s needs the team tools but its Agent cannot register them yet', id)
+        rt.warn('anbot: %s needs the team tools but its Agent cannot register them yet', id)
       }
       retryBotTools(agent, held)
       return
@@ -2428,7 +2428,7 @@ export function install(rt) {
     // A scope made outside creation never reached a collected tool list; the
     // assemble adds the pending names to the step's list once, then clears them.
     for (const name of registered) held.unlisted.add(name)
-    if (failed.length > 0) rt.warn('ds-bot: team tools not served to %s: %s', id, failed.join('; '))
+    if (failed.length > 0) rt.warn('anbot: team tools not served to %s: %s', id, failed.join('; '))
     if (failed.length > 0) retryBotTools(agent, held)
     else {
       clearTimeout(held.retryTimer)
@@ -2474,7 +2474,7 @@ export function install(rt) {
         try {
           dispose()
         } catch (error) {
-          rt.warn('ds-bot: a scoped tool %s of %s was not removed: %s', name, id, error)
+          rt.warn('anbot: a scoped tool %s of %s was not removed: %s', name, id, error)
         }
       }
       held.toolLifts?.delete(name)
@@ -2667,10 +2667,10 @@ export function install(rt) {
   const reapplyToolMasks = () => {
     for (const held of scoped.values()) {
       if (held.agent === undefined) continue
-      try { rt.refreshShellShadows?.(held.agent) } catch (error) { rt.warn('ds-bot: shell shadow refresh failed: %s', error) }
-      try { maskTaskGlobalTools(held.agent, held) } catch (error) { rt.warn('ds-bot: task tool mask failed: %s', error) }
-      try { maskConnectorTools(held.agent, held) } catch (error) { rt.warn('ds-bot: connector mask failed: %s', error) }
-      try { maskPluginTools(held.agent, held) } catch (error) { rt.warn('ds-bot: plugin mask failed: %s', error) }
+      try { rt.refreshShellShadows?.(held.agent) } catch (error) { rt.warn('anbot: shell shadow refresh failed: %s', error) }
+      try { maskTaskGlobalTools(held.agent, held) } catch (error) { rt.warn('anbot: task tool mask failed: %s', error) }
+      try { maskConnectorTools(held.agent, held) } catch (error) { rt.warn('anbot: connector mask failed: %s', error) }
+      try { maskPluginTools(held.agent, held) } catch (error) { rt.warn('anbot: plugin mask failed: %s', error) }
     }
   }
 
@@ -2733,7 +2733,7 @@ export function install(rt) {
     maskPluginTools(agent, held)
   }
   ctx.on('tools/change', () => reapplyToolMasks())
-  // A new Bot, part, or group Session gets its Agent before ds-bot records it, so the
+  // A new Bot, part, or group Session gets its Agent before anbot records it, so the
   // recording path resolves it again once the session is known as a Bot's; meanwhile
   // the guard refuses the question and delegation tools in any Bot Session, and a
   // goal made there is blocked.
@@ -2770,7 +2770,7 @@ export function install(rt) {
       // names just registered will already be in it; nothing stays pending.
       scoped.get(agent?.session?.id)?.unlisted?.clear()
     } catch (error) {
-      rt.warn('ds-bot: hiding %s on agent/created failed: %s', HIDDEN_TOOLS.join(', '), error)
+      rt.warn('anbot: hiding %s on agent/created failed: %s', HIDDEN_TOOLS.join(', '), error)
     }
   })
 
@@ -2811,7 +2811,7 @@ export function install(rt) {
       await rt.load()
       hideBotUnusedTools(agent)
     } catch (error) {
-      rt.warn('ds-bot: scoping the tools of %s failed: %s', id, error)
+      rt.warn('anbot: scoping the tools of %s failed: %s', id, error)
     }
     let assembled = await next()
     const held = scoped.get(id)
@@ -2843,7 +2843,7 @@ export function install(rt) {
             }
             if (changed) assembled = { ...assembled, tools }
           } catch (error) {
-            rt.warn('ds-bot: listing the scoped tools of %s failed: %s', id, error)
+            rt.warn('anbot: listing the scoped tools of %s failed: %s', id, error)
           }
         }
       }
@@ -2879,7 +2879,7 @@ export function install(rt) {
   const attachGoals = (sub) => {
     const own = sub.goals
     goals = own
-    sub.effect(() => () => { if (goals === own) goals = null }, 'ds-bot: goal service')
+    sub.effect(() => () => { if (goals === own) goals = null }, 'anbot: goal service')
   }
   if (typeof ctx.inject === 'function') ctx.inject(['goals'], attachGoals)
   else if (ctx.get?.('goals') !== undefined) attachGoals({ goals: ctx.get('goals'), effect: (execute, label) => ctx.effect(execute, label) })
@@ -2892,7 +2892,7 @@ export function install(rt) {
       if (goal?.phase !== 'active') return
       service.block(agent, { id: goal.id, revision: goal.revision }, { code: 'not-supported', message: GOAL_REFUSAL })
     } catch (error) {
-      rt.warn('ds-bot: blocking the goal in %s failed: %s', sessionId, error)
+      rt.warn('anbot: blocking the goal in %s failed: %s', sessionId, error)
     }
   }
   ctx.on('session/event', (session, event) => {
@@ -2967,7 +2967,7 @@ export function install(rt) {
       try {
         const item = await rt.capabilitySave(args, { botId: self })
         const approval = item.kind === 'mcp' && item.transport === 'stdio' && !item.approved
-          ? ' The user must allow this MCP server in DS Bot settings before it can work.'
+          ? ' The user must allow this MCP server in Anbot settings before it can work.'
           : ''
         return `Saved ${item.name}. Bots with it attached use the change from their next message.${approval}`
       } catch (error) { return error.message }
@@ -3010,7 +3010,7 @@ export function install(rt) {
             : attached ? [attached] : []
           const approvals = members
             .filter(item => item.kind === 'mcp' && item.transport === 'stdio' && item.approved !== true)
-            .map(item => ` The user must allow ${item.name} in DS Bot settings before it can work.`)
+            .map(item => ` The user must allow ${item.name} in Anbot settings before it can work.`)
             .join('')
           return `${verb} ${args.name} ${args.bot ? `to ${result.bot}` : 'to yourself'}. Changes apply from ${result.bot}'s next message.${endpoint === 'attach' ? approvals : ''}`
         } catch (error) { return error.message }

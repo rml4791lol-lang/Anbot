@@ -55,12 +55,12 @@ const downloadAttachments = async (d, env, signal) => {
       const response = await env.fetch(url, { signal: mediaSignal(signal) })
       if (!response.ok) {
         await discardBody(response)
-        env.log?.warn?.('ds-bot im: qq attachment download answered %s', response.status)
+        env.log?.warn?.('anbot im: qq attachment download answered %s', response.status)
         continue
       }
       const got = await readCappedBytes(response, limit)
       if (got.overLimit) {
-        env.log?.warn?.('ds-bot im: qq attachment over %d byte cap, skipped', limit)
+        env.log?.warn?.('anbot im: qq attachment over %d byte cap, skipped', limit)
         continue
       }
       if (got.bytes === undefined || got.bytes.length === 0) continue
@@ -71,7 +71,7 @@ const downloadAttachments = async (d, env, signal) => {
         files.push({ name: String(item.filename || 'file'), data: got.bytes })
       }
     } catch (error) {
-      if (!signal?.aborted) env.log?.warn?.('ds-bot im: qq attachment download failed: %s', error?.message ?? error)
+      if (!signal?.aborted) env.log?.warn?.('anbot im: qq attachment download failed: %s', error?.message ?? error)
     }
   }
   return { images, files }
@@ -198,7 +198,7 @@ export default {
           refreshAttempt = 0
         } catch (error) {
           if (stopped || terminal) return
-          env.log?.warn?.('ds-bot im: qq token refresh failed: %s', error?.message ?? error)
+          env.log?.warn?.('anbot im: qq token refresh failed: %s', error?.message ?? error)
           if (error?.permanent === true) {
             terminal = true
             clearTimeout(refreshTimer)
@@ -314,7 +314,7 @@ export default {
           scheduleHeartbeat(Number(packet.d?.heartbeat_interval) || 40_000)
           send(resume && sessionId
             ? { op: 6, d: { token: `QQBot ${token}`, session_id: sessionId, seq: sequence ?? null } }
-            : { op: 2, d: { token: `QQBot ${token}`, intents: INTENTS, shard: [0, 1], properties: { os: process.platform, browser: 'ds-bot', device: 'ds-bot' } } })
+            : { op: 2, d: { token: `QQBot ${token}`, intents: INTENTS, shard: [0, 1], properties: { os: process.platform, browser: 'anbot', device: 'anbot' } } })
           return
         }
         if (packet.op === 11) { heartbeatAcked = true; return }
@@ -327,7 +327,7 @@ export default {
         }
         if (packet.op === 0) {
           if (packet.t === 'READY' || packet.t === 'RESUMED') authenticated = true
-          void onDispatch(packet).catch(error => env.log?.warn?.('ds-bot im: qq event failed: %s', error?.message ?? error))
+          void onDispatch(packet).catch(error => env.log?.warn?.('anbot im: qq event failed: %s', error?.message ?? error))
         }
       })
       next.addEventListener('close', (event) => {

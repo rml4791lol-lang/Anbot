@@ -9,7 +9,7 @@ groupmod -o -g "$PGID" node
 usermod -o -u "$PUID" node
 
 # First start: seed the data volume with the template home built into the image
-# (a web profile that already has ds-bot installed).
+# (a web profile that already has anbot installed).
 if [ ! -d /data/profiles/web ]; then
   mkdir -p /data
   cp -a /opt/dsh-template/. /data/
@@ -25,11 +25,11 @@ if [ -f "$PROFILE/package.json.release" ]; then
   else
     rm -f "$PROFILE/pnpm-lock.yaml"
   fi
-  rm -rf "$PROFILE/node_modules/ds-bot"
-  if [ -d "$PROFILE/ds-bot.release" ]; then
-    mv "$PROFILE/ds-bot.release" "$PROFILE/node_modules/ds-bot"
+  rm -rf "$PROFILE/node_modules/anbot"
+  if [ -d "$PROFILE/anbot.release" ]; then
+    mv "$PROFILE/anbot.release" "$PROFILE/node_modules/anbot"
   else
-    cp -a /opt/dsh-template/profiles/web/node_modules/ds-bot "$PROFILE/node_modules/ds-bot"
+    cp -a /opt/dsh-template/profiles/web/node_modules/anbot "$PROFILE/node_modules/anbot"
   fi
   rm -f "$PROFILE/package.json.release" "$PROFILE/pnpm-lock.yaml.release"
 fi

@@ -197,7 +197,7 @@ test('checkAndroidUpdate falls back to releases/latest on API rate limit and sup
   }
   const fromMirror = await checkAndroidUpdate({
     currentVersion: '0.3.10',
-    customMirror: 'https://cn.mirror.test/ds-bot',
+    customMirror: 'https://cn.mirror.test/anbot',
     fetch: mirrorOnlyFetch,
   })
   assert.equal(fromMirror.status, 'available')

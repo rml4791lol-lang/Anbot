@@ -55,7 +55,7 @@ async function fixture(t, { app = true, previous, status = { state: 'connected',
     if (method === 'chatgpt:models') { if (modelError) throw new Error('Models unavailable'); return models }
     throw new Error('Unexpected request')
   }
-  installChatGPT(rt, { env: app ? { DS_BOT_APP: '1' } : {}, ipc, request })
+  installChatGPT(rt, { env: app ? { ANBOT_APP: '1' } : {}, ipc, request })
   const start = async () => {
     for (const effect of effects.splice(0)) { const dispose = effect(); if (dispose) disposers.push(dispose) }
     await new Promise(resolve => setImmediate(resolve))
@@ -150,12 +150,12 @@ test('IPC requests correlate replies and use fixed errors rather than remote dia
   const ipc = new EventEmitter()
   ipc.send = (message, callback) => {
     callback()
-    ipc.emit('message', { type: 'ds-bot:chatgpt-response', id: 'other', result: 'wrong' })
-    ipc.emit('message', { type: 'ds-bot:chatgpt-response', id: message.id, result: { state: 'connected' } })
+    ipc.emit('message', { type: 'anbot:chatgpt-response', id: 'other', result: 'wrong' })
+    ipc.emit('message', { type: 'anbot:chatgpt-response', id: message.id, result: { state: 'connected' } })
   }
   assert.deepEqual(await appChatGPTRequest('chatgpt:status', undefined, ipc), { state: 'connected' })
   assert.equal(ipc.listenerCount('message'), 0)
-  ipc.send = message => ipc.emit('message', { type: 'ds-bot:chatgpt-response', id: message.id, error: { state: 'needs-sign-in', message: 'synthetic-secret' } })
+  ipc.send = message => ipc.emit('message', { type: 'anbot:chatgpt-response', id: message.id, error: { state: 'needs-sign-in', message: 'synthetic-secret' } })
   await assert.rejects(appChatGPTRequest('chatgpt:sign-in', {}, ipc), error => error.state === 'needs-sign-in' && !error.message.includes('synthetic-secret'))
   ipc.send = () => { throw new Error('synthetic-secret') }
   await assert.rejects(appChatGPTRequest('chatgpt:status', {}, ipc), /Check the connection status/)

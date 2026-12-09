@@ -14,12 +14,12 @@ import { hold, state as hostState } from './helpers/fake-host-process.mjs'
 import { handOff, messageBoxes, startAct, startState, startWindows, waitFor, window } from './helpers/app-harness.mjs'
 import { installHooks } from './helpers/register.mjs'
 
-const home = mkdtempSync(join(tmpdir(), 'ds-bot-import-home-'))
+const home = mkdtempSync(join(tmpdir(), 'anbot-import-home-'))
 process.env.HOME = home
 process.env.USERPROFILE = home
 process.env.DSH_HOME = join(home, 'dsh')
-delete process.env.DS_BOT_HOME
-delete process.env.DS_BOT_WORKSPACE
+delete process.env.ANBOT_HOME
+delete process.env.ANBOT_WORKSPACE
 
 const write = (path, text) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text) }
 const dsh = process.env.DSH_HOME
@@ -31,7 +31,7 @@ write(join(dsh, 'bot', 'workspace', 'node_modules', 'x', 'index.js'), 'regenerab
 
 await installHooks()
 
-const cards = () => startWindows()[0].webContents.sent.filter(([channel, snapshot]) => channel === 'ds-bot:start-state' && snapshot.card).map(([, snapshot]) => snapshot.card)
+const cards = () => startWindows()[0].webContents.sent.filter(([channel, snapshot]) => channel === 'anbot:start-state' && snapshot.card).map(([, snapshot]) => snapshot.card)
 
 test('the first start offers the DSH team on the import card, copies it on cards and starts on it', async () => {
   mkdirSync(paths.userData, { recursive: true })
@@ -53,7 +53,7 @@ test('the first start offers the DSH team on the import card, copies it on cards
   // 「不复制可以重新生成的文件夹」, ticked on the card.
   const start = startWindows()[0]
   start.webContents.mainFrame.url = start.url
-  state.ipc.get('ds-bot:start-act')({ sender: start.webContents, senderFrame: start.webContents.mainFrame }, 'importOption', { option: 'regen', value: true })
+  state.ipc.get('anbot:start-act')({ sender: start.webContents, senderFrame: start.webContents.mainFrame }, 'importOption', { option: 'regen', value: true })
   await waitFor(() => startState().card.options.regen === true, 'tick the option on the card')
   await startAct('answer', 'copy')
   await waitFor(() => existsSync(join(home, '.anbot', 'bot', 'imported.json')), 'copy the team')
@@ -69,9 +69,9 @@ test('the first start offers the DSH team on the import card, copies it on cards
   assert.equal(hostState.starts, 3, 'the warm engine, the chats\' check and the team\'s engine')
   // On Linux the check's Host runs from the runtime folder, as the team's does.
   const runtime = fileURLToPath(new URL('../build/runtime', import.meta.url))
-  const check = hostState.envs.find(env => env.DS_BOT_CHECK)
-  assert.equal(check.DS_BOT_RUNTIME_DIR, runtime)
-  assert.equal(hostExecutable(check.DS_BOT_RUNTIME_DIR, 'linux'), join(runtime, 'primary-runtime', 'dependencies', 'node', 'bin', 'node'))
+  const check = hostState.envs.find(env => env.ANBOT_CHECK)
+  assert.equal(check.ANBOT_RUNTIME_DIR, runtime)
+  assert.equal(hostExecutable(check.ANBOT_RUNTIME_DIR, 'linux'), join(runtime, 'primary-runtime', 'dependencies', 'node', 'bin', 'node'))
   await handOff()
   app.quit()
   await waitFor(() => state.tray?.destroyed === true, 'end the app')

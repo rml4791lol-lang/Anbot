@@ -13,7 +13,7 @@ before(async () => { await startApp({ firstRun: true }) })
 
 after(() => { app.emit('will-quit') })
 
-const isStart = win => (win.options.webPreferences?.additionalArguments ?? []).some(arg => arg.startsWith('--ds-bot-start='))
+const isStart = win => (win.options.webPreferences?.additionalArguments ?? []).some(arg => arg.startsWith('--anbot-start='))
 
 test('a quit while the first run is up ends the app', async () => {
   await waitFor(() => state.windows.some(isStart), 'the start window')

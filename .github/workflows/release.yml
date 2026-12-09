@@ -5,10 +5,10 @@ name: Release
 #
 # The repository is public. GitHub Release assets and the releases API can be read anonymously,
 # so in-app update checks read them directly. ANBOT_UPDATE_URL (or the compatible
-# DS_BOT_UPDATE_URL) is only used as a mirror or a self-hosted feed.
+# ANBOT_UPDATE_URL) is only used as a mirror or a self-hosted feed.
 #
 # The release tag must be v<version in app/package.json>, and app/package.json must match the
-# bundled ds-bot plugin version. Publish with "Set as latest release" off. The final job marks it
+# bundled anbot plugin version. Publish with "Set as latest release" off. The final job marks it
 # Latest only after the Windows, macOS and Android assets, notes, and SHA256SUMS.txt are attached.
 # v0.0.1 ships no Linux package: Linux builds from source until a later release adds it.
 
@@ -120,7 +120,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Anbot-plugin
-          path: ds-bot/ds-bot-*.tgz
+          path: ds-bot/anbot-*.tgz
           retention-days: 7
           if-no-files-found: error
           compression-level: 0
@@ -389,7 +389,7 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-            export DSBOT_ANDROID_KEYSTORE="$RUNNER_TEMP/upload.jks" DSBOT_ANDROID_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" DSBOT_ANDROID_KEY_ALIAS="$KEY_ALIAS"
+            export ANBOT_ANDROID_KEYSTORE="$RUNNER_TEMP/upload.jks" ANBOT_ANDROID_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" ANBOT_ANDROID_KEY_ALIAS="$KEY_ALIAS"
           elif [ "$GITHUB_EVENT_NAME" = release ]; then
             echo "::error::The ANDROID_KEYSTORE_BASE64 secret is missing, so the APK cannot be signed for release."
             exit 1

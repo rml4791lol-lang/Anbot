@@ -72,9 +72,9 @@ Availability depends on your catalog: a skill shortlist hides profile skills it 
 - `anbot-workflow-authoring` — write or revise a workflow script or saved definition.
 - `anbot-code-review`, `anbot-debugging`, `anbot-ui-review`, `anbot-assets` — review, reproduce and repair, interface checks, and Anbot visual assets.
 - `goal-grill` — align an open requirement before writing a group Goal.
-- `report-ds-bot-issue` — prepare a redacted Anbot issue draft for the user to approve.
-- `ds-bot-manual` — how Anbot works, what it can do, how to use or set it up.
-- `ds-bot-maintenance`, `ds-bot-plugin-dev` — inspect or repair Anbot, and build or attach plugins, MCP servers and skills.
+- `report-anbot-issue` — prepare a redacted Anbot issue draft for the user to approve.
+- `anbot-manual` — how Anbot works, what it can do, how to use or set it up.
+- `anbot-maintenance`, `anbot-plugin-dev` — inspect or repair Anbot, and build or attach plugins, MCP servers and skills.
 - `office`, `office-tools` — read and edit Office files.
 
 ## How to read the snapshot below

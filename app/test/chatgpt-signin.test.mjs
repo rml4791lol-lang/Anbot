@@ -45,7 +45,7 @@ test('state changes are published without credentials, including sign-in and sig
 })
 
 async function fixture(t, options = {}) {
-  const userData = await fs.mkdtemp(join(tmpdir(), 'ds-bot-chatgpt-'))
+  const userData = await fs.mkdtemp(join(tmpdir(), 'anbot-chatgpt-'))
   const forms = []
   const requests = []
   let authorization
@@ -119,7 +119,7 @@ test('first registration persists encrypted credentials, PKCE, account, scopes a
   await f.login()
   const params = f.authorization.searchParams
   assert.equal(params.get('client_id'), 'dynamic_agent_client')
-  assert.equal(params.get('agent_name_hint'), 'DS Bot')
+  assert.equal(params.get('agent_name_hint'), 'Anbot')
   assert.equal(params.get('resource'), 'https://api.openai.com/v1')
   assert.equal(params.get('scope'), scope)
   assert.equal(params.get('code_challenge_method'), 'S256')
@@ -422,7 +422,7 @@ const sampleRecord = {
 }
 
 test('boot construction never reads or decrypts the stored sign-in record', async t => {
-  const userData = await fs.mkdtemp(join(tmpdir(), 'ds-bot-lazy-'))
+  const userData = await fs.mkdtemp(join(tmpdir(), 'anbot-lazy-'))
   t.after(() => fs.rm(userData, { recursive: true, force: true }))
   const store = createChatGPTStore({ userData, safeStorage, platform: 'darwin' })
   await store.write(sampleRecord)
@@ -453,7 +453,7 @@ test('boot construction never reads or decrypts the stored sign-in record', asyn
 })
 
 test('a denied or failing secure storage degrades without throwing at boot', async t => {
-  const userData = await fs.mkdtemp(join(tmpdir(), 'ds-bot-lazy-denied-'))
+  const userData = await fs.mkdtemp(join(tmpdir(), 'anbot-lazy-denied-'))
   t.after(() => fs.rm(userData, { recursive: true, force: true }))
   await fs.writeFile(join(userData, 'chatgpt-signin.enc'), safeStorage.encryptString(JSON.stringify(sampleRecord)))
   const availability = []
@@ -478,7 +478,7 @@ test('a denied or failing secure storage degrades without throwing at boot', asy
 })
 
 test('an absent record stays signed-out and touches no decryption key', async t => {
-  const userData = await fs.mkdtemp(join(tmpdir(), 'ds-bot-lazy-empty-'))
+  const userData = await fs.mkdtemp(join(tmpdir(), 'anbot-lazy-empty-'))
   t.after(() => fs.rm(userData, { recursive: true, force: true }))
   const decrypts = []
   const availability = []

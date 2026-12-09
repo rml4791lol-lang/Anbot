@@ -2,7 +2,7 @@
 
 - 日期：2026-10-08 建立，后续持续更新
 - 相关：[浏览器插件](2026-10-21-browser-plugins.md) · [连接器](2026-11-04-connectors.md) · [搜索来源摘要](2026-11-14-search-summaries.md) · [密钥的静态加密](2026-11-12-encrypted-secrets.md)
-- 代码：`ds-bot/src/host/browser.js`、`src/client/bot-browsers.js`、`app/src/bot-browser.mjs`、`app/src/bot-views.mjs`、`src/client/read-page.js`、`ds-bot/web-search.js`、`src/host/secrets.js`
+- 代码：`ds-bot/src/host/browser.js`、`src/client/bot-browsers.js`、`app/src/bot-browser.mjs`、`app/src/bot-views.mjs`、`src/client/read-page.js`、`anbot/web-search.js`、`src/host/secrets.js`
 
 ## 为什么
 
@@ -25,7 +25,7 @@ Bot 替用户在网上查资料或调用外部服务时，面对同一个核心�
 
 ### 联网搜索（`auto` 提供方）
 
-- `ds-bot/web-search.js` 独立于 Bot 团队代码，普通 DSH 会话也可使用。
+- `anbot/web-search.js` 独立于 Bot 团队代码，普通 DSH 会话也可使用。
 - 搜索顺序：优先尝试发起会话自身模型路由的原生搜索与同源官方 Search API（详见[搜索来源摘要](2026-11-14-search-summaries.md)），**绝不借用另一条路由的 Key**；不可用时回退至无 Key 公开结果页解析；均失败则报错并提示模型不要编造链接。
 
 ### 密钥

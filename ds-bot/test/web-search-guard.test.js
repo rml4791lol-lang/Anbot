@@ -68,7 +68,7 @@ test('the notice provider delegates to another usable registered search provider
   assert.deepEqual(found.sources, sources)
 })
 
-test('a selection the ds-bot patch does not own is left untouched', async t => {
+test('a selection the anbot patch does not own is left untouched', async t => {
   const ctx = new Context()
   await ctx.plugin(WebRuntime, { searchProvider: 'deepseek-official' })
   t.after(async () => ctx.fiber.dispose())
@@ -133,7 +133,7 @@ test('createRuntime installs the web-search guard with the other Bot modules', (
     config: { searchProvider: { get: () => 'auto' } },
   }
   const ctx = fakeContext({ services: { web } })
-  createRuntime(ctx, { home: mkdtempSync(join(tmpdir(), 'ds-bot-web-search-guard-')) })
+  createRuntime(ctx, { home: mkdtempSync(join(tmpdir(), 'anbot-web-search-guard-')) })
 
   const parked = web.searchProviders.get('auto')
   assert.ok(parked)

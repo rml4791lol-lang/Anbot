@@ -1,6 +1,6 @@
 // The Host: the shell runs this file in plain Node on Linux and Electron's Node mode elsewhere.
-// It boots the app's own `ds-bot` profile
-// on a loopback port and reports the launch URL over IPC. With DS_BOT_CHECK, the path of a JSON list
+// It boots the app's own `anbot` profile
+// on a loopback port and reports the launch URL over IPC. With ANBOT_CHECK, the path of a JSON list
 // of Session ids, it boots the first-run check's profile instead and reports which of them it cannot read.
 // Follows DeepSeek Harness apps/desktop-host/src/index.ts (MIT); see NOTICE.
 import { readFileSync } from 'node:fs'
@@ -23,18 +23,18 @@ const send = (message) => new Promise((resolve, reject) => {
 
 async function main() {
   const pnpm = process.argv[2]
-  const check = process.env.DS_BOT_CHECK || undefined
+  const check = process.env.ANBOT_CHECK || undefined
   const profile = check === undefined ? loadAppProfile() : loadCheckProfile()
   reportSkippedBundles('dsh', profile)
   // The Office payload is the app's own, for the team profile; the first-run check reads
   // chats without it.
   const office = check === undefined ? reconcileOfficeRuntime(profile) : { patchFiles: [] }
-  // ds-bot reads the payload's Node for the Office commands it runs itself.
-  if (office.node !== undefined) process.env.DS_BOT_OFFICE_NODE = office.node
-  // ds-bot's plugin runtime reuses the bundled pnpm for npm-packaged MCP presets
+  // anbot reads the payload's Node for the Office commands it runs itself.
+  if (office.node !== undefined) process.env.ANBOT_OFFICE_NODE = office.node
+  // anbot's plugin runtime reuses the bundled pnpm for npm-packaged MCP presets
   // when neither npx nor pnpm is installed on the user's PATH.
   if (pnpm !== undefined) {
-    process.env.DS_BOT_PACKAGE_MANAGER = JSON.stringify({
+    process.env.ANBOT_PACKAGE_MANAGER = JSON.stringify({
       command: process.execPath,
       args: ['--expose-internals', pnpm],
       env: { ELECTRON_RUN_AS_NODE: '1' },
@@ -47,7 +47,7 @@ async function main() {
     // The second argument mounts Anbot's Workflow engine row; #67's engine half owns the
     // plugin, so the app turns it on here rather than relying on the overlay's default.
     patchFiles: check === undefined ? [...writeAppPatch(profile), ...reconcileSearchSelector(profile), ...reconcileGoal(profile, true), ...office.patchFiles] : [],
-    args: ['--no-open', '--port', process.env.DS_BOT_PORT || '0'],
+    args: ['--no-open', '--port', process.env.ANBOT_PORT || '0'],
     ...(pnpm === undefined ? {} : {
       packageManager: { command: process.execPath, args: ['--expose-internals', pnpm], env: { ELECTRON_RUN_AS_NODE: '1' } },
     }),
@@ -72,7 +72,7 @@ async function main() {
   const [webServer, connection] = [ctx.get('webServer'), ctx.get('connection')]
   // A profile patch can turn these rows off; then the window has nothing to talk to.
   if (webServer === undefined || connection === undefined) throw new Error(`The profile in ${profile.dir} does not start the engine's web server and connection`)
-  // ds-bot waits on these before it registers its API. A Session-store failure
+  // anbot waits on these before it registers its API. A Session-store failure
   // must reach the shell's error box here, not read as an endless
   // "Setting up your Main Bot…" in a window that looks ready (#516). The Host
   // process attaches the engine log tail — the real cause — to this message.

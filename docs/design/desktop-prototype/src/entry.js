@@ -35,7 +35,7 @@ const locale = {
   addLanguage: () => () => {},
 }
 installLocale(locale)
-locale.register('ds-bot', 'zh', { ...PROTO_TEXT.zh, ...WORKBENCH_TEXT.zh, ...TOOLS_TEXT.zh, ...PAGES_TEXT.zh })
+locale.register('anbot', 'zh', { ...PROTO_TEXT.zh, ...WORKBENCH_TEXT.zh, ...TOOLS_TEXT.zh, ...PAGES_TEXT.zh })
 
 // The app's own theme, as the plugin installs it: the DeepSeek theme, in the look's mode.
 installStyles(themeCss(allThemes().deepseek), 'theme')

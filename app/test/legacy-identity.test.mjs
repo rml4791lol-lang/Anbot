@@ -63,9 +63,9 @@ test('DS Bot wins when both earlier shell directories exist', () => {
   const f = fixture()
   const dsBot = join(f.appData, 'DS Bot')
   const deepSeek = join(f.appData, 'DeepSeek Bot')
-  const result = configureIdentity(f.app, { env: {}, platform: 'linux', mkdir: () => {}, exists: path => [dsBot, deepSeek].includes(path) })
+  const result = configureIdentity(f.app, { env: {}, platform: 'linux', mkdir: () => {}, exists: path => [anbot, deepSeek].includes(path) })
   assert.equal(result.userData, dsBot)
-  assert.equal(result.legacyName, 'DS Bot')
+  assert.equal(result.legacyName, 'Anbot')
   assert.deepEqual([...LEGACY_PRODUCT_NAMES], ['DS Bot', 'DeepSeek Bot'])
 })
 
@@ -88,7 +88,7 @@ test('an already configured Anbot installation wins when the earlier directories
 test('an explicit shell directory never probes installed user data', () => {
   const f = fixture()
   const explicit = join(tmpdir(), 'anbot-custom-shell')
-  assert.deepEqual(configureIdentity(f.app, { env: { DS_BOT_SHELL_DATA: explicit }, mkdir: () => {}, exists: () => { throw new Error('must not probe') } }), {
+  assert.deepEqual(configureIdentity(f.app, { env: { ANBOT_SHELL_DATA: explicit }, mkdir: () => {}, exists: () => { throw new Error('must not probe') } }), {
     userData: explicit, legacy: false, legacyName: undefined,
   })
   assert.equal(f.paths.sessionData, explicit)
@@ -96,7 +96,7 @@ test('an explicit shell directory never probes installed user data', () => {
 
 test('an isolated data run never probes an installed application', () => {
   const f = fixture({ packaged: false })
-  assert.equal(configureIdentity(f.app, { env: { DS_BOT_HOME: '/tmp/anbot-test-data' }, mkdir: () => {}, exists: () => { throw new Error('must not probe') } }).userData, f.current)
+  assert.equal(configureIdentity(f.app, { env: { ANBOT_HOME: '/tmp/anbot-test-data' }, mkdir: () => {}, exists: () => { throw new Error('must not probe') } }).userData, f.current)
 })
 
 test('a source installation also keeps an earlier shell directory', () => {
@@ -112,7 +112,7 @@ test('the package and builder use the Anbot identity while retaining the install
   assert.equal(pkg.private, true)
   assert.equal(pkg.productName, PRODUCT_NAME)
   assert.equal(pkg.homepage, 'https://github.com/rml4791lol-lang/Anbot')
-  assert.equal(pkg.dependencies['ds-bot'], 'file:../ds-bot')
+  assert.equal(pkg.dependencies['anbot'], 'file:../ds-bot')
   assert.equal(config.appId, ANBOT_APP_ID)
   assert.equal(APP_ID, ANBOT_APP_ID)
   assert.equal(config.productName, PRODUCT_NAME)
@@ -123,7 +123,7 @@ test('the package and builder use the Anbot identity while retaining the install
   assert.notEqual(config.nsis.guid, UPSTREAM_INSTALLER_GUID, 'Anbot must not replace an upstream DS Bot install')
   assert.notEqual(config.appId, UPSTREAM_APP_ID, 'Anbot must not share an upstream DS Bot identity')
   for (const name of ['DS Bot', 'DeepSeek Bot']) assert.ok(LEGACY_PRODUCT_NAMES.includes(name), name)
-  for (const oldPackage of ['dsbot', 'deepseek-bot']) {
+  for (const oldPackage of ['anbot', 'deepseek-bot']) {
     assert.ok(config.deb.fpm.includes(`--replaces=${oldPackage}`) || config.deb.fpm.some((value, index, all) => value === '--replaces' && all[index + 1] === oldPackage), oldPackage)
     assert.ok(config.deb.fpm.includes(`--conflicts=${oldPackage}`) || config.deb.fpm.some((value, index, all) => value === '--conflicts' && all[index + 1] === oldPackage), oldPackage)
   }

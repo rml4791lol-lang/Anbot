@@ -37,7 +37,7 @@ function oldSessionDirs(from, ids) {
 
 describe('sessionDirs', () => {
   let root
-  before(() => { root = mkdtempSync(join(tmpdir(), 'ds-bot-session-index-')) })
+  before(() => { root = mkdtempSync(join(tmpdir(), 'anbot-session-index-')) })
   after(() => { rmSync(root, { recursive: true, force: true }) })
 
   test('skips impossible probes in a large batch', async (t) => {
@@ -133,7 +133,7 @@ describe('sessionDirs', () => {
 
 describe('Session copies', () => {
   function fixture(t, ids) {
-    const root = mkdtempSync(join(tmpdir(), 'ds-bot-session-copy-'))
+    const root = mkdtempSync(join(tmpdir(), 'anbot-session-copy-'))
     const from = join(root, 'old')
     const to = join(root, 'new')
     const sources = ids.map(id => join(from, 'sessions', 'group', id))
@@ -358,7 +358,7 @@ async function serialTeamSizes(from, team, { budget = 2000, now = Date.now } = {
 
 describe('teamSizes', () => {
   let root
-  before(() => { root = mkdtempSync(join(tmpdir(), 'ds-bot-app-sizes-')) })
+  before(() => { root = mkdtempSync(join(tmpdir(), 'anbot-app-sizes-')) })
   after(() => { rmSync(root, { recursive: true, force: true }) })
 
   test('counts discovery against the budget and omits sizes when it expires', async () => {
@@ -492,7 +492,7 @@ function newHome(root) {
   const to = join(root, 'ds-bot')
   write(join(to, 'bot', 'state.json'), JSON.stringify({ version: 1, mainBotIds: [], bots: {}, rooms: {} }))
   write(join(to, '.credentials.yaml'), HOST_CREDENTIALS)
-  write(join(to, 'profiles', 'ds-bot', 'cordis.patch.yml'), '- id: llm-pi-ai\n  config:\n    providers: {}\n- id: webserver\n  config:\n    port: 0\n- id: ui-settings-general\n  config:\n    welcomeNoticeVersion: seen\n')
+  write(join(to, 'profiles', 'anbot', 'cordis.patch.yml'), '- id: llm-pi-ai\n  config:\n    providers: {}\n- id: webserver\n  config:\n    port: 0\n- id: ui-settings-general\n  config:\n    welcomeNoticeVersion: seen\n')
   const workspace = join(root, 'Anbot')
   write(join(workspace, 'kept.txt'), 'new kept')
   return { to, workspace }
@@ -501,7 +501,7 @@ function newHome(root) {
 describe('importTeam', () => {
   let root, from, to, workspace, oldTree, summary
   before(async () => {
-    root = mkdtempSync(join(tmpdir(), 'ds-bot-app-import-'))
+    root = mkdtempSync(join(tmpdir(), 'anbot-app-import-'))
     from = oldHome(root);
     ({ to, workspace } = newHome(root))
     oldTree = treeHash(from)
@@ -535,7 +535,7 @@ describe('importTeam', () => {
     assert.equal(readFileSync(join(to, 'attachments', 'ab', 'cdef'), 'utf8'), 'file')
     assert.equal(readFileSync(join(to, '.credentials.yaml'), 'utf8'), 'DEEPSEEK_API_KEY: fake\n')
     assert.equal(readFileSync(join(to, '.env'), 'utf8'), 'X=1\n')
-    const patch = parse(readFileSync(join(to, 'profiles', 'ds-bot', 'cordis.patch.yml'), 'utf8'))
+    const patch = parse(readFileSync(join(to, 'profiles', 'anbot', 'cordis.patch.yml'), 'utf8'))
     // The data location's other rows stay, such as the Settings page's own.
     assert.deepEqual(patch.map(row => row.id), ['webserver', 'ui-settings-general', 'llm-pi-ai', 'agent-default-model'])
     assert.deepEqual(patch[1].config, { welcomeNoticeVersion: 'seen' })
@@ -565,7 +565,7 @@ describe('importTeam', () => {
 describe('a copy that stopped', () => {
   let root, from
   before(() => {
-    root = mkdtempSync(join(tmpdir(), 'ds-bot-app-stopped-'))
+    root = mkdtempSync(join(tmpdir(), 'anbot-app-stopped-'))
     from = oldHome(root)
   })
   after(() => { rmSync(root, { recursive: true, force: true }) })
@@ -624,7 +624,7 @@ describe('a copy that stopped', () => {
 
 describe('keys the data location has already', () => {
   let root
-  before(() => { root = mkdtempSync(join(tmpdir(), 'ds-bot-app-keys-')) })
+  before(() => { root = mkdtempSync(join(tmpdir(), 'anbot-app-keys-')) })
   after(() => { rmSync(root, { recursive: true, force: true }) })
 
   const importOver = async (name, credentials) => {
@@ -667,7 +667,7 @@ describe('keys the data location has already', () => {
 describe('Sessions an earlier import left out', () => {
   let root, from, to, ownSession
   before(async () => {
-    root = mkdtempSync(join(tmpdir(), 'ds-bot-app-restore-'))
+    root = mkdtempSync(join(tmpdir(), 'anbot-app-restore-'))
     from = oldHome(root)
     const home = newHome(root)
     to = home.to
@@ -710,7 +710,7 @@ describe('Sessions an earlier import left out', () => {
 
 describe('links in the old team workspace', () => {
   let root
-  before(() => { root = mkdtempSync(join(tmpdir(), 'ds-bot-app-links-')) })
+  before(() => { root = mkdtempSync(join(tmpdir(), 'anbot-app-links-')) })
   after(() => { rmSync(root, { recursive: true, force: true }) })
 
   test('makes a package link again inside the chosen folder and gets past a link to nothing', async () => {
@@ -733,7 +733,7 @@ describe('links in the old team workspace', () => {
 
 describe('JS expressions in profile patches', () => {
   let root
-  before(() => { root = mkdtempSync(join(tmpdir(), 'ds-bot-app-js-')) })
+  before(() => { root = mkdtempSync(join(tmpdir(), 'anbot-app-js-')) })
   after(() => { rmSync(root, { recursive: true, force: true }) })
 
   test('copies a !!js model value as the same expression, and keeps one the data location has, without a YAML warning', async () => {
@@ -744,7 +744,7 @@ describe('JS expressions in profile patches', () => {
     ].join('\n'))
     const { to, workspace } = newHome(root)
     // DSH writes the data location's own patch too, and it may hold a !!js value.
-    write(join(to, 'profiles', 'ds-bot', 'cordis.patch.yml'), [
+    write(join(to, 'profiles', 'anbot', 'cordis.patch.yml'), [
       '- id: webserver', '  config:', '    port: 0',
       '- id: ui-settings-general', '  config:', "    welcomeNoticeVersion: !!js process.env.NOTICE ?? 'seen'", '',
     ].join('\n'))
@@ -759,7 +759,7 @@ describe('JS expressions in profile patches', () => {
       process.off('warning', onWarning)
     }
     assert.deepEqual(warnings, [])
-    const text = readFileSync(join(to, 'profiles', 'ds-bot', 'cordis.patch.yml'), 'utf8')
+    const text = readFileSync(join(to, 'profiles', 'anbot', 'cordis.patch.yml'), 'utf8')
     assert.match(text, /!!js/u)
     const rows = Object.fromEntries(load(text, { schema: entryListSchema }).map(row => [row.id, row]))
     assert.deepEqual(rows['agent-default-model'].config.model, { __jsExpr: "process.env.X ?? 'deepseek-official/deepseek-flash'" })
@@ -770,7 +770,7 @@ describe('JS expressions in profile patches', () => {
 describe('finding the team', () => {
   let root, from
   before(() => {
-    root = mkdtempSync(join(tmpdir(), 'ds-bot-app-find-'))
+    root = mkdtempSync(join(tmpdir(), 'anbot-app-find-'))
     from = oldHome(root)
   })
   after(() => { rmSync(root, { recursive: true, force: true }) })

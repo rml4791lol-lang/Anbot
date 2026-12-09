@@ -27,7 +27,7 @@ const TEAM = {
 }
 
 async function start() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-questions-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-questions-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const ctx = fakeContext()
   Object.assign(ctx, {

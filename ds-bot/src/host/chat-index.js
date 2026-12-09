@@ -162,7 +162,7 @@ export function install(rt) {
         ({ DatabaseSync } = await import('node:sqlite'))
         await mkdir(home, { recursive: true })
       } catch (error) {
-        rt.warn('ds-bot: no chat index, read_own_chat scans the logs: %s', error)
+        rt.warn('anbot: no chat index, read_own_chat scans the logs: %s', error)
         return null
       }
       // Only proven damage warrants a rebuild: Desktop and Web share this file,
@@ -177,7 +177,7 @@ export function install(rt) {
           return createIndex(new DatabaseSync(indexPath))
         } catch (error) {
           if (fresh || !damaged(error)) {
-            rt.warn('ds-bot: no chat index, read_own_chat scans the logs: %s', error)
+            rt.warn('anbot: no chat index, read_own_chat scans the logs: %s', error)
             return null
           }
         }
@@ -234,7 +234,7 @@ export function install(rt) {
     chatIndex?.db.close()
     chatIndex = undefined
     indexOpening = undefined
-  }, 'ds-bot: chat index')
+  }, 'anbot: chat index')
 
   // Adds what a part said since its mark. Reads of one part wait for each other, so no
   // line is added twice.
@@ -306,7 +306,7 @@ export function install(rt) {
     if (index === null) return { index }
     const parts = askingId === undefined ? rt.partsOf(botId) : rt.partsOfThread(botId, askingId)
     // A part that cannot be read now is searched as far as it was indexed.
-    for (const part of parts) await catchUp(index, part).catch(error => rt.warn('ds-bot: indexing %s failed: %s', part.sessionId, error))
+    for (const part of parts) await catchUp(index, part).catch(error => rt.warn('anbot: indexing %s failed: %s', part.sessionId, error))
     const turn = askingId !== undefined && askingId === parts.at(-1)?.sessionId ? index.mark.get(askingId)?.turn : undefined
     return { index, parts, hidden: turn === undefined || turn < 0 ? undefined : { session: askingId, from: turn } }
   }
@@ -428,7 +428,7 @@ export function install(rt) {
 
   async function ownChatBrief(member) {
     let lines = []
-    try { lines = await latestOwnChat(member.id, { limit: OWN_CHAT_BRIEF }) } catch (error) { rt.warn('ds-bot: brief for %s failed: %s', member.name, error) }
+    try { lines = await latestOwnChat(member.id, { limit: OWN_CHAT_BRIEF }) } catch (error) { rt.warn('anbot: brief for %s failed: %s', member.name, error) }
     return [
       'Your own chat with the user so far (latest messages, oldest first; private, so share only what the group needs):',
       lines.length > 0 ? lines.join('\n') : 'Nothing yet.',

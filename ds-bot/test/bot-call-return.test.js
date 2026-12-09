@@ -38,7 +38,7 @@ function team() {
 }
 
 async function start(seed = team()) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-call-return-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-call-return-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
   const ctx = fakeContext()
   const agents = new Map()
@@ -877,7 +877,7 @@ test('P1 #2, P1 #3, P1 #5: deliver_to user loop guard, substantive pure-LLM 2-st
 })
 
 test('P0 #3: reload reconciliation keeps need_input work open instead of prematurely closing it, and skips cancelled works', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-reload-callret-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-reload-callret-'))
   t.after(() => removeHome(home))
   const seed = team()
   seed.works = {
@@ -887,7 +887,7 @@ test('P0 #3: reload reconciliation keeps need_input work open instead of prematu
     'w-canc': { id: 'w-canc', ref: 'W2', from: 'a', to: 'b', status: 'cancelled', at: Date.now() },
   }
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
-  // Simulate inflight.json left behind right after Writer called ask_back and DS Bot reloaded.
+  // Simulate inflight.json left behind right after Writer called ask_back and Anbot reloaded.
   writeFileSync(join(home, 'inflight.json'), JSON.stringify({
     turns: {
       b: {

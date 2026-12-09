@@ -18,19 +18,19 @@ function decodeResourceId(value) {
 
 const TOOL_SPECS = [
   {
-    name: 'dsbot_list_bots',
+    name: 'anbot_list_bots',
     scope: 'read',
-    description: 'List DS Bot team members authorized for this token, including roles, workspaces, and busy state.',
+    description: 'List Anbot team members authorized for this token, including roles, workspaces, and busy state.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
-    name: 'dsbot_list_groups',
+    name: 'anbot_list_groups',
     scope: 'read',
-    description: 'List DS Bot group chats authorized for this token, including members and Goal status.',
+    description: 'List Anbot group chats authorized for this token, including members and Goal status.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
-    name: 'dsbot_send_to_bot',
+    name: 'anbot_send_to_bot',
     scope: 'message',
     description: 'Send a message or start a background task for an authorized Bot. Supports waitSeconds to wait synchronously for completion or waiting_human.',
     inputSchema: {
@@ -48,7 +48,7 @@ const TOOL_SPECS = [
     },
   },
   {
-    name: 'dsbot_send_to_group',
+    name: 'anbot_send_to_group',
     scope: 'message',
     description: 'Post a message to an authorized group chat and track the group collaboration batch as a Run.',
     inputSchema: {
@@ -65,20 +65,20 @@ const TOOL_SPECS = [
     },
   },
   {
-    name: 'dsbot_get_run',
+    name: 'anbot_get_run',
     scope: 'read',
     description: 'Inspect a Run status, final output, deliverables, usage, and any pendingAction requiring human input.',
     inputSchema: {
       type: 'object',
       properties: {
-        runId: { type: 'string', description: 'Run ID returned by dsbot_send_to_bot or dsbot_send_to_group' },
+        runId: { type: 'string', description: 'Run ID returned by anbot_send_to_bot or anbot_send_to_group' },
       },
       required: ['runId'],
       additionalProperties: false,
     },
   },
   {
-    name: 'dsbot_cancel_run',
+    name: 'anbot_cancel_run',
     scope: 'message',
     description: 'Cancel a running or queued Run (stops the Bot turn, background task, or group round).',
     inputSchema: {
@@ -91,7 +91,7 @@ const TOOL_SPECS = [
     },
   },
   {
-    name: 'dsbot_respond_run',
+    name: 'anbot_respond_run',
     scope: 'message',
     description: 'Respond to a waiting_human Run (answer an ask_user question or interactive view; requires approval scope for tool approvals).',
     inputSchema: {
@@ -109,7 +109,7 @@ const TOOL_SPECS = [
     },
   },
   {
-    name: 'dsbot_read_history',
+    name: 'anbot_read_history',
     scope: 'read',
     description: 'Read recent conversation history of an authorized Bot or group chat.',
     inputSchema: {
@@ -124,7 +124,7 @@ const TOOL_SPECS = [
     },
   },
   {
-    name: 'dsbot_read_memory',
+    name: 'anbot_read_memory',
     scope: 'memory:read',
     description: 'Read or search long-term memory of an authorized Bot, group, or the shared team.',
     inputSchema: {
@@ -139,7 +139,7 @@ const TOOL_SPECS = [
     },
   },
   {
-    name: 'dsbot_write_memory',
+    name: 'anbot_write_memory',
     scope: 'memory:write',
     description: 'Add, update, or delete an entry in an authorized Bot, group, or team memory.',
     inputSchema: {
@@ -157,9 +157,9 @@ const TOOL_SPECS = [
     },
   },
   {
-    name: 'dsbot_emit_event',
+    name: 'anbot_emit_event',
     scope: 'event:ingest',
-    description: 'Submit an external untrusted event into the DS Bot event ledger.',
+    description: 'Submit an external untrusted event into the Anbot event ledger.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -210,7 +210,7 @@ export function createMcpHandler({ service }) {
   function allowedTools(principal) {
     return TOOL_SPECS
       .filter(spec => {
-        if (spec.name === 'dsbot_respond_run') {
+        if (spec.name === 'anbot_respond_run') {
           return principal.hasScope('card:respond')
         }
         return principal.hasScope(spec.scope)
@@ -223,15 +223,15 @@ export function createMcpHandler({ service }) {
     const { bots } = service.listBots(principal)
     const { groups } = service.listGroups(principal)
     return [
-      { uri: 'dsbot://team/bots', name: 'Authorized Bots', mimeType: 'application/json' },
-      { uri: 'dsbot://team/groups', name: 'Authorized Groups', mimeType: 'application/json' },
+      { uri: 'anbot://team/bots', name: 'Authorized Bots', mimeType: 'application/json' },
+      { uri: 'anbot://team/groups', name: 'Authorized Groups', mimeType: 'application/json' },
       ...(principal.hasScope('memory:read') ? bots : []).map(bot => ({
-        uri: `dsbot://bots/${encodeURIComponent(bot.id)}/memory`,
+        uri: `anbot://bots/${encodeURIComponent(bot.id)}/memory`,
         name: `${bot.name} memory`,
         mimeType: 'application/json',
       })),
       ...(principal.hasScope('memory:read') ? groups : []).map(group => ({
-        uri: `dsbot://groups/${encodeURIComponent(group.id)}/memory`,
+        uri: `anbot://groups/${encodeURIComponent(group.id)}/memory`,
         name: `${group.name} memory`,
         mimeType: 'application/json',
       })),
@@ -241,20 +241,20 @@ export function createMcpHandler({ service }) {
   async function readResource(principal, uri) {
     if (!principal.hasScope('read')) throw httpError(403, 'api/scope-required', 'The "read" scope is required')
     const raw = String(uri ?? '')
-    if (raw === 'dsbot://team/bots') {
+    if (raw === 'anbot://team/bots') {
       return { contents: [{ uri: raw, mimeType: 'application/json', text: JSON.stringify(service.listBots(principal), null, 2) }] }
     }
-    if (raw === 'dsbot://team/groups') {
+    if (raw === 'anbot://team/groups') {
       return { contents: [{ uri: raw, mimeType: 'application/json', text: JSON.stringify(service.listGroups(principal), null, 2) }] }
     }
-    const botMatch = /^dsbot:\/\/bots\/([^/]+)\/memory$/.exec(raw)
+    const botMatch = /^anbot:\/\/bots\/([^/]+)\/memory$/.exec(raw)
     if (botMatch) {
       if (!principal.hasScope('memory:read')) throw httpError(403, 'api/scope-required', 'Memory access requires a newly authorized token')
       const botId = decodeResourceId(botMatch[1])
       const mem = await service.readMemory(principal, { kind: 'bot', targetId: botId })
       return { contents: [{ uri: raw, mimeType: 'application/json', text: JSON.stringify(mem, null, 2) }] }
     }
-    const groupMatch = /^dsbot:\/\/groups\/([^/]+)\/memory$/.exec(raw)
+    const groupMatch = /^anbot:\/\/groups\/([^/]+)\/memory$/.exec(raw)
     if (groupMatch) {
       if (!principal.hasScope('memory:read')) throw httpError(403, 'api/scope-required', 'Memory access requires a newly authorized token')
       const groupId = decodeResourceId(groupMatch[1])
@@ -266,7 +266,7 @@ export function createMcpHandler({ service }) {
 
   async function callTool(principal, name, args = {}, audit) {
     if (name === 'send_to_bot' || name === 'send_to_group') {
-      const mapped = name === 'send_to_bot' ? 'dsbot_send_to_bot' : 'dsbot_send_to_group'
+      const mapped = name === 'send_to_bot' ? 'anbot_send_to_bot' : 'anbot_send_to_group'
       const result = await callTool(principal, mapped, args, audit)
       const run = result.structuredContent
       const after = legacyAfter = Math.max(Date.now(), legacyAfter + 1)
@@ -298,7 +298,7 @@ export function createMcpHandler({ service }) {
         runId,
       })
     }
-    const aliases = { list_bots: 'dsbot_list_bots', list_groups: 'dsbot_list_groups' }
+    const aliases = { list_bots: 'anbot_list_bots', list_groups: 'anbot_list_groups' }
     name = aliases[name] ?? name
     const allowed = allowedTools(principal)
     if (!allowed.some(tool => tool.name === name)) {
@@ -306,11 +306,11 @@ export function createMcpHandler({ service }) {
     }
     audit.action = `mcp:${name}`
     switch (name) {
-      case 'dsbot_list_bots':
+      case 'anbot_list_bots':
         return toolOk(service.listBots(principal))
-      case 'dsbot_list_groups':
+      case 'anbot_list_groups':
         return toolOk(service.listGroups(principal))
-      case 'dsbot_send_to_bot': {
+      case 'anbot_send_to_bot': {
         const { run } = await service.sendToBot(principal, args.bot, {
           text: args.text,
           mode: args.mode,
@@ -323,7 +323,7 @@ export function createMcpHandler({ service }) {
         audit.runId = run.runId
         return toolOk(run)
       }
-      case 'dsbot_send_to_group': {
+      case 'anbot_send_to_group': {
         const { run } = await service.sendToGroup(principal, args.group, {
           text: args.text,
           mentions: args.mentions,
@@ -335,17 +335,17 @@ export function createMcpHandler({ service }) {
         audit.runId = run.runId
         return toolOk(run)
       }
-      case 'dsbot_get_run': {
+      case 'anbot_get_run': {
         const run = service.getRun(principal, args.runId)
         audit.runId = run.runId
         return toolOk(run)
       }
-      case 'dsbot_cancel_run': {
+      case 'anbot_cancel_run': {
         const run = await service.cancelRun(principal, args.runId)
         audit.runId = run.runId
         return toolOk(run)
       }
-      case 'dsbot_respond_run': {
+      case 'anbot_respond_run': {
         const run = await service.respondRun(principal, args.runId, {
           actionId: args.actionId,
           choice: args.choice,
@@ -356,7 +356,7 @@ export function createMcpHandler({ service }) {
         audit.runId = run.runId
         return toolOk(run)
       }
-      case 'dsbot_read_history': {
+      case 'anbot_read_history': {
         if (args.kind === 'group') {
           const hist = await service.readGroupHistory(principal, args.id, { limit: args.limit ?? 40 })
           audit.targetKind = 'group'
@@ -368,11 +368,11 @@ export function createMcpHandler({ service }) {
         audit.targetId = hist.botId
         return toolOk(hist)
       }
-      case 'dsbot_read_memory': {
+      case 'anbot_read_memory': {
         const mem = await service.readMemory(principal, { kind: args.kind, targetId: args.id, q: args.q })
         return toolOk(mem)
       }
-      case 'dsbot_write_memory': {
+      case 'anbot_write_memory': {
         const op = args.action ?? 'add'
         if (op === 'edit') {
           return toolOk(await service.editMemory(principal, { kind: args.kind, targetId: args.id, entryId: args.entryId, text: args.text }))
@@ -382,7 +382,7 @@ export function createMcpHandler({ service }) {
         }
         return toolOk(await service.addMemory(principal, { kind: args.kind, targetId: args.id, text: args.text, topic: args.topic }))
       }
-      case 'dsbot_emit_event': {
+      case 'anbot_emit_event': {
         const out = await service.ingestEvent(principal, args, { idempotencyKey: args.eventId })
         return toolOk(out)
       }
@@ -409,7 +409,7 @@ export function createMcpHandler({ service }) {
           tools: { listChanged: false },
           resources: { listChanged: false },
         },
-        serverInfo: { name: 'ds-bot', version: PKG.version },
+        serverInfo: { name: 'anbot', version: PKG.version },
       })
     }
     if (method === 'ping') {

@@ -998,7 +998,7 @@ function useReportReady(drawn, roster) {
     if (!drawn || readyReported) return
     readyReported = true
     void Promise.resolve().then(() => {
-      const app = globalThis.dsBotApp
+      const app = globalThis.anbotApp
       if (typeof app?.ready !== 'function') return undefined
       startEntrance(app, () => mainMarkOf(roster?.mainBotId))
       return app.ready()

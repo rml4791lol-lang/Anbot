@@ -1,4 +1,4 @@
-// A local agent Bot's context, the way every other Bot's is handled: DS Bot reads how
+// A local agent Bot's context, the way every other Bot's is handled: Anbot reads how
 // full the CLI session is from what the CLI reports, the steward decides past the
 // check line or after the CLI condensed on its own, the CLI condenses on request and
 // writes the handoff note, and the part moves on.
@@ -1127,7 +1127,7 @@ test('mergeUsage accumulates additive tokens and call counts without emitting ca
 })
 
 test('channel run-stats replaces distorted cumulative DSH contextPressure with CLI per-step context occupancy', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-run-stats-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-run-stats-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     mainBotIds: ['b1'],

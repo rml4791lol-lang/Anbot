@@ -50,7 +50,7 @@ test('a Bot without a contract reads exactly as it did before contracts existed'
   const { text } = prompt(undefined)
   const before = [
     '# Your identity',
-    "You are Backend, a Bot on the user's team in DS Bot. Your role: Backend.",
+    "You are Backend, a Bot on the user's team in Anbot. Your role: Backend.",
     '\nShip the API.',
   ].join('\n')
   assert.equal(text('direct'), before)

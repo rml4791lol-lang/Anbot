@@ -45,10 +45,10 @@ const withEngine = (rows) => rows.map(row => (row?.group === true && row.id === 
   : row))
 
 function profile({ layers = realLayers, patches = [] } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-goal-patch-'))
-  const dir = join(home, 'profiles', 'ds-bot')
+  const home = mkdtempSync(join(tmpdir(), 'anbot-goal-patch-'))
+  const dir = join(home, 'profiles', 'anbot')
   mkdirSync(dir, { recursive: true })
-  return { name: 'ds-bot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [], layers, patches, home }
+  return { name: 'anbot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [], layers, patches, home }
 }
 
 function standardWithoutGoals({ engine = true } = {}) {

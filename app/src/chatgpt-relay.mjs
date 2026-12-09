@@ -6,7 +6,7 @@ import { pipeline } from 'node:stream/promises'
 const OMIT = ['background', 'conversation', 'max_output_tokens', 'max_tool_calls', 'metadata', 'moderation', 'multi_agent', 'prompt', 'prompt_cache_retention', 'safety_identifier', 'temperature', 'top_logprobs', 'top_p', 'truncation', 'user', 'previous_response_id']
 const STATES = new Set(['unsupported', 'signed-out', 'signing-in', 'connected', 'plan-usage-off', 'needs-sign-in', 'temporarily-unavailable'])
 const invalid = () => Object.assign(new Error('Invalid ChatGPT request.'), { status: 400 })
-const TOOL_NAMESPACE = 'ds_bot'
+const TOOL_NAMESPACE = 'anbot'
 const localTool = item => ['function', 'custom'].includes(item?.type)
 const toolCall = item => ['function_call', 'custom_tool_call'].includes(item?.type)
 
@@ -108,7 +108,7 @@ export function previewRequest(body) {
     next.tools = body.tools.filter(tool => !localTool(tool))
     if (tools.length) {
       const existing = next.tools.findIndex(tool => tool?.type === 'namespace' && tool.name === TOOL_NAMESPACE)
-      if (existing < 0) next.tools.push({ type: 'namespace', name: TOOL_NAMESPACE, description: 'DS Bot tools.', tools })
+      if (existing < 0) next.tools.push({ type: 'namespace', name: TOOL_NAMESPACE, description: 'Anbot tools.', tools })
       else {
         const namespace = next.tools[existing]
         if (!Array.isArray(namespace.tools)) throw invalid()
@@ -132,7 +132,7 @@ export async function createChatGPTRelay({ signIn, fetch: fetcher = globalThis.f
     res.writeHead(status, { 'content-type': 'application/json' })
     res.end(JSON.stringify(body))
   }
-  const localError = (res, status, code, message = 'ChatGPT is currently unavailable. Check the ChatGPT connection in DS Bot.') => json(res, status, { error: { code, message } })
+  const localError = (res, status, code, message = 'ChatGPT is currently unavailable. Check the ChatGPT connection in Anbot.') => json(res, status, { error: { code, message } })
   const server = createServer((req, res) => {
     const controller = new AbortController()
     active.add(controller)

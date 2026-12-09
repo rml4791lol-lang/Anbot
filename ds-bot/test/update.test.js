@@ -57,23 +57,23 @@ test('versions compare in semver order and lose their v and build metadata', () 
 })
 
 test('the install source decides where a newer version is looked for', () => {
-  assert.deepEqual(sourceOf('ds-bot@^0.1.0'), { kind: 'registry' })
-  assert.deepEqual(sourceOf('@scope/ds-bot@latest'), { kind: 'registry' })
+  assert.deepEqual(sourceOf('anbot@^0.1.0'), { kind: 'registry' })
+  assert.deepEqual(sourceOf('@scope/anbot@latest'), { kind: 'registry' })
   // A profile's own dependency entry says the same without the package name.
   assert.deepEqual(sourceOf('^0.1.0'), { kind: 'registry' })
-  assert.deepEqual(sourceOf('npm:ds-bot@^0.1.0'), { kind: 'registry' })
-  assert.deepEqual(sourceOf('link:E:/项目库/My Bots/ds-bot'), { kind: 'path' })
-  assert.deepEqual(sourceOf('/home/user/ds-bot'), { kind: 'path' })
-  assert.deepEqual(sourceOf('github:Fei2411/DS-Bot#v0.1.0&path:/ds-bot'),
-    { kind: 'git', owner: 'Fei2411', repo: 'DS-Bot', ref: 'v0.1.0', rest: ['path:/ds-bot'] })
+  assert.deepEqual(sourceOf('npm:anbot@^0.1.0'), { kind: 'registry' })
+  assert.deepEqual(sourceOf('link:E:/项目库/My Bots/anbot'), { kind: 'path' })
+  assert.deepEqual(sourceOf('/home/user/anbot'), { kind: 'path' })
+  assert.deepEqual(sourceOf('github:Fei2411/DS-Bot#v0.1.0&path:/anbot'),
+    { kind: 'git', owner: 'Fei2411', repo: 'DS-Bot', ref: 'v0.1.0', rest: ['path:/anbot'] })
   assert.deepEqual(sourceOf('git+https://github.com/Fei2411/DS-Bot.git#main'),
     { kind: 'git', owner: 'Fei2411', repo: 'DS-Bot', rest: [] })
-  assert.deepEqual(sourceOf('https://example.com/ds-bot-0.1.0.tgz'), { kind: 'tarball' })
+  assert.deepEqual(sourceOf('https://example.com/anbot-0.1.0.tgz'), { kind: 'tarball' })
   assert.deepEqual(sourceOf(undefined), { kind: 'unknown' })
 })
 
 test('an unconfigured registry or legacy GitHub source cannot replace Anbot', async () => {
-  for (const source of ['ds-bot@latest', 'github:Fei2411/DS-Bot#v0.1.0&path:/ds-bot']) {
+  for (const source of ['anbot@latest', 'github:Fei2411/DS-Bot#v0.1.0&path:/anbot']) {
     const { rt, fetched, installs } = start({ source })
     const view = await rt.updateCheck()
     assert.deepEqual(fetched, [])
@@ -122,7 +122,7 @@ test('an explicit registry answer stands for a while', async () => {
 
 test('a versioned Anbot GitHub install follows its release and keeps its path', async () => {
   const { rt, installs } = start({
-    source: 'github:rml4791lol-lang/Anbot#v0.1.0&path:/ds-bot',
+    source: 'github:rml4791lol-lang/Anbot#v0.1.0&path:/anbot',
     answers: { 'https://api.github.com/repos/rml4791lol-lang/Anbot/releases/latest': { tag_name: 'v9.1.0' } },
   })
   const view = await rt.updateCheck()
@@ -130,12 +130,12 @@ test('a versioned Anbot GitHub install follows its release and keeps its path', 
   assert.equal(view.latest, '9.1.0')
   rt.updateStart()
   await flush()
-  assert.deepEqual(installs, [['github:rml4791lol-lang/Anbot#v9.1.0&path:/ds-bot', {}]])
+  assert.deepEqual(installs, [['github:rml4791lol-lang/Anbot#v9.1.0&path:/anbot', {}]])
 })
 
 test('a redirected release cannot move an Anbot install to another repository', async () => {
   const { rt, installs } = start({
-    source: 'github:rml4791lol-lang/Anbot#v0.1.0&path:/ds-bot',
+    source: 'github:rml4791lol-lang/Anbot#v0.1.0&path:/anbot',
     answers: {
       'https://api.github.com/repos/rml4791lol-lang/Anbot/releases/latest': {
         tag_name: 'v9.1.0',
@@ -153,7 +153,7 @@ test('a linked checkout, an unversioned git install, or a disabled check never a
     const view = await rt.updateCheck()
     assert.equal(view.available, false)
     assert.deepEqual(fetched, [])
-    assert.throws(() => rt.updateStart(), /No DS Bot update/)
+    assert.throws(() => rt.updateStart(), /No Anbot update/)
   }
   const { rt, fetched } = start({ source: `${PKG.name}@^${PKG.version}`, config: { updateCheck: false } })
   assert.equal((await rt.updateCheck({ fresh: true })).available, false)
@@ -161,14 +161,14 @@ test('a linked checkout, an unversioned git install, or a disabled check never a
 })
 
 test('in the desktop app, which updates as a whole, it never asks the network and offers nothing', async (t) => {
-  process.env.DS_BOT_APP = '1'
-  t.after(() => { delete process.env.DS_BOT_APP })
+  process.env.ANBOT_APP = '1'
+  t.after(() => { delete process.env.ANBOT_APP })
   const { rt, fetched } = start({ source: `${PKG.name}@^${PKG.version}`, answers: { [`https://npm.example/${PKG.name}/latest`]: { version: '9.0.0' } } })
   const view = await rt.updateCheck({ fresh: true })
   assert.equal(view.source, 'app')
   assert.equal(view.available, false)
   assert.deepEqual(fetched, [])
-  assert.throws(() => rt.updateStart(), /No DS Bot update/)
+  assert.throws(() => rt.updateStart(), /No Anbot update/)
 })
 
 test('a refused star count backs off, then retries; a counted one stays for an hour', async () => {
@@ -205,7 +205,7 @@ test('a refused star count backs off, then retries; a counted one stays for an h
 })
 
 test('without a source from the plugin manager, the profile\'s own dependency entry decides', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-update-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-update-'))
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { [PKG.name]: `^${PKG.version}` } }))
   const { rt } = start({
     profileDir: dir,
@@ -215,13 +215,13 @@ test('without a source from the plugin manager, the profile\'s own dependency en
   const view = await rt.updateCheck()
   assert.equal(view.source, 'registry')
   assert.equal(view.available, true)
-  writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { [PKG.name]: 'link:/work/ds-bot' } }))
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { [PKG.name]: 'link:/work/anbot' } }))
   assert.equal((await rt.updateCheck({ fresh: true })).source, 'path')
   removeHome(dir)
 })
 
 test('a check that finds nothing clears the version a check before it found', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-update-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-update-'))
   const setSource = source => writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { [PKG.name]: source } }))
   setSource(`^${PKG.version}`)
   const latest = `https://npm.example/${PKG.name}/latest`
@@ -231,11 +231,11 @@ test('a check that finds nothing clears the version a check before it found', as
   assert.equal(offered.available, true)
   assert.equal(offered.latest, '9.0.0')
   // The profile now links a local checkout: the old registry offer must go.
-  setSource('link:/work/ds-bot')
+  setSource('link:/work/anbot')
   const linked = await rt.updateCheck({ fresh: true })
   assert.equal(linked.available, false)
   assert.equal(linked.latest, null)
-  assert.throws(() => rt.updateStart(), /No DS Bot update/)
+  assert.throws(() => rt.updateStart(), /No Anbot update/)
   // Back on the registry with no copy answering: the offer stays cleared.
   delete answers[latest]
   setSource(`^${PKG.version}`)
@@ -273,7 +273,7 @@ test('a failed install reports why and can be tried again', async () => {
 // 'already-installed'; the update then removes the bundle and installs it again,
 // leaving a note at <home>/update.json for the start that reloads the new copy.
 const NOTE = `${PKG.name}@9.0.0`
-const newHome = () => mkdtempSync(join(tmpdir(), 'ds-bot-update-home-'))
+const newHome = () => mkdtempSync(join(tmpdir(), 'anbot-update-home-'))
 const noteIn = home => JSON.parse(readFileSync(join(home, 'update.json'), 'utf8'))
 
 test('a plain refusal or success needs no removal and writes no note', async () => {

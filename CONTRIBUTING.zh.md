@@ -50,7 +50,7 @@
 | 优先级 | `P0` 崩溃、丢数据或无法使用 · `P1` 影响日常使用 · `P2` 一般缺陷或功能 · `P3` 建议或窄场景 |
 | 领域 | `area/host` 服务端（`index.js`、`src/host/`）· `area/client` 界面（`src/client/`）· `area/group` 群聊、@ 提及、Bot 之间的消息 · `area/memory` 记忆、对话分段、上下文 · `area/browser` Bot 浏览器、读网页、网页搜索 · `area/build` CI、发版、脚本、测试台 · `area/docs` |
 | 流程 | `maintainer` 等维护者 · `needs-info` 等报告人 · `upstream` 原因在 DSH 或其他插件 · `duplicate` · `auto-found` 自动测试发现 |
-| PR 制作 Agent | `agent/antigravity` · `agent/claude-code` · `agent/codex` · `agent/devin` · `agent/dsbot` · `agent/other`（哪个 AI Agent 开的 PR） |
+| PR 制作 Agent | `agent/antigravity` · `agent/claude-code` · `agent/codex` · `agent/devin` · `agent/anbot` · `agent/other`（哪个 AI Agent 开的 PR） |
 | PR 审查状态 | `review/approved` · `review/changes-requested` · `review/needs-decision` · `review/re-review`（互斥）· `reviewed-by/<agent>`（哪个 AI Agent 做的独立审查） |
 
 跨多个领域或不属于任何领域的 Issue，不打领域标签。
@@ -73,7 +73,7 @@
 
 1. 从最新的 `main` 切 `chore/release-<版本>`。同步更新 `ds-bot/package.json`、`app/package.json` 和 `README.md` / `README.zh.md` 的版本号，根据已合并 Pull Request 的 Changelog 句子写 `CHANGELOG.md` 的这一版。
 2. 向 `main` 提一个 Pull Request，标题为 `release: vX.Y.Z`。在描述里列出这一版所有的 `Fixes #<号>`，合并时这些 Issue 会一起关闭。
-3. 合并前在 Windows 真机上做一遍[发版前真机检查](docs/dev/release-checklist.md)，改动涉及 macOS 时在 macOS 上也做一遍，结果贴在这个 PR 里。用 merge commit 合并，在 `main` 上发布 GitHub Release `vX.Y.Z`，发布时不勾「Set as the latest release」：安装包、`SHA256SUMS.txt` 和下载表都传完后，工作流会自己把它标为最新。Release 工作流会检查 tag 与版本号一致、且在 `main` 上，跑完检查后构建插件包并把 `ds-bot-<版本>.tgz` 附到 GitHub Release，不发布到 npm。不要手动 `npm publish`。
+3. 合并前在 Windows 真机上做一遍[发版前真机检查](docs/dev/release-checklist.md)，改动涉及 macOS 时在 macOS 上也做一遍，结果贴在这个 PR 里。用 merge commit 合并，在 `main` 上发布 GitHub Release `vX.Y.Z`，发布时不勾「Set as the latest release」：安装包、`SHA256SUMS.txt` 和下载表都传完后，工作流会自己把它标为最新。Release 工作流会检查 tag 与版本号一致、且在 `main` 上，跑完检查后构建插件包并把 `anbot-<版本>.tgz` 附到 GitHub Release，不发布到 npm。不要手动 `npm publish`。
 4. 热修：从 `main` 切 `fix/hot-<短名>`，向 `main` 提 Pull Request，发一个补丁版本。
 
 ## 搭建环境
@@ -88,7 +88,7 @@
 git clone https://github.com/rml4791lol-lang/Anbot.git ds-bot-repo
 cd ds-bot-repo
 
-# 一次装好三处依赖（都按 lockfile）：ds-bot 的构建工具（esbuild）、手机链路的包（../link），
+# 一次装好三处依赖（都按 lockfile）：anbot 的构建工具（esbuild）、手机链路的包（../link），
 # 以及单元测试和 lint 加载的 DSH 包（ds-bot/dev/harness）。
 sh scripts/setup.sh
 
@@ -117,7 +117,7 @@ git -C deepseek-harness checkout dsh-v0.2.2-rc.5
 | `ds-bot/index.js`、`ds-bot/src/host/` | 服务端：Bot 名册与存储、工具、回合与投递、后台任务、群聊与账本、记忆、能力与功能包、连接器、IM、手机与 MCP 网关、`api/bot` 通道 |
 | `ds-bot/src/client/` | 浏览器端：侧栏、聊天、设置总控台、面板与对话框、主题、8 语种文案、角色、Bot 浏览器面板 |
 | `ds-bot/client.js` | 由 `scripts/build-client.mjs` 从 `src/client/` 生成。提交进仓库，这样用 Git 安装时不需要构建 |
-| `ds-bot/web-search.js` | `auto` 网页搜索提供方，不依赖 Bot 团队代码 |
+| `anbot/web-search.js` | `auto` 网页搜索提供方，不依赖 Bot 团队代码 |
 | `ds-bot/cordis.patch.yml` | 插件带的 profile patch |
 | `ds-bot/test/`、`ds-bot/dev/` | 单元测试、浏览器测试、模拟模型、测试台、冒烟测试、角色生成器与评测工具 |
 | `app/` | 独立桌面应用（Electron 主进程、启动窗口、导入与搬迁、自动更新、安装包构建） |
@@ -139,7 +139,7 @@ npm run lint                           # oxlint
 对改动到 `ds-bot/`、`link/` 或 `start.ps1` 的 Pull Request（以及 `main` 分支），CI 会在 Linux 和 Windows 上跑 `npm test`（含生成文件一致性校验），在 Linux 上跑 `npm run lint`。它还会扫描入库的文件，查找密钥、token、个人路径和邮箱，以及只应留在本地的材料。想自己扫描，在仓库根目录运行：
 
 ```sh
-mkdir -p /tmp/ds-bot-tree && git archive HEAD | tar -x -C /tmp/ds-bot-tree && node scripts/scan.mjs /tmp/ds-bot-tree
+mkdir -p /tmp/anbot-tree && git archive HEAD | tar -x -C /tmp/anbot-tree && node scripts/scan.mjs /tmp/anbot-tree
 ```
 
 「must fix」的结果会让 CI 失败；「can stay」的结果仅供阅读。分支规则只要求一项检查 **Test result**，所有检查都通过它才通过。

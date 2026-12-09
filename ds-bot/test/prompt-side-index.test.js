@@ -33,7 +33,7 @@ function createDeferred() {
 // -----------------------------------------------------------------------------
 // P0-2: Local-agent /side isolation, purpose:'aside' guard, and side.js unload
 // -----------------------------------------------------------------------------
-test('P0-2: local-agent /side runs in an isolated read-only dsbot-side-* session without touching the live CLI session or live.handed', async (t) => {
+test('P0-2: local-agent /side runs in an isolated read-only anbot-side-* session without touching the live CLI session or live.handed', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-p02-side-'))
 
   const opened = []
@@ -65,7 +65,7 @@ test('P0-2: local-agent /side runs in an isolated read-only dsbot-side-* session
     },
     prompt: async (session, blocks) => {
       prompted.push({ id: session.id, blocks })
-      if (session.id.startsWith('dsbot-side-')) {
+      if (session.id.startsWith('anbot-side-')) {
         session.push({ type: 'text', text: 'Isolated side answer.' })
         session.push({ type: 'done', usage: { inputTokens: 120, outputTokens: 15 } })
         return
@@ -190,9 +190,9 @@ test('P0-2: local-agent /side runs in an isolated read-only dsbot-side-* session
   assert.deepEqual(steered, [], 'side call must never steer live session s1')
   assert.equal(live.handed, 'u-2', 'live.handed must remain untouched by concurrent /side')
 
-  // Side call must have used an ephemeral read-only dsbot-side-* session with mcp: undefined, and closed+forgotten it.
-  const sideOpen = opened.find(entry => entry.id.startsWith('dsbot-side-'))
-  assert.ok(sideOpen, 'side call must open an isolated dsbot-side-* session')
+  // Side call must have used an ephemeral read-only anbot-side-* session with mcp: undefined, and closed+forgotten it.
+  const sideOpen = opened.find(entry => entry.id.startsWith('anbot-side-'))
+  assert.ok(sideOpen, 'side call must open an isolated anbot-side-* session')
   assert.equal(sideOpen.args.preset, 'read-only')
   assert.equal(sideOpen.args.mcp, undefined)
   assert.equal(sideOpen.args.ephemeral, true)

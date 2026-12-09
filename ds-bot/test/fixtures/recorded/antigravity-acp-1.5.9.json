@@ -1,5 +1,5 @@
 {
-  "source": "agy acp 1.5.9: initialize, session/new, set_config_option, and one prompt calling mcp_dsbot and run_command (personal skills, tier, and paths scrubbed)",
+  "source": "agy acp 1.5.9: initialize, session/new, set_config_option, and one prompt calling mcp_anbot and run_command (personal skills, tier, and paths scrubbed)",
   "initialize": {
     "protocolVersion": 1,
     "agentCapabilities": {
@@ -289,14 +289,14 @@
         "toolCall": {
           "sessionUpdate": "tool_call",
           "toolCallId": "call_17689061237362155564",
-          "name": "mcp_dsbot_ping_team",
+          "name": "mcp_anbot_ping_team",
           "args": {
             "tag": "rec1",
             "toolSummary": "Ping team"
           },
           "status": "pending",
           "kind": "other",
-          "title": "Run mcp_dsbot_ping_team",
+          "title": "Run mcp_anbot_ping_team",
           "rawInput": {
             "tag": "rec1",
             "toolSummary": "Ping team"
@@ -676,14 +676,14 @@
         "update": {
           "sessionUpdate": "tool_call",
           "toolCallId": "call_17689061237362155564",
-          "name": "mcp_dsbot_ping_team",
+          "name": "mcp_anbot_ping_team",
           "args": {
             "tag": "rec1",
             "toolSummary": "Ping team"
           },
           "status": "in_progress",
           "kind": "other",
-          "title": "Run mcp_dsbot_ping_team",
+          "title": "Run mcp_anbot_ping_team",
           "rawInput": {
             "tag": "rec1",
             "toolSummary": "Ping team"
@@ -698,14 +698,14 @@
         "update": {
           "sessionUpdate": "tool_call_update",
           "toolCallId": "call_17689061237362155564",
-          "name": "mcp_dsbot_ping_team",
+          "name": "mcp_anbot_ping_team",
           "args": {
             "tag": "rec1",
             "toolSummary": "Ping team"
           },
           "status": "pending",
           "kind": "other",
-          "title": "Run mcp_dsbot_ping_team",
+          "title": "Run mcp_anbot_ping_team",
           "rawInput": {
             "tag": "rec1",
             "toolSummary": "Ping team"
@@ -720,14 +720,14 @@
         "update": {
           "sessionUpdate": "tool_call_update",
           "toolCallId": "call_17689061237362155564",
-          "name": "mcp_dsbot_ping_team",
+          "name": "mcp_anbot_ping_team",
           "args": {
             "tag": "rec1",
             "toolSummary": "Ping team"
           },
           "status": "in_progress",
           "kind": "other",
-          "title": "Run mcp_dsbot_ping_team",
+          "title": "Run mcp_anbot_ping_team",
           "rawInput": {
             "tag": "rec1",
             "toolSummary": "Ping team"
@@ -742,14 +742,14 @@
         "update": {
           "sessionUpdate": "tool_call_update",
           "toolCallId": "call_17689061237362155564",
-          "name": "mcp_dsbot_ping_team",
+          "name": "mcp_anbot_ping_team",
           "args": {
             "tag": "rec1",
             "toolSummary": "Ping team"
           },
           "status": "completed",
           "kind": "other",
-          "title": "Run mcp_dsbot_ping_team",
+          "title": "Run mcp_anbot_ping_team",
           "rawInput": {
             "tag": "rec1",
             "toolSummary": "Ping team"

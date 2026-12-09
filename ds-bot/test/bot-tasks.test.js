@@ -40,7 +40,7 @@ const makeTeam = (over = {}) => ({
 })
 
 async function startEnv({ team: seededTeam = makeTeam(), existingHome, forkImpl, jobsList = () => [], approvalOutcome = 'allowed-once', services = {}, config = {} } = {}) {
-  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-tasks-'))
+  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'anbot-tasks-'))
   const workDir = join(home, 'team')
   mkdirSync(workDir, { recursive: true })
   const statePath = join(home, 'state.json')
@@ -825,7 +825,7 @@ test('background task approval bubbles directly as answerable with taskId/taskTi
     signal: AbortSignal.timeout(5000),
   }, () => { nextCalled = true; return 'rejected' })
 
-  assert.equal(nextCalled, false, 'background task approval must be owned by DS Bot, not raced against unseen DSH card')
+  assert.equal(nextCalled, false, 'background task approval must be owned by Anbot, not raced against unseen DSH card')
   const view = env.rt.approvalsView()
   assert.equal(view.length, 1)
   assert.equal(view[0].taskId, task.id)
@@ -959,7 +959,7 @@ test('background tasks do not pollute activityView/workView or send intermediate
 })
 
 test('task_start workdir validates existence, data folder, private clashes, and runs real approveFolder', async (t) => {
-  const extBase = mkdtempSync(join(tmpdir(), 'ds-bot-ext-'))
+  const extBase = mkdtempSync(join(tmpdir(), 'anbot-ext-'))
   const extDir = join(extBase, 'wt-feature')
   const privDir = join(extBase, 'secret-vault')
   mkdirSync(extDir, { recursive: true })

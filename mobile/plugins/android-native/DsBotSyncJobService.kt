@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Handles both periodic notice catch-up (every 15 min) and expedited UnifiedPush
  * E2E decrypt-and-notify jobs when the app is killed or backgrounded.
  */
-class DsBotSyncJobService : JobService() {
+class AnbotSyncJobService : JobService() {
   private val activeJobTasks = ConcurrentHashMap<Int, Int>()
 
   override fun onStartJob(params: JobParameters?): Boolean {
@@ -19,7 +19,7 @@ class DsBotSyncJobService : JobService() {
 
     // Skip periodic poll only when the UI is actively in the foreground or a headless keepalive
     // already holds the live relay connection (preventing CONNECTION_REPLACED churn).
-    if (kind == "sync" && (DsBotNotifyHelper.uiForeground || DsBotHeadlessRunner.isKeepaliveRunning())) {
+    if (kind == "sync" && (AnbotNotifyHelper.uiForeground || AnbotHeadlessRunner.isKeepaliveRunning())) {
       return false
     }
 
@@ -32,14 +32,14 @@ class DsBotSyncJobService : JobService() {
       }
     }
     val timeoutMs = if (kind == "push") 15_000L else 25_000L
-    DsBotHeadlessRunner.runTask(
+    AnbotHeadlessRunner.runTask(
       context = this,
-      data = DsBotHeadlessRunner.taskArgs(kind, rawPayload),
+      data = AnbotHeadlessRunner.taskArgs(kind, rawPayload),
       timeoutMs = timeoutMs,
       isKeepalive = false,
       onStarted = { taskId ->
         if (finished.get()) {
-          DsBotHeadlessRunner.cancelTask(this, taskId)
+          AnbotHeadlessRunner.cancelTask(this, taskId)
         } else {
           activeJobTasks[jobId] = taskId
         }
@@ -57,7 +57,7 @@ class DsBotSyncJobService : JobService() {
     if (params != null) {
       val taskId = activeJobTasks.remove(params.jobId)
       if (taskId != null) {
-        DsBotHeadlessRunner.cancelTask(this, taskId)
+        AnbotHeadlessRunner.cancelTask(this, taskId)
       }
     }
     return false

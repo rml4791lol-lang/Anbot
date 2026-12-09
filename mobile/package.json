@@ -1,5 +1,5 @@
 {
-  "name": "dsbot-mobile",
+  "name": "anbot-mobile",
   "version": "0.0.7",
   "main": "index.ts",
   "dependencies": {

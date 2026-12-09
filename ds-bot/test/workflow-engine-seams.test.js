@@ -1,5 +1,5 @@
 // #67's four preconditions, checked against real DSH composition pieces:
-// 1. A preset-scoped engine reaches ds-bot's root-provided service.
+// 1. A preset-scoped engine reaches anbot's root-provided service.
 // 2. `anbot-workflow/*` events reach a root listener through the same dispatch as workflow/*.
 // 3. The launch overlay replaces the engine row and leaves exactly one engine enabled.
 // 4. The second package entry is loadable (also covered in plugin-entry.test.js).
@@ -51,7 +51,7 @@ const fakeServices = (registrations) => ({
     resolve: () => ({ mode: 'danger-full-access', sessionId: 'parent-session' }),
   },
   workingDirectory: { ensure: async () => process.cwd() },
-  dsBotWorkflowEngine: {
+  anbotWorkflowEngine: {
     register: info => { registrations.push(info); return () => {} },
     view: () => ({ engine: registrations.at(-1) ?? null, instances: registrations.length }),
   },
@@ -61,7 +61,7 @@ const until = async (condition) => {
   for (let index = 0; index < 100 && !condition(); index += 1) await new Promise(resolve => setImmediate(resolve))
 }
 
-test('a preset-scoped engine injects ds-bot service and emits anbot-workflow/* on the root bus', async () => {
+test('a preset-scoped engine injects anbot service and emits anbot-workflow/* on the root bus', async () => {
   const root = new Context()
   const registrations = []
   for (const [name, value] of Object.entries(fakeServices(registrations))) root.provide(name, value)
@@ -75,8 +75,8 @@ test('a preset-scoped engine injects ds-bot service and emits anbot-workflow/* o
   assert.ok(engine, 'the engine provided workflowEngine inside the preset scope')
   // The isolated realm keeps another engine row out of the root scope.
   assert.equal(root.get('workflowEngine'), undefined)
-  // The ds-bot service at the root is still reachable from inside that scope.
-  assert.equal(scoped.get('dsBotWorkflowEngine'), root.get('dsBotWorkflowEngine'))
+  // The anbot service at the root is still reachable from inside that scope.
+  assert.equal(scoped.get('anbotWorkflowEngine'), root.get('anbotWorkflowEngine'))
   await until(() => registrations.length === 1)
   assert.equal(registrations.length, 1)
   assert.equal(registrations[0].name, 'ds-bot/workflow-engine')

@@ -15,9 +15,9 @@ RUN corepack enable \
         --allow-scripts=@deepseek-ai/dsh-subprocess-local,node-pty,koffi,@google/genai,protobufjs
 
 COPY ds-bot/ /src/ds-bot/
-RUN cd /src/ds-bot \
+RUN cd /src/anbot \
     && npm pack --pack-destination /tmp \
-    && mv /tmp/ds-bot-*.tgz /tmp/ds-bot.tgz \
+    && mv /tmp/anbot-*.tgz /tmp/ds-bot.tgz \
     && DSH_HOME=/opt/dsh-template dsh plugin --profile web add /tmp/ds-bot.tgz \
     && test -d /root/.local/share/pnpm/store
 

@@ -49,7 +49,7 @@ function makeTeam(over = {}) {
 }
 
 async function startHost(t, { home: existingHome, team, logs = new Map(), flushImpl, archiveCalls = [], remove = existingHome === undefined } = {}) {
-  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-durability-'))
+  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'anbot-durability-'))
   const workDir = join(home, 'workspace')
   mkdirSync(workDir, { recursive: true })
   if (team !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
@@ -190,7 +190,7 @@ async function startHost(t, { home: existingHome, team, logs = new Map(), flushI
 
 // Real DSH ReactLoopAgent rig for testing agent/pre-step deterministic ordering.
 async function createRealAgentRig(t, { streamHandler, team = makeTeam(), hasDshClock = false } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-durability-real-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-durability-real-'))
   const workDir = join(home, 'workspace')
   mkdirSync(workDir, { recursive: true })
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
@@ -356,7 +356,7 @@ test('F4 (turns.js): deferred later/joined preserve attachments and defer takenW
 
 test('F4 (resume.js): unified recoverTurnDeferred recovers steered reply/ask_back/answer on user & cut turns, resendQueued guards stale states, atomic inflight write', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-f4-resume-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-f4-resume-'))
   t.after(() => removeHome(home))
 
   const img = { attachmentId: 'att-img-2', mediaType: 'image/png', name: 'snap.png' }
@@ -458,7 +458,7 @@ test('F4 (resume.js): unified recoverTurnDeferred recovers steered reply/ask_bac
 
 test('G-08 & G-09: unseen completed/failed group turns reconcile once, double-interrupt resets tasks, aborted turn keeps non-stopped joined room call', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-g08-g09-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-g08-g09-'))
 
   const team = makeTeam({
     rooms: {
@@ -475,9 +475,9 @@ test('G-08 & G-09: unseen completed/failed group turns reconcile once, double-in
   })
   writeFileSync(join(home, 'inflight.json'), JSON.stringify({
     turns: {
-      // gb finished with a reply while DS Bot was offline -> reconcileEndedGroupTurn -> lateRoomReply.
+      // gb finished with a reply while Anbot was offline -> reconcileEndedGroupTurn -> lateRoomReply.
       gb: { botId: 'b', roomId: 'r1', turn: 1, since: 10, trigger: { role: 'room', roomId: 'r1', askedBy: 'a', exchangeId: 'room-ex-1' } },
-      // ga failed with an error while DS Bot was offline -> reconcileEndedGroupTurn -> lateRoomFailure.
+      // ga failed with an error while Anbot was offline -> reconcileEndedGroupTurn -> lateRoomFailure.
       ga: { botId: 'a', roomId: 'r1', turn: 1, since: 10, trigger: { role: 'room', roomId: 'r1', exchangeId: 'room-ex-2' } },
       // gc was already resumed once and interrupted again -> goalTaskReset + blockTasks!
       gc: { botId: 'c', roomId: 'r1', turn: 2, since: 10, resumed: true, trigger: { role: 'room', roomId: 'r1', exchangeId: 'room-ex-3' } },
@@ -536,10 +536,10 @@ test('G-08 & G-09: unseen completed/failed group turns reconcile once, double-in
 
   // P1-4 & P2-2: reconcileEndedGroupTurn dedups against real groups.js:noteFailure ledger rows
   // (`{ kind: 'notice', reason: 'failed', about: member.id }`) AND own-name-prefixed replies (`Writer: ...`)!
-  const homeDedup = mkdtempSync(join(tmpdir(), 'ds-bot-g08-dedup-'))
+  const homeDedup = mkdtempSync(join(tmpdir(), 'anbot-g08-dedup-'))
   mkdirSync(join(homeDedup, 'ledger'), { recursive: true })
   writeFileSync(join(homeDedup, 'ledger', bookFile('group-r1')), [
-    JSON.stringify({ seq: 1, who: 'DS Bot', kind: 'notice', reason: 'failed', names: ['Chief'], about: 'a', code: 'RATE_LIMIT', message: '429', time: 20 }),
+    JSON.stringify({ seq: 1, who: 'Anbot', kind: 'notice', reason: 'failed', names: ['Chief'], about: 'a', code: 'RATE_LIMIT', message: '429', time: 20 }),
     JSON.stringify({ seq: 2, botId: 'b', name: 'Writer', text: 'Deployment verified green.', time: 20 }),
   ].join('\n') + '\n', 'utf8')
   writeFileSync(join(homeDedup, 'inflight.json'), JSON.stringify({
@@ -737,7 +737,7 @@ test('F6 (real ReactLoopAgent + durability): pre-step orders silent notes before
 
   // 2) >50 silent notes buffered while busy (no silent 50-item cap!), persisted in inflight.json.silent,
   //    survive flush failure (restored back to buffer), and flush on restart WITHOUT waking!
-  const home2 = mkdtempSync(join(tmpdir(), 'ds-bot-f6-persist-'))
+  const home2 = mkdtempSync(join(tmpdir(), 'anbot-f6-persist-'))
   let failFlush = false
   const host1 = await startHost(t, {
     home: home2,
@@ -864,7 +864,7 @@ test('F6 (real ReactLoopAgent + durability): pre-step orders silent notes before
 test('F9 (ledger.js, delivery.js, handoffs.js): torn newline & prepend race fixes, drop clears lastWrite, incremental pairCache, disposed resolveAgent, async dropResults + orphan sweep', async (t) => {
   // 1) ledger.js: failed append sets entry.torn = true -> next queued append prepends `\n`,
   //    prepend queued behind a failed append does NOT resurrect the rolled-back record, and drop() clears lastWrite!
-  const ledgerHome = mkdtempSync(join(tmpdir(), 'ds-bot-f9-ledger-'))
+  const ledgerHome = mkdtempSync(join(tmpdir(), 'anbot-f9-ledger-'))
   const lrt = { home: ledgerHome, readOnly: () => undefined, warn() {} }
   installLedger(lrt)
   t.after(async () => {
@@ -924,7 +924,7 @@ test('F9 (ledger.js, delivery.js, handoffs.js): torn newline & prepend race fixe
   await assert.rejects(() => host.rt.resolveAgent('dm-a'), error => error.code === 'plugin/disposed')
 
   // 3) handoffs.js startup orphan handoff-results/*.txt sweep keeps referenced files and removes orphans.
-  const orphanHome = mkdtempSync(join(tmpdir(), 'ds-bot-f9-orphans-'))
+  const orphanHome = mkdtempSync(join(tmpdir(), 'anbot-f9-orphans-'))
   mkdirSync(join(orphanHome, 'handoff-results'), { recursive: true })
   writeFileSync(join(orphanHome, 'handoff-results', 'kept-1.txt'), 'x'.repeat(2500), 'utf8')
   writeFileSync(join(orphanHome, 'handoff-results', 'orphan-old.txt'), 'stale orphan', 'utf8')
@@ -1154,7 +1154,7 @@ test('P1 merge regression (turns.js): aborted turn settles live roomWaiter witho
 
 test('P1 merge regression (resume.js): recoverTurnDeferred preserves deferred child replies and reports targeting task:<id> work nodes', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-task-work-recover-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-task-work-recover-'))
 
   const attachment = { attachmentId: 'att-task-sub-1', mediaType: 'text/plain', name: 'build.log' }
   const team = makeTeam({

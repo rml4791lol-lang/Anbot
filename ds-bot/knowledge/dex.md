@@ -168,7 +168,7 @@ A read-only window serves the three reads and refuses `dex-remark` with `bot/rea
 
 ## Seed and screenshots
 The pictures were taken on a throwaway home (`ANBOT_HOME` and `ANBOT_SHELL_DATA` under `/tmp`)
-with the mock model and the app started from `app/`, using the synced `app/node_modules/ds-bot`.
+with the mock model and the app started from `app/`, using the synced `app/node_modules/anbot`.
 The roster was created through the product: first-run made Chief; `工程师`, `画师` and `宇航员`
 were created from Chief's own chat. The group `发布组` (Chief admin, `工程师` member) ran one
 group Goal, `发布前检查`, to completion: three stages, one task each assigned to `工程师`, each

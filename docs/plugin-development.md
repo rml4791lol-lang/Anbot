@@ -1,12 +1,12 @@
 # Anbot Plugin & Extension Development Reference
 
-Machine-oriented engineering reference for extending **Anbot** across all supported layers: live Bot-authored capabilities, team-wide connectors, custom local agent CLIs, standalone DeepSeek Harness (DSH) plugins, and core `ds-bot` secondary development.
+Machine-oriented engineering reference for extending **Anbot** across all supported layers: live Bot-authored capabilities, team-wide connectors, custom local agent CLIs, standalone DeepSeek Harness (DSH) plugins, and core `anbot` secondary development.
 
-- **Bundled runtime skill:** [`ds-bot/src/host/skills/ds-bot-plugin-dev/SKILL.md`](../ds-bot/src/host/skills/ds-bot-plugin-dev/SKILL.md) with progressive-disclosure references:
-  - [`capabilities-and-mcp.md`](../ds-bot/src/host/skills/ds-bot-plugin-dev/references/capabilities-and-mcp.md)
-  - [`dsh-plugins-and-connectors.md`](../ds-bot/src/host/skills/ds-bot-plugin-dev/references/dsh-plugins-and-connectors.md)
-  - [`local-agents-and-core.md`](../ds-bot/src/host/skills/ds-bot-plugin-dev/references/local-agents-and-core.md)
-- **Operations & recovery counterpart:** [Self-Maintenance & Operations Reference](self-maintenance.md) (`ds-bot-maintenance`).
+- **Bundled runtime skill:** [`ds-bot/src/host/skills/anbot-plugin-dev/SKILL.md`](../ds-bot/src/host/skills/anbot-plugin-dev/SKILL.md) with progressive-disclosure references:
+  - [`capabilities-and-mcp.md`](../ds-bot/src/host/skills/anbot-plugin-dev/references/capabilities-and-mcp.md)
+  - [`dsh-plugins-and-connectors.md`](../ds-bot/src/host/skills/anbot-plugin-dev/references/dsh-plugins-and-connectors.md)
+  - [`local-agents-and-core.md`](../ds-bot/src/host/skills/anbot-plugin-dev/references/local-agents-and-core.md)
+- **Operations & recovery counterpart:** [Self-Maintenance & Operations Reference](self-maintenance.md) (`anbot-maintenance`).
 - **Human-oriented plugin docs:** [`ds-bot/README.md`](../ds-bot/README.md).
 - **Official DeepSeek Harness docs:** [Documentation Root](https://deepseek-harness.github.io/deepseek-harness/), [LLM Markdown Index (`llms.txt`)](https://deepseek-harness.github.io/deepseek-harness/llms.txt), and [Source Repository](https://github.com/deepseek-ai/deepseek-harness).
 
@@ -20,9 +20,9 @@ Choose the narrowest layer whose scope, lifecycle, and approval model satisfy th
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1. Live Team Capabilities** | `save_capability`, `attach_capability` (`capabilities.js`) | Per-Bot attachment (`bot.capabilities`); shared definitions | Live hot-reconcile before turn | `stdio` starts `approved: false` (allow in `Settings > Capabilities`); `streamable-http`, `skill`, `pack` start `approved: true` | `state.capabilities` in `state.json`; local code under `<workspace>/plugins/<name>` | New domain skill, local CLI/API MCP wrapper, or pack authored at runtime |
 | **2. Team Connectors** | Built-in catalog & `connector-add` (`connectors/`) | Team-wide upstream; per-Bot `offFor` mask | Live hot-reconcile via loopback gateway | User signs in / saves secret (`request_connector` or Settings); optional `readOnly` gate | `state.connectors` in `state.json`; credentials in `secrets.json` | OAuth 2.0 / API-key SaaS MCPs (GitHub, Mail, Slack, Notion, custom HTTP/stdio) shared across Bots |
-| **3. Standalone DSH Plugins** | Cordis plugin in `profiles/<profile>` (`plugin.js`) | Host / DSH profile wide | Requires DSH restart / profile reload | Explicit profile package install (`dsh plugin --profile <p> add ...`) or bundle claim | `<DSH_HOME>/profiles/<profile>/` (`package.json`, `node_modules`) | Cross-cutting DSH services (`web`, `skills`, browser tools, UI views) usable alongside or outside `ds-bot` |
+| **3. Standalone DSH Plugins** | Cordis plugin in `profiles/<profile>` (`plugin.js`) | Host / DSH profile wide | Requires DSH restart / profile reload | Explicit profile package install (`dsh plugin --profile <p> add ...`) or bundle claim | `<DSH_HOME>/profiles/<profile>/` (`package.json`, `node_modules`) | Cross-cutting DSH services (`web`, `skills`, browser tools, UI views) usable alongside or outside `anbot` |
 | **4. Custom Local Agent CLIs** | `local-acp-<id>` (`local-agents/`) | Any Bot routed to that CLI | Immediate via `local-agent-add`; active next turn | User-configured executable; `cleanEnv` strips host env; `approve_agent_action` gates host actions | `state.localAgents.custom` in `state.json` | Delegating a Bot's turns to an external ACP CLI binary while keeping `rt.teamTools` |
-| **5. Core `ds-bot` Modules** | Checkout edits (`ds-bot/index.js`, `src/host/`, `src/client/`) | Entire Anbot runtime & UI | Requires `npm run build` (client) & restart | `install.test.js`, `style-debt.test.js`, `lint`, smoke bench, `scan.mjs` | Git checkout (`ds-bot/`) | New `/api/bot` endpoints, SSE feed events, IM adapters, core team tools, or built-in UI |
+| **5. Core `anbot` Modules** | Checkout edits (`ds-bot/index.js`, `src/host/`, `src/client/`) | Entire Anbot runtime & UI | Requires `npm run build` (client) & restart | `install.test.js`, `style-debt.test.js`, `lint`, smoke bench, `scan.mjs` | Git checkout (`ds-bot/`) | New `/api/bot` endpoints, SSE feed events, IM adapters, core team tools, or built-in UI |
 
 Hard rule: **never patch DeepSeek Harness (`@deepseek-ai/dsh*`)**. Build strictly on documented DSH plugin APIs, Cordis services, and `@deepseek-ai/dsh/profile-boot`.
 
@@ -149,9 +149,9 @@ Implemented in [`connectors/index.js`](../ds-bot/src/host/connectors/index.js), 
 
 ---
 
-## 4. Layer 3: Standalone DSH Plugins Coexisting with `ds-bot`
+## 4. Layer 3: Standalone DSH Plugins Coexisting with `anbot`
 
-Reference implementations: [`ds-bot/plugin.js`](../ds-bot/plugin.js), [`ds-bot/package.json`](../ds-bot/package.json), [`ds-bot/web-search.js`](../ds-bot/web-search.js), [`browser-plugins/refs/`](../browser-plugins/refs/package.json), and [`app/src/profile.mjs`](../app/src/profile.mjs).
+Reference implementations: [`ds-bot/plugin.js`](../ds-bot/plugin.js), [`ds-bot/package.json`](../ds-bot/package.json), [`anbot/web-search.js`](../anbot/web-search.js), [`browser-plugins/refs/`](../browser-plugins/refs/package.json), and [`app/src/profile.mjs`](../app/src/profile.mjs).
 
 ### 4.1 Official DSH Documentation, Runtime Inspection & Version Pinning
 
@@ -179,13 +179,13 @@ Machine and contributor workflows that develop or maintain standalone DSH plugin
   - **Type verification:** Always verify observed runtime contracts against the local TypeScript declarations (`.d.ts` files under `dev/harness/` or the profile's `node_modules/@deepseek-ai/`).
 
 - **Version Alignment & `dsh-v*` Git Tags:**
-  - The documentation website tracks the newest `@deepseek-ai/dsh` release, which frequently runs ahead of the pinned version in `ds-bot/package.json` (`dsBot.verifiedDsh`), `app/package.json` (`@deepseek-ai/dsh`), or the host's installed `dsh --version`.
+  - The documentation website tracks the newest `@deepseek-ai/dsh` release, which frequently runs ahead of the pinned version in `ds-bot/package.json` (`anbot.verifiedDsh`), `app/package.json` (`@deepseek-ai/dsh`), or the host's installed `dsh --version`.
   - Always cross-check release tags at `https://github.com/deepseek-ai/deepseek-harness` using the format `dsh-v<version>` (for example, `dsh-v0.2.2-rc.1`).
   - Never mix APIs or configuration keys across mismatched DSH minor or patch releases without verifying backward compatibility against the pinned runtime tag.
 
 ### 4.2 `package.json`, Lazy `apply()`, and Cordis Providers
 
-- **`package.json` contract:** Declare all `@deepseek-ai/*` runtime/bundle dependencies in `"peerDependencies"` as `"*"` — **never** write exact `@deepseek-ai/*` pins in a plugin's `peerDependencies` or `profiles/<profile>/package.json` (breaks `ds-bot doctor` and Desktop App profile updates). Set `"type": "module"`, `"main": "plugin.js"`, and `"dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "client": { "platform": "web" } }` as needed (`browser-plugins/refs` uses `"keywords": ["dsh-plugin", "browser"]` and `"dsh": {}`):
+- **`package.json` contract:** Declare all `@deepseek-ai/*` runtime/bundle dependencies in `"peerDependencies"` as `"*"` — **never** write exact `@deepseek-ai/*` pins in a plugin's `peerDependencies` or `profiles/<profile>/package.json` (breaks `anbot doctor` and Desktop App profile updates). Set `"type": "module"`, `"main": "plugin.js"`, and `"dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "client": { "platform": "web" } }` as needed (`browser-plugins/refs` uses `"keywords": ["dsh-plugin", "browser"]` and `"dsh": {}`):
 
 ```json
 {
@@ -233,26 +233,26 @@ ctx.inject?.({ skills: null }, (sub) => {
 })
 ```
 
-  - `web` providers ([`web-search.js`](../ds-bot/web-search.js)) declare `inject = ['web']` and call `ctx.web.registerSearchProvider(...)`.
+  - `web` providers ([`web-search.js`](../anbot/web-search.js)) declare `inject = ['web']` and call `ctx.web.registerSearchProvider(...)`.
 
-### 4.3 Coexistence Traps with `ds-bot`
+### 4.3 Coexistence Traps with `anbot`
 
 1. **`sessionId !== botId`:** A single Bot spans rotating part sessions (`bot.sessionId`, `bot.segments`), background tasks (`bot.tasks` in [`threads.js`](../ds-bot/src/host/threads.js)), and hidden per-member group sessions (`room.sessions[botId]`). Keying plugin state strictly on raw `session.id` breaks continuity across part handoffs and group turns (compare `browser-plugins/*` generic `keyOf` vs `rt.selfOf` resolution in [`browser-plugins.js`](../ds-bot/src/host/browser-plugins.js)).
-2. **Reserved IDs & `cordis.patch.yml` collisions:** Never declare Cordis row `id: bot` (collides with `ds-bot` in [`cordis.patch.yml`](../ds-bot/cordis.patch.yml)) or bare `local-*` / `local-acp-*` LLM provider routes. When patching `web`, specify both `searchProvider` and `fetchProvider`.
-3. **Never write `<bot-home>/state.json`:** `state.json` is owned strictly by the `state.lock` single-writer holder inside `ds-bot`.
+2. **Reserved IDs & `cordis.patch.yml` collisions:** Never declare Cordis row `id: bot` (collides with `anbot` in [`cordis.patch.yml`](../ds-bot/cordis.patch.yml)) or bare `local-*` / `local-acp-*` LLM provider routes. When patching `web`, specify both `searchProvider` and `fetchProvider`.
+3. **Never write `<bot-home>/state.json`:** `state.json` is owned strictly by the `state.lock` single-writer holder inside `anbot`.
 
-### 4.4 Installation Across Modes & `npx ds-bot doctor`
+### 4.4 Installation Across Modes & `npx anbot doctor`
 
 | Deployment Mode | How Standalone Plugins Are Installed / Preserved | Verification Command |
 | :--- | :--- | :--- |
-| **DSH Desktop / Web** | `dsh plugin --profile <profile> add <pkg-or-dir>` | `npx ds-bot doctor` |
-| **Desktop App (`app/src/profile.mjs`)** | Profile `PROFILE = 'ds-bot'`; `claimBundles(dir)` writes core `BUNDLES` first and keeps user-installed bundles afterward across restarts | `npx ds-bot doctor` |
-| **Windows source (`start.ps1`)** | Hashes package files via `.source-launcher.sha256` and refreshes links via `app/` `install-links` | `npx ds-bot doctor` |
-| **Docker** | `/data/profiles/web` is seeded from `/opt/dsh-template` on first boot only; install extras inside the container with `dsh plugin --profile web add ...` | `npx ds-bot doctor` (`--fix`) |
+| **DSH Desktop / Web** | `dsh plugin --profile <profile> add <pkg-or-dir>` | `npx anbot doctor` |
+| **Desktop App (`app/src/profile.mjs`)** | Profile `PROFILE = 'anbot'`; `claimBundles(dir)` writes core `BUNDLES` first and keeps user-installed bundles afterward across restarts | `npx anbot doctor` |
+| **Windows source (`start.ps1`)** | Hashes package files via `.source-launcher.sha256` and refreshes links via `app/` `install-links` | `npx anbot doctor` |
+| **Docker** | `/data/profiles/web` is seeded from `/opt/dsh-template` on first boot only; install extras inside the container with `dsh plugin --profile web add ...` | `npx anbot doctor` (`--fix`) |
 
 ---
 
-## 5. Layer 4: Custom Local Agent CLIs & Core `ds-bot` Secondary Development
+## 5. Layer 4: Custom Local Agent CLIs & Core `anbot` Secondary Development
 
 ### 5.1 Custom ACP CLIs (`local-acp-<id>`)
 
@@ -267,10 +267,10 @@ Implemented in [`local-agents/index.js`](../ds-bot/src/host/local-agents/index.j
 | `'read-only'` | `['ask', 'plan', 'read-only', 'readonly']` | `'plan'` | `'read-only'` |
 | `'workspace-write'` | `['accept-edits', 'accept_edits', 'acceptEdits']` | `'acceptEdits'` | `'workspace-write'` |
 | `'danger-full-access'` | `['bypass', 'bypassPermissions', 'bypass-permissions', 'yolo', 'full-access', 'auto-approve']` | `'bypassPermissions'` | `'danger-full-access'` |
-- **Process hygiene (`discover.js`):** `cleanEnv` deletes `DROP_EXACT` API keys and all `DROP_PREFIX` variables (`DS_BOT_`, `DSH_`, `ANTIGRAVITY_`, `AGY_`, `DEEPSEEK_`); `launchOf` unwraps `.cmd`/`.bat` shims on Windows.
-- **MCP tool bridge (`AcpEngine`):** Exposes **only** `rt.teamTools` + `approve_agent_action` (`localAgentOnly: true`, registered on `rt.localAgentTools`, returning `{"decision":"allow"}` only on `'allowed-once'`) over `LoopbackMcp` (`http://127.0.0.1:<port>/mcp`, 32-byte hex Bearer token, `KEEPALIVE_MS = 20000`, `flattenSchema`) or `mcp-stdio.js` (extracted from `app.asar` via `stdioBridgePath` to a `0o700` temp dir reading `DSBOT_MCP_URL` & `DSBOT_MCP_TOKEN`), using `cwdPerProcess` and `mcpModes` (`['http', 'stdio', 'none']` or `['stdio', 'none']`).
+- **Process hygiene (`discover.js`):** `cleanEnv` deletes `DROP_EXACT` API keys and all `DROP_PREFIX` variables (`ANBOT_`, `DSH_`, `ANTIGRAVITY_`, `AGY_`, `DEEPSEEK_`); `launchOf` unwraps `.cmd`/`.bat` shims on Windows.
+- **MCP tool bridge (`AcpEngine`):** Exposes **only** `rt.teamTools` + `approve_agent_action` (`localAgentOnly: true`, registered on `rt.localAgentTools`, returning `{"decision":"allow"}` only on `'allowed-once'`) over `LoopbackMcp` (`http://127.0.0.1:<port>/mcp`, 32-byte hex Bearer token, `KEEPALIVE_MS = 20000`, `flattenSchema`) or `mcp-stdio.js` (extracted from `app.asar` via `stdioBridgePath` to a `0o700` temp dir reading `ANBOT_MCP_URL` & `ANBOT_MCP_TOKEN`), using `cwdPerProcess` and `mcpModes` (`['http', 'stdio', 'none']` or `['stdio', 'none']`).
 
-### 5.2 Core `ds-bot` Architecture, Constraints, and Verification
+### 5.2 Core `anbot` Architecture, Constraints, and Verification
 
 - **`MODULES` order invariant ([`ds-bot/index.js`](../ds-bot/index.js)):** Modules are registered sequentially in the `MODULES` array inside [`ds-bot/index.js`](../ds-bot/index.js) (see that file for the authoritative list and order).
   `privacy` MUST precede tool hooks (`tools`) so closed calls never surface cards; `usage` MUST follow every `llm/stream` rewriter (`tools`, `secrets`) so metering sees final outbound payloads. Exact hook/listener order (`ctx.calls`) is locked by [`test/install.test.js`](../ds-bot/test/install.test.js).

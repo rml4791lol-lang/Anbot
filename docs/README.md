@@ -34,7 +34,7 @@
 |---|---|
 | [README（中文）](../README.zh.md) · [README (English)](../README.md) | 项目简介、安装（桌面应用 / DSH 插件 / Docker）、核心功能与设置入口 |
 | [已知问题（中文）](known-issues.zh.md) · [Known issues](known-issues.md) | 常见问题与恢复步骤 |
-| [内置用户手册](../ds-bot/src/host/skills/ds-bot-manual/SKILL.md) | 随插件分发的 `ds-bot-manual` 技能和分主题参考 |
+| [内置用户手册](../ds-bot/src/host/skills/anbot-manual/SKILL.md) | 随插件分发的 `anbot-manual` 技能和分主题参考 |
 
 ### 模块说明
 
@@ -176,7 +176,7 @@
 用户界面（桌面应用窗口 / DSH Desktop / DSH Web / 手机 App / 浏览器远程 / IM / 本地 MCP）
         │
         ▼  POST /api/bot · GET /api/bot/feed · Noise IK 中转 · 127.0.0.1:8797/mcp
-ds-bot 服务端宿主（ds-bot/index.js + ds-bot/src/host/）
+anbot 服务端宿主（ds-bot/index.js + ds-bot/src/host/）
   ├── 团队与状态：roster · store · home-lock · feed · usage
   ├── 对话与执行：turns · delivery · parts · steward · bot-tasks · handoffs · btw
   ├── 群聊协作：groups · ledger · goals · tasks · group-search

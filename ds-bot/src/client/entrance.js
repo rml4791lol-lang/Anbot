@@ -1,7 +1,7 @@
 // What the team window shows when it starts: its parts come in one after the other, and on
 // a first start the figure of the start window flies into the Main Bot's avatar with the
 // three stars of the star trail behind it. The app shell sends two signals through
-// dsBotApp: the hand-off (where the figure stands on this page, its picture and whether
+// anbotApp: the hand-off (where the figure stands on this page, its picture and whether
 // this is a first start) and the go (the start window is letting go). Where the signals
 // never come (DSH Desktop, DSH Web) nothing here runs.
 import { createElement as h } from 'react'
@@ -223,7 +223,7 @@ export function fadeFigure(parked) {
 // A start window that never lets go must not leave the page held.
 export const HELD_MAX_MS = 5000
 
-// With the app's start window (dsBotApp, app/src/preload.cjs): the parts wait for it, the figure
+// With the app's start window (anbotApp, app/src/preload.cjs): the parts wait for it, the figure
 // that stands in it is parked where it is, and on its go they come in and she flies onto the
 // avatar, which `markOf` finds then. Where the bridge has no hand-off, nothing is held.
 export function startEntrance(app, markOf) {

@@ -8,7 +8,7 @@ export interface StoredNoticeCursor {
   seenBoots?: Record<string, number>
 }
 
-const KEY = 'dsbot.noticeCursors'
+const KEY = 'anbot.noticeCursors'
 const LOCAL = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
 const MAX_HOSTS = 20
 const MAX_SEEN_BOOTS = 6

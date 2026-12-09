@@ -49,5 +49,5 @@ export function install(rt) {
     if (!options.tools.some(tool => hidden.has(tool?.name))) return next()
     return rt.ctx.llm.stream({ ...options, tools: options.tools.filter(tool => !hidden.has(tool?.name)) })
   })
-  rt.ctx.effect(() => () => scopeBySession.clear(), 'ds-bot: built-in pack roles')
+  rt.ctx.effect(() => () => scopeBySession.clear(), 'anbot: built-in pack roles')
 }

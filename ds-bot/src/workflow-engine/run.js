@@ -164,7 +164,7 @@ export class AnbotWorkflowRun {
     this.cancelReason = undefined
     this.disposed = undefined
     // `journal` records what the run did, for a later resume; `plan` is what this run takes
-    // from the journal of the run it continues. start() sets both; a profile without ds-bot
+    // from the journal of the run it continues. start() sets both; a profile without anbot
     // has neither.
     this.journal = undefined
     this.plan = undefined
