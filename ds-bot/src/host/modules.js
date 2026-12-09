@@ -4,13 +4,15 @@
 // The host serves no display text: the client owns the names and descriptions, keyed by id.
 import { own } from './store.js'
 
-// `plugin` names what provides the module's tool, or null while nothing does. The plugin's
-// own sites view, knowledge base and memory library are real today; the other tools are
-// not built. The memory library is not a tool anyone turns on or staffs: every Bot keeps a
-// memory, so it is on while memory is (`FIXED`) and leaves the wall when memory is turned off.
+// `plugin` names what provides the module's tool, or null while nothing does. The
+// publishing desk and the file library are real pages: the desk is empty until an
+// account is connected, and the file library lists the folders the team already
+// names. Video, board, circle and home are not built. The memory library is not a
+// tool anyone turns on or staffs: every Bot keeps a memory, so it is on while
+// memory is (`FIXED`) and leaves the wall when memory is turned off.
 export const MODULES = [
-  { id: 'desk', plugin: null },
-  { id: 'files', plugin: null },
+  { id: 'desk', plugin: 'builtin:desk' },
+  { id: 'files', plugin: 'builtin:files' },
   { id: 'notes', plugin: 'builtin:notes' },
   { id: 'sites', plugin: 'builtin:sites' },
   { id: 'video', plugin: null },
@@ -35,7 +37,24 @@ const readRecord = (state, id) => {
 
 // A module's line is a fact from data the host already has, with no network request; the
 // client turns it into words. Nothing to say is null.
+// Folders the roster already names. The card says how many; it does not read the disk.
+const namedFolders = (rt) => {
+  const known = new Set()
+  for (const entry of [...Object.values(rt.state.bots ?? {}), ...Object.values(rt.state.rooms ?? {})]) {
+    if (typeof entry?.workDir === 'string' && entry.workDir !== '') known.add(entry.workDir)
+    for (const dir of entry?.extraDirs ?? []) {
+      if (typeof dir === 'string' && dir !== '') known.add(dir)
+    }
+  }
+  return known.size
+}
+
 const LINES = {
+  'builtin:desk': async () => null,
+  'builtin:files': async (rt) => {
+    const folders = namedFolders(rt)
+    return folders === 0 ? null : { kind: 'files', folders }
+  },
   'builtin:sites': async (rt) => {
     const directory = await rt.siteDirectoryView?.()
     const counts = directory?.counts ?? {}

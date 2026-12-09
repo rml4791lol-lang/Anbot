@@ -105,8 +105,8 @@ test('a module with no tool has no action and no page', () => {
   assert.equal(walk(home, node => classes(node).includes('bt-wb-go')).length, 0)
   assert.equal(walk(home, node => classes(node).includes('bt-send')).length, 0)
   assert.equal(textOf(walk(home, node => classes(node).includes('bt-wb-none'))[0]), 'No Bot yet')
-  const unavailable = ['desk', 'files', 'video', 'board', 'circle', 'home']
-  assert.deepEqual(JSON.parse(JSON.stringify(MODULE_PAGE_IDS)), ['notes', 'sites', 'memory'])
+  const unavailable = ['video', 'board', 'circle', 'home']
+  assert.deepEqual(JSON.parse(JSON.stringify(MODULE_PAGE_IDS)), ['desk', 'files', 'notes', 'sites', 'memory'])
   for (const id of MODULE_PAGE_IDS) assert.equal(unavailable.includes(id), false)
 })
 
@@ -143,6 +143,21 @@ test('a module page without Bots has no Set one, and without a tool says it is b
   assert.deepEqual(JSON.parse(JSON.stringify(walk(page, node => node.type === 'li').map(textOf))), JSON.parse(JSON.stringify(MODULE_TEXT.home.parts)))
 })
 
+test('the file library card counts folders, singular and plural', () => {
+  const wall = WorkbenchView({
+    modules: [
+      { id: 'files', plugin: 'builtin:files', on: true, bots: [], line: { kind: 'files', folders: 2 } },
+      { id: 'files', plugin: 'builtin:files', on: true, bots: [], line: { kind: 'files', folders: 1 } },
+    ],
+    onOpen: open,
+    onToggle: toggle,
+  })
+  assert.equal(textOf(walk(cards(wall)[0], node => classes(node).includes('bt-wb-line'))[0]), '2 folders')
+  assert.equal(textOf(walk(cards(wall)[1], node => classes(node).includes('bt-wb-line'))[0]), '1 folder')
+  const opener = walk(cards(wall)[0], node => classes(node).includes('bt-wb-open'))[0]
+  assert.equal(opener.props['aria-label'], 'Open File library')
+})
+
 test('the knowledge base card counts its notes, singular and plural', () => {
   const wall = WorkbenchView({
     modules: [
@@ -160,14 +175,14 @@ test('one site reads singular and a provider without a page has no open action',
   const wall = WorkbenchView({
     modules: [
       { id: 'sites', plugin: 'builtin:sites', on: true, bots: [], line: { kind: 'sites', online: 1 } },
-      { id: 'desk', plugin: 'builtin:desk', on: true, bots: [], line: null },
+      { id: 'video', plugin: 'dsh:video-desk', on: true, bots: [], line: null },
     ],
     onOpen: open,
     onToggle: toggle,
   })
   assert.equal(textOf(walk(cards(wall)[0], node => classes(node).includes('bt-wb-line'))[0]), '1 site online')
   const unregistered = cards(wall)[1]
-  assert.equal(walk(unregistered, node => node.type === 'button' && node.props['aria-label'] === 'Open Publishing desk').length, 0)
+  assert.equal(walk(unregistered, node => node.type === 'button' && node.props['aria-label'] === 'Open Video desk').length, 0)
   assert.equal(walk(unregistered, node => classes(node).includes('bt-wb-go')).length, 0)
 })
 

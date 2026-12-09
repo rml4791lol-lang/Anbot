@@ -11,14 +11,15 @@ add entries to the column (design note §11,
 
 ## What exists
 
-- `ds-bot/src/host/modules.js`: the eight module declarations (`MODULES`), the one saved
+- `ds-bot/src/host/modules.js`: the module declarations (`MODULES`), the one saved
   record per module (`state.modules[id] = { on, bots }`), the provider lines, and the
   `modules` / `module-set` endpoints. `module-set` refuses an unknown id, `on: true` on a
   module whose `plugin` is null, and a Bot id that is not in the roster. A write saves
-  through the store and answers the whole list again.
+  through the store and answers the whole list again. `desk` and `files` have providers.
 - `ds-bot/src/client/workbench.js`: `WorkbenchPanel` opens `MattersView` first and
-  `WorkbenchView` from Modules. `ModulePage`, the eight miniatures, `ModulePanel`,
-  and `MODULE_PAGE_IDS` (the modules that get a page) are unchanged.
+  `WorkbenchView` from Modules. `ModulePage`, the miniatures and `ModulePanel` stay.
+  `MODULE_PAGE_IDS` is `desk`, `files`, `notes`, `sites` and `memory`. The file
+  library is `files-page.js`; the publishing desk is `desk-page.js`.
 - `ds-bot/src/client/matters-model.js`: groups the roster's background tasks. It
   does not write a journal and it does not read `todo_write`.
 - `ds-bot/src/client/side-entries.js`: the workbench row comes first; a `module:<id>`
@@ -26,13 +27,21 @@ add entries to the column (design note §11,
 - `ds-bot/src/client/index.js`: registers `key: 'workbench'` and one `key: 'module:<id>'`
   per entry in `MODULE_PAGE_IDS`, each as a DSH `main` panel.
 
-Two modules have a provider: `sites` (`builtin:sites`, its page is the existing
-`SitesView`, unchanged) and `notes` (`builtin:notes`, its page is the knowledge base's
-`KnowledgeView` in `knowledge.js`, see [unified-data-source](unified-data-source.md)).
-The other six modules have no tool yet: the card says so, has no action, and no page is
-registered. A module page's “What the Bots did” and “Settings · one record” blocks have no
-real source in this version, so both say “Nothing yet.”; “Set one” opens the first Bot's
-chat and only appears when the record names a Bot.
+Five modules have a provider. `sites` (`builtin:sites`) opens the existing
+`SitesView`. `notes` (`builtin:notes`) opens the knowledge base's `KnowledgeView`
+in `knowledge.js` (see [unified-data-source](unified-data-source.md)). `files`
+(`builtin:files`) opens the file library: the team folder and the working folders
+the roster already names, as a tree, with an empty “not in place” list. `desk`
+(`builtin:desk`) opens the publishing desk's three tabs (schedule, accounts,
+data). Both pages use the prototype's shape and show only data the host has, so
+a fresh team sees no folders beyond the team folder, no queued posts and no
+connected account. `memory` stays the memory library.
+
+Video, board, circle and home still have no tool: the card says so, has no
+action, and no page is registered. A module page's “What the Bots did” and
+“Settings · one record” blocks have no real source in this version, so both say
+“Nothing yet.”; “Set one” opens the first Bot's chat and only appears when the
+record names a Bot.
 
 Module names, one-line descriptions and the “It will have” lists are the client's
 `MODULE_TEXT`, keyed by the host's module id: English source in `workbench.js`, Chinese

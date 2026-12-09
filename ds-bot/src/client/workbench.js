@@ -12,10 +12,12 @@ import { KnowledgeView } from './knowledge.js'
 import { SitesView } from './sites-page.js'
 import { MemoryLibraryPanel } from './memory-library.js'
 import { MattersView } from './matters.js'
+import { FilesView } from './files-page.js'
+import { DeskView } from './desk-page.js'
 
 // Which modules have a tool, and so get a page of their own. The host declares the same
 // set as its providers; a module without one has no page to register.
-export const MODULE_PAGE_IDS = ['notes', 'sites', 'memory']
+export const MODULE_PAGE_IDS = ['desk', 'files', 'notes', 'sites', 'memory']
 
 // The display text of each module, keyed by the host's id. The host serves only the
 // declaration (id, plugin) and the saved record; the words are the client's, English
@@ -98,6 +100,9 @@ const lineOf = (module) => {
   }
   if (module.line?.kind === 'memory' && Number.isFinite(module.line.entries)) {
     return module.line.entries === 1 ? t('1 entry') : t('{count} entries', { count: module.line.entries })
+  }
+  if (module.line?.kind === 'files' && Number.isFinite(module.line.folders)) {
+    return module.line.folders === 1 ? t('1 folder') : t('{count} folders', { count: module.line.folders })
   }
   return null
 }
@@ -308,8 +313,19 @@ export function ModulePanel({ moduleId, useRoster, actions }) {
   const [sites, setSites] = useState(null)
   const [siteBusy, setSiteBusy] = useState(false)
   const [siteFailed, setSiteFailed] = useState(false)
+  const [places, setPlaces] = useState(null)
   const module = modules?.find(item => item.id === moduleId)
   const wantsSites = module?.id === 'sites' && module.on && typeof actions.sites === 'function'
+  const wantsFiles = module?.id === 'files' && typeof actions.folders === 'function'
+  useEffect(() => {
+    if (!wantsFiles) return undefined
+    let live = true
+    Promise.resolve(actions.folders()).then(
+      value => { if (live) setPlaces(value) },
+      () => { if (live) setPlaces({ team: null, folders: [] }) },
+    )
+    return () => { live = false }
+  }, [wantsFiles, actions])
   useEffect(() => {
     if (!wantsSites) return undefined
     let live = true
@@ -326,7 +342,11 @@ export function ModulePanel({ moduleId, useRoster, actions }) {
     ? h(KnowledgeView, { actions })
     : module.id === 'sites'
       ? h(SitesView, { data: sites ?? EMPTY_SITE_DIRECTORY, loading: siteBusy, failed: siteFailed, busy: siteBusy, actions, paths: [], onData: value => setSites(value) })
-      : null
+      : module.id === 'files'
+        ? h(FilesView, { info: places ?? { team: null, folders: [] } })
+        : module.id === 'desk'
+          ? h(DeskView)
+          : null
   return h(ModulePage, {
     module,
     tool,
