@@ -1,10 +1,10 @@
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
-import { BotAvatar, BotMark, colorOf } from './mark.js'
-import { inkText } from './inks.js'
-import { CheckIcon, ChevronDownIcon } from './icons.js'
-import { useEscape } from './overlay-hooks.js'
-import { SPRING_SHAPE, SPRING_TAP, spring, useMorph } from './motion.js'
-import { t } from './i18n.js'
+import { BotAvatar, BotMark, colorOf } from '../../../client/mark.js'
+import { inkText } from '../../../client/inks.js'
+import { CheckIcon, ChevronDownIcon } from '../../../client/icons.js'
+import { useEscape } from '../../../client/overlay-hooks.js'
+import { SPRING_SHAPE, SPRING_TAP, spring, useMorph } from '../../../client/motion.js'
+import { t } from '../../../client/i18n.js'
 
 // -------------------------------------------------------------------------
 // Group goal: the header island is the goal's status screen. One surface wraps

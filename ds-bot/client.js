@@ -32184,7 +32184,7 @@ function useEscape(onClose, active = true, { priority = 0 } = {}) {
   }, [active, priority]);
 }
 
-// src/client/goal.js
+// src/features/goals/client/goal.js
 var import_react8 = require("react");
 var REPORTED = /* @__PURE__ */ new Set(["reported", "done"]);
 var RUNNING = /* @__PURE__ */ new Set(["active", "paused"]);

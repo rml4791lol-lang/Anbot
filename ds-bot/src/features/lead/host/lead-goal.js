@@ -8,7 +8,7 @@ import { output } from '../../../host/tools.js'
 import {
   completeGoal, draftGoal, goalPlan, passGoal, pauseGoal, resumeGoal, reworkGoal, reviseGoal,
   startGoal, stopGoal, taskGoal,
-} from '../../../host/goals.js'
+} from '../../goals/host/goals.js'
 import { headOf } from '../../../host/text.js'
 
 const TASK_LABEL = { pending: 'not started', working: 'working', reported: 'reported', done: 'done', 'needs-review': 'needs review' }
