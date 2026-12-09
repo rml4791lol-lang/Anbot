@@ -130,6 +130,15 @@ test('a directory without a package of this version reports nothing and stays qu
   }
 })
 
+test('a build directory that does not exist is reported, not thrown', () => {
+  const log = recordingLog()
+  const missing = join(tmpdir(), 'anbot-report-size-not-built')
+  const result = spawnSync(process.execPath, [reportScript, missing], { encoding: 'utf8' })
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, new RegExp(`no macOS package of ${version} `, 'u'))
+  assert.deepEqual(reportPackageSize({ dir: missing, log }), [])
+})
+
 test('npm run dist reports the packages it wrote, on macOS only', () => {
   const dir = packageDir([{ name: packageName(version, 'arm64'), size: 470 * MiB }])
   try {

@@ -16,7 +16,7 @@
 // the cap; after the payload was trimmed this branch measures 410,031,339 and 427,187,775 bytes,
 // 76.4% and 79.6%, which puts the larger zip about 41 MiB below the line.
 // Usage: node report-package-size.mjs [packages dir]
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { updateSizeCap } from './update-size.mjs'
@@ -89,7 +89,7 @@ export function reportPackageSize({ dir = fileURLToPath(new URL('../dist-pack', 
     log.log('report-package-size: this version declares no update size cap, so there is no room to report.')
     return []
   }
-  const packages = builtPackages(dir, resolvedVersion)
+  const packages = existsSync(dir) ? builtPackages(dir, resolvedVersion) : []
   if (packages.length === 0) {
     log.log(`report-package-size: no macOS package of ${resolvedVersion} in ${dir}; nothing to report.`)
     return []
