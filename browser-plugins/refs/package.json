@@ -1,5 +1,5 @@
 {
-  "name": "anbot-browser-refs",
+  "name": "ds-bot-browser-refs",
   "version": "0.1.0",
   "private": true,
   "description": "Anbot browser plugin: snapshot, numbered elements, click, and fill. One profile per Bot.",

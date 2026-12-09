@@ -2,7 +2,7 @@
 // opening the release page. main.mjs asks the questions, in the dialog.update.* copy of
 // start/text.mjs.
 
-import { envValue } from 'anbot/env'
+import { envValue } from 'ds-bot/env'
 
 const CHECK_EVERY_MS = 4 * 60 * 60_000
 export const PRODUCT_NAME = 'Anbot'

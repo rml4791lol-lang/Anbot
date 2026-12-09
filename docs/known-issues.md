@@ -36,7 +36,7 @@ Installing another version of Anbot does not help.
 
 1. Quit DSH.
 2. Open `cordis.patch.yml` in the profile folder. Look for a row with `id: bot` that has no `name: anbot` line, and remove that row. Keep a copy of the file first.
-3. Check that `package.json` in the same folder lists `anbot` under `dependencies`. If it does not, add Anbot again: `npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add anbot`.
+3. Check that `package.json` in the same folder lists `ds-bot` under `dependencies`. If it does not, add Anbot again: `npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add ds-bot`.
 4. Start DSH again.
 
 To see where the row comes from, run `npx @deepseek-ai/dsh@0.2.2-rc.5 --profile web --dump-config`. It prints every plugin row with the file that supplied it. If you report the problem, copy only the rows with `id: bot` and the file names; leave out keys and paths you do not want to share.

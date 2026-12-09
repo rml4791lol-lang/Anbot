@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compatibility shim for `npx -p anbot anbot-mcp`: delegates to the unified
+// Compatibility shim for `npx -p ds-bot anbot-mcp`: delegates to the unified
 // `anbot mcp` stdio bridge while continuing to honor ANBOT_MCP_TOKEN / ANBOT_MCP_URL / --url.
 import { main } from './ds-bot-cli.mjs'
 import { envValue } from '../src/shared/env.js'

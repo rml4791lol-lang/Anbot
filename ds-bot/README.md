@@ -39,15 +39,15 @@ Tested with dsh `0.2.2-rc.5` (Web and Desktop).
 
 The [project page](../README.md#install) has the full steps for dsh Desktop and dsh Web. In short:
 
-- dsh Desktop: Settings → Plugins → add `anbot` (npm), a `.tgz` file, or `github:Fei-Craft/Anbot#v<version>&path:/anbot`.
-- Command line: `dsh plugin --profile desktop add anbot` (or `--profile web`).
+- dsh Desktop: Settings → Plugins → add `ds-bot` (npm), a `.tgz` file, or `github:Fei-Craft/Anbot#v<version>&path:/ds-bot`.
+- Command line: `dsh plugin --profile desktop add ds-bot` (or `--profile web`).
 
 To work on the plugin from a checkout, add it to a dsh profile as a linked dependency and a bundle:
 
 ```json
 {
-  "dependencies": { "anbot": "link:/path/to/anbot" },
-  "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "anbot"] } }
+  "dependencies": { "ds-bot": "link:/path/to/ds-bot" },
+  "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "ds-bot"] } }
 }
 ```
 

@@ -18,7 +18,7 @@
 - **七个工具，别的没有：** `list_bots`、`list_groups`、`send_to_bot`、`send_to_group`、`wait_for_reply`、`read_chat`、`list_waiting`（只读）。
 - **标明来源。** 发出的消息以 `[Sent by the external agent "<名字>" through Anbot MCP access]` 开头，请求 id 为 `mcp:<客户端 id>:<uuid>`。Bot 把它当作用户经过一个渠道说的话；来源标记只是信息，不是授权依据，高风险操作照常要人在电脑前审批。
 - **长任务用轮询。** `send_*` 立刻返回 `after`（发送时间）；`wait_for_reply` 最多等 50 秒（多数 MCP 客户端约 60 秒超时），返回 `after` 之后 Bot 说的话和 `done`；没完成就带着新的 `after` 再调。
-- **stdio 桥。** 只会启动命令的客户端用 `ANBOT_MCP_TOKEN=<令牌> npx -p anbot anbot-mcp [--url …]`，复用本地智能体的 stdio 转发。
+- **stdio 桥。** 只会启动命令的客户端用 `ANBOT_MCP_TOKEN=<令牌> npx -p ds-bot anbot-mcp [--url …]`，复用本地智能体的 stdio 转发。
 - **手机和浏览器远程不能管理 MCP 访问**（`mcp-*` 端点只在电脑上可用）。
 
 ## 不做什么

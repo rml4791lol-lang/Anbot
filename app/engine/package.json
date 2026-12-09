@@ -1,5 +1,5 @@
 {
-  "name": "anbot-engine",
+  "name": "dsbot-engine",
   "version": "0.2.1",
   "private": true,
   "description": "The engine layer of the Anbot desktop app profile: transport, host services and the Bot agent preset over dsh-base, without the DSH Web front end.",

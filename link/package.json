@@ -1,5 +1,5 @@
 {
-  "name": "anbot-link",
+  "name": "ds-bot-link",
   "version": "0.0.7",
   "private": true,
   "description": "Anbot's encrypted link between the phone app and the computer, and its Relay Server.",

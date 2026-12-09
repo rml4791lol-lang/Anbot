@@ -1,5 +1,5 @@
 {
-  "name": "anbot-browser-script",
+  "name": "ds-bot-browser-script",
   "version": "0.1.0",
   "private": true,
   "description": "Anbot browser plugin: one JavaScript body per browser task. One profile per Bot.",

@@ -1,7 +1,7 @@
 // Compatibility identifiers are kept here so released installs can upgrade in place.
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { envValue } from 'anbot/env'
+import { envValue } from 'ds-bot/env'
 
 export const PRODUCT_NAME = 'Anbot'
 export const APP_ID = 'io.github.rml4791lol-lang.anbot'

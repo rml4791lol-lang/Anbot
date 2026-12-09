@@ -1,5 +1,5 @@
 {
-  "name": "anbot-test-harness",
+  "name": "ds-bot-test-harness",
   "private": true,
   "description": "The DeepSeek Harness packages that the unit tests and the linter run against. Install with npm run harness in ds-bot/.",
   "dependencies": {

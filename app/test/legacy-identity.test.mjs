@@ -112,7 +112,7 @@ test('the package and builder use the Anbot identity while retaining the install
   assert.equal(pkg.private, true)
   assert.equal(pkg.productName, PRODUCT_NAME)
   assert.equal(pkg.homepage, 'https://github.com/rml4791lol-lang/Anbot')
-  assert.equal(pkg.dependencies['anbot'], 'file:../ds-bot')
+  assert.equal(pkg.dependencies['ds-bot'], 'file:../ds-bot')
   assert.equal(config.appId, ANBOT_APP_ID)
   assert.equal(APP_ID, ANBOT_APP_ID)
   assert.equal(config.productName, PRODUCT_NAME)
