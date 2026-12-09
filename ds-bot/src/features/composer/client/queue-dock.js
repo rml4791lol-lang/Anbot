@@ -1,6 +1,6 @@
 import { createElement as h, Fragment, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { t } from './i18n.js'
-import { ArrowUpIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon, CloseIcon, PaperclipIcon, PencilIcon, QueueIcon, TrashIcon } from './icons.js'
+import { t } from '../../../client/i18n.js'
+import { ArrowUpIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon, CloseIcon, PaperclipIcon, PencilIcon, QueueIcon, TrashIcon } from '../../../client/icons.js'
 
 // The queue dock above the composer, drawn by Anbot in place of the shell's own
 // (same slot, same id 'queue'). The session inbox also queues the team's mail —

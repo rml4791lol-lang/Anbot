@@ -189,7 +189,7 @@ test('installCompiledStyles uses a single shared MutationObserver and skips scan
 })
 
 test('isImeComposing detects both isComposing and legacy WebKit keyCode 229', async () => {
-  const { isImeComposing } = await import('../src/client/enter-key.js')
+  const { isImeComposing } = await import('../src/features/composer/client/enter-key.js')
   assert.equal(isImeComposing({ isComposing: true, keyCode: 13 }), true)
   assert.equal(isImeComposing({ isComposing: false, keyCode: 229 }), true)
   assert.equal(isImeComposing({ nativeEvent: { isComposing: true }, keyCode: 13 }), true)

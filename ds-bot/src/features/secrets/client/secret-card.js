@@ -8,7 +8,7 @@ import { BotAvatar, BotMark } from '../../../client/mark.js'
 import { contentText, currentPart } from '../../../client/text.js'
 import { dateLocale, t } from '../../../client/i18n.js'
 import { SPRING_POP, SPRING_SHAPE, spring } from '../../../client/motion.js'
-import { useDockHold } from '../../../client/card-hold.js'
+import { useDockHold } from '../../composer/client/card-hold.js'
 import { heldCardKey } from '../../reply-view/client/sources.js'
 import { CellEmpty } from '../../../client/cell-empty.js'
 

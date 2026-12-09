@@ -35,10 +35,10 @@ const makeRoster = ({ questions = {}, bots, rooms = [] } = {}) => indexRoster({
 const bundle = await build({
   stdin: {
     contents: [
-      "export { DraftKeeper } from './src/client/composer.js'",
+      "export { DraftKeeper } from './src/features/composer/client/composer.js'",
       "export { PendingQuestion, QuestionCard, QuestionDock, AskUserCell } from './src/features/questions/client/questions.js'",
       "export { createQuestionDrafts, mergeRescuedDraft } from './src/features/questions/client/question-draft.js'",
-      "export { keepDraft, takeDraft, forgetKeptFiles } from './src/client/draft-keep.js'",
+      "export { keepDraft, takeDraft, forgetKeptFiles } from './src/features/composer/client/draft-keep.js'",
       "export { createSource, indexRoster } from './src/features/reply-view/client/sources.js'",
       "export { teamActions } from './src/client/team-actions.js'",
     ].join('\n'),

@@ -10,8 +10,8 @@
 // "Reference a chat" stays in the composer's "+" menu: a command action receives the
 // Session only, never the composer's caret/insertion, and the reference menu opens at
 // that insertion.
-import { ClockIcon } from './icons.js'
-import { t } from './i18n.js'
+import { ClockIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
 
 // The contribution name; DSH rejects a contribution whose name collides with a host
 // command, so it is namespaced and unlikely to collide.

@@ -1,6 +1,6 @@
 import { createElement as h, useEffect, useRef } from 'react'
-import { TextIcon } from './icons.js'
-import { t } from './i18n.js'
+import { TextIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
 
 // -------------------------------------------------------------------------
 // A long paste lands in the box as a card, not as a wall of text (#256). The text

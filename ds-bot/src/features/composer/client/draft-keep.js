@@ -1,5 +1,5 @@
-import { STORAGE } from './storage.js'
-import { currentPart } from './text.js'
+import { STORAGE } from '../../../client/storage.js'
+import { currentPart } from '../../../client/text.js'
 
 // -------------------------------------------------------------------------
 // An unsent draft stays with its chat (#1248). The shell keeps a draft's text under the

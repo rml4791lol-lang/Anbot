@@ -27567,7 +27567,7 @@ function runStatsOf(values) {
   return shown;
 }
 
-// src/client/draft-keep.js
+// src/features/composer/client/draft-keep.js
 var NO_FILES = [];
 var keptFiles = /* @__PURE__ */ new Map();
 var storageCache = /* @__PURE__ */ new WeakMap();
@@ -32801,7 +32801,7 @@ function CellEmpty({ className }) {
   return (0, import_react9.createElement)("span", { ref, className, hidden: true, "data-bt-empty": true });
 }
 
-// src/client/enter-key.js
+// src/features/composer/client/enter-key.js
 var sendsOnEnter = (prefs) => prefs?.enterToSend !== false;
 var isImeComposing = (event) => Boolean(
   event?.isComposing || event?.nativeEvent?.isComposing || event?.keyCode === 229 || event?.nativeEvent?.keyCode === 229
@@ -32819,7 +32819,7 @@ function insertComposerNewline(event, inputActions) {
   return true;
 }
 
-// src/client/card-hold.js
+// src/features/composer/client/card-hold.js
 var import_react10 = require("react");
 function useDockHold(sessionId, kind, requestId, actions, inline) {
   const release = (0, import_react10.useRef)(null);
@@ -75697,7 +75697,7 @@ function watchAgentTerminals(slots, sessionId, onError) {
   };
 }
 
-// src/client/enter-steer.js
+// src/features/composer/client/enter-steer.js
 var emptyPlainDraft = (input) => input !== void 0 && input.phase === "plain" && input.draft.trim() === "" && input.attachmentIds.length === 0;
 var steerable = (input) => emptyPlainDraft(input) && input.queue.some((message) => message.source?.kind === "user");
 var enterSteers = (event, input, enterToSend = true) => enterToSend === true && event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && !event.getModifierState?.("AltGraph") && !event.isComposing && event.keyCode !== 229 && !event.repeat && steerable(input);
@@ -75717,7 +75717,7 @@ var steerQueued = async (session) => {
   }
 };
 
-// src/client/composer.js
+// src/features/composer/client/composer.js
 var import_react108 = require("react");
 var import_react_dom14 = require("react-dom");
 var speechApi = () => window.SpeechRecognition ?? window.webkitSpeechRecognition;
@@ -76139,7 +76139,7 @@ function DraftKeeper({ sessionId, inputActions, useInput, useRoster, useRescuedD
   return null;
 }
 
-// src/client/at-menu.js
+// src/features/composer/client/at-menu.js
 var BOTS_SOURCE = "ds-bot";
 var CHATS_SOURCE = "ds-bot-chats";
 var ROOM_ALL = ["all", "everyone", "所有人", "全体"];
@@ -77725,7 +77725,7 @@ function GroupSearch({ room: room2, roster, token, actions }) {
   );
 }
 
-// src/client/paste-card.js
+// src/features/composer/client/paste-card.js
 var import_react115 = require("react");
 var PASTE_LIMIT = 1500;
 var NO_BLOCKS = [];
@@ -77933,7 +77933,7 @@ var PASTE_CSS = `
 .bt-paste-x:hover{background:color-mix(in srgb,var(--bt-ink) 8%,transparent);color:var(--bt-ink)}
 `;
 
-// src/client/new-chat.js
+// src/features/composer/client/new-chat.js
 var import_react116 = require("react");
 function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   const [query, setQuery] = (0, import_react116.useState)("");
@@ -88630,7 +88630,7 @@ var SKILL_LEDGER_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-sl-detail{transition:none}.bt-sl-detail dl{animation:none}}
 `;
 
-// src/client/command-actions.js
+// src/features/composer/client/command-actions.js
 var SCHEDULED_TASK = "scheduled-task";
 function commandEntries({ roster, actions }) {
   const entry2 = (sessionId) => {
@@ -88873,7 +88873,7 @@ function installBotMentionRule(userText, roster) {
   };
 }
 
-// src/client/queue-dock.js
+// src/features/composer/client/queue-dock.js
 var import_react139 = require("react");
 var OWN_QUEUE_KINDS = /* @__PURE__ */ new Set(["user", "schedule", "user-question-reply"]);
 var EMPTY_QUEUE = [];

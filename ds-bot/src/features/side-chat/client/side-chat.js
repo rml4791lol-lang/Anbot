@@ -7,7 +7,7 @@ import { PanelMarkdown } from '../../reply-view/client/layered-reply.js'
 import { hostText, mdLabels, t } from '../../../client/i18n.js'
 import { failureText } from './btw.js'
 import { ArrowUpIcon } from '../../../client/icons.js'
-import { sendsOnEnter } from '../../../client/enter-key.js'
+import { sendsOnEnter } from '../../composer/client/enter-key.js'
 import {
   SIDE_SOURCE, SIDE_TOKEN, matchSideClaim, matchSideEnter, matchSideSpace, sideQueryMatches, sideSurface, submitSide,
 } from './side-model.js'

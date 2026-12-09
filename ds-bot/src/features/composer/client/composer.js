@@ -1,15 +1,15 @@
 import { createElement as h, Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChatsIcon, ClockIcon, GoalIcon, MicIcon, MoveIcon, PaperclipIcon, PeopleIcon, PlusIcon, WaveIcon } from './icons.js'
-import { canSetGoal } from '../features/goals/client/goal.js'
-import { BotMark } from './mark.js'
-import { stepMenuFocus, useLinger, useViewport, viewBottom } from './motion.js'
-import { hostText, t } from './i18n.js'
+import { ChatsIcon, ClockIcon, GoalIcon, MicIcon, MoveIcon, PaperclipIcon, PeopleIcon, PlusIcon, WaveIcon } from '../../../client/icons.js'
+import { canSetGoal } from '../../goals/client/goal.js'
+import { BotMark } from '../../../client/mark.js'
+import { stepMenuFocus, useLinger, useViewport, viewBottom } from '../../../client/motion.js'
+import { hostText, t } from '../../../client/i18n.js'
 import { insertComposerNewline, sendsOnEnter } from './enter-key.js'
 import { emptyAccelQueueKey, enterSteers, steerable } from './enter-steer.js'
 import { chatOfSession, flushDrafts, keepDraft, takeDraft } from './draft-keep.js'
-import { lruGet, lruSet } from './memo.js'
-import { mergeRescuedDraft, readRescuedForChat } from '../features/questions/client/question-draft.js'
+import { lruGet, lruSet } from '../../../client/memo.js'
+import { mergeRescuedDraft, readRescuedForChat } from '../../questions/client/question-draft.js'
 
 // -------------------------------------------------------------------------
 // Composer: dictation mic and the voice-chat button. The shell's send

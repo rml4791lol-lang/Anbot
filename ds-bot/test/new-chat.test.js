@@ -7,7 +7,7 @@ import { build } from 'esbuild'
 // The pane's message field shares the composer preference: while Enter sends, a plain
 // Enter submits; off, it is the field's own newline and only the send button submits.
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/new-chat.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/composer/client/new-chat.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

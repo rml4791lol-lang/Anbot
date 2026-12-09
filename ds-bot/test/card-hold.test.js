@@ -11,7 +11,7 @@ import { teamActions } from '../src/client/team-actions.js'
 const { outputFiles } = await build({
   stdin: {
     contents: [
-      "export { useDockHold } from './src/client/card-hold.js'",
+      "export { useDockHold } from './src/features/composer/client/card-hold.js'",
       "export { PendingQuestion, SettledQuestion } from './src/features/questions/client/questions.js'",
       "export { SecretCard } from './src/features/secrets/client/secret-card.js'",
       "export { PendingView, AnsweredReply, SettledView } from './src/client/widget-cell.js'",

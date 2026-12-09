@@ -12,7 +12,7 @@
 import { isAbsolute, resolve } from 'node:path'
 import { boundContextSummary, createUserMessage, HarnessError } from '@deepseek-ai/dsh-llm'
 import { TOOL_ABORTED } from '@deepseek-ai/dsh-tools'
-import { BACKGROUND_WAIT_MS, STEER_CUT } from './constants.js'
+import { BACKGROUND_WAIT_MS, STEER_CUT } from '../../../host/constants.js'
 
 const SHELL_TOOLS = ['pwsh', 'bash']
 const STEER_GRACE_MS = 1000

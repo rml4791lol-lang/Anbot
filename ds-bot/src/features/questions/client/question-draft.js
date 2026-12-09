@@ -1,4 +1,4 @@
-import { chatOfSession } from '../../../client/draft-keep.js'
+import { chatOfSession } from '../../composer/client/draft-keep.js'
 import { createSource } from '../../reply-view/client/sources.js'
 import { STORAGE } from '../../../client/storage.js'
 

@@ -1,7 +1,7 @@
 import { createElement as h, useId, useRef, useState } from 'react'
 import { CheckIcon, GlobeIcon } from '../../../client/icons.js'
 import { t } from '../../../client/i18n.js'
-import { useDockHold } from '../../../client/card-hold.js'
+import { useDockHold } from '../../composer/client/card-hold.js'
 import { heldCardKey } from '../../reply-view/client/sources.js'
 import { CellEmpty } from '../../../client/cell-empty.js'
 

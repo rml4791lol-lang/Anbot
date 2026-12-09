@@ -4,7 +4,7 @@ import { LayersIcon, SearchIcon, SwitchIcon } from '../../../client/icons.js'
 import { IconSettingsOutlineMedium } from '../../../client/dsh-primitives.js'
 import { modelLine, modelName } from '../../models/client/bot-models-page.js'
 import { isLocalRoute } from '../../local-agents/client/agent-routes.js'
-import { isImeComposing } from '../../../client/enter-key.js'
+import { isImeComposing } from '../../composer/client/enter-key.js'
 import { t } from '../../../client/i18n.js'
 
 // Every page, part, and key control, with English and Chinese keywords.

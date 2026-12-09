@@ -8,9 +8,9 @@ import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { BlockAssembler } from '@deepseek-ai/dsh-llm'
 import * as dshSession from '@deepseek-ai/dsh-session'
-import { INTENT_CORRECTION_RECORD, INTENT_RECORD } from './constants.js'
-import { own } from './store.js'
-import { headOf, splitRef, textOf } from './text.js'
+import { INTENT_CORRECTION_RECORD, INTENT_RECORD } from '../../../host/constants.js'
+import { own } from '../../../host/store.js'
+import { headOf, splitRef, textOf } from '../../../host/text.js'
 
 export const INTENT_VERSION = 1
 // The cap a team starts with; the owner can change it in Settings. A day of ordinary
