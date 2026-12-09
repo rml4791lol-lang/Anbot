@@ -1,4 +1,5 @@
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
+import { featureOn, FeatureOff } from './features.js'
 import { isMainOf } from './sources.js'
 import { HEADER, currentPart, runStatsOf, stripHeader, usageOf } from './text.js'
 import { PlusIcon, ShareIcon, CloseIcon, ChevronLeftIcon, GearIcon } from './icons.js'
@@ -256,7 +257,7 @@ function GroupOverview({ room, roster, actions, usage, useWork, useComputer, ope
 }
 
 
-export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, roster, actions, useSessions, useSessionStatus, useActivity, useWork, useBrowserTabs, useBrowserPages, useComputer }) {
+function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, roster, actions, useSessions, useSessionStatus, useActivity, useWork, useBrowserTabs, useBrowserPages, useComputer }) {
   const owner = roster.byId[sessionId]
   const part = owner ? currentPart(owner) : sessionId
   const isMainBot = isMainOf(roster, owner?.id)
@@ -422,4 +423,9 @@ export function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, ro
         h(ScheduleSummary, { key: 'routines', bot, actions }),
       ] : null,
       bot && activeTab === 'browser' ? h(BrowserCards, { bot, sessionId, roster, actions, useBrowserTabs, useBrowserPages }) : null)]
+}
+
+// Feature plugin anbot:details (t232): switched off, it shows a short note instead.
+export function DetailsDrawer(props) {
+  return featureOn('anbot:details') ? h(DetailsDrawerInner, props) : h(FeatureOff, { name: '详情面板' })
 }

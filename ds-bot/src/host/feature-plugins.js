@@ -5,6 +5,7 @@
 // Features that own tools list them in `toolPrefixes`, so the runtime's per-Bot off switch hides them.
 export const FEATURES = [
   { id: 'anbot:notify', name: 'Notifications', zh: '通知', description: 'Tells you when a Bot replied or is waiting on you while the window is not in front.', zhDescription: '窗口不在前面时，有 Bot 回复或在等你，就提醒你。', category: 'productivity' },
+  { id: 'anbot:details', name: 'Details panel', zh: '详情面板', description: 'The details, X-Ray and browser panel of a Bot.', zhDescription: '一个 Bot 的详情、X-Ray 和浏览器面板。', category: 'productivity' },
 ]
 
 export function install(rt) {
@@ -15,7 +16,7 @@ export function install(rt) {
       description: feature.description,
       category: feature.category,
       author: 'Anbot',
-      supportsPerBot: false,
+      supportsPerBot: feature.perBot === true,
       toolPrefixes: feature.toolPrefixes ?? [],
       locales: { zh: { name: feature.zh, description: feature.zhDescription } },
       mount: () => ({ dispose: () => {} }),
