@@ -3,10 +3,10 @@
 // (docs/design/desktop-prototype/src/tools.js): a rail of kinds on the left, the search
 // field and the notes on the right, and a note's text under its row while it is open.
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { MarkdownText } from './dsh-primitives.js'
-import { dateLocale, mdLabels, t } from './i18n.js'
+import { MarkdownText } from '../../../client/dsh-primitives.js'
+import { dateLocale, mdLabels, t } from '../../../client/i18n.js'
 
-// What the host calls a kind (src/host/knowledge.js) and what the page calls it.
+// What the host calls a kind (src/features/workbench/host/knowledge.js) and what the page calls it.
 export const KIND_TEXT = { manual: 'Bot manuals', 'tech-doc': 'Technical docs' }
 // The dots take the prototype rail's colours in turn, in the order of the kinds; a kind
 // past them keeps the quiet dot.

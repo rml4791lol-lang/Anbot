@@ -68185,7 +68185,7 @@ ${SPECIMEN_CSS}
 @media (prefers-reduced-motion:reduce){.bt-dex-card,.bt-dex-sheet,.bt-dex-evidence,.bt-dex-fig::before,.bt-dex-grade circle.ring{animation:none;transition:none}}
 `;
 
-// src/client/knowledge.js
+// src/features/workbench/client/knowledge.js
 var import_react90 = require("react");
 var KIND_TEXT = { manual: "Bot manuals", "tech-doc": "Technical docs" };
 var INKS2 = ["--bt-accent", "--bt-green", "--bt-warn"];
@@ -68396,7 +68396,7 @@ var KNOWLEDGE_CSS = `
 @media (max-width:1023px){.bt-notes{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px}.bt-notes-kinds{flex-direction:row;overflow-x:auto;overflow-y:hidden}.bt-notes-kinds button{flex:1 0 auto}}
 `;
 
-// src/client/site-directory-model.js
+// src/features/workbench/client/site-directory-model.js
 var attention = (site) => site.health?.status === "offline" || site.health?.status === "error";
 var visible = (site) => site?.archived !== true;
 function matches3(site, query) {

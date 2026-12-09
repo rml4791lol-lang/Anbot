@@ -12,8 +12,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { contentHashOf, invalid, isRecordId, metaOf, normalizeRecord, recordIdFor, summarize } from './data-source/record.js'
-import { SEARCH_MAX } from './data-source/search.js'
+import { contentHashOf, invalid, isRecordId, metaOf, normalizeRecord, recordIdFor, summarize } from '../../../host/data-source/record.js'
+import { SEARCH_MAX } from '../../../host/data-source/search.js'
 
 // The only scope the knowledge base reads and writes in this version.
 export const SCOPE = 'anbot'
@@ -21,7 +21,7 @@ export const SCOPE = 'anbot'
 // note. The page groups the notes by it.
 export const KINDS = ['manual', 'tech-doc']
 
-const PLUGIN = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const PLUGIN = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
 const FRONT = /^---\n([\s\S]*?)\n---\n?/
 const markdown = folder => (existsSync(folder) ? readdirSync(folder).filter(name => name.endsWith('.md')).sort() : [])
 const NOTHING = { added: [], updated: [], removed: [], restored: [] }

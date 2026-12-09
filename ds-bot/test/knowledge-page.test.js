@@ -10,7 +10,7 @@ const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { NotesView, KnowledgeView, layoutOf, dayOf, KIND_TEXT, SEARCH_DELAY, KNOWLEDGE_CSS } from './src/client/knowledge.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
+    contents: "export { NotesView, KnowledgeView, layoutOf, dayOf, KIND_TEXT, SEARCH_DELAY, KNOWLEDGE_CSS } from './src/features/workbench/client/knowledge.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

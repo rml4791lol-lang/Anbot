@@ -7,7 +7,7 @@ import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 import { MODULES } from '../src/features/workbench/host/modules.js'
-import { bundledNotes } from '../src/host/knowledge.js'
+import { bundledNotes } from '../src/features/workbench/host/knowledge.js'
 
 const TEAM = {
   version: 1,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { install, normalizeSiteDirectory, probeSite, siteEntry } from '../src/host/site-directory.js'
+import { install, normalizeSiteDirectory, probeSite, siteEntry } from '../src/features/workbench/host/site-directory.js'
 
 const temp = async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'ds-bot-sites-'))
