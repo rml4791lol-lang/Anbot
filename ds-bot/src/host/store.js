@@ -14,7 +14,7 @@ import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from '../features/local-agents/host
 import { sameSpec, validateSpec } from '../features/bot-spec/host/bot-contract.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { cleanProposals } from './proposals.js'
-import { normalizePlan } from './plan.js'
+import { normalizePlan } from '../features/plan/host/plan.js'
 import { ensureLeadSkill } from './lead-skills.js'
 import { normalizeAdvisor } from '../features/advisor/host/advisor-config.js'
 import { readSkillShortlist, SKILL_SHORTLIST_MAX } from '../features/skills/host/skill-shortlist.js'

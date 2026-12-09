@@ -71239,7 +71239,7 @@ function RightMatters(props) {
   return useFeature("anbot:my-matters") ? (0, import_react97.createElement)(RightMattersInner, props) : (0, import_react97.createElement)(FeatureOff, { name: "我的事项面板" });
 }
 
-// src/client/plan-panel.js
+// src/features/plan/client/plan-panel.js
 var import_react98 = require("react");
 function PlanPanel({ actions }) {
   const [view, setView] = (0, import_react98.useState)(null);

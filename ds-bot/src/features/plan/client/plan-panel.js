@@ -1,5 +1,5 @@
 import { createElement as h, useEffect, useState } from 'react'
-import { t } from './i18n.js'
+import { t } from '../../../client/i18n.js'
 
 // The plans page as a page of the main area. One card per tier: the current tier shows
 // the three real counts and the line that marks it; the others show "Not decided yet"
