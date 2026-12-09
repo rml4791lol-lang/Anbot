@@ -10,6 +10,7 @@ export const FEATURES = [
   { id: 'anbot:star-map', name: 'Star map', zh: '星图', description: 'The star map of a conversation.', zhDescription: '对话的星图。', category: 'productivity' },
   { id: 'anbot:usage', name: 'Usage', zh: '用量/额度', description: 'The usage page.', zhDescription: '用量页面。', category: 'productivity' },
   { id: 'anbot:schedules', name: 'Scheduled tasks', zh: '定时任务', description: 'Bots can create and edit scheduled tasks.', zhDescription: 'Bot 可以建和改定时任务。', category: 'productivity', toolPrefixes: ['schedule_'], perBot: true },
+  { id: 'anbot:workbench', name: 'Workbench', zh: '工作台模块', description: 'The workbench and its modules.', zhDescription: '工作台和里面的模块。', category: 'productivity' },
 ]
 
 export function install(rt) {

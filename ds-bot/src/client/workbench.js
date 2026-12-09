@@ -5,6 +5,7 @@
 // with them. The cards and the page are the prototype's
 // (docs/design/desktop-prototype/src/workbench.js).
 import { createElement as h, Fragment, useEffect, useState } from 'react'
+import { featureOn, FeatureOff } from './features.js'
 import { ChevronRightIcon } from './icons.js'
 import { BotAvatar } from './mark.js'
 import { t } from './i18n.js'
@@ -280,7 +281,7 @@ function useModules(actions, ready) {
 }
 
 // The workbench page as a page of the main area, opened from the column's fixed entry.
-export function WorkbenchPanel({ useRoster, actions }) {
+function WorkbenchPanelInner({ useRoster, actions }) {
   const readRoster = useRoster ?? (() => null)
   const roster = readRoster(value => value)
   const [modules, setModules] = useModules(actions, roster?.ready)
@@ -493,3 +494,8 @@ export const WORKBENCH_CSS = `
 .bt-matters-sub{color:var(--bt-ink-2);font-size:12px;line-height:16px}
 @media (max-width:640px){.bt-matters{padding:16px 16px 24px}.bt-matters-backbar{padding:12px 16px 0}.bt-matters-row{min-height:44px}}
 `
+
+// Feature plugin anbot:workbench (t232): switched off, it shows a short note instead.
+export function WorkbenchPanel(props) {
+  return featureOn('anbot:workbench') ? h(WorkbenchPanelInner, props) : h(FeatureOff, { name: '工作台模块' })
+}
