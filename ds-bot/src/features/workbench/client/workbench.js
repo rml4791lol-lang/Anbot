@@ -497,5 +497,5 @@ export const WORKBENCH_CSS = `
 
 // Feature plugin anbot:workbench (t232): switched off, it shows a short note instead.
 export function WorkbenchPanel(props) {
-  return useFeature('anbot:workbench') ? h(WorkbenchPanelInner, props) : h(FeatureOff, { name: '工作台模块' })
+  return useFeature('anbot:workbench') ? h(WorkbenchPanelInner, props) : h(FeatureOff, { name: '工作台模块', onOpenPlugins: typeof props.actions?.openPlugins === 'function' ? () => props.actions.openPlugins() : undefined })
 }
