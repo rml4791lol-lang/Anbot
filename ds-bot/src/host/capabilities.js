@@ -5,7 +5,7 @@ import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } fro
 import { fitSkillShortlist, readSkillShortlist, SKILL_PURPOSE_MAX, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
 import { LEAD_SKILL } from './lead-skills.js'
 import { OVERVIEW_SKILL } from './overview-skills.js'
-import { activeTasksOf } from './threads.js'
+import { activeTasksOf, corruptSession } from './threads.js'
 
 const MCP_CLIENT = '@deepseek-ai/dsh-mcp-client'
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
@@ -1206,6 +1206,10 @@ export function install(rt) {
       agent = await rt.resolveAgent(sessionId)
     } catch (error) {
       rt.warn('ds-bot: capability Agent for %s could not be resolved: %s', sessionId, rt.redactSecrets(String(error)))
+      // A stored log DSH cannot open must not leave the Bot parked on a part that can
+      // never load: set it aside and go on in a fresh one now (parts.js recoverLostChat),
+      // so the next resume or message finds a readable part instead of this failure.
+      if (corruptSession(error)) await rt.recoverLostChat?.(sessionId, error)
       return
     }
     trackAgent(agent)
