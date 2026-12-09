@@ -76701,7 +76701,7 @@ function turnDetector({ loud = 0.12, quiet = 0.06, quietMs = 1200 } = {}) {
   };
 }
 
-// src/client/work-pause-card.js
+// src/features/dispatch/client/work-pause-card.js
 var import_react110 = require("react");
 var EMPTY4 = [];
 function titleFor(work, fromName, toName) {

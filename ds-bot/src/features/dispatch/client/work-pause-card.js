@@ -1,5 +1,5 @@
 import { createElement as h, useId, useRef, useState } from 'react'
-import { t } from './i18n.js'
+import { t } from '../../../client/i18n.js'
 
 // -------------------------------------------------------------------------
 // Paused Bot-to-Bot work card: shown above the composer (and inside the Bot
