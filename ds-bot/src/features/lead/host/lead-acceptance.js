@@ -3,7 +3,7 @@
 // work, reviews with evidence and reports. There is no accepted flag of its own;
 // `accepted` is true exactly when every fact is there, and each item names the
 // record (or event) that carries it.
-import { headOf } from './text.js'
+import { headOf } from '../../../host/text.js'
 
 const ITEMS = ['takeGoal', 'split', 'assign', 'watch', 'review', 'report']
 const EVENT_TEXT_MAX = 160

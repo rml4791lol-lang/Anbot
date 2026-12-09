@@ -1,8 +1,8 @@
 // What the column says under a lead's name: how many paths it has going on, what waits,
 // and how much is finished. The read is kept here so the lead page (#95) can reuse it.
 import { useEffect, useRef, useState } from 'react'
-import { routeSummaryOf } from '../shared/left-column.js'
-import { t } from './i18n.js'
+import { routeSummaryOf } from '../../../shared/left-column.js'
+import { t } from '../../../client/i18n.js'
 
 export function leadLineOf(result) {
   const routes = Array.isArray(result) ? result : (result?.routes ?? [])

@@ -24,7 +24,7 @@ import { useEscape } from './overlay-hooks.js'
 import { pyramidOf } from '../shared/left-column.js'
 import { SideEntries } from './side-entries.js'
 import { AccountSeat, AccountMenu } from '../features/account/client/account-menu.js'
-import { useLeadNotes } from './lead-line.js'
+import { useLeadNotes } from '../features/lead/client/lead-line.js'
 
 // Maximum retries to collapse DSH's own sidebar before stopping, so a shell that
 // stays uncollapsed never spins data-bt-collapsing and re-renders forever (#2050).

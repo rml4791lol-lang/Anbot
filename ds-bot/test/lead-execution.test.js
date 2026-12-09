@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { claudeAllowedTools, readOnlyTools } from '../src/features/local-agents/host/local-agents/claude.js'
 import { mainCoordinatesOnly } from '../src/features/local-agents/host/local-agents/adapter.js'
-import { ANBOT_EXECUTION_REFUSAL, leadMayCall } from '../src/host/lead-execution.js'
+import { ANBOT_EXECUTION_REFUSAL, leadMayCall } from '../src/features/lead/host/lead-execution.js'
 import { startTicketHost, team } from './ticket-host.mjs'
 
 test('coordination tools stay, and the tools that do the work do not', () => {

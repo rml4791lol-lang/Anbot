@@ -4,12 +4,12 @@
 // The engine is goals.js; this tool only supplies the target and the ledger.
 import { randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { output } from './tools.js'
+import { output } from '../../../host/tools.js'
 import {
   completeGoal, draftGoal, goalPlan, passGoal, pauseGoal, resumeGoal, reworkGoal, reviseGoal,
   startGoal, stopGoal, taskGoal,
-} from './goals.js'
-import { headOf } from './text.js'
+} from '../../../host/goals.js'
+import { headOf } from '../../../host/text.js'
 
 const TASK_LABEL = { pending: 'not started', working: 'working', reported: 'reported', done: 'done', 'needs-review': 'needs review' }
 const ITEMS = 'takeGoal, split, assign, watch, review, report'

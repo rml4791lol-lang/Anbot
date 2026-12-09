@@ -5,8 +5,8 @@
 // by hiding their chat. D-039 already keeps a professional Bot off the user's
 // chat in the host. This is the other half, held the same way: the tool list
 // and the guard, not a prompt. A professional Bot keeps the tools that do the work.
-import { tierOf } from '../shared/left-column.js'
-import { ENGINE_TOOLS, TEAM_TOOLS } from './constants.js'
+import { tierOf } from '../../../shared/left-column.js'
+import { ENGINE_TOOLS, TEAM_TOOLS } from '../../../host/constants.js'
 
 // Team tools that do the work on the caller's own Session. The rest of TEAM_TOOLS
 // is how a Main Bot talks, plans, dispatches and accepts.

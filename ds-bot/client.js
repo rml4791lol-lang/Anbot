@@ -54366,7 +54366,7 @@ var ACCOUNT_MENU_CSS = `
 .bt-am .bt-menu-check{margin-left:auto;display:inline-flex;color:var(--bt-ink)}
 `;
 
-// src/client/lead-line.js
+// src/features/lead/client/lead-line.js
 var import_react59 = require("react");
 function leadLineOf(result) {
   const routes = Array.isArray(result) ? result : result?.routes ?? [];
@@ -74721,7 +74721,7 @@ function StarPage(props) {
   return useFeature("anbot:star-map") ? (0, import_react105.createElement)(StarPageInner, props) : (0, import_react105.createElement)(FeatureOff, { name: "星图" });
 }
 
-// src/client/lead-page.js
+// src/features/lead/client/lead-page.js
 var import_react106 = require("react");
 var STATE_WORD = { done: "Done", working: "Working", review: "Waiting for review", blocked: "Stuck", evolve: "Can evolve", next: "To do" };
 var LIVE = /* @__PURE__ */ new Set(["working", "review", "blocked", "evolve"]);

@@ -27,7 +27,7 @@ import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from 
 import { installFrameWatch } from './frame-watch.js'
 import { HeaderPill } from './header.js'
 import { STAR_CSS, StarPage, sessionEventsPayload } from '../features/star-map/client/star-page.js'
-import { LEAD_CSS, LeadPage } from './lead-page.js'
+import { LEAD_CSS, LeadPage } from '../features/lead/client/lead-page.js'
 import { BOT_CARD_CSS, BotCard } from '../features/ownership/client/bot-card.js'
 import { watchAgentTerminals } from '../features/local-agents/client/agent-terminals.js'
 import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from './composer.js'
