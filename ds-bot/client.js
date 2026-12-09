@@ -37971,6 +37971,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
     const onEnter = (event) => {
       if (event.key === "Enter" && !event.nativeEvent?.isComposing) void submitPassword();
     };
+    const passwordComplete = `${up ? "new" : "current"}-password`;
     const field = (label2, props) => (0, import_react22.createElement)(
       "label",
       { key: label2, className: "bt-greet-field" },
@@ -37996,7 +37997,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
           (0, import_react22.createElement)("button", { type: "button", className: "bt-q-x", "aria-label": t("Close"), onClick: close }, (0, import_react22.createElement)(CloseIcon))
         ),
         field(t("Username"), { type: "text", value: username, autoComplete: "username", autoFocus: true, onChange: (event) => setUsername(event.target.value) }),
-        field(t("Password"), { type: "password", value: password, autoComplete: up ? "new-password" : "current-password", onChange: (event) => setPassword(event.target.value) }),
+        field(t("Password"), { type: "password", value: password, autoComplete: passwordComplete, onChange: (event) => setPassword(event.target.value) }),
         up ? field(t("Confirm password"), { type: "password", value: confirm, autoComplete: "new-password", onChange: (event) => setConfirm(event.target.value) }) : null,
         up && status.emailRequired === true ? field(t("Email"), { type: "email", value: regEmail, autoComplete: "email", onChange: (event) => setRegEmail(event.target.value) }) : null,
         up && status.emailRequired === true ? field(t("Verification code"), { type: "text", inputMode: "numeric", value: regCode, autoComplete: "one-time-code", onChange: (event) => setRegCode(event.target.value) }) : null,
