@@ -10,7 +10,7 @@ import { test } from 'node:test'
 
 const { createRuntime } = await import('../index.js')
 const { fakeContext } = await import('./fake-ctx.js')
-const oauth = await import('../src/host/connectors/oauth.js')
+const oauth = await import('../src/features/connectors/host/connectors/oauth.js')
 
 const TEAM = {
   version: 1, mainBotIds: ['m1'], revision: 1,

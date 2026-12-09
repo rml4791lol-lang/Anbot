@@ -18,11 +18,11 @@ process.env.DS_BOT_GITHUB_OAUTH_CLIENT_ID = 'test-gh-client'
 
 const { createRuntime } = await import('../index.js')
 const { fakeContext } = await import('./fake-ctx.js')
-const oauth = await import('../src/host/connectors/oauth.js')
-const { createGateway } = await import('../src/host/connectors/gateway.js')
+const oauth = await import('../src/features/connectors/host/connectors/oauth.js')
+const { createGateway } = await import('../src/features/connectors/host/connectors/gateway.js')
 const { validateCapabilityName } = await import('../src/host/capabilities.js')
-const { mailSecretName } = await import('../src/host/connectors/mail/presets.js')
-const { connectImap } = await import('../src/host/connectors/mail/transport.js')
+const { mailSecretName } = await import('../src/features/connectors/host/connectors/mail/presets.js')
+const { connectImap } = await import('../src/features/connectors/host/connectors/mail/transport.js')
 
 const addressAt = domain => `${'me'}@${domain}`
 
@@ -52,8 +52,8 @@ const AS = {
 }
 const notFound = () => new Response('not found', { status: 404 })
 
-const { imapOptions } = await import('../src/host/connectors/mail/transport.js')
-const { IMAP_ID } = await import('../src/host/connectors/mail/presets.js')
+const { imapOptions } = await import('../src/features/connectors/host/connectors/mail/transport.js')
+const { IMAP_ID } = await import('../src/features/connectors/host/connectors/mail/presets.js')
 
 test('discovery follows WWW-Authenticate, well-known, and the MCP origin fallback', async () => {
   // WWW-Authenticate points at the PRM; the PRM names the AS.
@@ -995,7 +995,7 @@ test('Google sign-in retries get a fresh URL and a success clears the pending ro
 })
 
 test('Google mailbox refresh reports success and failure without credentials or addresses', async () => {
-  const { install } = await import('../src/host/connectors/mail/index.js')
+  const { install } = await import('../src/features/connectors/host/connectors/mail/index.js')
   const logs = []
   const secrets = new Map()
   const address = addressAt('gmail.com')
@@ -1042,7 +1042,7 @@ test('gmail transport: search, read, draft, send, modify, trash, and one refresh
     if (u.includes('/trash')) return json({})
     return json({})
   }
-  const { connectGmail } = await import('../src/host/connectors/mail/transport.js')
+  const { connectGmail } = await import('../src/features/connectors/host/connectors/mail/transport.js')
   const gmail = connectGmail({ address: addressAt('gmail.com') }, { token: () => 'G1', fetch: fakeFetch, refresh: async () => { refreshes += 1; return true } })
   const rows = await gmail.search({ subject: 'x' })
   assert.equal(rows.length, 1)
@@ -1114,7 +1114,7 @@ test('loading oauth does not load @modelcontextprotocol/client at import time', 
       if (specifier === '@modelcontextprotocol/client') throw new Error('MCP client loaded at import time')
       return next(specifier, context)
     } })
-    await import(${JSON.stringify(new URL('../src/host/connectors/oauth.js', import.meta.url).href)})
+    await import(${JSON.stringify(new URL('../src/features/connectors/host/connectors/oauth.js', import.meta.url).href)})
   `
   await execFileP(process.execPath, ['--input-type=module', '-e', script])
 })

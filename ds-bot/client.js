@@ -43614,7 +43614,7 @@ function reserveWindow() {
 }
 var openPage = (url) => reserveWindow().go(url);
 
-// src/client/connector-marks.js
+// src/features/connectors/client/connector-marks.js
 var import_react37 = require("react");
 var svg = (...kids) => (0, import_react37.createElement)("svg", { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", "aria-hidden": true }, ...kids);
 var path = (d, fill4) => (0, import_react37.createElement)("path", { d, fill: fill4 });

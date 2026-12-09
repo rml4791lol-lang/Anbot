@@ -16,8 +16,8 @@ import { useEscape } from '../../../client/overlay-hooks.js'
 import { ViewCard } from '../../../client/widget-cell.js'
 import { lruSet } from '../../../client/memo.js'
 
-export { GitHubMark } from '../../../client/connector-marks.js'
-import { MARKS } from '../../../client/connector-marks.js'
+export { GitHubMark } from './connector-marks.js'
+import { MARKS } from './connector-marks.js'
 
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new'
 // Rows show the service mark, or a generated monogram for custom entries.

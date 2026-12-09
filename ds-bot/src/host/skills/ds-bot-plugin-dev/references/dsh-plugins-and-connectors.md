@@ -1,8 +1,8 @@
 # Connectors & Standalone DSH Plugins
 
-Use this reference when integrating managed Connectors (`ds-bot/src/host/connectors/`) or packaging a standalone DSH plugin installed into `profiles/<profile>/`.
+Use this reference when integrating managed Connectors (`ds-bot/src/features/connectors/host/connectors/`) or packaging a standalone DSH plugin installed into `profiles/<profile>/`.
 
-## Team Connectors (`ds-bot/src/host/connectors/`)
+## Team Connectors (`ds-bot/src/features/connectors/host/connectors/`)
 
 Connectors provide user-managed OAuth, API-key, or custom MCP integrations shared safely with Bots without exposing raw tokens.
 

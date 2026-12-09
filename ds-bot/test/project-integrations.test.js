@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { checkSummary, githubRepoFromRemote, integrationsConfig, normalizeWorkItems, workItemTransitions } from '../src/host/project-integrations.js'
+import { checkSummary, githubRepoFromRemote, integrationsConfig, normalizeWorkItems, workItemTransitions } from '../src/features/connectors/host/project-integrations.js'
 
 test('GitHub remotes and integration config normalize to one repository identity', () => {
   assert.deepEqual(githubRepoFromRemote('git@github.com:Fei2411/DS-Bot.git'), {
