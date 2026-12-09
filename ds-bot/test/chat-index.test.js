@@ -203,10 +203,16 @@ function chatRuntime(t, { parts, logs }, { native }) {
     clock: time => String(time),
     warn: (...args) => assert.fail(args.join(' ')),
   }
-  t.after(() => { for (const close of dispose) close(); removeHome(home) })
-  install(rt)
-  if (!native) rt.ctx.get = () => undefined
-  return { rt, calls }
+  const close = () => {
+    for (const stop of dispose.splice(0)) stop()
+  }
+  const reopen = () => {
+    install(rt)
+    if (!native) rt.ctx.get = () => undefined
+  }
+  t.after(() => { close(); removeHome(home) })
+  reopen()
+  return { rt, calls, close, reopen }
 }
 
 test('a catch-up reads the part through DSH session query, not pages of our own', async t => {
@@ -303,12 +309,13 @@ test('a missing part adds nothing, as a missing page already did', async t => {
 })
 
 test('a deleted index file is still rebuilt from the logs read through sessionQuery', async t => {
-  const { rt, calls } = chatRuntime(t, scenario(), { native: true })
+  const { rt, calls, close, reopen } = chatRuntime(t, scenario(), { native: true })
   const path = join(rt.home, 'chat-index.sqlite')
   await rt.latestOwnChat('b', { limit: 3 })
-  rmSync(path, { force: true })
-  rmSync(path + '-wal', { force: true })
-  rmSync(path + '-shm', { force: true })
+  // Windows cannot unlink an open file, so the index is closed before it is deleted.
+  close()
+  for (const suffix of ['', '-wal', '-shm']) rmSync(path + suffix, { force: true })
+  reopen()
   assert.ok((await rt.searchOwnChat('b', '循环依赖', { limit: 10 })).lines.length > 0)
   assert.ok(calls.observe >= 4)
   assert.equal(calls.page, 0)
