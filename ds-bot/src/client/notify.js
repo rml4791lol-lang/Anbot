@@ -90,6 +90,20 @@ export function badgeOf(rows) {
 }
 
 
+/**
+ * Whether a conversation may reach the user with a system notification. Only top Anbot
+ * (the first Main Bot) talks to the user; a 负责人 or a professional Bot never does, so a
+ * reply in their chats is no notification. A group chat keeps its own rule in notifyKind.
+ * @param {{ mainBotIds?: string[], mainBotId?: string }} roster
+ * @param {{ id: string, group: boolean }} row
+ * @returns {boolean}
+ */
+export function mayNotify(roster, { id, group }) {
+  if (group === true) return true
+  const top = Array.isArray(roster?.mainBotIds) && roster.mainBotIds.length > 0 ? roster.mainBotIds[0] : roster?.mainBotId
+  return top !== undefined && id === top
+}
+
 export function notificationRows({ statuses, roster, approvals = [] }) {
   const rows = []
   const botApprovals = new Map()

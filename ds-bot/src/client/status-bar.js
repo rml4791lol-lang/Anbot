@@ -432,13 +432,14 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   // A new turn opens the card again; what the person did with the last one does not carry over.
   const turnKey = read.turn === null ? '' : String(read.turn)
   const [lastTurn, setLastTurn] = useState(turnKey)
-  const [folded, setFolded] = useState(false)
+  // D-133: the working card starts folded, one line; the person opens it.
+  const [folded, setFolded] = useState(true)
   const [gather, setGather] = useState(false)
   const intent = useRef('auto')
   // An empty key is the foreground going quiet after a background move, not a new turn.
   if (lastTurn !== turnKey && !(pinned !== null && turnKey === '')) {
     setLastTurn(turnKey)
-    setFolded(false)
+    setFolded(true)
     setGather(false)
     setPinned(null)
     intent.current = 'auto'
@@ -512,7 +513,9 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   useEffect(() => () => seat.remove(), [seat])
 
   // The open list shows the latest rows; the rest wait behind the chip above it.
-  const shownRows = rows.slice(-OPEN_ROWS)
+  // Context injections are internal and never shown to the user.
+  const listed = rows.filter(row => row.kind !== 'context')
+  const shownRows = listed.slice(-OPEN_ROWS)
   const listRef = useRef(null)
   const trackRef = useRef(null)
   const [away, setAway] = useState(0)
@@ -525,7 +528,7 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
     const items = track.querySelectorAll('.bt-status-row')
     // With no height to scroll (not laid out) nothing is hidden.
     const hidden = list.clientHeight === 0 ? 0 : [...items].filter(node => node.offsetTop + node.offsetHeight < list.scrollTop + 12).length
-    const count = Math.max(rows.length - shownRows.length, 0) + hidden
+    const count = Math.max(listed.length - shownRows.length, 0) + hidden
     setAway(prev => (prev === count ? prev : count))
     setScrolled(list.scrollTop > 4)
     if (!folded && list.scrollHeight > list.clientHeight) list.scrollTo?.({ top: list.scrollHeight, behavior: 'smooth' })

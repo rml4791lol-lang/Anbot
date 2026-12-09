@@ -13,6 +13,41 @@ const SHEET_EXIT_MS = 220
 const EMPTY = []
 const useNullWork = () => EMPTY
 
+// What a person reads of a hand-off: no work number and no bracketed section tag
+// ([Acceptance], [Scope]…) — those are the Bots' own bookkeeping.
+const TAG_LINE = /^[ \t]*\[[^\]\n]{2,48}\][ \t]*/gm
+const BOOKKEEPING_LINE = /^[ \t]*(?:-\s*)?brief-file artifact\s*[:：][^\n]*\n?|^Run every required check in this work[^\n]*\n?/gm
+export const plainBrief = text => String(text ?? '').replace(/[ \t]*#W\d+\b/g, '').replace(TAG_LINE, '').replace(BOOKKEEPING_LINE, '').replace(/\n{3,}/g, '\n\n').trim()
+const oneLine = (text, max = 60) => {
+  const line = plainBrief(text).split('\n').find(part => part.trim() !== '') ?? ''
+  return line.length > max ? line.slice(0, max - 1) + '…' : line
+}
+
+// Where the professional Bot stands, in two plain lines: what it does now and what is next,
+// from its recorded tasks and from the exchange itself. null while nothing was handed to it.
+export function progressOf({ entries, tasks, lead, pro }) {
+  const list = Array.isArray(entries) ? entries : []
+  let at = -1
+  list.forEach((entry, index) => { if (entry.role === 'request' && entry.to === pro.id) at = index })
+  if (at < 0) return null
+  const after = list.slice(at + 1).filter(entry => entry.from === pro.id)
+  const replied = after.some(entry => entry.role === 'reply')
+  const asking = !replied && after.length > 0 && after[after.length - 1].role === 'ask_back'
+  const own = Array.isArray(tasks) ? tasks : []
+  const working = own.find(item => item.state === 'working')
+  const stuck = own.find(item => item.state === 'needs-review')
+  const reported = own.find(item => item.state === 'reported')
+  const pending = own.filter(item => item.state === 'pending')
+  const handBack = t('Next: hand the result to {lead} to check', { lead: lead.name })
+  if (replied && working === undefined) return { now: t('Finished. {lead} has the result.', { lead: lead.name }), next: null, done: true }
+  if (asking) return { now: t('Waiting for {lead} to answer a question', { lead: lead.name }), next: null, done: false }
+  if (stuck !== undefined) return { now: t('Stuck, waiting for {lead}', { lead: lead.name }), next: null, done: false }
+  if (reported !== undefined && working === undefined) return { now: t('Waiting for {lead} to check the result', { lead: lead.name }), next: null, done: false }
+  const now = working !== undefined && oneLine(working.task) !== '' ? t('Now: {task}', { task: oneLine(working.task) }) : t('Working on the task {lead} gave it', { lead: lead.name })
+  const next = pending.length > 0 && oneLine(pending[0].task) !== '' ? t('Next: {task}', { task: oneLine(pending[0].task) }) : handBack
+  return { now, next, done: false }
+}
+
 const roleTagOf = (role) => {
   switch (role) {
     case 'note': return t('Silent note')
@@ -25,6 +60,8 @@ const roleTagOf = (role) => {
 
 export function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
   const [entries, setEntries] = useState(null)
+  const [tasks, setTasks] = useState(null)
+  const [briefOpen, setBriefOpen] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const useReadWork = useWork ?? useNullWork
   const pausedAll = useReadWork(state => state.paused ?? EMPTY)
@@ -48,11 +85,16 @@ export function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
     let seen = null
     atEnd.current = true
     setEntries(null)
+    const mains = Array.isArray(roster.mainBotIds) ? roster.mainBotIds : []
+    const proId = mains.includes(pair[0]) && !mains.includes(pair[1]) ? pair[1] : mains.includes(pair[1]) && !mains.includes(pair[0]) ? pair[0] : null
+    setBriefOpen(false)
+    setTasks(null)
     const load = async () => {
       const result = await actions.exchange(pair[0], pair[1])
+      const card = proId === null ? null : await Promise.resolve(actions.botCard?.(proId)).catch(() => null)
       if (stop) return
-      const key = JSON.stringify(result ?? [])
-      if (key !== seen) { seen = key; setEntries(result ?? []) }
+      const key = JSON.stringify([result ?? [], card?.tasks ?? null])
+      if (key !== seen) { seen = key; setEntries(result ?? []); setTasks(Array.isArray(card?.tasks) ? card.tasks : null) }
       timer = setTimeout(load, document.hidden ? 8000 : 2000)
     }
     void load()
@@ -61,6 +103,11 @@ export function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
   const left = roster.byId[pair[0]]
   const right = roster.byId[pair[1]]
   const flat = layoutOf(roster.prefs) === 'flat'
+  const mains = Array.isArray(roster.mainBotIds) ? roster.mainBotIds : []
+  const leadBot = left && right ? (mains.includes(left.id) && !mains.includes(right.id) ? left : mains.includes(right.id) && !mains.includes(left.id) ? right : null) : null
+  const proBot = leadBot === null ? null : leadBot === left ? right : left
+  const progress = leadBot !== null && entries !== null ? progressOf({ entries, tasks, lead: leadBot, pro: proBot }) : null
+  let briefShown = false
   let lastDay = 0
   return h('div', { className: 'bt-pane bt-exchange', style: { left: paneLeft }, 'data-leaving': leaving || undefined },
     h('div', { className: 'bt-dialog', role: 'dialog', 'aria-label': t('Bot exchange') },
@@ -75,12 +122,25 @@ export function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
         entries === null ? h('div', { className: 'bt-hint' }, t('Loading…'))
           : entries.length === 0 && pausedHere.length === 0 ? h('div', { className: 'bt-hint' }, t('No messages yet'))
             : h(Fragment, null,
+              progress === null ? null : h('div', { className: 'bt-hint', role: 'status', style: { display: 'flex', flexDirection: 'column', gap: '2px', padding: '8px 12px', margin: '0 0 8px', borderRadius: '10px', background: 'var(--bt-card)' } },
+                h('span', { style: { fontWeight: 600 } }, progress.now),
+                progress.next === null ? null : h('span', null, progress.next)),
               entries.map((entry) => {
+                // The long brief a lead gave the Bot is folded behind one line until opened.
+                if (leadBot !== null && entry.role === 'request' && entry.to === proBot.id) {
+                  if (briefShown) return null
+                  briefShown = true
+                  const briefs = entries.filter(item => item.role === 'request' && item.to === proBot.id)
+                  return h('div', { key: 'brief', className: 'bt-group-msg' },
+                    h('button', { type: 'button', className: 'bt-soft bt-soft-sm', 'aria-expanded': briefOpen, onClick: () => setBriefOpen(value => !value) },
+                      t('The task {lead} gave {name}', { lead: leadBot.name, name: proBot.name }), ' ', briefOpen ? '▾' : '▸'),
+                    briefOpen ? h(Bubbles, { texts: briefs.map(item => plainBrief(stripLongNote(item.text))), roster, selfId: leadBot.id, actions, lead: null }) : null)
+                }
                 const bot = roster.byId[entry.from] ?? { id: entry.from, name: t('You'), color: 'gray' }
                 const showDay = entry.time - lastDay > 30 * 60 * 1000
                 lastDay = entry.time
                 if (entry.role === 'cancelled' || entry.role === 'stopped') {
-                  const ref = entry.workRef ? ` #${entry.workRef}` : ''
+                  const ref = ''
                   const label = entry.role === 'cancelled'
                     ? t('{name} cancelled work{ref}: {reason}', { name: bot.name, ref, reason: stripLongNote(entry.text) })
                     : t('{name} stopped the turn: {reason}', { name: bot.name, reason: stripLongNote(entry.text) })
@@ -98,9 +158,8 @@ export function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
                     h('span', { className: 'bt-group-name', style: flat ? undefined : { color: inkText(colorOf(bot)) } },
                       flat ? lead : null,
                       bot.name,
-                      entry.workRef ? h('span', { className: 'bt-tag', style: { marginLeft: '6px' } }, `#${entry.workRef}`) : null,
                       tag ? h('span', { className: 'bt-tag', style: { marginLeft: '4px' } }, tag) : null),
-                    h(Bubbles, { texts: [stripLongNote(entry.text)], roster, selfId: bot.id, actions, whole, lead: flat ? null : lead })))
+                    h(Bubbles, { texts: [plainBrief(stripLongNote(entry.text))], roster, selfId: bot.id, actions, whole, lead: flat ? null : lead })))
               }),
               pausedHere.map(item => h(WorkPauseCard, { key: item.id, work: item, roster, actions, inline: true })))),
       h('div', { className: 'bt-dialog-foot' }, h('button', { type: 'button', className: 'bt-soft', onClick: close }, t('Close Chat')))))

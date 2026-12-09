@@ -41,9 +41,8 @@ export function TeamBoardHost({ useRoster, useWork, useUi = noUi, actions = {} }
     })
     return () => { live = false }
   }, [])
-  if (ui.teamBoardOpen !== true) {
-    return h('button', { className: 'tbh-toggle', type: 'button', title: 'Team board', onClick: () => actions.openTeamBoard?.() }, '团队看板')
-  }
+  // No edge tab: the board opens only when something asks for it.
+  if (ui.teamBoardOpen !== true) return null
   return h('aside', { className: 'tbh', 'aria-label': 'Team board' },
     h(TeamBoard, { roster, work, onClose: () => actions.closeTeamBoard?.(), configUrl: TEAM_BOARD_CONFIG_URL }))
 }

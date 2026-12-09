@@ -109,11 +109,12 @@ test('a session longer than the read bound opens in order and stays live', async
   await view.unmount()
 })
 
-test('the space bar pauses a replay and escape closes the card', async () => {
+test('there is no replay control, and escape closes the card', async () => {
   const view = await mount(h(StarMap, { events, title: '修复文本工具测试并补文档', live: false }))
-  await view.click(view.$('.bt-sm-play'))
-  assert.match(textOf(view.$('.bt-sm-play')), /Pause|Continue/)
-  await view.key(' ')
+  // D-107: live, no replay: no play button, no speed, no "to now".
+  assert.equal(view.$('.bt-sm-play'), null)
+  assert.equal(view.$('[data-speed]'), null)
+  assert.equal(view.$('[data-skip]'), null)
   assert.match(textOf(view.$('.bt-sm-where')), /Replay|Live|Now/)
   await view.click(view.$('.bt-sm-rows-toggle'))
   await view.click(view.$('.bt-sm-row[data-gi="0"]'))

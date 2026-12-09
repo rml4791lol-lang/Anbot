@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { NOTIFY_KEY, badgeOf, noticeText, notificationRows, notifyKind, readNotifyPrefs, writeNotifyPrefs } from '../src/client/notify.js'
+import { NOTIFY_KEY, badgeOf, mayNotify, noticeText, notificationRows, notifyKind, readNotifyPrefs, writeNotifyPrefs } from '../src/client/notify.js'
 
 // #1504: a window the user is not looking at says a Bot answered, or a card waits on
 // them. What may leave the app is the conversation's name and one line, never the message.
@@ -143,4 +143,15 @@ test('indexed approvals match the reference on seeded randomized snapshots', () 
     assert.deepEqual(notificationRows(input), referenceRows(input), `trial ${trial}`)
     assert.equal(JSON.stringify(notificationRows(input)), JSON.stringify(referenceRows(input)), `trial ${trial}`)
   }
+})
+
+test('only top Anbot may raise a system notification; a 负责人 or a professional Bot never does (t189u)', () => {
+  const roster = { mainBotId: 'anbot', mainBotIds: ['anbot', 'lead'] }
+  assert.equal(mayNotify(roster, { id: 'anbot', group: false }), true)
+  assert.equal(mayNotify(roster, { id: 'lead', group: false }), false)
+  assert.equal(mayNotify(roster, { id: 'research', group: false }), false)
+  // A group chat keeps its own rule in notifyKind (questions only).
+  assert.equal(mayNotify(roster, { id: 'room', group: true }), true)
+  assert.equal(mayNotify({ mainBotId: 'anbot' }, { id: 'anbot', group: false }), true)
+  assert.equal(mayNotify({}, { id: 'anbot', group: false }), false)
 })

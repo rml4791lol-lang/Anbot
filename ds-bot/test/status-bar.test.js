@@ -254,10 +254,13 @@ test('a turn without a process row puts the seat before the running status; a li
 })
 
 // ----------
-test('while a turn runs the bar is open above the reply, one row a step, each saying its real action', async () => {
+test('while a turn runs the bar is folded to one line above the reply; opened, it lists one row a step, each saying its real action', async () => {
   const { view } = await openBar(underway())
   const root = bar()
-  assert.deepEqual([root.dataset.state, root.dataset.fold, root.dataset.turn, root.dataset.partial], ['running', '0', '9', '0'])
+  // D-133: the working card starts folded, one line.
+  assert.deepEqual([root.dataset.state, root.dataset.fold, root.dataset.turn, root.dataset.partial], ['running', '1', '9', '0'])
+  await view.click(bar().querySelector('.bt-status-bar'))
+  assert.ok(await view.waitFor(() => fold() === '0'), 'the line opens the card')
   assert.ok(inSeat(), 'the bar sits between the process row and the step rows')
   assert.equal(textOf(root.querySelector('.bt-status-title')), 'Kai is working')
   assert.equal(textOf(root.querySelector('.bt-status-count')), '2 steps')
@@ -323,6 +326,8 @@ test('streamed chunks leave the turn’s event list as it was, so the turn is no
 
 test('Collapse folds the bar into one line that says what is going on now; the line unfolds on click', async () => {
   const { view, source } = await openBar(underway())
+  await view.click(bar().querySelector('.bt-status-bar'))
+  assert.ok(await view.waitFor(() => fold() === '0'), 'opened first')
   assert.ok(SAY.run.some(key => key.replace('{target}', TEST) === nowText()), nowText())
   await view.click(bar().querySelector('.bt-status-fold'))
   assert.ok(await view.waitFor(() => fold() === '1'), 'it folds')
@@ -438,7 +443,8 @@ test('a new turn opens the bar again', async () => {
   source.emit([ev('turn/start', { turn: 10 }), ev('step/start', { turn: 10, step: 1 }, 10)])
   state.running = true
   await view.draw()
-  assert.ok(await view.waitFor(() => bar()?.dataset.state === 'running' && fold() === '0'))
+  // D-133: a new turn starts folded too.
+  assert.ok(await view.waitFor(() => bar()?.dataset.state === 'running' && fold() === '1'))
   assert.equal(bar().dataset.turn, '10')
   assert.equal(textOf(bar().querySelector('.bt-status-title')), 'Kai is working')
   assert.equal(textOf(bar().querySelector('.bt-status-count')), '1 step')
@@ -521,6 +527,9 @@ test('nothing new for two minutes is said on the step that is running', async ()
 test('Move to background is offered once a turn has run for nine seconds', async () => {
   const { view, moved } = await openBar([...started(), ...readNotes(9500)])
   // The events are nine seconds old by their own clock; the host says when the turn began.
+  // D-133: the card starts folded; the background action lives in the opened card.
+  await view.click(bar().querySelector('.bt-status-bar'))
+  assert.ok(await view.waitFor(() => fold() === '0'), 'opened')
   await view.set({ work: { bots: {}, turns: { s1: Date.now() - 4000 }, canBackground: { s1: { botId: 'b1', turn: 9 } }, steered: {}, rooms: {} } })
   assert.equal(bar().querySelector('.bt-status-bg'), null)
   await view.set({ work: { bots: {}, turns: { s1: Date.now() - 10000 }, canBackground: { s1: { botId: 'b1', turn: 9 } }, steered: {}, rooms: {} } })
@@ -537,6 +546,8 @@ test('a turn moved to the background keeps one folded line until the next turn',
   const { view, moved } = await openBar([...started(), ...readNotes(9500)])
   await view.set({ work: { bots: {}, turns: { s1: Date.now() - 10000 }, canBackground: { s1: { botId: 'b1', turn: 9 } }, steered: {}, rooms: {} } })
   const before = nowText()
+  await view.click(bar().querySelector('.bt-status-bar'))
+  assert.ok(await view.waitFor(() => fold() === '0'), 'opened')
   await view.click(bar().querySelector('.bt-status-bg'))
   // The host hands the turn to a background task: this chat is no longer running it.
   await view.set({ running: false, work: { bots: {}, turns: {}, canBackground: {}, steered: {}, rooms: {} } })
@@ -555,6 +566,8 @@ test('reduced motion folds at once, without gathering the rows', async () => {
   try {
     view = (await openBar(underway())).view
     assert.equal(bar().hasAttribute('data-gather'), false)
+    await view.click(bar().querySelector('.bt-status-bar'))
+    assert.ok(await view.waitFor(() => fold() === '0'), 'opened')
     await view.click(bar().querySelector('.bt-status-fold'))
     assert.ok(await view.waitFor(() => fold() === '1'))
     assert.equal(bar().hasAttribute('data-gather'), false, 'no gather phase')

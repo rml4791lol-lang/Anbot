@@ -90,14 +90,26 @@ export function install(rt) {
     return team
   }
 
+  // The team workspace's display title. An earlier build named it 'DS Bot'; the user sees
+  // 'Anbot'. Only the title in the workspace registry changes, never a folder or a path.
+  const TEAM_WORKSPACE_TITLE = 'Anbot'
+  const LEGACY_WORKSPACE_TITLE = 'DS Bot'
+  async function showAnbotTitle(workspace) {
+    if (workspace?.title !== LEGACY_WORKSPACE_TITLE || typeof workspace.setTitle !== 'function') return
+    await workspace.setTitle(TEAM_WORKSPACE_TITLE).catch(error => rt.warn('ds-bot: workspace title not changed: %s', error))
+  }
+
   async function ensureWorkspace() {
-    if (state.workspaceId && ctx.workspaceRegistry.get(state.workspaceId)) {
+    const known = state.workspaceId && typeof ctx.workspaceRegistry.get === 'function' ? ctx.workspaceRegistry.get(state.workspaceId) : undefined
+    if (known) {
+      await showAnbotTitle(known)
       await keepTeamFolder()
       return state.workspaceId
     }
     const path = rt.defaultTeamFolder()
     await mkdir(path, { recursive: true })
-    const workspace = await ctx.workspaceRegistry.resolveByPath(path) ?? await ctx.workspaceRegistry.create(path, 'DS Bot')
+    const workspace = await ctx.workspaceRegistry.resolveByPath(path) ?? await ctx.workspaceRegistry.create(path, TEAM_WORKSPACE_TITLE)
+    await showAnbotTitle(workspace)
     state.workspaceId = workspace.id
     await rt.save()
     return workspace.id
@@ -1586,6 +1598,8 @@ export function install(rt) {
   async function bootstrap() {
     await rt.load()
     void rt.syncModels()
+    // Show 'Anbot' as the team workspace's title, also for a team made by an earlier build.
+    await ensureWorkspace().catch(error => rt.warn('ds-bot: team workspace not checked: %s', error))
     if (state.mainBotIds.some(id => rt.botOf(id))) return
     // Only the team's first Main Bot is stored with the Anbot main mark; other Bots
     // get a look from their id, and a Bot made Main Bot later keeps its own. Its chat

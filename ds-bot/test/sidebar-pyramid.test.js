@@ -175,8 +175,8 @@ test('the wide column runs Anbot, the fixed entries, then the tiers with counts'
   assert.equal(textOf(entryNodes[2].props.label), 'Dex')
   assert.equal(textOf(entryNodes[3].props.label), 'Plugins')
   const tiers = walk(tree, node => node.type?.name === 'TierLabel')
-  assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => textOf(node.props.children)))), ['Leads', 'Anbot direct', 'Group chats', 'DSH Agents', 'Archived'])
-  assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => node.props.count))), [2, 2, 1, 1, 1])
+  assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => textOf(node.props.children)))), ['Leads', 'Pro Bot', 'Group chats', 'DSH Agents', 'Archived'])
+  assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => node.props.count))), [2, 4, 1, 1, 1])
 })
 
 test('the entries table is the only source of fixed entries', () => {
@@ -214,29 +214,24 @@ test('the dex entry sits between Automation and Plugins, opens the dex panel and
   assert.deepEqual(calls.filter(call => call[0] === 'panel').at(-1), ['panel', 'dex'])
 })
 
-test('leads fold their professional Bots closed, and the chevron opens them', () => {
-  const { tree, render: again } = render()
+test('professional Bots are shared: no lead nests them, they are one 「专业 Bot」 group', () => {
+  const { tree } = render()
   const leads = walk(tree, node => node.type?.name === 'LeadBlock')
   assert.deepEqual(JSON.parse(JSON.stringify(leads.map(node => node.props.lead.id))), ['chef', 'astro'])
-  assert.deepEqual(JSON.parse(JSON.stringify(leads[0].props.pros.map(bot => bot.id))), ['painter', 'steno'])
-  assert.equal(leads[0].props.open, false)
-  assert.equal(leads[0].props.note, '')
-  const closed = LeadBlock(leads[0].props)
-  const kids = walk(closed, node => classes(node).includes('bt-side-kids'))[0]
-  assert.equal(kids.props.inert, true)
-  assert.equal(kids.props['aria-hidden'], true)
-  const chev = walk(closed, node => classes(node).includes('bt-side-lead-chev'))[0]
-  assert.equal(textOf(chev.props.children[0]), '2')
-  chev.props.onClick()
-  const openTree = again()
-  const openLead = walk(openTree, node => node.type?.name === 'LeadBlock' && node.props.lead.id === 'chef')[0]
-  assert.equal(openLead.props.open, true)
-  const openKids = walk(LeadBlock(openLead.props), node => classes(node).includes('bt-side-kids'))[0]
-  assert.equal(openKids.props.inert, undefined)
-  assert.equal(openKids.props['aria-hidden'], undefined)
+  for (const lead of leads) {
+    assert.equal(lead.props.pros, undefined)
+    const block = LeadBlock(lead.props)
+    assert.equal(walk(block, node => classes(node).includes('bt-side-kids')).length, 0)
+    assert.equal(walk(block, node => classes(node).includes('bt-side-lead-chev')).length, 0)
+    assert.equal(walk(block, node => node.type?.name === 'BotRow' && node.props.compact === true).length, 0)
+  }
+  const pros = walk(tree, node => node.type?.name === 'BotRow' && node.props.compact === true && node.props.bot.archived !== true).map(node => node.props.bot.id)
+  // painter and steno (Chef's) and writer and old (Anbot direct) are listed together.
+  for (const id of ['painter', 'steno', 'writer', 'old']) assert.ok(pros.includes(id), id)
+  assert.equal(pros.includes('gone'), false)
 })
 
-test('Anbot direct lists unassigned professional Bots; archived Bots are only in Archived', () => {
+test('the shared professional group lists every professional Bot; archived Bots are only in Archived', () => {
   const { tree } = render()
   const direct = walk(tree, node => node.type?.name === 'BotRow' && node.props.compact === true && node.props.bot.archived !== true)
   const directIds = direct.map(node => node.props.bot.id)
@@ -246,8 +241,8 @@ test('Anbot direct lists unassigned professional Bots; archived Bots are only in
   assert.ok(gone)
   assert.equal(gone.props.compact, true)
   assert.equal(gone.props.grade, undefined)
-  const chefBlock = walk(tree, node => node.type?.name === 'LeadBlock' && node.props.lead.id === 'chef')[0]
-  assert.equal(chefBlock.props.pros.some(bot => bot.id === 'gone'), false)
+  // Archived Bots are not in the shared professional group.
+  assert.equal(directIds.includes('gone'), false)
 })
 
 test('a professional Bot row opens its card, a lead row its conversation', () => {
@@ -313,20 +308,17 @@ test('hidden professional Bots are not drawn, counted, or archived unless they a
     exchangeTurns: {}, ready: true, revision: 4,
   }
   const closed = render({ roster }).tree
-  const chefBlock = walk(closed, node => node.type?.name === 'LeadBlock')[0]
-  assert.deepEqual(JSON.parse(JSON.stringify(chefBlock.props.pros.map(bot => bot.id))), ['painter'])
-  assert.equal(chefBlock.props.pros.length, 1)
+  const prosOf = tree => walk(tree, node => node.type?.name === 'BotRow' && node.props.compact === true && node.props.bot.archived !== true).map(node => node.props.bot.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(prosOf(closed))), ['painter', 'writer'])
   const tiers = walk(closed, node => node.type?.name === 'TierLabel')
-  assert.equal(tiers.find(node => node.props.children[0] === 'Anbot direct' || textOf(node.props.children) === 'Anbot direct').props.count, 1)
+  assert.equal(tiers.find(node => textOf(node.props.children) === 'Pro Bot').props.count, 2)
   assert.equal(tiers.find(node => textOf(node.props.children) === 'Archived').props.count, 1)
   assert.equal(walk(closed, node => node.props?.bot?.id === 'ghost' && node.type?.name === 'BotRow').length, 0)
   assert.equal(walk(closed, node => node.props?.bot?.id === 'whisper' && node.type?.name === 'BotRow').length, 0)
   assert.equal(walk(closed, node => node.props?.bot?.id === 'vault' && node.type?.name === 'BotRow').length, 0)
   // The open hidden Bot is the exception; it appears in its own tier.
   const open = render({ roster, active: 'ghost' }).tree
-  const openChef = walk(open, node => node.type?.name === 'LeadBlock')[0]
-  assert.deepEqual(JSON.parse(JSON.stringify(openChef.props.pros.map(bot => bot.id))), ['painter', 'ghost'])
-  assert.equal(openChef.props.pros.length, 2)
+  assert.deepEqual(JSON.parse(JSON.stringify(prosOf(open))), ['painter', 'ghost', 'writer'])
   const openVault = render({ roster, active: 'vault' }).tree
   assert.equal(walk(openVault, node => node.props?.bot?.id === 'vault' && node.type?.name === 'BotRow').length, 1)
   const openTiers = walk(openVault, node => node.type?.name === 'TierLabel')
@@ -359,17 +351,17 @@ test('pinned rows come first inside each tier and keep the structural order othe
   const leads = walk(tree, node => node.type?.name === 'LeadBlock').map(node => node.props.lead.id)
   assert.deepEqual(JSON.parse(JSON.stringify(leads)), ['astro', 'chef'])
   const direct = walk(tree, node => node.type?.name === 'BotRow' && node.props.compact === true && !node.props.bot.archived).map(node => node.props.bot.id)
-  assert.deepEqual(JSON.parse(JSON.stringify(direct)), ['old', 'writer'])
+  // One shared professional group: pinned first (steno, old), then the rest in order.
+  assert.deepEqual(JSON.parse(JSON.stringify(direct)), ['steno', 'old', 'painter', 'writer'])
   const archived = walk(tree, node => node.type?.name === 'BotRow' && node.props.bot.archived === true).map(node => node.props.bot.id)
   assert.deepEqual(JSON.parse(JSON.stringify(archived)), ['kept', 'gone'])
   const rooms = walk(tree, node => node.type?.name === 'RoomRow').map(node => node.props.room.id)
   assert.deepEqual(JSON.parse(JSON.stringify(rooms)), ['room-pinned', 'room'])
   const agents = walk(tree, node => node.type?.name === 'AgentRow').map(node => node.props.agent.id)
   assert.deepEqual(JSON.parse(JSON.stringify(agents)), ['agent-pinned', 'agent'])
-  // The lead's own professional Bots follow the same pin order inside the fold.
+  // A lead's row has no professional Bots under it.
   const chefBlock = walk(tree, node => node.type?.name === 'LeadBlock' && node.props.lead.id === 'chef')[0]
-  const fold = walk(LeadBlock(chefBlock.props), node => node.type?.name === 'BotRow' && node.props.compact === true)
-  assert.deepEqual(JSON.parse(JSON.stringify(fold.map(node => node.props.bot.id))), ['steno', 'painter'])
+  assert.equal(walk(LeadBlock(chefBlock.props), node => node.type?.name === 'BotRow' && node.props.compact === true).length, 0)
 })
 
 test('the rail keeps the collapse switch, the card, icon entries and the rows', () => {

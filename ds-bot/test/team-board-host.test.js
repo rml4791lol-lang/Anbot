@@ -43,9 +43,8 @@ test('the team board toggle and close control use the shared UI actions', () => 
     ...hooked({ teamBoardOpen: false }),
     actions: { openTeamBoard: () => calls.push('open') },
   })
-  assert.equal(closed.props.className, 'tbh-toggle')
-  closed.props.onClick()
-  assert.deepEqual(calls, ['open'])
+  // No edge tab any more: closed, the host draws nothing.
+  assert.equal(closed, null)
 
   const open = TeamBoardHost({
     ...hooked({ teamBoardOpen: true }),
@@ -54,5 +53,5 @@ test('the team board toggle and close control use the shared UI actions', () => 
   assert.equal(open.props.className, 'tbh')
   const board = open.props.children.find(child => child.type?.name === 'TeamBoard')
   board.props.onClose()
-  assert.deepEqual(calls, ['open', 'close'])
+  assert.deepEqual(calls, ['close'])
 })

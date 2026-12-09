@@ -4,7 +4,7 @@
 // Mounted by itself it needs only its events (and a way to push more), a title and whether it is live.
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { language, t } from './i18n.js'
-import { ChevronDownIcon, ChevronRightIcon, CloseIcon, PauseIcon, ResumeIcon } from './icons.js'
+import { ChevronDownIcon, CloseIcon } from './icons.js'
 import { KINDS, argsOf, clock, mapOf, ms, outcomeOf, outcomeOfStep, promptLabelOf, verbOf, whatOfStep, whyLabel, whyOf } from '../shared/star-model.js'
 import { mergeEvents, traceOf } from '../shared/star-trace.js'
 import { mountStarTree } from './star-view.js'
@@ -20,7 +20,6 @@ const HOW = [
   ['The line at the bottom', 'How much context each step carried, as a share of the window; the dashed line is the top of the scale.'],
   ['The bottom row', 'The step you are looking at, left to right: why, what, outcome. Hover any step to preview it here; click it for the step card; open Steps to walk them all.'],
 ]
-const SPEEDS = [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]
 const STATE = { done: 'Done', working: 'Working', failed: 'Failed', mixed: 'Mixed', open: 'Working' }
 const FLAG = { ok: 'Succeeded', bad: 'Failed', wait: 'Working', none: '' }
 const MONO = new Set(['file', 'command', 'web'])
@@ -40,7 +39,7 @@ function Chip({ star, onStar }) {
 }
 
 // The card a star opens: every visit, why it came, and the last result.
-function StarCard({ star, onClose, onStep, onFrom }) {
+function StarCard({ star, onClose, onStep }) {
   const first = star.visits[0].step
   const last = star.visits.at(-1).step
   const lastCall = star.visits.at(-1).call
@@ -84,13 +83,10 @@ function StarCard({ star, onClose, onStep, onFrom }) {
     h('section', null,
       h('h4', null, lastCall.isError ? t('Last result (failed)') : t('Last result')),
       h('pre', { className: `bt-sm-result${lastCall.isError ? ' bad' : ''}` }, head(lastCall.result || t('No text result'), 640))),
-    h('div', { className: 'bt-sm-side-act' },
-      h('button', { type: 'button', className: 'bt-sm-soft', 'data-from': last.gi, onClick: () => onFrom(last.gi) },
-        h(ResumeIcon), h('span', null, t('From the latest visit'))))
   )
 }
 
-function StepCard({ step, last, onClose, onStar, onFrom, onNav }) {
+function StepCard({ step, last, onClose, onStar, onNav }) {
   const why = whyOf(step).text
   const places = new Map()
   for (const call of step.calls) places.set(call.place.key, call.visit.star)
@@ -121,14 +117,12 @@ function StepCard({ step, last, onClose, onStar, onFrom, onNav }) {
     step.calls.length ? h('section', null, h('h4', null, t('What it did, what it got')), calls) : null,
     places.size ? h('section', null, h('h4', null, t('Places this step went')), h('div', { className: 'bt-sm-chips' }, chips)) : null,
     h('div', { className: 'bt-sm-side-act' },
-      h('button', { type: 'button', className: 'bt-sm-soft', 'data-from': step.gi, onClick: () => onFrom(step.gi) }, h(ResumeIcon), h('span', null, t('From this step'))),
       h('button', { type: 'button', className: 'bt-sm-soft', 'data-nav': -1, disabled: step.gi === 0, onClick: () => onNav(-1) }, t('Previous')),
       h('button', { type: 'button', className: 'bt-sm-soft', 'data-nav': 1, disabled: last, onClick: () => onNav(1) }, t('Next')))
   )
 }
 
-function TurnCard({ turn, onClose, onStar, onFrom }) {
-  const first = turn.steps[0]
+function TurnCard({ turn, onClose, onStar }) {
   const places = new Map()
   for (const step of turn.steps) for (const call of step.calls) places.set(call.place.key, call.visit.star)
   const stars = [...places.values()]
@@ -149,8 +143,6 @@ function TurnCard({ turn, onClose, onStar, onFrom }) {
       h('h4', null, t('Its report')),
       turn.state === 'open' ? h('p', { className: 'bt-sm-none' }, t('Still working, no report yet')) : turn.report ? h('p', { className: 'bt-sm-think' }, head(turn.report, 800)) : h('p', { className: 'bt-sm-none' }, t('No report left'))),
     stars.length ? h('section', null, h('h4', null, t('Places this turn went')), h('div', { className: 'bt-sm-chips' }, chips)) : null,
-    h('div', { className: 'bt-sm-side-act' },
-      h('button', { type: 'button', className: 'bt-sm-soft', 'data-from': first.gi, onClick: () => onFrom(first.gi) }, h(ResumeIcon), h('span', null, t('From this turn'))))
   )
 }
 
@@ -159,7 +151,6 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
   const [filter, setFilter] = useState('all')
   const [listOpen, setListOpen] = useState(false)
   const [howOpen, setHowOpen] = useState(false)
-  const [speed, setSpeed] = useState('normal')
   const [selected, setSelected] = useState(null)
   const [preview, setPreview] = useState(null)
   const [headTurn, setHeadTurn] = useState(0)
@@ -234,7 +225,6 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
   useEffect(() => { treeRef.current?.setFilter(filter) }, [filter])
   // The plugin repaints its theme by replacing the style sheet, which no attribute shows.
   useEffect(() => { treeRef.current?.refresh() }, [themeKey])
-  useEffect(() => { treeRef.current?.setSpeed(speed) }, [speed])
 
   // The bar over the list names the turn whose steps are at the top of the scrolled list.
   const syncHead = () => {
@@ -266,7 +256,6 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
     if (mounted) mounted.select({ type: 'star', id })
     else setSelected({ kind: 'star', id })
   }
-  const from = gi => { setSelected(null); treeRef.current?.select(null); treeRef.current?.seek(gi); treeRef.current?.play() }
   const nav = delta => { if (selected?.kind === 'step') openStep(Math.max(0, Math.min(latest, selected.id + delta))) }
   const starOf = id => model.stars.find(star => star.id === id)
   const stepOf = id => steps[id]
@@ -282,13 +271,6 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
         if (selected) { setSelected(null); return }
         return
       }
-      if (event.code === 'Space' && !event.target?.closest?.('button, a, input, textarea, [contenteditable]')) {
-        event.preventDefault()
-        const mounted = treeRef.current
-        if (!mounted) return
-        if (mounted.playing) mounted.pause()
-        else mounted.play()
-      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -303,14 +285,6 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
     return () => document.removeEventListener('pointerdown', onDown)
   }, [howOpen])
 
-  const seeks = p => { treeRef.current?.seek(p) ; bump(value => value + 1) }
-  const togglePlay = () => {
-    const mounted = treeRef.current
-    if (!mounted) return
-    if (mounted.playing) mounted.pause()
-    else mounted.play()
-    bump(value => value + 1)
-  }
 
   useEffect(() => {
     if (!listOpen) return undefined
@@ -336,7 +310,6 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
     : (playing || progress < steps.length ? t('Replay') : t('Now'))
   const where = shownStep ? t('Turn {turn} · Step {step} · {clock}', { turn: shownStep.turn.n, step: shownStep.n, clock: clock(shownStep.start) }) : ''
   const out = shownStep ? outcomeOfStep(shownStep, t) : null
-  const playLabel = playing ? t('Pause') : progress < steps.length ? t('Continue') : t('Replay from the start')
 
   return h('div', { className: 'bt-sm', 'data-places': visiblePlaces },
     h('header', { className: 'bt-sm-head' },
@@ -344,11 +317,7 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
         h('h1', { className: 'bt-sm-title' }, t('What it did')),
         h('p', { className: 'bt-sm-sum' }, summary)),
       h('div', { className: 'bt-sm-ctl' },
-        h('button', { type: 'button', className: 'bt-sm-soft bt-sm-play', onClick: togglePlay },
-          playing ? h(PauseIcon) : h(ResumeIcon), h('span', null, playLabel)),
-        h('div', { className: 'bt-sm-seg', role: 'group', 'aria-label': t('Replay speed') },
-          SPEEDS.map(([id, label]) => h('button', { key: id, type: 'button', 'data-speed': id, 'aria-pressed': String(speed === id), onClick: () => setSpeed(id) }, t(label)))),
-        h('button', { type: 'button', className: 'bt-sm-soft', 'data-skip': true, onClick: () => seeks(steps.length) }, h(ChevronRightIcon), h('span', null, t('To now'))),
+        // D-107: the star map shows live and is not replayed; no play, speed or "to now".
         h('div', { className: 'bt-sm-seg', role: 'group', 'aria-label': t('How many stars to draw') },
           h('button', { type: 'button', 'data-filter': 'all', 'aria-pressed': String(filter === 'all'), onClick: () => setFilter('all') }, t('All') ),
           h('button', { type: 'button', 'data-filter': 'focus', 'aria-pressed': String(filter === 'focus'), onClick: () => setFilter('focus') }, t('Key steps only'))),
@@ -375,9 +344,9 @@ export function StarMap({ events = [], subscribe, title = '', live = false, onTr
         h('span', { className: 'bt-sm-sr', role: 'status' }, t('Changed the star map')))
       ),
       h('aside', { className: 'bt-sm-side', hidden: !selected, 'aria-label': t('Details') },
-        selected?.kind === 'star' && selectedCard ? h(StarCard, { star: selectedCard, onClose: close, onStep: openStep, onFrom: from }) : null,
-        selected?.kind === 'step' && selectedCard ? h(StepCard, { step: selectedCard, last: selectedCard.gi === latest, onClose: close, onStar: openStar, onFrom: from, onNav: nav }) : null,
-        selected?.kind === 'turn' && selectedTurn ? h(TurnCard, { turn: selectedTurn, onClose: close, onStar: openStar, onFrom: from }) : null),
+        selected?.kind === 'star' && selectedCard ? h(StarCard, { star: selectedCard, onClose: close, onStep: openStep }) : null,
+        selected?.kind === 'step' && selectedCard ? h(StepCard, { step: selectedCard, last: selectedCard.gi === latest, onClose: close, onStar: openStar, onNav: nav }) : null,
+        selected?.kind === 'turn' && selectedTurn ? h(TurnCard, { turn: selectedTurn, onClose: close, onStar: openStar }) : null),
       h('section', { className: 'bt-sm-how', hidden: !howOpen, 'aria-label': t('How to read this map') },
         h('table', null, h('tbody', null, HOW.map(([term, meaning]) => h('tr', { key: term }, h('th', { scope: 'row' }, t(term)), h('td', null, t(meaning))))))
       )

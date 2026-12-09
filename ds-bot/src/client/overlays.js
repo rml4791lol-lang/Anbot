@@ -13,7 +13,7 @@ import { frameLayout, FALLBACK_SIDEBAR_WIDTH } from './frame-layout.js'
 import { MemoryDialog } from './memory-panel.js'
 import { reducedMotion, useLinger } from './motion.js'
 import { OpeningCover, openingModel } from './opening.js'
-import { TeamOverviewPanel, TeamOverviewTab } from './team-overview.js'
+import { TeamOverviewPanel } from './team-overview.js'
 import { TeamActivity } from './team-activity.js'
 import { RunSaveDialog, RunSurface } from './workflow-panel.js'
 import { OverlayBoundary } from './overlay-boundary.js'
@@ -27,7 +27,7 @@ const useDefaultFrame = () => ({ viewport: typeof window === 'undefined' ? 0 : w
 const useDefaultSidebarPref = () => 'open'
 const useDefaultFalse = () => false
 
-export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity, useWork, useComputer, useRegistry, useBrowserPages, useBrowserTabs, useBrowserHolds, useUpdate, useFrame, useSidebarPref, useSettingsShellHeld, useSurface, useWorkflow, actions }) {
+export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity, useWork, useComputer, useRegistry, useBrowserPages, useBrowserTabs, useBrowserHolds, useUpdate, useFrame, useSidebarPref, useSettingsShellHeld, useWorkflow, actions }) {
   const roster = useRoster(value => value)
   const ui = useUi(value => value)
   useRegistry(value => value)
@@ -88,7 +88,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
   const groupSearchToken = ui.groupSearch?.token
   return h(Fragment, null,
     // The tab reads the surface mode; without that source (a bare overlay host) there is none.
-    useSurface ? h(TeamOverviewTab, { useUi, useSurface, actions }) : null,
+    // D-199: the team overview and its edge tab are gone.
     h(OverlayBoundary, { key: 'ds-bot:notifications', name: 'notifications', notify: false },
       h(NotificationWatcher, { useSessions, useSessionStatus, useRoster, useWork, actions })),
     opening ? h(OverlayBoundary, { name: 'opening', reset: opening.id, notify: false },

@@ -1667,6 +1667,15 @@ var JA = {
   "Bot exchange transcript": "Bot 間の会話ログ",
   "Open bot exchange": "Bot 間の会話を開く",
   "Silent note": "サイレントメモ",
+  "Now: {task}": "今：{task}",
+  "Next: {task}": "次：{task}",
+  "Next: hand the result to {lead} to check": "次：結果を{lead}に渡して確認してもらう",
+  "Finished. {lead} has the result.": "完了。結果は{lead}に渡しました。",
+  "Waiting for {lead} to answer a question": "{lead}の返事を待っています",
+  "Stuck, waiting for {lead}": "止まっています。{lead}待ち",
+  "Waiting for {lead} to check the result": "結果を渡しました。{lead}の確認待ち",
+  "Working on the task {lead} gave it": "{lead}から預かった作業中",
+  "The task {lead} gave {name}": "{lead}から{name}への依頼",
   "Answer": "回答",
   "View chat": "会話を見る",
   "Paused question from {from} to {to}": "{from} から {to} への質問を一時停止",
@@ -6121,6 +6130,15 @@ var KO = {
   "Bot exchange transcript": "Bot 간 대화 기록",
   "Open bot exchange": "Bot 간 대화 열기",
   "Silent note": "무음 메모",
+  "Now: {task}": "지금: {task}",
+  "Next: {task}": "다음: {task}",
+  "Next: hand the result to {lead} to check": "다음: 결과를 {lead}에게 넘겨 확인받기",
+  "Finished. {lead} has the result.": "완료. 결과는 {lead}에게 있습니다.",
+  "Waiting for {lead} to answer a question": "{lead}의 답변을 기다리는 중",
+  "Stuck, waiting for {lead}": "막혔습니다. {lead}를 기다리는 중",
+  "Waiting for {lead} to check the result": "결과를 넘겼고 {lead}가 확인 중",
+  "Working on the task {lead} gave it": "{lead}가 준 작업 중",
+  "The task {lead} gave {name}": "{lead}가 {name}에게 준 작업",
   Answer: "답변",
   "View chat": "대화 보기",
   "Paused question from {from} to {to}": "{from}에서 {to}(으)로의 질문 일시 중지됨",
@@ -10593,6 +10611,15 @@ var ES = {
   "Bot exchange transcript": "Registro de conversación entre Bots",
   "Open bot exchange": "Abrir conversación entre Bots",
   "Silent note": "Nota silenciosa",
+  "Now: {task}": "Ahora: {task}",
+  "Next: {task}": "Siguiente: {task}",
+  "Next: hand the result to {lead} to check": "Siguiente: entregar el resultado a {lead} para revisarlo",
+  "Finished. {lead} has the result.": "Terminado. {lead} tiene el resultado.",
+  "Waiting for {lead} to answer a question": "Esperando la respuesta de {lead}",
+  "Stuck, waiting for {lead}": "Atascado, esperando a {lead}",
+  "Waiting for {lead} to check the result": "Resultado entregado, {lead} lo revisa",
+  "Working on the task {lead} gave it": "Trabajando en la tarea de {lead}",
+  "The task {lead} gave {name}": "La tarea de {lead} para {name}",
   Answer: "Respuesta",
   "View chat": "Ver chat",
   "Paused question from {from} to {to}": "Pregunta pausada de {from} a {to}",
@@ -15040,6 +15067,15 @@ var FR = {
   "Bot exchange transcript": "Transcription de l’échange entre Bots",
   "Open bot exchange": "Ouvrir l’échange entre Bots",
   "Silent note": "Note silencieuse",
+  "Now: {task}": "En cours : {task}",
+  "Next: {task}": "Ensuite : {task}",
+  "Next: hand the result to {lead} to check": "Ensuite : remettre le résultat à {lead} pour vérification",
+  "Finished. {lead} has the result.": "Terminé. {lead} a le résultat.",
+  "Waiting for {lead} to answer a question": "Attend la réponse de {lead}",
+  "Stuck, waiting for {lead}": "Bloqué, attend {lead}",
+  "Waiting for {lead} to check the result": "Résultat remis, {lead} vérifie",
+  "Working on the task {lead} gave it": "Travaille sur la tâche de {lead}",
+  "The task {lead} gave {name}": "La tâche de {lead} pour {name}",
   "Answer": "Réponse",
   "View chat": "Voir l’échange",
   "Paused question from {from} to {to}": "Question en pause de {from} à {to}",
@@ -19494,6 +19530,15 @@ var DE = {
   "Bot exchange transcript": "Protokoll des Bot-Austauschs",
   "Open bot exchange": "Bot-Austausch öffnen",
   "Silent note": "Stille Notiz",
+  "Now: {task}": "Jetzt: {task}",
+  "Next: {task}": "Als Nächstes: {task}",
+  "Next: hand the result to {lead} to check": "Als Nächstes: Ergebnis zur Prüfung an {lead} geben",
+  "Finished. {lead} has the result.": "Fertig. {lead} hat das Ergebnis.",
+  "Waiting for {lead} to answer a question": "Wartet auf die Antwort von {lead}",
+  "Stuck, waiting for {lead}": "Hängt fest, wartet auf {lead}",
+  "Waiting for {lead} to check the result": "Ergebnis abgegeben, {lead} prüft",
+  "Working on the task {lead} gave it": "Arbeitet an der Aufgabe von {lead}",
+  "The task {lead} gave {name}": "Die Aufgabe von {lead} an {name}",
   Answer: "Antwort",
   "View chat": "Chat ansehen",
   "Paused question from {from} to {to}": "Rückfrage von {from} an {to} pausiert",
@@ -24057,6 +24102,15 @@ var ZH = {
   "Bot exchange transcript": "Bot 间对话记录",
   "Open bot exchange": "查看 Bot 间对话",
   "Silent note": "静默留言",
+  "Now: {task}": "现在：{task}",
+  "Next: {task}": "接下来：{task}",
+  "Next: hand the result to {lead} to check": "接下来：把结果交给{lead}核对",
+  "Finished. {lead} has the result.": "已完成，结果已交给{lead}",
+  "Waiting for {lead} to answer a question": "在等{lead}回答一个问题",
+  "Stuck, waiting for {lead}": "卡住了，等{lead}处理",
+  "Waiting for {lead} to check the result": "已交出结果，等{lead}核对",
+  "Working on the task {lead} gave it": "在做{lead}交给它的任务",
+  "The task {lead} gave {name}": "{lead}交给{name}的任务",
   Answer: "答复",
   "View chat": "查看对话",
   "Paused question from {from} to {to}": "已暂停 {from} 向 {to} 的追问",
@@ -34110,7 +34164,7 @@ var COMPUTER_CSS = `
 .bt-cstep-shot-open img{max-height:280px;max-width:480px}
 `;
 
-// node_modules/deep-view/src/react/ui.js
+// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/ui.js
 var import_react14 = require("react");
 var FallbackMarkdown = ({ text: text4 }) => (0, import_react14.createElement)("span", null, String(text4 ?? ""));
 var ViewUi = (0, import_react14.createContext)({ t: (key) => key, Markdown: FallbackMarkdown });
@@ -34177,7 +34231,7 @@ function useOptionKeys2(count3, onPick, ownRef) {
   return count3 > 0 && listening2 <= 1;
 }
 
-// node_modules/deep-view/src/core/formula.js
+// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/core/formula.js
 var FUNCTIONS = {
   min: { args: [1, Infinity], run: (...values) => Math.min(...values.map(num)) },
   max: { args: [1, Infinity], run: (...values) => Math.max(...values.map(num)) },
@@ -34458,7 +34512,7 @@ function evaluate(tree, lookup) {
   }
 }
 
-// node_modules/deep-view/src/core/views.js
+// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/core/views.js
 var LAYOUT = ["stack", "row"];
 var DISPLAY = ["text", "metric", "table", "chart", "progress", "callout", "sources", "html"];
 var INPUT_TYPES = ["slider", "choice", "toggle", "number"];
@@ -35090,7 +35144,7 @@ function validateForm(node, values) {
   return { fields };
 }
 
-// node_modules/deep-view/src/react/chart.js
+// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/chart.js
 var import_react15 = require("react");
 var PALETTE = ["var(--dv-accent)", "var(--dv-ink-tangerine)", "var(--dv-ink-green)", "var(--dv-ink-violet)", "var(--dv-ink-sky)", "var(--dv-ink-rose)", "var(--dv-ink-yellow)", "var(--dv-ink-cyan)", "var(--dv-ink-magenta)"];
 var colorAt = (index) => PALETTE[index % PALETTE.length];
@@ -35529,7 +35583,7 @@ var CHART_CSS = `
 @media (prefers-reduced-motion:reduce){.dv-chart-mark,.dv-chart-dot{transition:none}.dv-chart-tip{animation:none}}
 `;
 
-// node_modules/deep-view/src/react/frame.js
+// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/frame.js
 var import_react16 = require("react");
 var THEME_VARS = [
   ["--view-ink", "--bt-ink", "--dv-ink"],
@@ -35611,7 +35665,7 @@ var HTML_CSS = `
 .dv-view-frame-stopped{margin:0;font-size:13px;line-height:18px;color:var(--dv-ink-2)}
 `;
 
-// node_modules/deep-view/src/react/card.js
+// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/card.js
 var import_react17 = require("react");
 var mdLabels2 = (ui) => ({ code: { copyLabel: ui.t("Copy"), copiedLabel: ui.t("Copied") }, footnotes: ui.t("Footnotes") });
 var TONES2 = ["good", "warn", "bad"];
@@ -36353,7 +36407,7 @@ ${CHART_CSS}
 ${HTML_CSS}
 `;
 
-// node_modules/deep-view/src/react/styles.js
+// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/styles.js
 var THEME_CSS = `
 body{
 --dv-ink:var(--dsw-alias-label-primary);
@@ -36451,10 +36505,10 @@ button.dv-q-opt:active{background:var(--dv-active)}
 @media (prefers-reduced-motion:reduce){.dv-q,.dv-view-bare,.dv-q-submit,.dv-menu,.dv-q-check{animation:none}}
 `;
 
-// node_modules/deep-view/src/react/index.js
+// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/index.js
 var DEEP_VIEW_CSS = THEME_CSS + QUESTION_CSS + WIDGET_CSS;
 
-// node_modules/deep-view/src/core/reply.js
+// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/core/reply.js
 var REPLY_KIND = "user-question-reply";
 var REPLY_SOURCE_KIND = "deep-view-reply";
 function viewCardText(args) {
@@ -45822,7 +45876,7 @@ var USER_MESSAGE_CSS = `
 .bt-umsg:hover .bt-utools,.bt-umsg:focus-within .bt-utools{opacity:1;visibility:visible}
 `;
 
-// node_modules/@firexcore/agent-orbs/dist/chunk-6EKMFFU7.js
+// ../../Anbot-account-builtin/ds-bot/node_modules/@firexcore/agent-orbs/dist/chunk-6EKMFFU7.js
 var ORB_STATES = [
   "idle",
   "working",
@@ -48420,7 +48474,7 @@ function jsx(type, props, key) {
 var jsxs = jsx;
 var jsxDEV = jsx;
 
-// node_modules/@firexcore/agent-orbs/dist/index.js
+// ../../Anbot-account-builtin/ds-bot/node_modules/@firexcore/agent-orbs/dist/index.js
 var import_react44 = require("react");
 var import_react45 = require("react");
 var import_react46 = require("react");
@@ -53052,12 +53106,12 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, a
   const clock5 = counting ? mmss(Math.max(0, now - startAt)) : mmss((status.endAt ?? now) - startAt);
   const turnKey = read.turn === null ? "" : String(read.turn);
   const [lastTurn, setLastTurn] = (0, import_react54.useState)(turnKey);
-  const [folded, setFolded] = (0, import_react54.useState)(false);
+  const [folded, setFolded] = (0, import_react54.useState)(true);
   const [gather, setGather] = (0, import_react54.useState)(false);
   const intent = (0, import_react54.useRef)("auto");
   if (lastTurn !== turnKey && !(pinned !== null && turnKey === "")) {
     setLastTurn(turnKey);
-    setFolded(false);
+    setFolded(true);
     setGather(false);
     setPinned(null);
     intent.current = "auto";
@@ -53150,7 +53204,8 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, a
     return () => observer.disconnect();
   }, [host, seat, seatTurn, mounted]);
   (0, import_react54.useEffect)(() => () => seat.remove(), [seat]);
-  const shownRows = rows2.slice(-OPEN_ROWS);
+  const listed = rows2.filter((row3) => row3.kind !== "context");
+  const shownRows = listed.slice(-OPEN_ROWS);
   const listRef = (0, import_react54.useRef)(null);
   const trackRef = (0, import_react54.useRef)(null);
   const [away, setAway] = (0, import_react54.useState)(0);
@@ -53162,7 +53217,7 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, a
     if (!list3 || !track) return;
     const items = track.querySelectorAll(".bt-status-row");
     const hidden = list3.clientHeight === 0 ? 0 : [...items].filter((node) => node.offsetTop + node.offsetHeight < list3.scrollTop + 12).length;
-    const count4 = Math.max(rows2.length - shownRows.length, 0) + hidden;
+    const count4 = Math.max(listed.length - shownRows.length, 0) + hidden;
     setAway((prev) => prev === count4 ? prev : count4);
     setScrolled(list3.scrollTop > 4);
     if (!folded && list3.scrollHeight > list3.clientHeight) list3.scrollTo?.({ top: list3.scrollHeight, behavior: "smooth" });
@@ -54631,31 +54686,11 @@ function BootFailed({ actions }) {
 function TierLabel({ children, count: count3 }) {
   return (0, import_react59.createElement)("div", { className: "bt-tier-label" }, (0, import_react59.createElement)("span", null, children), count3 === void 0 ? null : (0, import_react59.createElement)("span", { className: "bt-tier-count" }, count3));
 }
-function LeadBlock({ lead, pros, open, onToggle, rowProps, markedUnread, note, onOpen }) {
-  const kids = pinnedFirst(pros);
+function LeadBlock({ lead, rowProps, markedUnread, note, onOpen }) {
   return (0, import_react59.createElement)(
     "div",
-    { className: "bt-side-lead", "data-open": open ? "true" : "false" },
-    (0, import_react59.createElement)(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true, onOpen }),
-    kids.length > 0 ? (0, import_react59.createElement)("button", {
-      type: "button",
-      className: "bt-side-lead-chev",
-      "aria-expanded": open,
-      onClick: onToggle,
-      "aria-label": t(open ? "Collapse {name}" : "Expand {name}", { name: lead.name })
-    }, (0, import_react59.createElement)("span", { className: "bt-side-count" }, kids.length), (0, import_react59.createElement)(ChevronRightIcon)) : null,
-    (0, import_react59.createElement)(
-      "div",
-      { className: "bt-side-kids", inert: open ? void 0 : true, "aria-hidden": open ? void 0 : true },
-      (0, import_react59.createElement)("div", { className: "bt-side-kids-in" }, kids.map((bot) => (0, import_react59.createElement)(BotRow, {
-        key: bot.id,
-        ...rowProps,
-        bot,
-        compact: true,
-        grade: bot.grade,
-        marked: markedUnread[bot.id] === true
-      })))
-    )
+    { className: "bt-side-lead" },
+    (0, import_react59.createElement)(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true, onOpen })
   );
 }
 function TeamSidebar(props) {
@@ -54703,14 +54738,13 @@ function TeamSidebar(props) {
       direct: layers.direct.filter((bot) => bot.archived !== true && visibleBot(bot))
     };
   }, [roster, activeSession]);
-  const [openLeads, setOpenLeads] = (0, import_react59.useState)({});
   const leadNotes = useLeadNotes(pyramid.leads.map((layer) => layer.lead.id), actions, roster.revision);
   const leads = pinnedFirst(pyramid.leads, (layer) => layer.lead);
   const direct = pinnedFirst(pyramid.direct);
   const rooms = pinnedFirst(roster.rooms.filter((room2) => !room2.hidden));
   const agents = pinnedFirst(roster.agents ?? []);
   const archived = pinnedFirst(roster.bots.filter((bot) => bot.archived === true && bot.id !== roster.mainBotId && visibleBot(bot)));
-  useListGlide(listRef, wideContent, Object.keys(openLeads).filter((id) => openLeads[id] === true).join("|"));
+  useListGlide(listRef, wideContent, "");
   useLandOnMainBot(roster, useSessions, actions);
   useReportReady(roster.ready, roster);
   const openWidth = drag?.width ?? frameSnap.sidebarWidth;
@@ -54972,17 +55006,15 @@ function TeamSidebar(props) {
     settingsButton,
     (0, import_react59.createElement)(UpdateButton, { useUpdate: props.useUpdate, actions, up: true })
   );
-  const leadRows = leads.map(({ lead, pros }) => (0, import_react59.createElement)(LeadBlock, {
+  const leadRows = leads.map(({ lead }) => (0, import_react59.createElement)(LeadBlock, {
     key: lead.id,
     lead,
-    pros,
-    open: openLeads[lead.id] === true,
     note: leadNotes[lead.id] ?? "",
     rowProps,
-    markedUnread,
-    onToggle: () => setOpenLeads((value) => ({ ...value, [lead.id]: value[lead.id] !== true }))
+    markedUnread
   }));
-  const directRows = direct.map((bot) => (0, import_react59.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }));
+  const pros = pinnedFirst([...leads.flatMap((layer) => layer.pros), ...direct]);
+  const directRows = pros.map((bot) => (0, import_react59.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }));
   const railLeadRows = leads.map(({ lead }) => (0, import_react59.createElement)(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }));
   const roomRows = rooms.map((room2) => renderSidebarEntry({ kind: "room", item: room2 }, rowProps, markedUnread));
   const agentRows = agents.map((agent) => renderSidebarEntry({ kind: "agent", item: agent }, rowProps, markedUnread));
@@ -55002,7 +55034,7 @@ function TeamSidebar(props) {
         null,
         (0, import_react59.createElement)(TierLabel, { count: leads.length }, t("Leads")),
         leadRows,
-        direct.length > 0 ? (0, import_react59.createElement)(TierLabel, { count: direct.length }, t("Anbot direct")) : null,
+        pros.length > 0 ? (0, import_react59.createElement)(TierLabel, { count: pros.length }, t("Pro Bot")) : null,
         directRows,
         rooms.length > 0 ? (0, import_react59.createElement)(TierLabel, { count: rooms.length }, t("Group chats")) : null,
         roomRows,
@@ -55445,7 +55477,7 @@ var SIDEBAR_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-agent-ava.bt-run{animation:none}}
 `;
 
-// node_modules/qrcode-generator/dist/qrcode.mjs
+// ../../Anbot-account-builtin/ds-bot/node_modules/qrcode-generator/dist/qrcode.mjs
 var qrcode = function(typeNumber, errorCorrectionLevel) {
   const PAD0 = 236;
   const PAD1 = 17;
@@ -70574,6 +70606,11 @@ function badgeOf3(rows2) {
   for (const row3 of rows2 ?? []) if (row3.unread === true || row3.pending === true) count3 += 1;
   return count3;
 }
+function mayNotify(roster, { id, group }) {
+  if (group === true) return true;
+  const top = Array.isArray(roster?.mainBotIds) && roster.mainBotIds.length > 0 ? roster.mainBotIds[0] : roster?.mainBotId;
+  return top !== void 0 && id === top;
+}
 function notificationRows({ statuses, roster, approvals = [] }) {
   const rows2 = [];
   const botApprovals = /* @__PURE__ */ new Map();
@@ -70684,7 +70721,7 @@ function NotificationWatcher({ useSessions, useSessionStatus, useRoster, useWork
         muted: prefs.muted[id] === true,
         group
       });
-      if (kind === void 0) continue;
+      if (kind === void 0 || !mayNotify(roster, row3)) continue;
       void shellNotify({ sessionId: id, ...noticeText({ title: name, kind }) });
     }
     if (roster.ready !== false) seeded.current = true;
@@ -73097,7 +73134,6 @@ var HOW = [
   ["The line at the bottom", "How much context each step carried, as a share of the window; the dashed line is the top of the scale."],
   ["The bottom row", "The step you are looking at, left to right: why, what, outcome. Hover any step to preview it here; click it for the step card; open Steps to walk them all."]
 ];
-var SPEEDS2 = [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]];
 var STATE = { done: "Done", working: "Working", failed: "Failed", mixed: "Mixed", open: "Working" };
 var FLAG = { ok: "Succeeded", bad: "Failed", wait: "Working", none: "" };
 var MONO2 = /* @__PURE__ */ new Set(["file", "command", "web"]);
@@ -73123,7 +73159,7 @@ function Chip2({ star, onStar }) {
     star.caption
   );
 }
-function StarCard({ star, onClose, onStep, onFrom }) {
+function StarCard({ star, onClose, onStep }) {
   const first = star.visits[0].step;
   const last = star.visits.at(-1).step;
   const lastCall = star.visits.at(-1).call;
@@ -73191,20 +73227,10 @@ function StarCard({ star, onClose, onStep, onFrom }) {
       null,
       (0, import_react101.createElement)("h4", null, lastCall.isError ? t("Last result (failed)") : t("Last result")),
       (0, import_react101.createElement)("pre", { className: `bt-sm-result${lastCall.isError ? " bad" : ""}` }, head3(lastCall.result || t("No text result"), 640))
-    ),
-    (0, import_react101.createElement)(
-      "div",
-      { className: "bt-sm-side-act" },
-      (0, import_react101.createElement)(
-        "button",
-        { type: "button", className: "bt-sm-soft", "data-from": last.gi, onClick: () => onFrom(last.gi) },
-        (0, import_react101.createElement)(ResumeIcon),
-        (0, import_react101.createElement)("span", null, t("From the latest visit"))
-      )
     )
   );
 }
-function StepCard({ step, last, onClose, onStar, onFrom, onNav }) {
+function StepCard({ step, last, onClose, onStar, onNav }) {
   const why = whyOf(step).text;
   const places = /* @__PURE__ */ new Map();
   for (const call2 of step.calls) places.set(call2.place.key, call2.visit.star);
@@ -73254,14 +73280,12 @@ function StepCard({ step, last, onClose, onStar, onFrom, onNav }) {
     (0, import_react101.createElement)(
       "div",
       { className: "bt-sm-side-act" },
-      (0, import_react101.createElement)("button", { type: "button", className: "bt-sm-soft", "data-from": step.gi, onClick: () => onFrom(step.gi) }, (0, import_react101.createElement)(ResumeIcon), (0, import_react101.createElement)("span", null, t("From this step"))),
       (0, import_react101.createElement)("button", { type: "button", className: "bt-sm-soft", "data-nav": -1, disabled: step.gi === 0, onClick: () => onNav(-1) }, t("Previous")),
       (0, import_react101.createElement)("button", { type: "button", className: "bt-sm-soft", "data-nav": 1, disabled: last, onClick: () => onNav(1) }, t("Next"))
     )
   );
 }
-function TurnCard({ turn, onClose, onStar, onFrom }) {
-  const first = turn.steps[0];
+function TurnCard({ turn, onClose, onStar }) {
   const places = /* @__PURE__ */ new Map();
   for (const step of turn.steps) for (const call2 of step.calls) places.set(call2.place.key, call2.visit.star);
   const stars = [...places.values()];
@@ -73292,12 +73316,7 @@ function TurnCard({ turn, onClose, onStar, onFrom }) {
       (0, import_react101.createElement)("h4", null, t("Its report")),
       turn.state === "open" ? (0, import_react101.createElement)("p", { className: "bt-sm-none" }, t("Still working, no report yet")) : turn.report ? (0, import_react101.createElement)("p", { className: "bt-sm-think" }, head3(turn.report, 800)) : (0, import_react101.createElement)("p", { className: "bt-sm-none" }, t("No report left"))
     ),
-    stars.length ? (0, import_react101.createElement)("section", null, (0, import_react101.createElement)("h4", null, t("Places this turn went")), (0, import_react101.createElement)("div", { className: "bt-sm-chips" }, chips4)) : null,
-    (0, import_react101.createElement)(
-      "div",
-      { className: "bt-sm-side-act" },
-      (0, import_react101.createElement)("button", { type: "button", className: "bt-sm-soft", "data-from": first.gi, onClick: () => onFrom(first.gi) }, (0, import_react101.createElement)(ResumeIcon), (0, import_react101.createElement)("span", null, t("From this turn")))
-    )
+    stars.length ? (0, import_react101.createElement)("section", null, (0, import_react101.createElement)("h4", null, t("Places this turn went")), (0, import_react101.createElement)("div", { className: "bt-sm-chips" }, chips4)) : null
   );
 }
 function StarMap({ events = [], subscribe, title = "", live = false, onTrace, themeKey = "" }) {
@@ -73305,7 +73324,6 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
   const [filter, setFilter] = (0, import_react101.useState)("all");
   const [listOpen, setListOpen] = (0, import_react101.useState)(false);
   const [howOpen, setHowOpen] = (0, import_react101.useState)(false);
-  const [speed, setSpeed] = (0, import_react101.useState)("normal");
   const [selected, setSelected] = (0, import_react101.useState)(null);
   const [preview, setPreview] = (0, import_react101.useState)(null);
   const [headTurn, setHeadTurn] = (0, import_react101.useState)(0);
@@ -73388,9 +73406,6 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
   (0, import_react101.useEffect)(() => {
     treeRef.current?.refresh();
   }, [themeKey]);
-  (0, import_react101.useEffect)(() => {
-    treeRef.current?.setSpeed(speed);
-  }, [speed]);
   const syncHead = () => {
     const box2 = listRef.current;
     if (!box2) return;
@@ -73419,12 +73434,6 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
     if (mounted) mounted.select({ type: "star", id });
     else setSelected({ kind: "star", id });
   };
-  const from = (gi) => {
-    setSelected(null);
-    treeRef.current?.select(null);
-    treeRef.current?.seek(gi);
-    treeRef.current?.play();
-  };
   const nav = (delta) => {
     if (selected?.kind === "step") openStep(Math.max(0, Math.min(latest, selected.id + delta)));
   };
@@ -73446,13 +73455,6 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
         }
         return;
       }
-      if (event.code === "Space" && !event.target?.closest?.("button, a, input, textarea, [contenteditable]")) {
-        event.preventDefault();
-        const mounted = treeRef.current;
-        if (!mounted) return;
-        if (mounted.playing) mounted.pause();
-        else mounted.play();
-      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -73465,17 +73467,6 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
   }, [howOpen]);
-  const seeks = (p) => {
-    treeRef.current?.seek(p);
-    bump((value) => value + 1);
-  };
-  const togglePlay = () => {
-    const mounted = treeRef.current;
-    if (!mounted) return;
-    if (mounted.playing) mounted.pause();
-    else mounted.play();
-    bump((value) => value + 1);
-  };
   (0, import_react101.useEffect)(() => {
     if (!listOpen) return void 0;
     const frame2 = typeof requestAnimationFrame === "function" ? requestAnimationFrame(syncHead) : setTimeout(syncHead, 0);
@@ -73495,7 +73486,6 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
   const mode = live ? open ? t("Live") : steps.length ? t("Live · ended") : t("Live · waiting") : playing || progress < steps.length ? t("Replay") : t("Now");
   const where = shownStep ? t("Turn {turn} · Step {step} · {clock}", { turn: shownStep.turn.n, step: shownStep.n, clock: clock4(shownStep.start) }) : "";
   const out = shownStep ? outcomeOfStep(shownStep, t) : null;
-  const playLabel = playing ? t("Pause") : progress < steps.length ? t("Continue") : t("Replay from the start");
   return (0, import_react101.createElement)(
     "div",
     { className: "bt-sm", "data-places": visiblePlaces },
@@ -73511,18 +73501,7 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
       (0, import_react101.createElement)(
         "div",
         { className: "bt-sm-ctl" },
-        (0, import_react101.createElement)(
-          "button",
-          { type: "button", className: "bt-sm-soft bt-sm-play", onClick: togglePlay },
-          playing ? (0, import_react101.createElement)(PauseIcon) : (0, import_react101.createElement)(ResumeIcon),
-          (0, import_react101.createElement)("span", null, playLabel)
-        ),
-        (0, import_react101.createElement)(
-          "div",
-          { className: "bt-sm-seg", role: "group", "aria-label": t("Replay speed") },
-          SPEEDS2.map(([id, label2]) => (0, import_react101.createElement)("button", { key: id, type: "button", "data-speed": id, "aria-pressed": String(speed === id), onClick: () => setSpeed(id) }, t(label2)))
-        ),
-        (0, import_react101.createElement)("button", { type: "button", className: "bt-sm-soft", "data-skip": true, onClick: () => seeks(steps.length) }, (0, import_react101.createElement)(ChevronRightIcon), (0, import_react101.createElement)("span", null, t("To now"))),
+        // D-107: the star map shows live and is not replayed; no play, speed or "to now".
         (0, import_react101.createElement)(
           "div",
           { className: "bt-sm-seg", role: "group", "aria-label": t("How many stars to draw") },
@@ -73572,9 +73551,9 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
       (0, import_react101.createElement)(
         "aside",
         { className: "bt-sm-side", hidden: !selected, "aria-label": t("Details") },
-        selected?.kind === "star" && selectedCard ? (0, import_react101.createElement)(StarCard, { star: selectedCard, onClose: close, onStep: openStep, onFrom: from }) : null,
-        selected?.kind === "step" && selectedCard ? (0, import_react101.createElement)(StepCard, { step: selectedCard, last: selectedCard.gi === latest, onClose: close, onStar: openStar, onFrom: from, onNav: nav }) : null,
-        selected?.kind === "turn" && selectedTurn ? (0, import_react101.createElement)(TurnCard, { turn: selectedTurn, onClose: close, onStar: openStar, onFrom: from }) : null
+        selected?.kind === "star" && selectedCard ? (0, import_react101.createElement)(StarCard, { star: selectedCard, onClose: close, onStep: openStep }) : null,
+        selected?.kind === "step" && selectedCard ? (0, import_react101.createElement)(StepCard, { step: selectedCard, last: selectedCard.gi === latest, onClose: close, onStar: openStar, onNav: nav }) : null,
+        selected?.kind === "turn" && selectedTurn ? (0, import_react101.createElement)(TurnCard, { turn: selectedTurn, onClose: close, onStar: openStar }) : null
       ),
       (0, import_react101.createElement)(
         "section",
@@ -74773,17 +74752,20 @@ function BotCard({ botId, actions, useRoster, useSidebarPref, useFrame, useUi })
       "aria-label": bot.name,
       "data-leading-clearance": column === "open" ? void 0 : ""
     },
+    // The settings tab opens on the settings form's own identity (avatar with its editor,
+    // name, label): the page header then keeps only its tabs, so the avatar and name show once.
     (0, import_react104.createElement)(
       "header",
       { className: "bt-bc-head" },
-      (0, import_react104.createElement)(BotAvatar, { bot, size: 56, badge: false }),
-      (0, import_react104.createElement)(
+      tab === "settings" ? null : (0, import_react104.createElement)(BotAvatar, { bot, size: 56, badge: false }),
+      tab === "settings" ? (0, import_react104.createElement)("div", { className: "bt-bc-who" }) : (0, import_react104.createElement)(
         "div",
         { className: "bt-bc-who" },
         (0, import_react104.createElement)("h1", null, bot.name),
-        (0, import_react104.createElement)("p", null, [bot.role, managers.length > 0 ? t("managed by {names}", { names: managers.map((lead) => lead.name).join(t(", ")) }) : null].filter(Boolean).join(" · "))
+        // Only the human label: the manager's name is an internal link, not a subtitle.
+        bot.role ? (0, import_react104.createElement)("p", null, bot.role) : null
       ),
-      grade !== null ? (0, import_react104.createElement)("span", { className: "bt-grade bt-bc-grade", "data-g": grade, role: "img", "aria-label": t("Rank {grade}", { grade }) }, grade) : null,
+      grade !== null && tab !== "settings" ? (0, import_react104.createElement)("span", { className: "bt-grade bt-bc-grade", "data-g": grade, role: "img", "aria-label": t("Rank {grade}", { grade }) }, grade) : null,
       (0, import_react104.createElement)(
         "div",
         { className: "bt-mapseg bt-bc-tabs", role: "group", "aria-label": t("What is shown") },
@@ -77447,6 +77429,37 @@ var import_react114 = require("react");
 var SHEET_EXIT_MS = 220;
 var EMPTY5 = [];
 var useNullWork = () => EMPTY5;
+var TAG_LINE = /^[ \t]*\[[^\]\n]{2,48}\][ \t]*/gm;
+var BOOKKEEPING_LINE = /^[ \t]*(?:-\s*)?brief-file artifact\s*[:：][^\n]*\n?|^Run every required check in this work[^\n]*\n?/gm;
+var plainBrief = (text4) => String(text4 ?? "").replace(/[ \t]*#W\d+\b/g, "").replace(TAG_LINE, "").replace(BOOKKEEPING_LINE, "").replace(/\n{3,}/g, "\n\n").trim();
+var oneLine = (text4, max = 60) => {
+  const line = plainBrief(text4).split("\n").find((part) => part.trim() !== "") ?? "";
+  return line.length > max ? line.slice(0, max - 1) + "…" : line;
+};
+function progressOf({ entries: entries2, tasks, lead, pro }) {
+  const list3 = Array.isArray(entries2) ? entries2 : [];
+  let at = -1;
+  list3.forEach((entry2, index) => {
+    if (entry2.role === "request" && entry2.to === pro.id) at = index;
+  });
+  if (at < 0) return null;
+  const after = list3.slice(at + 1).filter((entry2) => entry2.from === pro.id);
+  const replied = after.some((entry2) => entry2.role === "reply");
+  const asking = !replied && after.length > 0 && after[after.length - 1].role === "ask_back";
+  const own = Array.isArray(tasks) ? tasks : [];
+  const working = own.find((item) => item.state === "working");
+  const stuck = own.find((item) => item.state === "needs-review");
+  const reported = own.find((item) => item.state === "reported");
+  const pending = own.filter((item) => item.state === "pending");
+  const handBack = t("Next: hand the result to {lead} to check", { lead: lead.name });
+  if (replied && working === void 0) return { now: t("Finished. {lead} has the result.", { lead: lead.name }), next: null, done: true };
+  if (asking) return { now: t("Waiting for {lead} to answer a question", { lead: lead.name }), next: null, done: false };
+  if (stuck !== void 0) return { now: t("Stuck, waiting for {lead}", { lead: lead.name }), next: null, done: false };
+  if (reported !== void 0 && working === void 0) return { now: t("Waiting for {lead} to check the result", { lead: lead.name }), next: null, done: false };
+  const now = working !== void 0 && oneLine(working.task) !== "" ? t("Now: {task}", { task: oneLine(working.task) }) : t("Working on the task {lead} gave it", { lead: lead.name });
+  const next = pending.length > 0 && oneLine(pending[0].task) !== "" ? t("Next: {task}", { task: oneLine(pending[0].task) }) : handBack;
+  return { now, next, done: false };
+}
 var roleTagOf = (role) => {
   switch (role) {
     case "note":
@@ -77463,6 +77476,8 @@ var roleTagOf = (role) => {
 };
 function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
   const [entries2, setEntries] = (0, import_react114.useState)(null);
+  const [tasks, setTasks] = (0, import_react114.useState)(null);
+  const [briefOpen, setBriefOpen] = (0, import_react114.useState)(false);
   const [leaving, setLeaving] = (0, import_react114.useState)(false);
   const useReadWork = useWork ?? useNullWork;
   const pausedAll = useReadWork((state) => state.paused ?? EMPTY5);
@@ -77484,13 +77499,19 @@ function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
     let seen = null;
     atEnd.current = true;
     setEntries(null);
+    const mains2 = Array.isArray(roster.mainBotIds) ? roster.mainBotIds : [];
+    const proId = mains2.includes(pair[0]) && !mains2.includes(pair[1]) ? pair[1] : mains2.includes(pair[1]) && !mains2.includes(pair[0]) ? pair[0] : null;
+    setBriefOpen(false);
+    setTasks(null);
     const load = async () => {
       const result = await actions.exchange(pair[0], pair[1]);
+      const card2 = proId === null ? null : await Promise.resolve(actions.botCard?.(proId)).catch(() => null);
       if (stop) return;
-      const key = JSON.stringify(result ?? []);
+      const key = JSON.stringify([result ?? [], card2?.tasks ?? null]);
       if (key !== seen) {
         seen = key;
         setEntries(result ?? []);
+        setTasks(Array.isArray(card2?.tasks) ? card2.tasks : null);
       }
       timer = setTimeout(load, document.hidden ? 8e3 : 2e3);
     };
@@ -77503,6 +77524,11 @@ function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
   const left = roster.byId[pair[0]];
   const right = roster.byId[pair[1]];
   const flat = layoutOf(roster.prefs) === "flat";
+  const mains = Array.isArray(roster.mainBotIds) ? roster.mainBotIds : [];
+  const leadBot = left && right ? mains.includes(left.id) && !mains.includes(right.id) ? left : mains.includes(right.id) && !mains.includes(left.id) ? right : null : null;
+  const proBot = leadBot === null ? null : leadBot === left ? right : left;
+  const progress = leadBot !== null && entries2 !== null ? progressOf({ entries: entries2, tasks, lead: leadBot, pro: proBot }) : null;
+  let briefShown = false;
   let lastDay = 0;
   return (0, import_react114.createElement)(
     "div",
@@ -77528,12 +77554,35 @@ function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
         entries2 === null ? (0, import_react114.createElement)("div", { className: "bt-hint" }, t("Loading…")) : entries2.length === 0 && pausedHere.length === 0 ? (0, import_react114.createElement)("div", { className: "bt-hint" }, t("No messages yet")) : (0, import_react114.createElement)(
           import_react114.Fragment,
           null,
+          progress === null ? null : (0, import_react114.createElement)(
+            "div",
+            { className: "bt-hint", role: "status", style: { display: "flex", flexDirection: "column", gap: "2px", padding: "8px 12px", margin: "0 0 8px", borderRadius: "10px", background: "var(--bt-card)" } },
+            (0, import_react114.createElement)("span", { style: { fontWeight: 600 } }, progress.now),
+            progress.next === null ? null : (0, import_react114.createElement)("span", null, progress.next)
+          ),
           entries2.map((entry2) => {
+            if (leadBot !== null && entry2.role === "request" && entry2.to === proBot.id) {
+              if (briefShown) return null;
+              briefShown = true;
+              const briefs = entries2.filter((item) => item.role === "request" && item.to === proBot.id);
+              return (0, import_react114.createElement)(
+                "div",
+                { key: "brief", className: "bt-group-msg" },
+                (0, import_react114.createElement)(
+                  "button",
+                  { type: "button", className: "bt-soft bt-soft-sm", "aria-expanded": briefOpen, onClick: () => setBriefOpen((value) => !value) },
+                  t("The task {lead} gave {name}", { lead: leadBot.name, name: proBot.name }),
+                  " ",
+                  briefOpen ? "▾" : "▸"
+                ),
+                briefOpen ? (0, import_react114.createElement)(Bubbles, { texts: briefs.map((item) => plainBrief(stripLongNote(item.text))), roster, selfId: leadBot.id, actions, lead: null }) : null
+              );
+            }
             const bot = roster.byId[entry2.from] ?? { id: entry2.from, name: t("You"), color: "gray" };
             const showDay = entry2.time - lastDay > 30 * 60 * 1e3;
             lastDay = entry2.time;
             if (entry2.role === "cancelled" || entry2.role === "stopped") {
-              const ref = entry2.workRef ? ` #${entry2.workRef}` : "";
+              const ref = "";
               const label2 = entry2.role === "cancelled" ? t("{name} cancelled work{ref}: {reason}", { name: bot.name, ref, reason: stripLongNote(entry2.text) }) : t("{name} stopped the turn: {reason}", { name: bot.name, reason: stripLongNote(entry2.text) });
               return (0, import_react114.createElement)(
                 import_react114.Fragment,
@@ -77557,10 +77606,9 @@ function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
                   { className: "bt-group-name", style: flat ? void 0 : { color: inkText(colorOf(bot)) } },
                   flat ? lead : null,
                   bot.name,
-                  entry2.workRef ? (0, import_react114.createElement)("span", { className: "bt-tag", style: { marginLeft: "6px" } }, `#${entry2.workRef}`) : null,
                   tag2 ? (0, import_react114.createElement)("span", { className: "bt-tag", style: { marginLeft: "4px" } }, tag2) : null
                 ),
-                (0, import_react114.createElement)(Bubbles, { texts: [stripLongNote(entry2.text)], roster, selfId: bot.id, actions, whole: whole2, lead: flat ? null : lead })
+                (0, import_react114.createElement)(Bubbles, { texts: [plainBrief(stripLongNote(entry2.text))], roster, selfId: bot.id, actions, whole: whole2, lead: flat ? null : lead })
               )
             );
           }),
@@ -80675,7 +80723,7 @@ function PhaseColumns({ run: run2, bot }) {
   });
   return (0, import_react125.createElement)("div", { className: "bt-rm-grid", style: { gridTemplateColumns: `repeat(${Math.max(phases.length, 1)},minmax(128px,1fr))` } }, columns2);
 }
-var progressOf = (item) => {
+var progressOf2 = (item) => {
   const number2 = item.number ?? (item.phase && item.phase.total > 0 ? item.phase.index + 1 : void 0);
   const count3 = item.count ?? item.phase?.total ?? 0;
   return number2 === void 0 || count3 === 0 ? "" : `${number2}/${count3}`;
@@ -80715,7 +80763,7 @@ function RunMonitor({ run: run2, bot, runs, actions }) {
       "div",
       { className: "bt-rm-runs", role: "group", "aria-label": t("Workflow runs") },
       [run2, ...others].map((item) => {
-        const progress = progressOf(item);
+        const progress = progressOf2(item);
         return (0, import_react125.createElement)("button", {
           key: item.id,
           type: "button",
@@ -85207,7 +85255,7 @@ var EMPTY_RUNS = [];
 var useDefaultFrame2 = () => ({ viewport: typeof window === "undefined" ? 0 : window.innerWidth, sidebarWidth: FALLBACK_SIDEBAR_WIDTH, collapsedWidth: 0 });
 var useDefaultSidebarPref = () => "open";
 var useDefaultFalse = () => false;
-function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity, useWork, useComputer, useRegistry, useBrowserPages, useBrowserTabs, useBrowserHolds, useUpdate, useFrame, useSidebarPref, useSettingsShellHeld, useSurface, useWorkflow, actions }) {
+function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity, useWork, useComputer, useRegistry, useBrowserPages, useBrowserTabs, useBrowserHolds, useUpdate, useFrame, useSidebarPref, useSettingsShellHeld, useWorkflow, actions }) {
   const roster = useRoster((value) => value);
   const ui = useUi((value) => value);
   useRegistry((value) => value);
@@ -85265,7 +85313,7 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
     import_react129.Fragment,
     null,
     // The tab reads the surface mode; without that source (a bare overlay host) there is none.
-    useSurface ? (0, import_react129.createElement)(TeamOverviewTab, { useUi, useSurface, actions }) : null,
+    // D-199: the team overview and its edge tab are gone.
     (0, import_react129.createElement)(
       OverlayBoundary,
       { key: "ds-bot:notifications", name: "notifications", notify: false },
@@ -85418,7 +85466,7 @@ function readPage(limits) {
   const expand = (text5) => text5.replace(/\u0001(\d+)[\u0002\u0003]/g, (_, index) => expand(stash[Number(index)]));
   const flow = (text5) => text5.split("\n").map((line) => line.replace(/[ \t\f\v\u00a0\u2028\u2029]+/g, " ").trim().replace(/^· /, "")).join("\n").replace(/\n{3,}/g, "\n\n").replace(/\u0003\n\n(?=\u0001\d+\u0003)/g, "\n").trim();
   const block = (text5) => expand(flow(text5));
-  const oneLine = (text5) => block(text5).replace(/\s*\n+\s*/g, " ").trim();
+  const oneLine2 = (text5) => block(text5).replace(/\s*\n+\s*/g, " ").trim();
   const styleOf = (el) => (el.ownerDocument.defaultView || window).getComputedStyle(el);
   const childrenOf2 = (el) => {
     if (el.shadowRoot) return el.shadowRoot.childNodes;
@@ -85497,7 +85545,7 @@ ${fence}`;
   };
   const tableMarkdown = (table2, ctx) => {
     const rows2 = [...table2.rows].filter((row3) => styleOf(row3).display !== "none");
-    const caption = table2.caption ? oneLine(children(table2.caption, ctx)) : "";
+    const caption = table2.caption ? oneLine2(children(table2.caption, ctx)) : "";
     if (layoutTable(table2, rows2)) {
       return rows2.map((row3) => [...row3.cells].map((cell2) => `
 
@@ -85646,10 +85694,10 @@ ${body2 || "(no text)"}
     } else {
       body2 = children(el, { ...next, pre: keepsSpace });
     }
-    if (found) found.item.name = nameOf5(el, oneLine(body2), found.secret);
+    if (found) found.item.name = nameOf5(el, oneLine2(body2), found.secret);
     const level = /^h([1-6])$/.exec(tag2)?.[1] || (el.getAttribute("role") === "heading" ? el.getAttribute("aria-level") || "2" : "");
     if (level) {
-      const title = oneLine(body2);
+      const title = oneLine2(body2);
       return title ? `
 
 ${"#".repeat(Math.min(6, Number(level) || 2))} ${title}${mark2}
@@ -85657,7 +85705,7 @@ ${"#".repeat(Math.min(6, Number(level) || 2))} ${title}${mark2}
 ` : mark2;
     }
     if (tag2 === "code" && !ctx.pre) {
-      const code2 = oneLine(body2);
+      const code2 = oneLine2(body2);
       if (!code2) return mark2;
       const ticks = code2.includes("`") ? "``" : "`";
       return `${ticks}${code2}${ticks}${mark2}`;
@@ -86769,9 +86817,7 @@ function TeamBoardHost({ useRoster, useWork, useUi = noUi, actions = {} }) {
       live = false;
     };
   }, []);
-  if (ui.teamBoardOpen !== true) {
-    return (0, import_react131.createElement)("button", { className: "tbh-toggle", type: "button", title: "Team board", onClick: () => actions.openTeamBoard?.() }, "团队看板");
-  }
+  if (ui.teamBoardOpen !== true) return null;
   return (0, import_react131.createElement)(
     "aside",
     { className: "tbh", "aria-label": "Team board" },

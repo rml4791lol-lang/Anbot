@@ -4,7 +4,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { Switch } from './bot-settings.js'
 import { t } from './i18n.js'
-import { NOTIFY_KEY, badgeOf, noticeText, notificationRows, notifyKind, readNotifyPrefs, writeNotifyPrefs } from './notify.js'
+import { NOTIFY_KEY, badgeOf, mayNotify, noticeText, notificationRows, notifyKind, readNotifyPrefs, writeNotifyPrefs } from './notify.js'
 
 const shellNotify = notice => Promise.resolve(bridge()?.notify?.(notice)).catch(() => {})
 const bridge = () => (typeof window === 'undefined' ? undefined : window.dsBotApp)
@@ -75,7 +75,7 @@ export function NotificationWatcher({ useSessions, useSessionStatus, useRoster, 
         muted: prefs.muted[id] === true,
         group,
       })
-      if (kind === undefined) continue
+      if (kind === undefined || !mayNotify(roster, row)) continue
       void shellNotify({ sessionId: id, ...noticeText({ title: name, kind }) })
     }
     if (roster.ready !== false) seeded.current = true

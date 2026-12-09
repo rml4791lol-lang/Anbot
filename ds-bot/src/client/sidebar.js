@@ -4,7 +4,7 @@ import { memo } from './memo.js'
 import { FishLogo } from './dsh-primitives.js'
 import { isMainOf } from './sources.js'
 import { currentPart, previewOf, relativeShort } from './text.js'
-import { PlusIcon, SearchIcon, SidebarIcon, GearIcon, PinMarkIcon, PhoneIcon, PlugIcon, SwitchIcon, ChevronRightIcon, CloudDownloadIcon } from './icons.js'
+import { PlusIcon, SearchIcon, SidebarIcon, GearIcon, PinMarkIcon, PhoneIcon, PlugIcon, SwitchIcon, CloudDownloadIcon } from './icons.js'
 import { MAIN_LOOK } from './characters.js'
 import { ANBOT_MARKS } from './marks/anbot-assets.js'
 import { botState, BotAvatar, RoomAvatar } from './mark.js'
@@ -461,22 +461,11 @@ function TierLabel({ children, count }) {
   return h('div', { className: 'bt-tier-label' }, h('span', null, children), count === undefined ? null : h('span', { className: 'bt-tier-count' }, count))
 }
 
-// A lead and the professional Bots it owns: the row, its fold, and the children on a
-// guide line. The fold is closed until the person opens it.
-export function LeadBlock({ lead, pros, open, onToggle, rowProps, markedUnread, note, onOpen }) {
-  const kids = pinnedFirst(pros)
-  return h('div', { className: 'bt-side-lead', 'data-open': open ? 'true' : 'false' },
-    h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true, onOpen }),
-    kids.length > 0
-      ? h('button', {
-        type: 'button', className: 'bt-side-lead-chev', 'aria-expanded': open, onClick: onToggle,
-        'aria-label': t(open ? 'Collapse {name}' : 'Expand {name}', { name: lead.name }),
-      }, h('span', { className: 'bt-side-count' }, kids.length), h(ChevronRightIcon))
-      : null,
-    h('div', { className: 'bt-side-kids', inert: open ? undefined : true, 'aria-hidden': open ? undefined : true },
-      h('div', { className: 'bt-side-kids-in' }, kids.map(bot => h(BotRow, {
-        key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true,
-      })))))
+// A lead's row. Professional Bots are shared by every lead, so they are not drawn as
+// children under one lead: they have their own 「专业 Bot」 group beside the leads.
+export function LeadBlock({ lead, rowProps, markedUnread, note, onOpen }) {
+  return h('div', { className: 'bt-side-lead' },
+    h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true, onOpen }))
 }
 
 export function TeamSidebar(props) {
@@ -528,14 +517,13 @@ export function TeamSidebar(props) {
       direct: layers.direct.filter(bot => bot.archived !== true && visibleBot(bot)),
     }
   }, [roster, activeSession])
-  const [openLeads, setOpenLeads] = useState({})
   const leadNotes = useLeadNotes(pyramid.leads.map(layer => layer.lead.id), actions, roster.revision)
   const leads = pinnedFirst(pyramid.leads, layer => layer.lead)
   const direct = pinnedFirst(pyramid.direct)
   const rooms = pinnedFirst(roster.rooms.filter(room => !room.hidden))
   const agents = pinnedFirst(roster.agents ?? [])
   const archived = pinnedFirst(roster.bots.filter(bot => bot.archived === true && bot.id !== roster.mainBotId && visibleBot(bot)))
-  useListGlide(listRef, wideContent, Object.keys(openLeads).filter(id => openLeads[id] === true).join('|'))
+  useListGlide(listRef, wideContent, '')
   useLandOnMainBot(roster, useSessions, actions)
   useReportReady(roster.ready, roster)
   // Our column pushes the conversation over by what it takes beyond the shell's
@@ -809,12 +797,11 @@ export function TeamSidebar(props) {
         h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
   // A lead's row is its conversation, like every other row (D-197): the page is
   // reached from the row's menu and from the conversation header, never by the pick.
-  const leadRows = leads.map(({ lead, pros }) => h(LeadBlock, {
-    key: lead.id, lead, pros, open: openLeads[lead.id] === true, note: leadNotes[lead.id] ?? '',
-    rowProps, markedUnread,
-    onToggle: () => setOpenLeads(value => ({ ...value, [lead.id]: value[lead.id] !== true })),
+  const leadRows = leads.map(({ lead }) => h(LeadBlock, {
+    key: lead.id, lead, note: leadNotes[lead.id] ?? '', rowProps, markedUnread,
   }))
-  const directRows = direct.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
+  const pros = pinnedFirst([...leads.flatMap(layer => layer.pros), ...direct])
+  const directRows = pros.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
   const railLeadRows = leads.map(({ lead }) => h(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }))
   const roomRows = rooms.map(room => renderSidebarEntry({ kind: 'room', item: room }, rowProps, markedUnread))
   const agentRows = agents.map(agent => renderSidebarEntry({ kind: 'agent', item: agent }, rowProps, markedUnread))
@@ -829,7 +816,7 @@ export function TeamSidebar(props) {
         ? h(Fragment, null,
           h(TierLabel, { count: leads.length }, t('Leads')),
           leadRows,
-          direct.length > 0 ? h(TierLabel, { count: direct.length }, t('Anbot direct')) : null,
+          pros.length > 0 ? h(TierLabel, { count: pros.length }, t('Pro Bot')) : null,
           directRows,
           rooms.length > 0 ? h(TierLabel, { count: rooms.length }, t('Group chats')) : null,
           roomRows,
