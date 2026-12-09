@@ -52,7 +52,10 @@ function plainProblem(title, status) {
     .replace(/[（(][^（）()]*(?:\b(?:t\d{2,4}|D-\d+)|#W\d+)\b[^（）()]*[)）]/g, '')
     .replace(/(?:\b(?:t\d{2,4}|D-\d+)|#W\d+)\b/g, '')
     .replace(/\b[0-9a-f]{9,40}\b/g, '')
-    .replace(/\b[\w-]+\.png\b/g, '')
+    .replace(/[\w.*-]*\.png\b/g, '')
+    .replace(/第\s*\d+\s*条/g, '')
+    .replace(/#\d+\b/g, '')
+    .replace(/[。；;]?\s*与\s*\d+\s*一起做/g, '')
     .replace(/[（(]\s*[)）]/g, '')
     .replace(/\s+/g, ' ')
     .replace(/\s+([，。；：、）)])/g, '$1')
@@ -64,12 +67,17 @@ function plainProblem(title, status) {
   if (/要改回/.test(st)) state = '之前理解错了，要改回'
   else if (/未全部/.test(st)) state = '还没全部改完'
   else if (/未核对/.test(st)) state = /代码已改/.test(st) ? '代码改好了，还没在屏幕上核对' : '还没核对'
+  else if (/已合/.test(st)) state = '已合进本地测试线'
+  else if (/代码已改/.test(st) && /屏幕已核对|屏幕已看到|屏幕已/.test(st)) state = '已改好，屏幕上核对过'
+  else if (/^代码已改/.test(st)) state = '代码改好了，还没在屏幕上核对'
   else if (/已修好|跑通|已核对|看到已|屏幕已核对/.test(st)) state = '已修好，屏幕上核对过'
   else if (/未开始/.test(st)) state = '还没开始'
   else if (/新加/.test(st)) state = '新加的，还没开始'
   else if (/只定了做法/.test(st)) state = '只定了做法，还没做'
   else if (/^未设/.test(st)) state = '还没设置'
   else if (/^未/.test(st)) state = '还没做'
+  else if (/看过主要界面/.test(st)) state = '看过一遍，还有几处要改'
+  else if (/已做，并入/.test(st)) state = '已做，放在右边栏'
   else state = st.split(/[。；;]/)[0]
   return state ? name + '：' + state : name
 }
