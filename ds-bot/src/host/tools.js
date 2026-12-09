@@ -2588,7 +2588,10 @@ export function install(rt) {
     try {
       const botId = rt.selfOf(agent.session?.id)
       const rules = rt.pluginDeniedRules?.(botId)
-      const prefixes = rules?.prefixes ?? []
+      // The session-memory provider's tools never reach a Bot, whatever the switches say:
+      // Anbot's own bot_remember/bot_recall/bot_forget are the only memory tools, and a
+      // second writer would give one fact two homes. The memory module supplies the prefix.
+      const prefixes = [...(rules?.prefixes ?? []), ...(rt.memoryDeniedPrefixes?.() ?? [])]
       const exact = rules?.exact ?? []
       const scopedDenied = rules?.scopedDenied ?? new Set()
       const protectedTools = rules?.protectedTools ?? new Set()

@@ -12,6 +12,15 @@ code and the projects that gave ideas without contributing code.
 Third-party code in this repository
 ==============================================================================
 
+dsh-auto-memory (https://github.com/AskTheWay/dsh-auto-memory)
+MIT License, Copyright (c) AskTheWay and the dsh-auto-memory contributors
+
+  - Taken as a runtime dependency (not vendored code) by the desktop app, and adapted
+    by ds-bot/src/features/memory/provider/ and host/memory-auto.js: Anbot mounts the
+    bundle the package contributes and routes one class of memory fact to its
+    memory_write tool. The package's files are not modified and not copied into this
+    repository. See ds-bot/src/features/memory/provider/UPSTREAM.md.
+
 DeepSeek Harness (https://github.com/deepseek-ai/deepseek-harness)
 MIT License, Copyright (c) 2026 DeepSeek
 
