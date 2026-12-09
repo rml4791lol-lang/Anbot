@@ -71346,7 +71346,7 @@ var OverlayBoundary = class extends import_react99.Component {
   }
 };
 
-// src/client/notify.js
+// src/features/notify/client/notify.js
 var NOTIFY_KEY = "ds-bot:notify";
 function notifyKind({ before, after, viewing, focused, enabled, muted, group }) {
   if (before === void 0 || enabled !== true || muted === true) return void 0;
@@ -71429,7 +71429,7 @@ function notificationRows({ statuses, roster, approvals = [] }) {
   return rows2;
 }
 
-// src/client/notifications.js
+// src/features/notify/client/notifications.js
 var import_react100 = require("react");
 var shellNotify = (notice) => Promise.resolve(bridge()?.notify?.(notice)).catch(() => {
 });

@@ -1,4 +1,4 @@
-import { t } from './i18n.js'
+import { t } from '../../../client/i18n.js'
 
 // Notifications for a window the user is not looking at (#1504): which events deserve
 // one, what it may say, and the switches that keep it quiet. The shell decides whether
