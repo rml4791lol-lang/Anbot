@@ -30,7 +30,7 @@ import { install as installParts } from '../src/features/checkpoints/host/parts.
 import { install as installPermissions } from '../src/features/approvals/host/permissions.js'
 import { install as installPrivacy } from '../src/features/bot-spec/host/privacy.js'
 import { install as installRequests } from '../src/features/dispatch/host/requests.js'
-import { install as installSecrets, redactDeep, redactor } from '../src/host/secrets.js'
+import { install as installSecrets, redactDeep, redactor } from '../src/features/secrets/host/secrets.js'
 import { install as installStore } from '../src/host/store.js'
 import { install as installTasks } from '../src/features/tasks/host/tasks.js'
 import { install as installTurns } from '../src/host/turns.js'

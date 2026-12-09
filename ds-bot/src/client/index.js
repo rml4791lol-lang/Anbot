@@ -54,7 +54,7 @@ import { createBotBrowsers, serveBrowserReads } from '../features/browser/client
 import { BROWSER_CSS } from '../features/browser/client/browser-pane.js'
 import { TEAM_BOARD_CSS } from '../features/team-board/client/team-board.js'
 import { TEAM_BOARD_HOST_CSS, TeamBoardHost } from '../features/team-board/client/team-board-host.js'
-import { SECRET_CSS, SecretDock } from './secret-card.js'
+import { SECRET_CSS, SecretDock } from '../features/secrets/client/secret-card.js'
 import { ConnectorDock, MailDock, CONNECTOR_CSS } from '../features/connectors/client/connectors.js'
 import { CONNECTORS_PAGE_CSS } from '../features/connectors/client/connectors-page.js'
 import { PROVIDERS_CSS } from '../features/models/client/providers-page.js'

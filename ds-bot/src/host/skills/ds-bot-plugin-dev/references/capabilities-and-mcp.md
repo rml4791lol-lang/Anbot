@@ -1,6 +1,6 @@
 # Capabilities, MCP Servers, Reusable Skills, and Packs
 
-Use this reference when building or attaching live team extensions (`kind: 'mcp' | 'skill' | 'pack'`) with zero host restart. Source implementations live in `ds-bot/src/host/capabilities.js`, `ds-bot/src/host/tools.js`, `ds-bot/src/host/tool-schema.js`, and `ds-bot/src/host/secrets.js`.
+Use this reference when building or attaching live team extensions (`kind: 'mcp' | 'skill' | 'pack'`) with zero host restart. Source implementations live in `ds-bot/src/host/capabilities.js`, `ds-bot/src/host/tools.js`, `ds-bot/src/host/tool-schema.js`, and `ds-bot/src/features/secrets/host/secrets.js`.
 
 ## Team Capability Tools
 

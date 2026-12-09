@@ -1017,7 +1017,7 @@ test('Settings nav icons are unique and KeyIcon uses valid circle geometry', asy
     seenIcons.set(icon, page)
   }
 
-  const code = await loadClientBundle("export { KeyIcon, SecretsPage } from './src/client/secret-card.js'")
+  const code = await loadClientBundle("export { KeyIcon, SecretsPage } from './src/features/secrets/client/secret-card.js'")
   const fake = makeFakeReact()
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', code)(mod, mod.exports, () => fake.React)

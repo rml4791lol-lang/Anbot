@@ -3,14 +3,14 @@
 // lists the saved keys and who may use them. Values only ever travel from these
 // inputs to the host; nothing here reads one back.
 import { createElement as h, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { CheckIcon, CloseIcon, PlusIcon, TrashIcon } from './icons.js'
-import { BotAvatar, BotMark } from './mark.js'
-import { contentText, currentPart } from './text.js'
-import { dateLocale, t } from './i18n.js'
-import { SPRING_POP, SPRING_SHAPE, spring } from './motion.js'
-import { useDockHold } from './card-hold.js'
-import { heldCardKey } from './sources.js'
-import { CellEmpty } from './cell-empty.js'
+import { CheckIcon, CloseIcon, PlusIcon, TrashIcon } from '../../../client/icons.js'
+import { BotAvatar, BotMark } from '../../../client/mark.js'
+import { contentText, currentPart } from '../../../client/text.js'
+import { dateLocale, t } from '../../../client/i18n.js'
+import { SPRING_POP, SPRING_SHAPE, spring } from '../../../client/motion.js'
+import { useDockHold } from '../../../client/card-hold.js'
+import { heldCardKey } from '../../../client/sources.js'
+import { CellEmpty } from '../../../client/cell-empty.js'
 
 const MIN_VALUE = 4
 const MIN_MULTI_HEIGHT = 20

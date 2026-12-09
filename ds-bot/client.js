@@ -37034,7 +37034,7 @@ body[data-bt-layout=flat] .bt-q-inline .dv-view,body[data-bt-layout=flat] .bt-q-
 .dv-seg.dv-view-seg button{flex:0 1 auto;height:auto;min-height:30px;min-width:0;padding-block:5px;white-space:normal;overflow-wrap:anywhere}
 `;
 
-// src/client/secret-card.js
+// src/features/secrets/client/secret-card.js
 var import_react20 = require("react");
 var MIN_VALUE = 4;
 var MIN_MULTI_HEIGHT = 20;

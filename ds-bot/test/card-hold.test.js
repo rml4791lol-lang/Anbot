@@ -13,7 +13,7 @@ const { outputFiles } = await build({
     contents: [
       "export { useDockHold } from './src/client/card-hold.js'",
       "export { PendingQuestion, SettledQuestion } from './src/client/questions.js'",
-      "export { SecretCard } from './src/client/secret-card.js'",
+      "export { SecretCard } from './src/features/secrets/client/secret-card.js'",
       "export { PendingView, AnsweredReply, SettledView } from './src/client/widget-cell.js'",
       "export { AnsweredCell } from './src/client/questions.js'",
       "export { HandoffCall, HandoffDock, PendingHandoff, SettledHandoff } from './src/features/dispatch/client/handoff-card.js'",

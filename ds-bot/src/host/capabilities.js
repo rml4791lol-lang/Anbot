@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { encodeUrlComponent } from './secrets.js'
+import { encodeUrlComponent } from '../features/secrets/host/secrets.js'
 import { own } from './store.js'
 import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from '../features/skills/host/skill-catalog.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_PURPOSE_MAX, SKILL_SHORTLIST_MAX } from '../features/skills/host/skill-shortlist.js'

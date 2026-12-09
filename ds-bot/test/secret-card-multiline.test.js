@@ -8,7 +8,7 @@ const PLUGIN = fileURLToPath(new URL('..', import.meta.url))
 let bundlePromise
 const getBundle = () => (bundlePromise ??= build({
   stdin: {
-    contents: "export { MaskedInput, SecretCard, SecretsPage } from './src/client/secret-card.js'",
+    contents: "export { MaskedInput, SecretCard, SecretsPage } from './src/features/secrets/client/secret-card.js'",
     resolveDir: PLUGIN,
   },
   bundle: true,

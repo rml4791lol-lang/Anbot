@@ -1,7 +1,7 @@
 import { createElement as h, useEffect, useState } from 'react'
 import { BotAvatar } from '../../../client/mark.js'
 import { ChevronRightIcon, PlusIcon, SearchIcon } from '../../../client/icons.js'
-import { KeyIcon } from '../../../client/secret-card.js'
+import { KeyIcon } from '../../secrets/client/secret-card.js'
 import { KeyEditor, UsedBy, translated, usersOf } from '../../models/client/providers-page.js'
 import { modelLine } from '../../models/client/bot-models-page.js'
 import { modelRefOf } from '../../models/client/bot-model-batch.js'
