@@ -1397,6 +1397,7 @@ export function install(rt) {
       const bot = args.bot ? rt.findBot(args.bot) : caller
       if (bot === undefined) return `No Bot named ${args.bot}.`
       if (bot.id !== caller.id && !rt.canConfigureBot(bot.id, self)) return 'Only a Main Bot can change another Bot; the Bot itself and one of its managers may change it too. Leave out bot to change yourself, or ask a Main Bot with delegate_work.'
+      if (bot.id !== caller.id && args.skills !== undefined && rt.featureEnabled?.('anbot:skill-setup') === false) return 'Setting another Bot\'s skills is switched off (技能按需配置 plugin).'
       try {
         const { name: newName, role, instructions, color, model, effort, section } = args
         const namedModel = model ? await rt.runnableModel(model) : undefined
