@@ -1,9 +1,8 @@
 // The DOM side of the frame layout in frame-layout.js: measuring the shell's
 // sidebar track, and the one CSS rule that writes the conversation column's
 // margins (our own column on the left, the Bot panel on the right).
-import { installStyles } from './styles.js'
+import { installStyles } from './install-styles.js'
 import { nextCollapsedWidth, trackRoom } from './frame-layout.js'
-
 export const sidebarTrackWidth = (column = typeof document === 'undefined' ? null : document.querySelector('[class*="_sidebarCol"]')) => {
   if (!column) return null
   const position = typeof getComputedStyle === 'function' ? getComputedStyle(column).position : ''

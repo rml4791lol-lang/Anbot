@@ -2,12 +2,16 @@ import { Component, createElement as h, useCallback, useEffect, useMemo, useRef,
 import { ACCENT_INKS, INKS } from '../../../client/inks.js'
 import { isMainOf } from '../../reply-view/client.sources.js'
 import { MESSAGE_WIDTH, allThemes, effectsOf, flatWidthOf, layoutOf, thinkingShown, widthOf } from '../../../client/themes.js'
+import { SetRow, SetSection } from '../../ui-kit/client.widgets.js'
+import { GlobeIcon } from '../../ui-kit/client.panel-parts.js'
+import { Switch } from '../../ui-kit/client.widgets.js'
+export { SetRow, SetSection }
 import { loadingStateOf, subagentStateOf, workMetricsOf, workOrbOf, workSpeedOf, workStatusOf } from '../../dispatch/client.work-status.js'
-import { ArrowUpIcon, BlocksIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, CloseIcon, CompassIcon, ConnectorIcon, GlobeIcon, InfoIcon, LayersIcon, MonitorIcon, OverviewIcon, PaletteIcon, PhoneIcon, ApiIcon, PlusIcon, PuzzleIcon, SearchIcon, SendIcon, SlidersIcon, TerminalIcon, WaveIcon, SETTINGS_ICONS } from '../../../client/icons.js'
+import { ArrowUpIcon, BlocksIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, CloseIcon, CompassIcon, ConnectorIcon, InfoIcon, LayersIcon, MonitorIcon, OverviewIcon, PaletteIcon, PhoneIcon, ApiIcon, PlusIcon, PuzzleIcon, SearchIcon, SendIcon, SlidersIcon, TerminalIcon, WaveIcon, SETTINGS_ICONS } from '../../../client/icons.js'
 import { IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium } from '../../../client/dsh-primitives.js'
 import { AdminStar, BotAvatar, RoomAvatar } from '../../../client/mark.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
-import { BotSettingsForm, Switch } from '../../bot-settings/client.bot-settings.js'
+import { BotSettingsForm } from '../../bot-settings/client.bot-settings.js'
 import { Segmented, useGlide } from '../../../client/motion.js'
 import { GroupSettingsForm, NewGroupForm } from '../../team/client.group-settings.js'
 import { CreateBot } from '../../team/client.create-bot.js'
@@ -18,7 +22,7 @@ import { ConnectorsPage } from '../../connectors/client.connectors-page.js'
 import { PhonePage } from '../../channels/client.phone-page.js'
 import { ApiPage } from '../../api/client.api-page.js'
 import { ImPage } from '../../channels/client.im-page.js'
-import { CapabilitiesPage } from './capability-settings.js'
+import { CapabilitiesPage } from '../../bot-settings/client.capability-settings.js'
 import { DeepSeekServicesPage } from '../../deepseek-services/client.services-settings.js'
 import { BrowserPage } from '../../browser/client.browser-settings.js'
 import { PluginsPage } from '../../plugins-page/client.plugins-page.js'
@@ -131,17 +135,6 @@ function SecondsField({ label, value, save }) {
     else setText(String(value))
   }
   return h('input', { className: 'bt-input bt-set-number', type: 'number', min: 0, max: 600, step: 1, 'aria-label': label, value: text, onChange: event => setText(event.target.value), onBlur: commit, onKeyDown: event => { if (event.key === 'Enter') event.target.blur() } })
-}
-
-export function SetSection({ title, action = null, className = '', tour = null, children }) {
-  return h('section', { className: `bt-set-section ${className}`.trim(), 'data-tour': tour || undefined },
-    action ? h('div', { className: 'bt-la-sec-head' }, h('h3', null, title), action) : title ? h('h3', null, title) : null,
-    h('div', { className: 'bt-set-card' }, children))
-}
-export function SetRow({ label, hint, children, className = '', tour = null }) {
-  return h('div', { className: `bt-set-row ${className}`.trim(), 'data-tour': tour || undefined },
-    h('div', { className: 'bt-set-copy' }, h('span', null, label), hint ? h('span', { className: 'bt-set-hint' }, hint) : null),
-    children ? h('div', { className: 'bt-set-control' }, children) : null)
 }
 
 const LAYOUTS = [['bubble', 'Bubble'], ['flat', 'Flat']]

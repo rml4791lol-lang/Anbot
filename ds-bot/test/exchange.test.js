@@ -15,6 +15,9 @@ const find = (node, match) => {
   if (!node || typeof node !== 'object') return []
   return [...(match(node) ? [node] : []), ...find(node.children, match)]
 }
+// The dialog draws its rows with the chat bubble list, which the shell passes in; the rig
+// only measures the rows and the scroll, so an empty list stands in here.
+const Bubbles = () => null
 const messages = count => Array.from({ length: count }, (_, i) => ({ id: String(i), from: 'a', time: i + 1, text: `Message ${i + 1}` }))
 
 function rig(initial) {
@@ -74,7 +77,7 @@ function rig(initial) {
     setTimeout: (run) => { timers.set(++timer, run); return timer },
     clearTimeout: id => timers.delete(id),
   })
-  const props = { pair: ['a', 'b'], roster: { byId: {} }, actions: { exchange: () => next, closeOverlay() {} } }
+  const props = { pair: ['a', 'b'], roster: { byId: {} }, actions: { exchange: () => next, closeOverlay() {} }, Bubbles }
   const render = () => {
     while (dirty) {
       dirty = false

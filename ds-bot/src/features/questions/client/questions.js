@@ -6,7 +6,8 @@ import { t } from '../../../client/i18n.js'
 import { useDockHold } from '../../../shared/card-hold.js'
 import { blockingQuestionId } from './question-draft.js'
 import { SPRING_SHAPE, reducedEffects, reducedMotion, useMorph } from '../../../client/motion.js'
-import { createSource, heldCardKey } from '../../reply-view/client.sources.js'
+import { createSource } from '../../reply-view/client.sources.js'
+import { heldCardKey } from '../../ui-kit/client.card-key.js'
 
 // -------------------------------------------------------------------------
 // Question cards. `ask_user` cards sit in the transcript and never block the Bot;

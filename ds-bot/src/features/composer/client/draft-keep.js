@@ -1,5 +1,4 @@
 import { STORAGE } from '../../../client/storage.js'
-import { currentPart } from '../../../client/text.js'
 
 // -------------------------------------------------------------------------
 // An unsent draft stays with its chat (#1248). The shell keeps a draft's text under the
@@ -118,7 +117,6 @@ export function flushDrafts(storage = globalThis.localStorage) {
  */
 import { chatOfSession } from '../../../shared/chat-of-session.js'
 export { chatOfSession }
-
 
 export function keepDraft({ chatId, part, text, files }, storage = globalThis.localStorage, { deferMs = 0 } = {}) {
   if (files.length === 0) keptFiles.delete(chatId)

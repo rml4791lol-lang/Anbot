@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { build } from 'esbuild'
 
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/features/settings/client/capability-settings.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/bot-settings/client/capability-settings.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom'],
 })

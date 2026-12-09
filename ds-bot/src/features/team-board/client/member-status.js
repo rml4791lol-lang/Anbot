@@ -2,7 +2,7 @@ import { createElement as h, Fragment, useLayoutEffect, useRef, useState } from 
 import { BotMark, colorOf, toolState } from '../../../client/mark.js'
 import { inkText } from '../../../client/inks.js'
 import { ChevronDownIcon } from '../../../client/icons.js'
-import { Elapsed, Shimmer, workPhrase } from '../../../client/cells.js'
+import { Elapsed, Shimmer, workPhrase } from '../../ui-kit/client.work.js'
 import { SPRING_SHAPE, SPRING_TAP, spring, useLinger } from '../../../client/motion.js'
 import { t } from '../../../client/i18n.js'
 

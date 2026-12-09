@@ -4,10 +4,9 @@
 // timer here is a one-second display clock that refreshes the "已跑 12s" copy.
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { BotAvatar, botState } from '../../../client/mark.js'
-import { workPhrase } from '../../../client/cells.js'
+import { workPhrase } from '../../ui-kit/client.work.js'
 import { currentPart } from '../../../client/text.js'
 import { reducedMotion } from '../../../client/motion.js'
-
 export const DEFAULT_CONFIG = Object.freeze({ defaultOpen: false, sort: 'section', density: 'two', showHistory: true })
 
 const CONFIG_URL = './team-board.config.json'

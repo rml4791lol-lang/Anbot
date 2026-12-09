@@ -1,9 +1,10 @@
 import { createElement as h, Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BotAvatar, RoomAvatar } from '../../../client/mark.js'
-import { Elapsed } from '../../../client/cells.js'
+import { Elapsed } from '../../ui-kit/client.work.js'
+import { GlobeIcon } from '../../ui-kit/client.panel-parts.js'
+import { GitHubMark } from '../../ui-kit/client.badges.js'
 import { relativeShort } from '../../../client/text.js'
-import { CloseIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, PlusIcon, PeopleIcon, GaugeIcon, MemoryIcon, FolderIcon, GoalIcon, TerminalIcon, RefreshIcon, PencilIcon, InfoIcon, QueueIcon, GlobeIcon } from '../../../client/icons.js'
-import { GitHubMark } from '../../connectors/client.connector-marks.js'
+import { CloseIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, PlusIcon, PeopleIcon, GaugeIcon, MemoryIcon, FolderIcon, GoalIcon, TerminalIcon, RefreshIcon, PencilIcon, InfoIcon, QueueIcon } from '../../../client/icons.js'
 import { agentBoardModel, overviewModel, projectModel, workDetail } from './team-overview-model.js'
 import { SiteSummary, SitesView, SITES_CSS } from '../../workbench/client.sites-page.js'
 import { t } from '../../../client/i18n.js'
@@ -177,7 +178,6 @@ function Learning({ model, openEntry }) {
         h(ChevronRightIcon))
     })))
 }
-
 
 const roomState = row => row.approvals.length > 0 ? 'alert' : row.running ? 'working' : row.unread ? 'unread' : 'idle'
 const projectName = project => project.name || t('Ungrouped')

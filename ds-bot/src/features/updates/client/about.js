@@ -1,7 +1,7 @@
 // Settings → About Anbot: the version, updates for Anbot and DSH, and the links to
 // the repository. The sidebar's cloud button shows the same update state.
 import { createElement as h, useEffect, useState } from 'react'
-import { GitHubMark } from '../../connectors/client.connector-marks.js'
+import { GitHubMark } from '../../ui-kit/client.badges.js'
 import { whenText } from '../../feedback/client.feedback.js'
 import { dateLocale, hostText, t } from '../../../client/i18n.js'
 import { CompassIcon, StarLineIcon } from '../../../client/icons.js'

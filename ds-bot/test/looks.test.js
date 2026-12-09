@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
@@ -118,7 +118,6 @@ test('open and closed blink frames are not the same image', async t => {
 })
 
 test('Bot settings is the only settings entry; nothing is called Team settings', () => {
-  const dir = new URL('../src/client/', import.meta.url)
   const sources = sideFiles('client').map(path => [basename(path), readFileSync(path, 'utf8')])
   for (const [name, text] of [...sources, ['client.js', readFileSync(new URL('../client.js', import.meta.url), 'utf8')]]) {
     assert.ok(!text.includes('Team settings'), `${name} still names Team settings`)

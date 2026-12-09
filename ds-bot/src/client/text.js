@@ -326,7 +326,7 @@ export function stripInternalText(text) {
     .replace(/[ \t]{2,}/g, ' ')
     .trim()
 }
-export const currentPart = bot => bot.sessionId ?? bot.id
+export { currentPart } from '../shared/chat-of-session.js'
 // The prompts in a due scheduled task's message. DSH frames it for the model: one
 // task as `reminder_prompt_json: "…"`, several as `reminders_json: [{reminder_prompt}]`.
 export function reminderPrompts(text) {

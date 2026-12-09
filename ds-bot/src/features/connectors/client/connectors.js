@@ -3,20 +3,20 @@
 // and the expanding panels (browser sign-in, device code, key/token, client).
 import { createElement as h, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { MaskedInput } from '../../secrets/client.secret-card.js'
-import { Switch, SwitchRow } from '../../bot-settings/client.bot-settings.js'
+import { SwitchRow } from '../../ui-kit/client.widgets.js'
 import { Segmented, useMorph } from '../../../client/motion.js'
 import { openPage, reserveWindow } from '../../../client/open-window.js'
 import { contentText, currentPart } from '../../../client/text.js'
 import { useDockHold } from '../../../shared/card-hold.js'
-import { heldCardKey } from '../../reply-view/client.sources.js'
+import { Switch } from '../../ui-kit/client.widgets.js'
+import { heldCardKey } from '../../ui-kit/client.card-key.js'
+import { ViewCard } from '../../ui-kit/client.cards.js'
+
 import { CellEmpty } from '../../../client/cell-empty.js'
 import { hostText, t } from '../../../client/i18n.js'
 import { CheckIcon, ChevronDownIcon } from '../../../client/icons.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
-import { ViewCard } from '../../../client/widget-cell.js'
 import { lruSet } from '../../../client/memo.js'
-
-export { GitHubMark } from './connector-marks.js'
 import { MARKS } from './connector-marks.js'
 
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new'
@@ -28,7 +28,6 @@ export function ConnectorMark({ connector }) {
   for (const ch of String(connector.id)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
   return h('span', { className: 'bt-connector-mono', style: { '--bt-hue': hash % 360 }, 'aria-hidden': true }, (connector.name ?? '?').slice(0, 1).toUpperCase())
 }
-
 
 function statusText(connector) {
   if (connector.state === 'connecting') return connector.pending ? t('Waiting for sign-in…') : t('Connecting…')
