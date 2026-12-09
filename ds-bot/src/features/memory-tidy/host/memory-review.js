@@ -6,9 +6,9 @@
 // before its review starts is read in one go.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { GONE, REVIEW_MEMORY_MAX, ROUTED, TEAM_SHARED, bodySize, cleanDay, cleanEntry, cleanTopic, entryId, isPinned, parseReview, reviewEntries } from '../features/memory/host/memory-entries.js'
-import { REVIEW_CHANGES_MAX, reviewRequest, reviewSystem, writtenIn } from '../features/memory/host/memory-copy.js'
-import { speakerOf } from '../shared/mentions.js'
+import { GONE, REVIEW_MEMORY_MAX, ROUTED, TEAM_SHARED, bodySize, cleanDay, cleanEntry, cleanTopic, entryId, isPinned, parseReview, reviewEntries } from '../../memory/host/memory-entries.js'
+import { REVIEW_CHANGES_MAX, reviewRequest, reviewSystem, writtenIn } from '../../memory/host/memory-copy.js'
+import { speakerOf } from '../../../shared/mentions.js'
 
 // The memory review reads at most this much of what is new, newest kept first.
 const REVIEW_DELAY_MS = 2_000

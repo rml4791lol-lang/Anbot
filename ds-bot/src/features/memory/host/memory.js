@@ -40,8 +40,8 @@ import { estimateTokens, splitRef, textOf, unquote } from '../../../host/text.js
 import { EMPTY_MAIN, GONE, DENIED, MAIN, MEMORY_LIMITS, NO_MATCH, REFUSED, ROUTED, addLink, bodySize, cleanDay, cleanEntry, cleanTopic, entryId, fitWindow, formatEntry, insertEntry, isEmptyTopic, isExpired, isPinned, joinLines, looksSecret, matchEntries, newEntryId, parseAsk, parseMemory, promptEntry, TEAM_SHARED, removeLink, splitMeta, squash, topicAbout, WINDOW_SHARE, wordsOf } from './memory-entries.js'
 import { entryWords, pickRecalled, rankEntries } from './memory-search.js'
 import { GROUP_HEADING, GROUP_MEMORY_SOURCE, MEMORY_RECALL_SOURCE, MEMORY_UPDATE_SOURCE, RECALL_HEADING, RECALL_NOTE, SUMMARY_SYSTEM, UPDATE_HEADING, UPDATE_NOTE, askRequest, askSystem, groupNote, groupSummaryRequest, memoryRules, summaryRequest, teamRule } from './memory-copy.js'
-import { installReview } from '../../../host/memory-review.js'
-import { installTidy } from '../../../host/memory-tidy.js'
+import { installReview } from '../../memory-tidy/host/memory-review.js'
+import { installTidy } from '../../memory-tidy/host/memory-tidy.js'
 import { createMemorySource } from '../../../host/data-source-memory.js'
 import { output } from '../../../host/tools.js'
 
