@@ -10,7 +10,9 @@ const text = value => (typeof value === 'string' ? value.trim() : '')
 // line of what was asked. Work numbers and bookkeeping are left out.
 function titleOf(work, byId) {
   const intent = work.intent ?? (work.parent ? byId.get(work.parent)?.intent : null) ?? null
-  const candidates = [intent?.object, intent?.wants]
+  // Newer hand-offs carry no intent, only the goal they were given; its first sentence is the title.
+  const goal = text(work.goal).split(/(?<=[。！？!?])|\n/)[0]
+  const candidates = [intent?.object, intent?.wants, goal]
   for (const candidate of candidates) {
     const value = text(candidate)
     if (value !== '' && value !== 'not stated') return clean(value)
@@ -27,8 +29,8 @@ const clean = value => String(value)
 function statusSentence(work, names, children) {
   const from = names.get(work.from) ?? ''
   const to = names.get(work.to) ?? ''
-  const status = work.status
-  const kids = children.filter(child => child.status !== 'cancelled')
+  const status = work.status ?? work.state
+  const kids = children.filter(child => (child.status ?? child.state) !== 'cancelled')
   const kidNames = [...new Set(kids.map(child => names.get(child.to)).filter(Boolean))]
   if (status === 'cancelled') return '已取消' + (text(work.reason) !== '' ? '：' + clean(work.reason).slice(0, 60) : '')
   const done = status === 'closed' || status === 'verified'
@@ -65,8 +67,10 @@ export function installMatters(rt) {
     const names = new Map()
     const bots = state.bots ?? {}
     for (const bot of Array.isArray(bots) ? bots : Object.values(bots)) if (bot?.id) names.set(bot.id, bot.name)
-    const open = Object.values(state.works ?? {}).filter(Boolean)
-    const closed = Object.values(state.closedWorks ?? {}).filter(Boolean)
+    // Open hand-offs are keyed by id and carry no id field; use the key so children find their parent.
+    const withKey = store => Object.entries(store ?? {}).filter(([, work]) => work).map(([key, work]) => ({ ...work, id: work.id ?? key }))
+    const open = withKey(state.works)
+    const closed = withKey(state.closedWorks)
     const all = [...open.map(work => ({ ...work, open: true })), ...closed.map(work => ({ ...work, open: false }))]
     const byId = new Map(all.map(work => [work.id, work]))
     const childrenOf = id => all.filter(work => work.parent === id)

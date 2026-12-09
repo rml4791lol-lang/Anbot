@@ -880,6 +880,8 @@ export function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnCl
       // The secret card itself shows what the user did; the note to the Bot stays out.
       if (source.role === 'secret' || deferred) return null
       if (source.role === 'note' || source.role === 'cancelled' || source.silent === true) return null
+      // A self-repair note (PR #223) is an English instruction to Anbot, not something to show.
+      if (source.role === 'self-repair') return null
       // A profile notice is the user's edit landing in the Bot's chat, not a peer
       // message: show it as an event, with no exchange to open.
       if (source.role === 'update') return h('div', { className: 'bt-event' }, t('Profile updated'))

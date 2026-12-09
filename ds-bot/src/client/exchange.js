@@ -24,6 +24,9 @@ const CHECK_FIELD = /\b(?:checks\[\d+\]\.\w+|expect\.digest)(\s*[=:：]\s*(?:"[^
 const HEX = /["'`]?(?:sha256:)?\b[0-9a-f]{32,}\b(?:…|\.\.\.)?["'`]?/gi
 const DIGEST_WORD = /(?:(?:，|,|、)\s*)?\b(?:sha256|digest)\b(?:\s*[=:：]\s*)?/gi
 const WORKSPACE_PATH = /\/(?:private\/)?tmp\/(?:[^\/\s`"'()（）]+\/){1,4}bot\/workspace\/|\/private\/tmp\/(?:…|\.\.\.)\//g
+// Session ids and the app's own data folders under /tmp are bookkeeping too (t210).
+const SESSION_ID = /\bsession-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
+const HOME_PATH = /\/(?:private\/)?tmp\/anbot-[\w-]*home\/(?:bot\/)?(?:sessions\/--[^\/\s]*--\/|workspace\/)?/g
 export const plainBrief = text => String(text ?? '')
   .replace(/[ \t]*#W\d+\b/g, '')
   .replace(TAG_LINE, '')
@@ -33,6 +36,8 @@ export const plainBrief = text => String(text ?? '')
   .replace(HEX, '')
   .replace(DIGEST_WORD, '')
   .replace(WORKSPACE_PATH, '')
+  .replace(SESSION_ID, '')
+  .replace(HOME_PATH, '')
   .replace(/[（(]\s*[)）]/g, '')
   .replace(/（\s*(?:或去掉该检查、?)?改用\s*对绝对路径）/g, '（或去掉该检查）')
   .replace(/（路径与\s*见上）/g, '')

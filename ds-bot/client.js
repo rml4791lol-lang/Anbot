@@ -50079,6 +50079,7 @@ function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnClock, us
       if (source.role === "kickoff" || source.role === "room" || source.role === "goal" || source.role === "task-handoff" || source.role === "handback") return null;
       if (source.role === "secret" || deferred) return null;
       if (source.role === "note" || source.role === "cancelled" || source.silent === true) return null;
+      if (source.role === "self-repair") return null;
       if (source.role === "update") return (0, import_react49.createElement)("div", { className: "bt-event" }, t("Profile updated"));
       if (source.role === "post") {
         if (source.logged !== void 0) return null;
@@ -77502,7 +77503,9 @@ var CHECK_FIELD = /\b(?:checks\[\d+\]\.\w+|expect\.digest)(\s*[=:：]\s*(?:"[^"\
 var HEX3 = /["'`]?(?:sha256:)?\b[0-9a-f]{32,}\b(?:…|\.\.\.)?["'`]?/gi;
 var DIGEST_WORD = /(?:(?:，|,|、)\s*)?\b(?:sha256|digest)\b(?:\s*[=:：]\s*)?/gi;
 var WORKSPACE_PATH = /\/(?:private\/)?tmp\/(?:[^\/\s`"'()（）]+\/){1,4}bot\/workspace\/|\/private\/tmp\/(?:…|\.\.\.)\//g;
-var plainBrief = (text3) => String(text3 ?? "").replace(/[ \t]*#W\d+\b/g, "").replace(TAG_LINE, "").replace(BOOKKEEPING_LINE, "").replace(ATTEMPT, "").replace(CHECK_FIELD, "").replace(HEX3, "").replace(DIGEST_WORD, "").replace(WORKSPACE_PATH, "").replace(/[（(]\s*[)）]/g, "").replace(/（\s*(?:或去掉该检查、?)?改用\s*对绝对路径）/g, "（或去掉该检查）").replace(/（路径与\s*见上）/g, "").replace(/，\s*用\s+(?=（)/g, "，").replace(/[、，,]\s*(?=[；;。\n]|$)/gm, "").replace(/[ \t]+([，。；、）)])/g, "$1").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+var SESSION_ID = /\bsession-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+var HOME_PATH = /\/(?:private\/)?tmp\/anbot-[\w-]*home\/(?:bot\/)?(?:sessions\/--[^\/\s]*--\/|workspace\/)?/g;
+var plainBrief = (text3) => String(text3 ?? "").replace(/[ \t]*#W\d+\b/g, "").replace(TAG_LINE, "").replace(BOOKKEEPING_LINE, "").replace(ATTEMPT, "").replace(CHECK_FIELD, "").replace(HEX3, "").replace(DIGEST_WORD, "").replace(WORKSPACE_PATH, "").replace(SESSION_ID, "").replace(HOME_PATH, "").replace(/[（(]\s*[)）]/g, "").replace(/（\s*(?:或去掉该检查、?)?改用\s*对绝对路径）/g, "（或去掉该检查）").replace(/（路径与\s*见上）/g, "").replace(/，\s*用\s+(?=（)/g, "，").replace(/[、，,]\s*(?=[；;。\n]|$)/gm, "").replace(/[ \t]+([，。；、）)])/g, "$1").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 var oneLine = (text3, max = 60) => {
   const line = plainBrief(text3).split("\n").find((part) => part.trim() !== "") ?? "";
   return line.length > max ? line.slice(0, max - 1) + "…" : line;
