@@ -1,4 +1,5 @@
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react'
+import { featureOn, FeatureOff } from './features.js'
 import { PICKER_SHAPES, PICKER_COLUMNS, hasShape, shapeOf, bodyOf, maskBox, holes, nextMarkSerial } from './characters.js'
 import { isMainOf } from './sources.js'
 import { PencilIcon, ChevronRightIcon } from './icons.js'
@@ -237,7 +238,7 @@ function SkillLedgerRow({ bot, actions }) {
 // The prompt shows only these names and one line each; the skill bodies stay in the
 // catalog until the Bot loads one. A sixth switch is disabled and the host refuses it
 // too, so a selection is never dropped silently.
-function BotSkillShortlistCard({ bot, roster, actions, run, Card, SwitchRow }) {
+function BotSkillShortlistCardInner({ bot, roster, actions, run, Card, SwitchRow }) {
   const [query, setQuery] = useState('')
   const [draft, setDraft] = useState(null)
   const [draftActive, setDraftActive] = useState(false)
@@ -481,3 +482,8 @@ label.bt-bs-row{cursor:text}
 .bt-avedit :is(.bt-shapes,.bt-dropzone){animation:bt-veil-in .18s ease-out}
 @media (prefers-reduced-motion:reduce){.bt-switch,.bt-switch-knob{transition:none}.bt-avedit :is(.bt-shapes,.bt-dropzone){animation:none}}
 `
+
+// Feature plugin anbot:skills (t232): switched off, it shows a short note instead.
+function BotSkillShortlistCard(props) {
+  return featureOn('anbot:skills') ? h(BotSkillShortlistCardInner, props) : h(FeatureOff, { name: '技能' })
+}
