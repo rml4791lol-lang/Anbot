@@ -188,6 +188,7 @@ export function installMatters(rt) {
     return '运行中'
   }
   async function mattersView(body = {}) {
+    if (rt.featureEnabled?.('anbot:matters') === false) return { cards: [], files: [], problems: [] }
     const viewer = typeof body?.viewer === 'string' ? body.viewer : ''
     const names = new Map()
     const bots = state.bots ?? {}
