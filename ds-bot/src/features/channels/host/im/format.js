@@ -3,7 +3,7 @@
 // platform's per-message limit without breaking inside a code fence when it can help it.
 // A dsh-ui card (a layered reply, #162) has no renderer here: its fence goes out as the
 // text it reads as.
-import { dshUiReadable } from '../../shared/dsh-ui-text.js'
+import { dshUiReadable } from '../../../../shared/dsh-ui-text.js'
 
 const escapeHtml = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 

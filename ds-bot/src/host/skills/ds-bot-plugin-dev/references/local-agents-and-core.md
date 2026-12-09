@@ -33,7 +33,7 @@ Only take this path in a source checkout when user requirements cannot be solved
   - `usage` MUST run after `llm/stream` request/schema rewriters so token/usage tracking sees final normalized payloads.
   - `maintenanceSkills` installs alongside `officeSkills` and `goalSkills` cleanly via `ctx.inject?.({ skills: null }, ...)`.
 - **HTTP Channel (`src/host/channel.js`, `src/host/feed.js`):** External integrations post messages through `POST /api/bot` and subscribe to events via `GET /api/bot/feed`.
-- **IM Platform Adapters (`src/host/im/platforms/`):** Add new messaging platforms by implementing the adapter interface and registering in `src/host/im/platforms/index.js` alongside built-in adapters (`weixin.js`, `qq.js`, etc.).
+- **IM Platform Adapters (`src/features/channels/host/im/platforms/`):** Add new messaging platforms by implementing the adapter interface and registering in `src/features/channels/host/im/platforms/index.js` alongside built-in adapters (`weixin.js`, `qq.js`, etc.).
 
 ### Client UI Rules (`ds-bot/src/client/` & `style-debt.test.js`)
 

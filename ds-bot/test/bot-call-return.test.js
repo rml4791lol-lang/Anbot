@@ -11,7 +11,7 @@ import { fakeContext } from './fake-ctx.js'
 import { isAckLikeText, isSilentTurnText, isWorkTool, PAIR_LOOP_TTL_MS, SOURCE_KIND } from '../src/host/constants.js'
 import { isRelayContext, stripHeader } from '../src/client/text.js'
 import { BROWSER_ALLOWED } from '../src/shared/browser-endpoints.js'
-import { roomItems } from '../src/host/mobile.js'
+import { roomItems } from '../src/features/channels/host/mobile.js'
 import { extractGroupSessionLines } from '../src/features/team/host/groups.js'
 
 const textOf = content => (Array.isArray(content) ? content.map(block => block.text ?? '').join('\n') : String(content ?? ''))

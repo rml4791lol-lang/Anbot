@@ -832,7 +832,7 @@ test('SettingsTour scrolls off-screen targets into view before clipping, tracks 
 })
 
 test('PhonePage offers one-click Turn on & pair and collapses custom relay server editor by default', async () => {
-  const code = await loadBundle("export { PhonePage } from './src/client/phone-page.js'")
+  const code = await loadBundle("export { PhonePage } from './src/features/channels/client/phone-page.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }

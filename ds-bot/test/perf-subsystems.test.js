@@ -22,14 +22,14 @@ import { install as installLocalAgents } from '../src/features/local-agents/host
 import { install as installMail } from '../src/host/connectors/mail/index.js'
 import { connectGmail, connectImap } from '../src/host/connectors/mail/transport.js'
 import { createGateway } from '../src/host/connectors/gateway.js'
-import qq from '../src/host/im/platforms/qq.js'
-import slack from '../src/host/im/platforms/slack.js'
-import weixin from '../src/host/im/platforms/weixin.js'
-import discord from '../src/host/im/platforms/discord.js'
-import wecom from '../src/host/im/platforms/wecom.js'
-import { install as installIm } from '../src/host/im/index.js'
-import { shrink } from '../src/host/preview-worker.js'
-import { previewImage } from '../src/host/preview.js'
+import qq from '../src/features/channels/host/im/platforms/qq.js'
+import slack from '../src/features/channels/host/im/platforms/slack.js'
+import weixin from '../src/features/channels/host/im/platforms/weixin.js'
+import discord from '../src/features/channels/host/im/platforms/discord.js'
+import wecom from '../src/features/channels/host/im/platforms/wecom.js'
+import { install as installIm } from '../src/features/channels/host/im/index.js'
+import { shrink } from '../src/features/channels/host/preview-worker.js'
+import { previewImage } from '../src/features/channels/host/preview.js'
 import { createCatalogManager, hasExecutable } from '../src/host/plugins/catalog.js'
 import { defaultRegistryUrl } from '../src/host/plugins/registry-url.js'
 import { install as installDeepseekServices } from '../src/host/deepseek-services.js'
@@ -1271,7 +1271,7 @@ test('im/index.js sends typing for IM-originated DM and group turns while suppre
     sendUser: async (req) => { sentUsers.push(req) },
     own: (obj, key) => (obj && Object.hasOwn(obj, key) ? obj[key] : undefined),
   }
-  const { adapters } = await import('../src/host/im/platforms/index.js')
+  const { adapters } = await import('../src/features/channels/host/im/platforms/index.js')
   const origTelegram = adapters.telegram
   adapters.telegram = {
     id: 'telegram',
@@ -1380,7 +1380,7 @@ test('im/index.js failedSends evicts oldest images when buffered image bytes exc
     mobileEndpoint: async (_ep, { path }) => ({ mime: 'image/png', bytes: bigPngB64, path }),
     own: (obj, key) => (obj && Object.hasOwn(obj, key) ? obj[key] : undefined),
   }
-  const { adapters } = await import('../src/host/im/platforms/index.js')
+  const { adapters } = await import('../src/features/channels/host/im/platforms/index.js')
   const origTelegram = adapters.telegram
   adapters.telegram = {
     id: 'telegram',

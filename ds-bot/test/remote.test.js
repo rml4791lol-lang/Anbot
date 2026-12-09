@@ -10,8 +10,8 @@ import * as typertProtocol from '@deepseek-ai/dsh-typert-protocol'
 import { TypertRegistry } from '@deepseek-ai/dsh-typert-registry'
 import { createRuntime } from '../index.js'
 import * as pluginEntry from '../plugin.js'
-import { API_VERSION, CAPABILITIES } from '../src/host/mobile.js'
-import { RPC_NAMESPACE, createRemoteService, feedEvents, install as installRemote, plain } from '../src/host/remote.js'
+import { API_VERSION, CAPABILITIES } from '../src/features/channels/host/mobile.js'
+import { RPC_NAMESPACE, createRemoteService, feedEvents, install as installRemote, plain } from '../src/features/channels/host/remote.js'
 import { fakeContext } from './fake-ctx.js'
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 20))

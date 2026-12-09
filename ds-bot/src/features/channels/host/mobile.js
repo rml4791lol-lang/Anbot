@@ -8,14 +8,14 @@ import { readFileSync } from 'node:fs'
 import { open, readFile, stat } from 'node:fs/promises'
 import { extname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { HANDOFF_ACK, HISTORY_TIMEOUT_MS, isSilentTurnText, SOURCE_KIND } from './constants.js'
-import { within } from '../features/files/host/folders.js'
+import { HANDOFF_ACK, HISTORY_TIMEOUT_MS, isSilentTurnText, SOURCE_KIND } from '../../../host/constants.js'
+import { within } from '../../files/host/folders.js'
 import { PREVIEW_EDGE, previewImage } from './preview.js'
-import { relayRange } from '../shared/group-replies.js'
-import { textOf } from './text.js'
-import { hourKeys } from '../features/usage/host/usage.js'
+import { relayRange } from '../../../shared/group-replies.js'
+import { textOf } from '../../../host/text.js'
+import { hourKeys } from '../../usage/host/usage.js'
 
-const PKG = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
+const PKG = JSON.parse(readFileSync(new URL('../../../../package.json', import.meta.url), 'utf8'))
 
 // `api` changes only when a client written for the old one would misread an answer.
 // Everything added beside it (an endpoint, a field, an item, notice or feed event kind)

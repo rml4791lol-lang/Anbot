@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isAckLikeText, LATE_ANSWER, PAIR_LOOP_TTL_MS, TEXT_KEPT, WORK_ASK_BACK_LIMIT, WORK_REWORK_CHECKPOINT } from '../../../host/constants.js'
-import { normalizeImOrigin, sameImOrigin } from '../../../host/im/origin.js'
+import { normalizeImOrigin, sameImOrigin } from '../../channels/host/im/origin.js'
 import { headOf } from '../../../host/text.js'
 import { installTaskLog } from '../../tasks/host/task-ledger.js'
 import { PendingCallCache, clearRecoveryNeeded, evidenceFromEvents, noteAttemptRecovery, noteRecoveryNeeded, progressAfterTurn, progressFingerprint, verifyAcceptance } from '../../tasks/host/task-evidence.js'

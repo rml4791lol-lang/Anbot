@@ -13,7 +13,7 @@ import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deep
 import { createRuntime } from '../index.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
 import { install as installLedger, bookFile, parseBook } from '../src/features/exchange/host/ledger.js'
-import weixin from '../src/host/im/platforms/weixin.js'
+import weixin from '../src/features/channels/host/im/platforms/weixin.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 

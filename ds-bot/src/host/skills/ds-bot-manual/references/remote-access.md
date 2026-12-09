@@ -25,4 +25,4 @@ Open **Settings → Connect → IM** to configure supported messaging-platform c
 - A sensitive operation unavailable in browser remote should be done on the phone app or computer, not through a workaround.
 - Revoke lost devices from **Phones**. Do not merely hide their chat.
 
-Sources: README.md (Browser remote); src/client/phone-page.js, phone-browser.js, im-page.js; docs/plans/2026-10-24-mobile-app.md; docs/plans/2026-11-04-im.md; docs/plans/2026-11-17-web-remote.md.
+Sources: README.md (Browser remote); src/features/channels/client/phone-page.js, phone-browser.js, im-page.js; docs/plans/2026-10-24-mobile-app.md; docs/plans/2026-11-04-im.md; docs/plans/2026-11-17-web-remote.md.

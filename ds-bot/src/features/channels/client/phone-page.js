@@ -1,7 +1,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import qrcode from 'qrcode-generator'
-import { Switch } from './bot-settings.js'
-import { dateLocale, t } from './i18n.js'
+import { Switch } from '../../../client/bot-settings.js'
+import { dateLocale, t } from '../../../client/i18n.js'
 import { browserPairingUrl } from './phone-browser.js'
 
 const OFF = { server: '', on: false, status: 'off', phones: [], pairing: null }

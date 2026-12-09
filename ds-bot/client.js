@@ -57268,7 +57268,7 @@ var createDataURL = function(width, height, getPixel) {
 var qrcode_default = qrcode;
 var stringToBytes = qrcode.stringToBytes;
 
-// src/client/phone-browser.js
+// src/features/channels/client/phone-browser.js
 function browserPairingUrl(server, browserUri) {
   const url = new URL(server);
   if (url.protocol !== "ws:" && url.protocol !== "wss:") throw new Error("The Server address must start with ws:// or wss://");
@@ -57279,7 +57279,7 @@ function browserPairingUrl(server, browserUri) {
   return url.href;
 }
 
-// src/client/phone-page.js
+// src/features/channels/client/phone-page.js
 var import_react61 = require("react");
 var OFF = { server: "", on: false, status: "off", phones: [], pairing: null };
 var QUIET = 4;
@@ -60776,7 +60776,7 @@ function ApiPage({ roster, actions, Section: Section2, Row: Row6 }) {
   );
 }
 
-// src/client/im-page.js
+// src/features/channels/client/im-page.js
 var import_react68 = require("react");
 var import_react_dom10 = require("react-dom");
 var BRAND = { telegram: "telegram", weixin: "wechat", qq: "qq", discord: "discord", slack: "slack" };
@@ -67184,7 +67184,7 @@ function SettingsDialog({ page, id, roster, actions, useUpdate, leaving = false,
   );
 }
 
-// src/client/phone-panel.js
+// src/features/channels/client/phone-panel.js
 var import_react86 = require("react");
 function PhonePanel({ useRoster, roster: given, actions }) {
   const readRoster2 = useRoster ?? (() => null);

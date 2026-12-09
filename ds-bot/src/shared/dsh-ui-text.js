@@ -1,7 +1,7 @@
 // The text twin of a dsh-ui card: the fence a Bot writes in a layered reply (#162). Where
 // no renderer draws the card (a build without it, IM), and while the card is still
 // arriving, the fence reads as these blocks: Markdown lines, or lines kept verbatim (a
-// code block). The chat (src/features/reply-view/client/layered-reply.js) and IM (src/host/im/format.js) each
+// code block). The chat (src/features/reply-view/client/layered-reply.js) and IM (src/features/channels/host/im/format.js) each
 // render the same blocks their own way.
 
 // The way the renderer recognizes its own fence language: lowercase, with stray

@@ -23,8 +23,8 @@ import {
   pairingUri,
   randomToken,
   sealPushEnvelope,
-} from '../../link.js'
-import { BROWSER_ALLOWED } from '../shared/browser-endpoints.js'
+} from '../../../../link.js'
+import { BROWSER_ALLOWED } from '../../../shared/browser-endpoints.js'
 
 const FILE = 'phone.json'
 const SERVER = /^wss?:\/\/[^\s/?#@]+(\/[^\s?#]*)?$/i
