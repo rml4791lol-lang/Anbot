@@ -113,3 +113,10 @@ test('beforePack runs the staging and the packaged resources list it', async () 
   const yml = readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8')
   assert.match(yml, /from: build\/account\.config\.json\r?\n\s+to: account\.config\.json/u)
 })
+
+test('the configuration may sign in with a password, and with nothing but a code or a password', () => {
+  const base = { name: 'Anbot', baseUrl: 'https://account.example', defaultModel: 'm1' }
+  assert.equal(parseAccountConfig(JSON.stringify({ ...base, signIn: 'password' })).signIn, 'password')
+  assert.equal(parseAccountConfig(JSON.stringify(base)).signIn, undefined)
+  assert.throws(() => parseAccountConfig(JSON.stringify({ ...base, signIn: 'magic' })), /code or a password/)
+})

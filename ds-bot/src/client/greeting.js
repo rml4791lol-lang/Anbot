@@ -74,7 +74,7 @@ export function quotaText(quota, locale = language()) {
 }
 
 // The steps of a sign-in as the host reports them (account.js), one line each.
-const STEP_WORDS = { code: 'Checking the code', models: 'Preparing your models', quota: 'Reading your quota' }
+const STEP_WORDS = { code: 'Checking the code', signin: 'Signing you in', models: 'Preparing your models', quota: 'Reading your quota' }
 const STEP_ORDER = ['code', 'models', 'quota']
 
 // **word** in a sentence is set in semibold, as the product writes a name or a number.
@@ -108,6 +108,15 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
   const [sentTo, setSentTo] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // A package that signs in with a username and a password (account.js): the form signs in,
+  // or makes the account first. The password lives in this card only while it is typed.
+  const byPassword = status?.signIn === 'password'
+  const [mode, setMode] = useState('in')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [regEmail, setRegEmail] = useState('')
+  const [regCode, setRegCode] = useState('')
   // While the host signs in, the status is asked often: it names the step that is on.
   useEffect(() => {
     if (stage !== 'signing') return undefined
@@ -205,6 +214,40 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
       setBusy(false)
     }
   }
+  const submitPassword = async () => {
+    if (busy) return
+    const up = mode === 'up'
+    if (up && password !== confirm) { setError(t('The two passwords do not match')); return }
+    setBusy(true)
+    setError('')
+    setStage('signing')
+    try {
+      const next = up
+        ? await actions.accountRegister({ username, password, ...(status.emailRequired === true ? { email: regEmail, code: regCode } : {}) })
+        : await actions.accountLogin({ username, password })
+      setPassword('')
+      setConfirm('')
+      settleIn(next)
+    } catch (failure) {
+      fail(failure)
+      setStage('login')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const sendRegisterCode = async () => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await actions.accountRegisterCode(regEmail)
+      setSentTo(regEmail.trim())
+    } catch (failure) {
+      fail(failure)
+    } finally {
+      setBusy(false)
+    }
+  }
   // The last digit of the code signs in.
   const onCode = (event) => {
     const value = event.target.value.replace(/\D/gu, '').slice(0, CODE_LENGTH)
@@ -223,6 +266,38 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
       chips(
         h('button', { type: 'button', className: 'bt-q-submit', onClick: () => setStage('login') }, t('Sign in to your account')),
         h('button', { type: 'button', className: 'bt-model-chip bt-model-chip-quiet', onClick: onOwn }, t('Use my own model'))))
+  }
+  if (stage === 'login' && byPassword) {
+    const up = mode === 'up'
+    const title = up ? t('Create your account') : t('Sign in to your account')
+    const onEnter = (event) => { if (event.key === 'Enter' && !event.nativeEvent?.isComposing) void submitPassword() }
+    const field = (label, props) => h('label', { key: label, className: 'bt-greet-field' }, h('span', null, label),
+      h('input', { className: 'bt-input', spellCheck: false, placeholder: label, 'aria-label': label, onKeyDown: onEnter, ...props }))
+    const switchMode = () => { setMode(up ? 'in' : 'up'); setError(''); setConfirm('') }
+    return h('div', DOCK,
+      bubble(rich(hello)),
+      h('div', { className: 'bt-q bt-greet-login', role: 'group', 'aria-label': title },
+        h('div', { className: 'bt-q-head' },
+          h('div', { className: 'bt-q-text' }, h('p', { className: 'bt-q-title' }, title)),
+          h('button', { type: 'button', className: 'bt-q-x', 'aria-label': t('Close'), onClick: close }, h(CloseIcon))),
+        field(t('Username'), { type: 'text', value: username, autoComplete: 'username', autoFocus: true, onChange: event => setUsername(event.target.value) }),
+        field(t('Password'), { type: 'password', value: password, autoComplete: up ? 'new-password' : 'current-password', onChange: event => setPassword(event.target.value) }),
+        up ? field(t('Confirm password'), { type: 'password', value: confirm, autoComplete: 'new-password', onChange: event => setConfirm(event.target.value) }) : null,
+        up && status.emailRequired === true ? field(t('Email'), { type: 'email', value: regEmail, autoComplete: 'email', onChange: event => setRegEmail(event.target.value) }) : null,
+        up && status.emailRequired === true ? field(t('Verification code'), { type: 'text', inputMode: 'numeric', value: regCode, autoComplete: 'one-time-code', onChange: event => setRegCode(event.target.value) }) : null,
+        h('p', { className: 'bt-greet-note' }, up
+          ? t('Pick a username and a password of 8 to 20 characters. Your models and quota are set up for you.')
+          : t('Sign in with your username and password. Your models and quota are set up for you.')),
+        error ? h('div', { className: 'bt-secret-error', role: 'alert' }, error) : null,
+        h('div', { className: 'bt-q-foot bt-greet-foot' },
+          h('button', { type: 'button', className: 'bt-q-btn bt-soft-sm', onClick: switchMode }, up ? t('Have an account? Sign in') : t('No account yet? Create one')),
+          up && status.emailRequired === true
+            ? h('button', { type: 'button', className: 'bt-q-btn bt-soft-sm', disabled: busy || regEmail.trim() === '', onClick: () => { void sendRegisterCode() } }, sentTo === '' ? t('Send code') : t('Send again'))
+            : null,
+          h('button', {
+            type: 'button', className: 'bt-q-submit', disabled: busy || username.trim() === '' || password === '',
+            onClick: () => { void submitPassword() },
+          }, busy ? (up ? t('Creating…') : t('Signing in…')) : (up ? t('Create account') : t('Sign in'))))))
   }
   if (stage === 'login') {
     const mail = sentTo === ''
@@ -262,7 +337,7 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
     const index = Math.max(0, STEP_ORDER.indexOf(status.step))
     return h('div', DOCK,
       bubble(rich(hello)),
-      line(false, h(StarCluster, { count: index + 1, running: true }), h('span', { className: 'bt-greet-now' }, t(STEP_WORDS[STEP_ORDER[index]]))))
+      line(false, h(StarCluster, { count: index + 1, running: true }), h('span', { className: 'bt-greet-now' }, t(STEP_WORDS[status.step === 'signin' ? 'signin' : STEP_ORDER[index]]))))
   }
   if (stage === 'issue') {
     return h('div', DOCK,
@@ -320,6 +395,7 @@ export const GREETING_CSS = `
 .bt-greet-mail{font-size:14px;line-height:20px;color:var(--bt-ink)}
 .bt-greet-note{margin:0;font-size:12px;line-height:17px;color:var(--bt-ink-2)}
 .bt-greet-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}
+.bt-greet-foot .bt-q-submit{margin-left:auto}
 .bt-greet-login .bt-q-x{width:28px;height:28px;border:0;background:transparent;color:var(--bt-ink-2);box-shadow:none;border-radius:8px}
 .bt-greet-login .bt-q-x:hover{background:var(--bt-hover)}
 .bt-greet-login .bt-q-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}

@@ -47,7 +47,10 @@ export function parseAccountConfig(text) {
   try { url = new URL(textUrl) } catch { throw bad('The account service address must be an https:// address') }
   const loopback = url.protocol === 'http:' && LOOPBACK.has(url.hostname.toLowerCase())
   if (url.protocol !== 'https:' && !loopback) throw bad('The account service address must be an https:// address, except for a local test server')
-  return { name, baseUrl: url.origin + url.pathname.replace(/\/+$/, ''), defaultModel, ...(models === undefined ? {} : { models }) }
+  // How the account signs in: an email and a code (the default), or a username and a password.
+  if (body.signIn !== undefined && body.signIn !== 'code' && body.signIn !== 'password') throw bad('The account configuration signs in with a code or a password')
+  const signIn = body.signIn === 'password' ? { signIn: 'password' } : {}
+  return { name, baseUrl: url.origin + url.pathname.replace(/\/+$/, ''), defaultModel, ...(models === undefined ? {} : { models }), ...signIn }
 }
 
 export function readAccountConfig(options = {}) {

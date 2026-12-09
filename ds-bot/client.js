@@ -3629,6 +3629,30 @@ var JA = {
   "{quota} left": "残り {quota}",
   "Enter the code": "コードを入力してください",
   "The code is wrong": "コードが正しくありません",
+  "Username": "ユーザー名",
+  "Password": "パスワード",
+  "Confirm password": "パスワード（確認）",
+  "Create account": "登録",
+  "Create your account": "アカウントを作成",
+  "Signing in…": "ログイン中…",
+  "No account yet? Create one": "アカウントがない場合は登録",
+  "Have an account? Sign in": "アカウントをお持ちの場合はログイン",
+  "Sign in with your username and password. Your models and quota are set up for you.": "ユーザー名とパスワードでログインすると、モデルとクォータが自動で設定されます。",
+  "Pick a username and a password of 8 to 20 characters. Your models and quota are set up for you.": "ユーザー名と 8〜20 文字のパスワードを決めてください。モデルとクォータは自動で設定されます。",
+  "The two passwords do not match": "パスワードが一致しません",
+  "Verification code": "確認コード",
+  "Signing you in": "ログインしています",
+  "Enter a username": "ユーザー名を入力してください",
+  "Enter the password": "パスワードを入力してください",
+  "A username is at most 20 characters, without spaces": "ユーザー名は空白なしの 20 文字以内です",
+  "A password is 8 to 20 characters": "パスワードは 8〜20 文字です",
+  "The username or password is wrong": "ユーザー名またはパスワードが違います",
+  "Too many sign-in attempts. Wait a few minutes, then try again": "ログインの試行が多すぎます。数分待ってからやり直してください",
+  "That username is taken": "そのユーザー名は使われています",
+  "The account could not be created": "アカウントを作成できませんでした",
+  "This account needs a second sign-in step, which Anbot cannot do yet": "このアカウントは二段階認証が必要で、Anbot はまだ対応していません",
+  "Enter the verification code": "確認コードを入力してください",
+  "Sign in with your email": "メールでログインしてください",
   "Too many codes were sent. Wait a minute, then ask for another": "コードの送信回数が多すぎます。1分待ってからもう一度送ってください",
   "The code could not be sent": "コードを送信できませんでした",
   "The account service refused the sign-in": "アカウントサービスがログインを受け付けませんでした",
@@ -8074,6 +8098,30 @@ var KO = {
   "{quota} left": "{quota} 남음",
   "Enter the code": "코드를 입력하세요",
   "The code is wrong": "코드가 올바르지 않습니다",
+  "Username": "사용자 이름",
+  "Password": "비밀번호",
+  "Confirm password": "비밀번호 확인",
+  "Create account": "가입",
+  "Create your account": "계정 만들기",
+  "Signing in…": "로그인 중…",
+  "No account yet? Create one": "계정이 없나요? 가입하기",
+  "Have an account? Sign in": "계정이 있나요? 로그인",
+  "Sign in with your username and password. Your models and quota are set up for you.": "사용자 이름과 비밀번호로 로그인하면 모델과 할당량이 자동으로 설정됩니다.",
+  "Pick a username and a password of 8 to 20 characters. Your models and quota are set up for you.": "사용자 이름과 8~20자 비밀번호를 정하세요. 모델과 할당량은 자동으로 설정됩니다.",
+  "The two passwords do not match": "비밀번호가 일치하지 않습니다",
+  "Verification code": "인증 코드",
+  "Signing you in": "로그인하는 중",
+  "Enter a username": "사용자 이름을 입력하세요",
+  "Enter the password": "비밀번호를 입력하세요",
+  "A username is at most 20 characters, without spaces": "사용자 이름은 공백 없이 20자 이내입니다",
+  "A password is 8 to 20 characters": "비밀번호는 8~20자입니다",
+  "The username or password is wrong": "사용자 이름 또는 비밀번호가 올바르지 않습니다",
+  "Too many sign-in attempts. Wait a few minutes, then try again": "로그인 시도가 너무 많습니다. 몇 분 후 다시 시도하세요",
+  "That username is taken": "이미 사용 중인 사용자 이름입니다",
+  "The account could not be created": "계정을 만들 수 없습니다",
+  "This account needs a second sign-in step, which Anbot cannot do yet": "이 계정은 2단계 인증이 필요하며 Anbot은 아직 지원하지 않습니다",
+  "Enter the verification code": "인증 코드를 입력하세요",
+  "Sign in with your email": "이메일로 로그인하세요",
   "Too many codes were sent. Wait a minute, then ask for another": "코드를 너무 많이 보냈습니다. 1분 기다렸다가 다시 보내 주세요",
   "The code could not be sent": "코드를 보내지 못했습니다",
   "The account service refused the sign-in": "계정 서비스가 로그인을 받아들이지 않았습니다",
@@ -12520,6 +12568,30 @@ var ES = {
   "{quota} left": "Quedan {quota}",
   "Enter the code": "Escribe el código",
   "The code is wrong": "El código no es correcto",
+  "Username": "Nombre de usuario",
+  "Password": "Contraseña",
+  "Confirm password": "Confirmar contraseña",
+  "Create account": "Crear cuenta",
+  "Create your account": "Crea tu cuenta",
+  "Signing in…": "Iniciando sesión…",
+  "No account yet? Create one": "¿Sin cuenta? Crea una",
+  "Have an account? Sign in": "¿Ya tienes cuenta? Inicia sesión",
+  "Sign in with your username and password. Your models and quota are set up for you.": "Inicia sesión con tu usuario y contraseña; los modelos y la cuota se configuran solos.",
+  "Pick a username and a password of 8 to 20 characters. Your models and quota are set up for you.": "Elige un usuario y una contraseña de 8 a 20 caracteres; los modelos y la cuota se configuran solos.",
+  "The two passwords do not match": "Las contraseñas no coinciden",
+  "Verification code": "Código de verificación",
+  "Signing you in": "Iniciando sesión",
+  "Enter a username": "Escribe un nombre de usuario",
+  "Enter the password": "Escribe la contraseña",
+  "A username is at most 20 characters, without spaces": "El usuario tiene como máximo 20 caracteres, sin espacios",
+  "A password is 8 to 20 characters": "La contraseña tiene de 8 a 20 caracteres",
+  "The username or password is wrong": "El usuario o la contraseña no son correctos",
+  "Too many sign-in attempts. Wait a few minutes, then try again": "Demasiados intentos de inicio de sesión. Espera unos minutos e inténtalo de nuevo",
+  "That username is taken": "Ese usuario ya existe",
+  "The account could not be created": "No se pudo crear la cuenta",
+  "This account needs a second sign-in step, which Anbot cannot do yet": "Esta cuenta pide un segundo paso que Anbot aún no admite",
+  "Enter the verification code": "Escribe el código de verificación",
+  "Sign in with your email": "Inicia sesión con tu correo",
   "Too many codes were sent. Wait a minute, then ask for another": "Se enviaron demasiados códigos. Espera un minuto y pide otro",
   "The code could not be sent": "No se pudo enviar el código",
   "The account service refused the sign-in": "El servicio de cuentas no aceptó el inicio de sesión",
@@ -16922,6 +16994,30 @@ var FR = {
   "{quota} left": "{quota} restants",
   "Enter the code": "Saisissez le code",
   "The code is wrong": "Le code est incorrect",
+  "Username": "Nom d'utilisateur",
+  "Password": "Mot de passe",
+  "Confirm password": "Confirmer le mot de passe",
+  "Create account": "Créer le compte",
+  "Create your account": "Créez votre compte",
+  "Signing in…": "Connexion…",
+  "No account yet? Create one": "Pas de compte ? Créez-en un",
+  "Have an account? Sign in": "Déjà un compte ? Se connecter",
+  "Sign in with your username and password. Your models and quota are set up for you.": "Connectez-vous avec votre nom d’utilisateur et votre mot de passe ; modèles et quota sont configurés pour vous.",
+  "Pick a username and a password of 8 to 20 characters. Your models and quota are set up for you.": "Choisissez un nom d’utilisateur et un mot de passe de 8 à 20 caractères ; modèles et quota sont configurés pour vous.",
+  "The two passwords do not match": "Les mots de passe ne correspondent pas",
+  "Verification code": "Code de vérification",
+  "Signing you in": "Connexion en cours",
+  "Enter a username": "Saisissez un nom d'utilisateur",
+  "Enter the password": "Saisissez le mot de passe",
+  "A username is at most 20 characters, without spaces": "Le nom d'utilisateur fait 20 caractères au plus, sans espace",
+  "A password is 8 to 20 characters": "Le mot de passe fait de 8 à 20 caractères",
+  "The username or password is wrong": "Le nom d'utilisateur ou le mot de passe est incorrect",
+  "Too many sign-in attempts. Wait a few minutes, then try again": "Trop de tentatives de connexion. Patientez quelques minutes, puis réessayez",
+  "That username is taken": "Ce nom d'utilisateur est déjà pris",
+  "The account could not be created": "Le compte n'a pas pu être créé",
+  "This account needs a second sign-in step, which Anbot cannot do yet": "Ce compte demande une seconde étape qu'Anbot ne gère pas encore",
+  "Enter the verification code": "Saisissez le code de vérification",
+  "Sign in with your email": "Connectez-vous avec votre e-mail",
   "Too many codes were sent. Wait a minute, then ask for another": "Trop de codes ont été envoyés. Attendez une minute avant d’en demander un autre",
   "The code could not be sent": "Le code n’a pas pu être envoyé",
   "The account service refused the sign-in": "Le service de comptes a refusé la connexion",
@@ -21367,6 +21463,30 @@ var DE = {
   "{quota} left": "{quota} übrig",
   "Enter the code": "Gib den Code ein",
   "The code is wrong": "Der Code ist falsch",
+  "Username": "Benutzername",
+  "Password": "Passwort",
+  "Confirm password": "Passwort bestätigen",
+  "Create account": "Konto erstellen",
+  "Create your account": "Konto erstellen",
+  "Signing in…": "Anmeldung…",
+  "No account yet? Create one": "Noch kein Konto? Erstellen",
+  "Have an account? Sign in": "Schon ein Konto? Anmelden",
+  "Sign in with your username and password. Your models and quota are set up for you.": "Melden Sie sich mit Benutzername und Passwort an; Modelle und Kontingent werden für Sie eingerichtet.",
+  "Pick a username and a password of 8 to 20 characters. Your models and quota are set up for you.": "Wählen Sie einen Benutzernamen und ein Passwort mit 8 bis 20 Zeichen; Modelle und Kontingent werden eingerichtet.",
+  "The two passwords do not match": "Die Passwörter stimmen nicht überein",
+  "Verification code": "Bestätigungscode",
+  "Signing you in": "Anmeldung läuft",
+  "Enter a username": "Geben Sie einen Benutzernamen ein",
+  "Enter the password": "Geben Sie das Passwort ein",
+  "A username is at most 20 characters, without spaces": "Ein Benutzername hat höchstens 20 Zeichen, ohne Leerzeichen",
+  "A password is 8 to 20 characters": "Ein Passwort hat 8 bis 20 Zeichen",
+  "The username or password is wrong": "Benutzername oder Passwort ist falsch",
+  "Too many sign-in attempts. Wait a few minutes, then try again": "Zu viele Anmeldeversuche. Warten Sie ein paar Minuten und versuchen Sie es erneut",
+  "That username is taken": "Dieser Benutzername ist vergeben",
+  "The account could not be created": "Das Konto konnte nicht erstellt werden",
+  "This account needs a second sign-in step, which Anbot cannot do yet": "Dieses Konto verlangt einen zweiten Anmeldeschritt, den Anbot noch nicht kann",
+  "Enter the verification code": "Geben Sie den Bestätigungscode ein",
+  "Sign in with your email": "Melden Sie sich mit Ihrer E-Mail an",
   "Too many codes were sent. Wait a minute, then ask for another": "Es wurden zu viele Codes geschickt. Warte eine Minute und fordere einen neuen an",
   "The code could not be sent": "Der Code konnte nicht geschickt werden",
   "The account service refused the sign-in": "Der Kontodienst hat die Anmeldung abgelehnt",
@@ -26026,6 +26146,30 @@ var HOST_ZH = {
   "{quota} left": "还剩 {quota}",
   "Enter the code": "请输入验证码",
   "The code is wrong": "验证码不对",
+  "Username": "用户名",
+  "Password": "密码",
+  "Confirm password": "确认密码",
+  "Create account": "注册",
+  "Create your account": "注册 Anbot 账号",
+  "Signing in…": "正在登录…",
+  "No account yet? Create one": "还没有账号？注册一个",
+  "Have an account? Sign in": "已有账号？去登录",
+  "Sign in with your username and password. Your models and quota are set up for you.": "用户名和密码登录，登录后模型和额度自动配好。",
+  "Pick a username and a password of 8 to 20 characters. Your models and quota are set up for you.": "起个用户名，密码 8 到 20 位。注册后模型和额度自动配好。",
+  "The two passwords do not match": "两次密码不一样",
+  "Verification code": "验证码",
+  "Signing you in": "正在登录",
+  "Enter a username": "请输入用户名",
+  "Enter the password": "请输入密码",
+  "A username is at most 20 characters, without spaces": "用户名最多 20 位，不能有空格",
+  "A password is 8 to 20 characters": "密码要 8 到 20 位",
+  "The username or password is wrong": "用户名或密码不对",
+  "Too many sign-in attempts. Wait a few minutes, then try again": "登录尝试太频繁了，等几分钟再试",
+  "That username is taken": "这个用户名已经有人用了",
+  "The account could not be created": "账号没注册成功",
+  "This account needs a second sign-in step, which Anbot cannot do yet": "这个账号开了二次验证，Anbot 暂时还不支持",
+  "Enter the verification code": "请输入验证码",
+  "Sign in with your email": "请用邮箱登录",
   "Too many codes were sent. Wait a minute, then ask for another": "验证码发得太频繁了，等一分钟再发",
   "The code could not be sent": "验证码没发出去",
   "The account service refused the sign-in": "账号服务没有接受这次登录",
@@ -27801,6 +27945,9 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     accountStatus: (options) => call2("account-status", options ?? {}),
     accountSendCode: (email) => call2("account-send-code", { email }),
     accountSignIn: (body) => after(call2("account-sign-in", body)),
+    accountLogin: (body) => after(call2("account-login", body)),
+    accountRegister: (body) => after(call2("account-register", body)),
+    accountRegisterCode: (email) => call2("account-register-code", { email }),
     accountPrepare: () => after(call2("account-prepare", {})),
     accountSignOut: () => after(call2("account-sign-out", {})),
     // After a failed turn: the Bot answers the user's last unanswered message, which is never sent again.
@@ -37640,7 +37787,7 @@ function quotaText(quota, locale = language()) {
   if (quota.unit === "USD") return typeof quota.perUnit === "number" && quota.perUnit > 0 ? `$${(left / quota.perUnit).toFixed(2)}` : "";
   return t("{count} tokens", { count: new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(left) });
 }
-var STEP_WORDS = { code: "Checking the code", models: "Preparing your models", quota: "Reading your quota" };
+var STEP_WORDS = { code: "Checking the code", signin: "Signing you in", models: "Preparing your models", quota: "Reading your quota" };
 var STEP_ORDER = ["code", "models", "quota"];
 var rich = (text4) => text4.split(/(\*\*[^*]+\*\*)/u).filter((part) => part !== "").map((part, index) => part.startsWith("**") ? (0, import_react22.createElement)("strong", { key: index }, part.slice(2, -2)) : part);
 var chip = (label2, run2) => (0, import_react22.createElement)("button", { type: "button", className: "bt-model-chip", onClick: run2 }, label2);
@@ -37666,6 +37813,13 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
   const [sentTo, setSentTo] = (0, import_react22.useState)("");
   const [error, setError] = (0, import_react22.useState)("");
   const [busy, setBusy] = (0, import_react22.useState)(false);
+  const byPassword = status?.signIn === "password";
+  const [mode, setMode] = (0, import_react22.useState)("in");
+  const [username, setUsername] = (0, import_react22.useState)("");
+  const [password, setPassword] = (0, import_react22.useState)("");
+  const [confirm, setConfirm] = (0, import_react22.useState)("");
+  const [regEmail, setRegEmail] = (0, import_react22.useState)("");
+  const [regCode, setRegCode] = (0, import_react22.useState)("");
   (0, import_react22.useEffect)(() => {
     if (stage !== "signing") return void 0;
     void account.read();
@@ -37752,6 +37906,41 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
       setBusy(false);
     }
   };
+  const submitPassword = async () => {
+    if (busy) return;
+    const up = mode === "up";
+    if (up && password !== confirm) {
+      setError(t("The two passwords do not match"));
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setStage("signing");
+    try {
+      const next = up ? await actions.accountRegister({ username, password, ...status.emailRequired === true ? { email: regEmail, code: regCode } : {} }) : await actions.accountLogin({ username, password });
+      setPassword("");
+      setConfirm("");
+      settleIn(next);
+    } catch (failure) {
+      fail2(failure);
+      setStage("login");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const sendRegisterCode = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await actions.accountRegisterCode(regEmail);
+      setSentTo(regEmail.trim());
+    } catch (failure) {
+      fail2(failure);
+    } finally {
+      setBusy(false);
+    }
+  };
   const onCode = (event) => {
     const value = event.target.value.replace(/\D/gu, "").slice(0, CODE_LENGTH);
     setCode(value);
@@ -37773,6 +37962,62 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
       chips(
         (0, import_react22.createElement)("button", { type: "button", className: "bt-q-submit", onClick: () => setStage("login") }, t("Sign in to your account")),
         (0, import_react22.createElement)("button", { type: "button", className: "bt-model-chip bt-model-chip-quiet", onClick: onOwn }, t("Use my own model"))
+      )
+    );
+  }
+  if (stage === "login" && byPassword) {
+    const up = mode === "up";
+    const title = up ? t("Create your account") : t("Sign in to your account");
+    const onEnter = (event) => {
+      if (event.key === "Enter" && !event.nativeEvent?.isComposing) void submitPassword();
+    };
+    const field = (label2, props) => (0, import_react22.createElement)(
+      "label",
+      { key: label2, className: "bt-greet-field" },
+      (0, import_react22.createElement)("span", null, label2),
+      (0, import_react22.createElement)("input", { className: "bt-input", spellCheck: false, placeholder: label2, "aria-label": label2, onKeyDown: onEnter, ...props })
+    );
+    const switchMode = () => {
+      setMode(up ? "in" : "up");
+      setError("");
+      setConfirm("");
+    };
+    return (0, import_react22.createElement)(
+      "div",
+      DOCK,
+      bubble(rich(hello)),
+      (0, import_react22.createElement)(
+        "div",
+        { className: "bt-q bt-greet-login", role: "group", "aria-label": title },
+        (0, import_react22.createElement)(
+          "div",
+          { className: "bt-q-head" },
+          (0, import_react22.createElement)("div", { className: "bt-q-text" }, (0, import_react22.createElement)("p", { className: "bt-q-title" }, title)),
+          (0, import_react22.createElement)("button", { type: "button", className: "bt-q-x", "aria-label": t("Close"), onClick: close }, (0, import_react22.createElement)(CloseIcon))
+        ),
+        field(t("Username"), { type: "text", value: username, autoComplete: "username", autoFocus: true, onChange: (event) => setUsername(event.target.value) }),
+        field(t("Password"), { type: "password", value: password, autoComplete: up ? "new-password" : "current-password", onChange: (event) => setPassword(event.target.value) }),
+        up ? field(t("Confirm password"), { type: "password", value: confirm, autoComplete: "new-password", onChange: (event) => setConfirm(event.target.value) }) : null,
+        up && status.emailRequired === true ? field(t("Email"), { type: "email", value: regEmail, autoComplete: "email", onChange: (event) => setRegEmail(event.target.value) }) : null,
+        up && status.emailRequired === true ? field(t("Verification code"), { type: "text", inputMode: "numeric", value: regCode, autoComplete: "one-time-code", onChange: (event) => setRegCode(event.target.value) }) : null,
+        (0, import_react22.createElement)("p", { className: "bt-greet-note" }, up ? t("Pick a username and a password of 8 to 20 characters. Your models and quota are set up for you.") : t("Sign in with your username and password. Your models and quota are set up for you.")),
+        error ? (0, import_react22.createElement)("div", { className: "bt-secret-error", role: "alert" }, error) : null,
+        (0, import_react22.createElement)(
+          "div",
+          { className: "bt-q-foot bt-greet-foot" },
+          (0, import_react22.createElement)("button", { type: "button", className: "bt-q-btn bt-soft-sm", onClick: switchMode }, up ? t("Have an account? Sign in") : t("No account yet? Create one")),
+          up && status.emailRequired === true ? (0, import_react22.createElement)("button", { type: "button", className: "bt-q-btn bt-soft-sm", disabled: busy || regEmail.trim() === "", onClick: () => {
+            void sendRegisterCode();
+          } }, sentTo === "" ? t("Send code") : t("Send again")) : null,
+          (0, import_react22.createElement)("button", {
+            type: "button",
+            className: "bt-q-submit",
+            disabled: busy || username.trim() === "" || password === "",
+            onClick: () => {
+              void submitPassword();
+            }
+          }, busy ? up ? t("Creating…") : t("Signing in…") : up ? t("Create account") : t("Sign in"))
+        )
       )
     );
   }
@@ -37854,7 +38099,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
       "div",
       DOCK,
       bubble(rich(hello)),
-      line(false, (0, import_react22.createElement)(StarCluster, { count: index + 1, running: true }), (0, import_react22.createElement)("span", { className: "bt-greet-now" }, t(STEP_WORDS[STEP_ORDER[index]])))
+      line(false, (0, import_react22.createElement)(StarCluster, { count: index + 1, running: true }), (0, import_react22.createElement)("span", { className: "bt-greet-now" }, t(STEP_WORDS[status.step === "signin" ? "signin" : STEP_ORDER[index]])))
     );
   }
   if (stage === "issue") {
@@ -37921,6 +38166,7 @@ var GREETING_CSS = `
 .bt-greet-mail{font-size:14px;line-height:20px;color:var(--bt-ink)}
 .bt-greet-note{margin:0;font-size:12px;line-height:17px;color:var(--bt-ink-2)}
 .bt-greet-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}
+.bt-greet-foot .bt-q-submit{margin-left:auto}
 .bt-greet-login .bt-q-x{width:28px;height:28px;border:0;background:transparent;color:var(--bt-ink-2);box-shadow:none;border-radius:8px}
 .bt-greet-login .bt-q-x:hover{background:var(--bt-hover)}
 .bt-greet-login .bt-q-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}

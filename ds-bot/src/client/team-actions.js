@@ -285,6 +285,9 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     accountStatus: (options) => call('account-status', options ?? {}),
     accountSendCode: email => call('account-send-code', { email }),
     accountSignIn: body => after(call('account-sign-in', body)),
+    accountLogin: body => after(call('account-login', body)),
+    accountRegister: body => after(call('account-register', body)),
+    accountRegisterCode: email => call('account-register-code', { email }),
     accountPrepare: () => after(call('account-prepare', {})),
     accountSignOut: () => after(call('account-sign-out', {})),
     // After a failed turn: the Bot answers the user's last unanswered message, which is never sent again.

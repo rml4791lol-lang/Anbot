@@ -286,7 +286,7 @@ export function install(rt) {
   for (const read of ['knowledge-list', 'knowledge-read', 'knowledge-search']) READS.add(read)
   // The account is set up on the user's own computer only; a paired phone or a browser
   // device may not reach these.
-  const ACCOUNT_WRITES = new Set(['account-send-code', 'account-sign-in', 'account-prepare', 'account-sign-out'])
+  const ACCOUNT_WRITES = new Set(['account-send-code', 'account-sign-in', 'account-login', 'account-register', 'account-register-code', 'account-prepare', 'account-sign-out'])
 
   const teamActivitySnapshot = (now = Date.now()) => {
     const since = now - 7 * 24 * 60 * 60 * 1000
@@ -576,6 +576,15 @@ export function install(rt) {
         case 'account-sign-in':
           if (typeof rt.accountSignIn !== 'function') return fail('The account service is not set up', 'bot/unavailable')
           return ok(await rt.accountSignIn(body))
+        case 'account-login':
+          if (typeof rt.accountLogin !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountLogin(body))
+        case 'account-register':
+          if (typeof rt.accountRegister !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountRegister(body))
+        case 'account-register-code':
+          if (typeof rt.accountRegisterCode !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountRegisterCode(body))
         case 'account-prepare':
           if (typeof rt.accountPrepare !== 'function') return fail('The account service is not set up', 'bot/unavailable')
           return ok(await rt.accountPrepare())
