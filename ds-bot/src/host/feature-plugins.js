@@ -7,6 +7,7 @@ export const FEATURES = [
   { id: 'anbot:notify', name: 'Notifications', zh: '通知', description: 'Tells you when a Bot replied or is waiting on you while the window is not in front.', zhDescription: '窗口不在前面时，有 Bot 回复或在等你，就提醒你。', category: 'productivity' },
   { id: 'anbot:details', name: 'Details panel', zh: '详情面板', description: 'The details, X-Ray and browser panel of a Bot.', zhDescription: '一个 Bot 的详情、X-Ray 和浏览器面板。', category: 'productivity' },
   { id: 'anbot:reply-view', name: 'Reply view', zh: '回复展示/思考栏', description: 'The one-line thinking bar under a reply.', zhDescription: '回复下面那条一行的思考/过程栏。', category: 'productivity' },
+  { id: 'anbot:star-map', name: 'Star map', zh: '星图', description: 'The star map of a conversation.', zhDescription: '对话的星图。', category: 'productivity' },
 ]
 
 export function install(rt) {
