@@ -57,7 +57,7 @@ function noteOf(file, ref, kind) {
 
 // Every note of the bundle, skills first, in the order of their folders.
 export function bundledNotes() {
-  const skills = join(PLUGIN, 'src', 'host', 'skills')
+  const skills = join(PLUGIN, 'src', 'features', 'skills', 'host', 'skills')
   const notes = []
   for (const skill of readdirSync(skills).sort()) {
     if (!existsSync(join(skills, skill, 'SKILL.md'))) continue
