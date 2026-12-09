@@ -155,8 +155,6 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on agent/turn-stopping',
     'on agent/error',
     'effect ds-bot: advisor',
-    'effect ds-bot: Bot compaction',
-    'on agent/created',
     'effect ds-bot: stop part switches when the plugin unloads',
     'effect ds-bot: wake parts that wait for their run mode',
     'on agent/pre-step (prepend)',
@@ -170,6 +168,9 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on llm/stream',
     'on session/event',
     'on agent/disposed',
+    // context-compaction: the engine wrapper goes on with the last of the part machinery.
+    'effect ds-bot: Bot compaction',
+    'on agent/created',
     // bot-tasks.js: approval status bridge, foreground inbox handoff, and turn/end task settlement.
     'effect ds-bot: bot-tasks approval bridge',
     'on agent/inbox/inserted',
