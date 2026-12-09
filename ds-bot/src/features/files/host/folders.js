@@ -7,6 +7,8 @@ import { mkdir, realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { unquote } from '../../../host/text.js'
+import { registerStorageProvider } from '../../../host/storage/index.js'
+import { filesStorageProvider } from './storage-provider.js'
 
 const PICK_TIMEOUT_MS = 10 * 60_000
 
@@ -25,6 +27,8 @@ export const dshHomeOf = value => resolve(expandHome(value?.trim() ? value : joi
 
 export function install(rt) {
   const { ctx, state } = rt
+  // The worktree pool this module makes for Bots is its own place on the storage page.
+  registerStorageProvider(rt, filesStorageProvider(rt))
 
   const teamFolder = () => ctx.workspaceRegistry.get?.(state.workspaceId)?.path
   // The desktop app names the folder the user chose for the Bots' files.

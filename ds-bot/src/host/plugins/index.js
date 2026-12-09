@@ -16,6 +16,8 @@ import {
   validateRegistryUrl,
 } from './catalog.js'
 import { defaultRegistryUrl } from './registry-url.js'
+import { registerStorageProvider } from '../storage/index.js'
+import { pluginsStorageProvider } from './storage-provider.js'
 import { defineBotPlugin, defineBrowserProvider, PLUGIN_CATEGORIES } from './sdk.js'
 
 const MCP_CLIENT = '@deepseek-ai/dsh-mcp-client'
@@ -117,6 +119,8 @@ function fingerprint(value) {
 
 export function install(rt) {
   const { ctx, state } = rt
+  // Plugin data and runtimes are the runtime's own place on the storage page.
+  registerStorageProvider(rt, pluginsStorageProvider(rt))
   const pluginStore = () => {
     if (!state.plugins || typeof state.plugins !== 'object' || Array.isArray(state.plugins)) {
       state.plugins = { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }

@@ -5,6 +5,8 @@
 import { randomBytes } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { output } from '../../../host/tools.js'
+import { registerStorageProvider } from '../../../host/storage/index.js'
+import { tasksStorageProvider } from './storage-provider.js'
 
 const OPEN_STATUSES = ['active', 'review', 'blocked']
 const GOAL_MAX = 200
@@ -35,6 +37,7 @@ function pickTask(room, id, botId) {
 }
 
 export function install(rt) {
+  registerStorageProvider(rt, tasksStorageProvider(rt))
   const open = (room, botId, goal) => {
     const text = oneLine(goal, GOAL_MAX)
     if (text === '') return { error: 'A task needs a one-line goal.' }
