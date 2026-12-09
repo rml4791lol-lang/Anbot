@@ -318,6 +318,7 @@ const starsOf = (rows) => {
   for (const row of rows) {
     if (row.kind === 'context') continue
     const kept = steps.get(row.step)
+    // A thought shares its step with the call it led to: keep the call's star, not the thought's.
     if (kept === undefined || (kept.kind === 'think' && row.kind !== 'think')) steps.set(row.step, row)
   }
   return [...steps.values()].map(row => ({ id: row.id, kind: row.kind, state: row.state }))
@@ -386,17 +387,20 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   // until the person moves on to another turn, as on the prototype. The foreground Session
   // may go quiet (or lose its turn) while the task runs, so the line does not need the turn.
   const pinnedLine = pinned
-  // The card with the steps is for a Bot's own chat and a turn the transcript shows. A room, a
-  // hidden turn and a working-folder move take the one-line form. Before the turn's first step
-  // is known there is nothing to list, so the bar starts as one line, as on the prototype.
-  const trail = own && !hiddenTurn && moveAt === 0 && (pinnedLine !== null || keeps || (running && status.rows.length > 0))
   // A turn that only talks is its reply: the card steps aside while the words stream, as the
-  // row did, and leaves no line.
-  const acted = status.rows.some(row => row.kind !== 'think')
+  // row did, and leaves no line. Model thoughts alone are not "work" either — D-133 keeps them
+  // off the card entirely, so a think-only moment stays the one-line form with nothing to open.
+  const acted = status.rows.some(row => row.kind !== 'think' && row.kind !== 'context')
+  // The card with the steps is for a Bot's own chat and a turn the transcript shows. A room, a
+  // hidden turn and a working-folder move take the one-line form. Before the first real step
+  // there is nothing to list, so the bar stays one line.
+  const trail = own && !hiddenTurn && moveAt === 0 && (pinnedLine !== null || keeps || (running && acted))
   const replying = !acted && (streaming === 'text' || status.rows.some(row => SAY.reply.includes(row.say?.key)))
+  // A think-only moment that starts streaming a reply steps the card aside too (trail is
+  // already false without real work; replying must still hide the one-line form).
   const working = memberLines.length > 0
-    || (running && !relaying && (bot !== undefined || room !== undefined)
-      && (trail ? acted || !replying : liveEntries.every(([, entry]) => !entry.text) || tools.length > 0))
+    || (running && !relaying && (bot !== undefined || room !== undefined) && !replying
+      && (trail ? acted : (liveEntries.every(([, entry]) => !entry.text) || tools.length > 0)))
   const visible = pinnedLine !== null || memberLines.length > 0 || moveAt !== 0 || working || keeps
   // The turn is on from its first event; while its start is still on the way it counts all the same.
   const live = status.state === 'running' || (running && status.state !== 'done' && status.state !== 'stopped' && status.state !== 'failed')
@@ -513,8 +517,8 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   useEffect(() => () => seat.remove(), [seat])
 
   // The open list shows the latest rows; the rest wait behind the chip above it.
-  // Context injections are internal and never shown to the user.
-  const listed = rows.filter(row => row.kind !== 'context')
+  // Context injections and model thoughts are internal and never shown, even when expanded.
+  const listed = rows.filter(row => row.kind !== 'context' && row.kind !== 'think')
   const shownRows = listed.slice(-OPEN_ROWS)
   const listRef = useRef(null)
   const trackRef = useRef(null)

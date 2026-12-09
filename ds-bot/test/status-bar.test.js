@@ -265,9 +265,10 @@ test('while a turn runs the bar is folded to one line above the reply; opened, i
   assert.equal(textOf(root.querySelector('.bt-status-title')), 'Kai is working')
   assert.equal(textOf(root.querySelector('.bt-status-count')), '2 steps')
 
-  const [thought, read, run] = rows()
-  // The reasoning that led to the read is its own row above it.
-  assert.deepEqual([thought.dataset.kind, thought.dataset.say], ['think', 'Thought · 先看一眼说明'])
+  // D-133: model thoughts stay internal — the open list only shows real work.
+  assert.equal(rows().length, 2, 'thought rows are not listed')
+  assert.ok(rows().every(row => row.dataset.kind !== 'think'), 'no think row in the open list')
+  const [read, run] = rows()
   // read notes.md, and "Read 4 lines" from the result's own "(End of file - total 4 lines)".
   assert.deepEqual([read.dataset.kind, read.dataset.state, read.dataset.step], ['look', 'done', '1'])
   assert.deepEqual([read.dataset.action, read.querySelector('.bt-status-detail').dataset.detail, read.querySelector('.bt-status-cat').textContent], ['read', 'notes.md', 'Reading'])
@@ -288,8 +289,9 @@ test('the open list names each kind of step in the interface language', async ()
   const off = installLocale(localeOf('zh'))
   try {
     const { view } = await openBar([...underway(), ev('step/start', { turn: 9, step: 3 }, 1500), ...call('c9', 'delegate_work', { to: 'b2' }, 1510, 9, 3)])
-    assert.deepEqual(rows().map(row => textOf(row.querySelector('.bt-status-cat'))), ['思考', '读取', '运行命令', '进行中'])
-    assert.match(rows()[1].dataset.say, /^读取 · notes\.md/)
+    // D-133: no 思考 row; real work only.
+    assert.deepEqual(rows().map(row => textOf(row.querySelector('.bt-status-cat'))), ['读取', '运行命令', '进行中'])
+    assert.match(rows()[0].dataset.say, /^读取 · notes\.md/)
     await view.unmount()
   } finally {
     off()
@@ -346,7 +348,7 @@ test('Collapse folds the bar into one line that says what is going on now; the l
 
   await view.click(bar().querySelector('.bt-status-bar'))
   assert.ok(await view.waitFor(() => fold() === '0'), 'it unfolds again')
-  assert.equal(rows().length, 4, 'the thought row, the read, the failed run and the edit')
+  assert.equal(rows().length, 3, 'the read, the failed run and the edit — no thought row')
   assert.equal(bar().querySelector('.bt-status-body').hasAttribute('inert'), false)
   await view.unmount()
 })
@@ -363,8 +365,9 @@ test('when the turn ends the bar folds by itself into a summary and stays above 
   assert.equal(textOf(bar().querySelector('.bt-status-clock')), '0:03')
   assert.equal(bar().querySelector('.bt-status-bg'), null, 'nothing to move to the background once the turn is over')
   assert.ok(inSeat(), 'the summary line reads above the reply')
-  assert.equal(rows().length, 6, 'the thought row and the steps are all still there under the fold')
-  assert.deepEqual([textOf(rows()[2].querySelector('.bt-status-res')), rows()[2].querySelector('.bt-status-res').dataset.no], ['Exit code 1', ''])
+  assert.equal(rows().length, 4, 'the real steps are under the fold; thoughts stay internal')
+  assert.ok(rows().every(row => row.dataset.kind !== 'think'))
+  assert.deepEqual([textOf(rows()[1].querySelector('.bt-status-res')), rows()[1].querySelector('.bt-status-res').dataset.no], ['Exit code 1', ''])
   assert.deepEqual([...bar().querySelectorAll('.bt-star')].map(dot => dot.dataset.state), ['done', 'fail', 'done', 'done', 'done'])
   assert.deepEqual(cleared, ['s1'], "the host's live notes end with the run, as before")
   // Opened again, the finished turn says how long it took.
@@ -382,7 +385,7 @@ test('a failed turn says at which step it failed', async () => {
   assert.ok(await view.waitFor(() => bar()?.dataset.state === 'failed' && fold() === '1'))
   assert.equal(textOf(bar().querySelector('.bt-status-title')), 'Failed')
   assert.equal(nowText(), 'Failed at step 2 · 0:01')
-  const failed = rows()[2]
+  const failed = rows()[1]
   assert.equal(failed.dataset.state, 'fail')
   assert.deepEqual([textOf(failed.querySelector('.bt-status-res')), failed.querySelector('.bt-status-res').dataset.no], ['Failed', ''])
   await view.unmount()
@@ -398,7 +401,7 @@ test('a stopped turn says at which step it stopped, and that step says so', asyn
   // The person unfolds to see where it stopped.
   await view.click(bar().querySelector('.bt-status-bar'))
   assert.ok(await view.waitFor(() => fold() === '0'))
-  const stopped = rows()[2]
+  const stopped = rows()[1]
   assert.equal(stopped.dataset.state, 'stop')
   assert.match(stopped.dataset.say, /^Stopped here · /)
   assert.equal(textOf(stopped.querySelector('.bt-status-res')), 'Finished steps are kept')
@@ -448,13 +451,14 @@ test('a new turn opens the bar again', async () => {
   assert.equal(bar().dataset.turn, '10')
   assert.equal(textOf(bar().querySelector('.bt-status-title')), 'Kai is working')
   assert.equal(textOf(bar().querySelector('.bt-status-count')), '1 step')
-  assert.equal(rows().length, 1)
-  assert.ok(SAY.think.includes(rows()[0].querySelector('.bt-status-detail').dataset.detail))
+  // D-133: a think-only step leaves no open-list row; the one line still has a star and a canned phrase.
+  assert.equal(rows().length, 0, 'think rows are not listed')
+  assert.ok(SAY.think.includes(nowText()), nowText())
   assert.equal(bar().querySelectorAll('.bt-star').length, 1, "last turn's stars are gone")
   await view.unmount()
 })
 
-test('a thought row says the model’s own first line, as the owner’s running-turn list does', async () => {
+test('model thoughts stay internal: the open list never shows the reasoning text', async () => {
   transcript()
   const it = world()
   it.source.emit([
@@ -462,13 +466,25 @@ test('a thought row says the model’s own first line, as the owner’s running-
     ev('assistant/message', { turn: 9, step: 1, message: { role: 'assistant', content: [{ type: 'reasoning', text: 'First I need the layout.\nThen the wording.' }] } }),
   ])
   const view = await mount(it)
-  assert.ok(await view.waitFor(() => rows().length === 1))
-  assert.equal(rows()[0].dataset.kind, 'think')
-  assert.equal(rows()[0].dataset.say, 'Thought · First I need the layout.')
-  assert.equal(rows()[0].querySelector('.bt-status-detail').dataset.detail, 'First I need the layout.')
+  assert.ok(await view.waitFor(() => bar()?.dataset.fold === '1'))
+  // Think-only: one-line form, nothing to expand into, and never the English reasoning text.
+  assert.equal(bar().getAttribute('data-line'), '', 'think-only stays the one-line form')
+  assert.ok(!nowText().includes('First I need the layout'), nowText())
+  assert.ok(!bar().textContent.includes('First I need the layout'), 'English reasoning is not on the card')
+  assert.equal(rows().length, 0, 'no think row listed')
+  // After a real step starts, the card can open — still without the thought text.
+  it.source.emit([
+    ...call('c1', 'read', { file_path: 'notes.md' }, 500, 9, 1),
+    ...result('c1', 'ok', 520, 9, 1, { meta: { path: '/w/notes.md', totalLines: 1 } }),
+  ])
+  await view.draw()
+  assert.ok(await view.waitFor(() => bar()?.getAttribute('data-line') === null || !bar()?.hasAttribute('data-line')))
+  await view.click(bar().querySelector('.bt-status-bar'))
+  assert.ok(await view.waitFor(() => fold() === '0'), 'opened after real work')
+  assert.ok(rows().every(row => row.dataset.kind !== 'think'))
+  assert.ok(!bar().textContent.includes('First I need the layout'), 'English reasoning stays hidden when opened')
   await view.unmount()
 })
-
 test('the open list keeps to the latest six steps and counts the rest above', async () => {
   transcript()
   const it = world()
@@ -511,7 +527,7 @@ test('a window that starts inside the turn claims no count', async () => {
   assert.equal(bar().dataset.state, 'running')
   assert.equal(bar().dataset.partial, '1')
   assert.equal(bar().querySelector('.bt-status-count'), null)
-  assert.equal(rows().length, 4)
+  assert.equal(rows().length, 3, 'real work only; thoughts stay internal')
   await view.unmount()
 })
 

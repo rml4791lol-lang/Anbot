@@ -52693,7 +52693,8 @@ function summaryOf(status) {
   return parts.length === 0 ? null : { key: "summary", parts };
 }
 function lineOf(status) {
-  const last = status.rows.filter((row3) => row3.kind !== "context").at(-1);
+  const real = status.rows.filter((row3) => row3.kind !== "context" && row3.kind !== "think").at(-1);
+  const last = real ?? status.rows.filter((row3) => row3.kind === "think").at(-1);
   if (status.state === "running") return last?.say ?? null;
   return summaryOf(status) ?? last?.say ?? null;
 }
@@ -53083,10 +53084,10 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, a
   const own = bot !== void 0 && room2 === void 0;
   const keeps = own && !hiddenTurn && moveAt === 0 && status.state !== "running" && status.worked && status.rows.length > 0;
   const pinnedLine = pinned;
-  const trail = own && !hiddenTurn && moveAt === 0 && (pinnedLine !== null || keeps || running && status.rows.length > 0);
-  const acted = status.rows.some((row3) => row3.kind !== "think");
+  const acted = status.rows.some((row3) => row3.kind !== "think" && row3.kind !== "context");
+  const trail = own && !hiddenTurn && moveAt === 0 && (pinnedLine !== null || keeps || running && acted);
   const replying = !acted && (streaming === "text" || status.rows.some((row3) => SAY.reply.includes(row3.say?.key)));
-  const working = memberLines.length > 0 || running && !relaying && (bot !== void 0 || room2 !== void 0) && (trail ? acted || !replying : liveEntries.every(([, entry2]) => !entry2.text) || tools.length > 0);
+  const working = memberLines.length > 0 || running && !relaying && (bot !== void 0 || room2 !== void 0) && !replying && (trail ? acted : liveEntries.every(([, entry2]) => !entry2.text) || tools.length > 0);
   const visible2 = pinnedLine !== null || memberLines.length > 0 || moveAt !== 0 || working || keeps;
   const live = status.state === "running" || running && status.state !== "done" && status.state !== "stopped" && status.state !== "failed";
   const rows2 = status.state === "running" && status.rows.length > 0 ? status.rows : status.state === "running" || status.state === "empty" ? [{ id: `${read.turn}.0`, step: 0, kind: "think", state: "run", at: null, end: null, say: { key: pick(SAY.think, `${sessionId}:${read.turn}`), params: {} }, mono: false }] : status.rows;
@@ -53204,7 +53205,7 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, a
     return () => observer.disconnect();
   }, [host, seat, seatTurn, mounted]);
   (0, import_react54.useEffect)(() => () => seat.remove(), [seat]);
-  const listed = rows2.filter((row3) => row3.kind !== "context");
+  const listed = rows2.filter((row3) => row3.kind !== "context" && row3.kind !== "think");
   const shownRows = listed.slice(-OPEN_ROWS);
   const listRef = (0, import_react54.useRef)(null);
   const trackRef = (0, import_react54.useRef)(null);

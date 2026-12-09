@@ -354,8 +354,10 @@ export function summaryOf(status) {
 
 // The one line of the folded bar: what the Bot is doing now, or how the turn went.
 export function lineOf(status) {
-  // A context injection is not what the Bot is doing; the line says the latest step.
-  const last = status.rows.filter(row => row.kind !== 'context').at(-1)
+  // Context injections are not what the Bot is doing. Model thoughts only fill the line when no
+  // real step has started yet, and then only by their canned phrase — never by the thought text.
+  const real = status.rows.filter(row => row.kind !== 'context' && row.kind !== 'think').at(-1)
+  const last = real ?? status.rows.filter(row => row.kind === 'think').at(-1)
   if (status.state === 'running') return last?.say ?? null
   return summaryOf(status) ?? last?.say ?? null
 }
