@@ -1,6 +1,8 @@
 // The host notices its own failures and repairs what it can without a new tracker.
-// Diagnostics, the issue draft and delegate_work stay the record. A Main Bot is told
-// to hand a code change to a professional Bot; this module does not edit the repo.
+// Diagnostics, the issue draft and delegate_work stay the record. Anbot is told
+// about a code change. Anbot hands it to the 负责人 for that domain (编制官 when
+// that Bot is a lead). The 负责人 dispatches a professional Bot and reports back.
+// This module does not edit the repo, and it does not tell a 负责人 to talk to the user.
 //
 // A quota failure cannot switch the model inside the same step: DSH rejects an
 // agent/request that names a different model after the step's selection is fixed.
@@ -21,6 +23,9 @@ const DATED = /(\d{4}-\d{2}-\d{2})/
 const QUOTA_CODES = new Set(['QUOTA', 'ACCOUNT_QUOTA', 'RATE_LIMIT', 'LOCAL_AGENT_QUOTA'])
 const QUOTA_TEXT = /quota|rate[-_ ]?limit|too many requests|weekly limit|额度|限额|配额/i
 const ENGINEERING = /工程师|测试|审查|engineer|tester|reviewer|\btest\b|\breview\b/i
+// 编制官 is the natural 负责人 for self-improvement. Match the name or the role.
+// It is not a built-in Bot id.
+const REPAIR_OWNER = /编制官|self-repair|self repair/i
 
 // A dry run of the existing Release workflow, with the certificate the app already
 // uses. An ad-hoc build would reset macOS permissions. Publishing stays a decision.
@@ -145,18 +150,28 @@ export function clusterFindings(entries, { now = Date.now(), repeat = FINDING_RE
   }))
 }
 
-export function repairPlan(finding, { professionals = 0, fallback = false } = {}) {
+export function repairPlan(finding, { professionals = 0, leads = 0, fallback = false } = {}) {
   if (finding?.kind === 'route') return { action: fallback ? 'fallback' : 'ask', reason: 'quota' }
   if (finding?.kind === 'turn') return { action: 'clear-turn' }
   if (finding?.kind === 'side') return { action: 'shrink' }
-  if (professionals > 0) return { action: 'dispatch' }
+  if (professionals > 0 && leads > 0) return { action: 'dispatch' }
+  if (professionals > 0) return { action: 'need-lead' }
   return { action: 'issue' }
 }
 
-// The first Main Bot is the person's entry. A later one directs the work.
-export function directingBotId(mainBotIds) {
-  const ids = (Array.isArray(mainBotIds) ? mainBotIds : []).filter(id => typeof id === 'string' && id !== '')
-  return ids.length > 1 ? ids[1] : ids[0]
+// mainBotIds[0] is Anbot, the person's only entry. Later ids are 负责人.
+export function anbotOf(state) {
+  const ids = (Array.isArray(state?.mainBotIds) ? state.mainBotIds : []).filter(id => typeof id === 'string' && id !== '')
+  return ids[0]
+}
+
+export function repairOwner(state) {
+  const ids = (Array.isArray(state?.mainBotIds) ? state.mainBotIds : []).filter(id => typeof id === 'string' && id !== '')
+  const leads = ids.slice(1).map(id => {
+    const bot = state?.bots?.[id]
+    return bot && typeof bot === 'object' ? { ...bot, id: bot.id ?? id } : undefined
+  }).filter(Boolean)
+  return leads.find(bot => REPAIR_OWNER.test(`${bot.name ?? ''} ${bot.role ?? ''}`)) ?? leads[0]
 }
 
 export function professionalForRepair(bots) {
@@ -164,14 +179,24 @@ export function professionalForRepair(bots) {
   return list.find(bot => ENGINEERING.test(`${bot.name ?? ''} ${bot.role ?? ''}`)) ?? list[0]
 }
 
-export function dispatchText(finding, bot) {
-  const who = bot ? `${bot.name} (${bot.id})` : 'a professional Bot'
+export function dispatchText(finding, owner, professional) {
+  const who = professional ? `${professional.name} (${professional.id})` : 'a professional Bot'
+  const lead = owner ? `${owner.name} (${owner.id})` : 'the 负责人 for this domain'
   return [
     '[Self-repair]',
-    'This problem has repeated. Do not edit files, run commands, or write the code yourself.',
-    `delegate_work it to ${who}. The goal is a pull request in ${SIGNED_UPDATE.repository} with tests. Accept the result only after those tests have run.`,
-    'Tell the user one short sentence in plain Chinese when you dispatch it, and one short sentence when you accept it.',
-    'Do not publish a release and do not tag. A signed install on this Mac uses the Release workflow_dispatch with dry_run true and the existing Anbot macOS Code Signing certificate. An ad-hoc build is not allowed. Ask the user before starting that workflow.',
+    'This problem has repeated. You do not edit files, run commands, or write the code yourself, and you do not tell the user yet.',
+    `Hand it to ${lead}. They delegate_work it to ${who}. The goal is a pull request in ${SIGNED_UPDATE.repository} with tests. They accept the result only after those tests have run, and they report that result back to you. They do not tell the user.`,
+    'When that report is back, tell the user one short sentence in plain Chinese, and only the result.',
+    'Do not publish a release and do not tag. A signed install on this Mac uses the Release workflow_dispatch with dry_run true and the existing Anbot macOS Code Signing certificate. An ad-hoc build is not allowed. Ask the user before starting that workflow, and before a public issue or a saved-model change.',
+    `Finding (${finding?.count ?? 0}): ${finding?.text ?? ''}`,
+  ].join('\n')
+}
+
+export function needLeadText(finding) {
+  return [
+    '[Self-repair]',
+    'This problem has repeated and there is no 负责人 to take it. You do not fix the code yourself.',
+    'Tell the user one short sentence in plain Chinese that it is waiting for a 负责人.',
     `Finding (${finding?.count ?? 0}): ${finding?.text ?? ''}`,
   ].join('\n')
 }
@@ -186,13 +211,26 @@ export function issueText(finding) {
   ].join('\n')
 }
 
-export function quotaContinueText(from, to, until) {
+export function quotaContinueText(from, to, until, { tellUser = false } = {}) {
   const day = new Date(until).toISOString().slice(0, 10)
-  return `[Self-repair · route]\n${from} is out of quota until ${day}, so this chat continues on ${to}. The saved model is unchanged. Tell the user one short sentence in plain Chinese, then answer their last request.`
+  const base = `[Self-repair · route]\n${from} is out of quota until ${day}, so this chat continues on ${to}. The saved model is unchanged.`
+  return tellUser
+    ? `${base} Tell the user one short sentence in plain Chinese, then answer their last request.`
+    : `${base} Continue the last request. Do not tell the user. Anbot reports the route change.`
 }
 
-export function stuckClearedText() {
-  return '[Self-repair · turn]\nA turn was still marked in flight after it had stopped. It is cleared. Tell the user one short sentence in plain Chinese. Do not start new work.'
+export function anbotRouteNotice(from, to, until, botName) {
+  const day = new Date(until).toISOString().slice(0, 10)
+  return `[Self-repair · route]\n${botName ?? 'A Bot'} was on ${from}, which is out of quota until ${day}. That chat continues on ${to}. The saved model is unchanged. Tell the user one short sentence in plain Chinese, and only that. Do not change the saved model.`
+}
+
+export function stuckClearedText({ tellUser = false } = {}) {
+  const base = '[Self-repair · turn]\nA turn was still marked in flight after it had stopped. It is cleared. Do not start new work.'
+  return tellUser ? `${base} Tell the user one short sentence in plain Chinese.` : `${base} Do not tell the user.`
+}
+
+export function anbotStuckNotice(botName) {
+  return `[Self-repair · turn]\n${botName ?? 'A Bot'} had a turn still marked in flight after it had stopped. The mark is cleared. Tell the user one short sentence in plain Chinese, and only that.`
 }
 
 export function stuckReason(entry, { now = Date.now(), running = false, quietMs = STUCK_QUIET_MS } = {}) {
@@ -227,6 +265,33 @@ function seenOf(state) {
   if (state.selfRepair === null || typeof state.selfRepair !== 'object' || Array.isArray(state.selfRepair)) state.selfRepair = { seen: {} }
   if (state.selfRepair.seen === null || typeof state.selfRepair.seen !== 'object' || Array.isArray(state.selfRepair.seen)) state.selfRepair.seen = {}
   return state.selfRepair.seen
+}
+
+function noticesOf(state) {
+  seenOf(state)
+  if (!Array.isArray(state.selfRepair.pendingNotices)) state.selfRepair.pendingNotices = []
+  return state.selfRepair.pendingNotices
+}
+
+// A user-facing sentence goes to Anbot's chat. A 负责人 or a professional Bot
+// keeps working in its own chat and does not get that sentence.
+async function tellAnbot(rt, text, { queue = false } = {}) {
+  const id = anbotOf(rt.state)
+  if (typeof id !== 'string') return false
+  const sessionId = rt.chatOf?.(id)
+  if (typeof sessionId !== 'string') return false
+  const agent = rt.agentOf?.(sessionId) ?? await rt.resolveAgent?.(sessionId).catch(() => undefined)
+  if (agent?.status === 'running' || typeof agent?.followup !== 'function') {
+    if (queue) {
+      const notices = noticesOf(rt.state)
+      notices.push(text)
+      if (notices.length > 8) notices.splice(0, notices.length - 8)
+    }
+    return false
+  }
+  try { agent.followup(relay(text, 'self-repair')) } catch { return false }
+  await rt.ctx?.sessions?.flush?.(agent.session)
+  return true
 }
 
 export async function continueAfterQuota(rt, { sessionId, failure, provider, model, now = Date.now() } = {}) {
@@ -265,8 +330,10 @@ async function switchAndContinue(rt, plan) {
       rt.warn?.('ds-bot: the Session did not move off the exhausted route: %s', error?.message ?? error)
     }
   }
-  agent.followup(relay(quotaContinueText(plan.held, plan.fallback, plan.until), 'continue'))
+  const tellUser = anbotOf(rt.state) === plan.botId
+  agent.followup(relay(quotaContinueText(plan.held, plan.fallback, plan.until, { tellUser }), 'continue'))
   await rt.ctx.sessions?.flush?.(agent.session)
+  if (!tellUser) await tellAnbot(rt, anbotRouteNotice(plan.held, plan.fallback, plan.until, bot?.name), { queue: true })
   return true
 }
 
@@ -349,29 +416,37 @@ export function install(rt) {
           level: 'warn', source: 'turn', code: 'STUCK_TURN', bot: bot?.name, sessionId,
           text: 'A turn was still marked in flight after the Bot was idle, so the mark was cleared.',
         })
-        if (reason === 'idle' && bot !== undefined && rt.isProfessionalBot?.(bot.id) !== true) {
-          const idleAgent = agent ?? await rt.resolveAgent?.(sessionId).catch(() => undefined)
-          if (idleAgent?.status !== 'running' && typeof idleAgent?.followup === 'function') {
-            try { idleAgent.followup(relay(stuckClearedText(), 'continue')) } catch { /* a missed notice is not the turn */ }
+        if (reason === 'idle' && bot !== undefined) {
+          const tellUser = anbotOf(state) === bot.id
+          if (rt.isProfessionalBot?.(bot.id) !== true) {
+            const idleAgent = agent ?? await rt.resolveAgent?.(sessionId).catch(() => undefined)
+            if (idleAgent?.status !== 'running' && typeof idleAgent?.followup === 'function') {
+              try { idleAgent.followup(relay(stuckClearedText({ tellUser }), 'continue')) } catch { /* a missed notice is not the turn */ }
+            }
           }
+          if (!tellUser) await tellAnbot(rt, anbotStuckNotice(bot.name), { queue: true })
         }
       }
+    }
+    const pending = noticesOf(state)
+    let dirty = false
+    if (pending.length > 0 && await tellAnbot(rt, pending[0]) === true) {
+      pending.shift()
+      dirty = true
     }
     const entries = typeof rt.diagnostics?.entries === 'function' ? await rt.diagnostics.entries().catch(() => []) : []
     const professionals = Object.values(state.bots ?? {}).filter(bot => rt.isProfessionalBot?.(bot?.id) === true)
     const repairBot = professionalForRepair(professionals.map(bot => ({ ...bot, tier: 'professional' })))
+    const owner = repairOwner(state)
     const seen = seenOf(state)
-    let dirty = false
     for (const finding of clusterFindings(entries, { now })) {
-      const plan = repairPlan(finding, { professionals: professionals.length, fallback: true })
-      if (plan.action !== 'dispatch' && plan.action !== 'issue') continue
+      const plan = repairPlan(finding, { professionals: professionals.length, leads: owner === undefined ? 0 : 1, fallback: true })
+      if (plan.action !== 'dispatch' && plan.action !== 'issue' && plan.action !== 'need-lead') continue
       if ((seen[finding.key] ?? 0) >= finding.count) continue
-      const director = rt.botOf?.(directingBotId(state.mainBotIds))
-      const sessionId = director === undefined ? undefined : rt.chatOf?.(director.id)
-      const agent = typeof sessionId === 'string' ? await rt.resolveAgent?.(sessionId).catch(() => undefined) : undefined
-      if (agent?.status === 'running' || typeof agent?.followup !== 'function') continue
-      const text = plan.action === 'dispatch' ? dispatchText(finding, repairBot) : issueText(finding)
-      try { agent.followup(relay(text, 'self-repair')) } catch { continue }
+      const text = plan.action === 'dispatch'
+        ? dispatchText(finding, owner, repairBot)
+        : plan.action === 'need-lead' ? needLeadText(finding) : issueText(finding)
+      if (await tellAnbot(rt, text) !== true) continue
       seen[finding.key] = finding.count
       dirty = true
     }

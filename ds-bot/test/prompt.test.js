@@ -250,6 +250,11 @@ test('Anbot tells the user only the result, and a 负责人 reports back to Anbo
   assert.doesNotMatch(anbotText, /by default you are not driven by the user/)
   assert.match(leadText, /You answer to Anbot/)
   assert.match(leadText, /report back to Anbot/)
+  assert.match(leadText, /When Anbot hands you a \[Self-repair\] job/)
+  assert.match(leadText, /you do not tell the user/)
+  assert.match(anbotText, /Hand it to the named 负责人/)
+  assert.match(anbotText, /编制官 when that Bot leads this domain/)
+  assert.match(anbotText, /only the result/)
 })
 
 test('ordinary Bot prompts never direct calls to team-admin tools', (t) => {

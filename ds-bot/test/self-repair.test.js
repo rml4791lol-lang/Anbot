@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  SIGNED_UPDATE, clusterFindings, complaintKind, continueAfterQuota, directingBotId, dispatchText,
-  fitSideRequest, isQuotaFailure, issueText, pickFallbackRoute, professionalForRepair, quotaResetAt,
+  SIGNED_UPDATE, anbotOf, clusterFindings, complaintKind, continueAfterQuota, dispatchText,
+  fitSideRequest, isQuotaFailure, issueText, pickFallbackRoute, professionalForRepair, quotaResetAt, repairOwner,
   releaseStuckEntry, repairPlan, routeIsHeld, stuckReason,
 } from '../src/host/self-repair.js'
 import { install } from '../src/host/self-repair.js'
@@ -66,15 +66,26 @@ test('repeated failures become a dispatch, and a team with no professional Bot p
   const code = findings.find(finding => finding.kind === 'code')
   assert.equal(quota.count, 2)
   assert.deepEqual(repairPlan(quota, { professionals: 1, fallback: true }), { action: 'fallback', reason: 'quota' })
-  assert.equal(repairPlan(code, { professionals: 1 }).action, 'dispatch')
-  assert.equal(repairPlan(code, { professionals: 0 }).action, 'issue')
+  assert.equal(repairPlan(code, { professionals: 1, leads: 1 }).action, 'dispatch')
+  assert.equal(repairPlan(code, { professionals: 1, leads: 0 }).action, 'need-lead')
+  assert.equal(repairPlan(code, { professionals: 0, leads: 1 }).action, 'issue')
   assert.equal(complaintKind('这个面板关不掉'), 'code')
   assert.equal(complaintKind('hello'), undefined)
 })
 
-test('the directing Main Bot hands code work to an engineering Bot and does not publish', () => {
-  assert.equal(directingBotId(['anbot', 'lead']), 'lead')
-  assert.equal(directingBotId(['anbot']), 'anbot')
+test('Anbot hands code work to 编制官, and 编制官 does not tell the user', () => {
+  const state = {
+    mainBotIds: ['anbot', 'other', 'clerk'],
+    bots: {
+      anbot: { id: 'anbot', name: 'Anbot' },
+      other: { id: 'other', name: '行业', role: '负责人' },
+      clerk: { id: 'clerk', name: '编制官', role: '编制' },
+    },
+  }
+  assert.equal(anbotOf(state), 'anbot')
+  assert.equal(repairOwner(state).id, 'clerk')
+  assert.equal(repairOwner({ mainBotIds: ['anbot', 'other'], bots: state.bots }).id, 'other')
+  assert.equal(repairOwner({ mainBotIds: ['anbot'], bots: state.bots }), undefined)
   const engineer = professionalForRepair([
     { id: 'writer', name: 'Writer', tier: 'professional', role: '文案' },
     { id: 'eng', name: '工程师', tier: 'professional', role: '工程' },
@@ -82,9 +93,12 @@ test('the directing Main Bot hands code work to an engineering Bot and does not 
   ])
   assert.equal(engineer.id, 'eng')
   const finding = { count: 2, text: 'the review could not be closed' }
-  const text = dispatchText(finding, engineer)
-  assert.match(text, /Do not edit files/)
+  const text = dispatchText(finding, state.bots.clerk, engineer)
+  assert.match(text, /do not edit files/i)
+  assert.match(text, /Hand it to 编制官 \(clerk\)/)
   assert.match(text, /delegate_work it to 工程师 \(eng\)/)
+  assert.match(text, /They do not tell the user/)
+  assert.match(text, /When that report is back/)
   assert.match(text, /rml4791lol-lang\/Anbot/)
   assert.match(text, /plain Chinese/)
   assert.match(text, /dry_run true/)
@@ -190,4 +204,96 @@ test('the quota listener waits until the turn ends, then continues on the fallba
   assert.equal(followed.length, 1)
   assert.match(followed[0].content[0].text, /plain Chinese/)
   assert.match(followed[0].content[0].text, /relay\/deepseek-v4.1-flash/)
+})
+
+test('a repeated code problem wakes Anbot, who hands it to 编制官', async () => {
+  const followed = []
+  const now = Date.now()
+  const state = {
+    prefs: {},
+    mainBotIds: ['anbot', 'clerk'],
+    bots: {
+      anbot: { id: 'anbot', name: 'Anbot', sessionId: 'anbot-chat' },
+      clerk: { id: 'clerk', name: '编制官', role: '编制', sessionId: 'clerk-chat' },
+      eng: { id: 'eng', name: '工程师', role: '工程', sessionId: 'eng-chat' },
+    },
+  }
+  const agents = {
+    'anbot-chat': { status: 'idle', followup: message => followed.push({ who: 'anbot', message }) },
+    'clerk-chat': { status: 'idle', followup: message => followed.push({ who: 'clerk', message }) },
+  }
+  const rt = {
+    ctx: { on() {}, effect() {} },
+    state,
+    live: new Map(),
+    selfOf: id => id,
+    botOf: id => state.bots[id],
+    chatOf: id => state.bots[id]?.sessionId,
+    isBotSession: () => true,
+    isProfessionalBot: id => id === 'eng',
+    resolveAgent: async id => agents[id],
+    noteFailure: () => {},
+    diagnostics: { entries: async () => [
+      { time: now - 1000, level: 'warn', source: 'user', code: 'COMPLAINT', text: '右边关不掉' },
+      { time: now - 100, level: 'warn', source: 'user', code: 'COMPLAINT', text: '面板关不上' },
+    ] },
+    readOnly: () => undefined,
+    save: async () => {},
+  }
+  install(rt)
+  await rt.selfRepairTick()
+  assert.deepEqual(followed.map(item => item.who), ['anbot'])
+  const text = followed[0].message.content[0].text
+  assert.match(text, /编制官 \(clerk\)/)
+  assert.match(text, /do not tell the user yet/i)
+  assert.match(text, /工程师 \(eng\)/)
+  await rt.selfRepairTick()
+  assert.equal(followed.length, 1)
+})
+
+test('a quota failure on another Bot continues there and the user sentence goes to Anbot', async () => {
+  const followed = []
+  const writer = {
+    id: 'writer-chat', status: 'idle', session: { id: 'writer-chat' },
+    model: { current: () => ({ provider: 'glm', model: 'glm-4.6' }), select: () => {} },
+    followup: message => followed.push({ who: 'writer', text: message.content[0].text }),
+  }
+  const anbot = {
+    id: 'anbot-chat', status: 'idle', session: { id: 'anbot-chat' },
+    followup: message => followed.push({ who: 'anbot', text: message.content[0].text }),
+  }
+  const handlers = {}
+  const state = {
+    prefs: {},
+    mainBotIds: ['anbot'],
+    bots: {
+      anbot: { id: 'anbot', name: 'Anbot', sessionId: 'anbot-chat' },
+      writer: { id: 'writer', name: '工程师', model: 'glm/glm-4.6', sessionId: 'writer-chat' },
+    },
+  }
+  const rt = {
+    ctx: { on: (name, fn) => { handlers[name] = fn }, effect() {}, sessions: { flush: async () => {} } },
+    state,
+    selfOf: id => id === 'writer-chat' ? 'writer' : 'anbot',
+    botOf: id => state.bots[id],
+    chatOf: id => state.bots[id]?.sessionId,
+    isBotSession: () => true,
+    isProfessionalBot: id => id === 'writer',
+    catalog: async () => CATALOG,
+    agentOf: id => id === 'writer-chat' ? writer : id === 'anbot-chat' ? anbot : undefined,
+    noteFailure: () => {},
+    save: async () => {},
+  }
+  install(rt)
+  const failure = { status: 429, code: 'QUOTA', message: 'weekly quota resets 2026-12-14' }
+  await handlers['agent/request-error']({ agent: writer, failure, provider: 'glm', model: 'glm-4.6', signal: { aborted: false } }, async () => undefined)
+  handlers['session/event']({ id: 'writer-chat' }, { type: 'turn/end', data: { reason: { kind: 'error' } } })
+  await new Promise(resolve => setImmediate(resolve))
+  const writerNote = followed.find(item => item.who === 'writer')
+  const anbotNote = followed.find(item => item.who === 'anbot')
+  assert.match(writerNote.text, /Do not tell the user/)
+  assert.match(writerNote.text, /relay\/deepseek-v4.1-flash/)
+  assert.match(anbotNote.text, /Tell the user one short sentence in plain Chinese/)
+  assert.match(anbotNote.text, /工程师/)
+  assert.equal(state.bots.writer.model, 'glm/glm-4.6')
 })
