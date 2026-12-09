@@ -608,13 +608,17 @@ export function install(rt) {
           await rt.load()
           return ok(await rt.matterOptions())
         }
+        case 'matter-complete': {
+          await rt.load()
+          return ok(await rt.completeMatterSession(body))
+        }
         case 'matter-create': {
           await rt.load()
           return ok(await rt.createMatter(body))
         }
         case 'matters': {
           await rt.load()
-          return ok(await rt.mattersView())
+          return ok(await rt.mattersView(body))
         }
         case 'exchange-text': {
           await rt.load()

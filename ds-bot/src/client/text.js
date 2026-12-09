@@ -313,6 +313,13 @@ export function stripInternalText(text) {
       return !INTERNAL_TEXT.test(trimmed) && !INTERNAL_LINE.test(trimmed) && !/^收到[：:]\s*$/u.test(trimmed)
     })
     .join('\n')
+    // Shell plumbing and PR numbers the person does not need in the middle chat (t219).
+    .replace(/`stat[^`]*`\s*直接取的字节值，未换算，exit\s*\d+。?/g, '字节数已取好。')
+    .replace(/stat -f "%z"[^。\n]*exit\s*\d+。?/g, '字节数已取好。')
+    .replace(/PR\s*#(\d+)/g, '第$1号合并请求')
+    .replace(/\bexit\s*(?:code[=:]?\s*)?\d+\b/gi, '')
+    .replace(/[，,]\s*未换算/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
     .trim()
 }
 export const currentPart = bot => bot.sessionId ?? bot.id

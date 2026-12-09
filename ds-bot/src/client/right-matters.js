@@ -16,6 +16,18 @@ export function isChiefSession(roster, sessionId) {
   return bot?.sessionId === sessionId
 }
 
+// A 负责人 (a Main Bot other than Chief) gets the same 我的事项 in its own right panel, to
+// arrange its professional Bots by 事项 (t219). Professional Bots keep the guide.
+export function mattersOwnerOf(roster, sessionId) {
+  if (!roster || typeof sessionId !== 'string' || sessionId === '') return null
+  const ids = Array.isArray(roster.mainBotIds) && roster.mainBotIds.length > 0 ? roster.mainBotIds : [roster.mainBotId]
+  const matches = id => id !== undefined && id !== null && (sessionId === id || roster.byId?.[id]?.sessionId === sessionId)
+  for (let index = 0; index < ids.length; index += 1) {
+    if (matches(ids[index])) return { id: ids[index], chief: index === 0 }
+  }
+  return null
+}
+
 function GuideAgain({ actions }) {
   return h('div', { className: 'bt-right-guide', 'data-sidebar-right-guide': '' },
     h('button', { type: 'button', className: 'bt-right-guide-entry', onClick: () => actions?.openFiles?.() }, '工作区文件'),
@@ -24,13 +36,14 @@ function GuideAgain({ actions }) {
 
 export function RightMatters({ sessionId, useRoster, actions }) {
   const roster = (useRoster ?? (() => null))(value => value)
-  if (!isChiefSession(roster, sessionId)) return h(GuideAgain, { actions })
-  return h(MattersView, { roster, actions, place: 'right' })
+  const owner = mattersOwnerOf(roster, sessionId)
+  if (owner === null) return h(GuideAgain, { actions })
+  return h(MattersView, { roster, actions, place: 'right', ownerId: owner.id, chief: owner.chief })
 }
 
 export function RightMattersTitle({ sessionId, useRoster }) {
   const roster = (useRoster ?? (() => null))(value => value)
-  const label = isChiefSession(roster, sessionId) ? t('My matters') : '开始'
+  const label = mattersOwnerOf(roster, sessionId) !== null ? t('My matters') : '开始'
   return h('span', { className: 'bt-right-title' }, label)
 }
 

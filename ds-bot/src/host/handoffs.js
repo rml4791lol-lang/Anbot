@@ -42,6 +42,15 @@ const forHowLong = since => {
   return `for ${days} day${days === 1 ? '' : 's'}`
 }
 
+// The 事项 fields a 新建事项 (or a Bot) put on a hand-off, carried into its closed record.
+function matterFieldsOf(work) {
+  const out = {}
+  for (const key of ['goal', 'matterName', 'matterGoal', 'project', 'references']) {
+    if (work?.[key] !== undefined) out[key] = work[key]
+  }
+  return out
+}
+
 export function install(rt) {
   const { ctx, state } = rt
   const logTask = installTaskLog(rt)
@@ -443,6 +452,8 @@ export function install(rt) {
       ...(by ? { by } : {}),
       ...(reason ? { reason: reasonText } : {}),
       ...(work.intent === undefined ? {} : { intent: work.intent }),
+      // The 事项's own name, goal, projects and reference files stay with the closed ticket (t219).
+      ...matterFieldsOf(work),
       at: now,
       // Who dropped it and why stay with the closed ticket.
       report: { state: 'dropped', at: now, ...(by ? { by } : {}), ...(reason ? { reason: reasonText } : {}) },
@@ -681,6 +692,8 @@ export function install(rt) {
       // Kept so the work above can still read what this one executed after it closed.
       ...(typeof work.parent === 'string' ? { parent: work.parent } : {}),
       ...(work.intent === undefined ? {} : { intent: work.intent }),
+      // The 事项's own name, goal, projects and reference files stay with the closed ticket (t219).
+      ...matterFieldsOf(work),
       ...(work.goalTask === undefined ? {} : { goalTask: work.goalTask }),
       ...(verification?.state === 'verified' ? { verified: true } : {}),
       // What the attempt left stays with the closed ticket, so the task page can list

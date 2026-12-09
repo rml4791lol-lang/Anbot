@@ -27384,7 +27384,7 @@ function stripInternalText(text3) {
   return String(text3 ?? "").split("\n").filter((line) => {
     const trimmed2 = line.trim();
     return !INTERNAL_TEXT.test(trimmed2) && !INTERNAL_LINE.test(trimmed2) && !/^收到[：:]\s*$/u.test(trimmed2);
-  }).join("\n").trim();
+  }).join("\n").replace(/`stat[^`]*`\s*直接取的字节值，未换算，exit\s*\d+。?/g, "字节数已取好。").replace(/stat -f "%z"[^。\n]*exit\s*\d+。?/g, "字节数已取好。").replace(/PR\s*#(\d+)/g, "第$1号合并请求").replace(/\bexit\s*(?:code[=:]?\s*)?\d+\b/gi, "").replace(/[，,]\s*未换算/g, "").replace(/[ \t]{2,}/g, " ").trim();
 }
 var currentPart = (bot) => bot.sessionId ?? bot.id;
 function reminderPrompts(text3) {
@@ -28058,9 +28058,10 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     folders: () => call2("folders"),
     folderPick: () => call2("folder-pick"),
     folderList: (path3) => call2("folder-list", { path: path3 ?? "" }),
-    matters: () => call2("matters", {}),
+    matters: (viewer) => call2("matters", viewer ? { viewer } : {}),
     matterOptions: () => call2("matter-options", {}),
     matterCreate: (payload) => call2("matter-create", payload),
+    matterComplete: (id) => call2("matter-complete", { id }),
     setTeamWorkspace: (path3) => after(call2("team-workspace", { path: path3 })),
     deleteBot: (id) => after(call2("delete-bot", { id })),
     releasePrivate: (id) => after(call2("private-release", { id })),
@@ -70370,21 +70371,127 @@ function GroupHead({ label: label2, count: count3 }) {
     (0, import_react94.createElement)("span", { className: "bt-my-group-count" }, "· " + count3)
   );
 }
-function Card3({ title, sentence, at, done }) {
+function Card3({ title, sentence, at, done, sessions = [], running = 0, roster, actions, onReload }) {
   return (0, import_react94.createElement)(
     "article",
     { className: "bt-my-card", "data-done": done ? "true" : void 0 },
     title ? (0, import_react94.createElement)(
       "div",
-      { className: "bt-my-card-title" },
-      done ? (0, import_react94.createElement)("span", { className: "bt-my-check", "aria-hidden": true }, "✓") : null,
-      (0, import_react94.createElement)("span", null, title)
+      { className: "bt-my-card-head" },
+      (0, import_react94.createElement)(
+        "div",
+        { className: "bt-my-card-title" },
+        done ? (0, import_react94.createElement)("span", { className: "bt-my-check", "aria-hidden": true }, "✓") : null,
+        (0, import_react94.createElement)("span", null, title)
+      ),
+      (0, import_react94.createElement)(
+        "div",
+        { className: "bt-my-card-meta" },
+        !done && running > 0 ? (0, import_react94.createElement)("span", { className: "bt-my-run" }, (0, import_react94.createElement)("span", { className: "bt-my-spin", "aria-hidden": true }), running + " 运行中") : null,
+        at ? (0, import_react94.createElement)("span", { className: "bt-my-card-ago" }, relativeShort(at)) : null
+      )
     ) : null,
+    sentence ? (0, import_react94.createElement)("p", { className: "bt-my-card-say" }, sentence) : null,
+    !done && sessions.length > 0 ? (0, import_react94.createElement)(
+      "div",
+      { className: "bt-my-sessions" },
+      sessions.map((session) => (0, import_react94.createElement)(SessionRow, { key: session.id, session, roster, actions, onReload }))
+    ) : null
+  );
+}
+function SessionRow({ session, roster, actions, onReload }) {
+  const [menu, setMenu] = (0, import_react94.useState)(false);
+  const bot = roster?.byId?.[session.botId];
+  const open = () => {
+    if (session.botId) actions?.openSession?.(session.botId);
+    else if (session.id) actions?.openExchange?.(session.botId, session.botId);
+  };
+  const locate = (event) => {
+    event.stopPropagation();
+    open();
+  };
+  const markDone = async (event) => {
+    event.stopPropagation();
+    setMenu(false);
+    await actions?.matterComplete?.(session.id);
+    onReload?.();
+  };
+  const cancel = async (event) => {
+    event.stopPropagation();
+    setMenu(false);
+    await actions?.cancelWork?.(session.id, "在「我的事项」里取消");
+    onReload?.();
+  };
+  const addToComposer = (event) => {
+    event.stopPropagation();
+    setMenu(false);
+    const target = session.botId || roster?.mainBotId;
+    if (target) {
+      actions?.openSession?.(target);
+      actions?.quote?.(target, "事项会话「" + session.name + "」");
+    }
+  };
+  const copyId = async (event) => {
+    event.stopPropagation();
+    setMenu(false);
+    try {
+      await navigator.clipboard.writeText(session.id);
+    } catch {
+    }
+  };
+  return (0, import_react94.createElement)(
+    "div",
+    {
+      className: "bt-my-session",
+      role: "button",
+      tabIndex: 0,
+      onClick: open,
+      onKeyDown: (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open();
+        }
+      }
+    },
+    bot ? (0, import_react94.createElement)(BotAvatar, { bot, size: 28, badge: false }) : (0, import_react94.createElement)("span", { className: "bt-my-session-mark", "aria-hidden": true }, "↩"),
+    (0, import_react94.createElement)(
+      "span",
+      { className: "bt-my-session-body" },
+      (0, import_react94.createElement)("span", { className: "bt-my-session-name" }, session.name),
+      (0, import_react94.createElement)("span", { className: "bt-my-session-state" }, session.state)
+    ),
+    (0, import_react94.createElement)(
+      "button",
+      { type: "button", className: "bt-my-session-act", title: "在对话中定位", "aria-label": "在对话中定位", onClick: locate },
+      (0, import_react94.createElement)(
+        "svg",
+        { width: 14, height: 14, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
+        (0, import_react94.createElement)("circle", { cx: 8, cy: 8, r: 3.2, stroke: "currentColor", strokeWidth: 1.4 }),
+        (0, import_react94.createElement)("path", { d: "M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round" })
+      )
+    ),
     (0, import_react94.createElement)(
       "div",
-      { className: "bt-my-card-line" },
-      (0, import_react94.createElement)("p", { className: "bt-my-card-say" }, sentence),
-      at ? (0, import_react94.createElement)("span", { className: "bt-my-card-ago" }, relativeShort(at)) : null
+      { className: "bt-my-session-more" },
+      (0, import_react94.createElement)("button", {
+        type: "button",
+        className: "bt-my-session-act",
+        title: "任务操作",
+        "aria-label": "任务操作",
+        "aria-expanded": menu,
+        onClick: (event) => {
+          event.stopPropagation();
+          setMenu((value) => !value);
+        }
+      }, "…"),
+      menu ? (0, import_react94.createElement)(
+        "div",
+        { className: "bt-my-session-menu", role: "menu", onClick: (event) => event.stopPropagation() },
+        (0, import_react94.createElement)("button", { type: "button", role: "menuitem", onClick: markDone }, "标记完成"),
+        (0, import_react94.createElement)("button", { type: "button", role: "menuitem", onClick: cancel }, "取消任务"),
+        (0, import_react94.createElement)("button", { type: "button", role: "menuitem", onClick: addToComposer }, "添加到对话框"),
+        (0, import_react94.createElement)("button", { type: "button", role: "menuitem", onClick: copyId }, "复制会话 ID")
+      ) : null
     )
   );
 }
@@ -70417,7 +70524,7 @@ function Folded({ label: label2, count: count3, children }) {
     open ? children : null
   );
 }
-function MattersView({ roster, actions, onModules, place: place2 = "page" }) {
+function MattersView({ roster, actions, onModules, place: place2 = "page", ownerId = "", chief = true }) {
   const [data, setData] = (0, import_react94.useState)(null);
   const [query, setQuery] = (0, import_react94.useState)("");
   const [searching, setSearching] = (0, import_react94.useState)(false);
@@ -70428,7 +70535,7 @@ function MattersView({ roster, actions, onModules, place: place2 = "page" }) {
   const revision = roster?.revision;
   (0, import_react94.useEffect)(() => {
     let stop = false;
-    const load = () => Promise.resolve(actions?.matters?.()).then((value) => {
+    const load = () => Promise.resolve(actions?.matters?.(ownerId)).then((value) => {
       if (!stop && value) setData(value);
     }).catch(() => {
       if (!stop) setData((value) => value ?? { cards: [], files: [], problems: [] });
@@ -70439,7 +70546,7 @@ function MattersView({ roster, actions, onModules, place: place2 = "page" }) {
       stop = true;
       if (timer !== null) globalThis.clearInterval(timer);
     };
-  }, [revision, tick]);
+  }, [revision, tick, ownerId]);
   const q = query.trim().toLowerCase();
   const hit = (...parts) => q === "" || parts.some((part) => String(part ?? "").toLowerCase().includes(q));
   const cards = (data?.cards ?? []).filter((card2) => hit(card2.title, card2.sentence));
@@ -70493,15 +70600,31 @@ function MattersView({ roster, actions, onModules, place: place2 = "page" }) {
     active.length === 0 ? (0, import_react94.createElement)(
       "section",
       { className: "bt-my-group" },
+      (0, import_react94.createElement)("div", { className: "bt-my-section" }, "进行中"),
       (0, import_react94.createElement)(GroupHead, { label: "Anbot 项目", count: 0 }),
       (0, import_react94.createElement)("p", { className: "bt-my-quiet" }, "暂无动态")
-    ) : projectGroups(active).map(([project3, list3]) => (0, import_react94.createElement)(
+    ) : (0, import_react94.createElement)(
       "section",
-      { key: project3, className: "bt-my-group" },
-      (0, import_react94.createElement)(GroupHead, { label: project3, count: list3.length }),
-      list3.map((card2) => (0, import_react94.createElement)(Card3, { key: card2.id, title: card2.title, sentence: card2.sentence, at: card2.at }))
-    )),
-    creating ? (0, import_react94.createElement)(NewMatterForm, { actions, onClose: () => setCreating(false), onCreated: () => {
+      { className: "bt-my-group" },
+      (0, import_react94.createElement)("div", { className: "bt-my-section" }, "进行中"),
+      projectGroups(active).map(([project3, list3]) => (0, import_react94.createElement)(
+        "div",
+        { key: project3, className: "bt-my-project" },
+        (0, import_react94.createElement)(GroupHead, { label: project3, count: list3.length }),
+        list3.map((card2) => (0, import_react94.createElement)(Card3, {
+          key: card2.id,
+          title: card2.title,
+          sentence: card2.sentence,
+          at: card2.at,
+          sessions: card2.sessions,
+          running: card2.running,
+          roster,
+          actions,
+          onReload: reload
+        }))
+      ))
+    ),
+    creating ? (0, import_react94.createElement)(NewMatterForm, { actions, ownerId, chief, onClose: () => setCreating(false), onCreated: () => {
       setCreating(false);
       reload();
     } }) : null,
@@ -70519,7 +70642,7 @@ function MattersView({ roster, actions, onModules, place: place2 = "page" }) {
     ended.length === 0 ? null : (0, import_react94.createElement)(
       Folded,
       { label: "已结束", count: ended.length },
-      (0, import_react94.createElement)("div", { className: "bt-my-cards" }, ended.map((card2) => (0, import_react94.createElement)(Card3, { key: card2.id, title: card2.title, sentence: card2.sentence, at: card2.at, done: true })))
+      (0, import_react94.createElement)("div", { className: "bt-my-cards" }, ended.map((card2) => (0, import_react94.createElement)(Card3, { key: card2.id, title: card2.title, sentence: card2.sentence, at: card2.at, done: true, roster, actions })))
     ),
     problems.length === 0 ? null : (0, import_react94.createElement)(
       "section",
@@ -70559,7 +70682,7 @@ function readBase64(file) {
     reader.readAsDataURL(file);
   });
 }
-function NewMatterForm({ actions, onClose, onCreated }) {
+function NewMatterForm({ actions, onClose, onCreated, ownerId = "", chief = true }) {
   const [name, setName] = (0, import_react94.useState)("");
   const [goal, setGoal] = (0, import_react94.useState)("");
   const [projects2, setProjects] = (0, import_react94.useState)([]);
@@ -70575,7 +70698,8 @@ function NewMatterForm({ actions, onClose, onCreated }) {
     Promise.resolve(actions?.matterOptions?.()).then((value) => {
       if (!live || !value) return;
       setKnown(value.projects ?? []);
-      const list3 = [...value.leads ?? []];
+      const pros = (value.pros ?? []).filter((bot) => chief || (bot.managers ?? []).includes(ownerId));
+      const list3 = chief ? [...value.leads ?? []] : pros;
       setAssignees(list3);
       if (list3[0]) setTo(list3[0].id);
     }).catch(() => {
@@ -70583,7 +70707,7 @@ function NewMatterForm({ actions, onClose, onCreated }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [ownerId, chief]);
   const addFiles = (list3) => setFiles((current2) => [...current2, ...[...list3].filter((file) => !current2.some((item) => item.name === file.name))]);
   const addFolder = async () => {
     try {
@@ -70601,7 +70725,7 @@ function NewMatterForm({ actions, onClose, onCreated }) {
     }
     setBusy(true);
     try {
-      const payload = { name: name.trim(), goal: goal.trim(), projects: projects2, to, files: [] };
+      const payload = { name: name.trim(), goal: goal.trim(), projects: projects2, to, from: ownerId, files: [] };
       for (const file of files) payload.files.push({ name: file.name, base64: await readBase64(file) });
       const result = await actions?.matterCreate?.(payload);
       if (result && result.ok === false) {
@@ -70640,22 +70764,40 @@ function NewMatterForm({ actions, onClose, onCreated }) {
         { className: "bt-nm-input", value: to, onChange: (e) => setTo(e.target.value) },
         assignees.map((bot) => (0, import_react94.createElement)("option", { key: bot.id, value: bot.id }, bot.name))
       ) : null,
-      (0, import_react94.createElement)("label", { className: "bt-nm-label" }, "关联项目", (0, import_react94.createElement)("span", { className: "bt-nm-opt" }, "（选填，可多选）")),
       (0, import_react94.createElement)(
         "div",
-        { className: "bt-nm-chips" },
-        [.../* @__PURE__ */ new Set([...known, ...projects2])].map((project3) => (0, import_react94.createElement)("button", {
-          key: project3,
-          type: "button",
-          className: "bt-nm-chip",
-          "aria-pressed": projects2.includes(project3),
-          onClick: () => setProjects((value) => value.includes(project3) ? value.filter((item) => item !== project3) : [...value, project3])
-        }, project3)),
-        (0, import_react94.createElement)("button", { type: "button", className: "bt-nm-chip bt-nm-add", onClick: addFolder }, "+ 添加文件夹")
+        { className: "bt-nm-row" },
+        (0, import_react94.createElement)("label", { className: "bt-nm-label" }, "关联项目", (0, import_react94.createElement)("span", { className: "bt-nm-opt" }, "（选填）")),
+        (0, import_react94.createElement)("button", { type: "button", className: "bt-nm-link", onClick: addFolder }, "添加文件夹")
+      ),
+      (0, import_react94.createElement)(
+        "details",
+        { className: "bt-nm-picker" },
+        (0, import_react94.createElement)(
+          "summary",
+          { className: "bt-nm-input bt-nm-pick", "data-empty": projects2.length === 0 ? "true" : void 0 },
+          (0, import_react94.createElement)("span", null, projects2.length === 0 ? "选择项目，可多选" : projects2.join("、")),
+          (0, import_react94.createElement)("span", { className: "bt-nm-chev", "aria-hidden": true }, "⌄")
+        ),
+        (0, import_react94.createElement)(
+          "div",
+          { className: "bt-nm-options" },
+          [.../* @__PURE__ */ new Set([...known, ...projects2])].length === 0 ? (0, import_react94.createElement)("span", { className: "bt-nm-none" }, "还没有项目，点「添加文件夹」选一个") : null,
+          [.../* @__PURE__ */ new Set([...known, ...projects2])].map((project3) => (0, import_react94.createElement)(
+            "label",
+            { key: project3, className: "bt-nm-option" },
+            (0, import_react94.createElement)("input", {
+              type: "checkbox",
+              checked: projects2.includes(project3),
+              onChange: () => setProjects((value) => value.includes(project3) ? value.filter((item) => item !== project3) : [...value, project3])
+            }),
+            (0, import_react94.createElement)("span", null, project3)
+          ))
+        )
       ),
       (0, import_react94.createElement)("label", { className: "bt-nm-label" }, "参考资料", (0, import_react94.createElement)("span", { className: "bt-nm-opt" }, "（选填）")),
       (0, import_react94.createElement)(
-        "label",
+        "div",
         {
           className: "bt-nm-drop",
           "data-over": over2 ? "true" : void 0,
@@ -70670,14 +70812,18 @@ function NewMatterForm({ actions, onClose, onCreated }) {
             addFiles(e.dataTransfer.files);
           }
         },
-        (0, import_react94.createElement)("input", { type: "file", multiple: true, style: { display: "none" }, onChange: (e) => addFiles(e.target.files) }),
-        files.length === 0 ? "拖入文件，创建后复制到事项的参考资料文件夹" : files.map((file) => file.name).join("、")
+        (0, import_react94.createElement)("span", { className: "bt-nm-drop-text" }, files.length === 0 ? "拖入文件，创建后复制到事项的参考资料文件夹" : files.map((file) => file.name).join("、")),
+        (0, import_react94.createElement)(
+          "label",
+          { className: "bt-nm-choose" },
+          (0, import_react94.createElement)("input", { type: "file", multiple: true, style: { display: "none" }, onChange: (e) => addFiles(e.target.files) }),
+          "选择文件"
+        )
       ),
       error ? (0, import_react94.createElement)("p", { className: "bt-nm-error", role: "alert" }, error) : null,
       (0, import_react94.createElement)(
         "footer",
         { className: "bt-nm-foot" },
-        (0, import_react94.createElement)("button", { type: "button", className: "bt-nm-cancel", onClick: onClose }, "取消"),
         (0, import_react94.createElement)("button", { type: "button", className: "bt-nm-submit", disabled: busy, onClick: submit }, "新建事项")
       )
     )
@@ -70697,8 +70843,8 @@ var MATTERS_CSS = `
 .bt-my-card-say{flex:1;min-width:0;margin:0;font-size:13px;line-height:19px;color:var(--bt-ink-2)}
 .bt-my-card-ago{flex:none;color:var(--bt-ink-3);font-size:12px}
 .bt-my-thumbs{display:flex;flex-wrap:wrap;gap:12px}
-.bt-my-thumb{display:flex;flex-direction:column;gap:6px;width:112px}
-.bt-my-thumb-page{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:84px;padding:8px;border-radius:10px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-my-thumb{display:flex;flex-direction:column;gap:6px;width:150px}
+.bt-my-thumb-page{display:flex;flex-direction:column;gap:6px;height:176px;padding:12px;border-radius:10px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
 .bt-my-thumb-ext{font-size:11px;font-weight:600;color:var(--bt-ink-3)}
 .bt-my-thumb-lines{font-size:11px;color:var(--bt-ink-3)}
 .bt-my-thumb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--bt-ink-2)}
@@ -70721,8 +70867,8 @@ var MATTERS_CSS = `
 .bt-my-right .bt-matters-head h1{font-size:15px}
 
 .bt-my-check{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:6px;border-radius:50%;background:#2fa36b;color:#fff;font-size:11px;vertical-align:1px}
-.bt-my-thumb-preview{display:flex;flex-direction:column;gap:2px;overflow:hidden;flex:1;font-size:6px;line-height:8px;color:var(--bt-ink-2);word-break:break-all}
-.bt-my-thumb-preview span:first-child{font-weight:600;color:var(--bt-ink)}
+.bt-my-thumb-preview{display:flex;flex-direction:column;gap:5px;overflow:hidden;flex:1;font-size:10.5px;line-height:15px;color:var(--bt-ink-2);word-break:break-all}
+.bt-my-thumb-preview span:first-child{font-weight:600;font-size:12px;line-height:17px;color:var(--bt-ink)}
 .bt-nm-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
 .bt-nm{width:min(520px,92vw);max-height:88vh;overflow:auto;padding:18px 20px;border-radius:16px;background:var(--bt-panel,#1d1d1f);color:var(--bt-ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .bt-nm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -70736,13 +70882,42 @@ var MATTERS_CSS = `
 .bt-nm-chips{display:flex;flex-wrap:wrap;gap:6px}
 .bt-nm-chip{padding:5px 10px;border:0;border-radius:999px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink-2);font:inherit;font-size:12px;cursor:pointer}
 .bt-nm-chip[aria-pressed=true]{color:var(--bt-ink);box-shadow:inset 0 0 0 1px #4c8dff}
-.bt-nm-drop{display:block;padding:22px 12px;border-radius:12px;border:1px dashed var(--bt-line);color:var(--bt-ink-3);font-size:12px;text-align:center;cursor:pointer}
+.bt-nm-drop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 12px;border-radius:12px;border:1px dashed var(--bt-line);color:var(--bt-ink-3);font-size:12px}
 .bt-nm-drop[data-over]{border-color:#4c8dff}
 .bt-nm-error{color:#e5484d;font-size:12px}
 .bt-nm-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .bt-nm-cancel,.bt-nm-submit{padding:7px 14px;border:0;border-radius:10px;font:inherit;font-size:13px;cursor:pointer}
 .bt-nm-cancel{background:transparent;color:var(--bt-ink-2)}
-.bt-nm-submit{background:#4c8dff;color:#fff}
+.bt-nm-submit{background:#f2f2f2;color:#111}
+.bt-nm-row{display:flex;align-items:baseline;justify-content:space-between}
+.bt-nm-link{border:0;background:transparent;color:var(--bt-ink-2);font:inherit;font-size:12px;cursor:pointer}
+.bt-nm-picker{margin:0}
+.bt-nm-pick{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}
+.bt-nm-pick::-webkit-details-marker{display:none}
+.bt-nm-pick[data-empty]{color:var(--bt-ink-3)}
+.bt-nm-options{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding:6px;border-radius:10px;background:var(--bt-card)}
+.bt-nm-option{display:flex;align-items:center;gap:8px;padding:4px 6px;font-size:13px}
+.bt-nm-none{color:var(--bt-ink-3);font-size:12px;padding:4px 6px}
+.bt-nm-choose{flex:none;color:var(--bt-ink);font-size:12px;cursor:pointer}
+.bt-my-section{margin:4px 0 8px;color:var(--bt-ink-3);font-size:12px}
+.bt-my-project+.bt-my-project{margin-top:14px}
+.bt-my-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.bt-my-card-meta{display:flex;align-items:center;gap:8px;flex:none;color:var(--bt-ink-3);font-size:12px}
+.bt-my-run{display:inline-flex;align-items:center;gap:4px}
+.bt-my-spin{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--bt-ink-3);border-top-color:transparent;animation:bt-my-spin 1s linear infinite}
+@keyframes bt-my-spin{to{transform:rotate(360deg)}}
+.bt-my-sessions{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.bt-my-session{position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 .5px var(--bt-line);cursor:pointer}
+.bt-my-session-mark{flex:none;width:28px;text-align:center;color:var(--bt-ink-3)}
+.bt-my-session-body{flex:1;min-width:0;display:flex;flex-direction:column}
+.bt-my-session-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--bt-ink)}
+.bt-my-session-state{font-size:12px;color:var(--bt-ink-3)}
+.bt-my-session-act{flex:none;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-3);cursor:pointer;font-size:16px;line-height:1}
+.bt-my-session-act:hover{background:var(--bt-hover,rgba(255,255,255,.06));color:var(--bt-ink)}
+.bt-my-session-more{position:relative;flex:none}
+.bt-my-session-menu{position:absolute;right:0;top:28px;z-index:20;min-width:140px;padding:4px;border-radius:10px;background:var(--bt-panel,#222);box-shadow:0 8px 24px rgba(0,0,0,.4),inset 0 0 0 .5px var(--bt-line)}
+.bt-my-session-menu button{display:block;width:100%;padding:7px 10px;border:0;border-radius:6px;background:transparent;color:var(--bt-ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.bt-my-session-menu button:hover{background:var(--bt-hover,rgba(255,255,255,.06))}
 `;
 
 // src/client/right-matters.js
@@ -70756,6 +70931,15 @@ function isChiefSession(roster, sessionId) {
   const bot = roster.byId?.[chief];
   return bot?.sessionId === sessionId;
 }
+function mattersOwnerOf(roster, sessionId) {
+  if (!roster || typeof sessionId !== "string" || sessionId === "") return null;
+  const ids = Array.isArray(roster.mainBotIds) && roster.mainBotIds.length > 0 ? roster.mainBotIds : [roster.mainBotId];
+  const matches4 = (id) => id !== void 0 && id !== null && (sessionId === id || roster.byId?.[id]?.sessionId === sessionId);
+  for (let index = 0; index < ids.length; index += 1) {
+    if (matches4(ids[index])) return { id: ids[index], chief: index === 0 };
+  }
+  return null;
+}
 function GuideAgain({ actions }) {
   return (0, import_react95.createElement)(
     "div",
@@ -70766,12 +70950,13 @@ function GuideAgain({ actions }) {
 }
 function RightMatters({ sessionId, useRoster, actions }) {
   const roster = (useRoster ?? (() => null))((value) => value);
-  if (!isChiefSession(roster, sessionId)) return (0, import_react95.createElement)(GuideAgain, { actions });
-  return (0, import_react95.createElement)(MattersView, { roster, actions, place: "right" });
+  const owner = mattersOwnerOf(roster, sessionId);
+  if (owner === null) return (0, import_react95.createElement)(GuideAgain, { actions });
+  return (0, import_react95.createElement)(MattersView, { roster, actions, place: "right", ownerId: owner.id, chief: owner.chief });
 }
 function RightMattersTitle({ sessionId, useRoster }) {
   const roster = (useRoster ?? (() => null))((value) => value);
-  const label2 = isChiefSession(roster, sessionId) ? t("My matters") : "开始";
+  const label2 = mattersOwnerOf(roster, sessionId) !== null ? t("My matters") : "开始";
   return (0, import_react95.createElement)("span", { className: "bt-right-title" }, label2);
 }
 var RIGHT_MATTERS_CSS = `
