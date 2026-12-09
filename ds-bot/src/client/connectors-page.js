@@ -5,7 +5,7 @@
 // view, which reuses the rows in connectors.js. Connected apps and the mailbox
 // accounts have their own view.
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { featureOn, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from './features.js'
 import { ConnectorMark, ConnectorRow, MailAccount, MailCatalogRow, MailPending, MailRules, AddMenu, openSignIn, SignInPanel } from './connectors.js'
 import { useMorph } from './motion.js'
 import { reserveWindow } from './open-window.js'
@@ -274,5 +274,5 @@ export const CONNECTORS_PAGE_CSS = `
 
 // Feature plugin anbot:connectors (t232): switched off, it shows a short note instead.
 export function ConnectorsPage(props) {
-  return featureOn('anbot:connectors') ? h(ConnectorsPageInner, props) : h(FeatureOff, { name: '连接器' })
+  return useFeature('anbot:connectors') ? h(ConnectorsPageInner, props) : h(FeatureOff, { name: '连接器' })
 }

@@ -2,7 +2,7 @@
 // conversation and the digest export, then the star map. The page is opened from the session
 // header; it adds no entry to the left column.
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { featureOn, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from './features.js'
 import { ChevronLeftIcon, CopyIcon, DownloadIcon } from './icons.js'
 import { t } from './i18n.js'
 import { digestOf } from '../shared/star-model.js'
@@ -342,5 +342,5 @@ export const STAR_CSS = `
 
 // Feature plugin anbot:star-map (t232): switched off, it shows a short note instead.
 export function StarPage(props) {
-  return featureOn('anbot:star-map') ? h(StarPageInner, props) : h(FeatureOff, { name: '星图' })
+  return useFeature('anbot:star-map') ? h(StarPageInner, props) : h(FeatureOff, { name: '星图' })
 }

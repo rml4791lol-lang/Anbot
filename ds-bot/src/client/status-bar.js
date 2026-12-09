@@ -4,7 +4,7 @@
 // the approved prototype (星轨等待). The words come from status-model.js, which reads the turn's
 // own session events: nothing here calls a model, and no row says more than an event does.
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { featureOn, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from './features.js'
 import { createPortal } from 'react-dom'
 import { BotMark, RoomAvatar, toolState } from './mark.js'
 import { DownloadIcon, PencilIcon, PersonIcon, PlugIcon, SearchIcon, TerminalIcon, TextIcon } from './icons.js'
@@ -621,5 +621,5 @@ function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWo
 
 // Feature plugin anbot:reply-view (t232): switched off, it shows a short note instead.
 export function StatusBar(props) {
-  return featureOn('anbot:reply-view') ? h(StatusBarInner, props) : h(FeatureOff, { name: '回复展示/思考栏' })
+  return useFeature('anbot:reply-view') ? h(StatusBarInner, props) : h(FeatureOff, { name: '回复展示/思考栏' })
 }

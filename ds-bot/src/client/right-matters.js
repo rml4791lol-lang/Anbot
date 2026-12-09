@@ -3,7 +3,7 @@
 // the guide tab itself stays: it has no close button while it is the pane's only tab, and
 // a file preview opened from the chat lands beside it as another tab.
 import { createElement as h } from 'react'
-import { featureOn, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from './features.js'
 import { MattersView } from './matters.js'
 import { t } from './i18n.js'
 
@@ -159,5 +159,5 @@ export function installMattersLock(doc = globalThis.document, reopen = null) {
 
 // Feature plugin anbot:my-matters (t232): switched off, it shows a short note instead.
 export function RightMatters(props) {
-  return featureOn('anbot:my-matters') ? h(RightMattersInner, props) : h(FeatureOff, { name: '我的事项面板' })
+  return useFeature('anbot:my-matters') ? h(RightMattersInner, props) : h(FeatureOff, { name: '我的事项面板' })
 }

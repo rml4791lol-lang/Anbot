@@ -1,5 +1,5 @@
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react'
-import { featureOn, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from './features.js'
 import { PICKER_SHAPES, PICKER_COLUMNS, hasShape, shapeOf, bodyOf, maskBox, holes, nextMarkSerial } from './characters.js'
 import { isMainOf } from './sources.js'
 import { PencilIcon, ChevronRightIcon } from './icons.js'
@@ -485,5 +485,5 @@ label.bt-bs-row{cursor:text}
 
 // Feature plugin anbot:skills (t232): switched off, it shows a short note instead.
 function BotSkillShortlistCard(props) {
-  return featureOn('anbot:skills') ? h(BotSkillShortlistCardInner, props) : h(FeatureOff, { name: '技能' })
+  return useFeature('anbot:skills') ? h(BotSkillShortlistCardInner, props) : h(FeatureOff, { name: '技能' })
 }

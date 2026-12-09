@@ -3,7 +3,7 @@
 // host can name one. The layout is the prototype's FilesTool
 // (docs/design/desktop-prototype/src/tools.js).
 import { createElement as h, useState } from 'react'
-import { featureOn, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from './features.js'
 import { ChevronDownIcon, ChevronRightIcon, FolderIcon } from './icons.js'
 import { t } from './i18n.js'
 
@@ -143,5 +143,5 @@ export const FILES_CSS = `
 
 // Feature plugin anbot:files (t232): switched off, it shows a short note instead.
 export function FilesView(props) {
-  return featureOn('anbot:files') ? h(FilesViewInner, props) : h(FeatureOff, { name: '文件与工作区' })
+  return useFeature('anbot:files') ? h(FilesViewInner, props) : h(FeatureOff, { name: '文件与工作区' })
 }

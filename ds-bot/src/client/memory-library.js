@@ -4,7 +4,7 @@
 // `memory-library`; the actions go through the memory endpoints, so memory.js stays the
 // only writer. The layout is the confirmed prototype's (memory-library prototype).
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { featureOn, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from './features.js'
 import { ChevronDownIcon, ChevronRightIcon, MemoryIcon, PeopleIcon, PinIcon, SearchIcon, TrashIcon } from './icons.js'
 import { dateLocale, t } from './i18n.js'
 import { BotAvatar, RoomAvatar } from './mark.js'
@@ -793,5 +793,5 @@ export const MEMORY_LIBRARY_CSS = `
 
 // Feature plugin anbot:memory (t232): switched off, it shows a short note instead.
 export function MemoryLibraryPanel(props) {
-  return featureOn('anbot:memory') ? h(MemoryLibraryPanelInner, props) : h(FeatureOff, { name: '记忆' })
+  return useFeature('anbot:memory') ? h(MemoryLibraryPanelInner, props) : h(FeatureOff, { name: '记忆' })
 }

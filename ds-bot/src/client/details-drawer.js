@@ -1,5 +1,5 @@
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
-import { featureOn, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from './features.js'
 import { isMainOf } from './sources.js'
 import { HEADER, currentPart, runStatsOf, stripHeader, usageOf } from './text.js'
 import { PlusIcon, ShareIcon, CloseIcon, ChevronLeftIcon, GearIcon } from './icons.js'
@@ -427,5 +427,5 @@ function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, rost
 
 // Feature plugin anbot:details (t232): switched off, it shows a short note instead.
 export function DetailsDrawer(props) {
-  return featureOn('anbot:details') ? h(DetailsDrawerInner, props) : h(FeatureOff, { name: '详情面板' })
+  return useFeature('anbot:details') ? h(DetailsDrawerInner, props) : h(FeatureOff, { name: '详情面板' })
 }

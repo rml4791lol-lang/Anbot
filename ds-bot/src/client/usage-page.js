@@ -1,5 +1,5 @@
 import { createElement as h, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { featureOn, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from './features.js'
 import { colorOf, MAIN_LOOK } from './characters.js'
 import { GRADIENTS, paintCss } from './inks.js'
 import { BotAvatar, BotMark, RoomAvatar } from './mark.js'
@@ -841,5 +841,5 @@ button.bt-us-row:hover{background:var(--bt-hover)}
 
 // Feature plugin anbot:usage (t232): switched off, it shows a short note instead.
 export function UsagePage(props) {
-  return featureOn('anbot:usage') ? h(UsagePageInner, props) : h(FeatureOff, { name: '用量/额度' })
+  return useFeature('anbot:usage') ? h(UsagePageInner, props) : h(FeatureOff, { name: '用量/额度' })
 }

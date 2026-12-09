@@ -26917,20 +26917,20 @@ var DEFAULT_MASK = maskOf("whale");
 // src/client/sources.js
 function createSource(initial) {
   let value = initial;
-  const listeners3 = /* @__PURE__ */ new Set();
+  const listeners4 = /* @__PURE__ */ new Set();
   return {
     getSnapshot: () => value,
     subscribe: (listener) => {
-      listeners3.add(listener);
+      listeners4.add(listener);
       return () => {
-        listeners3.delete(listener);
+        listeners4.delete(listener);
       };
     },
     set(next) {
       const resolved = typeof next === "function" ? next(value) : next;
       if (resolved === value) return;
       value = resolved;
-      for (const listener of [...listeners3]) listener();
+      for (const listener of [...listeners4]) listener();
     }
   };
 }
@@ -34245,13 +34245,13 @@ var keyLetter2 = (index) => String.fromCharCode(65 + index);
 var isTypingTarget2 = (node) => node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement || node instanceof HTMLElement && node.isContentEditable;
 var keyCards = /* @__PURE__ */ (() => {
   let count3 = 0;
-  const listeners3 = /* @__PURE__ */ new Set();
+  const listeners4 = /* @__PURE__ */ new Set();
   return {
-    subscribe: (fn) => (listeners3.add(fn), () => listeners3.delete(fn)),
+    subscribe: (fn) => (listeners4.add(fn), () => listeners4.delete(fn)),
     getSnapshot: () => count3,
     set: (change2) => {
       count3 = change2(count3);
-      for (const fn of listeners3) fn();
+      for (const fn of listeners4) fn();
     }
   };
 })();
@@ -37633,10 +37633,21 @@ var SECRET_CSS = `
 // src/client/features.js
 var import_react21 = require("react");
 var features = {};
+var listeners = /* @__PURE__ */ new Set();
 function setFeatures(next) {
-  features = next && typeof next === "object" ? next : {};
+  const value = next && typeof next === "object" ? next : {};
+  if (JSON.stringify(value) === JSON.stringify(features)) return;
+  features = value;
+  for (const run2 of [...listeners]) run2();
 }
+var subscribe = (run2) => {
+  listeners.add(run2);
+  return () => {
+    listeners.delete(run2);
+  };
+};
 var featureOn = (id) => features[id] !== false;
+var useFeature = (id) => (0, import_react21.useSyncExternalStore)(subscribe, () => features[id] !== false, () => true);
 function FeatureOff({ name }) {
   return (0, import_react21.createElement)(
     "div",
@@ -37880,10 +37891,10 @@ var UNSET = Object.freeze({ configured: false, pending: false });
 function createAccountStore(actions) {
   let status = UNKNOWN;
   let reading;
-  const listeners3 = /* @__PURE__ */ new Set();
+  const listeners4 = /* @__PURE__ */ new Set();
   const settle = (value) => {
     status = value?.configured === true ? { ...value, pending: false } : UNSET;
-    for (const listener of listeners3) listener();
+    for (const listener of listeners4) listener();
   };
   const read = (options) => {
     if (reading !== void 0) return reading;
@@ -37898,8 +37909,8 @@ function createAccountStore(actions) {
     read,
     set: settle,
     subscribe: (listener) => {
-      listeners3.add(listener);
-      return () => listeners3.delete(listener);
+      listeners4.add(listener);
+      return () => listeners4.delete(listener);
     },
     getSnapshot: () => status
   };
@@ -40691,15 +40702,15 @@ body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-stp-node::after{ani
 var import_react28 = require("react");
 var POLL_MS = 3e4;
 var shared = null;
-var listeners = /* @__PURE__ */ new Set();
+var listeners2 = /* @__PURE__ */ new Set();
 function publish(view) {
   shared = view;
-  for (const listener of listeners) listener(view);
+  for (const listener of listeners2) listener(view);
 }
 function useSchedules(actions) {
   const [view, setView] = (0, import_react28.useState)(shared);
   (0, import_react28.useEffect)(() => {
-    listeners.add(setView);
+    listeners2.add(setView);
     let stopped = false;
     let inFlight = false;
     let timer;
@@ -40730,7 +40741,7 @@ function useSchedules(actions) {
       stopped = true;
       clearTimeout(timer);
       if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility2);
-      listeners.delete(setView);
+      listeners2.delete(setView);
     };
   }, []);
   return view;
@@ -43571,7 +43582,7 @@ label.bt-bs-row{cursor:text}
 @media (prefers-reduced-motion:reduce){.bt-switch,.bt-switch-knob{transition:none}.bt-avedit :is(.bt-shapes,.bt-dropzone){animation:none}}
 `;
 function BotSkillShortlistCard(props) {
-  return featureOn("anbot:skills") ? (0, import_react36.createElement)(BotSkillShortlistCardInner, props) : (0, import_react36.createElement)(FeatureOff, { name: "技能" });
+  return useFeature("anbot:skills") ? (0, import_react36.createElement)(BotSkillShortlistCardInner, props) : (0, import_react36.createElement)(FeatureOff, { name: "技能" });
 }
 
 // src/client/open-window.js
@@ -45126,13 +45137,13 @@ function watchSize(node, onSize) {
     };
     for (const entry2 of entries2) sized.get(entry2.target)?.forEach((listener) => listener(bandOf));
   });
-  const listeners3 = sized.get(node) ?? /* @__PURE__ */ new Set();
-  sized.set(node, listeners3);
-  listeners3.add(onSize);
-  if (listeners3.size === 1) sizes.observe(node);
+  const listeners4 = sized.get(node) ?? /* @__PURE__ */ new Set();
+  sized.set(node, listeners4);
+  listeners4.add(onSize);
+  if (listeners4.size === 1) sizes.observe(node);
   return () => {
-    listeners3.delete(onSize);
-    if (listeners3.size === 0) {
+    listeners4.delete(onSize);
+    if (listeners4.size === 0) {
       sized.delete(node);
       sizes.unobserve(node);
     }
@@ -45143,9 +45154,9 @@ var frame = 0;
 function measureScroll() {
   frame = 0;
   const news = document.querySelector(".bt-news[data-direction=up]")?.getBoundingClientRect();
-  for (const [scroller, listeners3] of followers) {
+  for (const [scroller, listeners4] of followers) {
     const band = readingBand(scroller);
-    listeners3.forEach((listener) => {
+    listeners4.forEach((listener) => {
       try {
         listener(band, news);
       } catch (error) {
@@ -45159,14 +45170,14 @@ function scheduleScroll() {
 }
 function followScroll(scroller, onFrame) {
   if (followers.size === 0) window.addEventListener("resize", scheduleScroll);
-  const listeners3 = followers.get(scroller) ?? /* @__PURE__ */ new Set();
-  followers.set(scroller, listeners3);
-  listeners3.add(onFrame);
-  if (listeners3.size === 1) scroller.addEventListener("scroll", scheduleScroll, { passive: true });
+  const listeners4 = followers.get(scroller) ?? /* @__PURE__ */ new Set();
+  followers.set(scroller, listeners4);
+  listeners4.add(onFrame);
+  if (listeners4.size === 1) scroller.addEventListener("scroll", scheduleScroll, { passive: true });
   scheduleScroll();
   return () => {
-    listeners3.delete(onFrame);
-    if (listeners3.size === 0) {
+    listeners4.delete(onFrame);
+    if (listeners4.size === 0) {
       followers.delete(scroller);
       scroller.removeEventListener("scroll", scheduleScroll);
     }
@@ -53429,7 +53440,7 @@ function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWo
   ), seat);
 }
 function StatusBar(props) {
-  return featureOn("anbot:reply-view") ? (0, import_react55.createElement)(StatusBarInner, props) : (0, import_react55.createElement)(FeatureOff, { name: "回复展示/思考栏" });
+  return useFeature("anbot:reply-view") ? (0, import_react55.createElement)(StatusBarInner, props) : (0, import_react55.createElement)(FeatureOff, { name: "回复展示/思考栏" });
 }
 
 // src/client/activity-row.js
@@ -54050,17 +54061,17 @@ var NO_SNAPSHOT = () => null;
 var NO_LOCALE = { active: "en", locales: [] };
 var NO_THEME = { mode: "light" };
 function useSnapshot(source, fallback) {
-  const subscribe = (0, import_react58.useMemo)(() => source ? (listener) => source.subscribe(listener) : NO_SUBSCRIBE, [source]);
+  const subscribe2 = (0, import_react58.useMemo)(() => source ? (listener) => source.subscribe(listener) : NO_SUBSCRIBE, [source]);
   const getSnapshot = (0, import_react58.useMemo)(() => source ? () => source.getSnapshot() : () => fallback, [source, fallback]);
-  return (0, import_react58.useSyncExternalStore)(subscribe, getSnapshot);
+  return (0, import_react58.useSyncExternalStore)(subscribe2, getSnapshot);
 }
 function useAccountSession(actions) {
   const signIn = actions.signInEntry?.() ?? null;
   const ops = (0, import_react58.useMemo)(() => signIn?.inject?.() ?? {}, [signIn]);
   const accountSource = ops.hooks?.account;
-  const subscribe = (0, import_react58.useMemo)(() => accountSource ? (listener) => accountSource.subscribe(listener) : NO_SUBSCRIBE, [accountSource]);
+  const subscribe2 = (0, import_react58.useMemo)(() => accountSource ? (listener) => accountSource.subscribe(listener) : NO_SUBSCRIBE, [accountSource]);
   const getSnapshot = (0, import_react58.useMemo)(() => accountSource ? () => accountSource.getSnapshot() : NO_SNAPSHOT, [accountSource]);
-  const account = (0, import_react58.useSyncExternalStore)(subscribe, getSnapshot);
+  const account = (0, import_react58.useSyncExternalStore)(subscribe2, getSnapshot);
   const profile = account?.details?.profile;
   const name = profile?.status === "ready" ? profile.value?.name || null : null;
   const signedIn = signIn !== null && typeof ops.signOut === "function" && account?.view?.status === "credential-stored";
@@ -59936,7 +59947,7 @@ button.bt-us-row:hover{background:var(--bt-hover)}
 }
 `;
 function UsagePage(props) {
-  return featureOn("anbot:usage") ? (0, import_react65.createElement)(UsagePageInner, props) : (0, import_react65.createElement)(FeatureOff, { name: "用量/额度" });
+  return useFeature("anbot:usage") ? (0, import_react65.createElement)(UsagePageInner, props) : (0, import_react65.createElement)(FeatureOff, { name: "用量/额度" });
 }
 
 // src/client/connectors-page.js
@@ -60256,7 +60267,7 @@ var CONNECTORS_PAGE_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-app[data-fresh]::after,.bt-app[data-fresh] .bt-app-icon,.bt-app[data-fresh] .bt-app-btn-done{animation:none}}
 `;
 function ConnectorsPage(props) {
-  return featureOn("anbot:connectors") ? (0, import_react66.createElement)(ConnectorsPageInner, props) : (0, import_react66.createElement)(FeatureOff, { name: "连接器" });
+  return useFeature("anbot:connectors") ? (0, import_react66.createElement)(ConnectorsPageInner, props) : (0, import_react66.createElement)(FeatureOff, { name: "连接器" });
 }
 
 // src/client/api-page.js
@@ -69751,7 +69762,7 @@ var MEMORY_LIBRARY_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-ml>*,.bt-ml-detail,.bt-mem-empty{animation:none}}
 `;
 function MemoryLibraryPanel(props) {
-  return featureOn("anbot:memory") ? (0, import_react92.createElement)(MemoryLibraryPanelInner, props) : (0, import_react92.createElement)(FeatureOff, { name: "记忆" });
+  return useFeature("anbot:memory") ? (0, import_react92.createElement)(MemoryLibraryPanelInner, props) : (0, import_react92.createElement)(FeatureOff, { name: "记忆" });
 }
 
 // src/client/files-page.js
@@ -69904,7 +69915,7 @@ var FILES_CSS = `
 @media (max-width:800px){.bt-files{grid-template-columns:minmax(0,1fr)}}
 `;
 function FilesView(props) {
-  return featureOn("anbot:files") ? (0, import_react93.createElement)(FilesViewInner, props) : (0, import_react93.createElement)(FeatureOff, { name: "文件与工作区" });
+  return useFeature("anbot:files") ? (0, import_react93.createElement)(FilesViewInner, props) : (0, import_react93.createElement)(FeatureOff, { name: "文件与工作区" });
 }
 
 // src/client/desk-page.js
@@ -70496,7 +70507,7 @@ var WORKBENCH_CSS = `
 @media (max-width:640px){.bt-matters{padding:16px 16px 24px}.bt-matters-backbar{padding:12px 16px 0}.bt-matters-row{min-height:44px}}
 `;
 function WorkbenchPanel(props) {
-  return featureOn("anbot:workbench") ? (0, import_react95.createElement)(WorkbenchPanelInner, props) : (0, import_react95.createElement)(FeatureOff, { name: "工作台模块" });
+  return useFeature("anbot:workbench") ? (0, import_react95.createElement)(WorkbenchPanelInner, props) : (0, import_react95.createElement)(FeatureOff, { name: "工作台模块" });
 }
 
 // src/client/matters.js
@@ -70709,7 +70720,8 @@ function MattersView({ roster, actions, onModules, place: place2 = "page", owner
       (0, import_react96.createElement)("path", { d: "M10.5 10.5L14 14", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round" })
     )
   );
-  const plus = right && featureOn("anbot:new-matter") ? (0, import_react96.createElement)(
+  const newMatterOn = useFeature("anbot:new-matter");
+  const plus = right && newMatterOn ? (0, import_react96.createElement)(
     "button",
     { type: "button", className: "bt-my-icon", "aria-label": "新建事项", title: "新建事项", onClick: () => setCreating(true) },
     (0, import_react96.createElement)(
@@ -71217,7 +71229,7 @@ function installMattersLock(doc = globalThis.document, reopen = null) {
   };
 }
 function RightMatters(props) {
-  return featureOn("anbot:my-matters") ? (0, import_react97.createElement)(RightMattersInner, props) : (0, import_react97.createElement)(FeatureOff, { name: "我的事项面板" });
+  return useFeature("anbot:my-matters") ? (0, import_react97.createElement)(RightMattersInner, props) : (0, import_react97.createElement)(FeatureOff, { name: "我的事项面板" });
 }
 
 // src/client/plan-panel.js
@@ -71430,29 +71442,29 @@ var savePrefs = (next) => {
   }
   return next;
 };
-var listeners2 = /* @__PURE__ */ new Set();
+var listeners3 = /* @__PURE__ */ new Set();
 var current = prefsNow();
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("storage", (event) => {
     if (event.key !== null && event.key !== NOTIFY_KEY) return;
     current = prefsNow();
-    for (const run2 of listeners2) run2();
+    for (const run2 of listeners3) run2();
   });
 }
 function useNotifyPrefs() {
   const [, bump] = (0, import_react100.useState)(0);
   (0, import_react100.useEffect)(() => {
     const run2 = () => bump((value) => value + 1);
-    listeners2.add(run2);
+    listeners3.add(run2);
     return () => {
-      listeners2.delete(run2);
+      listeners3.delete(run2);
     };
   }, []);
   return current;
 }
 function changeNotify(change2) {
   current = savePrefs(writeNotifyPrefs(current, change2));
-  for (const run2 of listeners2) run2();
+  for (const run2 of listeners3) run2();
   return current;
 }
 function NotificationWatcher({ useSessions, useSessionStatus, useRoster, useWork, actions }) {
@@ -71665,16 +71677,16 @@ var DIALOG_EXIT_MS = 160;
 var BUSY_PHASES = /* @__PURE__ */ new Set(["checking", "downloading", "verifying", "installing"]);
 function snapshotStore(initial) {
   let value = initial;
-  const listeners3 = /* @__PURE__ */ new Set();
+  const listeners4 = /* @__PURE__ */ new Set();
   return {
     getSnapshot: () => value,
     subscribe: (listener) => {
-      listeners3.add(listener);
-      return () => listeners3.delete(listener);
+      listeners4.add(listener);
+      return () => listeners4.delete(listener);
     },
     set: (next) => {
       value = typeof next === "function" ? next(value) : next;
-      for (const listener of [...listeners3]) listener();
+      for (const listener of [...listeners4]) listener();
     }
   };
 }
@@ -74088,7 +74100,7 @@ function TurnCard({ turn, onClose, onStar }) {
     stars.length ? (0, import_react104.createElement)("section", null, (0, import_react104.createElement)("h4", null, t("Places this turn went")), (0, import_react104.createElement)("div", { className: "bt-sm-chips" }, chips4)) : null
   );
 }
-function StarMap({ events = [], subscribe, title = "", live = false, onTrace, themeKey = "" }) {
+function StarMap({ events = [], subscribe: subscribe2, title = "", live = false, onTrace, themeKey = "" }) {
   const [all, setAll] = (0, import_react104.useState)(() => events);
   const [filter, setFilter] = (0, import_react104.useState)("all");
   const [listOpen, setListOpen] = (0, import_react104.useState)(false);
@@ -74107,13 +74119,13 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
     setAll((previous) => mergeEvents(previous, events));
   }, [events]);
   (0, import_react104.useEffect)(() => {
-    if (typeof subscribe !== "function") return void 0;
-    const off = subscribe((push) => {
+    if (typeof subscribe2 !== "function") return void 0;
+    const off = subscribe2((push) => {
       const batch = (Array.isArray(push) ? push : [push]).filter((event) => event && event.type !== "assistant/live-chunk");
       if (batch.length) setAll((previous) => mergeEvents(previous, batch));
     });
     return typeof off === "function" ? off : void 0;
-  }, [subscribe]);
+  }, [subscribe2]);
   const lang = language();
   const trace = (0, import_react104.useMemo)(() => traceOf(all), [all]);
   const model = (0, import_react104.useMemo)(() => mapOf(trace, t), [trace, lang]);
@@ -74366,7 +74378,7 @@ function useStarSession(sessionId, actions) {
     setTrace(null);
     setReadError(false);
   }, [sessionId]);
-  const subscribe = (0, import_react105.useCallback)((handler) => {
+  const subscribe2 = (0, import_react105.useCallback)((handler) => {
     if (!sessionId) return () => {
     };
     const source = actions.starSessionSource?.(sessionId);
@@ -74443,7 +74455,7 @@ function useStarSession(sessionId, actions) {
   const retry = (0, import_react105.useCallback)(() => {
     retryRead.current?.();
   }, []);
-  return { events, subscribe, trace, setTrace, readError, retry };
+  return { events, subscribe: subscribe2, trace, setTrace, readError, retry };
 }
 function StarPageInner({ actions, useStarMap, useRoster, useRegistry, useSidebarPref, useFrame, useUi }) {
   const subject = useStarMap?.((value) => value) ?? { sessionId: null, title: "" };
@@ -74453,7 +74465,7 @@ function StarPageInner({ actions, useStarMap, useRoster, useRegistry, useSidebar
   const accent = useRoster?.((state) => state.prefs?.accent ?? "") ?? "";
   const registry2 = useRegistry?.((value) => value) ?? 0;
   const themeKey = `${themeName}|${accent}|${registry2}`;
-  const { events, subscribe, trace, setTrace, readError, retry } = useStarSession(sessionId, actions);
+  const { events, subscribe: subscribe2, trace, setTrace, readError, retry } = useStarSession(sessionId, actions);
   const [copied, setCopied] = (0, import_react105.useState)(false);
   const [failed, setFailed] = (0, import_react105.useState)(false);
   const timer = (0, import_react105.useRef)(0);
@@ -74533,7 +74545,7 @@ function StarPageInner({ actions, useStarMap, useRoster, useRegistry, useSidebar
       (0, import_react105.createElement)("span", null, t("Could not read this session. Try again.")),
       (0, import_react105.createElement)("button", { type: "button", className: "bt-sm-soft", "data-retry": true, onClick: retry }, t("Try again"))
     ) : null,
-    (0, import_react105.createElement)(StarMap, { key: sessionId || "", events, subscribe, title: title || "", live: true, onTrace: setTrace, themeKey })
+    (0, import_react105.createElement)(StarMap, { key: sessionId || "", events, subscribe: subscribe2, title: title || "", live: true, onTrace: setTrace, themeKey })
   );
 }
 var STAR_CSS = `
@@ -74699,7 +74711,7 @@ var STAR_CSS = `
 }
 `;
 function StarPage(props) {
-  return featureOn("anbot:star-map") ? (0, import_react105.createElement)(StarPageInner, props) : (0, import_react105.createElement)(FeatureOff, { name: "星图" });
+  return useFeature("anbot:star-map") ? (0, import_react105.createElement)(StarPageInner, props) : (0, import_react105.createElement)(FeatureOff, { name: "星图" });
 }
 
 // src/client/lead-page.js
@@ -75187,7 +75199,7 @@ function StepDetail({ node, route, all, onToggleAll, onClose, roster }) {
 }
 function SessionMap({ lead, actions, themeKey }) {
   const sessionId = currentPart(lead);
-  const { events, subscribe, setTrace, readError, retry } = useStarSession(sessionId, actions);
+  const { events, subscribe: subscribe2, setTrace, readError, retry } = useStarSession(sessionId, actions);
   return (0, import_react106.createElement)(
     "div",
     { className: "bt-lead-session" },
@@ -75197,7 +75209,7 @@ function SessionMap({ lead, actions, themeKey }) {
       (0, import_react106.createElement)("span", null, t("Could not read this session. Try again.")),
       (0, import_react106.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: retry }, t("Try again"))
     ) : null,
-    (0, import_react106.createElement)(StarMap, { key: sessionId, events, subscribe, title: lead.name, live: true, onTrace: setTrace, themeKey })
+    (0, import_react106.createElement)(StarMap, { key: sessionId, events, subscribe: subscribe2, title: lead.name, live: true, onTrace: setTrace, themeKey })
   );
 }
 function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPref, useFrame, useUi }) {
@@ -80411,7 +80423,7 @@ function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, rost
   ];
 }
 function DetailsDrawer(props) {
-  return featureOn("anbot:details") ? (0, import_react126.createElement)(DetailsDrawerInner, props) : (0, import_react126.createElement)(FeatureOff, { name: "详情面板" });
+  return useFeature("anbot:details") ? (0, import_react126.createElement)(DetailsDrawerInner, props) : (0, import_react126.createElement)(FeatureOff, { name: "详情面板" });
 }
 
 // src/shared/data-mode.js
@@ -86619,22 +86631,22 @@ var PREVIEW_SCRIPT = `(() => {
 })()`;
 var EMPTY7 = { url: "", title: "", favicon: null, loading: false, canGoBack: false, canGoForward: false, error: null, live: false, excerpt: "" };
 function createAppViewProxy(bridge2, botId, tabId) {
-  const listeners3 = /* @__PURE__ */ new Map();
+  const listeners4 = /* @__PURE__ */ new Map();
   const state = { url: "", title: "", loading: false, canGoBack: false, canGoForward: false };
   let readyOnce = false;
   const fire = (name, event = {}) => {
-    for (const listener of listeners3.get(name) ?? []) listener({ type: name, ...event });
+    for (const listener of listeners4.get(name) ?? []) listener({ type: name, ...event });
   };
   return {
     isAppViewProxy: true,
     style: {},
     dataset: {},
     addEventListener(name, listener, options = {}) {
-      listeners3.set(name, [...listeners3.get(name) ?? [], listener]);
+      listeners4.set(name, [...listeners4.get(name) ?? [], listener]);
       options.signal?.addEventListener("abort", () => this.removeEventListener(name, listener), { once: true });
     },
     removeEventListener(name, listener) {
-      listeners3.set(name, (listeners3.get(name) ?? []).filter((item) => item !== listener));
+      listeners4.set(name, (listeners4.get(name) ?? []).filter((item) => item !== listener));
     },
     setAttribute() {
     },

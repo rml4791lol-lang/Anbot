@@ -1,10 +1,19 @@
-import { createElement as h } from 'react'
+import { createElement as h, useSyncExternalStore } from 'react'
 
 // Which Anbot feature plugins are on (t232). The host sends roster.plugins.features
-// ({ 'anbot:xxx': true|false }); a feature that is not listed is on.
+// ({ 'anbot:xxx': true|false }); a feature that is not listed is on. Components that
+// read a switch through useFeature re-render when it flips, without a reload.
 let features = {}
-export function setFeatures(next) { features = next && typeof next === 'object' ? next : {} }
+const listeners = new Set()
+export function setFeatures(next) {
+  const value = next && typeof next === 'object' ? next : {}
+  if (JSON.stringify(value) === JSON.stringify(features)) return
+  features = value
+  for (const run of [...listeners]) run()
+}
+const subscribe = (run) => { listeners.add(run); return () => { listeners.delete(run) } }
 export const featureOn = id => features[id] !== false
+export const useFeature = id => useSyncExternalStore(subscribe, () => features[id] !== false, () => true)
 
 // What a switched-off feature shows in its place.
 export function FeatureOff({ name }) {

@@ -5,7 +5,7 @@
 // with them. The cards and the page are the prototype's
 // (docs/design/desktop-prototype/src/workbench.js).
 import { createElement as h, Fragment, useEffect, useState } from 'react'
-import { featureOn, FeatureOff } from './features.js'
+import { useFeature, FeatureOff } from './features.js'
 import { ChevronRightIcon } from './icons.js'
 import { BotAvatar } from './mark.js'
 import { t } from './i18n.js'
@@ -497,5 +497,5 @@ export const WORKBENCH_CSS = `
 
 // Feature plugin anbot:workbench (t232): switched off, it shows a short note instead.
 export function WorkbenchPanel(props) {
-  return featureOn('anbot:workbench') ? h(WorkbenchPanelInner, props) : h(FeatureOff, { name: '工作台模块' })
+  return useFeature('anbot:workbench') ? h(WorkbenchPanelInner, props) : h(FeatureOff, { name: '工作台模块' })
 }
