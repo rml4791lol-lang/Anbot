@@ -13,6 +13,7 @@ import { ACCOUNT_MENU_CSS } from './account-menu.js'
 import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
 import { DEX_CSS, DexView } from './dex-view.js'
 import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
+import { MATTERS_CSS } from './matters.js'
 import { KNOWLEDGE_CSS } from './knowledge.js'
 import { FILES_CSS } from './files-page.js'
 import { DESK_CSS } from './desk-page.js'
@@ -1606,6 +1607,7 @@ export function apply(ctx) {
     [PHONE_PANEL_CSS, 'phone-panel'],
     [DEX_CSS, 'dex'],
     [WORKBENCH_CSS, 'workbench'],
+    [MATTERS_CSS, 'matters'],
     [KNOWLEDGE_CSS, 'knowledge'],
     [FILES_CSS, 'files'],
     [DESK_CSS, 'desk'],

@@ -59,7 +59,7 @@ test('a counted direct Bot is valid only with a research or thinking category', 
   assert.equal(state('leadA'), undefined)
 })
 
-test('the pyramid folds the professional Bots under their first manager', () => {
+test('the pyramid draws each professional Bot under every lead that manages it (t209)', () => {
   const roster = team({
     pResearch: bot('pResearch', { createdBy: null, category: 'research' }),
     pIndustry: bot('pIndustry', { createdBy: null, category: 'industry' }),
@@ -67,11 +67,13 @@ test('the pyramid folds the professional Bots under their first manager', () => 
   const pyramid = pyramidOf(roster)
   assert.equal(pyramid.anbotId, 'anbot')
   assert.deepEqual(pyramid.leads.map(lead => lead.id), ['leadA', 'leadB'])
-  assert.deepEqual(pyramid.leads[0].bots.map(b => b.id), ['pA'])
+  // pB lists leadB and leadA, pChain lists Anbot and leadA: both are drawn under leadA too.
+  assert.deepEqual(pyramid.leads[0].bots.map(b => b.id), ['pA', 'pB', 'pChain'])
   assert.deepEqual(pyramid.leads[1].bots.map(b => b.id), ['pB'])
   // Anbot-direct: a counted list (empty or Anbot only), or a list that starts with
   // Anbot; only a counted Bot without a research or thinking category is unassigned.
-  assert.deepEqual(pyramid.direct.map(b => b.id), ['pDirect', 'pChain', 'pUnassigned', 'pNoCreator', 'pResearch', 'pIndustry'])
+  // Only Bots that no lead manages stay Anbot-direct.
+  assert.deepEqual(pyramid.direct.map(b => b.id), ['pDirect', 'pUnassigned', 'pNoCreator', 'pResearch', 'pIndustry'])
   assert.deepEqual(pyramid.unassigned.map(b => b.id), ['pUnassigned', 'pNoCreator', 'pIndustry'])
   // A lead and Anbot are never professional records.
   assert.equal(pyramid.leads.some(lead => lead.bots.some(b => b.id === 'anbot' || b.id === 'leadA' || b.id === 'leadB')), false)

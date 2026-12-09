@@ -323,7 +323,19 @@ test('sections no longer order or fold the column; their data stays for other su
   assert.equal(all.some(node => node.props?.className === 'bt-sec' || node.props?.['data-sec-id'] !== undefined), false)
   const chefBlock = all.find(node => node.type?.name === 'LeadBlock' && node.props.lead.id === 'chef')
   assert.ok(chefBlock)
-  const shared = all.find(node => node.type?.name === 'BotRow' && node.props.bot.id === 'writer')
+  // t209: writer is managed by chef, so it is drawn indented under the chef lead block.
+  const chefKids = (() => {
+    const out = []
+    const walkKids = node => {
+      if (Array.isArray(node)) { node.forEach(walkKids); return }
+      if (!node || typeof node !== 'object') return
+      out.push(node)
+      walkKids(node.props?.children)
+    }
+    walkKids(chefBlock.type(chefBlock.props))
+    return out
+  })()
+  const shared = chefKids.find(node => node.type?.name === 'BotRow' && node.props.bot?.id === 'writer')
   assert.equal(shared.props.compact, true)
   const compactDirect = all.find(node => node.type?.name === 'BotRow' && node.props.bot.id === 'editor')
   assert.equal(compactDirect.props.compact, true)

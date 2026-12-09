@@ -157,21 +157,46 @@ function resultOf(row) {
   return row.outcome ? { text: plainOf(row.outcome) } : null
 }
 
+// The opened list speaks plain Chinese about team hand-offs (t200): a delegation row says
+// 「派出一单给负责人」, not the tool's English result text ("Delegated work #W19 to …").
+const TEAM_ROW = {
+  delegate_work: { done: 'Handed a task to {name}', going: 'Handing a task to {name}', other: 'another Bot' },
+  message_bot: { done: 'Sent a message to {name}', going: 'Sending a message to {name}', other: 'another Bot' },
+  note_bot: { done: 'Left a note for {name}', going: 'Leaving a note for {name}', other: 'another Bot' },
+}
+function teamRowText(row) {
+  const rule = TEAM_ROW[row.tool]
+  if (rule === undefined) return null
+  let name = row.target ?? row.say?.params?.name
+  if (typeof name !== 'string' || name === '') {
+    // The call named the Bot by a session the roster did not resolve; the tool's own
+    // result text still says who it went to ("Delegated work #W19 to 负责人.").
+    const said = plainOf(row.outcome)
+    name = /\b(?:to|for) (.+?)(?:\. Its result| in a background| while it| it was|\. |。|$)/i.exec(said)?.[1]?.trim()
+  }
+  const key = row.state === 'run' ? rule.going : rule.done
+  return t(key, { name: typeof name === 'string' && name !== '' ? name : t(rule.other) })
+}
+// A result that is the tool's own output line ("输出：Delegated work …") is internal text.
+const rawOutput = result => result !== null && /^(输出：|Output: )/.test(result.text ?? '') && /[A-Za-z]{3,}/.test(result.text ?? '')
+
 function StepRow({ row, index, stalled }) {
   const stopped = row.state === 'stop'
-  const category = plainOf(stopped ? { key: STATUS_TEXT.stoppedHere } : categoryOf(row))
-  const detail = detailOf(row)
-  const result = row.state === 'run' && stalled ? { text: t(STATUS_TEXT.stalled), warn: true } : resultOf(row)
+  const team = stopped ? null : teamRowText(row)
+  const category = team ?? plainOf(stopped ? { key: STATUS_TEXT.stoppedHere } : categoryOf(row))
+  const detail = team === null ? detailOf(row) : ''
+  let result = row.state === 'run' && stalled ? { text: t(STATUS_TEXT.stalled), warn: true } : resultOf(row)
+  if (team !== null || rawOutput(result)) result = null
   return h('li', {
     className: 'bt-status-row', 'data-kind': row.kind, 'data-action': row.action ?? undefined,
-    'data-state': row.state, 'data-step': row.step, 'data-say': `${category} · ${detail}${result === null ? '' : ` · ${result.text}`}`,
+    'data-state': row.state, 'data-step': row.step, 'data-say': [category, detail, result === null ? '' : result.text].filter(part => part !== '').join(' · '),
     style: { '--i': index },
   },
   h('span', { className: 'bt-status-icon', 'aria-hidden': true }, h(StepIcon, { row })),
   h('span', { className: 'bt-status-say' },
     h('span', { className: 'bt-status-cat' }, category),
-    h('span', { className: 'bt-status-sep', 'aria-hidden': true }, '·'),
-    h('span', { className: 'bt-status-detail', 'data-detail': detail }, detail),
+    detail === '' ? null : h('span', { className: 'bt-status-sep', 'aria-hidden': true }, '·'),
+    detail === '' ? null : h('span', { className: 'bt-status-detail', 'data-detail': detail }, detail),
     result ? h('span', { className: 'bt-status-res', 'data-no': result.no ? '' : undefined, 'data-warn': result.warn ? 'true' : undefined }, result.text) : null))
 }
 

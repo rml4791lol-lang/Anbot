@@ -282,15 +282,12 @@ test('the workbench and module panels fetch, refresh on toggle, and unmount with
       root.render(React.createElement(Panel, { useRoster, actions }))
       await Promise.resolve()
     })
+    // t195/t202/t203: 「我的事项」 in the Bunny workbench style, fed by the host's
+    // matters view (hand-offs and Anbot's problem list), not by bot.tasks.
     assert.match(container.textContent, /My matters/)
-    assert.match(container.textContent, /2 in progress/)
-    assert.equal(container.querySelector('.bt-wb-card'), null)
-    assert.deepEqual([...container.querySelectorAll('.bt-matters-group h2')].map(node => node.textContent), ['anbot', 'notes'])
-    const matterRows = [...container.querySelectorAll('.bt-matters-row')]
-    assert.deepEqual(matterRows.map(row => row.querySelector('.bt-matters-title').textContent), ['Read the code', 'Build check', 'Draft the note'])
-    assert.match(matterRows[1].textContent, /Checking the build/)
-    await React.act(async () => { matterRows[0].click() })
-    assert.deepEqual(opened, [['session', 'bunny'], ['task', 'bunny', 'bunny', 't2']])
+    assert.match(container.textContent, /Anbot 项目· 0/)
+    assert.match(container.textContent, /暂无动态/)
+    assert.equal(container.querySelector('.bt-matters-row'), null)
     await React.act(async () => { container.querySelector('.bt-matters-modules').click() })
     const siteCard = () => [...container.querySelectorAll('.bt-wb-card')].find(card => card.querySelector('h2')?.textContent === 'Sites')
     assert.ok(siteCard())

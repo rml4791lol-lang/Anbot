@@ -461,11 +461,18 @@ function TierLabel({ children, count }) {
   return h('div', { className: 'bt-tier-label' }, h('span', null, children), count === undefined ? null : h('span', { className: 'bt-tier-count' }, count))
 }
 
-// A lead's row. Professional Bots are shared by every lead, so they are not drawn as
-// children under one lead: they have their own 「专业 Bot」 group beside the leads.
-export function LeadBlock({ lead, rowProps, markedUnread, note, onOpen }) {
-  return h('div', { className: 'bt-side-lead' },
-    h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true, onOpen }))
+// A lead's row with the professional Bots it manages indented under it (t209). A Bot
+// shared by several leads is drawn under each of them. The children are always shown.
+export function LeadBlock({ lead, pros = [], rowProps, markedUnread, note, onOpen }) {
+  const kids = pinnedFirst(pros)
+  return h('div', { className: 'bt-side-lead', 'data-open': kids.length > 0 ? 'true' : undefined },
+    h(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true, onOpen }),
+    kids.length > 0
+      ? h('div', { className: 'bt-side-kids' },
+        h('div', { className: 'bt-side-kids-in' }, kids.map(bot => h(BotRow, {
+          key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true,
+        }))))
+      : null)
 }
 
 export function TeamSidebar(props) {
@@ -797,11 +804,11 @@ export function TeamSidebar(props) {
         h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
   // A lead's row is its conversation, like every other row (D-197): the page is
   // reached from the row's menu and from the conversation header, never by the pick.
-  const leadRows = leads.map(({ lead }) => h(LeadBlock, {
-    key: lead.id, lead, note: leadNotes[lead.id] ?? '', rowProps, markedUnread,
+  const leadRows = leads.map(({ lead, pros }) => h(LeadBlock, {
+    key: lead.id, lead, pros, note: leadNotes[lead.id] ?? '', rowProps, markedUnread,
   }))
-  const pros = pinnedFirst([...leads.flatMap(layer => layer.pros), ...direct])
-  const directRows = pros.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
+  // Only professional Bots that no lead manages stay in a separate group.
+  const directRows = direct.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
   const railLeadRows = leads.map(({ lead }) => h(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }))
   const roomRows = rooms.map(room => renderSidebarEntry({ kind: 'room', item: room }, rowProps, markedUnread))
   const agentRows = agents.map(agent => renderSidebarEntry({ kind: 'agent', item: agent }, rowProps, markedUnread))
@@ -816,7 +823,7 @@ export function TeamSidebar(props) {
         ? h(Fragment, null,
           h(TierLabel, { count: leads.length }, t('Leads')),
           leadRows,
-          pros.length > 0 ? h(TierLabel, { count: pros.length }, t('Pro Bot')) : null,
+          direct.length > 0 ? h(TierLabel, { count: direct.length }, t('Pro Bot')) : null,
           directRows,
           rooms.length > 0 ? h(TierLabel, { count: rooms.length }, t('Group chats')) : null,
           roomRows,

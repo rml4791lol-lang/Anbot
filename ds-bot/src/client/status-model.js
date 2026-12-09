@@ -157,6 +157,18 @@ export function doingPhraseOf(doing, seed = '') {
   return said(pick(SAY[did] ?? SAY.use, `${seed}:${did}`), { target })
 }
 
+// The Bot a team call is addressed to, by name: the roster's name when it knows the id,
+// else the name as written in the call's arguments (t200: the opened row says who).
+function teamTargetOf(args, findBot) {
+  for (const field of ['to', 'target', 'bot']) {
+    const value = args[field]
+    if (typeof value !== 'string' || value.trim() === '') continue
+    const known = findBot(value)
+    return typeof known?.name === 'string' && known.name !== '' ? known.name : value.trim()
+  }
+  return null
+}
+
 // What one call is, in words. `findBot` and `self` name the Bot a team call goes to.
 function callOf(call, findBot, self) {
   let args = {}
@@ -164,7 +176,7 @@ function callOf(call, findBot, self) {
   if (args === null || typeof args !== 'object' || Array.isArray(args)) args = {}
   const team = teamActivityOf(call.name, field => args[field], findBot, self)
   if (team !== undefined && team !== null && team.relay !== true) {
-    return { say: said(team.key, team.params), kind: team.state === 'searching' ? 'look' : 'check', ran: false, verify: false, mono: false, note: null, title: null, action: 'team' }
+    return { say: said(team.key, team.params), kind: team.state === 'searching' ? 'look' : 'check', ran: false, verify: false, mono: false, note: null, title: null, action: 'team', tool: call.name, target: teamTargetOf(args, findBot) }
   }
   const place = placeOf(call.name, call.args, fill)
   const did = place.did ?? 'use'
@@ -281,7 +293,7 @@ export function turnStatusOf(events, { findBot = () => undefined, self, streamin
       id: seed, step: step.n, kind, say, outcome,
       ran: one?.ran === true, verify: one?.verify === true, mono: one?.mono === true,
       note: one?.note ?? null, title: one?.title ?? null,
-      thought: step.thinking, action: one?.action ?? null, order,
+      thought: step.thinking, action: one?.action ?? null, tool: one?.tool ?? null, target: one?.target ?? null, order,
       exit: ends.find(end => end.exit !== null && end.exit !== undefined)?.exit ?? null,
       state: going ? stateOf(true) : failed ? 'fail' : 'done',
       at: starts.length > 0 ? Math.min(...starts) : step.start ?? null,

@@ -290,7 +290,8 @@ test('the open list names each kind of step in the interface language', async ()
   try {
     const { view } = await openBar([...underway(), ev('step/start', { turn: 9, step: 3 }, 1500), ...call('c9', 'delegate_work', { to: 'b2' }, 1510, 9, 3)])
     // D-133: no 思考 row; real work only.
-    assert.deepEqual(rows().map(row => textOf(row.querySelector('.bt-status-cat'))), ['读取', '运行命令', '进行中'])
+    // t200: a delegation row in the opened list is one plain Chinese sentence.
+    assert.deepEqual(rows().map(row => textOf(row.querySelector('.bt-status-cat'))), ['读取', '运行命令', '正在派一单给b2'])
     assert.match(rows()[0].dataset.say, /^读取 · notes\.md/)
     await view.unmount()
   } finally {

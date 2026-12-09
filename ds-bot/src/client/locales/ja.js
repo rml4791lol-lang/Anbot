@@ -3,6 +3,12 @@
 export const JA = {
   Interrupted: '中断',
   'Workflow': 'ワークフロー',
+  'Handed a task to {name}': '{name}に依頼を渡しました',
+  'Left a note for {name}': '{name} にメモを残しました',
+  'Handing a task to {name}': '{name}に依頼を渡しています',
+  'Sent a message to {name}': '{name}にメッセージを送りました',
+  'Sending a message to {name}': '{name}にメッセージを送っています',
+  'another Bot': '別の Bot',
   'Workflow running': 'ワークフローを実行中',
   'Workflow running {n}/{total}': 'ワークフローを実行中 {n}/{total}',
   'Workflow running in the background': 'ワークフローはバックグラウンドで実行中',

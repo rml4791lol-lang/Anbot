@@ -11,6 +11,7 @@ import { CliList, ReadingModels, RunModeSwitch, useLocalAgents } from './agent-c
 import { FolderMenu } from './folder-menu.js'
 import { agentAvatar, modelsFor, routeOf } from './agent-routes.js'
 import { hostText, t } from './i18n.js'
+import { skillDisplayName } from './skill-display.js'
 import { call } from './api.js'
 import { nameProblem } from '../shared/mentions.js'
 import { botLibrary } from '../shared/bot-library.js'
@@ -327,7 +328,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
                   : current.filter(item => item.name !== skill.name))
               },
             }),
-            skill.name)
+            skillDisplayName(skill.name))
         })))),
     error ? h('div', { className: 'bt-error', role: 'alert', style: { padding: 0 } }, error) : null,
     h('div', { className: 'bt-create-foot' },

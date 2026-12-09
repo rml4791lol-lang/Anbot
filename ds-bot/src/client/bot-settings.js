@@ -16,6 +16,7 @@ import { useMemoryCount } from './memory-panel.js'
 import { SKILL_SHORTLIST_MAX, skillPurpose } from './bot-draft.js'
 import { SPRING_SHAPE, SPRING_TAP, spring, useGlide, useLinger } from './motion.js'
 import { t } from './i18n.js'
+import { skillDisplayName, skillDisplayText } from './skill-display.js'
 import { ApprovalSettings } from './approval-settings.js'
 import { AdvisorCard } from './advisor.js'
 
@@ -323,8 +324,8 @@ function BotSkillShortlistCard({ bot, roster, actions, run, Card, SwitchRow }) {
       const source = item.missing ? t('Not in the current catalog') : item.provider
       return h(SwitchRow, {
         key: item.name,
-        label: item.name,
-        hint: `${source}${item.description ? ` — ${item.description}` : ''}`,
+        label: skillDisplayName(item.name),
+        hint: `${skillDisplayName(source)}${item.description ? ` — ${skillDisplayText(item.description)}` : ''}`,
         on: selected !== undefined,
         disabled: selected === undefined && full,
         onChange: enabled => {

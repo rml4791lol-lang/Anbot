@@ -176,7 +176,9 @@ test('the wide column runs Anbot, the fixed entries, then the tiers with counts'
   assert.equal(entryNodes.length, 3, 'no separate Plugins row')
   const tiers = walk(tree, node => node.type?.name === 'TierLabel')
   assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => textOf(node.props.children)))), ['Leads', 'Pro Bot', 'Group chats', 'DSH Agents', 'Archived'])
-  assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => node.props.count))), [2, 4, 1, 1, 1])
+  // t209: painter and steno are drawn under Chef (steno also under Astro); only writer and old
+  // are managed by no lead, so the separate 「专业 Bot」 group counts those two.
+  assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => node.props.count))), [2, 2, 1, 1, 1])
 })
 
 test('the entries table is the only source of fixed entries', () => {
@@ -214,21 +216,31 @@ test('the dex entry follows Automation, opens the dex panel and marks it current
   assert.deepEqual(calls.filter(call => call[0] === 'panel').at(-1), ['panel', 'dex'])
 })
 
-test('professional Bots are shared: no lead nests them, they are one 「专业 Bot」 group', () => {
+const kidsOf = (tree, leadId) => {
+  const lead = walk(tree, node => node.type?.name === 'LeadBlock' && node.props.lead.id === leadId)[0]
+  return walk(LeadBlock(lead.props), node => node.type?.name === 'BotRow' && node.props.compact === true).map(node => node.props.bot.id)
+}
+const directOf = tree => {
+  const leads = walk(tree, node => node.type?.name === 'LeadBlock')
+  const nested = new Set(leads.flatMap(lead => kidsOf(tree, lead.props.lead.id)))
+  return walk(tree, node => node.type?.name === 'BotRow' && node.props.compact === true && node.props.bot.archived !== true)
+    .map(node => node.props.bot.id).filter(id => !nested.has(id))
+}
+
+test('t209: each professional Bot is indented under every lead that manages it; shared means shown under several', () => {
   const { tree } = render()
   const leads = walk(tree, node => node.type?.name === 'LeadBlock')
   assert.deepEqual(JSON.parse(JSON.stringify(leads.map(node => node.props.lead.id))), ['chef', 'astro'])
+  // painter: chef. steno: chef and astro, so it is drawn under both.
+  assert.deepEqual(JSON.parse(JSON.stringify(kidsOf(tree, 'chef'))), ['painter', 'steno'])
+  assert.deepEqual(JSON.parse(JSON.stringify(kidsOf(tree, 'astro'))), ['steno'])
   for (const lead of leads) {
-    assert.equal(lead.props.pros, undefined)
     const block = LeadBlock(lead.props)
-    assert.equal(walk(block, node => classes(node).includes('bt-side-kids')).length, 0)
-    assert.equal(walk(block, node => classes(node).includes('bt-side-lead-chev')).length, 0)
-    assert.equal(walk(block, node => node.type?.name === 'BotRow' && node.props.compact === true).length, 0)
+    assert.equal(walk(block, node => classes(node).includes('bt-side-kids')).length, 1)
+    assert.equal(block.props['data-open'], 'true', 'the children are shown, not folded away')
   }
-  const pros = walk(tree, node => node.type?.name === 'BotRow' && node.props.compact === true && node.props.bot.archived !== true).map(node => node.props.bot.id)
-  // painter and steno (Chef's) and writer and old (Anbot direct) are listed together.
-  for (const id of ['painter', 'steno', 'writer', 'old']) assert.ok(pros.includes(id), id)
-  assert.equal(pros.includes('gone'), false)
+  // writer and old have no lead: they keep the small separate group.
+  assert.deepEqual(JSON.parse(JSON.stringify(directOf(tree))), ['writer', 'old'])
 })
 
 test('the shared professional group lists every professional Bot; archived Bots are only in Archived', () => {
@@ -309,16 +321,20 @@ test('hidden professional Bots are not drawn, counted, or archived unless they a
   }
   const closed = render({ roster }).tree
   const prosOf = tree => walk(tree, node => node.type?.name === 'BotRow' && node.props.compact === true && node.props.bot.archived !== true).map(node => node.props.bot.id)
-  assert.deepEqual(JSON.parse(JSON.stringify(prosOf(closed))), ['painter', 'writer'])
+  // painter is managed by chef, so it is drawn under chef; writer has no lead.
+  assert.deepEqual(JSON.parse(JSON.stringify(prosOf(closed))), ['writer'])
+  assert.deepEqual(JSON.parse(JSON.stringify(kidsOf(closed, 'chef'))), ['painter'])
   const tiers = walk(closed, node => node.type?.name === 'TierLabel')
-  assert.equal(tiers.find(node => textOf(node.props.children) === 'Pro Bot').props.count, 2)
+  // The separate group counts only writer (painter is under chef).
+  assert.equal(tiers.find(node => textOf(node.props.children) === 'Pro Bot').props.count, 1)
   assert.equal(tiers.find(node => textOf(node.props.children) === 'Archived').props.count, 1)
   assert.equal(walk(closed, node => node.props?.bot?.id === 'ghost' && node.type?.name === 'BotRow').length, 0)
   assert.equal(walk(closed, node => node.props?.bot?.id === 'whisper' && node.type?.name === 'BotRow').length, 0)
   assert.equal(walk(closed, node => node.props?.bot?.id === 'vault' && node.type?.name === 'BotRow').length, 0)
   // The open hidden Bot is the exception; it appears in its own tier.
   const open = render({ roster, active: 'ghost' }).tree
-  assert.deepEqual(JSON.parse(JSON.stringify(prosOf(open))), ['painter', 'ghost', 'writer'])
+  assert.deepEqual(JSON.parse(JSON.stringify(prosOf(open))), ['writer'])
+  assert.deepEqual(JSON.parse(JSON.stringify(kidsOf(open, 'chef'))), ['painter', 'ghost'])
   const openVault = render({ roster, active: 'vault' }).tree
   assert.equal(walk(openVault, node => node.props?.bot?.id === 'vault' && node.type?.name === 'BotRow').length, 1)
   const openTiers = walk(openVault, node => node.type?.name === 'TierLabel')
@@ -351,17 +367,17 @@ test('pinned rows come first inside each tier and keep the structural order othe
   const leads = walk(tree, node => node.type?.name === 'LeadBlock').map(node => node.props.lead.id)
   assert.deepEqual(JSON.parse(JSON.stringify(leads)), ['astro', 'chef'])
   const direct = walk(tree, node => node.type?.name === 'BotRow' && node.props.compact === true && !node.props.bot.archived).map(node => node.props.bot.id)
-  // One shared professional group: pinned first (steno, old), then the rest in order.
-  assert.deepEqual(JSON.parse(JSON.stringify(direct)), ['steno', 'old', 'painter', 'writer'])
+  // The separate group holds only Bots no lead manages: pinned first (old), then writer.
+  assert.deepEqual(JSON.parse(JSON.stringify(direct)), ['old', 'writer'])
   const archived = walk(tree, node => node.type?.name === 'BotRow' && node.props.bot.archived === true).map(node => node.props.bot.id)
   assert.deepEqual(JSON.parse(JSON.stringify(archived)), ['kept', 'gone'])
   const rooms = walk(tree, node => node.type?.name === 'RoomRow').map(node => node.props.room.id)
   assert.deepEqual(JSON.parse(JSON.stringify(rooms)), ['room-pinned', 'room'])
   const agents = walk(tree, node => node.type?.name === 'AgentRow').map(node => node.props.agent.id)
   assert.deepEqual(JSON.parse(JSON.stringify(agents)), ['agent-pinned', 'agent'])
-  // A lead's row has no professional Bots under it.
-  const chefBlock = walk(tree, node => node.type?.name === 'LeadBlock' && node.props.lead.id === 'chef')[0]
-  assert.equal(walk(LeadBlock(chefBlock.props), node => node.type?.name === 'BotRow' && node.props.compact === true).length, 0)
+  // Chef manages steno and painter; steno is pinned, so it comes first under chef.
+  assert.deepEqual(JSON.parse(JSON.stringify(kidsOf(tree, 'chef'))), ['steno', 'painter'])
+  assert.deepEqual(JSON.parse(JSON.stringify(kidsOf(tree, 'astro'))), [])
 })
 
 test('the rail keeps the collapse switch, the card, icon entries and the rows', () => {

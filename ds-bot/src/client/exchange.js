@@ -17,7 +17,31 @@ const useNullWork = () => EMPTY
 // ([Acceptance], [Scope]…) — those are the Bots' own bookkeeping.
 const TAG_LINE = /^[ \t]*\[[^\]\n]{2,48}\][ \t]*/gm
 const BOOKKEEPING_LINE = /^[ \t]*(?:-\s*)?brief-file artifact\s*[:：][^\n]*\n?|^Run every required check in this work[^\n]*\n?/gm
-export const plainBrief = text => String(text ?? '').replace(/[ \t]*#W\d+\b/g, '').replace(TAG_LINE, '').replace(BOOKKEEPING_LINE, '').replace(/\n{3,}/g, '\n\n').trim()
+// Internal bookkeeping inside a message (t190): attempt ids, check fields such as
+// checks[0].path, sha256 digests, and the absolute path of the app's own workspace.
+const ATTEMPT = /[（(]\s*attempt[.\s]+[\w-]+\s*[)）]|(?:，|,)?\s*attemptId\s*与当前尝试一致/gi
+const CHECK_FIELD = /\b(?:checks\[\d+\]\.\w+|expect\.digest)(\s*[=:：]\s*(?:"[^"\n]*"|'[^'\n]*'|`[^`\n]*`))?/g
+const HEX = /["'`]?(?:sha256:)?\b[0-9a-f]{32,}\b(?:…|\.\.\.)?["'`]?/gi
+const DIGEST_WORD = /(?:(?:，|,|、)\s*)?\b(?:sha256|digest)\b(?:\s*[=:：]\s*)?/gi
+const WORKSPACE_PATH = /\/(?:private\/)?tmp\/(?:[^\/\s`"'()（）]+\/){1,4}bot\/workspace\/|\/private\/tmp\/(?:…|\.\.\.)\//g
+export const plainBrief = text => String(text ?? '')
+  .replace(/[ \t]*#W\d+\b/g, '')
+  .replace(TAG_LINE, '')
+  .replace(BOOKKEEPING_LINE, '')
+  .replace(ATTEMPT, '')
+  .replace(CHECK_FIELD, '')
+  .replace(HEX, '')
+  .replace(DIGEST_WORD, '')
+  .replace(WORKSPACE_PATH, '')
+  .replace(/[（(]\s*[)）]/g, '')
+  .replace(/（\s*(?:或去掉该检查、?)?改用\s*对绝对路径）/g, '（或去掉该检查）')
+  .replace(/（路径与\s*见上）/g, '')
+  .replace(/，\s*用\s+(?=（)/g, '，')
+  .replace(/[、，,]\s*(?=[；;。\n]|$)/gm, '')
+  .replace(/[ \t]+([，。；、）)])/g, '$1')
+  .replace(/[ \t]{2,}/g, ' ')
+  .replace(/\n{3,}/g, '\n\n')
+  .trim()
 const oneLine = (text, max = 60) => {
   const line = plainBrief(text).split('\n').find(part => part.trim() !== '') ?? ''
   return line.length > max ? line.slice(0, max - 1) + '…' : line

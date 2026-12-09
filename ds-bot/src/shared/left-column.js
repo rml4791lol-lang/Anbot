@@ -70,17 +70,13 @@ export function pyramidOf(roster) {
   for (const bot of listOf(roster?.bots)) {
     if (bot === null || typeof bot !== 'object' || tierOf(roster, bot.id) !== 'professional') continue
     const state = directStateOfBot(bot, mainIds)
-    if (state.counted) {
-      direct.push(bot)
-      if (!state.valid) unassigned.push(bot)
-      continue
-    }
-    if (state.managers[0] === anbotId) direct.push(bot)
-    else {
-      const lead = leads.find(entry => entry.id === state.managers[0])
-      if (lead !== undefined) lead.bots.push(bot)
-      else direct.push(bot)
-    }
+    if (state.counted && !state.valid) unassigned.push(bot)
+    // t209: a professional Bot is drawn under every 负责人 that manages it, so a Bot
+    // shared by several leads appears under each. Only a Bot no lead manages is
+    // Anbot-direct, and that one keeps the small separate group.
+    const owners = leads.filter(entry => state.managers.includes(entry.id))
+    if (owners.length === 0) direct.push(bot)
+    else for (const lead of owners) lead.bots.push(bot)
   }
   return { anbotId, leads, direct, unassigned }
 }

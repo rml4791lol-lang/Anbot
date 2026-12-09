@@ -3,6 +3,12 @@
 export const FR = {
   Interrupted: 'Interrompu',
   'Workflow': 'Flux de travail',
+  "Handed a task to {name}": "Tâche confiée à {name}",
+  "Left a note for {name}": "Note laissée pour {name}",
+  "Handing a task to {name}": "Envoi d'une tâche à {name}",
+  "Sent a message to {name}": "Message envoyé à {name}",
+  "Sending a message to {name}": "Envoi d'un message à {name}",
+  "another Bot": "un autre Bot",
   'Workflow running': 'Flux de travail en cours',
   'Workflow running {n}/{total}': 'Flux de travail en cours {n}/{total}',
   'Workflow running in the background': 'Le flux de travail continue en arrière-plan',

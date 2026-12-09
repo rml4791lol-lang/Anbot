@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { PUBLISH_ISSUE } from './issue-report.js'
 import { install as installBtw } from './btw.js'
+import { installMatters } from './matters-view.js'
 import { install as installSide } from './side.js'
 import { handoffReply, questionReply, viewReply } from './parts.js'
 import { threadCurrentOfPart, threadOfPart, corruptSession, lostChatError } from './threads.js'
@@ -75,6 +76,7 @@ export function errorCode(error) {
 
 export function install(rt) {
   installBtw(rt)
+  installMatters(rt)
   installSide(rt)
   const { ctx, state } = rt
   const botSpec = createBotSpecAccess(rt)
@@ -601,6 +603,10 @@ export function install(rt) {
         case 'exchange': {
           await rt.load()
           return ok(rt.exchangesOf(body.a, body.b))
+        }
+        case 'matters': {
+          await rt.load()
+          return ok(await rt.mattersView())
         }
         case 'exchange-text': {
           await rt.load()

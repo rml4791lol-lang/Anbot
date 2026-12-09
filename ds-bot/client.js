@@ -108,9 +108,9 @@ for (let i = 0; i < HANS.length; i++) CHAR_MAP.set(HANS[i], HANT[i]);
 var DICT_OVERRIDES = {
   Revoke: "撤銷"
 };
-function toTraditional(text4) {
-  if (typeof text4 !== "string" || !text4) return text4;
-  let out = text4;
+function toTraditional(text3) {
+  if (typeof text3 !== "string" || !text3) return text3;
+  let out = text3;
   for (const [src, dst] of PHRASES) {
     if (out.includes(src)) out = out.replaceAll(src, dst);
   }
@@ -131,6 +131,12 @@ function convertHostErrors(pairs) {
 var JA = {
   Interrupted: "中断",
   "Workflow": "ワークフロー",
+  "Handed a task to {name}": "{name}に依頼を渡しました",
+  "Left a note for {name}": "{name} にメモを残しました",
+  "Handing a task to {name}": "{name}に依頼を渡しています",
+  "Sent a message to {name}": "{name}にメッセージを送りました",
+  "Sending a message to {name}": "{name}にメッセージを送っています",
+  "another Bot": "別の Bot",
   "Workflow running": "ワークフローを実行中",
   "Workflow running {n}/{total}": "ワークフローを実行中 {n}/{total}",
   "Workflow running in the background": "ワークフローはバックグラウンドで実行中",
@@ -6155,6 +6161,12 @@ var KO = {
   "Answer from": "답변 보냄:",
   "Delegating to {name}": "{name}에게 작업 위임 중",
   "Delegating to another Bot": "다른 Bot에게 작업 위임 중",
+  "Handed a task to {name}": "{name}에게 작업을 맡겼습니다",
+  "Left a note for {name}": "{name}에게 메모를 남겼습니다",
+  "Handing a task to {name}": "{name}에게 작업을 맡기는 중",
+  "Sent a message to {name}": "{name}에게 메시지를 보냈습니다",
+  "Sending a message to {name}": "{name}에게 메시지를 보내는 중",
+  "another Bot": "다른 Bot",
   "Asking a teammate": "팀원에게 질문 중",
   "Answering a teammate": "팀원에게 답변 중",
   "Cancelling work for {name}": "{name}의 작업 취소 중",
@@ -10636,6 +10648,12 @@ var ES = {
   "Answer from": "Respuesta de",
   "Delegating to {name}": "Delegando a {name}",
   "Delegating to another Bot": "Delegando a otro Bot",
+  "Handed a task to {name}": "Tarea entregada a {name}",
+  "Left a note for {name}": "Nota dejada para {name}",
+  "Handing a task to {name}": "Entregando una tarea a {name}",
+  "Sent a message to {name}": "Mensaje enviado a {name}",
+  "Sending a message to {name}": "Enviando un mensaje a {name}",
+  "another Bot": "otro Bot",
   "Asking a teammate": "Preguntando a un compañero",
   "Answering a teammate": "Respondiendo a un compañero",
   "Cancelling work for {name}": "Cancelando tarea de {name}",
@@ -13529,6 +13547,12 @@ var DSH_ES = {
 var FR = {
   Interrupted: "Interrompu",
   "Workflow": "Flux de travail",
+  "Handed a task to {name}": "Tâche confiée à {name}",
+  "Left a note for {name}": "Note laissée pour {name}",
+  "Handing a task to {name}": "Envoi d'une tâche à {name}",
+  "Sent a message to {name}": "Message envoyé à {name}",
+  "Sending a message to {name}": "Envoi d'un message à {name}",
+  "another Bot": "un autre Bot",
   "Workflow running": "Flux de travail en cours",
   "Workflow running {n}/{total}": "Flux de travail en cours {n}/{total}",
   "Workflow running in the background": "Le flux de travail continue en arrière-plan",
@@ -19555,6 +19579,12 @@ var DE = {
   "Answer from": "Antwort von",
   "Delegating to {name}": "Aufgabe wird an {name} übergeben",
   "Delegating to another Bot": "Aufgabe wird an anderen Bot übergeben",
+  "Handed a task to {name}": "Aufgabe an {name} übergeben",
+  "Left a note for {name}": "Notiz für {name} hinterlassen",
+  "Handing a task to {name}": "Aufgabe wird an {name} übergeben",
+  "Sent a message to {name}": "Nachricht an {name} gesendet",
+  "Sending a message to {name}": "Nachricht wird an {name} gesendet",
+  "another Bot": "anderer Bot",
   "Asking a teammate": "Kollegen wird gefragt",
   "Answering a teammate": "Kollegen wird geantwortet",
   "Cancelling work for {name}": "Aufgabe für {name} wird abgebrochen",
@@ -24127,6 +24157,12 @@ var ZH = {
   "Answer from": "答复来自",
   "Delegating to {name}": "正在派活给 {name}",
   "Delegating to another Bot": "正在派活给其他 Bot",
+  "Handed a task to {name}": "派出一单给{name}",
+  "Left a note for {name}": "给{name}留了一条静默留言",
+  "Handing a task to {name}": "正在派一单给{name}",
+  "Sent a message to {name}": "给{name}发了一条消息",
+  "Sending a message to {name}": "正在给{name}发消息",
+  "another Bot": "其他 Bot",
   "Asking a teammate": "正在向同事追问",
   "Answering a teammate": "正在答复同事",
   "Cancelling work for {name}": "正在取消给 {name} 的任务",
@@ -26373,7 +26409,7 @@ function resolveLangKey(tag2) {
   const primary = lower.split("-")[0];
   return Object.hasOwn(DICTIONARY, primary) ? primary : "en";
 }
-var fill = (text4, params) => params ? text4.replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : text4;
+var fill = (text3, params) => params ? text3.replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : text3;
 var service = null;
 var bound = null;
 function installLocale(locale) {
@@ -26450,9 +26486,9 @@ function installLocale(locale) {
   });
   const origResolveText = typeof locale.resolveText === "function" ? locale.resolveText.bind(locale) : null;
   if (origResolveText) {
-    locale.resolveText = (text4) => {
-      const resolved = origResolveText(text4);
-      if (resolveLangKey(language()) === "zh-TW" && typeof text4 === "object" && text4 !== null && !("zh-tw" in text4)) {
+    locale.resolveText = (text3) => {
+      const resolved = origResolveText(text3);
+      if (resolveLangKey(language()) === "zh-TW" && typeof text3 === "object" && text3 !== null && !("zh-tw" in text3)) {
         return toTraditional(resolved);
       }
       return resolved;
@@ -26515,15 +26551,15 @@ function noteClientError(where, error) {
   }
   const message = String(error?.message ?? error ?? "error").slice(0, 300);
   const code2 = typeof error?.code === "string" ? error.code : void 0;
-  const text4 = `${where}: ${message}`;
+  const text3 = `${where}: ${message}`;
   const now = Date.now();
   const last = entries.at(-1);
-  if (last && last.text === text4 && now - last.time < REPEAT_MS) {
+  if (last && last.text === text3 && now - last.time < REPEAT_MS) {
     last.time = now;
     last.count = (last.count ?? 1) + 1;
     return;
   }
-  entries.push({ time: now, level: "error", text: text4, ...code2 ? { code: code2 } : {} });
+  entries.push({ time: now, level: "error", text: text3, ...code2 ? { code: code2 } : {} });
   if (entries.length > MAX) entries.splice(0, entries.length - MAX);
 }
 var quietly = (where) => (error) => noteClientError(where, error);
@@ -26568,9 +26604,9 @@ var WHAT_MAX = 2e3;
 var PASTE_NOTE = "Anbot copied the diagnostics to the clipboard. Paste them here.";
 var REST_NOTE = "The recent errors do not fit in the link. Anbot copied the diagnostics to the clipboard: paste them below this line.";
 function issueUrl(base, { what = "", diagnostics }) {
-  const text4 = what.trim().slice(0, WHAT_MAX);
-  const title = text4.split("\n")[0].slice(0, 80);
-  const build = (body) => `${base}?${new URLSearchParams({ template: "bug.yml", ...title ? { title } : {}, ...text4 ? { what: text4 } : {}, diagnostics: body })}`;
+  const text3 = what.trim().slice(0, WHAT_MAX);
+  const title = text3.split("\n")[0].slice(0, 80);
+  const build = (body) => `${base}?${new URLSearchParams({ template: "bug.yml", ...title ? { title } : {}, ...text3 ? { what: text3 } : {}, diagnostics: body })}`;
   const full2 = build(diagnostics);
   if (full2.length <= URL_LIMIT) return { url: full2, inline: true };
   const facts2 = build(`${diagnostics.split("\n\n")[0]}
@@ -26773,9 +26809,9 @@ var MAIN_LOOK = Object.freeze({ shape: "anbot", color: "deepseek" });
 var CHARACTER_COLORS = ["black", "brown", "red", "orange", "yellow", "green", "cyan", "blue", "violet", "magenta", "gray", "aurora"];
 var DEFAULT_COLORS = CHARACTER_COLORS.filter((color) => !["black", "gray", "brown"].includes(color) && !GRADIENTS[color]);
 var isColor = (color) => isHex(color) || Object.hasOwn(INKS, color);
-function fnv1a(text4) {
+function fnv1a(text3) {
   let value = 2166136261;
-  for (let index = 0; index < text4.length; index += 1) value = Math.imul(value ^ text4.charCodeAt(index), 16777619);
+  for (let index = 0; index < text3.length; index += 1) value = Math.imul(value ^ text3.charCodeAt(index), 16777619);
   return value >>> 0;
 }
 function defaultColor(id) {
@@ -27016,31 +27052,31 @@ var speakerOf = (line) => line.botId !== void 0 && USER_NAMES.includes(String(li
 var NAME_GOES_ON = /^(?:[a-z0-9_\-/\\]|\.[a-z0-9_-])/i;
 var ADDRESS_BEFORE = /[a-z0-9_./]/i;
 var LITERAL = /```[\s\S]*?(?:```|$)|`[^`\n]*`|\[[^\]\n]*\]\([^)\s]*(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\)/g;
-var fitsAt = (text4, at, word2) => text4.slice(at, at + word2.length).toLowerCase() === word2.toLowerCase() && !NAME_GOES_ON.test(text4.slice(at + word2.length));
+var fitsAt = (text3, at, word2) => text3.slice(at, at + word2.length).toLowerCase() === word2.toLowerCase() && !NAME_GOES_ON.test(text3.slice(at + word2.length));
 var overlaps = (spans, start2, end) => spans.some((span) => start2 < span.end && span.start < end);
 function nameProblem(name) {
-  const text4 = String(name ?? "").trim();
-  if (text4 === "") return "A Bot needs a name";
-  if (/[@`\r\n]/.test(text4)) return "A Bot name cannot contain @, ` or a line break";
-  if (ALL_WORDS.includes(text4.toLowerCase())) return `"${text4}" calls everyone in a group, so it cannot be a Bot name`;
-  if (USER_NAMES.includes(text4.toLowerCase())) return `"${text4}" stands for the user in a chat, so it cannot be a Bot name`;
+  const text3 = String(name ?? "").trim();
+  if (text3 === "") return "A Bot needs a name";
+  if (/[@`\r\n]/.test(text3)) return "A Bot name cannot contain @, ` or a line break";
+  if (ALL_WORDS.includes(text3.toLowerCase())) return `"${text3}" calls everyone in a group, so it cannot be a Bot name`;
+  if (USER_NAMES.includes(text3.toLowerCase())) return `"${text3}" stands for the user in a chat, so it cannot be a Bot name`;
   return void 0;
 }
-function referenceSpans(text4, labels2 = []) {
+function referenceSpans(text3, labels2 = []) {
   const spans = [];
   for (const label2 of [...labels2].sort((a, b) => b.length - a.length)) {
     const mention = `@${label2}`;
-    for (let at = text4.indexOf(mention); at !== -1; at = text4.indexOf(mention, at + 1)) {
+    for (let at = text3.indexOf(mention); at !== -1; at = text3.indexOf(mention, at + 1)) {
       const end = at + mention.length;
-      if (at > 0 && ADDRESS_BEFORE.test(text4[at - 1]) || NAME_GOES_ON.test(text4.slice(end)) || overlaps(spans, at, end)) continue;
+      if (at > 0 && ADDRESS_BEFORE.test(text3[at - 1]) || NAME_GOES_ON.test(text3.slice(end)) || overlaps(spans, at, end)) continue;
       spans.push({ start: at, end, label: label2 });
       break;
     }
   }
   return spans.sort((a, b) => a.start - b.start);
 }
-function mentionSpans(text4, bots, { references = [] } = {}) {
-  const value = String(text4 ?? "");
+function mentionSpans(text3, bots, { references = [] } = {}) {
+  const value = String(text3 ?? "");
   const skip = [
     ...[...value.matchAll(LITERAL)].map((match) => ({ start: match.index, end: match.index + match[0].length })),
     ...referenceSpans(value, references)
@@ -27076,8 +27112,8 @@ var stripLines = (chunk) => {
   }
   return kept.join("\n");
 };
-var stripWireTags = (text4) => {
-  const value = String(text4 ?? "");
+var stripWireTags = (text3) => {
+  const value = String(text3 ?? "");
   if (!HAS_WIRE_TAG.test(value)) return value;
   let out = "";
   let at = 0;
@@ -27091,28 +27127,28 @@ var stripWireTags = (text4) => {
 
 // src/client/text.js
 var MENTION_ORIGIN = "https://bots.local/";
-function linkMentions(text4, bots, selfId) {
-  if (!text4 || !text4.includes("@")) return text4;
+function linkMentions(text3, bots, selfId) {
+  if (!text3 || !text3.includes("@")) return text3;
   let out = "";
   let cursor = 0;
-  for (const span of mentionSpans(text4, bots)) {
+  for (const span of mentionSpans(text3, bots)) {
     if (!span.bot || span.bot.id === selfId) continue;
-    out += `${text4.slice(cursor, span.start)}[${text4.slice(span.start + 1, span.end).replace(/[[\]\\]/g, "\\$&")}](${MENTION_ORIGIN}${span.bot.id})`;
+    out += `${text3.slice(cursor, span.start)}[${text3.slice(span.start + 1, span.end).replace(/[[\]\\]/g, "\\$&")}](${MENTION_ORIGIN}${span.bot.id})`;
     cursor = span.end;
   }
-  return cursor === 0 ? text4 : out + text4.slice(cursor);
+  return cursor === 0 ? text3 : out + text3.slice(cursor);
 }
 var DRIVE_BACKSLASH_PATH = /^[A-Za-z]:\\/;
-var isEscaped = (text4, index) => {
+var isEscaped = (text3, index) => {
   let slashes = 0;
-  for (let i = index - 1; i >= 0 && text4[i] === "\\"; i -= 1) slashes += 1;
+  for (let i = index - 1; i >= 0 && text3[i] === "\\"; i -= 1) slashes += 1;
   return (slashes & 1) === 1;
 };
-var lineEnd = (text4, from) => {
-  const nl = text4.indexOf("\n", from);
-  return nl === -1 ? text4.length : nl + 1;
+var lineEnd = (text3, from) => {
+  const nl = text3.indexOf("\n", from);
+  return nl === -1 ? text3.length : nl + 1;
 };
-var isBlankLine = (text4, start2, end) => /^[ \t]*\r?\n?$/.test(text4.slice(start2, end));
+var isBlankLine = (text3, start2, end) => /^[ \t]*\r?\n?$/.test(text3.slice(start2, end));
 function fenceOpen(line) {
   const match = /^[ ]{0,3}(`{3,}|~{3,})([^\r\n]*)\r?\n?$/.exec(line);
   if (!match) return null;
@@ -27124,19 +27160,19 @@ function fenceClose(line, fence) {
   const match = /^[ ]{0,3}(`{3,}|~{3,})[ \t]*\r?\n?$/.exec(line);
   return Boolean(match && match[1][0] === fence.char && match[1].length >= fence.length);
 }
-function findCodeSpanEnd(text4, from, ticks) {
+function findCodeSpanEnd(text3, from, ticks) {
   let i = from;
-  while (i < text4.length) {
-    if (text4[i] === "\n") {
+  while (i < text3.length) {
+    if (text3[i] === "\n") {
       const next = i + 1;
-      const nextEnd = lineEnd(text4, next);
-      if (next < text4.length && isBlankLine(text4, next, nextEnd)) return -1;
+      const nextEnd = lineEnd(text3, next);
+      if (next < text3.length && isBlankLine(text3, next, nextEnd)) return -1;
       i = next;
       continue;
     }
-    if (text4[i] === "`") {
+    if (text3[i] === "`") {
       let end = i;
-      while (end < text4.length && text4[end] === "`") end += 1;
+      while (end < text3.length && text3[end] === "`") end += 1;
       if (end - i === ticks) return end;
       i = end;
       continue;
@@ -27145,64 +27181,64 @@ function findCodeSpanEnd(text4, from, ticks) {
   }
   return -1;
 }
-function skipLinkWs(text4, from) {
+function skipLinkWs(text3, from) {
   let i = from;
-  while (i < text4.length && (text4[i] === " " || text4[i] === "	")) i += 1;
-  if (text4[i] === "\r" && text4[i + 1] === "\n") i += 2;
-  else if (text4[i] === "\n") i += 1;
+  while (i < text3.length && (text3[i] === " " || text3[i] === "	")) i += 1;
+  if (text3[i] === "\r" && text3[i + 1] === "\n") i += 2;
+  else if (text3[i] === "\n") i += 1;
   else return i;
-  while (i < text4.length && (text4[i] === " " || text4[i] === "	")) i += 1;
+  while (i < text3.length && (text3[i] === " " || text3[i] === "	")) i += 1;
   return i;
 }
-function skipOptionalTitleAndClose(text4, from) {
-  let i = skipLinkWs(text4, from);
-  if (i >= text4.length) return -1;
-  if (text4[i] === ")") return i + 1;
-  const open = text4[i];
+function skipOptionalTitleAndClose(text3, from) {
+  let i = skipLinkWs(text3, from);
+  if (i >= text3.length) return -1;
+  if (text3[i] === ")") return i + 1;
+  const open = text3[i];
   if (open !== '"' && open !== "'" && open !== "(") return -1;
   if (i === from) return -1;
   const close = open === "(" ? ")" : open;
   i += 1;
-  while (i < text4.length) {
-    const ch = text4[i];
-    if (ch === "\\" && i + 1 < text4.length) {
+  while (i < text3.length) {
+    const ch = text3[i];
+    if (ch === "\\" && i + 1 < text3.length) {
       i += 2;
       continue;
     }
     if (ch === "\n") {
-      const nextEnd = lineEnd(text4, i + 1);
-      if (i + 1 < text4.length && isBlankLine(text4, i + 1, nextEnd)) return -1;
+      const nextEnd = lineEnd(text3, i + 1);
+      if (i + 1 < text3.length && isBlankLine(text3, i + 1, nextEnd)) return -1;
       i += 1;
       continue;
     }
     if (open === "(" && ch === "(") return -1;
     if (ch === close) {
-      const after = skipLinkWs(text4, i + 1);
-      return text4[after] === ")" ? after + 1 : -1;
+      const after = skipLinkWs(text3, i + 1);
+      return text3[after] === ")" ? after + 1 : -1;
     }
     i += 1;
   }
   return -1;
 }
-function normalizeFileLinks(text4) {
-  if (typeof text4 !== "string" || !text4.includes("](") || !text4.includes("\\")) return text4;
+function normalizeFileLinks(text3) {
+  if (typeof text3 !== "string" || !text3.includes("](") || !text3.includes("\\")) return text3;
   let out = "";
   let cursor = 0;
   let i = 0;
   let atLineStart = true;
   let canIndentCode = true;
   let fence = null;
-  while (i < text4.length) {
+  while (i < text3.length) {
     if (atLineStart) {
-      const end = lineEnd(text4, i);
-      const line = text4.slice(i, end);
+      const end = lineEnd(text3, i);
+      const line = text3.slice(i, end);
       if (fence !== null) {
         if (fenceClose(line, fence)) fence = null;
         i = end;
         canIndentCode = false;
         continue;
       }
-      if (isBlankLine(text4, i, end)) {
+      if (isBlankLine(text3, i, end)) {
         i = end;
         canIndentCode = true;
         continue;
@@ -27221,51 +27257,51 @@ function normalizeFileLinks(text4) {
       atLineStart = false;
       canIndentCode = false;
     }
-    const ch = text4[i];
+    const ch = text3[i];
     if (ch === "\n") {
       atLineStart = true;
       i += 1;
       continue;
     }
-    if (ch === "`" && !isEscaped(text4, i)) {
+    if (ch === "`" && !isEscaped(text3, i)) {
       let ticksEnd = i;
-      while (ticksEnd < text4.length && text4[ticksEnd] === "`") ticksEnd += 1;
-      const spanEnd = findCodeSpanEnd(text4, ticksEnd, ticksEnd - i);
+      while (ticksEnd < text3.length && text3[ticksEnd] === "`") ticksEnd += 1;
+      const spanEnd = findCodeSpanEnd(text3, ticksEnd, ticksEnd - i);
       if (spanEnd !== -1) {
         i = spanEnd;
-        atLineStart = text4[i - 1] === "\n";
+        atLineStart = text3[i - 1] === "\n";
         continue;
       }
       i = ticksEnd;
       continue;
     }
-    if (ch === "]" && text4[i + 1] === "(" && !isEscaped(text4, i)) {
-      const destStart = skipLinkWs(text4, i + 2);
+    if (ch === "]" && text3[i + 1] === "(" && !isEscaped(text3, i)) {
+      const destStart = skipLinkWs(text3, i + 2);
       let destInnerStart = destStart;
       let destInnerEnd = -1;
       let afterDest = -1;
-      if (text4[destStart] === "<") {
+      if (text3[destStart] === "<") {
         destInnerStart = destStart + 1;
         let j = destInnerStart;
-        while (j < text4.length && text4[j] !== ">" && text4[j] !== "\n" && text4[j] !== "\r") {
-          if (text4[j] === "\\" && j + 1 < text4.length && !DRIVE_BACKSLASH_PATH.test(text4.slice(destInnerStart, destInnerStart + 3))) {
+        while (j < text3.length && text3[j] !== ">" && text3[j] !== "\n" && text3[j] !== "\r") {
+          if (text3[j] === "\\" && j + 1 < text3.length && !DRIVE_BACKSLASH_PATH.test(text3.slice(destInnerStart, destInnerStart + 3))) {
             j += 2;
             continue;
           }
           j += 1;
         }
-        if (text4[j] === ">") {
+        if (text3[j] === ">") {
           destInnerEnd = j;
           afterDest = j + 1;
         }
       } else {
-        const isWinDrive = DRIVE_BACKSLASH_PATH.test(text4.slice(destStart, destStart + 3));
+        const isWinDrive = DRIVE_BACKSLASH_PATH.test(text3.slice(destStart, destStart + 3));
         let j = destStart;
         let depth = 0;
-        while (j < text4.length) {
-          const c = text4[j];
+        while (j < text3.length) {
+          const c = text3[j];
           if (c === " " || c === "	" || c === "\n" || c === "\r") break;
-          if (!isWinDrive && c === "\\" && j + 1 < text4.length) {
+          if (!isWinDrive && c === "\\" && j + 1 < text3.length) {
             j += 2;
             continue;
           }
@@ -27282,22 +27318,22 @@ function normalizeFileLinks(text4) {
         }
       }
       if (afterDest !== -1) {
-        const linkEnd = skipOptionalTitleAndClose(text4, afterDest);
+        const linkEnd = skipOptionalTitleAndClose(text3, afterDest);
         if (linkEnd !== -1) {
-          const dest = text4.slice(destInnerStart, destInnerEnd);
+          const dest = text3.slice(destInnerStart, destInnerEnd);
           if (DRIVE_BACKSLASH_PATH.test(dest)) {
-            out += text4.slice(cursor, destInnerStart) + dest.replace(/\\/g, "/");
+            out += text3.slice(cursor, destInnerStart) + dest.replace(/\\/g, "/");
             cursor = destInnerEnd;
           }
           i = linkEnd;
-          atLineStart = text4[i - 1] === "\n";
+          atLineStart = text3[i - 1] === "\n";
           continue;
         }
       }
     }
     i += 1;
   }
-  return cursor === 0 ? text4 : out + text4.slice(cursor);
+  return cursor === 0 ? text3 : out + text3.slice(cursor);
 }
 function mentionTarget(event) {
   const anchor = event.target instanceof Element ? event.target.closest(`a[href^="${MENTION_ORIGIN}"]`) : null;
@@ -27344,16 +27380,16 @@ var contentText = (content) => (content ?? []).filter((block) => block?.type ===
 var HEADER = /^\[(Message from|Reply from|Work(?:\s+#W\d+)?(?:\s+from|\s+completed\s+by|\s+cancelled\s+by|\s+·)|Note from|Stopped by|Waiting given up|Group chat|Group post from|Bot team setup|Handoff · part|Secret card)(?:[^\r\n]*\]\r?\n|[^\]\r\n]*\])/;
 var INTERNAL_TEXT = /\[\s*(?:SCHEDULE CHANGE|SCHEDULE REMINDER|Retry after a failed turn|Your profile was updated\b[^\]]*|Message from\b[^\]]*|Reply from\b[^\]]*|Group post from\b[^\]]*)\]/i;
 var INTERNAL_LINE = /^(?:A scheduled task involving this session|Your profile was updated\b)/i;
-function stripInternalText(text4) {
-  return String(text4 ?? "").split("\n").filter((line) => {
+function stripInternalText(text3) {
+  return String(text3 ?? "").split("\n").filter((line) => {
     const trimmed2 = line.trim();
     return !INTERNAL_TEXT.test(trimmed2) && !INTERNAL_LINE.test(trimmed2) && !/^收到[：:]\s*$/u.test(trimmed2);
   }).join("\n").trim();
 }
 var currentPart = (bot) => bot.sessionId ?? bot.id;
-function reminderPrompts(text4) {
-  const one2 = /^reminder_prompt_json: (.*)$/m.exec(text4);
-  const batch = /^reminders_json: (.*)$/m.exec(text4);
+function reminderPrompts(text3) {
+  const one2 = /^reminder_prompt_json: (.*)$/m.exec(text3);
+  const batch = /^reminders_json: (.*)$/m.exec(text3);
   try {
     const prompts = [...one2 ? [JSON.parse(one2[1])] : [], ...batch ? JSON.parse(batch[1]).map((entry2) => entry2.reminder_prompt) : []];
     return prompts.filter((prompt) => typeof prompt === "string" && prompt.trim() !== "");
@@ -27361,19 +27397,19 @@ function reminderPrompts(text4) {
     return [];
   }
 }
-var stripHeader = (text4) => text4.replace(HEADER, "");
+var stripHeader = (text3) => text3.replace(HEADER, "");
 function latestMemoryChange(news, ids) {
   const at = (id) => news?.[id]?.seen ? news[id].at ?? 0 : 0;
   return ids.reduce((best, id) => at(id) > at(best) ? id : best, ids[0] ?? null);
 }
-function summaryBlocks(text4) {
+function summaryBlocks(text3) {
   const blocks = [];
   let paragraph = [];
   const flush = () => {
     if (paragraph.length > 0) blocks.push({ kind: "p", text: paragraph.join(" ") });
     paragraph = [];
   };
-  for (const raw of String(text4 ?? "").split("\n")) {
+  for (const raw of String(text3 ?? "").split("\n")) {
     const line = raw.trim().replace(/\*\*|__/g, "");
     const heading = /^#{1,6}\s+(.+)$/.exec(line);
     if (heading) {
@@ -27473,8 +27509,8 @@ function previewOf(list3, id, hiddenTurns = []) {
   for (let index = outline.length - 1; index >= 0; index -= 1) {
     const entry2 = outline[index];
     if (hiddenTurns.includes(entry2.turn)) continue;
-    const text4 = stripHeader(stripInternalText(entry2.response || entry2.prompt || "")).replace(/\s+/g, " ").trim();
-    if (text4 !== "") return text4;
+    const text3 = stripHeader(stripInternalText(entry2.response || entry2.prompt || "")).replace(/\s+/g, " ").trim();
+    if (text3 !== "") return text3;
   }
   return "";
 }
@@ -27497,8 +27533,8 @@ function usageOf(list3, ids) {
 function percentText(part, whole2) {
   if (part >= whole2) return "100";
   for (let places = 0; places < 3; places += 1) {
-    const text4 = (part / whole2 * 100).toFixed(places);
-    if (Number(text4) < 100) return text4;
+    const text3 = (part / whole2 * 100).toFixed(places);
+    if (Number(text3) < 100) return text3;
   }
   return "99.99";
 }
@@ -27630,20 +27666,20 @@ function chatOfSession(roster, sessionId) {
   if (room2 !== void 0) return { id: room2.id, part: room2.sessionId ?? room2.id };
   return void 0;
 }
-function keepDraft({ chatId, part, text: text4, files }, storage = globalThis.localStorage, { deferMs = 0 } = {}) {
+function keepDraft({ chatId, part, text: text3, files }, storage = globalThis.localStorage, { deferMs = 0 } = {}) {
   if (files.length === 0) keptFiles.delete(chatId);
   else keptFiles.set(chatId, { part, files: [...files] });
   const entry2 = entryFor(storage);
   const texts2 = entry2.texts;
   const before = texts2[chatId];
   let changed = false;
-  if (text4 === "") {
+  if (text3 === "") {
     if (before !== void 0) {
       delete texts2[chatId];
       changed = true;
     }
-  } else if (before?.part !== part || before?.text !== text4) {
-    texts2[chatId] = { part, text: text4 };
+  } else if (before?.part !== part || before?.text !== text3) {
+    texts2[chatId] = { part, text: text3 };
     changed = true;
   }
   if (!changed) {
@@ -27661,11 +27697,11 @@ function keepDraft({ chatId, part, text: text4, files }, storage = globalThis.lo
   }
   writeEntry(storage, entry2);
 }
-function takeDraft({ chatId, part, text: text4, attached }, storage = globalThis.localStorage) {
+function takeDraft({ chatId, part, text: text3, attached }, storage = globalThis.localStorage) {
   const kept = keptFiles.get(chatId);
   const files = attached === 0 && kept !== void 0 ? kept.files : NO_FILES;
   const entry2 = entryFor(storage, { sync: true }).texts[chatId];
-  const carried = textEntry(entry2) && entry2.part !== part && text4.trim() === "" ? entry2.text : "";
+  const carried = textEntry(entry2) && entry2.part !== part && text3.trim() === "" ? entry2.text : "";
   return { text: carried, files, from: files.length > 0 ? kept.part : carried === "" ? void 0 : entry2.part };
 }
 function pruneDrafts(gone, storage = globalThis.localStorage) {
@@ -27883,7 +27919,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
       ui.set((state) => state.details && state.view === "task" ? { ...state, view: "details", task: null, tab: "tasks" } : { ...state, task: null });
     },
     stopTask: (botId, taskId) => after(call2("bot-stop-task", { botId, taskId })),
-    sendTask: (botId, taskId, text4) => after(call2("bot-task-send", { botId, taskId, text: text4 })),
+    sendTask: (botId, taskId, text3) => after(call2("bot-task-send", { botId, taskId, text: text3 })),
     readTask: (botId, taskId, cursor, steps = false) => call2("bot-task-read", { botId, taskId, ...cursor ? { cursor } : {}, ...steps ? { steps: true } : {} }),
     moveToBackground: (botId, sessionId, expectedTurn) => after(call2("bot-move-to-background", {
       botId,
@@ -27902,7 +27938,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
       return value;
     },
     sideCall: (name, body) => after(call2(name, body)),
-    askSide: (sessionId, chatId, text4) => after(call2("side-ask", { sessionId, chatId, text: text4 })),
+    askSide: (sessionId, chatId, text3) => after(call2("side-ask", { sessionId, chatId, text: text3 })),
     cancelSide: (chatId, entryId) => after(call2("side-cancel", { chatId, entryId })),
     closeSideChat: (chatId) => {
       ui.set((state) => state.details && state.view === "side" && state.side === chatId ? { ...state, view: "details", side: null } : state);
@@ -27911,11 +27947,11 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     closePanel: () => {
       ui.set((state) => state.details ? { ...state, details: null, view: "details", renaming: false, tab: null, side: null, task: null, run: null } : state);
     },
-    quote: (sessionId, text4) => ui.set((state) => ({ ...state, quote: { sessionId, text: text4, token: Date.now() } })),
+    quote: (sessionId, text3) => ui.set((state) => ({ ...state, quote: { sessionId, text: text3, token: Date.now() } })),
     // A long paste becomes a card; its text stays here until it goes back into the box.
-    addPaste: (sessionId, text4, name) => {
+    addPaste: (sessionId, text3, name) => {
       pastes += 1;
-      const block = { id: `paste-${pastes}`, text: text4, name, attachmentId: null };
+      const block = { id: `paste-${pastes}`, text: text3, name, attachmentId: null };
       ui.set((state) => pasteState(state, sessionId, [...state.paste?.[sessionId] ?? [], block]));
       return block.id;
     },
@@ -28022,6 +28058,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     folders: () => call2("folders"),
     folderPick: () => call2("folder-pick"),
     folderList: (path3) => call2("folder-list", { path: path3 ?? "" }),
+    matters: () => call2("matters", {}),
     setTeamWorkspace: (path3) => after(call2("team-workspace", { path: path3 })),
     deleteBot: (id) => after(call2("delete-bot", { id })),
     releasePrivate: (id) => after(call2("private-release", { id })),
@@ -28032,7 +28069,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     roomTodoCheck: (roomId, id, done) => after(call2("room-todo", { roomId, id, done })),
     roomTodoRemove: (roomId, id) => after(call2("room-todo", { roomId, id, action: "remove" })),
     roomTodoClear: (roomId) => after(call2("room-todo", { roomId, action: "clear" })),
-    send: (sessionId, text4) => after(call2("send", { sessionId: partFor(sessionId), text: text4 })),
+    send: (sessionId, text3) => after(call2("send", { sessionId: partFor(sessionId), text: text3 })),
     answerQuestion: (sessionId, questionId, answer) => after(call2("answer-question", { sessionId: partFor(sessionId), questionId, answer })),
     dismissQuestion: (sessionId) => after(call2("dismiss-question", { sessionId })),
     answerView: (sessionId, viewId, action, values) => after(call2("view-reply", { sessionId: partFor(sessionId), viewId, action, values })),
@@ -28055,11 +28092,11 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     computerUserActive: (idleSeconds) => call2("computer-user-active", { idleSeconds }),
     stopMemberWork: (roomId, botId) => after(call2("stop-member-work", { roomId, botId })),
     stopRoomWork: (roomId) => after(call2("stop-room-work", { roomId })),
-    goalDraft: (roomId, text4) => after(call2("goal-draft", { roomId, text: text4 })),
+    goalDraft: (roomId, text3) => after(call2("goal-draft", { roomId, text: text3 })),
     goalControl: (roomId, goalId, action, stopWork) => after(call2("goal-control", { roomId, goalId, action, ...stopWork ? { stopWork: true } : {} })),
     // The group task board: the user's note is kept on the task and posted to the
     // group as a user message that calls its owner; cancelling is the panel's own.
-    taskNote: (roomId, id, text4) => after(call2("task-note", { roomId, id, text: text4 })),
+    taskNote: (roomId, id, text3) => after(call2("task-note", { roomId, id, text: text3 })),
     taskCancel: (roomId, id) => after(call2("task-cancel", { roomId, id })),
     // The goal / approval island: `goalCompose` holds the room whose draft form is
     // open, `goalOpen` the room whose goal panel is open, `approvalOpen` the room
@@ -28181,7 +28218,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     memoryView: (id, flags = {}) => call2("memory-view", { ...memoryOf2(id), ...flags }),
     // The memory library page's one read: every Bot's, every group's and the team's.
     memoryLibrary: () => call2("memory-library", {}),
-    memoryAsk: (id, text4) => call2("memory-ask", { ...memoryOf2(id), text: text4 }),
+    memoryAsk: (id, text3) => call2("memory-ask", { ...memoryOf2(id), text: text3 }),
     memoryLayer: (id, entry2, always) => call2("memory-layer", { ...memoryOf2(id), topic: entry2.topic, text: entry2.text, always }),
     memoryMove: (id, entry2, to) => call2("memory-move", { ...memoryOf2(id), scope: entry2.scope, topic: entry2.topic, text: entry2.text, to }),
     memoryTidyUndo: (id, scope, batch) => call2("memory-tidy-undo", { ...memoryOf2(id), scope, batch }),
@@ -28200,7 +28237,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     },
     // A message with no failure behind it (a review that expired, a window without the
     // column): a toast, but not in the client-error log.
-    notice: (text4) => ui.set((state) => ({ ...state, toast: { text: text4, token: Date.now() } })),
+    notice: (text3) => ui.set((state) => ({ ...state, toast: { text: text3, token: Date.now() } })),
     dismissToast: (token) => ui.set((state) => state.toast && (token === void 0 || state.toast.token === token) ? { ...state, toast: null } : state),
     noteTurnTime: (sessionId, turn, key, time) => {
       if (sessionId === void 0 || !Number.isFinite(turn) || !Number.isFinite(time)) return;
@@ -28400,8 +28437,8 @@ var SKIN_VARIABLES = ["--bt-skin-main", "--bt-skin-sidebar", "--bt-skin-card"];
 var HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 var RGB = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/i;
 function parseColor(value) {
-  const text4 = String(value ?? "").trim();
-  const hex = HEX.exec(text4);
+  const text3 = String(value ?? "").trim();
+  const hex = HEX.exec(text3);
   if (hex !== null) {
     const digits = hex[1];
     const pair = (at) => {
@@ -28411,7 +28448,7 @@ function parseColor(value) {
     const alpha = digits.length === 4 ? pair(3) / 255 : digits.length === 8 ? pair(3) / 255 : 1;
     return { r: pair(0), g: pair(1), b: pair(2), a: alpha };
   }
-  const rgb = RGB.exec(text4);
+  const rgb = RGB.exec(text3);
   if (rgb !== null) {
     const alpha = rgb[4] === void 0 ? 1 : rgb[5] === "%" ? Number(rgb[4]) / 100 : Number(rgb[4]);
     return { r: Number(rgb[1]), g: Number(rgb[2]), b: Number(rgb[3]), a: Math.max(0, Math.min(1, alpha)) };
@@ -30866,20 +30903,20 @@ body[data-bt-effects=off] :is([data-bt-enter="new"],[data-bt-enter="after-collap
 var PLUGIN_ID = "ds-bot";
 var ROOT_SELECTOR = /^(?:html\s+)?(?:body|:root)(?:\[[^\]]*\])*$/;
 var ownSelector = (selector) => selector.includes(".bt-") && !/\[class[*^$]?=/.test(selector);
-function splitTopLevel(text4, separator) {
+function splitTopLevel(text3, separator) {
   const parts = [];
   let depth = 0;
   let start2 = 0;
-  for (let index = 0; index < text4.length; index += 1) {
-    const char = text4[index];
+  for (let index = 0; index < text3.length; index += 1) {
+    const char = text3[index];
     if (char === "(" || char === "[") depth += 1;
     else if (char === ")" || char === "]") depth -= 1;
     else if (char === separator && depth === 0) {
-      parts.push(text4.slice(start2, index));
+      parts.push(text3.slice(start2, index));
       start2 = index + 1;
     }
   }
-  parts.push(text4.slice(start2));
+  parts.push(text3.slice(start2));
   return parts;
 }
 function botOwnCss(css) {
@@ -30922,11 +30959,11 @@ function botOwnCss(css) {
   }
   return out;
 }
-function installStyles(text4, tag2) {
+function installStyles(text3, tag2) {
   const style = document.createElement("style");
   style.dataset.dshBot = tag2;
   style.dataset.plugin = PLUGIN_ID;
-  style.textContent = text4;
+  style.textContent = text3;
   document.head.appendChild(style);
   return style;
 }
@@ -30946,9 +30983,9 @@ function sheetClassNames(sheet) {
   }
   return names;
 }
-function compileFragmentSelectors(text4, names) {
+function compileFragmentSelectors(text3, names) {
   const compiled2 = /* @__PURE__ */ new Map();
-  return text4.replace(FRAGMENT_SELECTOR, (whole2, fragment) => {
+  return text3.replace(FRAGMENT_SELECTOR, (whole2, fragment) => {
     if (!compiled2.has(fragment)) {
       const exact = [];
       for (const name of names) if (name.includes(fragment)) exact.push(`.${name}`);
@@ -31037,13 +31074,13 @@ function syncHeadWatchers() {
     headLoadAttached = false;
   }
 }
-function installCompiledStyles(text4, tag2) {
-  const needsCompile = /\[class\*="_[\w-]+"\]/.test(text4);
-  const style = installStyles(needsCompile ? "" : text4, tag2);
-  const entry2 = { style, text: text4, needsCompile, disposed: false };
+function installCompiledStyles(text3, tag2) {
+  const needsCompile = /\[class\*="_[\w-]+"\]/.test(text3);
+  const style = installStyles(needsCompile ? "" : text3, tag2);
+  const entry2 = { style, text: text3, needsCompile, disposed: false };
   compiledEntries.add(entry2);
   if (needsCompile) {
-    const next = compileFragmentSelectors(text4, collectSheetNames());
+    const next = compileFragmentSelectors(text3, collectSheetNames());
     if (style.textContent !== next) style.textContent = next;
   }
   syncHeadWatchers();
@@ -31755,17 +31792,17 @@ var GENUI_LANGUAGE = /^dsh-ui[>`"'.,;:)\]】」』]*$/i;
 var isDshUi = (lang) => GENUI_LANGUAGE.test(String(lang ?? "").trim());
 var record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 var list = (values) => Array.isArray(values) ? values : [];
-var parse = (text4) => {
+var parse = (text3) => {
   try {
-    return JSON.parse(text4);
+    return JSON.parse(text3);
   } catch {
     return null;
   }
 };
 var one = (value) => typeof value === "number" ? Number.isFinite(value) ? String(value) : "" : typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 var bold = (value) => {
-  const text4 = one(value);
-  return text4 === "" ? "" : `**${text4}**`;
+  const text3 = one(value);
+  return text3 === "" ? "" : `**${text3}**`;
 };
 var entry = (title, rest) => rest === "" ? `- **${title}**` : `- **${title}**: ${rest}`;
 var lines = (values) => ({ lines: values.filter((line) => line !== "") });
@@ -31779,7 +31816,7 @@ function box(node) {
   return [...head4, ...items.flatMap(project)];
 }
 var cell = (value) => one(value).replace(/\|/g, "\\|");
-var row = (cells) => `|${cells.map((text4) => text4 === "" ? " |" : ` ${text4} |`).join("")}`;
+var row = (cells) => `|${cells.map((text3) => text3 === "" ? " |" : ` ${text3} |`).join("")}`;
 function detail(label2, nodes) {
   const inner = merge(list(nodes).flatMap(project));
   const single = inner.length === 1 && inner[0].lines?.length === 1 ? inner[0].lines[0].slice(2) : void 0;
@@ -31804,8 +31841,8 @@ function table(node) {
   return out;
 }
 var code = (value) => {
-  const text4 = one(value);
-  return text4 === "" || text4.includes("`") ? text4 : `\`${text4}\``;
+  const text3 = one(value);
+  return text3 === "" || text3.includes("`") ? text3 : `\`${text3}\``;
 };
 function change(oldText, newText) {
   const before = code(oldText);
@@ -31944,14 +31981,14 @@ function merge(blocks) {
   }
   return out;
 }
-function arrived(text4) {
+function arrived(text3) {
   const open = [];
   let inString = false;
   let escaped = false;
   let end = -1;
   let unclosed = "";
-  for (let at = 0; at < text4.length; at += 1) {
-    const char = text4[at];
+  for (let at = 0; at < text3.length; at += 1) {
+    const char = text3[at];
     if (inString) {
       if (escaped) escaped = false;
       else if (char === "\\") escaped = true;
@@ -31965,18 +32002,18 @@ function arrived(text4) {
     }
   }
   if (end === -1) return null;
-  const spec = parse(text4.slice(0, end) + [...unclosed].reverse().map((char) => char === "{" ? "}" : "]").join(""));
+  const spec = parse(text3.slice(0, end) + [...unclosed].reverse().map((char) => char === "{" ? "}" : "]").join(""));
   return record(spec) || Array.isArray(spec) ? { spec, end } : null;
 }
 var isCard = (value) => record(value) || Array.isArray(value);
 function dshUiRead(body, { streaming = false } = {}) {
-  const text4 = typeof body === "string" ? body.trim() : "";
-  if (text4 === "") return null;
-  let spec = parse(text4);
+  const text3 = typeof body === "string" ? body.trim() : "";
+  if (text3 === "") return null;
+  let spec = parse(text3);
   let rest = "";
   if (!isCard(spec)) {
-    const part = arrived(text4);
-    rest = part === null ? text4 : text4.slice(part.end).replace(/^[,\s]+/, "").trim();
+    const part = arrived(text3);
+    rest = part === null ? text3 : text3.slice(part.end).replace(/^[,\s]+/, "").trim();
     spec = part?.spec ?? null;
   }
   const blocks = isCard(spec) ? card(spec) : [];
@@ -32014,8 +32051,8 @@ function dshUiReadable(markdown, { streaming = false } = {}) {
   }
   return out.join("\n");
 }
-function actionReading(text4) {
-  const value = String(text4 ?? "");
+function actionReading(text3) {
+  const value = String(text3 ?? "");
   const head4 = /^\[genui-action\][ \t]+([^\s.。]+)/.exec(value);
   if (head4 === null) return null;
   const body = /(?:Component data|组件数据)\s*[:：]?\s*(\{[\s\S]*\})\s*$/.exec(value) ?? /\s(\{[\s\S]*\})\s*$/.exec(value);
@@ -32041,8 +32078,8 @@ function DshUiFence({ code: code2, streaming, children }) {
     )
   );
 }
-function PanelMarkdown({ text: text4, streaming = false, ...rest }) {
-  return (0, import_react5.createElement)(import_dsh_client_ui_primitives.MarkdownText, { ...rest, text: dshUiReadable(text4, { streaming }) });
+function PanelMarkdown({ text: text3, streaming = false, ...rest }) {
+  return (0, import_react5.createElement)(import_dsh_client_ui_primitives.MarkdownText, { ...rest, text: dshUiReadable(text3, { streaming }) });
 }
 var LAYERED_REPLY_CSS = `.bt-fence-stock .md-code-block{display:none}
 .bt-fence:has(.bt-fence-stock [data-genui-rendered]+.genui-dom-fence:not(:empty))>.bt-fence-text{display:none}
@@ -32379,7 +32416,7 @@ function GoalPanel({ goal, view, room: room2, roster, actions, working }) {
   );
 }
 function GoalCompose({ room: room2, roster, actions }) {
-  const [text4, setText] = (0, import_react8.useState)("");
+  const [text3, setText] = (0, import_react8.useState)("");
   const [sending, setSending] = (0, import_react8.useState)(false);
   const admin = roster.byId?.[room2.admin]?.name ?? t("a Bot");
   const close = () => {
@@ -32387,7 +32424,7 @@ function GoalCompose({ room: room2, roster, actions }) {
     actions.closeGoal();
   };
   const submit = () => {
-    const brief = text4.trim();
+    const brief = text3.trim();
     if (brief === "" || sending) return;
     setSending(true);
     void Promise.resolve(actions.goalDraft(room2.id, brief)).then(
@@ -32409,7 +32446,7 @@ function GoalCompose({ room: room2, roster, actions }) {
       id: "bt-goal-brief",
       className: "bt-input bt-input-area bt-goal-input",
       rows: 2,
-      value: text4,
+      value: text3,
       onChange: (event) => {
         setText(event.target.value);
         const box2 = event.currentTarget;
@@ -32434,7 +32471,7 @@ function GoalCompose({ room: room2, roster, actions }) {
       "div",
       { className: "bt-goal-cbtns" },
       (0, import_react8.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: close }, t("Cancel")),
-      (0, import_react8.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: text4.trim() === "" || sending, onClick: submit }, t("Start"))
+      (0, import_react8.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: text3.trim() === "" || sending, onClick: submit }, t("Start"))
     )
   );
 }
@@ -32875,8 +32912,8 @@ function createQuestionDrafts({ storage = globalThis.localStorage, storageKey = 
       return shallowEqualMap(state, next) ? state : next;
     });
   };
-  const enqueueRescue = (targetKey, text4) => {
-    const clean = mergeRescuedDraft("", text4);
+  const enqueueRescue = (targetKey, text3) => {
+    const clean = mergeRescuedDraft("", text3);
     if (typeof targetKey !== "string" || targetKey === "" || clean === "") return null;
     mutateSaved((base) => {
       const nextText2 = mergeRescuedDraft(base[targetKey] ?? "", clean);
@@ -32886,17 +32923,17 @@ function createQuestionDrafts({ storage = globalThis.localStorage, storageKey = 
     return { targetKey, text: clean };
   };
   const rescueEntry = (entry2) => {
-    const text4 = mergeRescuedDraft("", [...entry2.parts.values()]);
-    if (text4 === "") return null;
+    const text3 = mergeRescuedDraft("", [...entry2.parts.values()]);
+    if (text3 === "") return null;
     const targetKey = entry2.chatId || entry2.sessionId;
-    const enqueued = enqueueRescue(targetKey, text4);
+    const enqueued = enqueueRescue(targetKey, text3);
     return enqueued === null ? null : { targetKey, chatId: entry2.chatId, sessionId: entry2.sessionId, text: enqueued.text };
   };
-  const noteDraft = ({ kind, id, subId = id, sessionId, chatId = null, text: text4, isStillOpen }) => {
+  const noteDraft = ({ kind, id, subId = id, sessionId, chatId = null, text: text3, isStillOpen }) => {
     if (typeof kind !== "string" || kind === "" || typeof id !== "string" || id === "" || typeof sessionId !== "string" || sessionId === "") return;
     const key = entryKey(kind, id);
     const existing = active.get(key);
-    const raw = typeof text4 === "string" ? text4 : "";
+    const raw = typeof text3 === "string" ? text3 : "";
     if (raw === "") {
       if (existing === void 0) return;
       existing.parts.delete(subId);
@@ -33415,8 +33452,8 @@ function QuestionCard({ sessionId, matched, actions }) {
   if (question === void 0) return null;
   const subId = question.id ?? String(index);
   const initialOwn = actions?.readQuestionDraft?.("blocking", requestId, subId) ?? "";
-  const onOwnChange = (text4) => {
-    if (effectiveSessionId) actions?.noteQuestionDraft?.({ kind: "blocking", id: requestId, subId, sessionId: effectiveSessionId, text: text4, isStillOpen });
+  const onOwnChange = (text3) => {
+    if (effectiveSessionId) actions?.noteQuestionDraft?.({ kind: "blocking", id: requestId, subId, sessionId: effectiveSessionId, text: text3, isStillOpen });
   };
   const runSettle = (outcome, run2) => {
     if (busyRef.current) return;
@@ -33474,8 +33511,8 @@ function PendingQuestion({ sessionId, question, actions, inline, enterToSend = t
       setBusy(false);
     });
   };
-  const onOwnChange = (text4) => {
-    actions?.noteQuestionDraft?.({ kind: "ask_user", id: question.id, sessionId, text: text4 });
+  const onOwnChange = (text3) => {
+    actions?.noteQuestionDraft?.({ kind: "ask_user", id: question.id, sessionId, text: text3 });
   };
   const onAnswer = (answer) => {
     if (busyRef.current) return;
@@ -33813,11 +33850,11 @@ function ComputerPage({ roster, actions, run: run2, Section: Section2, Row: Row6
     )
   ];
 }
-function BotComputerCard({ bot, roster, actions, run: run2, Card: Card3, Row: Row6 }) {
+function BotComputerCard({ bot, roster, actions, run: run2, Card: Card4, Row: Row6 }) {
   const computer = roster.computer ?? { enabled: false };
   const apps = Object.entries(bot.computer?.apps ?? {});
   return (0, import_react13.createElement)(
-    Card3,
+    Card4,
     { title: t("Control") },
     !computer.enabled ? (0, import_react13.createElement)(Row6, { label: t("Computer use") }, (0, import_react13.createElement)("span", { className: "bt-muted" }, t("Off in Settings → Computer use"))) : [
       (0, import_react13.createElement)(Row6, { key: "level", label: t("Computer use"), hint: providerWorks(computer.provider ?? { state: "loading" }) ? void 0 : t("Bots get no computer tools until the provider is ready.") }, (0, import_react13.createElement)(LevelPicker, { bot, actions, run: run2 })),
@@ -34169,7 +34206,7 @@ var COMPUTER_CSS = `
 
 // ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/ui.js
 var import_react14 = require("react");
-var FallbackMarkdown = ({ text: text4 }) => (0, import_react14.createElement)("span", null, String(text4 ?? ""));
+var FallbackMarkdown = ({ text: text3 }) => (0, import_react14.createElement)("span", null, String(text3 ?? ""));
 var ViewUi = (0, import_react14.createContext)({ t: (key) => key, Markdown: FallbackMarkdown });
 var useViewUi = () => (0, import_react14.useContext)(ViewUi);
 var lineIcon2 = (paths) => function LineIcon() {
@@ -34305,18 +34342,18 @@ function tokenize(source) {
     }
     if (char === '"' || char === "'") {
       let end = at + 1;
-      let text4 = "";
+      let text3 = "";
       while (end < source.length && source[end] !== char) {
         if (source[end] === "\\" && end + 1 < source.length) {
-          text4 += source[end + 1];
+          text3 += source[end + 1];
           end += 2;
           continue;
         }
-        text4 += source[end];
+        text3 += source[end];
         end += 1;
       }
       if (end >= source.length) fail(`unclosed string at ${at + 1}`);
-      tokens2.push({ kind: "string", value: text4, at });
+      tokens2.push({ kind: "string", value: text3, at });
       at = end + 1;
       continue;
     }
@@ -34725,8 +34762,8 @@ function checkTable(node, path3, ctx) {
         ctx.formulas.push({ source: cells[column]["="], path: at, kind: "scalar" });
         continue;
       }
-      const text4 = cellText(cells[column]);
-      if (text4.length > MAX_CELL) return `${at}: ${text4.length} characters exceeds the limit of ${MAX_CELL}`;
+      const text3 = cellText(cells[column]);
+      if (text3.length > MAX_CELL) return `${at}: ${text3.length} characters exceeds the limit of ${MAX_CELL}`;
     }
   }
   return void 0;
@@ -34955,8 +34992,8 @@ function kindProblem(value, kind) {
 }
 function cellText(value) {
   if (typeof value === "string") return value;
-  const text4 = JSON.stringify(value);
-  return typeof text4 === "string" ? text4 : "";
+  const text3 = JSON.stringify(value);
+  return typeof text3 === "string" ? text3 : "";
 }
 var compiled = /* @__PURE__ */ new WeakMap();
 var treeOf = (formula) => {
@@ -35004,8 +35041,8 @@ function resolve(value, lookup, fallback = void 0) {
   return result.error === void 0 ? result.value : fallback;
 }
 var asText = (value) => value === void 0 || value === null ? "" : show(value);
-function clip(text4) {
-  const flat = String(text4).replace(/\s+/g, " ").trim();
+function clip(text3) {
+  const flat = String(text3).replace(/\s+/g, " ").trim();
   return flat.length <= SUMMARY_PART ? flat : flat.slice(0, SUMMARY_PART);
 }
 var choiceLabel = (node, value) => (Array.isArray(node.options) ? node.options : []).find((option2) => choiceValue(option2) === value)?.label ?? asText(value);
@@ -35153,11 +35190,11 @@ var PALETTE = ["var(--dv-accent)", "var(--dv-ink-tangerine)", "var(--dv-ink-gree
 var colorAt = (index) => PALETTE[index % PALETTE.length];
 var TICK = 10;
 var LABEL = 11;
-var textWidth = (text4, size) => [...String(text4)].reduce((sum, char) => sum + (char.charCodeAt(0) > 11904 ? size : size * 0.58), 0);
-var fit = (text4, room2, size) => {
-  if (textWidth(text4, size) <= room2) return text4;
+var textWidth = (text3, size) => [...String(text3)].reduce((sum, char) => sum + (char.charCodeAt(0) > 11904 ? size : size * 0.58), 0);
+var fit = (text3, room2, size) => {
+  if (textWidth(text3, size) <= room2) return text3;
   let out = "";
-  for (const char of String(text4)) {
+  for (const char of String(text3)) {
     if (textWidth(`${out}${char}…`, size) > room2) break;
     out += char;
   }
@@ -36128,8 +36165,8 @@ function WidgetNode({ node, ctx }) {
       );
     }
     case "text": {
-      const text4 = (0, import_react17.createElement)(ui.Markdown, { text: asText(resolve(node.text, lookup, "")), labels: mdLabels2(ui), variant: "compact" });
-      return node.tone === "muted" ? (0, import_react17.createElement)("div", { className: "dv-view-muted" }, text4) : text4;
+      const text3 = (0, import_react17.createElement)(ui.Markdown, { text: asText(resolve(node.text, lookup, "")), labels: mdLabels2(ui), variant: "compact" });
+      return node.tone === "muted" ? (0, import_react17.createElement)("div", { className: "dv-view-muted" }, text3) : text3;
     }
     case "metric":
       return (0, import_react17.createElement)(WidgetMetric, { node, lookup });
@@ -36588,13 +36625,13 @@ function viewAnswerText(view, answer) {
     });
     parts.push(...Object.entries(values.inputs).map(([key, value]) => `${labels2.get(key) ?? key}=${value}`));
   }
-  const text4 = parts.join("; ");
-  return text4.length > 200 ? `${text4.slice(0, 200)}…` : text4;
+  const text3 = parts.join("; ");
+  return text3.length > 200 ? `${text3.slice(0, 200)}…` : text3;
 }
-function readViewReply(text4) {
+function readViewReply(text3) {
   let value;
   try {
-    value = JSON.parse(text4);
+    value = JSON.parse(text3);
   } catch {
     return void 0;
   }
@@ -36610,20 +36647,20 @@ function actionSummary(answer, view) {
   const values = answer?.values;
   if (!isRecord2(values)) return "(skipped)";
   const inputs = inputsSummary(view, values.inputs);
-  let text4;
-  if (Array.isArray(values.selected)) text4 = `selected: ${values.selected.join(", ")}`;
-  else if (typeof values.confirmed === "boolean") text4 = values.confirmed ? "confirmed" : "cancelled";
-  else if (values.canceled === true) text4 = "cancelled";
-  else if (isRecord2(values.fields)) text4 = Object.entries(values.fields).map(([key, value]) => `${key}: ${value}`).join("; ");
-  else if (inputs !== "") text4 = "";
-  else text4 = typeof answer.action === "string" && answer.action !== "" ? answer.action : "(skipped)";
-  if (inputs !== "") text4 = text4 === "" ? inputs : `${text4}; ${inputs}`;
-  if (text4 === "") text4 = "(empty)";
-  return text4.length > 500 ? text4.slice(0, 500) : text4;
+  let text3;
+  if (Array.isArray(values.selected)) text3 = `selected: ${values.selected.join(", ")}`;
+  else if (typeof values.confirmed === "boolean") text3 = values.confirmed ? "confirmed" : "cancelled";
+  else if (values.canceled === true) text3 = "cancelled";
+  else if (isRecord2(values.fields)) text3 = Object.entries(values.fields).map(([key, value]) => `${key}: ${value}`).join("; ");
+  else if (inputs !== "") text3 = "";
+  else text3 = typeof answer.action === "string" && answer.action !== "" ? answer.action : "(skipped)";
+  if (inputs !== "") text3 = text3 === "" ? inputs : `${text3}; ${inputs}`;
+  if (text3 === "") text3 = "(empty)";
+  return text3.length > 500 ? text3.slice(0, 500) : text3;
 }
-function viewReplyText(text4) {
-  const reply = readViewReply(text4);
-  if (reply === void 0) return text4;
+function viewReplyText(text3) {
+  const reply = readViewReply(text3);
+  if (reply === void 0) return text3;
   return reply.views.map((view) => {
     const answer = reply.answers.find((item) => item.id === view.id);
     return `${view.title === "" ? "[Answer to view card]" : `[Answer to view card] ${view.title}`}
@@ -36709,8 +36746,8 @@ function summarizeView(view, answer, closed) {
     }
     case "confirm": {
       const confirmed = answer.values?.confirmed;
-      const text4 = confirmed === false ? target.cancelLabel || t("Cancel") : target.confirmLabel || t("Confirm");
-      return { answered: true, badge: { text: text4, accent: confirmed === true }, options: [], kvRows: inputRows };
+      const text3 = confirmed === false ? target.cancelLabel || t("Cancel") : target.confirmLabel || t("Confirm");
+      return { answered: true, badge: { text: text3, accent: confirmed === true }, options: [], kvRows: inputRows };
     }
     case "form": {
       if (answer.values?.canceled === true) {
@@ -37079,14 +37116,14 @@ function ScopeSwitch({ value, onChange, bot }) {
     "div",
     { className: "bt-secret-scope", role: "radiogroup", "aria-label": t("Who may use it") },
     (0, import_react20.createElement)("span", { className: "bt-secret-glide", "data-at": value === "all" ? 0 : 1, "aria-hidden": true }),
-    options.map(([id, text4]) => (0, import_react20.createElement)("button", {
+    options.map(([id, text3]) => (0, import_react20.createElement)("button", {
       key: id,
       type: "button",
       role: "radio",
       "aria-checked": value === id,
       className: "bt-secret-seg",
       onClick: () => onChange(id)
-    }, text4))
+    }, text3))
   );
 }
 function SecretHead({ bot, title, detail: detail3, name, onClose }) {
@@ -37181,10 +37218,10 @@ function SecretCard({ sessionId, bot, request, roster, actions, inline = false }
 }
 function SettledSecret({ bot, request, roster }) {
   const canceled = request.status === "canceled";
-  const text4 = canceled ? t("{bot} asked for {name}", { bot: bot.name, name: request.name }) : request.status === "allowed" ? t("Allowed {bot} to use {name}", { bot: bot.name, name: request.name }) : t("Saved {name}", { name: request.name });
+  const text3 = canceled ? t("{bot} asked for {name}", { bot: bot.name, name: request.name }) : request.status === "allowed" ? t("Allowed {bot} to use {name}", { bot: bot.name, name: request.name }) : t("Saved {name}", { name: request.name });
   return (0, import_react20.createElement)(
     "div",
-    { className: "bt-q bt-q-settled bt-secret bt-secret-done", role: "group", "aria-label": text4, "data-status": request.status },
+    { className: "bt-q bt-q-settled bt-secret bt-secret-done", role: "group", "aria-label": text3, "data-status": request.status },
     (0, import_react20.createElement)(
       "div",
       { className: "bt-q-head" },
@@ -37192,7 +37229,7 @@ function SettledSecret({ bot, request, roster }) {
       (0, import_react20.createElement)("div", { className: "bt-q-text" }, (0, import_react20.createElement)(
         "p",
         { className: "bt-q-title" },
-        text4,
+        text3,
         canceled ? null : (0, import_react20.createElement)("span", { className: "bt-secret-scope-tag" }, ` · ${scopeLabel(request.scope, roster)}`)
       )),
       canceled ? (0, import_react20.createElement)("span", { className: "bt-q-badge" }, t("Canceled")) : (0, import_react20.createElement)("span", { className: "bt-q-check bt-secret-check", title: t("Done") }, (0, import_react20.createElement)(CheckIcon))
@@ -37239,11 +37276,11 @@ function ScopeEditor({ secret, roster, onSave }) {
     (0, import_react20.createElement)(
       "div",
       { className: "bt-secret-radios", role: "radiogroup", "aria-label": t("Who may use {name}", { name: secret.name }) },
-      [["all", t("All Bots")], ["some", t("Chosen Bots")]].map(([id, text4]) => (0, import_react20.createElement)(
+      [["all", t("All Bots")], ["some", t("Chosen Bots")]].map(([id, text3]) => (0, import_react20.createElement)(
         "label",
         { key: id, className: "bt-secret-radio" },
         (0, import_react20.createElement)("input", { type: "radio", name: `scope-${secret.name}`, checked: mode === id, onChange: () => setMode(id) }),
-        text4
+        text3
       ))
     ),
     mode === "some" ? (0, import_react20.createElement)("div", { className: "bt-secret-bots" }, roster.bots.map((bot) => (0, import_react20.createElement)("button", {
@@ -37858,9 +37895,9 @@ function quotaText(quota, locale = language()) {
 }
 var STEP_WORDS = { code: "Checking the code", signin: "Signing you in", models: "Preparing your models", quota: "Reading your quota" };
 var STEP_ORDER = ["code", "models", "quota"];
-var rich = (text4) => text4.split(/(\*\*[^*]+\*\*)/u).filter((part) => part !== "").map((part, index) => part.startsWith("**") ? (0, import_react22.createElement)("strong", { key: index }, part.slice(2, -2)) : part);
+var rich = (text3) => text3.split(/(\*\*[^*]+\*\*)/u).filter((part) => part !== "").map((part, index) => part.startsWith("**") ? (0, import_react22.createElement)("strong", { key: index }, part.slice(2, -2)) : part);
 var chip = (label2, run2) => (0, import_react22.createElement)("button", { type: "button", className: "bt-model-chip", onClick: run2 }, label2);
-var starterOf = (actions, sessionId) => (text4) => chip(text4, () => actions.draftPrompt?.(sessionId, text4));
+var starterOf = (actions, sessionId) => (text3) => chip(text3, () => actions.draftPrompt?.(sessionId, text3));
 var DOCK = { className: "bt-model-dock" };
 var bubbleOf = (bot, ...paragraphs) => (0, import_react22.createElement)(
   "div",
@@ -38981,7 +39018,7 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
       void actions.refreshModels?.();
     }).finally(() => setBusy(""));
   };
-  const text4 = lost ? t("{model} is not available anymore. Pick another model for me.", { model: bot.model.split("/").slice(1).join("/") }) : keyFor ? t("Hi, I'm {name}. I need a {provider} API key before I can start.", { name: bot.name, provider: keyFor.providerName ?? keyFor.provider }) : usable.length === 0 ? t("Hi, I'm {name}. I don't have a model yet. How do you want to set one up?", { name: bot.name }) : t("Hi, I'm {name}. Pick a model for me first. You can change it later in my details.", { name: bot.name });
+  const text3 = lost ? t("{model} is not available anymore. Pick another model for me.", { model: bot.model.split("/").slice(1).join("/") }) : keyFor ? t("Hi, I'm {name}. I need a {provider} API key before I can start.", { name: bot.name, provider: keyFor.providerName ?? keyFor.provider }) : usable.length === 0 ? t("Hi, I'm {name}. I don't have a model yet. How do you want to set one up?", { name: bot.name }) : t("Hi, I'm {name}. Pick a model for me first. You can change it later in my details.", { name: bot.name });
   const choices2 = usable.length === 0 ? setupChoices(actions).map(([label2, run2]) => (0, import_react23.createElement)("button", { key: label2, type: "button", className: "bt-model-chip", onClick: run2 }, label2)) : [
     ...groupModels(usable).map(([provider, list3]) => (0, import_react23.createElement)(
       "div",
@@ -39013,7 +39050,7 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
           "div",
           { className: "bt-msg-line" },
           (0, import_react23.createElement)(BotMark, { bot, size: 22 }),
-          (0, import_react23.createElement)("div", { className: "bt-bubble" }, text4)
+          (0, import_react23.createElement)("div", { className: "bt-bubble" }, text3)
         )
       )
     ),
@@ -39262,8 +39299,8 @@ ${outputText}` : ""
 }
 var SKILL_SHORTLIST_MAX = 5;
 function skillPurpose(skill) {
-  const text4 = String(skill.description || "").replace(/\s+/g, " ").trim() || skill.name;
-  return text4.length <= 160 ? text4 : `${text4.slice(0, 157)}...`;
+  const text3 = String(skill.description || "").replace(/\s+/g, " ").trim() || skill.name;
+  return text3.length <= 160 ? text3 : `${text3.slice(0, 157)}...`;
 }
 function recommendationSkills(item, catalog) {
   const names = new Set((catalog ?? []).map((skill) => skill.name));
@@ -39405,7 +39442,7 @@ var ReadingModels = () => (0, import_react24.createElement)(
   (0, import_react24.createElement)("i", { className: "bt-loading-spin", "aria-hidden": true }),
   t("Reading models…")
 );
-function RunModeCard({ bot, roster, actions, run: run2, Card: Card3 }) {
+function RunModeCard({ bot, roster, actions, run: run2, Card: Card4 }) {
   const [open, setOpen] = (0, import_react24.useState)(false);
   const [mode, setMode] = (0, import_react24.useState)("model");
   const [target, setTarget] = (0, import_react24.useState)("");
@@ -39428,7 +39465,7 @@ function RunModeCard({ bot, roster, actions, run: run2, Card: Card3 }) {
     if (done !== false) setOpen(false);
   });
   return (0, import_react24.createElement)(
-    Card3,
+    Card4,
     { title: t("Runs on") },
     (0, import_react24.createElement)(
       "div",
@@ -39699,10 +39736,10 @@ var budgetOf = (run2) => {
   return { limit, used, pct, tone: pct >= 90 ? "over" : pct >= 80 ? "warn" : void 0 };
 };
 function readBudget(value) {
-  const text4 = String(value ?? "").trim();
-  if (text4 === "") return void 0;
-  if (!/^\d+$/.test(text4)) return null;
-  const count3 = Number(text4);
+  const text3 = String(value ?? "").trim();
+  if (text3 === "") return void 0;
+  if (!/^\d+$/.test(text3)) return null;
+  const count3 = Number(text3);
   return Number.isSafeInteger(count3) && count3 > 0 ? count3 : null;
 }
 function BudgetBar({ run: run2, className }) {
@@ -40290,7 +40327,7 @@ function WorkflowRunCell({ node, sessionId, useRoster, useWorkflow, actions = {}
 var decided = /* @__PURE__ */ new Map();
 function WorkflowReviewCell({ call: call2, sessionId, useWork, actions, narrow: givenNarrow }) {
   const done = call2.kind === "tool-result";
-  const { text: text4, value } = toolArgs(call2);
+  const { text: text3, value } = toolArgs(call2);
   const callId = call2.callId;
   const meta = value("meta");
   const name = typeof meta?.name === "string" && meta.name.trim() !== "" ? meta.name : t("Workflow");
@@ -40314,7 +40351,7 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions, narrow: 
   }
   if (approvalId === "") return null;
   const phases = (Array.isArray(meta?.phases) ? meta.phases : []).map((phase) => phase?.title).filter((title) => typeof title === "string" && title !== "");
-  const body = text4("script");
+  const body = text3("script");
   const answer = (choice) => {
     decided.set(callId, choice);
     void actions.answerApproval?.(approvalId, choice);
@@ -40365,9 +40402,9 @@ function WorkflowReviewCell({ call: call2, sessionId, useWork, actions, narrow: 
 }
 function WorkflowRunReviewCell({ call: call2, sessionId, useWork, actions }) {
   const done = call2.kind === "tool-result";
-  const { text: text4, value } = toolArgs(call2);
+  const { text: text3, value } = toolArgs(call2);
   const callId = call2.callId;
-  const name = text4("name") || t("Workflow");
+  const name = text3("name") || t("Workflow");
   const own = (work) => {
     for (const entry2 of work?.approvals ?? []) if (entry2.tool === "workflow_run" && entry2.callId === callId && entry2.sessionId === sessionId) return entry2;
   };
@@ -40671,9 +40708,9 @@ function useSchedules(actions) {
 }
 var localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 var clock2 = (time) => {
-  const text4 = String(time ?? "");
-  const [, minutes, seconds] = /^(\d\d:\d\d)(?::(\d\d))?/.exec(text4) ?? [];
-  if (minutes === void 0) return text4.slice(0, 5);
+  const text3 = String(time ?? "");
+  const [, minutes, seconds] = /^(\d\d:\d\d)(?::(\d\d))?/.exec(text3) ?? [];
+  if (minutes === void 0) return text3.slice(0, 5);
   return seconds === void 0 || seconds === "00" ? minutes : `${minutes}:${seconds}`;
 };
 var when2 = (ms2, options) => new Intl.DateTimeFormat(dateLocale(), options).format(ms2);
@@ -40702,8 +40739,8 @@ function timingText(task) {
       return `${t("Every day at {time}", { time: clock2(task.time) })}${zone}`;
     case "weekly": {
       const days = (task.weekdays ?? []).join();
-      const text4 = days === "1,2,3,4,5" ? t("Every weekday at {time}", { time: clock2(task.time) }) : days === "6,7" ? t("Every weekend at {time}", { time: clock2(task.time) }) : days === "1,2,3,4,5,6,7" ? t("Every day at {time}", { time: clock2(task.time) }) : t("Every {days} at {time}", { days: weekdayNames(task.weekdays ?? []), time: clock2(task.time) });
-      return `${text4}${zone}`;
+      const text3 = days === "1,2,3,4,5" ? t("Every weekday at {time}", { time: clock2(task.time) }) : days === "6,7" ? t("Every weekend at {time}", { time: clock2(task.time) }) : days === "1,2,3,4,5,6,7" ? t("Every day at {time}", { time: clock2(task.time) }) : t("Every {days} at {time}", { days: weekdayNames(task.weekdays ?? []), time: clock2(task.time) });
+      return `${text3}${zone}`;
     }
     case "cron":
       return `${t("On the schedule {expression}", { expression: task.expression })}${zone}`;
@@ -41154,10 +41191,10 @@ var SCHEDULE_CSS = `
 // src/client/capability-settings.js
 var import_react28 = require("react");
 var blank = () => ({ name: "", kind: "mcp", description: "", transport: "stdio", command: "", argsText: "", envText: "{}", url: "", headersText: "{}", content: "", items: [] });
-var parseMap = (text4, label2) => {
+var parseMap = (text3, label2) => {
   let value;
   try {
-    value = JSON.parse(text4 || "{}");
+    value = JSON.parse(text3 || "{}");
   } catch {
     throw new Error(t("{label} must be valid JSON.", { label: label2 }));
   }
@@ -41354,7 +41391,7 @@ function CapabilitiesPage({ roster, actions, run: run2 }) {
     )
   );
 }
-function BotCapabilitiesCard({ bot, roster, actions, run: run2, Card: Card3 }) {
+function BotCapabilitiesCard({ bot, roster, actions, run: run2, Card: Card4 }) {
   const pending = (0, import_react28.useRef)(/* @__PURE__ */ new Map());
   const [, redraw] = (0, import_react28.useState)(0);
   const refresh = () => redraw((value) => value + 1);
@@ -41397,7 +41434,7 @@ function BotCapabilitiesCard({ bot, roster, actions, run: run2, Card: Card3 }) {
   const statuses = roster.capabilityStatuses?.[bot.id] ?? {};
   if (items.length === 0) return null;
   return (0, import_react28.createElement)(
-    Card3,
+    Card4,
     { title: t("Capabilities") },
     (0, import_react28.createElement)("div", { className: "bt-set-row" }, (0, import_react28.createElement)("span", { className: "bt-set-hint bt-capability-hint" }, t("In catalog: the Bot loads this only when it needs it."))),
     items.map((item) => {
@@ -41533,7 +41570,7 @@ function BudgetRow({ bot, actions, run: run2 }) {
     )
   );
 }
-function BotWorkflowsCard({ bot, run: run2 = (value) => value, actions = {}, Card: Card3 }) {
+function BotWorkflowsCard({ bot, run: run2 = (value) => value, actions = {}, Card: Card4 }) {
   const [mounts, setMounts] = (0, import_react29.useState)(null);
   const [definitions, setDefinitions] = (0, import_react29.useState)(null);
   const [open, setOpen] = (0, import_react29.useState)(false);
@@ -41585,7 +41622,7 @@ function BotWorkflowsCard({ bot, run: run2 = (value) => value, actions = {}, Car
   const unmounted = (definitions ?? []).filter((def) => !(mounts ?? []).some((mount2) => mount2.name === def.name));
   const list3 = mounts ?? [];
   return (0, import_react29.createElement)(
-    Card3,
+    Card4,
     { title: t("Workflows") },
     (0, import_react29.createElement)(BudgetRow, { bot, actions, run: run2 }),
     (0, import_react29.createElement)(
@@ -42149,17 +42186,17 @@ function Entries({ owner, view, remove, pin, layer, openMove, undoTidy }) {
   );
 }
 function changeLine(change2) {
-  const text4 = change2.text.length > 120 ? `${change2.text.slice(0, 120)}…` : change2.text;
-  if (!change2.ok) return t("Not changed: {text} ({reason})", { text: text4, reason: hostText(change2.error ?? "") });
-  if (change2.op === "remove") return change2.scope === "team" ? t("Removed from team memory: {text}", { text: text4 }) : t("Removed: {text}", { text: text4 });
-  if (change2.op === "edit") return t("Updated: {text}", { text: text4 });
-  return change2.scope === "team" ? t("Added to team memory: {text}", { text: text4 }) : t("Added: {text}", { text: text4 });
+  const text3 = change2.text.length > 120 ? `${change2.text.slice(0, 120)}…` : change2.text;
+  if (!change2.ok) return t("Not changed: {text} ({reason})", { text: text3, reason: hostText(change2.error ?? "") });
+  if (change2.op === "remove") return change2.scope === "team" ? t("Removed from team memory: {text}", { text: text3 }) : t("Removed: {text}", { text: text3 });
+  if (change2.op === "edit") return t("Updated: {text}", { text: text3 });
+  return change2.scope === "team" ? t("Added to team memory: {text}", { text: text3 }) : t("Added: {text}", { text: text3 });
 }
 function historyLine(row3) {
-  const text4 = row3.text.length > 120 ? `${row3.text.slice(0, 120)}…` : row3.text;
-  if (row3.op === "remove") return row3.scope === "team" ? t("Removed from team memory: {text}", { text: text4 }) : t("Removed: {text}", { text: text4 });
-  if (row3.op === "replace") return t("Updated: {text}", { text: text4 });
-  return row3.scope === "team" ? t("Added to team memory: {text}", { text: text4 }) : t("Added: {text}", { text: text4 });
+  const text3 = row3.text.length > 120 ? `${row3.text.slice(0, 120)}…` : row3.text;
+  if (row3.op === "remove") return row3.scope === "team" ? t("Removed from team memory: {text}", { text: text3 }) : t("Removed: {text}", { text: text3 });
+  if (row3.op === "replace") return t("Updated: {text}", { text: text3 });
+  return row3.scope === "team" ? t("Added to team memory: {text}", { text: text3 }) : t("Added: {text}", { text: text3 });
 }
 function HistoryRow({ row: row3, undo, now }) {
   const [confirming, setConfirming] = (0, import_react32.useState)(false);
@@ -42316,7 +42353,7 @@ function MemoryDialog({ owner, actions, leaving = false }) {
   const [moveShown, moveLeaving] = useLinger(moveOpen, MENU_EXIT_MS2);
   const moveRef = (0, import_react32.useRef)(null);
   const moveAnchor = (0, import_react32.useRef)(null);
-  const [text4, setText] = (0, import_react32.useState)("");
+  const [text3, setText] = (0, import_react32.useState)("");
   const [answer, setAnswer] = (0, import_react32.useState)(null);
   const menuRef = (0, import_react32.useRef)(null);
   const dotsRef = (0, import_react32.useRef)(null);
@@ -42416,7 +42453,7 @@ function MemoryDialog({ owner, actions, leaving = false }) {
   };
   const ask = async (event) => {
     event.preventDefault();
-    const asked = text4.trim();
+    const asked = text3.trim();
     if (asked === "" || answer?.pending) return;
     setText("");
     setAnswer({ asked, pending: true });
@@ -42487,7 +42524,7 @@ function MemoryDialog({ owner, actions, leaving = false }) {
           (0, import_react32.createElement)("input", {
             ref: inputRef,
             className: "bt-mem-input",
-            value: text4,
+            value: text3,
             maxLength: 2e3,
             disabled: view === null,
             placeholder: t("Ask or update"),
@@ -42496,7 +42533,7 @@ function MemoryDialog({ owner, actions, leaving = false }) {
           }),
           (0, import_react32.createElement)(
             "button",
-            { type: "submit", className: "bt-mem-send", disabled: busy || text4.trim() === "", "aria-label": t("Send") },
+            { type: "submit", className: "bt-mem-send", disabled: busy || text3.trim() === "", "aria-label": t("Send") },
             busy ? (0, import_react32.createElement)("span", { className: "bt-mem-spin", "aria-hidden": true }) : (0, import_react32.createElement)(ArrowUpIcon)
           )
         )
@@ -42506,15 +42543,19 @@ function MemoryDialog({ owner, actions, leaving = false }) {
   );
 }
 
+// src/client/skill-display.js
+var skillDisplayName = (name) => String(name ?? "").replace(/(^|-)ds-bot(?=-|$)/g, (match, lead) => lead + "anbot");
+var skillDisplayText = (text3) => String(text3 ?? "").replace(/\bDS[- ]Bot\b/g, "Anbot").replace(/\bds-bot\b/g, "anbot");
+
 // src/client/approval-settings.js
 var import_react33 = require("react");
 var LABELS2 = { allow: "Approved once", reject: "Rejected", manual: "Manual review", cancelled: "Cancelled" };
 var reviewsFor = (entries2, id, group) => (entries2 ?? []).filter((entry2) => group ? entry2.roomId === id : entry2.botId === id && !entry2.roomId).slice(-20).reverse();
-function ApprovalSettings({ target, group = false, roster, Card: Card3 }) {
+function ApprovalSettings({ target, group = false, roster, Card: Card4 }) {
   const entries2 = reviewsFor(roster.approvalReviews, target.id, group);
   if (!entries2.length) return null;
   return (0, import_react33.createElement)(
-    Card3,
+    Card4,
     { title: t("Approvals") },
     entries2.length ? (0, import_react33.createElement)(
       "details",
@@ -42842,8 +42883,8 @@ function AdvisorNoteLine({ count: count3 }) {
     t(n === 1 ? "Adopted {count} advisor note" : "Adopted {count} advisor notes", { count: n })
   );
 }
-function AdvisorCard({ bot, roster, Card: Card3 }) {
-  return (0, import_react34.createElement)(Card3, { title: t("Advisor") }, (0, import_react34.createElement)(AdvisorSection, { bot, roster, card: true }));
+function AdvisorCard({ bot, roster, Card: Card4 }) {
+  return (0, import_react34.createElement)(Card4, { title: t("Advisor") }, (0, import_react34.createElement)(AdvisorSection, { bot, roster, card: true }));
 }
 var ADVISOR_CSS = `
 .bt-adv-sec{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -43184,7 +43225,7 @@ function SkillLedgerRow({ bot, actions }) {
     (0, import_react35.createElement)("span", { className: "bt-mem-row-go" }, t("Open"), (0, import_react35.createElement)(ChevronRightIcon))
   );
 }
-function BotSkillShortlistCard({ bot, roster, actions, run: run2, Card: Card3, SwitchRow: SwitchRow2 }) {
+function BotSkillShortlistCard({ bot, roster, actions, run: run2, Card: Card4, SwitchRow: SwitchRow2 }) {
   const [query, setQuery] = (0, import_react35.useState)("");
   const [draft, setDraft] = (0, import_react35.useState)(null);
   const [draftActive, setDraftActive] = (0, import_react35.useState)(false);
@@ -43208,7 +43249,7 @@ function BotSkillShortlistCard({ bot, roster, actions, run: run2, Card: Card3, S
   ];
   if (rows2.length === 0) {
     return (0, import_react35.createElement)(
-      Card3,
+      Card4,
       { title: t("Skills") },
       (0, import_react35.createElement)("div", { className: "bt-set-row" }, (0, import_react35.createElement)("span", { className: "bt-set-hint" }, t("No skills are installed for this DSH profile yet."))),
       (0, import_react35.createElement)(SkillLedgerRow, { bot, actions })
@@ -43245,7 +43286,7 @@ function BotSkillShortlistCard({ bot, roster, actions, run: run2, Card: Card3, S
   const needle = query.trim().toLowerCase();
   const visible2 = rows2.filter((item) => needle === "" || `${item.name} ${item.description} ${item.provider}`.toLowerCase().includes(needle)).sort((a, b) => ((chosen ?? []).some((skill) => skill.name === a.name) ? 0 : 1) - ((chosen ?? []).some((skill) => skill.name === b.name) ? 0 : 1));
   return (0, import_react35.createElement)(
-    Card3,
+    Card4,
     { title: t("Skills") },
     (0, import_react35.createElement)(
       "div",
@@ -43272,8 +43313,8 @@ function BotSkillShortlistCard({ bot, roster, actions, run: run2, Card: Card3, S
       const source = item.missing ? t("Not in the current catalog") : item.provider;
       return (0, import_react35.createElement)(SwitchRow2, {
         key: item.name,
-        label: item.name,
-        hint: `${source}${item.description ? ` — ${item.description}` : ""}`,
+        label: skillDisplayName(item.name),
+        hint: `${skillDisplayName(source)}${item.description ? ` — ${skillDisplayText(item.description)}` : ""}`,
         on: selected !== void 0,
         disabled: selected === void 0 && full2,
         onChange: (enabled) => {
@@ -44223,7 +44264,7 @@ function BotConnectors({ bot, roster, actions, run: run2 }) {
     })
   );
 }
-var literal = (text4) => String(text4 ?? "").replace(/[\\`*_{}[\]()#+\-.!|<>~&@:]/g, "\\$&");
+var literal = (text3) => String(text3 ?? "").replace(/[\\`*_{}[\]()#+\-.!|<>~&@:]/g, "\\$&");
 var MailIcon = () => (0, import_react37.createElement)(
   "svg",
   { width: 14, height: 14, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
@@ -44546,7 +44587,7 @@ function Row2({ label: label2, wide = false, className = "", children }) {
     (0, import_react38.createElement)("div", { className: "bt-prop-value" }, children)
   );
 }
-function Editor({ label: label2, text: text4, area, disabled, onChange, onSubmit, onCancel, placeholder }) {
+function Editor({ label: label2, text: text3, area, disabled, onChange, onSubmit, onCancel, placeholder }) {
   const stop = (event) => {
     event.preventDefault();
     event.stopPropagation();
@@ -44560,7 +44601,7 @@ function Editor({ label: label2, text: text4, area, disabled, onChange, onSubmit
     }, onKeyDown: (event) => {
       if (event.key === "Escape") stop(event);
     } },
-    area ? (0, import_react38.createElement)("textarea", { autoFocus: true, value: text4, rows: Math.min(6, text4.split("\n").length + 1), "aria-label": label2, placeholder, onChange: (event) => onChange(event.target.value) }) : (0, import_react38.createElement)("input", { autoFocus: true, value: text4, "aria-label": label2, placeholder, onChange: (event) => onChange(event.target.value) }),
+    area ? (0, import_react38.createElement)("textarea", { autoFocus: true, value: text3, rows: Math.min(6, text3.split("\n").length + 1), "aria-label": label2, placeholder, onChange: (event) => onChange(event.target.value) }) : (0, import_react38.createElement)("input", { autoFocus: true, value: text3, "aria-label": label2, placeholder, onChange: (event) => onChange(event.target.value) }),
     (0, import_react38.createElement)("button", { type: "submit", className: "bt-send bt-soft-sm", disabled }, t("Send")),
     (0, import_react38.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onCancel }, t("Cancel"))
   );
@@ -44602,7 +44643,7 @@ function ProposalCard({ proposal, roster, actions, sessionId }) {
   const editor = (row3) => (0, import_react38.createElement)(
     Row2,
     { label: row3.label },
-    (0, import_react38.createElement)(Editor, { label: row3.label, text: editing.text, area: row3.all.includes("\n"), disabled: editing.text.trim() === "", onChange: (text4) => setEditing({ ...editing, text: text4 }), onSubmit: send, onCancel: close })
+    (0, import_react38.createElement)(Editor, { label: row3.label, text: editing.text, area: row3.all.includes("\n"), disabled: editing.text.trim() === "", onChange: (text3) => setEditing({ ...editing, text: text3 }), onSubmit: send, onCancel: close })
   );
   const valueOf = (row3) => row3.key === "leads" ? [(0, import_react38.createElement)(BotAvatar, { key: "avatar", bot: roster.byId?.[proposal.leads[0]] ?? { name: "…", color: "gray" }, size: 18, badge: false, live: false }), row3.text] : row3.key === "skills" && row3.text !== "—" ? [(0, import_react38.createElement)("span", { key: "pills", className: "bt-prop-skills" }, skillNames(proposal).map((name) => (0, import_react38.createElement)("span", { key: name }, name)))] : row3.key === "name" ? [(0, import_react38.createElement)("b", { key: "name" }, row3.text)] : row3.text;
   const decides = [
@@ -44743,12 +44784,12 @@ function opensReply(steps, current2, withReasoning = true) {
 var thinkingStep = (steps) => steps.find(thinkingLive);
 var thinkingLive = (step) => step.status === "running" && texts(step).length === 0 && step.blocks.some((block) => block.kind === "reasoning");
 var texts = (step) => step.blocks.filter((block) => block.kind === "text" && block.text.trim() !== "");
-var visibleReasoning = (text4) => {
-  if (text4[0] !== "<") return text4;
-  if ("<signature>".startsWith(text4)) return "";
-  if (!text4.startsWith("<signature>")) return text4;
-  const end = text4.indexOf("</signature>");
-  return end === -1 ? "" : text4.slice(end + "</signature>".length).replace(/^(\r?\n)+/, "");
+var visibleReasoning = (text3) => {
+  if (text3[0] !== "<") return text3;
+  if ("<signature>".startsWith(text3)) return "";
+  if (!text3.startsWith("<signature>")) return text3;
+  const end = text3.indexOf("</signature>");
+  return end === -1 ? "" : text3.slice(end + "</signature>".length).replace(/^(\r?\n)+/, "");
 };
 var ACTIVITY = "▸ ";
 var isActivity = (line) => line.startsWith(ACTIVITY);
@@ -44757,9 +44798,9 @@ var stepReasoning = (step) => reasoningText(step).split("\n").filter((line) => !
 var stepActivity = (step) => reasoningText(step).split("\n").filter(isActivity).map((line) => line.slice(ACTIVITY.length).trim()).filter(Boolean);
 
 // src/shared/group-replies.js
-function relayRange(text4) {
+function relayRange(text3) {
   try {
-    const value = JSON.parse(text4);
+    const value = JSON.parse(text3);
     if (Number.isInteger(value?.from)) return { from: value.from, ...Number.isInteger(value.to) ? { to: value.to } : {}, ...typeof value.anchor === "string" ? { anchor: value.anchor } : {} };
   } catch {
   }
@@ -44768,39 +44809,39 @@ function relayRange(text4) {
 var RELAY_LIST = /"replies"\s*:\s*\[/;
 var PRUNE_MARKER = /\[\.\.\. tool result middle pruned \.\.\.\]/;
 var SAVE_TOKEN_NOTICE = /\n\n\[save-token #[\da-z]+ (?:compressed|losslessly re-encoded): [\d,]+ -> [\d,]+ bytes[\s\S]*\]$/;
-var compressedRelayPreview = (text4) => {
-  const notice = SAVE_TOKEN_NOTICE.exec(text4);
-  return notice === null ? void 0 : text4.slice(0, notice.index);
+var compressedRelayPreview = (text3) => {
+  const notice = SAVE_TOKEN_NOTICE.exec(text3);
+  return notice === null ? void 0 : text3.slice(0, notice.index);
 };
 var REPLY_ELISION = / \.\.\.\[\+(\d+) chars\]\.\.\. /;
-function parseReplies(text4) {
-  const preview = compressedRelayPreview(text4);
+function parseReplies(text3) {
+  const preview = compressedRelayPreview(text3);
   if (preview !== void 0) {
     const replies2 = parseReplies(preview).replies.filter((reply) => reply && typeof reply === "object" && !reply.__omitted__ && (typeof reply.text !== "string" || !REPLY_ELISION.test(reply.text)));
     return { replies: replies2, broken: true };
   }
   try {
-    const replies2 = JSON.parse(text4)?.replies;
+    const replies2 = JSON.parse(text3)?.replies;
     return { replies: Array.isArray(replies2) ? replies2 : [], broken: false };
   } catch {
   }
   const replies = [];
-  const head4 = RELAY_LIST.exec(text4);
+  const head4 = RELAY_LIST.exec(text3);
   if (head4) {
-    for (const piece of text4.slice(head4.index + head4[0].length).split(PRUNE_MARKER)) {
+    for (const piece of text3.slice(head4.index + head4[0].length).split(PRUNE_MARKER)) {
       const first = piece.indexOf('{"');
       if (first !== -1) scanReplies(piece, first, replies);
     }
   }
   return { replies, broken: true };
 }
-function scanReplies(text4, start2, replies) {
+function scanReplies(text3, start2, replies) {
   let depth = 0;
   let from = -1;
   let inString = false;
   let escaped = false;
-  for (let i = start2; i < text4.length; i += 1) {
-    const ch = text4[i];
+  for (let i = start2; i < text3.length; i += 1) {
+    const ch = text3[i];
     if (inString) {
       if (escaped) escaped = false;
       else if (ch === "\\") escaped = true;
@@ -44818,7 +44859,7 @@ function scanReplies(text4, start2, replies) {
       depth -= 1;
       if (depth === 0 && from >= 0) {
         try {
-          replies.push(JSON.parse(text4.slice(from, i + 1)));
+          replies.push(JSON.parse(text3.slice(from, i + 1)));
         } catch {
         }
         from = -1;
@@ -44870,13 +44911,13 @@ var closes = (line, open) => {
   const marker = CLOSE.exec(line)?.[1];
   return marker !== void 0 && marker[0] === open[0] && marker.length >= open.length;
 };
-function cutAt(text4, end) {
-  const code2 = text4.charCodeAt(end - 1);
-  return text4.slice(0, code2 >= 55296 && code2 <= 56319 ? end - 1 : end);
+function cutAt(text3, end) {
+  const code2 = text3.charCodeAt(end - 1);
+  return text3.slice(0, code2 >= 55296 && code2 <= 56319 ? end - 1 : end);
 }
-function moreLines(text4, max) {
+function moreLines(text3, max) {
   let lines3 = 1;
-  for (let at = text4.indexOf("\n"); at !== -1; at = text4.indexOf("\n", at + 1)) {
+  for (let at = text3.indexOf("\n"); at !== -1; at = text3.indexOf("\n", at + 1)) {
     if (++lines3 > max) return true;
   }
   return false;
@@ -44904,9 +44945,9 @@ function blockCode(body, fenceLine, open) {
   }
   return code2.join("\n");
 }
-function foldView(text4, limit = FOLD_AT, markdown = true) {
-  if (text4.length <= limit.chars && !moreLines(text4, limit.lines)) return null;
-  const body = text4.replace(/^(\s*\n)+/, "");
+function foldView(text3, limit = FOLD_AT, markdown = true) {
+  if (text3.length <= limit.chars && !moreLines(text3, limit.lines)) return null;
+  const body = text3.replace(/^(\s*\n)+/, "");
   if (body.trim() === "") return null;
   let head4 = body.split("\n", PREVIEW_LINES).join("\n");
   if (head4.length > PREVIEW_CHARS) {
@@ -44934,13 +44975,13 @@ ${opened.marker}`,
     code: blockCode(body, opened.line, opened.marker)
   };
 }
-var stripLongNote = (text4) => text4.replace(/^\[A long message: \d+ characters\.[^\]\n]*\]\n/, "");
-function useFold(text4, { limit = FOLD_AT, whole: whole2, live = false, markdown = true } = {}) {
+var stripLongNote = (text3) => text3.replace(/^\[A long message: \d+ characters\.[^\]\n]*\]\n/, "");
+function useFold(text3, { limit = FOLD_AT, whole: whole2, live = false, markdown = true } = {}) {
   const [open, setOpen] = (0, import_react39.useState)(false);
   const [read, setRead] = (0, import_react39.useState)();
-  const cut = whole2 !== void 0 && whole2.length > text4.length;
-  const view = (0, import_react39.useMemo)(() => live ? null : foldView(text4, cut ? ALWAYS : limit, markdown), [text4, live, limit, markdown, cut]);
-  if (view === null) return { shown: text4, control: null };
+  const cut = whole2 !== void 0 && whole2.length > text3.length;
+  const view = (0, import_react39.useMemo)(() => live ? null : foldView(text3, cut ? ALWAYS : limit, markdown), [text3, live, limit, markdown, cut]);
+  if (view === null) return { shown: text3, control: null };
   const readWhole = async () => {
     if (typeof read?.text === "string") return read;
     setRead("loading");
@@ -44955,7 +44996,7 @@ function useFold(text4, { limit = FOLD_AT, whole: whole2, live = false, markdown
     return full2;
   };
   const shown = code2 === void 0 ? view.head : view.prose;
-  const count3 = (cut ? whole2.length : text4.length).toLocaleString();
+  const count3 = (cut ? whole2.length : text3.length).toLocaleString();
   if (!open) {
     const show2 = async () => {
       setOpen(true);
@@ -44964,9 +45005,9 @@ function useFold(text4, { limit = FOLD_AT, whole: whole2, live = false, markdown
     return { shown, folded: true, code: code2, codeHead: view.codeHead, control: (0, import_react39.createElement)("span", { className: "bt-fold" }, (0, import_react39.createElement)("button", { type: "button", className: "bt-more", onClick: show2 }, t("Show all · {count} characters", { count: count3 }))) };
   }
   const loaded = typeof read?.text === "string" ? read : void 0;
-  const note = !cut || read === void 0 || read === "loading" || loaded?.whole ? null : loaded !== void 0 && loaded.text.length > text4.length ? t("Showing the first {count} characters", { count: loaded.text.length.toLocaleString() }) : t("Only the start of this message is kept here");
+  const note = !cut || read === void 0 || read === "loading" || loaded?.whole ? null : loaded !== void 0 && loaded.text.length > text3.length ? t("Showing the first {count} characters", { count: loaded.text.length.toLocaleString() }) : t("Only the start of this message is kept here");
   return {
-    shown: loaded?.text ?? text4,
+    shown: loaded?.text ?? text3,
     control: (0, import_react39.createElement)(
       "span",
       { className: "bt-fold" },
@@ -45416,8 +45457,8 @@ var EMPTY_TURN_FACTS = { turns: void 0, openTurn: void 0 };
 var EMPTY_CARDS = [];
 function failureText(card2) {
   const raw = typeof card2.error === "string" ? card2.error : card2.error?.message;
-  const text4 = typeof raw === "string" ? raw.trim() : "";
-  return text4 !== "" ? hostText(text4) : t("Could not answer.");
+  const text3 = typeof raw === "string" ? raw.trim() : "";
+  return text3 !== "" ? hostText(text3) : t("Could not answer.");
 }
 function stampOf(card2) {
   const time = Number.isFinite(card2.finishedAt) ? card2.finishedAt : card2.createdAt;
@@ -45679,20 +45720,20 @@ function mentionableBots(roster, sessionId) {
   if (room2) return room2.members.map((id) => roster.byId[id]).filter(Boolean);
   return roster.byId[sessionId] ? roster.bots : [];
 }
-function userTextParts(text4, bots, referenceLabels = []) {
+function userTextParts(text3, bots, referenceLabels = []) {
   const parts = [];
   let cursor = 0;
-  for (const span of mentionSpans(text4, bots, { references: referenceLabels })) {
+  for (const span of mentionSpans(text3, bots, { references: referenceLabels })) {
     if (!span.bot) continue;
-    if (span.start > cursor) parts.push({ text: text4.slice(cursor, span.start) });
-    parts.push({ bot: span.bot, label: text4.slice(span.start + 1, span.end) });
+    if (span.start > cursor) parts.push({ text: text3.slice(cursor, span.start) });
+    parts.push({ bot: span.bot, label: text3.slice(span.start + 1, span.end) });
     cursor = span.end;
   }
-  if (cursor < text4.length) parts.push({ text: text4.slice(cursor) });
+  if (cursor < text3.length) parts.push({ text: text3.slice(cursor) });
   return parts;
 }
-function UserText({ text: text4, bots, referenceLabels, skillNames: skillNames2, references, actions }) {
-  return userTextParts(text4, bots, referenceLabels).map((part, index) => part.bot ? (0, import_react42.createElement)(
+function UserText({ text: text3, bots, referenceLabels, skillNames: skillNames2, references, actions }) {
+  return userTextParts(text3, bots, referenceLabels).map((part, index) => part.bot ? (0, import_react42.createElement)(
     "button",
     { key: index, type: "button", className: "bt-umention", title: `@${part.bot.name}`, onClick: () => actions.openSession(part.bot.id) },
     (0, import_react42.createElement)(BotMark, { bot: part.bot, size: 16 }),
@@ -45721,10 +45762,10 @@ function Attachments({ attachments, renderMessageImages }) {
     );
   }));
 }
-function CopyButton({ text: text4 }) {
+function CopyButton({ text: text3 }) {
   const [copied, setCopied] = (0, import_react42.useState)(false);
   const copy2 = () => {
-    void navigator.clipboard?.writeText(text4).then(() => {
+    void navigator.clipboard?.writeText(text3).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1e3);
     });
@@ -45750,7 +45791,7 @@ var ViaTag = ({ via }) => {
   }
   return (0, import_react42.createElement)("span", { className: "bt-uvia" }, t("via {platform}", { platform: t(imPlatform(via)?.name ?? via) }));
 };
-function ProjectedContent({ data, text: text4, shown, folded, control, roster, sessionId, actions, renderMessageImages, openFile, openSkill, onClick }) {
+function ProjectedContent({ data, text: text3, shown, folded, control, roster, sessionId, actions, renderMessageImages, openFile, openSkill, onClick }) {
   const { attachments, rest } = contentParts(data.content);
   const referenceLabels = data.referenceLabels ?? [];
   const references = openFile && openSkill ? { openFile, openSkill } : void 0;
@@ -45759,9 +45800,9 @@ function ProjectedContent({ data, text: text4, shown, folded, control, roster, s
     import_react42.Fragment,
     null,
     attachments.length > 0 ? (0, import_react42.createElement)(Attachments, { attachments, renderMessageImages }) : null,
-    text4 !== "" || rest.length > 0 ? (0, import_react42.createElement)(
+    text3 !== "" || rest.length > 0 ? (0, import_react42.createElement)(
       "div",
-      { className: "bt-ubody", title: clock3(data.time), "data-folded": folded || void 0, "data-text-interaction-source": text4 !== "" ? "" : void 0, onClick },
+      { className: "bt-ubody", title: clock3(data.time), "data-folded": folded || void 0, "data-text-interaction-source": text3 !== "" ? "" : void 0, onClick },
       control ? (0, import_react42.createElement)("div", { className: "bt-fold-body" }, body) : body,
       control,
       rest.map((block, index) => import_dsh_client_ui_primitives.JsonBlock ? (0, import_react42.createElement)(import_dsh_client_ui_primitives.JsonBlock, { key: index, label: t("Content"), payload: block }) : null)
@@ -45807,11 +45848,11 @@ function UserMessageCell({ node, sessionId, useRoster, actions, renderMessageIma
   const apiName = projects ? roster.apiVia?.[sessionId]?.[data.seq] : void 0;
   const prepared = projects ? void 0 : hostContent(data.content, data);
   const raw = prepared?.text ?? contentParts(data.content).text;
-  const text4 = actionReading(raw) ?? raw;
+  const text3 = actionReading(raw) ?? raw;
   const steering = node.kind === "steering";
   const sentAt = Number.isFinite(data.time) ? messageClock(data.time) : void 0;
   const via = projects ? (apiName ? `api:${apiName}` : void 0) ?? viaOf2(data.source, roster) ?? roster.imVia?.[sessionId]?.[data.seq] : picked;
-  const { shown, folded, control } = useFold(text4, { markdown: false });
+  const { shown, folded, control } = useFold(text3, { markdown: false });
   const row3 = (0, import_react42.useRef)(null);
   const [toolsOpen, setToolsOpen] = (0, import_react42.useState)(false);
   (0, import_react42.useEffect)(() => {
@@ -45831,8 +45872,8 @@ function UserMessageCell({ node, sessionId, useRoster, actions, renderMessageIma
     setToolsOpen((value) => !value);
   };
   if (data.source?.kind === "schedule" || isRelayContext(data) || data.source?.advisor !== void 0 || data.source?.kind === ADVISOR_SOURCE_KIND) return null;
-  const fold = { data, text: text4, shown, folded, control, onClick: tapTools };
-  const question = steering ? void 0 : text4.trim().replace(/\s+/gu, " ").slice(0, 120) || void 0;
+  const fold = { data, text: text3, shown, folded, control, onClick: tapTools };
+  const question = steering ? void 0 : text3.trim().replace(/\s+/gu, " ").slice(0, 120) || void 0;
   return (0, import_react42.createElement)(
     "div",
     {
@@ -45848,7 +45889,7 @@ function UserMessageCell({ node, sessionId, useRoster, actions, renderMessageIma
       prepared === void 0 ? (0, import_react42.createElement)(ProjectedContent, { ...fold, roster, sessionId, actions, renderMessageImages, openFile, openSkill }) : (0, import_react42.createElement)(HostContent, { ...fold, prepared, loadImage, renderFactorySlot }),
       sentAt || via ? (0, import_react42.createElement)("div", { className: "bt-utime", title: clockLabel(data.time) }, ...via ? [(0, import_react42.createElement)(ViaTag, { key: "via", via })] : [], sentAt) : null
     ),
-    text4 === "" ? null : (0, import_react42.createElement)("div", { className: "bt-utools", "data-open": toolsOpen || void 0 }, (0, import_react42.createElement)(CopyButton, { text: text4 }))
+    text3 === "" ? null : (0, import_react42.createElement)("div", { className: "bt-utools", "data-open": toolsOpen || void 0 }, (0, import_react42.createElement)(CopyButton, { text: text3 }))
   );
 }
 var USER_MESSAGE_CSS = `
@@ -49140,17 +49181,17 @@ var IDLE_BODY = new RegExp(`^(?:(?:${IDLE_ACK_WORDS}|${IDLE_CLOSING_WORDS}|${IDL
 var ACK_BODY = new RegExp(`^(?:(?:${ACK_WORDS}|${IDLE_STATUS_WORDS})(?:[\\s，,、。.!！~～：:；;]+|$))+$`, "i");
 var NO_WORK_BODY = new RegExp(`^(?:(?:${IDLE_STATUS_WORDS})(?:[\\s，,、。.!！~～：:；;]+|$))+$`, "i");
 var IDLE_TEXT_MAX = 45;
-var normalizeIdleText = (text4) => String(text4 ?? "").replace(/[\s，,、。.!！?？;；:：'"“”‘’()（）[\]【】~～-]+/g, " ").trim().toLowerCase();
-var isIdleOnlyText = (text4) => {
-  const normalized = normalizeIdleText(text4);
+var normalizeIdleText = (text3) => String(text3 ?? "").replace(/[\s，,、。.!！?？;；:：'"“”‘’()（）[\]【】~～-]+/g, " ").trim().toLowerCase();
+var isIdleOnlyText = (text3) => {
+  const normalized = normalizeIdleText(text3);
   return normalized !== "" && normalized.length <= IDLE_TEXT_MAX && IDLE_BODY.test(normalized);
 };
-var isAcknowledgementOnlyText = (text4) => {
-  const normalized = normalizeIdleText(text4);
+var isAcknowledgementOnlyText = (text3) => {
+  const normalized = normalizeIdleText(text3);
   return normalized !== "" && normalized.length <= IDLE_TEXT_MAX && ACK_BODY.test(normalized);
 };
-var isNoWorkStatusText = (text4) => {
-  const normalized = normalizeIdleText(text4);
+var isNoWorkStatusText = (text3) => {
+  const normalized = normalizeIdleText(text3);
   return normalized !== "" && normalized.length <= IDLE_TEXT_MAX && NO_WORK_BODY.test(normalized);
 };
 
@@ -49166,8 +49207,8 @@ function AnswerQuestionLink({ turn }) {
     const candidates = flow?.querySelectorAll(`[data-chat-turn="${Number(turn)}"][data-chat-flow-kind="user"]`) ?? [];
     const message = Array.from(candidates).find((row3) => row3.closest("[data-chat-flow]") === flow && row3.compareDocumentPosition(seat) & Node.DOCUMENT_POSITION_FOLLOWING);
     target.current = message?.querySelector("[data-bt-question], [data-message-bubble]") ?? null;
-    const text4 = target.current?.dataset.btQuestion ?? target.current?.textContent ?? "";
-    setQuestion(text4.trim().replace(/\s+/gu, " ").slice(0, 120));
+    const text3 = target.current?.dataset.btQuestion ?? target.current?.textContent ?? "";
+    setQuestion(text3.trim().replace(/\s+/gu, " ").slice(0, 120));
   }, [turn]);
   const jump = () => {
     if (!target.current?.isConnected) return;
@@ -49211,17 +49252,17 @@ var Bubbles = memo(function Bubbles2({ texts: texts2, roster, selfId, actions, s
     event.stopPropagation();
     actions.openSession(target);
   };
-  const cleaned = texts2.map(stripToolCallTags).filter((text4) => text4.trim() !== "");
+  const cleaned = texts2.map(stripToolCallTags).filter((text3) => text3.trim() !== "");
   const useReadUi = useUi ?? useNullUi;
   const reactions = useReadUi((state) => msgKey ? state.reactions?.[msgKey] ?? null : null);
   return (0, import_react49.createElement)(
     "div",
     { className: "bt-astack", "data-lead": lead ? "" : void 0, onClickCapture: onClick },
-    cleaned.map((text4, index) => {
+    cleaned.map((text3, index) => {
       const last = index === cleaned.length - 1;
       return (0, import_react49.createElement)(Bubble, {
         key: index,
-        text: text4,
+        text: text3,
         index,
         roster,
         selfId,
@@ -49242,11 +49283,11 @@ var Bubbles = memo(function Bubbles2({ texts: texts2, roster, selfId, actions, s
 }, sameBubbles, "Bubbles");
 async function writeCopiedText(value, failure) {
   if (typeof value === "function" && typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
-    const text4 = Promise.resolve().then(value).then((value2) => new Blob([value2], { type: "text/plain" }));
-    await navigator.clipboard.write([new ClipboardItem({ "text/plain": text4 })]);
+    const text3 = Promise.resolve().then(value).then((value2) => new Blob([value2], { type: "text/plain" }));
+    await navigator.clipboard.write([new ClipboardItem({ "text/plain": text3 })]);
   } else {
-    const text4 = typeof value === "function" ? await value() : value;
-    if (!await (0, import_dsh_client_ui_primitives.writeClipboard)(text4)) throw new Error(failure);
+    const text3 = typeof value === "function" ? await value() : value;
+    if (!await (0, import_dsh_client_ui_primitives.writeClipboard)(text3)) throw new Error(failure);
   }
 }
 function FoldCodeCopy({ code: code2, actions }) {
@@ -49269,15 +49310,15 @@ var foldArea = (body, code2, codeHead, actions) => code2 === void 0 ? body : (0,
   (0, import_react49.createElement)("pre", { className: "bt-fold-pre" }, (0, import_react49.createElement)("code", null, codeHead)),
   (0, import_react49.createElement)(FoldCodeCopy, { code: code2, actions })
 );
-function useWholeMessage(text4, whole2) {
+function useWholeMessage(text3, whole2) {
   const cache2 = (0, import_react49.useRef)();
-  const cut = whole2 !== void 0 && whole2.length > text4.length;
+  const cut = whole2 !== void 0 && whole2.length > text3.length;
   if (!cut) {
     cache2.current = void 0;
     return void 0;
   }
-  if (cache2.current?.text !== text4 || cache2.current?.length !== whole2.length) {
-    cache2.current = { text: text4, length: whole2.length, load: whole2.load };
+  if (cache2.current?.text !== text3 || cache2.current?.length !== whole2.length) {
+    cache2.current = { text: text3, length: whole2.length, load: whole2.load };
   }
   const entry2 = cache2.current;
   if (entry2.source === void 0) {
@@ -49308,10 +49349,10 @@ function useWholeMessage(text4, whole2) {
   return entry2.source;
 }
 var sameBubble = (a, b) => a.text === b.text && a.index === b.index && a.selfId === b.selfId && a.actions === b.actions && a.sessionId === b.sessionId && a.msgKey === b.msgKey && a.mentions === b.mentions && a.fold === b.fold && sameStringList(a.picked, b.picked) && a.live === b.live && a.lead === b.lead && a.whole === b.whole && a.textInteractionSource === b.textInteractionSource && a.roster?.bots === b.roster?.bots && a.roster?.byId?.[a.selfId]?.name === b.roster?.byId?.[b.selfId]?.name;
-var Bubble = memo(function Bubble2({ text: text4, index, roster, selfId, actions, sessionId, msgKey, mentions, fold, picked, live, lead, whole: whole2, textInteractionSource }) {
-  const source = useWholeMessage(text4, whole2);
-  const { shown, folded, control, code: code2, codeHead } = useFold(text4, { limit: fold, whole: source, live });
-  const copySource = source === void 0 ? folded ? text4 : shown : async () => {
+var Bubble = memo(function Bubble2({ text: text3, index, roster, selfId, actions, sessionId, msgKey, mentions, fold, picked, live, lead, whole: whole2, textInteractionSource }) {
+  const source = useWholeMessage(text3, whole2);
+  const { shown, folded, control, code: code2, codeHead } = useFold(text3, { limit: fold, whole: source, live });
+  const copySource = source === void 0 ? folded ? text3 : shown : async () => {
     let loaded;
     try {
       loaded = await source.load();
@@ -49353,7 +49394,7 @@ var Bubble = memo(function Bubble2({ text: text4, index, roster, selfId, actions
         control
       ),
       (0, import_react49.createElement)(ReplyGuide, { box: bubble, active: !live && !folded }),
-      live ? null : (0, import_react49.createElement)(MessageTools, { text: folded ? text4 : shown, copySource, name: roster.byId[selfId]?.name ?? t("Bot"), sessionId, react: key ? (emoji) => actions.toggleReaction(msgKey, index, emoji) : void 0, actions, open: toolsOpen })
+      live ? null : (0, import_react49.createElement)(MessageTools, { text: folded ? text3 : shown, copySource, name: roster.byId[selfId]?.name ?? t("Bot"), sessionId, react: key ? (emoji) => actions.toggleReaction(msgKey, index, emoji) : void 0, actions, open: toolsOpen })
     ),
     picked.length ? (0, import_react49.createElement)("div", { className: "bt-reacts" }, picked.map((emoji) => (0, import_react49.createElement)("button", {
       key: emoji,
@@ -49389,7 +49430,7 @@ function useDismiss(open, close, refs) {
     };
   }, [open]);
 }
-function MessageTools({ text: text4, copySource = text4, name, sessionId, react, actions, open: tapped }) {
+function MessageTools({ text: text3, copySource = text3, name, sessionId, react, actions, open: tapped }) {
   const [panel, setPanel] = (0, import_react49.useState)(null);
   const [copied, setCopied] = (0, import_react49.useState)(false);
   const tools = (0, import_react49.useRef)(null);
@@ -49420,7 +49461,7 @@ function MessageTools({ text: text4, copySource = text4, name, sessionId, react,
     }
   };
   const download2 = () => {
-    const url = URL.createObjectURL(new Blob([text4], { type: "text/markdown" }));
+    const url = URL.createObjectURL(new Blob([text3], { type: "text/markdown" }));
     const link = Object.assign(document.createElement("a"), { href: url, download: `${name}-message.md` });
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1e3);
@@ -49433,7 +49474,7 @@ function MessageTools({ text: text4, copySource = text4, name, sessionId, react,
     "div",
     { ref: tools, className: "bt-tools", "data-open": panel !== null || tapped || void 0 },
     react ? (0, import_react49.createElement)("button", { type: "button", className: "bt-tool", "aria-label": t("Add reaction"), title: t("Add reaction"), "aria-expanded": panel?.kind === "react", onClick: (event) => open("react", event) }, (0, import_react49.createElement)(SmileIcon)) : null,
-    sessionId ? (0, import_react49.createElement)("button", { type: "button", className: "bt-tool", "aria-label": t("Reply"), title: t("Reply"), onClick: () => actions.quote(sessionId, text4) }, (0, import_react49.createElement)(ReplyIcon)) : null,
+    sessionId ? (0, import_react49.createElement)("button", { type: "button", className: "bt-tool", "aria-label": t("Reply"), title: t("Reply"), onClick: () => actions.quote(sessionId, text3) }, (0, import_react49.createElement)(ReplyIcon)) : null,
     (0, import_react49.createElement)("button", { type: "button", className: "bt-tool", "aria-label": t("More message actions"), title: t("More"), "aria-haspopup": "menu", "aria-expanded": panel?.kind === "more", onClick: (event) => open("more", event) }, copied ? (0, import_react49.createElement)(CheckIcon) : (0, import_react49.createElement)(DotsIcon)),
     panel?.kind === "react" ? (0, import_react_dom5.createPortal)((0, import_react49.createElement)(
       "div",
@@ -49479,7 +49520,7 @@ function useThinkingMs({ sessionId, turn, settledSteps, skip }) {
 }
 var MAX_ROW_VIEWS = 200;
 var rowViews = /* @__PURE__ */ new Map();
-function ThinkingRow({ text: text4, live, at, ms: ms2, viewKey, textInteractionSource }) {
+function ThinkingRow({ text: text3, live, at, ms: ms2, viewKey, textInteractionSource }) {
   const box2 = (0, import_react49.useRef)(null);
   const view = (0, import_react49.useRef)(lruGet(rowViews, viewKey));
   const atEnd = (0, import_react49.useRef)(view.current?.atEnd ?? true);
@@ -49509,7 +49550,7 @@ function ThinkingRow({ text: text4, live, at, ms: ms2, viewKey, textInteractionS
     if (atEnd.current) el.scrollTop = el.scrollHeight;
     else if (restore?.top !== void 0) el.scrollTop = restore.top;
     measure();
-  }, [text4, open]);
+  }, [text3, open]);
   const title = live ? t("Thinking") : t("Thought it through");
   return (0, import_react49.createElement)(
     "details",
@@ -49521,7 +49562,7 @@ function ThinkingRow({ text: text4, live, at, ms: ms2, viewKey, textInteractionS
       live && at !== void 0 ? (0, import_react49.createElement)(Elapsed, { at, className: "bt-think-time" }) : null,
       !live && ms2 !== void 0 ? (0, import_react49.createElement)("span", { className: "bt-think-time" }, `· ${elapsedLabel(Math.max(1e3, ms2))}`) : null
     ),
-    (0, import_react49.createElement)("div", { ref: box2, className: "bt-think-text", role: "region", "aria-label": title, tabIndex: 0, "data-fade": fade, "data-text-interaction-source": textInteractionSource && !live ? "" : void 0, onScroll: measure }, text4)
+    (0, import_react49.createElement)("div", { ref: box2, className: "bt-think-text", role: "region", "aria-label": title, tabIndex: 0, "data-fade": fade, "data-text-interaction-source": textInteractionSource && !live ? "" : void 0, onScroll: measure }, text3)
   );
 }
 function useFileMentions({ node, openFile, fileMentions, useTurnData }) {
@@ -49539,7 +49580,7 @@ function AssistantCell({ node, groupPart, sessionId, openFile, fileMentions, use
   const data = node.data;
   const steps = useTurnSteps(String(data.turn));
   const mentions = useFileMentions({ node, openFile, fileMentions, useTurnData });
-  const texts2 = groupPart === "reasoning" ? [] : data.blocks.filter((block) => block.kind === "text").map((block) => stripInternalText(stripToolCallTags(block.text))).filter((text4) => text4.trim() !== "");
+  const texts2 = groupPart === "reasoning" ? [] : data.blocks.filter((block) => block.kind === "text").map((block) => stripInternalText(stripToolCallTags(block.text))).filter((text3) => text3.trim() !== "");
   const triggerKind = useTurnClock?.((state) => state[sessionId]?.[data.turn]?.trigger);
   const idleOnly = texts2.length > 0 ? texts2.every(isAcknowledgementOnlyText) : turnProcess?.spec?.toolCallCount === 0;
   const scheduledNoOp = data.status !== "running" && triggerKind === "schedule" && idleOnly;
@@ -49575,7 +49616,7 @@ function AssistantCell({ node, groupPart, sessionId, openFile, fileMentions, use
     texts2.length ? (0, import_react49.createElement)(
       import_react49.Fragment,
       null,
-      texts2.some((text4) => text4.length >= 1200) ? (0, import_react49.createElement)(AnswerQuestionLink, { key: sessionId, turn: data.turn }) : null,
+      texts2.some((text3) => text3.length >= 1200) ? (0, import_react49.createElement)(AnswerQuestionLink, { key: sessionId, turn: data.turn }) : null,
       (0, import_react49.createElement)(Bubbles, { texts: texts2, roster, selfId, actions, streaming: running, sessionId, msgKey: `${sessionId}:${data.turn}:${node.key ?? data.seq ?? ""}`, useUi, mentions, fold: FOLD_HUGE, time: speaker === void 0 ? data.time : void 0, textInteractionSource })
     ) : null
   );
@@ -49683,7 +49724,7 @@ function claimLines(claims) {
   for (const path3 of claims.missingFiles ?? []) lines3.push({ kind: "file", text: t("File not found: {path}", { path: path3 }) });
   return lines3;
 }
-function GroupMessage({ bot, text: text4, texts: texts2 = [text4], room: room2, sessionId, roster, actions, msgKey, useUi, whole: whole2, time, duration, claims, changes }) {
+function GroupMessage({ bot, text: text3, texts: texts2 = [text3], room: room2, sessionId, roster, actions, msgKey, useUi, whole: whole2, time, duration, claims, changes }) {
   const ref = (0, import_react49.useRef)(null);
   (0, import_react49.useLayoutEffect)(() => {
     const el = ref.current;
@@ -50045,10 +50086,10 @@ function TriggerCell({ node, sessionId, useRoster, useSessions, useTurnClock, us
         const room2 = roster.roomsById[sessionId];
         const poster = roster.byId[source.senderSessionId] ?? { id: source.senderSessionId, name: source.senderName ?? t("a Bot"), color: "gray" };
         const file = source.length === void 0 ? void 0 : (data.content ?? []).find((block) => block?.type === "file")?.attachment;
-        const text4 = stripHeader(contentText(data.content));
+        const text3 = stripHeader(contentText(data.content));
         return (0, import_react49.createElement)(GroupMessage, {
           bot: poster,
-          text: file ? stripLongNote(text4) : text4,
+          text: file ? stripLongNote(text3) : text3,
           room: room2,
           sessionId,
           roster,
@@ -50501,8 +50542,8 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
 }
 var isComputerCall = (name) => name === "cua" || name?.startsWith("cua_driver_native__") === true;
 var DRAWN = /* @__PURE__ */ new Set(["message_bot", "delegate_work", "task_start", "ask_back", "answer_work", "cancel_work", "note_bot", "stop_bot", "create_bot", "propose_bot", "update_bot", "group_relay", "create_group", "update_group", "delete_group", "post_to_group", "ask_user", "request_secret", "request_connector", "mail_send", "ask_user_question", "show_view", "browser_handoff", "read_group_chat", "bot_remember", "bot_forget", "remember", "forget", "workflow", "workflow_run"]);
-function taskChipOf(text4) {
-  const match = /^(?:Started|Queued|Reusing existing) background task "([^"]*)" \(([^)]+)\)/.exec(String(text4 ?? "").trim());
+function taskChipOf(text3) {
+  const match = /^(?:Started|Queued|Reusing existing) background task "([^"]*)" \(([^)]+)\)/.exec(String(text3 ?? "").trim());
   if (!match || match[1] === "") return null;
   return { title: match[1], id: match[2] };
 }
@@ -50790,7 +50831,7 @@ var import_react50 = require("react");
 function TicketReport({ report, evidence }) {
   if (report === void 0 || report === null) return null;
   const rows2 = Array.isArray(evidence) ? evidence : [];
-  const text4 = report.summary ?? report.reason;
+  const text3 = report.summary ?? report.reason;
   return (0, import_react50.createElement)(
     "div",
     { className: "bt-tread-ticket" },
@@ -50802,7 +50843,7 @@ function TicketReport({ report, evidence }) {
       typeof report.at === "number" ? (0, import_react50.createElement)("span", { className: "bt-tread-ticket-time" }, relativeShort(report.at)) : null,
       report.verified === true ? (0, import_react50.createElement)(CheckIcon) : null
     ),
-    text4 !== void 0 ? (0, import_react50.createElement)("div", { className: "bt-tread-ticket-text" }, text4) : null,
+    text3 !== void 0 ? (0, import_react50.createElement)("div", { className: "bt-tread-ticket-text" }, text3) : null,
     rows2.length > 0 ? (0, import_react50.createElement)(
       "div",
       { className: "bt-tread-evidence" },
@@ -51061,8 +51102,8 @@ function TaskIslandPanel({ bot, room: room2, roster, approvals = [], focusTaskId
     actions.openTask?.(panelSubject, ownerBot.id, task.id);
   };
   const sendFollowup = () => {
-    const text4 = draft.trim();
-    if (text4 === "" || busy || !task || !ownerBot) return;
+    const text3 = draft.trim();
+    if (text3 === "" || busy || !task || !ownerBot) return;
     const targetKey = itemKey;
     if (sentTimerRef.current) {
       clearTimeout(sentTimerRef.current);
@@ -51072,14 +51113,14 @@ function TaskIslandPanel({ bot, room: room2, roster, approvals = [], focusTaskId
     setError("");
     setSentNote("");
     setDraftFor(targetKey, "");
-    void Promise.resolve(actions.sendTask(ownerBot.id, task.id, text4)).then(() => {
+    void Promise.resolve(actions.sendTask(ownerBot.id, task.id, text3)).then(() => {
       setSentNote(t("Sent to background task"));
       sentTimerRef.current = setTimeout(() => {
         sentTimerRef.current = null;
         setSentNote("");
       }, 2200);
     }).catch((err) => {
-      setDraftFor(targetKey, (prev) => prev === "" ? text4 : prev);
+      setDraftFor(targetKey, (prev) => prev === "" ? text3 : prev);
       setError(hostText(err?.message ?? String(err)));
     }).finally(() => setBusy(false));
   };
@@ -51837,14 +51878,14 @@ var KINDS2 = {
   plan: { word: "Plan", verb: "update" },
   tool: { word: "Other", verb: "use" }
 };
-var fill2 = (text4, params) => params ? String(text4).replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : String(text4);
+var fill2 = (text3, params) => params ? String(text3).replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : String(text3);
 var verbOf = (key, t2 = plainText) => {
   const word2 = t2(key);
   return word2 ? `${word2[0].toLocaleUpperCase()}${word2.slice(1)}` : word2;
 };
 var plainText = (key, params) => fill2(key, params);
-var clip2 = (text4, max) => {
-  const value = String(text4 ?? "").replace(/\s+/g, " ").trim();
+var clip2 = (text3, max) => {
+  const value = String(text3 ?? "").replace(/\s+/g, " ").trim();
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 };
 var firstString = (object, keys) => {
@@ -51887,17 +51928,17 @@ var INSIDE_EVERY_OF = /^(.+?)\/\*\*\/\*\.(.+)$/;
 var INSIDE = /^(.+?)\/\*\*\/(.+)$/;
 var NAMED = /^\*\*\/([^*]+)$/;
 function wordsFor(pattern, t2 = plainText) {
-  const text4 = String(pattern);
-  if (ANY.includes(text4)) return t2("All files");
-  let found = text4.match(EVERY_OF);
+  const text3 = String(pattern);
+  if (ANY.includes(text3)) return t2("All files");
+  let found = text3.match(EVERY_OF);
   if (found) return t2("All .{ext} files", { ext: found[1] });
-  found = text4.match(INSIDE_EVERY_OF);
+  found = text3.match(INSIDE_EVERY_OF);
   if (found) return t2(".{ext} files under {dir}", { ext: found[2], dir: found[1] });
-  found = text4.match(INSIDE);
+  found = text3.match(INSIDE);
   if (found) return t2("{pattern} under {dir}", { pattern: found[2], dir: found[1] });
-  found = text4.match(NAMED);
+  found = text3.match(NAMED);
   if (found) return t2("Files named {name}", { name: found[1] });
-  return text4;
+  return text3;
 }
 function placeOf(name, args, t2 = plainText) {
   const tool = String(name ?? "");
@@ -52040,18 +52081,18 @@ function whatOfStep(step, t2 = plainText) {
     if (!step.done) return t2("Thinking");
     return step.text ? t2("Said one sentence to you") : step.thinking ? t2("Only thought, did nothing") : t2("Left nothing behind");
   }
-  const text4 = captionOf(step, t2);
+  const text3 = captionOf(step, t2);
   const note = step.calls.length === 1 ? placeFor(step.calls[0], t2).note : "";
-  return note ? `${text4} · ${note}` : text4;
+  return note ? `${text3} · ${note}` : text3;
 }
-var TRUNCATED = (text4) => text4.length > 480 && text4.endsWith("…");
+var TRUNCATED = (text3) => text3.length > 480 && text3.endsWith("…");
 var TOTAL_LINES = /\(End of file - total (\d+) lines\)/;
 var MATCHES = /^Found (\d+) match(?:es)?\b/m;
 var TODO = /(\d+) pending, (\d+) in progress, (\d+) completed/;
 var PASS = /^(✔|ok \d+) /;
 var FAIL = /^(✖|not ok \d+) /;
-function firstLine2(text4, t2 = plainText) {
-  for (const line of text4.split("\n")) {
+function firstLine2(text3, t2 = plainText) {
+  for (const line of text3.split("\n")) {
     const value = line.replace(/\[exit code:\s*\d+\]/, "").replace(/ \([\d.]+ms\)$/, "").trim();
     if (!value || value.startsWith(">") || value === "[stderr]" || value.startsWith("External web content")) continue;
     return clip2(value.replace(/^Error:\s*/, "").replace(/\(request_id: \w+\)/, ""), 56);
@@ -52060,8 +52101,8 @@ function firstLine2(text4, t2 = plainText) {
 }
 function outcomeOf(call2, t2 = plainText) {
   if (!call2.done) return { tone: "wait", text: t2("Working") };
-  const text4 = String(call2.result ?? "");
-  const cut = TRUNCATED(text4);
+  const text3 = String(call2.result ?? "");
+  const cut = TRUNCATED(text3);
   const place2 = placeFor(call2, t2);
   const kind = place2.kind ?? "tool";
   const file = place2.label ?? "";
@@ -52072,27 +52113,27 @@ function outcomeOf(call2, t2 = plainText) {
   }
   if (kind === "search" && call2.isError) return { tone: "bad", text: http ? t2("Search failed · HTTP {status}", { status: call2.status }) : t2("Search failed") };
   if (kind === "plan") {
-    const todo = text4.match(TODO);
+    const todo = text3.match(TODO);
     return { tone: "ok", text: todo ? t2("{done} done · {active} in progress · {pending} to do", { done: todo[3], active: todo[2], pending: todo[1] }) : t2("Plan updated") };
   }
-  if (call2.isError) return { tone: "bad", text: t2("Failed · {line}", { line: firstLine2(text4, t2) }) };
+  if (call2.isError) return { tone: "bad", text: t2("Failed · {line}", { line: firstLine2(text3, t2) }) };
   if (kind === "file" && place2.action === "write") {
     if (place2.did === "edit") return { tone: "ok", text: t2("Changed {file}", { file }) };
-    return { tone: "ok", text: /Created file/.test(text4) ? t2("Created {file}", { file }) : t2("Wrote {file}", { file }) };
+    return { tone: "ok", text: /Created file/.test(text3) ? t2("Created {file}", { file }) : t2("Wrote {file}", { file }) };
   }
   if (kind === "file") {
-    const total = text4.match(TOTAL_LINES);
+    const total = text3.match(TOTAL_LINES);
     if (total) return { tone: "ok", text: t2("Read {count} lines", { count: total[1] }) };
     return { tone: "ok", text: cut ? t2("Read the start of {file}", { file }) : t2("Read {file}", { file }) };
   }
   if (kind === "find") {
-    const matches4 = text4.match(MATCHES);
+    const matches4 = text3.match(MATCHES);
     if (matches4) return { tone: "ok", text: t2("Found {count} matches", { count: matches4[1] }) };
-    if (/No matches found/.test(text4)) return { tone: "ok", text: t2("Nothing found") };
-    if (!cut) return { tone: "ok", text: t2("{count} items", { count: text4.split("\n").filter((line) => line.trim()).length }) };
+    if (/No matches found/.test(text3)) return { tone: "ok", text: t2("Nothing found") };
+    if (!cut) return { tone: "ok", text: t2("{count} items", { count: text3.split("\n").filter((line) => line.trim()).length }) };
     return { tone: "ok", text: t2("Found many items") };
   }
-  const body = text4.trim();
+  const body = text3.trim();
   if (!body || body === "(no output)") return { tone: "ok", text: t2("No output") };
   if (cut) return { tone: "ok", text: t2("Long output") };
   const lines3 = body.split("\n").filter((line) => line.trim() && !line.startsWith(">"));
@@ -52147,10 +52188,10 @@ var DIGEST_ZH = {
   opinionRequest: "（顾问的意见送进了这一轮）"
 };
 var zh = (key, params) => {
-  const text4 = STAR_ZH[key] ?? key;
-  return params ? String(text4).replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : text4;
+  const text3 = STAR_ZH[key] ?? key;
+  return params ? String(text3).replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : text3;
 };
-var label = (text4, params) => params ? String(text4).replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : text4;
+var label = (text3, params) => params ? String(text3).replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : text3;
 var digestReport = (turn) => [...turn.steps].reverse().find((step) => step.text)?.text.trim() ?? "";
 var requestOf = (turn) => {
   const prompt = turn.prompt;
@@ -52206,7 +52247,7 @@ function traceOf(events) {
   let step = null;
   let contextWindow = null;
   const opinions = /* @__PURE__ */ new Map();
-  const text4 = (content) => (Array.isArray(content) ? content : []).filter((block) => block && block.type === "text").map((block) => block.text ?? "").join("\n").trim();
+  const text3 = (content) => (Array.isArray(content) ? content : []).filter((block) => block && block.type === "text").map((block) => block.text ?? "").join("\n").trim();
   const cut = (value) => value.length > HEAD ? `${value.slice(0, HEAD)}…` : value;
   const seat = () => step ?? turn.steps.at(-1) ?? null;
   const callIn = (list3, id) => {
@@ -52269,7 +52310,7 @@ function traceOf(events) {
         trace.replaced += 1;
         continue;
       }
-      const said2 = text4(data.content);
+      const said2 = text3(data.content);
       if (!said2) continue;
       const line = { text: said2, time: time ?? null };
       const advisor = advisorMarkOf(data.source);
@@ -52293,7 +52334,7 @@ function traceOf(events) {
       const thought = blocks.filter((block) => /thinking|reasoning/.test(block?.type ?? "")).map((block) => block.thinking ?? block.text ?? block.reasoning ?? "").filter(Boolean).join("\n").trim();
       if (thought) target.thinking = target.thinking ? `${target.thinking}
 ${thought}` : thought;
-      const said2 = text4(blocks);
+      const said2 = text3(blocks);
       if (said2) target.text = target.text ? `${target.text}
 ${said2}` : said2;
       if (data.usage) {
@@ -52322,7 +52363,7 @@ ${said2}` : said2;
       if (!call2) continue;
       call2.end = time ?? null;
       call2.done = true;
-      const full2 = text4(data.message?.content);
+      const full2 = text3(data.message?.content);
       const stopped = full2.match(STOPPED);
       const answered = full2.match(/\(HTTP (\d{3})\)/);
       call2.status = answered ? Number(answered[1]) : null;
@@ -52481,6 +52522,15 @@ function doingPhraseOf(doing, seed = "") {
   const target = doing?.target ?? place2.label ?? place2.title ?? did;
   return said(pick(SAY[did] ?? SAY.use, `${seed}:${did}`), { target });
 }
+function teamTargetOf(args, findBot) {
+  for (const field of ["to", "target", "bot"]) {
+    const value = args[field];
+    if (typeof value !== "string" || value.trim() === "") continue;
+    const known = findBot(value);
+    return typeof known?.name === "string" && known.name !== "" ? known.name : value.trim();
+  }
+  return null;
+}
 function callOf(call2, findBot, self) {
   let args = {};
   try {
@@ -52491,7 +52541,7 @@ function callOf(call2, findBot, self) {
   if (args === null || typeof args !== "object" || Array.isArray(args)) args = {};
   const team = teamActivityOf(call2.name, (field) => args[field], findBot, self);
   if (team !== void 0 && team !== null && team.relay !== true) {
-    return { say: said(team.key, team.params), kind: team.state === "searching" ? "look" : "check", ran: false, verify: false, mono: false, note: null, title: null, action: "team" };
+    return { say: said(team.key, team.params), kind: team.state === "searching" ? "look" : "check", ran: false, verify: false, mono: false, note: null, title: null, action: "team", tool: call2.name, target: teamTargetOf(args, findBot) };
   }
   const place2 = placeOf(call2.name, call2.args, fill3);
   const did = place2.did ?? "use";
@@ -52510,8 +52560,8 @@ function callOf(call2, findBot, self) {
 }
 function endOf(call2, meta, settled) {
   if (!call2.done) return { outcome: null, running: true, failed: false, exit: null };
-  const exitOf = (text4) => {
-    const code2 = EXIT_CODE.exec(String(text4 ?? ""))?.[1];
+  const exitOf = (text3) => {
+    const code2 = EXIT_CODE.exec(String(text3 ?? ""))?.[1];
     return code2 === void 0 ? null : Number(code2);
   };
   const job = BACKGROUND_JOB.exec(String(call2.result ?? ""));
@@ -52612,6 +52662,8 @@ function turnStatusOf(events, { findBot = () => void 0, self, streaming } = {}) 
       title: one2?.title ?? null,
       thought: step.thinking,
       action: one2?.action ?? null,
+      tool: one2?.tool ?? null,
+      target: one2?.target ?? null,
       order,
       exit: ends.find((end) => end.exit !== null && end.exit !== void 0)?.exit ?? null,
       state: going ? stateOf2(true) : failed ? "fail" : "done",
@@ -52789,7 +52841,7 @@ function categoryOf(row3) {
 function detailOf(row3) {
   if (row3.kind === "context") return row3.context ?? "";
   if (row3.kind === "think") {
-    const line = String(row3.thought ?? "").split("\n").map((text4) => text4.replace(/^[\s*_`#>-]+/, "").trim()).find(Boolean);
+    const line = String(row3.thought ?? "").split("\n").map((text3) => text3.replace(/^[\s*_`#>-]+/, "").trim()).find(Boolean);
     if (line) return line;
   }
   if (row3.note) return row3.note;
@@ -52874,11 +52926,30 @@ function resultOf(row3) {
   }
   return row3.outcome ? { text: plainOf(row3.outcome) } : null;
 }
+var TEAM_ROW = {
+  delegate_work: { done: "Handed a task to {name}", going: "Handing a task to {name}", other: "another Bot" },
+  message_bot: { done: "Sent a message to {name}", going: "Sending a message to {name}", other: "another Bot" },
+  note_bot: { done: "Left a note for {name}", going: "Leaving a note for {name}", other: "another Bot" }
+};
+function teamRowText(row3) {
+  const rule = TEAM_ROW[row3.tool];
+  if (rule === void 0) return null;
+  let name = row3.target ?? row3.say?.params?.name;
+  if (typeof name !== "string" || name === "") {
+    const said2 = plainOf(row3.outcome);
+    name = /\b(?:to|for) (.+?)(?:\. Its result| in a background| while it| it was|\. |。|$)/i.exec(said2)?.[1]?.trim();
+  }
+  const key = row3.state === "run" ? rule.going : rule.done;
+  return t(key, { name: typeof name === "string" && name !== "" ? name : t(rule.other) });
+}
+var rawOutput = (result) => result !== null && /^(输出：|Output: )/.test(result.text ?? "") && /[A-Za-z]{3,}/.test(result.text ?? "");
 function StepRow({ row: row3, index, stalled }) {
   const stopped = row3.state === "stop";
-  const category = plainOf(stopped ? { key: STATUS_TEXT.stoppedHere } : categoryOf(row3));
-  const detail3 = detailOf(row3);
-  const result = row3.state === "run" && stalled ? { text: t(STATUS_TEXT.stalled), warn: true } : resultOf(row3);
+  const team = stopped ? null : teamRowText(row3);
+  const category = team ?? plainOf(stopped ? { key: STATUS_TEXT.stoppedHere } : categoryOf(row3));
+  const detail3 = team === null ? detailOf(row3) : "";
+  let result = row3.state === "run" && stalled ? { text: t(STATUS_TEXT.stalled), warn: true } : resultOf(row3);
+  if (team !== null || rawOutput(result)) result = null;
   return (0, import_react54.createElement)(
     "li",
     {
@@ -52887,7 +52958,7 @@ function StepRow({ row: row3, index, stalled }) {
       "data-action": row3.action ?? void 0,
       "data-state": row3.state,
       "data-step": row3.step,
-      "data-say": `${category} · ${detail3}${result === null ? "" : ` · ${result.text}`}`,
+      "data-say": [category, detail3, result === null ? "" : result.text].filter((part) => part !== "").join(" · "),
       style: { "--i": index }
     },
     (0, import_react54.createElement)("span", { className: "bt-status-icon", "aria-hidden": true }, (0, import_react54.createElement)(StepIcon, { row: row3 })),
@@ -52895,13 +52966,13 @@ function StepRow({ row: row3, index, stalled }) {
       "span",
       { className: "bt-status-say" },
       (0, import_react54.createElement)("span", { className: "bt-status-cat" }, category),
-      (0, import_react54.createElement)("span", { className: "bt-status-sep", "aria-hidden": true }, "·"),
-      (0, import_react54.createElement)("span", { className: "bt-status-detail", "data-detail": detail3 }, detail3),
+      detail3 === "" ? null : (0, import_react54.createElement)("span", { className: "bt-status-sep", "aria-hidden": true }, "·"),
+      detail3 === "" ? null : (0, import_react54.createElement)("span", { className: "bt-status-detail", "data-detail": detail3 }, detail3),
       result ? (0, import_react54.createElement)("span", { className: "bt-status-res", "data-no": result.no ? "" : void 0, "data-warn": result.warn ? "true" : void 0 }, result.text) : null
     )
   );
 }
-function LineHead({ mark: mark2, stars, text: text4, clock: clock5, opens, hidden, onOpen }) {
+function LineHead({ mark: mark2, stars, text: text3, clock: clock5, opens, hidden, onOpen }) {
   return (0, import_react54.createElement)(
     "div",
     {
@@ -52922,16 +52993,16 @@ function LineHead({ mark: mark2, stars, text: text4, clock: clock5, opens, hidde
     },
     mark2,
     (0, import_react54.createElement)("span", { className: "bt-status-stars" }, (0, import_react54.createElement)(StarCluster2, { stars })),
-    (0, import_react54.createElement)("span", { className: "bt-status-now", "data-text": text4 }, text4),
+    (0, import_react54.createElement)("span", { className: "bt-status-now", "data-text": text3 }, text3),
     (0, import_react54.createElement)("span", { className: "bt-status-clock" }, clock5)
   );
 }
-function StatusLine({ mark: mark2, text: text4, at, stars = [] }) {
+function StatusLine({ mark: mark2, text: text3, at, stars = [] }) {
   const now = useClock(true);
   return (0, import_react54.createElement)(
     "div",
     { className: "bt-status", "data-fold": "1", "data-line": "", "data-state": "running" },
-    (0, import_react54.createElement)("div", { className: "bt-status-head" }, (0, import_react54.createElement)(LineHead, { mark: mark2, stars, text: text4, clock: mmss(now - (at ?? now)) }))
+    (0, import_react54.createElement)("div", { className: "bt-status-head" }, (0, import_react54.createElement)(LineHead, { mark: mark2, stars, text: text3, clock: mmss(now - (at ?? now)) }))
   );
 }
 function useClock(active) {
@@ -53065,8 +53136,8 @@ function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, a
     return JSON.parse(roomWorkKey || "[]").filter((entry2) => entry2.botId !== void 0 && entry2.self !== true && roster.byId[entry2.botId] !== void 0).sort((a, b) => (a.since ?? 0) - (b.since ?? 0)).map((entry2) => {
       const state = entry2.switching ? "thinking" : toolState(entry2.tool ?? "");
       const phrase = entry2.switching ? { text: t(entry2.folder === true ? "Switching working folder" : "Moving to a fresh conversation") } : doingPhraseOf(entry2, entry2.botId);
-      const text4 = entry2.possiblyStalled ? `${phrase.text ?? plainOf(phrase)} · ${t(STATUS_TEXT.stalled)}` : phrase.text ?? plainOf(phrase);
-      return { bot: roster.byId[entry2.botId], text: text4, at: entry2.since, kind: entry2.switching ? "think" : toolKindOf(entry2.tool, entry2), state };
+      const text3 = entry2.possiblyStalled ? `${phrase.text ?? plainOf(phrase)} · ${t(STATUS_TEXT.stalled)}` : phrase.text ?? plainOf(phrase);
+      return { bot: roster.byId[entry2.botId], text: text3, at: entry2.since, kind: entry2.switching ? "think" : toolKindOf(entry2.tool, entry2), state };
     });
   }, [room2, roomWorkKey, roster]);
   const keptLines = (0, import_react54.useRef)([]);
@@ -53763,17 +53834,10 @@ function pyramidOf(roster) {
   for (const bot of listOf(roster?.bots)) {
     if (bot === null || typeof bot !== "object" || tierOf2(roster, bot.id) !== "professional") continue;
     const state = directStateOfBot(bot, mainIds);
-    if (state.counted) {
-      direct.push(bot);
-      if (!state.valid) unassigned.push(bot);
-      continue;
-    }
-    if (state.managers[0] === anbotId) direct.push(bot);
-    else {
-      const lead = leads.find((entry2) => entry2.id === state.managers[0]);
-      if (lead !== void 0) lead.bots.push(bot);
-      else direct.push(bot);
-    }
+    if (state.counted && !state.valid) unassigned.push(bot);
+    const owners2 = leads.filter((entry2) => state.managers.includes(entry2.id));
+    if (owners2.length === 0) direct.push(bot);
+    else for (const lead of owners2) lead.bots.push(bot);
   }
   return { anbotId, leads, direct, unassigned };
 }
@@ -53945,11 +54009,11 @@ function useAccountSession(actions) {
   const accountT = actions.accountT?.() ?? ((key) => key);
   return { signIn, ops, account, name, signedIn, signedOut, accountT };
 }
-var copyText = async (text4) => {
+var copyText = async (text3) => {
   try {
-    await navigator.clipboard.writeText(text4);
+    await navigator.clipboard.writeText(text3);
   } catch {
-    const field = Object.assign(document.createElement("textarea"), { value: text4 });
+    const field = Object.assign(document.createElement("textarea"), { value: text3 });
     document.body.append(field);
     field.select();
     document.execCommand("copy");
@@ -54689,11 +54753,24 @@ function BootFailed({ actions }) {
 function TierLabel({ children, count: count3 }) {
   return (0, import_react59.createElement)("div", { className: "bt-tier-label" }, (0, import_react59.createElement)("span", null, children), count3 === void 0 ? null : (0, import_react59.createElement)("span", { className: "bt-tier-count" }, count3));
 }
-function LeadBlock({ lead, rowProps, markedUnread, note, onOpen }) {
+function LeadBlock({ lead, pros = [], rowProps, markedUnread, note, onOpen }) {
+  const kids = pinnedFirst(pros);
   return (0, import_react59.createElement)(
     "div",
-    { className: "bt-side-lead" },
-    (0, import_react59.createElement)(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true, onOpen })
+    { className: "bt-side-lead", "data-open": kids.length > 0 ? "true" : void 0 },
+    (0, import_react59.createElement)(BotRow, { ...rowProps, bot: lead, grade: lead.grade, note, marked: markedUnread[lead.id] === true, onOpen }),
+    kids.length > 0 ? (0, import_react59.createElement)(
+      "div",
+      { className: "bt-side-kids" },
+      (0, import_react59.createElement)("div", { className: "bt-side-kids-in" }, kids.map((bot) => (0, import_react59.createElement)(BotRow, {
+        key: bot.id,
+        ...rowProps,
+        bot,
+        compact: true,
+        grade: bot.grade,
+        marked: markedUnread[bot.id] === true
+      })))
+    ) : null
   );
 }
 function TeamSidebar(props) {
@@ -55009,15 +55086,15 @@ function TeamSidebar(props) {
     settingsButton,
     (0, import_react59.createElement)(UpdateButton, { useUpdate: props.useUpdate, actions, up: true })
   );
-  const leadRows = leads.map(({ lead }) => (0, import_react59.createElement)(LeadBlock, {
+  const leadRows = leads.map(({ lead, pros }) => (0, import_react59.createElement)(LeadBlock, {
     key: lead.id,
     lead,
+    pros,
     note: leadNotes[lead.id] ?? "",
     rowProps,
     markedUnread
   }));
-  const pros = pinnedFirst([...leads.flatMap((layer) => layer.pros), ...direct]);
-  const directRows = pros.map((bot) => (0, import_react59.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }));
+  const directRows = direct.map((bot) => (0, import_react59.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }));
   const railLeadRows = leads.map(({ lead }) => (0, import_react59.createElement)(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }));
   const roomRows = rooms.map((room2) => renderSidebarEntry({ kind: "room", item: room2 }, rowProps, markedUnread));
   const agentRows = agents.map((agent) => renderSidebarEntry({ kind: "agent", item: agent }, rowProps, markedUnread));
@@ -55037,7 +55114,7 @@ function TeamSidebar(props) {
         null,
         (0, import_react59.createElement)(TierLabel, { count: leads.length }, t("Leads")),
         leadRows,
-        pros.length > 0 ? (0, import_react59.createElement)(TierLabel, { count: pros.length }, t("Pro Bot")) : null,
+        direct.length > 0 ? (0, import_react59.createElement)(TierLabel, { count: direct.length }, t("Pro Bot")) : null,
         directRows,
         rooms.length > 0 ? (0, import_react59.createElement)(TierLabel, { count: rooms.length }, t("Group chats")) : null,
         roomRows,
@@ -57147,9 +57224,9 @@ function serverHost(value) {
     return raw;
   }
 }
-function QrCode({ text: text4 }) {
+function QrCode({ text: text3 }) {
   const qr = qrcode_default(0, "M");
-  qr.addData(text4);
+  qr.addData(text3);
   qr.make();
   const count3 = qr.getModuleCount();
   const size = count3 + QUIET * 2;
@@ -58569,7 +58646,7 @@ ${next}`;
                 setSkills((current2) => enabled ? current2.length >= SKILL_SHORTLIST_MAX || current2.some((item) => item.name === skill.name) ? current2 : [...current2, { name: skill.name, purpose: skillPurpose(skill) }] : current2.filter((item) => item.name !== skill.name));
               }
             }),
-            skill.name
+            skillDisplayName(skill.name)
           );
         }))
       )
@@ -58825,8 +58902,8 @@ function summarize(view, range, keep = () => true, seriesOf = () => "all") {
   return result;
 }
 function trimmed(value) {
-  const text4 = value >= 100 ? value.toFixed(0) : value >= 10 ? value.toFixed(1) : value.toFixed(2);
-  return text4.includes(".") ? text4.replace(/\.?0+$/, "") : text4;
+  const text3 = value >= 100 ? value.toFixed(0) : value >= 10 ? value.toFixed(1) : value.toFixed(2);
+  return text3.includes(".") ? text3.replace(/\.?0+$/, "") : text3;
 }
 function compact(count3) {
   for (const [size, unit] of [[1e9, "B"], [1e6, "M"], [1e3, "K"]]) {
@@ -58993,14 +59070,14 @@ function kindLabel(kind, botFocus) {
   return labels2[kind] ?? kind;
 }
 function Tabs({ label: label2, value, options, onChange, boxRef }) {
-  const names = options.map(([, text4]) => text4).join("\n");
+  const names = options.map(([, text3]) => text3).join("\n");
   const glide2 = useGlide(`${value}
 ${names}`, { box: boxRef });
   return (0, import_react64.createElement)(
     "div",
     { ref: glide2.box, className: "bt-us-tabs", role: "group", "aria-label": label2 },
     (0, import_react64.createElement)("span", { ref: glide2.thumb, className: "bt-thumb", "aria-hidden": true }),
-    options.map(([id, text4, icon2]) => (0, import_react64.createElement)("button", { key: id, type: "button", "aria-pressed": value === id, onClick: () => onChange(id) }, icon2 ? (0, import_react64.createElement)(icon2) : null, text4))
+    options.map(([id, text3, icon2]) => (0, import_react64.createElement)("button", { key: id, type: "button", "aria-pressed": value === id, onClick: () => onChange(id) }, icon2 ? (0, import_react64.createElement)(icon2) : null, text3))
   );
 }
 function Stats({ range, total, previous }) {
@@ -60174,10 +60251,10 @@ function formatTime(ms2) {
     return String(ms2);
   }
 }
-function CopySnippetButton({ label: label2, text: text4 }) {
+function CopySnippetButton({ label: label2, text: text3 }) {
   const [copied, setCopied] = (0, import_react66.useState)(false);
   const copy2 = () => {
-    void navigator.clipboard?.writeText(text4).then(() => {
+    void navigator.clipboard?.writeText(text3).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     }).catch(() => {
@@ -60763,9 +60840,9 @@ function Guide({ platform, domain }) {
   );
 }
 var QUIET2 = 4;
-function QrCode2({ text: text4 }) {
+function QrCode2({ text: text3 }) {
   const qr = qrcode_default(0, "M");
-  qr.addData(text4);
+  qr.addData(text3);
   qr.make();
   const count3 = qr.getModuleCount();
   const size = count3 + QUIET2 * 2;
@@ -61214,16 +61291,16 @@ function StateLine({ view }) {
     )
   );
 }
-function Pill({ state, text: text4 }) {
+function Pill({ state, text: text3 }) {
   return (0, import_react68.createElement)(
     "span",
     { className: "bt-svc-state", "data-state": state },
     (0, import_react68.createElement)("span", { className: "bt-svc-dot", "aria-hidden": "true" }),
-    (0, import_react68.createElement)("span", null, text4)
+    (0, import_react68.createElement)("span", null, text3)
   );
 }
 function Choice({ label: label2, value, options, disabled, pick: pick3, Segmented: Segmented3 }) {
-  return (0, import_react68.createElement)(Segmented3, { label: label2, value, className: "bt-svc-seg" }, options.map(([id, text4]) => (0, import_react68.createElement)("button", {
+  return (0, import_react68.createElement)(Segmented3, { label: label2, value, className: "bt-svc-seg" }, options.map(([id, text3]) => (0, import_react68.createElement)("button", {
     key: id,
     type: "button",
     "aria-pressed": value === id,
@@ -61231,7 +61308,7 @@ function Choice({ label: label2, value, options, disabled, pick: pick3, Segmente
     onClick: () => {
       if (value !== id) pick3(id);
     }
-  }, text4)));
+  }, text3)));
 }
 function ServicesForm({
   status,
@@ -61764,9 +61841,9 @@ function PluginMark({ plugin }) {
     return (0, import_react70.createElement)("span", { className: "bt-plg-mono", style: { "--bt-hue": hashHue(plugin.id) }, "aria-hidden": true }, letter);
   }
   if (plugin.slot === "browser" || plugin.category === "browser") return (0, import_react70.createElement)(CustomBrowserMark);
-  const text4 = [plugin.id, plugin.packageName, plugin.name, ...plugin.tags ?? []].filter(Boolean).join(" ");
+  const text3 = [plugin.id, plugin.packageName, plugin.name, ...plugin.tags ?? []].filter(Boolean).join(" ");
   for (const [re, Mark2] of DOMAIN_HINT_RULES) {
-    if (re.test(text4)) return (0, import_react70.createElement)(Mark2);
+    if (re.test(text3)) return (0, import_react70.createElement)(Mark2);
   }
   if (plugin.kind === "mcp") return (0, import_react70.createElement)(GenericMcpMark);
   return (0, import_react70.createElement)(ModularPluginMark);
@@ -61838,10 +61915,10 @@ var SLOT_CHOICES = [
 var SAFE_CLI_SPEC_RE = /^[A-Za-z0-9@._/:#+-]+$/;
 function safeExternalUrl(raw) {
   if (typeof raw !== "string") return null;
-  const text4 = raw.trim();
-  if (!text4) return null;
+  const text3 = raw.trim();
+  if (!text3) return null;
   try {
-    const parsed = new URL(text4);
+    const parsed = new URL(text3);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
     return parsed.toString();
   } catch {
@@ -61887,9 +61964,9 @@ function pluginMatches(plugin, query, category) {
   ].filter(Boolean).join(" ").toLowerCase();
   return haystack.includes(q);
 }
-function parseKeyValueLines(text4) {
+function parseKeyValueLines(text3) {
   const out = {};
-  for (const rawLine of String(text4 ?? "").split("\n")) {
+  for (const rawLine of String(text3 ?? "").split("\n")) {
     const line = rawLine.trim();
     if (!line) continue;
     const sep = line.indexOf("=");
@@ -63007,15 +63084,15 @@ var FeedbackIcon = () => (0, import_react72.createElement)(
   (0, import_react72.createElement)("path", { d: "M4 4.5h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H9l-3.5 3v-3H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z" }),
   (0, import_react72.createElement)("path", { d: "M10 7v2.6M10 11.4h.01" })
 );
-function download(name, text4) {
-  const url = URL.createObjectURL(new Blob([text4], { type: "text/plain;charset=utf-8" }));
+function download(name, text3) {
+  const url = URL.createObjectURL(new Blob([text3], { type: "text/plain;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = name;
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1e3);
 }
-var copy = (text4) => navigator.clipboard === void 0 ? Promise.resolve(false) : navigator.clipboard.writeText(text4).then(() => true, () => false);
+var copy = (text3) => navigator.clipboard === void 0 ? Promise.resolve(false) : navigator.clipboard.writeText(text3).then(() => true, () => false);
 function whenText(time) {
   const date = new Date(time);
   const today = (/* @__PURE__ */ new Date()).toDateString() === date.toDateString();
@@ -63062,8 +63139,8 @@ function FeedbackPage({ actions, run: run2, Section: Section2, Row: Row6 }) {
       if (!inline && !copied) setPreview(true);
     }));
   };
-  const downloadLog = () => run2(actions.diagnosticsLog().then((text4) => {
-    download("ds-bot-diagnostics.log", text4 || "No entries.\n");
+  const downloadLog = () => run2(actions.diagnosticsLog().then((text3) => {
+    download("ds-bot-diagnostics.log", text3 || "No entries.\n");
     setNote(t("Downloaded the log. Keys, tokens, and your home folder are hidden in it."));
   }));
   const clearLog = () => run2(actions.diagnosticsClear().then(clearClientErrors).then(load).then(() => setNote(t("Cleared the error log."))));
@@ -64123,13 +64200,13 @@ var PROVIDERS_CSS = `
 // src/shared/model-lines.js
 var SIZE = /^(\d+(?:\.\d+)?)\s*([kKmM])?$/u;
 var INPUT_KINDS = /* @__PURE__ */ new Set(["text", "image"]);
-function parseSize(text4) {
-  const match = SIZE.exec(String(text4 ?? "").trim());
+function parseSize(text3) {
+  const match = SIZE.exec(String(text3 ?? "").trim());
   if (match === null) return void 0;
   const value = Number(match[1]) * (match[2] === void 0 ? 1 : /k/iu.test(match[2]) ? 1024 : 1024 * 1024);
   return Number.isFinite(value) && value > 0 ? Math.round(value) : void 0;
 }
-var splitList = (text4) => String(text4 ?? "").split(/[,\s]+/u).map((item) => item.trim()).filter(Boolean);
+var splitList = (text3) => String(text3 ?? "").split(/[,\s]+/u).map((item) => item.trim()).filter(Boolean);
 function parseModelLine(line) {
   const [rawId, rawName, rawSize, rawInput, rawEfforts] = String(line ?? "").split("|").map((part) => part.trim());
   const id = rawId ?? "";
@@ -64204,7 +64281,7 @@ function SettingsForm({ agent, submit, close }) {
     setBusy(true);
     setError("");
     const pairs = {};
-    for (const line of env.split("\n").map((text4) => text4.trim()).filter(Boolean)) {
+    for (const line of env.split("\n").map((text3) => text3.trim()).filter(Boolean)) {
       const at = line.indexOf("=");
       if (at <= 0) {
         setBusy(false);
@@ -64217,7 +64294,7 @@ function SettingsForm({ agent, submit, close }) {
       command: command.trim(),
       args: args.split(/\s+/).filter(Boolean),
       env: pairs,
-      models: models.split("\n").map((text4) => text4.trim()).filter(Boolean),
+      models: models.split("\n").map((text3) => text3.trim()).filter(Boolean),
       isolateMcp
     }).then(() => close()).catch((failure) => setError(failure?.message ?? String(failure))).finally(() => setBusy(false));
   };
@@ -65915,27 +65992,27 @@ var MEMORY_SIZES = [
   { scope: "team", label: "Team memory size", size: 4e3 }
 ];
 function MemorySize({ label: label2, value, save }) {
-  const [text4, setText] = (0, import_react83.useState)(String(value));
+  const [text3, setText] = (0, import_react83.useState)(String(value));
   (0, import_react83.useEffect)(() => setText(String(value)), [value]);
   const commit = () => {
-    const number2 = Number(text4);
+    const number2 = Number(text3);
     if (Number.isInteger(number2) && number2 >= 1e3 && number2 <= 2e5 && number2 !== value) save(number2);
     else setText(String(value));
   };
-  return (0, import_react83.createElement)("input", { className: "bt-input bt-set-number", type: "number", min: 1e3, max: 2e5, step: 1e3, "aria-label": label2, value: text4, onChange: (event) => setText(event.target.value), onBlur: commit, onKeyDown: (event) => {
+  return (0, import_react83.createElement)("input", { className: "bt-input bt-set-number", type: "number", min: 1e3, max: 2e5, step: 1e3, "aria-label": label2, value: text3, onChange: (event) => setText(event.target.value), onBlur: commit, onKeyDown: (event) => {
     if (event.key === "Enter") event.target.blur();
   } });
 }
 var BACKGROUND_AFTER_SEC = 5;
 function SecondsField({ label: label2, value, save }) {
-  const [text4, setText] = (0, import_react83.useState)(String(value));
+  const [text3, setText] = (0, import_react83.useState)(String(value));
   (0, import_react83.useEffect)(() => setText(String(value)), [value]);
   const commit = () => {
-    const number2 = Number(text4);
-    if (text4.trim() !== "" && Number.isInteger(number2) && number2 >= 0 && number2 <= 600 && number2 !== value) save(number2);
+    const number2 = Number(text3);
+    if (text3.trim() !== "" && Number.isInteger(number2) && number2 >= 0 && number2 <= 600 && number2 !== value) save(number2);
     else setText(String(value));
   };
-  return (0, import_react83.createElement)("input", { className: "bt-input bt-set-number", type: "number", min: 0, max: 600, step: 1, "aria-label": label2, value: text4, onChange: (event) => setText(event.target.value), onBlur: commit, onKeyDown: (event) => {
+  return (0, import_react83.createElement)("input", { className: "bt-input bt-set-number", type: "number", min: 0, max: 600, step: 1, "aria-label": label2, value: text3, onChange: (event) => setText(event.target.value), onBlur: commit, onKeyDown: (event) => {
     if (event.key === "Enter") event.target.blur();
   } });
 }
@@ -65964,14 +66041,14 @@ var LOADING_STYLES = [["shaping", "Fill"], ["breathing", "Breathe"], ["waiting",
 var SUBAGENT_STYLES = [["weaving", "Weave"], ["connecting", "Connect"], ["solving", "Solve"]];
 var GLASS_STYLES = [["solid", "Solid"], ["frosted", "Frosted"], ["clear", "Clear glass"]];
 function Choice2({ label: label2, value, options, pick: pick3, className = "bt-look-seg" }) {
-  return (0, import_react83.createElement)(Segmented, { label: label2, value, className }, options.map(([id, text4]) => (0, import_react83.createElement)("button", {
+  return (0, import_react83.createElement)(Segmented, { label: label2, value, className }, options.map(([id, text3]) => (0, import_react83.createElement)("button", {
     key: id,
     type: "button",
     "aria-pressed": value === id,
     onClick: () => {
       if (value !== id) pick3(id);
     }
-  }, t(text4))));
+  }, t(text3))));
 }
 function WidthSlider({ label: label2, value, save }) {
   const [width, setWidth] = (0, import_react83.useState)(value);
@@ -67269,7 +67346,7 @@ var section = (name, ...body) => (0, import_react86.createElement)("section", { 
 var chips2 = (...items) => (0, import_react86.createElement)("div", { className: "bt-dex-tags" }, ...items);
 var row2 = (label2, body) => (0, import_react86.createElement)("div", { className: "bt-dex-kv" }, (0, import_react86.createElement)("span", null, label2), body);
 var noneTag = () => (0, import_react86.createElement)("span", { className: "bt-dex-tag" }, t("None yet"));
-var noneLine = (text4) => (0, import_react86.createElement)("p", { className: "bt-dex-none" }, text4);
+var noneLine = (text3) => (0, import_react86.createElement)("p", { className: "bt-dex-none" }, text3);
 var botOn = (roster, id) => roster?.byId?.[id] ?? roster?.bots?.find((bot) => bot.id === id);
 function Builder({ record: record2, roster }) {
   const by = record2.createdBy;
@@ -67765,14 +67842,14 @@ function DexView({ useSidebarPref = useDefaultPref, useFrame = useDefaultFrame, 
     detailCache.current.set(next.id, next);
     setDetail((current2) => current2?.id === next.id ? next : current2);
   };
-  const saveRemark = async (text4) => {
+  const saveRemark = async (text3) => {
     if (detail3 === null) return;
     const before = detail3.remark;
     const id = detail3.id;
     setRemarkFailed(false);
-    updateDetail({ ...detail3, remark: text4 });
+    updateDetail({ ...detail3, remark: text3 });
     try {
-      await call("dex-remark", { id, text: text4 });
+      await call("dex-remark", { id, text: text3 });
     } catch (error) {
       const cached = detailCache.current.get(id);
       if (cached !== void 0) updateDetail({ ...cached, remark: before });
@@ -68671,7 +68748,7 @@ var bar = (used, limit) => (0, import_react90.createElement)("span", {
   "data-warn": limit > 0 && used / limit >= 0.8 ? "" : void 0,
   "aria-hidden": true
 }, (0, import_react90.createElement)("i", { style: { width: limit > 0 ? `${Math.min(100, Math.round(used / limit * 100))}%` : "0%" } }));
-var chip2 = (text4) => (0, import_react90.createElement)("span", { className: "bt-chip" }, text4);
+var chip2 = (text3) => (0, import_react90.createElement)("span", { className: "bt-chip" }, text3);
 var charsText = (entries2) => t("{chars} characters", { chars: number(textOf(entries2)) });
 function ownerLine(owner, roster) {
   if (owner.kind === "room") return `${t("Group chats")} · ${(owner.members ?? []).map((id) => roster?.byId?.[id]?.name ?? id).join(t(", "))}`;
@@ -69019,8 +69096,8 @@ function recallPart(owner, library, query) {
   ));
 }
 function changeLine2(row3) {
-  const text4 = String(row3.text ?? "");
-  const shortened = text4.length > MAX_TEXT2 ? `${text4.slice(0, MAX_TEXT2)}…` : text4;
+  const text3 = String(row3.text ?? "");
+  const shortened = text3.length > MAX_TEXT2 ? `${text3.slice(0, MAX_TEXT2)}…` : text3;
   if (row3.op === "remove") return row3.scope === "team" ? t("Removed from team memory: {text}", { text: shortened }) : t("Removed: {text}", { text: shortened });
   if (row3.op === "replace") return t("Updated: {text}", { text: shortened });
   return row3.scope === "team" ? t("Added to team memory: {text}", { text: shortened }) : t("Added: {text}", { text: shortened });
@@ -69056,13 +69133,13 @@ function changesPart(changes, changesFailed, query, all, confirm, onUndo, onAllC
   ];
   return (0, import_react90.createElement)("section", { key: "changes", className: "bt-ml-part bt-ml-sep" }, partHead(t("Recent changes"), null), body);
 }
-function emptyBlock(title, text4, action) {
+function emptyBlock(title, text3, action) {
   return (0, import_react90.createElement)(
     "div",
     { key: "empty", className: "bt-mem-empty" },
     (0, import_react90.createElement)("span", { className: "bt-mem-empty-mark" }, (0, import_react90.createElement)(MemoryIcon)),
     (0, import_react90.createElement)("p", { className: "bt-mem-empty-title" }, title),
-    text4 ? (0, import_react90.createElement)("p", { className: "bt-mem-empty-text" }, text4) : null,
+    text3 ? (0, import_react90.createElement)("p", { className: "bt-mem-empty-text" }, text3) : null,
     action ?? null
   );
 }
@@ -69537,175 +69614,160 @@ var MEMORY_LIBRARY_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-ml>*,.bt-ml-detail,.bt-mem-empty{animation:none}}
 `;
 
-// src/client/matters-model.js
-var ACTIVE = /* @__PURE__ */ new Set(["running", "queued", "waiting_work", "waiting_approval"]);
-var text3 = (value) => typeof value === "string" && value.trim() !== "" ? value.trim() : "";
-var matterIsActive = (task) => task !== void 0 && task !== null && ACTIVE.has(task.status);
-function projectOf(dir) {
-  const raw = text3(dir);
-  if (raw === "") return { id: "", name: "", parent: "" };
-  const trimmed2 = raw.replace(/[\\/]+$/, "");
-  const parts = trimmed2.split(/[\\/]/).filter(Boolean);
-  const name = parts.at(-1) ?? trimmed2;
-  const parent = parts.length > 1 ? parts.at(-2) : "";
-  return { id: trimmed2, name, parent };
-}
-function folderOf(task, bot) {
-  return projectOf(text3(task?.workDir) || text3(bot?.workDir));
-}
-function stepOf(task) {
-  const report = task?.report;
-  if (report !== null && typeof report === "object" && !Array.isArray(report)) {
-    const summary = text3(report.summary);
-    if (summary !== "") return summary;
-    const reason = text3(report.reason);
-    if (reason !== "") return reason;
-  }
-  return text3(task?.summary) || text3(task?.error);
-}
-function subtasksOf(task) {
-  const list3 = task?.report?.subtasks ?? task?.subtasks;
-  if (!Array.isArray(list3)) return [];
-  const out = [];
-  for (const item of list3) {
-    const title = text3(item?.title);
-    if (title === "") continue;
-    out.push({ title, status: text3(item?.status) });
-  }
-  return out;
-}
-function mattersOf(roster) {
-  const items = [];
-  for (const bot of roster?.bots ?? []) {
-    if (bot === null || typeof bot !== "object") continue;
-    for (const task of bot.tasks ?? []) {
-      if (typeof task?.id !== "string" || task.id === "") continue;
-      const folder = folderOf(task, bot);
-      items.push({
-        id: task.id,
-        title: text3(task.title) || task.id,
-        botId: bot.id,
-        botName: text3(bot.name),
-        sessionId: typeof task.sessionId === "string" ? task.sessionId : "",
-        chatId: text3(task.roomId) || text3(bot.sessionId) || text3(bot.id),
-        projectId: folder.id,
-        projectName: folder.name,
-        projectParent: folder.parent,
-        status: task.status,
-        active: matterIsActive(task),
-        step: stepOf(task),
-        startedAt: Number.isInteger(task.startedAt) ? task.startedAt : void 0,
-        subtasks: subtasksOf(task)
-      });
-    }
-  }
-  items.sort((a, b) => Number(b.active) - Number(a.active) || (b.startedAt ?? 0) - (a.startedAt ?? 0));
-  const groups = [];
-  const byId = /* @__PURE__ */ new Map();
-  for (const item of items) {
-    let group = byId.get(item.projectId);
-    if (group === void 0) {
-      group = { id: item.projectId, name: item.projectName, parent: item.projectParent, label: item.projectName, items: [] };
-      byId.set(item.projectId, group);
-      groups.push(group);
-    }
-    group.items.push(item);
-  }
-  const nameCount = /* @__PURE__ */ new Map();
-  for (const group of groups) {
-    if (group.name === "") continue;
-    nameCount.set(group.name, (nameCount.get(group.name) ?? 0) + 1);
-  }
-  for (const group of groups) {
-    group.label = group.name !== "" && nameCount.get(group.name) > 1 && group.parent !== "" ? `${group.parent}/${group.name}` : group.name;
-  }
-  groups.sort((a, b) => {
-    const rank = (group) => group.items.some((item) => item.active) ? 0 : group.id === "" ? 2 : 1;
-    const byRank = rank(a) - rank(b);
-    if (byRank !== 0) return byRank;
-    return a.label.localeCompare(b.label);
-  });
-  return { items, groups, active: items.filter((item) => item.active).length };
-}
-
 // src/client/matters.js
 var import_react91 = require("react");
-function openMatter(actions, item) {
-  if (typeof actions?.openSession === "function" && item.chatId) actions.openSession(item.chatId);
-  if (typeof actions?.openTask === "function" && item.chatId && item.botId && item.id) actions.openTask(item.chatId, item.botId, item.id);
-}
-function kindOf2(item) {
-  if (item.status === "waiting_approval") return "waiting";
-  if (item.active) return "active";
-  if (item.status === "failed" || item.status === "interrupted") return "failed";
-  return "settled";
-}
-function MattersView({ roster, actions, onModules }) {
-  const model = mattersOf(roster);
+function GroupHead({ label: label2, count: count3 }) {
   return (0, import_react91.createElement)(
     "div",
-    { className: "bt-matters" },
+    { className: "bt-my-group-head" },
+    (0, import_react91.createElement)("h2", null, label2),
+    (0, import_react91.createElement)("span", { className: "bt-my-group-count" }, "· " + count3)
+  );
+}
+function Card3({ title, sentence, at, done }) {
+  return (0, import_react91.createElement)(
+    "article",
+    { className: "bt-my-card", "data-done": done ? "true" : void 0 },
+    title ? (0, import_react91.createElement)("div", { className: "bt-my-card-title" }, title) : null,
+    (0, import_react91.createElement)(
+      "div",
+      { className: "bt-my-card-line" },
+      (0, import_react91.createElement)("p", { className: "bt-my-card-say" }, sentence),
+      at ? (0, import_react91.createElement)("span", { className: "bt-my-card-ago" }, relativeShort(at)) : null
+    )
+  );
+}
+function Thumb({ file }) {
+  const ext = (file.name.split(".").pop() ?? "").toUpperCase();
+  return (0, import_react91.createElement)(
+    "div",
+    { className: "bt-my-thumb", title: file.path },
+    (0, import_react91.createElement)(
+      "div",
+      { className: "bt-my-thumb-page" },
+      (0, import_react91.createElement)("span", { className: "bt-my-thumb-ext" }, ext),
+      (0, import_react91.createElement)("span", { className: "bt-my-thumb-lines" }, file.lines ? file.lines + " 行" : "")
+    ),
+    (0, import_react91.createElement)("span", { className: "bt-my-thumb-name" }, file.name)
+  );
+}
+function Folded({ label: label2, count: count3, children }) {
+  const [open, setOpen] = (0, import_react91.useState)(false);
+  return (0, import_react91.createElement)(
+    "section",
+    { className: "bt-my-folded" },
+    (0, import_react91.createElement)(
+      "button",
+      { type: "button", className: "bt-my-fold", "aria-expanded": open, onClick: () => setOpen((value) => !value) },
+      (0, import_react91.createElement)("span", null, label2 + " · " + count3),
+      (0, import_react91.createElement)("span", { className: "bt-my-fold-chev", "aria-hidden": true }, open ? "▾" : "▸")
+    ),
+    open ? children : null
+  );
+}
+function MattersView({ roster, actions, onModules }) {
+  const [data, setData] = (0, import_react91.useState)(null);
+  const revision = roster?.revision;
+  (0, import_react91.useEffect)(() => {
+    let stop = false;
+    const load = () => Promise.resolve(actions?.matters?.()).then((value) => {
+      if (!stop && value) setData(value);
+    }).catch(() => {
+      if (!stop) setData((value) => value ?? { cards: [], files: [], problems: [] });
+    });
+    load();
+    const timer = typeof globalThis.setInterval === "function" ? globalThis.setInterval(load, 5e3) : null;
+    return () => {
+      stop = true;
+      if (timer !== null) globalThis.clearInterval(timer);
+    };
+  }, [revision]);
+  const cards = data?.cards ?? [];
+  const active = cards.filter((card2) => !card2.ended);
+  const ended = cards.filter((card2) => card2.ended);
+  const files = data?.files ?? [];
+  const problems = data?.problems ?? [];
+  const problemsOpen = problems.filter((item) => !item.done);
+  const problemsDone = problems.filter((item) => item.done);
+  return (0, import_react91.createElement)(
+    "div",
+    { className: "bt-matters bt-my" },
     (0, import_react91.createElement)(
       "header",
       { className: "bt-matters-head" },
       (0, import_react91.createElement)("h1", null, t("My matters")),
-      model.active > 0 ? (0, import_react91.createElement)("span", { className: "bt-matters-count" }, t("{count} in progress", { count: model.active })) : null,
       (0, import_react91.createElement)("button", { type: "button", className: "bt-matters-modules", onClick: onModules }, t("Modules")),
       typeof actions?.openPlugins === "function" ? (0, import_react91.createElement)("button", { type: "button", className: "bt-matters-modules", onClick: () => actions.openPlugins() }, t("Plugins")) : null
     ),
-    model.items.length === 0 ? (0, import_react91.createElement)(
-      "div",
-      { className: "bt-matters-empty" },
-      (0, import_react91.createElement)("p", null, t("Nothing is running right now.")),
-      (0, import_react91.createElement)("button", {
-        type: "button",
-        className: "bt-soft",
-        onClick: () => actions?.openSession?.(roster?.mainBotId ?? roster?.bots?.[0]?.id)
-      }, t("New task"))
-    ) : model.groups.map((group) => {
-      const running = group.items.filter((item) => item.active).length;
-      return (0, import_react91.createElement)(
-        "section",
-        { key: group.id || "ungrouped", className: "bt-matters-group" },
-        (0, import_react91.createElement)(
-          "div",
-          { className: "bt-matters-group-head" },
-          (0, import_react91.createElement)("h2", null, group.label || t("Ungrouped")),
-          running > 0 ? (0, import_react91.createElement)("span", { className: "bt-matters-count" }, t("{count} in progress", { count: running })) : null
-        ),
-        group.items.map((item) => (0, import_react91.createElement)(
-          "button",
-          {
-            key: `${item.botId}:${item.id}`,
-            type: "button",
-            className: "bt-matters-row",
-            "data-kind": kindOf2(item),
-            onClick: () => openMatter(actions, item)
-          },
-          (0, import_react91.createElement)(
-            "span",
-            { className: "bt-matters-line" },
-            (0, import_react91.createElement)("span", { className: "bt-matters-dot", "aria-hidden": true }),
-            (0, import_react91.createElement)("span", { className: "bt-matters-title" }, item.title),
-            (0, import_react91.createElement)("span", { className: "bt-matters-status" }, taskStatusLabel(item.status))
-          ),
-          item.step === "" ? null : (0, import_react91.createElement)("span", { className: "bt-matters-step" }, item.step),
-          (0, import_react91.createElement)(
-            "span",
-            { className: "bt-matters-meta" },
-            item.botName === "" ? null : (0, import_react91.createElement)("span", null, item.botName),
-            item.startedAt === void 0 ? null : (0, import_react91.createElement)("span", null, relativeShort(item.startedAt))
-          ),
-          item.subtasks.length === 0 ? null : (0, import_react91.createElement)(
-            "span",
-            { className: "bt-matters-subs" },
-            item.subtasks.map((sub) => (0, import_react91.createElement)("span", { key: sub.title, className: "bt-matters-sub" }, sub.title))
-          )
-        ))
-      );
-    })
+    (0, import_react91.createElement)(
+      "section",
+      { className: "bt-my-group" },
+      (0, import_react91.createElement)(GroupHead, { label: "Anbot 项目", count: active.length }),
+      active.length === 0 ? (0, import_react91.createElement)("p", { className: "bt-my-quiet" }, "暂无动态") : active.map((card2) => (0, import_react91.createElement)(Card3, { key: card2.id, title: card2.title, sentence: card2.sentence, at: card2.at }))
+    ),
+    files.length === 0 ? null : (0, import_react91.createElement)(
+      "section",
+      { className: "bt-my-group" },
+      (0, import_react91.createElement)(GroupHead, { label: "资料", count: files.length }),
+      (0, import_react91.createElement)("div", { className: "bt-my-thumbs" }, files.map((file) => (0, import_react91.createElement)(Thumb, { key: file.path, file })))
+    ),
+    ended.length === 0 ? null : (0, import_react91.createElement)(
+      Folded,
+      { label: "已结束", count: ended.length },
+      (0, import_react91.createElement)("div", { className: "bt-my-cards" }, ended.map((card2) => (0, import_react91.createElement)(Card3, { key: card2.id, title: card2.title, sentence: card2.sentence, at: card2.at, done: true })))
+    ),
+    problems.length === 0 ? null : (0, import_react91.createElement)(
+      "section",
+      { className: "bt-my-group" },
+      (0, import_react91.createElement)(GroupHead, { label: "Anbot 问题清单", count: problemsOpen.length }),
+      (0, import_react91.createElement)("ol", { className: "bt-my-problems" }, problemsOpen.map((item) => (0, import_react91.createElement)(
+        "li",
+        { key: item.id, className: "bt-my-problem" },
+        (0, import_react91.createElement)("span", { className: "bt-my-problem-no" }, item.id),
+        (0, import_react91.createElement)("span", { className: "bt-my-problem-title" }, item.title),
+        (0, import_react91.createElement)("span", { className: "bt-my-problem-status" }, item.status)
+      ))),
+      problemsDone.length === 0 ? null : (0, import_react91.createElement)(
+        Folded,
+        { label: "已解决", count: problemsDone.length },
+        (0, import_react91.createElement)("ol", { className: "bt-my-problems" }, problemsDone.map((item) => (0, import_react91.createElement)(
+          "li",
+          { key: item.id, className: "bt-my-problem", "data-done": "true" },
+          (0, import_react91.createElement)("span", { className: "bt-my-problem-no" }, item.id),
+          (0, import_react91.createElement)("span", { className: "bt-my-problem-title" }, item.title)
+        )))
+      )
+    )
   );
 }
+var MATTERS_CSS = `
+.bt-my{display:flex;flex-direction:column;gap:6px}
+.bt-my-group{margin-top:18px}
+.bt-my-group-head{display:flex;align-items:baseline;gap:6px;margin:0 0 10px}
+.bt-my-group-head h2{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--bt-ink)}
+.bt-my-group-count{color:var(--bt-ink-3);font-size:13px}
+.bt-my-quiet{margin:0;padding:14px 16px;border-radius:12px;background:var(--bt-card);color:var(--bt-ink-3);font-size:13px}
+.bt-my-card{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:12px 14px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-my-card[data-done]{opacity:.72}
+.bt-my-card-title{font-size:14px;line-height:20px;font-weight:600;color:var(--bt-ink)}
+.bt-my-card-line{display:flex;align-items:baseline;gap:12px}
+.bt-my-card-say{flex:1;min-width:0;margin:0;font-size:13px;line-height:19px;color:var(--bt-ink-2)}
+.bt-my-card-ago{flex:none;color:var(--bt-ink-3);font-size:12px}
+.bt-my-thumbs{display:flex;flex-wrap:wrap;gap:12px}
+.bt-my-thumb{display:flex;flex-direction:column;gap:6px;width:112px}
+.bt-my-thumb-page{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:84px;padding:8px;border-radius:10px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-my-thumb-ext{font-size:11px;font-weight:600;color:var(--bt-ink-3)}
+.bt-my-thumb-lines{font-size:11px;color:var(--bt-ink-3)}
+.bt-my-thumb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--bt-ink-2)}
+.bt-my-folded{margin-top:16px}
+.bt-my-fold{display:flex;align-items:center;gap:6px;padding:4px 0;border:0;background:transparent;color:var(--bt-ink-2);font:inherit;font-size:13px;cursor:pointer}
+.bt-my-problems{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.bt-my-problem{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 8px;padding:10px 12px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-my-problem-no{grid-row:span 2;color:var(--bt-ink-3);font-size:12px;line-height:20px}
+.bt-my-problem-title{font-size:13px;line-height:20px;color:var(--bt-ink)}
+.bt-my-problem-status{grid-column:2;font-size:12px;line-height:17px;color:var(--bt-ink-3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bt-my-problem[data-done] .bt-my-problem-title{color:var(--bt-ink-2)}
+`;
 
 // src/client/files-page.js
 var import_react92 = require("react");
@@ -69830,7 +69892,7 @@ function FilesView({ info }) {
         "section",
         { className: "bt-files-laws" },
         (0, import_react92.createElement)("h2", null, t("The rules")),
-        (0, import_react92.createElement)("ul", null, RULES.map((text4) => (0, import_react92.createElement)("li", { key: text4 }, t(text4))))
+        (0, import_react92.createElement)("ul", null, RULES.map((text3) => (0, import_react92.createElement)("li", { key: text3 }, t(text3))))
       )
     )
   );
@@ -70114,19 +70176,19 @@ function MiniMemory() {
 var MINI = { desk: MiniDesk, files: MiniFiles, notes: MiniNotes, sites: MiniSites, video: MiniVideo, board: MiniBoard, circle: MiniCircle, home: MiniHome, memory: MiniMemory };
 function ModuleCard({ module: module2, onOpen, onToggle }) {
   const Mini = MINI[module2.id];
-  const text4 = textOf2(module2.id);
+  const text3 = textOf2(module2.id);
   const line = lineOf2(module2);
   const openable = MODULE_PAGE_IDS.includes(module2.id);
   const body = [
     (0, import_react94.createElement)("div", { key: "shot", className: "bt-wb-shot" }, Mini ? (0, import_react94.createElement)(Mini) : null),
-    (0, import_react94.createElement)("h2", { key: "name" }, t(text4.name)),
-    (0, import_react94.createElement)("p", { key: "what", className: "bt-wb-what" }, t(text4.what)),
+    (0, import_react94.createElement)("h2", { key: "name" }, t(text3.name)),
+    (0, import_react94.createElement)("p", { key: "what", className: "bt-wb-what" }, t(text3.what)),
     line === null ? null : (0, import_react94.createElement)("p", { key: "line", className: "bt-wb-line" }, (0, import_react94.createElement)("span", null, line))
   ];
   return (0, import_react94.createElement)(
     "article",
     { className: "bt-wb-card", "data-on": module2.on ? "" : void 0 },
-    module2.on && openable ? (0, import_react94.createElement)("button", { type: "button", className: "bt-wb-open", onClick: () => onOpen(module2), "aria-label": t("Open {name}", { name: t(text4.name) }) }, body) : (0, import_react94.createElement)("div", { className: "bt-wb-open" }, body),
+    module2.on && openable ? (0, import_react94.createElement)("button", { type: "button", className: "bt-wb-open", onClick: () => onOpen(module2), "aria-label": t("Open {name}", { name: t(text3.name) }) }, body) : (0, import_react94.createElement)("div", { className: "bt-wb-open" }, body),
     (0, import_react94.createElement)(
       "div",
       { className: "bt-wb-foot" },
@@ -70152,8 +70214,8 @@ function WorkbenchView({ modules, onOpen, onToggle }) {
   );
 }
 function ModulePage({ module: module2, tool = null, onBack, onTell }) {
-  const text4 = textOf2(module2.id);
-  const parts = text4.parts ?? [];
+  const text3 = textOf2(module2.id);
+  const parts = text3.parts ?? [];
   return (0, import_react94.createElement)(
     "div",
     { className: "bt-mod" },
@@ -70162,13 +70224,13 @@ function ModulePage({ module: module2, tool = null, onBack, onTell }) {
       { className: "bt-crumb", "aria-label": t("Where this page is") },
       (0, import_react94.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: onBack }, t("Workbench")),
       (0, import_react94.createElement)("span", { "aria-hidden": true }, "›"),
-      (0, import_react94.createElement)("span", { "aria-current": "page" }, t(text4.name))
+      (0, import_react94.createElement)("span", { "aria-current": "page" }, t(text3.name))
     ),
     (0, import_react94.createElement)(
       "header",
       { className: "bt-mod-head" },
-      (0, import_react94.createElement)("h1", null, t(text4.name)),
-      (0, import_react94.createElement)("p", { className: "bt-mod-what" }, t(text4.what)),
+      (0, import_react94.createElement)("h1", null, t(text3.name)),
+      (0, import_react94.createElement)("p", { className: "bt-mod-what" }, t(text3.what)),
       (0, import_react94.createElement)("div", { className: "bt-mod-crew" }, module2.bots.map((bot) => (0, import_react94.createElement)("span", { key: bot.id, className: "bt-mod-who" }, (0, import_react94.createElement)(BotAvatar, { bot, size: 20, badge: false, live: module2.on }), bot.name)))
     ),
     (0, import_react94.createElement)(
@@ -72224,8 +72286,8 @@ var easeOutBack = (t2) => {
   const c = 1.5;
   return 1 + (c + 1) * (t2 - 1) ** 3 + c * (t2 - 1) ** 2;
 };
-var short = (text4, max) => {
-  const value = String(text4 ?? "");
+var short = (text3, max) => {
+  const value = String(text3 ?? "");
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 };
 var sparkle = (x, y, r) => {
@@ -72351,20 +72413,20 @@ function mountStarTree(host, initial, { onSelect, onHover, onState, onStep, onSe
   const setFont = (weight, size2) => {
     ctx.font = `${weight} ${size2}px ${palette.font}`;
   };
-  const label2 = (text4, x, y, color, weight = 400, size2 = 13, align = "left") => {
+  const label2 = (text3, x, y, color, weight = 400, size2 = 13, align = "left") => {
     setFont(weight, size2);
     ctx.textAlign = align;
     ctx.lineJoin = "round";
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = palette.main.css;
-    ctx.strokeText(text4, x, y);
+    ctx.strokeText(text3, x, y);
     ctx.fillStyle = color;
-    ctx.fillText(text4, x, y);
+    ctx.fillText(text3, x, y);
   };
-  const fitText = (text4, max) => {
+  const fitText = (text3, max) => {
     setFont(400, 13);
-    if (ctx.measureText(text4).width <= max) return text4;
-    let out = text4;
+    if (ctx.measureText(text3).width <= max) return text3;
+    let out = text3;
     while (out.length > 1 && ctx.measureText(`${out}…`).width > max) out = out.slice(0, -1);
     return `${out}…`;
   };
@@ -72657,10 +72719,10 @@ function mountStarTree(host, initial, { onSelect, onHover, onState, onStep, onSe
       setFont(400, 13);
       const number2 = ctx.measureText(`${turn.n} `).width;
       const room2 = Math.max(40, (next ? xAt(next.gi) : state.W - RIGHT) - x - 24 - number2);
-      const text4 = fitText(short(promptLabelOf(turn, t2), 44), room2);
-      const textWidth2 = ctx.measureText(text4).width;
+      const text3 = fitText(short(promptLabelOf(turn, t2), 44), room2);
+      const textWidth2 = ctx.measureText(text3).width;
       label2(`${turn.n}`, x + 11, y, solid(c.accent, 1), 600, 12);
-      label2(text4, x + 11 + number2, y, solid(c.ink, current2 || hot ? 1 : 0.86), current2 || hot ? 500 : 400, 13);
+      label2(text3, x + 11 + number2, y, solid(c.ink, current2 || hot ? 1 : 0.86), current2 || hot ? 500 : 400, 13);
       turn.hitAsk = { x: x - 11, y: under ? at + 8 : at - 28, w: 22 + number2 + textWidth2, h: 20 };
       const opinions = Array.isArray(turn.opinions) ? turn.opinions : [];
       if (opinions.length > 0) {
@@ -72801,9 +72863,9 @@ function mountStarTree(host, initial, { onSelect, onHover, onState, onStep, onSe
         ctx.arc(star.x + Math.cos(angle) * (r + 8.5), star.y + Math.sin(angle) * (r + 8.5), 1.8, 0, 6.283);
         ctx.fill();
       }
-      const text4 = fitText(star.caption, roomOf(star) - 30);
+      const text3 = fitText(star.caption, roomOf(star) - 30);
       setFont(hot ? 500 : 400, 13);
-      const width = ctx.measureText(text4).width;
+      const width = ctx.measureText(text3).width;
       const count3 = seen > 1 ? ` ×${seen}` : "";
       setFont(400, 12);
       const countWidth = count3 ? ctx.measureText(count3).width : 0;
@@ -72814,7 +72876,7 @@ function mountStarTree(host, initial, { onSelect, onHover, onState, onStep, onSe
       ctx.translate(startX + 7, baseY - 4.5);
       icon2(star.kind, solid(hue, strong ? 1 : 0.8));
       ctx.restore();
-      label2(text4, startX + 21, baseY, solid(c.ink, strong ? 1 : 0.66), hot ? 500 : 400, 13);
+      label2(text3, startX + 21, baseY, solid(c.ink, strong ? 1 : 0.66), hot ? 500 : 400, 13);
       if (count3) label2(count3, startX + 21 + width, baseY, solid(c.ink, strong ? 0.7 : 0.55), 400, 12);
       star.hit = { x: star.x - Math.max(48, line / 2 + 6), y: star.y - r - 16, w: Math.max(96, line + 12), h: r + 16 + 28 };
     }
@@ -73143,8 +73205,8 @@ var FLAG = { ok: "Succeeded", bad: "Failed", wait: "Working", none: "" };
 var MONO2 = /* @__PURE__ */ new Set(["file", "command", "web"]);
 var hueVar = (kind) => `--bt-k-${kind === "user" ? "agent" : kind}`;
 var plural = (count3, one2, many) => t(count3 === 1 ? one2 : many, { count: count3 });
-var head3 = (text4, max) => {
-  const value = String(text4 ?? "").trim();
+var head3 = (text3, max) => {
+  const value = String(text3 ?? "").trim();
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 };
 var fmtMs = (value) => value === null ? "—" : value < 1e3 ? t("{count} ms", { count: value }) : value < 6e4 ? t("{count} s", { count: (value / 1e3).toFixed(value < 1e4 ? 1 : 0) }) : t("{minutes} min {seconds} s", { minutes: Math.floor(value / 6e4), seconds: Math.round(value % 6e4 / 1e3) });
@@ -73442,9 +73504,9 @@ function StarMap({ events = [], subscribe, title = "", live = false, onTrace, th
     if (selected?.kind === "step") openStep(Math.max(0, Math.min(latest, selected.id + delta)));
   };
   const starOf = (id) => model.stars.find((star) => star.id === id);
-  const stepOf2 = (id) => steps[id];
+  const stepOf = (id) => steps[id];
   const turnOf = (id) => model.trace.turns[id];
-  const selectedCard = selected?.kind === "star" ? starOf(selected.id) : selected?.kind === "step" ? stepOf2(selected.id) : selected?.kind === "turn" ? turnOf(selected.id) : null;
+  const selectedCard = selected?.kind === "star" ? starOf(selected.id) : selected?.kind === "step" ? stepOf(selected.id) : selected?.kind === "turn" ? turnOf(selected.id) : null;
   const selectedTurn = selected?.kind === "turn" ? turnOf(selected.id) : null;
   (0, import_react101.useEffect)(() => {
     const onKey = (event) => {
@@ -74138,12 +74200,12 @@ function mountDepth(box2, leadRef, lines3, { roster, isOn, onPick, resetButton, 
     const css = typeof getComputedStyle === "function" ? getComputedStyle(document.documentElement) : null;
     const c = Object.fromEntries(["ink", "ink-2", "ink-3", "line-2", "accent", "star", "danger", "card", "main"].map((name) => [name, tone(name)]));
     const font = css?.getPropertyValue("--bt-font").trim() || "" || getComputedStyle(document.body).fontFamily;
-    const label2 = (text4, x, y) => {
+    const label2 = (text3, x, y) => {
       ctx.lineJoin = "round";
       ctx.lineWidth = 3;
       ctx.strokeStyle = c.main;
-      ctx.strokeText(text4, x, y);
-      ctx.fillText(text4, x, y);
+      ctx.strokeText(text3, x, y);
+      ctx.fillText(text3, x, y);
     };
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -74961,10 +75023,10 @@ function useDictation(onText) {
       let interim = "";
       for (let index = event.resultIndex; index < event.results.length; index += 1) {
         const result = event.results[index];
-        const text4 = result[0]?.transcript ?? "";
+        const text3 = result[0]?.transcript ?? "";
         if (result.isFinal) {
-          if (text4.trim()) latest.current(text4, true);
-        } else interim += text4;
+          if (text3.trim()) latest.current(text3, true);
+        } else interim += text3;
       }
       if (interim) latest.current(interim, false);
     };
@@ -75001,8 +75063,8 @@ function ComposerVoice({ sessionId, inputActions, actions, useUi, useRoster }) {
     root.addEventListener("keydown", onKey, true);
     return () => root.removeEventListener("keydown", onKey, true);
   }, [enterToSend, inputActions]);
-  const dictation = useDictation((text4, final) => {
-    if (final && inputActions) inputActions.insertText(text4, inputActions.captureInsertion());
+  const dictation = useDictation((text3, final) => {
+    if (final && inputActions) inputActions.insertText(text3, inputActions.captureInsertion());
   });
   const quote = useUi((state) => state.quote?.sessionId === sessionId ? state.quote : null);
   (0, import_react105.useEffect)(() => {
@@ -75540,11 +75602,11 @@ async function matchSideEnter(roster, sessionId, line, envelope2, signal) {
   return { claim: true };
 }
 async function submitSide({ call: call2, roster, sessionId, args, attachments, open }) {
-  const text4 = String(args ?? "").trim();
+  const text3 = String(args ?? "").trim();
   if (sideSurface(roster, sessionId) === "group") throw new Error(t(GROUP_REFUSAL));
   if (Array.isArray(attachments) && attachments.length > 0) throw new Error(t(ATTACHMENT_REFUSAL));
-  if (text4 === "") throw new Error(t(EMPTY_REFUSAL));
-  const value = await call2("side-ask", { sessionId, recent: true, text: text4 });
+  if (text3 === "") throw new Error(t(EMPTY_REFUSAL));
+  const value = await call2("side-ask", { sessionId, recent: true, text: text3 });
   open?.(value?.chatId);
   return { kind: "success" };
 }
@@ -75622,12 +75684,12 @@ function SideChatView({ subject, chat, roster, actions }) {
   }, [chat?.id, entries2.length, last?.status]);
   if (!chat) return null;
   const ask = () => {
-    const text4 = draft.trim();
-    if (text4 === "" || busy || typeof actions?.askSide !== "function") return;
+    const text3 = draft.trim();
+    if (text3 === "" || busy || typeof actions?.askSide !== "function") return;
     setDraft("");
     setFail(null);
-    Promise.resolve(actions.askSide(subject, chat.id, text4)).catch((error) => {
-      setDraft((value) => value === "" ? text4 : value);
+    Promise.resolve(actions.askSide(subject, chat.id, text3)).catch((error) => {
+      setDraft((value) => value === "" ? text3 : value);
       setFail(hostText(error?.message ?? ""));
     });
   };
@@ -75782,8 +75844,8 @@ function preparationStep(catalog) {
 function waveBytes(samples2, rate = 16e3) {
   const bytes = new Uint8Array(44 + samples2.length * 2);
   const view = new DataView(bytes.buffer);
-  const ascii = (at, text4) => {
-    for (let index = 0; index < text4.length; index += 1) bytes[at + index] = text4.charCodeAt(index);
+  const ascii = (at, text3) => {
+    for (let index = 0; index < text3.length; index += 1) bytes[at + index] = text3.charCodeAt(index);
   };
   ascii(0, "RIFF");
   view.setUint32(4, 36 + samples2.length * 2, true);
@@ -75804,9 +75866,9 @@ function waveBytes(samples2, rate = 16e3) {
   return bytes;
 }
 function base64Of(bytes) {
-  let text4 = "";
-  for (let index = 0; index < bytes.length; index += 32768) text4 += String.fromCharCode(...bytes.subarray(index, index + 32768));
-  return btoa(text4);
+  let text3 = "";
+  for (let index = 0; index < bytes.length; index += 32768) text3 += String.fromCharCode(...bytes.subarray(index, index + 32768));
+  return btoa(text3);
 }
 var captureError = (kind, cause) => Object.assign(new Error(kind), { kind, cause });
 async function openCapture() {
@@ -76321,8 +76383,8 @@ function TechnicalDetails({ facts: facts2 }) {
   const [copied, setCopied] = (0, import_react109.useState)(false);
   if (facts2.length === 0) return null;
   const copy2 = () => {
-    const text4 = facts2.map(([name, , value]) => `${name}: ${value}`).join("\n");
-    void navigator.clipboard?.writeText(text4).then(() => {
+    const text3 = facts2.map(([name, , value]) => `${name}: ${value}`).join("\n");
+    void navigator.clipboard?.writeText(text3).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1e3);
     }).catch(() => {
@@ -76387,7 +76449,7 @@ function FailureCell({ node, sessionId, useRoster, useTurnClock, actions }) {
   const [joining, setJoining] = (0, import_react109.useState)(null);
   const blocked = bot?.blocked?.code === data.code ? bot.blocked : void 0;
   const provider = blocked?.provider ?? host?.provider ?? providerOf(bot, roster);
-  const text4 = failureText2(data.code, { name: bot?.name ?? t("This Bot"), provider: providerName(roster, provider), status: data.status ?? blocked?.status });
+  const text3 = failureText2(data.code, { name: bot?.name ?? t("This Bot"), provider: providerName(roster, provider), status: data.status ?? blocked?.status });
   const facts2 = failureFacts(data, blocked);
   const current2 = bot !== void 0 && currentPart(bot) === sessionId && !later;
   const moveToAccount = () => {
@@ -76422,7 +76484,7 @@ function FailureCell({ node, sessionId, useRoster, useTurnClock, actions }) {
   const settled = () => (0, import_react109.createElement)(
     "div",
     { className: "bt-fail", "data-settled": "", role: "status" },
-    (0, import_react109.createElement)("div", { className: "bt-fail-head" }, (0, import_react109.createElement)("span", { className: "bt-fail-dot", "aria-hidden": true }), (0, import_react109.createElement)("span", { className: "bt-fail-text" }, text4)),
+    (0, import_react109.createElement)("div", { className: "bt-fail-head" }, (0, import_react109.createElement)("span", { className: "bt-fail-dot", "aria-hidden": true }), (0, import_react109.createElement)("span", { className: "bt-fail-text" }, text3)),
     (0, import_react109.createElement)(TechnicalDetails, { facts: facts2 })
   );
   if (!current2) return settled();
@@ -76483,7 +76545,7 @@ function FailureCell({ node, sessionId, useRoster, useTurnClock, actions }) {
   return (0, import_react109.createElement)(
     "div",
     { className: "bt-fail", role: "status" },
-    (0, import_react109.createElement)("div", { className: "bt-fail-head" }, (0, import_react109.createElement)("span", { className: "bt-fail-dot", "aria-hidden": true }), (0, import_react109.createElement)("span", { className: "bt-fail-text" }, text4)),
+    (0, import_react109.createElement)("div", { className: "bt-fail-head" }, (0, import_react109.createElement)("span", { className: "bt-fail-dot", "aria-hidden": true }), (0, import_react109.createElement)("span", { className: "bt-fail-text" }, text3)),
     (0, import_react109.createElement)("div", { className: "bt-fail-actions" }, row3),
     choosingModel && alternatives.length > 0 ? (0, import_react109.createElement)(RetryModelForm, {
       models: alternatives,
@@ -76548,11 +76610,11 @@ function CommandPalette({ start: start2, token, roster, actions, useSessions }) 
         const entry2 = outline[index2];
         if (hidden.includes(entry2.turn)) continue;
         for (const raw of [entry2.response, entry2.prompt]) {
-          const text4 = stripHeader(raw ?? "").replace(/\s+/g, " ").trim();
-          const at = text4.toLowerCase().indexOf(wanted);
+          const text3 = stripHeader(raw ?? "").replace(/\s+/g, " ").trim();
+          const at = text3.toLowerCase().indexOf(wanted);
           if (at < 0) continue;
           const from = Math.max(0, at - 24);
-          hits.push([id, entry2.turn, (from > 0 ? "…" : "") + text4.slice(from, at + wanted.length + 60)]);
+          hits.push([id, entry2.turn, (from > 0 ? "…" : "") + text3.slice(from, at + wanted.length + 60)]);
           break;
         }
       }
@@ -76725,14 +76787,14 @@ var MIN_QUERY = 2;
 var DEBOUNCE_MS = 220;
 var SNIPPET_CHARS = 180;
 var termsOf = (query) => [...new Set(String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean))];
-function marked(text4, terms) {
-  const source = String(text4 ?? "");
+function marked(text3, terms) {
+  const source = String(text3 ?? "");
   if (terms.length === 0) return source;
   const pattern = new RegExp(`(${terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "giu");
   return source.split(pattern).map((part, at) => at % 2 === 1 ? (0, import_react111.createElement)("mark", { key: at }, part) : part);
 }
-function snippetOf(text4, terms) {
-  const source = String(text4 ?? "");
+function snippetOf(text3, terms) {
+  const source = String(text3 ?? "");
   if (source.length <= SNIPPET_CHARS) return source;
   const lower = source.toLowerCase();
   const at = terms.reduce((best, term) => {
@@ -76801,11 +76863,11 @@ function GroupSearch({ room: room2, roster, token, actions }) {
   };
   useEscape(close);
   const terms = termsOf(query);
-  const text4 = query.trim();
+  const text3 = query.trim();
   (0, import_react111.useEffect)(() => {
     const mine = ++generation.current;
     moreCall.current?.abort();
-    if (text4.length < MIN_QUERY) {
+    if (text3.length < MIN_QUERY) {
       setAnswer(null);
       setBusy(false);
       setPaging(false);
@@ -76818,9 +76880,9 @@ function GroupSearch({ room: room2, roster, token, actions }) {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setBusy(true);
-      call("group-search", { roomId: room2.id, query: text4 }, controller.signal).then((result) => {
+      call("group-search", { roomId: room2.id, query: text3 }, controller.signal).then((result) => {
         if (mine !== generation.current) return;
-        setAnswer({ query: text4, results: Array.isArray(result?.results) ? result.results : [], hasMore: result?.hasMore === true });
+        setAnswer({ query: text3, results: Array.isArray(result?.results) ? result.results : [], hasMore: result?.hasMore === true });
         setBusy(false);
         setError(null);
       }, (failure) => {
@@ -76834,13 +76896,13 @@ function GroupSearch({ room: room2, roster, token, actions }) {
       controller.abort();
       moreCall.current?.abort();
     };
-  }, [text4, room2.id]);
+  }, [text3, room2.id]);
   (0, import_react111.useEffect)(() => {
     setPicked(null);
-  }, [text4]);
+  }, [text3]);
   const results = answer?.results ?? [];
   const loadMore = () => {
-    if (paging || answer?.query !== text4 || answer?.hasMore !== true) return void 0;
+    if (paging || answer?.query !== text3 || answer?.hasMore !== true) return void 0;
     const oldest = results.at(-1)?.seq;
     const page = Number.isInteger(oldest) ? { before: oldest } : { offset: results.length };
     const mine = generation.current;
@@ -76849,13 +76911,13 @@ function GroupSearch({ room: room2, roster, token, actions }) {
     moreCall.current = controller;
     setPaging(true);
     setMoreError(null);
-    return call("group-search", { roomId: room2.id, query: text4, ...page }, controller.signal).then((result) => {
+    return call("group-search", { roomId: room2.id, query: text3, ...page }, controller.signal).then((result) => {
       if (mine !== generation.current) return;
       const incoming = Array.isArray(result?.results) ? result.results : [];
       setAnswer((prev) => {
         const seen = new Set((prev?.results ?? []).map((hit) => hit.seq).filter((seq) => seq !== void 0));
         const next = incoming.filter((hit) => hit.seq === void 0 || !seen.has(hit.seq));
-        return { query: prev?.query ?? text4, results: [...prev?.results ?? [], ...next], hasMore: result?.hasMore === true };
+        return { query: prev?.query ?? text3, results: [...prev?.results ?? [], ...next], hasMore: result?.hasMore === true };
       });
       setPaging(false);
     }, (failure) => {
@@ -76864,7 +76926,7 @@ function GroupSearch({ room: room2, roster, token, actions }) {
       setMoreError(failure);
     });
   };
-  const body = picked !== null ? (0, import_react111.createElement)(Detail, { hit: picked, roster, terms, back: () => setPicked(null) }) : text4.length < MIN_QUERY ? (0, import_react111.createElement)(
+  const body = picked !== null ? (0, import_react111.createElement)(Detail, { hit: picked, roster, terms, back: () => setPicked(null) }) : text3.length < MIN_QUERY ? (0, import_react111.createElement)(
     "div",
     { className: "bt-palette-empty" },
     (0, import_react111.createElement)("span", { className: "bt-palette-empty-icon", "aria-hidden": true }, (0, import_react111.createElement)(SearchIcon)),
@@ -76873,7 +76935,7 @@ function GroupSearch({ room: room2, roster, token, actions }) {
   ) : error !== null ? (0, import_react111.createElement)("div", { className: "bt-palette-empty" }, (0, import_react111.createElement)("span", { className: "bt-palette-empty-label" }, hostText(error?.message ?? error))) : results.length === 0 ? (0, import_react111.createElement)(
     "div",
     { className: "bt-palette-empty" },
-    busy || answer?.query !== text4 ? (0, import_react111.createElement)("span", { className: "bt-palette-empty-label" }, t("Searching…")) : [
+    busy || answer?.query !== text3 ? (0, import_react111.createElement)("span", { className: "bt-palette-empty-label" }, t("Searching…")) : [
       (0, import_react111.createElement)("span", { className: "bt-palette-empty-icon", key: "ico", "aria-hidden": true }, (0, import_react111.createElement)(SearchIcon)),
       (0, import_react111.createElement)("span", { className: "bt-palette-empty-label", key: "label" }, t("No messages found")),
       (0, import_react111.createElement)("span", { className: "bt-palette-empty-hint", key: "hint" }, t("Try a different word"))
@@ -76894,9 +76956,9 @@ function GroupSearch({ room: room2, roster, token, actions }) {
     ),
     (0, import_react111.createElement)("div", { className: "bt-gs-snippet" }, marked(snippetOf(hit.text, terms), terms))
   ));
-  const current2 = answer?.query === text4;
+  const current2 = answer?.query === text3;
   const more = current2 && answer?.hasMore === true ? (0, import_react111.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", disabled: paging, onClick: () => void loadMore() }, t("Load more")) : null;
-  const footer = current2 && picked === null && error === null && text4.length >= MIN_QUERY && results.length > 0 ? (0, import_react111.createElement)(
+  const footer = current2 && picked === null && error === null && text3.length >= MIN_QUERY && results.length > 0 ? (0, import_react111.createElement)(
     "div",
     { className: "bt-gs-foot" },
     (0, import_react111.createElement)("span", null, results.length === 1 ? t("1 match") : t("{count} matches", { count: results.length })),
@@ -76944,8 +77006,8 @@ var PASTE_LIMIT = 1500;
 var NO_BLOCKS = [];
 var NO_IDS2 = [];
 var ORPHAN_MS = 3e3;
-var foldPastedText = (text4) => typeof text4 === "string" && text4.length > PASTE_LIMIT ? text4 : null;
-var pastedName = (text4) => `Pasted text (${text4.length} characters).txt`;
+var foldPastedText = (text3) => typeof text3 === "string" && text3.length > PASTE_LIMIT ? text3 : null;
+var pastedName = (text3) => `Pasted text (${text3.length} characters).txt`;
 var blockLives = (block, ids) => block.attachmentId === null || ids.includes(block.attachmentId);
 function composerLabels(root) {
   const group = root.querySelector('[data-slot="conversation.input.attachments"] [role="group"]');
@@ -76971,11 +77033,11 @@ function pasteLinks(blocks, ids, labels2) {
   return links;
 }
 function putBackText({ block, inputActions, draft = "" }) {
-  const text4 = block?.text ?? "";
-  if (text4 === "" || !inputActions) return false;
+  const text3 = block?.text ?? "";
+  if (text3 === "" || !inputActions) return false;
   if (block.attachmentId && typeof inputActions.removeAttachment === "function") inputActions.removeAttachment(block.attachmentId);
-  if (typeof inputActions.insertText === "function" && inputActions.insertText(text4, inputActions.captureInsertion())) return true;
-  inputActions.setDraft?.(`${draft}${text4}`);
+  if (typeof inputActions.insertText === "function" && inputActions.insertText(text3, inputActions.captureInsertion())) return true;
+  inputActions.setDraft?.(`${draft}${text3}`);
   return true;
 }
 function handOffPaste({ event, card: card2, sessionId, actions }) {
@@ -76994,12 +77056,12 @@ function handOffPaste({ event, card: card2, sessionId, actions }) {
   actions.addPaste(sessionId, kept, file.name);
   return file.name;
 }
-function PasteCard({ text: text4, onPutBack, onRemove }) {
+function PasteCard({ text: text3, onPutBack, onRemove }) {
   return (0, import_react112.createElement)(
     "div",
     { className: "bt-paste-card" },
     (0, import_react112.createElement)("span", { className: "bt-paste-icon", "aria-hidden": true }, (0, import_react112.createElement)(TextIcon)),
-    (0, import_react112.createElement)("span", { className: "bt-paste-label" }, t("Pasted text · {count} characters", { count: text4.length.toLocaleString() })),
+    (0, import_react112.createElement)("span", { className: "bt-paste-label" }, t("Pasted text · {count} characters", { count: text3.length.toLocaleString() })),
     onPutBack === void 0 ? null : (0, import_react112.createElement)("button", {
       type: "button",
       className: "bt-paste-put",
@@ -77221,29 +77283,29 @@ function NewChat({ mode, sectionId = null, paneLeft, roster, actions }) {
   };
   const makeGroup = async () => {
     if (admin === null || picked.length === 0) return;
-    const text4 = draftText().trim();
-    const room2 = await actions.createRoom([admin, ...picked], { admin, ...sectionId ? { sectionId } : {}, ...text4 ? {} : { greet: true } });
-    if (text4) await actions.send(room2.id, text4);
+    const text3 = draftText().trim();
+    const room2 = await actions.createRoom([admin, ...picked], { admin, ...sectionId ? { sectionId } : {}, ...text3 ? {} : { greet: true } });
+    if (text3) await actions.send(room2.id, text3);
     actions.openSession(room2.id);
     close();
   };
   const createGroup = () => run2(makeGroup);
   const sendMessage = () => run2(async () => {
-    const text4 = draftText().trim();
+    const text3 = draftText().trim();
     if (group && admin !== null) {
       await makeGroup();
       return;
     }
-    if (text4 === "" || picked.length === 0) return;
+    if (text3 === "" || picked.length === 0) return;
     if (picked.length === 1) {
       if (sectionId) await actions.setFlags(picked[0], { sectionId });
-      await actions.send(picked[0], text4);
+      await actions.send(picked[0], text3);
       actions.openSession(picked[0]);
       close();
       return;
     }
     const room2 = await actions.createRoom(picked, sectionId ? { sectionId } : {});
-    await actions.send(room2.id, text4);
+    await actions.send(room2.id, text3);
     actions.openSession(room2.id);
     close();
   });
@@ -77435,9 +77497,14 @@ var EMPTY5 = [];
 var useNullWork = () => EMPTY5;
 var TAG_LINE = /^[ \t]*\[[^\]\n]{2,48}\][ \t]*/gm;
 var BOOKKEEPING_LINE = /^[ \t]*(?:-\s*)?brief-file artifact\s*[:：][^\n]*\n?|^Run every required check in this work[^\n]*\n?/gm;
-var plainBrief = (text4) => String(text4 ?? "").replace(/[ \t]*#W\d+\b/g, "").replace(TAG_LINE, "").replace(BOOKKEEPING_LINE, "").replace(/\n{3,}/g, "\n\n").trim();
-var oneLine = (text4, max = 60) => {
-  const line = plainBrief(text4).split("\n").find((part) => part.trim() !== "") ?? "";
+var ATTEMPT = /[（(]\s*attempt[.\s]+[\w-]+\s*[)）]|(?:，|,)?\s*attemptId\s*与当前尝试一致/gi;
+var CHECK_FIELD = /\b(?:checks\[\d+\]\.\w+|expect\.digest)(\s*[=:：]\s*(?:"[^"\n]*"|'[^'\n]*'|`[^`\n]*`))?/g;
+var HEX3 = /["'`]?(?:sha256:)?\b[0-9a-f]{32,}\b(?:…|\.\.\.)?["'`]?/gi;
+var DIGEST_WORD = /(?:(?:，|,|、)\s*)?\b(?:sha256|digest)\b(?:\s*[=:：]\s*)?/gi;
+var WORKSPACE_PATH = /\/(?:private\/)?tmp\/(?:[^\/\s`"'()（）]+\/){1,4}bot\/workspace\/|\/private\/tmp\/(?:…|\.\.\.)\//g;
+var plainBrief = (text3) => String(text3 ?? "").replace(/[ \t]*#W\d+\b/g, "").replace(TAG_LINE, "").replace(BOOKKEEPING_LINE, "").replace(ATTEMPT, "").replace(CHECK_FIELD, "").replace(HEX3, "").replace(DIGEST_WORD, "").replace(WORKSPACE_PATH, "").replace(/[（(]\s*[)）]/g, "").replace(/（\s*(?:或去掉该检查、?)?改用\s*对绝对路径）/g, "（或去掉该检查）").replace(/（路径与\s*见上）/g, "").replace(/，\s*用\s+(?=（)/g, "，").replace(/[、，,]\s*(?=[；;。\n]|$)/gm, "").replace(/[ \t]+([，。；、）)])/g, "$1").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+var oneLine = (text3, max = 60) => {
+  const line = plainBrief(text3).split("\n").find((part) => part.trim() !== "") ?? "";
   return line.length > max ? line.slice(0, max - 1) + "…" : line;
 };
 function progressOf({ entries: entries2, tasks, lead, pro }) {
@@ -77669,24 +77736,24 @@ function splitSentences(paragraph) {
   return out;
 }
 var SOFT = /[\s,，、：:—–-][^,，、：:—–-\s]*$/;
-var billedLength = (text4) => {
+var billedLength = (text3) => {
   let count3 = 0;
-  for (const char of text4) count3 += CJK.test(char) ? 2 : 1;
+  for (const char of text3) count3 += CJK.test(char) ? 2 : 1;
   return count3;
 };
-var billedSlice = (text4, limit) => {
+var billedSlice = (text3, limit) => {
   let count3 = 0;
   let end = 0;
-  for (const char of text4) {
+  for (const char of text3) {
     count3 += CJK.test(char) ? 2 : 1;
     if (count3 > limit) break;
     end += char.length;
   }
-  if (end === 0) return [...text4][0];
-  const soft = SOFT.exec(text4.slice(0, end));
-  return soft !== null && soft.index >= Math.floor(end / 2) ? text4.slice(0, soft.index + 1) : text4.slice(0, end);
+  if (end === 0) return [...text3][0];
+  const soft = SOFT.exec(text3.slice(0, end));
+  return soft !== null && soft.index >= Math.floor(end / 2) ? text3.slice(0, soft.index + 1) : text3.slice(0, end);
 };
-var splitSpeech = (text4, limit = 800) => {
+var splitSpeech = (text3, limit = 800) => {
   const chunks = [];
   const push = (piece) => {
     let rest = piece.replace(EDGE2, "");
@@ -77696,15 +77763,15 @@ var splitSpeech = (text4, limit = 800) => {
       rest = rest.slice(part.length).replace(EDGE2, "");
     }
   };
-  for (const paragraph of text4.split(/\n\s*\n/)) {
+  for (const paragraph of text3.split(/\n\s*\n/)) {
     for (const sentence of splitSentences(paragraph)) push(sentence);
   }
   return chunks;
 };
 var bytesOf = (base64) => {
-  const text4 = atob(base64);
-  const bytes = new Uint8Array(text4.length);
-  for (let index = 0; index < text4.length; index += 1) bytes[index] = text4.charCodeAt(index);
+  const text3 = atob(base64);
+  const bytes = new Uint8Array(text3.length);
+  for (let index = 0; index < text3.length; index += 1) bytes[index] = text3.charCodeAt(index);
   return bytes;
 };
 var playClip = (clip3, signal) => new Promise((resolve2) => {
@@ -77755,8 +77822,8 @@ var createSpeechPlayer = (synthesize) => {
   let generation = 0;
   let active = null;
   let playing = Promise.resolve("done");
-  const run2 = async (text4, voice, own) => {
-    for (const chunk of splitSpeech(text4)) {
+  const run2 = async (text3, voice, own) => {
+    for (const chunk of splitSpeech(text3)) {
       if (own !== generation) return "aborted";
       const abort = new AbortController();
       active = abort;
@@ -77779,12 +77846,12 @@ var createSpeechPlayer = (synthesize) => {
     return "done";
   };
   return {
-    say(text4, voice) {
+    say(text3, voice) {
       generation += 1;
       active?.abort();
       active = null;
       const own = generation;
-      playing = run2(text4, voice, own);
+      playing = run2(text3, voice, own);
       return playing;
     },
     stop() {
@@ -77800,7 +77867,7 @@ var createSpeechPlayer = (synthesize) => {
 
 // src/client/voice.js
 var import_react115 = require("react");
-var plainSpeech = (text4) => stripHeader(text4).replace(/```[\s\S]*?```/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`#>|~-]+/g, " ").replace(/\s+/g, " ").trim();
+var plainSpeech = (text3) => stripHeader(text3).replace(/```[\s\S]*?```/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`#>|~-]+/g, " ").replace(/\s+/g, " ").trim();
 var VOICE_LABELS = {
   listening: "Listening",
   thinking: "Thinking",
@@ -77820,9 +77887,9 @@ async function transcribeUtterance({ speech, catalog, capture, isCurrent, ctl, s
       return;
     }
     ctl.current = controller;
-    const text4 = await transcribeWave(speech, catalog, wave, controller.signal);
+    const text3 = await transcribeWave(speech, catalog, wave, controller.signal);
     if (!isCurrent() || controller.signal.aborted) return;
-    if (text4) submit(text4);
+    if (text3) submit(text3);
     else resume();
   } catch (error) {
     if (!isCurrent() || controller.signal.aborted) return;
@@ -77837,11 +77904,11 @@ function watchReply(read, watch, consume) {
   let consumed = false;
   const attempt = () => {
     if (consumed) return;
-    const text4 = read();
-    if (text4 === void 0) return;
+    const text3 = read();
+    if (text3 === void 0) return;
     consumed = true;
     off();
-    consume(text4);
+    consume(text3);
   };
   off = watch(attempt);
   attempt();
@@ -77944,17 +78011,17 @@ function VoiceMode({ sessionId, paneLeft, roster, actions, useSessions, useSessi
     actions.closeVoice();
   };
   useEscape(close);
-  const submit = (text4) => {
-    setHeard(text4);
+  const submit = (text3) => {
+    setHeard(text3);
     setPhase("thinking");
     waiting.current = reply.current.split("|")[0];
-    void actions.send(sessionId, text4.trim()).catch(() => setPhase("listening"));
+    void actions.send(sessionId, text3.trim()).catch(() => setPhase("listening"));
   };
-  const dictation = useDictation((text4, final) => {
-    setHeard(text4);
+  const dictation = useDictation((text3, final) => {
+    setHeard(text3);
     if (!final) return;
     dictation.stop();
-    submit(text4);
+    submit(text3);
   });
   (0, import_react115.useEffect)(() => {
     if (!note) return void 0;
@@ -78073,9 +78140,9 @@ function VoiceMode({ sessionId, paneLeft, roster, actions, useSessions, useSessi
     const count3 = lastReply.slice(0, lastReply.indexOf("|"));
     const turn2 = Number(lastReply.slice(lastReply.indexOf("|") + 1));
     if (count3 === waiting.current) return void 0;
-    const speak = (text4) => {
+    const speak = (text3) => {
       waiting.current = null;
-      const spoken = plainSpeech(text4);
+      const spoken = plainSpeech(text3);
       setSaid(spoken);
       setHeard("");
       if (!spoken) {
@@ -78085,7 +78152,7 @@ function VoiceMode({ sessionId, paneLeft, roster, actions, useSessions, useSessi
       const cloud = typeof actions.synthesizeSpeech === "function" ? replyVoice(prefs.current) : null;
       if (cloud) {
         window.speechSynthesis?.cancel();
-        player.current ??= createSpeechPlayer((text5, voice, signal) => actions.synthesizeSpeech({ text: text5, voice }, signal));
+        player.current ??= createSpeechPlayer((text4, voice, signal) => actions.synthesizeSpeech({ text: text4, voice }, signal));
         const own = ++speechSeq.current;
         setPhase("speaking");
         void settleSpeech(player.current.say(spoken, cloud), () => speechSeq.current === own, {
@@ -78111,13 +78178,13 @@ function VoiceMode({ sessionId, paneLeft, roster, actions, useSessions, useSessi
     return watchReply(
       () => actions.closingReply(sessionId, turn2),
       (listener) => actions.watchTurns(sessionId, listener),
-      (text4) => {
-        if (text4 === null) {
+      (text3) => {
+        if (text3 === null) {
           waiting.current = null;
           setPhase("listening");
           return;
         }
-        speak(text4);
+        speak(text3);
       }
     );
   }, [phase, running, lastReply]);
@@ -78497,7 +78564,7 @@ var STATUS_KEY = { active: "In progress", review: "Awaiting review", blocked: "B
 var blockedLine = (blocked) => blocked.cause === "stopped" ? t("Stopped by the user") : blocked.cause === "restarted" ? t("Not updated after a restart") : t("Its model call failed ({code})", { code: `${blocked.code}${blocked.status ? ` ${blocked.status}` : ""}` });
 function TaskRow3({ task, bot, room: room2, actions }) {
   const [writing, setWriting] = (0, import_react117.useState)(false);
-  const [text4, setText] = (0, import_react117.useState)("");
+  const [text3, setText] = (0, import_react117.useState)("");
   const [confirming, setConfirming] = (0, import_react117.useState)(false);
   const [busy, setBusy] = (0, import_react117.useState)(false);
   (0, import_react117.useEffect)(() => {
@@ -78513,7 +78580,7 @@ function TaskRow3({ task, bot, room: room2, actions }) {
     actions.reportError?.(error, "task");
   };
   const send = () => {
-    const line = text4.trim();
+    const line = text3.trim();
     if (line === "" || busy) return;
     setBusy(true);
     Promise.resolve(actions.taskNote(room2.id, task.id, line)).then(
@@ -78569,7 +78636,7 @@ function TaskRow3({ task, bot, room: room2, actions }) {
       { className: "bt-task-write" },
       (0, import_react117.createElement)("input", {
         className: "bt-input bt-task-input",
-        value: text4,
+        value: text3,
         placeholder: t("What should change?"),
         "aria-label": t("What should change?"),
         onChange: (event) => setText(event.target.value),
@@ -78584,7 +78651,7 @@ function TaskRow3({ task, bot, room: room2, actions }) {
           }
         }
       }),
-      (0, import_react117.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: text4.trim() === "" || busy, onClick: send }, t("Send"))
+      (0, import_react117.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: text3.trim() === "" || busy, onClick: send }, t("Send"))
     ) : null
   );
 }
@@ -78793,14 +78860,14 @@ var FIELDS = [
   ["stopRules", "Stop rules"]
 ];
 var linesOf2 = (value) => (Array.isArray(value) ? value : value === void 0 ? [] : [value]).join("\n");
-var itemsOf = (text4) => text4.split("\n").map((line) => line.trim()).filter(Boolean);
+var itemsOf = (text3) => text3.split("\n").map((line) => line.trim()).filter(Boolean);
 var ITEMS_MAX = 12;
 var FIELD_MAX = 600;
 function BotContractEditor({ bot, actions, run: run2, readOnly }) {
   const [open, setOpen] = (0, import_react120.useState)(false);
   const spec = bot.spec ?? {};
   const set = Object.values(spec).filter(Boolean).length;
-  const save = (name, text4) => run2(actions.saveBotContract(bot.id, { [name]: itemsOf(text4) }));
+  const save = (name, text3) => run2(actions.saveBotContract(bot.id, { [name]: itemsOf(text3) }));
   return (0, import_react120.createElement)(
     "section",
     { className: "bt-contract", "aria-label": t("Job contract") },
@@ -78824,7 +78891,7 @@ function BotContractEditor({ bot, actions, run: run2, readOnly }) {
         "label",
         { key: name, className: "bt-set-row bt-bs-row bt-bs-stack" },
         (0, import_react120.createElement)("span", { className: "bt-bs-label" }, t(label2)),
-        readOnly ? (0, import_react120.createElement)("span", { className: "bt-contract-text" }, linesOf2(spec[name]) || "—") : (0, import_react120.createElement)(InlineText, { label: t(label2), value: linesOf2(spec[name]), multiline: true, maxLength: FIELD_MAX, className: "bt-bs-input bt-bs-area", onSave: (text4) => save(name, text4) })
+        readOnly ? (0, import_react120.createElement)("span", { className: "bt-contract-text" }, linesOf2(spec[name]) || "—") : (0, import_react120.createElement)(InlineText, { label: t(label2), value: linesOf2(spec[name]), multiline: true, maxLength: FIELD_MAX, className: "bt-bs-input bt-bs-area", onSave: (text3) => save(name, text3) })
       ))
     ) : null
   );
@@ -79265,10 +79332,10 @@ function BotLabel({ bot, actions, run: run2 }) {
   const [role, save] = useSaved(bot.role ?? "", (next) => run2(actions.updateBot(bot.id, { role: next })));
   return (0, import_react123.createElement)(InlineText, { label: t("Label"), value: role, placeholder: t("Add a label"), maxLength: 24, className: "bt-drawer-role-input", onSave: save });
 }
-function About({ text: text4, title = "About", label: label2, placeholder, onSave }) {
+function About({ text: text3, title = "About", label: label2, placeholder, onSave }) {
   const [open, setOpen] = (0, import_react123.useState)(false);
   const [editing, setEditing] = (0, import_react123.useState)(false);
-  const [shown, save] = useSaved(text4, (next) => onSave(next));
+  const [shown, save] = useSaved(text3, (next) => onSave(next));
   const long = shown.split("\n").length > 5 || shown.length > 240;
   const body = (0, import_react123.useRef)(null);
   useMorph(body, open);
@@ -80363,10 +80430,10 @@ var Mark = ({ member, bot, size = 20 }) => (0, import_react125.createElement)("s
 var countOf = (phase) => phase.members.length === 0 ? phaseLabel(phase.state) : `${phase.settled}/${phase.started}`;
 var rowState = (member) => member.state === "completed" ? "done" : member.state === "running" ? "live" : member.state;
 var fileLabel = (path3) => String(path3).split(/[\\/]/).pop() || String(path3);
-var copyText3 = async (text4) => {
+var copyText3 = async (text3) => {
   if (typeof navigator.clipboard?.writeText !== "function") return false;
   try {
-    await navigator.clipboard.writeText(text4);
+    await navigator.clipboard.writeText(text3);
     return true;
   } catch {
     return false;
@@ -81878,9 +81945,9 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
     cancelPendingImport();
     setFlowTracked({ stage: "paste", siteUrl: hostOfUrl(page.url) ? page.url : "" });
   };
-  const submitPaste = (text4, siteUrl) => job(async (token) => {
+  const submitPaste = (text3, siteUrl) => job(async (token) => {
     if (!imports?.paste) return;
-    showPicked(await imports.paste(text4, siteUrl || void 0), token);
+    showPicked(await imports.paste(text3, siteUrl || void 0), token);
   });
   const runLiveImport = async (source, close, token) => {
     const prevLive = liveReqIdRef.current;
@@ -81984,11 +82051,11 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
   }, [tabId, landed]);
   const go = (event) => {
     event.preventDefault();
-    const text4 = draft ?? "";
-    if (text4.trim() === "") return;
+    const text3 = draft ?? "";
+    if (text3.trim() === "") return;
     setDraft(null);
     input.current?.blur();
-    void actions.browserNavigate(tabId, text4).then((opened) => {
+    void actions.browserNavigate(tabId, text3).then((opened) => {
       if (opened) actions.browserFocus(tabId);
     });
   };
@@ -82357,7 +82424,7 @@ function RemoteDebugCard({ flow, busy, imports, onRetrySource, onLaunchSource, o
   ));
 }
 function PasteCard2({ flow, busy, onSubmitPaste, onCancel }) {
-  const [text4, setText] = (0, import_react126.useState)("");
+  const [text3, setText] = (0, import_react126.useState)("");
   const [siteUrl, setSiteUrl] = (0, import_react126.useState)(flow.siteUrl || "");
   return (0, import_react126.createElement)("div", { className: "bt-import-card" }, (0, import_react126.createElement)(
     "div",
@@ -82368,7 +82435,7 @@ function PasteCard2({ flow, busy, onSubmitPaste, onCancel }) {
       rows: 5,
       spellCheck: false,
       placeholder: t("Paste Cookie-Editor JSON, Netscape cookies.txt, Copy as cURL, or a Cookie header…"),
-      value: text4,
+      value: text3,
       onChange: (event) => setText(event.target.value)
     }),
     (0, import_react126.createElement)("input", {
@@ -82386,8 +82453,8 @@ function PasteCard2({ flow, busy, onSubmitPaste, onCancel }) {
       (0, import_react126.createElement)("button", {
         type: "button",
         className: "bt-import-primary",
-        disabled: busy || !text4.trim(),
-        onClick: () => onSubmitPaste(text4, siteUrl.trim())
+        disabled: busy || !text3.trim(),
+        onClick: () => onSubmitPaste(text3, siteUrl.trim())
       }, busy ? t("Reading…") : t("Continue"))
     )
   ));
@@ -83249,7 +83316,7 @@ function workDetail(doing) {
 var RUNNING_GOAL = /* @__PURE__ */ new Set(["active", "paused"]);
 var uniqueValues = (values) => [...new Set(values.filter(Boolean))];
 var memoryOf = (insights, id) => insights?.memory?.owners?.[id];
-var folderOf2 = (insights, path3) => typeof path3 === "string" ? insights?.folders?.[path3] : void 0;
+var folderOf = (insights, path3) => typeof path3 === "string" ? insights?.folders?.[path3] : void 0;
 var memoryPairs = (insights, ids) => ids.map((id) => [id, memoryOf(insights, id)]).filter(([, memory]) => memory !== void 0);
 function projectGoal(rooms) {
   const goals = rooms.flatMap(({ room: room2 }) => room2.goal === void 0 ? [] : [{ room: room2, goal: room2.goal }]);
@@ -83273,7 +83340,7 @@ function projectGoal(rooms) {
   };
 }
 function projectStandards(insights, folders) {
-  const facts2 = uniqueValues(folders).map((path3) => folderOf2(insights, path3)).filter(Boolean);
+  const facts2 = uniqueValues(folders).map((path3) => folderOf(insights, path3)).filter(Boolean);
   const requiredFiles = facts2.flatMap((fact) => (fact.profile?.required ?? []).map((file) => ({ ...file, folder: fact.folder })));
   const configuredChecks = facts2.flatMap((fact) => fact.checks.map((check) => ({ ...check, folder: fact.folder, required: false })));
   const requiredChecks = uniqueValues(facts2.flatMap((fact) => fact.profile?.requiredChecks ?? []));
@@ -83330,7 +83397,7 @@ function projectStandards(insights, folders) {
   };
 }
 function projectChanges(insights, folders) {
-  const facts2 = uniqueValues(folders).map((path3) => folderOf2(insights, path3)).filter(Boolean);
+  const facts2 = uniqueValues(folders).map((path3) => folderOf(insights, path3)).filter(Boolean);
   const entries2 = facts2.flatMap((fact) => fact.changes?.entries ?? []).filter((entry2, index, all) => all.findIndex((other2) => other2.id === entry2.id) === index).sort((a, b) => b.at - a.at);
   return {
     entries: entries2,
@@ -83343,7 +83410,7 @@ function projectChanges(insights, folders) {
   };
 }
 function projectWorkItems(insights, folders) {
-  const facts2 = uniqueValues(folders).map((path3) => folderOf2(insights, path3)?.workItems).filter(Boolean);
+  const facts2 = uniqueValues(folders).map((path3) => folderOf(insights, path3)?.workItems).filter(Boolean);
   const items = facts2.flatMap((fact) => (fact.items ?? []).map((item) => ({ ...item, repo: fact.repo }))).filter((item, index, all) => all.findIndex((other2) => other2.type === item.type && other2.number === item.number && other2.repo?.slug === item.repo?.slug) === index).sort((a, b) => b.updatedAt - a.updatedAt);
   const usable = facts2.filter((fact) => fact.status === "ok" || (fact.items?.length ?? 0) > 0);
   const status = usable.length > 0 ? usable.every((fact) => fact.stale === true) ? "stale" : "ok" : ["needs-auth", "gh-missing", "not-found", "unavailable", "disabled", "not-linked"].find((candidate) => facts2.some((fact) => fact.status === candidate)) ?? "not-linked";
@@ -83656,7 +83723,7 @@ function settledCounts(rows2) {
 }
 function agentBoardModel(base, insights) {
   const rows2 = base.bots.map(({ bot, ...row3 }) => {
-    const facts2 = folderOf2(insights, bot.workDir);
+    const facts2 = folderOf(insights, bot.workDir);
     const memory = memoryOf(insights, bot.id) ?? { count: 0, size: 0, limit: 0, topics: [], recent: [] };
     const proposals = base.roster.learning?.[bot.id] ?? [];
     const settled = base.roster.learningSettled?.[bot.id] ?? [];
@@ -84277,9 +84344,9 @@ function StandardsDossier({ project: project3 }) {
   const presentFiles = standards.adoptedFiles.filter((file) => file.exists).length;
   const sources = standards.sourceDetails.slice(0, 5);
   const experiences = [
-    ...standards.folders.flatMap((fact) => (fact.standards.ruleLines ?? fact.standards.headings ?? []).map((text4) => ({ text: text4, source: fact.standards.file }))),
+    ...standards.folders.flatMap((fact) => (fact.standards.ruleLines ?? fact.standards.headings ?? []).map((text3) => ({ text: text3, source: fact.standards.file }))),
     ...standards.documents.map((doc) => ({ text: doc.excerpt || (doc.headings ?? []).join(" · "), source: doc.path })),
-    ...project3.memory.topics.map((text4) => ({ text: text4, source: t("Memory") })),
+    ...project3.memory.topics.map((text3) => ({ text: text3, source: t("Memory") })),
     ...project3.learning.settled.filter((entry2) => entry2.outcome === "approved").map((entry2) => ({ text: entry2.name || entry2.folder || t("Learned skill"), source: t("Learning") }))
   ].filter((entry2, index, all) => entry2.text && all.findIndex((other2) => other2.text === entry2.text && other2.source === entry2.source) === index).slice(0, 12);
   const fileRows = files.map((file) => (0, import_react128.createElement)(
@@ -85458,19 +85525,19 @@ function readPage(limits) {
     const auto = String(el.getAttribute("autocomplete") || "").toLowerCase();
     return el.type === "password" || /(^|\s)(cc-|one-time-code)/.test(auto) || SECRET_HINT.test(`${el.getAttribute("name") || ""} ${el.id || ""}`);
   };
-  const keep = (text5, end = "") => {
-    if (text5 === "") return "";
-    stash.push(text5);
+  const keep = (text4, end = "") => {
+    if (text4 === "") return "";
+    stash.push(text4);
     return `
 
 ${stash.length - 1}${end}
 
 `;
   };
-  const expand = (text5) => text5.replace(/\u0001(\d+)[\u0002\u0003]/g, (_, index) => expand(stash[Number(index)]));
-  const flow = (text5) => text5.split("\n").map((line) => line.replace(/[ \t\f\v\u00a0\u2028\u2029]+/g, " ").trim().replace(/^· /, "")).join("\n").replace(/\n{3,}/g, "\n\n").replace(/\u0003\n\n(?=\u0001\d+\u0003)/g, "\n").trim();
-  const block = (text5) => expand(flow(text5));
-  const oneLine2 = (text5) => block(text5).replace(/\s*\n+\s*/g, " ").trim();
+  const expand = (text4) => text4.replace(/\u0001(\d+)[\u0002\u0003]/g, (_, index) => expand(stash[Number(index)]));
+  const flow = (text4) => text4.split("\n").map((line) => line.replace(/[ \t\f\v\u00a0\u2028\u2029]+/g, " ").trim().replace(/^· /, "")).join("\n").replace(/\n{3,}/g, "\n\n").replace(/\u0003\n\n(?=\u0001\d+\u0003)/g, "\n").trim();
+  const block = (text4) => expand(flow(text4));
+  const oneLine2 = (text4) => block(text4).replace(/\s*\n+\s*/g, " ").trim();
   const styleOf = (el) => (el.ownerDocument.defaultView || window).getComputedStyle(el);
   const childrenOf2 = (el) => {
     if (el.shadowRoot) return el.shadowRoot.childNodes;
@@ -85504,8 +85571,8 @@ function readPage(limits) {
     items.push(item);
     return { item, number: items.length, secret };
   };
-  const nameOf5 = (el, text5, secret) => collapse(
-    el.getAttribute("aria-label") || text5 || (el.localName === "input" && !secret && NO_VALUE_TYPES.has(el.type) ? el.value : "") || el.getAttribute("placeholder") || el.title || el.getAttribute("alt") || el.querySelector?.("img[alt]")?.alt || el.getAttribute("name") || ""
+  const nameOf5 = (el, text4, secret) => collapse(
+    el.getAttribute("aria-label") || text4 || (el.localName === "input" && !secret && NO_VALUE_TYPES.has(el.type) ? el.value : "") || el.getAttribute("placeholder") || el.title || el.getAttribute("alt") || el.querySelector?.("img[alt]")?.alt || el.getAttribute("name") || ""
   ).slice(0, 80);
   const fenced = (code2, lang) => {
     const longest = Math.max(2, ...(code2.match(/`{3,}/g) || []).map((run2) => run2.length));
@@ -85574,12 +85641,12 @@ ${children(cell2, ctx)}
       for (const cell2 of row3.cells) {
         place2();
         if (styleOf(cell2).display === "none") continue;
-        const text5 = cellText3(cell2, ctx);
+        const text4 = cellText3(cell2, ctx);
         const span = Math.max(1, Math.min(limits.tableCols, Number(cell2.colSpan) || 1));
         const down = Math.max(1, Math.min(limits.tableRows, Number(cell2.rowSpan) || 1));
         for (let offset = 0; offset < span; offset += 1) {
-          line[column] = offset === 0 ? text5 : "";
-          if (down > 1) carry[column] = { text: offset === 0 ? text5 : "", left: down - 1 };
+          line[column] = offset === 0 ? text4 : "";
+          if (down > 1) carry[column] = { text: offset === 0 ? text4 : "", left: down - 1 };
           column += 1;
         }
       }
@@ -85644,9 +85711,9 @@ ${body2 || "(no text)"}
     if (node.nodeType === 3) {
       if (!ctx.shown) return "";
       const data = node.data.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
-      const text5 = ctx.pre ? data : data.replace(/[\t\n\r ]+/g, " ");
-      chars += text5.length;
-      return text5;
+      const text4 = ctx.pre ? data : data.replace(/[\t\n\r ]+/g, " ");
+      chars += text4.length;
+      return text4;
     }
     if (node.nodeType !== 1) return "";
     const el = node;
@@ -85734,12 +85801,12 @@ ${marked2}
     return marked2;
   }
   const body = document.body;
-  let text4 = "";
+  let text3 = "";
   if (body) {
-    text4 = block(render(body, { depth: 0, frames: 0, shown: true, pre: false })).replace(/\u00a0/g, " ");
+    text3 = block(render(body, { depth: 0, frames: 0, shown: true, pre: false })).replace(/\u00a0/g, " ");
   }
-  if (text4.length > limits.chars) {
-    text4 = text4.slice(0, limits.chars);
+  if (text3.length > limits.chars) {
+    text3 = text3.slice(0, limits.chars);
     stop ||= `the text passed ${limits.chars} characters`;
   }
   const page = {
@@ -85749,7 +85816,7 @@ ${marked2}
     description: document.querySelector('meta[name="description"]')?.content || "",
     selection: String(getSelection() || "").slice(0, 4e3),
     format: "markdown",
-    text: text4,
+    text: text3,
     items,
     stats: { ...stats, ms: Math.round(performance.now() - started) }
   };
@@ -85913,15 +85980,15 @@ var METADATA_HOST = /^(169\.254\.\d+\.\d+|\[fd00:ec2::254\]|metadata\.google\.in
 var BLOCKED = "Cloud metadata addresses do not open here.";
 var blockedAddress = (url) => URL.canParse(url) && METADATA_HOST.test(new URL(url).hostname);
 function browserAddress(input) {
-  const text4 = String(input ?? "").trim();
-  if (text4 === "") return null;
-  if (/^[a-z][a-z\d+.-]*:\/\//i.test(text4)) return /^https?:\/\//i.test(text4) && URL.canParse(text4) ? new URL(text4).href : null;
-  if (/^(about|javascript|data|file|blob|chrome|devtools|view-source):/i.test(text4)) return null;
-  const host = text4.split(/[/?#]/)[0];
+  const text3 = String(input ?? "").trim();
+  if (text3 === "") return null;
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(text3)) return /^https?:\/\//i.test(text3) && URL.canParse(text3) ? new URL(text3).href : null;
+  if (/^(about|javascript|data|file|blob|chrome|devtools|view-source):/i.test(text3)) return null;
+  const host = text3.split(/[/?#]/)[0];
   const local = /^(localhost|127(\.\d+){3}|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|\[[\da-f:]+\])(:\d+)?$/i.test(host);
-  const looksLikeHost = !/\s/.test(text4) && (local || /^[^\s.]+(\.[^\s.]+)+(:\d+)?$/.test(host));
-  if (looksLikeHost && URL.canParse(`http://${text4}`)) return new URL(`${local ? "http" : "https"}://${text4}`).href;
-  return `${SEARCH_URL}${encodeURIComponent(text4)}`;
+  const looksLikeHost = !/\s/.test(text3) && (local || /^[^\s.]+(\.[^\s.]+)+(:\d+)?$/.test(host));
+  if (looksLikeHost && URL.canParse(`http://${text3}`)) return new URL(`${local ? "http" : "https"}://${text3}`).href;
+  return `${SEARCH_URL}${encodeURIComponent(text3)}`;
 }
 function createBotBrowsers({ bridge: bridge2, createSource: createSource2, storage = globalThis.localStorage, document: doc = globalThis.document, guestFactory }) {
   const views2 = /* @__PURE__ */ new Map();
@@ -86846,12 +86913,12 @@ function proposalPlacement(proposal, turns) {
   if (turn === void 0) return { kind: settled ? "none" : "dock" };
   return { kind: "turn", turn };
 }
-function fileLines(text4) {
-  const body = String(text4 ?? "").replace(/\n+$/, "");
+function fileLines(text3) {
+  const body = String(text3 ?? "").replace(/\n+$/, "");
   return body === "" ? [] : body.split("\n");
 }
-function editLines(text4) {
-  return typeof text4 === "string" ? text4.split(/\r?\n/) : [];
+function editLines(text3) {
+  return typeof text3 === "string" ? text3.split(/\r?\n/) : [];
 }
 function agentEditRows(edit) {
   return [
@@ -87427,14 +87494,14 @@ function tagsOf2(row3) {
   for (const name of loaded) if (!expected2.includes(name)) tags.push([name, "extra"]);
   return tags;
 }
-var kindOf3 = (row3) => {
+var kindOf2 = (row3) => {
   if ((row3?.notOffered?.length ?? 0) > 0) return "never";
   return Array.isArray(row3?.offered) ? "offered" : "unknown";
 };
 function rowsShown(page, { view, kind, skill }) {
   const scope = (view === "missed" ? page?.missedRows : page?.rows ?? []).filter((row3) => skill === null || row3.expectSkills?.includes(skill) || row3.loaded?.includes(skill));
   const kinds = { never: [], offered: [], unknown: [] };
-  for (const row3 of scope) kinds[kindOf3(row3)].push(row3);
+  for (const row3 of scope) kinds[kindOf2(row3)].push(row3);
   return { scope, ...kinds, shown: kind === null ? scope : kinds[kind] ?? [] };
 }
 var tagWhy = (state) => state === "missed" ? t("Expected for the work, not loaded") : state === "absent" ? t("Expected, and not even offered to this Bot") : state === "extra" ? t("Loaded") : t("Expected, and loaded");
@@ -88035,12 +88102,12 @@ function botMentionRule(bots) {
   return {
     id: BOT_MENTION_ID,
     order: ORDER,
-    match(text4, from, context) {
+    match(text3, from, context) {
       if (named.length === 0) return void 0;
       const references = context.read("sessionLabels") ?? [];
-      const span = mentionSpans(text4, named, { references }).find((item) => item.bot !== void 0 && item.start >= from);
+      const span = mentionSpans(text3, named, { references }).find((item) => item.bot !== void 0 && item.start >= from);
       if (span === void 0) return void 0;
-      return { id: BOT_MENTION_ID, start: span.start, end: span.end, data: { botId: span.bot.id, label: text4.slice(span.start + 1, span.end) } };
+      return { id: BOT_MENTION_ID, start: span.start, end: span.end, data: { botId: span.bot.id, label: text3.slice(span.start + 1, span.end) } };
     }
   };
 }
@@ -88103,11 +88170,11 @@ function QueueThumb({ attachment, loadImage, label: label2 }) {
   }, [attachment, loadImage]);
   return url === null ? (0, import_react136.createElement)("span", { className: "bt-queue-thumb", "aria-hidden": true }) : (0, import_react136.createElement)("img", { className: "bt-queue-thumb", src: url, alt: label2 });
 }
-function Preview({ text: text4, renderFactorySlot }) {
-  const rendered = renderFactorySlot?.("conversation.user.text", { text: text4, facts: QUEUE_TEXT_FACTS, interactive: false, ellipsis: true });
-  return (0, import_react136.createElement)("span", { className: "bt-queue-preview" }, rendered ?? text4);
+function Preview({ text: text3, renderFactorySlot }) {
+  const rendered = renderFactorySlot?.("conversation.user.text", { text: text3, facts: QUEUE_TEXT_FACTS, interactive: false, ellipsis: true });
+  return (0, import_react136.createElement)("span", { className: "bt-queue-preview" }, rendered ?? text3);
 }
-function EditField({ text: text4, onChange, onSave, onCancel }) {
+function EditField({ text: text3, onChange, onSave, onCancel }) {
   const field = (0, import_react136.useRef)(null);
   (0, import_react136.useEffect)(() => {
     const node = field.current;
@@ -88115,11 +88182,11 @@ function EditField({ text: text4, onChange, onSave, onCancel }) {
     node.focus();
     node.style.height = "auto";
     node.style.height = `${node.scrollHeight}px`;
-  }, [text4]);
+  }, [text3]);
   return (0, import_react136.createElement)("textarea", {
     ref: field,
     className: "bt-queue-edit",
-    value: text4,
+    value: text3,
     rows: 1,
     "aria-label": t("Edit queued message"),
     onChange: (event) => onChange(event.target.value),
@@ -88203,12 +88270,12 @@ function QueueDock({ useSession, useProjection, updateQueue, loadImage, renderFa
         { id: listId, className: "bt-queue-list", hidden: !listVisible },
         listVisible && queue.map((row3) => {
           const attachments = queueAttachments(row3.content);
-          const text4 = textOf3(row3.content);
+          const text3 = textOf3(row3.content);
           return (0, import_react136.createElement)(
             "li",
             { key: row3.id, className: "bt-queue-row" },
             rowCount === 1 && (0, import_react136.createElement)("span", { className: "bt-queue-lead", "aria-hidden": true }, (0, import_react136.createElement)(QueueIcon)),
-            editing?.id === row3.id ? (0, import_react136.createElement)(EditField, { text: editing.text, onChange: (text5) => setEditing({ id: row3.id, text: text5 }), onSave: saveEdit, onCancel: () => setEditing(null) }) : (0, import_react136.createElement)(
+            editing?.id === row3.id ? (0, import_react136.createElement)(EditField, { text: editing.text, onChange: (text4) => setEditing({ id: row3.id, text: text4 }), onSave: saveEdit, onCancel: () => setEditing(null) }) : (0, import_react136.createElement)(
               import_react136.Fragment,
               null,
               attachments.length > 0 && (0, import_react136.createElement)(
@@ -88229,8 +88296,8 @@ function QueueDock({ useSession, useProjection, updateQueue, loadImage, renderFa
               ) : (0, import_react136.createElement)(
                 import_react136.Fragment,
                 null,
-                (0, import_react136.createElement)(RowButton, { label: t("Edit queued message"), title: text4 === null ? t("Contains non-text content, so editing is not supported yet") : void 0, disabled: busy !== null || text4 === null, onClick: () => {
-                  if (text4 !== null) setEditing({ id: row3.id, text: text4 });
+                (0, import_react136.createElement)(RowButton, { label: t("Edit queued message"), title: text3 === null ? t("Contains non-text content, so editing is not supported yet") : void 0, disabled: busy !== null || text3 === null, onClick: () => {
+                  if (text3 !== null) setEditing({ id: row3.id, text: text3 });
                 } }, (0, import_react136.createElement)(PencilIcon)),
                 (0, import_react136.createElement)(RowButton, { label: t("Delete queued message"), disabled: busy !== null, onClick: () => applyAction(row3.id, { kind: "remove" }, t("Couldn’t delete the queued message — it may have started already.")) }, (0, import_react136.createElement)(TrashIcon)),
                 (0, import_react136.createElement)(RowButton, { label: t("Steer queued message"), title: running ? void 0 : t("Only while a turn is running"), disabled: busy !== null || !running, onClick: () => applyAction(row3.id, { kind: "steer" }, t("Couldn’t steer the queued message. Try again.")) }, (0, import_react136.createElement)(ArrowUpIcon))
@@ -88592,14 +88659,14 @@ function singleFlight(map, key, run2) {
 
 // src/client/text-annotation.js
 var import_react137 = require("react");
-var quoteMarkdown = (text4) => text4.replace(/\r\n?/gu, "\n").split("\n").map((line) => `> ${line}`).join("\n");
-var withAnnotation = (text4, annotation) => annotation.trim() ? `${text4}
+var quoteMarkdown = (text3) => text3.replace(/\r\n?/gu, "\n").split("\n").map((line) => `> ${line}`).join("\n");
+var withAnnotation = (text3, annotation) => annotation.trim() ? `${text3}
 
-${annotation.trim()}` : text4;
-var annotatedMessage = (text4, annotation) => quoteMarkdown(withAnnotation(text4, annotation));
+${annotation.trim()}` : text3;
+var annotatedMessage = (text3, annotation) => quoteMarkdown(withAnnotation(text3, annotation));
 var annotationKey = (event) => event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229 ? event.ctrlKey || event.metaKey ? "send" : "add" : null;
-function insertAnnotation(inputActions, text4, annotation) {
-  return inputActions.insertQuote(withAnnotation(text4, annotation));
+function insertAnnotation(inputActions, text3, annotation) {
+  return inputActions.insertQuote(withAnnotation(text3, annotation));
 }
 function TextSelectionAction({ sessionId, dismiss, readText, clearSelection, inputActions, useSession, useRoster, actions, t: hostT }) {
   const enabled = useSession((state) => !state.removed && (state.subagent === null || state.subagent.address.mode === "continuable" && state.subagent.parentAvailable === true));
@@ -88634,34 +88701,34 @@ function TextSelectionAction({ sessionId, dismiss, readText, clearSelection, inp
   };
   const quoteText = () => excerpt ?? readText();
   const quoteOnly = () => {
-    const text4 = readText();
-    if (text4 === null) {
+    const text3 = readText();
+    if (text3 === null) {
       dismiss();
       return;
     }
-    if (inputActions.insertQuote(text4)) closeNative();
+    if (inputActions.insertQuote(text3)) closeNative();
   };
   const startAnnotate = () => {
-    const text4 = readText();
-    if (text4 === null) {
+    const text3 = readText();
+    if (text3 === null) {
       dismiss();
       return;
     }
-    setExcerpt(text4);
+    setExcerpt(text3);
     setEditing(true);
   };
   const add = () => {
-    const text4 = quoteText();
-    if (text4 === null) {
+    const text3 = quoteText();
+    if (text3 === null) {
       close();
       return;
     }
     if (closing) return;
-    if (insertAnnotation(inputActions, text4, annotation)) close();
+    if (insertAnnotation(inputActions, text3, annotation)) close();
   };
   const send = async () => {
-    const text4 = quoteText();
-    if (text4 === null) {
+    const text3 = quoteText();
+    if (text3 === null) {
       close();
       return;
     }
@@ -88669,7 +88736,7 @@ function TextSelectionAction({ sessionId, dismiss, readText, clearSelection, inp
     pending.current = true;
     setSending(true);
     try {
-      await actions.send(sessionId, annotatedMessage(text4, annotation));
+      await actions.send(sessionId, annotatedMessage(text3, annotation));
       close();
     } catch (error) {
       actions.reportError(error, "text-annotation");
@@ -90091,7 +90158,7 @@ function apply(ctx) {
         sources: () => bridge2.importSources(),
         probe: typeof bridge2.importProbe === "function" ? (source) => bridge2.importProbe(source) : null,
         pick: () => bridge2.importPick(),
-        paste: typeof bridge2.importPaste === "function" ? (text4, defaultUrl) => bridge2.importPaste(text4, defaultUrl) : null,
+        paste: typeof bridge2.importPaste === "function" ? (text3, defaultUrl) => bridge2.importPaste(text3, defaultUrl) : null,
         launch: typeof bridge2.importLaunch === "function" ? (source) => bridge2.importLaunch(source) : null,
         openPermission: typeof bridge2.importOpenPermission === "function" ? () => bridge2.importOpenPermission() : null,
         live: (source, close, requestId) => bridge2.importLive(source, close, requestId),
@@ -90604,6 +90671,7 @@ function apply(ctx) {
     [PHONE_PANEL_CSS, "phone-panel"],
     [DEX_CSS, "dex"],
     [WORKBENCH_CSS, "workbench"],
+    [MATTERS_CSS, "matters"],
     [KNOWLEDGE_CSS, "knowledge"],
     [FILES_CSS, "files"],
     [DESK_CSS, "desk"],
@@ -90659,7 +90727,7 @@ function apply(ctx) {
     const theme = themes[prefs.theme] ?? themes.deepseek;
     const offs = [
       roster.subscribe(syncEffects),
-      ...SHELL_SHEETS.map(([text4, tag2]) => installCompiledStyles(botOwnCss(text4), `settings-${tag2}`)),
+      ...SHELL_SHEETS.map(([text3, tag2]) => installCompiledStyles(botOwnCss(text3), `settings-${tag2}`)),
       installCompiledStyles(botOwnCss(themeCss(theme, isHex(prefs.accent) ? prefs.accent : void 0)), "settings-theme")
     ];
     return () => {
@@ -90725,7 +90793,7 @@ function apply(ctx) {
         shellSheets -= 1;
       };
     },
-    ...SHELL_SHEETS.map(([text4, tag2]) => () => installCompiledStyles(text4, tag2)),
+    ...SHELL_SHEETS.map(([text3, tag2]) => () => installCompiledStyles(text3, tag2)),
     () => installFrameWatch(frame2),
     () => installFrameSync(),
     () => installTheme(),
