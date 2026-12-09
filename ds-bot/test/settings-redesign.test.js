@@ -325,7 +325,7 @@ test('SettingsDialog opens on Overview, lists 11 nav groups, and scrolls domain 
 })
 
 test('given the Chinese interface, the About section and its new sentence read Chinese', async () => {
-  const code = await loadBundle("export { AboutPage } from './src/client/about.js'; export { installLocale } from './src/client/i18n.js'")
+  const code = await loadBundle("export { AboutPage } from './src/features/updates/client/about.js'; export { installLocale } from './src/client/i18n.js'")
   await withGlobals(async () => {
     const harness = makeStatefulReact()
     const mod = { exports: {} }

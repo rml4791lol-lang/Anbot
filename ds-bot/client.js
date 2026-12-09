@@ -53717,7 +53717,7 @@ function ActivityRow({ sessionId, useRoster, useSessionStatus, useLive, useSessi
   ), host);
 }
 
-// src/client/dsh-offer.js
+// src/features/updates/client/dsh-offer.js
 var APP_OFFER = /* @__PURE__ */ new Set(["available", "downloading", "verifying", "installing", "ready"]);
 var bare = (value) => String(value ?? "").trim().replace(/^v/i, "").split("+")[0];
 var sameVersion = (a, b) => bare(a) !== "" && bare(a) === bare(b);
@@ -63464,7 +63464,7 @@ function PrivacyPage({ roster, actions, run: run2, Section: Section2 }) {
   ];
 }
 
-// src/client/about.js
+// src/features/updates/client/about.js
 var import_react76 = require("react");
 var CHEER_MS = 1800;
 var starCount = (count3) => new Intl.NumberFormat(dateLocale(), { notation: "compact", maximumFractionDigits: 1 }).format(count3);

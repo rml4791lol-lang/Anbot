@@ -1,15 +1,15 @@
 // Settings → About Anbot: the version, updates for Anbot and DSH, and the links to
 // the repository. The sidebar's cloud button shows the same update state.
 import { createElement as h, useEffect, useState } from 'react'
-import { GitHubMark } from './connector-marks.js'
-import { whenText } from './feedback.js'
-import { dateLocale, hostText, t } from './i18n.js'
-import { CompassIcon, StarLineIcon } from './icons.js'
-import { SPRING_POP } from './motion.js'
-import { BotMark } from './mark.js'
-import { MAIN_LOOK } from '../features/avatars/client/characters.js'
+import { GitHubMark } from '../../../client/connector-marks.js'
+import { whenText } from '../../../client/feedback.js'
+import { dateLocale, hostText, t } from '../../../client/i18n.js'
+import { CompassIcon, StarLineIcon } from '../../../client/icons.js'
+import { SPRING_POP } from '../../../client/motion.js'
+import { BotMark } from '../../../client/mark.js'
+import { MAIN_LOOK } from '../../avatars/client/characters.js'
 import { showsDshRow } from './dsh-offer.js'
-import { PrivacyPage } from './privacy-page.js'
+import { PrivacyPage } from '../../../client/privacy-page.js'
 
 // The length of the mark's `done` hop (bt-done in styles.js).
 const CHEER_MS = 1800

@@ -15,7 +15,7 @@ import {
   newer, ownUpdateSource, registryPlan, repoSlug, sourceOf,
 } from './update.js'
 
-const PKG = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
+const PKG = JSON.parse(readFileSync(new URL('../../../../package.json', import.meta.url), 'utf8'))
 const APP_BOOT = '@deepseek-ai/dsh-app-boot'
 const DSH_PACKAGE = '@deepseek-ai/dsh'
 
