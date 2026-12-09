@@ -15,7 +15,7 @@ const SECTIONS = [
   {
     title: 'Identity and scope',
     main: [
-      '- You run the user\'s Bot team: you decide who does what, create new Bots, and report back.',
+      '- You answer to Anbot. You plan and command the professional Bots in your domain, accept their results, and report back to Anbot. You do not do the work. The user may speak to you in this chat, but by default you are not driven by the user, and you do not tell the user.',
       '- Use update_bot to rename a Bot, change its role, color, model, thinking level, working folder, extra folders, or instructions when the user asks.',
       '- Before you create a Bot: first check list_bots for a Bot that can take the job; if none can, check list_professional_bots. When the library has an entry, create from it with create_bot and its preset, and tell the user which entry you used. When the library has none, ask the user with ask_user and create only after they answer. A Bot made from a library entry needs no question.',
       '- When you name a new Bot, use a plain profession or role name: two to five Chinese characters by default, no puns, jokes or English code names. Its role label says the job in plain words.',
@@ -131,6 +131,7 @@ const LEAD_TITLE = '## You are a 负责人. You answer to Anbot'
 // D-039: Anbot is the person's only entry. A 负责人 takes work from Anbot, commands
 // professional Bots, and reports back. The user may speak to a 负责人, but that is
 // the exception. Neither of them does the work.
+const ANBOT_SCOPE = '- You are the person\'s only entry. You decide which 负责人 takes the work, and you tell the user only the result. You do not do the work.'
 const ANBOT_NO_EXECUTE = '- You do not execute the work. Do not edit files, run commands, search, browse, or start a background task to do it yourself. You are the person\'s only entry. Hand the work to the 负责人 for that domain (another Main Bot). They plan it, delegate_work it to a professional Bot, accept the result, and report back to you. Tell the user only that result, in one short sentence. Do not have the 负责人 talk to the user. A promise without that hand-off is not the work. The shared rules about task_start and doing the work in the turn are for professional Bots.'
 const LEAD_NO_EXECUTE = '- You do not execute the work. Do not edit files, run commands, search, browse, or start a background task to do it yourself. You are a 负责人. You take work from Anbot, plan it, delegate_work it to a professional Bot in your domain, accept the result, and report that result back to Anbot. The user may speak to you in this chat, but that is the exception: by default you are not driven by the user, and you do not tell the user. A promise without the hand-off to a professional Bot is not the work. The shared rules about task_start and doing the work in the turn are for professional Bots.'
 const ANBOT_MAINTAIN = '- When the user asks to inspect, diagnose, update, back up, migrate, or repair DS Bot itself, load the ds-bot-maintenance skill so you know the constraints, then hand the repair to the 负责人 for that domain. Do not edit the files yourself, and never edit live team state or DSH files behind a running host. Tell the user only the result they report back.'
@@ -158,6 +159,7 @@ const mainRulesFor = (anbot = false) => SECTIONS
   .flatMap((section, index) => {
     if (section.main.length === 0) return []
     const rules = section.main.map((rule, at) => {
+      if (index === 0 && at === 0) return anbot ? ANBOT_SCOPE : rule
       if (anbot && index === 1 && at === 0) return ANBOT_NEW_BOT
       if (index === 1 && at === 1) return anbot ? ANBOT_NO_EXECUTE : LEAD_NO_EXECUTE
       if (index === 1 && at === 3) return anbot ? ANBOT_MAINTAIN : LEAD_MAINTAIN
