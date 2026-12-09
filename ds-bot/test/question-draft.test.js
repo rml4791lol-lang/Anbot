@@ -4,7 +4,8 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { createQuestionDrafts, mergeRescuedDraft, readRescuedForChat, blockingQuestionId } from '../src/features/questions/client/question-draft.js'
+import { createQuestionDrafts, blockingQuestionId } from '../src/features/questions/client/question-draft.js'
+import { mergeRescuedDraft, readRescuedForChat } from '../src/shared/rescued-draft.js'
 import { indexRoster } from '../src/features/reply-view/client/sources.js'
 import { STORAGE } from '../src/client/storage.js'
 
@@ -37,7 +38,8 @@ const bundle = await build({
     contents: [
       "export { DraftKeeper } from './src/features/composer/client/composer.js'",
       "export { PendingQuestion, QuestionCard, QuestionDock, AskUserCell } from './src/features/questions/client/questions.js'",
-      "export { createQuestionDrafts, mergeRescuedDraft } from './src/features/questions/client/question-draft.js'",
+      "export { createQuestionDrafts } from './src/features/questions/client/question-draft.js'",
+      "export { mergeRescuedDraft } from './src/shared/rescued-draft.js'",
       "export { keepDraft, takeDraft, forgetKeptFiles } from './src/features/composer/client/draft-keep.js'",
       "export { createSource, indexRoster } from './src/features/reply-view/client/sources.js'",
       "export { teamActions } from './src/client/team-actions.js'",
