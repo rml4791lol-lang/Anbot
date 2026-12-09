@@ -17,7 +17,7 @@ import { ClaudeEngine } from '../src/features/local-agents/host/local-agents/cla
 import { LoopbackMcp } from '../src/features/local-agents/host/local-agents/mcp.js'
 import { cleanEnv } from '../src/features/local-agents/host/local-agents/discover.js'
 import { ENGINES, engineOf, validateCustom, validateOverride, validateModels, parseModelLine, formatModelLine, isLocalAgentRoute, cliMode, acpMode } from '../src/features/local-agents/host/local-agents/engines.js'
-import { AGENT_BADGES, agentAvatar, badgeOf, isLocalRoute } from '../src/features/local-agents/client/agent-routes.js'
+import { AGENT_BADGES, agentAvatar, badgeOf, isLocalRoute } from '../src/shared/agent-routes.js'
 import { INKS } from '../src/client/inks.js'
 import { install as partsInstall } from '../src/features/checkpoints/host/parts.js'
 import { install as modelsInstall } from '../src/features/models/host/models.js'

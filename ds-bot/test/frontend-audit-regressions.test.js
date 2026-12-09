@@ -94,12 +94,12 @@ test('zh-tw dictionary translates Revoke as 撤銷, Undo as 復原, and 划 as �
 })
 
 test('every --bt-* CSS variable referenced in client styles is defined or an allowed runtime variable', () => {
-  const files = sideFiles('client').map(path => relative(clientDir, path))
+  const files = sideFiles('client')
   const defined = new Set([
     // Runtime-injected CSS variables set via JS inline styles or themes.js/inks.js/skin.js
     '--bt-accent-ink', '--bt-size', '--bt-delay', '--bt-fidget', '--bt-fidget-delay',
     '--bt-gx', '--bt-gy', '--bt-stack-size', '--bt-lc-w', '--bt-mem-w',
-    '--bt-panel-w', '--bt-fold-top', '--bt-fill', '--bt-origin', '--bt-first-sep',
+    '--bt-panel', '--bt-panel-w', '--bt-fold-top', '--bt-fill', '--bt-origin', '--bt-first-sep',
     '--bt-placeholder', '--bt-steer-unread', '--bt-level', '--bt-caption-start',
     '--bt-leftcol-fill', '--bt-fx-blur-2', '--bt-fx-blur-3', '--bt-fx-blur-4',
     '--bt-fx-blur-5', '--bt-fx-blur-6', '--bt-browser-bar', '--bt-col-w',
@@ -112,7 +112,7 @@ test('every --bt-* CSS variable referenced in client styles is defined or an all
   ])
   const used = new Map()
   for (const file of files) {
-    const src = readFileSync(join(clientDir, file), 'utf8')
+    const src = readFileSync(file, 'utf8')
     for (const m of src.matchAll(/(--bt-[a-z0-9-]+)\s*:/gi)) defined.add(m[1])
     for (const m of src.matchAll(/var\(\s*(--bt-[a-z0-9-]+)/gi)) {
       if (!used.has(m[1])) used.set(m[1], file)
@@ -120,7 +120,7 @@ test('every --bt-* CSS variable referenced in client styles is defined or an all
   }
   const missing = []
   for (const [token, file] of used) {
-    if (!defined.has(token) && !token.startsWith('--bt-ink-')) missing.push(`${token} (${file})`)
+    if (!defined.has(token) && !token.startsWith('--bt-ink-')) missing.push(`${token} (${relative(clientDir, file)})`)
   }
   assert.deepEqual(missing, [], `Undefined --bt-* variables referenced: ${missing.join(', ')}`)
 })
@@ -190,7 +190,7 @@ test('installCompiledStyles uses a single shared MutationObserver and skips scan
 })
 
 test('isImeComposing detects both isComposing and legacy WebKit keyCode 229', async () => {
-  const { isImeComposing } = await import('../src/features/composer/client/enter-key.js')
+  const { isImeComposing } = await import('../src/shared/enter-key.js')
   assert.equal(isImeComposing({ isComposing: true, keyCode: 13 }), true)
   assert.equal(isImeComposing({ isComposing: false, keyCode: 229 }), true)
   assert.equal(isImeComposing({ nativeEvent: { isComposing: true }, keyCode: 13 }), true)

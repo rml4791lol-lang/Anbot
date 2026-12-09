@@ -1,4 +1,6 @@
 // Which Bot or room a Session id belongs to. Shared so questions drafts do not import composer.
+import { currentPart } from '../client/text.js'
+
 export function chatOfSession(roster, sessionId) {
   if (typeof sessionId !== 'string' || sessionId === '') return undefined
   const bots = Object.values(roster?.byId ?? {})
@@ -9,10 +11,3 @@ export function chatOfSession(roster, sessionId) {
   if (room !== undefined) return { id: room.id, part: room.sessionId ?? room.id }
   return undefined
 }
-
-/**
- * Keep the draft of a chat's current part. A send or a cleared box leaves nothing.
- * @param {{ chatId: string, part: string, text: string, files: readonly { kind: string, file: File }[] }} draft
- * @param {Storage} [storage]
- * @param {{ deferMs?: number }} [options]
- */

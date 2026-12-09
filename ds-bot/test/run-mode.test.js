@@ -10,7 +10,7 @@ import { createRuntime } from '../index.js'
 import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
 import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
 import { probeSignIn } from '../src/features/local-agents/host/local-agents/discover.js'
-import { agentAvatar, badgeOf, isLocalRoute, modelsFor } from '../src/features/local-agents/client/agent-routes.js'
+import { agentAvatar, badgeOf, isLocalRoute, modelsFor } from '../src/shared/agent-routes.js'
 import { avatarAfter, createPayload, runModeNotes, startModel } from '../src/features/bot-spec/client/bot-draft.js'
 import { fakeContext } from './fake-ctx.js'
 

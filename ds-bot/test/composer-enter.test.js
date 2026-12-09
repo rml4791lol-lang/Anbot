@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { insertComposerNewline } from '../src/features/composer/client/enter-key.js'
+import { insertComposerNewline } from '../src/shared/enter-key.js'
 
 function bench({ composing = false, listbox = false, actions = true } = {}) {
   const inserted = []
