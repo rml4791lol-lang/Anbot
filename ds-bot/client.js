@@ -39283,7 +39283,7 @@ menus use, with the menu item's hover, focus ring and a caret that points at the
 @media (prefers-reduced-motion:reduce){.bt-collapse{transition:none}.bt-model-dock{animation:none}.bt-model-spin{animation-duration:2s}.bt-model-caret,.bt-effort-fill,.bt-effort-knob{transition:none}.bt-model-tick svg{animation:none}}
 `;
 
-// src/client/bot-draft.js
+// src/features/bot-spec/client/bot-draft.js
 function freshBotName(roster, base = "New Bot") {
   const taken = new Set(roster.bots.map((bot) => bot.name.toLowerCase()));
   if (!taken.has(base.toLowerCase())) return base;
@@ -58751,7 +58751,7 @@ ${next}`;
   );
 }
 
-// src/client/kept-private.js
+// src/features/bot-spec/client/kept-private.js
 var import_react64 = require("react");
 function KeptPrivateSection({ roster, actions, run: run2, Section: Section2, Row: Row6 }) {
   const kept = roster.privateArchives ?? [];

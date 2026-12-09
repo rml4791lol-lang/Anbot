@@ -1,5 +1,5 @@
 import { createElement as h, useEffect, useState } from 'react'
-import { t } from './i18n.js'
+import { t } from '../../../client/i18n.js'
 
 // A deleted private Bot's folder, memory and chats stay closed to the other Bots. Each
 // one stays closed until the user lets it go here; the files themselves are not touched.

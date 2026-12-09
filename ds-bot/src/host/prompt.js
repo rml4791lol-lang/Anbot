@@ -5,8 +5,8 @@
 import { join } from 'node:path'
 import { manualDirectory } from './manual-skills.js'
 import { skillShortlistSection } from '../features/skills/host/skill-shortlist.js'
-import { botSpecPrompt } from './bot-spec.js'
-import { contractPrompt } from './bot-contract.js'
+import { botSpecPrompt } from '../features/bot-spec/host/bot-spec.js'
+import { contractPrompt } from '../features/bot-spec/host/bot-contract.js'
 
 // Every rule belongs to one of eight sections, read in this order: identity,
 // work loop, evidence, stopping, delivery, collaboration, memory, failure. A

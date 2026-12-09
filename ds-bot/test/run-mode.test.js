@@ -11,7 +11,7 @@ import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agent
 import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
 import { probeSignIn } from '../src/features/local-agents/host/local-agents/discover.js'
 import { agentAvatar, badgeOf, isLocalRoute, modelsFor } from '../src/features/local-agents/client/agent-routes.js'
-import { avatarAfter, createPayload, runModeNotes, startModel } from '../src/client/bot-draft.js'
+import { avatarAfter, createPayload, runModeNotes, startModel } from '../src/features/bot-spec/client/bot-draft.js'
 import { fakeContext } from './fake-ctx.js'
 
 const FIXTURE = name => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url))

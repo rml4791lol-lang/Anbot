@@ -1,6 +1,6 @@
 // Plain helpers for the Create Bot form and the Runs on card, kept free of React so tests can load them.
-import { agentAvatar, isLocalRoute, modelsFor, routeOf } from '../features/local-agents/client/agent-routes.js'
-import { t } from './i18n.js'
+import { agentAvatar, isLocalRoute, modelsFor, routeOf } from '../../local-agents/client/agent-routes.js'
+import { t } from '../../../client/i18n.js'
 
 export function freshBotName(roster, base = 'New Bot') {
   const taken = new Set(roster.bots.map(bot => bot.name.toLowerCase()))
