@@ -13,12 +13,13 @@
 // the checkpoints module's job; the two halves stay apart so this one can be switched off
 // on its own.
 //
-// Switched off (设置 › 插件 › 上下文压缩): no in-place condensation and no tool-result
-// pruning. A long part makes room the only other way it knows, by moving on to a fresh part
-// whose handoff package carries the user's own messages word for word, so nothing the user
-// said is lost. DSH's own compaction stays neutralized either way, so exactly one mechanism
-// ever touches a Bot conversation and no native summary appears beside an Anbot checkpoint,
-// and a model switch can still write the one checkpoint it needs.
+// Switched off (设置 › 插件 › 上下文压缩): no in-place condensation. A long part makes room
+// the only other way it knows, by moving on to a fresh part whose handoff package carries
+// the user's own messages word for word, so nothing the user said is lost. DSH's own
+// compaction stays neutralized either way, so exactly one mechanism ever touches a Bot
+// conversation and no native summary appears beside an Anbot checkpoint, and a model switch
+// can still write the one checkpoint it needs. Tool-result pruning is not part of this
+// switch: it asks no model and loses nothing (the outputs stay in the log).
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { assembleLlmStream } from '../../models/host.js'
 import { CHECKPOINT_PROMPT, STEWARD_SYSTEM, checkpointCount, checkpointTail, checkpointTailNote, checkpointText, parseDecision, selectRetainedRange, stewardRequest } from '../../context/host.js'
@@ -487,6 +488,8 @@ export function installCompaction(host) {
   async function decide(agent, { midTurn }) {
     // Switched off, a part never condenses in place: it moves on, and the handoff carries
     // the messages word for word. No steward call is spent on a decision already made.
+    // Tool-result pruning is not part of this switch: it writes no summary and loses
+    // nothing (the outputs stay in the log), so it goes on either way.
     if (!enabled()) return 'switch'
     if (!localPart(agent.session) && engineOf(agent) === undefined) return 'switch'
     try {
@@ -503,7 +506,6 @@ export function installCompaction(host) {
   // Called only once a part crosses a pressure line so prefix cache stays intact below
   // the line. Reclaims oversized tool outputs without spending LLM tokens or losing dialogue.
   async function pruneToolResults(agent, { inTurn = false } = {}) {
-    if (!enabled()) return { pruned: 0 }
     if (localPart(agent.session)) return { pruned: 0 }
     if (!inTurn && !isAgentIdle(agent)) return { busy: true, pruned: 0 }
     const pruner = ctx.get?.('agentPresets')?.serviceFor?.(agent, 'toolResultPruner') ?? ctx.get?.('toolResultPruner')

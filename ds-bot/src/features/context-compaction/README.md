@@ -15,7 +15,7 @@ owns the other half, moving the conversation on to a fresh part.
   carried word for word under `## Messages to you, word for word`.
 - The decision and the condensing: the steward call, the in-place condense (`compactNow`, or
   `compactRegion` with a retained verbatim tail before a step past the hard line), and the
-  tool-result pruning that runs before either.
+  tool-result pruning that runs before either, whatever the switch says.
 - The end-of-turn check that asks whether a part is past its check line.
 
 ## The switch, and the order it decides in
@@ -35,7 +35,8 @@ On (default), at the end of a turn past the check line:
 
 Off:
 
-1. No tool-result pruning.
+1. Tool-result pruning still runs: it asks no model and loses nothing (the outputs stay in
+   the log), so it is not part of this switch.
 2. The steward is never asked; no model call is spent on a decision already made.
 3. The part always moves on to a fresh part at its check line, with the same handoff
    package. Nothing the user said is lost, and DSH's own compaction stays neutralized, so
