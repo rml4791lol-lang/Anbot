@@ -7,7 +7,6 @@ export const ANBOT_BUILTIN = [
   ['matters', '派活与事项', '把事情拆成事项往下派，做完把结果交回。'],
   ['my-matters', '我的事项', '右边栏看自己派出的事项、进度和资料，可以收起来。'],
   ['files', '文件与工作区', '管理工作文件夹和里面的文件。'],
-  ['self-repair', '自我修复', '发现问题后自己检查并修好。'],
 ]
 
 export function registerAnbotBuiltin(ctx) {

@@ -386,6 +386,7 @@ export function install(rt) {
 
   const tick = async () => {
     if (rt.readOnly?.() !== undefined) return
+    if (rt.featureEnabled?.('anbot:self-repair') === false) return
     const now = Date.now()
     const live = rt.live
     if (live !== undefined) {

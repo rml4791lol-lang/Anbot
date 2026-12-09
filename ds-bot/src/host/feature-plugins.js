@@ -15,6 +15,7 @@ export const FEATURES = [
   { id: 'anbot:memory-tidy', name: 'Memory tidy', zh: '记忆整理', description: 'Tidies memory in the background.', zhDescription: '后台整理记忆。', category: 'productivity' },
   { id: 'anbot:skills', name: 'Skills', zh: '技能', description: 'The skills card in Bot settings.', zhDescription: 'Bot 设置里的技能卡。', category: 'productivity' },
   { id: 'anbot:skill-setup', name: 'Skill setup between Bots', zh: '技能按需配置', description: 'A Main Bot or manager sets the skills of another Bot.', zhDescription: 'Chief 或负责人给别的 Bot 配技能。', category: 'productivity' },
+  { id: 'anbot:self-repair', name: 'Self repair', zh: '自我修复', description: 'Finds stuck or failing work and repairs it.', zhDescription: '发现卡住或失败的活，自己检查并修好。', category: 'productivity' },
 ]
 
 export function install(rt) {
