@@ -16,7 +16,7 @@ import { ConnectorToolCell, MailToolCell } from '../features/connectors/client/c
 import { HandoffCall } from '../features/dispatch/client/handoff-card.js'
 import { ProposalCall } from './proposal-card.js'
 import { WorkflowAskCard, WorkflowReviewCell, WorkflowRunReviewCell } from '../features/workflow/client/workflow-run.js'
-import { AppAccessCall, ComputerCallRow, ComputerHandoffCall } from './computer.js'
+import { AppAccessCall, ComputerCallRow, ComputerHandoffCall } from '../features/computer/client/computer.js'
 import { mdLabels, t } from './i18n.js'
 import { call } from './api.js'
 import { failureLabel } from './diagnostics.js'

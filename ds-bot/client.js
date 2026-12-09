@@ -33764,7 +33764,7 @@ var HANDOFF_CSS = `
 .bt-handoff .bt-q-foot{flex-wrap:wrap}
 `;
 
-// src/client/computer.js
+// src/features/computer/client/computer.js
 var import_react13 = require("react");
 var LEVELS = [
   ["off", "Off"],

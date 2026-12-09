@@ -43,7 +43,7 @@ import { DshUiFence, LAYERED_REPLY_CSS } from '../features/reply-view/client/lay
 import { HandoffDock, HANDOFF_CSS } from '../features/dispatch/client/handoff-card.js'
 import { PROPOSE_CSS } from './proposal-card.js'
 import { WorkPauseDock } from './work-pause-card.js'
-import { AppAccessDock, ComputerHandoffDock, ComputerIndicator, COMPUTER_CSS } from './computer.js'
+import { AppAccessDock, ComputerHandoffDock, ComputerIndicator, COMPUTER_CSS } from '../features/computer/client/computer.js'
 import { installHeaderNavigation } from './header-navigation.js'
 import { AssistantCell, TriggerCell, TurnProcessCell, Nothing, CellEmpty, TurnTailCell, ToolCell } from './cells.js'
 import { SaveFileAction } from './file-save.js'

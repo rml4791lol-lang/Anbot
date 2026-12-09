@@ -1,12 +1,12 @@
 import { createElement as h, useEffect, useId, useRef, useState } from 'react'
-import { CheckIcon } from './icons.js'
-import { useDockHold } from './card-hold.js'
-import { heldCardKey } from './sources.js'
-import { CellEmpty } from './cell-empty.js'
-import { lookOf } from '../features/avatars/client/characters.js'
-import { inkFill } from './inks.js'
-import { t } from './i18n.js'
-import { toolArgs } from './text.js'
+import { CheckIcon } from '../../../client/icons.js'
+import { useDockHold } from '../../../client/card-hold.js'
+import { heldCardKey } from '../../../client/sources.js'
+import { CellEmpty } from '../../../client/cell-empty.js'
+import { lookOf } from '../../avatars/client/characters.js'
+import { inkFill } from '../../../client/inks.js'
+import { t } from '../../../client/i18n.js'
+import { toolArgs } from '../../../client/text.js'
 
 // -------------------------------------------------------------------------
 // Computer use: the switch page, a Bot's Control card, its Computer drawer page,

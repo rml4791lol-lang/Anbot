@@ -6,7 +6,7 @@ import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deep
 import { createUserMessage, LlmAdapter } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { install as installComputer } from '../src/host/computer/index.js'
+import { install as installComputer } from '../src/features/computer/host/computer/index.js'
 import { output } from '../src/host/tools.js'
 
 const tick = (ms = 10) => new Promise(resolve => setTimeout(resolve, ms))

@@ -7,7 +7,7 @@ import { build } from 'esbuild'
 const { outputFiles } = await build({
   stdin: {
     contents: [
-      "export { ComputerPage, BotComputerCard, ComputerView, PendingAppAccess, AppAccessDock, ComputerIndicator, ComputerCallRow } from './src/client/computer.js'",
+      "export { ComputerPage, BotComputerCard, ComputerView, PendingAppAccess, AppAccessDock, ComputerIndicator, ComputerCallRow } from './src/features/computer/client/computer.js'",
     ].join('\n'),
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },

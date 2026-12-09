@@ -7,9 +7,9 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { restoreReleasedV4Artifact } from '@deepseek-ai/dsh-session-format-v3-to-v4'
-import { classify, levelAllows, isComputerTool } from '../src/host/computer/catalog.js'
-import { createLeases } from '../src/host/computer/leases.js'
-import { isProtectedApp } from '../src/host/computer/index.js'
+import { classify, levelAllows, isComputerTool } from '../src/features/computer/host/computer/catalog.js'
+import { createLeases } from '../src/features/computer/host/computer/leases.js'
+import { isProtectedApp } from '../src/features/computer/host/computer/index.js'
 
 const TEAM = {
   version: 1,
@@ -453,7 +453,7 @@ test('Windows Bots that can operate apps are told how input really lands', async
 })
 
 test('the helper is protected by its real bundle id', async () => {
-  const { isProtectedApp } = await import('../src/host/computer/index.js')
+  const { isProtectedApp } = await import('../src/features/computer/host/computer/index.js')
   assert.equal(isProtectedApp({ id: 'com.deepseek.harness.computer-use' }), true)
 })
 

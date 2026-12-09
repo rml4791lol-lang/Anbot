@@ -234,7 +234,7 @@ test('useEscape ignores IME composition Escape and respects active flag', async 
 })
 
 test('PendingComputerHandoff keeps footer inside section and opens details computer tab', async () => {
-  const code = await loadClientBundle("export { PendingComputerHandoff } from './src/client/computer.js'")
+  const code = await loadClientBundle("export { PendingComputerHandoff } from './src/features/computer/client/computer.js'")
   const fake = makeFakeReact()
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', code)(mod, mod.exports, () => fake.React)

@@ -5,13 +5,13 @@
 import { randomUUID } from 'node:crypto'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { dshVersion } from '../diagnostics.js'
-import { LEGACY_EXECUTABLES, LEGACY_NAME } from '../legacy.mjs'
+import { dshVersion } from '../../../../host/diagnostics.js'
+import { LEGACY_EXECUTABLES, LEGACY_NAME } from '../../../../host/legacy.mjs'
 import { classify, isComputerTool, levelAllows, LEVELS, DRIVER_GLOBAL, DRIVER_LISTINGS, DRIVER_REFUSED } from './catalog.js'
 import { createLeases } from './leases.js'
 import { prepareComputerHelper } from './mac-helper.js'
-import { REPLY_KIND, SOURCE_KIND } from '../constants.js'
-import { output } from '../tools.js'
+import { REPLY_KIND, SOURCE_KIND } from '../../../../host/constants.js'
+import { output } from '../../../../host/tools.js'
 
 const REGISTRY_PACKAGE = '@deepseek-ai/dsh-computer-use'
 const PROVIDER_PACKAGES = {

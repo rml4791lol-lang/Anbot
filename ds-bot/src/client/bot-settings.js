@@ -10,7 +10,7 @@ import { ExtraFolders, FolderMenu } from '../features/files/client/folder-menu.j
 import { BotSchedules } from '../features/schedules/client/schedules.js'
 import { BotCapabilitiesCard } from './capability-settings.js'
 import { BotWorkflowsCard } from '../features/workflow/client/workflow-settings.js'
-import { BotComputerCard } from './computer.js'
+import { BotComputerCard } from '../features/computer/client/computer.js'
 import { AvatarLibraryPanel, avatarImage } from '../features/avatars/client/avatar-library.js'
 import { PermissionPicker } from '../features/approvals/client/permission-picker.js'
 import { useMemoryCount } from '../features/memory/client/memory-panel.js'

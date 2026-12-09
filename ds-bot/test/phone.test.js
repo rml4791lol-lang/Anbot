@@ -168,7 +168,7 @@ test('remote state and live polls never disclose pairing offers, including attac
 
 test('the host enforces a default-deny browser allowlist across every channel route, and fails closed on unknown devices', async t => {
   const channelSrc = readFileSync(new URL('../src/host/channel.js', import.meta.url), 'utf8')
-  const computerSrc = readFileSync(new URL('../src/host/computer/index.js', import.meta.url), 'utf8')
+  const computerSrc = readFileSync(new URL('../src/features/computer/host/computer/index.js', import.meta.url), 'utf8')
   const gatedSrc = readFileSync(new URL('../../mobile/src/team/gated.ts', import.meta.url), 'utf8')
   const channelRoutes = new Set([...channelSrc.matchAll(/case\s+'([^']+)':/g)].map(match => match[1]))
   const computerRoutes = [...computerSrc.matchAll(/case\s+'([^']+)':/g)].map(match => `computer-${match[1]}`)

@@ -21,7 +21,7 @@ import { PermissionPicker, presetDanger, presetName } from '../../approvals/clie
 import { TaskBoard } from '../../tasks/client/task-board.js'
 import { DetailsTaskList, isActiveTask, tasksForChat } from '../../tasks/client/bot-tasks.js'
 import { BotConnectors } from '../../connectors/client/connectors.js'
-import { ComputerView } from '../../../client/computer.js'
+import { ComputerView } from '../../computer/client/computer.js'
 import { BotXRay } from './bot-xray.js'
 import { BotSpecEditor } from './bot-spec-editor.js'
 import { BotContractEditor } from './bot-contract-editor.js'
