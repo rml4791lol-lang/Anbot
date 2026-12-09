@@ -79,6 +79,7 @@ import { noteClientError, quietly } from './diagnostics.js'
 import { steerQueued } from './enter-steer.js'
 import { installCommandActions } from './command-actions.js'
 import { RIGHTBAR_ATTRIBUTES, columnOpened, createSwitchWindow, drawerOpened, rightColumnOpen } from './right-panel.js'
+import { armClosablePanels, closeReviewTab, reviewTabId } from './closable-panels.js'
 import { ErrorToast, FEEDBACK_CSS } from './feedback.js'
 import { ABOUT_CSS } from './about.js'
 import { MEMBER_CSS, MemberDock } from './member-status.js'
@@ -1489,6 +1490,42 @@ export function apply(ctx) {
     })
     return () => { observer.disconnect(); offMounted(); offUi() }
   }, 'ds-bot: one right panel')
+
+  // The diff review and the task list are DSH's. Their close either sits in the
+  // caption drag band or on a float that inherits pointer-events:none, so a
+  // click never lands. Arm a close the user can reach, and close the review
+  // through the column's own service.
+  ctx.effect(() => {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function' || document.documentElement === null) return undefined
+    const closeReview = () => {
+      const sidebar = ctx.get('sidebarRight')
+      try {
+        closeReviewTab(sidebar, reviewTabId(document))
+      } catch (error) {
+        actions.reportError(error, 'right-sidebar')
+      }
+    }
+    let frame = 0
+    let timer = 0
+    const run = () => armClosablePanels(document, {
+      closeReview,
+      labels: { review: t('Close the review'), todo: t('Close task list'), panel: t('Close panel') },
+    })
+    const schedule = () => {
+      if (frame !== 0 || timer !== 0) return
+      if (typeof requestAnimationFrame === 'function') frame = requestAnimationFrame(() => { frame = 0; run() })
+      else timer = setTimeout(() => { timer = 0; run() }, 0)
+    }
+    run()
+    if (typeof MutationObserver !== 'function') return undefined
+    const observer = new MutationObserver(schedule)
+    observer.observe(document.documentElement, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      if (frame !== 0 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
+      if (timer !== 0) clearTimeout(timer)
+    }
+  }, 'ds-bot: closable panels')
 
   // A Bot surface owns the cells it shadows. It starts far below the -10 that plugins
   // commonly use and goes below whatever already holds the cell, so a plugin that

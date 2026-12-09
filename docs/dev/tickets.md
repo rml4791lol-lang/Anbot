@@ -12,7 +12,8 @@ cd ds-bot
 DSH_HARNESS="$PWD/dev/harness" node --import ./test/harness-resolve.mjs \
   --import ./test/drain.mjs --test --test-timeout=120000 \
   test/ticket-fields.test.js test/work-report.test.js test/ticket-report-host.test.js \
-  test/trusted-folders.test.js test/professional-no-user.test.js
+  test/trusted-folders.test.js test/professional-no-user.test.js \
+  test/lead-execution.test.js
 ```
 
 The whole suite and the smoke bench also cover this: `lead step 3: assigns the task
@@ -100,6 +101,19 @@ reaches the roster later without the user stays untrusted.
 folder or extra folder (or the group's folder) is not trusted. It names the folder
 and asks the Bot to have the user approve it. The gate does not block ordinary file
 reads; that is the file policy's job.
+
+## A Main Bot does not do the work
+
+Anbot and every other Main Bot talk with the user, split the work, `delegate_work`
+it to a professional Bot, and accept the result. They do not execute it. The host
+holds that line in `ds-bot/src/host/lead-execution.js`: the model is offered only
+coordination tools, and the guard refuses any other call, including on a background
+task or an older part. A professional Bot keeps the shell, files, browser and its
+own background tasks, and still cannot talk to the user.
+
+A local-agent CLI keeps tools of its own. A Main Bot's Claude process is not
+pre-approved for the read-only shell, and a CLI action that asks permission is
+refused. A CLI read that never asks is still that CLI's own tool.
 
 ## A professional Bot never talks with the user
 

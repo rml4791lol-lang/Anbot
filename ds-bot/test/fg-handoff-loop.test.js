@@ -26,10 +26,11 @@ async function createRealLoopRig(t, { prefs = {}, failForkAndCreate = false, hol
   mkdirSync(workDir, { recursive: true })
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
-    mainBotIds: ['a'],
+    mainBotIds: ['lead'],
     workspaceId: 'w1',
     bots: {
-      a: { id: 'a', name: 'Chief', role: 'Boss', sessionId: 'dm-a', createdAt: 1 },
+      lead: { id: 'lead', name: 'Lead', role: 'Lead', sessionId: 'dm-lead', createdAt: 1 },
+      a: { id: 'a', name: 'Writer', role: 'Write', sessionId: 'dm-a', createdAt: 2, managers: ['lead'] },
     },
     rooms: {},
     agents: {},

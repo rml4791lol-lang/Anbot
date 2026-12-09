@@ -1347,7 +1347,22 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
 // its sub-calls, so a call draws by its own name wherever it sits in the tree. A workflow
 // start draws only while it waits for the user's word, or when it was refused.
 const isComputerCall = name => name === 'cua' || name?.startsWith('cua_driver_native__') === true
-const DRAWN = new Set(['message_bot', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'update_bot', 'group_relay', 'create_group', 'update_group', 'delete_group', 'post_to_group', 'ask_user', 'request_secret', 'request_connector', 'mail_send', 'ask_user_question', 'show_view', 'browser_handoff', 'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow', 'workflow_run'])
+const DRAWN = new Set(['message_bot', 'delegate_work', 'task_start', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'update_bot', 'group_relay', 'create_group', 'update_group', 'delete_group', 'post_to_group', 'ask_user', 'request_secret', 'request_connector', 'mail_send', 'ask_user_question', 'show_view', 'browser_handoff', 'read_group_chat', 'bot_remember', 'bot_forget', 'remember', 'forget', 'workflow', 'workflow_run'])
+
+// The host's task_start result names the work and its id. A chip is that
+// work, opened in the task reader; anything else (a refusal, a running call)
+// draws nothing.
+export function taskChipOf(text) {
+  const match = /^(?:Started|Queued|Reusing existing) background task "([^"]*)" \(([^)]+)\)/.exec(String(text ?? '').trim())
+  if (!match || match[1] === '') return null
+  return { title: match[1], id: match[2] }
+}
+
+function WorkChip({ title, label, onOpen }) {
+  return h('button', { type: 'button', className: 'bt-work-chip', onClick: () => onOpen?.() },
+    h('span', { className: 'bt-work-chip-title' }, title),
+    h('span', { className: 'bt-work-chip-state' }, label))
+}
 // Calls whose card a dock above the composer carries when the call is not drawn.
 const CARDS = new Set(['ask_user', 'request_secret', 'request_connector', 'mail_send', 'show_view', 'browser_handoff', 'computer_handoff'])
 
@@ -1437,7 +1452,23 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
       if (done && call.isError) return h('div', { className: 'bt-event' }, t("Couldn't delegate to {name}", { name: target.name }))
       const result = done ? contentText(call.content) : ''
       const paused = /^Paused work\b/.test(result)
-      return h(EventLine, { prefix: paused ? t('Paused delegation to') : t('Delegated to'), bots: [target], onOpen: bot => bot.id && actions.openExchange(self?.id ?? sessionId, bot.id), whole: true })
+      const open = bot => bot.id && actions.openExchange(self?.id ?? sessionId, bot.id)
+      const line = h(EventLine, { prefix: paused ? t('Paused delegation to') : t('Delegated to'), bots: [target], onOpen: open, whole: true })
+      const goal = typeof arg('goal') === 'string' ? arg('goal').trim() : ''
+      if (!done || paused || goal === '') return line
+      return h(Fragment, null, line, h('div', { className: 'bt-event' }, h(WorkChip, {
+        title: goal, label: t('Just created'), onOpen: () => open(target),
+      })))
+    }
+    case 'task_start': {
+      if (!done || call.isError) return h(CellEmpty)
+      const chip = taskChipOf(contentText(call.content))
+      if (chip === null) return h(CellEmpty)
+      return h('div', { className: 'bt-event' }, h(WorkChip, {
+        title: chip.title,
+        label: t('Just created'),
+        onOpen: () => actions.openTask?.(sessionId, self?.id ?? sessionId, chip.id),
+      }))
     }
     case 'note_bot': {
       const target = findBot(arg('to')) ?? { name: arg('to') ?? '…', color: 'gray' }

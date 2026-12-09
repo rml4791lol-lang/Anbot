@@ -54,6 +54,14 @@ export const readOnlyTools = (dirs = GATE_SCRIPT_DIRS) => [
   ...gateScriptTools(dirs),
 ]
 
+// What Claude may run without asking. A Main Bot coordinates, so its process is
+// not pre-approved for the read-only shell; a tool that still asks is refused
+// by the adapter. A professional Bot keeps the checkers.
+export const claudeAllowedTools = ({ mcp, coordinationOnly } = {}) => [
+  ...(mcp === undefined ? [] : ['mcp__dsbot']),
+  ...(coordinationOnly === true ? [] : readOnlyTools()),
+]
+
 // A refusal must come back as a deny the CLI can parse. `{ behavior: 'deny' }`
 // alone is rejected as an invalid permission result, and the turn hangs.
 const DENY_MESSAGE = 'The user denied this action.'
@@ -84,14 +92,14 @@ export class ClaudeEngine {
   }
 
   // A live process holds its own event queue; the adapter drains it.
-  open(dshSessionId, { cwd, resumeId, system, mode, mcp, model, effort }) {
+  open(dshSessionId, { cwd, resumeId, system, mode, mcp, model, effort, coordinationOnly }) {
     let session = this.sessions.get(dshSessionId)
     if (session !== undefined && session.dead) session = undefined
     if (session === undefined) {
       session = new ClaudeSession(this, dshSessionId)
       this.sessions.set(dshSessionId, session)
     }
-    return session.start({ cwd, resumeId, system, mode, mcp, model, effort })
+    return session.start({ cwd, resumeId, system, mode, mcp, model, effort, coordinationOnly })
   }
 
   prompt(session, blocks, { signal } = {}) {
@@ -157,7 +165,7 @@ class ClaudeSession {
     try { this.child.stdin.write(`${JSON.stringify(message)}\n`); return true } catch { this.dead = true; return false }
   }
 
-  async start({ cwd, resumeId, system, mode, mcp, model, effort }) {
+  async start({ cwd, resumeId, system, mode, mcp, model, effort, coordinationOnly }) {
     if (this.child !== undefined) return this
     const bin = findEngineExecutable(this.engine.engine, name => this.engine.findExecutable(name))
     if (bin === undefined) throw Object.assign(new Error(missingExecutableMessage(this.engine.engine.name, this.engine.engine)), { code: 'NO_ADAPTER' })
@@ -185,9 +193,11 @@ class ClaudeSession {
     // Bot's turns: without it every Bot silently gains the machine owner's tools.
     if (this.engine.engine.isolateMcp === true) args.push('--strict-mcp-config')
     // DS Bot's own team tools need no approval, as for a model-backed Bot:
-    // toolsFor() already narrowed what this Bot may call. The read-only checkers
-    // are admitted the same way, so a review never waits on a card.
-    args.push('--allowedTools', ...(mcp === undefined ? [] : ['mcp__dsbot']), ...readOnlyTools())
+    // toolsFor() already narrowed what this Bot may call. A professional Bot is
+    // also pre-approved for the read-only checkers, so a review never waits on
+    // those. A Main Bot is not: coordinationOnly leaves the shell out.
+    const allowed = claudeAllowedTools({ mcp, coordinationOnly })
+    if (allowed.length > 0) args.push('--allowedTools', ...allowed)
     this.resumeId = resumeId
     cwd = resolve(cwd ?? process.cwd())
     // A resumed conversation may restore a shell directory we cannot observe.

@@ -479,6 +479,16 @@ html[data-windows-titlebar]:not([data-fullscreen]) :is(.bt-pane,.bt-panel)::befo
 html[data-platform=darwin] .bt-browser-layer{-webkit-app-region:initial}
 html[data-platform=darwin] .bt-panel>[data-window-drag],html[data-platform=darwin] .bt-panel>.bt-panel-view>[data-window-drag]{-webkit-app-region:drag}
 html[data-platform=darwin] .bt-panel [data-window-drag] :is(a,button,input,textarea,select,[role=button],[role=tab],[role=menuitem],[role=menu],[contenteditable=true]){-webkit-app-region:no-drag}
+/* DSH's right column is position:absolute at the top of the window and sets
+   pointer-events:none so a hidden dock does not catch clicks. A float inherits
+   that, so a card over the review can be seen and not clicked, and the tab
+   strip sits in the caption drag band. Drop the panel below the caption and
+   let its own controls take the click. */
+html:not([data-fullscreen]) [data-sidebar-right-panel]{box-sizing:border-box;padding-top:var(--dsh-frame-top-clearance,var(--dsh-windows-titlebar-height,0px))}
+[data-dockkit-host],[data-dockkit-float],[data-testid=todo-panel]{pointer-events:auto}
+[data-sidebar-right-panel] :is(button,[role=tab]),[data-dockkit-float] :is(button,[role=tab]),[data-sidebar-right-toggle],[data-testid=todo-panel] :is(button,.bt-panel-x){-webkit-app-region:no-drag;pointer-events:auto}
+.bt-panel-x{display:flex;align-items:center;justify-content:center;width:28px;height:28px;margin:4px 4px 0 auto;padding:0;border:0;border-radius:8px;background:var(--bt-hover);color:var(--bt-ink);font:inherit;font-size:16px;line-height:1;cursor:pointer;-webkit-app-region:no-drag;pointer-events:auto}
+.bt-panel-x:hover{background:var(--bt-active)}
 .bt-pane{position:fixed;top:var(--dsh-frame-chrome-top,0px);right:0;bottom:0;z-index:45;pointer-events:auto;background:var(--bt-main);color:var(--bt-ink);display:flex;font-family:var(--bt-font)}
 .bt-dialog{flex:1;display:flex;flex-direction:column;min-width:0}
 .bt-dialog .bt-head{height:62px}
@@ -1624,6 +1634,10 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 .bt-think-text[data-fade=bottom]{mask-image:linear-gradient(to top,transparent,#000 18px)}
 .bt-think-text[data-fade=both]{mask-image:linear-gradient(to bottom,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
 .bt-event{display:flex;justify-content:center;align-items:center;gap:2px;min-height:24px;margin:2px 0;font-size:12px;line-height:16px;color:var(--bt-ink-2);flex-wrap:wrap}
+.bt-work-chip{display:inline-flex;align-items:center;gap:8px;max-width:min(100%,360px);height:28px;padding:0 10px 0 12px;border:0;border-radius:999px;background:var(--bt-tag-bg);color:var(--bt-ink);font:inherit;font-size:12px;line-height:16px;cursor:pointer}
+.bt-work-chip:hover{background:var(--bt-hover)}
+.bt-work-chip-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-work-chip-state{flex:none;color:var(--bt-ink-3)}
 /* Bot-to-Bot traffic is context, not conversation. It stays one quiet disclosure row
    so the user can open the exchange without letting the exchange lead the transcript. */
 .bt-event.bt-event-quiet{display:block;justify-content:flex-start;margin:1px 0 3px;color:var(--bt-ink-3);font-size:11px;line-height:16px}

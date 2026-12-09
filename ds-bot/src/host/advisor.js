@@ -384,12 +384,28 @@ export function install(rt) {
         rt.warn?.('ds-bot: the advisor could not stop the turn: %s', error?.message ?? error)
       }
     }
+    // `send` hands the notes to the model. The chat hides that card only after the
+    // hand-off succeeds; a failed one stays, so the user can still adopt the notes.
+    // `show` and `block` never set `delivered`: the card is how the user sees them.
+    opinion.delivery = config.delivery
+    if (config.delivery === 'send' && live !== undefined) {
+      try {
+        if (active) live.inject(noteMessage(opinion))
+        else live.followup(noteMessage(opinion))
+        opinion.delivered = true
+      } catch (error) {
+        opinion.delivered = false
+        rt.warn?.('ds-bot: the advisor notes could not reach the model: %s', error?.message ?? error)
+      }
+    }
     const index = opinions()
     // The index is what the cards and the star map read: keep the same fields the
     // session record carries, so a card needs no second read of the log. The stop must
     // be set before this entry is built, or no card ever learns the turn stopped.
     index[opinion.id] = {
       id: opinion.id, botId: bot.id, sessionId, at, trigger, advisor: opinion.advisor, items: opinion.items,
+      delivery: opinion.delivery,
+      ...(opinion.delivered === undefined ? {} : { delivered: opinion.delivered }),
       ...(lookedTurn === undefined ? {} : { turn: lookedTurn }),
       ...(opinion.stopped ? { stopped: true } : {}),
       ...(opinion.unreadable ? { unreadable: true } : {}),
@@ -398,14 +414,6 @@ export function install(rt) {
     keepBounded(index)
     await save()
     record(session ?? live?.session, ADVISOR_OPINION_RECORD, { kind: 'advisor-opinion', ...opinion })
-    if (config.delivery === 'send' && live !== undefined) {
-      try {
-        if (active) live.inject(noteMessage(opinion))
-        else live.followup(noteMessage(opinion))
-      } catch (error) {
-        rt.warn?.('ds-bot: the advisor notes could not reach the model: %s', error?.message ?? error)
-      }
-    }
     return { reviewed: true, opinion, usage: usageView(bot, at) }
   }
 

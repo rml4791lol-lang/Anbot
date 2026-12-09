@@ -725,6 +725,9 @@ export class LocalAgentAdapter extends LlmAdapter {
         mode,
         preset,
         review: this.deps.reviewFor?.(sessionId) === true,
+        // A Main Bot's CLI is not pre-approved for a shell. Claude reads this;
+        // Codex and ACP ignore the extra field.
+        coordinationOnly: mainCoordinatesOnly(this.deps, sessionId),
         model: options.model,
         defaultEffort: live.defaultEffort,
         // Claude takes the level when its process starts; without this the level
@@ -1114,6 +1117,12 @@ export class LocalAgentAdapter extends LlmAdapter {
           return
         }
         case 'permission': {
+          // A CLI tool that asks to run is the work. Team tools arrive as calls,
+          // not as this prompt, so a Main Bot's permission is a refusal.
+          if (mainCoordinatesOnly(this.deps, live.sessionId)) {
+            event.reply(optionOf(event.options, 'reject') ?? null)
+            break
+          }
           // The preset answers what it already decides, also on an agent with no
           // matching mode of its own: full access allows, read-only refuses a change.
           const preset = this.deps.presetFor(live.sessionId)
@@ -1256,6 +1265,7 @@ export class LocalAgentAdapter extends LlmAdapter {
       resumeOnly: priorCliId !== undefined,
       mode: cliMode(live.spec.kind, live.preset),
       preset: live.preset,
+      coordinationOnly: mainCoordinatesOnly(this.deps, sessionId),
       model: live.model,
       defaultEffort: live.record === undefined || live.record.model === live.model ? live.defaultEffort : undefined,
       effort: live.effort,
@@ -1453,6 +1463,17 @@ function pickAllowOption(options, result) {
 // A one-time allow leaves the agent's own saved rules as they were.
 const optionOf = (options, kind) => ((options ?? []).find(entry => entry.kind === `${kind}_once`)
   ?? (options ?? []).find(entry => (entry.kind ?? '').startsWith(kind)))?.optionId
+
+// A Main Bot's own Session. A throw while resolving the Bot leaves the CLI as it
+// was: this must not take a professional Bot's shell away.
+export function mainCoordinatesOnly(deps, sessionId) {
+  try {
+    const botId = deps?.rt?.selfOf?.(sessionId)
+    return deps?.rt?.isMain?.(botId) === true
+  } catch {
+    return false
+  }
+}
 
 // What the preset answers without asking: an option id, null to refuse, or
 // undefined to ask the user.

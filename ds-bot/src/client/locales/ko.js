@@ -3589,6 +3589,12 @@ export const KO = {
   'The memory library could not be read': '기억 라이브러리를 읽을 수 없습니다',
   'All Bots and group chats': '모든 Bot과 그룹 채팅',
   'Open memory library': '기억 라이브러리 열기',
+  'Just created': '방금 만들었습니다',
+  'My matters': '내 일',
+  'Nothing is running right now.': '지금 진행 중인 일이 없습니다.',
+  'Modules': '모듈',
+  'Close task list': '작업 목록 닫기',
+  'Close the review': '검토 닫기',
 
   'Advisor': '어드바이저',
   'Another model or Bot looks at its work and leaves up to five notes.': '다른 모델이나 Bot이 그 작업을 보고 최대 5개의 조언을 남깁니다.',

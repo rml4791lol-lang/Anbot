@@ -20,6 +20,7 @@ import { mentionSpans } from '../shared/mentions.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { plainToolSchema } from './tool-schema.js'
 import { PROFESSIONAL_ASK_REFUSAL, PROFESSIONAL_VIEW_REFUSAL, deliverToUserRefusal } from './professional-bot.js'
+import { install as installLeadExecution, leadExecutionRefusal, leadMayCall } from './lead-execution.js'
 import { viewCardText } from './parts.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
 import { BUILTIN_PACKS, install as installBuiltinPacks } from './builtin-packs.js'
@@ -2738,7 +2739,7 @@ export function install(rt) {
   // the guard refuses the question and delegation tools in any Bot Session, and a
   // goal made there is blocked.
   ctx.tools.guard((exec) => {
-    if (!rt.isBotSession(exec.agent?.id)) return undefined
+    if (!rt.isBotSession(exec.agent?.id)) return leadExecutionRefusal(rt, exec.agent?.id, exec.name)
     const botId = rt.selfOf(exec.agent?.id)
     if (exec.name === 'advisor_adopt' && !rt.advisorAdvised?.(botId)) return 'No advisor is set for this Bot, so there is no opinion to adopt.'
     // A professional Bot has no tool that asks the user, so the hint at ask_user is not for it.
@@ -2759,8 +2760,12 @@ export function install(rt) {
     if (SCHEDULE_TARGET_TOOLS.includes(exec.name) && target !== undefined && target !== 'this_session') return SCHEDULE_TARGET_REFUSAL
     if (exec.name === 'workflow' && hiddenSessionTools(exec.agent.id).has('workflow')) return WORKFLOW_IN_GROUP
     if ((exec.name === 'workflow_run' || exec.name === 'workflow_list' || ENGINE_TOOLS.includes(exec.name)) && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
-    return DELEGATION_TOOLS.includes(exec.name) ? DELEGATION_REFUSAL : undefined
+    if (DELEGATION_TOOLS.includes(exec.name)) return DELEGATION_REFUSAL
+    // After the refusals above. A Main Bot's own chat, task, or older part still
+    // cannot run a tool that does the work.
+    return leadExecutionRefusal(rt, exec.agent?.id, exec.name)
   })
+  installLeadExecution(rt)
   // Creation waits for this listener, so the Agent's first step already lacks the tool.
   ctx.on('agent/created', async ({ agent }) => {
     try {
@@ -2780,11 +2785,15 @@ export function install(rt) {
   // restrict still masks what it can, so lookup and execution stay aligned, and the
   // guard refuses calls.
   const filterAssembled = (id, assembled) => {
-    if (!rt.isBotSession(id) || assembled === undefined || assembled === null) return assembled
-    const hidden = new Set([...HIDDEN_TOOLS, ...hiddenSessionTools(id)])
-    const dropTool = tool => hidden.has(tool?.name)
+    if (assembled === undefined || assembled === null) return assembled
+    // A Main Bot's older part is not a live Bot Session, and it still must not
+    // be taught the tools that do the work.
+    const lead = rt.isMain?.(rt.selfOf(id)) === true
+    if (!rt.isBotSession(id) && !lead) return assembled
+    const hidden = new Set([...HIDDEN_TOOLS, ...(rt.isBotSession(id) ? hiddenSessionTools(id) : [])])
+    const dropTool = tool => hidden.has(tool?.name) || (lead && !leadMayCall(tool?.name))
     const dropSection = section => HIDDEN_SECTIONS.has(section?.name)
-      || (typeof section?.name === 'string' && section.name.startsWith('tool:') && hidden.has(section.name.slice(5)))
+      || (typeof section?.name === 'string' && section.name.startsWith('tool:') && (hidden.has(section.name.slice(5)) || (lead && !leadMayCall(section.name.slice(5)))))
     const filterTools = Array.isArray(assembled.tools) && assembled.tools.some(dropTool)
     const filterSections = Array.isArray(assembled.sections) && assembled.sections.some(dropSection)
     if (!filterTools && !filterSections) return assembled

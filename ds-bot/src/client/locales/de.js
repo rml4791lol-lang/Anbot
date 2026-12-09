@@ -3589,6 +3589,12 @@ export const DE = {
   'The memory library could not be read': 'Die Gedächtnisbibliothek konnte nicht gelesen werden',
   'All Bots and group chats': 'Alle Bots und Gruppenchats',
   'Open memory library': 'Gedächtnisbibliothek öffnen',
+  'Just created': 'Gerade erstellt',
+  'My matters': 'Meine Angelegenheiten',
+  'Nothing is running right now.': 'Gerade läuft nichts.',
+  'Modules': 'Module',
+  'Close task list': 'Aufgabenliste schließen',
+  'Close the review': 'Überprüfung schließen',
 
   'Advisor': 'Berater',
   'Another model or Bot looks at its work and leaves up to five notes.': 'Ein anderes Modell oder ein Bot sieht sich die Arbeit an und hinterlässt bis zu fünf Hinweise.',

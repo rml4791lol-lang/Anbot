@@ -1533,6 +1533,13 @@ test('createRuntime with pre-existing live agent: steerShellExecute defers until
   t.after(() => removeHome(home))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     ...TEAM,
+    // The shell has to run for the redaction to be visible. A Main Bot is
+    // refused the shell, so this Bot is a professional one.
+    mainBotIds: ['lead'],
+    bots: {
+      lead: { id: 'lead', name: 'Lead', role: 'Lead', sessionId: 'dm-lead', createdAt: 1 },
+      a: { ...TEAM.bots.a, name: 'Writer', role: 'Write', managers: ['lead'] },
+    },
     prefs: { backgroundAfterSec: 0.05 },
   }))
 

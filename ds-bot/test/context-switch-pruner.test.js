@@ -175,11 +175,14 @@ async function bootRealDshBot(t, {
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     workspaceId: 'ws-1',
-    mainBotIds: ['m1'],
+    mainBotIds: ['lead'],
     revision: 1,
     // The reader would spend a model call before each user turn; this test checks compaction.
     intent: { on: false },
-    bots: { m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief', instructions: '', createdAt: 1, model: 'mock/m' } },
+    bots: {
+      lead: { id: 'lead', sessionId: 'lead', name: 'Lead', role: 'Lead', instructions: '', createdAt: 1 },
+      m1: { id: 'm1', sessionId: 'm1', name: 'Writer', role: 'Write', instructions: '', createdAt: 2, model: 'mock/m', managers: ['lead'] },
+    },
     rooms: {},
     exchanges: [],
     exchangeTurns: {},

@@ -741,9 +741,12 @@ test("a Bot's own Session the creation path missed gets the whole scope at the a
   await host.call('state', {})
   const agent = host.agentOf('a')
   const assembled = await assemble(host, agent, { tools: [{ name: 'read' }], sections: [] })
-  const expected = [...TEAM_TOOLS].filter(name => !['read_browser', 'read_document', 'group_relay', 'lead_goal', 'advisor_adopt', ...CATALOG_PACK_TOOLS, ...ENGINE_TOOLS].includes(name)).sort()
-  assert.deepEqual(scopedNames(host, 'a').sort(), expected)
-  assert.deepEqual(assembled.tools.map(tool => tool.name).sort(), ['read', ...expected].sort())
+  const registered = [...TEAM_TOOLS].filter(name => !['read_browser', 'read_document', 'group_relay', 'lead_goal', 'advisor_adopt', ...CATALOG_PACK_TOOLS, ...ENGINE_TOOLS].includes(name)).sort()
+  assert.deepEqual(scopedNames(host, 'a').sort(), registered)
+  // A Main Bot is not offered the tools that do the work. They stay registered
+  // so a professional Bot's Session can use them; the guard refuses them here.
+  const offered = registered.filter(name => !['task_start', 'task_send', 'workflow_run'].includes(name))
+  assert.deepEqual(assembled.tools.map(tool => tool.name).sort(), offered)
   // The hidden DSH tools are masked and filtered as on the creation path: none
   // of their names joined the list the assemble added.
   assert.ok(denied(host, 'a'), 'the blocking question tool is denied')
@@ -756,7 +759,9 @@ test('the assemble registers nothing twice in an already scoped Session', async 
   await host.call('state', {})
   await host.agentCreated('a')
   const before = host.scoped.length
-  const assembly = { tools: [{ name: 'read' }], sections: [] }
+  // list_bots is coordination, so a Main Bot's assemble has nothing to drop and
+  // returns the same object. A file read would be dropped; that is the other test.
+  const assembly = { tools: [{ name: 'list_bots' }], sections: [] }
   assert.equal(await assemble(host, host.agentOf('a'), assembly), assembly)
   assert.equal(host.scoped.length, before)
 })

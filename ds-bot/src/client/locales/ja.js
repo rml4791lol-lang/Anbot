@@ -3560,6 +3560,12 @@ export const JA = {
   'The memory library could not be read': '記憶ライブラリを読み出せませんでした',
   'All Bots and group chats': 'すべての Bot とグループチャット',
   'Open memory library': '記憶ライブラリを開く',
+  'Just created': '作成済み',
+  'My matters': '自分の用事',
+  'Nothing is running right now.': 'いま動いているものはありません。',
+  'Modules': 'モジュール',
+  'Close task list': 'タスク一覧を閉じる',
+  'Close the review': 'レビューを閉じる',
 
   'Advisor': 'アドバイザー',
   'Another model or Bot looks at its work and leaves up to five notes.': '別のモデルまたは Bot がその作業を見て、最大 5 件の指摘を残します。',

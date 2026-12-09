@@ -12,6 +12,7 @@ import { BotMark } from './mark.js'
 import { CheckIcon, EyeIcon } from './icons.js'
 import { clock } from '../shared/star-model.js'
 import { LEVEL_LABELS, TRIGGER_LOOKED, targetName } from './advisor.js'
+import { opinionInChat } from './advisor-visibility.js'
 
 const num = value => (typeof value === 'number' && Number.isFinite(value) ? value : 0)
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -97,7 +98,8 @@ export function AdvisorTurnTail({ turn: location, sessionId, useRoster, actions 
   const roster = useRoster(value => value)
   const list = useMemo(() => Object.values(isRecord(opinions) ? opinions : {})
     .filter(opinion => opinion?.sessionId === sessionId && opinion.turn === location?.turn)
-    .sort((a, b) => num(a.at) - num(b.at)), [opinions, sessionId, location?.turn])
+    .filter(opinion => opinionInChat(opinion, roster?.byId?.[sessionId]))
+    .sort((a, b) => num(a.at) - num(b.at)), [opinions, roster, sessionId, location?.turn])
   // A look on an open turn belongs to the dock above the composer; the tail waits until
   // the turn closes, so the same opinion is never drawn in both places.
   const facts = useTurnFacts(sessionId, actions, list.length > 0)
@@ -114,7 +116,8 @@ export function AdvisorDock({ sessionId, useRoster, actions }) {
     .filter(opinion => opinion?.sessionId === sessionId)
     .sort((a, b) => num(a.at) - num(b.at)), [opinions, sessionId])
   const facts = useTurnFacts(sessionId, actions, list.length > 0)
-  const docked = list.filter(opinion => {
+  const bot = roster?.byId?.[sessionId]
+  const docked = list.filter(opinion => opinionInChat(opinion, bot)).filter(opinion => {
     if (!Number.isFinite(opinion.turn)) return true
     return closedTurn(facts?.turns, opinion.turn) === undefined
   })

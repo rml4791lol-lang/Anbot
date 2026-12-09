@@ -442,6 +442,9 @@ test('show only records; send hands the notes to a running turn or to an idle Bo
   assert.equal(writer.calls.injected[0].source.kind, ADVISOR_SOURCE_KIND)
   assert.equal(writer.calls.injected[0].source.opinionId, sent.opinion.id)
   assert.match(writer.calls.injected[0].content[0].text, /The parser change has no new test/)
+  assert.equal(sent.opinion.delivered, true, 'a hand-off that reached the model is marked delivered')
+  assert.equal(env.rt.advisorView().opinions[sent.opinion.id].delivered, true)
+  assert.equal(env.rt.advisorView().opinions[sent.opinion.id].delivery, 'send')
   writer.status = 'idle'
   await env.rt.advisorReview({ botId: 'p1', sessionId: 'p1', trigger: 'manual' })
   assert.equal(writer.calls.followed.length, 1, 'an idle Bot gets the notes as its next turn')
@@ -463,6 +466,19 @@ test('show only records; send hands the notes to a running turn or to an idle Bo
   assert.equal(writer.calls.cancelled.length, 1)
   assert.equal(writer.calls.cancelled[0].options.keepInbox, true)
   assert.match(writer.calls.cancelled[0].cause.reason, /advisor-block/)
+  assert.equal(blocked.delivered, undefined, 'a block does not hand the notes over, so the card stays')
+})
+
+test('a send that does not reach the model stays for the user to adopt', async (t) => {
+  const env = await setup(t)
+  await env.configure({ delivery: 'send' })
+  const writer = env.agents.get('p1')
+  writer.status = 'running'
+  writer.inject = () => { throw new Error('inject failed') }
+  const sent = await env.rt.advisorReview({ botId: 'p1', sessionId: 'p1', trigger: 'manual' })
+  assert.equal(sent.opinion.delivered, false)
+  assert.equal(env.rt.advisorView().opinions[sent.opinion.id].delivered, false)
+  assert.equal(env.rt.advisorView().opinions[sent.opinion.id].delivery, 'send')
 })
 
 test('with show the end of a turn is not held up for the advisor', async (t) => {

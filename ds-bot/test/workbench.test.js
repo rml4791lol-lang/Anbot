@@ -223,10 +223,27 @@ test('the workbench and module panels fetch, refresh on toggle, and unmount with
       require: name => (name === 'react' ? React : name === 'react-dom/client' ? { createRoot } : ReactDOM),
     })
     const { WorkbenchPanel: Panel, ModulePanel: Module } = panelModule.exports
-    const roster = { ready: true }
+    const opened = []
+    const roster = {
+      ready: true,
+      mainBotId: 'bunny',
+      bots: [
+        {
+          id: 'bunny', name: 'Bunny', sessionId: 'bunny', tasks: [
+            { id: 't1', title: 'Build check', status: 'running', sessionId: 'task-1', workDir: '/work/anbot', startedAt: 10, summary: 'Checking the build' },
+            { id: 't2', title: 'Read the code', status: 'running', sessionId: 'task-2', workDir: '/work/anbot', startedAt: 20 },
+          ],
+        },
+        {
+          id: 'writer', name: 'Writer', sessionId: 'writer', tasks: [
+            { id: 't3', title: 'Draft the note', status: 'completed', sessionId: 'task-3', workDir: '/work/notes', startedAt: 5 },
+          ],
+        },
+      ],
+    }
     const useRoster = pick => pick(roster)
 
-    // WorkbenchPanel: the list arrives, the toggle answers a new list, Open leaves the page.
+    // WorkbenchPanel: matters is the first screen. Modules stay one step in.
     let modules = [
       { id: 'sites', plugin: 'builtin:sites', on: false, bots: [], line: null },
       { id: 'home', plugin: null, on: false, bots: [], line: null },
@@ -239,6 +256,8 @@ test('the workbench and module panels fetch, refresh on toggle, and unmount with
         return modules
       },
       selectPanel: id => calls.push(['panel', id]),
+      openSession: id => opened.push(['session', id]),
+      openTask: (...args) => opened.push(['task', ...args]),
       reportError: () => {},
     }
     const container = dom.window.document.createElement('div')
@@ -248,6 +267,16 @@ test('the workbench and module panels fetch, refresh on toggle, and unmount with
       root.render(React.createElement(Panel, { useRoster, actions }))
       await Promise.resolve()
     })
+    assert.match(container.textContent, /My matters/)
+    assert.match(container.textContent, /2 in progress/)
+    assert.equal(container.querySelector('.bt-wb-card'), null)
+    assert.deepEqual([...container.querySelectorAll('.bt-matters-group h2')].map(node => node.textContent), ['anbot', 'notes'])
+    const matterRows = [...container.querySelectorAll('.bt-matters-row')]
+    assert.deepEqual(matterRows.map(row => row.querySelector('.bt-matters-title').textContent), ['Read the code', 'Build check', 'Draft the note'])
+    assert.match(matterRows[1].textContent, /Checking the build/)
+    await React.act(async () => { matterRows[0].click() })
+    assert.deepEqual(opened, [['session', 'bunny'], ['task', 'bunny', 'bunny', 't2']])
+    await React.act(async () => { container.querySelector('.bt-matters-modules').click() })
     const siteCard = () => [...container.querySelectorAll('.bt-wb-card')].find(card => card.querySelector('h2')?.textContent === 'Sites')
     assert.ok(siteCard())
     await React.act(async () => { siteCard().querySelector('.bt-send').click(); await Promise.resolve() })

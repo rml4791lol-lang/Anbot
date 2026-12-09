@@ -40,7 +40,7 @@ const SECTION_TITLES = [
 ]
 
 // 30 team rules and 15 Main Bot rules; a rendered prompt repeats no rule.
-const RULE_COUNTS = { main: 46, worker: 30 }
+const RULE_COUNTS = { main: 47, worker: 30 }
 
 test('Bots get the eight rule sections in order, with every rule exactly once', (t) => {
   const { ctx, prompt } = start()
@@ -180,8 +180,8 @@ test('the group relay and non-Bot sessions do not get progress instructions', (t
 test('only Main Bot gets the ds-bot-maintenance and ds-bot-plugin-dev rules while worker and group-worker stay unchanged', (t) => {
   const { ctx, prompt } = start()
   t.after(() => ctx.dispose())
-  const maintenanceRule = '- When the user asks to inspect, diagnose, update, back up, migrate, or repair DS Bot itself, load the ds-bot-maintenance skill before acting, and never edit live team state or DSH files behind a running host.'
-  const pluginDevRule = '- When the user asks to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for DS Bot, load the ds-bot-plugin-dev skill before acting.'
+  const maintenanceRule = '- When the user asks to inspect, diagnose, update, back up, migrate, or repair DS Bot itself, load the ds-bot-maintenance skill so you know the constraints, then delegate_work the repair to a professional Bot. Do not edit the files yourself, and never edit live team state or DSH files behind a running host.'
+  const pluginDevRule = '- When the user asks to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for DS Bot, load the ds-bot-plugin-dev skill so you know the constraints, then delegate_work the build to a professional Bot.'
   const main = prompt('main')
   assert.equal(main.split(maintenanceRule).length - 1, 1)
   assert.equal(main.split(pluginDevRule).length - 1, 1)
@@ -207,6 +207,23 @@ test('only Main Bot is told how to name a new Bot and when to ask before creatin
   assert.match(create[0], /list_professional_bots/)
   assert.match(create[0], /ask_user/)
   assert.doesNotMatch(prompt('worker'), /name a new Bot/)
+})
+
+test('a Bot that is unsure offers tap-to-answer buttons, and a dispatched task is reported only after it is checked', (t) => {
+  const { ctx, prompt } = start()
+  t.after(() => ctx.dispose())
+  for (const id of ['main', 'worker']) {
+    const text = prompt(id)
+    assert.match(text, /When you are unsure which of a few options the user wants, call ask_user/)
+    assert.match(text, /Do not ask them to type the choice/)
+    assert.match(text, /It's running — I'll report back after it's checked/)
+    assert.match(text, /report back only after the work has been checked/)
+    assert.match(text, /An unchecked claim of done is not a report/)
+  }
+  assert.match(prompt('main'), /Report the outcome only after it has been checked/)
+  assert.match(prompt('main'), /You do not execute the work/)
+  assert.match(prompt('main'), /delegate_work it to a professional Bot/)
+  assert.doesNotMatch(prompt('worker'), /You do not execute the work/)
 })
 
 test('ordinary Bot prompts never direct calls to team-admin tools', (t) => {

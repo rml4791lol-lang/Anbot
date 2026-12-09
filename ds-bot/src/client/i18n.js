@@ -3816,6 +3816,12 @@ const HOST_ZH = {
   'The memory library could not be read': '读不到记忆库',
   'All Bots and group chats': '所有 Bot 和群聊',
   'Open memory library': '打开记忆库',
+  'Just created': '已新建',
+  'My matters': '我的事项',
+  'Nothing is running right now.': '现在没有在跑的事。',
+  'Modules': '模块',
+  'Close task list': '关闭任务清单',
+  'Close the review': '关闭这次审查',
 }
 Object.assign(ZH, HOST_ZH)
 

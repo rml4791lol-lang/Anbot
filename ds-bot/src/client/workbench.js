@@ -1,7 +1,8 @@
-// The workbench: every module as one live card, and each module's page. A module is a
-// whole visual tool a person acts in while Bots work on it (docs/plans/2026-12-03-
-// evolution-and-grades.md §11); the column never grows with them, so they are all here,
-// on the page behind one fixed entry. The cards and the page are the prototype's
+// The workbench opens on what is running (matters.js). The module wall — every
+// module as one live card, and each module's page — is one step in from there.
+// A module is a whole visual tool a person acts in while Bots work on it
+// (docs/plans/2026-12-03-evolution-and-grades.md §11); the column never grows
+// with them. The cards and the page are the prototype's
 // (docs/design/desktop-prototype/src/workbench.js).
 import { createElement as h, Fragment, useEffect, useState } from 'react'
 import { ChevronRightIcon } from './icons.js'
@@ -10,6 +11,7 @@ import { t } from './i18n.js'
 import { KnowledgeView } from './knowledge.js'
 import { SitesView } from './sites-page.js'
 import { MemoryLibraryPanel } from './memory-library.js'
+import { MattersView } from './matters.js'
 
 // Which modules have a tool, and so get a page of their own. The host declares the same
 // set as its providers; a module without one has no page to register.
@@ -277,6 +279,7 @@ export function WorkbenchPanel({ useRoster, actions }) {
   const readRoster = useRoster ?? (() => null)
   const roster = readRoster(value => value)
   const [modules, setModules] = useModules(actions, roster?.ready)
+  const [showModules, setShowModules] = useState(false)
   const onToggle = async (module, on) => {
     try {
       const next = await actions.setModule(module.id, { on })
@@ -285,12 +288,15 @@ export function WorkbenchPanel({ useRoster, actions }) {
       actions.reportError?.(error)
     }
   }
-  if (modules === null) return null
-  return h(WorkbenchView, {
-    modules,
-    onOpen: module => { if (MODULE_PAGE_IDS.includes(module.id)) actions.selectPanel(`module:${module.id}`) },
-    onToggle,
-  })
+  if (!showModules) return h(MattersView, { roster, actions, onModules: () => setShowModules(true) })
+  return h(Fragment, null,
+    h('div', { className: 'bt-matters-backbar' },
+      h('button', { type: 'button', className: 'bt-matters-back', onClick: () => setShowModules(false) }, t('My matters'))),
+    modules === null ? null : h(WorkbenchView, {
+      modules,
+      onOpen: module => { if (MODULE_PAGE_IDS.includes(module.id)) actions.selectPanel(`module:${module.id}`) },
+      onToggle,
+    }))
 }
 
 // One module's page as a page of the main area. Its tool is the plugin's own view; the
@@ -444,4 +450,29 @@ export const WORKBENCH_CSS = `
 .bt-mod-more{margin-left:auto;padding:0;border:0;background:transparent;color:var(--bt-ink);font:inherit;font-size:12px;cursor:pointer}
 .bt-mod-more:hover{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){.bt-wb-card{transition:none}}
+.bt-matters{flex:1;min-height:0;overflow-y:auto;padding:22px 28px 28px;scrollbar-width:thin}
+.bt-matters-head{display:flex;align-items:baseline;gap:12px;min-height:34px}
+.bt-matters-head h1{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.01em}
+.bt-matters-count{color:var(--bt-ink-3);font-size:12px;line-height:16px}
+.bt-matters-modules,.bt-matters-back{margin-left:auto;height:28px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink-2);font:inherit;font-size:13px;cursor:pointer}
+.bt-matters-modules:hover,.bt-matters-back:hover,.bt-matters-row:hover,.bt-matters-row:focus-visible{background:var(--bt-hover);outline:none}
+.bt-matters-backbar{display:flex;align-items:center;padding:16px 28px 0}
+.bt-matters-empty{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:28px;color:var(--bt-ink-2);font-size:14px;line-height:20px}
+.bt-matters-empty p{margin:0}
+.bt-matters-group{margin-top:18px}
+.bt-matters-group-head{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.bt-matters-group h2{margin:0;font-size:13px;line-height:18px;font-weight:600;color:var(--bt-ink-2)}
+.bt-matters-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:0 0 2px;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.bt-matters-line{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
+.bt-matters-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--bt-ink-3)}
+.bt-matters-row[data-kind=active] .bt-matters-dot{background:var(--bt-green)}
+.bt-matters-row[data-kind=waiting] .bt-matters-dot{background:var(--bt-warn)}
+.bt-matters-row[data-kind=failed] .bt-matters-dot{background:var(--bt-danger)}
+.bt-matters-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:20px;font-weight:600}
+.bt-matters-status,.bt-matters-meta{color:var(--bt-ink-3);font-size:12px;line-height:16px}
+.bt-matters-status{flex:none}
+.bt-matters-step{color:var(--bt-ink-2);font-size:13px;line-height:18px}
+.bt-matters-meta,.bt-matters-subs{display:flex;flex-wrap:wrap;gap:8px}
+.bt-matters-sub{color:var(--bt-ink-2);font-size:12px;line-height:16px}
+@media (max-width:640px){.bt-matters{padding:16px 16px 24px}.bt-matters-backbar{padding:12px 16px 0}.bt-matters-row{min-height:44px}}
 `

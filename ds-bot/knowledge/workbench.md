@@ -1,10 +1,13 @@
 # Workbench and module pages
 
-The workbench is one fixed entry in the left column. Its page is a card wall: one card per
-module, each with its own miniature. A module that has a provider also has a page of its
-own. Modules never add entries to the column (design note §11,
+The workbench is one fixed entry in the left column. Its first screen is what is
+running (`matters.js`): background tasks grouped by the folder they work in, with
+the same in-progress count as the composer's task line. The module card wall is
+one step in from a Modules control: one card per module, each with its own
+miniature. A module that has a provider also has a page of its own. Modules never
+add entries to the column (design note §11,
 `docs/plans/2026-12-03-evolution-and-grades.md`; prototype
-`docs/design/desktop-prototype/src/workbench.js`).
+`docs/design/desktop-prototype/src/workbench.js`; issue #219).
 
 ## What exists
 
@@ -13,8 +16,11 @@ own. Modules never add entries to the column (design note §11,
   `modules` / `module-set` endpoints. `module-set` refuses an unknown id, `on: true` on a
   module whose `plugin` is null, and a Bot id that is not in the roster. A write saves
   through the store and answers the whole list again.
-- `ds-bot/src/client/workbench.js`: `WorkbenchView`, `ModulePage`, the eight miniatures,
-  `WorkbenchPanel`, `ModulePanel`, and `MODULE_PAGE_IDS` (the modules that get a page).
+- `ds-bot/src/client/workbench.js`: `WorkbenchPanel` opens `MattersView` first and
+  `WorkbenchView` from Modules. `ModulePage`, the eight miniatures, `ModulePanel`,
+  and `MODULE_PAGE_IDS` (the modules that get a page) are unchanged.
+- `ds-bot/src/client/matters-model.js`: groups the roster's background tasks. It
+  does not write a journal and it does not read `todo_write`.
 - `ds-bot/src/client/side-entries.js`: the workbench row comes first; a `module:<id>`
   panel counts as workbench through `panelForEntry`.
 - `ds-bot/src/client/index.js`: registers `key: 'workbench'` and one `key: 'module:<id>'`
