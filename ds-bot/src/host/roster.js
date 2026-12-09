@@ -131,7 +131,7 @@ export function install(rt) {
     // A Bot's tools run here too; while another dsh holds the team, a new Session would
     // belong to no saved Bot.
     const readOnly = rt.readOnly()
-    if (readOnly !== undefined) throw userError(readOnly, { code: 'bot/read-only', status: 503 })
+    if (readOnly !== undefined) throw userError(readOnly)
     const preset = presetBinding === undefined ? await botPreset(agentPreset) : { agentPreset: await rt.ensureBotPreset(presetBinding) }
     const usable = dir !== undefined && await rt.isFolder(dir)
     if (dir !== undefined && !usable) rt.warn('ds-bot: the working folder %s is gone; %s starts in the team workspace', dir, title)
@@ -693,7 +693,7 @@ export function install(rt) {
   // failure puts back the exact object that change started from.
   const refuseOnReader = () => {
     const readOnly = rt.readOnly?.()
-    if (readOnly !== undefined) throw userError(readOnly, { code: 'bot/read-only', status: 503 })
+    if (readOnly !== undefined) throw userError(readOnly)
   }
   const changeChains = new Map()
   const oneAtATime = (key, run) => {

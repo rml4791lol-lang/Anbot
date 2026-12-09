@@ -11,10 +11,13 @@
 export const BOT_ERROR = 'BotError'
 
 export class BotError extends Error {
-  constructor(message, { code = 'bot/invalid', status = 400, details } = {}) {
+  // No code by default on purpose: a module's readable refusal keeps the code it already had
+  // (or none), because the client channel words the answer from the code it finds. The external
+  // API supplies 'bot/invalid' in its own response when the refusal names none.
+  constructor(message, { code, status = 400, details } = {}) {
     super(message)
     this.name = BOT_ERROR
-    this.code = code
+    if (code !== undefined) this.code = code
     this.status = status
     if (details !== undefined) this.details = details
   }
@@ -45,7 +48,7 @@ export function isPublicError(error) {
 export function publicError(error) {
   if (!isPublicError(error)) return { code: 'api/internal-error', message: 'Internal server error', details: {} }
   return {
-    code: typeof error?.code === 'string' ? error.code : 'bot/invalid',
+    code: typeof error?.code === 'string' ? error.code : isBotError(error) ? 'bot/invalid' : 'api/error',
     message: typeof error?.message === 'string' && error.message !== '' ? error.message : 'Request failed',
     details: error?.details && typeof error.details === 'object' ? error.details : {},
   }

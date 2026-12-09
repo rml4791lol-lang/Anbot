@@ -1403,7 +1403,7 @@ const TOOL_REASONING = {
 }
 
 test('create_bot and update_bot advertise an optional thinking level without a fixed enum', async (t) => {
-  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  const { stop } = start(undefined, { models: ['deepseek-v4-flash'] })
   t.after(stop)
   for (const name of ['create_bot', 'update_bot']) {
     const schema = rt.teamTools.find(d => d.name === name).parameters
@@ -1525,7 +1525,7 @@ const PNG_BYTES = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a
 const PNG_DATA_URL = `data:image/png;base64,${PNG_BYTES.toString('base64')}`
 
 test('API Bot and group avatars use the roster raster validator and exact badge rules', async t => {
-  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  const { stop } = start(undefined, { models: ['deepseek-v4-flash'] })
   t.after(stop)
   await rt.load()
   await rt.bootstrap()
@@ -1574,7 +1574,7 @@ const tempAvatarDir = (t) => {
 }
 
 test('create_bot and update_bot advertise an optional photo', async (t) => {
-  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  const { stop } = start(undefined, { models: ['deepseek-v4-flash'] })
   t.after(stop)
   for (const name of ['create_bot', 'update_bot']) {
     const schema = rt.teamTools.find(d => d.name === name).parameters
@@ -2169,7 +2169,7 @@ test('list_bots shows a contract to a Main Bot, and only its own to a plain Bot'
 })
 
 test('a Bot made from a professional preset starts with its recipes catalog-mounted and can change them', async (t) => {
-  const { call, stop } = start(undefined, { models: ['deepseek-v4-flash'] })
+  const { stop } = start(undefined, { models: ['deepseek-v4-flash'] })
   t.after(stop)
   await rt.load()
   await rt.bootstrap()
@@ -2291,7 +2291,8 @@ test('a reader host refuses a Bot change instead of reporting it saved', async (
   rt.readOnly = () => 'Another dsh has this Bot team open'
   await assert.rejects(
     () => rt.updateBot(chief, { role: 'Never saved' }),
-    error => error.code === 'bot/read-only' && /Another dsh/.test(error.message),
+    // A readable refusal: the host says why, and the change never half-lands.
+    error => error.name === 'BotError' && /Another dsh/.test(error.message),
   )
   assert.equal(rt.botOf(chief).role, role)
 })
