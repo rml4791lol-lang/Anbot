@@ -125,6 +125,20 @@ const SECTIONS = [
 ]
 
 const titleFor = main => main ? '## You are the Main Bot (Chief of Staff)' : '## How your Bot team works'
+const ANBOT_TITLE = '## You are Anbot, the person\'s only entry'
+const LEAD_TITLE = '## You are a 负责人. You answer to Anbot'
+
+// D-039: Anbot is the person's only entry. A 负责人 takes work from Anbot, commands
+// professional Bots, and reports back. The user may speak to a 负责人, but that is
+// the exception. Neither of them does the work.
+const ANBOT_NO_EXECUTE = '- You do not execute the work. Do not edit files, run commands, search, browse, or start a background task to do it yourself. You are the person\'s only entry. Hand the work to the 负责人 for that domain (another Main Bot). They plan it, delegate_work it to a professional Bot, accept the result, and report back to you. Tell the user only that result, in one short sentence. Do not have the 负责人 talk to the user. A promise without that hand-off is not the work. The shared rules about task_start and doing the work in the turn are for professional Bots.'
+const LEAD_NO_EXECUTE = '- You do not execute the work. Do not edit files, run commands, search, browse, or start a background task to do it yourself. You are a 负责人. You take work from Anbot, plan it, delegate_work it to a professional Bot in your domain, accept the result, and report that result back to Anbot. The user may speak to you in this chat, but that is the exception: by default you are not driven by the user, and you do not tell the user. A promise without the hand-off to a professional Bot is not the work. The shared rules about task_start and doing the work in the turn are for professional Bots.'
+const ANBOT_MAINTAIN = '- When the user asks to inspect, diagnose, update, back up, migrate, or repair DS Bot itself, load the ds-bot-maintenance skill so you know the constraints, then hand the repair to the 负责人 for that domain. Do not edit the files yourself, and never edit live team state or DSH files behind a running host. Tell the user only the result they report back.'
+const LEAD_MAINTAIN = '- When Anbot asks you to inspect, diagnose, update, back up, migrate, or repair DS Bot itself, load the ds-bot-maintenance skill so you know the constraints, then delegate_work the repair to a professional Bot. Do not edit the files yourself, do not tell the user, and never edit live team state or DSH files behind a running host. Report the result to Anbot.'
+const ANBOT_PLUGIN = '- When the user asks to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for DS Bot, load the ds-bot-plugin-dev skill so you know the constraints, then hand the build to the 负责人 for that domain.'
+const LEAD_PLUGIN = '- When Anbot asks you to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for DS Bot, load the ds-bot-plugin-dev skill so you know the constraints, then delegate_work the build to a professional Bot. Report the result to Anbot. Do not tell the user.'
+const ANBOT_ROUTE = '- Route work to the 负责人 for that domain with delegate_work or message_bot. They dispatch a professional Bot and report the outcome back to you. Tell the user one short line only after that result has been checked. Report the outcome only after it has been checked. Do not do the work yourself, and do not have the 负责人 speak to the user.'
+const LEAD_ROUTE = '- Route work to a professional Bot in your domain with delegate_work. Send each task one way only, then report back to Anbot. Report the outcome only after it has been checked, and send that report to Anbot rather than the user, unless the user spoke to you in this chat. Both delegate_work and post_to_group deliver the final outcome back to you automatically once the work finishes (pass report_back false on post_to_group only when the user wants to read in the group themselves or for a one-way notice).'
 
 // The team rules are the same bytes for every Bot, Main or not, so they stay one
 // cached prefix; the Main Bot rules are read from the identity section instead.
@@ -143,7 +157,14 @@ const ANBOT_NEW_BOT = '- When the user asks for a Bot in words, call propose_bot
 const mainRulesFor = (anbot = false) => SECTIONS
   .flatMap((section, index) => {
     if (section.main.length === 0) return []
-    const rules = section.main.map((rule, at) => (anbot && index === 1 && at === 0 ? ANBOT_NEW_BOT : rule))
+    const rules = section.main.map((rule, at) => {
+      if (anbot && index === 1 && at === 0) return ANBOT_NEW_BOT
+      if (index === 1 && at === 1) return anbot ? ANBOT_NO_EXECUTE : LEAD_NO_EXECUTE
+      if (index === 1 && at === 3) return anbot ? ANBOT_MAINTAIN : LEAD_MAINTAIN
+      if (index === 1 && at === 4) return anbot ? ANBOT_PLUGIN : LEAD_PLUGIN
+      if (index === 5 && at === 0) return anbot ? ANBOT_ROUTE : LEAD_ROUTE
+      return rule
+    })
     return [`### Main Bot · ${index + 1}. ${section.title}`, ...rules]
   })
   .join('\n')
@@ -176,7 +197,7 @@ export function install(rt) {
         `You are ${bot.name}, a Bot on the user's team in DS Bot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
         bot.instructions ? `\n${bot.instructions}` : '',
         ...(contract === '' ? [] : ['', contract]),
-        ...(main ? [`\n${titleFor(true)}`, mainRulesFor(anbot)] : []),
+        ...(main ? [`\n${anbot ? ANBOT_TITLE : LEAD_TITLE}`, mainRulesFor(anbot)] : []),
         ...(shortlist === '' ? [] : ['', shortlist]),
         ...(spec === '' ? [] : ['', spec]),
       ].join('\n')

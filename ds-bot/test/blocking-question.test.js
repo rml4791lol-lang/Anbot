@@ -275,9 +275,9 @@ test('the guard refuses the delegation tools in Bot Sessions only', async (t) =>
   assert.equal(guard('message_bot', 'writer'), undefined)
   // A professional Bot's workflow start is gated where it happens (workflow-runs.test.js).
   // A Main Bot does not run one, and does not read or run a shell: that is the work.
-  assert.match(guard('workflow', 'chief'), /A Main Bot does not do the work/)
-  assert.match(guard('read', 'chief'), /A Main Bot does not do the work/)
-  assert.match(guard('bash', 'chief'), /A Main Bot does not do the work/)
+  assert.match(guard('workflow', 'chief'), /Anbot does not do the work/)
+  assert.match(guard('read', 'chief'), /Anbot does not do the work/)
+  assert.match(guard('bash', 'chief'), /Anbot does not do the work/)
   assert.equal(guard('workflow', 'room-writer'), WORKFLOW_IN_GROUP)
   assert.equal(guard('workflow', 'plain'), undefined)
 })

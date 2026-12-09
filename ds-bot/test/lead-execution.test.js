@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { claudeAllowedTools, readOnlyTools } from '../src/host/local-agents/claude.js'
 import { mainCoordinatesOnly } from '../src/host/local-agents/adapter.js'
-import { LEAD_EXECUTION_REFUSAL, leadMayCall } from '../src/host/lead-execution.js'
+import { ANBOT_EXECUTION_REFUSAL, leadMayCall } from '../src/host/lead-execution.js'
 import { startTicketHost, team } from './ticket-host.mjs'
 
 test('coordination tools stay, and the tools that do the work do not', () => {
@@ -18,8 +18,16 @@ test('coordination tools stay, and the tools that do the work do not', () => {
 
 test('the guard refuses execution for Anbot and a lead, and a professional Bot still runs it', async (t) => {
   const host = await startTicketHost(t, { state: team() })
+  for (const sessionId of ['anbot', 'room-anbot']) {
+    assert.match(host.guardFor('bash', sessionId), /Anbot does not do the work/, sessionId)
+    assert.match(host.guardFor('bash', sessionId), /Tell the user only that result/, sessionId)
+  }
+  for (const sessionId of ['lead', 'room-lead']) {
+    assert.match(host.guardFor('bash', sessionId), /A 负责人 does not do the work/, sessionId)
+    assert.match(host.guardFor('bash', sessionId), /report it to Anbot/, sessionId)
+    assert.match(host.guardFor('bash', sessionId), /Do not tell the user/, sessionId)
+  }
   for (const sessionId of ['anbot', 'lead', 'room-anbot', 'room-lead']) {
-    assert.match(host.guardFor('bash', sessionId), /A Main Bot does not do the work/, sessionId)
     assert.match(host.guardFor('task_start', sessionId), /delegate_work/, sessionId)
     assert.equal(host.guardFor('delegate_work', sessionId), undefined, sessionId)
     assert.equal(host.guardFor('read_inbox', sessionId), undefined, sessionId)
@@ -38,7 +46,7 @@ test('a Main Bot\'s background task cannot execute either', async (t) => {
   state.bots.anbot.tasks = [{ id: 't1', title: 'Look', sessionId: 'anbot-task', status: 'running' }]
   state.bots.writer.tasks = [{ id: 't2', title: 'Write', sessionId: 'writer-task', status: 'running' }]
   const host = await startTicketHost(t, { state })
-  assert.match(host.guardFor('bash', 'anbot-task'), new RegExp(LEAD_EXECUTION_REFUSAL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.match(host.guardFor('bash', 'anbot-task'), new RegExp(ANBOT_EXECUTION_REFUSAL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   assert.equal(host.guardFor('task_read', 'anbot-task'), undefined)
   assert.equal(host.guardFor('bash', 'writer-task'), undefined)
 })

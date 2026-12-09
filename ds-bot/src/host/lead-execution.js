@@ -1,9 +1,11 @@
-// Anbot and every other Main Bot coordinate. They talk with the user, split the
-// work, hand it to a professional Bot, and accept the result. They do not execute
-// it. D-039 already keeps a professional Bot off the user's chat in the host;
-// this is the other half of that split, held the same way: the tool list and the
-// guard, not a prompt. A name that is not coordination is refused. A professional
-// Bot keeps the tools that do the work.
+// Anbot and every 负责人 coordinate. Neither executes the work. Anbot is the
+// person's only entry and hands a job to the 负责人 for that domain. A 负责人
+// takes it from Anbot, dispatches a professional Bot, and reports back to Anbot.
+// The user may speak to a 负责人; that is the exception, and it is not enforced
+// by hiding their chat. D-039 already keeps a professional Bot off the user's
+// chat in the host. This is the other half, held the same way: the tool list
+// and the guard, not a prompt. A professional Bot keeps the tools that do the work.
+import { tierOf } from '../shared/left-column.js'
 import { ENGINE_TOOLS, TEAM_TOOLS } from './constants.js'
 
 // Team tools that do the work on the caller's own Session. The rest of TEAM_TOOLS
@@ -33,7 +35,8 @@ const COORDINATION_TOOLS = new Set([
   ...LEAD_HOST_TOOLS,
 ])
 
-export const LEAD_EXECUTION_REFUSAL = 'A Main Bot does not do the work. Split it and delegate_work to a professional Bot, then accept the result before you tell the user. Anbot coordinates the team and does not execute either.'
+export const ANBOT_EXECUTION_REFUSAL = 'Anbot does not do the work. Hand it to the 负责人 for that domain. They delegate_work it to a professional Bot and report the result back to you. Tell the user only that result.'
+export const LEAD_EXECUTION_REFUSAL = 'A 负责人 does not do the work. delegate_work it to a professional Bot, accept the result, and report it to Anbot. Do not tell the user.'
 
 export const leadMayCall = name => typeof name === 'string' && COORDINATION_TOOLS.has(name)
 
@@ -43,9 +46,10 @@ export function botOfSession(rt, sessionId) {
 }
 
 export function leadExecutionRefusal(rt, sessionId, name) {
-  if (rt.isMain?.(botOfSession(rt, sessionId)) !== true) return undefined
+  const botId = botOfSession(rt, sessionId)
+  if (rt.isMain?.(botId) !== true) return undefined
   if (leadMayCall(name)) return undefined
-  return LEAD_EXECUTION_REFUSAL
+  return tierOf(rt.state, botId) === 'anbot' ? ANBOT_EXECUTION_REFUSAL : LEAD_EXECUTION_REFUSAL
 }
 
 export function install(rt) {
