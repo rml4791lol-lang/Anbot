@@ -4,6 +4,7 @@
 // the approved prototype (星轨等待). The words come from status-model.js, which reads the turn's
 // own session events: nothing here calls a model, and no row says more than an event does.
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { featureOn, FeatureOff } from './features.js'
 import { createPortal } from 'react-dom'
 import { BotMark, RoomAvatar, toolState } from './mark.js'
 import { DownloadIcon, PencilIcon, PersonIcon, PlugIcon, SearchIcon, TerminalIcon, TextIcon } from './icons.js'
@@ -351,7 +352,7 @@ const starsOf = (rows) => {
 const stepsText = status => t(status.count === 1 ? STATUS_TEXT.oneStep : STATUS_TEXT.steps, { count: status.count })
 const summaryText = summary => (summary === null ? null : summary.parts ? summary.parts.map(plainOf).join(t(', ')) : plainOf(summary))
 
-export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, useWork, actions }) {
+function StatusBarInner({ sessionId, useRoster, useSessionStatus, useLive, useWork, actions }) {
   const roster = useRoster(value => value)
   const running = useSessionStatus(map => map.get(sessionId)?.running === true)
   const bot = roster.byId[sessionId]
@@ -616,4 +617,9 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
       h('div', { className: 'bt-status-list', ref: listRef, 'data-scrolled': scrolled ? '' : undefined },
         h('ol', { className: 'bt-status-track', ref: trackRef },
           shownRows.map((row, index) => h(StepRow, { key: row.id, row, index, stalled: stalled && row === current })))))) : null), seat)
+}
+
+// Feature plugin anbot:reply-view (t232): switched off, it shows a short note instead.
+export function StatusBar(props) {
+  return featureOn('anbot:reply-view') ? h(StatusBarInner, props) : h(FeatureOff, { name: '回复展示/思考栏' })
 }
