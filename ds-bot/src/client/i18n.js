@@ -3749,6 +3749,7 @@ const HOST_ZH = {
   'Reading your quota': '读取额度',
   'The models could not be set up': '模型没配好',
   'You are signed in, but the models and the quota did not get set up.': '已经登录了，但模型和额度没配好。',
+  'This Anbot account has no usable model or quota yet.': '这个 Anbot 账号暂时还没有可用的模型或额度',
   'Trying…': '正在重试…',
   'Your models and quota are set up': '模型和额度都配好了',
   'Your models are set up': '模型配好了',

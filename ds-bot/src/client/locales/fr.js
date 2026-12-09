@@ -3493,6 +3493,7 @@ export const FR = {
   'Reading your quota': 'Lecture de votre quota',
   'The models could not be set up': 'Les modèles n’ont pas pu être configurés',
   'You are signed in, but the models and the quota did not get set up.': 'Vous êtes connecté, mais les modèles et le quota n’ont pas été configurés.',
+  'This Anbot account has no usable model or quota yet.': 'Ce compte Anbot n’a pas encore de modèle ou de quota utilisable.',
   'Trying…': 'Nouvel essai…',
   'Your models and quota are set up': 'Vos modèles et votre quota sont prêts',
   'Your models are set up': 'Vos modèles sont prêts',

@@ -3493,6 +3493,7 @@ export const JA = {
   'Reading your quota': '残量を読み取り中',
   'The models could not be set up': 'モデルを設定できませんでした',
   'You are signed in, but the models and the quota did not get set up.': 'ログインしましたが、モデルと残量を設定できませんでした。',
+  'This Anbot account has no usable model or quota yet.': 'この Anbot アカウントには、今使えるモデルまたは残量がありません。',
   'Trying…': '再試行中…',
   'Your models and quota are set up': 'モデルと残量の設定ができました',
   'Your models are set up': 'モデルの設定ができました',

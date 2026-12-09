@@ -3618,6 +3618,7 @@ var JA = {
   "Reading your quota": "残量を読み取り中",
   "The models could not be set up": "モデルを設定できませんでした",
   "You are signed in, but the models and the quota did not get set up.": "ログインしましたが、モデルと残量を設定できませんでした。",
+  "This Anbot account has no usable model or quota yet.": "この Anbot アカウントには、今使えるモデルまたは残量がありません。",
   "Trying…": "再試行中…",
   "Your models and quota are set up": "モデルと残量の設定ができました",
   "Your models are set up": "モデルの設定ができました",
@@ -8088,6 +8089,7 @@ var KO = {
   "Reading your quota": "잔량 읽는 중",
   "The models could not be set up": "모델을 설정하지 못했습니다",
   "You are signed in, but the models and the quota did not get set up.": "로그인했지만 모델과 잔량을 설정하지 못했습니다.",
+  "This Anbot account has no usable model or quota yet.": "이 Anbot 계정에는 지금 쓸 수 있는 모델이나 잔량이 없습니다.",
   "Trying…": "다시 시도 중…",
   "Your models and quota are set up": "모델과 잔량이 설정되었습니다",
   "Your models are set up": "모델이 설정되었습니다",
@@ -12559,6 +12561,7 @@ var ES = {
   "Reading your quota": "Leyendo tu saldo",
   "The models could not be set up": "No se pudieron configurar los modelos",
   "You are signed in, but the models and the quota did not get set up.": "Has iniciado sesión, pero los modelos y el saldo no se configuraron.",
+  "This Anbot account has no usable model or quota yet.": "Esta cuenta de Anbot todavía no tiene un modelo o un saldo disponible.",
   "Trying…": "Reintentando…",
   "Your models and quota are set up": "Tus modelos y tu saldo están listos",
   "Your models are set up": "Tus modelos están listos",
@@ -16986,6 +16989,7 @@ var FR = {
   "Reading your quota": "Lecture de votre quota",
   "The models could not be set up": "Les modèles n’ont pas pu être configurés",
   "You are signed in, but the models and the quota did not get set up.": "Vous êtes connecté, mais les modèles et le quota n’ont pas été configurés.",
+  "This Anbot account has no usable model or quota yet.": "Ce compte Anbot n’a pas encore de modèle ou de quota utilisable.",
   "Trying…": "Nouvel essai…",
   "Your models and quota are set up": "Vos modèles et votre quota sont prêts",
   "Your models are set up": "Vos modèles sont prêts",
@@ -21456,6 +21460,7 @@ var DE = {
   "Reading your quota": "Kontingent wird gelesen",
   "The models could not be set up": "Die Modelle konnten nicht eingerichtet werden",
   "You are signed in, but the models and the quota did not get set up.": "Du bist angemeldet, aber Modelle und Kontingent wurden nicht eingerichtet.",
+  "This Anbot account has no usable model or quota yet.": "Dieses Anbot-Konto hat noch kein nutzbares Modell oder Kontingent.",
   "Trying…": "Neuer Versuch…",
   "Your models and quota are set up": "Deine Modelle und dein Kontingent sind eingerichtet",
   "Your models are set up": "Deine Modelle sind eingerichtet",
@@ -26140,6 +26145,7 @@ var HOST_ZH = {
   "Reading your quota": "读取额度",
   "The models could not be set up": "模型没配好",
   "You are signed in, but the models and the quota did not get set up.": "已经登录了，但模型和额度没配好。",
+  "This Anbot account has no usable model or quota yet.": "这个 Anbot 账号暂时还没有可用的模型或额度",
   "Trying…": "正在重试…",
   "Your models and quota are set up": "模型和额度都配好了",
   "Your models are set up": "模型配好了",
@@ -37813,13 +37819,17 @@ var chips = (...buttons) => (0, import_react22.createElement)("div", { className
 var openingStage = (status) => status?.step != null ? "signing" : status?.signedIn !== true ? "greet" : status?.ready === true ? "ready" : "issue";
 function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blank3 = true }) {
   const status = useAccount(account);
-  const [stage, setStage] = (0, import_react22.useState)(() => openingStage(status));
+  const accountBuild = (roster?.models ?? []).some((model2) => typeof model2?.ref === "string" && model2.ref.startsWith(ACCOUNT_ROUTE)) || typeof bot?.model === "string" && bot.model.startsWith(ACCOUNT_ROUTE);
+  const byPassword = status?.signIn === "password" || status?.configured !== true && accountBuild;
+  const [stage, setStage] = (0, import_react22.useState)(() => {
+    const open = openingStage(status);
+    return open === "greet" && byPassword ? "login" : open;
+  });
   const [email, setEmail] = (0, import_react22.useState)("");
   const [code2, setCode] = (0, import_react22.useState)("");
   const [sentTo, setSentTo] = (0, import_react22.useState)("");
   const [error, setError] = (0, import_react22.useState)("");
   const [busy, setBusy] = (0, import_react22.useState)(false);
-  const byPassword = status?.signIn === "password";
   const [mode, setMode] = (0, import_react22.useState)("in");
   const [username, setUsername] = (0, import_react22.useState)("");
   const [password, setPassword] = (0, import_react22.useState)("");
@@ -37836,12 +37846,12 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
   }, [stage, account]);
   (0, import_react22.useEffect)(() => {
     if (status.configured === true && status.signedIn === false && !["greet", "login", "signing"].includes(stage)) {
-      setStage("greet");
+      setStage(byPassword ? "login" : "greet");
       setSentTo("");
       setCode("");
       setError("");
     }
-  }, [status.configured, status.signedIn]);
+  }, [status.configured, status.signedIn, byPassword]);
   const settleStage = (next) => {
     setStage(next?.ready === true ? "ready" : next?.signedIn === true ? "issue" : "login");
     if (next?.ready === true || next?.signedIn === true) void Promise.resolve(actions.refreshModels?.()).catch(() => {
@@ -37854,11 +37864,11 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
   (0, import_react22.useEffect)(() => {
     if (typeof window === "undefined") return void 0;
     const onFocus = () => {
-      void account?.read();
+      if (stage !== "issue") void account?.read();
     };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
-  }, [account]);
+  }, [account, stage]);
   (0, import_react22.useEffect)(() => {
     if (busy || stage === "signing") return;
     const next = openingStage(status);
@@ -37883,6 +37893,30 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
     account.set(next);
     settleStage(next);
   };
+  (0, import_react22.useEffect)(() => {
+    if (stage !== "issue") return void 0;
+    let stop = false;
+    const prepare = () => {
+      const run2 = actions.accountPrepare?.();
+      if (run2 === void 0) return;
+      void Promise.resolve(run2).then((next) => {
+        if (!stop && next?.ready === true) settleIn(next);
+      }, () => {
+      });
+    };
+    prepare();
+    if (typeof window === "undefined") return () => {
+      stop = true;
+    };
+    const onFocus = () => {
+      if (!stop) prepare();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      stop = true;
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [stage]);
   const signIn = async (value) => {
     if (busy) return;
     setBusy(true);
@@ -37893,21 +37927,6 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
     } catch (failure) {
       fail2(failure);
       setStage("login");
-    } finally {
-      setBusy(false);
-    }
-  };
-  const retry = async () => {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    setStage("signing");
-    try {
-      settleIn(await actions.accountPrepare());
-    } catch (failure) {
-      fail2(failure);
-      setStage("issue");
-      void account.read();
     } finally {
       setBusy(false);
     }
@@ -38025,7 +38044,8 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
             }
           }, busy ? up ? t("Creating…") : t("Signing in…") : up ? t("Create account") : t("Sign in"))
         )
-      )
+      ),
+      typeof onOwn === "function" ? chips((0, import_react22.createElement)("button", { type: "button", className: "bt-model-chip bt-model-chip-quiet", onClick: onOwn }, t("Use my own model"))) : null
     );
   }
   if (stage === "login") {
@@ -38113,12 +38133,8 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
     return (0, import_react22.createElement)(
       "div",
       DOCK,
-      line(true, (0, import_react22.createElement)(StarCluster, { count: 3 }), (0, import_react22.createElement)("span", { className: "bt-greet-now" }, t("The models could not be set up"))),
-      bubble(t("You are signed in, but the models and the quota did not get set up."), (0, import_react22.createElement)("span", { className: "bt-greet-reason" }, error || hostText(status.reason ?? ""))),
+      bubble(t("This Anbot account has no usable model or quota yet.")),
       chips(
-        (0, import_react22.createElement)("button", { type: "button", className: "bt-q-submit", disabled: busy, onClick: () => {
-          void retry();
-        } }, busy ? t("Trying…") : t("Try again")),
         (0, import_react22.createElement)("button", { type: "button", className: "bt-model-chip bt-model-chip-quiet", onClick: onOwn }, t("Use my own model"))
       )
     );
@@ -38851,33 +38867,51 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   }, [shown, sessionId]);
   const onAccountRoute = typeof bot?.model === "string" && bot.model.startsWith(ACCOUNT_ROUTE);
   const needsAccountStatus = shown && (!bot?.model || onAccountRoute);
-  (0, import_react23.useEffect)(() => {
-    if (needsAccountStatus) void actions.accountStore?.read();
-  }, [needsAccountStatus, sessionId]);
   const models = modelsFor(roster.models);
+  const accountBuild = onAccountRoute || models.some((model) => typeof model.ref === "string" && model.ref.startsWith(ACCOUNT_ROUTE));
   const mainId = Array.isArray(roster.mainBotIds) ? roster.mainBotIds[0] : roster.mainBotId;
   const main = bot !== void 0 && bot.id === mainId;
+  (0, import_react23.useEffect)(() => {
+    if (!needsAccountStatus) return void 0;
+    let timer;
+    let stop = false;
+    const pull = () => {
+      const reading = actions.accountStore?.read();
+      if (reading === void 0 || stop) return;
+      void Promise.resolve(reading).finally(() => {
+        if (stop) return;
+        const snap = actions.accountStore.getSnapshot();
+        if (accountBuild && snap?.configured !== true && snap?.signedIn !== true) timer = setTimeout(pull, 1500);
+      });
+    };
+    pull();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [needsAccountStatus, sessionId, accountBuild, actions.accountStore]);
   const ownModel = models.find((model) => model.ref === bot?.model) ?? modelsFor(roster.models, bot?.model).find((model) => model.ref === bot?.model);
-  const routeKept = onAccountRoute && (account?.modelCount ?? 0) > 0;
-  const lost = Boolean(bot?.model) && !routeKept && ownModel === void 0;
+  const lost = Boolean(bot?.model) && !onAccountRoute && ownModel === void 0;
   const blank3 = session?.blank === true && session.promptAttempted !== true && session.running !== true;
   const unsaid = (session === void 0 || session === null ? (bot?.parts ?? []).length === 0 : blank3) && !bot?.lastAt;
   const unset = main && account?.signedIn === true && account?.ready !== true && (!bot.model || onAccountRoute);
-  const greetNow = shown && !isLocalRoute(bot.model) && !lost && (needsGreeting(account, bot, mainId) || unset);
+  const accountEntry = shown && accountBuild && main && account?.signedIn !== true && (!bot.model || onAccountRoute) && !isLocalRoute(bot.model);
+  const greetNow = accountEntry || shown && !isLocalRoute(bot.model) && !lost && (needsGreeting(account, bot, mainId) || unset);
   (0, import_react23.useEffect)(() => {
     if (greetNow) setGreeting(true);
   }, [greetNow]);
   if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null;
   if (isLocalRoute(bot.model) && lost) return null;
   if (account?.pending === true && (!bot.model || onAccountRoute) && bot.id === mainId) return null;
-  if ((greeting || greetNow) && !lost && !own) {
+  if ((greeting || greetNow) && !own && (accountEntry || !lost)) {
     return (0, import_react23.createElement)(Greeting, { bot, sessionId, roster, account: actions.accountStore, actions, blank: unsaid, onOwn: () => setOwn(true) });
   }
   const usable = models.filter((model) => !model.needsKey);
   const chosen = ownModel;
   const firstChat = main && unsaid && (bot.parts ?? []).length === 0;
-  const keyFor = usable.length === 0 && actions.setProviderKey ? firstChat && chosen?.needsKey === true ? chosen : !bot.model ? models.find((model) => model.needsKey) : void 0 : void 0;
-  if (bot.model && keyFor === void 0 && (!lost || models.length === 0)) {
+  const asksForKey = (model) => model?.needsKey === true && !String(model.ref ?? "").startsWith(ACCOUNT_ROUTE);
+  const keyFor = usable.length === 0 && actions.setProviderKey ? firstChat && asksForKey(chosen) ? chosen : !bot.model ? models.find(asksForKey) : void 0 : void 0;
+  if (!own && bot.model && keyFor === void 0 && (!lost || models.length === 0)) {
     const home = unsaid && bot.id === mainId && (bot.parts ?? []).length === 0 && chosen !== void 0 && chosen.needsKey !== true;
     return home ? (0, import_react23.createElement)(Home, { bot, sessionId, actions }) : null;
   }

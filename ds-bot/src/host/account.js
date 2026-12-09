@@ -94,10 +94,14 @@ export const ACCOUNT_UNSET = Object.freeze({
   configured: false, name: null, signedIn: false, email: null, quota: null, model: null, modelCount: null, keyConfigured: false, ready: false, step: null,
 })
 
+const tokenText = (value) => (typeof value === 'string' && value !== '' ? value : undefined)
+// The access sits on `data` (rc.49: data.access_token, id at data.user.id) or, when a
+// service puts the user under `data` and the access beside it, on the body itself.
 const tokenFrom = (body) => {
-  const data = body?.data !== undefined && body.data !== null ? body.data : body
-  const value = typeof data === 'string' ? data : data?.access_token ?? data?.token ?? data?.accessToken
-  return typeof value === 'string' && value !== '' ? value : undefined
+  if (body === null || typeof body !== 'object') return undefined
+  const data = body.data
+  const nested = typeof data === 'string' ? tokenText(data) : tokenText(data?.access_token) ?? tokenText(data?.token) ?? tokenText(data?.accessToken)
+  return nested ?? tokenText(body.access_token) ?? tokenText(body.token) ?? tokenText(body.accessToken)
 }
 const whole = value => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 

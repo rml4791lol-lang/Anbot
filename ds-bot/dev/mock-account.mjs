@@ -41,7 +41,7 @@ const bearerOf = (request) => {
   return header.startsWith('Bearer ') ? header.slice(7) : undefined
 }
 
-export function createMockAccount({ legacyCreate = false } = {}) {
+export function createMockAccount({ legacyCreate = false, accessOnBody = false } = {}) {
   const users = new Map()
   const accessTokens = new Map()
   const refreshTokens = new Map()
@@ -154,7 +154,13 @@ export function createMockAccount({ legacyCreate = false } = {}) {
       const key = `user:${body.username}`
       const user = users.get(key)
       const { access, renewal } = issuePassword(key)
-      return json(response, 200, { success: true, data: { access_token: access, token_type: 'Bearer', user: { id: user.id, username: user.username } } }, { 'set-cookie': `new_api_refresh=${renewal}; Path=/api/user/auth; HttpOnly` })
+      const userBody = { id: user.id, username: user.username }
+      // rc.49 puts access_token on data, next to user.id. `accessOnBody` is the shape where
+      // the access sits on the body and the id stays at data.user.id.
+      const payload = accessOnBody
+        ? { success: true, access_token: access, data: { user: userBody } }
+        : { success: true, data: { access_token: access, token_type: 'Bearer', user: userBody } }
+      return json(response, 200, payload, { 'set-cookie': `new_api_refresh=${renewal}; Path=/api/user/auth; HttpOnly` })
     }
     if (request.method === 'POST' && path === '/api/user/auth/refresh') {
       const renewal = /(?:^|;\s*)new_api_refresh=([^;]+)/u.exec(request.headers.cookie ?? '')?.[1]
@@ -179,6 +185,8 @@ export function createMockAccount({ legacyCreate = false } = {}) {
       if (user === undefined) return fail(response, 401, 'Sign in first')
       return json(response, 200, { success: true, data: publicUser(user) })
     }
+    // Removed on rc.49. A sign-in must not depend on it: it answers 401.
+    if (request.method === 'GET' && (path === '/api/user/token' || path.startsWith('/api/user/token/'))) return fail(response, 401, 'This route is gone')
     if (path.startsWith('/api/token')) {
       if (user === undefined) return fail(response, 401, 'Sign in first')
       const paged = user.username !== undefined
@@ -257,8 +265,8 @@ export function createMockAccount({ legacyCreate = false } = {}) {
   }
 }
 
-export async function startMockAccount({ port = 0, legacyCreate = false } = {}) {
-  const account = createMockAccount({ legacyCreate })
+export async function startMockAccount({ port = 0, legacyCreate = false, accessOnBody = false } = {}) {
+  const account = createMockAccount({ legacyCreate, accessOnBody })
   await new Promise((resolve, reject) => {
     account.server.once('error', reject)
     account.server.listen(port, '127.0.0.1', resolve)

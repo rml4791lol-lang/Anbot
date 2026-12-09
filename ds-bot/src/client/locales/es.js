@@ -3522,6 +3522,7 @@ export const ES = {
   'Reading your quota': 'Leyendo tu saldo',
   'The models could not be set up': 'No se pudieron configurar los modelos',
   'You are signed in, but the models and the quota did not get set up.': 'Has iniciado sesión, pero los modelos y el saldo no se configuraron.',
+  'This Anbot account has no usable model or quota yet.': 'Esta cuenta de Anbot todavía no tiene un modelo o un saldo disponible.',
   'Trying…': 'Reintentando…',
   'Your models and quota are set up': 'Tus modelos y tu saldo están listos',
   'Your models are set up': 'Tus modelos están listos',

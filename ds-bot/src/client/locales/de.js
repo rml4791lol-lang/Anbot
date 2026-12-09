@@ -3522,6 +3522,7 @@ export const DE = {
   'Reading your quota': 'Kontingent wird gelesen',
   'The models could not be set up': 'Die Modelle konnten nicht eingerichtet werden',
   'You are signed in, but the models and the quota did not get set up.': 'Du bist angemeldet, aber Modelle und Kontingent wurden nicht eingerichtet.',
+  'This Anbot account has no usable model or quota yet.': 'Dieses Anbot-Konto hat noch kein nutzbares Modell oder Kontingent.',
   'Trying…': 'Neuer Versuch…',
   'Your models and quota are set up': 'Deine Modelle und dein Kontingent sind eingerichtet',
   'Your models are set up': 'Deine Modelle sind eingerichtet',
