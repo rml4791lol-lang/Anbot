@@ -3,10 +3,10 @@
 // grows as the session's own events arrive; a replay can also walk it from the first turn.
 // Mounted by itself it needs only its events (and a way to push more), a title and whether it is live.
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
-import { language, t } from './i18n.js'
-import { ChevronDownIcon, CloseIcon } from './icons.js'
-import { KINDS, argsOf, clock, mapOf, ms, outcomeOf, outcomeOfStep, promptLabelOf, verbOf, whatOfStep, whyLabel, whyOf } from '../shared/star-model.js'
-import { mergeEvents, traceOf } from '../shared/star-trace.js'
+import { language, t } from '../../../client/i18n.js'
+import { ChevronDownIcon, CloseIcon } from '../../../client/icons.js'
+import { KINDS, argsOf, clock, mapOf, ms, outcomeOf, outcomeOfStep, promptLabelOf, verbOf, whatOfStep, whyLabel, whyOf } from '../../../shared/star-model.js'
+import { mergeEvents, traceOf } from '../../../shared/star-trace.js'
 import { mountStarTree } from './star-view.js'
 
 const HOW = [

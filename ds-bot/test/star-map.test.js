@@ -22,7 +22,7 @@ globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.windo
 const events = JSON.parse(readFileSync(new URL('./fixtures/star-map/session-events.json', import.meta.url), 'utf8'))
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { StarMap } = await import('../src/client/star-map.js')
+const { StarMap } = await import('../src/features/star-map/client/star-map.js')
 
 async function mount(element) {
   const container = document.createElement('div')

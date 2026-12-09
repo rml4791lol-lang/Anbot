@@ -52821,7 +52821,7 @@ function lineOf(status) {
   return summaryOf(status) ?? last?.say ?? null;
 }
 
-// src/client/star-cluster.js
+// src/features/star-map/client/star-cluster.js
 var import_react54 = require("react");
 var STAR_SPOTS = [[3, 3], [11.5, 3], [20, 3], [28.5, 3], [7.25, 11.5], [15.75, 11.5], [24.25, 11.5], [32.75, 11.5], [3, 20], [11.5, 20], [20, 20], [28.5, 20]];
 var STAR2 = "M12 1.6c.9 5.6 4.8 9.5 10.4 10.4-5.6.9-9.5 4.8-10.4 10.4-.9-5.6-4.8-9.5-10.4-10.4C7.2 11.1 11.1 7.2 12 1.6Z";
@@ -72974,7 +72974,7 @@ function NewMessagePills({ sessionId, useSessions, useUi, useTurnClock }) {
   );
 }
 
-// src/client/star-view.js
+// src/features/star-map/client/star-view.js
 var BANDS = [
   { id: "net", kinds: ["web", "search"], word: "Web", side: -1, hue: "k-web" },
   { id: "find", kinds: ["find"], word: "Find", side: -1, hue: "k-find" },
@@ -73902,7 +73902,7 @@ function mountStarTree(host, initial, { onSelect, onHover, onState, onStep, onSe
   };
 }
 
-// src/client/star-map.js
+// src/features/star-map/client/star-map.js
 var import_react104 = require("react");
 var HOW = [
   ["Left to right", "is time. Read along the line in the middle: one dot is one step. The accent line is now, at the latest step; when the map is wider than the window it keeps now in sight and scrolls back."],
@@ -74364,7 +74364,7 @@ function StarMap({ events = [], subscribe: subscribe2, title = "", live = false,
   );
 }
 
-// src/client/star-page.js
+// src/features/star-map/client/star-page.js
 var import_react105 = require("react");
 var sessionEventsPayload = (sessionId, cursor) => cursor === void 0 || cursor === null ? { sessionId } : { sessionId, cursor };
 var nameOf2 = (title) => String(title ?? "").trim().replace(/[\\/:*?"<>|]+/g, " ").trim() || "session";

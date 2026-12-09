@@ -2,7 +2,7 @@
 // prototype. Which effect fills this slot can be swapped later; a replacement only has to keep
 // this size and take the same stars.
 import { createElement as h } from 'react'
-import { SPRING_POP } from './motion.js'
+import { SPRING_POP } from '../../../client/motion.js'
 
 // Where the twelve most recent stars sit, in a 40 by 30 box. A star keeps the place it was
 // given when its step arrived; a thirteenth step takes the first place again.

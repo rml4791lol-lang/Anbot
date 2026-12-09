@@ -12,7 +12,7 @@ import { threadCurrentOfPart, threadOfPart, corruptSession, lostChatError } from
 import { validateViewAnswer } from 'deep-view/core'
 import { readTeamBoardLines, teamBoardArchiveSignature, teamBoardDir, readTeamBoardArchive } from './team-board-feed.js'
 import { readTaskLedger } from './task-ledger.js'
-import { readSessionEvents } from './star-events.js'
+import { readSessionEvents } from '../features/star-map/host/star-events.js'
 import { buildTeamActivity } from './team-activity.js'
 import { buildTaskDetail, redactCredentialText, taskSessionIds } from './task-detail.js'
 import { redactDeep } from './secrets.js'

@@ -2,13 +2,13 @@
 // conversation and the digest export, then the star map. The page is opened from the session
 // header; it adds no entry to the left column.
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useFeature, FeatureOff } from './features.js'
-import { ChevronLeftIcon, CopyIcon, DownloadIcon } from './icons.js'
-import { t } from './i18n.js'
-import { digestOf } from '../shared/star-model.js'
-import { durableEventOf, mergeEvents } from '../shared/star-trace.js'
+import { useFeature, FeatureOff } from '../../../client/features.js'
+import { ChevronLeftIcon, CopyIcon, DownloadIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
+import { digestOf } from '../../../shared/star-model.js'
+import { durableEventOf, mergeEvents } from '../../../shared/star-trace.js'
 import { StarMap } from './star-map.js'
-import { frameLayout } from './frame-layout.js'
+import { frameLayout } from '../../../client/frame-layout.js'
 
 export const sessionEventsPayload = (sessionId, cursor) => (cursor === undefined || cursor === null ? { sessionId } : { sessionId, cursor })
 
