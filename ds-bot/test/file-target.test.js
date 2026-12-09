@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { presentedFileTarget } from '../src/client/file-target.js'
+import { presentedFileTarget } from '../src/features/files/client/file-target.js'
 
 // #1443: a delivered-file card's Save action reads the card's own present route; the
 // host then reads exactly that presented file back.

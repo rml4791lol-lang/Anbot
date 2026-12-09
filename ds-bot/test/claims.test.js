@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { absoluteLinks } from '../src/host/links.js'
+import { absoluteLinks } from '../src/features/files/host/links.js'
 import { announcesWork, claimsFor, fileRefs, missingFileRefs } from '../src/features/bot-spec/host/claims.js'
 
 test('only deliberate local Markdown file links are checked, never URLs, bare names, code spans or plain paths', () => {

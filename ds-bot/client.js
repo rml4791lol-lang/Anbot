@@ -76932,7 +76932,7 @@ async function* fileChunks(call2, target) {
   }
 }
 
-// src/client/file-target.js
+// src/features/files/client/file-target.js
 function presentedFileTarget(actionUrl) {
   if (typeof actionUrl !== "string" || !actionUrl.includes("?")) return null;
   const params = new URLSearchParams(actionUrl.slice(actionUrl.indexOf("?") + 1));
@@ -76945,7 +76945,7 @@ function presentedFileTarget(actionUrl) {
   return { sessionId, seq, index };
 }
 
-// src/client/file-save.js
+// src/features/files/client/file-save.js
 var import_react111 = require("react");
 function SaveFileAction({ actionUrl, available = true, pending = false }) {
   const [busy, setBusy] = (0, import_react111.useState)(false);
@@ -76982,7 +76982,7 @@ function SaveFileAction({ actionUrl, available = true, pending = false }) {
   );
 }
 
-// src/client/mention-source.js
+// src/features/files/client/mention-source.js
 function fileMentionSource(ctx, sessionId) {
   return (owner, getFileTriggerProps) => {
     const service2 = ctx?.get?.("chatFileMentions");

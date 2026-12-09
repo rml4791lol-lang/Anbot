@@ -12,7 +12,7 @@ import { CATALOG_PACK_TOOLS, COLORS, ENGINE_TOOLS, EXTRA_COLORS, GROUP_ONLY_TOOL
 import { WORKFLOW_LIST_TOOL, WORKFLOW_RUN_TOOL } from '../features/workflow/host/workflow-runs.js'
 import { within } from '../features/files/host/folders.js'
 import { missingFileRefs } from '../features/bot-spec/host/claims.js'
-import { absoluteLinks } from './links.js'
+import { absoluteLinks } from '../features/files/host/links.js'
 import { NAME_MAX } from '../features/dispatch/host/requests.js'
 import { headOf, unquote } from './text.js'
 import { anchorArtifactChecks, normalizeAcceptanceChecks } from '../features/tasks/host/task-evidence.js'
