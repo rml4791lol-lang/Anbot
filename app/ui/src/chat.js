@@ -2,7 +2,7 @@ import { createElement as h, memo, useCallback, useEffect, useLayoutEffect, useM
 import { call } from '../../../ds-bot/src/client/api.js'
 import { Bubbles, ChatRows, Shimmer } from '../../../ds-bot/src/client/cells.js'
 import { ComposerPlus, ComposerVoice } from '../../../ds-bot/src/features/composer/client/composer.js'
-import { sendsOnEnter } from '../../../ds-bot/src/features/composer/client/enter-key.js'
+import { sendsOnEnter } from '../../../ds-bot/src/shared/enter-key.js'
 import { t } from '../../../ds-bot/src/client/i18n.js'
 import { ArrowUpIcon } from '../../../ds-bot/src/client/icons.js'
 import { ModelChoiceDock } from '../../../ds-bot/src/features/models/client/model-menu.js'

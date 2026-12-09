@@ -42,15 +42,22 @@ const bot = { id: 'a', name: 'Chief', sessionId: 'a' }
 const room = { id: 'g', name: 'Writers', named: true, members: ['a'] }
 const roster = { byId: { a: bot }, roomsById: { g: room }, bots: [], exchangeTurns: {}, questions: {}, memory: false }
 const hook = value => select => select(value)
-const drawer = (sessionId, actions, liveRoster = roster) => DetailsDrawer({
-  sessionId, roster: liveRoster, actions,
-  useSessions: hook({ byId: {} }),
-  useSessionStatus: hook(new Map()),
-  useActivity: hook({}),
-  useWork: hook({ bots: {}, approvals: [] }),
-  useBrowserTabs: hook({}),
-  useBrowserPages: hook({}),
-})
+// The drawer is exported behind its feature gate, which is a component of its own: run it,
+// as React would, so the tests see the body the drawer returns.
+const drawer = (sessionId, actions, liveRoster = roster) => {
+  let tree = DetailsDrawer({
+    sessionId, roster: liveRoster, actions,
+    useSessions: hook({ byId: {} }),
+    useSessionStatus: hook(new Map()),
+    useActivity: hook({}),
+    useWork: hook({ bots: {}, approvals: [] }),
+    useBrowserTabs: hook({}),
+    useBrowserPages: hook({}),
+  })
+  // The gate, then the body it returns: the body is the array of nodes the tests walk.
+  const gated = tree
+  return gated.type(gated.props)
+}
 const moreButton = (node) => {
   if (Array.isArray(node)) return node.map(moreButton).find(found => found !== null) ?? null
   if (node === null || typeof node !== 'object') return null

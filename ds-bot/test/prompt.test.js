@@ -40,8 +40,8 @@ const SECTION_TITLES = [
   '### 8. Failure handling',
 ]
 
-// 30 team rules and 15 Main Bot rules; a rendered prompt repeats no rule.
-const RULE_COUNTS = { main: 48, worker: 30 }
+// 30 team rules and 19 Main Bot rules; a rendered prompt repeats no rule.
+const RULE_COUNTS = { main: 49, worker: 30 }
 
 test('Bots get the eight rule sections in order, with every rule exactly once', (t) => {
   const { ctx, prompt } = start()

@@ -5,22 +5,6 @@ import { presetName } from '../../approvals/client.permission-picker.js'
 
 const STATUS = { ready: 'Available', unavailable: 'Unavailable', unobserved: 'Unverified',
   error: 'Failed', connecting: 'Connecting', 'needs-approval': 'Needs approval' }
-const BUDGET_UNAVAILABLE = {
-  'no-request': 'Send a message to measure context.',
-  'meter-unavailable': 'The DSH token meter is unavailable.',
-  'capacity-unavailable': 'The model did not report its context window.',
-}
-
-function ContextBudget({ budget }) {
-  if (budget.status === 'unavailable') return h('p', { className: 'bt-note' }, t(BUDGET_UNAVAILABLE[budget.reason]))
-  const number = value => new Intl.NumberFormat().format(value)
-  const usage = t('{used} of {total} tokens of context in use', { used: number(budget.usedTokens), total: number(budget.usable) })
-  return h('details', null,
-    h('summary', { className: 'bt-note' }, usage),
-    h('p', { className: 'bt-note' }, t('Context check at {check} tokens. Hard threshold at {hard}.', { check: number(budget.check), hard: number(budget.hard) })),
-    budget.measuredFrom !== 'usage' ? h('p', { className: 'bt-note' }, t('Token usage is estimated.')) : null)
-}
-
 export function BotRuntime({ botId, sessionId, running, readOnly }) {
   const [view, setView] = useState(null)
   const [error, setError] = useState(null)
