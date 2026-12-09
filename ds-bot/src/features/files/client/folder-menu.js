@@ -1,7 +1,7 @@
 import { createElement as h, Fragment, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, FolderIcon, PencilIcon } from '../../../client/icons.js'
-import { Caret, useAnchoredMenu } from '../../models/client/model-menu.js'
+import { Caret, useAnchoredMenu } from '../../models/client.js'
 import { t } from '../../../client/i18n.js'
 
 // The last segment of a host path, Windows or POSIX; a root keeps its own spelling.

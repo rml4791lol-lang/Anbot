@@ -4,7 +4,7 @@
 // mark that sits in refined grayscale when inactive and blooms into full brand
 // color with a light sweep (matching Connectors) when activated or enabled.
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Switch } from '../../bot-settings/client/bot-settings.js'
+import { Switch } from '../../bot-settings/client.js'
 import { writeClipboard } from '../../../client/dsh-primitives.js'
 import { BotAvatar } from '../../../client/mark.js'
 import { ExtensionsClusterMark, PluginMark, browserMetaFor } from './plugin-marks.js'

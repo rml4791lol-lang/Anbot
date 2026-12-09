@@ -2,7 +2,7 @@
 // in Settings → About Anbot ("Help improve Anbot"), on by default; turning it off drops
 // the local id with them.
 import { createElement as h } from 'react'
-import { Switch } from '../../bot-settings/client/bot-settings.js'
+import { Switch } from '../../bot-settings/client.js'
 import { t } from '../../../client/i18n.js'
 import { ShieldIcon } from '../../../client/icons.js'
 

@@ -5,10 +5,7 @@
 import { randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { output } from '../../../host/tools.js'
-import {
-  completeGoal, draftGoal, goalPlan, passGoal, pauseGoal, resumeGoal, reworkGoal, reviseGoal,
-  startGoal, stopGoal, taskGoal,
-} from '../../goals/host/goals.js'
+import { completeGoal, draftGoal, goalPlan, passGoal, pauseGoal, resumeGoal, reworkGoal, reviseGoal, startGoal, stopGoal, taskGoal } from '../../goals/host.js'
 import { headOf } from '../../../host/text.js'
 
 const TASK_LABEL = { pending: 'not started', working: 'working', reported: 'reported', done: 'done', 'needs-review': 'needs review' }

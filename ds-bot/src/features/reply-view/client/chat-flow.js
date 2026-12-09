@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { noteClientError } from '../../feedback/client/diagnostics.js'
+import { noteClientError } from '../../feedback/client.js'
 
 // -------------------------------------------------------------------------
 // Where the shell's chat column is. The shell's running status renders inside the flow,

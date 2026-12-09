@@ -9,11 +9,11 @@ import { open, readFile, stat } from 'node:fs/promises'
 import { extname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { HANDOFF_ACK, HISTORY_TIMEOUT_MS, isSilentTurnText, SOURCE_KIND } from '../../../host/constants.js'
-import { within } from '../../files/host/folders.js'
+import { within } from '../../files/host.js'
 import { PREVIEW_EDGE, previewImage } from './preview.js'
 import { relayRange } from '../../../shared/group-replies.js'
 import { textOf } from '../../../host/text.js'
-import { hourKeys } from '../../usage/host/usage.js'
+import { hourKeys } from '../../usage/host.js'
 
 const PKG = JSON.parse(readFileSync(new URL('../../../../package.json', import.meta.url), 'utf8'))
 

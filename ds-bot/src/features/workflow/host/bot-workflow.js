@@ -1,4 +1,4 @@
-import { evidenceFromEvents } from '../../tasks/host/task-evidence.js'
+import { evidenceFromEvents } from '../../tasks/host.js'
 
 const META = { name: 'anbot-session-evidence', description: 'Inspect a Bot Session for evidence of completed tool calls.' }
 const SCRIPT = `

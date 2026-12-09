@@ -4,7 +4,7 @@
 // same shape as a group Goal). Only the read path is here; a Bot that writes its own
 // Goal is a later package.
 import { evidenceRoleOf, routeOf, routeSummaryOf } from '../../../shared/left-column.js'
-import { reportOf } from '../../tasks/host/work-report.js'
+import { reportOf } from '../../tasks/host.js'
 
 const gradeLetterOf = grade => (typeof grade?.letter === 'string' ? grade.letter : null)
 

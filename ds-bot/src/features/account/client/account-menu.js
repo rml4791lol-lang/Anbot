@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import { t } from '../../../client/i18n.js'
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloudDownloadIcon, CopyIcon, GaugeIcon, GlobeIcon, PaletteIcon, PersonIcon, SignInIcon, SignOutIcon, StackIcon, StarLineIcon, SwitchIcon } from '../../../client/icons.js'
 import { stepMenuFocus, useViewport, viewBottom } from '../../../client/motion.js'
-import { needsGreeting, quotaText, useAccount } from '../../onboarding/client/greeting.js'
+import { needsGreeting, quotaText, useAccount } from '../../onboarding/client.js'
 
 const NO_SUBSCRIBE = () => () => {}
 const NO_SNAPSHOT = () => null

@@ -2,7 +2,7 @@
 // user (#1504). The switches live beside the window, the shell decides whether it is in
 // front, and a click brings the window forward and opens that conversation.
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { Switch } from '../../bot-settings/client/bot-settings.js'
+import { Switch } from '../../bot-settings/client.js'
 import { t } from '../../../client/i18n.js'
 import { NOTIFY_KEY, badgeOf, mayNotify, noticeText, notificationRows, notifyKind, readNotifyPrefs, writeNotifyPrefs } from './notify.js'
 

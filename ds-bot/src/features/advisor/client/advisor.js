@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import { call } from '../../../client/api.js'
 import { t } from '../../../client/i18n.js'
 import { Segmented, SPRING_SHAPE, SPRING_TAP, SPRING_POP, spring } from '../../../client/motion.js'
-import { useAnchoredMenu } from '../../models/client/model-menu.js'
+import { useAnchoredMenu } from '../../models/client.js'
 import { BotMark } from '../../../client/mark.js'
 import { ChevronDownIcon, EyeIcon } from '../../../client/icons.js'
 

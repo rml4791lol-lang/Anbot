@@ -7,7 +7,7 @@ import { useFeature } from '../../../client/features.js'
 import { BotAvatar } from '../../../client/mark.js'
 import { t } from '../../../client/i18n.js'
 import { relativeShort } from '../../../client/text.js'
-import { NewMatterForm } from '../../new-matter/client/new-matter-form.js'
+import { NewMatterForm } from '../../new-matter/client.js'
 
 function GroupHead({ label, count }) {
   return h('div', { className: 'bt-my-group-head' },

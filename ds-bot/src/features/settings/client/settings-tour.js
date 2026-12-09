@@ -4,7 +4,7 @@
 // open, can be replayed from About Anbot, and every section has its own focused guide.
 import { createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useEscape } from '../../../client/overlay-hooks.js'
-import { isImeComposing } from '../../composer/client/enter-key.js'
+import { isImeComposing } from '../../composer/client.js'
 import { t } from '../../../client/i18n.js'
 import { ownedPopups } from '../../../client/popup-ownership.js'
 

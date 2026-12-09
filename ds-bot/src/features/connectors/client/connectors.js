@@ -2,13 +2,13 @@
 // an Add menu, and the mailbox. One row component draws the mark, name, status
 // and the expanding panels (browser sign-in, device code, key/token, client).
 import { createElement as h, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { MaskedInput } from '../../secrets/client/secret-card.js'
-import { Switch, SwitchRow } from '../../bot-settings/client/bot-settings.js'
+import { MaskedInput } from '../../secrets/client.js'
+import { Switch, SwitchRow } from '../../bot-settings/client.js'
 import { Segmented, useMorph } from '../../../client/motion.js'
 import { openPage, reserveWindow } from '../../../client/open-window.js'
 import { contentText, currentPart } from '../../../client/text.js'
-import { useDockHold } from '../../composer/client/card-hold.js'
-import { heldCardKey } from '../../reply-view/client/sources.js'
+import { useDockHold } from '../../composer/client.js'
+import { heldCardKey } from '../../reply-view/client.js'
 import { CellEmpty } from '../../../client/cell-empty.js'
 import { hostText, t } from '../../../client/i18n.js'
 import { CheckIcon, ChevronDownIcon } from '../../../client/icons.js'

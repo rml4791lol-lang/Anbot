@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { isAbsolute, sep } from 'node:path'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { cleanText } from '../../feedback/host/diagnostics.js'
+import { cleanText } from '../../feedback/host.js'
 import { REFERENCE_KIND, REPLY_KIND } from '../../../host/constants.js'
 import { reviewApproval, reviewContext, reviewSessionIds, REVIEW_TIMEOUT_MS } from './approval-review.js'
 

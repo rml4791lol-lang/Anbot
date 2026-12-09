@@ -8,9 +8,9 @@ import { createHash, randomUUID } from 'node:crypto'
 import { copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { access, mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { replaceFile } from '../../files/host/files.js'
-import { looksLikeKey, looksSecret, writtenIn } from '../../memory/host/memory.js'
-import { validateCapabilityName } from '../../skills/host/capabilities.js'
+import { replaceFile } from '../../files/host.js'
+import { looksLikeKey, looksSecret, writtenIn__memory as writtenIn } from '../../memory/host.js'
+import { validateCapabilityName } from '../../skills/host.js'
 
 export const LEARNING = {
   minTurnMs: 3 * 60_000,

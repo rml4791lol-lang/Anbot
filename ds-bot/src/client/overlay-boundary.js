@@ -1,5 +1,5 @@
 import { Component } from 'react'
-import { noteClientError } from '../features/feedback/client/diagnostics.js'
+import { noteClientError } from '../features/feedback/client.js'
 import { t } from './i18n.js'
 
 // Keeps a render failure in one overlay (New chat, panel, menu, dialog, or watcher)

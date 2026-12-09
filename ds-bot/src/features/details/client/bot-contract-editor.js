@@ -1,6 +1,6 @@
 import { createElement as h, useState } from 'react'
 import { ChevronRightIcon } from '../../../client/icons.js'
-import { InlineText } from '../../bot-settings/client/bot-settings.js'
+import { InlineText } from '../../bot-settings/client.js'
 import { t } from '../../../client/i18n.js'
 
 // The fields of a job contract, in the order the editor shows them. Each is one line

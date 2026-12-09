@@ -1,6 +1,6 @@
 import { createElement as h, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFeature, FeatureOff } from '../../../client/features.js'
-import { colorOf, MAIN_LOOK } from '../../avatars/client/characters.js'
+import { colorOf, MAIN_LOOK } from '../../avatars/client.js'
 import { GRADIENTS, paintCss } from '../../../client/inks.js'
 import { BotAvatar, BotMark, RoomAvatar } from '../../../client/mark.js'
 import { CalendarIcon, ChatsIcon, ChevronLeftIcon, ChevronRightIcon } from '../../../client/icons.js'

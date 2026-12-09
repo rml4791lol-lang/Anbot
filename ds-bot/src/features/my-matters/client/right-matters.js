@@ -4,7 +4,7 @@
 // a file preview opened from the chat lands beside it as another tab.
 import { createElement as h } from 'react'
 import { useFeature, FeatureOff } from '../../../client/features.js'
-import { MattersView } from '../../matters/client/matters.js'
+import { MattersView } from '../../matters/client.js'
 import { t } from '../../../client/i18n.js'
 
 export function isChiefSession(roster, sessionId) {

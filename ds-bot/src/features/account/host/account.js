@@ -4,7 +4,7 @@
 // the app passed ANBOT_ACCOUNT, and an account is never required to use Anbot: without a
 // sign-in every other feature keeps working. The service behind the account is never named
 // to the user; what they see is the account's own name.
-import { checkKey } from '../../models/host/providers.js'
+import { checkKey } from '../../models/host.js'
 
 // The model route the account sets up, and the name of the credential Anbot makes on the
 // service for its own use.

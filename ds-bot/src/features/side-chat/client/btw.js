@@ -1,7 +1,7 @@
 // The earlier `/btw` aside cards. Their contents are read-only; the user can
 // delete a card when it is no longer wanted.
 import { createElement as h, useEffect, useMemo, useState } from 'react'
-import { PanelMarkdown } from '../../reply-view/client/layered-reply.js'
+import { PanelMarkdown } from '../../reply-view/client.js'
 import { hostText, mdLabels, t } from '../../../client/i18n.js'
 import { CloseIcon } from '../../../client/icons.js'
 import { messageClock } from '../../../client/text.js'

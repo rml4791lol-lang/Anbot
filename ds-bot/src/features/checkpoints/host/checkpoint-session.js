@@ -1,4 +1,4 @@
-import { isLocalAgentRoute } from '../../local-agents/host/local-agents/engines.js'
+import { isLocalAgentRoute } from '../../local-agents/host.js'
 import { checkpointTaskRef, normalizeTaskRef, sameTaskRef } from './bot-checkpoint.js'
 
 export async function createCheckpointSession(ctx, record, worktree, id, writable) {
