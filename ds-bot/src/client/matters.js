@@ -3,6 +3,7 @@
 // done and who it waits on; a 资料 strip of file thumbnails; 已结束 folded; and Anbot's own
 // problem list. Data comes from the host (matters-view.js); nothing here is made up.
 import { createElement as h, useEffect, useState } from 'react'
+import { featureOn } from './features.js'
 import { BotAvatar } from './mark.js'
 import { t } from './i18n.js'
 import { relativeShort } from './text.js'
@@ -139,7 +140,7 @@ export function MattersView({ roster, actions, onModules, place = 'page', ownerI
     h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
       h('circle', { cx: 7, cy: 7, r: 4.5, stroke: 'currentColor', strokeWidth: 1.4 }),
       h('path', { d: 'M10.5 10.5L14 14', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' })))
-  const plus = right ? h('button', { type: 'button', className: 'bt-my-icon', 'aria-label': '新建事项', title: '新建事项', onClick: () => setCreating(true) },
+  const plus = right && featureOn('anbot:new-matter') ? h('button', { type: 'button', className: 'bt-my-icon', 'aria-label': '新建事项', title: '新建事项', onClick: () => setCreating(true) },
     h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
       h('path', { d: 'M8 3v10M3 8h10', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }))) : null
   const head = right

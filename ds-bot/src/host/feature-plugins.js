@@ -22,6 +22,7 @@ export const FEATURES = [
   { id: 'anbot:dispatch', name: 'Hand-offs', zh: '派活', description: 'Bots hand work to each other and answer it.', zhDescription: 'Bot 之间派活、回问、交回、取消。', category: 'productivity', toolPrefixes: ['delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot'], perBot: true },
   { id: 'anbot:matters', name: 'Matters', zh: '事项', description: 'Lists hand-offs as matters with their state.', zhDescription: '把派出的活整理成事项和进度。', category: 'productivity' },
   { id: 'anbot:my-matters', name: 'My matters panel', zh: '我的事项面板', description: 'The 我的事项 panel in the right sidebar.', zhDescription: '右边栏的「我的事项」面板。', category: 'productivity' },
+  { id: 'anbot:new-matter', name: 'New matter form', zh: '新建事项表单', description: 'The + button and form for a new matter.', zhDescription: '「+」按钮和新建事项表单。', category: 'productivity' },
 ]
 
 export function install(rt) {
