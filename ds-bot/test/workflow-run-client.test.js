@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { RunCard, WorkflowAskCard, WorkflowReviewCell, RUN_CSS, budgetOf, cardWidth, fromNode, fmtCount, memberLook, memberNote, readBudget, reasonLabel, resumeNote, runLabel, runNote, runTone, phaseLabel, waitNote } = await import('../src/client/workflow-run.js')
+const { RunCard, WorkflowAskCard, WorkflowReviewCell, RUN_CSS, budgetOf, cardWidth, fromNode, fmtCount, memberLook, memberNote, readBudget, reasonLabel, resumeNote, runLabel, runNote, runTone, phaseLabel, waitNote } = await import('../src/features/workflow/client/workflow-run.js')
 
 // Mounts one element; `click` is a user's click on a node found inside it, `type` what
 // the user leaves in a field.

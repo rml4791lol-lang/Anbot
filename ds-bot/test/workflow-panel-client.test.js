@@ -32,8 +32,8 @@ globalThis.fetch = async (route, init) => {
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { useRun } = await import('../src/client/workflow-run.js')
-const { RunPanelView, RunSaveDialog, RunSurface } = await import('../src/client/workflow-panel.js')
+const { useRun } = await import('../src/features/workflow/client/workflow-run.js')
+const { RunPanelView, RunSaveDialog, RunSurface } = await import('../src/features/workflow/client/workflow-panel.js')
 
 async function mount(element) {
   const container = document.createElement('div')

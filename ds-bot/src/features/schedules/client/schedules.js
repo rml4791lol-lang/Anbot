@@ -7,7 +7,7 @@ import { BotAvatar, RoomAvatar } from '../../../client/mark.js'
 import { ClockIcon, PauseIcon, PlusIcon, ResumeIcon, TrashIcon } from '../../../client/icons.js'
 import { Segmented } from '../../../client/motion.js'
 import { dateLocale, hostText, t } from '../../../client/i18n.js'
-import { argText, sourceLabel } from '../../../client/workflow-run.js'
+import { argText, sourceLabel } from '../../workflow/client/workflow-run.js'
 import { useFeature, FeatureOff } from '../../../client/features.js'
 
 const POLL_MS = 30_000

@@ -6,7 +6,7 @@
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { readdirSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
-import { isRunId, readJournal, reusePlan, sha256 } from '../workflow-engine/journal.js'
+import { isRunId, readJournal, reusePlan, sha256 } from '../../../workflow-engine/journal.js'
 import { WORKFLOW_RESUME_TOOL } from './workflow-runs.js'
 
 export { WORKFLOW_RESUME_TOOL }

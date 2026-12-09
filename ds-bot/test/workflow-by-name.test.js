@@ -6,8 +6,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { removeHome } from './tmp-home.mjs'
 import { fakeContext } from './fake-ctx.js'
-import { install } from '../src/host/workflow-runs.js'
-import { definitionParams, formatDefinition, parseDefinition, prepareArgs, readDefinition, removeDefinition, saveDefinition } from '../src/host/workflow-definitions.js'
+import { install } from '../src/features/workflow/host/workflow-runs.js'
+import { definitionParams, formatDefinition, parseDefinition, prepareArgs, readDefinition, removeDefinition, saveDefinition } from '../src/features/workflow/host/workflow-definitions.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 const startEvent = (runId, seq, time, extra = {}) => ({ type: 'tool-workflow/run-start', seq, time, data: { runId, name: 'survey', ...extra } })

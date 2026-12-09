@@ -10,7 +10,7 @@ import { GoalIsland, goalView } from './goal.js'
 import { ApprovalIslandPod, roomApprovals } from '../features/team-board/client/member-status.js'
 import { TaskIslandPod, isActiveTask, tasksForChat } from '../features/tasks/client/bot-tasks.js'
 import { viewBottom } from './motion.js'
-import { runLabel } from './workflow-run.js'
+import { runLabel } from '../features/workflow/client/workflow-run.js'
 import { t } from './i18n.js'
 
 // -------------------------------------------------------------------------

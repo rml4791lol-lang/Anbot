@@ -39753,7 +39753,7 @@ var FOLDER_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-folder-view{animation:none}}
 `;
 
-// src/client/workflow-run.js
+// src/features/workflow/client/workflow-run.js
 var import_react27 = require("react");
 var MAX_LANES = 16;
 var SHOWN_MEMBERS = 2;
@@ -41517,7 +41517,7 @@ function BotCapabilitiesCard({ bot, roster, actions, run: run2, Card: Card4 }) {
   );
 }
 
-// src/client/workflow-settings.js
+// src/features/workflow/client/workflow-settings.js
 var import_react30 = require("react");
 var MODES = [["always", "Always on"], ["catalog", "In catalog"], ["off", "Off"]];
 var keyOf = (item) => `${item.source}:${item.preset ?? ""}:${item.name}`;
@@ -81165,7 +81165,7 @@ var TEAM_ACTIVITY_CSS = `
 @media(prefers-reduced-motion:reduce){.bt-team-activity,.bt-activity-layer .bt-scrim,.bt-activity-body,.bt-activity-skeleton{animation:bt-fade .12s ease-out!important}.bt-activity-layer[data-leaving]>[role=dialog],.bt-activity-layer[data-leaving] .bt-scrim{animation:bt-fade .12s ease-out reverse!important;transition:none!important}}
 `;
 
-// src/client/workflow-panel.js
+// src/features/workflow/client/workflow-panel.js
 var import_react128 = require("react");
 var Dot3 = ({ tone }) => (0, import_react128.createElement)("i", { className: "bt-run-dot", "data-tone": tone || void 0, "aria-hidden": true });
 var Lamp = ({ state }) => (0, import_react128.createElement)("i", { className: "bt-rp-lamp", "data-s": state, "aria-hidden": true });

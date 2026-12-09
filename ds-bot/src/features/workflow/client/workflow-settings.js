@@ -1,8 +1,8 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { call } from './api.js'
-import { InfoIcon } from './icons.js'
-import { t } from './i18n.js'
-import { Segmented } from './motion.js'
+import { call } from '../../../client/api.js'
+import { InfoIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
+import { Segmented } from '../../../client/motion.js'
 import { hashPrefix, readBudget, sourceLabel } from './workflow-run.js'
 
 // The workflows one Bot mounts, in the Bot settings after the capabilities card. A mount

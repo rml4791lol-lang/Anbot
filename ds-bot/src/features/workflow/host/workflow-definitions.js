@@ -8,7 +8,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { replaceFile } from '../features/files/host/files.js'
+import { replaceFile } from '../../files/host/files.js'
 import { cleanBudget } from './workflow-budget.js'
 
 export const WORKFLOW_EXT = '.wf.js'
@@ -311,7 +311,7 @@ export function removeDefinition(dir, id) {
 }
 
 // The recipes that ship with the package, one folder per professional preset.
-export const defaultProductWorkflowsDir = () => fileURLToPath(new URL('../../workflows', import.meta.url))
+export const defaultProductWorkflowsDir = () => fileURLToPath(new URL('../../../../workflows', import.meta.url))
 
 // The three scopes in the order a name is resolved: product first, then project, then
 // global, so a project or global file can never shadow a product recipe.

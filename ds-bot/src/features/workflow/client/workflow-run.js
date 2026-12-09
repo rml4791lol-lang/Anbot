@@ -1,12 +1,12 @@
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
-import { call } from './api.js'
-import { DEFAULT_SHAPES, defaultColor, defaultShape, lookOf } from '../features/avatars/client/characters.js'
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon, DiffIcon, ExpandIcon, StopIcon, WorkflowIcon } from './icons.js'
-import { t } from './i18n.js'
-import { BotMark } from './mark.js'
-import { useRosterPick } from './memo.js'
-import { SPRING_SHAPE, spring } from './motion.js'
-import { contentText, elapsedLabel, toolArgs } from './text.js'
+import { call } from '../../../client/api.js'
+import { DEFAULT_SHAPES, defaultColor, defaultShape, lookOf } from '../../avatars/client/characters.js'
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, DiffIcon, ExpandIcon, StopIcon, WorkflowIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
+import { BotMark } from '../../../client/mark.js'
+import { useRosterPick } from '../../../client/memo.js'
+import { SPRING_SHAPE, spring } from '../../../client/motion.js'
+import { contentText, elapsedLabel, toolArgs } from '../../../client/text.js'
 
 // Workflow run: the card a Bot's DSH workflow run leaves in the chat. DSH writes the run
 // into the Session log and folds it into a `workflow-run` node (its name, its status, and

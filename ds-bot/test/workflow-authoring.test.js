@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fakeContext } from './fake-ctx.js'
-import { install as installWorkflowRuns } from '../src/host/workflow-runs.js'
+import { install as installWorkflowRuns } from '../src/features/workflow/host/workflow-runs.js'
 import { install as installPrompt } from '../src/host/prompt.js'
 import { engineeringProvider } from '../src/host/goal-skills.js'
 import { engineeringPresets } from '../src/shared/engineering-presets.js'
-import { defaultProductWorkflowsDir, readDefinition } from '../src/host/workflow-definitions.js'
+import { defaultProductWorkflowsDir, readDefinition } from '../src/features/workflow/host/workflow-definitions.js'
 
 const WORKFLOW_SKILL = 'anbot-workflow-authoring'
 

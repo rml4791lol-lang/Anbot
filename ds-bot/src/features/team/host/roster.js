@@ -9,7 +9,7 @@ import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO
 import { currentColor, isColor, normalize, unquote } from '../../../host/text.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from '../../skills/host/skill-shortlist.js'
 import { normalizeSpec, normalizeSpecPatch, orderedSpec } from '../../bot-spec/host/bot-contract.js'
-import { cleanBudget } from '../../../host/workflow-budget.js'
+import { cleanBudget } from '../../workflow/host/workflow-budget.js'
 import { ownedPresetId } from '../../bot-spec/host/bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from '../../files/host/bot-project-workspace.js'
 import { nameProblem } from '../../../shared/mentions.js'

@@ -15,7 +15,7 @@ import { reducedMotion, useLinger } from './motion.js'
 import { OpeningCover, openingModel } from './opening.js'
 import { TeamOverviewPanel } from '../features/team-board/client/team-overview.js'
 import { TeamActivity } from '../features/team-board/client/team-activity.js'
-import { RunSaveDialog, RunSurface } from './workflow-panel.js'
+import { RunSaveDialog, RunSurface } from '../features/workflow/client/workflow-panel.js'
 import { OverlayBoundary } from './overlay-boundary.js'
 
 // How long a closing dialog or menu stays for its exit (see their [data-leaving] CSS).
