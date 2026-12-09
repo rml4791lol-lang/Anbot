@@ -1024,6 +1024,48 @@ export function install(rt) {
     return save({ required: true }).then(() => true)
   }
 
+  // The lead corrects what a work is accepted by while the work goes on: a check that
+  // names the wrong path or command, or a done-when that reads differently now. The work,
+  // its attempt and the evidence it already left stay; only the declaration changes, and
+  // the rework budget starts over, so a wrong declaration never costs the work its
+  // standing. Cancelling and handing the same work out again is for work that is wrong.
+  function amendWorkAcceptance(id, { checks, acceptance = '' } = {}, { by, now = Date.now() } = {}) {
+    const work = works()[id]
+    if (work === undefined) return { error: 'the work is no longer open' }
+    const typed = Array.isArray(checks) && checks.length > 0
+    if (!typed && acceptance === '') return { error: 'give the corrected checks or acceptance' }
+    const previous = { checks: work.checks, acceptance: work.acceptance, verification: work.verification, rework: work.rework, reworkCount: work.reworkCount, maxReworks: work.maxReworks, amended: work.amended, evidence: work.evidence }
+    let satisfied = false
+    if (typed) {
+      work.checks = checks
+      // What the receiver already left is evidence of this same work, and an earlier attempt's
+      // is only set aside because a check failed. The corrected declaration reads all of it.
+      if (work.attempt?.id !== undefined && Array.isArray(work.evidence)) work.evidence = work.evidence.map(item => ({ ...item, attemptId: work.attempt.id }))
+      const required = checks.filter(check => check?.required !== false)
+      satisfied = required.length > 0 && verifyAcceptance({ checks: required, evidence: evidenceOf(work), now }).state === 'verified'
+      work.verification = pendingAcceptance(checks, 'Acceptance corrected by the Bot that asked; waiting for matching executed evidence for every check.', work.attempt?.id)
+      work.rework = Array.isArray(work.rework) ? work.rework : []
+      work.reworkCount = 0
+      work.maxReworks = MAX_ACCEPTANCE_REWORKS
+    }
+    if (acceptance !== '') work.acceptance = acceptance
+    work.amended = [...(Array.isArray(work.amended) ? work.amended : []), {
+      at: now, ...(by === undefined ? {} : { by }),
+      ...(typed ? { checks: checks.map(check => ({ id: check.id, kind: check.kind, ...(check.path === undefined ? {} : { path: check.path }), ...(check.command === undefined ? {} : { command: check.command }) })) } : {}),
+      ...(acceptance === '' ? {} : { acceptance: headOf(acceptance, 300) }),
+    }].slice(-8)
+    return {
+      satisfied,
+      undo: () => {
+        if (works()[id] !== work) return
+        for (const [key, value] of Object.entries(previous)) {
+          if (value === undefined) delete work[key]
+          else work[key] = value
+        }
+      },
+    }
+  }
+
   // A failed or stopped worker did not produce a result to verify. Do not spend two
   // reworks on an infrastructure failure: keep the honest needs-review state and let
   // the asker decide whether to retry.
@@ -1546,7 +1588,7 @@ export function install(rt) {
     askBackWork, answerWork, cancelWork, notifyParentCancelled, needInputWorksFor, openWorksBetween,
     noteWorkCompleted, checkPairLoop, resetPairLoop, resetBotLoops, pausedWorksView,
     workBinding: binding, noteWorkEvidence: noteEvidence, bindWorkAttempt: bindAttempt, finishWorkTurn: finishTurn,
-    reconcileWorkEvidence: reconcileEvidence, reviewWorkAcceptance, setWorkAcceptance, rejectWorkAcceptance,
+    reconcileWorkEvidence: reconcileEvidence, reviewWorkAcceptance, setWorkAcceptance, amendWorkAcceptance, rejectWorkAcceptance,
     // The six-state report of a work, open or closed, by id or #W… ref.
     workReportOf: (refOrId) => {
       const resolved = resolveWork(refOrId)

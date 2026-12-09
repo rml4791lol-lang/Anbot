@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isAbsolute, posix, resolve } from 'node:path'
 
 const COMMAND_TOOLS = new Set(['bash', 'pwsh'])
 
@@ -284,6 +285,32 @@ export function evidenceFromEvents({ sessionId, actor, events } = {}) {
   return evidence
 }
 
+const slashed = value => text(value).trim().replace(/\\/g, '/')
+const isAbsolutePath = value => value.startsWith('/') || /^[A-Za-z]:\//.test(value)
+// macOS keeps /tmp, /var and /etc under /private, and a presented file is named by its real path.
+const comparablePath = value => posix.normalize(slashed(value)).replace(/^\/private(?=\/(?:tmp|var|etc)\/)/, '')
+
+// Whether a file the receiver presented is the one an artifact check names. An absolute
+// declaration must be that very file. A relative one names a file inside the receiver's own
+// folder, and a presented path is always absolute, so the declaration matches the file that
+// ends in it: a lead cannot know the receiver's folder, and must not have to.
+export function artifactPathMatches(declared, presented) {
+  const wanted = comparablePath(declared)
+  const got = comparablePath(presented)
+  if (wanted === got) return true
+  if (wanted === '.' || wanted === '..' || wanted.startsWith('../') || isAbsolutePath(wanted)) return false
+  return isAbsolutePath(got) && got.endsWith(`/${wanted}`)
+}
+
+// The checks with each relative artifact path made absolute inside `folder`, the folder the
+// receiver works in, so the receiver and the host read the same file. Other checks are untouched.
+export function anchorArtifactChecks(checks, folder) {
+  if (!Array.isArray(checks) || typeof folder !== 'string' || folder === '' || !isAbsolute(folder)) return checks
+  return checks.map(check => (check?.kind === 'artifact' && typeof check.path === 'string' && !isAbsolutePath(slashed(check.path))
+    ? { ...check, path: resolve(folder, check.path) }
+    : check))
+}
+
 function matchesCheck(check, item) {
   if (item?.state !== 'executed') return false
   if (check.kind === 'command') {
@@ -292,7 +319,8 @@ function matchesCheck(check, item) {
       && (check.expect?.exitCode === undefined || item.command?.exitCode === check.expect.exitCode)
   }
   if (check.kind === 'artifact') {
-    return item.artifact?.path === check.path
+    return typeof item.artifact?.path === 'string'
+      && artifactPathMatches(check.path, item.artifact.path)
       && typeof item.artifact?.digest === 'string'
       && item.artifact.digest !== ''
       && (check.expect?.digest === undefined || item.artifact.digest === check.expect.digest)

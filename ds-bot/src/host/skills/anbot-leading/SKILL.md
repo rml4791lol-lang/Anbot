@@ -41,7 +41,7 @@ After assigning, read the state before you judge it:
 - `lead_goal show` reads the Goal ledger: each stage, each task and its status.
 - `read_inbox` and the Bot's replies tell you what came back.
 
-If a task is stuck, a work order is in `needs-review`, or a Bot asks a question, handle it: answer, `lead_goal revise` the task or the stage, or `cancel_work` and re-plan. Do not poll in a loop and do not repeat a request under a new name.
+If a task is stuck, a work order is in `needs-review`, or a Bot asks a question, handle it: answer, `lead_goal revise` the task or the stage, or `cancel_work` and re-plan. When a Bot asks because an acceptance check cannot be met as written (a path or command that cannot match) and its work is fine, answer with `answer_work` and the corrected `checks`: the work stays open and keeps its evidence. `cancel_work` is for work that is wrong or no longer wanted, not for a wrong check. Do not poll in a loop and do not repeat a request under a new name.
 
 Credential: after the assignment you read the ledger (or set a task status).
 

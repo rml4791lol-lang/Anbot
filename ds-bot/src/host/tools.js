@@ -14,7 +14,7 @@ import { missingFileRefs } from './claims.js'
 import { absoluteLinks } from './links.js'
 import { NAME_MAX } from './requests.js'
 import { headOf, unquote } from './text.js'
-import { normalizeAcceptanceChecks } from './task-evidence.js'
+import { anchorArtifactChecks, normalizeAcceptanceChecks } from './task-evidence.js'
 import { ownChatSessions, threadCurrentOfPart } from './threads.js'
 import { mentionSpans } from '../shared/mentions.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
@@ -720,6 +720,40 @@ export function install(rt) {
     return true
   }
 
+  // The typed checks a lead hands down, or corrects later with answer_work.
+  const acceptanceChecksParameter = description => ({
+    type: 'array',
+    items: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        id: { type: 'string', description: 'Stable id for this check, e.g. tests or screenshot' },
+        kind: { type: 'string', enum: ['command', 'artifact', 'diff'] },
+        label: { type: 'string', description: 'Short human label for the check' },
+        required: { type: 'boolean', description: 'Defaults to true' },
+        command: { type: 'string', description: 'command checks: exact command the receiver must execute' },
+        path: { type: 'string', description: 'artifact checks: the file the receiver must present, absolute or relative to the receiver\'s own working folder (the host makes it absolute). diff checks: the changed file path' },
+        expect: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            exitCode: { type: 'integer', description: 'command checks: required exit code; defaults to 0' },
+            digest: { type: 'string', description: 'artifact or diff checks: optional pinned sha256 digest' },
+          },
+        },
+      },
+    },
+    description,
+  })
+  // A relative artifact path means a file in the receiver's own folder. The lead does not
+  // know that folder and the receiver's evidence names files by absolute path, so the host
+  // writes the absolute path into the check before either of them reads it.
+  const anchoredChecks = async (checks, botId) => {
+    if (!checks.some(check => check.kind === 'artifact')) return checks
+    const folder = rt.workDirOf?.({ botId }) ?? rt.teamFolder?.() ?? rt.defaultTeamFolder?.()
+    return anchorArtifactChecks(checks, folder === undefined ? undefined : await (rt.realBeyond?.(folder) ?? folder))
+  }
+
   rt.teamTools.push(defineTool({
     name: 'delegate_work',
     description: 'Delegate a concrete task or specific question to another Bot on the team, opening a tracked work (#W…) whose final reply returns automatically and closes the work. NEVER use this for thanks, acknowledgements, wrap-ups, or "收工/待命" — use note_bot for silent FYI updates, or cancel_work to stop open work. With deliver_to "user", the Bot answers the user directly in its own chat and nothing returns to you. Do not delegate back to a Bot already waiting on your work. In a group chat it calls a member of that group like "@Name", and typed checks there belong to group_goal instead. When you hand over a task that can be checked, include typed checks: the receiver must leave matching command, artifact, or diff evidence, and a failed check sends the work back to it as rework instead of accepting a prose claim.',
@@ -756,30 +790,7 @@ export function install(rt) {
         type: 'string',
         description: 'Optional: what this work may spend, in the unit you were given (for example "30 min"). Recorded on the work; nothing is stopped by it yet.',
       },
-      checks: {
-        type: 'array',
-        items: {
-          type: 'object',
-          additionalProperties: false,
-          properties: {
-            id: { type: 'string', description: 'Stable id for this check, e.g. tests or screenshot' },
-            kind: { type: 'string', enum: ['command', 'artifact', 'diff'] },
-            label: { type: 'string', description: 'Short human label for the check' },
-            required: { type: 'boolean', description: 'Defaults to true' },
-            command: { type: 'string', description: 'command checks: exact command the receiver must execute' },
-            path: { type: 'string', description: 'artifact or diff checks: file path to match' },
-            expect: {
-              type: 'object',
-              additionalProperties: false,
-              properties: {
-                exitCode: { type: 'integer', description: 'command checks: required exit code; defaults to 0' },
-                digest: { type: 'string', description: 'artifact or diff checks: optional pinned sha256 digest' },
-              },
-            },
-          },
-        },
-        description: 'Typed acceptance checks. Each required check must bind to fresh executed tool or deliverable evidence; failed checks trigger bounded rework.',
-      },
+      checks: acceptanceChecksParameter('Typed acceptance checks. Each required check must bind to fresh executed tool or deliverable evidence; failed checks trigger bounded rework.'),
       expect_skills: EXPECT_SKILLS_PARAM,
     },
     output,
@@ -830,6 +841,7 @@ export function install(rt) {
       if (checked.checks.length > 0 && !checked.checks.some(check => check.required !== false)) {
         return 'At least one acceptance check must be required.'
       }
+      checked.checks = await anchoredChecks(checked.checks, target.id)
       if (deliverTo === 'user' && (checked.checks.length > 0 || ticketText)) {
         return checked.checks.length > 0 && !ticketText
           ? 'Typed acceptance checks need deliver_to "me"; a reply directly to the user has no work record to verify.'
@@ -952,7 +964,7 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'ask_back',
-    description: 'While doing a delegated work (#W…), ask the calling Bot a blocking question or request a decision without closing the work. Your turn pauses until the caller calls answer_work or cancel_work.',
+    description: 'While doing a delegated work (#W…), ask the calling Bot a blocking question or request a decision without closing the work. Your turn pauses until the caller calls answer_work or cancel_work. If an acceptance check cannot be met as declared (a path or command that cannot match), say exactly which check and why; the caller can correct the check with answer_work and keep the work, so do not ask it to cancel and send the work again.',
     parameters: {
       question: { type: 'string', required: true, description: 'Specific question or decision needed to continue this work' },
       work_id: { type: 'string', description: 'Optional work ref (e.g. W1) or id; defaults to the work this turn is handling' },
@@ -1044,10 +1056,12 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'answer_work',
-    description: 'Answer a teammate\'s ask_back question on a work you delegated (#W…), resuming that work.',
+    description: 'Answer a teammate\'s ask_back question on a work you delegated (#W…), resuming that work. If the question is that an acceptance check cannot be met as declared, correct it here with checks (and acceptance) and keep the work: cancel_work and a new delegate_work are for work that is wrong, not for a wrong check.',
     parameters: {
       answer: { type: 'string', required: true, description: 'The information or decision needed to unblock the teammate' },
       work_id: { type: 'string', description: 'Optional work ref (e.g. W1) or id; defaults to the question waiting on you' },
+      checks: acceptanceChecksParameter('Optional: corrected acceptance checks that replace the work\'s current ones. Use this when the teammate could not meet a check because the check itself was wrong (a path or command that cannot match), instead of cancelling a work whose result is fine. The work, its attempt and the evidence already left stay; the rework budget starts over.'),
+      acceptance: { type: 'string', description: 'Optional: the corrected human-readable done-when, sent with the answer' },
     },
     output,
     async execute(args, exec) {
@@ -1079,13 +1093,24 @@ export function install(rt) {
       }
       const worker = rt.botOf(resolved.work.to)
       if (worker === undefined) refuse('The assigned Bot is no longer on the team.')
-      const body = absoluteLinks(answerText, rt.sessionFolder?.(exec.agent?.session ?? exec.agent))
+      const fixed = normalizeAcceptanceChecks(args.checks, { field: 'acceptance checks' })
+      if (fixed.error !== undefined) return fixed.error
+      if (fixed.checks.length > 0 && !fixed.checks.some(check => check.required !== false)) return 'At least one acceptance check must be required.'
+      const fixedChecks = await anchoredChecks(fixed.checks, worker.id)
+      const fixedAcceptance = typeof args.acceptance === 'string' ? args.acceptance.trim() : ''
+      if (fixedAcceptance.length > 2000) return 'The acceptance description is too long: at most 2000 characters.'
+      const amending = fixedChecks.length > 0 || fixedAcceptance !== ''
+      const amended = amending ? rt.amendWorkAcceptance?.(resolved.id, { checks: fixedChecks, acceptance: fixedAcceptance }, { by: sender.id }) : undefined
+      if (amended?.error !== undefined) refuse(`Could not correct the acceptance of work #${resolved.work.ref ?? resolved.id}: ${amended.error}.`)
+      const corrected = amending ? `[Acceptance corrected by ${sender.name} · this work stays open: do not start over, only leave the evidence these checks ask for]${acceptanceBlock(fixedChecks, fixedAcceptance)}` : ''
+      const body = absoluteLinks(corrected === '' ? answerText : `${answerText}\n\n${corrected}`, rt.sessionFolder?.(exec.agent?.session ?? exec.agent))
       const long = await rt.attachLong(body, `Answer from ${sender.name}.txt`)
-      if (long === undefined) return tooLong(body)
+      if (long === undefined) { amended?.undo(); return tooLong(body) }
       const prevState = resolved.work.state
       const prevQuestion = resolved.work.question
       const prevWorked = resolved.work.worked
       const outcome = rt.answerWork?.(resolved.id)
+      if (outcome?.error !== undefined) amended?.undo()
       if (outcome?.error !== undefined) refuse(`Could not answer work #${resolved.work.ref ?? resolved.id}: ${outcome.error}.`)
       const ref = resolved.work.ref ? `#${resolved.work.ref}` : resolved.id
       // If the work runs inside a bot-handoff background task, route the answer back to
@@ -1110,6 +1135,7 @@ export function install(rt) {
         if (error?.delivered !== true) {
           if (error?.delivered === false) rt.forgetDelivery?.(answerExchangeId)
           if (state.works?.[resolved.id] === resolved.work) {
+            amended?.undo()
             resolved.work.state = prevState
             if (prevQuestion === undefined) delete resolved.work.question
             else resolved.work.question = prevQuestion
@@ -1119,7 +1145,8 @@ export function install(rt) {
         }
         throw error
       }
-      return `Answered ${worker.name} on work ${ref}; it will resume and return the result when done. Reply [PASS] if nothing needs to be told to the user.`
+      const fixedNote = !amending ? '' : ` The acceptance of work ${ref} is corrected in place (the work was not cancelled)${amended?.satisfied ? '; the evidence it already left satisfies the corrected checks' : ''}.`
+      return `Answered ${worker.name} on work ${ref}; it will resume and return the result when done.${fixedNote} Reply [PASS] if nothing needs to be told to the user.`
     },
   }))
 
