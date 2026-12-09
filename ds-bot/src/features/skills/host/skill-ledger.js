@@ -22,7 +22,7 @@
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { own } from '../../../host/store.js'
-import { wilson } from '../../../host/growth-grade.js'
+import { wilson } from '../../growth/host/growth-grade.js'
 import { taskDay } from '../../tasks/host/task-ledger.js'
 
 export const SKILL_LEDGER_MAX = 200

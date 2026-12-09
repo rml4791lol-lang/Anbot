@@ -2,9 +2,9 @@
 // enumerations, the face, the grade ring, a tag and the evidence drill-down. Nothing
 // here computes a grade or a tag; the host answers and this only words it.
 import { createElement as h } from 'react'
-import { BotMark } from './mark.js'
-import { CheckIcon, CloseIcon, PencilIcon } from './icons.js'
-import { dateLocale, t } from './i18n.js'
+import { BotMark } from '../../../client/mark.js'
+import { CheckIcon, CloseIcon, PencilIcon } from '../../../client/icons.js'
+import { dateLocale, t } from '../../../client/i18n.js'
 
 export const word = (table, key) => (table[key] ? table[key]() : '')
 export const TIER = { anbot: () => t('Flagship'), main: () => t('Industry lead'), pro: () => t('Pro Bot') }

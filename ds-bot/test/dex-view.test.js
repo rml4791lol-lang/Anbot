@@ -131,7 +131,7 @@ globalThis.fetch = async (route, init) => {
 
 const React = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { DexView, DEX_CSS } = await import('../src/client/dex-view.js')
+const { DexView, DEX_CSS } = await import('../src/features/growth/client/dex-view.js')
 
 beforeEach(() => {
   asked.length = 0

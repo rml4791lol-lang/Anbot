@@ -4,8 +4,8 @@
 // offers. Every block reads the dex contract; where the host has no source yet, the block
 // says so and draws nothing made up.
 import { createElement as h, useEffect, useState } from 'react'
-import { ChevronRightIcon, PencilIcon } from './icons.js'
-import { t } from './i18n.js'
+import { ChevronRightIcon, PencilIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
 import { DIM, KIND, ORIGIN, TIER, EvidenceList, Face, GradeMark, Tag, nextLine, statusWord, when, word } from './dex-parts.js'
 
 const SECTION = { tags: () => t('Tags'), loadout: () => t('Loadout'), form: () => t('Form'), lineage: () => t('Lineage'), quotes: () => t('Quotes'), entry: () => t('Entry'), evolution: () => t('Evolution') }

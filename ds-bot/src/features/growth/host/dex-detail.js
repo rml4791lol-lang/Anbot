@@ -3,7 +3,7 @@
 // (the roster, the evidence ledger, the engine adapters); nothing is stored here. The
 // shapes are docs/design/data-contract.md's Dex section, and the unsourced fields stay
 // empty rather than invented.
-import { categoryOf } from '../shared/left-column.js'
+import { categoryOf } from '../../../shared/left-column.js'
 
 // A run of this many units that passed first time earns a tag. The design note gives the
 // rule ("连续一次过的次数") and no number; this is the first grade's minimum samples.

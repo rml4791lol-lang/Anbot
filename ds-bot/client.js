@@ -67207,7 +67207,7 @@ var PHONE_PANEL_CSS = `
 .bt-mainpage-body{flex:1;min-height:0;margin-top:14px;overflow-y:auto;scrollbar-width:thin;padding-bottom:24px}
 `;
 
-// src/client/dex-model.js
+// src/features/growth/client/dex-model.js
 var DEX_GRADES = ["F", "E", "D", "C", "B", "A"];
 var DEX_DIMS = ["completion", "fit"];
 var GRADES = new Set(DEX_GRADES);
@@ -67374,7 +67374,7 @@ function sortRoster(rows2, sort = {}) {
   return [...rows2].sort((a, b) => (rank(a.grade.letter) - rank(b.grade.letter)) * (sort.grade === "desc" ? -1 : 1) || (a.evidence - b.evidence) * (sort.evidence === "desc" ? -1 : 1));
 }
 
-// src/client/dex-parts.js
+// src/features/growth/client/dex-parts.js
 var import_react87 = require("react");
 var word = (table2, key) => table2[key] ? table2[key]() : "";
 var TIER = { anbot: () => t("Flagship"), main: () => t("Industry lead"), pro: () => t("Pro Bot") };
@@ -67491,7 +67491,7 @@ function EvidenceList({ state, expanded, onToggle, onMore, onRetry }) {
   );
 }
 
-// src/client/dex-specimen.js
+// src/features/growth/client/dex-specimen.js
 var import_react88 = require("react");
 var SECTION = { tags: () => t("Tags"), loadout: () => t("Loadout"), form: () => t("Form"), lineage: () => t("Lineage"), quotes: () => t("Quotes"), entry: () => t("Entry"), evolution: () => t("Evolution") };
 var EVENT = { greet: () => t("Greet"), complete: () => t("Complete"), fail: () => t("Fail"), evolve: () => t("Evolution"), grade: () => t("Grade change") };
@@ -67806,7 +67806,7 @@ var SPECIMEN_CSS = `
 .bt-dex-gate{display:block;color:var(--bt-ink-3);font-size:10px;line-height:14px}
 `;
 
-// src/client/dex-view.js
+// src/features/growth/client/dex-view.js
 var import_react89 = require("react");
 function Wall({ rows: rows2, selected, onOpen }) {
   return (0, import_react89.createElement)("div", { className: "bt-dex-grid" }, rows2.map((entry2) => {

@@ -4,10 +4,10 @@
 // dex-evidence, dex-remark); it never computes a grade or writes evidence. The rules are in
 // docs/plans/2026-12-03-evolution-and-grades.md §6.
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
-import { call } from './api.js'
-import { ChevronRightIcon, SearchIcon } from './icons.js'
-import { t } from './i18n.js'
-import { FALLBACK_SIDEBAR_WIDTH, frameLayout } from './frame-layout.js'
+import { call } from '../../../client/api.js'
+import { ChevronRightIcon, SearchIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
+import { FALLBACK_SIDEBAR_WIDTH, frameLayout } from '../../../client/frame-layout.js'
 import { DEX_GRADES, detailOf, entriesOf, evidenceRowsOf, filterRows, gradeCounts, sortRoster } from './dex-model.js'
 import { Face, Tag, statusWord } from './dex-parts.js'
 import { SPECIMEN_CSS, Specimen } from './dex-specimen.js'
