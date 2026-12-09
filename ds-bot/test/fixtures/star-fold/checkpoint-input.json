@@ -1,0 +1,26 @@
+{
+  "full": {
+    "number": 3,
+    "summary": "- Done: the first batch is verified\n- Under way: the second batch",
+    "kept": [
+      "[part 2 #41 · 12-10 06:02] User: start with S0",
+      "[part 2 #57 · 12-10 06:20] User: go on"
+    ],
+    "more": true,
+    "recent": [
+      "[part 2 #63 · 12-10 06:31] You: yes, that way",
+      "[part 2 #64 · 12-10 06:31] Bot: done"
+    ],
+    "tools": [
+      "[part 2 #61 · 12-10 06:30] bash: npm test → 0"
+    ]
+  },
+  "kept": {
+    "number": 1,
+    "summary": "- Done: outline",
+    "kept": [
+      "[part 1 #3 · 12-10 05:58] User: write it from this outline"
+    ],
+    "more": false
+  }
+}

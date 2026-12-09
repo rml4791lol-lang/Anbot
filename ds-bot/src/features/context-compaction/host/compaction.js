@@ -25,6 +25,7 @@ import { assembleLlmStream } from '../../models/host.js'
 import { CHECKPOINT_PROMPT, STEWARD_SYSTEM, checkpointCount, checkpointTail, checkpointTailNote, checkpointText, parseDecision, selectRetainedRange, stewardRequest } from '../../context/host.js'
 import { HISTORY_SCAN_PAGES } from '../../../host/constants.js'
 import { clip, estimateTokens, splitRef, textOf } from '../../../host/text.js'
+import { appendFold, foldOf, seqRangeOf } from './star-fold.js'
 
 export const COMPACTION_FEATURE_ID = 'anbot:context-compaction'
 
@@ -199,6 +200,26 @@ export function installCompaction(host) {
     return { recent: recent.reverse(), tools, kept: kept.reverse(), more }
   }
 
+  // The star-map section for the range this checkpoint replaces, and the row that keeps
+  // it. Empty when the range cannot be lined up with the surface, when no turn in it has
+  // finished, or when anything goes wrong: a description of a checkpoint never costs the
+  // checkpoint itself.
+  function foldSectionOf(session, messages, { part, summaryRef }) {
+    if (typeof session.snapshotEvents !== 'function') return undefined
+    try {
+      const range = seqRangeOf(session, messages)
+      if (range === undefined) return undefined
+      const nodes = measureOf(session)?.nodes ?? []
+      const tokensIn = nodes
+        .filter(node => node.seq >= range.fromSeq && node.seq <= range.toSeq)
+        .reduce((total, node) => total + (node.tokens ?? 0), 0)
+      return foldOf({ rt, session, events: session.snapshotEvents(), range, part, summaryRef, tokensIn })
+    } catch (error) {
+      rt.warn('ds-bot: the star-map section for %s was left out: %s', session.id, error)
+      return undefined
+    }
+  }
+
   // DS Bot's summary for a Bot Session, in place of the backend's. Like the backend's
   // own, it is one request on the conversation's own prefix, so the provider serves
   // that from cache.
@@ -236,10 +257,14 @@ export function installCompaction(host) {
       includeRecent: !forSwitch && tail.length <= 1,
       tailText,
     })
-    const checkpoint = (summary, kept, more, recent = [], tools = []) => checkpointText({ number: checkpointCount(input.messages) + 1, summary, kept, more, recent, tools })
+    const checkpoint = (summary, kept, more, recent = [], tools = [], fold = '') => checkpointText({ number: checkpointCount(input.messages) + 1, summary, kept, more, recent, tools, fold })
     let summary = written?.summary ?? NO_SUMMARY
     let shownMore = more
-    let text = checkpoint(summary, kept, shownMore, recent, tools)
+    // A model switch gets the range DSH asked for, with no room to spare, so it carries no
+    // section at all. Any other checkpoint describes the range it is replacing.
+    const folded = forSwitch ? undefined : foldSectionOf(session, input.messages, { part: number, summaryRef: checkpointCount(input.messages) + 1 })
+    let fold = folded?.section ?? ''
+    let text = checkpoint(summary, kept, shownMore, recent, tools, fold)
     const meter = ctx.get('tokenMeter')
     if (typeof meter?.estimateMessage === 'function') {
       // DSH rejects any checkpoint whose framed size is not strictly smaller than the
@@ -249,6 +274,12 @@ export function installCompaction(host) {
         .reduce((total, message) => total + meter.estimateMessage(message), 0)
       const budget = Math.floor(replacedTokens * 0.95) - 112
       const cost = value => meter.estimateMessage(createUserMessage({ content: [{ type: 'text', text: value }] }))
+      // The section goes first, before the messages, the tool trail and the recent
+      // exchanges: whichever it is, the checkpoint shrinks exactly as it did before.
+      if (fold !== '' && cost(text) > budget) {
+        fold = ''
+        text = checkpoint(summary, kept, shownMore, recent, tools, '')
+      }
       while (kept.length > 0 && cost(text) > budget) {
         kept.shift()
         shownMore = true
@@ -275,6 +306,9 @@ export function installCompaction(host) {
         }
       }
     }
+    // The row points at the checkpoint that carries the section, so it is written only
+    // once the section is in the text for good.
+    if (fold !== '' && folded?.block !== undefined) appendFold(rt, session.id, folded.block)
     return {
       summary: [{ type: 'text', text }],
       rawOutput: written?.rawOutput ?? [{ type: 'text', text: NO_SUMMARY }],
