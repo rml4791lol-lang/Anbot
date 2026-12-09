@@ -2,11 +2,11 @@
 // this dialog searches that book through the host (no second store): every hit shows
 // who said it, when, and its neighbours, so the message can be read in context.
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { call } from './api.js'
-import { t, hostText } from './i18n.js'
-import { SearchIcon, CloseIcon, ChevronRightIcon } from './icons.js'
-import { useEscape } from './overlay-hooks.js'
-import { clockLabel } from './text.js'
+import { call } from '../../../client/api.js'
+import { t, hostText } from '../../../client/i18n.js'
+import { SearchIcon, CloseIcon, ChevronRightIcon } from '../../../client/icons.js'
+import { useEscape } from '../../../client/overlay-hooks.js'
+import { clockLabel } from '../../../client/text.js'
 
 const EXIT_MS = 160
 const MIN_QUERY = 2

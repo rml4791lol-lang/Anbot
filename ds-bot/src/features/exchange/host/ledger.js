@@ -14,7 +14,7 @@ import { appendFile, mkdir, rename, rm, unlink, writeFile } from 'node:fs/promis
 import { createHash, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { replaceFile } from '../../files/host/files.js'
-import { searchTextFor } from '../../../host/search-text.js'
+import { searchTextFor } from '../../search/host/search-text.js'
 
 const SEARCH_MAX = 20
 const MAX_BOOKS = 32

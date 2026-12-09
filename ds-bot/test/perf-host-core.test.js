@@ -13,7 +13,7 @@ import { install as installApprovals } from '../src/features/approvals/host/appr
 import { install as installBtw } from '../src/host/btw.js'
 import { install as installCapabilities } from '../src/host/capabilities.js'
 import { install as installChannel } from '../src/host/channel.js'
-import { install as installChatIndex } from '../src/host/chat-index.js'
+import { install as installChatIndex } from '../src/features/search/host/chat-index.js'
 import { install as installDelivery } from '../src/features/dispatch/host/delivery.js'
 import { install as installFeed } from '../src/host/feed.js'
 import { install as installFolders } from '../src/features/files/host/folders.js'

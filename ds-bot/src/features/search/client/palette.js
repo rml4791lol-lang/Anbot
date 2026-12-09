@@ -1,12 +1,12 @@
 import { createElement as h, Fragment, useEffect, useState } from 'react'
-import { FishLogo } from './dsh-primitives.js'
-import { isMainOf } from './sources.js'
-import { currentPart, stripHeader } from './text.js'
-import { PlusIcon, SearchIcon, PeopleIcon, CloseIcon, GearIcon } from './icons.js'
-import { BotAvatar, RoomAvatar } from './mark.js'
-import { useEscape } from './overlay-hooks.js'
-import { QUICK_EDGES, useFlip, useGlide } from './motion.js'
-import { t } from './i18n.js'
+import { FishLogo } from '../../../client/dsh-primitives.js'
+import { isMainOf } from '../../../client/sources.js'
+import { currentPart, stripHeader } from '../../../client/text.js'
+import { PlusIcon, SearchIcon, PeopleIcon, CloseIcon, GearIcon } from '../../../client/icons.js'
+import { BotAvatar, RoomAvatar } from '../../../client/mark.js'
+import { useEscape } from '../../../client/overlay-hooks.js'
+import { QUICK_EDGES, useFlip, useGlide } from '../../../client/motion.js'
+import { t } from '../../../client/i18n.js'
 
 // Search is a command palette: a 560px dialog, a search header, and 49px
 // rows (24px avatar, title, subtitle). Bots and groups match on name and role; past

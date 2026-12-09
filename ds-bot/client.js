@@ -77309,7 +77309,7 @@ var TURN_ERROR_CSS = `
 .bt-fail-copy svg{width:13px;height:13px}
 `;
 
-// src/client/palette.js
+// src/features/search/client/palette.js
 var import_react113 = require("react");
 var PALETTE_EXIT_MS = 160;
 function CommandPalette({ start: start2, token, roster, actions, useSessions }) {
@@ -77505,7 +77505,7 @@ ${shown}`, { axis: "y", ...QUICK_EDGES });
   );
 }
 
-// src/client/group-search.js
+// src/features/search/client/group-search.js
 var import_react114 = require("react");
 var EXIT_MS = 160;
 var MIN_QUERY = 2;

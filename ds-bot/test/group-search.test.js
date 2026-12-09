@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { searchGroupBook } from '../src/host/group-search.js'
+import { searchGroupBook } from '../src/features/search/host/group-search.js'
 
 const line = (seq, text, extra = {}) => ({ seq, time: 1_000 + seq, text, ...extra })
 
