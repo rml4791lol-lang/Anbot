@@ -889,8 +889,10 @@ export function install(rt) {
         const fromPart = callerPart(exec).fromPart
         const callerWorked = (rt.live.get(exec.agent?.id)?.workToolCount ?? 0) > 0
         // The reader made one intent for this turn in this chat; the work it starts
-        // carries it. A message from a Bot has no such intent.
-        const intentId = rt.intentForTurn?.(exec.agent?.id, turnOf(exec))
+        // carries it. A message from a Bot has no such intent. The read runs beside
+        // the turn, so this waits for the one this turn started.
+        const intentId = await (rt.intentReadyForTurn?.(exec.agent?.id, turnOf(exec))
+          ?? rt.intentForTurn?.(exec.agent?.id, turnOf(exec)))
         const loop = rt.checkPairLoop?.(sender.id, target.id, { callerWorked, text }) ?? { ok: true }
         if (loop.blocked === 'already_paused') {
           if (request !== undefined) request.unsent = true
