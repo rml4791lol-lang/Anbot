@@ -70,10 +70,11 @@ export function createLeadingProvider(rt) {
   return {
     name: PROVIDER,
     list: options => Promise.resolve(visible(options) ? all : []),
+    // The skill loader awaits get() with .then, so it answers with a promise (X-Ray showed "promise.then is not a function").
     get(item, options) {
-      if (!visible(options) || item?.name !== LEAD_SKILL) return undefined
+      if (!visible(options) || item?.name !== LEAD_SKILL) return Promise.resolve(undefined)
       const { description, content } = readSkill()
-      return { ...all[0], description, content }
+      return Promise.resolve({ ...all[0], description, content })
     },
   }
 }

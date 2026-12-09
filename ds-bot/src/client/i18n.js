@@ -1015,7 +1015,7 @@ const ZH = {
   '{count} of {total} fields': '{count}/{total} 项已填',
   'X-Ray': 'X-Ray',
   'Session evidence': '会话证据',
-  'Use DSH Workflow to inspect recent recorded tool results.': '通过 DSH Workflow 检查最近记录的工具结果。',
+  'Use DSH Workflow to inspect recent recorded tool results.': '检查最近的工具结果。',
   'Check evidence': '检查证据',
   'Cancel workflow': '取消工作流',
   'Failed commands': '失败命令',

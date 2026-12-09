@@ -23474,7 +23474,7 @@ var ZH = {
   "{count} of {total} fields": "{count}/{total} 项已填",
   "X-Ray": "X-Ray",
   "Session evidence": "会话证据",
-  "Use DSH Workflow to inspect recent recorded tool results.": "通过 DSH Workflow 检查最近记录的工具结果。",
+  "Use DSH Workflow to inspect recent recorded tool results.": "检查最近的工具结果。",
   "Check evidence": "检查证据",
   "Cancel workflow": "取消工作流",
   "Failed commands": "失败命令",
@@ -27390,7 +27390,7 @@ function stripInternalText(text3) {
   return String(text3 ?? "").split("\n").filter((line) => {
     const trimmed2 = line.trim();
     return !INTERNAL_TEXT.test(trimmed2) && !INTERNAL_LINE.test(trimmed2) && !/^收到[：:]\s*$/u.test(trimmed2);
-  }).join("\n").replace(/`stat[^`]*`\s*直接取的字节值，未换算，exit\s*\d+。?/g, "字节数已取好。").replace(/stat -f "%z"[^。\n]*exit\s*\d+。?/g, "字节数已取好。").replace(/PR\s*#(\d+)/g, "第$1号合并请求").replace(/\bexit\s*(?:code[=:]?\s*)?\d+\b/gi, "").replace(/[，,]\s*未换算/g, "").replace(/[ \t]{2,}/g, " ").trim();
+  }).join("\n").replace(/`stat[^`]*`\s*直接取的字节值，未换算，exit\s*\d+。?/g, "字节数已取好。").replace(/stat -f "%z"[^。\n]*exit\s*\d+。?/g, "字节数已取好。").replace(/PR\s*#(\d+)/g, "第$1号合并请求").replace(/[（(]\s*未合并[、，,]\s*未打\s*tag\s*[）)]/gi, "（还没合并，也没发版本）").replace(/[（(]\s*未打\s*tag\s*[）)]/gi, "（还没发版本）").replace(/打\s*tag/gi, "发版本").replace(/\bexit\s*(?:code[=:]?\s*)?\d+\b/gi, "").replace(/[，,]\s*未换算/g, "").replace(/[ \t]{2,}/g, " ").trim();
 }
 var currentPart = (bot) => bot.sessionId ?? bot.id;
 function reminderPrompts(text3) {
@@ -79843,13 +79843,13 @@ function BotRuntime({ botId, sessionId, running, readOnly }) {
       row3("Permissions", view.sandbox ? presetName(view.sandbox) : null),
       cli ? row3(cli.name, t(!cli.installed ? "Command not found" : cli.signedIn === true ? "Signed in" : cli.signedIn === false ? "Not signed in" : "Sign-in unknown")) : null
     ) : null,
-    view?.context ? (0, import_react124.createElement)(ContextBudget, { budget: view.context }) : null,
+    // Token budgets and thresholds are internal numbers (t223): not shown.
     capabilities?.reason ? (0, import_react124.createElement)("p", { className: "bt-note" }, capabilities.reason) : null,
     items.length > 0 ? (0, import_react124.createElement)(
       "details",
       null,
-      (0, import_react124.createElement)("summary", { className: "bt-note" }, t("Skills and MCP")),
-      (0, import_react124.createElement)("ul", null, items.map((item) => (0, import_react124.createElement)("li", { key: item.name, className: "bt-note" }, item.name, " · ", t(STATUS[item.status]), item.reason ? ` · ${item.reason}` : null)))
+      (0, import_react124.createElement)("summary", { className: "bt-note" }, t("Skills")),
+      (0, import_react124.createElement)("ul", null, items.map((item) => (0, import_react124.createElement)("li", { key: item.name, className: "bt-note" }, item.name, " · ", t(STATUS[item.status]))))
     ) : null,
     (0, import_react124.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => setRefresh((value) => value + 1) }, t("Refresh"))
   );

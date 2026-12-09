@@ -317,6 +317,10 @@ export function stripInternalText(text) {
     .replace(/`stat[^`]*`\s*直接取的字节值，未换算，exit\s*\d+。?/g, '字节数已取好。')
     .replace(/stat -f "%z"[^。\n]*exit\s*\d+。?/g, '字节数已取好。')
     .replace(/PR\s*#(\d+)/g, '第$1号合并请求')
+    // Plain words for the PR state (t219/25): 「还没合并，也没发版本」.
+    .replace(/[（(]\s*未合并[、，,]\s*未打\s*tag\s*[）)]/gi, '（还没合并，也没发版本）')
+    .replace(/[（(]\s*未打\s*tag\s*[）)]/gi, '（还没发版本）')
+    .replace(/打\s*tag/gi, '发版本')
     .replace(/\bexit\s*(?:code[=:]?\s*)?\d+\b/gi, '')
     .replace(/[，,]\s*未换算/g, '')
     .replace(/[ \t]{2,}/g, ' ')
