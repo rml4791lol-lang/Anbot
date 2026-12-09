@@ -8,7 +8,7 @@ import { GlobeIcon, Favicon, PanelMenu, menuItemFor } from '../../browser/client
 import { drawerMenuKeys } from '../../../client/side-model.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
 import { BotSettingsForm, InlineText } from '../../../client/bot-settings.js'
-import { GroupSettingsForm, GroupTodos, ROOM_MODES, roomSubtitle, shownMode } from '../../../client/group-settings.js'
+import { GroupSettingsForm, GroupTodos, ROOM_MODES, roomSubtitle, shownMode } from '../../team/client/group-settings.js'
 import { ModelMenu, modelOf } from '../../../client/model-menu.js'
 import { AdvisorSection } from '../../../client/advisor.js'
 import { FolderMenu } from '../../files/client/folder-menu.js'

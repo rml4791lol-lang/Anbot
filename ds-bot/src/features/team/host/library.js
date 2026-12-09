@@ -4,9 +4,9 @@
 // skills. No chat, memory or working folder is copied into the library.
 import { randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { botLibrary, isBuiltinPresetId } from '../shared/bot-library.js'
-import { DICTIONARY } from '../client/i18n.js'
-import { LIBRARY_INSTRUCTIONS_MAX } from './constants.js'
+import { botLibrary, isBuiltinPresetId } from '../../../shared/bot-library.js'
+import { DICTIONARY } from '../../../client/i18n.js'
+import { LIBRARY_INSTRUCTIONS_MAX } from '../../../host/constants.js'
 
 const USER_PREFIX = 'user-'
 const output = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] }

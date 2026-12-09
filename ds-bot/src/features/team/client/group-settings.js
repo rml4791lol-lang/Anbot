@@ -1,13 +1,13 @@
 import { createElement as h, useCallback, useEffect, useState } from 'react'
-import { isMainOf } from './sources.js'
-import { PlusIcon, ChevronRightIcon, PencilIcon } from './icons.js'
-import { AdminStar, BotAvatar, BotMark, RoomAvatar } from './mark.js'
-import { AvatarEditor, Card, Row, InlineText, SwitchRow } from './bot-settings.js'
-import { Segmented, useLinger } from './motion.js'
-import { ExtraFolders, FolderMenu } from '../features/files/client/folder-menu.js'
-import { PermissionPicker } from './permission-picker.js'
-import { t } from './i18n.js'
-import { ApprovalSettings } from './approval-settings.js'
+import { isMainOf } from '../../../client/sources.js'
+import { PlusIcon, ChevronRightIcon, PencilIcon } from '../../../client/icons.js'
+import { AdminStar, BotAvatar, BotMark, RoomAvatar } from '../../../client/mark.js'
+import { AvatarEditor, Card, Row, InlineText, SwitchRow } from '../../../client/bot-settings.js'
+import { Segmented, useLinger } from '../../../client/motion.js'
+import { ExtraFolders, FolderMenu } from '../../files/client/folder-menu.js'
+import { PermissionPicker } from '../../../client/permission-picker.js'
+import { t } from '../../../client/i18n.js'
+import { ApprovalSettings } from '../../../client/approval-settings.js'
 
 export const ROOM_MODES = [
   ['admin', 'Admin leads', 'Plain messages go to the admin, who calls others with @Name.'],

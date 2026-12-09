@@ -14,7 +14,7 @@ import {
 import { linkedWorktree } from '../src/features/details/host/bot-worktree.js'
 import { install as installExtraFolders } from '../src/features/files/host/extra-folders.js'
 import { install as installFolders } from '../src/features/files/host/folders.js'
-import { install as installRoster } from '../src/host/roster.js'
+import { install as installRoster } from '../src/features/team/host/roster.js'
 
 function repository(t, relativeFolder = '') {
   const fixture = mkdtempSync(join(tmpdir(), 'anbot-project-workspace-'))

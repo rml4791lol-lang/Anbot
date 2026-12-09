@@ -1,20 +1,20 @@
 // Roster: creating, changing, and deleting Bots and group chats, the Main Bot role, and
 // the first Main Bot of a new team.
-import { openSessions, retiredTaskSessionIds } from './threads.js'
+import { openSessions, retiredTaskSessionIds } from '../../../host/threads.js'
 import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
-import { agentAvatar } from '../client/agent-routes.js'
-import { cleanAvatarImage } from './avatar.js'
-import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO_MAX, ROOM_TODO_TEXT_MAX, SECTION_COLORS, SECTION_NAME_MAX } from './constants.js'
-import { currentColor, isColor, normalize, unquote } from './text.js'
-import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from '../features/skills/host/skill-shortlist.js'
-import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.js'
-import { cleanBudget } from './workflow-budget.js'
-import { ownedPresetId } from './bot-presets.js'
-import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from '../features/files/host/bot-project-workspace.js'
-import { nameProblem } from '../shared/mentions.js'
-import { BOT_CATEGORIES, DIRECT_CAP, directCountOf, directStateOfBot } from '../shared/left-column.js'
-import { botLibrary, botLibraryEntry, isBuiltinPresetId } from '../shared/bot-library.js'
+import { agentAvatar } from '../../../client/agent-routes.js'
+import { cleanAvatarImage } from '../../../host/avatar.js'
+import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO_MAX, ROOM_TODO_TEXT_MAX, SECTION_COLORS, SECTION_NAME_MAX } from '../../../host/constants.js'
+import { currentColor, isColor, normalize, unquote } from '../../../host/text.js'
+import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from '../../skills/host/skill-shortlist.js'
+import { normalizeSpec, normalizeSpecPatch, orderedSpec } from '../../../host/bot-contract.js'
+import { cleanBudget } from '../../../host/workflow-budget.js'
+import { ownedPresetId } from '../../../host/bot-presets.js'
+import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from '../../files/host/bot-project-workspace.js'
+import { nameProblem } from '../../../shared/mentions.js'
+import { BOT_CATEGORIES, DIRECT_CAP, directCountOf, directStateOfBot } from '../../../shared/left-column.js'
+import { botLibrary, botLibraryEntry, isBuiltinPresetId } from '../../../shared/bot-library.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')

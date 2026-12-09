@@ -57495,7 +57495,7 @@ function PhonePage({ roster, actions, Section: Section2, Row: Row6 }) {
   );
 }
 
-// src/client/group-settings.js
+// src/features/team/client/group-settings.js
 var import_react62 = require("react");
 var ROOM_MODES = [
   ["admin", "Admin leads", "Plain messages go to the admin, who calls others with @Name."],
@@ -58269,7 +58269,7 @@ var engineeringPresets = botLibrary.filter((preset) => ENGINEERING_PRESET_IDS.in
 var botLibraryEntry = (id) => botLibrary.find((entry2) => entry2.id === id);
 var isBuiltinPresetId = (id) => botLibrary.some((entry2) => entry2.id === id);
 
-// src/client/create-bot.js
+// src/features/team/client/create-bot.js
 var import_react63 = require("react");
 var pick2 = (list3) => list3[Math.floor(Math.random() * list3.length)];
 var randomLook = (avoid = {}) => {

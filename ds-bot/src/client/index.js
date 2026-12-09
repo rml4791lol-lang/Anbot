@@ -70,7 +70,7 @@ import { BOT_CONTRACT_CSS } from '../features/details/client/bot-contract-editor
 import { BOT_MODELS_CSS } from './bot-models-page.js'
 import { AGENT_CARDS_CSS } from './agent-cards.js'
 import { AVATAR_LIBRARY_CSS } from './avatar-library.js'
-import { GROUP_SETTINGS_CSS } from './group-settings.js'
+import { GROUP_SETTINGS_CSS } from '../features/team/client/group-settings.js'
 import { FOLDER_CSS } from '../features/files/client/folder-menu.js'
 import { USAGE_CSS } from '../features/usage/client/usage-page.js'
 import { SCHEDULE_CSS } from '../features/schedules/client/schedules.js'

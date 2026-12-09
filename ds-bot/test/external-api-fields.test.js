@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { createApiAuth } from '../src/host/api/auth.js'
 import { createApiRoutes } from '../src/host/api/routes.js'
-import { API_ACTOR } from '../src/host/roster.js'
+import { API_ACTOR } from '../src/features/team/host/roster.js'
 
 test('team management accepts only safe fields and always supplies a non-user actor', async t => {
   const bot = { id: 'b1', name: 'Worker' }
