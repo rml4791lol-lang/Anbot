@@ -18,6 +18,7 @@ export const FEATURES = [
   { id: 'anbot:self-repair', name: 'Self repair', zh: '自我修复', description: 'Finds stuck or failing work and repairs it.', zhDescription: '发现卡住或失败的活，自己检查并修好。', category: 'productivity' },
   { id: 'anbot:files', name: 'Files', zh: '文件与工作区', description: 'The files page of the workspace.', zhDescription: '工作区的文件页面。', category: 'productivity' },
   { id: 'anbot:connectors', name: 'Connectors', zh: '连接器', description: 'The connectors page.', zhDescription: '连接器页面。', category: 'productivity' },
+  { id: 'anbot:team', name: 'Team setup', zh: '团队与负责人', description: 'Bots create, remove and group Bots.', zhDescription: 'Bot 建、删、分组 Bot（列出和修改 Bot 不受影响）。', category: 'productivity', toolPrefixes: ['create_bot', 'delete_bot', 'set_main_bot', 'create_group', 'update_group', 'delete_group', 'group_todo', 'post_to_group'], perBot: true },
 ]
 
 export function install(rt) {

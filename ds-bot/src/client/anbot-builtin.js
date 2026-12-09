@@ -3,7 +3,6 @@ import { createElement as h } from 'react'
 // Anbot's own features, listed read-only on the Plugins page under 「Anbot 内置」 (t224/t229).
 // Nothing here can be switched off, so listing them cannot break the app.
 export const ANBOT_BUILTIN = [
-  ['team', '团队与负责人', 'Chief、负责人和专业 Bot 的分工，专业 Bot 显示在它所属的负责人下面。'],
   ['matters', '派活与事项', '把事情拆成事项往下派，做完把结果交回。'],
   ['my-matters', '我的事项', '右边栏看自己派出的事项、进度和资料，可以收起来。'],
 ]
