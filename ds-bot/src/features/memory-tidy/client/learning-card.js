@@ -1,10 +1,10 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { useTurnFacts } from '../features/side-chat/client/btw.js'
+import { useTurnFacts } from '../../side-chat/client/btw.js'
 import { answerFailure, answerKeepsCard, proposalCards, proposalPlacement, withoutEntry } from './learning-card-model.js'
-import { currentPart } from './text.js'
-import { t } from './i18n.js'
-import { spring, SPRING_TAP, useLinger } from './motion.js'
-import { useEscape } from './overlay-hooks.js'
+import { currentPart } from '../../../client/text.js'
+import { t } from '../../../client/i18n.js'
+import { spring, SPRING_TAP, useLinger } from '../../../client/motion.js'
+import { useEscape } from '../../../client/overlay-hooks.js'
 import { ProposalCard } from './learning-card-view.js'
 
 // One entry per proposal still waiting for another try, kept across remounts.

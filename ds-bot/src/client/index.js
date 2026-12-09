@@ -58,7 +58,7 @@ import { SECRET_CSS, SecretDock } from '../features/secrets/client/secret-card.j
 import { ConnectorDock, MailDock, CONNECTOR_CSS } from '../features/connectors/client/connectors.js'
 import { CONNECTORS_PAGE_CSS } from '../features/connectors/client/connectors-page.js'
 import { PROVIDERS_CSS } from '../features/models/client/providers-page.js'
-import { LearningDock, LearningTurnTail, PendingLearning, LEARNING_CSS } from './learning-card.js'
+import { LearningDock, LearningTurnTail, PendingLearning, LEARNING_CSS } from '../features/memory-tidy/client/learning-card.js'
 import { ADVISOR_CSS } from '../features/advisor/client/advisor.js'
 import { AdvisorDock, AdvisorTurnTail } from '../features/advisor/client/advisor-chat.js'
 import { MODEL_CSS, ModelChoiceDock, DeepSeekSignIn } from '../features/models/client/model-menu.js'

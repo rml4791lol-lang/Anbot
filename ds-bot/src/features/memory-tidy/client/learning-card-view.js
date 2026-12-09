@@ -1,7 +1,7 @@
 import { createElement as h, useId, useMemo, useRef, useState } from 'react'
 import { editLines, lineDiff } from './learning-card-model.js'
-import { t } from './i18n.js'
-import { CheckIcon, MemoryIcon, PencilIcon } from './icons.js'
+import { t } from '../../../client/i18n.js'
+import { CheckIcon, MemoryIcon, PencilIcon } from '../../../client/icons.js'
 
 // `proposal.outcome` set: an answered card, read-only and folded to one row (what
 // it was, how it ended, its name); the row opens the change.

@@ -87639,7 +87639,7 @@ function TeamBoardHost({ useRoster, useWork, useUi = noUi, actions = {} }) {
   );
 }
 
-// src/client/learning-card-model.js
+// src/features/memory-tidy/client/learning-card-model.js
 function proposalPlacement(proposal, turns) {
   const settled = proposal?.outcome !== void 0;
   if (!Number.isFinite(proposal?.at) || typeof turns?.values !== "function") return { kind: settled ? "none" : "dock" };
@@ -87729,7 +87729,7 @@ function proposalCards({ proposals = [], settled = [], failures = {} }) {
   return visible2.sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
 }
 
-// src/client/learning-card-view.js
+// src/features/memory-tidy/client/learning-card-view.js
 var import_react135 = require("react");
 function ProposalCard2({ proposal, initialError = "", onFailure = () => {
 }, onResolved = () => {
@@ -87894,7 +87894,7 @@ function FileBox({ name, path: path3, state, blocks }) {
   );
 }
 
-// src/client/learning-card.js
+// src/features/memory-tidy/client/learning-card.js
 var import_react136 = require("react");
 var failedAnswers = /* @__PURE__ */ new Map();
 function PendingLearning({ sessionId, useRoster, actions }) {

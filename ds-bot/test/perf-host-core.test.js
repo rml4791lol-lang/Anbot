@@ -20,7 +20,7 @@ import { install as installFolders } from '../src/features/files/host/folders.js
 import { install as installGroups } from '../src/features/team/host/groups.js'
 import { install as installHandoffs } from '../src/features/dispatch/host/handoffs.js'
 import { install as installImages } from '../src/features/models/host/images.js'
-import { install as installLearning } from '../src/host/learning.js'
+import { install as installLearning } from '../src/features/memory-tidy/host/learning.js'
 import { install as installLedger } from '../src/features/exchange/host/ledger.js'
 import { install as installExternalApi } from '../src/features/api/host/api/index.js'
 import { install as installMemory } from '../src/features/memory/host/memory.js'
