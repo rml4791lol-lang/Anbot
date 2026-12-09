@@ -2,17 +2,19 @@
 // Each live Session has its own process and resumable thread. Turns stream
 // item notifications back.
 import { JsonRpcPeer, wireProcess, EventQueue } from './jsonrpc.js'
-import { PROBE_FORCE_KILL_AFTER_MS, engineEnv, findEngineExecutable, missingExecutableMessage, spawnAgent, terminateChild } from './discover.js'
+import { PROBE_FORCE_KILL_AFTER_MS, START_RETRY_DELAY_MS, START_TIMEOUT_MS, engineEnv, findEngineExecutable, findEngineExecutableAfterRefresh, isRetryableStart, isStartTimeout, missingExecutableMessage, spawnAgent, startFailureMessage, terminateChild } from './discover.js'
 
 // The name the loopback MCP server is registered under in each thread's config.
 const MCP_SERVER = 'dsbot'
 const TERMINAL_STATES = new Set(['completed', 'failed', 'interrupted'])
 
 export class CodexEngine {
-  constructor(route, engine, { findExecutable }) {
+  constructor(route, engine, { findExecutable, startTimeoutMs = START_TIMEOUT_MS, startRetryDelayMs = START_RETRY_DELAY_MS } = {}) {
     this.route = route
     this.engine = engine
     this.findExecutable = findExecutable
+    this.startTimeoutMs = startTimeoutMs
+    this.startRetryDelayMs = startRetryDelayMs
     this.child = undefined
     this.peer = undefined
     this.starting = undefined
@@ -53,8 +55,11 @@ export class CodexEngine {
     }
   }
 
-  async startPeer({ probe = false } = {}) {
-    const bin = findEngineExecutable(this.engine, name => this.findExecutable(name))
+  async startPeer({ probe = false, retried = false } = {}) {
+    let bin = findEngineExecutable(this.engine, name => this.findExecutable(name))
+    // A CLI outside the host's own PATH may still be arriving with the login shell's
+    // answer; only a miss waits for it (#14, #39).
+    if (bin === undefined && !probe) bin = await findEngineExecutableAfterRefresh(this.engine, name => this.findExecutable(name))
     if (bin === undefined) throw Object.assign(new Error(missingExecutableMessage(this.engine.name, this.engine)), { code: 'NO_ADAPTER' })
     const child = spawnAgent(bin, this.engine.args ?? [], {
       env: engineEnv(this.engine, probe),
@@ -84,7 +89,8 @@ export class CodexEngine {
     peer.notificationHandler = (method, params) => this.onNotice(method, params)
     peer.requestHandler = (method, params) => this.onRequest(method, params)
     try {
-      await peer.request('initialize', { clientInfo: { name: 'ds-bot', title: null, version: '1' } }, { timeout: 30_000 })
+      const timeout = retried ? this.startTimeoutMs * 2 : this.startTimeoutMs
+      await peer.request('initialize', { clientInfo: { name: 'ds-bot', title: null, version: '1' } }, { timeout })
       if (this.child !== child) {
         throw Object.assign(new Error(`${this.engine.name} closed while starting`), { code: 'LOCAL_AGENT_EXIT' })
       }
@@ -97,7 +103,14 @@ export class CodexEngine {
         this.peer = undefined
         terminateChild(child, probe ? { forceKillAfterMs: PROBE_FORCE_KILL_AFTER_MS } : undefined)
       }
-      throw error
+      if (!probe && !retried && isRetryableStart(error)) {
+        await new Promise(resolve => setTimeout(resolve, this.startRetryDelayMs))
+        return this.startPeer({ probe, retried: true })
+      }
+      // Name the CLI, its path and what happened: "found but blocked" must not read
+      // like "not installed", and a start that never answered names its own cause.
+      const timedOut = isStartTimeout(error) ? this.startTimeoutMs * (retried ? 2 : 1) : undefined
+      throw Object.assign(new Error(startFailureMessage(this.engine.name, bin, error, { timeoutMs: timedOut })), { code: 'LOCAL_AGENT_EXIT' })
     }
   }
 
