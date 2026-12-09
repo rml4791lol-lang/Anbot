@@ -3429,6 +3429,7 @@ export const FR = {
   "Waiting for review": "En attente de revue",
   "To do": "À faire",
   "Talk to {name}": "Parler à {name}",
+  "Open its page": "Ouvrir sa page",
   "How the map is shown": "Affichage de la carte",
   "Step done": "Étape terminée",
   "Step working": "Étape en cours",

@@ -3429,6 +3429,7 @@ export const JA = {
   "Waiting for review": "レビュー待ち",
   "To do": "未着手",
   "Talk to {name}": "{name}と話す",
+  "Open its page": "ページを開く",
   "How the map is shown": "地図の表示",
   "Step done": "完了したステップ",
   "Step working": "進行中のステップ",

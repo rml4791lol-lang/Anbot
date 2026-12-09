@@ -3458,6 +3458,7 @@ export const ES = {
   "Waiting for review": "Esperando revisión",
   "To do": "Por hacer",
   "Talk to {name}": "Hablar con {name}",
+  "Open its page": "Abrir su página",
   "How the map is shown": "Cómo se muestra el mapa",
   "Step done": "Paso hecho",
   "Step working": "Paso en curso",
