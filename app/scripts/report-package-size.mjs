@@ -15,6 +15,12 @@
 // v0.0.7 measured 481,435,024 bytes (mac-arm64) and 498,251,534 bytes (mac-x64), 89.7% and 92.8% of
 // the cap; after the payload was trimmed this branch measures 410,031,339 and 427,187,775 bytes,
 // 76.4% and 79.6%, which puts the larger zip about 41 MiB below the line.
+//
+// Reserved out of that room, not yet in this branch's numbers: dsh-auto-memory@1.13.0, 504,104
+// bytes unpacked (MIT, npm dist.unpackedSize; its lib is about 460 KB, plain Markdown storage, no
+// service). It enters the package as a DSH dependency of app/package.json, which the memory-module
+// work adds together with the lockfile; this branch does not. The larger zip would then measure
+// about 427,691,879 bytes, 79.7% of the cap, still 104.1 MiB of room under it.
 // Usage: node report-package-size.mjs [packages dir]
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'

@@ -16,6 +16,7 @@ CI 按改动范围运行单元测试、浏览器测试、桌面打包与更新�
 - 一个能用的模型（DeepSeek API key 或账号）。测试里要填的密钥都用**假值**。
 - 想保留现有数据，先备份数据目录：Windows 是 `C:\Users\<用户名>\.dsh\`，macOS 是 `~/.dsh/`。最好用一台没有自己团队数据的机器或账户来测。
 - **判据只有一条**：发版工作流的「Check the macOS packages against the previous release's update size cap」一步（`app/scripts/check-update-size.mjs`，提交 682d9c7e5）。它从每个已发布 tag 的 `app/src/self-update.mjs` 里读出「那一版给自己定的一次更新上限」（`MAX_SELF_UPDATE_BYTES`，0.0.6 起是 512 MiB），取其中最小的一条，再比对两个 Mac 的 zip；超过就让这次发布失败，因为装着那一版的应用会拒收这个包，用户只能手动下载。它只在真正的 release（不是试运行）里跑，因为它要读已发布版本。用到上限 95% 以上时它会警告。
+- **体积预算里已预留的一项**：社区插件 `dsh-auto-memory@1.13.0`（MIT，`npm dist.unpackedSize` 504,104 字节，解包后 lib 约 460 KB，纯 Markdown 存储、无外部服务）会作为 DSH 依赖进安装包，由「记忆模块收敛」那条线连同 lockfile 一起加到 `app/package.json`。按 504,104 字节计，最大的 mac zip 会到约 427,691,879 字节（上限的 79.7%），余量仍有约 104.1 MiB。加它的时候把实测字节补进 `app/scripts/report-package-size.mjs` 顶部那段注释，判据不用改。
 - 打包时另有一行报告，不是判据：`npm run report-size` 与 macOS 打包任务里的「Report the package size」一步（`app/scripts/report-package-size.mjs`）打印每个 zip 占上限多少、还剩多少，并在用到上限 87.5%（448 MiB，即 469,762,048 字节）时警告。448 MiB 不是通过/失败线，仓库里没有这个硬数；它只是提醒「留给后面几版的余量快用完了」，超了也不会让构建失败。真要拦，就靠上面那条判据，或者把 `PACKAGE_SIZE_RATIO` 的用法改掉并写清为什么。
 
 ## 1. 安装 DSH Desktop
