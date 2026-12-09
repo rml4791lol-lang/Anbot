@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { GOAL_IDLE_NUDGES, SOURCE_KIND } from './constants.js'
-import { NAME_MAX } from './requests.js'
+import { NAME_MAX } from '../features/dispatch/host/requests.js'
 import { headOf } from './text.js'
 import { output } from './tools.js'
 import {

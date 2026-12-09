@@ -33623,7 +33623,7 @@ function AnsweredCell({ node }) {
   })));
 }
 
-// src/client/handoff-card.js
+// src/features/dispatch/client/handoff-card.js
 var import_react12 = require("react");
 var titleOf = (reason) => {
   switch (reason) {
@@ -49108,7 +49108,7 @@ function MonoLatticeOrb(props) {
   return /* @__PURE__ */ jsx(InteractiveOrb, { ...props, variant: "classic" });
 }
 
-// src/client/work-status.js
+// src/features/dispatch/client/work-status.js
 var import_react48 = require("react");
 var ORB_STATE = {
   thinking: "shaping",

@@ -5,7 +5,7 @@ import { Elapsed, Shimmer, PHRASES } from './cells.js'
 import { MoveIcon } from './icons.js'
 import { reducedEffects, reducedMotion } from './motion.js'
 import { hostText, t } from './i18n.js'
-import { OrbMark, WorkStatus, statsOf, workMetricsOf, workOrbOf, workStatusOf } from './work-status.js'
+import { OrbMark, WorkStatus, statsOf, workMetricsOf, workOrbOf, workStatusOf } from '../features/dispatch/client/work-status.js'
 import { useRunningHost } from '../features/reply-view/client/chat-flow.js'
 import { StatusBar } from '../features/reply-view/client/status-bar.js'
 

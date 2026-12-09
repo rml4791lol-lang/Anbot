@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 import { install as installEvidence, handoffEvidence, goalEvidence, runEvidence } from '../src/host/growth-evidence.js'
-import { install as installHandoffs } from '../src/host/handoffs.js'
+import { install as installHandoffs } from '../src/features/dispatch/host/handoffs.js'
 import { install as installGoals } from '../src/host/goals.js'
 import { install as installWorkflowRuns } from '../src/host/workflow-runs.js'
 

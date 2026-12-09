@@ -1,13 +1,13 @@
 // Delivery: how one Bot, the user, or DS Bot itself puts a message into a Bot Session.
 import { randomUUID } from 'node:crypto'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { HISTORY_TIMEOUT_MS, LONG_HEAD, MESSAGE_INLINE_MAX, READ_LINE_MAX, SOURCE_KIND, TEXT_KEPT, TEXT_SHOW_MAX } from './constants.js'
-import { headOf, stripControlMarkers, textOf } from './text.js'
-import { WAITING_MAX_MS, WAITING_QUIET_MS, mergeBacklog, plainRelay } from './backlog.js'
-import { readTeamBoardLines, writeTeamBoard } from './team-board-feed.js'
-import { stripWireTags } from '../shared/wire-tags.js'
-import { isNoWorkStatusText } from '../shared/idle-text.js'
-import { sameConversation, corruptSession, lostChatError, threadCurrentOfPart } from './threads.js'
+import { HISTORY_TIMEOUT_MS, LONG_HEAD, MESSAGE_INLINE_MAX, READ_LINE_MAX, SOURCE_KIND, TEXT_KEPT, TEXT_SHOW_MAX } from '../../../host/constants.js'
+import { headOf, stripControlMarkers, textOf } from '../../../host/text.js'
+import { WAITING_MAX_MS, WAITING_QUIET_MS, mergeBacklog, plainRelay } from '../../../host/backlog.js'
+import { readTeamBoardLines, writeTeamBoard } from '../../../host/team-board-feed.js'
+import { stripWireTags } from '../../../shared/wire-tags.js'
+import { isNoWorkStatusText } from '../../../shared/idle-text.js'
+import { sameConversation, corruptSession, lostChatError, threadCurrentOfPart } from '../../../host/threads.js'
 
 // A routine receipt a Bot sends a Main Bot: the marker is what the sender means, because
 // at this layer a receipt and a request have the same shape.

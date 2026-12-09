@@ -1,7 +1,7 @@
 import { createElement as h, useEffect, useState } from 'react'
 import { AgentOrb } from '@firexcore/agent-orbs'
-import { Elapsed, Shimmer } from './cells.js'
-import { t } from './i18n.js'
+import { Elapsed, Shimmer } from '../../../client/cells.js'
+import { t } from '../../../client/i18n.js'
 
 // The status ornament comes from @firexcore/agent-orbs (MIT; see NOTICE): its
 // Canvas 2D scenes name the work instead of replaying a generic spinner. The

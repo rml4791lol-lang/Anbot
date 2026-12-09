@@ -1,9 +1,9 @@
 import { createElement as h, useId, useRef, useState } from 'react'
-import { CheckIcon, GlobeIcon } from './icons.js'
-import { t } from './i18n.js'
-import { useDockHold } from './card-hold.js'
-import { heldCardKey } from './sources.js'
-import { CellEmpty } from './cell-empty.js'
+import { CheckIcon, GlobeIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
+import { useDockHold } from '../../../client/card-hold.js'
+import { heldCardKey } from '../../../client/sources.js'
+import { CellEmpty } from '../../../client/cell-empty.js'
 
 // -------------------------------------------------------------------------
 // Browser handoff: a Bot's browser reached a step only the user can do (a sign-in,
