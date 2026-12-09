@@ -6,6 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { readAvatar } from '../features/avatars/host.js'
+import { readStarSummary } from '../features/star-map/host.js'
 import { INBOX_READ_MAX } from '../features/dispatch/host.js'
 import { writeTeamBoard } from '../features/team-board/host.js'
 import { CATALOG_PACK_TOOLS, COLORS, ENGINE_TOOLS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
@@ -3140,6 +3141,31 @@ export function install(rt) {
         ? `Read ${marked}; ${left} unread ${left === 1 ? 'note stays' : 'notes stay'} in the mailbox. Read notes never come back as unread and never start a turn.`
         : `${left} unread ${left === 1 ? 'note is' : 'notes are'} still waiting. Read notes never start a turn.`
       return { text: `${entries.length} note${entries.length === 1 ? '' : 's'} for ${bot.name}:\n${lines.join('\n\n')}\n\n${footer}`, gaps }
+    },
+  }))
+
+  // The session star map as an agent reads it (D-117: the map is also context). The same trace the
+  // page draws, as the brief a person copies there or as a fixed-shape summary. A read only.
+  rt.teamTools.push(defineTool({
+    name: 'read_star_map',
+    description: 'Read a session as its star map: what was asked in each turn, what the agent did at each step, and how each step went. Use it to take in what happened in a conversation without reading its whole log, or to hand that context to another Bot. Two forms. brief (the default) is the compact text a person copies from the 会话星图 page: per turn the request, one line per step (为了 what for, 做了 what it did, 结果 how it went) and the agent\'s closing report. json is the same map as data with a fixed shape, version 1: session (id, title, model, open), stats (turns, steps, calls, places, majors, filesWritten, failed), places (one per file, command, page, search, sub-agent or question, each with id, name, kind, key, title, changed, state, visits, ok, failed, pending, firstStep, lastStep) and turns (n, state, request, report, and steps with n, step, why, what, outcome, tone, places). Nothing here calls a model.',
+    parameters: {
+      session_id: { type: 'string', description: 'The session to read. Leave it out for this conversation; another session id comes from list_bots or from a group you are in.' },
+      format: { type: 'string', enum: ['brief', 'json'], description: 'brief (the default): compact text, the form a person copies from the page. json: the structured summary, for a program, a count, or a place you want to name exactly.' },
+      turns: { type: 'integer', description: 'brief only: read just the last N turns, to spend fewer tokens on a long session' },
+    },
+    output,
+    async execute(args, exec) {
+      const asked = typeof args.session_id === 'string' && args.session_id.trim() !== '' ? args.session_id.trim() : exec.agent?.id
+      if (typeof asked !== 'string' || asked === '') return 'There is no session to read here.'
+      await rt.load()
+      try {
+        const read = await readStarSummary(rt, asked, { format: args.format === 'json' ? 'json' : 'brief', turns: Number(args.turns) })
+        return args.format === 'json' ? JSON.stringify(read) : read
+      } catch (error) {
+        if (error?.code === 'bot/not-found') return `Session ${asked} is not one you can read: only your own conversation, a group you are in, or a DSH Agent Session this team adopted.`
+        return `The star map could not be read: ${error?.message ?? error}`
+      }
     },
   }))
 

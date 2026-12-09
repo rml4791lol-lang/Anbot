@@ -123,3 +123,18 @@ test('there is no replay control, and escape closes the card', async () => {
   assert.equal(view.$('.bt-sm-side').hidden, true)
   await view.unmount()
 })
+
+test('a place chip wears a colour the page has, for every kind of place', async () => {
+  const view = await mount(h(StarMap, { events, title: '修复文本工具测试并补文档', live: false }))
+  // Turn 4 opened with a web search: its step card names that place with a chip, and the chip
+  // must wear the search colour the canvas uses, not a token that does not exist.
+  await view.click(view.$('.bt-sm-rows-toggle'))
+  await view.click(view.$('.bt-sm-row[data-gi="54"]'))
+  const dots = view.$$('.bt-sm-chip-dot')
+  assert.ok(dots.length > 0, 'the step card names the places it went')
+  const hues = [...new Set(dots.map(dot => dot.style.getPropertyValue('--hue')))]
+  assert.ok(hues.includes('var(--bt-k-find)'), 'a search wears the find colour: ' + hues.join(', '))
+  for (const hue of hues) assert.ok(['web', 'find', 'file', 'command', 'agent', 'plan'].some(kind => hue === 'var(--bt-k-' + kind + ')'), hue + ' names no colour')
+  await view.unmount()
+})
+

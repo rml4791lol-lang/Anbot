@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { createRuntime } from '../index.js'
+import { fakeContext } from './fake-ctx.js'
+import { removeHome } from './tmp-home.mjs'
+
+// The agent's entry to the star map: a Bot reads a conversation as its map, in the same words a
+// person copies from the page, or as the structured summary. One real session log stands in for
+// what the host reads back.
+const events = JSON.parse(readFileSync(new URL('./fixtures/star-map/session-events.json', import.meta.url), 'utf8'))
+const TEAM = {
+  version: 1,
+  mainBotIds: ['m1'],
+  revision: 1,
+  bots: {
+    m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief of Staff', instructions: '', createdAt: 1 },
+  },
+  rooms: {},
+  exchanges: [],
+  exchangeTurns: {},
+  questions: {},
+}
+
+function setup(t, { read = async () => ({ session: { id: 'm1', title: '修复文本工具测试并补文档' }, events }) } = {}) {
+  const home = mkdtempSync(join(tmpdir(), 'dsb-star-read-map-'))
+  writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
+  const ctx = fakeContext({ services: { sessionQuery: { readSession: read } } })
+  const rt = createRuntime(ctx, { home })
+  t.after(async () => { await ctx.dispose(); removeHome(home) })
+  const tool = rt.teamTools.find(item => item.name === 'read_star_map')
+  const call = (args, sessionId = 'm1') => tool.execute(args, { agent: { id: sessionId } })
+  return { home, rt, call, tool }
+}
+
+test('a Bot reads its own conversation as the brief a person copies', async t => {
+  const { call, tool } = setup(t)
+  assert.ok(tool, 'the star map is a tool a Bot has')
+  assert.deepEqual(Object.keys(tool.parameters.properties), ['session_id', 'format', 'turns'])
+  // The map is context: the brief names each turn's request and what the agent did at each step.
+  const brief = await call({})
+  assert.match(brief, /^第 1 轮 · 请求：跑一下测试，把挂的那个修好/)
+  assert.match(brief, /1\.1 为了：/)
+  assert.match(brief, /做了：/)
+  assert.match(brief, /结果：/)
+  assert.match(brief, /第 4 轮 · 请求：查一下官方文档，把出处写进 README/)
+  // Asking for the last turn only is the same text, shorter.
+  const last = await call({ turns: 1 })
+  assert.equal(last.match(/^第 \d+ 轮/gm)?.length, 1)
+  assert.match(last, /^（只列最后 1 轮，前面 3 轮省略）\n第 4 轮/)
+  assert.ok(last.length < brief.length)
+})
+
+test('the structured form answers what happened, and parses as JSON', async t => {
+  const { call } = setup(t)
+  const summary = JSON.parse(await call({ format: 'json' }))
+  assert.equal(summary.version, 1)
+  assert.equal(summary.session.title, '修复文本工具测试并补文档')
+  assert.equal(summary.stats.turns, 4)
+  assert.equal(summary.stats.steps, 62)
+  assert.equal(summary.turns[0].request, '跑一下测试，把挂的那个修好')
+  assert.equal(summary.turns[0].steps.length, 18)
+  assert.ok(summary.places.length > 0)
+  // Every place is named, and a step and its place point at each other.
+  for (const place of summary.places) assert.ok(place.name.length > 0)
+  const step = summary.turns[2].steps.find(item => item.places.length > 0)
+  assert.ok(step, 'a step names the place it went')
+  assert.ok(summary.places.some(place => place.id === step.places[0]))
+})
+
+test('a whole long log is walked page by page', async t => {
+  const long = []
+  let seq = 0
+  for (let n = 1; n <= 60; n += 1) {
+    long.push({ type: 'turn/start', seq: seq++, time: n, data: { turn: n } })
+    long.push({ type: 'user/message', seq: seq++, time: n, data: { content: [{ type: 'text', text: '第 ' + n + ' 轮' }] } })
+    long.push({ type: 'step/start', seq: seq++, time: n, data: { turn: n, step: 1 } })
+    for (let call = 0; call < 40; call += 1) {
+      long.push({ type: 'tool/call', seq: seq++, time: n, data: { callId: 'c' + n + '-' + call, name: 'read_file', arguments: JSON.stringify({ path: 'docs/' + n + '/' + call + '.md' }) } })
+      long.push({ type: 'tool/result', seq: seq++, time: n, data: { message: { toolCallId: 'c' + n + '-' + call, content: [{ type: 'text', text: 'ok' }] } } })
+    }
+    long.push({ type: 'turn/end', seq: seq++, time: n, data: { turn: n, reason: { kind: 'completed' } } })
+  }
+  // 60 turns of 82 lines is 4,920 events: three pages of the 2,000 the host reads at a time.
+  assert.ok(long.length > 2 * 2000)
+  let reads = 0
+  const { call } = setup(t, { read: async () => { reads += 1; return { session: { id: 'm1' }, events: long } } })
+  const summary = JSON.parse(await call({ format: 'json' }))
+  // Every turn is in the map although the log is longer than one page of the host's read; the
+  // pages come from one snapshot, so the log is read once.
+  assert.equal(summary.stats.turns, 60)
+  assert.equal(reads, 1, 'one snapshot, walked page by page')
+  assert.equal(summary.turns.at(-1).request, '第 60 轮')
+})
+
+test('a session this Bot cannot read says so, and nothing is invented', async t => {
+  const { call } = setup(t, { read: async () => { throw Object.assign(new Error('no such session'), { code: 'bot/not-found' }) } })
+  const said = await call({ session_id: 'not-mine' })
+  assert.match(said, /not one you can read/)
+  assert.doesNotMatch(said, /第 1 轮/)
+  // A read that fails some other way is reported, not swallowed into an empty map.
+  const { call: other } = setup(t, { read: async () => { throw new Error('disk gone') } })
+  assert.match(await other({}), /could not be read: disk gone/)
+})
