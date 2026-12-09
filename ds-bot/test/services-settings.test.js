@@ -34,7 +34,7 @@ registerHooks({
   },
 })
 
-const { ServicesForm, DeepSeekServicesPage, SERVICES_CSS } = await import('../src/client/services-settings.js')
+const { ServicesForm, DeepSeekServicesPage, SERVICES_CSS } = await import('../src/features/deepseek-services/client/services-settings.js')
 
 const Section = function Section() {}
 const Row = function Row() {}

@@ -2,7 +2,7 @@
 // to any main model. The key stays in DSH's own Models page; this page only reads the
 // host's status (never the key itself) and saves which capabilities are on.
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
-import { hostText, t } from './i18n.js'
+import { hostText, t } from '../../../client/i18n.js'
 
 // The page brings its own sheet: it is mounted only while the page is shown, so the
 // client's compiled-style entry (index.js) needs no change for this page.

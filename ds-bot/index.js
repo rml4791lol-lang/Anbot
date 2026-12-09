@@ -100,7 +100,7 @@ import * as manualSkills from './src/host/manual-skills.js'
 import * as overviewSkills from './src/host/overview-skills.js'
 import * as localAgents from './src/features/local-agents/host/local-agents/index.js'
 import * as webSearchGuard from './src/host/web-search-guard.js'
-import * as deepseekServices from './src/host/deepseek-services.js'
+import * as deepseekServices from './src/features/deepseek-services/host/deepseek-services.js'
 
 export { COLORS } from './src/host/constants.js'
 export { defineBotPlugin, defineBrowserProvider } from './src/host/plugins/sdk.js'

@@ -61325,7 +61325,7 @@ var IM_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-im-dot,.bt-im-qr-blank::after,.bt-im-qr{animation:none}}
 `;
 
-// src/client/services-settings.js
+// src/features/deepseek-services/client/services-settings.js
 var import_react69 = require("react");
 var SERVICES_CSS = `
 .bt-svc{display:grid;gap:20px}
