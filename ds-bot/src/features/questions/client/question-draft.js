@@ -1,39 +1,6 @@
 import { chatOfSession } from '../../../shared/chat-of-session.js'
 import { createSource } from '../../reply-view/client.sources.js'
 import { STORAGE } from '../../../client/storage.js'
-
-// -------------------------------------------------------------------------
-// Unsubmitted custom text from an interrupted question card moves back into
-// the chat's main composer draft instead of disappearing. Reconciliation runs
-// against pending state (roster / sessionStatus), never component unmount, so
-// scrolling away, switching chats, dock-to-inline handoffs, and part rollovers
-// never trigger false rescues.
-
-const SEPARATOR = '\n\n'
-
-const normalizePieces = (value) => {
-  const list = Array.isArray(value) ? value : [value]
-  const out = []
-  for (const item of list) {
-    if (typeof item !== 'string') continue
-    const trimmed = item.trim()
-    if (trimmed !== '') out.push(trimmed)
-  }
-  return out
-}
-
-const alreadyAtEnd = (base, piece) => {
-  const tail = base.trimEnd()
-  return tail === piece || tail.endsWith(`${SEPARATOR}${piece}`) || tail.endsWith(`\n${piece}`)
-}
-
-/**
- * Append rescued custom answer text to an existing composer draft without
- * overwriting it or duplicating an identical trailing block.
- * @param {string} existing
- * @param {string | readonly string[]} rescued
- * @returns {string}
- */
 import { mergeRescuedDraft, readRescuedForChat } from '../../../shared/rescued-draft.js'
 
 export function blockingQuestionId(pending) {
