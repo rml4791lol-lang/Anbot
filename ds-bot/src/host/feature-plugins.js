@@ -1,0 +1,25 @@
+// Anbot's own features as plugins in the one Bot plugin runtime (t232).
+// Each feature is a native plugin with an id, a Chinese name and a one-line description. It shows
+// on the 插件 page as its own entry and can be switched off there; code that belongs to the
+// feature asks `rt.featureEnabled(id)` (host) or `roster.plugins.features[id]` (client).
+// Features that own tools list them in `toolPrefixes`, so the runtime's per-Bot off switch hides them.
+export const FEATURES = [
+  { id: 'anbot:notify', name: 'Notifications', zh: '通知', description: 'Tells you when a Bot replied or is waiting on you while the window is not in front.', zhDescription: '窗口不在前面时，有 Bot 回复或在等你，就提醒你。', category: 'productivity' },
+]
+
+export function install(rt) {
+  for (const feature of FEATURES) {
+    rt.plugins?.registerNative?.({
+      id: feature.id,
+      name: feature.name,
+      description: feature.description,
+      category: feature.category,
+      author: 'Anbot',
+      supportsPerBot: false,
+      toolPrefixes: feature.toolPrefixes ?? [],
+      locales: { zh: { name: feature.zh, description: feature.zhDescription } },
+      mount: () => ({ dispose: () => {} }),
+    })
+  }
+  rt.featureEnabled = id => rt.plugins?.featureEnabled?.(id) !== false
+}

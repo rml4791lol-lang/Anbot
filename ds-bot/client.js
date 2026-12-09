@@ -71457,7 +71457,7 @@ function NotificationWatcher({ useSessions, useSessionStatus, useRoster, useWork
         after,
         viewing: viewing === sessionId,
         focused: open,
-        enabled: prefs.enabled,
+        enabled: prefs.enabled && roster.plugins?.features?.["anbot:notify"] !== false,
         muted: prefs.muted[id] === true,
         group
       });

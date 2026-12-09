@@ -1250,6 +1250,7 @@ export function install(rt) {
       managerAvailable: pluginManager() !== null,
       installedCount,
       pendingRestart: pendingRestartPackages.size > 0,
+      features: Object.fromEntries([...nativePlugins.keys()].filter(id => id.startsWith('anbot:')).map(id => [id, own(store.enabled, id) !== false])),
       slots: {
         browser: {
           active: activeBrowser,
@@ -1869,6 +1870,7 @@ export function install(rt) {
     getSlotActiveId: slot => activeMounts.get(`slot:${slot}`)?.slotTargetId ?? null,
     desiredSlotTarget,
     summaryView,
+    featureEnabled: id => own(pluginStore().enabled, id) !== false,
     buildPluginsView,
     setSlot,
   }
