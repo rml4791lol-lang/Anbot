@@ -10,7 +10,7 @@ import { validateViewAnswer } from 'deep-view/core'
 import { HANDOFF_ACK } from '../../../../host/constants.js'
 import { viewReply } from '../../../checkpoints/host.js'
 import { textOf } from '../../../../host/text.js'
-import { turnFailure } from '../../../../host/turns.js'
+import { turnFailure } from '../../../../host/turn-failure.js'
 import { usageChunk } from '../../../usage/host.js'
 
 const RUNS_FILE = 'api-runs.json'

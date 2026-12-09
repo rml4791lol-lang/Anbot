@@ -15,8 +15,9 @@ import { within } from '../../files/host.js'
 import { absoluteLinks } from '../../files/host.js'
 import { textOf } from '../../../host/text.js'
 import { activeTasksOf, isActiveTask, retiredTaskSessionIds, taskSessionIds, threadCurrentOfPart, threadOfPart } from '../../../host/threads.js'
-import { output } from '../../../host/tools.js'
-import { answerSender, cutOffText, turnFailure } from '../../../host/turns.js'
+import { output } from '../../../shared/tool-fields.js'
+import { answerSender } from '../../../host/reply-delivery.js'
+import { cutOffText, turnFailure } from '../../../host/turn-failure.js'
 
 const TITLE_MAX = 80
 const MOVED_PROMPT_MAX = 2000
