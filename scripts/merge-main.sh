@@ -37,7 +37,18 @@ fi
 # but it is the merge that writes it; this reads it first, so the reset does not depend on that.
 before="$(git rev-parse HEAD)"
 
-git fetch origin dev
+# The branch merged below, fetched by name. This line named `dev` after that branch was
+# retired (5677a5723), and `set -e` then stopped every run here with 128 on a branch the
+# remote no longer has. A fetch that cannot run falls back to the ref this checkout already
+# has, so one retired or renamed branch cannot stop the merge; with no ref at all there is
+# nothing to merge, and that is said plainly instead of exiting 128.
+if ! git fetch origin main; then
+  if ! git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+    echo "merge-main: cannot fetch origin/main and this checkout has no origin/main to merge" >&2
+    exit 1
+  fi
+  echo "merge-main: fetching origin/main failed; merging the origin/main this checkout already has" >&2
+fi
 if git merge --no-edit origin/main; then
   merged=1
 else
