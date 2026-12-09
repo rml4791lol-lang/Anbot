@@ -7,7 +7,7 @@ import { AgentBadge } from './agent-badge.js'
 import { call } from '../../../client/api.js'
 import { avatarAfter, runModeNotes, startModel } from '../../bot-spec/client/bot-draft.js'
 import { CheckIcon } from '../../../client/icons.js'
-import { ModelMenu } from '../../../client/model-menu.js'
+import { ModelMenu } from '../../models/client/model-menu.js'
 import { Segmented } from '../../../client/motion.js'
 import { t } from '../../../client/i18n.js'
 

@@ -1,10 +1,10 @@
 import { createElement as h, useEffect, useState } from 'react'
-import { BotAvatar } from './mark.js'
-import { AgentBadge } from '../features/local-agents/client/agent-badge.js'
+import { BotAvatar } from '../../../client/mark.js'
+import { AgentBadge } from '../../local-agents/client/agent-badge.js'
 import { ModelMenu, modelOf } from './model-menu.js'
-import { isLocalRoute, routeOf } from '../features/local-agents/client/agent-routes.js'
+import { isLocalRoute, routeOf } from '../../local-agents/client/agent-routes.js'
 import { SKIP_LOCAL_AGENT, modelRefOf, runModelChange, summarizeModelChange } from './bot-model-batch.js'
-import { t } from './i18n.js'
+import { t } from '../../../client/i18n.js'
 
 // Settings → Bot models: every Bot with its model, and one pick that moves the selected
 // Bots together. How a Bot runs belongs to the Bot, so a Bot on a local agent is listed

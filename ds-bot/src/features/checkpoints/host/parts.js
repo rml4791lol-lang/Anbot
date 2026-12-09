@@ -19,7 +19,7 @@ import { LlmError, createAssistantMessage, createSystemMessage, createUserMessag
 import { openTurnAt } from '../../side-chat/host/btw.js'
 import { HANDOFF_ACK, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, INTENT_RECORD, isSilentTurnText, REPLY_KIND, SOURCE_KIND } from '../../../host/constants.js'
 import { ADVISOR_ADOPTED_RECORD, ADVISOR_OPINION_RECORD, ADVISOR_SOURCE_KIND } from '../../../shared/advisor-records.js'
-import { assembleLlmStream } from '../../../host/models.js'
+import { assembleLlmStream } from '../../models/host/models.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../../../shared/group-replies.js'
 import { CHECKPOINT_PROMPT, STEWARD_SYSTEM, checkpointCount, checkpointTail, checkpointTailNote, checkpointText, linesFor, parseDecision, selectRetainedRange, stewardRequest } from '../../../host/steward.js'
 import { observeContextBudget } from '../../details/host/bot-context-view.js'

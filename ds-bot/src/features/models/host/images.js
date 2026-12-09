@@ -4,10 +4,10 @@
 // prompt cache still hits.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { OCR_CACHE_MAX, OCR_PROMPT, OCR_RETRY_MS, OCR_TIMEOUT_MS } from './constants.js'
-import { replaceFile } from '../features/files/host/files.js'
+import { OCR_CACHE_MAX, OCR_PROMPT, OCR_RETRY_MS, OCR_TIMEOUT_MS } from '../../../host/constants.js'
+import { replaceFile } from '../../files/host/files.js'
 import { assembleLlmStream } from './models.js'
-import { splitRef } from './text.js'
+import { splitRef } from '../../../host/text.js'
 
 export function offloadTargets(session, beforeSeq) {
   const targets = []

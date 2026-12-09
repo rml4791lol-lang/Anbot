@@ -3,9 +3,9 @@
 // one: it takes the default once the catalog lists a model it can run on (roster.js). The
 // Session keeps the selection durably.
 import { BlockAssembler, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
-import { normalize, splitRef } from './text.js'
-import { serviceOf } from './services.js'
-import { ownChatSessions } from './threads.js'
+import { normalize, splitRef } from '../../../host/text.js'
+import { serviceOf } from '../../../host/services.js'
+import { ownChatSessions } from '../../../host/threads.js'
 
 const CATALOG_TTL_MS = 10_000
 const ROUTE_WAIT_MS = 30_000

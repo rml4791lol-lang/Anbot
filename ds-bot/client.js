@@ -38354,7 +38354,7 @@ function ownedPopups(roots) {
   return allowed2.slice(roots.length);
 }
 
-// src/client/model-menu.js
+// src/features/models/client/model-menu.js
 var import_react24 = require("react");
 var import_react_dom = require("react-dom");
 var MENU_EXIT_MS = 120;
@@ -63641,7 +63641,7 @@ body:not([data-bt-motion=quiet]) .bt-about-mark:hover .bt-mark[data-live][data-s
 @media (prefers-reduced-motion:reduce){.bt-star:hover .bt-star-icon,.bt-star-count{animation:none}}
 `;
 
-// src/client/chatgpt-settings.js
+// src/features/models/client/chatgpt-settings.js
 var import_react77 = require("react");
 var STATE_TEXT = {
   unsupported: "ChatGPT sign-in requires the Anbot desktop app and OS-backed secure storage.",
@@ -63780,7 +63780,7 @@ function ChatGPTControls({ status, pending = null, error = "", notice = "", mode
   );
 }
 
-// src/client/providers-page.js
+// src/features/models/client/providers-page.js
 var import_react78 = require("react");
 var PROTOCOL_NAMES = {
   "openai-completions": "OpenAI Chat Completions",
@@ -64661,7 +64661,7 @@ function LocalAgentsPage({ run: run2 }) {
   ];
 }
 
-// src/client/bot-model-batch.js
+// src/features/models/client/bot-model-batch.js
 var SKIP_LOCAL_AGENT = "local-agent";
 var SKIP_UNAVAILABLE = "unavailable";
 var modelRefOf2 = (bot) => bot?.model ?? bot?.appliedModel;
@@ -64701,7 +64701,7 @@ function summarizeModelChange(results) {
   return { total: (results ?? []).length, updated: count3("updated"), unchanged: count3("unchanged"), skipped: count3("skipped"), failed: count3("failed") };
 }
 
-// src/client/bot-models-page.js
+// src/features/models/client/bot-models-page.js
 var import_react80 = require("react");
 var modelLine = (bot, roster) => {
   const shown = modelOf(bot, roster);

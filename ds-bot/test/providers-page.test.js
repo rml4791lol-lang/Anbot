@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 // The Models page's provider row, with a stateful little React so the refresh draft,
 // its checkboxes and Save/Cancel run as they do on the page.
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/providers-page.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/models/client/providers-page.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

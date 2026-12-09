@@ -3,7 +3,7 @@
 // it, the route's key in DSH's credential store under the reference the route names.
 // The providers to add are the ones DSH's directory of configurable providers offers.
 
-import { serviceOf } from './services.js'
+import { serviceOf } from '../../../host/services.js'
 import { CHATGPT_PROVIDER } from './chatgpt.js'
 const PI_AI = 'llm-pi-ai'
 const ROUTE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/

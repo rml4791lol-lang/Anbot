@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
-import { install as installChatGPT, appChatGPTRequest } from '../src/host/chatgpt.js'
-import { install as installProviders } from '../src/host/providers.js'
+import { install as installChatGPT, appChatGPTRequest } from '../src/features/models/host/chatgpt.js'
+import { install as installProviders } from '../src/features/models/host/providers.js'
 import { install as installChannel } from '../src/host/channel.js'
 
 async function fixture(t, { app = true, previous, status = { state: 'connected', account: { email: 'person@example.test' } }, models = [{ id: 'model-z', name: 'Z' }], modelError } = {}) {

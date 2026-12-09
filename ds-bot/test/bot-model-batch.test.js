@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SKIP_LOCAL_AGENT, SKIP_UNAVAILABLE, planModelChange, runModelChange, summarizeModelChange } from '../src/client/bot-model-batch.js'
+import { SKIP_LOCAL_AGENT, SKIP_UNAVAILABLE, planModelChange, runModelChange, summarizeModelChange } from '../src/features/models/client/bot-model-batch.js'
 
 // #1502: one place to move several Bots to the same model. A Bot's run mode is its own
 // property, so a Bot on a local agent keeps it and is reported instead of being moved

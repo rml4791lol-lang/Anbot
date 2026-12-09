@@ -11,7 +11,7 @@ import { MaskedInput } from '../../../client/secret-card.js'
 import { Switch } from '../../../client/bot-settings.js'
 import { Segmented } from '../../../client/motion.js'
 import { BotAvatar } from '../../../client/mark.js'
-import { Caret, useAnchoredMenu } from '../../../client/model-menu.js'
+import { Caret, useAnchoredMenu } from '../../models/client/model-menu.js'
 import { CheckIcon, ChatsIcon, ChevronLeftIcon, ChevronRightIcon } from '../../../client/icons.js'
 import { hostText, t } from '../../../client/i18n.js'
 

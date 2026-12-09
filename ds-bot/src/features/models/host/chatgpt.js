@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { serviceOf } from './services.js'
+import { serviceOf } from '../../../host/services.js'
 
 export const CHATGPT_PROVIDER = 'openai-chatgpt'
 const KEY_REF = 'OPENAI_CHATGPT_API_KEY'

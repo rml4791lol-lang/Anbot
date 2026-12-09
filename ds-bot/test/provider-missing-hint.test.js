@@ -15,7 +15,7 @@ const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..
 // connectors-page.test.js: hooks are numbered by expansion order, so state survives a
 // re-render and the inputs can be driven the way a user would.
 const { outputFiles } = await build({
-  stdin: { contents: "export { CustomForm } from './src/client/providers-page.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { CustomForm } from './src/features/models/client/providers-page.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

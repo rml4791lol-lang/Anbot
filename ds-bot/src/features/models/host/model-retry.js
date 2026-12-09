@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import * as dshSession from '@deepseek-ai/dsh-session'
-import { SOURCE_KIND } from './constants.js'
+import { SOURCE_KIND } from '../../../host/constants.js'
 
 const RECORD = 'plugin:anbot/model-retry'
 const sameSelection = (left, right) => left?.provider === right.provider && left?.model === right.model && left?.reasoningEffort === right.reasoningEffort

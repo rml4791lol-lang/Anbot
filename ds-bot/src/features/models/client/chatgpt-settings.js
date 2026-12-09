@@ -1,5 +1,5 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { hostText, t } from './i18n.js'
+import { hostText, t } from '../../../client/i18n.js'
 
 const STATE_TEXT = {
   unsupported: 'ChatGPT sign-in requires the Anbot desktop app and OS-backed secure storage.',

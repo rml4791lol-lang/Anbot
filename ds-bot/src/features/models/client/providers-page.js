@@ -2,12 +2,12 @@
 // DSH serves, with their API keys and models, and the providers it can add. DSH keeps
 // all of it; a key only ever travels from these inputs to the host.
 import { createElement as h, useEffect, useState } from 'react'
-import { BotAvatar } from './mark.js'
-import { CheckIcon, ChevronRightIcon, PlusIcon, TrashIcon } from './icons.js'
-import { KeyIcon, MaskedInput } from './secret-card.js'
-import { Segmented, SPRING_SHAPE } from './motion.js'
-import { isLocalRoute } from '../features/local-agents/client/agent-routes.js'
-import { hostText, t } from './i18n.js'
+import { BotAvatar } from '../../../client/mark.js'
+import { CheckIcon, ChevronRightIcon, PlusIcon, TrashIcon } from '../../../client/icons.js'
+import { KeyIcon, MaskedInput } from '../../../client/secret-card.js'
+import { Segmented, SPRING_SHAPE } from '../../../client/motion.js'
+import { isLocalRoute } from '../../local-agents/client/agent-routes.js'
+import { hostText, t } from '../../../client/i18n.js'
 import { ChatGPTSettings } from './chatgpt-settings.js'
 
 const PROTOCOL_NAMES = {

@@ -4,7 +4,7 @@ import { PICKER_SHAPES, PICKER_COLUMNS, hasShape, shapeOf, bodyOf, maskBox, hole
 import { isMainOf } from './sources.js'
 import { PencilIcon, ChevronRightIcon } from './icons.js'
 import { lookOf, BotMark } from './mark.js'
-import { ModelMenu, modelOf } from './model-menu.js'
+import { ModelMenu, modelOf } from '../features/models/client/model-menu.js'
 import { RunModeCard } from '../features/local-agents/client/agent-cards.js'
 import { ExtraFolders, FolderMenu } from '../features/files/client/folder-menu.js'
 import { BotSchedules } from '../features/schedules/client/schedules.js'

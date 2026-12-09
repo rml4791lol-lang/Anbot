@@ -20,7 +20,7 @@ import { ENGINES, engineOf, validateCustom, validateOverride, validateModels, pa
 import { AGENT_BADGES, agentAvatar, badgeOf, isLocalRoute } from '../src/features/local-agents/client/agent-routes.js'
 import { INKS } from '../src/client/inks.js'
 import { install as partsInstall } from '../src/features/checkpoints/host/parts.js'
-import { install as modelsInstall } from '../src/host/models.js'
+import { install as modelsInstall } from '../src/features/models/host/models.js'
 import { install as localAgentsInstall } from '../src/features/local-agents/host/local-agents/index.js'
 import { fakeContext } from './fake-ctx.js'
 

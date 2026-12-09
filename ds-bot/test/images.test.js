@@ -4,9 +4,9 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { install as imagesInstall, offloadTargets } from '../src/host/images.js'
+import { install as imagesInstall, offloadTargets } from '../src/features/models/host/images.js'
 import { install as servicesInstall } from '../src/host/deepseek-services.js'
-import { assembleLlmStream } from '../src/host/models.js'
+import { assembleLlmStream } from '../src/features/models/host/models.js'
 
 test('offloadTargets selects live images from prior user and tool messages', () => {
   const events = [

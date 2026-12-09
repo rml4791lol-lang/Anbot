@@ -12,7 +12,7 @@ import { ENGINES } from '../src/features/local-agents/host/local-agents/engines.
 import { refreshSearchDirs } from '../src/features/local-agents/host/local-agents/discover.js'
 import { fakeContext } from './fake-ctx.js'
 import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
-import { install as modelsInstall } from '../src/host/models.js'
+import { install as modelsInstall } from '../src/features/models/host/models.js'
 
 const fixture = name => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url))
 const makeEngine = (kind, args = []) => new (kind === 'acp' ? AcpEngine : CodexEngine)(

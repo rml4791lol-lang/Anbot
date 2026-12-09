@@ -6,7 +6,7 @@ import { DEFAULT_SHAPES, DEFAULT_COLORS } from '../../avatars/client/characters.
 import { ChevronLeftIcon, CloseIcon } from '../../../client/icons.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
 import { createPayload, freshBotName, recommendationSkillPlan, recommendationSkills, SKILL_SHORTLIST_MAX, skillPurpose, startModel } from '../../bot-spec/client/bot-draft.js'
-import { ModelMenu, useAgentModels } from '../../../client/model-menu.js'
+import { ModelMenu, useAgentModels } from '../../models/client/model-menu.js'
 import { CliList, ReadingModels, RunModeSwitch, useLocalAgents } from '../../local-agents/client/agent-cards.js'
 import { FolderMenu } from '../../files/client/folder-menu.js'
 import { agentAvatar, modelsFor, routeOf } from '../../local-agents/client/agent-routes.js'
