@@ -93,12 +93,14 @@ const EVIDENCE = {
 }
 // A test can replace the list the fake host serves.
 let ACTIVE = null
+// What dex-detail answers beyond the card, per Bot: lineage, loadout, quotes, offers.
+let DETAILS = {}
 const asked = []
 let failRemark = ''
 
-const detailOf = id => {
+const detailOf = (id) => {
   const entry = ACTIVE.find(item => item.id === id)
-  return { ...entry, remark: REMARKS[id] ?? '', lineage: [], loadout: [], quotes: [], entry: '', next: NEXT[entry.grade.letter] }
+  return { ...entry, remark: REMARKS[id] ?? '', lineage: [], loadout: [], quotes: [], next: NEXT[entry.grade.letter], ...(DETAILS[id] ?? {}) }
 }
 
 globalThis.fetch = async (route, init) => {
@@ -134,6 +136,7 @@ const { DexView, DEX_CSS } = await import('../src/client/dex-view.js')
 beforeEach(() => {
   asked.length = 0
   ACTIVE = ENTRIES
+  DETAILS = {}
   REMARKS.engineer = 'Owns the build'
   failRemark = ''
 })
@@ -165,6 +168,7 @@ const button = (view, text) => view.$$('button').find(node => textOf(node) === t
 test('the page pads its top for the frame chrome, and the leading edge only when needed', async () => {
   const base = DEX_CSS.match(/\.bt-dex\{[^}]*\}/)[0]
   assert.match(base, /var\(--dsh-frame-top-clearance,0px\)/)
+
   assert.doesNotMatch(base, /var\(--dsh-frame-leading-clearance,0px\)/)
   const leading = DEX_CSS.match(/\.bt-dex\[data-leading-clearance\]\{[^}]*\}/)
   assert.ok(leading, 'the leading clearance has its own rule')
@@ -179,6 +183,15 @@ test('the page pads its top for the frame chrome, and the leading edge only when
     assert.equal(view.$('.bt-dex').hasAttribute('data-leading-clearance'), true, pref)
     await view.unmount()
   }
+})
+
+test('at the desktop minimum width the head wraps instead of clipping its right edge', async () => {
+  const start = DEX_CSS.indexOf('@container bt-dex (max-width:620px)')
+  assert.ok(start >= 0, 'the narrow-width rule exists')
+  const narrow = DEX_CSS.slice(start, DEX_CSS.indexOf('@media', start))
+  assert.match(narrow, /\.bt-dex-head\{[^}]*flex-wrap:wrap/)
+  assert.match(narrow, /\.bt-dex-search\{[^}]*order:5[^}]*flex:1 1 100%[^}]*min-width:0/)
+  assert.match(narrow, /\.bt-dex-layouts\{[^}]*margin-left:auto/)
 })
 
 test('the page draws every Bot the list endpoint returns, without inventing missing fields', async () => {
@@ -233,7 +246,7 @@ test('choosing a card opens its detail and leaves no ring or frame on the card',
   assert.equal(view.$('.bt-dex-grade.lg b').textContent, 'E')
   assert.equal(view.$$('.bt-dex-dimbutton').length, 2)
   assert.equal(view.$$('.bt-dex-kv .bt-dex-tag').map(textOf).includes('Owns the build'), true)
-  assert.equal(textOf(view.$('.bt-dex-sec:last-child .bt-dex-none')), 'Not yet', 'a form with no source says so')
+  assert.equal(textOf(view.$('.bt-dex-sec[data-sec=form] .bt-dex-none')), 'Not yet', 'a form with no source says so')
   await view.unmount()
 })
 
@@ -351,5 +364,257 @@ test('the roster layout lists the same Bots and sorts by the header', async () =
   await settle()
   assert.equal(gradeSort.getAttribute('aria-sort'), 'ascending')
   assert.deepEqual(view.$$('.bt-dex-row .bt-dex-who b').map(node => node.textContent), ['Painter', 'Engineer', 'Chef', 'Anbot'])
+  await view.unmount()
+})
+
+// ---- The Bot detail column (dex-specimen.js) ----
+
+// One professional Bot with every sourced field filled; `overrides` change its card,
+// `details` what dex-detail adds.
+const pro = (overrides = {}, details = {}) => {
+  ACTIVE = [card({
+    id: 'pro', no: 3, name: 'Builder', role: 'Building', tier: 'pro', origin: 'custom', status: 'idle',
+    tags: [{ kind: 'fixed', text: 'industry' }, { kind: 'earned', text: 'First pass ×{count}', count: 4 }],
+    form: { id: 'base:pro', kind: 'base', name: 'Builder' },
+    grade: { letter: 'C', start: 'F', cappedBy: null }, dims: dims(8, 7, 0.72), evidence: 8,
+    ...overrides,
+  })]
+  DETAILS = { pro: { lineage: [{ id: 'base:pro', kind: 'base', name: 'Builder', at: '2026-12-06T08:30:00.000Z' }], ...details } }
+}
+const sec = (view, name) => view.$(`.bt-dex-sec[data-sec=${name}]`)
+const all = (view, name, selector) => [...(sec(view, name)?.querySelectorAll(selector) ?? [])]
+const one = (view, name, selector) => sec(view, name)?.querySelector(selector) ?? null
+const open = async (props) => {
+  const view = await mount(props)
+  await view.click(view.$('.bt-dex-card'))
+  await settle()
+  return view
+}
+const rosterHook = roster => select => select(roster)
+const CREATED = Date.UTC(2026, 11, 6, 8, 30)
+
+test('the identity carries the dex number, the role, where the Bot came from and its status', async () => {
+  pro({ origin: 'native', status: 'working' })
+  let view = await open()
+  assert.equal(view.$('.bt-dex-id h3').textContent, 'Builder')
+  assert.deepEqual(view.$$('.bt-dex-id .bt-dex-line').map(textOf), ['№003', 'Building · Pro Bot', 'Native agent · Working'])
+  await view.unmount()
+  // A title, when one has a source, leads the number; without an origin the status stands alone.
+  pro({ origin: null, title: 'Night owl' })
+  view = await open()
+  assert.deepEqual(view.$$('.bt-dex-id .bt-dex-line').map(textOf), ['Night owl · №003', 'Building · Pro Bot', 'Idle'])
+  await view.unmount()
+})
+
+test('a capped grade says which dimension caps it; an uncapped one says nothing', async () => {
+  pro({ grade: { letter: 'D', start: 'F', cappedBy: 'fit' } })
+  let view = await open()
+  assert.equal(textOf(view.$('.bt-dex-cap')), 'Fit caps it at D')
+  await view.unmount()
+  pro({ grade: { letter: 'D', start: 'F', cappedBy: 'completion' } })
+  view = await open()
+  assert.equal(textOf(view.$('.bt-dex-cap')), 'Completion caps it at D')
+  await view.unmount()
+  pro()
+  view = await open()
+  assert.equal(view.$('.bt-dex-cap'), null)
+  await view.unmount()
+})
+
+test('tags come in three rows: fixed, earned with its count filled in, and the remark', async () => {
+  pro()
+  let view = await open()
+  let rows = view.$$('.bt-dex-sec[data-sec=tags] .bt-dex-kv')
+  assert.deepEqual(rows.map(row => textOf(row.children[0])), ['Fixed', 'Earned', 'Remark'])
+  // The host names a fixed tag by its category; the page shows the word for it.
+  assert.deepEqual(rows.map(row => [...row.querySelectorAll('.bt-dex-tag')].map(textOf)), [['Industry type'], ['First pass ×4'], ['Add a remark']])
+  assert.equal(rows[1].querySelector('.bt-dex-tag.earned') !== null, true, 'an earned tag is marked as earned')
+  await view.unmount()
+  for (const [text, shown] of [['research', 'Research'], ['thinking', 'Thinking type'], ['Engineering', 'Engineering']]) {
+    pro({ tags: [{ kind: 'fixed', text }] })
+    view = await open()
+    assert.deepEqual([...sec(view, 'tags').querySelectorAll('.bt-dex-tag')].map(textOf), [shown, 'None yet', 'Add a remark'])
+    await view.unmount()
+  }
+  pro({ tags: [] })
+  view = await open()
+  rows = view.$$('.bt-dex-sec[data-sec=tags] .bt-dex-kv')
+  assert.deepEqual(rows.map(row => [...row.querySelectorAll('.bt-dex-tag')].map(textOf)), [['None yet'], ['None yet'], ['Add a remark']])
+  await view.unmount()
+})
+
+test('the loadout lists what the Bot carries, or says none yet', async () => {
+  pro({}, { loadout: ['painting', 'pack-a', 'cap-x'] })
+  let view = await open()
+  assert.deepEqual([...sec(view, 'loadout').querySelectorAll('.bt-dex-tag')].map(textOf), ['painting', 'pack-a', 'cap-x'])
+  await view.unmount()
+  pro({}, { loadout: [] })
+  view = await open()
+  assert.deepEqual([...sec(view, 'loadout').querySelectorAll('.bt-dex-tag')].map(textOf), ['None yet'])
+  await view.unmount()
+})
+
+test('the form block names the current form and says no figure exists yet', async () => {
+  pro()
+  let view = await open()
+  assert.equal(textOf(one(view, 'form', '.bt-dex-formname')), 'Builder')
+  assert.equal(textOf(one(view, 'form', '.bt-dex-formkind')), 'Base')
+  assert.deepEqual(all(view, 'form', '.bt-dex-kv').map(row => [textOf(row.children[0]), textOf(row.children[1])]), [['Figure', 'Not yet']])
+  await view.unmount()
+  // A figure manifest, once the host has one, replaces the "not yet" row.
+  pro({ figure: { frames: 'personas/claude', sizes: [48, 160] } })
+  view = await open()
+  assert.equal(one(view, 'form', '.bt-dex-kv'), null)
+  await view.unmount()
+  // A host that cannot say the form yet gets the old line.
+  pro({ form: null })
+  view = await open()
+  assert.equal(textOf(one(view, 'form', '.bt-dex-none')), 'Not yet')
+  assert.equal(one(view, 'form', '.bt-dex-formname'), null)
+  await view.unmount()
+})
+
+test('the lineage block says who built the Bot, that it has not evolved, and what it built', async () => {
+  const roster = {
+    bots: [
+      { id: 'anbot', name: 'Anbot' },
+      { id: 'pro', name: 'Builder', createdBy: 'anbot', createdAt: CREATED },
+      { id: 'kid', name: 'Kid', createdBy: 'pro' },
+    ],
+  }
+  roster.byId = Object.fromEntries(roster.bots.map(bot => [bot.id, bot]))
+  pro()
+  let view = await open({ useRoster: rosterHook(roster) })
+  assert.equal(textOf(one(view, 'lineage', '.bt-dex-builtby')), 'Built by Anbot')
+  assert.ok(one(view, 'lineage', 'time'), 'the creation date sits beside the builder')
+  assert.equal(textOf(one(view, 'lineage', '.bt-dex-none')), 'First form, not evolved yet')
+  assert.equal(textOf(one(view, 'lineage', '.bt-dex-built')), 'Built Kid')
+  await view.unmount()
+  // Without the roster nothing is claimed about who built it or what it built.
+  view = await open()
+  assert.equal(one(view, 'lineage', '.bt-dex-builtby'), null)
+  assert.equal(one(view, 'lineage', '.bt-dex-built'), null)
+  assert.equal(textOf(one(view, 'lineage', '.bt-dex-none')), 'First form, not evolved yet')
+  await view.unmount()
+})
+
+test('the builder line names the user, the external API, or a Bot that is gone', async () => {
+  const withCreator = async (createdBy) => {
+    const roster = { bots: [{ id: 'pro', name: 'Builder', createdBy, createdAt: CREATED }], byId: {} }
+    roster.byId.pro = roster.bots[0]
+    pro()
+    const view = await open({ useRoster: rosterHook(roster) })
+    const line = textOf(one(view, 'lineage', '.bt-dex-builtby'))
+    await view.unmount()
+    return line
+  }
+  assert.equal(await withCreator(null), 'Built by you')
+  assert.equal(await withCreator(undefined), 'Built by you')
+  assert.equal(await withCreator('api:external'), 'By the external API')
+  assert.equal(await withCreator('vanished'), 'Built by a Bot that is gone')
+})
+
+test('the family line follows the prototype: a flagship, an industry lead and a native agent have no evolution line', async () => {
+  const lineOf = async (overrides) => {
+    pro(overrides)
+    const view = await open()
+    const line = one(view, 'lineage', '.bt-dex-none')
+    const text = line === null ? null : textOf(line)
+    await view.unmount()
+    return text
+  }
+  assert.equal(await lineOf({ tier: 'anbot' }), 'The top of the family. It evolves from no one.')
+  assert.equal(await lineOf({ tier: 'main' }), 'An industry lead has no evolution line.')
+  assert.equal(await lineOf({ origin: 'native' }), 'A native agent has no evolution line.')
+  assert.equal(await lineOf({}), 'First form, not evolved yet')
+})
+
+test('an evolved Bot shows its form line as steps instead of the first-form note', async () => {
+  pro({ form: { id: 'form:2', kind: 'enhanced', name: 'Builder' } }, {
+    lineage: [
+      { id: 'base:pro', kind: 'base', name: 'Builder', at: '2026-12-01T08:00:00.000Z' },
+      { id: 'form:2', kind: 'enhanced', name: 'Builder', parent: 'base:pro', at: '2026-12-04T08:00:00.000Z' },
+    ],
+  })
+  const view = await open()
+  const steps = all(view, 'lineage', '.bt-dex-step')
+  assert.deepEqual(steps.map(step => [textOf(step.querySelector('b')), textOf(step.querySelector('span'))]), [['Builder', 'Base'], ['Builder', 'Reinforced']])
+  assert.equal(all(view, 'lineage', '.bt-dex-steparrow').length, 1, 'one arrow joins two forms')
+  assert.equal(one(view, 'lineage', '.bt-dex-none'), null)
+  await view.unmount()
+})
+
+test('the quotes block lists quotes by occasion and marks the ones awaiting approval, or says there are none', async () => {
+  pro({}, { quotes: [
+    { id: 'q1', event: 'greet', text: 'Ready when you are.', by: 'library', state: 'approved' },
+    { id: 'q2', event: 'complete', text: 'Shipped.', by: 'bot', state: 'pending', formId: 'base:pro' },
+    { id: 'q3', event: 'greet', text: 'Hello.', by: 'owner', state: 'approved' },
+  ] })
+  let view = await open()
+  assert.deepEqual(all(view, 'quotes', '.bt-dex-quotegroup').map(group => textOf(group.querySelector('.bt-dex-quoteevent'))), ['Greet', 'Complete'])
+  assert.deepEqual(all(view, 'quotes', '.bt-dex-quote').map(quote => [textOf(quote.querySelector('p')), textOf(quote.querySelector('.bt-dex-quoteby')), quote.hasAttribute('data-pending')]), [
+    ['Ready when you are.', 'Built-in library', false],
+    ['Hello.', 'Added by you', false],
+    ['Shipped.', 'Written by the Bot · Awaiting your approval', true],
+  ])
+  await view.unmount()
+  pro()
+  view = await open()
+  assert.equal(textOf(one(view, 'quotes', '.bt-dex-none')), 'No quotes yet')
+  await view.unmount()
+})
+
+test('the entry block fills the host template with the record, or says there is none', async () => {
+  pro({}, { entry: '{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.' })
+  let view = await open()
+  assert.equal(textOf(one(view, 'entry', '.bt-dex-entry')), 'Builder works as Building. Grade C on 8 evidence rows in the last 180 days.')
+  await view.unmount()
+  pro()
+  view = await open()
+  assert.equal(textOf(one(view, 'entry', '.bt-dex-none')), 'No entry yet')
+  await view.unmount()
+})
+
+test('the evolution block lists offers with their branches and gates, or says there is none; it accepts nothing', async () => {
+  pro({ offers: [{ id: 'offer:1', kind: 'enhanced', at: '2026-12-05T09:00:00.000Z', branches: [
+    { id: 'b1', title: 'Builder, reinforced', changes: ['Adds the regression pack', 'Twelve more evaluation cases'] },
+    { id: 'b2', title: 'Night builder', changes: ['Signature skill: rebuild'], gatedBy: { dim: 'fit', minGrade: 'B' } },
+    { id: 'b3', title: 'Overclocked', changes: [], gatedBy: { pack: 'turbo' } },
+  ] }] })
+  let view = await open()
+  assert.equal(textOf(one(view, 'evolution', '.bt-dex-offerkind')), 'Reinforced')
+  assert.ok(one(view, 'evolution', '.bt-dex-offer time'), 'the offer carries its date')
+  assert.deepEqual(all(view, 'evolution', '.bt-dex-branch b').map(textOf), ['Builder, reinforced', 'Night builder', 'Overclocked'])
+  assert.deepEqual(all(view, 'evolution', '.bt-dex-change').map(textOf), ['Adds the regression pack', 'Twelve more evaluation cases', 'Signature skill: rebuild'])
+  assert.deepEqual(all(view, 'evolution', '.bt-dex-gate').map(textOf), ['Needs Fit at B', 'Needs the turbo pack'])
+  assert.deepEqual(all(view, 'evolution', '.bt-dex-branch').map(branch => branch.hasAttribute('data-gated')), [false, true, true])
+  assert.equal(one(view, 'evolution', 'button'), null, 'an offer cannot be accepted or declined from this page yet')
+  await view.unmount()
+  pro()
+  view = await open()
+  assert.equal(textOf(one(view, 'evolution', '.bt-dex-none')), 'No evolution offer right now')
+  await view.unmount()
+})
+
+test('the detail column reads top-down as in the prototype: portrait, name, its lines, then the grade, in a 320px column', async () => {
+  pro()
+  const view = await open()
+  const kind = node => (node.tagName === 'H3' ? 'name' : node.classList.contains('bt-dex-pedestal') ? 'portrait' : node.classList.contains('bt-dex-line') ? 'line' : node.className)
+  assert.deepEqual([...view.$('.bt-dex-hero .bt-dex-id').children].map(kind), ['portrait', 'name', 'line', 'line', 'line'], 'the identity is one centred list')
+  assert.equal(view.$('.bt-dex-hero > .bt-dex-gradeblock .bt-dex-grade.lg') !== null, true, 'the grade is its own row under the identity')
+  assert.match(DEX_CSS, /\.bt-dex-hero\{[^}]*flex-direction:column[^}]*align-items:center/, 'the hero stacks instead of splitting in two columns')
+  assert.match(DEX_CSS, /\.bt-dex-id\{[^}]*text-align:center/)
+  assert.match(DEX_CSS, /\.bt-dex-stage\{[^}]*grid-template-columns:minmax\(0,1fr\) 320px/, 'the detail column is 320px wide')
+  assert.doesNotMatch(DEX_CSS, /\.bt-dex-hero\{[^}]*grid-template-columns/, 'no width puts the portrait beside the name')
+  // Every block has a visible title of its own, as the prototype's sections do.
+  assert.match(DEX_CSS, /\.bt-dex-sec h4\{[^}]*color:var\(--bt-ink\);[^}]*font-size:13px;line-height:20px;font-weight:600/)
+  assert.doesNotMatch(DEX_CSS, /\.bt-dex-sec h4\{[^}]*text-transform:uppercase/)
+  await view.unmount()
+})
+
+test('the detail column names its blocks in the prototype order', async () => {
+  pro()
+  const view = await open()
+  assert.deepEqual(view.$$('.bt-dex-specimen .bt-dex-sec').map(node => node.dataset.sec), ['tags', 'loadout', 'form', 'lineage', 'quotes', 'entry', 'evolution'])
   await view.unmount()
 })

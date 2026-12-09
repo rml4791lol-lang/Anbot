@@ -147,7 +147,7 @@ export function SetRow({ label, hint, children, className = '', tour = null }) {
 const LAYOUTS = [['bubble', 'Bubble'], ['flat', 'Flat']]
 const EFFECTS = [['full', 'Full'], ['reduced', 'Reduced'], ['off', 'None']]
 const MOTIONS = [['quiet', 'Quiet'], ['normal', 'Normal'], ['lively', 'Lively']]
-const WORK_STATUSES = [['full', 'Detailed'], ['compact', 'Compact']]
+const WORK_STATUSES = [['star', 'Status bar'], ['full', 'Detailed'], ['compact', 'Compact']]
 const ORB_SPEEDS = [[0.5, '0.5×'], [0.75, '0.75×'], [1, '1×'], [1.5, '1.5×'], [2, '2×']]
 const LOADING_STYLES = [['shaping', 'Fill'], ['breathing', 'Breathe'], ['waiting', 'Wait']]
 const SUBAGENT_STYLES = [['weaving', 'Weave'], ['connecting', 'Connect'], ['solving', 'Solve']]
@@ -304,7 +304,7 @@ function AppearancePage({ roster, actions, run, dsh }) {
     h(SetSection, { key: 'work', title: t('Work status') },
       h(SetRow, { label: t('Work status') }, h(Choice, {
         label: t('Work status'), value: workStatusOf(prefs), options: WORK_STATUSES,
-        pick: id => run(actions.setPrefs({ workStatus: id === 'full' ? null : id })),
+        pick: id => run(actions.setPrefs({ workStatus: id === 'star' ? null : id })),
       })),
       h(SetRow, { label: t('Animated status orb') }, h(Switch, {
         label: t('Animated status orb'), on: workOrbOf(prefs),

@@ -6,11 +6,12 @@ How the engineering skills should consume this repo's domain documentation when 
 
 - **`GLOSSARY.md`** at the repo root, or
 - **`GLOSSARY-MAP.md`** at the repo root if it exists: it points at one `GLOSSARY.md` per context. Read each one relevant to the topic.
-- **`docs/adr/`**: read ADRs that touch the area you're about to work in. In multi-context repos, also check `src/<context>/docs/adr/` for context-scoped decisions.
+- **`ARCHITECTURE_DECISIONS.md`** at the repo root: read the ADRs that touch the area you're about to work in.
+- **`docs/agents/decisions.md`**: the owner's decisions, dated, each with the owner's words. Read the entries for the area you are about to change; the ledger is the source of truth, and a change that contradicts one of its entries waits for the owner's word.
 
 This repo also keeps decided designs in `docs/plans/`, the product direction in `docs/vision.md`, and the UI standard in `docs/design/ui-standard.md` (see `AGENTS.md`).
 
-If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
+If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates the glossary lazily when terms actually get resolved.
 
 ## Use the glossary's vocabulary
 

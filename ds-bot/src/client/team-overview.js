@@ -655,7 +655,7 @@ function ProjectView({ model, data, insights, busy, failed, openEntry, actions, 
     data.projects.length === 0 ? h(ProjectEmpty) : h('div', { className: 'bt-teamov-projects' }, data.projects.map(project =>
       h(ProjectCard, { key: project.id, project, expanded: expanded === project.id, toggle: () => setExpanded(expanded === project.id ? null : project.id), openEntry, actions }))),
     h(StandardsLibrary, { data }),
-    h(MemoryLibrary, { insights, model, openMemory: actions.openMemoryFromOverview }),
+    h(MemoryLibrary, { insights, model, openMemory: actions.openMemoryFromOverview, openLibrary: () => { actions.closeTeamOverview(); actions.selectPanel?.('module:memory') } }),
     h('div', { className: 'bt-teamov-refreshed' }, h(ClockIcon), insights?.at ? t('Updated {time}', { time: relativeShort(insights.at) }) : t('Waiting for a scan')),
   )
 }
@@ -664,7 +664,7 @@ function ProjectEmpty() {
   return h('div', { className: 'bt-teamov-empty inline' }, h(FolderIcon), h('b', null, t('No projects yet')), h('span', null, t('Add a project to group its Bots, conversations, memory and standards.')))
 }
 
-function MemoryLibrary({ insights, model, openMemory }) {
+function MemoryLibrary({ insights, model, openMemory, openLibrary }) {
   const memory = insights?.memory
   if (memory === undefined) return null
   const mainBot = model.bots[0]?.bot
@@ -676,7 +676,9 @@ function MemoryLibrary({ insights, model, openMemory }) {
   return h('section', { className: 'bt-teamov-memory-library' },
     h('div', { className: 'bt-teamov-view-head' },
       h('div', null, h('span', { className: 'bt-teamov-kicker' }, t('Memory library')), h('h3', null, t('What the team has learned'))),
-      h('span', { className: 'bt-teamov-count' }, memory.total)),
+      h('div', { className: 'bt-teamov-head-side' },
+        openLibrary ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: openLibrary }, t('Open memory library')) : null,
+        h('span', { className: 'bt-teamov-count' }, memory.total))),
     h('div', { className: 'bt-teamov-memory-topics' }, topics.length === 0 ? h('span', { className: 'bt-teamov-quiet' }, t('No topics yet')) : topics.map(topic => h('span', { key: topic }, topic))),
     h('div', { className: 'bt-teamov-list' }, recent.map((entry, index) => {
       const owner = ownerOf(model, entry.id)
@@ -930,6 +932,7 @@ body:has(.tbh-toggle) .bt-teamov-tab{right:0;top:calc(50% - 80px)}
 .bt-teamov-head h3{margin:2px 0 0;font-size:14px;line-height:19px;font-weight:600}
 .bt-teamov-kicker{display:block;color:var(--bt-ink-3);font-size:9px;line-height:13px;letter-spacing:.09em;text-transform:uppercase}
 .bt-teamov-count{min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;font-variant-numeric:tabular-nums}
+.bt-teamov-head-side{flex:none;display:flex;align-items:center;gap:8px}
 .bt-teamov-list{display:flex;flex-direction:column;gap:2px;margin:0 -8px}
 .bt-teamov-row,.bt-teamov-attention,.bt-teamov-record{width:100%;min-height:48px;padding:6px 8px;display:flex;align-items:center;gap:10px;border:0;border-radius:10px;background:transparent;color:var(--bt-ink);text-align:left;cursor:pointer;transition:background-color .12s ease}
 .bt-teamov-live-row{position:relative}

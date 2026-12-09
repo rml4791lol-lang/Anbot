@@ -21,13 +21,14 @@ Settings paths in the references often abbreviate to a page name. See the [setti
 
 Every Bot can change its own supported profile settings with `update_bot`, manage its own memory, and use the tools it has been granted. A Main Bot can create Bots and change other Bots. Group administration has separate rules; being a member is not the same as being the admin.
 
-Only the user deletes Bots, changes Main Bot status, switches between DS Bot models and local agent CLIs, changes privacy or permission controls, authorizes accounts, and grants computer access. A Main Bot is not exempt from user approval. Folder changes can require approval. Local MCP commands need user permission before they run. Browser actions and computer applications have their own approval boundaries.
+A Main Bot archives or permanently deletes a professional Bot with `delete_bot` only after writing a rebuild list; a chat turn asks the user on the card, while an external API/MCP run whose token has the `team:manage` scope uses it as the authorization and shows no card. A Main Bot sets another Bot's Main Bot status with `set_main_bot` under the team rules; a private Bot is deleted by the user only. Only the user switches between DS Bot models and local agent CLIs, changes privacy or permission controls, authorizes accounts, and grants computer access. A Main Bot is not exempt from user approval. Folder changes can require approval. Local MCP commands need user permission before they run. Browser actions and computer applications have their own approval boundaries.
 
 ## Index
 
 - [Install and first run](references/getting-started.md)
 - [Bots, roles, instructions and characters](references/bots.md)
 - [Chats, groups, goals and conversation parts](references/chats.md)
+- [Replies with data: one layered card](references/replies.md)
 - [Models, providers and thinking](references/models.md)
 - [Memory and context](references/memory.md)
 - [Capabilities, connectors and secrets](references/capabilities.md)

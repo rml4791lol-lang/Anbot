@@ -164,6 +164,43 @@ test('group_goal start validates the goal with the contract refusals', async (t)
   assert.equal(goal(host), undefined)
 })
 
+test('a group task carries the ticket fields, and the member reads them', async (t) => {
+  const host = await start(t)
+  const stages = [{
+    title: 'Draft', acceptance: 'The note is drafted.',
+    tasks: [{ bot: 'Writer', task: 'Draft it', evidence_required: 'The diff and the test output', scope: 'docs/ only', budget: '30 min' }],
+  }]
+  assert.match(await startGoal(host, { stages }), /Started/)
+  const task = goal(host).stages[0].tasks[0]
+  assert.deepEqual([task.evidenceRequired, task.scope, task.budget], ['The diff and the test output', 'docs/ only', '30 min'])
+  // The admin's ledger carries them with the task, and the member's own share spells
+  // each one out in the same blocks a delegated ticket uses.
+  assert.match(await host.tool('group_goal', { action: 'show' }, 'ga'), /Draft it \[not started\] — evidence required: The diff and the test output; scope: docs\/ only; budget: 30 min/)
+  const member = await host.tool('group_goal', { action: 'show' }, 'gb')
+  assert.match(member, /\[Evidence required\] The diff and the test output/)
+  assert.match(member, /\[Scope\] docs\/ only/)
+  assert.match(member, /\[Budget\] 30 min/)
+  // A task with no field carries none, and the member's prompt has no empty block.
+  host.rt.state.rooms.r1.goal.status = 'complete'
+  const bare = await startGoal(host, { stages: [{ title: 'Bare', acceptance: 'x', tasks: [{ bot: 'Writer', task: 'Say it' }] }] })
+  assert.match(bare, /Started/)
+  const bareTask = goal(host).stages[0].tasks[0]
+  for (const field of ['evidenceRequired', 'scope', 'budget']) assert.equal(Object.hasOwn(bareTask, field), false)
+  assert.doesNotMatch(await host.tool('group_goal', { action: 'show' }, 'gb'), /\[Evidence required\]|\[Scope\]|\[Budget\]/)
+  // Limits are the same as delegate_work's, and a refusal writes no goal.
+  const tool = host.rt.teamTools.find(item => item.name === 'group_goal')
+  const schema = tool.parameters.properties.stages.items.properties.tasks.items.properties
+  for (const field of ['evidence_required', 'scope', 'budget']) assert.equal(schema[field]?.type, 'string')
+  host.rt.state.rooms.r1.goal.status = 'complete'
+  await host.rt.save()
+  const long = 'x'.repeat(2001)
+  assert.equal(await startGoal(host, { stages: [{ title: 'S', acceptance: 'x', tasks: [{ bot: 'Writer', task: 't', evidence_required: long }] }] }),
+    'required evidence in a task of stage 1 is too long: at most 2000.')
+  assert.equal(await startGoal(host, { stages: [{ title: 'S', acceptance: 'x', tasks: [{ bot: 'Writer', task: 't', budget: 'x'.repeat(1001) }] }] }),
+    'the budget of a task in stage 1 is too long: at most 1000.')
+  assert.equal(goal(host).status, 'complete')
+})
+
 test('a goal starts, passes its stages, and completes', async (t) => {
   const host = await start(t)
   assert.match(await startGoal(host), /Started\. Hand out the tasks of stage 1 now/)
@@ -652,11 +689,82 @@ test('the admin and member prompts carry the goal block', async (t) => {
   host.finish('gb', 'draft written')
   await settle(() => result() !== undefined)
 
-  const again = host.round('c2', host.say('@Tester hello'))
+  // A user's message calls Main Bots only (ADR-018); the admin calls Tester for it.
+  const again = host.round('c2', host.say('@Chief check with Tester'))
+  await settle(() => host.agentOf('ga').calls.length === 2)
+  host.begin('ga')
+  host.finish('ga', '@Tester hello')
   await settle(() => host.agentOf('gc').calls.length === 1)
   assert.match(text(host.begin('gc')), /You have no task in this stage\./)
   host.finish('gc', '[PASS]')
   await settle(() => again() !== undefined)
+})
+
+test('an archived member takes no new work in the group, and is called again once restored', async (t) => {
+  const host = await start(t)
+  assert.equal((await host.call('set-flags', { id: 'b', archived: true })).ok, true)
+  // The user's @ names it: nobody comes for it, a notice says why, and the admin answers alone.
+  const first = host.round('c1', host.say('@Writer where is the draft?'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  assert.match(text(host.begin('ga')), /Writer \(archived: it takes no new work/)
+  host.finish('ga', 'Writer is away; Tester will look.')
+  await settle(() => first() !== undefined)
+  assert.equal(host.agentOf('gb').calls.length, 0)
+  assert.deepEqual(logLines(host).filter(line => line.reason === 'archived').map(line => line.names), [['Writer']])
+  // The admin's own @ does not reach it either.
+  const second = host.round('c2', host.say('go on'))
+  await settle(() => host.agentOf('ga').calls.length === 2)
+  host.begin('ga')
+  host.finish('ga', '@Writer write the draft')
+  await settle(() => second() !== undefined)
+  assert.equal(host.agentOf('gb').calls.length, 0)
+  assert.equal(logLines(host).filter(line => line.reason === 'archived').length, 2)
+  // A goal task is not handed to it either.
+  const started = await host.tool('group_goal', { action: 'start', title: 'Ship it', objective: 'Ship the thing', acceptance: 'it is shipped', stages: STAGES }, 'ga')
+  assert.equal(started, 'Writer is archived: it takes no new work. Give the task to another member, or ask the user to restore Writer on its card.')
+  // Restored, the admin's call reaches it again (the user's own @ is no call, ADR-018).
+  assert.equal((await host.call('set-flags', { id: 'b', archived: false })).ok, true)
+  const third = host.round('c3', host.say('@Chief hello'))
+  await settle(() => host.agentOf('ga').calls.length === 3)
+  host.begin('ga')
+  host.finish('ga', '@Writer hello')
+  await settle(() => host.agentOf('gb').calls.length === 1)
+  host.begin('gb')
+  host.finish('gb', 'hello back')
+  await settle(() => third() !== undefined)
+})
+
+test('in a room where everyone answers, an archived member stays out of the turn', async (t) => {
+  const host = await start(t, { mode: 'everyone' })
+  // Tester answers the user in turn, so it is a Main Bot (ADR-018); Writer is the archived one.
+  await host.call('set-main', { id: 'c', main: true })
+  assert.equal((await host.call('set-flags', { id: 'b', archived: true })).ok, true)
+  const result = host.round('c1', host.say('good morning'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  host.begin('ga')
+  host.finish('ga', 'morning')
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  host.begin('gc')
+  host.finish('gc', 'morning')
+  await settle(() => result() !== undefined)
+  assert.equal(host.agentOf('gb').calls.length, 0)
+})
+
+test('a member archived while its ordered call is still waiting does not speak', async (t) => {
+  const host = await start(t, { mode: 'everyone' })
+  await host.call('set-main', { id: 'c', main: true })
+  const result = host.round('c1', host.say('good morning'))
+  await settle(() => host.agentOf('ga').calls.length === 1)
+  // Writer's turn has not started: the user archives it while Chief speaks.
+  assert.equal((await host.call('set-flags', { id: 'b', archived: true })).ok, true)
+  host.begin('ga')
+  host.finish('ga', 'morning')
+  await settle(() => host.agentOf('gc').calls.length === 1)
+  host.begin('gc')
+  host.finish('gc', 'morning')
+  await settle(() => result() !== undefined)
+  assert.equal(host.agentOf('gb').calls.length, 0)
+  assert.deepEqual(result().replies.map(reply => reply.name), ['Chief', 'Tester'])
 })
 
 test('a goal draft opens as the user\'s line and calls only the admin', async (t) => {
@@ -1059,12 +1167,13 @@ test('a draft queued with another post still calls the admin on its note', async
   const draft = host.takeGoal()
   // The draft lands first; the user's own message, queued second, opens the round.
   host.emit('r1', 'user/message', { content: draft.content, source: draft.source })
-  const result = host.round('c1', host.say('@Tester look at this'))
-  await settle(() => host.agentOf('gc').calls.length === 1)
+  // The user's line calls the admin, a Main Bot, which names the member (ADR-018).
+  const result = host.round('c1', host.say('@Chief look at this'))
   await settle(() => host.agentOf('ga').calls.length === 1)
   assert.match(text(host.agentOf('ga').calls[0]), /the user wants to set a goal for this group/)
   host.begin('ga')
-  host.finish('ga', 'Aligning it.')
+  host.finish('ga', '@Tester look at this')
+  await settle(() => host.agentOf('gc').calls.length === 1)
   host.begin('gc')
   host.finish('gc', '[PASS]')
   await settle(() => result() !== undefined)
@@ -1264,6 +1373,8 @@ test('post_to_group waits until an active group_goal completes and reports once 
 test('a scoped mid-round post_to_group by the primary Main Bot does not suppress standalone group_goal outcome alert (#1894)', async (t) => {
   const lab = { id: 'r2', name: 'Lab', members: ['b', 'c'], mode: 'admin', admin: 'b', named: true, sessions: { b: 'lb', c: 'lc' }, log: [], seq: 0, seen: {} }
   const host = await start(t, {}, undefined, { r2: lab })
+  // The user may only talk to a Main Bot (ADR-018); the Lab admin b is one here.
+  await host.call('set-main', { id: 'b', main: true })
   const oneStage = [CHECKED_STAGE({ title: 'Ship', acceptance: 'green', tasks: [{ bot: 'Tester', task: 'verify' }] })]
   assert.match(await host.tool('group_goal', { action: 'start', title: 'Scoped Goal', objective: 'Deliver', acceptance: 'green', stages: oneStage }, 'lb'), /Started\./)
 

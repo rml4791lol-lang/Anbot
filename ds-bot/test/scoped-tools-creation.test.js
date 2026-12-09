@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { CATALOG_PACK_TOOLS, GROUP_ONLY_TOOLS, TASK_HIDDEN_TEAM_TOOLS, TEAM_TOOLS } from '../src/host/constants.js'
+import { CATALOG_PACK_TOOLS, ENGINE_TOOLS, GROUP_ONLY_TOOLS, TASK_HIDDEN_TEAM_TOOLS, TEAM_TOOLS } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
 import { BUILTIN_PACKS } from '../src/host/builtin-packs.js'
 
@@ -228,7 +228,7 @@ test('team-admin filtering preserves other tools and sessions, including empty a
   t.after(host.stop)
   await host.call('state', {})
   const names = BUILTIN_PACKS['team-admin'].tools
-  assert.deepEqual(names, ['create_bot', 'stop_bot', 'create_group', 'delete_group'])
+  assert.deepEqual(names, ['create_bot', 'delete_bot', 'set_main_bot', 'stop_bot', 'create_group', 'delete_group'])
   const filter = host.ctx.listeners.get('llm/stream').find(fn => fn.name === 'filterBuiltinTools')
   assert.ok(filter)
   host.ctx.llm.stream = options => filter(options, () => options)
@@ -386,8 +386,10 @@ test('Main Bot keeps team-admin across switched parts and background tasks while
     tools: BUILTIN_PACKS['team-admin'].tools.map(name => ({ name, description: name, parameters: { type: 'object', properties: {} } })),
   })) void chunk
   const expected = [...BUILTIN_PACKS['team-admin'].tools].sort()
+  // A background task may not delete a Bot: only a Bot's chat or a group round may ask.
+  const taskExpected = expected.filter(name => name !== 'delete_bot')
   assert.deepEqual(offered.get('a-cur').toSorted(), expected)
-  assert.deepEqual(offered.get('a-task').toSorted(), expected)
+  assert.deepEqual(offered.get('a-task').toSorted(), taskExpected)
   assert.deepEqual(offered.get('b'), [])
   assert.deepEqual(offered.get('sessionless').toSorted(), expected)
 })
@@ -406,7 +408,7 @@ test('team tools retry without a step, without registering successful tools twic
     return register(tool)
   }
   await until(() => scopedNames(host, 'a').includes('list_bots'), 5000)
-  const mainExpected = TEAM_TOOLS.filter(name => !['read_browser', 'read_document', 'group_relay', ...CATALOG_PACK_TOOLS].includes(name))
+  const mainExpected = TEAM_TOOLS.filter(name => !['read_browser', 'read_document', 'group_relay', 'lead_goal', 'advisor_adopt', ...CATALOG_PACK_TOOLS, ...ENGINE_TOOLS].includes(name))
   for (const name of mainExpected) assert.equal(scopedNames(host, 'a').filter(n => n === name).length, 1)
 })
 
@@ -452,7 +454,7 @@ test('a Bot Session gets its eligible team tools in its own scope', async (t) =>
   t.after(host.stop)
   await host.call('state', {})
   await host.agentCreated('a')
-  const expected = [...TEAM_TOOLS].filter(name => !['read_browser', 'read_document', 'group_relay', ...CATALOG_PACK_TOOLS].includes(name)).sort()
+  const expected = [...TEAM_TOOLS].filter(name => !['read_browser', 'read_document', 'group_relay', 'lead_goal', 'advisor_adopt', ...CATALOG_PACK_TOOLS, ...ENGINE_TOOLS].includes(name)).sort()
   assert.deepEqual(scopedNames(host, 'a').sort(), expected)
 })
 
@@ -739,7 +741,7 @@ test("a Bot's own Session the creation path missed gets the whole scope at the a
   await host.call('state', {})
   const agent = host.agentOf('a')
   const assembled = await assemble(host, agent, { tools: [{ name: 'read' }], sections: [] })
-  const expected = [...TEAM_TOOLS].filter(name => !['read_browser', 'read_document', 'group_relay', ...CATALOG_PACK_TOOLS].includes(name)).sort()
+  const expected = [...TEAM_TOOLS].filter(name => !['read_browser', 'read_document', 'group_relay', 'lead_goal', 'advisor_adopt', ...CATALOG_PACK_TOOLS, ...ENGINE_TOOLS].includes(name)).sort()
   assert.deepEqual(scopedNames(host, 'a').sort(), expected)
   assert.deepEqual(assembled.tools.map(tool => tool.name).sort(), ['read', ...expected].sort())
   // The hidden DSH tools are masked and filtered as on the creation path: none

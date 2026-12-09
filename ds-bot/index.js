@@ -4,9 +4,13 @@
 import { join } from 'node:path'
 import * as diagnostics from './src/host/diagnostics.js'
 import * as store from './src/host/store.js'
+import * as skillLedger from './src/host/skill-ledger.js'
+import * as trustedFolders from './src/host/trusted-folders.js'
+import * as professionalBot from './src/host/professional-bot.js'
 import * as models from './src/host/models.js'
 import * as modelRetry from './src/host/model-retry.js'
 import * as providers from './src/host/providers.js'
+import * as account from './src/host/account.js'
 import * as chatgpt from './src/host/chatgpt.js'
 import * as permissions from './src/host/permissions.js'
 import * as turns from './src/host/turns.js'
@@ -15,10 +19,15 @@ import * as handoffs from './src/host/handoffs.js'
 import * as requests from './src/host/requests.js'
 import * as delivery from './src/host/delivery.js'
 import * as inbox from './src/host/inbox.js'
+import * as library from './src/host/library.js'
 import * as roster from './src/host/roster.js'
 import * as botPresets from './src/host/bot-presets.js'
 import * as botWorkflow from './src/host/bot-workflow.js'
+import * as workflowEngineRegistry from './src/host/workflow-engine-registry.js'
 import * as workflowRuns from './src/host/workflow-runs.js'
+import * as workflowBudget from './src/host/workflow-budget.js'
+import * as workflowJournal from './src/host/workflow-journal.js'
+import * as workflowEscalate from './src/host/workflow-escalate.js'
 import * as growthEvidence from './src/host/growth-evidence.js'
 import * as growthGrade from './src/host/growth-grade.js'
 import * as growthDex from './src/host/growth-dex.js'
@@ -27,12 +36,16 @@ import * as privacy from './src/host/privacy.js'
 import * as agents from './src/host/agents.js'
 import * as prompt from './src/host/prompt.js'
 import * as timeContext from './src/host/time-context.js'
+import * as proposals from './src/host/proposals.js'
 import * as tools from './src/host/tools.js'
 import * as chatIndex from './src/host/chat-index.js'
 import * as groups from './src/host/groups.js'
 import * as ledger from './src/host/ledger.js'
 import * as goals from './src/host/goals.js'
 import * as routes from './src/host/routes.js'
+import * as leadSkills from './src/host/lead-skills.js'
+import * as leadAcceptance from './src/host/lead-acceptance.js'
+import * as leadGoal from './src/host/lead-goal.js'
 import * as agentCommands from './src/host/agent-commands.js'
 import * as tasks from './src/host/tasks.js'
 import * as approvals from './src/host/approvals.js'
@@ -40,6 +53,9 @@ import * as shellApproval from './src/host/shell-approval.js'
 import * as extraFolders from './src/host/extra-folders.js'
 import * as resume from './src/host/resume.js'
 import * as memory from './src/host/memory.js'
+import * as dataSource from './src/host/data-source.js'
+import * as knowledge from './src/host/knowledge.js'
+import * as memoryLibrary from './src/host/memory-library.js'
 import * as projectRecords from './src/host/project-records.js'
 import * as siteDirectory from './src/host/site-directory.js'
 import * as modules from './src/host/modules.js'
@@ -60,6 +76,8 @@ import * as plugins from './src/host/plugins/index.js'
 import * as learning from './src/host/learning.js'
 import * as schedules from './src/host/schedules.js'
 import * as plan from './src/host/plan.js'
+import * as intent from './src/host/intent.js'
+import * as advisor from './src/host/advisor.js'
 import * as usage from './src/host/usage.js'
 import * as update from './src/host/update.js'
 import * as telemetry from './src/host/telemetry.js'
@@ -77,6 +95,7 @@ import * as goalSkills from './src/host/goal-skills.js'
 import * as maintenanceSkills from './src/host/maintenance-skills.js'
 import * as issueReport from './src/host/issue-report.js'
 import * as manualSkills from './src/host/manual-skills.js'
+import * as overviewSkills from './src/host/overview-skills.js'
 import * as localAgents from './src/host/local-agents/index.js'
 import * as webSearchGuard from './src/host/web-search-guard.js'
 import * as deepseekServices from './src/host/deepseek-services.js'
@@ -92,9 +111,16 @@ export { name, inject } from './src/host/entry.js'
 // usage meters model requests after every listener that rewrites them. privacy checks a
 // call before the hooks of tools do, so a closed call never reaches a card they show.
 // extraFolders answers an approval ahead of approvals, which would show it to the user.
+// skillLedger hears a turn's end before turns hands the answer back, so the turn is in
+// the ledger file by the time its work is judged in that same event.
 // workflowRuns needs nothing but the state and the log, and sits before feed and im so
-// their session/event listeners keep their place at the end of that event.
-const MODULES = [diagnostics, store, botPresets, ledger, models, modelRetry, providers, permissions, turns, steer, handoffs, requests, delivery, inbox, roster, folders, privacy, agents, prompt, timeContext, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, agentCommands, tasks, approvals, extraFolders, resume, memory, projectRecords, siteDirectory, modules, overviewInsights, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, computer, usage, update, telemetry, dshUpdate, thinking, workflowRuns, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, localAgents, webSearchGuard]
+// their session/event listeners keep their place at the end of that event. The modules
+// after it read its runs: the budget, the journal, the questions and holes. They follow it
+// for the same reason. The questions module wraps the journal's run extras, so it comes
+// after it.
+// advisor watches approvals and so is installed after approvals: a listener subscribed
+// before that module exists is never called.
+const MODULES = [diagnostics, store, skillLedger, trustedFolders, professionalBot, botPresets, workflowEngineRegistry, ledger, models, modelRetry, providers, account, permissions, turns, steer, handoffs, requests, delivery, inbox, library, roster, folders, privacy, agents, prompt, timeContext, proposals, tools, issueReport, deepseekServices, chatIndex, groups, goals, routes, leadSkills, leadAcceptance, leadGoal, agentCommands, tasks, approvals, extraFolders, resume, memory, dataSource, knowledge, memoryLibrary, projectRecords, siteDirectory, modules, overviewInsights, intent, advisor, parts, botTasks, changes, images, avatarLibrary, secrets, connectors, projectIntegrations, capabilities, plugins, learning, schedules, plan, shellApproval, browser, browserPlugins, computer, usage, update, telemetry, dshUpdate, thinking, workflowRuns, workflowBudget, workflowJournal, workflowEscalate, growthEvidence, growthGrade, growthDex, mobile, feed, phone, im, externalApi, botWorkflow, channel, remote, officeSkills, goalSkills, maintenanceSkills, manualSkills, overviewSkills, localAgents, webSearchGuard]
 
 export function apply(ctx, config = {}) {
   createRuntime(ctx, config)

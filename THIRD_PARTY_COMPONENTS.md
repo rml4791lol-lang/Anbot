@@ -52,6 +52,18 @@ Where a default-branch HEAD differs from the latest release, the source evidence
 - **Integration:** **Product authority.** No external project may replace the Bot/team authority or create a second control center.
 - **Decision:** Keep and evolve DS-Bot as the product and organization layer.
 
+### `@deepseek-ai/dsh-workflow-ptc` (ported Workflow engine)
+- **Official docs:** `packages/workflow/workflow-ptc/README.md`; the `@deepseek-ai/dsh-workflow` service definition in `packages/workflow/workflow/src/index.ts`.
+- **Repository:** https://github.com/deepseek-ai/deepseek-harness
+- **Inspected:** `0.2.2-rc.5`, commit `9c2670d3bce5275e0d1610272958121af87787bb`, committed 2026-11-18
+- **License:** MIT (package `license` field and repository LICENSE)
+- **Runtime/dependencies:** TypeScript ESM DSH plugin; peer packages `dsh-agent`, `dsh-llm`, `dsh-session`, `dsh-subagent`, `dsh-tools`, `dsh-workflow`, `dsh-ptc-runtime`, `dsh-sandbox`, `dsh-sandbox-policy`, `dsh-working-directory`.
+- **Core source reviewed:** `src/index.ts`, `host.ts`, `runtime.ts`, `guest.ts`, `realm.ts`, `meta.ts`, `types.ts`, `guest-types.ts`, `guest-source.ts`.
+- **Tests reviewed:** `tests/workflow-ptc.spec.ts`, `tests/host.spec.ts`, `tests/guest.spec.ts`, `tests/meta.spec.ts`, `tests/realm.spec.ts`, `tests/integration.spec.ts`; local parity and seam tests in `ds-bot/test/workflow-engine-parity.test.js` and `workflow-engine-seams.test.js`.
+- **Integration:** **A. Direct port.** The port lives in `ds-bot/src/workflow-engine/` and is loaded through `ds-bot/workflow-engine`; no `dsh-workflow-ptc` internal module is imported. Local divergences are the TypeScript-to-JavaScript rewrite, the embedded guest source generated from `guest.mjs`, the plugin entry wrapper, and the seven inert config switches.
+- **Known boundaries:** the DSH modules carry no stability promise, so each DSH upgrade re-ports the two halves and re-runs parity; the port adds no journal, resume, escalate, holes, world, report or budget behavior.
+- **Decision:** Accepted for Anbot's Workflow engine entry (#67, ADR-032); the root `NOTICE` records the source and MIT text.
+
 ## Agent and organization candidates
 
 ### NousResearch/hermes-agent

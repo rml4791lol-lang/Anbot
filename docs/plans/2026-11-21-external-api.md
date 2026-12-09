@@ -30,7 +30,8 @@ DS Bot 的 Bot 团队具备长期记忆、独立工作区、独立浏览器、�
   - Scopes：`read`、`message`、`event:ingest`、`memory:write`、`approval`（需二次确认）、`team:manage`（需二次确认）。
   - 目标范围：`selected`（默认，显式勾选 Bot 与群）或 `all_public`（所有非隐私 Bot 与群）。
   - **隐私 Bot 硬规则**：`all_public` 永远不包含隐私 Bot；未获显式确认授权的隐私 Bot 在所有列表不可见且按 ID 访问返回 `404`；普通 Bot 切为隐私后，未显式勾选它的已有 Token 立即失效。
-- **永不暴露的禁区**：不开放读写 Secrets 明文或模型 API Key、删除 Bot、修改隐私开关、修改全局电脑操控开关、通过 API 或手机/远程端创建或修改 Token 自身。
+- **可触发且受保护的动作**：删除 Bot 可以通过外部 API/MCP 触发并直接执行，不需要确认卡；token 必须带 `team:manage`（现有高风险 scope，创建时二次确认），撤销后立即失效。token 的 target range 仍只约束 Run 的目标，不约束删除对象。服务端保留三道保护：不能删 Main Bot、隐私 Bot 只由用户删、先写团队重建清单并在响应里返回清单路径。
+- **永不暴露的禁区**：不开放读写 Secrets 明文或模型 API Key、修改隐私开关、修改全局电脑操控开关、通过 API 或手机/远程端创建或修改 Token 自身。
 - **宿主文件保护**：无论团队是否存在隐私 Bot，Bot 自身的文件与 Shell 工具均不得读取或修改 `api-tokens.json`、`api-audit.jsonl`、`api-config.json`、`api-runs.json`。
 - **与 IM 隔离**：API 发起的消息带独立 `api:<keyId>:<runId>` 来源标记，聊天记录标注 `via API · <Token名>`，绝不向已连接的 IM 渠道跨源外发。
 - **限流与审计**：支持按 Token 可选配置最大并发 Run 数与每分钟请求上限，超限返回 `429`（含 `Retry-After`）；`<home>/api-audit.jsonl`（`0600`，保留最近 5,000 条）仅记录时间、Token 元信息、方法、路径、目标、状态码与耗时，不记录 Token 原文、消息正文或模型回复。
@@ -52,7 +53,7 @@ DS Bot 的 Bot 团队具备长期记忆、独立工作区、独立浏览器、�
 - 不修改 DSH，不复用 DSH 浏览器 Cookie 或未公开内部路由。
 - 不默认公网开放，不内置公网内网穿透或云中继。
 - 不把外部调用方注册进 Bot 花名册作为假 Bot。
-- 不开放 Secrets 明文、删除 Bot、解除隐私保护或远程管理 API Token。
+- 不开放 Secrets 明文、解除隐私保护或远程管理 API Token；删除 Bot 可以触发，但需要 token 带 `team:manage`，且 Main Bot 与隐私 Bot 受保护，先写重建清单、结果里返回清单路径。
 
 ## 已知限制
 

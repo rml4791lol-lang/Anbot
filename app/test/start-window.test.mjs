@@ -2,16 +2,19 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { readStartFrame, writeStartFrame } from '../src/start-frame.mjs'
 import {
-  acceptsAct, centred, clampInto, clockMs, detailsText, explainOf, failureReason, fallbackMs, CROSSFADE, handoffBox, HOLD_MS, TEAM_HANDOFF, TEAM_WAIT_MS,
-  isStartPage, landingOf, MAIN_SIZE, mainRect, OPEN_MS, PAINT_WAIT_MS, START_ACT, START_ACTS, START_STATE, startSize, startSnapshot, startUrl, StartWindow,
-  TEAM_VIEW_MS, WATCHDOG_MS,
+  acceptsAct, centred, clampInto, clockMs, detailsText, explainOf, failureReason, fallbackMs, figurePicture, CROSSFADE, handoffBox, LIGHT_MS, TEAM_HANDOFF, TEAM_WAIT_MS,
+  isStartPage, MAIN_SIZE, mainRect, OPEN_MS, PAINT_WAIT_MS, START_ACT, START_ACTS, START_STATE, startSize, startSnapshot, startUrl, StartWindow,
+  TEAM_HANDOFF_GO, TEAM_VIEW_MS, WATCHDOG_MS,
 } from '../src/start-window.mjs'
 
 const AREA = { x: 0, y: 0, width: 1920, height: 1040 }
+// The start page's figure, as the option `figure` gives it (a PNG as a data URL).
+const PICTURE = 'data:image/png;base64,iVBORw0KGgo='
 
 test('the start window is 720 × 540, and 720 × 500 on a work area under 588 high', () => {
   assert.deepEqual(startSize(AREA), { width: 720, height: 540 })
@@ -162,6 +165,8 @@ test('the snapshot carries the phase, the stages done and the clock', () => {
   assert.deepEqual(startSnapshot(state({ hint: { drive: 'C', free: '1.2 GB' } }), now).hint, { drive: 'C', free: '1.2 GB' })
   assert.equal('place' in startSnapshot(state(), now), false)
   assert.deepEqual(startSnapshot(state({ place: { drive: 'C', free: '412 GB' } }), now).place, { drive: 'C', free: '412 GB' })
+  assert.equal('handoff' in startSnapshot(state(), now), false)
+  assert.equal(startSnapshot(state({ handoff: 'fade' }), now).handoff, 'fade')
   assert.deepEqual(startSnapshot(state({ view: 'card', card: { kind: 'picked', path: 'D:\\Anbot' } }), now).card, { kind: 'picked', path: 'D:\\Anbot' })
   // The page gets copies: it cannot change the main process's state.
   const source = state({ failure: { reason: 'other', log: ['x'] } })
@@ -234,6 +239,7 @@ function fakeElectron() {
     mainFrame = { url: '' }
     other = []
     send(channel, state) { if (channel === START_STATE) this.sent.push(state); else this.other.push([channel, state]) }
+    getZoomFactor() { return 1 }
     setWindowOpenHandler() {}
     toggleDevTools() {}
     reload() { this.reloads += 1; this.emit('dom-ready') }
@@ -289,7 +295,7 @@ function fakeElectron() {
   return { electron, windows, act: (event, name, payload) => act(event, name, payload) }
 }
 
-function startWindow(t, { effects = 'full' } = {}) {
+function startWindow(t, { effects = 'full', motion = 'normal', figure = () => PICTURE } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 })
   t.mock.method(console, 'log', () => {})
   const fake = fakeElectron()
@@ -297,7 +303,7 @@ function startWindow(t, { effects = 'full' } = {}) {
   const calls = { retry: 0, reload: 0, close: 0, pick: [], answer: [], update: [], saveAs: [], saveTo: undefined }
   const start = new StartWindow({
     electron: fake.electron, page: join(tmpdir(), 'start', 'start.html'), preload: 'preload.cjs', icon: 'icon.ico', devTools: false,
-    lang: () => 'en', motion: 'normal', effects, version: '0.0.0', program: [], log: { dir: 'logs', tail: () => ['a log line'] },
+    lang: () => 'en', motion, effects, version: '0.0.0', program: [], log: { dir: 'logs', tail: () => ['a log line'] }, figure,
     mainWindow: () => main,
     onRetry: () => { calls.retry += 1 }, onReload: () => { calls.reload += 1 }, onClose: () => { calls.close += 1 },
     onPick: (value) => { calls.pick.push(value) }, onAnswer: (value) => { calls.answer.push(value) }, onUpdate: (name) => { calls.update.push(name) },
@@ -565,8 +571,15 @@ for (const [kind, wait] of [['first', 2500], ['later', 800]]) {
     s.tick(wait - 1)
     assert.equal(s.main.calls.includes('opacity 1'), false)
     s.tick(1)
-    // It waited see-through under the start window; the two cross-fade.
+    // The page is told to let its light go out. Nothing parks a figure here, so its parts come
+    // in as the windows change over.
+    assert.equal(s.state().handoff, 'fade')
+    assert.deepEqual(s.main.webContents.other, [])
+    // It waited see-through under the start window; once the light is out, the two cross-fade.
+    assert.equal(s.main.calls.includes('skipTaskbar false'), false)
+    s.tick(LIGHT_MS)
     assert.ok(s.main.calls.includes('skipTaskbar false'))
+    assert.deepEqual(s.main.webContents.other, [[TEAM_HANDOFF_GO, { first: false }]])
     assert.ok(s.win().calls.includes('skipTaskbar true'))
     await s.start.teamShown
     const start = s.win()
@@ -579,28 +592,77 @@ for (const [kind, wait] of [['first', 2500], ['later', 800]]) {
   })
 }
 
-test('the whale the start page hands over is put in the team page\'s own coordinates', () => {
+test('ready() says whether the start window takes the hand-off, so that a page without one is let go at once', (t) => {
+  // A team window that the shell built anew has no start window to wait for.
+  const s = startWindow(t)
+  assert.equal(s.start.ready(), false, 'no start window was opened')
+  assert.equal(s.start.isOpen(), false, 'no start window is open: the page goes at once')
+  s.start.open('later')
+  // Open, but not ready to take the hand-off: the page stays held and is not let go at once.
+  assert.equal(s.start.isOpen(), true)
+  assert.equal(s.start.ready(), false, 'the engine is not up')
+  s.start.done('data')
+  s.start.done('engine')
+  assert.equal(s.start.ready(), true)
+  assert.equal(s.state().view, 'handoff')
+  // The hand-off is under way: it is not taken a second time, and the window is still open,
+  // so a page that calls ready() again under it is not let go before the hand-off.
+  assert.equal(s.start.ready(), false)
+  assert.equal(s.start.isOpen(), true)
+  s.act('handoffShow', { whale: { x: 296, y: 153, size: 128 } })
+  s.start.teamReady()
+  s.tick(LIGHT_MS)
+  for (let ms = 0; ms <= CROSSFADE.duration; ms += CROSSFADE.step) s.tick(CROSSFADE.step)
+  assert.equal(s.win().destroyed, true)
+  assert.equal(s.start.ready(), false, 'the start window is gone')
+  assert.equal(s.start.isOpen(), false)
+})
+
+test('the shell lets a team page go at once only where no start window is open, not whenever ready() refuses', () => {
+  const main = readFileSync(new URL('../src/main.mjs', import.meta.url), 'utf8')
+  assert.match(main, /const open = startWindow\.isOpen\(\)\r?\n\s+startWindow\.ready\(\)\r?\n\s+if \(!open\) event\.sender\.send\?\.\(TEAM_HANDOFF_GO, \{ first: false \}\)/u)
+})
+
+test('the figure the start page hands over is put in the team page\'s own coordinates', () => {
   const team = { x: 300, y: 90, width: 1280, height: 860 }
   const start = { x: 580, y: 250 }
-  assert.deepEqual(handoffBox({ x: 304, y: 147, size: 112 }, { start, team, viewportWidth: 1280 }), { x: 584, y: 307, size: 112 })
+  assert.deepEqual(handoffBox({ x: 296, y: 153, size: 128 }, { start, team, zoom: 1 }), { x: 576, y: 313, size: 128 })
   // A team page zoomed to 125 %: its CSS px are larger than DIP.
-  assert.deepEqual(handoffBox({ x: 304, y: 147, size: 112 }, { start, team, viewportWidth: 1024 }), { x: 467, y: 245.5, size: 89.5 })
+  assert.deepEqual(handoffBox({ x: 296, y: 153, size: 128 }, { start, team, zoom: 1.25 }), { x: 461, y: 250.5, size: 102.5 })
   for (const whale of [undefined, null, 'whale', { x: 1 }, { x: 1, y: 1, size: 4 }, { x: Number.NaN, y: 1, size: 112 }]) {
-    assert.equal(handoffBox(whale, { start, team, viewportWidth: 1280 }), undefined, JSON.stringify(whale))
+    assert.equal(handoffBox(whale, { start, team, zoom: 1 }), undefined, JSON.stringify(whale))
+  }
+  assert.equal(handoffBox({ x: 296, y: 153, size: 128 }, { start, team, zoom: 0 }), undefined)
+})
+
+test('the figure\'s picture is read from the start page\'s own folder, sharp for a display that dense', () => {
+  const page = fileURLToPath(new URL('../src/start/start.html', import.meta.url))
+  for (const [scale, name] of [[1, 'bot@2x.png'], [2, 'bot@2x.png'], [2.5, 'bot@3x.png'], [3, 'bot@3x.png']]) {
+    const picture = figurePicture(page, scale)
+    assert.match(picture, /^data:image\/png;base64,[a-zA-Z0-9+/=]+$/u)
+    assert.ok(picture.endsWith(readFileSync(join(dirname(page), name)).toString('base64')), String(scale))
   }
 })
 
-// The start window never resizes: the team window, see-through under it since ready(), takes the
-// whale, and the two windows cross-fade.
-function handingOver(t, { focused = true, effects = 'full' } = {}) {
-  const s = startWindow(t, { effects })
-  s.start.open('later')
+// The start window never resizes: the team window, see-through under it since ready(), parks the
+// figure, and the two windows cross-fade once the paper's light is out.
+function handingOver(t, { focused = true, kind = 'later', effects = 'full', motion = 'normal', figure = () => PICTURE } = {}) {
+  const s = startWindow(t, { effects, motion, figure })
+  s.start.open(kind)
   s.win().focused = focused
   s.start.placeMain()
   s.start.done('data')
   s.start.done('engine')
-  s.start.ready(AVATAR)
+  s.start.ready()
   return s
+}
+const FIGURE = { x: 296, y: 153, size: 128 }
+const faded = (s, start) => {
+  s.tick(LIGHT_MS)
+  for (let ms = 0; ms <= CROSSFADE.duration; ms += CROSSFADE.step) s.tick(CROSSFADE.step)
+  assert.equal(start.opacity, 0)
+  assert.equal(s.main.opacity, 1)
+  assert.equal(start.destroyed, true)
 }
 
 test('the team window waits see-through under the start window from ready() on', (t) => {
@@ -610,18 +672,28 @@ test('the team window waits see-through under the start window from ready() on',
   assert.equal(s.main.visible, true)
 })
 
-test('at handoffShow the team page gets the whale, and the windows cross-fade once it has drawn it', (t) => {
+test('at handoffShow the team page gets the figure; once it has parked it the light goes out and the windows cross-fade', (t) => {
   const s = handingOver(t)
   const from = s.win().getBounds()
-  assert.equal(s.act('handoffShow', { whale: { x: 304, y: 147, size: 112 } }), true)
+  assert.equal(s.act('handoffShow', { whale: FIGURE }), true)
   const [[channel, box]] = s.main.webContents.other
   assert.equal(channel, TEAM_HANDOFF)
-  assert.equal(box.hold, HOLD_MS)
-  assert.deepEqual({ x: box.x, y: box.y, size: box.size }, handoffBox({ x: 304, y: 147, size: 112 }, { start: from, team: s.main.bounds, viewportWidth: AVATAR.viewportWidth }))
-  assert.equal(s.main.calls.includes('skipTaskbar false'), false, 'it shows before the team page has the whale')
+  const { image, first, ...place } = box
+  assert.deepEqual(place, handoffBox(FIGURE, { start: from, team: s.main.bounds, zoom: 1 }))
+  assert.equal(image, PICTURE)
+  assert.equal(first, false)
+  assert.equal(s.state().handoff, undefined, 'the page is not told to change over yet')
+  assert.equal(s.main.calls.includes('skipTaskbar false'), false, 'it shows before the team page has the figure')
   s.start.teamReady()
+  assert.equal(s.state().handoff, 'fade', 'on a later start the figure fades')
+  assert.equal(s.main.calls.includes('skipTaskbar false'), false, 'the light goes out first')
+  s.tick(LIGHT_MS - 1)
+  assert.equal(s.main.calls.includes('skipTaskbar false'), false)
+  s.tick(1)
   assert.ok(s.main.calls.includes('skipTaskbar false'))
   const start = s.win()
+  // Nothing flies: the team page's parts come in as the windows change over.
+  assert.deepEqual(s.main.webContents.other.at(-1), [TEAM_HANDOFF_GO, { first: false }])
   s.tick(CROSSFADE.duration / 2)
   assert.ok(start.opacity > 0 && start.opacity < 1, 'the start window does not fade')
   assert.ok(s.main.opacity > 0 && s.main.opacity < 1, 'the team window does not fade in')
@@ -636,6 +708,46 @@ test('at handoffShow the team page gets the whale, and the windows cross-fade on
   assert.equal(s.calls.close, 0)
 })
 
+test('on a first start the figure flies: the page keeps it, and the team page gets the go once the start window is gone', (t) => {
+  const s = handingOver(t, { kind: 'first' })
+  s.act('handoffShow', { whale: FIGURE })
+  const [[, box]] = s.main.webContents.other
+  assert.equal(box.first, true)
+  s.start.teamReady()
+  assert.equal(s.state().handoff, 'fly')
+  s.tick(LIGHT_MS)
+  // She must not leave a copy of herself behind: the go waits for the end of the fade.
+  s.tick(CROSSFADE.duration - CROSSFADE.step)
+  assert.deepEqual(s.main.webContents.other.filter(([channel]) => channel === TEAM_HANDOFF_GO), [])
+  faded(s, s.win())
+  assert.deepEqual(s.main.webContents.other.at(-1), [TEAM_HANDOFF_GO, { first: true }])
+})
+
+test('on a first start with quiet motion the figure only fades', (t) => {
+  const s = handingOver(t, { kind: 'first', motion: 'quiet' })
+  s.act('handoffShow', { whale: FIGURE })
+  s.start.teamReady()
+  assert.equal(s.state().handoff, 'fade')
+  faded(s, s.win())
+  assert.deepEqual(s.main.webContents.other.at(-1), [TEAM_HANDOFF_GO, { first: false }])
+})
+
+test('the picture is read once for a start, and nothing is handed over where it cannot be read', (t) => {
+  let reads = 0
+  const s = handingOver(t, { kind: 'first', figure: () => { reads += 1; return PICTURE } })
+  s.act('handoffShow', { whale: FIGURE })
+  s.start.teamReady()
+  assert.equal(reads, 1)
+  assert.equal(s.state().handoff, 'fly')
+  t.mock.timers.reset()
+  const broken = handingOver(t, { figure: () => { throw new Error('ENOENT') } })
+  broken.act('handoffShow', { whale: FIGURE })
+  assert.equal(broken.state().handoff, 'fade')
+  broken.tick(LIGHT_MS)
+  assert.deepEqual(broken.main.webContents.other, [[TEAM_HANDOFF_GO, { first: false }]])
+  t.mock.timers.reset()
+})
+
 test('when interface motion is off, the handoff reveals the team window at once with zero cross-fade ticks', (t) => {
   const s = handingOver(t, { effects: 'off' })
   assert.equal(s.state().effects, 'off')
@@ -645,23 +757,30 @@ test('when interface motion is off, the handoff reveals the team window at once 
   assert.equal(s.main.opacity, 1)
   assert.equal(start.destroyed, true)
   assert.equal(s.main.calls.at(-1), 'focus')
+  assert.deepEqual(s.main.webContents.other, [[TEAM_HANDOFF_GO, { first: false }]])
 })
 
-test('the cross-fade starts anyway when the team page does not say it drew the whale', (t) => {
+test('the light goes out and the cross-fade starts anyway when the team page does not say it parked the figure', (t) => {
   const s = handingOver(t)
-  s.act('handoffShow', { whale: { x: 304, y: 147, size: 112 } })
+  s.act('handoffShow', { whale: FIGURE })
   s.tick(TEAM_WAIT_MS - 1)
-  assert.equal(s.main.calls.includes('skipTaskbar false'), false)
+  assert.equal(s.state().handoff, undefined)
   s.tick(1)
+  assert.equal(s.state().handoff, 'fade')
+  assert.equal(s.main.calls.includes('skipTaskbar false'), false, 'the light goes out first')
+  s.tick(LIGHT_MS)
   assert.ok(s.main.calls.includes('skipTaskbar false'))
 })
 
-test('without a whale to hand over (a dive, or no box) the windows cross-fade at once', (t) => {
+test('without a figure to hand over (no box, or no picture) the windows change over as they are', (t) => {
   for (const payload of [undefined, { whale: { x: 1 } }]) {
     const s = handingOver(t)
     s.act('handoffShow', payload)
     assert.deepEqual(s.main.webContents.other, [])
+    assert.equal(s.state().handoff, 'fade')
+    s.tick(LIGHT_MS)
     assert.ok(s.main.calls.includes('skipTaskbar false'))
+    assert.deepEqual(s.main.webContents.other, [[TEAM_HANDOFF_GO, { first: false }]])
     // A second handoffShow does nothing.
     assert.equal(s.act('handoffShow'), true)
     assert.equal(s.main.calls.filter(call => call === 'showInactive').length, 1)
@@ -683,6 +802,9 @@ for (const how of ['behind', 'minimized']) {
     // Behind: it waited under the start window and fades in; minimized: it comes up minimized.
     assert.deepEqual(s.main.calls.slice(-2), how === 'behind' ? ['opacity 1', 'flash true'] : ['minimize', 'flash true'])
     assert.equal(s.main.calls.includes('focus'), false)
+    assert.equal(s.state().handoff, 'fade')
+    // Its parts come in even when no window changed over.
+    assert.deepEqual(s.main.webContents.other.filter(([channel]) => channel === TEAM_HANDOFF_GO), [[TEAM_HANDOFF_GO, { first: false }]])
   })
 }
 
@@ -696,65 +818,6 @@ test('closing the start window before the hand-off quits, and its timers go with
   s.tick(WATCHDOG_MS + TEAM_VIEW_MS)
   assert.equal(s.win().webContents.sent.length, sent)
   assert.equal(s.start.owner(), undefined)
-})
-
-test('the whale lands on the avatar the team view reported, in the start page\'s own coordinates', () => {
-  const team = { x: 300, y: 90, width: 1280, height: 860 }
-  const avatar = { x: 98, y: 70, width: 60, height: 60, viewportWidth: 1280, viewportHeight: 860 }
-  // Both windows frameless: the grown start page shares the team page\'s origin.
-  assert.deepEqual(landingOf(avatar, { team, start: { x: 300, y: 90 } }), { x: 98, y: 70, size: 60 })
-  // A team page zoomed to 125 %: its CSS px are larger than DIP.
-  assert.deepEqual(landingOf({ x: 80, y: 56, width: 48, height: 48, viewportWidth: 1024, viewportHeight: 688 }, { team, start: { x: 300, y: 90 } }), { x: 100, y: 70, size: 60 })
-  // A system title bar on the start window only: its content starts 32 px lower.
-  assert.deepEqual(landingOf(avatar, { team, start: { x: 300, y: 122 } }), { x: 98, y: 38, size: 60 })
-  // Nothing to land on: no box, a tiny one, one outside the page, or not numbers.
-  for (const report of [undefined, null, 'avatar', { x: 1 }, { ...avatar, width: 8, height: 8 }, { ...avatar, x: 1250 }, { ...avatar, y: -4 }, { ...avatar, x: Number.NaN }, { ...avatar, viewportWidth: 0 }]) {
-    assert.equal(landingOf(report, { team, start: { x: 300, y: 90 } }), undefined, JSON.stringify(report))
-  }
-})
-
-const AVATAR = { x: 98, y: 70, width: 60, height: 60, viewportWidth: MAIN_SIZE.width, viewportHeight: MAIN_SIZE.height }
-test('ready() with the avatar\'s place puts the landing in the hand-off snapshot; without one there is none', (t) => {
-  for (const [report, landing] of [[AVATAR, { x: 98, y: 70, size: 60 }], [undefined, undefined], [{ ...AVATAR, x: MAIN_SIZE.width - 10 }, undefined]]) {
-    const s = startWindow(t)
-    s.start.open('first')
-    // As in the app: the team window is made on its rect, and the page measures it there.
-    s.start.placeMain()
-    s.start.done('data')
-    s.start.done('engine')
-    s.start.ready(report)
-    assert.equal(s.state().view, 'handoff')
-    assert.deepEqual(s.state().landing, landing)
-    t.mock.timers.reset()
-  }
-})
-
-test('the landing takes the start window\'s title bar into account, and waits with a held hand-off', (t) => {
-  const s = startWindow(t)
-  s.start.open('first')
-  // macOS and Linux: a system title bar puts the start page 32 px below the window's top.
-  const win = s.win()
-  win.getContentBounds = () => ({ ...win.bounds, y: win.bounds.y + 32, height: win.bounds.height - 32 })
-  s.start.placeMain()
-  s.start.done('data')
-  s.start.done('engine')
-  s.start.card({ kind: 'picked', path: 'D:\\Anbot' })
-  s.start.ready(AVATAR)
-  assert.equal(s.state().view, 'card')
-  s.start.card(undefined)
-  assert.equal(s.state().view, 'handoff')
-  assert.deepEqual(s.state().landing, { x: 98, y: 38, size: 60 })
-})
-
-test('a minimized start window gets no landing', (t) => {
-  const s = startWindow(t)
-  s.start.open('first')
-  s.start.done('data')
-  s.start.done('engine')
-  s.win().minimized = true
-  s.start.ready(AVATAR)
-  assert.equal(s.state().view, 'handoff')
-  assert.equal(s.state().landing, undefined)
 })
 
 test('a failure during the hand-off draws the failure page on a fresh page', (t) => {

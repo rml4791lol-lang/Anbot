@@ -5,12 +5,17 @@
 import { ownChatSessions } from './threads.js'
 import { mkdir, realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { unquote } from './text.js'
 
 const PICK_TIMEOUT_MS = 10 * 60_000
 
-export const within = (inner, outer) => inner === outer || inner.startsWith(outer.endsWith(sep) ? outer : outer + sep)
+// Whether `inner` is `outer` or lies inside it, with the separator of `platform`. The
+// trust test also compares Windows paths from a POSIX host, so the separator is named.
+export const within = (inner, outer, platform = process.platform) => {
+  const separator = platform === 'win32' ? '\\' : '/'
+  return inner === outer || inner.startsWith(outer.endsWith(separator) ? outer : outer + separator)
+}
 
 const expandHome = text => (text === '~' ? homedir() : /^~[\\/]/.test(text) ? join(homedir(), text.slice(2)) : text)
 
@@ -223,7 +228,11 @@ export function install(rt) {
       displayReason: { en: `Let ${who.en} work in ${path}? Files there can then be changed.`, zh: `允许${who.zh}在 ${path} 中工作吗？之后可以修改这个文件夹里的文件。` },
       ...(exec.signal ? { signal: exec.signal } : {}),
     }, { kind: 'folder', path, sessions, who, arguments: exec.arguments, persistent: true })
-    if (outcome === 'allowed-once') return
+    if (outcome === 'allowed-once') {
+      // The user's approval is what makes a folder trusted for delegated work.
+      rt.trustFolder?.(path)
+      return
+    }
     // An approval policy that never asks answers 'rejected' as well.
     throw new Error(outcome === 'rejected' ? `Working in ${path} was not allowed, so nothing changed. The user can make this change in the settings.`
       : outcome === 'cancelled' ? 'The approval was cancelled, so nothing changed.'

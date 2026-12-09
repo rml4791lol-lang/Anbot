@@ -177,6 +177,8 @@ async function bootRealDshBot(t, {
     workspaceId: 'ws-1',
     mainBotIds: ['m1'],
     revision: 1,
+    // The reader would spend a model call before each user turn; this test checks compaction.
+    intent: { on: false },
     bots: { m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief', instructions: '', createdAt: 1, model: 'mock/m' } },
     rooms: {},
     exchanges: [],
@@ -580,14 +582,18 @@ test('P1-1: mid-turn condense recovers via trimmed transcript on size error, and
 test('P1-4: real DSH ToolResultPruner reclaims oversized tool outputs past check line with zero LLM calls and intact dialogue', async (t) => {
   const hugeToolOutput = 'LOG_LINE_0123456789 '.repeat(5_000) // ~100,000 chars (~25k tokens)
   const { agent, calls, runTurn, rt } = await bootRealDshBot(t, {
-    contextWindow: 50_000,
+    contextWindow: 100_000,
     defaultMaxTokens: 4_000,
-    checkRatio: 0.4, // usable=46,000, check=18,400
+    checkRatio: 0.4, // usable=96,000, check=38,400, hard=91,200
     withPruner: true,
     toolExecute: async () => hugeToolOutput,
     onTurn: (step) => {
       if (step === 1) return { toolCall: { id: 'tc-huge-1', name: 'inspect_file', args: { path: 'huge.log' } }, usage: { inputTokens: 1_500, outputTokens: 100 } }
-      return { text: 'DIALOGUE_INTACT: Analyzed huge.log successfully.', usage: { inputTokens: 27_000, outputTokens: 100 } }
+      // The reported 45k is above check (38.4k) but the pruned surface is only ~20k:
+      // system prompt and tool descriptions (~17.5k tokens today) plus the small pruned
+      // result, leaving ~17k of room for the prompt and tools to grow before pruning
+      // alone stops dropping the part below the check line.
+      return { text: 'DIALOGUE_INTACT: Analyzed huge.log successfully.', usage: { inputTokens: 45_000, outputTokens: 100 } }
     },
   })
 
@@ -1231,6 +1237,186 @@ test('handOnHeld skips active switches (no duplicate forwards or premature archi
   assert.deepEqual(moved, [['task-race', 's2']])
 })
 
+// One Bot whose own part started in a folder that can be removed under it, with the
+// team workspace as the folder a switch would move it to.
+function oneBotFolderSwitch(t, { botWorkDir, botWorkDirTeam = false, sessionCwd } = {}) {
+  const home = mkdtempSync(join(tmpdir(), 'dsb-dispose-follow-'))
+  t.after(() => removeHome(home))
+  const teamDir = join(home, 'workspace')
+  const nextDir = join(home, 'next-folder')
+  mkdirSync(teamDir, { recursive: true })
+  mkdirSync(nextDir, { recursive: true })
+  writeFileSync(join(home, 'state.json'), JSON.stringify({
+    version: 1,
+    mainBotIds: ['b1'],
+    revision: 1,
+    bots: { b1: { id: 'b1', name: 'Chief', sessionId: 's1', createdAt: 1, workDir: botWorkDirTeam ? teamDir : botWorkDir ?? nextDir } },
+    rooms: {},
+    exchanges: [],
+    exchangeTurns: {},
+    questions: {},
+  }))
+
+  const agents = new Map()
+  const created = []
+  const makeAgent = (id, cwd) => ({
+    id,
+    status: 'idle',
+    session: { id, seq: 0, header: { cwd }, requestHeader: () => ({ config: {} }), deriveMessages: () => [] },
+    inbox: { nextStep: [], nextTurn: [], remove() {}, prepend() {} },
+    whenIdle: async () => {},
+    runMaintenance: async fn => fn(AbortSignal.timeout(5_000)),
+    followup: () => {},
+    inject: () => {},
+    send: () => {},
+  })
+  agents.set('s1', makeAgent('s1', sessionCwd ?? nextDir))
+  const ctx = fakeContext()
+  ctx.inject = () => {}
+  ctx.sessions = { flush: async () => {} }
+  ctx.sessionTitle = { rename: async () => {} }
+  ctx.llm = { listProviders: () => [], listModels: async () => [], resolveModelInfo: async () => ({}) }
+  ctx.workspaceRegistry = {
+    get: () => ({ id: 'w1', path: teamDir }),
+    list: () => [{ id: 'w1', path: teamDir }],
+    resolveByPath: async () => ({ id: 'w1', path: teamDir }),
+    create: async path => ({ id: 'w2', path }),
+    archiveSession: async () => {},
+  }
+  ctx.sessionController = {
+    create: async () => {
+      created.push('s2')
+      agents.set('s2', makeAgent('s2', teamDir))
+      return { sessionId: 's2' }
+    },
+    resolveAgent: async id => ({ agent: agents.get(id) }),
+    selectModel: async () => {},
+    page: async () => ({ records: [], hasMore: false }),
+  }
+
+  const rt = createRuntime(ctx, { home })
+  return { home, teamDir, nextDir, rt, ctx, created, agents }
+}
+
+test('a folder follow-up after the plugin is disposed starts no switch', async (t) => {
+  const { home, rt, ctx, created } = oneBotFolderSwitch(t)
+  await rt.load()
+  await ctx.dispose()
+  removeHome(home)
+
+  // The folder is gone, so a folder follow-up started after dispose would move the part
+  // to the team workspace and create a Session. Nothing may go on after dispose.
+  await rt.followFolder({ botId: 'b1' })
+  assert.equal([...rt.switchJobs()].length, 0, 'followFolder after dispose must start no switch')
+  const settled = await waitFor(() => created.length > 0 || [...rt.switchJobs()].length === 0, 1_000)
+  assert.equal(settled, true, 'the switch must settle before the Session check')
+  assert.equal(created.length, 0, 'followFolder after dispose must not create a Session')
+})
+
+test('a folder follow-up after dispose resolves no Agent and checks no folder', async (t) => {
+  const { home, rt, ctx } = oneBotFolderSwitch(t)
+  await rt.load()
+  await ctx.dispose()
+  removeHome(home)
+
+  // The entry gate must return before followFolder looks up the Bot's part or its folders.
+  let resolves = 0
+  let folderChecks = 0
+  const resolveAgent = rt.resolveAgent
+  rt.resolveAgent = (...args) => {
+    resolves += 1
+    return resolveAgent(...args)
+  }
+  const isFolder = rt.isFolder
+  rt.isFolder = (...args) => {
+    folderChecks += 1
+    return isFolder(...args)
+  }
+  await rt.followFolder({ botId: 'b1' })
+  assert.equal(resolves, 0, 'followFolder after dispose must not resolve an Agent')
+  assert.equal(folderChecks, 0, 'followFolder after dispose must not check a folder')
+})
+
+test('a folder follow-up that started while live starts no switch once disposed', async (t) => {
+  const { home, rt, ctx, created } = oneBotFolderSwitch(t)
+  await rt.load()
+
+  // The follow-up passes its entry checks while the plugin is live; dispose and remove
+  // the folders before it reaches the switch.
+  const follow = rt.followFolder({ botId: 'b1' })
+  const disposed = ctx.dispose()
+  removeHome(home)
+  await disposed
+  await follow
+  assert.equal([...rt.switchJobs()].length, 0, 'a follow-up that resumes after dispose must start no switch')
+  const settled = await waitFor(() => created.length > 0 || [...rt.switchJobs()].length === 0, 1_000)
+  assert.equal(settled, true, 'the switch must settle before the Session check')
+  assert.equal(created.length, 0, 'a follow-up that resumes after dispose must not create a Session')
+})
+
+test('a disposal while a switch waits for its last folder check creates no Session', async (t) => {
+  const { home, teamDir, rt, ctx, created } = oneBotFolderSwitch(t, { botWorkDirTeam: true, sessionCwd: 'next' })
+  // The Bot's folder is the team workspace while its part works elsewhere, so a folder
+  // follow-up starts a switch there.
+  await rt.load()
+
+  // Pause the switch at the last isFolder check before it would make the Session.
+  const realIsFolder = rt.isFolder
+  let checks = 0
+  let reached
+  const atLastCheck = new Promise(resolve => { reached = resolve })
+  let release
+  const paused = new Promise(resolve => { release = resolve })
+  rt.isFolder = async path => {
+    if (path === teamDir && ++checks === 2) {
+      reached()
+      await paused
+    }
+    return realIsFolder(path)
+  }
+
+  await rt.followFolder({ botId: 'b1' })
+  await atLastCheck
+  ctx.dispose()
+  removeHome(home)
+  release()
+  const settled = await waitFor(() => created.length > 0 || [...rt.switchJobs()].length === 0, 1_000)
+  assert.equal(settled, true, 'the switch must settle before the Session check')
+  assert.equal(created.length, 0, 'a switch that resumes after dispose must not create a Session')
+})
+
+test('a real failure while the plugin is disposed keeps its warning', async (t) => {
+  const { home, rt, ctx, agents } = oneBotFolderSwitch(t, { botWorkDirTeam: true, sessionCwd: 'next' })
+  await rt.load()
+  const logs = []
+  ctx.logger.warn = (...args) => logs.push(['warn', ...args])
+  ctx.logger.info = (...args) => logs.push(['info', ...args])
+
+  // Hold the switch before its move, then dispose and make it fail with a disk error.
+  let release
+  const paused = new Promise(resolve => { release = resolve })
+  let atRun
+  const reached = new Promise(resolve => { atRun = resolve })
+  const agent = agents.get('s1')
+  agent.runMaintenance = async () => {
+    atRun()
+    await paused
+    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' })
+  }
+  await rt.followFolder({ botId: 'b1' })
+  await reached
+  ctx.dispose()
+  removeHome(home)
+  release()
+  const diskFailure = ([level, , ...args]) => level === 'warn' && String(args.at(-1)?.message ?? args.at(-1)).includes('disk full')
+  await waitFor(() => logs.some(diskFailure), 1_000)
+  assert.equal(
+    logs.some(diskFailure),
+    true,
+    'a disk failure after dispose must keep its warning, not be reported as an unloaded plugin',
+  )
+})
+
 test('joinSwitch-promoted mid-turn job restores PAUSE_NOTE and routing metadata when the switch fails', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'dsb-join-fail-'))
   let ctx
@@ -1456,15 +1642,19 @@ test('real DSH runtime: pruneToolResults returns busy quietly without steward ca
   const maintenanceGate = new Promise(resolve => { releaseMaintenance = resolve })
 
   const { rt, agent, calls, runTurn } = await bootRealDshBot(t, {
-    contextWindow: 20_000,
+    contextWindow: 50_000,
     defaultMaxTokens: 2_000,
-    checkRatio: 0.5,
+    checkRatio: 0.45, // usable=48,000, check=21,600, hard=45,600
     withPruner: true,
     prunerConfig: { thresholdChars: 100, headChars: 20, tailChars: 20 },
     toolExecute: async () => 'DATA '.repeat(600),
     onTurn: async (step) => {
       if (step === 1) return { toolCall: { id: 'tc-maint', name: 'inspect_file', args: { path: 'big.log' } }, usage: { inputTokens: 4_000, outputTokens: 50 } }
-      return { text: 'Inspected.', usage: { inputTokens: 12_000, outputTokens: 100 } }
+      // System prompt and tool descriptions (~17.5k tokens today) must stay clearly under
+      // check (21.6k), and this reported size stays under hard (45.6k): the part is past
+      // the check line at idle without any mid-turn condense/switch changing the part the
+      // maintenance listener watches. Growth of the prompt/tools eats into that ~4k gap.
+      return { text: 'Inspected.', usage: { inputTokens: 24_000, outputTokens: 100 } }
     },
   })
 

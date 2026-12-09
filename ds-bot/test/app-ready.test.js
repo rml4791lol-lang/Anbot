@@ -12,7 +12,7 @@ import { build } from 'esbuild'
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { BotReturn, TeamSidebar, landingPlan } from './src/client/sidebar.js'\nexport { clientErrors } from './src/client/diagnostics.js'",
+    contents: "export { BotReturn, TeamSidebar, landingPlan } from './src/client/sidebar.js'\nexport { clientErrors } from './src/client/diagnostics.js'\nexport { FLIGHT } from './src/client/entrance.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -100,38 +100,15 @@ test('the desktop app hears once that the team sidebar drew the first state', as
   assert.deepEqual(calls, [[]], 'later states and a second mount report nothing more')
 })
 
-// The Main Bot in the start window's whale: the report says where its avatar is drawn, so the
-// desktop app's whale can land on it.
+// The Main Bot's avatar in the team column, as the page finds it once the start window lets go.
 const whaleTeam = { ...TEAM, byId: { main: { ...main, color: 'deepseek', avatar: { shape: 'whale' } } } }
 const avatarPage = app => page(app, {
   querySelector: selector => (selector === '.bt-side [data-bot-id="main"] .bt-mark' ? { checkVisibility: () => true, getBoundingClientRect: () => ({ left: 98, top: 70, width: 60, height: 60 }) } : null),
   documentElement: { clientWidth: 1280, clientHeight: 800, setAttribute() {}, removeAttribute() {} },
 })
 
-test('the report says where the Main Bot\'s whale is drawn', async () => {
-  const { calls, app } = readyCalls()
-  mount(avatarPage(app).TeamSidebar)(sidebarProps(whaleTeam))
-  await setImmediate()
-  // The place was made in the page's own realm: compared by value.
-  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [[{ x: 98, y: 70, width: 60, height: 60, viewportWidth: 1280, viewportHeight: 800 }]])
-})
-
-test('the place is where the team column comes to rest, not where its slide-in has it', async () => {
-  // Measured as the column first draws: its slide has it 270 px off to the left (and, to catch
-  // either axis, 10 px up).
-  const column = { offsetLeft: 0, offsetTop: 0, getBoundingClientRect: () => ({ left: -270, top: -10 }) }
-  const mark = { checkVisibility: () => true, closest: selector => (selector === '.bt-leftcol' ? column : null), getBoundingClientRect: () => ({ left: -172, top: 60, width: 60, height: 60 }) }
-  const { calls, app } = readyCalls()
-  mount(page(app, {
-    querySelector: selector => (selector === '.bt-side [data-bot-id="main"] .bt-mark' ? mark : null),
-    documentElement: { clientWidth: 1280, clientHeight: 800, setAttribute() {}, removeAttribute() {} },
-  }).TeamSidebar)(sidebarProps(whaleTeam))
-  await setImmediate()
-  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [[{ x: 98, y: 70, width: 60, height: 60, viewportWidth: 1280, viewportHeight: 800 }]])
-})
-
-test('a Main Bot in another look or a photo reports no place', async () => {
-  for (const avatar of [{ shape: 'star' }, { shape: 'whale', image: 'data:image/png;base64,AA' }]) {
+test('the report says only that the team is ready, whatever the Main Bot looks like', async () => {
+  for (const avatar of [{ shape: 'whale' }, { shape: 'star' }, { shape: 'whale', image: 'data:image/png;base64,AA' }]) {
     const { calls, app } = readyCalls()
     mount(avatarPage(app).TeamSidebar)(sidebarProps({ ...whaleTeam, byId: { main: { ...main, color: 'deepseek', avatar } } }))
     await setImmediate()
@@ -188,51 +165,122 @@ test('a ready() that throws is noted and the sidebar stays', async () => {
   assert.deepEqual(Array.from(clientErrors(), entry => entry.text), ['app ready: bridge gone'])
 })
 
-// The desktop app's start window hands its whale over at the top of its jump: the sidebar draws a
-// copy of the avatar there, holds it while the windows cross-fade, then glides it onto the avatar.
-test('a whale handed over glides from where it was handed onto the Main Bot\'s avatar', async () => {
+// The desktop app's start window hands its figure over where it stands (entrance.js): the page
+// is held for the start window and parks the figure; on the go its parts come in, and on a first
+// start she flies onto the avatar.
+function entrancePage(app, globals = {}) {
   const made = []
   const element = () => {
-    const el = { style: { setProperty() {} }, children: [], attributes: {}, animations: [], removed: false }
+    const el = { style: {}, children: [], attributes: {}, animations: [], removed: false }
     el.append = child => { el.children.push(child) }
     el.setAttribute = (name, value) => { el.attributes[name] = value }
-    el.removeAttribute = (name) => { delete el.attributes[name] }
     el.remove = () => { el.removed = true }
     el.animate = (frames, timing) => { const run = { frames, timing, finished: Promise.resolve() }; el.animations.push(run); return run }
+    el.getAnimations = () => el.animations
     made.push(el)
     return el
   }
-  // The hand-off can come while the column still slides in: the copy goes where it comes to rest.
+  const body = { ...element(), dataset: {} }
+  // The hand-off can come while the column still slides in: she lands where it comes to rest.
   const column = { offsetLeft: 0, offsetTop: 0, getBoundingClientRect: () => ({ left: -40, top: 0 }) }
-  const mark = { ...element(), checkVisibility: () => true, closest: selector => (selector === '.bt-leftcol' ? column : null), getBoundingClientRect: () => ({ left: 58, top: 70, width: 60, height: 60 }), cloneNode: () => element() }
-  const body = element()
-  let handoff
-  const calls = []
-  const app = { ready: (...args) => { calls.push(['ready', ...args]) }, onHandoff: (run) => { calls.push(['onHandoff']); handoff = run } }
-  const { TeamSidebar } = page(app, {
+  const mark = { ...element(), closest: selector => (selector === '.bt-leftcol' ? column : null), getBoundingClientRect: () => ({ left: 58, top: 70, width: 60, height: 60 }) }
+  const timeouts = new Map()
+  const document = {
+    addEventListener() {}, removeEventListener() {}, body,
     querySelector: selector => (selector === '.bt-side [data-bot-id="main"] .bt-mark' ? mark : null),
-    documentElement: { clientWidth: 1280, clientHeight: 800, setAttribute() {}, removeAttribute() {} },
-    createElement: element, body,
-  }, { getComputedStyle: () => ({ getPropertyValue: () => '#4D6BFE' }) })
-  mount(TeamSidebar)(sidebarProps(whaleTeam))
+    querySelectorAll: () => [],
+    documentElement: { dataset: {} },
+    createElement: element, createElementNS: element,
+  }
+  const { TeamSidebar, clientErrors, FLIGHT } = page(app, document, {
+    getComputedStyle: () => ({ display: 'block' }),
+    setTimeout: (run) => { timeouts.set(run, run); return run },
+    clearTimeout: (run) => { timeouts.delete(run) },
+    ...globals,
+  })
+  return { TeamSidebar, clientErrors, FLIGHT, mark, body, document, pending: () => [...timeouts.values()], made }
+}
+const bridge = () => {
+  const calls = []
+  const app = {
+    ready: () => { calls.push('ready') },
+    onHandoff: (run) => { calls.push('onHandoff'); app.handoff = run },
+    onHandoffGo: (run) => { calls.push('onHandoffGo'); app.go = run },
+  }
+  return { calls, app }
+}
+const handed = { x: 584, y: 307, size: 112, image: 'data:image/png;base64,AAAA', first: true }
+
+test('a figure handed over stands where she was given until the go; on a first start she then flies onto the Main Bot\'s avatar', async () => {
+  const { calls, app } = bridge()
+  const one = entrancePage(app)
+  mount(one.TeamSidebar)(sidebarProps(whaleTeam))
+  const base = one.pending().length
   await setImmediate()
-  // Listening before the report goes, so a quick hand-off is not missed.
-  assert.deepEqual(calls.map(call => call[0]), ['onHandoff', 'ready'])
-  handoff({ x: 584, y: 307, size: 112, hold: 260 })
-  const [outer] = body.children
-  assert.equal(outer.style.position, 'fixed')
-  assert.equal(mark.style.opacity, '0')
-  const [across] = outer.animations
-  assert.equal(across.frames[0].transform, 'translateX(486px)')
-  assert.equal(across.timing.delay, 260)
-  const [glide] = outer.children[0].animations
-  assert.equal(glide.frames[0].transform, `translateY(237px) scale(${String(112 / 60)})`)
-  assert.equal(glide.frames[1].transform, 'none')
+  // Listening before the report goes, so a quick hand-off is not missed; the page is held meanwhile.
+  assert.deepEqual(calls, ['onHandoff', 'onHandoffGo', 'ready'])
+  assert.equal(one.document.documentElement.dataset.btEnter, 'pre')
+  app.handoff(handed)
+  const [layer] = one.body.children
+  assert.equal(layer.className, 'bt-enter-flight')
+  const [figure] = layer.children
+  assert.deepEqual([figure.style.transform, figure.style.width, figure.style.height, figure.src], ['translate(584px, 307px)', '112px', '112px', handed.image])
+  assert.equal(figure.animations.length, 0, 'she stands still while the windows change over')
+  assert.equal(one.mark.style.opacity, undefined, 'the avatar shows until she is on it')
+
+  app.go({ first: true })
+  assert.equal(one.document.documentElement.dataset.btEnter, undefined, 'the parts come in')
+  assert.equal(one.mark.style.opacity, '0')
+  const [flight, giveWay] = figure.animations
+  assert.equal(flight.frames.length, one.FLIGHT.frames + 1)
+  assert.equal(flight.frames[0].transform, 'translate(584px,307px) scale(1,1)')
+  // She lands on the avatar's lower right, where the column comes to rest, at half her size.
+  assert.equal(flight.frames.at(-1).transform, `translate(96px,${String(70 + 60 * 0.84 - 56)}px) scale(0.5,0.5)`)
+  assert.deepEqual({ delay: giveWay.timing.delay, duration: giveWay.timing.duration }, { delay: one.FLIGHT.ms, duration: one.FLIGHT.settle })
+  assert.deepEqual(layer.children.slice(1).map(star => star.attributes.class), ['bt-enter-star', 'bt-enter-star', 'bt-enter-star'])
   await setImmediate()
-  // Landed: the copy goes, the avatar is back and gives its small bounce.
-  assert.equal(outer.removed, true)
-  assert.equal(mark.style.opacity, '')
-  assert.equal(mark.animations.length, 1)
+  assert.equal(one.pending().length, base + 1, 'the timer of the start window is gone; the one for her landing remains')
+  one.pending().at(-1)()
+  assert.equal(layer.removed, true)
+  assert.equal(one.mark.style.opacity, '')
+  assert.equal(one.mark.animations[0].frames[0].transform, 'scale(1.08, .92)')
+  assert.deepEqual(Array.from(one.clientErrors(), entry => entry.text), [])
+})
+
+test('on a later start, or where motion is quiet, the figure handed over only fades', async () => {
+  for (const [signal, motion] of [[{ first: false }, 'normal'], [{ first: true }, 'quiet']]) {
+    const { app } = bridge()
+    const one = entrancePage(app)
+    one.body.dataset.btMotion = motion
+    mount(one.TeamSidebar)(sidebarProps(whaleTeam))
+    await setImmediate()
+    app.handoff(handed)
+    const [layer] = one.body.children
+    const [figure] = layer.children
+    app.go(signal)
+    assert.equal(one.document.documentElement.dataset.btEnter, undefined)
+    assert.equal(one.mark.style.opacity, undefined, 'nothing lands on the avatar')
+    await setImmediate()
+    assert.deepEqual([...figure.animations[0].frames].map(frame => ({ ...frame })), [{ opacity: 1 }, { opacity: 0 }])
+    assert.equal(layer.children.length, 1, 'no stars follow')
+    one.pending().at(-1)()
+    assert.equal(layer.removed, true)
+  }
+})
+
+test('a start window that never lets go does not leave the page held', async () => {
+  const { app } = bridge()
+  const one = entrancePage(app)
+  mount(one.TeamSidebar)(sidebarProps(whaleTeam))
+  const base = one.pending().length
+  await setImmediate()
+  assert.equal(one.document.documentElement.dataset.btEnter, 'pre')
+  assert.equal(one.pending().length, base + 1)
+  one.pending().at(-1)()
+  assert.equal(one.document.documentElement.dataset.btEnter, undefined)
+  // A go that comes after all this changes nothing.
+  app.go({ first: true })
+  assert.deepEqual(Array.from(one.clientErrors(), entry => entry.text), [])
 })
 
 test('landingPlan keeps a stable key across unrelated roster updates and tracks room part switches', () => {

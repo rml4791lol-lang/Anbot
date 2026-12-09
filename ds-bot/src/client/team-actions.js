@@ -94,6 +94,9 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     modules: () => call('modules'),
     setModule: (id, patch) => call('module-set', { id, ...patch }),
     sites: () => call('sites'),
+    knowledgeList: body => call('knowledge-list', body),
+    knowledgeSearch: body => call('knowledge-search', body),
+    knowledgeRead: id => call('knowledge-read', { id }),
     siteSave: body => call('site-save', body),
     siteArchive: (id, archived = true) => call('site-archive', { id, archived }),
     siteGroupSave: body => call('site-group-save', body),
@@ -246,6 +249,9 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     closeExchange: () => { ui.set(state => (state.exchange ? { ...state, exchange: null } : state)) },
     closeOverlay: () => { ui.set(state => ({ ...state, newChat: null, newChatSection: null, exchange: null, details: state.newChat || state.exchange ? state.details : null })) },
     createBot: payload => after(call('create-bot', payload)),
+    // The draft card (#98): Agree creates the Bot from the draft as it stands; Forget it drops the draft.
+    proposalAgree: id => after(call('proposal-agree', { id })),
+    proposalDrop: id => after(call('proposal-drop', { id })),
     // The avatar library: photos the user imported once, kept by the host.
     avatarLibrary: (options = {}) => call('avatar-library', options),
     importAvatars: items => call('avatar-import', { items }),
@@ -274,6 +280,13 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     providerModels: body => call('provider-models', body),
     saveProviderModels: body => call('provider-models-save', body),
     removeProvider: provider => after(call('provider-remove', { provider })),
+    // The account (account.js): its status is read by the first screen and the account menu;
+    // a sign-in changes the models, so the team is read again after it.
+    accountStatus: (options) => call('account-status', options ?? {}),
+    accountSendCode: email => call('account-send-code', { email }),
+    accountSignIn: body => after(call('account-sign-in', body)),
+    accountPrepare: () => after(call('account-prepare', {})),
+    accountSignOut: () => after(call('account-sign-out', {})),
     // After a failed turn: the Bot answers the user's last unanswered message, which is never sent again.
     resume: botId => after(call('resume', { botId })),
     retryWithModel: payload => after(call('retry-with-model', payload)),
@@ -439,6 +452,8 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     runStats: (botId, sessionId) => call('run-stats', { botId, ...(sessionId === undefined ? {} : { sessionId }) }),
     // `summarize` starts a summary when the entries changed; `regenerate` always does.
     memoryView: (id, flags = {}) => call('memory-view', { ...memoryOf(id), ...flags }),
+    // The memory library page's one read: every Bot's, every group's and the team's.
+    memoryLibrary: () => call('memory-library', {}),
     memoryAsk: (id, text) => call('memory-ask', { ...memoryOf(id), text }),
     memoryLayer: (id, entry, always) => call('memory-layer', { ...memoryOf(id), topic: entry.topic, text: entry.text, always }),
     memoryMove: (id, entry, to) => call('memory-move', { ...memoryOf(id), scope: entry.scope, topic: entry.topic, text: entry.text, to }),

@@ -4,6 +4,67 @@ All notable changes to DS Bot are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-12-08
+
+### Added
+
+- **Memory library**: a memory library page shows what every Bot, group and the team remembers, what reached each prompt, what was recalled last, and lets you pin, forget or undo an entry. ([#158](https://github.com/rml4791lol-lang/Anbot/issues/158), [#42](https://github.com/rml4791lol-lang/Anbot/issues/42), [#193](https://github.com/rml4791lol-lang/Anbot/pull/193))
+- **Knowledge base page**: the workbench's knowledge base card opens a real read-only page of Anbot's own manuals and technical notes, which a Bot can also search and read. ([#82](https://github.com/rml4791lol-lang/Anbot/issues/82), [#160](https://github.com/rml4791lol-lang/Anbot/issues/160), [#177](https://github.com/rml4791lol-lang/Anbot/pull/177))
+- **Skill ledger page**: a Bot's skill ledger opens as a page: which skills it loaded on each turn, which it missed, and what passed. ([#84](https://github.com/rml4791lol-lang/Anbot/issues/84), [#181](https://github.com/rml4791lol-lang/Anbot/pull/181))
+- **Dex Bot detail**: the dex shows a Bot's whole record: identity, grade and what holds it down, evidence, tags, loadout, form, lineage, quotes, entry text and evolution offers. ([#157](https://github.com/rml4791lol-lang/Anbot/issues/157), [#187](https://github.com/rml4791lol-lang/Anbot/pull/187))
+- **Advisor**: Bots can have an advisor: another model or Bot looks at their work at five switchable moments, leaves up to five notes you can adopt, and the star map and chat show what was looked at and adopted. ([#111](https://github.com/rml4791lol-lang/Anbot/issues/111), [#192](https://github.com/rml4791lol-lang/Anbot/pull/192))
+- **Professional Bot library**: Anbot ships a 17-entry professional Bot library; the Main Bot creates Bots from it on demand, and every created Bot is kept in your own library entries. ([#188](https://github.com/rml4791lol-lang/Anbot/issues/188), [#197](https://github.com/rml4791lol-lang/Anbot/pull/197))
+- **Bot draft card**: Bots can be created from a draft card in Anbot's chat; you review and agree before anything joins the team. ([#98](https://github.com/rml4791lol-lang/Anbot/issues/98), [#180](https://github.com/rml4791lol-lang/Anbot/pull/180))
+- **Anbot overview skill**: Bots can load a read-only Anbot overview that describes the team, the three tiers, open capabilities, data sources and what is not connected. ([#185](https://github.com/rml4791lol-lang/Anbot/issues/185), [#194](https://github.com/rml4791lol-lang/Anbot/pull/194))
+- **Workflow budget**: a workflow run can carry a token budget: it shows what it used and, at its ceiling, stops and asks whether to continue or stop. ([#74](https://github.com/rml4791lol-lang/Anbot/issues/74), [#190](https://github.com/rml4791lol-lang/Anbot/pull/190))
+- **Workflow resume**: workflows keep a journal and continue after an interruption without repeating finished steps; a run can fill a missing step or ask its Bot, and the Bot can answer or escalate. ([#68](https://github.com/rml4791lol-lang/Anbot/issues/68), [#69](https://github.com/rml4791lol-lang/Anbot/issues/69), [#189](https://github.com/rml4791lol-lang/Anbot/pull/189))
+- **Layered replies**: when a Bot's reply carries data, it comes as one layered card instead of a block of text: the conclusion and key numbers first, the details on expand. ([#162](https://github.com/rml4791lol-lang/Anbot/issues/162), [#191](https://github.com/rml4791lol-lang/Anbot/pull/191))
+
+### Changed
+
+- **Status bar**: Bots show a status bar with the steps they are really taking instead of a random typing phrase. ([#161](https://github.com/rml4791lol-lang/Anbot/issues/161), [#195](https://github.com/rml4791lol-lang/Anbot/pull/195))
+- **Work tickets**: delegated work is a ticket with acceptance, evidence, scope and budget; a professional Bot reports in six states, never talks to the user, receives work only in folders you trust, and never gets an interactive card. The task page, the lead page and the Bot card show the six-state report and its evidence. ([#81](https://github.com/rml4791lol-lang/Anbot/issues/81), [#184](https://github.com/rml4791lol-lang/Anbot/pull/184))
+- **README test badge**: both READMEs show whether the Test workflow passes on `main`. ([#175](https://github.com/rml4791lol-lang/Anbot/issues/175), [#176](https://github.com/rml4791lol-lang/Anbot/pull/176))
+
+### Fixed
+
+- **Provider routes after a restart**: the providers page only promises that a route comes back at the next start when the installation really brings it. ([#164](https://github.com/rml4791lol-lang/Anbot/issues/164), [#166](https://github.com/rml4791lol-lang/Anbot/pull/166))
+- **Budget and skill counts**: the budget bar shows "Used N" and the skill ledger shows "used N times" instead of a duplicate label. ([#198](https://github.com/rml4791lol-lang/Anbot/pull/198))
+
+## [0.0.6] - 2026-12-06
+
+### Added
+
+- **Workflow runs**: Bots can run DeepSeek Harness workflows from their own chat and background tasks. A run waits for your confirmation, then shows itself as a swimlane card in the chat and in a header pill, the right panel, a monitor view and the run details, where you can watch or stop it; a finished run can be saved as a workflow, run again or deleted. ([#63](https://github.com/rml4791lol-lang/Anbot/issues/63), [#64](https://github.com/rml4791lol-lang/Anbot/pull/64))
+- **Saved workflows by name**: a professional Bot can run a saved workflow by name, with declared arguments and mounts from the product, the project or the user's own folder; the Workflow page shows which workflows are mounted and asks before a run. ([#71](https://github.com/rml4791lol-lang/Anbot/issues/71), [#122](https://github.com/rml4791lol-lang/Anbot/issues/122), [#128](https://github.com/rml4791lol-lang/Anbot/pull/128))
+- **Scheduled workflows**: a scheduled task can start a workflow: pick the workflow and fill in its arguments when the task is made, and it starts by itself at the due time, without a confirmation or a model turn. ([#72](https://github.com/rml4791lol-lang/Anbot/issues/72), [#139](https://github.com/rml4791lol-lang/Anbot/pull/139))
+- **Workflow authoring**: a professional Bot that can run workflows gets the calling rules and a bundled skill on how to write one; the review preset mounts three sample recipes when a Bot is created, and the recipes can be kept, listed or switched off. ([#73](https://github.com/rml4791lol-lang/Anbot/issues/73), [#137](https://github.com/rml4791lol-lang/Anbot/pull/137))
+- **Lead page with star maps**: a lead's row in the left column opens its page: what it is working on as a star map in three forms (flat, 3D and session), beside its steps, their evidence and what passing concluded. ([#95](https://github.com/rml4791lol-lang/Anbot/issues/95), [#129](https://github.com/rml4791lol-lang/Anbot/pull/129))
+- **Professional Bot card**: a professional Bot's row in the left column opens its card — what it is working on, its evidence, its skills and what it said — and the Bot can be archived and restored from there. ([#96](https://github.com/rml4791lol-lang/Anbot/issues/96), [#132](https://github.com/rml4791lol-lang/Anbot/pull/132))
+- **Session star map**: every session has a star map of what it did, why, and how each step went, live while it runs, with a text digest you can copy or save. ([#110](https://github.com/rml4791lol-lang/Anbot/issues/110), [#118](https://github.com/rml4791lol-lang/Anbot/pull/118))
+- **Team pyramid column**: the left column is now Anbot's three-tier team pyramid, with fixed entries, an account menu and a phone page. ([#94](https://github.com/rml4791lol-lang/Anbot/issues/94), [#119](https://github.com/rml4791lol-lang/Anbot/pull/119))
+- **Workbench and module pages**: the left column gains a Workbench entry whose cards show each module; Sites can be turned on there and opens as a full module page with its existing sites view. ([#97](https://github.com/rml4791lol-lang/Anbot/issues/97), [#124](https://github.com/rml4791lol-lang/Anbot/pull/124))
+- **Dex page**: the dex is a page of its own with real evidence and grades for every Bot, and the selected card is no longer ringed. ([#93](https://github.com/rml4791lol-lang/Anbot/issues/93), [#126](https://github.com/rml4791lol-lang/Anbot/pull/126))
+- **Plans page**: the account menu opens a Plans page that shows the current plan and the team's real counts; prices and upgrades are not connected yet. ([#103](https://github.com/rml4791lol-lang/Anbot/issues/103), [#125](https://github.com/rml4791lol-lang/Anbot/pull/125))
+- **Preset copies**: a Bot on an Agent preset keeps a copy of it; when the base preset changes, the Bot's Session capabilities say so and offer Update preset. ([#127](https://github.com/rml4791lol-lang/Anbot/pull/127))
+- **Account sign-in**: where a package is configured with an account service, signing in with an email and a six-digit code sets up the account's model route and its quota; the first code for an address creates its account, and the route's models are there from the first start and ask for a key or a sign-in. ([#141](https://github.com/rml4791lol-lang/Anbot/pull/141), [#154](https://github.com/rml4791lol-lang/Anbot/pull/154))
+- **Guided first start**: the desktop app opens on a start screen that greets and guides, then hands over to the team page, which brings its parts in step by step. ([#141](https://github.com/rml4791lol-lang/Anbot/pull/141))
+- **Opening greeting**: the first Main Bot's chat opens on a greeting with three ways to start; the first message takes it away. ([#141](https://github.com/rml4791lol-lang/Anbot/pull/141), [#151](https://github.com/rml4791lol-lang/Anbot/pull/151))
+
+### Changed
+
+- **First Main Bot's model**: the first Main Bot takes the default model by itself and no longer asks you to pick one; when no model can run and nothing was said in its chat, it asks for the key of its own model. ([#149](https://github.com/rml4791lol-lang/Anbot/pull/149))
+- **Narrow workflow card**: in a narrow window a running workflow is shown as a step flow around the current step, with "Show all steps" for the whole run. ([#55](https://github.com/rml4791lol-lang/Anbot/issues/55), [#133](https://github.com/rml4791lol-lang/Anbot/pull/133))
+
+### Fixed
+
+- **Chat after a restart**: a Main Bot's chat opens again after a restart, also after its messages were read for a task. ([#152](https://github.com/rml4791lol-lang/Anbot/issues/152), [#153](https://github.com/rml4791lol-lang/Anbot/pull/153))
+- **Sign-in in a second window**: where an account service is configured, a second window no longer signs you out after you signed in again in the first one. ([#148](https://github.com/rml4791lol-lang/Anbot/issues/148), [#150](https://github.com/rml4791lol-lang/Anbot/pull/150))
+- **Missing local CLI**: the error names the commands and PATH it tried when a local CLI is missing, instead of only saying it is not installed. ([#14](https://github.com/rml4791lol-lang/Anbot/issues/14), [#91](https://github.com/rml4791lol-lang/Anbot/pull/91))
+- **macOS update behind a shared address**: when the GitHub releases API is rate-limited, the macOS app now downloads and installs the update in the app instead of only opening the release page. ([#58](https://github.com/rml4791lol-lang/Anbot/issues/58), [#60](https://github.com/rml4791lol-lang/Anbot/pull/60))
+- **Self-update downloads**: an oversized or interrupted macOS update package fails cleanly instead of leaving half a zip. ([#51](https://github.com/rml4791lol-lang/Anbot/issues/51), [#52](https://github.com/rml4791lol-lang/Anbot/pull/52))
+- **External API audit and MCP requests**: a request the client cuts off is now written to the audit log as well; an invalid escape in an MCP resource address now returns a named "invalid resource" error. ([#52](https://github.com/rml4791lol-lang/Anbot/pull/52))
+
 ## [0.0.5] - 2026-11-30
 
 ### Added

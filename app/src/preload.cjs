@@ -19,16 +19,15 @@ if (startPage !== undefined) {
 } else if (host !== undefined && location.origin === host) {
   let ready = false
   contextBridge.exposeInMainWorld('dsBotApp', {
-    // The team view has mounted: the start window hands over to this one. With it, where the
-    // Main Bot's avatar is drawn, for the start window's whale to land on (start-window §8).
-    ready: (place) => {
+    // The team view has mounted: the start window hands over to this one (start-window §8).
+    ready: () => {
       if (ready) return
       ready = true
-      ipcRenderer.send('ds-bot:ready', placeOf(place))
+      ipcRenderer.send('ds-bot:ready')
     },
-    // The start window hands its whale over at the top of its jump (start-window.mjs): `run`
-    // draws it where it is on this page, and once that is painted the main process cross-fades
-    // the two windows.
+    // The start window hands its figure over where it stands (start-window.mjs): `run` parks a
+    // copy of it on this page, and once that is painted the start window lets the paper's light
+    // go out and the two windows change over.
     onHandoff: (run) => {
       if (typeof run !== 'function') return
       ipcRenderer.removeAllListeners('ds-bot:handoff')
@@ -37,6 +36,13 @@ if (startPage !== undefined) {
         if (from === undefined) return
         try { run(from) } finally { requestAnimationFrame(() => { requestAnimationFrame(() => { ipcRenderer.send('ds-bot:handoff-ready') }) }) }
       })
+    },
+    // The start window is letting go: the page's parts come in, and on a first start the parked
+    // figure flies onto the Main Bot's avatar.
+    onHandoffGo: (run) => {
+      if (typeof run !== 'function') return
+      ipcRenderer.removeAllListeners('ds-bot:handoff-go')
+      ipcRenderer.on('ds-bot:handoff-go', (_event, value) => { run({ first: value?.first === true }) })
     },
     // Anbot's settings show and move the app's data location through this.
     dataLocation: () => ipcRenderer.invoke('ds-bot:data-location'),
@@ -76,16 +82,20 @@ if (startPage !== undefined) {
       })
     },
   })
-  // Only plain numbers cross; the main process checks that they make a box inside the page.
-  const placeOf = (value) => {
+  // Only a place, a size, a PNG as a data URL and a flag cross; the page checks that they make a
+  // box it can show.
+  const handoffOf = (value) => {
     if (value === null || typeof value !== 'object') return undefined
-    const place = {}
-    for (const key of ['x', 'y', 'width', 'height', 'viewportWidth', 'viewportHeight']) {
+    const from = {}
+    for (const key of ['x', 'y', 'size']) {
       const number = Number(value[key])
       if (!Number.isFinite(number)) return undefined
-      place[key] = number
+      from[key] = number
     }
-    return place
+    if (typeof value.image !== 'string' || value.image.length > 600000 || !/^data:image\/png;base64,[a-zA-Z0-9+/=]+$/u.test(value.image)) return undefined
+    from.image = value.image
+    from.first = value.first === true
+    return from
   }
   // Cursor events carry the Bot's last point: finite numbers, an enum, booleans,
   // bounded strings, a hex color and an optional bounded avatar data URL.
@@ -127,16 +137,6 @@ if (startPage !== undefined) {
         letGo: typeof labels.letGo === 'string' ? String(labels.letGo).slice(0, 30) : undefined,
       },
     }
-  }
-  const handoffOf = (value) => {
-    if (value === null || typeof value !== 'object') return undefined
-    const from = {}
-    for (const key of ['x', 'y', 'size', 'hold']) {
-      const number = Number(value[key])
-      if (!Number.isFinite(number)) return undefined
-      from[key] = number
-    }
-    return from
   }
   // A preload runs before the document root exists.
   const loaded = (run) => {

@@ -74,6 +74,8 @@ const calls = []
 const actions = {
   ...Object.fromEntries(['openSession', 'openAgent', 'openAgentSession', 'newAgentSession', 'openMenu', 'clearUnread', 'toggleSidebar', 'setLeftDrawer', 'setPanelYield', 'reportError', 'seatAccount'].map(name => [name, () => {}])),
   openPalette: query => calls.push(['palette', query]),
+  openBot: id => calls.push(['bot', id]),
+  openLead: id => calls.push(['lead', id]),
   openSettings: page => calls.push(['settings', page]),
   openPlugins: () => calls.push(['plugins']),
   selectPanel: id => calls.push(['panel', id]),
@@ -248,6 +250,22 @@ test('Anbot direct lists unassigned professional Bots; archived Bots are only in
   assert.equal(chefBlock.props.pros.some(bot => bot.id === 'gone'), false)
 })
 
+test('a professional Bot row opens its card, a lead row its page', () => {
+  const { roster } = team()
+  const props = rowProps(roster)
+  calls.length = 0
+  const writer = BotRow({ ...props, bot: roster.byId.writer, compact: true })
+  walk(writer, node => node.type === 'button')[0].props.onClick()
+  assert.deepEqual(calls, [['bot', 'writer']])
+  const chef = BotRow({ ...props, bot: roster.byId.chef, onOpen: () => actions.openLead('chef') })
+  walk(chef, node => node.type === 'button')[0].props.onClick()
+  assert.deepEqual(calls, [['bot', 'writer'], ['lead', 'chef']])
+  // The Anbot tile has no card: it keeps opening its own conversation.
+  const anbot = BotRow({ ...props, bot: roster.byId.anbot })
+  walk(anbot, node => node.type === 'button')[0].props.onClick()
+  assert.deepEqual(calls, [['bot', 'writer'], ['lead', 'chef']])
+})
+
 test('compact rows carry a 26px avatar, a grade, a chain mark, and a note', () => {
   const { roster, ids } = team()
   const props = rowProps(roster)
@@ -265,6 +283,17 @@ test('compact rows carry a 26px avatar, a grade, a chain mark, and a note', () =
   assert.equal(textOf(walk(painted, node => classes(node).includes('bt-row-preview'))[0]), '2 routes · 1 working')
   const plain = BotRow({ ...props, bot: ids.writer })
   assert.equal(walk(plain, node => classes(node).includes('bt-grade')).length, 0)
+})
+
+// #98 (design §12.3): a Bot that came from a draft and has no task yet is "New" in the column.
+test('a Bot built from a draft wears New beside its name', () => {
+  const { roster, ids } = team()
+  const props = rowProps(roster)
+  const fresh = BotRow({ ...props, bot: { ...ids.writer, isNew: true }, compact: true })
+  const [tag] = walk(fresh, node => classes(node).includes('bt-tag') && textOf(node) === 'New')
+  assert.ok(tag, 'the tag is drawn')
+  assert.match(walk(fresh, node => node.type === 'button')[0].props['aria-label'], /Writer, New/)
+  assert.equal(walk(BotRow({ ...props, bot: ids.writer, compact: true }), node => classes(node).includes('bt-tag')).length, 0)
 })
 
 test('hidden professional Bots are not drawn, counted, or archived unless they are open', () => {

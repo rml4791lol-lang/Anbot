@@ -100,6 +100,7 @@ function setup({ entry } = {}) {
     accountTheme: { getSnapshot: () => ({ mode: 'dark' }), subscribe: () => () => {}, setMode: mode => calls.push(['theme', mode]) },
     setPrefs: prefs => calls.push(['prefs', prefs]),
     openSettings: page => calls.push(['settings', page]),
+    openSession: id => calls.push(['session', id]),
     selectPanel: id => calls.push(['panel', id]),
     openTeamActivity: () => calls.push(['activity']),
     setSurface: mode => calls.push(['surface', mode]),
@@ -198,6 +199,7 @@ test('the page rows and the real functions stay in the menu', () => {
     assert.ok(rows.includes(label), `${label} is missing`)
   }
   assert.equal(rows.includes('acc:signOut'), false)
+  assert.equal(rows.includes('Sign in to your account'), false)
   side.item(tree, 'Usage').props.onClick()
   assert.deepEqual(side.calls.at(-1), ['settings', 'usage'])
   assert.equal(side.isClosed(), 1)
@@ -222,4 +224,39 @@ test('the seat shows a name only when the account has one', () => {
 
 test('the team-folder copy button keeps a 28px target', () => {
   assert.match(ACCOUNT_MENU_CSS, /\.bt-am \.bt-am-copy\{[^}]*width:28px[^}]*height:28px/)
+})
+
+// Anbot's own account (greeting.js): the head names who is signed in, and the way in leads
+// to the first Main Bot's chat, which can sign in only while it opens on the greeting.
+test('the account rows name the account and offer signing in only where the greeting opens', () => {
+  const statusOf = extra => ({ configured: true, signedIn: false, email: null, quota: null, ready: false, ...extra })
+  const storeOf = status => ({ subscribe: () => () => {}, getSnapshot: () => status, read: async () => status, set: () => {} })
+  const chief = { id: 'chief', name: 'Chief' }
+  const rosterOf = model => ({ prefs: { layout: 'bubble' }, mainBotId: 'chief', byId: { chief: { ...chief, model } } })
+  const menu = (status, roster, entry) => {
+    const side = setup({ entry })
+    side.actions.accountStore = storeOf(status)
+    side.props.roster = roster
+    return { side, tree: side.render() }
+  }
+  const headText = tree => textOf(walk(tree, node => classes(node).includes('bt-am-head'))[0])
+  const signed = statusOf({ signedIn: true, email: 'me@example.com', quota: { remaining: 750000, unit: 'USD', perUnit: 500000 }, ready: true })
+  // Signed in: the email and the quota, under the shell account's name too, and alone.
+  const named = menu(signed, rosterOf(), signedOutEntry())
+  assert.ok(headText(named.tree).includes('Lin'))
+  assert.ok(headText(named.tree).includes('me@example.com'))
+  assert.ok(headText(named.tree).includes('$1.50 left'))
+  assert.equal(named.side.item(named.tree, 'Sign in to your account'), undefined)
+  assert.ok(named.side.item(named.tree, 'Sign out of your account'))
+  const alone = menu(signed, rosterOf(), null)
+  assert.equal(textOf(walk(alone.tree, node => classes(node).includes('bt-am-mail'))[0]), 'me@example.com')
+  // Signed out: the way in opens the first Main Bot's chat while that Bot has no model of its own.
+  const bare = menu(statusOf(), rosterOf(undefined), signedOutEntry())
+  bare.side.item(bare.tree, 'Sign in to your account').props.onClick()
+  assert.deepEqual(bare.side.calls.filter(call => call[0] === 'session'), [['session', 'chief']])
+  assert.equal(bare.side.item(bare.tree, 'Sign out of your account'), undefined)
+  assert.ok(menu(statusOf(), rosterOf('anbot-account/account-model-1'), signedOutEntry()).side.item(menu(statusOf(), rosterOf('anbot-account/account-model-1'), signedOutEntry()).tree, 'Sign in to your account'))
+  // A first Main Bot on a model of its own has no greeting to open on, so the way in is not offered.
+  const own = menu(statusOf(), rosterOf('official/flash'), signedOutEntry())
+  assert.equal(own.side.item(own.tree, 'Sign in to your account'), undefined)
 })

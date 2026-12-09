@@ -398,6 +398,7 @@ async function chat(cdp) {
   // DSH shows a preview notice once per profile; it would keep the focus away from the composer.
   const dismissNotice = () => evaluate("[...document.querySelectorAll('[role=dialog] button')].find(node => /^(Continue|继续)$/u.test(node.textContent.trim()))?.click()")
   const text = needle => `document.body.innerText.includes(${JSON.stringify(needle)})`
+  const box = "[...document.querySelectorAll('[role=textbox][contenteditable=true], textarea')].at(-1)"
   await cdp.call('Runtime.enable')
   await cdp.call('Log.enable')
   await until("document.querySelector('.bt-tile, .bt-row')", 'the team')
@@ -408,17 +409,15 @@ async function chat(cdp) {
   await dismissNotice()
   const main = await evaluate("fetch('api/bot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: 'state', payload: {} }) }).then(r => r.json()).then(r => r.value.mainBotId)")
   await evaluate(`document.querySelector(${JSON.stringify(`[data-bot-id="${main}"]`)}).click()`)
-  await until("document.querySelector('.bt-model-chip:not(.bt-model-chip-quiet)')", 'the model choice')
-  await evaluate("document.querySelector('.bt-model-chip:not(.bt-model-chip-quiet)').click()")
-  // The mock model's greeting for a new team.
-  await until(text('先让团队帮你做哪块'), 'the greeting')
+  // The first Main Bot takes a model by itself and sends no hello: its chat opens on the
+  // composer, and the check writes there.
+  await until(`Boolean(${box})`, 'the composer')
   await dismissNotice()
   // Click the composer through the input pipeline. A bare focus() is not enough where no window
   // manager gives the window focus (xvfb in CI): the text and the Enter would go nowhere.
-  const box = "[...document.querySelectorAll('[role=textbox][contenteditable=true], textarea')].at(-1)"
   const focusCheck = "document.hasFocus() && ((document.activeElement?.isContentEditable ?? false) || document.activeElement?.tagName === 'TEXTAREA')"
-  // A greeting that just arrived leaves the composer rebinding: for a moment the field is
-  // not editable, so a click lands on it but does not focus it. The probe and the click are
+  // A chat that just opened leaves the composer rebinding for a moment: the field is not
+  // editable, so a click lands on it but does not focus it. The probe and the click are
   // separate round trips, so keep probing and click only where the field itself is on top
   // until the field holds focus.
   const probe = `(() => {

@@ -227,16 +227,18 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - DSH's hooks are alpha and its agent-team and worktree plugins are experimental, so the pin is held and re-verified on every DSH upgrade (ADR-003).
 - **Reopen condition:** Runtime enforcement is shown to block a flow the user needs, for example a question only the human can answer that routing through Anbot or a Main Bot answers worse than the Bot asking directly; or DSH ships a native single-interface mode that makes the plugin redundant.
 
-## ADR-019 — Interface work lands from the confirmed prototype; the build commander accepts it before merge
+## ADR-019 — Interface work lands from the prototype shown to the owner; the build commander accepts it before merge
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
-- **Context:** The 2026-12-04 clickable prototype was confirmed by the owner; `docs/agents/working-rules.md` makes UI first and says the prototype is the archive; #115 orders the desktop interface packages. A subagent can copy a confirmed page into the plugin without making product decisions, but the result still has to be accepted against the prototype, not against a written description.
-- **Decision:** A subagent may implement a page 1:1 from the confirmed clickable prototype in `docs/design/desktop-prototype/`, without invention or redesign. The build commander accepts the result against the prototype itself and its screenshots before merge. UI changes that need a different shape go back to the prototype first.
+- **Context:** The 2026-12-04 clickable prototype was confirmed by the owner; `docs/agents/working-rules.md` makes UI first and says the prototype is the archive; #115 orders the desktop interface packages. On 2026-12-06 the owner changed that rule: the prototype is shown to the owner, implementation starts without waiting for a confirmation, and the owner reviews the running result afterwards; interface work stays with the current agent and is not handed to a subagent. The result still has to be accepted against the prototype, not against a written description.
+- **Decision:** The current agent implements each page 1:1 from the clickable prototype in `docs/design/desktop-prototype/`, without invention or redesign, and starts as soon as the prototype is shown to the owner, without waiting for a confirmation. The owner reviews the running result afterwards; rejected work is redone. The build commander accepts the result against the prototype itself and its screenshots before merge: the implementation does what the prototype shows, the tests, the client-bundle check and lint pass, and an independent review has approved it. UI changes that need a different shape go back to a new prototype first, which is shown to the owner and does not wait for a confirmation.
+- **Amendment (2026-12-06):** The owner's confirmation of a prototype no longer blocks anything: the prototype is shown to the owner, implementation starts at once, and the owner reviews the running result afterwards; rejected work is redone. Interface work stays with the current agent and is not handed to a subagent; only polishing may go to a polish subagent. The build commander still accepts the implementation against the prototype and its screenshots before merge. Acceptance means the implementation does what the prototype shows, tests, the client-bundle check and lint pass, and an independent review has approved it. Nothing unaccepted merges. This reading is the build commander's; the owner may adjust it. The title, the third consequence and the reopen condition say the same since 2026-12-06.
 - **Consequences:**
   - The prototype and its screenshots are the acceptance reference; a PR carries the matching screenshots.
   - Code review checks the component and token names against `docs/design/components.md` and `docs/design/ui-standard.md`, not taste.
-  - A page that diverges from the prototype is not merged; a deliberate divergence needs a new confirmed prototype.
-- **Reopen condition:** The owner confirms a new prototype or explicitly asks for a redesign of a page.
+  - A page that diverges from the prototype is not merged; a deliberate divergence goes back to a new prototype first, which is shown to the owner and does not wait for a confirmation.
+- **Reopen condition:** The owner asks for a redesign of a page, or adjusts the amendment of 2026-12-06.
+- **Change (2026-12-06):** Context and Decision now state the rule the amendment of 2026-12-06 records; the 2026-12-05 wording that named a confirmed prototype and a subagent is replaced.
 
 ## ADR-020 — Missing backend features get the simplest real logic; no fake data
 
@@ -337,6 +339,22 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The column order is Anbot card, fixed entries, leads and their professional Bots, Anbot direct, group chats, DSH Agent, archived.
 - **Reopen condition:** The owner decides to remove the DSH Agent row or move it.
 
+## ADR-029 — Workflow work order: product side first, engine line second
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #66 left the version split, the budget defaults and the professional-preset recipes open. The owner confirmed on 2026-12-02 that workflow capabilities beyond DSH's engine ship as an Anbot plugin (ADR-017), and #71 starts the product side without waiting for the engine line.
+- **Decision:**
+  - The product side goes first (run by name, schedules, budget display and storage, the authoring guide), the engine line second (engine parity, journal and resume, escalate and holes, reading the world, module page switches); each slice merges its smallest working step first, and no version number is assigned now.
+  - A definition without a budget shows no budget bar and no estimate, and a temporary script's Bot-level default is also no budget; pressing "Continue" at the budget releases the amount equal to the budget in force at that moment, while whether a run hard-stops waits until the owner has run one real usage measurement.
+  - The first batch of professional-preset recipes carries only the few the authoring-guide acceptance needs; the rest wait until the owner names them.
+  - The product workflow scope follows the Bot's professional preset: only the recipes in its own preset's folder are listed and mountable. Until the roster records a professional preset (#127), a Bot without one gets no product recipe in its list or mounts, and a product mount left from earlier reports the reason `no preset`.
+- **Consequences:**
+  - Work on #71 and its sibling product slices proceeds without a DSH change or an engine switch.
+  - The engine slices stay reusable; they are not designed around one product surface.
+  - A version number is chosen only when the owner sets one, so the pin and the changelog never claim a release that has no scope.
+  - A Bot created before the preset record shows no product recipes and says why; the filter turns on when that record lands.
+- **Reopen condition:** The owner sets a version, changes the order, or accepts the engine line before the product side; then this section is superseded by that decision in #66.
+
 ## ADR-030 — Plans: three tiers, a free record, and no limits
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
@@ -355,3 +373,84 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The three counts read the roster, DSH's schedule list and the folders saved on Bot records; they are counts, not allowances.
   - A later upgrade flow adds a write path and a real price source without changing the page's shape.
 - **Reopen condition:** The owner decides a tier, a price, a billing period, a limit, or the upgrade flow.
+
+## ADR-034 — The intent reader runs before the turn, classifies itself, and is capped by day
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #113 puts one reader before any work is assigned: it reads the user's message once, says what they want, for what, under what limits, what is missing, who should take it, and what could go wrong. The brief leaves the trigger, the chat/task split, the default, the daily cap and the correction's effect to be decided by best practice.
+- **Decision:**
+  1. Trigger: a user message in Anbot's or a lead's own private chat, at the first step of its turn (`agent/pre-step`, step 1), before the model sees it. Group chats, subagents, background tasks and professional Bots' chats never call it. It reads once per turn.
+  2. The call classifies itself. `kind: 'chat'` keeps one record line, makes no card and hands nothing on; a task answer makes the card and the `intent` a work carries. An output the fixed format cannot read keeps one line with the error and makes no card.
+  3. The call is one model call outside every agent loop, with no tools and no acting. Its model is the receiving Bot's own API route, else the team default.
+  4. Default on, because it guards against assigning the wrong work; the user can turn it off in Settings (`intent-set`).
+  5. A daily cap (`tokensPerDay`, default 50,000) counts the real usage the provider reports, resets at local midnight, and a turn that would start over it does not call. `intent-set` changes both the switch and the cap.
+  6. Result: one `intent` session event plus one record in `state.intents`; the chat shows a `kind: 'intent'` card for a task. The lead comes from the roster and must be a Main Bot; uncertainty is `null` with a reason.
+  7. Correction: `intent-correct` is a user-channel write only; it appends a line and updates the intent and every open or closed work made from it. The corrected words win.
+- **Consequences:**
+  - A user message in a Main Bot's private chat waits for one extra model call before its turn; the daily cap bounds the cost.
+  - A chat read is never silent: one record line stays in `state.intents` and in the session log.
+  - Analysis failures never fail the user's turn; they leave a line.
+- **Reopen condition:** The owner moves the trigger, the default, the daily cap, or the correction's effect; or the interface half needs a different card shape.
+
+## ADR-037 — Skill ledger: facts only, misses judged only against an expectation
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #84 is the first step of the skill system in #88: skills are offered, loaded and judged for misses. The map layer records why (docs/research/2026-12-02-skill-trigger-reliability.md): a use rate cannot tell "did not need it" from "did not trigger", so the record needs the task-level expectation and what the doing Session actually loaded. Proficiency is a separate measure and must not punish a missed trigger.
+- **Decision:**
+  1. One row per work ticket given to a Bot, in `state.skillLedger`, keyed by the work id. A Goal task that carries a work (`task:<id>`) is a ticket too. A group wait and a subagent run are not tickets: neither hands work to one Bot.
+  2. `given` is the receiver's `skillShortlist` names at the moment the ticket opens, as a snapshot; later shortlist edits do not rewrite it. A Bot without a shortlist records an empty list, not the whole catalog.
+  3. `loaded` is read from Session events with the same call/result pairing the task evidence uses: only a `skill` call whose result came back without an error counts. No load records an empty list.
+  4. `expectSkills` comes only from the delegator (`delegate_work`'s `expect_skills` to `openWork`'s `expectSkills`). Without it the row judges nothing and `missed` is empty.
+  5. `missed` is the pure comparison `expectSkills` minus `loaded`; a repeated name counts once.
+  6. `outcome` follows the ticket: its live state while open, its close result (`answered`, `abandoned`) or `dropped` after it goes. The ledger invents no outcome.
+  7. The read interface `skill-ledger { botId }` is in `READS`, newest first, at most 200 rows per Bot; the stored rows are capped at the same number per Bot.
+  8. Proficiency is not computed here; the ledger is the source a later proficiency measure conditions on loaded work.
+- **Consequences:**
+  - A later missed-skills view or experiment can read the ledger; no interface ships in this change.
+  - `delegate_work` gains one optional parameter, which lengthens every Bot prompt that carries the team tools; the smoke's in-place condense calibration moves with it.
+  - An old team gets `state.skillLedger` on its first ticket; nothing else is migrated.
+- **Reopen condition:** The owner or the skill-system design (#88) changes what a ticket is, how an expectation is written, or whether proficiency may read the ledger.
+
+
+## ADR-032 — The Workflow engine port ships at parity first, and its capability switches start off
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** ADR-017 puts Anbot's Workflow capabilities behind DSH's `workflowEngine` seam as a second entry of the `ds-bot` package. The engine replaces `@deepseek-ai/dsh-workflow-ptc` without changing what Bots, runs or the client see, and the later slices (journal and resume, escalate and holes, world and report, budget, the module page) each need a stable place to attach.
+- **Decision:**
+  - `ds-bot/workflow-engine` (source `ds-bot/src/workflow-engine/`) is a port of DSH 0.2.2-rc.5's `workflow-ptc` host and script-execution halves (MIT; ADR-013 evidence in `docs/reuse/code-reuse-registry.json` and `NOTICE`). It imports no `dsh-workflow-ptc` internal module; the confined-process guest travels as an embedded source from `guest.mjs`.
+  - Parity is the gate: `start()` validates meta, body and limits synchronously; the six `workflow/*` events keep their names, payloads and timing; the script globals stay exactly `agent`, `parallel`, `pipeline`, `phase`, `log`, `args`; children start on DSH's subagent seam with the same five options and the same caps; cancellation and disposal match.
+  - The seven capability switches (`journal`, `resume`, `escalate`, `holes`, `world`, `report`, `budget`) are booleans in the engine row and default to `false`. This slice gives them only a position and a registration, no behavior; a capability opens with the slice that ships it.
+  - The engine registers `{ name, version, capabilities }` through ds-bot's `dsBotWorkflowEngine` service at startup; ds-bot exposes the read-only `workflow-engine` endpoint for the module page. A profile without ds-bot runs the engine at parity and registers nothing.
+  - The desktop app mounts the row from its launch overlay (`reconcileGoal(profile, true)`, explicitly on at the call site); the bench has its own `ENGINE=anbot|ptc` switch and a bench-only overlay generator until both halves of #67 merge.
+- **Consequences:**
+  - A DSH upgrade includes re-porting the two halves and re-running the parity test; the parity test only finds differences, it cannot merge them.
+  - The engine's behavior and events are testable against DSH's base engine in one process with fake seams; the bench proves the real confined process and the preset mount.
+  - The module page can show a truthful engine and switch state before any capability has behavior; until #68–#74 open them, all seven read `false`.
+- **Reopen condition:** DSH's base engine ships one of the capabilities, so the matching module only duplicates it; or the port is shown to weaken confinement or break parity, in which case ADR-001's DSH-change path applies to that capability.
+
+## ADR-035 — A lead is what the roster says, leads by a bundled skill, and acceptance comes from facts
+
+- **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
+- **Context:** #112 makes the second tier real: a lead takes a goal, splits it, assigns it to professional Bots, watches, reviews with evidence and reports. The design (§10.1, §10.3) puts the tier in the roster and the lead's own Goal on its roster entry; the group Goal design defines the write rules. Nothing may invent a second promotion path, a static "passed" flag, or a long hard-coded prompt.
+- **Decision:**
+  1. Who is a lead is read in one place: `state.mainBotIds[1..]` (`rt.isLead`). Only the user's `setMain` writes that list; no result, grade or behavior adds a professional Bot to it.
+  2. The six steps are one bundled skill, `anbot-leading`, in `ds-bot/src/host/skills/anbot-leading/SKILL.md`. Its provider answers only for a lead's Agent scope, a lead's stored `skillShortlist` names it when it has one (migration and role changes keep it there), a lead without a shortlist is not given one (a shortlist hides every other skill), and a professional Bot's catalog never shows it.
+  3. A lead's own Goal is one record on its roster entry (`bot.goal`), written in its own chat by `lead_goal` with the same rules as `group_goal` (align, start, pass with evidence, rework, complete, stop); a terminal Goal moves to `bot.pastGoals` before the next draft or start. The tool is not served in group sessions, background tasks or professional Bots.
+  4. "Accepted" is derived, never stored: `leadAcceptanceOf(botId)` returns six items (`takeGoal`, `split`, `assign`, `watch`, `review`, `report`), each with the record or event that carries it; `accepted` is true only when all six have evidence. The `lead-acceptance` read endpoint returns it, and the roster carries `leadAccepted`.
+- **Consequences:**
+  - A professional Bot cannot promote itself, and a lead cannot promote one; the only path is the user's roster action.
+  - The skill's text is the capability's instructions; changing behavior in the six steps is editing the skill, not shipping demo data or a model prompt.
+  - A stale or partial lead shows its missing items; the interface reads `leadAccepted` and the items, never a guess.
+  - Delegating from a lead's own chat attaches the work order to its own Goal task (`goal:<goal>:<stage>:<task>`), so one task and one ticket stay the same record; group Goals keep the existing group path.
+  - Completion still needs every stage passed and typed checks verified (the group Goal rule); a goal with no typed checks can pass stages but not complete.
+- **Reopen condition:** The owner decides a professional Bot may be promoted automatically, a lead may keep several own Goals, or acceptance may be reversed by a manual decision.
+## ADR-043 — A lead's own Goal is one `goal` field on its roster entry, read only
+
+- **Status:** Accepted — the owner's brief for #95 fixes this version's shape; the owner may extend it
+- **Context:** Design §10.3 says a lead may open Goals of its own, stored on its roster entry at the same level as `bot.tasks[]`; it also says a lead may have several at once. #95 only reads them: no tool writes a lead's Goal until the lead-capability package (#112) lands. The brief for #95 names the field `goal` (one object, the same shape as a group Goal) and sorts a lead's routes by `createdAt`.
+- **Decision:** `rt.routesOf(leadId)` reads one Goal from `bot.goal`, not a list, and adds it after the Goals of groups the lead administers; all routes are sorted by `createdAt`. There is no new Bot tool and no write path in this version. A lead without a Goal gets an empty list and the page shows its empty state.
+- **Consequences:**
+  - Existing data needs no migration: nothing writes `bot.goal` yet.
+  - When #112 adds more than one own Goal, the field becomes a list and `routesOf` learns it; the page's node shape does not change.
+  - `bot-routes` returns the page's node shape (`label`, `state`, `how`, `by`, `reworks`, `passed`, `evidence`) beside the column's stage shape; states are `done`, `working`, `review`, `blocked` and `next`, with `evolve` reserved for #87.
+- **Reopen condition:** The owner or #112 decides a lead keeps several own Goals, or a writer needs a different field.

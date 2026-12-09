@@ -173,6 +173,11 @@ export function install(rt) {
     const original = request.signal
     const linked = new AbortController()
     const reviewer = new AbortController()
+    // What the running call is about, plus a definition a workflow_run resolved before the
+    // card: name, description, parameters, source and content hash.
+    const detail = { ...rt.callDetail?.(owner.sessionId, request.callId) }
+    const resolved = rt.workflowRunCallDetail?.(owner.sessionId, request.callId)
+    if (resolved !== undefined) Object.assign(detail, resolved)
     const entry = {
       id, sessionId: owner.sessionId, ownerSessionId: owner.ownerSessionId, lineageSessionIds: owner.lineageSessionIds, botId: owner.botId,
       ...(owner.roomId ? { roomId: owner.roomId } : {}),
@@ -180,9 +185,11 @@ export function install(rt) {
       tool: String(request.toolName ?? ''), reason: String(request.reason ?? '').slice(0, 500),
       ...(typeof request.callId === 'string' ? { callId: request.callId } : {}),
       ...(request.privacy === true ? { privacy: true } : {}),
-      detail: rt.callDetail?.(owner.sessionId, request.callId) ?? {}, at: Date.now(),
+      detail, at: Date.now(),
     }
-    const automatic = enabled(owner)
+    // A Bot deletion is never decided by the automatic reviewer: the user must see the
+    // card that names the Bot and what leaves with it.
+    const automatic = evidence?.kind !== 'bot-delete' && enabled(owner)
     if (automatic) entry.review = { status: 'reviewing' }
     return new Promise((resolve, reject) => {
       let manualStarted = false

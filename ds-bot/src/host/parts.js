@@ -17,7 +17,8 @@
 import { randomUUID } from 'node:crypto'
 import { LlmError, createAssistantMessage, createSystemMessage, createUserMessage, isContextWindowExceededError } from '@deepseek-ai/dsh-llm'
 import { openTurnAt } from './btw.js'
-import { HANDOFF_ACK, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, isSilentTurnText, REPLY_KIND, SOURCE_KIND } from './constants.js'
+import { HANDOFF_ACK, HISTORY_SCAN_PAGES, HISTORY_TIMEOUT_MS, INTENT_RECORD, isSilentTurnText, REPLY_KIND, SOURCE_KIND } from './constants.js'
+import { ADVISOR_ADOPTED_RECORD, ADVISOR_OPINION_RECORD, ADVISOR_SOURCE_KIND } from '../shared/advisor-records.js'
 import { assembleLlmStream } from './models.js'
 import { compressedRelayPreview, parseReplies, relayRange, stackReplies } from '../shared/group-replies.js'
 import { CHECKPOINT_PROMPT, STEWARD_SYSTEM, checkpointCount, checkpointTail, checkpointTailNote, checkpointText, linesFor, parseDecision, selectRetainedRange, stewardRequest } from './steward.js'
@@ -25,6 +26,7 @@ import { observeContextBudget } from './bot-context-view.js'
 import { RESUME_DELAY_MS } from './resume.js'
 import { clip, createClock, escapeRegExp, estimateTokens, reminderPrompts, splitRef, textOf } from './text.js'
 import { pageThinkingMs } from './thinking.js'
+import { evidenceRowsOf } from './work-report.js'
 import { viaOf } from '../shared/im-platforms.js'
 import { ownChatSessions, lostSession, pushThreadPart, successorOfMovedPart, threadCurrent, threadCurrentOfPart, threadOf, threadOfPart } from './threads.js'
 import { checkShownView, normalizeView, readViewReply, viewCardText, viewReply, viewReplyText } from 'deep-view/core'
@@ -166,6 +168,59 @@ export function historyEntry(event, group) {
   // A turn that went on after a handoff did real work, so its answers stay.
   return { answer: false, who: ours ? 'bot' : 'user', text: skipped ? '' : text, keepAnswers: !skipped || (ours && source.resume === true) }
 }
+
+// A task card as the chat shows it. A chat read and an unreadable answer stay one line
+// in the session log; they have no card. The corrections live on the current intent
+// record, so a card read again shows the latest words.
+export function intentItemOf(event, intents) {
+  const data = event?.data ?? {}
+  if (event?.type !== INTENT_RECORD || data.kind !== 'task') return undefined
+  const stored = intents !== null && typeof intents === 'object' ? intents[data.id] : undefined
+  const corrections = Array.isArray(stored?.corrections) ? stored.corrections.filter(text => typeof text === 'string') : []
+  return {
+    kind: 'intent',
+    id: data.id,
+    sessionId: data.sessionId,
+    at: data.at ?? event.time,
+    wants: data.wants,
+    object: data.object,
+    constraints: Array.isArray(data.constraints) ? data.constraints : [],
+    missing: Array.isArray(data.missing) ? data.missing : [],
+    lead: data.lead ?? { botId: null, reason: '' },
+    risks: Array.isArray(data.risks) ? data.risks : [],
+    tokens: data.tokens ?? 0,
+    corrected: corrections.length > 0,
+    corrections,
+    time: event.time,
+  }
+}
+
+// An advisor opinion as the chat shows it: one card. Which notes are adopted is read from
+// the current adoption record, so a card read again shows the latest choice.
+export function advisorItemOf(event, state) {
+  const data = event?.data ?? {}
+  if (event?.type !== ADVISOR_OPINION_RECORD || data.kind !== 'advisor-opinion' || !Array.isArray(data.items)) return undefined
+  const adoption = state !== null && typeof state === 'object' ? state.advisorAdoptions?.[data.id] : undefined
+  return {
+    kind: 'advisor',
+    opinionId: data.id,
+    sessionId: data.sessionId,
+    at: data.at ?? event.time,
+    ...(data.turn === undefined ? {} : { turn: data.turn }),
+    trigger: data.trigger,
+    advisor: data.advisor ?? null,
+    items: data.items,
+    adopted: Array.isArray(adoption?.itemIndexes) ? adoption.itemIndexes.filter(index => Number.isInteger(index)) : [],
+    ...(data.stopped === true ? { stopped: true } : {}),
+    ...(data.unreadable === true ? { unreadable: true } : {}),
+    ...(data.detail === undefined ? {} : { detail: String(data.detail) }),
+    time: event.time,
+  }
+}
+
+// The line an adoption leaves in the chat: "Adopted 2 advisor notes". The user's adoption
+// arrives as the message that opens the Bot's next turn; a Bot's own adoption is a record.
+const adoptionLine = (event, itemIndexes) => ({ kind: 'event', role: 'advisor', opinionId: event.data?.opinionId, count: Array.isArray(itemIndexes) ? itemIndexes.length : 0, time: event.time })
 
 // A note with every heading in order but some translated (e.g. "## 目标" for "## Goals")
 // gets the headings as written, so the note is not thrown away over its headings alone.
@@ -1694,6 +1749,10 @@ export function install(rt) {
   }
   // A read-only process (another dsh holds the team) neither condenses nor switches.
   const readOnly = () => rt.readOnly() !== undefined
+  // A switch runs detached from its caller: its finally and the folder follow-up may
+  // still be pending when the plugin is unloaded. Nothing may start another switch then.
+  let live = true
+  ctx.effect(() => () => { live = false }, 'ds-bot: stop part switches when the plugin unloads')
 
   const WAKING_KINDS = new Set(['user', REPLY_KIND, 'schedule', 'tool-jobs', 'subagent-settled', 'agent-message'])
   const isSilentSource = source => source?.kind === SOURCE_KIND
@@ -1734,10 +1793,15 @@ export function install(rt) {
     if (flushedNeeded) await ctx.sessions.flush(agent.session)
   }
 
-  // The plugin's own fiber is disposed (a reload, or DSH closing): every service
-  // lookup fails with the same inactive-context error, and logging through rt.warn
-  // would fail the same way, so an unloaded failure is noted once at info instead.
-  const unloaded = error => ctx.fiber?.uid === null || /in inactive context/.test(String(error?.message ?? error))
+  // The plugin's own fiber is disposed (a reload, or DSH closing): service lookups fail
+  // with an inactive-context error. That failure is expected and noted at info; any
+  // other failure during unload keeps its own warning, so a real disk error is not
+  // hidden. A switch DS Bot stops itself marks its error with `plugin/unloaded`.
+  const switchUnloaded = () => Object.assign(new Error('the DS Bot plugin is unloaded'), { code: 'plugin/unloaded' })
+  const disposed = () => !live || ctx.fiber?.uid === null
+  const inactiveContext = error => /in inactive context|context is inactive/.test(String(error?.message ?? error))
+  const unloaded = error => error?.code === 'plugin/unloaded'
+    || (disposed() && inactiveContext(error))
   const noteInfo = (template, ...args) => { try { ctx.logger.info(template, ...args) } catch {} }
 
   // A message's inbox boundary, the same one forward() delivers it to.
@@ -1809,7 +1873,7 @@ export function install(rt) {
   }
   async function handOnHeld() {
     await rt.load()
-    if (rt.readOnly() !== undefined) return
+    if (!live || rt.readOnly() !== undefined) return
     for (const [sessionId, owner] of Object.entries(state.switching ?? {})) {
       if (switches.has(sessionId)) continue
       try {
@@ -1851,7 +1915,7 @@ export function install(rt) {
   // bail out atomically if a new turn started meanwhile so running work is never killed.
   function startSwitch(agent, { idle = false, resume = false, carry = [], info, joined, overflow = false, failed, bare = false, folder = false, cutoff = false, engine = false, hard = overflow || folder || engine || cutoff } = {}) {
     const place = placeOf(agent.id)
-    if (place === undefined || switches.has(agent.id) || readOnly()) return false
+    if (place === undefined || switches.has(agent.id) || readOnly() || !live) return false
     if (idle && !isAgentIdle(agent)) return false
     const resumeOrigin = resume || place.botId === undefined ? rt.holdImOrigin?.(agent.id) : undefined
     const job = { ...place, carry: [...carry], info, joined, resume, resumeOrigin, overflow, failed, bare, folder, engine, hard, cutoff, since: Date.now() }
@@ -1865,6 +1929,13 @@ export function install(rt) {
       })
       .finally(async () => {
         switches.delete(agent.id)
+        // After unload a moved part has nothing to hand on. A part that did not move
+        // still runs below: it puts the input it carried back into its own inbox, which
+        // the next load finds (#280), and no switch or folder follow-up starts.
+        if (!live && job.moved) {
+          if (job.kept !== true) delete state.switching[agent.id]
+          return
+        }
         if (job.moved) {
           if (!job.originSent) rt.dropImOrigin?.(job.resumeOrigin)
           // A move that had to put input back keeps the part marked for the restart pass.
@@ -2009,6 +2080,7 @@ export function install(rt) {
 
   async function moveOn(agent, job, signal) {
     job.started = true
+    if (!live) throw switchUnloaded()
     const bot = job.botId === undefined ? undefined : rt.botOf(job.botId)
     const room = rt.roomOf(job.roomId)
     if (bot === undefined ? room === undefined
@@ -2072,6 +2144,8 @@ export function install(rt) {
       ? (taskEntry.workDir ?? undefined)
       : rt.workDirOf(effectiveRoom !== undefined && job.roomId === undefined ? { ...job, roomId: effectiveRoom.id } : job)
     const intended = dir !== undefined && await rt.isFolder(dir) ? dir : rt.teamFolder()
+    // The last await before the Session; a disposal in between creates nothing.
+    if (!live) throw switchUnloaded()
     const freshId = await rt.createSession(effectiveRoom === undefined ? name : bot === undefined ? effectiveRoom.name : `${name} · ${effectiveRoom.name}`, {
       dir,
       ...(bot === undefined ? {} : { agentPreset: bot.agentPreset, presetBinding: bot.presetBinding }),
@@ -2399,6 +2473,7 @@ export function install(rt) {
   // part of the Bot's own chat moves, as every part follows its run mode: a background
   // part left in the old folder would keep working there.
   async function followFolder(owner) {
+    if (!live) return
     const bot = owner.roomId === undefined && owner.botId !== undefined ? rt.botOf(owner.botId) : undefined
     const sessions = bot === undefined
       ? [currentOf(owner)]
@@ -2410,7 +2485,7 @@ export function install(rt) {
         const agent = await rt.resolveAgent(sessionId)
         if (isAgentIdle(agent) && await folderMove(agent) !== undefined) startSwitch(agent, { folder: true, idle: true })
       } catch (error) {
-        rt.warn('ds-bot: %s did not move to its working folder: %s', name, error)
+        if (!unloaded(error)) rt.warn('ds-bot: %s did not move to its working folder: %s', name, error)
       }
     }
   }
@@ -2761,8 +2836,31 @@ export function install(rt) {
         }
         continue
       }
+      if (event.type === INTENT_RECORD) {
+        const item = intentItemOf(event, state.intents)
+        if (item !== undefined) stamp(event, item)
+        continue
+      }
+      if (event.type === ADVISOR_OPINION_RECORD) {
+        const item = advisorItemOf(event, state)
+        if (item !== undefined) stamp(event, item)
+        continue
+      }
+      if (event.type === ADVISOR_ADOPTED_RECORD) {
+        // The user's adoption shows as the line of the message it sent (below).
+        if (event.data?.by === 'bot') stamp(event, adoptionLine(event, event.data.itemIndexes))
+        continue
+      }
       if (event.type !== 'user/message') continue
       const source = event.data?.source
+      // The notes the user adopted from an advisor card open this turn. The line stands in
+      // for the message, which is the notes themselves.
+      if (source?.kind === SOURCE_KIND && source.advisor !== undefined) {
+        stamp(event, adoptionLine(event, source.advisor.itemIndexes))
+        continue
+      }
+      // A note an advisor handed the model is context, not something the user said.
+      if (source?.kind === ADVISOR_SOURCE_KIND) continue
       if (options.taskView !== true) {
         if (source?.kind === 'user' || source?.kind === REPLY_KIND) {
           sawTurnBoundary = true
@@ -3009,15 +3107,34 @@ export function install(rt) {
   }
 
   // The newest line of a Bot's own-chat part, for the list row's order and
-  // preview. Read once per part, then kept by session/event.
+  // preview, and the newest answer next to it for the dex quote. Read once per
+  // part, then kept by session/event. `kind` says who the newest line is from,
+  // `seq` names the line; `answer` is the newest assistant line, which may sit
+  // before a later user line, with its raw text so a code first line stays visible.
   const PREVIEWABLE = new Set(['bot', 'user', 'answer', 'post', 'view'])
   const tails = new Map()
   const previewText = item => String(item.text ?? item.title ?? item.texts?.join(' ') ?? '').replace(/\s+/g, ' ').trim()
-  const applyTail = (sessionId, item) => tails.set(sessionId, { lastAt: item.time ?? 0, preview: previewText(item) })
+  const answerOf = item => ({
+    preview: previewText(item),
+    ...(typeof item.text === 'string' ? { text: item.text } : {}),
+    ...(item.seq !== undefined ? { seq: item.seq } : {}),
+    lastAt: item.time ?? 0,
+  })
+  const applyTail = (sessionId, item, answer) => {
+    const previous = tails.get(sessionId)
+    const said = item.kind === 'bot' ? answerOf(item) : answer !== undefined ? answerOf(answer) : previous?.answer
+    tails.set(sessionId, {
+      lastAt: item.time ?? 0, preview: previewText(item), kind: item.kind, seq: item.seq, sessionId,
+      ...(said === undefined ? {} : { answer: said }),
+    })
+  }
   const fillTail = async sessionId => {
-    // Newest page back until a row shows; chats almost always have it on page one.
+    // Newest page back until both the row and the newest answer show; a user line
+    // can be the newest row while the answer before it is what the dex quotes.
     try {
       let beforeSeq
+      let last
+      let answer
       for (let pages = 0; pages < 10; pages += 1) {
         const page = await ctx.sessionController.page({
           address: { kind: 'session', sessionId },
@@ -3025,12 +3142,14 @@ export function install(rt) {
           maxMessages: EARLIER_PAGE,
         }, AbortSignal.timeout(HISTORY_TIMEOUT_MS))
         const events = page.records.map(record => record.event)
-        const last = [...displayItems(sessionId, events)].reverse().find(item => PREVIEWABLE.has(item.kind))
-        if (last !== undefined) { applyTail(sessionId, last); return }
-        if (!page.hasMore || events.length === 0) break
+        const items = [...displayItems(sessionId, events)].reverse()
+        if (last === undefined) last = items.find(item => PREVIEWABLE.has(item.kind))
+        if (answer === undefined) answer = items.find(item => item.kind === 'bot')
+        if ((last !== undefined && answer !== undefined) || !page.hasMore || events.length === 0) break
         beforeSeq = events[0]?.seq
       }
-      tails.set(sessionId, { lastAt: 0, preview: '' })
+      if (last === undefined) tails.set(sessionId, { lastAt: 0, preview: '' })
+      else applyTail(sessionId, last, answer)
     } catch { tails.set(sessionId, { lastAt: 0, preview: '' }) }
   }
   rt.chatTail = sessionId => {
@@ -3204,13 +3323,22 @@ export function install(rt) {
     const bot = rt.botOf(botId)
     const task = (bot?.tasks ?? []).find(item => item?.id === taskId)
     if (task === undefined) throw Object.assign(new Error('Unknown task'), { code: 'bot/not-found' })
+    // The ticket the task works on: its six-state report and, while it is open, the
+    // evidence its attempt left. A foreground move binds by `workId`; a Bot-to-Bot
+    // hand-off task binds by the exchange that opened its work.
+    const ticketId = task.workId ?? task.exchangeId
+    const work = ticketId === undefined ? undefined : rt.resolveWork?.(ticketId)?.work ?? rt.closedWorkOf?.(ticketId)
+    const ticket = work === undefined ? {} : {
+      report: rt.workReportOf?.(ticketId),
+      ...(Array.isArray(work.evidence) ? { evidence: evidenceRowsOf(work) } : {}),
+    }
     const parts = [
       ...(task.segments ?? []).map(segment => ({ sessionId: segment.sessionId, startedAt: segment.startedAt, endedAt: segment.endedAt })),
       { sessionId: task.sessionId, startedAt: task.startedAt, endedAt: task.endedAt },
     ].filter(item => typeof item.sessionId === 'string' && item.sessionId !== '')
-    if (parts.length === 0) return { sessionId: task.sessionId, items: [], cursor: null }
+    if (parts.length === 0) return { sessionId: task.sessionId, items: [], cursor: null, ...ticket }
     const index = Number.isInteger(cursor?.part) ? cursor.part : parts.length - 1
-    if (index < 0 || index >= parts.length) return { sessionId: parts.at(-1).sessionId, items: [], cursor: null }
+    if (index < 0 || index >= parts.length) return { sessionId: parts.at(-1).sessionId, items: [], cursor: null, ...ticket }
     const hasStoredStart = Number.isInteger(task.startSeq) && task.startSeq >= 0
     let minSeq = hasStoredStart ? task.startSeq : undefined
     if (index === 0 && !hasStoredStart) {
@@ -3234,6 +3362,7 @@ export function install(rt) {
     return {
       sessionId: parts.at(-1).sessionId,
       ...(await partPage(parts, index, cursor, steps, { taskView: true, ...(index === 0 && minSeq !== undefined && minSeq > 0 ? { minSeq } : {}) })),
+      ...ticket,
     }
   }
 

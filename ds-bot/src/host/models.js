@@ -1,6 +1,7 @@
 // Models. Every Bot runs on one model of its own, fixed when it is created and changed
-// only in its settings or by a Main Bot. The team's first Main Bot has none until the
-// user picks one in its chat. The Session keeps the selection durably.
+// only in its settings or by a Main Bot. The team's first Main Bot is never asked to pick
+// one: it takes the default once the catalog lists a model it can run on (roster.js). The
+// Session keeps the selection durably.
 import { BlockAssembler, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
 import { normalize, splitRef } from './text.js'
 import { serviceOf } from './services.js'
@@ -254,9 +255,27 @@ export function install(rt) {
     // work that would read other services.
     if (llm() === undefined) return answerable(entries)
     // DSH serves a provider's models whether or not its key is set; without one, every
-    // turn on them fails.
-    const missing = await rt.missingKeys?.([...new Set(entries.map(entry => entry.provider))]) ?? new Set()
+    // turn on them fails. A route that lists nothing without its key still counts here.
+    let declared
+    try { declared = rt.declaredRoutes?.() } catch { declared = undefined }
+    const asked = [...new Set([...entries.map(entry => entry.provider), ...(declared?.keys() ?? [])])]
+    const missing = await rt.missingKeys?.(asked) ?? new Set()
     for (const entry of entries) if (missing.has(entry.provider)) entry.needsKey = true
+    // DSH's adapter lists no models for a route whose named key does not resolve. The
+    // models the route's settings declare stand in, marked as needing that key, so the
+    // route is still visible before anyone sets one.
+    if (missing.size > 0) {
+      const listed = new Set(entries.map(entry => entry.ref))
+      for (const provider of missing) {
+        if (entries.some(entry => entry.provider === provider)) continue
+        const route = declared?.get(provider)
+        for (const model of route?.models ?? []) {
+          if (listed.has(model.ref)) continue
+          entries.push({ ref: model.ref, provider, providerName: route.name ?? provider, id: model.id, name: model.name, needsKey: true })
+          listed.add(model.ref)
+        }
+      }
+    }
     // A key can arrive without an event (an environment variable at the next start), so
     // a provider listed with its key again lifts what its missing key blocked.
     rt.unblockBots?.({ keyed: new Set(entries.filter(entry => !entry.needsKey).map(entry => entry.provider)) })
@@ -266,6 +285,9 @@ export function install(rt) {
       if (reasoning !== undefined) entry.reasoning = reasoning
     }))
     catalogCache = { at: Date.now(), value: entries }
+    // Settled before the catalog is answered, so no reader sees a first Main Bot without
+    // a model next to models it could run on.
+    await rt.adoptDefaultModel?.(answerable(entries))
     return answerable(entries)
   }
 
@@ -317,11 +339,12 @@ export function install(rt) {
   const defaultModel = async () => pickDefault(await catalog())
 
   // The model a create that names none starts on: the team's pick while the catalog
-  // still serves it, else the DSH default. A create fixes the ref then, so a later
-  // change of either default leaves the Bot alone.
+  // still serves it as usable, so not while its provider has no key, else the DSH default.
+  // A create fixes the ref then, so a later change of either default leaves the Bot alone.
   const pickBotDefault = (entries) => {
-    const preferred = state.prefs.defaultBotModel
-    return !isLocal(preferred) && entries.some(entry => entry.ref === preferred) ? preferred : pickDefault(entries)
+    const usable = usableOf(entries)
+    const preferred = state.prefs.defaultBotModel ?? rt.builtinBotDefault?.(entries)
+    return !isLocal(preferred) && usable.some(entry => entry.ref === preferred) ? preferred : pickDefault(entries)
   }
   const defaultBotModel = async () => pickBotDefault(await catalog())
 
@@ -356,6 +379,15 @@ export function install(rt) {
     throw new Error(named.length > 1
       ? `Model ${wanted} is served by more than one provider; use one of ${named.map(entry => entry.ref).join(', ')}`
       : `Model ${wanted} is not available. Available models: ${known}`)
+  }
+
+  // A model named for a Bot must be one a Bot can run on now. A route whose key is
+  // missing still lists its models, but every turn on them fails until a key is set.
+  async function runnableModel(text) {
+    const ref = await resolveModel(text)
+    const entry = (await catalog()).find(one => one.ref === ref)
+    if (entry?.needsKey === true) throw new Error(`Model ${ref} is not available: its route has no API key yet. Set the key in Settings → Models, or sign in.`)
+    return ref
   }
 
   // A Bot with no model yet waits for the user to pick one and changes nothing. A
@@ -668,7 +700,7 @@ export function install(rt) {
     // Work that starts while the host runs can ask whether the host is still there.
     hostClosing: () => llm() === undefined,
     catalog, cachedCatalog: () => answerable(catalogCache.value), cachedDefault: () => pickDefault(catalogCache.value),
-    defaultRef, defaultModel, defaultBotModel, defaultEffort, isUsable, resolveModel, desiredModel, reasoningOf, resolveEffort, desiredEffort,
+    defaultRef, defaultModel, defaultBotModel, pickBotDefault, defaultEffort, isUsable, resolveModel, runnableModel, desiredModel, reasoningOf, resolveEffort, desiredEffort,
     selectSessionModel, applyModel, selectRoomSession, syncRoomSessions, waitForModel, syncModels, routeRefused, dropCatalog, assembleLlm, forgetSessionModel,
   })
 }

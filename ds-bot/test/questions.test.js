@@ -11,7 +11,8 @@ let rt
 
 const TEAM = {
   version: 1,
-  mainBotIds: ['chief'],
+  // Writer asks the user in these tests, and only a Main Bot does (ADR-018).
+  mainBotIds: ['chief', 'writer'],
   bots: {
     chief: { id: 'chief', name: 'Chief', role: 'Lead', sessionId: 'chief', createdAt: 1 },
     writer: { id: 'writer', name: 'Writer', role: 'Write', sessionId: 'writer', createdAt: 2 },

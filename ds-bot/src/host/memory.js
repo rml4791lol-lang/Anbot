@@ -42,6 +42,7 @@ import { entryWords, pickRecalled, rankEntries } from './memory-search.js'
 import { GROUP_HEADING, GROUP_MEMORY_SOURCE, MEMORY_RECALL_SOURCE, MEMORY_UPDATE_SOURCE, RECALL_HEADING, RECALL_NOTE, SUMMARY_SYSTEM, UPDATE_HEADING, UPDATE_NOTE, askRequest, askSystem, groupNote, groupSummaryRequest, memoryRules, summaryRequest, teamRule } from './memory-copy.js'
 import { installReview } from './memory-review.js'
 import { installTidy } from './memory-tidy.js'
+import { createMemorySource } from './data-source-memory.js'
 import { output } from './tools.js'
 
 export { MEMORY_LIMITS, addLink, cleanEntry, cleanTopic, formatEntry, insertEntry, looksLikeKey, looksSecret, matchEntries, parseAsk, parseMemory, parseReview, removeLink, reviewEntries, splitMeta } from './memory-entries.js'
@@ -1195,6 +1196,13 @@ export function install(rt) {
 
   /** @type {Map<string, string>} */
   const frozen = new Map()
+  // Notes for the memory library's check (#42): the group memory a member's conversation
+  // froze, and what a conversation recalled last. Kept in memory only, so reading them
+  // is no write path and they start empty after a restart.
+  /** @type {Map<string, {at: number, text: string}>} */
+  const groupFrozen = new Map()
+  /** @type {Map<string, {at: number, hits: {id: string, text: string, scope: string, topic: string|null}[]}>} */
+  const recalls = new Map()
   const snapshotPath = sessionId => join(root, 'snapshots', `${safeId(sessionId)}.md`)
   // Where a Session's memory stands: the time of its snapshot, then of the last update.
   // `.seen` stores a plain ISO timestamp (written atomically), while `seenAtIds` tracks
@@ -1317,6 +1325,8 @@ export function install(rt) {
     seenTimes.delete(sessionId)
     seenAtIds.delete(sessionId)
     groupSeen.delete(sessionId)
+    groupFrozen.delete(sessionId)
+    recalls.delete(sessionId)
     try { unlinkSync(snapshotPath(sessionId)) } catch { /* none saved */ }
     try { unlinkSync(seenPath(sessionId)) } catch { /* none saved */ }
   }
@@ -1364,12 +1374,32 @@ export function install(rt) {
         removed += 1
       } catch { /* already gone */ }
     }
-    for (const map of [frozen, seenTimes, seenAtIds, groupSeen]) {
+    for (const map of [frozen, seenTimes, seenAtIds, groupSeen, groupFrozen, recalls]) {
       for (const sid of map.keys()) {
         if (!live.has(safeId(sid))) map.delete(sid)
       }
     }
     return removed
+  }
+  // What each conversation has in its prompt and recalled last, for the memory library's
+  // check (#42). A Bot's own section is read from the snapshot it saved, so it survives a
+  // restart; a group's memory and the recalls are the notes above.
+  function memoryInjection(sessionIds) {
+    return sessionIds.map((sessionId) => {
+      if (sessionId === undefined) return { sessionId, frozen: null, group: null, recall: null }
+      let snapshot = null
+      try {
+        const path = snapshotPath(sessionId)
+        const stat = statSync(path, { throwIfNoEntry: false })
+        if (stat !== undefined) {
+          const read = sectionRead(path)
+          snapshot = { at: stat.mtimeMs, text: read.text, ...(read.failed === undefined ? {} : { failed: read.failed }) }
+        }
+      } catch (error) {
+        rt.warn('ds-bot: memory snapshot of %s not read: %s', sessionId, error?.message ?? error)
+      }
+      return { sessionId, frozen: snapshot, group: groupFrozen.get(sessionId) ?? null, recall: recalls.get(sessionId) ?? null }
+    })
   }
   // Current authorized memory view for a Session whose working context is being
   // rebuilt (such as a local CLI whose saved session could not be resumed), so
@@ -1549,8 +1579,9 @@ export function install(rt) {
       const line = `- (${entry.tag} · ${entry.file.topic ?? MAIN}) ${promptEntry(entry).slice(2)}`
       if (used + line.length > AUTO_RECALL_TEXT_MAX) break
       used += line.length
-      picked.push({ line, id: entryId(entry) })
+      picked.push({ line, id: entryId(entry), text: entry.text, scope: entry.tag === 'yours' ? 'own' : entry.tag, topic: entry.file.topic ?? null })
     }
+    recalls.set(agent.id, { at: Date.now(), hits: picked.map(({ line: _line, ...hit }) => hit) })
     if (picked.length === 0) return undefined
     const text = [RECALL_HEADING, RECALL_NOTE, '', ...picked.map(item => item.line)].join('\n')
     return createUserMessage({
@@ -1574,6 +1605,7 @@ export function install(rt) {
     const group = groupSection(roomId, bot)
     if (group.failed) return undefined
     groupSeen.set(agent.id, groupCursor)
+    groupFrozen.set(agent.id, { at: Date.now(), text: group.text })
     return createUserMessage({
       content: [{ type: 'text', text: group.text }],
       source: {
@@ -2792,7 +2824,10 @@ export function install(rt) {
   }
 
   Object.assign(rt, {
-    memoryEnabled: true, renewMemory, freshMemoryView, archiveBotMemory, archiveGroupMemory, memoryEndpoint, memoryEdit, memoryAdd, memoryReviews,
+    memoryEnabled: true, renewMemory, freshMemoryView, archiveBotMemory, archiveGroupMemory, memoryEndpoint, memoryEdit, memoryAdd, memoryReviews, memoryInjection,
+    // What one layer may take in a Bot's prompt, for the memory library's check: null until
+    // one of its conversations has asked for the model's window.
+    memoryWindowCap: (botId) => { const bot = rt.botOf(botId); return bot === undefined ? null : windowTokens(bot) ?? null },
     memoryCheckpointCursors: botId => settled(() => {
       const rows = ownerRows(panelOf({ botId }))
       return { own: cursorOf(rows, `bot:${botId}`), team: cursorOf(rows, 'team') }
@@ -2809,5 +2844,7 @@ export function install(rt) {
       return row.id
     },
     memoryNews: () => Object.fromEntries(news), botShot, tidyMemoryNow: tidyNow, tidyMemoryTick: tidyTick, pruneMemorySnapshots: pruneSnapshots,
+    // The unified data source reads and changes memory through the same paths as the tools.
+    memorySource: createMemorySource({ home, rt, TEAM, ownScope, groupScope, settled, searchEntries, addEntry, replaceEntry, removeEntry, userEntry, entryProblem, today, USER }),
   })
 }

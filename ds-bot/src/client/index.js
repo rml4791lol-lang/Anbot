@@ -13,12 +13,16 @@ import { ACCOUNT_MENU_CSS } from './account-menu.js'
 import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
 import { DEX_CSS, DexView } from './dex-view.js'
 import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
+import { KNOWLEDGE_CSS } from './knowledge.js'
+import { MEMORY_LIBRARY_CSS } from './memory-library.js'
 import { PlanPanel, PLAN_PANEL_CSS } from './plan-panel.js'
 import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
 import { installFrameWatch } from './frame-watch.js'
 import { HeaderPill } from './header.js'
 import { STAR_CSS, StarPage, sessionEventsPayload } from './star-page.js'
+import { LEAD_CSS, LeadPage } from './lead-page.js'
+import { BOT_CARD_CSS, BotCard } from './bot-card.js'
 import { watchAgentTerminals } from './agent-terminals.js'
 import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from './composer.js'
 import { CHATS_SOURCE, atSources } from './at-menu.js'
@@ -29,7 +33,9 @@ import { sameVersion } from './dsh-offer.js'
 import { QuestionCard, QuestionDock } from './questions.js'
 import { AnsweredReply, WidgetDock, WIDGET_CSS } from './widget-cell.js'
 import { CHANGES_CSS } from './changes-card.js'
+import { DshUiFence, LAYERED_REPLY_CSS } from './layered-reply.js'
 import { HandoffDock, HANDOFF_CSS } from './handoff-card.js'
+import { PROPOSE_CSS } from './proposal-card.js'
 import { WorkPauseDock } from './work-pause-card.js'
 import { AppAccessDock, ComputerHandoffDock, ComputerIndicator, COMPUTER_CSS } from './computer.js'
 import { installHeaderNavigation } from './header-navigation.js'
@@ -47,8 +53,13 @@ import { ConnectorDock, MailDock, CONNECTOR_CSS } from './connectors.js'
 import { CONNECTORS_PAGE_CSS } from './connectors-page.js'
 import { PROVIDERS_CSS } from './providers-page.js'
 import { LearningDock, LearningTurnTail, PendingLearning, LEARNING_CSS } from './learning-card.js'
+import { ADVISOR_CSS } from './advisor.js'
+import { AdvisorDock, AdvisorTurnTail } from './advisor-chat.js'
 import { MODEL_CSS, ModelChoiceDock, DeepSeekSignIn } from './model-menu.js'
+import { createAccountStore, GREETING_CSS } from './greeting.js'
+import { ENTRANCE_CSS } from './entrance.js'
 import { BOT_SETTINGS_CSS } from './bot-settings.js'
+import { SKILL_LEDGER_CSS, installSkillLedgerPanels, skillLedgerActions } from './skill-ledger.js'
 import { BOT_CONTRACT_CSS } from './bot-contract-editor.js'
 import { BOT_MODELS_CSS } from './bot-models-page.js'
 import { AGENT_CARDS_CSS } from './agent-cards.js'
@@ -58,11 +69,12 @@ import { FOLDER_CSS } from './folder-menu.js'
 import { USAGE_CSS } from './usage-page.js'
 import { SCHEDULE_CSS } from './schedules.js'
 import { TEAM_ACTIVITY_CSS } from './team-activity.js'
+import { STATUS_BAR_CSS } from './status-bar.js'
 import { STORAGE, migrateStorage } from './storage.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from './shared-map.js'
 import { freePriority, groupsFor, readMode, surfaceGroups, writeMode } from './surface.js'
 import { installLocale, language, t } from './i18n.js'
-import { leaveMainPanel } from './main-panel.js'
+import { leaveMainPanel, panelRegistered } from './main-panel.js'
 import { noteClientError, quietly } from './diagnostics.js'
 import { steerQueued } from './enter-steer.js'
 import { installCommandActions } from './command-actions.js'
@@ -76,6 +88,7 @@ import { GOAL_CSS } from './goal.js'
 import { TASKS_CSS } from './bot-tasks.js'
 import { RUN_CSS, WorkflowRunCell } from './workflow-run.js'
 import { RUN_PANEL_CSS } from './workflow-panel.js'
+import { WORKFLOW_SETTINGS_CSS } from './workflow-settings.js'
 import { BotMention, USER_MESSAGE_CSS, UserMessageCell, canDrawUserMessages, installUserBubble } from './user-message.js'
 import { BOT_MENTION_ID, installBotMentionRule } from './user-text-rule.js'
 import { QueueDock, QUEUE_CSS } from './queue-dock.js'
@@ -535,7 +548,7 @@ export function apply(ctx) {
       const effects = effectsOf(prefs)
       const width = widthOf(prefs)
       const flatWidth = flatWidthOf(prefs)
-      const work = prefs.workStatus === 'compact' ? 'compact' : 'full'
+      const work = ['full', 'compact'].includes(prefs.workStatus) ? prefs.workStatus : 'star'
       const glass = prefs.glass === 'solid' || prefs.glass === 'clear' ? prefs.glass : 'frosted'
       const next = `${id}|${accent ?? ''}|${motion}|${layout}|${effects}|${width}|${flatWidth}|${work}|${glass}|${registry.getSnapshot()}`
       if (next === key) return
@@ -726,6 +739,9 @@ export function apply(ctx) {
     // A workflow run (workflow-runs.js) is stopped through its job, and one that ended
     // badly is put aside. Saving writes a `.wf.js` file; running again starts a fresh job.
     stopWorkflow: runId => call('workflow-run-cancel', { runId }),
+    // A run the engine held at its budget goes on under a higher ceiling. No release asks
+    // the host for one more budget.
+    continueWorkflow: (runId, release) => call('workflow-run-continue', { runId, ...(release === undefined ? {} : { release }) }),
     dismissWorkflow: runId => call('workflow-run-dismiss', { runId }),
     workflowSave: (runId, sessionId) => actions.openWorkflowSave(runId, sessionId),
     onWorkflowSaved: (_runId, definition) => {
@@ -744,9 +760,22 @@ export function apply(ctx) {
         return null
       }
     },
-    workflowRunDefinition: async (definitionId, botId) => {
+    // A run that stopped at a boundary continues from there (workflow-journal.js). The
+    // user's click starts it without the confirmation a model start gets.
+    workflowResume: async (runId, sessionId) => {
       try {
-        const started = await call('workflow-run-again', { definitionId, botId })
+        const started = await call('workflow-run-resume', { runId, sessionId })
+        await pull()
+        if (started?.id) actions.followWorkflowRun(started)
+        return started
+      } catch (error) {
+        actions.notice(error?.message || t('Could not resume the workflow'))
+        return null
+      }
+    },
+    workflowRunDefinition: async (definitionId, botId, source, preset) => {
+      try {
+        const started = await call('workflow-run-again', { definitionId, botId, ...(source === undefined ? {} : { source }), ...(preset === undefined ? {} : { preset }) })
         await pull()
         if (started?.id) actions.followWorkflowRun(started)
         return started
@@ -877,6 +906,54 @@ export function apply(ctx) {
       ctx.layout.selectPanel('star-map')
     },
     starMapBack: () => ctx.layout.selectPanel(null),
+    // A lead's page is a page of the main area; the column's lead row opens it, and goes
+    // back to the conversation until the page is registered.
+    openLead: (leadId) => {
+      if (typeof leadId !== 'string' || leadId === '') return
+      if (panelRegistered(ctx, `lead:${leadId}`)) ctx.layout.selectPanel(`lead:${leadId}`)
+      else ctx.layout.selectPanel(null)
+    },
+    // A professional Bot's card is a page of the main area; the column's row opens it, and
+    // opens its conversation until the card is registered.
+    openBot: (botId) => {
+      if (typeof botId !== 'string' || botId === '') return
+      if (panelRegistered(ctx, `bot:${botId}`)) ctx.layout.selectPanel(`bot:${botId}`)
+      else actions.openSession(botId)
+    },
+    // From a Bot's card: its first manager's conversation, with a sentence about the
+    // Bot in the composer. The draft is prepared on a borrowed reference before the
+    // navigation, as DSH's input service expects.
+    tellAbout: (leadId, botId) => {
+      const snapshot = roster.getSnapshot()
+      const lead = snapshot.byId?.[leadId]
+      const bot = snapshot.byId?.[botId]
+      if (lead === undefined || bot === undefined) return
+      const input = ctx.get('conversation')?.input
+      let reference
+      try { reference = ctx.sessions.retain(lead.sessionId ?? leadId, { source: 'botCard' }) } catch { reference = undefined }
+      if (reference !== undefined && typeof input?.requestDraftInitialization === 'function') {
+        try {
+          input.requestDraftInitialization(reference.binding, {
+            prompt: `${t('About {name}:', { name: bot.name })} `,
+            whenDraftExists: 'append',
+          })
+        } catch { /* a draft is a convenience; the conversation still opens */ }
+      }
+      actions.openSession(lead.id)
+      if (reference !== undefined) setTimeout(() => reference.release(), 0)
+    },
+    // A sentence into the composer of the chat that is open, as the greeting's starter
+    // buttons do: prepared on a borrowed reference, as above, and not sent.
+    draftPrompt: (sessionId, prompt) => {
+      if (typeof sessionId !== 'string' || sessionId === '' || typeof prompt !== 'string' || prompt === '') return
+      const input = ctx.get('conversation')?.input
+      let reference
+      try { reference = ctx.sessions.retain(sessionId, { source: 'greeting' }) } catch { reference = undefined }
+      if (reference !== undefined && typeof input?.requestDraftInitialization === 'function') {
+        try { input.requestDraftInitialization(reference.binding, { prompt, whenDraftExists: 'keep' }) } catch { /* a draft is a convenience */ }
+      }
+      if (reference !== undefined) setTimeout(() => reference.release(), 0)
+    },
     starSessionSource: (sessionId) => ctx.sessions.binding(sessionId)?.eventSource,
     starSessionEvents: (sessionId, cursor) => call('session-events', sessionEventsPayload(sessionId, cursor)),
     toggleSidebar: () => { ctx.layout.toggleSidebar() },
@@ -943,6 +1020,7 @@ export function apply(ctx) {
     },
     clearUnread: id => writeUnread(id, false),
   }
+  Object.assign(actions, skillLedgerActions({ ctx, actions }))
   // Without the Desktop bridge these stay undefined, and no browser control renders.
   if (browsers) {
     Object.assign(actions, {
@@ -1029,6 +1107,7 @@ export function apply(ctx) {
   actions.accountTheme = { getSnapshot: themeMode.getSnapshot, subscribe: themeMode.subscribe, setMode: mode => ctx.get('theme')?.setTheme?.(mode) }
   actions.accountLocale = () => ctx.get('locale')
   actions.botRoutes = leadId => call('bot-routes', { leadId })
+  actions.botCard = (botId, signal) => call('bot-card', { id: botId }, signal)
   // DS Bot's own Plugins panel works consistently in both the desktop app and plugin mode.
   actions.hasPlugins = () => true
   actions.openPlugins = (focus = null) => actions.openSettings('plugins', focus)
@@ -1208,7 +1287,10 @@ export function apply(ctx) {
       return () => { if (typeof off === 'function') off() }
     }, 'ds-bot: computer actions')
   }
-  const face = () => ({ actions, hooks: { roster, ui, starMap, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, settingsShellHeld, workflow, panelInfo: ctx.layout?.panelInfo } })
+  // The account's status as the interface keeps it: the first screen and the account menu read it.
+  const account = createAccountStore(actions)
+  actions.accountStore = account
+  const face = () => ({ actions, hooks: { roster, ui, account, starMap, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref, settingsShellHeld, workflow, panelInfo: ctx.layout?.panelInfo } })
   // Since DSH 0.2.1-alpha.3 user text is drawn by rules and a content factory, not the
   // primitives' text projection; the user's bubble draws with either (user-message.js).
   const hostDrawsUserText = typeof ctx.uiConversation.userText?.register === 'function'
@@ -1485,12 +1567,16 @@ export function apply(ctx) {
     [PHONE_PANEL_CSS, 'phone-panel'],
     [DEX_CSS, 'dex'],
     [WORKBENCH_CSS, 'workbench'],
+    [KNOWLEDGE_CSS, 'knowledge'],
+    [MEMORY_LIBRARY_CSS, 'memory-library'],
     [PLAN_PANEL_CSS, 'plan-panel'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
     [LEARNING_CSS, 'learning'],
-    [MODEL_CSS + FOLDER_CSS + BOT_SETTINGS_CSS + BOT_CONTRACT_CSS + BOT_MODELS_CSS + AGENT_CARDS_CSS + GROUP_SETTINGS_CSS + AVATAR_LIBRARY_CSS, 'models'],
+    [ADVISOR_CSS, 'advisor'],
+    [MODEL_CSS + FOLDER_CSS + BOT_SETTINGS_CSS + WORKFLOW_SETTINGS_CSS + BOT_CONTRACT_CSS + BOT_MODELS_CSS + AGENT_CARDS_CSS + GROUP_SETTINGS_CSS + AVATAR_LIBRARY_CSS, 'models'],
     [USAGE_CSS, 'usage'],
     [SCHEDULE_CSS, 'schedules'],
+    [SKILL_LEDGER_CSS, 'skill-ledger'],
     [FEEDBACK_CSS, 'feedback'],
     [ABOUT_CSS, 'about'],
     [MEMBER_CSS, 'members'],
@@ -1506,6 +1592,7 @@ export function apply(ctx) {
     [USER_MESSAGE_CSS, 'user-messages'],
     [WIDGET_CSS, 'widgets'],
     [CHANGES_CSS, 'changes'],
+    [PROPOSE_CSS, 'proposal'],
     [HANDOFF_CSS, 'handoff'],
     [SIDE_CSS, 'side'],
     [BROWSER_CSS, 'browser'],
@@ -1513,6 +1600,9 @@ export function apply(ctx) {
     [TEAM_BOARD_CSS, 'team-board'],
     [TEAM_BOARD_HOST_CSS, 'team-board-host'],
     [STAR_CSS, 'star-map'],
+    [LEAD_CSS, 'lead-page'],
+    [BOT_CARD_CSS, 'bot-card'],
+    [GREETING_CSS + ENTRANCE_CSS, 'greeting'],
   ]
   // Settings outside Bot mode (Agent mode) brings Anbot's own rules and colors while it
   // shows; the shell overrides and DSH's tokens stay as Agent mode has them.
@@ -1540,6 +1630,47 @@ export function apply(ctx) {
       for (const off of offs) off()
     }
   }
+  // A lead's page gets one main-panel key per lead, `lead:<id>`, so the column's
+  // lead row opens it the way the phone's foot opens `phone`. The roster decides
+  // which keys are live; a lead that leaves the roster takes its key with it.
+  const installLeadPanels = () => {
+    const held = new Map()
+    const sync = () => {
+      const ids = (Array.isArray(roster.getSnapshot()?.mainBotIds) ? roster.getSnapshot().mainBotIds.slice(1) : [])
+        .filter(id => typeof id === 'string' && id !== '')
+      for (const [id, dispose] of held) if (!ids.includes(id)) { dispose(); held.delete(id) }
+      for (const id of ids) if (!held.has(id)) {
+        held.set(id, ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main', key: `lead:${id}`, inject: () => ({ ...face(), leadId: id }),
+        }, LeadPage)))
+      }
+    }
+    const off = roster.subscribe(sync)
+    sync()
+    return () => { off(); for (const dispose of held.values()) dispose(); held.clear() }
+  }
+  // A professional Bot's card gets one main-panel key per Bot, `bot:<id>`, the same
+  // way a lead's page gets `lead:<id>`. The roster decides which keys are live; a Bot
+  // that leaves the roster takes its key with it.
+  const installBotPanels = () => {
+    const held = new Map()
+    const sync = () => {
+      const snapshot = roster.getSnapshot()
+      const mains = Array.isArray(snapshot?.mainBotIds) ? snapshot.mainBotIds : []
+      const ids = (Array.isArray(snapshot?.bots) ? snapshot.bots : [])
+        .map(bot => bot?.id)
+        .filter(id => typeof id === 'string' && id !== '' && !mains.includes(id))
+      for (const [id, dispose] of held) if (!ids.includes(id)) { dispose(); held.delete(id) }
+      for (const id of ids) if (!held.has(id)) {
+        held.set(id, ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main', key: `bot:${id}`, inject: () => ({ ...face(), botId: id }),
+        }, BotCard)))
+      }
+    }
+    const off = roster.subscribe(sync)
+    sync()
+    return () => { off(); for (const dispose of held.values()) dispose(); held.clear() }
+  }
   const installShell = () => [
     () => { shellSheets += 1; return () => { shellSheets -= 1 } },
     ...SHELL_SHEETS.map(([text, tag]) => () => installCompiledStyles(text, tag)),
@@ -1548,6 +1679,9 @@ export function apply(ctx) {
     () => installTheme(),
     () => shadow('sidebar.workspaces', { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar),
     () => shadow('main', { key: 'star-map', inject: face }, StarPage),
+    () => installLeadPanels(),
+    () => installBotPanels(),
+    () => installSkillLedgerPanels({ ctx, roster, face }),
     () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
     () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
     () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
@@ -1572,10 +1706,13 @@ export function apply(ctx) {
     () => shadow('shell.overlay', { id: 'bot-team-board', order: 45, inject: face }, TeamBoardHost),
   ]
   const installConversation = () => [
-    () => installCompiledStyles(CONVERSATION_CSS, 'conversation'),
+    () => installCompiledStyles(CONVERSATION_CSS + STATUS_BAR_CSS, 'conversation'),
     () => installCompiledStyles(TURN_ERROR_CSS, 'turn-errors'),
     () => installCompiledStyles(QUEUE_CSS, 'queue'),
     () => installCompiledStyles(ANNOTATION_CSS, 'text-annotation'),
+    () => installCompiledStyles(LAYERED_REPLY_CSS, 'layered-reply'),
+    // A dsh-ui fence in a reply: the card where the renderer draws it, its text elsewhere (layered-reply.js).
+    () => ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({ name: 'conversation.chat.markdown.fence', id: 'bot-fence-dsh-ui', key: 'dsh-ui' }, DshUiFence)),
     () => installMentions(),
     () => installAtMenu(),
     installHeader,
@@ -1595,6 +1732,9 @@ export function apply(ctx) {
     // sits on that turn's tail, ahead of the time separator.
     () => shadow('conversation.chat.turnTail', { id: 'bot-btw', order: 800, priority: BOT_PRIORITY, inject: face }, BtwTurnTail),
     () => shadow('conversation.chat.turnTail', { id: 'bot-learning', order: 850, priority: BOT_PRIORITY, inject: face }, LearningTurnTail),
+    // A look at a turn sits on that turn's tail once it closes, and above the composer
+    // while it is still open.
+    () => shadow('conversation.chat.turnTail', { id: 'bot-advisor', order: 840, priority: BOT_PRIORITY, inject: face }, AdvisorTurnTail),
     // The cards of the files a turn delivered get a Save action beside DSH's own
     // actions, so a phone browser can put the file on the device.
     () => ctx.slots.inject('deliverables.file.actions', () => ctx.slots.register({ name: 'deliverables.file.actions', id: 'bot-file-save', locale: 'chat' }, SaveFileAction)),
@@ -1646,6 +1786,7 @@ export function apply(ctx) {
     () => shadow('conversation.input.dock', { id: 'bot-computer-handoff', order: -84, inject: face }, ComputerHandoffDock),
     () => shadow('conversation.input.dock', { id: 'bot-computer-app', order: -83, inject: face }, AppAccessDock),
     () => shadow('conversation.input.dock', { id: 'bot-learning', order: 850, priority: BOT_PRIORITY, inject: face }, LearningDock),
+    () => shadow('conversation.input.dock', { id: 'bot-advisor', order: 840, priority: BOT_PRIORITY, inject: face }, AdvisorDock),
     // The shell's own queue dock lists every queued inbox row as the user's
     // drafts — including the team's relayed mail. Reusing its id puts ours in
     // its cell; it lists only the sends the user authored (#663).

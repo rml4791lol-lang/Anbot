@@ -1,11 +1,14 @@
 // Team tools: the roster, bot-to-bot messages, group chat settings and posts, and the
 // question and view cards. Group rounds and reading chats are in groups.js.
 import { randomUUID } from 'node:crypto'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { readAvatar } from './avatar.js'
 import { INBOX_READ_MAX } from './inbox.js'
 import { writeTeamBoard } from './team-board-feed.js'
-import { CATALOG_PACK_TOOLS, COLORS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
+import { CATALOG_PACK_TOOLS, COLORS, ENGINE_TOOLS, EXTRA_COLORS, GROUP_ONLY_TOOLS, MESSAGE_INLINE_MAX, ROOM_MODES, SOURCE_KIND, TASK_HIDDEN_TEAM_TOOLS, TEXT_KEPT } from './constants.js'
+import { WORKFLOW_LIST_TOOL, WORKFLOW_RUN_TOOL } from './workflow-runs.js'
 import { within } from './folders.js'
 import { missingFileRefs } from './claims.js'
 import { absoluteLinks } from './links.js'
@@ -16,6 +19,7 @@ import { ownChatSessions, threadCurrentOfPart } from './threads.js'
 import { mentionSpans } from '../shared/mentions.js'
 import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { plainToolSchema } from './tool-schema.js'
+import { PROFESSIONAL_ASK_REFUSAL, PROFESSIONAL_VIEW_REFUSAL, deliverToUserRefusal } from './professional-bot.js'
 import { viewCardText } from './parts.js'
 import { checkShownView, showViewDescription, showViewParameters } from 'deep-view/core'
 import { BUILTIN_PACKS, install as installBuiltinPacks } from './builtin-packs.js'
@@ -63,6 +67,17 @@ const MANAGERS_PARAM = { type: 'array', items: { type: 'string' }, description: 
 const AVATAR_PARAM = {
   type: 'string',
   description: 'Profile picture: a local image path (a relative path starts in your working folder) or a data URL. PNG, JPEG, WebP, or GIF; square, 256x256 recommended, up to 120 KB. Images are not resized.',
+}
+// The skills a delegation expects: only the skill ledger compares them with what was loaded.
+const EXPECT_SKILLS_PARAM = { type: 'array', items: { type: 'string' }, description: 'Skills this work should use; misses are recorded.' }
+const skillNamesOf = (value) => {
+  if (!Array.isArray(value)) return []
+  const names = []
+  for (const item of value) {
+    const name = typeof item === 'string' ? item.trim() : ''
+    if (name !== '' && !names.includes(name)) names.push(name)
+  }
+  return names
 }
 // The shortlist names the skills a Bot should reach for, with one line each saying when.
 const SKILLS_PARAM = {
@@ -182,7 +197,7 @@ export function install(rt) {
     const managers = !rt.isMain(bot.id) && Array.isArray(bot.managers)
       ? bot.managers.map(id => rt.botOf(id)?.name).filter(Boolean)
       : []
-    const tags = [bot.role, section ? `section "${section}"` : '', model ? `model ${model}` : '', bot.workDir ? `works in ${bot.workDir}` : '', bot.extraDirs?.length ? `also works in ${bot.extraDirs.join(', ')}` : '', rt.isMain(bot.id) ? 'Main Bot' : '', bot.category ? `category ${bot.category}` : '', managers.length > 0 ? `managers ${managers.join(', ')}` : '', bot.private === true ? 'private' : '', bot.id === self ? 'you' : ''].filter(Boolean).join(', ')
+    const tags = [bot.role, section ? `section "${section}"` : '', model ? `model ${model}` : '', bot.workDir ? `works in ${bot.workDir}` : '', bot.extraDirs?.length ? `also works in ${bot.extraDirs.join(', ')}` : '', rt.isMain(bot.id) ? 'Main Bot' : '', bot.category ? `category ${bot.category}` : '', managers.length > 0 ? `managers ${managers.join(', ')}` : '', bot.archived === true ? 'archived: it takes no new work' : '', bot.private === true ? 'private' : '', bot.id === self ? 'you' : ''].filter(Boolean).join(', ')
     const job = bot.instructions ? ` — ${bot.instructions.split('\n')[0].slice(0, 120)}` : ''
     const now = bot.id === self ? '' : `\n  now: ${rt.statusOf(bot.id)}`
     return `- ${bot.name}${tags ? ` (${tags})` : ''}${job}${contractLine(bot, self)}${now}`
@@ -274,20 +289,35 @@ export function install(rt) {
   }
   const tooLong = text => `Not sent: the message has ${text.length} characters, more than ${MESSAGE_INLINE_MAX}, and this DeepSeek Harness cannot send it as a file. Write it to a file in your working folder and send its path instead.`
 
-  const acceptanceBlock = (checks, acceptance) => {
-    if ((!Array.isArray(checks) || checks.length === 0) && acceptance === '') return ''
-    const lines = ['', '', '[Acceptance]']
-    if (acceptance !== '') lines.push(acceptance)
-    if (Array.isArray(checks) && checks.length > 0) {
-      lines.push('Run every required check in this work and leave executed evidence. A reply without matching evidence is sent back as rework.')
-      for (const check of checks) {
-        if (check.kind === 'command') lines.push(`- ${check.id} command: ${check.command} (exit ${check.expect?.exitCode ?? 0})`)
-        else if (check.kind === 'artifact') lines.push(`- ${check.id} artifact: ${check.path}${check.expect?.digest ? ` (digest ${check.expect.digest})` : ''}`)
-        else if (check.kind === 'diff') lines.push(`- ${check.id} diff: ${check.path}${check.expect?.digest ? ` (digest ${check.expect.digest})` : ''}`)
+  // The ticket beside the goal, as the receiver reads it (ADR-018). A block appears
+  // only for a field that was given.
+  const acceptanceBlock = (checks, acceptance, mandate = {}) => {
+    const evidence = mandate.evidenceRequired ?? ''
+    const scope = mandate.scope ?? ''
+    const budget = mandate.budget ?? ''
+    const typed = Array.isArray(checks) && checks.length > 0
+    if (!typed && acceptance === '' && evidence === '' && scope === '' && budget === '') return ''
+    const lines = []
+    if (typed || acceptance !== '') {
+      lines.push('', '', '[Acceptance]')
+      if (acceptance !== '') lines.push(acceptance)
+      if (typed) {
+        lines.push('Run every required check in this work and leave executed evidence. A reply without matching evidence is sent back as rework.')
+        for (const check of checks) {
+          if (check.kind === 'command') lines.push(`- ${check.id} command: ${check.command} (exit ${check.expect?.exitCode ?? 0})`)
+          else if (check.kind === 'artifact') lines.push(`- ${check.id} artifact: ${check.path}${check.expect?.digest ? ` (digest ${check.expect.digest})` : ''}`)
+          else if (check.kind === 'diff') lines.push(`- ${check.id} diff: ${check.path}${check.expect?.digest ? ` (digest ${check.expect.digest})` : ''}`)
+        }
       }
     }
+    if (evidence !== '') lines.push('', '', '[Evidence required]', evidence)
+    if (scope !== '') lines.push('', '', '[Scope]', scope)
+    if (budget !== '') lines.push('', '', '[Budget]', budget)
     return lines.join('\n')
   }
+  // Whether a ticket carries anything beside its goal.
+  const hasTicket = (checks, acceptance, mandate) => (Array.isArray(checks) && checks.length > 0)
+    || acceptance !== '' || Object.values(mandate).some(Boolean)
 
   // Work for a group stays in it: from a group Session, delegate_work calls a member there
   // exactly as an "@Name" line would, and never reaches a Bot outside the group.
@@ -296,6 +326,9 @@ export function install(rt) {
     const add = rt.isMain(sender.id) || rt.isAdminOf(room, sender.id) ? ', or add it yourself with update_group first' : ''
     return `Not sent: ${target.name} is not in "${room.name}", and work for this group stays in it. Ask the user to add ${target.name} to the group${add}.`
   }
+
+  // An archived Bot takes no new work; its card says so, and only the user restores it.
+  const archivedRefusal = target => `Not sent: ${target.name} is archived, so it takes no new work. Ask the user to restore it on its card first.`
 
   const callInGroup = async (exec, room, sender, target, message) => {
     const call = `@${target.name}`
@@ -354,8 +387,10 @@ export function install(rt) {
   // Dispatches a delegated work request to `target`, handling unread merging,
   // long-file attachments, busy-foreground background handoff, and live delivery.
   // Used by both `delegate_work` and `resumePausedWork` so paused delegations run
-  // through the exact same path when the user clicks Continue.
-  async function dispatchDelegation({ sender, target, text, files = [], length, fromPart, parentWork, imOrigin, toUser = false, when = 'now', request, existingWork, callerWorked = false, checks = [], acceptance = '', goalTask }) {
+  // through the exact same path when the user clicks Continue. `mandate` is the
+  // ticket's evidence, scope and budget text; it lands on the work record.
+  async function dispatchDelegation({ sender, target, text, files = [], length, fromPart, parentWork, imOrigin, toUser = false, when = 'now', request, existingWork, callerWorked = false, checks = [], acceptance = '', mandate = {}, goalTask, intentId, expectSkills = [] }) {
+    const ticket = hasTicket(checks, acceptance, mandate)
     const chat = rt.chatOf(target.id)
     const agent = await rt.resolveAgent(chat)
     const status = rt.statusOf(target.id)
@@ -398,7 +433,10 @@ export function install(rt) {
           files: long.files,
           length: long.length,
           exchangeId,
+          expectSkills,
+          ...(mandate === undefined || Object.keys(mandate).length === 0 ? {} : { mandate }),
           ...(existingWork !== undefined ? { reuseWork: true } : {}),
+          ...(intentId === undefined ? {} : { intentId }),
         })
       } catch (error) {
         if (existingWork !== undefined && error?.delivered !== true) {
@@ -409,9 +447,9 @@ export function install(rt) {
         throw error
       }
       const ref = rt.workRefOf?.(exchangeId)
-      // The background task opens its own work record; the declared acceptance checks
-      // still belong to it, so a prose claim cannot close it.
-      if (checks.length > 0 || acceptance !== '') await rt.setWorkAcceptance?.(exchangeId, checks, acceptance)
+      // The background task opens its own work record; the ticket still belongs to
+      // it, so a prose claim cannot close it.
+      if (ticket) await rt.setWorkAcceptance?.(exchangeId, checks, acceptance, mandate)
       const asker = rt.ownsWork(sender.id, parentWork) ? rt.botOf(state.works[parentWork].from)?.name : undefined
       const notes = [
         `Delegated${ref ? ` work #${ref}` : ''} to ${target.name} in a background task while its foreground chat is busy. Its result will return automatically when done; do not poll or message back to acknowledge.`,
@@ -428,16 +466,17 @@ export function install(rt) {
     if (joins) {
       rt.forgetDelivery?.(exchangeId)
       if (!toUser) rt.mergeWorkImOrigin?.(exchangeId, imOrigin)
-      if (!toUser && (checks.length > 0 || acceptance !== '')) await rt.setWorkAcceptance?.(exchangeId, checks, acceptance)
+      if (!toUser && ticket) await rt.setWorkAcceptance?.(exchangeId, checks, acceptance, mandate)
       workRef = rt.workRefOf?.(exchangeId)
     } else if (existingWork !== undefined && !toUser) {
       existingWork.work.state = 'open'
       delete existingWork.work.paused
       void rt.save().catch(() => {})
     } else if (!toUser) {
-      const opened = await rt.openWork(exchangeId, { from: sender.id, to: target.id, parent: parentWork, goalTask, checks, acceptance, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), goal: text })
+      const opened = await rt.openWork(exchangeId, { from: sender.id, to: target.id, parent: parentWork, goalTask, checks, acceptance, ...mandate, expectSkills, ...(fromPart ? { fromPart } : {}), ...(imOrigin ? { imOrigin } : {}), ...(intentId === undefined ? {} : { intentId }), goal: text })
       workRef = opened?.ref
     }
+    if (!toUser && intentId !== undefined && (joins || existingWork !== undefined)) rt.setWorkIntent?.(exchangeId, intentId)
     const binding = toUser ? undefined : rt.workBinding?.(exchangeId)
     try {
       await rt.deliver({
@@ -704,6 +743,18 @@ export function install(rt) {
         type: 'string',
         description: 'Optional human-readable done-when, sent to the receiver with the request. Typed checks are what the host enforces.',
       },
+      evidence_required: {
+        type: 'string',
+        description: 'Optional: the evidence the receiver must leave for this work, such as a command\'s output or the files it changed. The host then refuses a finished reply that leaves none, and sends it back as rework.',
+      },
+      scope: {
+        type: 'string',
+        description: 'Optional: the part of the work this ticket covers, and what is out of it.',
+      },
+      budget: {
+        type: 'string',
+        description: 'Optional: what this work may spend, in the unit you were given (for example "30 min"). Recorded on the work; nothing is stopped by it yet.',
+      },
       checks: {
         type: 'array',
         items: {
@@ -728,6 +779,7 @@ export function install(rt) {
         },
         description: 'Typed acceptance checks. Each required check must bind to fresh executed tool or deliverable evidence; failed checks trigger bounded rework.',
       },
+      expect_skills: EXPECT_SKILLS_PARAM,
     },
     output,
     async execute(args, exec) {
@@ -736,6 +788,7 @@ export function install(rt) {
       if (sender === undefined) return 'Only Bots on the team can use delegate_work.'
       const target = rt.findBot(args.to)
       if (target === undefined) return `No Bot named ${args.to}. Team: ${Object.values(state.bots).map(bot => bot.name).join(', ')}`
+      if (target.archived === true) return archivedRefusal(target)
       if (target.id === sender.id) return 'You cannot delegate work to yourself.'
       const rawGoal = String(args.goal ?? args.message ?? '')
       if (rawGoal.trim() === '') return 'Specify a concrete goal or question to delegate.'
@@ -748,19 +801,41 @@ export function install(rt) {
       }
       const room = rt.roomOf(rt.groupOwners.get(exec.agent?.id)?.roomId)
       const deliverTo = args.deliver_to === 'user' || args.reply_to === 'user' ? 'user' : 'me'
+      // A professional Bot never answers the user in its own chat (ADR-018): its work
+      // goes back to the Bot that handed it out.
+      if (deliverTo === 'user' && rt.isProfessionalBot?.(target.id)) return deliverToUserRefusal(target)
       const when = args.when === 'queue' ? 'queue' : 'now'
       const acceptance = typeof args.acceptance === 'string' ? args.acceptance.trim() : ''
       if (acceptance.length > 2000) return 'The acceptance description is too long: at most 2000 characters.'
+      const field = (value, label, max) => {
+        const text = typeof value === 'string' ? value.trim() : ''
+        return text.length > max ? { error: `The ${label} is too long: at most ${max} characters.` } : { text }
+      }
+      const evidenceRequired = field(args.evidence_required, 'required evidence', 2000)
+      if (evidenceRequired.error !== undefined) return evidenceRequired.error
+      const scope = field(args.scope, 'scope', 2000)
+      if (scope.error !== undefined) return scope.error
+      const budget = field(args.budget, 'budget', 1000)
+      if (budget.error !== undefined) return budget.error
+      const mandate = {
+        ...(evidenceRequired.text === '' ? {} : { evidenceRequired: evidenceRequired.text }),
+        ...(scope.text === '' ? {} : { scope: scope.text }),
+        ...(budget.text === '' ? {} : { budget: budget.text }),
+      }
+      const ticketText = acceptance !== '' || Object.keys(mandate).length > 0
+      const expectSkills = skillNamesOf(args.expect_skills)
       const checked = normalizeAcceptanceChecks(args.checks, { field: 'acceptance checks' })
       if (checked.error !== undefined) return checked.error
       if (checked.checks.length > 0 && !checked.checks.some(check => check.required !== false)) {
         return 'At least one acceptance check must be required.'
       }
-      if (deliverTo === 'user' && checked.checks.length > 0) {
-        return 'Typed acceptance checks need deliver_to "me"; a reply directly to the user has no work record to verify.'
+      if (deliverTo === 'user' && (checked.checks.length > 0 || ticketText)) {
+        return checked.checks.length > 0 && !ticketText
+          ? 'Typed acceptance checks need deliver_to "me"; a reply directly to the user has no work record to verify.'
+          : 'A ticket needs deliver_to "me": a reply directly to the user has no work record to carry its checks, evidence, scope or budget.'
       }
-      if (room !== undefined && checked.checks.length > 0) {
-        return 'Typed acceptance checks for group work belong to group_goal, not delegate_work.'
+      if (room !== undefined && (checked.checks.length > 0 || ticketText)) {
+        return 'Typed acceptance checks and ticket fields for group work belong to group_goal, not delegate_work.'
       }
       const request = name === '' ? undefined : rt.requestIdentity({
         caller: sender.id,
@@ -772,7 +847,9 @@ export function install(rt) {
           deliver_to: deliverTo,
           when,
           ...(acceptance === '' ? {} : { acceptance }),
+          ...mandate,
           ...(checked.checks.length === 0 ? {} : { checks: checked.checks }),
+          ...(expectSkills.length === 0 ? {} : { expect_skills: expectSkills }),
         },
       })
       const answer = (outcome) => {
@@ -786,6 +863,12 @@ export function install(rt) {
       if (request !== undefined) {
         const seen = await rt.knownRequest(request)
         if (seen !== undefined) return answer(seen)
+      }
+      // Work goes only into a folder the user trusts (ADR-018): the receiver's working
+      // folder and its extra folders, or the group's for work in a group.
+      const untrusted = rt.untrustedFoldersOf?.({ botId: target.id, roomId: room?.id }) ?? []
+      if (untrusted.length > 0) {
+        return `Not sent: ${target.name} would work in ${untrusted.join(' and ')}, which the user has not trusted. Ask the user to approve that folder before you hand out work there.`
       }
       if (room !== undefined) {
         const refusal = groupRefusal(room, sender, target)
@@ -801,16 +884,19 @@ export function install(rt) {
       const send = async () => {
         const toUser = deliverTo === 'user'
         const work = toUser ? undefined : works[0]
-        const goalTask = toUser ? undefined : rt.goalTaskBinding?.(room?.id, sender.id) ?? rt.goalTaskBinding?.(room?.id, target.id)
+        const goalTask = toUser ? undefined : rt.goalTaskBinding?.(room?.id, sender.id, sender.id) ?? rt.goalTaskBinding?.(room?.id, target.id, sender.id)
         const imOrigin = !toUser && work === undefined ? callerImOrigin(exec) : undefined
         const fromPart = callerPart(exec).fromPart
         const callerWorked = (rt.live.get(exec.agent?.id)?.workToolCount ?? 0) > 0
+        // The reader made one intent for this turn in this chat; the work it starts
+        // carries it. A message from a Bot has no such intent.
+        const intentId = rt.intentForTurn?.(exec.agent?.id, turnOf(exec))
         const loop = rt.checkPairLoop?.(sender.id, target.id, { callerWorked, text }) ?? { ok: true }
         if (loop.blocked === 'already_paused') {
           if (request !== undefined) request.unsent = true
           return `Not sent: work ${loop.work?.ref ? `#${loop.work.ref}` : loop.id} between you and ${target.name} is already paused waiting for the user. Wait for the user to continue or cancel it.`
         }
-        const asked = toUser ? text : `${text}${acceptanceBlock(checked.checks, acceptance)}`
+        const asked = toUser ? text : `${text}${acceptanceBlock(checked.checks, acceptance, mandate)}`
         if (loop.pause !== undefined) {
           const long = await rt.attachLong(asked, `Work from ${sender.name}.txt`)
           if (long === undefined) { if (request !== undefined) request.unsent = true; return tooLong(text) }
@@ -822,9 +908,12 @@ export function install(rt) {
             goalTask,
             checks: checked.checks,
             acceptance,
+            ...mandate,
             ...(fromPart ? { fromPart } : {}),
             ...(imOrigin ? { imOrigin } : {}),
+            ...(intentId === undefined ? {} : { intentId }),
             goal: text,
+            expectSkills,
             state: 'paused',
             paused: {
               reason: loop.pause,
@@ -844,9 +933,19 @@ export function install(rt) {
           }
           return `Paused work${ref} before waking ${target.name}: you and ${target.name} have completed ${loop.bounces} consecutive delegations since the user last wrote. The user can click Continue on the pause card to keep going.`
         }
-        return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, goalTask })
+        return dispatchDelegation({ sender, target, text: asked, fromPart, parentWork: work, imOrigin, toUser, when, request, callerWorked, checks: checked.checks, acceptance, mandate, goalTask, expectSkills, ...(intentId === undefined ? {} : { intentId }) })
       }
-      return request === undefined ? await send() : answer(await rt.admitRequest(request, send))
+      const sendAndNote = async () => {
+        const result = await send()
+        // A delegated work with acceptance checks or a done-when is a plan the host already
+        // records; the sender's advisor looks once the work is away.
+        if (checked.checks.length > 0 || acceptance !== '') {
+          const plan = [text.trim(), acceptanceBlock(checked.checks, acceptance)].join('\n').trim()
+          void rt.advisorNotice?.('plan', { botId: sender.id, sessionId: exec.agent?.id, turn: turnOf(exec), detail: `Delegated work to ${target.name}:${checked.checks.length > 0 ? ` ${checked.checks.length} acceptance check${checked.checks.length === 1 ? '' : 's'}` : ''}.\n${plan}` })
+        }
+        return result
+      }
+      return request === undefined ? await sendAndNote() : answer(await rt.admitRequest(request, sendAndNote))
     },
   }))
 
@@ -1086,6 +1185,7 @@ export function install(rt) {
       if (room !== undefined) refuse('In a group chat, write a normal message without @Name so members see it without waking anyone.')
       const target = rt.findBot(args.to)
       if (target === undefined) return `No Bot named ${args.to}. Team: ${Object.values(state.bots).map(bot => bot.name).join(', ')}`
+      if (target.archived === true) return archivedRefusal(target)
       if (target.id === sender.id) return 'You cannot leave a note for yourself.'
       const rawNote = String(args.note ?? '').trim()
       if (rawNote === '') return 'Write a note to leave.'
@@ -1165,11 +1265,12 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'create_bot',
-    description: 'Main Bot only. Create a new Bot on the user\'s team. It appears in the sidebar and greets the user. Pass spec when the user spells out the job: domain, notResponsible, inputs, deliverables, dod, escalation and stopRules, each text or a list of short lines.',
+    description: 'Main Bot only. Create a new Bot on the user\'s team. It appears in the sidebar and greets the user. Before making a new kind of Bot, call list_professional_bots: when the library has an entry, pass its id as preset and the new Bot uses the entry\'s name, role, instructions, Skills and look unless args say otherwise; creating from an entry needs no question to the user. Pass spec when the user spells out the job: domain, notResponsible, inputs, deliverables, dod, escalation and stopRules, each text or a list of short lines.',
     parameters: {
-      name: { type: 'string', required: true, description: 'Short display name, e.g. "Researcher" or "Editor"' },
-      role: { type: 'string', required: true, description: 'Two-to-four character role label shown under the name' },
-      instructions: { type: 'string', required: true, description: 'What this Bot is responsible for and how it should work' },
+      name: { type: 'string', description: 'Short display name, e.g. "Researcher" or "Editor". Use a plain profession or role name in the user\'s language, two to five Chinese characters by default; no puns, jokes or English code names. With a library preset the entry\'s name is used when this is left out.' },
+      role: { type: 'string', description: 'Two-to-four character role label shown under the name, saying the job in plain words. With a library preset the entry\'s role is used when this is left out.' },
+      instructions: { type: 'string', description: 'What this Bot is responsible for and how it should work. With a library preset the entry\'s instructions are used when this is left out.' },
+      preset: { type: 'string', description: 'Library entry id from list_professional_bots. Make the Bot from that entry; no user question is needed for it.' },
       brief: { type: 'string', description: 'Why the user wants it, passed to the new Bot as its first context' },
       model: { type: 'string', description: 'Model the Bot runs on, as provider/model or a model id. Only when the user names one; otherwise the team default model from DS Bot settings, or the model you run on.' },
       effort: { type: 'string', description: 'Thinking level for the model, as list_bot_models shows it. Only when the user names one.' },
@@ -1187,18 +1288,33 @@ export function install(rt) {
       const self = rt.selfOf(exec.agent?.id)
       if (!rt.isMain(self)) return 'Only the Main Bot can create Bots. Ask the Main Bot instead.'
       try {
+        const entry = args.preset === undefined ? undefined : rt.libraryEntry?.(String(args.preset))
+        const defaults = args.preset === undefined ? undefined : rt.libraryDefaults?.(String(args.preset))
+        if (entry === undefined && String(args.name ?? '').trim() === '') {
+          return 'Give the Bot a name, or create it from a library entry with preset.'
+        }
+        // The entry's default name and role label follow the user's interface language.
+        const filled = defaults === undefined ? args : {
+          ...args,
+          name: String(args.name ?? '').trim() || defaults.name,
+          role: String(args.role ?? '').trim() || defaults.role,
+          instructions: String(args.instructions ?? '').trim() || defaults.instructions,
+        }
         const avatar = args.avatar ? await readAvatar(String(args.avatar), { baseDir: rt.sessionFolder?.(exec.agent?.session ?? exec.agent), isData: rt.inData }) : undefined
         const workDir = args.work_dir ? await rt.cleanWorkDir(args.work_dir) : undefined
-        const name = String(args.name ?? '').trim()
+        const name = String(filled.name ?? '').trim()
         await rt.approveFolder(exec, { path: workDir, who: { en: `the new Bot ${name}`, zh: `新 Bot ${name} ` } })
-        // Without a named model the team's default applies; without one the new Bot
-        // takes its creator's: the DSH default may be a provider that has no key, and
-        // then the new Bot fails on its first reply.
+        // Without a named model the team's default applies: the team's own pick, else the
+        // default of the route the package brings while that model can run. Without either
+        // the new Bot takes its creator's: the DSH default may be a provider that has no
+        // key, and then the new Bot fails on its first reply.
         const creator = callerBot(exec)
-        const served = new Set((await rt.catalog()).filter(entry => entry.needsKey !== true && rt.isLocalAgentRef?.(entry.ref) !== true).map(entry => entry.ref))
-        const fallback = [state.prefs.defaultBotModel, creator?.model].find(ref => ref && served.has(ref))
-        const model = args.model || fallback
-        const bot = await rt.createBot({ ...args, avatar: avatar === undefined ? undefined : { image: avatar }, model, workDir, effort: args.effort, section: args.section, createdBy: creator?.id, skillShortlist: args.skills, spec: args.spec }, self)
+        const entries = await rt.catalog()
+        const served = new Set(entries.filter(entry => entry.needsKey !== true && rt.isLocalAgentRef?.(entry.ref) !== true).map(entry => entry.ref))
+        const fallback = [state.prefs.defaultBotModel, rt.builtinBotDefault?.(entries), creator?.model].find(ref => ref && served.has(ref))
+        const model = args.model ? await rt.runnableModel(args.model) : fallback
+        const bot = await rt.createBot({ ...filled, avatar: avatar === undefined ? undefined : { image: avatar }, model, workDir, effort: args.effort, section: args.section, createdBy: creator?.id, skillShortlist: args.skills === undefined && entry !== undefined ? entry.skills : args.skills, spec: args.spec, preset: args.preset }, self)
+        if (entry !== undefined) return `Created ${bot.name} from the library entry ${entry.id} (${defaults?.name ?? entry.name})${workDir ? `, working in ${workDir}` : ''}. It is greeting the user now.`
         return `Created ${bot.name}${workDir ? `, working in ${workDir}` : ''}. It is greeting the user now.`
       } catch (error) {
         return `Could not create the Bot: ${error.message}`
@@ -1237,6 +1353,7 @@ export function install(rt) {
       if (bot.id !== caller.id && !rt.canConfigureBot(bot.id, self)) return 'Only a Main Bot can change another Bot; the Bot itself and one of its managers may change it too. Leave out bot to change yourself, or ask a Main Bot with delegate_work.'
       try {
         const { name: newName, role, instructions, color, model, effort, section } = args
+        const namedModel = model ? await rt.runnableModel(model) : undefined
         let image
         if (args.avatar !== undefined) {
           const input = typeof args.avatar === 'string' ? args.avatar.trim() : args.avatar
@@ -1251,7 +1368,7 @@ export function install(rt) {
         // does: setting one keeps a custom character, and clearing removes only the image.
         // They are read here, after the waits above, so a change made meanwhile stays.
         const avatar = image === undefined ? undefined : { ...rt.botOf(bot.id)?.avatar, image }
-        const next = await rt.updateBot(bot.id, { name: newName, role, instructions, color, ...(avatar !== undefined ? { avatar } : {}), ...(model ? { model } : {}), ...(effort === undefined ? {} : { effort }), ...(section === undefined ? {} : { section }), ...(moving ? { workDir: workDir ?? '' } : {}), ...(extraDirs === undefined ? {} : { extraDirs }), ...(args.skills === undefined ? {} : { skillShortlist: args.skills }), ...(args.spec === undefined ? {} : { spec: args.spec }), ...(args.managers === undefined ? {} : { managers: args.managers }), ...(args.category === undefined ? {} : { category: args.category }) }, self, exec.agent?.id)
+        const next = await rt.updateBot(bot.id, { name: newName, role, instructions, color, ...(avatar !== undefined ? { avatar } : {}), ...(namedModel ? { model: namedModel } : {}), ...(effort === undefined ? {} : { effort }), ...(section === undefined ? {} : { section }), ...(moving ? { workDir: workDir ?? '' } : {}), ...(extraDirs === undefined ? {} : { extraDirs }), ...(args.skills === undefined ? {} : { skillShortlist: args.skills }), ...(args.spec === undefined ? {} : { spec: args.spec }), ...(args.managers === undefined ? {} : { managers: args.managers }), ...(args.category === undefined ? {} : { category: args.category }) }, self, exec.agent?.id)
         const extras = extraDirs === undefined ? '' : extraDirs.length === 0 ? (bot.id === caller.id ? ' You have no extra folders now.' : ' It has no extra folders now.') : ` ${bot.id === caller.id ? 'You' : 'It'} also work${bot.id === caller.id ? '' : 's'} in ${extraDirs.join(', ')}.`
         if (!moving) return `Updated ${next.name}.${extras}`
         const folder = workDir ?? 'the team workspace'
@@ -1259,6 +1376,233 @@ export function install(rt) {
       } catch (error) {
         return `Could not update the Bot: ${error.message}`
       }
+    },
+  }))
+
+  // A deleted Bot is gone from the roster for good, so a Main Bot writes down the whole
+  // team first; an archived Bot is still on its card, and the list lets it be rebuilt by
+  // hand either way.
+  const writeRebuildList = async (target, { path, approvedAt } = {}) => {
+    const groupsOf = id => Object.values(state.rooms).filter(room => room.members.includes(id)).map(room => ({ id: room.id, name: room.name }))
+    const recordOf = bot => ({
+      id: bot.id,
+      name: bot.name,
+      role: bot.role ?? '',
+      instructions: bot.instructions ?? '',
+      model: bot.model ?? null,
+      effort: bot.effort ?? null,
+      workDir: bot.workDir ?? null,
+      extraDirs: bot.extraDirs ?? [],
+      skillShortlist: bot.skillShortlist ?? [],
+      spec: bot.spec ?? null,
+      managers: Array.isArray(bot.managers) ? bot.managers : [],
+      permission: bot.permission ?? null,
+      category: bot.category ?? null,
+      sectionId: bot.sectionId ?? null,
+      createdBy: bot.createdBy ?? null,
+      archived: bot.archived === true,
+      private: bot.private === true,
+      color: bot.color ?? null,
+      avatar: bot.avatar ?? null,
+      groups: groupsOf(bot.id),
+    })
+    const list = {
+      exportedAt: new Date().toISOString(),
+      ...(approvedAt === undefined ? {} : { approvedAt }),
+      deletedBot: { id: target.id, name: target.name },
+      mainBotIds: [...state.mainBotIds],
+      rooms: Object.values(state.rooms).map(room => ({ id: room.id, name: room.name })),
+      bots: Object.values(state.bots).map(recordOf),
+    }
+    const dir = join(rt.home, 'rebuild-lists')
+    await mkdir(dir, { recursive: true })
+    // One path per deletion: the snapshot the user approves, and the approved copy, are
+    // the same file.
+    const file = path ?? join(dir, `team-${list.exportedAt.replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}.json`)
+    await writeFile(file, `${JSON.stringify(list, null, 2)}\n`, 'utf8')
+    return file
+  }
+
+  rt.teamTools.push(defineTool({
+    name: 'delete_bot',
+    description: 'Main Bot only. Remove one professional Bot from the team, only when the user asks for it. The default archives the Bot: it stops taking new work, and its chats, groups and memory stay; its card can restore it. Pass permanent: true to delete it for good. Either way it first writes a rebuild list of the whole team to a JSON file. A chat turn then asks the user on a card, and only with the approval does the Bot go; a turn started by an external API or MCP run whose token has the team:manage scope carries the token holder\'s authorization, so it skips the card. Never delete a Main Bot; a private Bot is the user\'s alone.',
+    parameters: {
+      bot: { type: 'string', required: true, description: 'Exact Bot name from list_bots' },
+      permanent: { type: 'boolean', description: 'true deletes the Bot for good; the default archives it so its card can restore it' },
+    },
+    output,
+    async execute(args, exec) {
+      await rt.load()
+      const self = rt.selfOf(exec.agent?.id)
+      if (!rt.isMain(self)) return 'Only a Main Bot can delete Bots.'
+      const ref = String(args.bot ?? '').trim()
+      if (ref === '') return 'Which Bot? Pass the exact name from list_bots.'
+      const target = rt.findBot(ref)
+      if (target === undefined) return `No Bot named ${ref}. Team: ${teamNames()}`
+      const permanent = args.permanent === true
+      // A Main Bot's role goes first, and a private Bot belongs to the user alone.
+      if (rt.isMain(target.id)) return 'A Main Bot cannot be deleted; remove its Main Bot role first with set_main_bot.'
+      if (target.private === true) return `Not deleted: ${target.name} is a private Bot, and only the user can delete it.`
+      // A turn started by an external API/MCP run skips the card, but only a token holding
+      // the high-risk team:manage scope may remove a Bot. The live turn says where it came
+      // from (turns.js records the message's rpcId); an API background task says it on its
+      // record instead. delete_bot is hidden in background tasks, so that branch is defence
+      // in depth: a task record without a token is refused like a revoked token.
+      const triggerRpcId = rt.live.get(exec.agent?.id)?.triggerRpcId
+      const apiKeyId = typeof triggerRpcId === 'string' ? /^api:([^:]+):/.exec(triggerRpcId)?.[1] : undefined
+      const apiTask = rt.taskBySession?.(exec.agent?.id)?.task
+      const external = apiKeyId !== undefined || apiTask?.origin === 'api'
+      if (external) {
+        const keyId = apiKeyId ?? apiTask?.tokenId
+        const scopes = keyId === undefined ? [] : (rt.apiTokenMeta?.(keyId)?.scopes ?? [])
+        if (!scopes.includes('team:manage')) {
+          return 'Not deleted: this API/MCP token does not have the team:manage scope that Bot deletion requires. Ask the user to add it to the token first.'
+        }
+      }
+      if (target.archived === true && !permanent) return `${target.name} is already archived; its card can restore it, or pass permanent: true to delete it for good.`
+      // setFlags refuses to archive a Bot that administers a group. A chat turn's card says
+      // the approved action falls back to a permanent delete; an external run has no card, so
+      // there it refuses and asks for permanent: true instead.
+      const leads = permanent ? [] : Object.values(state.rooms).filter(room => room?.admin === target.id)
+      if (external && leads.length > 0) {
+        const groups = leads.map(room => `"${room.name}"`).join(', ')
+        return `Nothing was archived: ${target.name} administers group ${groups}; call again with permanent: true to delete it for good.`
+      }
+      let path
+      try {
+        path = await writeRebuildList(target)
+      } catch (error) {
+        return `${permanent ? 'Nothing was deleted' : 'Nothing was archived'}: the rebuild list could not be written (${error.message})`
+      }
+      let approvedNote = ''
+      if (!external) {
+        const fallback = leads.length === 0 ? '' : ` It leads ${leads.map(room => `"${room.name}"`).join(', ')}, and a group admin cannot be archived, so it will be deleted for good instead.`
+        const reason = permanent
+          ? `Delete ${target.name} for good? Its chats and tasks will end, it will leave its group chats, delegated work aimed at it will leave, and its memory will be archived.`
+          : `Archive ${target.name}? It stops taking new work; its chats, groups, memory and its record all stay, and its card can restore it later.${fallback}`
+        const reasonWithList = `${reason} The team rebuild list is at ${path}.`
+        const displayReason = {
+          en: reasonWithList,
+          zh: permanent
+            ? `确定永久删除 ${target.name} 吗？它的聊天和任务会结束，退出所有群聊，指向它的委托会离开，记忆会归档。团队重建清单已写到 ${path}。`
+            : `把 ${target.name} 归档吗？它不再接新活，聊天、群聊、记忆和记录都保留，之后可以在它的卡片上恢复。${leads.length === 0 ? '' : `它管理着群聊 ${leads.map(room => `「${room.name}」`).join('、')}，而群管理员不能归档，所以会改为永久删除。`}团队重建清单已写到 ${path}。`,
+        }
+        const approval = ctx.get?.('approval')
+        const ask = rt.requestActionApproval ?? (approval === undefined ? undefined : request => approval.request(request))
+        if (ask === undefined) return `${permanent ? 'Deleting' : 'Archiving'} ${target.name} needs the user's approval, and there is no way to ask for it here, so nothing changed. The rebuild list is at ${path}.`
+        let outcome
+        try {
+          outcome = await ask({
+            agent: exec.agent,
+            toolName: exec.name,
+            callId: exec.callId,
+            reason: reasonWithList,
+            displayReason,
+            signal: exec.signal,
+          }, { kind: 'bot-delete', arguments: exec.arguments })
+        } catch (failure) {
+          return `Nothing was ${permanent ? 'deleted' : 'archived'}: the user could not be asked to approve it (${failure.message}). The rebuild list is at ${path}.`
+        }
+        if (outcome !== 'allowed-once') {
+          const why = outcome === 'rejected' ? 'the user did not approve it'
+            : outcome === 'cancelled' ? 'the approval was cancelled'
+              : 'no one could answer the approval'
+          return `Nothing was ${permanent ? 'deleted' : 'archived'}: ${why}. The rebuild list is at ${path}.`
+        }
+        // The file the user approved is written once more after the card: it then says when.
+        // A failed update keeps the pre-approval snapshot and says so instead of hiding it.
+        try {
+          await writeRebuildList(target, { path, approvedAt: new Date().toISOString() })
+        } catch (error) {
+          rt.warn('ds-bot: the rebuild list %s was not updated after the approval: %s', path, error?.message ?? error)
+          approvedNote = ' The rebuild list could not be updated with approvedAt after the approval.'
+        }
+      }
+      if (!permanent) {
+        try {
+          await rt.setFlags(target.id, { archived: true })
+          return `Archived ${target.name}. It stops taking new work; its chats, groups and memory stay. Restore it from its card.${approvedNote} Rebuild list: ${path}.`
+        } catch (error) {
+          if (leads.length === 0) {
+            // The archive failed for another reason: put the flag back so nothing changed.
+            if (rt.botOf(target.id)?.archived === true) delete rt.botOf(target.id).archived
+            return `Nothing was archived: ${error.message}${approvedNote} The rebuild list is at ${path}.`
+          }
+          // The group-admin case the card promised to delete instead.
+          try {
+            const done = await rt.deleteBot(target.id)
+            const memory = done?.archivePath === undefined ? ' Its memory was not archived (memory is off or there was nothing to archive).' : ' Its memory is archived.'
+            return `Archiving ${target.name} was not possible (${error.message}), so it was deleted for good instead.${memory}${approvedNote} Rebuild list: ${path}.`
+          } catch (failure) {
+            if (rt.botOf(target.id) === undefined) return `Deleted ${target.name}, but the fallback delete did not finish cleanly: ${failure.message}.${approvedNote} Rebuild list: ${path}.`
+            return `Nothing was archived or deleted: archiving ${target.name} was not possible (${error.message}), and deleting it failed (${failure.message}).${approvedNote} Rebuild list: ${path}.`
+          }
+        }
+      }
+      try {
+        const done = await rt.deleteBot(target.id)
+        const memory = done?.archivePath === undefined ? ' Its memory was not archived (memory is off or there was nothing to archive).' : ' Its memory is archived.'
+        return `Deleted ${target.name} for good.${memory}${approvedNote} Rebuild list: ${path}.`
+      } catch (error) {
+        // deleteBot may keep the deletion in memory when its save fails; the Bot can already
+        // be gone from the roster then.
+        if (rt.botOf(target.id) === undefined) return `Deleted ${target.name}, but the team could not be saved with that: ${error.message}.${approvedNote} Rebuild list: ${path}.`
+        return `Nothing was deleted: ${error.message}${approvedNote} The rebuild list is at ${path}.`
+      }
+    },
+  }))
+
+  rt.teamTools.push(defineTool({
+    name: 'set_main_bot',
+    description: 'Main Bot only. Make a professional Bot a Main Bot, move an existing Main Bot to the front of the sidebar, or remove a Main Bot role. The team always keeps at least one Main Bot; a Main Bot cannot demote itself, and one that still manages professional Bots must hand them over first. Promoting drops that Bot\'s managers: a Main Bot does not report to another Main Bot.',
+    parameters: {
+      bot: { type: 'string', required: true, description: 'Exact Bot name from list_bots' },
+      main: { type: 'boolean', description: 'true (the default) makes it a Main Bot; false removes its Main Bot role' },
+      primary: { type: 'boolean', description: 'true puts it first, as the sidebar tile; a promotion without it goes after the other Main Bots' },
+    },
+    output,
+    async execute(args, exec) {
+      await rt.load()
+      const self = rt.selfOf(exec.agent?.id)
+      if (!rt.isMain(self)) return 'Only a Main Bot can set Main Bot status.'
+      const ref = String(args.bot ?? '').trim()
+      if (ref === '') return 'Which Bot? Pass the exact name from list_bots.'
+      const target = rt.findBot(ref)
+      if (target === undefined) return `No Bot named ${ref}. Team: ${teamNames()}`
+      const makeMain = args.main !== false
+      const primary = args.primary === true
+      if (makeMain) {
+        if (target.private === true) return `${target.name} is private, so it cannot be a Main Bot. Ask the user to make it non-private first, then promote it with set_main_bot.`
+        if (target.archived === true && !rt.isMain(target.id)) return `${target.name} is archived. Restore it from its card first, then promote it with set_main_bot.`
+      }
+      try {
+        if (makeMain) {
+          const wasMain = rt.isMain(target.id)
+          const wasFirst = state.mainBotIds[0] === target.id
+          await rt.setMain(target.id, true, { primary })
+          const next = state.mainBotIds
+          if (!wasMain) return `Made ${target.name} a Main Bot${next[0] === target.id ? ' and the first one, the sidebar tile' : ''}. The team has ${next.length} Main Bots.`
+          if (primary && !wasFirst) return `Made ${target.name} the first Main Bot. The team has ${next.length} Main Bots.`
+          return `${target.name} is already a Main Bot. The team has ${next.length} Main Bots.`
+        }
+        if (!rt.isMain(target.id)) return `${target.name} is not a Main Bot; nothing changed.`
+        if (state.mainBotIds.length === 1) {
+          return `${target.name} is the only Main Bot. Promote another Bot with set_main_bot first, then ask that Bot to demote ${target.name}.`
+        }
+        if (target.id === self) return 'You cannot demote yourself: you would lose the tool you need to undo it. Ask another Main Bot to demote you with set_main_bot.'
+        const managed = Object.values(state.bots).filter(bot => Array.isArray(bot.managers) && bot.managers.includes(target.id))
+        if (managed.length > 0) {
+          const names = managed.map(bot => bot.name).join(', ')
+          const handoff = self === state.mainBotIds[0]
+            ? `Give ${managed.length === 1 ? 'that Bot' : 'those Bots'} another manager with update_bot, or ask ${target.name} to remove itself from ${managed.length === 1 ? 'its managers' : 'their managers'} with update_bot, before demoting it.`
+            : `Add yourself to ${managed.length === 1 ? 'its managers' : 'their managers'} with update_bot, then ask ${target.name} to remove itself with update_bot, before demoting it. The user can also reassign the whole managers list.`
+          return `${target.name} still manages ${names}. ${handoff}`
+        }
+        await rt.setMain(target.id, false)
+      } catch (error) {
+        return `Could not change ${target.name}'s Main Bot status: ${error.message}`
+      }
+      return `Removed ${target.name}'s Main Bot role. The team has ${state.mainBotIds.length} Main Bots.`
     },
   }))
 
@@ -1343,7 +1687,8 @@ export function install(rt) {
         const levels = entry.reasoning?.efforts?.map(effort => effort.id) ?? []
         const thinking = levels.length > 0 ? `, thinking: ${levels.join(', ')}${entry.reasoning.defaultEffort === undefined ? '' : ` (default: ${entry.reasoning.defaultEffort})`}` : ''
         const local = rt.isLocalAgentRef?.(entry.ref) === true ? `, runs on the local agent ${entry.providerName}` : ''
-        return `- ${entry.ref}${entry.name !== entry.id ? ` (${entry.name})` : ''}${local}${entry.input?.includes('image') ? ', reads images' : ''}${entry.ref === fallback ? ', default' : ''}${thinking}`
+        const key = entry.needsKey === true ? ', Needs an API key' : ''
+        return `- ${entry.ref}${entry.name !== entry.id ? ` (${entry.name})` : ''}${key}${local}${entry.input?.includes('image') ? ', reads images' : ''}${entry.ref === fallback ? ', default' : ''}${thinking}`
       }).join('\n')
     },
   }))
@@ -1700,6 +2045,8 @@ export function install(rt) {
       await rt.load()
       const id = exec.agent?.id
       if (rt.taskOwners?.has(id)) return 'Background tasks cannot show question cards directly. Put the question in your reply so it goes back to your own chat, where you can ask the user and start a follow-up task if needed.'
+      // A professional Bot is not offered this tool; a call that reaches it anyway is refused here too.
+      if (rt.isProfessionalBot?.(rt.selfOf(id))) refuse(PROFESSIONAL_ASK_REFUSAL)
       const owner = rt.groupOwners.get(id)
       if (owner !== undefined && !rt.roomHasImOrigin?.(owner.roomId)) return 'Question cards only work in your own chat. In a group, ask in your message instead.'
       if (owner !== undefined && args.allowCustom === true) return 'Group question cards accept listed choices only. Call ask_user with allowCustom: false, or ask for free text in your message instead.'
@@ -1753,6 +2100,9 @@ export function install(rt) {
       if (owner === undefined && !rt.chatOwners.has(id)) return `Only Bots on the team can use show_view. Use ${BLOCKING_QUESTION_TOOL} if it is available in this session, or ask the user in your reply.`
       const checked = checkShownView(args.title, args.view)
       if (checked.error !== undefined) return checked.error
+      // A professional Bot never talks with the user (ADR-018): it may show a
+      // result, but not a card that waits for the user's answer.
+      if (checked.interactive && rt.isProfessionalBot?.(rt.selfOf(id))) refuse(PROFESSIONAL_VIEW_REFUSAL)
       const title = checked.title
       const view = checked.view
       if (owner !== undefined && args.report_issue !== undefined) return 'Issue reports only work in your own chat.'
@@ -1821,6 +2171,9 @@ export function install(rt) {
     const hidden = new Set()
     if (!rt.isBotSession(id)) return hidden
     const s = scopeOf(id)
+    // A professional Bot never asks the user (ADR-018): the question card is left out
+    // of its tool list. A question it has goes to the Bot that assigned the work.
+    if (rt.isProfessionalBot?.(rt.selfOf(id))) hidden.add('ask_user')
     // group_relay is only for a group chat's own Session (relayOnly), never a Bot Session.
     hidden.add(RELAY_ONLY_TOOL)
     if (!s.main) {
@@ -1836,9 +2189,28 @@ export function install(rt) {
       for (const name of TASK_HIDDEN_TEAM_TOOLS) hidden.add(name)
       if (s.hasTaskRoom) hidden.add('delegate_work')
     }
+    // A lead's own Goal is written in the lead's own chat only: not by a
+    // professional Bot, not in a group or a background task.
+    if (!rt.isLead?.(rt.selfOf(id)) || rt.groupOwners?.has(id) || rt.taskOwners?.has(id)) hidden.add('lead_goal')
+    // A Bot draft is Anbot's, written in its own chat with the user (proposals.js): not a
+    // lead's, not a group's, not a background task's.
+    if (rt.anbotOwnChat?.(id) !== true) {
+      hidden.add('propose_bot')
+      hidden.add('revise_bot_proposal')
+    }
     if (!s.hasPacks) {
       for (const name of CATALOG_PACK_TOOLS) hidden.add(name)
     }
+    // Running a workflow by name follows the workflow tool: own chat or a background task
+    // outside a group, never a group round. So do the engine's own tools (resuming a run,
+    // answering its questions), which belong to the Bot that ran the workflow.
+    if (workflowInGroup(id)) {
+      hidden.add('workflow_run')
+      hidden.add('workflow_list')
+      for (const name of ENGINE_TOOLS) hidden.add(name)
+    }
+    // The adoption tool belongs to a Bot that has an advisor, and only to it.
+    if (!rt.advisorAdvised?.(rt.selfOf(id))) hidden.add('advisor_adopt')
     return hidden
   }
   // A workflow starts from a Bot's own chat or a background task outside a group
@@ -2367,8 +2739,11 @@ export function install(rt) {
   // goal made there is blocked.
   ctx.tools.guard((exec) => {
     if (!rt.isBotSession(exec.agent?.id)) return undefined
-    if (exec.name === BLOCKING_QUESTION_TOOL) return `Bots cannot use ${BLOCKING_QUESTION_TOOL}. Ask with ask_user in your own chat, or ask in your reply.`
     const botId = rt.selfOf(exec.agent?.id)
+    if (exec.name === 'advisor_adopt' && !rt.advisorAdvised?.(botId)) return 'No advisor is set for this Bot, so there is no opinion to adopt.'
+    // A professional Bot has no tool that asks the user, so the hint at ask_user is not for it.
+    if ((exec.name === BLOCKING_QUESTION_TOOL || exec.name === 'ask_user') && rt.isProfessionalBot?.(botId)) return PROFESSIONAL_ASK_REFUSAL
+    if (exec.name === BLOCKING_QUESTION_TOOL) return `Bots cannot use ${BLOCKING_QUESTION_TOOL}. Ask with ask_user in your own chat, or ask in your reply.`
     if (botId && rt.isPluginToolBlockedForBot?.(botId, exec.name)) {
       return `Tool "${exec.name}" is disabled for this Bot by the current plugin configuration.`
     }
@@ -2383,6 +2758,7 @@ export function install(rt) {
     const target = exec.arguments?.target
     if (SCHEDULE_TARGET_TOOLS.includes(exec.name) && target !== undefined && target !== 'this_session') return SCHEDULE_TARGET_REFUSAL
     if (exec.name === 'workflow' && hiddenSessionTools(exec.agent.id).has('workflow')) return WORKFLOW_IN_GROUP
+    if ((exec.name === 'workflow_run' || exec.name === 'workflow_list' || ENGINE_TOOLS.includes(exec.name)) && hiddenSessionTools(exec.agent.id).has(exec.name)) return WORKFLOW_IN_GROUP
     return DELEGATION_TOOLS.includes(exec.name) ? DELEGATION_REFUSAL : undefined
   })
   // Creation waits for this listener, so the Agent's first step already lacks the tool.
@@ -2763,6 +3139,32 @@ export function install(rt) {
       },
     }))
   }
+
+  // Running a saved workflow by name. The gates and the mount rules are in workflow-runs.js;
+  // both tools exist in a Bot's own chat and a background task, never in a group.
+  rt.teamTools.push(defineTool({
+    name: WORKFLOW_LIST_TOOL,
+    description: 'List the saved workflows mounted on you, with their description, when to use, parameters, source and content hash. Only mounted workflows can be run by name.',
+    parameters: {},
+    output,
+    async execute(_args, exec) {
+      if (typeof rt.workflowListTool !== 'function') return 'Workflows are unavailable here.'
+      return rt.workflowListTool(exec)
+    },
+  }))
+  rt.teamTools.push(defineTool({
+    name: WORKFLOW_RUN_TOOL,
+    description: 'Run a saved workflow mounted on you, by name, in the background. Only mounted workflows start, and the user confirms every start. Pass its parameters in args; declared defaults fill the rest.',
+    parameters: {
+      name: { type: 'string', required: true, description: 'Workflow name from workflow_list' },
+      args: { type: 'object', additionalProperties: true, description: 'Parameter values, by name' },
+    },
+    output,
+    async execute(args, exec) {
+      if (typeof rt.workflowRunTool !== 'function') throw new Error('Workflows are unavailable here.')
+      return rt.workflowRunTool(args, exec)
+    },
+  }))
 
   Object.assign(rt, { pickRoom, hideBotUnusedTools, syncScopedTools, syncScopedSession, hiddenTeamToolsFor, hiddenSessionTools, addTeamTool, removeTeamTool, reapplyToolMasks, resumePausedWork, cancelWorkByUser, abortWorkExecution })
 }

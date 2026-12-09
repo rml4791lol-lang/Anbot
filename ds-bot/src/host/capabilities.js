@@ -3,6 +3,8 @@ import { encodeUrlComponent } from './secrets.js'
 import { own } from './store.js'
 import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from './skill-catalog.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_PURPOSE_MAX, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
+import { LEAD_SKILL } from './lead-skills.js'
+import { OVERVIEW_SKILL } from './overview-skills.js'
 import { activeTasksOf } from './threads.js'
 
 const MCP_CLIENT = '@deepseek-ai/dsh-mcp-client'
@@ -257,6 +259,25 @@ export function install(rt) {
   rt.newBotSkillCatalogView = () => newBotCatalog
   rt.skillCatalogSignature = () => JSON.stringify([catalogSignature(catalogCache), catalogSignature(newBotCatalog)])
   rt.refreshSkillCatalog = refreshSkillCatalog
+  // The skill names a live Bot Session's own catalog lets its model load, and whether
+  // every provider finished reading. The skill ledger records them as what a turn was
+  // offered, so an unscoped profile catalog is never used in their place. Only an Agent
+  // already tracked here is read: nothing is resolved for the Session.
+  rt.sessionSkillCatalog = async (sessionId) => {
+    const agent = typeof sessionId === 'string' ? agents.get(sessionId)?.deref() : undefined
+    if (agent === undefined) return undefined
+    const service = scopedSkillService(agent) ?? hostSkillService()
+    if (typeof service?.snapshot !== 'function') return undefined
+    const cwd = rt.sessionFolder?.(agent.session, { observedOnly: true }) ?? skillCwd({ agent })
+    const snapshot = await service.snapshot({ cwd, scope: agent })
+    if (!Array.isArray(snapshot?.skills)) return undefined
+    return {
+      complete: snapshot.complete === true,
+      names: [...new Set(snapshot.skills
+        .filter(skill => skill?.invocation?.modelInvocable !== false && typeof skill?.name === 'string' && skill.name !== '')
+        .map(skill => skill.name))],
+    }
+  }
   // Plugin-provided skills (ppt-studio, graphlint, office-docx, …) are registered
   // in the Agent's own scope by the preset's plugins and never reach the host
   // registry. Masking already runs at that layer, so validation has to see the
@@ -329,8 +350,15 @@ export function install(rt) {
     if (!agent?.ctx) return
     const current = skillMasks.get(agent)
     const hide = new Map()
+    const isLead = bot !== undefined && rt.isLead?.(bot.id) === true
     if (Array.isArray(bot?.skillShortlist)) {
       const chosen = new Set(bot.skillShortlist.map(skill => skill.name))
+      // The provider only answers for a lead's scope; this keeps the skill out of a
+      // lead's own shortlist mask when a stored list predates the lead role.
+      if (isLead) chosen.add(LEAD_SKILL)
+      // The overview is the one read-only skill every tier may load; it never takes
+      // a shortlist slot, so the mask must not hide it either.
+      chosen.add(OVERVIEW_SKILL)
       const profile = catalogEntries(
         await listProfileSkills({ agent, botId: bot.id, cwd: skillCwd({ agent, botId: bot.id }), strict: true }),
         [],

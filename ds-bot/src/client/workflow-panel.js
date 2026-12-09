@@ -7,7 +7,7 @@ import { SPRING_LIST, SPRING_SHAPE, reducedMotion, spring } from './motion.js'
 import { useEscape } from './overlay-hooks.js'
 import { elapsedLabel } from './text.js'
 import { trapDialogFocus } from './team-activity.js'
-import { RunActions, StopButton, fmtCount, memberLook, memberNote, phaseLabel, reasonLabel, runLabel, runTone, useRun } from './workflow-run.js'
+import { BudgetBar, BudgetQuestion, RunActions, StopButton, argText, fmtCount, hashPrefix, memberLook, memberNote, phaseLabel, readBudget, reasonLabel, resumeNote, runLabel, runTone, sourceLabel, useRun, waitNote } from './workflow-run.js'
 
 // The larger surfaces of a workflow run, all reading the same run: the right panel
 // (L2), the monitor view (L3) and the run detail (L3b). The chat card says what is
@@ -28,7 +28,7 @@ const nextFrame = (task) => (typeof requestAnimationFrame === 'function' ? reque
 // Every action that changes the run makes the surface read it again, once the action has
 // done its work rather than while it is on its way.
 const rereadAfter = (actions, bump) => Object.fromEntries(Object.entries(actions)
-  .map(([name, action]) => [name, typeof action === 'function' && /^(stopWorkflow|dismissWorkflow|workflowAgain|workflowSave|workflowRunDefinition)$/.test(name)
+  .map(([name, action]) => [name, typeof action === 'function' && /^(stopWorkflow|continueWorkflow|dismissWorkflow|workflowAgain|workflowResume|workflowSave|workflowRunDefinition)$/.test(name)
     ? async (...args) => { try { return await action(...args) } finally { bump() } } : action]))
 const slugPreview = (name) => String(name ?? '').trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 64)
 // Saved workflows changed on disk, one saved or one removed: every list of them, and the
@@ -45,23 +45,31 @@ const runFacts = (run) => {
 const sect = (title, ...body) => h('section', { className: 'bt-rp-sect' }, h('h3', { className: 'bt-rp-sub' }, title), ...body)
 
 // What the run amounts to, at the top of every surface.
-function RunHead({ run, controls, tools }) {
+function RunHead({ run, controls, tools, actions }) {
   const files = run.artifacts?.length ?? 0
+  const asking = run.status === 'running' && run.asking !== undefined
   return h('div', { className: 'bt-rp-head' },
     h('div', { className: 'bt-rp-row' },
-      h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run.status) }), runLabel(run)),
+      h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run) }), runLabel(run)),
       run.ms > 0 ? h('span', { className: 'bt-rp-time' }, elapsedLabel(run.ms)) : null),
     h('h2', { className: 'bt-rp-title', title: run.name }, run.name || t('Workflow')),
     run.description ? h('p', { className: 'bt-rp-desc' }, run.description) : null,
+    resumeNote(run) !== '' ? h('p', { className: 'bt-rp-resume' }, resumeNote(run)) : null,
     h('p', { className: 'bt-rp-meta' }, [runFacts(run), files > 0 ? t('{count} files', { count: files }) : ''].filter(Boolean).join(' · ')),
+    h(BudgetBar, { run }),
+    asking ? h(BudgetQuestion, { run, actions, className: 'bt-rp-ask' }) : null,
     controls || tools ? h('div', { className: 'bt-rp-actions' }, controls, tools ? h('span', { className: 'bt-rp-tools' }, tools) : null) : null)
 }
 
 // How the run stands, in a sentence, where a sentence says more than a count.
 function RunOutcome({ run }) {
   if (run.status === 'running') {
+    const wait = waitNote(run)
     const lines = (run.log ?? []).map(line => line.text).filter(Boolean).slice(-3)
-    return lines.length === 0 ? null : sect(t('Progress'), ...lines.map((line, index) => h('p', { key: index, className: 'bt-rp-text' }, line)))
+    if (wait === '' && lines.length === 0) return null
+    return h(Fragment, null,
+      wait === '' ? null : sect(t('Waiting'), h('p', { className: 'bt-rp-text' }, wait)),
+      lines.length === 0 ? null : sect(t('Progress'), ...lines.map((line, index) => h('p', { key: index, className: 'bt-rp-text' }, line))))
   }
   if (run.status === 'completed') return sect(t('Result'), h('p', { className: 'bt-rp-text' }, t('The run finished. Its result went back to the conversation.')))
   if (run.status === 'failed') {
@@ -70,8 +78,32 @@ function RunOutcome({ run }) {
       failed.length > 0 ? `${t('{count} subagents failed', { count: failed.length })}: ${failed.join(', ')}` : t('The run stopped with an error.')))
   }
   const brokeOff = (run.phases ?? []).find(phase => phase.state === 'interrupted')
+  const continued = typeof run.resumedTo === 'string' && run.resumedTo !== ''
   return sect(t('Where it broke off'), h('p', { className: 'bt-rp-text' },
-    [brokeOff ? t('Interrupted in “{title}”', { title: brokeOff.title }) : '', reasonLabel(run)].filter(Boolean).join(' · ')))
+    [continued ? t('Continued as a new run') : '', brokeOff ? t('Interrupted in “{title}”', { title: brokeOff.title }) : '', reasonLabel(run)].filter(Boolean).join(' · ')))
+}
+
+// The questions a subagents asked its Bot, and the holes the script waits at, with how
+// each ended (#69). A run's card says what waits; this says the whole exchange.
+const ASK_WORD = { waiting: 'Waiting', answered: 'Answered', timeout: 'No answer', cancelled: 'Cancelled', filled: 'Filled' }
+const askWord = state => t(ASK_WORD[state] ?? 'Unknown status')
+function RunAsks({ run }) {
+  const holes = run.holes ?? []
+  const questions = run.questions ?? []
+  if (holes.length === 0 && questions.length === 0) return null
+  return sect(t('Questions and holes'),
+    holes.map(hole => h('div', { key: `h:${hole.name}`, className: 'bt-rp-ask', 'data-s': hole.state },
+      h('div', { className: 'bt-rp-ask-h' },
+        h('span', { className: 'bt-rp-ask-k' }, t('Hole “{name}”', { name: hole.name })),
+        h('span', { className: 'bt-rp-ask-s' }, askWord(hole.state))),
+      hole.prompt ? h('p', { className: 'bt-rp-text' }, hole.prompt) : null)),
+    questions.map(question => h('div', { key: `q:${question.questionId}`, className: 'bt-rp-ask', 'data-s': question.state },
+      h('div', { className: 'bt-rp-ask-h' },
+        h('span', { className: 'bt-rp-ask-k' }, question.label || t('Subagent')),
+        h('span', { className: 'bt-rp-ask-s' }, askWord(question.state))),
+      h('p', { className: 'bt-rp-text' }, question.question),
+      question.evidence ? h('p', { className: 'bt-rp-text bt-rp-quiet' }, question.evidence) : null,
+      question.answer ? h('p', { className: 'bt-rp-text bt-rp-answer' }, question.answer) : null)))
 }
 
 const URGENCY = { failed: 0, running: 1, interrupted: 2 }
@@ -121,54 +153,80 @@ function RunFiles({ run }) {
     h('span', { className: 'bt-rp-file-main' }, h('span', { className: 'bt-rp-file-name' }, fileLabel(path)), h('span', { className: 'bt-rp-file-path' }, path)))))
 }
 
+// A definition with a required parameter that has no default cannot start without input,
+// and this panel has no fields: its row leaves the start to the Bot.
+const takesArguments = def => Object.entries(def?.params ?? {})
+  .some(([, spec]) => spec?.required === true && !Object.hasOwn(spec ?? {}, 'default'))
+
 // Saved workflows on disk, runnable again for this Bot or removable with one confirm.
 function SavedWorkflows({ botId, actions }) {
   const [list, setList] = useState([])
   const [armed, setArmed] = useState(null)
+  const keyOf = def => `${def.source}:${def.preset ?? ''}:${def.id}`
   useEffect(() => {
     let active = true
-    const read = () => void call('workflow-definitions').then((items) => {
+    // The project scope is this Bot's working folder, so the list is read for this Bot.
+    const read = () => void call('workflow-definitions', { botId }).then((items) => {
       if (active && Array.isArray(items)) setList(items)
     }).catch(() => {})
     read()
     definitionReaders.add(read)
     return () => { active = false; definitionReaders.delete(read) }
-  }, [])
+  }, [botId])
   useEffect(() => {
     if (armed === null) return undefined
     const timer = setTimeout(() => setArmed(null), 3000)
     return () => clearTimeout(timer)
   }, [armed])
   if (list.length === 0) return null
-  const remove = async (id) => {
+  // Two scopes can hold the same id; the source names the file to remove.
+  const remove = async (def) => {
     try {
-      await call('workflow-definition-remove', { id })
+      await call('workflow-definition-remove', { id: def.id, botId, source: def.source, ...(def.preset === undefined ? {} : { preset: def.preset }) })
       definitionsChanged()
       setArmed(null)
     } catch { setArmed(null) }
   }
-  return sect(t('Saved workflows'), h('div', { className: 'bt-rp-saved' }, list.map(def => h('div', { key: def.id, className: 'bt-rp-saved-row' },
-    h('div', { className: 'bt-rp-saved-main' },
-      h('span', { className: 'bt-rp-saved-name', title: `${def.id}.wf.js` }, def.name),
-      def.description ? h('span', { className: 'bt-rp-saved-desc' }, def.description) : null,
-      def.phases?.length > 0 ? h('span', { className: 'bt-rp-saved-meta' }, t('{count} phases', { count: def.phases.length })) : null),
-    h('div', { className: 'bt-rp-saved-acts' },
-      actions.workflowRunDefinition === undefined ? null : h('button', {
-        type: 'button', className: 'bt-soft bt-soft-sm',
-        onClick: () => void actions.workflowRunDefinition(def.id, botId),
-      }, t('Run')),
-      h('button', {
-        type: 'button', className: 'bt-soft bt-soft-sm bt-run-danger', 'data-armed': armed === def.id || undefined,
-        onClick: () => { if (armed !== def.id) { setArmed(def.id); return } void remove(def.id) },
-      }, armed === def.id ? t('Confirm delete') : t('Delete')))))))
+  return sect(t('Saved workflows'), h('div', { className: 'bt-rp-saved' }, list.map((def) => {
+    const key = keyOf(def)
+    return h('div', { key, className: 'bt-rp-saved-row' },
+      h('div', { className: 'bt-rp-saved-main' },
+        h('span', { className: 'bt-rp-saved-name', title: `${def.id}.wf.js` }, def.name),
+        def.description ? h('span', { className: 'bt-rp-saved-desc' }, def.description) : null,
+        h('span', { className: 'bt-rp-saved-meta' }, sourceLabel(def.source), ' · ', h('span', { className: 'bt-rp-saved-hash' }, hashPrefix(def.hash))),
+        def.phases?.length > 0 ? h('span', { className: 'bt-rp-saved-meta' }, t('{count} phases', { count: def.phases.length })) : null),
+      h('div', { className: 'bt-rp-saved-acts' },
+        actions.workflowRunDefinition === undefined ? null : takesArguments(def)
+          ? h('span', { className: 'bt-rp-saved-hint' }, t('Needs arguments; ask the Bot to run it.'))
+          : h('button', {
+            type: 'button', className: 'bt-soft bt-soft-sm',
+            onClick: () => void actions.workflowRunDefinition(def.id, botId, def.source, def.preset),
+          }, t('Run')),
+        // A product recipe is read-only: the host refuses to remove it, so no button.
+        def.source === 'product' ? null : h('button', {
+          type: 'button', className: 'bt-soft bt-soft-sm bt-run-danger', 'data-armed': armed === key || undefined,
+          onClick: () => { if (armed !== key) { setArmed(key); return } void remove(def) },
+        }, armed === key ? t('Confirm delete') : t('Delete'))))
+  })))
 }
 
 // What the script declared about itself, and the script itself, read-only.
 function RunDefinition({ run, bot, actions }) {
   const [copied, setCopied] = useState(false)
   const phases = (run.phases ?? []).map(phase => phase.title)
-  const source = run.definitionId ? `${t('Saved workflow')} (${run.definitionId}.wf.js)` : t('This run')
-  const facts = [[t('Name'), run.name || t('Workflow')], [t('Phases'), phases.length > 0 ? phases.join(' → ') : t('No phases were declared')], [t('Source'), source]]
+  // A run started by name knows its definition's scope and content hash; one saved from
+  // a run knows its id; anything else is the run's own script.
+  const source = run.definitionSource !== undefined
+    ? [sourceLabel(run.definitionSource), run.definitionHash === undefined ? '' : hashPrefix(run.definitionHash)].filter(Boolean).join(' · ')
+    : run.definitionId ? `${t('Saved workflow')} (${run.definitionId}.wf.js)` : t('This run')
+  const args = run.args !== null && typeof run.args === 'object' && !Array.isArray(run.args)
+    ? Object.entries(run.args).map(([name, value]) => `${name}: ${argText(value)}`).join(', ')
+    : undefined
+  const budget = typeof run.budget === 'number' ? t('{count} tokens', { count: fmtCount(run.budget) }) : undefined
+  const facts = [[t('Name'), run.name || t('Workflow')], [t('Phases'), phases.length > 0 ? phases.join(' → ') : t('No phases were declared')],
+    ...(budget === undefined ? [] : [[t('Budget'), budget]]),
+    [t('Source'), source],
+    ...(args === undefined ? [] : [[t('Parameters'), args]])]
   const copy = async () => { setCopied(await copyText(run.script ?? '')); setTimeout(() => setCopied(false), 1500) }
   return h('div', { className: 'bt-rp-def' },
     facts.map(([name, value]) => h('dl', { key: name, className: 'bt-rp-kv' }, h('dt', null, name), h('dd', { title: value }, value))),
@@ -208,7 +266,7 @@ export function RunPanelView({ runId, sessionId, bot, actions = {} }) {
         onClick: () => actions.openRunMonitor(run.id, run.sessionId ?? sessionId),
       }, h(MonitorIcon))),
     h('div', { className: 'bt-rp-body' },
-      h(RunHead, { run, controls: running ? h(StopButton, { run, actions: own }) : h(RunActions, { run, actions: own }) }),
+      h(RunHead, { run, actions: own, controls: running ? h(StopButton, { run, actions: own }) : h(RunActions, { run, actions: own }) }),
       tab === 'run' ? h(Fragment, null, sect(t('Phases'), h(PhaseTimeline, { run, bot })), h(RunOutcome, { run })) : null,
       tab === 'files' ? sect(t('Artifacts'), h(RunFiles, { run })) : null,
       tab === 'definition' ? h(RunDefinition, { run, bot, actions: own }) : null))
@@ -247,10 +305,12 @@ function RunMonitor({ run, bot, runs, actions }) {
     h('div', { className: 'bt-rm-head' },
       h('div', { className: 'bt-rm-title' },
         h('div', { className: 'bt-rp-row' },
-          h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run.status) }), runLabel(run)),
+          h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run) }), runLabel(run)),
           run.ms > 0 ? h('span', { className: 'bt-rp-time' }, elapsedLabel(run.ms)) : null),
         h('h2', { className: 'bt-rp-title' }, run.name || t('Workflow')),
-        h('p', { className: 'bt-rp-meta' }, [runFacts(run), files > 0 ? t('{count} files', { count: files }) : ''].filter(Boolean).join(' · '))),
+        h('p', { className: 'bt-rp-meta' }, [runFacts(run), files > 0 ? t('{count} files', { count: files }) : ''].filter(Boolean).join(' · ')),
+        h(BudgetBar, { run }),
+        run.status === 'running' && run.asking !== undefined ? h(BudgetQuestion, { run, actions, className: 'bt-rp-ask' }) : null),
       h('div', { className: 'bt-rm-acts' },
         run.status === 'running' && actions.stopWorkflow !== undefined ? h(StopButton, { run, actions }) : null,
         actions.openRunDetail === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.openRunDetail(run.id, run.sessionId) }, h(ExpandIcon), t('Run detail')),
@@ -261,9 +321,10 @@ function RunMonitor({ run, bot, runs, actions }) {
         return h('button', {
           key: item.id, type: 'button', className: 'bt-rm-run', 'aria-pressed': item.id === run.id,
           onClick: () => { if (item.id !== run.id) actions.openRunMonitor?.(item.id, item.sessionId) },
-        }, h(Dot, { tone: runTone(item.status) }), h('span', null, item.name), progress ? h('span', { className: 'bt-rm-run-p' }, progress) : null)
+        }, h(Dot, { tone: runTone(item) }), h('span', null, item.name), progress ? h('span', { className: 'bt-rm-run-p' }, progress) : null)
       })) : null,
     h('div', { className: 'bt-rm-cols' }, h(PhaseColumns, { run, bot })),
+    h(RunAsks, { run }),
     h('div', { className: 'bt-rm-foot' },
       h('div', { className: 'bt-swim-arts' }, h(ArtifactChips, { run })),
       h('div', { className: 'bt-rm-foot-acts' }, run.status === 'running' ? null : h(RunActions, { run, actions }))))
@@ -286,8 +347,11 @@ function RunDetail({ run, bot, actions }) {
     [run.tokens === undefined ? '—' : fmtCount(run.tokens), t('Tokens')], [run.artifacts?.length ?? 0, t('Artifacts')]]
   return h(Fragment, null,
     h('div', { className: 'bt-rd-bar' },
-      h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run.status) }), runLabel(run)),
-      h('div', { className: 'bt-rd-id' }, h('div', { className: 'bt-rd-title', title: run.name }, run.name || t('Workflow')), h('div', { className: 'bt-rd-meta' }, runFacts(run))),
+      h('span', { className: 'bt-rp-status' }, h(Dot, { tone: runTone(run) }), runLabel(run)),
+      h('div', { className: 'bt-rd-id' },
+        h('div', { className: 'bt-rd-title', title: run.name }, run.name || t('Workflow')),
+        resumeNote(run) !== '' ? h('div', { className: 'bt-rp-resume' }, resumeNote(run)) : null,
+        h('div', { className: 'bt-rd-meta' }, runFacts(run))),
       h('div', { className: 'bt-rd-bar-acts' },
         phases.length === 0 ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => setOpen(all ? new Set() : new Set(phases.map((_, index) => index))) }, all ? t('Collapse all') : t('Expand all')),
         h('button', { type: 'button', className: 'bt-icon-btn', 'aria-label': t('Close'), title: t('Close'), onClick: () => actions.closeRunSurface?.() }, h(CloseIcon)))),
@@ -303,6 +367,7 @@ function RunDetail({ run, bot, actions }) {
           h('div', { className: 'bt-rd-stats' }, stats.map(([value, label]) => h('div', { key: label, className: 'bt-rd-stat' }, h('b', null, value), h('span', null, label)))),
           h('div', { className: 'bt-rd-hist', role: 'img', 'aria-label': t('Subagents per phase') },
             phases.map((phase, index) => h('i', { key: index, 'data-s': phase.state, style: { height: `${4 + Math.round(phase.members.length / largest * 28)}px` }, title: `${phase.title} · ${phase.members.length}` })))),
+          h('div', { className: 'bt-rd-budget' }, h(BudgetBar, { run })),
         h('div', { className: 'bt-rd-cards' }, phases.length === 0 ? h('div', { className: 'bt-rd-none' }, t('No phase yet')) : null,
           phases.map((phase, index) => {
             const isOpen = open.has(index)
@@ -326,7 +391,7 @@ function RunDetail({ run, bot, actions }) {
                     h('span', { className: 'bt-rd-cell-main' }, h('span', { className: 'bt-rd-cell-name', title: member.label }, member.label || t('Subagent')), h('span', { className: 'bt-rd-cell-role' }, phase.detail ?? phase.title)),
                     h('span', { className: 'bt-rd-cell-state', 'data-tone': member.state === 'failed' ? 'bad' : undefined }, memberNote(member)))))))
           })),
-        h('div', { className: 'bt-rd-outcome' }, h(RunOutcome, { run })))),
+        h('div', { className: 'bt-rd-outcome' }, h(RunAsks, { run }), h(RunOutcome, { run })))),
     h('div', { className: 'bt-rd-foot' },
       h('div', { className: 'bt-swim-arts' }, h(ArtifactChips, { run })),
       h('div', { className: 'bt-rm-foot-acts' }, run.status === 'running' ? h(StopButton, { run, actions }) : h(RunActions, { run, actions }))))
@@ -364,6 +429,7 @@ export function RunSaveDialog({ target, leaving = false, actions = {} }) {
   const run = useRun(target.runId, target.sessionId)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [budget, setBudget] = useState('')
   const [overwrite, setOverwrite] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -372,6 +438,7 @@ export function RunSaveDialog({ target, leaving = false, actions = {} }) {
     seeded.current = run.id
     setName(run.name ?? '')
     setDescription(run.description ?? '')
+    setBudget(typeof run.budget === 'number' ? String(run.budget) : '')
     setOverwrite(false)
     setError('')
   }, [run])
@@ -385,12 +452,18 @@ export function RunSaveDialog({ target, leaving = false, actions = {} }) {
       if (slug === '') setError(t('Give the workflow a name'))
       return
     }
+    // Empty is no limit at all; anything else must read as a whole count before it is sent.
+    const ceiling = readBudget(budget)
+    if (ceiling === null) {
+      setError(t('A workflow budget is a whole number of tokens above zero'))
+      return
+    }
     setSaving(true)
     setError('')
     try {
       const result = await call('workflow-run-save', {
         runId: target.runId, sessionId: target.sessionId,
-        name: name.trim(), description: description.trim(), overwrite,
+        name: name.trim(), description: description.trim(), budget: ceiling ?? null, overwrite,
       })
       if (result?.saved === true) {
         definitionsChanged()
@@ -434,6 +507,15 @@ export function RunSaveDialog({ target, leaving = false, actions = {} }) {
               onChange: (event) => { setDescription(event.target.value); setError('') },
             })),
           phases.length > 0 ? h('div', { className: 'bt-rs-phases' }, phases.join(' → ')) : null,
+          h('label', { className: 'bt-rs-field' },
+            h('span', { className: 'bt-rs-label' }, t('Budget')),
+            h('div', { className: 'bt-wf-budget' },
+              h('input', {
+                type: 'text', inputMode: 'numeric', className: 'bt-rs-input', value: budget, 'aria-label': t('Budget'),
+                onChange: (event) => { setBudget(event.target.value); setError('') },
+              }),
+              h('span', { className: 'bt-wf-unit' }, t('Token'))),
+            h('span', { className: 'bt-rs-hint bt-rs-note' }, t('Leave empty for no limit.'))),
           run.script === undefined ? h('p', { className: 'bt-rs-err' }, t('The script is no longer available')) : null,
           error ? h('p', { className: 'bt-rs-err', role: 'alert' }, error) : null,
           h('div', { className: 'bt-rs-foot' },
@@ -460,12 +542,25 @@ export const RUN_PANEL_CSS = `
 .bt-rp-desc{margin:0;font-size:12px;line-height:18px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .bt-rp-meta{margin:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 .bt-rp-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* Right panel, monitor and run detail show the budget question in their head too. */
+.bt-rp-ask{margin-top:10px;padding:10px 0 0;border-top:.5px solid var(--bt-line)}
+.bt-rp-ask .bt-run-ask-acts{margin-top:8px}
 .bt-rp-tools{display:inline-flex;align-items:center;gap:2px;margin-left:auto}
 .bt-rp-sect{margin-top:18px}
 .bt-rp-sub{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:13px;line-height:18px;font-weight:600}
 .bt-rp-text{margin:0;font-size:12px;line-height:18px;color:var(--bt-ink-2);overflow-wrap:anywhere}
 .bt-rp-text+.bt-rp-text{margin-top:2px}
 .bt-rp-bad{color:var(--bt-danger)}
+/* A run that continues another one says so under its title. */
+.bt-rp-resume{margin:5px 0 0;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
+/* A question or a hole: the name left, how it ended right, then what was asked. */
+.bt-rp-ask{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--bt-tag-bg)}
+.bt-rp-ask-h{display:flex;align-items:baseline;gap:8px;min-width:0}
+.bt-rp-ask-k{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:18px;font-weight:600}
+.bt-rp-ask-s{flex:none;font-size:10px;line-height:14px;color:var(--bt-ink-3)}
+.bt-rp-ask[data-s=waiting] .bt-rp-ask-s{color:var(--bt-accent)}
+.bt-rp-quiet{color:var(--bt-ink-3)}
+.bt-rp-answer{color:var(--bt-ink)}
 /* Phases as rows on a line; a row opens onto its subagents without a measured height. */
 .bt-rp-timeline{display:flex;flex-direction:column}
 .bt-rp-phase{position:relative;display:flex;flex-direction:column}
@@ -522,7 +617,9 @@ export const RUN_PANEL_CSS = `
 .bt-rp-saved-name{font-size:12px;line-height:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-rp-saved-desc{font-size:11px;line-height:16px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bt-rp-saved-meta{font-size:10px;line-height:14px;color:var(--bt-ink-3)}
+.bt-rp-saved-hash{font-family:var(--bt-mono)}
 .bt-rp-saved-acts{display:flex;align-items:center;gap:4px;flex:none}
+.bt-rp-saved-hint{font-size:10px;line-height:14px;color:var(--bt-ink-3);white-space:nowrap}
 /* Save workflow dialog. */
 .bt-rs{width:min(440px,100%)}
 .bt-rs-head{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 16px;border-bottom:.5px solid var(--bt-line)}
@@ -535,7 +632,12 @@ export const RUN_PANEL_CSS = `
 .bt-rs-input:focus{outline:2px solid var(--bt-accent);outline-offset:-1px}
 .bt-rs-area{resize:vertical;min-height:54px}
 .bt-rs-hint{font-size:10px;line-height:14px;color:var(--bt-ink-3);font-family:var(--bt-mono)}
+.bt-rs-note{font-family:inherit}
 .bt-rs-phases{font-size:11px;line-height:16px;color:var(--bt-ink-3);padding:6px 9px;border-radius:8px;background:var(--bt-tag-bg)}
+/* A budget field: the number, then its unit; empty is no limit. */
+.bt-wf-budget{display:flex;align-items:center;gap:8px}
+.bt-wf-budget .bt-rs-input{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+.bt-wf-unit{flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
 .bt-rs-err{margin:0;font-size:11px;line-height:16px;color:var(--bt-danger)}
 .bt-rs-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}
 .bt-rs-primary{background:var(--bt-accent);color:var(--bt-accent-ink);border-color:transparent}
@@ -601,6 +703,8 @@ export const RUN_PANEL_CSS = `
 .bt-rd-hist i[data-s=done]{background:var(--bt-green)}
 .bt-rd-hist i[data-s=active]{background:var(--bt-accent)}
 .bt-rd-hist i[data-s=failed]{background:var(--bt-danger)}
+.bt-rd-budget{width:176px;flex:none}
+.bt-rd-budget .bt-run-budget{margin-top:0}
 .bt-rd-cards{margin-top:12px}
 .bt-rd-card{border:.5px solid var(--bt-line-2);border-radius:12px;background:var(--bt-card);margin-bottom:8px}
 .bt-rd-card-h{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px;border:0;background:none;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}

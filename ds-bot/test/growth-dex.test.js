@@ -91,7 +91,7 @@ const rows = [
   evidenceRow('goal:new', 'reset', NOW - 12 * 3600_000, 'deepseek/new'),
 ]
 
-test('dex-list is the roster in dexNo order with the contract fields and no invented ones', async (t) => {
+test('dex-list is the roster in dexNo order: sourced fields are filled, unsourced ones stay empty', async (t) => {
   const { call } = await start(t, TEAM, rows)
   const answer = await call('dex-list', {})
   assert.equal(answer.ok, true)
@@ -100,11 +100,13 @@ test('dex-list is the roster in dexNo order with the contract fields and no inve
   const anbot = entries[0]
   assert.equal(anbot.id, 'anbot')
   assert.equal(anbot.name, 'Anbot')
+  // No name library, no figure manifest, no shiny judgement, no offer, and no chat
+  // tail in this start, so no quote.
   assert.equal(anbot.title, '')
   assert.equal(anbot.tier, 'anbot')
-  assert.equal(anbot.origin, null)
   assert.equal(anbot.status, 'idle')
-  assert.deepEqual(anbot.tags, [])
+  // Three first-pass units in a row earn the one tag a rule can derive today.
+  assert.deepEqual(anbot.tags, [{ kind: 'earned', text: 'First pass ×{count}', count: 3 }])
   // The existing first-Main-Bot migration gives Anbot the anbot mark.
   assert.deepEqual(anbot.avatar, { shape: 'anbot' })
   assert.equal(anbot.figure, null)
@@ -112,20 +114,239 @@ test('dex-list is the roster in dexNo order with the contract fields and no inve
   assert.deepEqual(anbot.dims.map(dim => [dim.key, dim.samples, dim.passed]), [['completion', 3, 3], ['fit', 3, 3]])
   assert.equal(anbot.evidence, 3)
   assert.equal(anbot.windowDays, 180)
-  assert.equal(anbot.form, null)
+  // A Bot with no evolution on record is in its first form.
+  assert.deepEqual(anbot.form, { id: 'base:anbot', kind: 'base', name: 'Anbot' })
   assert.equal(anbot.shiny, false)
   assert.deepEqual(anbot.offers, [])
   assert.equal(anbot.quote, null)
-  // A native adapter declares B as its start; a model route without a
-  // declaration starts at F.
+  // A native adapter declares B as its start and its persona; a model route without a
+  // declaration starts at F and has no persona. Only a local agent's route is native.
+  assert.equal(anbot.origin, 'custom')
   const pro = entries[2]
   assert.equal(pro.tier, 'pro')
   assert.equal(pro.grade.start, 'B')
   assert.equal(pro.grade.letter, 'B')
   assert.deepEqual(pro.tags, [{ kind: 'fixed', text: 'research' }])
-  assert.deepEqual(pro.avatar, { shape: 'painter' })
+  assert.deepEqual(pro.avatar, { shape: 'painter', persona: 'claude' })
+  assert.equal(pro.origin, 'native')
+  assert.deepEqual(pro.form, { id: 'base:pro', kind: 'base', name: 'Painter' })
   assert.equal(entries[1].tier, 'main')
   assert.equal(entries[1].grade.start, 'F')
+  assert.equal(entries[1].origin, 'custom')
+  assert.equal('persona' in entries[1].avatar, false)
+})
+
+test('an earned tag counts only the evidence the grade counts: this model, since the change, inside the window', async (t) => {
+  const more = [
+    ...rows,
+    evidenceRow('goal:new-2', 'reset', NOW - 6 * 3600_000, 'deepseek/new'),
+    evidenceRow('goal:new-3', 'reset', NOW - 3 * 3600_000, 'deepseek/new'),
+    // The old model's units stay in the ledger but are not this configuration's.
+    evidenceRow('goal:old-2', 'reset', NOW - 3 * DAY_MS, 'deepseek/old'),
+    evidenceRow('goal:old-3', 'reset', NOW - 4 * DAY_MS, 'deepseek/old'),
+    // Another model's rows and rows outside the window are not counted either.
+    evidenceRow('goal:other', 'reset', NOW - 3600_000, 'deepseek/other'),
+    evidenceRow('goal:ancient-1', 'lead', NOW - 200 * DAY_MS, model),
+    evidenceRow('goal:ancient-2', 'lead', NOW - 199 * DAY_MS, model),
+    evidenceRow('goal:ancient-3', 'lead', NOW - 198 * DAY_MS, model),
+  ]
+  const { call } = await start(t, TEAM, more)
+  const entry = (await call('dex-list', {})).value.find(item => item.id === 'reset')
+  // Three units of the current model and window; the fixed category comes first.
+  assert.deepEqual(entry.tags, [{ kind: 'fixed', text: 'industry' }, { kind: 'earned', text: 'First pass ×{count}', count: 3 }])
+  const lead = (await call('dex-list', {})).value.find(item => item.id === 'lead')
+  assert.deepEqual(lead.tags, [], 'evidence outside the window earns nothing')
+  // The tag is a tag: a search for its words finds the Bot.
+  assert.deepEqual((await call('dex-list', { search: 'first pass' })).value.map(item => item.id), ['anbot', 'reset'])
+})
+
+test('one reworked unit ends the run, so no earned tag stays', async (t) => {
+  const mixed = [
+    ...rows.slice(0, 3),
+    { ...evidenceRow('goal:rework', 'anbot', NOW - 3600_000, model), fit: { rework: 1, corrections: 0, violations: 0, overBudget: null, overTime: null, ok: false }, fitItems: [{ key: 'firstPass', ok: false }] },
+  ]
+  const { call } = await start(t, TEAM, mixed)
+  const anbot = (await call('dex-list', {})).value.find(item => item.id === 'anbot')
+  assert.deepEqual(anbot.tags, [])
+  assert.equal(anbot.grade.letter, 'E')
+})
+
+test('dex-detail adds the form line, the entry and the newest answer as its quote', async (t) => {
+  const { call } = await start(t, TEAM, rows)
+  const answer = await call('dex-detail', { id: 'pro' })
+  const detail = answer.value
+  assert.equal(detail.remark, '')
+  assert.deepEqual(detail.lineage, [{ id: 'base:pro', kind: 'base', name: 'Painter', at: new Date(3).toISOString() }])
+  assert.deepEqual(detail.loadout, ['painting', 'pack-a', 'cap-x'])
+  // No chat tail was read for this start, so there is no answer to quote.
+  assert.deepEqual(detail.quotes, [])
+  assert.equal(detail.quote, null)
+  // The entry is the source template the view fills with this record's facts.
+  assert.equal(detail.entry, '{name} works as {role}. No evidence in the last {days} days yet.')
+  assert.deepEqual(detail.offers, [])
+  assert.equal(detail.shiny, false)
+  assert.equal(detail.figure, null)
+  assert.deepEqual(detail.next, { letter: 'A', need: [
+    { kind: 'samples', dim: 'completion', left: 30 },
+    { kind: 'samples', dim: 'fit', left: 30 },
+  ] })
+  const anbot = (await call('dex-detail', { id: 'anbot' })).value
+  assert.equal(anbot.entry, '{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.')
+  assert.deepEqual(anbot.next, { letter: 'D', need: [
+    { kind: 'samples', dim: 'completion', left: 2 },
+    { kind: 'samples', dim: 'fit', left: 2 },
+  ] })
+})
+
+test('the newest answer in the Bot\'s own chat is its quote, list and detail alike; a user line is not', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  const answerTail = { kind: 'bot', preview: 'Third version drawn to twelve. Next is the spine.', lastAt: NOW - 1000, sessionId: 'sp', seq: 42 }
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro') ? answerTail : undefined)
+  const listEntry = (await call('dex-list', {})).value.find(entry => entry.id === 'pro')
+  assert.equal(listEntry.quote, 'Third version drawn to twelve.')
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.deepEqual(detail.quotes, [{
+    id: 'said:sp:42', event: 'complete', text: 'Third version drawn to twelve.', by: 'bot', state: 'approved',
+  }])
+  // A user line, and a line with no kind, are not the Bot's answer.
+  rt.chatTail = () => ({ kind: 'user', preview: 'Draw the third version.', lastAt: NOW, sessionId: 'sp', seq: 43 })
+  assert.equal((await call('dex-detail', { id: 'pro' })).value.quote, null)
+  assert.deepEqual((await call('dex-detail', { id: 'pro' })).value.quotes, [])
+  rt.chatTail = real
+})
+
+test('a user line after the newest answer still quotes that answer', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? {
+        kind: 'user', preview: 'Now draw the fourth.', lastAt: NOW, sessionId: 'sp', seq: 43,
+        answer: { preview: 'Third version drawn to twelve. Next is the spine.', text: 'Third version drawn to twelve. Next is the spine.', seq: 42, lastAt: NOW - 1000 },
+      }
+    : undefined)
+  const listEntry = (await call('dex-list', {})).value.find(entry => entry.id === 'pro')
+  assert.equal(listEntry.quote, 'Third version drawn to twelve.')
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.deepEqual(detail.quotes, [{
+    id: 'said:sp:42', event: 'complete', text: 'Third version drawn to twelve.', by: 'bot', state: 'approved',
+  }])
+  rt.chatTail = real
+})
+
+test('the chat tail keeps the newest answer when a user line is the newest row', async (t) => {
+  const { call, ctx, rt } = await start(t, TEAM, rows)
+  const events = [
+    { seq: 1, time: 1, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Draw the fourth.' }] } },
+    { seq: 2, time: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'Third version drawn to twelve. Next is the spine.' }] } } },
+    { seq: 3, time: 3, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Now the fourth.' }] } },
+  ]
+  ctx.sessionController.page = async () => ({ records: events.map(event => ({ event })), hasMore: false })
+  rt.chatTail('sp')
+  await new Promise(resolve => setImmediate(resolve))
+  const tail = rt.chatTail('sp')
+  assert.equal(tail.kind, 'user')
+  assert.equal(tail.preview, 'Now the fourth.')
+  assert.equal(tail.answer.preview, 'Third version drawn to twelve. Next is the spine.')
+  assert.equal(tail.answer.text, 'Third version drawn to twelve. Next is the spine.')
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.equal(detail.quote, 'Third version drawn to twelve.')
+})
+
+test('a code first line in the real chat tail gives no quote', async (t) => {
+  const { call, ctx, rt } = await start(t, TEAM, rows)
+  const answer = '    /opt/example/run.sh\n    npm test'
+  const events = [
+    { seq: 1, time: 1, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Print the path.' }] } },
+    { seq: 2, time: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: answer }] } } },
+  ]
+  ctx.sessionController.page = async () => ({ records: events.map(event => ({ event })), hasMore: false })
+  rt.chatTail('sp')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(rt.chatTail('sp').answer.text, answer)
+  // The collapsed preview loses the indentation; the raw text still reports code.
+  assert.equal((await call('dex-detail', { id: 'pro' })).value.quote, null)
+})
+
+test('the tail keeps the newest answer\'s raw text whole', async (t) => {
+  const { ctx, rt } = await start(t, TEAM, rows)
+  const long = `The build is green. ${'x'.repeat(600)}`
+  const events = [
+    { seq: 1, time: 1, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: long }] } } },
+  ]
+  ctx.sessionController.page = async () => ({ records: events.map(event => ({ event })), hasMore: false })
+  rt.chatTail('sp')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(rt.chatTail('sp').answer.text, long)
+})
+
+test('an English sentence end before a Chinese one is the quote', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? { kind: 'bot', preview: 'The build is green. 下一步我会补上测试。', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    : undefined)
+  assert.equal((await call('dex-detail', { id: 'pro' })).value.quote, 'The build is green.')
+  rt.chatTail = real
+})
+
+test('a Chinese full stop ends the quote at the first sentence', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? { kind: 'bot', preview: '已经修好了。下一步我会补上测试。', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    : undefined)
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.equal(detail.quote, '已经修好了。')
+  assert.equal((await call('dex-list', {})).value.find(entry => entry.id === 'pro').quote, '已经修好了。')
+  rt.chatTail = real
+})
+
+test('a fenced code block as the first line gives no quote', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? { kind: 'bot', preview: 'npm test', text: '```sh\nnpm test\n```', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    : undefined)
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.equal(detail.quote, null)
+  assert.deepEqual(detail.quotes, [])
+  rt.chatTail = real
+})
+
+test('a tilde fence as the first line gives no quote', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? { kind: 'bot', preview: '/opt/example/run.sh', text: '~~~\n/opt/example/run.sh\n~~~', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    : undefined)
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.equal(detail.quote, null)
+  assert.deepEqual(detail.quotes, [])
+  rt.chatTail = real
+})
+
+test('an indented code block as the first line gives no quote', async (t) => {
+  const { call, rt } = await start(t, TEAM, rows)
+  const real = rt.chatTail
+  rt.chatTail = sessionId => (sessionId === rt.chatOf('pro')
+    ? { kind: 'bot', preview: '/opt/example/run.sh npm test', text: '    /opt/example/run.sh\n    npm test', lastAt: NOW, sessionId: 'sp', seq: 42 }
+    : undefined)
+  const detail = (await call('dex-detail', { id: 'pro' })).value
+  assert.equal(detail.quote, null)
+  assert.deepEqual(detail.quotes, [])
+  rt.chatTail = real
+})
+
+test('a Bot record saved without a creation time has a first form with no date', async (t) => {
+  const team = {
+    ...TEAM,
+    bots: { ...TEAM.bots, old: { id: 'old', name: 'Old', role: 'Test', sessionId: 'so', model } },
+  }
+  const { call } = await start(t, team, rows)
+  const detail = (await call('dex-detail', { id: 'old' })).value
+  assert.deepEqual(detail.lineage, [{ id: 'base:old', kind: 'base', name: 'Old' }])
+  assert.deepEqual(detail.form, { id: 'base:old', kind: 'base', name: 'Old' })
 })
 
 test('a hidden Bot and an archived Bot are both listed', async (t) => {
@@ -147,26 +368,6 @@ test('dex-list search reads the fixed category as well as the name and remark', 
   assert.deepEqual((await call('dex-list', { search: 'research' })).value.map(entry => entry.id), ['pro'])
   assert.deepEqual((await call('dex-list', { search: 'PAINT' })).value.map(entry => entry.id), ['pro'])
   assert.deepEqual((await call('dex-list', { search: 'calm' })).value, [])
-})
-
-test('dex-detail adds the remark, loadout, next needs and empty unsourced fields', async (t) => {
-  const { call } = await start(t, TEAM, rows)
-  const answer = await call('dex-detail', { id: 'pro' })
-  const detail = answer.value
-  assert.equal(detail.remark, '')
-  assert.deepEqual(detail.lineage, [])
-  assert.deepEqual(detail.loadout, ['painting', 'pack-a', 'cap-x'])
-  assert.deepEqual(detail.quotes, [])
-  assert.equal(detail.entry, '')
-  assert.deepEqual(detail.next, { letter: 'A', need: [
-    { kind: 'samples', dim: 'completion', left: 30 },
-    { kind: 'samples', dim: 'fit', left: 30 },
-  ] })
-  const anbot = (await call('dex-detail', { id: 'anbot' })).value
-  assert.deepEqual(anbot.next, { letter: 'D', need: [
-    { kind: 'samples', dim: 'completion', left: 2 },
-    { kind: 'samples', dim: 'fit', left: 2 },
-  ] })
 })
 
 test('evidence from before a model change stays in the ledger but not in the grade', async (t) => {

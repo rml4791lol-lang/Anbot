@@ -103,9 +103,11 @@ test('every --bt-* CSS variable referenced in client styles is defined or an all
     '--bt-leftcol-fill', '--bt-fx-blur-2', '--bt-fx-blur-3', '--bt-fx-blur-4',
     '--bt-fx-blur-5', '--bt-fx-blur-6', '--bt-browser-bar', '--bt-col-w',
     '--bt-tint', '--bt-bg', '--bt-fg', '--bt-ink-mix', '--bt-ring',
-    '--bt-hue', '--bt-im-', '--bt-effort-p', '--bt-dot-p',
+    '--bt-hue', '--bt-im-', '--bt-effort-p', '--bt-dot-p', '--bt-star-x', '--bt-star-y',
     '--bt-skin-sidebar', '--bt-skin-main', '--bt-skin-card',
     '--bt-heat', '--bt-teamov-ring',
+    // The star map's four kinds and a failed star, set by themes.js on the page.
+    '--bt-k-plan', '--bt-k-web', '--bt-k-agent', '--bt-k-command', '--bt-k-red',
   ])
   const used = new Map()
   for (const file of files) {

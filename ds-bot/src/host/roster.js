@@ -9,10 +9,12 @@ import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO
 import { currentColor, isColor, normalize, unquote } from './text.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
 import { normalizeSpec, normalizeSpecPatch, orderedSpec } from './bot-contract.js'
+import { cleanBudget } from './workflow-budget.js'
 import { ownedPresetId } from './bot-presets.js'
 import { claimBotProjectWorkspace, isBotProjectWorkspaceDir, prepareBotProjectWorkspace, releaseBotProjectWorkspace } from './bot-project-workspace.js'
 import { nameProblem } from '../shared/mentions.js'
 import { BOT_CATEGORIES, DIRECT_CAP, directCountOf, directStateOfBot } from '../shared/left-column.js'
+import { botLibrary, botLibraryEntry, isBuiltinPresetId } from '../shared/bot-library.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -21,6 +23,10 @@ const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:
 
 const OWN_RULES = 'Where your instructions say otherwise, follow them.'
 const writeIn = language => `Write in ${language ?? 'the user\'s language if known; otherwise Chinese'}.`
+// How long the first Main Bot's adoption of a model waits for that model to be served. A read
+// of the catalog awaits the adoption, so the wait is short; a provider that registers later
+// still gets the Bot's model selected by the next sync.
+const ADOPT_WAIT_MS = 5000
 // A shortlist longer than five is fitted in, not refused. `rt.validateSkillShortlist`
 // builds the live catalog and knows which names are capability skills; a host without
 // that layer still keeps the five slots, newest first.
@@ -196,6 +202,15 @@ export function install(rt) {
     if (!BOT_CATEGORIES.includes(value)) throw new Error('Category must be research, thinking or industry')
     return value
   }
+  const PROFESSIONAL_PRESET_IDS = botLibrary.map(preset => preset.id)
+  const cleanPreset = (value) => {
+    if (value === undefined || value === null || value === '') return undefined
+    if (typeof value !== 'string') throw new Error('Unknown professional preset')
+    if (!PROFESSIONAL_PRESET_IDS.includes(value) && rt.libraryEntry?.(value) === undefined) {
+      throw new Error('Unknown professional preset')
+    }
+    return value
+  }
   // The one seam for a Bot's fixed category (design §10.2): the record's field today,
   // the preset later. Without one it counts as industry, so nothing becomes direct by accident.
   const botCategoryOf = bot => (BOT_CATEGORIES.includes(bot?.category) ? bot.category : 'industry')
@@ -268,11 +283,16 @@ export function install(rt) {
     return created.id
   }
 
-  // `pickModel` leaves the model to the user: the chat opens on a model card, and the
-  // greeting waits until a model is chosen. So does a Bot made when no model it can
-  // run on is served.
+  // A Bot made when no model it can run on is served holds its greeting until one is;
+  // the first Main Bot's is `greet: false`, because its chat opens on a greeting of its own.
   async function createBot(options, actorId) {
     if (actorId === API_ACTOR) options = { ...options, createdBy: 'api:external', main: false }
+    // A caller may name only the library entry: the Bot then starts with that entry's
+    // default name, in the interface language.
+    if (String(options.name ?? '').trim() === '' && options.preset !== undefined) {
+      const defaults = rt.libraryDefaults?.(cleanPreset(options.preset))
+      if (defaults !== undefined) options = { ...options, name: defaults.name }
+    }
     const cleanName = String(options.name ?? '').trim().slice(0, 40)
     const problem = nameProblem(cleanName)
     if (problem !== undefined) throw new Error(problem)
@@ -280,15 +300,26 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options, actorId))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, extraDirs, copyOf, pickModel = false, section, sectionId, skillShortlist, agentPreset, autoWorkspace = true, spec, category, managers }, actorId) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, createdVia, main = false, avatar, model, effort, workDir, extraDirs, copyOf, greet = true, section, sectionId, skillShortlist, agentPreset, preset, autoWorkspace = true, spec, category, managers }, actorId) {
     // Read before the Session exists, so a malformed shortlist leaves no half-made Bot.
     let skills = skillShortlist === null ? undefined : readSkillShortlist(skillShortlist)
     // A malformed contract is refused before any Session is made, like the shortlist.
     const contract = normalizeSpec(spec)
     const categoryValue = category === undefined ? undefined : cleanCategory(category)
+    const presetValue = cleanPreset(preset)
+    const presetEntry = presetValue === undefined ? undefined : botLibraryEntry(presetValue) ?? rt.libraryEntry?.(presetValue)
+    const presetDefaults = presetValue === undefined ? undefined : rt.libraryDefaults?.(presetValue)
+    // A Bot made from a library entry starts as that entry; fields the caller named win.
+    // Skills stay with the caller (the form and create_bot pass the entry's ones), so a
+    // entry used on a profile that does not serve a bundled Skill still creates the Bot.
+    if (!main && presetEntry !== undefined) {
+      if (String(role).trim() === '') role = presetDefaults?.role ?? presetEntry.role ?? ''
+      if (String(instructions).trim() === '') instructions = presetEntry.instructions ?? ''
+    }
     let managersValue = managers === undefined ? undefined : cleanManagers(managers)
     if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
     if (main && managersValue !== undefined) throw new Error('Only a professional Bot has managers')
+    if (main && presetValue !== undefined) throw new Error('Only a professional Bot has a preset')
     // The user and Anbot name a new Bot's whole managers list; another Main Bot may only
     // name itself. If a lead names no list, the new Bot becomes the lead's own.
     if (!main && actorId !== undefined && actorId !== API_ACTOR && actorId !== state.mainBotIds[0]) {
@@ -323,8 +354,10 @@ export function install(rt) {
       }
     }
     // The model is fixed at creation, so a later change of the DSH default leaves it alone.
-    const modelRef = model ? await rt.resolveModel(model) : pickModel ? undefined : await rt.defaultBotModel()
-    const cleanAvatarValue = cleanAvatar(avatar, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
+    const modelRef = model ? await rt.resolveModel(model) : await rt.defaultBotModel()
+    // An entry's persona is the default look; an explicit photo or shape wins.
+    const avatarInput = avatar === undefined && presetEntry?.avatar !== undefined ? { shape: presetEntry.avatar } : avatar
+    const cleanAvatarValue = cleanAvatar(avatarInput, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
     // A thinking level needs a model to resolve against; with none it would be dropped
     // silently, so the create fails before a Session is made.
     if (effort && modelRef === undefined) throw new Error('Pick a model before choosing a thinking level')
@@ -369,6 +402,9 @@ export function install(rt) {
       })
       const claimedProject = projectReservation === undefined ? undefined : claimBotProjectWorkspace(rt, projectReservation, id)
       const resolvedSecId = !main ? resolveSectionInput({ section, sectionId }) : undefined
+      // `preset` keeps the old meaning (a built-in professional preset); `presetId` names
+      // any library entry, including one the user made from an earlier Bot.
+      const builtinPresetValue = isBuiltinPresetId(presetValue) ? presetValue : undefined
       state.bots[id] = {
         id,
         name: cleanName,
@@ -384,10 +420,14 @@ export function install(rt) {
         ...(extras.length > 0 ? { extraDirs: extras } : {}),
         ...(resolvedSecId ? { sectionId: resolvedSecId } : {}),
         ...(categoryValue ? { category: categoryValue } : {}),
+        ...(builtinPresetValue === undefined ? {} : { preset: builtinPresetValue }),
+        ...(presetValue === undefined ? {} : { presetId: presetValue }),
         ...(managersValue !== undefined && managersValue.length > 0 ? { managers: managersValue } : {}),
         instructions: String(instructions).trim(),
         createdAt: Date.now(),
         createdBy: createdBy ?? null,
+        // Where the Bot came from: a draft the user agreed to keeps that fact (#98).
+        ...(createdVia === 'proposal' ? { createdVia } : {}),
         capabilities: [],
         ...(agentPreset === undefined ? {} : { agentPreset }),
         ...(presetBinding === undefined ? {} : { presetBinding }),
@@ -395,7 +435,16 @@ export function install(rt) {
         ...(contract === undefined ? {} : { spec: orderedSpec(contract) }),
         packs: [],
       }
+      // A Bot made from a professional preset starts with that preset's recipes in its
+      // catalog. workflow-runs is installed after this module, so its mount helper is
+      // read here, at creation time, never during install.
+      const presetMounts = builtinPresetValue === undefined ? [] : rt.workflowPresetMounts?.(builtinPresetValue) ?? []
+      if (presetMounts.length > 0) state.bots[id].workflowMounts = presetMounts
       if (main) state.mainBotIds.push(id)
+      // Every created professional Bot leaves its own library entry, so the library grows
+      // with the team. A Main Bot is not a profession and does not.
+      if (!main) rt.recordBotLibraryEntry?.(state.bots[id])
+      if (main) rt.ensureLeadSkill?.(state.bots[id])
       const creator = createdBy === 'api:external' ? { name: 'The external API' } : rt.botOf(createdBy)
       const language = rt.uiLanguage?.()
       // The kickoff arrives as a user message, so it outranks the Bot's instructions
@@ -425,6 +474,14 @@ export function install(rt) {
       }
       await rt.save()
       await scopeTools()
+      if (greet === false) {
+        // Its chat opens on a greeting of its own, so no model-written one goes out. The
+        // model is in place before the Bot is handed out, so the team does not change
+        // right after its first answer.
+        await rt.waitForModel(bot).catch(error => rt.warn('ds-bot: model for %s not ready: %s', cleanName, error))
+        await rt.applyModel(bot).catch(error => rt.warn('ds-bot: model for %s not applied: %s', cleanName, error))
+        return bot
+      }
       // The greeting runs on the Bot's own model, once its provider is registered.
       // Reading the model catalog can throw: the greeting then goes out on the model
       // the Bot has, as a released greeting does. Nothing awaits this chain, so an
@@ -473,12 +530,69 @@ export function install(rt) {
   async function releaseKickoff(bot) {
     const greeting = bot.kickoff
     if (greeting === undefined || !bot.model) return false
+    // The first Main Bot's chat opens on a greeting of its own, so the hello that a start
+    // without a usable model left with it is dropped when it gets a model, never sent. One
+    // the user's own message waits behind still goes out: that turn is what answers it.
+    if (greeting.afterUser !== true && bot.id === state.mainBotIds[0]) {
+      delete bot.kickoff
+      await rt.save({ required: true }).catch((error) => { bot.kickoff = greeting; throw error })
+      return false
+    }
     delete bot.kickoff
     releasing.add(bot.id)
-    await rt.save().catch((error) => { releasing.delete(bot.id); throw error })
+    await rt.save({ required: true }).catch((error) => {
+      releasing.delete(bot.id)
+      bot.kickoff = greeting
+      throw error
+    })
+    // A greeting the user's own message waits behind answers that message, so the Bot's model
+    // is applied to the Session before it goes out, whoever releases the greeting (an
+    // adoption, a key that was set, a Retry): the turn runs on the model the Bot was given,
+    // not on the Session's old route. The greeting still goes out when applying fails, since
+    // a turn that fails can be retried and a message without any turn cannot.
+    const applied = () => (greeting.afterUser === true
+      ? rt.applyModel(bot).then((ref) => { if (ref === undefined) throw new Error('no model could be selected') })
+      : undefined)
+    const notApplied = (error) => rt.warn('ds-bot: model for %s not applied: %s', bot.name, error?.message ?? error)
     const send = () => { releasing.delete(bot.id); sendKickoff(bot, greeting) }
-    void rt.waitForModel(bot).then(send, send)
+    void rt.waitForModel(bot).then(applied, applied).catch(notApplied).then(send, send)
     return true
+  }
+
+  // The first Main Bot is made before a model may be set up, and it is never asked to
+  // pick one: when the catalog lists a model it can run on, it takes the default a
+  // create would take. A hello it still held is dropped, since its chat opens on a
+  // greeting of its own; one the user's own message waits behind still goes out, since
+  // that turn is what answers the message. A window that cannot save the team, because
+  // another dsh holds it, leaves the Bot as it is.
+  function adoptDefaultModel(entries) {
+    const bot = rt.botOf(state.mainBotIds[0])
+    if (bot === undefined || bot.model !== undefined || bot.blocked !== undefined || rt.readOnly() !== undefined) return
+    const ref = rt.pickBotDefault?.(entries)
+    if (ref === undefined) return
+    const held = bot.kickoff
+    const afterUser = held?.afterUser === true
+    bot.model = ref
+    if (held !== undefined && !afterUser) delete bot.kickoff
+    // For a save that does not go through, as when another dsh takes the team's lock in that
+    // moment: the team in memory stays the team on disk, and the next catalog adopts again.
+    // The save is asked for as required: a plain one is answered by a window that cannot
+    // write without writing anything.
+    const restore = () => {
+      delete bot.model
+      if (held !== undefined && bot.kickoff === undefined) bot.kickoff = held
+    }
+    // A hello the user's message waits behind is released when the wait for the model is over,
+    // well or not: the release waits for the model again, applies it and sends (releaseKickoff),
+    // so a wait that fails does not leave the message without a turn. The wait here is bounded:
+    // a read of the catalog awaits it.
+    const apply = () => rt.waitForModel(bot, ADOPT_WAIT_MS)
+      .catch((error) => rt.warn('ds-bot: model for %s not ready: %s', bot.name, error?.message ?? error))
+      .then(() => (afterUser ? releaseKickoff(bot) : rt.applyModel(bot)))
+    return rt.save({ required: true })
+      .catch((error) => { restore(); throw error })
+      .then(apply)
+      .catch(error => rt.warn('ds-bot: model for %s not applied: %s', bot.name, error?.message ?? error))
   }
 
   // A greeting on its way to a Bot: released and waiting for its model, or sent to its
@@ -586,6 +700,11 @@ export function install(rt) {
     if (patch.private !== undefined && actorId !== undefined) {
       throw new Error(`Only the user can make ${bot.name} private or open`)
     }
+    // The budget is the user's hold on what a Bot's temporary workflows may spend, so a Bot
+    // does not raise it itself.
+    if (patch.workflowBudget !== undefined && actorId !== undefined) {
+      throw new Error(`Only the user can set the default workflow budget of ${bot.name}`)
+    }
     if ((patch.section !== undefined || patch.sectionId !== undefined) && actorId !== undefined && !rt.isMain(actorId)) {
       throw new Error(`Only the user or a Main Bot can move ${bot.name} between sidebar sections`)
     }
@@ -658,6 +777,15 @@ export function install(rt) {
     const moving = patch.workDir !== undefined
     const workDir = moving ? await rt.cleanWorkDir(patch.workDir ?? '') : undefined
     const extraDirs = patch.extraDirs === undefined ? undefined : await rt.cleanExtraDirs(patch.extraDirs ?? [])
+    // Read before anything is written, so a malformed budget leaves the Bot as it was. It is
+    // the default ceiling of the temporary workflows this Bot starts; null removes it, and a
+    // patch that leaves the field out keeps the saved value.
+    const workflowBudget = patch.workflowBudget === undefined || patch.workflowBudget === null
+      ? patch.workflowBudget
+      : cleanBudget(patch.workflowBudget)
+    if (patch.workflowBudget !== undefined && patch.workflowBudget !== null && workflowBudget === undefined) {
+      throw Object.assign(new Error('A workflow budget is a whole number of tokens above zero'), { code: 'bot/invalid' })
+    }
     const flag = patch.private === undefined ? undefined : patch.private === true
     await rt.checkPrivacyChange(bot, { flag, moving, workDir, extraDirs })
     if (skillShortlist !== undefined && skillShortlist !== null) {
@@ -745,6 +873,8 @@ export function install(rt) {
     if (patch.permission !== undefined) await rt.setPermission(bot, patch.permission)
     if (skillShortlist === null) delete bot.skillShortlist
     else if (skillShortlist !== undefined) bot.skillShortlist = skillShortlist
+    // A lead keeps the leading skill; a professional Bot never gains it by an edit.
+    rt.ensureLeadSkill?.(bot)
     // Only the fields the change names are written; a field it clears leaves the
     // contract, and a contract left with no field is no contract. The saved order is
     // fixed, so loading the team again never reads the contract as a migration.
@@ -763,6 +893,8 @@ export function install(rt) {
     }
     if (flag === true) bot.private = true
     else if (flag === false) delete bot.private
+    if (workflowBudget === null) delete bot.workflowBudget
+    else if (workflowBudget !== undefined) bot.workflowBudget = workflowBudget
     if (patch.section !== undefined || patch.sectionId !== undefined) {
       const nextSecId = id === state.mainBotIds[0] ? null : resolveSectionInput({ section: patch.section, sectionId: patch.sectionId })
       if (nextSecId === null || nextSecId === undefined) delete bot.sectionId
@@ -803,16 +935,33 @@ export function install(rt) {
     if (engineChanged) void rt.followEngine(bot.id)
     if (moved) void rt.followFolder({ botId: bot.id })
     // A new model lifted what blocked the Bot; a new thinking level alone fixes nothing.
-    // releaseKickoff itself leaves when the Bot still lacks a model or holds no greeting.
-    if (modelChanged && bot.blocked === undefined) await releaseKickoff(bot)
+    // releaseKickoff itself leaves when the Bot still lacks a model or holds no greeting. The
+    // change is saved by now: a greeting that cannot be released stays held for the next release.
+    if (modelChanged && bot.blocked === undefined) {
+      await releaseKickoff(bot).catch(error => rt.warn('ds-bot: greeting of %s stays held: %s', bot.name, error?.message ?? error))
+    }
     return bot
   }
 
-  async function setFlags(id, { pinned, hidden, sectionId }) {
+  async function setFlags(id, { pinned, hidden, sectionId, archived }) {
     const entry = rt.botOf(id) ?? rt.roomOf(id) ?? rt.own(state.agents, id)
     if (entry === undefined) throw new Error('Unknown conversation')
     if (typeof pinned === 'boolean') entry.pinned = pinned
     if (typeof hidden === 'boolean') entry.hidden = hidden
+    // A professional Bot can be archived and restored; a Main Bot and a conversation
+    // that is not a Bot cannot (#96).
+    if (typeof archived === 'boolean') {
+      const bot = rt.botOf(id)
+      if (bot === undefined) throw new Error('Only a Bot is archived')
+      if (rt.isMain(id) && archived) throw new Error(`A Main Bot is not archived; ${bot.name} stays on the team`)
+      if (archived) {
+        // The admin answers for its group and carries its Goal: an archive does not leave a
+        // group without one.
+        const leads = Object.values(state.rooms).filter(room => room?.admin === id)
+        if (leads.length > 0) throw new Error(`${bot.name} leads ${leads.map(room => `"${room.name}"`).join(', ')}. Choose another admin before you archive it`)
+        bot.archived = true
+      } else delete bot.archived
+    }
     if (sectionId !== undefined) {
       if (sectionId === null || sectionId === '' || id === state.mainBotIds[0]) delete entry.sectionId
       else if (typeof sectionId === 'string' && (state.sections ?? []).some(sec => sec.id === sectionId)) entry.sectionId = sectionId
@@ -949,6 +1098,12 @@ export function install(rt) {
   // A Main Bot leads the groups it makes; a group the user makes is led by a Main Bot
   // member when it has one.
   const defaultAdmin = (members, createdBy) => (members.includes(createdBy) ? createdBy : members.find(rt.isMain) ?? null)
+  // The admin answers for the group, and an archived Bot takes no new work: it is made the
+  // admin of no group, new or not, until it is restored.
+  const refuseArchivedAdmin = (adminId) => {
+    const bot = adminId === null ? undefined : rt.botOf(adminId)
+    if (bot?.archived === true) throw new Error(`${bot.name} is archived, so it takes no new work. Restore it before you make it the admin`)
+  }
 
   async function createRoom({ members: memberIds = [], name: roomName, avatar, notice, mode, admin, createdBy, section, sectionId } = {}) {
     const members = [...new Set(memberIds)].filter(id => liveBot(id))
@@ -956,6 +1111,7 @@ export function install(rt) {
     const custom = cleanRoomName(roomName ?? '')
     const adminId = admin !== undefined ? admin : defaultAdmin(members, createdBy)
     if (adminId !== null && !members.includes(adminId)) throw new Error('The admin must be a member of the group')
+    refuseArchivedAdmin(adminId)
     if (mode !== undefined && !ROOM_MODES.includes(mode)) throw new Error(`Reply mode must be one of ${ROOM_MODES.join(', ')}`)
     if (section !== undefined || sectionId !== undefined) resolveSectionInput({ section, sectionId }, { allowCreate: false })
     const photo = cleanRoomAvatar(avatar)
@@ -973,6 +1129,8 @@ export function install(rt) {
       const live = members.filter(member => liveBot(member))
       checkMembers(live)
       const lead = adminId === null || live.includes(adminId) ? adminId : defaultAdmin(live, createdBy)
+      // Archived while the Session was made: the group is not written with it at its head.
+      refuseArchivedAdmin(lead)
       const name = custom || autoRoomName(live)
       const resolvedSecId = resolveSectionInput({ section, sectionId })
       const room = {
@@ -1027,6 +1185,7 @@ export function install(rt) {
       admin = patch.admin || null
       if (admin === null && byAdmin) throw new Error('Hand the admin role to another member instead of leaving the group without one')
       if (admin !== null && !members.includes(admin)) throw new Error(`${rt.botOf(admin)?.name ?? 'That Bot'} must be a member to be the admin`)
+      refuseArchivedAdmin(admin)
     }
     if (admin !== null && !members.includes(admin)) {
       if (byAdmin && admin === actorId) throw new Error('Hand the admin role to another member before leaving the group')
@@ -1277,6 +1436,9 @@ export function install(rt) {
     const bot = liveBot(id)
     if (bot === undefined) throw new Error('Unknown Bot')
     if (main && bot.private === true) throw new Error(`${bot.name} is private, so it cannot be a Main Bot`)
+    // A Main Bot is never archived, and an archived Bot takes no new work: it is restored
+    // first, so a lead is never left with nothing to do.
+    if (main && bot.archived === true && !rt.isMain(id)) throw new Error(`${bot.name} is archived. Restore it on its card before you make it a Main Bot`)
     const others = state.mainBotIds.filter(other => other !== id)
     let next
     if (!main) {
@@ -1293,12 +1455,18 @@ export function install(rt) {
       next = rt.isMain(id) ? state.mainBotIds : [...others, id]
     }
     // The sidebar shows every Main Bot, so a hidden Bot would vanish again once demoted.
-    if (main) delete bot.hidden
+    // A Main Bot is nobody's professional report: its managers go in this same save, so no
+    // snapshot ever shows a Main Bot left under a lead.
+    if (main) {
+      delete bot.hidden
+      delete bot.managers
+    }
     // A held setup greeting says "you are the Main Bot"; it must not go out after demotion.
     for (const other of state.mainBotIds.filter(other => !next.includes(other))) {
       if (rt.botOf(other)?.kickoff?.main) delete rt.botOf(other).kickoff
     }
     state.mainBotIds = next
+    for (const other of Object.values(state.bots)) rt.ensureLeadSkill?.(other)
     if (next[0] && state.bots[next[0]]) delete state.bots[next[0]].sectionId
     await rt.save()
   }
@@ -1391,7 +1559,11 @@ export function install(rt) {
           .catch(error => rt.warn('ds-bot: Bot %s not archived: %s', bot.name, error))
       }
       if (failed !== undefined) throw failed
+      // The Bot is gone from the roster and saved: a cleanup failure must not make the
+      // caller report a deletion that did not happen.
       await rt.dropBotPreset(bot.presetBinding)
+        .catch(error => rt.warn('ds-bot: preset of deleted Bot %s not dropped: %s', bot.name, error?.message ?? error))
+      return { archivePath }
     } finally {
       deleting.delete(id)
     }
@@ -1416,8 +1588,9 @@ export function install(rt) {
     void rt.syncModels()
     if (state.mainBotIds.some(id => rt.botOf(id))) return
     // Only the team's first Main Bot is stored with the Anbot main mark; other Bots
-    // get a look from their id, and a Bot made Main Bot later keeps its own.
-    bootstrapping ??= createBot({ name: defaults.mainName, role: defaults.mainRole, main: true, color: 'deepseek', avatar: { shape: 'anbot' }, pickModel: true })
+    // get a look from their id, and a Bot made Main Bot later keeps its own. Its chat
+    // opens on the greeting, so it sends no model-written hello.
+    bootstrapping ??= createBot({ name: defaults.mainName, role: defaults.mainRole, main: true, color: 'deepseek', avatar: { shape: 'anbot' }, greet: false })
       .finally(() => { bootstrapping = null })
     await bootstrapping
   }
@@ -1430,6 +1603,6 @@ export function install(rt) {
     saveSection, reorderSections, deleteSection,
     roomBusy, autoRoomName, retitleRoom, createRoom, updateRoom, deleteRoom,
     addRoomTodo, setRoomTodoDone, removeRoomTodo, clearDoneRoomTodos,
-    setMain, deleteBot, botDeleting: id => deleting.has(id), bootstrap, releaseKickoff, greetingOut, holdKickoffAgain, clearSentKickoff, userWrote, userAnswered,
+    setMain, deleteBot, botDeleting: id => deleting.has(id), bootstrap, releaseKickoff, adoptDefaultModel, greetingOut, holdKickoffAgain, clearSentKickoff, userWrote, userAnswered,
   })
 }
