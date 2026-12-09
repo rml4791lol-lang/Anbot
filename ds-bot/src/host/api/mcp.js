@@ -1,6 +1,7 @@
 // Standard MCP Streamable HTTP endpoint (/mcp) sharing the exact same Bearer auth,
 // scopes, target whitelist, privacy filters, and Run coordinator as /v1/*.
 import { readFileSync } from 'node:fs'
+import { isPublicError, publicError } from '../errors.js'
 import { httpError, readJsonBody, sendJson } from './routes.js'
 
 const PKG = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'))
@@ -197,14 +198,17 @@ function toolOk(data) {
   return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }], structuredContent: data }
 }
 
-function toolErr(error) {
+function toolErr(error, log) {
+  // Same split as the REST layer: a caller-readable failure keeps its text, an internal one
+  // is logged whole and answered generically.
+  if (!isPublicError(error)) log?.('ds-bot: MCP tool call failed: %s', error instanceof Error ? (error.stack ?? error.message) : error)
   return {
     isError: true,
-    content: [{ type: 'text', text: JSON.stringify({ error: { code: error?.code ?? 'api/error', message: error?.message ?? String(error) } }) }],
+    content: [{ type: 'text', text: JSON.stringify({ error: publicError(error) }) }],
   }
 }
 
-export function createMcpHandler({ service }) {
+export function createMcpHandler({ service, log }) {
   const legacySends = new Map()
   let legacyAfter = 0
   function allowedTools(principal) {
@@ -423,7 +427,7 @@ export function createMcpHandler({ service }) {
         const result = await callTool(principal, String(params.name ?? ''), params.arguments ?? {}, audit)
         return isNotification ? null : rpcResult(msg.id, result)
       } catch (error) {
-        return isNotification ? null : rpcResult(msg.id, toolErr(error))
+        return isNotification ? null : rpcResult(msg.id, toolErr(error, log))
       }
     }
     if (method === 'resources/list') {
