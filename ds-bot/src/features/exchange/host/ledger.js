@@ -13,8 +13,8 @@ import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, rena
 import { appendFile, mkdir, rename, rm, unlink, writeFile } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { replaceFile } from '../features/files/host/files.js'
-import { searchTextFor } from './search-text.js'
+import { replaceFile } from '../../files/host/files.js'
+import { searchTextFor } from '../../../host/search-text.js'
 
 const SEARCH_MAX = 20
 const MAX_BOOKS = 32

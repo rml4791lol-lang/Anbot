@@ -3,10 +3,10 @@
 // 15s, approvals, group background tasks, intra-group batches and relays, and any active
 // group_goal), then delivers once to the caller's conversation.
 import { randomUUID } from 'node:crypto'
-import { LATE_ANSWER, MESSAGE_INLINE_MAX, SOURCE_KIND } from './constants.js'
-import { normalizeImOrigin, sameImOrigin } from './im/origin.js'
-import { threadCurrentOfPart } from './threads.js'
-import { failureLine } from './turns.js'
+import { LATE_ANSWER, MESSAGE_INLINE_MAX, SOURCE_KIND } from '../../../host/constants.js'
+import { normalizeImOrigin, sameImOrigin } from '../../../host/im/origin.js'
+import { threadCurrentOfPart } from '../../../host/threads.js'
+import { failureLine } from '../../../host/turns.js'
 
 const STOPPED_RELAYS_KEPT = 200
 

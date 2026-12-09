@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { install, bookFile, parseBook } from '../src/host/ledger.js'
+import { install, bookFile, parseBook } from '../src/features/exchange/host/ledger.js'
 import { relayRange } from '../src/shared/group-replies.js'
 import { removeHome } from './tmp-home.mjs'
 

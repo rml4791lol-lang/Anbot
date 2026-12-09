@@ -1,13 +1,13 @@
 import { createElement as h, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { inkText } from './inks.js'
-import { dayLabel } from './text.js'
-import { colorOf, BotMark } from './mark.js'
-import { Bubbles } from './cells.js'
-import { stripLongNote } from './fold.js'
-import { useEscape } from './overlay-hooks.js'
-import { layoutOf } from './themes.js'
-import { WorkPauseCard } from './work-pause-card.js'
-import { t } from './i18n.js'
+import { inkText } from '../../../client/inks.js'
+import { dayLabel } from '../../../client/text.js'
+import { colorOf, BotMark } from '../../../client/mark.js'
+import { Bubbles } from '../../../client/cells.js'
+import { stripLongNote } from '../../../client/fold.js'
+import { useEscape } from '../../../client/overlay-hooks.js'
+import { layoutOf } from '../../../client/themes.js'
+import { WorkPauseCard } from '../../../client/work-pause-card.js'
+import { t } from '../../../client/i18n.js'
 
 const SHEET_EXIT_MS = 220
 const EMPTY = []

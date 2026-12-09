@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { INBOX_READ_MAX, install, parseInbox } from '../src/host/inbox.js'
-import { install as installLedger } from '../src/host/ledger.js'
+import { install as installLedger } from '../src/features/exchange/host/ledger.js'
 import { fakeContext } from './fake-ctx.js'
 
 const host = (t, { readOnly, home: given } = {}) => {

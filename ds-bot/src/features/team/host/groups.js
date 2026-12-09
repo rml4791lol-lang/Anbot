@@ -31,9 +31,9 @@ import { REPLY_ELISION, parseReplies, relayRange } from '../../../shared/group-r
 import { mentionSpans, speakerOf } from '../../../shared/mentions.js'
 import { GROUP_REF, output } from '../../../host/tools.js'
 import { searchGroupBook } from '../../../host/group-search.js'
-import { createRoomReports } from '../../../host/room-reports.js'
+import { createRoomReports } from '../../exchange/host/room-reports.js'
 import { failureLine } from '../../../host/turns.js'
-import { parseBook } from '../../../host/ledger.js'
+import { parseBook } from '../../exchange/host/ledger.js'
 import { IDLE_BODY, normalizeIdleText } from '../../../shared/idle-text.js'
 import { lostSession } from '../../../host/threads.js'
 
