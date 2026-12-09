@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { writeTeamBoard } from '../src/host/team-board-feed.js'
+import { writeTeamBoard } from '../src/features/team-board/host/team-board-feed.js'
 import { fakeContext } from './fake-ctx.js'
 
 function team() {

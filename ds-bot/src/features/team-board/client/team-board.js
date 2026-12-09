@@ -3,10 +3,10 @@
 // already arrive through the live feed, so the board moves when they do. The only
 // timer here is a one-second display clock that refreshes the "已跑 12s" copy.
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
-import { BotAvatar, botState } from './mark.js'
-import { workPhrase } from './cells.js'
-import { currentPart } from './text.js'
-import { reducedMotion } from './motion.js'
+import { BotAvatar, botState } from '../../../client/mark.js'
+import { workPhrase } from '../../../client/cells.js'
+import { currentPart } from '../../../client/text.js'
+import { reducedMotion } from '../../../client/motion.js'
 
 export const DEFAULT_CONFIG = Object.freeze({ defaultOpen: false, sort: 'section', density: 'two', showHistory: true })
 

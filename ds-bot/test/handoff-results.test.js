@@ -12,7 +12,7 @@ import { fakeContext } from './fake-ctx.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
 import { install as installHandoffs } from '../src/features/dispatch/host/handoffs.js'
 import { readTaskLedger } from '../src/features/tasks/host/task-ledger.js'
-import { buildTeamActivity } from '../src/host/team-activity.js'
+import { buildTeamActivity } from '../src/features/team-board/host/team-activity.js'
 import { buildTaskDetail } from '../src/features/tasks/host/task-detail.js'
 import { scopeTarget } from '@deepseek-ai/dsh-scope'
 

@@ -1,12 +1,12 @@
 // A read-only team activity surface: the task rows and activity records already owned
 // by Anbot, with no second task state and no client-side completion rules.
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { call as apiCall } from './api.js'
-import { hostText, localText, t } from './i18n.js'
-import { BotAvatar } from './mark.js'
-import { SPRING_SHAPE } from './motion.js'
-import { useEscape } from './overlay-hooks.js'
-import { isLiveDataMode, resolveDataMode } from '../shared/data-mode.js'
+import { call as apiCall } from '../../../client/api.js'
+import { hostText, localText, t } from '../../../client/i18n.js'
+import { BotAvatar } from '../../../client/mark.js'
+import { SPRING_SHAPE } from '../../../client/motion.js'
+import { useEscape } from '../../../client/overlay-hooks.js'
+import { isLiveDataMode, resolveDataMode } from '../../../shared/data-mode.js'
 
 const copyText = () => ({
   title: t('Team activity'),

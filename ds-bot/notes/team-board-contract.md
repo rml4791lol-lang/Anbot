@@ -5,7 +5,7 @@
 
 ## 文件与导出
 
-- 文件：`ds-bot/src/client/team-board.js`（新文件，前端只写这一个文件 + 不改别人的文件）
+- 文件：`ds-bot/src/features/team-board/client/team-board.js`（新文件，前端只写这一个文件 + 不改别人的文件）
 - 导出：
   - `TeamBoard`：React 组件（`createElement` 风格）。
   - `TEAM_BOARD_CSS`：样式字符串，由工程师负责挂载（或由组件自身 `installStyles` 注入；二者择一，默认约定**工程师挂载**，组件不重复注入）。
@@ -54,7 +54,7 @@ TeamBoard({
 
 ## 工程师实现记录（2026-11-15）
 
-- 挂载文件：`ds-bot/src/client/team-board-host.js`，导出 `TeamBoardHost`、`TEAM_BOARD_CONFIG_URL`、`openTeamBoard(layout)`。
+- 挂载文件：`ds-bot/src/features/team-board/client/team-board-host.js`，导出 `TeamBoardHost`、`TEAM_BOARD_CONFIG_URL`、`openTeamBoard(layout)`。
 - 注册：`ds-bot/src/client/index.js` 的 `installShell` 里 `shadow('rightbar', { id: 'bot-team-board', inject: face }, TeamBoardHost)`；roster/work 用 `useSyncExternalStore` 从 `face().hooks` 取快照，没有新接口、没有新轮询。
 - 开合：挂载时读配置，`defaultOpen` 为真则 `ctx.layout.openRightbar(true, false)`；收起按钮走 `actions.closeTeamBoard()` → `ctx.layout.closeRightbar()`。
 - 配置：GET `/api/bot/team-board.config.json`（`ds-bot/src/host/channel.js`），内容 = 默认值合并 `<DSH_HOME>/bot/team-board.config.json`；文件缺失/坏 JSON 回落默认值，`cache-control: no-store`，改文件后组件下次 focus 就读到，不用重启。**路径与契约里的 `./team-board.config.json` 不同**，挂载层显式传 `configUrl`，组件默认值不再使用。

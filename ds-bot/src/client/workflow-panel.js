@@ -6,7 +6,7 @@ import { BotMark } from './mark.js'
 import { SPRING_LIST, SPRING_SHAPE, reducedMotion, spring } from './motion.js'
 import { useEscape } from './overlay-hooks.js'
 import { elapsedLabel } from './text.js'
-import { trapDialogFocus } from './team-activity.js'
+import { trapDialogFocus } from '../features/team-board/client/team-activity.js'
 import { BudgetBar, BudgetQuestion, RunActions, StopButton, argText, fmtCount, hashPrefix, memberLook, memberNote, phaseLabel, readBudget, reasonLabel, resumeNote, runLabel, runTone, sourceLabel, useRun, waitNote } from './workflow-run.js'
 
 // The larger surfaces of a workflow run, all reading the same run: the right panel

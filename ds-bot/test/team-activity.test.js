@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { activityDays, buildTeamActivity } from '../src/host/team-activity.js'
+import { activityDays, buildTeamActivity } from '../src/features/team-board/host/team-activity.js'
 import { buildTaskDetail, taskSessionIds } from '../src/features/tasks/host/task-detail.js'
 import { diffDigest } from '../src/features/tasks/host/task-evidence.js'
 

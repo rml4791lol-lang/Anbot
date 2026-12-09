@@ -1,13 +1,13 @@
 import { createElement as h, Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BotAvatar, RoomAvatar } from './mark.js'
-import { Elapsed } from './cells.js'
-import { relativeShort } from './text.js'
-import { CloseIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, PlusIcon, PeopleIcon, GaugeIcon, MemoryIcon, FolderIcon, GoalIcon, TerminalIcon, RefreshIcon, PencilIcon, InfoIcon, QueueIcon, GlobeIcon } from './icons.js'
-import { GitHubMark } from './connector-marks.js'
+import { BotAvatar, RoomAvatar } from '../../../client/mark.js'
+import { Elapsed } from '../../../client/cells.js'
+import { relativeShort } from '../../../client/text.js'
+import { CloseIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, PlusIcon, PeopleIcon, GaugeIcon, MemoryIcon, FolderIcon, GoalIcon, TerminalIcon, RefreshIcon, PencilIcon, InfoIcon, QueueIcon, GlobeIcon } from '../../../client/icons.js'
+import { GitHubMark } from '../../../client/connector-marks.js'
 import { agentBoardModel, overviewModel, projectModel, workDetail } from './team-overview-model.js'
-import { SiteSummary, SitesView, SITES_CSS } from '../features/workbench/client/sites-page.js'
-import { t } from './i18n.js'
-import { SPRING_SHAPE } from './motion.js'
+import { SiteSummary, SitesView, SITES_CSS } from '../../workbench/client/sites-page.js'
+import { t } from '../../../client/i18n.js'
+import { SPRING_SHAPE } from '../../../client/motion.js'
 
 const stateText = row => row.alert ? t('Waiting for you')
   : row.doing?.switching ? t('Moving to a fresh Session')

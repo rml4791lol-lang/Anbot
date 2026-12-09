@@ -53450,7 +53450,7 @@ function StatusBar(props) {
   return useFeature("anbot:reply-view") ? (0, import_react55.createElement)(StatusBarInner, props) : (0, import_react55.createElement)(FeatureOff, { name: "回复展示/思考栏" });
 }
 
-// src/client/activity-row.js
+// src/features/team-board/client/activity-row.js
 var import_react56 = require("react");
 var import_react_dom7 = require("react-dom");
 var PHRASE_HOLD_MS = 800;
@@ -72286,7 +72286,7 @@ var SETTINGS_SHELL_CSS = `
 .bt-release-line.bt-release-done{border-top-style:solid;color:var(--bt-green);opacity:1}
 `;
 
-// src/client/member-status.js
+// src/features/team-board/client/member-status.js
 var import_react102 = require("react");
 var NO_WORK = { bots: {}, rooms: {}, approvals: [] };
 var NO_COMPUTER = { asks: {} };
@@ -80445,7 +80445,7 @@ function resolveDataMode(record2) {
 }
 var isLiveDataMode = (mode) => mode === "live";
 
-// src/client/team-activity.js
+// src/features/team-board/client/team-activity.js
 var import_react127 = require("react");
 var copyText2 = () => ({
   title: t("Team activity"),
@@ -83931,7 +83931,7 @@ var OPENING_CSS = `
 @keyframes bt-opening-in{from{opacity:0}to{opacity:1}}
 `;
 
-// src/client/team-overview-model.js
+// src/features/team-board/client/team-overview-model.js
 var EMPTY_WORK = { bots: {}, rooms: {}, approvals: [], waiting: {} };
 var toolState2 = (name) => /^(message_bot|stop_bot|create_bot|update_bot|create_group|update_group|delete_group|post_to_group)$/.test(name ?? "") ? "sending" : /search|fetch|browse|read|grep|glob|list|recall/i.test(name ?? "") ? "searching" : "working";
 var sessionState = (map, id) => map?.get?.(id) ?? map?.[id] ?? {};
@@ -84529,7 +84529,7 @@ function agentBoardModel(base, insights) {
   };
 }
 
-// src/client/team-overview.js
+// src/features/team-board/client/team-overview.js
 var import_react131 = require("react");
 var stateText2 = (row3) => row3.alert ? t("Waiting for you") : row3.doing?.switching ? t("Moving to a fresh Session") : row3.running ? t("Working") : row3.waitsOn.length > 0 ? t("Waiting for {names}", { names: row3.waitsOn.join(t(" and ")) }) : row3.unread ? t("Unread activity") : t("Idle");
 var rowDetail = (row3) => row3.running ? `${stateText2(row3)} · ${workDetail(row3.doing) || t("Working")}` : stateText2(row3);
@@ -87288,7 +87288,7 @@ function serveBrowserReads({ browsers, post, clientId = globalThis.crypto.random
   };
 }
 
-// src/client/team-board.js
+// src/features/team-board/client/team-board.js
 var import_react133 = require("react");
 var DEFAULT_CONFIG = Object.freeze({ defaultOpen: false, sort: "section", density: "two", showHistory: true });
 var CONFIG_URL = "./team-board.config.json";
@@ -87600,7 +87600,7 @@ var TEAM_BOARD_CSS = `
 @media (prefers-reduced-motion:reduce){.tb-row{transition:none}.tb-pulse{animation:none}}
 `;
 
-// src/client/team-board-host.js
+// src/features/team-board/client/team-board-host.js
 var import_react134 = require("react");
 var TEAM_BOARD_CONFIG_URL = "/api/bot/team-board.config.json";
 var TEAM_BOARD_HOST_CSS = `

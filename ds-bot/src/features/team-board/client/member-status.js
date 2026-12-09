@@ -1,10 +1,10 @@
 import { createElement as h, Fragment, useLayoutEffect, useRef, useState } from 'react'
-import { BotMark, colorOf, toolState } from './mark.js'
-import { inkText } from './inks.js'
-import { ChevronDownIcon } from './icons.js'
-import { Elapsed, Shimmer, workPhrase } from './cells.js'
-import { SPRING_SHAPE, SPRING_TAP, spring, useLinger } from './motion.js'
-import { t } from './i18n.js'
+import { BotMark, colorOf, toolState } from '../../../client/mark.js'
+import { inkText } from '../../../client/inks.js'
+import { ChevronDownIcon } from '../../../client/icons.js'
+import { Elapsed, Shimmer, workPhrase } from '../../../client/cells.js'
+import { SPRING_SHAPE, SPRING_TAP, spring, useLinger } from '../../../client/motion.js'
+import { t } from '../../../client/i18n.js'
 
 // -------------------------------------------------------------------------
 // What a group's members are doing: above the group's composer, one capsule for the

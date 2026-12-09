@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
 import { diffDigest } from '../../src/features/tasks/host/task-evidence.js'
 import { buildTaskDetail } from '../../src/features/tasks/host/task-detail.js'
-import { buildTeamActivity } from '../../src/host/team-activity.js'
+import { buildTeamActivity } from '../../src/features/team-board/host/team-activity.js'
 import { snapshotTargets } from './fixtures/dsh-invariant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

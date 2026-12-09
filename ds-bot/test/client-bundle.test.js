@@ -71,8 +71,8 @@ test('the team board stays out of DSH\'s single right seat', () => {
 })
 
 test('the team board starts closed and its close control is clickable in a draggable app', () => {
-  const board = readFileSync(new URL('../src/client/team-board.js', import.meta.url), 'utf8')
-  const host = readFileSync(new URL('../src/client/team-board-host.js', import.meta.url), 'utf8')
+  const board = readFileSync(new URL('../src/features/team-board/client/team-board.js', import.meta.url), 'utf8')
+  const host = readFileSync(new URL('../src/features/team-board/client/team-board-host.js', import.meta.url), 'utf8')
   assert.match(board, /DEFAULT_CONFIG\s*=\s*Object\.freeze\(\{[^}]*defaultOpen: false/)
   assert.match(board, /\.tb-close\{[^}]*app-region:no-drag/)
   assert.match(host, /\.tbh-toggle\{[^}]*app-region:no-drag/)
