@@ -12,7 +12,7 @@ import { PANEL_LINGER_MS, BotPanel } from '../features/browser/client/browser-pa
 import { frameLayout, FALLBACK_SIDEBAR_WIDTH } from './frame-layout.js'
 import { MemoryDialog } from '../features/memory/client/memory-panel.js'
 import { reducedMotion, useLinger } from './motion.js'
-import { OpeningCover, openingModel } from './opening.js'
+import { OpeningCover, openingModel } from '../features/onboarding/client/opening.js'
 import { TeamOverviewPanel } from '../features/team-board/client/team-overview.js'
 import { TeamActivity } from '../features/team-board/client/team-activity.js'
 import { RunSaveDialog, RunSurface } from '../features/workflow/client/workflow-panel.js'

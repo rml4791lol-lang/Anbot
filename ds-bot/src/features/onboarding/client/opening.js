@@ -1,7 +1,7 @@
 import { createElement as h } from 'react'
-import { BotMark } from './mark.js'
-import { PeopleIcon } from './icons.js'
-import { t } from './i18n.js'
+import { BotMark } from '../../../client/mark.js'
+import { PeopleIcon } from '../../../client/icons.js'
+import { t } from '../../../client/i18n.js'
 
 // -------------------------------------------------------------------------
 // The shell's main view opens only a Session its list already holds, so a Session made

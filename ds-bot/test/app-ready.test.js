@@ -12,7 +12,7 @@ import { build } from 'esbuild'
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { BotReturn, TeamSidebar, landingPlan } from './src/features/sidebar/client/sidebar.js'\nexport { clientErrors } from './src/features/feedback/client/diagnostics.js'\nexport { FLIGHT } from './src/client/entrance.js'",
+    contents: "export { BotReturn, TeamSidebar, landingPlan } from './src/features/sidebar/client/sidebar.js'\nexport { clientErrors } from './src/features/feedback/client/diagnostics.js'\nexport { FLIGHT } from './src/features/onboarding/client/entrance.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

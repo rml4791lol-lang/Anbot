@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 
 const bundle = await build({
   stdin: {
-    contents: "export * from './src/features/models/client/model-menu.js'\nexport { stepMenuFocus } from './src/client/motion.js'\nexport { createAccountStore, needsGreeting, quotaText, Greeting, Home, GREETING_CSS } from './src/client/greeting.js'\nexport { BotMark } from './src/client/mark.js'\nexport * from './src/client/entrance.js'",
+    contents: "export * from './src/features/models/client/model-menu.js'\nexport { stepMenuFocus } from './src/client/motion.js'\nexport { createAccountStore, needsGreeting, quotaText, Greeting, Home, GREETING_CSS } from './src/features/onboarding/client/greeting.js'\nexport { BotMark } from './src/client/mark.js'\nexport * from './src/features/onboarding/client/entrance.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'node', write: false,

@@ -9,9 +9,9 @@
 // card sits in the dock above the composer, at the bottom of the column; the first message
 // takes the greeting away.
 import { createElement as h, useEffect, useState, useSyncExternalStore } from 'react'
-import { hostText, language, t } from './i18n.js'
-import { CloseIcon } from './icons.js'
-import { BotMark } from './mark.js'
+import { hostText, language, t } from '../../../client/i18n.js'
+import { CloseIcon } from '../../../client/icons.js'
+import { BotMark } from '../../../client/mark.js'
 import { StarCluster } from './entrance.js'
 
 // The model route the account sets up (account.js).

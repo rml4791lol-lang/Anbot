@@ -37657,7 +37657,7 @@ function FeatureOff({ name, onOpenPlugins }) {
   );
 }
 
-// src/client/entrance.js
+// src/features/onboarding/client/entrance.js
 var import_react22 = require("react");
 var STAR = "M12 1.5C13.2 7.3 16.7 10.8 22.5 12 16.7 13.2 13.2 16.7 12 22.5 10.8 16.7 7.3 13.2 1.5 12 7.3 10.8 10.8 7.3 12 1.5Z";
 var SPOTS = [[3, 3], [11.5, 3], [20, 3], [28.5, 3], [7.25, 11.5], [15.75, 11.5], [24.25, 11.5], [32.75, 11.5], [3, 20], [11.5, 20], [20, 20], [28.5, 20]];
@@ -37883,7 +37883,7 @@ var ENTRANCE_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-star-cluster svg.bt-star-run{animation:none}}
 `;
 
-// src/client/greeting.js
+// src/features/onboarding/client/greeting.js
 var import_react23 = require("react");
 var ACCOUNT_ROUTE = "anbot-account/";
 var CODE_LENGTH = 6;
@@ -83850,7 +83850,7 @@ var BROWSER_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-ptabs,.bt-panel-view,.bt-bcard,.bt-ptab-name,.bt-browser-progress::after{animation:none}}
 `;
 
-// src/client/opening.js
+// src/features/onboarding/client/opening.js
 var import_react130 = require("react");
 var OPENING_WAIT_MS = 5e3;
 function openingPastWait(pending, target) {
