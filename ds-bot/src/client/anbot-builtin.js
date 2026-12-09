@@ -50,6 +50,7 @@ export function installBuiltinGroup(doc = globalThis.document) {
 
 // A read-only section for Anbot's own Plugins settings page.
 export function AnbotBuiltinSection() {
+  if (ANBOT_BUILTIN.length === 0) return null
   return h('section', { className: 'bt-plg-section', 'data-anbot-builtin': '' },
     h('div', { className: 'bt-plg-sec-head' }, h('h3', null, 'Anbot 内置')),
     h('div', { className: 'bt-anbot-builtin-list' },
