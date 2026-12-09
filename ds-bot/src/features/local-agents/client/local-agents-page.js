@@ -3,10 +3,10 @@
 // on the Create Bot form, or later under Runs on in the Bot's settings.
 import { createElement as h, useEffect, useState } from 'react'
 import { AgentLogo, shortVersion } from './agent-cards.js'
-import { PlusIcon, TrashIcon } from './icons.js'
-import { call } from './api.js'
-import { formatModelLine } from '../shared/model-lines.js'
-import { t } from './i18n.js'
+import { PlusIcon, TrashIcon } from '../../../client/icons.js'
+import { call } from '../../../client/api.js'
+import { formatModelLine } from '../../../shared/model-lines.js'
+import { t } from '../../../client/i18n.js'
 
 
 function AgentForm({ initial, submit, close }) {

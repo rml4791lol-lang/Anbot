@@ -3,7 +3,7 @@ import { BotAvatar, RoomAvatar } from './mark.js'
 import { LayersIcon, SearchIcon, SwitchIcon } from './icons.js'
 import { IconSettingsOutlineMedium } from './dsh-primitives.js'
 import { modelLine, modelName } from './bot-models-page.js'
-import { isLocalRoute } from './agent-routes.js'
+import { isLocalRoute } from '../features/local-agents/client/agent-routes.js'
 import { isImeComposing } from './enter-key.js'
 import { t } from './i18n.js'
 

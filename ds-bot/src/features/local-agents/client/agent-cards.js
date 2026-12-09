@@ -4,12 +4,12 @@
 import { createElement as h, useEffect, useState } from 'react'
 import { agentAvatar, isLocalRoute, routeOf } from './agent-routes.js'
 import { AgentBadge } from './agent-badge.js'
-import { call } from './api.js'
-import { avatarAfter, runModeNotes, startModel } from './bot-draft.js'
-import { CheckIcon } from './icons.js'
-import { ModelMenu } from './model-menu.js'
-import { Segmented } from './motion.js'
-import { t } from './i18n.js'
+import { call } from '../../../client/api.js'
+import { avatarAfter, runModeNotes, startModel } from '../../../client/bot-draft.js'
+import { CheckIcon } from '../../../client/icons.js'
+import { ModelMenu } from '../../../client/model-menu.js'
+import { Segmented } from '../../../client/motion.js'
+import { t } from '../../../client/i18n.js'
 
 // The CLIs found on this machine and the custom agents, read when the list is about to show.
 export function useLocalAgents(wanted) {

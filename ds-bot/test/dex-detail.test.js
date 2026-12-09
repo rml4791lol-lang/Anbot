@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { FIRST_PASS_MIN, earnedTagsOf, entryOf, formOf, lineageOf, originOf, quoteOf } from '../src/host/dex-detail.js'
-import { ENGINES, engineOf } from '../src/host/local-agents/engines.js'
+import { ENGINES, engineOf } from '../src/features/local-agents/host/local-agents/engines.js'
 
 const row = (firstPass, extra = {}) => ({
   fitItems: firstPass === undefined ? [] : [{ key: 'firstPass', ok: firstPass }],

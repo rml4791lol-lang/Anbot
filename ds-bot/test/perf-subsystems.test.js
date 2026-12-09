@@ -11,14 +11,14 @@ import { fileURLToPath } from 'node:url'
 import { mountBrowserPlugin } from '../src/host/browser/mount.js'
 import { createSession } from '../src/host/browser/session.js'
 import { runIsolatedScript } from '../src/host/browser/script-runner.js'
-import { ClaudeEngine } from '../src/host/local-agents/claude.js'
-import { AcpEngine } from '../src/host/local-agents/acp.js'
-import { CodexEngine } from '../src/host/local-agents/codex.js'
-import { LoopbackMcp } from '../src/host/local-agents/mcp.js'
-import { lineSplitter } from '../src/host/local-agents/lines.js'
-import { terminateChild } from '../src/host/local-agents/discover.js'
-import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
-import { install as installLocalAgents } from '../src/host/local-agents/index.js'
+import { ClaudeEngine } from '../src/features/local-agents/host/local-agents/claude.js'
+import { AcpEngine } from '../src/features/local-agents/host/local-agents/acp.js'
+import { CodexEngine } from '../src/features/local-agents/host/local-agents/codex.js'
+import { LoopbackMcp } from '../src/features/local-agents/host/local-agents/mcp.js'
+import { lineSplitter } from '../src/features/local-agents/host/local-agents/lines.js'
+import { terminateChild } from '../src/features/local-agents/host/local-agents/discover.js'
+import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
+import { install as installLocalAgents } from '../src/features/local-agents/host/local-agents/index.js'
 import { install as installMail } from '../src/host/connectors/mail/index.js'
 import { connectGmail, connectImap } from '../src/host/connectors/mail/transport.js'
 import { createGateway } from '../src/host/connectors/gateway.js'
@@ -419,7 +419,7 @@ test('mcp-stdio delivers response for piped one-shot stdin request after immedia
   await mcp.listen()
   t.after(() => mcp.close())
 
-  const bridgePath = fileURLToPath(new URL('../src/host/local-agents/mcp-stdio.js', import.meta.url))
+  const bridgePath = fileURLToPath(new URL('../src/features/local-agents/host/local-agents/mcp-stdio.js', import.meta.url))
   const child = spawn(process.execPath, [bridgePath], {
     env: { ...process.env, DSBOT_MCP_URL: mcp.url, DSBOT_MCP_TOKEN: mcp.token },
     stdio: ['pipe', 'pipe', 'pipe'],

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { install } from '../src/host/agent-commands.js'
+import { install } from '../src/features/local-agents/host/agent-commands.js'
 
 // A small host `commands` registry with the same contract the real one gives the
 // shield: global definitions, per-agent scoped definitions that shadow them, a merged

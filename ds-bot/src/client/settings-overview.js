@@ -9,7 +9,7 @@ import { nextText, useSchedules } from '../features/schedules/client/schedules.j
 import { platformOf } from './im-page.js'
 import { RANGES, compact, summarize } from '../features/usage/client/usage-data.js'
 import { allThemes, effectsOf, layoutOf } from './themes.js'
-import { isLocalRoute } from './agent-routes.js'
+import { isLocalRoute } from '../features/local-agents/client/agent-routes.js'
 import { t } from './i18n.js'
 
 // Settings → Overview: what needs the user first, the team, and one card per area.

@@ -1,7 +1,7 @@
 // The engine badge next to an abot's name: the agent's own logo, small; a
 // monogram only for agents that have none here.
 import { createElement as h } from 'react'
-import { inkFill, isHex, luminance } from './inks.js'
+import { inkFill, isHex, luminance } from '../../../client/inks.js'
 import { badgeOf, logoOf } from './agent-routes.js'
 
 const badgeColor = (hex) => {

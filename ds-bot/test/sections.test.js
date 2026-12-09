@@ -13,7 +13,7 @@ import { fakeContext } from './fake-ctx.js'
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { ContextMenu } from './src/client/context-menu.js'\nexport { TeamSidebar } from './src/client/sidebar.js'",
+    contents: "export { ContextMenu } from './src/features/local-agents/client/context-menu.js'\nexport { TeamSidebar } from './src/client/sidebar.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

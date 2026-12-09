@@ -31630,7 +31630,7 @@ function OverviewIcon() {
   );
 }
 
-// src/client/agent-logos.js
+// src/features/local-agents/client/agent-logos.js
 var AGENT_LOGOS = {
   "claude-code": {
     "kind": "path",
@@ -31709,7 +31709,7 @@ var AGENT_LOGOS = {
   }
 };
 
-// src/client/agent-routes.js
+// src/features/local-agents/client/agent-routes.js
 var PREFIX = "local-";
 var CUSTOM_PREFIX = `${PREFIX}acp-`;
 var cliOf = (route) => typeof route === "string" && route.startsWith(PREFIX) ? route.slice(PREFIX.length) : void 0;
@@ -31763,7 +31763,7 @@ function agentAvatar(engine) {
   return { image: `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg3)))}` };
 }
 
-// src/client/agent-badge.js
+// src/features/local-agents/client/agent-badge.js
 var import_react4 = require("react");
 var badgeColor = (hex) => {
   const full2 = `#${String(hex ?? "").replace(/^#/, "")}`;
@@ -39381,7 +39381,7 @@ function runModeNotes({ bot, roster, target, agent }) {
   return notes;
 }
 
-// src/client/agent-cards.js
+// src/features/local-agents/client/agent-cards.js
 var import_react25 = require("react");
 function useLocalAgents(wanted) {
   const [view, setView] = (0, import_react25.useState)(null);
@@ -64392,7 +64392,7 @@ var formatModelLine = (model) => [
   (model?.reasoningEfforts ?? []).join(",")
 ].join(" | ").replace(/(\s*\|\s*)+$/u, "");
 
-// src/client/local-agents-page.js
+// src/features/local-agents/client/local-agents-page.js
 var import_react79 = require("react");
 function AgentForm({ initial, submit, close }) {
   const [name, setName] = (0, import_react79.useState)(initial?.name ?? "");
@@ -75669,7 +75669,7 @@ var BOT_CARD_CSS = `
 .bt-bc .bt-settings-form{max-width:720px;padding-bottom:28px}
 `;
 
-// src/client/agent-terminals.js
+// src/features/local-agents/client/agent-terminals.js
 var ACTIONS2 = "conversation.session.header.actions";
 var AGENT_TERMINALS = "agent-terminals";
 var opener = (slots) => slots.entries(ACTIONS2).find((entry2) => entry2.options?.id === AGENT_TERMINALS) ?? null;
@@ -79027,7 +79027,7 @@ function VoiceMode({ sessionId, paneLeft, roster, actions, useSessions, useSessi
   );
 }
 
-// src/client/context-menu.js
+// src/features/local-agents/client/context-menu.js
 var import_react119 = require("react");
 var useNullWork2 = () => "null";
 function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
@@ -89384,7 +89384,7 @@ function installMotionRest({ doc = document, win = window, restMs = REST_MS, now
   };
 }
 
-// src/client/agent-new.js
+// src/features/local-agents/client/agent-new.js
 function agentSessionToReuse(list3, latest, pending) {
   if (pending !== void 0 && list3.byId[pending] === void 0) return pending;
   return latest !== void 0 && list3.byId[latest]?.blank === true ? latest : void 0;
@@ -89597,7 +89597,7 @@ var ANNOTATION_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-selection-actions,.bt-annotation,.bt-annotation[data-leaving]{animation:none}}
 `;
 
-// src/client/agent-fork.js
+// src/features/local-agents/client/agent-fork.js
 var readJournal = (storage) => {
   const map = /* @__PURE__ */ new Map();
   try {

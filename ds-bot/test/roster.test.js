@@ -13,7 +13,7 @@ import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { API_ACTOR } from '../src/features/team/host/roster.js'
 import { createApiRoutes } from '../src/host/api/routes.js'
-import { agentAvatar } from '../src/client/agent-routes.js'
+import { agentAvatar } from '../src/features/local-agents/client/agent-routes.js'
 
 const SKILL_CATALOG = [
   'a11y-audit',

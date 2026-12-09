@@ -9,7 +9,7 @@ import { build } from 'esbuild'
 
 const bundle = await build({
   stdin: {
-    contents: "export { ContextMenu } from './src/client/context-menu.js'",
+    contents: "export { ContextMenu } from './src/features/local-agents/client/context-menu.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',

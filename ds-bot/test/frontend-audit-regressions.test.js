@@ -296,7 +296,7 @@ test('GroupReplies renders reply.kind === "goal" events instead of dropping them
 })
 
 test('ContextMenu requires two clicks to delete a Bot without crashing hooks', async () => {
-  const code = await loadClientBundle("export { ContextMenu } from './src/client/context-menu.js'")
+  const code = await loadClientBundle("export { ContextMenu } from './src/features/local-agents/client/context-menu.js'")
   const fake = makeFakeReact()
   const mod = { exports: {} }
   const fakeDom = { createPortal: el => el }

@@ -2,7 +2,7 @@
 // them. Its Sessions are ordinary root Sessions in the DS Bot workspace, so they get
 // the whole dsh conversation surface and none of the team tools.
 import { randomUUID } from 'node:crypto'
-import { AGENT_NAME, AGENT_SESSION_TITLE_MAX } from './constants.js'
+import { AGENT_NAME, AGENT_SESSION_TITLE_MAX } from '../../../host/constants.js'
 
 export function install(rt) {
   const { ctx, state } = rt

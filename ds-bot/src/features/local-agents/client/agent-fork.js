@@ -1,4 +1,4 @@
-import { STORAGE } from './storage.js'
+import { STORAGE } from '../../../client/storage.js'
 
 const readJournal = (storage) => {
   const map = new Map()

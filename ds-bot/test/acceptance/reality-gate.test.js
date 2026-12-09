@@ -19,7 +19,7 @@ test('Reality Gate proves Chief, Forge, restart, then one Prism review with type
   assert.equal(result.chief.stages.length, 2)
   assert.deepEqual(result.chief.stages.map(stage => stage.owner), ['Forge', 'Prism'])
   assert.equal(result.forge.worktree.isolated, true)
-  assert.deepEqual(result.forge.handoff.changedPaths, ['ds-bot/src/host/local-agents/mcp.js'])
+  assert.deepEqual(result.forge.handoff.changedPaths, ['ds-bot/src/features/local-agents/host/local-agents/mcp.js'])
   assert.ok(result.forge.handoff.commands.length >= 2)
   assert.match(result.forge.handoff.limitations, /deterministic local model transport/i)
   assert.equal(result.restart.boundary, 'after-forge-durable-result-before-prism-pickup')

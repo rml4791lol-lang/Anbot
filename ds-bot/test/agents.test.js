@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { CATALOG_PACK_TOOLS, ENGINE_TOOLS, GROUP_ONLY_TOOLS, TEAM_TOOLS } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
-import { installAgentForks } from '../src/client/agent-fork.js'
+import { installAgentForks } from '../src/features/local-agents/client/agent-fork.js'
 
 const flush = async () => { for (let index = 0; index < 8; index += 1) await Promise.resolve() }
 

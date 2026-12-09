@@ -7,7 +7,7 @@ import { KeyIcon, MaskedInput } from './secret-card.js'
 import { SPRING_POP, SPRING_SHAPE, SPRING_TAP, spring, stepMenuFocus, useLinger, useViewport, viewBottom } from './motion.js'
 import { hostText, t } from './i18n.js'
 import { ACCOUNT_ROUTE, Greeting, Home, needsGreeting, useAccount } from './greeting.js'
-import { isLocalRoute, modelsFor, routeOf } from './agent-routes.js'
+import { isLocalRoute, modelsFor, routeOf } from '../features/local-agents/client/agent-routes.js'
 import { registerPopupOwner } from './popup-ownership.js'
 import { lruGet, lruSet } from './memo.js'
 

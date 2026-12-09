@@ -3,7 +3,7 @@
 // Client Protocol over stdio), 'codex' (the Codex app-server JSON-RPC), or
 // 'claude' (Claude Code's stream-json).
 import { win32 } from 'node:path'
-import { formatModelLine, parseModelLine } from '../../shared/model-lines.js'
+import { formatModelLine, parseModelLine } from '../../../../shared/model-lines.js'
 import { isHostOwnedEnv } from './discover.js'
 
 export const KINDS = ['acp', 'codex', 'claude']
@@ -226,7 +226,7 @@ export function validateCustom({ name, command, args }) {
 // A model the user typed for an agent: one line per model, in the syntax
 // src/shared/model-lines.js owns, so the page and the host agree byte for byte.
 // A bare id is enough; the rest is what the CLI cannot tell us on its own.
-export { formatModelLine, parseModelLine } from '../../shared/model-lines.js'
+export { formatModelLine, parseModelLine } from '../../../../shared/model-lines.js'
 
 export function validateModels(raw) {
   const list = Array.isArray(raw) ? raw : String(raw ?? '').split('\n')

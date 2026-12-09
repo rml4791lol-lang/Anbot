@@ -6,9 +6,9 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { serviceOf } from '../services.js'
-import { splitRef } from '../text.js'
-import { output } from '../tools.js'
+import { serviceOf } from '../../../../host/services.js'
+import { splitRef } from '../../../../host/text.js'
+import { output } from '../../../../host/tools.js'
 import { LocalAgentAdapter } from './adapter.js'
 import { AcpEngine } from './acp.js'
 import { CodexEngine } from './codex.js'
@@ -406,7 +406,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   // One CLI's models: the first look starts that CLI, later ones read what it said.
   const localAgentModels = route => (registeredRoutes.has(route) ? adapter.probeModels(route) : Promise.resolve([]))
 
-  /** @returns {Promise<import('../harness-contracts.js').CliObservation | null>} */
+  /** @returns {Promise<import('../../../../host/harness-contracts.js').CliObservation | null>} */
   async function observeLocalAgent(route) {
     const spec = engineOfRoute(route, customAgents())
     if (!spec) return null

@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { GATE_SCRIPT_DIRS, gateScriptTools, permissionResponse, readOnlyTools } from '../src/host/local-agents/claude.js'
+import { GATE_SCRIPT_DIRS, gateScriptTools, permissionResponse, readOnlyTools } from '../src/features/local-agents/host/local-agents/claude.js'
 
 test('a denied permission result is well formed, readable and serializable', () => {
   const result = permissionResponse('req-12', 'deny', { command: 'md5 final.mp4' })

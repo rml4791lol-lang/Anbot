@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { agentSessionToReuse, singleFlight } from '../src/client/agent-new.js'
+import { agentSessionToReuse, singleFlight } from '../src/features/local-agents/client/agent-new.js'
 
 test('reuse the just-created Session until the DSH list can decide whether it is blank', () => {
   const existing = { blank: false, displayTitle: 'Fix the build' }

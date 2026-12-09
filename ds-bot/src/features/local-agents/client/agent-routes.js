@@ -1,7 +1,7 @@
 // Local-agent routes and their badge marks, kept free of React so plain modules
 // (the create-Bot payload, tests) can use them. An agent shows its own logo
 // (agent-logos.js); the monogram is for agents without one.
-import { INKS } from './inks.js'
+import { INKS } from '../../../client/inks.js'
 import { AGENT_LOGOS } from './agent-logos.js'
 
 // Local-agent routes carry this prefix ('local-codex-cli'); the maps below are

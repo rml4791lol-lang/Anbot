@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mcpToolInventory } from '../../../src/host/local-agents/mcp.js'
+import { mcpToolInventory } from '../../../src/features/local-agents/host/local-agents/mcp.js'
 
 test('the MCP inventory contains only MCP tools and is stable across input order', () => {
   const schema = { type: 'object', properties: { query: { type: 'string' } } }

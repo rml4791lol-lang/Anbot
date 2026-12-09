@@ -1,11 +1,11 @@
 import { createElement as h, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { isMuted, toggleMuted } from '../features/notify/client/notifications.js'
-import { isMainOf } from './sources.js'
-import { currentPart } from './text.js'
-import { GearIcon, PinIcon, UnreadIcon, PencilIcon, StarLineIcon, CopyIcon, HideIcon, TrashIcon, DuplicateIcon, SignOutIcon, GaugeIcon } from './icons.js'
-import { useEscape } from './overlay-hooks.js'
-import { stepMenuFocus, useViewport, viewBottom } from './motion.js'
-import { t } from './i18n.js'
+import { isMuted, toggleMuted } from '../../notify/client/notifications.js'
+import { isMainOf } from '../../../client/sources.js'
+import { currentPart } from '../../../client/text.js'
+import { GearIcon, PinIcon, UnreadIcon, PencilIcon, StarLineIcon, CopyIcon, HideIcon, TrashIcon, DuplicateIcon, SignOutIcon, GaugeIcon } from '../../../client/icons.js'
+import { useEscape } from '../../../client/overlay-hooks.js'
+import { stepMenuFocus, useViewport, viewBottom } from '../../../client/motion.js'
+import { t } from '../../../client/i18n.js'
 
 const useNullWork = () => 'null'
 

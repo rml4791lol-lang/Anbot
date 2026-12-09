@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { agentEnv, cleanEnv, findEngineExecutable, findExecutable, launchOf, missingExecutableMessage, refreshSearchDirs, spawnAgent } from '../src/host/local-agents/discover.js'
-import { ENGINES, signInFor } from '../src/host/local-agents/engines.js'
-import { CodexEngine } from '../src/host/local-agents/codex.js'
+import { agentEnv, cleanEnv, findEngineExecutable, findExecutable, launchOf, missingExecutableMessage, refreshSearchDirs, spawnAgent } from '../src/features/local-agents/host/local-agents/discover.js'
+import { ENGINES, signInFor } from '../src/features/local-agents/host/local-agents/engines.js'
+import { CodexEngine } from '../src/features/local-agents/host/local-agents/codex.js'
 
 test('Windows pi-acp resolves standalone Pi through PATH and PATHEXT (#1795)', () => {
   const exe = 'F:\\Pi\\pi.exe'

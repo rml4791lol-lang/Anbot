@@ -8,7 +8,7 @@ import { PlusIcon, SearchIcon, SidebarIcon, GearIcon, PinMarkIcon, PhoneIcon, Pl
 import { MAIN_LOOK } from './characters.js'
 import { ANBOT_MARKS } from './marks/anbot-assets.js'
 import { botState, BotAvatar, RoomAvatar } from './mark.js'
-import { AgentBadge } from './agent-badge.js'
+import { AgentBadge } from '../features/local-agents/client/agent-badge.js'
 import { SidebarTaskPill, taskCountsOf } from './bot-tasks.js'
 import { reducedMotion } from './activity-row.js'
 import { Shimmer, workPhrase } from './cells.js'

@@ -52,8 +52,8 @@ function prepareWorktree(runRoot) {
   mkdirSync(seed)
   checked(REPO, `git archive HEAD | tar -x -C ${JSON.stringify(seed)}`)
 
-  const sourceMcp = join(PLUGIN, 'src/host/local-agents/mcp.js')
-  const seedMcp = join(seed, 'ds-bot/src/host/local-agents/mcp.js')
+  const sourceMcp = join(PLUGIN, 'src/features/local-agents/host/local-agents/mcp.js')
+  const seedMcp = join(seed, 'ds-bot/src/features/local-agents/host/local-agents/mcp.js')
   cpSync(sourceMcp, seedMcp)
   cpSync(join(HERE, 'fixtures'), join(seed, 'ds-bot/test/acceptance/fixtures'), { recursive: true })
   replaceOnce(seedMcp, "    .filter(tool => tool.name.startsWith('mcp__'))\n", '')
@@ -75,7 +75,7 @@ function prepareWorktree(runRoot) {
     baselineText,
     repairedText,
     expectedDiffDigest: diffDigest([{
-      path: 'ds-bot/src/host/local-agents/mcp.js',
+      path: 'ds-bot/src/features/local-agents/host/local-agents/mcp.js',
       oldText: baselineText,
       newText: repairedText,
     }]),
@@ -260,7 +260,7 @@ export async function runRealityGate() {
       id: 'forge-diff',
       kind: 'diff',
       label: 'Forge repaired the actual MCP inventory filter',
-      path: 'ds-bot/src/host/local-agents/mcp.js',
+      path: 'ds-bot/src/features/local-agents/host/local-agents/mcp.js',
       expect: { digest: worktree.expectedDiffDigest },
     }
     const repairCommand = {
@@ -274,7 +274,7 @@ export async function runRealityGate() {
       repairDiff,
       repairCommand,
       edit: {
-        path: 'ds-bot/src/host/local-agents/mcp.js',
+        path: 'ds-bot/src/features/local-agents/host/local-agents/mcp.js',
         oldText: "  const facts = tools\n    .map(tool => ({",
         newText: "  const facts = tools\n    .filter(tool => tool.name.startsWith('mcp__'))\n    .map(tool => ({",
       },

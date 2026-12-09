@@ -6,7 +6,7 @@ import { BotAvatar } from './mark.js'
 import { CheckIcon, ChevronRightIcon, PlusIcon, TrashIcon } from './icons.js'
 import { KeyIcon, MaskedInput } from './secret-card.js'
 import { Segmented, SPRING_SHAPE } from './motion.js'
-import { isLocalRoute } from './agent-routes.js'
+import { isLocalRoute } from '../features/local-agents/client/agent-routes.js'
 import { hostText, t } from './i18n.js'
 import { ChatGPTSettings } from './chatgpt-settings.js'
 

@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
-import { LoopbackMcp } from '../src/host/local-agents/mcp.js'
-import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
+import { LoopbackMcp } from '../src/features/local-agents/host/local-agents/mcp.js'
+import { LocalAgentAdapter } from '../src/features/local-agents/host/local-agents/adapter.js'
 
 const connect = async (mcp, token = mcp.token) => {
   const client = new Client({ name: 'ds-bot-test', version: '1' })

@@ -3,7 +3,7 @@
 import { openSessions, retiredTaskSessionIds } from '../../../host/threads.js'
 import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
-import { agentAvatar } from '../../../client/agent-routes.js'
+import { agentAvatar } from '../../local-agents/client/agent-routes.js'
 import { cleanAvatarImage } from '../../../host/avatar.js'
 import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO_MAX, ROOM_TODO_TEXT_MAX, SECTION_COLORS, SECTION_NAME_MAX } from '../../../host/constants.js'
 import { currentColor, isColor, normalize, unquote } from '../../../host/text.js'
