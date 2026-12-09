@@ -297,6 +297,8 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     folderPick: () => call('folder-pick'),
     folderList: path => call('folder-list', { path: path ?? '' }),
     matters: () => call('matters', {}),
+    matterOptions: () => call('matter-options', {}),
+    matterCreate: payload => call('matter-create', payload),
     setTeamWorkspace: path => after(call('team-workspace', { path })),
     deleteBot: id => after(call('delete-bot', { id })),
     releasePrivate: id => after(call('private-release', { id })),

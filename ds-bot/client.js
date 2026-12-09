@@ -28059,6 +28059,8 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     folderPick: () => call2("folder-pick"),
     folderList: (path3) => call2("folder-list", { path: path3 ?? "" }),
     matters: () => call2("matters", {}),
+    matterOptions: () => call2("matter-options", {}),
+    matterCreate: (payload) => call2("matter-create", payload),
     setTeamWorkspace: (path3) => after(call2("team-workspace", { path: path3 })),
     deleteBot: (id) => after(call2("delete-bot", { id })),
     releasePrivate: (id) => after(call2("private-release", { id })),
@@ -70372,7 +70374,12 @@ function Card3({ title, sentence, at, done }) {
   return (0, import_react94.createElement)(
     "article",
     { className: "bt-my-card", "data-done": done ? "true" : void 0 },
-    title ? (0, import_react94.createElement)("div", { className: "bt-my-card-title" }, title) : null,
+    title ? (0, import_react94.createElement)(
+      "div",
+      { className: "bt-my-card-title" },
+      done ? (0, import_react94.createElement)("span", { className: "bt-my-check", "aria-hidden": true }, "✓") : null,
+      (0, import_react94.createElement)("span", null, title)
+    ) : null,
     (0, import_react94.createElement)(
       "div",
       { className: "bt-my-card-line" },
@@ -70383,13 +70390,14 @@ function Card3({ title, sentence, at, done }) {
 }
 function Thumb({ file }) {
   const ext = (file.name.split(".").pop() ?? "").toUpperCase();
+  const preview = Array.isArray(file.preview) ? file.preview : [];
   return (0, import_react94.createElement)(
     "div",
     { className: "bt-my-thumb", title: file.path },
     (0, import_react94.createElement)(
       "div",
       { className: "bt-my-thumb-page" },
-      (0, import_react94.createElement)("span", { className: "bt-my-thumb-ext" }, ext),
+      preview.length > 0 ? (0, import_react94.createElement)("div", { className: "bt-my-thumb-preview", "aria-hidden": true }, preview.map((line, index) => (0, import_react94.createElement)("span", { key: index }, line))) : (0, import_react94.createElement)("span", { className: "bt-my-thumb-ext" }, ext),
       (0, import_react94.createElement)("span", { className: "bt-my-thumb-lines" }, file.lines ? file.lines + " 行" : "")
     ),
     (0, import_react94.createElement)("span", { className: "bt-my-thumb-name" }, file.name)
@@ -70414,6 +70422,9 @@ function MattersView({ roster, actions, onModules, place: place2 = "page" }) {
   const [query, setQuery] = (0, import_react94.useState)("");
   const [searching, setSearching] = (0, import_react94.useState)(false);
   const [allFiles, setAllFiles] = (0, import_react94.useState)(false);
+  const [creating, setCreating] = (0, import_react94.useState)(false);
+  const [tick, setTick] = (0, import_react94.useState)(0);
+  const reload = () => setTick((value) => value + 1);
   const revision = roster?.revision;
   (0, import_react94.useEffect)(() => {
     let stop = false;
@@ -70428,7 +70439,7 @@ function MattersView({ roster, actions, onModules, place: place2 = "page" }) {
       stop = true;
       if (timer !== null) globalThis.clearInterval(timer);
     };
-  }, [revision]);
+  }, [revision, tick]);
   const q = query.trim().toLowerCase();
   const hit = (...parts) => q === "" || parts.some((part) => String(part ?? "").toLowerCase().includes(q));
   const cards = (data?.cards ?? []).filter((card2) => hit(card2.title, card2.sentence));
@@ -70453,10 +70464,19 @@ function MattersView({ roster, actions, onModules, place: place2 = "page" }) {
       (0, import_react94.createElement)("path", { d: "M10.5 10.5L14 14", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round" })
     )
   );
+  const plus = right ? (0, import_react94.createElement)(
+    "button",
+    { type: "button", className: "bt-my-icon", "aria-label": "新建事项", title: "新建事项", onClick: () => setCreating(true) },
+    (0, import_react94.createElement)(
+      "svg",
+      { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
+      (0, import_react94.createElement)("path", { d: "M8 3v10M3 8h10", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" })
+    )
+  ) : null;
   const head4 = right ? (0, import_react94.createElement)(
     "header",
     { className: "bt-matters-head bt-my-right-head" },
-    (0, import_react94.createElement)("span", { className: "bt-my-head-tools" }, search)
+    (0, import_react94.createElement)("span", { className: "bt-my-head-tools" }, search, plus)
   ) : (0, import_react94.createElement)(
     "header",
     { className: "bt-matters-head" },
@@ -70470,12 +70490,21 @@ function MattersView({ roster, actions, onModules, place: place2 = "page" }) {
     { className: "bt-matters bt-my" + (right ? " bt-my-right" : ""), "data-place": place2 },
     head4,
     searching ? (0, import_react94.createElement)("input", { className: "bt-my-search", type: "search", value: query, placeholder: "搜索事项、资料、问题", autoFocus: true, onChange: (event) => setQuery(event.target.value) }) : null,
-    (0, import_react94.createElement)(
+    active.length === 0 ? (0, import_react94.createElement)(
       "section",
       { className: "bt-my-group" },
-      (0, import_react94.createElement)(GroupHead, { label: "Anbot 项目", count: active.length }),
-      active.length === 0 ? (0, import_react94.createElement)("p", { className: "bt-my-quiet" }, "暂无动态") : active.map((card2) => (0, import_react94.createElement)(Card3, { key: card2.id, title: card2.title, sentence: card2.sentence, at: card2.at }))
-    ),
+      (0, import_react94.createElement)(GroupHead, { label: "Anbot 项目", count: 0 }),
+      (0, import_react94.createElement)("p", { className: "bt-my-quiet" }, "暂无动态")
+    ) : projectGroups(active).map(([project3, list3]) => (0, import_react94.createElement)(
+      "section",
+      { key: project3, className: "bt-my-group" },
+      (0, import_react94.createElement)(GroupHead, { label: project3, count: list3.length }),
+      list3.map((card2) => (0, import_react94.createElement)(Card3, { key: card2.id, title: card2.title, sentence: card2.sentence, at: card2.at }))
+    )),
+    creating ? (0, import_react94.createElement)(NewMatterForm, { actions, onClose: () => setCreating(false), onCreated: () => {
+      setCreating(false);
+      reload();
+    } }) : null,
     files.length === 0 ? null : (0, import_react94.createElement)(
       "section",
       { className: "bt-my-group" },
@@ -70509,6 +70538,147 @@ function MattersView({ roster, actions, onModules, place: place2 = "page" }) {
           { key: item.id, className: "bt-my-problem", "data-done": "true" },
           (0, import_react94.createElement)("span", { className: "bt-my-problem-title" }, item.plain ?? item.title)
         )))
+      )
+    )
+  );
+}
+function projectGroups(cards) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const card2 of cards) {
+    const key = card2.project || "Anbot 项目";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(card2);
+  }
+  return [...groups.entries()];
+}
+function readBase64(file) {
+  return new Promise((resolve2, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve2(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+function NewMatterForm({ actions, onClose, onCreated }) {
+  const [name, setName] = (0, import_react94.useState)("");
+  const [goal, setGoal] = (0, import_react94.useState)("");
+  const [projects2, setProjects] = (0, import_react94.useState)([]);
+  const [known, setKnown] = (0, import_react94.useState)([]);
+  const [assignees, setAssignees] = (0, import_react94.useState)([]);
+  const [to, setTo] = (0, import_react94.useState)("");
+  const [files, setFiles] = (0, import_react94.useState)([]);
+  const [busy, setBusy] = (0, import_react94.useState)(false);
+  const [error, setError] = (0, import_react94.useState)("");
+  const [over2, setOver] = (0, import_react94.useState)(false);
+  (0, import_react94.useEffect)(() => {
+    let live = true;
+    Promise.resolve(actions?.matterOptions?.()).then((value) => {
+      if (!live || !value) return;
+      setKnown(value.projects ?? []);
+      const list3 = [...value.leads ?? []];
+      setAssignees(list3);
+      if (list3[0]) setTo(list3[0].id);
+    }).catch(() => {
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const addFiles = (list3) => setFiles((current2) => [...current2, ...[...list3].filter((file) => !current2.some((item) => item.name === file.name))]);
+  const addFolder = async () => {
+    try {
+      const picked = await actions?.folderPick?.();
+      const path3 = typeof picked === "string" ? picked : picked?.path ?? "";
+      const label2 = String(path3).split("/").filter(Boolean).pop() ?? "";
+      if (label2 !== "" && !projects2.includes(label2)) setProjects((value) => [...value, label2]);
+    } catch {
+    }
+  };
+  const submit = async () => {
+    if (name.trim() === "") {
+      setError("请填写名称");
+      return;
+    }
+    setBusy(true);
+    try {
+      const payload = { name: name.trim(), goal: goal.trim(), projects: projects2, to, files: [] };
+      for (const file of files) payload.files.push({ name: file.name, base64: await readBase64(file) });
+      const result = await actions?.matterCreate?.(payload);
+      if (result && result.ok === false) {
+        setError(result.error ?? "没有建成");
+        return;
+      }
+      onCreated();
+    } catch (err) {
+      setError(String(err?.message ?? err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (0, import_react94.createElement)(
+    "div",
+    { className: "bt-nm-overlay", onClick: (event) => {
+      if (event.target === event.currentTarget) onClose();
+    } },
+    (0, import_react94.createElement)(
+      "div",
+      { className: "bt-nm", role: "dialog", "aria-label": "新建事项" },
+      (0, import_react94.createElement)(
+        "header",
+        { className: "bt-nm-head" },
+        (0, import_react94.createElement)("h2", null, "新建事项"),
+        (0, import_react94.createElement)("button", { type: "button", className: "bt-my-icon", "aria-label": "关闭", onClick: onClose }, "✕")
+      ),
+      (0, import_react94.createElement)("label", { className: "bt-nm-label" }, "名称", (0, import_react94.createElement)("span", { className: "bt-nm-req" }, "（必填）")),
+      (0, import_react94.createElement)("input", { className: "bt-nm-input", value: name, placeholder: "给这件事起个简短的名字", onChange: (e) => setName(e.target.value) }),
+      (0, import_react94.createElement)("label", { className: "bt-nm-label" }, "目标", (0, import_react94.createElement)("span", { className: "bt-nm-opt" }, "（选填）")),
+      (0, import_react94.createElement)("textarea", { className: "bt-nm-input bt-nm-area", value: goal, maxLength: 8e3, placeholder: "做完是什么样", onChange: (e) => setGoal(e.target.value) }),
+      (0, import_react94.createElement)("div", { className: "bt-nm-count" }, goal.length + "/8000"),
+      assignees.length > 0 ? (0, import_react94.createElement)("label", { className: "bt-nm-label" }, "交给") : null,
+      assignees.length > 0 ? (0, import_react94.createElement)(
+        "select",
+        { className: "bt-nm-input", value: to, onChange: (e) => setTo(e.target.value) },
+        assignees.map((bot) => (0, import_react94.createElement)("option", { key: bot.id, value: bot.id }, bot.name))
+      ) : null,
+      (0, import_react94.createElement)("label", { className: "bt-nm-label" }, "关联项目", (0, import_react94.createElement)("span", { className: "bt-nm-opt" }, "（选填，可多选）")),
+      (0, import_react94.createElement)(
+        "div",
+        { className: "bt-nm-chips" },
+        [.../* @__PURE__ */ new Set([...known, ...projects2])].map((project3) => (0, import_react94.createElement)("button", {
+          key: project3,
+          type: "button",
+          className: "bt-nm-chip",
+          "aria-pressed": projects2.includes(project3),
+          onClick: () => setProjects((value) => value.includes(project3) ? value.filter((item) => item !== project3) : [...value, project3])
+        }, project3)),
+        (0, import_react94.createElement)("button", { type: "button", className: "bt-nm-chip bt-nm-add", onClick: addFolder }, "+ 添加文件夹")
+      ),
+      (0, import_react94.createElement)("label", { className: "bt-nm-label" }, "参考资料", (0, import_react94.createElement)("span", { className: "bt-nm-opt" }, "（选填）")),
+      (0, import_react94.createElement)(
+        "label",
+        {
+          className: "bt-nm-drop",
+          "data-over": over2 ? "true" : void 0,
+          onDragOver: (e) => {
+            e.preventDefault();
+            setOver(true);
+          },
+          onDragLeave: () => setOver(false),
+          onDrop: (e) => {
+            e.preventDefault();
+            setOver(false);
+            addFiles(e.dataTransfer.files);
+          }
+        },
+        (0, import_react94.createElement)("input", { type: "file", multiple: true, style: { display: "none" }, onChange: (e) => addFiles(e.target.files) }),
+        files.length === 0 ? "拖入文件，创建后复制到事项的参考资料文件夹" : files.map((file) => file.name).join("、")
+      ),
+      error ? (0, import_react94.createElement)("p", { className: "bt-nm-error", role: "alert" }, error) : null,
+      (0, import_react94.createElement)(
+        "footer",
+        { className: "bt-nm-foot" },
+        (0, import_react94.createElement)("button", { type: "button", className: "bt-nm-cancel", onClick: onClose }, "取消"),
+        (0, import_react94.createElement)("button", { type: "button", className: "bt-nm-submit", disabled: busy, onClick: submit }, "新建事项")
       )
     )
   );
@@ -70549,6 +70719,30 @@ var MATTERS_CSS = `
 .bt-my-all{border:0;background:transparent;color:var(--bt-ink-3);font:inherit;font-size:12px;cursor:pointer}
 .bt-my-right{padding:4px 12px 16px;overflow:auto;height:100%;box-sizing:border-box}
 .bt-my-right .bt-matters-head h1{font-size:15px}
+
+.bt-my-check{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:6px;border-radius:50%;background:#2fa36b;color:#fff;font-size:11px;vertical-align:1px}
+.bt-my-thumb-preview{display:flex;flex-direction:column;gap:2px;overflow:hidden;flex:1;font-size:6px;line-height:8px;color:var(--bt-ink-2);word-break:break-all}
+.bt-my-thumb-preview span:first-child{font-weight:600;color:var(--bt-ink)}
+.bt-nm-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+.bt-nm{width:min(520px,92vw);max-height:88vh;overflow:auto;padding:18px 20px;border-radius:16px;background:var(--bt-panel,#1d1d1f);color:var(--bt-ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.bt-nm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.bt-nm-head h2{margin:0;font-size:17px}
+.bt-nm-label{display:block;margin:14px 0 6px;font-size:13px;font-weight:600}
+.bt-nm-req{color:#e5484d;font-weight:400}
+.bt-nm-opt{color:var(--bt-ink-3);font-weight:400}
+.bt-nm-input{width:100%;box-sizing:border-box;padding:8px 10px;border:0;border-radius:10px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);font:inherit;font-size:13px}
+.bt-nm-area{min-height:96px;resize:vertical}
+.bt-nm-count{text-align:right;color:var(--bt-ink-3);font-size:11px}
+.bt-nm-chips{display:flex;flex-wrap:wrap;gap:6px}
+.bt-nm-chip{padding:5px 10px;border:0;border-radius:999px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink-2);font:inherit;font-size:12px;cursor:pointer}
+.bt-nm-chip[aria-pressed=true]{color:var(--bt-ink);box-shadow:inset 0 0 0 1px #4c8dff}
+.bt-nm-drop{display:block;padding:22px 12px;border-radius:12px;border:1px dashed var(--bt-line);color:var(--bt-ink-3);font-size:12px;text-align:center;cursor:pointer}
+.bt-nm-drop[data-over]{border-color:#4c8dff}
+.bt-nm-error{color:#e5484d;font-size:12px}
+.bt-nm-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.bt-nm-cancel,.bt-nm-submit{padding:7px 14px;border:0;border-radius:10px;font:inherit;font-size:13px;cursor:pointer}
+.bt-nm-cancel{background:transparent;color:var(--bt-ink-2)}
+.bt-nm-submit{background:#4c8dff;color:#fff}
 `;
 
 // src/client/right-matters.js
@@ -70582,13 +70776,14 @@ function RightMattersTitle({ sessionId, useRoster }) {
 }
 var RIGHT_MATTERS_CSS = `
 [data-bt-matters-locked] [data-dockkit-tab-close]{display:none!important}
+[data-bt-matters-lock-toggle]{display:none!important}
 .bt-right-guide{display:flex;flex-direction:column;gap:8px;padding:16px}
 .bt-right-guide-entry{padding:12px 14px;border:0;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
 `;
 function installMattersLock(doc = globalThis.document) {
   if (!doc || typeof MutationObserver !== "function") return () => {
   };
-  const mark2 = () => {
+  let mark2 = () => {
     for (const tab of doc.querySelectorAll("[data-dockkit-tab]")) {
       const title = tab.querySelector("[data-dockkit-tab-title]");
       const locked = (title?.textContent ?? "").trim() === "我的事项";
@@ -70603,12 +70798,45 @@ function installMattersLock(doc = globalThis.document) {
       event.stopPropagation();
     }
   };
+  const lockColumn = () => {
+    const locked = doc.querySelector("[data-bt-matters-locked]") !== null;
+    const toggle = doc.querySelector("[data-sidebar-right-toggle]");
+    if (toggle) {
+      const collapsing = (toggle.getAttribute("aria-label") ?? "").includes("收起");
+      if (locked && collapsing) toggle.setAttribute("data-bt-matters-lock-toggle", "");
+      else toggle.removeAttribute("data-bt-matters-lock-toggle");
+    }
+  };
+  const swallowColumn = (event) => {
+    const t2 = event.target?.closest?.("[data-sidebar-right-toggle]");
+    if (t2 && t2.hasAttribute("data-bt-matters-lock-toggle")) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  const swallowKey = (event) => {
+    if (event.metaKey && event.shiftKey && (event.key === "b" || event.key === "B") && doc.querySelector("[data-bt-matters-lock-toggle]")) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  const baseMark = mark2;
+  mark2 = () => {
+    baseMark();
+    lockColumn();
+  };
+  doc.addEventListener("click", swallowColumn, true);
+  doc.addEventListener("pointerdown", swallowColumn, true);
+  doc.addEventListener("keydown", swallowKey, true);
   mark2();
   const observer = new MutationObserver(mark2);
-  observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
+  observer.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-label"] });
   doc.addEventListener("click", swallow, true);
   doc.addEventListener("pointerdown", swallow, true);
   return () => {
+    doc.removeEventListener("click", swallowColumn, true);
+    doc.removeEventListener("pointerdown", swallowColumn, true);
+    doc.removeEventListener("keydown", swallowKey, true);
     observer.disconnect();
     doc.removeEventListener("click", swallow, true);
     doc.removeEventListener("pointerdown", swallow, true);

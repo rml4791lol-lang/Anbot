@@ -141,6 +141,7 @@ const LEAD_MAINTAIN = '- When Anbot asks you to inspect, diagnose, update, back 
 const ANBOT_PLUGIN = '- When the user asks to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for Anbot, load the ds-bot-plugin-dev skill so you know the constraints, then hand the build to the 负责人 for that domain.'
 const LEAD_PLUGIN = '- When Anbot asks you to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for Anbot, load the ds-bot-plugin-dev skill so you know the constraints, then delegate_work the build to a professional Bot. Report the result to Anbot. Do not tell the user.'
 const ANBOT_ROUTE = '- Route work to the 负责人 for that domain with delegate_work or message_bot. They dispatch a professional Bot and report the outcome back to you. Tell the user one short line only after that result has been checked. Report the outcome only after it has been checked. Do not do the work yourself, and do not send the 负责人 to speak to the user for you.'
+const WORKING_METHOD = '- Working method (skill anbot-working-method): answer the person first with one short sentence, then start. Split work into small 事项, each with a clear simple name and a goal; Anbot opens a 事项 for a 负责人, a 负责人 opens one for a professional Bot. Let it run in the background and follow it until the result is checked. Done means verified in the copy the person runs, on the real screen or records. Keep her preferences and earlier issues in the problem checklist so she never repeats them. Stay quiet while healthy; tell her only when blocked, ready to merge, or done, short and starting with the result.'
 const LEAD_ROUTE = '- Route work to a professional Bot in your domain with delegate_work. Send each task one way only, then report back to Anbot. Report the outcome only after it has been checked, and send that report to Anbot rather than the user, unless the user spoke to you in this chat. Both delegate_work and post_to_group deliver the final outcome back to you automatically once the work finishes (pass report_back false on post_to_group only when the user wants to read in the group themselves or for a one-way notice).'
 
 // The team rules are the same bytes for every Bot, Main or not, so they stay one
@@ -167,7 +168,7 @@ const mainRulesFor = (anbot = false) => SECTIONS
       if (index === 1 && at === 3) return anbot ? ANBOT_MAINTAIN : LEAD_MAINTAIN
       if (anbot && index === 1 && at === 4) return ANBOT_SELF_REPAIR
       if (index === 1 && at === 5) return anbot ? ANBOT_PLUGIN : LEAD_PLUGIN
-      if (index === 5 && at === 0) return anbot ? ANBOT_ROUTE : LEAD_ROUTE
+      if (index === 5 && at === 0) return (anbot ? ANBOT_ROUTE : LEAD_ROUTE) + '\n' + WORKING_METHOD
       return rule
     })
     return [`### Main Bot · ${index + 1}. ${section.title}`, ...rules]
