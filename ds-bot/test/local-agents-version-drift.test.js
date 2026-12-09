@@ -22,8 +22,9 @@ function bench(t, { state = { bots: {} } } = {}) {
   const owner = new Context()
   const ctx = fakeContext({ services: { llm: new LlmRuntime(owner) } })
   const original = ENGINES[ROUTE]
-  const cli = join(home, 'codex')
-  writeFileSync(cli, '')
+  // Windows only accepts an executable with an extension, and runs a .cmd through cmd.
+  const cli = join(home, process.platform === 'win32' ? 'codex.cmd' : 'codex')
+  writeFileSync(cli, process.platform === 'win32' ? `@ECHO off\r\n"${process.execPath}" -e "0" %*\r\n` : '')
   chmodSync(cli, 0o755)
   ENGINES[ROUTE] = { ...original, command: cli, commands: [cli] }
   const seen = { version: 'codex-cli 0.1.0', signedIn: true }
