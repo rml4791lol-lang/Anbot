@@ -7,7 +7,7 @@
 // code and plain prose paths often name deleted files, missing files in diagnostics, or
 // example commands, so treating them as existence promises would misreport real replies.
 import { statSync } from 'node:fs'
-import { fileLinks } from '../../files/host/links.js'
+import { fileLinks } from '../../files/host.js'
 import { homedir } from 'node:os'
 import { resolve } from 'node:path'
 

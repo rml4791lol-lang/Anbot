@@ -9,7 +9,7 @@ import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ASIDE_LIMIT } from '../../../host/constants.js'
 import { EMPTY_ERROR, RESTART_ERROR, TOOL_ERROR, callAside, locatePrivate, snapshotOf } from './btw.js'
-import { replaceFile } from '../../files/host/files.js'
+import { replaceFile } from '../../files/host.js'
 
 // The mock model recognizes a side question by this first line.
 export const SIDE_MARKER = 'ds-bot/side'

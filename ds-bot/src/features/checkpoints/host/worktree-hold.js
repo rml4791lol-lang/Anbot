@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { linkedWorktree } from '../../details/host/bot-worktree.js'
-import { within } from '../../files/host/folders.js'
+import { linkedWorktree } from '../../details/host.js'
+import { within } from '../../files/host.js'
 import { pidAlive } from '../../../host/home-lock.js'
 import { checkCheckpointWorktree, checkpointTaskRef, checkpointWorktree, discardCheckpointRef, discardCheckpointWorktree, materializeCheckpoint, normalizeTaskRef, sameTaskRef, snapshotWorktree } from './bot-checkpoint.js'
 import { createCheckpointSession } from './checkpoint-session.js'
-import { readTaskLedger } from '../../tasks/host/task-ledger.js'
+import { readTaskLedger } from '../../tasks/host.js'
 
 const refused = message => Object.assign(new Error(message), { code: 'bot/refused' })
 const STOP_TIMEOUT_MS = 15_000

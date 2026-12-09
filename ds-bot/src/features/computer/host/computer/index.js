@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { dshVersion } from '../../../feedback/host/diagnostics.js'
+import { dshVersion } from '../../../feedback/host.js'
 import { LEGACY_EXECUTABLES, LEGACY_NAME } from '../../../../host/legacy.mjs'
 import { classify, isComputerTool, levelAllows, LEVELS, DRIVER_GLOBAL, DRIVER_LISTINGS, DRIVER_REFUSED } from './catalog.js'
 import { createLeases } from './leases.js'

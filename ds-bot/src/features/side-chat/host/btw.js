@@ -7,8 +7,8 @@
 // team writes them.
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { replaceFile } from '../../files/host/files.js'
-import { assembleLlmStream } from '../../models/host/models.js'
+import { replaceFile } from '../../files/host.js'
+import { assembleLlmStream } from '../../models/host.js'
 import { clip, textOf } from '../../../host/text.js'
 
 export const RESTART_ERROR = 'Anbot restarted before this answer finished.'
