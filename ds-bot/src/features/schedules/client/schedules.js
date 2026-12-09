@@ -8,6 +8,7 @@ import { ClockIcon, PauseIcon, PlusIcon, ResumeIcon, TrashIcon } from '../../../
 import { Segmented } from '../../../client/motion.js'
 import { dateLocale, hostText, t } from '../../../client/i18n.js'
 import { argText, sourceLabel } from '../../../client/workflow-run.js'
+import { useFeature, FeatureOff } from '../../../client/features.js'
 
 const POLL_MS = 30_000
 
@@ -331,7 +332,7 @@ function AutomationOff({ actions }) {
 // A plain `start` opens the create form for that Bot or group chat; the
 // `bot:<id>`/`room:<id>` form asks for just that owner's tasks, which is how a
 // Bot's own view gets here.
-export function SchedulesPage({ roster, actions, start }) {
+function SchedulesPageInner({ roster, actions, start }) {
   const view = useSchedules(actions)
   // "Show all" lifts the owner filter here: Settings keeps one Scheduled tasks page per
   // visit, so a route back to the same page would not reach it.
@@ -365,7 +366,7 @@ export function SchedulesPage({ roster, actions, start }) {
 }
 
 // A Bot's tasks in its settings form, with the way to add one.
-export function BotSchedules({ bot, roster, actions }) {
+function BotSchedulesInner({ bot, roster, actions }) {
   const view = useSchedules(actions)
   if (view === null) return null
   const tasks = view.available ? view.tasks.filter(task => task.botId === bot.id) : []
@@ -445,3 +446,11 @@ export const SCHEDULE_CSS = `
   .bt-task-count{width:auto!important;flex:1 1 72px}
 }
 `
+
+// Feature plugin anbot:schedules (t234): switched off, the 自动化 page and a Bot's schedule list show a short note.
+export function SchedulesPage(props) {
+  return useFeature('anbot:schedules') ? h(SchedulesPageInner, props) : h(FeatureOff, { name: '定时任务' })
+}
+export function BotSchedules(props) {
+  return useFeature('anbot:schedules') ? h(BotSchedulesInner, props) : h(FeatureOff, { name: '定时任务' })
+}
