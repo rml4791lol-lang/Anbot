@@ -4,13 +4,13 @@
 // Settings live in advisor.js; this file is kept apart so a settings-only import never
 // pulls in the conversation's own modules.
 import { createElement as h, useEffect, useMemo, useState } from 'react'
-import { call } from './api.js'
-import { t } from './i18n.js'
-import { useTurnFacts } from './btw.js'
-import { seqNum } from './btw-model.js'
-import { BotMark } from './mark.js'
-import { CheckIcon, EyeIcon } from './icons.js'
-import { clock } from '../shared/star-model.js'
+import { call } from '../../../client/api.js'
+import { t } from '../../../client/i18n.js'
+import { useTurnFacts } from '../../../client/btw.js'
+import { seqNum } from '../../../client/btw-model.js'
+import { BotMark } from '../../../client/mark.js'
+import { CheckIcon, EyeIcon } from '../../../client/icons.js'
+import { clock } from '../../../shared/star-model.js'
 import { LEVEL_LABELS, TRIGGER_LOOKED, targetName } from './advisor.js'
 import { opinionInChat } from './advisor-visibility.js'
 

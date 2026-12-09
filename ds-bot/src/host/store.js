@@ -16,7 +16,7 @@ import { BOT_CATEGORIES } from '../shared/left-column.js'
 import { cleanProposals } from './proposals.js'
 import { normalizePlan } from './plan.js'
 import { ensureLeadSkill } from './lead-skills.js'
-import { normalizeAdvisor } from './advisor-config.js'
+import { normalizeAdvisor } from '../features/advisor/host/advisor-config.js'
 import { readSkillShortlist, SKILL_SHORTLIST_MAX } from '../features/skills/host/skill-shortlist.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from

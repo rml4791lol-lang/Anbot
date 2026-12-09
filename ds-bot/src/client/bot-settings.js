@@ -19,7 +19,7 @@ import { SPRING_SHAPE, SPRING_TAP, spring, useGlide, useLinger } from './motion.
 import { t } from './i18n.js'
 import { skillDisplayName, skillDisplayText } from '../features/skills/client/skill-display.js'
 import { ApprovalSettings } from './approval-settings.js'
-import { AdvisorCard } from './advisor.js'
+import { AdvisorCard } from '../features/advisor/client/advisor.js'
 
 // Settings save on blur or Enter, with no Save button; Escape puts the
 // saved value back. A required field never saves empty. Where the field sits in a page

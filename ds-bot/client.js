@@ -37648,11 +37648,12 @@ var subscribe = (run2) => {
 };
 var featureOn = (id) => features[id] !== false;
 var useFeature = (id) => (0, import_react21.useSyncExternalStore)(subscribe, () => features[id] !== false, () => true);
-function FeatureOff({ name }) {
+function FeatureOff({ name, onOpenPlugins }) {
   return (0, import_react21.createElement)(
     "div",
     { className: "bt-feature-off", role: "status", style: { padding: "16px", fontSize: "13px", lineHeight: "20px", opacity: 0.7 } },
-    "「" + name + "」插件已关闭，可以在 设置 › 插件 里打开。"
+    "「" + name + "」插件已关闭，可以在 设置 › 插件 里打开。",
+    typeof onOpenPlugins === "function" ? (0, import_react21.createElement)("button", { type: "button", className: "bt-matters-modules bt-wb-plugins", style: { marginLeft: "8px" }, onClick: onOpenPlugins }, "打开插件设置") : null
   );
 }
 
@@ -41102,7 +41103,7 @@ function AutomationOff({ actions }) {
     (0, import_react28.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", "data-tour": "open-plugins", onClick: () => actions.openSettings("dsh", "plugins") }, t("Open Plugins"))
   );
 }
-function SchedulesPage({ roster, actions, start: start2 }) {
+function SchedulesPageInner({ roster, actions, start: start2 }) {
   const view = useSchedules(actions);
   const [owner, setOwner] = (0, import_react28.useState)(() => start2?.startsWith("bot:") ? start2.slice(4) : start2?.startsWith("room:") ? start2.slice(5) : null);
   const filter = start2?.startsWith("bot:") || start2?.startsWith("room:");
@@ -41138,7 +41139,7 @@ function SchedulesPage({ roster, actions, start: start2 }) {
     ))
   ];
 }
-function BotSchedules({ bot, roster, actions }) {
+function BotSchedulesInner({ bot, roster, actions }) {
   const view = useSchedules(actions);
   if (view === null) return null;
   const tasks = view.available ? view.tasks.filter((task) => task.botId === bot.id) : [];
@@ -41227,6 +41228,12 @@ var SCHEDULE_CSS = `
   .bt-task-count{width:auto!important;flex:1 1 72px}
 }
 `;
+function SchedulesPage(props) {
+  return useFeature("anbot:schedules") ? (0, import_react28.createElement)(SchedulesPageInner, props) : (0, import_react28.createElement)(FeatureOff, { name: "定时任务" });
+}
+function BotSchedules(props) {
+  return useFeature("anbot:schedules") ? (0, import_react28.createElement)(BotSchedulesInner, props) : (0, import_react28.createElement)(FeatureOff, { name: "定时任务" });
+}
 
 // src/client/capability-settings.js
 var import_react29 = require("react");
@@ -42612,7 +42619,7 @@ function ApprovalSettings({ target, group = false, roster, Card: Card4 }) {
   );
 }
 
-// src/client/advisor.js
+// src/features/advisor/client/advisor.js
 var import_react35 = require("react");
 var import_react_dom3 = require("react-dom");
 var TRIGGERS = ["plan", "stage", "turnEnd", "failure", "manual"];
@@ -70507,7 +70514,7 @@ var WORKBENCH_CSS = `
 @media (max-width:640px){.bt-matters{padding:16px 16px 24px}.bt-matters-backbar{padding:12px 16px 0}.bt-matters-row{min-height:44px}}
 `;
 function WorkbenchPanel(props) {
-  return useFeature("anbot:workbench") ? (0, import_react95.createElement)(WorkbenchPanelInner, props) : (0, import_react95.createElement)(FeatureOff, { name: "工作台模块" });
+  return useFeature("anbot:workbench") ? (0, import_react95.createElement)(WorkbenchPanelInner, props) : (0, import_react95.createElement)(FeatureOff, { name: "工作台模块", onOpenPlugins: typeof props.actions?.openPlugins === "function" ? () => props.actions.openPlugins() : void 0 });
 }
 
 // src/features/matters/client/matters.js
@@ -88074,7 +88081,7 @@ var LEARNING_CSS = `
 .bt-learning-review{margin:8px 0 0;font-size:12px;line-height:17px;color:var(--bt-danger)}
 `;
 
-// src/client/advisor-visibility.js
+// src/features/advisor/client/advisor-visibility.js
 function opinionInChat(opinion, bot) {
   if (opinion === null || typeof opinion !== "object") return false;
   if (opinion.delivered === true) return false;
@@ -88083,7 +88090,7 @@ function opinionInChat(opinion, bot) {
   return delivery !== "send";
 }
 
-// src/client/advisor-chat.js
+// src/features/advisor/client/advisor-chat.js
 var import_react137 = require("react");
 var num3 = (value) => typeof value === "number" && Number.isFinite(value) ? value : 0;
 var isRecord3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);

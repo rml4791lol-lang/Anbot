@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { opinionInChat } from '../src/client/advisor-visibility.js'
+import { opinionInChat } from '../src/features/advisor/client/advisor-visibility.js'
 
 const bot = delivery => ({ advisor: { delivery } })
 

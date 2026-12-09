@@ -4,12 +4,12 @@
 // view carries them here, so a card needs no second read of the session log.
 import { createElement as h, Fragment, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { call } from './api.js'
-import { t } from './i18n.js'
-import { Segmented, SPRING_SHAPE, SPRING_TAP, SPRING_POP, spring } from './motion.js'
-import { useAnchoredMenu } from './model-menu.js'
-import { BotMark } from './mark.js'
-import { ChevronDownIcon, EyeIcon } from './icons.js'
+import { call } from '../../../client/api.js'
+import { t } from '../../../client/i18n.js'
+import { Segmented, SPRING_SHAPE, SPRING_TAP, SPRING_POP, spring } from '../../../client/motion.js'
+import { useAnchoredMenu } from '../../../client/model-menu.js'
+import { BotMark } from '../../../client/mark.js'
+import { ChevronDownIcon, EyeIcon } from '../../../client/icons.js'
 
 const TRIGGERS = ['plan', 'stage', 'turnEnd', 'failure', 'manual']
 const TRIGGER_KEYS = {
