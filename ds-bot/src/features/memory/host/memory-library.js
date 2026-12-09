@@ -3,7 +3,7 @@
 // each conversation froze into its prompt, what it recalled last, and how much of each
 // layer's size is in use. It only reads: the layers come from the memory panel's view and
 // the notes memory.js keeps, and the page's actions stay on the memory endpoints.
-import { MEMORY_LIMITS } from './memory-entries.js'
+import { MEMORY_LIMITS } from '../../../shared/memory-entries.js'
 import { estimateTokens } from '../../../host/text.js'
 
 const OWN_HEADING = '## Your memory (MEMORY.md)'

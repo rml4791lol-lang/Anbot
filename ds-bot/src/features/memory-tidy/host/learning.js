@@ -9,7 +9,8 @@ import { copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { access, mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { replaceFile } from '../../files/host.js'
-import { looksLikeKey, looksSecret, writtenIn__memory as writtenIn } from '../../memory/host.js'
+import { looksLikeKey, looksSecret } from '../../../shared/memory-entries.js'
+import { writtenIn } from '../../../shared/memory-copy.js'
 import { validateCapabilityName } from '../../skills/host.js'
 
 export const LEARNING = {
