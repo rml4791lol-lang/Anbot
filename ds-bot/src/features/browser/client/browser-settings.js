@@ -1,8 +1,8 @@
 import { createElement as h, useEffect, useState } from 'react'
-import { BotAvatar } from './mark.js'
-import { PlusIcon } from './icons.js'
-import { Segmented } from './motion.js'
-import { dateLocale, t } from './i18n.js'
+import { BotAvatar } from '../../../client/mark.js'
+import { PlusIcon } from '../../../client/icons.js'
+import { Segmented } from '../../../client/motion.js'
+import { dateLocale, t } from '../../../client/i18n.js'
 
 const ACTIONS = [['post', 'Post'], ['upload', 'Upload'], ['download', 'Download'], ['delete', 'Delete']]
 const DURATIONS = [['hour', '1 hour'], ['today', 'Today'], ['week', '7 days'], ['permanent', 'Permanent']]

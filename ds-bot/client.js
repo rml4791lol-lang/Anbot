@@ -61601,7 +61601,7 @@ function DeepSeekServicesPage({ actions, run: run2, Section: Section2, Row: Row6
   );
 }
 
-// src/client/browser-settings.js
+// src/features/browser/client/browser-settings.js
 var import_react70 = require("react");
 var ACTIONS = [["post", "Post"], ["upload", "Upload"], ["download", "Download"], ["delete", "Delete"]];
 var DURATIONS = [["hour", "1 hour"], ["today", "Today"], ["week", "7 days"], ["permanent", "Permanent"]];
@@ -82112,7 +82112,7 @@ function rectsOverlap(a, b) {
   return a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
-// src/client/browser-pane.js
+// src/features/browser/client/browser-pane.js
 var import_react129 = require("react");
 var import_react_dom15 = require("react-dom");
 var PANEL_LINGER_MS = 300;
@@ -86616,7 +86616,7 @@ function noteLeft(seen, ids, now) {
   return next;
 }
 
-// src/client/bot-browsers.js
+// src/features/browser/client/bot-browsers.js
 var STORE_KEY = STORAGE.browsers;
 var MAX_LIVE = 6;
 var READ_TIMEOUT_MS = 1e4;

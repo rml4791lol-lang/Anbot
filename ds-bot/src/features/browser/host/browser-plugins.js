@@ -6,11 +6,11 @@ import { isAbsolute, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { mountBrowserPlugin } from './browser/mount.js'
-import { sessionComplete } from './browser/session-model.js'
-import * as refs from './browser/refs.js'
-import * as script from './browser/script.js'
-import * as task from './browser/task.js'
+import { mountBrowserPlugin } from '../../../host/browser/mount.js'
+import { sessionComplete } from '../../../host/browser/session-model.js'
+import * as refs from '../../../host/browser/refs.js'
+import * as script from '../../../host/browser/script.js'
+import * as task from '../../../host/browser/task.js'
 
 export const browserPlugins = { refs, script, task }
 
