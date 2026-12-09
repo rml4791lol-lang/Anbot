@@ -125,7 +125,10 @@ mac:
   # resolves. Electron cannot start a program by a path inside the asar, even an unpacked one
   # (#679). Out here the engine is plain files, and Node's lookup from the kit inside the asar
   # goes up from app.asar/node_modules to resources/node_modules and finds it. Only the native
-  # engines are copied: the shared WASM engine is the kit's fallback for a host without one.
+  # engines are copied here. The shared WASM engine is not a usable fallback in this package: with
+  # the native engine missing, resolveEngine reports "Installed LibreOfficeKit package is
+  # incomplete" and Office conversion fails, where a package built with only the WASM engine
+  # (390,204,050 bytes instead of 410,031,339) fails the same way in check-packed.
   extraResources:
     - from: node_modules/@deepseek-ai
       to: node_modules/@deepseek-ai
