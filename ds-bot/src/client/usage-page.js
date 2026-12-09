@@ -1,4 +1,5 @@
 import { createElement as h, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { featureOn, FeatureOff } from './features.js'
 import { colorOf, MAIN_LOOK } from './characters.js'
 import { GRADIENTS, paintCss } from './inks.js'
 import { BotAvatar, BotMark, RoomAvatar } from './mark.js'
@@ -456,7 +457,7 @@ const focusOf = id => (typeof id !== 'string' ? null
   : id.startsWith('owner:') ? { kind: 'owner', key: id.slice('owner:'.length) }
   : null)
 
-export function UsagePage({ roster, actions, focusId }) {
+function UsagePageInner({ roster, actions, focusId }) {
   const [view, setView] = useState(null)
   const [error, setError] = useState('')
   const [rangeId, setRangeId] = useState('7d')
@@ -837,3 +838,8 @@ button.bt-us-row:hover{background:var(--bt-hover)}
   .bt-us-heat-months,.bt-us-heat-grid{grid-template-columns:repeat(${HEAT_WEEKS},minmax(8px,1fr))}
 }
 `
+
+// Feature plugin anbot:usage (t232): switched off, it shows a short note instead.
+export function UsagePage(props) {
+  return featureOn('anbot:usage') ? h(UsagePageInner, props) : h(FeatureOff, { name: '用量/额度' })
+}
