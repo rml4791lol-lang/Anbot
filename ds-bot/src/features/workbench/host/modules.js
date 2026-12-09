@@ -2,7 +2,7 @@
 // (on, bots). A module is a whole visual tool a person acts in while Bots work on it
 // (docs/plans/2026-12-03-evolution-and-grades.md §11); it never adds a row to the column.
 // The host serves no display text: the client owns the names and descriptions, keyed by id.
-import { own } from '../../../host/store.js'
+import { own } from '../../../shared/own.js'
 
 // `plugin` names what provides the module's tool, or null while nothing does. The
 // publishing desk and the file library are real pages: the desk is empty until an

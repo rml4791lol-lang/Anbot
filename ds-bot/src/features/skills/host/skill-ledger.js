@@ -21,7 +21,7 @@
 
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { own } from '../../../host/store.js'
+import { own } from '../../../shared/own.js'
 import { wilson } from '../../growth/host.js'
 import { taskDay } from '../../tasks/host.js'
 

@@ -2,6 +2,7 @@
 // question and view cards. Group rounds and reading chats are in groups.js.
 import { randomUUID } from 'node:crypto'
 import { answerSender } from './turns.js'
+import { GROUP_REF, output } from '../shared/tool-fields.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
@@ -27,8 +28,7 @@ import { checkShownView, showViewDescription, showViewParameters } from 'deep-vi
 import { BUILTIN_PACKS, install as installBuiltinPacks } from '../features/skills/host.js'
 import { skillSetupBlocked } from '../features/skill-setup/host.js'
 
-export const output = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] }
-export const GROUP_REF = { type: 'string', required: true, description: 'Exact group chat name from list_bots' }
+export { GROUP_REF, output }
 const BLOCKING_QUESTION_TOOL = 'ask_user_question'
 // DS Bot has its own group goals; DSH's session goal still does not survive conversation parts.
 const GOAL_TOOLS = ['create_goal', 'update_goal', 'get_goal']
