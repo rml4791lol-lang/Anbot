@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { httpError, readJsonBody, sendJson } from './routes.js'
 
-const PKG = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'))
+const PKG = JSON.parse(readFileSync(new URL('../../../../../package.json', import.meta.url), 'utf8'))
 const MCP_PROTOCOL_VERSION = '2025-03-26'
 
 // An id in a resource URI is percent-encoded; a malformed escape is the client's mistake,

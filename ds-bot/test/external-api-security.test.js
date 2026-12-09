@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { request } from 'node:http'
 import { createRuntime } from '../index.js'
-import { isLoopbackHost } from '../src/host/api/auth.js'
+import { isLoopbackHost } from '../src/features/api/host/api/auth.js'
 import { homeLock } from '../src/host/home-lock.js'
 import { fakeContext } from './fake-ctx.js'
 

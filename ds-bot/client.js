@@ -60277,7 +60277,7 @@ function ConnectorsPage(props) {
   return useFeature("anbot:connectors") ? (0, import_react66.createElement)(ConnectorsPageInner, props) : (0, import_react66.createElement)(FeatureOff, { name: "连接器" });
 }
 
-// src/client/api-page.js
+// src/features/api/client/api-page.js
 var import_react67 = require("react");
 var OFF2 = {
   enabled: false,

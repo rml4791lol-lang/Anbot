@@ -16,7 +16,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { isLoopbackHost } from '../src/host/api/auth.js'
+import { isLoopbackHost } from '../src/features/api/host/api/auth.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const DOCTOR_BIN = join(HERE, 'ds-bot-doctor.mjs')

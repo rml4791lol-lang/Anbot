@@ -3,11 +3,11 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { openTasksOf } from '../../features/tasks/host/tasks.js'
-import { API_ACTOR } from '../../features/team/host/roster.js'
-import { AvatarValidationError, mimeOf } from '../../features/avatars/host/avatar.js'
+import { openTasksOf } from '../../../tasks/host/tasks.js'
+import { API_ACTOR } from '../../../team/host/roster.js'
+import { AvatarValidationError, mimeOf } from '../../../avatars/host/avatar.js'
 
-const PKG = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'))
+const PKG = JSON.parse(readFileSync(new URL('../../../../../package.json', import.meta.url), 'utf8'))
 
 export const JSON_BODY_LIMIT = 2 * 1024 * 1024 // 2 MiB
 export const UPLOAD_BODY_LIMIT = 32 * 1024 * 1024 // 32 MiB

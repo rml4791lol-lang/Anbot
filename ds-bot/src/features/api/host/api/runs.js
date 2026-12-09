@@ -7,11 +7,11 @@ import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'n
 import { join } from 'node:path'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { validateViewAnswer } from 'deep-view/core'
-import { HANDOFF_ACK } from '../constants.js'
-import { viewReply } from '../../features/checkpoints/host/parts.js'
-import { textOf } from '../text.js'
-import { turnFailure } from '../turns.js'
-import { usageChunk } from '../../features/usage/host/usage.js'
+import { HANDOFF_ACK } from '../../../../host/constants.js'
+import { viewReply } from '../../../checkpoints/host/parts.js'
+import { textOf } from '../../../../host/text.js'
+import { turnFailure } from '../../../../host/turns.js'
+import { usageChunk } from '../../../usage/host/usage.js'
 
 const RUNS_FILE = 'api-runs.json'
 const MAX_RUNS = 1_000

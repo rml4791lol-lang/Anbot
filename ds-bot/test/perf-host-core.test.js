@@ -22,7 +22,7 @@ import { install as installHandoffs } from '../src/features/dispatch/host/handof
 import { install as installImages } from '../src/host/images.js'
 import { install as installLearning } from '../src/host/learning.js'
 import { install as installLedger } from '../src/features/exchange/host/ledger.js'
-import { install as installExternalApi } from '../src/host/api/index.js'
+import { install as installExternalApi } from '../src/features/api/host/api/index.js'
 import { install as installMemory } from '../src/features/memory/host/memory.js'
 import { avatarRef, clearAvatarRefCache, install as installMobile } from '../src/features/channels/host/mobile.js'
 import { install as installModels } from '../src/host/models.js'
