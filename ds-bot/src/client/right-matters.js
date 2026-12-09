@@ -51,6 +51,7 @@ export const RIGHT_MATTERS_CSS = `
 [data-bt-matters-locked] [data-dockkit-tab-close]{display:none!important}
 [data-bt-matters-lock-toggle]{display:none!important}
 [data-bt-matters-lock-split]{display:none!important}
+.bt-reopen-matters{position:fixed;top:10px;right:14px;z-index:50;padding:5px 11px;border:0;border-radius:999px;background:var(--bt-card,#2a2a2a);color:var(--bt-ink,#eee);box-shadow:inset 0 0 0 .5px var(--bt-line,#444);font:inherit;font-size:12px;cursor:pointer;-webkit-app-region:no-drag}
 .bt-right-guide{display:flex;flex-direction:column;gap:8px;padding:16px}
 .bt-right-guide-entry{padding:12px 14px;border:0;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
 `
@@ -58,7 +59,7 @@ export const RIGHT_MATTERS_CSS = `
 // The 我的事项 tab is locked (t212): once a file preview opens beside it, the kit would
 // give the guide tab a close button. Hide that button and swallow clicks on it. The
 // column's own 收起 control still folds the whole right side; reopening shows 我的事项.
-export function installMattersLock(doc = globalThis.document) {
+export function installMattersLock(doc = globalThis.document, reopen = null) {
   if (!doc || typeof MutationObserver !== 'function') return () => {}
   // When the right sidebar has been split into two guide panes, both show
   // 「我的事项」 (t220/t226). Collapse to one pane by closing every extra
@@ -124,8 +125,26 @@ export function installMattersLock(doc = globalThis.document) {
       event.preventDefault(); event.stopPropagation()
     }
   }
+  // t227: when the right side is folded, a small button brings 我的事项 back.
+  let reopenButton = null
+  const syncReopen = () => {
+    const folded = typeof reopen === 'function' && doc.querySelector('[class*="_frame"][data-rightbar-collapsed]') !== null && doc.querySelector('.bt-head, [data-conversation-session]') !== null
+    if (folded && reopenButton === null) {
+      reopenButton = doc.createElement('button')
+      reopenButton.type = 'button'
+      reopenButton.className = 'bt-reopen-matters'
+      reopenButton.setAttribute('aria-label', '展开我的事项')
+      reopenButton.title = '展开我的事项'
+      reopenButton.textContent = '我的事项'
+      reopenButton.addEventListener('click', () => { try { reopen() } catch { /* column not ready */ } })
+      doc.body.appendChild(reopenButton)
+    } else if (!folded && reopenButton !== null) {
+      reopenButton.remove()
+      reopenButton = null
+    }
+  }
   const baseMark = mark
-  mark = () => { baseMark(); lockColumn(); collapseExtra() }
+  mark = () => { baseMark(); lockColumn(); collapseExtra(); syncReopen() }
   doc.addEventListener('click', swallowColumn, true)
   doc.addEventListener('pointerdown', swallowColumn, true)
   doc.addEventListener('keydown', swallowKey, true)

@@ -70993,10 +70993,11 @@ var RIGHT_MATTERS_CSS = `
 [data-bt-matters-locked] [data-dockkit-tab-close]{display:none!important}
 [data-bt-matters-lock-toggle]{display:none!important}
 [data-bt-matters-lock-split]{display:none!important}
+.bt-reopen-matters{position:fixed;top:10px;right:14px;z-index:50;padding:5px 11px;border:0;border-radius:999px;background:var(--bt-card,#2a2a2a);color:var(--bt-ink,#eee);box-shadow:inset 0 0 0 .5px var(--bt-line,#444);font:inherit;font-size:12px;cursor:pointer;-webkit-app-region:no-drag}
 .bt-right-guide{display:flex;flex-direction:column;gap:8px;padding:16px}
 .bt-right-guide-entry{padding:12px 14px;border:0;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
 `;
-function installMattersLock(doc = globalThis.document) {
+function installMattersLock(doc = globalThis.document, reopen = null) {
   if (!doc || typeof MutationObserver !== "function") return () => {
   };
   let collapsing = false;
@@ -71060,11 +71061,34 @@ function installMattersLock(doc = globalThis.document) {
       event.stopPropagation();
     }
   };
+  let reopenButton = null;
+  const syncReopen = () => {
+    const folded = typeof reopen === "function" && doc.querySelector('[class*="_frame"][data-rightbar-collapsed]') !== null && doc.querySelector(".bt-head, [data-conversation-session]") !== null;
+    if (folded && reopenButton === null) {
+      reopenButton = doc.createElement("button");
+      reopenButton.type = "button";
+      reopenButton.className = "bt-reopen-matters";
+      reopenButton.setAttribute("aria-label", "展开我的事项");
+      reopenButton.title = "展开我的事项";
+      reopenButton.textContent = "我的事项";
+      reopenButton.addEventListener("click", () => {
+        try {
+          reopen();
+        } catch {
+        }
+      });
+      doc.body.appendChild(reopenButton);
+    } else if (!folded && reopenButton !== null) {
+      reopenButton.remove();
+      reopenButton = null;
+    }
+  };
   const baseMark = mark2;
   mark2 = () => {
     baseMark();
     lockColumn();
     collapseExtra();
+    syncReopen();
   };
   doc.addEventListener("click", swallowColumn, true);
   doc.addEventListener("pointerdown", swallowColumn, true);
@@ -91356,7 +91380,13 @@ function apply(ctx) {
     },
     ...SHELL_SHEETS.map(([text3, tag2]) => () => installCompiledStyles(text3, tag2)),
     () => installFrameWatch(frame2),
-    () => installMattersLock(),
+    () => installMattersLock(document, () => {
+      const sidebar = ctx.get("sidebarRight");
+      if (sidebar && !sidebar.isExpanded()) {
+        actions.closePanel();
+        sidebar.toggleExpanded();
+      }
+    }),
     () => installFrameSync(),
     () => installTheme(),
     () => shadow("sidebar.workspaces", { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar),
