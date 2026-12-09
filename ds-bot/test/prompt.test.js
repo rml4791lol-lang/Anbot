@@ -184,7 +184,7 @@ test('only Main Bot gets the ds-bot-maintenance and ds-bot-plugin-dev rules whil
   t.after(() => { lead.ctx.dispose(); anbot.ctx.dispose() })
   const leadText = lead.prompt('main')
   const anbotText = anbot.prompt('main')
-  assert.match(leadText, /When Anbot asks you to inspect, diagnose, update, back up, migrate, or repair DS Bot itself/)
+  assert.match(leadText, /When Anbot asks you to inspect, diagnose, update, back up, migrate, or repair Anbot itself/)
   assert.match(leadText, /delegate_work the repair to a professional Bot/)
   assert.match(leadText, /Report the result to Anbot/)
   assert.match(anbotText, /hand the repair to the 负责人 for that domain/)

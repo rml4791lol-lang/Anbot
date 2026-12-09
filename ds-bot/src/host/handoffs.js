@@ -678,6 +678,8 @@ export function install(rt) {
     rt.noteGrowthHandoff?.({ id, work, verification, abandoned: extra.abandoned === true })
     rememberClosed(id, {
       id, ref: work.ref, from: work.from, to: work.to, status: 'closed', at: now,
+      // Kept so the work above can still read what this one executed after it closed.
+      ...(typeof work.parent === 'string' ? { parent: work.parent } : {}),
       ...(work.intent === undefined ? {} : { intent: work.intent }),
       ...(work.goalTask === undefined ? {} : { goalTask: work.goalTask }),
       ...(verification?.state === 'verified' ? { verified: true } : {}),
@@ -798,6 +800,41 @@ export function install(rt) {
   const evidenceOf = work => (Array.isArray(work?.evidence) ? work.evidence : [])
     .filter(item => work?.attempt?.id === undefined || item.attemptId === work.attempt.id)
 
+  // A Bot that hands work on (a 负责人) often cannot run a shell or present a file itself,
+  // so the typed checks on its own ticket can only be met by what the Bot it handed the
+  // work to executed. Executed evidence of the works handed down from this one (open or
+  // closed, any attempt of theirs) counts for this work's acceptance, whatever attempt of
+  // this work is current.
+  function handedDownEvidence(id) {
+    const out = []
+    const seen = new Set([id])
+    const queue = [id]
+    const children = (parentId) => [
+      ...Object.entries(works()).filter(([, work]) => work?.parent === parentId),
+      ...Object.entries(closedWorks()).filter(([, work]) => work?.parent === parentId && work?.status !== 'cancelled'),
+    ]
+    while (queue.length > 0) {
+      const parentId = queue.shift()
+      for (const [childId, child] of children(parentId)) {
+        if (seen.has(childId)) continue
+        seen.add(childId)
+        queue.push(childId)
+        for (const item of Array.isArray(child?.evidence) ? child.evidence : []) {
+          if (item?.state === 'executed' || item?.kind === 'verified') out.push(item)
+        }
+      }
+    }
+    return out
+  }
+
+  const acceptanceEvidenceOf = (id, work) => {
+    const own = evidenceOf(work)
+    const below = handedDownEvidence(id)
+    if (below.length === 0) return own
+    const known = new Set(own.map(item => item?.id))
+    return [...own, ...below.filter(item => !known.has(item?.id))]
+  }
+
   const currentFingerprint = (progress, fingerprint) => ({
     ...progress,
     lastTurnFingerprint: progress?.lastTurnFingerprint ?? progress?.fingerprint ?? progressFingerprint([]),
@@ -911,7 +948,7 @@ export function install(rt) {
     if (checks.length === 0 && !noEvidence) return { kind: 'manual' }
     const verification = noEvidence
       ? { state: 'pending', status: 'pending', manual: true, checkEvidence: {}, evidenceIds: [], checks: [], missing: [], reason: READY_WITHOUT_EVIDENCE }
-      : verifyAcceptance({ checks, evidence: evidenceOf(work), now })
+      : verifyAcceptance({ checks, evidence: acceptanceEvidenceOf(id, work), now })
     if (verification.state === 'verified') {
       return { kind: 'verified', verification: markAccepted(work, verification, now), reworks: work.reworkCount ?? 0 }
     }
@@ -1005,6 +1042,19 @@ export function install(rt) {
     return { kind: 'needs-review', verification: work.verification, reworks, text: reason }
   }
 
+  // Read-only: are this work's required typed checks met by executed evidence, its own
+  // or what the works handed down from it executed? Unlike reviewWorkAcceptance it
+  // starts no rework and changes nothing.
+  function handedDownMeetsChecks(id) {
+    const work = works()[id]
+    if (work === undefined) return false
+    const checks = requiredChecksOf(work)
+    if (checks.length === 0) return false
+    const below = handedDownEvidence(id)
+    if (below.length === 0) return false
+    return verifyAcceptance({ checks, evidence: acceptanceEvidenceOf(id, work), now: Date.now() }).state === 'verified'
+  }
+
   // A message that joined an unread request can add or replace its acceptance
   // declaration before the receiver starts. The new declaration is the one the
   // receiver sees in the joined text, so it is also the one the host must enforce.
@@ -1032,17 +1082,25 @@ export function install(rt) {
   function amendWorkAcceptance(id, { checks, acceptance = '' } = {}, { by, now = Date.now() } = {}) {
     const work = works()[id]
     if (work === undefined) return { error: 'the work is no longer open' }
-    const typed = Array.isArray(checks) && checks.length > 0
-    if (!typed && acceptance === '') return { error: 'give the corrected checks or acceptance' }
+    // An explicit empty list (checks: []) clears the typed checks; a missing list leaves them.
+    const given = Array.isArray(checks)
+    const typed = given && checks.length > 0
+    const clearing = given && checks.length === 0
+    if (!typed && !clearing && acceptance === '') return { error: 'give the corrected checks or acceptance' }
     const previous = { checks: work.checks, acceptance: work.acceptance, verification: work.verification, rework: work.rework, reworkCount: work.reworkCount, maxReworks: work.maxReworks, amended: work.amended, evidence: work.evidence }
     let satisfied = false
+    if (clearing) {
+      work.checks = []
+      work.verification = { state: 'pending', status: 'pending', manual: true, evidenceIds: [], checks: [], missing: [], reason: 'The typed acceptance checks were cleared; the done-when is the acceptance text.' }
+      work.reworkCount = 0
+    }
     if (typed) {
       work.checks = checks
       // What the receiver already left is evidence of this same work, and an earlier attempt's
       // is only set aside because a check failed. The corrected declaration reads all of it.
       if (work.attempt?.id !== undefined && Array.isArray(work.evidence)) work.evidence = work.evidence.map(item => ({ ...item, attemptId: work.attempt.id }))
       const required = checks.filter(check => check?.required !== false)
-      satisfied = required.length > 0 && verifyAcceptance({ checks: required, evidence: evidenceOf(work), now }).state === 'verified'
+      satisfied = required.length > 0 && verifyAcceptance({ checks: required, evidence: acceptanceEvidenceOf(id, work), now }).state === 'verified'
       work.verification = pendingAcceptance(checks, 'Acceptance corrected by the Bot that asked; waiting for matching executed evidence for every check.', work.attempt?.id)
       work.rework = Array.isArray(work.rework) ? work.rework : []
       work.reworkCount = 0
@@ -1052,6 +1110,7 @@ export function install(rt) {
     work.amended = [...(Array.isArray(work.amended) ? work.amended : []), {
       at: now, ...(by === undefined ? {} : { by }),
       ...(typed ? { checks: checks.map(check => ({ id: check.id, kind: check.kind, ...(check.path === undefined ? {} : { path: check.path }), ...(check.command === undefined ? {} : { command: check.command }) })) } : {}),
+      ...(clearing ? { checks: [], cleared: true } : {}),
       ...(acceptance === '' ? {} : { acceptance: headOf(acceptance, 300) }),
     }].slice(-8)
     return {
@@ -1588,7 +1647,7 @@ export function install(rt) {
     askBackWork, answerWork, cancelWork, notifyParentCancelled, needInputWorksFor, openWorksBetween,
     noteWorkCompleted, checkPairLoop, resetPairLoop, resetBotLoops, pausedWorksView,
     workBinding: binding, noteWorkEvidence: noteEvidence, bindWorkAttempt: bindAttempt, finishWorkTurn: finishTurn,
-    reconcileWorkEvidence: reconcileEvidence, reviewWorkAcceptance, setWorkAcceptance, amendWorkAcceptance, rejectWorkAcceptance,
+    reconcileWorkEvidence: reconcileEvidence, reviewWorkAcceptance, handedDownMeetsChecks, setWorkAcceptance, amendWorkAcceptance, rejectWorkAcceptance,
     // The six-state report of a work, open or closed, by id or #W… ref.
     workReportOf: (refOrId) => {
       const resolved = resolveWork(refOrId)

@@ -72,10 +72,10 @@ test('the bundle is every skill with its references and every technical note, ea
   }
   // A skill is titled by its heading, or by its name when it has none; its summary is its description.
   const skill = notes.find(item => item.sources[0].ref === 'skills/ds-bot-manual/SKILL.md')
-  assert.equal(skill.title, 'DS Bot manual')
+  assert.equal(skill.title, 'Anbot manual')
   assert.match(skill.summary, /^Read the DS Bot user manual/)
   assert.equal(skill.body.startsWith('---'), false, 'the frontmatter is not part of what a reader reads')
-  assert.equal(skill.body.startsWith('# DS Bot manual\n'), true)
+  assert.equal(skill.body.startsWith('# Anbot manual\n'), true)
   const bare = notes.find(item => item.sources[0].ref === 'skills/anbot-assets/SKILL.md')
   assert.equal(bare.title, 'Anbot assets')
   assert.match(bare.summary, /^Produce or update Anbot visual assets/)
@@ -188,7 +188,7 @@ test('read_knowledge lists the knowledge base for a Bot, searches it, and reads 
   assert.match(lines[0], /^The knowledge base has \d+ notes\. Search with query, or read one whole with its id\.$/)
   assert.equal(lines.filter(line => /^Bot manuals \(\d+\)$/.test(line)).length, 1)
   assert.equal(lines.filter(line => /^Technical docs \(\d+\)$/.test(line)).length, 1)
-  assert.equal(lines.includes(`- DS Bot manual [id ${manual.id.slice(0, 8)}]`), true)
+  assert.equal(lines.includes(`- Anbot manual [id ${manual.id.slice(0, 8)}]`), true)
   assert.equal(lines.includes(`- ${dex.title} [id ${dex.id.slice(0, 8)}]`), true)
   assert.equal(list.includes(long.body.slice(0, 40)), false, 'a list names the notes and does not read them')
 

@@ -1,6 +1,7 @@
 // Team tools: the roster, bot-to-bot messages, group chat settings and posts, and the
 // question and view cards. Group rounds and reading chats are in groups.js.
 import { randomUUID } from 'node:crypto'
+import { answerSender } from './turns.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
@@ -868,7 +869,7 @@ export function install(rt) {
       const answer = (outcome) => {
         if (outcome.status === 'replay') return outcome.receipt
         if (outcome.status === 'conflict') refuse(`Not sent: request_id "${name}" was already used for a different request. A request_id names one request; send this one under a new name.`)
-        if (outcome.status === 'uncertain') refuse(`Not sent again: the outcome of request_id "${name}" is not known (the delivery failed, or DS Bot restarted while it was in flight), so it was not sent again. Check whether ${target.name} got it before sending it under a new name.`)
+        if (outcome.status === 'uncertain') refuse(`Not sent again: the outcome of request_id "${name}" is not known (the delivery failed, or Anbot restarted while it was in flight), so it was not sent again. Check whether ${target.name} got it before sending it under a new name.`)
         if (outcome.status === 'expired') return `Nothing was sent again: request_id "${name}" was admitted before, but its receipt is no longer kept, so only the fact that it was sent is left. Send the work under a new request_id if it must be done again.`
         if (outcome.status === 'readonly') refuse(`Not sent: this window cannot save the Bot team, so it cannot record the request_id "${name}". Send it from the window that owns the team, or leave the request_id out.`)
         return outcome.receipt
@@ -992,6 +993,21 @@ export function install(rt) {
       if (resolved.work.to !== sender.id) refuse(`Work #${resolved.work.ref ?? resolved.id} is not assigned to you.`)
       const caller = rt.botOf(resolved.work.from)
       if (caller === undefined) refuse('The calling Bot is no longer on the team.')
+      // A Bot that handed the work on (a 负责人) often cannot run the typed checks on its own
+      // ticket. When the works handed down from it already executed evidence that meets those
+      // checks, asking the caller to change them only stalls the result: hand the result back
+      // up instead, with what came back from below.
+      if ((resolved.work.state ?? 'open') === 'open' && rt.handedDownMeetsChecks?.(resolved.id) === true && rt.waitsWork?.(resolved.id) !== true) {
+        const asker = rt.workAsker?.(resolved.id)
+        if (asker !== undefined) {
+          const ref = resolved.work.ref ? `#${resolved.work.ref}` : resolved.id
+          const said = `The typed checks on this work are met by the executed evidence of the work handed down from it, so the result is handed back.`
+          if (turn !== undefined) turn.askedBackWork = resolved.id
+          answerSender(rt, sender.id, asker, rt.answerText(resolved.id, said, sender.name))
+          exec.concludeTurn?.()
+          return `Not asked: the typed checks on work ${ref} are already met by the executed evidence of the work handed down from it. The result was handed back to ${caller.name} and the work is closed. Do not ask again.`
+        }
+      }
       const body = absoluteLinks(question, rt.sessionFolder?.(exec.agent?.session ?? exec.agent))
       const long = await rt.attachLong(body, `Question from ${sender.name}.txt`)
       if (long === undefined) return tooLong(body)
@@ -1060,7 +1076,7 @@ export function install(rt) {
     parameters: {
       answer: { type: 'string', required: true, description: 'The information or decision needed to unblock the teammate' },
       work_id: { type: 'string', description: 'Optional work ref (e.g. W1) or id; defaults to the question waiting on you' },
-      checks: acceptanceChecksParameter('Optional: corrected acceptance checks that replace the work\'s current ones. Use this when the teammate could not meet a check because the check itself was wrong (a path or command that cannot match), instead of cancelling a work whose result is fine. The work, its attempt and the evidence already left stay; the rework budget starts over.'),
+      checks: acceptanceChecksParameter('Optional: corrected acceptance checks that replace the work\'s current ones. Use this when the teammate could not meet a check because the check itself was wrong (a path or command that cannot match), instead of cancelling a work whose result is fine. The work, its attempt and the evidence already left stay; the rework budget starts over. Pass an empty list ([]) to drop the typed checks, so the work is judged by its acceptance text; leave it out to keep them.'),
       acceptance: { type: 'string', description: 'Optional: the corrected human-readable done-when, sent with the answer' },
     },
     output,
@@ -1099,8 +1115,10 @@ export function install(rt) {
       const fixedChecks = await anchoredChecks(fixed.checks, worker.id)
       const fixedAcceptance = typeof args.acceptance === 'string' ? args.acceptance.trim() : ''
       if (fixedAcceptance.length > 2000) return 'The acceptance description is too long: at most 2000 characters.'
-      const amending = fixedChecks.length > 0 || fixedAcceptance !== ''
-      const amended = amending ? rt.amendWorkAcceptance?.(resolved.id, { checks: fixedChecks, acceptance: fixedAcceptance }, { by: sender.id }) : undefined
+      // checks: [] is an explicit request to drop the typed checks; a missing checks leaves them.
+      const checksGiven = Array.isArray(args.checks)
+      const amending = checksGiven || fixedAcceptance !== ''
+      const amended = amending ? rt.amendWorkAcceptance?.(resolved.id, { ...(checksGiven ? { checks: fixedChecks } : {}), acceptance: fixedAcceptance }, { by: sender.id }) : undefined
       if (amended?.error !== undefined) refuse(`Could not correct the acceptance of work #${resolved.work.ref ?? resolved.id}: ${amended.error}.`)
       const corrected = amending ? `[Acceptance corrected by ${sender.name} · this work stays open: do not start over, only leave the evidence these checks ask for]${acceptanceBlock(fixedChecks, fixedAcceptance)}` : ''
       const body = absoluteLinks(corrected === '' ? answerText : `${answerText}\n\n${corrected}`, rt.sessionFolder?.(exec.agent?.session ?? exec.agent))
@@ -1300,7 +1318,7 @@ export function install(rt) {
       instructions: { type: 'string', description: 'What this Bot is responsible for and how it should work. With a library preset the entry\'s instructions are used when this is left out.' },
       preset: { type: 'string', description: 'Library entry id from list_professional_bots. Make the Bot from that entry; no user question is needed for it.' },
       brief: { type: 'string', description: 'Why the user wants it, passed to the new Bot as its first context' },
-      model: { type: 'string', description: 'Model the Bot runs on, as provider/model or a model id. Only when the user names one; otherwise the team default model from DS Bot settings, or the model you run on.' },
+      model: { type: 'string', description: 'Model the Bot runs on, as provider/model or a model id. Only when the user names one; otherwise the team default model from Anbot settings, or the model you run on.' },
       effort: { type: 'string', description: 'Thinking level for the model, as list_bot_models shows it. Only when the user names one.' },
       work_dir: WORK_DIR_PARAM,
       section: SECTION_PARAM,
@@ -1360,7 +1378,7 @@ export function install(rt) {
       instructions: { type: 'string', description: 'Replacement instructions' },
       color: { type: 'string', description: `One of ${[...COLORS, ...EXTRA_COLORS].join(', ')}` },
       avatar: { ...AVATAR_PARAM, description: `${AVATAR_PARAM.description} An empty string removes the photo and shows the Bot's character again.` },
-      model: { type: 'string', description: 'Move the Bot to another model, as provider/model or a model id. It stays on what it runs on: only the user moves a Bot between DS Bot models and a local agent CLI, or between two CLIs, in its settings.' },
+      model: { type: 'string', description: 'Move the Bot to another model, as provider/model or a model id. It stays on what it runs on: only the user moves a Bot between Anbot models and a local agent CLI, or between two CLIs, in its settings.' },
       effort: { type: 'string', description: 'Thinking level for the Bot\'s model, as list_bot_models shows; an empty string returns to the model\'s default' },
       work_dir: { ...WORK_DIR_PARAM, description: `${WORK_DIR_PARAM.description}; an empty string returns it to the team workspace` },
       extra_dirs: EXTRA_DIRS_PARAM,
@@ -2116,7 +2134,7 @@ export function install(rt) {
     description: `${showViewDescription({ where: 'your own chat or an IM-origin group' })} IM forms and multi-select views show instructions for replying with !card <code> and typed values. Group replies must mention the Bot. Bare codes never answer cards.`,
     parameters: {
       ...showViewParameters,
-      report_issue: { type: 'string', description: 'Only for DS Bot issue approval: use the exact arguments from prepare_ds_bot_issue' },
+      report_issue: { type: 'string', description: 'Only for Anbot issue approval: use the exact arguments from prepare_ds_bot_issue' },
     },
     output,
     async execute(args, exec) {
@@ -3003,7 +3021,7 @@ export function install(rt) {
       try {
         const item = await rt.capabilitySave(args, { botId: self })
         const approval = item.kind === 'mcp' && item.transport === 'stdio' && !item.approved
-          ? ' The user must allow this MCP server in DS Bot settings before it can work.'
+          ? ' The user must allow this MCP server in Anbot settings before it can work.'
           : ''
         return `Saved ${item.name}. Bots with it attached use the change from their next message.${approval}`
       } catch (error) { return error.message }
@@ -3046,7 +3064,7 @@ export function install(rt) {
             : attached ? [attached] : []
           const approvals = members
             .filter(item => item.kind === 'mcp' && item.transport === 'stdio' && item.approved !== true)
-            .map(item => ` The user must allow ${item.name} in DS Bot settings before it can work.`)
+            .map(item => ` The user must allow ${item.name} in Anbot settings before it can work.`)
             .join('')
           return `${verb} ${args.name} ${args.bot ? `to ${result.bot}` : 'to yourself'}. Changes apply from ${result.bot}'s next message.${endpoint === 'attach' ? approvals : ''}`
         } catch (error) { return error.message }

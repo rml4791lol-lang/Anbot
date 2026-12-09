@@ -3294,7 +3294,7 @@ test('stopping, deleting, or restarting a group settles pending roomReports inst
   await rt.settleRoomReports(undefined, { startup: true })
   await settle(() => host4.agentOf('a').calls.length === 1)
   const queuedMsg = text(host4.agentOf('a').calls[0])
-  assert.match(queuedMsg, /did not start before DS Bot restarted/)
+  assert.match(queuedMsg, /did not start before Anbot restarted/)
   assert.doesNotMatch(queuedMsg, /不该泄露的旧历史回答/)
   assert.deepEqual(rt.state.roomReports ?? {}, {})
 })
@@ -3653,7 +3653,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   rt.state.roomReports['rep-vanished'] = { id: 'rep-vanished', roomId: 'r1', botId: 'a', name: 'Chief', status: 'queued', fromSeq: 2, passed: [], failed: [], at: Date.now() }
   await rt.settleRoomReports(undefined, { startup: true })
   await settle(() => host.agentOf('a').calls.length === 1)
-  assert.match(text(host.agentOf('a').calls[0]), /did not start before DS Bot restarted/, 'vanished sibling report must settle even while another relay survives in inbox')
+  assert.match(text(host.agentOf('a').calls[0]), /did not start before Anbot restarted/, 'vanished sibling report must settle even while another relay survives in inbox')
   assert.equal(rt.state.roomReports['rep-vanished'], undefined)
   assert.equal(rt.state.roomReports[reportId]?.status, 'queued', 'surviving relay must stay queued')
 
@@ -3666,7 +3666,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   await settle(() => round() !== undefined)
   await settle(() => host.agentOf('a').calls.length === 2)
   assert.match(text(host.agentOf('a').calls[1]), /Writer: 重载后正常完成。/)
-  assert.doesNotMatch(text(host.agentOf('a').calls[1]), /did not start before DS Bot restarted/)
+  assert.doesNotMatch(text(host.agentOf('a').calls[1]), /did not start before Anbot restarted/)
 
   // 3) Plugin reload AFTER user/message was already emitted (old plugin's roomInbox was lost):
   //    startup must NOT strand the report forever.
@@ -3681,7 +3681,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   rt.state.roomReports['rep-after-um'] = { id: 'rep-after-um', roomId: 'r1', botId: 'a', name: 'Chief', status: 'queued', fromSeq: 3, passed: [], failed: [], at: Date.now() }
   await rt.settleRoomReports(undefined, { startup: true })
   await settle(() => host.agentOf('a').calls.length === 3)
-  assert.match(text(host.agentOf('a').calls[2]), /did not start before DS Bot restarted/)
+  assert.match(text(host.agentOf('a').calls[2]), /did not start before Anbot restarted/)
   assert.equal(rt.state.roomReports['rep-after-um'], undefined)
 
   // 4) Plugin reload DURING DSH preStep window (status: 'running', turn/start emitted, NO user/message yet):
@@ -3703,7 +3703,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   roomAgent.status = 'idle'
   releasePreStep()
   await settle(() => host.agentOf('a').calls.length === 4)
-  assert.match(text(host.agentOf('a').calls[3]), /did not start before DS Bot restarted/)
+  assert.match(text(host.agentOf('a').calls[3]), /did not start before Anbot restarted/)
   assert.equal(rt.state.roomReports['rep-prestep'], undefined)
 })
 
@@ -3767,7 +3767,7 @@ test('startup settleRoomReports does not re-insert a relay consumed while resolv
   await settle(() => host.agentOf('a').calls.length === 2)
   const texts = host.agentOf('a').calls.map(text)
   assert.ok(texts.some(msg => msg.includes('Writer: 并发恢复后正常完成。')), 'Ops report must settle cleanly instead of hanging on a stale re-inserted relay')
-  assert.ok(texts.some(msg => msg.includes('did not start before DS Bot restarted')), 'Lab vanished report must still settle')
+  assert.ok(texts.some(msg => msg.includes('did not start before Anbot restarted')), 'Lab vanished report must still settle')
   assert.deepEqual(rt.state.roomReports ?? {}, {})
 })
 

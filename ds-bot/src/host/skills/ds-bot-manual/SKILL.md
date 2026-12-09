@@ -3,7 +3,7 @@ name: ds-bot-manual
 description: Read the DS Bot user manual when users ask how DS Bot works, what it can do, how to use or set it up, for a guided tour, or before changing DS Bot settings yourself.
 ---
 
-# DS Bot manual
+# Anbot manual
 
 Read the relevant reference before answering or changing a setting. This manual describes DS Bot, not every tool supplied by DSH or an installed plugin. Check the current tool catalog and current settings too. Availability depends on the host, installed services, model and user permissions.
 

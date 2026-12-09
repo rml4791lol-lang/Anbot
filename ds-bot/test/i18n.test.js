@@ -243,7 +243,7 @@ test('user-facing host errors translate across all non-English locales', () => {
     'That wait is no longer open',
     'Nothing to send',
     'This view is no longer open',
-    'This is not a photo DS Bot can send',
+    'This is not a photo Anbot can send',
     'A photo did not arrive. Send it again.',
     'Nothing to delete',
     'Bot browsers are off on this host',
@@ -344,7 +344,7 @@ test('user-facing host errors translate across all non-English locales', () => {
     'A skill named my-skill exists now',
     'System permissions are not available here',
     'This host keeps no Bot data folder, so it has no avatar library.',
-    'DS Bot is shutting down',
+    'Anbot is shutting down',
   ]
   const mock = fakeLocale('zh')
   const off = installLocale(mock)

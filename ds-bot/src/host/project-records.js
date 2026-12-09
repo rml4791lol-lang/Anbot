@@ -81,7 +81,7 @@ export function projectChangeEntry(value) {
     project,
     kind,
     action,
-    actor: clampText(value.actor, 100) || 'DS Bot',
+    actor: clampText(value.actor, 100) || 'Anbot',
     actorId: clampText(value.actorId, 180) || null,
     contributors,
     summary,
@@ -92,7 +92,7 @@ export function projectChangeEntry(value) {
       before: clampText(value.progress?.before ?? value.before, 1200),
       after: clampText(value.progress?.after ?? value.after, 1200),
     },
-    source: clampText(value.source, 240) || 'DS Bot',
+    source: clampText(value.source, 240) || 'Anbot',
     sourceKind,
     verification,
     sessionId: clampText(value.sessionId, 180) || null,
@@ -363,7 +363,7 @@ export async function captureProjectChanges(home, folder, context = {}) {
     project: absolute,
     kind: 'change',
     action: 'detected',
-    actor: clampText(context.actor, 100) || 'DS Bot',
+    actor: clampText(context.actor, 100) || 'Anbot',
     actorId: context.actorId ?? null,
     contributors: [],
     summary: state.git ? 'Working tree changed' : 'Project files changed',
@@ -487,7 +487,7 @@ export function install(rt) {
       ].filter(folder => typeof folder === 'string' && folder !== ''))
       for (const folder of folders) {
         if (disposed || rt.readOnly?.() !== undefined) break
-        if (await rt.isFolder(folder)) await capture(folder, { actor: 'DS Bot' })
+        if (await rt.isFolder(folder)) await capture(folder, { actor: 'Anbot' })
       }
     } catch (error) {
       rt.warn?.('ds-bot: project record scan failed: %s', error?.message ?? error)

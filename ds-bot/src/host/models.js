@@ -89,7 +89,7 @@ function canRetryPolicy(policy, code, retry) {
 // route with the provider's own retry policy, discarding partial chunks from failed attempts.
 export async function assembleLlmStream(ctx, options, { signal, backoff, random = Math.random } = {}) {
   const service = serviceOf(ctx, 'llm')
-  if (service === undefined) throw Object.assign(new Error('DS Bot is shutting down'), { code: 'ABORTED', failure: { code: 'ABORTED', message: 'DS Bot is shutting down' } })
+  if (service === undefined) throw Object.assign(new Error('Anbot is shutting down'), { code: 'ABORTED', failure: { code: 'ABORTED', message: 'Anbot is shutting down' } })
   const fused = options.signal && signal ? AbortSignal.any([options.signal, signal]) : (options.signal ?? signal)
   const request = fused === options.signal ? options : { ...options, signal: fused }
   for (let retry = 1; ; retry += 1) {
@@ -354,7 +354,7 @@ export function install(rt) {
     const { provider, model } = splitRef(ref)
     if (rt.isLocalAgentAvailable?.(provider) === false) throw new Error(`Model ${ref} is not available: its local agent route is not registered`)
     const service = llm()
-    if (service === undefined) throw new Error('DS Bot is shutting down')
+    if (service === undefined) throw new Error('Anbot is shutting down')
     const known = await service.listModels(provider).catch(() => [])
     const probed = !known.some(entry => entry.id === model)
     const served = probed ? await rt.localAgentModels(provider) : known

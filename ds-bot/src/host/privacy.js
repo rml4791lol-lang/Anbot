@@ -435,7 +435,7 @@ export function install(rt) {
     const args = exec.arguments ?? {}
     const name = exec.name
     const folder = () => rt.sessionFolder(exec.agent?.session ?? exec.agent)
-    const closedApi = () => new Error('Bots cannot read or modify DS Bot API token or audit files.')
+    const closedApi = () => new Error('Bots cannot read or modify Anbot API token or audit files.')
     if (name in FILE_TOOLS) {
       const path = args[FILE_TOOLS[name]]
       if (typeof path !== 'string' || path === '') return

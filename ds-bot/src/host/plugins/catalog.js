@@ -782,7 +782,7 @@ export function createCatalogManager({ cachePath, fetchImpl = globalThis.fetch, 
   async function load({ sources = [], force = false, signal } = {}) {
     const officialUrl = defaultRegistryUrl(env)
     const activeSources = [
-      { id: 'official', name: 'DS Bot Official Registry', url: officialUrl, enabled: true, official: true },
+      { id: 'official', name: 'Anbot Official Registry', url: officialUrl, enabled: true, official: true },
       ...sources.filter(s => s && s.enabled !== false && typeof s.url === 'string' && s.url.trim()),
     ]
     const sourceSignature = activeSources.map(s => `${s.id}:${s.url}`).join('|')

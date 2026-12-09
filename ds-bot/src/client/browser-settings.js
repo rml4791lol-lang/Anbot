@@ -109,7 +109,7 @@ export function BrowserPage({ roster, actions, run, Section, Row }) {
       }, t('Switch browser plugin'))),
       activeBrowserId === 'builtin:readonly' ? h(Row, {
         label: t('How to enable interactive browsing'),
-        hint: t('In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.'),
+        hint: t('In this DSH profile, set browserPlugin to refs, script or task, then restart Anbot.'),
       }) : null,
       h('p', { className: 'bt-browser-note' }, activeBrowserId.startsWith('builtin:')
         ? t('With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.')

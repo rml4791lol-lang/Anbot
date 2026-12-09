@@ -171,7 +171,7 @@ test('store.js coalesces queued saves, rejects coalesced required:true on READ_O
   const nonRequired = rt.save({ required: false })
   const requiredCoalesced = rt.save({ required: true })
   await nonRequired
-  await assert.rejects(() => requiredCoalesced, /cannot save the Bot team.*newer DS Bot/)
+  await assert.rejects(() => requiredCoalesced, /cannot save the Bot team.*newer Anbot/)
 
   // Restore a valid v1 state owned by another host to verify read-only refresh behavior.
   writeFileSync(lockPath, JSON.stringify({ pid: process.pid + 999_999, host: 'other-host', at: Date.now() }))

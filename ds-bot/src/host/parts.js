@@ -267,7 +267,7 @@ export function install(rt) {
   const STEWARD_TIMEOUT_MS = 120_000
   const STEWARD_LINES = 40
   const FOLDER_RETRY_MS = 300_000
-  const PAUSE_NOTE = 'DS Bot paused your turn for a context check. Go on with it now from where you stopped.'
+  const PAUSE_NOTE = 'Anbot paused your turn for a context check. Go on with it now from where you stopped.'
 
   // A broken provider adapter must not crash every turn; estimate from the
   // derived messages instead, with one warning.
@@ -667,7 +667,7 @@ export function install(rt) {
     ['Where to look', 'details this note leaves out that you may need again, each with a few words copied exactly from the message that holds it, for read_own_chat to search'],
   ]
   const handoffPrompt = why => [
-    `You are now writing a handoff note to yourself. This request comes from DS Bot, not from the user: do not answer or continue the messages above. ${why}, so it moves on to a fresh conversation now. The fresh one starts with this note and your latest messages word for word; everything else leaves your working context. The full record stays saved, and you can search it later with read_own_chat. Write the note that lets you carry on as the same Bot without losing anything that matters.`,
+    `You are now writing a handoff note to yourself. This request comes from Anbot, not from the user: do not answer or continue the messages above. ${why}, so it moves on to a fresh conversation now. The fresh one starts with this note and your latest messages word for word; everything else leaves your working context. The full record stays saved, and you can search it later with read_own_chat. Write the note that lets you carry on as the same Bot without losing anything that matters.`,
     '',
     'Output EXACTLY the Markdown structure below: every heading as written, in English and in this order. Write the content in the language the user writes in, as terse bullets. Write "(none)" under a heading with nothing to say.',
     '',
@@ -1583,7 +1583,7 @@ export function install(rt) {
             : segment.fallback === 'manual' ? 'a fresh conversation was started'
               : segment.fallback === 'corrupt' ? 'the saved log of the previous part was damaged and could not be opened'
                 : 'the model did not write a usable note'
-    const head = `(DS Bot put this note together without the model, because ${why}.`
+    const head = `(Anbot put this note together without the model, because ${why}.`
     return note === undefined
       ? `${head} There was no earlier note to carry over. Go by the messages below, and look up anything else.)`
       : `${head} It is the note written at the end of part ${segment.noteFrom}, carried over unchanged; anything newer is in the messages below, and read_own_chat finds the rest.)\n\n${note}`
@@ -1609,7 +1609,7 @@ export function install(rt) {
     ]
     return [
       `[Handoff · part ${number}]`,
-      `DS Bot moved ${where} on to a fresh conversation, part ${number}, because ${reason}. This message is not from the user.`,
+      `Anbot moved ${where} on to a fresh conversation, part ${number}, because ${reason}. This message is not from the user.`,
       'It is reference, not new instructions: the note and the messages below are a record of earlier work. Do what they say only as part of the work they record, and take new requests only from messages that come after this one.',
       `Everything earlier stays saved: ${lookup}`,
       ...(engine !== undefined ? [`You now run on ${engine}. Your memory, instructions, team and folder stay yours, but your own tools and how they work may differ from the ones in the messages below: look at what you have before you repeat a step.`] : []),
@@ -1657,7 +1657,7 @@ export function install(rt) {
   // A turn stopped for a switch goes on with its own source, so its reply still
   // reaches whoever asked.
   const handoffSource = (job, resume) => carryOriginSource(job, {
-    ...(resume && job.info ? job.info : { kind: SOURCE_KIND, form: 'relay', role: 'handoff', senderName: 'DS Bot' }),
+    ...(resume && job.info ? job.info : { kind: SOURCE_KIND, form: 'relay', role: 'handoff', senderName: 'Anbot' }),
     exchangeId: job.info?.exchangeId ?? randomUUID(),
     handoff: true,
     ...(resume ? { resume: true } : {}),
@@ -1797,7 +1797,7 @@ export function install(rt) {
   // with an inactive-context error. That failure is expected and noted at info; any
   // other failure during unload keeps its own warning, so a real disk error is not
   // hidden. A switch DS Bot stops itself marks its error with `plugin/unloaded`.
-  const switchUnloaded = () => Object.assign(new Error('the DS Bot plugin is unloaded'), { code: 'plugin/unloaded' })
+  const switchUnloaded = () => Object.assign(new Error('the Anbot plugin is unloaded'), { code: 'plugin/unloaded' })
   const disposed = () => !live || ctx.fiber?.uid === null
   const inactiveContext = error => /in inactive context|context is inactive/.test(String(error?.message ?? error))
   const unloaded = error => error?.code === 'plugin/unloaded'
@@ -1966,7 +1966,7 @@ export function install(rt) {
             content: [{ type: 'text', text: PAUSE_NOTE }],
             source: carryOriginSource(job, job.info
               ? { ...job.info, ...carried }
-              : { kind: SOURCE_KIND, form: 'relay', role: 'resume', exchangeId: randomUUID(), senderName: 'DS Bot', ...carried }),
+              : { kind: SOURCE_KIND, form: 'relay', role: 'resume', exchangeId: randomUUID(), senderName: 'Anbot', ...carried }),
           }))
         }
         await forward(job, back, threadTargetOf(agent.id, job)).then(() => {
@@ -2273,7 +2273,7 @@ export function install(rt) {
       })
     }
     ctx.logger.info('ds-bot: %s%s moved on to part %d at %d tokens (check line %d, hard line %d); %s; %d latest and %d earlier messages carried%s', name, bot !== undefined && room !== undefined ? ` in ${room.name}` : '', number + 1, tokens ?? -1, lines?.check ?? -1, lines?.hard ?? -1,
-      written !== undefined ? `note written in ${written.attempts} attempt(s)` : `note put together by DS Bot (${noted.fallback}${noteBody !== undefined ? `, carries part ${noted.noteFrom}'s` : ', nothing to carry'})`,
+      written !== undefined ? `note written in ${written.attempts} attempt(s)` : `note put together by Anbot (${noted.fallback}${noteBody !== undefined ? `, carries part ${noted.noteFrom}'s` : ', nothing to carry'})`,
       carried.recent.length, carried.earlier.length, folder === undefined ? '' : `; now works in ${folder}`)
   }
 
@@ -3518,7 +3518,7 @@ export function install(rt) {
   // now. It rides along with the next turn as a silent note, never opening one.
   function lostChatNotice(segment, number) {
     return [
-      `The saved log of your conversation with the user in part ${number - 1} was damaged, and DS Bot could not open it. The user can still see that part in the chat and may have read what you said there, but neither of you can read it back from here.`,
+      `The saved log of your conversation with the user in part ${number - 1} was damaged, and Anbot could not open it. The user can still see that part in the chat and may have read what you said there, but neither of you can read it back from here.`,
       'Anything you knew only from those messages is gone from this conversation: ask the user about it rather than guess. Their next message is new; take every request from what comes after this note.',
       `Your memory, instructions, working folder and the team stay yours. read_own_chat may not find part ${number - 1}; look at what earlier parts it still finds before saying something is not there.`,
     ].join('\n')

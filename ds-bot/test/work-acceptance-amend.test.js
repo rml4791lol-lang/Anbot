@@ -104,3 +104,35 @@ test('answer_work with a correction that is not a valid check changes nothing', 
   assert.equal(work.checks[0].path, '/nowhere/brief.md')
   assert.equal(work.state, 'need_input')
 })
+
+test('answer_work with checks: [] clears the typed checks in place and records the clearing', async (t) => {
+  const host = await startTicketHost(t, { state: team() })
+  const workId = await handDown(host, { checks: [{ id: 'brief', kind: 'artifact', path: '/nowhere/brief.md' }] })
+  host.turns.take('writer')
+  await host.tool('ask_back', { question: 'I cannot present files; drop the typed check.' }, 'writer')
+  host.turns.take('lead')
+  const answer = await host.tool('answer_work', { answer: 'Drop the typed check; report in words.', checks: [], acceptance: 'Report the result in words.' }, 'lead')
+  assert.match(answer, /corrected in place/)
+  const work = host.rt.state.works[workId]
+  assert.deepEqual(work.checks, [])
+  assert.equal(work.amended.length, 1)
+  assert.equal(work.amended[0].cleared, true)
+  assert.deepEqual(work.amended[0].checks, [])
+  assert.equal(work.acceptance, 'Report the result in words.')
+
+  host.turns.take('writer')
+  host.turns.say('writer', 'Done, here is the result in words.')
+  host.turns.end('writer')
+  await host.waitFor(() => host.rt.state.works[workId] === undefined)
+  assert.equal(closedTicket(host, workId).status, 'closed')
+})
+
+test('answer_work without checks leaves the typed checks as they are', async (t) => {
+  const host = await startTicketHost(t, { state: team() })
+  const workId = await handDown(host, { checks: [{ id: 'brief', kind: 'artifact', path: '/nowhere/brief.md' }] })
+  host.turns.take('writer')
+  await host.tool('ask_back', { question: 'Which file?' }, 'writer')
+  host.turns.take('lead')
+  await host.tool('answer_work', { answer: 'The same one.' }, 'lead')
+  assert.equal(host.rt.state.works[workId].checks.length, 1)
+})

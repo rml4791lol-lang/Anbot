@@ -955,7 +955,7 @@ export function install(rt) {
         id: desc.id,
         name: desc.name,
         description: desc.description,
-        author: desc.author ?? 'DS Bot',
+        author: desc.author ?? 'Anbot',
         version: desc.version ?? null,
         category: desc.category,
         slot,

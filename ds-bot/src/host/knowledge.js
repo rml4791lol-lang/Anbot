@@ -28,8 +28,8 @@ const NOTHING = { added: [], updated: [], removed: [], restored: [] }
 
 // "ds-bot-manual" reads as "DS Bot manual".
 const titleOfName = (name) => {
-  const words = name.replace(/ds-bot/g, 'DS Bot').split(/[-_\s]+/).filter(Boolean)
-  return words.map((word, at) => (at > 0 || word === 'DS Bot' ? word : word.charAt(0).toUpperCase() + word.slice(1))).join(' ')
+  const words = name.replace(/ds-bot/g, 'Anbot').split(/[-_\s]+/).filter(Boolean)
+  return words.map((word, at) => (at > 0 || word === 'Anbot' ? word : word.charAt(0).toUpperCase() + word.slice(1))).join(' ')
 }
 
 // One bundled file as the record it is registered as. The title is the note's heading, or

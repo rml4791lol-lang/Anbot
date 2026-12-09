@@ -230,6 +230,15 @@ export function answerSender(rt, id, source, text, long, options = {}) {
   if (turnEntry !== undefined) pushLimited(guards.turnFailures, turnEntry)
   // A reply that arrives after the user gave up the wait is a late answer: it closes
   // nothing, opens nothing, and says on it that the wait was already over.
+  // A Bot that handed work on (a 负责人) often cannot run the typed checks on its own
+  // ticket. When what came back from below meets them, say so on the reply, so it hands
+  // the result up instead of asking the caller to change the checks.
+  if (work !== undefined && acceptance.kind === 'verified' && rt.handedDownMeetsChecks?.(work) === true) {
+    const aboveRef = rt.state?.works?.[work]?.ref
+    const note = `[Acceptance of your own work${aboveRef ? ` #${aboveRef}` : ''} is met: the typed checks on it match the executed evidence of the work handed back above. You do not need to run them yourself or ask for them to be changed; hand the result back to the Bot that asked you.]`
+    finalText = finalText === '' ? note : `${finalText}\n\n${note}`
+    if (finalLong !== undefined) finalLong = { ...finalLong, text: `${finalLong.text}\n\n${note}`, length: (finalLong.length ?? finalLong.text.length) + note.length + 2 }
+  }
   const late = work === undefined ? rt.abandonedWork?.(source.exchangeId) : undefined
   const marker = late === undefined ? '' : LATE_ANSWER
   const body = marker === '' ? (finalLong?.text ?? finalText) : `${marker}${finalLong?.text ?? finalText}`
