@@ -15,6 +15,7 @@ import { DEX_CSS, DexView } from './dex-view.js'
 import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
 import { MATTERS_CSS } from './matters.js'
 import { RightMatters, RightMattersTitle, RIGHT_MATTERS_CSS, installMattersLock } from './right-matters.js'
+import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from './anbot-builtin.js'
 import { KNOWLEDGE_CSS } from './knowledge.js'
 import { FILES_CSS } from './files-page.js'
 import { DESK_CSS } from './desk-page.js'
@@ -1722,6 +1723,8 @@ export function apply(ctx) {
     () => installFrameWatch(frame),
     () => installMattersLock(document, () => { const sidebar = ctx.get('sidebarRight'); if (sidebar && !sidebar.isExpanded()) { actions.closePanel(); sidebar.toggleExpanded() } }),
     () => installFrameSync(),
+    () => installCompiledStyles(ANBOT_BUILTIN_CSS, 'anbot-builtin'),
+    () => { const offs = registerAnbotBuiltin(ctx); const stop = installBuiltinGroup(document); return () => { stop(); for (const off of offs) off?.() } },
     () => installTheme(),
     () => shadow('sidebar.workspaces', { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar),
     () => shadow('main', { key: 'star-map', inject: face }, StarPage),

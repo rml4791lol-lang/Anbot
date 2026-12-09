@@ -502,8 +502,8 @@ export function usageOf(list, ids) {
     output += usage.outputTokens ?? 0
   }
   if (input + output === 0) return ''
-  const hit = input > 0 ? Math.round((cacheRead / input) * 100) : 0
-  return t('{tokens} tok · Cache hit {hit}%', { tokens: formatTokens(input + output), hit })
+  void cacheRead
+  return t('{tokens} tokens used', { tokens: formatTokens(input + output) })
 }
 
 // A share that is not whole never reads as 100%: it gets decimals until it does not.

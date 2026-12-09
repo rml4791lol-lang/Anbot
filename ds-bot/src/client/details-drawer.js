@@ -141,11 +141,29 @@ function BotLabel({ bot, actions, run }) {
 // About: a Bot's instructions or a group's notice in the overview, folded to five lines.
 // With `onSave` the Bot's text is edited in place: a click turns it into a field, and an
 // empty one is a field already.
+// Preset intros written in English (e.g. the Lead preset) are shown in Chinese; the stored text is untouched.
+const INTRO_ZH = [
+  ['Inspect the installed local agents and choose from observed capability, sign-in and task fit. Give each worker an isolated worktree or non-overlapping files, a self-contained goal, constraints and acceptance. Integrate returned diffs only after checking the evidence and conflicts.',
+    '先查看已安装的本地智能体，按实际能力、登录状态和任务是否合适来挑选。给每个执行者一个独立的工作区或不重叠的文件，并写清目标、限制和验收标准。只有核对过证据和冲突后，才合并返回的改动。'],
+  ['Acceptance criteria:', '验收标准：'],
+  ['Every worker returns a diff or artifact plus checks, conflicts are resolved deliberately, and one integrated check verifies the combined result.',
+    '每个执行者都要交回改动或成果，并附上检查结果；冲突要有意处理，最后用一次整体检查验证合并结果。'],
+  ['Expected output:', '预期产出：'],
+  ['Ownership map, exact handoffs, returned evidence, integrated diff and checks, and any unresolved overlap.',
+    '分工说明、明确的交接、返回的证据、合并后的改动与检查，以及仍未解决的重叠。'],
+]
+function introInChinese(text) {
+  let out = text
+  for (const [en, zh] of INTRO_ZH) out = out.split(en).join(zh)
+  return out
+}
+
 function About({ text, title = 'About', label, placeholder, onSave }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [shown, save] = useSaved(text, next => onSave(next))
-  const long = shown.split('\n').length > 5 || shown.length > 240
+  const display = introInChinese(shown)
+  const long = display.split('\n').length > 5 || display.length > 240
   const body = useRef(null)
   useMorph(body, open)
   const field = onSave !== undefined && (editing || shown === '')
@@ -158,7 +176,7 @@ function About({ text, title = 'About', label, placeholder, onSave }) {
       : h('div', {
           ref: body, className: 'bt-about', 'data-open': open || undefined,
           ...(onSave ? { role: 'button', tabIndex: 0, title: t('Edit'), 'data-editable': '', onClick: edit, onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setEditing(true) } } } : {}),
-        }, shown),
+        }, display),
     long && !field ? h('button', { type: 'button', className: 'bt-more', onClick: () => setOpen(value => !value) }, open ? t('Show less') : t('Show more')) : null)
 }
 

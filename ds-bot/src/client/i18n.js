@@ -1721,6 +1721,7 @@ const ZH = {
   "Anbot has no recorded tool call or active background task for this reply.": "Anbot 未记录到这条回复的工具调用或正在运行的后台任务。",
   'File not found: {path}': '文件不存在：{path}',
   '{tokens} tok · Cache hit {hit}%': '{tokens} tok · 缓存命中 {hit}%',
+  '{tokens} tokens used': '已用 {tokens} tok',
   '1 turn': '1 轮',
   '{count} turns': '{count} 轮',
   '{speed} tok/s': '{speed} tok/s',

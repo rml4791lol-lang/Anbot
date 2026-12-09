@@ -264,6 +264,8 @@ export function installMatters(rt) {
     try {
       problems = parseProblemList(await readFile(join(rt.home, 'problem-list.md'), 'utf8'))
     } catch { problems = [] }
+    // Anbot's own problem list belongs to Chief's 我的事项 only (t221: each Bot's 事项 is its own).
+    if (viewer !== chief) problems = []
     return { cards, files, problems }
   }
   Object.assign(rt, { mattersView })

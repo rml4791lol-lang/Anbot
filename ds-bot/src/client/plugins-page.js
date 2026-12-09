@@ -14,6 +14,7 @@ import {
 } from './icons.js'
 import { Segmented } from './motion.js'
 import { hostText, language, t } from './i18n.js'
+import { AnbotBuiltinSection } from './anbot-builtin.js'
 
 const PREVIEW_COUNT = 6
 
@@ -951,6 +952,7 @@ export function PluginsPage({ roster, actions, Section, Row, initialFilter = nul
     loading && !view
       ? h('p', { className: 'bt-plg-empty' }, t('Loading…'))
       : [
+        !searching && category === 'all' ? h(AnbotBuiltinSection, { key: 'anbot-builtin' }) : null,
         showBrowserSection ? h('section', { key: 'browser-slot', className: 'bt-plg-section bt-plg-browser-sec' },
           h('div', { className: 'bt-plg-sec-head' },
             h('h3', null, t('Browser control'))),
