@@ -82114,7 +82114,7 @@ var RUN_PANEL_CSS = `
 @media(prefers-reduced-motion:reduce){.bt-run-dialog{animation:bt-fade .12s ease-out!important}.bt-rp-members,.bt-rp-chev svg{transition:none!important}}
 `;
 
-// src/client/browser-overlap.js
+// src/features/browser/client/browser-overlap.js
 function rectsOverlap(a, b) {
   return a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
@@ -86235,7 +86235,7 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
   );
 }
 
-// src/client/read-page.js
+// src/features/browser/client/read-page.js
 var READ_LIMITS = {
   chars: 4e5,
   nodes: 15e4,

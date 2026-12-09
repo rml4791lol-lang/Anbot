@@ -4,8 +4,8 @@ import {
   createToolResultMessage,
   createUserMessage,
 } from '@deepseek-ai/dsh-llm'
-import { serviceOf } from '../services.js'
-import { assembleLlmStream } from '../../features/models/host/models.js'
+import { serviceOf } from '../../../../host/services.js'
+import { assembleLlmStream } from '../../../models/host/models.js'
 
 const NO_SESSION_MODEL = 'browser_task needs a Bot session model'
 const OMITTED_IMAGE = '[Browser screenshot omitted.]'

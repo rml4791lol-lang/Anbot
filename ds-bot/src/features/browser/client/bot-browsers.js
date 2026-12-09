@@ -7,7 +7,7 @@
 // it, and the others stay at the same size (their layout, and so what a read sees,
 // stays the same) but hidden.
 
-import { READ_PAGE_SCRIPT } from '../../../client/read-page.js'
+import { READ_PAGE_SCRIPT } from './read-page.js'
 import { setEntry, sharedMap } from '../../../client/shared-map.js'
 import { STORAGE } from '../../../client/storage.js'
 

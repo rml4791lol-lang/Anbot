@@ -19,7 +19,7 @@ import { RunPanelView } from '../../workflow/client/workflow-panel.js'
 import { panelHasStrip, sideChatsOf, stripMenuKeys } from '../../side-chat/client/side-model.js'
 import { DotsIcon, FolderIcon, SideIcon, TerminalIcon, WorkflowIcon } from '../../../client/icons.js'
 import { t } from '../../../client/i18n.js'
-import { rectsOverlap } from '../../../client/browser-overlap.js'
+import { rectsOverlap } from './browser-overlap.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
 import { writeClipboard } from '../../../client/dsh-primitives.js'
 

@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import WebRuntime from '@deepseek-ai/dsh-web'
 import { createRuntime } from '../index.js'
-import { install as installWebSearchGuard } from '../src/host/web-search-guard.js'
+import { install as installWebSearchGuard } from '../src/features/browser/host/web-search-guard.js'
 import { fakeContext } from './fake-ctx.js'
 import * as webSearchAuto from '../web-search.js'
 

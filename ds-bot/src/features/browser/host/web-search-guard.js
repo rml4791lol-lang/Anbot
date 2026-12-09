@@ -1,4 +1,4 @@
-import { repairWebSearchSelection } from '../../web-search.js'
+import { repairWebSearchSelection } from '../../../../web-search.js'
 
 // Issue #128: disabling the web-search-auto row leaves the web row's
 // `searchProvider: auto` pointing at nothing, so every session's web_search

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { rectsOverlap } from '../src/client/browser-overlap.js'
+import { rectsOverlap } from '../src/features/browser/client/browser-overlap.js'
 
 const { outputFiles } = await build({
   entryPoints: [fileURLToPath(new URL('../src/features/browser/client/browser-pane.js', import.meta.url))],
