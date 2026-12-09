@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { RANGES, bucketsOf, compact, percent, spanOf, spanRange, summarize } from '../src/client/usage-data.js'
-import { priceFor, costOf } from '../src/client/usage-prices.js'
+import { RANGES, bucketsOf, compact, percent, spanOf, spanRange, summarize } from '../src/features/usage/client/usage-data.js'
+import { priceFor, costOf } from '../src/features/usage/client/usage-prices.js'
 
 const range = id => RANGES.find(item => item.id === id)
 // [hour, owner, model, kind, input, cacheRead, cacheWrite, output, calls]

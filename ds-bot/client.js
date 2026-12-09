@@ -58774,7 +58774,7 @@ function KeptPrivateSection({ roster, actions, run: run2, Section: Section2, Row
   );
 }
 
-// src/client/usage-prices.js
+// src/features/usage/client/usage-prices.js
 var PRICE_SOURCES = {
   deepseek: {
     url: "https://api-docs.deepseek.com/quick_start/pricing/",
@@ -58850,7 +58850,7 @@ function costOf(rate, tokens2) {
   return (input * (rate.input ?? 0) + cacheRead * (rate.cacheRead ?? 0) + cacheWrite * (rate.cacheWrite ?? 0) + output * (rate.output ?? 0)) / 1e6;
 }
 
-// src/client/usage-data.js
+// src/features/usage/client/usage-data.js
 var HOUR = 0;
 var OWNER = 1;
 var MODEL = 2;
@@ -58987,7 +58987,7 @@ function percent2(part, whole2) {
   return value < 1 ? "<1" : String(Math.round(value));
 }
 
-// src/client/usage-page.js
+// src/features/usage/client/usage-page.js
 var import_react65 = require("react");
 var HEAT_WEEKS = 53;
 var TOP_SERIES = 7;

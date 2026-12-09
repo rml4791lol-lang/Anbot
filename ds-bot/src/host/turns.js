@@ -14,7 +14,7 @@ import { viaOf } from '../shared/im-platforms.js'
 import { isAcknowledgementOnlyText } from '../shared/idle-text.js'
 import { reminderText } from './schedules.js'
 import { classifyInternalNoOpTurns } from './no-op-turns.js'
-import { usageChunk } from './usage.js'
+import { usageChunk } from '../features/usage/host/usage.js'
 
 // A turn that has produced no Session event for this long is shown as possibly
 // stalled. It stays a heuristic: a model call can legitimately take this long, so

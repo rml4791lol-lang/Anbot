@@ -1,13 +1,13 @@
 import { createElement as h, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useFeature, FeatureOff } from './features.js'
-import { colorOf, MAIN_LOOK } from './characters.js'
-import { GRADIENTS, paintCss } from './inks.js'
-import { BotAvatar, BotMark, RoomAvatar } from './mark.js'
-import { CalendarIcon, ChatsIcon, ChevronLeftIcon, ChevronRightIcon } from './icons.js'
-import { reducedMotion, useGlide } from './motion.js'
-import { dateLocale, t } from './i18n.js'
+import { useFeature, FeatureOff } from '../../../client/features.js'
+import { colorOf, MAIN_LOOK } from '../../../client/characters.js'
+import { GRADIENTS, paintCss } from '../../../client/inks.js'
+import { BotAvatar, BotMark, RoomAvatar } from '../../../client/mark.js'
+import { CalendarIcon, ChatsIcon, ChevronLeftIcon, ChevronRightIcon } from '../../../client/icons.js'
+import { reducedMotion, useGlide } from '../../../client/motion.js'
+import { dateLocale, t } from '../../../client/i18n.js'
 import { DAY_MS, HOUR, HOUR_MS, MODEL, OWNER, RANGES, compact, dayKey, hourMs, mondayOf, percent, spanRange, summarize, tokensOf } from './usage-data.js'
-import { memo } from './memo.js'
+import { memo } from '../../../client/memo.js'
 
 // Usage page: the host's ledger as hourly rows, summed here by hour, day, week, or
 // month, over a preset range or days picked on a calendar. The overview stacks the

@@ -34,7 +34,7 @@ import { install as installSecrets, redactDeep, redactor } from '../src/host/sec
 import { install as installStore } from '../src/host/store.js'
 import { install as installTasks } from '../src/host/tasks.js'
 import { install as installTurns } from '../src/host/turns.js'
-import { install as installUsage } from '../src/host/usage.js'
+import { install as installUsage } from '../src/features/usage/host/usage.js'
 import { fakeContext } from './fake-ctx.js'
 
 const tempDirs = []

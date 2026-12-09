@@ -13,7 +13,7 @@ import { within } from './folders.js'
 import { PREVIEW_EDGE, previewImage } from './preview.js'
 import { relayRange } from '../shared/group-replies.js'
 import { textOf } from './text.js'
-import { hourKeys } from './usage.js'
+import { hourKeys } from '../features/usage/host/usage.js'
 
 const PKG = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
 

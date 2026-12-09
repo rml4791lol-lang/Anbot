@@ -11,7 +11,7 @@ import { HANDOFF_ACK } from '../constants.js'
 import { viewReply } from '../parts.js'
 import { textOf } from '../text.js'
 import { turnFailure } from '../turns.js'
-import { usageChunk } from '../usage.js'
+import { usageChunk } from '../../features/usage/host/usage.js'
 
 const RUNS_FILE = 'api-runs.json'
 const MAX_RUNS = 1_000
