@@ -79,16 +79,13 @@ export function BotRuntime({ botId, sessionId, running, readOnly }) {
         onClick: () => void resume() }, t('Resume interrupted work'))) : null,
     view?.status === 'unavailable' ? h('p', { className: 'bt-note' }, t('Open the current Session to inspect its capabilities.')) : null,
     view?.status === 'observed' ? h('dl', null,
-      row('Selected route', view.route === view.lastRoute ? null : view.route), row('Last request route', view.lastRoute),
-      row('Agent preset', view.preset?.id), row('Permissions', view.sandbox ? presetName(view.sandbox) : null),
+      // Internal route and preset ids stay off the user-facing detail (t223).
+      row('Permissions', view.sandbox ? presetName(view.sandbox) : null),
       cli ? row(cli.name, t(!cli.installed ? 'Command not found' : cli.signedIn === true ? 'Signed in' : cli.signedIn === false ? 'Not signed in' : 'Sign-in unknown')) : null) : null,
     view?.context ? h(ContextBudget, { budget: view.context }) : null,
     capabilities?.reason ? h('p', { className: 'bt-note' }, capabilities.reason) : null,
     items.length > 0 ? h('details', null,
       h('summary', { className: 'bt-note' }, t('Skills and MCP')),
       h('ul', null, items.map(item => h('li', { key: item.name, className: 'bt-note' }, item.name, ' · ', t(STATUS[item.status]), item.reason ? ` · ${item.reason}` : null)))) : null,
-    view?.preset?.modules.length > 0 ? h('details', null,
-      h('summary', { className: 'bt-note' }, t('Loaded preset plugins')),
-      h('ul', null, view.preset.modules.map(name => h('li', { key: name, className: 'bt-note', style: { overflowWrap: 'anywhere' } }, name)))) : null,
     h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => setRefresh(value => value + 1) }, t('Refresh')))
 }

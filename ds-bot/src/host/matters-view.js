@@ -199,10 +199,11 @@ export function installMatters(rt) {
     const all = [...open.map(work => ({ ...work, open: true })), ...closed.map(work => ({ ...work, open: false }))]
     const byId = new Map(all.map(work => [work.id, work]))
     const childrenOf = id => all.filter(work => work.parent === id)
-    // Chief sees every 事项; a 负责人 sees the 事项 it was given and the ones it handed down.
+    // Each Bot's 我的事项 is independent (t221): Chief lists only what Chief assigned;
+    // a 负责人 lists only what that 负责人 assigned to its professional Bots.
+    // A matter handed *to* the viewer from the tier above belongs on the assigner's list.
     const mains = Array.isArray(state.mainBotIds) && state.mainBotIds.length > 0 ? state.mainBotIds : (state.mainBotId ? [state.mainBotId] : [])
     const chief = mains[0]
-    const forViewer = work => viewer === '' || viewer === chief || work.to === viewer || work.from === viewer
     const sessionOf = (work, fallbackName) => {
       let name = shortName(work, byId, requestOf)
       if (!goodName(name)) name = fallbackName
@@ -216,7 +217,12 @@ export function installMatters(rt) {
         at: Number.isFinite(work.at) ? work.at : null,
       }
     }
-    const cards = all.filter(work => !work.parent && forViewer(work)).map(work => {
+    const cards = all.filter(work => {
+      if (viewer === '') return false
+      if (viewer === chief) return !work.parent && work.from === chief
+      // 负责人: every hand-off this 负责人 made, including ones nested under a Chief 事项.
+      return work.from === viewer
+    }).map(work => {
       const children = childrenOf(work.id)
       const title = shortName(work, byId, requestOf) || ((names.get(work.to) ?? '') !== '' ? '交给' + names.get(work.to) + '的事项' : '未命名事项')
       // The sessions doing this 事项: each hand-off one tier down, else the hand-off itself.

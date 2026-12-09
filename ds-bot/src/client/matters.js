@@ -292,20 +292,20 @@ function NewMatterForm({ actions, onClose, onCreated, ownerId = '', chief = true
 
 export const MATTERS_CSS = `
 .bt-my{display:flex;flex-direction:column;gap:6px}
-.bt-my-group{margin-top:18px}
+.bt-my-group{margin-top:10px}
 .bt-my-group-head{display:flex;align-items:baseline;gap:6px;margin:0 0 10px}
 .bt-my-group-head h2{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--bt-ink)}
 .bt-my-group-count{color:var(--bt-ink-3);font-size:13px}
 .bt-my-quiet{margin:0;padding:14px 16px;border-radius:12px;background:var(--bt-card);color:var(--bt-ink-3);font-size:13px}
-.bt-my-card{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:12px 14px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-my-card{display:flex;flex-direction:column;gap:3px;margin:0 0 6px;padding:8px 10px;border-radius:10px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
 .bt-my-card[data-done]{opacity:.72}
-.bt-my-card-title{font-size:14px;line-height:20px;font-weight:600;color:var(--bt-ink)}
+.bt-my-card-title{font-size:13px;line-height:18px;font-weight:600;color:var(--bt-ink)}
 .bt-my-card-line{display:flex;align-items:baseline;gap:12px}
 .bt-my-card-say{flex:1;min-width:0;margin:0;font-size:13px;line-height:19px;color:var(--bt-ink-2)}
 .bt-my-card-ago{flex:none;color:var(--bt-ink-3);font-size:12px}
-.bt-my-thumbs{display:flex;flex-wrap:wrap;gap:12px}
-.bt-my-thumb{display:flex;flex-direction:column;gap:6px;width:150px}
-.bt-my-thumb-page{display:flex;flex-direction:column;gap:6px;height:176px;padding:12px;border-radius:10px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-my-thumbs{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding-bottom:2px}
+.bt-my-thumb{display:flex;flex-direction:column;gap:4px;width:92px;flex:none}
+.bt-my-thumb-page{display:flex;flex-direction:column;gap:3px;height:78px;padding:6px 7px;border-radius:8px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);overflow:hidden}
 .bt-my-thumb-ext{font-size:11px;font-weight:600;color:var(--bt-ink-3)}
 .bt-my-thumb-lines{font-size:11px;color:var(--bt-ink-3)}
 .bt-my-thumb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--bt-ink-2)}
@@ -328,8 +328,9 @@ export const MATTERS_CSS = `
 .bt-my-right .bt-matters-head h1{font-size:15px}
 
 .bt-my-check{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:6px;border-radius:50%;background:#2fa36b;color:#fff;font-size:11px;vertical-align:1px}
-.bt-my-thumb-preview{display:flex;flex-direction:column;gap:5px;overflow:hidden;flex:1;font-size:10.5px;line-height:15px;color:var(--bt-ink-2);word-break:break-all}
-.bt-my-thumb-preview span:first-child{font-weight:600;font-size:12px;line-height:17px;color:var(--bt-ink)}
+.bt-my-thumb-preview{display:flex;flex-direction:column;gap:2px;overflow:hidden;flex:1;font-size:9px;line-height:12px;color:var(--bt-ink-2);word-break:break-all}
+.bt-my-thumb-preview span:first-child{font-weight:600;font-size:10px;line-height:13px;color:var(--bt-ink)}
+.bt-my-thumb-preview span:nth-child(n+4){display:none}
 .bt-nm-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
 .bt-nm{width:min(520px,92vw);max-height:88vh;overflow:auto;padding:18px 20px;border-radius:16px;background:var(--bt-panel,#1d1d1f);color:var(--bt-ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .bt-nm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}

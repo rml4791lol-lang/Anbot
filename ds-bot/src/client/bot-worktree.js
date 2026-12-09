@@ -1,6 +1,6 @@
 import { createElement as h, useEffect, useState } from 'react'
 import { call } from './api.js'
-import { t } from './i18n.js'
+import { t, hostText } from './i18n.js'
 
 const STATES = { created: 'Worktree found', 'session-ready': 'Session ready', 'turn-started': 'Turn started' }
 
@@ -46,7 +46,7 @@ export function BotWorktree({ botId, sessionId, readOnly, openSession, followRes
   const ready = observed?.sessionId === sessionId && ['session-ready', 'turn-started'].includes(observed?.state)
   const detail = hold ? t(hold.status === 'held' ? 'You control this worktree' : 'Waiting for the Bot to stop')
     : view?.canTakeOver === false ? t('Takeover is unavailable for this local Agent.')
-      : observed ? t(STATES[observed.state]) : view?.reason
+      : observed ? t(STATES[observed.state]) : (view?.reason ? hostText(view.reason) : view?.reason)
   const root = hold?.root ?? observed?.root
   const held = hold?.status === 'held' && hold.sessionId === sessionId
   const stopping = hold?.status === 'stopping' && hold.sessionId === sessionId

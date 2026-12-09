@@ -50,6 +50,7 @@ export function RightMattersTitle({ sessionId, useRoster }) {
 export const RIGHT_MATTERS_CSS = `
 [data-bt-matters-locked] [data-dockkit-tab-close]{display:none!important}
 [data-bt-matters-lock-toggle]{display:none!important}
+[data-bt-matters-lock-split]{display:none!important}
 .bt-right-guide{display:flex;flex-direction:column;gap:8px;padding:16px}
 .bt-right-guide-entry{padding:12px 14px;border:0;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
 `
@@ -59,6 +60,34 @@ export const RIGHT_MATTERS_CSS = `
 // column's own 收起 control still folds the whole right side; reopening shows 我的事项.
 export function installMattersLock(doc = globalThis.document) {
   if (!doc || typeof MutationObserver !== 'function') return () => {}
+  // When the right sidebar has been split into two guide panes, both show
+  // 「我的事项」 (t220/t226). Collapse to one pane by closing every extra
+  // guide tab, then keep the split button hidden so it cannot reopen.
+  let collapsing = false
+  const collapseExtra = () => {
+    if (collapsing) return
+    const panes = [...doc.querySelectorAll('[data-dockkit-pane]')]
+    if (panes.length < 2) return
+    const closes = []
+    for (const pane of panes.slice(1)) {
+      const tab = pane.querySelector('[data-dockkit-tab]')
+      const title = (tab?.querySelector('[data-dockkit-tab-title]')?.textContent ?? '').trim()
+      if (title !== '我的事项') continue
+      const close = pane.querySelector('[data-dockkit-tab-close]')
+      if (close) closes.push({ tab, close })
+    }
+    if (closes.length === 0) return
+    collapsing = true
+    try {
+      for (const { tab, close } of closes) {
+        tab.removeAttribute('data-bt-matters-locked')
+        close.style.setProperty('display', 'flex', 'important')
+        close.click()
+      }
+    } finally {
+      collapsing = false
+    }
+  }
   let mark = () => {
     for (const tab of doc.querySelectorAll('[data-dockkit-tab]')) {
       const title = tab.querySelector('[data-dockkit-tab-title]')
@@ -77,24 +106,26 @@ export function installMattersLock(doc = globalThis.document) {
   // The column's own collapse control must not hide Chief's 我的事项 (t218).
   const lockColumn = () => {
     const locked = doc.querySelector('[data-bt-matters-locked]') !== null
-    const toggle = doc.querySelector('[data-sidebar-right-toggle]')
-    if (toggle) {
-      const collapsing = (toggle.getAttribute('aria-label') ?? '').includes('收起')
-      if (locked && collapsing) toggle.setAttribute('data-bt-matters-lock-toggle', '')
-      else toggle.removeAttribute('data-bt-matters-lock-toggle')
+    // t227: the whole right panel can fold away; the collapse control stays available.
+    for (const stale of doc.querySelectorAll('[data-bt-matters-lock-toggle]')) stale.removeAttribute('data-bt-matters-lock-toggle')
+    // Hide the dockkit 「分栏」 button while 我的事项 is shown (t226 已达两格上限).
+    for (const split of doc.querySelectorAll('[data-dockkit-split-button]')) {
+      if (locked) split.setAttribute('data-bt-matters-lock-split', '')
+      else split.removeAttribute('data-bt-matters-lock-split')
     }
   }
   const swallowColumn = (event) => {
-    const t = event.target?.closest?.('[data-sidebar-right-toggle]')
-    if (t && t.hasAttribute('data-bt-matters-lock-toggle')) { event.preventDefault(); event.stopPropagation() }
+    const split = event.target?.closest?.('[data-dockkit-split-button]')
+    if (split && split.hasAttribute('data-bt-matters-lock-split')) { event.preventDefault(); event.stopPropagation() }
   }
   const swallowKey = (event) => {
-    if (event.metaKey && event.shiftKey && (event.key === 'b' || event.key === 'B') && doc.querySelector('[data-bt-matters-lock-toggle]')) {
+    // Meta+\ is the dockkit split shortcut.
+    if (event.metaKey && (event.code === 'Backslash' || event.key === '\\') && doc.querySelector('[data-bt-matters-lock-split]')) {
       event.preventDefault(); event.stopPropagation()
     }
   }
   const baseMark = mark
-  mark = () => { baseMark(); lockColumn() }
+  mark = () => { baseMark(); lockColumn(); collapseExtra() }
   doc.addEventListener('click', swallowColumn, true)
   doc.addEventListener('pointerdown', swallowColumn, true)
   doc.addEventListener('keydown', swallowKey, true)

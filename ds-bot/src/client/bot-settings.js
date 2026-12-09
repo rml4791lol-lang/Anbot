@@ -311,34 +311,43 @@ function BotSkillShortlistCard({ bot, roster, actions, run, Card, SwitchRow }) {
         chosen === undefined ? null : h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: useAll }, t('Use all skills')),
         chosen === undefined || chosen.length > 0 ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: disableAll }, t('Disable all profile skills')) : null)),
     h('div', { className: 'bt-set-row' }, h('span', { className: 'bt-set-hint' }, t('Up to 5 skills. The prompt lists each name with one line saying when to use it.'))),
-    rows.length > 8 ? h('input', {
-      type: 'search',
-      className: 'bt-set-search',
-      placeholder: t('Search skills'),
-      value: query,
-      onChange: event => setQuery(event.target.value),
-      'aria-label': t('Search skills'),
-    }) : null,
-    visible.map(item => {
-      const selected = (chosen ?? []).find(skill => skill.name === item.name)
-      const source = item.missing ? t('Not in the current catalog') : item.provider
-      return h(SwitchRow, {
-        key: item.name,
-        label: skillDisplayName(item.name),
-        hint: `${skillDisplayName(source)}${item.description ? ` — ${skillDisplayText(item.description)}` : ''}`,
-        on: selected !== undefined,
-        disabled: selected === undefined && full,
-        onChange: enabled => {
-          const list = Array.isArray(current.current) ? current.current : []
-          if (enabled) {
-            if (list.length >= SKILL_SHORTLIST_MAX || list.some(skill => skill.name === item.name)) return
-            save([...list, { name: item.name, purpose: skillPurpose(item) }])
-          } else {
-            save(list.filter(skill => skill.name !== item.name))
-          }
-        },
-      })
-    }),
+    h('details', { className: 'bt-bs-skills-fold' },
+      h('summary', { className: 'bt-bs-skills-summary' },
+        h('span', null, t('Show skill list')),
+        h('span', { className: 'bt-set-hint' }, String(rows.length))),
+      rows.length > 8 ? h('input', {
+        type: 'search',
+        className: 'bt-set-search',
+        placeholder: t('Search skills'),
+        value: query,
+        onChange: event => setQuery(event.target.value),
+        'aria-label': t('Search skills'),
+      }) : null,
+      visible.map(item => {
+        const selected = (chosen ?? []).find(skill => skill.name === item.name)
+        const source = item.missing ? t('Not in the current catalog') : item.provider
+        return h('div', { key: item.name, className: 'bt-bs-skill' },
+          h(SwitchRow, {
+            label: skillDisplayName(item.name),
+            hint: '',
+            on: selected !== undefined,
+            disabled: selected === undefined && full,
+            onChange: enabled => {
+              const list = Array.isArray(current.current) ? current.current : []
+              if (enabled) {
+                if (list.length >= SKILL_SHORTLIST_MAX || list.some(skill => skill.name === item.name)) return
+                save([...list, { name: item.name, purpose: skillPurpose(item) }])
+              } else {
+                save(list.filter(skill => skill.name !== item.name))
+              }
+            },
+          }),
+          item.description
+            ? h('details', { className: 'bt-bs-skill-desc' },
+              h('summary', null, t('Skill description')),
+              h('p', { className: 'bt-set-hint' }, skillDisplayText(item.description)))
+            : null)
+      })),
     h(SkillLedgerRow, { bot, actions }))
 }
 

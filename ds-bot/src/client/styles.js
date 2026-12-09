@@ -894,6 +894,11 @@ button.bt-set-row:hover .bt-chevron{transform:translateX(2px);color:var(--bt-ink
 .bt-set-hint{font-size:12px;line-height:17px;color:color-mix(in srgb,var(--bt-ink-2) 55%,var(--bt-ink-3))}
 /* The skills shortlist search is an input of its own; the palette's search is a button. */
 input.bt-set-search{display:block;height:auto;cursor:text;margin:12px 16px 0;padding:8px 10px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:13px;outline:none}input.bt-set-search:focus{border-color:var(--bt-accent)}
+.bt-bs-skills-fold{margin-top:8px}
+.bt-bs-skills-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px;cursor:pointer;color:var(--bt-ink);font-size:13px}
+.bt-bs-skill-desc{margin:0 0 8px 8px}
+.bt-bs-skill-desc summary{cursor:pointer;color:var(--bt-ink-3);font-size:12px}
+
 .bt-set-hint.bt-capability-hint{color:var(--bt-ink-2)}
 .bt-set-control{flex:none;display:flex;align-items:center;gap:8px}
 .bt-set-places .bt-set-control{flex:0 1 auto;max-width:50%;min-width:0}

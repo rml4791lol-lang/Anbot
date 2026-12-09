@@ -22632,6 +22632,11 @@ var ZH = {
   "All profile skills are disabled.": "所有 DSH 配置技能都已禁用。",
   "Only the selected skills are available.": "只有选中的技能可用。",
   "Use all skills": "使用全部技能",
+  "Show skill list": "技能列表",
+  "Skill description": "说明",
+  "The working folder has no readable Git repository with a commit.": "工作文件夹里还没有可用的 Git 仓库。",
+  "Git or the working folder is missing.": "找不到 Git，或没有设置工作文件夹。",
+  "No working folder is set for this Bot.": "这个 Bot 还没有设置工作文件夹。",
   "Disable all profile skills": "禁用全部配置技能",
   "Failed": "失败",
   "Task request": "任务请求",
@@ -23449,7 +23454,7 @@ var ZH = {
   "Waiting for the Bot to stop": "正在等待 Bot 停止",
   "Takeover is unavailable for this local Agent.": "此本地 Agent 暂不支持接管。",
   "Return worktree": "交回 worktree",
-  "Take over worktree": "接管 worktree",
+  "Take over worktree": "接管工作区",
   "Worktree found": "已找到 worktree",
   "Session ready": "会话就绪",
   "Turn started": "回合已启动",
@@ -29777,6 +29782,11 @@ button.bt-set-row:hover .bt-chevron{transform:translateX(2px);color:var(--bt-ink
 .bt-set-hint{font-size:12px;line-height:17px;color:color-mix(in srgb,var(--bt-ink-2) 55%,var(--bt-ink-3))}
 /* The skills shortlist search is an input of its own; the palette's search is a button. */
 input.bt-set-search{display:block;height:auto;cursor:text;margin:12px 16px 0;padding:8px 10px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:13px;outline:none}input.bt-set-search:focus{border-color:var(--bt-accent)}
+.bt-bs-skills-fold{margin-top:8px}
+.bt-bs-skills-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px;cursor:pointer;color:var(--bt-ink);font-size:13px}
+.bt-bs-skill-desc{margin:0 0 8px 8px}
+.bt-bs-skill-desc summary{cursor:pointer;color:var(--bt-ink-3);font-size:12px}
+
 .bt-set-hint.bt-capability-hint{color:var(--bt-ink-2)}
 .bt-set-control{flex:none;display:flex;align-items:center;gap:8px}
 .bt-set-places .bt-set-control{flex:0 1 auto;max-width:50%;min-width:0}
@@ -43303,34 +43313,53 @@ function BotSkillShortlistCard({ bot, roster, actions, run: run2, Card: Card4, S
       )
     ),
     (0, import_react35.createElement)("div", { className: "bt-set-row" }, (0, import_react35.createElement)("span", { className: "bt-set-hint" }, t("Up to 5 skills. The prompt lists each name with one line saying when to use it."))),
-    rows2.length > 8 ? (0, import_react35.createElement)("input", {
-      type: "search",
-      className: "bt-set-search",
-      placeholder: t("Search skills"),
-      value: query,
-      onChange: (event) => setQuery(event.target.value),
-      "aria-label": t("Search skills")
-    }) : null,
-    visible2.map((item) => {
-      const selected = (chosen ?? []).find((skill) => skill.name === item.name);
-      const source = item.missing ? t("Not in the current catalog") : item.provider;
-      return (0, import_react35.createElement)(SwitchRow2, {
-        key: item.name,
-        label: skillDisplayName(item.name),
-        hint: `${skillDisplayName(source)}${item.description ? ` — ${skillDisplayText(item.description)}` : ""}`,
-        on: selected !== void 0,
-        disabled: selected === void 0 && full2,
-        onChange: (enabled) => {
-          const list3 = Array.isArray(current2.current) ? current2.current : [];
-          if (enabled) {
-            if (list3.length >= SKILL_SHORTLIST_MAX || list3.some((skill) => skill.name === item.name)) return;
-            save([...list3, { name: item.name, purpose: skillPurpose(item) }]);
-          } else {
-            save(list3.filter((skill) => skill.name !== item.name));
-          }
-        }
-      });
-    }),
+    (0, import_react35.createElement)(
+      "details",
+      { className: "bt-bs-skills-fold" },
+      (0, import_react35.createElement)(
+        "summary",
+        { className: "bt-bs-skills-summary" },
+        (0, import_react35.createElement)("span", null, t("Show skill list")),
+        (0, import_react35.createElement)("span", { className: "bt-set-hint" }, String(rows2.length))
+      ),
+      rows2.length > 8 ? (0, import_react35.createElement)("input", {
+        type: "search",
+        className: "bt-set-search",
+        placeholder: t("Search skills"),
+        value: query,
+        onChange: (event) => setQuery(event.target.value),
+        "aria-label": t("Search skills")
+      }) : null,
+      visible2.map((item) => {
+        const selected = (chosen ?? []).find((skill) => skill.name === item.name);
+        const source = item.missing ? t("Not in the current catalog") : item.provider;
+        return (0, import_react35.createElement)(
+          "div",
+          { key: item.name, className: "bt-bs-skill" },
+          (0, import_react35.createElement)(SwitchRow2, {
+            label: skillDisplayName(item.name),
+            hint: "",
+            on: selected !== void 0,
+            disabled: selected === void 0 && full2,
+            onChange: (enabled) => {
+              const list3 = Array.isArray(current2.current) ? current2.current : [];
+              if (enabled) {
+                if (list3.length >= SKILL_SHORTLIST_MAX || list3.some((skill) => skill.name === item.name)) return;
+                save([...list3, { name: item.name, purpose: skillPurpose(item) }]);
+              } else {
+                save(list3.filter((skill) => skill.name !== item.name));
+              }
+            }
+          }),
+          item.description ? (0, import_react35.createElement)(
+            "details",
+            { className: "bt-bs-skill-desc" },
+            (0, import_react35.createElement)("summary", null, t("Skill description")),
+            (0, import_react35.createElement)("p", { className: "bt-set-hint" }, skillDisplayText(item.description))
+          ) : null
+        );
+      })
+    ),
     (0, import_react35.createElement)(SkillLedgerRow, { bot, actions })
   );
 }
@@ -70831,20 +70860,20 @@ function NewMatterForm({ actions, onClose, onCreated, ownerId = "", chief = true
 }
 var MATTERS_CSS = `
 .bt-my{display:flex;flex-direction:column;gap:6px}
-.bt-my-group{margin-top:18px}
+.bt-my-group{margin-top:10px}
 .bt-my-group-head{display:flex;align-items:baseline;gap:6px;margin:0 0 10px}
 .bt-my-group-head h2{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--bt-ink)}
 .bt-my-group-count{color:var(--bt-ink-3);font-size:13px}
 .bt-my-quiet{margin:0;padding:14px 16px;border-radius:12px;background:var(--bt-card);color:var(--bt-ink-3);font-size:13px}
-.bt-my-card{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:12px 14px;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-my-card{display:flex;flex-direction:column;gap:3px;margin:0 0 6px;padding:8px 10px;border-radius:10px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
 .bt-my-card[data-done]{opacity:.72}
-.bt-my-card-title{font-size:14px;line-height:20px;font-weight:600;color:var(--bt-ink)}
+.bt-my-card-title{font-size:13px;line-height:18px;font-weight:600;color:var(--bt-ink)}
 .bt-my-card-line{display:flex;align-items:baseline;gap:12px}
 .bt-my-card-say{flex:1;min-width:0;margin:0;font-size:13px;line-height:19px;color:var(--bt-ink-2)}
 .bt-my-card-ago{flex:none;color:var(--bt-ink-3);font-size:12px}
-.bt-my-thumbs{display:flex;flex-wrap:wrap;gap:12px}
-.bt-my-thumb{display:flex;flex-direction:column;gap:6px;width:150px}
-.bt-my-thumb-page{display:flex;flex-direction:column;gap:6px;height:176px;padding:12px;border-radius:10px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line)}
+.bt-my-thumbs{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding-bottom:2px}
+.bt-my-thumb{display:flex;flex-direction:column;gap:4px;width:92px;flex:none}
+.bt-my-thumb-page{display:flex;flex-direction:column;gap:3px;height:78px;padding:6px 7px;border-radius:8px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);overflow:hidden}
 .bt-my-thumb-ext{font-size:11px;font-weight:600;color:var(--bt-ink-3)}
 .bt-my-thumb-lines{font-size:11px;color:var(--bt-ink-3)}
 .bt-my-thumb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--bt-ink-2)}
@@ -70867,8 +70896,9 @@ var MATTERS_CSS = `
 .bt-my-right .bt-matters-head h1{font-size:15px}
 
 .bt-my-check{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:6px;border-radius:50%;background:#2fa36b;color:#fff;font-size:11px;vertical-align:1px}
-.bt-my-thumb-preview{display:flex;flex-direction:column;gap:5px;overflow:hidden;flex:1;font-size:10.5px;line-height:15px;color:var(--bt-ink-2);word-break:break-all}
-.bt-my-thumb-preview span:first-child{font-weight:600;font-size:12px;line-height:17px;color:var(--bt-ink)}
+.bt-my-thumb-preview{display:flex;flex-direction:column;gap:2px;overflow:hidden;flex:1;font-size:9px;line-height:12px;color:var(--bt-ink-2);word-break:break-all}
+.bt-my-thumb-preview span:first-child{font-weight:600;font-size:10px;line-height:13px;color:var(--bt-ink)}
+.bt-my-thumb-preview span:nth-child(n+4){display:none}
 .bt-nm-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
 .bt-nm{width:min(520px,92vw);max-height:88vh;overflow:auto;padding:18px 20px;border-radius:16px;background:var(--bt-panel,#1d1d1f);color:var(--bt-ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .bt-nm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -70962,11 +70992,37 @@ function RightMattersTitle({ sessionId, useRoster }) {
 var RIGHT_MATTERS_CSS = `
 [data-bt-matters-locked] [data-dockkit-tab-close]{display:none!important}
 [data-bt-matters-lock-toggle]{display:none!important}
+[data-bt-matters-lock-split]{display:none!important}
 .bt-right-guide{display:flex;flex-direction:column;gap:8px;padding:16px}
 .bt-right-guide-entry{padding:12px 14px;border:0;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
 `;
 function installMattersLock(doc = globalThis.document) {
   if (!doc || typeof MutationObserver !== "function") return () => {
+  };
+  let collapsing = false;
+  const collapseExtra = () => {
+    if (collapsing) return;
+    const panes = [...doc.querySelectorAll("[data-dockkit-pane]")];
+    if (panes.length < 2) return;
+    const closes2 = [];
+    for (const pane of panes.slice(1)) {
+      const tab = pane.querySelector("[data-dockkit-tab]");
+      const title = (tab?.querySelector("[data-dockkit-tab-title]")?.textContent ?? "").trim();
+      if (title !== "我的事项") continue;
+      const close = pane.querySelector("[data-dockkit-tab-close]");
+      if (close) closes2.push({ tab, close });
+    }
+    if (closes2.length === 0) return;
+    collapsing = true;
+    try {
+      for (const { tab, close } of closes2) {
+        tab.removeAttribute("data-bt-matters-locked");
+        close.style.setProperty("display", "flex", "important");
+        close.click();
+      }
+    } finally {
+      collapsing = false;
+    }
   };
   let mark2 = () => {
     for (const tab of doc.querySelectorAll("[data-dockkit-tab]")) {
@@ -70985,22 +71041,21 @@ function installMattersLock(doc = globalThis.document) {
   };
   const lockColumn = () => {
     const locked = doc.querySelector("[data-bt-matters-locked]") !== null;
-    const toggle = doc.querySelector("[data-sidebar-right-toggle]");
-    if (toggle) {
-      const collapsing = (toggle.getAttribute("aria-label") ?? "").includes("收起");
-      if (locked && collapsing) toggle.setAttribute("data-bt-matters-lock-toggle", "");
-      else toggle.removeAttribute("data-bt-matters-lock-toggle");
+    for (const stale of doc.querySelectorAll("[data-bt-matters-lock-toggle]")) stale.removeAttribute("data-bt-matters-lock-toggle");
+    for (const split of doc.querySelectorAll("[data-dockkit-split-button]")) {
+      if (locked) split.setAttribute("data-bt-matters-lock-split", "");
+      else split.removeAttribute("data-bt-matters-lock-split");
     }
   };
   const swallowColumn = (event) => {
-    const t2 = event.target?.closest?.("[data-sidebar-right-toggle]");
-    if (t2 && t2.hasAttribute("data-bt-matters-lock-toggle")) {
+    const split = event.target?.closest?.("[data-dockkit-split-button]");
+    if (split && split.hasAttribute("data-bt-matters-lock-split")) {
       event.preventDefault();
       event.stopPropagation();
     }
   };
   const swallowKey = (event) => {
-    if (event.metaKey && event.shiftKey && (event.key === "b" || event.key === "B") && doc.querySelector("[data-bt-matters-lock-toggle]")) {
+    if (event.metaKey && (event.code === "Backslash" || event.key === "\\") && doc.querySelector("[data-bt-matters-lock-split]")) {
       event.preventDefault();
       event.stopPropagation();
     }
@@ -71009,6 +71064,7 @@ function installMattersLock(doc = globalThis.document) {
   mark2 = () => {
     baseMark();
     lockColumn();
+    collapseExtra();
   };
   doc.addEventListener("click", swallowColumn, true);
   doc.addEventListener("pointerdown", swallowColumn, true);
@@ -79468,7 +79524,7 @@ function BotWorktree({ botId, sessionId, readOnly, openSession, followRestore })
   const observed = view?.value;
   const hold = view?.hold;
   const ready = observed?.sessionId === sessionId && ["session-ready", "turn-started"].includes(observed?.state);
-  const detail3 = hold ? t(hold.status === "held" ? "You control this worktree" : "Waiting for the Bot to stop") : view?.canTakeOver === false ? t("Takeover is unavailable for this local Agent.") : observed ? t(STATES3[observed.state]) : view?.reason;
+  const detail3 = hold ? t(hold.status === "held" ? "You control this worktree" : "Waiting for the Bot to stop") : view?.canTakeOver === false ? t("Takeover is unavailable for this local Agent.") : observed ? t(STATES3[observed.state]) : view?.reason ? hostText(view.reason) : view?.reason;
   const root = hold?.root ?? observed?.root;
   const held = hold?.status === "held" && hold.sessionId === sessionId;
   const stopping = hold?.status === "stopping" && hold.sessionId === sessionId;
@@ -79677,9 +79733,7 @@ function BotRuntime({ botId, sessionId, running, readOnly }) {
     view?.status === "observed" ? (0, import_react123.createElement)(
       "dl",
       null,
-      row3("Selected route", view.route === view.lastRoute ? null : view.route),
-      row3("Last request route", view.lastRoute),
-      row3("Agent preset", view.preset?.id),
+      // Internal route and preset ids stay off the user-facing detail (t223).
       row3("Permissions", view.sandbox ? presetName(view.sandbox) : null),
       cli ? row3(cli.name, t(!cli.installed ? "Command not found" : cli.signedIn === true ? "Signed in" : cli.signedIn === false ? "Not signed in" : "Sign-in unknown")) : null
     ) : null,
@@ -79690,12 +79744,6 @@ function BotRuntime({ botId, sessionId, running, readOnly }) {
       null,
       (0, import_react123.createElement)("summary", { className: "bt-note" }, t("Skills and MCP")),
       (0, import_react123.createElement)("ul", null, items.map((item) => (0, import_react123.createElement)("li", { key: item.name, className: "bt-note" }, item.name, " · ", t(STATUS[item.status]), item.reason ? ` · ${item.reason}` : null)))
-    ) : null,
-    view?.preset?.modules.length > 0 ? (0, import_react123.createElement)(
-      "details",
-      null,
-      (0, import_react123.createElement)("summary", { className: "bt-note" }, t("Loaded preset plugins")),
-      (0, import_react123.createElement)("ul", null, view.preset.modules.map((name) => (0, import_react123.createElement)("li", { key: name, className: "bt-note", style: { overflowWrap: "anywhere" } }, name)))
     ) : null,
     (0, import_react123.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => setRefresh((value) => value + 1) }, t("Refresh"))
   );
@@ -80151,7 +80199,6 @@ function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, roster, a
       bot && activeTab === "xray" ? (0, import_react124.createElement)(
         import_react124.Fragment,
         null,
-        (0, import_react124.createElement)(RunStats, { bot, part, running, actions }),
         (0, import_react124.createElement)(BotRuntime, { key: `runtime:${part}`, botId: bot.id, sessionId: part, running, readOnly: Boolean(roster.readOnly) }),
         (0, import_react124.createElement)(BotWorktree, {
           key: `worktree:${part}`,
@@ -80165,7 +80212,6 @@ function DetailsDrawer({ sessionId, startRenaming, startTab, hasStrip, roster, a
         (0, import_react124.createElement)(BotXRay, { key: bot.id, botId: bot.id, sessionId: part, readOnly: Boolean(roster.readOnly) })
       ) : null,
       bot && activeTab === "details" ? [
-        (0, import_react124.createElement)(RunStats, { key: "stats", bot, part, running, actions }),
         (0, import_react124.createElement)(
           "div",
           { key: "model", className: "bt-drawer-model" },
