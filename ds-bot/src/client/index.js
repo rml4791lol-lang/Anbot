@@ -16,7 +16,7 @@ import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from '../f
 import { MATTERS_CSS } from '../features/matters/client/matters.js'
 import { RightMatters, RightMattersTitle, RIGHT_MATTERS_CSS, installMattersLock } from '../features/my-matters/client/right-matters.js'
 import { setFeatures } from './features.js'
-import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from './anbot-builtin.js'
+import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from '../features/plugins-page/client/anbot-builtin.js'
 import { KNOWLEDGE_CSS } from './knowledge.js'
 import { FILES_CSS } from '../features/files/client/files-page.js'
 import { DESK_CSS } from '../features/workbench/client/desk-page.js'

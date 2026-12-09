@@ -61819,7 +61819,7 @@ function BrowserPage({ roster, actions, run: run2, Section: Section2, Row: Row6 
   );
 }
 
-// src/client/plugin-marks.js
+// src/features/plugins-page/client/plugin-marks.js
 var import_react71 = require("react");
 var svg2 = (...kids) => (0, import_react71.createElement)("svg", { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", "aria-hidden": true }, ...kids);
 var PlaywrightOfficialMark = () => (0, import_react71.createElement)(
@@ -61971,7 +61971,7 @@ function browserMetaFor(plugin) {
   };
 }
 
-// src/client/anbot-builtin.js
+// src/features/plugins-page/client/anbot-builtin.js
 var import_react72 = require("react");
 var ANBOT_BUILTIN = [];
 function registerAnbotBuiltin(ctx) {
@@ -62042,7 +62042,7 @@ var ANBOT_BUILTIN_CSS = [
   ".bt-anbot-builtin-desc{font-size:12px;line-height:17px;color:var(--bt-ink-2,rgba(255,255,255,.6));margin-top:2px}"
 ].join("\n");
 
-// src/client/plugins-page.js
+// src/features/plugins-page/client/plugins-page.js
 var import_react73 = require("react");
 var PREVIEW_COUNT = 6;
 var CATEGORIES2 = [

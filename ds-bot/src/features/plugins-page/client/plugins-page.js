@@ -4,16 +4,16 @@
 // mark that sits in refined grayscale when inactive and blooms into full brand
 // color with a light sweep (matching Connectors) when activated or enabled.
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Switch } from './bot-settings.js'
-import { writeClipboard } from './dsh-primitives.js'
-import { BotAvatar } from './mark.js'
+import { Switch } from '../../../client/bot-settings.js'
+import { writeClipboard } from '../../../client/dsh-primitives.js'
+import { BotAvatar } from '../../../client/mark.js'
 import { ExtensionsClusterMark, PluginMark, browserMetaFor } from './plugin-marks.js'
 import {
   CheckIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon,
   PlusIcon, SearchIcon, SpinnerIcon, TrashIcon,
-} from './icons.js'
-import { Segmented } from './motion.js'
-import { hostText, language, t } from './i18n.js'
+} from '../../../client/icons.js'
+import { Segmented } from '../../../client/motion.js'
+import { hostText, language, t } from '../../../client/i18n.js'
 import { AnbotBuiltinSection } from './anbot-builtin.js'
 
 const PREVIEW_COUNT = 6

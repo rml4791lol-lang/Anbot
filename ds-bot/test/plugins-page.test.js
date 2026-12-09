@@ -19,7 +19,7 @@ async function loadBundle(contents) {
   return outputFiles[0].text
 }
 
-const bundleCode = await loadBundle("export { PluginsPage } from './src/client/plugins-page.js'")
+const bundleCode = await loadBundle("export { PluginsPage } from './src/features/plugins-page/client/plugins-page.js'")
 
 function mountPluginsPage({ view = SAMPLE_VIEW, roster = DEFAULT_ROSTER, actions: extraActions = {}, initialFilter = null } = {}) {
   const states = new Map()
