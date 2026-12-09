@@ -12,6 +12,7 @@ export const FEATURES = [
   { id: 'anbot:schedules', name: 'Scheduled tasks', zh: '定时任务', description: 'Bots can create and edit scheduled tasks.', zhDescription: 'Bot 可以建和改定时任务。', category: 'productivity', toolPrefixes: ['schedule_'], perBot: true },
   { id: 'anbot:workbench', name: 'Workbench', zh: '工作台模块', description: 'The workbench and its modules.', zhDescription: '工作台和里面的模块。', category: 'productivity' },
   { id: 'anbot:memory', name: 'Memory', zh: '记忆', description: 'Bots remember, recall and forget; the memory library.', zhDescription: 'Bot 记住、想起、忘掉；记忆库页面。', category: 'productivity', toolPrefixes: ['bot_remember', 'bot_recall', 'bot_forget'], perBot: true },
+  { id: 'anbot:memory-tidy', name: 'Memory tidy', zh: '记忆整理', description: 'Tidies memory in the background.', zhDescription: '后台整理记忆。', category: 'productivity' },
 ]
 
 export function install(rt) {

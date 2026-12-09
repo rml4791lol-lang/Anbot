@@ -183,6 +183,7 @@ export function installTidy(rt, memory) {
   }
 
   async function tidy(job, { expiredOnly = false } = {}) {
+    if (rt.featureEnabled?.('anbot:memory-tidy') === false) return
     const key = scopeKey(job.scope)
     const prior = doneOf(job.scope)
     const day = today()
