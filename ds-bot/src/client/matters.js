@@ -24,7 +24,10 @@ export function MattersView({ roster, actions, onModules }) {
     h('header', { className: 'bt-matters-head' },
       h('h1', null, t('My matters')),
       model.active > 0 ? h('span', { className: 'bt-matters-count' }, t('{count} in progress', { count: model.active })) : null,
-      h('button', { type: 'button', className: 'bt-matters-modules', onClick: onModules }, t('Modules'))),
+      h('button', { type: 'button', className: 'bt-matters-modules', onClick: onModules }, t('Modules')),
+      typeof actions?.openPlugins === 'function'
+        ? h('button', { type: 'button', className: 'bt-matters-modules', onClick: () => actions.openPlugins() }, t('Plugins'))
+        : null),
     model.items.length === 0
       ? h('div', { className: 'bt-matters-empty' },
           h('p', null, t('Nothing is running right now.')),

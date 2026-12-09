@@ -29328,6 +29328,9 @@ html[data-platform=darwin] .bt-panel [data-window-drag] :is(a,button,input,texta
    strip sits in the caption drag band. Drop the panel below the caption and
    let its own controls take the click. */
 html:not([data-fullscreen]) [data-sidebar-right-panel]{box-sizing:border-box;padding-top:var(--dsh-frame-top-clearance,var(--dsh-windows-titlebar-height,0px))}
+/* The desktop shell already drops the right column below the caption band (a border-top
+   on the column), so a second inset here left a blank band above the file tabs. */
+html[data-windows-titlebar]:not([data-fullscreen]) [data-sidebar-right-panel]{padding-top:0}
 [data-dockkit-host],[data-dockkit-float],[data-testid=todo-panel]{pointer-events:auto}
 [data-sidebar-right-panel] :is(button,[role=tab]),[data-dockkit-float] :is(button,[role=tab]),[data-sidebar-right-toggle],[data-testid=todo-panel] :is(button,.bt-panel-x){-webkit-app-region:no-drag;pointer-events:auto}
 .bt-panel-x{display:flex;align-items:center;justify-content:center;width:28px;height:28px;margin:4px 4px 0 auto;padding:0;border:0;border-radius:8px;background:var(--bt-hover);color:var(--bt-ink);font:inherit;font-size:16px;line-height:1;cursor:pointer;-webkit-app-region:no-drag;pointer-events:auto}
@@ -53885,8 +53888,7 @@ var import_react56 = require("react");
 var SIDE_ENTRIES = [
   { id: "workbench", label: "Workbench", icon: GridIcon, open: (actions) => actions.selectPanel("workbench") },
   { id: "schedules", label: "Automation", icon: ClockIcon, open: (actions) => actions.selectPanel("schedules") },
-  { id: "dex", label: "Dex", icon: DexIcon, open: (actions) => actions.selectPanel("dex") },
-  { id: "plugins", label: "Plugins", icon: PlugIcon, open: (actions) => actions.openPlugins() }
+  { id: "dex", label: "Dex", icon: DexIcon, open: (actions) => actions.selectPanel("dex") }
 ];
 function panelForEntry(panelId) {
   const id = String(panelId ?? "");
@@ -69648,7 +69650,8 @@ function MattersView({ roster, actions, onModules }) {
       { className: "bt-matters-head" },
       (0, import_react91.createElement)("h1", null, t("My matters")),
       model.active > 0 ? (0, import_react91.createElement)("span", { className: "bt-matters-count" }, t("{count} in progress", { count: model.active })) : null,
-      (0, import_react91.createElement)("button", { type: "button", className: "bt-matters-modules", onClick: onModules }, t("Modules"))
+      (0, import_react91.createElement)("button", { type: "button", className: "bt-matters-modules", onClick: onModules }, t("Modules")),
+      typeof actions?.openPlugins === "function" ? (0, import_react91.createElement)("button", { type: "button", className: "bt-matters-modules", onClick: () => actions.openPlugins() }, t("Plugins")) : null
     ),
     model.items.length === 0 ? (0, import_react91.createElement)(
       "div",

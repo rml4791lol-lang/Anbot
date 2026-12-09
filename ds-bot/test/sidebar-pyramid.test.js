@@ -169,11 +169,11 @@ test('the wide column runs Anbot, the fixed entries, then the tiers with counts'
   const entryNodes = entriesOf(tree)
   assert.equal(entryNodes.length, SIDE_ENTRIES.length)
   assert.deepEqual(JSON.parse(JSON.stringify(entryNodes.map(node => node.props.label).map(textOf))), JSON.parse(JSON.stringify(sideEntries('schedules', actions).map(entry => entry.label))))
-  assert.deepEqual(JSON.parse(JSON.stringify(entryNodes.map(node => node.props.active))), [false, true, false, false])
+  assert.deepEqual(JSON.parse(JSON.stringify(entryNodes.map(node => node.props.active))), [false, true, false])
   assert.equal(textOf(entryNodes[0].props.label), 'Workbench')
   assert.equal(textOf(entryNodes[1].props.label), 'Automation')
   assert.equal(textOf(entryNodes[2].props.label), 'Dex')
-  assert.equal(textOf(entryNodes[3].props.label), 'Plugins')
+  assert.equal(entryNodes.length, 3, 'no separate Plugins row')
   const tiers = walk(tree, node => node.type?.name === 'TierLabel')
   assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => textOf(node.props.children)))), ['Leads', 'Pro Bot', 'Group chats', 'DSH Agents', 'Archived'])
   assert.deepEqual(JSON.parse(JSON.stringify(tiers.map(node => node.props.count))), [2, 4, 1, 1, 1])
@@ -205,11 +205,11 @@ test('a main panel leaves exactly one current entry in the column', () => {
   assert.equal(chat[0].props['data-bot-id'], 'anbot')
 })
 
-test('the dex entry sits between Automation and Plugins, opens the dex panel and marks it current', () => {
+test('the dex entry follows Automation, opens the dex panel and marks it current', () => {
   const { tree } = render({ panel: 'dex' })
   const entries = entriesOf(tree)
-  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => textOf(node.props.label)))), ['Workbench', 'Automation', 'Dex', 'Plugins'])
-  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => node.props.active))), [false, false, true, false])
+  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => textOf(node.props.label)))), ['Workbench', 'Automation', 'Dex'])
+  assert.deepEqual(JSON.parse(JSON.stringify(entries.map(node => node.props.active))), [false, false, true])
   entries[2].props.onClick()
   assert.deepEqual(calls.filter(call => call[0] === 'panel').at(-1), ['panel', 'dex'])
 })

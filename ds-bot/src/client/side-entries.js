@@ -1,14 +1,13 @@
 import { createElement as h } from 'react'
-import { ClockIcon, DexIcon, GridIcon, PlugIcon } from './icons.js'
+import { ClockIcon, DexIcon, GridIcon } from './icons.js'
 import { t } from './i18n.js'
 
-// The column's fixed entries, in order. A module never adds a row here: it lives on 工作台,
+// The column's fixed entries, in order. Plugins has no row of its own: it is reached from 工作台. A module never adds a row here: it lives on 工作台,
 // which is one of these entries.
 export const SIDE_ENTRIES = [
   { id: 'workbench', label: 'Workbench', icon: GridIcon, open: actions => actions.selectPanel('workbench') },
   { id: 'schedules', label: 'Automation', icon: ClockIcon, open: actions => actions.selectPanel('schedules') },
   { id: 'dex', label: 'Dex', icon: DexIcon, open: actions => actions.selectPanel('dex') },
-  { id: 'plugins', label: 'Plugins', icon: PlugIcon, open: actions => actions.openPlugins() },
 ]
 
 // A module page lights 工作台: its panel id starts with `module:`.

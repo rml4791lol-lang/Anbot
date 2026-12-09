@@ -485,6 +485,9 @@ html[data-platform=darwin] .bt-panel [data-window-drag] :is(a,button,input,texta
    strip sits in the caption drag band. Drop the panel below the caption and
    let its own controls take the click. */
 html:not([data-fullscreen]) [data-sidebar-right-panel]{box-sizing:border-box;padding-top:var(--dsh-frame-top-clearance,var(--dsh-windows-titlebar-height,0px))}
+/* The desktop shell already drops the right column below the caption band (a border-top
+   on the column), so a second inset here left a blank band above the file tabs. */
+html[data-windows-titlebar]:not([data-fullscreen]) [data-sidebar-right-panel]{padding-top:0}
 [data-dockkit-host],[data-dockkit-float],[data-testid=todo-panel]{pointer-events:auto}
 [data-sidebar-right-panel] :is(button,[role=tab]),[data-dockkit-float] :is(button,[role=tab]),[data-sidebar-right-toggle],[data-testid=todo-panel] :is(button,.bt-panel-x){-webkit-app-region:no-drag;pointer-events:auto}
 .bt-panel-x{display:flex;align-items:center;justify-content:center;width:28px;height:28px;margin:4px 4px 0 auto;padding:0;border:0;border-radius:8px;background:var(--bt-hover);color:var(--bt-ink);font:inherit;font-size:16px;line-height:1;cursor:pointer;-webkit-app-region:no-drag;pointer-events:auto}
