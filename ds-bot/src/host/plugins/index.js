@@ -921,8 +921,22 @@ export function install(rt) {
     }
   }
 
+  // Anbot's own feature plugins (anbot:*) own core tools, which the protected-tools rule
+  // below would never block. Their switches are checked first: a feature switched off,
+  // or off for this Bot, blocks the tools named in its toolPrefixes (t232).
+  function featureToolBlocked(botId, toolName) {
+    const store = pluginStore()
+    for (const [id, desc] of nativePlugins) {
+      if (!id.startsWith('anbot:') || desc.toolPrefixes.length === 0) continue
+      const off = own(store.enabled, id) === false || (botId && (own(store.offFor, id) ?? []).includes(botId))
+      if (off && desc.toolPrefixes.some(prefix => toolName === prefix || toolName.startsWith(prefix))) return true
+    }
+    return false
+  }
+
   function isPluginToolBlockedForBot(botId, toolName) {
     if (!toolName) return false
+    if (featureToolBlocked(botId, toolName)) return true
     const rules = pluginDeniedRules(botId)
     if (rules.scopedDenied.has(toolName) || rules.exact.includes(toolName)) return true
     if (rules.protectedTools.has(toolName) || rules.activeOwnedTools.has(toolName)) return false

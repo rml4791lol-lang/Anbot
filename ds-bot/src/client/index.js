@@ -15,6 +15,7 @@ import { DEX_CSS, DexView } from './dex-view.js'
 import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
 import { MATTERS_CSS } from './matters.js'
 import { RightMatters, RightMattersTitle, RIGHT_MATTERS_CSS, installMattersLock } from './right-matters.js'
+import { setFeatures } from './features.js'
 import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from './anbot-builtin.js'
 import { KNOWLEDGE_CSS } from './knowledge.js'
 import { FILES_CSS } from './files-page.js'
@@ -126,6 +127,8 @@ export function apply(ctx) {
   let savedPrefs = {}
   try { savedPrefs = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') ?? {} } catch { savedPrefs = {} }
   const roster = createSource({ ...EMPTY_ROSTER, prefs: savedPrefs })
+  // Feature plugin switches reach every module through features.js (t232).
+  roster.subscribe(() => setFeatures(roster.getSnapshot().plugins?.features))
   const unreadStore = sharedMap(STORAGE.unread)
   const botCompletions = createSource({})
   const reactionStore = sharedMap(STORAGE.reactions)
