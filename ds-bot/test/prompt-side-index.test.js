@@ -448,9 +448,10 @@ test('P1-2: real DSH SystemPrompt places shared bot-team-rules (640) and DSH sta
   assert.equal(mainPrompt.slice(0, cutMain), w1Prompt.slice(0, cutW1), 'Main Bot and Worker Bots must share the entire static prefix through DSH sections (800..10200)')
 
   // Main Bot authority rules sit inside bot-identity (after # Your identity, before # Feature packs).
-  const idxMainRules = mainPrompt.indexOf('## You are the Main Bot (Chief of Staff)')
+  const idxMainRules = mainPrompt.indexOf('## You are a 负责人. You answer to Anbot')
   assert.ok(idxMainRules > cutMain && idxMainRules < mainPrompt.indexOf('# Feature packs'), 'MAIN_RULES must sit inside bot-identity (order 10300)')
-  assert.equal(w1Prompt.includes('## You are the Main Bot (Chief of Staff)'), false, 'Worker Bots must not receive MAIN_RULES')
+  assert.equal(w1Prompt.includes('## You are a 负责人. You answer to Anbot'), false, 'Worker Bots must not receive MAIN_RULES')
+  assert.equal(w1Prompt.includes('## You are Anbot, the person\'s only entry'), false, 'Worker Bots must not receive Anbot rules')
 
   // Feature packs MUST NOT contain volatile runtime `(\d+ tools)` suffixes.
   assert.doesNotMatch(w1Prompt, /\(\d+ tools\)/)
