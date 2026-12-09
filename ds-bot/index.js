@@ -10,7 +10,7 @@ import * as professionalBot from './src/features/ownership/host/professional-bot
 import * as models from './src/host/models.js'
 import * as modelRetry from './src/host/model-retry.js'
 import * as providers from './src/host/providers.js'
-import * as account from './src/host/account.js'
+import * as account from './src/features/account/host/account.js'
 import * as chatgpt from './src/host/chatgpt.js'
 import * as permissions from './src/host/permissions.js'
 import * as turns from './src/host/turns.js'

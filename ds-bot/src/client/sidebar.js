@@ -23,7 +23,7 @@ import { chatRoom, dshCollapsed } from './frame-watch.js'
 import { useEscape } from './overlay-hooks.js'
 import { pyramidOf } from '../shared/left-column.js'
 import { SideEntries } from './side-entries.js'
-import { AccountSeat, AccountMenu } from './account-menu.js'
+import { AccountSeat, AccountMenu } from '../features/account/client/account-menu.js'
 import { useLeadNotes } from './lead-line.js'
 
 // Maximum retries to collapse DSH's own sidebar before stopping, so a shell that

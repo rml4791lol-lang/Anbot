@@ -4,10 +4,10 @@
 // an arrow that shows its choices inside the same menu.
 import { createElement as h, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { t } from './i18n.js'
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloudDownloadIcon, CopyIcon, GaugeIcon, GlobeIcon, PaletteIcon, PersonIcon, SignInIcon, SignOutIcon, StackIcon, StarLineIcon, SwitchIcon } from './icons.js'
-import { stepMenuFocus, useViewport, viewBottom } from './motion.js'
-import { needsGreeting, quotaText, useAccount } from './greeting.js'
+import { t } from '../../../client/i18n.js'
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloudDownloadIcon, CopyIcon, GaugeIcon, GlobeIcon, PaletteIcon, PersonIcon, SignInIcon, SignOutIcon, StackIcon, StarLineIcon, SwitchIcon } from '../../../client/icons.js'
+import { stepMenuFocus, useViewport, viewBottom } from '../../../client/motion.js'
+import { needsGreeting, quotaText, useAccount } from '../../../client/greeting.js'
 
 const NO_SUBSCRIBE = () => () => {}
 const NO_SNAPSHOT = () => null

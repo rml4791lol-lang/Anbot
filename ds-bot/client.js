@@ -54052,7 +54052,7 @@ function SideEntries({ rail = false, activePanel, actions }) {
   }));
 }
 
-// src/client/account-menu.js
+// src/features/account/client/account-menu.js
 var import_react58 = require("react");
 var import_react_dom8 = require("react-dom");
 var NO_SUBSCRIBE = () => () => {
