@@ -14,13 +14,13 @@ import { portDesk } from './src/patches/desk.mjs'
 import { sheetsModule } from './src/patches/sheets.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-// The plugin this prototype was built from (2026-12-04) carries the first version of the dex page
-// (dex-view.js, dex-model.js, dex-demo.js, marks/personas.js) and the column's row for it, which
-// are not on main yet: point ANBOT_PLUGIN at a checkout that has them to rebuild.
+// The prototype bundles the plugin's own client code, so it needs a plugin checkout that carries
+// the dex page (it arrived in main with #108): a stale checkout is named here instead of shipping
+// a prototype with an empty dex page.
 const plugin = process.env.ANBOT_PLUGIN ?? join(here, '..', '..', '..', 'ds-bot')
 const client = join(plugin, 'src', 'client')
 if (!existsSync(join(client, 'dex-view.js'))) {
-  throw new Error('desktop prototype: this build needs the plugin with the first version of the dex page (dex-view.js), which is not on main yet; see README.md')
+  throw new Error(`desktop prototype: ${client} has no dex-view.js. Point ANBOT_PLUGIN at a ds-bot checkout that carries the dex page.`)
 }
 const { build } = createRequire(join(plugin, 'package.json'))('esbuild')
 

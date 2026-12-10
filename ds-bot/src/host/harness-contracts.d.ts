@@ -34,8 +34,17 @@ export type WorktreeObservation = Observation<{
   revision: string
 } & ({ state: 'created' | 'session-ready' } | { state: 'turn-started'; turnSequence: number })>
 
+// A local CLI route that changed is not ok: `version-drift` is the fifth state beside the
+// four the page has always shown, and it stays until a recheck accepts the new version (#44).
+export type CliHealth = 'missing' | 'signed-out' | 'ok' | 'unknown' | 'version-drift'
+
 export type CliObservation = {
   name: string
+  /** The version `--version` reports now, or null when the CLI did not answer. */
+  version: string | null
+  /** The version this route last worked at, when the CLI moved away from it. */
+  versionDrift: { from: string; to: string } | null
+  health: CliHealth
 } & ({ installed: false; signedIn: null } | { installed: true; signedIn: boolean | null })
 
 export interface ExtensionObservations {

@@ -261,7 +261,9 @@ export function install(rt) {
   // The other dsh host that holds state.lock while this one only reads (see home-lock.js);
   // undefined while this host may write.
   let holder
-  let lockBroken = false
+  // Why this host could not create state.lock, while it stays unclaimed; '' while the lock
+  // file is usable. A broken lock never means a free one (see writable()).
+  let lockBroken = ''
   let stuck
   let warnedReadOnly = false
   let stopped = false
@@ -290,15 +292,18 @@ export function install(rt) {
       mkdirSync(home, { recursive: true })
       holder = lock.claim()
     } catch (error) {
-      // An unusable lock (a read-only or odd file system) must not stop the team; a
-      // save that then cannot write still rejects.
-      lockBroken = true
+      // An unusable lock (a read-only or odd file system) leaves this host unable to rule
+      // out another writer, so it does not write at all (see writable()); reading is fine.
+      lockBroken = error?.code ?? error?.message ?? String(error)
       holder = undefined
-      warn('anbot: cannot lock %s, so another dsh on the same data could undo changes: %s', home, error)
+      warn('anbot: cannot create the lock %s, so this host will not change the team: %s', join(home, 'state.lock'), error)
     }
   }
   const readOnly = () => {
     if (stuck !== undefined) return `The Bot team file ${statePath} could not be read (${stuck}). Anbot does not change it; fix or move the file and reload.`
+    // A lock that cannot be created is not a free lock: another dsh may hold it, and two
+    // writers on one state.json undo each other. Fail closed until the folder can hold it.
+    if (lockBroken) return `Anbot could not create the lock file ${join(home, 'state.lock')} (${lockBroken}), so another dsh on the same data cannot be ruled out. It shows the team but does not change it; fix the folder and reload.`
     if (holder === undefined) return undefined
     const where = holder.pid ? `pid ${holder.pid}${holder.host ? ` on ${holder.host}` : ''}` : 'unknown process'
     return `The Bot team in ${home} is open in another dsh (Web or Desktop, ${where}). This window shows the team but cannot change it; close the other one and reload.`
@@ -1017,7 +1022,8 @@ export function install(rt) {
   }
   const writable = () => {
     if (stuck !== undefined) return warnReadOnly()
-    if (lockBroken) return true
+    // No lock, no write: a second host could be writing this file right now.
+    if (lockBroken !== '') return warnReadOnly()
     if (holder === undefined && lock.owns()) return true
     // Lost the lock: retake it when nobody else holds it (its file was deleted), else
     // another host took it over and this one stops writing.
@@ -1034,29 +1040,58 @@ export function install(rt) {
   }
 
   let queued
+  // The team on disk can fall behind the one in memory, and a failed write used to leave no
+  // trace at all. Every failure is recorded here, announced to onSaveFailed listeners and
+  // logged, and the promise save() returns rejects for a caller that waits on it. A caller
+  // that fires and forgets (`void rt.save()`, the common case) is not turned into a
+  // process-level rejection by that: the same promise carries an internal handler.
+  let saveError
+  const saveFailureListeners = new Set()
+  const onSaveFailed = (listener) => {
+    saveFailureListeners.add(listener)
+    return () => saveFailureListeners.delete(listener)
+  }
+  const failSave = (error) => {
+    saveError = error
+    for (const listener of saveFailureListeners) {
+      try { listener(error) } catch (notified) { warn('anbot: save failure listener failed: %s', notified) }
+    }
+    return error
+  }
+  const settleSave = (outcome) => {
+    outcome.catch(() => {})
+    return outcome
+  }
   const save = ({ required = false } = {}) => {
-    if (stopped) return required ? Promise.reject(new Error('The Bot team cannot be saved after this host stopped.')) : writing
+    if (stopped) return required ? settleSave(Promise.reject(failSave(new Error('The Bot team cannot be saved after this host stopped.')))) : writing
     indexSessions()
     // A reading host keeps the file's revision, so its window does not skip the next change.
-    if (!writable()) return required ? Promise.reject(new Error(`This host cannot save the Bot team: ${readOnly()}`)) : writing
+    // An ordinary save from one resolves without writing (it declared itself a reader, and
+    // the window shows why); a required one rejects, so a caller that had to persist a change
+    // never believes it did.
+    if (!writable()) {
+      return required
+        ? settleSave(Promise.reject(failSave(new Error(`This host cannot save the Bot team: ${readOnly()}`))))
+        : writing
+    }
     // A save made while another waits in the queue joins it: that write takes its
     // snapshot when it runs, so it already holds this caller's change.
     const joined = queued !== undefined
     const epoch = lockEpoch
     queued ??= queueWrite()
     const settle = skipped => {
-      if (skipped !== undefined && required) throw new Error(`This host cannot save the Bot team: ${skipped}`)
+      if (skipped !== undefined && required) throw failSave(new Error(`This host cannot save the Bot team: ${skipped}`))
     }
     // A caller that joined would have had a write of its own, so a shared write
     // that failed (e.g. a rename blocked on Windows) gets one more try for it. Not
     // once an adopt replaced or is about to replace the state: that state lacks the
     // caller's change, and writing it must not settle a required save.
     const replaced = () => adopting !== undefined || lockEpoch !== epoch
-    return queued.then(settle, error => {
+    return settleSave(queued.then(settle, error => {
       if (!joined || error?.code === 'ELOCKLOST' || stopped || replaced() || !writable() || replaced()) throw error
       queued ??= queueWrite()
       return queued.then(settle)
-    })
+    }))
   }
   const queueWrite = () => {
     const run = writing.then(async () => {
@@ -1096,6 +1131,7 @@ export function install(rt) {
         ensureLock()
         await replaceFile(temp, statePath, ensureLock)
         seen = stamp()
+        saveError = undefined
         rt.capabilitiesStateSaved?.()
         for (const listener of savedListeners) {
           try { listener() } catch (error) { warn('anbot: saved listener failed: %s', error) }
@@ -1108,14 +1144,16 @@ export function install(rt) {
     writing = run.catch(() => {})
     const job = run.catch(error => {
       warn('anbot: state write failed: %s', error)
-      throw error
+      throw failSave(error)
     })
     return job
   }
 
+  // 'locked' only: a host without a usable lock hands out no write access at all, so work
+  // that needs one (retiring tasks) waits for a host that can take the lock instead of
+  // writing beside another host.
   const teamWriteAccess = () => {
     if (stopped || readOnly() !== undefined) return undefined
-    if (lockBroken) return 'unlocked'
     return lock.owns() ? 'locked' : undefined
   }
 
@@ -1328,6 +1366,9 @@ export function install(rt) {
 
   Object.assign(rt, {
     state, load, save, refresh, readOnly, hasLoaded, retireParts, isRetiring, syncReadOnly, own, onSaved, onAdopted, closeCard,
+    // Observable save health: the last write failure, and a hook for whatever shows it.
+    saveError: () => saveError,
+    onSaveFailed,
     readSegmentNote, writeSegmentNote, deleteSegmentNotes,
     teamWriteAccess,
     indexSessionsAfterRollback: indexSessions,

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import { agentAvatar } from '../client/agent-routes.js'
 import { cleanAvatarImage } from './avatar.js'
+import { userError } from './errors.js'
 import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO_MAX, ROOM_TODO_TEXT_MAX, SECTION_COLORS, SECTION_NAME_MAX } from './constants.js'
 import { currentColor, isColor, normalize, unquote } from './text.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
@@ -49,25 +50,25 @@ function cleanRoomAvatar(input) {
 
 function cleanBrowserGrants(input) {
   if (input === null) return null
-  if (!Array.isArray(input) || input.length > 50) throw new Error('Browser grants must be an array of at most 50 entries')
+  if (!Array.isArray(input) || input.length > 50) throw userError('Browser grants must be an array of at most 50 entries')
   const grants = []
   const seen = new Set()
   for (const entry of input) {
     if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
-      throw new Error('Each browser grant must have a site and kinds')
+      throw userError('Each browser grant must have a site and kinds')
     }
     const until = entry.until
     if (until !== undefined) {
       if (typeof until !== 'number' || !Number.isFinite(until)) {
-        throw new Error('Browser grant until must be a future epoch-millisecond timestamp')
+        throw userError('Browser grant until must be a future epoch-millisecond timestamp')
       }
       if (until <= Date.now()) continue
     }
     const site = typeof entry.site === 'string' ? entry.site.trim().toLowerCase() : ''
-    if (site !== '*' && !HOSTNAME.test(site)) throw new Error('Browser grant site must be * or a hostname')
+    if (site !== '*' && !HOSTNAME.test(site)) throw userError('Browser grant site must be * or a hostname')
     if (!Array.isArray(entry.kinds) || entry.kinds.length === 0
       || entry.kinds.some(kind => typeof kind !== 'string' || !BROWSER_GRANT_KINDS.has(kind))) {
-      throw new Error('Browser grant kinds must be a non-empty subset of post, upload, download, delete, *')
+      throw userError('Browser grant kinds must be a non-empty subset of post, upload, download, delete, *')
     }
     const kinds = [...new Set(entry.kinds)].sort()
     const key = `${site}\0${kinds.join('\0')}\0${until ?? ''}`
@@ -114,10 +115,10 @@ export function install(rt) {
   }
 
   async function botPreset(requested) {
-    if (requested !== undefined && (typeof requested !== 'string' || requested === '')) throw new Error('Choose a DSH Agent preset')
+    if (requested !== undefined && (typeof requested !== 'string' || requested === '')) throw userError('Choose a DSH Agent preset')
     const choices = await agentPresetChoices()
     if (requested !== undefined && !choices.some(preset => preset.id === requested)) {
-      throw new Error(`The DSH Agent preset ${requested} is unavailable`)
+      throw userError(`The DSH Agent preset ${requested} is unavailable`)
     }
     const agentPreset = requested ?? choices.find(preset => preset.id === 'standard')?.id
     return agentPreset === undefined ? {} : { agentPreset }
@@ -130,7 +131,7 @@ export function install(rt) {
     // A Bot's tools run here too; while another dsh holds the team, a new Session would
     // belong to no saved Bot.
     const readOnly = rt.readOnly()
-    if (readOnly !== undefined) throw new Error(readOnly)
+    if (readOnly !== undefined) throw userError(readOnly)
     const preset = presetBinding === undefined ? await botPreset(agentPreset) : { agentPreset: await rt.ensureBotPreset(presetBinding) }
     const usable = dir !== undefined && await rt.isFolder(dir)
     if (dir !== undefined && !usable) rt.warn('anbot: the working folder %s is gone; %s starts in the team workspace', dir, title)
@@ -186,28 +187,28 @@ export function install(rt) {
   }
   const sameManagers = (a, b) => a.length === b.length && a.every((id, index) => id === b[index])
   const cleanManagers = (input) => {
-    if (!Array.isArray(input)) throw new Error('managers must be an array of Main Bot ids')
+    if (!Array.isArray(input)) throw userError('managers must be an array of Main Bot ids')
     const ids = []
     for (const entry of input) {
-      if (typeof entry !== 'string' || entry.trim() === '') throw new Error('managers must be an array of Main Bot ids')
+      if (typeof entry !== 'string' || entry.trim() === '') throw userError('managers must be an array of Main Bot ids')
       const id = entry.trim()
       const manager = rt.botOf(id)
-      if (manager === undefined) throw new Error(`Unknown Bot: ${id}`)
-      if (!rt.isMain(id)) throw new Error(`${manager.name} is not a Main Bot, so it cannot manage a Bot`)
+      if (manager === undefined) throw userError(`Unknown Bot: ${id}`)
+      if (!rt.isMain(id)) throw userError(`${manager.name} is not a Main Bot, so it cannot manage a Bot`)
       if (!ids.includes(id)) ids.push(id)
     }
     return ids
   }
   const cleanCategory = (value) => {
-    if (!BOT_CATEGORIES.includes(value)) throw new Error('Category must be research, thinking or industry')
+    if (!BOT_CATEGORIES.includes(value)) throw userError('Category must be research, thinking or industry')
     return value
   }
   const PROFESSIONAL_PRESET_IDS = botLibrary.map(preset => preset.id)
   const cleanPreset = (value) => {
     if (value === undefined || value === null || value === '') return undefined
-    if (typeof value !== 'string') throw new Error('Unknown professional preset')
+    if (typeof value !== 'string') throw userError('Unknown professional preset')
     if (!PROFESSIONAL_PRESET_IDS.includes(value) && rt.libraryEntry?.(value) === undefined) {
-      throw new Error('Unknown professional preset')
+      throw userError('Unknown professional preset')
     }
     return value
   }
@@ -248,9 +249,9 @@ export function install(rt) {
 
   function cleanSectionName(text, selfId) {
     const next = unquote(text).replace(/\s+/g, ' ').slice(0, SECTION_NAME_MAX)
-    if (next === '') throw new Error('Enter a section name')
+    if (next === '') throw userError('Enter a section name')
     if ((state.sections ?? []).some(sec => sec.id !== selfId && normalize(sec.name) === normalize(next))) {
-      throw new Error(`Another section is already called "${next}"`)
+      throw userError(`Another section is already called "${next}"`)
     }
     return next
   }
@@ -273,7 +274,7 @@ export function install(rt) {
     const list = (state.sections ??= [])
     const byId = list.find(sec => sec.id === raw)
     if (byId !== undefined) return byId.id
-    if (section === undefined) throw new Error('Unknown section')
+    if (section === undefined) throw userError('Unknown section')
     const byName = list.find(sec => normalize(sec.name) === normalize(raw))
     if (byName !== undefined) return byName.id
     const clean = cleanSectionName(raw)
@@ -295,8 +296,8 @@ export function install(rt) {
     }
     const cleanName = String(options.name ?? '').trim().slice(0, 40)
     const problem = nameProblem(cleanName)
-    if (problem !== undefined) throw new Error(problem)
-    if (botNameTaken(cleanName)) throw new Error(`A Bot named ${cleanName} already exists`)
+    if (problem !== undefined) throw userError(problem)
+    if (botNameTaken(cleanName)) throw userError(`A Bot named ${cleanName} already exists`)
     return holdName('bot', cleanName, () => buildBot(cleanName, options, actorId))
   }
 
@@ -317,19 +318,19 @@ export function install(rt) {
       if (String(instructions).trim() === '') instructions = presetEntry.instructions ?? ''
     }
     let managersValue = managers === undefined ? undefined : cleanManagers(managers)
-    if (main && categoryValue !== undefined) throw new Error('Only a professional Bot has a category')
-    if (main && managersValue !== undefined) throw new Error('Only a professional Bot has managers')
-    if (main && presetValue !== undefined) throw new Error('Only a professional Bot has a preset')
+    if (main && categoryValue !== undefined) throw userError('Only a professional Bot has a category')
+    if (main && managersValue !== undefined) throw userError('Only a professional Bot has managers')
+    if (main && presetValue !== undefined) throw userError('Only a professional Bot has a preset')
     // The user and Anbot name a new Bot's whole managers list; another Main Bot may only
     // name itself. If a lead names no list, the new Bot becomes the lead's own.
     if (!main && actorId !== undefined && actorId !== API_ACTOR && actorId !== state.mainBotIds[0]) {
       if (rt.isMain(actorId)) {
         if (managersValue === undefined) managersValue = [actorId]
         else if (managersValue.length !== 1 || managersValue[0] !== actorId) {
-          throw new Error('Only the user or Anbot set the whole managers list; a lead may only name itself.')
+          throw userError('Only the user or Anbot set the whole managers list; a lead may only name itself.')
         }
       } else if (managersValue !== undefined) {
-        throw new Error('Only the user or Anbot set the whole managers list; a lead may only name itself.')
+        throw userError('Only the user or Anbot set the whole managers list; a lead may only name itself.')
       }
     }
     // Creating a professional Bot is a write of the Anbot-direct rule: without managers it
@@ -337,7 +338,7 @@ export function install(rt) {
     if (!main) {
       if (managersValue === undefined) {
         if (directCountOf(state) >= DIRECT_CAP) {
-          throw new Error(`Anbot already leads ${DIRECT_CAP} professional Bots directly. Give ${cleanName} a lead with managers, or free a slot.`)
+          throw userError(`Anbot already leads ${DIRECT_CAP} professional Bots directly. Give ${cleanName} a lead with managers, or free a slot.`)
         }
       } else {
         const after = directStateOfBot({ id: 'new', name: cleanName, managers: managersValue, category: categoryValue }, state.mainBotIds)
@@ -360,7 +361,7 @@ export function install(rt) {
     const cleanAvatarValue = cleanAvatar(avatarInput, { engine: model ? rt.localAgentBadge?.(modelRef) : undefined })
     // A thinking level needs a model to resolve against; with none it would be dropped
     // silently, so the create fails before a Session is made.
-    if (effort && modelRef === undefined) throw new Error('Pick a model before choosing a thinking level')
+    if (effort && modelRef === undefined) throw userError('Pick a model before choosing a thinking level')
     // An explicit level wins; an explicit Default (null) picks the model's own
     // level; an untouched pick inherits the profile default's level.
     const effortId = modelRef === undefined ? undefined
@@ -368,11 +369,11 @@ export function install(rt) {
       : (await rt.resolveEffort(modelRef, effort)) ?? await rt.defaultEffort(modelRef)
     const dir = workDir === undefined || workDir === null ? undefined : await rt.cleanWorkDir(workDir)
     const clash = dir === undefined ? undefined : await rt.privateClash(dir)
-    if (clash) throw new Error(`${dir} is in or around the folder of ${clash.name}, a private Bot, so ${cleanName} cannot work there`)
+    if (clash) throw userError(`${dir} is in or around the folder of ${clash.name}, a private Bot, so ${cleanName} cannot work there`)
     const extras = extraDirs === undefined ? [] : await rt.cleanExtraDirs(extraDirs)
     for (const path of extras) {
       const found = await rt.privateClash(path)
-      if (found) throw new Error(`${path} is in or around the folder of ${found.name}, a private Bot, so ${cleanName} cannot work there`)
+      if (found) throw userError(`${path} is in or around the folder of ${found.name}, a private Bot, so ${cleanName} cannot work there`)
     }
     const choseFolder = workDir !== undefined && workDir !== null
     // The picker and the host validate against the same live catalog; a name that is
@@ -641,8 +642,8 @@ export function install(rt) {
 
   async function duplicateBot(id) {
     const bot = liveBot(id)
-    if (bot === undefined) throw new Error('Unknown Bot')
-    if (bot.private === true) throw new Error(`${bot.name} is private, so it cannot be copied`)
+    if (bot === undefined) throw userError('Unknown Bot')
+    if (bot.private === true) throw userError(`${bot.name} is private, so it cannot be copied`)
     const served = (await rt.catalog()).some(entry => entry.ref === bot.model)
     const model = served ? bot.model : undefined
     // A folder that went away since leaves the copy in the team workspace.
@@ -685,42 +686,75 @@ export function install(rt) {
     })
   }
 
-  async function updateBot(id, patch, actorId, fromSessionId) {
+  // #211: two updates of one Bot (or one group) used to interleave across their awaits — each
+  // wrote the same in-memory object, and both shared one save. A save that was refused then
+  // restored fields the other update had already written, and a refused change could reach the
+  // file through the other's save. One change to a Bot or group now runs at a time, and a
+  // failure puts back the exact object that change started from.
+  const refuseOnReader = () => {
+    const readOnly = rt.readOnly?.()
+    if (readOnly !== undefined) throw userError(readOnly)
+  }
+  const changeChains = new Map()
+  const oneAtATime = (key, run) => {
+    const previous = changeChains.get(key) ?? Promise.resolve()
+    const next = previous.then(run)
+    const settled = next.catch(() => {})
+    changeChains.set(key, settled)
+    settled.then(() => {
+      if (changeChains.get(key) === settled) changeChains.delete(key)
+    })
+    return next
+  }
+  // JSON, not a structured clone: what a failed save leaves behind is what the file would
+  // have held, so the snapshot matches the shape state.json stores.
+  const snapshotOf = entry => JSON.parse(JSON.stringify(entry))
+  const restoreEntry = (entry, snapshot) => {
+    for (const key of Object.keys(entry)) {
+      if (!Object.hasOwn(snapshot, key)) delete entry[key]
+    }
+    Object.assign(entry, snapshot)
+  }
+
+  async function updateBotNow(id, patch, actorId, fromSessionId) {
+    // A host that only reads cannot persist the change, and a save it skipped used to resolve:
+    // the caller was told the Bot changed while the file never held it (#211).
+    refuseOnReader();
     const bot = liveBot(id)
-    if (bot === undefined) throw new Error('Unknown Bot')
+    if (bot === undefined) throw userError('Unknown Bot')
     if (actorId !== undefined && actorId !== API_ACTOR && !canConfigureBot(id, actorId)) {
-      throw new Error('Only a Main Bot can change another Bot; the Bot itself and one of its managers may change it too.')
+      throw userError('Only a Main Bot can change another Bot; the Bot itself and one of its managers may change it too.')
     }
     if (patch.workDir !== undefined || patch.model !== undefined) rt.workspaceHold?.assertUnheld(rt.chatOf(id))
-    if (patch.permission !== undefined && actorId !== undefined) throw new Error('Only the user can change approval and sandbox settings')
-    if (patch.autoApprove !== undefined) throw new Error('Choose the review permission mode instead of autoApprove')
+    if (patch.permission !== undefined && actorId !== undefined) throw userError('Only the user can change approval and sandbox settings')
+    if (patch.autoApprove !== undefined) throw userError('Choose the review permission mode instead of autoApprove')
     if (patch.browserGrants !== undefined && actorId !== undefined) {
-      throw new Error(`Only the user can set what ${bot.name} may do in the browser`)
+      throw userError(`Only the user can set what ${bot.name} may do in the browser`)
     }
     if (patch.private !== undefined && actorId !== undefined) {
-      throw new Error(`Only the user can make ${bot.name} private or open`)
+      throw userError(`Only the user can make ${bot.name} private or open`)
     }
     // The budget is the user's hold on what a Bot's temporary workflows may spend, so a Bot
     // does not raise it itself.
     if (patch.workflowBudget !== undefined && actorId !== undefined) {
-      throw new Error(`Only the user can set the default workflow budget of ${bot.name}`)
+      throw userError(`Only the user can set the default workflow budget of ${bot.name}`)
     }
     if ((patch.section !== undefined || patch.sectionId !== undefined) && actorId !== undefined && !rt.isMain(actorId)) {
-      throw new Error(`Only the user or a Main Bot can move ${bot.name} between sidebar sections`)
+      throw userError(`Only the user or a Main Bot can move ${bot.name} between sidebar sections`)
     }
     // Who manages a professional Bot: the user and Anbot set the whole list; another
     // lead may only add or remove itself; a professional Bot may not change it.
     let managers
     if (patch.managers !== undefined) {
-      if (rt.isMain(bot.id)) throw new Error(`Only a professional Bot has managers; ${bot.name} is a Main Bot`)
+      if (rt.isMain(bot.id)) throw userError(`Only a professional Bot has managers; ${bot.name} is a Main Bot`)
       managers = cleanManagers(patch.managers)
       const before = Array.isArray(bot.managers) ? bot.managers.filter(manager => rt.isMain(manager)) : []
       if (actorId !== undefined && actorId !== API_ACTOR && actorId !== state.mainBotIds[0]) {
-        if (!rt.isMain(actorId)) throw new Error(`Only the user or a Main Bot can change who manages ${bot.name}`)
+        if (!rt.isMain(actorId)) throw userError(`Only the user or a Main Bot can change who manages ${bot.name}`)
         const addsSelf = !before.includes(actorId) && sameManagers(managers, [...before, actorId])
         const removesSelf = before.includes(actorId) && sameManagers(managers, before.filter(manager => manager !== actorId))
         if (!addsSelf && !removesSelf && !sameManagers(managers, before)) {
-          throw new Error(`A lead can only add or remove itself in the managers of ${bot.name}; it cannot change the other managers`)
+          throw userError(`A lead can only add or remove itself in the managers of ${bot.name}; it cannot change the other managers`)
         }
       }
     }
@@ -728,9 +762,9 @@ export function install(rt) {
     // managers list. Another lead and the Bot itself may not.
     let category
     if (patch.category !== undefined) {
-      if (rt.isMain(bot.id)) throw new Error(`Only a professional Bot has a category; ${bot.name} is a Main Bot`)
+      if (rt.isMain(bot.id)) throw userError(`Only a professional Bot has a category; ${bot.name} is a Main Bot`)
       if (actorId !== undefined && actorId !== state.mainBotIds[0]) {
-        throw new Error(`Only the user or Anbot can change the category of ${bot.name}`)
+        throw userError(`Only the user or Anbot can change the category of ${bot.name}`)
       }
       category = cleanCategory(patch.category)
     }
@@ -798,12 +832,12 @@ export function install(rt) {
     // conversation of the Bot starts a new part for it. A Bot without a model runs on the
     // one it last ran on, and one that never ran runs on Anbot's models.
     const engineBefore = rt.engineOf === undefined ? undefined : rt.engineOfBot(bot) ?? 'model'
-    if (modelRef === null && engineBefore !== undefined && engineBefore !== 'model') throw new Error(`${bot.name} runs on a local agent and keeps a model of it`)
+    if (modelRef === null && engineBefore !== undefined && engineBefore !== 'model') throw userError(`${bot.name} runs on a local agent and keeps a model of it`)
     const engineChanged = !!modelRef && engineBefore !== undefined && rt.engineOf(modelRef) !== engineBefore
     const toLocalAgent = engineChanged ? rt.engineOf(modelRef) !== 'model' : rt.onLocalAgent(bot)
-    if (toLocalAgent && extraDirs?.length > 0) throw new Error(`${bot.name} runs on a local agent, which keeps its own file permissions, so it has no extra folders`)
-    if (engineChanged && actorId !== undefined) throw new Error(`Only the user can change what ${bot.name} runs on, in the Bot's settings`)
-    if (engineChanged && patch.changeEngine !== true) throw new Error(`Changing what ${bot.name} runs on needs a confirmation in the Bot's settings`)
+    if (toLocalAgent && extraDirs?.length > 0) throw userError(`${bot.name} runs on a local agent, which keeps its own file permissions, so it has no extra folders`)
+    if (engineChanged && actorId !== undefined) throw userError(`Only the user can change what ${bot.name} runs on, in the Bot's settings`)
+    if (engineChanged && patch.changeEngine !== true) throw userError(`Changing what ${bot.name} runs on needs a confirmation in the Bot's settings`)
     const avatar = cleanAvatar(patch.avatar, {
       previousImage: bot.avatar?.image,
       engine: engineChanged ? rt.localAgentBadge?.(modelRef) : undefined,
@@ -815,11 +849,11 @@ export function install(rt) {
     if (patch.effort !== undefined) {
       if (patch.effort === null || patch.effort === '') effortId = null
       else {
-        if (effortRef === undefined) throw new Error('Pick a model before choosing a thinking level')
+        if (effortRef === undefined) throw userError('Pick a model before choosing a thinking level')
         effortId = await rt.resolveEffort(effortRef, patch.effort)
       }
     }
-    if (!liveBot(id)) throw new Error('Unknown Bot')
+    if (!liveBot(id)) throw userError('Unknown Bot')
     if (managers !== undefined) {
       if (managers.length === 0) delete bot.managers
       else bot.managers = managers
@@ -829,10 +863,10 @@ export function install(rt) {
       const next = String(patch.name).trim().slice(0, 40)
       const clash = rt.findBot(next)
       const pending = isHeld('bot', next) && normalize(next) !== normalize(bot.name)
-      if (next === '' || (clash && clash.id !== id) || pending) throw new Error(`Name ${next} is not available`)
+      if (next === '' || (clash && clash.id !== id) || pending) throw userError(`Name ${next} is not available`)
       // A name saved before the rule stays usable until it changes.
       const problem = next === bot.name ? undefined : nameProblem(next)
-      if (problem !== undefined) throw new Error(problem)
+      if (problem !== undefined) throw userError(problem)
       bot.name = next
       const agent = await rt.resolveAgent(rt.chatOf(id))
       await ctx.sessionTitle.rename(agent.session, next)
@@ -943,29 +977,46 @@ export function install(rt) {
     return bot
   }
 
+  // A refused save leaves the object it was written into half-changed; that is what the caller
+  // and the next reader see. Put back what this change started from (oneAtATime keeps another
+  // change to the same Bot out while it runs, so the snapshot is still the right one).
+  function updateBot(id, patch, actorId, fromSessionId) {
+    return oneAtATime(`bot:${id}`, async () => {
+      const bot = liveBot(id)
+      const snapshot = bot === undefined ? undefined : snapshotOf(bot)
+      try {
+        return await updateBotNow(id, patch, actorId, fromSessionId)
+      } catch (error) {
+        const current = rt.botOf(id)
+        if (snapshot !== undefined && current !== undefined) restoreEntry(current, snapshot)
+        throw error
+      }
+    })
+  }
+
   async function setFlags(id, { pinned, hidden, sectionId, archived }) {
     const entry = rt.botOf(id) ?? rt.roomOf(id) ?? rt.own(state.agents, id)
-    if (entry === undefined) throw new Error('Unknown conversation')
+    if (entry === undefined) throw userError('Unknown conversation')
     if (typeof pinned === 'boolean') entry.pinned = pinned
     if (typeof hidden === 'boolean') entry.hidden = hidden
     // A professional Bot can be archived and restored; a Main Bot and a conversation
     // that is not a Bot cannot (#96).
     if (typeof archived === 'boolean') {
       const bot = rt.botOf(id)
-      if (bot === undefined) throw new Error('Only a Bot is archived')
-      if (rt.isMain(id) && archived) throw new Error(`A Main Bot is not archived; ${bot.name} stays on the team`)
+      if (bot === undefined) throw userError('Only a Bot is archived')
+      if (rt.isMain(id) && archived) throw userError(`A Main Bot is not archived; ${bot.name} stays on the team`)
       if (archived) {
         // The admin answers for its group and carries its Goal: an archive does not leave a
         // group without one.
         const leads = Object.values(state.rooms).filter(room => room?.admin === id)
-        if (leads.length > 0) throw new Error(`${bot.name} leads ${leads.map(room => `"${room.name}"`).join(', ')}. Choose another admin before you archive it`)
+        if (leads.length > 0) throw userError(`${bot.name} leads ${leads.map(room => `"${room.name}"`).join(', ')}. Choose another admin before you archive it`)
         bot.archived = true
       } else delete bot.archived
     }
     if (sectionId !== undefined) {
       if (sectionId === null || sectionId === '' || id === state.mainBotIds[0]) delete entry.sectionId
       else if (typeof sectionId === 'string' && (state.sections ?? []).some(sec => sec.id === sectionId)) entry.sectionId = sectionId
-      else throw new Error('Unknown section')
+      else throw userError('Unknown section')
     }
     await rt.save()
     return entry
@@ -973,13 +1024,13 @@ export function install(rt) {
 
   async function saveSection({ id, name, collapsed, color, items, add, remove } = {}) {
     if (color !== undefined && color !== null && color !== '' && !SECTION_COLORS.includes(color)) {
-      throw new Error('Unknown section color')
+      throw userError('Unknown section color')
     }
     const list = (state.sections ??= [])
     let sec
     if (id !== undefined && id !== null && id !== '') {
       sec = list.find(entry => entry.id === id)
-      if (sec === undefined) throw new Error('Unknown section')
+      if (sec === undefined) throw userError('Unknown section')
       if (name !== undefined) sec.name = cleanSectionName(name, sec.id)
       if (typeof collapsed === 'boolean') {
         if (collapsed) sec.collapsed = true
@@ -1023,7 +1074,7 @@ export function install(rt) {
   }
 
   async function reorderSections(ids) {
-    if (!Array.isArray(ids)) throw new Error('Section order must be an array of section ids')
+    if (!Array.isArray(ids)) throw userError('Section order must be an array of section ids')
     const list = (state.sections ??= [])
     const byId = new Map(list.map(sec => [sec.id, sec]))
     const next = []
@@ -1042,7 +1093,7 @@ export function install(rt) {
 
   async function deleteSection(id) {
     const list = (state.sections ??= [])
-    if (!list.some(sec => sec.id === id)) throw new Error('Unknown section')
+    if (!list.some(sec => sec.id === id)) throw userError('Unknown section')
     state.sections = list.filter(sec => sec.id !== id)
     for (const entry of [...Object.values(state.bots), ...Object.values(state.rooms), ...Object.values(state.agents)]) {
       if (entry.sectionId === id) delete entry.sectionId
@@ -1059,13 +1110,13 @@ export function install(rt) {
   // A notice past the limit is refused rather than silently cut (#710).
   const cleanNotice = (text) => {
     const notice = String(text ?? '').trim()
-    if (notice.length > ROOM_NOTICE_MAX) throw new Error(`A group's notice can hold at most ${ROOM_NOTICE_MAX} characters; this one has ${notice.length}`)
+    if (notice.length > ROOM_NOTICE_MAX) throw userError(`A group's notice can hold at most ${ROOM_NOTICE_MAX} characters; this one has ${notice.length}`)
     return notice
   }
 
   function cleanRoomName(text, selfId) {
     const next = unquote(text).replace(/\s+/g, ' ').slice(0, ROOM_NAME_MAX)
-    if (next !== '' && (rt.findRooms(next).some(room => room.id !== selfId) || isHeld('room', next))) throw new Error(`Another group chat is already called "${next}"`)
+    if (next !== '' && (rt.findRooms(next).some(room => room.id !== selfId) || isHeld('room', next))) throw userError(`Another group chat is already called "${next}"`)
     return next
   }
 
@@ -1090,8 +1141,8 @@ export function install(rt) {
   }
 
   function checkMembers(members) {
-    if (members.length < 2) throw new Error('A group chat needs at least two Bots')
-    if (members.length > ROOM_MAX_MEMBERS) throw new Error(`A group chat holds at most ${ROOM_MAX_MEMBERS} Bots`)
+    if (members.length < 2) throw userError('A group chat needs at least two Bots')
+    if (members.length > ROOM_MAX_MEMBERS) throw userError(`A group chat holds at most ${ROOM_MAX_MEMBERS} Bots`)
     rt.checkNoPrivate(members)
   }
 
@@ -1102,7 +1153,7 @@ export function install(rt) {
   // admin of no group, new or not, until it is restored.
   const refuseArchivedAdmin = (adminId) => {
     const bot = adminId === null ? undefined : rt.botOf(adminId)
-    if (bot?.archived === true) throw new Error(`${bot.name} is archived, so it takes no new work. Restore it before you make it the admin`)
+    if (bot?.archived === true) throw userError(`${bot.name} is archived, so it takes no new work. Restore it before you make it the admin`)
   }
 
   async function createRoom({ members: memberIds = [], name: roomName, avatar, notice, mode, admin, createdBy, section, sectionId } = {}) {
@@ -1110,9 +1161,9 @@ export function install(rt) {
     checkMembers(members)
     const custom = cleanRoomName(roomName ?? '')
     const adminId = admin !== undefined ? admin : defaultAdmin(members, createdBy)
-    if (adminId !== null && !members.includes(adminId)) throw new Error('The admin must be a member of the group')
+    if (adminId !== null && !members.includes(adminId)) throw userError('The admin must be a member of the group')
     refuseArchivedAdmin(adminId)
-    if (mode !== undefined && !ROOM_MODES.includes(mode)) throw new Error(`Reply mode must be one of ${ROOM_MODES.join(', ')}`)
+    if (mode !== undefined && !ROOM_MODES.includes(mode)) throw userError(`Reply mode must be one of ${ROOM_MODES.join(', ')}`)
     if (section !== undefined || sectionId !== undefined) resolveSectionInput({ section, sectionId }, { allowCreate: false })
     const photo = cleanRoomAvatar(avatar)
     return holdName('room', custom, () => buildRoom({ members, custom, avatar: photo, notice, mode, adminId, createdBy, section, sectionId }))
@@ -1170,10 +1221,10 @@ export function install(rt) {
   // `remove` apply to the members the group has then.
   function planRoomChange(room, patch, actorId) {
     const byApi = actorId === API_ACTOR
-    if (byApi && Object.keys(patch).some(field => !API_ROOM_FIELDS.has(field))) throw new Error('The API can only change safe group settings')
+    if (byApi && Object.keys(patch).some(field => !API_ROOM_FIELDS.has(field))) throw userError('The API can only change safe group settings')
     const byMain = actorId === undefined || rt.isMain(actorId)
     const byAdmin = !byMain && rt.isAdminOf(room, actorId)
-    if (!byMain && !byAdmin && !byApi) throw new Error(`Only the user, a Main Bot, or the admin of "${room.name}" can change it`)
+    if (!byMain && !byAdmin && !byApi) throw userError(`Only the user, a Main Bot, or the admin of "${room.name}" can change it`)
     let members = Array.isArray(patch.members) ? [...new Set(patch.members)] : [...room.members]
     for (const member of patch.add ?? []) if (!members.includes(member)) members.push(member)
     members = members.filter(member => !(patch.remove ?? []).includes(member) && liveBot(member))
@@ -1183,26 +1234,26 @@ export function install(rt) {
     let admin = room.admin ?? null
     if (patch.admin !== undefined) {
       admin = patch.admin || null
-      if (admin === null && byAdmin) throw new Error('Hand the admin role to another member instead of leaving the group without one')
-      if (admin !== null && !members.includes(admin)) throw new Error(`${rt.botOf(admin)?.name ?? 'That Bot'} must be a member to be the admin`)
+      if (admin === null && byAdmin) throw userError('Hand the admin role to another member instead of leaving the group without one')
+      if (admin !== null && !members.includes(admin)) throw userError(`${rt.botOf(admin)?.name ?? 'That Bot'} must be a member to be the admin`)
       refuseArchivedAdmin(admin)
     }
     if (admin !== null && !members.includes(admin)) {
-      if (byAdmin && admin === actorId) throw new Error('Hand the admin role to another member before leaving the group')
+      if (byAdmin && admin === actorId) throw userError('Hand the admin role to another member before leaving the group')
       admin = null
     }
-    if (patch.mode !== undefined && !ROOM_MODES.includes(patch.mode)) throw new Error(`Reply mode must be one of ${ROOM_MODES.join(', ')}`)
+    if (patch.mode !== undefined && !ROOM_MODES.includes(patch.mode)) throw userError(`Reply mode must be one of ${ROOM_MODES.join(', ')}`)
     const notice = patch.notice === undefined ? undefined : cleanNotice(patch.notice)
-    if ((patch.workDir !== undefined || patch.extraDirs !== undefined) && byAdmin) throw new Error(`Only the user or a Main Bot can set the folder of "${room.name}"`)
+    if ((patch.workDir !== undefined || patch.extraDirs !== undefined) && byAdmin) throw userError(`Only the user or a Main Bot can set the folder of "${room.name}"`)
     if ((patch.section !== undefined || patch.sectionId !== undefined) && byAdmin) {
-      throw new Error(`Only the user or a Main Bot can move "${room.name}" between sidebar sections`)
+      throw userError(`Only the user or a Main Bot can move "${room.name}" between sidebar sections`)
     }
     if (patch.section !== undefined || patch.sectionId !== undefined) {
       resolveSectionInput({ section: patch.section, sectionId: patch.sectionId }, { allowCreate: false })
     }
     // A Bot's own permissions are the user's to set, so a group's are too.
-    if (patch.permission !== undefined && actorId !== undefined) throw new Error(`Only the user can set the permissions of "${room.name}"`)
-    if (patch.autoApprove !== undefined) throw new Error('Choose the review permission mode instead of autoApprove')
+    if (patch.permission !== undefined && actorId !== undefined) throw userError(`Only the user can set the permissions of "${room.name}"`)
+    if (patch.autoApprove !== undefined) throw userError('Choose the review permission mode instead of autoApprove')
     const permission = patch.permission === undefined ? undefined : rt.cleanRoomPermission(patch.permission)
     // The second run is the last check before the change is written, so no other change
     // can take the name in between.
@@ -1211,9 +1262,10 @@ export function install(rt) {
   }
 
   // `actorId` is the Bot asking, or undefined for the user. Returns what changed, in words.
-  async function updateRoom(id, patch, actorId) {
+  async function updateRoomNow(id, patch, actorId) {
+    refuseOnReader()
     const asked = rt.roomOf(id)
-    if (asked === undefined) throw new Error('Unknown group chat')
+    if (asked === undefined) throw userError('Unknown group chat')
     planRoomChange(asked, patch, actorId)
     const avatar = cleanRoomAvatar(patch.avatar)
     const moving = patch.workDir !== undefined
@@ -1221,11 +1273,11 @@ export function install(rt) {
     const extraDirs = patch.extraDirs === undefined ? undefined : await rt.cleanExtraDirs(patch.extraDirs ?? [])
     for (const path of [...(workDir === undefined ? [] : [workDir]), ...(extraDirs ?? [])]) {
       const clash = await rt.privateClash(path)
-      if (clash) throw new Error(`${path} is in or around the folder of ${clash.name}, a private Bot, so a group cannot work there`)
+      if (clash) throw userError(`${path} is in or around the folder of ${clash.name}, a private Bot, so a group cannot work there`)
     }
     // No await from here until every change is written.
     const room = rt.roomOf(id)
-    if (room === undefined) throw new Error('Unknown group chat')
+    if (room === undefined) throw userError('Unknown group chat')
     const { members, admin, name, notice, permission } = planRoomChange(room, patch, actorId)
 
     const changes = []
@@ -1323,9 +1375,25 @@ export function install(rt) {
     return { room, changes }
   }
 
+  // Same rule as a Bot's change: one at a time per group, and a refused save puts back the
+  // group this change started from (its name, members, folders, avatar and notice).
+  function updateRoom(id, patch, actorId) {
+    return oneAtATime(`room:${id}`, async () => {
+      const room = rt.roomOf(id)
+      const snapshot = room === undefined ? undefined : snapshotOf(room)
+      try {
+        return await updateRoomNow(id, patch, actorId)
+      } catch (error) {
+        const current = rt.roomOf(id)
+        if (snapshot !== undefined && current !== undefined) restoreEntry(current, snapshot)
+        throw error
+      }
+    })
+  }
+
   async function deleteRoom(id) {
     const room = rt.roomOf(id)
-    if (room === undefined) throw new Error('Unknown group chat')
+    if (room === undefined) throw userError('Unknown group chat')
     // Before the group's Sessions leave the state, which the archive reads.
     const archived = rt.archiveGroupMemory(room)
     await rt.stopRoomTasks?.(room.id, 'group deleted')
@@ -1368,12 +1436,12 @@ export function install(rt) {
   // list and deleting the group deletes it with the rest of the room.
   async function addRoomTodo(id, text, by) {
     const room = rt.roomOf(id)
-    if (room === undefined) throw new Error('Unknown group chat')
+    if (room === undefined) throw userError('Unknown group chat')
     const clean = String(text ?? '').replace(/\s+/g, ' ').trim()
-    if (clean === '') throw new Error('Write the to-do first.')
-    if (clean.length > ROOM_TODO_TEXT_MAX) throw new Error(`Keep a to-do under ${ROOM_TODO_TEXT_MAX} characters.`)
+    if (clean === '') throw userError('Write the to-do first.')
+    if (clean.length > ROOM_TODO_TEXT_MAX) throw userError(`Keep a to-do under ${ROOM_TODO_TEXT_MAX} characters.`)
     const todos = room.todos ??= []
-    if (todos.length >= ROOM_TODO_MAX) throw new Error(`The shared to-do list is full (${ROOM_TODO_MAX}). Remove one or clear the completed items.`)
+    if (todos.length >= ROOM_TODO_MAX) throw userError(`The shared to-do list is full (${ROOM_TODO_MAX}). Remove one or clear the completed items.`)
     const item = { id: randomUUID(), text: clean, done: false, createdAt: Date.now(), ...(by ? { createdBy: by } : {}) }
     todos.push(item)
     await rt.save()
@@ -1384,9 +1452,9 @@ export function install(rt) {
   // act on the same row without a race.
   async function setRoomTodoDone(id, todoId, done, by) {
     const room = rt.roomOf(id)
-    if (room === undefined) throw new Error('Unknown group chat')
+    if (room === undefined) throw userError('Unknown group chat')
     const item = (room.todos ?? []).find(entry => entry.id === todoId)
-    if (item === undefined) throw new Error('That to-do is no longer on the list.')
+    if (item === undefined) throw userError('That to-do is no longer on the list.')
     const next = done === undefined ? item.done !== true : done === true
     if (item.done !== next) {
       item.done = next
@@ -1404,10 +1472,10 @@ export function install(rt) {
 
   async function removeRoomTodo(id, todoId) {
     const room = rt.roomOf(id)
-    if (room === undefined) throw new Error('Unknown group chat')
+    if (room === undefined) throw userError('Unknown group chat')
     const todos = room.todos ?? []
     const index = todos.findIndex(entry => entry.id === todoId)
-    if (index === -1) throw new Error('That to-do is no longer on the list.')
+    if (index === -1) throw userError('That to-do is no longer on the list.')
     const [item] = todos.splice(index, 1)
     await rt.save()
     return item
@@ -1417,7 +1485,7 @@ export function install(rt) {
   // removing a single row, and nothing is discarded on its own.
   async function clearDoneRoomTodos(id) {
     const room = rt.roomOf(id)
-    if (room === undefined) throw new Error('Unknown group chat')
+    if (room === undefined) throw userError('Unknown group chat')
     const todos = room.todos ?? []
     const removed = []
     let index = 0
@@ -1434,20 +1502,20 @@ export function install(rt) {
   // front and keeps the others.
   async function setMain(id, main, { primary = false, replace } = {}) {
     const bot = liveBot(id)
-    if (bot === undefined) throw new Error('Unknown Bot')
-    if (main && bot.private === true) throw new Error(`${bot.name} is private, so it cannot be a Main Bot`)
+    if (bot === undefined) throw userError('Unknown Bot')
+    if (main && bot.private === true) throw userError(`${bot.name} is private, so it cannot be a Main Bot`)
     // A Main Bot is never archived, and an archived Bot takes no new work: it is restored
     // first, so a lead is never left with nothing to do.
-    if (main && bot.archived === true && !rt.isMain(id)) throw new Error(`${bot.name} is archived. Restore it on its card before you make it a Main Bot`)
+    if (main && bot.archived === true && !rt.isMain(id)) throw userError(`${bot.name} is archived. Restore it on its card before you make it a Main Bot`)
     const others = state.mainBotIds.filter(other => other !== id)
     let next
     if (!main) {
       if (!rt.isMain(id)) return
-      if (others.length === 0) throw new Error('The team needs at least one Main Bot')
+      if (others.length === 0) throw userError('The team needs at least one Main Bot')
       next = others
     } else if (replace !== undefined && replace !== id) {
       const at = others.indexOf(replace)
-      if (at === -1) throw new Error('Only a Main Bot can be replaced')
+      if (at === -1) throw userError('Only a Main Bot can be replaced')
       next = others.with(at, id)
     } else if (primary) {
       next = [id, ...others]
@@ -1474,9 +1542,9 @@ export function install(rt) {
   async function deleteBot(id) {
     const bot = liveBot(id)
     rt.workspaceHold?.assertUnheld(rt.chatOf(id))
-    if (bot === undefined) throw new Error('Unknown Bot')
-    if (bot.checkpointRestore !== undefined) throw new Error('Resolve the interrupted checkpoint restore before deleting this Bot.')
-    if (rt.isMain(id)) throw new Error('A Main Bot cannot be deleted; remove its Main Bot role first')
+    if (bot === undefined) throw userError('Unknown Bot')
+    if (bot.checkpointRestore !== undefined) throw userError('Resolve the interrupted checkpoint restore before deleting this Bot.')
+    if (rt.isMain(id)) throw userError('A Main Bot cannot be deleted; remove its Main Bot role first')
     rt.workspaceHold?.assertCanDelete(bot)
     deleting.add(id)
     try {

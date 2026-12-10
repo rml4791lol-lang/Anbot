@@ -1589,7 +1589,7 @@ export function install(rt) {
       : `${head} It is the note written at the end of part ${segment.noteFrom}, carried over unchanged; anything newer is in the messages below, and read_own_chat finds the rest.)\n\n${note}`
   }
 
-  function handoffPackage({ room, self = false, segment, lines, number, resume, overflow, cutoff, failed, bare, folder, engine }) {
+  function handoffPackage({ room, self = false, segment, lines, number, resume, overflow, cutoff, failed, bare, folder, engine, manual }) {
     const where = room === undefined ? 'your own chat with the user'
       : self ? `the group chat "${room.name}"` : `your conversation in the group chat "${room.name}"`
     const lookup = room === undefined
@@ -1601,7 +1601,8 @@ export function install(rt) {
         : engine !== undefined ? `the user changed what you run on, to ${engine}`
           : cutoff ? 'the previous part kept being cut off at the output limit'
             : folder !== undefined ? `${self ? 'the group\'s' : 'your'} working folder changed to ${folder}`
-              : 'the previous part grew long'
+              : manual ? 'the user asked for a fresh part'
+                : 'the previous part grew long'
     const { recent, earlier, tools = [], unlisted, complete } = lines
     const omitted = [
       ...(unlisted > 0 ? [`(${unlisted} older messages are not listed.)`] : []),
@@ -1664,7 +1665,7 @@ export function install(rt) {
     ...(resume && job.joined?.length ? { joined: job.joined } : {}),
   })
 
-  /** @type {Map<string, {botId:string, roomId?:string, carry:any[], info?:any, joined?:any[], resume:boolean, overflow:boolean, cutoff?:boolean, failed?:string, bare?:boolean, folder?:boolean, engine?:boolean, hard:boolean, started?:boolean, moved?:boolean, noteFailed?:boolean}>} */
+  /** @type {Map<string, {botId:string, roomId?:string, carry:any[], info?:any, joined?:any[], resume:boolean, overflow:boolean, cutoff?:boolean, failed?:string, bare?:boolean, folder?:boolean, engine?:boolean, manual?:boolean, hard:boolean, started?:boolean, moved?:boolean, noteFailed?:boolean}>} */
   const switches = new Map()
   // Parts whose move to their working folder failed, and the time before which it is
   // not tried again.
@@ -1913,12 +1914,12 @@ export function install(rt) {
   // `engine`: because the Bot now runs on something else (see engineMoved).
   // `idle`: initiated after a turn ended (after async checks like decide/canMakeRoom);
   // bail out atomically if a new turn started meanwhile so running work is never killed.
-  function startSwitch(agent, { idle = false, resume = false, carry = [], info, joined, overflow = false, failed, bare = false, folder = false, cutoff = false, engine = false, hard = overflow || folder || engine || cutoff } = {}) {
+  function startSwitch(agent, { idle = false, resume = false, carry = [], info, joined, overflow = false, failed, bare = false, folder = false, cutoff = false, engine = false, manual = false, hard = overflow || folder || engine || cutoff || manual } = {}) {
     const place = placeOf(agent.id)
     if (place === undefined || switches.has(agent.id) || readOnly() || !live) return false
     if (idle && !isAgentIdle(agent)) return false
     const resumeOrigin = resume || place.botId === undefined ? rt.holdImOrigin?.(agent.id) : undefined
-    const job = { ...place, carry: [...carry], info, joined, resume, resumeOrigin, overflow, failed, bare, folder, engine, hard, cutoff, since: Date.now() }
+    const job = { ...place, carry: [...carry], info, joined, resume, resumeOrigin, overflow, failed, bare, folder, engine, manual, hard, cutoff, since: Date.now() }
     switches.set(agent.id, job)
     const done = runSwitch(agent, job)
       .catch(error => {
@@ -2036,6 +2037,46 @@ export function install(rt) {
     const route = session?.requestHeader?.()?.config
     return route?.provider && route?.model ? { ref: `${route.provider}/${route.model}`, effort: route.reasoningEffort } : undefined
   }
+
+  // A fresh part the user asked for: what the conversation holds is reviewed into memory
+  // first, then it moves on the way a long part does (a handoff note, a fresh part that
+  // opens with the handoff package, the earlier part archived whole). A group moves the
+  // Session that relays it and every member's conversation in it, so one click turns the
+  // page for the whole group. Answers with `started`, the `review` outcome, and why not.
+  async function startFreshPart({ botId, roomId } = {}) {
+    const bot = typeof botId === 'string' && botId !== '' ? rt.botOf(botId) : undefined
+    const room = typeof roomId === 'string' && roomId !== '' ? rt.roomOf(roomId) : undefined
+    if (bot === undefined && room === undefined) return { started: false, reason: 'unknown' }
+    if (readOnly() || !live) return { started: false, reason: 'read-only' }
+    const current = room === undefined ? rt.chatOf(bot.id) : rt.sessionOfRoom(room)
+    const sessions = room === undefined ? [current] : [current, ...Object.values(room.sessions ?? {})]
+    const ids = [...new Set(sessions.filter(id => typeof id === 'string' && id !== ''))]
+    // A part no message has reached has nothing to hand on.
+    const agents = new Map()
+    for (const id of ids) {
+      const agent = await rt.resolveAgent(id).catch(() => undefined)
+      if (agent === undefined) continue
+      const seq = agent.session?.seq
+      if (typeof seq === 'number' && seq <= 1) continue
+      agents.set(id, agent)
+    }
+    if (agents.size === 0) return { started: false, reason: 'empty' }
+    // A conversation already moving on is left to that switch, and nothing is read for it.
+    const ready = [...agents.values()].filter(agent => !switches.has(agent.id))
+    if (ready.length === 0) return { started: false, reason: 'busy' }
+    // The memory of what these conversations hold is read before they move on: a group
+    // once, for the group's own memory, not once for each member.
+    const review = current === undefined ? 'skipped' : await (rt.reviewMemoryNow?.(current) ?? Promise.resolve('skipped'))
+    let started = 0
+    for (const agent of ready) {
+      if (readOnly() || !live) break
+      if (startSwitch(agent, { manual: true }) === false) continue
+      started += 1
+    }
+    if (started === 0) return { started: false, reason: 'busy' }
+    return { started: true, review, parts: started }
+  }
+
   const selectRoute = (named, sessionId, { ref, effort }) => rt.selectSessionModel(sessionId, { ...splitRef(ref), ...(effort === undefined ? {} : { reasoningEffort: effort }) })
     .then(() => true, (error) => {
       rt.warn('anbot: model for the fresh part of %s not applied: %s', named.name, error)
@@ -2135,7 +2176,7 @@ export function install(rt) {
     const earlierNote = previousNote ? { note: previousNote, noteFrom: previous.noteFrom ?? previous.number } : {}
     const fallback = written !== undefined ? undefined
       : job.engine ? 'engine'
-      : whole ? 'whole' : job.failed !== undefined ? 'failure' : job.overflow ? 'overflow' : job.cutoff === true ? 'cutoff' : 'failed'
+      : whole ? 'whole' : job.failed !== undefined ? 'failure' : job.overflow ? 'overflow' : job.cutoff === true ? 'cutoff' : job.manual ? 'manual' : 'failed'
     const noteBody = written !== undefined ? written.note : earlierNote.note
     const noteFrom = written !== undefined ? undefined : earlierNote.noteFrom
     carried ??= await readLines()
@@ -2248,7 +2289,7 @@ export function install(rt) {
         rt.warn('anbot: the fresh part of %s did not start in %s; it works in %s', name, intended, cwd)
       }
       const engine = job.engine ? rt.engineNameOf?.(bot.model ?? bot.appliedModel) : undefined
-      const text = handoffPackage({ room: effectiveRoom, self: bot === undefined, segment, lines: carried, number: number + 1, resume, overflow: job.overflow, cutoff: job.cutoff === true, failed: job.failed, bare: job.bare, folder, engine })
+      const text = handoffPackage({ room: effectiveRoom, self: bot === undefined, segment, lines: carried, number: number + 1, resume, overflow: job.overflow, cutoff: job.cutoff === true, failed: job.failed, bare: job.bare, folder, engine, manual: job.manual })
       freshParts.set(freshId, estimateTokens(text))
       fresh.followup(createUserMessage({ content: [{ type: 'text', text }], source: handoffSource(job, resume) }))
       await ctx.sessions.flush(fresh.session)
@@ -3524,5 +3565,5 @@ export function install(rt) {
     ].join('\n')
   }
 
-  Object.assign(rt, { clock, partsOf, partsOfThread, historyEntry, partLines, noteText, earlierPage, chatPage, agentPage, taskPage, displayItems, applySteps, followFolder, followEngine, heldBack, openTaskPart, forkForegroundPart, forgetSessionParts, recoverLostChat, isSwitchingPart: id => switches.has(id), isMovingInboxMessage: id => id !== undefined && movingInboxMessages.has(id), contextBudgetOf, sessionTokens: session => tokensOf(session), switchJobs: () => switches.values() })
+  Object.assign(rt, { clock, partsOf, partsOfThread, historyEntry, partLines, noteText, earlierPage, chatPage, agentPage, taskPage, displayItems, applySteps, followFolder, followEngine, heldBack, openTaskPart, forkForegroundPart, forgetSessionParts, recoverLostChat, isSwitchingPart: id => switches.has(id), isMovingInboxMessage: id => id !== undefined && movingInboxMessages.has(id), contextBudgetOf, sessionTokens: session => tokensOf(session), switchJobs: () => switches.values(), startFreshPart })
 }
