@@ -3537,6 +3537,7 @@ var JA = {
   "Waiting for review": "レビュー待ち",
   "To do": "未着手",
   "Talk to {name}": "{name}と話す",
+  "Open its page": "ページを開く",
   "How the map is shown": "地図の表示",
   "Step done": "完了したステップ",
   "Step working": "進行中のステップ",
@@ -7959,6 +7960,7 @@ var KO = {
   "Waiting for review": "검토 대기",
   "To do": "할 일",
   "Talk to {name}": "{name}와 대화",
+  "Open its page": "페이지 열기",
   "How the map is shown": "지도 표시 방식",
   "Step done": "완료된 단계",
   "Step working": "진행 중인 단계",
@@ -12382,6 +12384,7 @@ var ES = {
   "Waiting for review": "Esperando revisión",
   "To do": "Por hacer",
   "Talk to {name}": "Hablar con {name}",
+  "Open its page": "Abrir su página",
   "How the map is shown": "Cómo se muestra el mapa",
   "Step done": "Paso hecho",
   "Step working": "Paso en curso",
@@ -16761,6 +16764,7 @@ var FR = {
   "Waiting for review": "En attente de revue",
   "To do": "À faire",
   "Talk to {name}": "Parler à {name}",
+  "Open its page": "Ouvrir sa page",
   "How the map is shown": "Affichage de la carte",
   "Step done": "Étape terminée",
   "Step working": "Étape en cours",
@@ -21183,6 +21187,7 @@ var DE = {
   "Waiting for review": "Wartet auf Prüfung",
   "To do": "Zu tun",
   "Talk to {name}": "Mit {name} sprechen",
+  "Open its page": "Seine Seite öffnen",
   "How the map is shown": "Darstellung der Karte",
   "Step done": "Schritt erledigt",
   "Step working": "Schritt läuft",
@@ -25282,6 +25287,7 @@ var ZH = {
   "Waiting for review": "等验收",
   "To do": "待做",
   "Talk to {name}": "和{name}对话",
+  "Open its page": "打开它的页面",
   "How the map is shown": "星图的看法",
   "Step done": "已完成",
   "Step working": "在做",
@@ -28763,7 +28769,7 @@ html[data-bt-collapsing] [class*="_frame"]:has(>[class*="_sidebarCol"]){transiti
 @media (prefers-reduced-motion:reduce){.bt-pill,.bt-pill-go,.bt-pill-go svg{transition:none!important}.bt-pill-go{filter:none}.bt-pill:active{transform:none}}
 
 /* The width settings: the share of the column a bubble may take, and the flat text. */
-body{--bt-msg-w:.8;--bt-flat-w:1}
+body{--bt-msg-w:.8;--bt-flat-w:1;--bt-think-w:.62}
 .bt-astack{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0}
 .bt-bubble{max-width:min(calc(var(--bt-msg-w) * 100%),calc(100% - 82px));background:var(--bt-bubble);color:var(--bt-ink);border-radius:18px;padding:7px 12px;font-size:var(--dsh-content-font-size,14px);line-height:calc(var(--dsh-content-font-size,14px) + 10px);box-sizing:border-box;overflow-wrap:anywhere;text-wrap:pretty;text-autospace:normal}
 .bt-msg:not(:first-child)>.bt-msg-line>.bt-bubble{border-start-start-radius:6px}
@@ -30107,8 +30113,8 @@ var CONVERSATION_CSS = `
 /* DSH's row spans share no semantic hooks beyond the option; keep descriptions
    beside their labels without changing their flex sizing or overflow. */
 [data-trigger-menu] [role=option]>span{text-align:left}
-.bt-think{font-size:13px;line-height:18px;color:var(--bt-ink-2);margin:2px 0 4px;max-width:calc(var(--bt-msg-w) * 100%)}
-body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
+.bt-think{font-size:13px;line-height:18px;color:var(--bt-ink-2);margin:2px 0 4px;width:fit-content;max-width:min(calc(var(--bt-think-w) * 100%),64ch)}
+body[data-bt-layout=flat] .bt-think{max-width:min(calc(var(--bt-think-w) * 100%),64ch)}
 .bt-think summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px}
 .bt-think summary::-webkit-details-marker{display:none}
 .bt-think-time{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -54542,11 +54548,10 @@ function TeamSidebar(props) {
     note: leadNotes[lead.id] ?? "",
     rowProps,
     markedUnread,
-    onOpen: () => rowActions.openLead?.(lead.id),
     onToggle: () => setOpenLeads((value) => ({ ...value, [lead.id]: value[lead.id] !== true }))
   }));
   const directRows = direct.map((bot) => (0, import_react59.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }));
-  const railLeadRows = leads.map(({ lead }) => (0, import_react59.createElement)(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true, onOpen: () => rowActions.openLead?.(lead.id) }));
+  const railLeadRows = leads.map(({ lead }) => (0, import_react59.createElement)(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }));
   const roomRows = rooms.map((room2) => renderSidebarEntry({ kind: "room", item: room2 }, rowProps, markedUnread));
   const agentRows = agents.map((agent) => renderSidebarEntry({ kind: "agent", item: agent }, rowProps, markedUnread));
   const archivedRows = archived.map((bot) => (0, import_react59.createElement)(BotRow, { key: bot.id, ...rowProps, bot, compact: true, marked: false }));
@@ -77398,6 +77403,9 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
       bot ? [t("Edit Bot"), GearIcon, () => actions.openSettings("bots", bot.id)] : null,
       room2 ? [t("Group settings"), GearIcon, () => actions.openSettings("groups", room2.id)] : null,
       room2 ? [t("Rename group"), PencilIcon, () => actions.renameBot(room2.id)] : null,
+      // The primary Main Bot has no page: the host registers `lead:<id>` for mainBotIds[1..] only,
+      // so offering it here would close the panel and open nothing.
+      bot && isMainBot && !isTile && typeof actions.openLead === "function" ? [t("Open its page"), GaugeIcon, () => actions.openLead(bot.id)] : null,
       bot ? [t("Duplicate"), DuplicateIcon, async () => {
         const copy2 = await actions.duplicateBot(bot.id);
         actions.openSession(copy2.id);
