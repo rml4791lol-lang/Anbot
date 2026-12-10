@@ -1,8 +1,8 @@
 # Chat status bar
 
 While a Bot works, the chat shows a status bar instead of the old "is typing…" row: one line that
-says what the turn is doing now, as wide as its words need, which opens into a card with one row
-per step of the running turn and the turn's stars beside it. The words come from the turn's own
+says what the turn is doing now, as wide as its words need, with the turn's stars beside it. It
+opens into a card with one row per step of the running turn. The words come from the turn's own
 Session events, so every row names a real call and its result.
 The issue is #161; the design note is [docs/plans/2026-12-06-status-bar.md](../plans/2026-12-06-status-bar.md).
 

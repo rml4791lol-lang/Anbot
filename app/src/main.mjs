@@ -319,8 +319,10 @@ async function confirmQuit(current) {
 // A restart asked for in the window starts the app again, once the app is on its way out. An
 // update that swaps the bundle at this quit brings the new build up by itself; a second start
 // would only race it. A downloaded update the updater says it could not stage swaps nothing,
-// so the restart brings the build that is here back. An answer nobody has is read as a swap
-// that may be under way, so nothing is started twice.
+// so the restart brings the build that is here back. The updater gives that same answer when
+// the swap is already under way, and the restart then starts this build beside it; telling the
+// two apart needs an answer of its own. An answer nobody has is read as a swap that may be
+// under way, so nothing is started twice.
 function relaunchAfterQuit() {
   if (!restartAfterQuit) return
   restartAfterQuit = false
