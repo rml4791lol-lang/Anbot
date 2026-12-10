@@ -1577,6 +1577,8 @@ test('tasks.js caps task.notes to last 50 entries', async () => {
     isMain: id => id === 'a',
     isAdminOf: (room, id) => room.admin === id,
     groupOwners: new Map([['ga', { botId: 'a', roomId: 'r1' }], ['gb', { botId: 'b', roomId: 'r1' }]]),
+    // install() registers the task records provider, which measures a folder here.
+    home: tempDir(undefined, 'ds-bot-tasks-perf-'),
   }
   installTasks(rt)
   const tool = rt.teamTools.find(d => d.name === 'group_task')
