@@ -130,7 +130,7 @@ async function accountSetup(t, { config = {}, legacyCreate = false, keylessLists
 // pi-ai routes, booted in this process. The packaged-route mark is read through DSH's
 // own form projection, not the stand-in above.
 async function realDsh(t, config = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-account-real-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-account-real-'))
   const previousHome = process.env.DSH_HOME
   const previousAccount = process.env.ANBOT_ACCOUNT
   process.env.DSH_HOME = home
@@ -168,7 +168,7 @@ async function realDsh(t, config = {}) {
     home,
     overlays: [],
   }
-  host = await boot('ds-bot-test', join(profile.dir, 'cordis.yml'), readProfilePatches('dsh', profileContext, profile), (ctx) => {
+  host = await boot('anbot-test', join(profile.dir, 'cordis.yml'), readProfilePatches('dsh', profileContext, profile), (ctx) => {
     ctx.provide('profileContext', profileContext)
   }, pathToFileURL(anchor).href)
   const rt = runtimeWith(host)

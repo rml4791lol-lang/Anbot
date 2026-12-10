@@ -23,7 +23,7 @@ export function install(rt) {
     warn: (...args) => rt.warn?.(...args),
     canWrite: () => rt.readOnly?.(),
   })
-  rt.ctx.effect(() => () => library.close(), 'ds-bot: data source')
+  rt.ctx.effect(() => () => library.close(), 'anbot: data source')
 
   const storeOf = (scope) => {
     if (MEMORY.has(scopeKind(scope))) {

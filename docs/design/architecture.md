@@ -1,4 +1,4 @@
-# DS-Bot: architecture blueprint
+# Anbot: architecture blueprint
 
 Scope: the message → turn → reply path in `ds-bot/`, read from the working tree at `4ae31552` (one uncommitted 4-line change in `handoffs.js`, one untracked `task-ledger.js`; neither is load-bearing). Citations are `file:line` relative to `ds-bot/`. Read-only survey; no tracked file was touched.
 

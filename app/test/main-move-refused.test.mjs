@@ -15,7 +15,7 @@ import { installHooks } from './helpers/register.mjs'
 await installHooks()
 
 test('a folder that cannot be used after the engine stopped is refused on a card', async () => {
-  const to = join(mkdtempSync(join(tmpdir(), 'ds-bot-move-')), 'data')
+  const to = join(mkdtempSync(join(tmpdir(), 'anbot-move-')), 'data')
   const stop = HostProcess.prototype.stop
   HostProcess.prototype.stop = async function (...args) {
     mkdirSync(to, { recursive: true })

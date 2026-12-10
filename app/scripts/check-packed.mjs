@@ -1,4 +1,4 @@
-// Check a packaged app: copy files that end in .asar with its copy of a user's folders, process an image with its sharp, convert a Word document with its LibreOffice engine, then start it on throwaway folders with the ds-bot mock model, choose a model,
+// Check a packaged app: copy files that end in .asar with its copy of a user's folders, process an image with its sharp, convert a Word document with its LibreOffice engine, then start it on throwaway folders with the anbot mock model, choose a model,
 // send a message, wait for the reply, then close the window the way a user does: the window hides
 // and the app goes on. The window comes back when the app is started again, and the app ends the
 // way the tray's Quit ends it. Fails on a page error or a non-zero exit.
@@ -44,7 +44,9 @@ if (!existsSync(executable)) {
     join('primary-runtime', 'dependencies', 'node', 'bin', windows ? 'node.exe' : 'node'),
     join('office-skills', 'office', 'SKILL.md'),
     join(unpacked, 'node_modules', '@deepseek-ai', 'libreoffice-kit', 'lib', 'cli.js'),
-    join(unpacked, 'node_modules', 'ds-bot', 'office.js'),
+    // The Bot team, and the dependencies it runs on, as plain files beside the asar.
+    join('ds-bot-seed', 'node_modules', 'ds-bot', 'office.js'),
+    join('ds-bot-seed', 'node_modules', 'playwright-core', 'package.json'),
   ]
   const missing = required.filter((entry) => !existsSync(join(resources, entry)))
   // macOS carries the signed "DSH Computer Use" helper outside the asar, in a
@@ -64,7 +66,7 @@ if (!existsSync(executable)) {
   }
 }
 
-const work = realpathSync.native(mkdtempSync(join(realpathSync.native(tmpdir()), 'ds-bot-packed-')))
+const work = realpathSync.native(mkdtempSync(join(realpathSync.native(tmpdir()), 'anbot-packed-')))
 mkdirSync(join(work, 'home'))
 mkdirSync(join(work, 'shell'))
 // CDP cannot answer the native first-close dialog. The notice has its own tests; this check
@@ -145,6 +147,9 @@ function runInHost(app, what, script, timeout) {
     const { createRequire } = require('node:module')
     ${linux ? "assert.equal(process.versions.electron, undefined, 'the Linux Host must not run in Electron')" : ''}
     const appRequire = createRequire(${JSON.stringify(join(resources, linux ? 'app' : 'app.asar', 'package.json'))})
+    // The Bot team runs from the app's data directory, so its own dependencies ship with the seed
+    // beside the asar rather than inside it.
+    const seedRequire = createRequire(${JSON.stringify(join(resources, 'ds-bot-seed', 'node_modules', 'ds-bot', 'package.json'))})
   `
   const result = spawnSync(linux ? hostExecutable(resources) : app, ['-e', prelude + script], {
     cwd: work, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', NODE_PATH: '' },
@@ -243,7 +248,7 @@ function checkOffice(app) {
 // every browser tool failed before it did anything.
 function checkPlaywright(app) {
   runInHost(app, 'Playwright', `
-    const { chromium } = createRequire(appRequire.resolve('ds-bot/package.json'))('playwright-core')
+    const { chromium } = seedRequire('playwright-core')
     assert.equal(typeof chromium.connectOverCDP, 'function')
     console.log('check-packed: the browser plugins find Playwright')
   `, 30_000)

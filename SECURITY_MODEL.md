@@ -6,7 +6,7 @@ The threat model that security reviews and scans of this repository start from. 
 
 Anbot is a team of long-lived LLM Bots built as a plugin on DeepSeek Harness (DSH). It runs in three ways:
 
-- **DSH Desktop / DSH Web** with the `ds-bot` plugin, on the user's own computer.
+- **DSH Desktop / DSH Web** with the `anbot` plugin, on the user's own computer.
 - **Desktop app** (`app/`, Electron) that runs a pinned DSH with the plugin in its own `DSH_HOME`, and imports a team from `~/.dsh` (read only).
 - **Docker** (`docker/`, `docker-compose.yml`): DSH Web on the container's concrete address at port 3080 (the entrypoint translates `DSH_HOST=0.0.0.0`; published as `0.0.0.0:13080`), `DSH_PERMISSION_MODE=danger-full-access`, approval `never`. The container is the sandbox boundary.
 
@@ -57,7 +57,7 @@ Trust boundaries:
 - Private Bots (`privacy.js`): user-only switch; other Bots cannot read a private Bot's working folder, memory or Sessions, and a private Bot's outbound sharing (`message_bot`, shared capabilities, writes outside its folder) requires user approval; protection stays after deletion until the user releases it in Settings.
 - Per-Bot permission presets (`permissions.js`), set on every Session.
 - Secrets: scoped per Bot (`canUse`), redacted from tool results and outbound model requests (`redactor`, JSON/URL-encoded forms).
-- Optional encryption at rest: the secrets file can be a scrypt + AES-256-GCM envelope. A passphrase unlocks it in Settings or, for unattended starts, from `DS_BOT_SECRETS_PASSPHRASE` or `DS_BOT_SECRETS_PASSPHRASE_FILE`; a locked store has no values, refuses secret writes, and shows why in Settings.
+- Optional encryption at rest: the secrets file can be a scrypt + AES-256-GCM envelope. A passphrase unlocks it in Settings or, for unattended starts, from `ANBOT_SECRETS_PASSPHRASE` or `ANBOT_SECRETS_PASSPHRASE_FILE`; a locked store has no values, refuses secret writes, and shows why in Settings.
 - Remote connectors require HTTPS, except custom connectors can use HTTP on localhost/127.*; custom local commands are also supported (`connectors/index.js`).
 - HTML widgets in `sandbox="allow-scripts"` iframes; Electron webviews sandboxed with contextIsolation and own partitions; IPC handlers call `assertWindow(event)`.
 - Cookie values stay in the Electron main process (`cookie-import.mjs`).

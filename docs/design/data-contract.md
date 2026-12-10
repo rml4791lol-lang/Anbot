@@ -526,13 +526,13 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 ## Workflow engine registration（工作流引擎登记）
 
-`POST /api/bot` 的只读 `workflow-engine` 接口（`ds-bot/src/host/workflow-engine-registry.js`）。引擎启动时经 `dsBotWorkflowEngine` 服务登记；没有 Anbot 引擎的 profile 返回 `engine: null`。界面在 #75 读这里。
+`POST /api/bot` 的只读 `workflow-engine` 接口（`ds-bot/src/host/workflow-engine-registry.js`）。引擎启动时经 `anbotWorkflowEngine` 服务登记；没有 Anbot 引擎的 profile 返回 `engine: null`。界面在 #75 读这里。
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|
 | `engine` | `object \| null` | `view` 的最新存活登记 | 已有（`workflow-engine-registry.js`） |
 | `engine.name` | `string` | 引擎的 `ENGINE_NAME`，`'ds-bot/workflow-engine'` | 已有 |
-| `engine.version` | `string` | `ds-bot` 包版本（`workflow-engine/index.js` 的 `VERSION`） | 已有 |
+| `engine.version` | `string` | `anbot` 包版本（`workflow-engine/index.js` 的 `VERSION`） | 已有 |
 | `engine.capabilities` | `{ journal, resume, escalate, holes, world, report, budget: boolean }` | 引擎行配置里实际开启的七个开关 | 已有 |
 | `instances` | `number` | 当前存活的引擎实例数；一份预设一个实例 | 已有 |
 

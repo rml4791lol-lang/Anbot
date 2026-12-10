@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 
 # Build: installs dsh and packs the plugin, then initializes a template DSH_HOME
-# (the web profile with ds-bot installed) that the entrypoint copies into /data
+# (the web profile with anbot installed) that the entrypoint copies into /data
 # on first start. Build context is the repository root:
-#   docker build -f docker/Dockerfile -t ds-bot:local .
+#   docker build -f docker/Dockerfile -t anbot:local .
 ARG NODE_IMAGE=node:24-bookworm-slim
 FROM ${NODE_IMAGE} AS build
 
@@ -18,7 +18,7 @@ RUN corepack enable \
 
 COPY ds-bot/ /src/ds-bot/
 
-# ds-bot has no build step at install (client.js is committed), so pack it as-is
+# anbot has no build step at install (client.js is committed), so pack it as-is
 # and let `dsh plugin add` set up the web profile from dsh's own template.
 RUN cd /src/ds-bot \
     && mkdir -p /opt/ds-bot \

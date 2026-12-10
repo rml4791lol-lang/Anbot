@@ -294,7 +294,7 @@ export function createTeam() {
     const read = () => {
       void pull().catch((error) => {
         if (stopped) return
-        console.warn('[ds-bot] state', error)
+        console.warn('[anbot] state', error)
         if (!roster.getSnapshot().ready) actions.reportError(error, 'state')
       })
     }

@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const PROVIDER = 'ds-bot-manual'
-const SKILL = 'ds-bot-manual'
+const PROVIDER = 'anbot-manual'
+const SKILL = 'anbot-manual'
 const DIRECTORY = join(dirname(fileURLToPath(import.meta.url)), 'skills', SKILL)
 
 export function manualDirectory(path = DIRECTORY) {

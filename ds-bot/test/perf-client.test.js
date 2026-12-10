@@ -167,7 +167,7 @@ async function loadClientModule(entry, extraGlobals = {}, reactOverrides = {}) {
   }
 }
 
-async function bootClientIndex({ rpc, dsBotApp, storage = makeStorage(), initialSessions = {} } = {}) {
+async function bootClientIndex({ rpc, anbotApp, storage = makeStorage(), initialSessions = {} } = {}) {
   const dom = new JSDOM('<!doctype html><head></head><body><div id="root"></div></body>', { url: 'http://localhost/' })
   const { window } = dom
   const { document } = window
@@ -194,7 +194,7 @@ async function bootClientIndex({ rpc, dsBotApp, storage = makeStorage(), initial
     configurable: true,
     value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
   })
-  if (dsBotApp !== undefined) window.dsBotApp = dsBotApp
+  if (anbotApp !== undefined) window.anbotApp = anbotApp
 
   const fetchMock = async (_url, init) => {
     const body = JSON.parse(init?.body ?? '{}')
@@ -269,7 +269,7 @@ async function bootClientIndex({ rpc, dsBotApp, storage = makeStorage(), initial
     IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
     getComputedStyle: () => ({ width: '240px', getPropertyValue: () => '' }),
     fetch: fetchMock,
-    dsBotApp,
+    anbotApp,
     setTimeout: trackedSetTimeout,
     clearTimeout: trackedClearTimeout,
     setInterval: trackedSetInterval,
@@ -1122,7 +1122,7 @@ test('index.js computer-cursor-wait 2s error backoff is NOT broken by unrelated 
   let stateRev = 1
   let botName = 'Bot 1'
   const app = await bootClientIndex({
-    dsBotApp: {
+    anbotApp: {
       computerCursor: () => {},
     },
     rpc: async (endpoint) => {
@@ -1199,7 +1199,7 @@ test('index.js agent-fork prevents orphan 5s setInterval on dispose and activate
   await tick()
   assert.equal(adoptCalls, 1)
 
-  const disposePromise = appA.disposeEffect('ds-bot: Agent forks')
+  const disposePromise = appA.disposeEffect('anbot: Agent forks')
   // Reject the in-flight adopt AFTER dispose started:
   releaseAdopt()
   await disposePromise
@@ -1844,7 +1844,7 @@ test('notifications.js matches real preload.cjs onOpenSession (returns undefined
   const fakeWin = {
     addEventListener() {},
     removeEventListener() {},
-    dsBotApp: {
+    anbotApp: {
       onOpenSession: (run) => { registeredHandler = run },
       setBadge: count => { badges.push(count) },
     },
@@ -1886,7 +1886,7 @@ test('notifications.js matches real preload.cjs onOpenSession (returns undefined
     window: {
       addEventListener() {},
       removeEventListener() {},
-      dsBotApp: {
+      anbotApp: {
         onOpenSession: () => () => { openUnsubscribed += 1 },
         setBadge() {},
       },

@@ -1,5 +1,5 @@
 // Lint with the oxlint that `npm run harness` installs in dev/harness, or that a
-// deepseek-harness checkout installs, so ds-bot needs no copy of its own. The places are
+// deepseek-harness checkout installs, so anbot needs no copy of its own. The places are
 // DSH_HARNESS, else dev/harness, else a checkout beside this checkout, else beside the main
 // worktree (a git worktree has no deepseek-harness of its own).
 // Usage: npm run lint [-- <oxlint options>]

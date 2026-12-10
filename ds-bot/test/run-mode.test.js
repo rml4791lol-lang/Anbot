@@ -86,7 +86,7 @@ function fakeLlm() {
 }
 
 async function start(t, { saved = team() } = {}) {
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-run-mode-')))
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-run-mode-')))
   const dsh = join(root, 'dsh')
   const home = join(dsh, 'bot')
   const workspace = join(home, 'workspace')
@@ -138,14 +138,14 @@ async function start(t, { saved = team() } = {}) {
     }
     return agents.get(sessionId)
   }
-  const registry = new Map([['w1', { id: 'w1', path: workspace, title: 'DS Bot' }]])
+  const registry = new Map([['w1', { id: 'w1', path: workspace, title: 'Anbot' }]])
   Object.assign(ctx, {
     llm,
     workspaceRegistry: {
       get: id => registry.get(id),
       list: () => [...registry.values()],
       resolveByPath: async path => [...registry.values()].find(entry => entry.path === path),
-      create: async (path) => { const entry = { id: 'w-new', path, title: 'DS Bot' }; registry.set(entry.id, entry); return entry },
+      create: async (path) => { const entry = { id: 'w-new', path, title: 'Anbot' }; registry.set(entry.id, entry); return entry },
       archiveSession: async (id, options) => { archived.push([id, options]) },
     },
     sessionController: {
@@ -241,7 +241,7 @@ test('a Bot without a model of its own still moves to a CLI only by the user, co
   }
   assert.equal(env.state().bots.c.model, undefined)
   assert.equal(env.state().bots.d.model, undefined)
-  // A model of DS Bot's own is an ordinary pick.
+  // A model of Anbot's own is an ordinary pick.
   assert.equal((await env.call('update-bot', { id: 'd', model: 'ds/pro' })).ok, true)
   assert.equal(env.state().bots.d.model, 'ds/pro')
 })
@@ -689,7 +689,7 @@ test('a typed window, input kinds and levels reach what the model reports', asyn
 
 test('the environment of an agent cannot set the host\'s own variables', async (t) => {
   const env = await start(t)
-  for (const key of ['DSH_HOME', 'DS_BOT_STATE', 'ANBOT_HOME']) {
+  for (const key of ['DSH_HOME', 'ANBOT_STATE', 'ANBOT_HOME']) {
     const refused = await env.call('local-agent-configure', { route: 'local-codex-cli', env: { [key]: '/tmp' } })
     assert.equal(refused.ok, false, key)
     assert.match(refused.error.message, /reserved by Anbot/)
@@ -778,7 +778,7 @@ const send = async (adapter, sessionId, messages, extra = {}) => {
   return { text, finish }
 }
 
-test('listing a route lists what DS Bot knows and starts nothing', async (t) => {
+test('listing a route lists what Anbot knows and starts nothing', async (t) => {
   const { adapter, engines } = adapterFor(t)
   const models = await adapter.listModels('local-acp-fake')
   assert.deepEqual(models.map(model => model.id), ['default', 'used-one'])
@@ -915,7 +915,7 @@ test('a fresh CLI session gets a long handoff word for word', async (t) => {
   }
   const long = `[Handoff · part 2]\n${'x'.repeat(40_000)}\nthe end`
   const old = Array.from({ length: 20 }, (_, index) => message(`o${index}`, `old ${index} ${'y'.repeat(3000)}`))
-  await send(adapter, 's1', [message('h', long, { kind: 'ds-bot', handoff: true }), ...old, message('m1', 'and now')])
+  await send(adapter, 's1', [message('h', long, { kind: 'anbot', handoff: true }), ...old, message('m1', 'and now')])
   assert.ok(prompts[0].includes(long), 'the handoff is whole')
   assert.ok(prompts[0].endsWith('User: and now'), 'the latest input is last')
   assert.ok(prompts[0].length < long.length + 30_000, 'the rest keeps its window')

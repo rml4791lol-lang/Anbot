@@ -257,7 +257,7 @@ test('seedOriginsInPartition stops timed-out origin, blocks cross-origin localSt
           const parsed = new URL(url)
           if (parsed.origin === 'https://a.example') {
             // Simulate a paused request for a third-party URL being rejected, then hang past timeout.
-            dbg.emit('message', {}, 'Fetch.requestPaused', { requestId: 'req-other', request: { method: 'GET', url: 'https://evil.example/__ds_bot_storage_seed__' } })
+            dbg.emit('message', {}, 'Fetch.requestPaused', { requestId: 'req-other', request: { method: 'GET', url: 'https://evil.example/__anbot_storage_seed__' } })
             await new Promise((resolve) => { resolveSlowA = resolve })
             return
           }

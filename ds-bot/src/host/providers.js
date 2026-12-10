@@ -182,7 +182,7 @@ export function install(rt) {
   }
 
   // Backfill compatibility defaults onto custom routes (and catalog routes pointed at a
-  // custom gateway) that were saved before DS Bot wrote `compat`, or added through DSH's
+  // custom gateway) that were saved before Anbot wrote `compat`, or added through DSH's
   // own Models page. Explicit user settings win per field.
   let repairing = Promise.resolve()
   async function ensureCustomCompat() {
@@ -329,7 +329,7 @@ export function install(rt) {
     if (provider === CHATGPT_PROVIDER) throw invalid('Use ChatGPT sign-in and sign-out to manage this connection, not an API key.')
     const ref = keyRefs().get(provider)
     if (ref === undefined) throw invalid(`${provider} takes no API key here`)
-    if ((await usable().credentials.describe(ref)).writable === false) throw invalid(`The API key for ${provider} is set outside DS Bot and cannot be changed here`)
+    if ((await usable().credentials.describe(ref)).writable === false) throw invalid(`The API key for ${provider} is set outside Anbot and cannot be changed here`)
     return ref
   }
 
@@ -369,7 +369,7 @@ export function install(rt) {
     const key = typeof body.key === 'string' && body.key.trim() !== '' ? checkKey(body.key) : undefined
     const ref = keyRefFor(provider)
     const info = await credentials.describe(ref)
-    if (key !== undefined && info.writable === false) throw invalid(`The API key for ${provider} is set outside DS Bot and cannot be changed here`)
+    if (key !== undefined && info.writable === false) throw invalid(`The API key for ${provider} is set outside Anbot and cannot be changed here`)
     // A blank key keeps a key that is already there, else the provider's own sign-in;
     // `askKey` keeps the reference so the key can be set later.
     const keyed = key !== undefined || info.configured === true || askKey

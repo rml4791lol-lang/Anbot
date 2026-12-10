@@ -60,7 +60,7 @@ function fakeSubagents() {
 
 async function engineContext(engine, config = {}) {
   const ctx = new Context()
-  const cwd = mkdtempSync(join(tmpdir(), 'ds-bot-engine-parity-'))
+  const cwd = mkdtempSync(join(tmpdir(), 'anbot-engine-parity-'))
   const registrations = []
   ctx.provide('subagents', fakeSubagents())
   ctx.provide('ptcRuntime', fakeRuntime())
@@ -69,7 +69,7 @@ async function engineContext(engine, config = {}) {
     resolve: () => ({ mode: 'danger-full-access', sessionId: 'parent-session' }),
   })
   ctx.provide('workingDirectory', { ensure: async () => cwd })
-  ctx.provide('dsBotWorkflowEngine', {
+  ctx.provide('anbotWorkflowEngine', {
     register: info => { registrations.push(info); return () => {} },
     view: () => ({ engine: registrations.at(-1) ?? null, instances: registrations.length }),
   })

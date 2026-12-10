@@ -26,7 +26,7 @@ const userMessage = (text, time) => ({ type: 'user/message', time, data: { sourc
 const botMessage = (text, time, turn = 1) => ({ type: 'assistant/message', time, data: { turn, message: { content: [{ type: 'text', text }] } } })
 
 function start({ pages = {}, services = {}, team = TEAM } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-feed-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-feed-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   const ctx = fakeContext({ services })
   ctx.sessionController = {

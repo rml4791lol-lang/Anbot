@@ -31,13 +31,13 @@ test('a later start on a drive that runs low shows the place line, and its butto
   const { home, workspace } = await startApp({ saved: { freeAtStart: Number.MAX_SAFE_INTEGER } })
   await waitFor(() => startWindows().length === 1, 'open the start window')
   const start = startWindows()[0]
-  const last = () => start.webContents.sent.filter(([channel]) => channel === 'ds-bot:start-state').at(-1)?.[1]
+  const last = () => start.webContents.sent.filter(([channel]) => channel === 'anbot:start-state').at(-1)?.[1]
   const act = async (name, value) => {
     // On a later task than the one that drew the card, as a click is: the pick that drew it
     // finishes first.
     await new Promise((resolve) => { setImmediate(resolve) })
     start.webContents.mainFrame.url = start.url
-    return state.ipc.get('ds-bot:start-act')({ sender: start.webContents, senderFrame: start.webContents.mainFrame }, name, value === undefined ? undefined : { value })
+    return state.ipc.get('anbot:start-act')({ sender: start.webContents, senderFrame: start.webContents.mainFrame }, name, value === undefined ? undefined : { value })
   }
   const messageBoxes = () => state.dialogs.filter(options => 'message' in options)
   await waitFor(() => last()?.place !== undefined, 'show the place line')
@@ -63,7 +63,7 @@ test('a later start on a drive that runs low shows the place line, and its butto
   await waitFor(() => last().view === 'boot' && last().card === undefined, 'go back to the start')
 
   // A new folder: 「搬到这个文件夹？」, then 〔取消〕.
-  const to = join(mkdtempSync(join(tmpdir(), 'ds-bot-move-')), 'data')
+  const to = join(mkdtempSync(join(tmpdir(), 'anbot-move-')), 'data')
   state.openAnswer = { canceled: false, filePaths: [to] }
   await act('pick', 'changePlace')
   await waitFor(() => last().card?.kind === 'move', 'ask about the move')

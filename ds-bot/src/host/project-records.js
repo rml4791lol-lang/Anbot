@@ -1,4 +1,4 @@
-// Append-only project history. The ledger lives in DS Bot's own data folder,
+// Append-only project history. The ledger lives in Anbot's own data folder,
 // never in the project, so recording work cannot dirty the user's repository.
 // Git stays the authority for commits and the current working tree; the ledger
 // adds the intent and progress that Git cannot carry.
@@ -24,7 +24,7 @@ const GIT_TIMEOUT = 6_000
 const GIT_MAX_BUFFER = 512 * 1024
 const KINDS = new Set(['change', 'progress', 'decision', 'checkpoint'])
 const SKIP_DIRS = new Set([
-  '.git', '.hg', '.svn', '.ds-bot', 'node_modules', '.next', '.nuxt', '.cache',
+  '.git', '.hg', '.svn', '.anbot', 'node_modules', '.next', '.nuxt', '.cache',
   '.turbo', 'dist', 'build', 'out', 'coverage', 'target', 'vendor', 'Pods',
   '.venv', 'venv', '__pycache__', '.idea', '.vscode',
 ])
@@ -81,7 +81,7 @@ export function projectChangeEntry(value) {
     project,
     kind,
     action,
-    actor: clampText(value.actor, 100) || 'DS Bot',
+    actor: clampText(value.actor, 100) || 'Anbot',
     actorId: clampText(value.actorId, 180) || null,
     contributors,
     summary,
@@ -92,7 +92,7 @@ export function projectChangeEntry(value) {
       before: clampText(value.progress?.before ?? value.before, 1200),
       after: clampText(value.progress?.after ?? value.after, 1200),
     },
-    source: clampText(value.source, 240) || 'DS Bot',
+    source: clampText(value.source, 240) || 'Anbot',
     sourceKind,
     verification,
     sessionId: clampText(value.sessionId, 180) || null,
@@ -363,7 +363,7 @@ export async function captureProjectChanges(home, folder, context = {}) {
     project: absolute,
     kind: 'change',
     action: 'detected',
-    actor: clampText(context.actor, 100) || 'DS Bot',
+    actor: clampText(context.actor, 100) || 'Anbot',
     actorId: context.actorId ?? null,
     contributors: [],
     summary: state.git ? 'Working tree changed' : 'Project files changed',
@@ -453,7 +453,7 @@ export function install(rt) {
     try {
       return await captureProjectChanges(home, folder, context)
     } catch (error) {
-      rt.warn?.('ds-bot: project changes in %s were not captured: %s', folder, error?.message ?? error)
+      rt.warn?.('anbot: project changes in %s were not captured: %s', folder, error?.message ?? error)
       return { recorded: false, files: [] }
     }
   }
@@ -487,10 +487,10 @@ export function install(rt) {
       ].filter(folder => typeof folder === 'string' && folder !== ''))
       for (const folder of folders) {
         if (disposed || rt.readOnly?.() !== undefined) break
-        if (await rt.isFolder(folder)) await capture(folder, { actor: 'DS Bot' })
+        if (await rt.isFolder(folder)) await capture(folder, { actor: 'Anbot' })
       }
     } catch (error) {
-      rt.warn?.('ds-bot: project record scan failed: %s', error?.message ?? error)
+      rt.warn?.('anbot: project record scan failed: %s', error?.message ?? error)
     } finally {
       scanning = false
     }
@@ -508,7 +508,7 @@ export function install(rt) {
       for (const pending of captureTimers.values()) clearTimeout(pending)
       captureTimers.clear()
     }
-  }, 'ds-bot: project change capture')
+  }, 'anbot: project change capture')
 
   Object.assign(rt, {
     projectChangeFacts: folder => projectChangeFacts(home, folder),

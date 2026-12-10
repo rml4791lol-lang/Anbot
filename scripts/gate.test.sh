@@ -121,7 +121,7 @@ preflight() {
   run "$t" "$t.out" env DSH_HARNESS= GATE_STEPS=build sh "$src/scripts/gate.sh"; st=$?
   expect_exit 1 "$st" "only link/node_modules missing exits 1"
   expect_in "$t.out" "link/node_modules missing at $t/link/node_modules" "only the missing link is named"
-  expect_not_in "$t.out" "run: (cd ds-bot && npm ci)" "the installed ds-bot is not reported"
+  expect_not_in "$t.out" "run: (cd ds-bot && npm ci)" "the installed anbot is not reported"
 
   t="$tmp/preflight-harness"; repo "$t"
   mkdir -p "$t/ds-bot/node_modules" "$t/link/node_modules"

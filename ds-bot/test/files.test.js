@@ -10,7 +10,7 @@ import { clearTimeout as realClearTimeout, setTimeout as realTimeout } from 'nod
 import { replaceFile } from '../src/host/files.js'
 
 const folder = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-files-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-files-'))
   t.after(() => { removeHome(dir) })
   return dir
 }

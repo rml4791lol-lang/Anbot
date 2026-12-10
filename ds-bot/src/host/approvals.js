@@ -40,7 +40,7 @@ export function install(rt) {
   const clean = text => cleanText(text, { redact: rt.redactSecrets }).slice(0, 1000)
   const emit = (kind, data) => {
     for (const listener of approvalListeners) {
-      try { listener(kind, data) } catch (error) { rt.warn('ds-bot: approval listener failed: %s', error) }
+      try { listener(kind, data) } catch (error) { rt.warn('anbot: approval listener failed: %s', error) }
     }
   }
   const view = ({ answer, cancelReview, ownerSessionId, lineageSessionIds, privacy: _, ...entry }) => {
@@ -221,7 +221,7 @@ export function install(rt) {
         clearTimeout(timer)
         if (automatic) entry.review = { ...entry.review, status: 'manual', reason: clean(reason) }
         changed(entry)
-        // Group sessions have DS Bot's member card; a background task's card sits
+        // Group sessions have Anbot's member card; a background task's card sits
         // on the member's group Session. Own-chat children still need the host
         // path, since their Bot may have no group approval controls.
         const yieldSession = owner.taskId === undefined || owner.roomId === undefined
@@ -306,7 +306,7 @@ export function install(rt) {
     approvalListeners.clear()
     executions.clear()
     actionScope.disable()
-  }, 'ds-bot: approval review')
+  }, 'anbot: approval review')
   const onApproval = listener => { approvalListeners.add(listener); return () => approvalListeners.delete(listener) }
   const isPrivacyApproval = id => pending.get(id)?.privacy === true
   Object.assign(rt, { approvalsView, approvalReviewsView, waitsForApproval, answerApproval, cancelApprovals, cancelApprovalReviews, onApproval, requestActionApproval, isPrivacyApproval })

@@ -140,7 +140,7 @@ export function install(rt) {
     try {
       marker = JSON.parse(readFileSync(markerPath, 'utf8'))
     } catch (error) {
-      rt.warn('ds-bot: could not read the update note: %s', error?.message ?? error)
+      rt.warn('anbot: could not read the update note: %s', error?.message ?? error)
     }
     if (marker === null) {
       try { unlinkSync(markerPath) } catch { /* gone is what we want */ }
@@ -148,7 +148,7 @@ export function install(rt) {
       Object.assign(status, { phase: 'updated', installed: PKG.version })
       try { unlinkSync(markerPath) } catch { /* gone is what we want */ }
     } else if (typeof marker.error === 'string' || marker.from !== PKG.version) {
-      rt.warn('ds-bot: the update to %s did not finish: %s', marker.to ?? 'a newer version', typeof marker.error === 'string' ? marker.error.slice(0, 600) : 'the install did not complete')
+      rt.warn('anbot: the update to %s did not finish: %s', marker.to ?? 'a newer version', typeof marker.error === 'string' ? marker.error.slice(0, 600) : 'the install did not complete')
       try { unlinkSync(markerPath) } catch { /* gone is what we want */ }
     }
     // A clean note on the version that wrote it stays: a reload can still be
@@ -177,7 +177,7 @@ export function install(rt) {
       .then((info) => { if (Number.isInteger(info?.stargazers_count)) stars = { count: info.stargazers_count, at: Date.now(), failedAt: 0 } })
       .catch((error) => {
         stars = { ...stars, failedAt: Date.now() }
-        rt.warn('ds-bot: star count failed: %s', error?.message ?? error)
+        rt.warn('anbot: star count failed: %s', error?.message ?? error)
       })
       .finally(() => { starring = null })
     await starring
@@ -207,7 +207,7 @@ export function install(rt) {
 
   async function runCheck() {
     // The desktop app updates as a whole, with this package inside it.
-    const source = process.env.DS_BOT_APP === '1' ? { kind: 'app' } : sourceOf(await installSpecOf(ctx))
+    const source = process.env.ANBOT_APP === '1' ? { kind: 'app' } : sourceOf(await installSpecOf(ctx))
     status.source = source.kind
     let found = null
     try {
@@ -215,7 +215,7 @@ export function install(rt) {
         found = source.kind === 'registry' ? await newestFromRegistry() : await newestFromGitHub(source)
       }
     } catch (error) {
-      rt.warn('ds-bot: update check failed: %s', error?.message ?? error)
+      rt.warn('anbot: update check failed: %s', error?.message ?? error)
     }
     status.checkedAt = Date.now()
     // Nothing found now (a linked checkout, a moved tag, an unreachable registry)
@@ -246,7 +246,7 @@ export function install(rt) {
   /** Start reinstalling the newest version; the answer comes back through `check`. */
   function start() {
     if (status.phase === 'installing') return view()
-    if (target === null) throw new Error('No DS Bot update is available')
+    if (target === null) throw new Error('No Anbot update is available')
     const service = manager()
     if (typeof service?.installBundle !== 'function') throw new Error('The DSH plugin manager is not available in this profile')
     const chosen = target
@@ -277,18 +277,18 @@ export function install(rt) {
         // again, so pin the version that is actually running.
         const oldSpec = await Promise.resolve(installSpecOf(ctx)).catch(() => undefined)
         const previous = typeof oldSpec === 'string' && sourceOf(oldSpec).kind === 'registry' ? `${PKG.name}@${PKG.version}` : oldSpec
-        // The bundle is gone now; a failed install leaves no DS Bot unless the old one goes back.
+        // The bundle is gone now; a failed install leaves no Anbot unless the old one goes back.
         const restore = async (failed) => {
           if (typeof previous !== 'string' || previous === '') return failed
           const back = await Promise.resolve(service.installBundle(previous, sourceOf(previous).kind === 'registry' && chosen.registry ? { registry: chosen.registry } : {})).catch(error => ({ error: { code: error?.message ?? 'restore failed' } }))
           if (back?.error) {
-            note('ds-bot: could not reinstall %s after the failed update: %s', previous, back.error.diagnostic ?? back.error.code)
+            note('anbot: could not reinstall %s after the failed update: %s', previous, back.error.diagnostic ?? back.error.code)
             return failed
           }
           return `${failed}; ${previous} was reinstalled`
         }
         // A removal deselects the bundle before it unloads and removes the package, so
-        // one that fails afterwards leaves the profile changed (`changed`) without DS Bot.
+        // one that fails afterwards leaves the profile changed (`changed`) without Anbot.
         // Selecting the bundle again undoes that; if the package is gone too, the old
         // version is installed again. A removal that throws ran nothing (lock timeout).
         const recover = async (failed) => {
@@ -322,7 +322,7 @@ export function install(rt) {
         Object.assign(status, { phase: 'installed', installed: cleanVersion(result.version) ?? chosen.version })
       })
       .catch((error) => {
-        note('ds-bot: update to %s failed: %s', chosen.spec, error?.message ?? error)
+        note('anbot: update to %s failed: %s', chosen.spec, error?.message ?? error)
         Object.assign(status, { phase: 'failed', error: String(error?.message ?? error).slice(0, 600) })
       })
     return view()
@@ -334,7 +334,7 @@ export function install(rt) {
       // A pending first check never keeps the process alive.
       timer.unref?.()
       return () => clearTimeout(timer)
-    }, 'ds-bot: update check')
+    }, 'anbot: update check')
   }
 
   Object.assign(rt, { updateCheck: check, updateStart: start, updateView: view, repoStars })

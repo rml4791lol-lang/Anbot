@@ -19,7 +19,7 @@ const RUNNING = '0.2.2-rc.2'
 const FAKE_PNPM = 'true'
 
 function homeWith(profiles) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-doctor-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-doctor-'))
   for (const [name, manifest] of Object.entries(profiles)) {
     const dir = join(home, 'profiles', name)
     mkdirSync(dir, { recursive: true })
@@ -134,8 +134,8 @@ test('the command runs when npm links the bin with a symlink', { skip: process.p
   // argv[1] naming the link while the module resolves to the file it points at. On
   // Windows npm writes a .cmd shim instead, which passes the script path directly.
   const home = homeWith({ web: manifest({ 'ds-bot': '0.3.2', '@deepseek-ai/dsh-web-app': RUNNING }) })
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-doctor-bin-'))
-  const link = join(dir, 'ds-bot-doctor')
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-doctor-bin-'))
+  const link = join(dir, 'anbot-doctor')
   symlinkSync(DOCTOR, link)
   try {
     const check = spawnSync(process.execPath, [link, 'doctor', '--home', home, '--dsh-version', RUNNING], { encoding: 'utf8' })
@@ -144,7 +144,7 @@ test('the command runs when npm links the bin with a symlink', { skip: process.p
     // A linked call with no argument prints the usage instead of exiting 0 in silence.
     const usage = spawnSync(process.execPath, [link], { encoding: 'utf8' })
     assert.equal(usage.status, 2)
-    assert.match(usage.stderr, /usage: npx ds-bot doctor/)
+    assert.match(usage.stderr, /usage: npx anbot doctor/)
   } finally {
     removeHome(dir)
     removeHome(home)

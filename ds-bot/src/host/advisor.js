@@ -272,7 +272,7 @@ export function install(rt) {
     if (ids.length > ADVISOR_KEPT) for (const id of ids.slice(0, ids.length - ADVISOR_KEPT)) delete map[id]
   }
   const save = async () => {
-    try { await rt.save?.() } catch (error) { rt.warn?.('ds-bot: the advisor record was not saved: %s', error) }
+    try { await rt.save?.() } catch (error) { rt.warn?.('anbot: the advisor record was not saved: %s', error) }
   }
 
   function usageRecord(botId, now = Date.now()) {
@@ -303,7 +303,7 @@ export function install(rt) {
       dshSession.appendPluginRecord(session, type, entry)
       return true
     } catch (error) {
-      rt.warn?.('ds-bot: the advisor record did not reach the session: %s', error?.message ?? error)
+      rt.warn?.('anbot: the advisor record did not reach the session: %s', error?.message ?? error)
       return false
     }
   }
@@ -381,7 +381,7 @@ export function install(rt) {
         live.cancel({ kind: 'hook', reason: `anbot/advisor-block:${opinion.id}` }, { keepInbox: true })
         opinion.stopped = true
       } catch (error) {
-        rt.warn?.('ds-bot: the advisor could not stop the turn: %s', error?.message ?? error)
+        rt.warn?.('anbot: the advisor could not stop the turn: %s', error?.message ?? error)
       }
     }
     const index = opinions()
@@ -403,7 +403,7 @@ export function install(rt) {
         if (active) live.inject(noteMessage(opinion))
         else live.followup(noteMessage(opinion))
       } catch (error) {
-        rt.warn?.('ds-bot: the advisor notes could not reach the model: %s', error?.message ?? error)
+        rt.warn?.('anbot: the advisor notes could not reach the model: %s', error?.message ?? error)
       }
     }
     return { reviewed: true, opinion, usage: usageView(bot, at) }
@@ -425,7 +425,7 @@ export function install(rt) {
     try {
       return await look({ bot, sessionId: session, trigger, detail, turn: turnNow, agent, signal })
     } catch (error) {
-      rt.warn?.('ds-bot: the advisor for %s failed: %s', bot?.name ?? botId, error?.message ?? error)
+      rt.warn?.('anbot: the advisor for %s failed: %s', bot?.name ?? botId, error?.message ?? error)
       return { reviewed: false, reason: 'failed', usage: usageView(bot) }
     } finally {
       looking.delete(session)
@@ -544,7 +544,7 @@ export function install(rt) {
       })
     } catch (error) {
       if (error?.advisorDelivery !== true) throw error
-      rt.warn?.('ds-bot: the adopted advisor notes did not reach %s: %s', bot.name, error?.message ?? error)
+      rt.warn?.('anbot: the adopted advisor notes did not reach %s: %s', bot.name, error?.message ?? error)
       const before = adoptions()[known.id]?.itemIndexes ?? []
       return { opinion: opinionView(known), adopted: [...before], added: [], delivered: false, failed: true }
     }
@@ -679,5 +679,5 @@ export function install(rt) {
     turnLooks.clear()
     inFlight.clear()
     looking.clear()
-  }, 'ds-bot: advisor')
+  }, 'anbot: advisor')
 }

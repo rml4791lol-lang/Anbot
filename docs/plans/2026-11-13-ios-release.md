@@ -24,15 +24,15 @@ v0.3.5（历史版本号）已经有 Android 手机 App（Settings → Phone 扫
 2. **接受协议**：App Store Connect →「协议、税务和银行业务」（Agreements, Tax, and Banking）→ 接受 Program License Agreement。免费 App 不需要填付费 App 的税务和银行信息。
 3. **拿 Team ID**：developer.apple.com → Account → Membership details，找到 **Team ID**（10 位，字母数字）。它与 App Store Connect API 的 Issuer ID 不同。
 4. **注册 App ID**：developer.apple.com →「Certificates, Identifiers & Profiles」→ Identifiers → 点 `+` → App IDs → App：
-   - Description 填 `DS Bot`
+   - Description 填 `Anbot`
    - Bundle ID 选 **Explicit**，填 `io.github.fei2411.dsbot`（必须完全一致，不能用 wildcard）
    - Capabilities 保持默认。App 用 `expo-secure-store` 的默认钥匙串组，不需要额外能力；不要勾 Associated Domains 等用不到的项。
 5. **建 App Store Connect 记录**：appstoreconnect.apple.com →「我的 App」→ `+` → 新建 App：
-   - 平台 iOS；名称 `DS Bot`（App Store 上要唯一，冲突时换一个，比如 `DS Bot Team`）
-   - 主要语言按需要；Bundle ID 选第 4 步那个；SKU 填一个没人用过的串（例如 `dsbot-ios`）
+   - 平台 iOS；名称 `Anbot`（App Store 上要唯一，冲突时换一个，比如 `Anbot Team`）
+   - 主要语言按需要；Bundle ID 选第 4 步那个；SKU 填一个没人用过的串（例如 `anbot-ios`）
    - 用户访问权限保持默认即可
 6. **生成 App Store Connect API Key**：App Store Connect →「用户和访问」→「集成」（Integrations）→ App Store Connect API →「团队密钥」（Team Keys）→ `+`：
-   - 名称例如 `dsbot-ci`；权限选 **App Manager**（能上传和管理构建；Admin 也可以）
+   - 名称例如 `anbot-ci`；权限选 **App Manager**（能上传和管理构建；Admin 也可以）
    - 生成后**只能下载一次** `AuthKey_<KEYID>.p8`，同时记下列表里的 **Key ID**（10 位）和页面顶部的 **Issuer ID**（UUID）
    - 看不到「集成 / Team Keys」时，是账号角色不够：需要 Account Holder 或 Admin 来建
 7. **（可选）测试用 Apple ID**：TestFlight 内部测试要邀请 Apple ID 邮箱。要测的那台 iPhone 用哪个 Apple ID，就提供哪个邮箱。
@@ -41,7 +41,7 @@ v0.3.5（历史版本号）已经有 Android 手机 App（Settings → Phone 扫
 
 | 项 | 在哪拿 | 我们用来做什么 |
 |---|---|---|
-| Team ID（10 位） | developer.apple.com → Account → Membership details | 签名配置（`DS_BOT_APPLE_TEAM_ID`） |
+| Team ID（10 位） | developer.apple.com → Account → Membership details | 签名配置（`ANBOT_APPLE_TEAM_ID`） |
 | Issuer ID（UUID） | 同上 → 集成 → App Store Connect API 页面顶部 | API 认证（`APPLE_API_ISSUER`） |
 | Key ID（10 位） | 同上 → Team Keys 列表 | API 认证（`APPLE_API_KEY_ID`） |
 | `AuthKey_<KeyID>.p8` 文件 | 生成密钥时下载（只有一次） | API 认证（`APPLE_API_KEY` 指向它） |
@@ -55,7 +55,7 @@ v0.3.5（历史版本号）已经有 Android 手机 App（Settings → Phone 扫
 1. 放密钥：本机放到 `~/Library/private_keys/AuthKey_<KEYID>.p8`（或任意路径，用 `APPLE_API_KEY` 指过去）；CI 用 secret，不进仓库。
 2. 设环境变量（只传名字不含值）：
    ```sh
-   export DS_BOT_APPLE_TEAM_ID=<Team ID>
+   export ANBOT_APPLE_TEAM_ID=<Team ID>
    export APPLE_API_KEY=$HOME/Library/private_keys/AuthKey_<KEYID>.p8
    export APPLE_API_KEY_ID=<Key ID>
    export APPLE_API_ISSUER=<Issuer ID>
@@ -63,7 +63,7 @@ v0.3.5（历史版本号）已经有 Android 手机 App（Settings → Phone 扫
 3. 出包：`cd mobile && sh scripts/ios-archive.sh`。脚本会 `expo prebuild` → `pod install` → 用 API key 自动签名 archive → 导出 `mobile/ios/build/export/Anbot.ipa`。
 4. 上传：`sh scripts/ios-archive.sh --upload`，用 `xcrun altool --upload-app` 传到 App Store Connect。上传后等处理完，在 TestFlight 里加内部测试员（最多 100 人）。
 5. TestFlight 设置：App Store Connect → 该 App → TestFlight。内部测试不需要 App Review；外部测试要 Beta App Review。出口合规：App 的连接层用标准算法做端到端加密，Info.plist 声明了 `ITSAppUsesNonExemptEncryption=false`；如果审核问起，按标准算法（X25519 等）说明。
-6. 版本号：`CFBundleShortVersionString` 跟随 `ds-bot/package.json` 的 version；build number 默认相同。同一版本重传时，设 `DS_BOT_IOS_BUILD_NUMBER` 为比上一次大的构建号，再运行脚本，无需改产品版本。构建号采用 1–3 段纯数字，例如 `0.3.7`、`0.3.8`。参见 [Apple 的 CFBundleVersion 格式](https://developer.apple.com/documentation/BundleResources/Information-Property-List/CFBundleVersion)。
+6. 版本号：`CFBundleShortVersionString` 跟随 `ds-bot/package.json` 的 version；build number 默认相同。同一版本重传时，设 `ANBOT_IOS_BUILD_NUMBER` 为比上一次大的构建号，再运行脚本，无需改产品版本。构建号采用 1–3 段纯数字，例如 `0.3.7`、`0.3.8`。参见 [Apple 的 CFBundleVersion 格式](https://developer.apple.com/documentation/BundleResources/Information-Property-List/CFBundleVersion)。
 
 ## 失败怎么排查
 

@@ -32,10 +32,10 @@ credential store except the loopback-only relay secret.
 Responses bodies are limited to 32 MiB, parsed as JSON, and normalized for the
 preview: store:false, stream:true, unsupported fields removed, system input messages
 appended to instructions, developer messages retained. String input becomes a user
-message array. Flat function/custom tools are grouped in the reserved ds_bot namespace
-using {type:'namespace',name:'ds_bot',description,tools:[...]}; schemas, tool names and
+message array. Flat function/custom tools are grouped in the reserved anbot namespace
+using {type:'namespace',name:'anbot',description,tools:[...]}; schemas, tool names and
 tool_choice are retained. Existing namespaces and hosted tool definitions are retained.
-Replayed function_call/custom_tool_call items without a namespace receive ds_bot,
+Replayed function_call/custom_tool_call items without a namespace receive anbot,
 including history whose tool definition is no longer present. Function results stay
 linked by their unchanged call_id; no qualified name or namespace is needed on the
 ordinary {type:'function_call_output',call_id,output} result.
@@ -50,7 +50,7 @@ DSH's flat tools do not introduce that ambiguity.
 
 SSE output_item events and response output arrays have the relay's namespace removed
 from function/custom calls, while names, IDs and arguments remain unchanged. Echoed
-ds_bot tool declarations are flattened. Only complete SSE events are buffered, not
+anbot tool declarations are flattened. Only complete SSE events are buffered, not
 the response; chunked UTF-8, multiline data and event metadata are preserved.
 Upstream status, content-type and non-SSE bodies (including subscription_sharing_*
 errors) pass through unchanged. Live account/tool compatibility remains unverified.
@@ -72,8 +72,8 @@ that never signed in is removed. Manual API-key edits and removal are refused.
 
 ## IPC
 
-The child sends {type:'ds-bot:chatgpt', id, method, body?}; main responds with
-{type:'ds-bot:chatgpt-response', id, result} or {type, id, error:{state, message,...}}.
+The child sends {type:'anbot:chatgpt', id, method, body?}; main responds with
+{type:'anbot:chatgpt-response', id, result} or {type, id, error:{state, message,...}}.
 Errors contain fixed safe text, never remote diagnostics. Request methods:
 
 - chatgpt:status -> Status
@@ -104,7 +104,7 @@ again for its current state. The frontend must never request or display relay se
 | chatgpt-sign-out | none | Status plus remoteRevocationConfirmed:boolean |
 | chatgpt-models | none | [{id,name}], also refreshes the route; empty results preserve existing models |
 
-Outside DS_BOT_APP=1, every endpoint above returns {state:'unsupported'} and performs
+Outside ANBOT_APP=1, every endpoint above returns {state:'unsupported'} and performs
 no IPC or route writes. Provider rows identify this route with auth:'chatgpt',
 key.writable:false and removable:false. Use sign-in/sign-out, not provider-key or
 provider-remove. Models remain selectable after sign-out; inference then reports

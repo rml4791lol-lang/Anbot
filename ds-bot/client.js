@@ -1,6 +1,6 @@
 // Generated from src/client by `npm run build` (scripts/build-client.mjs). Do not edit by hand.
 window.__ModuleLoader__.load({
-  id: 'ds-bot',
+  id: 'anbot',
   factory: (require) => {
 const module = { exports: {} }
 var __create = Object.create;
@@ -357,7 +357,7 @@ var JA = {
   "Reviewing this action…": "この操作を審査中…",
   "ChatGPT plan": "ChatGPT プラン",
   "Sign in with ChatGPT": "ChatGPT でサインイン",
-  "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "ChatGPT へのサインインには DS Bot デスクトップアプリと OS の安全なストレージが必要です。",
+  "ChatGPT sign-in requires the Anbot desktop app and OS-backed secure storage.": "ChatGPT へのサインインには Anbot デスクトップアプリと OS の安全なストレージが必要です。",
   "Sign in to use your ChatGPT plan": "ChatGPT プランを使うにはサインインしてください",
   "Complete sign-in in your browser": "ブラウザーでサインインを完了してください",
   "Enable plan usage to load your ChatGPT models": "プランの利用を有効にして ChatGPT モデルを読み込んでください",
@@ -629,8 +629,8 @@ var JA = {
   "Phone": "スマートフォン",
   "Phone access": "スマートフォンからのアクセス",
   "MCP access": "MCP アクセス",
-  "Off. Other agents cannot reach DS Bot.": "オフ。ほかのエージェントは DS Bot に接続できません。",
-  "On. Agents with a token can reach DS Bot at {url}": "オン。トークンを持つエージェントは {url} で DS Bot に接続できます",
+  "Off. Other agents cannot reach Anbot.": "オフ。ほかのエージェントは Anbot に接続できません。",
+  "On. Agents with a token can reach Anbot at {url}": "オン。トークンを持つエージェントは {url} で Anbot に接続できます",
   "Port": "ポート",
   "Only programs on this computer can connect.": "このコンピューター上のプログラムだけが接続できます。",
   "Add a client": "クライアントを追加",
@@ -1207,7 +1207,7 @@ var JA = {
   "Browser access": "ブラウザの権限",
   "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "Bot は開いているページのタイトル、アドレス、表示テキストを読めます。既定ではクリック、入力、スクロール、ページを開くことはできません。",
   "How to enable interactive browsing": "インタラクティブ閲覧を有効にする方法",
-  "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "この DSH プロファイルで browserPlugin を refs、script、task のいずれかに設定し、DS Bot を再起動してください。",
+  "In this DSH profile, set browserPlugin to refs, script or task, then restart Anbot.": "この DSH プロファイルで browserPlugin を refs、script、task のいずれかに設定し、Anbot を再起動してください。",
   "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "インタラクティブプラグインを有効にすると、Bot は閲覧、クリック、フォーム入力ができます。投稿、アップロード、ダウンロード、削除は、ここで許可しない限り事前に確認を求めます。決済は常にあなた自身が行うため、Bot がページを引き継ぎます。",
   "These grants apply only after an interactive browser plugin is enabled.": "これらの許可は、インタラクティブブラウザープラグインを有効にした場合にのみ適用されます。",
   "Allowed actions": "許可済みの操作",
@@ -1342,9 +1342,9 @@ var JA = {
   "Permission needed": "権限が必要",
   "Safari cookies could not be read. Try again or import from a file.": "Safari の Cookie を読み込めませんでした。再試行するか、ファイルからインポートしてください。",
   "Allow Safari access": "Safari へのアクセスを許可",
-  "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS はフルディスクアクセスで Safari の Cookie を保護しています。システム設定で DS Bot を一度有効にすると Safari からインポートできます。",
-  "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. システム設定で「フルディスクアクセス」を開き、DS Bot をオンにします。",
-  "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. macOS が DS Bot の終了と再起動を求めたら、確認してもう一度お試しください。",
+  "macOS protects Safari cookies with Full Disk Access. Enable Anbot once in System Settings to import from Safari.": "macOS はフルディスクアクセスで Safari の Cookie を保護しています。システム設定で Anbot を一度有効にすると Safari からインポートできます。",
+  "1. Open Full Disk Access in System Settings and turn on Anbot.": "1. システム設定で「フルディスクアクセス」を開き、Anbot をオンにします。",
+  "2. If macOS asks to quit and reopen Anbot, click Quit & Reopen, then try again.": "2. macOS が Anbot の終了と再起動を求めたら、確認してもう一度お試しください。",
   "Full Disk Access granted — ready to import.": "フルディスクアクセスが許可されました。インポートできます。",
   "Open System Settings": "システム設定を開く",
   "This browser’s cookie database is busy. Quit the browser and try again.": "このブラウザの Cookie データベースが使用中です。ブラウザを終了してから再試行してください。",
@@ -1604,7 +1604,7 @@ var JA = {
   "Unmute notifications": "通知のミュートを解除",
   "Notifications": "通知",
   "Tell me when a Bot answers while I am looking elsewhere.": "別の場所を見ている間に Bot が返信したら知らせる。",
-  "System notifications are turned off for DS Bot. Unread marks still show them.": "DS Bot のシステム通知はオフになっています。未読の印は表示されます。",
+  "System notifications are turned off for Anbot. Unread marks still show them.": "Anbot のシステム通知はオフになっています。未読の印は表示されます。",
   "Rename Bot": "Bot の名前を変更",
   "Group settings": "グループ設定",
   "Shared to-do": "共有 ToDo",
@@ -1992,14 +1992,14 @@ var JA = {
   "Repeat the passphrase": "パスフレーズをもう一度",
   "The passphrases do not match.": "パスフレーズが一致しません。",
   "Turn on encryption": "暗号化をオンにする",
-  "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "キーは暗号化して保存されます。DS Bot の実行中だけメモリ上で復号されます。",
+  "Keys are stored encrypted. They stay decrypted in memory while Anbot runs.": "キーは暗号化して保存されます。Anbot の実行中だけメモリ上で復号されます。",
   "Turn off encryption": "暗号化をオフにする",
   "Secrets are locked": "シークレットはロックされています",
   "Passphrase": "パスフレーズ",
   "Unlock": "ロックを解除",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "DS_BOT_SECRETS_PASSPHRASE_FILE が指すパスフレーズファイルを読めませんでした。",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "ANBOT_SECRETS_PASSPHRASE_FILE が指すパスフレーズファイルを読めませんでした。",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "環境変数またはパスフレーズファイルのパスフレーズではロックを解除できませんでした。",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "起動時にパスフレーズが見つかりませんでした。ここで入力するか、無人起動用に DS_BOT_SECRETS_PASSPHRASE_FILE を設定してください。",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "起動時にパスフレーズが見つかりませんでした。ここで入力するか、無人起動用に ANBOT_SECRETS_PASSPHRASE_FILE を設定してください。",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "シークレットはまだありません。Bot が必要としたときにチャット内にカードが表示されます。",
   "Add a key": "シークレットを追加",
   "Memory": "メモリ",
@@ -2640,7 +2640,7 @@ var JA = {
   "That wait is no longer open": "その待機はすでに終了しています",
   "Nothing to send": "送信する内容がありません",
   "This view is no longer open": "このビューはすでに閉じられています",
-  "This is not a photo DS Bot can send": "これは DS Bot が送信できる画像ではありません",
+  "This is not a photo Anbot can send": "これは Anbot が送信できる画像ではありません",
   "A photo did not arrive. Send it again.": "画像が届きませんでした。もう一度送信してください。",
   "Nothing to delete": "削除する対象がありません",
   "Bot browsers are off on this host": "このホストでは Bot ブラウザが無効になっています",
@@ -2723,7 +2723,7 @@ var JA = {
   "The Bot that learned this skill is gone": "このスキルを学習した Bot はすでに存在しません",
   "System permissions are not available here": "ここではシステム権限を設定できません",
   "This host keeps no Bot data folder, so it has no avatar library.": "このホストには Bot データフォルダがないため、アバターライブラリはありません。",
-  "DS Bot is shutting down": "DS Bot を終了しています",
+  "Anbot is shutting down": "Anbot を終了しています",
   "Computer use": "コンピュータ操作",
   "Computer": "コンピュータ",
   "Control": "操作",
@@ -3055,7 +3055,7 @@ var JA = {
   "Approve & install": "承認してインストール",
   "Build scripts require approval for: {packages}": "ビルドスクリプトの承認が必要です: {packages}",
   "Catalog sync failed: {details}": "カタログの同期に失敗しました: {details}",
-  "Restart DS Bot to finish applying plugin changes.": "プラグインの変更を反映するには DS Bot を再起動してください。",
+  "Restart Anbot to finish applying plugin changes.": "プラグインの変更を反映するには Anbot を再起動してください。",
   "Engine plugins": "エンジンプラグイン",
   "Back to Plugins": "プラグインに戻る",
   "{count} installed": "{count}件インストール済み",
@@ -3112,7 +3112,7 @@ var JA = {
   "Search plugins": "プラグインを検索",
   "Categories": "カテゴリ",
   "Active browser plugin failed to load.": "選択中のブラウザー プラグインを読み込めませんでした。",
-  "Restart DS Bot to finish loading the selected browser plugin.": "選択したブラウザー プラグインの読み込みを完了するには DS Bot を再起動してください。",
+  "Restart Anbot to finish loading the selected browser plugin.": "選択したブラウザー プラグインの読み込みを完了するには Anbot を再起動してください。",
   "Browser plugins": "ブラウザー プラグイン",
   "Available plugins": "利用可能なプラグイン",
   "Installed plugins": "インストール済みプラグイン",
@@ -4738,7 +4738,7 @@ var KO = {
   "Reviewing this action…": "이 작업을 검토 중…",
   "ChatGPT plan": "ChatGPT 요금제",
   "Sign in with ChatGPT": "ChatGPT로 로그인",
-  "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "ChatGPT 로그인에는 DS Bot 데스크톱 앱과 OS 보안 저장소가 필요합니다.",
+  "ChatGPT sign-in requires the Anbot desktop app and OS-backed secure storage.": "ChatGPT 로그인에는 Anbot 데스크톱 앱과 OS 보안 저장소가 필요합니다.",
   "Sign in to use your ChatGPT plan": "ChatGPT 요금제를 사용하려면 로그인하세요",
   "Complete sign-in in your browser": "브라우저에서 로그인을 완료하세요",
   "Enable plan usage to load your ChatGPT models": "ChatGPT 모델을 불러오려면 요금제 사용을 활성화하세요",
@@ -5010,8 +5010,8 @@ var KO = {
   "Phone": "휴대폰",
   "Phone access": "휴대폰 접근",
   "MCP access": "MCP 접근",
-  "Off. Other agents cannot reach DS Bot.": "꺼짐. 다른 에이전트는 DS Bot에 접근할 수 없습니다.",
-  "On. Agents with a token can reach DS Bot at {url}": "켜짐. 토큰이 있는 에이전트는 {url}에서 DS Bot에 접근할 수 있습니다",
+  "Off. Other agents cannot reach Anbot.": "꺼짐. 다른 에이전트는 Anbot에 접근할 수 없습니다.",
+  "On. Agents with a token can reach Anbot at {url}": "켜짐. 토큰이 있는 에이전트는 {url}에서 Anbot에 접근할 수 있습니다",
   "Port": "포트",
   "Only programs on this computer can connect.": "이 컴퓨터의 프로그램만 연결할 수 있습니다.",
   "Add a client": "클라이언트 추가",
@@ -5596,7 +5596,7 @@ var KO = {
   "Browser access": "브라우저 권한",
   "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "Bot은 열려 있는 페이지의 제목, 주소, 표시되는 텍스트를 읽을 수 있습니다. 기본적으로 클릭, 입력, 스크롤, 페이지 열기는 할 수 없습니다.",
   "How to enable interactive browsing": "대화형 브라우징을 켜는 방법",
-  "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "이 DSH 프로필에서 browserPlugin을 refs, script, task 중 하나로 설정한 뒤 DS Bot을 다시 시작하세요.",
+  "In this DSH profile, set browserPlugin to refs, script or task, then restart Anbot.": "이 DSH 프로필에서 browserPlugin을 refs, script, task 중 하나로 설정한 뒤 Anbot을 다시 시작하세요.",
   "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "대화형 플러그인을 켜면 Bot이 웹을 탐색하고 클릭하며 양식을 작성할 수 있습니다. 게시, 업로드, 다운로드, 삭제는 여기서 미리 허용하지 않는 한 먼저 확인을 요청합니다. 결제는 항상 사용자가 직접 진행하도록 Bot이 페이지를 넘겨줍니다.",
   "These grants apply only after an interactive browser plugin is enabled.": "이 권한은 대화형 브라우저 플러그인을 켠 뒤에만 적용됩니다.",
   "Allowed actions": "허용된 작업",
@@ -5732,9 +5732,9 @@ var KO = {
   "Permission needed": "권한 필요",
   "Safari cookies could not be read. Try again or import from a file.": "Safari 쿠키를 읽을 수 없습니다. 다시 시도하거나 파일에서 가져오세요.",
   "Allow Safari access": "Safari 접근 허용",
-  "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS는 전체 디스크 접근 권한으로 Safari 쿠키를 보호합니다. 시스템 설정에서 DS Bot을 한 번 켜면 Safari에서 가져올 수 있습니다.",
-  "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. 시스템 설정에서 전체 디스크 접근 권한을 열고 DS Bot을 켜세요.",
-  "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. macOS에서 DS Bot을 종료하고 다시 열지 물으면 확인한 뒤 다시 시도하세요.",
+  "macOS protects Safari cookies with Full Disk Access. Enable Anbot once in System Settings to import from Safari.": "macOS는 전체 디스크 접근 권한으로 Safari 쿠키를 보호합니다. 시스템 설정에서 Anbot을 한 번 켜면 Safari에서 가져올 수 있습니다.",
+  "1. Open Full Disk Access in System Settings and turn on Anbot.": "1. 시스템 설정에서 전체 디스크 접근 권한을 열고 Anbot을 켜세요.",
+  "2. If macOS asks to quit and reopen Anbot, click Quit & Reopen, then try again.": "2. macOS에서 Anbot을 종료하고 다시 열지 물으면 확인한 뒤 다시 시도하세요.",
   "Full Disk Access granted — ready to import.": "전체 디스크 접근 권한이 허용되었습니다. 가져올 준비가 되었습니다.",
   "Open System Settings": "시스템 설정 열기",
   "This browser’s cookie database is busy. Quit the browser and try again.": "이 브라우저의 쿠키 데이터베이스가 사용 중입니다. 브라우저를 종료한 뒤 다시 시도하세요.",
@@ -6006,7 +6006,7 @@ var KO = {
   "Unmute notifications": "알림 켜기",
   Notifications: "알림",
   "Tell me when a Bot answers while I am looking elsewhere.": "다른 곳을 보고 있을 때 Bot이 답하면 알려 주세요.",
-  "System notifications are turned off for DS Bot. Unread marks still show them.": "DS Bot의 시스템 알림이 꺼져 있습니다. 읽지 않음 표시는 계속 보입니다.",
+  "System notifications are turned off for Anbot. Unread marks still show them.": "Anbot의 시스템 알림이 꺼져 있습니다. 읽지 않음 표시는 계속 보입니다.",
   "Rename Bot": "Bot 이름 변경",
   "Group settings": "그룹 설정",
   "Shared to-do": "공유 할 일",
@@ -6405,14 +6405,14 @@ var KO = {
   "Repeat the passphrase": "암호 문구 다시 입력",
   "The passphrases do not match.": "암호 문구가 일치하지 않습니다.",
   "Turn on encryption": "암호화 켜기",
-  "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "키는 암호화되어 저장됩니다. DS Bot이 실행되는 동안에만 메모리에서 복호화됩니다.",
+  "Keys are stored encrypted. They stay decrypted in memory while Anbot runs.": "키는 암호화되어 저장됩니다. Anbot이 실행되는 동안에만 메모리에서 복호화됩니다.",
   "Turn off encryption": "암호화 끄기",
   "Secrets are locked": "키가 잠겨 있습니다",
   "Passphrase": "암호 문구",
   "Unlock": "잠금 해제",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "DS_BOT_SECRETS_PASSPHRASE_FILE이 가리키는 암호 문구 파일을 읽을 수 없습니다.",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "ANBOT_SECRETS_PASSPHRASE_FILE이 가리키는 암호 문구 파일을 읽을 수 없습니다.",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "환경 변수나 암호 문구 파일의 암호 문구로 잠금을 해제하지 못했습니다.",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "시작할 때 암호 문구를 찾지 못했습니다. 여기에 입력하거나 무인 시작을 위해 DS_BOT_SECRETS_PASSPHRASE_FILE을 설정하세요.",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "시작할 때 암호 문구를 찾지 못했습니다. 여기에 입력하거나 무인 시작을 위해 ANBOT_SECRETS_PASSPHRASE_FILE을 설정하세요.",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "아직 시크릿이 없습니다. Bot에 시크릿이 필요하면 대화창에 요청 카드가 표시됩니다.",
   "Add a key": "시크릿 추가",
   // Memory
@@ -7064,7 +7064,7 @@ var KO = {
   "That wait is no longer open": "해당 대기가 이미 종료되었습니다",
   "Nothing to send": "보낼 내용이 없습니다",
   "This view is no longer open": "이 보기는 이미 닫혔습니다",
-  "This is not a photo DS Bot can send": "DS Bot이 보낼 수 있는 사진이 아닙니다",
+  "This is not a photo Anbot can send": "Anbot이 보낼 수 있는 사진이 아닙니다",
   "A photo did not arrive. Send it again.": "사진이 도착하지 않았습니다. 다시 보내 주세요.",
   "Nothing to delete": "삭제할 내용이 없습니다",
   "Bot browsers are off on this host": "이 호스트에서 Bot 브라우저가 꺼져 있습니다",
@@ -7147,7 +7147,7 @@ var KO = {
   "The Bot that learned this skill is gone": "이 스킬을 학습한 Bot이 더 이상 존재하지 않습니다",
   "System permissions are not available here": "여기에서는 시스템 권한을 설정할 수 없습니다",
   "This host keeps no Bot data folder, so it has no avatar library.": "이 호스트에는 Bot 데이터 폴더가 없어 아바타 라이브러리가 없습니다.",
-  "DS Bot is shutting down": "DS Bot을 종료하는 중입니다",
+  "Anbot is shutting down": "Anbot을 종료하는 중입니다",
   // Computer use
   "Computer use": "컴퓨터 제어",
   "Computer": "컴퓨터",
@@ -7480,7 +7480,7 @@ var KO = {
   "Approve & install": "승인 후 설치",
   "Build scripts require approval for: {packages}": "빌드 스크립트 승인이 필요합니다: {packages}",
   "Catalog sync failed: {details}": "카탈로그 동기화 실패: {details}",
-  "Restart DS Bot to finish applying plugin changes.": "플러그인 변경 사항을 적용하려면 DS Bot을 다시 시작하세요.",
+  "Restart Anbot to finish applying plugin changes.": "플러그인 변경 사항을 적용하려면 Anbot을 다시 시작하세요.",
   "Engine plugins": "엔진 플러그인",
   "Back to Plugins": "플러그인으로 돌아가기",
   "{count} installed": "{count}개 설치됨",
@@ -7537,7 +7537,7 @@ var KO = {
   "Search plugins": "플러그인 검색",
   "Categories": "카테고리",
   "Active browser plugin failed to load.": "활성 브라우저 플러그인을 불러오지 못했습니다.",
-  "Restart DS Bot to finish loading the selected browser plugin.": "선택한 브라우저 플러그인을 불러오려면 DS Bot을 재시작하세요.",
+  "Restart Anbot to finish loading the selected browser plugin.": "선택한 브라우저 플러그인을 불러오려면 Anbot을 재시작하세요.",
   "Browser plugins": "브라우저 플러그인",
   "Available plugins": "사용 가능한 플러그인",
   "Installed plugins": "설치된 플러그인",
@@ -9163,7 +9163,7 @@ var ES = {
   "Reviewing this action…": "Revisando esta acción…",
   "ChatGPT plan": "Plan de ChatGPT",
   "Sign in with ChatGPT": "Iniciar sesión con ChatGPT",
-  "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "El inicio de sesión con ChatGPT requiere la aplicación de escritorio DS Bot y el almacenamiento seguro del sistema operativo.",
+  "ChatGPT sign-in requires the Anbot desktop app and OS-backed secure storage.": "El inicio de sesión con ChatGPT requiere la aplicación de escritorio Anbot y el almacenamiento seguro del sistema operativo.",
   "Sign in to use your ChatGPT plan": "Inicia sesión para usar tu plan de ChatGPT",
   "Complete sign-in in your browser": "Completa el inicio de sesión en tu navegador",
   "Enable plan usage to load your ChatGPT models": "Activa el uso del plan para cargar tus modelos de ChatGPT",
@@ -9434,8 +9434,8 @@ var ES = {
   "Phone": "Teléfono",
   "Phone access": "Acceso desde el teléfono",
   "MCP access": "Acceso MCP",
-  "Off. Other agents cannot reach DS Bot.": "Desactivado. Otros agentes no pueden acceder a DS Bot.",
-  "On. Agents with a token can reach DS Bot at {url}": "Activado. Los agentes con un token pueden acceder a DS Bot en {url}",
+  "Off. Other agents cannot reach Anbot.": "Desactivado. Otros agentes no pueden acceder a Anbot.",
+  "On. Agents with a token can reach Anbot at {url}": "Activado. Los agentes con un token pueden acceder a Anbot en {url}",
   "Port": "Puerto",
   "Only programs on this computer can connect.": "Solo los programas de este equipo pueden conectarse.",
   "Add a client": "Añadir un cliente",
@@ -10021,7 +10021,7 @@ var ES = {
   "Browser access": "Acceso al navegador",
   "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "El Bot puede leer la página que tienes abierta: su título, dirección y texto visible. Por defecto no puede hacer clic, escribir, desplazarse ni abrir páginas.",
   "How to enable interactive browsing": "Cómo activar la navegación interactiva",
-  "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "En este perfil de DSH, pon browserPlugin en refs, script o task y reinicia DS Bot.",
+  "In this DSH profile, set browserPlugin to refs, script or task, then restart Anbot.": "En este perfil de DSH, pon browserPlugin en refs, script o task y reinicia Anbot.",
   "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "Con un plugin interactivo, los Bots navegan, hacen clic y rellenan formularios. Publicar, subir, descargar y eliminar te pedirán confirmación a menos que lo permitas aquí. Los pagos siempre son cosa tuya: el Bot te cede la página.",
   "These grants apply only after an interactive browser plugin is enabled.": "Estos permisos solo se aplican después de activar un plugin de navegador interactivo.",
   "Allowed actions": "Acciones permitidas",
@@ -10157,9 +10157,9 @@ var ES = {
   "Permission needed": "Permiso necesario",
   "Safari cookies could not be read. Try again or import from a file.": "No se pudieron leer las cookies de Safari. Inténtalo de nuevo o importa desde un archivo.",
   "Allow Safari access": "Permitir acceso a Safari",
-  "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS protege las cookies de Safari con Acceso total al disco. Activa DS Bot una vez en Ajustes del Sistema para importar desde Safari.",
-  "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. Abre Acceso total al disco en Ajustes del Sistema y activa DS Bot.",
-  "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. Si macOS pide cerrar y volver a abrir DS Bot, acepta y vuelve a intentarlo.",
+  "macOS protects Safari cookies with Full Disk Access. Enable Anbot once in System Settings to import from Safari.": "macOS protege las cookies de Safari con Acceso total al disco. Activa Anbot una vez en Ajustes del Sistema para importar desde Safari.",
+  "1. Open Full Disk Access in System Settings and turn on Anbot.": "1. Abre Acceso total al disco en Ajustes del Sistema y activa Anbot.",
+  "2. If macOS asks to quit and reopen Anbot, click Quit & Reopen, then try again.": "2. Si macOS pide cerrar y volver a abrir Anbot, acepta y vuelve a intentarlo.",
   "Full Disk Access granted — ready to import.": "Acceso total al disco concedido: listo para importar.",
   "Open System Settings": "Abrir Ajustes del Sistema",
   "This browser’s cookie database is busy. Quit the browser and try again.": "La base de datos de cookies de este navegador está ocupada. Cierra el navegador e inténtalo de nuevo.",
@@ -10431,7 +10431,7 @@ var ES = {
   "Unmute notifications": "Reactivar notificaciones",
   Notifications: "Notificaciones",
   "Tell me when a Bot answers while I am looking elsewhere.": "Avísame cuando un Bot responda mientras miro otra cosa.",
-  "System notifications are turned off for DS Bot. Unread marks still show them.": "Las notificaciones del sistema están desactivadas para DS Bot. Las marcas de no leído siguen apareciendo.",
+  "System notifications are turned off for Anbot. Unread marks still show them.": "Las notificaciones del sistema están desactivadas para Anbot. Las marcas de no leído siguen apareciendo.",
   "Rename Bot": "Renombrar Bot",
   "Group settings": "Ajustes del grupo",
   "Shared to-do": "Tareas compartidas",
@@ -10830,14 +10830,14 @@ var ES = {
   "Repeat the passphrase": "Repite la frase de contraseña",
   "The passphrases do not match.": "Las frases de contraseña no coinciden.",
   "Turn on encryption": "Activar el cifrado",
-  "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "Las claves se guardan cifradas. Solo se descifran en memoria mientras DS Bot se ejecuta.",
+  "Keys are stored encrypted. They stay decrypted in memory while Anbot runs.": "Las claves se guardan cifradas. Solo se descifran en memoria mientras Anbot se ejecuta.",
   "Turn off encryption": "Desactivar el cifrado",
   "Secrets are locked": "Los secretos están bloqueados",
   "Passphrase": "Frase de contraseña",
   "Unlock": "Desbloquear",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "No se pudo leer el archivo de frase de contraseña indicado por DS_BOT_SECRETS_PASSPHRASE_FILE.",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "No se pudo leer el archivo de frase de contraseña indicado por ANBOT_SECRETS_PASSPHRASE_FILE.",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "La frase de contraseña del entorno o del archivo no desbloqueó los secretos.",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "No se encontró una frase de contraseña al iniciar. Escríbela aquí o configura DS_BOT_SECRETS_PASSPHRASE_FILE para inicios sin supervisión.",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "No se encontró una frase de contraseña al iniciar. Escríbela aquí o configura ANBOT_SECRETS_PASSPHRASE_FILE para inicios sin supervisión.",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "Aún no hay claves. Cuando un Bot necesite una, mostrará una tarjeta en su chat.",
   "Add a key": "Añadir una clave",
   // Memory
@@ -11489,7 +11489,7 @@ var ES = {
   "That wait is no longer open": "Esa espera ya no está abierta",
   "Nothing to send": "Nada que enviar",
   "This view is no longer open": "Esta vista ya no está abierta",
-  "This is not a photo DS Bot can send": "Esta no es una foto que DS Bot pueda enviar",
+  "This is not a photo Anbot can send": "Esta no es una foto que Anbot pueda enviar",
   "A photo did not arrive. Send it again.": "No llegó una foto. Envíala de nuevo.",
   "Nothing to delete": "Nada que eliminar",
   "Bot browsers are off on this host": "Los navegadores de los Bots están desactivados en este host",
@@ -11572,7 +11572,7 @@ var ES = {
   "The Bot that learned this skill is gone": "El Bot que aprendió esta habilidad ya no existe",
   "System permissions are not available here": "Los permisos del sistema no están disponibles aquí",
   "This host keeps no Bot data folder, so it has no avatar library.": "Este host no guarda ninguna carpeta de datos de Bots, por lo que no tiene biblioteca de avatares.",
-  "DS Bot is shutting down": "DS Bot se está cerrando",
+  "Anbot is shutting down": "Anbot se está cerrando",
   // Computer use
   "Computer use": "Uso del ordenador",
   "Computer": "Ordenador",
@@ -11905,7 +11905,7 @@ var ES = {
   "Approve & install": "Aprobar e instalar",
   "Build scripts require approval for: {packages}": "Los scripts de compilación requieren aprobación para: {packages}",
   "Catalog sync failed: {details}": "Error al sincronizar el catálogo: {details}",
-  "Restart DS Bot to finish applying plugin changes.": "Reinicia DS Bot para terminar de aplicar los cambios de plugins.",
+  "Restart Anbot to finish applying plugin changes.": "Reinicia Anbot para terminar de aplicar los cambios de plugins.",
   "Engine plugins": "Plugins del motor",
   "Back to Plugins": "Volver a Plugins",
   "{count} installed": "{count} instalados",
@@ -11962,7 +11962,7 @@ var ES = {
   "Search plugins": "Buscar plugins",
   "Categories": "Categorías",
   "Active browser plugin failed to load.": "No se pudo cargar el plugin de navegador activo.",
-  "Restart DS Bot to finish loading the selected browser plugin.": "Reinicia DS Bot para terminar de cargar el plugin de navegador seleccionado.",
+  "Restart Anbot to finish loading the selected browser plugin.": "Reinicia Anbot para terminar de cargar el plugin de navegador seleccionado.",
   "Browser plugins": "Plugins de navegador",
   "Available plugins": "Plugins disponibles",
   "Installed plugins": "Plugins instalados",
@@ -13588,7 +13588,7 @@ var FR = {
   "Reviewing this action…": "Examen de cette action…",
   "ChatGPT plan": "Forfait ChatGPT",
   "Sign in with ChatGPT": "Se connecter avec ChatGPT",
-  "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "La connexion à ChatGPT nécessite l’application de bureau DS Bot et le stockage sécurisé du système d’exploitation.",
+  "ChatGPT sign-in requires the Anbot desktop app and OS-backed secure storage.": "La connexion à ChatGPT nécessite l’application de bureau Anbot et le stockage sécurisé du système d’exploitation.",
   "Sign in to use your ChatGPT plan": "Connectez-vous pour utiliser votre forfait ChatGPT",
   "Complete sign-in in your browser": "Terminez la connexion dans votre navigateur",
   "Enable plan usage to load your ChatGPT models": "Activez l’utilisation du forfait pour charger vos modèles ChatGPT",
@@ -13860,8 +13860,8 @@ var FR = {
   "Phone": "Téléphone",
   "Phone access": "Accès depuis le téléphone",
   "MCP access": "Accès MCP",
-  "Off. Other agents cannot reach DS Bot.": "Désactivé. Les autres agents ne peuvent pas accéder à DS Bot.",
-  "On. Agents with a token can reach DS Bot at {url}": "Activé. Les agents munis d’un jeton peuvent accéder à DS Bot sur {url}",
+  "Off. Other agents cannot reach Anbot.": "Désactivé. Les autres agents ne peuvent pas accéder à Anbot.",
+  "On. Agents with a token can reach Anbot at {url}": "Activé. Les agents munis d’un jeton peuvent accéder à Anbot sur {url}",
   "Port": "Port",
   "Only programs on this computer can connect.": "Seuls les programmes de cet ordinateur peuvent se connecter.",
   "Add a client": "Ajouter un client",
@@ -14439,7 +14439,7 @@ var FR = {
   "Browser access": "Accès au navigateur",
   "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "Le Bot peut lire la page que vous avez ouverte : son titre, son adresse et le texte visible. Par défaut, il ne peut ni cliquer, ni saisir, ni faire défiler, ni ouvrir des pages.",
   "How to enable interactive browsing": "Comment activer la navigation interactive",
-  "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "Dans ce profil DSH, réglez browserPlugin sur refs, script ou task, puis redémarrez DS Bot.",
+  "In this DSH profile, set browserPlugin to refs, script or task, then restart Anbot.": "Dans ce profil DSH, réglez browserPlugin sur refs, script ou task, puis redémarrez Anbot.",
   "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "Avec un plugin interactif, les Bots naviguent, cliquent et remplissent les formulaires. La publication, le téléversement, le téléchargement et la suppression vous demandent d’abord confirmation, sauf si vous les autorisez ici. Les paiements restent toujours sous votre contrôle : le Bot vous passe la main sur la page.",
   "These grants apply only after an interactive browser plugin is enabled.": "Ces autorisations ne s’appliquent qu’après l’activation d’un plugin de navigateur interactif.",
   "Allowed actions": "Actions autorisées",
@@ -14574,9 +14574,9 @@ var FR = {
   "Permission needed": "Autorisation requise",
   "Safari cookies could not be read. Try again or import from a file.": "Impossible de lire les cookies Safari. Réessayez ou importez depuis un fichier.",
   "Allow Safari access": "Autoriser l’accès à Safari",
-  "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS protège les cookies Safari avec l’Accès complet au disque. Activez DS Bot une fois dans Réglages Système pour importer depuis Safari.",
-  "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. Ouvrez Accès complet au disque dans Réglages Système et activez DS Bot.",
-  "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. Si macOS demande de quitter et rouvrir DS Bot, confirmez puis réessayez.",
+  "macOS protects Safari cookies with Full Disk Access. Enable Anbot once in System Settings to import from Safari.": "macOS protège les cookies Safari avec l’Accès complet au disque. Activez Anbot une fois dans Réglages Système pour importer depuis Safari.",
+  "1. Open Full Disk Access in System Settings and turn on Anbot.": "1. Ouvrez Accès complet au disque dans Réglages Système et activez Anbot.",
+  "2. If macOS asks to quit and reopen Anbot, click Quit & Reopen, then try again.": "2. Si macOS demande de quitter et rouvrir Anbot, confirmez puis réessayez.",
   "Full Disk Access granted — ready to import.": "Accès complet au disque accordé — prêt à importer.",
   "Open System Settings": "Ouvrir Réglages Système",
   "This browser’s cookie database is busy. Quit the browser and try again.": "La base de cookies de ce navigateur est occupée. Quittez le navigateur puis réessayez.",
@@ -14836,7 +14836,7 @@ var FR = {
   "Unmute notifications": "Réactiver les notifications",
   "Notifications": "Notifications",
   "Tell me when a Bot answers while I am looking elsewhere.": "Prévenez-moi quand un Bot répond pendant que je regarde ailleurs.",
-  "System notifications are turned off for DS Bot. Unread marks still show them.": "Les notifications système sont désactivées pour DS Bot. Les marques de non-lu restent visibles.",
+  "System notifications are turned off for Anbot. Unread marks still show them.": "Les notifications système sont désactivées pour Anbot. Les marques de non-lu restent visibles.",
   "Rename Bot": "Renommer le Bot",
   "Group settings": "Paramètres du groupe",
   "Shared to-do": "Tâches partagées",
@@ -15224,14 +15224,14 @@ var FR = {
   "Repeat the passphrase": "Répétez la phrase secrète",
   "The passphrases do not match.": "Les phrases secrètes ne correspondent pas.",
   "Turn on encryption": "Activer le chiffrement",
-  "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "Les clés sont stockées chiffrées. Elles ne sont déchiffrées en mémoire que pendant l’exécution de DS Bot.",
+  "Keys are stored encrypted. They stay decrypted in memory while Anbot runs.": "Les clés sont stockées chiffrées. Elles ne sont déchiffrées en mémoire que pendant l’exécution de Anbot.",
   "Turn off encryption": "Désactiver le chiffrement",
   "Secrets are locked": "Les secrets sont verrouillés",
   "Passphrase": "Phrase secrète",
   "Unlock": "Déverrouiller",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "Le fichier de phrase secrète indiqué par DS_BOT_SECRETS_PASSPHRASE_FILE est illisible.",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "Le fichier de phrase secrète indiqué par ANBOT_SECRETS_PASSPHRASE_FILE est illisible.",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "La phrase secrète de l’environnement ou du fichier n’a pas déverrouillé les secrets.",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "Aucune phrase secrète trouvée au démarrage. Saisissez-la ici ou définissez DS_BOT_SECRETS_PASSPHRASE_FILE pour les démarrages sans surveillance.",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "Aucune phrase secrète trouvée au démarrage. Saisissez-la ici ou définissez ANBOT_SECRETS_PASSPHRASE_FILE pour les démarrages sans surveillance.",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "Aucune clé pour le moment. Lorsqu’un Bot en a besoin, il affiche une carte dans sa discussion.",
   "Add a key": "Ajouter une clé",
   "Memory": "Mémoire",
@@ -15872,7 +15872,7 @@ var FR = {
   "That wait is no longer open": "Cette attente est terminée",
   "Nothing to send": "Rien à envoyer",
   "This view is no longer open": "Cette vue n’est plus ouverte",
-  "This is not a photo DS Bot can send": "Ce n’est pas une photo que DS Bot peut envoyer",
+  "This is not a photo Anbot can send": "Ce n’est pas une photo que Anbot peut envoyer",
   "A photo did not arrive. Send it again.": "Une photo n’est pas arrivée. Envoyez-la de nouveau.",
   "Nothing to delete": "Rien à supprimer",
   "Bot browsers are off on this host": "Les navigateurs des Bots sont désactivés sur cet hôte",
@@ -15955,7 +15955,7 @@ var FR = {
   "The Bot that learned this skill is gone": "Le Bot qui a appris cette compétence n’existe plus",
   "System permissions are not available here": "Les autorisations système ne sont pas disponibles ici",
   "This host keeps no Bot data folder, so it has no avatar library.": "Cet hôte ne conserve aucun dossier de données Bot et n’a donc pas de bibliothèque d’avatars.",
-  "DS Bot is shutting down": "DS Bot est en train de s’arrêter",
+  "Anbot is shutting down": "Anbot est en train de s’arrêter",
   "Computer use": "Contrôle de l’ordinateur",
   "Computer": "Ordinateur",
   "Control": "Contrôle",
@@ -16286,7 +16286,7 @@ var FR = {
   "Approve & install": "Approuver et installer",
   "Build scripts require approval for: {packages}": "Les scripts de build nécessitent une approbation pour : {packages}",
   "Catalog sync failed: {details}": "Échec de la synchronisation du catalogue : {details}",
-  "Restart DS Bot to finish applying plugin changes.": "Redémarrez DS Bot pour terminer d’appliquer les changements d’extensions.",
+  "Restart Anbot to finish applying plugin changes.": "Redémarrez Anbot pour terminer d’appliquer les changements d’extensions.",
   "Engine plugins": "Extensions du moteur",
   "Back to Plugins": "Retour aux extensions",
   "{count} installed": "{count} installées",
@@ -16343,7 +16343,7 @@ var FR = {
   "Search plugins": "Rechercher des extensions",
   "Categories": "Catégories",
   "Active browser plugin failed to load.": "Impossible de charger l’extension de navigateur active.",
-  "Restart DS Bot to finish loading the selected browser plugin.": "Redémarrez DS Bot pour terminer le chargement de l’extension de navigateur sélectionnée.",
+  "Restart Anbot to finish loading the selected browser plugin.": "Redémarrez Anbot pour terminer le chargement de l’extension de navigateur sélectionnée.",
   "Browser plugins": "Extensions de navigateur",
   "Available plugins": "Extensions disponibles",
   "Installed plugins": "Extensions installées",
@@ -17968,7 +17968,7 @@ var DE = {
   "Reviewing this action…": "Diese Aktion wird geprüft…",
   "ChatGPT plan": "ChatGPT-Abo",
   "Sign in with ChatGPT": "Mit ChatGPT anmelden",
-  "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "Die Anmeldung bei ChatGPT erfordert die DS Bot Desktop-App und einen sicheren Betriebssystem-Speicher.",
+  "ChatGPT sign-in requires the Anbot desktop app and OS-backed secure storage.": "Die Anmeldung bei ChatGPT erfordert die Anbot Desktop-App und einen sicheren Betriebssystem-Speicher.",
   "Sign in to use your ChatGPT plan": "Melde dich an, um dein ChatGPT-Abo zu nutzen",
   "Complete sign-in in your browser": "Schließe die Anmeldung im Browser ab",
   "Enable plan usage to load your ChatGPT models": "Aktiviere die Abo-Nutzung, um deine ChatGPT-Modelle zu laden",
@@ -18240,8 +18240,8 @@ var DE = {
   "Phone": "Telefon",
   "Phone access": "Telefonzugriff",
   "MCP access": "MCP-Zugriff",
-  "Off. Other agents cannot reach DS Bot.": "Aus. Andere Agenten erreichen DS Bot nicht.",
-  "On. Agents with a token can reach DS Bot at {url}": "An. Agenten mit Token erreichen DS Bot unter {url}",
+  "Off. Other agents cannot reach Anbot.": "Aus. Andere Agenten erreichen Anbot nicht.",
+  "On. Agents with a token can reach Anbot at {url}": "An. Agenten mit Token erreichen Anbot unter {url}",
   "Port": "Port",
   "Only programs on this computer can connect.": "Nur Programme auf diesem Computer können sich verbinden.",
   "Add a client": "Client hinzufügen",
@@ -18828,7 +18828,7 @@ var DE = {
   "Browser access": "Browser-Berechtigungen",
   "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "Ein Bot kann die Seite lesen, die du geöffnet hast: Titel, Adresse und sichtbarer Text. Standardmäßig kann er nicht klicken, tippen, scrollen oder Seiten öffnen.",
   "How to enable interactive browsing": "Interaktives Browsen aktivieren",
-  "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "Setze in diesem DSH-Profil browserPlugin auf refs, script oder task und starte DS Bot neu.",
+  "In this DSH profile, set browserPlugin to refs, script or task, then restart Anbot.": "Setze in diesem DSH-Profil browserPlugin auf refs, script oder task und starte Anbot neu.",
   "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "Mit einem interaktiven Plugin können Bots surfen, klicken und Formulare ausfüllen. Vor dem Veröffentlichen, Hochladen, Herunterladen und Löschen wirst du gefragt, sofern du es hier nicht vorab erlaubst. Zahlungen tätigst immer du selbst: Der Bot übergibt dir dafür die Seite.",
   "These grants apply only after an interactive browser plugin is enabled.": "Diese Berechtigungen gelten erst, nachdem ein interaktives Browser-Plugin aktiviert wurde.",
   "Allowed actions": "Erlaubte Aktionen",
@@ -18964,9 +18964,9 @@ var DE = {
   "Permission needed": "Berechtigung nötig",
   "Safari cookies could not be read. Try again or import from a file.": "Safari-Cookies konnten nicht gelesen werden. Versuche es erneut oder importiere aus einer Datei.",
   "Allow Safari access": "Safari-Zugriff erlauben",
-  "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS schützt Safari-Cookies mit Festplattenvollzugriff. Aktiviere DS Bot einmalig in den Systemeinstellungen, um aus Safari zu importieren.",
-  "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. Öffne in den Systemeinstellungen „Festplattenvollzugriff“ und aktiviere DS Bot.",
-  "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. Falls macOS fragt, DS Bot zu beenden und neu zu öffnen, bestätige dies und versuche es erneut.",
+  "macOS protects Safari cookies with Full Disk Access. Enable Anbot once in System Settings to import from Safari.": "macOS schützt Safari-Cookies mit Festplattenvollzugriff. Aktiviere Anbot einmalig in den Systemeinstellungen, um aus Safari zu importieren.",
+  "1. Open Full Disk Access in System Settings and turn on Anbot.": "1. Öffne in den Systemeinstellungen „Festplattenvollzugriff“ und aktiviere Anbot.",
+  "2. If macOS asks to quit and reopen Anbot, click Quit & Reopen, then try again.": "2. Falls macOS fragt, Anbot zu beenden und neu zu öffnen, bestätige dies und versuche es erneut.",
   "Full Disk Access granted — ready to import.": "Festplattenvollzugriff erteilt – bereit zum Importieren.",
   "Open System Settings": "Systemeinstellungen öffnen",
   "This browser’s cookie database is busy. Quit the browser and try again.": "Die Cookie-Datenbank dieses Browsers ist belegt. Beende den Browser und versuche es erneut.",
@@ -19238,7 +19238,7 @@ var DE = {
   "Unmute notifications": "Benachrichtigungen wieder einschalten",
   Notifications: "Benachrichtigungen",
   "Tell me when a Bot answers while I am looking elsewhere.": "Sag mir Bescheid, wenn ein Bot antwortet, während ich woanders hinsehe.",
-  "System notifications are turned off for DS Bot. Unread marks still show them.": "Systembenachrichtigungen sind für DS Bot ausgeschaltet. Ungelesen-Markierungen bleiben sichtbar.",
+  "System notifications are turned off for Anbot. Unread marks still show them.": "Systembenachrichtigungen sind für Anbot ausgeschaltet. Ungelesen-Markierungen bleiben sichtbar.",
   "Rename Bot": "Bot umbenennen",
   "Group settings": "Gruppeneinstellungen",
   "Shared to-do": "Gemeinsame To-dos",
@@ -19637,14 +19637,14 @@ var DE = {
   "Repeat the passphrase": "Passphrase wiederholen",
   "The passphrases do not match.": "Die Passphrasen stimmen nicht überein.",
   "Turn on encryption": "Verschlüsselung einschalten",
-  "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "Die Schlüssel liegen verschlüsselt. Sie werden nur im Speicher entschlüsselt, solange DS Bot läuft.",
+  "Keys are stored encrypted. They stay decrypted in memory while Anbot runs.": "Die Schlüssel liegen verschlüsselt. Sie werden nur im Speicher entschlüsselt, solange Anbot läuft.",
   "Turn off encryption": "Verschlüsselung ausschalten",
   "Secrets are locked": "Geheimnisse sind gesperrt",
   "Passphrase": "Passphrase",
   "Unlock": "Entsperren",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "Die über DS_BOT_SECRETS_PASSPHRASE_FILE angegebene Passphrase-Datei konnte nicht gelesen werden.",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "Die über ANBOT_SECRETS_PASSPHRASE_FILE angegebene Passphrase-Datei konnte nicht gelesen werden.",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "Die Passphrase aus der Umgebung oder der Datei hat die Geheimnisse nicht entsperrt.",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "Beim Start wurde keine Passphrase gefunden. Gib sie hier ein oder setze DS_BOT_SECRETS_PASSPHRASE_FILE für unbeaufsichtigte Starts.",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "Beim Start wurde keine Passphrase gefunden. Gib sie hier ein oder setze ANBOT_SECRETS_PASSPHRASE_FILE für unbeaufsichtigte Starts.",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "Noch keine Schlüssel hinterlegt. Wenn ein Bot einen benötigt, zeigt er im Chat eine Karte an.",
   "Add a key": "Schlüssel hinzufügen",
   // Memory
@@ -20295,7 +20295,7 @@ var DE = {
   "That wait is no longer open": "Dieses Warten ist nicht mehr aktiv",
   "Nothing to send": "Nichts zu senden",
   "This view is no longer open": "Diese Ansicht ist nicht mehr geöffnet",
-  "This is not a photo DS Bot can send": "Dies ist kein Foto, das DS Bot senden kann",
+  "This is not a photo Anbot can send": "Dies ist kein Foto, das Anbot senden kann",
   "A photo did not arrive. Send it again.": "Ein Foto ist nicht angekommen. Sende es erneut.",
   "Nothing to delete": "Nichts zu löschen",
   "Bot browsers are off on this host": "Bot-Browser sind auf diesem Host deaktiviert",
@@ -20378,7 +20378,7 @@ var DE = {
   "The Bot that learned this skill is gone": "Der Bot, der diese Fähigkeit gelernt hat, existiert nicht mehr",
   "System permissions are not available here": "Systemberechtigungen sind hier nicht verfügbar",
   "This host keeps no Bot data folder, so it has no avatar library.": "Dieser Host führt keinen Bot-Datenordner und hat daher keine Mediathek.",
-  "DS Bot is shutting down": "DS Bot wird heruntergefahren",
+  "Anbot is shutting down": "Anbot wird heruntergefahren",
   // Computer use
   "Computer use": "Computersteuerung",
   "Computer": "Computer",
@@ -20710,7 +20710,7 @@ var DE = {
   "Approve & install": "Genehmigen & installieren",
   "Build scripts require approval for: {packages}": "Build-Skripte erfordern Genehmigung für: {packages}",
   "Catalog sync failed: {details}": "Katalogsynchronisierung fehlgeschlagen: {details}",
-  "Restart DS Bot to finish applying plugin changes.": "Starte DS Bot neu, um die Plugin-Änderungen abzuschließen.",
+  "Restart Anbot to finish applying plugin changes.": "Starte Anbot neu, um die Plugin-Änderungen abzuschließen.",
   "Engine plugins": "Engine-Plugins",
   "Back to Plugins": "Zurück zu Plugins",
   "{count} installed": "{count} installiert",
@@ -20767,7 +20767,7 @@ var DE = {
   "Search plugins": "Plugins durchsuchen",
   "Categories": "Kategorien",
   "Active browser plugin failed to load.": "Aktives Browser-Plugin konnte nicht geladen werden.",
-  "Restart DS Bot to finish loading the selected browser plugin.": "DS Bot neu starten, um das gewählte Browser-Plugin vollständig zu laden.",
+  "Restart Anbot to finish loading the selected browser plugin.": "Anbot neu starten, um das gewählte Browser-Plugin vollständig zu laden.",
   "Browser plugins": "Browser-Plugins",
   "Available plugins": "Verfügbare Plugins",
   "Installed plugins": "Installierte Plugins",
@@ -22163,7 +22163,7 @@ var DSH_DE = {
 };
 
 // src/client/i18n.js
-var NAMESPACE = "ds-bot";
+var NAMESPACE = "anbot";
 var ZH = {
   Interrupted: "已中断",
   // Workflow runs (workflow-run.js)
@@ -22348,7 +22348,7 @@ var ZH = {
   "Reviewing this action…": "正在审核此操作…",
   "ChatGPT plan": "ChatGPT 套餐",
   "Sign in with ChatGPT": "使用 ChatGPT 登录",
-  "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "ChatGPT 登录需要 DS Bot 桌面应用和操作系统安全存储支持。",
+  "ChatGPT sign-in requires the Anbot desktop app and OS-backed secure storage.": "ChatGPT 登录需要 Anbot 桌面应用和操作系统安全存储支持。",
   "Sign in to use your ChatGPT plan": "登录以使用你的 ChatGPT 套餐",
   "Complete sign-in in your browser": "请在浏览器中完成登录",
   "Enable plan usage to load your ChatGPT models": "启用套餐用量以加载你的 ChatGPT 模型",
@@ -23172,7 +23172,7 @@ var ZH = {
   "Browser access": "浏览器权限",
   "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "Bot 可以读取你打开的页面：标题、地址和可见文字。默认不能点击、输入、滚动或打开页面。",
   "How to enable interactive browsing": "如何开启交互式浏览",
-  "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "在这个 DSH profile 里把 browserPlugin 设为 refs、script 或 task，然后重启 DS Bot。",
+  "In this DSH profile, set browserPlugin to refs, script or task, then restart Anbot.": "在这个 DSH profile 里把 browserPlugin 设为 refs、script 或 task，然后重启 Anbot。",
   "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "启用交互插件后，Bot 可以浏览、点击和填写表单。发布、上传、下载和删除会先征求你的同意，除非你在这里预先允许。付款始终由你自己完成：Bot 会把页面交给你。",
   "These grants apply only after an interactive browser plugin is enabled.": "这些授权只在启用交互式浏览器插件后生效。",
   "Allowed actions": "已允许的操作",
@@ -23308,9 +23308,9 @@ var ZH = {
   "Permission needed": "需要权限",
   "Safari cookies could not be read. Try again or import from a file.": "无法读取 Safari 的 cookie。请重试，或改为从文件导入。",
   "Allow Safari access": "允许访问 Safari",
-  "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS 用「完全磁盘访问权限」保护 Safari 的 cookie。在系统设置里开启 DS Bot 一次即可从 Safari 导入。",
-  "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. 在系统设置中打开「完全磁盘访问权限」，开启 DS Bot。",
-  "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. 如果 macOS 提示退出并重新打开 DS Bot，点击确认后再重试。",
+  "macOS protects Safari cookies with Full Disk Access. Enable Anbot once in System Settings to import from Safari.": "macOS 用「完全磁盘访问权限」保护 Safari 的 cookie。在系统设置里开启 Anbot 一次即可从 Safari 导入。",
+  "1. Open Full Disk Access in System Settings and turn on Anbot.": "1. 在系统设置中打开「完全磁盘访问权限」，开启 Anbot。",
+  "2. If macOS asks to quit and reopen Anbot, click Quit & Reopen, then try again.": "2. 如果 macOS 提示退出并重新打开 Anbot，点击确认后再重试。",
   "Full Disk Access granted — ready to import.": "已授予完全磁盘访问权限，可以导入了。",
   "Open System Settings": "打开系统设置",
   "This browser’s cookie database is busy. Quit the browser and try again.": "这个浏览器的 cookie 数据库正被占用。请退出该浏览器后重试。",
@@ -23667,8 +23667,8 @@ var ZH = {
   "Cannot reach the Server. Trying again…": "连不上服务器，正在重试…",
   "Phone access": "手机访问",
   "MCP access": "MCP 访问",
-  "Off. Other agents cannot reach DS Bot.": "已关闭。其他智能体无法访问 DS Bot。",
-  "On. Agents with a token can reach DS Bot at {url}": "已开启。有令牌的智能体可通过 {url} 访问 DS Bot",
+  "Off. Other agents cannot reach Anbot.": "已关闭。其他智能体无法访问 Anbot。",
+  "On. Agents with a token can reach Anbot at {url}": "已开启。有令牌的智能体可通过 {url} 访问 Anbot",
   "Port": "端口",
   "Only programs on this computer can connect.": "只有本机上的程序可以连接。",
   "Add a client": "添加客户端",
@@ -23753,7 +23753,7 @@ var ZH = {
   "Unmute notifications": "取消静音",
   Notifications: "通知",
   "Tell me when a Bot answers while I am looking elsewhere.": "Bot 在你没看着时回复，提醒我。",
-  "System notifications are turned off for DS Bot. Unread marks still show them.": "DS Bot 的系统通知已被关闭，仍会用未读标记提示。",
+  "System notifications are turned off for Anbot. Unread marks still show them.": "Anbot 的系统通知已被关闭，仍会用未读标记提示。",
   "Rename Bot": "重命名 Bot",
   "Group settings": "群设置",
   "Shared to-do": "共享待办",
@@ -24155,14 +24155,14 @@ var ZH = {
   "Repeat the passphrase": "再输一次口令",
   "The passphrases do not match.": "两次输入的口令不一致。",
   "Turn on encryption": "开启加密",
-  "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "密钥加密存放；DS Bot 运行期间解密后的值只在内存里。",
+  "Keys are stored encrypted. They stay decrypted in memory while Anbot runs.": "密钥加密存放；Anbot 运行期间解密后的值只在内存里。",
   "Turn off encryption": "关闭加密",
   "Secrets are locked": "密钥已锁定",
   "Passphrase": "口令",
   "Unlock": "解锁",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "DS_BOT_SECRETS_PASSPHRASE_FILE 指向的口令文件读不到。",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "ANBOT_SECRETS_PASSPHRASE_FILE 指向的口令文件读不到。",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "环境变量或口令文件里的口令解不开密钥。",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "启动时没有找到口令。在这里输入，或为无人值守启动设置 DS_BOT_SECRETS_PASSPHRASE_FILE。",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "启动时没有找到口令。在这里输入，或为无人值守启动设置 ANBOT_SECRETS_PASSPHRASE_FILE。",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "还没有密钥。Bot 需要时，会在对话里弹出一张卡片。",
   "Add a key": "添加密钥",
   // Memory
@@ -24819,7 +24819,7 @@ var ZH = {
   "Approve & install": "批准并安装",
   "Build scripts require approval for: {packages}": "以下包的构建脚本需要你的批准：{packages}",
   "Catalog sync failed: {details}": "插件目录同步失败：{details}",
-  "Restart DS Bot to finish applying plugin changes.": "请重启 DS Bot 以完成插件变更生效。",
+  "Restart Anbot to finish applying plugin changes.": "请重启 Anbot 以完成插件变更生效。",
   "Engine plugins": "引擎插件",
   "Back to Plugins": "返回插件",
   "{count} installed": "已安装 {count}",
@@ -24876,7 +24876,7 @@ var ZH = {
   "Search plugins": "搜索插件",
   "Categories": "分类",
   "Active browser plugin failed to load.": "当前浏览器插件加载失败。",
-  "Restart DS Bot to finish loading the selected browser plugin.": "请重启 DS Bot 以完成所选浏览器插件的加载。",
+  "Restart Anbot to finish loading the selected browser plugin.": "请重启 Anbot 以完成所选浏览器插件的加载。",
   "Browser plugins": "浏览器插件",
   "Available plugins": "可用插件",
   "Installed plugins": "已安装插件",
@@ -25495,7 +25495,7 @@ var HOST_ERRORS = [
   [/^This DSH has no speech-to-text service \(voice input is not mounted\)$/, "这个 DSH 没有语音识别服务（语音输入插件未挂载）"],
   [/^The speech provider is registering$/, "语音识别提供方正在注册"],
   [/^This DSH has no credential store\.$/, "这个 DSH 没有凭据存储"],
-  [/^DS Bot cannot tell the DeepSeek key from another server's: [\s\S]*$/, "DS Bot 无法区分 DeepSeek key 和其它服务器的 key，这些服务保持关闭。"],
+  [/^Anbot cannot tell the DeepSeek key from another server's: [\s\S]*$/, "Anbot 无法区分 DeepSeek key 和其它服务器的 key，这些服务保持关闭。"],
   // Memory changes the memory panel asked for; the whole message is matched.
   [/^This looks like a key, token, or password[\s\S]*$/, "看起来像密钥、令牌或密码，记忆不会保存这类内容"],
   [/^An entry holds at most (\d+) characters; this one has (\d+)\.[\s\S]*$/, "一条记忆最多 $1 个字符，这条有 $2 个"],
@@ -25588,7 +25588,7 @@ var HOST_ZH = {
   "That wait is no longer open": "这个等待已经结束了",
   "Nothing to send": "没有要发送的内容",
   "This view is no longer open": "这个视图已经关闭了",
-  "This is not a photo DS Bot can send": "这不是 DS Bot 能发送的照片",
+  "This is not a photo Anbot can send": "这不是 Anbot 能发送的照片",
   "A photo did not arrive. Send it again.": "有张照片没传到，请重新发送。",
   "Nothing to delete": "没有要删除的内容",
   "Bot browsers are off on this host": "这台主机关闭了 Bot 浏览器",
@@ -25671,7 +25671,7 @@ var HOST_ZH = {
   "The Bot that learned this skill is gone": "学到这个技能的 Bot 已经不在了",
   "System permissions are not available here": "当前环境不支持系统权限设置",
   "This host keeps no Bot data folder, so it has no avatar library.": "这台主机没有保存 Bot 数据文件夹，因此没有头像库。",
-  "DS Bot is shutting down": "DS Bot 正在关闭",
+  "Anbot is shutting down": "Anbot 正在关闭",
   // Computer use
   "Computer use": "电脑操控",
   "Computer": "电脑",
@@ -26606,22 +26606,23 @@ function countCards(state, sessionId, callIds, delta) {
 
 // src/client/storage.js
 var STORAGE = {
-  unread: "ds-bot:unread",
-  reactions: "ds-bot:reactions",
-  seen: "ds-bot:seen",
-  prefs: "ds-bot:prefs",
-  surface: "ds-bot:surface",
-  agentSessions: "ds-bot:agent-sessions",
-  agentForks: "ds-bot:pending-agent-forks",
-  browserWidth: "ds-bot:browser-width",
-  browserImportSource: "ds-bot:browser-import-source",
-  sidebar: "ds-bot:sidebar",
-  browsers: "ds-bot.browser.v2",
-  drafts: "ds-bot:drafts",
-  rescuedDrafts: "ds-bot:rescued-drafts"
+  unread: "anbot:unread",
+  reactions: "anbot:reactions",
+  seen: "anbot:seen",
+  prefs: "anbot:prefs",
+  surface: "anbot:surface",
+  agentSessions: "anbot:agent-sessions",
+  agentForks: "anbot:pending-agent-forks",
+  browserWidth: "anbot:browser-width",
+  browserImportSource: "anbot:browser-import-source",
+  sidebar: "anbot:sidebar",
+  browsers: "anbot.browser.v2",
+  drafts: "anbot:drafts",
+  rescuedDrafts: "anbot:rescued-drafts"
 };
-var LEGACY_PREFIXES = ["dsh-bot:", "dsh-bot-team:"];
+var LEGACY_PREFIXES = ["ds-bot:", "dsh-bot:", "dsh-bot-team:"];
 var LEGACY_BROWSER_KEYS = ["ds-bot.browser.v1", "dsh-bot.browser.v1"];
+var LEGACY_BROWSER_V2 = "ds-bot.browser.v2";
 var LEGACY_THEMES = { grok: "mono" };
 function legacyKeys(key) {
   if (key === STORAGE.browsers) return LEGACY_BROWSER_KEYS;
@@ -26630,8 +26631,18 @@ function legacyKeys(key) {
 }
 var migrateBrowsers = (storage) => {
   if (storage.getItem(STORAGE.browsers) !== null) {
-    for (const key of LEGACY_BROWSER_KEYS) storage.removeItem(key);
+    for (const key of [...LEGACY_BROWSER_KEYS, LEGACY_BROWSER_V2]) storage.removeItem(key);
     return;
+  }
+  try {
+    const carried = storage.getItem(LEGACY_BROWSER_V2);
+    if (carried !== null) {
+      storage.setItem(STORAGE.browsers, carried);
+      storage.removeItem(LEGACY_BROWSER_V2);
+      for (const key of LEGACY_BROWSER_KEYS) storage.removeItem(key);
+      return;
+    }
+  } catch {
   }
   for (const key of LEGACY_BROWSER_KEYS) {
     try {
@@ -29186,7 +29197,7 @@ body[data-ds-dark-theme] .bt-scrim{background:rgba(0,0,0,.5)}
 .bt-dsh-item>[data-slot]>*{padding-left:16px;padding-right:16px;border-bottom-width:0}
 .bt-dsh-item>[data-slot]>.bt-set-row{padding:12px 16px}
 .bt-dsh-item:has(>[data-slot]:empty){display:none}
-/* DS Bot's own preference rows sit directly in the item: an item that renders nothing takes no
+/* Anbot's own preference rows sit directly in the item: an item that renders nothing takes no
    line, and rows (or a note) stacked in one item are divided like the card's own rows. */
 .bt-dsh-item:empty{display:none}
 .bt-dsh-item>.bt-set-row+:is(.bt-set-row,.bt-set-note){border-top:.5px solid var(--bt-line)}
@@ -30511,7 +30522,7 @@ body:is([data-bt-effects=reduced],[data-bt-effects=off]) :is([data-composer-card
 body[data-bt-effects=off] :is([data-composer-card],[data-chat-flow-kind=user] [class*="_actions"],[class*="_toBottomSlot"]>button,.bt-news){transition:none!important}
 body[data-bt-effects=off] :is([data-bt-enter="new"],[data-bt-enter="after-collapse"],[class*="_toBottomSlot"]>button,.bt-news,.bt-typing,.bt-typing-text,.bt-typing-label){animation:none!important}
 `;
-var PLUGIN_ID = "ds-bot";
+var PLUGIN_ID = "anbot";
 var ROOT_SELECTOR = /^(?:html\s+)?(?:body|:root)(?:\[[^\]]*\])*$/;
 var ownSelector = (selector) => selector.includes(".bt-") && !/\[class[*^$]?=/.test(selector);
 function splitTopLevel(text3, separator) {
@@ -37053,7 +37064,7 @@ function SecretStoreCard({ store, actions, run: run2, Section: Section2 }) {
   const row3 = (children) => (0, import_react20.createElement)("div", { className: "bt-secret-row-actions" }, children);
   if (locked) {
     const reason = store?.reason;
-    const why = reason === "passphrase-source" ? t("The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.") : reason === "wrong-passphrase" ? t("The passphrase in the environment or the passphrase file did not unlock the secrets.") : t("No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.");
+    const why = reason === "passphrase-source" ? t("The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.") : reason === "wrong-passphrase" ? t("The passphrase in the environment or the passphrase file did not unlock the secrets.") : t("No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.");
     return (0, import_react20.createElement)(
       Section2,
       { title: t("Encryption at rest"), tour: "secret-encrypt" },
@@ -37072,7 +37083,7 @@ function SecretStoreCard({ store, actions, run: run2, Section: Section2 }) {
     );
   }
   if (mode === "encrypted") {
-    const desc2 = t("Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.");
+    const desc2 = t("Keys are stored encrypted. They stay decrypted in memory while Anbot runs.");
     return (0, import_react20.createElement)(
       Section2,
       { title: t("Encryption at rest"), tour: "secret-encrypt" },
@@ -45404,7 +45415,7 @@ var USER_MESSAGE_CSS = `
 .bt-ustack{min-width:0;max-width:calc(var(--bt-msg-w) * 100%);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .bt-ubody{max-width:100%;box-sizing:border-box;background:var(--bt-user);color:var(--bt-user-ink);border-radius:18px;padding:7px 12px;font-size:var(--dsh-content-font-size,14px);line-height:calc(var(--dsh-content-font-size,14px) + 10px);white-space:pre-wrap;word-break:break-word;text-wrap:pretty;text-autospace:normal}
 .bt-ubody a{color:inherit}
-/* The host's content stack sits in DS Bot's: the width follows --bt-msg-w (the user's
+/* The host's content stack sits in Anbot's: the width follows --bt-msg-w (the user's
    message width) through .bt-ustack, not the host's own cap. The fold control goes
    under the stack, at its right edge. */
 .bt-uhost{max-width:100%;min-width:0;display:flex;flex-direction:column;align-items:flex-end}
@@ -54774,7 +54785,7 @@ function useReportReady(drawn, roster) {
     if (!drawn || readyReported) return;
     readyReported = true;
     void Promise.resolve().then(() => {
-      const app = globalThis.dsBotApp;
+      const app = globalThis.anbotApp;
       if (typeof app?.ready !== "function") return void 0;
       startEntrance(app, () => mainMarkOf(roster?.mainBotId));
       return app.ready();
@@ -59845,13 +59856,13 @@ function ApiPage({ roster, actions, Section: Section2, Row: Row6 }) {
     }
   };
   const baseUrl = api.baseUrl ?? `http://${api.host}:${api.port}`;
-  const curlSnippet = `curl -H "Authorization: Bearer $DS_BOT_API_TOKEN" ${baseUrl}/v1/bots`;
+  const curlSnippet = `curl -H "Authorization: Bearer $ANBOT_API_TOKEN" ${baseUrl}/v1/bots`;
   const mcpSnippet = JSON.stringify({
     mcpServers: {
-      "ds-bot": {
-        command: "ds-bot",
+      "anbot": {
+        command: "anbot",
         args: ["mcp"],
-        env: { DS_BOT_API_TOKEN: "dsb_live_..." }
+        env: { ANBOT_API_TOKEN: "dsb_live_..." }
       }
     }
   }, null, 2);
@@ -60825,7 +60836,7 @@ function ServicesForm({
   return (0, import_react68.createElement)(
     "div",
     { className: "bt-svc" },
-    (0, import_react68.createElement)("style", { "data-ds-bot": "deepseek-services" }, SERVICES_CSS),
+    (0, import_react68.createElement)("style", { "data-anbot": "deepseek-services" }, SERVICES_CSS),
     (0, import_react68.createElement)(
       Section2,
       { key: "key", title: t("DeepSeek API"), tour: "svc-key" },
@@ -61112,7 +61123,7 @@ function BrowserPage({ roster, actions, run: run2, Section: Section2, Row: Row6 
       ),
       activeBrowserId === "builtin:readonly" ? (0, import_react69.createElement)(Row6, {
         label: t("How to enable interactive browsing"),
-        hint: t("In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.")
+        hint: t("In this DSH profile, set browserPlugin to refs, script or task, then restart Anbot.")
       }) : null,
       (0, import_react69.createElement)("p", { className: "bt-browser-note" }, activeBrowserId.startsWith("builtin:") ? t("With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.") : t("External browser plugins (DSH / MCP) manage their own browser actions and approvals; the action grants below apply only to built-in Playwright plugins."))
     ),
@@ -62268,7 +62279,7 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row6, initialFil
     hasPendingRestart ? (0, import_react71.createElement)(
       "div",
       { key: "restart", className: "bt-plg-banner", "data-tone": "warn" },
-      (0, import_react71.createElement)("span", null, browserSlot?.status === "restart-required" ? t("Restart DS Bot to finish loading the selected browser plugin.") : t("Restart DS Bot to finish applying plugin changes."))
+      (0, import_react71.createElement)("span", null, browserSlot?.status === "restart-required" ? t("Restart Anbot to finish loading the selected browser plugin.") : t("Restart Anbot to finish applying plugin changes."))
     ) : null,
     catalogErrors.length > 0 ? (0, import_react71.createElement)(
       "div",
@@ -62624,7 +62635,7 @@ function FeedbackPage({ actions, run: run2, Section: Section2, Row: Row6 }) {
     }));
   };
   const downloadLog = () => run2(actions.diagnosticsLog().then((text3) => {
-    download("ds-bot-diagnostics.log", text3 || "No entries.\n");
+    download("anbot-diagnostics.log", text3 || "No entries.\n");
     setNote(t("Downloaded the log. Keys, tokens, and your home folder are hidden in it."));
   }));
   const clearLog = () => run2(actions.diagnosticsClear().then(clearClientErrors).then(load).then(() => setNote(t("Cleared the error log."))));
@@ -62973,7 +62984,7 @@ body:not([data-bt-motion=quiet]) .bt-about-mark:hover .bt-mark[data-live][data-s
 // src/client/chatgpt-settings.js
 var import_react75 = require("react");
 var STATE_TEXT = {
-  unsupported: "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.",
+  unsupported: "ChatGPT sign-in requires the Anbot desktop app and OS-backed secure storage.",
   "signed-out": "Sign in to use your ChatGPT plan",
   "signing-in": "Complete sign-in in your browser",
   connected: "Connected",
@@ -64199,7 +64210,7 @@ var BOT_MODELS_CSS = `
 
 // src/client/settings-tour.js
 var import_react79 = require("react");
-var TOUR_SEEN_KEY = "ds-bot:settings-tour-v1";
+var TOUR_SEEN_KEY = "anbot:settings-tour-v1";
 function canAutoStartTour() {
   if (typeof window === "undefined") return false;
   try {
@@ -65892,7 +65903,7 @@ function GeneralPage({ roster, actions, run: run2, dsh, openAdvanced = 0 }) {
   ];
 }
 function LocationsSection({ actions, run: run2 }) {
-  const app = globalThis.dsBotApp;
+  const app = globalThis.anbotApp;
   const [team, setTeam] = (0, import_react83.useState)(null);
   const [data, setData] = (0, import_react83.useState)(null);
   const [moving, setMoving] = (0, import_react83.useState)(false);
@@ -66036,7 +66047,7 @@ var PageBoundary = class extends import_react83.Component {
     return props.reset === state.reset ? null : { failed: false, reset: props.reset };
   }
   componentDidCatch(error) {
-    console.error("ds-bot: a settings page failed", error);
+    console.error("anbot: a settings page failed", error);
     noteClientError("settings-page", error);
   }
   render() {
@@ -69678,18 +69689,18 @@ var OverlayBoundary = class extends import_react93.Component {
   }
   componentDidCatch(error, info) {
     const name = this.props.name || "overlay";
-    console.error(`ds-bot: overlay '${name}' failed`, error, info?.componentStack ?? "");
+    console.error(`anbot: overlay '${name}' failed`, error, info?.componentStack ?? "");
     noteClientError(`overlay:${name}`, error);
     try {
       this.props.onDismiss?.();
     } catch (failure) {
-      console.error(`ds-bot: failed to dismiss overlay '${name}'`, failure);
+      console.error(`anbot: failed to dismiss overlay '${name}'`, failure);
     }
     if (this.props.notify !== false) {
       try {
         this.props.actions?.notice?.(t("This view closed because of an error."));
       } catch (failure) {
-        console.error(`ds-bot: failed to notify overlay '${name}'`, failure);
+        console.error(`anbot: failed to notify overlay '${name}'`, failure);
       }
     }
   }
@@ -69699,7 +69710,7 @@ var OverlayBoundary = class extends import_react93.Component {
 };
 
 // src/client/notify.js
-var NOTIFY_KEY = "ds-bot:notify";
+var NOTIFY_KEY = "anbot:notify";
 function notifyKind({ before, after, viewing, focused, enabled, muted, group }) {
   if (before === void 0 || enabled !== true || muted === true) return void 0;
   if (viewing === true && focused === true) return void 0;
@@ -69713,7 +69724,7 @@ function notifyKind({ before, after, viewing, focused, enabled, muted, group }) 
 function noticeText({ title, kind }) {
   const name = String(title ?? "").trim().slice(0, 60);
   const body = t(kind === "question" ? "Waiting for your answer" : "A new reply is waiting");
-  return { title: name === "" ? "DS Bot" : name, body };
+  return { title: name === "" ? "Anbot" : name, body };
 }
 function readNotifyPrefs(raw) {
   try {
@@ -69780,7 +69791,7 @@ function notificationRows({ statuses, roster, approvals = [] }) {
 var import_react94 = require("react");
 var shellNotify = (notice) => Promise.resolve(bridge()?.notify?.(notice)).catch(() => {
 });
-var bridge = () => typeof window === "undefined" ? void 0 : window.dsBotApp;
+var bridge = () => typeof window === "undefined" ? void 0 : window.anbotApp;
 var prefsNow = () => readNotifyPrefs(typeof localStorage === "undefined" ? null : localStorage.getItem(NOTIFY_KEY));
 var savePrefs = (next) => {
   try {
@@ -69884,7 +69895,7 @@ function NotificationsRow() {
       { className: "bt-set-copy" },
       (0, import_react94.createElement)("span", null, t("Notifications")),
       (0, import_react94.createElement)("span", { className: "bt-set-hint" }, t("Tell me when a Bot answers while I am looking elsewhere.")),
-      denied ? (0, import_react94.createElement)("span", { className: "bt-set-hint bt-danger", role: "alert" }, t("System notifications are turned off for DS Bot. Unread marks still show them.")) : null
+      denied ? (0, import_react94.createElement)("span", { className: "bt-set-hint bt-danger", role: "alert" }, t("System notifications are turned off for Anbot. Unread marks still show them.")) : null
     ),
     (0, import_react94.createElement)("div", { className: "bt-set-control" }, (0, import_react94.createElement)(Switch, {
       label: t("Notifications"),
@@ -70498,7 +70509,7 @@ function installSettingsShell(ctx, { face, actions, ui, held }) {
       try {
         off = slots.register({ name: "sidebar.settings", inject: shellFace, children: SETTINGS_CHILDREN }, SettingsShell);
       } catch (error) {
-        console.warn("[ds-bot] DSH settings shell is on; Anbot settings show its own pages only", error);
+        console.warn("[anbot] DSH settings shell is on; Anbot settings show its own pages only", error);
         return () => {
         };
       }
@@ -70535,7 +70546,7 @@ function installSettingsShell(ctx, { face, actions, ui, held }) {
           if (modal !== null && modal !== "settings") return { status: "blocked", reason: "modal" };
           return { status: "handled", run: () => actions.openSettings("overview") };
         }
-      }), "ds-bot: settings command");
+      }), "anbot: settings command");
     }),
     ctx.inject(["modules"], (scope) => {
       scope.effect(() => slots.inject("shell.overlay", () => slots.register({
@@ -70546,14 +70557,14 @@ function installSettingsShell(ctx, { face, actions, ui, held }) {
           reloadPage: () => globalThis.location.reload(),
           hooks: { releaseChange: scope.modules.entries.releaseChange }
         })
-      }, HostReleasePrompt)), "ds-bot: host release prompt");
+      }, HostReleasePrompt)), "anbot: host release prompt");
     }),
     // Notifications are this window's own switches, so the row registers without a form.
     ctx.effect(() => slots.inject("settings.general.item", () => slots.register({
       name: "settings.general.item",
       id: "notifications",
       order: 5
-    }, NotificationsRow)), "ds-bot: notifications row"),
+    }, NotificationsRow)), "anbot: notifications row"),
     ctx.inject(["configForms"], (scope) => {
       scope.effect(() => slots.inject("settings.general.item", () => slots.register({
         name: "settings.general.item",
@@ -70571,7 +70582,7 @@ function installSettingsShell(ctx, { face, actions, ui, held }) {
             }
           }
         })
-      }, DeveloperToolsRow)), "ds-bot: code work view row");
+      }, DeveloperToolsRow)), "anbot: code work view row");
     }),
     ctx.inject(["remote", "remote.settings", "configForms"], (scope) => {
       if (!scope.remote.$host?.isLoopback) return;
@@ -70591,7 +70602,7 @@ function installSettingsShell(ctx, { face, actions, ui, held }) {
           off();
           doc.dispose();
         };
-      }, "ds-bot: settings file action");
+      }, "anbot: settings file action");
     })
   ];
   return {
@@ -74496,7 +74507,7 @@ function DraftKeeper({ sessionId, inputActions, useInput, useRoster, useRescuedD
     } catch (error) {
       if (added.length > 0 && !attached) actions.releaseDraftFiles?.(added);
       ok = false;
-      console.warn("[ds-bot] could not put the draft back", error);
+      console.warn("[anbot] could not put the draft back", error);
     }
     pending.current = { text: restoredText, staleDraft: restoredText ? draft : null, files: restoredFiles };
     restored.current = key;
@@ -74526,7 +74537,7 @@ function DraftKeeper({ sessionId, inputActions, useInput, useRoster, useRescuedD
       }
       actions.consumeRescuedDraft?.(chatId, sessionId, rescued);
     } catch (error) {
-      console.warn("[ds-bot] could not return the question draft", error);
+      console.warn("[anbot] could not return the question draft", error);
     }
   }, [current2, rescueBlocked, hasChips, chatId, sessionId, inputActions, rescued]);
   (0, import_react102.useEffect)(() => {
@@ -74544,8 +74555,8 @@ function DraftKeeper({ sessionId, inputActions, useInput, useRoster, useRescuedD
 }
 
 // src/client/at-menu.js
-var BOTS_SOURCE = "ds-bot";
-var CHATS_SOURCE = "ds-bot-chats";
+var BOTS_SOURCE = "anbot";
+var CHATS_SOURCE = "anbot-chats";
 var ROOM_ALL = ["all", "everyone", "所有人", "全体"];
 var OTHER_CHATS_MAX = 8;
 var conversationOf = (roster, sessionId) => {
@@ -74632,7 +74643,7 @@ function atSources({ roster, sessions, launched, iconFor }) {
 }
 
 // src/client/side-model.js
-var SIDE_SOURCE = "ds-bot-side";
+var SIDE_SOURCE = "anbot-side";
 var SIDE_TOKEN = "/side ";
 var GROUP_REFUSAL = "Side chat is only available in a Bot's private chat.";
 var ATTACHMENT_REFUSAL = "/side does not take attachments.";
@@ -75207,7 +75218,7 @@ function disposeAll(disposers, label2) {
     try {
       dispose?.();
     } catch (error) {
-      console.warn(`[ds-bot] ${label2}`, error);
+      console.warn(`[anbot] ${label2}`, error);
     }
   }
 }
@@ -75226,7 +75237,7 @@ function surfaceGroups(install, { onError } = {}) {
       return true;
     } catch (error) {
       disposeAll(disposers, `roll back ${group}`);
-      console.warn(`[ds-bot] install ${group}`, error);
+      console.warn(`[anbot] install ${group}`, error);
       onError?.(group, error);
       return false;
     }
@@ -77498,7 +77509,7 @@ function AgentMenu({ menu, roster, actions, leaving }) {
         className: danger ? "bt-danger" : void 0,
         onClick: () => {
           actions.closeMenu();
-          void Promise.resolve(run2()).catch((error) => console.warn("[ds-bot]", error));
+          void Promise.resolve(run2()).catch((error) => console.warn("[anbot]", error));
         }
       }, (0, import_react113.createElement)(Icon), (0, import_react113.createElement)("span", { className: "bt-menu-label" }, label2))
     )
@@ -81372,13 +81383,13 @@ function SafariPermissionCard({ flow, busy, imports, onOpenPermission, onPermiss
     (0, import_react123.createElement)(
       "div",
       { className: "bt-import-text" },
-      t("macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.")
+      t("macOS protects Safari cookies with Full Disk Access. Enable Anbot once in System Settings to import from Safari.")
     ),
     (0, import_react123.createElement)(
       "div",
       { className: "bt-import-steps" },
-      (0, import_react123.createElement)("div", { className: "bt-import-step" }, t("1. Open Full Disk Access in System Settings and turn on DS Bot.")),
-      (0, import_react123.createElement)("div", { className: "bt-import-step" }, t("2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again."))
+      (0, import_react123.createElement)("div", { className: "bt-import-step" }, t("1. Open Full Disk Access in System Settings and turn on Anbot.")),
+      (0, import_react123.createElement)("div", { className: "bt-import-step" }, t("2. If macOS asks to quit and reopen Anbot, click Quit & Reopen, then try again."))
     ),
     granted ? (0, import_react123.createElement)("div", { className: "bt-import-ready-note" }, t("Full Disk Access granted — ready to import.")) : null,
     (0, import_react123.createElement)(
@@ -84447,7 +84458,7 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
     useSurface ? (0, import_react126.createElement)(TeamOverviewTab, { useUi, useSurface, actions }) : null,
     (0, import_react126.createElement)(
       OverlayBoundary,
-      { key: "ds-bot:notifications", name: "notifications", notify: false },
+      { key: "anbot:notifications", name: "notifications", notify: false },
       (0, import_react126.createElement)(NotificationWatcher, { useSessions, useSessionStatus, useRoster, useWork, actions })
     ),
     opening ? (0, import_react126.createElement)(
@@ -85315,7 +85326,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     let job = opening.get(tabId);
     if (job === void 0) {
       job = create(tabId).catch((error) => {
-        console.warn("[ds-bot] browser acquire", error);
+        console.warn("[anbot] browser acquire", error);
         publish2(tabId, { loading: false, error: String(error?.message ?? error) });
         return void 0;
       }).finally(() => opening.delete(tabId));
@@ -85339,7 +85350,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     entry2.stop();
     entry2.element.remove();
     publish2(tabId, { live: false, loading: false });
-    await bridge2.release(entry2.lease).catch((error) => console.warn("[ds-bot] browser release", error));
+    await bridge2.release(entry2.lease).catch((error) => console.warn("[anbot] browser release", error));
   }
   function openTab(botId, url) {
     ensureTabs(botId);
@@ -85453,7 +85464,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     });
     save(botId, void 0);
     seen.delete(botId);
-    await bridge2.forget?.(`bot:${botId}`)?.catch((error) => console.warn("[ds-bot] browser forget", error));
+    await bridge2.forget?.(`bot:${botId}`)?.catch((error) => console.warn("[anbot] browser forget", error));
   }
   return {
     tabs,
@@ -85556,7 +85567,7 @@ function serveBrowserReads({ browsers, post, clientId = globalThis.crypto.random
       answered.set(id, job);
       if (answered.size > 200) answered.delete(answered.keys().next().value);
     }
-    await post("browser-result", await job).catch((error) => console.warn("[ds-bot] browser result", error));
+    await post("browser-result", await job).catch((error) => console.warn("[anbot] browser result", error));
   };
   const loop2 = async () => {
     let failures = 0;
@@ -85789,7 +85800,7 @@ function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now = Date.n
     return () => clearTimeout(timer);
   }, [tick, runningCount]);
   (0, import_react127.useEffect)(() => {
-    const api = globalThis.window?.dsbot?.panelHistory;
+    const api = globalThis.window?.anbot?.panelHistory;
     if (typeof api !== "function") {
       setHistory({ status: "absent", rows: [] });
       return void 0;
@@ -86992,7 +87003,7 @@ function installCommandActions(ctx, { roster, actions }) {
           }
         }
       };
-    }, "ds-bot: bot command actions");
+    }, "anbot: bot command actions");
   });
 }
 
@@ -87292,7 +87303,7 @@ var QUEUE_CSS = `
 
 // src/client/approval-notices.js
 function noticeApprovals({ work, roster, shownSession, openSession, since = Date.now() }) {
-  if (typeof window !== "undefined" && typeof window.dsBotApp?.notify === "function") return () => {
+  if (typeof window !== "undefined" && typeof window.anbotApp?.notify === "function") return () => {
   };
   const told = /* @__PURE__ */ new Set();
   const notify = () => {
@@ -87311,7 +87322,7 @@ function noticeApprovals({ work, roster, shownSession, openSession, since = Date
       const room2 = entry2.roomId ? roomsById[entry2.roomId] : void 0;
       const note = new Notification(t("{name} is waiting for your approval", { name: byId[entry2.botId]?.name ?? t("A Bot") }), {
         body: [room2?.name, entry2.tool].filter(Boolean).join(" · "),
-        tag: `ds-bot-approval-${entry2.id}`
+        tag: `anbot-approval-${entry2.id}`
       });
       note.onclick = () => {
         window.focus();
@@ -88135,7 +88146,7 @@ function watchBotCompletions({ roster, sessions, statuses, unread }) {
 var inject = ["sessions", "uiWorkspace", "uiConversation", "slots", "theme", "layout"];
 var WINDOWS = globalThis.navigator?.userAgentData?.platform === "Windows" || /^Win/u.test(globalThis.navigator?.platform ?? "");
 function apply(ctx) {
-  ctx.effect(() => installLocale(ctx.get("locale")), "ds-bot: interface copy");
+  ctx.effect(() => installLocale(ctx.get("locale")), "anbot: interface copy");
   migrateStorage();
   const PREFS_KEY = STORAGE.prefs;
   let savedPrefs = {};
@@ -88185,7 +88196,7 @@ function apply(ctx) {
     const onPageHide = () => leaveVisits(Object.keys(ui.getSnapshot().visits ?? {}));
     window.addEventListener("pagehide", onPageHide);
     return () => window.removeEventListener("pagehide", onPageHide);
-  }, "ds-bot: remember visits on page hide");
+  }, "anbot: remember visits on page hide");
   ctx.effect(() => {
     const onStorage = (event) => {
       if (event.storageArea !== localStorage) return;
@@ -88196,7 +88207,7 @@ function apply(ctx) {
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, "ds-bot: follow other windows");
+  }, "anbot: follow other windows");
   const activity = createSource({});
   const work = createSource({ bots: {}, approvals: [] });
   let workKey = "";
@@ -88352,7 +88363,7 @@ function apply(ctx) {
         ui.set((state) => state.bootFailed ? { ...state, bootFailed: false } : state);
       } catch (error) {
         if (!stopped) {
-          console.warn("[ds-bot] state", error);
+          console.warn("[anbot] state", error);
           if (error?.code === "HTTP_404") {
             misses += 1;
             if (misses >= 10 && !roster.getSnapshot().ready) ui.set((state) => state.bootFailed ? state : { ...state, bootFailed: true });
@@ -88376,7 +88387,7 @@ function apply(ctx) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, "ds-bot: roster poll");
+  }, "anbot: roster poll");
   const update = createSource({ available: false, phase: "idle" });
   let wakeUpdate = () => {
   };
@@ -88399,7 +88410,7 @@ function apply(ctx) {
       wakeUpdate = () => {
       };
     };
-  }, "ds-bot: update check");
+  }, "anbot: update check");
   const appUpdates = window.dshDesktop?.protocolVersion === 1 ? window.dshDesktop.updates ?? null : null;
   if (appUpdates?.status && appUpdates.subscribe) {
     ctx.effect(() => {
@@ -88414,9 +88425,9 @@ function apply(ctx) {
         stopped = true;
         unsubscribe?.();
       };
-    }, "ds-bot: app update status");
+    }, "anbot: app update status");
   }
-  const ownAppUpdates = globalThis.dsBotApp?.updates ?? null;
+  const ownAppUpdates = globalThis.anbotApp?.updates ?? null;
   if (ownAppUpdates?.state && ownAppUpdates.subscribe) {
     ctx.effect(() => {
       let stopped = false;
@@ -88430,9 +88441,9 @@ function apply(ctx) {
         stopped = true;
         unsubscribe?.();
       };
-    }, "ds-bot: own app update state");
+    }, "anbot: own app update state");
   }
-  const bridge2 = (window.dshDesktop?.protocolVersion === 1 ? window.dshDesktop.browser : globalThis.dsBotApp?.browser) ?? null;
+  const bridge2 = (window.dshDesktop?.protocolVersion === 1 ? window.dshDesktop.browser : globalThis.anbotApp?.browser) ?? null;
   const browsers = bridge2 ? createBotBrowsers({ bridge: bridge2, createSource }) : null;
   if (browsers) {
     ctx.effect(() => {
@@ -88456,14 +88467,14 @@ function apply(ctx) {
         stopReads?.();
         browsers.dispose();
       };
-    }, "ds-bot: Bot browsers");
+    }, "anbot: Bot browsers");
   }
   ctx.effect(() => () => {
     markupCache.clear();
     avatarRefs.clear();
     avatarIncomplete = false;
-  }, "ds-bot: character markup");
-  ctx.effect(() => installMotionRest(), "ds-bot: motion rest");
+  }, "anbot: character markup");
+  ctx.effect(() => installMotionRest(), "anbot: motion rest");
   const installMentions = () => {
     const style = installStyles("", "mentions");
     let last = "";
@@ -88566,7 +88577,7 @@ function apply(ctx) {
       activeTheme = themes[id];
       skin.apply();
       const release = releaseTokens;
-      releaseTokens = ctx.theme.overrideTokens("ds-bot", shellTokens(themes[id]));
+      releaseTokens = ctx.theme.overrideTokens("anbot", shellTokens(themes[id]));
       if (typeof release === "function") release();
       if (snapshot.ready) {
         try {
@@ -88608,7 +88619,7 @@ function apply(ctx) {
       try {
         task(hub);
       } catch (error) {
-        console.warn("[ds-bot] registration", error);
+        console.warn("[anbot] registration", error);
         noteClientError("registration", error);
       }
     } };
@@ -88617,16 +88628,16 @@ function apply(ctx) {
       if (window.dshBot === hub) delete window.dshBot;
       delete window.dshBotQueue;
     };
-  }, "ds-bot: registry");
+  }, "anbot: registry");
   ctx.inject(["shortcuts"], (scope) => {
-    scope.effect(() => holdShellShortcuts(scope.shortcuts), "ds-bot: settings shortcut");
+    scope.effect(() => holdShellShortcuts(scope.shortcuts), "anbot: settings shortcut");
   });
   let openReview;
   ctx.inject(["sidebarRight"], (scope) => {
     openReview = (changes) => scope.sidebarRight.openResource(`dsh-resource://changes-review/session/${encodeURIComponent(changes.sessionId)}/${changes.seq}/${changes.turn}`);
     scope.effect(() => () => {
       openReview = void 0;
-    }, "ds-bot: change review opener");
+    }, "anbot: change review opener");
   });
   const openChangesReview = (changes, tries = 60) => {
     actions.openSession(changes.sessionId);
@@ -89112,7 +89123,7 @@ function apply(ctx) {
     };
     read();
     return ctx.on("theme/change", read);
-  }, "ds-bot: account menu theme");
+  }, "anbot: account menu theme");
   actions.accountTheme = { getSnapshot: themeMode.getSnapshot, subscribe: themeMode.subscribe, setMode: (mode) => ctx.get("theme")?.setTheme?.(mode) };
   actions.accountLocale = () => ctx.get("locale");
   actions.botRoutes = (leadId) => call("bot-routes", { leadId });
@@ -89175,7 +89186,7 @@ function apply(ctx) {
   const browserPages = browsers?.pages ?? createSource({});
   const browserTabs = browsers?.tabs ?? createSource({});
   const browserHolds = browsers?.holds ?? createSource({});
-  const appComputer = globalThis.dsBotApp;
+  const appComputer = globalThis.anbotApp;
   if (typeof appComputer?.computer === "function") {
     ctx.effect(() => {
       const nameOf5 = (id) => roster.getSnapshot().byId[id]?.name ?? "a Bot";
@@ -89201,7 +89212,7 @@ function apply(ctx) {
       };
       sync();
       return computer.subscribe(sync);
-    }, "ds-bot: computer indicator");
+    }, "anbot: computer indicator");
   }
   if (typeof appComputer?.computerCursor === "function") {
     ctx.effect(() => {
@@ -89268,7 +89279,7 @@ function apply(ctx) {
         notifyEnabled();
         cancelPause?.();
       };
-    }, "ds-bot: computer cursor");
+    }, "anbot: computer cursor");
   }
   if (typeof appComputer?.idleSeconds === "function") {
     ctx.effect(() => {
@@ -89297,7 +89308,7 @@ function apply(ctx) {
         offRoster();
         if (timer) clearInterval(timer);
       };
-    }, "ds-bot: computer user active");
+    }, "anbot: computer user active");
   }
   if (typeof appComputer?.onComputerAction === "function") {
     ctx.effect(() => {
@@ -89309,13 +89320,13 @@ function apply(ctx) {
       return () => {
         if (typeof off === "function") off();
       };
-    }, "ds-bot: computer actions");
+    }, "anbot: computer actions");
   }
   const account = createAccountStore(actions);
   actions.accountStore = account;
   const face = () => ({ actions, hooks: { roster, ui, account, starMap, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame: frame2, sidebarPref, settingsShellHeld, workflow, panelInfo: ctx.layout?.panelInfo } });
   const hostDrawsUserText = typeof ctx.uiConversation.userText?.register === "function";
-  ctx.effect(() => installCommandActions(ctx, { roster, actions }), "ds-bot: bot command actions");
+  ctx.effect(() => installCommandActions(ctx, { roster, actions }), "anbot: bot command actions");
   ctx.effect(() => {
     const offStyles = installCompiledStyles(SETTINGS_SHELL_CSS, "settings-shell");
     settingsShell = installSettingsShell(ctx, { face, actions, ui, held: settingsShellHeld });
@@ -89324,7 +89335,7 @@ function apply(ctx) {
       settingsShell = null;
       offStyles();
     };
-  }, "ds-bot: settings shell");
+  }, "anbot: settings shell");
   const queueFace = (sessionId) => ({
     ...face(),
     updateQueue: async (itemId, action) => await ctx.sessions.binding(sessionId)?.session?.updateQueue(itemId, action) ?? { ok: false },
@@ -89359,7 +89370,7 @@ function apply(ctx) {
       }
       chats = now;
     });
-  }, "ds-bot: drafts of removed chats");
+  }, "anbot: drafts of removed chats");
   ctx.effect(() => {
     const offRoster = roster.subscribe(() => {
       questionDrafts.reconcileRoster(roster.getSnapshot());
@@ -89372,26 +89383,26 @@ function apply(ctx) {
       offRoster();
       offStatus?.();
     };
-  }, "ds-bot: rescue interrupted question drafts");
+  }, "anbot: rescue interrupted question drafts");
   ctx.effect(() => noticeApprovals({
     work,
     roster,
     shownSession: () => Object.values(ctx.sessions.list.getSnapshot().byId ?? {}).find((session) => (session?.retainedBy?.mainView ?? 0) > 0)?.id,
     openSession: (id) => actions.openSession(id)
-  }), "ds-bot: approval notifications");
+  }), "anbot: approval notifications");
   const assistantFace = (sessionId) => {
     const binding = ctx.sessions.binding(sessionId);
-    if (binding === void 0) throw new Error(`ds-bot: unknown session "${sessionId}"`);
+    if (binding === void 0) throw new Error(`anbot: unknown session "${sessionId}"`);
     const chat = ctx.uiConversation.binding(binding).target("chat");
     return { ...face(), fileMentions: fileMentionSource(ctx, sessionId), keyedHooks: {
       turnSteps: (turn) => {
         const snapshot = chat.getSnapshot();
-        if (snapshot === void 0) throw new Error("ds-bot: Chat target is unavailable");
+        if (snapshot === void 0) throw new Error("anbot: Chat target is unavailable");
         return snapshot.nodes.turnDataSource(Number(turn), "assistant-step");
       },
       turnContext: (turn) => {
         const snapshot = chat.getSnapshot();
-        if (snapshot === void 0) throw new Error("ds-bot: Chat target is unavailable");
+        if (snapshot === void 0) throw new Error("anbot: Chat target is unavailable");
         return snapshot.nodes.turnDataSource(Number(turn), "context");
       }
     } };
@@ -89502,7 +89513,7 @@ function apply(ctx) {
       offMounted();
       offUi();
     };
-  }, "ds-bot: one right panel");
+  }, "anbot: one right panel");
   const BOT_PRIORITY = -100;
   const shadow = (name, options, component) => ctx.slots.inject(name, () => ctx.slots.register({
     name,
@@ -89529,7 +89540,7 @@ function apply(ctx) {
           atMenu = null;
           for (const off of offs) off();
         };
-      }, "ds-bot: @ menu");
+      }, "anbot: @ menu");
     });
     return () => fiber.dispose();
   };
@@ -89805,8 +89816,8 @@ function apply(ctx) {
     // its cell; it lists only the sends the user authored (#663).
     () => shadow("conversation.input.dock", { id: "queue", order: 20, priority: BOT_PRIORITY, inject: queueFace }, QueueDock)
   ];
-  ctx.effect(() => installCompiledStyles(RETURN_TOKENS + RETURN_CSS, "return"), "ds-bot: return styles");
-  ctx.effect(() => installCompiledStyles(COMPUTER_CSS, "computer"), "ds-bot: computer styles");
+  ctx.effect(() => installCompiledStyles(RETURN_TOKENS + RETURN_CSS, "return"), "anbot: return styles");
+  ctx.effect(() => installCompiledStyles(COMPUTER_CSS, "computer"), "anbot: computer styles");
   shadow("sidebar.footer.action", { id: "bot-return", order: -300, inject: face }, BotReturn);
   ctx.effect(() => {
     let stopped = false;
@@ -89866,7 +89877,7 @@ function apply(ctx) {
       }
       return forks.dispose();
     };
-  }, "ds-bot: Agent forks");
+  }, "anbot: Agent forks");
   ctx.effect(() => {
     let previous;
     const sync = () => {
@@ -89893,7 +89904,7 @@ function apply(ctx) {
       setPlain(true);
       void call("agent-adopt", { agentId, sessionId: main }).then(() => pull()).catch((error) => {
         pendingAdopt.delete(main);
-        console.warn("[ds-bot] agent-adopt", error);
+        console.warn("[anbot] agent-adopt", error);
         sync();
         actions.reportError(error, "agent-adopt");
       });
@@ -89910,13 +89921,13 @@ function apply(ctx) {
       offList();
       offRoster();
     };
-  }, "ds-bot: agent surface");
+  }, "anbot: agent surface");
   ctx.effect(() => watchBotCompletions({
     roster,
     sessions: ctx.sessions.list,
     statuses: ctx.get("uiSession")?.sessionStatus,
     unread: botCompletions
-  }), "ds-bot: sidebar completions");
+  }), "anbot: sidebar completions");
   ctx.effect(() => {
     const groups = surfaceGroups({ shell: installShell, conversation: installConversation }, {
       onError: (_group, error) => actions.reportError(new Error(t("Bot mode could not be set up here: {error}", { error: error?.message ?? String(error) })), "surface")
@@ -89943,7 +89954,7 @@ function apply(ctx) {
       }
       if (verifyAttempts >= 3) return;
       verifyAttempts += 1;
-      console.warn("[ds-bot] sidebar entry missing after shell mount; remounting");
+      console.warn("[anbot] sidebar entry missing after shell mount; remounting");
       groups.remount("shell");
       verifyTimer = setTimeout(verifySidebar, 250);
     };
@@ -89961,7 +89972,7 @@ function apply(ctx) {
       clearTimeout(verifyTimer);
       groups.dispose();
     };
-  }, "ds-bot: surface");
+  }, "anbot: surface");
 }
 return Object.defineProperty({ ...module.exports }, Symbol.toStringTag, { value: 'Module' })
   },

@@ -237,7 +237,7 @@ async function githubJson(rt, path) {
   const api = rt.config.github?.api ?? 'https://api.github.com'
   try {
     const response = await fetch(`${String(api).replace(/\/$/, '')}${path}`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'ds-bot', 'X-GitHub-Api-Version': '2022-11-28' },
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'anbot', 'X-GitHub-Api-Version': '2022-11-28' },
       signal: AbortSignal.timeout(GH_TIMEOUT),
     })
     if (response.status === 401) return { status: 'needs-auth', error: 'GitHub did not accept this token' }
@@ -401,7 +401,7 @@ async function loadWorkItems(rt, folder, fresh = false) {
       return { status: data.status, stale: false, error: data.error ?? null, source: null, fetchedAt: Date.now(), viewer: null, repo, configured, items: [], counts: { issues: 0, pullRequests: 0, mine: 0, review: 0, attention: 0, open: 0 }, refreshSeconds: config.github.refreshSeconds }
     }
     const value = { ...data, configured, refreshSeconds: config.github.refreshSeconds }
-    await persistTransition(rt, absolute, value).catch(error => rt.warn?.('ds-bot: GitHub work item history was not saved: %s', error?.message ?? error))
+    await persistTransition(rt, absolute, value).catch(error => rt.warn?.('anbot: GitHub work item history was not saved: %s', error?.message ?? error))
     cached.set(absolute, { at: Date.now(), key: configKey, value })
     return value
   })().finally(() => pending.delete(absolute))

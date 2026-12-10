@@ -16,7 +16,7 @@ await installHooks()
 
 Object.defineProperty(process, 'platform', { value: 'darwin' })
 
-const root = mkdtempSync(join(tmpdir(), 'ds-bot-restart-once-'))
+const root = mkdtempSync(join(tmpdir(), 'anbot-restart-once-'))
 const resources = join(root, 'resources')
 const bundle = join(root, 'Applications', 'Anbot.app')
 mkdirSync(join(bundle, 'Contents', 'MacOS'), { recursive: true })
@@ -48,7 +48,7 @@ globalThis.fetch = async (url, options) => {
   if (target.endsWith('.zip')) return new Response(zip, { status: 200 })
   return realFetch(url, options)
 }
-process.env.DS_BOT_UPDATE_URL = feed
+process.env.ANBOT_UPDATE_URL = feed
 
 const winEvent = (win) => {
   win.webContents.mainFrame.url = win.url
@@ -64,15 +64,15 @@ test('the restart button installs the downloaded update once', async () => {
   await handOff()
   const event = winEvent(win)
   for (let tries = 0; tries < 600; tries += 1) {
-    const seen = await state.ipc.get('ds-bot:app-update-state')(event)
+    const seen = await state.ipc.get('anbot:app-update-state')(event)
     if (seen.phase === 'downloaded') break
     await new Promise(resolve => { setTimeout(resolve, 10) })
   }
-  assert.equal((await state.ipc.get('ds-bot:app-update-state')(event)).phase, 'downloaded')
+  assert.equal((await state.ipc.get('anbot:app-update-state')(event)).phase, 'downloaded')
   assert.equal(spawned.length, 0)
 
   // The About row's 「Restart to update」: install(), which quits the app.
-  await state.ipc.get('ds-bot:app-update-install')(event)
+  await state.ipc.get('anbot:app-update-install')(event)
   await waitFor(() => spawned.length > 0, 'start the swap')
   await new Promise(resolve => { setTimeout(resolve, 150) })
   assert.equal(spawned.length, 1, 'one restart, one swap')

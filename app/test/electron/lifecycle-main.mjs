@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const assets = join(here, '..', '..', 'assets')
 // The data of this run is the folder the check script names, so that the check never writes
 // into the data of the user. The path is set before the app is ready.
-if (process.env.DS_BOT_SHELL_DATA !== undefined) app.setPath('userData', process.env.DS_BOT_SHELL_DATA)
+if (process.env.ANBOT_SHELL_DATA !== undefined) app.setPath('userData', process.env.ANBOT_SHELL_DATA)
 const token = randomBytes(16).toString('hex')
 const cookie = `dsh-auth=${token}`
 let origin

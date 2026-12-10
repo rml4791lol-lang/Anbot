@@ -16,6 +16,8 @@ test('a build for the architecture of this Node goes on', async () => {
     { arch: Arch[process.arch], electronPlatformName: process.platform, packager },
     async (request) => { asked.push(request) },
     async options => { synced.push(options) },
+    () => {},
+    async () => {},
   )
   assert.deepEqual(synced, [{ appDir: 'app-dir' }])
   assert.equal(asked.length, 1)

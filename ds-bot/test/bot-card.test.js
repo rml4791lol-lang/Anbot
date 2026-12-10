@@ -89,7 +89,7 @@ const TEAM = {
 
 let rt
 function start(team = TEAM, { evidence = [] } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-bot-card-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-bot-card-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   if (evidence.length > 0) {
     mkdirSync(join(home, 'ledger'), { recursive: true })

@@ -7,7 +7,7 @@ import { currentRootOf, DATA_DIR, defaultPlaces, driveOf, formatBytes, freeSpace
 
 const win32 = process.platform === 'win32'
 const temp = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-place-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-place-'))
   t.after(() => { rmSync(dir, { recursive: true, force: true }) })
   return dir
 }
@@ -46,26 +46,26 @@ test('sizes read as Explorer shows them', () => {
 
 test('the drive letter is read from a Windows path only', () => {
   if (win32) {
-    assert.equal(driveOf('C:\\Users\\me\\.ds-bot'), 'C')
+    assert.equal(driveOf('C:\\Users\\me\\.anbot'), 'C')
     assert.equal(driveOf('d:/Anbot'), 'D')
   } else {
-    assert.equal(driveOf('/home/user/.ds-bot'), undefined)
+    assert.equal(driveOf('/home/user/.anbot'), undefined)
   }
 })
 
 test('a path under the home folder is written with ~', () => {
   const home = resolve('/home/user')
-  assert.equal(shortPath(join(home, '.ds-bot'), home), `~${sep}.ds-bot`)
+  assert.equal(shortPath(join(home, '.anbot'), home), `~${sep}.anbot`)
   assert.equal(shortPath(home, home), '~')
   assert.equal(shortPath(resolve('/srv/data'), home), resolve('/srv/data'))
 })
 
 test('the place line names the drive and its free space, or the folder', () => {
   if (win32) {
-    assert.deepEqual(placeOf('C:\\Users\\me\\.ds-bot', { free: 412 * 2 ** 30 }), { drive: 'C', free: '412 GB' })
-    assert.deepEqual(placeOf('C:\\Users\\me\\.ds-bot', { free: undefined }), { drive: 'C' })
+    assert.deepEqual(placeOf('C:\\Users\\me\\.anbot', { free: 412 * 2 ** 30 }), { drive: 'C', free: '412 GB' })
+    assert.deepEqual(placeOf('C:\\Users\\me\\.anbot', { free: undefined }), { drive: 'C' })
   } else {
-    assert.deepEqual(placeOf('/home/user/.ds-bot', { home: '/home/user', free: 1.5 * 2 ** 30 }), { path: `~${sep}.ds-bot`, free: '1.5 GB' })
+    assert.deepEqual(placeOf('/home/user/.anbot', { home: '/home/user', free: 1.5 * 2 ** 30 }), { path: `~${sep}.anbot`, free: '1.5 GB' })
   }
 })
 
@@ -88,7 +88,7 @@ test('the current root is the parent of a data and a workspace folder that are s
   const dir = temp(t)
   assert.equal(currentRootOf(join(dir, 'R', DATA_DIR), join(dir, 'R', WORKSPACE_DIR)), join(dir, 'R'))
   // The default places are not under one root.
-  assert.equal(currentRootOf(join(dir, '.ds-bot'), join(dir, 'Anbot')), undefined)
+  assert.equal(currentRootOf(join(dir, '.anbot'), join(dir, 'Anbot')), undefined)
   assert.equal(currentRootOf(join(dir, 'R', DATA_DIR), undefined), undefined)
 })
 
@@ -231,9 +231,9 @@ test('the write probe makes only the missing layers and takes them away again', 
   assert.equal(existsSync(join(kept, DATA_DIR)), false)
 })
 
-test('default locations retain an existing DS Bot workspace and prefer a configured Anbot home', () => {
+test('default locations retain an existing Anbot workspace and prefer a configured Anbot home', () => {
   const home = resolve('test-home')
-  const legacy = { dataDir: join(home, '.ds-bot'), workspace: join(home, 'DS Bot') }
+  const legacy = { dataDir: join(home, '.anbot'), workspace: join(home, 'Anbot') }
   const current = { dataDir: join(home, '.anbot'), workspace: join(home, 'Anbot') }
   assert.deepEqual(defaultPlaces({ home, exists: path => path === legacy.dataDir }), legacy)
   assert.deepEqual(defaultPlaces({ home, exists: path => path === legacy.workspace }), legacy)

@@ -120,7 +120,7 @@ async function startHost(home, team) {
 // The plugin folder of a test, and the hosts over it. A second host over the same
 // folder is a restart. Everything is closed and removed when the test ends.
 function bench(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-handoff-results-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-handoff-results-'))
   const hosts = []
   t.after(async () => {
     for (const host of hosts.reverse()) await host.stop()
@@ -443,7 +443,7 @@ test('restart reconciliation fails closed and marks a hand-off recovery-needed f
       seq: 2, type: 'user/message',
       data: {
         turn: 2, content: textBlock('Recovered hand-off'),
-        source: { kind: 'ds-bot', role: 'request', taskId: `handoff:${workId}`, attemptId: before.attempt.id, exchangeId: 'expected-exchange' },
+        source: { kind: 'anbot', role: 'request', taskId: `handoff:${workId}`, attemptId: before.attempt.id, exchangeId: 'expected-exchange' },
       },
     },
     { seq: 3, type: 'tool/call', data: { turn: 2, callId: 'matched', name: 'pwsh', arguments: JSON.stringify({ command: 'matched command' }) } },

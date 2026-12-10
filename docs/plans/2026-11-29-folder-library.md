@@ -9,12 +9,12 @@ Bot 干活时会 clone 开源项目、装工具（npm、pip、brew、二进制�
 
 - **位置靠约定俗成。** shell 的 cwd 就是 Session 的工作文件夹（没有工作文件夹时是总工作区）；`HOME`、`~/Downloads`、`/tmp` 在工作区沙箱之外，写那里要用户在审批卡上同意一次。所以同一个 Bot 的 clone 可能落在总工作区、某个 Bot 的工作文件夹、`~/Downloads` 或 `/tmp`，同一种东西没有同一个地方。仓库代码里的证据：
   - Session 的 cwd 在建立时定下，是 Bot 的工作文件夹、群文件夹或总工作区（`ds-bot/src/host/folders.js:30`、`ds-bot/src/host/roster.js:121`、`ds-bot/src/host/roster.js:131`）。
-  - 总工作区默认 `~/Anbot`（旧安装沿用 `~/DS Bot`），可随时改；数据位置默认 `~/.anbot`（旧安装沿用 `~/.ds-bot`）（`app/src/place.mjs:10`–`app/src/place.mjs:24`）。
-  - 插件自己的 home 是 `DSH_HOME/bot`（`ds-bot/index.js:95`），桌面应用把 `DSH_HOME` 指到自己的数据位置并把总工作区用 `DS_BOT_WORKSPACE` 传下去（`app/src/main.mjs:628`）。
+  - 总工作区默认 `~/Anbot`（旧安装沿用 `~/Anbot`），可随时改；数据位置默认 `~/.anbot`（旧安装沿用 `~/.ds-bot`）（`app/src/place.mjs:10`–`app/src/place.mjs:24`）。
+  - 插件自己的 home 是 `DSH_HOME/bot`（`ds-bot/index.js:95`），桌面应用把 `DSH_HOME` 指到自己的数据位置并把总工作区用 `ANBOT_WORKSPACE` 传下去（`app/src/main.mjs:628`）。
   - 在测试台实测（mock 模型、`.dsh-test-l1`）：Bot 跑 `pwd` 得到 `<bench>/bot/workspace`，`HOME=/Users/an`，`TMPDIR` 是系统临时目录；在工作区外 `mkdir ~/Downloads/...` 被沙箱拒绝并给出升级提示，用户在审批卡上批准后才写入——文件就这样散在系统各处。
 - **浏览器下载同样没有统一落点。** 插件版把 Bot 浏览器的下载根设成「Bot 的工作文件夹、总工作区」（`ds-bot/src/host/browser-plugins.js:175`–`ds-bot/src/host/browser-plugins.js:181`），没有工作文件夹就是一个大目录；`browser-downloads/<botId>` 只在旧路径和上传白名单里出现（同文件 `:173`、`:184`）。桌面应用的页内下载根还能由页面另设（`app/src/bot-views.mjs:443`–`app/src/bot-views.mjs:451`）。应用主窗口自己的下载（更新包等）走系统另存为，默认 Downloads（`app/src/downloads.mjs:1`–`app/src/downloads.mjs:7`、`app/src/downloads.mjs:173`–`app/src/downloads.mjs:180`）。
 - **没有任何记录。** 团队状态里只有 Bot、群聊、会话和站点清单；`sites.json` 只记「发布出去的产品」（`ds-bot/src/host/site-directory.js:1`–`ds-bot/src/host/site-directory.js:4`）。没有一个地方说得清：这个目录是哪个 Bot 从哪 clone 的、什么版本、什么许可证、多大、能不能删。占空间的计算只出现在记忆整理里（`ds-bot/src/host/memory.js`）。
-- **提示词和技能都没有规则。** 系统提示词讲了工作文件夹和额外工作文件夹（`ds-bot/src/host/prompt.js:17`–`ds-bot/src/host/prompt.js:23`、`ds-bot/src/host/extra-folders.js:123`–`ds-bot/src/host/extra-folders.js:141`），但对 clone、安装、下载放在哪里一字未提；全部技能里也没有这类规则（`rg` 只在 `ds-bot-maintenance` 里找到恢复 profile `node_modules` 的说明）。
+- **提示词和技能都没有规则。** 系统提示词讲了工作文件夹和额外工作文件夹（`ds-bot/src/host/prompt.js:17`–`ds-bot/src/host/prompt.js:23`、`ds-bot/src/host/extra-folders.js:123`–`ds-bot/src/host/extra-folders.js:141`），但对 clone、安装、下载放在哪里一字未提；全部技能里也没有这类规则（`rg` 只在 `anbot-maintenance` 里找到恢复 profile `node_modules` 的说明）。
 - **临时文件有清理，别的没有。** 检查点和 ACP 的临时目录用完就删（`ds-bot/src/host/bot-checkpoint.js:68`、`ds-bot/src/host/bot-checkpoint.js:84`、`ds-bot/src/host/local-agents/acp.js:28`–`ds-bot/src/host/local-agents/acp.js:33`），但项目 clone、装好的工具、下载的文件没有同样的出路。
 
 用户要的是三件事：**固定的位置、每样都有记录、能在 Anbot 里看到和清理。** 本文给这三件事定设计。
@@ -40,7 +40,7 @@ Bot 干活时会 clone 开源项目、装工具（npm、pip、brew、二进制�
 |---|---|
 | 工具 `library_add` | `{ kind, path, source?: { url?, ref?, license?, manager? }, purpose?, move? }` |
 | 工具 `library_list` | `{ kind? }` → 条目摘要 |
-| 环境变量 | `DS_BOT_LIBRARY`（缺省回落 `<总工作区>/library`） |
+| 环境变量 | `ANBOT_LIBRARY`（缺省回落 `<总工作区>/library`） |
 | 数据文件 | `<DSH_HOME>/bot/library.json`；项目内 `.anbot.json` |
 | 页面端点 | `library`（读）、`library-delete`、`library-purge-scratch`、`set-library-root`（`ds-bot/src/host/channel.js` 的端点表） |
 | preload 桥 | `openPath`、`showItemInFolder`（`app/src/preload.cjs`） |
@@ -61,8 +61,8 @@ Bot 干活时会 clone 开源项目、装工具（npm、pip、brew、二进制�
 
 ### 1. 文件夹库是一个单独的位置（Library）
 
-- **库根（library root）** 是设置页「通用 → 位置」里的第三个位置，和总工作区、数据位置并列。默认值遵守已有的「一个根」规则：根 R 下并排 data、workspace、library 三个文件夹（`app/src/place.mjs:143`–`app/src/place.mjs:170`），即默认 `~/Anbot/library`；旧安装沿用 `~/DS Bot/library`。
-- 桌面应用把库根通过新环境变量 `DS_BOT_LIBRARY` 交给插件，和 `DS_BOT_WORKSPACE` 的做法相同（`app/src/main.mjs:628`）。没有该变量时（纯 DSH 插件版），库根默认 `<总工作区>/library`。库根不存在时按需创建。
+- **库根（library root）** 是设置页「通用 → 位置」里的第三个位置，和总工作区、数据位置并列。默认值遵守已有的「一个根」规则：根 R 下并排 data、workspace、library 三个文件夹（`app/src/place.mjs:143`–`app/src/place.mjs:170`），即默认 `~/Anbot/library`；旧安装沿用 `~/Anbot/library`。
+- 桌面应用把库根通过新环境变量 `ANBOT_LIBRARY` 交给插件，和 `ANBOT_WORKSPACE` 的做法相同（`app/src/main.mjs:628`）。没有该变量时（纯 DSH 插件版），库根默认 `<总工作区>/library`。库根不存在时按需创建。
 - 改库根和改总工作区一样立即生效、不重启：新的空目录建好，旧目录和里面的东西原地不动，索引里的路径都是相对路径，条目随库根走。改库根前在设置页提示「库里的文件不会搬」。
 - 库根和工作文件夹、额外工作文件夹、隐私 Bot 的文件夹一样受已有的目录校验约束（`ds-bot/src/host/folders.js:75`–`ds-bot/src/host/folders.js:83`）：不能落在 DSH 或团队数据里，不能和隐私 Bot 的文件夹互相包含。库根**不放进**数据位置，因为那份位置对 Bot 是只读的（`ds-bot/src/host/folders.js:69`）。
 
@@ -176,7 +176,7 @@ Bot 干活时会 clone 开源项目、装工具（npm、pip、brew、二进制�
 | AC-005 | 旧索引含未知字段和未知 `kind` → 未知字段写回后仍在，未知条目只读、删除请求被拒绝 | 丢弃未知字段 | 单元测试 | 1 |
 | AC-006 | 索引 `version: 2` → `library_add` 和删除都返回只读错误，列表仍可读 | 改写文件 | 单元测试 | 1 |
 | AC-007 | 隐私 Bot 的 Session → 系统提示无「Your library」节，调 `library_add` 被拒绝 | 往库根写 | 单元测试 | 1 |
-| AC-008 | 容器测试里设 `DS_BOT_LIBRARY=/x` → 库根为 `/x`；不设 → 为 `<总工作区>/library` | — | 单元测试 | 2 |
+| AC-008 | 容器测试里设 `ANBOT_LIBRARY=/x` → 库根为 `/x`；不设 → 为 `<总工作区>/library` | — | 单元测试 | 2 |
 | AC-009 | 设库根为数据位置内部、或与隐私 Bot 文件夹互相包含的路径 → 返回错误，库根不变 | 部分生效 | 单元测试 | 2 |
 | AC-010 | 改库根 → 下一回合起新写入落在新根，旧条目按相对路径指向新根，旧根文件未被移动 | 搬动、删除旧文件 | 单元测试 | 2 |
 | AC-011 | `workspace-write` Session 用 `write` 写库根内路径并请求升级 → 审批被 Anbot 自动批准，不弹卡 | 自动批准库外路径 | 单元测试（沿用 `extra-folders` 的测试形态） | 3 |
@@ -199,7 +199,7 @@ Bot 干活时会 clone 开源项目、装工具（npm、pip、brew、二进制�
 - 用户看到：Bot 被要求「装/下/交付时登记」，回答「装了什么」有据可查；界面上暂时看不到列表（`state` 视图里带出摘要）。
 
 **第 2 步：库根位置** · 验收 AC-008…AC-010
-- 文件：`app/src/place.mjs`（`LIBRARY_DIR` 与根规则）、`app/src/main.mjs`（`DS_BOT_LIBRARY`、位置行、搬迁时的提示）、`app/src/first-run.mjs`（记录到 `locations.json`）、`ds-bot/src/host/folders.js`（`libraryRoot()` 与校验）、设置页位置卡片与 `team-workspace` 同款 endpoint（`ds-bot/src/host/channel.js:776`，新增 `set-library-root`）。
+- 文件：`app/src/place.mjs`（`LIBRARY_DIR` 与根规则）、`app/src/main.mjs`（`ANBOT_LIBRARY`、位置行、搬迁时的提示）、`app/src/first-run.mjs`（记录到 `locations.json`）、`ds-bot/src/host/folders.js`（`libraryRoot()` 与校验）、设置页位置卡片与 `team-workspace` 同款 endpoint（`ds-bot/src/host/channel.js:776`，新增 `set-library-root`）。
 - 测试：位置默认值、根规则、改库根立即生效、落在数据位置/隐私文件夹时拒绝、插件版回落到 `<总工作区>/library`。
 - 用户看到：设置页「位置」多一行 Library，可以改。
 

@@ -8,7 +8,7 @@ import { DSH_ES, HOST_ERRORS_ES, ES } from './locales/es.js'
 import { DSH_FR, HOST_ERRORS_FR, FR } from './locales/fr.js'
 import { DSH_DE, HOST_ERRORS_DE, DE } from './locales/de.js'
 
-export const NAMESPACE = 'ds-bot'
+export const NAMESPACE = 'anbot'
 
 const ZH = {
   Interrupted: '已中断',
@@ -195,7 +195,7 @@ const ZH = {
   'Reviewing this action…': '正在审核此操作…',
   'ChatGPT plan': 'ChatGPT 套餐',
   'Sign in with ChatGPT': '使用 ChatGPT 登录',
-  'ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.': 'ChatGPT 登录需要 DS Bot 桌面应用和操作系统安全存储支持。',
+  'ChatGPT sign-in requires the Anbot desktop app and OS-backed secure storage.': 'ChatGPT 登录需要 Anbot 桌面应用和操作系统安全存储支持。',
   'Sign in to use your ChatGPT plan': '登录以使用你的 ChatGPT 套餐',
   'Complete sign-in in your browser': '请在浏览器中完成登录',
   'Enable plan usage to load your ChatGPT models': '启用套餐用量以加载你的 ChatGPT 模型',
@@ -1023,7 +1023,7 @@ const ZH = {
   'Browser access': '浏览器权限',
   'A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.': 'Bot 可以读取你打开的页面：标题、地址和可见文字。默认不能点击、输入、滚动或打开页面。',
   'How to enable interactive browsing': '如何开启交互式浏览',
-  'In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.': '在这个 DSH profile 里把 browserPlugin 设为 refs、script 或 task，然后重启 DS Bot。',
+  'In this DSH profile, set browserPlugin to refs, script or task, then restart Anbot.': '在这个 DSH profile 里把 browserPlugin 设为 refs、script 或 task，然后重启 Anbot。',
   'With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.': '启用交互插件后，Bot 可以浏览、点击和填写表单。发布、上传、下载和删除会先征求你的同意，除非你在这里预先允许。付款始终由你自己完成：Bot 会把页面交给你。',
   'These grants apply only after an interactive browser plugin is enabled.': '这些授权只在启用交互式浏览器插件后生效。',
   'Allowed actions': '已允许的操作',
@@ -1160,9 +1160,9 @@ const ZH = {
   'Permission needed': '需要权限',
   'Safari cookies could not be read. Try again or import from a file.': '无法读取 Safari 的 cookie。请重试，或改为从文件导入。',
   'Allow Safari access': '允许访问 Safari',
-  'macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.': 'macOS 用「完全磁盘访问权限」保护 Safari 的 cookie。在系统设置里开启 DS Bot 一次即可从 Safari 导入。',
-  '1. Open Full Disk Access in System Settings and turn on DS Bot.': '1. 在系统设置中打开「完全磁盘访问权限」，开启 DS Bot。',
-  '2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.': '2. 如果 macOS 提示退出并重新打开 DS Bot，点击确认后再重试。',
+  'macOS protects Safari cookies with Full Disk Access. Enable Anbot once in System Settings to import from Safari.': 'macOS 用「完全磁盘访问权限」保护 Safari 的 cookie。在系统设置里开启 Anbot 一次即可从 Safari 导入。',
+  '1. Open Full Disk Access in System Settings and turn on Anbot.': '1. 在系统设置中打开「完全磁盘访问权限」，开启 Anbot。',
+  '2. If macOS asks to quit and reopen Anbot, click Quit & Reopen, then try again.': '2. 如果 macOS 提示退出并重新打开 Anbot，点击确认后再重试。',
   'Full Disk Access granted — ready to import.': '已授予完全磁盘访问权限，可以导入了。',
   'Open System Settings': '打开系统设置',
   'This browser’s cookie database is busy. Quit the browser and try again.': '这个浏览器的 cookie 数据库正被占用。请退出该浏览器后重试。',
@@ -1487,8 +1487,8 @@ const ZH = {
   'Cannot reach the Server. Trying again…': '连不上服务器，正在重试…',
   'Phone access': '手机访问',
   'MCP access': 'MCP 访问',
-  'Off. Other agents cannot reach DS Bot.': '已关闭。其他智能体无法访问 DS Bot。',
-  'On. Agents with a token can reach DS Bot at {url}': '已开启。有令牌的智能体可通过 {url} 访问 DS Bot',
+  'Off. Other agents cannot reach Anbot.': '已关闭。其他智能体无法访问 Anbot。',
+  'On. Agents with a token can reach Anbot at {url}': '已开启。有令牌的智能体可通过 {url} 访问 Anbot',
   'Port': '端口',
   'Only programs on this computer can connect.': '只有本机上的程序可以连接。',
   'Add a client': '添加客户端',
@@ -1574,7 +1574,7 @@ const ZH = {
   'Unmute notifications': '取消静音',
   Notifications: '通知',
   'Tell me when a Bot answers while I am looking elsewhere.': 'Bot 在你没看着时回复，提醒我。',
-  'System notifications are turned off for DS Bot. Unread marks still show them.': 'DS Bot 的系统通知已被关闭，仍会用未读标记提示。',
+  'System notifications are turned off for Anbot. Unread marks still show them.': 'Anbot 的系统通知已被关闭，仍会用未读标记提示。',
   'Rename Bot': '重命名 Bot',
   'Group settings': '群设置',
   'Shared to-do': '共享待办',
@@ -1985,14 +1985,14 @@ const ZH = {
   'Repeat the passphrase': '再输一次口令',
   'The passphrases do not match.': '两次输入的口令不一致。',
   'Turn on encryption': '开启加密',
-  'Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.': '密钥加密存放；DS Bot 运行期间解密后的值只在内存里。',
+  'Keys are stored encrypted. They stay decrypted in memory while Anbot runs.': '密钥加密存放；Anbot 运行期间解密后的值只在内存里。',
   'Turn off encryption': '关闭加密',
   'Secrets are locked': '密钥已锁定',
   'Passphrase': '口令',
   'Unlock': '解锁',
-  'The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.': 'DS_BOT_SECRETS_PASSPHRASE_FILE 指向的口令文件读不到。',
+  'The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.': 'ANBOT_SECRETS_PASSPHRASE_FILE 指向的口令文件读不到。',
   'The passphrase in the environment or the passphrase file did not unlock the secrets.': '环境变量或口令文件里的口令解不开密钥。',
-  'No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.': '启动时没有找到口令。在这里输入，或为无人值守启动设置 DS_BOT_SECRETS_PASSPHRASE_FILE。',
+  'No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.': '启动时没有找到口令。在这里输入，或为无人值守启动设置 ANBOT_SECRETS_PASSPHRASE_FILE。',
   'No keys yet. When a Bot needs one, it shows a card in its chat.': '还没有密钥。Bot 需要时，会在对话里弹出一张卡片。',
   'Add a key': '添加密钥',
 
@@ -2654,7 +2654,7 @@ const ZH = {
   "Approve & install": "批准并安装",
   "Build scripts require approval for: {packages}": "以下包的构建脚本需要你的批准：{packages}",
   "Catalog sync failed: {details}": "插件目录同步失败：{details}",
-  "Restart DS Bot to finish applying plugin changes.": "请重启 DS Bot 以完成插件变更生效。",
+  "Restart Anbot to finish applying plugin changes.": "请重启 Anbot 以完成插件变更生效。",
   "Engine plugins": "引擎插件",
   "Back to Plugins": "返回插件",
   "{count} installed": "已安装 {count}",
@@ -2711,7 +2711,7 @@ const ZH = {
   "Search plugins": "搜索插件",
   "Categories": "分类",
   "Active browser plugin failed to load.": "当前浏览器插件加载失败。",
-  "Restart DS Bot to finish loading the selected browser plugin.": "请重启 DS Bot 以完成所选浏览器插件的加载。",
+  "Restart Anbot to finish loading the selected browser plugin.": "请重启 Anbot 以完成所选浏览器插件的加载。",
   "Browser plugins": "浏览器插件",
   "Available plugins": "可用插件",
   "Installed plugins": "已安装插件",
@@ -3334,7 +3334,7 @@ const HOST_ERRORS = [
   [/^This DSH has no speech-to-text service \(voice input is not mounted\)$/, '这个 DSH 没有语音识别服务（语音输入插件未挂载）'],
   [/^The speech provider is registering$/, '语音识别提供方正在注册'],
   [/^This DSH has no credential store\.$/, '这个 DSH 没有凭据存储'],
-  [/^DS Bot cannot tell the DeepSeek key from another server's: [\s\S]*$/, 'DS Bot 无法区分 DeepSeek key 和其它服务器的 key，这些服务保持关闭。'],
+  [/^Anbot cannot tell the DeepSeek key from another server's: [\s\S]*$/, 'Anbot 无法区分 DeepSeek key 和其它服务器的 key，这些服务保持关闭。'],
   // Memory changes the memory panel asked for; the whole message is matched.
   [/^This looks like a key, token, or password[\s\S]*$/, '看起来像密钥、令牌或密码，记忆不会保存这类内容'],
   [/^An entry holds at most (\d+) characters; this one has (\d+)\.[\s\S]*$/, '一条记忆最多 $1 个字符，这条有 $2 个'],
@@ -3427,7 +3427,7 @@ const HOST_ZH = {
   'That wait is no longer open': '这个等待已经结束了',
   'Nothing to send': '没有要发送的内容',
   'This view is no longer open': '这个视图已经关闭了',
-  'This is not a photo DS Bot can send': '这不是 DS Bot 能发送的照片',
+  'This is not a photo Anbot can send': '这不是 Anbot 能发送的照片',
   'A photo did not arrive. Send it again.': '有张照片没传到，请重新发送。',
   'Nothing to delete': '没有要删除的内容',
   'Bot browsers are off on this host': '这台主机关闭了 Bot 浏览器',
@@ -3510,7 +3510,7 @@ const HOST_ZH = {
   'The Bot that learned this skill is gone': '学到这个技能的 Bot 已经不在了',
   'System permissions are not available here': '当前环境不支持系统权限设置',
   'This host keeps no Bot data folder, so it has no avatar library.': '这台主机没有保存 Bot 数据文件夹，因此没有头像库。',
-  'DS Bot is shutting down': 'DS Bot 正在关闭',
+  'Anbot is shutting down': 'Anbot 正在关闭',
   // Computer use
   'Computer use': '电脑操控',
   'Computer': '电脑',
@@ -3913,7 +3913,7 @@ export function installLocale(locale) {
     pushOff(locale.register(NAMESPACE, langId, dict))
   }
 
-  // DS Bot fills locales that other plugins' namespaces lack. Each supplement is tied to
+  // Anbot fills locales that other plugins' namespaces lack. Each supplement is tied to
   // the owner dictionary it was made from, so it leaves when that owner unloads or
   // re-registers. DSH has no lower-priority registration, so an owner's own locale
   // registered while the supplement stands still collides with it.

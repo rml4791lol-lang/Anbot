@@ -172,13 +172,13 @@ test('send goes through sendmessage with the stored context_token, chunked at th
   assert.equal(sends[0].params.msg.to_user_id, 'u1')
   assert.equal(sends[0].params.msg.context_token, 'tok-u1')
   assert.equal(sends[0].params.msg.item_list[0].type, 1)
-  assert.ok(messageId.startsWith('ds-bot-'))
+  assert.ok(messageId.startsWith('anbot-'))
   // Each chunk is its own WeChat message: it keeps its own ids and its own text,
   // so quoting a later chunk must not resolve to the start of the reply.
   assert.equal(parts.length, sends.length, 'one entry per chunk')
   assert.equal(parts.map(part => part.text).join(''), 'x'.repeat(4000))
   assert.equal(new Set(parts.map(part => part.ids[0])).size, sends.length, 'each chunk keeps its own id')
-  for (const part of parts) assert.ok(part.ids[0].startsWith('ds-bot-'))
+  for (const part of parts) assert.ok(part.ids[0].startsWith('anbot-'))
   assert.equal(ids.length, sends.length)
 })
 
@@ -228,8 +228,8 @@ test('send keeps every id the platform names, so a quoted reply can name the mes
   t.after(() => { handle.stop(); fake.close() })
   await until(() => fake.calls.some(call => call.path === '/ilink/bot/getupdates'))
   const sent = await handle.send({ key: 'u1', kind: 'direct' }, { text: 'done' })
-  assert.match(sent.messageId, /^ds-bot-/)
-  assert.match(sent.ids[0], /^ds-bot-/, 'the local client id is the fallback')
+  assert.match(sent.messageId, /^anbot-/)
+  assert.match(sent.ids[0], /^anbot-/, 'the local client id is the fallback')
   assert.deepEqual(sent.ids.slice(1), ['p-0', 'p-1', 'p-2'])
 })
 

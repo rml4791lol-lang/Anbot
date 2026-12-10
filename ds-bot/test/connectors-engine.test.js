@@ -14,7 +14,7 @@ import { promisify } from 'node:util'
 
 const execFileP = promisify(execFile)
 
-process.env.DS_BOT_GITHUB_OAUTH_CLIENT_ID = 'test-gh-client'
+process.env.ANBOT_GITHUB_OAUTH_CLIENT_ID = 'test-gh-client'
 
 const { createRuntime } = await import('../index.js')
 const { fakeContext } = await import('./fake-ctx.js')
@@ -466,7 +466,7 @@ test('connector-set offFor yields deny prefixes; empty client id keeps the token
   await rt.connectorEndpoint('connector-set', { id: 'notion', offFor: ['m1'] })
   assert.deepEqual(rt.connectorOffFor('m1'), ['mcp__notion__'])
   assert.deepEqual(rt.connectorOffFor('other'), [])
-  // No DS_BOT_GITHUB_OAUTH_CLIENT_ID at sign-in → token form only. (Set above,
+  // No ANBOT_GITHUB_OAUTH_CLIENT_ID at sign-in → token form only. (Set above,
   // so here check the empty case through the row error path.)
   await assert.rejects(rt.connectorEndpoint('connector-connect', { id: 'nonexistent' }), /No such connector/)
 })
@@ -787,7 +787,7 @@ test('163 and 126 presets send the IMAP ID identity', () => {
   for (const domain of ['163.com', '126.com']) {
     const options = imapOptions({ address: `${'me'}@${domain}`, imap: { host: `imap.${domain}`, port: 993, secure: true } }, { password: 'x' })
     assert.deepEqual(options.id, IMAP_ID)
-    assert.equal(options.id.vendor, 'DS Bot')
+    assert.equal(options.id.vendor, 'Anbot')
   }
 })
 
@@ -898,15 +898,15 @@ test('OAuth loopback keeps an error listener after binding, including repeated e
 })
 
 test('Google sign-in without an address still reaches the browser flow', async (t) => {
-  const oldId = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-  const oldSecret = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
+  const oldId = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+  const oldSecret = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
   t.after(() => {
-    if (oldId === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = oldId
-    if (oldSecret === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
+    if (oldId === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = oldId
+    if (oldSecret === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
   })
   const home = teamHome()
   const ctx = fakeContext()
@@ -921,15 +921,15 @@ test('Google sign-in without an address still reaches the browser flow', async (
 })
 
 test('Google loopback catches a rejected sign-in callback instead of an unhandled rejection', async (t) => {
-  const oldId = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-  const oldSecret = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
+  const oldId = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+  const oldSecret = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
   t.after(() => {
-    if (oldId === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = oldId
-    if (oldSecret === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
+    if (oldId === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = oldId
+    if (oldSecret === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
   })
   const home = teamHome()
   const ctx = fakeContext()
@@ -948,15 +948,15 @@ test('Google loopback catches a rejected sign-in callback instead of an unhandle
 
 test('Google sign-in retries get a fresh URL and a success clears the pending row', async (t) => {
   const address = 'retry@example.com'
-  const oldId = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-  const oldSecret = process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
-  process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
+  const oldId = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+  const oldSecret = process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = 'google-test'
+  process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = 'google-test-secret'
   t.after(() => {
-    if (oldId === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_ID = oldId
-    if (oldSecret === undefined) delete process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET
-    else process.env.DS_BOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
+    if (oldId === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_ID = oldId
+    if (oldSecret === undefined) delete process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET
+    else process.env.ANBOT_GOOGLE_OAUTH_CLIENT_SECRET = oldSecret
   })
   const home = teamHome()
   const ctx = fakeContext()

@@ -30,7 +30,7 @@ const TEAM = {
 }
 
 function start(seed = TEAM) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-handoff-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-handoff-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
   const ctx = fakeContext()
   const sent = []

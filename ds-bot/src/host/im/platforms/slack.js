@@ -155,9 +155,9 @@ export default {
         }
         if (packet.type === 'disconnect') { next.close(4000); return }
         if (packet.type === 'events_api' && packet.payload?.type === 'event_callback') {
-          void onEvent(packet.payload.event ?? {}).catch(error => env.log?.warn?.('ds-bot im: slack event failed: %s', error?.message ?? error))
+          void onEvent(packet.payload.event ?? {}).catch(error => env.log?.warn?.('anbot im: slack event failed: %s', error?.message ?? error))
         } else if (packet.type === 'interactive') {
-          void onInteractive(packet.payload ?? {}).catch(error => env.log?.warn?.('ds-bot im: slack action failed: %s', error?.message ?? error))
+          void onInteractive(packet.payload ?? {}).catch(error => env.log?.warn?.('anbot im: slack action failed: %s', error?.message ?? error))
         }
       })
       next.addEventListener('close', () => {

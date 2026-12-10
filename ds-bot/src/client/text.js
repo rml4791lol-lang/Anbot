@@ -389,7 +389,7 @@ export function toolArgs(root) {
 }
 
 // A relay context is a Bot-to-Bot request, reply or stop notice injected into the
-// model's history. ds-bot's own package sources (kickoff, room, secret, handoff
+// model's history. anbot's own package sources (kickoff, room, secret, handoff
 // parts) are not events in the chat, nor is a request handed back after its line was
 // already shown: deferred, resumed after a restart, or retried after a tool call
 // written as text.

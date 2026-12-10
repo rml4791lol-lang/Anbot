@@ -21,7 +21,7 @@ const settle = async (check, ms = 4000, label = 'condition not reached') => {
 const textOf = message => (message?.content ?? []).map(block => block.text ?? '').join('\n')
 
 async function createRealLoopRig(t, { prefs = {}, failForkAndCreate = false, holdFirstModel = false, holdFork = false, delayResolveMs = 0, enableFlushPersistence = true } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-fg-loop-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-fg-loop-'))
   const workDir = join(home, 'team')
   mkdirSync(workDir, { recursive: true })
   writeFileSync(join(home, 'state.json'), JSON.stringify({
@@ -196,7 +196,7 @@ async function createRealLoopRig(t, { prefs = {}, failForkAndCreate = false, hol
     sessionTitle: ctx.get('sessionTitle'),
   })
 
-  // Forward real DSH session/event, agent/inbox/inserted, and agent/pre-step to the DS Bot runtime.
+  // Forward real DSH session/event, agent/inbox/inserted, and agent/pre-step to the Anbot runtime.
   root.on('session/event', (session, event) => {
     for (const listener of ctx.listeners.get('session/event') ?? []) {
       if (listener.length >= 2) listener(session, event)

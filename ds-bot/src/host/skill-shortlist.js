@@ -37,7 +37,7 @@ export function readSkillShortlist(value) {
 }
 
 // Fits a checked shortlist into its five slots instead of refusing the whole write.
-// A DS-Bot capability skill keeps its slot ahead of a profile skill; the rest are kept
+// A Anbot capability skill keeps its slot ahead of a profile skill; the rest are kept
 // newest first, because both the picker and a capability attach add at the end of the
 // list. The kept entries stay in the caller's order, and `dropped` names what went so
 // the host can log it.

@@ -12,7 +12,7 @@ const memoryStorage = (entries = {}) => {
   }
 }
 
-test('values saved under the dsh-bot keys move to the ds-bot keys', () => {
+test('values saved under the dsh-bot keys move to the anbot keys', () => {
   const storage = memoryStorage({
     'dsh-bot:unread': '{"a":true}',
     'dsh-bot:reactions': '{"t1":"👍"}',
@@ -24,12 +24,12 @@ test('values saved under the dsh-bot keys move to the ds-bot keys', () => {
   })
   migrateStorage(storage)
   assert.deepEqual(Object.fromEntries(storage.map), {
-    'ds-bot:unread': '{"a":true}',
-    'ds-bot:reactions': '{"t1":"👍"}',
-    'ds-bot:seen': '{"a":1}',
-    'ds-bot:prefs': '{"theme":"paper"}',
-    'ds-bot:browser-width': '600',
-    'ds-bot.browser.v2': '{"a":{"tabs":[{"id":"v1-a","url":"https://example.com/","title":""}],"active":"v1-a"}}',
+    'anbot:unread': '{"a":true}',
+    'anbot:reactions': '{"t1":"👍"}',
+    'anbot:seen': '{"a":1}',
+    'anbot:prefs': '{"theme":"paper"}',
+    'anbot:browser-width': '600',
+    'anbot.browser.v2': '{"a":{"tabs":[{"id":"v1-a","url":"https://example.com/","title":""}],"active":"v1-a"}}',
     'other:key': 'kept',
   })
 })
@@ -43,7 +43,7 @@ test('the dsh-bot-team keys move too, and the newer name wins', () => {
 })
 
 test('a value already under the current key is never overwritten', () => {
-  const storage = memoryStorage({ 'ds-bot:seen': 'current', 'dsh-bot:seen': 'old' })
+  const storage = memoryStorage({ 'anbot:seen': 'current', 'dsh-bot:seen': 'old' })
   migrateStorage(storage)
   assert.equal(storage.getItem(STORAGE.seen), 'current')
   assert.equal(storage.getItem('dsh-bot:seen'), null)
@@ -61,5 +61,5 @@ test('a saved legacy grok theme becomes the mono theme', () => {
   const storage = memoryStorage({ 'dsh-bot:prefs': '{"theme":"grok","accent":"#123456"}' })
   migrateStorage(storage)
   assert.deepEqual(JSON.parse(storage.getItem(STORAGE.prefs)), { theme: 'mono', accent: '#123456' })
-  migrateStorage(memoryStorage({ 'ds-bot:prefs': 'not json' }))
+  migrateStorage(memoryStorage({ 'anbot:prefs': 'not json' }))
 })

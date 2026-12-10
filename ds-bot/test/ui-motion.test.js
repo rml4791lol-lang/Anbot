@@ -95,7 +95,7 @@ const textOf = (node) => {
 }
 
 function startHost() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-ui-motion-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-ui-motion-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1, mainBotIds: ['m1'], revision: 1, bots: {
       m1: { id: 'm1', sessionId: 'm1', name: 'Chief', role: 'Chief of Staff', instructions: '', createdAt: 1 },

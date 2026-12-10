@@ -139,7 +139,7 @@ export default {
         const media = body[body.msgtype]
         if (media?.url !== undefined) {
           const got = await downloadMedium(media, env, FILE_LIMIT, stopping.signal).catch(error => error)
-          if (got?.overLimit === true) env.log?.warn?.('ds-bot im: wecom %s is over the %d byte cap, skipped', body.msgtype, FILE_LIMIT)
+          if (got?.overLimit === true) env.log?.warn?.('anbot im: wecom %s is over the %d byte cap, skipped', body.msgtype, FILE_LIMIT)
           else if (got?.bytes !== undefined) files.push({ name: got.name || `wecom-${body.msgid ?? 'file'}`, data: got.bytes })
         }
       }
@@ -156,7 +156,7 @@ export default {
           }
           if (item?.msgtype !== 'image' || item.image?.url === undefined) continue
           const got = await downloadMedium(item.image, env, IMAGE_LIMIT, stopping.signal).catch(error => error)
-          if (got?.overLimit === true) env.log?.warn?.('ds-bot im: wecom mixed image is over the %d byte cap, skipped', IMAGE_LIMIT)
+          if (got?.overLimit === true) env.log?.warn?.('anbot im: wecom mixed image is over the %d byte cap, skipped', IMAGE_LIMIT)
           else if (got?.bytes !== undefined) images.push({ mediaType: imageTypeOf(got.bytes, got.name), data: got.bytes.toString('base64') })
         }
       }
@@ -246,9 +246,9 @@ export default {
           return
         }
         if (packet.cmd === 'aibot_msg_callback') {
-          void onCallback(packet.headers, packet.body ?? {}).catch(error => env.log?.warn?.('ds-bot im: wecom message failed: %s', error?.message ?? error))
+          void onCallback(packet.headers, packet.body ?? {}).catch(error => env.log?.warn?.('anbot im: wecom message failed: %s', error?.message ?? error))
         } else if (packet.cmd === 'aibot_event_callback') {
-          void onEvent(packet.headers, packet.body ?? {}).catch(error => env.log?.warn?.('ds-bot im: wecom event failed: %s', error?.message ?? error))
+          void onEvent(packet.headers, packet.body ?? {}).catch(error => env.log?.warn?.('anbot im: wecom event failed: %s', error?.message ?? error))
         }
       })
       next.on('close', () => {

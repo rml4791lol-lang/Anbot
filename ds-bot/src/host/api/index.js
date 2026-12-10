@@ -192,7 +192,7 @@ export function install(rt) {
         lastError = error?.code === 'EADDRINUSE'
           ? `Port ${cfg.port} on ${cfg.host} is already in use`
           : (error?.message ?? String(error))
-        rt.warn?.('ds-bot: external API server could not bind %s:%s: %s', cfg.host, cfg.port, lastError)
+        rt.warn?.('anbot: external API server could not bind %s:%s: %s', cfg.host, cfg.port, lastError)
       }
     }).catch(() => {})
     return lifecycle
@@ -275,5 +275,5 @@ export function install(rt) {
       routes.dispose()
       return stopServer()
     }
-  }, 'ds-bot: external API gateway')
+  }, 'anbot: external API gateway')
 }

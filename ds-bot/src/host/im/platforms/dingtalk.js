@@ -110,12 +110,12 @@ export default {
       const response = await env.fetch(url, { signal })
       if (!response.ok) {
         await discardBody(response)
-        env.log?.warn?.('ds-bot im: dingtalk attachment download answered %s', response.status)
+        env.log?.warn?.('anbot im: dingtalk attachment download answered %s', response.status)
         return undefined
       }
       const got = await readCappedBytes(response, limit)
       if (got.overLimit) {
-        env.log?.warn?.('ds-bot im: dingtalk attachment over %d byte cap, skipped', limit)
+        env.log?.warn?.('anbot im: dingtalk attachment over %d byte cap, skipped', limit)
         return undefined
       }
       return got.bytes === undefined || got.bytes.length === 0 ? undefined : { bytes: got.bytes }
@@ -178,7 +178,7 @@ export default {
               else files.push({ name: 'image', data: got.bytes })
             }
           } catch (error) {
-            if (!stopped) env.log?.warn?.('ds-bot im: dingtalk image download failed: %s', error?.message ?? error)
+            if (!stopped) env.log?.warn?.('anbot im: dingtalk image download failed: %s', error?.message ?? error)
           }
         }
         for (const item of fileEntries) {
@@ -188,7 +188,7 @@ export default {
             if (stopped) return
             if (got !== undefined) files.push({ name: item.name, data: got.bytes })
           } catch (error) {
-            if (!stopped) env.log?.warn?.('ds-bot im: dingtalk file download failed: %s', error?.message ?? error)
+            if (!stopped) env.log?.warn?.('anbot im: dingtalk file download failed: %s', error?.message ?? error)
           }
         }
         await handlers.onMessage({
@@ -229,7 +229,7 @@ export default {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
             clientId, clientSecret: String(fields.clientSecret ?? '').trim(),
-            ua: 'ds-bot',
+            ua: 'anbot',
             subscriptions: [{ type: 'CALLBACK', topic: '/v1.0/im/bot/messages/get' }],
           }),
         })
@@ -285,7 +285,7 @@ export default {
           return
         }
         if (packet.type === 'CALLBACK' || packet.type === 'EVENT') {
-          void onCallback(headers, String(packet.data ?? '{}')).catch(error => env.log?.warn?.('ds-bot im: dingtalk message failed: %s', error?.message ?? error))
+          void onCallback(headers, String(packet.data ?? '{}')).catch(error => env.log?.warn?.('anbot im: dingtalk message failed: %s', error?.message ?? error))
         }
       })
       next.addEventListener('open', () => {

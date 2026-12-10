@@ -25,7 +25,7 @@ test('places saved before the free space at the start was kept keep it from this
   const saved = () => JSON.parse(readFileSync(join(paths.userData, 'locations.json'), 'utf8'))
   await waitFor(() => saved().freeAtStart > 0, 'keep the free space of the data\'s drive')
   // Kept from now on: this start shows no place line.
-  assert.ok(startWindows()[0].webContents.sent.every(([channel, snapshot]) => channel !== 'ds-bot:start-state' || snapshot.place === undefined))
+  assert.ok(startWindows()[0].webContents.sent.every(([channel, snapshot]) => channel !== 'anbot:start-state' || snapshot.place === undefined))
 })
 
 test('the first window trades the launch URL for the Host\'s cookie', async () => {

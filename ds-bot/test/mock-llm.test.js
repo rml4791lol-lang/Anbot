@@ -112,7 +112,7 @@ test('a work that says 加载技能 is answered after the receiver loads the ski
   const asked = '[Work #W3 from Chief]\n加载技能 smoke-guide, smoke-check 跑 echo ok\n\n[Acceptance]\n- c1 command: echo ok (exit 0)'
   const first = await call(url, [{ role: 'user', content: asked }], tools)
   assert.equal(first.text, '')
-  // The shell tool refuses a call without a description, as DS Bot's own does.
+  // The shell tool refuses a call without a description, as Anbot's own does.
   assert.deepEqual(first.tools.map(used => [used.name, used.input]), [
     ['skill', { name: 'smoke-guide' }],
     ['skill', { name: 'smoke-check' }],

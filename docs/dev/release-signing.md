@@ -12,7 +12,7 @@
 | macOS（`target: zip`，arm64 / x64） | `target: zip` 出包；有签名证书时用同一张项目自签证书（CN `Anbot macOS Code Signing`，带 codeSigning EKU）签名，没有时退回 ad-hoc。electron-builder 自身不签名（`mac.identity: null`），由 afterPack 钩子 `scripts/sign-mac-app.mjs` 用 `codesign` 签，签完校验 `--strict` 与 DR。不做 Developer ID 签名，不做公证，不需要 Apple Developer 账号。每个 zip 另附 Ed25519 分离签名 `<zip>.sig`（私钥 `ANBOT_UPDATE_KEY`，公钥 `app/keys/update-key.pub` 打进 `resources/update-key.pub`），供应用自更新校验 | 项目自签证书，由 `cd app && MAC_SIGN_P12_PASSWORD='<口令>' node scripts/make-signing-cert.mjs` 生成（key + cert + p12 都在 `app/build/mac-sign/`，仓库 .gitignore 已排除）；DSH 自带的 Computer Use helper 保留它自己的签名 | `MAC_SIGN_P12`（p12 的 base64）、`MAC_SIGN_P12_PASSWORD`；缺任一个则该次构建退回 ad-hoc 并在日志里告警，**正式发布（release 事件）时 job 失败**，dry run 不受影响。另有 `ANBOT_UPDATE_KEY`（正式发布缺了流水线失败） | 按需配置 | Gatekeeper 首次打开拦下，提示「无法验证开发者」，不是「已损坏」；到「系统设置 → 隐私与安全性」点「仍要打开」放行。不要关闭 Gatekeeper | 自更新：启动时和每 4 小时查 GitHub Releases，下载本机架构的 zip 与其 `.sig`，校验签名后提示；选「重启」立刻换包，选「以后」则在下次退出应用时换包，失败回滚。构建里没有公钥、该发布没有 `.sig`、或只剩发布页可查时，退回打开 Releases 下载页手动替换 |
 | Linux（AppImage / deb，x64） | 未签名（源码仍可自行构建：`npm run dist` 会产出 AppImage 与 deb） | 无 | 无 | 不适用 | v0.0.1 不发布 Linux 安装包；包本身没有签名校验，AppImage 下载后需加可执行位再运行，deb 走 apt 安装 | 日后发布 AppImage 时可自更新（读 `latest-linux.yml`）；deb 不自更新，提示后跳 Releases 下载页 |
 | Android（release APK） | 上传密钥签名，v1（JAR）+ v2 + v3 三种签名方案全开 | 上传密钥 keystore（`upload.jks`，alias `upload`），由维护者生成并离线备份；secret `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS` 已配置 | 不适用（secret 已配置） | 同一把上传密钥签出的 APK 才能覆盖安装；换密钥后 Android 拒绝覆盖。Android 14+ 的通知权限 `POST_NOTIFICATIONS` 已在 App 配置中声明 | APK 内检查 Releases，按 `Anbot-<版本>-android.apk` 资产名匹配并校验 `SHA256SUMS.txt` 摘要后下载更新 |
-| iOS | 需要 Apple Developer Program 账号、Team ID 和 App Store Connect API key 才能签名出包 | 当前无 Apple 账号；CI 只构建无签名的模拟器包（`CODE_SIGNING_ALLOWED=NO`），不产出可安装的 `.ipa` | 本地脚本环境变量：`DS_BOT_APPLE_TEAM_ID`、`APPLE_API_KEY`、`APPLE_API_KEY_ID`、`APPLE_API_ISSUER` | 脚本检测到缺项直接退出（退出码 2） | 无对外包。账号、App ID、API key 的准备步骤见 [`docs/plans/2026-11-13-ios-release.md`](../plans/2026-11-13-ios-release.md) | 不适用 |
+| iOS | 需要 Apple Developer Program 账号、Team ID 和 App Store Connect API key 才能签名出包 | 当前无 Apple 账号；CI 只构建无签名的模拟器包（`CODE_SIGNING_ALLOWED=NO`），不产出可安装的 `.ipa` | 本地脚本环境变量：`ANBOT_APPLE_TEAM_ID`、`APPLE_API_KEY`、`APPLE_API_KEY_ID`、`APPLE_API_ISSUER` | 脚本检测到缺项直接退出（退出码 2） | 无对外包。账号、App ID、API key 的准备步骤见 [`docs/plans/2026-11-13-ios-release.md`](../plans/2026-11-13-ios-release.md) | 不适用 |
 
 补充事实：
 
@@ -20,7 +20,7 @@
 - macOS 发 zip 不发 dmg：macOS 26 会把下载来的未签名 dmg 判为损坏且打不开，ad-hoc 签名对 dmg 也没有帮助。
 - macOS 每个版本用同一张项目自签证书签名（有 `MAC_SIGN_P12` 时），指定要求因此跨版本不变，系统权限在升级后保留；只有从 ad-hoc 旧版第一次升级到证书版时需要重授权一次。构建与签名都不改系统信任设置。
 - 没有证书的机器上 `npm run dist` 出的是 ad-hoc 包（`sign-mac-app.mjs` 退回 `-`），指定要求是那一次构建的 cdhash（`codesign -d -r-` 能看到）。把这样的包盖在证书签名的正式版之上，指定要求就从「证书」变回「cdhash」：按指定要求记录的辅助功能、屏幕录制等授权要重新允许一次，之后换回证书版还要再来一次。本机试用可以这样装；交给别人的包应来自带证书的构建。
-- 仓库是公开仓库，匿名即可访问 Releases API；macOS、deb 和 App 内的更新检查在请求失败（网络不可达、接口报错等）时记为「检查失败」，而不是「已是最新」。需要指向其他更新源做无人值守更新时，通过 `ANBOT_UPDATE_URL`（兼容旧名 `DS_BOT_UPDATE_URL`）指向可访问的更新源。
+- 仓库是公开仓库，匿名即可访问 Releases API；macOS、deb 和 App 内的更新检查在请求失败（网络不可达、接口报错等）时记为「检查失败」，而不是「已是最新」。需要指向其他更新源做无人值守更新时，通过 `ANBOT_UPDATE_URL`（兼容旧名 `ANBOT_UPDATE_URL`）指向可访问的更新源。
 - macOS 自更新的密钥对由 `cd app && node scripts/sign-update.mjs keygen` 生成：公钥写进 `app/keys/update-key.pub`（提交进仓库，随包进 `resources/update-key.pub`），私钥写进 `app/build/update-key`（被全局 gitignore 排除，绝不入库）。把私钥 PKCS#8 DER 的 base64 写入仓库 secret `ANBOT_UPDATE_KEY`；发版流水线用 `scripts/release-notes.mjs` 为每个 mac zip 生成 `Anbot-<版本>-mac-<arch>.zip.sig`。`ANBOT_REQUIRE_UPDATE_SIGNATURE=1` 时缺私钥或签名失败会让 downloads job 失败，已发布的 Release 会因此资产不全——发版前先用 `workflow_dispatch` 空跑一遍确认 secret 可用。私钥一旦用于发版就不能更换：更换后已安装的旧版无法校验新包的签名，只能手动替换一次。
 - v0.0.1 随附 Windows 安装包与 Android APK：Windows 用 CI 注入的项目自签 PFX 做 Authenticode 签名；Android 用上传 keystore（alias `upload`）签名。两者证书/密钥都不是商业 CA 背书：Windows 自签证书在其他机器上仍显示未知发布者。
 - v0.0.1 不发布 Linux 安装包：本轮免做 Linux 桌面构建，Release 只附 Mac zip、Android APK 与 `SHA256SUMS.txt`（以及 Windows 安装包）；Linux 目标保持源码构建可用，README 与 Release 说明都不承诺 Linux 安装包。
@@ -153,7 +153,7 @@ keytool -genkeypair -v \
   -validity 10000
 ```
 
-按提示填写口令和证书信息。别名用 `upload`；如果密钥口令与 keystore 口令不同，单独记下——当前 CI 没有传 `DSBOT_ANDROID_KEY_PASSWORD`，默认两者相同，建议保持一致。
+按提示填写口令和证书信息。别名用 `upload`；如果密钥口令与 keystore 口令不同，单独记下——当前 CI 没有传 `ANBOT_ANDROID_KEY_PASSWORD`，默认两者相同，建议保持一致。
 
 ### 3.2 转 base64 并写入 secret
 
@@ -193,17 +193,17 @@ keytool -genkeypair -v \
 cd mobile
 npx expo prebuild --platform android --no-install
 
-export DSBOT_ANDROID_KEYSTORE=/path/to/upload.jks
-export DSBOT_ANDROID_KEYSTORE_PASSWORD='<keystore 口令>'
-export DSBOT_ANDROID_KEY_ALIAS=upload
+export ANBOT_ANDROID_KEYSTORE=/path/to/upload.jks
+export ANBOT_ANDROID_KEYSTORE_PASSWORD='<keystore 口令>'
+export ANBOT_ANDROID_KEY_ALIAS=upload
 # 仅当密钥口令与 keystore 口令不同时再设：
-# export DSBOT_ANDROID_KEY_PASSWORD='<密钥口令>'
+# export ANBOT_ANDROID_KEY_PASSWORD='<密钥口令>'
 
 (cd android && ./gradlew assembleRelease --no-daemon --build-cache --console=plain \
   -PreactNativeArchitectures=arm64-v8a,armeabi-v7a)
 ```
 
-产物在 `android/app/build/outputs/apk/release/app-release.apk`。环境变量名与 `mobile/plugins/android-release-signing.js` 的注释一致：`DSBOT_ANDROID_KEYSTORE`、`DSBOT_ANDROID_KEYSTORE_PASSWORD`、`DSBOT_ANDROID_KEY_ALIAS`、`DSBOT_ANDROID_KEY_PASSWORD`（可选）。
+产物在 `android/app/build/outputs/apk/release/app-release.apk`。环境变量名与 `mobile/plugins/android-release-signing.js` 的注释一致：`ANBOT_ANDROID_KEYSTORE`、`ANBOT_ANDROID_KEYSTORE_PASSWORD`、`ANBOT_ANDROID_KEY_ALIAS`、`ANBOT_ANDROID_KEY_PASSWORD`（可选）。
 
 ## 4. 验证签名
 

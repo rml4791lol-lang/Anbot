@@ -50,7 +50,7 @@ function mount(component) {
 }
 
 // One page load: a fresh copy of the client modules, under the app bridge it was given.
-function page(dsBotApp, documentStub = {}, globals = {}) {
+function page(anbotApp, documentStub = {}, globals = {}) {
   const module = { exports: {} }
   runInNewContext(outputFiles[0].text, {
     module, exports: module.exports,
@@ -58,7 +58,7 @@ function page(dsBotApp, documentStub = {}, globals = {}) {
     window: { innerWidth: 1280, addEventListener() {}, removeEventListener() {} },
     document: { addEventListener() {}, removeEventListener() {}, querySelector: () => null, documentElement: { setAttribute() {}, removeAttribute() {} }, ...documentStub },
     setTimeout: () => 0, clearTimeout() {},
-    ...(dsBotApp === undefined ? {} : { dsBotApp }),
+    ...(anbotApp === undefined ? {} : { anbotApp }),
     ...globals,
   })
   return module.exports

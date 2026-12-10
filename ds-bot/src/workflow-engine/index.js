@@ -1,7 +1,7 @@
 // Anbot's Workflow engine: a port of DSH's base engine behind the same `workflowEngine`
 // seam, with the seven capability switches as plugin config. The port stays at parity with
 // @deepseek-ai/dsh-workflow-ptc; a capability adds behavior only where its switch is on and
-// ds-bot's services are there to receive it (#68, #69, #74).
+// anbot's services are there to receive it (#68, #69, #74).
 // Ported from @deepseek-ai/dsh-workflow-ptc 0.2.2-rc.5 (MIT); see NOTICE.
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -19,9 +19,9 @@ export const ENGINE_NAME = 'ds-bot/workflow-engine'
 // their behavior (#68, #69); `budget` does (#74); `world` and `report` only have their place.
 export const ENGINE_SWITCHES = Object.freeze(['journal', 'resume', 'escalate', 'holes', 'world', 'report', 'budget'])
 export const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version
-// The service ds-bot provides for the `budget` capability: the budget a start runs under,
+// The service anbot provides for the `budget` capability: the budget a start runs under,
 // and the handle the engine hands back for continuing a run that stopped at its ceiling.
-export const BUDGET_SERVICE = 'dsBotWorkflowBudget'
+export const BUDGET_SERVICE = 'anbotWorkflowBudget'
 // The event a run emits when it reaches its ceiling and starts no new subagent.
 export const BUDGET_EVENT = 'anbot-workflow/budget'
 
@@ -109,11 +109,11 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
     if (ctx.ptcRuntime.language !== 'typescript') throw new Error('workflow-engine requires the Node TypeScript PTC runtime')
     this.config = normalizeConfig(config)
     // #69: the runs that are going, and the child Sessions that belong to them, so a
-    // subagent's `escalate` call finds its run and ds-bot can answer and fill. Process
+    // subagent's `escalate` call finds its run and anbot can answer and fill. Process
     // memory only: a run follows the Session that started it.
     this.live = new Map()
     this.childRuns = new Map()
-    // Handed to ds-bot through its registry; `answer` is false for a question that is no
+    // Handed to anbot through its registry; `answer` is false for a question that is no
     // longer open, and `fillHole` throws for anything that is not a hole waiting to be filled.
     this.control = {
       answer: (runId, questionId, answer) => {
@@ -128,8 +128,8 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
       },
       live: runId => this.live.has(runId),
     }
-    // The runs live in this engine, by id, so ds-bot can answer a run that stopped at its
-    // budget. `budgets` is ds-bot's service for that capability, when ds-bot is there.
+    // The runs live in this engine, by id, so anbot can answer a run that stopped at its
+    // budget. `budgets` is anbot's service for that capability, when anbot is there.
     this.runs = new Map()
     this.budgets = undefined
     if (this.config.capabilities.budget) this.attachBudget(ctx)
@@ -148,10 +148,10 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
     return undefined
   }
 
-  // The run a Session was set to continue. ds-bot registers it before it makes the call, and
+  // The run a Session was set to continue. anbot registers it before it makes the call, and
   // the registration is handed over once, to the next start in that Session.
   continuationOf(request) {
-    const service = this.ctx.get?.('dsBotWorkflowJournal')
+    const service = this.ctx.get?.('anbotWorkflowJournal')
     const sessionId = request.parent?.session?.id
     if (this.config.capabilities.resume !== true || typeof sessionId !== 'string' || typeof service?.takeResume !== 'function') return undefined
     const registration = service.takeResume(sessionId)
@@ -162,8 +162,8 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
     return registration
   }
 
-  // ds-bot hands a start its budget and takes back the handle for continuing a stopped run.
-  // A profile without ds-bot keeps the engine at parity and registers nothing.
+  // anbot hands a start its budget and takes back the handle for continuing a stopped run.
+  // A profile without anbot keeps the engine at parity and registers nothing.
   attachBudget(ctx) {
     if (typeof ctx.inject !== 'function') return
     ctx.inject([BUDGET_SERVICE], (sub) => {
@@ -213,9 +213,9 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
       // The call sites the user confirmed with the script; only they may wait for a fill.
       ...this.config.capabilities.holes ? { holes: literalHoles(request.script) } : {},
     }
-    // The journal lives with ds-bot's data, behind a service ds-bot provides: a profile
-    // without ds-bot keeps the engine at parity and records nothing.
-    const journal = this.config.capabilities.journal ? this.ctx.get?.('dsBotWorkflowJournal') : undefined
+    // The journal lives with anbot's data, behind a service anbot provides: a profile
+    // without anbot keeps the engine at parity and records nothing.
+    const journal = this.config.capabilities.journal ? this.ctx.get?.('anbotWorkflowJournal') : undefined
     const dir = typeof journal?.dir === 'string' && journal.dir !== '' ? journal.dir : undefined
     const registration = dir === undefined ? undefined : this.continuationOf(request)
     const scriptHash = sha256(request.script)
@@ -237,7 +237,7 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
     // Captured service handles keep a holder-owned run usable after engine unload.
     const runCtx = this.ctx
     const subagents = runCtx.subagents
-    // The start's budget comes from ds-bot, keyed by the Session that starts the run and the
+    // The start's budget comes from the anbot plugin, keyed by the Session that starts the run and the
     // script: DSH's start request has no field for it.
     const budget = this.config.capabilities.budget
       ? this.budgets?.forStart(request.parent?.session?.id ?? request.parent?.id, request.script)
@@ -299,18 +299,18 @@ export class AnbotWorkflowEngine extends WorkflowEngine {
 }
 
 /**
- * Register this engine's name, version and actual switches with ds-bot when its service
+ * Register this engine's name, version and actual switches with anbot when its service
  * is present, with the control of its live runs when a capability needs one. A profile
- * without ds-bot keeps the engine at parity and registers nothing.
+ * without anbot keeps the engine at parity and registers nothing.
  * @param {import('@deepseek-ai/cordis').Context} ctx
  * @param {AnbotWorkflowEngine} engine
  */
-function registerWithDsBot(ctx, engine) {
+function registerWithAnbot(ctx, engine) {
   if (typeof ctx.inject !== 'function') return
   const { capabilities } = engine.config
   const info = { name: ENGINE_NAME, version: VERSION, capabilities, ...(capabilities.escalate || capabilities.holes ? { control: engine.control } : {}) }
-  ctx.inject(['dsBotWorkflowEngine'], (sub) => {
-    const stop = sub.dsBotWorkflowEngine.register(info)
+  ctx.inject(['anbotWorkflowEngine'], (sub) => {
+    const stop = sub.anbotWorkflowEngine.register(info)
     sub.effect(() => () => { stop?.() }, 'workflow-engine registration')
   })
 }
@@ -347,7 +347,7 @@ export const inject = ['subagents', 'ptcRuntime', 'sandboxPolicy', 'workingDirec
 
 export function apply(ctx, config = {}) {
   const engine = new AnbotWorkflowEngine(ctx, config)
-  registerWithDsBot(ctx, engine)
+  registerWithAnbot(ctx, engine)
   if (engine.config.capabilities.escalate && typeof ctx.inject === 'function') {
     ctx.inject(['tools'], (sub) => { sub.tools.register(escalateToolFor(engine)) })
   }

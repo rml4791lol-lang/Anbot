@@ -120,7 +120,7 @@ test('parameters fill from defaults and name the missing or wrongly typed item',
 })
 
 test('a saved run writes params, never args, and the old args stay defaults', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-wf-params-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-wf-params-'))
   t.after(() => removeHome(dir))
   await saveDefinition(dir, {
     name: 'Param run', description: 'One run', script: 'return args.n', args: { n: 3, tags: ['x'] },
@@ -140,7 +140,7 @@ test('a saved run writes params, never args, and the old args stay defaults', as
 })
 
 test('the three scopes list with source and hash, and product wins a name', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-scopes-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-scopes-'))
   const productDir = join(home, 'package-workflows')
   const teamDir = join(home, 'team')
   t.after(() => removeHome(home))
@@ -178,7 +178,7 @@ test('the three scopes list with source and hash, and product wins a name', asyn
 })
 
 test('a mounted workflow is confirmed before it starts, and the run keeps its definition and input', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-run-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-run-'))
   const teamDir = join(home, 'team')
   t.after(() => removeHome(home))
   const file = writeWorkflow(join(teamDir, '.anbot', 'workflows'), 'survey', {
@@ -229,7 +229,7 @@ test('a mounted workflow is confirmed before it starts, and the run keeps its de
 })
 
 test('a project file that changed after mounting is refused until it is mounted again', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-change-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-change-'))
   const teamDir = join(home, 'team')
   t.after(() => removeHome(home))
   const file = writeWorkflow(join(teamDir, '.anbot', 'workflows'), 'daily', { name: 'Daily', description: 'One pass' }, 'return 1')
@@ -255,7 +255,7 @@ test('a project file that changed after mounting is refused until it is mounted 
 })
 
 test('a product recipe stays mounted after it changes, and the card shows its new hash', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-product-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-product-'))
   const productDir = join(home, 'package-workflows')
   t.after(() => removeHome(home))
   const file = writeWorkflow(join(productDir, 'review'), 'recipe', { name: 'Recipe', description: 'Old text' }, 'return 1')
@@ -280,7 +280,7 @@ test('a product recipe stays mounted after it changes, and the card shows its ne
 })
 
 test('product recipes follow the Bot\'s professional preset, and without one they do not list or mount', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-presets-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-presets-'))
   const productDir = join(home, 'package-workflows')
   t.after(() => removeHome(home))
   const debug = writeWorkflow(join(productDir, 'development-debug'), 'shared', { name: 'Shared', description: 'Debug recipe' }, 'return 1')
@@ -313,7 +313,7 @@ test('product recipes follow the Bot\'s professional preset, and without one the
 })
 
 test('the bot-workflows segment names always mounts, counts catalog ones, and stays out of groups', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-prompt-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-prompt-'))
   const teamDir = join(home, 'team')
   t.after(() => removeHome(home))
   const one = writeWorkflow(join(teamDir, '.anbot', 'workflows'), 'one', { name: 'One', description: 'The first', whenToUse: 'First work', params: { n: { type: 'number', default: 1 } } }, 'return 1')
@@ -341,7 +341,7 @@ test('the bot-workflows segment names always mounts, counts catalog ones, and st
 })
 
 test('the workflow_list tool names source, hash and parameters of mounted workflows', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-list-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-list-'))
   const teamDir = join(home, 'team')
   t.after(() => removeHome(home))
   const file = writeWorkflow(join(teamDir, '.anbot', 'workflows'), 'one', { name: 'One', description: 'The first', params: { topics: { type: 'array', required: true } } }, 'return 1')
@@ -355,7 +355,7 @@ test('the workflow_list tool names source, hash and parameters of mounted workfl
 })
 
 test('a rerun keeps the input that run used, not the definition it came from', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-again-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-again-'))
   t.after(() => removeHome(home))
   const dir = join(home, 'workflows')
   mkdirSync(dir, { recursive: true })
@@ -378,7 +378,7 @@ test('a rerun keeps the input that run used, not the definition it came from', a
 })
 
 test('a run by name carries its definition\'s budget, and a rerun reads the definition again', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-budget-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-budget-'))
   const teamDir = join(home, 'team')
   t.after(() => removeHome(home))
   const file = writeWorkflow(join(teamDir, '.anbot', 'workflows'), 'survey', { name: 'Survey', description: 'Read two notes', budget: 50_000 }, 'return 1')

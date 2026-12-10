@@ -702,9 +702,9 @@
       "homepage": "https://playwright.dev"
     },
     {
-      "id": "ds-bot",
+      "id": "anbot",
       "kind": "plugin",
-      "name": "DS Bot",
+      "name": "Anbot",
       "summary": "一队长期在线的 Bot：主 Bot、群聊、互相消息。",
       "version": "0.0.4",
       "requires": "DSH 0.2.x",
@@ -722,7 +722,7 @@
         "子进程"
       ],
       "install": "内置插件，Anbot 默认启用",
-      "source": "ds-bot",
+      "source": "anbot",
       "homepage": "https://github.com/rml4791lol-lang/Anbot"
     },
     {

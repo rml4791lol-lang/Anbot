@@ -1,7 +1,7 @@
 // Tests import web-search.js outside a dsh profile, so its @deepseek-ai peers resolve from a
 // DeepSeek Harness, as a profile would supply them: DSH_HARNESS, else the packages that
 // `npm run harness` installs in dev/harness, else the nearest deepseek-harness/ checkout in a
-// folder above ds-bot, else the same search from ds-bot's place in the main worktree (a git
+// folder above ds-bot, else the same search from anbot's place in the main worktree (a git
 // worktree has no checkout of its own).
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -19,7 +19,7 @@ process.env.ANBOT_TELEMETRY_URL ??= 'http://127.0.0.1:9'
 const plugin = resolve(import.meta.dirname, '..')
 const installed = join(plugin, 'dev', 'harness')
 // The DSH version the tests are written against, as `npm run harness` pins it. A checkout
-// found in a folder above ds-bot is only used at that version: an older join left there
+// found in a folder above anbot is only used at that version: an older join left there
 // used to satisfy the imports, so the suite passed against a DSH the plugin does not
 // support. An explicit DSH_HARNESS stays the caller's choice, unversioned.
 const pinned = (() => {

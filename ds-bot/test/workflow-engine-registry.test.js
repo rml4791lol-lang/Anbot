@@ -22,7 +22,7 @@ test('the service view reports the newest live registration and drops unmounted 
   const ctx = { provide: (name, value) => { provided.set(name, value); return () => {} } }
   const rt = { ctx }
   install(rt)
-  const service = provided.get('dsBotWorkflowEngine')
+  const service = provided.get('anbotWorkflowEngine')
   assert.ok(service)
   assert.deepEqual(rt.workflowEngineView(), { engine: null, instances: 0 })
   const first = service.register({ name: 'ds-bot/workflow-engine', version: '0.0.5', capabilities: {} })
@@ -56,7 +56,7 @@ test('the control of the live runs reaches the host, and only the host: the view
   const ctx = { provide: (name, value) => { provided.set(name, value); return () => {} } }
   const rt = { ctx }
   install(rt)
-  const service = provided.get('dsBotWorkflowEngine')
+  const service = provided.get('anbotWorkflowEngine')
   assert.equal(rt.workflowEngineControl(), undefined)
   const stop = service.register({ name: 'e', version: '1', capabilities: {}, control })
   for (const method of ['answer', 'fillHole', 'live']) assert.equal(rt.workflowEngineControl()?.[method], control[method])

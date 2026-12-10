@@ -1,4 +1,4 @@
-// Tests for the ds-bot Office skill provider (src/host/office-skills.js).
+// Tests for the anbot Office skill provider (src/host/office-skills.js).
 import { existsSync } from 'node:fs'
 import { sep } from 'node:path'
 import { describe, test } from 'node:test'
@@ -11,7 +11,7 @@ describe('office skill provider', () => {
     const list = await provider.list()
     assert.deepEqual(list.map(s => s.name), ['office', 'office-tools'])
     for (const skill of list) {
-      assert.equal(skill.provider, 'ds-bot-office')
+      assert.equal(skill.provider, 'anbot-office')
       assert.equal(skill.source, 'bundled')
       assert.deepEqual(skill.invocation, { modelInvocable: true, userInvocable: true })
       assert.equal(skill.resourceBase.kind, 'directory')
@@ -31,7 +31,7 @@ describe('office skill provider', () => {
     const providers = [officeProvider(), fakeDsh]
     const all = (await Promise.all(providers.map(p => p.list()))).flat()
     const offices = all.filter(s => s.name === 'office').sort((a, b) => a.rank - b.rank)
-    assert.equal(offices[0].provider, 'ds-bot-office')
+    assert.equal(offices[0].provider, 'anbot-office')
   })
 
   test('office-tools content carries the runtime block', async () => {
@@ -72,12 +72,12 @@ describe('office skill provider', () => {
 })
 
 describe('office node selection', () => {
-  test('uses DS_BOT_OFFICE_NODE when the file exists', () => {
-    const { node } = officeNode({ DS_BOT_OFFICE_NODE: process.execPath })
+  test('uses ANBOT_OFFICE_NODE when the file exists', () => {
+    const { node } = officeNode({ ANBOT_OFFICE_NODE: process.execPath })
     assert.equal(node, process.execPath)
   })
-  test('ignores DS_BOT_OFFICE_NODE that does not exist', () => {
-    const { node } = officeNode({ DS_BOT_OFFICE_NODE: '/no/such/node-here' })
+  test('ignores ANBOT_OFFICE_NODE that does not exist', () => {
+    const { node } = officeNode({ ANBOT_OFFICE_NODE: '/no/such/node-here' })
     // In the test harness the host is plain Node, so execPath applies.
     assert.equal(node, process.execPath)
   })
@@ -89,11 +89,11 @@ describe('office node selection', () => {
 
 describe('cli path mapping', () => {
   test('maps app.asar to app.asar.unpacked', () => {
-    const inAsar = `D:${sep}app${sep}resources${sep}app.asar${sep}node_modules${sep}ds-bot${sep}office.js`
-    assert.equal(cliPath(inAsar), `D:${sep}app${sep}resources${sep}app.asar.unpacked${sep}node_modules${sep}ds-bot${sep}office.js`)
+    const inAsar = `D:${sep}app${sep}resources${sep}app.asar${sep}node_modules${sep}anbot${sep}office.js`
+    assert.equal(cliPath(inAsar), `D:${sep}app${sep}resources${sep}app.asar.unpacked${sep}node_modules${sep}anbot${sep}office.js`)
   })
   test('leaves unpackaged paths alone', () => {
-    const plain = `D:${sep}repo${sep}ds-bot${sep}office.js`
+    const plain = `D:${sep}repo${sep}anbot${sep}office.js`
     assert.equal(cliPath(plain), plain)
   })
 })
