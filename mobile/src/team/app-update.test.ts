@@ -185,7 +185,7 @@ test('checkAndroidUpdate falls back to releases/latest on API rate limit and sup
   // Custom mirror manifest works even when GitHub is completely unreachable.
   const mirrorOnlyFetch: typeof globalThis.fetch = async (url) => {
     const target = String(url)
-    if (target === 'https://cn.mirror.test/ds-bot/latest-android.json') {
+    if (target === 'https://cn.mirror.test/anbot/latest-android.json') {
       return new Response(JSON.stringify({
         version: '0.3.15',
         sha256: VALID_SHA,
@@ -202,7 +202,7 @@ test('checkAndroidUpdate falls back to releases/latest on API rate limit and sup
   })
   assert.equal(fromMirror.status, 'available')
   assert.equal(fromMirror.release.version, '0.3.15')
-  assert.equal(fromMirror.release.downloadUrls[0], 'https://cn.mirror.test/ds-bot/Anbot-0.3.15-android.apk')
+  assert.equal(fromMirror.release.downloadUrls[0], 'https://cn.mirror.test/anbot/Anbot-0.3.15-android.apk')
 })
 
 test('checkAndroidUpdate rejects insecure HTTP redirects during metadata fetch', async () => {
