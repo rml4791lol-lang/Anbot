@@ -44,7 +44,9 @@ if (!existsSync(executable)) {
     join('primary-runtime', 'dependencies', 'node', 'bin', windows ? 'node.exe' : 'node'),
     join('office-skills', 'office', 'SKILL.md'),
     join(unpacked, 'node_modules', '@deepseek-ai', 'libreoffice-kit', 'lib', 'cli.js'),
-    join(unpacked, 'node_modules', 'ds-bot', 'office.js'),
+    // The Bot team, and the dependencies it runs on, as plain files beside the asar.
+    join('ds-bot-seed', 'node_modules', 'ds-bot', 'office.js'),
+    join('ds-bot-seed', 'node_modules', 'playwright-core', 'package.json'),
   ]
   const missing = required.filter((entry) => !existsSync(join(resources, entry)))
   // macOS carries the signed "DSH Computer Use" helper outside the asar, in a
@@ -145,6 +147,9 @@ function runInHost(app, what, script, timeout) {
     const { createRequire } = require('node:module')
     ${linux ? "assert.equal(process.versions.electron, undefined, 'the Linux Host must not run in Electron')" : ''}
     const appRequire = createRequire(${JSON.stringify(join(resources, linux ? 'app' : 'app.asar', 'package.json'))})
+    // The Bot team runs from the app's data directory, so its own dependencies ship with the seed
+    // beside the asar rather than inside it.
+    const seedRequire = createRequire(${JSON.stringify(join(resources, 'ds-bot-seed', 'node_modules', 'ds-bot', 'package.json'))})
   `
   const result = spawnSync(linux ? hostExecutable(resources) : app, ['-e', prelude + script], {
     cwd: work, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', NODE_PATH: '' },
@@ -243,7 +248,7 @@ function checkOffice(app) {
 // every browser tool failed before it did anything.
 function checkPlaywright(app) {
   runInHost(app, 'Playwright', `
-    const { chromium } = createRequire(appRequire.resolve('ds-bot/package.json'))('playwright-core')
+    const { chromium } = seedRequire('playwright-core')
     assert.equal(typeof chromium.connectOverCDP, 'function')
     console.log('check-packed: the browser plugins find Playwright')
   `, 30_000)

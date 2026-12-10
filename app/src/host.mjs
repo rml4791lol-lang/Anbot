@@ -4,17 +4,32 @@
 // of Session ids, it boots the first-run check's profile instead and reports which of them it cannot read.
 // Follows DeepSeek Harness apps/desktop-host/src/index.ts (MIT); see NOTICE.
 import { readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { inspect } from 'node:util'
 import { loadLayeredEnv, reportSkippedBundles } from '@deepseek-ai/dsh-app-boot'
 import { runProfile } from '@deepseek-ai/dsh/profile-boot'
 import { writeAppPatch } from './app-patch.mjs'
 import { CHECK_PROFILE, INSTALL_ANCHOR, loadAppProfile, loadCheckProfile, PROFILE } from './profile.mjs'
+import { pluginSeedDir, resolvePluginSource } from './plugin-source.mjs'
 import { reconcileGoal } from './goal-patch.mjs'
 import { reconcileOfficeRuntime } from './office-patch.mjs'
 import { reconcileSearchSelector } from './search-patch.mjs'
 import { unreadableSessions } from './session-check.mjs'
 
 const MAX_FATAL_DIAGNOSTIC_CHARS = 64 * 1024
+
+// The Bot team runs from the app's data directory; the copy that shipped beside the asar is the
+// seed an unusable one is laid down from. Resolving it before the profile loads is what turns a
+// broken copy into a readable failure instead of a team that quietly does not appear.
+function botTeam() {
+  const dataDir = process.env.DSH_HOME?.trim()
+  return resolvePluginSource({
+    dataDir: dataDir === undefined || dataDir === '' ? join(homedir(), '.anbot') : dataDir,
+    seedRoot: pluginSeedDir({ resourcesPath: process.resourcesPath, here: dirname(fileURLToPath(import.meta.url)) }),
+  })
+}
 
 const send = (message) => new Promise((resolve, reject) => {
   if (!process.connected || process.send === undefined) { resolve(); return }
@@ -24,7 +39,7 @@ const send = (message) => new Promise((resolve, reject) => {
 async function main() {
   const pnpm = process.argv[2]
   const check = process.env.DS_BOT_CHECK || undefined
-  const profile = check === undefined ? loadAppProfile() : loadCheckProfile()
+  const profile = check === undefined ? loadAppProfile({ pluginSource: botTeam() }) : loadCheckProfile()
   reportSkippedBundles('dsh', profile)
   // The Office payload is the app's own, for the team profile; the first-run check reads
   // chats without it.
