@@ -336,7 +336,7 @@ export function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides
       h('span', { ref: ind, className: 'bt-ptab-ind', 'aria-hidden': true })),
     // The `···` and Close stay outside the scrolling tabs, so a narrow panel keeps both.
     items.length > 0 ? h(PanelMenu, { items, className: 'bt-ptab-new', 'aria-label': t('More') }) : null,
-    h('button', { type: 'button', className: 'bt-icon-btn bt-ptab-close', 'aria-label': t('Close panel'), title: t('Close panel'), onClick: () => actions.closePanel() }, h(CloseIcon)))
+    h('button', { type: 'button', className: 'bt-icon-btn bt-ptab-close', 'aria-label': t('Close panel'), title: t('Close panel. The browser keeps running.'), onClick: () => actions.closePanel() }, h(CloseIcon)))
 }
 
 const OVERLAY_SELECTOR = '[role="dialog"],[role="menu"],[role="listbox"]'
@@ -593,7 +593,7 @@ export function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPa
         ? h('button', { type: 'button', onClick: () => void actions.browserGiveBack(bot.id) }, t('Give back'))
         : h('span', { className: 'bt-browser-takeover-actions' },
             h('button', { type: 'button', onClick: () => void actions.browserTakeover(bot.id) }, t('Take over')),
-            h('button', { type: 'button', onClick: () => void actions.browserStop(bot.id) }, t('Stop')))) : null,
+            h('button', { type: 'button', onClick: () => void actions.browserStop(bot.id) }, t("Stop the Bot’s control")))) : null,
     h('div', { className: 'bt-browser-bar' },
       h('button', { type: 'button', className: 'bt-icon-btn', 'aria-label': t('Back'), title: t('Back'), disabled: !page.canGoBack, onClick: () => actions.browserCommand(tabId, 'back') }, h(BackIcon)),
       h('button', { type: 'button', className: 'bt-icon-btn', 'aria-label': t('Forward'), title: t('Forward'), disabled: !page.canGoForward, onClick: () => actions.browserCommand(tabId, 'forward') }, h(ForwardIcon)),
@@ -630,6 +630,10 @@ export function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPa
         'aria-expanded': flow === 'menu', disabled: busy,
         onClick: () => { if (flow === 'menu') setFlowTracked(null); else openImport() },
       }, h(ImportIcon)) : null,
+      h('button', {
+        type: 'button', className: 'bt-icon-btn', 'aria-label': t('Close browser'), title: t('Close browser'),
+        onClick: () => { void actions.browserCloseAll?.(bot.id) },
+      }, h(CloseIcon)),
       page.loading ? h('span', { className: 'bt-browser-progress', 'aria-hidden': true }) : null),
     h('div', { ref: frame, className: 'bt-browser-frame', 'data-guest': showGuest || undefined },
       flow === 'menu' ? h(ImportMenu, {
@@ -663,9 +667,10 @@ export function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPa
         : null,
       flow === null && page.error
         ? h('div', { className: 'bt-browser-empty' },
-            h('div', { className: 'bt-browser-empty-title' }, t('This page didn’t load')),
+            h('div', { className: 'bt-browser-empty-title' }, page.refused ? t('This address was refused') : t('This page didn’t load')),
             h('div', { className: 'bt-browser-empty-text' }, t(page.error)),
-            page.url ? h('button', { type: 'button', className: 'bt-browser-retry', onClick: () => { void actions.browserNavigate(tabId, page.url) } }, t('Try again')) : null)
+            // A refused address stays refused, and a page that is not an address cannot be asked for again.
+            !page.refused && /^https?:/i.test(page.url) ? h('button', { type: 'button', className: 'bt-browser-retry', onClick: () => { void actions.browserNavigate(tabId, page.url) } }, t('Try again')) : null)
         : flow === null && !page.url
           ? h('div', { className: 'bt-browser-empty' },
               h(BotMark, { bot, size: 48, state: 'idle', live: true }),

@@ -170,6 +170,7 @@ async function mount(world) {
     async set(patch) { Object.assign(world.state, patch); await draw() },
     click: node => act(async () => { node.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) }),
     flush: () => act(async () => { await new Promise(resolve => setTimeout(resolve, 40)) }),
+    wait: ms => act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) }),
     async unmount() {
       if (!opened.delete(view)) return
       await act(async () => { root.unmount(); container.remove() })
@@ -191,10 +192,16 @@ async function openBar(events) {
   const it = world()
   it.source.emit(events)
   const view = await mount(it)
-  // The line opens before the first event is read, so wait for the turn itself.
+  // The bar is drawn before the first event is read, so wait for the turn itself.
   assert.ok(await view.waitFor(() => bar()?.dataset.turn === '9'), 'the bar opens on the turn')
   assert.equal(bar().dataset.state, 'running')
   return { ...it, view }
+}
+
+// The bar is one line until the person opens it: a click on the line opens the card of steps.
+async function openCard(view) {
+  await view.click(bar().querySelector('.bt-status-bar'))
+  assert.ok(await view.waitFor(() => fold() === '0'), 'the card opens')
 }
 
 // ----------
@@ -254,11 +261,16 @@ test('a turn without a process row puts the seat before the running status; a li
 })
 
 // ----------
-test('while a turn runs the bar is open above the reply, one row a step, each saying its real action', async () => {
+test('while a turn runs the bar is one line above the reply, and its card has one row a step, each saying its real action', async () => {
   const { view } = await openBar(underway())
   const root = bar()
-  assert.deepEqual([root.dataset.state, root.dataset.fold, root.dataset.turn, root.dataset.partial], ['running', '0', '9', '0'])
+  assert.deepEqual([root.dataset.state, root.dataset.fold, root.dataset.turn, root.dataset.partial], ['running', '1', '9', '0'])
   assert.ok(inSeat(), 'the bar sits between the process row and the step rows')
+  // One line by default: the step it is on, in its own words, and none of the steps.
+  assert.ok(SAY.run.some(key => key.replace('{target}', TEST) === nowText()), nowText())
+  assert.equal(root.querySelector('.bt-status-bar').getAttribute('role'), 'button')
+  assert.equal(root.querySelector('.bt-status-body').hasAttribute('inert'), true)
+  await openCard(view)
   assert.equal(textOf(root.querySelector('.bt-status-title')), 'Kai is working')
   assert.equal(textOf(root.querySelector('.bt-status-count')), '2 steps')
 
@@ -285,8 +297,44 @@ test('the open list names each kind of step in the interface language', async ()
   const off = installLocale(localeOf('zh'))
   try {
     const { view } = await openBar([...underway(), ev('step/start', { turn: 9, step: 3 }, 1500), ...call('c9', 'delegate_work', { to: 'b2' }, 1510, 9, 3)])
+    await openCard(view)
     assert.deepEqual(rows().map(row => textOf(row.querySelector('.bt-status-cat'))), ['思考', '读取', '运行命令', '进行中'])
     assert.match(rows()[1].dataset.say, /^读取 · notes\.md/)
+    await view.unmount()
+  } finally {
+    off()
+  }
+})
+
+test('a turn that ends on a question says it waits for the person, in the interface language, without the tool’s own words', async () => {
+  const off = installLocale(localeOf('zh'))
+  try {
+    const asked = () => [
+      ...call('c9', 'ask_user', { question: '下一步怎么走？', options: [{ label: '现在告诉我目标' }, { label: '先搁着' }] }, 1100),
+      ...result('c9', 'The card is on screen; the user\'s answer arrives as their next message.', 1120),
+      ev('step/end', { turn: 9, step: 1 }, 1125),
+    ]
+    const { view, source, state } = await openBar([...started(), ...asked().slice(0, 2)])
+    // While the card call is on its way the line already says what it waits for, and the row
+    // behind it says what was asked, in full.
+    assert.ok(await view.waitFor(() => rows().some(row => row.dataset.action === 'ask')), 'the question has its own row')
+    assert.equal(nowText(), '等你回答')
+    const going = rows().at(-1)
+    assert.deepEqual([going.dataset.action, textOf(going.querySelector('.bt-status-cat')), going.querySelector('.bt-status-detail').dataset.detail, textOf(going.querySelector('.bt-status-res'))], ['ask', '提问', '下一步怎么走？', '等你回答'])
+
+    source.emit([...asked().slice(2), ev('turn/end', { turn: 9, reason: { kind: 'completed' } }, 1200)])
+    state.running = false
+    await view.draw()
+    assert.ok(await view.waitFor(() => bar()?.dataset.state === 'done' && fold() === '1'), 'it is one line')
+    assert.equal(textOf(bar().querySelector('.bt-status-title')), '这一轮停下来等你决定。')
+    assert.equal(nowText(), '等你回答')
+    // The person opens it to read the question.
+    await openCard(view)
+    const row = rows().at(-1)
+    assert.equal(row.dataset.say, '提问 · 下一步怎么走？ · 等你回答')
+    assert.equal(row.querySelector('.bt-status-res').dataset.warn, 'true')
+    assert.equal(bar().dataset.ask, '')
+    assert.doesNotMatch(bar().textContent, /The card is on screen|Output:/, 'the tool’s own words stay out of the bar')
     await view.unmount()
   } finally {
     off()
@@ -321,9 +369,9 @@ test('streamed chunks leave the turn’s event list as it was, so the turn is no
   assert.equal(next.events.at(-1).type, 'step/end')
 })
 
-test('Collapse folds the bar into one line that says what is going on now; the line unfolds on click', async () => {
+test('Collapse folds the card into one line that says what is going on now; the line unfolds on click', async () => {
   const { view, source } = await openBar(underway())
-  assert.ok(SAY.run.some(key => key.replace('{target}', TEST) === nowText()), nowText())
+  await openCard(view)
   await view.click(bar().querySelector('.bt-status-fold'))
   assert.ok(await view.waitFor(() => fold() === '1'), 'it folds')
   assert.ok(SAY.run.some(key => key.replace('{target}', TEST) === nowText()), nowText())
@@ -346,12 +394,12 @@ test('Collapse folds the bar into one line that says what is going on now; the l
   await view.unmount()
 })
 
-test('when the turn ends the bar folds by itself into a summary and stays above the reply', async () => {
+test('when the turn ends the bar is one line with a summary, and stays above the reply', async () => {
   const { view, source, state, cleared } = await openBar(underway())
   source.emit(rest())
   state.running = false
   await view.draw()
-  assert.ok(await view.waitFor(() => bar()?.dataset.state === 'done' && fold() === '1'), 'it folds by itself')
+  assert.ok(await view.waitFor(() => bar()?.dataset.state === 'done' && fold() === '1'), 'it is one line')
   assert.equal(textOf(bar().querySelector('.bt-status-title')), 'This turn')
   assert.equal(nowText(), 'Looked at 1 place, Changed 1 place, Checks pass now')
   assert.equal(textOf(bar().querySelector('.bt-status-now')), 'Looked at 1 place, Changed 1 place, Checks pass now')
@@ -427,24 +475,43 @@ test('a turn that ended before the bar was open draws nothing', async () => {
   await late.unmount()
 })
 
-test('a new turn opens the bar again', async () => {
+test('a new turn starts as one line again, whatever the person did with the last one', async () => {
   const { view, source, state } = await openBar(whole().slice(0, -1))
   source.emit([whole().at(-1)])
   state.running = false
   await view.draw()
   assert.ok(await view.waitFor(() => bar()?.dataset.state === 'done' && fold() === '1'), 'the first turn ends')
   assert.equal(nowText(), 'Looked at 1 place, Changed 1 place, Checks pass now')
+  // The person opens the finished turn's card, and leaves it open.
+  await openCard(view)
 
   source.emit([ev('turn/start', { turn: 10 }), ev('step/start', { turn: 10, step: 1 }, 10)])
   state.running = true
   await view.draw()
-  assert.ok(await view.waitFor(() => bar()?.dataset.state === 'running' && fold() === '0'))
+  assert.ok(await view.waitFor(() => bar()?.dataset.state === 'running' && fold() === '1'))
   assert.equal(bar().dataset.turn, '10')
+  assert.ok(SAY.think.includes(nowText()), nowText())
+  assert.equal(bar().querySelectorAll('.bt-star').length, 1, "last turn's stars are gone")
+  await openCard(view)
   assert.equal(textOf(bar().querySelector('.bt-status-title')), 'Kai is working')
   assert.equal(textOf(bar().querySelector('.bt-status-count')), '1 step')
   assert.equal(rows().length, 1)
   assert.ok(SAY.think.includes(rows()[0].querySelector('.bt-status-detail').dataset.detail))
-  assert.equal(bar().querySelectorAll('.bt-star').length, 1, "last turn's stars are gone")
+  await view.unmount()
+})
+
+test('a card the person opened stays open when the turn ends, until they close it', async () => {
+  const { view, source, state } = await openBar(underway())
+  await openCard(view)
+  source.emit(rest())
+  state.running = false
+  await view.draw()
+  assert.ok(await view.waitFor(() => bar()?.dataset.state === 'done'))
+  // Longer than the old hold: nothing closes it by itself.
+  await view.wait(900)
+  assert.equal(fold(), '0')
+  await view.click(bar().querySelector('.bt-status-fold'))
+  assert.ok(await view.waitFor(() => fold() === '1'))
   await view.unmount()
 })
 
@@ -478,6 +545,7 @@ test('the open list keeps to the latest six steps and counts the rest above', as
   it.source.emit(many(8))
   const view = await mount(it)
   assert.ok(await view.waitFor(() => rows().length === 6), 'six rows are drawn')
+  await openCard(view)
   assert.deepEqual([rows()[0].dataset.step, rows().at(-1).dataset.step], ['3', '8'])
   assert.equal(textOf(bar().querySelector('.bt-status-more')), '2 more above')
   assert.equal(textOf(bar().querySelector('.bt-status-count')), '8 steps')
@@ -518,9 +586,13 @@ test('nothing new for two minutes is said on the step that is running', async ()
   await view.unmount()
 })
 
-test('Move to background is offered once a turn has run for nine seconds', async () => {
+test('Move to background is offered in the open card once a turn has run for nine seconds', async () => {
   const { view, moved } = await openBar([...started(), ...readNotes(9500)])
   // The events are nine seconds old by their own clock; the host says when the turn began.
+  // The one line offers nothing: the action is in the card, as on the prototype.
+  await view.set({ work: { bots: {}, turns: { s1: Date.now() - 10000 }, canBackground: { s1: { botId: 'b1', turn: 9 } }, steered: {}, rooms: {} } })
+  assert.equal(bar().querySelector('.bt-status-bg'), null)
+  await openCard(view)
   await view.set({ work: { bots: {}, turns: { s1: Date.now() - 4000 }, canBackground: { s1: { botId: 'b1', turn: 9 } }, steered: {}, rooms: {} } })
   assert.equal(bar().querySelector('.bt-status-bg'), null)
   await view.set({ work: { bots: {}, turns: { s1: Date.now() - 10000 }, canBackground: { s1: { botId: 'b1', turn: 9 } }, steered: {}, rooms: {} } })
@@ -536,6 +608,7 @@ test('Move to background is offered once a turn has run for nine seconds', async
 test('a turn moved to the background keeps one folded line until the next turn', async () => {
   const { view, moved } = await openBar([...started(), ...readNotes(9500)])
   await view.set({ work: { bots: {}, turns: { s1: Date.now() - 10000 }, canBackground: { s1: { botId: 'b1', turn: 9 } }, steered: {}, rooms: {} } })
+  await openCard(view)
   const before = nowText()
   await view.click(bar().querySelector('.bt-status-bg'))
   // The host hands the turn to a background task: this chat is no longer running it.
@@ -554,6 +627,7 @@ test('reduced motion folds at once, without gathering the rows', async () => {
   let view
   try {
     view = (await openBar(underway())).view
+    await openCard(view)
     assert.equal(bar().hasAttribute('data-gather'), false)
     await view.click(bar().querySelector('.bt-status-fold'))
     assert.ok(await view.waitFor(() => fold() === '1'))
@@ -565,7 +639,7 @@ test('reduced motion folds at once, without gathering the rows', async () => {
 })
 
 test('a narrow column drops the background action, then the count, then the clocks', () => {
-  assert.match(STATUS_BAR_CSS, /\.bt-status\{[^}]*container:bt-status\/inline-size/)
+  assert.match(STATUS_BAR_CSS, /\.bt-status-seat\{[^}]*container:bt-status\/inline-size/)
   assert.match(STATUS_BAR_CSS, /@container bt-status \(max-width:380px\)\{\.bt-status-bg\{display:none\}\}/)
   assert.match(STATUS_BAR_CSS, /@container bt-status \(max-width:320px\)\{\.bt-status-count\{display:none\}\}/)
   assert.match(STATUS_BAR_CSS, /@container bt-status \(max-width:280px\)\{\.bt-status-cat,\.bt-status-sep\{display:none\}\}/)
@@ -588,6 +662,7 @@ test('under reduced motion the bar only fades', () => {
   assert.match(block, /\.bt-status\{animation-name:bt-veil-in;/, 'the card fades in, it does not rise')
   assert.match(block, /\.bt-status-row,\.bt-status-res\{animation-name:bt-veil-in;transition:opacity \.16s ease\}/, 'rows fade; nothing of them travels')
   assert.doesNotMatch(block, /bt-status-ignite|bt-status-twinkle/, 'nothing ignites or twinkles')
+  assert.match(block, /\.bt-status-head\{transition:none\}/, 'the head does not slide between the card and the line')
   assert.match(block, /\.bt-status-body\{transition:opacity \.16s ease\}/)
   assert.doesNotMatch(block, /grid-template-rows[^}]*transition|transition:[^;]*grid/, 'the fold does not slide shut')
   assert.match(STATUS_BAR_CSS, /body\[data-bt-effects=off\] :is\(\.bt-status,\.bt-status \*\)\{animation:none!important;transition:none!important\}/)
@@ -662,4 +737,62 @@ test('the one-line form on its own takes a mark, a text, a time and stars', asyn
   assert.equal(line.querySelector('.bt-stars').getAttribute('aria-hidden'), 'true')
   assert.equal(line.querySelector('.bt-status-bar').getAttribute('role'), null, 'a line that opens into nothing is no button')
   await act(async () => { root.unmount(); container.remove() })
+})
+
+test('the bar is as wide as its words, nothing in it is cut off, and a question’s list grows to fit', () => {
+  // As wide as its words, never the whole column; the open card is a fixed, narrow width.
+  assert.match(STATUS_BAR_CSS, /\.bt-status\{[^}]*width:fit-content;max-width:min\(100%,480px\)/)
+  assert.match(STATUS_BAR_CSS, /\.bt-status\[data-fold="0"\]\{width:min\(100%,480px\)\}/)
+  // No text is cut into a half sentence: nothing in the bar uses text-overflow.
+  assert.doesNotMatch(STATUS_BAR_CSS, /text-overflow/)
+  // What the model wrote wraps instead: the words of a step, the title of the card, the line.
+  assert.match(STATUS_BAR_CSS, /\.bt-status-detail\{[^}]*overflow-wrap:anywhere/)
+  assert.match(STATUS_BAR_CSS, /\.bt-status-title\{[^}]*overflow-wrap:anywhere/)
+  assert.match(STATUS_BAR_CSS, /\.bt-status-now\{[^}]*overflow-wrap:anywhere/)
+  // A question waits on the person: its list has no height limit.
+  assert.match(STATUS_BAR_CSS, /\.bt-status\[data-ask\] \.bt-status-list\{max-height:none\}/)
+})
+
+test('a line that cannot say a long target in one line names the kind of step; the card says it in full', async () => {
+  const command = 'node --test --test-timeout=120000 test/status-bar.test.js test/status-model.test.js'
+  const path = 'ds-bot/src/client/panels/and/a/few/more/folders/status-bar-with-a-long-name-for-the-test.js'
+  const { view, source } = await openBar([
+    ...started(),
+    ...call('c1', 'bash', { command, description: 'Run the status bar tests' }, 100, 9, 1),
+    ...result('c1', 'ok', 120, 9, 1), ev('step/end', { turn: 9, step: 1 }, 125),
+  ])
+  // The command is too long for one line: the line says the kind, never half a command.
+  assert.equal(nowText(), 'Running a command')
+  assert.doesNotMatch(nowText(), /…/)
+  source.emit([
+    ev('step/start', { turn: 9, step: 2 }, 200),
+    ...call('c2', 'read', { file_path: path }, 210, 9, 2),
+    ...result('c2', '<content>\n1: x\n\n(End of file - total 1 lines)\n</content>', 220, 9, 2), ev('step/end', { turn: 9, step: 2 }, 225),
+  ])
+  assert.ok(await view.waitFor(() => rows().length === 2))
+  // So is the path.
+  assert.equal(nowText(), 'Reading')
+  await openCard(view)
+  const [run, read] = rows()
+  assert.deepEqual([run.dataset.action, run.querySelector('.bt-status-detail').dataset.detail, run.querySelector('.bt-status-res')], ['run', 'Run the status bar tests', null])
+  // The path is whole, however deep it sits.
+  assert.equal(read.querySelector('.bt-status-detail').dataset.detail, path)
+  await view.unmount()
+})
+test('a turn the window does not draw still reaches the bar', async () => {
+  const { view, source } = await openBar(started())
+  const frame = globalThis.requestAnimationFrame
+  const cancel = globalThis.cancelAnimationFrame
+  // A covered or minimised window draws no frame, so a frame callback never comes.
+  globalThis.requestAnimationFrame = () => 0
+  globalThis.cancelAnimationFrame = () => {}
+  try {
+    source.emit(readNotes(1000))
+    await view.wait(300)
+    assert.deepEqual(rows().map(row => row.dataset.say), ['Thought · 先看一眼说明', 'Reading · notes.md · Read 4 lines'])
+  } finally {
+    globalThis.requestAnimationFrame = frame
+    globalThis.cancelAnimationFrame = cancel
+  }
+  await view.unmount()
 })

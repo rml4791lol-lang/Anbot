@@ -81,11 +81,13 @@ import { installCommandActions } from './command-actions.js'
 import { RIGHTBAR_ATTRIBUTES, columnOpened, createSwitchWindow, drawerOpened, rightColumnOpen } from './right-panel.js'
 import { ErrorToast, FEEDBACK_CSS } from './feedback.js'
 import { ABOUT_CSS } from './about.js'
+import { appLifecycleActions } from './app-lifecycle.js'
 import { MEMBER_CSS, MemberDock } from './member-status.js'
 import { TASK_CSS } from './task-board.js'
 import { IM_CSS } from './im-page.js'
 import { GOAL_CSS } from './goal.js'
 import { TASKS_CSS } from './bot-tasks.js'
+import { WORK_ORDERS_CSS } from './work-orders.js'
 import { RUN_CSS, WorkflowRunCell } from './workflow-run.js'
 import { RUN_PANEL_CSS } from './workflow-panel.js'
 import { WORKFLOW_SETTINGS_CSS } from './workflow-settings.js'
@@ -1050,6 +1052,7 @@ export function apply(ctx) {
       },
       browserEnsure: botId => browsers.ensureTabs(botId),
       browserCloseTab: (botId, tabId) => browsers.closeTab(botId, tabId),
+      browserCloseAll: (botId) => browsers.closeAll(botId),
       browserActivate: (botId, tabId) => browsers.activate(botId, tabId),
       browserShow: (tabId, box) => browsers.show(tabId, box),
       browserNavigate: (tabId, input) => browsers.navigate(tabId, input),
@@ -1170,6 +1173,8 @@ export function apply(ctx) {
   actions.openOwnApp = async () => { await ownAppUpdates?.open?.() }
   actions.downloadOwnApp = async () => { await ownAppUpdates?.download?.() }
   actions.setOwnAppAutoUpdate = async (enabled) => { await ownAppUpdates?.setAutoUpdate?.(enabled === true) }
+  // The desktop app's own way out: the window can end the app and start it again.
+  Object.assign(actions, appLifecycleActions(globalThis.anbotApp))
   const browserPages = browsers?.pages ?? createSource({})
   const browserTabs = browsers?.tabs ?? createSource({})
   const browserHolds = browsers?.holds ?? createSource({})
@@ -1589,6 +1594,7 @@ export function apply(ctx) {
     [RUN_PANEL_CSS, 'workflow-panel'],
     [TEAM_ACTIVITY_CSS, 'team-activity'],
     [TASKS_CSS, 'tasks'],
+    [WORK_ORDERS_CSS, 'work-orders'],
     [USER_MESSAGE_CSS, 'user-messages'],
     [WIDGET_CSS, 'widgets'],
     [CHANGES_CSS, 'changes'],
