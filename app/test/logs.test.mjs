@@ -53,7 +53,7 @@ test('the home folder becomes %USERPROFILE% in every spelling', () => {
   // Another user whose name starts the same way is not this one.
   assert.equal(windows('C:\\Users\\测试 用户2\\x'), 'C:\\Users\\测试 用户2\\x')
   const posix = redactor({ home: '/home/Alice', platform: 'linux' })
-  assert.equal(posix('/home/Alice/.anbot and file:///home/Alice'), '~/.ds-bot and file://~')
+  assert.equal(posix('/home/Alice/.anbot and file:///home/Alice'), '~/.anbot and file://~')
   assert.equal(posix('/home/Alicey/x /HOME/Alice'), '/home/Alicey/x /HOME/Alice')
   assert.equal(redactor({ home: '/', platform: 'linux' })('/usr/bin'), '/usr/bin')
 })

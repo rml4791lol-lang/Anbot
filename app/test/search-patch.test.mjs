@@ -20,15 +20,15 @@ function profile(user = [], { auto = true, baseConfig = { searchProvider: 'deeps
     name: 'anbot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [],
     layers: [
       { packageName: '@deepseek-ai/dsh-base', packageDir: '', patchPaths: [], patches: [{ insert: [{ id: 'web', name: DSH_WEB, ...(baseConfig === null ? {} : { config: baseConfig }) }] }] },
-      { packageName: 'anbot', packageDir: '', patchPaths: [], patches: [
-        ...(auto ? [{ insert: [{ id: 'web-search-auto', name: 'anbot/web-search' }] }] : []),
+      { packageName: 'ds-bot', packageDir: '', patchPaths: [], patches: [
+        ...(auto ? [{ insert: [{ id: 'web-search-auto', name: 'ds-bot/web-search' }] }] : []),
         { id: 'web', config: { searchProvider: 'auto', fetchProvider: 'http' } },
       ] },
     ],
     patches: user,
   }
 }
-const disabledAuto = { id: 'web-search-auto', name: 'anbot/web-search', disabled: true }
+const disabledAuto = { id: 'web-search-auto', name: 'ds-bot/web-search', disabled: true }
 
 describe('searchSelectorPatch', () => {
   const made = []
@@ -49,7 +49,7 @@ describe('searchSelectorPatch', () => {
     assert.deepEqual(composed.config, { fetchProvider: 'http' })
   })
 
-  test('reconciles against the real shipped @deepseek-ai/dsh-base and anbot patches', () => {
+  test('reconciles against the real shipped @deepseek-ai/dsh-base and ds-bot patches', () => {
     const readPatch = pkg => load(readFileSync(fileURLToPath(new URL('cordis.patch.yml', import.meta.resolve(`${pkg}/package.json`))), 'utf8'), { schema: entryListSchema })
     const dir = mkdtempSync(join(tmpdir(), 'anbot-search-real-'))
     made.push(dir)
@@ -57,7 +57,7 @@ describe('searchSelectorPatch', () => {
       name: 'anbot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [],
       layers: [
         { packageName: '@deepseek-ai/dsh-base', packageDir: '', patchPaths: [], patches: readPatch('@deepseek-ai/dsh-base') },
-        { packageName: 'anbot', packageDir: '', patchPaths: [], patches: readPatch('anbot') },
+        { packageName: 'ds-bot', packageDir: '', patchPaths: [], patches: readPatch('ds-bot') },
       ],
       patches: [disabledAuto],
     }

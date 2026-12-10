@@ -26,10 +26,10 @@ test('every package that the app runs on is a dependency, not only a peer', () =
 // npm ci installs what the lockfile records for the file dependency, not what ds-bot/package.json
 // asks for. A merge that keeps a stale record leaves the plugin's imports out of the package, and
 // electron-builder only warns "cannot find path for dependency"; the Host then fails at load.
-test('the lockfile records the anbot plugin with its current dependencies', () => {
+test('the lockfile records the ds-bot plugin with its current dependencies', () => {
   const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'))
   const plugin = JSON.parse(readFileSync(new URL('../../ds-bot/package.json', import.meta.url), 'utf8'))
-  const entry = lock.packages['node_modules/anbot']
+  const entry = lock.packages['node_modules/ds-bot']
   assert.equal(entry?.version, plugin.version, 'run npm install in app/ after changing ds-bot/package.json')
   assert.deepEqual(entry.dependencies, plugin.dependencies, 'run npm install in app/ after changing ds-bot/package.json')
   const missing = Object.keys(plugin.dependencies).filter(name => lock.packages[`node_modules/${name}`] === undefined)

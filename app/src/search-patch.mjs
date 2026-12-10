@@ -31,7 +31,7 @@ export function searchSelectorPatch(profile) {
   // The web row as it composes from the bundles alone, before anbot's selection.
   // DSH 0.2.2-rc.5 omits `searchProvider` on `@deepseek-ai/dsh-base` so `dsh-web` selects by
   // model route; restoring that config clears `searchProvider: auto` via whole-config replacement.
-  const base = layers.filter(({ packageName }) => packageName !== 'anbot')
+  const base = layers.filter(({ packageName }) => packageName !== 'ds-bot')
   const original = composeEntries(base.map(layer => layer.patches)).find(entry => entry.id === 'web')
   if (original === undefined || original.config?.searchProvider === 'auto') return undefined
   // A base row without `searchProvider` selects by model route: restate its config whole, so

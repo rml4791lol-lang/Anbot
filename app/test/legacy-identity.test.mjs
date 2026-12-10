@@ -63,9 +63,9 @@ test('DS Bot wins when both earlier shell directories exist', () => {
   const f = fixture()
   const dsBot = join(f.appData, 'DS Bot')
   const deepSeek = join(f.appData, 'DeepSeek Bot')
-  const result = configureIdentity(f.app, { env: {}, platform: 'linux', mkdir: () => {}, exists: path => [anbot, deepSeek].includes(path) })
+  const result = configureIdentity(f.app, { env: {}, platform: 'linux', mkdir: () => {}, exists: path => [dsBot, deepSeek].includes(path) })
   assert.equal(result.userData, dsBot)
-  assert.equal(result.legacyName, 'Anbot')
+  assert.equal(result.legacyName, 'DS Bot')
   assert.deepEqual([...LEGACY_PRODUCT_NAMES], ['DS Bot', 'DeepSeek Bot'])
 })
 
