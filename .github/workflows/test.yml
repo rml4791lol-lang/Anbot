@@ -318,8 +318,8 @@ jobs:
     name: Mobile app iOS build (simulator)
     needs: changes
     # Not part of this version (maintainer decision, 2026-12-10): the phone app ships as the
-    # Android APK only, and every macOS job competes for the same short pool of runners. The job is
-    # kept whole; delete the `false &&` below to run it again.
+    # Android APK only, so no iOS build runs anywhere. The job is kept whole; delete the
+    # `false &&` below to run it again.
     if: false && needs.changes.outputs.mobile_ios == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
@@ -408,14 +408,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  # Draft pull requests run only the cheap checks: the package jobs start when the PR turns ready
-  # or on the next push, and the result job treats their skipped state as expected on drafts.
-  #
-  # This version ships the macOS arm64 package and the phone app only (maintainer decision,
-  # 2026-12-10): the Windows, Linux x64 and macOS x64 packages and the iOS build are switched off,
-  # because the few macOS runners are what nine pull requests at once were waiting for. Each
-  # switched-off job keeps its whole definition; deleting the `false &&` at the start of its `if`
-  # runs it again, and the result job's SWITCHED_OFF list has to lose its name with it.
+  # No desktop package is built here for this version (maintainer decision, 2026-12-10): the macOS
+  # packages and the Android APK are built and gated by the release workflow instead, so a pull
+  # request no longer waits for a package runner. The Windows, Linux x64 and macOS packages and the
+  # iOS build are switched off below; each keeps its whole definition, so deleting the `false &&`
+  # at the start of its `if` runs it again, and the result job's needs and checks take it back.
   app-package:
     name: Desktop app package (Windows)
     needs: changes
@@ -555,7 +552,9 @@ jobs:
   app-package-macos:
     name: Desktop app package (macOS ${{ matrix.arch }})
     needs: changes
-    if: needs.changes.outputs.app_package_full == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    # Switched off for this version like the Windows job above: the macOS packages are built by the
+    # release workflow. Delete the `false &&` to build them here again.
+    if: false && needs.changes.outputs.app_package_full == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -782,9 +781,14 @@ jobs:
   # The one check that branch rules require. A job whose needs failed is skipped,
   # and GitHub counts a skipped required check as passed, so this job always runs
   # and fails unless every job required for the changed paths passed.
+  #
+  # The package jobs and the iOS build are not in this list for this version: they are switched
+  # off above and the packages are built by the release workflow, so this check waits only for
+  # what a pull request runs. Bringing one back means adding it to needs and to the checks below,
+  # next to deleting the `false &&` from its `if`.
   result:
     name: Test result
-    needs: [changes, test, test-node22, golden, scan, app, mobile, mobile-ios, link, telemetry, app-package, app-package-macos, app-package-linux, docker]
+    needs: [changes, test, test-node22, golden, scan, app, mobile, link, telemetry, docker]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -801,35 +805,17 @@ jobs:
           APP_RESULT: ${{ needs.app.result }}
           RUN_MOBILE: ${{ needs.changes.outputs.mobile }}
           MOBILE_RESULT: ${{ needs.mobile.result }}
-          RUN_MOBILE_IOS: ${{ needs.changes.outputs.mobile_ios }}
-          MOBILE_IOS_RESULT: ${{ needs.mobile-ios.result }}
           RUN_LINK: ${{ needs.changes.outputs.link }}
           LINK_RESULT: ${{ needs.link.result }}
           RUN_TELEMETRY: ${{ needs.changes.outputs.telemetry }}
           TELEMETRY_RESULT: ${{ needs.telemetry.result }}
-          RUN_APP_PKG_FULL: ${{ needs.changes.outputs.app_package_full }}
-          APP_WIN_RESULT: ${{ needs.app-package.result }}
-          APP_MAC_RESULT: ${{ needs.app-package-macos.result }}
-          RUN_APP_PKG_LINUX: ${{ needs.changes.outputs.app_package_linux }}
-          APP_LINUX_RESULT: ${{ needs.app-package-linux.result }}
           RUN_DOCKER: ${{ needs.changes.outputs.docker }}
           DOCKER_RESULT: ${{ needs.docker.result }}
-          DRAFT_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == true }}
-          # The jobs this version switches off (see the note above app-package). A switched-off job
-          # reports skipped, and skipped is what this expects of it. Restoring one is two edits:
-          # drop its name here and delete the `false &&` that starts its `if`.
-          SWITCHED_OFF: 'app-package app-package-linux mobile-ios'
         run: |
           set -euo pipefail
           fail=0
-          switched_off() {
-            case " $SWITCHED_OFF " in *" $1 "*) return 0 ;; *) return 1 ;; esac
-          }
           check() {
             local name="$1" wanted="$2" actual="$3"
-            if switched_off "$name" && [ "$actual" = "skipped" ]; then
-              return 0
-            fi
             if [ "$wanted" = "true" ]; then
               if [ "$actual" != "success" ]; then
                 echo "::error::$name was required for these changes but ended with '$actual'"
@@ -845,14 +831,6 @@ jobs:
               fail=1
             fi
           }
-          # A draft pull request skips the package jobs, so a skipped result is what is expected.
-          package_check() {
-            local name="$1" wanted="$2" actual="$3"
-            if [ "$DRAFT_PR" = "true" ]; then
-              wanted=false
-            fi
-            check "$name" "$wanted" "$actual"
-          }
           check "changes" "true" "$CHANGES_RESULT"
           check "golden" "true" "$GOLDEN_RESULT"
           check "scan" "true" "$SCAN_RESULT"
@@ -860,12 +838,8 @@ jobs:
           check "test-node22" "$RUN_NODE22" "$NODE22_RESULT"
           check "app" "$RUN_APP_UNIT" "$APP_RESULT"
           check "mobile" "$RUN_MOBILE" "$MOBILE_RESULT"
-          check "mobile-ios" "$RUN_MOBILE_IOS" "$MOBILE_IOS_RESULT"
           check "link" "$RUN_LINK" "$LINK_RESULT"
           check "telemetry" "$RUN_TELEMETRY" "$TELEMETRY_RESULT"
-          package_check "app-package" "$RUN_APP_PKG_FULL" "$APP_WIN_RESULT"
-          package_check "app-package-macos" "$RUN_APP_PKG_FULL" "$APP_MAC_RESULT"
-          package_check "app-package-linux" "$RUN_APP_PKG_LINUX" "$APP_LINUX_RESULT"
           check "docker" "$RUN_DOCKER" "$DOCKER_RESULT"
           exit "$fail"
 
