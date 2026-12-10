@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
 import { test } from 'node:test'
 import {
   PendingCallCache,
@@ -263,7 +264,8 @@ test('anchorArtifactChecks makes a relative artifact path absolute in the receiv
     { id: 'd', kind: 'command', command: 'npm test' },
   ]
   const anchored = anchorArtifactChecks(checks, '/work/folder')
-  assert.deepEqual(anchored.map(check => check.path ?? check.command), ['/work/folder/reports/brief.md', '/abs/kept.md', 'src/app.js', 'npm test'])
+  // The host resolves with node:path, so the anchored path is spelled the way this platform spells it.
+  assert.deepEqual(anchored.map(check => check.path ?? check.command), [resolve('/work/folder', 'reports/brief.md'), '/abs/kept.md', 'src/app.js', 'npm test'])
   assert.equal(anchorArtifactChecks(checks, undefined), checks)
   assert.equal(checks[0].path, 'reports/brief.md', 'the input is not changed')
 })
