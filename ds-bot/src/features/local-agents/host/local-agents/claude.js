@@ -58,7 +58,7 @@ export const readOnlyTools = (dirs = GATE_SCRIPT_DIRS) => [
 // not pre-approved for the read-only shell; a tool that still asks is refused
 // by the adapter. A professional Bot keeps the checkers.
 export const claudeAllowedTools = ({ mcp, coordinationOnly } = {}) => [
-  ...(mcp === undefined ? [] : ['mcp__dsbot']),
+  ...(mcp === undefined ? [] : ['mcp__anbot']),
   ...(coordinationOnly === true ? [] : readOnlyTools()),
 ]
 
@@ -186,13 +186,13 @@ class ClaudeSession {
     args.push('--permission-prompt-tool', 'stdio')
     if (mcp !== undefined) {
       args.push('--mcp-config', JSON.stringify({
-        mcpServers: { dsbot: { type: 'http', url: mcp.url, headers: { Authorization: `Bearer ${mcp.token}` } } },
+        mcpServers: { anbot: { type: 'http', url: mcp.url, headers: { Authorization: `Bearer ${mcp.token}` } } },
       }))
     }
     // Isolate keeps the user's own ~/.claude.json MCP servers and skills out of a
     // Bot's turns: without it every Bot silently gains the machine owner's tools.
     if (this.engine.engine.isolateMcp === true) args.push('--strict-mcp-config')
-    // DS Bot's own team tools need no approval, as for a model-backed Bot:
+    // Anbot's own team tools need no approval, as for a model-backed Bot:
     // toolsFor() already narrowed what this Bot may call. A professional Bot is
     // also pre-approved for the read-only checkers, so a review never waits on
     // those. A Main Bot is not: coordinationOnly leaves the shell out.
@@ -287,7 +287,7 @@ class ClaudeSession {
           else if (block.type === 'tool_use') {
             // Shells, subagents and custom tools may change cwd without reporting it.
             if (!READ_TOOLS.has(block.name)) this.cwd = undefined
-            this.emit({ type: 'activity', text: `▸ ${claudeActivity(block)}`, ...(String(block.name ?? '').startsWith('mcp__dsbot__') ? { team: true } : {}) })
+            this.emit({ type: 'activity', text: `▸ ${claudeActivity(block)}`, ...(String(block.name ?? '').startsWith('mcp__anbot__') ? { team: true } : {}) })
           }
         }
         break

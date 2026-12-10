@@ -242,7 +242,7 @@ export function install(rt) {
     if (typeof childId !== 'string' || childId === '' || notedSubagentFailures.has(childId)) return
     rememberStopped(notedSubagentFailures, childId)
     void rt.subagentFailureNotice(parentId, { stopReason, helper, closing })
-      .catch(error => rt.warn('ds-bot: background helper failure not posted: %s', error))
+      .catch(error => rt.warn('anbot: background helper failure not posted: %s', error))
   }
 
   const hasSubagents = id => (subagentsByParent.get(id)?.size ?? 0) > 0
@@ -422,9 +422,9 @@ export function install(rt) {
     activity = next
   }
   // An activity line starts with the tool's name, so only that name may mark a team
-  // call. Reading the whole line would treat a `dsbot/` path in a shell argument as the
+  // call. Reading the whole line would treat a `anbot/` path in a shell argument as the
   // team server and hide real work from the group.
-  const LOCAL_TEAM_TOOL = /^(?:mcp(?:__|_)dsbot(?=[_:]|$)|dsbot(?=[_:]|$))/i
+  const LOCAL_TEAM_TOOL = /^(?:mcp(?:__|_)anbot(?=[_:]|$)|anbot(?=[_:]|$))/i
   const localTeamCall = text => LOCAL_TEAM_TOOL.test(String(text ?? '').trim().split(/\s+/)[0] ?? '')
   const LOCAL_READ_TOOL = /^(?:read|view|cat|search|grep|glob|ls|find|list|fetch|browse|web_?search|web_?fetch|notebookread)\b/i
   // A local CLI's activity line is `▸ <tool> <detail>`; keep it short and route read
@@ -468,7 +468,7 @@ export function install(rt) {
     if (rt.groupOwners.has(id)) rt.touchRoomTurn?.(id)
     if (event.type !== 'activity' && event.type !== 'status') return
     const text = String(event.text ?? '').replace(/^\s*▸\s*/, '').trim()
-    // A call to DS Bot's own MCP server is dispatched by DSH and counted there. An
+    // A call to Anbot's own MCP server is dispatched by DSH and counted there. An
     // adapter that knows the call is a team call marks it; the name fallback covers a
     // CLI that reports the tool name without that marker, and stays out of the way when
     // the adapter says the call is the CLI's own.
@@ -548,7 +548,7 @@ export function install(rt) {
       stopped = true
       clearTimeout(timer)
     }
-  }, 'ds-bot: no-op turn backfill')
+  }, 'anbot: no-op turn backfill')
 
   // A request whose audience is the user is answered in the recipient's own chat: that
   // turn stays visible there and its reply is not routed back to the sender.
@@ -574,7 +574,7 @@ export function install(rt) {
     if (entry.suppressedSubagent || !speaksInGroup(id, info) || (info?.role === 'room' && stoppedRoomTurns.has(info.exchangeId))) return
     for (; entry.shown < upTo; entry.shown += 1) {
       const text = stripWrittenCalls(entry.texts[entry.shown])
-      if (text !== '') void rt.roomStepText?.(id, info, text, entry.shown === 0)?.catch(error => rt.warn('ds-bot: step text from %s not posted: %s', id, error))
+      if (text !== '') void rt.roomStepText?.(id, info, text, entry.shown === 0)?.catch(error => rt.warn('anbot: step text from %s not posted: %s', id, error))
     }
   }
 
@@ -821,7 +821,7 @@ export function install(rt) {
     })
   }
 
-  // The repair card reads DSH's own failure row, which can carry a code DS Bot has
+  // The repair card reads DSH's own failure row, which can carry a code Anbot has
   // corrected (a 403 content audit arrives as AUTH). Keep the corrected failure with
   // the part and turn it belongs to; the view sends it to the card, and the next
   // completed turn in that part drops it.
@@ -915,7 +915,7 @@ export function install(rt) {
     if (lifted.length === 0) return
     for (const bot of lifted) delete bot.blocked
     void rt.save().catch(() => {})
-    for (const bot of lifted) void rt.releaseKickoff(bot).catch(error => rt.warn('ds-bot: greeting of %s not sent again: %s', bot.name, error))
+    for (const bot of lifted) void rt.releaseKickoff(bot).catch(error => rt.warn('anbot: greeting of %s not sent again: %s', bot.name, error))
   }
 
   // The repair card's Retry. A greeting that failed goes out again; otherwise the Bot
@@ -954,8 +954,8 @@ export function install(rt) {
       && !stoppedSubagentParents.has(parentId) && !stoppedSubagents.has(info.id)) {
       noteSubagentFailure(parentId, info.id, { stopReason: info.stopReason, helper, closing: textOf(info?.lastAssistantMessage) })
     }
-    void rt.goalSettled?.(rt.roomOf(owner.roomId)).catch(error => rt.warn('ds-bot: goal settle failed: %s', error))
-    void rt.settleRoomReports?.(owner.roomId).catch(error => rt.warn('ds-bot: group report settle failed: %s', error))
+    void rt.goalSettled?.(rt.roomOf(owner.roomId)).catch(error => rt.warn('anbot: goal settle failed: %s', error))
+    void rt.settleRoomReports?.(owner.roomId).catch(error => rt.warn('anbot: group report settle failed: %s', error))
   })
 
   const laterTarget = (id) => {
@@ -1195,8 +1195,8 @@ export function install(rt) {
             noteSubagentEnd(childId)
             if (rt.groupOwners.has(id)) {
               const roomId = rt.groupOwners.get(id).roomId
-              void rt.goalSettled?.(rt.roomOf(roomId)).catch(error => rt.warn('ds-bot: goal settle failed: %s', error))
-              void rt.settleRoomReports?.(roomId).catch(error => rt.warn('ds-bot: group report settle failed: %s', error))
+              void rt.goalSettled?.(rt.roomOf(roomId)).catch(error => rt.warn('anbot: goal settle failed: %s', error))
+              void rt.settleRoomReports?.(roomId).catch(error => rt.warn('anbot: group report settle failed: %s', error))
             }
           }
           if (stoppedSubagentParents.has(id) || (childId !== undefined && stoppedSubagents.has(childId))) {
@@ -1497,7 +1497,7 @@ export function install(rt) {
         if (steerCut || suppressedSubagent) {
           rt.dropRoomStepEcho?.(id)
           if (suppressedSubagent && !steerCut && rt.groupOwners.has(id)) {
-            void rt.settleRoomReports?.(rt.groupOwners.get(id).roomId).catch(error => rt.warn('ds-bot: group report settle in %s failed: %s', id, error))
+            void rt.settleRoomReports?.(rt.groupOwners.get(id).roomId).catch(error => rt.warn('anbot: group report settle in %s failed: %s', id, error))
           }
           break
         }
@@ -1530,7 +1530,7 @@ export function install(rt) {
             ...(result.info.taskId ? { taskId: result.info.taskId } : {}),
             ...(result.info.imOrigin ? { imOrigin: result.info.imOrigin } : {}),
             deferred: true,
-          }).catch(error => rt.warn('ds-bot: handing back a result failed: %s', error))
+          }).catch(error => rt.warn('anbot: handing back a result failed: %s', error))
         }
         const reason = event.data?.reason
         const failure = reason?.kind === 'error' && !switched ? turnFailure(reason.error) : undefined
@@ -1540,7 +1540,7 @@ export function install(rt) {
         if (failure?.code === 'HOSTED_ENGINE_ROUTE') {
           const config = session.requestHeader?.()?.config
           const ref = config?.provider && config?.model ? `${config.provider}/${config.model}` : undefined
-          if (ref !== undefined) void rt.routeRefused(ref, rt.botOf(rt.selfOf(id))).catch(error => rt.warn('ds-bot: %s still failing: %s', ref, error))
+          if (ref !== undefined) void rt.routeRefused(ref, rt.botOf(rt.selfOf(id))).catch(error => rt.warn('anbot: %s still failing: %s', ref, error))
         }
         const held = rt.groupOwners.has(id) ? rt.takeRoomSteps?.(id) ?? '' : ''
         if (switched) {
@@ -1593,7 +1593,7 @@ export function install(rt) {
             entry.retrying = false
             rt.warn(label, id, error)
             if (rt.groupOwners.has(id)) {
-              void rt.settleRoomReports?.(rt.groupOwners.get(id).roomId).catch(err => rt.warn('ds-bot: group report settle in %s failed: %s', id, err))
+              void rt.settleRoomReports?.(rt.groupOwners.get(id).roomId).catch(err => rt.warn('anbot: group report settle in %s failed: %s', id, err))
             }
           }
           if (promisedOnly) {
@@ -1603,9 +1603,9 @@ export function install(rt) {
               void rt.roomStepText?.(id, info, opening, !shown)?.catch(() => {})
             }
             roomWaiters.get(info.exchangeId)?.touch()
-            void retryPromisedWork(id, info).catch(error => onRetryFailed('ds-bot: asking %s to run its promised work failed: %s', error))
+            void retryPromisedWork(id, info).catch(error => onRetryFailed('anbot: asking %s to run its promised work failed: %s', error))
           } else {
-            void retryWrittenCall(id, info).catch(error => onRetryFailed('ds-bot: asking %s to run its written tool call failed: %s', error))
+            void retryWrittenCall(id, info).catch(error => onRetryFailed('anbot: asking %s to run its written tool call failed: %s', error))
           }
         }
         const replyText = () => {
@@ -1695,7 +1695,7 @@ export function install(rt) {
           if (text.length <= MESSAGE_INLINE_MAX) return tellSender(id, asker, text, undefined, opts)
           void rt.attachLong(text, `Answer from ${name}.txt`)
             .then(long => tellSender(id, asker, text, long, opts))
-            .catch(error => rt.warn('ds-bot: answer from %s not sent: %s', name, error))
+            .catch(error => rt.warn('anbot: answer from %s not sent: %s', name, error))
         }
         // A Bot-triggered own-chat turn (e.g. a closed work completion, group report,
         // or ask_back turn) that has nothing to tell the user (empty, [PASS], or pure
@@ -1863,14 +1863,14 @@ export function install(rt) {
             ...(request.info.senderRoomId ? { fromRoomId: request.info.senderRoomId } : {}),
             ...(request.info.senderPart ? { fromPart: request.info.senderPart } : {}),
             deferred: true,
-          }).catch(error => rt.warn('ds-bot: deferred request delivery failed: %s', error))
+          }).catch(error => rt.warn('anbot: deferred request delivery failed: %s', error))
         }
         // A retry keeps the line it just showed, so its own final can still fold into it.
         if (!echoed && !retry) rt.dropRoomStepEcho?.(id)
         if (rt.groupOwners.has(id)) {
           const roomId = rt.groupOwners.get(id).roomId
-          void rt.goalSettled?.(rt.roomOf(roomId)).catch(error => rt.warn('ds-bot: goal settle in %s failed: %s', id, error))
-          void rt.settleRoomReports?.(roomId).catch(error => rt.warn('ds-bot: group report settle in %s failed: %s', id, error))
+          void rt.goalSettled?.(rt.roomOf(roomId)).catch(error => rt.warn('anbot: goal settle in %s failed: %s', id, error))
+          void rt.settleRoomReports?.(roomId).catch(error => rt.warn('anbot: group report settle in %s failed: %s', id, error))
         }
         break
       }
@@ -1891,7 +1891,7 @@ export function install(rt) {
     const self = id === undefined ? undefined : rt.selfOf(id)
     if (work === undefined || self === undefined || !rt.chatOwners.has(id) || typeof info?.id !== 'string' || typeof info?.runId !== 'string' || !rt.ownsWork?.(self, work)) return
     void rt.openWork?.(info.runId, { from: self, parent: work, name: 'subagent', child: info.id })
-      ?.catch?.(error => rt.warn('ds-bot: subagent work was not saved: %s', error))
+      ?.catch?.(error => rt.warn('anbot: subagent work was not saved: %s', error))
   })
   // A settled run closes its sub-work: its closing text joins the results of
   // the work it hung under.
@@ -1978,7 +1978,7 @@ export function install(rt) {
     ctx.effect(() => {
       controller.prompt = admitted
       return () => { if (controller.prompt === admitted) controller.prompt = prompt }
-    }, 'ds-bot: prompt rejection reasons')
+    }, 'anbot: prompt rejection reasons')
   }
 
   const forgetSessionTurn = (sessionId) => {

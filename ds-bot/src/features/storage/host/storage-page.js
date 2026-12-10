@@ -77,7 +77,7 @@ export function install(rt) {
         return failed(error)
       }
     },
-  }), 'ds-bot: storage route')
+  }), 'anbot: storage route')
 
   // The smart-clean switch, honoured once per start: only the providers that declare a sweep
   // are touched, and each decides for itself what is expired.
@@ -91,5 +91,5 @@ export function install(rt) {
       })
     }, 60_000)
     return () => clearTimeout(pass)
-  }, 'ds-bot: storage smart clean')
+  }, 'anbot: storage smart clean')
 }

@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from '
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { findExecutable, missingExecutableMessage, probeVersion, refreshSearchDirs, startFailureMessage } from '../src/host/local-agents/discover.js'
+import { findExecutable, missingExecutableMessage, probeVersion, refreshSearchDirs, startFailureMessage } from '../src/features/local-agents/host/local-agents/discover.js'
 
 // The PATH the host starts with is the one a dock icon gave it: no shell profile was
 // read, so a CLI installed by Homebrew, a version manager or npm may be invisible (#14).

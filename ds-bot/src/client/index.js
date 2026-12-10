@@ -1533,7 +1533,7 @@ export function apply(ctx) {
       if (frame !== 0 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
       if (timer !== 0) clearTimeout(timer)
     }
-  }, 'ds-bot: closable panels')
+  }, 'anbot: closable panels')
 
   // A Bot surface owns the cells it shadows. It starts far below the -10 that plugins
   // commonly use and goes below whatever already holds the cell, so a plugin that

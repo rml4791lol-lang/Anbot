@@ -1,13 +1,13 @@
-# DS-Bot 个人 AI 操作系统：Personal Agent 的真实任务架构
+# Anbot 个人 AI 操作系统：Personal Agent 的真实任务架构
 
 - 状态：设计基线，供后续分阶段实施
 - 日期：2026-11-16
-- 基线：DS-Bot `0.3.6`，本地提交 `26228dfa`；产品固定 DSH `0.2.2-rc.1`
+- 基线：Anbot `0.3.6`，本地提交 `26228dfa`；产品固定 DSH `0.2.2-rc.1`
 - 关联：[架构决策](../../ARCHITECTURE_DECISIONS.md)、[复用矩阵](../../CODE_REUSE_MAP.md)、[现有消息架构](architecture.md)、[Agent 对比](agent-comparison.md)
 
 ## 0. 第一性原则：Personal Agent 是产品，Bot 团队是执行底座
 
-DS-Bot 的需求基础不是“再做一个更会聊天的 AI”，也不是“把效率工具包装成 Agent”，而是消除从意图到结果之间的人类摩擦：切换设备、重新解释上下文、记住后续动作、盯着长任务、以及在不同软件之间搬运信息。
+Anbot 的需求基础不是“再做一个更会聊天的 AI”，也不是“把效率工具包装成 Agent”，而是消除从意图到结果之间的人类摩擦：切换设备、重新解释上下文、记住后续动作、盯着长任务、以及在不同软件之间搬运信息。
 
 因此 V1 的产品主体是一个 **Personal Agent**：
 
@@ -24,12 +24,12 @@ DS-Bot 的需求基础不是“再做一个更会聊天的 AI”，也不是“�
 - 不要求用户先理解 roster、group、handoff 和 TaskRuntime 才能获得价值。
 - 不以主动行为次数、消息数、Bot 数或 Token 消耗作为成功指标。
 - 不把全量截屏、全量录音、传感器持续采集当成上下文能力的默认实现。
-- 不为了“本地化”在 DS-Bot 内重造模型推理引擎；V1 的本地优先边界是数据、记忆、权限、审批和执行证据，模型路由仍属于 DSH。
+- 不为了“本地化”在 Anbot 内重造模型推理引擎；V1 的本地优先边界是数据、记忆、权限、审批和执行证据，模型路由仍属于 DSH。
 - 不把未经验证的自动执行包装成“省心”。没有信任闭环的自动化越多，产品越不可用。
 
 ## 1. 目标
 
-DS-Bot 的目标不是“增加更多 Bot 功能”，而是成为一个能承接强模型的 Personal Agent 操作系统：
+Anbot 的目标不是“增加更多 Bot 功能”，而是成为一个能承接强模型的 Personal Agent 操作系统：
 
 1. 用户只提出目标，系统能形成可执行任务。
 2. Main Bot 组织专业 Bot，并把任务交给合适的执行者。
@@ -46,7 +46,7 @@ DS-Bot 的目标不是“增加更多 Bot 功能”，而是成为一个能承�
 
 ## 2. 非目标
 
-- 不在 DS-Bot 内再造 Hermes、OpenCode、Pi、Goose 或 LangGraph Runtime。
+- 不在 Anbot 内再造 Hermes、OpenCode、Pi、Goose 或 LangGraph Runtime。
 - 不默认部署 PostgreSQL、Redis、Temporal、OpenViking、向量数据库或 Kubernetes。
 - 不把所有页面做成静态 Dashboard；控制中心必须读取真实快照。
 - 不把 Mock 模型的通过当作真实任务完成。
@@ -61,7 +61,7 @@ DS-Bot 的目标不是“增加更多 Bot 功能”，而是成为一个能承�
 | 内存 | 64 GiB | 可并行若干 DSH Session，但不应无限并发模型和浏览器 |
 | 磁盘 | 926 GiB，剩余约 32 GiB，使用率 97% | 不引入重型容器/向量库；运行产物必须可清理、可归档 |
 | macOS | 27.0.1 | 桌面端是首要真实环境 |
-| Node | v26.12.1 | 与现有 DS-Bot/DSH 工具链兼容；CI 仍以锁定依赖为准 |
+| Node | v26.12.1 | 与现有 Anbot/DSH 工具链兼容；CI 仍以锁定依赖为准 |
 | Git | 2.56.0 | worktree、diff、提交证据可直接用于任务验收 |
 | SQLite | 3.54.0 | 本地任务索引、聊天索引、usage 足够，不需要默认数据库服务 |
 | 全局 DSH CLI | `0.2.2-rc.3` | 与产品固定的 `0.2.2-rc.1` 有版本漂移；不能把全局 CLI 当产品基线 |
@@ -109,16 +109,16 @@ flowchart TB
 | 权威 | 所有者 | 不允许出现 |
 |---|---|---|
 | Agent Runtime | DSH | Hermes/OpenCode/Pi/Goose 的第二套 loop |
-| Bot 身份与权限 | DS-Bot | 第二套 roster 或 permission engine |
-| 组织协作 | DS-Bot `groups` / `handoffs` | 另一套群聊/task roster |
-| 任务语义 | DS-Bot `TaskRuntime` | 只看聊天文本推断任务完成 |
-| 执行状态 | DSH Session + DS-Bot task evidence | UI 自建状态 |
-| 记忆写入 | DS-Bot `memory.js` | 另一个默认 memory authority |
+| Bot 身份与权限 | Anbot | 第二套 roster 或 permission engine |
+| 组织协作 | Anbot `groups` / `handoffs` | 另一套群聊/task roster |
+| 任务语义 | Anbot `TaskRuntime` | 只看聊天文本推断任务完成 |
+| 执行状态 | DSH Session + Anbot task evidence | UI 自建状态 |
+| 记忆写入 | Anbot `memory.js` | 另一个默认 memory authority |
 | 工具注册 | DSH tool registry + MCP | 模块私有工具注册表 |
 | 模型调用 | DSH LLM provider | LiteLLM/其他 gateway 的重复路由 |
 | 审计证据 | append-only ledgers + artifacts | 只存在前端内存的状态 |
 
-DSH 是可变底座，不是永远冻结的第三方黑盒。通用 Session、Turn、Tool、UI 契约优先在 DSH 仓库形成版本化改动；Bot 团队、产品语义和控制中心留在 DS-Bot。任何跨仓改动都必须有独立 DSH 分支、同步锁定版本、跨仓测试和回滚路径，而且仍然不能引入第二套 Agent Runtime。
+DSH 是可变底座，不是永远冻结的第三方黑盒。通用 Session、Turn、Tool、UI 契约优先在 DSH 仓库形成版本化改动；Bot 团队、产品语义和控制中心留在 Anbot。任何跨仓改动都必须有独立 DSH 分支、同步锁定版本、跨仓测试和回滚路径，而且仍然不能引入第二套 Agent Runtime。
 
 ### 4.2 Personal Agent 闭环
 
@@ -133,7 +133,7 @@ DSH 是可变底座，不是永远冻结的第三方黑盒。通用 Session、Tu
 
 ## 5. 运行配置
 
-默认是一个**本地模块化单体**：一个 DS-Bot/DSH Host 进程族负责产品、Bot 组织、任务和 UI；SQLite/JSONL/文件系统负责持久化；外部服务只是可选 Adapter。
+默认是一个**本地模块化单体**：一个 Anbot/DSH Host 进程族负责产品、Bot 组织、任务和 UI；SQLite/JSONL/文件系统负责持久化；外部服务只是可选 Adapter。
 
 ### 5.1 Profile 配置
 
@@ -181,7 +181,7 @@ DSH 是可变底座，不是永远冻结的第三方黑盒。通用 Session、Tu
 ### 5.4 模型与成本
 
 - 默认模型仍由 DSH Provider 解析，DeepSeek 优先。
-- Personal Agent 的本地优先边界是**数据、记忆、权限、审批、调度与执行证据**，不是要求 V1 把全部模型权重放到本地。需要本地推理时，通过 DSH Provider 接入本地模型；DS-Bot 不新建一个与之竞争的路由器或推理引擎。
+- Personal Agent 的本地优先边界是**数据、记忆、权限、审批、调度与执行证据**，不是要求 V1 把全部模型权重放到本地。需要本地推理时，通过 DSH Provider 接入本地模型；Anbot 不新建一个与之竞争的路由器或推理引擎。
 - Mock 模式只用于行为和契约测试，不代表真实模型推理质量。
 - Live 模式使用用户已经配置在 DSH 的凭据；不把 key 写入任务文件、日志或 prompt。
 - 每次真实任务记录：模型路由、输入/输出 token、缓存 token、耗时、重试次数和人工介入次数。
@@ -199,7 +199,7 @@ DSH 是可变底座，不是永远冻结的第三方黑盒。通用 Session、Tu
 
 ## 6. 统一任务模型
 
-TaskRuntime 是 DS-Bot 的产品任务边界，不是一个新 Agent Runtime。
+TaskRuntime 是 Anbot 的产品任务边界，不是一个新 Agent Runtime。
 
 ### 6.1 核心对象
 
@@ -477,7 +477,7 @@ Control Center 只读取稳定的 View model：
 
 ### Phase 1：MCP officialization
 
-把 `ds-bot/src/features/local-agents/host/local-agents/mcp.js` 的手写 `2025-03-26` server 替换为官方 MCP server SDK，统一 DSH/DS-Bot client 版本。
+把 `ds-bot/src/features/local-agents/host/local-agents/mcp.js` 的手写 `2025-03-26` server 替换为官方 MCP server SDK，统一 DSH/Anbot client 版本。
 
 退出标准：
 
@@ -570,18 +570,18 @@ Control Center 只读取稳定的 View model：
 
 ## 15. Personal Agent Reality Gate
 
-`R1`–`R6` 证明 DS-Bot 能可靠执行真实任务，但不能单独证明“Personal Agent”的产品命题。必须再有一个 `P1`，证明系统能接住一次并非来自聊天框的真实摩擦，并在不要求用户理解内部团队的情况下完成可信闭环。
+`R1`–`R6` 证明 Anbot 能可靠执行真实任务，但不能单独证明“Personal Agent”的产品命题。必须再有一个 `P1`，证明系统能接住一次并非来自聊天框的真实摩擦，并在不要求用户理解内部团队的情况下完成可信闭环。
 
 ### 15.1 `P1` 场景：文件到达后的上下文任务
 
-用户预先授权 DS-Bot 监听一个明确的本地收件目录，并说：
+用户预先授权 Anbot 监听一个明确的本地收件目录，并说：
 
 > 以后这个目录里出现报价需求，就按我常用的报价格式和最新价格政策起草报价单。缺失关键价格或有效期时可以问我一次；不要对外发送。
 
 验收任务：
 
 1. 用户把一个真实的需求文件放入该目录，不额外发送 Prompt。
-2. DS-Bot 产生一个带来源的 Personal Agent 事件：目录、文件哈希、发现时间、绑定授权。
+2. Anbot 产生一个带来源的 Personal Agent 事件：目录、文件哈希、发现时间、绑定授权。
 3. Agent 读取需求文件，并只召回完成本任务所需的既有记忆、历史结果和价格政策；不要求用户重新解释“常用格式”和“价格政策”。
 4. Agent 给出计划和风险点。写入文件属于 workspace write，必须可撤销；对外发送在批准范围内被明确禁止。
 5. 用户通过一次低摩擦确认允许起草。执行过程中能看到真实进展，能停止；Agent 不在没有新结果时反复汇报。
@@ -615,4 +615,4 @@ Control Center 只读取稳定的 View model：
 
 ### 15.4 与现有 Reality Gate 的关系
 
-`R1`–`R6` 是执行地基：它们证明 Session、任务、审批、证据、重启和团队交接可靠。`P1` 是产品地基：它证明用户不需要理解这些内部构件，也能感受到 Personal Agent 的价值。两者都通过，才构成 DS-Bot Personal Agent V1 的真实证据链。
+`R1`–`R6` 是执行地基：它们证明 Session、任务、审批、证据、重启和团队交接可靠。`P1` 是产品地基：它证明用户不需要理解这些内部构件，也能感受到 Personal Agent 的价值。两者都通过，才构成 Anbot Personal Agent V1 的真实证据链。

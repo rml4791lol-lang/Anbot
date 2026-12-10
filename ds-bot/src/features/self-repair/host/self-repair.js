@@ -205,7 +205,7 @@ export function issueText(finding) {
   return [
     '[Self-repair]',
     'This problem has repeated and there is no professional Bot to change the code.',
-    'Call prepare_ds_bot_issue so the user can confirm a public report. Do not publish it yourself and do not edit files.',
+    'Call prepare_anbot_issue so the user can confirm a public report. Do not publish it yourself and do not edit files.',
     'Tell the user one short sentence in plain Chinese.',
     `Finding (${finding?.count ?? 0}): ${finding?.text ?? ''}`,
   ].join('\n')
@@ -252,7 +252,7 @@ export function releaseStuckEntry(entry) {
 }
 
 const relay = (text, role) => createUserMessage({
-  source: { kind: SOURCE_KIND, form: 'relay', role, senderName: 'DS Bot' },
+  source: { kind: SOURCE_KIND, form: 'relay', role, senderName: 'Anbot' },
   content: [{ type: 'text', text }],
 })
 
@@ -318,7 +318,7 @@ async function switchAndContinue(rt, plan) {
   const bot = rt.botOf?.(plan.botId)
   if (bot !== undefined) {
     try { await rt.applyModel?.(bot, { force: true }) } catch (error) {
-      rt.warn?.('ds-bot: the quota fallback was not applied: %s', error?.message ?? error)
+      rt.warn?.('anbot: the quota fallback was not applied: %s', error?.message ?? error)
     }
   }
   const agent = rt.agentOf?.(plan.sessionId) ?? await rt.resolveAgent?.(plan.sessionId).catch(() => undefined)
@@ -327,7 +327,7 @@ async function switchAndContinue(rt, plan) {
   const current = agent.model?.current?.()
   if (route !== undefined && (current?.provider !== route.provider || current?.model !== route.model)) {
     try { agent.model?.select?.(route) } catch (error) {
-      rt.warn?.('ds-bot: the Session did not move off the exhausted route: %s', error?.message ?? error)
+      rt.warn?.('anbot: the Session did not move off the exhausted route: %s', error?.message ?? error)
     }
   }
   const tellUser = anbotOf(rt.state) === plan.botId
@@ -454,8 +454,8 @@ export function install(rt) {
     if (dirty) await rt.save?.()
   }
 
-  const timer = setInterval(() => { void tick().catch(error => rt.warn?.('ds-bot: self-repair failed: %s', error?.message ?? error)) }, SCAN_MS)
+  const timer = setInterval(() => { void tick().catch(error => rt.warn?.('anbot: self-repair failed: %s', error?.message ?? error)) }, SCAN_MS)
   timer.unref?.()
-  ctx.effect?.(() => () => clearInterval(timer), 'ds-bot: self-repair')
+  ctx.effect?.(() => () => clearInterval(timer), 'anbot: self-repair')
   rt.selfRepairTick = tick
 }

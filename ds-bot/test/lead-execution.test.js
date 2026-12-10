@@ -73,10 +73,10 @@ test('the model request for a Main Bot drops every tool that is not coordination
 
 test('a Main Bot\'s Claude process is not pre-approved for a shell', () => {
   const mcp = { url: 'http://127.0.0.1/mcp', token: 't' }
-  assert.deepEqual(claudeAllowedTools({ mcp, coordinationOnly: true }), ['mcp__dsbot'])
+  assert.deepEqual(claudeAllowedTools({ mcp, coordinationOnly: true }), ['mcp__anbot'])
   assert.deepEqual(claudeAllowedTools({ coordinationOnly: true }), [])
   const ordinary = claudeAllowedTools({ mcp })
-  assert.equal(ordinary[0], 'mcp__dsbot')
+  assert.equal(ordinary[0], 'mcp__anbot')
   assert.ok(ordinary.length > readOnlyTools().length)
   const rt = {
     selfOf: id => (id === 'lead-chat' ? 'lead' : id === 'writer-chat' ? 'writer' : undefined),

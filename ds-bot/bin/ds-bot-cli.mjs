@@ -1,21 +1,22 @@
 #!/usr/bin/env node
-// Thin CLI for DS Bot:
-//   ds-bot doctor [...]             diagnose / fix stale DSH pins (delegates to ds-bot-doctor.mjs)
-//   ds-bot mcp                      stdio <-> Streamable HTTP (/mcp) bridge for external coding agents
-//   ds-bot send --bot|--group ...   send a message or background task and optionally wait/stream
-//   ds-bot bots | groups            list authorized Bots or group chats
-//   ds-bot runs                     list recent Runs
-//   ds-bot run <runId>              inspect, --cancel, or --watch a Run
-//   ds-bot respond <runId>          answer a Run waiting for human input
-//   ds-bot history --bot|--group    read a Bot's or group's recent messages
-//   ds-bot event ...                submit an external untrusted event to POST /v1/events
-//   ds-bot health                   check local API gateway connectivity
+// Thin CLI for Anbot:
+//   anbot doctor [...]             diagnose / fix stale DSH pins (delegates to ds-bot-doctor.mjs)
+//   anbot mcp                      stdio <-> Streamable HTTP (/mcp) bridge for external coding agents
+//   anbot send --bot|--group ...   send a message or background task and optionally wait/stream
+//   anbot bots | groups            list authorized Bots or group chats
+//   anbot runs                     list recent Runs
+//   anbot run <runId>              inspect, --cancel, or --watch a Run
+//   anbot respond <runId>          answer a Run waiting for human input
+//   anbot history --bot|--group    read a Bot's or group's recent messages
+//   anbot event ...                submit an external untrusted event to POST /v1/events
+//   anbot health                   check local API gateway connectivity
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { envValueTrimmed } from '../src/shared/env.js'
 import { isLoopbackHost } from '../src/features/api/host/api/auth.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -24,10 +25,10 @@ const DOCTOR_BIN = join(HERE, 'ds-bot-doctor.mjs')
 function desktopDataDir() {
   const home = homedir()
   const candidates = process.platform === 'darwin'
-    ? [join(home, 'Library', 'Application Support', 'DS Bot', 'locations.json')]
+    ? [join(home, 'Library', 'Application Support', 'Anbot', 'locations.json')]
     : process.platform === 'win32'
-      ? [join(process.env.APPDATA || join(home, 'AppData', 'Roaming'), 'DS Bot', 'locations.json')]
-      : [join(process.env.XDG_CONFIG_HOME || join(home, '.config'), 'DS Bot', 'locations.json')]
+      ? [join(process.env.APPDATA || join(home, 'AppData', 'Roaming'), 'Anbot', 'locations.json')]
+      : [join(process.env.XDG_CONFIG_HOME || join(home, '.config'), 'Anbot', 'locations.json')]
   for (const file of candidates) {
     try {
       const parsed = JSON.parse(readFileSync(file, 'utf8'))
@@ -47,13 +48,13 @@ export function discoverEndpoint({ endpoint, home } = {}) {
     }
     return value.replace(/\/+$/, '')
   }
-  const explicit = endpoint || process.env.DS_BOT_API_ENDPOINT?.trim()
+  const explicit = endpoint || envValueTrimmed('ANBOT_API_ENDPOINT')
   if (explicit) {
     const baseUrl = checked(explicit)
     return { baseUrl, mcpUrl: `${baseUrl}/mcp` }
   }
   const roots = []
-  const explicitHome = home || process.env.DS_BOT_HOME?.trim()
+  const explicitHome = home || process.env.ANBOT_HOME?.trim()
   if (explicitHome) {
     roots.push(explicitHome, join(explicitHome, 'bot'))
   }
@@ -62,7 +63,7 @@ export function discoverEndpoint({ endpoint, home } = {}) {
   }
   const appData = desktopDataDir()
   if (appData) roots.push(join(appData, 'bot'))
-  roots.push(join(homedir(), '.ds-bot', 'bot'), join(homedir(), '.dsh', 'bot'))
+  roots.push(join(homedir(), '.anbot', 'bot'), join(homedir(), '.dsh', 'bot'))
 
   for (const dir of roots) {
     const file = join(dir, 'api-endpoint.json')
@@ -85,7 +86,7 @@ export function resolveToken({ tokenFile } = {}) {
       throw new Error(`Cannot read token file ${tokenFile}: ${error?.message ?? error}`)
     }
   }
-  const envToken = process.env.DS_BOT_API_TOKEN?.trim()
+  const envToken = envValueTrimmed('ANBOT_API_TOKEN')
   if (envToken) return envToken
   return ''
 }
@@ -139,10 +140,10 @@ function parseFlags(argv, allowed) {
 
 function usage() {
   return [
-    'Usage: ds-bot <command> [options]',
+    'Usage: anbot <command> [options]',
     '',
     'Commands:',
-    '  mcp                     Bridge stdio MCP to the local DS Bot API (/mcp)',
+    '  mcp                     Bridge stdio MCP to the local Anbot API (/mcp)',
     '  send                    Send a message or background task to a Bot or group',
     '    --bot <id|name> | --group <id|name> --text "..."',
     '    --task --title <t> --mentions <ids> --wait <sec> --idempotency-key <k>',
@@ -163,8 +164,8 @@ function usage() {
     '',
     'Global options:',
     '  --endpoint <url>        Override base URL (default: auto-discover api-endpoint.json)',
-    '  --home <dir>            Specify DS Bot data directory for endpoint discovery',
-    '  --token-file <path>     Read Bearer token from file (default: DS_BOT_API_TOKEN env)',
+    '  --home <dir>            Specify Anbot data directory for endpoint discovery',
+    '  --token-file <path>     Read Bearer token from file (default: ANBOT_API_TOKEN env)',
     '  --json                  Output raw JSON; errors print as {"error":{"code","message"}} on stdout',
     '',
     'Exit codes:',
@@ -239,7 +240,7 @@ function reportError(command, error, asJson) {
     const code = typeof error?.code === 'string' && error.code !== '' ? error.code : (error?.status ? `http/${error.status}` : 'cli/error')
     process.stdout.write(`${JSON.stringify({ error: { code, message } })}\n`)
   } else {
-    console.error(`ds-bot ${command}: ${message}`)
+    console.error(`anbot ${command}: ${message}`)
   }
   return exitCodeForError(error)
 }
@@ -261,7 +262,7 @@ function pendingActionLines(pendingAction, runId) {
     const action = pendingAction.kind === 'approval'
       ? `--choice allow`
       : pendingAction.kind === 'question' ? '--answer "<text>"' : '--action <componentId> --values <json>'
-    lines.push(`  respond with: ds-bot respond ${runId} --action-id ${pendingAction.actionId} ${action}`)
+    lines.push(`  respond with: anbot respond ${runId} --action-id ${pendingAction.actionId} ${action}`)
   }
   return lines
 }
@@ -496,8 +497,8 @@ export async function main(argv) {
   // How the error path knows to print JSON before the flags are parsed.
   const wantsJson = rest.some(arg => arg === '--json' || arg.startsWith('--json='))
   if (options === undefined) {
-    if (wantsJson) reportError('ds-bot', Object.assign(new Error(`Unknown command "${command}"`), { code: 'cli/usage' }), true)
-    else console.error(`ds-bot: unknown command "${command}"\n\n${usage()}`)
+    if (wantsJson) reportError('anbot', Object.assign(new Error(`Unknown command "${command}"`), { code: 'cli/usage' }), true)
+    else console.error(`anbot: unknown command "${command}"\n\n${usage()}`)
     return 2
   }
   const parsed = (() => {
@@ -523,7 +524,7 @@ export async function main(argv) {
   })()
   if (endpoint instanceof Error) return reportError(command, endpoint, asJson)
   if (endpoint === null) {
-    const error = Object.assign(new Error('Local API endpoint not found. Enable Settings → API in DS Bot, or pass --endpoint <url>.'), { code: 'cli/no-endpoint' })
+    const error = Object.assign(new Error('Local API endpoint not found. Enable Settings → API in Anbot, or pass --endpoint <url>.'), { code: 'cli/no-endpoint' })
     return reportError(command, error, asJson)
   }
   let token
@@ -533,9 +534,9 @@ export async function main(argv) {
     return reportError(command, error, asJson)
   }
   if (!token) {
-    const error = Object.assign(new Error('Missing API token. Set DS_BOT_API_TOKEN or pass --token-file <path>.'), { code: 'cli/missing-token' })
+    const error = Object.assign(new Error('Missing API token. Set ANBOT_API_TOKEN or pass --token-file <path>.'), { code: 'cli/missing-token' })
     if (asJson) reportError(command, error, true)
-    else console.error('ds-bot: missing API token. Set DS_BOT_API_TOKEN or pass --token-file <path>.')
+    else console.error('anbot: missing API token. Set ANBOT_API_TOKEN or pass --token-file <path>.')
     return 5
   }
 
@@ -654,7 +655,7 @@ export async function main(argv) {
         return usageError('respond', 'missing <runId>', asJson)
       }
       if (typeof flags['action-id'] !== 'string' || flags['action-id'].trim() === '') {
-        return usageError('respond', '--action-id <id> is required (see the pendingAction line of `ds-bot run <runId>`)', asJson)
+        return usageError('respond', '--action-id <id> is required (see the pendingAction line of `anbot run <runId>`)', asJson)
       }
       if (typeof flags.choice === 'string' && !['allow', 'reject'].includes(flags.choice)) {
         return usageError('respond', '--choice must be "allow" or "reject"', asJson)
@@ -801,7 +802,7 @@ export async function main(argv) {
       console.log(asJson ? JSON.stringify(data, null, 2) : `${data.ledgerEventId} · ${data.status}`)
       return 0
     }
-    console.error(`ds-bot: unknown command "${command}"\n\n${usage()}`)
+    console.error(`anbot: unknown command "${command}"\n\n${usage()}`)
     return 2
   } catch (error) {
     return reportError(command, error, asJson)

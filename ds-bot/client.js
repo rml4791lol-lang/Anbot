@@ -1,6 +1,6 @@
 // Generated from src/client by `npm run build` (scripts/build-client.mjs). Do not edit by hand.
 window.__ModuleLoader__.load({
-  id: 'ds-bot',
+  id: 'anbot',
   factory: (require) => {
 const module = { exports: {} }
 var __create = Object.create;
@@ -2018,9 +2018,9 @@ var JA = {
   "Secrets are locked": "シークレットはロックされています",
   "Passphrase": "パスフレーズ",
   "Unlock": "ロックを解除",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "DS_BOT_SECRETS_PASSPHRASE_FILE が指すパスフレーズファイルを読めませんでした。",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "ANBOT_SECRETS_PASSPHRASE_FILE が指すパスフレーズファイルを読めませんでした。",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "環境変数またはパスフレーズファイルのパスフレーズではロックを解除できませんでした。",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "起動時にパスフレーズが見つかりませんでした。ここで入力するか、無人起動用に DS_BOT_SECRETS_PASSPHRASE_FILE を設定してください。",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "起動時にパスフレーズが見つかりませんでした。ここで入力するか、無人起動用に ANBOT_SECRETS_PASSPHRASE_FILE を設定してください。",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "シークレットはまだありません。Bot が必要としたときにチャット内にカードが表示されます。",
   "Add a key": "シークレットを追加",
   "Memory": "メモリ",
@@ -3178,6 +3178,7 @@ var JA = {
   "{grade} is not open yet": "{grade} 級はまだ開放されていません",
   "To {grade}: {need}": "{grade} 級まで：{need}",
   "{dim}: {count} more samples": "{dim}が {count} サンプル不足",
+  "{count} more days": "あと {count} 日",
   "{dim}: bound {lower} below {line}": "{dim}の下界 {lower} が基準線 {line} 未満",
   "Grade {grade}, no samples yet": "{grade} 級、サンプルはまだありません",
   "Grade {grade}": "{grade} 級",
@@ -6571,9 +6572,9 @@ var KO = {
   "Secrets are locked": "키가 잠겨 있습니다",
   "Passphrase": "암호 문구",
   "Unlock": "잠금 해제",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "DS_BOT_SECRETS_PASSPHRASE_FILE이 가리키는 암호 문구 파일을 읽을 수 없습니다.",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "ANBOT_SECRETS_PASSPHRASE_FILE이 가리키는 암호 문구 파일을 읽을 수 없습니다.",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "환경 변수나 암호 문구 파일의 암호 문구로 잠금을 해제하지 못했습니다.",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "시작할 때 암호 문구를 찾지 못했습니다. 여기에 입력하거나 무인 시작을 위해 DS_BOT_SECRETS_PASSPHRASE_FILE을 설정하세요.",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "시작할 때 암호 문구를 찾지 못했습니다. 여기에 입력하거나 무인 시작을 위해 ANBOT_SECRETS_PASSPHRASE_FILE을 설정하세요.",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "아직 시크릿이 없습니다. Bot에 시크릿이 필요하면 대화창에 요청 카드가 표시됩니다.",
   "Add a key": "시크릿 추가",
   // Memory
@@ -7743,6 +7744,7 @@ var KO = {
   "{grade} is not open yet": "{grade}급은 아직 열리지 않음",
   "To {grade}: {need}": "{grade}급까지: {need}",
   "{dim}: {count} more samples": "{dim}: 샘플 {count}개 더 필요",
+  "{count} more days": "{count}일 더 필요",
   "{dim}: bound {lower} below {line}": "{dim}: 하한 {lower}, 등급선 {line} 미만",
   "Grade {grade}, no samples yet": "{grade}급, 아직 샘플 없음",
   "Grade {grade}": "{grade}급",
@@ -11136,9 +11138,9 @@ var ES = {
   "Secrets are locked": "Los secretos están bloqueados",
   "Passphrase": "Frase de contraseña",
   "Unlock": "Desbloquear",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "No se pudo leer el archivo de frase de contraseña indicado por DS_BOT_SECRETS_PASSPHRASE_FILE.",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "No se pudo leer el archivo de frase de contraseña indicado por ANBOT_SECRETS_PASSPHRASE_FILE.",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "La frase de contraseña del entorno o del archivo no desbloqueó los secretos.",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "No se encontró una frase de contraseña al iniciar. Escríbela aquí o configura DS_BOT_SECRETS_PASSPHRASE_FILE para inicios sin supervisión.",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "No se encontró una frase de contraseña al iniciar. Escríbela aquí o configura ANBOT_SECRETS_PASSPHRASE_FILE para inicios sin supervisión.",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "Aún no hay claves. Cuando un Bot necesite una, mostrará una tarjeta en su chat.",
   "Add a key": "Añadir una clave",
   // Memory
@@ -12308,6 +12310,7 @@ var ES = {
   "{grade} is not open yet": "El grado {grade} aún no está abierto",
   "To {grade}: {need}": "Para {grade}: {need}",
   "{dim}: {count} more samples": "{dim}: faltan {count} muestras",
+  "{count} more days": "{count} días más",
   "{dim}: bound {lower} below {line}": "{dim}: cota inferior {lower}, bajo la línea {line}",
   "Grade {grade}, no samples yet": "Grado {grade}, aún sin muestras",
   "Grade {grade}": "Grado {grade}",
@@ -15670,9 +15673,9 @@ var FR = {
   "Secrets are locked": "Les secrets sont verrouillés",
   "Passphrase": "Phrase secrète",
   "Unlock": "Déverrouiller",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "Le fichier de phrase secrète indiqué par DS_BOT_SECRETS_PASSPHRASE_FILE est illisible.",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "Le fichier de phrase secrète indiqué par ANBOT_SECRETS_PASSPHRASE_FILE est illisible.",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "La phrase secrète de l’environnement ou du fichier n’a pas déverrouillé les secrets.",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "Aucune phrase secrète trouvée au démarrage. Saisissez-la ici ou définissez DS_BOT_SECRETS_PASSPHRASE_FILE pour les démarrages sans surveillance.",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "Aucune phrase secrète trouvée au démarrage. Saisissez-la ici ou définissez ANBOT_SECRETS_PASSPHRASE_FILE pour les démarrages sans surveillance.",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "Aucune clé pour le moment. Lorsqu’un Bot en a besoin, il affiche une carte dans sa discussion.",
   "Add a key": "Ajouter une clé",
   "Memory": "Mémoire",
@@ -16829,6 +16832,7 @@ var FR = {
   "{grade} is not open yet": "Le niveau {grade} n’est pas encore ouvert",
   "To {grade}: {need}": "Pour atteindre {grade} : {need}",
   "{dim}: {count} more samples": "{dim} : encore {count} échantillons",
+  "{count} more days": "{count} jours de plus",
   "{dim}: bound {lower} below {line}": "{dim} : borne {lower} sous le seuil {line}",
   "Grade {grade}, no samples yet": "Niveau {grade}, pas encore d’échantillon",
   "Grade {grade}": "Niveau {grade}",
@@ -20223,9 +20227,9 @@ var DE = {
   "Secrets are locked": "Geheimnisse sind gesperrt",
   "Passphrase": "Passphrase",
   "Unlock": "Entsperren",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "Die über DS_BOT_SECRETS_PASSPHRASE_FILE angegebene Passphrase-Datei konnte nicht gelesen werden.",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "Die über ANBOT_SECRETS_PASSPHRASE_FILE angegebene Passphrase-Datei konnte nicht gelesen werden.",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "Die Passphrase aus der Umgebung oder der Datei hat die Geheimnisse nicht entsperrt.",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "Beim Start wurde keine Passphrase gefunden. Gib sie hier ein oder setze DS_BOT_SECRETS_PASSPHRASE_FILE für unbeaufsichtigte Starts.",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "Beim Start wurde keine Passphrase gefunden. Gib sie hier ein oder setze ANBOT_SECRETS_PASSPHRASE_FILE für unbeaufsichtigte Starts.",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "Noch keine Schlüssel hinterlegt. Wenn ein Bot einen benötigt, zeigt er im Chat eine Karte an.",
   "Add a key": "Schlüssel hinzufügen",
   // Memory
@@ -21393,6 +21397,7 @@ var DE = {
   "{grade} is not open yet": "{grade} ist noch nicht offen",
   "To {grade}: {need}": "Bis {grade}: {need}",
   "{dim}: {count} more samples": "{dim}: {count} Stichproben fehlen",
+  "{count} more days": "{count} Tage mehr",
   "{dim}: bound {lower} below {line}": "{dim}: Untergrenze {lower} unter Grenzlinie {line}",
   "Grade {grade}, no samples yet": "Güteklasse {grade}, noch keine Stichproben",
   "Grade {grade}": "Güteklasse {grade}",
@@ -22863,7 +22868,7 @@ var DSH_DE = {
 };
 
 // src/client/i18n.js
-var NAMESPACE = "ds-bot";
+var NAMESPACE = "anbot";
 var ZH = {
   Interrupted: "已中断",
   // Workflow runs (workflow-run.js)
@@ -24881,9 +24886,9 @@ var ZH = {
   "Secrets are locked": "密钥已锁定",
   "Passphrase": "口令",
   "Unlock": "解锁",
-  "The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.": "DS_BOT_SECRETS_PASSPHRASE_FILE 指向的口令文件读不到。",
+  "The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.": "ANBOT_SECRETS_PASSPHRASE_FILE 指向的口令文件读不到。",
   "The passphrase in the environment or the passphrase file did not unlock the secrets.": "环境变量或口令文件里的口令解不开密钥。",
-  "No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "启动时没有找到口令。在这里输入，或为无人值守启动设置 DS_BOT_SECRETS_PASSPHRASE_FILE。",
+  "No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.": "启动时没有找到口令。在这里输入，或为无人值守启动设置 ANBOT_SECRETS_PASSPHRASE_FILE。",
   "No keys yet. When a Bot needs one, it shows a card in its chat.": "还没有密钥。Bot 需要时，会在对话里弹出一张卡片。",
   "Add a key": "添加密钥",
   // Memory
@@ -25642,6 +25647,7 @@ var ZH = {
   "{grade} is not open yet": "{grade} 级还没开放",
   "To {grade}: {need}": "到 {grade} 级还差：{need}",
   "{dim}: {count} more samples": "{dim}少 {count} 个样本",
+  "{count} more days": "再要 {count} 天",
   "{dim}: bound {lower} below {line}": "{dim}下界 {lower}，低于档线 {line}",
   "Grade {grade}, no samples yet": "{grade} 级，还没有样本",
   "Grade {grade}": "{grade} 级",
@@ -27457,22 +27463,23 @@ function countCards(state, sessionId, callIds, delta) {
 
 // src/client/storage.js
 var STORAGE = {
-  unread: "ds-bot:unread",
-  reactions: "ds-bot:reactions",
-  seen: "ds-bot:seen",
-  prefs: "ds-bot:prefs",
-  surface: "ds-bot:surface",
-  agentSessions: "ds-bot:agent-sessions",
-  agentForks: "ds-bot:pending-agent-forks",
-  browserWidth: "ds-bot:browser-width",
-  browserImportSource: "ds-bot:browser-import-source",
-  sidebar: "ds-bot:sidebar",
-  browsers: "ds-bot.browser.v2",
-  drafts: "ds-bot:drafts",
-  rescuedDrafts: "ds-bot:rescued-drafts"
+  unread: "anbot:unread",
+  reactions: "anbot:reactions",
+  seen: "anbot:seen",
+  prefs: "anbot:prefs",
+  surface: "anbot:surface",
+  agentSessions: "anbot:agent-sessions",
+  agentForks: "anbot:pending-agent-forks",
+  browserWidth: "anbot:browser-width",
+  browserImportSource: "anbot:browser-import-source",
+  sidebar: "anbot:sidebar",
+  browsers: "anbot.browser.v2",
+  drafts: "anbot:drafts",
+  rescuedDrafts: "anbot:rescued-drafts"
 };
-var LEGACY_PREFIXES = ["dsh-bot:", "dsh-bot-team:"];
+var LEGACY_PREFIXES = ["ds-bot:", "dsh-bot:", "dsh-bot-team:"];
 var LEGACY_BROWSER_KEYS = ["ds-bot.browser.v1", "dsh-bot.browser.v1"];
+var LEGACY_BROWSER_V2 = "ds-bot.browser.v2";
 var LEGACY_THEMES = { grok: "mono" };
 function legacyKeys(key) {
   if (key === STORAGE.browsers) return LEGACY_BROWSER_KEYS;
@@ -27481,8 +27488,18 @@ function legacyKeys(key) {
 }
 var migrateBrowsers = (storage) => {
   if (storage.getItem(STORAGE.browsers) !== null) {
-    for (const key of LEGACY_BROWSER_KEYS) storage.removeItem(key);
+    for (const key of [...LEGACY_BROWSER_KEYS, LEGACY_BROWSER_V2]) storage.removeItem(key);
     return;
+  }
+  try {
+    const carried = storage.getItem(LEGACY_BROWSER_V2);
+    if (carried !== null) {
+      storage.setItem(STORAGE.browsers, carried);
+      storage.removeItem(LEGACY_BROWSER_V2);
+      for (const key of LEGACY_BROWSER_KEYS) storage.removeItem(key);
+      return;
+    }
+  } catch {
   }
   for (const key of LEGACY_BROWSER_KEYS) {
     try {
@@ -29381,7 +29398,7 @@ function writeSidebar(value, storage = globalThis.localStorage) {
 }
 
 // src/client/install-styles.js
-var PLUGIN_ID = "ds-bot";
+var PLUGIN_ID = "anbot";
 function installStyles(text3, tag2) {
   const style = document.createElement("style");
   style.dataset.dshBot = tag2;
@@ -30070,7 +30087,7 @@ body[data-ds-dark-theme] .bt-scrim{background:rgba(0,0,0,.5)}
 .bt-dsh-item>[data-slot]>*{padding-left:16px;padding-right:16px;border-bottom-width:0}
 .bt-dsh-item>[data-slot]>.bt-set-row{padding:12px 16px}
 .bt-dsh-item:has(>[data-slot]:empty){display:none}
-/* DS Bot's own preference rows sit directly in the item: an item that renders nothing takes no
+/* Anbot's own preference rows sit directly in the item: an item that renders nothing takes no
    line, and rows (or a note) stacked in one item are divided like the card's own rows. */
 .bt-dsh-item:empty{display:none}
 .bt-dsh-item>.bt-set-row+:is(.bt-set-row,.bt-set-note){border-top:.5px solid var(--bt-line)}
@@ -39492,7 +39509,8 @@ var openingStage = (status) => status?.step != null ? "signing" : status?.signed
 function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blank3 = true }) {
   const status = useAccount(account);
   const accountBuild = (roster?.models ?? []).some((model2) => typeof model2?.ref === "string" && model2.ref.startsWith(ACCOUNT_ROUTE)) || typeof bot?.model === "string" && bot.model.startsWith(ACCOUNT_ROUTE);
-  const byPassword = status?.signIn === "password" || status?.configured !== true && accountBuild;
+  const accountOffered = status?.configured === true || status?.pending === true && accountBuild;
+  const byPassword = accountOffered && (status?.signIn === "password" || status?.pending === true && accountBuild);
   const [stage, setStage] = (0, import_react22.useState)(() => {
     const open = openingStage(status);
     return open === "greet" && byPassword ? "login" : open;
@@ -39651,18 +39669,23 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
   const bubble = (...paragraphs) => bubbleOf(bot, ...paragraphs);
   const line = (settled, ...children) => (0, import_react22.createElement)("div", { className: "bt-greet-line", role: "status", ...settled ? { "data-settled": "" } : { "data-busy": "" } }, ...children);
   const starter = starterOf(actions, sessionId);
-  if (stage === "greet") {
+  const shownStage = stage === "login" && !accountOffered ? "greet" : stage;
+  if (shownStage === "greet") {
     return (0, import_react22.createElement)(
       "div",
       DOCK,
-      bubble(rich(hello), t("I have a team of Bots that do the work for you."), t("One step before we start: sign in to your account, and your models and quota are set up for you.")),
+      bubble(
+        rich(hello),
+        t("I have a team of Bots that do the work for you."),
+        ...accountOffered ? [t("One step before we start: sign in to your account, and your models and quota are set up for you.")] : []
+      ),
       chips(
-        (0, import_react22.createElement)("button", { type: "button", className: "bt-q-submit", onClick: () => setStage("login") }, t("Sign in to your account")),
+        ...accountOffered ? [(0, import_react22.createElement)("button", { type: "button", className: "bt-q-submit", onClick: () => setStage("login") }, t("Sign in to your account"))] : [],
         (0, import_react22.createElement)("button", { type: "button", className: "bt-model-chip bt-model-chip-quiet", onClick: onOwn }, t("Use my own model"))
       )
     );
   }
-  if (stage === "login" && byPassword) {
+  if (shownStage === "login" && byPassword) {
     const up = mode === "up";
     const title = up ? t("Create your account") : t("Sign in to your account");
     const onEnter = (event) => {
@@ -39720,7 +39743,7 @@ function Greeting({ bot, sessionId, roster, account, actions, onOwn, blank: blan
       typeof onOwn === "function" ? chips((0, import_react22.createElement)("button", { type: "button", className: "bt-model-chip bt-model-chip-quiet", onClick: onOwn }, t("Use my own model"))) : null
     );
   }
-  if (stage === "login") {
+  if (shownStage === "login" && accountOffered) {
     const mail = sentTo === "";
     return (0, import_react22.createElement)(
       "div",
@@ -41293,7 +41316,7 @@ function useReportReady(drawn, roster) {
     if (!drawn || readyReported) return;
     readyReported = true;
     void Promise.resolve().then(() => {
-      const app = globalThis.dsBotApp;
+      const app = globalThis.anbotApp;
       if (typeof app?.ready !== "function") return void 0;
       startEntrance(app, () => mainMarkOf(roster?.mainBotId));
       return app.ready();
@@ -43470,7 +43493,7 @@ var GRADES = new Set(DEX_GRADES);
 var TIERS = /* @__PURE__ */ new Set(["anbot", "main", "pro"]);
 var ORIGINS = /* @__PURE__ */ new Set(["builtin", "native", "market", "custom"]);
 var TAG_KINDS = /* @__PURE__ */ new Set(["fixed", "earned", "remark"]);
-var NEED_KINDS = /* @__PURE__ */ new Set(["samples", "bound", "closed"]);
+var NEED_KINDS = /* @__PURE__ */ new Set(["samples", "bound", "days", "closed"]);
 var FORM_KINDS = /* @__PURE__ */ new Set(["base", "enhanced", "variant", "shiny"]);
 var OFFER_KINDS = /* @__PURE__ */ new Set(["enhanced", "variant"]);
 var EVENTS = /* @__PURE__ */ new Set(["greet", "complete", "fail", "evolve", "grade"]);
@@ -43533,6 +43556,7 @@ var needOf = (raw) => {
   if (raw === null || typeof raw !== "object" || !NEED_KINDS.has(raw.kind)) return void 0;
   if (raw.kind === "closed") return { kind: "closed" };
   if (raw.kind === "samples") return { kind: "samples", dim: raw.dim === "completion" || raw.dim === "fit" ? raw.dim : "completion", left: count2(raw.left) };
+  if (raw.kind === "days") return { kind: "days", left: count2(raw.left) };
   return { kind: "bound", dim: raw.dim === "completion" || raw.dim === "fit" ? raw.dim : "completion", lower: bound2(raw.lower), line: bound2(raw.line) };
 };
 function entryOf(raw) {
@@ -43646,7 +43670,7 @@ var when = (at) => {
   const time = new Date(at);
   return Number.isNaN(time.getTime()) ? at : time.toLocaleString(dateLocale(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 };
-var nextLine = (next) => next.need.every((need) => need.kind === "closed") ? t("{grade} is not open yet", { grade: next.letter }) : t("To {grade}: {need}", { grade: next.letter, need: next.need.map((need) => need.kind === "samples" ? t("{dim}: {count} more samples", { dim: word(DIM, need.dim), count: need.left }) : t("{dim}: bound {lower} below {line}", { dim: word(DIM, need.dim), lower: need.lower.toFixed(2), line: need.line.toFixed(2) })).join(", ") });
+var nextLine = (next) => next.need.every((need) => need.kind === "closed") ? t("{grade} is not open yet", { grade: next.letter }) : t("To {grade}: {need}", { grade: next.letter, need: next.need.map((need) => need.kind === "samples" ? t("{dim}: {count} more samples", { dim: word(DIM, need.dim), count: need.left }) : need.kind === "days" ? t("{count} more days", { count: need.left }) : t("{dim}: bound {lower} below {line}", { dim: word(DIM, need.dim), lower: need.lower.toFixed(2), line: need.line.toFixed(2) })).join(", ") });
 function Face({ entry: entry2, size, state = "idle" }) {
   const avatar = Object.keys(entry2.avatar ?? {}).length > 0 ? entry2.avatar : void 0;
   return (0, import_react30.createElement)(
@@ -48109,7 +48133,7 @@ function SecretStoreCard({ store, actions, run: run2, Section: Section2 }) {
   const row3 = (children) => (0, import_react46.createElement)("div", { className: "bt-secret-row-actions" }, children);
   if (locked) {
     const reason = store?.reason;
-    const why = reason === "passphrase-source" ? t("The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.") : reason === "wrong-passphrase" ? t("The passphrase in the environment or the passphrase file did not unlock the secrets.") : t("No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.");
+    const why = reason === "passphrase-source" ? t("The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.") : reason === "wrong-passphrase" ? t("The passphrase in the environment or the passphrase file did not unlock the secrets.") : t("No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.");
     return (0, import_react46.createElement)(
       Section2,
       { title: t("Encryption at rest"), tour: "secret-encrypt" },
@@ -60695,13 +60719,13 @@ function ApiPage({ roster, actions, Section: Section2, Row: Row7 }) {
     }
   };
   const baseUrl = api.baseUrl ?? `http://${api.host}:${api.port}`;
-  const curlSnippet = `curl -H "Authorization: Bearer $DS_BOT_API_TOKEN" ${baseUrl}/v1/bots`;
+  const curlSnippet = `curl -H "Authorization: Bearer $ANBOT_API_TOKEN" ${baseUrl}/v1/bots`;
   const mcpSnippet = JSON.stringify({
     mcpServers: {
-      "ds-bot": {
-        command: "ds-bot",
+      "anbot": {
+        command: "anbot",
         args: ["mcp"],
-        env: { DS_BOT_API_TOKEN: "dsb_live_..." }
+        env: { ANBOT_API_TOKEN: "dsb_live_..." }
       }
     }
   }, null, 2);
@@ -61755,7 +61779,7 @@ function ServicesForm({
   return (0, import_react77.createElement)(
     "div",
     { className: "bt-svc" },
-    (0, import_react77.createElement)("style", { "data-ds-bot": "deepseek-services" }, SERVICES_CSS),
+    (0, import_react77.createElement)("style", { "data-anbot": "deepseek-services" }, SERVICES_CSS),
     (0, import_react77.createElement)(
       Section2,
       { key: "key", title: t("DeepSeek API"), tour: "svc-key" },
@@ -63555,7 +63579,7 @@ function FeedbackPage({ actions, run: run2, Section: Section2, Row: Row7 }) {
     }));
   };
   const downloadLog = () => run2(actions.diagnosticsLog().then((text3) => {
-    download("ds-bot-diagnostics.log", text3 || "No entries.\n");
+    download("anbot-diagnostics.log", text3 || "No entries.\n");
     setNote(t("Downloaded the log. Keys, tokens, and your home folder are hidden in it."));
   }));
   const clearLog = () => run2(actions.diagnosticsClear().then(clearClientErrors).then(load).then(() => setNote(t("Cleared the error log."))));
@@ -65130,7 +65154,7 @@ var BOT_MODELS_CSS = `
 
 // src/features/settings/client/settings-tour.js
 var import_react88 = require("react");
-var TOUR_SEEN_KEY = "ds-bot:settings-tour-v1";
+var TOUR_SEEN_KEY = "anbot:settings-tour-v1";
 function canAutoStartTour() {
   if (typeof window === "undefined") return false;
   try {
@@ -66809,7 +66833,7 @@ function GeneralPage({ roster, actions, run: run2, dsh, openAdvanced = 0 }) {
   ];
 }
 function LocationsSection({ actions, run: run2 }) {
-  const app = globalThis.dsBotApp;
+  const app = globalThis.anbotApp;
   const [team, setTeam] = (0, import_react92.useState)(null);
   const [data, setData] = (0, import_react92.useState)(null);
   const [moving, setMoving] = (0, import_react92.useState)(false);
@@ -66953,7 +66977,7 @@ var PageBoundary = class extends import_react92.Component {
     return props.reset === state.reset ? null : { failed: false, reset: props.reset };
   }
   componentDidCatch(error) {
-    console.error("ds-bot: a settings page failed", error);
+    console.error("anbot: a settings page failed", error);
     noteClientError("settings-page", error);
   }
   render() {
@@ -67458,18 +67482,18 @@ var OverlayBoundary = class extends import_react93.Component {
   }
   componentDidCatch(error, info) {
     const name = this.props.name || "overlay";
-    console.error(`ds-bot: overlay '${name}' failed`, error, info?.componentStack ?? "");
+    console.error(`anbot: overlay '${name}' failed`, error, info?.componentStack ?? "");
     noteClientError(`overlay:${name}`, error);
     try {
       this.props.onDismiss?.();
     } catch (failure) {
-      console.error(`ds-bot: failed to dismiss overlay '${name}'`, failure);
+      console.error(`anbot: failed to dismiss overlay '${name}'`, failure);
     }
     if (this.props.notify !== false) {
       try {
         this.props.actions?.notice?.(t("This view closed because of an error."));
       } catch (failure) {
-        console.error(`ds-bot: failed to notify overlay '${name}'`, failure);
+        console.error(`anbot: failed to notify overlay '${name}'`, failure);
       }
     }
   }
@@ -67479,7 +67503,7 @@ var OverlayBoundary = class extends import_react93.Component {
 };
 
 // src/features/notify/client/notify.js
-var NOTIFY_KEY = "ds-bot:notify";
+var NOTIFY_KEY = "anbot:notify";
 function notifyKind({ before, after, viewing, focused, enabled, muted, group }) {
   if (before === void 0 || enabled !== true || muted === true) return void 0;
   if (viewing === true && focused === true) return void 0;
@@ -67565,7 +67589,7 @@ function notificationRows({ statuses, roster, approvals = [] }) {
 var import_react94 = require("react");
 var shellNotify = (notice) => Promise.resolve(bridge()?.notify?.(notice)).catch(() => {
 });
-var bridge = () => typeof window === "undefined" ? void 0 : window.dsBotApp;
+var bridge = () => typeof window === "undefined" ? void 0 : window.anbotApp;
 var prefsNow = () => readNotifyPrefs(typeof localStorage === "undefined" ? null : localStorage.getItem(NOTIFY_KEY));
 var savePrefs = (next) => {
   try {
@@ -68283,7 +68307,7 @@ function installSettingsShell(ctx, { face, actions, ui, held }) {
       try {
         off = slots.register({ name: "sidebar.settings", inject: shellFace, children: SETTINGS_CHILDREN }, SettingsShell);
       } catch (error) {
-        console.warn("[ds-bot] DSH settings shell is on; Anbot settings show its own pages only", error);
+        console.warn("[anbot] DSH settings shell is on; Anbot settings show its own pages only", error);
         return () => {
         };
       }
@@ -68320,7 +68344,7 @@ function installSettingsShell(ctx, { face, actions, ui, held }) {
           if (modal !== null && modal !== "settings") return { status: "blocked", reason: "modal" };
           return { status: "handled", run: () => actions.openSettings("overview") };
         }
-      }), "ds-bot: settings command");
+      }), "anbot: settings command");
     }),
     ctx.inject(["modules"], (scope) => {
       scope.effect(() => slots.inject("shell.overlay", () => slots.register({
@@ -68331,14 +68355,14 @@ function installSettingsShell(ctx, { face, actions, ui, held }) {
           reloadPage: () => globalThis.location.reload(),
           hooks: { releaseChange: scope.modules.entries.releaseChange }
         })
-      }, HostReleasePrompt)), "ds-bot: host release prompt");
+      }, HostReleasePrompt)), "anbot: host release prompt");
     }),
     // Notifications are this window's own switches, so the row registers without a form.
     ctx.effect(() => slots.inject("settings.general.item", () => slots.register({
       name: "settings.general.item",
       id: "notifications",
       order: 5
-    }, NotificationsRow)), "ds-bot: notifications row"),
+    }, NotificationsRow)), "anbot: notifications row"),
     ctx.inject(["configForms"], (scope) => {
       scope.effect(() => slots.inject("settings.general.item", () => slots.register({
         name: "settings.general.item",
@@ -68356,7 +68380,7 @@ function installSettingsShell(ctx, { face, actions, ui, held }) {
             }
           }
         })
-      }, DeveloperToolsRow)), "ds-bot: code work view row");
+      }, DeveloperToolsRow)), "anbot: code work view row");
     }),
     ctx.inject(["remote", "remote.settings", "configForms"], (scope) => {
       if (!scope.remote.$host?.isLoopback) return;
@@ -68376,7 +68400,7 @@ function installSettingsShell(ctx, { face, actions, ui, held }) {
           off();
           doc.dispose();
         };
-      }, "ds-bot: settings file action");
+      }, "anbot: settings file action");
     })
   ];
   return {
@@ -71651,7 +71675,7 @@ var USER_MESSAGE_CSS = `
 .bt-ustack{min-width:0;max-width:calc(var(--bt-msg-w) * 100%);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .bt-ubody{max-width:100%;box-sizing:border-box;background:var(--bt-user);color:var(--bt-user-ink);border-radius:18px;padding:7px 12px;font-size:var(--dsh-content-font-size,14px);line-height:calc(var(--dsh-content-font-size,14px) + 10px);white-space:pre-wrap;word-break:break-word;text-wrap:pretty;text-autospace:normal}
 .bt-ubody a{color:inherit}
-/* The host's content stack sits in DS Bot's: the width follows --bt-msg-w (the user's
+/* The host's content stack sits in Anbot's: the width follows --bt-msg-w (the user's
    message width) through .bt-ustack, not the host's own cap. The fold control goes
    under the stack, at its right edge. */
 .bt-uhost{max-width:100%;min-width:0;display:flex;flex-direction:column;align-items:flex-end}
@@ -77113,7 +77137,7 @@ function DraftKeeper({ sessionId, inputActions, useInput, useRoster, useRescuedD
     } catch (error) {
       if (added.length > 0 && !attached) actions.releaseDraftFiles?.(added);
       ok = false;
-      console.warn("[ds-bot] could not put the draft back", error);
+      console.warn("[anbot] could not put the draft back", error);
     }
     pending.current = { text: restoredText, staleDraft: restoredText ? draft : null, files: restoredFiles };
     restored.current = key;
@@ -77143,7 +77167,7 @@ function DraftKeeper({ sessionId, inputActions, useInput, useRoster, useRescuedD
       }
       actions.consumeRescuedDraft?.(chatId, sessionId, rescued);
     } catch (error) {
-      console.warn("[ds-bot] could not return the question draft", error);
+      console.warn("[anbot] could not return the question draft", error);
     }
   }, [current2, rescueBlocked, hasChips, chatId, sessionId, inputActions, rescued]);
   (0, import_react115.useEffect)(() => {
@@ -77161,8 +77185,8 @@ function DraftKeeper({ sessionId, inputActions, useInput, useRoster, useRescuedD
 }
 
 // src/features/composer/client/at-menu.js
-var BOTS_SOURCE = "ds-bot";
-var CHATS_SOURCE = "ds-bot-chats";
+var BOTS_SOURCE = "anbot";
+var CHATS_SOURCE = "anbot-chats";
 var ROOM_ALL = ["all", "everyone", "所有人", "全体"];
 var OTHER_CHATS_MAX = 8;
 var conversationOf = (roster, sessionId) => {
@@ -77249,7 +77273,7 @@ function atSources({ roster, sessions, launched, iconFor }) {
 }
 
 // src/features/side-chat/client/side-model.js
-var SIDE_SOURCE = "ds-bot-side";
+var SIDE_SOURCE = "anbot-side";
 var SIDE_TOKEN = "/side ";
 var GROUP_REFUSAL = "Side chat is only available in a Bot's private chat.";
 var ATTACHMENT_REFUSAL = "/side does not take attachments.";
@@ -77824,7 +77848,7 @@ function disposeAll(disposers, label2) {
     try {
       dispose?.();
     } catch (error) {
-      console.warn(`[ds-bot] ${label2}`, error);
+      console.warn(`[anbot] ${label2}`, error);
     }
   }
 }
@@ -77843,7 +77867,7 @@ function surfaceGroups(install, { onError } = {}) {
       return true;
     } catch (error) {
       disposeAll(disposers, `roll back ${group}`);
-      console.warn(`[ds-bot] install ${group}`, error);
+      console.warn(`[anbot] install ${group}`, error);
       onError?.(group, error);
       return false;
     }
@@ -80189,7 +80213,7 @@ function AgentMenu({ menu, roster, actions, leaving }) {
         className: danger ? "bt-danger" : void 0,
         onClick: () => {
           actions.closeMenu();
-          void Promise.resolve(run2()).catch((error) => console.warn("[ds-bot]", error));
+          void Promise.resolve(run2()).catch((error) => console.warn("[anbot]", error));
         }
       }, (0, import_react126.createElement)(Icon), (0, import_react126.createElement)("span", { className: "bt-menu-label" }, label2))
     )
@@ -87925,7 +87949,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     let job = opening.get(tabId);
     if (job === void 0) {
       job = create(tabId).catch((error) => {
-        console.warn("[ds-bot] browser acquire", error);
+        console.warn("[anbot] browser acquire", error);
         publish2(tabId, { loading: false, error: String(error?.message ?? error) });
         return void 0;
       }).finally(() => opening.delete(tabId));
@@ -87949,7 +87973,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     entry2.stop();
     entry2.element.remove();
     publish2(tabId, { live: false, loading: false });
-    await bridge2.release(entry2.lease).catch((error) => console.warn("[ds-bot] browser release", error));
+    await bridge2.release(entry2.lease).catch((error) => console.warn("[anbot] browser release", error));
   }
   function openTab(botId, url) {
     ensureTabs(botId);
@@ -88063,7 +88087,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     });
     save(botId, void 0);
     seen.delete(botId);
-    await bridge2.forget?.(`bot:${botId}`)?.catch((error) => console.warn("[ds-bot] browser forget", error));
+    await bridge2.forget?.(`bot:${botId}`)?.catch((error) => console.warn("[anbot] browser forget", error));
   }
   return {
     tabs,
@@ -88166,7 +88190,7 @@ function serveBrowserReads({ browsers, post: post2, clientId = globalThis.crypto
       answered.set(id, job);
       if (answered.size > 200) answered.delete(answered.keys().next().value);
     }
-    await post2("browser-result", await job).catch((error) => console.warn("[ds-bot] browser result", error));
+    await post2("browser-result", await job).catch((error) => console.warn("[anbot] browser result", error));
   };
   const loop2 = async () => {
     let failures = 0;
@@ -88399,7 +88423,7 @@ function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now = Date.n
     return () => clearTimeout(timer);
   }, [tick, runningCount]);
   (0, import_react140.useEffect)(() => {
-    const api = globalThis.window?.dsbot?.panelHistory;
+    const api = globalThis.window?.anbot?.panelHistory;
     if (typeof api !== "function") {
       setHistory({ status: "absent", rows: [] });
       return void 0;
@@ -89610,7 +89634,7 @@ function installCommandActions(ctx, { roster, actions }) {
           }
         }
       };
-    }, "ds-bot: bot command actions");
+    }, "anbot: bot command actions");
   });
 }
 
@@ -90031,7 +90055,7 @@ var QUEUE_CSS = `
 
 // src/features/approvals/client/approval-notices.js
 function noticeApprovals({ work, roster, shownSession, openSession, since = Date.now() }) {
-  if (typeof window !== "undefined" && typeof window.dsBotApp?.notify === "function") return () => {
+  if (typeof window !== "undefined" && typeof window.anbotApp?.notify === "function") return () => {
   };
   const told = /* @__PURE__ */ new Set();
   const notify = () => {
@@ -90050,7 +90074,7 @@ function noticeApprovals({ work, roster, shownSession, openSession, since = Date
       const room2 = entry2.roomId ? roomsById[entry2.roomId] : void 0;
       const note = new Notification(t("{name} is waiting for your approval", { name: byId[entry2.botId]?.name ?? t("A Bot") }), {
         body: [room2?.name, entry2.tool].filter(Boolean).join(" · "),
-        tag: `ds-bot-approval-${entry2.id}`
+        tag: `anbot-approval-${entry2.id}`
       });
       note.onclick = () => {
         window.focus();
@@ -90874,7 +90898,7 @@ function watchBotCompletions({ roster, sessions, statuses, unread }) {
 var inject = ["sessions", "uiWorkspace", "uiConversation", "slots", "theme", "layout"];
 var WINDOWS = globalThis.navigator?.userAgentData?.platform === "Windows" || /^Win/u.test(globalThis.navigator?.platform ?? "");
 function apply(ctx) {
-  ctx.effect(() => installLocale(ctx.get("locale")), "ds-bot: interface copy");
+  ctx.effect(() => installLocale(ctx.get("locale")), "anbot: interface copy");
   migrateStorage();
   const PREFS_KEY = STORAGE.prefs;
   let savedPrefs = {};
@@ -90925,7 +90949,7 @@ function apply(ctx) {
     const onPageHide = () => leaveVisits(Object.keys(ui.getSnapshot().visits ?? {}));
     window.addEventListener("pagehide", onPageHide);
     return () => window.removeEventListener("pagehide", onPageHide);
-  }, "ds-bot: remember visits on page hide");
+  }, "anbot: remember visits on page hide");
   ctx.effect(() => {
     const onStorage = (event) => {
       if (event.storageArea !== localStorage) return;
@@ -90936,7 +90960,7 @@ function apply(ctx) {
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, "ds-bot: follow other windows");
+  }, "anbot: follow other windows");
   const activity = createSource({});
   const work = createSource({ bots: {}, approvals: [] });
   let workKey = "";
@@ -91092,7 +91116,7 @@ function apply(ctx) {
         ui.set((state) => state.bootFailed ? { ...state, bootFailed: false } : state);
       } catch (error) {
         if (!stopped) {
-          console.warn("[ds-bot] state", error);
+          console.warn("[anbot] state", error);
           if (error?.code === "HTTP_404") {
             misses += 1;
             if (misses >= 10 && !roster.getSnapshot().ready) ui.set((state) => state.bootFailed ? state : { ...state, bootFailed: true });
@@ -91116,7 +91140,7 @@ function apply(ctx) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, "ds-bot: roster poll");
+  }, "anbot: roster poll");
   const update = createSource({ available: false, phase: "idle" });
   let wakeUpdate = () => {
   };
@@ -91139,7 +91163,7 @@ function apply(ctx) {
       wakeUpdate = () => {
       };
     };
-  }, "ds-bot: update check");
+  }, "anbot: update check");
   const appUpdates = window.dshDesktop?.protocolVersion === 1 ? window.dshDesktop.updates ?? null : null;
   if (appUpdates?.status && appUpdates.subscribe) {
     ctx.effect(() => {
@@ -91154,9 +91178,9 @@ function apply(ctx) {
         stopped = true;
         unsubscribe?.();
       };
-    }, "ds-bot: app update status");
+    }, "anbot: app update status");
   }
-  const ownAppUpdates = globalThis.dsBotApp?.updates ?? null;
+  const ownAppUpdates = globalThis.anbotApp?.updates ?? null;
   if (ownAppUpdates?.state && ownAppUpdates.subscribe) {
     ctx.effect(() => {
       let stopped = false;
@@ -91170,9 +91194,9 @@ function apply(ctx) {
         stopped = true;
         unsubscribe?.();
       };
-    }, "ds-bot: own app update state");
+    }, "anbot: own app update state");
   }
-  const bridge2 = (window.dshDesktop?.protocolVersion === 1 ? window.dshDesktop.browser : globalThis.dsBotApp?.browser) ?? null;
+  const bridge2 = (window.dshDesktop?.protocolVersion === 1 ? window.dshDesktop.browser : globalThis.anbotApp?.browser) ?? null;
   const browsers = bridge2 ? createBotBrowsers({ bridge: bridge2, createSource }) : null;
   if (browsers) {
     ctx.effect(() => {
@@ -91196,14 +91220,14 @@ function apply(ctx) {
         stopReads?.();
         browsers.dispose();
       };
-    }, "ds-bot: Bot browsers");
+    }, "anbot: Bot browsers");
   }
   ctx.effect(() => () => {
     markupCache.clear();
     avatarRefs.clear();
     avatarIncomplete = false;
-  }, "ds-bot: character markup");
-  ctx.effect(() => installMotionRest(), "ds-bot: motion rest");
+  }, "anbot: character markup");
+  ctx.effect(() => installMotionRest(), "anbot: motion rest");
   const installMentions = () => {
     const style = installStyles("", "mentions");
     let last = "";
@@ -91306,7 +91330,7 @@ function apply(ctx) {
       activeTheme = themes[id];
       skin.apply();
       const release = releaseTokens;
-      releaseTokens = ctx.theme.overrideTokens("ds-bot", shellTokens(themes[id]));
+      releaseTokens = ctx.theme.overrideTokens("anbot", shellTokens(themes[id]));
       if (typeof release === "function") release();
       if (snapshot.ready) {
         try {
@@ -91348,7 +91372,7 @@ function apply(ctx) {
       try {
         task(hub);
       } catch (error) {
-        console.warn("[ds-bot] registration", error);
+        console.warn("[anbot] registration", error);
         noteClientError("registration", error);
       }
     } };
@@ -91357,16 +91381,16 @@ function apply(ctx) {
       if (window.dshBot === hub) delete window.dshBot;
       delete window.dshBotQueue;
     };
-  }, "ds-bot: registry");
+  }, "anbot: registry");
   ctx.inject(["shortcuts"], (scope) => {
-    scope.effect(() => holdShellShortcuts(scope.shortcuts), "ds-bot: settings shortcut");
+    scope.effect(() => holdShellShortcuts(scope.shortcuts), "anbot: settings shortcut");
   });
   let openReview;
   ctx.inject(["sidebarRight"], (scope) => {
     openReview = (changes) => scope.sidebarRight.openResource(`dsh-resource://changes-review/session/${encodeURIComponent(changes.sessionId)}/${changes.seq}/${changes.turn}`);
     scope.effect(() => () => {
       openReview = void 0;
-    }, "ds-bot: change review opener");
+    }, "anbot: change review opener");
   });
   const openChangesReview = (changes, tries = 60) => {
     actions.openSession(changes.sessionId);
@@ -91852,7 +91876,7 @@ function apply(ctx) {
     };
     read();
     return ctx.on("theme/change", read);
-  }, "ds-bot: account menu theme");
+  }, "anbot: account menu theme");
   actions.accountTheme = { getSnapshot: themeMode.getSnapshot, subscribe: themeMode.subscribe, setMode: (mode) => ctx.get("theme")?.setTheme?.(mode) };
   actions.accountLocale = () => ctx.get("locale");
   actions.botRoutes = (leadId) => call("bot-routes", { leadId });
@@ -91915,7 +91939,7 @@ function apply(ctx) {
   const browserPages = browsers?.pages ?? createSource({});
   const browserTabs = browsers?.tabs ?? createSource({});
   const browserHolds = browsers?.holds ?? createSource({});
-  const appComputer = globalThis.dsBotApp;
+  const appComputer = globalThis.anbotApp;
   if (typeof appComputer?.computer === "function") {
     ctx.effect(() => {
       const nameOf5 = (id) => roster.getSnapshot().byId[id]?.name ?? "a Bot";
@@ -91941,7 +91965,7 @@ function apply(ctx) {
       };
       sync();
       return computer.subscribe(sync);
-    }, "ds-bot: computer indicator");
+    }, "anbot: computer indicator");
   }
   if (typeof appComputer?.computerCursor === "function") {
     ctx.effect(() => {
@@ -92008,7 +92032,7 @@ function apply(ctx) {
         notifyEnabled();
         cancelPause?.();
       };
-    }, "ds-bot: computer cursor");
+    }, "anbot: computer cursor");
   }
   if (typeof appComputer?.idleSeconds === "function") {
     ctx.effect(() => {
@@ -92037,7 +92061,7 @@ function apply(ctx) {
         offRoster();
         if (timer) clearInterval(timer);
       };
-    }, "ds-bot: computer user active");
+    }, "anbot: computer user active");
   }
   if (typeof appComputer?.onComputerAction === "function") {
     ctx.effect(() => {
@@ -92049,13 +92073,13 @@ function apply(ctx) {
       return () => {
         if (typeof off === "function") off();
       };
-    }, "ds-bot: computer actions");
+    }, "anbot: computer actions");
   }
   const account = createAccountStore(actions);
   actions.accountStore = account;
   const face = () => ({ actions, hooks: { roster, ui, account, starMap, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, rescuedDrafts: questionDrafts.rescued, browserPages, browserTabs, browserHolds, surface, update, frame: frame2, sidebarPref, settingsShellHeld, workflow, panelInfo: ctx.layout?.panelInfo } });
   const hostDrawsUserText = typeof ctx.uiConversation.userText?.register === "function";
-  ctx.effect(() => installCommandActions(ctx, { roster, actions }), "ds-bot: bot command actions");
+  ctx.effect(() => installCommandActions(ctx, { roster, actions }), "anbot: bot command actions");
   ctx.effect(() => {
     const offStyles = installCompiledStyles(SETTINGS_SHELL_CSS, "settings-shell");
     settingsShell = installSettingsShell(ctx, { face, actions, ui, held: settingsShellHeld });
@@ -92064,7 +92088,7 @@ function apply(ctx) {
       settingsShell = null;
       offStyles();
     };
-  }, "ds-bot: settings shell");
+  }, "anbot: settings shell");
   const queueFace = (sessionId) => ({
     ...face(),
     updateQueue: async (itemId, action) => await ctx.sessions.binding(sessionId)?.session?.updateQueue(itemId, action) ?? { ok: false },
@@ -92099,7 +92123,7 @@ function apply(ctx) {
       }
       chats = now;
     });
-  }, "ds-bot: drafts of removed chats");
+  }, "anbot: drafts of removed chats");
   ctx.effect(() => {
     const offRoster = roster.subscribe(() => {
       questionDrafts.reconcileRoster(roster.getSnapshot());
@@ -92112,26 +92136,26 @@ function apply(ctx) {
       offRoster();
       offStatus?.();
     };
-  }, "ds-bot: rescue interrupted question drafts");
+  }, "anbot: rescue interrupted question drafts");
   ctx.effect(() => noticeApprovals({
     work,
     roster,
     shownSession: () => Object.values(ctx.sessions.list.getSnapshot().byId ?? {}).find((session) => (session?.retainedBy?.mainView ?? 0) > 0)?.id,
     openSession: (id) => actions.openSession(id)
-  }), "ds-bot: approval notifications");
+  }), "anbot: approval notifications");
   const assistantFace = (sessionId) => {
     const binding = ctx.sessions.binding(sessionId);
-    if (binding === void 0) throw new Error(`ds-bot: unknown session "${sessionId}"`);
+    if (binding === void 0) throw new Error(`anbot: unknown session "${sessionId}"`);
     const chat = ctx.uiConversation.binding(binding).target("chat");
     return { ...face(), fileMentions: fileMentionSource(ctx, sessionId), keyedHooks: {
       turnSteps: (turn) => {
         const snapshot = chat.getSnapshot();
-        if (snapshot === void 0) throw new Error("ds-bot: Chat target is unavailable");
+        if (snapshot === void 0) throw new Error("anbot: Chat target is unavailable");
         return snapshot.nodes.turnDataSource(Number(turn), "assistant-step");
       },
       turnContext: (turn) => {
         const snapshot = chat.getSnapshot();
-        if (snapshot === void 0) throw new Error("ds-bot: Chat target is unavailable");
+        if (snapshot === void 0) throw new Error("anbot: Chat target is unavailable");
         return snapshot.nodes.turnDataSource(Number(turn), "context");
       }
     } };
@@ -92242,7 +92266,7 @@ function apply(ctx) {
       offMounted();
       offUi();
     };
-  }, "ds-bot: one right panel");
+  }, "anbot: one right panel");
   ctx.effect(() => {
     if (typeof document === "undefined" || typeof document.querySelectorAll !== "function" || document.documentElement === null) return void 0;
     const closeReview = () => {
@@ -92279,7 +92303,7 @@ function apply(ctx) {
       if (frame3 !== 0 && typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame3);
       if (timer !== 0) clearTimeout(timer);
     };
-  }, "ds-bot: closable panels");
+  }, "anbot: closable panels");
   const BOT_PRIORITY = -100;
   const shadow = (name, options, component) => ctx.slots.inject(name, () => ctx.slots.register({
     name,
@@ -92306,7 +92330,7 @@ function apply(ctx) {
           atMenu = null;
           for (const off of offs) off();
         };
-      }, "ds-bot: @ menu");
+      }, "anbot: @ menu");
     });
     return () => fiber.dispose();
   };
@@ -92607,8 +92631,8 @@ function apply(ctx) {
     // its cell; it lists only the sends the user authored (#663).
     () => shadow("conversation.input.dock", { id: "queue", order: 20, priority: BOT_PRIORITY, inject: queueFace }, QueueDock)
   ];
-  ctx.effect(() => installCompiledStyles(RETURN_TOKENS + RETURN_CSS, "return"), "ds-bot: return styles");
-  ctx.effect(() => installCompiledStyles(COMPUTER_CSS, "computer"), "ds-bot: computer styles");
+  ctx.effect(() => installCompiledStyles(RETURN_TOKENS + RETURN_CSS, "return"), "anbot: return styles");
+  ctx.effect(() => installCompiledStyles(COMPUTER_CSS, "computer"), "anbot: computer styles");
   shadow("sidebar.footer.action", { id: "bot-return", order: -300, inject: face }, BotReturn);
   ctx.effect(() => {
     let stopped = false;
@@ -92668,7 +92692,7 @@ function apply(ctx) {
       }
       return forks.dispose();
     };
-  }, "ds-bot: Agent forks");
+  }, "anbot: Agent forks");
   ctx.effect(() => {
     let previous;
     const sync = () => {
@@ -92695,7 +92719,7 @@ function apply(ctx) {
       setPlain(true);
       void call("agent-adopt", { agentId, sessionId: main }).then(() => pull()).catch((error) => {
         pendingAdopt.delete(main);
-        console.warn("[ds-bot] agent-adopt", error);
+        console.warn("[anbot] agent-adopt", error);
         sync();
         actions.reportError(error, "agent-adopt");
       });
@@ -92712,13 +92736,13 @@ function apply(ctx) {
       offList();
       offRoster();
     };
-  }, "ds-bot: agent surface");
+  }, "anbot: agent surface");
   ctx.effect(() => watchBotCompletions({
     roster,
     sessions: ctx.sessions.list,
     statuses: ctx.get("uiSession")?.sessionStatus,
     unread: botCompletions
-  }), "ds-bot: sidebar completions");
+  }), "anbot: sidebar completions");
   ctx.effect(() => {
     const groups = surfaceGroups({ shell: installShell, conversation: installConversation }, {
       onError: (_group, error) => actions.reportError(new Error(t("Bot mode could not be set up here: {error}", { error: error?.message ?? String(error) })), "surface")
@@ -92745,7 +92769,7 @@ function apply(ctx) {
       }
       if (verifyAttempts >= 3) return;
       verifyAttempts += 1;
-      console.warn("[ds-bot] sidebar entry missing after shell mount; remounting");
+      console.warn("[anbot] sidebar entry missing after shell mount; remounting");
       groups.remount("shell");
       verifyTimer = setTimeout(verifySidebar, 250);
     };
@@ -92763,7 +92787,7 @@ function apply(ctx) {
       clearTimeout(verifyTimer);
       groups.dispose();
     };
-  }, "ds-bot: surface");
+  }, "anbot: surface");
 }
 return Object.defineProperty({ ...module.exports }, Symbol.toStringTag, { value: 'Module' })
   },

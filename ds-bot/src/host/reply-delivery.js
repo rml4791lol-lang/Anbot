@@ -124,7 +124,7 @@ export function answerSender(rt, id, source, text, long, options = {}) {
     ? rt.rejectWorkAcceptance?.(source.exchangeId, options.rejectReason ?? 'The worker did not finish, so its declared acceptance checks were not verified.') ?? { kind: 'legacy' }
     : rt.reviewWorkAcceptance?.(source.exchangeId) ?? { kind: 'legacy' }
   if (acceptance.kind === 'rework') {
-    void acceptance.persist().catch(error => rt.warn('ds-bot: acceptance rework for work %s did not start: %s', source.exchangeId, error))
+    void acceptance.persist().catch(error => rt.warn('anbot: acceptance rework for work %s did not start: %s', source.exchangeId, error))
     return false
   }
   let finalText = text
@@ -202,7 +202,7 @@ export function answerSender(rt, id, source, text, long, options = {}) {
     ...(failureRequestId === undefined ? {} : { failureRequestId }),
     ...(silent ? { silent: true } : {}),
   }).catch((error) => {
-    rt.warn('ds-bot: reply delivery failed: %s', error)
+    rt.warn('anbot: reply delivery failed: %s', error)
     // The reply never reached the asker: its note goes — the notice below carries
     // what it answered — the result kept with the work is marked, and the failure
     // reaches the asker the way the reply would have, so the work goes on and its
@@ -222,7 +222,7 @@ export function answerSender(rt, id, source, text, long, options = {}) {
       ...(silent ? { silent: true } : {}),
       ...(failureRequestId === undefined ? {} : { failureRequestId }),
     }).catch((again) => {
-      rt.warn('ds-bot: reply failure notice not delivered: %s', again)
+      rt.warn('anbot: reply failure notice not delivered: %s', again)
       if (exchangeKey !== undefined) guards.exchanges.delete(exchangeKey)
       if (failureEntry !== undefined) removeItem(guards.failureRequests, failureEntry)
       if (turnEntry !== undefined) removeItem(guards.turnFailures, turnEntry)

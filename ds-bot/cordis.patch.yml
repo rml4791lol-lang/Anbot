@@ -7,7 +7,7 @@
     - id: bot-skill-catalog
       name: '@deepseek-ai/dsh-skill-filesystem'
       config:
-        providerName: ds-bot-profile
+        providerName: anbot-profile
     # Mounts the Bot team host plugin; the browser half is discovered through
     # the package's dsh.client manifest and ./client export.
     - id: bot
@@ -27,8 +27,8 @@
     searchProvider: auto
     fetchProvider: http
 
-# DS Bot's settings shell holds the sidebar's settings seat (src/features/settings/client/settings-shell.js)
-# and draws DSH's settings pages in DS Bot's Settings dialog. Only the entry that declares
+# Anbot's settings shell holds the sidebar's settings seat (src/features/settings/client/settings-shell.js)
+# and draws DSH's settings pages in Anbot's Settings dialog. Only the entry that declares
 # the seat's child slots may render them, so DSH's own shell stays off.
 - id: ui-settings-general
   disabled: true

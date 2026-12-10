@@ -30,7 +30,7 @@ import { skillSetupBlocked } from '../features/skill-setup/host.js'
 
 export { GROUP_REF, output }
 const BLOCKING_QUESTION_TOOL = 'ask_user_question'
-// DS Bot has its own group goals; DSH's session goal still does not survive conversation parts.
+// Anbot has its own group goals; DSH's session goal still does not survive conversation parts.
 const GOAL_TOOLS = ['create_goal', 'update_goal', 'get_goal']
 // DSH's delegation tools start child agents the user cannot watch or stop, and they
 // end with the conversation part that started them; Bots hand work to other Bots.
@@ -47,7 +47,7 @@ const HIDDEN_TOOLS = HIDDEN_TOOL_GROUPS.flat()
 const HIDDEN_SECTIONS = new Set([...HIDDEN_TOOLS.map(name => `tool:${name}`), 'tool:goal', 'team:policy'])
 const GOAL_REFUSAL = 'Bot chats do not run /goal. To give a group a goal, use Set a goal in its + menu.'
 // DSH 0.2.2's schedule tools can deliver to a new Session, which is outside the team and
-// has no Bot; a Bot's tasks deliver to its own chat, which DS Bot moves on with each part.
+// has no Bot; a Bot's tasks deliver to its own chat, which Anbot moves on with each part.
 const SCHEDULE_TARGET_TOOLS = ['schedule_create', 'schedule_edit']
 const TASK_HIDDEN_GLOBAL_TOOLS = ['browser_handoff', ...SCHEDULE_TARGET_TOOLS]
 const MAIN_ONLY_TOOLS = BUILTIN_PACKS['team-admin'].tools
@@ -84,7 +84,7 @@ const skillNamesOf = (value) => {
 }
 // The shortlist names the skills a Bot should reach for, with one line each saying when.
 const SKILLS_PARAM = {
-  description: 'At most 5 skills this Bot should reach for, each as { name, purpose }. A longer list is trimmed, not refused: DS-Bot skill capabilities keep their slots, then the most recently added. The prompt shows the names and those lines only; an empty list hides all skills, and null returns to inheriting the profile catalog.',
+  description: 'At most 5 skills this Bot should reach for, each as { name, purpose }. A longer list is trimmed, not refused: Anbot skill capabilities keep their slots, then the most recently added. The prompt shows the names and those lines only; an empty list hides all skills, and null returns to inheriting the profile catalog.',
   oneOf: [
     {
       type: 'array',
@@ -615,7 +615,7 @@ export function install(rt) {
         afterCancel: cancelledAny,
         ...(snapshot.ref ? { workRef: snapshot.ref } : {}),
         exchangeId: randomUUID(),
-      }).catch(error => rt.warn('ds-bot: silent cancel notice to %s failed: %s', target.name, error))
+      }).catch(error => rt.warn('anbot: silent cancel notice to %s failed: %s', target.name, error))
     }
   }
 
@@ -1564,7 +1564,7 @@ export function install(rt) {
         try {
           await writeRebuildList(target, { path, approvedAt: new Date().toISOString() })
         } catch (error) {
-          rt.warn('ds-bot: the rebuild list %s was not updated after the approval: %s', path, error?.message ?? error)
+          rt.warn('anbot: the rebuild list %s was not updated after the approval: %s', path, error?.message ?? error)
           approvedNote = ' The rebuild list could not be updated with approvedAt after the approval.'
         }
       }
@@ -2138,7 +2138,7 @@ export function install(rt) {
     description: `${showViewDescription({ where: 'your own chat or an IM-origin group' })} IM forms and multi-select views show instructions for replying with !card <code> and typed values. Group replies must mention the Bot. Bare codes never answer cards.`,
     parameters: {
       ...showViewParameters,
-      report_issue: { type: 'string', description: 'Only for Anbot issue approval: use the exact arguments from prepare_ds_bot_issue' },
+      report_issue: { type: 'string', description: 'Only for Anbot issue approval: use the exact arguments from prepare_anbot_issue' },
     },
     output,
     async execute(args, exec) {
@@ -2159,7 +2159,7 @@ export function install(rt) {
       if (!checked.interactive && args.await_reply === true) return 'This view has nothing to submit; call show_view with await_reply: false.'
       if (checked.interactive && args.await_reply === false) return 'This view has controls to submit, so it waits for the user\'s answer; call show_view without await_reply: false.'
       const issueDraft = args.report_issue === undefined ? undefined : rt.claimIssueDraft?.(id, args.report_issue, checked)
-      if (args.report_issue !== undefined && issueDraft === undefined) return 'This draft changed or expired. Call prepare_ds_bot_issue again and use its exact arguments.'
+      if (args.report_issue !== undefined && issueDraft === undefined) return 'This draft changed or expired. Call prepare_anbot_issue again and use its exact arguments.'
       const awaitReply = args.await_reply ?? checked.interactive
       if (!awaitReply) {
         if (owner !== undefined) {
@@ -2314,7 +2314,7 @@ export function install(rt) {
       try {
         dispose()
       } catch (error) {
-        rt.warn('ds-bot: a scoped tool of %s was not removed: %s', id, error)
+        rt.warn('anbot: a scoped tool of %s was not removed: %s', id, error)
       }
     }
   }
@@ -2385,7 +2385,7 @@ export function install(rt) {
     if (toolScopeKey() === lastScopeKey) return
     syncScopedTools()
   }
-  ctx.effect(() => () => { for (const id of scoped.keys()) unscope(id) }, 'ds-bot: scoped team tools')
+  ctx.effect(() => () => { for (const id of scoped.keys()) unscope(id) }, 'anbot: scoped team tools')
 
   const retryBotTools = (agent, held) => {
     if (held.retryTimer !== undefined || (held.retries ?? 0) >= 5) return
@@ -2468,7 +2468,7 @@ export function install(rt) {
           if (/already registered/i.test(String(error?.message ?? error))) continue
           if (held.missed?.has(def.name) === true) continue
           ;(held.missed ??= new Set()).add(def.name)
-          rt.warn('ds-bot: team tool %s not added to %s: %s', def.name, id, error)
+          rt.warn('anbot: team tool %s not added to %s: %s', def.name, id, error)
         }
       }
       if ([...rt.teamTools, ...(localBot ? (rt.localAgentTools ?? []) : [])].some(def => (!relayOnly || relayTools.has(def.name)) && (relayOnly || !hiddenScoped.has(def.name)) && !scopedDenied.has(def.name) && !held.added?.has(def.name))) {
@@ -2482,7 +2482,7 @@ export function install(rt) {
     if (typeof agent.ctx?.tools?.register !== 'function') {
       if (!registerless.has(agent)) {
         registerless.add(agent)
-        rt.warn('ds-bot: %s needs the team tools but its Agent cannot register them yet', id)
+        rt.warn('anbot: %s needs the team tools but its Agent cannot register them yet', id)
       }
       retryBotTools(agent, held)
       return
@@ -2522,7 +2522,7 @@ export function install(rt) {
     // A scope made outside creation never reached a collected tool list; the
     // assemble adds the pending names to the step's list once, then clears them.
     for (const name of registered) held.unlisted.add(name)
-    if (failed.length > 0) rt.warn('ds-bot: team tools not served to %s: %s', id, failed.join('; '))
+    if (failed.length > 0) rt.warn('anbot: team tools not served to %s: %s', id, failed.join('; '))
     if (failed.length > 0) retryBotTools(agent, held)
     else {
       clearTimeout(held.retryTimer)
@@ -2568,7 +2568,7 @@ export function install(rt) {
         try {
           dispose()
         } catch (error) {
-          rt.warn('ds-bot: a scoped tool %s of %s was not removed: %s', name, id, error)
+          rt.warn('anbot: a scoped tool %s of %s was not removed: %s', name, id, error)
         }
       }
       held.toolLifts?.delete(name)
@@ -2770,10 +2770,10 @@ export function install(rt) {
   const reapplyToolMasks = () => {
     for (const held of scoped.values()) {
       if (held.agent === undefined) continue
-      try { rt.refreshShellShadows?.(held.agent) } catch (error) { rt.warn('ds-bot: shell shadow refresh failed: %s', error) }
-      try { maskTaskGlobalTools(held.agent, held) } catch (error) { rt.warn('ds-bot: task tool mask failed: %s', error) }
-      try { maskConnectorTools(held.agent, held) } catch (error) { rt.warn('ds-bot: connector mask failed: %s', error) }
-      try { maskPluginTools(held.agent, held) } catch (error) { rt.warn('ds-bot: plugin mask failed: %s', error) }
+      try { rt.refreshShellShadows?.(held.agent) } catch (error) { rt.warn('anbot: shell shadow refresh failed: %s', error) }
+      try { maskTaskGlobalTools(held.agent, held) } catch (error) { rt.warn('anbot: task tool mask failed: %s', error) }
+      try { maskConnectorTools(held.agent, held) } catch (error) { rt.warn('anbot: connector mask failed: %s', error) }
+      try { maskPluginTools(held.agent, held) } catch (error) { rt.warn('anbot: plugin mask failed: %s', error) }
     }
   }
 
@@ -2877,7 +2877,7 @@ export function install(rt) {
       // names just registered will already be in it; nothing stays pending.
       scoped.get(agent?.session?.id)?.unlisted?.clear()
     } catch (error) {
-      rt.warn('ds-bot: hiding %s on agent/created failed: %s', HIDDEN_TOOLS.join(', '), error)
+      rt.warn('anbot: hiding %s on agent/created failed: %s', HIDDEN_TOOLS.join(', '), error)
     }
   })
 
@@ -2922,7 +2922,7 @@ export function install(rt) {
       await rt.load()
       hideBotUnusedTools(agent)
     } catch (error) {
-      rt.warn('ds-bot: scoping the tools of %s failed: %s', id, error)
+      rt.warn('anbot: scoping the tools of %s failed: %s', id, error)
     }
     let assembled = await next()
     const held = scoped.get(id)
@@ -2954,7 +2954,7 @@ export function install(rt) {
             }
             if (changed) assembled = { ...assembled, tools }
           } catch (error) {
-            rt.warn('ds-bot: listing the scoped tools of %s failed: %s', id, error)
+            rt.warn('anbot: listing the scoped tools of %s failed: %s', id, error)
           }
         }
       }
@@ -2990,7 +2990,7 @@ export function install(rt) {
   const attachGoals = (sub) => {
     const own = sub.goals
     goals = own
-    sub.effect(() => () => { if (goals === own) goals = null }, 'ds-bot: goal service')
+    sub.effect(() => () => { if (goals === own) goals = null }, 'anbot: goal service')
   }
   if (typeof ctx.inject === 'function') ctx.inject(['goals'], attachGoals)
   else if (ctx.get?.('goals') !== undefined) attachGoals({ goals: ctx.get('goals'), effect: (execute, label) => ctx.effect(execute, label) })
@@ -3003,7 +3003,7 @@ export function install(rt) {
       if (goal?.phase !== 'active') return
       service.block(agent, { id: goal.id, revision: goal.revision }, { code: 'not-supported', message: GOAL_REFUSAL })
     } catch (error) {
-      rt.warn('ds-bot: blocking the goal in %s failed: %s', sessionId, error)
+      rt.warn('anbot: blocking the goal in %s failed: %s', sessionId, error)
     }
   }
   ctx.on('session/event', (session, event) => {

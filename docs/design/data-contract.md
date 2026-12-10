@@ -526,7 +526,7 @@ Anbot 在自己的聊天里把用户一句话整理成的一份草案；名册�
 
 ## Workflow engine registration（工作流引擎登记）
 
-`POST /api/bot` 的只读 `workflow-engine` 接口（`ds-bot/src/features/workflow/host/workflow-engine-registry.js`）。引擎启动时经 `dsBotWorkflowEngine` 服务登记；没有 Anbot 引擎的 profile 返回 `engine: null`。界面在 #75 读这里。
+`POST /api/bot` 的只读 `workflow-engine` 接口（`ds-bot/src/features/workflow/host/workflow-engine-registry.js`）。引擎启动时经 `anbotWorkflowEngine` 服务登记；没有 Anbot 引擎的 profile 返回 `engine: null`。界面在 #75 读这里。
 
 | 名称 | 类型 | 来源（文件和标识符） | 状态 |
 |---|---|---|---|

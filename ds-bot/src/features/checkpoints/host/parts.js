@@ -279,7 +279,7 @@ export function install(rt) {
     } catch (error) {
       if (!measureWarned) {
         measureWarned = true
-        rt.warn('ds-bot: token measure failed; context sizes are estimated: %s', error)
+        rt.warn('anbot: token measure failed; context sizes are estimated: %s', error)
       }
     }
     try {
@@ -560,7 +560,7 @@ export function install(rt) {
       // The latest messages matter most; what could not be read is only noted.
       if (recent.length === 0) throw error
       complete = false
-      rt.warn('ds-bot: reading %s for its handoff stopped early: %s', sessionId, error)
+      rt.warn('anbot: reading %s for its handoff stopped early: %s', sessionId, error)
     }
     const tools = await recentToolActivity(sessionId, { maxTokens: Math.min(TOOL_TRAIL_TOKENS, Math.max(0, Math.floor(budget / 4))) })
     // `whole`: every message of the part is in `recent`.
@@ -904,7 +904,7 @@ export function install(rt) {
           lowerEffort = true
           problem = 'the conversation was too large for a full-prefix note'
           retry = NOTE_RETRY_SHORTER
-          rt.warn('ds-bot: handoff note attempt %d of %d for %s on %s/%s overflowed input window; retrying with compacted history: %s', attempt, NOTE_ATTEMPTS, session.id, route.provider, route.model, error?.message ?? error)
+          rt.warn('anbot: handoff note attempt %d of %d for %s on %s/%s overflowed input window; retrying with compacted history: %s', attempt, NOTE_ATTEMPTS, session.id, route.provider, route.model, error?.message ?? error)
           continue
         }
         throw error
@@ -936,14 +936,14 @@ export function install(rt) {
       } else {
         return { note, attempts: attempt, finish, usage }
       }
-      rt.warn('ds-bot: handoff note attempt %d of %d for %s on %s/%s not used: %s (finish %s, output %s tokens)', attempt, NOTE_ATTEMPTS, session.id, route.provider, route.model, problem, finish, usage?.outputTokens ?? 'unknown')
+      rt.warn('anbot: handoff note attempt %d of %d for %s on %s/%s not used: %s (finish %s, output %s tokens)', attempt, NOTE_ATTEMPTS, session.id, route.provider, route.model, problem, finish, usage?.outputTokens ?? 'unknown')
     }
     const fallback = bestPartial ?? bestTruncated
     if (fallback !== undefined) {
       const why = bestPartial !== undefined
         ? `missing ${fallback.missing.join(', ')}`
         : `cut off at output limit${fallback.missing.length > 0 ? `, missing ${fallback.missing.join(', ')}` : ''}`
-      rt.warn('ds-bot: using partial handoff note for %s on %s/%s (%s) rather than discarding it', session.id, route.provider, route.model, why)
+      rt.warn('anbot: using partial handoff note for %s on %s/%s (%s) rather than discarding it', session.id, route.provider, route.model, why)
       return { note: fallback.note, attempts: NOTE_ATTEMPTS, finish: fallback.finish, usage: fallback.usage }
     }
     return { problem }
@@ -987,7 +987,7 @@ export function install(rt) {
     return rt.readSegmentNote?.(segment)
   }
 
-  // The note a part opened with, as the fresh part shows it. A note DS Bot put
+  // The note a part opened with, as the fresh part shows it. A note Anbot put
   // together without the model carries the last note the model wrote.
   function noteText(segment) {
     const note = segmentNoteOf(segment)
@@ -1169,7 +1169,7 @@ export function install(rt) {
   // A switch runs detached from its caller: its finally and the folder follow-up may
   // still be pending when the plugin is unloaded. Nothing may start another switch then.
   let live = true
-  ctx.effect(() => () => { live = false }, 'ds-bot: stop part switches when the plugin unloads')
+  ctx.effect(() => () => { live = false }, 'anbot: stop part switches when the plugin unloads')
 
   const WAKING_KINDS = new Set(['user', REPLY_KIND, 'schedule', 'tool-jobs', 'subagent-settled', 'agent-message'])
   const isSilentSource = source => source?.kind === SOURCE_KIND
@@ -1213,7 +1213,7 @@ export function install(rt) {
   // The plugin's own fiber is disposed (a reload, or DSH closing): service lookups fail
   // with an inactive-context error. That failure is expected and noted at info; any
   // other failure during unload keeps its own warning, so a real disk error is not
-  // hidden. A switch DS Bot stops itself marks its error with `plugin/unloaded`.
+  // hidden. A switch Anbot stops itself marks its error with `plugin/unloaded`.
   const switchUnloaded = () => Object.assign(new Error('the Anbot plugin is unloaded'), { code: 'plugin/unloaded' })
   const disposed = () => !live || ctx.fiber?.uid === null
   const inactiveContext = error => /in inactive context|context is inactive/.test(String(error?.message ?? error))
@@ -1241,8 +1241,8 @@ export function install(rt) {
   // it. Re-send what waits, inserting silent notices first with wake=false so they sit
   // in nextStep alongside (never behind) any waking turn, and waking on the first
   // non-silent message so a stopped turn goes on without waking on silent notes.
-  // Only while the plugin is live — a turn that starts during unload would run without DS Bot's hooks.
-  // Track message ids DS Bot itself removes from an inbox in order to wake or forward
+  // Only while the plugin is live — a turn that starts during unload would run without Anbot's hooks.
+  // Track message ids Anbot itself removes from an inbox in order to wake or forward
   // them during a part switch so `agent/inbox/discarded` never mistakes a move for a cancel.
   const movingInboxMessages = new Set()
   const removeMessageForMove = (agent, message) => {
@@ -1309,16 +1309,16 @@ export function install(rt) {
             .then(() => finishMove?.())
             .catch(error => {
               if (finishMove !== undefined) throw error
-              rt.warn('ds-bot: earlier part %s not archived: %s', sessionId, error)
+              rt.warn('anbot: earlier part %s not archived: %s', sessionId, error)
             })
         } else {
-          try { wake(agent) } catch (error) { rt.warn('ds-bot: part %s could not be woken for its kept input: %s', sessionId, error) }
+          try { wake(agent) } catch (error) { rt.warn('anbot: part %s could not be woken for its kept input: %s', sessionId, error) }
         }
         delete state.switching[sessionId]
         await rt.save()
       } catch (error) {
-        if (error?.code === 'schedule/pending') noteInfo('ds-bot: keeping earlier part %s until schedules attach', sessionId)
-        else rt.warn('ds-bot: input kept in part %s was not handed on: %s', sessionId, error)
+        if (error?.code === 'schedule/pending') noteInfo('anbot: keeping earlier part %s until schedules attach', sessionId)
+        else rt.warn('anbot: input kept in part %s was not handed on: %s', sessionId, error)
       }
     }
   }
@@ -1340,9 +1340,9 @@ export function install(rt) {
     const done = runSwitch(agent, job)
       .catch(error => {
         const name = rt.botOf(job.botId)?.name ?? rt.roomOf(job.roomId)?.name ?? agent.id
-        if (unloaded(error)) return noteInfo('ds-bot: plugin unloaded while %s switched parts; input kept in part %s', name, agent.id)
-        if (error?.code === 'schedule/pending') return noteInfo('ds-bot: %s moved on to a fresh part; retiring part %s once schedules attach', name, agent.id)
-        rt.warn('ds-bot: %s did not move on to a fresh part: %s', name, error)
+        if (unloaded(error)) return noteInfo('anbot: plugin unloaded while %s switched parts; input kept in part %s', name, agent.id)
+        if (error?.code === 'schedule/pending') return noteInfo('anbot: %s moved on to a fresh part; retiring part %s once schedules attach', name, agent.id)
+        rt.warn('anbot: %s did not move on to a fresh part: %s', name, error)
       })
       .finally(async () => {
         switches.delete(agent.id)
@@ -1363,11 +1363,11 @@ export function install(rt) {
           forgetSessionParts(agent.id)
           rt.forgetSessionTurn?.(agent.id)
           if (job.schedulePending === true && rt.schedulesPending?.() !== true) {
-            void heldBack().catch(error => rt.warn('ds-bot: handing on input kept in earlier parts failed: %s', error))
+            void heldBack().catch(error => rt.warn('anbot: handing on input kept in earlier parts failed: %s', error))
           }
           // The folder may have changed again while the switch ran.
           void followFolder(job)
-          if (job.roomId !== undefined) void rt.settleRoomReports?.(job.roomId).catch(error => rt.warn('ds-bot: settling reports after part switch failed: %s', error))
+          if (job.roomId !== undefined) void rt.settleRoomReports?.(job.roomId).catch(error => rt.warn('anbot: settling reports after part switch failed: %s', error))
           return
         }
         if (folder) folderRetry.set(agent.id, Date.now() + FOLDER_RETRY_MS)
@@ -1391,18 +1391,18 @@ export function install(rt) {
         }).catch((error) => {
           job.kept = true
           try { restore(agent, back) } catch {}
-          if (unloaded(error)) return noteInfo('ds-bot: plugin unloaded during the switch of %s; input kept in part %s', agent.id, agent.id)
-          rt.warn('ds-bot: input for %s was not handed on: %s', agent.id, error)
+          if (unloaded(error)) return noteInfo('anbot: plugin unloaded during the switch of %s; input kept in part %s', agent.id, agent.id)
+          rt.warn('anbot: input for %s was not handed on: %s', agent.id, error)
           // The input is back where it was; the turn that owns it goes on at once.
           try { wake(agent) } catch {}
         })
         if (!job.originSent) rt.dropImOrigin?.(job.resumeOrigin)
         await rt.save()
-        if (job.roomId !== undefined) void rt.settleRoomReports?.(job.roomId).catch(error => rt.warn('ds-bot: settling reports after part switch failed: %s', error))
+        if (job.roomId !== undefined) void rt.settleRoomReports?.(job.roomId).catch(error => rt.warn('anbot: settling reports after part switch failed: %s', error))
       })
       // A state write that fails here (full disk, a file another program holds, a lost lock)
       // must not end up as an unhandled rejection, which stops the whole host.
-      .catch(error => rt.warn('ds-bot: the switch of %s did not finish: %s', agent.id, error))
+      .catch(error => rt.warn('anbot: the switch of %s did not finish: %s', agent.id, error))
     return done.then(() => job.moved === true)
   }
 
@@ -1425,7 +1425,7 @@ export function install(rt) {
     }
     if (job.moved) {
       rt.renewMemory(agent.id)
-      await rt.closeLocalAgentSession?.(agent.id)?.catch(error => rt.warn('ds-bot: the local agent of earlier part %s did not stop: %s', agent.id, error))
+      await rt.closeLocalAgentSession?.(agent.id)?.catch(error => rt.warn('anbot: the local agent of earlier part %s did not stop: %s', agent.id, error))
       let finishMove
       try {
         finishMove = await rt.moveSchedules(agent.id, job.next ?? currentOf(job), { stopActivity: true })
@@ -1439,7 +1439,7 @@ export function install(rt) {
         .then(() => finishMove?.())
         .catch(error => {
           if (finishMove !== undefined) job.kept = true
-          rt.warn('ds-bot: earlier part %s not archived: %s', agent.id, error)
+          rt.warn('anbot: earlier part %s not archived: %s', agent.id, error)
         })
     }
   }
@@ -1495,7 +1495,7 @@ export function install(rt) {
 
   const selectRoute = (named, sessionId, { ref, effort }) => rt.selectSessionModel(sessionId, { ...splitRef(ref), ...(effort === undefined ? {} : { reasoningEffort: effort }) })
     .then(() => true, (error) => {
-      rt.warn('ds-bot: model for the fresh part of %s not applied: %s', named.name, error)
+      rt.warn('anbot: model for the fresh part of %s not applied: %s', named.name, error)
       return false
     })
 
@@ -1516,14 +1516,14 @@ export function install(rt) {
   // its input goes back into its inbox and waits for the next try.
   function holdStep(agent, payload) {
     restore(agent, payload.messages)
-    rt.warn('ds-bot: %s waits for a part on what it runs on now; its input is kept', rt.botOf(placeOf(agent.id)?.botId)?.name ?? agent.id)
+    rt.warn('anbot: %s waits for a part on what it runs on now; its input is kept', rt.botOf(placeOf(agent.id)?.botId)?.name ?? agent.id)
     if (!readOnly() && !engineWakes.has(agent.id)) {
       const place = placeOf(agent.id)
       const timer = setTimeout(() => {
         engineWakes.delete(agent.id)
         // A part that moved on meanwhile handed its input on with the rest.
         if (place === undefined || currentOf(place) !== agent.id) return
-        try { wake(agent) } catch (error) { rt.warn('ds-bot: part %s could not be woken for its kept input: %s', agent.id, error) }
+        try { wake(agent) } catch (error) { rt.warn('anbot: part %s could not be woken for its kept input: %s', agent.id, error) }
       }, Math.max(0, (engineRetry.get(agent.id) ?? 0) - Date.now()))
       timer.unref?.()
       engineWakes.set(agent.id, timer)
@@ -1533,7 +1533,7 @@ export function install(rt) {
   ctx.effect(() => () => {
     for (const timer of engineWakes.values()) clearTimeout(timer)
     engineWakes.clear()
-  }, 'ds-bot: wake parts that wait for their run mode')
+  }, 'anbot: wake parts that wait for their run mode')
 
   async function moveOn(agent, job, signal) {
     job.started = true
@@ -1583,10 +1583,10 @@ export function install(rt) {
       const wait = NOTE_COOLDOWN_MS[Math.min(count, NOTE_COOLDOWN_MS.length) - 1]
       noteFailures.set(agent.id, { count, until: Date.now() + wait })
       job.noteFailed = true
-      rt.warn('ds-bot: handoff note for %s failed (%d in a row); part %d goes on, next try in %ds: %s', name, count, number, wait / 1000, failure)
+      rt.warn('anbot: handoff note for %s failed (%d in a row); part %d goes on, next try in %ds: %s', name, count, number, wait / 1000, failure)
       return
     }
-    if (failure !== undefined) rt.warn('ds-bot: handoff note for %s failed past the hard line; moving on with the earlier note: %s', name, failure)
+    if (failure !== undefined) rt.warn('anbot: handoff note for %s failed past the hard line; moving on with the earlier note: %s', name, failure)
     const previous = parts.slice(0, -1).findLast(part => part?.endedAt !== undefined && !Number.isInteger(part.throughSeq)) ?? parts.at(-2)
     const previousNote = segmentNoteOf(previous)
     const earlierNote = previousNote ? { note: previousNote, noteFrom: previous.noteFrom ?? previous.number } : {}
@@ -1613,7 +1613,7 @@ export function install(rt) {
     const picked = bot === undefined ? undefined : await freshRoute(bot, session)
     if (picked !== undefined && !await selectRoute({ name }, freshId, picked) && job.engine) engineRetry.set(freshId, Date.now() + FOLDER_RETRY_MS)
     if (bot !== undefined) await rt.applyPermission(bot, freshId, effectiveRoom)
-      .catch(error => rt.warn('ds-bot: permission for the fresh part of %s not applied: %s', name, error))
+      .catch(error => rt.warn('anbot: permission for the fresh part of %s not applied: %s', name, error))
     // The fresh part took several awaits: a Bot or group deleted meanwhile, a member that
     // left, or a part that is no longer the current one gets no fresh part.
     const isGoneOrStale = () => {
@@ -1626,7 +1626,7 @@ export function install(rt) {
     }
     if (isGoneOrStale()) {
       await ctx.workspaceRegistry.archiveSession(freshId, { stopActivity: true })
-        .catch(error => rt.warn('ds-bot: unused fresh part of %s not archived: %s', name, error))
+        .catch(error => rt.warn('anbot: unused fresh part of %s not archived: %s', name, error))
       return
     }
     // Externalize handover note into `<home>/segment-notes/<safe>.md`; fail closed to inline
@@ -1637,7 +1637,7 @@ export function install(rt) {
       if (isGoneOrStale()) {
         if (persistedNote) void rt.deleteSegmentNotes?.([agent.id])
         await ctx.workspaceRegistry.archiveSession(freshId, { stopActivity: true })
-          .catch(error => rt.warn('ds-bot: unused fresh part of %s not archived: %s', name, error))
+          .catch(error => rt.warn('anbot: unused fresh part of %s not archived: %s', name, error))
         return
       }
     }
@@ -1702,7 +1702,7 @@ export function install(rt) {
       // A fresh part that is not where it was made for would move on at every step.
       if (intended !== undefined && cwd !== undefined && cwd !== intended) {
         folderRetry.set(freshId, Date.now() + FOLDER_RETRY_MS)
-        rt.warn('ds-bot: the fresh part of %s did not start in %s; it works in %s', name, intended, cwd)
+        rt.warn('anbot: the fresh part of %s did not start in %s; it works in %s', name, intended, cwd)
       }
       const engine = job.engine ? rt.engineNameOf?.(bot.model ?? bot.appliedModel) : undefined
       const text = handoffPackage({ room: effectiveRoom, self: bot === undefined, segment, lines: carried, number: number + 1, resume, overflow: job.overflow, cutoff: job.cutoff === true, failed: job.failed, bare: job.bare, folder, engine, manual: job.manual })
@@ -1729,12 +1729,12 @@ export function install(rt) {
         throw error
       })
     }
-    ctx.logger.info('ds-bot: %s%s moved on to part %d at %d tokens (check line %d, hard line %d); %s; %d latest and %d earlier messages carried%s', name, bot !== undefined && room !== undefined ? ` in ${room.name}` : '', number + 1, tokens ?? -1, lines?.check ?? -1, lines?.hard ?? -1,
+    ctx.logger.info('anbot: %s%s moved on to part %d at %d tokens (check line %d, hard line %d); %s; %d latest and %d earlier messages carried%s', name, bot !== undefined && room !== undefined ? ` in ${room.name}` : '', number + 1, tokens ?? -1, lines?.check ?? -1, lines?.hard ?? -1,
       written !== undefined ? `note written in ${written.attempts} attempt(s)` : `note put together by Anbot (${noted.fallback}${noteBody !== undefined ? `, carries part ${noted.noteFrom}'s` : ', nothing to carry'})`,
       carried.recent.length, carried.earlier.length, folder === undefined ? '' : `; now works in ${folder}`)
   }
 
-  // Ends a step DS Bot takes over. Marks the live turn as switched so turns.js never
+  // Ends a step Anbot takes over. Marks the live turn as switched so turns.js never
   // settles a hijacked turn as a real user/group/Bot completion. Before a turn's first
   // step an empty batch ends the turn as completed, where a reject ends it as blocked,
   // which other listeners read as a failure. Later in a turn an empty batch would run
@@ -1783,7 +1783,7 @@ export function install(rt) {
     if (past !== undefined && !rt.isBotSession(agent.id)) {
       const target = threadTargetOf(agent.id, past)
       if (target !== undefined && target !== agent.id) {
-        await forward(past, payload.messages, target).catch(error => rt.warn('ds-bot: input for %s was not handed on: %s', agent.id, error))
+        await forward(past, payload.messages, target).catch(error => rt.warn('anbot: input for %s was not handed on: %s', agent.id, error))
       }
       return takeOverStep(agent, payload)
     }
@@ -1803,7 +1803,7 @@ export function install(rt) {
     if (place.botId === undefined) return next()
     if (!readOnly() && engineMoved(agent, place, payload.modelSelection)) return switchBeforeStep(agent, payload, { engine: true })
     if (offEngine(agent, place, payload.modelSelection)) return holdStep(agent, payload)
-    // A local agent CLI condenses on its own inside a running turn, and DS Bot cannot
+    // A local agent CLI condenses on its own inside a running turn, and Anbot cannot
     // step in between its model calls: a part on one is checked when its turn ends.
     if (localPart(agent.session)) return next()
     const lines = await contextLines(agent.session).catch(() => undefined)
@@ -1868,7 +1868,7 @@ export function install(rt) {
 
   // DSH 0.2.1 checks a Session's folder as it puts each model request together, before
   // agent/pre-step, and fails the turn when both the folder and the one the Session was
-  // made in are gone. The team folder is DS Bot's own, so it is made again; a Bot whose
+  // made in are gone. The team folder is Anbot's own, so it is made again; a Bot whose
   // own folder went away first changes to the folder it would move to, through DSH's
   // documented way out (`workingDirectory.set`), and the pre-step then moves it to a
   // fresh part there, as on DSH 0.2.0.
@@ -1889,7 +1889,7 @@ export function install(rt) {
         if (await rt.isFolder(wanted)) {
           if (current === wanted || await rt.isFolder(current)) return next()
           await folders.set(agent, wanted, context.signal)
-            .catch(error => rt.warn('ds-bot: the group chat works in %s and could not change to %s: %s', current, wanted, error))
+            .catch(error => rt.warn('anbot: the group chat works in %s and could not change to %s: %s', current, wanted, error))
           return next()
         }
         await rt.roomFolderNotice?.(room.id, wanted)
@@ -1900,7 +1900,7 @@ export function install(rt) {
       // Already at the team path, it was only gone and is now made again.
       if (current !== team) {
         await folders.set(agent, team, context.signal)
-          .catch(error => rt.warn('ds-bot: the group chat works in %s and could not change to %s: %s', current, team, error))
+          .catch(error => rt.warn('anbot: the group chat works in %s and could not change to %s: %s', current, team, error))
       }
       return next()
     }
@@ -1919,7 +1919,7 @@ export function install(rt) {
     const target = usable ? wanted : team
     if (target !== undefined) {
       await folders.set(agent, target, context.signal)
-        .catch(error => rt.warn('ds-bot: %s works in %s, which is gone, and could not change to %s: %s', rt.botOf(place?.botId)?.name ?? agent.id, current, target, error))
+        .catch(error => rt.warn('anbot: %s works in %s, which is gone, and could not change to %s: %s', rt.botOf(place?.botId)?.name ?? agent.id, current, target, error))
     }
     return next()
   }, { prepend: true })
@@ -1942,7 +1942,7 @@ export function install(rt) {
         const agent = await rt.resolveAgent(sessionId)
         if (isAgentIdle(agent) && await folderMove(agent) !== undefined) startSwitch(agent, { folder: true, idle: true })
       } catch (error) {
-        if (!unloaded(error)) rt.warn('ds-bot: %s did not move to its working folder: %s', name, error)
+        if (!unloaded(error)) rt.warn('anbot: %s did not move to its working folder: %s', name, error)
       }
     }
   }
@@ -1957,7 +1957,7 @@ export function install(rt) {
         const agent = await rt.resolveAgent(sessionId)
         if (isAgentIdle(agent) && engineMoved(agent, placeOf(sessionId))) startSwitch(agent, { engine: true, idle: true })
       } catch (error) {
-        rt.warn('ds-bot: %s did not follow its run mode in %s: %s', rt.botOf(botId)?.name ?? botId, sessionId, error)
+        rt.warn('anbot: %s did not follow its run mode in %s: %s', rt.botOf(botId)?.name ?? botId, sessionId, error)
       }
     }
   }
@@ -2036,10 +2036,10 @@ export function install(rt) {
   }
 
   ctx.effect(() => {
-    const timer = setTimeout(() => void heldBack().catch(error => rt.warn('ds-bot: handing on input kept in earlier parts failed: %s', error)), RESUME_DELAY_MS)
+    const timer = setTimeout(() => void heldBack().catch(error => rt.warn('anbot: handing on input kept in earlier parts failed: %s', error)), RESUME_DELAY_MS)
     timer.unref?.()
     return () => clearTimeout(timer)
-  }, 'ds-bot: hand on input kept in earlier parts')
+  }, 'anbot: hand on input kept in earlier parts')
 
   // An archive from DSH's own Session list while the team runs: DSH asks for the
   // Session's activity (plain archive) or stops it (stopActivity) inside the archive,
@@ -2048,7 +2048,7 @@ export function install(rt) {
   const keepCurrent = ({ sessionId }) => {
     if (readOnly() || !(rt.isBotSession(sessionId) || rt.roomOwners.has(sessionId))) return
     void ctx.workspaceRegistry.unarchiveSession(sessionId)
-      .catch(error => rt.warn('ds-bot: current Session %s is archived in DSH and could not be taken out: %s', sessionId, error))
+      .catch(error => rt.warn('anbot: current Session %s is archived in DSH and could not be taken out: %s', sessionId, error))
   }
   ctx.on('workspace/session-stop', keepCurrent)
   ctx.on('workspace/session-activity', (request, next) => {
@@ -2064,9 +2064,9 @@ export function install(rt) {
       if (end?.data?.reason?.kind === 'error') {
         // Let the old driver finish and replay any wake already latched on it.
         void Promise.resolve().then(() => wakeFailedTurnInbox(agent, end))
-          .catch(error => rt.warn('ds-bot: waking queued input in %s after a failed turn failed: %s', agent.id, error))
+          .catch(error => rt.warn('anbot: waking queued input in %s after a failed turn failed: %s', agent.id, error))
       } else {
-        void compaction.checkContext(agent).catch(error => rt.warn('ds-bot: context check for %s failed: %s', agent.id, error))
+        void compaction.checkContext(agent).catch(error => rt.warn('anbot: context check for %s failed: %s', agent.id, error))
       }
     }
   })
@@ -2596,10 +2596,10 @@ export function install(rt) {
     const picked = await freshRoute(bot, sourceAgent?.session)
     if (picked !== undefined) await selectRoute({ name: bot.name }, sessionId, picked)
     await rt.applyPermission(bot, sessionId, room)
-      .catch(error => rt.warn('ds-bot: permission for task %s of %s not applied: %s', task.id, bot.name, error))
+      .catch(error => rt.warn('anbot: permission for task %s of %s not applied: %s', task.id, bot.name, error))
     if (rt.botOf(bot.id) !== bot || (room !== undefined && (rt.roomOf(room.id) !== room || !room.members.includes(bot.id)))) {
       await ctx.workspaceRegistry.archiveSession(sessionId, { stopActivity: true })
-        .catch(error => rt.warn('ds-bot: unused task part of %s not archived: %s', bot.name, error))
+        .catch(error => rt.warn('anbot: unused task part of %s not archived: %s', bot.name, error))
       throw Object.assign(new Error(room !== undefined ? 'Bot is no longer in this group' : 'Bot no longer exists'), { code: 'bot/not-found' })
     }
     let startSeq = 0
@@ -2667,10 +2667,10 @@ export function install(rt) {
     const picked = await freshRoute(bot, sourceAgent?.session)
     if (picked !== undefined) await selectRoute({ name: bot.name }, sessionId, picked)
     await rt.applyPermission(bot, sessionId, undefined)
-      .catch(error => rt.warn('ds-bot: permission for foreground part of %s not applied: %s', bot.name, error))
+      .catch(error => rt.warn('anbot: permission for foreground part of %s not applied: %s', bot.name, error))
     if (rt.botOf(bot.id) !== bot) {
       await ctx.workspaceRegistry.archiveSession(sessionId, { stopActivity: true })
-        .catch(error => rt.warn('ds-bot: unused foreground part of %s not archived: %s', bot.name, error))
+        .catch(error => rt.warn('anbot: unused foreground part of %s not archived: %s', bot.name, error))
       throw Object.assign(new Error('Bot no longer exists'), { code: 'bot/not-found' })
     }
     const syncRoute = async () => {
@@ -2781,22 +2781,22 @@ export function install(rt) {
       const picked = await freshRoute(bot, undefined)
       if (picked !== undefined) await selectRoute({ name: bot.name }, freshId, picked)
       await rt.applyPermission(bot, freshId)
-        .catch(permissionError => rt.warn('ds-bot: permission for the fresh part of %s not applied: %s', bot.name, permissionError))
+        .catch(permissionError => rt.warn('anbot: permission for the fresh part of %s not applied: %s', bot.name, permissionError))
     } catch (freshError) {
       // Nothing was set aside: the next message tries again rather than leave the Bot
       // pointing at a part that cannot be opened, and this failure is reported as it is.
       if (freshId !== undefined) {
         await ctx.workspaceRegistry.archiveSession(freshId, { stopActivity: true })
-          .catch(archiveError => rt.warn('ds-bot: unused fresh part of %s not archived: %s', bot.name, archiveError))
+          .catch(archiveError => rt.warn('anbot: unused fresh part of %s not archived: %s', bot.name, archiveError))
       }
-      rt.warn('ds-bot: the fresh part of %s after its lost log could not be made: %s', bot.name, freshError)
+      rt.warn('anbot: the fresh part of %s after its lost log could not be made: %s', bot.name, freshError)
       return false
     } finally {
       recovering.delete(sessionId)
     }
     if (rt.botOf(bot.id) !== bot) {
       await ctx.workspaceRegistry.archiveSession(freshId, { stopActivity: true })
-        .catch(archiveError => rt.warn('ds-bot: unused fresh part of %s not archived: %s', bot.name, archiveError))
+        .catch(archiveError => rt.warn('anbot: unused fresh part of %s not archived: %s', bot.name, archiveError))
       return true
     }
     const segment = { sessionId, endedAt: Date.now(), fallback: 'corrupt' }
@@ -2836,7 +2836,7 @@ export function install(rt) {
       if (!(state.retiredParts ?? []).some(entry => entry?.sessionId === sessionId)) {
         (state.retiredParts ??= []).push({ sessionId, botId: bot.id })
       }
-      rt.warn('ds-bot: the reminders of %s\'s lost chat part could not be moved yet; the part is kept for a later retry: %s', bot.name, scheduleError?.message ?? scheduleError)
+      rt.warn('anbot: the reminders of %s\'s lost chat part could not be moved yet; the part is kept for a later retry: %s', bot.name, scheduleError?.message ?? scheduleError)
       rt.noteFailure({
         source: 'host',
         text: `the scheduled tasks of ${bot.name}'s chat part ${sessionId} could not be moved to the fresh part ${freshId}; the part is kept until they are: ${scheduleError?.message ?? scheduleError}`,
@@ -2848,7 +2848,7 @@ export function install(rt) {
     if (moved) {
       await ctx.workspaceRegistry.archiveSession(sessionId, { stopActivity: true })
         .then(() => finishMove?.())
-        .catch(archiveError => rt.warn('ds-bot: the lost chat part of %s was not archived: %s', bot.name, archiveError))
+        .catch(archiveError => rt.warn('anbot: the lost chat part of %s was not archived: %s', bot.name, archiveError))
     }
     rt.noteFailure({
       source: 'host',
@@ -2857,8 +2857,8 @@ export function install(rt) {
       where: bot.name,
       sessionId,
     })
-    rt.warn('ds-bot: the stored log of %s\'s chat part could not be opened; the chat goes on in a fresh part: %s', bot.name, error?.message ?? error)
-    await rt.save().catch(saveError => rt.warn('ds-bot: the lost part of %s was not saved: %s', bot.name, saveError))
+    rt.warn('anbot: the stored log of %s\'s chat part could not be opened; the chat goes on in a fresh part: %s', bot.name, error?.message ?? error)
+    await rt.save().catch(saveError => rt.warn('anbot: the lost part of %s was not saved: %s', bot.name, saveError))
     // The entry is on disk before the store tries again, so a crash between the two
     // leaves the part listed for the next load rather than losing its reminders.
     void rt.retireParts?.()
@@ -2873,7 +2873,7 @@ export function install(rt) {
         text: lostChatNotice(segment, number),
       })
     } catch (deliverError) {
-      rt.warn('ds-bot: the notice of the lost part of %s was not delivered: %s', bot.name, deliverError)
+      rt.warn('anbot: the notice of the lost part of %s was not delivered: %s', bot.name, deliverError)
     }
     return true
   }

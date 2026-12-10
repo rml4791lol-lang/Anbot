@@ -162,7 +162,7 @@ export function install(rt) {
   // An unreadable memory is not an empty one: callers that change it fail instead of
   // writing over what could not be read, the way store.js treats a broken state.json.
   const unreadable = (path, error) => {
-    rt.warn('ds-bot: unreadable memory file %s: %s', path, error)
+    rt.warn('anbot: unreadable memory file %s: %s', path, error)
     throw Object.assign(new Error(`Memory file ${path} could not be read (${error?.code ?? error?.message}). Anbot leaves it as it is; fix or move the file.`), { code: 'memory/unreadable' })
   }
   const readText = (path) => {
@@ -621,7 +621,7 @@ export function install(rt) {
       await journalRow(record.row)
       await unlink(pendingPath(root)).catch(error => { if (error?.code !== 'ENOENT') throw error })
     } catch (error) {
-      rt.warn('ds-bot: memory change %s is pending: %s', id, error)
+      rt.warn('anbot: memory change %s is pending: %s', id, error)
       throw error
     }
   }
@@ -653,11 +653,11 @@ export function install(rt) {
     void rt.load().then(async () => {
       await recover()
       pruneSnapshots()
-    }).catch(error => rt.warn('ds-bot: memory recovery failed: %s', error?.message ?? error))
+    }).catch(error => rt.warn('anbot: memory recovery failed: %s', error?.message ?? error))
     const timer = setInterval(() => pruneSnapshots(), SNAPSHOT_PRUNE_MS)
     timer.unref?.()
     return () => clearInterval(timer)
-  }, 'ds-bot: memory recovery')
+  }, 'anbot: memory recovery')
 
   // Checked when the write runs: a Bot or group chat deleted after the write was
   // queued has its memory archived already, and writing would bring the folder back;
@@ -1011,9 +1011,9 @@ export function install(rt) {
       // The memory is in the archive from here: a log row that cannot be written must not
       // hide where it went, which the privacy guard needs to keep a private archive closed.
       await journalRow({ id: randomUUID(), time: nextRowTime(), op: 'archive', scope: scopeKey(ownScope(botId)), actor: 'user', actorName: 'user', botName: bot?.name, to: `archive/${name}` })
-        .catch(error => rt.warn('ds-bot: archive of the memory of %s not logged: %s', bot?.name ?? botId, error))
+        .catch(error => rt.warn('anbot: archive of the memory of %s not logged: %s', bot?.name ?? botId, error))
       return join(root, 'archive', name)
-    }).catch(error => rt.warn('ds-bot: memory of %s not archived: %s', bot?.name ?? botId, error))
+    }).catch(error => rt.warn('anbot: memory of %s not archived: %s', bot?.name ?? botId, error))
   }
 
   // A deleted group chat's memory moves to the archive, whole. Called before the
@@ -1049,7 +1049,7 @@ export function install(rt) {
       tailsRead.delete(join(dir, 'journal.jsonl'))
       pruneSnapshots()
       await journalRow({ id: randomUUID(), time: nextRowTime(), op: 'archive', scope: scopeKey(groupScope(room.id)), actor: 'user', actorName: 'user', groupName: room.name, to: `archive/${name}` })
-    }).catch(error => rt.warn('ds-bot: memory of group %s not archived: %s', room.name, error))
+    }).catch(error => rt.warn('anbot: memory of group %s not archived: %s', room.name, error))
   }
 
   // ---------------------------------------------------------------------------
@@ -1158,7 +1158,7 @@ export function install(rt) {
       return { text: readFileSync(path, 'utf8') }
     } catch (error) {
       if (error?.code === 'ENOENT') return { text: '' }
-      rt.warn('ds-bot: unreadable memory file %s: %s', path, error)
+      rt.warn('anbot: unreadable memory file %s: %s', path, error)
       return { text: '', failed: `(this memory could not be read: ${error?.code ?? error?.name ?? 'error'})` }
     }
   }
@@ -1206,7 +1206,7 @@ export function install(rt) {
     try {
       return { pending: readPending(root) !== undefined }
     } catch (error) {
-      rt.warn('ds-bot: %s', error?.message ?? error)
+      rt.warn('anbot: %s', error?.message ?? error)
       return { failed: true }
     }
   }
@@ -1270,7 +1270,7 @@ export function install(rt) {
     try {
       writeFileAtomicSync(seenPath(sessionId), time)
     } catch (error) {
-      rt.warn('ds-bot: memory place for %s not saved: %s', sessionId, error)
+      rt.warn('anbot: memory place for %s not saved: %s', sessionId, error)
     }
   }
   // Captures the highest committed journal watermark BEFORE reading memory files so
@@ -1307,7 +1307,7 @@ export function install(rt) {
     const path = snapshotPath(sessionId)
     const snap = existsSync(path) ? sectionRead(path) : { text: '' }
     if (pending.pending === true || pending.failed === true) {
-      if (pending.pending === true) void recover().catch(error => rt.warn('ds-bot: memory recovery failed: %s', error?.message ?? error))
+      if (pending.pending === true) void recover().catch(error => rt.warn('anbot: memory recovery failed: %s', error?.message ?? error))
       // Only a previously committed snapshot is safe while files may be half-written.
       if (snap.text !== '' && holds(snap.text)) return snap.text
       return ['# Your memory', ...marks, '', 'Memory is unavailable until its pending change has been recovered. Use bot_recall after recovery.'].join('\n')
@@ -1328,7 +1328,7 @@ export function install(rt) {
           writeFileAtomicSync(path, text)
           markSeen(sessionId, cursor.time, cursor.ids)
         } catch (error) {
-          rt.warn('ds-bot: memory snapshot for %s not saved: %s', bot.name, error)
+          rt.warn('anbot: memory snapshot for %s not saved: %s', bot.name, error)
         }
       }
     }
@@ -1413,7 +1413,7 @@ export function install(rt) {
           snapshot = { at: stat.mtimeMs, text: read.text, ...(read.failed === undefined ? {} : { failed: read.failed }) }
         }
       } catch (error) {
-        rt.warn('ds-bot: memory snapshot of %s not read: %s', sessionId, error?.message ?? error)
+        rt.warn('anbot: memory snapshot of %s not read: %s', sessionId, error?.message ?? error)
       }
       return { sessionId, frozen: snapshot, group: groupFrozen.get(sessionId) ?? null, recall: recalls.get(sessionId) ?? null }
     })
@@ -1448,7 +1448,7 @@ export function install(rt) {
         writeFileAtomicSync(path, own.text)
         markSeen(sessionId, cursor.time, cursor.ids)
       } catch (error) {
-        rt.warn('ds-bot: memory snapshot for %s not saved: %s', bot.name, error)
+        rt.warn('anbot: memory snapshot for %s not saved: %s', bot.name, error)
       }
     }
     if (groupCursor !== undefined) groupSeen.set(sessionId, groupCursor)
@@ -1461,7 +1461,7 @@ export function install(rt) {
     order: 10320,
     interpolate: false,
     text: context => sectionFor(context?.agent?.id),
-  }), 'ds-bot: memory section')
+  }), 'anbot: memory section')
 
   // A group Session reads its group's memory from a snapshot message, put in before
   // its first step and again once a checkpoint has condensed it away, so the memory
@@ -1585,7 +1585,7 @@ export function install(rt) {
         if (groupSnap.includes(OMITTED_ENTRIES_MARK)) candidates.push(...omittedMainEntries(groupScope(roomId), bot, groupSnap))
       }
     } catch (error) {
-      rt.warn('ds-bot: memory recall for %s not read: %s', bot.name, error?.message ?? error)
+      rt.warn('anbot: memory recall for %s not read: %s', bot.name, error?.message ?? error)
       return undefined
     }
     const day = today()
@@ -1615,7 +1615,7 @@ export function install(rt) {
     if (history.some(isGroupMemory)) return undefined
     const pending = pendingChange()
     if (pending.pending === true || pending.failed === true) {
-      if (pending.pending === true) void recover().catch(error => rt.warn('ds-bot: memory recovery failed: %s', error?.message ?? error))
+      if (pending.pending === true) void recover().catch(error => rt.warn('anbot: memory recovery failed: %s', error?.message ?? error))
       return undefined
     }
     const groupCursor = cursorBeforeRead(new Set([scopeKey(groupScope(roomId))]), [journalPath])
@@ -1675,7 +1675,7 @@ export function install(rt) {
     try {
       for (const path of paths) readTail(path)
     } catch (error) {
-      rt.warn('ds-bot: memory update for %s not read: %s', bot.name, error?.message ?? error)
+      rt.warn('anbot: memory update for %s not read: %s', bot.name, error?.message ?? error)
       return undefined
     }
     const baseCursor = { time: seen, ids: seenAtIds.get(sessionId) }
@@ -2261,7 +2261,7 @@ export function install(rt) {
       if (rt.readOnly() === undefined) await writeText(summaryPath(panel.id), JSON.stringify(value, null, 2))
     })().catch((error) => {
       summaryFailures.set(panel.id, { hash, model, message: error?.message ?? String(error) })
-      rt.warn('ds-bot: memory summary for %s failed: %s', panel.name, error)
+      rt.warn('anbot: memory summary for %s failed: %s', panel.name, error)
     }).finally(() => summarizing.delete(panel.id))
     summarizing.set(panel.id, job)
   }

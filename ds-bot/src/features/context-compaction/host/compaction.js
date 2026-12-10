@@ -54,15 +54,15 @@ export function installCompaction(host) {
   const condensedUnmeasured = new Set()
   // The backend's own entry points leave Bot Sessions alone, earlier parts and group
   // records included: automatic pressure and overflow compaction do nothing, and
-  // /compact is refused. Only DS Bot condenses a Bot Session, when the steward says so,
-  // and then the summary is DS Bot's checkpoint. An explicit range is different: with
+  // /compact is refused. Only Anbot condenses a Bot Session, when the steward says so,
+  // and then the summary is Anbot's checkpoint. An explicit range is different: with
   // those entry points closed, the only range DSH still asks of a Bot Session is the one
   // a model switch needs to fit the new model's window, and a refusal there ended the
-  // switch itself (MODEL_SWITCH_COMPACTION_FAILED). So DS Bot condenses that range as its
+  // switch itself (MODEL_SWITCH_COMPACTION_FAILED). So Anbot condenses that range as its
   // own checkpoint instead. Each preset mount has its own compaction backend. Every other
   // Session, subagents included, is as it was.
   const adoptedEngines = new Set()
-  // Sessions DS Bot itself is condensing right now.
+  // Sessions Anbot itself is condensing right now.
   const condensing = new Set()
   // The range of a Bot Session DSH is condensing for a model switch, where the route the
   // Session used last is the one being switched away from.
@@ -74,8 +74,8 @@ export function installCompaction(host) {
     return id !== undefined && (rt.selfOf(id) !== undefined || rt.roomOf(id) !== undefined)
   }
   const ownedByBot = target => isBotTarget(target) && !condensing.has(target.session.id)
-  // Condenses a range of a Bot Session the way DS Bot condenses its own parts: the
-  // session counts as condensing, so the summary hook writes DS Bot's checkpoint rather
+  // Condenses a range of a Bot Session the way Anbot condenses its own parts: the
+  // session counts as condensing, so the summary hook writes Anbot's checkpoint rather
   // than the backend writing one of its own.
   async function condenseRange(target, run, { forSwitch = false, range } = {}) {
     const sessionId = target.session.id
@@ -88,7 +88,7 @@ export function installCompaction(host) {
       if (forSwitch) switchRanges.delete(sessionId)
     }
   }
-  // The engine that serves this agent, when DS Bot can condense through it.
+  // The engine that serves this agent, when Anbot can condense through it.
   const engineOf = agent => [ctx.get('agentPresets')?.serviceFor(agent, 'compaction'), ctx.get('compaction')]
     .find(engine => typeof engine?.[ORIGINAL_COMPACT]?.summarize === 'function')
   // The wrapper decides per call, so it can go on before the Session is a Bot's.
@@ -138,7 +138,7 @@ export function installCompaction(host) {
       delete engine[ORIGINAL_COMPACT]
     }
     adoptedEngines.clear()
-  }, 'ds-bot: Bot compaction')
+  }, 'anbot: Bot compaction')
   ctx.on('agent/created', ({ agent }) => { adoptCompaction(agent) })
 
   // The messages to the Bot in this part, newest kept first within the budget, as a
@@ -215,12 +215,12 @@ export function installCompaction(host) {
         .reduce((total, node) => total + (node.tokens ?? 0), 0)
       return foldOf({ rt, session, events: session.snapshotEvents(), range, part, summaryRef, tokensIn })
     } catch (error) {
-      rt.warn('ds-bot: the star-map section for %s was left out: %s', session.id, error)
+      rt.warn('anbot: the star-map section for %s was left out: %s', session.id, error)
       return undefined
     }
   }
 
-  // DS Bot's summary for a Bot Session, in place of the backend's. Like the backend's
+  // Anbot's summary for a Bot Session, in place of the backend's. Like the backend's
   // own, it is one request on the conversation's own prefix, so the provider serves
   // that from cache.
   async function writeCheckpoint(input, agent, signal) {
@@ -433,7 +433,7 @@ export function installCompaction(host) {
         }
         if (res.finish === 'max-tokens') {
           rememberTruncated(res)
-          rt.warn('ds-bot: checkpoint summary for %s on %s/%s was cut off at output limit (output %s tokens, %d chars); retrying shorter without tools', session.id, one.provider, one.model, res.usage?.outputTokens ?? 'unknown', res.summary.length)
+          rt.warn('anbot: checkpoint summary for %s on %s/%s was cut off at output limit (output %s tokens, %d chars); retrying shorter without tools', session.id, one.provider, one.model, res.usage?.outputTokens ?? 'unknown', res.summary.length)
           withoutTools = true
           compacted = true
           res = await callOnce(one, { routeMaxTokens, withoutTools, compactInput: true, shorter: true, lowerEffort: true })
@@ -443,7 +443,7 @@ export function installCompaction(host) {
           return { summary: res.summary, rawOutput: res.rawOutput, provider: one.provider, model: one.model, usage: res.usage }
         }
         if (bestTruncated !== undefined) {
-          rt.warn('ds-bot: using truncated checkpoint summary for %s on %s/%s (%d chars) after shorter retry still hit output limit', session.id, one.provider, one.model, bestTruncated.summary.length)
+          rt.warn('anbot: using truncated checkpoint summary for %s on %s/%s (%d chars) after shorter retry still hit output limit', session.id, one.provider, one.model, bestTruncated.summary.length)
           return { summary: bestTruncated.summary, rawOutput: bestTruncated.rawOutput, provider: one.provider, model: one.model, usage: bestTruncated.usage }
         }
         if (res.finish === 'max-tokens') throw new Error('the checkpoint was cut off at the output limit')
@@ -464,16 +464,16 @@ export function installCompaction(host) {
           }
         }
         if (!signal?.aborted && bestTruncated !== undefined) {
-          rt.warn('ds-bot: using truncated checkpoint summary for %s on %s/%s (%d chars) after retry failed: %s', session.id, one.provider, one.model, bestTruncated.summary.length, failure?.message ?? failure)
+          rt.warn('anbot: using truncated checkpoint summary for %s on %s/%s (%d chars) after retry failed: %s', session.id, one.provider, one.model, bestTruncated.summary.length, failure?.message ?? failure)
           return { summary: bestTruncated.summary, rawOutput: bestTruncated.rawOutput, provider: one.provider, model: one.model, usage: bestTruncated.usage }
         }
         // A cancelled request is the caller's own decision, not a route that cannot answer.
         if (!forSwitch || signal?.aborted) throw failure
         last = failure
-        rt.warn('ds-bot: no checkpoint from %s/%s for %s: %s', one.provider, one.model, session.id, failure?.message ?? failure)
+        rt.warn('anbot: no checkpoint from %s/%s for %s: %s', one.provider, one.model, session.id, failure?.message ?? failure)
       }
     }
-    rt.warn('ds-bot: the checkpoint for %s carries no summary; the switch goes ahead without one: %s', session.id, last?.message ?? last)
+    rt.warn('anbot: the checkpoint for %s carries no summary; the switch goes ahead without one: %s', session.id, last?.message ?? last)
     return undefined
   }
 
@@ -529,9 +529,9 @@ export function installCompaction(host) {
     try {
       const action = await askSteward(agent, { midTurn })
       if (action !== undefined) return action
-      rt.warn('ds-bot: the context steward gave no usable answer for %s; moving on to a fresh part', agent.id)
+      rt.warn('anbot: the context steward gave no usable answer for %s; moving on to a fresh part', agent.id)
     } catch (error) {
-      rt.warn('ds-bot: the context steward failed for %s; moving on to a fresh part: %s', agent.id, error)
+      rt.warn('anbot: the context steward failed for %s; moving on to a fresh part: %s', agent.id, error)
     }
     return 'switch'
   }
@@ -551,7 +551,7 @@ export function installCompaction(host) {
       if (count === 0) return { pruned: 0, before, after: before }
       await ctx.sessions.flush(agent.session)
       const after = tokensOf(agent.session)
-      ctx.logger.info('ds-bot: pruned %d oversized tool result(s) in %s (%d -> %d tokens, %d chars removed)', count, agent.id, before ?? -1, after ?? -1, outcome.charsRemoved ?? 0)
+      ctx.logger.info('anbot: pruned %d oversized tool result(s) in %s (%d -> %d tokens, %d chars removed)', count, agent.id, before ?? -1, after ?? -1, outcome.charsRemoved ?? 0)
       return { pruned: count, before, after }
     }
     let entered = false
@@ -568,7 +568,7 @@ export function installCompaction(host) {
       if (!inTurn && (!entered || maintenanceSignal?.aborted || error?.code === 'busy' || error?.code === 'cancelled')) {
         return { busy: true, pruned: 0 }
       }
-      rt.warn('ds-bot: pruning tool results for %s failed: %s', agent.id, error)
+      rt.warn('anbot: pruning tool results for %s failed: %s', agent.id, error)
       return { pruned: 0 }
     }
   }
@@ -591,7 +591,7 @@ export function installCompaction(host) {
     const formatError = error => (error?.cause ? `${error} (cause: ${error.cause?.message ?? error.cause})` : error)
     condensing.add(sessionId)
     try {
-      // Through the service itself, past DS Bot's own wrapper: only a call on the
+      // Through the service itself, past Anbot's own wrapper: only a call on the
       // service gives the engine its own context, with the services it injects.
       let result = null
       if (inTurn) {
@@ -606,7 +606,7 @@ export function installCompaction(host) {
           } catch (regionError) {
             if (signal?.aborted) throw regionError
             fellBack = true
-            rt.warn('ds-bot: retained-tail condense for %s fell back to overflow compaction: %s', agent.id, formatError(regionError))
+            rt.warn('anbot: retained-tail condense for %s fell back to overflow compaction: %s', agent.id, formatError(regionError))
             result = await engine.compactIfNeeded(agent, 'context-overflow', signal)
           }
           const afterRetained = tokensOf(agent.session)
@@ -618,7 +618,7 @@ export function installCompaction(host) {
                 result = await engine.compactIfNeeded(agent, 'context-overflow', signal) ?? result
               } catch (followUpError) {
                 if (signal?.aborted) throw followUpError
-                rt.warn('ds-bot: follow-up overflow compaction for %s failed after retained-tail commit: %s', agent.id, formatError(followUpError))
+                rt.warn('anbot: follow-up overflow compaction for %s failed after retained-tail commit: %s', agent.id, formatError(followUpError))
               }
             }
           }
@@ -632,7 +632,7 @@ export function installCompaction(host) {
     } catch (error) {
       if (!inTurn && (error?.code === 'busy' || error?.code === 'cancelled')) return undefined
       if (outcome !== undefined && isSizeError(error)) outcome.overflow = true
-      rt.warn('ds-bot: condensing %s failed: %s', agent.id, formatError(error))
+      rt.warn('anbot: condensing %s failed: %s', agent.id, formatError(error))
       return false
     } finally {
       condensing.delete(sessionId)
@@ -641,7 +641,7 @@ export function installCompaction(host) {
     rt.renewMemory(sessionId)
     const after = tokensOf(agent.session) ?? before
     partBase.set(agent.id, after)
-    ctx.logger.info('ds-bot: %s condensed from %d to %d tokens (check line %d, hard line %d)', agent.id, before ?? -1, after ?? -1, lines.check, lines.hard)
+    ctx.logger.info('anbot: %s condensed from %d to %d tokens (check line %d, hard line %d)', agent.id, before ?? -1, after ?? -1, lines.check, lines.hard)
     return after < target
   }
 
@@ -662,7 +662,7 @@ export function installCompaction(host) {
       })
     } catch (error) {
       if (requested === undefined || requested.aborted || ['LOCAL_AGENT_BUSY', 'busy', 'cancelled'].includes(error?.code)) return undefined
-      rt.warn('ds-bot: the local agent of %s did not condense: %s', agent.id, error)
+      rt.warn('anbot: the local agent of %s did not condense: %s', agent.id, error)
       return false
     } finally {
       cliCompactions.set(agent.id, rt.localAgentContext?.(agent.id)?.compactions ?? 0)
@@ -675,7 +675,7 @@ export function installCompaction(host) {
     const after = sizeOf(agent.session)
     partBase.set(agent.id, after ?? 0)
     if (after === undefined) condensedUnmeasured.add(agent.id)
-    ctx.logger.info('ds-bot: %s condensed by its local agent from %d to %d tokens (check line %d, hard line %d)', agent.id, before ?? -1, after ?? -1, lines.check, lines.hard)
+    ctx.logger.info('anbot: %s condensed by its local agent from %d to %d tokens (check line %d, hard line %d)', agent.id, before ?? -1, after ?? -1, lines.check, lines.hard)
     return after === undefined || after < lines.check
   }
 

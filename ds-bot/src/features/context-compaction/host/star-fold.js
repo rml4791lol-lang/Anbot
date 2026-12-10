@@ -84,7 +84,7 @@ export function appendFold(rt, sessionId, block) {
     appendFileSync(file, `${JSON.stringify(row)}\n`)
     return true
   } catch (error) {
-    rt.warn?.('ds-bot: star-fold row not written for %s: %s', sessionId, error)
+    rt.warn?.('anbot: star-fold row not written for %s: %s', sessionId, error)
     return false
   }
 }

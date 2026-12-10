@@ -5,7 +5,7 @@ import { checkShownView } from 'deep-view/core'
 import { cleanText, ISSUES_REPOSITORY, ISSUES_URL } from './diagnostics.js'
 import { output } from '../../../shared/tool-fields.js'
 
-export const PUBLISH_ISSUE = 'publish_ds_bot_issue'
+export const PUBLISH_ISSUE = 'publish_anbot_issue'
 const DRAFT_TTL = 10 * 60_000
 const LINK_MAX = 4000
 const WINDOWS_HOME = /\b[A-Z]:[\\/]+Users[\\/]+(?:[^\\/:*?<>|\r\n'"\x60]+([\\/]+)|(?:(?![A-Z]:[\\/])[^\\/:*?<>|\s'"\x60.,;)\]-]|-(?!>)|\.(?!$|[\s.,;:)\]'"\x60])| )+(?<! )(?=$|[\s.,;:)\]'"\x60]))/gi
@@ -49,8 +49,8 @@ export function install(rt) {
   const inOwnChat = id => rt.chatOwners.has(id) && !rt.groupOwners.has(id) && !rt.taskOwners?.has(id)
 
   rt.teamTools.push(defineTool({
-    name: 'prepare_ds_bot_issue',
-    description: 'Prepare a public Anbot bug report for the user to review. Read the report-ds-bot-issue skill first. This does not publish anything.',
+    name: 'prepare_anbot_issue',
+    description: 'Prepare a public Anbot bug report for the user to review. Read the report-anbot-issue skill first. This does not publish anything.',
     parameters: {
       title: { type: 'string', required: true, description: 'A short issue title (up to 120 characters)' },
       what: { type: 'string', required: true, description: 'What happened, the expected result, and any relevant redacted error' },
@@ -107,7 +107,7 @@ export function install(rt) {
     let uncertain = false
     try {
       const { title, body } = draft
-      const url = await rt.publishDsBotIssue(rt.chatOwners.get(sessionId), { title, body })
+      const url = await rt.publishAnbotIssue(rt.chatOwners.get(sessionId), { title, body })
       if (url !== undefined) return `Issue published: ${url}`
     } catch {
       uncertain = true
