@@ -124,12 +124,12 @@ function fakeActions(answers = {}) {
     insightRaw: async (body) => {
       calls.push(['raw', body])
       if (answers.raw !== undefined) return answers.raw(body)
-      if (body.kind === 'diagnostics') return { enabled: true, kind: 'diagnostics', files: [{ name: 'diagnostics.jsonl', path: '/home/bot/logs/diagnostics.jsonl', bytes: 2048 }] }
+      if (body.kind === 'diagnostics') return { enabled: true, kind: 'diagnostics', files: [{ name: 'diagnostics.jsonl', path: '/home/user/logs/diagnostics.jsonl', bytes: 2048 }] }
       return {
         enabled: true,
         kind: body.kind,
         from: '2026-12-05',
-        files: [{ day: '2026-12-11', name: `${body.kind}-2026-12-11.jsonl`, path: `/home/bot/insights/${body.kind}-2026-12-11.jsonl`, bytes: 1500 }],
+        files: [{ day: '2026-12-11', name: `${body.kind}-2026-12-11.jsonl`, path: `/home/user/insights/${body.kind}-2026-12-11.jsonl`, bytes: 1500 }],
         truncated: true,
       }
     },
