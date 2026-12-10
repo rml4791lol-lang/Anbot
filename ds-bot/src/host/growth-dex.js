@@ -43,11 +43,23 @@ export function install(rt) {
     return avatar
   }
 
-  // The evidence this configuration is judged on: the current model, since it was chosen,
-  // up to now. The grade and the earned tags read the same rows.
+  // The evidence this configuration is judged on: the current model, from the moment this
+  // Bot first ran on it, up to now. The grade and the earned tags read the same rows.
+  //
+  // A model change re-evaluates the configuration the Bot runs now; it is not a wipe. A model
+  // the Bot already earned evidence on keeps that evidence when it is chosen again, and a
+  // model no unit has run on yet starts at zero — which is the whole of "re-judged after a
+  // model change" for a configuration with no history. `bot.modelSince` holds the first use of
+  // each model. A team saved before that field existed counts the whole history of the model
+  // it runs on, so a Bot emptied by an earlier switch comes back whole.
+  const sinceOf = (bot) => {
+    const since = bot?.modelSince?.[modelOf(bot)]
+    return Number.isFinite(since) ? since : 0
+  }
+
   const countedOf = (bot, rows, now) => {
     const current = modelOf(bot)
-    const since = Number.isFinite(bot?.modelChangedAt) ? bot.modelChangedAt : 0
+    const since = sinceOf(bot)
     return rows.filter(row => row.model === current && row.atMs >= since && row.atMs <= now)
   }
 
@@ -209,7 +221,7 @@ export function install(rt) {
     const signature = rt.growthEvidence?.signature?.() ?? ''
     const rosterKey = Object.values(rt.state?.bots ?? {})
       .filter(bot => bot !== null && typeof bot === 'object' && typeof bot.id === 'string')
-      .map(bot => `${bot.id}:${modelOf(bot)}:${startOf(bot)}:${Number.isFinite(bot.modelChangedAt) ? bot.modelChangedAt : ''}`)
+      .map(bot => `${bot.id}:${modelOf(bot)}:${startOf(bot)}:${sinceOf(bot)}`)
       .join('|')
     if (gradeCache !== null && gradeCache.signature === signature && gradeCache.rosterKey === rosterKey
       && (gradeCache.expiresAt === null || at < gradeCache.expiresAt)) return gradeCache.grades

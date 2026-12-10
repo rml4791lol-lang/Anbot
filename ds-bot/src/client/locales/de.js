@@ -3061,6 +3061,7 @@ export const DE = {
   "{grade} is not open yet": "{grade} ist noch nicht offen",
   "To {grade}: {need}": "Bis {grade}: {need}",
   "{dim}: {count} more samples": "{dim}: {count} Stichproben fehlen",
+  "{count} more days": "{count} Tage mehr",
   "{dim}: bound {lower} below {line}": "{dim}: Untergrenze {lower} unter Grenzlinie {line}",
   "Grade {grade}, no samples yet": "Güteklasse {grade}, noch keine Stichproben",
   "Grade {grade}": "Güteklasse {grade}",

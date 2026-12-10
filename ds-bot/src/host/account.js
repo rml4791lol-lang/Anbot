@@ -31,7 +31,13 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
 // The route the install writes for the packaged configuration. The packaged mark reads
 // the same profile, so a change to the install cannot silently drop the mark.
-const routeProfile = baseUrl => ({ baseURL: `${baseUrl}/v1`, api: 'openai-completions' })
+// How long one stream read of a model answer may stay silent before the turn fails. DSH's
+// adapter waits five minutes by default, which the user reads as a frozen turn: the wait shows
+// only as an unchanged thinking line, and the retry notice arrives after it. Two minutes still
+// admits a slow first token after a long reasoning step and fails while the turn can still be
+// explained. The route is Anbot's own, so the bound is written with it.
+const STREAM_IDLE_TIMEOUT_MS = 120_000
+const routeProfile = baseUrl => ({ baseURL: `${baseUrl}/v1`, api: 'openai-completions', streamIdleTimeoutMs: STREAM_IDLE_TIMEOUT_MS })
 // `expired` marks the one refusal that ends a sign-in: the service said so itself.
 const refused = (message, expired = false) => Object.assign(new Error(message), { code: 'bot/account', expired })
 
@@ -342,7 +348,11 @@ export function install(rt) {
     if (config.models === undefined) return Promise.resolve()
     builtinRoute ??= (async () => {
       const view = await rt.providersView()
-      if (view?.providers?.some(provider => provider.id === ACCOUNT_PROVIDER)) return
+      if (view?.providers?.some(provider => provider.id === ACCOUNT_PROVIDER)) {
+        // An install that predates the idle bound keeps its key and gets the bound in place.
+        await rt.patchRoute?.(ACCOUNT_PROVIDER, { streamIdleTimeoutMs: STREAM_IDLE_TIMEOUT_MS })
+        return
+      }
       await rt.addProvider({
         custom: true,
         provider: ACCOUNT_PROVIDER,
@@ -372,6 +382,7 @@ export function install(rt) {
     let present = (await rt.providersView())?.providers?.some(provider => provider.id === ACCOUNT_PROVIDER) === true
     // Where DSH cannot remove a route, an existing one stays and only gets the key.
     if (present && (session.route === config.baseUrl || typeof rt.removeProvider !== 'function')) {
+      await rt.patchRoute?.(ACCOUNT_PROVIDER, { streamIdleTimeoutMs: STREAM_IDLE_TIMEOUT_MS })
       await rt.setProviderKey(ACCOUNT_PROVIDER, key)
       return
     }

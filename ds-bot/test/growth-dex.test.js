@@ -25,7 +25,10 @@ const TEAM = {
       skillShortlist: [{ name: 'painting', purpose: 'paint' }], packs: ['pack-a'], capabilities: ['cap-x'],
       avatar: { shape: 'painter' },
     },
-    reset: { id: 'reset', name: 'Reset', role: 'Test', sessionId: 'sr', createdAt: 4, model: 'deepseek/new', modelChangedAt: NOW - DAY_MS },
+    reset: {
+      id: 'reset', name: 'Reset', role: 'Test', sessionId: 'sr', createdAt: 4,
+      model: 'deepseek/new', modelChangedAt: NOW - DAY_MS, modelSince: { 'deepseek/new': NOW - DAY_MS },
+    },
   },
 }
 
@@ -87,6 +90,9 @@ const rows = [
   evidenceRow('goal:a', 'anbot', NOW - DAY_MS, model),
   evidenceRow('goal:b', 'anbot', NOW - 2 * DAY_MS, model),
   evidenceRow('goal:c', 'anbot', NOW - 3 * DAY_MS, model),
+  evidenceRow('goal:d', 'anbot', NOW - 4 * DAY_MS, model),
+  evidenceRow('goal:e', 'anbot', NOW - 5 * DAY_MS, model),
+  evidenceRow('goal:f', 'anbot', NOW - 6 * DAY_MS, model),
   evidenceRow('goal:old', 'reset', NOW - 2 * DAY_MS, 'deepseek/old'),
   evidenceRow('goal:new', 'reset', NOW - 12 * 3600_000, 'deepseek/new'),
 ]
@@ -106,13 +112,13 @@ test('dex-list is the roster in dexNo order: sourced fields are filled, unsource
   assert.equal(anbot.tier, 'anbot')
   assert.equal(anbot.status, 'idle')
   // Three first-pass units in a row earn the one tag a rule can derive today.
-  assert.deepEqual(anbot.tags, [{ kind: 'earned', text: 'First pass ×{count}', count: 3 }])
+  assert.deepEqual(anbot.tags, [{ kind: 'earned', text: 'First pass ×{count}', count: 6 }])
   // The existing first-Main-Bot migration gives Anbot the anbot mark.
   assert.deepEqual(anbot.avatar, { shape: 'anbot' })
   assert.equal(anbot.figure, null)
   assert.deepEqual(anbot.grade, { letter: 'E', start: 'F', cappedBy: null })
-  assert.deepEqual(anbot.dims.map(dim => [dim.key, dim.samples, dim.passed]), [['completion', 3, 3], ['fit', 3, 3]])
-  assert.equal(anbot.evidence, 3)
+  assert.deepEqual(anbot.dims.map(dim => [dim.key, dim.samples, dim.passed]), [['completion', 6, 6], ['fit', 6, 6]])
+  assert.equal(anbot.evidence, 6)
   assert.equal(anbot.windowDays, 180)
   // A Bot with no evolution on record is in its first form.
   assert.deepEqual(anbot.form, { id: 'base:anbot', kind: 'base', name: 'Anbot' })
@@ -168,7 +174,8 @@ test('one reworked unit ends the run, so no earned tag stays', async (t) => {
   const { call } = await start(t, TEAM, mixed)
   const anbot = (await call('dex-list', {})).value.find(item => item.id === 'anbot')
   assert.deepEqual(anbot.tags, [])
-  assert.equal(anbot.grade.letter, 'E')
+  // Four units is below E's six now, so the grade has not moved yet.
+  assert.equal(anbot.grade.letter, 'F')
 })
 
 test('dex-detail adds the form line, the entry and the newest answer as its quote', async (t) => {
@@ -187,14 +194,15 @@ test('dex-detail adds the form line, the entry and the newest answer as its quot
   assert.equal(detail.shiny, false)
   assert.equal(detail.figure, null)
   assert.deepEqual(detail.next, { letter: 'A', need: [
-    { kind: 'samples', dim: 'completion', left: 30 },
-    { kind: 'samples', dim: 'fit', left: 30 },
+    { kind: 'samples', dim: 'completion', left: 120 },
+    { kind: 'samples', dim: 'fit', left: 120 },
+    { kind: 'days', left: 30 },
   ] })
   const anbot = (await call('dex-detail', { id: 'anbot' })).value
   assert.equal(anbot.entry, '{name} works as {role}. Grade {grade} on {count} evidence rows in the last {days} days.')
   assert.deepEqual(anbot.next, { letter: 'D', need: [
-    { kind: 'samples', dim: 'completion', left: 2 },
-    { kind: 'samples', dim: 'fit', left: 2 },
+    { kind: 'samples', dim: 'completion', left: 6 },
+    { kind: 'samples', dim: 'fit', left: 6 },
   ] })
 })
 
@@ -370,7 +378,7 @@ test('dex-list search reads the fixed category as well as the name and remark', 
   assert.deepEqual((await call('dex-list', { search: 'calm' })).value, [])
 })
 
-test('evidence from before a model change stays in the ledger but not in the grade', async (t) => {
+test('evidence from another model, and from before this model was first used, stays in the ledger but not in the grade', async (t) => {
   const { call } = await start(t, TEAM, rows)
   const reset = (await call('dex-detail', { id: 'reset' })).value
   assert.equal(reset.evidence, 2)
@@ -393,7 +401,35 @@ test('update-bot writes modelChangedAt and the grade starts again at zero', asyn
   assert.equal(detail.grade.letter, 'F')
   assert.deepEqual(detail.dims.map(dim => dim.samples), [0, 0])
   // The old evidence stays readable in the ledger.
-  assert.equal(detail.evidence, 3)
+  assert.equal(detail.evidence, 6)
+})
+
+test('a model the Bot ran on before keeps its evidence, so switching back restores the grade', async (t) => {
+  const { call, ctx } = await start(t, TEAM, rows)
+  ctx.llm.listProviders = () => [{ id: 'deepseek', name: 'DeepSeek' }]
+  ctx.llm.listModels = async () => [{ id: 'chat' }, { id: 'two' }]
+  assert.equal((await call('dex-detail', { id: 'anbot' })).value.grade.letter, 'E')
+  const away = await call('update-bot', { id: 'anbot', model: 'deepseek/two' })
+  assert.equal(away.ok, true, away.error?.message)
+  assert.deepEqual(away.regrade, { model: 'deepseek/two', before: 'E', after: 'F', since: away.regrade.since })
+  assert.ok(Number.isFinite(away.regrade.since))
+  const emptied = (await call('dex-detail', { id: 'anbot' })).value
+  assert.equal(emptied.grade.letter, 'F')
+  assert.deepEqual(emptied.dims.map(dim => dim.samples), [0, 0])
+  // Back to the model the evidence was earned on: the same three units count again.
+  const back = await call('update-bot', { id: 'anbot', model: 'deepseek/chat' })
+  assert.equal(back.ok, true, back.error?.message)
+  assert.deepEqual(back.regrade, { model: 'deepseek/chat', before: 'F', after: 'E', since: back.regrade.since })
+  const restored = (await call('dex-detail', { id: 'anbot' })).value
+  assert.equal(restored.grade.letter, 'E')
+  assert.equal(restored.evidence, 6)
+  assert.deepEqual(restored.dims.map(dim => [dim.samples, dim.passed]), [[6, 6], [6, 6]])
+  // A second trip to the model it already ran on keeps that model's own history.
+  const again = await call('update-bot', { id: 'anbot', model: 'deepseek/two' })
+  assert.equal(again.ok, true, again.error?.message)
+  assert.equal(again.regrade.after, 'F')
+  const third = await call('update-bot', { id: 'anbot', model: 'deepseek/chat' })
+  assert.equal(third.regrade.after, 'E')
 })
 
 test('the state payload carries the grade the dex entry has, and no grade without evidence', async (t) => {
@@ -419,14 +455,14 @@ test('a run-only Bot and a hand-off without a check count are graded on completi
     source,
     ref: { type: source, id: `${source}-${id}` },
   })
-  const runRows = [1, 2, 3].map(index => noFit(`run:${index}`, 'runner', NOW - index * DAY_MS, 'run'))
-  const handRows = [1, 2, 3].map(index => noFit(`handoff:${index}`, 'handed', NOW - index * DAY_MS, 'handoff'))
+  const runRows = [1, 2, 3, 4, 5, 6].map(index => noFit(`run:${index}`, 'runner', NOW - index * DAY_MS, 'run'))
+  const handRows = [1, 2, 3, 4, 5, 6].map(index => noFit(`handoff:${index}`, 'handed', NOW - index * DAY_MS, 'handoff'))
   const { call } = await start(t, team, [...rows, ...runRows, ...handRows])
   for (const id of ['runner', 'handed']) {
     const detail = (await call('dex-detail', { id })).value
     assert.equal(detail.grade.letter, 'E')
     assert.equal(detail.grade.cappedBy, null)
-    assert.deepEqual(detail.dims.map(dim => [dim.key, dim.samples]), [['completion', 3], ['fit', 0]])
+    assert.deepEqual(detail.dims.map(dim => [dim.key, dim.samples]), [['completion', 6], ['fit', 0]])
   }
 })
 
@@ -478,7 +514,7 @@ test('dex-evidence pages the window newest first and hides the host field', asyn
   assert.deepEqual(first.value.map(row => row.id), ['goal:a', 'goal:b'])
   assert.deepEqual(Object.keys(first.value[0]).sort(), ['at', 'blind', 'botId', 'completion', 'difficulty', 'fit', 'fitItems', 'id', 'outcome', 'ref', 'source'].sort())
   const second = await call('dex-evidence', { id: 'anbot', page: 1, pageSize: 2 })
-  assert.deepEqual(second.value.map(row => row.id), ['goal:c'])
+  assert.deepEqual(second.value.map(row => row.id), ['goal:c', 'goal:d'])
   const beyond = await call('dex-evidence', { id: 'anbot', page: 9, pageSize: 2 })
   assert.deepEqual(beyond.value, [])
 })
