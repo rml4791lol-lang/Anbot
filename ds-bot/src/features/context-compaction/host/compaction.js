@@ -64,10 +64,11 @@ export function installCompaction(host) {
   const adoptedEngines = new Set()
   // Sessions Anbot itself is condensing right now.
   const condensing = new Set()
-  // Parts whose end-of-turn check lost the part to a turn that had already started. The
-  // check is not dropped: the part owes it, and the next step of that turn runs it there,
-  // aiming at the check line this one would have (#246). One debt per part, and a step
-  // that runs it settles it, so a part can never collect a second one.
+  // Parts whose end-of-turn check lost the part to a turn that had already started, by
+  // session id like the rest of the per-part bookkeeping. The check is not dropped: the
+  // part owes it, and the next step of that turn runs it there, from the check line on
+  // (#246). One debt per part, and a step that runs it settles it, so a part can never
+  // collect a second one.
   const owedChecks = new Set()
   // The range of a Bot Session DSH is condensing for a model switch, where the route the
   // Session used last is the one being switched away from.
@@ -685,9 +686,12 @@ export function installCompaction(host) {
   }
 
   // The part owes this check to the turn that has already started: that turn's next step
-  // runs it before its own model call, aiming at the check line this one would have. A
-  // check that drops here instead leaves the part above its mark until the user stops.
-  const oweCheck = (agent) => { owedChecks.add(agent.id) }
+  // runs it before its own model call, from the check line on. A check that drops here
+  // instead leaves the part above its mark until the user stops. Only a switched-on part
+  // owes one, so switched off the check lands exactly where it did before this existed.
+  const oweCheck = (agent) => {
+    if (enabled()) owedChecks.add(agent.session.id)
+  }
 
   // At the end of a turn past the check line, the steward decides once. Either way
   // the part ends up below the line, and nothing is decided again until it grows
@@ -717,7 +721,7 @@ export function installCompaction(host) {
     if (!hard && Date.now() < (noteFailures.get(agent.id)?.until ?? 0)) return
     checking.add(agent.id)
     // This check answers for whatever an earlier one left owed.
-    owedChecks.delete(agent.id)
+    owedChecks.delete(agent.session.id)
     try {
       const pruned = await pruneToolResults(agent, { inTurn: false })
       if (pruned.busy === true) return oweCheck(agent)
@@ -775,14 +779,21 @@ export function installCompaction(host) {
     const past = tokens !== undefined && tokens >= lines.check && grown(agent.id, tokens, lines)
     if (!past && !condensed) return
     checking.add(agent.id)
+    // A check that lost the CLI to a turn already decided to make room: it asks nothing and
+    // condenses, which takes the CLI's maintenance at once, before a turn can start (#246).
+    const owed = enabled() && owedChecks.has(agent.session.id)
+    owedChecks.delete(agent.session.id)
     try {
-      if (await decide(agent, { midTurn: false }) === 'compact') {
+      if (owed || await decide(agent, { midTurn: false }) === 'compact') {
         // The CLI has just condensed: there is nothing more to do until it grows.
         if (!past) {
           partBase.set(agent.id, tokens ?? 0)
           return
         }
-        if (await condense(agent, lines, { inTurn: false }) !== false) return
+        const made = await condense(agent, lines, { inTurn: false })
+        if (made === true) return
+        // A turn got in first again: the part still owes the check, and asks nothing next.
+        if (made === undefined) return oweCheck(agent)
       }
       if (switches.has(agent.id) || !isAgentIdle(agent) || !await canMakeRoom(agent)) return
       startSwitch(agent, { hard: (sizeOf(agent.session) ?? tokens ?? 0) >= lines.hard, idle: true })

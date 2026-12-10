@@ -50,18 +50,30 @@ stop the workflow, and making room in place is exactly what is off.
 
 The check runs from the idle edge, and a Bot that keeps working often starts its next turn
 while the check is still in its first await. The check is not dropped then: the part owes it,
-and the next step of that turn runs it before its own model call, aiming at the check line
-the end-of-turn check would have. That is the only place it could run at all — an idle check
-takes maintenance, which a running turn holds — so a Bot with queued work makes room as it
-goes instead of only once the user stops.
+and the next step of that turn runs it before its own model call. That is the only place it
+could run at all — an idle check takes maintenance, which a running turn holds — so a Bot
+with queued work makes room as it goes instead of only once the user stops.
 
-Three rules bound it:
+What a step does with it is narrower than what the end-of-turn check does:
 
+- **The check line is the gate, not the target.** The step starts at `lines.check`, and the
+  condense is the in-turn one, whose own target is `lines.hard` — the call a step past the
+  hard line already makes. Below the hard line the checkpoint can therefore still leave the
+  part above its check line; the part just grows on from there.
+- **Below the hard line it only makes room.** It asks no steward there: the answer could
+  not change what happens, because moving the part on is the end-of-turn check's decision,
+  at a stopping point. At or past the hard line the step asks the steward and can move the
+  part on, exactly as any step past the hard line always has. A part still running a
+  workflow makes room there without a steward call, as it does at its check line.
 - **One debt per part.** The step that runs it settles it, and only a check that lost the
   part sets it again.
-- **It makes room in place and no more.** Moving the part on waits for a stopping point,
-  which is the end-of-turn check's decision. A part still running a workflow makes room
-  there without a steward call, as it does at its check line.
+- **Off owes nothing.** Switched off, no debt is registered, so a step is the one it always
+  was: it prunes oversized tool results below the hard line, and at or past the hard line it
+  asks and can move the part on exactly as before.
+- **A part on a local agent CLI owes it too.** Such a part cannot be condensed mid-turn —
+  the CLI owns its own steps and its maintenance — so the debt is settled at the next idle
+  edge instead: the decided condense runs before any new steward question, and takes the
+  CLI's maintenance at once.
 - **It never asks twice for one part size.** What the condense leaves behind is the new
   base, so the part has to grow by a quarter of the check line before it is checked again.
 
