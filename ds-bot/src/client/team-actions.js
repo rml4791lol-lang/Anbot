@@ -93,6 +93,11 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     // The workbench's modules; a write answers the whole list again.
     modules: () => call('modules'),
     setModule: (id, patch) => call('module-set', { id, ...patch }),
+    // Anbot's own record of how its turns went: the day in one object, one target's turns,
+    // and where the raw files are. Each read answers whether the switch is on.
+    insightSummary: () => call('insight-summary'),
+    insightExpand: body => call('insight-expand', body),
+    insightRaw: body => call('insight-raw', body),
     sites: () => call('sites'),
     knowledgeList: body => call('knowledge-list', body),
     knowledgeSearch: body => call('knowledge-search', body),

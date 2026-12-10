@@ -191,6 +191,50 @@ function MiniMemory() {
 
 const MINI = { desk: MiniDesk, files: MiniFiles, notes: MiniNotes, sites: MiniSites, video: MiniVideo, board: MiniBoard, circle: MiniCircle, home: MiniHome, memory: MiniMemory }
 
+// The ledger in miniature: one line per turn, each wearing the dot of its outcome.
+const TURNS = [['ok', 'w4'], ['ok', 'w3'], ['failed', 'w2'], ['ok', 'w4'], ['ok', 'w1'], ['cancelled', 'w3']]
+
+function MiniRuntime() {
+  return h('div', { className: 'bt-wb-mini bt-wb-mini-runtime', 'aria-hidden': true },
+    TURNS.map(([out, width], index) => h('div', { key: index, className: `row ${out}` },
+      h('i', { className: 'dot' }), h('i', { className: `bar ${width}` }), h('i', { className: 'num' }))))
+}
+
+// The fixed entry to Anbot's own record of how its turns went (features/insights). It is
+// not a module: nothing to staff or switch on, so it has no crew and no toggle, and it
+// leaves the wall when anbot:insights is off, as the page it opens does.
+export function RuntimeCard({ actions, onOpen }) {
+  const on = useFeature('anbot:insights')
+  const [digest, setDigest] = useState(null)
+  useEffect(() => {
+    if (!on || typeof actions?.insightSummary !== 'function') return undefined
+    let live = true
+    Promise.resolve(actions.insightSummary()).then(
+      value => { if (live && value?.enabled === true) setDigest(value.digest ?? null) },
+      () => {},
+    )
+    return () => { live = false }
+  }, [on, actions])
+  if (!on) return null
+  const turns = Number.isFinite(digest?.turns) ? digest.turns : 0
+  const failed = Number.isFinite(digest?.failed) ? digest.failed : 0
+  const line = digest === null ? null
+    : turns === 0 ? t('No turns recorded today')
+      : (turns === 1 ? t('One turn') : t('{count} turns', { count: turns })) + ' · ' + (failed > 0 ? t('{count} failed', { count: failed }) : t('None failed'))
+  const name = t('Runtime')
+  const body = [
+    h('div', { key: 'shot', className: 'bt-wb-shot' }, h(MiniRuntime)),
+    h('h2', { key: 'name' }, name),
+    h('p', { key: 'what', className: 'bt-wb-what' }, t("How Anbot's own turns went")),
+    line === null ? null : h('p', { key: 'line', className: 'bt-wb-line' }, h('span', null, line)),
+  ]
+  return h('article', { className: 'bt-wb-card bt-wb-runtime' },
+    h('button', { type: 'button', className: 'bt-wb-open', onClick: onOpen, 'aria-label': t('Open {name}', { name }) }, body),
+    h('div', { className: 'bt-wb-foot' },
+      h('div', { className: 'bt-wb-crew' }, h('span', { className: 'bt-wb-none' }, t('Read-only'))),
+      h('button', { type: 'button', className: 'bt-soft bt-soft-sm bt-wb-go', onClick: onOpen }, t('Open'), h(ChevronRightIcon))))
+}
+
 // A card is one action: an openable module opens; one with no tool has no action at all.
 function ModuleCard({ module, onOpen, onToggle }) {
   const Mini = MINI[module.id]
@@ -220,7 +264,7 @@ function ModuleCard({ module, onOpen, onToggle }) {
           : h('button', { type: 'button', className: 'bt-send bt-soft-sm', onClick: () => onToggle(module, true) }, t('Turn on'))))
 }
 
-export function WorkbenchView({ modules, onOpen, onToggle, onPlugins }) {
+export function WorkbenchView({ modules, onOpen, onToggle, onPlugins, onRuntime, actions }) {
   const on = modules.filter(module => module.on)
   const off = modules.filter(module => !module.on && module.plugin !== null)
   const rest = modules.filter(module => module.plugin === null)
@@ -231,7 +275,9 @@ export function WorkbenchView({ modules, onOpen, onToggle, onPlugins }) {
       h('span', { className: 'bt-page-sum' }, rest.length === 0
         ? t('{on} on · {off} can be turned on', { on: on.length, off: off.length })
         : t('{on} on · {off} can be turned on · {rest} not available yet', { on: on.length, off: off.length, rest: rest.length }))),
-    h('div', { className: 'bt-wb-grid' }, modules.map(module => h(ModuleCard, { key: module.id, module, onOpen, onToggle }))))
+    h('div', { className: 'bt-wb-grid' },
+      typeof onRuntime === 'function' ? h(RuntimeCard, { key: 'runtime', actions, onOpen: onRuntime }) : null,
+      modules.map(module => h(ModuleCard, { key: module.id, module, onOpen, onToggle }))))
 }
 
 // A module's page has three parts (§11.3): the tool itself, what the Bots did on it, and
@@ -299,6 +345,8 @@ function WorkbenchPanelInner({ useRoster, actions }) {
     onOpen: module => { if (MODULE_PAGE_IDS.includes(module.id)) actions.selectPanel(`module:${module.id}`) },
     onToggle,
     onPlugins: typeof actions.openPlugins === 'function' ? () => actions.openPlugins() : undefined,
+    onRuntime: () => actions.selectPanel('insights'),
+    actions,
   })
 }
 
@@ -431,6 +479,14 @@ export const WORKBENCH_CSS = `
 .bt-wb-mini-home .g2{width:18px;height:11px;border-radius:6px}
 .bt-wb-mini-home .state{width:22px;height:4px;border-radius:4px;background:var(--bt-active)}
 .bt-wb-mini-home .state.on{background:var(--bt-green)}
+.bt-wb-mini-runtime{display:flex;flex-direction:column;justify-content:center;gap:5px}
+.bt-wb-mini-runtime .row{display:flex;align-items:center;gap:6px;height:8px}
+.bt-wb-mini-runtime .dot{flex:none;width:5px;height:5px;border-radius:50%;background:var(--bt-green)}
+.bt-wb-mini-runtime .failed .dot{background:var(--bt-danger)}
+.bt-wb-mini-runtime .cancelled .dot{background:var(--bt-ink-3)}
+.bt-wb-mini-runtime .bar{height:5px;border-radius:4px;background:var(--bt-active)}
+.bt-wb-mini-runtime .num{width:12px;height:5px;margin-left:auto;border-radius:4px;background:var(--bt-hover)}
+.bt-wb-mini-runtime .w1{width:34%}.bt-wb-mini-runtime .w2{width:46%}.bt-wb-mini-runtime .w3{width:58%}.bt-wb-mini-runtime .w4{width:70%}
 .bt-wb-card h2{margin:0;font-size:15px;line-height:20px;font-weight:500}
 .bt-wb-what{margin:1px 0 0;color:var(--bt-ink-2);font-size:12px;line-height:16px}
 .bt-wb-line{display:flex;align-items:center;gap:6px;margin:4px 0 0;color:var(--bt-ink);font-size:12px;line-height:16px}

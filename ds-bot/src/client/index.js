@@ -13,6 +13,7 @@ import { ACCOUNT_MENU_CSS } from '../features/account/client.account-menu.js'
 import { PhonePanel, PHONE_PANEL_CSS } from '../features/channels/client.phone-panel.js'
 import { DEX_CSS, DexView } from '../features/growth/client.dex-view.js'
 import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from '../features/workbench/client.workbench.js'
+import { InsightsPanel } from '../features/insights/client.insights-page.js'
 import { MATTERS_CSS } from '../features/matters/client.matters.js'
 import { RightMatters, RightMattersTitle, RIGHT_MATTERS_CSS, installMattersLock } from '../features/my-matters/client.right-matters.js'
 import { setFeatures } from './features.js'
@@ -1754,6 +1755,9 @@ export function apply(ctx) {
     // The workbench and each module's page: fixed entries in the column, never new rows.
     () => shadow('main', { key: 'workbench', inject: face }, WorkbenchPanel),
     ...MODULE_PAGE_IDS.map(id => () => shadow('main', { key: `module:${id}`, inject: face }, modulePage(id))),
+    // Anbot's own record of how its turns went: a page of the main area, opened from the
+    // workbench's 运行 card.
+    () => shadow('main', { key: 'insights', inject: face }, InsightsPanel),
     // The dex is a page of the main area too; the column's fixed entry opens it.
     () => shadow('main', { key: 'dex', inject: face }, DexView),
     // The plans are a page of the main area, opened from the account menu.
