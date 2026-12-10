@@ -152,7 +152,7 @@ function settingsInstall({ dsh = false, ready = true } = {}) {
   return { entries, declared, held, dshTrigger, dshSeat, install, declare }
 }
 
-test('an enabled DSH settings shell keeps its trigger and DS Bot installs without a collision (#1245)', () => {
+test('an enabled DSH settings shell keeps its trigger and Anbot installs without a collision (#1245)', () => {
   const rig = settingsInstall({ dsh: true })
   const installed = rig.install()
   assert.equal(rig.entries.get('settings.trigger:'), rig.dshTrigger)
@@ -164,7 +164,7 @@ test('an enabled DSH settings shell keeps its trigger and DS Bot installs withou
   for (const name of Object.keys(shell.SETTINGS_CHILDREN)) assert.ok(rig.declared.has(name))
 })
 
-test('DS Bot owns its default settings trigger only for its settings seat lifetime', () => {
+test('Anbot owns its default settings trigger only for its settings seat lifetime', () => {
   const rig = settingsInstall()
   for (let attempt = 0; attempt < 2; attempt++) {
     const installed = rig.install()
@@ -325,7 +325,7 @@ test('DSH\'s General rows join Appearance (look), General Basics (language), and
   assert.deepEqual(only(generalSections.find(node => node.props.key === 'more')), ['permission', 'developer-tools'])
 })
 
-test('DS Bot draws known General selectors, while unrelated DSH rows keep their public slots', () => {
+test('Anbot draws known General selectors, while unrelated DSH rows keep their public slots', () => {
   const ids = ['language', 'transcript-view', 'link-opening', 'composer-enter', 'performance-usage', 'permission']
   const { tree, drawn } = dialog({ items: [...ids, 'another-plugin'].map(id => ({ id })), preferences: {} })
   const [general] = walk(tree, node => typeof node.type === 'function' && node.type.name === 'GeneralPage')

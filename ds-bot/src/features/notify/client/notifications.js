@@ -7,7 +7,7 @@ import { t } from '../../../client/i18n.js'
 import { NOTIFY_KEY, badgeOf, mayNotify, noticeText, notificationRows, notifyKind, readNotifyPrefs, writeNotifyPrefs } from './notify.js'
 
 const shellNotify = notice => Promise.resolve(bridge()?.notify?.(notice)).catch(() => {})
-const bridge = () => (typeof window === 'undefined' ? undefined : window.dsBotApp)
+const bridge = () => (typeof window === 'undefined' ? undefined : window.anbotApp)
 const prefsNow = () => readNotifyPrefs(typeof localStorage === 'undefined' ? null : localStorage.getItem(NOTIFY_KEY))
 const savePrefs = (next) => {
   try { localStorage.setItem(NOTIFY_KEY, JSON.stringify(next)) } catch { /* storage unavailable */ }

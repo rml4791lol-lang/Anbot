@@ -1164,7 +1164,7 @@ test('a Bot shortlist masks the other profile skills in its Agent scope', async 
   assert.equal(mounts.some(mount => mount.sessionId === 'bare'), false)
 })
 
-test('a shortlist keeps MCPs mounted and mounts a shortlisted DS-Bot skill without a manual attachment', async t => {
+test('a shortlist keeps MCPs mounted and mounts a shortlisted Anbot skill without a manual attachment', async t => {
   const env = await setup()
   t.after(() => env.dispose())
   const { ctx, rt, mounts, skills } = env

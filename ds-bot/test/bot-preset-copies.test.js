@@ -99,7 +99,7 @@ function writeEngineRecord(home, record) {
 }
 
 test('a copy made with the engine off opens with exactly the engine row after the switch is on', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const off = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
     const binding = await off.rt.createBotPreset('standard')
@@ -123,7 +123,7 @@ test('a copy made with the engine off opens with exactly the engine row after th
 })
 
 test('a copy made with the engine on opens with exactly the base engine row after the switch is off', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const on = open(home, documentsOf({ standard: standardRows({ engine: true }) }))
     const binding = await on.rt.createBotPreset('standard')
@@ -140,7 +140,7 @@ test('a copy made with the engine on opens with exactly the base engine row afte
 })
 
 test('an old hash-only copy migrates when only the engine row was swapped', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const before = standardRows({ engine: false })
     const binding = { id: 'anbot-preset-legacy', base: 'standard', revision: hashOf(before) }
@@ -159,7 +159,7 @@ test('an old hash-only copy migrates when only the engine row was swapped', asyn
 })
 
 test('an old hash-only copy keeps the old rule when DSH changed in the same upgrade', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const binding = { id: 'anbot-preset-legacy', base: 'standard', revision: hashOf(standardRows({ engine: false })) }
     writeEngineRecord(home, { base: 'standard', group: 'delegation', index: 1, row: baseEngineRow() })
@@ -172,7 +172,7 @@ test('an old hash-only copy keeps the old rule when DSH changed in the same upgr
 })
 
 test('a copy opens with its remembered rows when the baseline changed outside the engine row', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const first = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
     const binding = await first.rt.createBotPreset('standard')
@@ -200,7 +200,7 @@ test('a copy opens with its remembered rows when the baseline changed outside th
 })
 
 test('a remembered copy that no longer mounts falls back to the new baseline', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const gone = { id: 'tool-gone', name: '@deepseek-ai/dsh-tool-gone' }
     const first = open(home, documentsOf({ standard: standardRows({ engine: false, extra: [gone] }) }))
@@ -221,7 +221,7 @@ test('a remembered copy that no longer mounts falls back to the new baseline', a
 })
 
 test('a registration error that is not broken keeps the remembered copy', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const first = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
     const binding = await first.rt.createBotPreset('standard')
@@ -239,7 +239,7 @@ test('a registration error that is not broken keeps the remembered copy', async 
 })
 
 test('a new-style binding without its copy file rebuilds from the current baseline', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const run = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
     const binding = { id: 'anbot-preset-lost', base: 'standard' }
@@ -255,7 +255,7 @@ test('a new-style binding without its copy file rebuilds from the current baseli
 })
 
 test('a new-style binding whose copy file is corrupt rebuilds from the current baseline', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const binding = { id: 'anbot-preset-broken-file', base: 'standard' }
     mkdirSync(join(home, 'preset-copies'), { recursive: true })
@@ -272,7 +272,7 @@ test('a new-style binding whose copy file is corrupt rebuilds from the current b
 
 test('a temporary read error keeps the copy and fails the open', async (t) => {
   if (process.platform === 'win32' || process.getuid?.() === 0) return t.skip('needs a POSIX permission check that root bypasses')
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const first = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
     const binding = await first.rt.createBotPreset('standard')
@@ -297,7 +297,7 @@ test('a temporary read error keeps the copy and fails the open', async (t) => {
 
 test('a failed copy write releases the registration so a retry is not a duplicate', async (t) => {
   if (process.platform === 'win32' || process.getuid?.() === 0) return t.skip('needs a POSIX permission check that root bypasses')
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const run = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
     const binding = { id: 'anbot-preset-no-write', base: 'standard' }
@@ -317,7 +317,7 @@ test('a failed copy write releases the registration so a retry is not a duplicat
 })
 
 test('the update action refuses a copy id outside the generated shape', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const running = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
     await assert.rejects(running.rt.refreshBotPreset({ id: 'anbot-preset-../../outside', base: 'standard' }), /Invalid Bot preset ID/u)
@@ -327,7 +327,7 @@ test('the update action refuses a copy id outside the generated shape', async ()
 })
 
 test('a Bot preset that DSH cannot load leaves no copy file behind', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const broken = open(home, documentsOf({ standard: standardRows({ engine: false }) }), { failOn: row => row.name === '@deepseek-ai/dsh-persona' })
     await assert.rejects(broken.rt.createBotPreset('standard'), /could not load the Bot preset|broken/u)
@@ -337,7 +337,7 @@ test('a Bot preset that DSH cannot load leaves no copy file behind', async () =>
 })
 
 test('a legacy binding that migrates drops its revision from state.json', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const standard = standardRows({ engine: false })
     const binding = { id: 'anbot-preset-legacy', base: 'standard', revision: hashOf(standard) }
@@ -358,7 +358,7 @@ test('a legacy binding that migrates drops its revision from state.json', async 
 })
 
 test('a ptc copy remembers the whole baseline and its engine row', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const first = open(home, documentsOf({ ptc: otherRows([{ id: 'tool-goal', name: '@deepseek-ai/dsh-tool-goal' }, baseEngineRow()]) }))
     const binding = await first.rt.createBotPreset('ptc')
@@ -374,7 +374,7 @@ test('a ptc copy remembers the whole baseline and its engine row', async () => {
 })
 
 test('dropping a copy removes the file it remembers with', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const running = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
     const binding = await running.rt.createBotPreset('standard')
@@ -386,7 +386,7 @@ test('dropping a copy removes the file it remembers with', async () => {
 })
 
 test('a copy id outside the generated shape never reaches the filesystem', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-preset-copies-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-preset-copies-'))
   try {
     const running = open(home, documentsOf({ standard: standardRows({ engine: false }) }))
     await assert.rejects(running.rt.ensureBotPreset({ id: 'anbot-preset-../../outside', base: 'standard', revision: 'x' }), /Invalid Bot preset ID/u)

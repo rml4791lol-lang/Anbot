@@ -59,7 +59,7 @@ function team() {
 let rt
 
 function start(t, state = team()) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-overview-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-overview-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(state))
   const ctx = fakeContext()
   rt = createRuntime(ctx, { home })

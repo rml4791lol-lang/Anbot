@@ -82,7 +82,7 @@ export const ENGINE_TOOLS = ['workflow_resume', 'workflow_answer', 'workflow_fil
 // while their engine capability is on, so the list served to one session can be shorter.
 export const TEAM_TOOLS = [
   'list_bots', 'delegate_work', 'ask_back', 'answer_work', 'cancel_work', 'note_bot', 'stop_bot', 'create_bot', 'propose_bot', 'revise_bot_proposal', 'update_bot', 'delete_bot', 'set_main_bot', 'list_bot_models', 'list_professional_bots',
-  'create_group', 'update_group', 'delete_group', 'group_todo', 'post_to_group', 'ask_user', 'show_view', 'prepare_ds_bot_issue',
+  'create_group', 'update_group', 'delete_group', 'group_todo', 'post_to_group', 'ask_user', 'show_view', 'prepare_anbot_issue',
   'request_secret', 'list_secrets', 'group_relay', 'read_own_chat',
   'read_group_chat', 'read_inbox', 'update_team_board', 'bot_remember', 'bot_forget', 'bot_recall', 'record_project_change', 'read_browser', 'read_document',
   'read_knowledge',
@@ -109,7 +109,7 @@ export const isWorkTool = name => typeof name === 'string' && name !== '' && !NO
 export const INSTANT_WORK_TOOLS = new Set([
   'create_bot', 'propose_bot', 'revise_bot_proposal', 'update_bot', 'set_main_bot', 'create_group', 'update_group', 'delete_group',
   'group_todo', 'group_goal', 'group_task', 'ask_user', 'show_view',
-  'prepare_ds_bot_issue', 'request_secret', 'request_connector',
+  'prepare_anbot_issue', 'request_secret', 'request_connector',
   'save_capability', 'delete_capability', 'attach_capability', 'detach_capability',
   'use_pack', 'drop_pack', 'task_send', 'task_stop',
 ])
@@ -185,7 +185,7 @@ export const CATALOG_PACK_TOOLS = ['use_pack', 'drop_pack']
 export const TASK_HIDDEN_TEAM_TOOLS = [
   'browser_handoff', 'delete_bot',
   'task_start', 'task_send', 'task_stop', 'task_list', 'task_read',
-  'ask_user', 'show_view', 'request_secret', 'prepare_ds_bot_issue',
+  'ask_user', 'show_view', 'request_secret', 'prepare_anbot_issue',
 ]
 // A member still at work this long after its first tool call lets the round go on; it
 // posts its reply when the work is done.

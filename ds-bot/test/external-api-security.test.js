@@ -482,7 +482,7 @@ test('legacy v0.3.9 mcp.json migrates seamlessly into api-config/api-tokens and 
   const mcpRes = await fetch(`${view.baseUrl}/mcp`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${legacyToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'dsbot_list_bots', arguments: {} } }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'anbot_list_bots', arguments: {} } }),
   }).then(r => r.json())
   assert.deepEqual(mcpRes.result.structuredContent.bots.map(b => b.id), ['b1'])
   assert.equal((await fetch(`${view.baseUrl}/v1/bots/bp`, { headers: { Authorization: `Bearer ${legacyToken}` } })).status, 404)
@@ -500,7 +500,7 @@ test('legacy v0.3.9 mcp.json migrates seamlessly into api-config/api-tokens and 
   assert.equal(Array.isArray(waited.messages), true)
   assert.equal((await mcp('wait_for_reply', { bot: 'b1', after: -1, timeout: 0 })).result.isError, true)
   assert.equal((await mcp('send_to_bot', { bot: 'bp', text: 'Forbidden' })).result.isError, true)
-  for (const name of ['dsbot_read_memory', 'dsbot_respond_run']) {
+  for (const name of ['anbot_read_memory', 'anbot_respond_run']) {
     assert.equal((await mcp(name, { kind: 'bot', id: 'b1', runId: sent.runId, actionId: 'missing' })).result.isError, true)
   }
   assert.equal((await fetch(`${view.baseUrl}/v1/bots/b1/memory`, { headers })).status, 403)

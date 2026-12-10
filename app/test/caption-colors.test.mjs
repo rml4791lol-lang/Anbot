@@ -125,7 +125,7 @@ function mountCaptionColors({
   }
 
   const ipcRenderer = {
-    send(channel, ...args) { if (channel === 'ds-bot:caption-colors') sent.push(args) },
+    send(channel, ...args) { if (channel === 'anbot:caption-colors') sent.push(args) },
     on() {},
     invoke: async () => undefined,
     removeAllListeners() {},
@@ -135,9 +135,9 @@ function mountCaptionColors({
     platform: 'win32',
     argv: [
       'electron',
-      '--ds-bot-origin=http://127.0.0.1:43117',
-      '--ds-bot-caption=36',
-      ...(mica ? ['--ds-bot-material=mica'] : []),
+      '--anbot-origin=http://127.0.0.1:43117',
+      '--anbot-caption=36',
+      ...(mica ? ['--anbot-material=mica'] : []),
     ],
   }
 

@@ -8,7 +8,7 @@ import { createRuntime } from '../index.js'
 import { fakeAttachments, fakeContext } from './fake-ctx.js'
 
 function start() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-frame-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-frame-'))
   const ctx = fakeContext({ services: { attachments: fakeAttachments() } })
   const routes = {}
   const register = ctx.connection.fetch.register

@@ -24,9 +24,9 @@
 | **Connect** | Connectors · IM · Phone · MCP access |
 | **Tools** | Computer use · Browser · Capabilities · Secrets |
 | **Usage** | 全团队、按 Bot 与按模型的 Token 统计 |
-| **About DS Bot** | 版本与更新信息 · Feedback（问题报告与诊断导出） |
+| **About Anbot** | 版本与更新信息 · Feedback（问题报告与诊断导出） |
 
-DSH 或其他插件提供的独立设置页（去除已被 DS Bot 合并的 `general` 与 `models`）作为「引擎 / 扩展」入口挂在导航下方。
+DSH 或其他插件提供的独立设置页（去除已被 Anbot 合并的 `general` 与 `models`）作为「引擎 / 扩展」入口挂在导航下方。
 
 ### 2. 命令式全局搜索（`⌘K` / `Ctrl+K`）
 

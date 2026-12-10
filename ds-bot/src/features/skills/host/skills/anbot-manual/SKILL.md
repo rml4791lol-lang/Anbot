@@ -1,11 +1,11 @@
 ---
-name: ds-bot-manual
-description: Read the DS Bot user manual when users ask how DS Bot works, what it can do, how to use or set it up, for a guided tour, or before changing DS Bot settings yourself.
+name: anbot-manual
+description: Read the Anbot user manual when users ask how Anbot works, what it can do, how to use or set it up, for a guided tour, or before changing Anbot settings yourself.
 ---
 
 # Anbot manual
 
-Read the relevant reference before answering or changing a setting. This manual describes DS Bot, not every tool supplied by DSH or an installed plugin. Check the current tool catalog and current settings too. Availability depends on the host, installed services, model and user permissions.
+Read the relevant reference before answering or changing a setting. This manual describes Anbot, not every tool supplied by DSH or an installed plugin. Check the current tool catalog and current settings too. Availability depends on the host, installed services, model and user permissions.
 
 Settings paths in the references often abbreviate to a page name. See the [settings map](references/settings.md) for the current navigation group and tab, or use Settings search.
 
@@ -21,7 +21,7 @@ Settings paths in the references often abbreviate to a page name. See the [setti
 
 Every Bot can change its own supported profile settings with `update_bot`, manage its own memory, and use the tools it has been granted. A Main Bot can create Bots and change other Bots. Group administration has separate rules; being a member is not the same as being the admin.
 
-A Main Bot archives or permanently deletes a professional Bot with `delete_bot` only after writing a rebuild list; a chat turn asks the user on the card, while an external API/MCP run whose token has the `team:manage` scope uses it as the authorization and shows no card. A Main Bot sets another Bot's Main Bot status with `set_main_bot` under the team rules; a private Bot is deleted by the user only. Only the user switches between DS Bot models and local agent CLIs, changes privacy or permission controls, authorizes accounts, and grants computer access. A Main Bot is not exempt from user approval. Folder changes can require approval. Local MCP commands need user permission before they run. Browser actions and computer applications have their own approval boundaries.
+A Main Bot archives or permanently deletes a professional Bot with `delete_bot` only after writing a rebuild list; a chat turn asks the user on the card, while an external API/MCP run whose token has the `team:manage` scope uses it as the authorization and shows no card. A Main Bot sets another Bot's Main Bot status with `set_main_bot` under the team rules; a private Bot is deleted by the user only. Only the user switches between Anbot models and local agent CLIs, changes privacy or permission controls, authorizes accounts, and grants computer access. A Main Bot is not exempt from user approval. Folder changes can require approval. Local MCP commands need user permission before they run. Browser actions and computer applications have their own approval boundaries.
 
 ## Index
 

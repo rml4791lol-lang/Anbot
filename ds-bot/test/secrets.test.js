@@ -90,7 +90,7 @@ const TEAM = {
 }
 
 let rt
-function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-')) } = {}) {
+function start({ home = mkdtempSync(join(tmpdir(), 'anbot-secrets-')) } = {}) {
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const contributors = []
   const shellEnv = {
@@ -520,7 +520,7 @@ test('memoized model messages equal the original deep redaction path', async (t)
 })
 
 test('a restarted host resolves its team Sessions and their keys before the first shell call', (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-secrets-'))
   const value = fresh()
   writeFileSync(join(home, 'secrets.json'), JSON.stringify({ version: 1, secrets: [{ name: 'DEMO_TOKEN', value, purpose: 'p', scope: 'all', requestedBy: 'b2', createdAt: 1, updatedAt: 1 }] }))
   const bench = start({ home })
@@ -535,7 +535,7 @@ test('a restarted host resolves its team Sessions and their keys before the firs
 test('a secrets file that cannot be read blocks every write instead of being overwritten', async (t) => {
   // A directory reads as EISDIR on every platform; no chmod games needed. It has to
   // exist before the plugin loads, or the first read has already found the file empty.
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-secrets-'))
   mkdirSync(join(home, 'secrets.json'))
   const bench = start({ home })
   t.after(bench.stop)
@@ -551,7 +551,7 @@ test('a secrets file that cannot be read blocks every write instead of being ove
 })
 
 test('a secrets file that is not JSON is kept aside, and the store goes on', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-secrets-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-secrets-'))
   writeFileSync(join(home, 'secrets.json'), 'not a secrets file\n')
   const bench = start({ home })
   t.after(bench.stop)
@@ -579,7 +579,7 @@ function stubCordisHost(ctx) {
 }
 
 test('real Cordis ShellEnvRegistry resolves secrets after restart and reload across session shapes', async (t) => {
-  const dshHome = mkdtempSync(join(tmpdir(), 'ds-bot-cordis-secrets-'))
+  const dshHome = mkdtempSync(join(tmpdir(), 'anbot-cordis-secrets-'))
   const team = join(dshHome, 'bot')
   mkdirSync(team, { recursive: true })
   const apiKey = fresh()
@@ -651,7 +651,7 @@ test('real Cordis ShellEnvRegistry resolves secrets after restart and reload acr
 })
 
 test('read-only host with secrets loaded before store.load does not touch files and picks up external updates', async (t) => {
-  const dshHome = mkdtempSync(join(tmpdir(), 'ds-bot-ro-secrets-'))
+  const dshHome = mkdtempSync(join(tmpdir(), 'anbot-ro-secrets-'))
   const team = join(dshHome, 'bot')
   mkdirSync(team, { recursive: true })
 

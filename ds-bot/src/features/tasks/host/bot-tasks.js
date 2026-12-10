@@ -310,7 +310,7 @@ export function install(rt) {
       ...extra,
     }
     for (const listener of listeners) {
-      try { listener(payload) } catch (error) { rt.warn('ds-bot: task event listener failed: %s', error) }
+      try { listener(payload) } catch (error) { rt.warn('anbot: task event listener failed: %s', error) }
     }
   }
 
@@ -423,7 +423,7 @@ export function install(rt) {
       renameSync(temp, target)
       return name
     } catch (error) {
-      rt.warn('ds-bot: report of task %s not written: %s', taskId, error)
+      rt.warn('anbot: report of task %s not written: %s', taskId, error)
       try { rmSync(temp, { force: true }) } catch {}
       return undefined
     }
@@ -588,7 +588,7 @@ export function install(rt) {
             if (error?.name !== 'WorkspaceUnknownSessionError' || error.sessionId !== id) {
               remaining.push(id)
               if (error?.code !== 'schedule/pending') {
-                rt.warn('ds-bot: task Session %s not archived yet: %s', id, error)
+                rt.warn('anbot: task Session %s not archived yet: %s', id, error)
                 retry = true
               }
               continue
@@ -611,7 +611,7 @@ export function install(rt) {
       }
       if (retry) retryRetirement()
       else resetRetirementRetry()
-    }).catch(error => rt.warn('ds-bot: retiring background task Sessions failed: %s', error))
+    }).catch(error => rt.warn('anbot: retiring background task Sessions failed: %s', error))
     return retirement
   }
 
@@ -864,7 +864,7 @@ export function install(rt) {
         }
       }
       if (rework !== undefined) {
-        void rework.persist().catch(error => rt.warn('ds-bot: acceptance rework for work %s did not start: %s', task.workId, error))
+        void rework.persist().catch(error => rt.warn('anbot: acceptance rework for work %s did not start: %s', task.workId, error))
       }
 
       if (task.roomId !== undefined && outcome !== 'completed') {
@@ -1146,7 +1146,7 @@ export function install(rt) {
           await settleQueuedFailure(next, error)
         }
       }
-    })().catch(error => rt.warn?.('ds-bot: task queue pump failed: %s', error?.message ?? error))
+    })().catch(error => rt.warn?.('anbot: task queue pump failed: %s', error?.message ?? error))
   }
 
   async function settleQueuedFailure(entry, error) {
@@ -1192,7 +1192,7 @@ export function install(rt) {
       for (const job of rt.runningJobs?.(sessionId) ?? []) {
         try { jobs?.kill(job.id, sessionId, reason) } catch { /* already ended */ }
       }
-      ctx.get('agents')?.get(sessionId)?.cancel({ kind: 'hook', reason: 'ds-bot: task stopped' })
+      ctx.get('agents')?.get(sessionId)?.cancel({ kind: 'hook', reason: 'anbot: task stopped' })
     }
     return wasActive
   }
@@ -1205,7 +1205,7 @@ export function install(rt) {
     }
     for (const roomId of rooms) {
       await rt.reconcileStoppedRoomTask?.(roomId, bot.id)
-        .catch(error => rt.warn('ds-bot: reconciling stopped group task for %s in %s failed: %s', bot.name, roomId, error))
+        .catch(error => rt.warn('anbot: reconciling stopped group task for %s in %s failed: %s', bot.name, roomId, error))
     }
   }
 
@@ -1262,7 +1262,7 @@ export function install(rt) {
     if (source.silent === true) return true
     if (source.kind === SOURCE_KIND && ['note', 'cancelled', 'stopped', 'task-handoff'].includes(source.role)) return true
     if (source.form === 'snapshot') return true
-    return ['working-directory', 'runtime-context', 'time-context', 'ds-bot-time-context', 'bot-memory', 'skill-catalog', 'compact-checkpoint'].includes(source.kind)
+    return ['working-directory', 'runtime-context', 'time-context', 'anbot-time-context', 'bot-memory', 'skill-catalog', 'compact-checkpoint'].includes(source.kind)
   }
   const hasWakingInboxInput = agent => Boolean(
     agent?.inbox?.nextTurn?.length
@@ -1519,7 +1519,7 @@ export function install(rt) {
     replacedIds.clear()
     skipInterceptIds.clear()
     inFlightTransferIds.clear()
-  }, 'ds-bot: bot-tasks approval bridge')
+  }, 'anbot: bot-tasks approval bridge')
 
   // Audience isolation: a hidden peer-Bot work turn running on a Bot's foreground
   // chat must move to background immediately when human input arrives, so the user's
@@ -2355,7 +2355,7 @@ export function install(rt) {
           continue
         }
         releaseUnconfirmed()
-        rt.warn('ds-bot: forwarding queued input to new foreground %s for %s failed: %s', targetSid, botName ?? '?', error)
+        rt.warn('anbot: forwarding queued input to new foreground %s for %s failed: %s', targetSid, botName ?? '?', error)
       }
     }
   }
@@ -2648,8 +2648,8 @@ export function install(rt) {
         if (postSaveDone) return
         postSaveDone = true
         await rt.moveSchedules?.(oldSid, newSid)
-          .catch(error => rt.warn('ds-bot: moving schedules for %s after handoff failed: %s', bot.name, error))
-        await syncRoute?.().catch(error => rt.warn('ds-bot: route sync for foreground part of %s failed: %s', bot.name, error))
+          .catch(error => rt.warn('anbot: moving schedules for %s after handoff failed: %s', bot.name, error))
+        await syncRoute?.().catch(error => rt.warn('anbot: route sync for foreground part of %s failed: %s', bot.name, error))
         emitTaskEvent('task.started', bot, task, { origin })
 
         // Check whether the moved turn already finished during `await forkForegroundPart`
@@ -2680,7 +2680,7 @@ export function install(rt) {
                   source: { kind: SOURCE_KIND, form: 'relay', role: 'task-handoff', taskId: task.id },
                 }))
               } catch (error) {
-                rt.warn('ds-bot: injecting fallback context on %s failed: %s', newSid, error)
+                rt.warn('anbot: injecting fallback context on %s failed: %s', newSid, error)
               }
             }
           }
@@ -2691,7 +2691,7 @@ export function install(rt) {
             const endFailure = endReason?.kind === 'error' ? turnFailure(endReason.error) : undefined
             const said = lastReplyOf(oldAgent?.session, task.workDir)
             queueMicrotask(() => void handleTurnEnd(bot, task, endReason, endFailure, said)
-              .catch(error => rt.warn('ds-bot: post-handoff settle failed for %s: %s', task.id, error)))
+              .catch(error => rt.warn('anbot: post-handoff settle failed for %s: %s', task.id, error)))
           }
         } else if (origin === 'fg-handoff') {
           // Inform the new foreground only when the user's own previous turn moved to
@@ -2709,7 +2709,7 @@ export function install(rt) {
               source: { kind: SOURCE_KIND, form: 'relay', role: 'task-handoff', taskId: task.id },
             }))
           } catch (error) {
-            rt.warn('ds-bot: injecting task-handoff notice on %s failed: %s', newSid, error)
+            rt.warn('anbot: injecting task-handoff notice on %s failed: %s', newSid, error)
           }
         }
 
@@ -3047,7 +3047,7 @@ export function install(rt) {
           return
         }
         await forwardPulledMessages(fgSid, pulled, ownerBot?.name, { botId: taskOwner.botId })
-      })().catch(error => rt.warn('ds-bot: redirecting user input from background task %s failed: %s', id, error))
+      })().catch(error => rt.warn('anbot: redirecting user input from background task %s failed: %s', id, error))
       return true
     }
 
@@ -3088,7 +3088,7 @@ export function install(rt) {
     recordPendingTransfers(pulled, { botId: bot.id })
 
     void handoffForeground(bot, id, pulled).catch((error) => {
-      rt.warn('ds-bot: foreground handoff for %s failed; restored input: %s', bot.name, error)
+      rt.warn('anbot: foreground handoff for %s failed; restored input: %s', bot.name, error)
     })
     return true
   }
@@ -3136,7 +3136,7 @@ export function install(rt) {
     const failure = reason?.kind === 'error' ? turnFailure(reason.error) : undefined
     const said = lastReplyOf(session, task.workDir)
     queueMicrotask(() => void handleTurnEnd(bot, task, reason, failure, said)
-      .catch(error => rt.warn('ds-bot: settling task %s failed: %s', task.id, error)))
+      .catch(error => rt.warn('anbot: settling task %s failed: %s', task.id, error)))
   })
   ctx.on?.('agent/disposed', ({ agent }) => {
     if (agent?.id !== undefined) forgetTaskSession(agent.id)

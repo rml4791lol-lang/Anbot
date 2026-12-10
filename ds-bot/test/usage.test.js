@@ -50,7 +50,7 @@ const LONG_AGO = 1_000
 
 async function openBook(t) {
   const { DatabaseSync } = await import('node:sqlite')
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-slots-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-slots-'))
   const path = join(home, 'usage.sqlite')
   const ledger = sqliteLedger(DatabaseSync, path)
   const db = new DatabaseSync(path)
@@ -148,7 +148,7 @@ for (const version of [2, 3, 4]) test(`SQLite v${version} backfills slots withou
 
 function start(home, { listedExtra, logsExtra, subagentsExtra, background = false } = {}) {
   const fresh = home === undefined
-  home ??= mkdtempSync(join(tmpdir(), 'ds-bot-usage-'))
+  home ??= mkdtempSync(join(tmpdir(), 'anbot-usage-'))
   if (fresh) writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     mainBotIds: ['b1'],

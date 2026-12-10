@@ -137,7 +137,7 @@ describe('runtimeReusable', () => {
   let output
   let root
   before(() => {
-    output = mkdtempSync(join(tmpdir(), 'ds-bot-runtime-'))
+    output = mkdtempSync(join(tmpdir(), 'anbot-runtime-'))
     root = join(output, 'primary-runtime')
   })
   after(() => { rmSync(output, { recursive: true, force: true }) })

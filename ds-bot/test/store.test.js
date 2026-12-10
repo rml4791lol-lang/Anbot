@@ -29,7 +29,7 @@ function patchSync(method, replace) {
 }
 
 function runtime(t, saved) {
-  const home = fs.mkdtempSync(join(tmpdir(), 'ds-bot-store-'))
+  const home = fs.mkdtempSync(join(tmpdir(), 'anbot-store-'))
   const statePath = join(home, 'state.json')
   if (saved !== undefined) fs.writeFileSync(statePath, typeof saved === 'string' ? saved : JSON.stringify(saved))
   const warnings = []
@@ -502,7 +502,7 @@ test('a save writes the unsaved change when the lock went away but the file did 
   }
 })
 
-test('a save writes nothing after adopting a file from a newer DS Bot', async (t) => {
+test('a save writes nothing after adopting a file from a newer Anbot', async (t) => {
   const { rt, home, statePath } = runtime(t)
   await rt.load()
   rt.state.prefs.marker = 'ours'

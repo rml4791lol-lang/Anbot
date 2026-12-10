@@ -1,6 +1,6 @@
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 
-const SOURCE = 'ds-bot-time-context'
+const SOURCE = 'anbot-time-context'
 const isClock = source => source?.kind === SOURCE || source?.kind === 'time-context'
 const CLOCK_CACHE_MAX = 2_000
 

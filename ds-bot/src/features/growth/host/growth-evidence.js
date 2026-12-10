@@ -222,7 +222,7 @@ export function install(rt) {
     try {
       names = readdirSync(dir).filter(name => FILE_RE.test(name)).sort()
     } catch (error) {
-      if (error?.code !== 'ENOENT') rt.warn?.('ds-bot: the evidence ledger could not be read: %s', error?.message ?? error)
+      if (error?.code !== 'ENOENT') rt.warn?.('anbot: the evidence ledger could not be read: %s', error?.message ?? error)
       return []
     }
     const rows = []
@@ -232,7 +232,7 @@ export function install(rt) {
         const stat = statSync(join(dir, name))
         key = `${stat.size}:${stat.mtimeMs}`
       } catch (error) {
-        if (error?.code !== 'ENOENT') rt.warn?.('ds-bot: evidence file %s could not be read: %s', name, error?.message ?? error)
+        if (error?.code !== 'ENOENT') rt.warn?.('anbot: evidence file %s could not be read: %s', name, error?.message ?? error)
         cache.delete(name)
         continue
       }
@@ -242,7 +242,7 @@ export function install(rt) {
         try {
           text = readFileSync(join(dir, name), 'utf8')
         } catch (error) {
-          if (error?.code !== 'ENOENT') rt.warn?.('ds-bot: evidence file %s could not be read: %s', name, error?.message ?? error)
+          if (error?.code !== 'ENOENT') rt.warn?.('anbot: evidence file %s could not be read: %s', name, error?.message ?? error)
           cache.delete(name)
           continue
         }
@@ -279,7 +279,7 @@ export function install(rt) {
       cache.delete(name)
       return true
     } catch (error) {
-      rt.warn?.('ds-bot: growth evidence for %s was not written: %s', clean.id, error?.message ?? error)
+      rt.warn?.('anbot: growth evidence for %s was not written: %s', clean.id, error?.message ?? error)
       return false
     }
   }
@@ -295,7 +295,7 @@ export function install(rt) {
     try {
       names = readdirSync(dir).filter(name => FILE_RE.test(name)).sort()
     } catch (error) {
-      if (error?.code !== 'ENOENT') rt.warn?.('ds-bot: the evidence ledger could not be read: %s', error?.message ?? error)
+      if (error?.code !== 'ENOENT') rt.warn?.('anbot: the evidence ledger could not be read: %s', error?.message ?? error)
       return ''
     }
     const parts = []
@@ -304,7 +304,7 @@ export function install(rt) {
         const stat = statSync(join(dir, name))
         parts.push(`${name}:${stat.size}:${stat.mtimeMs}`)
       } catch (error) {
-        if (error?.code !== 'ENOENT') rt.warn?.('ds-bot: evidence file %s could not be read: %s', name, error?.message ?? error)
+        if (error?.code !== 'ENOENT') rt.warn?.('anbot: evidence file %s could not be read: %s', name, error?.message ?? error)
       }
     }
     return parts.join('|')

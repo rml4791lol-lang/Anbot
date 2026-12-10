@@ -8,7 +8,7 @@ import { removeShadowed, shadowedBundles } from '../src/profile-shadow.mjs'
 const OWN = ['@deepseek-ai/dsh-base', 'ds-bot']
 
 const folder = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-shadow-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-shadow-'))
   t.after(() => { rmSync(dir, { recursive: true, force: true, maxRetries: 5 }) })
   return dir
 }
@@ -19,7 +19,7 @@ const plant = (dir, name, version) => {
   writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name, version }))
 }
 
-const profile = (dir, deps) => writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'ds-bot-profile', dependencies: deps }, null, 2)}\n`)
+const profile = (dir, deps) => writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'anbot-profile', dependencies: deps }, null, 2)}\n`)
 
 test('a profile-installed bundle is detected with its own version', (t) => {
   const dir = folder(t)
@@ -62,7 +62,7 @@ test('a plain copy and the engine fallback copy are removed', async (t) => {
   const dir = folder(t)
   profile(dir, { 'ds-bot': '0.2.7' })
   plant(dir, 'ds-bot', '0.2.7')
-  plant(join(dir, '.dsh-module-fallback'), 'ds-bot', '0.2.7')
+  plant(join(dir, '.dsh-module-fallback'), 'anbot', '0.2.7')
   await removeShadowed(dir, ['ds-bot'])
   assert.equal(existsSync(join(dir, 'node_modules', 'ds-bot')), false)
   assert.equal(existsSync(join(dir, '.dsh-module-fallback', 'node_modules', 'ds-bot')), false)

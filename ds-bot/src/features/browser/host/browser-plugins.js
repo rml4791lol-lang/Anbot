@@ -1,6 +1,6 @@
 // The whole team uses one active browser plugin in the `browser` slot.
 // Built-in backends (`readonly`, `refs`, `script`, `task`) and third-party providers
-// all mount through DS Bot's unified plugin runtime, with per-Bot isolated profiles,
+// all mount through Anbot's unified plugin runtime, with per-Bot isolated profiles,
 // desktop CDP pane integration, write-action pre-grants, and handoff cards.
 import { isAbsolute, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -23,15 +23,15 @@ export function appBrowserEndpoint(botId, downloadRoots) {
       reject(new Error('The app browser relay did not respond.'))
     }, 10_000)
     const receive = message => {
-      if (message?.type !== 'ds-bot:browser-endpoint-response' || message.id !== id) return
+      if (message?.type !== 'anbot:browser-endpoint-response' || message.id !== id) return
       clearTimeout(timeout)
       process.off('message', receive)
       if (typeof message.url === 'string') resolve(message.url)
       else reject(new Error(message.error || 'The app browser relay is unavailable.'))
     }
     process.on('message', receive)
-    process.send({ type: 'ds-bot:browser-endpoint', id, botId, downloadRoots }, error => {
-      if (error) receive({ type: 'ds-bot:browser-endpoint-response', id, error: error.message })
+    process.send({ type: 'anbot:browser-endpoint', id, botId, downloadRoots }, error => {
+      if (error) receive({ type: 'anbot:browser-endpoint-response', id, error: error.message })
     })
   })
 }
@@ -208,7 +208,7 @@ export function install(rt) {
       playwrightUrl,
       executablePath,
       downloadGraceMs,
-      connect: process.env.DS_BOT_APP === '1' && typeof process.send === 'function' ? appBrowserEndpoint : undefined,
+      connect: process.env.ANBOT_APP === '1' && typeof process.send === 'function' ? appBrowserEndpoint : undefined,
       getHold: botId => rt.browserChannel?.holdOf(botId) ?? null,
       onHold: (botId, hold) => rt.browserChannel?.setHold(botId, hold && handoffHold(rt, botId, hold)),
       subscribeHolds: listener => rt.browserChannel?.subscribeHolds?.(listener),
@@ -235,7 +235,7 @@ export function install(rt) {
   }
 
   // Provide the browser slot host context so third-party `defineBrowserProvider` plugins
-  // can reuse DS Bot's per-Bot profiles, desktop CDP pane, grants, and handoff cards.
+  // can reuse Anbot's per-Bot profiles, desktop CDP pane, grants, and handoff cards.
   rt.plugins?.registerSlotContext?.('browser', (_rt, _desc, host) => ({
     profileRoot,
     profileDir: botId => join(profileRoot, String(botId)),
@@ -247,7 +247,7 @@ export function install(rt) {
     executablePath,
     downloadGraceMs,
     resolveBotId: keyOf,
-    connectCdp: process.env.DS_BOT_APP === '1' && typeof process.send === 'function' ? appBrowserEndpoint : undefined,
+    connectCdp: process.env.ANBOT_APP === '1' && typeof process.send === 'function' ? appBrowserEndpoint : undefined,
     getHold: botId => rt.browserChannel?.holdOf(botId) ?? null,
     onHold: (botId, hold) => rt.browserChannel?.setHold(botId, hold && handoffHold(rt, botId, hold)),
     subscribeHolds: listener => rt.browserChannel?.subscribeHolds?.(listener),

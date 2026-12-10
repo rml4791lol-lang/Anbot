@@ -964,7 +964,7 @@ test('freshMemoryView rebuilds current authorized memory snapshot and advances s
     return next()
   }
   const decision = await runPreSteps({ kind: 'continue', messages: [createUserMessage({ content: [{ type: 'text', text: 'hi' }], source: { kind: 'user' } })] })
-  const delta = decision.messages.find(m => m.source?.kind === 'ds-bot-memory-update')
+  const delta = decision.messages.find(m => m.source?.kind === 'anbot-memory-update')
   assert.ok(delta, 'memory edit after freshMemoryView must still emit a memory-update delta')
   assert.match(delta.content[0].text, /Use pnpm workspaces/)
 })

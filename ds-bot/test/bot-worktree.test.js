@@ -174,15 +174,35 @@ test('local takeover keeps the worktree stopping until the original executor con
   await assert.rejects(ownership.change('b1', false), /has not confirmed it stopped/)
   assert.deepEqual(saved, ['stopping'])
 
+  // One pending list for the rest: a quiet note (silent, starts no turn) and a message
+  // someone waits on are told apart by the source delivery wrote.
+  agent.inbox.nextTurn = []
+  agent.inbox.remove = (id) => {
+    const before = agent.inbox.nextTurn.length
+    agent.inbox.nextTurn = agent.inbox.nextTurn.filter(message => message.id !== id)
+    return agent.inbox.nextTurn.length < before
+  }
+  const note = (id, source) => ({ id, source: { kind: 'bot', ...source } })
   proof = Promise.resolve(true)
+  // A note that waits for the next turn would wait forever while the worktree is held:
+  // the takeover drops it instead of leaving it to block the way back.
+  agent.inbox.nextTurn = [note('quiet-1', { role: 'update', silent: true })]
   assert.equal((await ownership.change('b1', true)).status, 'held')
+  assert.deepEqual(agent.inbox.nextTurn, [])
   assert.equal(Object.hasOwn(bot.worktreeHold, 'pid'), false)
   agent.status = 'running'
   await assert.rejects(ownership.change('b1', false), /Session.*idle/)
   agent.status = 'idle'
-  agent.inbox.hasPending = true
-  await assert.rejects(ownership.change('b1', false), /waiting messages/)
-  agent.inbox.hasPending = false
+  // A message that would start a turn keeps the worktree held: the refusal is Chinese, says
+  // how many wait and carries them for the panel.
+  agent.inbox.nextTurn = [note('m1', { role: 'request', senderName: 'Chief' })]
+  const blocked = await ownership.change('b1', false).then(() => undefined, error => error)
+  assert.match(blocked.message, /交回失败：还有 1 条消息在等这个 Bot 处理（来自 Chief）/)
+  assert.deepEqual(blocked.details.blockers, [{ id: 'm1', from: 'Chief', role: 'request' }])
+  assert.equal(blocked.code, 'bot/refused')
+  // A quiet note that arrives while held is dropped on the way back, not waited on.
+  agent.inbox.nextTurn = [note('quiet-2', { role: 'update', silent: true })]
+  agent.inbox.hasPending = agent.inbox.nextTurn.length > 0
   hasSubagents = true
   await assert.rejects(ownership.change('b1', false), /delegated work/)
   hasSubagents = false
@@ -211,6 +231,8 @@ test('local takeover keeps the worktree stopping until the original executor con
   assert.equal(ownership.view('b1').status, 'held')
 
   saveRelease = undefined
+  agent.inbox.hasPending = false
+  agent.inbox.nextTurn = []
   await ownership.change('b1', false)
   assert.deepEqual(saved, ['stopping', 'held', null])
   assert.doesNotThrow(() => ownership.assertUnheld('s1'))

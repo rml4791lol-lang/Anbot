@@ -403,7 +403,7 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-            export DSBOT_ANDROID_KEYSTORE="$RUNNER_TEMP/upload.jks" DSBOT_ANDROID_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" DSBOT_ANDROID_KEY_ALIAS="$KEY_ALIAS"
+            export ANBOT_ANDROID_KEYSTORE="$RUNNER_TEMP/upload.jks" ANBOT_ANDROID_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" ANBOT_ANDROID_KEY_ALIAS="$KEY_ALIAS"
           elif [ "$GITHUB_EVENT_NAME" = release ]; then
             echo "::error::The ANDROID_KEYSTORE_BASE64 secret is missing, so the APK cannot be signed for release."
             exit 1

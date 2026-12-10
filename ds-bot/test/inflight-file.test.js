@@ -13,7 +13,7 @@ import { readNotes, writeNotes } from '../src/features/context/host/resume.js'
 const notes = { turns: { b: { botId: 'b', since: 1 } }, queued: {} }
 
 const scratch = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-inflight-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-inflight-'))
   t.after(() => removeHome(dir))
   return dir
 }

@@ -30,7 +30,7 @@ function team() {
   }
 }
 
-async function start(seed, home = mkdtempSync(join(tmpdir(), 'ds-bot-receipt-'))) {
+async function start(seed, home = mkdtempSync(join(tmpdir(), 'anbot-receipt-'))) {
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
   const ctx = fakeContext()
   const agents = new Map()
@@ -98,7 +98,7 @@ const boardLines = (dir, bot = 'Writer') => JSON.parse(readFileSync(boardFile(di
 const receiptLine = (rt, text, exchangeId, extra = {}) => rt.deliver({ fromId: 'b', toId: 'a', role: 'request', text, exchangeId, ...extra })
 
 async function setup(t) {
-  const state = mkdtempSync(join(tmpdir(), 'ds-bot-state-'))
+  const state = mkdtempSync(join(tmpdir(), 'anbot-state-'))
   const board = join(state, 'board')
   const saved = process.env.DSH_ATLAS_STATE_DIR
   process.env.DSH_ATLAS_STATE_DIR = state

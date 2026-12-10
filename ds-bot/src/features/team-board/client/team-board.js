@@ -205,7 +205,7 @@ export function TeamBoard({ roster, work, onClose, configUrl = CONFIG_URL, now =
   }, [tick, runningCount])
 
   useEffect(() => {
-    const api = globalThis.window?.dsbot?.panelHistory
+    const api = globalThis.window?.anbot?.panelHistory
     if (typeof api !== 'function') {
       setHistory({ status: 'absent', rows: [] })
       return undefined

@@ -5,11 +5,11 @@
 
 ## 为什么
 
-DS Bot 的 Bot 团队具备长期记忆、独立工作区、独立浏览器、本地 Agent CLI、多 Bot 群聊协作和后台任务，但过去只能通过桌面界面、手机 App 或 IM 驱动。
+Anbot 的 Bot 团队具备长期记忆、独立工作区、独立浏览器、本地 Agent CLI、多 Bot 群聊协作和后台任务，但过去只能通过桌面界面、手机 App 或 IM 驱动。
 
 - `POST /api/bot` 属于内部前端通道，依赖 DSH 浏览器会话 Cookie，且包含删 Bot、读写 Secrets、电脑操控等全权管理能力，不适合对外开放。
 - 外部编码 Agent、本地自动化脚本和监控服务需要一份版本化、最小权限、可追踪完成态的稳定接口，并且要把「受用户授权的指令调用」与「不可信的外部事件投递」按信任等级分开。
-- 服务由持 `state.lock` 的 DS Bot 宿主进程直接用 `node:http` 提供，不依赖 DSH 网页端端口或 Cookie，不修改 DSH，桌面应用与插件版行为一致。
+- 服务由持 `state.lock` 的 Anbot 宿主进程直接用 `node:http` 提供，不依赖 DSH 网页端端口或 Cookie，不修改 DSH，桌面应用与插件版行为一致。
 
 ## 已定的行为
 
@@ -45,8 +45,8 @@ DS Bot 的 Bot 团队具备长期记忆、独立工作区、独立浏览器、�
 - **多协议同核复用**：
   - REST + SSE：`/v1/health`、`/v1/capabilities`、`/v1/bots*`、`/v1/groups*`、`/v1/runs*`、`/v1/uploads`、`/v1/files/{fileRef}`、`/v1/*/memory*`、`/v1/events/stream`、`/v1/events`（外部不可信事件入月度账本，带 `trust: 'external_untrusted'`、`(source, eventId)` 去重与 `dryRun`）。
   - MCP Streamable HTTP（`/mcp`）：按 Token Scope 动态裁剪工具与只读资源。
-  - 薄层本地 CLI（`ds-bot`）：`ds-bot mcp`（stdio 桥）、`ds-bot send`（`--stream`；遇人工卡片默认 exit 3，`--on-human keep` 继续等待）、`ds-bot runs`、`ds-bot run <runId>`（`--cancel`；`--watch` 走 Run 的 SSE，断线带 `Last-Event-ID` 续传）、`ds-bot respond <runId> --action-id …`（`--choice`、`--answer`、`--action --values`）、`ds-bot history --bot|--group`（`--limit`、`--cursor`）、`ds-bot bots`、`ds-bot groups`、`ds-bot event`、`ds-bot health`（保留 `ds-bot doctor`）。退出码：0 已完成、3 等待人工、4 失败或停止、5 令牌或权限、6 尚未结束、2 用法错误、1 其他；`--json` 时错误输出 `{"error":{"code","message"}}` 到 stdout。
-  - 可单独开关的 OpenAI 兼容层：`/compat/openai/v1/models`、`POST /compat/openai/v1/chat/completions`（流式与非流式，响应头带 `X-DSBot-Run-Id`、`X-DSBot-Status`）。
+  - 薄层本地 CLI（`anbot`）：`anbot mcp`（stdio 桥）、`anbot send`（`--stream`；遇人工卡片默认 exit 3，`--on-human keep` 继续等待）、`anbot runs`、`anbot run <runId>`（`--cancel`；`--watch` 走 Run 的 SSE，断线带 `Last-Event-ID` 续传）、`anbot respond <runId> --action-id …`（`--choice`、`--answer`、`--action --values`）、`anbot history --bot|--group`（`--limit`、`--cursor`）、`anbot bots`、`anbot groups`、`anbot event`、`anbot health`（保留 `anbot doctor`）。退出码：0 已完成、3 等待人工、4 失败或停止、5 令牌或权限、6 尚未结束、2 用法错误、1 其他；`--json` 时错误输出 `{"error":{"code","message"}}` 到 stdout。
+  - 可单独开关的 OpenAI 兼容层：`/compat/openai/v1/models`、`POST /compat/openai/v1/chat/completions`（流式与非流式，响应头带 `X-Anbot-Run-Id`、`X-Anbot-Status`）。
 
 ## 不做什么
 

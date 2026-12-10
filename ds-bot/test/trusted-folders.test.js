@@ -13,7 +13,7 @@ import { startTicketHost, team } from './ticket-host.mjs'
 
 // A folder outside every data root, made for the test and removed after it.
 function folder(t, name) {
-  const path = join(tmpdir(), `ds-bot-trust-${name}-${process.pid}-${Math.random().toString(36).slice(2)}`)
+  const path = join(tmpdir(), `anbot-trust-${name}-${process.pid}-${Math.random().toString(36).slice(2)}`)
   mkdirSync(path, { recursive: true })
   t.after(() => rmSync(path, { recursive: true, force: true }))
   return path

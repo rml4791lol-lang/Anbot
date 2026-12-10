@@ -213,7 +213,7 @@ export function install(rt) {
       if (disposed) return
       void rt.retireParts?.()
       void rt.retireTasks?.()
-      void rt.heldBack?.()?.catch?.(error => rt.warn('ds-bot: handing on input kept in earlier parts failed: %s', error))
+      void rt.heldBack?.()?.catch?.(error => rt.warn('anbot: handing on input kept in earlier parts failed: %s', error))
     }, wait)
     scheduleGraceTimer.unref?.()
   }
@@ -228,10 +228,10 @@ export function install(rt) {
         service = null
         if (!disposed) scheduleDeadline = Date.now() + SCHEDULE_ATTACH_GRACE_MS
       }
-    }, 'ds-bot: schedule service')
+    }, 'anbot: schedule service')
     void rt.retireParts?.()
     void rt.retireTasks?.()
-    void rt.heldBack?.()?.catch?.(error => rt.warn('ds-bot: handing on input kept in earlier parts failed: %s', error))
+    void rt.heldBack?.()?.catch?.(error => rt.warn('anbot: handing on input kept in earlier parts failed: %s', error))
     // The deny and prune helpers are defined later in this closure; a service that is
     // already present would otherwise call them before they initialize.
     queueMicrotask(() => requestPrune())
@@ -240,7 +240,7 @@ export function install(rt) {
     ctx.effect(() => () => {
       disposed = true
       clearGraceTimer()
-    }, 'ds-bot: schedule attach grace')
+    }, 'anbot: schedule attach grace')
     ctx.inject(['schedule'], attach)
   } else if (ctx.get?.('schedule') !== undefined) attach({ schedule: ctx.get('schedule'), effect: (execute, label) => ctx.effect(execute, label) })
 
@@ -316,7 +316,7 @@ export function install(rt) {
   }
   const requestPrune = () => {
     pruning = pruning.then(pruneBindings, pruneBindings)
-      .catch(error => rt.warn('ds-bot: scheduled workflow bindings were not pruned: %s', error))
+      .catch(error => rt.warn('anbot: scheduled workflow bindings were not pruned: %s', error))
   }
 
   // The turn a reminder opened and each Session's current turn. The tool guard reads
@@ -358,7 +358,7 @@ export function install(rt) {
         source: { kind: 'schedule' },
       }), { surfaceOp: 'append' })
     } catch (error) {
-      rt.warn('ds-bot: a scheduled workflow note was not recorded: %s', error)
+      rt.warn('anbot: a scheduled workflow note was not recorded: %s', error)
     }
   }
   const noteChanged = (agent, name) => note(agent, `[Scheduled workflow note] The workflow "${name}" changed since this scheduled task was saved; this run uses its new content.`)
@@ -541,7 +541,7 @@ export function install(rt) {
       } else {
         await service.delete({ sessionId: body.sessionId, id: body.id })
       }
-      if (dropBinding(body.id)) await rt.save().catch(error => rt.warn('ds-bot: the workflow binding of task %s was not removed: %s', body.id, error))
+      if (dropBinding(body.id)) await rt.save().catch(error => rt.warn('anbot: the workflow binding of task %s was not removed: %s', body.id, error))
       return schedulesView()
     },
     // Pause keeps the task and its timing; resume picks the next time it comes round.
@@ -614,7 +614,7 @@ export function install(rt) {
       } catch (error) {
         if (!canStopActivity) throw error
         toStop.push(move)
-        rt.warn('ds-bot: earlier copy of task %s not removed: %s', record.title, error?.message ?? error)
+        rt.warn('anbot: earlier copy of task %s not removed: %s', record.title, error?.message ?? error)
         continue
       }
       await forgetMoves([move])

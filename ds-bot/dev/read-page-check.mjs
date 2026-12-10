@@ -2,7 +2,7 @@
 // the time it took, the sizes, and the first lines of the text, as read_browser would get
 // them. Quicker than the Desktop for working on the reader and for timing real sites.
 //   node dev/read-page-check.mjs [--lines 40] [--out dir] [--chrome path] <url>...
-// playwright-core comes from the deepseek-harness checkout next to ds-bot (DSH_HARNESS).
+// playwright-core comes from the deepseek-harness checkout next to anbot (DSH_HARNESS).
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'

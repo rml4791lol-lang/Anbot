@@ -37,12 +37,18 @@ Before introducing or calling Cordis services, events, slots, or plugin lifecycl
 - **Injected Tools Priority:** When an environment provides development index extensions (such as `dsh-dev-index`), check `ctx.tools` for registered inspection tools:
   - `dsh_docs`: Call with `action: 'search'` (parameters: `query`, `language: 'zh' | 'en' | 'all'`, `limit`), followed by `action: 'fetch'` with `id`, `offset`, and `revision` to paginate clean Markdown without HTML tags.
   - `dsh_plugins`: Call with `action: 'search'` to explore npm or catalog registries, `action: 'fetch_npm'` to pin specific semver versions, or `action: 'fetch_github'` (leveraging local `gh` CLI credentials) to inspect repository metadata and pin exact `github:owner/repo#commit` references. These tools are strictly read-only; installing or deleting plugins remains an explicit user action handled through DSH plugin management (`dsh plugin --profile <profile> add ...`).
+<<<<<<<< HEAD:ds-bot/src/features/skills/host/skills/ds-bot-plugin-dev/references/dsh-plugins-and-connectors.md
 - **Session Preset Differences:** DS Bot sessions default to `{ agentPreset: 'standard' }` in `src/features/team/host/roster.js`. Prompt injection rules specific to Creator presets (`'cordis'`) do not automatically execute in DS Bot sessions. When `dsh_docs` is not mounted on `ctx.tools`, fetch `https://deepseek-harness.github.io/deepseek-harness/llms.txt` using `web_fetch`, identify the exact `<id>.md` path, and fetch that Markdown URL directly. Avoid HTML scraping or guessing unindexed URLs.
+|||||||| 43e29f828:ds-bot/src/host/skills/ds-bot-plugin-dev/references/dsh-plugins-and-connectors.md
+- **Session Preset Differences:** DS Bot sessions default to `{ agentPreset: 'standard' }` in `src/host/roster.js`. Prompt injection rules specific to Creator presets (`'cordis'`) do not automatically execute in DS Bot sessions. When `dsh_docs` is not mounted on `ctx.tools`, fetch `https://deepseek-harness.github.io/deepseek-harness/llms.txt` using `web_fetch`, identify the exact `<id>.md` path, and fetch that Markdown URL directly. Avoid HTML scraping or guessing unindexed URLs.
+========
+- **Session Preset Differences:** Anbot sessions default to `{ agentPreset: 'standard' }` in `src/host/roster.js`. Prompt injection rules specific to Creator presets (`'cordis'`) do not automatically execute in Anbot sessions. When `dsh_docs` is not mounted on `ctx.tools`, fetch `https://deepseek-harness.github.io/deepseek-harness/llms.txt` using `web_fetch`, identify the exact `<id>.md` path, and fetch that Markdown URL directly. Avoid HTML scraping or guessing unindexed URLs.
+>>>>>>>> origin/main:ds-bot/src/host/skills/anbot-plugin-dev/references/dsh-plugins-and-connectors.md
 
 ### Version Alignment (`dsh-v*` Tags & Local Typings)
 
 - The documentation website always tracks the latest release of `@deepseek-ai/dsh`.
-- Compare documentation against the active runtime version: check `dsBot.verifiedDsh` in `ds-bot/package.json`, pinned `@deepseek-ai/dsh` packages in `app/package.json`, or the runtime output of `dsh --version`.
+- Compare documentation against the active runtime version: check `anbot.verifiedDsh` in `ds-bot/package.json`, pinned `@deepseek-ai/dsh` packages in `app/package.json`, or the runtime output of `dsh --version`.
 - Inspect the corresponding release tag `dsh-v<version>` (such as `dsh-v0.2.2-rc.1`) at `https://github.com/deepseek-ai/deepseek-harness` and check local `.d.ts` declaration files under `dev/harness/` or profile `node_modules/@deepseek-ai/`. Never combine APIs across incompatible DSH releases.
 
 ### Live Contract Inspection (`cordis_inspect_*`)
@@ -51,7 +57,7 @@ Before introducing or calling Cordis services, events, slots, or plugin lifecycl
   - `cordis_inspect_list`: Lists available services, events, slots, tools, and config entries on either `platform: 'host'` or `platform: 'client'`.
   - `cordis_inspect_query`: Retrieves detailed schemas by specifying `platform`, `provider`, `method`, and `input`.
 - In DSH, these inspection tools pair with Creator preset skills from `@deepseek-ai/dsh-agent-preset/skills` (including `cordis-plugin-development` and `cordis-composition-reference`).
-- Note that `cordis_inspect_*` tools are not exposed by default in DS Bot's `'standard'` session preset unless loaded from a Creator session or configured in the profile. Never fabricate inspection query method names, and never confuse query methods with callable business `Service` instances.
+- Note that `cordis_inspect_*` tools are not exposed by default in Anbot's `'standard'` session preset unless loaded from a Creator session or configured in the profile. Never fabricate inspection query method names, and never confuse query methods with callable business `Service` instances.
 
 ## Standalone DSH Plugin Packaging
 
@@ -96,5 +102,5 @@ When registering a bundled skill provider (modeled on `ds-bot/src/features/skill
 
 ### 5. Desktop App Profile & Offline Install
 
-- The Desktop App owns profile `'ds-bot'` (`app/src/profile.mjs`), where `claimBundles(dir)` places `BUNDLES = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-experimental-voice-input-bundle', 'ds-bot']` first and preserves user-added plugins afterward.
-- To install a standalone DSH plugin: obtain user confirmation, stop the DSH host cleanly, run `dsh plugin --profile <profile> add <package-or-tarball>`, verify peer resolution with `pnpm why @deepseek-ai/` and `npx ds-bot doctor --home <DSH_HOME>`, then restart DSH.
+- The Desktop App owns profile `'anbot'` (`app/src/profile.mjs`), where `claimBundles(dir)` places `BUNDLES = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-experimental-voice-input-bundle', 'anbot']` first and preserves user-added plugins afterward.
+- To install a standalone DSH plugin: obtain user confirmation, stop the DSH host cleanly, run `dsh plugin --profile <profile> add <package-or-tarball>`, verify peer resolution with `pnpm why @deepseek-ai/` and `npx anbot doctor --home <DSH_HOME>`, then restart DSH.

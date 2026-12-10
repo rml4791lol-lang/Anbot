@@ -251,20 +251,20 @@ const OPEN_MAX = 64
 
 /**
  * Bot browsers are on where the window can show them: DSH Desktop's profile and the desktop
- * app (`DS_BOT_APP=1`); `config.browser` forces them on or off. The choice is fixed for the
+ * app (`ANBOT_APP=1`); `config.browser` forces them on or off. The choice is fixed for the
  * life of the process, so the tool list, and with it the cached prompt prefix, never changes
  * under a running Session.
  */
 export function install(rt) {
   const { ctx, config } = rt
   const enabled = typeof config.browser === 'boolean' ? config.browser
-    : ctx.get?.('profileContext')?.name === 'desktop' || process.env.DS_BOT_APP === '1'
+    : ctx.get?.('profileContext')?.name === 'desktop' || process.env.ANBOT_APP === '1'
   if (!enabled) {
     Object.assign(rt, { browserEnabled: false, browserChannel: undefined, browserOpen: () => ({}) })
     return
   }
   const channel = createBrowserChannel()
-  ctx.effect(() => () => channel.dispose(), 'ds-bot: browser channel')
+  ctx.effect(() => () => channel.dispose(), 'anbot: browser channel')
   rt.onBotDelete?.((botId) => {
     if (channel.holdOf(botId) !== null) channel.setHold(botId, null)
   })

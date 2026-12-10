@@ -3,7 +3,7 @@ export interface SeenStorage {
   setItem(key: string, value: string): Promise<void>
 }
 
-const KEY = 'dsbot.seenAt'
+const KEY = 'anbot.seenAt'
 
 const defaultStorage: SeenStorage = {
   async getItem(key) {

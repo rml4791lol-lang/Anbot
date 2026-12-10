@@ -31,7 +31,7 @@ const TEAM = {
 async function start(team = TEAM) {
   // The project folder sits beside the team's data, which no Bot may work in.
   // The native realpath: on Windows the JS one keeps 8.3 short names.
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-room-races-')))
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-room-races-')))
   const home = join(root, 'bot')
   const folder = join(root, 'project')
   for (const dir of [home, folder]) mkdirSync(dir)

@@ -2,18 +2,18 @@
 // a carrier that forwards Remote methods and not Fetch routes, such as a relay
 // (docs/plans/2026-10-24-mobile-api.md, "Remote methods").
 //
-//   dsBot/call {endpoint, payload}  one call of the api/bot channel; answers {ok, value | error}
-//   dsBot/feed {}                   stream: the live feed's events as {event, data}, hello first
+//   anbot/call {endpoint, payload}  one call of the api/bot channel; answers {ok, value | error}
+//   anbot/feed {}                   stream: the live feed's events as {event, data}, hello first
 //
 // A plain-JS plugin has no Typert generator, so the Gateway serves these methods from
 // their `@Remote` markers (its source mode): simple parameter names, JSON values.
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 
-export const RPC_NAMESPACE = 'dsBot'
+export const RPC_NAMESPACE = 'anbot'
 const RPC_ENDPOINTS = Object.freeze({ call: `${RPC_NAMESPACE}/call`, feed: `${RPC_NAMESPACE}/feed` })
 // A reader that falls this far behind is ended; it opens the stream again and catches up.
 const MAX_QUEUED = 512
-const STOP = Symbol('dsBot.remoteStop')
+const STOP = Symbol('anbot.remoteStop')
 
 // `@Remote` applied by hand: the decorator records its marker when an instance is made.
 function decorate(Class, name, decorator) {
@@ -137,13 +137,13 @@ export async function* feedEvents(subscribe, signal, stopSignal) {
 }
 
 export function createRemoteService(rt) {
-  class DsBotRemote extends TypertRemoteService {
+  class AnbotRemote extends TypertRemoteService {
     constructor(ctx) {
       super(ctx, RPC_NAMESPACE)
       for (const initializer of initializers) initializer.call(this)
       const stop = new AbortController()
       this[STOP] = stop.signal
-      ctx.effect(() => () => stop.abort(), 'ds-bot: remote feed')
+      ctx.effect(() => () => stop.abort(), 'anbot: remote feed')
     }
 
     // Simple identifier parameters with no defaults match DSH Gateway source-mode parsing.
@@ -167,10 +167,10 @@ export function createRemoteService(rt) {
     }
   }
   const initializers = [
-    ...decorate(DsBotRemote, 'call', Remote),
-    ...decorate(DsBotRemote, 'feed', Remote({ mode: 'stream' })),
+    ...decorate(AnbotRemote, 'call', Remote),
+    ...decorate(AnbotRemote, 'feed', Remote({ mode: 'stream' })),
   ]
-  return DsBotRemote
+  return AnbotRemote
 }
 
 // Mounted only where a Typert Gateway serves Remote methods (DSH Web and Desktop); a
@@ -191,6 +191,6 @@ export function install(rt) {
     gatewayCtx.effect(() => {
       gateway = current
       return () => { if (gateway === current) gateway = undefined }
-    }, 'ds-bot: remote readiness')
+    }, 'anbot: remote readiness')
   })
 }

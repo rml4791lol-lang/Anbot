@@ -112,7 +112,7 @@ test('MCP tool failures follow the same rule as the REST layer', async t => {
   }
   h.rt.botOf = () => ({ id: 'b1', name: 'Worker' })
   h.rt.updateBot = async () => { throw new TypeError('socket hang up at /private/var/folders/x') }
-  const body = await call('dsbot_update_bot')
+  const body = await call('anbot_update_bot')
   const text = body === undefined ? '' : JSON.stringify(body)
   assert.equal(text.includes('/private/var/folders'), false, 'an internal text must not reach an MCP caller')
 })

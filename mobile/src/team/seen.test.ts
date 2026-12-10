@@ -77,7 +77,7 @@ test('isolates seenAt per paired computer so shared bot or room IDs never collid
 test('markSeen before loadSeen resolves merges monotonically without wiping existing disk entries', async () => {
   let releaseRead!: (value: string | null) => void
   const underlying = new Map<string, string>([
-    ['dsbot.seenAt', JSON.stringify({ 'host-a': { 'b-chief': 1000, 'b-writer': 1500 } })],
+    ['anbot.seenAt', JSON.stringify({ 'host-a': { 'b-chief': 1000, 'b-writer': 1500 } })],
   ])
   const delayedStorage: SeenStorage = {
     getItem() {
@@ -96,7 +96,7 @@ test('markSeen before loadSeen resolves merges monotonically without wiping exis
     store.markSeen('host-a', 'b-coder', 2100),
   ])
 
-  releaseRead(underlying.get('dsbot.seenAt') ?? null)
+  releaseRead(underlying.get('anbot.seenAt') ?? null)
   await Promise.all([loading, writing])
 
   assert.equal(store.seenAt('host-a', 'b-chief'), 2000)
@@ -114,13 +114,13 @@ test('markSeen before loadSeen resolves merges monotonically without wiping exis
 })
 
 test('ignores corrupted or unscoped legacy JSON without crashing and notifies subscribers on changes', async () => {
-  const disk = createMemoryStorage({ 'dsbot.seenAt': '{not-json' })
+  const disk = createMemoryStorage({ 'anbot.seenAt': '{not-json' })
   const broken = createSeenStore(disk)
   await broken.loadSeen()
   assert.equal(broken.seenAt('host-a', 'b-1'), 0)
 
   // Legacy flat numeric entries from pre-fix builds are ignored so they cannot bleed across computers.
-  const legacyDisk = createMemoryStorage({ 'dsbot.seenAt': JSON.stringify({ 'b-1': 9999 }) })
+  const legacyDisk = createMemoryStorage({ 'anbot.seenAt': JSON.stringify({ 'b-1': 9999 }) })
   const legacy = createSeenStore(legacyDisk)
   let notifications = 0
   const unsub = legacy.subscribe(() => { notifications += 1 })
@@ -160,7 +160,7 @@ test('retries failed storage write when markSeen is called again with the same t
   const store = createSeenStore(flakyStorage)
   await store.loadSeen()
   await store.markSeen('host-a', 'b-chief', 2000)
-  assert.equal(raw.has('dsbot.seenAt'), false)
+  assert.equal(raw.has('anbot.seenAt'), false)
 
   // Reopening the same chat reports the same timestamp and retries persistence.
   await store.markSeen('host-a', 'b-chief', 2000)

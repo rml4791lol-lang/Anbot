@@ -6,8 +6,8 @@
 # adds the checkout mount and the development image. An optional local
 # docker-compose.override.yml can supply keys without entering version control.
 services:
-  ds-bot:
-    image: ds-bot:dev
+  anbot:
+    image: anbot:dev
     pull_policy: never
     build:
       context: .
@@ -17,9 +17,9 @@ services:
       # for another operating system. The entrypoint fills this volume with the
       # Linux dependencies built into the development image.
       - ./ds-bot:/app/ds-bot
-      - ds-bot-dev-modules:/app/ds-bot/node_modules
+      - anbot-dev-modules:/app/ds-bot/node_modules
     restart: unless-stopped
     stop_grace_period: 15s
 
 volumes:
-  ds-bot-dev-modules:
+  anbot-dev-modules:

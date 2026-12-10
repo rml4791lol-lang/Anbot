@@ -56,7 +56,7 @@ async function elicitTurn(thread, turnId, text) {
   const [, serverName, kind] = text.match(/elicit (\S+) (\S+)/)
   const answer = await ask('mcpServer/elicitation/request', {
     threadId: thread.id, turnId, serverName, mode: 'form',
-    message: 'Allow the dsbot MCP server to run tool "list_bots"?',
+    message: 'Allow the anbot MCP server to run tool "list_bots"?',
     requestedSchema: { type: 'object', properties: {} },
     _meta: { codex_approval_kind: kind, tool_name: 'list_bots' },
   })
@@ -73,7 +73,7 @@ function runTurn(thread, turnId, text, effort, images = []) {
       thread.turn = undefined
       notice('turn/completed', { threadId: thread.id, turn: { id: turnId, status: 'completed' } })
     }
-    const server = thread.params.config.mcp_servers.dsbot
+    const server = thread.params.config.mcp_servers.anbot
     // The streamable-HTTP server wants the handshake, an Accept header and the session id.
     const post = async (body, sessionId) => {
       const response = await fetch(server.url, {

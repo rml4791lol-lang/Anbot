@@ -44,7 +44,7 @@ const START_RETRY_DELAYS_MS = [250, 1_000, 3_000]
 const withSlash = value => `${String(value).replace(/\/+$/, '')}/`
 const qrBase = env => withSlash(env.config?.qr ?? env.config?.api ?? QR_BASE)
 const base = (env, fields) => withSlash(fields.baseUrl || env.config?.api || QR_BASE)
-const baseInfo = () => ({ channel_version: 'ds-bot' })
+const baseInfo = () => ({ channel_version: 'anbot' })
 // iLink identifies the calling client by these two headers on every request.
 const clientHeaders = () => ({
   'iLink-App-Id': ILINK_APP_ID,
@@ -168,7 +168,7 @@ export default {
         else if (item.type === 3 && item.voice_item?.text !== undefined) texts.push(String(item.voice_item.text))
         else if (item.type === 2 && item.image_item?.media !== undefined) {
           const bytes = await downloadMedia(item.image_item.media, item.image_item.aeskey, IMAGE_LIMIT, env, stopping.signal).catch((error) => {
-            if (!stopping.signal.aborted) env.log?.warn?.('ds-bot im: weixin image download failed: %s', error?.message ?? error)
+            if (!stopping.signal.aborted) env.log?.warn?.('anbot im: weixin image download failed: %s', error?.message ?? error)
             return undefined
           })
           if (stopping.signal.aborted) return
@@ -183,7 +183,7 @@ export default {
           const bytes = item.file_item.media === undefined
             ? undefined
             : await downloadMedia(item.file_item.media, item.file_item.aeskey, FILE_LIMIT, env, stopping.signal).catch((error) => {
-              if (!stopping.signal.aborted) env.log?.warn?.('ds-bot im: weixin file download failed: %s', error?.message ?? error)
+              if (!stopping.signal.aborted) env.log?.warn?.('anbot im: weixin file download failed: %s', error?.message ?? error)
               return undefined
             })
           if (stopping.signal.aborted) return
@@ -218,7 +218,7 @@ export default {
         const now = Date.now()
         if (key !== lastErrKey) {
           if (errCount > 1) {
-            env.log?.warn?.('ds-bot im: weixin poll previous error repeated %d times (%s)', errCount, lastErrKey)
+            env.log?.warn?.('anbot im: weixin poll previous error repeated %d times (%s)', errCount, lastErrKey)
           }
           lastErrKey = key
           errCount = 1
@@ -234,7 +234,7 @@ export default {
       }
       const clearTransient = () => {
         if (errCount > 1) {
-          env.log?.warn?.('ds-bot im: weixin poll recovered after %d consecutive failures (%s)', errCount, lastErrKey)
+          env.log?.warn?.('anbot im: weixin poll recovered after %d consecutive failures (%s)', errCount, lastErrKey)
         }
         lastErrKey = ''
         errCount = 0
@@ -256,9 +256,9 @@ export default {
             }
             const msg = String(error?.message ?? error)
             if (error.permanent) {
-              env.log?.warn?.('ds-bot im: weixin poll failed: %s', msg)
+              env.log?.warn?.('anbot im: weixin poll failed: %s', msg)
             } else {
-              warnTransient(`poll:${msg}`, `ds-bot im: weixin poll failed: ${msg}`)
+              warnTransient(`poll:${msg}`, `anbot im: weixin poll failed: ${msg}`)
             }
             handlers.onStatus({ state: error.permanent ? 'error' : 'connecting', ...(error.permanent ? { error: error.message } : {}) })
             if (error.permanent) return
@@ -271,23 +271,23 @@ export default {
           const code = answer.ret ?? answer.errcode
           if (Number(code) === SESSION_EXPIRED) {
             const reason = 'WeChat session expired; scan the QR code again'
-            env.log?.warn?.('ds-bot im: %s', reason)
+            env.log?.warn?.('anbot im: %s', reason)
             handlers.onStatus({ state: 'error', error: reason })
             return
           }
           if (answer.ret !== undefined) {
             if (Number(answer.ret) !== 0) {
               if (Number(answer.ret) === 401 || Number(answer.ret) === 403) {
-                env.log?.warn?.('ds-bot im: weixin getupdates answered %s', answer.ret)
+                env.log?.warn?.('anbot im: weixin getupdates answered %s', answer.ret)
                 handlers.onStatus({ state: 'error', error: `WeChat answered ${answer.ret}` })
                 return
               }
-              warnTransient(`ret:${answer.ret}`, `ds-bot im: weixin getupdates answered ${answer.ret}`)
+              warnTransient(`ret:${answer.ret}`, `anbot im: weixin getupdates answered ${answer.ret}`)
               await sleep(nextRetryWait(), stopping.signal)
               continue
             }
           } else if (!isUpdatesAnswer(answer)) {
-            warnTransient('unreadable', 'ds-bot im: weixin getupdates answered an unreadable response')
+            warnTransient('unreadable', 'anbot im: weixin getupdates answered an unreadable response')
             handlers.onStatus({ state: 'connecting' })
             await sleep(nextRetryWait(), stopping.signal)
             continue
@@ -297,7 +297,7 @@ export default {
           handlers.onStatus({ state: 'ready' })
           for (const msg of answer.msgs ?? []) {
             if (stopped || generation !== gen) return
-            await deliver(msg).catch(error => env.log?.warn?.('ds-bot im: weixin message failed: %s', error?.message ?? error))
+            await deliver(msg).catch(error => env.log?.warn?.('anbot im: weixin message failed: %s', error?.message ?? error))
           }
           if (stopped || generation !== gen) return
           if (answer.get_updates_buf !== undefined && answer.get_updates_buf !== runtime().cursor) {
@@ -329,17 +329,17 @@ export default {
           if (stopped) return
           const reason = String(error?.message ?? error)
           if (error?.permanent === true) {
-            env.log?.warn?.('ds-bot im: weixin could not start the session: %s', reason)
+            env.log?.warn?.('anbot im: weixin could not start the session: %s', reason)
             handlers.onStatus({ state: 'error', error: reason })
             return
           }
           const wait = delays[attempt]
           if (wait === undefined && !shown) {
             shown = true
-            env.log?.warn?.('ds-bot im: weixin could not start the session, still retrying: %s', reason)
+            env.log?.warn?.('anbot im: weixin could not start the session, still retrying: %s', reason)
             handlers.onStatus({ state: 'error', error: reason })
           } else if (wait !== undefined) {
-            env.log?.warn?.('ds-bot im: weixin session start failed, retrying: %s', reason)
+            env.log?.warn?.('anbot im: weixin session start failed, retrying: %s', reason)
           }
           await sleep(wait ?? (hasCustomDelays ? delays.at(-1) : retryDelay(attempt)), stopping.signal)
         }
@@ -360,7 +360,7 @@ export default {
         // quote names one chunk: keep every chunk's ids next to its own text.
         const parts = []
         for (const chunkText of chunks) {
-          const clientId = `ds-bot-${randomBytes(8).toString('hex')}`
+          const clientId = `anbot-${randomBytes(8).toString('hex')}`
           const answer = await call('sendmessage', {
             msg: {
               from_user_id: '', to_user_id: chat.key, client_id: clientId,
@@ -466,7 +466,7 @@ export default {
           await discardBody(response)
         }
         if (!downloadParam) throw fail('WeChat upload returned no download parameter', { permanent: true })
-        const clientId = `ds-bot-${randomBytes(8).toString('hex')}`
+        const clientId = `anbot-${randomBytes(8).toString('hex')}`
         const contextToken = contextTokens()[chat.key]
         let answer
         try {
@@ -703,18 +703,18 @@ async function downloadMedia(media, fallbackHex, limit, env, signal) {
     || (typeof fallbackHex === 'string' && fallbackHex.trim() !== '')
   const keys = parseWeixinAesKeys(media.aes_key, fallbackHex)
   if ((encryptedCdn || keySpecified) && keys.length === 0) {
-    env.log?.warn?.('ds-bot im: weixin media missing valid AES key, skipped')
+    env.log?.warn?.('anbot im: weixin media missing valid AES key, skipped')
     return undefined
   }
   const response = await env.fetch(url, { signal: mediaSignal(signal) })
   if (!response.ok) {
     await discardBody(response)
-    env.log?.warn?.('ds-bot im: weixin media download answered %s', response.status)
+    env.log?.warn?.('anbot im: weixin media download answered %s', response.status)
     return undefined
   }
   const got = await readCappedBytes(response, limit)
   if (got.overLimit) {
-    env.log?.warn?.('ds-bot im: weixin media over %d byte cap, skipped', limit)
+    env.log?.warn?.('anbot im: weixin media over %d byte cap, skipped', limit)
     return undefined
   }
   if (got.bytes === undefined || got.bytes.length === 0) return undefined
@@ -725,6 +725,6 @@ async function downloadMedia(media, fallbackHex, limit, env, signal) {
       return Buffer.concat([decipher.update(got.bytes), decipher.final()])
     } catch { /* try next candidate key */ }
   }
-  env.log?.warn?.('ds-bot im: weixin media decrypt failed, skipped')
+  env.log?.warn?.('anbot im: weixin media decrypt failed, skipped')
   return undefined
 }

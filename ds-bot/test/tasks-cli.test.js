@@ -12,12 +12,12 @@ const plugin = fileURLToPath(new URL('..', import.meta.url))
 const run = (home, state, args) => spawnSync(process.execPath, ['dev/tasks.mjs', ...args], {
   cwd: plugin,
   encoding: 'utf8',
-  env: { ...process.env, DS_BOT_HOME: home, DSH_ATLAS_STATE_DIR: state },
+  env: { ...process.env, ANBOT_HOME: home, DSH_ATLAS_STATE_DIR: state },
   timeout: 10_000,
 })
 
 test('the task report filters by row time and keeps board rows separate', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-tasks-cli-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-tasks-cli-'))
   const home = join(root, 'home')
   const state = join(root, 'state')
   const ledger = join(home, 'ledger')

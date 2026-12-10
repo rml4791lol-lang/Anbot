@@ -283,7 +283,7 @@ export function install(rt) {
     ].filter(folder => typeof folder === 'string' && folder !== ''))
     const rows = await mapLimit(folders, READ_CONCURRENCY, folder => folderFacts(rt, folder, fresh))
     const failed = rows.find(row => row.status === 'rejected')
-    if (failed !== undefined) rt.warn?.('ds-bot: a project folder could not be read: %s', failed.reason?.message ?? failed.reason)
+    if (failed !== undefined) rt.warn?.('anbot: a project folder could not be read: %s', failed.reason?.message ?? failed.reason)
     const present = rows.flatMap(row => (row.status === 'fulfilled' ? [row.value] : []))
     return Object.fromEntries(present.map(row => [row.folder, row]))
   }

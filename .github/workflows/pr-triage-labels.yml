@@ -36,7 +36,7 @@ jobs:
               'agent/claude-code',
               'agent/codex',
               'agent/devin',
-              'agent/dsbot',
+              'agent/anbot',
               'agent/other',
             ];
             const REVIEW_STATUS_LABELS = [
@@ -50,7 +50,7 @@ jobs:
               'reviewed-by/claude-code',
               'reviewed-by/codex',
               'reviewed-by/devin',
-              'reviewed-by/dsbot',
+              'reviewed-by/anbot',
               'reviewed-by/other',
             ];
             const TRUSTED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
@@ -100,7 +100,7 @@ jobs:
               if (/\bclaude[\s_-]*code\b/i.test(text)) return 'claude-code';
               if (/\bcodex\b/i.test(text)) return 'codex';
               if (/\bdevin\b/i.test(text)) return 'devin';
-              if (/\bds[\s_-]*bot\b/i.test(text)) return 'dsbot';
+              if (/\bds[\s_-]*bot\b/i.test(text)) return 'anbot';
               return null;
             }
 

@@ -50,7 +50,7 @@ export function install(rt) {
   const attachJobs = (sub) => {
     const own = sub.jobs
     jobs = own
-    sub.effect(() => () => { if (jobs === own) jobs = undefined }, 'ds-bot: jobs service')
+    sub.effect(() => () => { if (jobs === own) jobs = undefined }, 'anbot: jobs service')
   }
   if (typeof ctx.inject === 'function') ctx.inject(['jobs'], attachJobs)
   else if (ctx.get?.('jobs') !== undefined) attachJobs({ jobs: ctx.get('jobs'), effect: (execute, label) => ctx.effect(execute, label) })
@@ -163,7 +163,7 @@ export function install(rt) {
   const noticeOf = (name, command, text) => createUserMessage({
     content: [{ type: 'text', text }],
     // Same source as DSH's job-completion notice so every chat renders it the
-    // same way, and DS Bot's routing ignores it.
+    // same way, and Anbot's routing ignores it.
     source: { kind: 'tool-jobs', form: 'notice', summary: boundContextSummary(`${name} ${command} …`) },
   })
 
@@ -458,7 +458,7 @@ export function install(rt) {
     if (!hasPromotedFormat(def)) {
       if (!formatWarned.has(name)) {
         formatWarned.add(name)
-        rt.warn('ds-bot: %s has no promoted result format; its calls keep the step boundary', name)
+        rt.warn('anbot: %s has no promoted result format; its calls keep the step boundary', name)
       }
       return next()
     }

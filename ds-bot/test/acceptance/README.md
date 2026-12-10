@@ -11,7 +11,7 @@ What is real in the run:
   real DSH behavior;
 - `@deepseek-ai/dsh-session-persistence-jsonl` stores every Agent Session under one
   temporary `DSH_HOME`;
-- the DS Bot runtime runs the normal `group_goal` and `message_bot` paths: Chief
+- the Anbot runtime runs the normal `group_goal` and `message_bot` paths: Chief
   starts and coordinates the goal, Forge repairs the isolated worktree, and Prism
   reviews it after a host restart;
 - Forge and Prism perform their work through real DSH tool calls, including the

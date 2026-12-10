@@ -112,7 +112,7 @@ export default {
         ? ` (${(item.file_size / (1024 * 1024)).toFixed(1)} MB)`
         : ''
       if (isCloudApi && typeof item.file_size === 'number' && item.file_size > TELEGRAM_MAX_FILE_BYTES) {
-        env.log?.warn?.('ds-bot im: telegram %s not fetched: file is too big (%s bytes)', kind, item.file_size)
+        env.log?.warn?.('anbot im: telegram %s not fetched: file is too big (%s bytes)', kind, item.file_size)
         return { note: `[Telegram ${label}${sizeNote} could not be downloaded: exceeds Telegram Bot API 20 MB download limit. Tell the user.]` }
       }
       try {
@@ -123,7 +123,7 @@ export default {
       } catch (error) {
         if (error?.stopped || stopped) throw error
         const why = reason(error)
-        env.log?.warn?.('ds-bot im: telegram %s not fetched: %s', kind, why)
+        env.log?.warn?.('anbot im: telegram %s not fetched: %s', kind, why)
         const detail = /file is too big/i.test(why)
           ? 'exceeds Telegram Bot API 20 MB download limit'
           : why
@@ -219,7 +219,7 @@ export default {
           const updates = await call('getUpdates', { offset: env.runtime.get().offset ?? 0, timeout: POLL_TIMEOUT, allowed_updates: UPDATES }, { timeout: (POLL_TIMEOUT + 15) * 1000 })
           for (const update of Array.isArray(updates) ? updates : []) {
             if (typeof update.update_id === 'number') env.runtime.set({ offset: update.update_id + 1 })
-            await onUpdate(update).catch(error => env.log?.warn?.('ds-bot im: telegram update failed: %s', reason(error)))
+            await onUpdate(update).catch(error => env.log?.warn?.('anbot im: telegram update failed: %s', reason(error)))
           }
           attempt = 0
           handlers.onStatus({ state: 'ready' })

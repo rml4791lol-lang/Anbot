@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * UnifiedPush v2 connector receiver. Works with ntfy, NextPush, Sunup, and any
  * UnifiedPush distributor without requiring Google Play Services or FCM.
  */
-class DsBotUnifiedPushReceiver : BroadcastReceiver() {
+class AnbotUnifiedPushReceiver : BroadcastReceiver() {
   companion object {
     const val ACTION_NEW_ENDPOINT = "org.unifiedpush.android.connector.NEW_ENDPOINT"
     const val ACTION_UNREGISTERED = "org.unifiedpush.android.connector.UNREGISTERED"
@@ -36,9 +36,9 @@ class DsBotUnifiedPushReceiver : BroadcastReceiver() {
 
   override fun onReceive(context: Context, intent: Intent?) {
     if (intent == null) return
-    val prefs = DsBotNotifyHelper.prefs(context)
-    val expectedDistributor = prefs.getString(DsBotNotifyHelper.KEY_UP_DISTRIBUTOR, null)
-    val expectedToken = prefs.getString(DsBotNotifyHelper.KEY_UP_TOKEN, null)
+    val prefs = AnbotNotifyHelper.prefs(context)
+    val expectedDistributor = prefs.getString(AnbotNotifyHelper.KEY_UP_DISTRIBUTOR, null)
+    val expectedToken = prefs.getString(AnbotNotifyHelper.KEY_UP_TOKEN, null)
     val token = intent.getStringExtra("token")
     if (expectedDistributor.isNullOrBlank() || expectedToken.isNullOrBlank() || token != expectedToken) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -51,26 +51,26 @@ class DsBotUnifiedPushReceiver : BroadcastReceiver() {
         val endpoint = intent.getStringExtra("endpoint")?.trim().orEmpty()
         if (!isSafeEndpoint(endpoint)) return
         prefs.edit()
-          .putString(DsBotNotifyHelper.KEY_UP_ENDPOINT, endpoint)
-          .putBoolean(DsBotNotifyHelper.KEY_UP_DISABLED, false)
-          .remove(DsBotNotifyHelper.KEY_UP_ERROR)
+          .putString(AnbotNotifyHelper.KEY_UP_ENDPOINT, endpoint)
+          .putBoolean(AnbotNotifyHelper.KEY_UP_DISABLED, false)
+          .remove(AnbotNotifyHelper.KEY_UP_ERROR)
           .apply()
-        DsBotNotificationsModule.emitUnifiedPush("endpoint", endpoint, null)
+        AnbotNotificationsModule.emitUnifiedPush("endpoint", endpoint, null)
       }
       ACTION_UNREGISTERED -> {
         prefs.edit()
-          .remove(DsBotNotifyHelper.KEY_UP_ENDPOINT)
-          .remove(DsBotNotifyHelper.KEY_UP_ERROR)
-          .putBoolean(DsBotNotifyHelper.KEY_UP_DISABLED, true)
+          .remove(AnbotNotifyHelper.KEY_UP_ENDPOINT)
+          .remove(AnbotNotifyHelper.KEY_UP_ERROR)
+          .putBoolean(AnbotNotifyHelper.KEY_UP_DISABLED, true)
           .apply()
-        DsBotNotificationsModule.emitUnifiedPush("unregistered", null, null)
+        AnbotNotificationsModule.emitUnifiedPush("unregistered", null, null)
       }
       ACTION_REGISTRATION_FAILED -> {
         val reason = intent.getStringExtra("message") ?: "Registration failed"
         prefs.edit()
-          .putString(DsBotNotifyHelper.KEY_UP_ERROR, reason)
+          .putString(AnbotNotifyHelper.KEY_UP_ERROR, reason)
           .apply()
-        DsBotNotificationsModule.emitUnifiedPush("failed", null, reason)
+        AnbotNotificationsModule.emitUnifiedPush("failed", null, reason)
       }
       ACTION_MESSAGE -> {
         val bytes = intent.getByteArrayExtra("bytesMessage")
@@ -87,7 +87,7 @@ class DsBotUnifiedPushReceiver : BroadcastReceiver() {
         }
         if (raw.isNullOrBlank()) return
         // Schedule an expedited JobService (safe on Android 12–16 even when process was killed).
-        if (!DsBotNotifyHelper.enqueuePushJob(context, raw)) {
+        if (!AnbotNotifyHelper.enqueuePushJob(context, raw)) {
           val pending = goAsync()
           val finished = AtomicBoolean(false)
           val finishOnce = {
@@ -96,9 +96,9 @@ class DsBotUnifiedPushReceiver : BroadcastReceiver() {
             }
           }
           Handler(Looper.getMainLooper()).postDelayed({ finishOnce() }, 14_000L)
-          DsBotHeadlessRunner.runTask(
+          AnbotHeadlessRunner.runTask(
             context = context,
-            data = DsBotHeadlessRunner.taskArgs("push", raw),
+            data = AnbotHeadlessRunner.taskArgs("push", raw),
             timeoutMs = 13_000L,
             onDone = finishOnce,
           )

@@ -5,7 +5,7 @@
 
 ## 为什么
 
-DS Bot 的基础路径不依赖官方 API：图片由主模型或视觉模型读。有些用户希望给任意主模型额外接上 DeepSeek 官方的文档识别。取舍是**给能力，不给默认**：官方 API key 只是能力的凭据来源，配置 key 不代表自动上传文件。
+Anbot 的基础路径不依赖官方 API：图片由主模型或视觉模型读。有些用户希望给任意主模型额外接上 DeepSeek 官方的文档识别。取舍是**给能力，不给默认**：官方 API key 只是能力的凭据来源，配置 key 不代表自动上传文件。
 
 ## 已定的行为
 
@@ -13,7 +13,7 @@ DS Bot 的基础路径不依赖官方 API：图片由主模型或视觉模型读
 
 - 文档识别只请求官方 `https://api.deepseek.com`（`/v1/tools/ocr`），按用户自己的 DeepSeek API key 用量计费；从不用账号登录凭据。
 - key 在 **Settings → Models → Providers** 的 provider key 控件里设置，状态通过凭据服务的 `describe` 查询、调用时才 `resolve` 取值。`key.ref` 是可公开的凭据引用名（默认 `DEEPSEEK_API_KEY`，或 DeepSeek 模型路由声明的 `apiKeyEnv`）；状态只带 `ref` 与 `configured`，不含 key 值、token 或账号凭据，界面也不渲染它们。
-- **网关隔离**：DeepSeek 模型路由若通过 `baseURL` 或 `DEEPSEEK_BASE_URL` 指向非官方 origin，那把 key 属于那个网关，绝不能发往 `api.deepseek.com`。当路由的凭据名恰好也叫 `DEEPSEEK_API_KEY`、DS Bot 无法区分两者时，独立能力整体判为未配置并给出原因；路由使用其它凭据名时，独立能力仍解析自己那份 `DEEPSEEK_API_KEY`。
+- **网关隔离**：DeepSeek 模型路由若通过 `baseURL` 或 `DEEPSEEK_BASE_URL` 指向非官方 origin，那把 key 属于那个网关，绝不能发往 `api.deepseek.com`。当路由的凭据名恰好也叫 `DEEPSEEK_API_KEY`、Anbot 无法区分两者时，独立能力整体判为未配置并给出原因；路由使用其它凭据名时，独立能力仍解析自己那份 `DEEPSEEK_API_KEY`。
 - 上游错误只回固定的状态短语；响应体可能回显请求或 key，不进入给模型的答案。
 
 ### 状态与持久化

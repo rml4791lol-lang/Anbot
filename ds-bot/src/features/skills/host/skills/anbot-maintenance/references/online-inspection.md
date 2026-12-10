@@ -1,6 +1,6 @@
 # Online Team Inspection & Subsystems
 
-Use this reference while the DS Bot host is running. Stick to read-only Bot tools and read-only log/SQLite/JSON checks unless explicitly stopping the host offline.
+Use this reference while the Anbot host is running. Stick to read-only Bot tools and read-only log/SQLite/JSON checks unless explicitly stopping the host offline.
 
 ## Read-Only Bot Tools for Live Inspection
 
@@ -18,7 +18,7 @@ Use this reference while the DS Bot host is running. Stick to read-only Bot tool
 ## Diagnostics, Logs, and Journals
 
 - **Bot diagnostics (`<bot-home>/logs/diagnostics.jsonl` & `diagnostics.jsonl.1`):** Rotates once the file exceeds 1 MiB or 200 entries. Inspect recent lines for turn failures, steward handoffs, connector/OAuth refresh errors, local agent spawn failures, and IM transport warnings.
-- **Desktop main logs (`main.log`, `main.1.log`, `main.2.log`):** In Desktop App, check `DS_BOT_SHELL_DATA/logs/main.log` when startup fails before the HTTP/Web UI comes up or when auto-update downloads fail.
+- **Desktop main logs (`main.log`, `main.1.log`, `main.2.log`):** In Desktop App, check `ANBOT_SHELL_DATA/logs/main.log` when startup fails before the HTTP/Web UI comes up or when auto-update downloads fail.
 - **Journals (`<bot-home>/memory/journal.jsonl`, `<bot-home>/memory/bots/<botId>/journal.jsonl`, `journal.torn`):** Verify turn durability; `journal.torn` appears if a previous process crashed mid-line write.
 
 ## Context Steward, Handoff, and Blocking Errors
@@ -57,7 +57,7 @@ Check these thresholds when investigating truncated context, frequent handoffs, 
 
 ## Local Agent CLIs (`local-*` / `local-acp-*`)
 
-- **Environment scrubbing (`DROP_PREFIX`):** Subprocesses strip `DS_BOT_`, `DSH_`, `ANTIGRAVITY_`, `AGY_`, and `DEEPSEEK_` variables plus exact sensitive keys before spawning CLIs.
+- **Environment scrubbing (`DROP_PREFIX`):** Subprocesses strip `ANBOT_`, `DSH_`, `ANTIGRAVITY_`, `AGY_`, and `DEEPSEEK_` variables plus exact sensitive keys before spawning CLIs.
 - **Windows shims & stdio bridge:** Windows `.cmd`/`.bat` shims are unwrapped automatically; ACP falls back from loopback HTTP MCP to stdio via zero-import `mcp-stdio.js` (`approve_agent_action` exposes team tool approval).
 - **Cursor CLI (`cursor-cli`):** Uses `'CLI default'` model selection and reads user auth under `~/.cursor`; `checkLocal` verifies CLI availability and binary resolution.
 

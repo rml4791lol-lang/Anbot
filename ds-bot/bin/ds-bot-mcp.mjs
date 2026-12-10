@@ -1,20 +1,22 @@
 #!/usr/bin/env node
-// Compatibility shim for `npx -p ds-bot ds-bot-mcp`: delegates to the unified
-// `ds-bot mcp` stdio bridge while continuing to honor DSBOT_MCP_TOKEN / DSBOT_MCP_URL / --url.
+// Compatibility shim for `npx -p ds-bot anbot-mcp`: delegates to the unified
+// `anbot mcp` stdio bridge while continuing to honor ANBOT_MCP_TOKEN / ANBOT_MCP_URL / --url.
 import { main } from './ds-bot-cli.mjs'
+import { envValue } from '../src/shared/env.js'
 
 const args = process.argv.slice(2)
 const urlFlag = args.indexOf('--url')
 if (urlFlag >= 0 && args[urlFlag + 1] === undefined) {
-  console.error('ds-bot-mcp: --url needs a value.')
+  console.error('anbot-mcp: --url needs a value.')
   process.exit(2)
 }
 
-if (!process.env.DS_BOT_API_TOKEN && process.env.DSBOT_MCP_TOKEN) {
-  process.env.DS_BOT_API_TOKEN = process.env.DSBOT_MCP_TOKEN
+const legacyToken = envValue('ANBOT_MCP_TOKEN')
+if (!envValue('ANBOT_API_TOKEN') && legacyToken) {
+  process.env.ANBOT_API_TOKEN = legacyToken
 }
 
-const rawUrl = urlFlag >= 0 ? args[urlFlag + 1] : process.env.DSBOT_MCP_URL
+const rawUrl = urlFlag >= 0 ? args[urlFlag + 1] : envValue('ANBOT_MCP_URL')
 const forwarded = ['mcp']
 if (rawUrl) {
   const base = String(rawUrl).replace(/\/mcp\/?$/i, '')

@@ -41,10 +41,10 @@ TeamBoard({
 
 ## 历史记录（可选能力，尚未接上）
 
-- ~~API：`window.dsbot.panelHistory({ limit: 50 })`~~ **已废止**：窗口加载的是 DSH Web，Electron `preload.cjs` 不在这条页面里，`window.dsbot` 不存在（Antbot 2026-11-15 核过，全仓 0 命中）。
+- ~~API：`window.anbot.panelHistory({ limit: 50 })`~~ **已废止**：窗口加载的是 DSH Web，Electron `preload.cjs` 不在这条页面里，`window.anbot` 不存在（Antbot 2026-11-15 核过，全仓 0 命中）。
 - 真实读路径：插件自己的 `api/bot` 端点 `call('panel-history', { limit })` → `{ ok, value: { lines: [{ ts, bot, state, doing }] } }`，按 `ts` 倒序，默认 200、上限 2000。
 - 落盘：`<DSH_HOME>/bot/panel-history.jsonl`，追加写，同一 Bot 连续同一 `doing` 不重复写；20MB 滚动到 `panel-history.1.jsonl`，最多保留 2 个文件。
-- 组件当前读 `window.dsbot.panelHistory`，不存在 → **整块隐藏**，页面不报错、不白屏。这与「历史未接上时隐藏」的约定一致，先按此交付；端点分支合入后由前端把读取处换成上面的调用即可。
+- 组件当前读 `window.anbot.panelHistory`，不存在 → **整块隐藏**，页面不报错、不白屏。这与「历史未接上时隐藏」的约定一致，先按此交付；端点分支合入后由前端把读取处换成上面的调用即可。
 - 组件不写死任何历史数据。
 
 ## 签字
@@ -84,7 +84,7 @@ TeamBoard({
 2. 从现有 roster/work 源取快照作为 props 传入；不新建接口、不新建轮询。
 3. 静态提供 `team-board.config.json`（可用 profile patch 加静态路由）。
 4. 挂 `TEAM_BOARD_CSS`（或让组件自行注入，二选一，写死在这里后不要两边都做）。
-5. 不重启 DS Bot 应用由工程师执行；前端只提交分支。
+5. 不重启 Anbot 应用由工程师执行；前端只提交分支。
 
 ## 前端验收（交付时贴）
 

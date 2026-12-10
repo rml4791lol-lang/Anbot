@@ -1,5 +1,5 @@
-// DSH updates: a released DS Bot may name the DSH release it was verified
-// against (`dsBot.verifiedDsh` in package.json); a release that names none
+// DSH updates: a released Anbot may name the DSH release it was verified
+// against (`anbot.verifiedDsh` in package.json); a release that names none
 // offers nothing. The newest released bot wins: offering that version and
 // nothing newer keeps the update path away from DSH releases we have not
 // checked. A DSH installed from npm swaps with `npm i -g`; a packaged app's
@@ -74,7 +74,7 @@ export function install(rt) {
   const installKind = () =>
     typeof ctx.get?.('profileContext')?.packageManager?.command === 'string' ? 'app' : 'npm'
 
-  // The newest released DS Bot's `dsBot` block, through the same channel the bot
+  // The newest released Anbot's `anbot` block, through the same channel the bot
   // itself updates from: its registry, or the public repo's latest release.
   async function releasedDeclaration(source) {
     if (source.kind === 'registry') {
@@ -82,7 +82,7 @@ export function install(rt) {
       for (const registry of await registryPlan(config, ctx.get?.('pluginManager'))) {
         try {
           const manifest = await fetchJson(`${registry}${encodeName(PKG.name)}/latest`)
-          if (manifest?.dsBot?.verifiedDsh) return manifest.dsBot
+          if (manifest?.anbot?.verifiedDsh) return manifest.anbot
         } catch { /* unreachable or not published there: ask the next one */ }
       }
       return null
@@ -94,7 +94,7 @@ export function install(rt) {
       const tag = cleanVersion(release?.tag_name)
       if (!tag) return null
       const manifest = await fetchJson(`https://raw.githubusercontent.com/${repo}/${release.tag_name}/ds-bot/package.json`, { 'user-agent': `${PKG.name}/${PKG.version}` })
-      return manifest?.dsBot?.verifiedDsh ? manifest.dsBot : null
+      return manifest?.anbot?.verifiedDsh ? manifest.anbot : null
     } catch { return null }
   }
 
@@ -103,10 +103,10 @@ export function install(rt) {
       status.current = await currentDsh()
       status.kind = installKind()
       // The desktop app pins its DSH and updates it as a whole, so it has nothing to offer.
-      const inApp = process.env.DS_BOT_APP === '1'
+      const inApp = process.env.ANBOT_APP === '1'
       // The release the running package itself verified stays the floor: a bot
       // older than its own declaration has nothing newer to offer.
-      const declared = inApp ? [] : [{ verifiedDsh: PKG.dsBot?.verifiedDsh }]
+      const declared = inApp ? [] : [{ verifiedDsh: PKG.anbot?.verifiedDsh }]
       const released = inApp ? null : await releasedDeclaration(sourceOf(await installSpecOf(ctx)))
       if (released) declared.push(released)
       const newestDeclared = declared
@@ -121,7 +121,7 @@ export function install(rt) {
         : null
       status.error = null
     } catch (error) {
-      rt.warn('ds-bot: dsh update check failed: %s', error?.message ?? error)
+      rt.warn('anbot: dsh update check failed: %s', error?.message ?? error)
       status.verified = null
       status.blockedBy = null
       target = null
@@ -160,14 +160,14 @@ export function install(rt) {
     void done
       .then(() => Object.assign(status, { phase: 'installed', installed: chosen.version }))
       .catch((error) => {
-        rt.warn('ds-bot: dsh update to %s failed: %s', chosen.version, error?.message ?? error)
+        rt.warn('anbot: dsh update to %s failed: %s', chosen.version, error?.message ?? error)
         Object.assign(status, { phase: 'failed', error: `${error?.message ?? error}${output ? ` — ${output.trim().slice(-400)}` : ''}`.slice(0, 600) })
       })
     return view()
   }
 
   // Whatever npm is still running when the plugin unloads dies with it.
-  ctx.effect(() => () => running?.kill?.(), 'ds-bot: dsh update install')
+  ctx.effect(() => () => running?.kill?.(), 'anbot: dsh update install')
 
   Object.assign(rt, { dshUpdateCheck: check, dshUpdateStart: start, dshUpdateView: view })
 }

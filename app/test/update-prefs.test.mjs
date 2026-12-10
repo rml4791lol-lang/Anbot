@@ -8,7 +8,7 @@ import { readAutoUpdate, writeAutoUpdate } from '../src/update-prefs.mjs'
 
 describe('update-prefs', () => {
   test('defaults to true when missing or unreadable, and persists false/true atomically', (t) => {
-    const dir = mkdtempSync(join(tmpdir(), 'ds-bot-update-prefs-'))
+    const dir = mkdtempSync(join(tmpdir(), 'anbot-update-prefs-'))
     t.after(() => rmSync(dir, { recursive: true, force: true }))
     const file = join(dir, 'nested', 'update-prefs.json')
 

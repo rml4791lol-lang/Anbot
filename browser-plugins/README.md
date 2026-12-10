@@ -4,9 +4,9 @@
 
 | 目录 | 插件 | Bot 怎么用 |
 |---|---|---|
-| `refs/` | `ds-bot-browser-refs` | 快照、按编号点击和填写、截图 |
-| `script/` | `ds-bot-browser-script` | 一次提交一段脚本 |
-| `task/` | `ds-bot-browser-task` | 一个目标，交回答案和步骤 |
+| `refs/` | `anbot-browser-refs` | 快照、按编号点击和填写、截图 |
+| `script/` | `anbot-browser-script` | 一次提交一段脚本 |
+| `task/` | `anbot-browser-task` | 一个目标，交回答案和步骤 |
 
 Anbot 里设置 `browserPlugin` 为 `refs`、`script` 或 `task`。三个不会一起挂上。profile 在 `bot/browser-profiles/<botId>/`，群会话用同一个 Bot 的那一份。Bot 之间不复制 cookie。
 

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { browserPairingUrl } from '../src/features/channels/client/phone-browser.js'
 
 test('browser pairing uses the relay origin and preserves its path prefix', () => {
-  const uri = 'dsbot://pair?code=one-time&name=My%20computer'
+  const uri = 'anbot://pair?code=one-time&name=My%20computer'
   for (const [server, base] of [
     ['wss://relay.an520.fun/v1/link', 'https://relay.an520.fun/web/'],
     ['ws://127.0.0.1:8787/v1/link', 'http://127.0.0.1:8787/web/'],
@@ -22,6 +22,6 @@ test('browser pairing uses the relay origin and preserves its path prefix', () =
 
 test('browser pairing permits an empty fragment value but rejects invalid server URLs', () => {
   assert.equal(browserPairingUrl('wss://relay.test/v1/link', ''), 'https://relay.test/web/#pair=')
-  assert.throws(() => browserPairingUrl('', 'dsbot://pair'))
-  assert.throws(() => browserPairingUrl('https://relay.test/v1/link', 'dsbot://pair'), /ws:\/\//)
+  assert.throws(() => browserPairingUrl('', 'anbot://pair'))
+  assert.throws(() => browserPairingUrl('https://relay.test/v1/link', 'anbot://pair'), /ws:\/\//)
 })

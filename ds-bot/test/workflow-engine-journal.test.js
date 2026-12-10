@@ -1,6 +1,6 @@
 // #68 engine half: the execution journal is append-only and chained, a run resumes from the
 // last completed boundary without starting the subagents that already completed, and with the
-// switch off (or without ds-bot's service) the engine writes nothing and stays at parity.
+// switch off (or without anbot's service) the engine writes nothing and stays at parity.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -15,7 +15,7 @@ import { JOURNAL_LIMIT, RunJournal, isRunId, journalPath, readJournal, reusableA
 const EVENTS = ['workflow/start', 'workflow/phase', 'workflow/log', 'workflow/agent-start', 'workflow/agent-end', 'workflow/end', 'anbot-workflow/resume', 'anbot-workflow/reuse']
 
 const temp = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-wf-journal-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-wf-journal-'))
   t.after(() => removeHome(dir))
   return dir
 }
@@ -273,9 +273,9 @@ async function fixture(t, { config = {}, answers, dir, registrations = new Map()
   ctx.provide('ptcRuntime', fakeRuntime())
   ctx.provide('sandboxPolicy', { defaultMode: 'danger-full-access', resolve: () => ({ mode: 'danger-full-access', sessionId: 'parent-session' }) })
   ctx.provide('workingDirectory', { ensure: async () => home })
-  ctx.provide('dsBotWorkflowEngine', { register: () => () => {}, view: () => ({}) })
+  ctx.provide('anbotWorkflowEngine', { register: () => () => {}, view: () => ({}) })
   if (dir !== false) {
-    ctx.provide('dsBotWorkflowJournal', {
+    ctx.provide('anbotWorkflowJournal', {
       dir: journalDir,
       // The host hands over the registration of a resume for that Session, once.
       takeResume: (sessionId) => {
@@ -311,7 +311,7 @@ const until = async (condition, ms = 3000) => {
   assert.ok(condition(), 'the condition never became true')
 }
 
-test('with the journal on, a run writes what it did; with the switch off or without ds-bot, nothing', async (t) => {
+test('with the journal on, a run writes what it did; with the switch off or without the anbot plugin, nothing', async (t) => {
   const f = await fixture(t)
   const run = start(f)
   const result = await run.result

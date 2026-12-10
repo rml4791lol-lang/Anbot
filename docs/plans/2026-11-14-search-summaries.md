@@ -5,7 +5,7 @@
 
 ## 为什么
 
-DS Bot 的 `auto` 联网搜索按当前会话的模型路由走自己的 key 与无 key 回退。有些用户希望搜索能显式改用官方 Search / Fetch API，并希望结果里保留提供方自己的长摘要（summary），而不是只剩展示用的短 snippet。
+Anbot 的 `auto` 联网搜索按当前会话的模型路由走自己的 key 与无 key 回退。有些用户希望搜索能显式改用官方 Search / Fetch API，并希望结果里保留提供方自己的长摘要（summary），而不是只剩展示用的短 snippet。
 
 ## 已定的行为
 
@@ -19,7 +19,7 @@ DS Bot 的 `auto` 联网搜索按当前会话的模型路由走自己的 key 与
 ## 不做什么
 
 - 不新增第二套凭据、网络客户端；不改各路由自己的 key 归属。
-- 不把 Web search 开关搬进 DS Bot 设置页。
+- 不把 Web search 开关搬进 Anbot 设置页。
 
 ## 验收
 

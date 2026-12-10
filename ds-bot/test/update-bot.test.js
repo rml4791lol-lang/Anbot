@@ -31,7 +31,7 @@ const TEAM = {
 
 let rt
 function start(team = TEAM) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-update-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-update-'))
   if (!existsSync(join(home, 'state.json'))) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   const ctx = fakeContext()
   const sent = []

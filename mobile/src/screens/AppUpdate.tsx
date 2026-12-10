@@ -240,7 +240,7 @@ export function AppUpdate({ navigation }: any) {
               <TextInput
                 value={mirrorDraft}
                 onChangeText={setMirrorDraft}
-                placeholder="https://mirror.example.com/ds-bot"
+                placeholder="https://mirror.example.com/anbot"
                 placeholderTextColor={p.ink3}
                 autoCapitalize="none"
                 autoCorrect={false}

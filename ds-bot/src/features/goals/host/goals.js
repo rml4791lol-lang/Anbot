@@ -878,7 +878,7 @@ export function install(rt) {
       roomId: room.id,
       note: goal.status === 'complete' ? 'goal complete' : 'goal stopped',
       text,
-    }).catch(error => rt.warn('ds-bot: goal outcome report for %s failed: %s', room.name, error))
+    }).catch(error => rt.warn('anbot: goal outcome report for %s failed: %s', room.name, error))
   }
 
   // goal-draft { roomId, text }: the user's one-line ask opens a drafting goal.
@@ -988,7 +988,7 @@ export function install(rt) {
     try {
       await queueGoalRelay(room, 'nudge', '[Goal check]', 'Anbot')
     } catch (error) {
-      rt.warn('ds-bot: goal check relay in %s failed: %s', room.name, error)
+      rt.warn('anbot: goal check relay in %s failed: %s', room.name, error)
       goal.idle = true
       goal.revision += 1
       goal.updatedAt = Date.now()

@@ -39,8 +39,8 @@ test('read-only verification commands need no approval', () => {
 // A review has to run the team's own checks instead of describing what it read.
 // Issue: `bash 内容/bin/research-gate.sh` stopped on an approval card.
 test("the team's gate scripts run with their arguments, and nothing else", (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-gate-'))
-  const elsewhere = mkdtempSync(join(tmpdir(), 'ds-bot-elsewhere-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-gate-'))
+  const elsewhere = mkdtempSync(join(tmpdir(), 'anbot-elsewhere-'))
   t.after(() => {
     removeHome(dir)
     removeHome(elsewhere)

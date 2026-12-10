@@ -13,7 +13,7 @@ const DROP_EXACT = new Set([
   'ACP_BACKEND', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL',
   'CLAUDE_CODE_OAUTH_TOKEN', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'XAI_API_KEY', 'ELECTRON_RUN_AS_NODE',
 ])
-const DROP_PREFIX = ['ANBOT_', 'DS_BOT_', 'DSH_', 'ANTIGRAVITY_', 'AGY_', 'DEEPSEEK_']
+const DROP_PREFIX = ['ANBOT_', 'ANBOT_', 'DSH_', 'ANTIGRAVITY_', 'AGY_', 'DEEPSEEK_']
 // Variables the host sets for a child itself: a value from anywhere else would
 // break how the child is found, started or signed in.
 const HOST_SET = new Set(['PATH', 'HOME', 'COMSPEC', 'NODE_OPTIONS'])
@@ -21,6 +21,20 @@ export const PROBE_FORCE_KILL_AFTER_MS = 1_000
 const DEFAULT_FORCE_KILL_AFTER_MS = 5_000
 const MAX_PROBE_OUTPUT_BYTES = 1024 * 1024
 const POST_KILL_CLOSE_MS = 250
+// A start the machine held up — antivirus software scanning a 366 MB CLI on its
+// first run, a file an installer still has locked — answers the same handshake once
+// it is warm; a refusal or a clean exit is the CLI's own answer and is not repeated.
+// The second start gets twice the budget: the scan is the slow part, not the answer.
+const RETRYABLE_START_CODES = new Set(['EACCES', 'EPERM', 'EBUSY', 'ETXTBSY', 'UNKNOWN'])
+export const START_TIMEOUT_MS = 30_000
+export const START_RETRY_DELAY_MS = 1_000
+export function isStartTimeout(error) {
+  return /timed out/iu.test(typeof error?.message === 'string' ? error.message : '')
+}
+export function isRetryableStart(error) {
+  if (isStartTimeout(error)) return true
+  return typeof error?.code === 'string' && RETRYABLE_START_CODES.has(error.code)
+}
 
 // Git's injected config is one group: dropping only KEY leaves COUNT/VALUE malformed.
 const GIT_CONFIG = /^GIT_CONFIG_(?:COUNT|PARAMETERS|(?:KEY|VALUE)_\d+)$/
@@ -307,18 +321,31 @@ const outputOf = async (file, args, options) => {
 // prefix. Both are looked up in the background and kept for a minute.
 let found = { at: 0, dirs: [] }
 let looking
-export function refreshSearchDirs() {
-  if (Date.now() - found.at < 60_000) return Promise.resolve()
+const PATH_PRINT = 'printf %s "$PATH"'
+// A login shell alone stops before the rc files that set PATH for the terminal the
+// user actually sees — a version manager's `eval "$(fnm env)"` in ~/.zshrc, a
+// hand-added line — so both shells are asked. A shell that greets first (message of
+// the day, an rc file echoing) prints before the value, which is its last line, and
+// every entry of a real PATH is absolute (#14).
+function shellPathDirs(text) {
+  const value = (text ?? '').trim().split('\n').at(-1)?.trim() ?? ''
+  return value.startsWith('/') ? value.split(delimiter).filter(Boolean) : []
+}
+export function refreshSearchDirs({ force = false } = {}) {
+  if (!force && Date.now() - found.at < 60_000) return Promise.resolve()
   const windows = process.platform === 'win32'
+  const shell = process.env.SHELL ?? '/bin/sh'
   looking ??= Promise.all([
-    windows ? undefined : outputOf(process.env.SHELL ?? '/bin/sh', ['-l', '-c', 'printf %s "$PATH"']),
+    windows ? undefined : outputOf(shell, ['-l', '-c', PATH_PRINT]),
+    windows ? undefined : outputOf(shell, ['-i', '-l', '-c', PATH_PRINT]),
     // `npm bin -g` is gone since npm 9; the prefix holds the bin folder. Node starts
     // no `.cmd` without a shell, and npm's Windows prefix is fixed, so it is not asked.
     windows ? undefined : outputOf('npm', ['prefix', '-g']),
-  ]).then(([loginPath, prefix]) => {
+  ]).then(([loginPath, interactivePath, prefix]) => {
     const npmBin = windows ? (process.env.APPDATA ? join(process.env.APPDATA, 'npm') : undefined)
       : prefix?.trim() ? join(prefix.trim(), 'bin') : undefined
-    found = { at: Date.now(), dirs: [...(loginPath ?? '').split(delimiter).filter(Boolean), ...(npmBin ? [npmBin] : [])] }
+    // The interactive PATH first: it is the one the user's own terminal runs.
+    found = { at: Date.now(), dirs: [...new Set([...shellPathDirs(interactivePath), ...shellPathDirs(loginPath), ...(npmBin ? [npmBin] : [])])] }
   }).finally(() => { looking = undefined })
   return looking
 }
@@ -334,11 +361,16 @@ function searchDirs() {
     join(home, '.opencode', 'bin'),
     join(home, '.bun', 'bin'),
     join(home, '.cargo', 'bin'),
+    join(home, '.volta', 'bin'),
+    join(home, '.deno', 'bin'),
     join(home, '.npm-global', 'bin'),
     process.platform === 'darwin' ? join(home, 'Library', 'pnpm') : join(home, '.local', 'share', 'pnpm'),
     process.platform === 'win32' ? join(process.env.APPDATA || join(home, 'AppData', 'Roaming'), 'npm') : '',
     process.platform === 'win32' ? join(process.env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'agy', 'bin') : '',
     process.platform === 'win32' ? join(home, 'scoop', 'shims') : '',
+    // Where winget and chocolatey put the shims of the CLIs they install.
+    process.platform === 'win32' ? join(process.env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'Microsoft', 'WinGet', 'Links') : '',
+    process.platform === 'win32' ? join(process.env.ProgramData || 'C:\\ProgramData', 'chocolatey', 'bin') : '',
     join(home, 'bin'),
     '/opt/homebrew/bin',
     '/usr/local/bin',
@@ -392,6 +424,15 @@ export function findEngineExecutable(spec, find = findExecutable) {
   return undefined
 }
 
+// The second look at a CLI the host's own PATH does not have: the login shell's
+// folders may still be arriving when the first turn of a fresh host starts, and that
+// is where a Homebrew, version-manager or npm install hides (#14, #39). Only a miss
+// waits on it, so a CLI that is already found starts without a pause.
+export async function findEngineExecutableAfterRefresh(spec, find = findExecutable) {
+  await refreshSearchDirs()
+  return findEngineExecutable(spec, find)
+}
+
 // "Not installed" sends people to reinstall a CLI that is installed but outside
 // the host's PATH. Name the commands that were tried and the PATH that was
 // searched, and the extra folders only when they add something.
@@ -408,6 +449,26 @@ export function missingExecutableMessage(name, spec, { platform = process.platfo
   const more = extra.length - examples.length
   const elsewhere = examples.length === 0 ? '' : `; also checked ${examples.join(', ')}${more > 0 ? ` and ${more} more` : ''}`
   return `${name} is not installed: no ${list} in PATH (${shown === '' ? 'empty' : shown})${elsewhere}. If it is installed, add its folder to PATH and restart Anbot.`
+}
+
+// A CLI that was found but never came up. Naming the path and the reason keeps
+// "found but blocked" apart from "not installed", so nobody reinstalls a CLI that is
+// already there. A start that never answered is what a first run of a large binary
+// waits on while antivirus software scans it, so that case says so and leaves the
+// scan setting alone: the retry is the host's, not the user's (#39).
+const START_REASON_LIMIT = 400
+export function startFailureMessage(name, executable, error, { timeoutMs } = {}) {
+  const where = `${name} is installed at ${executable} but `
+  if (timeoutMs !== undefined) {
+    const seconds = Math.max(1, Math.round(timeoutMs / 1000))
+    return `${where}it did not answer within ${seconds}s. A first start can be that slow while antivirus software scans a large CLI: run the turn again. If it keeps failing, run "${executable}" --version in a terminal to see what it prints.`
+  }
+  const code = typeof error?.code === 'string' ? error.code : undefined
+  if (code === 'EACCES' || code === 'EPERM') return `${where}Anbot may not start it (${code}). Check that the file is executable and that no security policy blocks it.`
+  if (code === 'ENOENT') return `${where}its program or interpreter is missing (ENOENT). Reinstall it, or point this route at the CLI's own path.`
+  const text = typeof error?.message === 'string' ? error.message : typeof error === 'string' ? error : ''
+  const reason = text.trim().split('\n')[0].slice(0, START_REASON_LIMIT)
+  return `${where}it could not start${reason === '' ? '' : `: ${reason}`}.`
 }
 
 // npm's shims name their runner in _prog: "%dp0%\node.exe" when one lies beside them, else "node".
@@ -479,24 +540,37 @@ export function spawnAgent(executable, args, options) {
   return spawn(launch.file, launch.args, { ...options, ...launch.options, env: agentEnv(executable, options?.env ?? process.env) })
 }
 
-// One `--version` call, bounded; the version line is for display only.
-export async function probeVersion(executable, args, env, { timeoutMs = 10_000, forceKillAfterMs = PROBE_FORCE_KILL_AFTER_MS, maxOutputBytes = MAX_PROBE_OUTPUT_BYTES, signal } = {}) {
-  try {
-    const launch = launchOf(executable, args)
-    const result = await runProbeCommand(launch.file, launch.args, {
-      timeoutMs,
-      forceKillAfterMs,
-      maxOutputBytes,
-      signal,
-      env: withProbeEnv(env ?? cleanEnv()),
-      spawnOptions: launch.options,
-    })
-    if (result.timedOut || result.aborted || result.overflowed) return { ok: false, version: undefined }
-    const text = `${result.stdout}${result.stderr}`.split('\n').map(line => line.trim()).find(Boolean)
-    return { ok: result.ok, version: text }
-  } catch {
-    return { ok: false, version: undefined }
+// One `--version` call, bounded; the version line is for display only. A first start
+// of a large CLI can outlast the budget while antivirus software scans it, so a
+// timeout — only a timeout — is asked once more after a pause (#39).
+export const VERSION_RETRY_DELAY_MS = 500
+export async function probeVersion(executable, args, env, { timeoutMs = 10_000, forceKillAfterMs = PROBE_FORCE_KILL_AFTER_MS, maxOutputBytes = MAX_PROBE_OUTPUT_BYTES, signal, retryDelayMs = VERSION_RETRY_DELAY_MS } = {}) {
+  const once = async () => {
+    try {
+      const launch = launchOf(executable, args)
+      const result = await runProbeCommand(launch.file, launch.args, {
+        timeoutMs,
+        forceKillAfterMs,
+        maxOutputBytes,
+        signal,
+        env: withProbeEnv(env ?? cleanEnv()),
+        spawnOptions: launch.options,
+      })
+      if (result.timedOut || result.aborted || result.overflowed) {
+        return { ok: false, version: undefined, timedOut: result.timedOut === true && result.aborted !== true }
+      }
+      const text = `${result.stdout}${result.stderr}`.split('\n').map(line => line.trim()).find(Boolean)
+      return { ok: result.ok, version: text, timedOut: false }
+    } catch {
+      return { ok: false, version: undefined, timedOut: false }
+    }
   }
+  const first = await once()
+  // A negative delay asks once: a refresh the user is waiting on takes 10s, not 20s.
+  if (first.ok || !first.timedOut || retryDelayMs < 0 || signal?.aborted) return first
+  await new Promise(resolve => setTimeout(resolve, retryDelayMs))
+  if (signal?.aborted) return first
+  return once()
 }
 
 function parseJsonSignIn(stdout) {

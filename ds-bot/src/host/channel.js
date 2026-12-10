@@ -56,7 +56,7 @@ const LANGUAGES = {
 const RUN_STATS = ['sessionStats', 'tokenUsage', 'contextPressure']
 
 const invalid = message => Object.assign(new Error(message), { code: 'bot/invalid' })
-// Programming and file system errors are DS Bot's own faults, logged with their stack;
+// Programming and file system errors are Anbot's own faults, logged with their stack;
 // any other error is a refusal whose message is meant for the user.
 const isInternal = error => error instanceof TypeError || error instanceof ReferenceError || error instanceof RangeError
   || error instanceof SyntaxError || (typeof error?.code === 'string' && /^E[A-Z_]+$/.test(error.code))
@@ -69,7 +69,7 @@ const USER_FACING_CODES = new Set(['SESSION_RESET'])
 export function errorCode(error) {
   if (typeof error?.code === 'string' && error.code.startsWith('bot/')) return error.code
   // A code the client already words for the user travels as it is, like the group's
-  // own SESSION_RESET: it says what happened, not that DS Bot broke.
+  // own SESSION_RESET: it says what happened, not that Anbot broke.
   if (typeof error?.code === 'string' && USER_FACING_CODES.has(error.code)) return error.code
   return isInternal(error) ? 'bot/internal' : 'bot/refused'
 }
@@ -183,7 +183,7 @@ export function install(rt) {
     // How the secrets file is stored and whether this process can read it now.
     secretStore: rt.secretStoreStatus(),
     capabilities: rt.capabilityLibraryView(),
-    // The names a Bot may put in its shortlist: DSH's live catalog plus DS-Bot
+    // The names a Bot may put in its shortlist: DSH's live catalog plus Anbot
     // skill capabilities, already merged and labelled by the host.
     skillCatalog: rt.skillCatalogView?.() ?? [],
     newBotSkillCatalog: rt.newBotSkillCatalogView?.() ?? [],
@@ -509,7 +509,7 @@ export function install(rt) {
         case 'team-overview-insights':
           await rt.load()
           if (body.fresh === true && typeof rt.captureProjectChanges === 'function') {
-            await rt.captureProjectChanges({ all: true }).catch(error => rt.warn?.('ds-bot: project change refresh failed: %s', error?.message ?? error))
+            await rt.captureProjectChanges({ all: true }).catch(error => rt.warn?.('anbot: project change refresh failed: %s', error?.message ?? error))
           }
           return ok(await rt.overviewInsights(body.fresh === true))
         case 'sites':
@@ -892,10 +892,27 @@ export function install(rt) {
         case 'update-bot': {
           await rt.load()
           const model = body.model ? await rt.runnableModel(body.model) : body.model
+          // A model change re-judges the Bot on the model it now runs: the two letters let the
+          // panel say so, including the case where coming back to a model restores a grade.
+          // Read before the write, and only for a call that names a model.
+          const gradeBefore = body.model === undefined || typeof rt.growthDex?.detail !== 'function'
+            ? undefined
+            // A Bot this read model does not know is refused by updateBot itself, with its own code.
+            : (() => { try { return rt.growthDex.detail(String(body.id ?? ''))?.grade?.letter } catch { return undefined } })()
           const bot = await rt.updateBot(body.id, body.skills === undefined ? { ...body, model } : { ...body, model, skillShortlist: body.skills })
           // A folder the user set for the Bot is trusted; another change trusts nothing new.
           if (body.workDir !== undefined || body.extraDirs !== undefined) rt.trustBotFolders?.(bot)
-          return ok(bot)
+          if (gradeBefore === undefined) return ok(bot)
+          const since = bot.modelSince?.[bot.model]
+          return {
+            ...ok(bot),
+            regrade: {
+              model: typeof bot.model === 'string' ? bot.model : null,
+              before: gradeBefore ?? null,
+              after: rt.growthDex?.detail?.(bot.id)?.grade?.letter ?? null,
+              since: Number.isFinite(since) ? since : null,
+            },
+          }
         }
         // The Bot's job contract, written on its own. A field left out keeps its saved
         // text, an empty field is cleared, and `null` clears the contract. It is read
@@ -985,7 +1002,7 @@ export function install(rt) {
         case 'create-room': {
           await rt.load()
           const room = await rt.createRoom({ members: Array.isArray(body.members) ? body.members : [], name: body.name, avatar: body.avatar, section: body.section, sectionId: body.sectionId, ...(typeof body.admin === 'string' ? { admin: body.admin } : {}) })
-          if (body.greet === true) await rt.greetRoom(room.id).catch(error => rt.warn('ds-bot: greeting in %s failed: %s', room.name, error))
+          if (body.greet === true) await rt.greetRoom(room.id).catch(error => rt.warn('anbot: greeting in %s failed: %s', room.name, error))
           return ok(room)
         }
         case 'update-room': {
@@ -1721,7 +1738,7 @@ export function install(rt) {
       status: 200,
       headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
     }),
-  }), 'ds-bot: team board config')
+  }), 'anbot: team board config')
 
   // The board's lines, merged from the one file each Bot owns. A boot reads this on
   // mount and on focus, and `no-store` keeps a check from being answered by a stale copy.
@@ -1741,7 +1758,7 @@ export function install(rt) {
         headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
       })
     },
-  }), 'ds-bot: team board feed')
+  }), 'anbot: team board feed')
 
   // An exact Fetch route on the shared /api channel; the browser authenticates with its session cookie.
   ctx.effect(() => ctx.connection.fetch.register({
@@ -1754,7 +1771,7 @@ export function install(rt) {
       const result = await handle(String(body?.endpoint ?? ''), body?.payload, request.signal)
       return new Response(JSON.stringify(result), { status: 200, headers: { 'content-type': 'application/json' } })
     },
-  }), 'ds-bot: api route')
+  }), 'anbot: api route')
 
 
   ctx.effect(() => {
@@ -1769,5 +1786,5 @@ export function install(rt) {
       stagedBytes = 0
       return Promise.all([rt.btwDispose?.(), rt.sideDispose?.(), recovery])
     }
-  }, 'ds-bot: load state')
+  }, 'anbot: load state')
 }

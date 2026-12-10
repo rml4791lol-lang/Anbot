@@ -23,7 +23,7 @@ export const openTasksOf = room => listOf(room).filter(task => OPEN_STATUSES.inc
 export const pastTasksOf = room => listOf(room).filter(task => !OPEN_STATUSES.includes(task.status))
 const newId = () => `t_${randomBytes(4).toString('hex')}`
 
-// Why DS Bot blocked a task: the member's turn failed, or the user stopped it. The panel
+// Why Anbot blocked a task: the member's turn failed, or the user stopped it. The panel
 // words the same facts in the user's language.
 export const blockedLine = blocked => blocked.cause === 'stopped' ? 'stopped by the user'
   : blocked.cause === 'restarted' ? 'not updated after DeepSeek Harness restarted'

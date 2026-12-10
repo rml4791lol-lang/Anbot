@@ -429,7 +429,7 @@ test('a generated language pack leaves with the namespace owner', async (t) => {
   }
 })
 
-test('unloading DS Bot removes only its own dictionaries', async (t) => {
+test('unloading Anbot removes only its own dictionaries', async (t) => {
   const locale = await realLocale()
   if (!locale) return t.skip('this DSH has no locale runtime to load')
   const removeOwner = locale.register('locale-owner', { en: { label: 'Settings' }, zh: { label: '设置' } })
@@ -438,7 +438,7 @@ test('unloading DS Bot removes only its own dictionaries', async (t) => {
   const text = locale.bind('locale-owner')
   assert.equal(text('label'), '設定')
   off()
-  assert.equal(locale.bind('ds-bot')('Settings'), 'Settings')
+  assert.equal(locale.bind('anbot')('Settings'), 'Settings')
   locale.setLocale('zh')
   assert.equal(text('label'), '设置')
   assert.doesNotThrow(() => locale.register('locale-owner', 'zh-TW', { label: '原生設定' }))

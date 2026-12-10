@@ -32,7 +32,7 @@ const seed = () => ({
 })
 
 async function start() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-status-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-status-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed()))
   const ctx = fakeContext()
   const agents = new Map()
@@ -148,11 +148,11 @@ test('an own chat\'s approval races DSH\'s card and is listed while it waits', a
   assert.deepEqual([approval.botId, approval.roomId, approval.answerable], ['a', undefined, true])
   assert.equal((await host.call('approval-answer', { id: approval.id, choice: 'allow' })).ok, true)
   assert.equal(await outcome, 'allowed-once')
-  // DSH's card answering late is ignored once DS Bot settled the race.
+  // DSH's card answering late is ignored once Anbot settled the race.
   release('rejected')
   assert.equal((await host.call('approval-answer', { id: approval.id, choice: 'allow' })).error.code, 'bot/stale')
   assert.deepEqual((await host.call('state', {})).value.work.approvals, [])
-  // Sessions off the team are not DS Bot's to answer.
+  // Sessions off the team are not Anbot's to answer.
   assert.equal(await host.askApproval('elsewhere'), 'from-dsh')
 })
 
@@ -356,7 +356,7 @@ test('a local CLI member streams live work, keeps the round alive, frees it afte
   assert.equal(result(), undefined)
 
   // A bridged team call is dispatched by DSH and must not start the CLI work grace.
-  host.rt.noteLocalAgentEvent('gb', { type: 'activity', text: '▸ mcp__dsbot__list_bots', team: true })
+  host.rt.noteLocalAgentEvent('gb', { type: 'activity', text: '▸ mcp__anbot__list_bots', team: true })
   t.mock.timers.tick(ROOM_WORK_GRACE_MS + 10)
   await settle(() => true)
   assert.equal(result(), undefined)
@@ -397,15 +397,15 @@ test('a local CLI member streams live work, keeps the round alive, frees it afte
   assert.equal(text(host.agentOf('r1').calls[0]), '[Group post from Writer]\nI checked src/schema.js.')
 })
 
-test('an unmarked DS Bot MCP call from a local CLI is team work and starts no grace', async (t) => {
+test('an unmarked Anbot MCP call from a local CLI is team work and starts no grace', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const host = await start()
   t.after(host.stop)
   const result = await openTurn(t, host)
 
-  // No team marker: the leading tool name still shows this is DS Bot's own MCP server,
+  // No team marker: the leading tool name still shows this is Anbot's own MCP server,
   // which DSH dispatches and counts, so it must not start the CLI work grace.
-  host.rt.noteLocalAgentEvent('gb', { type: 'activity', text: '▸ mcp__dsbot__list_bots' })
+  host.rt.noteLocalAgentEvent('gb', { type: 'activity', text: '▸ mcp__anbot__list_bots' })
   assert.equal(host.rt.liveOf('gb').toolCount ?? 0, 0)
   assert.equal(host.rt.liveOf('gb').localDoing, undefined)
   t.mock.timers.tick(ROOM_WORK_GRACE_MS + 10)
@@ -413,18 +413,18 @@ test('an unmarked DS Bot MCP call from a local CLI is team work and starts no gr
   assert.equal(result(), undefined)
 })
 
-test('a dsbot/ path inside a local CLI command is the CLI\'s own work', async (t) => {
+test('a anbot/ path inside a local CLI command is the CLI\'s own work', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const host = await start()
   t.after(host.stop)
   const result = await openTurn(t, host)
 
-  // A command that only mentions a local `dsbot/` path is the CLI's own work: it
+  // A command that only mentions a local `anbot/` path is the CLI's own work: it
   // counts, shows what the member does, and starts the grace.
-  host.rt.noteLocalAgentEvent('gb', { type: 'activity', text: '▸ ls /home/user/dsbot/work' })
+  host.rt.noteLocalAgentEvent('gb', { type: 'activity', text: '▸ ls /home/user/anbot/work' })
   const state = (await host.call('state', {})).value
   assert.equal(host.rt.liveOf('gb').toolCount, 1)
-  assert.deepEqual([state.activity.b, state.work.bots.b.tool, state.work.bots.b.note], ['searching', 'read', 'ls /home/user/dsbot/work'])
+  assert.deepEqual([state.activity.b, state.work.bots.b.tool, state.work.bots.b.note], ['searching', 'read', 'ls /home/user/anbot/work'])
   t.mock.timers.tick(ROOM_WORK_GRACE_MS + 10)
   await settle(() => result() !== undefined)
   assert.deepEqual(result().replies.map(reply => [reply.kind, reply.name]), [['working', 'Writer']])
@@ -448,9 +448,9 @@ test('recorded Devin ACP team MCP sequence stays team work and starts no grace; 
     update: {
       sessionUpdate: 'tool_call',
       toolCallId: 'mcp_call_tool:0#1',
-      title: 'Calling message_bot from dsbot',
+      title: 'Calling message_bot from anbot',
       rawInput: { to: 'River', message: 'ping' },
-      _meta: { 'cognition.ai/toolName': 'mcp__dsbot__message_bot', 'cognition.ai/eventType': 'mcp_tool_call' },
+      _meta: { 'cognition.ai/toolName': 'mcp__anbot__message_bot', 'cognition.ai/eventType': 'mcp_tool_call' },
     },
   })
   assert.equal(host.rt.liveOf('gb').toolCount ?? 0, 0)
@@ -488,7 +488,7 @@ test('recorded Cursor ACP anonymous MCP placeholder defers counting until provid
   session.acpSessionId = 'acp-1'
   session.push = event => host.rt.noteLocalAgentEvent('gb', event)
 
-  // Recorded Cursor ACP team MCP sequence: placeholder opens empty, then names dsbot.
+  // Recorded Cursor ACP team MCP sequence: placeholder opens empty, then names anbot.
   const teamCallId = 'call-1\nfc_1_0'
   engine.onNotice('session/update', {
     sessionId: 'acp-1',
@@ -498,7 +498,7 @@ test('recorded Cursor ACP anonymous MCP placeholder defers counting until provid
   assert.equal(host.rt.liveOf('gb').localDoing, undefined)
   engine.onNotice('session/update', {
     sessionId: 'acp-1',
-    update: { sessionUpdate: 'tool_call_update', toolCallId: teamCallId, title: 'dsbot: message_bot', rawInput: { providerIdentifier: 'dsbot', toolName: 'message_bot', args: { to: 'River', message: 'ping' } } },
+    update: { sessionUpdate: 'tool_call_update', toolCallId: teamCallId, title: 'anbot: message_bot', rawInput: { providerIdentifier: 'anbot', toolName: 'message_bot', args: { to: 'River', message: 'ping' } } },
   })
   engine.onNotice('session/update', {
     sessionId: 'acp-1',

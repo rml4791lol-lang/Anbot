@@ -5,7 +5,7 @@ import { t } from '../../../client/i18n.js'
 // the window is in front; this decides whether the event is the user's to see.
 
 /** The stored switches: notifications on, and the conversations kept quiet. */
-export const NOTIFY_KEY = 'ds-bot:notify'
+export const NOTIFY_KEY = 'anbot:notify'
 
 /**
  * Whether a session status change deserves a notification.

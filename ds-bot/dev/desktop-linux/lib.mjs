@@ -1,5 +1,5 @@
 // Shared helpers for the Desktop and Web check scripts: playwright-core comes from the
-// deepseek-harness checkout (ds-bot installs no browser tooling of its own).
+// deepseek-harness checkout (anbot installs no browser tooling of its own).
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'

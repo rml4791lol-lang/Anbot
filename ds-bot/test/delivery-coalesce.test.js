@@ -30,7 +30,7 @@ function team() {
   }
 }
 
-async function start(seed, home = mkdtempSync(join(tmpdir(), 'ds-bot-coalesce-'))) {
+async function start(seed, home = mkdtempSync(join(tmpdir(), 'anbot-coalesce-'))) {
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
   const ctx = fakeContext()
   const agents = new Map()
@@ -235,7 +235,7 @@ test('every reply of a folded batch is marked delivered', async (t) => {
 })
 
 test('a folded batch found in the inbox after a restart is not sent again', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-coalesce-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-coalesce-'))
   t.after(() => removeHome(home))
   const first = await start(team(), home)
   first.emit('b', 'turn/start', { turn: 1 })
@@ -248,8 +248,8 @@ test('a folded batch found in the inbox after a restart is not sent again', asyn
   const merged = first.agentOf('b').calls[0][1]
   await first.stop()
 
-  // DSH kept the merged message in the inbox; DS Bot stopped before a turn took it up.
-  // The Agent is still running, as it is when only DS Bot restarted.
+  // DSH kept the merged message in the inbox; Anbot stopped before a turn took it up.
+  // The Agent is still running, as it is when only Anbot restarted.
   const second = await start(team(), home)
   second.agentOf('b').status = 'running'
   second.agentOf('b').inbox.nextTurn.push(merged)

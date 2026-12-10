@@ -123,7 +123,7 @@ function inspectWriteTarget(el, { url, mode, active = false }) {
   return kind ? action(kind, label, submitter) : null
 }
 
-// playwright-core ships with DS Bot and drives the desktop app's own browser; a
+// playwright-core ships with Anbot and drives the desktop app's own browser; a
 // full playwright the user installed also brings its own Chromium build.
 async function loadChromium(playwrightUrl) {
   const loaded = playwrightUrl ? await import(playwrightUrl) : await import('playwright').catch(() => import('playwright-core'))
@@ -373,7 +373,7 @@ export function createSession({ context, browser, page, botId, userDataDir, cook
     pendingDeleteLocator = null
     if (pending && locator) {
       await locator.evaluate((el, nonce) => {
-        if (el.getAttribute('data-dsbot-delete-check') === nonce) el.removeAttribute('data-dsbot-delete-check')
+        if (el.getAttribute('data-anbot-delete-check') === nonce) el.removeAttribute('data-anbot-delete-check')
       }, pending.nonce).catch(error => {
         // Navigation may have replaced the target since the confirmation snapshot.
         return error
@@ -757,11 +757,11 @@ export function createSession({ context, browser, page, botId, userDataDir, cook
       }
       if (action?.kind === 'delete') {
         const pending = pendingDelete
-        const elementNonce = await locator.getAttribute('data-dsbot-delete-check')
+        const elementNonce = await locator.getAttribute('data-anbot-delete-check')
         if (!(confirm && pending?.url === target.url() && pending.label === action.label && elementNonce === pending.nonce)) {
           await clearPendingDelete()
           const nonce = randomUUID()
-          await locator.evaluate((el, value) => el.setAttribute('data-dsbot-delete-check', value), nonce)
+          await locator.evaluate((el, value) => el.setAttribute('data-anbot-delete-check', value), nonce)
           pendingDelete = { url: target.url(), label: action.label, nonce }
           pendingDeleteLocator = locator
           return `This would delete "${action.label}" on ${action.host}. Nothing was deleted yet. Check in this snapshot that it is the right item, then call browser_click again on it with confirm: true.\n\n${await snapshotText()}`

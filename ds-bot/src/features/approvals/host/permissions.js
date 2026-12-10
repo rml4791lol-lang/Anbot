@@ -127,7 +127,7 @@ export function install(rt) {
         if (request.applied === undefined) delete bot.permission
         else bot.permission = request.applied
         const fallback = request.applied ?? presets().catalog().defaultPreset
-        const warnFail = error => rt.warn('ds-bot: permission for %s not restored: %s', bot.name, error)
+        const warnFail = error => rt.warn('anbot: permission for %s not restored: %s', bot.name, error)
         // Read through the staleness check, like applyTo: a newer request that applies to
         // a Session while this rollback waits on it must not be written over afterwards.
         const restoreTo = (sessionId) => setPreset(sessionId, () => (request.seq === mine ? roomOfSession(sessionId)?.permission ?? fallback : undefined))
@@ -143,7 +143,7 @@ export function install(rt) {
       }
       throw error
     }
-    await groups(error => rt.warn('ds-bot: permission for %s in a group not applied: %s', bot.name, error))
+    await groups(error => rt.warn('anbot: permission for %s in a group not applied: %s', bot.name, error))
   }
 
   // A group's preset, or null when each member uses its own.
@@ -170,7 +170,7 @@ export function install(rt) {
       await setPreset(sessionId, () => roomRequests.get(room) === request
         && (room.permission !== undefined || requests.get(botId)?.seq === seq)
         ? room.permission ?? bot.permission ?? service.catalog().defaultPreset : undefined, true)
-        .catch(error => rt.warn('ds-bot: permission for %s in %s not applied: %s', bot.name, room.name, error))
+        .catch(error => rt.warn('anbot: permission for %s in %s not applied: %s', bot.name, room.name, error))
     }
     for (const botId of room.members ?? []) {
       if (roomRequests.get(room) !== request) break
@@ -189,7 +189,7 @@ export function install(rt) {
         await setPreset(task.sessionId, () => roomRequests.get(room) === request
           && (room.permission !== undefined || requests.get(botId)?.seq === seq)
           ? room.permission ?? bot.permission ?? service.catalog().defaultPreset : undefined, restart)
-          .catch(error => rt.warn('ds-bot: permission for task %s of %s in %s not applied: %s', task.id, bot.name, room.name, error))
+          .catch(error => rt.warn('anbot: permission for task %s of %s in %s not applied: %s', task.id, bot.name, room.name, error))
       }
     }
     return true

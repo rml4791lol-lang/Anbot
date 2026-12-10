@@ -9,6 +9,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const REPO = 'rml4791lol-lang/Anbot'
+// The catalogue of package kinds a release can offer. A release lists the ones it built: a
+// platform that has no package this time (Windows is switched off for v0.0.7) has no file here,
+// so it gets no download row and no checksum line. Keep the order: it is the table's order.
 export const PACKAGES = [
   { file: 'win-x64.exe', system: '**Windows 10/11 (64-bit / 64 位)**', note: 'Double-click to install / 双击安装' },
   { file: 'mac-arm64.zip', system: 'macOS, Apple chip / Apple 芯片' },
@@ -16,6 +19,9 @@ export const PACKAGES = [
   { file: 'android.apk', system: 'Android (phone app / 手机 App)' },
 ]
 export const SUMS = 'SHA256SUMS.txt'
+// The extensions a package file can have. A file of this release with another extension (the
+// plugin's .tgz, a .blockmap, a .sig) is not a download, so it does not count as undescribed.
+const PACKAGE_EXT = /\.(?:exe|zip|apk)$/u
 const START = '<!-- downloads -->'
 const END = '<!-- /downloads -->'
 
@@ -29,10 +35,21 @@ export function releaseRepository(value = process.env.GITHUB_REPOSITORY) {
 export const packageName = (version, entry) => `Anbot-${version}-${entry.file}`
 export const copyName = entry => `Anbot-${entry.file}`
 
-/** @returns {string[]} the packages of `version` that are not among `names` */
-export function missingPackages(version, names) {
+/** @returns the catalogue entries of `version` that `names` holds, in table order */
+export function builtPackages(version, names) {
   const have = new Set(names)
-  return PACKAGES.map(entry => packageName(version, entry)).filter(name => !have.has(name))
+  return PACKAGES.filter(entry => have.has(packageName(version, entry)))
+}
+
+/**
+ * @returns {string[]} this release's package files that no catalogue entry describes, so they
+ * would silently miss the download table and the checksums.
+ */
+export function undescribedPackages(version, names) {
+  const known = new Set(PACKAGES.map(entry => packageName(version, entry)))
+  return names
+    .filter(name => name.startsWith(`Anbot-${version}-`) && PACKAGE_EXT.test(name) && !known.has(name))
+    .sort()
 }
 
 export function formatSize(bytes) {
@@ -53,7 +70,7 @@ export function downloadBlock({ version, sizes, mirror }) {
     const github = releaseUrl({ version, name })
     return mirror ? `${name}: [Mirror / 国内镜像](${mirrorUrl(mirror, name)}) · [GitHub](${github})` : `[${name}](${github})`
   }
-  const rows = PACKAGES.map((entry) => {
+  const rows = builtPackages(version, Object.keys(sizes)).map((entry) => {
     const name = packageName(version, entry)
     const system = entry.note === undefined ? entry.system : `${entry.system}<br>${entry.note}`
     return `| ${system} | ${links(name)} | ${formatSize(sizes[name])} |`
@@ -78,7 +95,7 @@ export function downloadBlock({ version, sizes, mirror }) {
 
 /** `hashes`: SHA-256 hex by package name. Each package is listed under both of its names. */
 export function checksums(version, hashes) {
-  const lines = PACKAGES.flatMap((entry) => {
+  const lines = builtPackages(version, Object.keys(hashes)).flatMap((entry) => {
     const hash = hashes[packageName(version, entry)]
     return [`${hash}  ${packageName(version, entry)}`, `${hash}  ${copyName(entry)}`]
   })
@@ -113,15 +130,23 @@ async function main([version, from, to, notesFile]) {
     process.exit(2)
   }
   releaseRepository()
-  const missing = missingPackages(version, readdirSync(from))
-  if (missing.length > 0) {
-    console.error(`release-notes: ${from} has no ${missing.join(', ')}`)
+  const files = readdirSync(from)
+  const built = builtPackages(version, files)
+  if (built.length === 0) {
+    console.error(`release-notes: ${from} has no package of ${version}; expected any of ${PACKAGES.map(entry => packageName(version, entry)).join(', ')}`)
+    process.exit(1)
+  }
+  // A package this release built but the catalogue does not name would get no download row and no
+  // checksum line, so stop instead of publishing a release that hides it.
+  const undescribed = undescribedPackages(version, files)
+  if (undescribed.length > 0) {
+    console.error(`release-notes: ${from} holds ${undescribed.join(', ')}, which no download row describes; add it to PACKAGES in this script`)
     process.exit(1)
   }
   mkdirSync(to, { recursive: true })
   const sizes = {}
   const hashes = {}
-  for (const entry of PACKAGES) {
+  for (const entry of built) {
     const name = packageName(version, entry)
     sizes[name] = statSync(join(from, name)).size
     hashes[name] = await sha256(join(from, name))
@@ -133,7 +158,7 @@ async function main([version, from, to, notesFile]) {
   // ANBOT_UPDATE_KEY_FILE holds the private key. A release sets ANBOT_REQUIRE_UPDATE_SIGNATURE
   // so a missing key fails the run; a local run without a key skips the signature.
   if (process.env.ANBOT_UPDATE_KEY || process.env.ANBOT_UPDATE_KEY_FILE || process.env.ANBOT_REQUIRE_UPDATE_SIGNATURE) {
-    for (const entry of PACKAGES.filter(candidate => candidate.file.startsWith('mac-'))) {
+    for (const entry of built.filter(candidate => candidate.file.startsWith('mac-'))) {
       const name = packageName(version, entry)
       const zip = join(from, name)
       try {

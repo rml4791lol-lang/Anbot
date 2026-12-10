@@ -1,6 +1,6 @@
 # Install and first run
 
-DS Bot is a persistent Bot team built on DeepSeek Harness (DSH). The desktop app includes a pinned DSH. The plugin uses the DSH installation where it is enabled. Teams, chats and memory are stored on the computer hosting DS Bot.
+Anbot is a persistent Bot team built on DeepSeek Harness (DSH). The desktop app includes a pinned DSH. The plugin uses the DSH installation where it is enabled. Teams, chats and memory are stored on the computer hosting Anbot.
 
 ## User steps
 
@@ -9,7 +9,7 @@ DS Bot is a persistent Bot team built on DeepSeek Harness (DSH). The desktop app
 3. Talk to **Chief**, the initial Main Bot. Describe one concrete job. Ask it to create a specialist only if that role needs an ongoing identity.
 4. Open **Settings → Bots**, select a Bot, and review **Instructions**, **Model** and **Working folder**.
 
-For the plugin, install DSH and configure at least one model first. In DSH Desktop use **Plugins → Add plugin**, enter ds-bot, then **Install** and **Enable now**. For DSH Web the README specifies Node.js 22.19 or later and pnpm. Use the README's commands for the supported DSH version rather than guessing a newer version.
+For the plugin, install DSH and configure at least one model first. In DSH Desktop use **Plugins → Add plugin**, enter anbot, then **Install** and **Enable now**. For DSH Web the README specifies Node.js 22.19 or later and pnpm. Use the README's commands for the supported DSH version rather than guessing a newer version.
 
 ## Bot help and authority
 

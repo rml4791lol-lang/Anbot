@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { setTimeout } from 'node:timers/promises'
 
-const image = process.argv[2] ?? 'ds-bot:local'
-const name = `ds-bot-test-${randomUUID()}`
+const image = process.argv[2] ?? 'anbot:local'
+const name = `anbot-test-${randomUUID()}`
 const data = `${name}-data`
 const workspace = `${name}-workspace`
 const containers = new Set()
@@ -54,7 +54,7 @@ function checkPluginArchive(uid = 1000, gid = 1000) {
       const archive = profile.dependencies['ds-bot']
       assert.ok(archive.startsWith('file:/'), 'the profile must use a local plugin archive')
       accessSync(fileURLToPath(archive), constants.R_OK)
-      const dir = mkdtempSync('/tmp/ds-bot-pack-')
+      const dir = mkdtempSync('/tmp/anbot-pack-')
       try {
         const result = spawnSync('npm', ['pack', archive, '--offline', '--ignore-scripts', '--pack-destination', dir], {
           encoding: 'utf8', env: { ...process.env, npm_config_cache: dir + '/cache' },
@@ -175,7 +175,7 @@ JS
     assert.ok(response.ok, 'the Bot API must answer')
     const result = await response.json()
     assert.ok(result.ok, result.error?.message)
-    assert.ok(Array.isArray(result.value.bots), 'the DS Bot plugin must load')
+    assert.ok(Array.isArray(result.value.bots), 'the Anbot plugin must load')
   `, loginUrl])
   const processOwner = docker(['exec', server, 'stat', '-c', '%u:%g', '/proc/1']).stdout.trim()
   assert.equal(processOwner, '1234:1235', 'web process must run under the new identity')
@@ -186,7 +186,7 @@ JS
     test "$(cat /data/restored/private.txt)" = restored
     test -w /data/profiles/web/package.json
   `])
-  console.log('PASS: web startup, DS Bot API and private data access under the new identity')
+  console.log('PASS: web startup, Anbot API and private data access under the new identity')
 } finally {
   for (const container of containers) {
     docker(['rm', '--force', container], { allowFailure: true })

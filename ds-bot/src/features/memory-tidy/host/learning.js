@@ -460,12 +460,12 @@ export function install(rt) {
     } catch (error) {
       if (error?.code !== 'ENOENT') {
         stuck = error?.message ?? String(error)
-        rt.warn('ds-bot: unreadable learning state %s: %s', path, stuck)
+        rt.warn('anbot: unreadable learning state %s: %s', path, stuck)
         if (rt.readOnly() === undefined && existsSync(path)) {
           const backup = `${path}.broken-${Date.now()}`
           try {
             copyFileSync(path, backup)
-            rt.warn('ds-bot: backed up unreadable learning state to %s', backup)
+            rt.warn('anbot: backed up unreadable learning state to %s', backup)
           } catch { /* best-effort backup */ }
         }
       }
@@ -519,7 +519,7 @@ export function install(rt) {
     if (stuck !== undefined) {
       if (!warnedStuck) {
         warnedStuck = true
-        rt.warn('ds-bot: refusing to overwrite unreadable learning state %s (%s)', path, stuck)
+        rt.warn('anbot: refusing to overwrite unreadable learning state %s (%s)', path, stuck)
       }
       return writing
     }
@@ -529,7 +529,7 @@ export function install(rt) {
       const temp = `${path}.${process.pid}.${randomUUID()}.tmp`
       await writeFile(temp, text, 'utf8')
       await replaceFile(temp, path)
-    }).catch(error => rt.warn('ds-bot: saving the learning state failed: %s', error?.message ?? error))
+    }).catch(error => rt.warn('anbot: saving the learning state failed: %s', error?.message ?? error))
     return writing
   }
 
@@ -598,12 +598,12 @@ export function install(rt) {
     const answer = agentsAnswer(reply, current)
     if (answer === undefined || answer === null || typeof answer !== 'object') throw new Error('the answer is not a JSON object')
     if (Array.isArray(answer.edits) && answer.edits.some(edit => [edit?.text, edit?.why].some(value => typeof value === 'string' && rt.redactSecrets(value) !== value))) {
-      rt.warn('ds-bot: the AGENTS.md review of %s proposed content containing a saved secret', bot.name)
+      rt.warn('anbot: the AGENTS.md review of %s proposed content containing a saved secret', bot.name)
       return undefined
     }
     const problem = agentsProblem(answer, current)
     if (problem !== undefined) {
-      if (answer?.action !== 'none') rt.warn('ds-bot: the AGENTS.md review of %s proposed nothing usable: %s', bot.name, problem)
+      if (answer?.action !== 'none') rt.warn('anbot: the AGENTS.md review of %s proposed nothing usable: %s', bot.name, problem)
       return undefined
     }
     if (answer.action === 'none') return undefined
@@ -630,7 +630,7 @@ export function install(rt) {
       const current = await agentsFile(folder)
       return { folder, path: join(folder, 'AGENTS.md'), current, exists: current !== undefined }
     } catch (error) {
-      rt.warn('ds-bot: the task improvement folder lookup for %s failed: %s', bot.name, error?.message ?? error)
+      rt.warn('anbot: the task improvement folder lookup for %s failed: %s', bot.name, error?.message ?? error)
       return undefined
     }
   }
@@ -650,12 +650,12 @@ export function install(rt) {
       ...(Array.isArray(answer.edits) ? answer.edits.flatMap(edit => [edit?.text, edit?.why]) : []),
     ]
     if (textValues.some(value => typeof value === 'string' && rt.redactSecrets(value) !== value)) {
-      rt.warn('ds-bot: the task improvement review of %s proposed content containing a saved secret', bot.name)
+      rt.warn('anbot: the task improvement review of %s proposed content containing a saved secret', bot.name)
       return undefined
     }
     const problem = improvementProblem(answer, { detail, bot, agents })
     if (problem !== undefined) {
-      rt.warn('ds-bot: the task improvement review of %s proposed nothing usable: %s', bot.name, problem)
+      rt.warn('anbot: the task improvement review of %s proposed nothing usable: %s', bot.name, problem)
       return undefined
     }
     if (answer.action === 'none') return undefined
@@ -788,7 +788,7 @@ export function install(rt) {
                 if (!await exists(join(folder, '.git')) && !await exists(join(folder, 'AGENTS.md'))) continue
                 queueAgentsWork(folder, bot, entry.work ?? [])
               } catch (error) {
-                rt.warn('ds-bot: the AGENTS.md folder lookup for %s failed: %s', entry.sessionId, error?.message ?? error)
+                rt.warn('anbot: the AGENTS.md folder lookup for %s failed: %s', entry.sessionId, error?.message ?? error)
               }
             }
           }
@@ -799,7 +799,7 @@ export function install(rt) {
           else store.pending[botId] = remaining
         } catch (error) {
           failed += 1
-          rt.warn('ds-bot: the learning review of %s failed: %s', bot.name, error?.message ?? error)
+          rt.warn('anbot: the learning review of %s failed: %s', bot.name, error?.message ?? error)
           continue
         }
       }
@@ -855,7 +855,7 @@ export function install(rt) {
             }
           } catch (error) {
             failed += 1
-            rt.warn('ds-bot: the AGENTS.md review of %s failed: %s', folder, error?.message ?? error)
+            rt.warn('anbot: the AGENTS.md review of %s failed: %s', folder, error?.message ?? error)
           }
         }
       }
@@ -885,7 +885,7 @@ export function install(rt) {
   }
   ctx.effect(() => {
     const timer = setInterval(() => {
-      if (due()) void run().catch(error => rt.warn('ds-bot: learning pass failed: %s', error?.message ?? error))
+      if (due()) void run().catch(error => rt.warn('anbot: learning pass failed: %s', error?.message ?? error))
     }, settings.tickMs)
     timer.unref?.()
     return () => {
@@ -896,7 +896,7 @@ export function install(rt) {
       // A new host may take over after disposal; finish only writes already queued.
       return writing
     }
-  }, 'ds-bot: learning')
+  }, 'anbot: learning')
   ctx.on?.('agent/disposed', ({ agent }) => {
     const id = agent?.id
     if (id === undefined) return
@@ -1214,7 +1214,7 @@ export function install(rt) {
         if (turns.length >= settings.skillEvidenceMax * 4) break
       }
     } catch (error) {
-      rt.warn('ds-bot: reading evidence for a requested Skill failed: %s', error?.message ?? error)
+      rt.warn('anbot: reading evidence for a requested Skill failed: %s', error?.message ?? error)
       return []
     }
     const selected = []
@@ -1379,17 +1379,17 @@ export function install(rt) {
     }), { sessionId: rt.chatOf(botId), kind: 'memory' })
     const draft = parseJson(reply)
     if (draft === undefined) {
-      rt.warn('ds-bot: the requested Skill draft for %s was not valid JSON', bot.name)
+      rt.warn('anbot: the requested Skill draft for %s was not valid JSON', bot.name)
       return null
     }
     if (draft.action === 'none') return null
     if (draft.action !== undefined && draft.action !== action) {
-      rt.warn('ds-bot: the requested Skill draft for %s returned the wrong action', bot.name)
+      rt.warn('anbot: the requested Skill draft for %s returned the wrong action', bot.name)
       return null
     }
     if ([draft.description, draft.content, draft.why].some(value => typeof value === 'string' && rt.redactSecrets(value) !== value)
       || (draft.evidence !== undefined && rt.redactSecrets(JSON.stringify(draft.evidence)) !== JSON.stringify(draft.evidence))) {
-      rt.warn('ds-bot: the requested Skill draft for %s contained a saved secret', bot.name)
+      rt.warn('anbot: the requested Skill draft for %s contained a saved secret', bot.name)
       return null
     }
     const item = {
@@ -1406,7 +1406,7 @@ export function install(rt) {
       throw new Error('The Skill changed while the draft was prepared.')
     }
     if (action === 'create' && Object.entries(skillsOf()).some(([otherName, skill]) => otherName !== name && sameSkill(skill, item))) {
-      rt.warn('ds-bot: the requested Skill draft for %s duplicates an existing Skill', bot.name)
+      rt.warn('anbot: the requested Skill draft for %s duplicates an existing Skill', bot.name)
       return null
     }
     const problem = skillProblem(item, {
@@ -1417,7 +1417,7 @@ export function install(rt) {
       evidenceSources: evidenceCandidates.map(candidate => candidate.id),
     })
     if (problem) {
-      rt.warn('ds-bot: the requested Skill draft for %s was unusable: %s', bot.name, problem)
+      rt.warn('anbot: the requested Skill draft for %s was unusable: %s', bot.name, problem)
       return null
     }
     const store = data()

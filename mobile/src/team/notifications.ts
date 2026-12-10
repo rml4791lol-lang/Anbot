@@ -178,11 +178,14 @@ export function formatNoticeNotification(
   }
 }
 
+// A link made by a build before the rename still opens the chat it names.
+const OPEN_CHAT_SCHEMES = ['anbot:', 'dsbot:'] // dsbot: legacy
+
 export function parseOpenChatUrl(url: string | null | undefined): OpenChatLink | null {
-  if (typeof url !== 'string' || !url.startsWith('dsbot://open')) return null
+  if (typeof url !== 'string' || !OPEN_CHAT_SCHEMES.some(scheme => url.startsWith(`${scheme}//open`))) return null
   try {
     const parsed = new URL(url)
-    if (parsed.protocol !== 'dsbot:' || parsed.host !== 'open') return null
+    if (!OPEN_CHAT_SCHEMES.includes(parsed.protocol) || parsed.host !== 'open') return null
     const kind = parsed.searchParams.get('kind')
     const id = parsed.searchParams.get('id') ?? undefined
     const hostId = parsed.searchParams.get('host') ?? undefined

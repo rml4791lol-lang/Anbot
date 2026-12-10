@@ -20,15 +20,15 @@ import io.github.fei2411.dsbot.R
 import java.util.Locale
 import java.util.UUID
 
-object DsBotNotifyHelper {
-  const val CHANNEL_NEEDS_YOU = "dsbot_needs_you"
-  const val CHANNEL_REPLIES = "dsbot_replies"
-  const val CHANNEL_BACKGROUND = "dsbot_background"
+object AnbotNotifyHelper {
+  const val CHANNEL_NEEDS_YOU = "anbot_needs_you"
+  const val CHANNEL_REPLIES = "anbot_replies"
+  const val CHANNEL_BACKGROUND = "anbot_background"
   const val BG_NOTIFICATION_ID = 4100
   const val SYNC_JOB_ID = 4201
   private const val PUSH_JOB_ID_START = 4300
   private const val PUSH_JOB_SLOTS = 32
-  private const val PREFS_NAME = "dsbot_native_notifications"
+  private const val PREFS_NAME = "anbot_native_notifications"
 
   const val KEY_BG_MODE = "bg_mode" // "off" | "periodic" | "instant"
   const val KEY_BG_TITLE = "bg_title"
@@ -46,7 +46,7 @@ object DsBotNotifyHelper {
   fun prefs(context: Context): SharedPreferences =
     context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-  fun smallIconRes(): Int = R.drawable.ic_dsbot_notification
+  fun smallIconRes(): Int = R.drawable.ic_anbot_notification
 
   fun ensureChannels(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -129,7 +129,7 @@ object DsBotNotifyHelper {
 
     val channelId = if (channel == "needs_you") CHANNEL_NEEDS_YOU else CHANNEL_REPLIES
     val uriBuilder = Uri.Builder()
-      .scheme("dsbot")
+      .scheme("anbot")
       .authority("open")
       .appendQueryParameter("kind", targetKind)
     if (targetId.isNotEmpty()) uriBuilder.appendQueryParameter("id", targetId)
@@ -193,7 +193,7 @@ object DsBotNotifyHelper {
       return false
     }
     val extras = PersistableBundle().apply { putString("kind", "sync") }
-    val info = JobInfo.Builder(SYNC_JOB_ID, ComponentName(context, DsBotSyncJobService::class.java))
+    val info = JobInfo.Builder(SYNC_JOB_ID, ComponentName(context, AnbotSyncJobService::class.java))
       .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
       .setPeriodic(15L * 60L * 1000L)
       .setPersisted(true)
@@ -221,7 +221,7 @@ object DsBotNotifyHelper {
       putString("kind", "push")
       putString("rawPayload", rawPayload)
     }
-    val builder = JobInfo.Builder(jobId, ComponentName(context, DsBotSyncJobService::class.java))
+    val builder = JobInfo.Builder(jobId, ComponentName(context, AnbotSyncJobService::class.java))
       .setExtras(extras)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       builder.setExpedited(true)

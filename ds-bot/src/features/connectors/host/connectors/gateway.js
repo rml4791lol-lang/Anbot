@@ -124,7 +124,7 @@ export function createGateway({ credential, readOnly, onUnauthorized, log = () =
     upstream.statusCode = response.statusCode
     upstream.headers = response.headers
     // GET 405 is the normal answer from servers without a standalone stream.
-    if (upstream.statusCode >= 400 && !(method === 'GET' && upstream.statusCode === 405)) log('ds-bot: connector %s upstream %s HTTP %s (session: %s)', id, method, upstream.statusCode, headers['mcp-session-id'] !== undefined)
+    if (upstream.statusCode >= 400 && !(method === 'GET' && upstream.statusCode === 405)) log('anbot: connector %s upstream %s HTTP %s (session: %s)', id, method, upstream.statusCode, headers['mcp-session-id'] !== undefined)
     return upstream
   }
 
@@ -233,7 +233,7 @@ export function createGateway({ credential, readOnly, onUnauthorized, log = () =
       if (upstream.errored) throw upstream.errored
     } catch (error) {
       upstream?.destroy?.()
-      if (!abort.signal.aborted) log('ds-bot: connector gateway %s: %s', id, error?.message ?? error)
+      if (!abort.signal.aborted) log('anbot: connector gateway %s: %s', id, error?.message ?? error)
       if (!res.headersSent) {
         res.writeHead(502, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ error: 'connector upstream failed' }))
@@ -256,7 +256,7 @@ export function createGateway({ credential, readOnly, onUnauthorized, log = () =
       upstream.on('error', () => {
         res.off('close', close)
         abort.signal.removeEventListener('abort', close)
-        if (!abort.signal.aborted) log('ds-bot: connector %s upstream %s stream failed', id, req.method)
+        if (!abort.signal.aborted) log('anbot: connector %s upstream %s stream failed', id, req.method)
         res.destroy()
       })
       res.writeHead(upstream.statusCode ?? 502, heads)
@@ -292,12 +292,12 @@ export function createGateway({ credential, readOnly, onUnauthorized, log = () =
           return
         }
         handle(found[1], req, res).catch((error) => {
-          if (error?.name !== 'AbortError') log('ds-bot: connector gateway: %s', error?.message ?? error)
+          if (error?.name !== 'AbortError') log('anbot: connector gateway: %s', error?.message ?? error)
           if (res.headersSent) res.destroy()
           else { res.writeHead(502); res.end() }
         })
       })
-      server.on('error', error => log('ds-bot: connector gateway server failed: %s', error?.code ?? 'error'))
+      server.on('error', error => log('anbot: connector gateway server failed: %s', error?.code ?? 'error'))
       await new Promise((resolve, reject) => {
         server.once('error', reject)
         server.listen(0, '127.0.0.1', resolve)

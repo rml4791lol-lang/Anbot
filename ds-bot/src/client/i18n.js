@@ -8,7 +8,7 @@ import { DSH_ES, HOST_ERRORS_ES, ES } from './locales/es.js'
 import { DSH_FR, HOST_ERRORS_FR, FR } from './locales/fr.js'
 import { DSH_DE, HOST_ERRORS_DE, DE } from './locales/de.js'
 
-export const NAMESPACE = 'ds-bot'
+export const NAMESPACE = 'anbot'
 
 const ZH = {
   Interrupted: '已中断',
@@ -2011,9 +2011,9 @@ const ZH = {
   'Secrets are locked': '密钥已锁定',
   'Passphrase': '口令',
   'Unlock': '解锁',
-  'The passphrase file named by DS_BOT_SECRETS_PASSPHRASE_FILE could not be read.': 'DS_BOT_SECRETS_PASSPHRASE_FILE 指向的口令文件读不到。',
+  'The passphrase file named by ANBOT_SECRETS_PASSPHRASE_FILE could not be read.': 'ANBOT_SECRETS_PASSPHRASE_FILE 指向的口令文件读不到。',
   'The passphrase in the environment or the passphrase file did not unlock the secrets.': '环境变量或口令文件里的口令解不开密钥。',
-  'No passphrase was found at startup. Enter it here, or set DS_BOT_SECRETS_PASSPHRASE_FILE for unattended starts.': '启动时没有找到口令。在这里输入，或为无人值守启动设置 DS_BOT_SECRETS_PASSPHRASE_FILE。',
+  'No passphrase was found at startup. Enter it here, or set ANBOT_SECRETS_PASSPHRASE_FILE for unattended starts.': '启动时没有找到口令。在这里输入，或为无人值守启动设置 ANBOT_SECRETS_PASSPHRASE_FILE。',
   'No keys yet. When a Bot needs one, it shows a card in its chat.': '还没有密钥。Bot 需要时，会在对话里弹出一张卡片。',
   'Add a key': '添加密钥',
 
@@ -2777,6 +2777,7 @@ const ZH = {
   '{grade} is not open yet': '{grade} 级还没开放',
   'To {grade}: {need}': '到 {grade} 级还差：{need}',
   '{dim}: {count} more samples': '{dim}少 {count} 个样本',
+  '{count} more days': '再要 {count} 天',
   '{dim}: bound {lower} below {line}': '{dim}下界 {lower}，低于档线 {line}',
   'Grade {grade}, no samples yet': '{grade} 级，还没有样本',
   'Grade {grade}': '{grade} 级',

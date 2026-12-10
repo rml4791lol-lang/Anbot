@@ -60,7 +60,7 @@ const seed = () => ({
 })
 
 async function start(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-tasks-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-tasks-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed()))
   const ctx = fakeContext()
   const prompts = []
@@ -291,7 +291,7 @@ test('the user stopping a member blocks its open tasks; a block the Bot set itse
   assert.equal(task('Write the draft').status, 'active')
   assert.equal(task('Write the draft').blocked, undefined)
 
-  // A completed turn lifts only what DS Bot blocked.
+  // A completed turn lifts only what Anbot blocked.
   host.emit('gb', 'turn/end', { turn: 1, reason: { kind: 'completed' } })
   await new Promise(resolve => setTimeout(resolve, 20))
   assert.equal(task('Wait for the data').status, 'blocked')
@@ -314,7 +314,7 @@ test('a turn picked up after a restart that leaves a task untouched blocks it; o
   assert.equal(task('Check the facts').status, 'active')
   assert.match(await host.tool({ action: 'show' }, 'ga'), /blocked by Anbot: not updated after DeepSeek Harness restarted/)
 
-  // Finishing a task DS Bot blocked leaves no block behind.
+  // Finishing a task Anbot blocked leaves no block behind.
   await host.tool({ action: 'complete', id: task('Write the draft').id, result: 'Draft delivered' }, 'gb')
   assert.equal(task('Write the draft').status, 'done')
   assert.equal(task('Write the draft').blocked, undefined)

@@ -51,7 +51,7 @@ test('the ten professional recommendations are editable and use only bundled Ski
 })
 
 function start({ presets, registry, saved = TEAM, failSession = false, home: givenHome, restoreDshHome = process.env.DSH_HOME } = {}) {
-  const home = givenHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-agent-preset-'))
+  const home = givenHome ?? mkdtempSync(join(tmpdir(), 'anbot-agent-preset-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(saved))
   const previousDshHome = restoreDshHome
   process.env.DSH_HOME = home
@@ -182,7 +182,7 @@ test('an owned preset is recreated on restart without persisting its plugin conf
     }
   }
   const first = registry()
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-agent-preset-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-agent-preset-'))
   // Every runtime restores the same value, whatever order the after hooks run in.
   const originalDshHome = process.env.DSH_HOME
   t.after(() => removeHome(home))

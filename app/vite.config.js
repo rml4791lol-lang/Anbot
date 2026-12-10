@@ -7,7 +7,7 @@ const primitives = fileURLToPath(new URL('./ui/src/primitives.js', import.meta.u
 // not load DSH's interface, so its own module stands in for that one. A view reaches that module
 // by a relative path whose depth follows its feature folder, so match the module, not the path.
 const ownPrimitives = {
-  name: 'ds-bot-primitives',
+  name: 'anbot-primitives',
   enforce: 'pre',
   resolveId(source, importer) {
     const from = importer?.replaceAll('\\', '/')

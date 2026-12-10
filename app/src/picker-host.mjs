@@ -4,8 +4,8 @@
 import { chosen, list, makeFolder, roots, saveTarget, startIn, typed } from './folder-picker.mjs'
 
 export const PICKER_IPC = {
-  open: 'ds-bot:app-picker', shown: 'ds-bot:app-picker-shown', cancel: 'ds-bot:app-picker-cancel',
-  roots: 'ds-bot:app-picker-roots', list: 'ds-bot:app-picker-list', folder: 'ds-bot:app-picker-folder', choose: 'ds-bot:app-picker-choose',
+  open: 'anbot:app-picker', shown: 'anbot:app-picker-shown', cancel: 'anbot:app-picker-cancel',
+  roots: 'anbot:app-picker-roots', list: 'anbot:app-picker-list', folder: 'anbot:app-picker-folder', choose: 'anbot:app-picker-choose',
 }
 
 // A page that has not drawn the picker by then cannot (not loaded, gone, or hung).

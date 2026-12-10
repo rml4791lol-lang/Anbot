@@ -48,10 +48,10 @@ test('every file the page loads is relative and inside src/start', () => {
   for (const [, url] of uncommented(read('start.css')).matchAll(/url\(\s*['"]?([^'")#][^'")]*)/gu)) inside('start.css', url)
 })
 
-test('the page binds window.dsBotStart through onState and act only', () => {
+test('the page binds window.anbotStart through onState and act only', () => {
   const used = new Set([...code['start.js'].matchAll(/\bbridge\??\.(\w+)/gu)].map(match => match[1]))
   assert.deepEqual([...used].sort(), ['act', 'onState'])
-  assert.match(code['start.js'], /const bridge = window\.dsBotStart\b/u)
+  assert.match(code['start.js'], /const bridge = window\.anbotStart\b/u)
 })
 
 // The acts the main process must accept from the start window (its allowlist).

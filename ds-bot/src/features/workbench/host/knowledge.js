@@ -26,7 +26,7 @@ const FRONT = /^---\n([\s\S]*?)\n---\n?/
 const markdown = folder => (existsSync(folder) ? readdirSync(folder).filter(name => name.endsWith('.md')).sort() : [])
 const NOTHING = { added: [], updated: [], removed: [], restored: [] }
 
-// "ds-bot-manual" reads as "DS Bot manual".
+// "anbot-manual" reads as "Anbot manual".
 const titleOfName = (name) => {
   const words = name.replace(/ds-bot/g, 'Anbot').split(/[-_\s]+/).filter(Boolean)
   return words.map((word, at) => (at > 0 || word === 'Anbot' ? word : word.charAt(0).toUpperCase() + word.slice(1))).join(' ')
@@ -192,7 +192,7 @@ export function install(rt) {
   const seed = () => {
     const task = rt.readOnly?.() !== undefined ? Promise.resolve(NOTHING) : syncKnowledge(rt.dataSource, bundledNotes())
     done = task.catch((error) => {
-      rt.warn?.('ds-bot: the knowledge base could not be registered: %s', error?.message ?? error)
+      rt.warn?.('anbot: the knowledge base could not be registered: %s', error?.message ?? error)
       done = undefined
     })
     return task

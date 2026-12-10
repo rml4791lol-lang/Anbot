@@ -83,7 +83,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 async function seedDemoComputers(): Promise<void> {
   const existing = await listComputers()
   if (existing.computers.length > 0) return
-  await SecureStore.setItemAsync('dsbot.computers', JSON.stringify({
+  await SecureStore.setItemAsync('anbot.computers', JSON.stringify({
     activeId: 'demo',
     computers: [
       { server: 'demo', hostDeviceId: 'demo', hostKey: 'demo-key-alpha', name: 'Demo team', addedAt: Date.now() - 86400000 },

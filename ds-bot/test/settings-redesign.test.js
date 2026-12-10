@@ -919,7 +919,7 @@ test('PhonePage offers one-click Turn on & pair and collapses custom relay serve
       status: 'online',
       server: 'wss://relay.example/v1/link',
       phones: [{ id: 'p1', name: 'Pixel', connected: true, pairedAt: Date.now() }],
-      pairing: { uri: 'dsbot://pair?t=1', browserUri: '#pair=1', expiresAt: Date.now() + 60_000 },
+      pairing: { uri: 'anbot://pair?t=1', browserUri: '#pair=1', expiresAt: Date.now() + 60_000 },
     }
     const pairTree = draw()
     assert.match(textOf(pairTree), /Phone online/)

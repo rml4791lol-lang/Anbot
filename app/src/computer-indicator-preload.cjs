@@ -4,5 +4,5 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('computerIndicator', {
-  act: (kind, botId) => ipcRenderer.send('ds-bot:computer-indicator:act', kind, botId),
+  act: (kind, botId) => ipcRenderer.send('anbot:computer-indicator:act', kind, botId),
 })

@@ -44,7 +44,7 @@ runInNewContext(outputFiles[0].text, {
 const { ContextMenu, TeamSidebar } = mod.exports
 
 function start(saved) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-sections-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-sections-'))
   if (saved !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(saved))
   const ctx = fakeContext()
   let sessions = 0

@@ -1,5 +1,5 @@
 // IM: talk to Bots from chat apps. A connection is one IM bot account bound to a Bot;
-// direct chats reach that Bot, platform group chats can be bound to a DS Bot group.
+// direct chats reach that Bot, platform group chats can be bound to a Anbot group.
 // The platform adapters (im/platforms/) own the wire; this module owns pairing,
 // routing, cards and the send queues. Only the dsh holding the team lock connects.
 import { randomBytes, randomUUID } from 'node:crypto'
@@ -362,7 +362,7 @@ export function install(rt) {
     if (held === undefined || held.timer !== undefined) return
     held.timer = setTimeout(() => {
       held.timer = undefined
-      void writeRuntime(id).catch(error => rt.warn('ds-bot: im runtime %s not saved: %s', id, error))
+      void writeRuntime(id).catch(error => rt.warn('anbot: im runtime %s not saved: %s', id, error))
     }, RUNTIME_SAVE_MS)
     held.timer.unref?.()
   }
@@ -809,7 +809,7 @@ export function install(rt) {
   const warnWithheldOrigin = (sessionId) => {
     if (withheldOrigins.get(sessionId) !== false) return
     setWithheldOrigin(sessionId, true)
-    rt.warn('ds-bot: IM reply withheld: turn origin was dropped or mixed')
+    rt.warn('anbot: IM reply withheld: turn origin was dropped or mixed')
   }
   const clearImOrigin = (sessionId) => {
     resetOrigin(sessionId)
@@ -1033,7 +1033,7 @@ export function install(rt) {
           // carries the delivered parts on the error. Remember them so quoting a
           // delivered message still works, without treating the send as successful.
           if (remembersSent && Array.isArray(error?.parts) && error.parts.length > 0) {
-            await rememberSent(conn.id, chatKey, job.text, { parts: error.parts }).catch(e => rt.warn('ds-bot: im partial sent message not remembered: %s', e))
+            await rememberSent(conn.id, chatKey, job.text, { parts: error.parts }).catch(e => rt.warn('anbot: im partial sent message not remembered: %s', e))
           }
           const settled = queue.stoppedSend
           queue.stoppedSend = undefined
@@ -1076,13 +1076,13 @@ export function install(rt) {
             // message and card instead of dropping it or creating a second card.
             queue.jobs.shift()
             retainFailed(conn.id, chatKey, job, `Send failed after ${job.attempts} attempts: ${failMessage(error)}`)
-            rt.warn('ds-bot: im send to %s failed after %d attempts: %s', chatKey, job.attempts, failMessage(error))
+            rt.warn('anbot: im send to %s failed after %d attempts: %s', chatKey, job.attempts, failMessage(error))
             continue
           }
           queue.jobs.shift()
           if (how === 'permanent') {
             retainFailed(conn.id, chatKey, job, failMessage(error))
-            rt.warn('ds-bot: im send to %s failed: %s', chatKey, failMessage(error))
+            rt.warn('anbot: im send to %s failed: %s', chatKey, failMessage(error))
           } else {
             await Promise.resolve(job.onDrop?.()).catch(() => {})
             clearSettledSendStatus(conn.id, chatKey, runner, undefined)
@@ -1094,12 +1094,12 @@ export function install(rt) {
         // Failing to remember the message must not look like a failed send: it
         // would be retried and the chat would get the message twice.
         if (remembersSent) {
-          await rememberSent(conn.id, chatKey, job.text, sent).catch(error => rt.warn('ds-bot: im sent message not remembered: %s', error))
+          await rememberSent(conn.id, chatKey, job.text, sent).catch(error => rt.warn('anbot: im sent message not remembered: %s', error))
         }
         const settled = queue.stoppedSend
         queue.stoppedSend = undefined
         if (connections()[conn.id] !== undefined) {
-          await Promise.resolve(job.after?.(sent)).catch(error => rt.warn('ds-bot: im card delivery not remembered: %s', error))
+          await Promise.resolve(job.after?.(sent)).catch(error => rt.warn('anbot: im card delivery not remembered: %s', error))
         }
         clearSettledSendStatus(conn.id, chatKey, runner, settled)
         clearPendingSend(conn.id, chatKey, settled)
@@ -1177,7 +1177,7 @@ export function install(rt) {
         }),
       })
       for (const failure of prepared.failed) {
-        rt.warn('ds-bot: im outbound image %s skipped: %s', failure.path, failure.reason)
+        rt.warn('anbot: im outbound image %s skipped: %s', failure.path, failure.reason)
       }
       const liveConn = originStillValid(conn.id, chatKey, runner, senderId, binding)
       if (liveConn === undefined) return
@@ -1874,11 +1874,11 @@ export function install(rt) {
       const handle = adapter.connect(fieldsOf(conn), env, {
         onMessage: (msg) => {
           const current = fresh(conn.id)
-          return current === undefined ? undefined : trackOutbound(onMessage(current)(msg).catch(error => rt.warn('ds-bot: im message failed: %s', error)))
+          return current === undefined ? undefined : trackOutbound(onMessage(current)(msg).catch(error => rt.warn('anbot: im message failed: %s', error)))
         },
         onAction: (action) => {
           const current = fresh(conn.id)
-          return current === undefined ? undefined : trackOutbound(onAction(current)(action).catch(error => rt.warn('ds-bot: im action failed: %s', error)))
+          return current === undefined ? undefined : trackOutbound(onAction(current)(action).catch(error => rt.warn('anbot: im action failed: %s', error)))
         },
         onStatus: onStatus(conn.id),
       })
@@ -2544,7 +2544,7 @@ export function install(rt) {
         const bot = rt.botOf(data.botId)
         const buttons = imPlatform(origin.conn.platform)?.buttons === true ? cardButtons.approval(data.id) : undefined
         await sendCard(origin.conn, `a:${data.id}`, [{ chatKey: origin.chatKey, chat: origin.chat }], cardText.approval(bot?.name ?? '?', data), buttons, true)
-      })().catch(error => rt.warn('ds-bot: im approval card failed: %s', error)))
+      })().catch(error => rt.warn('anbot: im approval card failed: %s', error)))
       return
     }
     if (kind !== 'settled') return
@@ -2577,7 +2577,7 @@ export function install(rt) {
         await Promise.all([...runtimes.keys()].map(writeRuntime)).catch(() => {})
       })
     }
-  }, 'ds-bot: im')
+  }, 'anbot: im')
 
   const imView = () => ({ connections: Object.values(connections()).map(viewOf), platforms: IM_PLATFORMS.filter(platform => adaptersFor().includes(platform.id)).map(platform => platform.id) })
   const imStatusView = () => Object.fromEntries([...new Set([...statuses.keys(), ...sendStatuses.keys()])].map((id) => {

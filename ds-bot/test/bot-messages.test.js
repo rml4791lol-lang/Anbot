@@ -39,7 +39,7 @@ function team({ group = false } = {}) {
 // Services for a full apply(): resolveAgent returns a per-Session agent that
 // records followup/steer/inject/cancel calls.
 async function start(seed) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-messages-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-messages-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
   const ctx = fakeContext()
   const agents = new Map()
@@ -1245,7 +1245,7 @@ test('one turn keeps its identity across two earlier pages', async (t) => {
   const session = { id: 'cur', seq: 71, header: {}, inheritedEventCount: 0, snapshotEvents: () => log }
   const units = new Map()
   const services = {}
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-turn-page-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-turn-page-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     mainBotIds: ['b'],
@@ -1309,7 +1309,7 @@ test('an image offload failure moves the Bot on, without its latest messages the
   t.after(stop)
   let made = 0
   ctx.sessionController.create = async () => ({ sessionId: `s${++made}` })
-  // Per Session, the events DS Bot reads back; only the previous turn's end matters.
+  // Per Session, the events Anbot reads back; only the previous turn's end matters.
   const ends = new Map()
   const endedWith = (id, code) => ends.set(id, { 9: { type: 'turn/end', data: { reason: { kind: 'error', error: { code } } } } })
   const failTurn = async (id, code) => {

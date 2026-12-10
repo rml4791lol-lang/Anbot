@@ -10,7 +10,7 @@ const PENDING_TTL_MS = 10 * 60_000
 const PENDING_MAX = 16
 const DEFAULT_SESSION_TTL_SECONDS = 30 * 86_400
 const APPLY_CONCURRENCY = 16
-const SEED_PATH = '/__ds_bot_storage_seed__'
+const SEED_PATH = '/__anbot_storage_seed__'
 
 const SAME_SITE = { Strict: 'strict', Lax: 'lax', None: 'no_restriction' }
 

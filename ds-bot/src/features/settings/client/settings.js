@@ -393,10 +393,10 @@ function GeneralPage({ roster, actions, run, dsh, openAdvanced = 0 }) {
   ]
 }
 
-// The desktop app's preload hands its window `dsBotApp`; only there does the data location
+// The desktop app's preload hands its window `anbotApp`; only there does the data location
 // show, since DSH keeps the plugin's data where it runs.
 function LocationsSection({ actions, run }) {
-  const app = globalThis.dsBotApp
+  const app = globalThis.anbotApp
   const [team, setTeam] = useState(null)
   const [data, setData] = useState(null)
   // One change at a time: the data move checks the new folder against the team workspace, and
@@ -500,7 +500,7 @@ class PageBoundary extends Component {
   static getDerivedStateFromProps(props, state) {
     return props.reset === state.reset ? null : { failed: false, reset: props.reset }
   }
-  componentDidCatch(error) { console.error('ds-bot: a settings page failed', error); noteClientError('settings-page', error) }
+  componentDidCatch(error) { console.error('anbot: a settings page failed', error); noteClientError('settings-page', error) }
   render() { return this.state.failed ? h('div', { className: 'bt-error', role: 'alert' }, t('This page could not be shown.')) : this.props.children }
 }
 
