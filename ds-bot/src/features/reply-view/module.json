@@ -1,0 +1,16 @@
+{
+  "id": "reply-view",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:reply-view",
+  "also": [],
+  "off": [
+    {
+      "file": "client/status-bar.js",
+      "reads": "useFeature('anbot:reply-view')",
+      "stops": "StatusBarInner"
+    }
+  ]
+}

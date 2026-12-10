@@ -1,0 +1,16 @@
+{
+  "id": "files",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:files",
+  "also": [],
+  "off": [
+    {
+      "file": "client/files-page.js",
+      "reads": "useFeature('anbot:files')",
+      "stops": "FilesViewInner"
+    }
+  ]
+}

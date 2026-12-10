@@ -1,0 +1,16 @@
+{
+  "id": "usage",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:usage",
+  "also": [],
+  "off": [
+    {
+      "file": "client/usage-page.js",
+      "reads": "useFeature('anbot:usage')",
+      "stops": "UsagePageInner"
+    }
+  ]
+}

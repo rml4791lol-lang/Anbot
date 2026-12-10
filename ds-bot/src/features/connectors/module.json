@@ -1,0 +1,16 @@
+{
+  "id": "connectors",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:connectors",
+  "also": [],
+  "off": [
+    {
+      "file": "client/connectors-page.js",
+      "reads": "useFeature('anbot:connectors')",
+      "stops": "ConnectorsPageInner"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "browser",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": null,
+  "also": [
+    "anbot:browser-endpoint",
+    "anbot:browser-endpoint-response"
+  ],
+  "off": [],
+  "note": "Names two IPC channel names, not feature ids."
+}

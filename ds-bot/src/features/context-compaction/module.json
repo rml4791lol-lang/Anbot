@@ -1,0 +1,17 @@
+{
+  "id": "context-compaction",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:context-compaction",
+  "also": [],
+  "off": [
+    {
+      "file": "host/compaction.js",
+      "reads": "COMPACTION_FEATURE_ID = 'anbot:context-compaction'",
+      "stops": "askSteward"
+    }
+  ],
+  "note": "The switch id is held in a constant; the host reads it through rt.featureEnabled and no steward call is made when it is off."
+}

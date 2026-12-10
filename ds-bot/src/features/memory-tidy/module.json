@@ -1,0 +1,16 @@
+{
+  "id": "memory-tidy",
+  "entry": {
+    "host": "host.js",
+    "client": "client.js"
+  },
+  "switch": "anbot:memory-tidy",
+  "also": [],
+  "off": [
+    {
+      "file": "host/memory-tidy.js",
+      "reads": "rt.featureEnabled?.('anbot:memory-tidy')",
+      "stops": "async function tidy(job"
+    }
+  ]
+}

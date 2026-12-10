@@ -1,0 +1,16 @@
+{
+  "id": "new-matter",
+  "entry": {
+    "client": "client.js"
+  },
+  "switch": "anbot:new-matter",
+  "also": [],
+  "off": [
+    {
+      "file": "../matters/client/matters.js",
+      "reads": "useFeature('anbot:new-matter')",
+      "stops": "NewMatterForm"
+    }
+  ],
+  "note": "The switch id appears only in a comment here; it is read in the matters module, whose + button opens this form."
+}
