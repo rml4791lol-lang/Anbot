@@ -29,6 +29,12 @@ function writePackage(dir, { version = '1.2.3', deps = true, client = true, name
   if (deps) writeDeps(join(dir, 'node_modules'))
 }
 
+/** Strip a dependency from both places writeSeed puts it, beside and inside the package. */
+function loseDeps(versionDir, name = 'playwright-core') {
+  rmSync(join(versionDir, 'node_modules', name), { recursive: true, force: true })
+  rmSync(join(versionDir, 'node_modules', PLUGIN_NAME, 'node_modules', name), { recursive: true, force: true })
+}
+
 /** A self-contained seed: <seed>/node_modules/ds-bot, its dependencies beside it. */
 function writeSeed(seed, version = '1.2.3') {
   writePackage(join(seed, 'node_modules', PLUGIN_NAME), { version })
@@ -128,6 +134,35 @@ test('a newer version is installed beside the old one, which stays for a rollbac
     assert.equal(next.version, '1.2.4')
     assert.deepEqual(readPointers(dataDir), { current: '1.2.4', previous: '1.2.3' })
     assert.equal(verifyInstall(join(versionRoot(dataDir, '1.2.3'), 'node_modules', PLUGIN_NAME)).version, '1.2.3')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('laying the same version down again repairs it without claiming a version was replaced', () => {
+  const dir = temp()
+  try {
+    const dataDir = join(dir, 'data')
+    const seed = join(dir, 'seed')
+    writeSeed(seed)
+    installFromSeed({ dataDir, seedRoot: seed, log: quiet })
+    assert.deepEqual(readPointers(dataDir), { current: '1.2.3' })
+    loseDeps(versionRoot(dataDir, '1.2.3'))
+    const repaired = installFromSeed({ dataDir, seedRoot: seed, log: quiet })
+    assert.equal(repaired.copied, true, 'a copy that lost its dependencies is laid down again')
+    assert.deepEqual(readPointers(dataDir), { current: '1.2.3' }, 'nothing was replaced, so no previous')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('repairing the version an upgrade installed keeps the version it replaced', () => {
+  const dir = temp()
+  try {
+    const dataDir = join(dir, 'data')
+    writeSeed(join(dir, 'seed-1'), '1.2.3')
+    installFromSeed({ dataDir, seedRoot: join(dir, 'seed-1'), log: quiet })
+    writeSeed(join(dir, 'seed-2'), '1.2.4')
+    installFromSeed({ dataDir, seedRoot: join(dir, 'seed-2'), log: quiet })
+    loseDeps(versionRoot(dataDir, '1.2.4'))
+    assert.equal(installFromSeed({ dataDir, seedRoot: join(dir, 'seed-2'), log: quiet }).copied, true)
+    assert.deepEqual(readPointers(dataDir), { current: '1.2.4', previous: '1.2.3' }, 'the repair did not replace anything')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 

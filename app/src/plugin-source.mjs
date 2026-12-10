@@ -179,7 +179,11 @@ export function installFromSeed({ dataDir, seedRoot, log = console }) {
       renameSync(target, moved)
     }
     renameSync(staging, target)
-    writePointers(dataDir, { current: version, previous: readPointers(dataDir).current })
+    // `previous` names the version this install replaced. Laying the same version down again
+    // repairs a damaged copy: nothing was replaced, so the record keeps what it had.
+    const recorded = readPointers(dataDir)
+    const previous = recorded.current === undefined || recorded.current === version ? recorded.previous : recorded.current
+    writePointers(dataDir, previous === undefined ? { current: version } : { current: version, previous })
     if (moved !== undefined) rmSync(moved, { recursive: true, force: true })
     log.info?.(`Anbot: the Bot team is installed in ${target}`)
     return { ...verifyInstall(packageDirOf(target)), source: 'data', copied: true }
