@@ -13,7 +13,7 @@ test('demo folder listing walks up and down with host-shaped crumbs', () => {
   const project = demoFolderListing('/work/anbot')
   assert.deepEqual(project.crumbs.map(crumb => crumb.path), ['/', '/work', '/work/anbot'])
   assert.equal(parentOf(project), '/work')
-  assert.deepEqual(project.entries.map(entry => entry.path), ['/work/ds-bot/mobile', '/work/ds-bot/anbot', '/work/ds-bot/app'])
+  assert.deepEqual(project.entries.map(entry => entry.path), ['/work/anbot/mobile', '/work/anbot/ds-bot', '/work/anbot/app'])
   assert.equal(parentOf(demoFolderListing('/work')), '/')
   assert.equal('parent' in project, false)
 })

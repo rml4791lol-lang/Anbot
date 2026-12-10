@@ -62,7 +62,7 @@ test('Android config pins compileSdkVersion <= targetSdkVersion (36) and declare
   assert.equal(buildProps?.android?.targetSdkVersion, 36)
   assert.equal(buildProps?.android?.compileSdkVersion, 36)
   assert.ok(buildProps.android.compileSdkVersion <= buildProps.android.targetSdkVersion)
-  assert.match(buildProps.android.extraProguardRules, /io\.github\.fei2411\.anbot\.system\.\*\*/)
+  assert.match(buildProps.android.extraProguardRules, /io\.github\.fei2411\.dsbot\.system\.\*\*/)
 })
 
 test('android-native plugin patches MainApplication and AndroidManifest idempotently', () => {
@@ -78,7 +78,7 @@ test('android-native plugin patches MainApplication and AndroidManifest idempote
     '',
   ].join('\n')
   const patched = patchMainApplication(sampleMain)
-  assert.match(patched, /import io\.github\.fei2411\.anbot\.system\.AnbotAndroidPackage/)
+  assert.match(patched, /import io\.github\.fei2411\.dsbot\.system\.AnbotAndroidPackage/)
   assert.match(patched, /add\(AnbotAndroidPackage\(\)\)/)
   assert.equal(patchMainApplication(patched), patched)
   assert.throws(() => patchMainApplication('class Broken {}'), /package declaration/)

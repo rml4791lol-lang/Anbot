@@ -4,7 +4,7 @@
 const TREE: Record<string, string[]> = {
   '/': ['work'],
   '/work': ['anbot', 'docs', 'notes'],
-  '/work/anbot': ['mobile', 'anbot', 'app'],
+  '/work/anbot': ['mobile', 'ds-bot', 'app'],
 }
 
 export function demoFolderListing(requested: unknown) {
