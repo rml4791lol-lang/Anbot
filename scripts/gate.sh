@@ -4,8 +4,12 @@
 # desktop need Chrome, xvfb and about 1 GB of memory, which a merge cannot wait for.
 #
 #   scripts/gate.sh                          unit, build, lint
-#   GATE_STEPS=build,lint scripts/gate.sh     the two pre-push runs
+#   GATE_STEPS=build,lint,links,manifests,perf scripts/gate.sh   the pre-push run
 #   GATE_CONCURRENCY=4 scripts/gate.sh        the unit files in parallel
+#
+# links, manifests and perf are the quick tier: three checks that need neither a browser nor a
+# bench, so a push runs them (see .githooks/pre-push) while the default run stays the merge
+# gate it was.
 #
 # Called from anywhere: the root comes from git, not from the working directory. The exit code is
 # the failing step's own. Two runs in one repository do not overlap: the second names the run that
@@ -21,7 +25,7 @@ for step in $(printf '%s' "$gate_steps" | tr ',' ' '); do
   steps="${steps:+$steps }$step"
 done
 if [ -z "$steps" ]; then
-  echo "gate: GATE_STEPS='$gate_steps' names no steps; use unit, build or lint" >&2
+  echo "gate: GATE_STEPS='$gate_steps' names no steps; use unit, build, lint, links, manifests or perf" >&2
   exit 2
 fi
 
@@ -137,6 +141,11 @@ unit() {
     "test/*.test.js")
 }
 
+# The quick tier: one script each, and a failing one fails the gate.
+links() { (cd ds-bot && node scripts/check-module-links.mjs); }
+manifests() { (cd ds-bot && node scripts/check-module-manifests.mjs); }
+perf() { (cd ds-bot && node --import ./test/harness-resolve.mjs dev/perf-baseline.mjs); }
+
 rest=""
 for step in $steps; do
   if [ "$step" = unit ]; then
@@ -146,6 +155,8 @@ for step in $steps; do
       rm -f "$harness_link"
       harness_link_made=""
     fi
+  elif [ "$step" = links ] || [ "$step" = manifests ] || [ "$step" = perf ]; then
+    "$step"
   else
     rest="${rest:+$rest,}$step"
   fi
