@@ -150,15 +150,26 @@ export function install(rt) {
     return { url, headers }
   }
 
+  // A mount still running when the plugin closes would start its gateway after dispose had
+  // already closed the one it could see, and that listener then stays bound for the life of
+  // the process (#120). The start and the return of listen() are both guarded, because the
+  // teardown can land between them.
   const gateway = async () => {
+    if (stopped) throw new Error('Connectors are closed')
     gateways.gw ??= createGateway({
       credential: upstreamOf,
       readOnly: id => state.connectors?.[id]?.readOnly === true,
       onUnauthorized: id => refreshConnector(id),
       log: (...args) => rt.warn(...args),
     })
-    await gateways.gw.listen()
-    return gateways.gw
+    const gw = gateways.gw
+    await gw.listen()
+    if (stopped) {
+      if (gateways.gw === gw) gateways.gw = null
+      await gw.close()
+      throw new Error('Connectors are closed')
+    }
+    return gw
   }
 
   const loadMcpPlugin = async () => {
@@ -198,11 +209,16 @@ export function install(rt) {
   }
 
   async function mountOne(id) {
-    const fp = await fingerprint(id)
-    if (mounts.get(id)?.fp === fp) return
-    await unmount(id)
-    statuses.set(id, { state: 'connecting' })
+    if (stopped) return
+    let fp
     try {
+      // The fingerprint alone can start the gateway, so the teardown is checked after it
+      // too: a sync the plugin receives while closing must not bind anything.
+      fp = await fingerprint(id)
+      if (stopped) return
+      if (mounts.get(id)?.fp === fp) return
+      await unmount(id)
+      statuses.set(id, { state: 'connecting' })
       const plugin = await loadMcpPlugin()
       if (stopped) return
       const config = { ...(await configFor(id)), failOnStartupError: true }
@@ -211,10 +227,14 @@ export function install(rt) {
       const mount = { fp, fiber }
       mounts.set(id, mount)
       await fiber.await()
-      if (stopped || mounts.get(id) !== mount) return
+      if (stopped) { await unmount(id); return }
+      if (mounts.get(id) !== mount) return
       statuses.delete(id)
       settleRequests(id)
     } catch (error) {
+      // A mount a teardown interrupted is not a connector failure: nothing is left to
+      // report it to, and whatever it started has been closed.
+      if (stopped) return
       await unmount(id)
       mounts.set(id, { fp })
       statuses.set(id, { state: 'error', error: reason(error) })

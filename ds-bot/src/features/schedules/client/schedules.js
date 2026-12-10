@@ -101,8 +101,11 @@ export function timingText(task) {
     default: return ''
   }
 }
+// The list also calls a task overdue when the service left its state out but its time has passed.
+// One predicate keeps the copy and its colour in step, so an overdue row never reads grey.
+export const isOverdue = task => task.state === 'overdue' || (task.state === undefined && task.status === 'active' && Date.parse(task.scheduledAt) <= Date.now())
 export const nextText = (task) => {
-  if (task.state === 'overdue' || (task.state === undefined && task.status === 'active' && Date.parse(task.scheduledAt) <= Date.now())) return t('Overdue: {time}', { time: dayAndTime(Date.parse(task.scheduledAt)) })
+  if (isOverdue(task)) return t('Overdue: {time}', { time: dayAndTime(Date.parse(task.scheduledAt)) })
   if (task.status === 'paused') return t('Paused')
   return task.status === 'active' ? t('Next: {time}', { time: dayAndTime(Date.parse(task.scheduledAt)) }) : t('Finished')
 }
@@ -160,7 +163,7 @@ function TaskRow({ task, actions, onView, showBot, roster, canPause }) {
       h('span', { className: 'bt-set-hint' }, [timingText(task), room ? t('in {name}', { name: room.name }) : ''].filter(Boolean).join(' · ')),
       task.workflow ? h('span', { className: 'bt-set-hint' }, workflowLine(task.workflow)) : null,
       task.prompt && task.prompt !== task.title ? h('span', { className: 'bt-task-prompt', 'data-open': expanded || undefined }, task.prompt) : null),
-    h('span', { className: 'bt-task-next', 'data-state': task.state === 'overdue' ? 'overdue' : undefined }, nextText(task)),
+    h('span', { className: 'bt-task-next', 'data-state': isOverdue(task) ? 'overdue' : undefined }, nextText(task)),
     pausable ? h('button', {
       type: 'button', className: 'bt-mini bt-task-remove bt-task-pause', disabled: busy,
       'aria-label': task.status === 'active' ? t('Pause task') : t('Resume task'), title: task.status === 'active' ? t('Pause task') : t('Resume task'), onClick: toggle,
