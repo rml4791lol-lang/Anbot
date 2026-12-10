@@ -85271,7 +85271,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     if (change2.type === "refused") {
       const stayed = change2.url ?? views2.get(tabId)?.element.getURL();
       const reason = REFUSAL_REASONS[change2.refused] ?? ADDRESS_REFUSED;
-      refusedAt.set(tabId, { url: stayed ?? "", error: reason });
+      refusedAt.set(tabId, { url: stayed || null, error: reason, moving: false });
       publish2(tabId, {
         error: reason,
         loading: false,
@@ -85279,11 +85279,6 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
       });
       persist(owner.get(tabId));
       return;
-    }
-    const refusal = refusedAt.get(tabId);
-    if (refusal !== void 0 && (change2.loading === true || change2.url !== void 0 && change2.url !== refusal.url)) {
-      refusedAt.delete(tabId);
-      publish2(tabId, { error: null });
     }
     if (!owner.has(tabId)) owner.set(tabId, botId);
     if (change2.type === "created") {
@@ -85311,20 +85306,26 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
           void preview(tabId);
         }
       } else {
-        publish2(tabId, keptReason(tabId, change2));
+        publish2(tabId, change2);
       }
       return;
     }
     publish2(tabId, change2);
   });
   const savedTab = (botId, tabId) => saved[botId]?.tabs?.find((entry2) => entry2.id === tabId);
-  const keptReason = (tabId, patch) => {
-    const refusal = refusedAt.get(tabId);
-    return refusal !== void 0 && patch.error === null ? { ...patch, error: refusal.error } : patch;
-  };
+  const movedOn = (refusal, patch) => patch.loading === true || refusal.moving && patch.loading === false || Boolean(patch.url) && refusal.url !== null && patch.url !== refusal.url;
   const publish2 = (tabId, patch) => {
     const refusal = refusedAt.get(tabId);
-    if (refusal !== void 0 && "error" in patch && patch.error !== refusal.error) refusedAt.delete(tabId);
+    if (refusal !== void 0) {
+      if (movedOn(refusal, patch)) {
+        refusedAt.delete(tabId);
+        if (!("error" in patch)) patch = { ...patch, error: null };
+      } else if (patch.error === null) {
+        patch = { ...patch, error: refusal.error };
+      } else if ("error" in patch && patch.error !== refusal.error) {
+        refusedAt.delete(tabId);
+      }
+    }
     const refused = refusedAt.has(tabId);
     pages.set((state) => {
       const botId = owner.get(tabId);
@@ -85418,7 +85419,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
       entry2.fresh = false;
     }
     const title = element.getTitle();
-    publish2(entry2.tabId, keptReason(entry2.tabId, { ...extra, url, title, loading: element.isLoading(), canGoBack: element.canGoBack(), canGoForward: element.canGoForward(), live: extra?.live ?? true }));
+    publish2(entry2.tabId, { ...extra, url, title, loading: element.isLoading(), canGoBack: element.canGoBack(), canGoForward: element.canGoForward(), live: extra?.live ?? true });
     persist(entry2.botId);
   };
   async function create(tabId) {
@@ -85577,6 +85578,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
       return next;
     });
     owner.delete(tabId);
+    refusedAt.delete(tabId);
     pages.set((snapshot) => {
       if (snapshot[tabId] === void 0) return snapshot;
       const { [tabId]: _, ...rest } = snapshot;
@@ -85617,7 +85619,8 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     const url = browserAddress(input);
     const reason = url === null ? "Only http and https addresses open here." : blockedAddress(url) ? BLOCKED : appHostAddress(url, origin) ? APP_HOST_REFUSED : null;
     if (reason !== null) {
-      refusedAt.set(tabId, { url: views2.get(tabId)?.element.getURL() ?? pages.getSnapshot()[tabId]?.url ?? "", error: reason });
+      const stayed = views2.get(tabId)?.element.getURL() ?? pages.getSnapshot()[tabId]?.url;
+      refusedAt.set(tabId, { url: stayed || null, error: reason, moving: pages.getSnapshot()[tabId]?.loading === true });
       publish2(tabId, { error: reason });
       return false;
     }
@@ -85642,6 +85645,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
         views2.delete(tabId);
       } else await release(tabId);
       owner.delete(tabId);
+      refusedAt.delete(tabId);
       pages.set((snapshot) => {
         if (snapshot[tabId] === void 0) return snapshot;
         const { [tabId]: _, ...rest } = snapshot;

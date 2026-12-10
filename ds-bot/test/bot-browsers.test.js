@@ -65,6 +65,22 @@ function fakeDesktop() {
   return { doc, bridge, storage, created, released, openHandlers }
 }
 
+// The desktop app's own views, told by hand: what the app says about a tab, in the order it says it.
+function appBridge(desktop) {
+  const listeners = new Set()
+  return {
+    bridge: {
+      ...desktop.bridge,
+      views: {
+        create: async () => {}, sync: async () => [], close: async () => {}, place: async () => {}, focus: async () => {},
+        command: async () => {}, read: async () => ({}), hold: async () => {}, navigate: async () => true,
+        subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
+      },
+    },
+    emit: (change) => { for (const listener of listeners) listener(change) },
+  }
+}
+
 const tick = () => new Promise(resolve => setImmediate(resolve))
 const BOX = { left: 600, top: 90, width: 500, height: 700 }
 
@@ -537,21 +553,12 @@ test('the app’s own Host address is refused with a visible reason, and other l
 
 test('a navigation the app refuses is reported to the client', async () => {
   const desktop = fakeDesktop()
-  const listeners = new Set()
-  const bridge = {
-    ...desktop.bridge,
-    views: {
-      create: async () => {}, sync: async () => [], close: async () => {}, place: async () => {}, focus: async () => {},
-      command: async () => {}, read: async () => ({}), hold: async () => {}, navigate: async () => true,
-      subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
-    },
-  }
+  const { bridge, emit } = appBridge(desktop)
   const browsers = createBotBrowsers({
     bridge, createSource, storage: desktop.storage, document: desktop.doc,
     origin: 'http://127.0.0.1:43117',
   })
   const tab = browsers.openTab('a')
-  const emit = (change) => { for (const listener of listeners) listener(change) }
   emit({ type: 'created', botId: 'a', tabId: tab, url: '', title: '', live: true })
   await tick()
   // The app stopped a navigation: the panel says why instead of going quiet.
@@ -563,21 +570,12 @@ test('a navigation the app refuses is reported to the client', async () => {
 
 test('a refusal is shown until the page moves on', async () => {
   const desktop = fakeDesktop()
-  const listeners = new Set()
-  const bridge = {
-    ...desktop.bridge,
-    views: {
-      create: async () => {}, sync: async () => [], close: async () => {}, place: async () => {}, focus: async () => {},
-      command: async () => {}, read: async () => ({}), hold: async () => {}, navigate: async () => true,
-      subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
-    },
-  }
+  const { bridge, emit } = appBridge(desktop)
   const browsers = createBotBrowsers({
     bridge, createSource, storage: desktop.storage, document: desktop.doc,
     origin: 'http://127.0.0.1:43117',
   })
   const tab = browsers.openTab('a')
-  const emit = (change) => { for (const listener of listeners) listener(change) }
   emit({ type: 'created', botId: 'a', tabId: tab, url: '', title: '', live: true })
   await tick()
   emit({ type: 'refused', botId: 'a', tabId: tab, url: 'https://example.com/', refused: 'not-allowed' })
@@ -597,21 +595,12 @@ test('a refusal is shown until the page moves on', async () => {
 
 test('a refused navigation leaves the panel on the page that stayed', async () => {
   const desktop = fakeDesktop()
-  const listeners = new Set()
-  const bridge = {
-    ...desktop.bridge,
-    views: {
-      create: async () => {}, sync: async () => [], close: async () => {}, place: async () => {}, focus: async () => {},
-      command: async () => {}, read: async () => ({}), hold: async () => {}, navigate: async () => true,
-      subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
-    },
-  }
+  const { bridge, emit } = appBridge(desktop)
   const browsers = createBotBrowsers({
     bridge, createSource, storage: desktop.storage, document: desktop.doc,
     origin: 'http://127.0.0.1:43117',
   })
   const tab = browsers.openTab('a')
-  const emit = (change) => { for (const listener of listeners) listener(change) }
   emit({ type: 'created', botId: 'a', tabId: tab, url: 'https://example.com/', title: 'Example', live: true })
   await tick()
   // The panel shows the address asked for as loading before the app has answered.
@@ -628,21 +617,12 @@ test('a refused navigation leaves the panel on the page that stayed', async () =
 
 test('a refusal survives the app state that follows the cancelled navigation', async () => {
   const desktop = fakeDesktop()
-  const listeners = new Set()
-  const bridge = {
-    ...desktop.bridge,
-    views: {
-      create: async () => {}, sync: async () => [], close: async () => {}, place: async () => {}, focus: async () => {},
-      command: async () => {}, read: async () => ({}), hold: async () => {}, navigate: async () => true,
-      subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
-    },
-  }
+  const { bridge, emit } = appBridge(desktop)
   const browsers = createBotBrowsers({
     bridge, createSource, storage: desktop.storage, document: desktop.doc,
     origin: 'http://127.0.0.1:43117',
   })
   const tab = browsers.openTab('a')
-  const emit = (change) => { for (const listener of listeners) listener(change) }
   emit({ type: 'created', botId: 'a', tabId: tab, url: 'about:blank', title: '', live: true })
   await tick()
   // The address bar asks for a page that redirects to the app's own window.
@@ -687,4 +667,89 @@ test('a refusal the client itself makes stands until the page moves on', async (
   view.emit('did-fail-load', { isMainFrame: true, errorCode: -105, errorDescription: 'ERR_NAME_NOT_RESOLVED' })
   assert.equal(browsers.pages.getSnapshot()[tab].error, 'ERR_NAME_NOT_RESOLVED')
   assert.equal(browsers.pages.getSnapshot()[tab].refused, false)
+})
+
+test('a refusal the client makes before the page exists stands while the app reports its blank page', async () => {
+  const desktop = fakeDesktop()
+  const { bridge, emit } = appBridge(desktop)
+  const browsers = createBotBrowsers({
+    bridge, createSource, storage: desktop.storage, document: desktop.doc,
+    origin: 'http://127.0.0.1:43117',
+  })
+  const tab = browsers.openTab('a')
+  // Nothing has told the client yet what address the tab is on.
+  assert.equal(await browsers.navigate(tab, 'file:///etc/passwd'), false)
+  assert.equal(browsers.pages.getSnapshot()[tab].error, 'Only http and https addresses open here.')
+  // The app makes the view on its blank page and says so: the page did not move on.
+  emit({ type: 'created', botId: 'a', tabId: tab, url: 'about:blank', title: '', live: true })
+  await tick()
+  emit({ type: 'changed', botId: 'a', tabId: tab, url: 'about:blank', title: '', loading: false, error: null, live: true })
+  const page = browsers.pages.getSnapshot()[tab]
+  assert.equal(page.error, 'Only http and https addresses open here.')
+  assert.equal(page.refused, true)
+  // Asking for a real address is the page moving on.
+  assert.equal(await browsers.navigate(tab, 'https://example.com/'), true)
+  assert.equal(browsers.pages.getSnapshot()[tab].refused, false)
+})
+
+test('an app state that arrives before the view exists keeps the reason of a refusal', async () => {
+  const desktop = fakeDesktop()
+  const { bridge, emit } = appBridge(desktop)
+  const browsers = createBotBrowsers({
+    bridge, createSource, storage: desktop.storage, document: desktop.doc,
+    origin: 'http://127.0.0.1:43117',
+  })
+  const tab = browsers.openTab('a')
+  // No tick after the creation: the app's states arrive while the view is still being made.
+  emit({ type: 'created', botId: 'a', tabId: tab, url: 'about:blank', title: '', live: true })
+  emit({ type: 'refused', botId: 'a', tabId: tab, url: 'about:blank', refused: 'own-window' })
+  emit({ type: 'changed', botId: 'a', tabId: tab, url: 'about:blank', title: '', loading: false, error: null, live: true })
+  await tick()
+  const page = browsers.pages.getSnapshot()[tab]
+  assert.equal(page.error, APP_HOST_REFUSED)
+  assert.equal(page.refused, true)
+})
+
+test('a refusal made while a load is under way goes when that load arrives', async () => {
+  const desktop = fakeDesktop()
+  const { bridge, emit } = appBridge(desktop)
+  const browsers = createBotBrowsers({
+    bridge, createSource, storage: desktop.storage, document: desktop.doc,
+    origin: 'http://127.0.0.1:43117',
+  })
+  const tab = browsers.openTab('a')
+  emit({ type: 'created', botId: 'a', tabId: tab, url: 'https://example.com/', title: 'Example', live: true })
+  await tick()
+  assert.equal(await browsers.navigate(tab, 'https://slow.example/'), true)
+  emit({ type: 'changed', botId: 'a', tabId: tab, url: 'https://slow.example/', title: '', loading: true, error: null, live: true })
+  // A second address, one the client refuses, arrives while the first is still loading.
+  assert.equal(await browsers.navigate(tab, 'file:///etc/passwd'), false)
+  assert.equal(browsers.pages.getSnapshot()[tab].refused, true)
+  // The first page arrives: the page moved on, and the reason for the second goes with it.
+  emit({ type: 'changed', botId: 'a', tabId: tab, url: 'https://slow.example/', title: 'Slow', loading: false, error: null, live: true })
+  const page = browsers.pages.getSnapshot()[tab]
+  assert.equal(page.error, null)
+  assert.equal(page.refused, false)
+  assert.equal(page.url, 'https://slow.example/')
+})
+
+test('a refusal made while a webview load is under way goes when that load stops', async () => {
+  const desktop = fakeDesktop()
+  const browsers = createBotBrowsers({
+    bridge: desktop.bridge, createSource, storage: desktop.storage, document: desktop.doc,
+    origin: 'http://127.0.0.1:43117',
+  })
+  const tab = browsers.openTab('a')
+  await browsers.show(tab, BOX)
+  const view = desktop.created[0]
+  view.emit('dom-ready')
+  await view.loadURL('https://slow.example/')
+  // The fake page never reports itself loading, so its load is marked by hand.
+  view.emit('did-start-navigation', { isMainFrame: true, url: 'https://slow.example/' })
+  assert.equal(await browsers.navigate(tab, 'file:///etc/passwd'), false)
+  assert.equal(browsers.pages.getSnapshot()[tab].refused, true)
+  view.emit('did-stop-loading')
+  const page = browsers.pages.getSnapshot()[tab]
+  assert.equal(page.error, null)
+  assert.equal(page.refused, false)
 })
