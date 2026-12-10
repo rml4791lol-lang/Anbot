@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { encodeUrlComponent } from '../../secrets/host.js'
-import { own } from '../../../host/store.js'
+import { own } from '../../../shared/own.js'
 import { catalogEntries, catalogSignature, validateShortlistAgainstCatalog } from './skill-catalog.js'
 import { fitSkillShortlist, readSkillShortlist, SKILL_PURPOSE_MAX, SKILL_SHORTLIST_MAX } from './skill-shortlist.js'
 import { LEAD_SKILL } from './lead-skills.js'

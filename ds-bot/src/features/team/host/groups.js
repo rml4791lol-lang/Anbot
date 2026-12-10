@@ -28,11 +28,12 @@ import { GROUP_LINE_READ, HISTORY_PAGE, HISTORY_TIMEOUT_MS, INSTANT_WORK_TOOLS, 
 import { escapeRegExp, excerpt, headOf, reminderPrompts, splitRef, textOf } from '../../../host/text.js'
 import { viaOf } from '../../../shared/im-platforms.js'
 import { REPLY_ELISION, parseReplies, relayRange } from '../../../shared/group-replies.js'
+import { stripOwnName } from '../../../shared/own-name.js'
 import { mentionSpans, speakerOf } from '../../../shared/mentions.js'
-import { GROUP_REF, output } from '../../../host/tools.js'
+import { GROUP_REF, output } from '../../../shared/tool-fields.js'
 import { searchGroupBook } from '../../search/host.js'
 import { createRoomReports } from '../../exchange/host.js'
-import { failureLine } from '../../../host/turns.js'
+import { failureLine } from '../../../host/turn-failure.js'
 import { parseBook } from '../../exchange/host.js'
 import { IDLE_BODY, normalizeIdleText } from '../../../shared/idle-text.js'
 import { lostSession } from '../../../host/threads.js'
@@ -138,7 +139,7 @@ export const lineText = (line, text = line.text) => {
 const transcript = (lines, textOfLine = line => line.text) => lines.map(line => lineText(line, textOfLine(line))).join('\n')
 
 // Models often echo the transcript format ("Name: …") despite the instruction.
-export const stripOwnName = (name, text) => text.replace(new RegExp(`^\\s*\\**${escapeRegExp(name)}\\**\\s*[:：]\\s*`), '').trim()
+export { stripOwnName }
 export const isPass = text => text === '' || /^\s*[[【(（]\s*pass\s*[\]】)）]|^\s*pass\s*[.。!！]?\s*$/i.test(text)
 
 // Who "@" calls, in order, by the same rule the bubbles draw. `references` are the

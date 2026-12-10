@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { BlockAssembler } from '@deepseek-ai/dsh-llm'
 import * as dshSession from '@deepseek-ai/dsh-session'
 import { INTENT_CORRECTION_RECORD, INTENT_RECORD } from '../../../host/constants.js'
-import { own } from '../../../host/store.js'
+import { own } from '../../../shared/own.js'
 import { headOf, splitRef, textOf } from '../../../host/text.js'
 
 export const INTENT_VERSION = 1

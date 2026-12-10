@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { LEGACY_THEMES, LIBRARY_INSTRUCTIONS_MAX, MAX_EXCHANGES, ROOM_MODES, SECTION_COLORS, SECTION_NAME_MAX, TEXT_KEPT } from './constants.js'
 import { replaceFile } from '../features/files/host.js'
 import { homeLock } from './home-lock.js'
+import { own } from '../shared/own.js'
 import { currentColor, headOf, normalize, unquote } from './text.js'
 import { isActiveTask } from './threads.js'
 import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from '../features/local-agents/host.js'
@@ -23,7 +24,7 @@ import { readSkillShortlist, SKILL_SHORTLIST_MAX } from '../features/skills/host
 // outside (a request body, a tool argument, a name a model gives) go through this, so
 // "__proto__" and other inherited names read as "not there" instead of returning
 // Object.prototype.
-export const own = (table, key) => (table != null && Object.hasOwn(table, key) ? table[key] : undefined)
+export { own }
 
 // Safe, collision-free filename for an externalized segment handover note under
 // `<home>/segment-notes/`. Pure lowercase ASCII ids (not Windows reserved device names)

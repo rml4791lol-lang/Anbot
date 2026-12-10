@@ -8,7 +8,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { GOAL_IDLE_NUDGES, SOURCE_KIND } from '../../../host/constants.js'
 import { NAME_MAX } from '../../dispatch/host.js'
 import { headOf } from '../../../host/text.js'
-import { output } from '../../../host/tools.js'
+import { output } from '../../../shared/tool-fields.js'
 import { PendingCallCache, clearRecoveryNeeded, evidenceFromEvents, invalidateAcceptance, noteAttemptRecovery, noteRecoveryNeeded, progressAfterTurn, progressFingerprint, verifyAcceptance } from '../../tasks/host.js'
 
 const TITLE_MAX = 80
