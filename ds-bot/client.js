@@ -27392,7 +27392,7 @@ function stripInternalText(text3) {
     return !INTERNAL_TEXT.test(trimmed2) && !INTERNAL_LINE.test(trimmed2) && !/^收到[：:]\s*$/u.test(trimmed2);
   }).join("\n").replace(/`stat[^`]*`\s*直接取的字节值，未换算，exit\s*\d+。?/g, "字节数已取好。").replace(/stat -f "%z"[^。\n]*exit\s*\d+。?/g, "字节数已取好。").replace(/PR\s*#(\d+)/g, "第$1号合并请求").replace(/[（(]\s*未合并[、，,]\s*未打\s*tag\s*[）)]/gi, "（还没合并，也没发版本）").replace(/[（(]\s*未打\s*tag\s*[）)]/gi, "（还没发版本）").replace(/打\s*tag/gi, "发版本").replace(/\bexit\s*(?:code[=:]?\s*)?\d+\b/gi, "").replace(/[，,]\s*未换算/g, "").replace(/[ \t]{2,}/g, " ").trim();
 }
-var currentPart2 = (bot) => bot.sessionId ?? bot.id;
+var currentPart = (bot) => bot.sessionId ?? bot.id;
 function reminderPrompts(text3) {
   const one2 = /^reminder_prompt_json: (.*)$/m.exec(text3);
   const batch = /^reminders_json: (.*)$/m.exec(text3);
@@ -32839,6 +32839,21 @@ function useDockHold(sessionId, kind, requestId, actions, inline) {
 }
 
 // src/shared/rescued-draft.js
+var SEPARATOR = "\n\n";
+var normalizePieces = (value) => {
+  const list3 = Array.isArray(value) ? value : [value];
+  const out = [];
+  for (const item of list3) {
+    if (typeof item !== "string") continue;
+    const trimmed2 = item.trim();
+    if (trimmed2 !== "") out.push(trimmed2);
+  }
+  return out;
+};
+var alreadyAtEnd = (base, piece) => {
+  const tail = base.trimEnd();
+  return tail === piece || tail.endsWith(SEPARATOR + piece) || tail.endsWith("\n" + piece);
+};
 function mergeRescuedDraft(existing, rescued) {
   const pieces = normalizePieces(rescued);
   let current2 = typeof existing === "string" ? existing : "";
@@ -32846,7 +32861,7 @@ function mergeRescuedDraft(existing, rescued) {
     if (current2.trim() === "") {
       current2 = piece;
     } else if (!alreadyAtEnd(current2, piece)) {
-      current2 = `${current2.trimEnd()}${SEPARATOR}${piece}`;
+      current2 = current2.trimEnd() + SEPARATOR + piece;
     }
   }
   return current2;
@@ -32859,22 +32874,6 @@ function readRescuedForChat(map, chatId, sessionId) {
 }
 
 // src/features/questions/client/question-draft.js
-var SEPARATOR2 = "\n\n";
-var normalizePieces2 = (value) => {
-  const list3 = Array.isArray(value) ? value : [value];
-  const out = [];
-  for (const item of list3) {
-    if (typeof item !== "string") continue;
-    const trimmed2 = item.trim();
-    if (trimmed2 !== "") out.push(trimmed2);
-  }
-  return out;
-};
-var alreadyAtEnd2 = (base, piece) => {
-  const tail = base.trimEnd();
-  return tail === piece || tail.endsWith(`${SEPARATOR2}${piece}`) || tail.endsWith(`
-${piece}`);
-};
 function blockingQuestionId(pending) {
   return pending?.key ?? pending?.id ?? pending?.callId ?? "blocking";
 }
@@ -34222,7 +34221,7 @@ var COMPUTER_CSS = `
 .bt-cstep-shot-open img{max-height:280px;max-width:480px}
 `;
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/ui.js
+// node_modules/deep-view/src/react/ui.js
 var import_react14 = require("react");
 var FallbackMarkdown = ({ text: text3 }) => (0, import_react14.createElement)("span", null, String(text3 ?? ""));
 var ViewUi = (0, import_react14.createContext)({ t: (key) => key, Markdown: FallbackMarkdown });
@@ -34289,7 +34288,7 @@ function useOptionKeys2(count3, onPick, ownRef) {
   return count3 > 0 && listening2 <= 1;
 }
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/core/formula.js
+// node_modules/deep-view/src/core/formula.js
 var FUNCTIONS = {
   min: { args: [1, Infinity], run: (...values) => Math.min(...values.map(num)) },
   max: { args: [1, Infinity], run: (...values) => Math.max(...values.map(num)) },
@@ -34570,7 +34569,7 @@ function evaluate(tree, lookup) {
   }
 }
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/core/views.js
+// node_modules/deep-view/src/core/views.js
 var LAYOUT = ["stack", "row"];
 var DISPLAY = ["text", "metric", "table", "chart", "progress", "callout", "sources", "html"];
 var INPUT_TYPES = ["slider", "choice", "toggle", "number"];
@@ -35202,7 +35201,7 @@ function validateForm(node, values) {
   return { fields };
 }
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/chart.js
+// node_modules/deep-view/src/react/chart.js
 var import_react15 = require("react");
 var PALETTE = ["var(--dv-accent)", "var(--dv-ink-tangerine)", "var(--dv-ink-green)", "var(--dv-ink-violet)", "var(--dv-ink-sky)", "var(--dv-ink-rose)", "var(--dv-ink-yellow)", "var(--dv-ink-cyan)", "var(--dv-ink-magenta)"];
 var colorAt = (index) => PALETTE[index % PALETTE.length];
@@ -35641,7 +35640,7 @@ var CHART_CSS = `
 @media (prefers-reduced-motion:reduce){.dv-chart-mark,.dv-chart-dot{transition:none}.dv-chart-tip{animation:none}}
 `;
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/frame.js
+// node_modules/deep-view/src/react/frame.js
 var import_react16 = require("react");
 var THEME_VARS = [
   ["--view-ink", "--bt-ink", "--dv-ink"],
@@ -35723,7 +35722,7 @@ var HTML_CSS = `
 .dv-view-frame-stopped{margin:0;font-size:13px;line-height:18px;color:var(--dv-ink-2)}
 `;
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/card.js
+// node_modules/deep-view/src/react/card.js
 var import_react17 = require("react");
 var mdLabels2 = (ui) => ({ code: { copyLabel: ui.t("Copy"), copiedLabel: ui.t("Copied") }, footnotes: ui.t("Footnotes") });
 var TONES2 = ["good", "warn", "bad"];
@@ -36465,7 +36464,7 @@ ${CHART_CSS}
 ${HTML_CSS}
 `;
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/styles.js
+// node_modules/deep-view/src/react/styles.js
 var THEME_CSS = `
 body{
 --dv-ink:var(--dsw-alias-label-primary);
@@ -36563,10 +36562,10 @@ button.dv-q-opt:active{background:var(--dv-active)}
 @media (prefers-reduced-motion:reduce){.dv-q,.dv-view-bare,.dv-q-submit,.dv-menu,.dv-q-check{animation:none}}
 `;
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/react/index.js
+// node_modules/deep-view/src/react/index.js
 var DEEP_VIEW_CSS = THEME_CSS + QUESTION_CSS + WIDGET_CSS;
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/deep-view/src/core/reply.js
+// node_modules/deep-view/src/core/reply.js
 var REPLY_KIND = "user-question-reply";
 var REPLY_SOURCE_KIND = "deep-view-reply";
 function viewCardText(args) {
@@ -37276,7 +37275,7 @@ function SecretDock({ sessionId, useRoster, useCards, useHeldCards, actions }) {
   const shown = useCards?.((state) => state[sessionId]) ?? NONE;
   const held = useHeldCards?.((state) => state[sessionId]) ?? NONE;
   const bot = roster.byId[sessionId];
-  if (!bot || currentPart2(bot) !== sessionId) return null;
+  if (!bot || currentPart(bot) !== sessionId) return null;
   const drawn = (entry2) => entry2.callId && entry2.sessionId === sessionId && shown[entry2.callId] > 0 && !(held[heldCardKey("secret", entry2.id)] > 0);
   const waiting = (roster.secretRequests?.[bot.id] ?? []).filter((entry2) => entry2.status === "pending" && !drawn(entry2));
   if (waiting.length === 0) return null;
@@ -39000,7 +38999,7 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   const [greeting, setGreeting] = (0, import_react24.useState)(false);
   const [busy, setBusy] = (0, import_react24.useState)("");
   const [error, setError] = (0, import_react24.useState)("");
-  const shown = Boolean(bot) && currentPart2(bot) === sessionId && roster.ready;
+  const shown = Boolean(bot) && currentPart(bot) === sessionId && roster.ready;
   (0, import_react24.useEffect)(() => {
     if (shown) void actions.refreshModels?.();
   }, [shown, sessionId]);
@@ -39039,7 +39038,7 @@ function ModelChoiceDock({ sessionId, session, useRoster, actions }) {
   (0, import_react24.useEffect)(() => {
     if (greetNow) setGreeting(true);
   }, [greetNow]);
-  if (!bot || currentPart2(bot) !== sessionId || !roster.ready) return null;
+  if (!bot || currentPart(bot) !== sessionId || !roster.ready) return null;
   if (isLocalRoute(bot.model) && lost) return null;
   if (account?.pending === true && (!bot.model || onAccountRoute) && bot.id === mainId) return null;
   if ((greeting || greetNow) && !own && (accountEntry || !lost)) {
@@ -44416,7 +44415,7 @@ function ConnectorDock({ sessionId, useRoster, useCards, useHeldCards, actions }
   const shown = useCards?.((state) => state[sessionId]) ?? NONE2;
   const held = useHeldCards?.((state) => state[sessionId]) ?? NONE2;
   const bot = roster.byId[sessionId];
-  if (!bot || currentPart2(bot) !== sessionId) return null;
+  if (!bot || currentPart(bot) !== sessionId) return null;
   const drawn = (entry2) => entry2.callId && entry2.sessionId === sessionId && shown[entry2.callId] > 0 && !(held[heldCardKey("connector", entry2.id)] > 0);
   const waiting = (roster.connectorRequests?.[bot.id] ?? []).filter((entry2) => entry2.status === "pending" && !drawn(entry2));
   if (waiting.length === 0) return null;
@@ -44572,7 +44571,7 @@ function MailDock({ sessionId, useRoster, useCards, useHeldCards, actions }) {
   const shown = useCards?.((state) => state[sessionId]) ?? NONE2;
   const held = useHeldCards?.((state) => state[sessionId]) ?? NONE2;
   const bot = roster.byId[sessionId];
-  if (!bot || currentPart2(bot) !== sessionId) return null;
+  if (!bot || currentPart(bot) !== sessionId) return null;
   const drawn = (entry2) => entry2.callId && entry2.sessionId === sessionId && shown[entry2.callId] > 0 && !(held[heldCardKey("mail", entry2.id)] > 0);
   const waiting = (roster.mailRequests?.[bot.id] ?? []).filter((entry2) => entry2.status === "pending" && !drawn(entry2));
   if (waiting.length === 0) return null;
@@ -45993,7 +45992,7 @@ var USER_MESSAGE_CSS = `
 .bt-umsg:hover .bt-utools,.bt-umsg:focus-within .bt-utools{opacity:1;visibility:visible}
 `;
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/@firexcore/agent-orbs/dist/chunk-6EKMFFU7.js
+// node_modules/@firexcore/agent-orbs/dist/chunk-6EKMFFU7.js
 var ORB_STATES = [
   "idle",
   "working",
@@ -48591,7 +48590,7 @@ function jsx(type, props, key) {
 var jsxs = jsx;
 var jsxDEV = jsx;
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/@firexcore/agent-orbs/dist/index.js
+// node_modules/@firexcore/agent-orbs/dist/index.js
 var import_react45 = require("react");
 var import_react46 = require("react");
 var import_react47 = require("react");
@@ -54460,7 +54459,7 @@ var useApproval = (useWork, useComputer, matchApproval, matchAsk) => {
 var hasPendingRequest = (list3) => Array.isArray(list3) && list3.some((entry2) => entry2?.status === "pending");
 function botPendingOf(roster, bot) {
   const id = bot.id;
-  const part = currentPart2(bot);
+  const part = currentPart(bot);
   const learning = (roster?.learning?.[id]?.length ?? 0) > 0;
   const cardApproval = hasPendingRequest(roster?.secretRequests?.[id]) || hasPendingRequest(roster?.connectorRequests?.[id]) || hasPendingRequest(roster?.mailRequests?.[id]);
   const question = roster?.questions?.[part] !== void 0 || roster?.views?.[part] !== void 0;
@@ -54481,7 +54480,7 @@ var waitingFor = (roster, waits) => {
 var sameBotRow = (a, b) => a.bot === b.bot && a.wide === b.wide && a.marked === b.marked && a.actions === b.actions && a.onOpen === b.onOpen && a.useSessions === b.useSessions && a.useBotCompletions === b.useBotCompletions && a.useSessionStatus === b.useSessionStatus && a.useSessionRetainInfo === b.useSessionRetainInfo && a.useActivity === b.useActivity && a.useWork === b.useWork && a.useComputer === b.useComputer && a.roster.mainBotId === b.roster.mainBotId && a.roster.mainBotIds === b.roster.mainBotIds && a.roster.byId === b.roster.byId && a.roster.roomsById === b.roster.roomsById && a.roster.exchangeTurns === b.roster.exchangeTurns && a.roster.learning === b.roster.learning && a.roster.secretRequests === b.roster.secretRequests && a.roster.connectorRequests === b.roster.connectorRequests && a.roster.mailRequests === b.roster.mailRequests && a.roster.questions === b.roster.questions && a.roster.views === b.roster.views && a.compact === b.compact && a.grade === b.grade && a.note === b.note && a.onPage === b.onPage;
 var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, useComputer, wide, marked: marked2, compact: compact2 = false, grade, note, onPage = false, onOpen }) {
   const id = bot.id;
-  const part = currentPart2(bot);
+  const part = currentPart(bot);
   const preview = useSessions((list3) => previewOf(list3, part, roster.exchangeTurns[part]));
   const completionUnread = useBotCompletions((unread2) => unread2[part] === true);
   const running = useSessionStatus((map) => map.get(part)?.running === true);
@@ -54891,7 +54890,7 @@ function TeamSidebar(props) {
     for (const row3 of Object.values(list3.byId ?? {})) if ((row3?.retainedBy?.mainView ?? 0) > 0) found = row3.id;
     return found;
   });
-  const visibleBot = (bot) => bot.hidden !== true || currentPart2(bot) === activeSession;
+  const visibleBot = (bot) => bot.hidden !== true || currentPart(bot) === activeSession;
   const pyramid = (0, import_react60.useMemo)(() => {
     const layers = pyramidOf(roster);
     return {
@@ -55410,7 +55409,7 @@ function landingPlan({ mainView, roster, isAgentSession: isAgentSession2, last }
   const [id, blank3] = mainView.split("|");
   const bot = id === "" ? void 0 : roster.byId[id];
   if (bot !== void 0) {
-    const target = currentPart2(bot);
+    const target = currentPart(bot);
     const nextLast = { kind: "bot", id: bot.id, botId: bot.id, sessionId: id };
     return target !== id ? { kind: "follow-bot", id: bot.id, key: `follow-bot:${bot.id}:${id}:${target}`, nextLast } : { kind: "stay", key: `stay-bot:${bot.id}:${id}`, nextLast };
   }
@@ -55424,7 +55423,7 @@ function landingPlan({ mainView, roster, isAgentSession: isAgentSession2, last }
     return { kind: "stay", key: `stay-other:${id}`, nextLast: null };
   }
   const lastOwner = last?.kind === "room" ? roster.roomsById[last.id] : last ? roster.byId[last.botId ?? last.id] : void 0;
-  const lastTarget = lastOwner === void 0 ? "" : last.kind === "room" ? lastOwner.sessionId ?? lastOwner.id : currentPart2(lastOwner);
+  const lastTarget = lastOwner === void 0 ? "" : last.kind === "room" ? lastOwner.sessionId ?? lastOwner.id : currentPart(lastOwner);
   return {
     kind: "home",
     id: roster.mainBotId,
@@ -55638,7 +55637,7 @@ var SIDEBAR_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-agent-ava.bt-run{animation:none}}
 `;
 
-// ../../Anbot-account-builtin/ds-bot/node_modules/qrcode-generator/dist/qrcode.mjs
+// node_modules/qrcode-generator/dist/qrcode.mjs
 var qrcode = function(typeNumber, errorCorrectionLevel) {
   const PAD0 = 236;
   const PAD1 = 17;
@@ -72771,7 +72770,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
       title: away ? name : bot?.role ? `${name} · ${bot.role}` : void 0,
       onClick: () => away ? selectView("chat") : memoryNotice ? actions.openMemory(changed) : actions.toggleDetails(sessionId)
     },
-    bot ? (0, import_react104.createElement)(BotAvatar, { bot, size: 24, state: botState(running, doing, roster.questions?.[currentPart2(bot)] !== void 0), badge: false }) : room2 ? (0, import_react104.createElement)(RoomAvatar, { room: room2, roster, size: 24 }) : null,
+    bot ? (0, import_react104.createElement)(BotAvatar, { bot, size: 24, state: botState(running, doing, roster.questions?.[currentPart(bot)] !== void 0), badge: false }) : room2 ? (0, import_react104.createElement)(RoomAvatar, { room: room2, roster, size: 24 }) : null,
     goalShown ? (0, import_react104.createElement)(
       "span",
       { className: "bt-pill-swap" },
@@ -75212,7 +75211,7 @@ function StepDetail({ node, route, all, onToggleAll, onClose, roster }) {
   );
 }
 function SessionMap({ lead, actions, themeKey }) {
-  const sessionId = currentPart2(lead);
+  const sessionId = currentPart(lead);
   const { events, subscribe: subscribe2, setTrace, readError, retry } = useStarSession(sessionId, actions);
   return (0, import_react107.createElement)(
     "div",
@@ -76175,11 +76174,11 @@ function chatRows(roster, list3, sessionId) {
   if (here === null) return [];
   const byId = list3?.byId ?? {};
   const bots = roster.bots.filter((bot) => bot.id !== here.self?.id).map((bot) => {
-    const id = currentPart2(bot);
+    const id = currentPart(bot);
     return { sessionId: id, label: t("Chat with {name}", { name: bot.name }), bot, updatedAt: byId[id]?.updatedAt };
   });
   const team = /* @__PURE__ */ new Set([
-    ...roster.bots.flatMap((bot) => [bot.id, currentPart2(bot), ...bot.parts ?? []]),
+    ...roster.bots.flatMap((bot) => [bot.id, currentPart(bot), ...bot.parts ?? []]),
     ...roster.rooms.flatMap((room2) => [room2.id, room2.sessionId, ...room2.ownParts ?? [], ...room2.parts ?? []].filter((id) => id !== void 0))
   ]);
   const others = (list3?.ids ?? []).map((id) => byId[id]).filter((row3) => row3 !== void 0 && row3.id !== sessionId && !team.has(row3.id) && row3.origin !== "subagent" && row3.blank !== true).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)).slice(0, OTHER_CHATS_MAX).map((row3) => ({ sessionId: row3.id, label: row3.displayTitle || row3.title || row3.id, updatedAt: row3.updatedAt }));
@@ -77183,7 +77182,7 @@ function FailureCell({ node, sessionId, useRoster, useTurnClock, actions }) {
   const provider = blocked?.provider ?? host?.provider ?? providerOf(bot, roster);
   const text3 = failureText2(data.code, { name: bot?.name ?? t("This Bot"), provider: providerName(roster, provider), status: data.status ?? blocked?.status });
   const facts2 = failureFacts(data, blocked);
-  const current2 = bot !== void 0 && currentPart2(bot) === sessionId && !later;
+  const current2 = bot !== void 0 && currentPart(bot) === sessionId && !later;
   const moveToAccount = () => {
     const model = accountModel(roster);
     if (model === void 0) {
@@ -77330,7 +77329,7 @@ function CommandPalette({ start: start2, token, roster, actions, useSessions }) 
     setTimeout(() => actions.closePalette(token), PALETTE_EXIT_MS);
   };
   useEscape(close);
-  const ids = [...roster.bots.map(currentPart2), ...roster.rooms.map(currentPart2)];
+  const ids = [...roster.bots.map(currentPart), ...roster.rooms.map(currentPart)];
   const found = useSessions((list3) => {
     if (wanted.length < 2) return "[]";
     const hits = [];
@@ -79096,7 +79095,7 @@ function ContextMenu({ menu, roster, actions, useWork, leaving = false }) {
       bot && !isMainBot && !bot.archived ? [t("Make Main Bot"), StarLineIcon, () => actions.setMain(bot.id, true)] : null,
       bot && isMainBot && mainCount > 1 ? [t("Remove Main Bot role"), StarLineIcon, () => actions.setMain(bot.id, false)] : null
     ],
-    [[t("Copy conversation ID"), CopyIcon, () => navigator.clipboard?.writeText(bot ? currentPart2(bot) : menu.id)]],
+    [[t("Copy conversation ID"), CopyIcon, () => navigator.clipboard?.writeText(bot ? currentPart(bot) : menu.id)]],
     bot ? (waits?.waits ?? []).map((item) => [t("Give up waiting for {name}", { name: item.name ?? t("a Bot") }), SignOutIcon, () => actions.abandonWork(item.id)]) : [],
     [
       isMainBot ? null : [t("Hide from sidebar"), HideIcon, () => actions.setFlags(menu.id, { hidden: true })],
@@ -80226,7 +80225,7 @@ function GroupOverview({ room: room2, roster, actions, usage, useWork, useComput
 }
 function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, roster, actions, useSessions, useSessionStatus, useActivity, useWork, useBrowserTabs, useBrowserPages, useComputer }) {
   const owner = roster.byId[sessionId];
-  const part = owner ? currentPart2(owner) : sessionId;
+  const part = owner ? currentPart(owner) : sessionId;
   const isMainBot = isMainOf(roster, owner?.id);
   const [tab, setTab] = (0, import_react127.useState)(
     startTab === "tasks" ? "tasks" : startTab === "xray" && owner ? "xray" : startTab === "computer" && owner && roster.computer?.enabled === true ? "computer" : startTab === "browser" && owner ? "browser" : "details"
@@ -87366,7 +87365,7 @@ function entryOf2(bot, work) {
   return doingOf2(doing);
 }
 function isWaiting(roster, work, bot) {
-  const part = currentPart2(bot);
+  const part = currentPart(bot);
   if (roster?.questions && roster.questions[part] !== void 0) return true;
   const approvals = work?.approvals ?? [];
   return approvals.some((entry2) => entry2?.botId === bot.id);
@@ -87907,7 +87906,7 @@ var failedAnswers = /* @__PURE__ */ new Map();
 function PendingLearning({ sessionId, useRoster, actions }) {
   const roster = useRoster((value) => value);
   const bot = roster.byId?.[sessionId];
-  const proposals = bot && currentPart2(bot) === sessionId ? roster.learning?.[bot.id] ?? [] : [];
+  const proposals = bot && currentPart(bot) === sessionId ? roster.learning?.[bot.id] ?? [] : [];
   const settledIds = (bot === void 0 ? [] : roster.learningSettled?.[bot.id] ?? []).map((entry2) => entry2.id);
   const [open, setOpen] = (0, import_react137.useState)(false);
   const root = (0, import_react137.useRef)(null);
@@ -87969,14 +87968,14 @@ function LearningProposals({ turn, dock, sessionId, useRoster, actions }) {
   const roster = useRoster((value) => value);
   const facts2 = useTurnFacts(sessionId, actions);
   const [failed, setFailed] = (0, import_react137.useState)({});
-  const bot = roster.byId?.[sessionId] ?? roster.bots?.find((entry2) => currentPart2(entry2) === sessionId);
+  const bot = roster.byId?.[sessionId] ?? roster.bots?.find((entry2) => currentPart(entry2) === sessionId);
   const settledIds = (bot === void 0 ? [] : roster.learningSettled?.[bot.id] ?? []).map((entry2) => entry2.id);
   (0, import_react137.useEffect)(() => {
     if (settledIds.length === 0) return;
     for (const id of settledIds) failedAnswers.delete(id);
     setFailed((current2) => settledIds.reduce((next, id) => withoutEntry(next, id), current2));
   }, [settledIds.join("|")]);
-  if (!bot || currentPart2(bot) !== sessionId) return null;
+  if (!bot || currentPart(bot) !== sessionId) return null;
   const proposals = roster.learning?.[bot.id] ?? [];
   const settled = roster.learningSettled?.[bot.id] ?? [];
   const remembered = Object.fromEntries([...failedAnswers.values(), ...Object.values(failed)].filter((entry2) => entry2.proposal.botId === bot.id).map((entry2) => [entry2.proposal.id, entry2]));
@@ -89907,7 +89906,7 @@ function watchBotCompletions({ roster, sessions, statuses, unread }) {
     const next = {};
     const parts = /* @__PURE__ */ new Set();
     for (const bot of team.bots) {
-      const id = currentPart2(bot);
+      const id = currentPart(bot);
       parts.add(id);
       const row3 = list3.byId[id];
       const active = (row3?.retainedBy?.mainView ?? 0) > 0;
@@ -90145,7 +90144,7 @@ function apply(ctx) {
     for (const [agentId, sessionId] of pendingAgentSession) {
       if (listed[sessionId] !== void 0 || roster.getSnapshot().agentOf[sessionId] !== agentId) pendingAgentSession.delete(agentId);
     }
-    const activeIds = /* @__PURE__ */ new Set([...hydrated.bots.map(currentPart2), ...hydrated.rooms.map((room2) => room2.sessionId ?? room2.id)]);
+    const activeIds = /* @__PURE__ */ new Set([...hydrated.bots.map(currentPart), ...hydrated.rooms.map((room2) => room2.sessionId ?? room2.id)]);
     for (const id of refreshed) {
       if (!activeIds.has(id)) refreshed.delete(id);
     }
@@ -90474,7 +90473,7 @@ function apply(ctx) {
   const partFor = (id) => {
     const snapshot = roster.getSnapshot();
     const bot = snapshot.byId[id];
-    if (bot !== void 0) return currentPart2(bot);
+    if (bot !== void 0) return currentPart(bot);
     const room2 = snapshot.roomsById[id];
     return room2 === void 0 ? id : room2.sessionId ?? room2.id;
   };
@@ -90489,7 +90488,7 @@ function apply(ctx) {
     const snapshot = roster.getSnapshot();
     if (snapshot.byId[sessionId] !== void 0) return snapshot.byId[sessionId];
     if (snapshot.roomsById[sessionId] !== void 0) return snapshot.roomsById[sessionId];
-    return Object.values(snapshot.byId).find((bot) => currentPart2(bot) === sessionId) ?? Object.values(snapshot.roomsById).find((room2) => (room2.sessionId ?? room2.id) === sessionId);
+    return Object.values(snapshot.byId).find((bot) => currentPart(bot) === sessionId) ?? Object.values(snapshot.roomsById).find((room2) => (room2.sessionId ?? room2.id) === sessionId);
   };
   let navSeq = 0;
   const openingWait = bindOpeningWait(ui, {
@@ -90694,7 +90693,7 @@ function apply(ctx) {
       const currentOfLast = (snap) => {
         if (!last) return void 0;
         const bot = last.kind === "room" ? void 0 : snap.byId[last.botId ?? last.id];
-        if (bot !== void 0) return currentPart2(bot);
+        if (bot !== void 0) return currentPart(bot);
         const room2 = snap.roomsById[last.roomId ?? last.id];
         return room2 === void 0 ? void 0 : room2.sessionId ?? room2.id;
       };
@@ -90712,7 +90711,7 @@ function apply(ctx) {
         const list3 = ctx.sessions.list.getSnapshot();
         const nowBot = snap.byId[now];
         const nowRoom = snap.roomsById[now];
-        if (nowBot !== void 0 && currentPart2(nowBot) === now || nowRoom !== void 0 && (nowRoom.sessionId ?? nowRoom.id) === now || isAgentSessionId(now) || nowBot === void 0 && nowRoom === void 0 && list3.byId?.[now]?.blank !== true) return;
+        if (nowBot !== void 0 && currentPart(nowBot) === now || nowRoom !== void 0 && (nowRoom.sessionId ?? nowRoom.id) === now || isAgentSessionId(now) || nowBot === void 0 && nowRoom === void 0 && list3.byId?.[now]?.blank !== true) return;
       }
       setPlain(false);
       const target = moved !== void 0 && moved !== last?.sessionId ? moved : partFor(id);
