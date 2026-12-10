@@ -48,6 +48,41 @@ stop the workflow, and making room in place is exactly what is off.
 The checkpoint writer itself stays in place in both states: DSH's range requests for a model
 switch must still be answered, or switching models would fail for a switched-off plugin.
 
+## The star map's own words for the range a checkpoint replaces
+
+A checkpoint already says what still matters. It also carries one section in the star
+map's language, so a model can tell which turns the summary stands for and where to read
+any of it back:
+
+    ## This range on the star map
+    - Turns 12-14 (seq 1204-1398): 37 steps, 2 places (app/electron-builder.yml, ds-bot/scripts/build-client.mjs); 31 ok, 4 failed.
+    - Read any of it back word for word with read_own_chat (search, or around an anchor).
+    (star-fold v1 f2 t1 turns 12-14 seq 1204-1398)
+
+The turns, the seq numbers and the places are the ones `read_star_map` and
+`read_own_chat` use, so the two can be read side by side. The last line is a mark: it is
+enough to rebuild which turns were folded when the ledger is gone.
+
+Four rules hold it in place:
+
+- **It only describes.** The range is the one this module is already condensing; the
+  section never picks one, and the range DSH asks for on a model switch is passed
+  through untouched. Nothing here asks the steward a second question.
+- **It costs no model call.** The summary is still the one request through
+  `summaryThrough`; the section is written from the session's own events.
+- **It is dropped first.** Before `kept` (the user's messages word for word), before the
+  tool trail, before the recent exchanges. A checkpoint never shrinks those to keep it:
+  when the budget does not fit, the section goes and the text is the one this module
+  wrote before the section existed, byte for byte.
+- **It is absent when the switch is off.** Off means `decide()` returns `switch` and no
+  checkpoint is written at all, so there is nowhere for a section to go and nothing
+  writes a row. The same holds for the range of a model switch, which carries none.
+
+A turn still under way is counted, not named: the map names a turn once its last step
+has an outcome. A checkpoint whose range holds nothing finished carries no section.
+
+The rows live in `<home>/star-fold/<sessionId>.jsonl`, one per checkpoint, append-only,
+and a row that cannot be written is warned and never costs the checkpoint.
 ## Where the pieces are
 
 - `host/compaction.js` — the implementation, installed with the runtime pieces it needs.

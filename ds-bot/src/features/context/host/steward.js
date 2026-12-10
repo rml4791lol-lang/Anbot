@@ -221,12 +221,16 @@ export function selectRetainedRange(session, measurement, retainTokens) {
 // did not retain a multi-message verbatim tail on the surface (e.g. idle compaction),
 // recent verbatim exchanges (including the Bot's own replies) and recent tool activity
 // are carried here so active work does not lose immediate context.
-export function checkpointText({ number, summary, kept, more, recent = [], tools = [] }) {
+//
+// `fold` is the star-map section of the range this checkpoint replaces; the caller
+// passes '' when there is none, and the text is then what it always was.
+export function checkpointText({ number, summary, kept, more, recent = [], tools = [], fold = '' }) {
   const hasRecent = Array.isArray(recent) && recent.length > 0
   const hasTools = Array.isArray(tools) && tools.length > 0
   return [
     `[Checkpoint ${number}]`,
     summary.trim(),
+    ...(fold === '' ? [] : ['', fold]),
     '',
     hasRecent
       ? 'Older replies before the recent exchanges below are condensed above; read_own_chat finds all of them word for word.'
