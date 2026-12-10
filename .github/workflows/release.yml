@@ -9,7 +9,12 @@ name: Release
 #
 # The release tag must be v<version in app/package.json>, and app/package.json must match the
 # bundled ds-bot plugin version. Publish with "Set as latest release" off. The final job marks it
-# Latest only after the Windows, macOS and Android assets, notes, and SHA256SUMS.txt are attached.
+# Latest only after every asset the builds produced, the notes and SHA256SUMS.txt are attached.
+#
+# This version ships the macOS packages (arm64 and x64) and the Android APK only (maintainer
+# decision, 2026-12-10). The Windows installer is switched off, so its absence is not a failure:
+# the download job checks the assets that were actually built. The app-windows job keeps its whole
+# definition; delete the `false &&` in its `if` to build the installer again.
 # v0.0.1 ships no Linux package: Linux builds from source until a later release adds it.
 
 on:
@@ -145,6 +150,9 @@ jobs:
   app-windows:
     name: Desktop app installer (Windows)
     needs: app-contract
+    # Switched off for this version (see the note at the top of this file); delete the `false &&`
+    # below to build the installer again.
+    if: false && needs.app-contract.result == 'success'
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -448,6 +456,13 @@ jobs:
   downloads:
     name: Download table, checksums and Latest
     needs: [checks, app-windows, app-macos, app-android]
+    # A skipped need would skip this job too, and app-windows is skipped for this version: wait for
+    # the builds that do run instead of for every name in the list.
+    if: >-
+      !cancelled() &&
+      needs.checks.result == 'success' &&
+      needs.app-macos.result == 'success' &&
+      needs.app-android.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -501,6 +516,28 @@ jobs:
       - name: Put the download table on top of the notes
         if: github.event_name == 'release'
         run: gh release edit "$TAG" --notes-file "$RUNNER_TEMP/body.md"
+      # What this version ships is whatever the builds produced, so the check compares the release
+      # against those files rather than against a fixed list of platforms: a platform that is
+      # switched off (Windows here) has no package and is therefore not missing.
+      - name: Check the assets the builds produced are on the release
+        if: github.event_name == 'release'
+        run: |
+          set -euo pipefail
+          { ls -1 "$RUNNER_TEMP/packages"; ls -1 "$RUNNER_TEMP/attach"; } | sort -u > "$RUNNER_TEMP/produced.txt"
+          if [ ! -s "$RUNNER_TEMP/produced.txt" ]; then
+            echo "::error::No package was built, so there is nothing to attach."
+            exit 1
+          fi
+          gh release view "$TAG" --json assets --jq '.assets[].name' | sort -u > "$RUNNER_TEMP/attached.txt"
+          missing="$(comm -23 "$RUNNER_TEMP/produced.txt" "$RUNNER_TEMP/attached.txt")"
+          if [ -n "$missing" ]; then
+            while IFS= read -r name; do
+              echo "::error::The release has no asset named $name."
+            done <<< "$missing"
+            exit 1
+          fi
+          echo "Every asset the builds produced is on the release:"
+          cat "$RUNNER_TEMP/produced.txt"
       # GitHub cannot make a pre-release Latest.
       - name: Mark the release as Latest
         if: github.event_name == 'release' && !github.event.release.prerelease
