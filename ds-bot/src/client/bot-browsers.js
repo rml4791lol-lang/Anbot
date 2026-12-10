@@ -535,6 +535,11 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
     persist(botId)
   }
 
+  /** The Bot's whole browser: every tab it has, closed one after the other. */
+  async function closeAll(botId) {
+    for (const tabId of [...(tabs.getSnapshot()[botId]?.ids ?? [])]) await closeTab(botId, tabId)
+  }
+
   function activate(botId, tabId) {
     ensureTabs(botId)
     const state = tabs.getSnapshot()[botId]
@@ -634,6 +639,7 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
     ensureTabs,
     openTab,
     closeTab,
+    closeAll,
     activate,
     preview,
     show,

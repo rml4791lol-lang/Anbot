@@ -155,6 +155,27 @@ test('openTab activates the new tab; closing the active one activates a neighbor
   assert.deepEqual(browsers.tabs.getSnapshot().b.ids, [other])
 })
 
+test('closing the browser closes every tab of that Bot, and no tab of another', async () => {
+  const desktop = fakeDesktop()
+  const closed = []
+  const { bridge } = appBridge(desktop, { close: async (botId, tabId) => { closed.push([botId, tabId]) } })
+  const browsers = createBotBrowsers({
+    bridge, createSource, storage: desktop.storage, document: desktop.doc,
+    origin: 'http://127.0.0.1:43117',
+  })
+  const first = browsers.openTab('a')
+  const second = browsers.openTab('a')
+  const other = browsers.openTab('b')
+  await browsers.show(first, BOX)
+  await browsers.show(second, BOX)
+  await browsers.show(other, BOX)
+  await tick()
+  await browsers.closeAll('a')
+  assert.equal(browsers.tabs.getSnapshot().a, undefined)
+  assert.deepEqual(browsers.tabs.getSnapshot().b.ids, [other])
+  assert.deepEqual(closed, [['a', first], ['a', second]])
+})
+
 test('a navigation before the guest is ready waits for dom-ready, and the address is saved', async () => {
   const desktop = fakeDesktop()
   const browsers = createBotBrowsers({ bridge: desktop.bridge, createSource, storage: desktop.storage, document: desktop.doc })

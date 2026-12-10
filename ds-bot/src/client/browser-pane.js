@@ -632,7 +632,7 @@ export function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPa
       }, h(ImportIcon)) : null,
       h('button', {
         type: 'button', className: 'bt-icon-btn', 'aria-label': t('Close browser'), title: t('Close browser'),
-        onClick: () => { void actions.browserCloseTab?.(bot.id, tabId) },
+        onClick: () => { void actions.browserCloseAll?.(bot.id) },
       }, h(CloseIcon)),
       page.loading ? h('span', { className: 'bt-browser-progress', 'aria-hidden': true }) : null),
     h('div', { ref: frame, className: 'bt-browser-frame', 'data-guest': showGuest || undefined },

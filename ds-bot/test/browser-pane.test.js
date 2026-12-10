@@ -571,7 +571,8 @@ test('the browser panel says what its controls do: the Bot’s control stops, an
       browserNavigate: async () => true,
       browserFocus: () => {},
       browserNewTab: () => {},
-      browserCloseTab: (botId, tabId) => { closed.push([botId, tabId]) },
+      browserCloseTab: (botId, tabId) => { closed.push(['tab', botId, tabId]) },
+      browserCloseAll: (botId) => { closed.push(['browser', botId]) },
     },
   })
   const tree = inst.render()
@@ -581,11 +582,12 @@ test('the browser panel says what its controls do: the Bot’s control stops, an
   assert.ok(stop, 'the banner has a stop control')
   assert.match(textOf(stop), /Bot/u)
   assert.doesNotMatch(textOf(stop), /^Stop$/u)
-  // The browser closes for good, and the control is there without hovering anything.
+  // The browser closes for good, and the control is there without hovering anything: it closes
+  // the Bot's whole browser, not the tab on screen.
   const close = buttons.find((node) => node.props?.['aria-label'] === 'Close browser')
   assert.ok(close, 'the browser view has a close control')
   close.props.onClick()
-  assert.deepEqual(closed, [['b1', 'tab-1']])
+  assert.deepEqual(closed, [['browser', 'b1']])
   inst.unmount()
 
   // The panel's own close says that the browser keeps running.
@@ -603,7 +605,7 @@ test('the browser panel says what its controls do: the Bot’s control stops, an
     canBrowse: true,
     reading: false,
     onView: () => {},
-    actions: { browserActivate: () => {}, browserCloseTab: () => {}, closePanel: () => {}, reportError: () => {} },
+    actions: { browserActivate: () => {}, browserCloseTab: (botId, tabId) => { closed.push(['tab', botId, tabId]) }, closePanel: () => {}, reportError: () => {} },
     useBrowserPages: () => ({ 'tab-1': { url: 'https://example.com/', title: 'Example', favicon: null, loading: false, canGoBack: false, canGoForward: false, error: null, excerpt: '' } }),
   })
   const stripTree = strip.render()
@@ -611,6 +613,11 @@ test('the browser panel says what its controls do: the Bot’s control stops, an
   assert.ok(panelClose, 'the panel has a close control')
   assert.equal(panelClose.props['aria-label'], 'Close panel')
   assert.match(panelClose.props.title, /browser keeps running/u)
+  // The strip's own close still closes one tab.
+  const tabClose = allNodes(stripTree, (node) => node.type === 'button' && String(node.props?.className ?? '').includes('bt-ptab-x'))[0]
+  assert.ok(tabClose, 'the strip has a close control for its tab')
+  tabClose.props.onClick()
+  assert.deepEqual(closed.at(-1), ['tab', 'b1', 'tab-1'])
   strip.unmount()
 })
 

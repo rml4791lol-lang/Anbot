@@ -81361,7 +81361,7 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
         "aria-label": t("Close browser"),
         title: t("Close browser"),
         onClick: () => {
-          void actions.browserCloseTab?.(bot.id, tabId);
+          void actions.browserCloseAll?.(bot.id);
         }
       }, (0, import_react123.createElement)(CloseIcon4)),
       page.loading ? (0, import_react123.createElement)("span", { className: "bt-browser-progress", "aria-hidden": true }) : null
@@ -85598,6 +85598,9 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     });
     persist(botId);
   }
+  async function closeAll(botId) {
+    for (const tabId of [...tabs.getSnapshot()[botId]?.ids ?? []]) await closeTab(botId, tabId);
+  }
   function activate(botId, tabId) {
     ensureTabs(botId);
     const state = tabs.getSnapshot()[botId];
@@ -85686,6 +85689,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     ensureTabs,
     openTab,
     closeTab,
+    closeAll,
     activate,
     preview,
     show: show2,
@@ -89299,6 +89303,7 @@ function apply(ctx) {
       },
       browserEnsure: (botId) => browsers.ensureTabs(botId),
       browserCloseTab: (botId, tabId) => browsers.closeTab(botId, tabId),
+      browserCloseAll: (botId) => browsers.closeAll(botId),
       browserActivate: (botId, tabId) => browsers.activate(botId, tabId),
       browserShow: (tabId, box2) => browsers.show(tabId, box2),
       browserNavigate: (tabId, input) => browsers.navigate(tabId, input),
