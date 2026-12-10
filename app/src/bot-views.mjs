@@ -207,7 +207,11 @@ export class BotViews {
       if (!allowedNavigation(target, this.#origin())) { this.#refuse(botId, tabId, target); event.preventDefault() }
     })
     contents.on('will-redirect', (event, target) => {
-      if (!allowedNavigation(target, this.#origin())) { this.#refuse(botId, tabId, target); event.preventDefault() }
+      if (allowedNavigation(target, this.#origin())) return
+      // A frame of the page is not the page: it is stopped like the page's own redirect, and
+      // only the page's own is reported to the tab.
+      if (event.isMainFrame !== false) this.#refuse(botId, tabId, target)
+      event.preventDefault()
     })
     contents.on('will-frame-navigate', event => {
       if (event.isMainFrame && !allowedNavigation(event.url, this.#origin())) { this.#refuse(botId, tabId, event.url); event.preventDefault() }

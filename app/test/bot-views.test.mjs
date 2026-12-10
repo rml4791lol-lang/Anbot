@@ -481,6 +481,20 @@ test('navigation guard rejects the app origin and popup tabs work before relay a
   assert.equal(manager.sync('a')[1].url, 'http://127.0.0.1:43118/popup')
 })
 
+test('a redirect of a frame is stopped, and only the page redirect is reported to the tab', t => {
+  const { manager, changes } = fixture()
+  t.after(() => manager.dispose())
+  const entry = manager.create('a')
+  const refusals = () => changes.filter(change => change.type === 'refused')
+  let prevented = false
+  entry.view.webContents.emit('will-redirect', { isMainFrame: false, preventDefault() { prevented = true } }, 'http://127.0.0.1:43117/settings')
+  assert.equal(prevented, true)
+  assert.equal(refusals().length, 0, 'a frame of the page does not put a refusal on the tab')
+  entry.view.webContents.emit('will-redirect', { isMainFrame: true, preventDefault() {} }, 'http://127.0.0.1:43117/settings')
+  assert.equal(refusals().length, 1)
+  assert.equal(refusals()[0].refused, 'own-window')
+})
+
 test('saved active tabs restore their tab id and URL', async t => {
   const statePath = join(mkdtempSync(join(tmpdir(), 'bot-views-state-')), 'bot-views.json')
   t.after(() => rmSync(statePath, { force: true }))
