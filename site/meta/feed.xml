@@ -192,9 +192,9 @@
     <category term="MCP"/>
   </entry>
   <entry>
-    <title>DS Bot</title>
-    <id>__SITE_URL__?q=DS%20Bot</id>
-    <link href="__SITE_URL__?q=DS%20Bot"/>
+    <title>Anbot</title>
+    <id>__SITE_URL__?q=Anbot</id>
+    <link href="__SITE_URL__?q=Anbot"/>
     <updated>__ITEM_DATE_ISO__</updated>
     <summary>一队长期在线的 Bot：主 Bot、群聊、互相消息。</summary>
     <category term="插件"/>

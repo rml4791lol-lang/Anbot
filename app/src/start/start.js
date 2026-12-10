@@ -1,4 +1,4 @@
-// The start page: binds window.dsBotStart and applies each full snapshot to the page (the
+// The start page: binds window.anbotStart and applies each full snapshot to the page (the
 // whale's line and the hint row, which speak only when the user is needed, the sheet and its
 // cards, focus and the live region). The whale, the ring of arcs that is the progress and the
 // hidden stage list belong to the director in whale.js. Text is set only through textContent
@@ -11,7 +11,7 @@ const START = ['first', 'later', 'moving'].includes(asked) ? asked : 'first'
 const resume = performance.getEntriesByType('navigation')[0]?.type === 'reload'
 // The main process shows the window by itself after PAINT_WAIT_MS (3 s) and OPEN_MS.
 const HELD_MAX_MS = 3500
-const bridge = window.dsBotStart
+const bridge = window.anbotStart
 if (resume) root.dataset.resume = ''
 // The page shows nothing but the empty band (html:not([data-start])) without the preload's bridge.
 if (bridge) root.dataset.start = START

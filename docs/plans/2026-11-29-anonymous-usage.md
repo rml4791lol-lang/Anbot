@@ -11,7 +11,7 @@ leaves the computer.
 |---|---|---|
 | `id` | Random UUID v4, made on this computer the first time anything reports | `8-4-4-4-12` hex |
 | `app` | Desktop app version, else `none` | version string |
-| `dsBot` | This plugin's version | version string |
+| `anbot` | This plugin's version | version string |
 | `dsh` | The DSH release the plugin runs on | version string |
 | `os`, `arch` | `process.platform`, `process.arch` (`darwin`, `win32`, `arm64` …) | short name |
 | `locale` | Language part of the machine locale only (`zh-CN` → `zh`) | 2–3 letters |

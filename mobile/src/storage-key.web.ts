@@ -1,7 +1,7 @@
 export async function browserStorageKey(create: boolean): Promise<CryptoKey | undefined> {
   const candidate = create ? await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']) : undefined
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('dsbot.web.storage', 1)
+    const request = indexedDB.open('anbot.web.storage', 1)
     request.onupgradeneeded = () => { request.result.createObjectStore('keys') }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)

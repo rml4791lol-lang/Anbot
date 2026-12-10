@@ -20,7 +20,7 @@ export interface RelayServer {
   close(): Promise<void>
 }
 
-const VERSION = 'ds-bot-link/0.1.0'
+const VERSION = 'anbot-link/0.1.0'
 
 export async function startRelayServer(options: RelayServerOptions = {}): Promise<RelayServer> {
   const { port: listenPort, host, dataFile, webDir, ...limits } = options

@@ -49,6 +49,19 @@ test('extract-zip unpacks wheels through yauzl 3', () => {
   assert.equal(manifest.overrides.yauzl, '3.4.0')
 })
 
+// The Bot team ships beside the asar as a complete tree, so a fixed plugin needs no whole-app
+// update: the app loads it from its own data directory, and falls back to this copy.
+test('the Bot team ships as a plain seed beside the asar, not inside it', () => {
+  const config = parse(readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8'))
+  assert.ok(config.files.includes('!node_modules/ds-bot{,/**/*}'), 'the team is left out of the asar')
+  assert.equal(config.asarUnpack.some(entry => entry.startsWith('node_modules/ds-bot')), false, 'and is not unpacked from it')
+  // The source is node_modules itself: electron-builder drops a node_modules at the root of what
+  // it copies (app-builder-lib/out/util/filter.js), and nothing else of the seed is needed at run
+  // time.
+  const seed = config.extraResources.find(set => set.to === 'ds-bot-seed/node_modules')
+  assert.equal(seed?.from, 'build/plugin-seed/node_modules', 'the seed is the built tree')
+})
+
 test('sharp native modules and versioned libvips libraries are unpacked together', () => {
   const config = parse(readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8'))
   const root = resolve('app-fixture')
@@ -63,10 +76,7 @@ test('sharp native modules and versioned libvips libraries are unpacked together
     '@img/sharp-libvips-darwin-arm64/lib/libvips-cpp.8.18.7.dylib',
     '@img/sharp-win32-x64/lib/libvips-42.dll',
     'pnpm/bin/pnpm.cjs',
-    'ds-bot/src/host/skills/ds-bot-maintenance/references/online-inspection.md',
-    'ds-bot/src/host/skills/ds-bot-plugin-dev/references/capabilities-and-mcp.md',
-    'ds-bot/src/host/skills/ds-bot-manual/SKILL.md',
-    'ds-bot/src/host/skills/ds-bot-manual/references/settings.md',
+
   ]) assert.equal(filter(join(root, 'node_modules', file), stat), true, file)
   assert.equal(filter(join(root, 'node_modules/yaml/dist/index.js'), stat), false)
 })
@@ -131,9 +141,9 @@ test('Linux leaves the Host and its dependencies readable by plain Node', () => 
   assert.notEqual(config.win.asar, false)
 })
 
-// A release is tagged with the version of ds-bot, and the installed apps compare their own
+// A release is tagged with the version of the anbot plugin, and the installed apps compare their own
 // version with the one in the release's latest.yml.
-test('the app has the version of ds-bot', () => {
+test('the app has the version of anbot', () => {
   const version = file => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8')).version
   assert.equal(version('../package.json'), version('../../ds-bot/package.json'))
 })

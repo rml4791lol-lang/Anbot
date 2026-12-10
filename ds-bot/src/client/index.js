@@ -113,7 +113,7 @@ export const inject = ['sessions', 'uiWorkspace', 'uiConversation', 'slots', 'th
 const WINDOWS = globalThis.navigator?.userAgentData?.platform === 'Windows' || /^Win/u.test(globalThis.navigator?.platform ?? '')
 
 export function apply(ctx) {
-  ctx.effect(() => installLocale(ctx.get('locale')), 'ds-bot: interface copy')
+  ctx.effect(() => installLocale(ctx.get('locale')), 'anbot: interface copy')
   migrateStorage()
   // The window's cached prefs stand in until the first pull answers: a saved
   // `enterToSend: false` then already holds, instead of Enter sending meanwhile.
@@ -177,7 +177,7 @@ export function apply(ctx) {
     const onPageHide = () => leaveVisits(Object.keys(ui.getSnapshot().visits ?? {}))
     window.addEventListener('pagehide', onPageHide)
     return () => window.removeEventListener('pagehide', onPageHide)
-  }, 'ds-bot: remember visits on page hide')
+  }, 'anbot: remember visits on page hide')
   // Unread marks, reactions and visits are shared by every window; one saved elsewhere
   // shows here at once. A `null` key is a cleared storage.
   ctx.effect(() => {
@@ -190,7 +190,7 @@ export function apply(ctx) {
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
-  }, 'ds-bot: follow other windows')
+  }, 'anbot: follow other windows')
   const activity = createSource({})
   // Per Bot, the turn it runs and its tool; and the approvals waiting for the user.
   const work = createSource({ bots: {}, approvals: [] })
@@ -363,7 +363,7 @@ export function apply(ctx) {
         ui.set(state => (state.bootFailed ? { ...state, bootFailed: false } : state))
       } catch (error) {
         if (!stopped) {
-          console.warn('[ds-bot] state', error)
+          console.warn('[anbot] state', error)
           // Only a missing Bot API counts toward a failed start: while the
           // host plugin stays unmounted the route answers 404. A network miss
           // is the host reconnecting, not a start-up failure (#516).
@@ -379,7 +379,7 @@ export function apply(ctx) {
     document.addEventListener('visibilitychange', wake)
     void loop()
     return () => { stopped = true; clearTimeout(timer); document.removeEventListener('visibilitychange', wake) }
-  }, 'ds-bot: roster poll')
+  }, 'anbot: roster poll')
 
   // Plugin updates: every window that opens asks the host once (the host keeps its
   // answer for a while), again each hour, and every two seconds while installing.
@@ -399,7 +399,7 @@ export function apply(ctx) {
     wakeUpdate = loop
     void loop()
     return () => { stopped = true; clearTimeout(timer); wakeUpdate = () => {} }
-  }, 'ds-bot: update check')
+  }, 'anbot: update check')
 
   // A packaged DSH updates through its own updater; what that updater found is
   // kept beside the host's answer so the card can match it to the verified DSH.
@@ -411,12 +411,12 @@ export function apply(ctx) {
       void appUpdates.status().then(take, () => {})
       const unsubscribe = appUpdates.subscribe(take)
       return () => { stopped = true; unsubscribe?.() }
-    }, 'ds-bot: app update status')
+    }, 'anbot: app update status')
   }
 
   // The Anbot app's own updater; its state goes beside the host's answer as ownApp,
   // which the About row turns into the app's update state and buttons.
-  const ownAppUpdates = globalThis.dsBotApp?.updates ?? null
+  const ownAppUpdates = globalThis.anbotApp?.updates ?? null
   if (ownAppUpdates?.state && ownAppUpdates.subscribe) {
     ctx.effect(() => {
       let stopped = false
@@ -424,12 +424,12 @@ export function apply(ctx) {
       void ownAppUpdates.state().then(take, () => {})
       const unsubscribe = ownAppUpdates.subscribe(take)
       return () => { stopped = true; unsubscribe?.() }
-    }, 'ds-bot: own app update state')
+    }, 'anbot: own app update state')
   }
 
   // Bot browsers need a webview bridge: DSH Desktop's, or the desktop app's of the
   // same shape. The host serves read_browser only in those two (`browser` in the state).
-  const bridge = (window.dshDesktop?.protocolVersion === 1 ? window.dshDesktop.browser : globalThis.dsBotApp?.browser) ?? null
+  const bridge = (window.dshDesktop?.protocolVersion === 1 ? window.dshDesktop.browser : globalThis.anbotApp?.browser) ?? null
   const browsers = bridge ? createBotBrowsers({ bridge, createSource }) : null
   if (browsers) {
     ctx.effect(() => {
@@ -449,15 +449,15 @@ export function apply(ctx) {
       sync()
       const offRoster = roster.subscribe(sync)
       return () => { offRoster(); stopReads?.(); browsers.dispose() }
-    }, 'ds-bot: Bot browsers')
+    }, 'anbot: Bot browsers')
   }
 
-  ctx.effect(() => () => { markupCache.clear(); avatarRefs.clear(); avatarIncomplete = false }, 'ds-bot: character markup')
-  ctx.effect(() => installMotionRest(), 'ds-bot: motion rest')
+  ctx.effect(() => () => { markupCache.clear(); avatarRefs.clear(); avatarIncomplete = false }, 'anbot: character markup')
+  ctx.effect(() => installMotionRest(), 'anbot: motion rest')
 
   // Mentions wear each Bot's color and character silhouette (or its photo). User text
   // DSH draws (a message waiting to be sent or to join a running turn, and since DSH
-  // 0.2.1-alpha.3 the contents of DS Bot's own user bubble, .bt-uhost) shows "@Name" as
+  // 0.2.1-alpha.3 the contents of Anbot's own user bubble, .bt-uhost) shows "@Name" as
   // a file reference; one whose label is a whole Bot name wears the Bot's mark there too
   // (a name with a space is cut by DSH, so it stays as DSH draws it).
   const installMentions = () => {
@@ -569,7 +569,7 @@ export function apply(ctx) {
       activeTheme = themes[id]
       skin.apply()
       const release = releaseTokens
-      releaseTokens = ctx.theme.overrideTokens('ds-bot', shellTokens(themes[id]))
+      releaseTokens = ctx.theme.overrideTokens('anbot', shellTokens(themes[id]))
       if (typeof release === 'function') release()
       if (snapshot.ready) {
         try { localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: prefs.theme, accent: prefs.accent, motion: prefs.motion, layout: prefs.layout, effects: prefs.effects, width: prefs.width, flatWidth: prefs.flatWidth, thinking: prefs.thinking, defaultBotModel: prefs.defaultBotModel, enterToSend: prefs.enterToSend, workStatus: prefs.workStatus, workOrb: prefs.workOrb, workMetrics: prefs.workMetrics, orbSpeed: prefs.orbSpeed, loadingStyle: prefs.loadingStyle, subagentStyle: prefs.subagentStyle, glass: prefs.glass })) } catch { /* storage unavailable */ }
@@ -605,15 +605,15 @@ export function apply(ctx) {
     const hub = { registerShape, registerTheme, themes: () => Object.keys(allThemes()), shapes: () => Object.keys(SHAPES) }
     const queued = Array.isArray(window.dshBotQueue) ? window.dshBotQueue : []
     window.dshBot = hub
-    window.dshBotQueue = { push: (task) => { try { task(hub) } catch (error) { console.warn('[ds-bot] registration', error); noteClientError('registration', error) } } }
+    window.dshBotQueue = { push: (task) => { try { task(hub) } catch (error) { console.warn('[anbot] registration', error); noteClientError('registration', error) } } }
     for (const task of queued) window.dshBotQueue.push(task)
     return () => {
       if (window.dshBot === hub) delete window.dshBot
       delete window.dshBotQueue
     }
-  }, 'ds-bot: registry')
+  }, 'anbot: registry')
 
-  ctx.inject(['shortcuts'], scope => { scope.effect(() => holdShellShortcuts(scope.shortcuts), 'ds-bot: settings shortcut') })
+  ctx.inject(['shortcuts'], scope => { scope.effect(() => holdShellShortcuts(scope.shortcuts), 'anbot: settings shortcut') })
 
   // DSH's own changes-review tab opens by resource address in the right column. A window
   // without that column never provides the service; the change row then says it cannot
@@ -621,7 +621,7 @@ export function apply(ctx) {
   let openReview
   ctx.inject(['sidebarRight'], (scope) => {
     openReview = changes => scope.sidebarRight.openResource(`dsh-resource://changes-review/session/${encodeURIComponent(changes.sessionId)}/${changes.seq}/${changes.turn}`)
-    scope.effect(() => () => { openReview = undefined }, 'ds-bot: change review opener')
+    scope.effect(() => () => { openReview = undefined }, 'anbot: change review opener')
   })
   // The one jump into the review: DSH's tab belongs to the Session the shell shows, so the
   // member's Session opens first, and the tab is asked for once its column is mounted.
@@ -1104,12 +1104,12 @@ export function apply(ctx) {
     }
     read()
     return ctx.on('theme/change', read)
-  }, 'ds-bot: account menu theme')
+  }, 'anbot: account menu theme')
   actions.accountTheme = { getSnapshot: themeMode.getSnapshot, subscribe: themeMode.subscribe, setMode: mode => ctx.get('theme')?.setTheme?.(mode) }
   actions.accountLocale = () => ctx.get('locale')
   actions.botRoutes = leadId => call('bot-routes', { leadId })
   actions.botCard = (botId, signal) => call('bot-card', { id: botId }, signal)
-  // DS Bot's own Plugins panel works consistently in both the desktop app and plugin mode.
+  // Anbot's own Plugins panel works consistently in both the desktop app and plugin mode.
   actions.hasPlugins = () => true
   actions.openPlugins = (focus = null) => actions.openSettings('plugins', focus)
   // The Voice Input plugin's speech Remote; absent while that plugin is off.
@@ -1172,14 +1172,14 @@ export function apply(ctx) {
   actions.downloadOwnApp = async () => { await ownAppUpdates?.download?.() }
   actions.setOwnAppAutoUpdate = async (enabled) => { await ownAppUpdates?.setAutoUpdate?.(enabled === true) }
   // The desktop app's own way out: the window can end the app and start it again.
-  Object.assign(actions, appLifecycleActions(globalThis.dsBotApp))
+  Object.assign(actions, appLifecycleActions(globalThis.anbotApp))
   const browserPages = browsers?.pages ?? createSource({})
   const browserTabs = browsers?.tabs ?? createSource({})
   const browserHolds = browsers?.holds ?? createSource({})
 
   // The desktop app carries the floating indicator and the tray entries, and reads the
   // OS idle time for the foreground gate; the entries and the pushes ride its bridge.
-  const appComputer = globalThis.dsBotApp
+  const appComputer = globalThis.anbotApp
   if (typeof appComputer?.computer === 'function') {
     ctx.effect(() => {
       const nameOf = id => roster.getSnapshot().byId[id]?.name ?? 'a Bot'
@@ -1205,7 +1205,7 @@ export function apply(ctx) {
       }
       sync()
       return computer.subscribe(sync)
-    }, 'ds-bot: computer indicator')
+    }, 'anbot: computer indicator')
   }
   if (typeof appComputer?.computerCursor === 'function') {
     ctx.effect(() => {
@@ -1256,7 +1256,7 @@ export function apply(ctx) {
       }
       void run()
       return () => { dead = true; offRoster(); notifyEnabled(); cancelPause?.() }
-    }, 'ds-bot: computer cursor')
+    }, 'anbot: computer cursor')
   }
   if (typeof appComputer?.idleSeconds === 'function') {
     ctx.effect(() => {
@@ -1278,7 +1278,7 @@ export function apply(ctx) {
       sync()
       const offRoster = roster.subscribe(sync)
       return () => { offRoster(); if (timer) clearInterval(timer) }
-    }, 'ds-bot: computer user active')
+    }, 'anbot: computer user active')
   }
   if (typeof appComputer?.onComputerAction === 'function') {
     ctx.effect(() => {
@@ -1288,7 +1288,7 @@ export function apply(ctx) {
         else if (kind === 'letgo') void actions.computerAllowForeground(botId)
       })
       return () => { if (typeof off === 'function') off() }
-    }, 'ds-bot: computer actions')
+    }, 'anbot: computer actions')
   }
   // The account's status as the interface keeps it: the first screen and the account menu read it.
   const account = createAccountStore(actions)
@@ -1299,14 +1299,14 @@ export function apply(ctx) {
   const hostDrawsUserText = typeof ctx.uiConversation.userText?.register === 'function'
   // Anbot's own rows in the `/` menu of a Bot chat and a group chat (the DSH rows stay;
   // the host module stops their execution there).
-  ctx.effect(() => installCommandActions(ctx, { roster, actions }), 'ds-bot: bot command actions')
+  ctx.effect(() => installCommandActions(ctx, { roster, actions }), 'anbot: bot command actions')
   // Anbot holds the settings seat in every mode, Agent mode included: the bundle patch
   // turns DSH's own shell off, and this one draws DSH's settings pages in Anbot's dialog.
   ctx.effect(() => {
     const offStyles = installCompiledStyles(SETTINGS_SHELL_CSS, 'settings-shell')
     settingsShell = installSettingsShell(ctx, { face, actions, ui, held: settingsShellHeld })
     return () => { settingsShell?.dispose(); settingsShell = null; offStyles() }
-  }, 'ds-bot: settings shell')
+  }, 'anbot: settings shell')
   // The queue dock's per-session verbs, supplied the way the shell's own dock
   // injects them (the session facade and the conversation service).
   const queueFace = (sessionId) => ({
@@ -1344,7 +1344,7 @@ export function apply(ctx) {
       }
       chats = now
     })
-  }, 'ds-bot: drafts of removed chats')
+  }, 'anbot: drafts of removed chats')
   // Move unsubmitted question-card text back to the main composer when a pending
   // question disappears externally (never on explicit submit, skip, scroll, or switch).
   ctx.effect(() => {
@@ -1352,26 +1352,26 @@ export function apply(ctx) {
     const sessionStatus = ctx.get('uiSession')?.sessionStatus
     const offStatus = sessionStatus?.subscribe?.(() => { questionDrafts.reconcileBlocking(sessionStatus.getSnapshot(), roster.getSnapshot()) })
     return () => { offRoster(); offStatus?.() }
-  }, 'ds-bot: rescue interrupted question drafts')
+  }, 'anbot: rescue interrupted question drafts')
   ctx.effect(() => noticeApprovals({
     work,
     roster,
     shownSession: () => Object.values(ctx.sessions.list.getSnapshot().byId ?? {}).find(session => (session?.retainedBy?.mainView ?? 0) > 0)?.id,
     openSession: id => actions.openSession(id),
-  }), 'ds-bot: approval notifications')
+  }), 'anbot: approval notifications')
   const assistantFace = (sessionId) => {
     const binding = ctx.sessions.binding(sessionId)
-    if (binding === undefined) throw new Error(`ds-bot: unknown session "${sessionId}"`)
+    if (binding === undefined) throw new Error(`anbot: unknown session "${sessionId}"`)
     const chat = ctx.uiConversation.binding(binding).target('chat')
     return { ...face(), fileMentions: fileMentionSource(ctx, sessionId), keyedHooks: {
       turnSteps: (turn) => {
         const snapshot = chat.getSnapshot()
-        if (snapshot === undefined) throw new Error('ds-bot: Chat target is unavailable')
+        if (snapshot === undefined) throw new Error('anbot: Chat target is unavailable')
         return snapshot.nodes.turnDataSource(Number(turn), 'assistant-step')
       },
       turnContext: (turn) => {
         const snapshot = chat.getSnapshot()
-        if (snapshot === undefined) throw new Error('ds-bot: Chat target is unavailable')
+        if (snapshot === undefined) throw new Error('anbot: Chat target is unavailable')
         return snapshot.nodes.turnDataSource(Number(turn), 'context')
       },
     } }
@@ -1491,7 +1491,7 @@ export function apply(ctx) {
       drawer = next
     })
     return () => { observer.disconnect(); offMounted(); offUi() }
-  }, 'ds-bot: one right panel')
+  }, 'anbot: one right panel')
 
   // A Bot surface owns the cells it shadows. It starts far below the -10 that plugins
   // commonly use and goes below whatever already holds the cell, so a plugin that
@@ -1523,7 +1523,7 @@ export function apply(ctx) {
           atMenu = null
           for (const off of offs) off()
         }
-      }, 'ds-bot: @ menu')
+      }, 'anbot: @ menu')
     })
     return () => fiber.dispose()
   }
@@ -1796,8 +1796,8 @@ export function apply(ctx) {
     () => shadow('conversation.input.dock', { id: 'queue', order: 20, priority: BOT_PRIORITY, inject: queueFace }, QueueDock),
   ]
   // The return button belongs to neither group: it renders only in Agent mode.
-  ctx.effect(() => installCompiledStyles(RETURN_TOKENS + RETURN_CSS, 'return'), 'ds-bot: return styles')
-  ctx.effect(() => installCompiledStyles(COMPUTER_CSS, 'computer'), 'ds-bot: computer styles')
+  ctx.effect(() => installCompiledStyles(RETURN_TOKENS + RETURN_CSS, 'return'), 'anbot: return styles')
+  ctx.effect(() => installCompiledStyles(COMPUTER_CSS, 'computer'), 'anbot: computer styles')
   shadow('sidebar.footer.action', { id: 'bot-return', order: -300, inject: face }, BotReturn)
 
   ctx.effect(() => {
@@ -1852,7 +1852,7 @@ export function apply(ctx) {
       if (timer) { clearInterval(timer); timer = 0 }
       return forks.dispose()
     }
-  }, 'ds-bot: Agent forks')
+  }, 'anbot: Agent forks')
 
   // The main view decides `plain`: a DSH Agent Session keeps the Bot shell but
   // withdraws the conversation replacements, so the native dsh page shows. The
@@ -1890,7 +1890,7 @@ export function apply(ctx) {
       setPlain(true)
       void call('agent-adopt', { agentId, sessionId: main }).then(() => pull()).catch((error) => {
         pendingAdopt.delete(main)
-        console.warn('[ds-bot] agent-adopt', error)
+        console.warn('[anbot] agent-adopt', error)
         // The Session never joined the Agent: the sync puts the team surface
         // back (a Map delete fires no subscription), and the user hears why.
         sync()
@@ -1907,11 +1907,11 @@ export function apply(ctx) {
     const offRoster = roster.subscribe(sync)
     sync()
     return () => { offList(); offRoster() }
-  }, 'ds-bot: agent surface')
+  }, 'anbot: agent surface')
 
   ctx.effect(() => watchBotCompletions({
     roster, sessions: ctx.sessions.list, statuses: ctx.get('uiSession')?.sessionStatus, unread: botCompletions,
-  }), 'ds-bot: sidebar completions')
+  }), 'anbot: sidebar completions')
 
   ctx.effect(() => {
     const groups = surfaceGroups({ shell: installShell, conversation: installConversation }, {
@@ -1945,7 +1945,7 @@ export function apply(ctx) {
       }
       if (verifyAttempts >= 3) return
       verifyAttempts += 1
-      console.warn('[ds-bot] sidebar entry missing after shell mount; remounting')
+      console.warn('[anbot] sidebar entry missing after shell mount; remounting')
       groups.remount('shell')
       verifyTimer = setTimeout(verifySidebar, 250)
     }
@@ -1963,5 +1963,5 @@ export function apply(ctx) {
       clearTimeout(verifyTimer)
       groups.dispose()
     }
-  }, 'ds-bot: surface')
+  }, 'anbot: surface')
 }

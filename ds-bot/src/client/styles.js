@@ -677,7 +677,7 @@ body[data-ds-dark-theme] .bt-scrim{background:rgba(0,0,0,.5)}
 .bt-dsh-item>[data-slot]>*{padding-left:16px;padding-right:16px;border-bottom-width:0}
 .bt-dsh-item>[data-slot]>.bt-set-row{padding:12px 16px}
 .bt-dsh-item:has(>[data-slot]:empty){display:none}
-/* DS Bot's own preference rows sit directly in the item: an item that renders nothing takes no
+/* Anbot's own preference rows sit directly in the item: an item that renders nothing takes no
    line, and rows (or a note) stacked in one item are divided like the card's own rows. */
 .bt-dsh-item:empty{display:none}
 .bt-dsh-item>.bt-set-row+:is(.bt-set-row,.bt-set-note){border-top:.5px solid var(--bt-line)}
@@ -2009,7 +2009,7 @@ body[data-bt-effects=off] :is([data-bt-enter="new"],[data-bt-enter="after-collap
 // DSH's ClientModuleSystem claims every <style> without a `data-plugin` for the module
 // it is materializing and deletes a module's styles when it unloads. Ours carry our
 // module id from the start, so another plugin's claim or teardown never takes them.
-const PLUGIN_ID = 'ds-bot'
+const PLUGIN_ID = 'anbot'
 
 // The part of a style sheet that only reaches Anbot's own elements: selectors on a
 // `.bt-` class, the `--bt-*` variables on the page root, and the keyframes they run.

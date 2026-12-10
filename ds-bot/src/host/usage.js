@@ -3,7 +3,7 @@
 // A call that a Session logs (one assistant settlement per attempt) is read from that
 // log, so calls made before this ledger existed count too. A call outside every log (a
 // checkpoint, a handoff note, the steward, an image reading, DSH titles and compaction)
-// is metered while it streams, from the time DS Bot runs. Rows go to usage.sqlite; like
+// is metered while it streams, from the time Anbot runs. Rows go to usage.sqlite; like
 // the chat index it is derived from the logs, and deleting it loses only the metered
 // calls and the names of deleted Bots.
 //
@@ -313,7 +313,7 @@ export function install(rt) {
         ({ DatabaseSync } = await import('node:sqlite'))
         await mkdir(home, { recursive: true })
       } catch (error) {
-        rt.warn('ds-bot: usage is kept in memory only: %s', error)
+        rt.warn('anbot: usage is kept in memory only: %s', error)
         return memoryLedger()
       }
       // Only proven damage warrants a rebuild: Desktop and Web share this file,
@@ -326,7 +326,7 @@ export function install(rt) {
           return sqliteLedger(DatabaseSync, path)
         } catch (error) {
           if (fresh || !damaged(error)) {
-            rt.warn('ds-bot: usage is kept in memory only: %s', error)
+            rt.warn('anbot: usage is kept in memory only: %s', error)
             return memoryLedger()
           }
         }
@@ -350,7 +350,7 @@ export function install(rt) {
     listed = []
     journaled.clear()
     unreadable.clear()
-  }, 'ds-bot: usage ledger')
+  }, 'anbot: usage ledger')
 
   // Who each Session's calls belong to, from the team as it is now. Sessions forked or
   // spawned under one belong to the same owner, and a parent the team has lost
@@ -481,7 +481,7 @@ export function install(rt) {
           .map(item => ({ sessionId: item.sessionId, parentSessionId: item.parentSessionId }))
         listedVersion += 1
       } catch (error) {
-        rt.warn('ds-bot: usage could not list the Sessions: %s', error)
+        rt.warn('anbot: usage could not list the Sessions: %s', error)
       }
       const stored = ledger.owners()
       const owners = liveOwners(listed, stored)
@@ -545,7 +545,7 @@ export function install(rt) {
       // One line for the whole scan, not one per Session it could not read.
       const missed = failed.length + cut
       if (missed > 0) {
-        rt.warn('ds-bot: usage could not read %d Session%s%s%s', missed, missed === 1 ? '' : 's',
+        rt.warn('anbot: usage could not read %d Session%s%s%s', missed, missed === 1 ? '' : 's',
           cut > 0 ? ' before the scan ran out of time' : '',
           failed.length > 0 ? `: ${failed.map(([sessionId]) => sessionId).join(', ')} (first error: ${failed[0][1]})` : '')
       }
@@ -559,7 +559,7 @@ export function install(rt) {
 
   // Tokens per hour, owner, model, and use, for the browser to sum by day, week, or month.
   async function usageView({ timeZone } = {}) {
-    const job = scan().catch(error => rt.warn('ds-bot: usage scan failed: %s', error))
+    const job = scan().catch(error => rt.warn('anbot: usage scan failed: %s', error))
     let timer
     await Promise.race([job, new Promise((resolve) => { timer = setTimeout(resolve, VIEW_WAIT_MS) })])
     clearTimeout(timer)
@@ -641,7 +641,7 @@ export function install(rt) {
     }
   }
 
-  // DS Bot tags the requests it makes outside a Session with the Session they serve.
+  // Anbot tags the requests it makes outside a Session with the Session they serve.
   const tags = new WeakMap()
   const tagUsage = (messages, tag) => {
     if (messages !== null && typeof messages === 'object') tags.set(messages, tag)
@@ -651,7 +651,7 @@ export function install(rt) {
     const tag = from !== null && typeof from === 'object' ? tags.get(from) : undefined
     if (tag !== undefined) tagUsage(to, tag)
   }
-  // DS Bot's own requests name the Session they serve, as some routes require, so
+  // Anbot's own requests name the Session they serve, as some routes require, so
   // `sessionId` alone does not make a request that Session's own round; the tag does.
   const ownRequest = options => tags.has(options?.messages)
   // Owner and group use are journaled with the call itself: a Bot or room that
@@ -697,14 +697,14 @@ export function install(rt) {
       await rt.load()
       const book = ledger ?? await openLedger().catch(() => undefined)
       if (book === undefined) return
-      try { journal(book, sessionId) } catch (error) { rt.warn('ds-bot: usage could not journal %s: %s', sessionId, error) }
+      try { journal(book, sessionId) } catch (error) { rt.warn('anbot: usage could not journal %s: %s', sessionId, error) }
     })()
   }
   function record({ sessionId, kind, provider, model, usage }) {
     noteSession(sessionId)
     const row = { key: `live:${randomUUID()}`, session: sessionId ?? '', time: Date.now(), provider: provider ?? '', model: model ?? '', kind, ...tokensOf(usage) }
     if (ledger !== undefined) {
-      try { ledger.add(row) } catch (error) { rt.warn('ds-bot: usage could not record a call: %s', error) }
+      try { ledger.add(row) } catch (error) { rt.warn('anbot: usage could not record a call: %s', error) }
       return
     }
     early.push(row)
@@ -737,7 +737,7 @@ export function install(rt) {
     })()
   })
 
-  // A request DS Bot makes of a local agent CLI outside the model stream.
+  // A request Anbot makes of a local agent CLI outside the model stream.
   const recordUsage = entry => record(entry)
   Object.assign(rt, { usageView, tagUsage, carryUsageTag, ownRequest, recordUsage })
 }

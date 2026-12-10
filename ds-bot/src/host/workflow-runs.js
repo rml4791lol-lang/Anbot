@@ -390,7 +390,7 @@ export function install(rt) {
   // Runs outside the index that were looked at, in memory only (view()).
   const lookedAt = new Map()
   const entryOf = runId => byId(runId) ?? lookedAt.get(runId)
-  const warn = (error) => rt.warn('ds-bot: workflow runs were not saved: %s', error)
+  const warn = (error) => rt.warn('anbot: workflow runs were not saved: %s', error)
   // Runs change twice (start, end), and members land in between: one write covers a burst.
   // A read-only host keeps what it sees in memory and writes nothing.
   const persist = () => {
@@ -741,7 +741,7 @@ export function install(rt) {
       if (paths.size > 0) member.paths = [...paths].sort().slice(0, KEPT_PATHS)
       member.read = true
     } catch (error) {
-      rt.warn('ds-bot: the work of a workflow member of %s could not be read: %s', entry.id, error)
+      rt.warn('anbot: the work of a workflow member of %s could not be read: %s', entry.id, error)
     }
   }
   async function tokensOfRun(entry) {
@@ -839,7 +839,7 @@ export function install(rt) {
     let changed = false
     for (const entry of runs()) {
       if (entry.status !== 'running') continue
-      await restore(entry).catch(error => rt.warn('ds-bot: workflow run %s could not be read back: %s', entry.id, error))
+      await restore(entry).catch(error => rt.warn('anbot: workflow run %s could not be read back: %s', entry.id, error))
       if (entry.status !== 'running') { changed = true; continue }
       if (!liveJob(entry)) { interrupt(entry, 'restarted'); changed = true }
     }
@@ -854,7 +854,7 @@ export function install(rt) {
   }
   ctx.effect(() => {
     // Once every module is in: the read-back needs the roster and the job registry.
-    const timer = setTimeout(() => void reconcile().catch(error => rt.warn('ds-bot: workflow runs were not reconciled: %s', error)), 0)
+    const timer = setTimeout(() => void reconcile().catch(error => rt.warn('anbot: workflow runs were not reconciled: %s', error)), 0)
     timer.unref?.()
     return () => {
       clearTimeout(timer)
@@ -863,7 +863,7 @@ export function install(rt) {
       saving = undefined
       return rt.save().catch(warn)
     }
-  }, 'ds-bot: workflow runs')
+  }, 'anbot: workflow runs')
 
   const summaryOf = (entry, now = Date.now()) => {
     const view = runView(entry, recordOf(entry), now)
@@ -897,7 +897,7 @@ export function install(rt) {
     if (answer === 'requested') return summaryOf(entry)
     // The job was over already, or this process no longer knows it: the log says how it
     // really ended, and a run it does not settle was stopped all the same.
-    await restore(entry, true).catch(error => rt.warn('ds-bot: workflow run %s could not be read back: %s', entry.id, error))
+    await restore(entry, true).catch(error => rt.warn('anbot: workflow run %s could not be read back: %s', entry.id, error))
     if (entry.status === 'running') settle(entry, 'cancelled', Date.now(), entry.reason ?? 'stopped')
     return summaryOf(entry)
   }
@@ -935,7 +935,7 @@ export function install(rt) {
     }
     if (entry === undefined) return null
     const watched = recordOf(entry).whole
-    await restore(entry).catch(error => rt.warn('ds-bot: workflow run %s could not be read back: %s', entry.id, error))
+    await restore(entry).catch(error => rt.warn('anbot: workflow run %s could not be read back: %s', entry.id, error))
     // A run that only the log knows, with no live job behind it, is not going any more.
     if (entry.status === 'running' && (entry !== known || (!watched && !liveJob(entry)))) interrupt(entry, 'restarted')
     const record = recordOf(entry)

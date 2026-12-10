@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       full: ${{ steps.filter.outputs.full }}
-      ds_bot: ${{ steps.filter.outputs.ds_bot }}
+      anbot: ${{ steps.filter.outputs.anbot }}
       node22: ${{ steps.filter.outputs.node22 }}
       app_unit: ${{ steps.filter.outputs.app_unit }}
       app_package_full: ${{ steps.filter.outputs.app_package_full }}
@@ -86,7 +86,7 @@ jobs:
           fi
 
           if [ "$full" = "true" ]; then
-            ds_bot=true
+            anbot=true
             node22=true
             app_unit=true
             app_package_full=true
@@ -98,7 +98,7 @@ jobs:
             telemetry=true
             docker=true
           else
-            ds_bot=false
+            anbot=false
             node22=false
             app_unit=false
             app_package_full=false
@@ -109,7 +109,7 @@ jobs:
             link=false
             telemetry=false
             docker=false
-            if has '^(ds-bot/|link/|start\.ps1$)'; then ds_bot=true; fi
+            if has '^(ds-bot/|link/|start\.ps1$)'; then anbot=true; fi
             if has '^(app/|ds-bot/|link/|README\.md$|README\.zh\.md$)'; then app_unit=true; fi
             if has '^(app/|ds-bot/package\.json$|ds-bot/package-lock\.json$|ds-bot/cordis\.patch\.yml$|ds-bot/office\.js$|ds-bot/src/office/|ds-bot/src/host/computer/)'; then app_package_full=true; fi
             if [ "$app_package_full" = "true" ]; then app_package_linux=true; fi
@@ -122,7 +122,7 @@ jobs:
             # Rapid merges to dev can supersede intermediate queued pushes, so always run the
             # fast Linux/Windows baseline checks and publish :dev on push to dev without using macOS runners.
             if [ "$EVENT" = "push" ]; then
-              ds_bot=true
+              anbot=true
               node22=true
               app_unit=true
               app_package_linux=true
@@ -132,7 +132,7 @@ jobs:
 
           {
             echo "full=$full"
-            echo "ds_bot=$ds_bot"
+            echo "anbot=$anbot"
             echo "node22=$node22"
             echo "app_unit=$app_unit"
             echo "app_package_full=$app_package_full"
@@ -148,7 +148,7 @@ jobs:
   test:
     name: ${{ matrix.os }} · Node ${{ matrix.node }}
     needs: changes
-    if: needs.changes.outputs.ds_bot == 'true'
+    if: needs.changes.outputs.anbot == 'true'
     runs-on: ${{ matrix.os }}
     # The suite takes a few minutes; a test that never settles used to hold the job for the
     # runner's six-hour limit.
@@ -747,32 +747,32 @@ jobs:
         with:
           context: .
           file: docker/Dockerfile
-          tags: ds-bot:test
+          tags: anbot:test
           load: true
           push: false
           cache-from: type=gha,scope=docker-prod
           cache-to: ${{ (github.event_name == 'push' || github.event_name == 'schedule') && 'type=gha,mode=max,scope=docker-prod' || '' }}
-      - run: node docker/test.mjs ds-bot:test
+      - run: node docker/test.mjs anbot:test
       - name: Build dev image
         uses: docker/build-push-action@v6
         with:
           context: .
           file: docker/Dockerfile.dev
-          tags: ds-bot:dev-test
+          tags: anbot:dev-test
           load: true
           push: false
           cache-from: type=gha,scope=docker-dev
           cache-to: ${{ (github.event_name == 'push' || github.event_name == 'schedule') && 'type=gha,mode=max,scope=docker-dev' || '' }}
-      - run: node docker/test-dev.mjs ds-bot:dev-test ds-bot:test
+      - run: node docker/test-dev.mjs anbot:dev-test anbot:test
       - name: Save the tested image
-        if: github.event_name == 'push' && github.repository == 'Fei-Craft/DS-Bot'
-        run: docker save --output "$RUNNER_TEMP/ds-bot-image.tar" ds-bot:test
+        if: github.event_name == 'push' && github.repository == 'Fei-Craft/Anbot'
+        run: docker save --output "$RUNNER_TEMP/anbot-image.tar" anbot:test
       - name: Upload the tested image
-        if: github.event_name == 'push' && github.repository == 'Fei-Craft/DS-Bot'
+        if: github.event_name == 'push' && github.repository == 'Fei-Craft/Anbot'
         uses: actions/upload-artifact@v4
         with:
-          name: ds-bot-image
-          path: ${{ runner.temp }}/ds-bot-image.tar
+          name: anbot-image
+          path: ${{ runner.temp }}/anbot-image.tar
           if-no-files-found: error
           compression-level: 1
           retention-days: 7
@@ -797,7 +797,7 @@ jobs:
           CHANGES_RESULT: ${{ needs.changes.result }}
           GOLDEN_RESULT: ${{ needs.golden.result }}
           SCAN_RESULT: ${{ needs.scan.result }}
-          RUN_DS_BOT: ${{ needs.changes.outputs.ds_bot }}
+          RUN_ANBOT: ${{ needs.changes.outputs.anbot }}
           TEST_RESULT: ${{ needs.test.result }}
           RUN_NODE22: ${{ needs.changes.outputs.node22 }}
           NODE22_RESULT: ${{ needs.test-node22.result }}
@@ -834,7 +834,7 @@ jobs:
           check "changes" "true" "$CHANGES_RESULT"
           check "golden" "true" "$GOLDEN_RESULT"
           check "scan" "true" "$SCAN_RESULT"
-          check "test" "$RUN_DS_BOT" "$TEST_RESULT"
+          check "test" "$RUN_ANBOT" "$TEST_RESULT"
           check "test-node22" "$RUN_NODE22" "$NODE22_RESULT"
           check "app" "$RUN_APP_UNIT" "$APP_RESULT"
           check "mobile" "$RUN_MOBILE" "$MOBILE_RESULT"
@@ -846,7 +846,7 @@ jobs:
   publish-docker:
     name: Publish Docker image
     needs: [docker, result]
-    if: ${{ !cancelled() && needs.docker.result == 'success' && needs.result.result == 'success' && github.event_name == 'push' && github.repository == 'Fei-Craft/DS-Bot' }}
+    if: ${{ !cancelled() && needs.docker.result == 'success' && needs.result.result == 'success' && github.event_name == 'push' && github.repository == 'Fei-Craft/Anbot' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -856,9 +856,9 @@ jobs:
       - name: Download the tested image
         uses: actions/download-artifact@v4
         with:
-          name: ds-bot-image
+          name: anbot-image
           path: ${{ runner.temp }}
-      - run: docker load --input "$RUNNER_TEMP/ds-bot-image.tar"
+      - run: docker load --input "$RUNNER_TEMP/anbot-image.tar"
       - name: Publish the tested image
         env:
           GH_TOKEN: ${{ github.token }}
@@ -875,12 +875,12 @@ jobs:
             *) exit 0 ;;
           esac
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
-          docker tag ds-bot:test "$image:sha-$GHCR_SHA"
+          docker tag anbot:test "$image:sha-$GHCR_SHA"
           docker push "$image:sha-$GHCR_SHA"
           branch_sha="$(gh api "repos/$GHCR_REPOSITORY/git/ref/heads/$GHCR_BRANCH" --jq .object.sha)"
           if [ "$GHCR_SHA" != "$branch_sha" ]; then
             echo "Skipping :$tag because $GHCR_BRANCH now points to $branch_sha instead of $GHCR_SHA"
             exit 0
           fi
-          docker tag ds-bot:test "$image:$tag"
+          docker tag anbot:test "$image:$tag"
           docker push "$image:$tag"

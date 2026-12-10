@@ -37,7 +37,7 @@ function oldSessionDirs(from, ids) {
 
 describe('sessionDirs', () => {
   let root
-  before(() => { root = mkdtempSync(join(tmpdir(), 'ds-bot-session-index-')) })
+  before(() => { root = mkdtempSync(join(tmpdir(), 'anbot-session-index-')) })
   after(() => { rmSync(root, { recursive: true, force: true }) })
 
   test('skips impossible probes in a large batch', async (t) => {
@@ -133,7 +133,7 @@ describe('sessionDirs', () => {
 
 describe('Session copies', () => {
   function fixture(t, ids) {
-    const root = mkdtempSync(join(tmpdir(), 'ds-bot-session-copy-'))
+    const root = mkdtempSync(join(tmpdir(), 'anbot-session-copy-'))
     const from = join(root, 'old')
     const to = join(root, 'new')
     const sources = ids.map(id => join(from, 'sessions', 'group', id))
@@ -358,7 +358,7 @@ async function serialTeamSizes(from, team, { budget = 2000, now = Date.now } = {
 
 describe('teamSizes', () => {
   let root
-  before(() => { root = mkdtempSync(join(tmpdir(), 'ds-bot-app-sizes-')) })
+  before(() => { root = mkdtempSync(join(tmpdir(), 'anbot-app-sizes-')) })
   after(() => { rmSync(root, { recursive: true, force: true }) })
 
   test('counts discovery against the budget and omits sizes when it expires', async () => {
@@ -501,7 +501,7 @@ function newHome(root) {
 describe('importTeam', () => {
   let root, from, to, workspace, oldTree, summary
   before(async () => {
-    root = mkdtempSync(join(tmpdir(), 'ds-bot-app-import-'))
+    root = mkdtempSync(join(tmpdir(), 'anbot-app-import-'))
     from = oldHome(root);
     ({ to, workspace } = newHome(root))
     oldTree = treeHash(from)
@@ -565,7 +565,7 @@ describe('importTeam', () => {
 describe('a copy that stopped', () => {
   let root, from
   before(() => {
-    root = mkdtempSync(join(tmpdir(), 'ds-bot-app-stopped-'))
+    root = mkdtempSync(join(tmpdir(), 'anbot-app-stopped-'))
     from = oldHome(root)
   })
   after(() => { rmSync(root, { recursive: true, force: true }) })
@@ -624,7 +624,7 @@ describe('a copy that stopped', () => {
 
 describe('keys the data location has already', () => {
   let root
-  before(() => { root = mkdtempSync(join(tmpdir(), 'ds-bot-app-keys-')) })
+  before(() => { root = mkdtempSync(join(tmpdir(), 'anbot-app-keys-')) })
   after(() => { rmSync(root, { recursive: true, force: true }) })
 
   const importOver = async (name, credentials) => {
@@ -667,7 +667,7 @@ describe('keys the data location has already', () => {
 describe('Sessions an earlier import left out', () => {
   let root, from, to, ownSession
   before(async () => {
-    root = mkdtempSync(join(tmpdir(), 'ds-bot-app-restore-'))
+    root = mkdtempSync(join(tmpdir(), 'anbot-app-restore-'))
     from = oldHome(root)
     const home = newHome(root)
     to = home.to
@@ -710,7 +710,7 @@ describe('Sessions an earlier import left out', () => {
 
 describe('links in the old team workspace', () => {
   let root
-  before(() => { root = mkdtempSync(join(tmpdir(), 'ds-bot-app-links-')) })
+  before(() => { root = mkdtempSync(join(tmpdir(), 'anbot-app-links-')) })
   after(() => { rmSync(root, { recursive: true, force: true }) })
 
   test('makes a package link again inside the chosen folder and gets past a link to nothing', async () => {
@@ -733,7 +733,7 @@ describe('links in the old team workspace', () => {
 
 describe('JS expressions in profile patches', () => {
   let root
-  before(() => { root = mkdtempSync(join(tmpdir(), 'ds-bot-app-js-')) })
+  before(() => { root = mkdtempSync(join(tmpdir(), 'anbot-app-js-')) })
   after(() => { rmSync(root, { recursive: true, force: true }) })
 
   test('copies a !!js model value as the same expression, and keeps one the data location has, without a YAML warning', async () => {
@@ -770,7 +770,7 @@ describe('JS expressions in profile patches', () => {
 describe('finding the team', () => {
   let root, from
   before(() => {
-    root = mkdtempSync(join(tmpdir(), 'ds-bot-app-find-'))
+    root = mkdtempSync(join(tmpdir(), 'anbot-app-find-'))
     from = oldHome(root)
   })
   after(() => { rmSync(root, { recursive: true, force: true }) })

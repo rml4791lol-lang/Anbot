@@ -10,8 +10,8 @@ import { dirname, join } from 'node:path'
 import { within } from './copy-tree.mjs'
 import { frameOptions, framelessOn, keepVibrancy } from './window-frame.mjs'
 
-export const START_STATE = 'ds-bot:start-state'
-export const START_ACT = 'ds-bot:start-act'
+export const START_STATE = 'anbot:start-state'
+export const START_ACT = 'anbot:start-act'
 
 export const START_SIZE = { width: 720, height: 540 }
 export const SHORT_START_SIZE = { width: 720, height: 500 }
@@ -39,8 +39,8 @@ export const CROSSFADE = { duration: 220, step: 16 }
 export const LIGHT_MS = 140
 // How long the team page may take to park the figure it is handed before the fade starts anyway.
 export const TEAM_WAIT_MS = 150
-export const TEAM_HANDOFF = 'ds-bot:handoff'
-export const TEAM_HANDOFF_GO = 'ds-bot:handoff-go'
+export const TEAM_HANDOFF = 'anbot:handoff'
+export const TEAM_HANDOFF_GO = 'anbot:handoff-go'
 export const FAILURE_LINES = 200
 // 〔保存日志…〕 saves this many of the latest log lines, after the same header as the copied details.
 export const SAVED_LINES = 5000
@@ -188,7 +188,7 @@ export function failureReason(error, { program = [] } = {}) {
   return MISSING.test(text) ? 'missing' : 'other'
 }
 
-// The Main Bot that a kept team's sidebar shows first (ds-bot's channel.js: mainBotIds[0]; an
+// The Main Bot that a kept team's sidebar shows first (anbot's channel.js: mainBotIds[0]; an
 // older state.json has mainBotId), whose name the greeting says on a reinstall.
 export function mainBotName(state) {
   const id = Array.isArray(state?.mainBotIds) ? state.mainBotIds[0] : state?.mainBotId
@@ -340,7 +340,7 @@ export class StartWindow {
         // The page paces the whale and the hand-off on timers, which a covered or minimized
         // window would otherwise run once a second.
         backgroundThrottling: false,
-        additionalArguments: [`--ds-bot-start=${pathToFileURL(this.#o.page).href}`],
+        additionalArguments: [`--anbot-start=${pathToFileURL(this.#o.page).href}`],
       },
     })
     // At a fractional display scale, Electron 44 on Windows makes a frameless window a few pixels
@@ -590,7 +590,7 @@ export class StartWindow {
   }
 
   /**
-   * dsBotApp.ready() from the team view: the hand-off starts. While a dialog of the window or
+   * anbotApp.ready() from the team view: the hand-off starts. While a dialog of the window or
    * a card is up (the folder picker, 「会放在…」), it waits: the hand-off would take the window,
    * and with it the dialog's owner, away while the user is still choosing where the data goes.
    * @returns {boolean} whether the start window takes the hand-off, now or once it is answered;

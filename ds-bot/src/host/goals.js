@@ -744,7 +744,7 @@ const DUTY_DRAFT = [
   '2. List the decisions only the user can make. Ask them in one message, numbered, each with your recommended answer, so the user can reply "as recommended". Skip this when nothing is open.',
   '3. Then call group_goal start: the objective, how to check it is done (commands, tests, files, evidence), the rules to keep, and the stages in order, each with its own check and its tasks for named members.',
 ].join('\n')
-const NUDGE_LINE = 'Goal check from DS Bot: nothing is running in this group and the goal is not finished. Take the next step now: hand out the current stage\'s tasks that are not done, check a stage whose members have reported, or complete the goal if every stage passed. If you are waiting for the user, reply [PASS].'
+const NUDGE_LINE = 'Goal check from Anbot: nothing is running in this group and the goal is not finished. Take the next step now: hand out the current stage\'s tasks that are not done, check a stage whose members have reported, or complete the goal if every stage passed. If you are waiting for the user, reply [PASS].'
 const RESUME_LINE = 'The user resumed the goal. Take the next step now.'
 
 export function install(rt) {
@@ -849,7 +849,7 @@ export function install(rt) {
   // Every non-task change is a group event: a notice the members read, which the
   // group chat shows as a goal row.
   const announce = (room, reply) => {
-    rt.logRoom?.(room, { who: 'DS Bot', kind: 'notice', reason: 'goal', ...reply })
+    rt.logRoom?.(room, { who: 'Anbot', kind: 'notice', reason: 'goal', ...reply })
   }
 
   // A goal message into the room's own Session, which relays it as a new round:
@@ -888,7 +888,7 @@ export function install(rt) {
       roomId: room.id,
       note: goal.status === 'complete' ? 'goal complete' : 'goal stopped',
       text,
-    }).catch(error => rt.warn('ds-bot: goal outcome report for %s failed: %s', room.name, error))
+    }).catch(error => rt.warn('anbot: goal outcome report for %s failed: %s', room.name, error))
   }
 
   // goal-draft { roomId, text }: the user's one-line ask opens a drafting goal.
@@ -996,9 +996,9 @@ export function install(rt) {
     goal.updatedAt = Date.now()
     await rt.save()
     try {
-      await queueGoalRelay(room, 'nudge', '[Goal check]', 'DS Bot')
+      await queueGoalRelay(room, 'nudge', '[Goal check]', 'Anbot')
     } catch (error) {
-      rt.warn('ds-bot: goal check relay in %s failed: %s', room.name, error)
+      rt.warn('anbot: goal check relay in %s failed: %s', room.name, error)
       goal.idle = true
       goal.revision += 1
       goal.updatedAt = Date.now()
@@ -1590,7 +1590,7 @@ export function install(rt) {
       const outcome = await rt.admitRequest(request, runChange)
       if (outcome.status === 'replay' || outcome.status === 'sent') return outcome.receipt
       if (outcome.status === 'conflict') return `Not changed: request_id "${requestName}" was already used for a different goal change. A request_id names one change; send this one under a new name.`
-      if (outcome.status === 'uncertain') return `Not changed again: the outcome of request_id "${requestName}" is not known (the save or the delivery failed, or DS Bot restarted while it was in flight). Check the goal before retrying under a new request_id.`
+      if (outcome.status === 'uncertain') return `Not changed again: the outcome of request_id "${requestName}" is not known (the save or the delivery failed, or Anbot restarted while it was in flight). Check the goal before retrying under a new request_id.`
       if (outcome.status === 'expired') return `Nothing was changed again: request_id "${requestName}" was admitted before, but its receipt is no longer kept. Check the goal before sending a new request_id.`
       if (outcome.status === 'readonly') return `Not changed: this window cannot save the Bot team, so it cannot record request_id "${requestName}". Send it from the window that owns the team, or leave the request_id out.`
       return `Not changed: the request_id "${requestName}" could not be admitted.`

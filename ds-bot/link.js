@@ -7536,7 +7536,7 @@ function createNoisePrologue(connectionId, hostDeviceId, clientDeviceId) {
     if (value.length === 0 || value.includes("\0")) throw new TypeError(`${name} is not safe for a Noise prologue`);
   }
   return new TextEncoder().encode(
-    `DS-BOT-LINK\0v=1\0connection=${connectionId}\0host=${hostDeviceId}\0client=${clientDeviceId}`
+    `ANBOT-LINK\0v=1\0connection=${connectionId}\0host=${hostDeviceId}\0client=${clientDeviceId}`
   );
 }
 function requireKey(value, label) {
@@ -7554,7 +7554,7 @@ function constantTimeEqual(left, right) {
 // src/pairing.ts
 var MAX_NAME = 64;
 var MAX_CODE = 128;
-var PAIRING_SCHEME = "dsbot:";
+var PAIRING_SCHEME = "anbot:";
 function encodeHandshakeHello(hello) {
   return new TextEncoder().encode(JSON.stringify(checkHello(hello)));
 }
@@ -9117,7 +9117,7 @@ function deriveSealKeys(es, ss, header, ephPub, hostPub, recipientPub, hostDevic
   const ikm = concatBytes4(es, ss);
   const salt = concatBytes4(ephPub, recipientPub);
   const hostBytes = new TextEncoder().encode(hostDeviceId);
-  const info = concatBytes4(concatBytes4(new TextEncoder().encode("ds-bot-push-v2:"), hostPub), hostBytes);
+  const info = concatBytes4(concatBytes4(new TextEncoder().encode("anbot-push-v2:"), hostPub), hostBytes);
   const material = hkdf(sha2562, ikm, salt, info, 44);
   return {
     key: material.subarray(0, 32),

@@ -1,6 +1,6 @@
 // The team's read-only record of the Workflow engine that started. The engine plugin
 // (ds-bot/workflow-engine) registers its name, version and the capability switches it
-// actually runs with through the `dsBotWorkflowEngine` service; this module keeps no
+// actually runs with through the `anbotWorkflowEngine` service; this module keeps no
 // state on disk and lets the client read the registration through `workflow-engine`.
 export const WORKFLOW_ENGINE_SWITCHES = Object.freeze(['journal', 'resume', 'escalate', 'holes', 'world', 'report', 'budget'])
 // How the host acts on a run that is going (#69): answer a subagent's question, fill a hole.
@@ -54,7 +54,7 @@ export function install(rt) {
     },
     view,
   }
-  if (typeof ctx.provide === 'function') ctx.provide('dsBotWorkflowEngine', service)
+  if (typeof ctx.provide === 'function') ctx.provide('anbotWorkflowEngine', service)
 
   rt.workflowEngineView = view
   rt.workflowEngineControl = () => newest()?.control

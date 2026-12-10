@@ -32,7 +32,7 @@ export const TELEMETRY_KEYS = Object.freeze(['app', 'arch', 'counts', 'day', 'ds
 export const USAGE_KEYS = Object.freeze(['bots', 'groups', 'turns'])
 
 // The only words that may leave this computer besides version numbers and platform
-// names: failure codes DS Bot, DSH and the model layer already define. Any other code
+// names: failure codes Anbot, DSH and the model layer already define. Any other code
 // (a file system error, a provider's own code) is left out, and message text never goes.
 export const ERROR_CODES = Object.freeze([
   'ABORTED', 'ACCOUNT_QUOTA', 'ACCOUNT_SIGN_IN_REQUIRED', 'ACCOUNT_SIGNED_OUT', 'ACCOUNT_TOKEN_INVALID',
@@ -43,7 +43,7 @@ export const ERROR_CODES = Object.freeze([
   'MODEL_SWITCH_COMPACTION_FAILED', 'NO_ADAPTER', 'PI_AI_ERROR', 'QUOTA', 'RATE_LIMIT',
   'SERVER', 'SESSION', 'SESSION_QUERY_CORRUPT_SESSION', 'SESSION_QUERY_SESSION_NOT_FOUND', 'SESSION_RESET',
   'TASK', 'TIMEOUT', 'TRANSPORT', 'UNKNOWN',
-  // DS-Bot's and DSH's own wrapper codes, as the diagnostics record them.
+  // Anbot's and DSH's own wrapper codes, as the diagnostics record them.
   'bot/internal', 'gateway/internal',
 ])
 const ALLOWED = new Set(ERROR_CODES)
@@ -177,7 +177,7 @@ export function install(rt) {
   ctx.effect(() => () => {
     stopped = true
     return current.writing
-  }, 'ds-bot: usage counts')
+  }, 'anbot: usage counts')
 
   const rollDay = () => {
     const day = utcDay()
@@ -212,7 +212,7 @@ export function install(rt) {
     const phase = rt.updateView?.()?.phase
     return {
       id,
-      app: versionOf(process.env.DS_BOT_APP_VERSION, 'none'),
+      app: versionOf(process.env.ANBOT_APP_VERSION, 'none'),
       dsBot: versionOf(botVersion(), 'unknown'),
       dsh: versionOf(dshVersion(), 'unknown'),
       os: process.platform,
@@ -281,7 +281,7 @@ export function install(rt) {
     // A pending send never keeps the process alive.
     timer.unref?.()
     return () => clearInterval(timer)
-  }, 'ds-bot: usage counts timer')
+  }, 'anbot: usage counts timer')
 
   async function prefsChanged() {
     await loadInto(current)

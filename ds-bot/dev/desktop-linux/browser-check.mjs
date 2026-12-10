@@ -70,7 +70,7 @@ const guestText = (script = 'document.body.innerText') => page.evaluate(code =>
 
 // Start from empty panels: drop the saved addresses and reload the window. Cookies stay
 // in each Bot's partition.
-await page.evaluate(() => { localStorage.removeItem('ds-bot.browser.v2'); localStorage.removeItem('ds-bot.browser.v1') })
+await page.evaluate(() => { localStorage.removeItem('anbot.browser.v2'); localStorage.removeItem('anbot.browser.v1') })
 await page.reload()
 await page.locator('.bt-row').first().waitFor({ timeout: 30_000 })
 await page.waitForTimeout(1500)

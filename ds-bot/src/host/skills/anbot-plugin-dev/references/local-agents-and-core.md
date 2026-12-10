@@ -1,10 +1,10 @@
-# Custom Local ACP Agents & Core DS Bot Development
+# Custom Local ACP Agents & Core Anbot Development
 
-Use this reference when wiring a custom ACP-compatible local coding CLI (`local-acp-<id>`) or performing secondary development inside the DS Bot repository (`ds-bot/` and `app/`). Ask for explicit user confirmation before modifying core plugin code or rebuilding host profiles.
+Use this reference when wiring a custom ACP-compatible local coding CLI (`local-acp-<id>`) or performing secondary development inside the Anbot repository (`ds-bot/` and `app/`). Ask for explicit user confirmation before modifying core plugin code or rebuilding host profiles.
 
 ## Custom Local Agent CLIs (`ds-bot/src/host/local-agents/`)
 
-DS Bot supports a set of built-in local agent engines (`ROUTE_PREFIX = 'local-'`, defined in `engines.js`, e.g., `'cursor-cli'`, `'antigravity'`) plus user-registered custom ACP agents (`CUSTOM_PREFIX = 'local-acp-'`).
+Anbot supports a set of built-in local agent engines (`ROUTE_PREFIX = 'local-'`, defined in `engines.js`, e.g., `'cursor-cli'`, `'antigravity'`) plus user-registered custom ACP agents (`CUSTOM_PREFIX = 'local-acp-'`).
 
 ### Registration & Validation (`local-agents/index.js`)
 
@@ -19,10 +19,10 @@ DS Bot supports a set of built-in local agent engines (`ROUTE_PREFIX = 'local-'`
 ### Team MCP Bridge (`mcp.js`, `mcp-stdio.js`, `acp.js`)
 
 - **`LoopbackMcp` (`mcp.js`):** Listens on `http://127.0.0.1:<port>/mcp` with a 32-byte hex Bearer token, `20_000` ms SSE keepalive, `flattenSchema` compatibility, and `toolsFor` exposing `rt.teamTools` plus `approve_agent_action`.
-- **Transport negotiation (`acp.js`):** Negotiates `http` -> `stdio` -> `none`. When a CLI only supports stdio MCP, `stdioBridgePath` extracts zero-dependency `mcp-stdio.js` and spawns it via `ELECTRON_RUN_AS_NODE=1` with `DSBOT_MCP_URL` and `DSBOT_MCP_TOKEN`.
-- **Subprocess environment scrubbing (`cleanEnv`):** Automatically unwraps Windows `.cmd`/`.bat` shims and strips `DROP_EXACT` plus `DROP_PREFIX = ['DS_BOT_', 'DSH_', 'ANTIGRAVITY_', 'AGY_', 'DEEPSEEK_']` so DSH/Bot credentials never leak into child CLIs.
+- **Transport negotiation (`acp.js`):** Negotiates `http` -> `stdio` -> `none`. When a CLI only supports stdio MCP, `stdioBridgePath` extracts zero-dependency `mcp-stdio.js` and spawns it via `ELECTRON_RUN_AS_NODE=1` with `ANBOT_MCP_URL` and `ANBOT_MCP_TOKEN`.
+- **Subprocess environment scrubbing (`cleanEnv`):** Automatically unwraps Windows `.cmd`/`.bat` shims and strips `DROP_EXACT` plus `DROP_PREFIX = ['ANBOT_', 'DSH_', 'ANTIGRAVITY_', 'AGY_', 'DEEPSEEK_']` so DSH/Bot credentials never leak into child CLIs.
 
-## Core `ds-bot` Secondary Development
+## Core `anbot` Secondary Development
 
 Only take this path in a source checkout when user requirements cannot be solved via capabilities, connectors, custom ACP CLIs, or a standalone DSH plugin. Read `docs/plugin-development.md` (and `docs/design/ui-standard.md` for UI changes) in the repository first.
 

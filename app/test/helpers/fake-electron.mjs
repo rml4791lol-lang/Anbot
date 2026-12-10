@@ -18,7 +18,7 @@ export const safeStorage = {
 
 // The data of the app in this process: a folder of its own, so that a test never writes
 // into the data of the user.
-const root = mkdtempSync(join(tmpdir(), 'ds-bot-fake-user-data-'))
+const root = mkdtempSync(join(tmpdir(), 'anbot-fake-user-data-'))
 export const paths = {
   root,
   userData: join(root, 'userData'),
@@ -123,19 +123,19 @@ function answerPicker(contents, request) {
   state.pickers.push(request)
   setImmediate(async () => {
     const event = { sender: contents, senderFrame: contents.mainFrame }
-    state.ipc.get('ds-bot:app-picker-shown')(event, request.id)
+    state.ipc.get('anbot:app-picker-shown')(event, request.id)
     const answer = typeof state.openAnswer === 'function' ? state.openAnswer(request) : (state.openAnswer ?? { canceled: true, filePaths: [] })
     if (answer.canceled || answer.filePaths[0] === undefined) {
-      state.ipc.get('ds-bot:app-picker-cancel')(event, request.id)
+      state.ipc.get('anbot:app-picker-cancel')(event, request.id)
       return
     }
     // The user makes a folder that is not there yet with 〔新建文件夹〕, then chooses it.
     if (request.mode === 'folder') {
       try { mkdirSync(answer.filePaths[0], { recursive: true }) } catch {}
     }
-    const chosen = await state.ipc.get('ds-bot:app-picker-choose')(event, request.id, answer.filePaths[0])
+    const chosen = await state.ipc.get('anbot:app-picker-choose')(event, request.id, answer.filePaths[0])
     // A path that the picker refuses leaves it open; the user then cancels.
-    if (chosen?.error !== undefined) state.ipc.get('ds-bot:app-picker-cancel')(event, request.id)
+    if (chosen?.error !== undefined) state.ipc.get('anbot:app-picker-cancel')(event, request.id)
   })
 }
 
@@ -152,7 +152,7 @@ class FakeWebContents extends EventEmitter {
     this.sent = []
     this.send = (...args) => {
       this.sent.push(args)
-      if (args[0] === 'ds-bot:app-picker') answerPicker(this, args[1])
+      if (args[0] === 'anbot:app-picker') answerPicker(this, args[1])
     }
     this.setWindowOpenHandler = () => {}
     this.insertCSS = async () => {}

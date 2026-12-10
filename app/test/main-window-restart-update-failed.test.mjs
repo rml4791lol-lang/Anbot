@@ -16,7 +16,7 @@ await installHooks()
 
 Object.defineProperty(process, 'platform', { value: 'darwin' })
 
-const root = mkdtempSync(join(tmpdir(), 'ds-bot-restart-update-'))
+const root = mkdtempSync(join(tmpdir(), 'anbot-restart-update-'))
 const resources = join(root, 'resources')
 mkdirSync(resources, { recursive: true })
 // A file where the app's folder has to be: the stage beside the app cannot be made.
@@ -50,7 +50,7 @@ globalThis.fetch = async (url, options) => {
   if (target.endsWith('.zip')) return new Response(zip, { status: 200 })
   return realFetch(url, options)
 }
-process.env.DS_BOT_UPDATE_URL = feed
+process.env.ANBOT_UPDATE_URL = feed
 
 const winEvent = (win) => {
   win.webContents.mainFrame.url = win.url
@@ -60,7 +60,7 @@ const winEvent = (win) => {
 const downloaded = async (win) => {
   const event = winEvent(win)
   for (let tries = 0; tries < 600; tries += 1) {
-    const seen = await state.ipc.get('ds-bot:app-update-state')(event)
+    const seen = await state.ipc.get('anbot:app-update-state')(event)
     if (seen.phase === 'downloaded') return seen
     await new Promise(resolve => { setTimeout(resolve, 10) })
   }
@@ -69,8 +69,8 @@ const downloaded = async (win) => {
 
 // The page's bridge asks the app to end and come back, as the window's own Restart does.
 const askRestart = async () => {
-  await waitFor(() => state.ipc.has('ds-bot:app-restart'), 'take the request')
-  return state.ipc.get('ds-bot:app-restart')(winEvent(window()))
+  await waitFor(() => state.ipc.has('anbot:app-restart'), 'take the request')
+  return state.ipc.get('anbot:app-restart')(winEvent(window()))
 }
 
 test('a restart whose update cannot be staged still brings the app back', async () => {

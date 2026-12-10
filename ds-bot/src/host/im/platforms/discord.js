@@ -194,7 +194,7 @@ export default {
           scheduleHeartbeat(Number(packet.d?.heartbeat_interval) || 40_000)
           send(resume && sessionId
             ? { op: 6, d: { token, session_id: sessionId, seq: sequence ?? null } }
-            : { op: 2, d: { token, intents: INTENTS, properties: { os: process.platform, browser: 'ds-bot', device: 'ds-bot' } } })
+            : { op: 2, d: { token, intents: INTENTS, properties: { os: process.platform, browser: 'anbot', device: 'anbot' } } })
           return
         }
         if (packet.op === 11) { heartbeatAcked = true; return }
@@ -217,9 +217,9 @@ export default {
           reconnectAttempt = 0
           handlers.onStatus({ state: 'ready' })
         } else if (packet.t === 'MESSAGE_CREATE') {
-          void onMessageEvent(packet.d).catch(error => env.log?.warn?.('ds-bot im: discord message failed: %s', error?.message ?? error))
+          void onMessageEvent(packet.d).catch(error => env.log?.warn?.('anbot im: discord message failed: %s', error?.message ?? error))
         } else if (packet.t === 'INTERACTION_CREATE') {
-          void onInteraction(packet.d).catch(error => env.log?.warn?.('ds-bot im: discord action failed: %s', error?.message ?? error))
+          void onInteraction(packet.d).catch(error => env.log?.warn?.('anbot im: discord action failed: %s', error?.message ?? error))
         }
       })
       next.addEventListener('close', (event) => {

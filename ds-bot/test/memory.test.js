@@ -55,7 +55,7 @@ test('a request names one entry by its text, or by a part only it has', () => {
 
 test('keys are refused, while paths, names, and links are kept', () => {
   for (const key of ['sk-' + 'abcdefghijklmnopqrstuv', 'ghp_abcdefghijklmnopqrstuvwxyz12', 'AKIA' + 'ABCDEFGHIJKLMNOP', 'token aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dE3f']) assert.equal(looksLikeKey(key), true, key)
-  for (const fine of ['The repo is ~/repos/dsbot/ds-bot/src/host', 'Doc: https://docs.example.com/d/aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dE3f/edit', 'Uses deepseek-v4-flash for drafts', '用户喜欢简短的回答']) assert.equal(looksLikeKey(fine), false, fine)
+  for (const fine of ['The repo is ~/repos/anbot/ds-bot/src/host', 'Doc: https://docs.example.com/d/aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dE3f/edit', 'Uses deepseek-v4-flash for drafts', '用户喜欢简短的回答']) assert.equal(looksLikeKey(fine), false, fine)
   // Passwords given as such, and ID or card numbers, are secrets too.
   for (const secret of ['测试服务器的 root 密码是 hunter2-prod', 'The root password is hunter2', 'pwd: x', '身份证号 330106199001011234', 'card 6222 0212 3456 7890', 'the password for root is hunter2', 'The user\'s ATM PIN is 1234', 'passcode is 654321', '验证码是 123456', 'the CVV is 123', 'staging password remains hunter2', 'root 的密码还是 hunter2', 'the db password was changed to s3cret', 'card 6222-0212-3456-7890', 'Amex 3714-496353-98431', '身份证 330106-19900101-1234', 'I use hunter2 as my password', 'Use 654321 for the PIN', 'The user uses s3cret as the staging root password', '我的密码用 hunter2', '我用 hunter2 当密码', '用 abc123 作为服务器密码', 'I use correct horse battery staple as my password', 'Use six five four three two one for the PIN', '我用 correct horse battery staple 当密码', 'The user\'s SSN is 123-45-6789', 'passport number is A12345678', '护照号E12345678', 'driver\'s license D1234567']) assert.equal(looksSecret(secret), true, secret)
   for (const fine of ['用户不想把密码存进记忆', 'Trip on 2026-11-15, back 2026-11-17', 'The user keeps passwords in a password manager, which is 1Password', '用户的密码管理器是 1Password', 'The user pins the sidebar', 'Pin the tab, it is handy', 'The user uses 1Password for passwords', 'Uses Bitwarden as the password manager', 'Use the PIN pad on the left', '密码用 1Password 管理', '密码不能告诉用户', '密码用于登录', '用 1Password 作为密码管理器', 'Uses Tab for the password field', 'The user uses Vim for editing and Rust for work', 'The user\'s passport expires 2027-05-01', 'Passport renewed 2026-11-15, flight 2026-11-17', 'ID card photo, call 138 0013 8000', '密码不能明文保存因为不安全', 'Off 2026-11-15 2026-11-17', '电话 138-0013-8000', '手机 138 0013 8000 是工作号', 'Issue https://x.test/a/1234567890123456789']) assert.equal(looksSecret(fine), false, fine)
@@ -134,7 +134,7 @@ const ownChat = [
 // it says otherwise. `requireSession` turns down a request without a Session, as
 // some routes do.
 let rt
-function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-')), replies = [], config = {}, history = {}, reasoning = { efforts: [{ id: 'off' }, { id: 'high' }] }, models = ['v4'], defaultModel, modelMaxTokens, requireSession = false } = {}) {
+function start({ home = mkdtempSync(join(tmpdir(), 'anbot-memory-')), replies = [], config = {}, history = {}, reasoning = { efforts: [{ id: 'off' }, { id: 'high' }] }, models = ['v4'], defaultModel, modelMaxTokens, requireSession = false } = {}) {
   if (!existsSync(join(home, 'state.json'))) writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const services = defaultModel === undefined ? {} : { agentDefaultModel: { currentSelection: () => ({ provider: 'deepseek', model: defaultModel }) } }
   const ctx = fakeContext({ services })
@@ -199,7 +199,7 @@ async function groupMemoryOf(ctx, sessionId, history = []) {
   const step = ctx.listeners.get('agent/pre-step').find(listener => /isGroupMemory|memoryUpdate/.test(String(listener)))
   const agent = { id: sessionId, session: { deriveMessages: () => history } }
   const decision = await step({ agent, messages: [], step: 1, signal: AbortSignal.timeout(10_000) }, async () => ({ kind: 'enter', messages: [] }))
-  return decision.messages.find(message => message.source?.kind === 'ds-bot-group-memory')
+  return decision.messages.find(message => message.source?.kind === 'anbot-group-memory')
 }
 
 // The summary is written to disk after the model answers; a fixed wait is too short on
@@ -1073,7 +1073,7 @@ test('a memory file that cannot be read is left alone, and the section says so',
   t.after(() => stop())
   // A directory reads as EISDIR on every platform; no chmod games needed.
   mkdirSync(join(home, 'memory', 'bots', 'b2', 'MEMORY.md'), { recursive: true })
-  await assert.rejects(tool('bot_remember', { text: 'Likes tea' }, 'b2'), /Memory file .*MEMORY\.md could not be read \(EISDIR\)\. DS Bot leaves it as it is/)
+  await assert.rejects(tool('bot_remember', { text: 'Likes tea' }, 'b2'), /Memory file .*MEMORY\.md could not be read \(EISDIR\)\. Anbot leaves it as it is/)
   assert.deepEqual(readdirSync(join(home, 'memory', 'bots', 'b2')), ['MEMORY.md'])
   // The prompt shows the failure instead of looking empty, and nothing is frozen.
   assert.match(section('b2'), /\(this memory could not be read: EISDIR\)/)
@@ -1452,7 +1452,7 @@ test('"ask or update" answers from the entries and changes them through the same
 })
 
 test('a host that only reads the team shows memory but changes none of it', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.lock'), JSON.stringify({ pid: process.ppid, host: hostname(), token: 'other' }))
   const { tool, call, section, stop } = start({ home })
   t.after(() => stop())
@@ -1575,7 +1575,7 @@ test('a group\'s review keeps what is said there in the group memory, read once 
 })
 
 test('a group review that gets no list of changes is not re-armed by every member\'s idle', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   twoMembers(home)
   const { ctx, call, read, requests, warnings, stop } = start({ home, replies: ['Let me think about that out loud.'], config: { memoryReviewDelayMs: 0 } })
   t.after(() => stop())
@@ -1594,7 +1594,7 @@ test('a group review that gets no list of changes is not re-armed by every membe
 })
 
 test('a first group review reads back to the user\'s line past a round of replies', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   const replies = Array.from({ length: 6 }, (_, at) => ({ who: at % 2 ? 'Coder' : 'Writer', botId: at % 2 ? 'b3' : 'b2', text: `Reply ${at + 1}`, seq: at + 2 }))
   const room = { ...TEAM.rooms.r1, seq: 7, log: [{ who: 'User', text: 'From now on, answer in Chinese', seq: 1 }, ...replies] }
   writeFileSync(join(home, 'state.json'), JSON.stringify({ ...TEAM, rooms: { r1: room } }))
@@ -1691,7 +1691,7 @@ test('a review saves the well-formed changes of a partly-malformed answer, and s
 })
 
 test('a memory review reads a user line beyond ten pages without skipping its cursor', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'chat:b2': 19 }))
   const history = { b2: [
@@ -1709,7 +1709,7 @@ test('a memory review reads a user line beyond ten pages without skipping its cu
 })
 
 test('a backlog past the text limit is reviewed in passes, oldest first', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'chat:b2': 19 }))
   const notes = Array.from({ length: 8 }, (_, at) => ({ event: { seq: 20 + at, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: `Note ${at + 1} ${'x'.repeat(2480)}` }] } } }))
@@ -1788,7 +1788,7 @@ test('a change set aside inside a full answer does not take the ones after it wi
 })
 
 test('a change set aside is no part of the change limit, so the same lines are not read again for it', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory', 'bots', 'b2'), { recursive: true })
   writeFileSync(join(home, 'memory', 'bots', 'b2', 'MEMORY.md'), '# Memory\n\n## Index\n')
   // Seven changes land; an eighth reaches the limit only by counting what was set aside.
@@ -1810,7 +1810,7 @@ test('a change set aside is no part of the change limit, so the same lines are n
 })
 
 test('a full MEMORY.md takes a new entry and moves its oldest to a topic', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory', 'bots', 'b2'), { recursive: true })
   const filler = Array.from({ length: 27 }, (_, at) => `- Filler fact number ${at + 1} ${'y'.repeat(280)} [added: 2026-01-${String(at + 1).padStart(2, '0')}]`)
   writeFileSync(join(home, 'memory', 'bots', 'b2', 'MEMORY.md'), `# Memory\n\n${filler.join('\n')}\n\n## Index\n`)
@@ -1830,7 +1830,7 @@ test('a full MEMORY.md takes a new entry and moves its oldest to a topic', async
 })
 
 test('a size counts entry text only and follows the user\'s setting', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   const dir = join(home, 'memory', 'bots', 'b2')
   mkdirSync(dir, { recursive: true })
   // Metadata is three times the text, which a size in file characters would count.
@@ -1860,7 +1860,7 @@ test('a prompt shows what the model window has room for, the newest first, and s
 })
 
 test('an entry has an id, can end on a day, and a pin keeps it from being moved or changed', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   const replies = [JSON.stringify({ changes: [{ op: 'remove', entry: 1 }, { op: 'edit', entry: 1, text: 'Changed' }, { op: 'add', text: 'Back on Monday', until: '2099-01-01' }] })]
   const { ctx, tool, call, read, warnings, journal, section, stop } = start({ home, replies, config: { memoryReviewDelayMs: 0 } })
   t.after(() => stop())
@@ -1899,7 +1899,7 @@ async function updateOf(ctx, sessionId) {
   const step = ctx.listeners.get('agent/pre-step').find(listener => /memoryUpdate/.test(String(listener)))
   const agent = { id: sessionId, session: { deriveMessages: () => [] } }
   const decision = await step({ agent, messages: [], step: 1, signal: AbortSignal.timeout(10_000) }, async () => ({ kind: 'enter', messages: [] }))
-  return decision.messages.find(message => message.source?.kind === 'ds-bot-memory-update')
+  return decision.messages.find(message => message.source?.kind === 'anbot-memory-update')
 }
 
 test('a running conversation learns of memory changes as a message, and its prompt stays the same', async (t) => {
@@ -2032,7 +2032,7 @@ test('topic navigation shares the resident prompt budget', async (t) => {
 })
 
 test('the team memory every Bot always reads takes what the user says, and the rest waits in a topic', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   const history = { m1: [...ownChat] }
   const replies = [JSON.stringify({ changes: [
     { op: 'add', text: 'Reviews go through Coder', team: true },
@@ -2172,7 +2172,7 @@ async function recallOf(ctx, sessionId, said, history = []) {
   const agent = { id: sessionId, session: { deriveMessages: () => history } }
   const message = { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: said }] }
   const decision = await step({ agent, messages: [], step: 1, signal: AbortSignal.timeout(10_000) }, async () => ({ kind: 'enter', messages: said === '' ? [] : [message] }))
-  return decision.messages.find(item => item.source?.kind === 'ds-bot-memory-recall')
+  return decision.messages.find(item => item.source?.kind === 'anbot-memory-recall')
 }
 
 test('a turn brings up matching topic entries once, as data, and only from what its Bot may read', async (t) => {
@@ -2296,7 +2296,7 @@ test('bot_recall search reads a file again only once it has changed, and still f
   unlinkSync(release)
   assert.doesNotMatch(await search(), /\[\[release\]\]/)
   mkdirSync(join(memory, 'bots', 'b2', 'broken.md'))
-  assert.match(await search(), /^Memory file .*broken\.md could not be read \(EISDIR\)\. DS Bot leaves it as it is/)
+  assert.match(await search(), /^Memory file .*broken\.md could not be read \(EISDIR\)\. Anbot leaves it as it is/)
 })
 
 test('memory ranking matches the original scores and stable ordering', () => {
@@ -2362,7 +2362,7 @@ test('bot_recall puts the entry that matches best first', () => {
 })
 
 test('a group line that left the room log is still reviewed, opened by its seq, and found', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'group:r1': 3 }))
   const replies = [JSON.stringify({ changes: [{ op: 'add', text: 'The first plan is kept' }] })]
@@ -2402,7 +2402,7 @@ test('group search after an upgrade reads the saved full text of a legacy line',
 })
 
 test('a group review writes only to the group whose conversation it read', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   const r2 = { ...TEAM.rooms.r1, id: 'r2', name: 'Other project', log: [], seq: 0, sessions: {} }
   writeFileSync(join(home, 'state.json'), JSON.stringify({ ...TEAM, rooms: { ...TEAM.rooms, r2 } }))
   const replies = [JSON.stringify({ changes: [{ op: 'add', group: 'Other project', text: 'Launch reports fit one page' }] })]
@@ -2437,7 +2437,7 @@ test('a tidy does not retire an entry that changed after the model read it', asy
 })
 
 test('the tidy merges and archives within a fifth of the entries, leaves a pin, and a batch undoes whole', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   const dir = join(home, 'memory', 'bots', 'b2')
   mkdirSync(dir, { recursive: true })
   const facts = Array.from({ length: 20 }, (_, at) => `- Fact number ${at + 1} [id: a${String(at).padStart(3, '0')}; added: 2026-10-01]`)
@@ -2486,7 +2486,7 @@ test('the tidy merges and archives within a fifth of the entries, leaves a pin, 
 })
 
 test('a tidy keeps its records in the memory folder it tidied', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   const dir = join(home, 'memory', 'bots', 'b2')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'MEMORY.md'), `# Memory\n\n${Array.from({ length: 10 }, (_, at) => `- Secret plan ${at} [id: c${String(at).padStart(3, '0')}]`).join('\n')}\n\n## Index\n`)
@@ -2501,7 +2501,7 @@ test('a tidy keeps its records in the memory folder it tidied', async (t) => {
 })
 
 test('a team tidy never offers what every Bot always reads', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   const dir = join(home, 'memory', 'team')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'MEMORY.md'), '# Memory\n\n- Always there\n\n## Index\n- [[shared]]\n')
@@ -2515,7 +2515,7 @@ test('a team tidy never offers what every Bot always reads', async (t) => {
 })
 
 test('a new entry on a full MEMORY.md moves the oldest in the same change, and the log says so', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory', 'bots', 'b2'), { recursive: true })
   const filler = Array.from({ length: 27 }, (_, at) => `- Filler fact number ${at + 1} ${'y'.repeat(280)} [added: 2026-01-${String(28 - at).padStart(2, '0')}]`)
   writeFileSync(join(home, 'memory', 'bots', 'b2', 'MEMORY.md'), `# Memory\n\n${filler.join('\n')}\n\n## Index\n`)
@@ -2535,7 +2535,7 @@ test('a new entry on a full MEMORY.md moves the oldest in the same change, and t
 })
 
 test('a full topic continues in a numbered one, and past the topic cap entries spill into earlier instead of MEMORY.md', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   const dir = join(home, 'memory', 'bots', 'b2')
   mkdirSync(dir, { recursive: true })
   // Fill MEMORY.md near its bot limit so any accidental write there would evict core entries.
@@ -2614,7 +2614,7 @@ test('the pill opens the memory that changed last on the host, when one poll bri
 const twoMembers = home => writeFileSync(join(home, 'state.json'), JSON.stringify({ ...TEAM, rooms: { r1: { ...TEAM.rooms.r1, members: ['b2', 'b3', 'b4'], sessions: { b2: 'g2', b3: 'g3' } } } }))
 
 test('the members of a group read its memory in their Sessions there, and no Bot reads it anywhere else', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   twoMembers(home)
   const { ctx, call, tool, section, requests, stop } = start({ home, replies: [JSON.stringify({ changes: [{ op: 'add', text: 'The user wants everything under one page' }] })], config: { memoryReviewDelayMs: 0 } })
   t.after(() => stop())
@@ -2641,7 +2641,7 @@ test('the members of a group read its memory in their Sessions there, and no Bot
 })
 
 test('in a group, bot_remember and bot_forget write the group memory unless told otherwise, for any member', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   twoMembers(home)
   const { ctx, tool, call, read, journal, stop } = start({ home })
   t.after(() => stop())
@@ -2750,7 +2750,7 @@ const postToGroup = async (ctx, texts) => {
 }
 
 test('a queued review keeps the group lines that leave the log while it waits', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'chat:b2': 9, 'group:r1': 5 }))
   const log = [{ who: 'User', text: 'Call me Lu from now on', seq: 6 }, ...Array.from({ length: 39 }, (_, at) => ({ who: 'Coder', botId: 'b3', text: `Step ${at + 1}`, seq: at + 7 }))]
@@ -2773,7 +2773,7 @@ test('a queued review keeps the group lines that leave the log while it waits', 
 })
 
 test('what is said after a member leaves is still reviewed, for the group', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   twoMembers(home)
   const { ctx, call, read, requests, stop } = start({ home, replies: [JSON.stringify({ changes: [{ op: 'add', text: 'The launch moved to Friday' }] })], config: { memoryReviewDelayMs: 200 } })
   t.after(() => stop())
@@ -2807,7 +2807,7 @@ test('a group deleted while its review writes keeps no more of it, and its folde
 })
 
 test('a turn that ends after its member left the group is still reviewed, for the group', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   twoMembers(home)
   const { ctx, call, read, requests, stop } = start({ home, replies: [JSON.stringify({ changes: [{ op: 'add', text: 'The user wants one page' }] })], config: { memoryReviewDelayMs: 0 } })
   t.after(() => stop())
@@ -2823,7 +2823,7 @@ test('a turn that ends after its member left the group is still reviewed, for th
 })
 
 test('a keeper out of the group during the review keeps the place, and the next keeper reads the lines again', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   twoMembers(home)
   let release
   const replies = [new Promise(resolve => { release = resolve }), JSON.stringify({ changes: [{ op: 'add', text: 'The user wants everything under one page' }] })]
@@ -2875,7 +2875,7 @@ test('a long user message keeps both ends for the review', async (t) => {
 })
 
 test('a group deleted before its review keeps nothing more, in no memory', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   twoMembers(home)
   const { ctx, call, requests, stop } = start({ home, replies: [JSON.stringify({ changes: [{ op: 'add', text: 'The user wants one page' }] })], config: { memoryReviewDelayMs: 200 } })
   t.after(() => stop())
@@ -2901,7 +2901,7 @@ test('a first chat review pages back to the user\'s latest line', async (t) => {
 })
 
 test('a chat review reads back to its cursor through every page', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'chat:b2': 10 }))
   const events = Array.from({ length: 900 }, (_, at) => (at + 1 === 50
@@ -2932,7 +2932,7 @@ test('a review shows both MEMORY.md files whole, then the newest topic entries t
 })
 
 test('a turn whose Session moves to a fresh part before its review is still reviewed', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   writeFileSync(join(home, 'state.lock'), JSON.stringify({ pid: process.ppid, host: hostname(), token: 'other' }))
   const replies = [JSON.stringify({ changes: [{ op: 'add', text: 'The user wants short answers' }] })]
   const { ctx, call, read, requests, stop } = start({ home, replies, config: { memoryReviewDelayMs: 200 } })
@@ -3025,7 +3025,7 @@ test('a memory review of a group names the group chat', async (t) => {
 })
 
 test('a memory call names the current part of the Bot chat', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   const team = structuredClone(TEAM)
   team.bots.b2.sessionId = 'b2-part2'
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
@@ -3056,7 +3056,7 @@ function legacyGroupEvents(lines, { ptc = false } = {}) {
 }
 
 test('a group memory review recovers lines that left the 60-line room log before the ledger existed from the group Session', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'group:r1': 3 }))
   const allLines = Array.from({ length: 80 }, (_, index) => {
@@ -3092,7 +3092,7 @@ test('a group memory review recovers lines that left the 60-line room log before
 })
 
 test('when a group Session is gone, an old pre-ledger gap warns instead of silently skipping', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'group:r1': 3 }))
   const allLines = Array.from({ length: 80 }, (_, index) => {
@@ -3130,7 +3130,7 @@ test('when a group Session is gone, an old pre-ledger gap warns instead of silen
 })
 
 test('a group memory review recovers pre-ledger lines across multiple Session parts and PTC relays', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'group:r1': 3 }))
   const allLines = Array.from({ length: 80 }, (_, index) => {
@@ -3164,7 +3164,7 @@ test('a group memory review recovers pre-ledger lines across multiple Session pa
 })
 
 test('lines still in the 60-line room log at upgrade stay in the ledger even if 70 more lines arrive before the first review', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'group:r1': 3 }))
   const initial = Array.from({ length: 20 }, (_, index) => {
@@ -3193,7 +3193,7 @@ test('lines still in the 60-line room log at upgrade stay in the ledger even if 
 })
 
 test('pruned relay replies stop backfill numbering at the gap and warn for the uncertain span', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'group:r1': 3 }))
   const allLines = Array.from({ length: 80 }, (_, index) => {
@@ -3242,7 +3242,7 @@ test('pruned relay replies stop backfill numbering at the gap and warn for the u
 })
 
 test('backfill preserves structured goal, pause, and failure notice fields for read_group_chat', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'group:r1': 1 }))
   const rest = Array.from({ length: 60 }, (_, index) => {
@@ -3297,7 +3297,7 @@ test('backfill preserves structured goal, pause, and failure notice fields for r
 })
 
 test('backfill still reads archived parts when the current group Session is gone', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-'))
   mkdirSync(join(home, 'memory'), { recursive: true })
   writeFileSync(join(home, 'memory', 'reviewed.json'), JSON.stringify({ 'group:r1': 3 }))
   const allLines = Array.from({ length: 80 }, (_, index) => {

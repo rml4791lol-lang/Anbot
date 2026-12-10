@@ -30,7 +30,7 @@ function team({ group = false } = {}) {
 // Services for a full apply(): resolveAgent returns a per-Session agent that
 // records followup/steer/inject/cancel calls.
 async function start(seed) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-messages-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-messages-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed))
   const ctx = fakeContext()
   const agents = new Map()

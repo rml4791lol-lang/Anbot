@@ -30,7 +30,7 @@ function writeSkill(root, name, body = name) {
 // lands in the real Agent scope through src/host/capabilities.js; a test-local
 // register() call would prove DSH semantics but never this code path.
 function maskRuntimeHome() {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-skill-mask-rt-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-skill-mask-rt-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     version: 1,
     mainBotIds: ['s1'],
@@ -66,7 +66,7 @@ async function mountMaskRuntime(t, skills) {
 }
 
 test('the real DSH catalog and skill tool obey an Agent-scoped shortlist mask', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-skill-runtime-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-skill-runtime-'))
   const external = join(root, 'external-linked')
   mkdirSync(external)
   writeFileSync(join(external, 'SKILL.md'), '---\nname: linked\ndescription: linked skill\n---\n\nLINKED BODY\n')
@@ -122,7 +122,7 @@ test('the real DSH catalog and skill tool obey an Agent-scoped shortlist mask', 
 })
 
 test('a strict-mask failure rejects a real DSH /name invocation but leaves ordinary text alone', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-skill-gesture-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-skill-gesture-'))
   writeSkill(root, 'hidden', 'HIDDEN BODY')
 
   const ctx = new Context()

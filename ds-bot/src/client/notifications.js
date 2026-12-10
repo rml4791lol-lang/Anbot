@@ -7,7 +7,7 @@ import { t } from './i18n.js'
 import { NOTIFY_KEY, badgeOf, noticeText, notificationRows, notifyKind, readNotifyPrefs, writeNotifyPrefs } from './notify.js'
 
 const shellNotify = notice => Promise.resolve(bridge()?.notify?.(notice)).catch(() => {})
-const bridge = () => (typeof window === 'undefined' ? undefined : window.dsBotApp)
+const bridge = () => (typeof window === 'undefined' ? undefined : window.anbotApp)
 const prefsNow = () => readNotifyPrefs(typeof localStorage === 'undefined' ? null : localStorage.getItem(NOTIFY_KEY))
 const savePrefs = (next) => {
   try { localStorage.setItem(NOTIFY_KEY, JSON.stringify(next)) } catch { /* storage unavailable */ }
@@ -102,7 +102,7 @@ export function NotificationsRow() {
     h('div', { className: 'bt-set-copy' },
       h('span', null, t('Notifications')),
       h('span', { className: 'bt-set-hint' }, t('Tell me when a Bot answers while I am looking elsewhere.')),
-      denied ? h('span', { className: 'bt-set-hint bt-danger', role: 'alert' }, t('System notifications are turned off for DS Bot. Unread marks still show them.')) : null),
+      denied ? h('span', { className: 'bt-set-hint bt-danger', role: 'alert' }, t('System notifications are turned off for Anbot. Unread marks still show them.')) : null),
     h('div', { className: 'bt-set-control' }, h(Switch, {
       label: t('Notifications'), on: prefs.enabled === true,
       onChange: next => changeNotify({ enabled: next }),

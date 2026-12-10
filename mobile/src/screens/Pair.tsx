@@ -43,7 +43,7 @@ export function Pair({ identity, offer, onPaired, onCancel }: { identity: PhoneI
         <PairCamera busy={busy} onScan={uri => void pair(uri)} />
         {Platform.OS !== 'web' ? <Text style={[typeScale.settingsRow, { color: p.ink2, marginTop: 16, textAlign: 'center' }]}>{t('No camera? Paste the pairing link.')}</Text> : null}
         <View style={styles.pairRow}>
-          <TextInput value={link} onChangeText={setLink} placeholder="dsbot://pair?…" placeholderTextColor={p.ink3} autoCapitalize="none" autoCorrect={false}
+          <TextInput value={link} onChangeText={setLink} placeholder="anbot://pair?…" placeholderTextColor={p.ink3} autoCapitalize="none" autoCorrect={false}
             returnKeyType="go" onSubmitEditing={() => { if (link.trim() !== '') void pair(link) }}
             style={[styles.input, { color: p.ink, backgroundColor: p.hover }]} accessibilityLabel={t('Pairing link')} />
           <Pressable accessibilityRole="button" disabled={busy || link.trim() === ''} onPress={() => void pair(link)}

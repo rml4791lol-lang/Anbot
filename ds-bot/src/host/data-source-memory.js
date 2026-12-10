@@ -52,7 +52,7 @@ export function createMemorySource({ home, rt, TEAM, ownScope, groupScope, settl
         if (value !== null && typeof value === 'object' && typeof value.day === 'string') map.set(key, value)
       }
     } catch (error) {
-      if (error?.code !== 'ENOENT') rt.warn('ds-bot: %s could not be read: %s', markerPath, error?.message ?? error)
+      if (error?.code !== 'ENOENT') rt.warn('anbot: %s could not be read: %s', markerPath, error?.message ?? error)
     }
     return markers = map
   })()

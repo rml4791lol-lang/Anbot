@@ -21,7 +21,7 @@
 - 设置引导每个 profile 第一次打开才会走，会盖住概览、通用这些页面的截图。在上下文里先种上已看过的标记：
 
   ```js
-  await context.addInitScript(() => localStorage.setItem('ds-bot:settings-tour-v1', '1'))
+  await context.addInitScript(() => localStorage.setItem('anbot:settings-tour-v1', '1'))
   ```
 
 - 真实页面调用的 `actions.*` 要有替身。页面把 `actions.x === undefined` 当“这个窗口不支持”，所以缺一个不会报错，只会静静地不能点。用一个 Proxy 记录每个缺失的名字，每个只记一次，扫描结束时打印。

@@ -87,7 +87,7 @@ const waitFor = async (predicate, { what = 'condition', timeout = 10_000, step =
 const noManagers = (record) => record !== undefined && !Array.isArray(record.managers)
 
 function start(team = TEAM, approval = fakeApproval('allowed-once')) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-team-tools-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-team-tools-'))
   const project = join(home, 'project')
   const extra = join(home, 'extra')
   mkdirSync(project, { recursive: true })

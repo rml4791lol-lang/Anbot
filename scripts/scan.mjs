@@ -26,7 +26,7 @@ const LOOK_FILES = /(^|\/)(src\/client\/(inks|characters|mark|themes|styles)\.js
 const NOT_PUBLIC = /(^|[\s(`'"]|\.\.\/)(spec|research|backup|shots|attachments|workspace)\/|\.dsh-home/
 // Migration code and its tests must name the legacy ids (old package name, old theme and
 // color keys) to move saved data over; there, and on lines that say "legacy" (旧版), old names stay.
-const LEGACY_FILES = /(^|\/)(src\/client\/storage\.js|src\/legacy\.mjs|test\/legacy[\w-]*\.test\.(?:js|mjs))$/
+const LEGACY_FILES = /(^|\/)(src\/client\/storage\.js|src\/legacy\.mjs|src\/shared\/env\.js|test\/legacy[\w-]*\.test\.(?:js|mjs))$/
 
 const extra = extraPatterns()
 

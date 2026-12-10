@@ -151,7 +151,7 @@ export function install(rt) {
       writeFileSync(temp, JSON.stringify(record, null, 2), 'utf8')
       renameSync(temp, recordPath)
     } catch (error) {
-      rt.warn('ds-bot: the trusted folders were not saved: %s', error)
+      rt.warn('anbot: the trusted folders were not saved: %s', error)
     }
   }
 
@@ -180,7 +180,7 @@ export function install(rt) {
     if (current.damaged) {
       if (!warnedDamaged) {
         warnedDamaged = true
-        rt.warn('ds-bot: the trusted folders record is damaged, so no folder is trusted from it: %s', recordPath)
+        rt.warn('anbot: the trusted folders record is damaged, so no folder is trusted from it: %s', recordPath)
       }
       return
     }

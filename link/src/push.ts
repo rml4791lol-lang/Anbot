@@ -341,7 +341,7 @@ function deriveSealKeys(
   const ikm = concatBytes(es, ss)
   const salt = concatBytes(ephPub, recipientPub)
   const hostBytes = new TextEncoder().encode(hostDeviceId)
-  const info = concatBytes(concatBytes(new TextEncoder().encode('ds-bot-push-v2:'), hostPub), hostBytes)
+  const info = concatBytes(concatBytes(new TextEncoder().encode('anbot-push-v2:'), hostPub), hostBytes)
   const material = hkdf(sha256, ikm, salt, info, 44)
   return {
     key: material.subarray(0, 32),

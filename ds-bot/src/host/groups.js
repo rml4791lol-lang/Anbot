@@ -214,11 +214,11 @@ function legacyNoticeRecord(reply, time) {
   const botId = reply.botId
   if (reply.kind === 'goal') {
     const { who: _who, kind: _kind, seq: _seq, time: _time, about: _about, botId: _botId, name: _name, color: _color, ...fields } = reply
-    return { who: 'DS Bot', kind: 'notice', reason: 'goal', ...fields, ...time }
+    return { who: 'Anbot', kind: 'notice', reason: 'goal', ...fields, ...time }
   }
   if (reply.kind === 'paused') {
     return {
-      who: 'DS Bot', kind: 'notice', reason: 'paused',
+      who: 'Anbot', kind: 'notice', reason: 'paused',
       ...(reply.idle !== undefined ? { idle: reply.idle } : {}),
       ...(reply.name ? { from: reply.name } : {}),
       ...(botId ? { about: botId } : {}),
@@ -230,7 +230,7 @@ function legacyNoticeRecord(reply, time) {
   }
   if (reply.kind === 'failed') {
     return {
-      who: 'DS Bot', kind: 'notice', reason: 'failed',
+      who: 'Anbot', kind: 'notice', reason: 'failed',
       ...(reply.name ? { names: [reply.name] } : {}),
       ...(botId ? { about: botId } : {}),
       ...(reply.code !== undefined ? { code: reply.code } : {}),
@@ -241,7 +241,7 @@ function legacyNoticeRecord(reply, time) {
   }
   if (reply.kind === 'helper-failed') {
     return {
-      who: 'DS Bot', kind: 'notice', reason: 'helper-failed',
+      who: 'Anbot', kind: 'notice', reason: 'helper-failed',
       ...(reply.name ? { names: [reply.name] } : {}),
       ...(botId ? { about: botId } : {}),
       ...(reply.stopReason ? { stopReason: reply.stopReason } : {}),
@@ -252,7 +252,7 @@ function legacyNoticeRecord(reply, time) {
   }
   if (reply.kind === 'missed' || reply.kind === 'admin-passed') {
     return {
-      who: 'DS Bot', kind: 'notice', reason: reply.kind,
+      who: 'Anbot', kind: 'notice', reason: reply.kind,
       ...(reply.name ? { names: [reply.name] } : {}),
       ...(botId ? { about: botId } : {}),
       ...(reply.kind === 'missed' ? { minutes: reply.minutes ?? Math.round(ROOM_REPLY_TIMEOUT_MS / 60000) } : {}),
@@ -261,14 +261,14 @@ function legacyNoticeRecord(reply, time) {
   }
   if (reply.kind === 'folder') {
     return {
-      who: 'DS Bot', kind: 'notice', reason: 'folder',
+      who: 'Anbot', kind: 'notice', reason: 'folder',
       ...(reply.path ? { path: reply.path } : {}),
       ...(reply.text !== undefined ? { text: reply.text } : {}),
       ...time,
     }
   }
   return {
-    who: 'DS Bot', kind: 'notice', reason: reply.kind,
+    who: 'Anbot', kind: 'notice', reason: reply.kind,
     ...(reply.name ? { names: [reply.name] } : {}),
     ...(botId ? { about: botId } : {}),
     ...(reply.text !== undefined ? { text: reply.text } : {}),
@@ -556,7 +556,7 @@ export function install(rt) {
             partLines.unshift([{ gap: true }])
             continue
           }
-          rt.warn('ds-bot: the Session of group "%s" could not be read: %s', room.name, error?.message ?? error)
+          rt.warn('anbot: the Session of group "%s" could not be read: %s', room.name, error?.message ?? error)
           return
         }
       }
@@ -571,9 +571,9 @@ export function install(rt) {
       const missing = (earliestSeq ?? (room.seq + 1)) - since - 1
       if (missing > 0) {
         if (lostError !== undefined) {
-          rt.warn('ds-bot: %d lines of group "%s" left its log before they were reviewed and could not be recovered from its Session: %s', missing, room.name, lostError.message ?? lostError)
+          rt.warn('anbot: %d lines of group "%s" left its log before they were reviewed and could not be recovered from its Session: %s', missing, room.name, lostError.message ?? lostError)
         } else {
-          rt.warn('ds-bot: %d lines of group "%s" left its log before they were reviewed and were not in its Session', missing, room.name)
+          rt.warn('anbot: %d lines of group "%s" left its log before they were reviewed and were not in its Session', missing, room.name)
         }
       }
       backfilled.add(roomId)
@@ -597,7 +597,7 @@ export function install(rt) {
     if (!memberLine(record)) return record
     room.log = [...room.log, cutLine(record)].slice(-ROOM_LOG_MAX)
     for (const listener of roomLineListeners) {
-      try { listener(room, record) } catch (error) { rt.warn('ds-bot: room line listener failed: %s', error) }
+      try { listener(room, record) } catch (error) { rt.warn('anbot: room line listener failed: %s', error) }
     }
     return record
   }
@@ -728,7 +728,7 @@ export function install(rt) {
     return [...before, ...missing.map(rowOf), ...after.slice(1)]
   }
 
-  // Use only DS Bot's own pre-ledger records, never a file locator embedded in a result.
+  // Use only Anbot's own pre-ledger records, never a file locator embedded in a result.
   function groupRelayReplies(sessionId, preview) {
     if (typeof sessionId !== 'string' || typeof preview !== 'string' || preview.length > 65_536) return null
     const marker = REPLY_ELISION.exec(preview)
@@ -789,7 +789,7 @@ export function install(rt) {
   // the round is.
   const noteFailure = (room, member, failure) => {
     const { code, status, message } = failure
-    say(room, { who: 'DS Bot', kind: 'notice', reason: 'failed', names: [member.name], about: member.id, detail: failureLine(failure), code, ...(status ? { status } : {}), message })
+    say(room, { who: 'Anbot', kind: 'notice', reason: 'failed', names: [member.name], about: member.id, detail: failureLine(failure), code, ...(status ? { status } : {}), message })
   }
 
   // A failed background helper appends a structured notice directly to the group's
@@ -807,7 +807,7 @@ export function install(rt) {
     const summary = `subagent ended (${reason})${cleanClosing ? `: ${cleanClosing}` : ''}`
     const detail = cleanHelper ? `${cleanHelper} — ${summary}` : summary
     say(room, {
-      who: 'DS Bot',
+      who: 'Anbot',
       kind: 'notice',
       reason: 'helper-failed',
       names: [member.name],
@@ -824,7 +824,7 @@ export function install(rt) {
     const room = rt.roomOf(roomId)
     if (room === undefined || folder === undefined || room.workDir !== folder || room.folderNotice === folder) return
     room.folderNotice = folder
-    say(room, { who: 'DS Bot', kind: 'notice', reason: 'folder', path: folder })
+    say(room, { who: 'Anbot', kind: 'notice', reason: 'folder', path: folder })
     await rt.save()
   }
   rt.roomFolderNotice = roomFolderNotice
@@ -849,7 +849,7 @@ export function install(rt) {
     const gone = rt.roomOf(room.id) !== room || !room.members.includes(member.id) || rt.botOf(member.id) === undefined
     if (gone || room.sessions?.[member.id] !== undefined) {
       void ctx.workspaceRegistry.archiveSession(id, { stopActivity: true })
-        .catch(error => rt.warn('ds-bot: unused group Session of %s in %s not archived: %s', member.name, room.name, error))
+        .catch(error => rt.warn('anbot: unused group Session of %s in %s not archived: %s', member.name, room.name, error))
       return gone ? undefined : groupSessionFor(room, member)
     }
     room.sessions[member.id] = id
@@ -859,14 +859,14 @@ export function install(rt) {
     if (ref !== undefined) {
       const effort = await rt.desiredEffort(member, ref)
       await rt.selectSessionModel(id, { ...splitRef(ref), ...(effort === undefined ? {} : { reasoningEffort: effort }) })
-        .catch(error => rt.warn('ds-bot: model for %s in %s not applied: %s', member.name, room.name, error))
+        .catch(error => rt.warn('anbot: model for %s in %s not applied: %s', member.name, room.name, error))
     }
     await rt.applyPermission(member, id, room)
-      .catch(error => rt.warn('ds-bot: permission for %s in %s not applied: %s', member.name, room.name, error))
+      .catch(error => rt.warn('anbot: permission for %s in %s not applied: %s', member.name, room.name, error))
     await rt.save()
     // The Session was resolved before the group owned it, so its scoped tools land now.
     await rt.resolveAgent(id)
-      .catch(error => rt.warn('ds-bot: scoped tools for %s in %s not applied: %s', member.name, room.name, error))
+      .catch(error => rt.warn('anbot: scoped tools for %s in %s not applied: %s', member.name, room.name, error))
     await rt.ensureCapabilities(id)
     return { id, brief: await rt.ownChatBrief(member) }
   }
@@ -1094,7 +1094,7 @@ export function install(rt) {
         delete batches()[batch.key]
       }
       if (settleGoal && !disposed && rt.roomOf(room.id) === room) {
-        void rt.goalSettled?.(room).catch(error => rt.warn('ds-bot: goal settle in %s failed: %s', room.name, error))
+        void rt.goalSettled?.(room).catch(error => rt.warn('anbot: goal settle in %s failed: %s', room.name, error))
       }
     }
     saveSoon()
@@ -1193,7 +1193,7 @@ export function install(rt) {
       await postToRoom(room, last, '', { late: true, done: true, askedBy: batch.by, batch: batch.key, batchEnd: true })
         .catch((error) => {
           closeBatch(batch.key)
-          rt.warn('ds-bot: a batch in %s left by a restart did not wake its caller: %s', room.name, error)
+          rt.warn('anbot: a batch in %s left by a restart did not wake its caller: %s', room.name, error)
         })
     }
     if (changed) saveSoon()
@@ -1288,7 +1288,7 @@ export function install(rt) {
       await postToRoom(room, carrier, body, extra)
         .catch((error) => {
           closeBatch(batch.key)
-          rt.warn('ds-bot: waking group batch in %s failed: %s', room.name, error)
+          rt.warn('anbot: waking group batch in %s failed: %s', room.name, error)
         })
     }
     return { wokenCount, usedFirstPost }
@@ -1389,7 +1389,7 @@ export function install(rt) {
       // Still at earlier work: the call steers it at its next step; the round goes on.
       else if (busy) rt.roomWaiters.get(exchangeId)?.resolve({ working: true })
     } catch (error) {
-      rt.warn('ds-bot: group delivery to %s failed: %s', member.name, error)
+      rt.warn('anbot: group delivery to %s failed: %s', member.name, error)
       // A delivery that failed is not a pass: the round shows it. Nothing here can
       // repair a lost Session, so the member's next turn in the group starts a new one.
       const lost = lostSession(error)
@@ -1458,7 +1458,7 @@ export function install(rt) {
     const archived = room.members.map(rt.botOf).filter(bot => bot !== undefined && !takesWork(bot))
     if (archived.length === 0 || typeof text !== 'string') return
     const { found } = mentionsIn(text, archived)
-    if (found.length > 0) say(room, { who: 'DS Bot', kind: 'notice', reason: 'archived', names: found.map(bot => bot.name) })
+    if (found.length > 0) say(room, { who: 'Anbot', kind: 'notice', reason: 'archived', names: found.map(bot => bot.name) })
   }
 
   // Calls members into a round; the members one call names share a batch. Ordered calls
@@ -1681,7 +1681,7 @@ export function install(rt) {
     const limit = room.idlePaused.limit ?? ROOM_IDLE_RELAY_LIMIT
     const cause = room.idlePaused.cause
     say(room, {
-      who: 'DS Bot', kind: 'notice', reason: 'paused', idle: true,
+      who: 'Anbot', kind: 'notice', reason: 'paused', idle: true,
       ...(cause !== undefined ? { cause } : {}),
       from: member.name, about: member.id, count: room.idlePaused.count ?? limit, limit, names,
     })
@@ -1819,7 +1819,7 @@ export function install(rt) {
         for (const slot of round.slots) {
           if (!startable(round, slot)) continue
           const turn = memberTurn(room, round, slot, signal)
-            .catch(error => rt.warn('ds-bot: group turn of %s in %s failed: %s', slot.name, room.name, error))
+            .catch(error => rt.warn('anbot: group turn of %s in %s failed: %s', slot.name, room.name, error))
             .finally(() => { turns.delete(turn); round.nudge() })
           turns.add(turn)
         }
@@ -1839,7 +1839,7 @@ export function install(rt) {
     // An answer that came, or is still coming, means the round is not left silent.
     const answered = round.slots.some(slot => ['posted', 'working', 'waiting-approval', 'waiting-answer'].includes(slot.status))
     if (alone && !answered) {
-      say(room, { who: 'DS Bot', kind: 'notice', reason: 'admin-passed', names: [round.soleAdmin.name], about: round.soleAdmin.id })
+      say(room, { who: 'Anbot', kind: 'notice', reason: 'admin-passed', names: [round.soleAdmin.name], about: round.soleAdmin.id })
       await rt.save()
     }
   }
@@ -1860,7 +1860,7 @@ export function install(rt) {
     try {
       session = await groupSessionFor(room, member)
     } catch (error) {
-      rt.warn('ds-bot: group Session for %s in %s failed: %s', member.name, room.name, error)
+      rt.warn('anbot: group Session for %s in %s failed: %s', member.name, room.name, error)
       slot.status = 'failed'
       const own = batchOfSlot(room.id, slot)
       if (own !== undefined) await exitMemberBatches(room, member.id, { owed: [own], round, signal })
@@ -1968,7 +1968,7 @@ export function install(rt) {
         // The round moved on without this member: the log shows the call and then
         // silence, which reads as a lost message. The group is told the baton was
         // dropped, and what brings the member back.
-        say(room, { who: 'DS Bot', kind: 'notice', reason: 'missed', names: [member.name], about: member.id, minutes: Math.round(ROOM_REPLY_TIMEOUT_MS / 60000) })
+        say(room, { who: 'Anbot', kind: 'notice', reason: 'missed', names: [member.name], about: member.id, minutes: Math.round(ROOM_REPLY_TIMEOUT_MS / 60000) })
       }
     }
     // A result the admin asked for reports its goal task; a failed model call puts it back.
@@ -1998,7 +1998,7 @@ export function install(rt) {
     }
   }
 
-  // A round runs in DS Bot, not inside the group_relay call that opened it: the call ends
+  // A round runs in Anbot, not inside the group_relay call that opened it: the call ends
   // at once, so DSH neither cuts a long round short (PTC) nor holds the group's Session.
   // One round runs in a group at a time; what comes in meanwhile joins it (joinRound) or
   // waits for the next one (laterPosts).
@@ -2083,7 +2083,7 @@ export function install(rt) {
   ctx.effect(() => () => {
     disposed = true
     for (const round of rt.roomProgress.values()) round.abort?.abort()
-  }, 'ds-bot: group rounds')
+  }, 'anbot: group rounds')
 
   function startRound(room, queued, agent, key = randomUUID(), anchor) {
     const controller = new AbortController()
@@ -2092,7 +2092,7 @@ export function install(rt) {
     holder.ready = new Promise((resolve) => { holder.settle = resolve })
     rt.roomProgress.set(key, holder)
     const run = runRoundFrom(room, queued, agent, key, controller.signal, holder)
-      .catch(error => rt.warn('ds-bot: group round in %s failed: %s', room.name, error))
+      .catch(error => rt.warn('anbot: group round in %s failed: %s', room.name, error))
       .finally(() => {
         holder.settle(undefined)
         if (rt.roomProgress.get(key) === holder) rt.roomProgress.delete(key)
@@ -2327,7 +2327,7 @@ export function install(rt) {
     try {
       await runRound(room, round, signal, agent)
     } catch (error) {
-      rt.warn('ds-bot: group round in %s stopped: %s', room.name, error)
+      rt.warn('anbot: group round in %s stopped: %s', room.name, error)
     } finally {
       finalizing.add(room.id)
       rt.roomProgress.delete(key)
@@ -2339,14 +2339,14 @@ export function install(rt) {
       if (signal.aborted) {
         for (const turn of round.started) {
           void rt.stopRoomTurn?.(room.sessions?.[turn.botId] ?? turn.sessionId, turn.exchangeId)
-            ?.catch(error => rt.warn('ds-bot: stopping a turn of the round in %s failed: %s', room.name, error))
+            ?.catch(error => rt.warn('anbot: stopping a turn of the round in %s failed: %s', room.name, error))
         }
       } else if (rt.goalDrive !== undefined) {
         // A round that ends with an active goal and nothing running may wake the admin.
         try {
           await rt.goalDrive(room, round)
         } catch (error) {
-          rt.warn('ds-bot: goal check in %s failed: %s', room.name, error)
+          rt.warn('anbot: goal check in %s failed: %s', room.name, error)
         }
       }
       recordRoundOnReports(room, round, { aborted: signal.aborted })
@@ -2361,7 +2361,7 @@ export function install(rt) {
         laterPosts.delete(room.id)
         startRound(room, later, agent)
       } else if (!disposed) {
-        void settleRoomReports(room.id).catch(error => rt.warn('ds-bot: settling reports in %s failed: %s', room.name, error))
+        void settleRoomReports(room.id).catch(error => rt.warn('anbot: settling reports in %s failed: %s', room.name, error))
       }
     }
   }
@@ -2716,7 +2716,7 @@ export function install(rt) {
         if (postExtra.reportId !== undefined) dropRoomReport(postExtra.reportId)
         if (snapshot !== undefined) restoreOriginState(room.id, snapshot, originUpdate.version)
         if (tracksRelay || postExtra.reportId !== undefined || snapshot !== undefined) {
-          void settleRoomReports(room.id).catch(err => rt.warn('ds-bot: settling reports after withdrawn post failed: %s', err))
+          void settleRoomReports(room.id).catch(err => rt.warn('anbot: settling reports after withdrawn post failed: %s', err))
         }
       } else if (error && typeof error === 'object') {
         error.delivered = true
@@ -2742,7 +2742,7 @@ export function install(rt) {
       if (rt.state.questions[sessionId] !== undefined || rt.state.views[sessionId] !== undefined) {
         if (!isPass(text)) {
           await postToRoom(room, member, text, { progress: true, quiet: true })
-            .catch(error => rt.warn('ds-bot: question lead-in from %s failed: %s', member.name, error))
+            .catch(error => rt.warn('anbot: question lead-in from %s failed: %s', member.name, error))
         }
         return
       }
@@ -2753,7 +2753,7 @@ export function install(rt) {
         if (!isPass(text)) {
           const calls = callsIn(room, member, text)
           await postToRoom(room, member, text, { progress: true, ...(!calls ? { quiet: true } : {}) })
-            .catch(error => rt.warn('ds-bot: background progress from %s failed: %s', member.name, error))
+            .catch(error => rt.warn('anbot: background progress from %s failed: %s', member.name, error))
         }
         return
       }
@@ -2788,14 +2788,14 @@ export function install(rt) {
       const post = (body, extra) => postToRoom(room, member, body, { late: true, ...(toolCount > 0 ? { worked: true } : {}), ...moved(extra), ...inBatch, ...(claims === undefined ? {} : { claims }) })
         .catch((error) => {
           if (batch !== undefined) closeBatch(batch.key)
-          rt.warn('ds-bot: late group reply from %s failed: %s', member.name, error)
+          rt.warn('anbot: late group reply from %s failed: %s', member.name, error)
         })
       // A late turn that changed files still has a review to open. When it wrote text, that
       // text carries the change line; when it wrote none, its completion line does. This
       // line stays out of `inBatch`: the batching and closeBatch behaviour below is not
       // changed by it, and a late pass that changed nothing still posts nothing.
       const lateDone = (extra = {}) => postToRoom(room, member, '', { late: true, done: true, ...moved(extra), ...(askedBy ? { askedBy } : {}) })
-        .catch(error => rt.warn('ds-bot: late completion from %s failed: %s', member.name, error))
+        .catch(error => rt.warn('anbot: late completion from %s failed: %s', member.name, error))
       if (waitingPeers && named.length === 0) {
         if (!isPass(text)) await post(text, { quiet: true })
         // `quiet` keeps the change line from waking the caller early: a done post without it
@@ -2813,7 +2813,7 @@ export function install(rt) {
       await post(done ? '' : text, { ...(done ? { done: true } : {}), ...(askedBy ? { askedBy } : {}) })
     } finally {
       leaveLate(room.id)
-      void settleRoomReports(room.id).catch(error => rt.warn('ds-bot: settling reports in %s failed: %s', room.name, error))
+      void settleRoomReports(room.id).catch(error => rt.warn('anbot: settling reports in %s failed: %s', room.name, error))
     }
   }
   rt.lateRoomReply = lateRoomReply
@@ -2868,7 +2868,7 @@ export function install(rt) {
   ctx.effect(() => () => {
     for (const entry of held.values()) clearTimeout(entry.timer)
     held.clear()
-  }, 'ds-bot: group step lines')
+  }, 'anbot: group step lines')
   const stepKey = (sessionId, info) => `${info?.exchangeId ?? ''}:${rt.live?.get(sessionId)?.turn ?? ''}`
   const flushSteps = (sessionId) => {
     const entry = held.get(sessionId)
@@ -2900,7 +2900,7 @@ export function install(rt) {
     entry.lastLine = line
     entry.lines.push(text)
     if ((first && info?.role === 'room') || callsIn(room, member, text) || Date.now() - entry.last >= ROOM_STEP_GAP_MS) return flushSteps(sessionId)
-    entry.timer ??= setTimeout(() => void flushSteps(sessionId)?.catch(error => rt.warn('ds-bot: step lines from %s not posted: %s', member.name, error)), entry.last + ROOM_STEP_GAP_MS - Date.now())
+    entry.timer ??= setTimeout(() => void flushSteps(sessionId)?.catch(error => rt.warn('anbot: step lines from %s not posted: %s', member.name, error)), entry.last + ROOM_STEP_GAP_MS - Date.now())
   }
   rt.takeRoomSteps = (sessionId) => {
     const entry = held.get(sessionId)
@@ -3047,7 +3047,7 @@ export function install(rt) {
       if (result.status === 'fulfilled') {
         if (result.value === true) stopped = true
       } else {
-        rt.warn('ds-bot: stopping work in %s failed: %s', room.name, result.reason)
+        rt.warn('anbot: stopping work in %s failed: %s', room.name, result.reason)
       }
     }
     await cancelRoomQueues(room)
@@ -3069,7 +3069,7 @@ export function install(rt) {
       try {
         return await work()
       } catch (error) {
-        rt.warn('ds-bot: stopping work in %s failed: %s', room.name, error)
+        rt.warn('anbot: stopping work in %s failed: %s', room.name, error)
         failures.push(error)
         return false
       }
@@ -3082,7 +3082,7 @@ export function install(rt) {
       if (result.status === 'fulfilled') {
         if (result.value === true) stopped = true
       } else {
-        rt.warn('ds-bot: stopping work in %s failed: %s', room.name, result.reason)
+        rt.warn('anbot: stopping work in %s failed: %s', room.name, result.reason)
         failures.push(result.reason)
       }
     }
@@ -3094,7 +3094,7 @@ export function install(rt) {
     stopRoomReports(room.id)
     await cancelRoomQueues(room)
     rt.goalUserStopped?.(room.id)
-    void settleRoomReports(room.id).catch(error => rt.warn('ds-bot: settling reports in %s failed: %s', room.name, error))
+    void settleRoomReports(room.id).catch(error => rt.warn('anbot: settling reports in %s failed: %s', room.name, error))
     if (failures.length > 0) throw failures[0]
     return round || stopped
   }
@@ -3108,8 +3108,8 @@ export function install(rt) {
       if (room === undefined || member === undefined || activeInRoom(room, botId)) return
       const owed = batchesOf(room.id, botId)
       if (owed.length === 0) {
-        void rt.goalSettled?.(room).catch(error => rt.warn('ds-bot: goal settle in %s failed: %s', room.name, error))
-        void settleRoomReports(room.id).catch(error => rt.warn('ds-bot: settling reports in %s failed: %s', room.name, error))
+        void rt.goalSettled?.(room).catch(error => rt.warn('anbot: goal settle in %s failed: %s', room.name, error))
+        void settleRoomReports(room.id).catch(error => rt.warn('anbot: settling reports in %s failed: %s', room.name, error))
         return
       }
       const { wokenCount } = await exitMemberBatches(room, botId, {
@@ -3118,7 +3118,7 @@ export function install(rt) {
         firstPost: () => ({ text: '', extra: { late: true, stopped: true } }),
       })
       if (wokenCount === 0) {
-        void settleRoomReports(room.id).catch(error => rt.warn('ds-bot: settling reports in %s failed: %s', room.name, error))
+        void settleRoomReports(room.id).catch(error => rt.warn('anbot: settling reports in %s failed: %s', room.name, error))
       }
     },
   })
@@ -3147,11 +3147,11 @@ export function install(rt) {
       })
       if (!usedFirstPost) {
         await postToRoom(room, member, failText, { ...failExtra, quiet: true })
-          .catch(error => rt.warn('ds-bot: late group failure from %s failed: %s', member.name, error))
+          .catch(error => rt.warn('anbot: late group failure from %s failed: %s', member.name, error))
       }
     } finally {
       leaveLate(room.id)
-      void settleRoomReports(room.id).catch(error => rt.warn('ds-bot: settling reports in %s failed: %s', room.name, error))
+      void settleRoomReports(room.id).catch(error => rt.warn('anbot: settling reports in %s failed: %s', room.name, error))
     }
   }
   rt.lateRoomFailure = lateRoomFailure
@@ -3171,7 +3171,7 @@ export function install(rt) {
 
   // A group chat's own Session never consults the model: models drift from "only call
   // group_relay" (they message one member directly when the user names it), so the
-  // relay step is synthesized here. Auxiliary calls such as titles, and DS Bot's own
+  // relay step is synthesized here. Auxiliary calls such as titles, and Anbot's own
   // calls for the room such as image readings, still reach the model.
   ctx.on('llm/stream', (options, next) => {
     if (options.sessionId === undefined || options.purpose !== undefined || rt.ownRequest(options)) return next()
@@ -3198,8 +3198,8 @@ export function install(rt) {
       // unseen. The assemble scope keeps this unreachable; if it is reached the
       // step ends with a line the user can read instead.
       if (!declared.has('group_relay') && !declared.has('run_code')) {
-        rt.warn('ds-bot: group %s cannot relay: group_relay is not available in its Session', room.name)
-        const text = 'This group could not pass the message on: its relay tool is not available. Restart DS Bot; if it keeps happening, report it.'
+        rt.warn('anbot: group %s cannot relay: group_relay is not available in its Session', room.name)
+        const text = 'This group could not pass the message on: its relay tool is not available. Restart Anbot; if it keeps happening, report it.'
         yield { type: 'block-start', index: 0, blockType: 'text' }
         yield { type: 'text-delta', index: 0, text }
         yield { type: 'block-end', index: 0, block: { type: 'text', text } }

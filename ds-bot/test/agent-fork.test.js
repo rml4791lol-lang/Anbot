@@ -206,7 +206,7 @@ test('concurrent windows preserve each other’s pending recovery records in sha
   await fixB.dispose()
   const fixB2 = installAgentForks(winB.options)
   assert.equal(await winB.sessions.fork({ sessionId: 'source' }), 'child-b')
-  const remaining = JSON.parse(storage.getItem('ds-bot:pending-agent-forks') ?? '[]')
+  const remaining = JSON.parse(storage.getItem('anbot:pending-agent-forks') ?? '[]')
   assert.deepEqual(remaining, [{ agentId: 'agent', sessionId: 'child-1' }])
   await fixA.dispose()
   await fixB2.dispose()

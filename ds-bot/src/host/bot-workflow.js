@@ -88,7 +88,7 @@ export function install(rt) {
           await run?.dispose()
         } catch (error) {
           result = { stopReason: 'error', error: 'DSH could not finish Workflow cleanup.' }
-          rt.warn('ds-bot: Workflow cleanup failed for %s: %s', sessionId, error)
+          rt.warn('anbot: Workflow cleanup failed for %s: %s', sessionId, error)
         }
         const final = { ...view, status: result.stopReason }
         if (result.stopReason === 'completed') final.result = result.value
@@ -96,7 +96,7 @@ export function install(rt) {
         try {
           await persist(final)
         } catch (error) {
-          rt.warn('ds-bot: Workflow result could not be recorded for %s: %s', sessionId, error)
+          rt.warn('anbot: Workflow result could not be recorded for %s: %s', sessionId, error)
           final.status = 'error'
           final.reason = 'The Workflow result could not be saved.'
           delete final.result
@@ -125,7 +125,7 @@ export function install(rt) {
     const active = [...entries.values()].filter(entry => entry.settled !== undefined)
     for (const entry of active) entry.controller.abort(new Error('Anbot is shutting down'))
     await Promise.allSettled(active.map(entry => entry.settled))
-  }, 'ds-bot: Bot workflows')
+  }, 'anbot: Bot workflows')
 
   Object.assign(rt, { startBotWorkflow, cancelBotWorkflow, botWorkflowView })
 }

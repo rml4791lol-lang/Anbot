@@ -8,7 +8,7 @@ import { Worker } from 'node:worker_threads'
 import { removeHome } from './tmp-home.mjs'
 
 const homeWith = files => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-tmp-home-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-tmp-home-'))
   for (let index = 0; index < files; index += 1) writeFileSync(join(dir, `file-${index}.json`), '{}')
   return dir
 }

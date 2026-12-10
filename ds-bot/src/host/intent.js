@@ -166,7 +166,7 @@ export function install(rt) {
       const saved = rt.save?.(required ? { required: true } : undefined)
       if (saved !== undefined && typeof saved.then === 'function') return saved
     } catch (error) {
-      rt.warn?.('ds-bot: the intent record was not saved: %s', error)
+      rt.warn?.('anbot: the intent record was not saved: %s', error)
     }
     return Promise.resolve()
   }
@@ -212,7 +212,7 @@ export function install(rt) {
     try {
       dshSession.appendPluginRecord(session, type, entry)
     } catch (error) {
-      rt.warn?.('ds-bot: the intent record did not reach the session: %s', error)
+      rt.warn?.('anbot: the intent record did not reach the session: %s', error)
     }
   }
 
@@ -224,7 +224,7 @@ export function install(rt) {
   const release = (session, entry) => {
     queueMicrotask(() => {
       try { dshSession.appendPluginRecord?.(session, INTENT_RECORD, entry) } catch (error) {
-        rt.warn?.('ds-bot: the held intent record did not reach the session: %s', error)
+        rt.warn?.('anbot: the held intent record did not reach the session: %s', error)
       }
     })
   }
@@ -250,7 +250,7 @@ export function install(rt) {
     const bot = rt.botOf?.(botId)
     const route = await routeOf(bot)
     if (route === undefined) {
-      rt.warn?.('ds-bot: the intent reader has no model to run on for %s', bot?.name ?? botId)
+      rt.warn?.('anbot: the intent reader has no model to run on for %s', bot?.name ?? botId)
       return
     }
     const text = textOf(user.content).trim()
@@ -295,7 +295,7 @@ export function install(rt) {
     }
     keep(entry)
     addUsage(tokens)
-    await save(entry.kind !== 'chat').catch(error => rt.warn?.('ds-bot: the intent record was not saved: %s', error))
+    await save(entry.kind !== 'chat').catch(error => rt.warn?.('anbot: the intent record was not saved: %s', error))
     held.set(agent.id, { entry, turn, triggerId, text })
   }
 
@@ -323,7 +323,7 @@ export function install(rt) {
     try {
       await maybeRead(payload ?? {})
     } catch (error) {
-      rt.warn?.('ds-bot: the intent reader failed before a turn: %s', error)
+      rt.warn?.('anbot: the intent reader failed before a turn: %s', error)
     }
     return decision
   })

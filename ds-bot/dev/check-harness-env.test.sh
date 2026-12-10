@@ -35,7 +35,7 @@ path.write_text(text.replace(needle, insert, 1))
 PY
 cd "$PLUGIN"
 set +e
-out=$(env -u DSH_HARNESS sh "$probe" --only lint --out /tmp/dsbot-check-harness-probe-out 2>&1)
+out=$(env -u DSH_HARNESS sh "$probe" --only lint --out /tmp/anbot-check-harness-probe-out 2>&1)
 st=$?
 set -e
 printf '%s\n' "$out"

@@ -56,7 +56,7 @@ const writeEvidence = (home, rows) => {
 }
 
 async function start(t, team = TEAM, rows = [], { lock } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-dex-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-dex-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   if (lock !== undefined) writeFileSync(join(home, 'state.lock'), JSON.stringify(lock))
   writeEvidence(home, rows)

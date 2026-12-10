@@ -94,7 +94,7 @@ Install DSH and configure at least one model in it; Anbot uses the models from D
 
 ```sh
 git clone https://github.com/rml4791lol-lang/Anbot.git
-cd Anbot/ds-bot && npm pack
+cd Anbot/anbot && npm pack
 dsh plugin --profile web add ./ds-bot-*.tgz
 ```
 
@@ -127,27 +127,27 @@ In the standalone desktop app, you can use your ChatGPT plan for bot models with
 
 Use the phone app's interface in a browser without installing it. On the computer, open **Settings → Connect → Phone**, enable phone access, show a pairing code, then choose **Open in a browser** or **Copy browser link**. You can also paste the pairing link into the web app. The browser pairs as another device over the existing end-to-end encrypted link; remove it from the computer's paired-device list to revoke access.
 
-The Relay Server must serve the web build: run `npm ci && npm run export:web` in `mobile/`, then set `DSBOT_LINK_WEB_DIR` to the absolute `mobile/dist` directory when starting the [Relay Server](link/README.md). Use HTTPS/WSS outside localhost. `relay.an520.fun` needs this deployment before its browser links work. Browser storage is AES-GCM encrypted with a non-extractable key in IndexedDB, but the browser still runs the Server's page: only use a trusted Server. Sensitive operations require the phone app or computer, and there are no background notifications. See the [design and security limits](docs/plans/2026-11-17-web-remote.md).
+The Relay Server must serve the web build: run `npm ci && npm run export:web` in `mobile/`, then set `ANBOT_LINK_WEB_DIR` to the absolute `mobile/dist` directory when starting the [Relay Server](link/README.md). Use HTTPS/WSS outside localhost. `relay.an520.fun` needs this deployment before its browser links work. Browser storage is AES-GCM encrypted with a non-extractable key in IndexedDB, but the browser still runs the Server's page: only use a trusted Server. Sensitive operations require the phone app or computer, and there are no background notifications. See the [design and security limits](docs/plans/2026-11-17-web-remote.md).
 
 ### Local API & MCP
 
 Other agents on this computer (Claude Desktop, Cursor, Codex, Antigravity, or your own scripts) can call your Bots and group chats through the unified local API gateway. Open **Settings → Connect → API**, turn it on (off by default, bound to `127.0.0.1:17830`), and create scoped, revocable Bearer tokens. Each token is shown once and stored as a salted hash; private Bots stay excluded unless explicitly confirmed per token.
 
-The same local gateway serves versioned `/v1/*` REST + SSE endpoints, Streamable HTTP MCP (`/mcp`), an optional OpenAI-compatible adapter (`/compat/openai/v1/*`), and the `ds-bot` CLI. Existing `mcp.json` setups and `npx -p ds-bot ds-bot-mcp` commands migrate automatically. See the [design](docs/plans/2026-11-21-external-api.md).
+The same local gateway serves versioned `/v1/*` REST + SSE endpoints, Streamable HTTP MCP (`/mcp`), an optional OpenAI-compatible adapter (`/compat/openai/v1/*`), and the `anbot` CLI. Existing `mcp.json` setups and `npx -p ds-bot ds-bot-mcp` commands migrate automatically. See the [design](docs/plans/2026-11-21-external-api.md).
 
-The CLI (`ds-bot`, with `--endpoint`, `--token-file` and `--json` on every command):
+The CLI (`anbot`, with `--endpoint`, `--token-file` and `--json` on every command):
 
 | Command | Does |
 |---|---|
-| `ds-bot mcp` | Bridge stdio MCP to `/mcp` |
-| `ds-bot send --bot\|--group <id> --text "..."` | Start a Run; `--wait <sec>`, `--stream`, `--task`, `--title`, `--mentions`, `--idempotency-key` |
-| `ds-bot run <runId>` | Inspect, `--cancel`, or `--watch` a Run (follows its SSE stream and resumes after a drop) |
-| `ds-bot runs` | List recent Runs: `--status`, `--target`, `--limit` |
-| `ds-bot respond <runId> --action-id <id>` | Answer a Run waiting for a human: `--choice allow\|reject`, `--answer`, or `--action <id> --values <json>` |
-| `ds-bot history --bot\|--group <id>` | Read recent messages: `--limit`, `--cursor` |
-| `ds-bot bots` / `groups` | List authorized Bots or group chats |
-| `ds-bot event ...` | Submit an external event |
-| `ds-bot health` / `doctor` | Check the gateway, or repair stale DSH pins |
+| `anbot mcp` | Bridge stdio MCP to `/mcp` |
+| `anbot send --bot\|--group <id> --text "..."` | Start a Run; `--wait <sec>`, `--stream`, `--task`, `--title`, `--mentions`, `--idempotency-key` |
+| `anbot run <runId>` | Inspect, `--cancel`, or `--watch` a Run (follows its SSE stream and resumes after a drop) |
+| `anbot runs` | List recent Runs: `--status`, `--target`, `--limit` |
+| `anbot respond <runId> --action-id <id>` | Answer a Run waiting for a human: `--choice allow\|reject`, `--answer`, or `--action <id> --values <json>` |
+| `anbot history --bot\|--group <id>` | Read recent messages: `--limit`, `--cursor` |
+| `anbot bots` / `groups` | List authorized Bots or group chats |
+| `anbot event ...` | Submit an external event |
+| `anbot health` / `doctor` | Check the gateway, or repair stale DSH pins |
 
 A Run's status decides the exit code, so a script can branch on it: `0` completed (or a command that starts no Run succeeded), `3` waiting for a human, `4` failed or stopped, `5` missing or rejected token, `6` not finished yet (queued or running, for example when `--wait` timed out), `2` usage error, `1` anything else. `send --stream` stops at a human card with exit `3` unless `--on-human keep` keeps following the stream, and `--json` prints errors as `{"error":{"code","message"}}` on stdout.
 

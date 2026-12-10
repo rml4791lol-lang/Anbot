@@ -123,7 +123,7 @@ function Boot({ lang }: { lang?: string }) {
     const stopUpdater = startAppUpdateMonitor()
     const applyDeepLink = async (url?: string | null) => {
       if (!url) return false
-      if (url.startsWith('dsbot://pair')) {
+      if (url.startsWith('anbot://pair')) {
         if (active) { setOffer(url); setAdding(true) }
         return true
       }

@@ -770,7 +770,7 @@ export function createRunCoordinator(rt, auth) {
 
   // A chat Run whose message never reached a turn fails instead of completing empty: the
   // user stopped the Bot while it waited, or DSH dropped the message. The check waits a
-  // microtask so a queued message that DS Bot moves or steers on in the same tick (a part
+  // microtask so a queued message that Anbot moves or steers on in the same tick (a part
   // switch, a foreground handoff, a manual steer) is not mistaken for a drop.
   function handleInboxDiscarded({ agent, message } = {}) {
     const rpcId = message?.source?.rpcId
@@ -1063,9 +1063,9 @@ export function createRunCoordinator(rt, auth) {
       // and the run records only that dispatching failed.
       const described = publicError(error)
       const internal = described.code === 'api/internal-error'
-      if (internal) rt.warn?.('ds-bot: a group run could not be dispatched: %s', error instanceof Error ? (error.stack ?? error.message) : error)
+      if (internal) rt.warn?.('anbot: a group run could not be dispatched: %s', error instanceof Error ? (error.stack ?? error.message) : error)
       if (isTerminal(tracker.run.status)) {
-        rt.warn?.('ds-bot: a group run failed after it settled: %s', error)
+        rt.warn?.('anbot: a group run failed after it settled: %s', error)
         return
       }
       finishRun(tracker, 'failed', {

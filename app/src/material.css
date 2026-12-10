@@ -37,7 +37,7 @@ div[class*="_sidebarCol"] [class*="_treeBody"]:has(> [class*="_fade"]) > [class*
 div[class*="_sidebarCol"] [class*="_scrollRegion"]:has(> [class*="_scrollFade"]) [class*="_listArea"] {
   mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
 }
-/* ds-bot's own docked column (.bt-leftcol) reaches the window's top edge and shows the
+/* anbot's own docked column (.bt-leftcol) reaches the window's top edge and shows the
    frame's coat; its floating drawer keeps its own opaque fill. */
 body {
   --bt-leftcol-fill: transparent;

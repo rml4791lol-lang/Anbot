@@ -40,7 +40,7 @@ console.log(`Baseline ${revision}; ${warmups} warmups and ${runs} runs each; Nod
 console.log('| File size | Lines | Before median (ms) | Before p90 (ms) | After median (ms) | After p90 (ms) | Median speedup |')
 console.log('|---|---:|---:|---:|---:|---:|---:|')
 for (const [size, bytes, count, files, width] of cases) {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-tail-bench-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-tail-bench-'))
   try {
     for (let file = 0; file < files; file += 1) {
       writeFileSync(join(dir, paths[file]), fixture(bytes, width, file))

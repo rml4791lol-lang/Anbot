@@ -1,4 +1,4 @@
-# DS-Bot architecture decisions
+# Anbot architecture decisions
 
 Snapshot: 2026-12-02. These are product-architecture decisions for the AI-OS refactor, not implementation plans. The detailed message/turn blueprint remains [`docs/design/architecture.md`](docs/design/architecture.md).
 
@@ -11,30 +11,30 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-001 — DSH is the only Agent Runtime and a mutable substrate
 
 - **Status:** Accepted
-- **Context:** DS-Bot currently runs every Bot through DSH Sessions and the DSH agent loop. Hermes Agent, OpenCode, Pi, Goose, LangGraph and Temporal all provide competing loop/session/state models. DSH is also the shared substrate for general Session, Turn, Tool and UI contracts, so treating it as permanently frozen would force product-specific workarounds into DS-Bot.
-- **Decision:** DSH remains the only Agent Runtime and is a mutable foundation. General Session, Turn, Tool and UI contracts should land in DSH first when they are shared concerns; Bot-team organization, product semantics and the control center remain DS-Bot concerns. DSH changes happen in an independent DSH branch with a synchronized pinned version, cross-repo tests and a rollback path. DS-Bot does not add a second Agent Runtime.
+- **Context:** Anbot currently runs every Bot through DSH Sessions and the DSH agent loop. Hermes Agent, OpenCode, Pi, Goose, LangGraph and Temporal all provide competing loop/session/state models. DSH is also the shared substrate for general Session, Turn, Tool and UI contracts, so treating it as permanently frozen would force product-specific workarounds into Anbot.
+- **Decision:** DSH remains the only Agent Runtime and is a mutable foundation. General Session, Turn, Tool and UI contracts should land in DSH first when they are shared concerns; Bot-team organization, product semantics and the control center remain Anbot concerns. DSH changes happen in an independent DSH branch with a synchronized pinned version, cross-repo tests and a rollback path. Anbot does not add a second Agent Runtime.
 - **Consequences:**
   - Model calls, tool calls, step boundaries, cancellation, compaction and Session replay remain DSH responsibilities.
-  - DS-Bot owns Bot identity, teams, rooms, handoffs, memory semantics and the control center.
+  - Anbot owns Bot identity, teams, rooms, handoffs, memory semantics and the control center.
   - External runtimes may be run as independent products or external services, but may not be embedded as a second execution authority.
   - Production installs are never patched in place; a DSH change is released as a versioned dependency that both repositories can test and roll back.
 - **Reopen condition:** DSH cannot expose a required lifecycle fact through a documented plugin API after a minimal compatibility spike; the proof must include the missing API and why a wrapper cannot recover it.
 
-## ADR-002 — DS-Bot remains the only product and organization authority
+## ADR-002 — Anbot remains the only product and organization authority
 
 - **Status:** Accepted
-- **Context:** Hermes Bot Mode, OpenMausBot and DS-Bot all define rosters, Bot profiles, group membership and admin roles. Combining their models would create two sources of truth.
-- **Decision:** Main Bots, member Bots, groups, admins, sections, model choice, workspace and capability attachment remain DS-Bot state. DSH provides execution identity and Session services beneath that state.
+- **Context:** Hermes Bot Mode, OpenMausBot and Anbot all define rosters, Bot profiles, group membership and admin roles. Combining their models would create two sources of truth.
+- **Decision:** Main Bots, member Bots, groups, admins, sections, model choice, workspace and capability attachment remain Anbot state. DSH provides execution identity and Session services beneath that state.
 - **Consequences:**
   - “Chief Agent” is a product role over Main Bot plus group goals, not a fourth Bot type.
   - External projects cannot own a second roster or a second control center.
-  - Any imported algorithm must accept DS-Bot ids and authorization checks at its boundary.
+  - Any imported algorithm must accept Anbot ids and authorization checks at its boundary.
 - **Reopen condition:** The product explicitly changes from a Bot/team model to a different primary object; that requires a product-direction decision and a migration design.
 
 ## ADR-003 — DSH upgrades are pinned compatibility releases
 
 - **Status:** Accepted
-- **Context:** DS-Bot pinned DSH `0.2.2-rc.1` when this was decided, with upstream master at `0.2.2-rc.3`; the pin has moved since (`0.2.2-rc.5` on 2026-12-02) and the rule did not change. Broad refactors increase the chance of missed runtime changes.
+- **Context:** Anbot pinned DSH `0.2.2-rc.1` when this was decided, with upstream master at `0.2.2-rc.3`; the pin has moved since (`0.2.2-rc.5` on 2026-12-02) and the rule did not change. Broad refactors increase the chance of missed runtime changes.
 - **Decision:** DSH upgrades happen in an isolated branch with a package-level diff, a capability smoke test, host tests, client freshness, and a real Bot turn/group/handoff run. The app continues to ship one pinned DSH version.
 - **Consequences:**
   - New DSH capabilities are not assumed to exist merely because upstream has them.
@@ -44,7 +44,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-004 — One Task Runtime, built over the existing evidence surfaces
 
 - **Status:** Accepted
-- **Context:** DS-Bot already has group goals, handoff work, the task ledger, board archive and resume records. The task-completion design explicitly forbids a third task system. The missing piece is a unified read/write contract, not another application.
+- **Context:** Anbot already has group goals, handoff work, the task ledger, board archive and resume records. The task-completion design explicitly forbids a third task system. The missing piece is a unified read/write contract, not another application.
 - **Decision:** Introduce a single `TaskRuntime` product boundary over:
   - `group.goal` for objectives, acceptance criteria, stages and assignments;
   - `handoff` work for delegation and completion;
@@ -61,10 +61,10 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-005 — Local durable execution first; Temporal is a conditional backend
 
 - **Status:** Accepted
-- **Context:** DSH `dsh-jobs-local` is process-local and DSH workflow explicitly has no journal/resume. DS-Bot has restart-safe handoff results, inflight turn notes and goal state, but no generic multi-step durable executor. Temporal is mature but requires a cluster, persistence and workers.
-- **Decision:** Keep DS-Bot's local persisted task path as the default. If a real repeated recovery/duplication failure is measured, add a `TaskRuntime` backend interface and evaluate a Temporal adapter outside the default modular monolith.
+- **Context:** DSH `dsh-jobs-local` is process-local and DSH workflow explicitly has no journal/resume. Anbot has restart-safe handoff results, inflight turn notes and goal state, but no generic multi-step durable executor. Temporal is mature but requires a cluster, persistence and workers.
+- **Decision:** Keep Anbot's local persisted task path as the default. If a real repeated recovery/duplication failure is measured, add a `TaskRuntime` backend interface and evaluate a Temporal adapter outside the default modular monolith.
 - **Consequences:**
-  - A Temporal cluster is not shipped with DS-Bot in this phase.
+  - A Temporal cluster is not shipped with Anbot in this phase.
   - Local writes need idempotency keys and evidence references before a backend abstraction is added.
   - Temporal semantics (workflow history, activities, retry/timeout, worker ownership) become the acceptance model for a later adapter.
 - **Reopen condition:** A recorded acceptance failure shows a task cannot resume exactly once without a distributed durable executor, and the local path cannot be repaired with a bounded journal/retry change.
@@ -72,23 +72,23 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-006 — Single Memory Hub; local Markdown is the source of truth
 
 - **Status:** Accepted
-- **Context:** DS-Bot already implements the Agent Memory Repo format with Bot/group/team scopes, BM25 recall, journal, snapshots, review, tidy, undo and move/restore. OpenViking is AGPL and depends on a server/vector stack; importing it would duplicate memory authority.
+- **Context:** Anbot already implements the Agent Memory Repo format with Bot/group/team scopes, BM25 recall, journal, snapshots, review, tidy, undo and move/restore. OpenViking is AGPL and depends on a server/vector stack; importing it would duplicate memory authority.
 - **Decision:** `memory.js` and its sibling modules remain the only memory write authority. The canonical format stays Markdown plus append-only journal. OpenViking may be evaluated only as an optional backend behind a future `MemoryAdapter`.
 - **Consequences:**
   - No vector database is required for the default product.
-  - External retrieval must preserve DS-Bot scopes, provenance, expiry, pinning and undo semantics.
+  - External retrieval must preserve Anbot scopes, provenance, expiry, pinning and undo semantics.
   - OpenViking source is not copied or linked into the Apache-2.0 product.
 - **Reopen condition:** Measured recall quality or document volume exceeds the local BM25/Markdown design enough to justify an opt-in external adapter; legal review must approve the AGPL service boundary first.
 
 ## ADR-007 — DSH Tool Registry + official MCP is the only tool path
 
 - **Status:** Accepted
-- **Context:** DS-Bot registers scoped tools, local-agent tools and MCP capabilities. OpenCode, Goose, Pi and Hermes each have their own tool registries and permission models.
-- **Decision:** Every model-visible tool is registered through DSH's tool registry and governed by one DS-Bot/DSH permission path. Outbound MCP goes through DSH's MCP client; DS-Bot's local-agent loopback server must use the official MCP server SDK instead of a hand-written `2025-03-26` protocol.
+- **Context:** Anbot registers scoped tools, local-agent tools and MCP capabilities. OpenCode, Goose, Pi and Hermes each have their own tool registries and permission models.
+- **Decision:** Every model-visible tool is registered through DSH's tool registry and governed by one Anbot/DSH permission path. Outbound MCP goes through DSH's MCP client; Anbot's local-agent loopback server must use the official MCP server SDK instead of a hand-written `2025-03-26` protocol.
 - **Consequences:**
   - No project-specific tool registry, function-call schema parser or local-agent tool list becomes a second public tool API.
   - Local-agent loopback MCP remains a transport adapter, not a second registry.
-  - The DSH client and DS-Bot server SDK versions must be coordinated; two transport/auth implementations do not coexist long-term.
+  - The DSH client and Anbot server SDK versions must be coordinated; two transport/auth implementations do not coexist long-term.
   - Capability packs reference MCP/skills; they do not bypass approval or scoping.
 - **Reopen condition:** DSH's tool registry cannot represent a required execution mode or permission fact through a documented extension point.
 
@@ -96,9 +96,9 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 
 - **Status:** Accepted
 - **Context:** DSH already has provider registration, DeepSeek adapters, retry and token metering. LiteLLM duplicates routing, fallback, rate limits, cost and provider catalogs in a separate gateway.
-- **Decision:** Model selection, provider registration, per-Bot model state, retry and usage remain DSH/DS-Bot responsibilities. LiteLLM is not integrated as a router or proxy. A user-deployed LiteLLM may be configured only as an external OpenAI-compatible endpoint. USD cost support, if required, reuses price data plus a thin DS-Bot adapter.
+- **Decision:** Model selection, provider registration, per-Bot model state, retry and usage remain DSH/Anbot responsibilities. LiteLLM is not integrated as a router or proxy. A user-deployed LiteLLM may be configured only as an external OpenAI-compatible endpoint. USD cost support, if required, reuses price data plus a thin Anbot adapter.
 - **Consequences:**
-  - DS-Bot never copies LiteLLM router/proxy/Redis limiter or enterprise code.
+  - Anbot never copies LiteLLM router/proxy/Redis limiter or enterprise code.
   - Model migration and compatibility records belong in the DSH upgrade gate.
   - Cost data from an external gateway is displayed as provider-reported data, not conflated with DSH `token-meter` facts.
 - **Reopen condition:** DSH cannot satisfy a required provider/rate-limit/cost policy after the compatibility gate, or an operator explicitly chooses an external gateway.
@@ -106,8 +106,8 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-009 — Observability is local-first, OTel via DSH
 
 - **Status:** Accepted
-- **Context:** DS-Bot has `usage.sqlite`, diagnostics, chat/task ledgers and turn metrics. DSH exposes `ctx.otel` channels, but mounting the service does not install global collection or consent.
-- **Decision:** Local diagnostics and usage remain the default. If export is enabled, DS-Bot uses DSH `ctx.otel` with explicit transport, resource, redaction, queue and shutdown ownership; it does not install a global OpenTelemetry provider or independently upgrade the SDK. The current DSH app uses a coordinated `2.11.0 / 0.222.0 / API 1.9.1` line; upstream 3.1.1 requires a version-coordinated DSH upgrade.
+- **Context:** Anbot has `usage.sqlite`, diagnostics, chat/task ledgers and turn metrics. DSH exposes `ctx.otel` channels, but mounting the service does not install global collection or consent.
+- **Decision:** Local diagnostics and usage remain the default. If export is enabled, Anbot uses DSH `ctx.otel` with explicit transport, resource, redaction, queue and shutdown ownership; it does not install a global OpenTelemetry provider or independently upgrade the SDK. The current DSH app uses a coordinated `2.11.0 / 0.222.0 / API 1.9.1` line; upstream 3.1.1 requires a version-coordinated DSH upgrade.
 - **Consequences:**
   - No API keys, raw paths or Session content are exported by default.
   - OTel loss/overflow is disclosed; telemetry is never treated as an authoritative task store.
@@ -117,8 +117,8 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-010 — One approval policy and one append-only governance trail
 
 - **Status:** Accepted
-- **Context:** DS-Bot has Bot/group permissions, approval cards and secret privacy; DSH has approval service, permission presets and sandbox policy. Goose/OpenCode/Hermes also expose mature approval mechanisms.
-- **Decision:** DSH approval/preset/sandbox is the policy engine. DS-Bot actions must pass through that policy, and the product keeps an append-only governance view that records actor, action, target, outcome and evidence reference without storing secrets.
+- **Context:** Anbot has Bot/group permissions, approval cards and secret privacy; DSH has approval service, permission presets and sandbox policy. Goose/OpenCode/Hermes also expose mature approval mechanisms.
+- **Decision:** DSH approval/preset/sandbox is the policy engine. Anbot actions must pass through that policy, and the product keeps an append-only governance view that records actor, action, target, outcome and evidence reference without storing secrets.
 - **Consequences:**
   - A local-agent approval must not bypass the same policy.
   - UI-only approval state is not an audit trail.
@@ -128,7 +128,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-011 — Control Center extends the existing client shell
 
 - **Status:** Accepted
-- **Context:** DS-Bot already has a React client, shell slots, settings pages, team board, activity feed, sidebar, command palette and theme system. An external dashboard template would be a second navigation and design system.
+- **Context:** Anbot already has a React client, shell slots, settings pages, team board, activity feed, sidebar, command palette and theme system. An external dashboard template would be a second navigation and design system.
 - **Decision:** Add Dashboard, Chat, Organization and Tasks as views over existing client primitives and current snapshots. Reuse current avatar, status, card, motion, theme and settings patterns.
 - **Consequences:**
   - New pages are read-only projections first; mutations go through existing `teamActions` and host endpoints.
@@ -139,7 +139,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-012 — Evolution Engine builds on learning and task evidence
 
 - **Status:** Accepted
-- **Context:** DS-Bot has learning proposals, goal skills and learning cards, but no closed loop from capability gap to measured integration. Hermes and Goose provide useful self-review ideas but no drop-in product module.
+- **Context:** Anbot has learning proposals, goal skills and learning cards, but no closed loop from capability gap to measured integration. Hermes and Goose provide useful self-review ideas but no drop-in product module.
 - **Decision:** Extend `learning.js` and goal-skills into a measured loop: detect a repeated gap, research a candidate, create a test/prototype, record a reuse decision and promote a skill or adapter only after evidence. All integrations still pass ADR-013.
 - **Consequences:**
   - Evolution cannot silently change permissions, models or production code.
@@ -161,19 +161,19 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-014 — Organization reuse is conformance-driven, not wholesale import
 
 - **Status:** Accepted
-- **Context:** Hermes Bot Mode, OpenMausBot and DS-Bot overlap heavily. Directly importing any one of them would duplicate canonical chats, room state, mentions or approval.
-- **Decision:** Use external organization projects as conformance cases for DS-Bot's existing room, handoff, queue and status semantics. A bounded, license-compatible host-state helper may be extracted after a failing DS-Bot test proves a gap: Hermes group-round/watermark logic or OpenMausBot assignment-ledger/tree/level logic are the only current C candidates. No model loop, server or ACP engine is extracted.
+- **Context:** Hermes Bot Mode, OpenMausBot and Anbot overlap heavily. Directly importing any one of them would duplicate canonical chats, room state, mentions or approval.
+- **Decision:** Use external organization projects as conformance cases for Anbot's existing room, handoff, queue and status semantics. A bounded, license-compatible host-state helper may be extracted after a failing Anbot test proves a gap: Hermes group-round/watermark logic or OpenMausBot assignment-ledger/tree/level logic are the only current C candidates. No model loop, server or ACP engine is extracted.
 - **Consequences:**
   - No Python/Rust runtime, second Electron app or Hermes gateway dependency is added.
-  - External tests can be translated into DS-Bot regression scenarios without copying their code.
-  - Any extracted helper must operate on DS-Bot ids and authorization results, not a foreign roster.
-- **Reopen condition:** A DS-Bot acceptance test remains failing after a bounded design comparison and the extracted helper is the smallest solution.
+  - External tests can be translated into Anbot regression scenarios without copying their code.
+  - Any extracted helper must operate on Anbot ids and authorization results, not a foreign roster.
+- **Reopen condition:** A Anbot acceptance test remains failing after a bounded design comparison and the extracted helper is the smallest solution.
 
 ## ADR-015 — The Personal Agent is the product; the Bot team is the substrate
 
 - **Status:** Accepted
-- **Context:** DS-Bot currently describes itself primarily as a team of long-lived Bots. That model is strong for organization, transparency and execution, but it makes the user reason about rosters, groups, handoffs and task mechanics before receiving value. The Personal Agent thesis is different: the product wins by removing the friction between intent and outcome—context switching, re-explaining context, remembering follow-ups and operating several devices—not by exposing more agents or more chat. A Personal Agent also needs a trust surface that lets a user observe, approve, stop and undo consequential work.
-- **Decision:** DS-Bot's primary product subject is one Personal Agent with a stable identity, persistent memory and a single relationship with the user. The Bot team remains the internal execution model behind that relationship. The product must support four inputs—user intent, user-created schedules, explicitly authorized ambient events and task follow-ups—and one trust loop: plan → preview/approval → execute → progress → verify → undo or rollback where possible. Multi-Bot organization is an observability and control surface, not a prerequisite for normal use.
+- **Context:** Anbot currently describes itself primarily as a team of long-lived Bots. That model is strong for organization, transparency and execution, but it makes the user reason about rosters, groups, handoffs and task mechanics before receiving value. The Personal Agent thesis is different: the product wins by removing the friction between intent and outcome—context switching, re-explaining context, remembering follow-ups and operating several devices—not by exposing more agents or more chat. A Personal Agent also needs a trust surface that lets a user observe, approve, stop and undo consequential work.
+- **Decision:** Anbot's primary product subject is one Personal Agent with a stable identity, persistent memory and a single relationship with the user. The Bot team remains the internal execution model behind that relationship. The product must support four inputs—user intent, user-created schedules, explicitly authorized ambient events and task follow-ups—and one trust loop: plan → preview/approval → execute → progress → verify → undo or rollback where possible. Multi-Bot organization is an observability and control surface, not a prerequisite for normal use.
 - **Consequences:**
   - Chat remains a primary surface, but it is not the only entry. The control center must expose a small “Now/Inbox” surface for pending events, approvals, progress, results and recoverable failures.
   - The Main Bot can present as the user's single Personal Agent while specialist Bots work behind it. Group and Organization views explain and control the team; they do not become the default task-entry flow.
@@ -187,7 +187,7 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-016 — Orca is a transaction-pattern reference, not a replacement model
 
 - **Status:** Accepted
-- **Context:** Orca has useful idempotency, freshness and capability-reporting mechanics, but its orchestration objects (`dispatch`, `gate`, `worker_done`) do not match DS Bot's Goal/admin-pass and living-handoff semantics. Copying them would create a second task model and weaken the behavior DS Bot already gets from room goals, claims, handoff result trees and DSH approvals.
+- **Context:** Orca has useful idempotency, freshness and capability-reporting mechanics, but its orchestration objects (`dispatch`, `gate`, `worker_done`) do not match Anbot's Goal/admin-pass and living-handoff semantics. Copying them would create a second task model and weaken the behavior Anbot already gets from room goals, claims, handoff result trees and DSH approvals.
 - **Decision:** Borrow transaction properties, not Orca's state machine:
   - Use the existing `requests.js` identity/receipt layer for Goal changes that can otherwise be applied twice; do not build another idempotency store.
   - Expose `lastEventAt` and a `possiblyStalled` view flag as an observational heuristic; never convert it into a cancelled or failed state without a separate timeout policy.
@@ -198,16 +198,16 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
   - The existing `message_bot` request ids, handoff result tree, claims checks and approval cards remain the canonical paths.
   - A local-agent's capabilities may honestly read `planQuota: false` or `subagentSessions: false`; the UI must show that limitation rather than infer a healthy state.
   - Orca source can be used to design tests and conformance cases, but not vendored as a second runtime.
-- **Reopen condition:** A real DS Bot task loses Goal/handoff state that the existing `requests.js`, result tree, resume and evidence records cannot recover; the missing operation must be demonstrated with a failing restart or duplicate-side-effect test before introducing a new orchestration object.
+- **Reopen condition:** A real Anbot task loses Goal/handoff state that the existing `requests.js`, result tree, resume and evidence records cannot recover; the missing operation must be demonstrated with a failing restart or duplicate-side-effect test before introducing a new orchestration object.
 
 ## ADR-017 — Workflow capabilities beyond DSH's engine ship as an Anbot plugin behind DSH's engine seam
 
 - **Status:** Accepted
 - **Context:** DSH's workflow engine has no journal, so a run cannot be resumed; a subagent cannot ask its orchestrator mid-run; a script cannot read files or git or run a command. Anbot's Bots need these to work the way a professional assistant does. ADR-001 routes shared Session, Turn, Tool and UI contracts into DSH, and a DSH change costs a branch, a synchronized pin, cross-repo tests and a rollback path. On 2026-12-02 the owner chose the plugin route for these capabilities. DSH already defines the engine as a named service with one required method and observe-only events, says that a context holds one engine and that swapping engines means loading another engine plugin, and confines the script in its PTC runtime, which any plugin may inject.
-- **Decision:** When the product needs a workflow capability DSH's base engine lacks, Anbot ships it as its own engine plugin behind the same `workflowEngine` seam, with the capabilities as switchable modules of that plugin, instead of changing DSH. The plugin implements DSH's contract unchanged and reaches parity with the base engine before it adds anything. It keeps DSH's confinement: the script still runs in DSH's confined process. Subagents still start on DSH's subagent seam and runs remain DSH jobs, so there is no second Agent Runtime. Bot-team and product semantics (records, surfaces, definitions, schedules, the authoring guide) stay in the `ds-bot` plugin's main entry, its host and client modules; the engine is a second entry of the same package.
+- **Decision:** When the product needs a workflow capability DSH's base engine lacks, Anbot ships it as its own engine plugin behind the same `workflowEngine` seam, with the capabilities as switchable modules of that plugin, instead of changing DSH. The plugin implements DSH's contract unchanged and reaches parity with the base engine before it adds anything. It keeps DSH's confinement: the script still runs in DSH's confined process. Subagents still start on DSH's subagent seam and runs remain DSH jobs, so there is no second Agent Runtime. Bot-team and product semantics (records, surfaces, definitions, schedules, the authoring guide) stay in the `anbot` plugin's main entry, its host and client modules; the engine is a second entry of the same package.
 - **Consequences:**
   - The `workflow` tool and its `tool-workflow/*` session events do not change when the engine does. Anbot's run records keep those events as the source of a run's lifecycle and add their own annotations for resumed and reused members.
-  - The desktop app mounts the engine at launch: it already regenerates a preset overlay on every start, and the engine row replaces DSH's `workflow-ptc` row in that same overlay. DSH upgrades re-derive the overlay, so no copy of the preset is maintained by hand. A profile without the app, such as the user's own DSH with `ds-bot` installed, keeps the base engine.
+  - The desktop app mounts the engine at launch: it already regenerates a preset overlay on every start, and the engine row replaces DSH's `workflow-ptc` row in that same overlay. DSH upgrades re-derive the overlay, so no copy of the preset is maintained by hand. A profile without the app, such as the user's own DSH with `anbot` installed, keeps the base engine.
   - Parts of the engine are ported from `@deepseek-ai/dsh-workflow-ptc` (MIT), so the port follows ADR-013's adoption evidence and a DSH upgrade includes re-porting them and a parity check against the base engine.
   - The execution journal is a bounded local journal, the kind ADR-005 allows before any durable executor is considered; it is not one.
   - A capability that DSH later ships in its base engine retires the matching module here.
@@ -415,12 +415,12 @@ Status values: **Accepted**, **Superseded**, **Proposed**. Every accepted decisi
 ## ADR-032 — The Workflow engine port ships at parity first, and its capability switches start off
 
 - **Status:** Accepted — a default the build commander chose on 2026-12-05 under the owner's authorization; the owner may adjust it
-- **Context:** ADR-017 puts Anbot's Workflow capabilities behind DSH's `workflowEngine` seam as a second entry of the `ds-bot` package. The engine replaces `@deepseek-ai/dsh-workflow-ptc` without changing what Bots, runs or the client see, and the later slices (journal and resume, escalate and holes, world and report, budget, the module page) each need a stable place to attach.
+- **Context:** ADR-017 puts Anbot's Workflow capabilities behind DSH's `workflowEngine` seam as a second entry of the `anbot` package. The engine replaces `@deepseek-ai/dsh-workflow-ptc` without changing what Bots, runs or the client see, and the later slices (journal and resume, escalate and holes, world and report, budget, the module page) each need a stable place to attach.
 - **Decision:**
   - `ds-bot/workflow-engine` (source `ds-bot/src/workflow-engine/`) is a port of DSH 0.2.2-rc.5's `workflow-ptc` host and script-execution halves (MIT; ADR-013 evidence in `docs/reuse/code-reuse-registry.json` and `NOTICE`). It imports no `dsh-workflow-ptc` internal module; the confined-process guest travels as an embedded source from `guest.mjs`.
   - Parity is the gate: `start()` validates meta, body and limits synchronously; the six `workflow/*` events keep their names, payloads and timing; the script globals stay exactly `agent`, `parallel`, `pipeline`, `phase`, `log`, `args`; children start on DSH's subagent seam with the same five options and the same caps; cancellation and disposal match.
   - The seven capability switches (`journal`, `resume`, `escalate`, `holes`, `world`, `report`, `budget`) are booleans in the engine row and default to `false`. This slice gives them only a position and a registration, no behavior; a capability opens with the slice that ships it.
-  - The engine registers `{ name, version, capabilities }` through ds-bot's `dsBotWorkflowEngine` service at startup; ds-bot exposes the read-only `workflow-engine` endpoint for the module page. A profile without ds-bot runs the engine at parity and registers nothing.
+  - The engine registers `{ name, version, capabilities }` through anbot's `anbotWorkflowEngine` service at startup; anbot exposes the read-only `workflow-engine` endpoint for the module page. A profile without anbot runs the engine at parity and registers nothing.
   - The desktop app mounts the row from its launch overlay (`reconcileGoal(profile, true)`, explicitly on at the call site); the bench has its own `ENGINE=anbot|ptc` switch and a bench-only overlay generator until both halves of #67 merge.
 - **Consequences:**
   - A DSH upgrade includes re-porting the two halves and re-running the parity test; the parity test only finds differences, it cannot merge them.

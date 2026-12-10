@@ -27,7 +27,7 @@ function team(spec) {
 
 // The store alone, enough to load and save a team.
 function store(t, saved) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-contract-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-contract-'))
   if (saved !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(saved))
   const ctx = { logger: { warn() {} }, effect() {} }
   const rt = { ctx, home, statePath: join(home, 'state.json'), autoRoomName: () => 'Room', retitleRoom: async () => {}, warn() {} }

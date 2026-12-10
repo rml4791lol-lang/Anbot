@@ -1,4 +1,4 @@
-// Registers one browser plugin's tools. ds-bot passes a key function that resolves
+// Registers one browser plugin's tools. anbot passes a key function that resolves
 // the Bot; a standalone package can pass the Session id instead.
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -57,7 +57,7 @@ async function saveShot(ctx, value) {
       })
       return { text: value.text, attachment }
     } catch (error) {
-      ctx.logger?.warn?.('ds-bot: screenshot could not be stored: %s', error?.message ?? error)
+      ctx.logger?.warn?.('anbot: screenshot could not be stored: %s', error?.message ?? error)
     }
   }
   return { text: `${value.text ?? ''} (The screenshot could not be attached.)` }
@@ -232,7 +232,7 @@ export function mountBrowserPlugin(ctx, { toolDefs, defineTool, keyOf, profileRo
     })()
     return closing
   }
-  const offEffect = ctx.effect(() => () => closeAll(), 'ds-bot: browser plugin')
+  const offEffect = ctx.effect(() => () => closeAll(), 'anbot: browser plugin')
 
   // Closes a Bot's browser and removes its profile directory; used when the Bot is deleted.
   async function drop(botId) {

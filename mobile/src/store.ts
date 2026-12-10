@@ -10,8 +10,8 @@ interface ComputerList { activeId: string | null; computers: StoredComputer[] }
 
 export type SavedComputer = Omit<PairingOffer, 'code'>
 
-const IDENTITY = 'dsbot.identity'
-const COMPUTER = 'dsbot.computer'
+const IDENTITY = 'anbot.identity'
+const COMPUTER = 'anbot.computer'
 const LOCAL = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
 
 function validIdentity(value: unknown): value is PhoneIdentity {
@@ -49,8 +49,8 @@ async function readLegacy(): Promise<SavedComputer | undefined> {
 }
 
 
-const COMPUTERS = 'dsbot.computers'
-const PREFS = 'dsbot.prefs'
+const COMPUTERS = 'anbot.computers'
+const PREFS = 'anbot.prefs'
 
 // The older single-computer key migrates into the list on first read.
 export async function listComputers(): Promise<ComputerList> {

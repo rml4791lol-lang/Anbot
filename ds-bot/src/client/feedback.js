@@ -79,7 +79,7 @@ export function FeedbackPage({ actions, run, Section, Row }) {
     }))
   }
   const downloadLog = () => run(actions.diagnosticsLog().then((text) => {
-    download('ds-bot-diagnostics.log', text || 'No entries.\n')
+    download('anbot-diagnostics.log', text || 'No entries.\n')
     setNote(t('Downloaded the log. Keys, tokens, and your home folder are hidden in it.'))
   }))
   const clearLog = () => run(actions.diagnosticsClear().then(clearClientErrors).then(load).then(() => setNote(t('Cleared the error log.'))))

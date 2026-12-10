@@ -9,7 +9,7 @@ const candidateFields = [
   'sourcePaths', 'testPaths', 'reusableMechanisms', 'limitations', 'reuseMode', 'finalDecision', 'adoptedCode', 'noticeRequiredNow',
 ]
 const featureFields = [
-  'id', 'title', 'status', 'existingDsBot', 'existingDsh', 'candidateIds', 'reuseMode', 'integrationCost', 'dependencies',
+  'id', 'title', 'status', 'existingAnbot', 'existingDsh', 'candidateIds', 'reuseMode', 'integrationCost', 'dependencies',
   'compatibility', 'finalDecision', 'migration', 'acceptance',
 ]
 

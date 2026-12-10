@@ -77,7 +77,7 @@ export function install(rt) {
     registrations.delete(sessionId)
     return body
   }
-  if (typeof ctx.provide === 'function') ctx.provide('dsBotWorkflowJournal', { get dir() { return directory() }, takeResume })
+  if (typeof ctx.provide === 'function') ctx.provide('anbotWorkflowJournal', { get dir() { return directory() }, takeResume })
 
   // Whether a run may be resumed, and at which subagent it would pick up. The reasons a
   // user should hear about (a journal past its limit, one that does not verify) come before
@@ -281,7 +281,7 @@ export function install(rt) {
     const timer = setTimeout(() => prune(), 0)
     timer.unref?.()
     return () => clearTimeout(timer)
-  }, 'ds-bot: workflow journals')
+  }, 'anbot: workflow journals')
 
   Object.assign(rt, {
     workflowJournalRegister: register,

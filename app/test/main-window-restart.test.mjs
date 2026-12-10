@@ -24,14 +24,14 @@ test('the window asks to restart: nothing comes back until the quit is confirmed
   await handOff()
   host.activity = 'active'
 
-  await ask('ds-bot:app-restart')
+  await ask('anbot:app-restart')
   await waitFor(() => windowCards().length > 0, 'ask before interrupting active work')
   answerCard(1)
   await new Promise(resolve => setImmediate(resolve))
   assert.equal(state.relaunches.length, 0, 'a refused quit restarts nothing')
   assert.equal(window().destroyed, false)
 
-  await ask('ds-bot:app-restart')
+  await ask('anbot:app-restart')
   await waitFor(() => windowCards().length === 2, 'ask again')
   answerCard(0)
   await waitFor(() => window().destroyed, 'end the app after the confirmation')

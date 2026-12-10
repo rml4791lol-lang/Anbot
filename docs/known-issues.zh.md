@@ -30,12 +30,12 @@ dsh: disabling profile plugin row "bot": its declared peer dependencies cannot b
 
 换装别的 Anbot 版本也没用。
 
-**原因：** DeepSeek Harness 加载插件前，会检查 profile 里的每一行插件配置。这条信息表示有一行的 id 是 `bot`，却没有包名。Anbot 自己加的那一行带有包名 `ds-bot`，所以没有包名的那一行多半来自 profile 文件夹里的文件，比如 `cordis.patch.yml` 里一条已经对不上 Anbot 那一行的 `- id: bot` 覆盖配置。我们没能复现这个问题，所以还不知道这样的一行是怎么留下来的。
+**原因：** DeepSeek Harness 加载插件前，会检查 profile 里的每一行插件配置。这条信息表示有一行的 id 是 `bot`，却没有包名。Anbot 自己加的那一行带有包名 `anbot`，所以没有包名的那一行多半来自 profile 文件夹里的文件，比如 `cordis.patch.yml` 里一条已经对不上 Anbot 那一行的 `- id: bot` 覆盖配置。我们没能复现这个问题，所以还不知道这样的一行是怎么留下来的。
 
 **怎么处理：** profile 文件夹是 `~/.dsh/profiles/web/`（Windows：`C:\Users\<用户名>\.dsh\profiles\web\`）；设置了 `DSH_HOME` 时，是其中的 `profiles/web/`。Desktop 用 `profiles/desktop/`。
 
 1. 退出 DSH。
-2. 打开 profile 文件夹里的 `cordis.patch.yml`，找 `id: bot` 但没有 `name: ds-bot` 的一行，删掉这一行。改之前先备份这个文件。
+2. 打开 profile 文件夹里的 `cordis.patch.yml`，找 `id: bot` 但没有 `name: anbot` 的一行，删掉这一行。改之前先备份这个文件。
 3. 确认同一文件夹的 `package.json` 在 `dependencies` 里有 `ds-bot`。没有的话，重新添加 Anbot：`npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add ds-bot`。
 4. 重新启动 DSH。
 
@@ -77,7 +77,7 @@ Error: configured web provider "auto" is not registered
 
 想确认结果，可以运行 `npx @deepseek-ai/dsh@0.2.2-rc.5 --profile web --dump-config`，看 `web` 那一行。另外，有的插件会在 DSH 运行时设置搜索 provider，时间在 profile patch 之后。以后关掉这类插件时，也要再检查一下这个设置。
 
-另见插件 README 的 [Web search](../ds-bot/README.md#web-search) 一节和 issue [#128](https://github.com/Fei-Craft/DS-Bot/issues/128)。
+另见插件 README 的 [Web search](../ds-bot/README.md#web-search) 一节和 issue [#128](https://github.com/Fei-Craft/Anbot/issues/128)。
 
 ## Linux：加载 libghostty-vt.so 报「GLIBC_2.27 not found」
 

@@ -158,7 +158,7 @@ export function createBrowserChannel({ now = Date.now, waitMs = WAIT_MS, staleMs
 
   function dispose() {
     for (const client of clients.values()) client.end?.()
-    for (const id of [...pending.keys()]) settle(id, { error: 'DS Bot stopped before the page was read.' })
+    for (const id of [...pending.keys()]) settle(id, { error: 'Anbot stopped before the page was read.' })
     clients.clear()
     holds.clear()
   }
@@ -244,27 +244,27 @@ export function pageText(page, { from = 0, size = TEXT_PAGE, itemsMax = ITEMS_MA
   return lines.join('\n')
 }
 
-export const NO_BROWSER = 'Your browser panel is not open. It exists only in the desktop apps (DSH Desktop and DS Bot): ask the user to click your name at the top of your chat, open the browser from there, and load the page.'
+export const NO_BROWSER = 'Your browser panel is not open. It exists only in the desktop apps (DSH Desktop and Anbot): ask the user to click your name at the top of your chat, open the browser from there, and load the page.'
 export const NO_PAGE = 'Your browser panel has no page open yet. Ask the user to load the page there first.'
 
 const OPEN_MAX = 64
 
 /**
  * Bot browsers are on where the window can show them: DSH Desktop's profile and the desktop
- * app (`DS_BOT_APP=1`); `config.browser` forces them on or off. The choice is fixed for the
+ * app (`ANBOT_APP=1`); `config.browser` forces them on or off. The choice is fixed for the
  * life of the process, so the tool list, and with it the cached prompt prefix, never changes
  * under a running Session.
  */
 export function install(rt) {
   const { ctx, config } = rt
   const enabled = typeof config.browser === 'boolean' ? config.browser
-    : ctx.get?.('profileContext')?.name === 'desktop' || process.env.DS_BOT_APP === '1'
+    : ctx.get?.('profileContext')?.name === 'desktop' || process.env.ANBOT_APP === '1'
   if (!enabled) {
     Object.assign(rt, { browserEnabled: false, browserChannel: undefined, browserOpen: () => ({}) })
     return
   }
   const channel = createBrowserChannel()
-  ctx.effect(() => () => channel.dispose(), 'ds-bot: browser channel')
+  ctx.effect(() => () => channel.dispose(), 'anbot: browser channel')
   rt.onBotDelete?.((botId) => {
     if (channel.holdOf(botId) !== null) channel.setHold(botId, null)
   })

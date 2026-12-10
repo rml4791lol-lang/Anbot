@@ -293,7 +293,7 @@ export function install(rt) {
   let signature = null
   let stopped = false
 
-  const warn = (what, error) => rt.warn?.('ds-bot: the skill ledger %s: %s', what, error?.message ?? error)
+  const warn = (what, error) => rt.warn?.('anbot: the skill ledger %s: %s', what, error?.message ?? error)
 
   // The day files as they are on disk, oldest first.
   const dayNames = () => {
@@ -581,7 +581,7 @@ export function install(rt) {
     }
   }
   ctx.on?.('session/event', onEvent)
-  ctx.effect?.(() => () => { stopped = true }, 'ds-bot: skill ledger')
+  ctx.effect?.(() => () => { stopped = true }, 'anbot: skill ledger')
 
   rt.skillLedgerOpen = open
   rt.skillLedgerNote = note

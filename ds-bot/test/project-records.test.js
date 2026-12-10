@@ -21,7 +21,7 @@ import {
 const run = promisify(execFile)
 
 const temp = async (t) => {
-  const root = await mkdtemp(join(tmpdir(), 'ds-bot-records-'))
+  const root = await mkdtemp(join(tmpdir(), 'anbot-records-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   return root
 }

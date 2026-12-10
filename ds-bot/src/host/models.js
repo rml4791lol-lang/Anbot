@@ -37,7 +37,7 @@ function retryPolicyOf(ctx, provider) {
     const resolved = serviceOf(ctx, 'llm')?.providerRetryPolicy?.(provider)
     if (resolved !== undefined) return resolved
   } catch {}
-  return resolveRetryPolicy(undefined, 'ds-bot')
+  return resolveRetryPolicy(undefined, 'anbot')
 }
 
 function retryDelayMs(policy, failure, retry, backoff, random) {
@@ -89,7 +89,7 @@ function canRetryPolicy(policy, code, retry) {
 // route with the provider's own retry policy, discarding partial chunks from failed attempts.
 export async function assembleLlmStream(ctx, options, { signal, backoff, random = Math.random } = {}) {
   const service = serviceOf(ctx, 'llm')
-  if (service === undefined) throw Object.assign(new Error('DS Bot is shutting down'), { code: 'ABORTED', failure: { code: 'ABORTED', message: 'DS Bot is shutting down' } })
+  if (service === undefined) throw Object.assign(new Error('Anbot is shutting down'), { code: 'ABORTED', failure: { code: 'ABORTED', message: 'Anbot is shutting down' } })
   const fused = options.signal && signal ? AbortSignal.any([options.signal, signal]) : (options.signal ?? signal)
   const request = fused === options.signal ? options : { ...options, signal: fused }
   for (let retry = 1; ; retry += 1) {
@@ -236,7 +236,7 @@ export function install(rt) {
     if (service === undefined) return answerable(catalogCache.value)
     const entries = []
     for (const provider of service.listProviders()) {
-      // A local-agent route owned by another adapter is not offered by DS Bot.
+      // A local-agent route owned by another adapter is not offered by Anbot.
       if (rt.isLocalAgentRoute?.(provider.id) && rt.isLocalAgentAvailable?.(provider.id) === false) continue
       let models = []
       try { models = await service.listModels(provider.id) } catch { continue }
@@ -349,12 +349,12 @@ export function install(rt) {
   const defaultBotModel = async () => pickBotDefault(await catalog())
 
   // A local agent's model, by its full ref only, so a short name never moves a Bot onto
-  // a CLI. Its CLI is asked only when DS Bot does not know the model yet.
+  // a CLI. Its CLI is asked only when Anbot does not know the model yet.
   async function resolveLocalModel(ref) {
     const { provider, model } = splitRef(ref)
     if (rt.isLocalAgentAvailable?.(provider) === false) throw new Error(`Model ${ref} is not available: its local agent route is not registered`)
     const service = llm()
-    if (service === undefined) throw new Error('DS Bot is shutting down')
+    if (service === undefined) throw new Error('Anbot is shutting down')
     const known = await service.listModels(provider).catch(() => [])
     const probed = !known.some(entry => entry.id === model)
     const served = probed ? await rt.localAgentModels(provider) : known
@@ -479,7 +479,7 @@ export function install(rt) {
       const selection = cache.cachedSnapshot(record.header, ['modelSelection'])?.values?.modelSelection
       return selection?.next ?? selection?.lastUsed ?? undefined
     } catch (error) {
-      rt.warn?.('ds-bot: the model selection %s runs on was not read: %s', sessionId, error)
+      rt.warn?.('anbot: the model selection %s runs on was not read: %s', sessionId, error)
       return undefined
     }
   }
@@ -509,9 +509,9 @@ export function install(rt) {
       state.sessionModelSelections ??= {}
       state.sessionModelSelections[sessionId] = { requested: { ...route }, resolved: { ...saved } }
       if (llm() !== undefined && before?.provider && before?.model && !sameSelection(before, saved)) {
-        await defaults.saveSelection(before).catch(error => rt.warn('ds-bot: the default model was not restored: %s', error))
+        await defaults.saveSelection(before).catch(error => rt.warn('anbot: the default model was not restored: %s', error))
       }
-      await rt.save().catch(error => rt.warn?.('ds-bot: the model selection of %s was not saved: %s', sessionId, error))
+      await rt.save().catch(error => rt.warn?.('anbot: the model selection of %s was not saved: %s', sessionId, error))
       if (llm() === undefined) return result
       sessionSelections.set(sessionId, { provider, model, reasoningEffort })
       return result
@@ -549,7 +549,7 @@ export function install(rt) {
       const applied = sessionSelections.get(sessionId)
       if (!force && applied !== undefined && sameSelection(applied, route)) continue
       await selectSessionModel(sessionId, route, { force })
-        .catch(error => rt.warn('ds-bot: model for %s in a group not applied: %s', bot.name, error))
+        .catch(error => rt.warn('anbot: model for %s in a group not applied: %s', bot.name, error))
     }
     if (llm() === undefined || !ownChanged) return ref
     bot.appliedModel = ref
@@ -600,7 +600,7 @@ export function install(rt) {
       roomRetry.delete(sessionId)
     } catch (error) {
       roomRetry.add(sessionId)
-      rt.warn('ds-bot: model for the group Session %s not applied: %s', sessionId, error)
+      rt.warn('anbot: model for the group Session %s not applied: %s', sessionId, error)
     }
   }
   async function syncRoomSessions() {
@@ -639,10 +639,10 @@ export function install(rt) {
   }
   // Nothing awaits a sync (bootstrap starts one and drops the promise), so a failure
   // here, such as a catalog that cannot be read, is logged; the retry record stays.
-  const syncRooms = () => syncRoomSessions().catch(error => rt.warn('ds-bot: models of the groups not applied: %s', error))
+  const syncRooms = () => syncRoomSessions().catch(error => rt.warn('anbot: models of the groups not applied: %s', error))
   async function syncAll() {
     for (const bot of Object.values(state.bots)) {
-      await applyModel(bot, { syncGroups: false }).catch(error => rt.warn('ds-bot: model for %s not applied: %s', bot.name, error))
+      await applyModel(bot, { syncGroups: false }).catch(error => rt.warn('anbot: model for %s not applied: %s', bot.name, error))
     }
     await syncRooms()
   }
@@ -655,7 +655,7 @@ export function install(rt) {
     const served = await servedModels(ref)
     if (!refused.has(ref)) {
       refused.set(ref, served)
-      rt.warn('ds-bot: %s is not a model endpoint, so it is not chosen again', ref)
+      rt.warn('anbot: %s is not a model endpoint, so it is not chosen again', ref)
       const entries = await catalog()
       const pinned = Object.values(state.bots).filter(other => other.model === ref || other.appliedModel === ref)
       for (const other of pinned) {
@@ -664,7 +664,7 @@ export function install(rt) {
       }
       await rt.save()
       for (const other of pinned) {
-        if (other !== bot) await applyModel(other, { force: true }).catch(error => rt.warn('ds-bot: model for %s not applied: %s', other.name, error))
+        if (other !== bot) await applyModel(other, { force: true }).catch(error => rt.warn('anbot: model for %s not applied: %s', other.name, error))
       }
     }
     if (bot !== undefined) await applyModel(bot, { force: true })
@@ -693,7 +693,7 @@ export function install(rt) {
     selectedSessions.clear()
     roomRetry.clear()
     refused.clear()
-  }, 'ds-bot: auxiliary llm retry')
+  }, 'anbot: auxiliary llm retry')
   const assembleLlm = options => assembleLlmStream(ctx, options, { signal: lifetime.signal, backoff: rt.config?.llmRetryBackoff })
 
   Object.assign(rt, {

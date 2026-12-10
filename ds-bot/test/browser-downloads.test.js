@@ -17,7 +17,7 @@ function deferred() {
 const MAIN_FRAME = {}
 
 async function fixture(t, options = {}) {
-  const directory = await mkdtemp(join(tmpdir(), 'ds-bot-download-'))
+  const directory = await mkdtemp(join(tmpdir(), 'anbot-download-'))
   const timers = new Set()
   const later = (callback, ms) => {
     const timer = setTimeout(callback, ms)

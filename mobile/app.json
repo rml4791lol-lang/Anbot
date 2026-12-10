@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Anbot",
-    "slug": "dsbot",
+    "slug": "anbot",
     "web": {
       "bundler": "metro",
       "output": "single",
@@ -35,7 +35,10 @@
         "android.permission.POST_NOTIFICATIONS"
       ]
     },
-    "scheme": "dsbot",
+    "scheme": [
+      "anbot",
+      "dsbot"
+    ],
     "plugins": [
       "expo-secure-store",
       [

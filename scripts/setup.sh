@@ -93,14 +93,14 @@ esac
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
-echo "setup: ds-bot build tools"
-(cd ds-bot && npm ci --no-fund --no-audit) || fail "ds-bot npm ci failed. Check the npm/registry output above; a proxy or mirror issue usually shows here."
+echo "setup: anbot build tools"
+(cd ds-bot && npm ci --no-fund --no-audit) || fail "anbot npm ci failed. Check the npm/registry output above; a proxy or mirror issue usually shows here."
 
 echo "setup: phone link packages"
 npm ci --no-fund --no-audit --prefix link || fail "link npm ci failed. Check the npm/registry output above."
 
 echo "setup: regenerate client.js and link.js"
-(cd ds-bot && npm run build) || fail "ds-bot build failed (esbuild). Re-run after fixing the reported src/client or src/link error."
+(cd ds-bot && npm run build) || fail "anbot build failed (esbuild). Re-run after fixing the reported src/client or src/link error."
 
 if [ "$with_harness" -eq 1 ]; then
     echo "setup: DSH test harness packages"

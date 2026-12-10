@@ -36,7 +36,7 @@ const seed = (room = {}, extraRooms = {}, bots = {}, top = {}) => ({
 })
 
 async function start(t, room, services, extraRooms, bots, llm, top, files = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-work-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-work-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed(room, extraRooms, bots, top)))
   for (const [name, value] of Object.entries(files)) writeFileSync(join(home, name), JSON.stringify(value))
   const selected = []
@@ -1225,7 +1225,7 @@ test('the user stops a member\'s work in a group, and the group shows it', async
 })
 
 // #592: stopping only the round left a member the round moved on from working. The round
-// runs in DS Bot, not in the group's Session, so the Session has nothing to cancel.
+// runs in Anbot, not in the group's Session, so the Session has nothing to cancel.
 test('one press stops the group\'s round and every member at work there, and nothing elsewhere', async (t) => {
   const host = await start(t)
   assert.equal((await host.call('stop-room-work', { roomId: 'r1' })).value, false)
@@ -2817,7 +2817,7 @@ test('a reply announcing work with nothing running is marked, with its missing l
   const first = host.round('c1', host.say('@Writer 导出报告'))
   await settle(() => host.agentOf('gb').calls.length === 1)
   host.begin('gb')
-  const missing = join(tmpdir(), `ds-bot-977-${process.pid}-${Date.now()}`, 'report.pptx')
+  const missing = join(tmpdir(), `anbot-977-${process.pid}-${Date.now()}`, 'report.pptx')
   const long = `正在导出报告到 [report.pptx](<${missing}>)，稍后汇报。${'背景：这一页要沿用上一版的样式和图表。'.repeat(12)}`
   host.finish('gb', long)
   await settle(() => first() !== undefined)
@@ -2828,9 +2828,9 @@ test('a reply announcing work with nothing running is marked, with its missing l
 
 // A member that started real work or handed work to a peer is not marked, and an existing file in a spaced folder passes.
 test('work that did run, a peer handoff and an existing file in a spaced folder carry no marker (#977)', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-977-file-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-977-file-'))
   t.after(() => removeHome(root))
-  const spaced = join(root, 'DS Bot')
+  const spaced = join(root, 'Anbot')
   mkdirSync(spaced, { recursive: true })
   const done = join(spaced, 'report.pptx')
   writeFileSync(done, 'x')
@@ -2852,10 +2852,10 @@ test('work that did run, a peer handoff and an existing file in a spaced folder 
 })
 
 // #977 review: the check must use the Session's own folder, the one its header reports
-// or DS Bot gave it. A group's folder outranks the member's own, and neither is the team
+// or Anbot gave it. A group's folder outranks the member's own, and neither is the team
 // folder the old code fell back to.
 test('a relative file link is checked in the group folder (#977)', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-977-room-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-977-room-'))
   const group = join(root, 'group')
   const member = join(root, 'member')
   mkdirSync(join(group, 'out'), { recursive: true })
@@ -2873,7 +2873,7 @@ test('a relative file link is checked in the group folder (#977)', async (t) => 
 })
 
 test('a relative file link is checked in the member\'s own folder (#977)', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-977-member-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-977-member-'))
   const member = join(root, 'member')
   mkdirSync(join(member, 'out'), { recursive: true })
   writeFileSync(join(member, 'out', 'report.pptx'), 'x')
@@ -2889,7 +2889,7 @@ test('a relative file link is checked in the member\'s own folder (#977)', async
 })
 
 test('a late reply and post_to_group keep missing-file claims when opening a group round', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-977-post-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-977-post-'))
   t.after(() => removeHome(root))
   const host = await start(t, {}, {}, {}, { a: { workDir: root } })
   const missing = join(host.home, 'missing-report.md')
@@ -2989,7 +2989,7 @@ test('after a restart a batch nobody finished is dropped without waking anyone',
   assert.equal(host.agentOf('r1').calls.length, 0)
 })
 
-// The round runs in DS Bot, not inside the group_relay call: the call returns at once, so
+// The round runs in Anbot, not inside the group_relay call: the call returns at once, so
 // the group's Session is free and DSH cuts nothing short.
 test('the relay call returns at once and the round goes on without it', async (t) => {
   const host = await start(t)
@@ -3294,7 +3294,7 @@ test('stopping, deleting, or restarting a group settles pending roomReports inst
   await rt.settleRoomReports(undefined, { startup: true })
   await settle(() => host4.agentOf('a').calls.length === 1)
   const queuedMsg = text(host4.agentOf('a').calls[0])
-  assert.match(queuedMsg, /did not start before DS Bot restarted/)
+  assert.match(queuedMsg, /did not start before Anbot restarted/)
   assert.doesNotMatch(queuedMsg, /不该泄露的旧历史回答/)
   assert.deepEqual(rt.state.roomReports ?? {}, {})
 })
@@ -3653,7 +3653,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   rt.state.roomReports['rep-vanished'] = { id: 'rep-vanished', roomId: 'r1', botId: 'a', name: 'Chief', status: 'queued', fromSeq: 2, passed: [], failed: [], at: Date.now() }
   await rt.settleRoomReports(undefined, { startup: true })
   await settle(() => host.agentOf('a').calls.length === 1)
-  assert.match(text(host.agentOf('a').calls[0]), /did not start before DS Bot restarted/, 'vanished sibling report must settle even while another relay survives in inbox')
+  assert.match(text(host.agentOf('a').calls[0]), /did not start before Anbot restarted/, 'vanished sibling report must settle even while another relay survives in inbox')
   assert.equal(rt.state.roomReports['rep-vanished'], undefined)
   assert.equal(rt.state.roomReports[reportId]?.status, 'queued', 'surviving relay must stay queued')
 
@@ -3666,7 +3666,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   await settle(() => round() !== undefined)
   await settle(() => host.agentOf('a').calls.length === 2)
   assert.match(text(host.agentOf('a').calls[1]), /Writer: 重载后正常完成。/)
-  assert.doesNotMatch(text(host.agentOf('a').calls[1]), /did not start before DS Bot restarted/)
+  assert.doesNotMatch(text(host.agentOf('a').calls[1]), /did not start before Anbot restarted/)
 
   // 3) Plugin reload AFTER user/message was already emitted (old plugin's roomInbox was lost):
   //    startup must NOT strand the report forever.
@@ -3681,7 +3681,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   rt.state.roomReports['rep-after-um'] = { id: 'rep-after-um', roomId: 'r1', botId: 'a', name: 'Chief', status: 'queued', fromSeq: 3, passed: [], failed: [], at: Date.now() }
   await rt.settleRoomReports(undefined, { startup: true })
   await settle(() => host.agentOf('a').calls.length === 3)
-  assert.match(text(host.agentOf('a').calls[2]), /did not start before DS Bot restarted/)
+  assert.match(text(host.agentOf('a').calls[2]), /did not start before Anbot restarted/)
   assert.equal(rt.state.roomReports['rep-after-um'], undefined)
 
   // 4) Plugin reload DURING DSH preStep window (status: 'running', turn/start emitted, NO user/message yet):
@@ -3703,7 +3703,7 @@ test('startup settleRoomReports keeps queued reports still present in roomAgent.
   roomAgent.status = 'idle'
   releasePreStep()
   await settle(() => host.agentOf('a').calls.length === 4)
-  assert.match(text(host.agentOf('a').calls[3]), /did not start before DS Bot restarted/)
+  assert.match(text(host.agentOf('a').calls[3]), /did not start before Anbot restarted/)
   assert.equal(rt.state.roomReports['rep-prestep'], undefined)
 })
 
@@ -3767,7 +3767,7 @@ test('startup settleRoomReports does not re-insert a relay consumed while resolv
   await settle(() => host.agentOf('a').calls.length === 2)
   const texts = host.agentOf('a').calls.map(text)
   assert.ok(texts.some(msg => msg.includes('Writer: 并发恢复后正常完成。')), 'Ops report must settle cleanly instead of hanging on a stale re-inserted relay')
-  assert.ok(texts.some(msg => msg.includes('did not start before DS Bot restarted')), 'Lab vanished report must still settle')
+  assert.ok(texts.some(msg => msg.includes('did not start before Anbot restarted')), 'Lab vanished report must still settle')
   assert.deepEqual(rt.state.roomReports ?? {}, {})
 })
 
@@ -3995,7 +3995,7 @@ test('pause notices reflect cycle vs zero-work causes, alreadyPaused re-announce
 })
 
 test('mid-turn group member part switch resolves live activeSid, turnChanges by turn, and real Session header for claimsOf', async (t) => {
-  const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-claims-'))
+  const workDir = mkdtempSync(join(tmpdir(), 'anbot-claims-'))
   t.after(() => removeHome(workDir))
   writeFileSync(join(workDir, 'report.md'), '# ok\n')
   const changeSummary = {
@@ -4040,8 +4040,8 @@ test('mid-turn group member part switch resolves live activeSid, turnChanges by 
 })
 
 test('group member part switch in parts.js migrates pending state.questions and state.views to the fresh part', async (t) => {
-  const dir1 = mkdtempSync(join(tmpdir(), 'ds-bot-dir1-'))
-  const dir2 = mkdtempSync(join(tmpdir(), 'ds-bot-dir2-'))
+  const dir1 = mkdtempSync(join(tmpdir(), 'anbot-dir1-'))
+  const dir2 = mkdtempSync(join(tmpdir(), 'anbot-dir2-'))
   t.after(() => {
     removeHome(dir1)
     removeHome(dir2)

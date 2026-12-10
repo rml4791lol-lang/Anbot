@@ -23,9 +23,9 @@ import java.util.concurrent.atomic.AtomicInteger
  * Starts headless JS tasks directly from a JobService or Foreground Service without
  * launching a background Service (avoiding Android 12+ BackgroundServiceStartNotAllowedException).
  */
-object DsBotHeadlessRunner {
-  const val TASK_NAME = "DsBotBackgroundTask"
-  const val STOP_KEEPALIVE_EVENT = "dsbotStopKeepalive"
+object AnbotHeadlessRunner {
+  const val TASK_NAME = "AnbotBackgroundTask"
+  const val STOP_KEEPALIVE_EVENT = "anbotStopKeepalive"
   private const val START_CONTEXT_TIMEOUT_MS = 15_000L
 
   private val mainHandler = Handler(Looper.getMainLooper())

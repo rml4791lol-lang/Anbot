@@ -24,14 +24,14 @@ test('the window asks to quit: the app asks about the work and ends only after t
   await handOff()
   host.activity = 'active'
 
-  await ask('ds-bot:app-quit')
+  await ask('anbot:app-quit')
   await waitFor(() => windowCards().length > 0, 'ask before interrupting active work')
   assert.equal(answerCard(1).message, 'Work is still running. Quit Anbot and interrupt it?')
   assert.equal(host.stops, 0, 'the work goes on while the answer is missing')
   assert.equal(window().destroyed, false)
 
   await new Promise(resolve => setImmediate(resolve))
-  await ask('ds-bot:app-quit')
+  await ask('anbot:app-quit')
   await waitFor(() => windowCards().length === 2, 'ask again')
   answerCard(0)
   await waitFor(() => window().destroyed, 'end the app after the confirmation')

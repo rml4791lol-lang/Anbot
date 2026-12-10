@@ -26,7 +26,7 @@ interface NativeUpdater {
 
 function mod(): NativeUpdater | null {
   if (Platform.OS !== 'android') return null
-  return (NativeModules.DsBotUpdater as NativeUpdater | undefined) ?? null
+  return (NativeModules.AnbotUpdater as NativeUpdater | undefined) ?? null
 }
 
 export function isAndroidUpdaterAvailable(): boolean {
@@ -79,7 +79,7 @@ export function onUpdateDownloadProgress(listener: (progress: DownloadProgress) 
   const m = mod()
   if (m === null) return () => {}
   const emitter = new NativeEventEmitter(m as never)
-  const sub = emitter.addListener('dsbotUpdateProgress', (event: Partial<DownloadProgress>) => {
+  const sub = emitter.addListener('anbotUpdateProgress', (event: Partial<DownloadProgress>) => {
     listener({
       bytesWritten: typeof event.bytesWritten === 'number' ? event.bytesWritten : 0,
       totalBytes: typeof event.totalBytes === 'number' ? event.totalBytes : 0,

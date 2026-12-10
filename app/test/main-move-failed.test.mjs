@@ -15,7 +15,7 @@ await installHooks()
 test('a failed copy asks on a card whether to copy again or start where the data was', async () => {
   // The picked folder's parent turns into a file before the answer: the folder passes the
   // checks again, but no copy can go there.
-  const parent = join(mkdtempSync(join(tmpdir(), 'ds-bot-move-')), 'a-file')
+  const parent = join(mkdtempSync(join(tmpdir(), 'anbot-move-')), 'a-file')
   const to = join(parent, 'data')
   const { home } = await moveFromStart(to, {
     picked: () => {
@@ -23,8 +23,8 @@ test('a failed copy asks on a card whether to copy again or start where the data
       writeFileSync(parent, '')
     },
   })
-  const failures = () => startWindows()[0].webContents.sent.filter(([channel, snapshot]) => channel === 'ds-bot:start-state' && snapshot.card?.kind === 'moveFailed' && snapshot.view === 'card').length
-  const shown = () => startWindows()[0].webContents.sent.filter(([channel]) => channel === 'ds-bot:start-state').length
+  const failures = () => startWindows()[0].webContents.sent.filter(([channel, snapshot]) => channel === 'anbot:start-state' && snapshot.card?.kind === 'moveFailed' && snapshot.view === 'card').length
+  const shown = () => startWindows()[0].webContents.sent.filter(([channel]) => channel === 'anbot:start-state').length
   await waitFor(() => startState().card?.kind === 'moveFailed', 'say that the copy failed')
   const { log, ...card } = startState().card
   assert.deepEqual(card, { kind: 'moveFailed', dataDir: home, why: 'copy', reason: 'other' })

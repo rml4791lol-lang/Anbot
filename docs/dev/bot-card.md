@@ -12,7 +12,7 @@ cd ds-bot && npm run build        # src/client -> client.js
 cd .. && DSH_HARNESS="$PWD/ds-bot/dev/harness" sh scripts/gate.sh
 ```
 The dev app reads `app/node_modules/ds-bot`, not `ds-bot/`; after every build refresh
-it with `syncDsBotPackage` from `app/scripts/before-pack.mjs`. A throwaway run needs
+it with `syncAnbotPackage` from `app/scripts/before-pack.mjs`. A throwaway run needs
 `ANBOT_HOME`, `ANBOT_SHELL_DATA`, the mock model on `DEEPSEEK_BASE_URL`, and the
 Electron binary with `--remote-debugging-port`. If the assigned mock port is taken,
 use another free local port.
