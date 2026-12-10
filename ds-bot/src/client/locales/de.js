@@ -3437,6 +3437,7 @@ export const DE = {
   "Waiting for review": "Wartet auf Prüfung",
   "To do": "Zu tun",
   "Talk to {name}": "Mit {name} sprechen",
+  "Open its page": "Seine Seite öffnen",
   "How the map is shown": "Darstellung der Karte",
   "Step done": "Schritt erledigt",
   "Step working": "Schritt läuft",
