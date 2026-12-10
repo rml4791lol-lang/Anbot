@@ -91,7 +91,8 @@ const BLOCKED = 'Cloud metadata addresses do not open here.'
 export const blockedAddress = url => URL.canParse(url) && METADATA_HOST.test(new URL(url).hostname)
 
 // The app's own Host: the plugin page runs on it, so a Bot's browser may not open
-// it. The Host answers under every loopback name, so the rule is the app's own.
+// it. The Host answers on its port under every loopback name, so the rule is that
+// port, not one name.
 const LOOPBACK_HOSTS = new Set(['localhost', '0.0.0.0', '[::1]', '[::]', '[::ffff:7f00:1]'])
 export const APP_HOST_REFUSED = 'This address is the app’s own window and does not open here.'
 export const ADDRESS_REFUSED = 'This address is not allowed here.'
