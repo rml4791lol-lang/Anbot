@@ -1155,6 +1155,8 @@ export const ES = {
   'Conversation details': 'Detalles de la conversación',
   'Panel tabs': 'Pestañas del panel',
   'Close panel': 'Cerrar panel',
+  'Close browser': 'Cerrar el navegador',
+  'Close panel. The browser keeps running.': 'Cerrar el panel. El navegador sigue en marcha.',
 
   // Cookie imports
   'Import cookies': 'Importar cookies',
@@ -1168,6 +1170,7 @@ export const ES = {
   'The Bot handed this browser to you: {reason}': 'El Bot te cedió este navegador: {reason}',
   'Take over': 'Tomar el control',
   'Give back': 'Devolver el control',
+  'Stop the Bot’s control': 'Detener el control del Bot',
   'Sign-in needed': 'Inicio de sesión necesario',
   'Payment needed': 'Pago necesario',
   'Verification needed': 'Verificación necesaria',
@@ -1984,6 +1987,8 @@ export const ES = {
   'The browser blocked the new window.': 'El navegador bloqueó la ventana nueva.',
   'Open the issue': 'Abrir el problema',
   'Cloud metadata addresses do not open here.': 'Las direcciones de metadatos en la nube no se abren aquí.',
+  'This address is the app’s own window and does not open here.': 'Esta dirección es la ventana de la propia aplicación y no se abre aquí.',
+  'This address is not allowed here.': 'Esta dirección no está permitida aquí.',
 
   // Voice
   'Dictation is not available in this browser': 'El dictado no está disponible en este navegador',

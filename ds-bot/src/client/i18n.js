@@ -1085,6 +1085,8 @@ const ZH = {
   'Conversation details': '对话详情',
   'Panel tabs': '面板标签页',
   'Close panel': '关闭面板',
+  'Close browser': '关闭浏览器',
+  'Close panel. The browser keeps running.': '关闭面板。浏览器仍在运行。',
 
   // Cookie imports
   'Import cookies': '导入 cookie',
@@ -1098,6 +1100,7 @@ const ZH = {
   'The Bot handed this browser to you: {reason}': 'Bot 已将此浏览器交给你：{reason}',
   'Take over': '接管',
   'Give back': '交还',
+  'Stop the Bot’s control': '停止 Bot 的控制',
   'Sign-in needed': '需要登录',
   'Payment needed': '需要付款',
   'Verification needed': '需要验证',
@@ -2091,6 +2094,8 @@ const ZH = {
   'The browser blocked the new window.': '浏览器拦截了新窗口。',
   'Open the issue': '打开问题页面',
   'Cloud metadata addresses do not open here.': '这里不能打开云元数据地址。',
+  'This address is the app’s own window and does not open here.': '这是应用自己的窗口地址，这里打不开。',
+  'This address is not allowed here.': '这里不允许打开这个地址。',
 
   // Voice
   'Dictation is not available in this browser': '这个浏览器不支持听写',

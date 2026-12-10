@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative as relativePath, resolve, sep } from 'node:path'
 import { WebSocketServer } from 'ws'
-import { allowedNavigation } from './bot-browser.mjs'
+import { allowedNavigation, refusalFor } from './bot-browser.mjs'
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 const PLAYWRIGHT_ARTIFACT_PREFIX = 'playwright-artifacts-'
@@ -203,10 +203,14 @@ export class BotViews {
         this.#publish(entry)
       }
     })
-    contents.on('will-navigate', (event, target) => { if (!allowedNavigation(target, this.#origin())) event.preventDefault() })
-    contents.on('will-redirect', (event, target) => { if (!allowedNavigation(target, this.#origin())) event.preventDefault() })
+    contents.on('will-navigate', (event, target) => {
+      if (!allowedNavigation(target, this.#origin())) { this.#refuse(botId, tabId, target); event.preventDefault() }
+    })
+    contents.on('will-redirect', (event, target) => {
+      if (!allowedNavigation(target, this.#origin())) { this.#refuse(botId, tabId, target); event.preventDefault() }
+    })
     contents.on('will-frame-navigate', event => {
-      if (event.isMainFrame && !allowedNavigation(event.url, this.#origin())) event.preventDefault()
+      if (event.isMainFrame && !allowedNavigation(event.url, this.#origin())) { this.#refuse(botId, tabId, event.url); event.preventDefault() }
     })
     contents.setWindowOpenHandler(({ url: target, postBody }) => {
       if (this.#views.get(tabId) === entry && postBody === undefined && allowedNavigation(target, this.#origin()) && this.#botTabCount(botId) < this.#maxTabsPerBot) {
@@ -343,7 +347,7 @@ export class BotViews {
       if (dormant && dormant.botId === botId) {
         if (action === 'navigate') {
           const url = String(payload.url)
-          if (!allowedNavigation(url, this.#origin())) throw new Error('This address is not allowed')
+          if (!allowedNavigation(url, this.#origin())) { this.#refuse(botId, payload.tabId, url); throw new Error('This address is not allowed here.') }
           entry = this.create(botId, { tabId: dormant.tabId, url, createdByBot: dormant.createdByBot, activate: false })
           this.#touch(entry)
           entry.busy += 1
@@ -368,7 +372,7 @@ export class BotViews {
       switch (action) {
         case 'navigate': {
           const url = String(payload.url)
-          if (!allowedNavigation(url, this.#origin())) throw new Error('This address is not allowed')
+          if (!allowedNavigation(url, this.#origin())) { this.#refuse(botId, payload.tabId, url); throw new Error('This address is not allowed here.') }
           return await contents.loadURL(url)
         }
         case 'command':
@@ -675,6 +679,14 @@ export class BotViews {
       favicon: entry.favicon ?? null, error: entry.error ?? null, live: true,
       botAttached: entry.sessions.size > 0,
     }
+  }
+
+  /** A navigation the app refuses: the page stays where it was, and the client is told why. */
+  #refuse(botId, tabId, url) {
+    const entry = this.#views.get(tabId)
+    // A dormant tab has no view to ask: it stays on the address it was put to sleep on.
+    const page = entry === undefined ? this.#dormant.get(tabId)?.url ?? '' : this.#urlOf(entry)
+    this.#onChange({ type: 'refused', botId, tabId, url: page, refused: refusalFor(url, this.#origin()) })
   }
 
   #publish(entry) {

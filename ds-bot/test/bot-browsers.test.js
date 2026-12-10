@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { browserAddress, createBotBrowsers, PREVIEW_SCRIPT, READ_PAGE_SCRIPT, serveBrowserReads } from '../src/client/bot-browsers.js'
+import { ADDRESS_REFUSED, APP_HOST_REFUSED, browserAddress, createBotBrowsers, PREVIEW_SCRIPT, READ_PAGE_SCRIPT, serveBrowserReads } from '../src/client/bot-browsers.js'
 import { migrateStorage, STORAGE } from '../src/client/storage.js'
 
 function createSource(initial) {
@@ -505,4 +505,121 @@ test('bt-browser-layer stays 0x0 and app-region-neutral so it never blocks windo
   await browsers.show(null)
   assert.equal(view.style.visibility, 'hidden')
   assert.equal(view.style.pointerEvents, 'none')
+})
+
+// The app's own Host: the plugin page runs on it, so a Bot's browser may not open it.
+test('the app’s own Host address is refused with a visible reason, and other loopback ports open', async () => {
+  const desktop = fakeDesktop()
+  const browsers = createBotBrowsers({
+    bridge: desktop.bridge, createSource, storage: desktop.storage, document: desktop.doc,
+    origin: 'http://127.0.0.1:43117',
+  })
+  const tab = browsers.openTab('a')
+  assert.equal(await browsers.navigate(tab, '127.0.0.1:43117'), false)
+  assert.equal(browsers.pages.getSnapshot()[tab].error, APP_HOST_REFUSED)
+  // The Host answers under every loopback name.
+  assert.equal(await browsers.navigate(tab, 'localhost:43117'), false)
+  assert.equal(browsers.pages.getSnapshot()[tab].error, APP_HOST_REFUSED)
+  // Another port on the same machine is a normal page.
+  assert.equal(await browsers.navigate(tab, '127.0.0.1:3000'), true)
+  assert.equal(browsers.pages.getSnapshot()[tab].error, null)
+  // A page that does not run on the app's Host keeps its own address.
+  const web = createBotBrowsers({
+    bridge: desktop.bridge, createSource, storage: desktop.storage, document: desktop.doc,
+    origin: 'https://anbot.example.com',
+  })
+  const other = web.openTab('a')
+  assert.equal(await web.navigate(other, 'https://anbot.example.com/'), true)
+  assert.equal(web.pages.getSnapshot()[other].error, null)
+})
+
+test('a navigation the app refuses is reported to the client', async () => {
+  const desktop = fakeDesktop()
+  const listeners = new Set()
+  const bridge = {
+    ...desktop.bridge,
+    views: {
+      create: async () => {}, sync: async () => {}, close: async () => {}, place: async () => {}, focus: async () => {},
+      command: async () => {}, read: async () => ({}), hold: async () => {}, navigate: async () => true,
+      subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
+    },
+  }
+  const browsers = createBotBrowsers({
+    bridge, createSource, storage: desktop.storage, document: desktop.doc,
+    origin: 'http://127.0.0.1:43117',
+  })
+  const tab = browsers.openTab('a')
+  const emit = (change) => { for (const listener of listeners) listener(change) }
+  emit({ type: 'created', botId: 'a', tabId: tab, url: '', title: '', live: true })
+  await tick()
+  // The app stopped a navigation: the panel says why instead of going quiet.
+  emit({ type: 'refused', botId: 'a', tabId: tab, refused: 'own-window' })
+  assert.equal(browsers.pages.getSnapshot()[tab].error, APP_HOST_REFUSED)
+  emit({ type: 'refused', botId: 'a', tabId: tab, refused: 'not-allowed' })
+  assert.equal(browsers.pages.getSnapshot()[tab].error, ADDRESS_REFUSED)
+})
+
+test('a refusal is shown until the page moves on', async () => {
+  const desktop = fakeDesktop()
+  const listeners = new Set()
+  const bridge = {
+    ...desktop.bridge,
+    views: {
+      create: async () => {}, sync: async () => {}, close: async () => {}, place: async () => {}, focus: async () => {},
+      command: async () => {}, read: async () => ({}), hold: async () => {}, navigate: async () => true,
+      subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
+    },
+  }
+  const browsers = createBotBrowsers({
+    bridge, createSource, storage: desktop.storage, document: desktop.doc,
+    origin: 'http://127.0.0.1:43117',
+  })
+  const tab = browsers.openTab('a')
+  const emit = (change) => { for (const listener of listeners) listener(change) }
+  emit({ type: 'created', botId: 'a', tabId: tab, url: '', title: '', live: true })
+  await tick()
+  emit({ type: 'refused', botId: 'a', tabId: tab, url: 'https://example.com/', refused: 'not-allowed' })
+  assert.equal(browsers.pages.getSnapshot()[tab].error, ADDRESS_REFUSED)
+  // The page stayed where it was: the reason stays with it.
+  emit({ type: 'changed', botId: 'a', tabId: tab, url: 'https://example.com/', title: 'Example', loading: false, live: true })
+  assert.equal(browsers.pages.getSnapshot()[tab].error, ADDRESS_REFUSED)
+  // A new load clears it.
+  emit({ type: 'changed', botId: 'a', tabId: tab, url: 'https://example.com/', title: 'Example', loading: true, live: true })
+  assert.equal(browsers.pages.getSnapshot()[tab].error, null)
+  // A refusal on the same address clears as soon as the page moves to another one.
+  emit({ type: 'refused', botId: 'a', tabId: tab, url: 'https://example.com/', refused: 'not-allowed' })
+  assert.equal(browsers.pages.getSnapshot()[tab].error, ADDRESS_REFUSED)
+  emit({ type: 'changed', botId: 'a', tabId: tab, url: 'https://other.example/', title: 'Other', loading: false, live: true })
+  assert.equal(browsers.pages.getSnapshot()[tab].error, null)
+})
+
+test('a refused navigation leaves the panel on the page that stayed', async () => {
+  const desktop = fakeDesktop()
+  const listeners = new Set()
+  const bridge = {
+    ...desktop.bridge,
+    views: {
+      create: async () => {}, sync: async () => {}, close: async () => {}, place: async () => {}, focus: async () => {},
+      command: async () => {}, read: async () => ({}), hold: async () => {}, navigate: async () => true,
+      subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
+    },
+  }
+  const browsers = createBotBrowsers({
+    bridge, createSource, storage: desktop.storage, document: desktop.doc,
+    origin: 'http://127.0.0.1:43117',
+  })
+  const tab = browsers.openTab('a')
+  const emit = (change) => { for (const listener of listeners) listener(change) }
+  emit({ type: 'created', botId: 'a', tabId: tab, url: 'https://example.com/', title: 'Example', live: true })
+  await tick()
+  // The panel shows the address asked for as loading before the app has answered.
+  assert.equal(await browsers.navigate(tab, 'https://refused.example/'), true)
+  assert.equal(browsers.pages.getSnapshot()[tab].loading, true)
+  assert.equal(browsers.pages.getSnapshot()[tab].url, 'https://refused.example/')
+  // The app refuses it: the page is the one that was there, and it is not loading.
+  emit({ type: 'refused', botId: 'a', tabId: tab, url: 'https://example.com/', refused: 'not-allowed' })
+  const page = browsers.pages.getSnapshot()[tab]
+  assert.equal(page.error, ADDRESS_REFUSED)
+  assert.equal(page.loading, false)
+  assert.equal(page.url, 'https://example.com/')
 })

@@ -551,3 +551,65 @@ test('BrowserView enters safari-permission, clears stale rows while refreshing m
   assert.match(errCard.props.flow.message, /cookie database is busy/i)
   inst.unmount()
 })
+
+test('the browser panel says what its controls do: the Bot’s control stops, and the browser really closes', () => {
+  const h = createHarness()
+  const { BrowserView, PanelStrip } = h.exports
+  const closed = []
+  const inst = h.mount(BrowserView, {
+    bot: { id: 'b1', name: 'Bot' },
+    tabId: 'tab-1',
+    leaving: false,
+    landed: true,
+    hold: null,
+    useBrowserPages: () => ({ url: 'https://example.com/', title: 'Example', favicon: null, loading: false, canGoBack: false, canGoForward: false, error: null, excerpt: '' }),
+    actions: {
+      browserTakeover: async () => {},
+      browserStop: async () => {},
+      browserShow: async () => {},
+      browserCommand: async () => {},
+      browserNavigate: async () => true,
+      browserFocus: () => {},
+      browserNewTab: () => {},
+      browserCloseTab: (botId, tabId) => { closed.push([botId, tabId]) },
+    },
+  })
+  const tree = inst.render()
+  const buttons = allNodes(tree, (node) => node.type === 'button')
+  // The banner's stop control stops the Bot's control, not the browser.
+  const stop = buttons.find((node) => textOf(node).startsWith('Stop'))
+  assert.ok(stop, 'the banner has a stop control')
+  assert.match(textOf(stop), /Bot/u)
+  assert.doesNotMatch(textOf(stop), /^Stop$/u)
+  // The browser closes for good, and the control is there without hovering anything.
+  const close = buttons.find((node) => node.props?.['aria-label'] === 'Close browser')
+  assert.ok(close, 'the browser view has a close control')
+  close.props.onClick()
+  assert.deepEqual(closed, [['b1', 'tab-1']])
+  inst.unmount()
+
+  // The panel's own close says that the browser keeps running.
+  const strip = h.mount(PanelStrip, {
+    bot: { id: 'b1', name: 'Bot' },
+    roomSubject: null,
+    subject: { id: 'b1' },
+    view: 'browser',
+    ids: ['tab-1'],
+    active: 'tab-1',
+    sides: [],
+    side: null,
+    task: null,
+    run: null,
+    canBrowse: true,
+    reading: false,
+    onView: () => {},
+    actions: { browserActivate: () => {}, browserCloseTab: () => {}, closePanel: () => {}, reportError: () => {} },
+    useBrowserPages: () => ({ 'tab-1': { url: 'https://example.com/', title: 'Example', favicon: null, loading: false, canGoBack: false, canGoForward: false, error: null, excerpt: '' } }),
+  })
+  const stripTree = strip.render()
+  const panelClose = allNodes(stripTree, (node) => node.type === 'button' && String(node.props?.className ?? '').includes('bt-ptab-close'))[0]
+  assert.ok(panelClose, 'the panel has a close control')
+  assert.equal(panelClose.props['aria-label'], 'Close panel')
+  assert.match(panelClose.props.title, /browser keeps running/u)
+  strip.unmount()
+})

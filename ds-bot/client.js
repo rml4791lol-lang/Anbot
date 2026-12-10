@@ -1269,6 +1269,8 @@ var JA = {
   "Conversation details": "会話の詳細",
   "Panel tabs": "パネルタブ",
   "Close panel": "パネルを閉じる",
+  "Close browser": "ブラウザを閉じる",
+  "Close panel. The browser keeps running.": "パネルを閉じます。ブラウザはそのまま動きます。",
   "Import cookies": "Cookie をインポート",
   "From a file…": "ファイルから…",
   "cookies.txt, JSON, storageState": "cookies.txt、JSON、storageState",
@@ -1280,6 +1282,7 @@ var JA = {
   "The Bot handed this browser to you: {reason}": "Bot がこのブラウザをあなたに引き継ぎました: {reason}",
   "Take over": "操作を引き継ぐ",
   "Give back": "Bot に戻す",
+  "Stop the Bot’s control": "Bot の操作を停止",
   "Sign-in needed": "サインインが必要",
   "Payment needed": "決済が必要",
   "Verification needed": "認証が必要",
@@ -2093,6 +2096,8 @@ var JA = {
   "The browser blocked the new window.": "ブラウザが新しいウィンドウをブロックしました。",
   "Open the issue": "Issue を開く",
   "Cloud metadata addresses do not open here.": "クラウドメタデータのアドレスはここでは開けません。",
+  "This address is the app’s own window and does not open here.": "このアドレスはアプリ自身のウィンドウです。ここでは開けません。",
+  "This address is not allowed here.": "このアドレスはここでは許可されていません。",
   "Dictation is not available in this browser": "このブラウザでは音声入力を利用できません",
   "Microphone access is blocked": "マイクへのアクセスがブロックされています",
   "Couldn't hear that": "聞き取れませんでした",
@@ -5660,6 +5665,8 @@ var KO = {
   "Conversation details": "대화 상세 정보",
   "Panel tabs": "패널 탭",
   "Close panel": "패널 닫기",
+  "Close browser": "브라우저 닫기",
+  "Close panel. The browser keeps running.": "패널을 닫습니다. 브라우저는 계속 실행됩니다.",
   // Cookie imports
   "Import cookies": "쿠키 가져오기",
   "From a file…": "파일에서 가져오기…",
@@ -5672,6 +5679,7 @@ var KO = {
   "The Bot handed this browser to you: {reason}": "Bot이 이 브라우저의 제어권을 넘겼습니다: {reason}",
   "Take over": "직접 제어",
   "Give back": "제어권 넘기기",
+  "Stop the Bot’s control": "Bot의 제어 중단",
   "Sign-in needed": "로그인 필요",
   "Payment needed": "결제 필요",
   "Verification needed": "인증 필요",
@@ -6511,6 +6519,8 @@ var KO = {
   "The browser blocked the new window.": "브라우저에서 새 창을 차단했습니다.",
   "Open the issue": "이슈 열기",
   "Cloud metadata addresses do not open here.": "클라우드 메타데이터 주소는 여기서 열 수 없습니다.",
+  "This address is the app’s own window and does not open here.": "이 주소는 앱 자체 창입니다. 여기서는 열 수 없습니다.",
+  "This address is not allowed here.": "이 주소는 여기에서 허용되지 않습니다.",
   // Voice
   "Dictation is not available in this browser": "이 브라우저는 받아쓰기를 지원하지 않습니다",
   "Microphone access is blocked": "마이크 접근 권한이 차단되었습니다",
@@ -10087,6 +10097,8 @@ var ES = {
   "Conversation details": "Detalles de la conversación",
   "Panel tabs": "Pestañas del panel",
   "Close panel": "Cerrar panel",
+  "Close browser": "Cerrar el navegador",
+  "Close panel. The browser keeps running.": "Cerrar el panel. El navegador sigue en marcha.",
   // Cookie imports
   "Import cookies": "Importar cookies",
   "From a file…": "Desde un archivo…",
@@ -10099,6 +10111,7 @@ var ES = {
   "The Bot handed this browser to you: {reason}": "El Bot te cedió este navegador: {reason}",
   "Take over": "Tomar el control",
   "Give back": "Devolver el control",
+  "Stop the Bot’s control": "Detener el control del Bot",
   "Sign-in needed": "Inicio de sesión necesario",
   "Payment needed": "Pago necesario",
   "Verification needed": "Verificación necesaria",
@@ -10938,6 +10951,8 @@ var ES = {
   "The browser blocked the new window.": "El navegador bloqueó la ventana nueva.",
   "Open the issue": "Abrir el problema",
   "Cloud metadata addresses do not open here.": "Las direcciones de metadatos en la nube no se abren aquí.",
+  "This address is the app’s own window and does not open here.": "Esta dirección es la ventana de la propia aplicación y no se abre aquí.",
+  "This address is not allowed here.": "Esta dirección no está permitida aquí.",
   // Voice
   "Dictation is not available in this browser": "El dictado no está disponible en este navegador",
   "Microphone access is blocked": "El acceso al micrófono está bloqueado",
@@ -14507,6 +14522,8 @@ var FR = {
   "Conversation details": "Détails de la discussion",
   "Panel tabs": "Onglets du panneau",
   "Close panel": "Fermer le panneau",
+  "Close browser": "Fermer le navigateur",
+  "Close panel. The browser keeps running.": "Fermer le panneau. Le navigateur continue de fonctionner.",
   "Import cookies": "Importer des cookies",
   "From a file…": "Depuis un fichier…",
   "cookies.txt, JSON, storageState": "cookies.txt, JSON, storageState",
@@ -14518,6 +14535,7 @@ var FR = {
   "The Bot handed this browser to you: {reason}": "Le Bot vous a confié ce navigateur : {reason}",
   "Take over": "Prendre la main",
   "Give back": "Rendre la main",
+  "Stop the Bot’s control": "Arrêter le contrôle du Bot",
   "Sign-in needed": "Connexion requise",
   "Payment needed": "Paiement requis",
   "Verification needed": "Vérification requise",
@@ -15331,6 +15349,8 @@ var FR = {
   "The browser blocked the new window.": "Le navigateur a bloqué la nouvelle fenêtre.",
   "Open the issue": "Ouvrir le ticket",
   "Cloud metadata addresses do not open here.": "Les adresses de métadonnées cloud ne s’ouvrent pas ici.",
+  "This address is the app’s own window and does not open here.": "Cette adresse est la fenêtre de l’application elle-même et ne s’ouvre pas ici.",
+  "This address is not allowed here.": "Cette adresse n’est pas autorisée ici.",
   "Dictation is not available in this browser": "La dictée n’est pas disponible dans ce navigateur",
   "Microphone access is blocked": "L’accès au microphone est bloqué",
   "Couldn't hear that": "Rien n’a été entendu",
@@ -18898,6 +18918,8 @@ var DE = {
   "Conversation details": "Chat-Details",
   "Panel tabs": "Seitenleisten-Tabs",
   "Close panel": "Seitenleiste schließen",
+  "Close browser": "Browser schließen",
+  "Close panel. The browser keeps running.": "Seitenleiste schließen. Der Browser läuft weiter.",
   // Cookie imports
   "Import cookies": "Cookies importieren",
   "From a file…": "Aus Datei importieren…",
@@ -18910,6 +18932,7 @@ var DE = {
   "The Bot handed this browser to you: {reason}": "Der Bot hat dir diesen Browser übergeben: {reason}",
   "Take over": "Übernehmen",
   "Give back": "Zurückgeben",
+  "Stop the Bot’s control": "Steuerung des Bots stoppen",
   "Sign-in needed": "Anmeldung erforderlich",
   "Payment needed": "Zahlung erforderlich",
   "Verification needed": "Bestätigung erforderlich",
@@ -19749,6 +19772,8 @@ var DE = {
   "The browser blocked the new window.": "Der Browser hat das neue Fenster blockiert.",
   "Open the issue": "Issue öffnen",
   "Cloud metadata addresses do not open here.": "Cloud-Metadatenadressen können hier nicht geöffnet werden.",
+  "This address is the app’s own window and does not open here.": "Diese Adresse ist das eigene Fenster der App und öffnet sich hier nicht.",
+  "This address is not allowed here.": "Diese Adresse ist hier nicht erlaubt.",
   // Voice
   "Dictation is not available in this browser": "Diktieren wird in diesem Browser nicht unterstützt",
   "Microphone access is blocked": "Mikrofonzugriff ist blockiert",
@@ -23244,6 +23269,8 @@ var ZH = {
   "Conversation details": "对话详情",
   "Panel tabs": "面板标签页",
   "Close panel": "关闭面板",
+  "Close browser": "关闭浏览器",
+  "Close panel. The browser keeps running.": "关闭面板。浏览器仍在运行。",
   // Cookie imports
   "Import cookies": "导入 cookie",
   "From a file…": "从文件导入…",
@@ -23256,6 +23283,7 @@ var ZH = {
   "The Bot handed this browser to you: {reason}": "Bot 已将此浏览器交给你：{reason}",
   "Take over": "接管",
   "Give back": "交还",
+  "Stop the Bot’s control": "停止 Bot 的控制",
   "Sign-in needed": "需要登录",
   "Payment needed": "需要付款",
   "Verification needed": "需要验证",
@@ -24269,6 +24297,8 @@ var ZH = {
   "The browser blocked the new window.": "浏览器拦截了新窗口。",
   "Open the issue": "打开问题页面",
   "Cloud metadata addresses do not open here.": "这里不能打开云元数据地址。",
+  "This address is the app’s own window and does not open here.": "这是应用自己的窗口地址，这里打不开。",
+  "This address is not allowed here.": "这里不允许打开这个地址。",
   // Voice
   "Dictation is not available in this browser": "这个浏览器不支持听写",
   "Microphone access is blocked": "麦克风权限被阻止了",
@@ -80938,7 +80968,7 @@ function PanelStrip({ bot, roomSubject, subject, view, ids, active, sides, side,
     ),
     // The `···` and Close stay outside the scrolling tabs, so a narrow panel keeps both.
     items.length > 0 ? (0, import_react123.createElement)(PanelMenu, { items, className: "bt-ptab-new", "aria-label": t("More") }) : null,
-    (0, import_react123.createElement)("button", { type: "button", className: "bt-icon-btn bt-ptab-close", "aria-label": t("Close panel"), title: t("Close panel"), onClick: () => actions.closePanel() }, (0, import_react123.createElement)(CloseIcon4))
+    (0, import_react123.createElement)("button", { type: "button", className: "bt-icon-btn bt-ptab-close", "aria-label": t("Close panel"), title: t("Close panel. The browser keeps running."), onClick: () => actions.closePanel() }, (0, import_react123.createElement)(CloseIcon4))
   );
 }
 var OVERLAY_SELECTOR = '[role="dialog"],[role="menu"],[role="listbox"]';
@@ -81205,7 +81235,7 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
         "span",
         { className: "bt-browser-takeover-actions" },
         (0, import_react123.createElement)("button", { type: "button", onClick: () => void actions.browserTakeover(bot.id) }, t("Take over")),
-        (0, import_react123.createElement)("button", { type: "button", onClick: () => void actions.browserStop(bot.id) }, t("Stop"))
+        (0, import_react123.createElement)("button", { type: "button", onClick: () => void actions.browserStop(bot.id) }, t("Stop the Bot’s control"))
       )
     ) : null,
     (0, import_react123.createElement)(
@@ -81270,6 +81300,15 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
           else openImport();
         }
       }, (0, import_react123.createElement)(ImportIcon)) : null,
+      (0, import_react123.createElement)("button", {
+        type: "button",
+        className: "bt-icon-btn",
+        "aria-label": t("Close browser"),
+        title: t("Close browser"),
+        onClick: () => {
+          void actions.browserCloseTab?.(bot.id, tabId);
+        }
+      }, (0, import_react123.createElement)(CloseIcon4)),
       page.loading ? (0, import_react123.createElement)("span", { className: "bt-browser-progress", "aria-hidden": true }) : null
     ),
     (0, import_react123.createElement)(
@@ -85108,6 +85147,25 @@ function createAppViewProxy(bridge2, botId, tabId) {
 var METADATA_HOST = /^(169\.254\.\d+\.\d+|\[fd00:ec2::254\]|metadata\.google\.internal)$/i;
 var BLOCKED = "Cloud metadata addresses do not open here.";
 var blockedAddress = (url) => URL.canParse(url) && METADATA_HOST.test(new URL(url).hostname);
+var LOOPBACK_HOSTS = /* @__PURE__ */ new Set(["localhost", "0.0.0.0", "[::1]", "[::]", "[::ffff:7f00:1]"]);
+var APP_HOST_REFUSED = "This address is the app’s own window and does not open here.";
+var ADDRESS_REFUSED = "This address is not allowed here.";
+var REFUSAL_REASONS = { "own-window": APP_HOST_REFUSED, "not-allowed": ADDRESS_REFUSED };
+function appHostAddress(url, origin) {
+  if (typeof origin !== "string" || origin === "" || origin === "null") return false;
+  let host, target;
+  try {
+    host = new URL(origin);
+    target = new URL(url);
+  } catch {
+    return false;
+  }
+  if (target.port !== host.port) return false;
+  const hostName = host.hostname.replace(/\.$/u, "");
+  if (!LOOPBACK_HOSTS.has(hostName) && !hostName.endsWith(".localhost") && !hostName.startsWith("127.")) return false;
+  const name = target.hostname.replace(/\.$/u, "");
+  return name === hostName || LOOPBACK_HOSTS.has(name) || name.endsWith(".localhost") || name.startsWith("127.");
+}
 function browserAddress(input) {
   const text3 = String(input ?? "").trim();
   if (text3 === "") return null;
@@ -85119,13 +85177,14 @@ function browserAddress(input) {
   if (looksLikeHost && URL.canParse(`http://${text3}`)) return new URL(`${local ? "http" : "https"}://${text3}`).href;
   return `${SEARCH_URL}${encodeURIComponent(text3)}`;
 }
-function createBotBrowsers({ bridge: bridge2, createSource: createSource2, storage = globalThis.localStorage, document: doc = globalThis.document, guestFactory }) {
+function createBotBrowsers({ bridge: bridge2, createSource: createSource2, storage = globalThis.localStorage, document: doc = globalThis.document, guestFactory, origin = globalThis.location?.origin ?? "" }) {
   const views2 = /* @__PURE__ */ new Map();
   const owner = /* @__PURE__ */ new Map();
   const previewing = /* @__PURE__ */ new Set();
   const tabs = createSource2({});
   const pages = createSource2({});
   const holds = createSource2({});
+  const refusedAt = /* @__PURE__ */ new Map();
   const store = sharedMap(STORE_KEY, storage);
   let saved = store.read();
   const seen = /* @__PURE__ */ new Set();
@@ -85160,8 +85219,25 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
         const { [tabId]: _, ...rest } = snapshot;
         return rest;
       });
+      refusedAt.delete(tabId);
       persist(botId);
       return;
+    }
+    if (change2.type === "refused") {
+      const stayed = change2.url ?? views2.get(tabId)?.element.getURL();
+      refusedAt.set(tabId, stayed ?? "");
+      publish2(tabId, {
+        error: REFUSAL_REASONS[change2.refused] ?? ADDRESS_REFUSED,
+        loading: false,
+        ...stayed === void 0 ? {} : { url: stayed }
+      });
+      persist(owner.get(tabId));
+      return;
+    }
+    const refusedUrl = refusedAt.get(tabId);
+    if (refusedUrl !== void 0 && (change2.loading === true || change2.url !== void 0 && change2.url !== refusedUrl)) {
+      refusedAt.delete(tabId);
+      publish2(tabId, { error: null });
     }
     if (!owner.has(tabId)) owner.set(tabId, botId);
     if (change2.type === "created") {
@@ -85486,6 +85562,10 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     const url = browserAddress(input);
     if (url === null || blockedAddress(url)) {
       publish2(tabId, { error: url === null ? "Only http and https addresses open here." : BLOCKED });
+      return false;
+    }
+    if (appHostAddress(url, origin)) {
+      publish2(tabId, { error: APP_HOST_REFUSED });
       return false;
     }
     const entry2 = await open(tabId);

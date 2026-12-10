@@ -1155,6 +1155,8 @@ export const KO = {
   'Conversation details': '대화 상세 정보',
   'Panel tabs': '패널 탭',
   'Close panel': '패널 닫기',
+  'Close browser': '브라우저 닫기',
+  'Close panel. The browser keeps running.': '패널을 닫습니다. 브라우저는 계속 실행됩니다.',
 
   // Cookie imports
   'Import cookies': '쿠키 가져오기',
@@ -1168,6 +1170,7 @@ export const KO = {
   'The Bot handed this browser to you: {reason}': 'Bot이 이 브라우저의 제어권을 넘겼습니다: {reason}',
   'Take over': '직접 제어',
   'Give back': '제어권 넘기기',
+  'Stop the Bot’s control': 'Bot의 제어 중단',
   'Sign-in needed': '로그인 필요',
   'Payment needed': '결제 필요',
   'Verification needed': '인증 필요',
@@ -1984,6 +1987,8 @@ export const KO = {
   'The browser blocked the new window.': '브라우저에서 새 창을 차단했습니다.',
   'Open the issue': '이슈 열기',
   'Cloud metadata addresses do not open here.': '클라우드 메타데이터 주소는 여기서 열 수 없습니다.',
+  'This address is the app’s own window and does not open here.': '이 주소는 앱 자체 창입니다. 여기서는 열 수 없습니다.',
+  'This address is not allowed here.': '이 주소는 여기에서 허용되지 않습니다.',
 
   // Voice
   'Dictation is not available in this browser': '이 브라우저는 받아쓰기를 지원하지 않습니다',
