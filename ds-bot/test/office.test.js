@@ -350,6 +350,7 @@ describe('replace edge cases (review 3)', () => {
       const pkg = Package.open(fixture('sample.docx'))
       const doc = pkg.xml('word/document.xml')
       const body = childrenOf(doc.documentElement, 'w:body')[0]
+      // oxlint-disable-next-line unicorn/no-useless-spread -- the body is emptied while it is read; the copy keeps the list stable.
       for (const child of [...body.childNodes]) body.removeChild(child)
       const p = parseXml(`<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${content}</w:p>`).documentElement
       body.appendChild(doc.importNode(p, true))

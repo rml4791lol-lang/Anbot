@@ -9,6 +9,7 @@ export function setFeatures(next) {
   const value = next && typeof next === 'object' ? next : {}
   if (JSON.stringify(value) === JSON.stringify(features)) return
   features = value
+  // oxlint-disable-next-line unicorn/no-useless-spread -- the features are notified as they were subscribed; a listener may unsubscribe during the call.
   for (const run of [...listeners]) run()
 }
 const subscribe = (run) => { listeners.add(run); return () => { listeners.delete(run) } }

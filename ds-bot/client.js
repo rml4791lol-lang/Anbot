@@ -38316,9 +38316,9 @@ function linesOf(diffs) {
       removed += before.length;
       continue;
     }
-    let shared2 = new Array(after.length + 1).fill(0);
+    let shared2 = Array.from({ length: after.length + 1 }, () => 0);
     for (let a = 1; a <= before.length; a += 1) {
-      const next = new Array(after.length + 1).fill(0);
+      const next = Array.from({ length: after.length + 1 }, () => 0);
       for (let b = 1; b <= after.length; b += 1) next[b] = before[a - 1] === after[b - 1] ? shared2[b - 1] + 1 : Math.max(shared2[b], next[b - 1]);
       shared2 = next;
     }
@@ -48089,7 +48089,7 @@ function NewMatterForm({ actions, onClose, onCreated, ownerId = "", chief = true
         (0, import_react40.createElement)(
           "div",
           { className: "bt-nm-options" },
-          [.../* @__PURE__ */ new Set([...known, ...projects2])].length === 0 ? (0, import_react40.createElement)("span", { className: "bt-nm-none" }, "还没有项目，点「添加文件夹」选一个") : null,
+          (/* @__PURE__ */ new Set([...known, ...projects2])).size === 0 ? (0, import_react40.createElement)("span", { className: "bt-nm-none" }, "还没有项目，点「添加文件夹」选一个") : null,
           [.../* @__PURE__ */ new Set([...known, ...projects2])].map((project3) => (0, import_react40.createElement)(
             "label",
             { key: project3, className: "bt-nm-option" },
@@ -54812,7 +54812,7 @@ function AvatarEditor({ bot, room: room2, actions, run: run2, onClose, leaving =
   const [over2, setOver] = (0, import_react61.useState)(false);
   const ref = (0, import_react61.useRef)(null);
   const fileRef = (0, import_react61.useRef)(null);
-  const savePhoto = (image) => room2 ? actions.updateRoom(room2.id, { avatar: { image } }) : actions.updateBot(bot.id, { avatar: { ...bot.avatar ?? {}, image } });
+  const savePhoto = (image) => room2 ? actions.updateRoom(room2.id, { avatar: { image } }) : actions.updateBot(bot.id, { avatar: { ...bot.avatar, image } });
   const reset = () => room2 ? actions.updateRoom(room2.id, { avatar: null }) : actions.updateBot(bot.id, { avatar: null, color: null });
   const upload = (file) => {
     if (file) void run2(avatarImage(file).then(savePhoto));
@@ -80528,10 +80528,10 @@ var ATTEMPT = /[（(]\s*attempt[.\s]+[\w-]+(?:\s+of\s+\d+)?\s*[)）]|(?:，|,)?\
 var CHECK_FIELD = /\b(?:checks\[\d+\]\.\w+|expect\.digest)(\s*[=:：]\s*(?:"[^"\n]*"|'[^'\n]*'|`[^`\n]*`))?/g;
 var HEX3 = /["'`]?(?:sha256:)?\b[0-9a-f]{32,}\b(?:…|\.\.\.)?["'`]?/gi;
 var DIGEST_WORD = /(?:(?:，|,|、)\s*)?\b(?:sha256|digest)\b(?:\s*[=:：]\s*)?/gi;
-var WORKSPACE_PATH = /\/(?:private\/)?tmp\/(?:[^\/\s`"'()（）]+\/){1,4}bot\/workspace\/|\/private\/tmp\/(?:…|\.\.\.)\//g;
+var WORKSPACE_PATH = /\/(?:private\/)?tmp\/(?:[^/\s`"'()（）]+\/){1,4}bot\/workspace\/|\/private\/tmp\/(?:…|\.\.\.)\//g;
 var TYPED_CHECK = /\btyped[ -]checks?\b/gi;
 var SESSION_ID = /\bsession-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
-var HOME_PATH = /\/(?:private\/)?tmp\/anbot-[\w-]*home\/(?:bot\/)?(?:sessions\/--[^\/\s]*--\/|workspace\/)?/g;
+var HOME_PATH = /\/(?:private\/)?tmp\/anbot-[\w-]*home\/(?:bot\/)?(?:sessions\/--[^/\s]*--\/|workspace\/)?/g;
 var plainBrief = (text3) => String(text3 ?? "").replace(/[ \t]*#W\d+\b/g, "").replace(TAG_LINE, "").replace(BOOKKEEPING_LINE, "").replace(ATTEMPT, "").replace(CHECK_FIELD, "").replace(HEX3, "").replace(DIGEST_WORD, "").replace(WORKSPACE_PATH, "").replace(SESSION_ID, "").replace(HOME_PATH, "").replace(TYPED_CHECK, "检查项").replace(/[（(]\s*[)）]/g, "").replace(/（\s*(?:或去掉该检查、?)?改用\s*对绝对路径）/g, "（或去掉该检查）").replace(/（路径与\s*见上）/g, "").replace(/，\s*用\s+(?=（)/g, "，").replace(/[、，,]\s*(?=[；;。\n]|$)/gm, "").replace(/[ \t]+([，。；、）)])/g, "$1").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 var oneLine = (text3, max = 60) => {
   const line = plainBrief(text3).split("\n").find((part) => part.trim() !== "") ?? "";
@@ -89503,7 +89503,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     persist(botId);
   }
   async function closeAll(botId) {
-    for (const tabId of [...tabs.getSnapshot()[botId]?.ids ?? []]) await closeTab(botId, tabId);
+    for (const tabId of tabs.getSnapshot()[botId]?.ids ?? []) await closeTab(botId, tabId);
   }
   function activate(botId, tabId) {
     ensureTabs(botId);
@@ -90129,7 +90129,7 @@ function lineDiff(before, after) {
   if (midA.length * midB.length > DIFF_CELLS) {
     rows2.push(...midA.map((line) => ({ kind: "removed", line })), ...midB.map((_, j) => added(j)));
   } else {
-    const keep = Array.from({ length: midA.length + 1 }, () => new Array(midB.length + 1).fill(0));
+    const keep = Array.from({ length: midA.length + 1 }, () => Array.from({ length: midB.length + 1 }, () => 0));
     for (let i2 = midA.length - 1; i2 >= 0; i2--) {
       for (let j2 = midB.length - 1; j2 >= 0; j2--) {
         keep[i2][j2] = midA[i2] === midB[j2] ? keep[i2 + 1][j2 + 1] + 1 : Math.max(keep[i2 + 1][j2], keep[i2][j2 + 1]);
@@ -92408,7 +92408,7 @@ function watchBotCompletions({ roster, sessions, statuses, unread }) {
 
 // src/client/index.js
 var inject = ["sessions", "uiWorkspace", "uiConversation", "slots", "theme", "layout"];
-var WINDOWS = globalThis.navigator?.userAgentData?.platform === "Windows" || /^Win/u.test(globalThis.navigator?.platform ?? "");
+var WINDOWS = globalThis.navigator?.userAgentData?.platform === "Windows" || (globalThis.navigator?.platform ?? "").startsWith("Win");
 function apply(ctx) {
   ctx.effect(() => installLocale(ctx.get("locale")), "anbot: interface copy");
   migrateStorage();

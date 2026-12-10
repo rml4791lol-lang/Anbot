@@ -18,6 +18,7 @@ function createHarness() {
   }
   const removeListener = (type, fn) => listeners.get(type)?.delete(fn)
   const dispatch = (type, event) => {
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a handler may add or remove a listener while the event is dispatched.
     for (const fn of [...(listeners.get(type) ?? [])]) fn(event)
   }
   const timers = new Map()
@@ -137,6 +138,7 @@ function createHarness() {
   function render(element) {
     const seen = new Set()
     const tree = mount(element, 'root', seen)
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a cleanup may mount another instance; the snapshot keeps the pass to the instances it began with.
     for (const [key, inst] of [...instances.entries()]) {
       if (seen.has(key)) continue
       for (const slot of inst.hooks) {

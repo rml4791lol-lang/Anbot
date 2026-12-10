@@ -63,6 +63,7 @@ function fakeLlm() {
   const routes = new Map()
   return {
     calls: 0,
+    // oxlint-disable-next-line eslint/require-yield -- the fake must fail if the model is called; a generator that throws before its first yield is the point.
     async *stream() {
       this.calls += 1
       throw new Error('a switch of run mode makes no model call')

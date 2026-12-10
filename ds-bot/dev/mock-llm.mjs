@@ -338,7 +338,7 @@ function decide(body) {
       // The draft card (#98) shows the outcome itself; the words say it once.
       case 'propose_bot': return [text(resultText.startsWith('Proposed') ? '草案在卡片上了：你看哪里要改，同意了我再建。' : `没提成草案：${resultText.slice(0, 200)}`)]
       case 'revise_bot_proposal': return [text(/^(?:Revised)/u.test(resultText) ? '草案改好了，卡上记着改了什么。'
-        : /^Nothing changed/u.test(resultText) ? '这句没改动草案，卡还是原来的样子。' : `没改成：${resultText.slice(0, 200)}`)]
+        : resultText.startsWith('Nothing changed') ? '这句没改动草案，卡还是原来的样子。' : `没改成：${resultText.slice(0, 200)}`)]
       case 'message_bot':
       case 'delegate_work': return [text((used.input.deliver_to ?? used.input.reply_to) === 'user' ? `去 ${used.input.to} 的对话框看它说吧。` : '我已经把需求转过去了，有结果我马上告诉你。')]
       case 'note_bot': return [text(`已给 ${used.input.to} 留了静默备注。`)]
@@ -517,7 +517,7 @@ function decide(body) {
     if ((ask = /把\s*(\S+?)\s*踢出群/.exec(userLine))) return [tool('update_group', { group: room, remove_members: [ask[1]] })]
     if ((ask = /群名改成\s*(\S+)/.exec(userLine))) return [tool('update_group', { group: room, name: ask[1] })]
     if (/报.{0,3}数|count off/i.test(userLine)) return [text(String((said.length ? Math.max(...said) : 0) + 1))]
-    if (/^User: 撑爆/.test(userLine)) return 'overflow'
+    if (userLine.startsWith('User: 撑爆')) return 'overflow'
     if ((ask = /^User: 报错(?:\s+(\S+))?/.exec(userLine)) && (!ask[1] || ask[1] === me)) return 'auth'
     // Context-line tests in a group Session: grow it, or check what is still in it.
     if ((ask = /长文\s*(\d+)/.exec(userLine))) return [text(filler(Number(ask[1]) * 1000, `${me}群长文`))]
@@ -623,11 +623,11 @@ function decide(body) {
   // escalate tool the engine put in the preset's tool table. The parent's `调用 workflow`
   // order carries that prompt inside its script, so only a message that is not an order
   // can be the child's own turn.
-  if (!/^调用/.test(userText) && userText.includes('ask your Bot before') && tools.has('escalate')) return [tool('escalate', { question: 'Which file is the source?', evidence: 'Two files match the name.' })]
+  if (!userText.startsWith('调用') && userText.includes('ask your Bot before') && tools.has('escalate')) return [tool('escalate', { question: 'Which file is the source?', evidence: 'Two files match the name.' })]
   // Workflows (dsh-tool-workflow), only where the Bot is offered the tool.
-  if (/^跑工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', SURVEY)]
-  if (/^跑长工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', LONG)]
-  if (/^跑评审工作流/.test(userText) && tools.has('workflow')) return [tool('workflow', REVIEW)]
+  if (userText.startsWith('跑工作流') && tools.has('workflow')) return [tool('workflow', SURVEY)]
+  if (userText.startsWith('跑长工作流') && tools.has('workflow')) return [tool('workflow', LONG)]
+  if (userText.startsWith('跑评审工作流') && tools.has('workflow')) return [tool('workflow', REVIEW)]
   // 调用 <tool> <json>: emit the named tool call verbatim — the generic way to
   // drive a tool the mock has no dedicated trigger for (e.g. the cua methods).
   if ((order = /^调用\s*(\S+)(?:\s+([\s\S]+))?$/.exec(userText))) {

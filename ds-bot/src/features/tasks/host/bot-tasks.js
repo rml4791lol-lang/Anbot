@@ -2228,6 +2228,7 @@ export function install(rt) {
       const confirmed = []
       let hadFalse = false
       let firstError
+      // oxlint-disable-next-line unicorn/no-useless-spread -- the flush awaits; the snapshot keeps the pass to the buckets it began with.
       for (const [sid, bucket] of [...pendingFlushBySession.entries()]) {
         try {
           const ok = typeof ctx.sessions?.flush === 'function' && bucket.session !== undefined

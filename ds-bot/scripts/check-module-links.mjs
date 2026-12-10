@@ -10,7 +10,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, dirname, resolve } from 'node:path'
 const SRC = resolve(import.meta.dirname, '..', 'src'), FE = join(SRC, 'features')
 const files = []
-const walk = d => { for (const n of readdirSync(d)) { const p = join(d, n); statSync(p).isDirectory() ? walk(p) : /\.(m?js)$/.test(n) && files.push(p) } }
+const walk = d => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (/\.(m?js)$/.test(n)) files.push(p) } }
 walk(SRC)
 const modOf = p => { const r = relative(SRC, p).split('/'); return r[0] === 'features' ? r[1] : 'core' }
 const isPublic = p => {

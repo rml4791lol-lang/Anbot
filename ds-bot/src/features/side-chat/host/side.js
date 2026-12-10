@@ -167,6 +167,7 @@ export function install(rt) {
       // Taking over a team the other host closed makes this one the writer:
       // re-read the loaded Bots so a leftover 'answering' is recorded now.
       if (wasWriting || !writes()) return
+      // oxlint-disable-next-line unicorn/no-useless-spread -- reading a Bot back may add a chat; the snapshot keeps the sweep to the chats it began with.
       for (const botId of [...chats.keys()]) {
         chats.delete(botId)
         await readBot(botId)
