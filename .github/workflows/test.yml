@@ -288,6 +288,9 @@ jobs:
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - run: npm test
+      # The window's own build, which the unit tests do not cover: a module the split moved left
+      # an import the profile tests never load, and only `vite build` found it.
+      - run: npm run build
 
   mobile:
     name: Mobile app typecheck
