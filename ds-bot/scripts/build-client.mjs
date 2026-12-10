@@ -15,6 +15,11 @@ import { build } from 'esbuild'
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const OUTPUT = join(PLUGIN, 'client.js')
 const PLATFORM_MODULES = ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives']
+// DSH indexes the client entry by package name and asks the module system for that id, so the
+// bundle registers under the name in package.json. Any other id registers a module the boot graph
+// never loads, and the whole client stays inactive.
+const { name: CLIENT_ID } = JSON.parse(readFileSync(join(PLUGIN, 'package.json'), 'utf8'))
+if (typeof CLIENT_ID !== 'string' || CLIENT_ID === '') throw new Error('build-client: package.json has no name to register the client under')
 
 export async function bundleClient() {
   const result = await build({
@@ -40,7 +45,7 @@ export async function bundleClient() {
   return [
     '// Generated from src/client by `npm run build` (scripts/build-client.mjs). Do not edit by hand.',
     'window.__ModuleLoader__.load({',
-    '  id: \'anbot\',',
+    `  id: ${JSON.stringify(CLIENT_ID)},`,
     '  factory: (require) => {',
     'const module = { exports: {} }',
     result.outputFiles[0].text.trimEnd(),
