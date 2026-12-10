@@ -44,6 +44,9 @@ if (startPage !== undefined) {
       ipcRenderer.removeAllListeners('ds-bot:handoff-go')
       ipcRenderer.on('ds-bot:handoff-go', (_event, value) => { run({ first: value?.first === true }) })
     },
+    // The window's own way out: the tray's Quit, and a restart after that same clean quit.
+    quit: () => ipcRenderer.invoke('ds-bot:app-quit'),
+    restart: () => ipcRenderer.invoke('ds-bot:app-restart'),
     // Anbot's settings show and move the app's data location through this.
     dataLocation: () => ipcRenderer.invoke('ds-bot:data-location'),
     moveData: (workspace) => ipcRenderer.invoke('ds-bot:move-data', typeof workspace === 'string' ? workspace : undefined),

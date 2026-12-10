@@ -2241,6 +2241,11 @@ var JA = {
   "Source code": "ソースコード",
   "Release notes": "リリースノート",
   "Open": "開く",
+  // The app's own way out (about.js)
+  "Quit Anbot": "Anbot を終了",
+  "Quit": "終了",
+  "Restart Anbot": "Anbot を再起動",
+  "Restart": "再起動",
   "Feedback": "フィードバック",
   "Report a problem": "問題を報告",
   "What happened?": "何が起きましたか？",
@@ -6667,6 +6672,11 @@ var KO = {
   "Source code": "소스 코드",
   "Release notes": "릴리스 노트",
   Open: "열기",
+  // The app's own way out (about.js)
+  "Quit Anbot": "Anbot 종료",
+  Quit: "종료",
+  "Restart Anbot": "Anbot 재시작",
+  Restart: "재시작",
   // Feedback and errors
   Feedback: "피드백",
   "Report a problem": "문제 신고",
@@ -11099,6 +11109,11 @@ var ES = {
   "Source code": "Código fuente",
   "Release notes": "Notas de la versión",
   Open: "Abrir",
+  // The app's own way out (about.js)
+  "Quit Anbot": "Salir de Anbot",
+  Quit: "Salir",
+  "Restart Anbot": "Reiniciar Anbot",
+  Restart: "Reiniciar",
   // Feedback and errors
   Feedback: "Comentarios",
   "Report a problem": "Informar de un problema",
@@ -15494,6 +15509,11 @@ var FR = {
   "Source code": "Code source",
   "Release notes": "Notes de version",
   "Open": "Ouvrir",
+  // The app's own way out (about.js)
+  "Quit Anbot": "Quitter Anbot",
+  "Quit": "Quitter",
+  "Restart Anbot": "Redémarrer Anbot",
+  "Restart": "Redémarrer",
   "Feedback": "Retours",
   "Report a problem": "Signaler un problème",
   "What happened?": "Que s’est-il passé ?",
@@ -19920,6 +19940,11 @@ var DE = {
   "Source code": "Quellcode",
   "Release notes": "Versionshinweise",
   Open: "Öffnen",
+  // The app's own way out (about.js)
+  "Quit Anbot": "Anbot beenden",
+  Quit: "Beenden",
+  "Restart Anbot": "Anbot neu starten",
+  Restart: "Neu starten",
   // Feedback and errors
   Feedback: "Feedback",
   "Report a problem": "Problem melden",
@@ -24465,6 +24490,11 @@ var ZH = {
   "Source code": "源代码",
   "Release notes": "发布说明",
   Open: "打开",
+  // The app's own way out (about.js)
+  "Quit Anbot": "退出 Anbot",
+  Quit: "退出",
+  "Restart Anbot": "重启 Anbot",
+  Restart: "重启",
   // Feedback and errors
   Feedback: "反馈",
   "Report a problem": "报告问题",
@@ -62993,6 +63023,8 @@ function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row6
     { type: "button", className: "bt-fb-primary", disabled: dshPhase === "installing", onClick: () => run2(actions.installDshUpdate()) },
     dshPhase === "installing" ? t("Updating…") : dshPhase === "failed" ? t("Try again") : t("Update")
   ) : null;
+  const canQuit = typeof actions.quitApp === "function";
+  const canRestart = typeof actions.restartApp === "function";
   const repo = update.repoUrl;
   return [
     (0, import_react74.createElement)(
@@ -63039,7 +63071,13 @@ function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row6
       repo ? (0, import_react74.createElement)(Row6, { label: t("Source code"), hint: repo.replace(/^https:\/\//, "") }, (0, import_react74.createElement)("a", linkProps(repo), (0, import_react74.createElement)(GitHubMark), t("Open"))) : null,
       update.notesUrl ? (0, import_react74.createElement)(Row6, { label: t("Release notes") }, (0, import_react74.createElement)("a", linkProps(update.notesUrl), t("Open"))) : null,
       (0, import_react74.createElement)(Row6, { label: t("Report a problem") }, (0, import_react74.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("feedback") }, t("Open")))
-    )
+    ),
+    canQuit || canRestart ? (0, import_react74.createElement)(
+      Section2,
+      { key: "app", title: t("App") },
+      canQuit ? (0, import_react74.createElement)(Row6, { label: t("Quit Anbot") }, (0, import_react74.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => run2(actions.quitApp()) }, t("Quit"))) : null,
+      canRestart ? (0, import_react74.createElement)(Row6, { label: t("Restart Anbot") }, (0, import_react74.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => run2(actions.restartApp()) }, t("Restart"))) : null
+    ) : null
   ];
 }
 var ABOUT_CSS = `
@@ -87174,6 +87212,24 @@ function createSwitchWindow(settle) {
   };
 }
 
+// src/client/app-lifecycle.js
+function appLifecycleActions(bridge2) {
+  const actions = {};
+  if (typeof bridge2?.quit === "function") {
+    actions.quitApp = async () => {
+      await Promise.resolve(bridge2.quit()).catch(() => {
+      });
+    };
+  }
+  if (typeof bridge2?.restart === "function") {
+    actions.restartApp = async () => {
+      await Promise.resolve(bridge2.restart()).catch(() => {
+      });
+    };
+  }
+  return actions;
+}
+
 // src/client/user-text-rule.js
 var BOT_MENTION_ID = "bot-mention";
 var ORDER = 5;
@@ -89321,6 +89377,7 @@ function apply(ctx) {
   actions.setOwnAppAutoUpdate = async (enabled) => {
     await ownAppUpdates?.setAutoUpdate?.(enabled === true);
   };
+  Object.assign(actions, appLifecycleActions(globalThis.dsBotApp));
   const browserPages = browsers?.pages ?? createSource({});
   const browserTabs = browsers?.tabs ?? createSource({});
   const browserHolds = browsers?.holds ?? createSource({});

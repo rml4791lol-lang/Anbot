@@ -2264,6 +2264,11 @@ const ZH = {
   'Source code': '源代码',
   'Release notes': '发布说明',
   Open: '打开',
+  // The app's own way out (about.js)
+  'Quit Anbot': '退出 Anbot',
+  Quit: '退出',
+  'Restart Anbot': '重启 Anbot',
+  Restart: '重启',
   // Feedback and errors
   Feedback: '反馈',
   'Report a problem': '报告问题',

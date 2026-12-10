@@ -2137,6 +2137,11 @@ export const KO = {
   'Source code': '소스 코드',
   'Release notes': '릴리스 노트',
   Open: '열기',
+  // The app's own way out (about.js)
+  'Quit Anbot': 'Anbot 종료',
+  Quit: '종료',
+  'Restart Anbot': 'Anbot 재시작',
+  Restart: '재시작',
   // Feedback and errors
   Feedback: '피드백',
   'Report a problem': '문제 신고',

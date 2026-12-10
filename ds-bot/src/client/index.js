@@ -81,6 +81,7 @@ import { installCommandActions } from './command-actions.js'
 import { RIGHTBAR_ATTRIBUTES, columnOpened, createSwitchWindow, drawerOpened, rightColumnOpen } from './right-panel.js'
 import { ErrorToast, FEEDBACK_CSS } from './feedback.js'
 import { ABOUT_CSS } from './about.js'
+import { appLifecycleActions } from './app-lifecycle.js'
 import { MEMBER_CSS, MemberDock } from './member-status.js'
 import { TASK_CSS } from './task-board.js'
 import { IM_CSS } from './im-page.js'
@@ -1170,6 +1171,8 @@ export function apply(ctx) {
   actions.openOwnApp = async () => { await ownAppUpdates?.open?.() }
   actions.downloadOwnApp = async () => { await ownAppUpdates?.download?.() }
   actions.setOwnAppAutoUpdate = async (enabled) => { await ownAppUpdates?.setAutoUpdate?.(enabled === true) }
+  // The desktop app's own way out: the window can end the app and start it again.
+  Object.assign(actions, appLifecycleActions(globalThis.dsBotApp))
   const browserPages = browsers?.pages ?? createSource({})
   const browserTabs = browsers?.tabs ?? createSource({})
   const browserHolds = browsers?.holds ?? createSource({})

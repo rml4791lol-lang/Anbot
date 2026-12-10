@@ -2137,6 +2137,11 @@ export const ES = {
   'Source code': 'Código fuente',
   'Release notes': 'Notas de la versión',
   Open: 'Abrir',
+  // The app's own way out (about.js)
+  'Quit Anbot': 'Salir de Anbot',
+  Quit: 'Salir',
+  'Restart Anbot': 'Reiniciar Anbot',
+  Restart: 'Reiniciar',
   // Feedback and errors
   Feedback: 'Comentarios',
   'Report a problem': 'Informar de un problema',

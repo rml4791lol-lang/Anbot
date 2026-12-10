@@ -2139,6 +2139,11 @@ export const DE = {
   'Source code': 'Quellcode',
   'Release notes': 'Versionshinweise',
   Open: 'Öffnen',
+  // The app's own way out (about.js)
+  'Quit Anbot': 'Anbot beenden',
+  Quit: 'Beenden',
+  'Restart Anbot': 'Anbot neu starten',
+  Restart: 'Neu starten',
   // Feedback and errors
   Feedback: 'Feedback',
   'Report a problem': 'Problem melden',

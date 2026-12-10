@@ -2114,6 +2114,11 @@ export const JA = {
   "Source code": "ソースコード",
   "Release notes": "リリースノート",
   "Open": "開く",
+  // The app's own way out (about.js)
+  "Quit Anbot": "Anbot を終了",
+  "Quit": "終了",
+  "Restart Anbot": "Anbot を再起動",
+  "Restart": "再起動",
   "Feedback": "フィードバック",
   "Report a problem": "問題を報告",
   "What happened?": "何が起きましたか？",
