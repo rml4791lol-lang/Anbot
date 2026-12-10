@@ -86,7 +86,7 @@ $root = [IO.Path]::GetFullPath((git rev-parse --show-toplevel))
 Set-Location $root
 
 Write-Host "setup: anbot build tools"
-try { Invoke-Npm -Directory (Join-Path $root 'anbot') -Arguments @('ci', '--no-fund', '--no-audit') }
+try { Invoke-Npm -Directory (Join-Path $root 'ds-bot') -Arguments @('ci', '--no-fund', '--no-audit') }
 catch { Fail "anbot npm ci failed. Check the npm/registry output above; a proxy or mirror issue usually shows here." }
 
 Write-Host "setup: phone link packages"
@@ -94,14 +94,14 @@ try { Invoke-Npm -Directory (Join-Path $root 'link') -Arguments @('ci', '--no-fu
 catch { Fail "link npm ci failed. Check the npm/registry output above." }
 
 Write-Host "setup: regenerate client.js and link.js"
-try { Invoke-Npm -Directory (Join-Path $root 'anbot') -Arguments @('run', 'build') }
+try { Invoke-Npm -Directory (Join-Path $root 'ds-bot') -Arguments @('run', 'build') }
 catch { Fail "anbot build failed (esbuild). Re-run after fixing the reported src/client or src/link error." }
 
 if ($WithoutHarness) {
     Write-Host "setup: skipping DSH test harness (-WithoutHarness)"
 } else {
     Write-Host "setup: DSH test harness packages"
-    try { Invoke-Npm -Directory (Join-Path $root 'anbot') -Arguments @('run', 'harness') }
+    try { Invoke-Npm -Directory (Join-Path $root 'ds-bot') -Arguments @('run', 'harness') }
     catch { Fail "harness install failed: the DSH packages for the unit tests could not be fetched. Check network/registry access, or re-run with -WithoutHarness to skip test-only packages." }
 }
 
@@ -114,7 +114,7 @@ if ($PluginOnly) {
 }
 
 Write-Host "setup: verifying client.js matches src/client"
-Push-Location (Join-Path $root 'anbot')
+Push-Location (Join-Path $root 'ds-bot')
 try {
     node scripts/build-client.mjs --check
     if ($LASTEXITCODE -ne 0) { throw "build-client --check exited $LASTEXITCODE." }
