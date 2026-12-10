@@ -59,7 +59,7 @@ describe('writeAppPatch', () => {
   after(() => { rmSync(home, { recursive: true, force: true }) })
 
   test('writes one row that turns off the automatic credential step, next to the profiles', () => {
-    const dir = join(home, 'profiles', 'anbot')
+    const dir = join(home, 'profiles', 'ds-bot')
     mkdirSync(dir, { recursive: true })
     const [file, ...more] = writeAppPatch({ dir, patchPath: join(dir, 'cordis.patch.yml') })
     assert.deepEqual(more, [])
@@ -71,7 +71,7 @@ describe('writeAppPatch', () => {
   })
 
   test('writes the file again on every launch and never carries a Settings page row', () => {
-    const dir = join(home, 'profiles', 'anbot')
+    const dir = join(home, 'profiles', 'ds-bot')
     const file = join(home, 'profiles', APP_PATCH_NAME)
     writeFileSync(file, '- id: ui-settings-general\n  config:\n    welcomeNoticeVersion: x\n')
     writeAppPatch({ dir })

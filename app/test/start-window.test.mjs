@@ -70,7 +70,7 @@ test('only a missing file of the app\'s own says that the install is incomplete'
   assert.equal(failureReason(missing(exe, `spawn ${exe} ENOENT`), where), 'files')
   assert.equal(failureReason(missing(exe, `spawn ${exe} ENOENT`)), 'other')
   // A saved data folder on a drive that is gone: its own reason, with what to do about it.
-  const data = join(tmpdir(), 'gone', 'Anbot', 'data', 'profiles', 'anbot')
+  const data = join(tmpdir(), 'gone', 'Anbot', 'data', 'profiles', 'ds-bot')
   assert.equal(failureReason(missing(data, `ENOENT: no such file or directory, mkdir '${data}'`), where), 'missing')
   // A Host that stopped: its error output names the missing file.
   const bundle = join(program, 'resources', 'app.asar.unpacked', 'node_modules', 'x', 'index.js')

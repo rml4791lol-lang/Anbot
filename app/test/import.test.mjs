@@ -492,7 +492,7 @@ function newHome(root) {
   const to = join(root, 'ds-bot')
   write(join(to, 'bot', 'state.json'), JSON.stringify({ version: 1, mainBotIds: [], bots: {}, rooms: {} }))
   write(join(to, '.credentials.yaml'), HOST_CREDENTIALS)
-  write(join(to, 'profiles', 'anbot', 'cordis.patch.yml'), '- id: llm-pi-ai\n  config:\n    providers: {}\n- id: webserver\n  config:\n    port: 0\n- id: ui-settings-general\n  config:\n    welcomeNoticeVersion: seen\n')
+  write(join(to, 'profiles', 'ds-bot', 'cordis.patch.yml'), '- id: llm-pi-ai\n  config:\n    providers: {}\n- id: webserver\n  config:\n    port: 0\n- id: ui-settings-general\n  config:\n    welcomeNoticeVersion: seen\n')
   const workspace = join(root, 'Anbot')
   write(join(workspace, 'kept.txt'), 'new kept')
   return { to, workspace }
@@ -535,7 +535,7 @@ describe('importTeam', () => {
     assert.equal(readFileSync(join(to, 'attachments', 'ab', 'cdef'), 'utf8'), 'file')
     assert.equal(readFileSync(join(to, '.credentials.yaml'), 'utf8'), 'DEEPSEEK_API_KEY: fake\n')
     assert.equal(readFileSync(join(to, '.env'), 'utf8'), 'X=1\n')
-    const patch = parse(readFileSync(join(to, 'profiles', 'anbot', 'cordis.patch.yml'), 'utf8'))
+    const patch = parse(readFileSync(join(to, 'profiles', 'ds-bot', 'cordis.patch.yml'), 'utf8'))
     // The data location's other rows stay, such as the Settings page's own.
     assert.deepEqual(patch.map(row => row.id), ['webserver', 'ui-settings-general', 'llm-pi-ai', 'agent-default-model'])
     assert.deepEqual(patch[1].config, { welcomeNoticeVersion: 'seen' })
@@ -744,7 +744,7 @@ describe('JS expressions in profile patches', () => {
     ].join('\n'))
     const { to, workspace } = newHome(root)
     // DSH writes the data location's own patch too, and it may hold a !!js value.
-    write(join(to, 'profiles', 'anbot', 'cordis.patch.yml'), [
+    write(join(to, 'profiles', 'ds-bot', 'cordis.patch.yml'), [
       '- id: webserver', '  config:', '    port: 0',
       '- id: ui-settings-general', '  config:', "    welcomeNoticeVersion: !!js process.env.NOTICE ?? 'seen'", '',
     ].join('\n'))
@@ -759,7 +759,7 @@ describe('JS expressions in profile patches', () => {
       process.off('warning', onWarning)
     }
     assert.deepEqual(warnings, [])
-    const text = readFileSync(join(to, 'profiles', 'anbot', 'cordis.patch.yml'), 'utf8')
+    const text = readFileSync(join(to, 'profiles', 'ds-bot', 'cordis.patch.yml'), 'utf8')
     assert.match(text, /!!js/u)
     const rows = Object.fromEntries(load(text, { schema: entryListSchema }).map(row => [row.id, row]))
     assert.deepEqual(rows['agent-default-model'].config.model, { __jsExpr: "process.env.X ?? 'deepseek-official/deepseek-flash'" })

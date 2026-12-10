@@ -53,7 +53,7 @@ The Host reads model settings and API keys the way DSH does: environment variabl
 
 ## The profile
 
-The Host's profile `anbot` is in `profiles/anbot` in the data location. It stacks five bundles, and after them the bundles that the user installs:
+The Host's profile `anbot` is in `profiles/ds-bot` in the data location. It stacks five bundles, and after them the bundles that the user installs:
 
 | Bundle | What it adds |
 |---|---|

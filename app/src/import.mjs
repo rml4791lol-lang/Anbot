@@ -366,11 +366,11 @@ async function copyKey(from, to, name) {
 }
 
 async function writeModelRows(to, rows) {
-  const file = join(to, 'profiles', 'anbot', 'cordis.patch.yml')
+  const file = join(to, 'profiles', 'ds-bot', 'cordis.patch.yml')
   const current = existsSync(file) ? load(await readFile(file, 'utf8'), { schema: entryListSchema }) : undefined
   const ids = new Set(rows.map(row => row.id))
   const kept = Array.isArray(current) ? current.filter(row => !ids.has(row?.id)) : []
-  await mkdir(join(to, 'profiles', 'anbot'), { recursive: true })
+  await mkdir(join(to, 'profiles', 'ds-bot'), { recursive: true })
   await writeFile(file, dump([...kept, ...rows], { schema: entryListSchema }))
 }
 

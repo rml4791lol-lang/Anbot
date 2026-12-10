@@ -125,7 +125,9 @@
   },
   "bin": {
     "anbot": "./bin/ds-bot-cli.mjs",
-    "anbot-mcp": "./bin/ds-bot-mcp.mjs"
+    "anbot-mcp": "./bin/ds-bot-mcp.mjs",
+    "ds-bot": "./bin/ds-bot-cli.mjs",
+    "ds-bot-mcp": "./bin/ds-bot-mcp.mjs"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-fs-patch": {

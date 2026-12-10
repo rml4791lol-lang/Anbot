@@ -46,7 +46,7 @@ const withEngine = (rows) => rows.map(row => (row?.group === true && row.id === 
 
 function profile({ layers = realLayers, patches = [] } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'anbot-goal-patch-'))
-  const dir = join(home, 'profiles', 'anbot')
+  const dir = join(home, 'profiles', 'ds-bot')
   mkdirSync(dir, { recursive: true })
   return { name: 'anbot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [], layers, patches, home }
 }

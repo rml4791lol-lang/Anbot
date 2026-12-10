@@ -20,7 +20,7 @@ function makePayload() {
 }
 // A stand-in profile under a throwaway DSH_HOME.
 function profile() {
-  const dir = join(home, 'profiles', 'anbot')
+  const dir = join(home, 'profiles', 'ds-bot')
   mkdirSync(dir, { recursive: true })
   return { name: 'anbot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [], layers: [], patches: [] }
 }
