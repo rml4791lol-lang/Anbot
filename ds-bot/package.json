@@ -39,6 +39,7 @@
     "index.js",
     "workflow-engine.js",
     "src/host/",
+    "src/features/",
     "src/workflow-engine/",
     "src/client/agent-logos.js",
     "src/client/agent-routes.js",
