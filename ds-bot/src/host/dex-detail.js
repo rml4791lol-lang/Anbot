@@ -66,13 +66,66 @@ const isCode = (raw) => {
   const first = firstLineOf(raw)
   return FENCE.test(first) || INDENTED.test(first)
 }
+// A quote is what the Bot said, not how it marked it up: the Markdown comes off
+// and the words stay. A fenced block is code, not a saying, and goes as a whole.
+const FENCE_OPEN = /^[ \t]{0,3}(`{3,}|~{3,})/
+const stripFences = (text) => {
+  const lines = []
+  let fence = null
+  for (const line of text.split(/\r?\n/)) {
+    const marker = FENCE_OPEN.exec(line)
+    if (fence === null) {
+      if (marker !== null) { fence = marker[1][0]; lines.push(''); continue }
+      lines.push(line)
+      continue
+    }
+    if (marker !== null && marker[1][0] === fence) fence = null
+  }
+  return lines.join('\n')
+}
+// A line's own markers: a heading, a quoted line or a list item.
+const stripLineMarkers = (line) => {
+  let out = line
+  for (let guard = 0; guard < 8; guard += 1) {
+    const next = out
+      .replace(/^[ \t]{0,3}#{1,6}[ \t]+/, '')
+      .replace(/^[ \t]{0,3}>[ \t]?/, '')
+      .replace(/^[ \t]*([-*+]|\d{1,9}[.)])[ \t]+/, '')
+    if (next === out) break
+    out = next
+  }
+  return out
+}
+const stripInline = (text) => text
+  // An image is its alt text; a link is its text.
+  .replace(/!\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')
+  .replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')
+  // A reference link, and the marker it leaves behind.
+  .replace(/\[([^\]\n]*)\]\[[^\]\n]*\]/g, '$1')
+  .replace(/\[([^\]\n]+)\]/g, '$1')
+  // Inline code keeps its text.
+  .replace(/`+([^`\n]*)`+/g, '$1')
+  // Bold and italic.
+  .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+  .replace(/__([^_\n]+)__/g, '$1')
+  .replace(/\*([^*\n]+)\*/g, '$1')
+  .replace(/(^|[\s(（「【])_([^_\n]+)_(?=$|[\s).,!?:;。，、）」】])/g, '$1$2')
+  .replace(/~~([^~\n]+)~~/g, '$1')
+  // An autolink is its address; an HTML tag is nothing.
+  .replace(/<((?:https?|mailto):[^>\s]+)>/g, '$1')
+  .replace(/<\/?[A-Za-z][^>]*>/g, '')
+  // A table's columns are separated, not decorated.
+  .replace(/\|/g, ' ')
+  // An escaped mark is the mark itself.
+  .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, '$1')
+const plainOf = (raw) => stripInline(stripFences(raw).split('\n').map(stripLineMarkers).join('\n'))
 export function quoteOf(tail) {
   if (tail === null || typeof tail !== 'object') return null
   const answer = tail.answer !== null && typeof tail.answer === 'object' ? tail.answer : (tail.kind === 'bot' ? tail : null)
   if (answer === null) return null
   const raw = typeof answer.text === 'string' ? answer.text : String(answer.preview ?? '')
   if (isCode(raw)) return null
-  const text = raw.replace(/\s+/g, ' ').trim()
+  const text = plainOf(raw).replace(/\s+/g, ' ').trim()
   if (text === '') return null
   // The two punctuation sets compete at the same position: an earlier English end
   // wins over a later Chinese stop. A Chinese stop needs no space after it; an
