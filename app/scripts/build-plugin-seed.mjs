@@ -15,6 +15,37 @@ import { verifyInstall } from '../src/plugin-source.mjs'
 const here = dirname(fileURLToPath(import.meta.url))
 export const SEED_DIR = join(here, '..', 'build', 'plugin-seed')
 
+/**
+ * The @deepseek-ai packages the team has to carry, at the versions the installation carries.
+ *
+ * DSH supplies a bundle outside the asar only the @deepseek-ai packages its manifest lists as
+ * peers (dsh-app-boot/src/profile-resolution/resolver.ts, readPeerNames: the name has to appear
+ * in the importing package's peerDependencies). A package the team lists as a dependency is
+ * therefore not supplied, and has to travel with the team. --legacy-peer-deps leaves that
+ * dependency's own peer closure out as well, so all five are named here.
+ *
+ * Every version is the one the app installs, which is the DSH the team runs on. Re-check them
+ * after a DSH upgrade; a differing one ships a second copy of the plugin system:
+ *
+ *   cd app && node -e "for (const n of ['cordis-plugin-include','cordis-plugin-loader',
+ *     'cordis','cosmokit','schemastery']) console.log(n,
+ *     require('./node_modules/@deepseek-ai/' + n + '/package.json').version)"
+ */
+export const TEAM_DEEPSEEK_DEPS = {
+  // The one @deepseek-ai dependency of the team: ds-bot/package.json pins this version, and that
+  // pin is the source of truth (it is what the tests compare this entry with).
+  '@deepseek-ai/cordis-plugin-include': '1.1.0',
+  // Peer of cordis-plugin-include: the version installed at app/node_modules/@deepseek-ai.
+  '@deepseek-ai/cordis-plugin-loader': '1.1.0',
+  // The plugin system itself, a peer of cordis-plugin-include and a `*` peer of the team: the
+  // version installed at app/node_modules/@deepseek-ai has to match, or two copies coexist.
+  '@deepseek-ai/cordis': '4.1.0',
+  // Dependency of cordis, at the same range cordis itself declares.
+  '@deepseek-ai/cosmokit': '^1.9.0',
+  // Dependency of cordis, at the version installed at app/node_modules/@deepseek-ai.
+  '@deepseek-ai/schemastery': '3.19.0',
+}
+
 /** npm is npm.cmd on Windows, which a shell-less spawn cannot find. */
 function npmInvocation() {
   const cli = process.env.npm_execpath
@@ -31,7 +62,7 @@ function npmInvocation() {
 export function seedDigest(manifest) {
   return createHash('sha256')
     // Bump format when the seed's layout changes: an older seed would still carry the old one.
-    .update(JSON.stringify({ format: 2, name: manifest.name, version: manifest.version, dependencies: manifest.dependencies ?? {} }))
+    .update(JSON.stringify({ format: 3, name: manifest.name, version: manifest.version, dependencies: manifest.dependencies ?? {} }))
     .digest('hex')
 }
 
@@ -88,18 +119,16 @@ export function buildPluginSeed({ appDir = join(here, '..'), seedDir = SEED_DIR,
       private: true,
       // A file: dependency installed with --install-links is copied in, not linked, so the seed
       // is one tree that can be copied to the data directory as it is.
-      dependencies: { [manifest.name]: `file:./${filename}` },
+      dependencies: { [manifest.name]: `file:./${filename}`, ...TEAM_DEEPSEEK_DEPS },
     }, undefined, 2)}\n`)
-    // --legacy-peer-deps: the team's @deepseek-ai/* peers are the installation's, which DSH gives
-    // it at run time; installing them here would drag a second copy of DSH into the seed (and
-    // their ranges conflict with each other, which npm refuses).
+    // --legacy-peer-deps: the @deepseek-ai peers of the team are the installation's, which DSH
+    // gives it at run time; installing them would drag a second copy of DSH into the seed (and
+    // their ranges conflict with each other, which npm refuses). What the team does not get from
+    // the installation is its own @deepseek-ai dependency and that dependency's closure: those
+    // are in TEAM_DEEPSEEK_DEPS and stay in the seed.
     run(npm.command, [...npm.lead, 'install', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--install-links', '--no-package-lock', '--legacy-peer-deps'], {
       cwd: project, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     })
-    // @deepseek-ai/* belongs to the installation: DSH resolves those for the plugin from the
-    // asar, so a copy here would import its own peers (which are not installed, and must not be:
-    // that is a second DSH) or shadow the installation's version.
-    rmSync(join(project, 'node_modules', '@deepseek-ai'), { recursive: true, force: true })
     const installed = verifyInstall(join(project, 'node_modules', manifest.name))
     if (installed.version !== manifest.version) throw new Error(`plugin seed: installed ${installed.version}, expected ${manifest.version}`)
     writeFileSync(join(project, '.seed.json'), `${JSON.stringify({ digest: seedDigest(manifest), version: manifest.version, package: manifest.name }, undefined, 2)}\n`)

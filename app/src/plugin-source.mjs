@@ -13,12 +13,16 @@ export const SEED_NAME = 'ds-bot-seed'
 export const POINTERS_FILE = 'pointers.json'
 const PLUGINS_DIR = 'plugins'
 
-// The packages the team imports itself. The installation supplies the @deepseek-ai peers; these
-// come with the plugin, and a copy that lost them would mount and then fail on first use.
+// The packages the team imports itself. DSH supplies the @deepseek-ai packages the team lists as
+// peers; everything else comes with the plugin, and a copy that lost it would mount and then fail
+// on first use. @deepseek-ai/cordis-plugin-include is a dependency, not a peer, so DSH does not
+// supply it: it ships in the plugin's own node_modules, and its absence is the mistake this list
+// is here to catch before the team is mounted rather than after.
 export const RUNTIME_DEPS = [
   'playwright-core', 'ws', 'undici', 'mailparser', 'nodemailer', 'imapflow',
   'jpeg-js', 'pngjs', 'semver', 'js-yaml', 'deep-view',
   '@modelcontextprotocol/client',
+  '@deepseek-ai/cordis-plugin-include',
 ]
 
 /**
@@ -110,8 +114,8 @@ export function verifyPackage(dir) {
 }
 
 /**
- * Which of the team's own dependencies cannot be found from its package directory. DSH gives it
- * the @deepseek-ai peers, so they are not asked for here.
+ * Which of {@link RUNTIME_DEPS} cannot be found from the team's package directory. The
+ * @deepseek-ai peers are not in that list: DSH supplies those.
  * @param {string} dir the package directory
  * @param {string[]} [deps] the packages to look for
  * @returns {string[]} the missing ones
