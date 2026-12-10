@@ -1991,6 +1991,7 @@ export const DE = {
   'Cloud metadata addresses do not open here.': 'Cloud-Metadatenadressen können hier nicht geöffnet werden.',
   'This address is the app’s own window and does not open here.': 'Diese Adresse ist das eigene Fenster der App und öffnet sich hier nicht.',
   'This address is not allowed here.': 'Diese Adresse ist hier nicht erlaubt.',
+  'This address was refused': 'Diese Adresse wurde abgelehnt',
 
   // Voice
   'Dictation is not available in this browser': 'Diktieren wird in diesem Browser nicht unterstützt',

@@ -1989,6 +1989,7 @@ export const KO = {
   'Cloud metadata addresses do not open here.': '클라우드 메타데이터 주소는 여기서 열 수 없습니다.',
   'This address is the app’s own window and does not open here.': '이 주소는 앱 자체 창입니다. 여기서는 열 수 없습니다.',
   'This address is not allowed here.': '이 주소는 여기에서 허용되지 않습니다.',
+  'This address was refused': '이 주소는 거부되었습니다',
 
   // Voice
   'Dictation is not available in this browser': '이 브라우저는 받아쓰기를 지원하지 않습니다',

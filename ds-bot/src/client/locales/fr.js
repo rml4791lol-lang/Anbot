@@ -1972,6 +1972,7 @@ export const FR = {
   "Open the issue": "Ouvrir le ticket",
   "Cloud metadata addresses do not open here.": "Les adresses de métadonnées cloud ne s’ouvrent pas ici.",
   "This address is the app’s own window and does not open here.": "Cette adresse est la fenêtre de l’application elle-même et ne s’ouvre pas ici.",
+  "This address was refused": "Cette adresse a été refusée",
   "This address is not allowed here.": "Cette adresse n’est pas autorisée ici.",
   "Dictation is not available in this browser": "La dictée n’est pas disponible dans ce navigateur",
   "Microphone access is blocked": "L’accès au microphone est bloqué",

@@ -2096,6 +2096,7 @@ const ZH = {
   'Cloud metadata addresses do not open here.': '这里不能打开云元数据地址。',
   'This address is the app’s own window and does not open here.': '这是应用自己的窗口地址，这里打不开。',
   'This address is not allowed here.': '这里不允许打开这个地址。',
+  'This address was refused': '这个地址被拒绝了',
 
   // Voice
   'Dictation is not available in this browser': '这个浏览器不支持听写',

@@ -613,3 +613,43 @@ test('the browser panel says what its controls do: the Bot’s control stops, an
   assert.match(panelClose.props.title, /browser keeps running/u)
   strip.unmount()
 })
+
+test('a refused address has its own card: it says the address was refused and offers no retry', () => {
+  const h = createHarness()
+  const { BrowserView } = h.exports
+  const render = (over) => {
+    const inst = h.mount(BrowserView, {
+      bot: { id: 'b1', name: 'Bot' },
+      tabId: 'tab-1',
+      leaving: false,
+      landed: true,
+      hold: null,
+      useBrowserPages: () => ({ url: 'about:blank', title: '', favicon: null, loading: false, canGoBack: false, canGoForward: false, error: null, excerpt: '', ...over }),
+      actions: {
+        browserTakeover: async () => {}, browserStop: async () => {}, browserShow: async () => {},
+        browserCommand: async () => {}, browserNavigate: async () => true, browserFocus: () => {},
+        browserNewTab: () => {}, browserCloseTab: () => {},
+      },
+    })
+    const tree = inst.render()
+    inst.unmount()
+    return tree
+  }
+  const titleOf = (tree) => textOf(allNodes(tree, (node) => node.props?.className === 'bt-browser-empty-title')[0])
+  const retryOf = (tree) => allNodes(tree, (node) => node.type === 'button' && node.props?.className === 'bt-browser-retry')[0]
+
+  // The app refused the address: the card says so, and asks for nothing that would be refused again.
+  const refused = render({ error: 'This address is the app\u2019s own window and does not open here.', refused: true })
+  assert.equal(titleOf(refused), 'This address was refused')
+  assert.equal(retryOf(refused), undefined)
+
+  // A page that failed to load can be tried again.
+  const failed = render({ url: 'https://example.com/', error: 'ERR_NAME_NOT_RESOLVED' })
+  assert.equal(titleOf(failed), 'This page didn\u2019t load')
+  assert.ok(retryOf(failed), 'a failed page can be tried again')
+
+  // With no page but the blank one there is nothing to ask for again.
+  const blank = render({ error: 'ERR_NAME_NOT_RESOLVED' })
+  assert.equal(titleOf(blank), 'This page didn\u2019t load')
+  assert.equal(retryOf(blank), undefined)
+})

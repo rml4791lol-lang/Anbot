@@ -1971,6 +1971,7 @@ export const JA = {
   "Cloud metadata addresses do not open here.": "クラウドメタデータのアドレスはここでは開けません。",
   "This address is the app’s own window and does not open here.": "このアドレスはアプリ自身のウィンドウです。ここでは開けません。",
   "This address is not allowed here.": "このアドレスはここでは許可されていません。",
+  "This address was refused": "このアドレスは拒否されました",
   "Dictation is not available in this browser": "このブラウザでは音声入力を利用できません",
   "Microphone access is blocked": "マイクへのアクセスがブロックされています",
   "Couldn't hear that": "聞き取れませんでした",

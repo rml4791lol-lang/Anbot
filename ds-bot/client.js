@@ -2098,6 +2098,7 @@ var JA = {
   "Cloud metadata addresses do not open here.": "クラウドメタデータのアドレスはここでは開けません。",
   "This address is the app’s own window and does not open here.": "このアドレスはアプリ自身のウィンドウです。ここでは開けません。",
   "This address is not allowed here.": "このアドレスはここでは許可されていません。",
+  "This address was refused": "このアドレスは拒否されました",
   "Dictation is not available in this browser": "このブラウザでは音声入力を利用できません",
   "Microphone access is blocked": "マイクへのアクセスがブロックされています",
   "Couldn't hear that": "聞き取れませんでした",
@@ -6526,6 +6527,7 @@ var KO = {
   "Cloud metadata addresses do not open here.": "클라우드 메타데이터 주소는 여기서 열 수 없습니다.",
   "This address is the app’s own window and does not open here.": "이 주소는 앱 자체 창입니다. 여기서는 열 수 없습니다.",
   "This address is not allowed here.": "이 주소는 여기에서 허용되지 않습니다.",
+  "This address was refused": "이 주소는 거부되었습니다",
   // Voice
   "Dictation is not available in this browser": "이 브라우저는 받아쓰기를 지원하지 않습니다",
   "Microphone access is blocked": "마이크 접근 권한이 차단되었습니다",
@@ -10963,6 +10965,7 @@ var ES = {
   "Cloud metadata addresses do not open here.": "Las direcciones de metadatos en la nube no se abren aquí.",
   "This address is the app’s own window and does not open here.": "Esta dirección es la ventana de la propia aplicación y no se abre aquí.",
   "This address is not allowed here.": "Esta dirección no está permitida aquí.",
+  "This address was refused": "Esta dirección fue rechazada",
   // Voice
   "Dictation is not available in this browser": "El dictado no está disponible en este navegador",
   "Microphone access is blocked": "El acceso al micrófono está bloqueado",
@@ -15365,6 +15368,7 @@ var FR = {
   "Open the issue": "Ouvrir le ticket",
   "Cloud metadata addresses do not open here.": "Les adresses de métadonnées cloud ne s’ouvrent pas ici.",
   "This address is the app’s own window and does not open here.": "Cette adresse est la fenêtre de l’application elle-même et ne s’ouvre pas ici.",
+  "This address was refused": "Cette adresse a été refusée",
   "This address is not allowed here.": "Cette adresse n’est pas autorisée ici.",
   "Dictation is not available in this browser": "La dictée n’est pas disponible dans ce navigateur",
   "Microphone access is blocked": "L’accès au microphone est bloqué",
@@ -19794,6 +19798,7 @@ var DE = {
   "Cloud metadata addresses do not open here.": "Cloud-Metadatenadressen können hier nicht geöffnet werden.",
   "This address is the app’s own window and does not open here.": "Diese Adresse ist das eigene Fenster der App und öffnet sich hier nicht.",
   "This address is not allowed here.": "Diese Adresse ist hier nicht erlaubt.",
+  "This address was refused": "Diese Adresse wurde abgelehnt",
   // Voice
   "Dictation is not available in this browser": "Diktieren wird in diesem Browser nicht unterstützt",
   "Microphone access is blocked": "Mikrofonzugriff ist blockiert",
@@ -24324,6 +24329,7 @@ var ZH = {
   "Cloud metadata addresses do not open here.": "这里不能打开云元数据地址。",
   "This address is the app’s own window and does not open here.": "这是应用自己的窗口地址，这里打不开。",
   "This address is not allowed here.": "这里不允许打开这个地址。",
+  "This address was refused": "这个地址被拒绝了",
   // Voice
   "Dictation is not available in this browser": "这个浏览器不支持听写",
   "Microphone access is blocked": "麦克风权限被阻止了",
@@ -81388,9 +81394,10 @@ function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPages, ho
       flow === null && page.error ? (0, import_react123.createElement)(
         "div",
         { className: "bt-browser-empty" },
-        (0, import_react123.createElement)("div", { className: "bt-browser-empty-title" }, t("This page didn’t load")),
+        (0, import_react123.createElement)("div", { className: "bt-browser-empty-title" }, page.refused ? t("This address was refused") : t("This page didn’t load")),
         (0, import_react123.createElement)("div", { className: "bt-browser-empty-text" }, t(page.error)),
-        page.url ? (0, import_react123.createElement)("button", { type: "button", className: "bt-browser-retry", onClick: () => {
+        // A refused address stays refused, and a page that is not an address cannot be asked for again.
+        !page.refused && /^https?:/i.test(page.url) ? (0, import_react123.createElement)("button", { type: "button", className: "bt-browser-retry", onClick: () => {
           void actions.browserNavigate(tabId, page.url);
         } }, t("Try again")) : null
       ) : flow === null && !page.url ? (0, import_react123.createElement)(
@@ -85263,17 +85270,18 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
     }
     if (change2.type === "refused") {
       const stayed = change2.url ?? views2.get(tabId)?.element.getURL();
-      refusedAt.set(tabId, stayed ?? "");
+      const reason = REFUSAL_REASONS[change2.refused] ?? ADDRESS_REFUSED;
+      refusedAt.set(tabId, { url: stayed ?? "", error: reason });
       publish2(tabId, {
-        error: REFUSAL_REASONS[change2.refused] ?? ADDRESS_REFUSED,
+        error: reason,
         loading: false,
         ...stayed === void 0 ? {} : { url: stayed }
       });
       persist(owner.get(tabId));
       return;
     }
-    const refusedUrl = refusedAt.get(tabId);
-    if (refusedUrl !== void 0 && (change2.loading === true || change2.url !== void 0 && change2.url !== refusedUrl)) {
+    const refusal = refusedAt.get(tabId);
+    if (refusal !== void 0 && (change2.loading === true || change2.url !== void 0 && change2.url !== refusal.url)) {
       refusedAt.delete(tabId);
       publish2(tabId, { error: null });
     }
@@ -85303,17 +85311,26 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
           void preview(tabId);
         }
       } else {
-        publish2(tabId, change2);
+        publish2(tabId, keptReason(tabId, change2));
       }
       return;
     }
     publish2(tabId, change2);
   });
   const savedTab = (botId, tabId) => saved[botId]?.tabs?.find((entry2) => entry2.id === tabId);
-  const publish2 = (tabId, patch) => pages.set((state) => {
-    const botId = owner.get(tabId);
-    return { ...state, [tabId]: { ...EMPTY6, ...savedTab(botId, tabId), ...state[tabId], ...patch } };
-  });
+  const keptReason = (tabId, patch) => {
+    const refusal = refusedAt.get(tabId);
+    return refusal !== void 0 && patch.error === null ? { ...patch, error: refusal.error } : patch;
+  };
+  const publish2 = (tabId, patch) => {
+    const refusal = refusedAt.get(tabId);
+    if (refusal !== void 0 && "error" in patch && patch.error !== refusal.error) refusedAt.delete(tabId);
+    const refused = refusedAt.has(tabId);
+    pages.set((state) => {
+      const botId = owner.get(tabId);
+      return { ...state, [tabId]: { ...EMPTY6, ...savedTab(botId, tabId), ...state[tabId], ...patch, refused } };
+    });
+  };
   const save = (botId, entry2) => {
     saved = store.update((stored) => setEntry(stored, botId, entry2), saved);
   };
@@ -85401,7 +85418,7 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
       entry2.fresh = false;
     }
     const title = element.getTitle();
-    publish2(entry2.tabId, { ...extra, url, title, loading: element.isLoading(), canGoBack: element.canGoBack(), canGoForward: element.canGoForward(), live: extra?.live ?? true });
+    publish2(entry2.tabId, keptReason(entry2.tabId, { ...extra, url, title, loading: element.isLoading(), canGoBack: element.canGoBack(), canGoForward: element.canGoForward(), live: extra?.live ?? true }));
     persist(entry2.botId);
   };
   async function create(tabId) {
@@ -85598,12 +85615,10 @@ function createBotBrowsers({ bridge: bridge2, createSource: createSource2, stora
   }
   async function navigate(tabId, input) {
     const url = browserAddress(input);
-    if (url === null || blockedAddress(url)) {
-      publish2(tabId, { error: url === null ? "Only http and https addresses open here." : BLOCKED });
-      return false;
-    }
-    if (appHostAddress(url, origin)) {
-      publish2(tabId, { error: APP_HOST_REFUSED });
+    const reason = url === null ? "Only http and https addresses open here." : blockedAddress(url) ? BLOCKED : appHostAddress(url, origin) ? APP_HOST_REFUSED : null;
+    if (reason !== null) {
+      refusedAt.set(tabId, { url: views2.get(tabId)?.element.getURL() ?? pages.getSnapshot()[tabId]?.url ?? "", error: reason });
+      publish2(tabId, { error: reason });
       return false;
     }
     const entry2 = await open(tabId);

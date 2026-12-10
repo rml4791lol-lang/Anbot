@@ -667,9 +667,10 @@ export function BrowserView({ bot, tabId, leaving, landed, actions, useBrowserPa
         : null,
       flow === null && page.error
         ? h('div', { className: 'bt-browser-empty' },
-            h('div', { className: 'bt-browser-empty-title' }, t('This page didn’t load')),
+            h('div', { className: 'bt-browser-empty-title' }, page.refused ? t('This address was refused') : t('This page didn’t load')),
             h('div', { className: 'bt-browser-empty-text' }, t(page.error)),
-            page.url ? h('button', { type: 'button', className: 'bt-browser-retry', onClick: () => { void actions.browserNavigate(tabId, page.url) } }, t('Try again')) : null)
+            // A refused address stays refused, and a page that is not an address cannot be asked for again.
+            !page.refused && /^https?:/i.test(page.url) ? h('button', { type: 'button', className: 'bt-browser-retry', onClick: () => { void actions.browserNavigate(tabId, page.url) } }, t('Try again')) : null)
         : flow === null && !page.url
           ? h('div', { className: 'bt-browser-empty' },
               h(BotMark, { bot, size: 48, state: 'idle', live: true }),
