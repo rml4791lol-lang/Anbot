@@ -191,7 +191,7 @@ for (const kind of ['acp', 'codex']) {
   test(`${kind}: a start the machine held up is retried once (#39)`, async (t) => {
     const root = tempDir(t)
     const marker = join(root, 'hang-once')
-    const engine = makeEngine(kind, [`--hang-initialize=once:${marker}`], { startTimeoutMs: 300, startRetryDelayMs: 10 })
+    const engine = makeEngine(kind, ['--hang-initialize=once', `--hang-file=${marker}`], { startTimeoutMs: 300, startRetryDelayMs: 10 })
     t.after(() => engine.close())
     const peer = await engine.ensure()
     assert.ok(peer)
@@ -201,7 +201,7 @@ for (const kind of ['acp', 'codex']) {
   test(`${kind}: a start that keeps failing reports the CLI, its path and the cause (#39)`, async (t) => {
     const root = tempDir(t)
     const marker = join(root, 'hang-always')
-    const engine = makeEngine(kind, [`--hang-initialize=always:${marker}`], { startTimeoutMs: 300, startRetryDelayMs: 10 })
+    const engine = makeEngine(kind, ['--hang-initialize=always', `--hang-file=${marker}`], { startTimeoutMs: 300, startRetryDelayMs: 10 })
     t.after(() => engine.close())
     await assert.rejects(engine.ensure(), (error) => {
       assert.equal(error.code, 'LOCAL_AGENT_EXIT')
@@ -215,7 +215,7 @@ for (const kind of ['acp', 'codex']) {
   test(`${kind}: a probe is not retried (#39)`, async (t) => {
     const root = tempDir(t)
     const marker = join(root, 'hang-probe')
-    const engine = makeEngine(kind, [`--hang-initialize=always:${marker}`], { startTimeoutMs: 300, startRetryDelayMs: 10 })
+    const engine = makeEngine(kind, ['--hang-initialize=always', `--hang-file=${marker}`], { startTimeoutMs: 300, startRetryDelayMs: 10 })
     t.after(() => engine.close())
     await assert.rejects(engine.ensure({ probe: true }))
     assert.equal(readFileSync(marker, 'utf8'), 'x')
