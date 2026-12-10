@@ -61,7 +61,7 @@ test('manual references form a complete index and all claimed tools are register
 })
 
 test('manual maps packaged resources to plain files and leaves other paths alone', () => {
-  const suffix = ['node_modules', 'anbot', 'src', 'host', 'skills', 'anbot-manual'].join(sep)
+  const suffix = ['node_modules', 'ds-bot', 'src', 'host', 'skills', 'anbot-manual'].join(sep)
   assert.equal(manualDirectory(join('opt', 'app.asar', suffix)), join('opt', 'app.asar.unpacked', suffix))
   assert.equal(manualDirectory(join('opt', suffix)), join('opt', suffix))
 })

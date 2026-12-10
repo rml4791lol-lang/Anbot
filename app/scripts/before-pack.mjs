@@ -65,7 +65,7 @@ function npmInvocation() {
  */
 export async function syncAnbotPackage({ appDir = process.cwd(), run = execFileSync, extract = extractTar } = {}) {
   const source = join(appDir, '..', 'ds-bot')
-  const destination = join(appDir, 'node_modules', 'anbot')
+  const destination = join(appDir, 'node_modules', 'ds-bot')
   const staging = mkdtempSync(join(tmpdir(), 'anbot-package-'))
   const npm = npmInvocation()
   try {

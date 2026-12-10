@@ -25,11 +25,11 @@ if [ -f "$PROFILE/package.json.release" ]; then
   else
     rm -f "$PROFILE/pnpm-lock.yaml"
   fi
-  rm -rf "$PROFILE/node_modules/anbot"
-  if [ -d "$PROFILE/anbot.release" ]; then
-    mv "$PROFILE/anbot.release" "$PROFILE/node_modules/anbot"
+  rm -rf "$PROFILE/node_modules/ds-bot"
+  if [ -d "$PROFILE/ds-bot.release" ]; then
+    mv "$PROFILE/ds-bot.release" "$PROFILE/node_modules/ds-bot"
   else
-    cp -a /opt/dsh-template/profiles/web/node_modules/anbot "$PROFILE/node_modules/anbot"
+    cp -a /opt/dsh-template/profiles/web/node_modules/ds-bot "$PROFILE/node_modules/ds-bot"
   fi
   rm -f "$PROFILE/package.json.release" "$PROFILE/pnpm-lock.yaml.release"
 fi

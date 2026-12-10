@@ -68,7 +68,7 @@ test('the install source decides where a newer version is looked for', () => {
     { kind: 'git', owner: 'Fei2411', repo: 'DS-Bot', ref: 'v0.1.0', rest: ['path:/anbot'] })
   assert.deepEqual(sourceOf('git+https://github.com/Fei2411/DS-Bot.git#main'),
     { kind: 'git', owner: 'Fei2411', repo: 'DS-Bot', rest: [] })
-  assert.deepEqual(sourceOf('https://example.com/anbot-0.1.0.tgz'), { kind: 'tarball' })
+  assert.deepEqual(sourceOf('https://example.com/ds-bot-0.1.0.tgz'), { kind: 'tarball' })
   assert.deepEqual(sourceOf(undefined), { kind: 'unknown' })
 })
 
