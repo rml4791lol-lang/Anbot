@@ -1555,6 +1555,24 @@ export function install(rt) {
         // context check then moves the part on instead of sending the same size again.
         const cutOff = watched && failure === undefined && reason?.kind === 'max-tokens'
         const route = session.requestHeader?.()?.config
+        // One line in the turn ledger, from the turn this host already watched: how long it
+        // took, whether it failed, the route, what it cost and the context it ended with.
+        // Categories and counts only — no text, no prompt, no path (insights/recorder.js).
+        if (watched) {
+          rt.noteTurnRecord?.({
+            at: Number.isFinite(event.time) ? event.time : Date.now(),
+            since,
+            sessionId: id,
+            botId: rt.selfOf(id),
+            outcome: failure === undefined ? (reason?.kind === 'aborted' ? 'cancelled' : 'ok') : 'failed',
+            code: failure?.code ?? (reason?.reason?.reason === 'anbot/stuck-turn' ? 'STUCK_TURN' : undefined),
+            model: route?.provider && route?.model ? `${route.provider}/${route.model}` : undefined,
+            tokensIn: Number(usage?.inputTokens ?? 0) + Number(usage?.cacheReadTokens ?? 0) + Number(usage?.cacheWriteTokens ?? 0),
+            tokensOut: Number(usage?.outputTokens),
+            contextTokens: rt.sessionTokens?.(session),
+            tools: toolCount,
+          })
+        }
         const outputTokens = Number(usage?.outputTokens)
         const usedBudget = Number.isFinite(outputTokens) && Number(route?.maxTokens) > 0 && outputTokens >= Number(route.maxTokens)
         const wroteNothing = cutOff && !wroteText && !usedBudget

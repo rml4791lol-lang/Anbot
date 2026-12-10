@@ -282,7 +282,10 @@ export function install(rt) {
       if (botId === undefined || rt.botOf(botId) === undefined) return 'Only Bots on the team have a browser.'
       const result = await channel.read(botId)
       if (result.absent) return NO_BROWSER
-      if (result.error) return `Your browser page could not be read: ${result.error}`
+      if (result.error) {
+        rt.noteFailure?.({ source: 'browser', code: 'BROWSER_READ_FAILED', text: 'the browser page could not be read', bot: rt.botOf(botId)?.name })
+        return `Your browser page could not be read: ${result.error}`
+      }
       if (!/^https?:/i.test(String(result.page?.url ?? ''))) return NO_PAGE
       return pageText(result.page, { from: Number.isInteger(args.from) ? args.from : 0 })
     },

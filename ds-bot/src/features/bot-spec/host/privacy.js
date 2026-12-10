@@ -543,5 +543,8 @@ export function install(rt) {
   // What the settings list shows. Session ids stay on the host.
   const archivesView = () => (state.privateArchives ?? []).map(({ id, name, workDir }) => ({ id, name, ...(workDir === undefined ? {} : { workDir }) }))
 
-  Object.assign(rt, { isPrivate, privateClash, checkPrivacyChange: checkChange, checkNoPrivate, releaseArchive, archivesView })
+  // A deleted private Bot keeps its fence: what it left behind is not public. Readers outside
+  // this module (the insights ledger's) ask this rather than inventing their own test.
+  const isProtectedBot = id => protectedBots().some(bot => bot.id === id)
+  Object.assign(rt, { isPrivate, isProtectedBot, privateClash, checkPrivacyChange: checkChange, checkNoPrivate, releaseArchive, archivesView })
 }

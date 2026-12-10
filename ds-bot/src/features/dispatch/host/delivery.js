@@ -650,7 +650,12 @@ export function install(rt) {
         roomId,
         text,
         time: Date.now(),
-      }).catch(error => rt.warn('anbot: a silent message to %s was not saved to its mailbox: %s', toId, error?.message ?? error))
+      }).catch((error) => {
+        rt.warn('anbot: a silent message to %s was not saved to its mailbox: %s', toId, error?.message ?? error)
+        // A note that never reached a mailbox is lost, not delayed: it is the one delivery
+        // failure the sender is never told about.
+        rt.noteFailure?.({ source: 'delivery', code: 'NOTE_LOST', text: 'a silent note never reached its mailbox' })
+      })
     }
     try {
       if (book !== undefined && (merged || !pairRecords(bookPeer, toId).written.has(exchangeId))) {
@@ -772,6 +777,9 @@ export function install(rt) {
     } catch (error) {
       // Not lost: the batch stays queued and is tried again at the Bot's next turn.
       rt.warn('anbot: notes held for %s not delivered: %s', sessionId, error)
+      // The batch stays queued and is retried, so this is a delay a reader can see rather
+      // than a failure that disappears: two of them in a day is a finding.
+      rt.noteFailure?.({ source: 'delivery', code: 'DELIVERY_HELD', text: 'queued notes were not handed to their Session and stay queued', where: 'delivery' })
       waiting.set(sessionId, [...folded.batch, ...folded.rest])
       arm(sessionId, { deadline: true })
       return
@@ -783,6 +791,9 @@ export function install(rt) {
       // The batch left `waiting` before it was handed over; putting it back keeps a
       // rejected flush from dropping every reply it carried until the next restart.
       rt.warn('anbot: notes held for %s not delivered: %s', sessionId, error)
+      // The batch stays queued and is retried, so this is a delay a reader can see rather
+      // than a failure that disappears: two of them in a day is a finding.
+      rt.noteFailure?.({ source: 'delivery', code: 'DELIVERY_HELD', text: 'queued notes were not handed to their Session and stay queued', where: 'delivery' })
       waiting.set(sessionId, [...folded.batch, ...(waiting.get(sessionId) ?? [])])
       arm(sessionId, { deadline: true })
       return

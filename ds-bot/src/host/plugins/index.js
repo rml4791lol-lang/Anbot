@@ -938,6 +938,24 @@ export function install(rt) {
     return false
   }
 
+  // What each Anbot feature switch is doing for one Bot, and the tools that follow from it.
+  // This is the Bot's own view: it may know that a feature is off for it and which tools it
+  // therefore lacks, but not who switched it off or when (that stays on the plugins page).
+  function featureStatesFor(botId) {
+    const store = pluginStore()
+    return [...nativePlugins.entries()]
+      .filter(([id]) => id.startsWith('anbot:'))
+      .map(([id, desc]) => {
+        const set = Object.hasOwn(store.enabled ?? {}, id) ? store.enabled[id] : undefined
+        const globally = (set ?? desc.defaultEnabled) === true
+        const offForBot = botId !== undefined && Array.isArray(store.offFor?.[id])
+          ? store.offFor[id].includes(botId)
+          : false
+        return { id, on: globally && !offForBot, offForBot, global: globally, tools: [...desc.toolPrefixes] }
+      })
+      .sort((a, b) => a.id.localeCompare(b.id))
+  }
+
   function isPluginToolBlockedForBot(botId, toolName) {
     if (!toolName) return false
     if (featureToolBlocked(botId, toolName)) return true
@@ -1898,6 +1916,7 @@ export function install(rt) {
   rt.pluginsSummary = summaryView
   rt.pluginDeniedRules = pluginDeniedRules
   rt.isPluginToolBlockedForBot = isPluginToolBlockedForBot
+  rt.featureStatesFor = featureStatesFor
   rt.reconcilePlugins = reconcileAll
   rt.onPluginsStoreSync = onPluginsStoreSync
 }

@@ -3030,7 +3030,7 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'list_capabilities',
-    description: 'List shared MCP servers, skills, and packs, plus the capabilities attached to you.',
+    description: 'List shared MCP servers, skills, and packs, plus the capabilities attached to you. It also says which Anbot feature switches are off for you, and which tools that takes away.',
     parameters: {},
     output,
     async execute(_args, exec) {
@@ -3039,7 +3039,6 @@ export function install(rt) {
       const bot = rt.botOf(self)
       if (!bot) return 'Only Bots on the team can use list_capabilities.'
       const items = Object.values(state.capabilities?.items ?? {})
-      if (items.length === 0) return 'No shared capabilities are saved yet.'
       const statuses = rt.capabilityStatusesView()[bot.id] ?? {}
       const lines = items.map(item => {
         const extra = item.kind === 'pack' ? `; includes ${(item.items ?? []).join(', ') || 'nothing'}`
@@ -3050,7 +3049,21 @@ export function install(rt) {
         const status = bot.capabilities?.includes(item.name) || shortlisted ? `; attached to you${state}` : ''
         return `- ${item.name} (${item.kind})${item.description ? ` — ${item.description}` : ''}${extra}${status}`
       })
-      return ['Shared capabilities:', ...lines].join('\n')
+      // A Bot's own view of the feature switches: what is off for it, and the tools that
+      // follow from that. On ones are listed too, so a missing tool can be traced instead of
+      // guessed at; who switched something off, and when, stays on the page.
+      const switches = rt.featureStatesFor?.(bot.id) ?? []
+      const switchLines = switches.map((feature) => {
+        if (feature.on) return `- ${feature.id}: on`
+        const state = feature.offForBot ? 'off for you' : 'off'
+        const gone = feature.tools.length === 0 ? '' : ` — you do not have: ${feature.tools.join(', ')}`
+        return `- ${feature.id}: ${state}${gone}`
+      })
+      const parts = items.length === 0
+        ? ['Shared capabilities: none saved yet.']
+        : ['Shared capabilities:', ...lines]
+      if (switchLines.length > 0) parts.push('', 'Feature switches:', ...switchLines)
+      return parts.join('\n')
     },
   }))
   rt.teamTools.push(defineTool({
