@@ -2637,7 +2637,12 @@ export function install(rt) {
       // The session-memory provider's tools never reach a Bot, whatever the switches say:
       // Anbot's own bot_remember/bot_recall/bot_forget are the only memory tools, and a
       // second writer would give one fact two homes. The memory module supplies the prefix.
-      const prefixes = [...(rules?.prefixes ?? []), ...(rt.memoryDeniedPrefixes?.() ?? [])]
+      //
+      // Matching it needs the served schemas, and #221 took that walk out of the paths that
+      // run often, so it is taken once per scope: marked after the first attempt the way
+      // maskHiddenTools marks `restricted`, and skipped from then on.
+      const memoryPrefixes = held.memoryPrefixesRead === true ? [] : (rt.memoryDeniedPrefixes?.() ?? [])
+      const prefixes = [...(rules?.prefixes ?? []), ...memoryPrefixes]
       const exact = rules?.exact ?? []
       const scopedDenied = rules?.scopedDenied ?? new Set()
       const protectedTools = rules?.protectedTools ?? new Set()
@@ -2677,6 +2682,7 @@ export function install(rt) {
       if (typeof agent.ctx?.tools?.restrict !== 'function' || typeof ctx.tools?.schemas !== 'function') return
       if (prefixes.length === 0 && exact.length === 0 && (held.pluginLifts?.length ?? 0) === 0 && (held.pluginDenied?.size ?? 0) === 0) return
       const served = new Set([...ctx.tools.schemas(agent).map(schema => schema.name), ...(held.pluginDenied ?? [])])
+      if (memoryPrefixes.length > 0) held.memoryPrefixesRead = true
       const deny = new Set()
       for (const name of exact) {
         if (served.has(name) && !held.added?.has(name)) deny.add(name)
