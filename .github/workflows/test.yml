@@ -290,6 +290,10 @@ jobs:
       - run: npm test
       # The window's own build, which the unit tests do not cover: a module the split moved left
       # an import the profile tests never load, and only `vite build` found it.
+      # That build bundles the plugin's interface sources from ../ds-bot, whose bare imports
+      # (qrcode-generator, deep-view, @firexcore/agent-orbs) resolve from the plugin's own
+      # node_modules. This job installs only the app's, so the build fails on the first of them.
+      - run: npm ci --prefix ../ds-bot --no-fund --no-audit
       - run: npm run build
 
   mobile:
