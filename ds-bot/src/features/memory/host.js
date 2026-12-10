@@ -4,3 +4,8 @@ export { GROUP_MEMORY_SOURCE, MEMORY_UPDATE_SOURCE, REVIEW_CHANGES_MAX, reviewRe
 export { GONE, HEADING, MAIN, MEMORY_LIMITS, REVIEW_MEMORY_MAX, ROUTED, TEAM_SHARED, addLink, bodySize, cleanDay, cleanEntry, cleanTopic, entryId, formatEntry, insertEntry, isEntryId, isExpired, isPinned, joinLines, newEntryId, parseMemory, parseReview, removeLink, reviewEntries, squash } from '../../shared/memory-entries.js'
 export { rankEntries } from '../../shared/memory-search.js'
 export { looksLikeKey, looksSecret, writtenIn as writtenIn__memory } from './host/memory.js'
+export {
+  AUTO_FEATURE_ID, PROVIDER_PACKAGE, PROVIDER_TOOLS, PROVIDER_TOOL_PREFIX, PROVIDER_WRITE_TOOL,
+  installAutoMemory,
+} from './host/memory-auto.js'
+export { MEMORY_FACTS, MEMORY_HOMES, factOf, isAutoFact, routeFact } from './host/memory-route.js'

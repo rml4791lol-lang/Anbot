@@ -1264,7 +1264,7 @@ export function install(rt) {
       managerAvailable: pluginManager() !== null,
       installedCount,
       pendingRestart: pendingRestartPackages.size > 0,
-      features: Object.fromEntries([...nativePlugins.keys()].filter(id => id.startsWith('anbot:')).map(id => [id, own(store.enabled, id) !== false])),
+      features: Object.fromEntries([...nativePlugins.keys()].filter(id => id.startsWith('anbot:')).map(id => [id, (own(store.enabled, id) ?? nativePlugins.get(id)?.defaultEnabled) !== false])),
       slots: {
         browser: {
           active: activeBrowser,
@@ -1884,7 +1884,9 @@ export function install(rt) {
     getSlotActiveId: slot => activeMounts.get(`slot:${slot}`)?.slotTargetId ?? null,
     desiredSlotTarget,
     summaryView,
-    featureEnabled: id => own(pluginStore().enabled, id) !== false,
+    // A registered feature follows its declared default; an id nobody registered is off, so a
+    // module that asks about a feature which is not there cannot switch itself on.
+    featureEnabled: id => (own(pluginStore().enabled, id) ?? nativePlugins.get(id)?.defaultEnabled) === true,
     buildPluginsView,
     setSlot,
   }

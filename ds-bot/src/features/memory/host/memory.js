@@ -43,6 +43,7 @@ import { GROUP_HEADING, GROUP_MEMORY_SOURCE, MEMORY_RECALL_SOURCE, MEMORY_UPDATE
 import { installReview } from '../../memory-tidy/host.js'
 import { installTidy } from '../../memory-tidy/host.js'
 import { createMemorySource } from '../../../host/data-source-memory.js'
+import { installAutoMemory } from './memory-auto.js'
 import { output } from '../../../shared/tool-fields.js'
 
 export { MEMORY_LIMITS, addLink, cleanEntry, cleanTopic, formatEntry, insertEntry, looksLikeKey, looksSecret, matchEntries, parseAsk, parseMemory, parseReview, removeLink, reviewEntries, splitMeta } from '../../../shared/memory-entries.js'
@@ -115,6 +116,22 @@ export function install(rt) {
 
   const reviewOn = config.memoryReview !== false
   const root = join(home, 'memory')
+
+  // The session-memory provider. Installed before the tools are defined because
+  // bot_remember offers the declared kind of fact only where the provider can honour it,
+  // and because `rt.memoryDeniedPrefixes` must be in place before the first Agent scope is
+  // taken. With the switch off nothing here does anything: no routing, no extra argument.
+  const autoMemory = installAutoMemory({ rt, ctx })
+  rt.memoryDeniedPrefixes = autoMemory.deniedPrefixes
+  rt.memoryAutoStatus = autoMemory.status
+  const autoFactArg = autoMemory.enabled()
+    ? {
+        fact: {
+          type: 'string',
+          description: 'What kind of fact this is, so it is kept in its one home: "identity" (who you are), "user" (who the user is and how they want work done), "team", "group"; or "work" (what is under way in this folder, its goals and decisions) and "source" (an outside thing worth returning to), which session memory keeps. Omit for a fact about you, the user or the team.',
+        },
+      }
+    : {}
   const journalPath = join(root, 'journal.jsonl')
   // The half-written row of the change log, kept beside it as the evidence it is.
   const tornPath = join(root, 'journal.torn')
@@ -1854,10 +1871,16 @@ export function install(rt) {
       pin: { type: 'boolean', description: 'True only when the user says to always keep this. A pinned entry is never moved or changed automatically' },
       always: { type: 'boolean', description: 'With scope "team": true only when the user says every Bot must always know this, so it goes in what every Bot reads in every conversation. Also required when replacing a team entry that every conversation reads. Other new entries wait where any Bot can find them with bot_recall' },
       scope: SCOPE_WRITE,
+      ...autoFactArg,
     },
     output,
     async execute(args, exec) {
       await rt.load()
+      // A fact the memory module routes to session memory is written there and nowhere
+      // else; every other write, and every write while the provider is off, goes on below
+      // exactly as it did before.
+      const routed = await autoMemory.writeFact({ fact: args.fact, exec, args })
+      if (routed !== undefined) return routed
       const context = writeContext(args, exec)
       if (context.error) throw refused(context.error)
       const text = cleanEntry(args.text)
@@ -2800,6 +2823,9 @@ export function install(rt) {
 
   const { memoryReviews, forgetBotReview, forgetGroupReview } = installReview(rt, { root, reviewOn, mainLimit, TEAM, ownScope, groupScope, keeperOf, writesTeam, labelOf, fileName, today, writeText, settled, loadScope, addEntry, replaceEntry, removeEntry, entryProblem, secretEntry, botShot, languageNow, taskOwnerOf })
 
+  // The session-memory provider: the switch, the routing of a declared kind of fact, and
+  // the prefixes whose tools a Bot must never see. Installed after the tidy module so the
+  // mask is in place before the first Agent scope is taken.
   const { tidyView, undoTidy, tidyNow, tidyTick, forgetScope: forgetTidyScope } = installTidy(rt, { TEAM, ownScope, groupScope, keeperOf, scopeKey, dirOf, today, queued, recoverPending, writable, settled, loadScope, searchEntries, publish, writeStep, removeStep, appendStep, truncateStep, writeText, botShot, languageNow, allEntries, entryProblem, USER, changedSince, noteWindow, windowUsable })
 
   async function memoryTidyUndo(body) {
