@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { x as extractTar } from 'tar'
 import { parseAccountConfig } from '../src/account-config.mjs'
+import { buildPluginSeed } from './build-plugin-seed.mjs'
 import { preparePrimaryRuntime, runtimeTarget } from './prepare-runtime.mjs'
 
 const WHERE = {
@@ -106,7 +107,7 @@ export function stageAccountConfig({ appDir = process.cwd() } = {}) {
   return staged
 }
 
-export async function beforePack(context, prepare = preparePrimaryRuntime, sync = syncAnbotPackage, stage = stageAccountConfig) {
+export async function beforePack(context, prepare = preparePrimaryRuntime, sync = syncAnbotPackage, stage = stageAccountConfig, seed = buildPluginSeed) {
   const targets = []
   for (const archToNames of context.packager?.packagerOptions?.targets?.values() ?? [])
     for (const arch of archToNames.keys()) targets.push(Arch[arch])
@@ -115,5 +116,7 @@ export async function beforePack(context, prepare = preparePrimaryRuntime, sync 
   const appDir = context.packager.appDir ?? context.packager.projectDir
   await sync({ appDir })
   stage({ appDir })
+  // The team ships beside the asar as a complete tree; it is built from the package just synced.
+  await seed({ appDir })
   await prepare(officeRuntimeRequest(context))
 }

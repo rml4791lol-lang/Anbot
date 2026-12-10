@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { composeEntries } from '@deepseek-ai/dsh-app-boot'
 import { parse } from 'yaml'
 import { APP_PATCH_NAME, APP_PATCH_ROWS, writeAppPatch } from '../src/app-patch.mjs'
@@ -87,7 +88,7 @@ describe('the overlay on the pinned DSH', () => {
   before(() => {
     home = mkdtempSync(join(tmpdir(), 'anbot-app-patch-profile-'))
     process.env.DSH_HOME = home
-    profile = loadAppProfile()
+    profile = loadAppProfile({ pluginSource: { dir: fileURLToPath(new URL('../../ds-bot', import.meta.url)) } })
   })
   after(() => { rmSync(home, { recursive: true, force: true }) })
 
