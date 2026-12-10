@@ -49,6 +49,16 @@ test('extract-zip unpacks wheels through yauzl 3', () => {
   assert.equal(manifest.overrides.yauzl, '3.4.0')
 })
 
+// The Bot team ships beside the asar as a complete tree, so a fixed plugin needs no whole-app
+// update: the app loads it from its own data directory, and falls back to this copy.
+test('the Bot team ships as a plain seed beside the asar, not inside it', () => {
+  const config = parse(readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8'))
+  assert.ok(config.files.includes('!node_modules/ds-bot{,/**/*}'), 'the team is left out of the asar')
+  assert.equal(config.asarUnpack.some(entry => entry.startsWith('node_modules/ds-bot')), false, 'and is not unpacked from it')
+  const seed = config.extraResources.find(set => set.to === 'ds-bot-seed')
+  assert.equal(seed?.from, 'build/plugin-seed', 'the seed is the built tree')
+})
+
 test('sharp native modules and versioned libvips libraries are unpacked together', () => {
   const config = parse(readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8'))
   const root = resolve('app-fixture')
@@ -63,10 +73,6 @@ test('sharp native modules and versioned libvips libraries are unpacked together
     '@img/sharp-libvips-darwin-arm64/lib/libvips-cpp.8.18.7.dylib',
     '@img/sharp-win32-x64/lib/libvips-42.dll',
     'pnpm/bin/pnpm.cjs',
-    'ds-bot/src/host/skills/ds-bot-maintenance/references/online-inspection.md',
-    'ds-bot/src/host/skills/ds-bot-plugin-dev/references/capabilities-and-mcp.md',
-    'ds-bot/src/host/skills/ds-bot-manual/SKILL.md',
-    'ds-bot/src/host/skills/ds-bot-manual/references/settings.md',
   ]) assert.equal(filter(join(root, 'node_modules', file), stat), true, file)
   assert.equal(filter(join(root, 'node_modules/yaml/dist/index.js'), stat), false)
 })
