@@ -175,6 +175,45 @@ function TaskRow({ task, actions, onView, showBot, roster, canPause }) {
   failed ? h('div', { className: 'bt-set-row bt-task-failed', role: 'alert' }, h('span', { className: 'bt-danger bt-set-hint' }, failed)) : null)
 }
 
+// The first time a task runs, computed the way the service computes it: a one-shot
+// task runs at the time it names, a task with a time of day runs at the next one that
+// is still ahead, and a task that repeats runs one interval from now.
+const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/
+const isoWeekday = date => ((date.getDay() + 6) % 7) + 1
+export function firstRunAt(when, now = Date.now()) {
+  if (when === null || typeof when !== 'object') return null
+  if (when.kind === 'at') {
+    const at = new Date(String(when.at ?? ''))
+    return Number.isFinite(at.getTime()) ? at.getTime() : null
+  }
+  if (when.kind === 'every') {
+    const minutes = Number(when.minutes)
+    if (!Number.isFinite(minutes) || minutes < 1) return null
+    return now + Math.round(minutes) * 60_000
+  }
+  if (when.kind !== 'daily' && when.kind !== 'weekly') return null
+  const clock = CLOCK.exec(String(when.time ?? ''))
+  if (clock === null) return null
+  const days = when.kind === 'weekly'
+    ? [...new Set((Array.isArray(when.weekdays) ? when.weekdays : []).map(Number))].filter(day => Number.isInteger(day) && day >= 1 && day <= 7)
+    : null
+  if (days !== null && days.length === 0) return null
+  const start = new Date(now)
+  for (let offset = 0; offset <= 7; offset += 1) {
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset, Number(clock[1]), Number(clock[2]), Number(clock[3] ?? 0), 0)
+    if (day.getTime() <= now) continue
+    if (days !== null && !days.includes(isoWeekday(day))) continue
+    // A clock time the day skips (the hour a spring-forward takes away) has no instant there:
+    // the service skips that date, and so does this.
+    if (day.getHours() !== Number(clock[1]) || day.getMinutes() !== Number(clock[2])) continue
+    return day.getTime()
+  }
+  return null
+}
+// A task that would start this soon is not made by one click.
+export const SOON_MS = 60 * 60_000
+// The minutes until that run, at least one.
+const soonMinutes = (at, now = Date.now()) => Math.max(1, Math.ceil((at - now) / 60_000))
 const pad = number => String(number).padStart(2, '0')
 function inAnHour() {
   const date = new Date(Date.now() + 3600_000)
@@ -197,10 +236,29 @@ function TaskForm({ roster, actions, start, onDone, onCancel }) {
   const [unit, setUnit] = useState('hours')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // The shape of the form a click asked about; a task that would start very soon
+  // waits for a second click on that very form.
+  const [armed, setArmed] = useState(null)
   // Only a Bot's own chat can start a workflow; the form reads that Bot's definitions.
   const [definitions, setDefinitions] = useState(null)
   const [workflowKey, setWorkflowKey] = useState('')
   const [paramValues, setParamValues] = useState({})
+  const everyMinutes = () => {
+    const factor = UNITS.find(([id]) => id === unit)?.[1]
+    return factor === undefined ? NaN : Math.round(Number(count) * factor)
+  }
+  // The timing the form holds, the way the service reads it.
+  const timingState = () => ({ kind, at, time, weekdays, minutes: everyMinutes() })
+  const firstRun = firstRunAt(timingState())
+  // Any change to the form takes the confirmation back: what it asks about is the
+  // timing that was on screen.
+  const shape = JSON.stringify([target, title, prompt, kind, at, time, weekdays, count, unit, workflowKey, paramValues])
+  const confirming = armed !== null && armed === shape
+  useEffect(() => {
+    if (!confirming) return undefined
+    const timer = setTimeout(() => setArmed(null), 3000)
+    return () => clearTimeout(timer)
+  }, [confirming])
   const targetBot = roster.bots.find(bot => bot.id === target)
   useEffect(() => {
     let active = true
@@ -247,7 +305,7 @@ function TaskForm({ roster, actions, start, onDone, onCancel }) {
       return { kind, at: parsed.toISOString() }
     }
     if (kind === 'every') {
-      const minutes = Math.round(Number(count) * UNITS.find(([id]) => id === unit)[1])
+      const minutes = everyMinutes()
       if (!Number.isFinite(minutes) || minutes < 1) throw new Error('invalid interval')
       return { kind, minutes }
     }
@@ -257,6 +315,12 @@ function TaskForm({ roster, actions, start, onDone, onCancel }) {
   const submit = (event) => {
     event.preventDefault()
     if (busy) return
+    // A task that would start very soon says so first: the click asks, it does not make.
+    const first = firstRunAt(timingState(), Date.now())
+    if (first !== null && !confirming) {
+      const delay = first - Date.now()
+      if (delay > 0 && delay <= SOON_MS) { setArmed(shape); return }
+    }
     setBusy(true)
     setError('')
     let when
@@ -317,10 +381,14 @@ function TaskForm({ roster, actions, start, onDone, onCancel }) {
           h('input', { className: 'bt-input bt-task-count', type: 'number', min: 1, value: count, 'aria-label': t('How many'), onChange: event => setCount(event.target.value) }),
           h('select', { className: 'bt-select bt-task-unit', value: unit, 'aria-label': t('Unit'), onChange: event => setUnit(event.target.value) },
             UNITS.map(([id, , label]) => h('option', { key: id, value: id }, t(label))))) : null)),
+      firstRun === null ? null : h('span', { className: 'bt-set-hint bt-task-firstrun', 'data-confirm': confirming ? '' : undefined, role: confirming ? 'status' : undefined },
+        confirming
+          ? t('It will first run at {time}, in {minutes} minutes. Click again to create.', { time: dayAndTime(firstRun), minutes: soonMinutes(firstRun) })
+          : t('First run: {time}', { time: dayAndTime(firstRun) })),
     error ? h('div', { className: 'bt-set-row' }, h('span', { className: 'bt-danger bt-set-hint' }, error)) : null,
     h('div', { className: 'bt-set-row bt-task-foot' },
       h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: onCancel }, t('Cancel')),
-      h('button', { type: 'submit', className: 'bt-send bt-soft-sm', disabled: busy || !target || title.trim() === '' || prompt.trim() === '' || !validAt || !validDays || !validEvery }, busy ? t('Creating…') : t('Create task'))))
+      h('button', { type: 'submit', className: 'bt-send bt-soft-sm', disabled: busy || !target || title.trim() === '' || prompt.trim() === '' || !validAt || !validDays || !validEvery }, busy ? t('Creating…') : confirming ? t('Click again to create') : t('Create task'))))
 }
 
 // Settings has no schedule service to show: Automation tasks are off in DSH.
@@ -422,6 +490,8 @@ export const SCHEDULE_CSS = `
 .bt-task-count{width:76px!important}
 .bt-task-unit{width:auto;height:34px}
 .bt-task-every{font-size:13px;color:var(--bt-ink-2)}
+.bt-task-firstrun{margin-top:2px}
+.bt-task-firstrun[data-confirm]{color:var(--bt-ink-2)}
 .bt-task-days{display:flex;gap:6px}
 .bt-task-day{width:32px;height:32px;border-radius:50%;border:.5px solid var(--bt-line-2);background:var(--bt-hover);color:var(--bt-ink-2);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background-color .14s ease,color .14s ease,border-color .14s ease}
 .bt-task-day:hover{background:var(--bt-active);color:var(--bt-ink)}

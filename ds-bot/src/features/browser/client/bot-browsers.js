@@ -90,6 +90,28 @@ const METADATA_HOST = /^(169\.254\.\d+\.\d+|\[fd00:ec2::254\]|metadata\.google\.
 const BLOCKED = 'Cloud metadata addresses do not open here.'
 export const blockedAddress = url => URL.canParse(url) && METADATA_HOST.test(new URL(url).hostname)
 
+// The app's own Host: the plugin page runs on it, so a Bot's browser may not open
+// it. The Host answers on its port under every loopback name, so the rule is that
+// port, not one name.
+const LOOPBACK_HOSTS = new Set(['localhost', '0.0.0.0', '[::1]', '[::]', '[::ffff:7f00:1]'])
+export const APP_HOST_REFUSED = 'This address is the app’s own window and does not open here.'
+export const ADDRESS_REFUSED = 'This address is not allowed here.'
+// The app says which rule a refused navigation broke; the copy is here.
+const REFUSAL_REASONS = { 'own-window': APP_HOST_REFUSED, 'not-allowed': ADDRESS_REFUSED }
+
+/** Whether a URL reaches the app's own Host: its port answers under every loopback name. */
+export function appHostAddress(url, origin) {
+  if (typeof origin !== 'string' || origin === '' || origin === 'null') return false
+  let host, target
+  try { host = new URL(origin); target = new URL(url) } catch { return false }
+  if (target.port !== host.port) return false
+  const hostName = host.hostname.replace(/\.$/u, '')
+  // Only a Host on loopback has an address of its own that a browser must not open.
+  if (!LOOPBACK_HOSTS.has(hostName) && !hostName.endsWith('.localhost') && !hostName.startsWith('127.')) return false
+  const name = target.hostname.replace(/\.$/u, '')
+  return name === hostName || LOOPBACK_HOSTS.has(name) || name.endsWith('.localhost') || name.startsWith('127.')
+}
+
 /**
  * An address-bar entry as a URL: an explicit http(s) URL, a host (local and private
  * addresses over http), or else a web search.
@@ -110,7 +132,7 @@ export function browserAddress(input) {
 /**
  * @param {{ bridge: any, createSource: (initial:any) => any, storage?: Storage, document?: Document }} options
  */
-export function createBotBrowsers({ bridge, createSource, storage = globalThis.localStorage, document: doc = globalThis.document, guestFactory }) {
+export function createBotBrowsers({ bridge, createSource, storage = globalThis.localStorage, document: doc = globalThis.document, guestFactory, origin = globalThis.location?.origin ?? '' }) {
   /** @type {Map<string, any>} tabId -> guest entry */
   const views = new Map()
   /** @type {Map<string, string>} tabId -> owning Bot id */
@@ -118,9 +140,12 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
   const previewing = new Set()
   // Per Bot: { ids: [tabId...], active: tabId | null }.
   const tabs = createSource({})
-  // Per tab: { url, title, favicon, loading, canGoBack, canGoForward, error, live, readAt?, excerpt }
+  // Per tab: { url, title, favicon, loading, canGoBack, canGoForward, error, refused, live, readAt?, excerpt }
   const pages = createSource({})
   const holds = createSource({})
+  // Where a refused navigation left each tab: the address it stayed on (null while nothing has
+  // reported one), the reason, and whether a load was already under way, until the page moves on.
+  const refusedAt = new Map()
   // Per Bot, what survives a reload: { tabs: [{id,url,title}], active }. Another window
   // saves its own Bots' tabs into the same object.
   const store = sharedMap(STORE_KEY, storage)
@@ -155,7 +180,23 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
         return { ...snapshot, [botId]: { ids, active: current.active === tabId ? ids.at(-1) : current.active } }
       })
       pages.set(snapshot => { const { [tabId]: _, ...rest } = snapshot; return rest })
+      refusedAt.delete(tabId)
       persist(botId)
+      return
+    }
+    // A navigation the app refused: the page stays where it was, and the reason is shown.
+    // The address bar had already moved to the address asked for and shown it loading, so
+    // both go back to the page that is really there.
+    if (change.type === 'refused') {
+      const stayed = change.url ?? views.get(tabId)?.element.getURL()
+      const reason = REFUSAL_REASONS[change.refused] ?? ADDRESS_REFUSED
+      refusedAt.set(tabId, { url: stayed || null, error: reason, moving: false })
+      publish(tabId, {
+        error: reason,
+        loading: false,
+        ...stayed === undefined ? {} : { url: stayed },
+      })
+      persist(owner.get(tabId))
       return
     }
     if (!owner.has(tabId)) owner.set(tabId, botId)
@@ -192,10 +233,34 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
   })
 
   const savedTab = (botId, tabId) => saved[botId]?.tabs?.find(entry => entry.id === tabId)
-  const publish = (tabId, patch) => pages.set((state) => {
-    const botId = owner.get(tabId)
-    return { ...state, [tabId]: { ...EMPTY, ...savedTab(botId, tabId), ...state[tabId], ...patch } }
-  })
+  // The page moved on when a new load starts, when a load that was already under way arrives, or
+  // when it sits on another address than the one the refusal left it on. The load an app view
+  // starts with is not a new load, and a patch without an address says nothing about the page.
+  // An address nobody has reported is no news: a refusal made before the page existed is not
+  // tied to one.
+  const movedOn = (refusal, patch) => (patch.loading === true && patch.type !== 'created' && patch.firstLoad !== true)
+    || (refusal.moving && patch.loading === false && Boolean(patch.url))
+    || (Boolean(patch.url) && refusal.url !== null && patch.url !== refusal.url)
+  // A refusal stands until the page moves on or a new fact about the page replaces its reason.
+  // While it stands, the page that stayed with no error of its own shows the reason.
+  const publish = (tabId, patch) => {
+    const refusal = refusedAt.get(tabId)
+    if (refusal !== undefined) {
+      if (movedOn(refusal, patch)) {
+        refusedAt.delete(tabId)
+        if (!('error' in patch)) patch = { ...patch, error: null }
+      } else if (patch.error === null) {
+        patch = { ...patch, error: refusal.error }
+      } else if ('error' in patch && patch.error !== refusal.error) {
+        refusedAt.delete(tabId)
+      }
+    }
+    const refused = refusedAt.has(tabId)
+    pages.set((state) => {
+      const botId = owner.get(tabId)
+      return { ...state, [tabId]: { ...EMPTY, ...savedTab(botId, tabId), ...state[tabId], ...patch, refused } }
+    })
+  }
   const save = (botId, entry) => { saved = store.update(stored => setEntry(stored, botId, entry), saved) }
   const persist = (botId) => {
     const state = tabs.getSnapshot()[botId]
@@ -338,6 +403,8 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
     }, { signal })
     element.addEventListener('did-start-navigation', (event) => {
       if (!event.isMainFrame) return
+      // The view's own blank document is not a navigation of the page.
+      if (typeof event.url === 'string' && event.url.startsWith('about:blank#')) return
       if (blockedAddress(event.url)) {
         element.stop()
         publish(tabId, { loading: false, error: BLOCKED })
@@ -460,12 +527,18 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
       return next
     })
     owner.delete(tabId)
+    refusedAt.delete(tabId)
     pages.set((snapshot) => {
       if (snapshot[tabId] === undefined) return snapshot
       const { [tabId]: _, ...rest } = snapshot
       return rest
     })
     persist(botId)
+  }
+
+  /** The Bot's whole browser: every tab it has, closed one after the other. */
+  async function closeAll(botId) {
+    for (const tabId of [...(tabs.getSnapshot()[botId]?.ids ?? [])]) await closeTab(botId, tabId)
   }
 
   function activate(botId, tabId) {
@@ -507,8 +580,16 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
 
   async function navigate(tabId, input) {
     const url = browserAddress(input)
-    if (url === null || blockedAddress(url)) {
-      publish(tabId, { error: url === null ? 'Only http and https addresses open here.' : BLOCKED })
+    // An address the client itself refuses never reaches the app: the page stays, and the reason is shown.
+    const reason = url === null ? 'Only http and https addresses open here.' : blockedAddress(url) ? BLOCKED : appHostAddress(url, origin) ? APP_HOST_REFUSED : null
+    if (reason !== null) {
+      // The address the page is on, if anything has reported one: a refusal made before the page
+      // exists is not tied to an address it does not know. A load already under way carries it off.
+      const entry = views.get(tabId)
+      const stayed = entry?.element.getURL() || pages.getSnapshot()[tabId]?.url
+      const moving = entry?.element.isLoading() === true
+      refusedAt.set(tabId, { url: stayed || null, error: reason, moving })
+      publish(tabId, { error: reason })
       return false
     }
     const entry = await open(tabId)
@@ -532,6 +613,7 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
         views.delete(tabId)
       } else await release(tabId)
       owner.delete(tabId)
+      refusedAt.delete(tabId)
       pages.set((snapshot) => {
         if (snapshot[tabId] === undefined) return snapshot
         const { [tabId]: _, ...rest } = snapshot
@@ -558,6 +640,7 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
     ensureTabs,
     openTab,
     closeTab,
+    closeAll,
     activate,
     preview,
     show,

@@ -1,26 +1,27 @@
-// The status bar: while a Bot works, a card in the chat that says what it is really doing, one
-// row a step, with a star trail that grows as the turn goes. Folded, and after the turn, it is
-// one line: the latest stars, what is going on now or how the turn went, and the time. It follows
-// the approved prototype (星轨等待). The words come from status-model.js, which reads the turn's
-// own session events: nothing here calls a model, and no row says more than an event does.
+// The status bar: while a Bot works, a line in the chat that says what it is really doing, as
+// wide as its words need and no wider. Opened, it is the card with one row a step and a star
+// trail that grows as the turn goes. It starts folded and is folded again when the turn is over,
+// as the approved prototype (星轨等待) has it: one line by default, nothing cut off, the steps
+// one click away. The words come from status-model.js, which reads the turn's own session
+// events: nothing here calls a model, and no row says more than an event does.
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BotMark, RoomAvatar, toolState } from './mark.js'
-import { DownloadIcon, PencilIcon, PersonIcon, PlugIcon, SearchIcon, TerminalIcon, TextIcon } from './icons.js'
+import { ChatsIcon, DownloadIcon, PencilIcon, PersonIcon, PlugIcon, SearchIcon, TerminalIcon, TextIcon } from './icons.js'
 import { t } from './i18n.js'
 import { SPRING_SHAPE, reducedMotion } from './motion.js'
 import { isHiddenTurn } from './text.js'
-import { SAY, STATUS_TEXT, doingPhraseOf, lineOf, mmss, pick, summaryOf, toolKindOf, turnStatusOf } from './status-model.js'
+import { SAY, STATUS_TEXT, doingPhraseOf, mmss, pick, summaryOf, toolKindOf, turnStatusOf } from './status-model.js'
 import { durableEventOf } from '../shared/star-trace.js'
 import { STAR_CLUSTER_CSS, SparkIcon, StarCluster } from './star-cluster.js'
 import { useRunningHost } from './chat-flow.js'
 
-// The rows gather for this long before the card closes (the prototype's 250ms). A finished turn
-// is held open first so its last result can be read. A line that leaves waits: the host can say
-// "not running" a moment before the turn's last event is in.
+// The rows gather for this long before the card closes (the prototype's 250ms). A line that
+// leaves waits: the host can say "not running" a moment before the turn's last event is in.
 const GATHER_MS = 250
-const HOLD_MS = { done: 700, stopped: 500, failed: 500 }
 const LEAVE_MS = 400
+// A window that is covered or minimised draws no frame, so the bar's own timer publishes there.
+const PUBLISH_MS = 100
 // "Move to background" is offered once a turn has taken this long, as on the prototype.
 const BACKGROUND_AFTER_MS = 9000
 // The open list shows the latest few steps, as the owner's running-turn list does; the header
@@ -42,6 +43,7 @@ const ICON = {
   team: PersonIcon, use: PlugIcon,
 }
 function StepIcon({ row }) {
+  if (row.action === 'ask') return h(ChatsIcon)
   if (row.kind === 'check' && row.action !== 'team') return h(TerminalIcon)
   const Icon = ICON[row.action] ?? (row.kind === 'look' ? SearchIcon : row.kind === 'change' ? PencilIcon : PlugIcon)
   return h(Icon)
@@ -52,7 +54,7 @@ function StepIcon({ row }) {
 function categoryOf(row) {
   if (row.kind === 'context') return { key: STATUS_TEXT.context }
   if (row.kind === 'think') return { key: STATUS_TEXT.thought }
-  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, team: STATUS_TEXT.workingKind, use: STATUS_TEXT.workingKind }
+  const own = { read: STATUS_TEXT.reading, open: STATUS_TEXT.reading, search: STATUS_TEXT.searching, find: STATUS_TEXT.searching, edit: STATUS_TEXT.writing, write: STATUS_TEXT.writing, run: STATUS_TEXT.command, ask: STATUS_TEXT.question, team: STATUS_TEXT.workingKind, use: STATUS_TEXT.workingKind }
   if (own[row.action] !== undefined) return { key: own[row.action] }
   if (row.kind === 'look') return { key: STATUS_TEXT.reading }
   if (row.kind === 'change') return { key: STATUS_TEXT.writing }
@@ -73,28 +75,43 @@ function detailOf(row) {
   return plainOf(row.say)
 }
 
+// A folded line is one line: it says a step in its own words only when they are short enough to
+// fit, and otherwise names the kind of step alone. A wide letter or a CJK one takes two units,
+// so the same limit holds in every language. Nothing is ever cut: a line that cannot say it in
+// one line says less, and the whole of it is in the card.
+const BRIEF_UNITS = 40
+const unitsOf = text => [...String(text)].reduce((units, char) => units + (char.codePointAt(0) > 0x2e7f ? 2 : 1), 0)
+function brief(text, fallback) {
+  return typeof text === 'string' && unitsOf(text) <= BRIEF_UNITS ? text : fallback()
+}
+const briefOf = row => brief(plainOf(row.say), () => plainOf(categoryOf(row)))
+
 export const STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;gap:6px;min-width:0;transition:opacity .16s ease}
 .bt-members[data-leaving]{opacity:0;pointer-events:none}
-.bt-status-seat{display:block;width:100%;min-width:0}
-.bt-status{position:relative;container:bt-status/inline-size;min-width:0;padding:8px 10px 8px 8px;border-radius:16px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);animation:bt-status-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:padding-top ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},padding-bottom ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},opacity .16s ease}
+.bt-status-seat{display:block;width:100%;min-width:0;container:bt-status/inline-size}
+.bt-status{position:relative;box-sizing:border-box;width:fit-content;max-width:min(100%,480px);min-width:0;padding:8px 10px 8px 8px;border-radius:16px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink);animation:bt-status-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:padding-top ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},padding-bottom ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},opacity .16s ease}
+.bt-status[data-fold="0"]{width:min(100%,480px)}
 .bt-status[data-leaving]{opacity:0;pointer-events:none}
-.bt-status-head{position:relative;height:34px;transition:height ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
+.bt-status-head{display:grid;grid-template-rows:1fr 0fr;transition:grid-template-rows ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
+.bt-status-slot{min-width:0;min-height:0;overflow:hidden}
+.bt-status-slot[data-slot="open"]{grid-row:1}
+.bt-status-slot[data-slot="bar"]{grid-row:2}
 .bt-status:is([data-fold="1"],[data-line]){padding-top:0;padding-bottom:0}
-.bt-status:is([data-fold="1"],[data-line]) .bt-status-head{height:48px}
-.bt-status-open,.bt-status-bar{position:absolute;inset:0;display:flex;align-items:center;gap:8px;min-width:0;padding:0 4px 0 2px}
-.bt-status-open{transition:opacity .16s ease}
-.bt-status-bar{gap:10px;padding:0 10px 0 8px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .16s ease,background-color .12s ease}
+.bt-status:is([data-fold="1"],[data-line]) .bt-status-head{grid-template-rows:0fr 1fr}
+.bt-status-open,.bt-status-bar{box-sizing:border-box;display:flex;align-items:center;gap:8px;min-width:0}
+.bt-status-open{flex-wrap:wrap;row-gap:2px;min-height:34px;padding:4px 4px 4px 2px;transition:opacity .16s ease}
+.bt-status-bar{gap:10px;min-height:48px;padding:7px 10px 7px 8px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .16s ease,background-color .12s ease}
 .bt-status-bar[data-opens]{cursor:pointer}
 .bt-status-bar[data-opens]:hover{background:var(--bt-hover)}
 .bt-status-bar:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
-.bt-status:is([data-fold="1"],[data-line]) .bt-status-open{opacity:0;pointer-events:none}
-.bt-status:is([data-fold="1"],[data-line]) .bt-status-bar{opacity:1;pointer-events:auto}
+.bt-status[data-fold="1"] .bt-status-open{opacity:0;pointer-events:none}
+.bt-status[data-fold="1"] .bt-status-bar{opacity:1;pointer-events:auto}
 .bt-status-open>.bt-mark,.bt-status-bar>.bt-mark,.bt-status-bar>.bt-stars,.bt-status-stars{flex:none;line-height:0}
 .bt-status-stars{display:block}
-.bt-status-title{flex:0 1 auto;min-width:0;font-size:13px;line-height:18px;font-weight:500;color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-status-title{flex:0 1 auto;min-width:0;font-size:13px;line-height:18px;font-weight:500;color:var(--bt-ink-2);overflow-wrap:anywhere}
 .bt-status-count,.bt-status-clock,.bt-status-dur{flex:none;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-status-open>.bt-status-clock{margin-left:auto}
-.bt-status-now{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;line-height:18px;color:var(--bt-ink-2)}
+.bt-status-now{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-size:13px;line-height:18px;color:var(--bt-ink-2)}
 .bt-status-act{flex:none;height:24px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-3);font:inherit;font-size:12px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bt-status-act:hover:not(:disabled){background:var(--bt-hover);color:var(--bt-ink)}
 .bt-status-act:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
@@ -102,25 +119,27 @@ export const STATUS_BAR_CSS = `.bt-members{display:flex;flex-direction:column;ga
 .bt-status-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing},opacity .16s ease}
 .bt-status[data-fold="1"] .bt-status-body{grid-template-rows:0fr;opacity:0;pointer-events:none}
 .bt-status-clip{position:relative;min-height:0;overflow:hidden;border-radius:16px}
-.bt-status-more{position:absolute;top:4px;right:6px;z-index:2;padding:1px 8px;border-radius:999px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;pointer-events:none}
-.bt-status-list{position:relative;max-height:192px;overflow:hidden;scroll-behavior:smooth;scrollbar-width:none}
+.bt-status-more{width:fit-content;margin:0 6px 2px auto;padding:1px 8px;border-radius:999px;background:var(--bt-card);box-shadow:inset 0 0 0 .5px var(--bt-line);color:var(--bt-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums}
+.bt-status-list{position:relative;max-height:192px;overflow-x:hidden;overflow-y:auto;scroll-behavior:smooth;scrollbar-width:none}
 .bt-status-list::-webkit-scrollbar{display:none}
 .bt-status-list[data-scrolled]{mask-image:linear-gradient(to bottom,transparent 0,#000 18px)}
 .bt-status-track{position:relative;margin:0;padding:0 2px 2px 0;list-style:none}
-.bt-status-row{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:8px;align-items:center;min-height:30px;padding:4px 6px 4px 2px;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:opacity .16s ease,translate ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
+.bt-status-row{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:8px;align-items:start;min-height:30px;padding:4px 6px 4px 2px;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards;transition:opacity .16s ease,translate ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
 .bt-status[data-gather] .bt-status-row{opacity:0;translate:0 -6px;transition-delay:calc(var(--i) * 12ms)}
-.bt-status-icon{display:grid;place-items:center;width:16px;height:16px;color:var(--bt-ink-3)}
+.bt-status-icon{display:grid;place-items:center;width:16px;height:16px;margin-top:2px;color:var(--bt-ink-3)}
 .bt-status-icon svg{width:14px;height:14px}
 .bt-status-row[data-state="run"] .bt-status-icon{color:var(--bt-ink-2)}
 .bt-status-row[data-state="fail"] .bt-status-icon{color:var(--bt-k-red)}
-.bt-status-say{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:13px;line-height:20px;color:var(--bt-ink);white-space:nowrap;overflow:hidden}
-.bt-status-cat{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--bt-ink-3)}
-.bt-status-sep{flex:none;color:var(--bt-ink-3)}
-.bt-status-detail{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bt-ink-2)}
+.bt-status-say{display:block;min-width:0;font-size:13px;line-height:20px;color:var(--bt-ink)}
+.bt-status-cat{color:var(--bt-ink-3)}
+.bt-status-sep{margin:0 6px;color:var(--bt-ink-3)}
+.bt-status-detail{overflow-wrap:anywhere;color:var(--bt-ink-2)}
 .bt-status-row[data-state="run"] .bt-status-detail{color:var(--bt-ink)}
-.bt-status-res{flex:none;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards}
+.bt-status-res{margin-left:6px;font-size:12px;line-height:18px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;animation:bt-status-row-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} backwards,bt-veil-in .22s ease-out backwards}
 .bt-status-res[data-no]{color:var(--bt-k-red)}
 .bt-status-res[data-warn]{color:var(--bt-warn)}
+/* A question waits on the person: the list grows to fit all of its words. */
+.bt-status[data-ask] .bt-status-list{max-height:none}
 @container bt-status (max-width:380px){.bt-status-bg{display:none}}
 @container bt-status (max-width:320px){.bt-status-count{display:none}}
 /* Too narrow for a kind's name: the icon still says what kind it is. */
@@ -132,7 +151,7 @@ body[data-bt-motion=quiet] .bt-status-icon,body[data-bt-effects=reduced] .bt-sta
 body[data-bt-effects=off] :is(.bt-status,.bt-status *){animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){
 .bt-status{animation-name:bt-veil-in;transition:opacity .16s ease}
-.bt-status-head{transition:height .16s ease}
+.bt-status-head{transition:none}
 .bt-status-row,.bt-status-res{animation-name:bt-veil-in;transition:opacity .16s ease}
 .bt-status-body{transition:opacity .16s ease}
 }` + STAR_CLUSTER_CSS
@@ -148,6 +167,8 @@ export function plainOf(part) {
 // a changed file's lines. A thought or an injection says nothing here, and a running step is
 // still named by its label alone.
 function resultOf(row) {
+  // A question says only whether it waits for the person; the tool's own words are never shown.
+  if (row.action === 'ask' && row.outcome) return { text: plainOf(row.outcome), warn: true }
   if (row.kind === 'context' || row.kind === 'think' || row.state === 'run') return null
   if (row.state === 'stop') return { text: t(STATUS_TEXT.kept) }
   if (row.state === 'fail') {
@@ -176,18 +197,19 @@ function StepRow({ row, index, stalled }) {
 }
 
 // One line: the Bot's mark, the latest stars, what is going on, and the time. `opens` is set
-// when the line can be opened into the card.
+// when the line can be opened into the card; a line that is not on screen is no button.
 function LineHead({ mark, stars, text, clock, opens, hidden, onOpen }) {
+  const live = opens && !hidden
   return h('div', {
     className: 'bt-status-bar',
     'data-opens': opens ? '' : undefined,
-    role: opens ? 'button' : undefined,
-    tabIndex: opens ? 0 : undefined,
-    'aria-label': opens ? t(STATUS_TEXT.expand) : undefined,
-    'aria-expanded': opens ? 'false' : undefined,
+    role: live ? 'button' : undefined,
+    tabIndex: live ? 0 : undefined,
+    'aria-label': live ? t(STATUS_TEXT.expand) : undefined,
+    'aria-expanded': live ? 'false' : undefined,
     'aria-hidden': hidden || undefined,
-    onClick: opens ? onOpen : undefined,
-    onKeyDown: opens ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen() } } : undefined,
+    onClick: live ? onOpen : undefined,
+    onKeyDown: live ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen() } } : undefined,
   },
   mark,
   h('span', { className: 'bt-status-stars' }, h(StarCluster, { stars })),
@@ -199,7 +221,8 @@ function LineHead({ mark, stars, text, clock, opens, hidden, onOpen }) {
 export function StatusLine({ mark, text, at, stars = [] }) {
   const now = useClock(true)
   return h('div', { className: 'bt-status', 'data-fold': '1', 'data-line': '', 'data-state': 'running' },
-    h('div', { className: 'bt-status-head' }, h(LineHead, { mark, stars, text, clock: mmss(now - (at ?? now)) })))
+    h('div', { className: 'bt-status-head' },
+      h('div', { className: 'bt-status-slot', 'data-slot': 'bar' }, h(LineHead, { mark, stars, text, clock: mmss(now - (at ?? now)) }))))
 }
 
 // The time now, read four times a second while a clock counts it.
@@ -249,6 +272,7 @@ export function useTurnEvents(sessionId, actions) {
     if (!sessionId) { setState(NOTHING); return undefined }
     let closed = false
     let frame = 0
+    let wake = 0
     let turn = NO_TURN
     let streaming = null
     let source = null
@@ -256,8 +280,16 @@ export function useTurnEvents(sessionId, actions) {
     let retry = 0
     const publish = () => {
       frame = 0
+      wake = 0
       if (closed) return
       setState(prev => (prev.events === turn.events && prev.streaming === streaming ? prev : { events: turn.events, streaming }))
+    }
+    // A frame keeps a burst of events to one draw. A window that draws no frame never calls it
+    // back, so a timer publishes there as well; whichever comes first cancels the other.
+    const schedule = () => {
+      if (frame || wake) return
+      frame = requestAnimationFrame(() => { clearTimeout(wake); publish() })
+      wake = setTimeout(() => { cancelAnimationFrame(frame); publish() }, PUBLISH_MS)
     }
     const read = () => {
       if (closed || !source) return
@@ -266,7 +298,7 @@ export function useTurnEvents(sessionId, actions) {
       const chunk = last?.type === 'transient' && last.event?.type === 'assistant/live-chunk' ? last.event.data?.chunk?.type : undefined
       streaming = chunk === undefined ? null : CHUNK[chunk] ?? 'call'
       turn = turnEventsOf(entries, turn)
-      if (!frame) frame = requestAnimationFrame(publish)
+      schedule()
     }
     // The source exists once the shell has bound the Session, which can be a moment after the
     // chat opens; until then it is asked for again.
@@ -278,7 +310,7 @@ export function useTurnEvents(sessionId, actions) {
       return true
     }
     if (!attach()) retry = setInterval(() => { if (attach()) { clearInterval(retry); retry = 0 } }, 500)
-    return () => { closed = true; clearInterval(retry); cancelAnimationFrame(frame); off?.() }
+    return () => { closed = true; clearInterval(retry); clearTimeout(wake); cancelAnimationFrame(frame); off?.() }
   }, [sessionId, actions])
   return state
 }
@@ -356,8 +388,10 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
         const phrase = entry.switching
           ? { text: t(entry.folder === true ? 'Switching working folder' : 'Moving to a fresh conversation') }
           : doingPhraseOf(entry, entry.botId)
-        const text = entry.possiblyStalled ? `${phrase.text ?? plainOf(phrase)} · ${t(STATUS_TEXT.stalled)}` : phrase.text ?? plainOf(phrase)
-        return { bot: roster.byId[entry.botId], text, at: entry.since, kind: entry.switching ? 'think' : toolKindOf(entry.tool, entry), state }
+        const kind = entry.switching ? 'think' : toolKindOf(entry.tool, entry)
+        // One line: the member's own words when they fit, the kind of step when they do not.
+        const text = brief(phrase.text ?? plainOf(phrase), () => plainOf(categoryOf({ kind })))
+        return { bot: roster.byId[entry.botId], text: entry.possiblyStalled ? `${text} · ${t(STATUS_TEXT.stalled)}` : text, at: entry.since, kind, state }
       })
   }, [room, roomWorkKey, roster])
   // The last member lines stay while the block fades once their work ends.
@@ -417,12 +451,17 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
     : status.state === 'done' && steps !== null ? `${steps} · ${mmss((status.endAt ?? 0) - (status.startAt ?? 0))}`
       : summaryText(summary)
   const title = live ? t(STATUS_TEXT.working, { name: bot?.name ?? '' })
-    : status.state === 'stopped' ? t(STATUS_TEXT.stopped) : status.state === 'failed' ? t(STATUS_TEXT.failed) : t(STATUS_TEXT.turn)
+    : status.waiting ? t(STATUS_TEXT.waiting)
+      : status.state === 'stopped' ? t(STATUS_TEXT.stopped) : status.state === 'failed' ? t(STATUS_TEXT.failed) : t(STATUS_TEXT.turn)
   const opening = own && !hiddenTurn && (status.state === 'empty' || (status.state === 'running' && status.rows.length === 0))
+  // The folded line names the step the turn is on, or how the turn went once it is over. A
+  // context injection is not work and never names it; a step that has not begun yet says so.
+  const lastRow = rows.filter(row => row.kind !== 'context').at(-1)
   const line = pinnedLine !== null ? pinnedLine.text
-    : opening ? t(STATUS_TEXT.working, { name: bot?.name ?? '' })
-      : trail ? (summary === null ? plainOf(lineOf({ ...status, rows })) : summaryText(summary))
-        : moveAt !== 0 ? t('Switching working folder') : tool?.label ?? t(pick(SAY.think, sessionId))
+    : opening || (trail && summary === null && lastRow === undefined) ? t(STATUS_TEXT.working, { name: bot?.name ?? '' })
+      : status.waiting ? t(SAY.ask[0])
+        : trail ? (summary === null ? briefOf(lastRow) : summaryText(summary))
+        : moveAt !== 0 ? t('Switching working folder') : brief(tool?.label ?? t(pick(SAY.think, sessionId)), () => t(STATUS_TEXT.workingKind))
 
   // The time: from the turn's start, which the host knows first, until the turn ended.
   const runAt = useRef(0)
@@ -433,20 +472,19 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
   const now = useClock(counting)
   const clock = counting ? mmss(Math.max(0, now - startAt)) : mmss((status.endAt ?? now) - startAt)
 
-  // A new turn opens the card again; what the person did with the last one does not carry over.
+  // The bar is one line until the person opens it. A new turn starts as one line again; what
+  // the person did with the last one does not carry over.
   const turnKey = read.turn === null ? '' : String(read.turn)
   const [lastTurn, setLastTurn] = useState(turnKey)
   // D-133: the working card starts folded, one line; the person opens it.
   const [folded, setFolded] = useState(true)
   const [gather, setGather] = useState(false)
-  const intent = useRef('auto')
   // An empty key is the foreground going quiet after a background move, not a new turn.
   if (lastTurn !== turnKey && !(pinned !== null && turnKey === '')) {
     setLastTurn(turnKey)
     setFolded(true)
     setGather(false)
     setPinned(null)
-    intent.current = 'auto'
   }
   const run = useRef(0)
   const timers = useRef([])
@@ -459,20 +497,12 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
     setGather(true)
     later(GATHER_MS, () => { if (ticket === run.current) { setGather(false); setFolded(true) } })
   }
+  // A card the person opened stays open until they close it, or a new turn begins.
   const unfold = () => {
     run.current += 1
     setGather(false)
     setFolded(false)
-    // A line the person opened after its turn stays open until they close it.
-    if (keeps) intent.current = 'user'
   }
-  // When the turn is over and the line stays, it folds by itself, after a moment with the last result.
-  useEffect(() => {
-    if (!keeps || folded || gather || intent.current === 'user') return undefined
-    const ticket = ++run.current
-    const timer = setTimeout(() => { if (ticket === run.current) fold() }, reducedMotion() ? 120 : HOLD_MS[status.state] ?? 500)
-    return () => clearTimeout(timer)
-  }, [keeps, folded, gather, status.state, status.turn])
 
   // A line that leaves fades first.
   const [mounted, setMounted] = useState(visible)
@@ -581,10 +611,13 @@ export function StatusBar({ sessionId, useRoster, useSessionStatus, useLive, use
     'data-line': trail ? undefined : '',
     'data-turn': read.turn === null ? undefined : read.turn,
     'data-partial': trail ? (status.partial ? '1' : '0') : undefined,
+    'data-ask': rows.some(row => row.action === 'ask') ? '' : undefined,
     'data-gather': gather ? '' : undefined,
     'data-leaving': !visible ? '' : undefined,
   },
-  h('div', { className: 'bt-status-head' }, openHead, lineHead),
+  h('div', { className: 'bt-status-head' },
+    h('div', { className: 'bt-status-slot', 'data-slot': 'open' }, openHead),
+    h('div', { className: 'bt-status-slot', 'data-slot': 'bar' }, lineHead)),
   trail ? h('div', { className: 'bt-status-body', inert: folded, 'aria-hidden': folded },
     h('div', { className: 'bt-status-clip' },
       away > 0 ? h('div', { className: 'bt-status-more' }, t(STATUS_TEXT.more, { count: away })) : null,

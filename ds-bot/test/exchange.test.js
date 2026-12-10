@@ -71,7 +71,7 @@ function rig(initial) {
   const module = { exports: {} }
   runInNewContext(bundle.outputFiles[0].text, {
     module, exports: module.exports,
-    require: name => (name === 'react' ? react : {}),
+    require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
     document: { hidden: false, querySelector: () => null },
     window: { addEventListener() {}, removeEventListener() {} },
     setTimeout: (run) => { timers.set(++timer, run); return timer },
@@ -96,6 +96,7 @@ function rig(initial) {
   render()
   return {
     scroller, settle,
+    tree: () => tree,
     scroll: (value) => {
       scroller.scrollTop = value
       find(tree, node => node.props.role === 'log')[0].props.onScroll?.({ currentTarget: scroller })

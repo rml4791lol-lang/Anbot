@@ -56,6 +56,45 @@ export function stripBuildOnlyFiles(root) {
   return removed
 }
 
+/**
+ * Every file below a directory, as a path relative to it with forward slashes. A directory that
+ * is not there has no files.
+ * @param {string} root
+ * @returns {string[]}
+ */
+function listFiles(root) {
+  let entries
+  try {
+    entries = readdirSync(root, { withFileTypes: true })
+  } catch {
+    return []
+  }
+  const files = []
+  for (const entry of entries) {
+    if (entry.isDirectory()) files.push(...listFiles(join(root, entry.name)).map(file => `${entry.name}/${file}`))
+    else if (!BUILD_ONLY.test(entry.name)) files.push(entry.name)
+  }
+  return files
+}
+
+/**
+ * The plugin's own feature modules, which the seed has to carry. `npm pack` follows the files
+ * whitelist in ds-bot/package.json, and a directory that is not listed there is dropped without a
+ * word: the seed installs, and the plugin then fails on its first import of a feature module.
+ * @param {string} source the plugin's package directory in the checkout
+ * @param {string} installed the plugin's package directory in the seed
+ * @returns {number} how many feature files the seed carries
+ */
+export function verifyFeatureSources(source, installed) {
+  const expected = listFiles(join(source, 'src', 'features'))
+  const carried = new Set(listFiles(join(installed, 'src', 'features')))
+  const missing = expected.filter(file => !carried.has(file))
+  if (missing.length > 0) {
+    throw new Error(`plugin seed: ${missing.length} of ${expected.length} src/features files are missing from the seed (${missing.slice(0, 3).join(', ')}); list "src/features/" in the files whitelist of ds-bot/package.json`)
+  }
+  return carried.size
+}
+
 export const TEAM_DEEPSEEK_DEPS = {
   // The one @deepseek-ai dependency of the team: ds-bot/package.json pins this version, and that
   // pin is the source of truth (it is what the tests compare this entry with).
@@ -95,17 +134,22 @@ export function seedDigest(manifest) {
  * Whether the seed on disk was built from this plugin and still runs.
  * @param {string} seedDir
  * @param {{ name: string, version: string, dependencies?: Record<string, string> }} manifest
+ * @param {string} source the plugin's package directory in the checkout
  * @param {{ exists?: (path: string) => boolean, readFile?: (path: string, encoding: 'utf8') => string }} [io]
  * @returns {boolean}
  */
-export function seedReusable(seedDir, manifest, { exists = existsSync, readFile = readFileSync } = {}) {
+export function seedReusable(seedDir, manifest, source, { exists = existsSync, readFile = readFileSync } = {}) {
   try {
     if (JSON.parse(readFile(join(seedDir, '.seed.json'), 'utf8'))?.digest !== seedDigest(manifest)) return false
   } catch {
     return false
   }
   try {
-    verifyInstall(join(seedDir, 'node_modules', manifest.name))
+    const installed = join(seedDir, 'node_modules', manifest.name)
+    verifyInstall(installed)
+    // A seed built before the whitelist covered src/features digests the same and installs fine,
+    // so it would be kept although the plugin cannot import its own modules.
+    verifyFeatureSources(source, installed)
     return true
   } catch {
     return false
@@ -120,7 +164,7 @@ export function seedReusable(seedDir, manifest, { exists = existsSync, readFile 
 export function buildPluginSeed({ appDir = join(here, '..'), seedDir = SEED_DIR, force = false, run = execFileSync, log = console } = {}) {
   const source = resolve(appDir, '..', 'ds-bot')
   const manifest = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'))
-  if (!force && seedReusable(seedDir, manifest)) {
+  if (!force && seedReusable(seedDir, manifest, source)) {
     log.info(`plugin seed: keeping ${seedDir} (ds-bot ${manifest.version})`)
     return seedDir
   }
@@ -157,10 +201,11 @@ export function buildPluginSeed({ appDir = join(here, '..'), seedDir = SEED_DIR,
     const dropped = stripBuildOnlyFiles(join(project, 'node_modules'))
     const installed = verifyInstall(join(project, 'node_modules', manifest.name))
     if (installed.version !== manifest.version) throw new Error(`plugin seed: installed ${installed.version}, expected ${manifest.version}`)
+    const features = verifyFeatureSources(source, join(project, 'node_modules', manifest.name))
     writeFileSync(join(project, '.seed.json'), `${JSON.stringify({ digest: seedDigest(manifest), version: manifest.version, package: manifest.name }, undefined, 2)}\n`)
     rmSync(seedDir, { recursive: true, force: true })
     renameSync(project, seedDir)
-    log.info(`plugin seed: ${seedDir} (ds-bot ${installed.version}, ${String(dropped)} build-only files dropped)`)
+    log.info(`plugin seed: ${seedDir} (ds-bot ${installed.version}, ${String(dropped)} build-only files dropped, ${features} src/features files)`)
     return seedDir
   } finally {
     rmSync(staging, { recursive: true, force: true })

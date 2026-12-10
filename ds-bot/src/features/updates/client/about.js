@@ -114,6 +114,9 @@ export function AboutPage({ useUpdate, actions, run, Section, Row, Switch = null
         ? h('button', { type: 'button', className: 'bt-fb-primary', disabled: dshPhase === 'installing', onClick: () => run(actions.installDshUpdate()) },
             dshPhase === 'installing' ? t('Updating…') : dshPhase === 'failed' ? t('Try again') : t('Update'))
         : null
+  // The desktop app's own way out; the other hosts have no quit of their own.
+  const canQuit = typeof actions.quitApp === 'function'
+  const canRestart = typeof actions.restartApp === 'function'
   const repo = update.repoUrl
   return [
     h('div', { key: 'hero', className: 'bt-about-hero' },
@@ -141,6 +144,9 @@ export function AboutPage({ useUpdate, actions, run, Section, Row, Switch = null
       repo ? h(Row, { label: t('Source code'), hint: repo.replace(/^https:\/\//, '') }, h('a', linkProps(repo), h(GitHubMark), t('Open'))) : null,
       update.notesUrl ? h(Row, { label: t('Release notes') }, h('a', linkProps(update.notesUrl), t('Open'))) : null,
       h(Row, { label: t('Report a problem') }, h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.openSettings('feedback') }, t('Open')))),
+    (canQuit || canRestart) ? h(Section, { key: 'app', title: t('App') },
+      canQuit ? h(Row, { label: t('Quit Anbot') }, h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => run(actions.quitApp()) }, t('Quit'))) : null,
+      canRestart ? h(Row, { label: t('Restart Anbot') }, h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => run(actions.restartApp()) }, t('Restart'))) : null) : null,
   ]
 }
 

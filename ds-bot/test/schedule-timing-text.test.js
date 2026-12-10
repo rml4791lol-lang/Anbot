@@ -9,7 +9,7 @@ import { build } from 'esbuild'
 // sidebar tests do. timingText is a plain function of a task, so nothing is rendered.
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
-  stdin: { contents: "export { timingText, nextText, isOverdue } from './src/features/schedules/client/schedules.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { timingText, nextText, isOverdue, firstRunAt, SOON_MS } from './src/features/schedules/client/schedules.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -26,7 +26,7 @@ runInNewContext(outputFiles[0].text, {
   document: { addEventListener() {}, removeEventListener() {}, querySelector: () => null, documentElement: { setAttribute() {}, removeAttribute() {} } },
   setTimeout: () => 0, clearTimeout() {},
 })
-const { timingText, nextText, isOverdue } = module.exports
+const { timingText, nextText, isOverdue, firstRunAt, SOON_MS } = module.exports
 
 // #1221: the time input can report seconds, the service keeps and lists HH:mm:ss.SSS (a daily
 // task made at 07:05:30 comes back as "07:05:30.000"), and the row must say when the task
@@ -75,4 +75,47 @@ test('an overdue row takes its copy and its colour from one predicate', () => {
   assert.equal(isOverdue({ status: 'active', scheduledAt: future }), false)
   assert.equal(isOverdue({ status: 'paused', scheduledAt: past }), false)
   assert.equal(isOverdue({ status: 'finished', scheduledAt: past }), false)
+})
+
+// The first run of a task: the time the service will fire it at. The form shows it
+// before the task is created, so a task that would start at once is not made by a
+// single click.
+test('the first run of a task is the time the service will fire it at', () => {
+  const local = (year, month, day, hour, minute, second = 0) => new Date(year, month - 1, day, hour, minute, second).getTime()
+  // A one-shot task runs at the time it names.
+  assert.equal(firstRunAt({ kind: 'at', at: '2026-12-10T09:00' }, local(2026, 12, 10, 8, 0)), local(2026, 12, 10, 9, 0))
+  // Every day at 09:00: today while it is still ahead, tomorrow once it has passed.
+  assert.equal(firstRunAt({ kind: 'daily', time: '09:00' }, local(2026, 12, 10, 8, 0)), local(2026, 12, 10, 9, 0))
+  assert.equal(firstRunAt({ kind: 'daily', time: '09:00' }, local(2026, 12, 10, 9, 30)), local(2026, 12, 11, 9, 0))
+  assert.equal(firstRunAt({ kind: 'daily', time: '09:00' }, local(2026, 12, 10, 9, 0)), local(2026, 12, 11, 9, 0))
+  // A time with seconds keeps them: the service fires the task on that second.
+  assert.equal(firstRunAt({ kind: 'daily', time: '09:00:30' }, local(2026, 12, 10, 9, 0, 10)), local(2026, 12, 10, 9, 0, 30))
+  assert.equal(firstRunAt({ kind: 'daily', time: '09:00:30' }, local(2026, 12, 10, 9, 0, 40)), local(2026, 12, 11, 9, 0, 30))
+  // Every week on Monday and Wednesday at 09:00. December 10 2026 is a Thursday, so the
+  // next of those days is the Monday on the 14th: the service looks from today on, not
+  // from the day before.
+  assert.equal(firstRunAt({ kind: 'weekly', time: '09:00', weekdays: [1, 3] }, local(2026, 12, 10, 8, 0)), local(2026, 12, 14, 9, 0))
+  assert.equal(firstRunAt({ kind: 'weekly', time: '09:00', weekdays: [1, 3] }, local(2026, 12, 7, 8, 0)), local(2026, 12, 7, 9, 0))
+  // Repeat every 30 minutes: one interval from now.
+  assert.equal(firstRunAt({ kind: 'every', minutes: 30 }, local(2026, 12, 10, 8, 0)), local(2026, 12, 10, 8, 30))
+  // A timing the form cannot use says nothing.
+  assert.equal(firstRunAt({ kind: 'daily', time: '9am' }, local(2026, 12, 10, 8, 0)), null)
+  assert.equal(firstRunAt({ kind: 'weekly', time: '09:00', weekdays: [] }, local(2026, 12, 10, 8, 0)), null)
+  assert.equal(firstRunAt({ kind: 'every', minutes: 0 }, local(2026, 12, 10, 8, 0)), null)
+  assert.equal(SOON_MS, 60 * 60_000)
+})
+
+test('a clock time the day skips is not a first run: the service skips that date', () => {
+  const zone = process.env.TZ
+  process.env.TZ = 'America/New_York'
+  try {
+    // On 8 March 2026 the clock jumps from 02:00 to 03:00, so 02:30 does not happen that day.
+    const local = (year, month, day, hour, minute) => new Date(year, month - 1, day, hour, minute).getTime()
+    assert.equal(firstRunAt({ kind: 'daily', time: '02:30' }, local(2026, 3, 8, 1, 30)), local(2026, 3, 9, 2, 30))
+    // A time that does happen runs that day.
+    assert.equal(firstRunAt({ kind: 'daily', time: '03:30' }, local(2026, 3, 8, 1, 30)), local(2026, 3, 8, 3, 30))
+  } finally {
+    if (zone === undefined) delete process.env.TZ
+    else process.env.TZ = zone
+  }
 })

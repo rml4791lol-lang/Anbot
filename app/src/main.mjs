@@ -57,6 +57,7 @@ const IPC = {
   appUpdateInstall: 'anbot:app-update-install', appUpdateOpen: 'anbot:app-update-open',
   appUpdateDownload: 'anbot:app-update-download', appUpdateAuto: 'anbot:app-update-auto',
   appUpdateChanged: 'anbot:app-update-changed',
+  appQuit: 'anbot:app-quit', appRestart: 'anbot:app-restart',
   idleSeconds: 'anbot:idle-seconds', computer: 'anbot:computer', computerAction: 'anbot:computer-action', computerCursor: 'anbot:computer-cursor',
   notify: 'anbot:notify', notifyStatus: 'anbot:notify-status', badge: 'anbot:badge', openSession: 'anbot:open-session',
 }
@@ -158,6 +159,11 @@ let downloadsBound = false
 // stop at a safe point, so that it leaves no half team and no temporary copy.
 let copying
 let quittingAfterWorkCheck = false
+// The window asked for a restart: the app comes back after the clean quit it asked for.
+let restartAfterQuit = false
+// What the updater did at the quit under way: true when it started a swap, false when a
+// downloaded update could not be staged, and unset until the quit flow has asked it.
+let swappedAtQuit
 const copyAbort = new AbortController()
 let browserGuests
 let botViews
@@ -268,6 +274,7 @@ if (canonical !== undefined) {
     if (stopped || host === undefined) {
       // Nothing of the Host is left to stop: a downloaded update is staged now, without waiting
       // for the swap, and the quit goes on.
+      relaunchAfterQuit()
       void updates?.installAtQuit?.()
       shell.beginQuit()
       return
@@ -279,15 +286,17 @@ if (canonical !== undefined) {
     quittingAfterWorkCheck = true
     void confirmQuit(host).then(confirmed => {
       quittingAfterWorkCheck = false
-      if (!confirmed) { shell.cancelQuit(); return }
+      // A refused quit leaves the app as it was: a restart that waited for it waits no more.
+      if (!confirmed) { restartAfterQuit = false; shell.cancelQuit(); return }
       shell.beginQuit()
       // A downloaded macOS update installs as the app quits: 「稍后重启」 was a promise, and the
       // swap script waits for this process to go before it moves the bundle.
       void stopHost()
         .then(() => updates?.installAtQuit?.())
-        .then(() => { app.quit() })
+        .then((swapped) => { swappedAtQuit = swapped === true; app.quit() })
     }, error => {
       quittingAfterWorkCheck = false
+      restartAfterQuit = false
       shell.cancelQuit()
       console.error('Anbot: quit confirmation failed:', error)
     })
@@ -305,6 +314,21 @@ async function confirmQuit(current) {
   const buttons = [{ label: t.quit }, { label: t.cancel, primary: true }]
   const answer = await askInWindow({ message, buttons, cancel: 1 }, { front: true })
   return answer === 0 && current === host
+}
+
+// A restart asked for in the window starts the app again, once the app is on its way out. An
+// update that swaps the bundle at this quit brings the new build up by itself; a second start
+// would only race it. A downloaded update the updater says it could not stage swaps nothing,
+// so the restart brings the build that is here back. The updater gives that same answer when
+// the swap is already under way, and the restart then starts this build beside it; telling the
+// two apart needs an answer of its own. An answer nobody has is read as a swap that may be
+// under way, so nothing is started twice.
+function relaunchAfterQuit() {
+  if (!restartAfterQuit) return
+  restartAfterQuit = false
+  const downloaded = typeof updates?.installAtQuit === 'function' && updates?.state?.()?.phase === 'downloaded'
+  if (downloaded && swappedAtQuit !== false) return
+  app.relaunch()
 }
 
 function stopHost() {
@@ -929,6 +953,18 @@ function handleIpc() {
   ipcMain.handle(IPC.moveData, (event, workspace) => {
     assertWindow(event)
     return fixed ? false : moveData(typeof workspace === 'string' && isAbsolute(workspace) ? workspace : places.workspace)
+  })
+  // The window's own way out: the tray's Quit, and a restart after that same clean quit.
+  ipcMain.handle(IPC.appQuit, (event) => {
+    if (!fromWindow(event)) return false
+    shell.quit()
+    return true
+  })
+  ipcMain.handle(IPC.appRestart, (event) => {
+    if (!fromWindow(event)) return false
+    restartAfterQuit = true
+    shell.quit()
+    return true
   })
   // anbot's Bot browsers: one webview per lease, in the storage of the Bot's key.
   ipcMain.handle(IPC.browserAcquire, (event, key) => {

@@ -21,6 +21,17 @@ export function isAppHost(url, origin) {
   return name === host.hostname || LOOPBACK.has(name) || name.endsWith('.localhost') || /^127\./u.test(name)
 }
 
+// Why a navigation was refused. Only the reason travels; the panel's copy lives in
+// the plugin's language tables.
+export const REFUSED_OWN_WINDOW = 'own-window'
+export const REFUSED_ADDRESS = 'not-allowed'
+
+/** The reason a navigation is refused, as the panel shows it. */
+export function refusalFor(value, origin) {
+  if (!URL.canParse(value)) return REFUSED_ADDRESS
+  return isAppHost(new URL(value), origin) ? REFUSED_OWN_WINDOW : REFUSED_ADDRESS
+}
+
 const credentialFree = url => url.username === '' && url.password === ''
 
 /** Where a page may go, or open a new tab to: http(s) without credentials, never the app's Host. */

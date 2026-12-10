@@ -88,11 +88,13 @@ import { RIGHTBAR_ATTRIBUTES, columnOpened, createSwitchWindow, drawerOpened, ri
 import { armClosablePanels, closeReviewTab, reviewTabId } from '../features/checkpoints/client.closable-panels.js'
 import { ErrorToast, FEEDBACK_CSS } from '../features/feedback/client.feedback.js'
 import { ABOUT_CSS } from '../features/updates/client.about.js'
+import { appLifecycleActions } from './app-lifecycle.js'
 import { MEMBER_CSS, MemberDock } from '../features/team-board/client.member-status.js'
 import { TASK_CSS } from '../features/tasks/client.task-board.js'
 import { IM_CSS } from '../features/channels/client.im-page.js'
 import { GOAL_CSS } from '../features/goals/client.goal.js'
 import { TASKS_CSS } from '../features/tasks/client.bot-tasks.js'
+import { WORK_ORDERS_CSS } from './work-orders.js'
 import { RUN_CSS, WorkflowRunCell } from '../features/workflow/client.workflow-run.js'
 import { RUN_PANEL_CSS } from '../features/workflow/client.workflow-panel.js'
 import { WORKFLOW_SETTINGS_CSS } from '../features/workflow/client.workflow-settings.js'
@@ -1059,6 +1061,7 @@ export function apply(ctx) {
       },
       browserEnsure: botId => browsers.ensureTabs(botId),
       browserCloseTab: (botId, tabId) => browsers.closeTab(botId, tabId),
+      browserCloseAll: (botId) => browsers.closeAll(botId),
       browserActivate: (botId, tabId) => browsers.activate(botId, tabId),
       browserShow: (tabId, box) => browsers.show(tabId, box),
       browserNavigate: (tabId, input) => browsers.navigate(tabId, input),
@@ -1179,6 +1182,8 @@ export function apply(ctx) {
   actions.openOwnApp = async () => { await ownAppUpdates?.open?.() }
   actions.downloadOwnApp = async () => { await ownAppUpdates?.download?.() }
   actions.setOwnAppAutoUpdate = async (enabled) => { await ownAppUpdates?.setAutoUpdate?.(enabled === true) }
+  // The desktop app's own way out: the window can end the app and start it again.
+  Object.assign(actions, appLifecycleActions(globalThis.anbotApp))
   const browserPages = browsers?.pages ?? createSource({})
   const browserTabs = browsers?.tabs ?? createSource({})
   const browserHolds = browsers?.holds ?? createSource({})
@@ -1638,6 +1643,7 @@ export function apply(ctx) {
     [RUN_PANEL_CSS, 'workflow-panel'],
     [TEAM_ACTIVITY_CSS, 'team-activity'],
     [TASKS_CSS, 'tasks'],
+    [WORK_ORDERS_CSS, 'work-orders'],
     [USER_MESSAGE_CSS, 'user-messages'],
     [WIDGET_CSS, 'widgets'],
     [CHANGES_CSS, 'changes'],

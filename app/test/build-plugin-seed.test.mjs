@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { TEAM_DEEPSEEK_DEPS, seedDigest, stripBuildOnlyFiles } from '../scripts/build-plugin-seed.mjs'
+import { TEAM_DEEPSEEK_DEPS, seedDigest, stripBuildOnlyFiles, verifyFeatureSources } from '../scripts/build-plugin-seed.mjs'
 
 const team = JSON.parse(readFileSync(new URL('../../ds-bot/package.json', import.meta.url), 'utf8'))
 test('the seed carries every @deepseek-ai dependency the team declares, at its version', () => {
@@ -33,6 +33,26 @@ test('the digest covers the dependencies, so a seed built before one was added i
   const after = { ...before, dependencies: { ...before.dependencies, '@deepseek-ai/cordis-plugin-include': '1.1.0' } }
   assert.notEqual(seedDigest(before), seedDigest(after))
   assert.equal(seedDigest(before), seedDigest({ ...before }), 'the same manifest digests the same')
+})
+
+// A directory the files whitelist does not list is dropped by npm pack without a word: the
+// seed installs, and the plugin then fails on its first import of a feature module.
+test('the seed carries every src/features file the plugin has', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-seed-features-'))
+  try {
+    const source = join(dir, 'source')
+    const seed = join(dir, 'seed')
+    mkdirSync(join(source, 'src', 'features', 'feedback', 'host'), { recursive: true })
+    writeFileSync(join(source, 'src', 'features', 'feedback', 'host', 'diagnostics.js'), 'x')
+    writeFileSync(join(source, 'src', 'features', 'feedback', 'host', 'diagnostics.d.ts'), 'x')
+    mkdirSync(join(seed, 'src', 'features'), { recursive: true })
+    assert.throws(() => verifyFeatureSources(source, seed), /1 of 1 src\/features files are missing from the seed/u)
+    mkdirSync(join(seed, 'src', 'features', 'feedback', 'host'), { recursive: true })
+    writeFileSync(join(seed, 'src', 'features', 'feedback', 'host', 'diagnostics.js'), 'x')
+    assert.equal(verifyFeatureSources(source, seed), 1, 'the type declaration is dropped from the seed, so it is not asked for')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('the seed drops source maps and type declarations, and nothing else', () => {
