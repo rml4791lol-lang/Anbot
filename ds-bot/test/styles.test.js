@@ -7,6 +7,10 @@ import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
 
+// The client bundle registers under the package name (scripts/build-client.mjs), and every
+// style tag carries that id.
+const { name: packageName } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+
 // jsdom and the real client module system come from the harness, as the dsh packages do.
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const harness = process.env.DSH_HARNESS ?? join(PLUGIN, '..', 'deepseek-harness')
@@ -118,7 +122,7 @@ const bench = (rows) => {
 
 // #228: our style tags carry the client module id, so another module's materialization
 // cannot claim them and its teardown cannot delete them.
-test('every Anbot style is owned by the anbot client module', async () => {
+test('every Anbot style is owned by the client module the package registers', async () => {
   const { window, module, register, materialize, update } = bench(['other'])
   const { installStyles, installCompiledStyles } = module.exports
   const { document } = window
@@ -132,7 +136,7 @@ test('every Anbot style is owned by the anbot client module', async () => {
   document.head.appendChild(stray)
   for (const style of [plain, compiled]) {
     assert.equal(style.dataset.dshBot !== undefined, true)
-    assert.equal(style.dataset.plugin, 'anbot')
+    assert.equal(style.dataset.plugin, packageName)
     assert.equal(style.matches('style:not([data-plugin])'), false)
   }
 
@@ -140,8 +144,8 @@ test('every Anbot style is owned by the anbot client module', async () => {
   // versions may not); ours keep their owner either way.
   materialize('other')
   const claimed = stray.dataset.plugin === 'other'
-  assert.equal(plain.dataset.plugin, 'anbot')
-  assert.equal(compiled.dataset.plugin, 'anbot')
+  assert.equal(plain.dataset.plugin, packageName)
+  assert.equal(compiled.dataset.plugin, packageName)
 
   // A newer revision of that module replaces it: what it claimed goes, ours stay.
   update('r2')
@@ -149,6 +153,20 @@ test('every Anbot style is owned by the anbot client module', async () => {
   if (claimed) assert.equal(stray.isConnected, false)
   assert.equal(plain.isConnected, true)
   assert.equal(compiled.isConnected, true)
+})
+
+// DSH takes a module's sheets down by the id the module registered under. The bundle
+// registers under the package name, so a sheet tagged with any other id stays behind when
+// the module is unloaded or hot-reloaded, and the next load adds a second copy.
+test('the style owner is the id the client bundle registers under', async () => {
+  const { PLUGIN_ID } = await import('../src/client/install-styles.js')
+  const client = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const registered = /window\.__ModuleLoader__\.load\(\{\s*id: (?:"([^"]+)"|'([^']+)')/.exec(client)
+  assert.ok(registered !== null, 'client.js registers a module id')
+  assert.equal(PLUGIN_ID, packageName)
+  assert.equal(registered[1] ?? registered[2], PLUGIN_ID)
+  const { module } = bench([])
+  assert.equal(module.exports.installStyles('a{color:red}', 'mentions').dataset.plugin, PLUGIN_ID)
 })
 
 test('a compiled style removed from outside comes back, until its cleanup runs', async () => {
@@ -274,8 +292,8 @@ test('a macOS side panel neutralizes .bt-browser-layer and keeps a top drag row 
 
 // #1571: both the tab strip and the strip-less drawer top rows carry the shell's drag mark.
 test('the panel strip and strip-less drawer top rows carry the shell window drag mark', () => {
-  const pane = readFileSync(new URL('../src/client/browser-pane.js', import.meta.url), 'utf8')
-  const drawer = readFileSync(new URL('../src/client/details-drawer.js', import.meta.url), 'utf8')
+  const pane = readFileSync(new URL('../src/features/browser/client/browser-pane.js', import.meta.url), 'utf8')
+  const drawer = readFileSync(new URL('../src/features/details/client/details-drawer.js', import.meta.url), 'utf8')
   assert.match(pane, /className: 'bt-ptabs'[^}]*'data-window-drag': true/)
   assert.match(drawer, /className: 'bt-drawer-top'[^}]*'data-window-drag': !hasStrip \|\| undefined/)
   assert.match(drawer, /className: 'bt-subhead'[^}]*'data-window-drag': !hasStrip \|\| undefined/)

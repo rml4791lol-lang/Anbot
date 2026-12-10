@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { indexRoster } from '../src/client/sources.js'
+import { indexRoster } from '../src/features/reply-view/client/sources.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
 

@@ -4,12 +4,14 @@ import { defineConfig } from 'vite'
 const primitives = fileURLToPath(new URL('./ui/src/primitives.js', import.meta.url))
 
 // The plugin's Bot views take DSH's interface primitives from one module; the window does
-// not load DSH's interface, so its own module stands in for that one.
+// not load DSH's interface, so its own module stands in for that one. A view reaches that module
+// by a relative path whose depth follows its feature folder, so match the module, not the path.
 const ownPrimitives = {
   name: 'anbot-primitives',
   enforce: 'pre',
   resolveId(source, importer) {
-    return source === './dsh-primitives.js' && importer?.replaceAll('\\', '/').includes('/ds-bot/src/client/') ? primitives : null
+    const from = importer?.replaceAll('\\', '/')
+    return /(^|\/)dsh-primitives\.js$/.test(source) && from?.includes('/ds-bot/src/') ? primitives : null
   },
 }
 

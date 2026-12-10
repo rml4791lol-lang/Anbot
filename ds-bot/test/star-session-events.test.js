@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mergeEvents, traceOf } from '../src/shared/star-trace.js'
-import { STAR_EVENTS_PAGE, readSessionEvents } from '../src/host/star-events.js'
+import { STAR_EVENTS_PAGE, readSessionEvents } from '../src/features/star-map/host/star-events.js'
 
 const runtime = ({ events = [], query = true, selfOf = () => undefined, botOf = () => undefined, roomOf = () => undefined, agentOf = () => undefined, pastOwners = new Map() } = {}) => ({
   ctx: {

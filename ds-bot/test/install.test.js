@@ -7,11 +7,11 @@ import { test } from 'node:test'
 import * as dshSession from '@deepseek-ai/dsh-session'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
-import { reviewContext } from '../src/host/approval-review.js'
+import { reviewContext } from '../src/features/approvals/host/approval-review.js'
 
 let rt
 function start(state, { config = {}, services, context } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'anbot-install-'))
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-install-'))
   if (state) writeFileSync(join(home, 'state.json'), JSON.stringify(state))
   const ctx = Object.assign(fakeContext({ services }), context)
   const routes = new Map()
@@ -84,6 +84,9 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on subagent/end',
     'on tools/result',
     'on agent/disposed',
+    'on agent/request-error',
+    'on session/event',
+    'effect anbot: self-repair',
     'on session/event',
     'effect anbot: lost hand-offs',
     'on agent/pre-step',
@@ -106,6 +109,7 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'effect anbot: scoped team tools',
     'on tools/change',
     'tools guard',
+    'on llm/stream',
     'on agent/created',
     'on system-prompt/assemble',
     'on llm/stream',
@@ -151,8 +155,6 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on agent/turn-stopping',
     'on agent/error',
     'effect anbot: advisor',
-    'effect anbot: Bot compaction',
-    'on agent/created',
     'effect anbot: stop part switches when the plugin unloads',
     'effect anbot: wake parts that wait for their run mode',
     'on agent/pre-step (prepend)',
@@ -166,6 +168,9 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'on llm/stream',
     'on session/event',
     'on agent/disposed',
+    // context-compaction: the engine wrapper goes on with the last of the part machinery.
+    'effect anbot: Bot compaction',
+    'on agent/created',
     // bot-tasks.js: approval status bridge, foreground inbox handoff, and turn/end task settlement.
     'effect anbot: bot-tasks approval bridge',
     'on agent/inbox/inserted',
@@ -214,6 +219,10 @@ test('apply registers listeners and effects in a fixed order', (t) => {
     'effect anbot: computer use',
     'effect anbot: usage ledger',
     'on llm/stream',
+    // The storage page answers the summary and the clean-ups of every provider on one route.
+    'effect anbot: storage route',
+    'route GET,POST /api/bot/storage',
+    'effect anbot: storage smart clean',
     'effect anbot: update check',
     'effect anbot: usage counts',
     'on session/event',
@@ -523,7 +532,7 @@ test('the team board feed merges the one file each Bot owns', async (t) => {
     rooms: {},
   })
   t.after(stop)
-  const state = mkdtempSync(join(tmpdir(), 'anbot-board-feed-'))
+  const state = mkdtempSync(join(tmpdir(), 'ds-bot-board-feed-'))
   const before = process.env.DSH_ATLAS_STATE_DIR
   process.env.DSH_ATLAS_STATE_DIR = state
   t.after(() => {
@@ -553,7 +562,7 @@ test('the team board feed merges the one file each Bot owns', async (t) => {
 
 test('team activity returns real records and redacts credential-shaped text recursively', async (t) => {
   const credential = 'sk-test-team-activity-secret-1234567890'
-  const atlasState = mkdtempSync(join(tmpdir(), 'anbot-team-activity-'))
+  const atlasState = mkdtempSync(join(tmpdir(), 'ds-bot-team-activity-'))
   const before = process.env.DSH_ATLAS_STATE_DIR
   process.env.DSH_ATLAS_STATE_DIR = atlasState
   t.after(() => {
@@ -619,7 +628,7 @@ test('task detail reads bounded linked Session records and stays read-only on a 
           hasMore: false,
           records: [
             { event: { seq: 1, time: Date.now() - 3, type: 'turn/start', data: { turn: 1 } } },
-            { event: { seq: 2, time: Date.now() - 2, type: 'user/message', data: { turn: 1, content: [{ type: 'text', text: 'Build it DATABASE_PASSWORD=trace-value' }], source: { kind: 'anbot', role: 'request', taskId: 'goal:g1:s1:t1' } } } },
+            { event: { seq: 2, time: Date.now() - 2, type: 'user/message', data: { turn: 1, content: [{ type: 'text', text: 'Build it DATABASE_PASSWORD=trace-value' }], source: { kind: 'ds-bot', role: 'request', taskId: 'goal:g1:s1:t1' } } } },
             { event: { seq: 3, time: Date.now() - 1, type: 'tool/result', data: { turn: 1, message: { toolCallId: 'c1', ok: true, content: [{ type: 'text', text: 'tests pass DATABASE_PASSWORD=trace-result-value' }] } } } },
           ],
         }

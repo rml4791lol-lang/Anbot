@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 
 // The Browser settings page with a small React so its sections and rows render.
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/browser-settings.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/browser/client/browser-settings.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

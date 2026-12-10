@@ -35,7 +35,7 @@ Design: `docs/plans/2026-12-05-unified-data-source.md` §1–§5; record format 
   `group:<id>`) behind the same five calls. It goes through `memory.js`'s own
   `addEntry` / `replaceEntry` / `removeEntry` and its change log; it writes no memory file
   itself (ADR-006).
-- `ds-bot/src/host/knowledge.js`: registers the bundled notes in the `anbot` scope at the
+- `ds-bot/src/features/workbench/host/knowledge.js`: registers the bundled notes in the `anbot` scope at the
   first read of a writable host. The notes are every `src/host/skills/*/SKILL.md` and its
   references, plus the copies of `docs/dev/` in `ds-bot/knowledge/`. A changed note is
   rewritten, a dropped one is retired (`retired: true`); a note a person deleted stays
@@ -43,7 +43,7 @@ Design: `docs/plans/2026-12-05-unified-data-source.md` §1–§5; record format 
 - `ds-bot/scripts/build-knowledge.mjs`: copies the `docs/dev` notes the package ships
   (named in `NOTES`) into `ds-bot/knowledge/`; `npm run build` runs it and
   `node scripts/build-knowledge.mjs --check` fails when a copy is stale.
-- `ds-bot/src/client/knowledge.js`: the knowledge page, the prototype's `NotesTool`
+- `ds-bot/src/features/workbench/client/knowledge.js`: the knowledge page, the prototype's `NotesTool`
   (`docs/design/desktop-prototype/src/tools.js`): a rail of kinds, the search field, one
   row per note with a dot, title and date, and the note's Markdown under its row while it
   is open. Read-only, `anbot` scope only. `workbench.js` registers `module:notes` and

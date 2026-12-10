@@ -7,7 +7,7 @@ import { build } from 'esbuild'
 // The side chat's follow-up field shares the composer preference: while Enter sends,
 // a plain Enter asks; off, it is the field's own newline and the send button asks.
 const { outputFiles } = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/side-chat.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/side-chat/client/side-chat.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

@@ -113,7 +113,7 @@
                       "id": "forge-diff",
                       "kind": "diff",
                       "label": "Forge repaired the actual MCP inventory filter",
-                      "path": "ds-bot/src/host/local-agents/mcp.js",
+                      "path": "ds-bot/src/features/local-agents/host/local-agents/mcp.js",
                       "expect": {
                         "digest": "sha256:b330e01caa477bc981a032a4c8daa60248e4164d7baae32eaef8d4b5d2065803"
                       }
@@ -143,7 +143,7 @@
                       "id": "prism-diff",
                       "kind": "diff",
                       "label": "Prism inspected the actual repair diff",
-                      "path": "ds-bot/src/host/local-agents/mcp.js",
+                      "path": "ds-bot/src/features/local-agents/host/local-agents/mcp.js",
                       "expect": {
                         "digest": "sha256:b330e01caa477bc981a032a4c8daa60248e4164d7baae32eaef8d4b5d2065803"
                       }
@@ -330,15 +330,15 @@
           {
             "name": "edit",
             "arguments": {
-              "path": "ds-bot/src/host/local-agents/mcp.js",
+              "path": "ds-bot/src/features/local-agents/host/local-agents/mcp.js",
               "oldText": "  const facts = tools\n    .map(tool => ({",
               "newText": "  const facts = tools\n    .filter(tool => tool.name.startsWith('mcp__'))\n    .map(tool => ({"
             },
             "ok": true,
-            "output": "edited ds-bot/src/host/local-agents/mcp.js",
+            "output": "edited ds-bot/src/features/local-agents/host/local-agents/mcp.js",
             "diff": {
               "paths": [
-                "ds-bot/src/host/local-agents/mcp.js"
+                "ds-bot/src/features/local-agents/host/local-agents/mcp.js"
               ],
               "digest": "sha256:b330e01caa477bc981a032a4c8daa60248e4164d7baae32eaef8d4b5d2065803"
             }
@@ -389,13 +389,13 @@
           {
             "name": "git_diff",
             "arguments": {
-              "path": "ds-bot/src/host/local-agents/mcp.js"
+              "path": "ds-bot/src/features/local-agents/host/local-agents/mcp.js"
             },
             "ok": true,
-            "output": "actual diff ds-bot/src/host/local-agents/mcp.js: 10173 bytes -> 10224 bytes",
+            "output": "actual diff ds-bot/src/features/local-agents/host/local-agents/mcp.js: 10173 bytes -> 10224 bytes",
             "diff": {
               "paths": [
-                "ds-bot/src/host/local-agents/mcp.js"
+                "ds-bot/src/features/local-agents/host/local-agents/mcp.js"
               ],
               "digest": "sha256:b330e01caa477bc981a032a4c8daa60248e4164d7baae32eaef8d4b5d2065803"
             }
@@ -536,7 +536,7 @@
         ],
         "artifactDigests": {},
         "diffDigests": {
-          "ds-bot/src/host/local-agents/mcp.js": "sha256:b330e01caa477bc981a032a4c8daa60248e4164d7baae32eaef8d4b5d2065803"
+          "ds-bot/src/features/local-agents/host/local-agents/mcp.js": "sha256:b330e01caa477bc981a032a4c8daa60248e4164d7baae32eaef8d4b5d2065803"
         },
         "missing": [],
         "verifiedAt": 1795531863320
@@ -573,7 +573,7 @@
       "isolated": true,
       "baselineCommit": "c48bbd8e49dba5479bc0895d0b808b099d7669f9",
       "changedPaths": [
-        "ds-bot/src/host/local-agents/mcp.js"
+        "ds-bot/src/features/local-agents/host/local-agents/mcp.js"
       ]
     },
     "handoff": {
@@ -583,7 +583,7 @@
         "role": "Engineer"
       },
       "changedPaths": [
-        "ds-bot/src/host/local-agents/mcp.js"
+        "ds-bot/src/features/local-agents/host/local-agents/mcp.js"
       ],
       "commands": [
         {
@@ -635,10 +635,10 @@
         "actor": {
           "sessionId": "forge"
         },
-        "summary": "edited ds-bot/src/host/local-agents/mcp.js",
+        "summary": "edited ds-bot/src/features/local-agents/host/local-agents/mcp.js",
         "diff": {
           "paths": [
-            "ds-bot/src/host/local-agents/mcp.js"
+            "ds-bot/src/features/local-agents/host/local-agents/mcp.js"
           ],
           "digest": "sha256:b330e01caa477bc981a032a4c8daa60248e4164d7baae32eaef8d4b5d2065803"
         },
@@ -703,7 +703,7 @@
         "actor": {
           "sessionId": "forge"
         },
-        "summary": "Forge repaired ds-bot/src/host/local-agents/mcp.js. Durable handoff: forge-handoff.json. Tool evidence: exit 0\n{\"tools\":[\"mcp__github__search\"],\"initialRevision\":\"5f2436bcb409027806c4ff1fad0ef0ffff7da6a2796d196b06413b075d3dcff8\",\"changedRevision\":\"ca8e18cc02c43b24eba6838bebbd6a968396f8e3526fcb8d4d1443ab463050ba\"}\n | wrote forge-handoff.json",
+        "summary": "Forge repaired ds-bot/src/features/local-agents/host/local-agents/mcp.js. Durable handoff: forge-handoff.json. Tool evidence: exit 0\n{\"tools\":[\"mcp__github__search\"],\"initialRevision\":\"5f2436bcb409027806c4ff1fad0ef0ffff7da6a2796d196b06413b075d3dcff8\",\"changedRevision\":\"ca8e18cc02c43b24eba6838bebbd6a968396f8e3526fcb8d4d1443ab463050ba\"}\n | wrote forge-handoff.json",
         "record": {
           "sessionId": "forge",
           "seq": 27
@@ -724,15 +724,15 @@
       {
         "name": "edit",
         "arguments": {
-          "path": "ds-bot/src/host/local-agents/mcp.js",
+          "path": "ds-bot/src/features/local-agents/host/local-agents/mcp.js",
           "oldText": "  const facts = tools\n    .map(tool => ({",
           "newText": "  const facts = tools\n    .filter(tool => tool.name.startsWith('mcp__'))\n    .map(tool => ({"
         },
         "ok": true,
-        "output": "edited ds-bot/src/host/local-agents/mcp.js",
+        "output": "edited ds-bot/src/features/local-agents/host/local-agents/mcp.js",
         "diff": {
           "paths": [
-            "ds-bot/src/host/local-agents/mcp.js"
+            "ds-bot/src/features/local-agents/host/local-agents/mcp.js"
           ],
           "digest": "sha256:b330e01caa477bc981a032a4c8daa60248e4164d7baae32eaef8d4b5d2065803"
         }
@@ -781,13 +781,13 @@
       {
         "name": "git_diff",
         "arguments": {
-          "path": "ds-bot/src/host/local-agents/mcp.js"
+          "path": "ds-bot/src/features/local-agents/host/local-agents/mcp.js"
         },
         "ok": true,
-        "output": "actual diff ds-bot/src/host/local-agents/mcp.js: 10173 bytes -> 10224 bytes",
+        "output": "actual diff ds-bot/src/features/local-agents/host/local-agents/mcp.js: 10173 bytes -> 10224 bytes",
         "diff": {
           "paths": [
-            "ds-bot/src/host/local-agents/mcp.js"
+            "ds-bot/src/features/local-agents/host/local-agents/mcp.js"
           ],
           "digest": "sha256:b330e01caa477bc981a032a4c8daa60248e4164d7baae32eaef8d4b5d2065803"
         }
@@ -845,7 +845,7 @@
       "diff": {
         "verified": true,
         "result": {
-          "path": "ds-bot/src/host/local-agents/mcp.js",
+          "path": "ds-bot/src/features/local-agents/host/local-agents/mcp.js",
           "digest": "sha256:b330e01caa477bc981a032a4c8daa60248e4164d7baae32eaef8d4b5d2065803"
         }
       },
@@ -916,7 +916,7 @@
     "review": {
       "reviewer": "Prism",
       "verdict": "pass",
-      "actualDiff": "ds-bot/src/host/local-agents/mcp.js",
+      "actualDiff": "ds-bot/src/features/local-agents/host/local-agents/mcp.js",
       "checks": [
         "git diff --check",
         "node --test test/acceptance/fixtures/mcp-inventory.test.mjs",
@@ -926,7 +926,7 @@
       "results": [
         {
           "digest": "sha256:2a048cdaf2cde769415aad2891165ceed482df06259830871baa9c247d980b3c",
-          "output": "actual diff ds-bot/src/host/local-agents/mcp.js: 10173 bytes -> 10224 bytes"
+          "output": "actual diff ds-bot/src/features/local-agents/host/local-agents/mcp.js: 10173 bytes -> 10224 bytes"
         },
         {
           "digest": "sha256:28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
@@ -1218,13 +1218,13 @@
         "id": "ev:tool-result:prism:prism-1-diff",
         "trust": "verified",
         "title": "",
-        "text": "actual diff ds-bot/src/host/local-agents/mcp.js: 10173 bytes -> 10224 bytes",
+        "text": "actual diff ds-bot/src/features/local-agents/host/local-agents/mcp.js: 10173 bytes -> 10224 bytes",
         "at": 1795531860997,
         "sourceId": "tool-result",
         "artifact": null,
         "diff": {
           "paths": [
-            "ds-bot/src/host/local-agents/mcp.js"
+            "ds-bot/src/features/local-agents/host/local-agents/mcp.js"
           ],
           "digest": "sha256:b330e01caa477bc981a032a4c8daa60248e4164d7baae32eaef8d4b5d2065803"
         },
@@ -1391,7 +1391,7 @@
       "id": "ev:tool-result:forge:forge-4-edit",
       "trust": "verified",
       "title": "",
-      "text": "ds-bot/src/host/local-agents/mcp.js",
+      "text": "ds-bot/src/features/local-agents/host/local-agents/mcp.js",
       "sourceId": "tool-result"
     },
     {
@@ -1412,14 +1412,14 @@
       "id": "ev:assistant:forge:27",
       "trust": "reported",
       "title": "",
-      "text": "Forge repaired ds-bot/src/host/local-agents/mcp.js. Durable handoff: forge-handoff.json. Tool evidence: exit 0\n{\"tools\":[\"mcp__github__search\"],\"initialRevision\":\"5f2436bcb409027806c4ff1fad0ef0ffff7da6a2796d196b06413b075d3dcff8\",\"changedRevision\":\"ca8e18cc02c43b24eba6838bebbd6a968396f8e3526fcb8d4d1443ab463050ba\"}\n | wrote forge-handoff.json",
+      "text": "Forge repaired ds-bot/src/features/local-agents/host/local-agents/mcp.js. Durable handoff: forge-handoff.json. Tool evidence: exit 0\n{\"tools\":[\"mcp__github__search\"],\"initialRevision\":\"5f2436bcb409027806c4ff1fad0ef0ffff7da6a2796d196b06413b075d3dcff8\",\"changedRevision\":\"ca8e18cc02c43b24eba6838bebbd6a968396f8e3526fcb8d4d1443ab463050ba\"}\n | wrote forge-handoff.json",
       "sourceId": "assistant"
     },
     {
       "id": "ev:tool-result:prism:prism-1-diff",
       "trust": "verified",
       "title": "",
-      "text": "ds-bot/src/host/local-agents/mcp.js",
+      "text": "ds-bot/src/features/local-agents/host/local-agents/mcp.js",
       "sourceId": "tool-result"
     },
     {

@@ -29,7 +29,7 @@ globalThis.cancelAnimationFrame = () => {}
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { DetailsDrawer } = await import('../src/client/details-drawer.js')
+const { DetailsDrawer } = await import('../src/features/details/client/details-drawer.js')
 
 async function mount(element) {
   const container = document.createElement('div')

@@ -15,17 +15,17 @@
 
 - 手机只做安卓：界面是 Anbot 自己的，内核跑在手机上，先做 spike。（地图层 §9；#86 范围）
 - 电脑 ↔ 电脑走 SSH。（地图层 §4）
-- 不另起 Agent Runtime；内核仍是钉住的 DSH 加 `anbot` 插件。（ADR-001；AGENTS.md 硬规则 1）
+- 不另起 Agent Runtime；内核仍是钉住的 DSH 加 `ds-bot` 插件。（ADR-001；AGENTS.md 硬规则 1）
 - 安卓的后台进程数上限、前台服务时长、厂商杀后台是硬限制。（调研 `docs/research/2026-12-02-phone-standalone.md`）
 - 电脑 ↔ 电脑的远端服务不在本批实现；本批只做桌面端这一侧的入口。**这次只做桌面端这一侧的入口；纯手机端、纯服务端的不在这次。**（#115 的批次边界；地图层 §4）
 
 ## 现状（2026-12-05，只写查得到的）
 
-- 手机端是远程客户端：`mobile/` 是 React Native 应用，`mobile/src/connection.ts` 用 `link/src` 的 `RelayTransport`、`SecureTransport`、`RpcClient` 连电脑；电脑端是 `ds-bot/src/host/phone.js` 与 `ds-bot/src/host/remote.js` 的 RPC 服务。加密链路在 `link/src/noise.ts`、`pairing.ts`、`secure-transport.ts`、`host.ts`。
-- 安卓原生后台：`mobile/plugins/android-native/AnbotBackgroundService.kt`、`AnbotHeadlessRunner.kt`、`AnbotSyncJobService.kt`、`AnbotBootReceiver.kt` 已有前台服务、headless 任务和同步 Job；它们做的是通知与同步，不是本机内核。
+- 手机端是远程客户端：`mobile/` 是 React Native 应用，`mobile/src/connection.ts` 用 `link/src` 的 `RelayTransport`、`SecureTransport`、`RpcClient` 连电脑；电脑端是 `ds-bot/src/features/channels/host/phone.js` 与 `ds-bot/src/features/channels/host/remote.js` 的 RPC 服务。加密链路在 `link/src/noise.ts`、`pairing.ts`、`secure-transport.ts`、`host.ts`。
+- 安卓原生后台：`mobile/plugins/android-native/DsBotBackgroundService.kt`、`DsBotHeadlessRunner.kt`、`DsBotSyncJobService.kt`、`DsBotBootReceiver.kt` 已有前台服务、headless 任务和同步 Job；它们做的是通知与同步，不是本机内核。
 - 内核只在电脑上：仓库里没有把 DSH 打进 APK 的构建，也没有 `DSH_HOME` 在应用私有目录的布局。
 - SSH：仓库里没有 SSH 客户端、没有远端服务、没有 `ssh://` 项目解析；`app/src/` 也没有远程主机入口。手机链路不是 SSH。
-- 版本与数据：手机端和电脑端用同一套 `anbot` RPC；手机不跑插件 UI 代码，界面是原生页（`mobile/src/screens`、`mobile/src/team`）。
+- 版本与数据：手机端和电脑端用同一套 `ds-bot` RPC；手机不跑插件 UI 代码，界面是原生页（`mobile/src/screens`、`mobile/src/team`）。
 
 ## 设计选择（草案）
 
@@ -33,7 +33,7 @@
 
 ### 1. 安卓 spike 的范围
 
-- 一台测试机、一个 debug APK；APK 内嵌 Node 运行时，首次启动把钉住的 DSH 和 `anbot` 插件解到应用私有目录；`DSH_HOME` 只在这个目录，不读电脑的数据，不读 `~/.dsh`。
+- 一台测试机、一个 debug APK；APK 内嵌 Node 运行时，首次启动把钉住的 DSH 和 `ds-bot` 插件解到应用私有目录；`DSH_HOME` 只在这个目录，不读电脑的数据，不读 `~/.dsh`。
 - 内核在本机监听 loopback；现有手机端加一条本地传输（loopback RPC），不走中转。配对用本机一次性 token，不联网。
 - 一个任务端到端：用户在手机端发一句话，Bot 用模型和一个工具（例如写文件）完成，结果回到手机；不要求工作流、不要求群聊、不要求多 Bot。
 - 建议的 spike 验收：安卓机上内核跑起来，现有手机端连上，跑完一个任务；冷启动到可对话不超过 60 秒，进程在前台 10 分钟内不崩；屏幕关闭后保持前台服务 10 分钟是加分项，不是门槛。失败就记录失败原因，不改成「成功」。

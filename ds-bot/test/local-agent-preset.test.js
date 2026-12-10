@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { presetOf } from '../src/host/local-agents/index.js'
-import { cliMode } from '../src/host/local-agents/engines.js'
+import { presetOf } from '../src/features/local-agents/host/local-agents/index.js'
+import { cliMode } from '../src/features/local-agents/host/local-agents/engines.js'
 
 // #1539: a Bot with no preset of its own runs on DSH's default preset, the one the user
 // is shown (permissions.js keeps that applied to the Session). A hard-coded

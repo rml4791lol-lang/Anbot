@@ -9,7 +9,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const MarkdownText = () => null
 const bundle = await build({
   stdin: {
-    contents: "export { AssistantCell, Bubbles, ChatRows, ThinkingRow, ToolCell } from './src/client/cells.js'\nexport { UserMessageCell } from './src/client/user-message.js'",
+    contents: "export { AssistantCell, Bubbles, ChatRows, ThinkingRow, ToolCell } from './src/client/cells.js'\nexport { UserMessageCell } from './src/features/reply-view/client/user-message.js'",
     resolveDir: root,
   },
   bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent',

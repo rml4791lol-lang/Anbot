@@ -4,8 +4,9 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { createQuestionDrafts, mergeRescuedDraft, readRescuedForChat, blockingQuestionId } from '../src/client/question-draft.js'
-import { indexRoster } from '../src/client/sources.js'
+import { createQuestionDrafts, blockingQuestionId } from '../src/features/questions/client/question-draft.js'
+import { mergeRescuedDraft, readRescuedForChat } from '../src/shared/rescued-draft.js'
+import { indexRoster } from '../src/features/reply-view/client/sources.js'
 import { STORAGE } from '../src/client/storage.js'
 
 const PLUGIN_DIR = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -35,11 +36,12 @@ const makeRoster = ({ questions = {}, bots, rooms = [] } = {}) => indexRoster({
 const bundle = await build({
   stdin: {
     contents: [
-      "export { DraftKeeper } from './src/client/composer.js'",
-      "export { PendingQuestion, QuestionCard, QuestionDock, AskUserCell } from './src/client/questions.js'",
-      "export { createQuestionDrafts, mergeRescuedDraft } from './src/client/question-draft.js'",
-      "export { keepDraft, takeDraft, forgetKeptFiles } from './src/client/draft-keep.js'",
-      "export { createSource, indexRoster } from './src/client/sources.js'",
+      "export { DraftKeeper } from './src/features/composer/client/composer.js'",
+      "export { PendingQuestion, QuestionCard, QuestionDock, AskUserCell } from './src/features/questions/client/questions.js'",
+      "export { createQuestionDrafts } from './src/features/questions/client/question-draft.js'",
+      "export { mergeRescuedDraft } from './src/shared/rescued-draft.js'",
+      "export { keepDraft, takeDraft, forgetKeptFiles } from './src/features/composer/client/draft-keep.js'",
+      "export { createSource, indexRoster } from './src/features/reply-view/client/sources.js'",
       "export { teamActions } from './src/client/team-actions.js'",
     ].join('\n'),
     resolveDir: PLUGIN_DIR,

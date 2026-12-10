@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DAY_MS, evaluateGrade, isGrade, needsFor, replayGrade, wilson } from '../src/host/growth-grade.js'
+import { DAY_MS, evaluateGrade, isGrade, needsFor, replayGrade, wilson } from '../src/features/growth/host/growth-grade.js'
 
 // The scenarios of ds-bot/dev/grade-sim.py, with the results of the design note's
 // table (docs/plans/2026-12-03-evolution-and-grades.md §3). Each row of that table is

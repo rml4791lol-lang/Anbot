@@ -3,7 +3,7 @@
 - 日期：2026-12-06
 - 相关：[账号与中转站](2026-12-05-accounts-and-relay.md)、[启动窗口](2026-10-26-start-window.md)、[启动页文案](2026-10-29-start-copy.md)；界面标准 `docs/design/ui-standard.md`
 - 状态：代码已写完，单元测试通过；2026-12-06 夜里在开发目录启动的桌面端上用模拟模型和模拟账号服务核对过（见「验收」）。负责人装的应用里还没有它：新包要负责人点头才装。真实账号服务和 Windows 都没有核对过。行为来自负责人 2026-12-06 的五条指示（下文逐条标出）；标「总指挥定」的是我按指示做的实现决定，负责人可改。
-- 代码：`ds-bot/src/host/account.js`、`ds-bot/src/client/greeting.js`、`ds-bot/src/client/entrance.js`、`ds-bot/src/client/sidebar.js`、`app/src/start/`、`app/src/start-window.mjs`、`app/src/preload.cjs`
+- 代码：`ds-bot/src/features/account/host/account.js`、`ds-bot/src/features/onboarding/client/greeting.js`、`ds-bot/src/features/onboarding/client/entrance.js`、`ds-bot/src/features/sidebar/client/sidebar.js`、`app/src/start/`、`app/src/start-window.mjs`、`app/src/preload.cjs`
 
 ## 为什么
 

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEX_GRADES, detailOf, entriesOf, evidenceRowsOf, filterRows, gradeCounts, sortRoster } from '../src/client/dex-model.js'
+import { DEX_GRADES, detailOf, entriesOf, evidenceRowsOf, filterRows, gradeCounts, sortRoster } from '../src/features/growth/client/dex-model.js'
 import { DICTIONARY } from '../src/client/i18n.js'
-import { earnedTagsOf } from '../src/host/dex-detail.js'
+import { earnedTagsOf } from '../src/features/growth/host/dex-detail.js'
 
 const entry = (id, overrides = {}) => ({
   no: 7, id, name: id, title: '', tier: 'pro', origin: 'builtin', role: 'Engineering', status: 'idle',

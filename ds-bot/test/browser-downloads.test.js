@@ -4,8 +4,8 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { gateScope } from '../src/host/browser/gate.js'
-import { createSession } from '../src/host/browser/session.js'
+import { gateScope } from '../src/features/browser/host/browser/gate.js'
+import { createSession } from '../src/features/browser/host/browser/session.js'
 
 function deferred() {
   let resolve

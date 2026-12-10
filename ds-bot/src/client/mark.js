@@ -1,10 +1,9 @@
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import { fnv1a, lookOf, shapeId, shapeOf, MASK_ID, nextMarkSerial, characterMarkup } from './characters.js'
+import { fnv1a, lookOf, shapeId, shapeOf, MASK_ID, nextMarkSerial, characterMarkup } from './marks/characters.js'
 import { reducedEffects, reducedMotion } from './motion.js'
 import { memo } from './memo.js'
 import { t } from './i18n.js'
-
-export { colorOf, lookOf } from './characters.js'
+export { colorOf, lookOf } from './marks/characters.js'
 
 // -------------------------------------------------------------------------
 // Bot mark: the Bot's character (or its uploaded photo), looked up by lookOf.

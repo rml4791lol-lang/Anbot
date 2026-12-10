@@ -1,32 +1,9 @@
 {
   "colors": {
-    "bot-browsers.js": {
+    "client/mark.js": {
       "#fff": 1
     },
-    "browser-pane.js": {
-      "#4d6bfe": 3,
-      "#fff": 1
-    },
-    "feedback.js": {
-      "#141414": 1,
-      "#e02135": 3,
-      "#fff": 2
-    },
-    "mark.js": {
-      "#fff": 1
-    },
-    "secret-card.js": {
-      "rgba(20,20,20,.08)": 1
-    },
-    "settings.js": {
-      "#4d6bfe": 1
-    },
-    "sidebar.js": {
-      "#4d6bfe": 3,
-      "#e5484d": 1,
-      "#fff": 1
-    },
-    "styles.js": {
+    "client/styles.js": {
       "#00c972": 1,
       "#1cc3b0": 1,
       "#2a92fe": 1,
@@ -44,20 +21,63 @@
       "rgba(255,255,255,.12)": 1,
       "rgba(255,255,255,.16)": 1
     },
-    "usage-page.js": {
+    "features/browser/client/bot-browsers.js": {
+      "#fff": 1
+    },
+    "features/browser/client/browser-pane.js": {
+      "#4d6bfe": 3,
+      "#fff": 1
+    },
+    "features/feedback/client/feedback.js": {
+      "#141414": 1,
+      "#e02135": 3,
       "#fff": 2
+    },
+    "features/secrets/client/secret-card.js": {
+      "rgba(20,20,20,.08)": 1
+    },
+    "features/settings/client/settings.js": {
+      "#4d6bfe": 1
+    },
+    "features/sidebar/client/sidebar.js": {
+      "#4d6bfe": 3,
+      "#e5484d": 1,
+      "#fff": 1
+    },
+    "features/usage/client/usage-page.js": {
+      "#fff": 2
+    },
+    "features/matters/client/matters.js": {
+      "#2fa36b": 1,
+      "#fff": 1,
+      "#1d1d1f": 1,
+      "#e5484d": 2,
+      "#4c8dff": 2,
+      "#f2f2f2": 1,
+      "#111": 1,
+      "rgba(255,255,255,.06)": 2,
+      "#222": 1
+    },
+    "features/my-matters/client/right-matters.js": {
+      "#2a2a2a": 1,
+      "#eee": 1,
+      "#444": 1
+    },
+    "features/plugins-page/client/anbot-builtin.js": {
+      "rgba(255,255,255,.08)": 1,
+      "rgba(255,255,255,.6)": 1
     }
   },
   "radii": {
-    "browser-pane.js": {
+    "client/styles.js": {
+      "1px": 1
+    },
+    "features/browser/client/browser-pane.js": {
       "2px": 1,
       "3px": 2,
       "5px": 1
     },
-    "styles.js": {
-      "1px": 1
-    },
-    "usage-page.js": {
+    "features/usage/client/usage-page.js": {
       "14px": 5,
       "30%": 1,
       "3px": 1,

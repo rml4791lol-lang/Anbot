@@ -16,7 +16,7 @@ import {
   projectChangeFacts,
   readProjectChanges,
   writeProjectChange,
-} from '../src/host/project-records.js'
+} from '../src/features/tasks/host/project-records.js'
 
 const run = promisify(execFile)
 

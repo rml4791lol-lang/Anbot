@@ -12,7 +12,11 @@ export const PROFILE = 'ds-bot'
 // renderer. The Bot team is not one of these: the app keeps it in its own data directory, so a
 // fixed plugin needs no whole-app update, and names it in the profile after them (BOT_TEAM).
 // Bundles the user installs follow.
-export const BUNDLES = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-experimental-voice-input-bundle', '@changfenhuang/dsh-genui']
+// dsh-auto-memory rides along as its own bundle: it is a dsh.bundle.patch package, so DSH
+// applies the package's own cordis.patch.yml and its `auto-memory` row is never restated in
+// a patch file of ours. Anbot keeps its seven memory_* tools away from every Bot (the memory
+// feature's mask) and reads it only when `anbot:memory-auto` is on.
+export const BUNDLES = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-experimental-voice-input-bundle', '@changfenhuang/dsh-genui', 'dsh-auto-memory']
 // The Bot team's package name in the profile's bundle list and in its node_modules.
 export const BOT_TEAM = 'ds-bot'
 // The first-run check reads a copy of the team's chats without the Bot team running on them.
@@ -69,7 +73,9 @@ export function loadCheckProfile() {
 
 function loadOwnBundles(dir, bundles) {
   const profile = loadProfileDirectory('dsh', dir, INSTALL_ANCHOR)
-  const lost = profile.skippedBundles.filter(({ packageName }) => bundles.includes(packageName))
+  // The provider is listed with the bundles but is not one of Anbot's own: a machine that
+  // cannot load it must still start, and the memory module reports the provider as missing.
+  const lost = profile.skippedBundles.filter(({ packageName }) => bundles.includes(packageName) && packageName !== 'dsh-auto-memory')
   if (lost.length > 0) throw new Error(`The app could not load its own bundles:\n${lost.map(({ packageName, reason }) => `${packageName}: ${reason}`).join('\n')}`)
   return profile
 }

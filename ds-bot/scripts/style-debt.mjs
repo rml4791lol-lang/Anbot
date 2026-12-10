@@ -12,10 +12,21 @@ import { fileURLToPath } from 'node:url'
 
 const PLUGIN = resolve(import.meta.dirname, '..')
 const CLIENT = join(PLUGIN, 'src', 'client')
+const SRC = join(PLUGIN, 'src')
 export const DEBT = join(PLUGIN, 'test', 'style-debt.json')
+function clientRoots() {
+  const roots = [CLIENT]
+  const features = join(SRC, 'features')
+  for (const id of readdirSync(features)) {
+    const dir = join(features, id, 'client')
+    try { if (readdirSync(dir).length >= 0) roots.push(dir) } catch {}
+  }
+  return roots
+}
+
 
 // The theme colors, the Bot colors, the generated characters and marks, and the service logos.
-const PALETTES = new Set(['themes.js', 'inks.js', 'characters.js', 'marks/anbot-assets.js', 'connector-marks.js', 'plugin-marks.js'])
+const PALETTES = new Set(['client/themes.js', 'client/inks.js', 'features/avatars/client/characters.js', 'client/marks/anbot-assets.js', 'features/connectors/client/connector-marks.js', 'features/plugins-page/client/plugin-marks.js', 'themes.js', 'inks.js', 'characters.js', 'marks/anbot-assets.js', 'connector-marks.js', 'plugin-marks.js'])
 export const RADII = ['0', '4px', '6px', '8px', '10px', '12px', '16px', '18px', '20px', '22px', '999px', '50%', 'inherit']
 
 const COLOR = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/gi
@@ -109,12 +120,19 @@ const code = text => text.split(/\r?\n/)
 
 export function findStyles(dir = CLIENT) {
   const found = Object.fromEntries(Object.keys(checks).map(kind => [kind, {}]))
-  for (const file of readdirSync(dir, { recursive: true }).filter(name => name.endsWith('.js')).map(name => name.replaceAll('\\', '/'))) {
-    const text = code(readFileSync(join(dir, file), 'utf8'))
-    for (const [kind, check] of Object.entries(checks)) {
-      for (const value of check(file, text)) {
-        const counts = (found[kind][file] ??= {})
-        counts[value] = (counts[value] ?? 0) + 1
+  const roots = dir === CLIENT ? clientRoots() : [dir]
+  for (const root of roots) {
+    for (const name of readdirSync(root, { recursive: true }).filter(n => String(n).endsWith('.js')).map(n => String(n).replaceAll('\\', '/'))) {
+      const abs = join(root, name)
+      // Key as from src/: client/x.js or features/<id>/client/x.js so debt entries stay stable after the split.
+      const file = abs.slice(SRC.length + 1).replaceAll('\\', '/')
+      const base = name.split('/').pop()
+      const text = code(readFileSync(abs, 'utf8'))
+      for (const [kind, check] of Object.entries(checks)) {
+        for (const value of check(base, text)) {
+          const counts = (found[kind][file] ??= {})
+          counts[value] = (counts[value] ?? 0) + 1
+        }
       }
     }
   }

@@ -30,8 +30,8 @@ const load = (text) => {
   })
   return module.exports
 }
-const shell = load(await bundle("export * from './src/client/settings-shell.js'"))
-const { SettingsDialog } = load(await bundle("export { SettingsDialog } from './src/client/settings.js'"))
+const shell = load(await bundle("export * from './src/features/settings/client/settings-shell.js'"))
+const { SettingsDialog } = load(await bundle("export { SettingsDialog } from './src/features/settings/client/settings.js'"))
 
 const walk = (node, match, out = []) => {
   if (Array.isArray(node)) { node.forEach(child => walk(child, match, out)); return out }
@@ -393,7 +393,7 @@ const mounted = async () => {
   const effects = []
   const recording = { ...react, useLayoutEffect: (fn) => effects.push(fn), useEffect() {} }
   const module = { exports: {} }
-  runInNewContext(await bundle("export * from './src/client/settings-shell.js'"), {
+  runInNewContext(await bundle("export * from './src/features/settings/client/settings-shell.js'"), {
     module, exports: module.exports,
     window: { innerWidth: 1280, matchMedia: () => ({ matches: false }) },
     requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout, clearTimeout, Promise,

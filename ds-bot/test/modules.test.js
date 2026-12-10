@@ -6,8 +6,8 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
-import { MODULES } from '../src/host/modules.js'
-import { bundledNotes } from '../src/host/knowledge.js'
+import { MODULES } from '../src/features/workbench/host/modules.js'
+import { bundledNotes } from '../src/features/workbench/host/knowledge.js'
 
 const TEAM = {
   version: 1,
@@ -45,9 +45,9 @@ test('modules lists the prototype declarations and starts every module off but t
   assert.deepEqual(list.map(module => module.id), ['desk', 'files', 'notes', 'sites', 'video', 'board', 'circle', 'home', 'memory'])
   // The host serves the declaration and record, not the display text.
   assert.equal(list.some(module => 'name' in module || 'what' in module), false)
-  assert.deepEqual(list.map(module => module.plugin), [null, null, 'builtin:notes', 'builtin:sites', null, null, null, null, 'builtin:memory'])
+  assert.deepEqual(list.map(module => module.plugin), ['builtin:desk', 'builtin:files', 'builtin:notes', 'builtin:sites', null, null, null, null, 'builtin:memory'])
   // The client registers exactly one module page per provider; the provider list is the same set.
-  assert.deepEqual(MODULES.filter(module => module.plugin !== null).map(module => module.id), ['notes', 'sites', 'memory'])
+  assert.deepEqual(MODULES.filter(module => module.plugin !== null).map(module => module.id), ['desk', 'files', 'notes', 'sites', 'memory'])
   // Every module starts off but the memory library, which is on for as long as the host keeps a
   // memory; the knowledge base says how many notes it holds, as the first read is what registers
   // the notes Anbot ships with. The others have nothing to say.
@@ -57,13 +57,28 @@ test('modules lists the prototype declarations and starts every module off but t
 
 test('a module without a tool cannot be turned on', async (t) => {
   const { call } = setup(t)
-  for (const id of ['desk', 'video', 'home']) {
+  for (const id of ['video', 'board', 'home']) {
     const answer = await call('module-set', { id, on: true })
     assert.equal(answer.ok, false, JSON.stringify(answer))
     assert.match(answer.error.message, /no tool yet/)
   }
-  const off = await call('module-set', { id: 'desk', on: false })
+  const off = await call('module-set', { id: 'video', on: false })
   assert.equal(off.ok, true)
+})
+
+test('the publishing desk and the file library can be turned on, and the file card counts named folders', async (t) => {
+  const { call, rt } = setup(t)
+  rt.state.bots.w1.workDir = '/work/notes'
+  rt.state.bots.w1.extraDirs = ['/work/notes', '/work/anbot']
+  const on = await call('module-set', { id: 'desk', on: true })
+  assert.equal(on.ok, true, JSON.stringify(on))
+  assert.equal(on.value.find(module => module.id === 'desk').on, true)
+  assert.equal(on.value.find(module => module.id === 'desk').line, null)
+  const files = await call('module-set', { id: 'files', on: true })
+  assert.equal(files.ok, true, JSON.stringify(files))
+  const card = files.value.find(module => module.id === 'files')
+  assert.equal(card.on, true)
+  assert.deepEqual(card.line, { kind: 'files', folders: 2 })
 })
 
 test('an unknown module id is refused', async (t) => {

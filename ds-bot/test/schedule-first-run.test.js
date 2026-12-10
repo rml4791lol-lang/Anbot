@@ -25,7 +25,7 @@ globalThis.fetch = async (route, init) => {
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { SchedulesPage } = await import('../src/client/schedules.js')
+const { SchedulesPage } = await import('../src/features/schedules/client/schedules.js')
 
 async function mount(element) {
   const container = document.createElement('div')

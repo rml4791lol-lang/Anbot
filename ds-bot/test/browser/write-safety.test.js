@@ -4,10 +4,10 @@ import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { gateScope } from '../../src/host/browser/gate.js'
-import { mountBrowserPlugin } from '../../src/host/browser/mount.js'
-import { openBotBrowser } from '../../src/host/browser/session.js'
-import { toolDefs as taskTools } from '../../src/host/browser/task.js'
+import { gateScope } from '../../src/features/browser/host/browser/gate.js'
+import { mountBrowserPlugin } from '../../src/features/browser/host/browser/mount.js'
+import { openBotBrowser } from '../../src/features/browser/host/browser/session.js'
+import { toolDefs as taskTools } from '../../src/features/browser/host/browser/task.js'
 
 // The Chromium the tests drive: Playwright's own build, or another one named in BROWSER_EXECUTABLE_PATH.
 const browserOptions = process.env.BROWSER_EXECUTABLE_PATH ? { executablePath: process.env.BROWSER_EXECUTABLE_PATH } : {}

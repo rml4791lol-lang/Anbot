@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { format } from 'node:util'
-import { install as partsInstall } from '../src/host/parts.js'
-import { install as chatInstall } from '../src/host/chat-index.js'
+import { install as partsInstall } from '../src/features/checkpoints/host/parts.js'
+import { install as chatInstall } from '../src/features/search/host/chat-index.js'
 import { fakeContext } from './fake-ctx.js'
 
 // #1105: a handoff note written by a reasoning model on a long context keeps getting

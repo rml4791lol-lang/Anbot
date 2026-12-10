@@ -8,8 +8,8 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
-import { budgetView, cleanBudget, install } from '../src/host/workflow-budget.js'
-import { formatDefinition, listDefinitions, parseDefinition, readDefinition, saveDefinition } from '../src/host/workflow-definitions.js'
+import { budgetView, cleanBudget, install } from '../src/features/workflow/host/workflow-budget.js'
+import { formatDefinition, listDefinitions, parseDefinition, readDefinition, saveDefinition } from '../src/features/workflow/host/workflow-definitions.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 

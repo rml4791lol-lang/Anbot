@@ -4,7 +4,7 @@ import {
   RAIL_WIDTH, RAIL_SNAP, SIDEBAR_MIN, SIDEBAR_MAX, MIN_CHAT, FALLBACK_SIDEBAR_WIDTH,
   frameLayout, dragColumn, toggledPref, trackRoom, nextCollapsedWidth, userSidebarToggle, readSidebar, writeSidebar,
 } from '../src/client/frame-layout.js'
-import { createSource } from '../src/client/sources.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
 // The window, the shell sidebar's track width and what is open decide which left

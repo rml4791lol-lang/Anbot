@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process'
 import { createServer } from 'node:net'
 import { test } from 'node:test'
 import { promisify } from 'node:util'
-import { connectImap } from '../src/host/connectors/mail/transport.js'
+import { connectImap } from '../src/features/connectors/host/connectors/mail/transport.js'
 
 const execFileP = promisify(execFile)
 const account = {
@@ -144,7 +144,7 @@ test('loading the plugin does not load mailparser', async () => {
       if (specifier === 'mailparser') throw new Error('mailparser loaded at import time')
       return next(specifier, context)
     } })
-    await import(${JSON.stringify(new URL('../src/host/connectors/mail/transport.js', import.meta.url).href)})
+    await import(${JSON.stringify(new URL('../src/features/connectors/host/connectors/mail/transport.js', import.meta.url).href)})
   `
   await execFileP(process.execPath, ['--input-type=module', '-e', script])
 })

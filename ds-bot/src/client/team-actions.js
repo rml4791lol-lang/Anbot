@@ -1,6 +1,6 @@
-import { countCards, heldCardKey } from './sources.js'
-import { noteClientError } from './diagnostics.js'
-import { chatOfSession } from './draft-keep.js'
+import { countCards, heldCardKey } from '../features/reply-view/client.sources.js'
+import { noteClientError } from '../features/feedback/client.diagnostics.js'
+import { chatOfSession } from '../features/composer/client.draft-keep.js'
 
 // The actions every window that draws the Bot views shares: dialogs and panels (the `ui`
 // source), requests to the host, and the notes the transcript keeps. The shell around the
@@ -93,6 +93,11 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     // The workbench's modules; a write answers the whole list again.
     modules: () => call('modules'),
     setModule: (id, patch) => call('module-set', { id, ...patch }),
+    // Anbot's own record of how its turns went: the day in one object, one target's turns,
+    // and where the raw files are. Each read answers whether the switch is on.
+    insightSummary: () => call('insight-summary'),
+    insightExpand: body => call('insight-expand', body),
+    insightRaw: body => call('insight-raw', body),
     sites: () => call('sites'),
     knowledgeList: body => call('knowledge-list', body),
     knowledgeSearch: body => call('knowledge-search', body),
@@ -289,6 +294,9 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     accountStatus: (options) => call('account-status', options ?? {}),
     accountSendCode: email => call('account-send-code', { email }),
     accountSignIn: body => after(call('account-sign-in', body)),
+    accountLogin: body => after(call('account-login', body)),
+    accountRegister: body => after(call('account-register', body)),
+    accountRegisterCode: email => call('account-register-code', { email }),
     accountPrepare: () => after(call('account-prepare', {})),
     accountSignOut: () => after(call('account-sign-out', {})),
     // After a failed turn: the Bot answers the user's last unanswered message, which is never sent again.
@@ -300,6 +308,10 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
     folders: () => call('folders'),
     folderPick: () => call('folder-pick'),
     folderList: path => call('folder-list', { path: path ?? '' }),
+    matters: (viewer) => call('matters', viewer ? { viewer } : {}),
+    matterOptions: () => call('matter-options', {}),
+    matterCreate: payload => call('matter-create', payload),
+    matterComplete: id => call('matter-complete', { id }),
     setTeamWorkspace: path => after(call('team-workspace', { path })),
     deleteBot: id => after(call('delete-bot', { id })),
     releasePrivate: id => after(call('private-release', { id })),

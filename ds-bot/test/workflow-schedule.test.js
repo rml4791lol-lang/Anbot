@@ -6,9 +6,9 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { removeHome } from './tmp-home.mjs'
 import { fakeContext } from './fake-ctx.js'
-import { formatDefinition } from '../src/host/workflow-definitions.js'
-import { install as installSchedules } from '../src/host/schedules.js'
-import { install as installWorkflowRuns } from '../src/host/workflow-runs.js'
+import { formatDefinition } from '../src/features/workflow/host/workflow-definitions.js'
+import { install as installSchedules } from '../src/features/schedules/host/schedules.js'
+import { install as installWorkflowRuns } from '../src/features/workflow/host/workflow-runs.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 

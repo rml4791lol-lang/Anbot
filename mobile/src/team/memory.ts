@@ -1,5 +1,5 @@
 // `memory-view` on the computer returns `summary` as `{ text, at } | null`
-// (ds-bot/src/host/memory.js), never a bare string unless an older fixture sends one.
+// (ds-bot/src/features/memory/host/memory.js), never a bare string unless an older fixture sends one.
 // Passing the object straight into React Native `<Text>` throws at render time.
 export function memorySummaryText(summary: unknown): string | null {
   if (typeof summary === 'string') return summary.trim() === '' ? null : summary

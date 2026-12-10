@@ -6,7 +6,7 @@ import { setImmediate } from 'node:timers/promises'
 import { build } from 'esbuild'
 
 const bundle = await build({
-  entryPoints: [fileURLToPath(new URL('../src/client/exchange.js', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/features/exchange/client/exchange.js', import.meta.url))],
   bundle: true, format: 'cjs', platform: 'node', write: false,
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -15,20 +15,9 @@ const find = (node, match) => {
   if (!node || typeof node !== 'object') return []
   return [...(match(node) ? [node] : []), ...find(node.children, match)]
 }
-// The stub React draws elements but does not call components, so a message's own parts
-// are drawn here, as a browser would: its bubble and the hover toolbar beside it.
-const PARTS = ['Bubbles', 'Bubble', 'MessageTools']
-const expand = (node) => {
-  if (Array.isArray(node)) return node.map(expand)
-  if (!node || typeof node !== 'object') return node
-  if (PARTS.includes(node.type?.name)) return expand(node.type({ ...node.props, children: node.children }))
-  return { ...node, children: expand(node.children) }
-}
-const words = (node) => {
-  if (Array.isArray(node)) return node.map(words).join('')
-  if (!node || typeof node !== 'object') return typeof node === 'string' ? node : ''
-  return words(node.children)
-}
+// The dialog draws its rows with the chat bubble list, which the shell passes in; the rig
+// only measures the rows and the scroll, so an empty list stands in here.
+const Bubbles = () => null
 const messages = count => Array.from({ length: count }, (_, i) => ({ id: String(i), from: 'a', time: i + 1, text: `Message ${i + 1}` }))
 
 function rig(initial) {
@@ -88,14 +77,14 @@ function rig(initial) {
     setTimeout: (run) => { timers.set(++timer, run); return timer },
     clearTimeout: id => timers.delete(id),
   })
-  const props = { pair: ['a', 'b'], roster: { byId: {} }, actions: { exchange: () => next, closeOverlay() {} } }
+  const props = { pair: ['a', 'b'], roster: { byId: {} }, actions: { exchange: () => next, closeOverlay() {} }, Bubbles }
   const render = () => {
     while (dirty) {
       dirty = false
       at = 0
       layouts = []
       effects = []
-      tree = expand(module.exports.ExchangeDialog(props))
+      tree = module.exports.ExchangeDialog(props)
       height = 200 + find(tree, node => node.props.className === 'bt-group-msg').length * 80
       const log = find(tree, node => node.props.role === 'log')[0]
       if (log.props.ref) log.props.ref.current = scroller
@@ -162,23 +151,40 @@ test('an empty exchange follows its first message when it arrives', async () => 
   assert.equal(r.scroller.scrollTop, r.scroller.scrollHeight - r.scroller.clientHeight)
 })
 
-// The viewer renders each message with its hover toolbar, and the stylesheet no longer hides
-// it there (styles.test.js): a Bot-to-Bot message can be copied and downloaded. It has no
-// Session, so it offers neither a reaction nor a reply.
-test('every message in the exchange keeps its toolbar, with copy and download only', async () => {
-  const r = rig(messages(3))
-  await r.settle()
-  const tools = find(r.tree(), node => node.props.className === 'bt-tools')
-  assert.equal(tools.length, 3)
-  for (const tool of tools) {
-    const labels = find(tool, node => typeof node.props['aria-label'] === 'string').map(node => node.props['aria-label'])
-    assert.deepEqual(labels, ['More message actions'])
+// t190u: the exchange between a lead and a professional Bot says where the Bot stands in
+// plain words, folds the long brief, and hides the work number and the bracketed tags.
+function exported() {
+  const react = {
+    Fragment: 'fragment', createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat(Infinity) }),
+    useState: v => [v, () => {}], useRef: v => ({ current: v }), useEffect() {}, useLayoutEffect() {}, useMemo: f => f(), useCallback: f => f,
+    createContext: v => ({ value: v, Provider: () => null }), useContext: c => c.value, useId: () => 'x', useSyncExternalStore: (a, g) => g(),
   }
-  // The one menu a message in the viewer offers is the one that copies and downloads it.
-  const anchor = { getBoundingClientRect: () => ({ left: 20, right: 60, top: 20, bottom: 40, width: 40, height: 20 }) }
-  find(tools[0], node => node.props['aria-label'] === 'More message actions')[0].props.onClick({ currentTarget: anchor })
-  await r.settle()
-  const menu = find(r.tree(), node => node.props.className === 'bt-menu')
-  assert.equal(menu.length, 1)
-  assert.deepEqual(find(menu[0], node => node.props.role === 'menuitem').map(words), ['Copy', 'Download'])
+  const module = { exports: {} }
+  runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, require: name => (name === 'react' ? react : {}), document: { hidden: false }, window: {}, setTimeout, clearTimeout })
+  return module.exports
+}
+
+test('a brief is shown without the work number and without the bracketed section tags', () => {
+  const { plainBrief } = exported()
+  const brief = '这是 #W2 的重派。\n\n[Acceptance]\n简报结论先行\n- brief-file artifact: reports/a.md\n\n\n[Scope]\n只做资料调研'
+  assert.equal(plainBrief(brief), '这是 的重派。\n\n简报结论先行\n\n只做资料调研')
+})
+
+test('the progress lines say doing now, waiting, and finished', () => {
+  const { progressOf } = exported()
+  const lead = { id: 'lead', name: '负责人' }
+  const pro = { id: 'pro', name: '调研' }
+  const request = { from: 'lead', to: 'pro', role: 'request', text: 'brief' }
+  assert.equal(progressOf({ entries: [], tasks: [], lead, pro }), null)
+  const doing = progressOf({ entries: [request], tasks: [{ state: 'working', task: '查资料' }, { state: 'pending', task: '写简报' }], lead, pro })
+  assert.equal(doing.now, 'Now: 查资料')
+  assert.equal(doing.next, 'Next: 写简报')
+  const plain = progressOf({ entries: [request], tasks: [], lead, pro })
+  assert.equal(plain.now, 'Working on the task 负责人 gave it')
+  assert.equal(plain.next, 'Next: hand the result to 负责人 to check')
+  const asking = progressOf({ entries: [request, { from: 'pro', to: 'lead', role: 'ask_back' }], tasks: [], lead, pro })
+  assert.equal(asking.now, 'Waiting for 负责人 to answer a question')
+  const done = progressOf({ entries: [request, { from: 'pro', to: 'lead', role: 'reply' }], tasks: [], lead, pro })
+  assert.equal(done.now, 'Finished. 负责人 has the result.')
+  assert.equal(done.done, true)
 })

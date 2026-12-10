@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createBotBrowsers } from '../src/client/bot-browsers.js'
+import { createBotBrowsers } from '../src/features/browser/client/bot-browsers.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from '../src/client/shared-map.js'
 import { STORAGE } from '../src/client/storage.js'
 

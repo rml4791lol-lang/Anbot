@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { install } from '../src/host/chat-index.js'
+import { install } from '../src/features/search/host/chat-index.js'
 
 // #1548: read_own_chat runs in the part that asks. A part opened while the Bot was busy
 // is its own thread: its history and anchors come from that thread's parts, not from the

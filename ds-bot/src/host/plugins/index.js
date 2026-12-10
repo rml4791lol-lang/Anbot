@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { own } from '../store.js'
-import { encodeUrlComponent } from '../secrets.js'
+import { encodeUrlComponent } from '../../features/secrets/host.js'
 import {
   createCatalogManager,
   expandSecretValue,
@@ -16,6 +16,8 @@ import {
   validateRegistryUrl,
 } from './catalog.js'
 import { defaultRegistryUrl } from './registry-url.js'
+import { registerStorageProvider } from '../storage/index.js'
+import { pluginsStorageProvider } from './storage-provider.js'
 import { defineBotPlugin, defineBrowserProvider, PLUGIN_CATEGORIES } from './sdk.js'
 
 const MCP_CLIENT = '@deepseek-ai/dsh-mcp-client'
@@ -117,6 +119,8 @@ function fingerprint(value) {
 
 export function install(rt) {
   const { ctx, state } = rt
+  // Plugin data and runtimes are the runtime's own place on the storage page.
+  registerStorageProvider(rt, pluginsStorageProvider(rt))
   const pluginStore = () => {
     if (!state.plugins || typeof state.plugins !== 'object' || Array.isArray(state.plugins)) {
       state.plugins = { slots: {}, enabled: {}, offFor: {}, custom: {}, snapshots: {}, sources: [], knownPrefixes: {} }
@@ -921,8 +925,40 @@ export function install(rt) {
     }
   }
 
+  // Anbot's own feature plugins (anbot:*) own core tools, which the protected-tools rule
+  // below would never block. Their switches are checked first: a feature switched off,
+  // or off for this Bot, blocks the tools named in its toolPrefixes (t232).
+  function featureToolBlocked(botId, toolName) {
+    const store = pluginStore()
+    for (const [id, desc] of nativePlugins) {
+      if (!id.startsWith('anbot:') || desc.toolPrefixes.length === 0) continue
+      const off = own(store.enabled, id) === false || (botId && (own(store.offFor, id) ?? []).includes(botId))
+      if (off && desc.toolPrefixes.some(prefix => toolName === prefix || toolName.startsWith(prefix))) return true
+    }
+    return false
+  }
+
+  // What each Anbot feature switch is doing for one Bot, and the tools that follow from it.
+  // This is the Bot's own view: it may know that a feature is off for it and which tools it
+  // therefore lacks, but not who switched it off or when (that stays on the plugins page).
+  function featureStatesFor(botId) {
+    const store = pluginStore()
+    return [...nativePlugins.entries()]
+      .filter(([id]) => id.startsWith('anbot:'))
+      .map(([id, desc]) => {
+        const set = Object.hasOwn(store.enabled ?? {}, id) ? store.enabled[id] : undefined
+        const globally = (set ?? desc.defaultEnabled) === true
+        const offForBot = botId !== undefined && Array.isArray(store.offFor?.[id])
+          ? store.offFor[id].includes(botId)
+          : false
+        return { id, on: globally && !offForBot, offForBot, global: globally, tools: [...desc.toolPrefixes] }
+      })
+      .sort((a, b) => a.id.localeCompare(b.id))
+  }
+
   function isPluginToolBlockedForBot(botId, toolName) {
     if (!toolName) return false
+    if (featureToolBlocked(botId, toolName)) return true
     const rules = pluginDeniedRules(botId)
     if (rules.scopedDenied.has(toolName) || rules.exact.includes(toolName)) return true
     if (rules.protectedTools.has(toolName) || rules.activeOwnedTools.has(toolName)) return false
@@ -1250,6 +1286,7 @@ export function install(rt) {
       managerAvailable: pluginManager() !== null,
       installedCount,
       pendingRestart: pendingRestartPackages.size > 0,
+      features: Object.fromEntries([...nativePlugins.keys()].filter(id => id.startsWith('anbot:')).map(id => [id, (own(store.enabled, id) ?? nativePlugins.get(id)?.defaultEnabled) !== false])),
       slots: {
         browser: {
           active: activeBrowser,
@@ -1869,6 +1906,9 @@ export function install(rt) {
     getSlotActiveId: slot => activeMounts.get(`slot:${slot}`)?.slotTargetId ?? null,
     desiredSlotTarget,
     summaryView,
+    // A registered feature follows its declared default; an id nobody registered is off, so a
+    // module that asks about a feature which is not there cannot switch itself on.
+    featureEnabled: id => (own(pluginStore().enabled, id) ?? nativePlugins.get(id)?.defaultEnabled) === true,
     buildPluginsView,
     setSlot,
   }
@@ -1876,6 +1916,7 @@ export function install(rt) {
   rt.pluginsSummary = summaryView
   rt.pluginDeniedRules = pluginDeniedRules
   rt.isPluginToolBlockedForBot = isPluginToolBlockedForBot
+  rt.featureStatesFor = featureStatesFor
   rt.reconcilePlugins = reconcileAll
   rt.onPluginsStoreSync = onPluginsStoreSync
 }

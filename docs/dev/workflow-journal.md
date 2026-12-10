@@ -34,8 +34,8 @@ index fields and the channel endpoint.
 - The run stops recording at `JOURNAL_LIMIT` (20 MB) by writing one `overflow` record; the
   run goes on, and `resumable` says `limit`. A write that fails stops recording the same way
   and never fails the run.
-- `ds-bot/src/host/workflow-journal.js` hands the engine the directory through the
-  `anbotWorkflowJournal` service (`{ dir, takeResume(sessionId) }`), keeps one resume
+- `ds-bot/src/features/workflow/host/workflow-journal.js` hands the engine the directory through the
+  `dsBotWorkflowJournal` service (`{ dir, takeResume(sessionId) }`), keeps one resume
   registration per Session, and answers `resumable` and the resume. `workflowRunStartFrom`
   starts the same script through the ordinary `workflow` path, so the run is still DSH's
   job and its log is still `tool-workflow/*`.

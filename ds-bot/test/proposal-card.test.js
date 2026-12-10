@@ -12,7 +12,7 @@ import { build } from 'esbuild'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
-  stdin: { contents: "export { ProposalCard, ProposalCall, findProposal, rowMessage, glanceRows, detailRows, PROPOSE_CSS } from './src/client/proposal-card.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { ProposalCard, ProposalCall, findProposal, rowMessage, glanceRows, detailRows, PROPOSE_CSS } from './src/features/proposals/client/proposal-card.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives', './mark.js'],
 })

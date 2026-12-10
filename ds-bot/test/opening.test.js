@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 // The cover bundled once, with the minimal React stand-in the other client tests use.
 const { outputFiles } = await build({
-  stdin: { contents: "export * from './src/client/opening.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export * from './src/features/onboarding/client/opening.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom'],
 })

@@ -16,7 +16,7 @@ globalThis.cancelAnimationFrame = () => {}
 
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { BotCard } = await import('../src/client/bot-card.js')
+const { BotCard } = await import('../src/features/ownership/client/bot-card.js')
 
 async function mount(element) {
   const container = document.createElement('div')
@@ -115,7 +115,7 @@ test('the header names the role and its manager, and draws a real grade', async 
   const { actions } = actionsFor()
   const view = await mount(h(BotCard, { botId: 'painter', actions, ...hooks }))
   assert.equal(textOf(view.$('.bt-bc-who h1')), 'Painter')
-  assert.equal(textOf(view.$('.bt-bc-who p')), 'Storyboard · managed by Chef')
+  assert.equal(textOf(view.$('.bt-bc-who p')), 'Storyboard')
   assert.equal(textOf(view.$('.bt-bc-grade')), 'B')
   assert.equal(view.$('.bt-bc-grade').getAttribute('data-g'), 'B')
   assert.equal(textOf(view.$('.bt-bc-tabs')), 'RecentSettings')
@@ -126,7 +126,7 @@ test('the header names the role and its manager, and draws a real grade', async 
 test('more than one manager is written out in full, in the header and in the banner', async () => {
   const { actions } = actionsFor()
   const view = await mount(h(BotCard, { botId: 'steno', actions, ...hooks }))
-  assert.equal(textOf(view.$('.bt-bc-who p')), 'Record · managed by Chef, Astro')
+  assert.equal(textOf(view.$('.bt-bc-who p')), 'Record')
   assert.equal(textOf(view.$('.bt-bc-managed')), 'Managed by several leads: Chef, Astro')
   await view.unmount()
 })

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createCipheriv } from 'node:crypto'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
-import weixin from '../src/host/im/platforms/weixin.js'
+import weixin from '../src/features/channels/host/im/platforms/weixin.js'
 
 // A fake iLink: the QR endpoints drive the login states the test wants, the
 // getupdates long poll answers from a queued script, and sends are recorded.

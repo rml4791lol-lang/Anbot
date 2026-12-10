@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { install as installChannel } from '../src/host/channel.js'
-import { install as installThinking, pageThinkingMs, thinkingMs } from '../src/host/thinking.js'
+import { install as installThinking, pageThinkingMs, thinkingMs } from '../src/features/reply-view/host/thinking.js'
 
 const reasoningRun = (time0, gaps, texts) => ({ type: 'reasoning-chunks', time0, index: 0, dt: gaps, texts })
 const textRun = (time0, gaps, texts) => ({ type: 'text-chunks', time0, index: 0, dt: gaps, texts })

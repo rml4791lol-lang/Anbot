@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
-import { install as installRequests } from '../src/host/requests.js'
+import { install as installRequests } from '../src/features/dispatch/host/requests.js'
 
 let rt
 

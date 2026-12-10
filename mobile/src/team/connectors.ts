@@ -1,5 +1,5 @@
 /**
- * One connector as the computer lists it (ds-bot/src/host/connectors/index.js `rowFor`). The
+ * One connector as the computer lists it (ds-bot/src/features/connectors/host/connectors/index.js `rowFor`). The
  * phone reads only these fields; the row carries more (category, auth, tools, offFor…).
  * `account` is null until someone signs in, and `error` exists only after a failure.
  */

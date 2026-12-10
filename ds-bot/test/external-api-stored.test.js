@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { createApiAuth, normalizeConfig } from '../src/host/api/auth.js'
+import { createApiAuth, normalizeConfig } from '../src/features/api/host/api/auth.js'
 
 test('OpenAI compatibility requires explicit opt-in', () => {
   for (const raw of [undefined, {}, { openaiCompat: false }, { openaiCompat: 'true' }]) {

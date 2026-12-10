@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { clientPath, sideFiles } from './source-path.mjs'
 
 const repoRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 const clientDir = join(repoRoot, 'ds-bot', 'src', 'client')
@@ -93,12 +94,12 @@ test('zh-tw dictionary translates Revoke as 撤銷, Undo as 復原, and 划 as �
 })
 
 test('every --bt-* CSS variable referenced in client styles is defined or an allowed runtime variable', () => {
-  const files = readdirSync(clientDir).filter(name => name.endsWith('.js'))
+  const files = sideFiles('client')
   const defined = new Set([
     // Runtime-injected CSS variables set via JS inline styles or themes.js/inks.js/skin.js
     '--bt-accent-ink', '--bt-size', '--bt-delay', '--bt-fidget', '--bt-fidget-delay',
     '--bt-gx', '--bt-gy', '--bt-stack-size', '--bt-lc-w', '--bt-mem-w',
-    '--bt-panel-w', '--bt-fold-top', '--bt-fill', '--bt-origin', '--bt-first-sep',
+    '--bt-panel', '--bt-panel-w', '--bt-fold-top', '--bt-fill', '--bt-origin', '--bt-first-sep',
     '--bt-placeholder', '--bt-steer-unread', '--bt-level', '--bt-caption-start',
     '--bt-leftcol-fill', '--bt-fx-blur-2', '--bt-fx-blur-3', '--bt-fx-blur-4',
     '--bt-fx-blur-5', '--bt-fx-blur-6', '--bt-browser-bar', '--bt-col-w',
@@ -111,7 +112,7 @@ test('every --bt-* CSS variable referenced in client styles is defined or an all
   ])
   const used = new Map()
   for (const file of files) {
-    const src = readFileSync(join(clientDir, file), 'utf8')
+    const src = readFileSync(file, 'utf8')
     for (const m of src.matchAll(/(--bt-[a-z0-9-]+)\s*:/gi)) defined.add(m[1])
     for (const m of src.matchAll(/var\(\s*(--bt-[a-z0-9-]+)/gi)) {
       if (!used.has(m[1])) used.set(m[1], file)
@@ -119,7 +120,7 @@ test('every --bt-* CSS variable referenced in client styles is defined or an all
   }
   const missing = []
   for (const [token, file] of used) {
-    if (!defined.has(token) && !token.startsWith('--bt-ink-')) missing.push(`${token} (${file})`)
+    if (!defined.has(token) && !token.startsWith('--bt-ink-')) missing.push(`${token} (${relative(clientDir, file)})`)
   }
   assert.deepEqual(missing, [], `Undefined --bt-* variables referenced: ${missing.join(', ')}`)
 })
@@ -127,7 +128,7 @@ test('every --bt-* CSS variable referenced in client styles is defined or an all
 test('styles.js keeps bt-dialog-sink transform-free and side-chat.js isolates .bt-sidechat', async () => {
   const code = await loadClientBundle(`
     export { SHELL_CSS } from './src/client/styles.js'
-    export { SIDE_CSS } from './src/client/side-chat.js'
+    export { SIDE_CSS } from './src/features/side-chat/client/side-chat.js'
   `)
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', code)(mod, mod.exports, () => ({}))
@@ -189,7 +190,7 @@ test('installCompiledStyles uses a single shared MutationObserver and skips scan
 })
 
 test('isImeComposing detects both isComposing and legacy WebKit keyCode 229', async () => {
-  const { isImeComposing } = await import('../src/client/enter-key.js')
+  const { isImeComposing } = await import('../src/shared/enter-key.js')
   assert.equal(isImeComposing({ isComposing: true, keyCode: 13 }), true)
   assert.equal(isImeComposing({ isComposing: false, keyCode: 229 }), true)
   assert.equal(isImeComposing({ nativeEvent: { isComposing: true }, keyCode: 13 }), true)
@@ -234,7 +235,7 @@ test('useEscape ignores IME composition Escape and respects active flag', async 
 })
 
 test('PendingComputerHandoff keeps footer inside section and opens details computer tab', async () => {
-  const code = await loadClientBundle("export { PendingComputerHandoff } from './src/client/computer.js'")
+  const code = await loadClientBundle("export { PendingComputerHandoff } from './src/features/computer/client/computer.js'")
   const fake = makeFakeReact()
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', code)(mod, mod.exports, () => fake.React)
@@ -296,7 +297,7 @@ test('GroupReplies renders reply.kind === "goal" events instead of dropping them
 })
 
 test('ContextMenu requires two clicks to delete a Bot without crashing hooks', async () => {
-  const code = await loadClientBundle("export { ContextMenu } from './src/client/context-menu.js'")
+  const code = await loadClientBundle("export { ContextMenu } from './src/features/local-agents/client/context-menu.js'")
   const fake = makeFakeReact()
   const mod = { exports: {} }
   const fakeDom = { createPortal: el => el }
@@ -461,7 +462,7 @@ function makeStatefulReact() {
 }
 
 test('BrowserView detects inline [role="menu"] added/removed inside [data-chat-flow] while skipping plain chat streaming', async () => {
-  const code = await loadClientBundle("export { BrowserView, shouldCheckBrowserCover } from './src/client/browser-pane.js'")
+  const code = await loadClientBundle("export { BrowserView, shouldCheckBrowserCover } from './src/features/browser/client/browser-pane.js'")
   const harness = makeStatefulReact()
   const mod = { exports: {} }
   const fakeDom = { createPortal: el => el }
@@ -582,7 +583,7 @@ test('BrowserView detects inline [role="menu"] added/removed inside [data-chat-f
 })
 
 test('AppearancePage preset and default accent swatches cancel pending debounced custom accent', async () => {
-  const code = await loadClientBundle("export { SettingsDialog } from './src/client/settings.js'")
+  const code = await loadClientBundle("export { SettingsDialog } from './src/features/settings/client/settings.js'")
   const harness = makeStatefulReact()
   const mod = { exports: {} }
   const icon = () => null
@@ -666,7 +667,7 @@ test('AppearancePage preset and default accent swatches cancel pending debounced
 })
 
 test('PanelStrip repositions active capsule when sibling tab titles grow, tabs swap with equal length, or ResizeObserver fires', async () => {
-  const code = await loadClientBundle("export { PanelStrip } from './src/client/browser-pane.js'")
+  const code = await loadClientBundle("export { PanelStrip } from './src/features/browser/client/browser-pane.js'")
   const harness = makeStatefulReact()
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
@@ -765,7 +766,7 @@ test('PanelStrip repositions active capsule when sibling tab titles grow, tabs s
 
 test('useEscape priority stack lets DetailsDrawer rename and ImportMenu consume Escape without closing BotPanel', async () => {
   const code = await loadClientBundle(`
-    export { BotPanel, ImportMenu } from './src/client/browser-pane.js'
+    export { BotPanel, ImportMenu } from './src/features/browser/client/browser-pane.js'
     export { useEscape } from './src/client/overlay-hooks.js'
   `)
   const harness = makeStatefulReact()
@@ -1003,7 +1004,7 @@ test('room-chat adapter renders distinct group members and round events in ChatR
 })
 
 test('Settings nav icons are unique and KeyIcon uses valid circle geometry', async () => {
-  const settingsSrc = readFileSync(join(clientDir, 'settings.js'), 'utf8')
+  const settingsSrc = readFileSync(clientPath('settings.js'), 'utf8')
   const pageIconsMatch = settingsSrc.match(/const PAGE_ICONS = \{([^}]+)\}/)
   assert.ok(pageIconsMatch, 'PAGE_ICONS map should exist in settings.js')
   assert.doesNotMatch(pageIconsMatch[1], /\bim:\s*ChatsIcon\b/, 'IM must not reuse ChatsIcon (Group chats)')
@@ -1017,7 +1018,7 @@ test('Settings nav icons are unique and KeyIcon uses valid circle geometry', asy
     seenIcons.set(icon, page)
   }
 
-  const code = await loadClientBundle("export { KeyIcon, SecretsPage } from './src/client/secret-card.js'")
+  const code = await loadClientBundle("export { KeyIcon, SecretsPage } from './src/features/secrets/client/secret-card.js'")
   const fake = makeFakeReact()
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', code)(mod, mod.exports, () => fake.React)

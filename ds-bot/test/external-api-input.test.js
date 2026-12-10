@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { createApiRoutes } from '../src/host/api/routes.js'
+import { createApiRoutes } from '../src/features/api/host/api/routes.js'
 
 function harness(t) {
   const home = mkdtempSync(join(tmpdir(), 'dsb-api-input-'))

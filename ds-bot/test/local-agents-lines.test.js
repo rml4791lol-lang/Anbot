@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { lineSplitter } from '../src/host/local-agents/lines.js'
+import { lineSplitter } from '../src/features/local-agents/host/local-agents/lines.js'
 
 function split(chunks) {
   const lines = []

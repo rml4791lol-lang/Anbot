@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
-import { PENDING_FILE, record } from '../src/host/memory-pending.js'
+import { PENDING_FILE, record } from '../src/features/memory/host/memory-pending.js'
 import { fakeContext } from './fake-ctx.js'
 
 const TEAM = {

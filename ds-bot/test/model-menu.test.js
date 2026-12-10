@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 
 const bundle = await build({
   stdin: {
-    contents: "export * from './src/client/model-menu.js'\nexport { stepMenuFocus } from './src/client/motion.js'\nexport { createAccountStore, needsGreeting, quotaText, Greeting, Home, GREETING_CSS } from './src/client/greeting.js'\nexport { BotMark } from './src/client/mark.js'\nexport * from './src/client/entrance.js'",
+    contents: "export * from './src/features/models/client/model-menu.js'\nexport { stepMenuFocus } from './src/client/motion.js'\nexport { createAccountStore, needsGreeting, quotaText, Greeting, Home, GREETING_CSS } from './src/features/onboarding/client/greeting.js'\nexport { BotMark } from './src/client/mark.js'\nexport * from './src/features/onboarding/client/entrance.js'",
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
   bundle: true, format: 'cjs', platform: 'node', write: false,
@@ -718,12 +718,13 @@ test('a sign-in that left the models unset says why and offers to try again; sig
   typeCode(await toCode(view), '246810')
   await settle()
   let tree = view.render()
-  assert.equal(words(ofClass(tree, 'bt-greet-now')[0]), 'The models could not be set up')
-  assert.equal(words(ofClass(tree, 'bt-greet-reason')[0]), 'The model list could not be read')
-  assert.deepEqual(buttonsOf(tree).map(words), ['Try again', 'Use my own model'])
+  assert.ok(words(tree).includes('This Anbot account has no usable model or quota yet.'))
+  assert.equal(buttonOf(tree, 'Try again'), undefined)
+  assert.ok(buttonOf(tree, 'Use my own model'))
+  assert.doesNotMatch(words(tree), /API key|key card|relay|base URL/iu)
   // It sits where the other stages sit: in the dock above the composer, not centred with it.
   assert.equal('data-seat' in ofClass(tree, 'bt-model-dock')[0].props, false)
-  buttonsOf(tree)[0].props.onClick()
+  // The card asks once as it opens. When that answers ready, the card leaves on its own.
   await settle()
   tree = view.render()
   assert.equal(tries, 1)
@@ -732,6 +733,30 @@ test('a sign-in that left the models unset says why and offers to try again; sig
   // The card follows the host in an effect: one render runs it, the next shows the greeting.
   view.render()
   assert.deepEqual(buttonsOf(view.render()).map(words), ['Sign in to your account', 'Use my own model'])
+  view.unmount()
+})
+
+test('a signed-in account with no usable model asks once, then again when the window returns', async () => {
+  let tries = 0
+  let ready = false
+  const actions = {
+    accountPrepare: async () => {
+      tries += 1
+      return statusOf({ signedIn: true, ready, step: null, quota: ready ? quota : null, model: { id: 'account-model-1', ref: 'anbot-account/account-model-1' } })
+    },
+  }
+  const view = greeting({ status: statusOf({ signedIn: true, ready: false, reason: 'The account service did not set the account up' }), actions })
+  assert.ok(words(view.tree).includes('This Anbot account has no usable model or quota yet.'))
+  assert.equal(buttonOf(view.tree, 'Try again'), undefined)
+  assert.ok(buttonOf(view.tree, 'Use my own model'))
+  await settle()
+  assert.equal(tries, 1)
+  assert.ok(words(view.render()).includes('This Anbot account has no usable model or quota yet.'))
+  ready = true
+  fireWindow('focus')
+  await settle()
+  assert.equal(tries, 2)
+  assert.ok(words(view.render()).includes('Your models and quota are set up'))
   view.unmount()
 })
 
@@ -1015,10 +1040,12 @@ test('DSH lists no model of the account route once its key is gone; the chat sti
   const kept = opened(statusOf({ modelCount: 2 }), [])
   assert.ok(greetingOf(kept.tree))
   kept.view.unmount()
-  // Another provider is set up and the account route itself is gone from the settings: the model is lost.
+  // The route is not in the catalog (its key is missing, so DSH lists no model of it). That
+  // does not hide the greeting, and it does not ask for the route's key.
   const gone = opened(statusOf({ modelCount: 0 }), models)
-  assert.equal(greetingOf(gone.tree), undefined)
-  assert.ok(words(gone.tree).includes('account-model-1 is not available anymore.'))
+  assert.ok(greetingOf(gone.tree))
+  assert.equal(nodes(gone.tree, node => node.type === ModelKeyCard).length, 0)
+  assert.equal(words(gone.tree).includes('not available anymore'), false)
   gone.view.unmount()
 })
 
@@ -1046,8 +1073,9 @@ test('a signed-in account route whose models are not set up opens on the way to 
     const { view, tree } = onAccountRoute(status, list)
     const greeting = greetingIn(tree)
     assert.ok(greeting, 'no greeting in the chat')
-    assert.ok(shownWords(greeting).includes('The models could not be set up'))
-    assert.ok(shownWords(greeting).includes('Try again'))
+    assert.ok(shownWords(greeting).includes('This Anbot account has no usable model or quota yet.'))
+    assert.equal(shownWords(greeting).includes('Try again'), false)
+    assert.ok(shownWords(greeting).includes('Use my own model'))
     view.unmount()
   }
 })
@@ -1177,8 +1205,9 @@ test('a card that is open follows the host: a setup that stopped opens on the wa
   open.render()
   await settle()
   const stopped = open.render()
-  assert.equal(words(ofClass(stopped, 'bt-greet-now')[0]), 'The models could not be set up')
-  assert.deepEqual(buttonsOf(stopped).map(words), ['Try again', 'Use my own model'])
+  assert.ok(words(stopped).includes('This Anbot account has no usable model or quota yet.'))
+  assert.equal(buttonOf(stopped, 'Try again'), undefined)
+  assert.ok(buttonOf(stopped, 'Use my own model'))
   // The host is set up again.
   open.store.set(done)
   open.render()
@@ -1219,8 +1248,9 @@ test('a window opened after a sign-in that stopped before the Bot got its model 
   const { view, tree } = onAccountRoute(status, models, { ...chief, model: undefined })
   const greeting = greetingIn(tree)
   assert.ok(greeting, 'no greeting in the chat')
-  assert.ok(shownWords(greeting).includes('The models could not be set up'))
-  assert.ok(shownWords(greeting).includes('Try again'))
+  assert.ok(shownWords(greeting).includes('This Anbot account has no usable model or quota yet.'))
+  assert.equal(shownWords(greeting).includes('Try again'), false)
+  assert.ok(shownWords(greeting).includes('Use my own model'))
   view.unmount()
 })
 
@@ -1257,11 +1287,60 @@ test('where the account is set up, the first Main Bot on the account route opens
   const after = reading.view.render()
   assert.ok(greetingOf(after))
   assert.equal(keyCards(after).length, 0)
-  // A build without the account service has no sign-in to offer: there a key is the way left.
+  // A status read that failed, or that answered "not configured", still has the route in
+  // the catalog. The chat stays on the greeting. It does not ask for that route's key.
   const none = opened({ pending: true, service: false })
   await settle()
-  assert.equal(greetingOf(none.view.render()), undefined)
-  assert.equal(keyCards(none.view.render())[0].props.model.ref, 'anbot-account/account-model-1')
+  const failed = none.view.render()
+  assert.ok(greetingOf(failed))
+  assert.equal(keyCards(failed).length, 0)
+  assert.equal(words(failed).includes('API key'), false)
+  // "Use my own model" leaves the greeting. The account route is still not a key to paste.
+  greetingOf(failed).props.onOwn()
+  const own = none.view.render()
+  assert.equal(greetingOf(own), undefined)
+  assert.equal(keyCards(own).length, 0)
+  // No model of its own, and the only model that needs a key is the account route.
+  const bare = { ...chief }
+  const bareView = mount(ModelChoiceDock, {
+    sessionId: bare.id,
+    useRoster: select => select({ ready: true, byId: { chief: bare }, models: accountModels, mainBotIds: ['chief'] }),
+    useAccount: harnessAccount,
+    actions: { accountStore: createAccountStore({}), refreshModels: async () => {}, updateBot: async () => {}, setProviderKey: () => {} },
+  })
+  views.push(bareView)
+  bareView.render()
+  await settle()
+  const bareTree = bareView.render()
+  assert.ok(greetingOf(bareTree))
+  assert.equal(keyCards(bareTree).length, 0)
+  const store = createAccountStore({})
+  store.set({ configured: false, pending: false })
+  let owned = false
+  const login = mount(Greeting, {
+    bot: chief, sessionId: chief.id, roster: { models: accountModels }, account: store, actions: {}, onOwn: () => { owned = true }, blank: true,
+  })
+  views.push(login)
+  // A build with no account service offers no sign-in at all: the route in the catalog is a
+  // leftover of an earlier build, and a form it opened could never finish. The greet step keeps
+  // the way to use another model.
+  const form = login.render()
+  assert.equal(buttonOf(form, 'Sign in to your account'), undefined)
+  assert.deepEqual(inputsOf(form).map(input => input.props.autoComplete), [])
+  assert.equal(buttonOf(form, 'No account yet? Create one'), undefined)
+  assert.ok(buttonOf(form, 'Use my own model'))
+  buttonOf(form, 'Use my own model').props.onClick()
+  assert.equal(owned, true)
+  // A configured password account opens on the same form.
+  const passwordStore = createAccountStore({})
+  passwordStore.set(statusOf({ signIn: 'password', modelCount: 2 }))
+  const password = mount(Greeting, {
+    bot: chief, sessionId: chief.id, roster: { models: accountModels }, account: passwordStore, actions: {}, onOwn: () => {}, blank: true,
+  })
+  views.push(password)
+  const passwordForm = password.render()
+  assert.deepEqual(inputsOf(passwordForm).map(input => input.props.autoComplete), ['username', 'current-password'])
+  assert.equal(buttonOf(passwordForm, 'Sign in to your account'), undefined)
   for (const view of views) view.unmount()
 })
 

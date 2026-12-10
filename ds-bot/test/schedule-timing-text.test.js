@@ -9,7 +9,7 @@ import { build } from 'esbuild'
 // sidebar tests do. timingText is a plain function of a task, so nothing is rendered.
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
-  stdin: { contents: "export { timingText, nextText, isOverdue, firstRunAt, SOON_MS } from './src/client/schedules.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { timingText, nextText, isOverdue, firstRunAt, SOON_MS } from './src/features/schedules/client/schedules.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })

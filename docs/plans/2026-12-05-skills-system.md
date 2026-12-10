@@ -22,10 +22,10 @@
 
 ## 现状（2026-12-05，只写查得到的）
 
-- 技能目录：`ds-bot/src/host/skill-catalog.js` 把 DSH 的 `ctx.skills.list()` / `snapshot()` 与 Anbot 的能力技能合并，按来源标注；`ds-bot/src/host/capabilities.js` 按 Bot 挂载能力技能，并做短名单遮罩。
-- 短名单：`ds-bot/src/host/skill-shortlist.js` 最多 5 条，每条 `{ name, purpose }`，`purpose` 最多 160 字；名字规则是 `[a-z][a-z0-9]*(?:[-_.][a-z0-9]+)*`、最多 64 字；`prompt.js` 只把名字和那一行放进提示。
+- 技能目录：`ds-bot/src/features/skills/host/skill-catalog.js` 把 DSH 的 `ctx.skills.list()` / `snapshot()` 与 Anbot 的能力技能合并，按来源标注；`ds-bot/src/features/skills/host/capabilities.js` 按 Bot 挂载能力技能，并做短名单遮罩。
+- 短名单：`ds-bot/src/features/skills/host/skill-shortlist.js` 最多 5 条，每条 `{ name, purpose }`，`purpose` 最多 160 字；名字规则是 `[a-z][a-z0-9]*(?:[-_.][a-z0-9]+)*`、最多 64 字；`prompt.js` 只把名字和那一行放进提示。
 - 调用记录：`ds-bot/dev/ledger.mjs` 按会话事件把每轮的 `skill` 调用名记进 turn；它是开发工具，不是运行时台账。
-- 学习：`ds-bot/src/host/learning.js` 有技能提案、触发说明、证据门槛（`skillEvidenceMin`）和用户明确要求才起草的路径。
+- 学习：`ds-bot/src/features/memory-tidy/host/learning.js` 有技能提案、触发说明、证据门槛（`skillEvidenceMin`）和用户明确要求才起草的路径。
 - 市场/登记：`ds-bot/src/host/plugins/catalog.js` 的 `parsePluginRegistry` 只接受 `kind: 'dsh' | 'mcp'`；条目有 `id`、`name`、`description`、`author`、`version`、`category`、`slot`、`verified`、`tags`、`toolPrefixes`、`install`、`homepage`、`repository`、`locales`、`sourceId`，没有 `license`、`sourceCommit`、`icon`。
 - 名称库：不存在。`GLOSSARY.md` 是产品词表，不是技能名库。
 - 图标：`ds-bot/assets/` 有 persona、marks、stickers；技能没有图标位，也没有技能图标的清单或校验脚本。
@@ -49,7 +49,7 @@
 - 每个技能一个图标，原创，不用表情符号、不复制其他产品。
 - 首选 SVG：正方形画板 256×256，透明背景，四周至少 24px 安全区；描边或色块都行，颜色取自 UI 变量；不放文字、不嵌位图。PNG 兜底 256×256 与 512×512，透明背景。
 - 存放：`ds-bot/assets/skills/<技术名>/icon.svg`（或 `icon.png`），同目录 `manifest.json` 记 `id`、`file`、`sha256`、`license`、`source`、`author`、`version`；清单进资产库，随技能包分发（地图层草案）。
-- 缺图标时用通用占位，不伪造；图标文件按内容哈希去重（沿用头像库的做法，`ds-bot/src/host/avatar-library.js`）。
+- 缺图标时用通用占位，不伪造；图标文件按内容哈希去重（沿用头像库的做法，`ds-bot/src/features/avatars/host/avatar-library.js`）。
 - 校验：一个脚本检查尺寸、透明、哈希、清单与文件一致；没有这条脚本前不批量加图标。
 
 ### 3. 配装的数据格式

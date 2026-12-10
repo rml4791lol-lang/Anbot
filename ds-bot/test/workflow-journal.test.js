@@ -11,9 +11,9 @@ import { apply } from '../index.js'
 import { fakeContext } from './fake-ctx.js'
 import { removeHome } from './tmp-home.mjs'
 import { RunJournal, sha256 } from '../src/workflow-engine/journal.js'
-import { install as installRegistry } from '../src/host/workflow-engine-registry.js'
-import { install as installJournal } from '../src/host/workflow-journal.js'
-import { install as installRuns } from '../src/host/workflow-runs.js'
+import { install as installRegistry } from '../src/features/workflow/host/workflow-engine-registry.js'
+import { install as installJournal } from '../src/features/workflow/host/workflow-journal.js'
+import { install as installRuns } from '../src/features/workflow/host/workflow-runs.js'
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 const IN_GROUP = 'Start workflows in your own chat, not in a group chat.'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createBotSpecAccess } from '../src/host/bot-spec.js'
+import { createBotSpecAccess } from '../src/features/bot-spec/host/bot-spec.js'
 import { install as installPrompt } from '../src/host/prompt.js'
 import { fakeContext } from './fake-ctx.js'
 

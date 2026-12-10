@@ -14,8 +14,8 @@ import * as toolJobs from '@deepseek-ai/dsh-tool-jobs'
 import * as toolPwsh from '@deepseek-ai/dsh-tool-pwsh'
 import ToolRuntime, { TOOL_ABORTED } from '@deepseek-ai/dsh-tools'
 import { createRuntime } from '../index.js'
-import { install as installSteer } from '../src/host/steer.js'
-import { turnOf } from '../src/host/resume.js'
+import { install as installSteer } from '../src/features/composer/host/steer.js'
+import { turnOf } from '../src/features/context/host/resume.js'
 import { fakeContext } from './fake-ctx.js'
 import { SOURCE_KIND, STEER_CUT } from '../src/host/constants.js'
 
@@ -1533,6 +1533,13 @@ test('createRuntime with pre-existing live agent: steerShellExecute defers until
   t.after(() => removeHome(home))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     ...TEAM,
+    // The shell has to run for the redaction to be visible. A Main Bot is
+    // refused the shell, so this Bot is a professional one.
+    mainBotIds: ['lead'],
+    bots: {
+      lead: { id: 'lead', name: 'Lead', role: 'Lead', sessionId: 'dm-lead', createdAt: 1 },
+      a: { ...TEAM.bots.a, name: 'Writer', role: 'Write', managers: ['lead'] },
+    },
     prefs: { backgroundAfterSec: 0.05 },
   }))
 

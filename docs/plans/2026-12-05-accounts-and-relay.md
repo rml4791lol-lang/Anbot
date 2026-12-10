@@ -34,13 +34,13 @@
 
 ## 现状（2026-12-05，只写查得到的）
 
-- 账号菜单：`ds-bot/src/client/account-menu.js` 的 `useAccountSession` 读 `actions.signInEntry`、`account.view.status`（`credential-stored` / `signed-out`），有登录和退出；`ds-bot/src/client/sidebar.js` 的 `AccountLauncher` 把它放在底栏。账号菜单里还有「用量」与「升级套餐」两项。
+- 账号菜单：`ds-bot/src/features/account/client/account-menu.js` 的 `useAccountSession` 读 `actions.signInEntry`、`account.view.status`（`credential-stored` / `signed-out`），有登录和退出；`ds-bot/src/features/sidebar/client/sidebar.js` 的 `AccountLauncher` 把它放在底栏。账号菜单里还有「用量」与「升级套餐」两项。
 - 不登录能不能用：模型走 DSH 的服务商配置，本地已配置的路由不依赖账号；仓库里没有「必须登录才能聊天」的门。账号额度没有接到任何限制。
-- 模型服务商：`ds-bot/src/host/providers.js` 提供 `providersView`、`addProvider`、`setProviderKey`、`clearProviderKey`、`discoverModels`、`saveProviderModels`、`removeProvider`；设置路径是 Settings → Models → Providers（`ds-bot/src/client/settings.js` 的 group `models`、页 `models`，页面 `ds-bot/src/client/providers-page.js`）。自定义路由可以填 `baseURL`、协议（`PROTOCOLS`，默认 `openai-completions`）、密钥和模型列表。
+- 模型服务商：`ds-bot/src/features/models/host/providers.js` 提供 `providersView`、`addProvider`、`setProviderKey`、`clearProviderKey`、`discoverModels`、`saveProviderModels`、`removeProvider`；设置路径是 Settings → Models → Providers（`ds-bot/src/features/settings/client/settings.js` 的 group `models`、页 `models`，页面 `ds-bot/src/features/models/client/providers-page.js`）。自定义路由可以填 `baseURL`、协议（`PROTOCOLS`，默认 `openai-completions`）、密钥和模型列表。
 - 密钥存储：`providers.js` 用 `ctx.get('settings')` 把路由写进 DSH 的 `llm-pi-ai` 设置，用 `ctx.get('credentials')` 存密钥；`keyRefFor` 从服务商 id 推出引用，`refOf` 读设置里的 `apiKeyEnv`；`state.json` 不存密钥。界面只显示 `key.configured`。
 - 没有中转站预设：Providers 页只有「从已知服务商添加」和「自定义」两个入口，没有「一键接入中转站」。
 - 没有额度来源：`usage.js` 的 `usageView` 与 `usage-page.js` 统计本地 token 用量；没有中转站额度，也没有余额字段。
-- 生图没有接：仓库里没有生成图片的工具或服务商路由，只有读图（`ds-bot/src/host/images.js`）和聊天里的图片附件。
+- 生图没有接：仓库里没有生成图片的工具或服务商路由，只有读图（`ds-bot/src/features/models/host/images.js`）和聊天里的图片附件。
 - 账号与中转站现在不是一个账号：账号登录与服务商凭据各走各的，代码里没有把两者绑起来。
 
 ## 设计选择（草案）

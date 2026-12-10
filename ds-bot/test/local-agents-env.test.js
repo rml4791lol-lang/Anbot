@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
-import { cleanEnv } from '../src/host/local-agents/discover.js'
+import { cleanEnv } from '../src/features/local-agents/host/local-agents/discover.js'
 
 test('agent subprocesses retain environment sign-in and unrelated names containing credential words', t => {
   const values = {

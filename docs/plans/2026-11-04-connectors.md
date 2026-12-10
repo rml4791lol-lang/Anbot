@@ -1,6 +1,6 @@
 # 连接器（Connectors）
 
-日期：2026-11-04。代码：`ds-bot/src/host/connectors/`（`catalog.js` 目录、`oauth.js` 登录、`gateway.js` 本地网关、`mail/` 邮箱、`index.js` 引擎），客户端 `src/client/connectors.js`，端点在 `src/host/channel.js` 的 `connector-*` / `mail-*`。
+日期：2026-11-04。代码：`ds-bot/src/features/connectors/host/connectors/`（`catalog.js` 目录、`oauth.js` 登录、`gateway.js` 本地网关、`mail/` 邮箱、`index.js` 引擎），客户端 `src/client/connectors.js`，端点在 `src/host/channel.js` 的 `connector-*` / `mail-*`。
 
 ## 目录
 

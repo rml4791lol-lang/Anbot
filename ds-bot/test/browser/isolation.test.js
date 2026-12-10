@@ -5,9 +5,9 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { mountBrowserPlugin } from '../../src/host/browser/mount.js'
-import { toolDefs as refsTools } from '../../src/host/browser/refs.js'
-import { openBotBrowser } from '../../src/host/browser/session.js'
+import { mountBrowserPlugin } from '../../src/features/browser/host/browser/mount.js'
+import { toolDefs as refsTools } from '../../src/features/browser/host/browser/refs.js'
+import { openBotBrowser } from '../../src/features/browser/host/browser/session.js'
 import { startFixture } from './shop-pages.mjs'
 
 // The Chromium the tests drive: Playwright's own build, or another one named in BROWSER_EXECUTABLE_PATH.

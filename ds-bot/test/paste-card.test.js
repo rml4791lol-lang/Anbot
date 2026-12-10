@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { createSource } from '../src/client/sources.js'
+import { createSource } from '../src/features/reply-view/client/sources.js'
 import { teamActions } from '../src/client/team-actions.js'
 
 // jsdom comes from the harness that test/harness-resolve.mjs found.
@@ -21,7 +21,7 @@ class DataTransfer {
 }
 
 const { outputFiles } = await build({
-  stdin: { contents: "export * from './src/client/paste-card.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export * from './src/features/composer/client/paste-card.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom'],
 })

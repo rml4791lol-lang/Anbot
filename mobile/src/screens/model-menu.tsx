@@ -7,7 +7,7 @@ import { t } from '../ui/i18n.ts'
 import { CheckIcon, ChevronRightIcon } from '../ui/icons.tsx'
 import { radius, type as typeScale, useTheme } from '../ui/tokens.ts'
 
-// The desktop's model menu (ds-bot/src/client/model-menu.js) as a bottom sheet:
+// The desktop's model menu (ds-bot/src/features/models/client/model-menu.js) as a bottom sheet:
 // models grouped by provider, the default one marked, and the thinking-level
 // slider of the picked model under them.
 

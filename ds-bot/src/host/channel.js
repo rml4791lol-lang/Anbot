@@ -3,23 +3,24 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { PUBLISH_ISSUE } from './issue-report.js'
-import { install as installBtw } from './btw.js'
-import { install as installSide } from './side.js'
-import { handoffReply, questionReply, viewReply } from './parts.js'
+import { PUBLISH_ISSUE } from '../features/feedback/host.js'
+import { install as installBtw } from '../features/side-chat/host.js'
+import { installMatters } from '../features/matters/host.js'
+import { install__side as installSide } from '../features/side-chat/host.js'
+import { handoffReply, questionReply, viewReply } from '../features/checkpoints/host.js'
 import { threadCurrentOfPart, threadOfPart, corruptSession, lostChatError } from './threads.js'
 import { validateViewAnswer } from 'deep-view/core'
-import { readTeamBoardLines, teamBoardArchiveSignature, teamBoardDir, readTeamBoardArchive } from './team-board-feed.js'
-import { readTaskLedger } from './task-ledger.js'
-import { readSessionEvents } from './star-events.js'
-import { buildTeamActivity } from './team-activity.js'
-import { buildTaskDetail, redactCredentialText, taskSessionIds } from './task-detail.js'
-import { redactDeep } from './secrets.js'
-import { createBotSpecAccess } from './bot-spec.js'
-import { ACCOUNT_UNSET } from './account.js'
-import { observeGitWorktreeStatus, probeBotWorktree } from './bot-worktree.js'
-import { observeBotRuntime } from './bot-runtime-view.js'
-import { createWorktreeHold } from './worktree-hold.js'
+import { readTeamBoardLines, teamBoardArchiveSignature, teamBoardDir, readTeamBoardArchive } from '../features/team-board/host.js'
+import { readTaskLedger } from '../features/tasks/host.js'
+import { readSessionEvents } from '../features/star-map/host.js'
+import { buildTeamActivity } from '../features/team-board/host.js'
+import { buildTaskDetail, redactCredentialText, taskSessionIds } from '../features/tasks/host.js'
+import { redactDeep } from '../features/secrets/host.js'
+import { createBotSpecAccess } from '../features/bot-spec/host.js'
+import { ACCOUNT_UNSET } from '../features/account/host.js'
+import { observeGitWorktreeStatus, probeBotWorktree } from '../features/details/host.js'
+import { observeBotRuntime } from '../features/details/host.js'
+import { createWorktreeHold } from '../features/checkpoints/host.js'
 import { BACKGROUND_AFTER_MAX_SEC, COLORS, EXTRA_COLORS, ROUTE } from './constants.js'
 
 const STAGED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
@@ -75,6 +76,7 @@ export function errorCode(error) {
 
 export function install(rt) {
   installBtw(rt)
+  installMatters(rt)
   installSide(rt)
   const { ctx, state } = rt
   const botSpec = createBotSpecAccess(rt)
@@ -280,13 +282,13 @@ export function install(rt) {
   }
   // What a host that only reads the team may still answer.
   // Updates change the dsh profile, not the team, so a reading host may run them too.
-  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'account-status', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'skill-ledger-view', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'memory-library', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'bot-library', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'workflow-mounts', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'bot-card', 'bot-work-orders', 'bot-work-order', 'dex-list', 'dex-detail', 'dex-evidence', 'lead-acceptance', 'plan', 'intent-config', 'intent-usage', 'workflow-engine', 'advisor-config', 'advisor-usage'])
+  const READS = new Set(['secret-store', 'secret-unlock', 'state', 'team-overview-insights', 'sites', 'modules', 'models', 'efforts', 'providers', 'provider-models', 'account-status', 'earlier', 'chat', 'agent-chat', 'bot-task-read', 'skill-ledger', 'skill-ledger-view', 'run-stats', 'room-progress', 'group-rows', 'group-relay-replies', 'exchange', 'exchange-text', 'file-text', 'usage', 'schedules', 'memory-view', 'memory-history', 'memory-library', 'browser-wait', 'browser-result', 'diagnostics', 'diagnostics-log', 'diagnostics-clear', 'update-check', 'update-install', 'dsh-update-install', 'repo-stars', 'approval-answer', 'thinking', 'avatar-library', 'computer-system-status', 'computer-shot', 'local-agents', 'local-agent-models', 'agent-presets', 'bot-library', 'browser-frame', 'hello', 'notices', 'avatar', 'room-chat', 'usage-summary', 'image', 'markdown-image', 'file-download', 'changes-check', 'deepseek-services', 'deepseek-synthesize', 'api-audit', 'plugins-list', 'plugins-catalog-refresh', 'plugins-versions', 'plugins-detail', 'team-activity', 'task-detail', 'bot-workflow', 'workflow-run', 'workflow-runs', 'workflow-definitions', 'workflow-definition', 'workflow-mounts', 'bot-spec', 'bot-worktree', 'bot-worktree-checkpoint-memory', 'bot-runtime', 'session-events', 'bot-routes', 'bot-card', 'bot-work-orders', 'bot-work-order', 'dex-list', 'dex-detail', 'dex-evidence', 'lead-acceptance', 'plan', 'intent-config', 'intent-usage', 'workflow-engine', 'advisor-config', 'advisor-usage', 'insight-summary', 'insight-expand', 'insight-raw'])
   READS.add('chatgpt')
   // The knowledge base page only reads (knowledge.js).
   for (const read of ['knowledge-list', 'knowledge-read', 'knowledge-search']) READS.add(read)
   // The account is set up on the user's own computer only; a paired phone or a browser
   // device may not reach these.
-  const ACCOUNT_WRITES = new Set(['account-send-code', 'account-sign-in', 'account-prepare', 'account-sign-out'])
+  const ACCOUNT_WRITES = new Set(['account-send-code', 'account-sign-in', 'account-login', 'account-register', 'account-register-code', 'account-prepare', 'account-sign-out'])
 
   const teamActivitySnapshot = (now = Date.now()) => {
     const since = now - 7 * 24 * 60 * 60 * 1000
@@ -576,6 +578,15 @@ export function install(rt) {
         case 'account-sign-in':
           if (typeof rt.accountSignIn !== 'function') return fail('The account service is not set up', 'bot/unavailable')
           return ok(await rt.accountSignIn(body))
+        case 'account-login':
+          if (typeof rt.accountLogin !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountLogin(body))
+        case 'account-register':
+          if (typeof rt.accountRegister !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountRegister(body))
+        case 'account-register-code':
+          if (typeof rt.accountRegisterCode !== 'function') return fail('The account service is not set up', 'bot/unavailable')
+          return ok(await rt.accountRegisterCode(body))
         case 'account-prepare':
           if (typeof rt.accountPrepare !== 'function') return fail('The account service is not set up', 'bot/unavailable')
           return ok(await rt.accountPrepare())
@@ -592,6 +603,22 @@ export function install(rt) {
         case 'exchange': {
           await rt.load()
           return ok(rt.exchangesOf(body.a, body.b))
+        }
+        case 'matter-options': {
+          await rt.load()
+          return ok(await rt.matterOptions())
+        }
+        case 'matter-complete': {
+          await rt.load()
+          return ok(await rt.completeMatterSession(body))
+        }
+        case 'matter-create': {
+          await rt.load()
+          return ok(await rt.createMatter(body))
+        }
+        case 'matters': {
+          await rt.load()
+          return ok(await rt.mattersView(body))
         }
         case 'exchange-text': {
           await rt.load()
@@ -795,6 +822,21 @@ export function install(rt) {
         case 'usage':
           await rt.load()
           return ok(await rt.usageView({ timeZone: typeof body.timeZone === 'string' ? body.timeZone.slice(0, 64) : undefined }))
+        // Anbot's own record of how its turns went: the day in one object, one target's
+        // turns, and where the raw files are. Each layer answers on its own, and `raw`
+        // only names files — the records themselves are for export or "open folder".
+        case 'insight-summary': {
+          await rt.load()
+          return ok(await rt.insightsView.summary())
+        }
+        case 'insight-expand': {
+          await rt.load()
+          return ok(await rt.insightsView.expand(body))
+        }
+        case 'insight-raw': {
+          await rt.load()
+          return ok(await rt.insightsView.raw(body))
+        }
         case 'team-activity': {
           await rt.load()
           return ok(readModelPayload(teamActivitySnapshot()))

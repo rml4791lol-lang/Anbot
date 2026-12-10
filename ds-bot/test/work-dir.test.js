@@ -10,7 +10,7 @@ import { Context } from '@deepseek-ai/cordis'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import { createRuntime } from '../index.js'
 import { SOURCE_KIND, TEXT_KEPT } from '../src/host/constants.js'
-import { dshHomeOf } from '../src/host/folders.js'
+import { dshHomeOf } from '../src/features/files/host/folders.js'
 import { escapeRegExp } from '../src/host/text.js'
 import { fakeApproval, fakeContext } from './fake-ctx.js'
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { installAgentForks } from '../src/client/agent-fork.js'
+import { installAgentForks } from '../src/features/local-agents/client/agent-fork.js'
 
 function fixture({ failure, adoptFailure = false } = {}) {
   const owners = new Map([['source', 'agent']])

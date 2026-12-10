@@ -12,7 +12,7 @@ import {
   SNAPSHOT_MAX_LINES,
   SNAPSHOT_STALE_MINUTES,
   overviewProvider,
-} from '../src/host/overview-skills.js'
+} from '../src/features/skills/host/overview-skills.js'
 
 const bot = (id, name, extra = {}) => ({
   id, sessionId: id, name, role: name, instructions: '', createdAt: 1, ...extra,

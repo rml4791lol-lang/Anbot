@@ -10,7 +10,7 @@ const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { WorkbenchView, WorkbenchPanel, ModulePanel, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT } from './src/client/workbench.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/client/side-entries.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
+    contents: "export { WorkbenchView, WorkbenchPanel, ModulePanel, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT, RuntimeCard } from './src/features/workbench/client/workbench.js'\nexport { SIDE_ENTRIES, sideEntries, panelForEntry } from './src/features/sidebar/client/side-entries.js'\nexport { setFeatures } from './src/client/features.js'\nexport { DICTIONARY } from './src/client/i18n.js'",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -31,7 +31,7 @@ runInNewContext(outputFiles[0].text, {
   module, exports: module.exports, window, document,
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
-const { WorkbenchView, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT, SIDE_ENTRIES, sideEntries, panelForEntry, DICTIONARY } = module.exports
+const { WorkbenchView, ModulePage, MODULE_PAGE_IDS, MODULE_TEXT, RuntimeCard, SIDE_ENTRIES, sideEntries, panelForEntry, DICTIONARY, setFeatures } = module.exports
 
 const walk = (node, match, out = []) => {
   if (Array.isArray(node)) { node.forEach(child => walk(child, match, out)); return out }
@@ -105,8 +105,8 @@ test('a module with no tool has no action and no page', () => {
   assert.equal(walk(home, node => classes(node).includes('bt-wb-go')).length, 0)
   assert.equal(walk(home, node => classes(node).includes('bt-send')).length, 0)
   assert.equal(textOf(walk(home, node => classes(node).includes('bt-wb-none'))[0]), 'No Bot yet')
-  const unavailable = ['desk', 'files', 'video', 'board', 'circle', 'home']
-  assert.deepEqual(JSON.parse(JSON.stringify(MODULE_PAGE_IDS)), ['notes', 'sites', 'memory'])
+  const unavailable = ['video', 'board', 'circle', 'home']
+  assert.deepEqual(JSON.parse(JSON.stringify(MODULE_PAGE_IDS)), ['desk', 'files', 'notes', 'sites', 'memory'])
   for (const id of MODULE_PAGE_IDS) assert.equal(unavailable.includes(id), false)
 })
 
@@ -143,6 +143,21 @@ test('a module page without Bots has no Set one, and without a tool says it is b
   assert.deepEqual(JSON.parse(JSON.stringify(walk(page, node => node.type === 'li').map(textOf))), JSON.parse(JSON.stringify(MODULE_TEXT.home.parts)))
 })
 
+test('the file library card counts folders, singular and plural', () => {
+  const wall = WorkbenchView({
+    modules: [
+      { id: 'files', plugin: 'builtin:files', on: true, bots: [], line: { kind: 'files', folders: 2 } },
+      { id: 'files', plugin: 'builtin:files', on: true, bots: [], line: { kind: 'files', folders: 1 } },
+    ],
+    onOpen: open,
+    onToggle: toggle,
+  })
+  assert.equal(textOf(walk(cards(wall)[0], node => classes(node).includes('bt-wb-line'))[0]), '2 folders')
+  assert.equal(textOf(walk(cards(wall)[1], node => classes(node).includes('bt-wb-line'))[0]), '1 folder')
+  const opener = walk(cards(wall)[0], node => classes(node).includes('bt-wb-open'))[0]
+  assert.equal(opener.props['aria-label'], 'Open File library')
+})
+
 test('the knowledge base card counts its notes, singular and plural', () => {
   const wall = WorkbenchView({
     modules: [
@@ -160,14 +175,14 @@ test('one site reads singular and a provider without a page has no open action',
   const wall = WorkbenchView({
     modules: [
       { id: 'sites', plugin: 'builtin:sites', on: true, bots: [], line: { kind: 'sites', online: 1 } },
-      { id: 'desk', plugin: 'builtin:desk', on: true, bots: [], line: null },
+      { id: 'video', plugin: 'dsh:video-desk', on: true, bots: [], line: null },
     ],
     onOpen: open,
     onToggle: toggle,
   })
   assert.equal(textOf(walk(cards(wall)[0], node => classes(node).includes('bt-wb-line'))[0]), '1 site online')
   const unregistered = cards(wall)[1]
-  assert.equal(walk(unregistered, node => node.type === 'button' && node.props['aria-label'] === 'Open Publishing desk').length, 0)
+  assert.equal(walk(unregistered, node => node.type === 'button' && node.props['aria-label'] === 'Open Video desk').length, 0)
   assert.equal(walk(unregistered, node => classes(node).includes('bt-wb-go')).length, 0)
 })
 
@@ -177,11 +192,42 @@ test('an on module with no fact writes no line', () => {
   assert.equal(walk(site, node => classes(node).includes('bt-wb-line')).length, 0)
 })
 
+test('the runtime card opens the runtime page, has no crew and no switch, and leaves when the plugin is off', () => {
+  const opened = []
+  const wall = WorkbenchView({ modules, onOpen: open, onToggle: toggle, onRuntime: () => opened.push('runtime'), actions: {} })
+  const card = walk(wall, node => node.type?.name === 'RuntimeCard')[0]
+  assert.equal(card?.type, RuntimeCard)
+  const rendered = card.type(card.props)
+  assert.equal(textOf(walk(rendered, node => node.type === 'h2')[0]), 'Runtime')
+  assert.equal(textOf(walk(rendered, node => classes(node).includes('bt-wb-what'))[0]), "How Anbot's own turns went")
+  // Nothing read yet, so no line; and no crew, no turn-on button: it is not a module.
+  assert.equal(walk(rendered, node => classes(node).includes('bt-wb-line')).length, 0)
+  assert.equal(textOf(walk(rendered, node => classes(node).includes('bt-wb-none'))[0]), 'Read-only')
+  assert.equal(walk(rendered, node => classes(node).includes('bt-send')).length, 0)
+  const opener = walk(rendered, node => classes(node).includes('bt-wb-open'))[0]
+  assert.equal(opener.type, 'button')
+  assert.equal(opener.props['aria-label'], 'Open Runtime')
+  opener.props.onClick()
+  assert.deepEqual(opened, ['runtime'])
+  const go = walk(rendered, node => classes(node).includes('bt-wb-go'))[0]
+  go.props.onClick()
+  assert.deepEqual(opened, ['runtime', 'runtime'])
+  // A wall opened without the page's entry shows no card at all.
+  assert.equal(walk(WorkbenchView({ modules, onOpen: open, onToggle: toggle }), node => node.type?.name === 'RuntimeCard').length, 0)
+  // Switched off, the card renders nothing: the page it opens is gone too.
+  setFeatures({ 'anbot:insights': false })
+  const off = walk(WorkbenchView({ modules, onOpen: open, onToggle: toggle, onRuntime: () => opened.push('runtime'), actions: {} }), node => node.type?.name === 'RuntimeCard')[0]
+  assert.equal(off.type(off.props), null)
+  setFeatures({})
+})
+
 test('every module name, description and tool list is in every string table', () => {
   const keys = new Set(Object.values(MODULE_TEXT).flatMap(text => [text.name, text.what, ...(text.parts ?? [])]))
   keys.add('{n} sites online')
   keys.add('1 site online')
   keys.add('It will have:')
+  // The runtime card's own words, beside the modules'.
+  for (const key of ['Runtime', "How Anbot's own turns went", 'No turns recorded today', 'One turn', '{count} turns', '{count} failed', 'None failed']) keys.add(key)
   const missing = []
   for (const locale of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
     for (const key of keys) if (!Object.hasOwn(DICTIONARY[locale] ?? {}, key)) missing.push(`${locale}: ${key}`)
@@ -190,15 +236,16 @@ test('every module name, description and tool list is in every string table', ()
 })
 
 test('workbench is the first fixed entry, and a module page counts as workbench', () => {
-  assert.deepEqual(JSON.parse(JSON.stringify(SIDE_ENTRIES.map(entry => entry.id))), ['workbench', 'schedules', 'dex', 'plugins'])
+  assert.deepEqual(JSON.parse(JSON.stringify(SIDE_ENTRIES.map(entry => entry.id))), ['workbench', 'schedules', 'dex'])
   assert.equal(textOf(SIDE_ENTRIES[0].label), 'Workbench')
   assert.equal(panelForEntry('module:sites'), 'workbench')
+  assert.equal(panelForEntry('insights'), 'workbench')
   const here = sideEntries('workbench', {})
-  assert.deepEqual(JSON.parse(JSON.stringify(here.map(entry => entry.active))), [true, false, false, false])
+  assert.deepEqual(JSON.parse(JSON.stringify(here.map(entry => entry.active))), [true, false, false])
   const inModule = sideEntries('module:sites', {})
-  assert.deepEqual(JSON.parse(JSON.stringify(inModule.map(entry => entry.active))), [true, false, false, false])
+  assert.deepEqual(JSON.parse(JSON.stringify(inModule.map(entry => entry.active))), [true, false, false])
   const inSchedules = sideEntries('schedules', {})
-  assert.deepEqual(JSON.parse(JSON.stringify(inSchedules.map(entry => entry.active))), [false, true, false, false])
+  assert.deepEqual(JSON.parse(JSON.stringify(inSchedules.map(entry => entry.active))), [false, true, false])
 })
 
 test('the workbench and module panels fetch, refresh on toggle, and unmount without an error', async () => {
@@ -223,22 +270,42 @@ test('the workbench and module panels fetch, refresh on toggle, and unmount with
       require: name => (name === 'react' ? React : name === 'react-dom/client' ? { createRoot } : ReactDOM),
     })
     const { WorkbenchPanel: Panel, ModulePanel: Module } = panelModule.exports
-    const roster = { ready: true }
+    const opened = []
+    const roster = {
+      ready: true,
+      mainBotId: 'bunny',
+      bots: [
+        {
+          id: 'bunny', name: 'Bunny', sessionId: 'bunny', tasks: [
+            { id: 't1', title: 'Build check', status: 'running', sessionId: 'task-1', workDir: '/work/anbot', startedAt: 10, summary: 'Checking the build' },
+            { id: 't2', title: 'Read the code', status: 'running', sessionId: 'task-2', workDir: '/work/anbot', startedAt: 20 },
+          ],
+        },
+        {
+          id: 'writer', name: 'Writer', sessionId: 'writer', tasks: [
+            { id: 't3', title: 'Draft the note', status: 'completed', sessionId: 'task-3', workDir: '/work/notes', startedAt: 5 },
+          ],
+        },
+      ],
+    }
     const useRoster = pick => pick(roster)
 
-    // WorkbenchPanel: the list arrives, the toggle answers a new list, Open leaves the page.
+    // WorkbenchPanel: matters is the first screen. Modules stay one step in.
     let modules = [
       { id: 'sites', plugin: 'builtin:sites', on: false, bots: [], line: null },
       { id: 'home', plugin: null, on: false, bots: [], line: null },
     ]
     const calls = []
     const actions = {
+      insightSummary: async () => ({ enabled: true, digest: { turns: 12, failed: 1 } }),
       modules: async () => modules,
       setModule: async (id, patch) => {
         modules = modules.map(module => (module.id === id ? { ...module, on: patch.on ?? module.on } : module))
         return modules
       },
       selectPanel: id => calls.push(['panel', id]),
+      openSession: id => opened.push(['session', id]),
+      openTask: (...args) => opened.push(['task', ...args]),
       reportError: () => {},
     }
     const container = dom.window.document.createElement('div')
@@ -248,6 +315,9 @@ test('the workbench and module panels fetch, refresh on toggle, and unmount with
       root.render(React.createElement(Panel, { useRoster, actions }))
       await Promise.resolve()
     })
+    // t212: 「我的事项」 moved to Chief's right panel; the 工作台 page is the modules.
+    assert.match(container.textContent, /Workbench/)
+    assert.doesNotMatch(container.textContent, /My matters/)
     const siteCard = () => [...container.querySelectorAll('.bt-wb-card')].find(card => card.querySelector('h2')?.textContent === 'Sites')
     assert.ok(siteCard())
     await React.act(async () => { siteCard().querySelector('.bt-send').click(); await Promise.resolve() })
@@ -255,6 +325,12 @@ test('the workbench and module panels fetch, refresh on toggle, and unmount with
     assert.equal(siteCard().hasAttribute('data-on'), true)
     await React.act(async () => { siteCard().querySelector('.bt-wb-go').click() })
     assert.deepEqual(calls, [['panel', 'module:sites']])
+    // The 运行 card is a fixed entry beside the modules, with today's line from the host.
+    const runtimeCard = () => [...container.querySelectorAll('.bt-wb-card')].find(card => card.querySelector('h2')?.textContent === 'Runtime')
+    assert.ok(runtimeCard())
+    assert.equal(runtimeCard().querySelector('.bt-wb-line')?.textContent, '12 turns · 1 failed')
+    await React.act(async () => { runtimeCard().querySelector('.bt-wb-go').click() })
+    assert.deepEqual(calls.at(-1), ['panel', 'insights'])
     await React.act(async () => root.unmount())
     assert.equal(container.children.length, 0)
 

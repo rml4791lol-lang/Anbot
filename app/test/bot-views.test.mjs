@@ -696,8 +696,8 @@ test('BotViews debounces async persistence, skips bounds-only place() writes, an
 })
 
 test('BotViews enforces maxLiveViews LRU eviction safely with real createBotBrowsers, ownership isolation, and transparent read/reload', async t => {
-  const { createBotBrowsers } = await import('../../ds-bot/src/client/bot-browsers.js')
-  const { createSource } = await import('../../ds-bot/src/client/sources.js')
+  const { createBotBrowsers } = await import('../../ds-bot/src/features/browser/client/bot-browsers.js')
+  const { createSource } = await import('../../ds-bot/src/features/reply-view/client/sources.js')
   const listeners = new Set()
   const { manager, views, changes } = fixture({
     maxLiveViews: 2,

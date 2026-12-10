@@ -50,7 +50,7 @@
 
 ## 4. 自采日志（ledger）
 
-写入方是 host 代码（`ds-bot/src/host/ledger.js`），**不是模型**。append-only，一天一个文件：
+写入方是 host 代码（`ds-bot/src/features/exchange/host/ledger.js`），**不是模型**。append-only，一天一个文件：
 
 ```
 ~/.dsh/bot/ledger/YYYY-MM-DD.jsonl

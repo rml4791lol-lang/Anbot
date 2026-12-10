@@ -1,113 +1,121 @@
 import { call } from './api.js'
 import { isHex, inkText, paintCss } from './inks.js'
-import { DEFAULT_MASK, SHAPES, markupCache, maskOf, builtImage } from './characters.js'
-import { createSource, EMPTY_ROSTER, indexRoster, isAgentSession, withGrades } from './sources.js'
+import { DEFAULT_MASK, SHAPES, markupCache, maskOf, builtImage } from '../features/avatars/client.characters.js'
+import { createSource, EMPTY_ROSTER, indexRoster, isAgentSession, withGrades } from '../features/reply-view/client.sources.js'
 import { teamActions } from './team-actions.js'
 import { themeCss, shellTokens, registry, registerShape, registerTheme, allThemes, layoutOf, effectsOf, widthOf, flatWidthOf } from './themes.js'
 import { readSkinSurfaceVars, writeSkinSurfaceVars } from './skin.js'
 import { MENTION_ORIGIN, currentPart } from './text.js'
 import { SHELL_CSS, CONVERSATION_CSS, botOwnCss, installStyles, installCompiledStyles, RETURN_TOKENS } from './styles.js'
 import { lookOf } from './mark.js'
-import { TeamSidebar, YouAvatar, AccountLauncher, FooterAccount, BrandMark, BrandName, BotReturn, SIDEBAR_CSS, RETURN_CSS, holdShellShortcuts } from './sidebar.js'
-import { ACCOUNT_MENU_CSS } from './account-menu.js'
-import { PhonePanel, PHONE_PANEL_CSS } from './phone-panel.js'
-import { DEX_CSS, DexView } from './dex-view.js'
-import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from './workbench.js'
-import { KNOWLEDGE_CSS } from './knowledge.js'
-import { MEMORY_LIBRARY_CSS } from './memory-library.js'
-import { PlanPanel, PLAN_PANEL_CSS } from './plan-panel.js'
-import { installSettingsShell, SETTINGS_SHELL_CSS } from './settings-shell.js'
+import { TeamSidebar, YouAvatar, AccountLauncher, FooterAccount, BrandMark, BrandName, BotReturn, SIDEBAR_CSS, RETURN_CSS, holdShellShortcuts } from '../features/sidebar/client.sidebar.js'
+import { ACCOUNT_MENU_CSS } from '../features/account/client.account-menu.js'
+import { PhonePanel, PHONE_PANEL_CSS } from '../features/channels/client.phone-panel.js'
+import { DEX_CSS, DexView } from '../features/growth/client.dex-view.js'
+import { WorkbenchPanel, MODULE_PAGE_IDS, modulePage, WORKBENCH_CSS } from '../features/workbench/client.workbench.js'
+import { InsightsPanel } from '../features/insights/client.insights-page.js'
+import { MATTERS_CSS } from '../features/matters/client.matters.js'
+import { RightMatters, RightMattersTitle, RIGHT_MATTERS_CSS, installMattersLock } from '../features/my-matters/client.right-matters.js'
+import { setFeatures } from './features.js'
+import { registerAnbotBuiltin, installBuiltinGroup, ANBOT_BUILTIN_CSS } from '../features/plugins-page/client.anbot-builtin.js'
+import { KNOWLEDGE_CSS } from '../features/workbench/client.knowledge.js'
+import { FILES_CSS } from '../features/files/client.files-page.js'
+import { DESK_CSS } from '../features/workbench/client.desk-page.js'
+import { MEMORY_LIBRARY_CSS } from '../features/memory/client.memory-library.js'
+import { PlanPanel, PLAN_PANEL_CSS } from '../features/plan/client.plan-panel.js'
+import { installSettingsShell, SETTINGS_SHELL_CSS } from '../features/settings/client.settings-shell.js'
 import { frameLayout, readSidebar, writeSidebar, toggledPref, DSH_NARROW } from './frame-layout.js'
 import { installFrameWatch } from './frame-watch.js'
 import { HeaderPill } from './header.js'
-import { STAR_CSS, StarPage, sessionEventsPayload } from './star-page.js'
-import { LEAD_CSS, LeadPage } from './lead-page.js'
-import { BOT_CARD_CSS, BotCard } from './bot-card.js'
-import { watchAgentTerminals } from './agent-terminals.js'
-import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from './composer.js'
-import { CHATS_SOURCE, atSources } from './at-menu.js'
-import { BtwDock, BtwTurnTail } from './btw.js'
-import { SIDE_CSS, sideSource } from './side-chat.js'
-import { VOICE_BUNDLE, closingReplyText, requestPreparation } from './speech.js'
-import { sameVersion } from './dsh-offer.js'
-import { QuestionCard, QuestionDock } from './questions.js'
+import { STAR_CSS, StarPage, sessionEventsPayload } from '../features/star-map/client.star-page.js'
+import { LEAD_CSS, LeadPage } from '../features/lead/client.lead-page.js'
+import { BOT_CARD_CSS, BotCard } from '../features/ownership/client.bot-card.js'
+import { watchAgentTerminals } from '../features/local-agents/client.agent-terminals.js'
+import { ComposerPlus, ComposerVoice, DraftKeeper, menuIcons } from '../features/composer/client.composer.js'
+import { CHATS_SOURCE, atSources } from '../features/composer/client.at-menu.js'
+import { BtwDock, BtwTurnTail } from '../features/side-chat/client.btw.js'
+import { SIDE_CSS, sideSource } from '../features/side-chat/client.side-chat.js'
+import { VOICE_BUNDLE, closingReplyText, requestPreparation } from '../features/voice/client.speech.js'
+import { sameVersion } from '../features/updates/client.dsh-offer.js'
+import { QuestionCard, QuestionDock } from '../features/questions/client.questions.js'
 import { AnsweredReply, WidgetDock, WIDGET_CSS } from './widget-cell.js'
-import { CHANGES_CSS } from './changes-card.js'
-import { DshUiFence, LAYERED_REPLY_CSS } from './layered-reply.js'
-import { HandoffDock, HANDOFF_CSS } from './handoff-card.js'
-import { PROPOSE_CSS } from './proposal-card.js'
-import { WorkPauseDock } from './work-pause-card.js'
-import { AppAccessDock, ComputerHandoffDock, ComputerIndicator, COMPUTER_CSS } from './computer.js'
+import { CHANGES_CSS } from '../features/checkpoints/client.changes-card.js'
+import { DshUiFence, LAYERED_REPLY_CSS } from '../features/reply-view/client.layered-reply.js'
+import { HandoffDock, HANDOFF_CSS } from '../features/dispatch/client.handoff-card.js'
+import { PROPOSE_CSS } from '../features/proposals/client.proposal-card.js'
+import { WorkPauseDock } from '../features/dispatch/client.work-pause-card.js'
+import { AppAccessDock, ComputerHandoffDock, ComputerIndicator, COMPUTER_CSS } from '../features/computer/client.computer.js'
 import { installHeaderNavigation } from './header-navigation.js'
 import { AssistantCell, TriggerCell, TurnProcessCell, Nothing, CellEmpty, TurnTailCell, ToolCell } from './cells.js'
-import { SaveFileAction } from './file-save.js'
-import { fileMentionSource } from './mention-source.js'
-import { FailureCell, TURN_ERROR_CSS } from './turn-error.js'
+import { SaveFileAction } from '../features/files/client.file-save.js'
+import { fileMentionSource } from '../features/files/client.mention-source.js'
+import { FailureCell, TURN_ERROR_CSS } from '../features/reply-view/client.turn-error.js'
 import { Overlays } from './overlays.js'
-import { createBotBrowsers, serveBrowserReads } from './bot-browsers.js'
-import { BROWSER_CSS } from './browser-pane.js'
-import { TEAM_BOARD_CSS } from './team-board.js'
-import { TEAM_BOARD_HOST_CSS, TeamBoardHost } from './team-board-host.js'
-import { SECRET_CSS, SecretDock } from './secret-card.js'
-import { ConnectorDock, MailDock, CONNECTOR_CSS } from './connectors.js'
-import { CONNECTORS_PAGE_CSS } from './connectors-page.js'
-import { PROVIDERS_CSS } from './providers-page.js'
-import { LearningDock, LearningTurnTail, PendingLearning, LEARNING_CSS } from './learning-card.js'
-import { ADVISOR_CSS } from './advisor.js'
-import { AdvisorDock, AdvisorTurnTail } from './advisor-chat.js'
-import { MODEL_CSS, ModelChoiceDock, DeepSeekSignIn } from './model-menu.js'
-import { createAccountStore, GREETING_CSS } from './greeting.js'
-import { ENTRANCE_CSS } from './entrance.js'
-import { BOT_SETTINGS_CSS } from './bot-settings.js'
-import { SKILL_LEDGER_CSS, installSkillLedgerPanels, skillLedgerActions } from './skill-ledger.js'
-import { BOT_CONTRACT_CSS } from './bot-contract-editor.js'
-import { BOT_MODELS_CSS } from './bot-models-page.js'
-import { AGENT_CARDS_CSS } from './agent-cards.js'
-import { AVATAR_LIBRARY_CSS } from './avatar-library.js'
-import { GROUP_SETTINGS_CSS } from './group-settings.js'
-import { FOLDER_CSS } from './folder-menu.js'
-import { USAGE_CSS } from './usage-page.js'
-import { SCHEDULE_CSS } from './schedules.js'
-import { TEAM_ACTIVITY_CSS } from './team-activity.js'
-import { STATUS_BAR_CSS } from './status-bar.js'
+import { createBotBrowsers, serveBrowserReads } from '../features/browser/client.bot-browsers.js'
+import { BROWSER_CSS } from '../features/browser/client.browser-pane.js'
+import { TEAM_BOARD_CSS } from '../features/team-board/client.team-board.js'
+import { TEAM_BOARD_HOST_CSS, TeamBoardHost } from '../features/team-board/client.team-board-host.js'
+import { SECRET_CSS, SecretDock } from '../features/secrets/client.secret-card.js'
+import { ConnectorDock, MailDock, CONNECTOR_CSS } from '../features/connectors/client.connectors.js'
+import { CONNECTORS_PAGE_CSS } from '../features/connectors/client.connectors-page.js'
+import { PROVIDERS_CSS } from '../features/models/client.providers-page.js'
+import { LearningDock, LearningTurnTail, PendingLearning, LEARNING_CSS } from '../features/memory-tidy/client.learning-card.js'
+import { ADVISOR_CSS } from '../features/advisor/client.advisor.js'
+import { AdvisorDock, AdvisorTurnTail } from '../features/advisor/client.advisor-chat.js'
+import { MODEL_CSS, ModelChoiceDock, DeepSeekSignIn } from '../features/models/client.model-menu.js'
+import { createAccountStore, GREETING_CSS } from '../features/onboarding/client.greeting.js'
+import { ENTRANCE_CSS } from '../features/onboarding/client.entrance.js'
+import { BOT_SETTINGS_CSS } from '../features/bot-settings/client.bot-settings.js'
+import { SKILL_LEDGER_CSS, installSkillLedgerPanels, skillLedgerActions } from '../features/skills/client.skill-ledger.js'
+import { BOT_CONTRACT_CSS } from '../features/details/client.bot-contract-editor.js'
+import { BOT_MODELS_CSS } from '../features/models/client.bot-models-page.js'
+import { AGENT_CARDS_CSS } from '../features/local-agents/client.agent-cards.js'
+import { AVATAR_LIBRARY_CSS } from '../features/avatars/client.avatar-library.js'
+import { GROUP_SETTINGS_CSS } from '../features/team/client.group-settings.js'
+import { FOLDER_CSS } from '../features/files/client.folder-menu.js'
+import { USAGE_CSS } from '../features/usage/client.usage-page.js'
+import { SCHEDULE_CSS } from '../features/schedules/client.schedules.js'
+import { TEAM_ACTIVITY_CSS } from '../features/team-board/client.team-activity.js'
+import { STATUS_BAR_CSS } from '../features/reply-view/client.status-bar.js'
 import { STORAGE, migrateStorage } from './storage.js'
 import { noteLeft, setUnread, sharedMap, toggleReaction } from './shared-map.js'
 import { freePriority, groupsFor, readMode, surfaceGroups, writeMode } from './surface.js'
 import { installLocale, language, t } from './i18n.js'
 import { leaveMainPanel, panelRegistered } from './main-panel.js'
-import { noteClientError, quietly } from './diagnostics.js'
-import { steerQueued } from './enter-steer.js'
-import { installCommandActions } from './command-actions.js'
+import { noteClientError, quietly } from '../features/feedback/client.diagnostics.js'
+import { steerQueued } from '../features/composer/client.enter-steer.js'
+import { installCommandActions } from '../features/composer/client.command-actions.js'
 import { RIGHTBAR_ATTRIBUTES, columnOpened, createSwitchWindow, drawerOpened, rightColumnOpen } from './right-panel.js'
-import { ErrorToast, FEEDBACK_CSS } from './feedback.js'
-import { ABOUT_CSS } from './about.js'
+import { armClosablePanels, closeReviewTab, reviewTabId } from '../features/checkpoints/client.closable-panels.js'
+import { ErrorToast, FEEDBACK_CSS } from '../features/feedback/client.feedback.js'
+import { ABOUT_CSS } from '../features/updates/client.about.js'
 import { appLifecycleActions } from './app-lifecycle.js'
-import { MEMBER_CSS, MemberDock } from './member-status.js'
-import { TASK_CSS } from './task-board.js'
-import { IM_CSS } from './im-page.js'
-import { GOAL_CSS } from './goal.js'
-import { TASKS_CSS } from './bot-tasks.js'
+import { MEMBER_CSS, MemberDock } from '../features/team-board/client.member-status.js'
+import { TASK_CSS } from '../features/tasks/client.task-board.js'
+import { IM_CSS } from '../features/channels/client.im-page.js'
+import { GOAL_CSS } from '../features/goals/client.goal.js'
+import { TASKS_CSS } from '../features/tasks/client.bot-tasks.js'
 import { WORK_ORDERS_CSS } from './work-orders.js'
-import { RUN_CSS, WorkflowRunCell } from './workflow-run.js'
-import { RUN_PANEL_CSS } from './workflow-panel.js'
-import { WORKFLOW_SETTINGS_CSS } from './workflow-settings.js'
-import { BotMention, USER_MESSAGE_CSS, UserMessageCell, canDrawUserMessages, installUserBubble } from './user-message.js'
-import { BOT_MENTION_ID, installBotMentionRule } from './user-text-rule.js'
-import { QueueDock, QUEUE_CSS } from './queue-dock.js'
-import { PASTE_CSS, PasteDock, PasteGuard } from './paste-card.js'
-import { pruneDrafts } from './draft-keep.js'
-import { createQuestionDrafts } from './question-draft.js'
-import { OPENING_CSS, bindOpeningWait } from './opening.js'
-import { noticeApprovals } from './approval-notices.js'
+import { RUN_CSS, WorkflowRunCell } from '../features/workflow/client.workflow-run.js'
+import { RUN_PANEL_CSS } from '../features/workflow/client.workflow-panel.js'
+import { WORKFLOW_SETTINGS_CSS } from '../features/workflow/client.workflow-settings.js'
+import { BotMention, USER_MESSAGE_CSS, UserMessageCell, canDrawUserMessages, installUserBubble } from '../features/reply-view/client.user-message.js'
+import { BOT_MENTION_ID, installBotMentionRule } from '../features/reply-view/client.user-text-rule.js'
+import { QueueDock, QUEUE_CSS } from '../features/composer/client.queue-dock.js'
+import { PASTE_CSS, PasteDock, PasteGuard } from '../features/composer/client.paste-card.js'
+import { pruneDrafts } from '../features/composer/client.draft-keep.js'
+import { createQuestionDrafts } from '../features/questions/client.question-draft.js'
+import { OPENING_CSS, bindOpeningWait } from '../features/onboarding/client.opening.js'
+import { noticeApprovals } from '../features/approvals/client.approval-notices.js'
 import { listedOpener } from './open-listed.js'
 import { needsIdleSample, pollDelay } from './polling.js'
 import { installMotionRest } from './motion-rest.js'
-import { agentSessionToReuse, singleFlight } from './agent-new.js'
-import { TEAM_OVERVIEW_CSS } from './team-overview.js'
-import { TextSelectionAction, ANNOTATION_CSS } from './text-annotation.js'
-import { installAgentForks } from './agent-fork.js'
-import { createAvatarRefCache } from './avatar-refs.js'
-import { watchBotCompletions } from './bot-completions.js'
+import { agentSessionToReuse, singleFlight } from '../features/local-agents/client.agent-new.js'
+import { TEAM_OVERVIEW_CSS } from '../features/team-board/client.team-overview.js'
+import { TextSelectionAction, ANNOTATION_CSS } from '../features/reply-view/client.text-annotation.js'
+import { installAgentForks } from '../features/local-agents/client.agent-fork.js'
+import { createAvatarRefCache } from '../features/avatars/client.avatar-refs.js'
+import { watchBotCompletions } from '../features/bot-settings/client.bot-completions.js'
 
 export const inject = ['sessions', 'uiWorkspace', 'uiConversation', 'slots', 'theme', 'layout']
 
@@ -122,6 +130,8 @@ export function apply(ctx) {
   let savedPrefs = {}
   try { savedPrefs = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') ?? {} } catch { savedPrefs = {} }
   const roster = createSource({ ...EMPTY_ROSTER, prefs: savedPrefs })
+  // Feature plugin switches reach every module through features.js (t232).
+  roster.subscribe(() => setFeatures(roster.getSnapshot().plugins?.features))
   const unreadStore = sharedMap(STORAGE.unread)
   const botCompletions = createSource({})
   const reactionStore = sharedMap(STORAGE.reactions)
@@ -1495,6 +1505,42 @@ export function apply(ctx) {
     return () => { observer.disconnect(); offMounted(); offUi() }
   }, 'anbot: one right panel')
 
+  // The diff review and the task list are DSH's. Their close either sits in the
+  // caption drag band or on a float that inherits pointer-events:none, so a
+  // click never lands. Arm a close the user can reach, and close the review
+  // through the column's own service.
+  ctx.effect(() => {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function' || document.documentElement === null) return undefined
+    const closeReview = () => {
+      const sidebar = ctx.get('sidebarRight')
+      try {
+        closeReviewTab(sidebar, reviewTabId(document))
+      } catch (error) {
+        actions.reportError(error, 'right-sidebar')
+      }
+    }
+    let frame = 0
+    let timer = 0
+    const run = () => armClosablePanels(document, {
+      closeReview,
+      labels: { review: t('Close the review'), todo: t('Close task list'), panel: t('Close panel') },
+    })
+    const schedule = () => {
+      if (frame !== 0 || timer !== 0) return
+      if (typeof requestAnimationFrame === 'function') frame = requestAnimationFrame(() => { frame = 0; run() })
+      else timer = setTimeout(() => { timer = 0; run() }, 0)
+    }
+    run()
+    if (typeof MutationObserver !== 'function') return undefined
+    const observer = new MutationObserver(schedule)
+    observer.observe(document.documentElement, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      if (frame !== 0 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
+      if (timer !== 0) clearTimeout(timer)
+    }
+  }, 'anbot: closable panels')
+
   // A Bot surface owns the cells it shadows. It starts far below the -10 that plugins
   // commonly use and goes below whatever already holds the cell, so a plugin that
   // shadows the same cell neither breaks the install nor shows through.
@@ -1572,7 +1618,11 @@ export function apply(ctx) {
     [PHONE_PANEL_CSS, 'phone-panel'],
     [DEX_CSS, 'dex'],
     [WORKBENCH_CSS, 'workbench'],
+    [MATTERS_CSS, 'matters'],
+    [RIGHT_MATTERS_CSS, 'right-matters'],
     [KNOWLEDGE_CSS, 'knowledge'],
+    [FILES_CSS, 'files'],
+    [DESK_CSS, 'desk'],
     [MEMORY_LIBRARY_CSS, 'memory-library'],
     [PLAN_PANEL_CSS, 'plan-panel'],
     [SECRET_CSS + CONNECTOR_CSS + CONNECTORS_PAGE_CSS + PROVIDERS_CSS, 'secrets'],
@@ -1681,13 +1731,21 @@ export function apply(ctx) {
     () => { shellSheets += 1; return () => { shellSheets -= 1 } },
     ...SHELL_SHEETS.map(([text, tag]) => () => installCompiledStyles(text, tag)),
     () => installFrameWatch(frame),
+    () => installMattersLock(document, () => { const sidebar = ctx.get('sidebarRight'); if (sidebar && !sidebar.isExpanded()) { actions.closePanel(); sidebar.toggleExpanded() } }),
     () => installFrameSync(),
+    () => installCompiledStyles(ANBOT_BUILTIN_CSS, 'anbot-builtin'),
+    () => { const offs = registerAnbotBuiltin(ctx); const stop = installBuiltinGroup(document); return () => { stop(); for (const off of offs) off?.() } },
     () => installTheme(),
     () => shadow('sidebar.workspaces', { priority: BOT_PRIORITY, inject: () => ({ actions, hooks: { ...face().hooks, botCompletions } }) }, TeamSidebar),
     () => shadow('main', { key: 'star-map', inject: face }, StarPage),
     () => installLeadPanels(),
     () => installBotPanels(),
     () => installSkillLedgerPanels({ ctx, roster, face }),
+    // 「我的事项」 replaces the right column's guide body for Chief only (t212). The chain
+    // selector always elects us; the component itself falls back to a small guide for
+    // the other Bots. The guide tab stays, so it cannot be closed while it is alone.
+    () => shadow('sidebar.right.tab.guide', { priority: BOT_PRIORITY, inject: face, select: () => ({}) }, RightMatters),
+    () => shadow('sidebar.right.pane.tab.title', { key: '@deepseek-ai/dsh-client-ui-sidebar-right/guide', priority: BOT_PRIORITY, inject: face }, RightMattersTitle),
     () => shadow('sidebar.brand.mark', { priority: BOT_PRIORITY }, BrandMark),
     () => shadow('sidebar.brand.name', { priority: BOT_PRIORITY }, BrandName),
     () => shadow('sidebar.footer.action', { id: 'bot-account', order: -200, inject: face }, FooterAccount),
@@ -1697,6 +1755,9 @@ export function apply(ctx) {
     // The workbench and each module's page: fixed entries in the column, never new rows.
     () => shadow('main', { key: 'workbench', inject: face }, WorkbenchPanel),
     ...MODULE_PAGE_IDS.map(id => () => shadow('main', { key: `module:${id}`, inject: face }, modulePage(id))),
+    // Anbot's own record of how its turns went: a page of the main area, opened from the
+    // workbench's 运行 card.
+    () => shadow('main', { key: 'insights', inject: face }, InsightsPanel),
     // The dex is a page of the main area too; the column's fixed entry opens it.
     () => shadow('main', { key: 'dex', inject: face }, DexView),
     // The plans are a page of the main area, opened from the account menu.

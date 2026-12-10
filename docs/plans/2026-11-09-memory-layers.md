@@ -2,7 +2,7 @@
 
 - 日期：2026-11-09
 - 相关：#797（群记忆很快满）、#925（上限写死）、#453 和 #214（已开着的会话看不到新记忆）、#1185（群整理跳过滚出日志的行）
-- 代码：`ds-bot/src/host/memory.js`、`memory-entries.js`、`memory-copy.js`、`memory-review.js`、`memory-search.js`、`memory-tidy.js`、`ledger.js`、`groups.js`
+- 代码：`ds-bot/src/features/memory/host/memory.js`、`memory-entries.js`、`memory-copy.js`、`memory-review.js`、`memory-search.js`、`memory-tidy.js`、`ledger.js`、`groups.js`
 
 ## 为什么
 

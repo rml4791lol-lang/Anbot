@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createRuntime } from '../../index.js'
-import { adapters } from '../../src/host/im/platforms/index.js'
+import { adapters } from '../../src/features/channels/host/im/platforms/index.js'
 import { fakeContext } from '../fake-ctx.js'
 
 const [home, mode] = process.argv.slice(2)
