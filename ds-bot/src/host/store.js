@@ -1235,9 +1235,11 @@ export function install(rt) {
     }
     // The agents module owns the DSH Agent session index, and tools.js re-syncs
     // the scoped tools with this ownership (drops Sessions that left, scopes
-    // live Agents that joined); both install after this.
+    // live Agents that joined); both install after this. That tool sync reads
+    // every served schema of every live Agent, so it runs only when the ownership
+    // or a Bot's tool-facing profile changed.
     rt.indexAgents?.()
-    rt.syncScopedTools?.()
+    rt.syncScopedToolsIfChanged?.()
     restoreCurrent()
   }
   // The Bot a Session speaks for: its own chat, one of its group Sessions, or an

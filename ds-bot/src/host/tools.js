@@ -904,8 +904,10 @@ export function install(rt) {
         const fromPart = callerPart(exec).fromPart
         const callerWorked = (rt.live.get(exec.agent?.id)?.workToolCount ?? 0) > 0
         // The reader made one intent for this turn in this chat; the work it starts
-        // carries it. A message from a Bot has no such intent.
-        const intentId = rt.intentForTurn?.(exec.agent?.id, turnOf(exec))
+        // carries it. A message from a Bot has no such intent. The read runs beside
+        // the turn, so this waits for the one this turn started.
+        const intentId = await (rt.intentReadyForTurn?.(exec.agent?.id, turnOf(exec))
+          ?? rt.intentForTurn?.(exec.agent?.id, turnOf(exec)))
         const loop = rt.checkPairLoop?.(sender.id, target.id, { callerWorked, text }) ?? { ok: true }
         if (loop.blocked === 'already_paused') {
           if (request !== undefined) request.unsent = true
@@ -2321,6 +2323,43 @@ export function install(rt) {
     const held = scoped.get(id)
     if (held?.agent !== undefined) hideBotUnusedTools(held.agent)
   }
+  // indexSessions (store.js) calls this after every save, and the walk reads every
+  // served schema of every live Agent (ctx.tools.schemas, five times each in a real
+  // host). This key holds what the walk branches on — the ownership of a live
+  // Session, the scope it gets, the names hidden in it, the Bot and the route it
+  // runs on, and whether the scope still holds the Agent it was built on — so a save
+  // that changes none of it skips the walk.
+  let lastScopeKey
+  const toolScopeKey = () => {
+    const rows = []
+    for (const agent of ctx.get?.('agents')?.list?.() ?? []) {
+      const id = agent?.session?.id
+      if (typeof id !== 'string') continue
+      const held = scoped.get(id)
+      const built = held === undefined ? 2 : held.agent === agent ? 1 : 0
+      if (!rt.isBotSession(id) && rt.roomOf(id) === undefined) {
+        rows.push([id, built, 0])
+        continue
+      }
+      const bot = rt.botOf(rt.selfOf(id))
+      rows.push([
+        id,
+        built,
+        1,
+        scopeKeyOf(id),
+        [...hiddenSessionTools(id)].sort().join(','),
+        bot?.model ?? '',
+        bot?.appliedModel ?? '',
+      ])
+    }
+    // The walk unscopes a Session the scope still holds after it left the team.
+    const listed = new Set(rows.map(row => row[0]))
+    for (const id of scoped.keys()) {
+      if (listed.has(id)) continue
+      rows.push([id, 1, rt.isBotSession(id) ? 1 : 0, rt.roomOf(id) !== undefined ? 1 : 0])
+    }
+    return JSON.stringify(rows)
+  }
   const syncScopedTools = () => {
     // unscope() deletes as it goes, which a Map keys iterator takes in stride.
     for (const id of scoped.keys()) {
@@ -2338,6 +2377,13 @@ export function install(rt) {
     for (const [id, held] of scoped) {
       if (!seen.has(id) && held.agent !== undefined) hideBotUnusedTools(held.agent)
     }
+    lastScopeKey = toolScopeKey()
+  }
+  // What a save calls: with the same ownership and scope there is nothing to walk.
+  // The load, a reload and a per-turn repair call syncScopedTools itself.
+  const syncScopedToolsIfChanged = () => {
+    if (toolScopeKey() === lastScopeKey) return
+    syncScopedTools()
   }
   ctx.effect(() => () => { for (const id of scoped.keys()) unscope(id) }, 'ds-bot: scoped team tools')
 
@@ -3225,5 +3271,5 @@ export function install(rt) {
     },
   }))
 
-  Object.assign(rt, { pickRoom, hideBotUnusedTools, syncScopedTools, syncScopedSession, hiddenTeamToolsFor, hiddenSessionTools, addTeamTool, removeTeamTool, reapplyToolMasks, resumePausedWork, cancelWorkByUser, abortWorkExecution })
+  Object.assign(rt, { pickRoom, hideBotUnusedTools, syncScopedTools, syncScopedToolsIfChanged, syncScopedSession, hiddenTeamToolsFor, hiddenSessionTools, addTeamTool, removeTeamTool, reapplyToolMasks, resumePausedWork, cancelWorkByUser, abortWorkExecution })
 }

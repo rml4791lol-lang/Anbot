@@ -223,6 +223,23 @@ test('a Bot assembly can omit sections and tools without per-Agent hooks', async
   assert.equal(await listener({}, {}, async () => noAgentInput), noAgentInput)
 })
 
+test('a save scopes a Session the team newly owns, and an unchanged one adds no scope', async (t) => {
+  const host = start()
+  t.after(host.stop)
+  await host.call('state', {})
+  // A save now walks the scope only when its key changed; a walk that never ran for a
+  // Session the team did not own yet is what this holds. An Agent it does not own is
+  // outside the walk until a save records its Bot.
+  host.agentOf('late')
+  assert.equal(hasShowView(host, 'late'), false, 'a Session the team does not own is not scoped')
+  const settled = host.scoped.length
+  await rt.save()
+  assert.equal(host.scoped.length, settled, 'a save with nothing changed adds no scope')
+  rt.state.bots.late = { id: 'late', name: 'Late', role: 'Write', sessionId: 'late', createdAt: 9 }
+  await rt.save()
+  assert.equal(hasShowView(host, 'late'), true, 'the save that records a new Bot scopes it')
+})
+
 test('team-admin filtering preserves other tools and sessions, including empty and sessionless requests', async (t) => {
   const host = start()
   t.after(host.stop)
