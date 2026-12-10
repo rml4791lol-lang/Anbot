@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { skillNames } from '../../../host/skill-manifest.js'
+import { skillNames } from './skill-manifest.js'
 
 const PROVIDER = 'ds-bot-goal'
 const ENGINEERING_PROVIDER = 'anbot-engineering'

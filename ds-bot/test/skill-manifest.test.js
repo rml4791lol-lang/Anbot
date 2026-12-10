@@ -4,16 +4,16 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { fakeContext } from './fake-ctx.js'
-import { PROVIDER_SKILLS } from '../src/host/skill-manifest.js'
-import * as manualSkills from '../src/host/manual-skills.js'
-import * as maintenanceSkills from '../src/host/maintenance-skills.js'
-import * as officeSkills from '../src/host/office-skills.js'
-import * as goalSkills from '../src/host/goal-skills.js'
-import * as overviewSkills from '../src/host/overview-skills.js'
-import * as leadSkills from '../src/host/lead-skills.js'
+import { PROVIDER_SKILLS } from '../src/features/skills/host/skill-manifest.js'
+import * as manualSkills from '../src/features/skills/host/manual-skills.js'
+import * as maintenanceSkills from '../src/features/skills/host/maintenance-skills.js'
+import * as officeSkills from '../src/features/skills/host/office-skills.js'
+import * as goalSkills from '../src/features/skills/host/goal-skills.js'
+import * as overviewSkills from '../src/features/skills/host/overview-skills.js'
+import * as leadSkills from '../src/features/skills/host/lead-skills.js'
 import { botLibrary } from '../src/shared/bot-library.js'
 
-const HOST = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'host')
+const HOST = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'features', 'skills', 'host')
 const MODULES = {
   'ds-bot-manual': manualSkills,
   'ds-bot-maintenance': maintenanceSkills,
@@ -135,7 +135,7 @@ test('a workflow prompt names only skills the profile serves', async () => {
     warn() {},
   }
   installed.tools.get = name => (name === 'workflow' ? { name: 'workflow' } : undefined)
-  const { install } = await import('../src/host/workflow-runs.js')
+  const { install } = await import('../src/features/workflow/host/workflow-runs.js')
   install(rt)
   const segment = installed.sections.get('bot-workflow')
   assert.ok(segment, 'the workflow segment is registered for a model Bot')
