@@ -37,7 +37,7 @@ async function settleSkillShortlist(rt, list, options) {
   if (checked !== undefined) return checked
   const { list: fitted, dropped } = fitSkillShortlist(list)
   if (dropped.length > 0) {
-    rt.warn?.('ds-bot: skill shortlist for %s trimmed to %d; dropped %s', options.label ?? 'a Bot', SKILL_SHORTLIST_MAX, dropped.join(', '))
+    rt.warn?.('anbot: skill shortlist for %s trimmed to %d; dropped %s', options.label ?? 'a Bot', SKILL_SHORTLIST_MAX, dropped.join(', '))
   }
   return fitted
 }
@@ -85,20 +85,21 @@ export function install(rt) {
 
   let bootstrapping = null
 
-  // The team folder is DS Bot's own: deleted, it is made again before a Session needs it.
+  // The team folder is Anbot's own: deleted, it is made again before a Session needs it.
   async function keepTeamFolder() {
     const team = rt.teamFolder()
-    if (team !== undefined) await mkdir(team, { recursive: true }).catch(error => rt.warn('ds-bot: team folder %s not made again: %s', team, error))
+    if (team !== undefined) await mkdir(team, { recursive: true }).catch(error => rt.warn('anbot: team folder %s not made again: %s', team, error))
     return team
   }
 
   // The team workspace's display title. An earlier build named it 'DS Bot'; the user sees
   // 'Anbot'. Only the title in the workspace registry changes, never a folder or a path.
   const TEAM_WORKSPACE_TITLE = 'Anbot'
+  // A title an earlier build wrote is an identity in the user's data, not copy: it stays.
   const LEGACY_WORKSPACE_TITLE = 'DS Bot'
   async function showAnbotTitle(workspace) {
     if (workspace?.title !== LEGACY_WORKSPACE_TITLE || typeof workspace.setTitle !== 'function') return
-    await workspace.setTitle(TEAM_WORKSPACE_TITLE).catch(error => rt.warn('ds-bot: workspace title not changed: %s', error))
+    await workspace.setTitle(TEAM_WORKSPACE_TITLE).catch(error => rt.warn('anbot: workspace title not changed: %s', error))
   }
 
   const knownWorkspace = () => state.workspaceId && typeof ctx.workspaceRegistry.get === 'function'
@@ -159,7 +160,7 @@ export function install(rt) {
     if (readOnly !== undefined) throw userError(readOnly)
     const preset = presetBinding === undefined ? await botPreset(agentPreset) : { agentPreset: await rt.ensureBotPreset(presetBinding) }
     const usable = dir !== undefined && await rt.isFolder(dir)
-    if (dir !== undefined && !usable) rt.warn('ds-bot: the working folder %s is gone; %s starts in the team workspace', dir, title)
+    if (dir !== undefined && !usable) rt.warn('anbot: the working folder %s is gone; %s starts in the team workspace', dir, title)
     const isolated = usable && (cwdOnly || isBotProjectWorkspaceDir(rt, dir))
     const known = usable && !isolated ? await ctx.workspaceRegistry.resolveByPath(dir) : undefined
     const place = known !== undefined ? { workspaceId: known.id } : usable ? { cwd: dir } : { workspaceId: await ensureWorkspace() }
@@ -169,7 +170,7 @@ export function install(rt) {
       await ctx.sessionTitle.rename(agent.session, title)
     } catch (error) {
       await ctx.workspaceRegistry.archiveSession(created.sessionId)
-        .catch(archiveError => rt.warn('ds-bot: archiving the Session for %s failed: %s', title, archiveError))
+        .catch(archiveError => rt.warn('anbot: archiving the Session for %s failed: %s', title, archiveError))
       throw error
     }
     return created.sessionId
@@ -490,7 +491,7 @@ export function install(rt) {
       const greeting = { text, from: createdBy ?? null, ...(main ? { main: true } : {}) }
       // The Bot is saved by now; a failure here must not archive it in the catch below.
       const scopeTools = () => rt.resolveAgent(id)
-        .catch(error => rt.warn('ds-bot: scoped tools for %s not applied: %s', cleanName, error))
+        .catch(error => rt.warn('anbot: scoped tools for %s not applied: %s', cleanName, error))
       if (modelRef === undefined) {
         bot.kickoff = greeting
         await rt.save()
@@ -504,8 +505,8 @@ export function install(rt) {
         // Its chat opens on a greeting of its own, so no model-written one goes out. The
         // model is in place before the Bot is handed out, so the team does not change
         // right after its first answer.
-        await rt.waitForModel(bot).catch(error => rt.warn('ds-bot: model for %s not ready: %s', cleanName, error))
-        await rt.applyModel(bot).catch(error => rt.warn('ds-bot: model for %s not applied: %s', cleanName, error))
+        await rt.waitForModel(bot).catch(error => rt.warn('anbot: model for %s not ready: %s', cleanName, error))
+        await rt.applyModel(bot).catch(error => rt.warn('anbot: model for %s not applied: %s', cleanName, error))
         return bot
       }
       // The greeting runs on the Bot's own model, once its provider is registered.
@@ -514,16 +515,16 @@ export function install(rt) {
       // uncaught rejection here would end the host.
       void rt.waitForModel(bot)
         .then(
-          () => rt.applyModel(bot).catch(error => rt.warn('ds-bot: model for %s not applied: %s', cleanName, error)),
-          error => rt.warn('ds-bot: model for %s not ready, greeting on its current model: %s', cleanName, error),
+          () => rt.applyModel(bot).catch(error => rt.warn('anbot: model for %s not applied: %s', cleanName, error)),
+          error => rt.warn('anbot: model for %s not ready, greeting on its current model: %s', cleanName, error),
         )
         .then(() => sendKickoff(bot, greeting))
-        .catch(error => rt.warn('ds-bot: greeting for %s not sent: %s', cleanName, error))
+        .catch(error => rt.warn('anbot: greeting for %s not sent: %s', cleanName, error))
       return bot
     } catch (error) {
       if (projectReservation !== undefined && id !== undefined) releaseBotProjectWorkspace(rt, projectReservation, id)
       await rt.dropBotPreset(presetBinding)
-        .catch(cleanup => rt.warn('ds-bot: preset cleanup for %s failed: %s', cleanName, cleanup.message))
+        .catch(cleanup => rt.warn('anbot: preset cleanup for %s failed: %s', cleanName, cleanup.message))
       if (id === undefined) throw error
       // The Bot's Session was already made: archive it instead of leaving an orphan.
       delete state.bots[id]
@@ -533,7 +534,7 @@ export function install(rt) {
       // one writes the team without it.
       void rt.save().catch(() => {})
       await ctx.workspaceRegistry.archiveSession(id)
-        .catch(archiveError => rt.warn('ds-bot: archiving the Session for %s failed: %s', cleanName, archiveError))
+        .catch(archiveError => rt.warn('anbot: archiving the Session for %s failed: %s', cleanName, archiveError))
       throw error
     }
   }
@@ -547,7 +548,7 @@ export function install(rt) {
     sentKickoffs.set(bot.id, greeting)
     const text = greeting.afterUser ? `${AFTER_USER} ${writeIn(rt.uiLanguage?.())}\n${OWN_RULES}` : greeting.text
     void rt.deliver({ fromId: greeting.from ?? undefined, ...(greeting.from === 'api:external' ? { fromName: 'External API' } : {}), toId: bot.id, text, role: 'kickoff' })
-      .catch(error => rt.warn('ds-bot: kickoff failed: %s', error))
+      .catch(error => rt.warn('anbot: kickoff failed: %s', error))
   }
 
   // A held greeting goes out once its Bot has a model, on that model once its provider
@@ -579,7 +580,7 @@ export function install(rt) {
     const applied = () => (greeting.afterUser === true
       ? rt.applyModel(bot).then((ref) => { if (ref === undefined) throw new Error('no model could be selected') })
       : undefined)
-    const notApplied = (error) => rt.warn('ds-bot: model for %s not applied: %s', bot.name, error?.message ?? error)
+    const notApplied = (error) => rt.warn('anbot: model for %s not applied: %s', bot.name, error?.message ?? error)
     const send = () => { releasing.delete(bot.id); sendKickoff(bot, greeting) }
     void rt.waitForModel(bot).then(applied, applied).catch(notApplied).then(send, send)
     return true
@@ -613,12 +614,12 @@ export function install(rt) {
     // so a wait that fails does not leave the message without a turn. The wait here is bounded:
     // a read of the catalog awaits it.
     const apply = () => rt.waitForModel(bot, ADOPT_WAIT_MS)
-      .catch((error) => rt.warn('ds-bot: model for %s not ready: %s', bot.name, error?.message ?? error))
+      .catch((error) => rt.warn('anbot: model for %s not ready: %s', bot.name, error?.message ?? error))
       .then(() => (afterUser ? releaseKickoff(bot) : rt.applyModel(bot)))
     return rt.save({ required: true })
       .catch((error) => { restore(); throw error })
       .then(apply)
-      .catch(error => rt.warn('ds-bot: model for %s not applied: %s', bot.name, error?.message ?? error))
+      .catch(error => rt.warn('anbot: model for %s not applied: %s', bot.name, error?.message ?? error))
   }
 
   // A greeting on its way to a Bot: released and waiting for its model, or sent to its
@@ -855,7 +856,7 @@ export function install(rt) {
       : await rt.resolveModel(patch.model)
     // What a Bot runs on changes only from its settings, after the user confirmed: every
     // conversation of the Bot starts a new part for it. A Bot without a model runs on the
-    // one it last ran on, and one that never ran runs on DS Bot's models.
+    // one it last ran on, and one that never ran runs on Anbot's models.
     const engineBefore = rt.engineOf === undefined ? undefined : rt.engineOfBot(bot) ?? 'model'
     if (modelRef === null && engineBefore !== undefined && engineBefore !== 'model') throw userError(`${bot.name} runs on a local agent and keeps a model of it`)
     const engineChanged = !!modelRef && engineBefore !== undefined && rt.engineOf(modelRef) !== engineBefore
@@ -914,9 +915,20 @@ export function install(rt) {
       // A failure that blocked the Bot was its old model's (turns.js).
       if ((modelRef ?? undefined) !== bot.model) {
         delete bot.blocked
-        // A grade is about this configuration: evidence from before a model change
-        // stays in the ledger but does not count (design §3).
-        bot.modelChangedAt = Date.now()
+        // A grade is about this configuration: evidence from before a model change stays in
+        // the ledger and does not count for the model that changes to (design §3). A model
+        // the Bot ran on before keeps what it earned there, so switching back restores the
+        // grade; `modelSince` is the first use of each model (growth-dex.js).
+        const changedAt = Date.now()
+        bot.modelChangedAt = changedAt
+        const since = bot.modelSince !== null && typeof bot.modelSince === 'object' ? { ...bot.modelSince } : {}
+        // The model being left keeps the moment it started (its creation, for a model the Bot
+        // was made on), so coming back to it counts the evidence it earned. The model being
+        // entered starts now unless it already ran before.
+        const left = typeof bot.model === 'string' && bot.model !== '' ? bot.model : undefined
+        if (left !== undefined && !Number.isFinite(since[left])) since[left] = Number.isFinite(bot.createdAt) ? bot.createdAt : 0
+        if (typeof modelRef === 'string' && modelRef !== '' && !Number.isFinite(since[modelRef])) since[modelRef] = changedAt
+        bot.modelSince = since
       }
       if (modelRef === null) delete bot.model
       else bot.model = modelRef
@@ -988,7 +1000,7 @@ export function install(rt) {
     const selfEditInChat = actorId === bot.id && fromSessionId === rt.chatOf(bot.id)
     if (notes.length > 0 && bot.kickoff === undefined && !selfEditInChat) {
       void rt.deliver({ toId: bot.id, text: notes.join('\n'), role: 'update', silent: true })
-        .catch(error => rt.warn('ds-bot: profile update for %s not delivered: %s', bot.name, error?.message ?? error))
+        .catch(error => rt.warn('anbot: profile update for %s not delivered: %s', bot.name, error?.message ?? error))
     }
     if (modelChanged) await rt.applyModel(bot, { force: true })
     if (engineChanged) void rt.followEngine(bot.id)
@@ -997,7 +1009,7 @@ export function install(rt) {
     // releaseKickoff itself leaves when the Bot still lacks a model or holds no greeting. The
     // change is saved by now: a greeting that cannot be released stays held for the next release.
     if (modelChanged && bot.blocked === undefined) {
-      await releaseKickoff(bot).catch(error => rt.warn('ds-bot: greeting of %s stays held: %s', bot.name, error?.message ?? error))
+      await releaseKickoff(bot).catch(error => rt.warn('anbot: greeting of %s stays held: %s', bot.name, error?.message ?? error))
     }
     return bot
   }
@@ -1150,7 +1162,7 @@ export function install(rt) {
       const agent = await rt.resolveAgent(rt.sessionOfRoom(room))
       await ctx.sessionTitle.rename(agent.session, room.name)
     } catch (error) {
-      rt.warn('ds-bot: group title for %s not updated: %s', room.name, error)
+      rt.warn('anbot: group title for %s not updated: %s', room.name, error)
     }
   }
 
@@ -1235,7 +1247,7 @@ export function install(rt) {
       delete state.rooms[id]
       void rt.save().catch(() => {})
       await ctx.workspaceRegistry.archiveSession(id)
-        .catch(archiveError => rt.warn('ds-bot: archiving the Session for %s failed: %s', title, archiveError))
+        .catch(archiveError => rt.warn('anbot: archiving the Session for %s failed: %s', title, archiveError))
       throw error
     }
   }
@@ -1392,9 +1404,9 @@ export function install(rt) {
     if (noteCleanups.length > 0) await Promise.allSettled(noteCleanups)
     for (const member of removed) {
       await rt.stopMemberRoomTasks?.(room.id, member, 'removed from group')
-        .catch(error => rt.warn('ds-bot: stopping group tasks for removed member %s in %s failed: %s', member, room.name, error))
+        .catch(error => rt.warn('anbot: stopping group tasks for removed member %s in %s failed: %s', member, room.name, error))
       await rt.reconcileStoppedRoomTask?.(room.id, member)
-        .catch(error => rt.warn('ds-bot: reconciling group batch for removed member %s in %s failed: %s', member, room.name, error))
+        .catch(error => rt.warn('anbot: reconciling group batch for removed member %s in %s failed: %s', member, room.name, error))
     }
     if (added.length > 0 || removed.length > 0) await rt.selectRoomSession?.(rt.sessionOfRoom(room), room)
     return { room, changes }
@@ -1422,7 +1434,7 @@ export function install(rt) {
     // Before the group's Sessions leave the state, which the archive reads.
     const archived = rt.archiveGroupMemory(room)
     await rt.stopRoomTasks?.(room.id, 'group deleted')
-      .catch(error => rt.warn('ds-bot: stopping tasks of deleted group %s failed: %s', room.name, error))
+      .catch(error => rt.warn('anbot: stopping tasks of deleted group %s failed: %s', room.name, error))
     const noteCleanups = []
     for (const botId of new Set([...Object.keys(room.sessions ?? {}), ...Object.keys(room.segments ?? {})])) {
       rt.forgetSessionChanges?.(room.sessions?.[botId])
@@ -1446,14 +1458,14 @@ export function install(rt) {
     delete state.rooms[id]
     rt.roomInbox.delete(id)
     rt.dropGroupLines(id)
-    void rt.forgetRoomReports?.(room).catch(error => rt.warn('ds-bot: settling reports of deleted group %s failed: %s', room.name, error))
+    void rt.forgetRoomReports?.(room).catch(error => rt.warn('anbot: settling reports of deleted group %s failed: %s', room.name, error))
     await archived
     await Promise.allSettled(noteCleanups)
     const failed = await saveForDelete()
     // Armed scheduled tasks refuse a plain archive and would keep delivering into
     // the deleted group; the session-stop that stopActivity runs removes them.
     await ctx.workspaceRegistry.archiveSession(rt.sessionOfRoom(room), { stopActivity: true })
-      .catch(error => rt.warn('ds-bot: group chat %s not archived: %s', room.name, error))
+      .catch(error => rt.warn('anbot: group chat %s not archived: %s', room.name, error))
     if (failed !== undefined) throw failed
   }
 
@@ -1633,7 +1645,7 @@ export function install(rt) {
       }
       await Promise.allSettled(noteCleanups)
       await rt.forgetBotRoomReports?.(id, touched)
-        .catch(error => rt.warn('ds-bot: cleaning group reports for deleted Bot %s failed: %s', bot.name, error))
+        .catch(error => rt.warn('anbot: cleaning group reports for deleted Bot %s failed: %s', bot.name, error))
       await followMemberNames(touched)
       await rt.forgetBotSecrets(id)
       const archivePath = await archived
@@ -1649,13 +1661,13 @@ export function install(rt) {
       // which otherwise stays armed and invisible. Already-archived ids are a no-op.
       for (const part of parts) {
         await ctx.workspaceRegistry.archiveSession(part, { stopActivity: true })
-          .catch(error => rt.warn('ds-bot: Bot %s not archived: %s', bot.name, error))
+          .catch(error => rt.warn('anbot: Bot %s not archived: %s', bot.name, error))
       }
       if (failed !== undefined) throw failed
       // The Bot is gone from the roster and saved: a cleanup failure must not make the
       // caller report a deletion that did not happen.
       await rt.dropBotPreset(bot.presetBinding)
-        .catch(error => rt.warn('ds-bot: preset of deleted Bot %s not dropped: %s', bot.name, error?.message ?? error))
+        .catch(error => rt.warn('anbot: preset of deleted Bot %s not dropped: %s', bot.name, error?.message ?? error))
       return { archivePath }
     } finally {
       deleting.delete(id)
@@ -1680,7 +1692,7 @@ export function install(rt) {
     await rt.load()
     void rt.syncModels()
     // Show 'Anbot' as the team workspace's title, also for a team made by an earlier build.
-    await showTeamWorkspace().catch(error => rt.warn('ds-bot: team workspace not checked: %s', error))
+    await showTeamWorkspace().catch(error => rt.warn('anbot: team workspace not checked: %s', error))
     if (state.mainBotIds.some(id => rt.botOf(id))) return
     // Only the team's first Main Bot is stored with the Anbot main mark; other Bots
     // get a look from their id, and a Bot made Main Bot later keeps its own. Its chat

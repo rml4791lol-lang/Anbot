@@ -6,7 +6,7 @@
 // network service, which keeps Linux servers without a keyring usable.
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { envValue } from '../shared/env.js'
+import { envValue } from '../../../shared/env.js'
 
 export const SECRETS_ENCRYPTED_VERSION = 2
 export const MIN_PASSPHRASE = 8
