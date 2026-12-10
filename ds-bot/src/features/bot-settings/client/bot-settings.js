@@ -345,6 +345,13 @@ function BotSkillShortlistCardInner({ bot, roster, actions, run, Card, SwitchRow
     h(SkillLedgerRow, { bot, actions }))
 }
 
+// What the fresh-part row says after a click: nothing while it works, then why nothing
+// happened, or that memory could not be reviewed while the part moved on anyway.
+export function freshPartNote(fresh) {
+  if (fresh === null || fresh.busy === true) return ''
+  if (fresh.started !== true) return fresh.reason === 'empty' ? t('Nothing said in this part yet.') : t('Moving to a fresh conversation')
+  return fresh.review === 'failed' ? t('Memory could not be reviewed this time.') : ''
+}
 // A Bot's settings as grouped cards: who it is (avatar, name, label), what it runs on
 // (model), what it does (instructions), its memory and tasks, its Main Bot role, its
 // sidebar place, and copies.
@@ -367,6 +374,17 @@ export function BotSettingsForm({ bot, roster, actions, run }) {
   const save = patch => run(actions.updateBot(bot.id, patch))
   const duplicate = () => run(actions.duplicateBot(bot.id).then(copy => actions.openSession(copy.id)))
   const remove = () => { if (confirming) void run(actions.deleteBot(bot.id)); else setConfirming(true) }
+  // A fresh part the user asks for: the host reviews this chat's memory and then moves it
+  // on with a handoff note. It runs there, so the row only says what came back.
+  const [fresh, setFresh] = useState(null)
+  const startFreshPart = async () => {
+    if (fresh?.busy === true) return
+    setFresh({ busy: true })
+    let sent
+    const done = await run(actions.newPart({ botId: bot.id }).then((value) => { sent = value }))
+    // A refused or failed request is already written above the row; the row says its own part.
+    setFresh(done ? { busy: false, started: sent?.started === true, reason: sent?.reason, review: sent?.review } : null)
+  }
   // DSH settings can change the model list at any time; the hint should match it.
   useEffect(() => { void actions.refreshModels?.() }, [bot.id])
   return h('div', { className: 'bt-bs' },
@@ -432,6 +450,12 @@ export function BotSettingsForm({ bot, roster, actions, run }) {
       h(SwitchRow, { label: t('Pin'), hint: t('Kept above the other chats.'), on: bot.pinned === true, onChange: pinned => run(actions.setFlags(bot.id, { pinned })) }),
       isMainBot ? null : h(SwitchRow, { label: t('Hide from sidebar'), hint: t('Search still finds it.'), on: bot.hidden === true, onChange: hidden => run(actions.setFlags(bot.id, { hidden })) })),
     h(Card, { title: t('Manage') },
+      h('button', { type: 'button', className: 'bt-set-row bt-bs-row', disabled: fresh?.busy === true, onClick: startFreshPart },
+        h('span', { className: 'bt-set-copy' },
+          h('span', { className: 'bt-bs-label' }, fresh?.busy === true ? t('Moving to a fresh conversation') : t('Start a fresh part')),
+          h('span', { className: 'bt-set-hint' }, t('Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable.'))),
+        h('span', { className: 'bt-chevron' }, h(ChevronRightIcon))),
+      h('div', { className: 'bt-set-row' }, h('span', { className: 'bt-set-hint', role: 'status' }, freshPartNote(fresh))),
       bot.private === true ? null : h('button', { type: 'button', className: 'bt-set-row bt-bs-row', onClick: duplicate },
         h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, t('Duplicate')), h('span', { className: 'bt-set-hint' }, t('A copy with the same job and model, and fresh memory.'))),
         h('span', { className: 'bt-chevron' }, h(ChevronRightIcon))),

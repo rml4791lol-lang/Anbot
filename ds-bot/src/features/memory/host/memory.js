@@ -2821,7 +2821,7 @@ export function install(rt) {
     return await memoryView(panelBody(panel))
   }
 
-  const { memoryReviews, forgetBotReview, forgetGroupReview } = installReview(rt, { root, reviewOn, mainLimit, TEAM, ownScope, groupScope, keeperOf, writesTeam, labelOf, fileName, today, writeText, settled, loadScope, addEntry, replaceEntry, removeEntry, entryProblem, secretEntry, botShot, languageNow, taskOwnerOf })
+  const { memoryReviews, forgetBotReview, forgetGroupReview, reviewNow } = installReview(rt, { root, reviewOn, mainLimit, TEAM, ownScope, groupScope, keeperOf, writesTeam, labelOf, fileName, today, writeText, settled, loadScope, addEntry, replaceEntry, removeEntry, entryProblem, secretEntry, botShot, languageNow, taskOwnerOf })
 
   // The session-memory provider: the switch, the routing of a declared kind of fact, and
   // the prefixes whose tools a Bot must never see. Installed after the tidy module so the
@@ -2851,6 +2851,9 @@ export function install(rt) {
 
   Object.assign(rt, {
     memoryEnabled: true, renewMemory, freshMemoryView, archiveBotMemory, archiveGroupMemory, memoryEndpoint, memoryEdit, memoryAdd, memoryReviews, memoryInjection,
+    // The review of one conversation, run now and waited on: a fresh part the user asked
+    // for reads what the part holds into memory before the part moves on (parts.js).
+    reviewMemoryNow: reviewNow,
     // What one layer may take in a Bot's prompt, for the memory library's check: null until
     // one of its conversations has asked for the model's window.
     memoryWindowCap: (botId) => { const bot = rt.botOf(botId); return bot === undefined ? null : windowTokens(bot) ?? null },

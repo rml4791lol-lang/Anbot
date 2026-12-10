@@ -1774,6 +1774,11 @@ const ZH = {
   'Taking care of it': '处理中',
   'Making headway': '有进展了',
   'Moving to a fresh conversation': '整理记忆，换到新对话',
+  // 「新起一段」: the user's own fresh part (issue #43), in a Bot's details and a group's
+  'Start a fresh part': '保留身份，新起一段',
+  'Memory is reviewed first, then a handoff note opens a fresh part. The earlier parts are kept and stay searchable.': '先整理记忆，再带上交接笔记开新的一段；前面的段都留着，仍然搜得到。',
+  'Nothing said in this part yet.': '这一段还没有内容。',
+  'Memory could not be reviewed this time.': '这一次没能整理记忆。',
   'Switching working folder': '正在切换工作文件夹',
   'Searching online': '上网搜索',
   'Reading a page': '阅读网页',
