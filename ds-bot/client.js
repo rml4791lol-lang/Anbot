@@ -3866,13 +3866,6 @@ var JA = {
   "Show another Bot": "別の Bot を見る",
   "Clear the skill filter": "スキルフィルターを解除",
   "Turns": "ターン",
-  // Pre-existing zh keys this branch was missing (skill card, work folder, tokens)
-  "Show skill list": "スキル一覧を表示",
-  "Skill description": "スキルの説明",
-  "The working folder has no readable Git repository with a commit.": "作業フォルダーに、コミットのある読み取り可能な Git リポジトリがありません。",
-  "Git or the working folder is missing.": "Git または作業フォルダーが見つかりません。",
-  "No working folder is set for this Bot.": "この Bot には作業フォルダーが設定されていません。",
-  "{tokens} tokens used": "{tokens} トークン使用",
   // Storage space (features/storage, src/host/storage)
   "Storage": "ストレージ",
   "This device": "このデバイス",
@@ -8437,13 +8430,6 @@ var KO = {
   "Show another Bot": "다른 Bot 보기",
   "Clear the skill filter": "스킬 필터 지우기",
   "Turns": "턴",
-  // Pre-existing zh keys this branch was missing (skill card, work folder, tokens)
-  "Show skill list": "스킬 목록 보기",
-  "Skill description": "스킬 설명",
-  "The working folder has no readable Git repository with a commit.": "작업 폴더에 커밋이 있는 읽을 수 있는 Git 저장소가 없습니다.",
-  "Git or the working folder is missing.": "Git 또는 작업 폴더를 찾을 수 없습니다.",
-  "No working folder is set for this Bot.": "이 Bot에는 작업 폴더가 설정되어 있지 않습니다.",
-  "{tokens} tokens used": "{tokens} 토큰 사용",
   // Storage space (features/storage, src/host/storage)
   "Storage": "저장 공간",
   "This device": "이 기기",
@@ -13009,13 +12995,6 @@ var ES = {
   "Show another Bot": "Ver otro Bot",
   "Clear the skill filter": "Borrar el filtro de habilidad",
   "Turns": "Turnos",
-  // Pre-existing zh keys this branch was missing (skill card, work folder, tokens)
-  "Show skill list": "Mostrar lista de habilidades",
-  "Skill description": "Descripción de la habilidad",
-  "The working folder has no readable Git repository with a commit.": "La carpeta de trabajo no tiene un repositorio Git legible con algún commit.",
-  "Git or the working folder is missing.": "Falta Git o la carpeta de trabajo.",
-  "No working folder is set for this Bot.": "Este Bot no tiene carpeta de trabajo.",
-  "{tokens} tokens used": "{tokens} tokens usados",
   // Storage space (features/storage, src/host/storage)
   "Storage": "Almacenamiento",
   "This device": "Este dispositivo",
@@ -17537,13 +17516,6 @@ var FR = {
   "Show another Bot": "Voir un autre Bot",
   "Clear the skill filter": "Effacer le filtre de compétence",
   "Turns": "Tours",
-  // Pre-existing zh keys this branch was missing (skill card, work folder, tokens)
-  "Show skill list": "Afficher la liste des compétences",
-  "Skill description": "Description de la compétence",
-  "The working folder has no readable Git repository with a commit.": "Le dossier de travail n’a pas de dépôt Git lisible avec un commit.",
-  "Git or the working folder is missing.": "Git ou le dossier de travail est introuvable.",
-  "No working folder is set for this Bot.": "Aucun dossier de travail n’est défini pour ce Bot.",
-  "{tokens} tokens used": "{tokens} jetons utilisés",
   // Storage space (features/storage, src/host/storage)
   "Storage": "Stockage",
   "This device": "Cet appareil",
@@ -22108,13 +22080,6 @@ var DE = {
   "Show another Bot": "Anderen Bot anzeigen",
   "Clear the skill filter": "Skill-Filter löschen",
   "Turns": "Turns",
-  // Pre-existing zh keys this branch was missing (skill card, work folder, tokens)
-  "Show skill list": "Skill-Liste anzeigen",
-  "Skill description": "Skill-Beschreibung",
-  "The working folder has no readable Git repository with a commit.": "Der Arbeitsordner hat kein lesbares Git-Repository mit einem Commit.",
-  "Git or the working folder is missing.": "Git oder der Arbeitsordner fehlt.",
-  "No working folder is set for this Bot.": "Für diesen Bot ist kein Arbeitsordner festgelegt.",
-  "{tokens} tokens used": "{tokens} Token verwendet",
   // Storage space (features/storage, src/host/storage)
   "Storage": "Speicher",
   "This device": "Dieses Gerät",

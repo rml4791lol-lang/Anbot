@@ -3772,13 +3772,6 @@ export const KO = {
   'Show another Bot': '다른 Bot 보기',
   'Clear the skill filter': '스킬 필터 지우기',
   'Turns': '턴',
-  // Pre-existing zh keys this branch was missing (skill card, work folder, tokens)
-  'Show skill list': '스킬 목록 보기',
-  'Skill description': '스킬 설명',
-  'The working folder has no readable Git repository with a commit.': '작업 폴더에 커밋이 있는 읽을 수 있는 Git 저장소가 없습니다.',
-  'Git or the working folder is missing.': 'Git 또는 작업 폴더를 찾을 수 없습니다.',
-  'No working folder is set for this Bot.': '이 Bot에는 작업 폴더가 설정되어 있지 않습니다.',
-  '{tokens} tokens used': '{tokens} 토큰 사용',
   // Storage space (features/storage, src/host/storage)
   'Storage': '저장 공간',
   'This device': '이 기기',

@@ -3743,13 +3743,6 @@ export const JA = {
   "Show another Bot": "別の Bot を見る",
   "Clear the skill filter": "スキルフィルターを解除",
   "Turns": "ターン",
-  // Pre-existing zh keys this branch was missing (skill card, work folder, tokens)
-  "Show skill list": "スキル一覧を表示",
-  "Skill description": "スキルの説明",
-  "The working folder has no readable Git repository with a commit.": "作業フォルダーに、コミットのある読み取り可能な Git リポジトリがありません。",
-  "Git or the working folder is missing.": "Git または作業フォルダーが見つかりません。",
-  "No working folder is set for this Bot.": "この Bot には作業フォルダーが設定されていません。",
-  "{tokens} tokens used": "{tokens} トークン使用",
   // Storage space (features/storage, src/host/storage)
   "Storage": "ストレージ",
   "This device": "このデバイス",

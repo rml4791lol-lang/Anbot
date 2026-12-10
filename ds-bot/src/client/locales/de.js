@@ -3772,13 +3772,6 @@ export const DE = {
   'Show another Bot': 'Anderen Bot anzeigen',
   'Clear the skill filter': 'Skill-Filter löschen',
   'Turns': 'Turns',
-  // Pre-existing zh keys this branch was missing (skill card, work folder, tokens)
-  'Show skill list': 'Skill-Liste anzeigen',
-  'Skill description': 'Skill-Beschreibung',
-  'The working folder has no readable Git repository with a commit.': 'Der Arbeitsordner hat kein lesbares Git-Repository mit einem Commit.',
-  'Git or the working folder is missing.': 'Git oder der Arbeitsordner fehlt.',
-  'No working folder is set for this Bot.': 'Für diesen Bot ist kein Arbeitsordner festgelegt.',
-  '{tokens} tokens used': '{tokens} Token verwendet',
   // Storage space (features/storage, src/host/storage)
   'Storage': 'Speicher',
   'This device': 'Dieses Gerät',
