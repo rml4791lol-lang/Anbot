@@ -51,7 +51,7 @@ const defaultEntries = () => [
 ]
 
 function dir(t) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-telemetry-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-telemetry-'))
   t.after(() => removeHome(home))
   return home
 }

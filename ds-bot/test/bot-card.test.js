@@ -89,7 +89,7 @@ const TEAM = {
 
 let rt
 function start(team = TEAM) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-bot-card-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-bot-card-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   const ctx = fakeContext()
   Object.assign(ctx, {

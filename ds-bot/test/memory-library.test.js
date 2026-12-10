@@ -42,7 +42,7 @@ const ownChat = [
   { event: { seq: 11, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'Saved.' }] } } } },
 ]
 
-function start({ home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-library-')), config = {}, team = TEAM, modelInfo = () => ({}) } = {}) {
+function start({ home = mkdtempSync(join(tmpdir(), 'anbot-memory-library-')), config = {}, team = TEAM, modelInfo = () => ({}) } = {}) {
   if (!existsSync(join(home, 'state.json'))) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   const ctx = fakeContext()
   const warnings = []
@@ -97,7 +97,7 @@ async function runPreStep(ctx, sessionId, messages = []) {
 async function recallOf(ctx, sessionId, text, source = { kind: 'user' }) {
   const messages = text === '' ? [] : [{ role: 'user', source, content: [{ type: 'text', text }] }]
   const decision = await runPreStep(ctx, sessionId, messages)
-  return decision.messages.find(item => item.source?.kind === 'ds-bot-memory-recall')
+  return decision.messages.find(item => item.source?.kind === 'anbot-memory-recall')
 }
 
 const libraryOf = async (call) => {
@@ -208,8 +208,8 @@ test('the library lists every Bot and group chat with its own layer, and the tea
 })
 
 test('a private Bot is marked, and its memory is still the user\'s to read here', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-memory-library-'))
-  const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-memory-library-work-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-memory-library-'))
+  const workDir = mkdtempSync(join(tmpdir(), 'anbot-memory-library-work-'))
   const team = { ...TEAM, bots: { ...TEAM.bots, b3: { ...TEAM.bots.b3, private: true, workDir } } }
   const { call, tool, stop } = start({ home, team })
   t.after(() => stop())

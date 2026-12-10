@@ -97,7 +97,7 @@ function fakeSubagents(answers = {}) {
 
 async function fixture(t, { config = {}, answers } = {}) {
   const ctx = new Context()
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-wf-ask-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-wf-ask-'))
   t.after(() => removeHome(home))
   const journalDir = join(home, 'journal')
   const registrations = new Map()
@@ -109,8 +109,8 @@ async function fixture(t, { config = {}, answers } = {}) {
   ctx.provide('sandboxPolicy', { defaultMode: 'danger-full-access', resolve: () => ({ mode: 'danger-full-access', sessionId: 'parent-session' }) })
   ctx.provide('workingDirectory', { ensure: async () => home })
   ctx.provide('tools', { register: (tool) => { tools.push(tool); return () => {} }, schemas: () => [] })
-  ctx.provide('dsBotWorkflowEngine', { register: (info) => { registered.push(info); return () => {} }, view: () => ({}) })
-  ctx.provide('dsBotWorkflowJournal', {
+  ctx.provide('anbotWorkflowEngine', { register: (info) => { registered.push(info); return () => {} }, view: () => ({}) })
+  ctx.provide('anbotWorkflowJournal', {
     dir: journalDir,
     takeResume: (sessionId) => {
       const registration = registrations.get(sessionId)
@@ -166,7 +166,7 @@ const until = async (condition, ms = 3000) => {
 // cancelled left its end record depends on when the run's progress channel closed.
 const typesOf = (f, runId) => readJournal(f.journalDir, runId).records.filter(record => record.type !== 'agent-end').map(record => record.type)
 
-test('the engine hands ds-bot the control of its live runs, and the escalate tool exists only while the switch is on', async (t) => {
+test('the engine hands anbot the control of its live runs, and the escalate tool exists only while the switch is on', async (t) => {
   const on = await fixture(t)
   assert.equal(on.registered.length, 1)
   const control = on.registered[0].control

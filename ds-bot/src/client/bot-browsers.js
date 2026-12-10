@@ -390,7 +390,7 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
       // job resolves undefined instead of rejecting, so no caller drops one.
       job = create(tabId)
         .catch((error) => {
-          console.warn('[ds-bot] browser acquire', error)
+          console.warn('[anbot] browser acquire', error)
           publish(tabId, { loading: false, error: String(error?.message ?? error) })
           return undefined
         })
@@ -418,7 +418,7 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
     entry.stop()
     entry.element.remove()
     publish(tabId, { live: false, loading: false })
-    await bridge.release(entry.lease).catch(error => console.warn('[ds-bot] browser release', error))
+    await bridge.release(entry.lease).catch(error => console.warn('[anbot] browser release', error))
   }
 
   function openTab(botId, url) {
@@ -546,7 +546,7 @@ export function createBotBrowsers({ bridge, createSource, storage = globalThis.l
     save(botId, undefined)
     seen.delete(botId)
     // The desktop app keeps a Bot's logins on disk; they go with the Bot.
-    await bridge.forget?.(`bot:${botId}`)?.catch(error => console.warn('[ds-bot] browser forget', error))
+    await bridge.forget?.(`bot:${botId}`)?.catch(error => console.warn('[anbot] browser forget', error))
   }
 
   return {
@@ -658,7 +658,7 @@ export function serveBrowserReads({ browsers, post, clientId = globalThis.crypto
       answered.set(id, job)
       if (answered.size > 200) answered.delete(answered.keys().next().value)
     }
-    await post('browser-result', await job).catch(error => console.warn('[ds-bot] browser result', error))
+    await post('browser-result', await job).catch(error => console.warn('[anbot] browser result', error))
   }
   const loop = async () => {
     let failures = 0

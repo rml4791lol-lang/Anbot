@@ -58,7 +58,7 @@ const shellDef = (name = 'pwsh') => {
 const jobsService = (read) => ({ read })
 
 const start = async ({ services = {}, def = shellDef() } = {}) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-steer-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-steer-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const ctx = fakeContext({ services })
   const agentMap = new Map()
@@ -1529,7 +1529,7 @@ test('real dsh-tool-bash contract: malformed non-object arguments pass through u
 })
 
 test('createRuntime with pre-existing live agent: steerShellExecute defers until after secrets.js so shell results are still redacted on reload', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-steer-reload-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-steer-reload-'))
   t.after(() => removeHome(home))
   writeFileSync(join(home, 'state.json'), JSON.stringify({
     ...TEAM,

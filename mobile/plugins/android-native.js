@@ -7,20 +7,20 @@ const { join } = require('node:path')
 const { withAndroidManifest, withDangerousMod, withMainApplication } = require('expo/config-plugins')
 
 const SYSTEM_PKG = 'io.github.fei2411.dsbot.system'
-const PACKAGE_IMPORT = `import ${SYSTEM_PKG}.DsBotAndroidPackage`
-const PACKAGE_ADD = '          add(DsBotAndroidPackage())'
+const PACKAGE_IMPORT = `import ${SYSTEM_PKG}.AnbotAndroidPackage`
+const PACKAGE_ADD = '          add(AnbotAndroidPackage())'
 
 const KOTLIN_FILES = [
   'ApkFileProvider.kt',
-  'DsBotAndroidPackage.kt',
-  'DsBotBackgroundService.kt',
-  'DsBotBootReceiver.kt',
-  'DsBotHeadlessRunner.kt',
-  'DsBotNotificationsModule.kt',
-  'DsBotNotifyHelper.kt',
-  'DsBotSyncJobService.kt',
-  'DsBotUnifiedPushReceiver.kt',
-  'DsBotUpdaterModule.kt',
+  'AnbotAndroidPackage.kt',
+  'AnbotBackgroundService.kt',
+  'AnbotBootReceiver.kt',
+  'AnbotHeadlessRunner.kt',
+  'AnbotNotificationsModule.kt',
+  'AnbotNotifyHelper.kt',
+  'AnbotSyncJobService.kt',
+  'AnbotUnifiedPushReceiver.kt',
+  'AnbotUpdaterModule.kt',
 ]
 
 const REQUIRED_PERMISSIONS = [
@@ -39,7 +39,7 @@ function patchMainApplication(contents) {
     if (!pkgMatch) throw new Error('android-native: MainApplication.kt has no package declaration')
     next = `${pkgMatch[0]}\n${PACKAGE_IMPORT}\n${next.slice(pkgMatch[0].length)}`
   }
-  if (!next.includes('add(DsBotAndroidPackage())')) {
+  if (!next.includes('add(AnbotAndroidPackage())')) {
     const anchor = /(PackageList\(this\)\.packages\.apply\s*\{)/u
     if (!anchor.test(next)) throw new Error('android-native: MainApplication.kt has an unexpected PackageList layout')
     next = next.replace(anchor, `$1\n${PACKAGE_ADD}`)
@@ -84,7 +84,7 @@ function patchManifest(manifest) {
   upsertByName(providers, {
     $: {
       'android:name': `${SYSTEM_PKG}.ApkFileProvider`,
-      'android:authorities': '${applicationId}.dsbot.apkprovider',
+      'android:authorities': '${applicationId}.anbot.apkprovider',
       'android:exported': 'false',
       'android:grantUriPermissions': 'true',
     },
@@ -92,7 +92,7 @@ function patchManifest(manifest) {
       {
         $: {
           'android:name': 'android.support.FILE_PROVIDER_PATHS',
-          'android:resource': '@xml/dsbot_update_paths',
+          'android:resource': '@xml/anbot_update_paths',
         },
       },
     ],
@@ -101,14 +101,14 @@ function patchManifest(manifest) {
   const services = ensureList(app, 'service')
   upsertByName(services, {
     $: {
-      'android:name': `${SYSTEM_PKG}.DsBotBackgroundService`,
+      'android:name': `${SYSTEM_PKG}.AnbotBackgroundService`,
       'android:exported': 'false',
       'android:foregroundServiceType': 'remoteMessaging',
     },
   })
   upsertByName(services, {
     $: {
-      'android:name': `${SYSTEM_PKG}.DsBotSyncJobService`,
+      'android:name': `${SYSTEM_PKG}.AnbotSyncJobService`,
       'android:exported': 'false',
       'android:permission': 'android.permission.BIND_JOB_SERVICE',
     },
@@ -117,7 +117,7 @@ function patchManifest(manifest) {
   const receivers = ensureList(app, 'receiver')
   upsertByName(receivers, {
     $: {
-      'android:name': `${SYSTEM_PKG}.DsBotUnifiedPushReceiver`,
+      'android:name': `${SYSTEM_PKG}.AnbotUnifiedPushReceiver`,
       'android:exported': 'true',
     },
     'intent-filter': [
@@ -133,7 +133,7 @@ function patchManifest(manifest) {
   })
   upsertByName(receivers, {
     $: {
-      'android:name': `${SYSTEM_PKG}.DsBotBootReceiver`,
+      'android:name': `${SYSTEM_PKG}.AnbotBootReceiver`,
       'android:exported': 'false',
     },
     'intent-filter': [
@@ -161,8 +161,8 @@ function withAndroidNativeFiles(config) {
     for (const file of KOTLIN_FILES) {
       copyFileSync(join(srcDir, file), join(kotlinDest, file))
     }
-    copyFileSync(join(srcDir, 'dsbot_update_paths.xml'), join(xmlDest, 'dsbot_update_paths.xml'))
-    copyFileSync(join(srcDir, 'ic_dsbot_notification.png'), join(drawableDest, 'ic_dsbot_notification.png'))
+    copyFileSync(join(srcDir, 'anbot_update_paths.xml'), join(xmlDest, 'anbot_update_paths.xml'))
+    copyFileSync(join(srcDir, 'ic_anbot_notification.png'), join(drawableDest, 'ic_anbot_notification.png'))
     return mod
   }])
 }

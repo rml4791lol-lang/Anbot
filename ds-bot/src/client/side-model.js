@@ -4,7 +4,7 @@
 // refuses): undefined is only for a session that is positively not a Bot.
 import { t } from './i18n.js'
 
-export const SIDE_SOURCE = 'ds-bot-side'
+export const SIDE_SOURCE = 'anbot-side'
 export const SIDE_TOKEN = '/side '
 
 const GROUP_REFUSAL = "Side chat is only available in a Bot's private chat."

@@ -7,7 +7,7 @@ import { install, bookFile, parseBook } from '../src/host/ledger.js'
 import { relayRange } from '../src/shared/group-replies.js'
 import { removeHome } from './tmp-home.mjs'
 
-const host = (t, { home = mkdtempSync(join(tmpdir(), 'ds-bot-ledger-')), readOnly } = {}) => {
+const host = (t, { home = mkdtempSync(join(tmpdir(), 'anbot-ledger-')), readOnly } = {}) => {
   const warnings = []
   const rt = { home, readOnly: () => readOnly?.(), warn: (...args) => warnings.push(args) }
   install(rt)

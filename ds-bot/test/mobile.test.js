@@ -19,7 +19,7 @@ import { shrink } from '../src/host/preview-worker.js'
 // played back through the session/event listeners, and `history` holds the events
 // each Session's page reads, oldest first.
 function start(config = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-mobile-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-mobile-'))
   const ctx = fakeContext({ services: { attachments: fakeAttachments(config.attachmentDirectory) } })
   const sent = []
   const history = {}
@@ -504,7 +504,7 @@ test('a phone stages photos one by one, then send puts them in one message with 
   const { call, sent, stop } = start()
   const { chief } = await team(call)
   const pixel = Buffer.from('ffd8ffe000104a464946', 'hex').toString('base64')
-  assert.deepEqual(await call('stage-image', { mediaType: 'text/html', data: pixel }), { ok: false, error: { code: 'bot/invalid', message: 'This is not a photo DS Bot can send', details: {} } })
+  assert.deepEqual(await call('stage-image', { mediaType: 'text/html', data: pixel }), { ok: false, error: { code: 'bot/invalid', message: 'This is not a photo Anbot can send', details: {} } })
   const first = (await call('stage-image', { mediaType: 'image/jpeg', data: pixel })).value.id
   const second = (await call('stage-image', { mediaType: 'image/png', data: pixel })).value.id
   const before = sent.length
@@ -681,7 +681,7 @@ test('file-download sends a presented file back to the phone, and disambiguates 
   const { chief } = await team(call)
   const part1 = (await call('state', {})).value.bots.find(bot => bot.id === chief).sessionId
   const part2 = 's-file-part-2'
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-file-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-file-'))
   t.after(() => removeHome(dir))
   const path1 = join(dir, 'report-v1.pdf')
   const path2 = join(dir, 'report-v2.pdf')
@@ -763,7 +763,7 @@ test('file-download resolves presented files in active and archived group member
   const storedRoom = rt.state.rooms[room.id]
   const pastMember = 's-room-member-1'
   const activeMember = 's-room-member-2'
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-group-file-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-group-file-'))
   t.after(() => removeHome(dir))
   const pastPath = join(dir, 'past.txt')
   const activePath = join(dir, 'active.txt')
@@ -821,9 +821,9 @@ test('markdown-image serves workspace images and blocks traversal, unowned sessi
   const { call, rt, stop } = start()
   t.after(stop)
   const { chief } = await team(call)
-  const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-md-img-'))
+  const workDir = mkdtempSync(join(tmpdir(), 'anbot-md-img-'))
   t.after(() => removeHome(workDir))
-  const outsideFile = join(tmpdir(), `ds-bot-outside-${Date.now()}.png`)
+  const outsideFile = join(tmpdir(), `anbot-outside-${Date.now()}.png`)
   writeFileSync(outsideFile, Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
   t.after(() => rmSync(outsideFile, { force: true }))
 
@@ -867,7 +867,7 @@ test('markdown-image resolves archived part workspaces, returns rev, allows grou
   const { call, ctx, history, rt, stop } = start()
   t.after(stop)
   const { chief, room } = await team(call)
-  const root = mkdtempSync(join(tmpdir(), 'ds-bot-md-parts-'))
+  const root = mkdtempSync(join(tmpdir(), 'anbot-md-parts-'))
   t.after(() => removeHome(root))
   const oldDir = join(root, 'old')
   const newDir = join(root, 'new')

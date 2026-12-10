@@ -4,6 +4,9 @@ import { LEGACY_ENGINE } from './legacy.mjs'
 import { linkProfile } from './plugin-source.mjs'
 import { initProfile, loadProfileDirectory, readProfileManifest, resolveProfileDir, writeProfileBundles } from '@deepseek-ai/dsh-app-boot'
 
+// The profile folder is a path in the user's data, and moving it is step one of the rename
+// migration (docs/plans/2026-12-06-rename-to-anbot.md, after the backups); a new profile name
+// without that migration leaves the old folder behind and the bundles the user installed with it.
 export const PROFILE = 'ds-bot'
 // DSH's shared core, DSH's web front end (the window), voice input and the inline UI
 // renderer. The Bot team is not one of these: the app keeps it in its own data directory, so a

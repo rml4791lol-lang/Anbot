@@ -22,10 +22,10 @@ import java.lang.ref.WeakReference
  * Native Android bridge for notification channels, system notifications with chat deep links,
  * Foreground Service / JobScheduler background modes, battery exemption, and UnifiedPush v2.
  */
-class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
+class AnbotNotificationsModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
   companion object {
-    const val NAME = "DsBotNotifications"
-    private const val UP_EVENT = "dsbotUnifiedPushEvent"
+    const val NAME = "AnbotNotifications"
+    private const val UP_EVENT = "anbotUnifiedPushEvent"
     private const val ACTION_UP_REGISTER = "org.unifiedpush.android.distributor.REGISTER"
     private const val ACTION_UP_UNREGISTER = "org.unifiedpush.android.distributor.UNREGISTER"
     private const val FEATURE_BYTES = "org.unifiedpush.android.distributor.feature.BYTES_MESSAGE"
@@ -51,14 +51,14 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
 
   init {
     activeContext = WeakReference(reactContext)
-    DsBotNotifyHelper.ensureChannels(reactContext)
+    AnbotNotifyHelper.ensureChannels(reactContext)
   }
 
   override fun getName(): String = NAME
 
   @ReactMethod
   fun ensureChannels(promise: Promise) {
-    DsBotNotifyHelper.ensureChannels(reactApplicationContext)
+    AnbotNotifyHelper.ensureChannels(reactApplicationContext)
     promise.resolve(true)
   }
 
@@ -69,20 +69,20 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
 
   @ReactMethod
   fun setUiState(mounted: Boolean, foreground: Boolean, promise: Promise) {
-    DsBotNotifyHelper.uiMounted = mounted
-    DsBotNotifyHelper.uiForeground = mounted && foreground
+    AnbotNotifyHelper.uiMounted = mounted
+    AnbotNotifyHelper.uiForeground = mounted && foreground
     if (mounted) {
-      DsBotHeadlessRunner.stopKeepalive(reactApplicationContext)
+      AnbotHeadlessRunner.stopKeepalive(reactApplicationContext)
     }
     promise.resolve(true)
   }
 
   @ReactMethod
   fun setUiActive(active: Boolean, promise: Promise) {
-    DsBotNotifyHelper.uiMounted = active
-    DsBotNotifyHelper.uiForeground = active
+    AnbotNotifyHelper.uiMounted = active
+    AnbotNotifyHelper.uiForeground = active
     if (active) {
-      DsBotHeadlessRunner.stopKeepalive(reactApplicationContext)
+      AnbotHeadlessRunner.stopKeepalive(reactApplicationContext)
     }
     promise.resolve(true)
   }
@@ -90,7 +90,7 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
   @ReactMethod
   fun notify(payload: ReadableMap, promise: Promise) {
     try {
-      val tag = payload.getString("tag") ?: "dsbot"
+      val tag = payload.getString("tag") ?: "anbot"
       val title = payload.getString("title") ?: "Anbot"
       val body = payload.getString("body") ?: ""
       val channel = payload.getString("channel") ?: "replies"
@@ -98,7 +98,7 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
       val targetId = payload.getString("targetId") ?: ""
       val hostId = payload.getString("hostId") ?: ""
       val silent = if (payload.hasKey("silent") && !payload.isNull("silent")) payload.getBoolean("silent") else false
-      val posted = DsBotNotifyHelper.postNoticeNotification(
+      val posted = AnbotNotifyHelper.postNoticeNotification(
         context = reactApplicationContext,
         tag = tag,
         title = title,
@@ -117,13 +117,13 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
 
   @ReactMethod
   fun cancelTag(tag: String, promise: Promise) {
-    DsBotNotifyHelper.cancelByTag(reactApplicationContext, tag)
+    AnbotNotifyHelper.cancelByTag(reactApplicationContext, tag)
     promise.resolve(true)
   }
 
   @ReactMethod
   fun cancelAll(promise: Promise) {
-    DsBotNotifyHelper.cancelAllNotices(reactApplicationContext)
+    AnbotNotifyHelper.cancelAllNotices(reactApplicationContext)
     promise.resolve(true)
   }
 
@@ -131,11 +131,11 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
   fun openChannelSettings(channel: String?, promise: Promise) {
     try {
       val ctx = reactApplicationContext
-      DsBotNotifyHelper.ensureChannels(ctx)
+      AnbotNotifyHelper.ensureChannels(ctx)
       val channelId = when (channel) {
-        "needs_you" -> DsBotNotifyHelper.CHANNEL_NEEDS_YOU
-        "replies" -> DsBotNotifyHelper.CHANNEL_REPLIES
-        "background" -> DsBotNotifyHelper.CHANNEL_BACKGROUND
+        "needs_you" -> AnbotNotifyHelper.CHANNEL_NEEDS_YOU
+        "replies" -> AnbotNotifyHelper.CHANNEL_REPLIES
+        "background" -> AnbotNotifyHelper.CHANNEL_BACKGROUND
         else -> null
       }
       val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && channelId != null) {
@@ -199,32 +199,32 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
       val mode = config.getString("mode") ?: "off"
       val title = config.getString("title") ?: "Anbot"
       val subtitle = config.getString("subtitle") ?: ""
-      DsBotNotifyHelper.prefs(ctx).edit()
-        .putString(DsBotNotifyHelper.KEY_BG_MODE, mode)
-        .putString(DsBotNotifyHelper.KEY_BG_TITLE, title)
-        .putString(DsBotNotifyHelper.KEY_BG_SUBTITLE, subtitle)
+      AnbotNotifyHelper.prefs(ctx).edit()
+        .putString(AnbotNotifyHelper.KEY_BG_MODE, mode)
+        .putString(AnbotNotifyHelper.KEY_BG_TITLE, title)
+        .putString(AnbotNotifyHelper.KEY_BG_SUBTITLE, subtitle)
         .apply()
 
       when (mode) {
         "instant" -> {
-          val started = DsBotBackgroundService.start(ctx, title, subtitle, headless = false)
-          val scheduled = DsBotNotifyHelper.schedulePeriodicSync(ctx, true)
+          val started = AnbotBackgroundService.start(ctx, title, subtitle, headless = false)
+          val scheduled = AnbotNotifyHelper.schedulePeriodicSync(ctx, true)
           promise.resolve(Arguments.createMap().apply {
             putBoolean("serviceStarted", started)
             putBoolean("jobScheduled", scheduled)
           })
         }
         "periodic" -> {
-          DsBotBackgroundService.stop(ctx)
-          val scheduled = DsBotNotifyHelper.schedulePeriodicSync(ctx, true)
+          AnbotBackgroundService.stop(ctx)
+          val scheduled = AnbotNotifyHelper.schedulePeriodicSync(ctx, true)
           promise.resolve(Arguments.createMap().apply {
             putBoolean("serviceStarted", false)
             putBoolean("jobScheduled", scheduled)
           })
         }
         else -> {
-          DsBotBackgroundService.stop(ctx)
-          DsBotNotifyHelper.schedulePeriodicSync(ctx, false)
+          AnbotBackgroundService.stop(ctx)
+          AnbotNotifyHelper.schedulePeriodicSync(ctx, false)
           promise.resolve(Arguments.createMap().apply {
             putBoolean("serviceStarted", false)
             putBoolean("jobScheduled", false)
@@ -238,10 +238,10 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
 
   @ReactMethod
   fun updateBackgroundStatus(subtitle: String, promise: Promise) {
-    DsBotNotifyHelper.prefs(reactApplicationContext).edit()
-      .putString(DsBotNotifyHelper.KEY_BG_SUBTITLE, subtitle)
+    AnbotNotifyHelper.prefs(reactApplicationContext).edit()
+      .putString(AnbotNotifyHelper.KEY_BG_SUBTITLE, subtitle)
       .apply()
-    DsBotBackgroundService.update(reactApplicationContext, subtitle)
+    AnbotBackgroundService.update(reactApplicationContext, subtitle)
     promise.resolve(true)
   }
 
@@ -285,9 +285,9 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
   fun registerUnifiedPush(distributorPackage: String, promise: Promise) {
     try {
       val ctx = reactApplicationContext
-      val prefs = DsBotNotifyHelper.prefs(ctx)
-      val prevPkg = prefs.getString(DsBotNotifyHelper.KEY_UP_DISTRIBUTOR, null)
-      val prevToken = prefs.getString(DsBotNotifyHelper.KEY_UP_TOKEN, null)
+      val prefs = AnbotNotifyHelper.prefs(ctx)
+      val prevPkg = prefs.getString(AnbotNotifyHelper.KEY_UP_DISTRIBUTOR, null)
+      val prevToken = prefs.getString(AnbotNotifyHelper.KEY_UP_TOKEN, null)
       if (!prevPkg.isNullOrBlank() && !prevToken.isNullOrBlank()) {
         val unreg = Intent(ACTION_UP_UNREGISTER).apply {
           `package` = prevPkg
@@ -295,12 +295,12 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
         }
         ctx.sendBroadcast(unreg)
       }
-      val token = DsBotNotifyHelper.rotateUnifiedPushToken(ctx)
+      val token = AnbotNotifyHelper.rotateUnifiedPushToken(ctx)
       prefs.edit()
-        .putString(DsBotNotifyHelper.KEY_UP_DISTRIBUTOR, distributorPackage)
-        .putBoolean(DsBotNotifyHelper.KEY_UP_DISABLED, false)
-        .remove(DsBotNotifyHelper.KEY_UP_ENDPOINT)
-        .remove(DsBotNotifyHelper.KEY_UP_ERROR)
+        .putString(AnbotNotifyHelper.KEY_UP_DISTRIBUTOR, distributorPackage)
+        .putBoolean(AnbotNotifyHelper.KEY_UP_DISABLED, false)
+        .remove(AnbotNotifyHelper.KEY_UP_ENDPOINT)
+        .remove(AnbotNotifyHelper.KEY_UP_ERROR)
         .apply()
       val intent = Intent(ACTION_UP_REGISTER).apply {
         `package` = distributorPackage
@@ -319,9 +319,9 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
   fun unregisterUnifiedPush(promise: Promise) {
     try {
       val ctx = reactApplicationContext
-      val prefs = DsBotNotifyHelper.prefs(ctx)
-      val pkg = prefs.getString(DsBotNotifyHelper.KEY_UP_DISTRIBUTOR, null)
-      val token = prefs.getString(DsBotNotifyHelper.KEY_UP_TOKEN, null)
+      val prefs = AnbotNotifyHelper.prefs(ctx)
+      val pkg = prefs.getString(AnbotNotifyHelper.KEY_UP_DISTRIBUTOR, null)
+      val token = prefs.getString(AnbotNotifyHelper.KEY_UP_TOKEN, null)
       if (!pkg.isNullOrBlank() && !token.isNullOrBlank()) {
         val intent = Intent(ACTION_UP_UNREGISTER).apply {
           `package` = pkg
@@ -330,11 +330,11 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
         ctx.sendBroadcast(intent)
       }
       prefs.edit()
-        .remove(DsBotNotifyHelper.KEY_UP_DISTRIBUTOR)
-        .remove(DsBotNotifyHelper.KEY_UP_TOKEN)
-        .remove(DsBotNotifyHelper.KEY_UP_ENDPOINT)
-        .remove(DsBotNotifyHelper.KEY_UP_ERROR)
-        .putBoolean(DsBotNotifyHelper.KEY_UP_DISABLED, true)
+        .remove(AnbotNotifyHelper.KEY_UP_DISTRIBUTOR)
+        .remove(AnbotNotifyHelper.KEY_UP_TOKEN)
+        .remove(AnbotNotifyHelper.KEY_UP_ENDPOINT)
+        .remove(AnbotNotifyHelper.KEY_UP_ERROR)
+        .putBoolean(AnbotNotifyHelper.KEY_UP_DISABLED, true)
         .apply()
       promise.resolve(true)
     } catch (error: Exception) {
@@ -345,7 +345,7 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
   @ReactMethod
   fun getBackgroundStatus(promise: Promise) {
     val ctx = reactApplicationContext
-    val prefs = DsBotNotifyHelper.prefs(ctx)
+    val prefs = AnbotNotifyHelper.prefs(ctx)
     val distributors = Arguments.createArray()
     for ((pkg, label) in queryDistributors()) {
       distributors.pushMap(Arguments.createMap().apply {
@@ -356,14 +356,14 @@ class DsBotNotificationsModule(reactContext: ReactApplicationContext) : ReactCon
     val map = Arguments.createMap().apply {
       putBoolean("notificationsEnabled", NotificationManagerCompat.from(ctx).areNotificationsEnabled())
       putBoolean("ignoringBattery", isIgnoringBattery())
-      putBoolean("serviceRunning", DsBotBackgroundService.running.get())
-      putBoolean("jobScheduled", DsBotNotifyHelper.isPeriodicSyncScheduled(ctx))
-      putString("mode", prefs.getString(DsBotNotifyHelper.KEY_BG_MODE, "off") ?: "off")
+      putBoolean("serviceRunning", AnbotBackgroundService.running.get())
+      putBoolean("jobScheduled", AnbotNotifyHelper.isPeriodicSyncScheduled(ctx))
+      putString("mode", prefs.getString(AnbotNotifyHelper.KEY_BG_MODE, "off") ?: "off")
       putArray("unifiedPushDistributors", distributors)
-      val dist = prefs.getString(DsBotNotifyHelper.KEY_UP_DISTRIBUTOR, null)
-      val ep = prefs.getString(DsBotNotifyHelper.KEY_UP_ENDPOINT, null)
-      val err = prefs.getString(DsBotNotifyHelper.KEY_UP_ERROR, null)
-      putBoolean("unifiedPushDisabled", prefs.getBoolean(DsBotNotifyHelper.KEY_UP_DISABLED, false))
+      val dist = prefs.getString(AnbotNotifyHelper.KEY_UP_DISTRIBUTOR, null)
+      val ep = prefs.getString(AnbotNotifyHelper.KEY_UP_ENDPOINT, null)
+      val err = prefs.getString(AnbotNotifyHelper.KEY_UP_ERROR, null)
+      putBoolean("unifiedPushDisabled", prefs.getBoolean(AnbotNotifyHelper.KEY_UP_DISABLED, false))
       if (dist != null) putString("unifiedPushDistributor", dist) else putNull("unifiedPushDistributor")
       if (ep != null) putString("unifiedPushEndpoint", ep) else putNull("unifiedPushEndpoint")
       if (err != null) putString("unifiedPushError", err) else putNull("unifiedPushError")

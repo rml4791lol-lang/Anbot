@@ -291,7 +291,7 @@ check(await page.locator('.bt-us-tip').count() === 1, 'hovering a bar shows its 
 await page.locator('.bt-us-chart').screenshot({ path: join(outDir, `${mode}-${String(++index).padStart(2, '0')}-usage-bot-tip.png`) })
 await page.locator('.bt-settings-head .bt-icon-btn').click()
 check(await page.locator('.bt-us-profile').waitFor({ state: 'detached', timeout: 5_000 }).then(() => true, () => false), 'the back button returns to all usage')
-// The settings shell lists DSH's own pages beside DS Bot's pages.
+// The settings shell lists DSH's own pages beside Anbot's pages.
 const dshNav = page.locator('.bt-settings-nav').getByRole('button', { name: 'Agent presets', exact: true })
 check(await waits(dshNav, 10_000), 'Settings lists a DeepSeek Harness page')
 await dshNav.click()

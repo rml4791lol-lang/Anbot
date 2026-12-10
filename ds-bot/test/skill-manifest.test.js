@@ -15,10 +15,10 @@ import { botLibrary } from '../src/shared/bot-library.js'
 
 const HOST = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'host')
 const MODULES = {
-  'ds-bot-manual': manualSkills,
-  'ds-bot-maintenance': maintenanceSkills,
-  'ds-bot-office': officeSkills,
-  'ds-bot-goal': goalSkills,
+  'anbot-manual': manualSkills,
+  'anbot-maintenance': maintenanceSkills,
+  'anbot-office': officeSkills,
+  'anbot-goal': goalSkills,
   'anbot-engineering': goalSkills,
   'anbot-overview': overviewSkills,
   'anbot-leading': leadSkills,

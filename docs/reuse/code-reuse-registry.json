@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "snapshotDate": "2026-11-16",
   "timeZone": "Asia/Shanghai",
-  "scope": "DS-Bot AI-OS reuse audit and decision assets",
+  "scope": "Anbot AI-OS reuse audit and decision assets",
   "statusMeanings": {
     "native": "已具备",
     "partial": "部分具备",
@@ -14,11 +14,11 @@
     "B": "SDK, official API, protocol or format",
     "C": "extracted module with adapter",
     "D": "reference design only",
-    "E": "build in DS-Bot"
+    "E": "build in Anbot"
   },
   "nativeSources": [
     {
-      "id": "ds-bot",
+      "id": "anbot",
       "version": "0.3.6",
       "commit": "26228dfa",
       "license": "Apache-2.0"
@@ -136,8 +136,8 @@
       "noticeRequiredNow": true
     },
     {
-      "id": "ds-bot",
-      "name": "DS-Bot",
+      "id": "anbot",
+      "name": "Anbot",
       "repository": "https://github.com/Fei2411/DS-Bot",
       "inspectedVersion": "0.3.6",
       "inspectedCommit": "26228dfa",
@@ -263,7 +263,7 @@
         "now bundled into Hermes Agent"
       ],
       "reuseMode": "D",
-      "finalDecision": "Do not integrate; DS-Bot already owns equivalent product behavior",
+      "finalDecision": "Do not integrate; Anbot already owns equivalent product behavior",
       "adoptedCode": false,
       "noticeRequiredNow": false
     },
@@ -308,7 +308,7 @@
         "would duplicate rooms, Bot access and approval"
       ],
       "reuseMode": "C/D",
-      "finalDecision": "Conformance reference; only a small pure helper may be extracted after a failing DS-Bot test",
+      "finalDecision": "Conformance reference; only a small pure helper may be extracted after a failing Anbot test",
       "adoptedCode": false,
       "noticeRequiredNow": false
     },
@@ -340,7 +340,7 @@
         "repository contains no implementation engine or tests"
       ],
       "reuseMode": "B/D (format)",
-      "finalDecision": "Keep the adopted format; DS-Bot implementation remains authoritative",
+      "finalDecision": "Keep the adopted format; Anbot implementation remains authoritative",
       "adoptedCode": false,
       "noticeRequiredNow": false
     },
@@ -502,10 +502,10 @@
       "limitations": [
         "AGPL",
         "separate Electron/provider schema",
-        "DS-Bot already implements FTS5/BM25"
+        "Anbot already implements FTS5/BM25"
       ],
       "reuseMode": "D",
-      "finalDecision": "Do not copy or link; keep DS-Bot chat-index implementation",
+      "finalDecision": "Do not copy or link; keep Anbot chat-index implementation",
       "adoptedCode": false,
       "noticeRequiredNow": false
     },
@@ -716,8 +716,8 @@
         "licensing transition",
         "servers are independent products",
         "do not vendor a second registry",
-        "DS-Bot loopback server hand-writes the 2025-03-26 initialize protocol while the official SDK supports the 2026-07-28 modern era",
-        "DSH and DS-Bot currently carry different MCP client package versions"
+        "Anbot loopback server hand-writes the 2025-03-26 initialize protocol while the official SDK supports the 2026-07-28 modern era",
+        "DSH and Anbot currently carry different MCP client package versions"
       ],
       "reuseMode": "B (already adopted)",
       "finalDecision": "Use DSH mcp-client for outbound servers; replace the hand-written loopback server with the official server SDK and unify package versions",
@@ -769,7 +769,7 @@
       "id": "chief-agent",
       "title": "Chief Agent",
       "status": "partial",
-      "existingDsBot": "Main Bot rights, group admin and group goals; no dedicated Chief product object",
+      "existingAnbot": "Main Bot rights, group admin and group goals; no dedicated Chief product object",
       "existingDsh": "agent loop and orchestration primitives",
       "candidateIds": [
         "hermes-agent",
@@ -788,7 +788,7 @@
       "id": "bot-lifecycle",
       "title": "Bot lifecycle management",
       "status": "native",
-      "existingDsBot": "roster.js, store.js, agents.js, turns.js and create/delete/duplicate actions",
+      "existingAnbot": "roster.js, store.js, agents.js, turns.js and create/delete/duplicate actions",
       "existingDsh": "Session persistence, agent lifecycle and scoped tools",
       "candidateIds": [
         "hermes-bot-mode",
@@ -796,9 +796,9 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DS-Bot state + DSH sessions",
+      "dependencies": "Anbot state + DSH sessions",
       "compatibility": "Current behavior is authoritative",
-      "finalDecision": "Keep DS-Bot lifecycle; no external roster import",
+      "finalDecision": "Keep Anbot lifecycle; no external roster import",
       "migration": "No migration",
       "acceptance": "Existing roster/delete/restart tests remain green"
     },
@@ -806,7 +806,7 @@
       "id": "bot-identity",
       "title": "Bot identity and roles",
       "status": "native",
-      "existingDsBot": "Main Bot list, instructions, character, model, workspace, group admin and capability attachment",
+      "existingAnbot": "Main Bot list, instructions, character, model, workspace, group admin and capability attachment",
       "existingDsh": "Execution Session identity and model selection",
       "candidateIds": [
         "hermes-bot-mode",
@@ -814,7 +814,7 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DS-Bot state + DSH session",
+      "dependencies": "Anbot state + DSH session",
       "compatibility": "Current behavior is authoritative",
       "finalDecision": "Keep current identity model; DSH owns only execution identity",
       "migration": "No migration",
@@ -824,7 +824,7 @@
       "id": "multi-agent-organization",
       "title": "Multi-Agent organization",
       "status": "native",
-      "existingDsBot": "Main Bots, members, groups, sections, local-agent Bots and team board",
+      "existingAnbot": "Main Bots, members, groups, sections, local-agent Bots and team board",
       "existingDsh": "Subagents and experimental Agent Teams",
       "candidateIds": [
         "hermes-agent",
@@ -834,9 +834,9 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None for current; M for optional DAG",
-      "dependencies": "DS-Bot roster and rooms",
+      "dependencies": "Anbot roster and rooms",
       "compatibility": "DSH Agent Teams has a different lead/subagent identity model",
-      "finalDecision": "Keep DS-Bot organization; extend task graph only after a failing test",
+      "finalDecision": "Keep Anbot organization; extend task graph only after a failing test",
       "migration": "No roster migration",
       "acceptance": "A dynamic team can be assembled and its members remain independently addressable after restart"
     },
@@ -844,7 +844,7 @@
       "id": "bot-communication",
       "title": "Bot-to-Bot communication",
       "status": "native",
-      "existingDsBot": "delivery.js, ledger.js, inbox.js, backlog.js and request/response envelopes",
+      "existingAnbot": "delivery.js, ledger.js, inbox.js, backlog.js and request/response envelopes",
       "existingDsh": "agent.send, steer, followup, Session inbox and events",
       "candidateIds": [
         "hermes-agent",
@@ -863,7 +863,7 @@
       "id": "group-chat",
       "title": "Group chat and message routing",
       "status": "native",
-      "existingDsBot": "groups.js rounds, mentions, relays, room logs, admin and group sessions",
+      "existingAnbot": "groups.js rounds, mentions, relays, room logs, admin and group sessions",
       "existingDsh": "Session primitives and message delivery",
       "candidateIds": [
         "hermes-bot-mode",
@@ -871,9 +871,9 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DS-Bot rooms + DSH sessions",
+      "dependencies": "Anbot rooms + DSH sessions",
       "compatibility": "External room schemas are similar but incompatible",
-      "finalDecision": "Keep DS-Bot rooms; use external behavior as conformance cases",
+      "finalDecision": "Keep Anbot rooms; use external behavior as conformance cases",
       "migration": "No migration",
       "acceptance": "Mention, relay, admin, pause, timeout and recovery tests pass"
     },
@@ -881,7 +881,7 @@
       "id": "agent-dispatch",
       "title": "Agent dispatch and scheduling",
       "status": "native",
-      "existingDsBot": "turns.js, delivery.js, groups.js and steer.js",
+      "existingAnbot": "turns.js, delivery.js, groups.js and steer.js",
       "existingDsh": "Agent loop, step lifecycle, concurrency and cancellation",
       "candidateIds": [
         "hermes-agent",
@@ -901,7 +901,7 @@
       "id": "task-planning",
       "title": "Task planning",
       "status": "partial",
-      "existingDsBot": "Group goals with stages, acceptance, constraints and assigned tasks",
+      "existingAnbot": "Group goals with stages, acceptance, constraints and assigned tasks",
       "existingDsh": "Plan/todo services and experimental shared task DAG",
       "candidateIds": [
         "langgraph",
@@ -920,7 +920,7 @@
       "id": "long-running-tasks",
       "title": "Long-running task management",
       "status": "partial",
-      "existingDsBot": "Group idle driver, handoffs, schedules, resume journal and task ledger",
+      "existingAnbot": "Group idle driver, handoffs, schedules, resume journal and task ledger",
       "existingDsh": "Process-local jobs, schedule and non-resumable workflow",
       "candidateIds": [
         "temporal",
@@ -929,7 +929,7 @@
       ],
       "reuseMode": "D now; B later",
       "integrationCost": "M now; L for Temporal",
-      "dependencies": "DS-Bot persistent task records + DSH execution primitives",
+      "dependencies": "Anbot persistent task records + DSH execution primitives",
       "compatibility": "Temporal would add a cluster; DSH jobs are not durable",
       "finalDecision": "Keep local task path; define TaskRuntime seam; Temporal only after measured failure",
       "migration": "Introduce TaskRuntime view before new storage; add backend adapter behind feature flag if needed",
@@ -939,7 +939,7 @@
       "id": "session-management",
       "title": "Session management",
       "status": "native",
-      "existingDsBot": "Bot parts, group own-parts, current/earlier Session switching and archive",
+      "existingAnbot": "Bot parts, group own-parts, current/earlier Session switching and archive",
       "existingDsh": "Session format v4, persistence, projection, query and title services",
       "candidateIds": [
         "hermes-agent",
@@ -948,9 +948,9 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DS-Bot mapping + DSH session services",
+      "dependencies": "Anbot mapping + DSH session services",
       "compatibility": "Current behavior is authoritative",
-      "finalDecision": "Keep DSH persistence/query; DS-Bot only owns product mapping",
+      "finalDecision": "Keep DSH persistence/query; Anbot only owns product mapping",
       "migration": "No migration",
       "acceptance": "Parts, archival and cross-restart Session reads pass"
     },
@@ -958,7 +958,7 @@
       "id": "context-compression",
       "title": "Context compression",
       "status": "native",
-      "existingDsBot": "steward.js, checkpoint/handoff summaries and memory snapshots",
+      "existingAnbot": "steward.js, checkpoint/handoff summaries and memory snapshots",
       "existingDsh": "Compaction engine, pruning and image offload",
       "candidateIds": [
         "hermes-agent",
@@ -968,7 +968,7 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DSH compaction + DS-Bot Steward",
+      "dependencies": "DSH compaction + Anbot Steward",
       "compatibility": "Current path is already layered",
       "finalDecision": "Keep DSH compaction and Steward; no copied or parallel compressor",
       "migration": "No migration",
@@ -978,7 +978,7 @@
       "id": "handoff",
       "title": "Handoff",
       "status": "native",
-      "existingDsBot": "Parent/child work tree, persistent result files, abandonment and restart recovery",
+      "existingAnbot": "Parent/child work tree, persistent result files, abandonment and restart recovery",
       "existingDsh": "Agent messaging and subagent result delivery",
       "candidateIds": [
         "hermes-agent",
@@ -987,9 +987,9 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DS-Bot handoff + DSH transport",
+      "dependencies": "Anbot handoff + DSH transport",
       "compatibility": "Current behavior is authoritative",
-      "finalDecision": "Keep DS-Bot handoff contract",
+      "finalDecision": "Keep Anbot handoff contract",
       "migration": "No migration",
       "acceptance": "Long result, nested work, abandonment and restart tests pass"
     },
@@ -997,7 +997,7 @@
       "id": "checkpoint",
       "title": "Checkpoint and recovery",
       "status": "partial",
-      "existingDsBot": "Session parts, inflight notes, handoff result files and ledger books",
+      "existingAnbot": "Session parts, inflight notes, handoff result files and ledger books",
       "existingDsh": "Session replay; workflow has no journal/resume",
       "candidateIds": [
         "langgraph",
@@ -1005,7 +1005,7 @@
       ],
       "reuseMode": "D",
       "integrationCost": "M",
-      "dependencies": "DSH session event log + DS-Bot recovery records",
+      "dependencies": "DSH session event log + Anbot recovery records",
       "compatibility": "No generic step checkpoint yet",
       "finalDecision": "Use Session replay as the checkpoint base; add idempotency keys only after a reproduced duplicate",
       "migration": "Define checkpoint fields alongside TaskRuntime view",
@@ -1015,7 +1015,7 @@
       "id": "task-recovery",
       "title": "Task recovery after restart",
       "status": "partial",
-      "existingDsBot": "resume.js, handoff recovery tests and durable task ledger",
+      "existingAnbot": "resume.js, handoff recovery tests and durable task ledger",
       "existingDsh": "Session log replay; process-local jobs die with the process",
       "candidateIds": [
         "temporal",
@@ -1023,7 +1023,7 @@
       ],
       "reuseMode": "D now; B later",
       "integrationCost": "M now; L for Temporal",
-      "dependencies": "Existing DS-Bot durable files + DSH sessions",
+      "dependencies": "Existing Anbot durable files + DSH sessions",
       "compatibility": "Local recovery exists but generic long-task recovery is incomplete",
       "finalDecision": "Fix local gaps first; Temporal is conditional",
       "migration": "Add a restart acceptance suite before any cluster",
@@ -1033,7 +1033,7 @@
       "id": "long-term-memory",
       "title": "Long-term memory",
       "status": "native",
-      "existingDsBot": "Bot/group/team Markdown memory, journal, snapshots, summaries and archive",
+      "existingAnbot": "Bot/group/team Markdown memory, journal, snapshots, summaries and archive",
       "existingDsh": "Context injection points; no competing product memory store",
       "candidateIds": [
         "agentmemoryrepo",
@@ -1051,7 +1051,7 @@
       "id": "memory-retrieval",
       "title": "Memory retrieval",
       "status": "native",
-      "existingDsBot": "BM25 ranking, auto-recall, recall tool, scope filters and prompt budget",
+      "existingAnbot": "BM25 ranking, auto-recall, recall tool, scope filters and prompt budget",
       "existingDsh": "Context/session references and compaction",
       "candidateIds": [
         "openviking",
@@ -1069,7 +1069,7 @@
       "id": "memory-correction",
       "title": "Memory correction",
       "status": "native",
-      "existingDsBot": "Append-only journal, retired.jsonl, batch undo, move/restore/forget, pin and expiry",
+      "existingAnbot": "Append-only journal, retired.jsonl, batch undo, move/restore/forget, pin and expiry",
       "existingDsh": "Session history only",
       "candidateIds": [
         "openviking",
@@ -1077,7 +1077,7 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DS-Bot memory journal",
+      "dependencies": "Anbot memory journal",
       "compatibility": "Current semantics already exceed candidate runtime",
       "finalDecision": "Keep journal and undo; do not replace with vector metadata",
       "migration": "No migration",
@@ -1087,7 +1087,7 @@
       "id": "skills",
       "title": "Skills",
       "status": "native",
-      "existingDsBot": "Shared capability library, skill/pack attachment and learning proposals",
+      "existingAnbot": "Shared capability library, skill/pack attachment and learning proposals",
       "existingDsh": "Skill registry, discovery, catalog and tools",
       "candidateIds": [
         "hermes-agent",
@@ -1096,9 +1096,9 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DSH skills + DS-Bot capabilities",
+      "dependencies": "DSH skills + Anbot capabilities",
       "compatibility": "Current behavior is authoritative",
-      "finalDecision": "Keep DSH skill registry and DS-Bot packs",
+      "finalDecision": "Keep DSH skill registry and Anbot packs",
       "migration": "No migration",
       "acceptance": "Skill discovery, attachment, approval and next-turn activation pass"
     },
@@ -1106,7 +1106,7 @@
       "id": "mcp",
       "title": "MCP",
       "status": "native",
-      "existingDsBot": "capabilities.js and local-agent adapter use DSH MCP plus official client 2.4.0; local-agents/mcp.js still hand-writes a 2025-03-26 loopback server",
+      "existingAnbot": "capabilities.js and local-agent adapter use DSH MCP plus official client 2.4.0; local-agents/mcp.js still hand-writes a 2025-03-26 loopback server",
       "existingDsh": "MCP client, resources, transports and tool registration",
       "candidateIds": [
         "mcp"
@@ -1123,7 +1123,7 @@
       "id": "tool-runtime",
       "title": "Tool invocation",
       "status": "native",
-      "existingDsBot": "Scoped team tools, hidden-tool mask and per-Bot capability attachment",
+      "existingAnbot": "Scoped team tools, hidden-tool mask and per-Bot capability attachment",
       "existingDsh": "Tool registry, hooks, execution modes and step tool sets",
       "candidateIds": [
         "opencode",
@@ -1142,7 +1142,7 @@
       "id": "browser",
       "title": "Browser automation",
       "status": "native",
-      "existingDsBot": "Bot-owned browser sessions, tasks, refs and script runner",
+      "existingAnbot": "Bot-owned browser sessions, tasks, refs and script runner",
       "existingDsh": "browser-use package and tools",
       "candidateIds": [
         "hermes-agent",
@@ -1151,7 +1151,7 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DS-Bot browser bridge + DSH browser-use",
+      "dependencies": "Anbot browser bridge + DSH browser-use",
       "compatibility": "Current behavior is authoritative",
       "finalDecision": "Keep Bot-owned browser lease and consent",
       "migration": "No migration",
@@ -1161,7 +1161,7 @@
       "id": "computer",
       "title": "Computer operation",
       "status": "native",
-      "existingDsBot": "Computer leases, Mac helper, app grants, approvals and live indicators",
+      "existingAnbot": "Computer leases, Mac helper, app grants, approvals and live indicators",
       "existingDsh": "computer-use, sandbox and native adapters",
       "candidateIds": [
         "openmausbot",
@@ -1170,7 +1170,7 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DS-Bot computer gate + DSH computer-use",
+      "dependencies": "Anbot computer gate + DSH computer-use",
       "compatibility": "Current behavior is authoritative",
       "finalDecision": "Keep current consent/lease model",
       "migration": "No migration",
@@ -1180,7 +1180,7 @@
       "id": "filesystem",
       "title": "Filesystem and workspace",
       "status": "native",
-      "existingDsBot": "Bot/group folders, scoped files, preview and save",
+      "existingAnbot": "Bot/group folders, scoped files, preview and save",
       "existingDsh": "Workspace, filesystem, shell, sandbox and spill",
       "candidateIds": [
         "opencode",
@@ -1189,9 +1189,9 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DS-Bot folder policy + DSH filesystem",
+      "dependencies": "Anbot folder policy + DSH filesystem",
       "compatibility": "Current behavior is authoritative",
-      "finalDecision": "Reuse DSH sandbox/filesystem; DS-Bot owns selection only",
+      "finalDecision": "Reuse DSH sandbox/filesystem; Anbot owns selection only",
       "migration": "No migration",
       "acceptance": "Traversal, scope, attachment and cross-platform file tests pass"
     },
@@ -1199,7 +1199,7 @@
       "id": "scheduled-tasks",
       "title": "Scheduled tasks",
       "status": "native",
-      "existingDsBot": "Schedules page, owner validation and Bot/group delivery",
+      "existingAnbot": "Schedules page, owner validation and Bot/group delivery",
       "existingDsh": "Schedule service, recurrence, catch-up and historical Session changes",
       "candidateIds": [
         "hermes-agent",
@@ -1207,9 +1207,9 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None",
-      "dependencies": "DSH schedule + DS-Bot ownership",
+      "dependencies": "DSH schedule + Anbot ownership",
       "compatibility": "Current behavior is authoritative",
-      "finalDecision": "Use DSH schedule service and DS-Bot UI/ownership",
+      "finalDecision": "Use DSH schedule service and Anbot UI/ownership",
       "migration": "No migration",
       "acceptance": "Recurring, one-shot, catch-up, timeout and restart tests pass"
     },
@@ -1217,7 +1217,7 @@
       "id": "connectors",
       "title": "Email, calendar and external connectors",
       "status": "partial",
-      "existingDsBot": "Mail/IM/phone connectors and MCP connector catalog; no unified calendar model",
+      "existingAnbot": "Mail/IM/phone connectors and MCP connector catalog; no unified calendar model",
       "existingDsh": "MCP/resources and connector runtime",
       "candidateIds": [
         "mcp",
@@ -1235,7 +1235,7 @@
       "id": "model-runtime",
       "title": "Model provider and DeepSeek runtime",
       "status": "native",
-      "existingDsBot": "Per-Bot model, provider/key settings, model refresh and usage display",
+      "existingAnbot": "Per-Bot model, provider/key settings, model refresh and usage display",
       "existingDsh": "llm providers, DeepSeek/pi-ai adapters, retry and token meter",
       "candidateIds": [
         "litellm"
@@ -1243,7 +1243,7 @@
       "reuseMode": "D; C for cost data only; external endpoint configuration only",
       "integrationCost": "None now; S for external gateway",
       "dependencies": "DSH provider registry; optional LiteLLM endpoint",
-      "compatibility": "No second router in DS-Bot",
+      "compatibility": "No second router in Anbot",
       "finalDecision": "Keep DSH as the sole model router; LiteLLM is only a user-deployed OpenAI-compatible endpoint. USD cost uses price data plus a thin adapter.",
       "migration": "No migration",
       "acceptance": "DeepSeek primary, fallback, rate-limit, cost and per-Bot model tests pass"
@@ -1252,7 +1252,7 @@
       "id": "model-upgrade",
       "title": "Model upgrade and compatibility",
       "status": "partial",
-      "existingDsBot": "DSH pin, update flow, model refresh and provider tests",
+      "existingAnbot": "DSH pin, update flow, model refresh and provider tests",
       "existingDsh": "Provider packages and exact release compatibility",
       "candidateIds": [
         "deepseek-harness",
@@ -1270,7 +1270,7 @@
       "id": "permissions",
       "title": "Permissions, approval and sandbox",
       "status": "native",
-      "existingDsBot": "Bot/group permissions, approval cards and privacy/secret checks",
+      "existingAnbot": "Bot/group permissions, approval cards and privacy/secret checks",
       "existingDsh": "Approval service, permission presets and sandbox policy",
       "candidateIds": [
         "goose",
@@ -1279,7 +1279,7 @@
       ],
       "reuseMode": "D",
       "integrationCost": "None now; M for governance audit",
-      "dependencies": "DS-Bot authorization + DSH approval/sandbox",
+      "dependencies": "Anbot authorization + DSH approval/sandbox",
       "compatibility": "Do not create a second policy engine",
       "finalDecision": "Route every action through DSH approval/preset; add append-only product audit view",
       "migration": "No migration; add audit event mapping",
@@ -1289,7 +1289,7 @@
       "id": "observability",
       "title": "Logging, metrics and traces",
       "status": "partial",
-      "existingDsBot": "usage.sqlite, diagnostics, turn metrics, chat/task ledgers",
+      "existingAnbot": "usage.sqlite, diagnostics, turn metrics, chat/task ledgers",
       "existingDsh": "Session telemetry and ctx.otel seam; current coordinated OTel 2.11.0/0.222.0/API 1.9.1 line",
       "candidateIds": [
         "opentelemetry-js",
@@ -1307,14 +1307,14 @@
       "id": "control-center",
       "title": "Control Center",
       "status": "partial",
-      "existingDsBot": "Existing React shell, settings pages, team board, command palette and live activity",
+      "existingAnbot": "Existing React shell, settings pages, team board, command palette and live activity",
       "existingDsh": "UI slots, settings shell, client primitives and host services",
       "candidateIds": [
-        "ds-bot"
+        "anbot"
       ],
       "reuseMode": "E",
       "integrationCost": "M–L",
-      "dependencies": "Existing DS-Bot client stack",
+      "dependencies": "Existing Anbot client stack",
       "compatibility": "No external admin template is compatible",
       "finalDecision": "Extend existing shell into Dashboard/Chat/Organization/Tasks; no second navigation",
       "migration": "Add read-only pages first, then mutations through existing teamActions",
@@ -1324,7 +1324,7 @@
       "id": "information-hub",
       "title": "Information Hub",
       "status": "partial",
-      "existingDsBot": "Connectors, IM, mail, activity feed and Bot inbox",
+      "existingAnbot": "Connectors, IM, mail, activity feed and Bot inbox",
       "existingDsh": "MCP/web/browser and Session events",
       "candidateIds": [
         "mcp",
@@ -1342,7 +1342,7 @@
       "id": "evolution",
       "title": "Evolution Engine",
       "status": "partial",
-      "existingDsBot": "learning.js, goal skills and learning cards",
+      "existingAnbot": "learning.js, goal skills and learning cards",
       "existingDsh": "Skill registry and evaluation infrastructure",
       "candidateIds": [
         "hermes-agent",
@@ -1361,7 +1361,7 @@
       "id": "execution-nodes",
       "title": "Execution Nodes",
       "status": "partial",
-      "existingDsBot": "Desktop/web, local-agent CLIs, workspaces and phone relay",
+      "existingAnbot": "Desktop/web, local-agent CLIs, workspaces and phone relay",
       "existingDsh": "SSH, workspace, subprocess and schedule remote-host primitives",
       "candidateIds": [
         "temporal",

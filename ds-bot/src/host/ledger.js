@@ -1,4 +1,4 @@
-// The ledger: what is said in a conversation between Bots, kept by DS Bot itself. Each
+// The ledger: what is said in a conversation between Bots, kept by Anbot itself. Each
 // conversation has one book, a file that is only ever appended to, one record per line,
 // oldest first. A record is written to its book before anything reads or delivers it; a
 // change to it (delivered, answered) is a record of its own, so no line is rewritten.
@@ -197,7 +197,7 @@ export function install(rt) {
       size = buf.length
       text = buf.toString('utf8')
     } catch (error) {
-      if (error?.code !== 'ENOENT') rt.warn('ds-bot: ledger %s could not be read: %s', book, error?.message ?? error)
+      if (error?.code !== 'ENOENT') rt.warn('anbot: ledger %s could not be read: %s', book, error?.message ?? error)
     } finally {
       if (fd !== undefined) try { closeSync(fd) } catch {}
     }
@@ -218,7 +218,7 @@ export function install(rt) {
             ino = writtenStat?.ino ?? 0
             dev = writtenStat?.dev ?? 0
           } catch (error) {
-            rt.warn('ds-bot: ledger %s could not be started from earlier messages: %s', book, error?.message ?? error)
+            rt.warn('anbot: ledger %s could not be started from earlier messages: %s', book, error?.message ?? error)
           }
         }
       }
@@ -264,7 +264,7 @@ export function install(rt) {
       await appendFile(pathOf(book), line, 'utf8')
     })
     const current = run.catch((error) => {
-      rt.warn('ds-bot: a record of %s was not written: %s', book, error?.message ?? error)
+      rt.warn('anbot: a record of %s was not written: %s', book, error?.message ?? error)
       // Memory holds only what the disk has, so a record that did not land is written again
       // when it is sent again. Part of its line may have landed: the next one starts anew.
       if (books.get(book) !== entry) return
@@ -335,7 +335,7 @@ export function install(rt) {
       await rename(temp, pathOf(book))
     })
     const current = run.catch((error) => {
-      rt.warn('ds-bot: earlier records of %s were not written: %s', book, error?.message ?? error)
+      rt.warn('anbot: earlier records of %s were not written: %s', book, error?.message ?? error)
       if (books.get(book) !== entry) return
       const dropped = new Set(added)
       entry.records = entry.records.filter(record => !dropped.has(record))
@@ -472,7 +472,7 @@ export function install(rt) {
       }
     })
     const current = run.catch((error) => {
-      rt.warn('ds-bot: legacy records of %s were not migrated: %s', book, error?.message ?? error)
+      rt.warn('anbot: legacy records of %s were not migrated: %s', book, error?.message ?? error)
     }).finally(() => {
       if (writing.get(book) === current) {
         writing.delete(book)
@@ -601,5 +601,5 @@ export function install(rt) {
   rt.ctx?.effect?.(() => () => flush().finally(() => {
     books.clear()
     totalBytes = 0
-  }), 'ds-bot: ledger')
+  }), 'anbot: ledger')
 }

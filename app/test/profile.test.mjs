@@ -24,7 +24,7 @@ describe('the app profile', () => {
   let home
   let entries
   before(() => {
-    home = mkdtempSync(join(tmpdir(), 'ds-bot-app-profile-'))
+    home = mkdtempSync(join(tmpdir(), 'anbot-app-profile-'))
     process.env.DSH_HOME = home
     // The team is loaded from the copy the app keeps, which in this checkout is the package itself.
     const profile = loadAppProfile({ pluginSource: { dir: fileURLToPath(new URL('../../ds-bot', import.meta.url)) } })
@@ -43,12 +43,12 @@ describe('the app profile', () => {
 
 describe('claimBundles', () => {
   let dir
-  before(() => { dir = mkdtempSync(join(tmpdir(), 'ds-bot-app-bundles-')) })
+  before(() => { dir = mkdtempSync(join(tmpdir(), 'anbot-app-bundles-')) })
   after(() => { rmSync(dir, { recursive: true, force: true }) })
 
   const write = (bundles) => {
     mkdirSync(dir, { recursive: true })
-    writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'dsh-profile-ds-bot', private: true, dependencies: { 'a-plugin': '1.0.0' }, dsh: { profile: { bundles } } }, undefined, 2)}\n`)
+    writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'dsh-profile-anbot', private: true, dependencies: { 'a-plugin': '1.0.0' }, dsh: { profile: { bundles } } }, undefined, 2)}\n`)
   }
   const read = () => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
 

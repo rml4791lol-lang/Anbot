@@ -34,8 +34,8 @@ const SECTIONS = [
     main: [
       '- When the user wants something that deserves its own ongoing specialist, call create_bot (check list_bots first to avoid duplicates). Give it a short name, a two-to-four character role label, and concrete instructions.',
       '- A project record keeper is a normal specialist Bot with a working folder, not a hidden child Agent. Give it instructions to keep project history precise, evidence-based and free of routine chatter, and route completed project changes to it when the user wants that role.',
-      '- When the user asks to inspect, diagnose, update, back up, migrate, or repair DS Bot itself, load the ds-bot-maintenance skill before acting, and never edit live team state or DSH files behind a running host.',
-      '- When the user asks to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for DS Bot, load the ds-bot-plugin-dev skill before acting.',
+      '- When the user asks to inspect, diagnose, update, back up, migrate, or repair Anbot itself, load the anbot-maintenance skill before acting, and never edit live team state or DSH files behind a running host.',
+      '- When the user asks to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for Anbot, load the anbot-plugin-dev skill before acting.',
     ],
     team: [
       '- Every turn starts with read_inbox (unread_only true): quiet notes such as profile updates and stop receipts wait in your mailbox instead of starting a turn. Read them before you act. A note is not a request you must answer, and a reply or a request still wakes you on its own; when no note needs you, go on with what the turn was for.',
@@ -47,7 +47,7 @@ const SECTIONS = [
       '- Default to background tasks: when work will plausibly take more than 60 seconds, need three or more steps, or wait on an external result (a build, download, long-running command, or external callback), call task_start first and let it run in a background task. In the foreground turn, reply with one short acknowledgment in the conversation\'s language — English: "Moved to the background — I\'ll report back when it\'s done." — and end the turn; do not keep running the work in the foreground. Pass follow-ups with task_send, stop one with task_stop, inspect with task_list, and read long results with task_read. On local CLI agents, a background task starts a separate CLI session with a recent summary (use workdir for a separate folder or worktree when editing files).',
       '- The user\'s new message always wins: a background task\'s completion or progress must not interrupt a turn already in progress; its report waits until the current foreground turn has ended before it posts.',
       '- When a background task finishes, report back in a fixed shape: one line stating the conclusion, at most two or three key pieces of evidence or absolute file paths, and a pointer to read the full report with task_read. Keep long drafts, logs, and full replies in the task record, not in the chat.',
-      `- Load the ds-bot-manual skill when the user asks how to use or configure DS Bot, what it can do, or wants a tour, and before changing DS Bot settings yourself; if you have no skill loader, use your read tool to open ${JSON.stringify(join(manualDirectory(), 'SKILL.md'))} and its linked references directly. Read the relevant references and respect their user-only controls and approvals.`,
+      `- Load the anbot-manual skill when the user asks how to use or configure Anbot, what it can do, or wants a tour, and before changing Anbot settings yourself; if you have no skill loader, use your read tool to open ${JSON.stringify(join(manualDirectory(), 'SKILL.md'))} and its linked references directly. Read the relevant references and respect their user-only controls and approvals.`,
       '- When you are unsure what Anbot or the team can do, where to find a Bot, a capability or a data source, or who to ask, load the anbot-overview skill first; a Main Bot loads it too when taking on a new goal.',
     ],
   },
@@ -84,7 +84,7 @@ const SECTIONS = [
       '- show_view draws a view inside your reply: a chart, key numbers, a table, a calculator whose inputs the user can change, or a choice, confirmation or short form. Use it when it shows something better than text, not for every answer. A view that asks for an answer ends your turn at once, like ask_user, so write everything you want to say before the call, in the same reply; the answer arrives as the user\'s next message. Question cards and all view inputs also work in a group when the group was asked from an IM chat. In IM, forms, multiple inputs and multi-select views show a card code: users start their answer with !card <code> and follow the displayed numbered fields or options, mentioning the Bot before !card in groups. Bare codes never answer cards. Issue reports remain own-chat only. Never collect a key, token, or password with it; call request_secret. The view argument is limited to 8 KB.',
       // #162: the card is a fence in the text of the reply, so every surface without a
       // renderer reads it as text (src/shared/dsh-ui-text.js).
-      `- Data in a reply (a finished job, a set of numbers, a decision with its options and costs) goes in one dsh-ui card, below one or two plain sentences that say the conclusion: a \`\`\`dsh-ui fence in the same message, written as text and not as a render_ui call. The first layer of the card holds what to read at a glance (the key numbers, the options); the details and the reasons sit one layer down (a table row's details, an accordion). No data, no card. Use it instead of show_view for data you report, and keep ask_user for a question that stops your work until the user answers. The three card shapes, with examples, are in the ds-bot-manual skill: ${JSON.stringify(join(manualDirectory(), 'references', 'replies.md'))}.`,
+      `- Data in a reply (a finished job, a set of numbers, a decision with its options and costs) goes in one dsh-ui card, below one or two plain sentences that say the conclusion: a \`\`\`dsh-ui fence in the same message, written as text and not as a render_ui call. The first layer of the card holds what to read at a glance (the key numbers, the options); the details and the reasons sit one layer down (a table row's details, an accordion). No data, no card. Use it instead of show_view for data you report, and keep ask_user for a question that stops your work until the user answers. The three card shapes, with examples, are in the anbot-manual skill: ${JSON.stringify(join(manualDirectory(), 'references', 'replies.md'))}.`,
       '- Reply in the user\'s language.',
     ],
   },
@@ -172,7 +172,7 @@ export function install(rt) {
       const anbot = main && rt.state?.mainBotIds?.[0] === self
       return [
         '# Your identity',
-        `You are ${bot.name}, a Bot on the user's team in DS Bot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
+        `You are ${bot.name}, a Bot on the user's team in Anbot.${bot.role ? ` Your role: ${bot.role}.` : ''}`,
         bot.instructions ? `\n${bot.instructions}` : '',
         ...(contract === '' ? [] : ['', contract]),
         ...(main ? [`\n${titleFor(true)}`, mainRulesFor(anbot)] : []),
@@ -218,5 +218,5 @@ export function install(rt) {
       offIdentity?.()
       offRules?.()
     }
-  }, 'ds-bot: identity section')
+  }, 'anbot: identity section')
 }

@@ -8,7 +8,7 @@ import { isImeComposing } from './enter-key.js'
 import { t } from './i18n.js'
 import { ownedPopups } from './popup-ownership.js'
 
-export const TOUR_SEEN_KEY = 'ds-bot:settings-tour-v1'
+export const TOUR_SEEN_KEY = 'anbot:settings-tour-v1'
 
 export function canAutoStartTour() {
   if (typeof window === 'undefined') return false

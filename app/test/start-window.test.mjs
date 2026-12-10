@@ -53,7 +53,7 @@ test('a failure gets one of the six reasons of the failure page', () => {
   assert.equal(failureReason(coded('ENOSPC', 'ENOSPC: no space left on device, write')), 'space')
   assert.equal(failureReason(new Error('There is not enough space on the disk.')), 'space')
   assert.equal(failureReason(new Error('The DSH Host stopped (exit 1):\nError: Cannot find module \'@deepseek-ai/dsh-base\'')), 'files')
-  assert.equal(failureReason(new Error('The app could not load its own bundles:\nds-bot: missing')), 'files')
+  assert.equal(failureReason(new Error('The app could not load its own bundles:\nanbot: missing')), 'files')
   assert.equal(failureReason(new Error('The DSH Host stopped (exit 1):\nError: EACCES: permission denied, open \'state.json\'')), 'permission')
   assert.equal(failureReason(new Error('The DSH Host stopped (exit 3221225477)')), 'engine')
   assert.equal(failureReason(new Error('The profile in D:\\x does not start the engine\'s web server and connection.')), 'engine')
@@ -196,7 +196,7 @@ test('the copied details name the version and the reason before the log', () => 
 })
 
 test('the start window remembers the theme, the motion tier and the effects tier in its own file', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-start-frame-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-start-frame-'))
   t.after(() => { rmSync(dir, { recursive: true, force: true }) })
   const file = join(dir, 'start-frame.json')
   assert.deepEqual(readStartFrame(file), { themeSource: 'system', motion: 'normal', effects: 'full' })
@@ -385,7 +385,7 @@ test('〔保存日志…〕 writes the log where the app\'s picker says, and not
   const s = startWindow(t)
   s.start.open('first')
   s.start.fail(new Error('The DSH Host stopped (exit 1)'))
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-log-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-log-'))
   t.after(() => { rmSync(dir, { recursive: true, force: true }) })
   assert.equal(s.act('saveLog'), true)
   await new Promise(resolve => setImmediate(resolve))

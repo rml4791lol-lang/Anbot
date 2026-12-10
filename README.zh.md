@@ -63,7 +63,7 @@ v0.0.7 的预编译包见[最新发布页](https://github.com/rml4791lol-lang/An
 ```sh
 git clone https://github.com/rml4791lol-lang/Anbot.git
 cd Anbot
-sh scripts/setup.sh        # 安装 ds-bot、link、app 依赖，生成 client.js
+sh scripts/setup.sh        # 安装 anbot、link、app 依赖，生成 client.js
 (cd app && npm run build && npm run pack)
 ```
 
@@ -94,7 +94,7 @@ node scripts/build-client.mjs --check   # 已提交 bundle 过期时退出 1
 
 ```sh
 git clone https://github.com/rml4791lol-lang/Anbot.git
-cd Anbot/ds-bot && npm pack
+cd Anbot/anbot && npm pack
 dsh plugin --profile web add ./ds-bot-*.tgz
 ```
 
@@ -127,27 +127,27 @@ dsh plugin --profile web add ./ds-bot-*.tgz
 
 无需安装 App，也能在浏览器里使用手机端界面。在电脑上打开 **设置 → 手机**，开启手机访问并显示配对码，然后选择 **Open in a browser** 或 **Copy browser link**；也可以在网页里粘贴配对链接。浏览器作为一台额外设备，经已有的端到端加密链路配对；在电脑的已配对设备列表里移除即可撤销访问。
 
-中转服务器需要部署网页构建：在 `mobile/` 运行 `npm ci && npm run export:web`，启动[中转服务器](link/README.md)时把 `DSBOT_LINK_WEB_DIR` 设为 `mobile/dist` 的绝对路径。localhost 以外使用 HTTPS/WSS。浏览器存储由 IndexedDB 中不可导出的密钥进行 AES-GCM 加密，但浏览器仍运行服务器提供的网页，请只使用可信的服务器。敏感操作需要改用手机 App 或电脑；网页没有后台通知。详见[设计与安全限制](docs/plans/2026-11-17-web-remote.md)。
+中转服务器需要部署网页构建：在 `mobile/` 运行 `npm ci && npm run export:web`，启动[中转服务器](link/README.md)时把 `ANBOT_LINK_WEB_DIR` 设为 `mobile/dist` 的绝对路径。localhost 以外使用 HTTPS/WSS。浏览器存储由 IndexedDB 中不可导出的密钥进行 AES-GCM 加密，但浏览器仍运行服务器提供的网页，请只使用可信的服务器。敏感操作需要改用手机 App 或电脑；网页没有后台通知。详见[设计与安全限制](docs/plans/2026-11-17-web-remote.md)。
 
 ### 本地 API 与 MCP
 
 本机的其他智能体（Claude Desktop、Cursor、Codex、Antigravity 或你自己的脚本与本地服务）可以通过统一的本地 API 网关调用你的 Bot 和群聊。打开 **设置 → 连接 → API** 开启服务（默认关闭，仅监听 `127.0.0.1:17830`），按能力域与目标范围创建可撤销的 Bearer 令牌；令牌只在创建时展示一次并仅存哈希，隐私 Bot 默认彻底隔离，仅在显式二次确认后才对指定令牌开放。
 
-同一本地网关同时提供版本化 `/v1/*` REST + SSE、MCP Streamable HTTP（`/mcp`）、可单独开关的 OpenAI 兼容层（`/compat/openai/v1/*`）以及薄层命令行 `ds-bot`。旧版 `mcp.json` 配置与 `npx -p ds-bot ds-bot-mcp` 命令自动平滑迁移与兼容。详见[设计](docs/plans/2026-11-21-external-api.md)。
+同一本地网关同时提供版本化 `/v1/*` REST + SSE、MCP Streamable HTTP（`/mcp`）、可单独开关的 OpenAI 兼容层（`/compat/openai/v1/*`）以及薄层命令行 `anbot`。旧版 `mcp.json` 配置与 `npx -p ds-bot ds-bot-mcp` 命令自动平滑迁移与兼容。详见[设计](docs/plans/2026-11-21-external-api.md)。
 
-命令行（`ds-bot`，每条命令都支持 `--endpoint`、`--token-file` 与 `--json`）：
+命令行（`anbot`，每条命令都支持 `--endpoint`、`--token-file` 与 `--json`）：
 
 | 命令 | 作用 |
 |---|---|
-| `ds-bot mcp` | 把 stdio MCP 桥接到 `/mcp` |
-| `ds-bot send --bot\|--group <id> --text "..."` | 发起 Run；另有 `--wait <秒>`、`--stream`、`--task`、`--title`、`--mentions`、`--idempotency-key` |
-| `ds-bot run <runId>` | 查看 Run，`--cancel` 取消，`--watch` 跟随其 SSE 流（断线后自动续传） |
-| `ds-bot runs` | 列出近期 Run：`--status`、`--target`、`--limit` |
-| `ds-bot respond <runId> --action-id <id>` | 回答等待人工的 Run：`--choice allow\|reject`、`--answer`，或 `--action <id> --values <json>` |
-| `ds-bot history --bot\|--group <id>` | 读取近期消息：`--limit`、`--cursor` |
-| `ds-bot bots` / `groups` | 列出已授权的 Bot 或群聊 |
-| `ds-bot event ...` | 投递外部事件 |
-| `ds-bot health` / `doctor` | 检查网关，或修复过期的 DSH 版本钉住 |
+| `anbot mcp` | 把 stdio MCP 桥接到 `/mcp` |
+| `anbot send --bot\|--group <id> --text "..."` | 发起 Run；另有 `--wait <秒>`、`--stream`、`--task`、`--title`、`--mentions`、`--idempotency-key` |
+| `anbot run <runId>` | 查看 Run，`--cancel` 取消，`--watch` 跟随其 SSE 流（断线后自动续传） |
+| `anbot runs` | 列出近期 Run：`--status`、`--target`、`--limit` |
+| `anbot respond <runId> --action-id <id>` | 回答等待人工的 Run：`--choice allow\|reject`、`--answer`，或 `--action <id> --values <json>` |
+| `anbot history --bot\|--group <id>` | 读取近期消息：`--limit`、`--cursor` |
+| `anbot bots` / `groups` | 列出已授权的 Bot 或群聊 |
+| `anbot event ...` | 投递外部事件 |
+| `anbot health` / `doctor` | 检查网关，或修复过期的 DSH 版本钉住 |
 
 退出码由 Run 的状态决定，脚本可据此分支：`0` 已完成（或不发起 Run 的命令成功），`3` 等待人工，`4` 失败或已停止，`5` 缺少令牌或被拒，`6` 尚未结束（queued 或 running，例如 `--wait` 超时），`2` 参数错误，`1` 其他错误。`send --stream` 遇到人工卡片默认以 `3` 退出，加 `--on-human keep` 则继续跟随到结束；`--json` 时错误输出为 stdout 上的 `{"error":{"code","message"}}`。
 

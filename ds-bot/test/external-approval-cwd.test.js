@@ -144,8 +144,8 @@ test('a pending driver callback supplies trusted evidence without accepting tool
 
 test('a direct MCP approval call has no trusted runtime permission evidence', async t => {
   const { adapter, rt, evidence } = setup(t)
-  adapter.live.set('s', { engineSession: {}, pending: new Map([['dsbot-model', { name: 'approve_agent_action', mcpCallId: 'model' }]]) })
-  await rt.localAgentTools[0].execute({ action: 'Run Bash', cwd, evidence: JSON.stringify({ cwd }) }, { agent, name: 'approve_agent_action', callId: 'dsbot-model' })
+  adapter.live.set('s', { engineSession: {}, pending: new Map([['anbot-model', { name: 'approve_agent_action', mcpCallId: 'model' }]]) })
+  await rt.localAgentTools[0].execute({ action: 'Run Bash', cwd, evidence: JSON.stringify({ cwd }) }, { agent, name: 'approve_agent_action', callId: 'anbot-model' })
   assert.equal(evidence[0]?.cwd, undefined)
 })
 

@@ -160,7 +160,7 @@ test('the overview rule follows the manual rule in the shared team prefix', (t) 
   t.after(() => ctx.dispose())
   for (const id of ['main', 'worker']) {
     const lines = prompt(id).split('\n')
-    const manual = lines.findIndex(line => line.startsWith('- Load the ds-bot-manual skill'))
+    const manual = lines.findIndex(line => line.startsWith('- Load the anbot-manual skill'))
     const overview = lines.findIndex(line => line.includes('load the anbot-overview skill first'))
     assert.equal(manual >= 0, true, id)
     assert.equal(overview, manual + 1, id)
@@ -177,17 +177,17 @@ test('the group relay and non-Bot sessions do not get progress instructions', (t
   assert.equal(prompt('outside'), '')
 })
 
-test('only Main Bot gets the ds-bot-maintenance and ds-bot-plugin-dev rules while worker and group-worker stay unchanged', (t) => {
+test('only Main Bot gets the anbot-maintenance and anbot-plugin-dev rules while worker and group-worker stay unchanged', (t) => {
   const { ctx, prompt } = start()
   t.after(() => ctx.dispose())
-  const maintenanceRule = '- When the user asks to inspect, diagnose, update, back up, migrate, or repair DS Bot itself, load the ds-bot-maintenance skill before acting, and never edit live team state or DSH files behind a running host.'
-  const pluginDevRule = '- When the user asks to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for DS Bot, load the ds-bot-plugin-dev skill before acting.'
+  const maintenanceRule = '- When the user asks to inspect, diagnose, update, back up, migrate, or repair Anbot itself, load the anbot-maintenance skill before acting, and never edit live team state or DSH files behind a running host.'
+  const pluginDevRule = '- When the user asks to build, install, or attach a plugin, MCP server, reusable skill, capability pack, or extension for Anbot, load the anbot-plugin-dev skill before acting.'
   const main = prompt('main')
   assert.equal(main.split(maintenanceRule).length - 1, 1)
   assert.equal(main.split(pluginDevRule).length - 1, 1)
   const worker = prompt('worker')
-  assert.doesNotMatch(worker, /ds-bot-maintenance/)
-  assert.doesNotMatch(worker, /ds-bot-plugin-dev/)
+  assert.doesNotMatch(worker, /anbot-maintenance/)
+  assert.doesNotMatch(worker, /anbot-plugin-dev/)
   assert.equal(prompt('group-worker'), worker)
 })
 

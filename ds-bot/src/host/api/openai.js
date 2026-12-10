@@ -2,8 +2,8 @@
 // Run coordinator, auth, scopes, and privacy filters as /v1/*.
 import { httpError, readJsonBody, sendJson } from './routes.js'
 
-const BOT_PREFIX = 'dsbot/bot/'
-const GROUP_PREFIX = 'dsbot/group/'
+const BOT_PREFIX = 'anbot/bot/'
+const GROUP_PREFIX = 'anbot/group/'
 const DEFAULT_SYNC_WAIT_SEC = 180
 
 function extractLastUserText(messages) {
@@ -32,8 +32,8 @@ function parseModelTarget(model) {
 
 function waitingNotice(run) {
   const action = run.pendingAction
-  if (!action) return '[DS Bot paused: waiting for human input]'
-  return `[DS Bot paused (waiting_human · ${action.kind}): ${action.summary}. Run ID: ${run.runId}]`
+  if (!action) return '[Anbot paused: waiting for human input]'
+  return `[Anbot paused (waiting_human · ${action.kind}): ${action.summary}. Run ID: ${run.runId}]`
 }
 
 export function createOpenAiHandler({ auth, service, runs, sseClients }) {
@@ -53,14 +53,14 @@ export function createOpenAiHandler({ auth, service, runs, sseClients }) {
           id: `${BOT_PREFIX}${bot.id}`,
           object: 'model',
           created: now,
-          owned_by: 'ds-bot',
+          owned_by: 'anbot',
           metadata: { kind: 'bot', name: bot.name, role: bot.role },
         })),
         ...groups.map(group => ({
           id: `${GROUP_PREFIX}${group.id}`,
           object: 'model',
           created: now,
-          owned_by: 'ds-bot',
+          owned_by: 'anbot',
           metadata: { kind: 'group', name: group.name },
         })),
       ]
@@ -72,7 +72,7 @@ export function createOpenAiHandler({ auth, service, runs, sseClients }) {
       const body = await readJsonBody(req)
       const target = parseModelTarget(body.model)
       if (target === null) {
-        throw httpError(400, 'api/invalid-model', 'model must be "dsbot/bot/<id>" or "dsbot/group/<id>"')
+        throw httpError(400, 'api/invalid-model', 'model must be "anbot/bot/<id>" or "anbot/group/<id>"')
       }
       const text = extractLastUserText(body.messages)
       if (text === '') {
@@ -102,8 +102,8 @@ export function createOpenAiHandler({ auth, service, runs, sseClients }) {
           'content-type': 'text/event-stream; charset=utf-8',
           'cache-control': 'no-store',
           connection: 'keep-alive',
-          'x-dsbot-run-id': run.runId,
-          'x-dsbot-status': run.status,
+          'x-anbot-run-id': run.runId,
+          'x-anbot-status': run.status,
         })
         const sendChunk = (delta, finishReason = null) => {
           if (principal.isCurrent?.() === false) { client.close(); return }
@@ -197,8 +197,8 @@ export function createOpenAiHandler({ auth, service, runs, sseClients }) {
           total_tokens: run.usage.inputTokens + run.usage.outputTokens,
         },
       }, {
-        'x-dsbot-run-id': run.runId,
-        'x-dsbot-status': run.status,
+        'x-anbot-run-id': run.runId,
+        'x-anbot-status': run.status,
       })
       return true
     }

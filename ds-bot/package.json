@@ -30,6 +30,7 @@
     "./browser-provider": "./src/host/plugins/sdk.js",
     "./web-search": "./web-search.js",
     "./workflow-engine": "./workflow-engine.js",
+    "./env": "./src/shared/env.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -123,6 +124,8 @@
     "esbuild": true
   },
   "bin": {
+    "anbot": "./bin/ds-bot-cli.mjs",
+    "anbot-mcp": "./bin/ds-bot-mcp.mjs",
     "ds-bot": "./bin/ds-bot-cli.mjs",
     "ds-bot-mcp": "./bin/ds-bot-mcp.mjs"
   },

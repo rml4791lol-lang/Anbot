@@ -185,7 +185,7 @@ if (engine?.name !== 'ds-bot/workflow-engine' || engineNeed.some(name => engine.
 await step('bootstrap: Chief takes a model by itself and holds no greeting', () => api('state'), (value, calls) => {
   const current = state()
   const bots = Object.values(current.bots)
-  // The model card offers DS Bot models only; a CLI found on this machine is no pick there.
+  // The model card offers Anbot models only; a CLI found on this machine is no pick there.
   models = modelsFor(value.models)
   return expect(bots.length === 1 && bots[0].name === 'Chief' && current.mainBotIds[0] === bots[0].id, 'expected one Main Bot named Chief')
     ?? expect(typeof bots[0].model === 'string' && bots[0].model.includes('/'), `Chief has no model: ${bots[0].model}`)
@@ -435,7 +435,7 @@ await step('the big view survives the switch to an earlier part', async () => {
 }, found => expect(found?.view?.children?.length === 4 && found.view.children.every(node => node.type === 'text' && node.text === 'x'.repeat(1900)), 'the earlier part lost the view blueprint'))
 
 // Work still under way (the mock steward reads 阶段未完 in the newest message from the
-// user or a Bot): the part is condensed in place with DS Bot's checkpoint, not switched,
+// user or a Bot): the part is condensed in place with Anbot's checkpoint, not switched,
 // and the condensed messages stay searchable. Then work that reaches a stopping point
 // switches again. Writer runs these as a professional Bot: the user cannot write into
 // its chat (ADR-018), so a one-time scheduled reminder wakes it for each turn; a work
@@ -520,8 +520,8 @@ await step('update Writer', () => api('update-bot', { id: botNamed('Writer').id,
 
 // dsh keeps each Session under a folder named after its cwd. A change of working folder
 // moves the Bot's own chat on to a fresh part made there; the fresh part then stays put.
-// The native realpath is the one DS Bot saves; on Windows the JS one keeps 8.3 short names.
-const project = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-smoke-folder-')))
+// The native realpath is the one Anbot saves; on Windows the JS one keeps 8.3 short names.
+const project = realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-smoke-folder-')))
 const folderOf = sessionId => readdirSync(join(HOME, 'sessions')).find(dir => existsSync(join(HOME, 'sessions', dir, sessionId)))
 const coderParts = () => (botNamed('Coder').segments ?? []).length
 const partsBeforeFolder = coderParts()

@@ -16,7 +16,7 @@ const copied = path => existsSync(path) && readdirSync(path).length > 0
 await installHooks()
 
 test('a move waits on a card while another DSH uses the data, and goes on once it is closed', async () => {
-  const to = join(mkdtempSync(join(tmpdir(), 'ds-bot-move-')), 'data')
+  const to = join(mkdtempSync(join(tmpdir(), 'anbot-move-')), 'data')
   const lock = home => join(home, 'bot', 'state.lock')
   const { home } = await moveFromStart(to, {
     before: ({ home: dataDir }) => {

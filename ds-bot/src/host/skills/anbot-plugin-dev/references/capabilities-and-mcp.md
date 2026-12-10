@@ -26,7 +26,7 @@ Mounted via `@deepseek-ai/dsh-mcp-client` with `failOnStartupError: true` and `E
 
 ### 2. Skill Capabilities (`kind: 'skill'`)
 
-- Mounted synthetically as `ds-bot-capability-skill-<name>` (`source: 'runtime'`) into `agent.ctx` on `agent/created`.
+- Mounted synthetically as `anbot-capability-skill-<name>` (`source: 'runtime'`) into `agent.ctx` on `agent/created`.
 - For substantial workflows, author the skill using progressive disclosure: keep instructions concise and modular, placing deep scripts/references under `<workspace>/plugins/<name>` or a skill directory's `references/` subfolder.
 
 ### 3. Capability Packs (`kind: 'pack'`)

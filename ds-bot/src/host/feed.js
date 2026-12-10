@@ -72,7 +72,7 @@ export function install(rt) {
   // isolated so a slow or throwing listener never hurts SSE clients.
   const taps = new Set()
   rt.feedTap = (listener) => { taps.add(listener); return () => taps.delete(listener) }
-  // Remote subscribers (such as `dsBot/feed`) open at `hello` and then track every live event.
+  // Remote subscribers (such as `anbot/feed`) open at `hello` and then track every live event.
   rt.subscribeFeed = (listener) => {
     const untap = rt.feedTap(listener)
     try { replay(listener) } catch { /* isolate subscriber errors */ }
@@ -173,7 +173,7 @@ export function install(rt) {
       if (request.signal.aborted) leave(controller)
       return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' } })
     },
-  }), 'ds-bot: live feed route')
+  }), 'anbot: live feed route')
 
   ctx.effect(() => {
     return () => {
@@ -183,5 +183,5 @@ export function install(rt) {
       taps.clear()
       writing.clear()
     }
-  }, 'ds-bot: live feed')
+  }, 'anbot: live feed')
 }

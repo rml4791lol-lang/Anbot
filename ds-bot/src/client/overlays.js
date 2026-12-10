@@ -89,7 +89,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
   return h(Fragment, null,
     // The tab reads the surface mode; without that source (a bare overlay host) there is none.
     useSurface ? h(TeamOverviewTab, { useUi, useSurface, actions }) : null,
-    h(OverlayBoundary, { key: 'ds-bot:notifications', name: 'notifications', notify: false },
+    h(OverlayBoundary, { key: 'anbot:notifications', name: 'notifications', notify: false },
       h(NotificationWatcher, { useSessions, useSessionStatus, useRoster, useWork, actions })),
     opening ? h(OverlayBoundary, { name: 'opening', reset: opening.id, notify: false },
       createPortal(h(OpeningCover, { model: opening, column: layout.column }), document.body)) : null,

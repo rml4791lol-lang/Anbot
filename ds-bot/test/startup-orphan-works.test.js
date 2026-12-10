@@ -44,7 +44,7 @@ const seedTeam = (over = {}) => ({
 
 function startHost(t, { home: existingHome, team, inflight, agentSetup, logs = new Map() } = {}) {
   const ownsHome = existingHome === undefined
-  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-orphan-works-'))
+  const home = existingHome ?? mkdtempSync(join(tmpdir(), 'anbot-orphan-works-'))
   if (team !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   if (inflight !== undefined) writeFileSync(join(home, 'inflight.json'), JSON.stringify(inflight))
 
@@ -125,7 +125,7 @@ function startHost(t, { home: existingHome, team, inflight, agentSetup, logs = n
 }
 
 test('empty inflight: orphan leaf work settles visibly, wakes parent without killing parent, frees result files and upstreamOf', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-orphan-leaf-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-orphan-leaf-'))
   const resultsDir = join(home, 'handoff-results')
   mkdirSync(resultsDir, { recursive: true })
   const pinnedFile = join(resultsDir, 'w-sub-old.txt')
@@ -196,7 +196,7 @@ test('empty inflight: orphan leaf work settles visibly, wakes parent without kil
 })
 
 test('empty inflight: orphan leaf work with existing pair-ledger reply recovers cleanly instead of abandoning', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-orphan-ledger-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-orphan-ledger-'))
 
   // Host 1: write real pair-ledger delivered replies for both a nested and a top-level work.
   {
@@ -466,7 +466,7 @@ test('post-pushThreadPart switching guard protects works when state.switching or
 })
 
 test('multi-child ledger recovery delivers EVERY child reply for the same parent, skips live-turn duplicates, and clears parent.open', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-orphan-multi-child-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-orphan-multi-child-'))
 
   // Host 1 records genuine pair-ledger replies for 3 sibling children of the same parent.
   {
@@ -534,7 +534,7 @@ test('multi-child ledger recovery delivers EVERY child reply for the same parent
 })
 
 test('top-level orphan work with pair-ledger reply wakes waiting_work background task session', async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-orphan-bg-ledger-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-orphan-bg-ledger-'))
 
   // Host 1 records a real pair-ledger reply from Reviewer to Chief for w-bg-answered.
   {

@@ -71,7 +71,7 @@ export async function openSearchIndex({ file, warn }) {
   try {
     ({ DatabaseSync } = await import('node:sqlite'))
   } catch (error) {
-    warn('ds-bot: no library index, search reads every record: %s', error?.message ?? error)
+    warn('anbot: no library index, search reads every record: %s', error?.message ?? error)
     return null
   }
   for (const fresh of [false, true]) {
@@ -85,7 +85,7 @@ export async function openSearchIndex({ file, warn }) {
     } catch (error) {
       db?.close()
       if (fresh || !damaged(error)) {
-        warn('ds-bot: no library index, search reads every record: %s', error?.message ?? error)
+        warn('anbot: no library index, search reads every record: %s', error?.message ?? error)
         return null
       }
     }

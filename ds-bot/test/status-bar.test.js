@@ -132,7 +132,7 @@ const fold = () => bar()?.dataset.fold
 const nowText = () => bar()?.querySelector('.bt-status-now')?.dataset.text
 const seat = () => document.querySelector('.bt-status-seat')
 
-// A locale service on one language, enough for `installLocale`: it registers DS Bot's
+// A locale service on one language, enough for `installLocale`: it registers Anbot's
 // dictionaries and hands `t()` the active one.
 function localeOf(active) {
   const dicts = new Map()

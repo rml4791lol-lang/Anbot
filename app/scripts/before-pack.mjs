@@ -40,7 +40,7 @@ export function officeRuntimeRequest(context) {
   return {
     target,
     output: join(appDir, 'build', 'runtime'),
-    cache: process.env.DS_BOT_RUNTIME_CACHE ?? join(appDir, 'build', 'runtime-cache'),
+    cache: process.env.ANBOT_RUNTIME_CACHE ?? join(appDir, 'build', 'runtime-cache'),
     version: context.packager?.appInfo?.version
       ?? JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version,
   }
@@ -64,10 +64,10 @@ function npmInvocation() {
  * @param {{ appDir?: string, run?: typeof execFileSync, extract?: typeof extractTar }} [options]
  * @returns {Promise<string>} the refreshed package directory
  */
-export async function syncDsBotPackage({ appDir = process.cwd(), run = execFileSync, extract = extractTar } = {}) {
+export async function syncAnbotPackage({ appDir = process.cwd(), run = execFileSync, extract = extractTar } = {}) {
   const source = join(appDir, '..', 'ds-bot')
   const destination = join(appDir, 'node_modules', 'ds-bot')
-  const staging = mkdtempSync(join(tmpdir(), 'ds-bot-package-'))
+  const staging = mkdtempSync(join(tmpdir(), 'anbot-package-'))
   const npm = npmInvocation()
   try {
     const packed = JSON.parse(run(npm.command, [...npm.lead, 'pack', '--json', '--pack-destination', staging], {
@@ -76,7 +76,7 @@ export async function syncDsBotPackage({ appDir = process.cwd(), run = execFileS
       stdio: ['ignore', 'pipe', 'inherit'],
     }))
     const filename = Array.isArray(packed) ? packed[0]?.filename : packed?.filename
-    if (typeof filename !== 'string' || filename === '') throw new Error('ds-bot package: npm pack returned no filename.')
+    if (typeof filename !== 'string' || filename === '') throw new Error('anbot package: npm pack returned no filename.')
     rmSync(destination, { recursive: true, force: true })
     mkdirSync(destination, { recursive: true })
     await extract({ file: join(staging, filename), cwd: destination, strip: 1 })
@@ -107,7 +107,7 @@ export function stageAccountConfig({ appDir = process.cwd() } = {}) {
   return staged
 }
 
-export async function beforePack(context, prepare = preparePrimaryRuntime, sync = syncDsBotPackage, stage = stageAccountConfig, seed = buildPluginSeed) {
+export async function beforePack(context, prepare = preparePrimaryRuntime, sync = syncAnbotPackage, stage = stageAccountConfig, seed = buildPluginSeed) {
   const targets = []
   for (const archToNames of context.packager?.packagerOptions?.targets?.values() ?? [])
     for (const arch of archToNames.keys()) targets.push(Arch[arch])

@@ -13,7 +13,7 @@ try {
   await mcp.listen()
   await client.connect(new StreamableHTTPClientTransport(new URL(mcp.url), { requestInit: { headers: { Authorization: `Bearer ${mcp.token}` } } }))
   const read = async () => {
-    const resource = await client.readResource({ uri: 'dsbot://tool-inventory' })
+    const resource = await client.readResource({ uri: 'anbot://tool-inventory' })
     return JSON.parse(resource.contents[0].text)
   }
   const first = await read()

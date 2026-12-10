@@ -289,7 +289,7 @@ test('the desktop README links only the Anbot release', () => {
 test('both READMEs link the latest release and do not hard-code release version numbers', () => {
   for (const file of ['../../README.md', '../../README.zh.md']) {
     const text = read(file)
-    assert.match(text, /\(https:\/\/github\.com\/(?:rml4791lol-lang\/Anbot|Fei-Craft\/DS-Bot|Fei2411\/DS-Bot)\/releases\/latest\)/u, file)
+    assert.match(text, /\(https:\/\/github\.com\/(?:rml4791lol-lang\/Anbot|Fei-Craft\/Anbot|Fei2411\/Anbot)\/releases\/latest\)/u, file)
     assert.doesNotMatch(text, /ds-bot-\d+\.\d+\.\d+\.tgz|DS-Bot#v\d/u, file)
   }
 })

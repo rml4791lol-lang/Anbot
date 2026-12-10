@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Optional Foreground Service (type remoteMessaging) that keeps the E2E encrypted
  * relay connection alive when the app is backgrounded or swiped from recents.
  */
-class DsBotBackgroundService : Service() {
+class AnbotBackgroundService : Service() {
   companion object {
     const val ACTION_START = "io.github.fei2411.dsbot.action.BG_START"
     const val ACTION_STOP = "io.github.fei2411.dsbot.action.BG_STOP"
@@ -27,7 +27,7 @@ class DsBotBackgroundService : Service() {
     val running = AtomicBoolean(false)
 
     fun start(context: Context, title: String? = null, subtitle: String? = null, headless: Boolean = false): Boolean {
-      val intent = Intent(context, DsBotBackgroundService::class.java).apply {
+      val intent = Intent(context, AnbotBackgroundService::class.java).apply {
         action = ACTION_START
         if (title != null) putExtra(EXTRA_TITLE, title)
         if (subtitle != null) putExtra(EXTRA_SUBTITLE, subtitle)
@@ -44,11 +44,11 @@ class DsBotBackgroundService : Service() {
     /** Updates the persistent notification directly without calling startService() in background. */
     fun update(context: Context, subtitle: String) {
       if (!running.get()) return
-      val prefs = DsBotNotifyHelper.prefs(context)
-      val title = prefs.getString(DsBotNotifyHelper.KEY_BG_TITLE, null) ?: "Anbot"
-      val notification = DsBotNotifyHelper.buildBackgroundNotification(context, title, subtitle)
+      val prefs = AnbotNotifyHelper.prefs(context)
+      val title = prefs.getString(AnbotNotifyHelper.KEY_BG_TITLE, null) ?: "Anbot"
+      val notification = AnbotNotifyHelper.buildBackgroundNotification(context, title, subtitle)
       try {
-        NotificationManagerCompat.from(context).notify(DsBotNotifyHelper.BG_NOTIFICATION_ID, notification)
+        NotificationManagerCompat.from(context).notify(AnbotNotifyHelper.BG_NOTIFICATION_ID, notification)
       } catch (_: SecurityException) {
         // Ignore if user revoked POST_NOTIFICATIONS while running.
       }
@@ -56,9 +56,9 @@ class DsBotBackgroundService : Service() {
 
     fun stop(context: Context) {
       running.set(false)
-      DsBotHeadlessRunner.stopKeepalive(context)
+      AnbotHeadlessRunner.stopKeepalive(context)
       try {
-        context.stopService(Intent(context, DsBotBackgroundService::class.java))
+        context.stopService(Intent(context, AnbotBackgroundService::class.java))
       } catch (_: Exception) {
         // Ignore if not running.
       }
@@ -68,14 +68,14 @@ class DsBotBackgroundService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   private fun enterForeground(title: String, subtitle: String): Boolean {
-    val notification = DsBotNotifyHelper.buildBackgroundNotification(this, title, subtitle)
+    val notification = AnbotNotifyHelper.buildBackgroundNotification(this, title, subtitle)
     val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
       ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING
     } else {
       0
     }
     return try {
-      ServiceCompat.startForeground(this, DsBotNotifyHelper.BG_NOTIFICATION_ID, notification, serviceType)
+      ServiceCompat.startForeground(this, AnbotNotifyHelper.BG_NOTIFICATION_ID, notification, serviceType)
       true
     } catch (_: Exception) {
       false
@@ -83,16 +83,16 @@ class DsBotBackgroundService : Service() {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    val prefs = DsBotNotifyHelper.prefs(this)
+    val prefs = AnbotNotifyHelper.prefs(this)
     val zh = Locale.getDefault().language.startsWith("zh")
     val title = intent?.getStringExtra(EXTRA_TITLE)
-      ?: prefs.getString(DsBotNotifyHelper.KEY_BG_TITLE, null)
+      ?: prefs.getString(AnbotNotifyHelper.KEY_BG_TITLE, null)
       ?: "Anbot"
     val subtitle = intent?.getStringExtra(EXTRA_SUBTITLE)
-      ?: prefs.getString(DsBotNotifyHelper.KEY_BG_SUBTITLE, null)
+      ?: prefs.getString(AnbotNotifyHelper.KEY_BG_SUBTITLE, null)
       ?: if (zh) "后台实时通知已开启" else "Background notifications active"
 
-    val mode = prefs.getString(DsBotNotifyHelper.KEY_BG_MODE, "off")
+    val mode = prefs.getString(AnbotNotifyHelper.KEY_BG_MODE, "off")
     if (intent?.action == ACTION_STOP || mode != "instant") {
       // Android 12+ requires startForeground() before stopSelf() when launched via startForegroundService().
       if (!running.get()) {
@@ -103,7 +103,7 @@ class DsBotBackgroundService : Service() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
       }
       running.set(false)
-      DsBotHeadlessRunner.stopKeepalive(this)
+      AnbotHeadlessRunner.stopKeepalive(this)
       stopSelf()
       return START_NOT_STICKY
     }
@@ -116,25 +116,25 @@ class DsBotBackgroundService : Service() {
     running.set(true)
 
     val requestedHeadless = intent == null || intent.getBooleanExtra(EXTRA_HEADLESS, false)
-    if (requestedHeadless && !DsBotNotifyHelper.uiMounted) {
-      DsBotHeadlessRunner.runTask(this, DsBotHeadlessRunner.taskArgs("keepalive"), 0L, isKeepalive = true)
+    if (requestedHeadless && !AnbotNotifyHelper.uiMounted) {
+      AnbotHeadlessRunner.runTask(this, AnbotHeadlessRunner.taskArgs("keepalive"), 0L, isKeepalive = true)
     }
     return START_STICKY
   }
 
   override fun onTaskRemoved(rootIntent: Intent?) {
     super.onTaskRemoved(rootIntent)
-    DsBotNotifyHelper.uiMounted = false
-    DsBotNotifyHelper.uiForeground = false
-    val mode = DsBotNotifyHelper.prefs(this).getString(DsBotNotifyHelper.KEY_BG_MODE, "off")
+    AnbotNotifyHelper.uiMounted = false
+    AnbotNotifyHelper.uiForeground = false
+    val mode = AnbotNotifyHelper.prefs(this).getString(AnbotNotifyHelper.KEY_BG_MODE, "off")
     if (mode == "instant" && running.get()) {
-      DsBotHeadlessRunner.runTask(this, DsBotHeadlessRunner.taskArgs("keepalive"), 0L, isKeepalive = true)
+      AnbotHeadlessRunner.runTask(this, AnbotHeadlessRunner.taskArgs("keepalive"), 0L, isKeepalive = true)
     }
   }
 
   override fun onDestroy() {
     running.set(false)
-    DsBotHeadlessRunner.stopKeepalive(this)
+    AnbotHeadlessRunner.stopKeepalive(this)
     super.onDestroy()
   }
 }

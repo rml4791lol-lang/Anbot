@@ -28,7 +28,7 @@ const VERSION_FAIL_TTL_MS = 30_000
 export function presetOf(rt, sessionId) {
   const bot = rt.botOf(rt.selfOf(sessionId))
   const room = rt.roomOf(rt.groupOwners.get(sessionId)?.roomId ?? rt.taskOwners?.get(sessionId)?.roomId)
-  // Approval review is DS Bot's own policy, not a sandbox preset: the Session
+  // Approval review is Anbot's own policy, not a sandbox preset: the Session
   // runs on workspace-write while the review policy does the asking.
   const permission = room?.permission ?? bot?.permission ?? rt.permissionCatalog?.()?.defaultPreset ?? 'workspace-write'
   return permission === 'review' ? 'workspace-write' : permission
@@ -289,7 +289,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     },
     probeCwd: () => mkdtempSync(join(tmpdir(), 'dsb-probe-')),
     toolsFor: (options) => {
-      // Only DS Bot's own team tools cross the bridge; the CLI keeps its own.
+      // Only Anbot's own team tools cross the bridge; the CLI keeps its own.
       const names = new Set([...rt.teamTools.map(def => def.name), 'approve_agent_action'])
       return (options.tools ?? []).filter(tool => names.has(tool.name))
     },
@@ -313,7 +313,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     const taken = new Set(llm().listProviders().map(provider => provider.id).filter(route => !registeredRoutes.has(route)))
     const routes = candidates.filter(route => {
       if (!taken.has(route)) return true
-      rt.warn?.('ds-bot: skipping local agent route "%s": another adapter is registered', route)
+      rt.warn?.('anbot: skipping local agent route "%s": another adapter is registered', route)
       return false
     })
     // The initial registration needs at least one provider; an empty replace
@@ -326,8 +326,8 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   }
   // Custom agents hold a route whether or not their command resolves yet; a
   // missing one fails at prompt time with a typed error.
-  try { applyRoutes() } catch (error) { rt.warn?.('ds-bot: initial local agent registration failed: %s', error) }
-  const initialScan = scan().catch(error => rt.warn?.('ds-bot: initial local agent scan failed: %s', error))
+  try { applyRoutes() } catch (error) { rt.warn?.('anbot: initial local agent registration failed: %s', error) }
+  const initialScan = scan().catch(error => rt.warn?.('anbot: initial local agent scan failed: %s', error))
   // Custom agents arrive with the state load; their routes register then too.
   void rt.load?.().then(() => { if (!disposed) applyRoutes() }).catch(() => {})
   // The callback returns the disposer: running adapter.dispose() inside the
@@ -340,7 +340,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
     }
     registration?.()
     await Promise.all([initialScan, adapter.dispose()])
-  }, 'ds-bot: local agents')
+  }, 'anbot: local agents')
   // A deleted Bot leaves nothing of itself in the adapter: its per-Session drivers
   // held its secrets resolved, and the Sessions are gone with it.
   rt.onBotDelete?.((botId) => {
@@ -351,7 +351,7 @@ export function install(rt, { probeSignIn: checkSignIn = probeSignIn, probeVersi
   // Helpers the rest of the host asks.
 
   const isLocalAgentRef = ref => isLocalAgentRoute(splitRef(ref)?.provider ?? '')
-  // What a ref runs on: the local agent's route, or 'model' for DS Bot's own models.
+  // What a ref runs on: the local agent's route, or 'model' for Anbot's own models.
   // Two refs with the same answer share a conversation; two with different ones never do.
   const engineOf = (ref) => {
     if (!ref) return undefined

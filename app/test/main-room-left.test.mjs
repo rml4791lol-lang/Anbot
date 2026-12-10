@@ -1,6 +1,6 @@
 // A later start whose drive still has more than a fifth of the free space it had when the data
 // went there shows no place line (start-window §5). That free space stays with the data's folder
-// when the team workspace changes, and the move from Settings (ds-bot:move-data) still asks,
+// when the team workspace changes, and the move from Settings (anbot:move-data) still asks,
 // copies and starts again on the new folder, which keeps its own. The Electron parts are test
 // doubles: no display, no DSH, no data of the user.
 import assert from 'node:assert/strict'
@@ -27,7 +27,7 @@ test('a later start with room to spare shows no place line; Settings still moves
   await waitFor(() => window() !== undefined, 'build the team window')
   hostState.release()
   await handOff()
-  const snapshots = start.webContents.sent.filter(([channel]) => channel === 'ds-bot:start-state').map(([, snapshot]) => snapshot)
+  const snapshots = start.webContents.sent.filter(([channel]) => channel === 'anbot:start-state').map(([, snapshot]) => snapshot)
   assert.ok(snapshots.length > 0)
   assert.ok(snapshots.every(snapshot => snapshot.place === undefined), 'no place line')
   assert.equal(saved().freeAtStart, 1)
@@ -36,16 +36,16 @@ test('a later start with room to spare shows no place line; Settings still moves
   const win = window()
   const event = { sender: win.webContents, senderFrame: win.webContents.mainFrame }
   const workspace = join(home, 'other-workspace')
-  state.ipc.get('ds-bot:team-workspace')(event, workspace)
+  state.ipc.get('anbot:team-workspace')(event, workspace)
   assert.deepEqual({ workspace: saved().workspace, freeAtStart: saved().freeAtStart }, { workspace, freeAtStart: 1 })
 
   // The move from Settings: its picker, and its question on a card in the team window.
-  const to = join(mkdtempSync(join(tmpdir(), 'ds-bot-move-')), 'data')
+  const to = join(mkdtempSync(join(tmpdir(), 'anbot-move-')), 'data')
   state.openAnswer = { canceled: false, filePaths: [to] }
-  const moved = state.ipc.get('ds-bot:move-data')(event, workspace)
+  const moved = state.ipc.get('anbot:move-data')(event, workspace)
   await waitFor(() => windowCards(win).length === 1, 'ask about the move on a card')
   // The picker is the app's own, on the team window's page.
-  const picker = win.webContents.sent.find(([channel]) => channel === 'ds-bot:app-picker')?.[1]
+  const picker = win.webContents.sent.find(([channel]) => channel === 'anbot:app-picker')?.[1]
   assert.equal(picker?.mode, 'folder')
   assert.match(picker.title, /folder/u)
   assert.equal(picker.labels.chooseFolder, 'Choose this folder')

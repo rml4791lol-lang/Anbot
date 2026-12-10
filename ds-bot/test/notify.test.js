@@ -37,7 +37,7 @@ test('the switches and the mute win over the event', () => {
 test('what goes out is the name and one line', () => {
   assert.deepEqual(noticeText({ title: 'Writer', kind: 'reply' }), { title: 'Writer', body: 'A new reply is waiting' })
   assert.deepEqual(noticeText({ title: 'Ops', kind: 'question' }), { title: 'Ops', body: 'Waiting for your answer' })
-  assert.equal(noticeText({ title: '   ', kind: 'reply' }).title, 'DS Bot')
+  assert.equal(noticeText({ title: '   ', kind: 'reply' }).title, 'Anbot')
   assert.equal(noticeText({ title: 'x'.repeat(200), kind: 'reply' }).title.length, 60)
 })
 
@@ -50,7 +50,7 @@ test('the switches default to on with nothing muted, and survive bad storage', (
   const muted = writeNotifyPrefs(off, { mute: { id: 's-9', on: true } })
   assert.deepEqual(muted, { enabled: false, muted: { 's-9': true } })
   assert.deepEqual(writeNotifyPrefs(muted, { mute: { id: 's-9', on: false } }), { enabled: false, muted: {} })
-  assert.equal(NOTIFY_KEY, 'ds-bot:notify')
+  assert.equal(NOTIFY_KEY, 'anbot:notify')
 })
 
 test('the badge counts conversations with something new', () => {

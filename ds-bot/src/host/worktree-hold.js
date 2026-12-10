@@ -233,7 +233,7 @@ export function createWorktreeHold(rt) {
       } catch (error) {
         if (previous === undefined) delete bot.checkpoints
         else bot.checkpoints = previous
-        await discard().catch(cleanup => rt.warn('ds-bot: could not remove a failed checkpoint ref: %s', cleanup.message))
+        await discard().catch(cleanup => rt.warn('anbot: could not remove a failed checkpoint ref: %s', cleanup.message))
         throw error
       }
     } finally { changing.delete(botId) }

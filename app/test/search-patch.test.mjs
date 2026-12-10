@@ -11,13 +11,13 @@ import { reconcileSearchSelector, SEARCH_PATCH_NAME, searchSelectorPatch } from 
 
 const DSH_WEB = '@deepseek-ai/dsh-web'
 
-// A stand-in profile: dsh-base supplies the web row, ds-bot adds the auto
+// A stand-in profile: dsh-base supplies the web row, anbot adds the auto
 // provider and points the selector at it, and `user` rows model the profile's
 // own cordis.patch.yml.
 function profile(user = [], { auto = true, baseConfig = { searchProvider: 'deepseek-official', fetchProvider: 'http' } } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-search-patch-'))
+  const dir = mkdtempSync(join(tmpdir(), 'anbot-search-patch-'))
   return {
-    name: 'ds-bot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [],
+    name: 'anbot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [],
     layers: [
       { packageName: '@deepseek-ai/dsh-base', packageDir: '', patchPaths: [], patches: [{ insert: [{ id: 'web', name: DSH_WEB, ...(baseConfig === null ? {} : { config: baseConfig }) }] }] },
       { packageName: 'ds-bot', packageDir: '', patchPaths: [], patches: [
@@ -51,10 +51,10 @@ describe('searchSelectorPatch', () => {
 
   test('reconciles against the real shipped @deepseek-ai/dsh-base and ds-bot patches', () => {
     const readPatch = pkg => load(readFileSync(fileURLToPath(new URL('cordis.patch.yml', import.meta.resolve(`${pkg}/package.json`))), 'utf8'), { schema: entryListSchema })
-    const dir = mkdtempSync(join(tmpdir(), 'ds-bot-search-real-'))
+    const dir = mkdtempSync(join(tmpdir(), 'anbot-search-real-'))
     made.push(dir)
     const p = {
-      name: 'ds-bot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [],
+      name: 'anbot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [],
       layers: [
         { packageName: '@deepseek-ai/dsh-base', packageDir: '', patchPaths: [], patches: readPatch('@deepseek-ai/dsh-base') },
         { packageName: 'ds-bot', packageDir: '', patchPaths: [], patches: readPatch('ds-bot') },
@@ -98,7 +98,7 @@ describe('searchSelectorPatch', () => {
 
 describe('reconcileSearchSelector', () => {
   let dir
-  before(() => { dir = mkdtempSync(join(tmpdir(), 'ds-bot-search-reconcile-')) })
+  before(() => { dir = mkdtempSync(join(tmpdir(), 'anbot-search-reconcile-')) })
   after(() => { rmSync(dir, { recursive: true, force: true }) })
 
   test('writes the overlay where DSH only reads it through patchFiles, and drops it when satisfied', () => {

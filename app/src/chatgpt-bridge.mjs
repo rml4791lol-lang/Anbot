@@ -21,10 +21,10 @@ export function createChatGPTBridge({ signIn, relay, openExternal }) {
   }
   return {
     handle(message, send) {
-      if (message?.type !== 'ds-bot:chatgpt' || typeof message.id !== 'string' || !METHODS.has(message.method)) return false
+      if (message?.type !== 'anbot:chatgpt' || typeof message.id !== 'string' || !METHODS.has(message.method)) return false
       const reply = response => { try { send(response) } catch {} }
-      void request(message.method, message.body).then(result => reply({ type: 'ds-bot:chatgpt-response', id: message.id, result }),
-        () => reply({ type: 'ds-bot:chatgpt-response', id: message.id, error: { ...signIn.status(), message: 'ChatGPT request could not complete. Check the connection status.' } }))
+      void request(message.method, message.body).then(result => reply({ type: 'anbot:chatgpt-response', id: message.id, result }),
+        () => reply({ type: 'anbot:chatgpt-response', id: message.id, error: { ...signIn.status(), message: 'ChatGPT request could not complete. Check the connection status.' } }))
       return true
     },
     close() { signingIn?.abort(); return relay.close() },

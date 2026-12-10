@@ -7,8 +7,8 @@
 # bundle, starts the new one with a debugging port, checks it against the saved Bot state
 # (scripts/verify-install.mjs), quits it, and starts it the normal way. Any failure puts the
 # previous app back. User data is never written; the backup is a copy.
-# Environment: ANBOT_TARGET (default /Applications/DS Bot.app), ANBOT_DATA (~/.ds-bot),
-# ANBOT_SHELL ("~/Library/Application Support/DS Bot"), ANBOT_ALLOW_IDENTITY=1 (2026-11-26
+# Environment: ANBOT_TARGET (default /Applications/Anbot.app), ANBOT_DATA (~/.anbot),
+# ANBOT_SHELL ("~/Library/Application Support/Anbot"), ANBOT_ALLOW_IDENTITY=1 (2026-11-26
 # identity change: replace an app of another bundle identifier, or install beside it, with
 # an app whose bundle identifier is Anbot's own).
 set -Eeuo pipefail
@@ -18,9 +18,9 @@ expected=${2:?usage: install-local.sh <candidate.app> <app.asar sha256> [label]}
 label=${3:-local}
 case "$label" in *[!A-Za-z0-9._-]*|'') echo 'label must match [A-Za-z0-9._-]+' >&2; exit 2 ;; esac
 here=$(cd "$(dirname "$0")/.." && pwd)
-target=${ANBOT_TARGET:-/Applications/DS Bot.app}
-profile=${ANBOT_DATA:-$HOME/.ds-bot}
-shell_data=${ANBOT_SHELL:-$HOME/Library/Application Support/DS Bot}
+target=${ANBOT_TARGET:-/Applications/Anbot.app}
+profile=${ANBOT_DATA:-$HOME/.anbot}
+shell_data=${ANBOT_SHELL:-$HOME/Library/Application Support/Anbot}
 plist() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist"; }
 
 # A fixed-string match on the command line: the path has spaces and dots.

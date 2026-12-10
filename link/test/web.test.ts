@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { startRelayServer } from '../server/server.ts'
 
 test('relay optionally serves the web app with confined paths and security headers', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'dsbot-web-'))
+  const directory = await mkdtemp(join(tmpdir(), 'anbot-web-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
   const webDir = join(directory, 'web')
   await mkdir(webDir)

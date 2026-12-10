@@ -72,7 +72,7 @@ export function install(rt) {
         workflowQuestion: { kind: 'question', runId: entry.id, runName: name, ...questionView(question), childId: question.childId },
       })
     } catch (error) {
-      rt.warn?.('ds-bot: a workflow question was not delivered: %s', error?.message ?? error)
+      rt.warn?.('anbot: a workflow question was not delivered: %s', error?.message ?? error)
     }
   }
   const holeCard = async (entry, hole) => {
@@ -91,7 +91,7 @@ export function install(rt) {
         workflowHole: { kind: 'hole', runId: entry.id, runName: name, name: hole.name, prompt: hole.prompt },
       })
     } catch (error) {
-      rt.warn?.('ds-bot: a workflow hole was not delivered: %s', error?.message ?? error)
+      rt.warn?.('anbot: a workflow hole was not delivered: %s', error?.message ?? error)
     }
   }
 

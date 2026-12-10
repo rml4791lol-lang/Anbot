@@ -51,7 +51,7 @@
 | resume | 续跑 | 从一个运行的日志里最后完成的边界起一个新的运行；已完成的子代理直接复用，不重做 | `resumedFrom` / `resumedStep` / `reusedSeqs`（`ds-bot/src/host/workflow-journal.js`）；`workflow_resume` 工具；界面「Resume / 续跑」（#68） |
 | escalate | 提问 | 运行中的子代理向跑这个工作流的 Bot 提问，等它回答；只停这一个子代理的这一次任务 | `escalate` 工具（`ds-bot/src/workflow-engine/index.js`）；`workflow_answer`（`ds-bot/src/host/workflow-escalate.js`）；设计说明 §4（#69） |
 | hole | 洞（补写） | 脚本里留的空，运行停在那里等 Bot 补写代码；只能停在被用户确认过的字面量调用处 | `hole()` 全局与 `literalHoles`（`ds-bot/src/workflow-engine/holes.js`）；`workflow_fill_hole`（`ds-bot/src/host/workflow-escalate.js`）；设计说明 §4（#69） |
-| workflow engine | 工作流引擎 | 实现 DSH `workflowEngine` 接口的一个插件；Anbot 的引擎是 `ds-bot` 包的第二入口，与基础引擎逐项对等后再加能力 | `ds-bot/workflow-engine.js`、`ds-bot/src/workflow-engine/`；设计说明 `2026-12-02-workflow-plugins.md` §1–§2；登记接口 `workflow-engine`（`ds-bot/src/host/workflow-engine-registry.js`） |
+| workflow engine | 工作流引擎 | 实现 DSH `workflowEngine` 接口的一个插件；Anbot 的引擎是 `anbot` 包的第二入口，与基础引擎逐项对等后再加能力 | `ds-bot/workflow-engine.js`、`ds-bot/src/workflow-engine/`；设计说明 `2026-12-02-workflow-plugins.md` §1–§2；登记接口 `workflow-engine`（`ds-bot/src/host/workflow-engine-registry.js`） |
 | capability switch | 能力开关 | 引擎行配置里的七个布尔键，全队一级、下次启动生效；能力随它的切片上线时默认开启；journal、resume、escalate、holes、budget 已有行为，world、report 只有位置 | `ENGINE_SWITCHES`（`ds-bot/src/workflow-engine/index.js`）；`ds-bot/workflow-engine.js` 的 `config`；设计说明 §1、§8 |
 | budget | 预算 | 一次运行或一张工单的用量上限 | 工作流 §9；`ds-bot/src/host/workflow-budget.js`；工单见 `docs/plans/2026-12-02-superagent-architecture.md` §2；工作流部分已有（#74），工单上的 `budget` 字段已有（#81），只记录，按上限强制停还没接 |
 | scheduled task | 定时任务 | DSH 的 `schedule` 服务按时间把一条提示送进会话的任务 | `ds-bot/src/host/schedules.js`；`docs/plans/2026-12-01-workflow-runs.md` 的定时绑定另见工作流 §6 |
@@ -83,4 +83,4 @@
 | star cluster | 星团 | 状态条折起那行里放最近十二颗星的小格子（40×30）；动效可换 | #161；`ds-bot/src/client/star-cluster.js`；设计说明 `docs/plans/2026-12-06-status-bar.md` |
 | Bot proposal | 建 Bot 草案 | 用户对 Anbot 说的一句话，经 Anbot 整理成六件事后的一份待确认草稿；同意才建，拒绝什么都不建 | #98；`state.proposals`（`ds-bot/src/host/proposals.js`）；`propose_bot` / `revise_bot_proposal`；`proposal-agree` / `proposal-drop`（`ds-bot/src/host/channel.js`）；设计说明 §12.3。也写作（also seen as） draft、草案 |
 | draft card | 草案卡 | 聊天里画出的那张卡：一眼是六件事的要点，点开是前两单和岗位说明的其余部分；每一件能改，主动作同意，次要动作算了 | #98；`ds-bot/src/client/proposal-card.js`；设计说明 §12.3；原型 `docs/design/desktop-prototype/src/propose.js` |
-| layered reply | 回复分层 | 回复先写一两句人话，有数据时在同一条消息里附一张 `dsh-ui` 卡：第一层是一眼读到的结论和关键数字，第二层点开看明细和原因；没有渲染器的地方把围栏读成文字 | #162；`ds-bot/src/shared/dsh-ui-text.js`、`ds-bot/src/client/layered-reply.js`、`ds-bot/src/host/skills/ds-bot-manual/references/replies.md`；`docs/dev/layered-replies.md` |
+| layered reply | 回复分层 | 回复先写一两句人话，有数据时在同一条消息里附一张 `dsh-ui` 卡：第一层是一眼读到的结论和关键数字，第二层点开看明细和原因；没有渲染器的地方把围栏读成文字 | #162；`ds-bot/src/shared/dsh-ui-text.js`、`ds-bot/src/client/layered-reply.js`、`ds-bot/src/host/skills/anbot-manual/references/replies.md`；`docs/dev/layered-replies.md` |

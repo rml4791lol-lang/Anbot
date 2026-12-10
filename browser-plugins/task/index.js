@@ -6,13 +6,13 @@ import { sessionComplete } from '../../ds-bot/src/host/browser/session-model.js'
 import { id, label, systemPrompt, toolDefs } from '../../ds-bot/src/host/browser/task.js'
 
 export { id, label, systemPrompt, toolDefs }
-export const name = 'ds-bot-browser-task'
+export const name = 'anbot-browser-task'
 
 export function apply(ctx, config = {}) {
   mountBrowserPlugin(ctx, {
     toolDefs,
     defineTool,
-    profileRoot: config.profileRoot ?? join(tmpdir(), 'ds-bot-browser-task'),
+    profileRoot: config.profileRoot ?? join(tmpdir(), 'anbot-browser-task'),
     headless: config.headless !== false,
     playwrightUrl: config.playwrightUrl,
     completeFor: exec => sessionComplete(ctx, exec),

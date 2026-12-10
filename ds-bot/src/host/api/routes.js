@@ -87,7 +87,7 @@ export function sendJson(res, status, data, extraHeaders = {}) {
 // fragment reaches the client.
 export function sendError(res, error, extraHeaders = {}, log = undefined) {
   const publicFailure = isPublicError(error)
-  if (!publicFailure) log?.('ds-bot: external API request failed: %s', error instanceof Error ? (error.stack ?? error.message) : error)
+  if (!publicFailure) log?.('anbot: external API request failed: %s', error instanceof Error ? (error.stack ?? error.message) : error)
   const status = Number.isInteger(error?.status) ? error.status
     : error?.code === 'bot/not-found' || error?.code === 'room/not-found' ? 404
     : error?.code === 'bot/read-only' ? 503

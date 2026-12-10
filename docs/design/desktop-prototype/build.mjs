@@ -1,7 +1,7 @@
 // Assemble the desktop UI prototype: the real client modules of the Anbot plugin, bundled with
 // React by esbuild, in one HTML file that opens from file://.
 //   node build.mjs                 build desktop-prototype.html
-//   ANBOT_PLUGIN=<ds-bot dir>      another checkout of the plugin
+//   ANBOT_PLUGIN=<anbot dir>      another checkout of the plugin
 //   ANBOT_DESK=<parts dir>         another publishing desk prototype's parts
 //   ANBOT_OUT=<file name>          write another HTML (each one generates into .build/<file name>/,
 //                                  so several builds can run at once)

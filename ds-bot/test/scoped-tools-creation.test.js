@@ -17,7 +17,7 @@ import { BUILTIN_PACKS } from '../src/host/builtin-packs.js'
 // assemble must add none of them.
 const HIDDEN = ['ask_user_question', 'subagent', 'list_subagent_models', 'send_message']
 
-// A Bot-owned Session gets its Agent before ds-bot records the owner, so the
+// A Bot-owned Session gets its Agent before anbot records the owner, so the
 // scoped show_view and the hidden-tool restrict used to wait for a later
 // resolveAgent that a held kickoff never ran. These tests drive each creation
 // path with another plugin's global show_view already in place and check the
@@ -43,7 +43,7 @@ const TEAM = {
 
 let rt
 const start = (team = TEAM, services = {}, globals = [], shared = {}) => {
-  const home = shared.home ?? mkdtempSync(join(tmpdir(), 'ds-bot-scoped-'))
+  const home = shared.home ?? mkdtempSync(join(tmpdir(), 'anbot-scoped-'))
   if (shared.home === undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   // `scoped` and `restricted` model each Session's own tool layer, and
   // `liveAgents` the DSH registry: shared across two runtimes they keep a
@@ -53,11 +53,11 @@ const start = (team = TEAM, services = {}, globals = [], shared = {}) => {
   const liveAgents = shared.liveAgents ?? new Map()
   services.agents ??= { list: () => [...liveAgents.values()], get: id => liveAgents.get(id) }
   const ctx = fakeContext({ services })
-  // Another plugin's global show_view, in place before ds-bot loads.
+  // Another plugin's global show_view, in place before anbot loads.
   ctx.tools.register({ name: 'show_view', description: 'global', execute: async () => 'global' })
   for (const tool of globals) ctx.tools.register(tool)
   // DSH refuses a second global registration of one name — the throw that killed
-  // ds-bot's boot in #703 — so the fake refuses the same way.
+  // anbot's boot in #703 — so the fake refuses the same way.
   const plainRegister = ctx.tools.register.bind(ctx.tools)
   ctx.tools.register = (tool) => {
     if (ctx.registeredTools.has(tool.name)) throw new Error(`tool "${tool.name}" is already registered`)
@@ -517,7 +517,7 @@ test('a Bot moved onto a local agent route gets the approval bridge, and loses i
   assert.equal(scopedNames(host, 'b').includes('delegate_work'), true)
 })
 
-test('a Session ds-bot does not own sees none of the team tools', async (t) => {
+test('a Session anbot does not own sees none of the team tools', async (t) => {
   const host = start()
   t.after(host.stop)
   await host.call('state', {})
@@ -540,7 +540,7 @@ test("a group's own Session is scoped to the relay and its Bot's inbox", async (
 
 test("a Bot Session receives bot_recall alongside another plugin's global recall", async (t) => {
   // #703: a same-named global tool from another plugin must not fail apply(),
-  // and inside a Bot Session ds-bot's bot_recall is served separately.
+  // and inside a Bot Session anbot's bot_recall is served separately.
   const host = start(TEAM, {}, [{ name: 'recall', description: 'foreign recall', execute: async () => 'foreign' }])
   t.after(host.stop)
   assert.equal(host.ctx.registeredTools.get('recall').description, 'foreign recall')
@@ -556,7 +556,7 @@ test('a Bot made without a model has the scoped tools before its first step', as
   const created = await host.call('create-bot', { name: 'Solo' })
   assert.equal(created.ok, true)
   const id = created.value.id
-  assert.ok(hasShowView(host, id), 'the Bot scope has ds-bot\'s show_view over the global one')
+  assert.ok(hasShowView(host, id), 'the Bot scope has anbot\'s show_view over the global one')
   assert.ok(denied(host, id), 'the blocking question tool is denied')
 })
 
@@ -575,7 +575,7 @@ test('a group Session made for a member has the scoped tools before its first st
 })
 
 test('a fresh part Session has the scoped tools before its first step', async (t) => {
-  const project = mkdtempSync(join(tmpdir(), 'ds-bot-scoped-proj-'))
+  const project = mkdtempSync(join(tmpdir(), 'anbot-scoped-proj-'))
   const host = start({ ...TEAM, rooms: {} }, {
     sandboxPolicy: { resolve: () => ({ mode: 'workspace-write' }) },
     approval: { request: async () => 'allowed-once' },
@@ -599,7 +599,7 @@ test('a fresh part Session has the scoped tools before its first step', async (t
   assert.ok(denied(host, 's1'), 'the blocking question tool is denied in the fresh part')
 })
 
-test('a Session ds-bot does not own keeps only the global show_view', async (t) => {
+test('a Session anbot does not own keeps only the global show_view', async (t) => {
   const host = start()
   t.after(host.stop)
   await host.call('state', {})

@@ -206,7 +206,7 @@ export function install(rt) {
     source: store.locked ? null : store.source,
     ...(store.locked && store.reason ? { reason: store.reason } : {}),
   })
-  const LOCKED = 'The secrets store is locked. Unlock it in Settings → Secrets, or start DS Bot with DS_BOT_SECRETS_PASSPHRASE_FILE set to a file that holds the passphrase.'
+  const LOCKED = 'The secrets store is locked. Unlock it in Settings → Secrets, or start Anbot with ANBOT_SECRETS_PASSPHRASE_FILE set to a file that holds the passphrase.'
 
   /** @type {Map<string, {name:string, value:string, purpose:string, scope:'all'|string[], requestedBy:string|null, createdAt:number, updatedAt:number, lastUsedAt?:number}>} */
   const secrets = new Map()
@@ -320,7 +320,7 @@ export function install(rt) {
         secrets.clear()
       } else {
         blocked = reason(error)
-        rt.warn('ds-bot: unreadable secrets file %s (%s)', path, blocked)
+        rt.warn('anbot: unreadable secrets file %s (%s)', path, blocked)
       }
       notify({ declare })
       return
@@ -347,7 +347,7 @@ export function install(rt) {
           store.reason = 'passphrase-source'
           secrets.clear()
           notify({ declare })
-          rt.warn('ds-bot: %s Secrets stay locked until it is fixed.', fromEnv.error)
+          rt.warn('anbot: %s Secrets stay locked until it is fixed.', fromEnv.error)
           return
         }
       }
@@ -356,7 +356,7 @@ export function install(rt) {
         store.reason = 'missing-passphrase'
         secrets.clear()
         notify({ declare })
-        rt.warn('ds-bot: secrets are encrypted and locked. Unlock them in Settings → Secrets, or set DS_BOT_SECRETS_PASSPHRASE_FILE.')
+        rt.warn('anbot: secrets are encrypted and locked. Unlock them in Settings → Secrets, or set ANBOT_SECRETS_PASSPHRASE_FILE.')
         return
       }
       let payload
@@ -368,7 +368,7 @@ export function install(rt) {
         store.passphrase = null
         secrets.clear()
         notify({ declare })
-        rt.warn('ds-bot: the secrets file could not be unlocked (%s). Unlock it in Settings → Secrets or fix the passphrase source.', error?.message ?? error)
+        rt.warn('anbot: the secrets file could not be unlocked (%s). Unlock it in Settings → Secrets or fix the passphrase source.', error?.message ?? error)
         return
       }
       store.locked = false
@@ -394,7 +394,7 @@ export function install(rt) {
         blocked = 'secrets/format'
         setPlaintext()
         secrets.clear()
-        rt.warn('ds-bot: unreadable secrets file %s (read-only mode)', path)
+        rt.warn('anbot: unreadable secrets file %s (read-only mode)', path)
         notify({ declare })
         return
       }
@@ -406,10 +406,10 @@ export function install(rt) {
         blocked = undefined
         setPlaintext()
         secrets.clear()
-        rt.warn('ds-bot: unreadable secrets file %s; backed up as %s', path, backup)
+        rt.warn('anbot: unreadable secrets file %s; backed up as %s', path, backup)
       } catch (error) {
         blocked = reason(error)
-        rt.warn('ds-bot: unreadable secrets file %s; backup failed: %s', path, error)
+        rt.warn('anbot: unreadable secrets file %s; backup failed: %s', path, error)
       }
       notify({ declare })
       return
@@ -426,7 +426,7 @@ export function install(rt) {
 
   // Resolves once secrets.json holds the current map; rejects when the write failed.
   const persist = () => {
-    if (blocked !== undefined) return Promise.reject(new Error(`The secrets file ${path} could not be read (${blocked}). DS Bot does not change it; fix or move the file and reload.`))
+    if (blocked !== undefined) return Promise.reject(new Error(`The secrets file ${path} could not be read (${blocked}). Anbot does not change it; fix or move the file and reload.`))
     const readOnly = rt.readOnly()
     if (readOnly !== undefined) return Promise.reject(new Error(readOnly))
     if (store.mode === 'encrypted' && (store.locked || store.passphrase === null)) return Promise.reject(new Error(LOCKED))
@@ -450,7 +450,7 @@ export function install(rt) {
         throw error
       }
     })
-    writing = job.catch(error => rt.warn('ds-bot: secrets write failed (%s)', reason(error)))
+    writing = job.catch(error => rt.warn('anbot: secrets write failed (%s)', reason(error)))
     return job
   }
 
@@ -497,7 +497,7 @@ export function install(rt) {
   async function tell(botId, text) {
     if (rt.botOf(botId) === undefined) return
     await rt.deliver({ toId: botId, role: 'secret', text })
-      .catch(error => rt.warn('ds-bot: secret note to %s failed: %s', botId, error))
+      .catch(error => rt.warn('anbot: secret note to %s failed: %s', botId, error))
   }
   const savedNote = (name, lead) => [
     `${lead} Use it as ${usage(name)}.`,
@@ -955,17 +955,17 @@ export function install(rt) {
       unregister = null
       declared = key
       if (list.length === 0) return
-      const variables = Object.fromEntries(list.map(secret => [envName(secret.name), { description: `DS Bot secret ${secret.name}${secret.purpose ? `: ${secret.purpose}` : ''}` }]))
+      const variables = Object.fromEntries(list.map(secret => [envName(secret.name), { description: `Anbot secret ${secret.name}${secret.purpose ? `: ${secret.purpose}` : ''}` }]))
       const declaredKeys = new Set(Object.keys(variables))
       try {
         unregister = sub.shellEnv.register({
-          name: 'ds-bot-secrets',
+          name: 'anbot-secrets',
           variables,
           resolve: execution => resolveEnv(execution, declaredKeys),
         })
       } catch (error) {
         declared = ''
-        rt.warn('ds-bot: secrets not offered to the shell: %s', error?.message ?? error)
+        rt.warn('anbot: secrets not offered to the shell: %s', error?.message ?? error)
       }
     }
     refreshEnv()
@@ -974,7 +974,7 @@ export function install(rt) {
       unregister = null
       declared = ''
       refreshEnv = () => {}
-    }, 'ds-bot: secrets shell env')
+    }, 'anbot: secrets shell env')
   }
   if (typeof ctx.inject === 'function') {
     ctx.inject(['shellEnv'], sub => attachShellEnv(sub))
@@ -989,7 +989,7 @@ export function install(rt) {
   ctx.effect(() => {
     void loadSecrets()
     return () => { if (usedTimer !== null) clearTimeout(usedTimer) }
-  }, 'ds-bot: load secrets')
+  }, 'anbot: load secrets')
 
   Object.assign(rt, {
     secretsView,

@@ -62,7 +62,7 @@ let rt
 function start(t, mutate) {
   const team = completeTeam()
   if (mutate !== undefined) mutate(team)
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-lead-cap-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-lead-cap-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   const ctx = fakeContext()
   Object.assign(ctx, {

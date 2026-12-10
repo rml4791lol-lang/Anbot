@@ -64,7 +64,7 @@ export function installTaskLog(rt) {
       mkdirSync(dir, { recursive: true })
       appendFileSync(join(dir, `tasks-${row.day}.jsonl`), JSON.stringify(row) + '\n')
     } catch (error) {
-      rt.warn?.('ds-bot: task ledger row not written for %s: %s', event.id, error)
+      rt.warn?.('anbot: task ledger row not written for %s: %s', event.id, error)
     }
   }
 }

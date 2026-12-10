@@ -27,7 +27,7 @@ hand-edited version, URL or count.
 
 The version comes from `app/package.json` and nowhere else. The build writes it into the
 landing page's `LATEST / vX` badge and release link, the about page and every guide and
-playbook page (`releases/tag/vX`), and the ds-bot plugin entry's version in the market
+playbook page (`releases/tag/vX`), and the anbot plugin entry's version in the market
 index. A release that changes `app/package.json` refreshes the site without a source edit.
 
 ## Build and preview

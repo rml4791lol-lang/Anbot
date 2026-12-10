@@ -652,7 +652,7 @@ test('status and config endpoints load saved prefs before answering', async () =
 })
 
 test('a private Bot spills a long OCR result under its own folder with the literal session id', async (t) => {
-  const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-ocr-private-'))
+  const workDir = mkdtempSync(join(tmpdir(), 'anbot-ocr-private-'))
   t.after(() => removeHome(workDir))
   const spills = []
   const fs = {
@@ -689,7 +689,7 @@ test('a private Bot spills a long OCR result under its own folder with the liter
 })
 
 test('a private Bot keeps distinct spills when two long readings share a basename', async (t) => {
-  const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-ocr-private-dup-'))
+  const workDir = mkdtempSync(join(tmpdir(), 'anbot-ocr-private-dup-'))
   t.after(() => removeHome(workDir))
   const fs = {
     resolve: async (path, { cwd }) => ({ targetKey: `${cwd}/${path}`, displayPath: `${cwd}/${path}` }),
@@ -730,7 +730,7 @@ test('a private Bot keeps distinct spills when two long readings share a basenam
 })
 
 test('a private Bot deleted while OCR is in flight still never uses the shared spill store', async (t) => {
-  const workDir = mkdtempSync(join(tmpdir(), 'ds-bot-ocr-private-toctou-'))
+  const workDir = mkdtempSync(join(tmpdir(), 'anbot-ocr-private-toctou-'))
   t.after(() => removeHome(workDir))
   const spills = []
   const fs = {

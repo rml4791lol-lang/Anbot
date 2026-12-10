@@ -3,7 +3,7 @@
   "productName": "Anbot",
   "version": "0.0.7",
   "private": true,
-  "description": "Anbot desktop app: the ds-bot team on its own pinned DeepSeek Harness.",
+  "description": "Anbot desktop app: the anbot team on its own pinned DeepSeek Harness.",
   "author": "rml4791lol-lang",
   "homepage": "https://github.com/rml4791lol-lang/Anbot",
   "desktopName": "anbot.desktop",

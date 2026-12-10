@@ -47,13 +47,13 @@ function rosterRuntime(root, team) {
   let resolves = 0
   const ctx = {
     workspaceRegistry: {
-      get: id => id === 'w1' ? { id, path: team, title: 'DS Bot' } : undefined,
-      list: () => [{ id: 'w1', path: team, title: 'DS Bot' }],
+      get: id => id === 'w1' ? { id, path: team, title: 'Anbot' } : undefined,
+      list: () => [{ id: 'w1', path: team, title: 'Anbot' }],
       resolveByPath: async path => {
         resolves += 1
-        return path === team ? { id: 'w1', path: team, title: 'DS Bot' } : undefined
+        return path === team ? { id: 'w1', path: team, title: 'Anbot' } : undefined
       },
-      create: async path => ({ id: 'created', path, title: 'DS Bot' }),
+      create: async path => ({ id: 'created', path, title: 'Anbot' }),
       archiveSession: async id => { archived.push(id) },
     },
     sessionController: {

@@ -5,7 +5,7 @@ import { t } from './i18n.js'
 // the window is in front; this decides whether the event is the user's to see.
 
 /** The stored switches: notifications on, and the conversations kept quiet. */
-export const NOTIFY_KEY = 'ds-bot:notify'
+export const NOTIFY_KEY = 'anbot:notify'
 
 /**
  * Whether a session status change deserves a notification.
@@ -42,7 +42,7 @@ export function notifyKind({ before, after, viewing, focused, enabled, muted, gr
 export function noticeText({ title, kind }) {
   const name = String(title ?? '').trim().slice(0, 60)
   const body = t(kind === 'question' ? 'Waiting for your answer' : 'A new reply is waiting')
-  return { title: name === '' ? 'DS Bot' : name, body }
+  return { title: name === '' ? 'Anbot' : name, body }
 }
 
 /**

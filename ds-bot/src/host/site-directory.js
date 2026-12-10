@@ -173,7 +173,7 @@ export function install(rt) {
       await writeFile(temp, JSON.stringify(data, null, 2), 'utf8')
       await rename(temp, path)
     })
-    writing = write.catch(error => rt.warn?.(`ds-bot: saving the site directory failed: ${error?.message ?? error}`))
+    writing = write.catch(error => rt.warn?.(`anbot: saving the site directory failed: ${error?.message ?? error}`))
     return write
   }
   const view = async () => normalizeSiteDirectory(await load())

@@ -57,7 +57,7 @@ export function createNotifications({ Notification, systemPreferences, platform 
     try {
       notification = new Notification({ title, body, silent: false })
     } catch (error) {
-      log.warn?.('ds-bot: notification failed: %s', error?.message ?? error)
+      log.warn?.('anbot: notification failed: %s', error?.message ?? error)
       return false
     }
     while (live.size >= maxLive && maxLive > 0) {
@@ -80,7 +80,7 @@ export function createNotifications({ Notification, systemPreferences, platform 
       if (settled) return
       settled = true
       done()
-      try { open?.() } catch (error) { log.warn?.('ds-bot: notification open failed: %s', error?.message ?? error) }
+      try { open?.() } catch (error) { log.warn?.('anbot: notification open failed: %s', error?.message ?? error) }
     })
     notification.show()
     return true

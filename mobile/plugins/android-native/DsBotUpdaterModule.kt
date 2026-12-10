@@ -29,10 +29,10 @@ import java.util.concurrent.atomic.AtomicReference
  * Downloads verified Android release APKs to cacheDir/updates/ with streaming SHA-256
  * verification, disk-space checks, HTTPS redirect enforcement, and FileProvider install handoff.
  */
-class DsBotUpdaterModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
+class AnbotUpdaterModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
   companion object {
-    const val NAME = "DsBotUpdater"
-    private const val PROGRESS_EVENT = "dsbotUpdateProgress"
+    const val NAME = "AnbotUpdater"
+    private const val PROGRESS_EVENT = "anbotUpdateProgress"
     private const val MAX_REDIRECTS = 5
     private const val BUFFER_BYTES = 64 * 1024
     private const val MIN_FREE_HEADROOM_BYTES = 64L * 1024 * 1024
@@ -360,7 +360,7 @@ class DsBotUpdaterModule(reactContext: ReactApplicationContext) : ReactContextBa
           promise.reject("CHECKSUM_MISMATCH", "Cached APK failed SHA-256 verification")
           return@execute
         }
-        val contentUri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.dsbot.apkprovider", apkFile)
+        val contentUri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.anbot.apkprovider", apkFile)
         val intent = Intent(Intent.ACTION_VIEW).apply {
           setDataAndType(contentUri, "application/vnd.android.package-archive")
           addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

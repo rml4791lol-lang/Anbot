@@ -1,5 +1,5 @@
 // The loopback MCP server: one per CLI session, Streamable HTTP on 127.0.0.1
-// with a random port and a per-session bearer token. It serves only the DS Bot
+// with a random port and a per-session bearer token. It serves only the Anbot
 // team tools; every call is handed to the adapter, which emits it as a DSH tool
 // call and answers here once the result arrives.
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
@@ -18,7 +18,7 @@ import {
 } from '@modelcontextprotocol/node'
 
 const KEEPALIVE_MS = 20_000
-const INVENTORY_URI = 'dsbot://tool-inventory'
+const INVENTORY_URI = 'anbot://tool-inventory'
 
 const hash = value => createHash('sha256').update(value).digest('hex')
 const canonicalJson = (value) => {
@@ -207,7 +207,7 @@ export class LoopbackMcp {
   }
 
   serverForRequest() {
-    const server = new McpServer({ name: 'ds-bot', version: '1' })
+    const server = new McpServer({ name: 'anbot', version: '1' })
     server.registerResource('tool-inventory', INVENTORY_URI, {
       title: 'DSH MCP tool inventory',
       description: 'Read-only hashes of the MCP tools visible through DSH in this turn.',

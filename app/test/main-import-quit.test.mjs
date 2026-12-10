@@ -12,12 +12,12 @@ import { hold, state as hostState } from './helpers/fake-host-process.mjs'
 import { startAct, startState, startWindows, waitFor } from './helpers/app-harness.mjs'
 import { installHooks } from './helpers/register.mjs'
 
-const home = mkdtempSync(join(tmpdir(), 'ds-bot-import-quit-'))
+const home = mkdtempSync(join(tmpdir(), 'anbot-import-quit-'))
 process.env.HOME = home
 process.env.USERPROFILE = home
 process.env.DSH_HOME = join(home, 'dsh')
-delete process.env.DS_BOT_HOME
-delete process.env.DS_BOT_WORKSPACE
+delete process.env.ANBOT_HOME
+delete process.env.ANBOT_WORKSPACE
 
 const write = (path, text) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text) }
 const dsh = process.env.DSH_HOME
@@ -42,7 +42,7 @@ test('quitting during the copy stops it, then quits, and leaves no team behind',
   hostState.release()
   await waitFor(() => startWindows().every(win => win.destroyed), 'close the start window')
 
-  const data = join(home, '.ds-bot')
+  const data = join(home, '.anbot')
   assert.equal(existsSync(join(data, 'bot', 'imported.json')), false, 'no copied team')
   // The check's folder goes once its Host, held until now, has stopped.
   const left = () => (existsSync(data) ? readdirSync(data).filter(name => name.startsWith('.import-')) : [])

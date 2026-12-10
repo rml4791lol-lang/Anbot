@@ -122,7 +122,7 @@ function readSaved(file) {
  * default ones without a question (the start page says where the data goes and offers
  * 「换个位置…」; windows-onboarding §3). A team in the user's own DSH comes back as `offer`: the
  * places are saved once the import card has its answer, so that quitting before that asks again.
- * A run on throwaway folders (DS_BOT_HOME, for development and tests) asks nothing and copies
+ * A run on throwaway folders (ANBOT_HOME, for development and tests) asks nothing and copies
  * nothing. `freeAtStart` is the free space of the data's drive that saveLocations() kept, none
  * when it kept none yet.
  * @returns {{ dataDir: string, workspace?: string, freeAtStart?: number, offer?: NonNullable<ReturnType<typeof findTeam>> }}

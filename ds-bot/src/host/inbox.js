@@ -67,7 +67,7 @@ export function install(rt) {
     try {
       return readFileSync(pathOf(botId), 'utf8')
     } catch (error) {
-      if (error?.code !== 'ENOENT') rt.warn?.('ds-bot: inbox of %s could not be read: %s', botId, error?.message ?? error)
+      if (error?.code !== 'ENOENT') rt.warn?.('anbot: inbox of %s could not be read: %s', botId, error?.message ?? error)
       return ''
     }
   }
@@ -117,7 +117,7 @@ export function install(rt) {
       })
       void rt.ledger.written(book).catch(() => {})
     } catch (failure) {
-      rt.warn?.('ds-bot: the lost note of %s could not be noted: %s', botId, failure?.message ?? failure)
+      rt.warn?.('anbot: the lost note of %s could not be noted: %s', botId, failure?.message ?? failure)
     }
   }
 
@@ -236,5 +236,5 @@ export function install(rt) {
   const inbox = { append, list, markRead, unreadCount, gaps, flush }
   rt.inbox = inbox
   // What is still on its way to disk lands before the plugin goes.
-  rt.ctx?.effect?.(() => () => flush(), 'ds-bot: inbox')
+  rt.ctx?.effect?.(() => () => flush(), 'anbot: inbox')
 }

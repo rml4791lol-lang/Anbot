@@ -22,11 +22,11 @@ function makePayload() {
 function profile() {
   const dir = join(home, 'profiles', 'ds-bot')
   mkdirSync(dir, { recursive: true })
-  return { name: 'ds-bot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [], layers: [], patches: [] }
+  return { name: 'anbot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [], layers: [], patches: [] }
 }
 
 before(() => {
-  home = mkdtempSync(join(tmpdir(), 'ds-bot-office-patch-'))
+  home = mkdtempSync(join(tmpdir(), 'anbot-office-patch-'))
   runtimeDir = join(home, 'runtime')
 })
 after(() => { rmSync(home, { recursive: true, force: true }) })

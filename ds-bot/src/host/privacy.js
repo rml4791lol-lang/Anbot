@@ -1,6 +1,6 @@
 // Private Bots. A private Bot reads the team like any Bot, but no other Bot reads it, and
 // what it sends out waits for the user. DSH does not fence reads, so this closes the
-// tools DS Bot owns and checks the paths that the file tools and the shell are given;
+// tools Anbot owns and checks the paths that the file tools and the shell are given;
 // a shell can still reach any file the account can (see docs/plans).
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { manualDirectory } from './manual-skills.js'
@@ -39,7 +39,7 @@ export function install(rt) {
     rt.chatOf(bot.id), ...(bot.segments ?? []).map(segment => segment.sessionId),
     ...openSessions(bot), ...retiredTaskSessionIds(bot), ...rt.groupSessionsOf(bot.id),
   ])])]
-  const dataRoots = () => [rt.dshHome, rt.home, process.env.DS_BOT_USER_DSH_HOME?.trim()].filter(Boolean)
+  const dataRoots = () => [rt.dshHome, rt.home, process.env.ANBOT_USER_DSH_HOME?.trim()].filter(Boolean)
 
   // A path as it is and as the file system resolves it, folded for comparing. realBeyond
   // also resolves a link above a file that does not exist yet. A per-call memo deduplicates
@@ -89,7 +89,7 @@ export function install(rt) {
   ctx.effect?.(() => () => {
     offAdopted?.()
     clearDataRootsMemo()
-  }, 'ds-bot: privacy cache')
+  }, 'anbot: privacy cache')
 
   // Where a private Bot keeps what must stay closed: its folder and its memory. Its
   // Sessions and its id are in file names under DSH's and the team's data.
@@ -435,7 +435,7 @@ export function install(rt) {
     const args = exec.arguments ?? {}
     const name = exec.name
     const folder = () => rt.sessionFolder(exec.agent?.session ?? exec.agent)
-    const closedApi = () => new Error('Bots cannot read or modify DS Bot API token or audit files.')
+    const closedApi = () => new Error('Bots cannot read or modify Anbot API token or audit files.')
     if (name in FILE_TOOLS) {
       const path = args[FILE_TOOLS[name]]
       if (typeof path !== 'string' || path === '') return

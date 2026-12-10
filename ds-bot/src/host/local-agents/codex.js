@@ -5,7 +5,7 @@ import { JsonRpcPeer, wireProcess, EventQueue } from './jsonrpc.js'
 import { PROBE_FORCE_KILL_AFTER_MS, START_RETRY_DELAY_MS, START_TIMEOUT_MS, engineEnv, findEngineExecutable, findEngineExecutableAfterRefresh, isRetryableStart, isStartTimeout, missingExecutableMessage, spawnAgent, startFailureMessage, terminateChild } from './discover.js'
 
 // The name the loopback MCP server is registered under in each thread's config.
-const MCP_SERVER = 'dsbot'
+const MCP_SERVER = 'anbot'
 const TERMINAL_STATES = new Set(['completed', 'failed', 'interrupted'])
 
 export class CodexEngine {
@@ -90,7 +90,7 @@ export class CodexEngine {
     peer.requestHandler = (method, params) => this.onRequest(method, params)
     try {
       const timeout = retried ? this.startTimeoutMs * 2 : this.startTimeoutMs
-      await peer.request('initialize', { clientInfo: { name: 'ds-bot', title: null, version: '1' } }, { timeout })
+      await peer.request('initialize', { clientInfo: { name: 'anbot', title: null, version: '1' } }, { timeout })
       if (this.child !== child) {
         throw Object.assign(new Error(`${this.engine.name} closed while starting`), { code: 'LOCAL_AGENT_EXIT' })
       }
@@ -241,9 +241,9 @@ export class CodexEngine {
       })
     }
     // Codex asks before every MCP tool call under `on-request`. A refusal reads as
-    // "user rejected MCP tool call", so DS Bot's own loopback server is approved
+    // "user rejected MCP tool call", so Anbot's own loopback server is approved
     // here: toolsFor() already narrowed what the Bot may call. Other servers and
-    // real form elicitations keep the refusal; they are not DS Bot's to approve.
+    // real form elicitations keep the refusal; they are not Anbot's to approve.
     if (method === 'mcpServer/elicitation/request' && params?.serverName === MCP_SERVER && params?._meta?.codex_approval_kind === 'mcp_tool_call') {
       const thread = [...this.threads.values()].find(entry => entry.threadId === params?.threadId)
       if (thread?.activeTurn?.cancelled) return Promise.resolve({ action: 'decline', content: null, _meta: null })

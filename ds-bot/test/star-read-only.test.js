@@ -44,7 +44,7 @@ function start(home) {
 }
 
 test('a read-only window still serves session-events', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-star-ro-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-star-ro-'))
   const { call, rt, ctx } = start(home)
   t.after(async () => { await ctx.dispose(); removeHome(home) })
   rt.readOnly = () => 'another dsh holds the team'

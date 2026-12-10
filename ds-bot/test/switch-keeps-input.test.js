@@ -38,7 +38,7 @@ const INACTIVE = 'cannot get required service "sessions" in inactive context'
 // error; an Error value fails with it, so an ordinary error is testable too.
 async function start({ fail = {}, services = {}, home: reuse, state: seed = TEAM } = {}) {
   const root = reuse === undefined
-    ? realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-switch-')))
+    ? realpathSync.native(mkdtempSync(join(tmpdir(), 'anbot-switch-')))
     : join(reuse, '..', '..')
   const home = reuse ?? join(root, 'dsh', 'bot')
   const team = join(home, 'workspace')
@@ -193,7 +193,7 @@ const until = async (check, ms = 3000) => {
 
 const text = message => message.content.map(block => block.text ?? '').join('\n')
 const inboxTexts = agent => [...agent.inbox.nextStep, ...agent.inbox.nextTurn].map(text)
-const PAUSE = 'DS Bot paused your turn for a context check. Go on with it now from where you stopped.'
+const PAUSE = 'Anbot paused your turn for a context check. Go on with it now from where you stopped.'
 const said = (id, body, exchangeId) => ({ id, role: 'user', content: [{ type: 'text', text: body }], source: { kind: 'user', ...(exchangeId ? { exchangeId } : {}) } })
 // A folder outside the team workspace asks for approval once; then the move is allowed.
 const services = {

@@ -1,7 +1,7 @@
 // A delivery is noted until a turn takes it up. A send that fails keeps its note, and
 // the same exchange sent again adds another one; once the exchange is taken up every
 // note of it is done, or the stale one sends it once more at the next start. An
-// exchange a Session took up while DS Bot was not running is not in the inbox any more
+// exchange a Session took up while Anbot was not running is not in the inbox any more
 // and no event here saw it: the Session's durable log is what says so.
 import assert from 'node:assert/strict'
 import { removeHome } from './tmp-home.mjs'
@@ -32,7 +32,7 @@ const seed = () => ({
 
 const started = new Map()
 
-// One DS Bot host on `home`; a second start on the same home is a restart. `logs` is
+// One Anbot host on `home`; a second start on the same home is a restart. `logs` is
 // the durable log DSH keeps of a Session's turns, as a restart may read it.
 async function start(home, logs = new Map()) {
   const ctx = fakeContext()
@@ -82,7 +82,7 @@ async function start(home, logs = new Map()) {
 }
 
 const freshHome = (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'ds-bot-redelivery-'))
+  const home = mkdtempSync(join(tmpdir(), 'anbot-redelivery-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(seed()))
   t.after(async () => {
     await Promise.all((started.get(home) ?? []).map(host => host.stop()))
@@ -392,17 +392,17 @@ test('a turn DSH disposed does not swallow a note that was never sent', async (t
   await second.stop()
 })
 
-test('an exchange a Session took up while DS Bot was down is not sent again', async (t) => {
+test('an exchange a Session took up while Anbot was down is not sent again', async (t) => {
   const home = freshHome(t)
   const logs = new Map()
   const first = await start(home, logs)
   await first.rt.deliver({ fromId: 'a', toId: 'b', role: 'reply', replyTo: 'r0', exchangeId: 'e0', text: 'Do it once.' })
   await settle(() => (notes(home).queued?.b ?? []).length === 1)
   const delivered = first.agentOf('b').calls[0]
-  // DS Bot stops before a turn took the message up.
+  // Anbot stops before a turn took the message up.
   await first.stop()
 
-  // While DS Bot was down a turn of that Session took the message up and answered it.
+  // While Anbot was down a turn of that Session took the message up and answered it.
   logs.set('b', [
     { type: 'turn/start', seq: 1, data: { turn: 1 } },
     { type: 'user/message', seq: 2, data: { content: delivered.content, source: delivered.source } },
