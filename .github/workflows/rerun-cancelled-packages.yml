@@ -1,40 +1,49 @@
-name: Re-run a package job that never got a runner
+name: Re-run a job that never got a runner
 
-# GitHub's hosted macOS runners run short of machines. A package job can then be cancelled
-# before it ever starts, and the annotation it leaves is the only trace of the cause:
+# GitHub's hosted macOS runners run short of machines. A job that needs one can be cancelled
+# before it starts, and the annotation it leaves is the only trace of the cause:
 #
 #   The job was not acquired by Runner of type hosted even after multiple attempts
 #
 # That cancels the job, not the code: the run ends red without a fault in it, and the only way
-# forward was to re-run by hand (#228, #227). This workflow does that re-run, and only that:
+# forward was to re-run by hand (#228, #227). This workflow does that re-run, and only that.
 #
-# - Only a cancelled package job is evidence. A job that failed keeps its red run.
-# - Only GitHub's "not acquired by Runner" annotation is evidence of a shortage of machines. A
-#   run a person cancelled carries no such annotation, and a run a newer push replaced carries
-#   "Canceling since a higher priority waiting request ... exists"; both stay cancelled.
-# - The run's own run_attempt (1 on the first attempt, +1 per re-run) bounds the retries, so a
-#   run that keeps losing its runner stops after MAX_ATTEMPTS attempts.
+# Which runs it looks at: the workflows below, and only the jobs in each one that wait for a
+# scarce runner. In "Test" those are the desktop packages and the iOS simulator build; in "Clean
+# checkout setup" it is the macos-latest job, the one that waited 43m44s and was then given up on
+# 2026-12-10. A job outside those lists is never evidence, so an ordinary test job that fails or
+# is cancelled by a person stays where it is.
 #
-# The workflow only fires for Test runs on a pull request in this repository; a fork's pull
-# request never reaches it. Re-running the whole run, rather than the one job, is what recomputes
-# the "Test result" check that branch rules require.
+# What decides it, in the order the checks run:
 #
-# The file must be on the default branch: GitHub only runs a workflow_run workflow from there.
+# - A cancelled job is the only starting point. A job that failed keeps its red run.
+# - A newer push that replaced this run is checked first: it writes "Canceling since a higher
+#   priority waiting request ... exists" on every cancelled job, and a newer run already covers
+#   the commit, so this run is not re-run.
+# - Every cancelled job has to be one of the runner-bound jobs. A person cancelling a run stops
+#   all of them at once, which shows up here as cancellations elsewhere in the workflow.
+# - GitHub's "not acquired by Runner" annotation is the only evidence of a shortage of machines.
+#   A person's cancellation carries no such annotation.
+# - The run's own run_attempt (1 on the first attempt, +1 per re-run) bounds the retries, so a run
+#   that keeps losing its runner stops after MAX_ATTEMPTS attempts.
+#
+# Only pull requests in this repository qualify: a fork's pull request never reaches here. The file
+# must be on the default branch, because GitHub only runs a workflow_run workflow from there.
 #
 # What this cannot see: the REST API has no field naming who cancelled a run. The rules above
 # therefore rest on annotations GitHub itself writes, never on guessing from timestamps.
 
 on:
   workflow_run:
-    workflows: [Test]
+    workflows: [Test, Clean checkout setup]
     types: [completed]
-  # A manual run inspects one Test run and prints the decision; it re-runs nothing unless
-  # dry_run is cleared. That is how the rules are checked against a real run, including one that
-  # was cancelled before this workflow existed.
+  # A manual run inspects one run and prints the decision; it re-runs nothing unless dry_run is
+  # cleared. That is how the rules are checked against a real run, including one that was
+  # cancelled before this workflow existed.
   workflow_dispatch:
     inputs:
       run_id:
-        description: The Test run id to inspect
+        description: The run id to inspect
         required: true
         type: string
       dry_run:
@@ -53,7 +62,7 @@ concurrency:
 
 jobs:
   rerun:
-    name: Re-run a run whose package job never got a runner
+    name: Re-run a run whose job never got a runner
     # A green run needs nothing and a run outside a pull request is not what this covers, so a
     # job only starts for the runs that can qualify.
     if: >-
@@ -81,7 +90,12 @@ jobs:
           run_id = os.environ["RUN_ID"]
           max_attempts = int(os.environ["MAX_ATTEMPTS"])
 
-          PACKAGE_NAME = "Desktop app package"
+          # The jobs of each watched workflow that wait for a scarce runner. A workflow that is not
+          # listed here is refused rather than guessed at.
+          RUNNER_BOUND = {
+              "Test": ("Desktop app package", "Mobile app iOS build"),
+              "Clean checkout setup": ("macos-latest",),
+          }
           AGGREGATE_NAME = "Test result"
           # GitHub's own words when it gives up finding a machine, and when a newer push replaces
           # this run. Neither comes from the workflow.
@@ -108,6 +122,9 @@ jobs:
               head = (run.get("head_repository") or {}).get("full_name")
               if head != repo:
                   return False, "the pull request is not from this repository (%s)" % head
+              bound = RUNNER_BOUND.get(run.get("name"))
+              if not bound:
+                  return False, "%s is not a workflow whose jobs wait for a runner" % run.get("name")
               attempt = run.get("run_attempt") or 1
               if attempt >= max_attempts:
                   return False, "attempt %d is the last of %d allowed" % (attempt, max_attempts)
@@ -116,22 +133,34 @@ jobs:
               for page in gh("repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, run_id), paginate=True):
                   jobs += page["jobs"]
 
+              cancelled = [j for j in jobs if j["conclusion"] == "cancelled"]
+              if not cancelled:
+                  return False, "no job of this run was cancelled"
+
               def annotations(job):
                   path = "repos/%s/check-runs/%s/annotations" % (repo, job["id"])
                   return [a.get("message") or "" for a in gh(path)]
 
-              cancelled = [j for j in jobs if j["conclusion"] == "cancelled"]
-              starved = []
-              for job in cancelled:
-                  if not job["name"].startswith(PACKAGE_NAME):
-                      continue
-                  messages = annotations(job)
-                  if any(NO_RUNNER in m for m in messages):
-                      starved.append(job["name"])
-                  elif any(SUPERSEDED in m for m in messages):
-                      return False, "a newer run replaced this one"
+              messages = {j["name"]: annotations(j) for j in cancelled}
+
+              # A newer push replaced this run: the annotation says so, and the newer run already
+              # covers the commit. Checked before the give-up annotation, because a run can carry
+              # both and a re-run of the replaced one would only repeat it.
+              if any(SUPERSEDED in m for found in messages.values() for m in found):
+                  return False, "a newer run replaced this one"
+
+              def runner_bound(name):
+                  return any(name.startswith(prefix) for prefix in bound)
+
+              # A person, one push, cancels every job still going. A shortage of machines only
+              # cancels the job that could not get one.
+              elsewhere = sorted(name for name in messages if not runner_bound(name))
+              if elsewhere:
+                  return False, "jobs outside the runner-bound ones were cancelled too: %s" % ", ".join(elsewhere)
+
+              starved = sorted(name for name, found in messages.items() if any(NO_RUNNER in m for m in found))
               if not starved:
-                  return False, "no cancelled package job was given up for lack of a runner"
+                  return False, "no cancelled job was given up for lack of a runner"
 
               # Anything that failed on its own keeps the run red: a re-run would only hide it.
               broken = sorted(
@@ -141,19 +170,15 @@ jobs:
               if broken:
                   return False, "the run has real failures: %s" % ", ".join(broken)
 
-              # A person, or a newer push, cancels every job still going. A shortage of machines
-              # only cancels the job that could not get one.
-              elsewhere = sorted(j["name"] for j in cancelled if not j["name"].startswith(PACKAGE_NAME))
-              if elsewhere:
-                  return False, "jobs outside packaging were cancelled too: %s" % ", ".join(elsewhere)
-
-              # Two runs for one commit mean a newer attempt already covers it.
-              newest = gh(
-                  "repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=1"
-                  % (repo, run["workflow_id"], run["head_sha"])
+              # A newer run of the same workflow on the same branch already covers this one. Asking
+              # by branch and not by commit is what makes this work for a pull request: its runs all
+              # carry the branch head as head_sha, so a commit lookup only ever finds itself.
+              newer = gh(
+                  "repos/%s/actions/workflows/%s/runs?branch=%s&event=pull_request&per_page=100"
+                  % (repo, run["workflow_id"], run["head_branch"])
               )["workflow_runs"]
-              if newest and newest[0]["id"] != run["id"]:
-                  return False, "a newer run exists for the same commit"
+              if any(other["id"] > run["id"] for other in newer):
+                  return False, "a newer run of this workflow exists for the branch"
 
               pulls = run.get("pull_requests") or []
               if pulls:
