@@ -85,8 +85,8 @@ You need:
 - For the test bench only: pnpm `11` and a checkout of DeepSeek Harness at the DSH version that the plugin is tested with.
 
 ```sh
-git clone https://github.com/rml4791lol-lang/Anbot.git ds-bot-repo
-cd ds-bot-repo
+git clone https://github.com/rml4791lol-lang/Anbot.git anbot-repo
+cd anbot-repo
 
 # anbot's build tools (esbuild), the phone link's packages (../link), and the DSH packages
 # that the unit tests and the linter load (ds-bot/dev/harness), all from the lockfiles.

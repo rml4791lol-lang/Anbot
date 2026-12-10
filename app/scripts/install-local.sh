@@ -7,7 +7,7 @@
 # bundle, starts the new one with a debugging port, checks it against the saved Bot state
 # (scripts/verify-install.mjs), quits it, and starts it the normal way. Any failure puts the
 # previous app back. User data is never written; the backup is a copy.
-# Environment: ANBOT_TARGET (default /Applications/Anbot.app), ANBOT_DATA (~/.ds-bot),
+# Environment: ANBOT_TARGET (default /Applications/Anbot.app), ANBOT_DATA (~/.anbot),
 # ANBOT_SHELL ("~/Library/Application Support/Anbot"), ANBOT_ALLOW_IDENTITY=1 (2026-11-26
 # identity change: replace an app of another bundle identifier, or install beside it, with
 # an app whose bundle identifier is Anbot's own).

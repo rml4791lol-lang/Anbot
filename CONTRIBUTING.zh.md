@@ -85,8 +85,8 @@
 - 仅测试台需要：pnpm `11`，以及插件测试所用 DSH 版本的 DeepSeek Harness 源码。
 
 ```sh
-git clone https://github.com/rml4791lol-lang/Anbot.git ds-bot-repo
-cd ds-bot-repo
+git clone https://github.com/rml4791lol-lang/Anbot.git anbot-repo
+cd anbot-repo
 
 # 一次装好三处依赖（都按 lockfile）：anbot 的构建工具（esbuild）、手机链路的包（../link），
 # 以及单元测试和 lint 加载的 DSH 包（ds-bot/dev/harness）。
