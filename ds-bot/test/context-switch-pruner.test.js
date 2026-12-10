@@ -29,6 +29,20 @@ async function waitFor(predicate, timeoutMs = 5_000) {
   return predicate()
 }
 
+// The idle context check condenses a part past its line, and it is dropped when the edge
+// lands before the turn's own bookkeeping is cleared: the next idle edge is its retry, and
+// a turn count alone does not guarantee that retry. Hand the runtime the same edge a later
+// turn would, until the condense has written what the test measures.
+async function condenseOnIdle(root, agent, done, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (done()) return true
+    root.emit('agent/status', { agent, status: 'idle' })
+    await new Promise(resolve => setTimeout(resolve, 15))
+  }
+  return done()
+}
+
 async function bootRealDshBot(t, {
   contextWindow = 50_000,
   defaultMaxTokens = 4_000,
@@ -421,7 +435,7 @@ test('P0-1: takeOverStep sets entry.switched=true on past/job takeovers so phant
 test('P1-1: checkpoint preserves route config on attempt 1 and steps down effort on max-tokens retry', async (t) => {
   let ckptAttempts = 0
   const big = 'Specification context block. '.repeat(1_500)
-  const { calls, runTurn } = await bootRealDshBot(t, {
+  const { root, agent, calls, runTurn } = await bootRealDshBot(t, {
     contextWindow: 50_000,
     defaultMaxTokens: 4_000,
     checkRatio: 0.4,
@@ -439,9 +453,12 @@ test('P1-1: checkpoint preserves route config on attempt 1 and steps down effort
 
   await runTurn('First request')
   await runTurn('Second request')
-  assert.equal(await waitFor(() => calls.filter(c => c.kind === 'checkpoint').length === 2), true)
+  const checkpoints = () => calls.filter(c => c.kind === 'checkpoint')
+  assert.equal(await condenseOnIdle(root, agent, () => checkpoints().length >= 2), true,
+    `the condense must write a checkpoint and its max-tokens retry; got ${calls.map(c => c.kind).join(', ') || 'no model call'}`)
 
-  const ckpts = calls.filter(c => c.kind === 'checkpoint')
+  const ckpts = checkpoints()
+  assert.equal(ckpts.length, 2, 'one condense writes one checkpoint and one max-tokens retry')
   assert.equal(ckpts[0].reasoningEffort, 'high', 'attempt 1 must keep route reasoningEffort for KV cache hit')
   assert.equal(ckpts[0].maxTokens, 4_000, 'attempt 1 must keep full route maxTokens')
   assert.ok(Array.isArray(ckpts[0].tools) && ckpts[0].tools.length > 0, 'attempt 1 must keep tools for KV cache hit')

@@ -217,6 +217,17 @@ async function until(check) {
   assert.ok(check(), 'the condition did not hold within 4 s')
 }
 
+// The review writes its file in the background after the model answers. The tests that wait
+// here act while that write is still going — one deletes the very folder being written — so
+// the poll stays as tight as the write it watches: a timer would let the write finish first.
+// The deadline is what a wait without one lacked: a write that never comes was a spin that
+// outlived the test instead of a failure naming the file.
+async function waitForFile(file, timeoutMs = 10_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline && !existsSync(file)) await new Promise(resolve => setImmediate(resolve))
+  assert.ok(existsSync(file), `the memory review did not write ${file} within ${timeoutMs / 1000} s`)
+}
+
 test('bot_remember saves one entry with its source, and bot_forget removes it, both in the journal', async (t) => {
   const { tool, read, journal, stop } = start()
   t.after(() => stop())
@@ -2797,7 +2808,7 @@ test('a group deleted while its review writes keeps no more of it, and its folde
   await call('state', {})
   ctx.emit('agent/status', { agent: { id: 'g3' }, status: 'idle' })
   const folder = join(home, 'memory', 'groups', 'r1')
-  while (!existsSync(join(folder, 'MEMORY.md'))) await new Promise(resolve => setImmediate(resolve))
+  await waitForFile(join(folder, 'MEMORY.md'))
   assert.equal((await call('delete-room', { id: 'r1' })).ok, true)
   await reviewed(call)
   assert.equal(existsSync(folder), false)
@@ -2855,7 +2866,7 @@ test('a Bot deleted while its review writes keeps no more of it, and its folder 
   await call('state', {})
   ctx.emit('agent/status', { agent: { id: 'b2' }, status: 'idle' })
   const folder = join(home, 'memory', 'bots', 'b2')
-  while (!existsSync(join(folder, 'MEMORY.md'))) await new Promise(resolve => setImmediate(resolve))
+  await waitForFile(join(folder, 'MEMORY.md'))
   assert.equal((await call('delete-bot', { id: 'b2' })).ok, true)
   await reviewed(call)
   assert.equal(existsSync(folder), false)
