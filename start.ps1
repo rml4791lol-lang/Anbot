@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath($PSScriptRoot)
-$plugin = Join-Path $repo 'anbot'
+$plugin = Join-Path $repo 'ds-bot'
 $appDir = Join-Path $repo 'app'
 if (-not $DataRoot) { $DataRoot = '.ds-bot-local' }
 if (-not [IO.Path]::IsPathRooted($DataRoot)) { $DataRoot = Join-Path $repo $DataRoot }

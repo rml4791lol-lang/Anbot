@@ -111,19 +111,19 @@ test('maintenanceProvider.get never reads a locator the caller supplied', async 
 })
 
 test('skillResourcePath rewrites app.asar to app.asar.unpacked with forward slashes', () => {
-  const packed = ['root', 'resources', 'app.asar', 'node_modules', 'anbot', 'src', 'host', 'skills', 'anbot-maintenance'].join(sep)
+  const packed = ['root', 'resources', 'app.asar', 'node_modules', 'ds-bot', 'src', 'host', 'skills', 'anbot-maintenance'].join(sep)
   assert.equal(
     skillResourcePath(packed),
-    'root/resources/app.asar.unpacked/node_modules/anbot/src/host/skills/anbot-maintenance',
+    'root/resources/app.asar.unpacked/node_modules/ds-bot/src/host/skills/anbot-maintenance',
   )
-  const unpacked = ['root', 'anbot', 'src', 'host', 'skills', 'anbot-plugin-dev'].join(sep)
-  assert.equal(skillResourcePath(unpacked), 'root/anbot/src/host/skills/anbot-plugin-dev')
+  const unpacked = ['root', 'ds-bot', 'src', 'host', 'skills', 'anbot-plugin-dev'].join(sep)
+  assert.equal(skillResourcePath(unpacked), 'root/ds-bot/src/host/skills/anbot-plugin-dev')
 })
 
 test('maintenanceProvider rewrites app.asar to app.asar.unpacked for locator and get().path', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dsb-maint-asar-'))
   t.after(() => removeHome(root))
-  const suffix = join('node_modules', 'anbot', 'src', 'host', 'skills')
+  const suffix = join('node_modules', 'ds-bot', 'src', 'host', 'skills')
   const packedSkills = join(root, 'resources', 'app.asar', suffix)
   const unpackedSkills = join(root, 'resources', 'app.asar.unpacked', suffix)
   mkdirSync(dirname(unpackedSkills), { recursive: true })
