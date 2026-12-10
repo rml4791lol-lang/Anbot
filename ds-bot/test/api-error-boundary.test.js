@@ -69,14 +69,14 @@ test('a refusal the caller caused keeps its stable code and readable message', a
 
 test('an internal fault is logged whole and answered without its text', async t => {
   const h = harness(t)
-  const leak = 'ENOENT: open /Users/someone/.dsh/bot/secrets.json'
+  const leak = 'ENOENT: open /srv/team/bot/private-state.json'
   h.rt.createBot = async () => { throw new TypeError(leak) }
   const res = await h.request('/v1/bots', { name: 'Ada' })
   assert.equal(res.status, 500)
   assert.equal(res.data.error.code, 'api/internal-error')
   assert.equal(res.data.error.message, 'Internal server error')
   assert.deepEqual(res.data.error.details, {})
-  assert.equal(JSON.stringify(res.data).includes('secrets.json'), false, 'the internal text must not reach the client')
+  assert.equal(JSON.stringify(res.data).includes('private-state.json'), false, 'the internal text must not reach the client')
   assert.equal(JSON.stringify(res.data).includes('ENOENT'), false)
 })
 
