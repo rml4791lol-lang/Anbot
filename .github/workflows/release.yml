@@ -344,6 +344,12 @@ jobs:
           key: ${{ steps.downloads.outputs.cache-primary-key }}
       - name: Check the packaged app
         run: node scripts/check-packed.mjs
+      # How much of the update size cap this build spent, in the log beside the packages it built.
+      # It only reports: the check that fails a release is "Check the macOS packages against the
+      # previous release's update size cap" in the downloads job (scripts/check-update-size.mjs),
+      # which compares the zips with the cap the published versions apply.
+      - name: Report the package size
+        run: node scripts/report-package-size.mjs dist-pack
       - name: Upload zip artifact
         uses: actions/upload-artifact@v4
         with:
