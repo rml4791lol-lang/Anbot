@@ -55,8 +55,11 @@ test('the Bot team ships as a plain seed beside the asar, not inside it', () => 
   const config = parse(readFileSync(new URL('../electron-builder.yml', import.meta.url), 'utf8'))
   assert.ok(config.files.includes('!node_modules/ds-bot{,/**/*}'), 'the team is left out of the asar')
   assert.equal(config.asarUnpack.some(entry => entry.startsWith('node_modules/ds-bot')), false, 'and is not unpacked from it')
-  const seed = config.extraResources.find(set => set.to === 'ds-bot-seed')
-  assert.equal(seed?.from, 'build/plugin-seed', 'the seed is the built tree')
+  // The source is node_modules itself: electron-builder drops a node_modules at the root of what
+  // it copies (app-builder-lib/out/util/filter.js), and nothing else of the seed is needed at run
+  // time.
+  const seed = config.extraResources.find(set => set.to === 'ds-bot-seed/node_modules')
+  assert.equal(seed?.from, 'build/plugin-seed/node_modules', 'the seed is the built tree')
 })
 
 test('sharp native modules and versioned libvips libraries are unpacked together', () => {
