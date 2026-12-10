@@ -1,0 +1,176 @@
+name: Re-run a package job that never got a runner
+
+# GitHub's hosted macOS runners run short of machines. A package job can then be cancelled
+# before it ever starts, and the annotation it leaves is the only trace of the cause:
+#
+#   The job was not acquired by Runner of type hosted even after multiple attempts
+#
+# That cancels the job, not the code: the run ends red without a fault in it, and the only way
+# forward was to re-run by hand (#228, #227). This workflow does that re-run, and only that:
+#
+# - Only a cancelled package job is evidence. A job that failed keeps its red run.
+# - Only GitHub's "not acquired by Runner" annotation is evidence of a shortage of machines. A
+#   run a person cancelled carries no such annotation, and a run a newer push replaced carries
+#   "Canceling since a higher priority waiting request ... exists"; both stay cancelled.
+# - The run's own run_attempt (1 on the first attempt, +1 per re-run) bounds the retries, so a
+#   run that keeps losing its runner stops after MAX_ATTEMPTS attempts.
+#
+# The workflow only fires for Test runs on a pull request in this repository; a fork's pull
+# request never reaches it. Re-running the whole run, rather than the one job, is what recomputes
+# the "Test result" check that branch rules require.
+#
+# The file must be on the default branch: GitHub only runs a workflow_run workflow from there.
+#
+# What this cannot see: the REST API has no field naming who cancelled a run. The rules above
+# therefore rest on annotations GitHub itself writes, never on guessing from timestamps.
+
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+  # A manual run inspects one Test run and prints the decision; it re-runs nothing unless
+  # dry_run is cleared. That is how the rules are checked against a real run, including one that
+  # was cancelled before this workflow existed.
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The Test run id to inspect
+        required: true
+        type: string
+      dry_run:
+        description: Only print the decision
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: rerun-cancelled-packages-${{ github.event.workflow_run.id || github.event.inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  rerun:
+    name: Re-run a run whose package job never got a runner
+    # A green run needs nothing and a run outside a pull request is not what this covers, so a
+    # job only starts for the runs that can qualify.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPOSITORY: ${{ github.repository }}
+      RUN_ID: ${{ github.event.inputs.run_id || github.event.workflow_run.id }}
+      DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+      # The first attempt is 1, so 3 allows two automatic re-runs and refuses a third.
+      MAX_ATTEMPTS: '3'
+    steps:
+      - name: Decide
+        id: decide
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          repo = os.environ["REPOSITORY"]
+          run_id = os.environ["RUN_ID"]
+          max_attempts = int(os.environ["MAX_ATTEMPTS"])
+
+          PACKAGE_NAME = "Desktop app package"
+          AGGREGATE_NAME = "Test result"
+          # GitHub's own words when it gives up finding a machine, and when a newer push replaces
+          # this run. Neither comes from the workflow.
+          NO_RUNNER = "not acquired by Runner"
+          SUPERSEDED = "Canceling since a higher priority waiting request"
+
+
+          def gh(path, paginate=False):
+              cmd = ["gh", "api"]
+              if paginate:
+                  cmd += ["--paginate", "--slurp"]
+              cmd.append(path)
+              done = subprocess.run(cmd, check=True, capture_output=True, text=True)
+              return json.loads(done.stdout)
+
+
+          def decide():
+              run = gh("repos/%s/actions/runs/%s" % (repo, run_id))
+
+              if run.get("status") != "completed":
+                  return False, "run %s has not finished" % run_id
+              if run.get("event") != "pull_request":
+                  return False, "run %s is not from a pull request" % run_id
+              head = (run.get("head_repository") or {}).get("full_name")
+              if head != repo:
+                  return False, "the pull request is not from this repository (%s)" % head
+              attempt = run.get("run_attempt") or 1
+              if attempt >= max_attempts:
+                  return False, "attempt %d is the last of %d allowed" % (attempt, max_attempts)
+
+              jobs = []
+              for page in gh("repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, run_id), paginate=True):
+                  jobs += page["jobs"]
+
+              def annotations(job):
+                  path = "repos/%s/check-runs/%s/annotations" % (repo, job["id"])
+                  return [a.get("message") or "" for a in gh(path)]
+
+              cancelled = [j for j in jobs if j["conclusion"] == "cancelled"]
+              starved = []
+              for job in cancelled:
+                  if not job["name"].startswith(PACKAGE_NAME):
+                      continue
+                  messages = annotations(job)
+                  if any(NO_RUNNER in m for m in messages):
+                      starved.append(job["name"])
+                  elif any(SUPERSEDED in m for m in messages):
+                      return False, "a newer run replaced this one"
+              if not starved:
+                  return False, "no cancelled package job was given up for lack of a runner"
+
+              # Anything that failed on its own keeps the run red: a re-run would only hide it.
+              broken = sorted(
+                  j["name"] for j in jobs
+                  if j["conclusion"] in ("failure", "timed_out") and j["name"] != AGGREGATE_NAME
+              )
+              if broken:
+                  return False, "the run has real failures: %s" % ", ".join(broken)
+
+              # A person, or a newer push, cancels every job still going. A shortage of machines
+              # only cancels the job that could not get one.
+              elsewhere = sorted(j["name"] for j in cancelled if not j["name"].startswith(PACKAGE_NAME))
+              if elsewhere:
+                  return False, "jobs outside packaging were cancelled too: %s" % ", ".join(elsewhere)
+
+              # Two runs for one commit mean a newer attempt already covers it.
+              newest = gh(
+                  "repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=1"
+                  % (repo, run["workflow_id"], run["head_sha"])
+              )["workflow_runs"]
+              if newest and newest[0]["id"] != run["id"]:
+                  return False, "a newer run exists for the same commit"
+
+              pulls = run.get("pull_requests") or []
+              if pulls:
+                  pull = gh("repos/%s/pulls/%s" % (repo, pulls[0]["number"]))
+                  if pull.get("state") != "open":
+                      return False, "pull request #%s is %s" % (pull["number"], pull.get("state"))
+
+              return True, "%s never got a runner on attempt %d" % (", ".join(starved), attempt)
+
+
+          eligible, reason = decide()
+          print("::notice::run %s: %s" % (run_id, reason))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write("eligible=%s\n" % ("true" if eligible else "false"))
+              out.write("reason=%s\n" % reason)
+          PY
+
+      - name: Re-run the run
+        if: steps.decide.outputs.eligible == 'true' && env.DRY_RUN != 'true'
+        run: gh api --method POST "repos/$REPOSITORY/actions/runs/$RUN_ID/rerun"

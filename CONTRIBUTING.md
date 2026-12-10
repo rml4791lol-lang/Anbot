@@ -144,6 +144,8 @@ mkdir -p /tmp/anbot-tree && git archive HEAD | tar -x -C /tmp/anbot-tree && node
 
 A "must fix" finding fails CI; "can stay" findings are for reading. The branch rules require the single check **Test result**, which passes only when all the checks pass.
 
+A hosted macOS runner sometimes runs out of machines, and a package job is then cancelled before it starts: GitHub gives up, ends the job as `cancelled` with the annotation "The job was not acquired by Runner of type hosted even after multiple attempts", and that alone turns **Test result** red. The [Re-run a package job that never got a runner](.github/workflows/rerun-cancelled-packages.yml) workflow re-runs such a run, at most twice (three attempts in total). It decides from the annotations GitHub writes, never from timestamps: a job that failed on its own, a run a person cancelled, and a run a newer push replaced each stay cancelled, because only the give-up annotation of a cancelled package job counts as a shortage of machines. To check the decision for one run, start that workflow by hand with its run id and leave `dry_run` on.
+
 For a change to the server side (`index.js`, `src/host/`), also run the smoke test. It starts the mock model and a DSH Web with the plugin linked from your checkout, and walks through the main flows (Bots, group chats, conversation parts, condensing, settings). `CONTEXT_WINDOW` and `CHECK_RATIO` give the mock models a small window, so a few long replies reach the check line:
 
 ```sh

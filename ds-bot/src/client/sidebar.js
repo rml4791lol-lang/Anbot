@@ -807,13 +807,15 @@ export function TeamSidebar(props) {
         phoneButton,
         settingsButton,
         h(UpdateButton, { useUpdate: props.useUpdate, actions, up: true }))
+  // A lead's row is its conversation, like every other row (D-197): the page is
+  // reached from the row's menu, never by the pick.
   const leadRows = leads.map(({ lead, pros }) => h(LeadBlock, {
     key: lead.id, lead, pros, open: openLeads[lead.id] === true, note: leadNotes[lead.id] ?? '',
-    rowProps, markedUnread, onOpen: () => rowActions.openLead?.(lead.id),
+    rowProps, markedUnread,
     onToggle: () => setOpenLeads(value => ({ ...value, [lead.id]: value[lead.id] !== true })),
   }))
   const directRows = direct.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, grade: bot.grade, marked: markedUnread[bot.id] === true }))
-  const railLeadRows = leads.map(({ lead }) => h(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true, onOpen: () => rowActions.openLead?.(lead.id) }))
+  const railLeadRows = leads.map(({ lead }) => h(BotRow, { key: lead.id, ...rowProps, bot: lead, marked: markedUnread[lead.id] === true }))
   const roomRows = rooms.map(room => renderSidebarEntry({ kind: 'room', item: room }, rowProps, markedUnread))
   const agentRows = agents.map(agent => renderSidebarEntry({ kind: 'agent', item: agent }, rowProps, markedUnread))
   const archivedRows = archived.map(bot => h(BotRow, { key: bot.id, ...rowProps, bot, compact: true, marked: false }))

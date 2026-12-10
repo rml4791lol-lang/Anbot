@@ -461,7 +461,7 @@ export function LeadPage({ leadId, actions, useRoster, useRegistry, useSidebarPr
 }
 
 export const LEAD_CSS = `
-.bt-lead-page{position:relative;flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:22px;padding:calc(16px + var(--dsh-frame-top-clearance,0px)) 46px 0 22px;color:var(--bt-ink);font-family:var(--bt-font)}
+.bt-lead-page{position:relative;flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:22px;padding:calc(16px + var(--dsh-frame-top-clearance,0px)) 46px 0 22px;color:var(--bt-ink);font-family:var(--bt-font);container-type:inline-size;container-name:bt-lead}
 .bt-lead-page[data-leading-clearance]{padding-left:calc(22px + var(--dsh-frame-leading-clearance,0px))}
 .bt-lead-head{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:34px;min-width:0}
 .bt-lead-name{display:flex;align-items:center;gap:8px;min-width:0}
@@ -476,6 +476,18 @@ export const LEAD_CSS = `
 .bt-lead-seg{flex:none;align-self:center}
 .bt-lead-seg button{flex:none;padding:0 10px;font-size:12px}
 .bt-lead-head .bt-soft{flex:none;display:inline-flex;align-items:center;gap:6px}
+/* The page's own width decides, as on the dex page: at the desktop's minimum width the title,
+   the count, the legend, the switch and the talk button no longer fit one row. The title and the
+   count share the first row, the switch and the talk button the second, and the legend gives way
+   because the step dots already carry their colour in the body. */
+@container bt-lead (max-width:760px){
+  .bt-lead-head{flex-wrap:wrap;row-gap:6px}
+  .bt-lead-name{flex:0 1 auto;min-width:0}
+  .bt-lead-sum{flex:none}
+  .bt-lead-legend{display:none}
+  .bt-lead-seg{margin-left:0}
+  .bt-lead-talk{margin-left:auto}
+}
 .bt-lead-body{grid-column:1;grid-row:2;min-height:0;min-width:0;display:flex;flex-direction:column;padding-top:8px}
 .bt-mapbody{position:relative;flex:1 1 auto;min-height:0}
 .bt-starmap{position:absolute;inset:0;width:100%;height:100%}

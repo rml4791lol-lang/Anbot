@@ -99,6 +99,17 @@ const settle = async (check) => {
   while (!check() && Date.now() < until) await new Promise(resolve => setImmediate(resolve))
   assert.ok(check(), 'condition not reached')
 }
+// The startup scan runs RESUME_DELAY_MS (3000 ms, src/host/resume.js) after a start. A fixed wait
+// just past it left 300 ms of margin and lost the race on a loaded runner, so a test waits for the
+// effect it asserts and fails only when that never arrives. A test that asserts nothing happened
+// keeps the fixed wait: there is no effect to poll for.
+const waitFor = async (check, what, timeout = 20_000) => {
+  const until = Date.now() + timeout
+  while (!check()) {
+    if (Date.now() > until) assert.fail(`timed out waiting for ${what}`)
+    await delay(25)
+  }
+}
 // A turn of that Session takes the message up, as DSH replays it.
 const run = (host, sessionId, turn, message) => {
   host.emit(sessionId, 'turn/start', { turn })
@@ -150,7 +161,7 @@ test('a restart keeps the task and attempt identity while resuming once', async 
   await first.stop()
 
   const second = await start(home)
-  await delay(3300)
+  await waitFor(() => second.agentOf('b').calls.length > 0, 'the restart to resume the interrupted turn')
   assert.equal(second.agentOf('b').calls.length, 1)
   assert.equal(second.agentOf('b').calls[0].source.taskId, 'handoff:w1')
   assert.equal(second.agentOf('b').calls[0].source.attemptId, 'handoff:w1:a1')
@@ -179,7 +190,7 @@ test('a same-session turn before the startup scan keeps the interrupted TaskRef'
   // A turn of the same Session starts and finishes while startup recovery still waits.
   host.emit('b', 'turn/start', { turn: 2 })
   host.emit('b', 'turn/end', { turn: 2, reason: { kind: 'completed' } })
-  await delay(3300)
+  await waitFor(() => host.agentOf('b').calls.length > 0, 'the startup scan to resume the interrupted turn')
 
   assert.equal(host.agentOf('b').calls.length, 1)
   assert.equal(host.agentOf('b').calls[0].source.taskId, 'handoff:w1')
@@ -198,7 +209,7 @@ test('a held worktree parks recovery without erasing a new turn that starts befo
   host.emit('c', 'turn/start', { turn: 1 })
   await settle(() => notes(home).turns.c !== undefined)
   assert.equal(notes(home).turns.b?.botId, 'b')
-  await delay(3300)
+  await waitFor(() => host.rt.interruptedTurnState('b') === 'worktree-held', 'the startup scan to park the held worktree')
   assert.equal(host.rt.interruptedTurnState('b'), 'worktree-held')
   assert.equal(notes(home).turns.c.botId, 'c')
   assert.equal(host.agentOf('b').calls.length, 0)
@@ -233,7 +244,7 @@ test('a resumed handoff keeps its attempt and records the restart on the work', 
   await first.stop()
 
   const second = await start(home)
-  await delay(3300)
+  await waitFor(() => second.agentOf('b').calls.length > 0, 'the restart to resume the handoff')
   assert.equal(second.agentOf('b').calls.length, 1)
   assert.deepEqual(
     [second.agentOf('b').calls[0].source.taskId, second.agentOf('b').calls[0].source.attemptId, second.agentOf('b').calls[0].source.resumed],
@@ -297,8 +308,15 @@ test('a restart reconciles pending evidence into the same task attempt', async (
   ]]])
 
   const host = await start(home, logs)
-  await delay(3300)
-  const task = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).rooms.r1.goal.stages[0].tasks[0]
+  // The scan lands RESUME_DELAY_MS after the start, and its two effects do not land in one
+  // moment: the evidence is saved on the task before the message is sent back into the Session.
+  // Wait for both instead of for a fixed moment just past the delay.
+  const readTask = () => JSON.parse(readFileSync(join(home, 'state.json'), 'utf8')).rooms.r1.goal.stages[0].tasks[0]
+  await waitFor(
+    () => (readTask().evidence ?? []).length > 0 && host.agentOf('gb').calls.length > 0,
+    'the restart to file the pending evidence and send the turn back to the Session',
+  )
+  const task = readTask()
   assert.equal(task.attempt.id, 't1:a1')
   assert.equal(task.evidence[0].attemptId, 't1:a1')
   assert.equal(task.evidence[0].command.text, 'npm test')
@@ -342,7 +360,7 @@ test('a turn the shutdown cut off does not swallow a note that was never sent', 
   // The cut turn's own note picks it up; the pending note is sent rather than taken as
   // read, so the message it holds is not lost.
   const second = await start(home, logs)
-  await delay(3300)
+  await waitFor(() => second.agentOf('b').calls.length > 0, 'the restart to send the note that was never sent')
   assert.equal(second.agentOf('b').calls.length, 1)
   assert.equal(second.agentOf('b').calls[0].source.resent, true)
   await second.stop()
@@ -368,7 +386,7 @@ test('a turn DSH disposed does not swallow a note that was never sent', async (t
     { type: 'turn/end', seq: 3, data: { turn: 1, reason: { kind: 'aborted', reason: { kind: 'disposed' } } } },
   ])
   const second = await start(home, logs)
-  await delay(3300)
+  await waitFor(() => second.agentOf('b').calls.length > 0, 'the restart to send the note the disposed turn left')
   assert.equal(second.agentOf('b').calls.length, 1)
   assert.equal(second.agentOf('b').calls[0].source.resent, true)
   await second.stop()
