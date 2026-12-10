@@ -5,7 +5,7 @@ import { readdirSync, realpathSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve, sep } from 'node:path'
-import { engineEnv, findEngineExecutable, missingExecutableMessage, spawnAgent, terminateChild } from './discover.js'
+import { engineEnv, findEngineExecutable, findEngineExecutableAfterRefresh, missingExecutableMessage, spawnAgent, startFailureMessage, terminateChild } from './discover.js'
 import { lineSplitter } from './lines.js'
 
 // Claude Code tools that only read; the rest may change files or run something.
@@ -159,7 +159,10 @@ class ClaudeSession {
 
   async start({ cwd, resumeId, system, mode, mcp, model, effort }) {
     if (this.child !== undefined) return this
-    const bin = findEngineExecutable(this.engine.engine, name => this.engine.findExecutable(name))
+    let bin = findEngineExecutable(this.engine.engine, name => this.engine.findExecutable(name))
+    // A CLI outside the host's own PATH may still be arriving with the login shell's
+    // answer; only a miss waits for it (#14, #39).
+    if (bin === undefined) bin = await findEngineExecutableAfterRefresh(this.engine.engine, name => this.engine.findExecutable(name))
     if (bin === undefined) throw Object.assign(new Error(missingExecutableMessage(this.engine.engine.name, this.engine.engine)), { code: 'NO_ADAPTER' })
     // Fixture scripts in tests ride in spec.args ahead of the real CLI flags.
     // The stream-json formats only exist in print mode: without `--print` the
@@ -223,7 +226,7 @@ class ClaudeSession {
     child.on('error', (error) => {
       this.dead = true
       this.finishPrompt(false)
-      const failure = fail(`${this.engine.engine.name} could not start: ${error.message}`)
+      const failure = fail(startFailureMessage(this.engine.engine.name, bin, error))
       this.rejectStart?.(failure)
       this.rejectStart = undefined
       this.emit({ type: 'error', error: failure })
@@ -235,7 +238,7 @@ class ClaudeSession {
       // before init with this line on stderr.
       if (this.resumeId !== undefined && this.cliSessionId === undefined && /no conversation found/i.test(stderr)) this.resumeMissing = true
       for (const resolve of this.idWaiters.splice(0)) resolve(undefined)
-      this.emit({ type: 'error', error: fail(`${this.engine.engine.name} exited ${signal === null ? `with code ${code}` : `on ${signal}`}`) })
+      this.emit({ type: 'error', error: fail(`${this.engine.engine.name} at ${bin} exited ${signal === null ? `with code ${code}` : `on ${signal}`}`) })
     })
     // The CLI sends `system/init` only once the first message arrives on stdin,
     // and this engine writes that message after start resolves: waiting for init

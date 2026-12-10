@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { JsonRpcPeer, wireProcess, EventQueue } from './jsonrpc.js'
-import { PROBE_FORCE_KILL_AFTER_MS, engineEnv, findEngineExecutable, missingExecutableMessage, spawnAgent, terminateChild } from './discover.js'
+import { PROBE_FORCE_KILL_AFTER_MS, START_RETRY_DELAY_MS, START_TIMEOUT_MS, engineEnv, findEngineExecutable, findEngineExecutableAfterRefresh, isRetryableStart, isStartTimeout, missingExecutableMessage, spawnAgent, startFailureMessage, terminateChild } from './discover.js'
 import { acpMode } from './engines.js'
 
 const CLIENT = { name: 'anbot', version: '1' }
@@ -47,10 +47,12 @@ const REPORTED_TOOL_CALLS_MAX = 1_000
 // {type:'context',used?,size?} (how full the CLI's own context is) |
 // {type:'compaction',status:'started'|'completed'|'failed'}
 export class AcpEngine {
-  constructor(route, engine, { findExecutable, defaultEfforts = new Map(), sessionEfforts, cancelAckTimeoutMs = CANCEL_ACK_TIMEOUT_MS, onListedUpdate } = {}) {
+  constructor(route, engine, { findExecutable, defaultEfforts = new Map(), sessionEfforts, cancelAckTimeoutMs = CANCEL_ACK_TIMEOUT_MS, onListedUpdate, startTimeoutMs = START_TIMEOUT_MS, startRetryDelayMs = START_RETRY_DELAY_MS } = {}) {
     this.route = route
     this.engine = engine
     this.findExecutable = findExecutable
+    this.startTimeoutMs = startTimeoutMs
+    this.startRetryDelayMs = startRetryDelayMs
     this.defaultEfforts = defaultEfforts
     this.ownsSessionEfforts = sessionEfforts === undefined
     this.sessionEfforts = sessionEfforts ?? new Map()
@@ -132,6 +134,8 @@ export class AcpEngine {
         defaultEfforts: new Map(this.defaultEfforts),
         sessionEfforts: this.sessionEfforts,
         cancelAckTimeoutMs: this.cancelAckTimeoutMs,
+        startTimeoutMs: this.startTimeoutMs,
+        startRetryDelayMs: this.startRetryDelayMs,
         onListedUpdate: update => this.remember(update),
       },
     )
@@ -155,8 +159,11 @@ export class AcpEngine {
     }
   }
 
-  async startPeer({ probe = false } = {}) {
-    const bin = findEngineExecutable(this.engine, name => this.findExecutable(name))
+  async startPeer({ probe = false, retried = false } = {}) {
+    let bin = findEngineExecutable(this.engine, name => this.findExecutable(name))
+    // A CLI outside the host's own PATH may still be arriving with the login shell's
+    // answer; only a miss waits for it (#14, #39).
+    if (bin === undefined && !probe) bin = await findEngineExecutableAfterRefresh(this.engine, name => this.findExecutable(name))
     if (bin === undefined) throw Object.assign(new Error(missingExecutableMessage(this.engine.name, this.engine)), { code: 'NO_ADAPTER' })
     this.bin = bin
     const spawnCwd = this.engine.spawnCwd && existsSync(this.engine.spawnCwd) ? this.engine.spawnCwd : undefined
@@ -193,7 +200,7 @@ export class AcpEngine {
         // the agent condenses its own context.
         clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false, session: { compaction: {} } },
         clientInfo: CLIENT,
-      }, { timeout: 30_000 })
+      }, { timeout: retried ? this.startTimeoutMs * 2 : this.startTimeoutMs })
       if (this.child !== child) {
         throw Object.assign(new Error(`${this.engine.name} closed while starting`), { code: 'LOCAL_AGENT_EXIT' })
       }
@@ -218,7 +225,14 @@ export class AcpEngine {
         this.peer = undefined
         terminateChild(child, probe ? { forceKillAfterMs: PROBE_FORCE_KILL_AFTER_MS } : undefined)
       }
-      throw error
+      if (!probe && !retried && isRetryableStart(error)) {
+        await new Promise(resolve => setTimeout(resolve, this.startRetryDelayMs))
+        return this.startPeer({ probe, retried: true })
+      }
+      // Name the CLI, its path and what happened: "found but blocked" must not read
+      // like "not installed", and a start that never answered names its own cause.
+      const timedOut = isStartTimeout(error) ? this.startTimeoutMs * (retried ? 2 : 1) : undefined
+      throw Object.assign(new Error(startFailureMessage(this.engine.name, bin, error, { timeoutMs: timedOut })), { code: 'LOCAL_AGENT_EXIT' })
     }
   }
 

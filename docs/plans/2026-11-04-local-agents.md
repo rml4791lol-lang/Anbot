@@ -226,6 +226,45 @@ later release that changes a default still applies to an edited agent.
 - Not chosen: asking every such Bot to choose again repeats a choice already
   made; a fresh part for all of them loses CLI context.
 
+## First turn on a fresh machine (decided 2026-12-10, #14, #39)
+
+A CLI the user already installed must be found the first time a Bot on it acts, and
+a start that fails must say what failed. Neither is a product feature; both are the
+difference between a working Bot and a card telling the user to reinstall a CLI that
+is already there.
+
+- Where a CLI is looked for: the host process's PATH, the PATH of `$SHELL -l` and of
+  `$SHELL -i -l` (both, unioned, the interactive one first), npm's global prefix, and
+  the usual install folders — `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`,
+  `~/.cargo/bin`, `~/.volta/bin`, `~/.deno/bin`, and on Windows `%APPDATA%\npm`,
+  `%LOCALAPPDATA%\agy\bin`, scoop shims, winget's Links and chocolatey's bin. Only
+  folders that exist are searched. The shell answers are kept for a minute.
+- An interactive login shell is asked as well, because a version manager's line
+  (`eval "$(fnm env)"`) and a hand-added PATH line usually sit in an rc file that a
+  login shell alone does not read. A shell that greets before the value is read from
+  its last line, and an answer that does not start as an absolute path is dropped.
+- A CLI the host's own PATH does not have is looked for once more after that scan
+  finishes, so a first turn arriving while the start-up scan still runs does not
+  report it missing. A CLI that is already found starts without waiting on a shell.
+- Three failures, three messages, never "not installed" for a CLI that is there:
+  - not installed: the commands tried, the PATH searched, and the extra folders.
+  - found but not startable: its path and the reason (a permission failure, a missing
+    interpreter, or the CLI's own refusal).
+  - found but the handshake never answered: its path, how long it waited, that a first
+    start can be that slow while antivirus software scans a large binary, and the
+    `<path> --version` command to run by hand. The scan setting is the user's; Anbot
+    neither reads nor changes it.
+- A start the machine held up is tried once more after a pause, with twice the
+  handshake budget: a timeout, or a failure to create the process (EACCES, EPERM,
+  EBUSY, ETXTBSY, UNKNOWN). A refusal or a clean exit is the CLI's own answer and is
+  not repeated. A probe for a model list is never retried.
+- A version probe that times out is asked once more; if both time out, the version
+  stays unknown rather than showing a truncated line.
+- Not chosen: bundling a CLI, reordering the start out of the host process, or
+  changing anything on the user's machine. The Windows numbers behind the retry are
+  not measured yet; the measurement is listed in
+  [the desktop onboarding plan](2026-10-26-windows-onboarding.md#待实测).
+
 ## Out of scope
 
 - Running an agent that has no ACP or equivalent stdio protocol.
@@ -252,5 +291,6 @@ later release that changes a default still applies to an edited agent.
 
 ## Changes
 
+- 2026-12-10: A CLI installed outside the host's PATH is found on the first turn (login and interactive shell PATH, more install folders), and a start that fails names its path and cause instead of reading as "not installed" (#14, #39).
 - 2026-11-29: Add per-route configuration: command, arguments, environment, typed model lines and Claude's `--effort`/`isolateMcp`.
 - 2026-11-22: Correct the engine badge description to product logos with fallback glyphs (#1009), corrected against the dev code.
