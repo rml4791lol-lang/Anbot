@@ -1321,11 +1321,13 @@ test('where the account is set up, the first Main Bot on the account route opens
     bot: chief, sessionId: chief.id, roster: { models: accountModels }, account: store, actions: {}, onOwn: () => { owned = true }, blank: true,
   })
   views.push(login)
-  // The first screen is the username and password, not a button that opens it later.
+  // A build with no account service offers no sign-in at all: the route in the catalog is a
+  // leftover of an earlier build, and a form it opened could never finish. The greet step keeps
+  // the way to use another model.
   const form = login.render()
   assert.equal(buttonOf(form, 'Sign in to your account'), undefined)
-  assert.deepEqual(inputsOf(form).map(input => input.props.autoComplete), ['username', 'current-password'])
-  assert.ok(buttonOf(form, 'No account yet? Create one'))
+  assert.deepEqual(inputsOf(form).map(input => input.props.autoComplete), [])
+  assert.equal(buttonOf(form, 'No account yet? Create one'), undefined)
   assert.ok(buttonOf(form, 'Use my own model'))
   buttonOf(form, 'Use my own model').props.onClick()
   assert.equal(owned, true)

@@ -109,7 +109,13 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
   // first screen, with the way to use another model beside it.
   const accountBuild = (roster?.models ?? []).some(model => typeof model?.ref === 'string' && model.ref.startsWith(ACCOUNT_ROUTE))
     || (typeof bot?.model === 'string' && bot.model.startsWith(ACCOUNT_ROUTE))
-  const byPassword = status?.signIn === 'password' || (status?.configured !== true && accountBuild)
+  // The build carries the account service only when its account.config.json was there at pack
+  // time (app/src/account-config.mjs). With none, no form here could finish, so the step is not
+  // offered at all and the greet keeps only the way to use another model. A read still pending
+  // leaves an account build on its own form: it must not open the email form, and must not fall
+  // through to a key card.
+  const accountOffered = status?.configured === true || (status?.pending === true && accountBuild)
+  const byPassword = accountOffered && (status?.signIn === 'password' || (status?.pending === true && accountBuild))
   const [stage, setStage] = useState(() => {
     const open = openingStage(status)
     return open === 'greet' && byPassword ? 'login' : open
@@ -269,14 +275,19 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
   const line = (settled, ...children) => h('div', { className: 'bt-greet-line', role: 'status', ...(settled ? { 'data-settled': '' } : { 'data-busy': '' }) }, ...children)
   const starter = starterOf(actions, sessionId)
 
-  if (stage === 'greet') {
+  // A form a read left open closes on the greet step once that read answers "no account service".
+  const shownStage = stage === 'login' && !accountOffered ? 'greet' : stage
+  if (shownStage === 'greet') {
     return h('div', DOCK,
-      bubble(rich(hello), t('I have a team of Bots that do the work for you.'), t('One step before we start: sign in to your account, and your models and quota are set up for you.')),
+      bubble(rich(hello), t('I have a team of Bots that do the work for you.'),
+        ...(accountOffered ? [t('One step before we start: sign in to your account, and your models and quota are set up for you.')] : [])),
       chips(
-        h('button', { type: 'button', className: 'bt-q-submit', onClick: () => setStage('login') }, t('Sign in to your account')),
+        ...(accountOffered
+          ? [h('button', { type: 'button', className: 'bt-q-submit', onClick: () => setStage('login') }, t('Sign in to your account'))]
+          : []),
         h('button', { type: 'button', className: 'bt-model-chip bt-model-chip-quiet', onClick: onOwn }, t('Use my own model'))))
   }
-  if (stage === 'login' && byPassword) {
+  if (shownStage === 'login' && byPassword) {
     const up = mode === 'up'
     const title = up ? t('Create your account') : t('Sign in to your account')
     const onEnter = (event) => { if (event.key === 'Enter' && !event.nativeEvent?.isComposing) void submitPassword() }
@@ -313,7 +324,7 @@ export function Greeting({ bot, sessionId, roster, account, actions, onOwn, blan
         ? chips(h('button', { type: 'button', className: 'bt-model-chip bt-model-chip-quiet', onClick: onOwn }, t('Use my own model')))
         : null)
   }
-  if (stage === 'login') {
+  if (shownStage === 'login' && accountOffered) {
     const mail = sentTo === ''
     return h('div', DOCK,
       bubble(rich(hello)),
