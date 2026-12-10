@@ -1,5 +1,5 @@
 import { INKS } from './inks.js'
-import { DEFAULT_MASK } from '../features/avatars/client.characters.js'
+import { DEFAULT_MASK } from './marks/characters.js'
 import { MENTION_ORIGIN } from './text.js'
 import { SPRING_SHAPE, SPRING_TAP, SPRING_STRETCH, SPRING_POP, spring } from './motion.js'
 import { DSH_NARROW } from './frame-layout.js'
@@ -2032,7 +2032,7 @@ body[data-bt-effects=off] :is([data-bt-enter="new"],[data-bt-enter="after-collap
 // DSH's ClientModuleSystem claims every <style> without a `data-plugin` for the module
 // it is materializing and deletes a module's styles when it unloads. Ours carry our
 // module id from the start, so another plugin's claim or teardown never takes them.
-const PLUGIN_ID = 'ds-bot'
+import { installStyles } from './install-styles.js'
 
 // The part of a style sheet that only reaches Anbot's own elements: selectors on a
 // `.bt-` class, the `--bt-*` variables on the page root, and the keyframes they run.
@@ -2087,14 +2087,7 @@ export function botOwnCss(css) {
   return out
 }
 
-export function installStyles(text, tag) {
-  const style = document.createElement('style')
-  style.dataset.dshBot = tag
-  style.dataset.plugin = PLUGIN_ID
-  style.textContent = text
-  document.head.appendChild(style)
-  return style
-}
+export { installStyles } from './install-styles.js'
 
 // Shell chrome only exposes hashed CSS-module classes (`hem6sG_footArea`,
 // `_bubble_12mhf_1`), so the overrides above match on name fragments. Substring

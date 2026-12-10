@@ -4,7 +4,7 @@ import { isMainOf } from '../../reply-view/client.sources.js'
 import { HEADER, currentPart, runStatsOf, stripHeader, usageOf } from '../../../client/text.js'
 import { PlusIcon, ShareIcon, CloseIcon, ChevronLeftIcon, GearIcon } from '../../../client/icons.js'
 import { botState, BotMark, BotAvatar } from '../../../client/mark.js'
-import { GlobeIcon, Favicon, PanelMenu, menuItemFor } from '../../browser/client.browser-pane.js'
+import { GlobeIcon, Favicon, PanelMenu, menuItemFor } from '../../ui-kit/client.panel-parts.js'
 import { drawerMenuKeys } from '../../side-chat/client.side-model.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
 import { BotSettingsForm, InlineText } from '../../bot-settings/client.bot-settings.js'
@@ -255,7 +255,6 @@ function GroupOverview({ room, roster, actions, usage, useWork, useComputer, ope
       h('div', { className: 'bt-kv' }, h('span', null, room.name), h('span', null, usage))) : null,
   ]
 }
-
 
 function DetailsDrawerInner({ sessionId, startRenaming, startTab, hasStrip, roster, actions, useSessions, useSessionStatus, useActivity, useWork, useBrowserTabs, useBrowserPages, useComputer }) {
   const owner = roster.byId[sessionId]

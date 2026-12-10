@@ -9,7 +9,7 @@ import { contentText, currentPart } from '../../../client/text.js'
 import { dateLocale, t } from '../../../client/i18n.js'
 import { SPRING_POP, SPRING_SHAPE, spring } from '../../../client/motion.js'
 import { useDockHold } from '../../../shared/card-hold.js'
-import { heldCardKey } from '../../reply-view/client.sources.js'
+import { heldCardKey } from '../../ui-kit/client.card-key.js'
 import { CellEmpty } from '../../../client/cell-empty.js'
 
 const MIN_VALUE = 4

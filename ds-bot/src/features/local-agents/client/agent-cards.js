@@ -3,7 +3,7 @@
 // conversation of the Bot, so it asks first.
 import { createElement as h, useEffect, useState } from 'react'
 import { agentAvatar, isLocalRoute, routeOf } from '../../../shared/agent-routes.js'
-import { AgentBadge } from './agent-badge.js'
+import { AgentBadge } from '../../ui-kit/client.badges.js'
 import { call } from '../../../client/api.js'
 import { avatarAfter, runModeNotes, startModel } from '../../bot-spec/client.bot-draft.js'
 import { CheckIcon } from '../../../client/icons.js'

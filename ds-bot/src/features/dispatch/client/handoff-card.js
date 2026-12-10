@@ -1,8 +1,9 @@
 import { createElement as h, useId, useRef, useState } from 'react'
-import { CheckIcon, GlobeIcon } from '../../../client/icons.js'
+import { CheckIcon } from '../../../client/icons.js'
 import { t } from '../../../client/i18n.js'
 import { useDockHold } from '../../../shared/card-hold.js'
-import { heldCardKey } from '../../reply-view/client.sources.js'
+import { GlobeIcon } from '../../ui-kit/client.panel-parts.js'
+import { heldCardKey } from '../../ui-kit/client.card-key.js'
 import { CellEmpty } from '../../../client/cell-empty.js'
 
 // -------------------------------------------------------------------------

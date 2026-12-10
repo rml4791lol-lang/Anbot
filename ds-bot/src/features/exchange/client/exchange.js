@@ -2,7 +2,6 @@ import { createElement as h, Fragment, useEffect, useLayoutEffect, useRef, useSt
 import { inkText } from '../../../client/inks.js'
 import { dayLabel } from '../../../client/text.js'
 import { colorOf, BotMark } from '../../../client/mark.js'
-import { Bubbles } from '../../../client/cells.js'
 import { stripLongNote } from '../../reply-view/client.fold.js'
 import { useEscape } from '../../../client/overlay-hooks.js'
 import { layoutOf } from '../../../client/themes.js'
@@ -90,7 +89,9 @@ const roleTagOf = (role) => {
   }
 }
 
-export function ExchangeDialog({ pair, paneLeft, roster, actions, useWork }) {
+// `Bubbles` is the chat bubble list, passed by the shell (client/overlays.js): the reply
+// registry draws it, and this dialog must not import the registry it is drawn from.
+export function ExchangeDialog({ pair, paneLeft, roster, actions, useWork, Bubbles }) {
   const [entries, setEntries] = useState(null)
   const [tasks, setTasks] = useState(null)
   const [briefOpen, setBriefOpen] = useState(false)

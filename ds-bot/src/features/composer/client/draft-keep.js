@@ -118,7 +118,6 @@ export function flushDrafts(storage = globalThis.localStorage) {
 import { chatOfSession } from '../../../shared/chat-of-session.js'
 export { chatOfSession }
 
-
 export function keepDraft({ chatId, part, text, files }, storage = globalThis.localStorage, { deferMs = 0 } = {}) {
   if (files.length === 0) keptFiles.delete(chatId)
   else keptFiles.set(chatId, { part, files: [...files] })

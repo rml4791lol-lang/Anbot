@@ -8,7 +8,7 @@ import { ModelMenu, modelOf } from '../../models/client.model-menu.js'
 import { RunModeCard } from '../../local-agents/client.agent-cards.js'
 import { ExtraFolders, FolderMenu } from '../../files/client.folder-menu.js'
 import { BotSchedules } from '../../schedules/client.schedules.js'
-import { BotCapabilitiesCard } from '../../settings/client.capability-settings.js'
+import { BotCapabilitiesCard } from './capability-settings.js'
 import { BotWorkflowsCard } from '../../workflow/client.workflow-settings.js'
 import { BotComputerCard } from '../../computer/client.computer.js'
 import { AvatarLibraryPanel, avatarImage } from '../../avatars/client.avatar-library.js'
@@ -20,6 +20,8 @@ import { t } from '../../../client/i18n.js'
 import { skillDisplayName, skillDisplayText } from '../../skills/client.skill-display.js'
 import { ApprovalSettings } from '../../approvals/client.approval-settings.js'
 import { AdvisorCard } from '../../advisor/client.advisor.js'
+import { Switch, SwitchRow } from '../../ui-kit/client.widgets.js'
+export { Switch, SwitchRow }
 
 // Settings save on blur or Enter, with no Save button; Escape puts the
 // saved value back. A required field never saves empty. Where the field sits in a page
@@ -83,17 +85,7 @@ export function Card({ title, children }) {
   return h('section', { className: 'bt-set-section' }, title ? h('h3', null, title) : null, h('div', { className: 'bt-set-card' }, children))
 }
 
-export function Switch({ on, label, disabled, onChange }) {
-  return h('button', { type: 'button', role: 'switch', className: 'bt-switch', 'aria-checked': on, 'aria-label': label, disabled, onClick: () => onChange(!on) },
-    h('span', { className: 'bt-switch-knob', 'aria-hidden': true }))
-}
 
-// A row with a switch. Not a label: a click on the copy must not flip it twice.
-export function SwitchRow({ label, hint, on, disabled, onChange }) {
-  return h('div', { className: 'bt-set-row bt-bs-row' },
-    h('span', { className: 'bt-set-copy' }, h('span', { className: 'bt-bs-label' }, label), hint ? h('span', { className: 'bt-set-hint' }, hint) : null),
-    h(Switch, { on, label, disabled, onChange }))
-}
 
 function modelHint(bot, roster) {
   const shown = modelOf(bot, roster)

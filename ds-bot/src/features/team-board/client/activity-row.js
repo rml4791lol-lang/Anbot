@@ -1,7 +1,7 @@
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BotMark, RoomAvatar } from '../../../client/mark.js'
-import { Elapsed, Shimmer, PHRASES } from '../../../client/cells.js'
+import { Elapsed, Shimmer, PHRASES } from '../../ui-kit/client.work.js'
 import { MoveIcon } from '../../../client/icons.js'
 import { reducedEffects, reducedMotion } from '../../../client/motion.js'
 import { hostText, t } from '../../../client/i18n.js'

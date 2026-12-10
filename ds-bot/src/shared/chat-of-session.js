@@ -1,5 +1,6 @@
 // Which Bot or room a Session id belongs to. Shared so questions drafts do not import composer.
-import { currentPart } from '../client/text.js'
+// The Session a Bot's chat is on now: its current part, else its first part's id.
+export const currentPart = bot => bot.sessionId ?? bot.id
 
 export function chatOfSession(roster, sessionId) {
   if (typeof sessionId !== 'string' || sessionId === '') return undefined
