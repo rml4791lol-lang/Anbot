@@ -63,7 +63,7 @@ The Host's profile `anbot` is in `profiles/anbot` in the data location. It stack
 | `@changfenhuang/dsh-genui` | Generative UI rendering |
 | `anbot` | The Bot team |
 
-At every start the Host puts these five bundles at the head of the profile's bundle list. Settings for one machine go into the profile's `cordis.patch.yml`, as in DSH. A profile from an earlier build that lists `anbot-engine` gets `@deepseek-ai/dsh-web-app` in its place.
+At every start the Host puts these five bundles at the head of the profile's bundle list. Settings for one machine go into the profile's `cordis.patch.yml`, as in DSH. A profile from an earlier build that lists `dsbot-engine` gets `@deepseek-ai/dsh-web-app` in its place.
 
 ## Check a change
 
@@ -175,7 +175,7 @@ The launch URL of the Host is good for one use only. When the first load never c
 | `scripts/sign-update.mjs` | The update key pair and the detached signature of a macOS zip |
 | `scripts/make-signing-cert.mjs` | Once, on the maintainer's Mac: the self-signed certificate every macOS build is signed with, so macOS keeps its permissions across updates |
 | `scripts/setup-mac-signing.mjs` | The release job's signing identity: imports MAC_SIGN_P12 into a keychain of that run, or says why the build falls back to ad-hoc |
-| `engine/` | On hold, not installed: the bundle `anbot-engine` for the app's own window in `ui/` |
+| `engine/` | On hold, not installed: the bundle `dsbot-engine` for the app's own window in `ui/` |
 | `test/` | `npm test`: the composition of the profile, the dependencies that the package needs, and the window and the tray (the main process runs there with the Electron parts as test doubles, in `test/helpers/`) |
 | `ui/` | On hold, not built or packaged: the app's own window. React, built with Vite (`vite.config.js`) into `ui/dist`. It draws the plugin's own Bot views from `../ds-bot/src/client/` (sidebar, chat rows, docks, dialogs and their stylesheets) and puts its own Markdown in place of DSH's. It uses anbot's `api/bot` channel and its live feed `api/bot/feed` |
 | `assets/` | The app icon: `icon.svg`, `icon.png` (1024 px) and `icon.ico` (Windows, 16 to 256 px), and the tray marks: `tray.ico` (Windows), `tray.png` (Linux) and `trayTemplate.png` with its `@2x` (macOS). `npm run icon` (`scripts/icon.mjs`) draws them again from the Main Bot's whale in `../ds-bot` |
